@@ -66,7 +66,7 @@ export default function Landing() {
       </header>
 
       {notReady && (
-        <div role="alert" className="card border-coral w-full max-w-2xl p-5 text-lg">
+        <div role="alert" className="card w-full max-w-2xl p-5 text-lg" style={{ borderColor: "var(--color-coral)" }}>
           <strong className="text-coral font-display text-xl">Almost there.</strong> This site is deployed but has no database
           yet, so rooms can&apos;t be created. Add <code className="text-gold">SUPABASE_URL</code> and{" "}
           <code className="text-gold">SUPABASE_SECRET_KEY</code> in the Vercel project settings, then redeploy. The README
