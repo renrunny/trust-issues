@@ -10,6 +10,8 @@
 
 import type { ReactNode } from "react";
 import type { Beat, ClientView, Delta, PublicPlayer } from "@/game/types";
+import type { Mood } from "@/components/cast/Character";
+import { GameBadge } from "@/components/games";
 import { fmt, signed } from "@/components/ui";
 import { EyesUp, ordinal, revealedPlace, seatedPlayers, type ScreenProps } from "./parts";
 
@@ -88,6 +90,17 @@ function beatLine(view: ClientView, me: PublicPlayer, beat: Beat): string | null
       return beat.answers[me.id] === beat.correct ? "You got it right." : null;
     case "dilemmaOutcome":
       return beat.winners.includes(me.id) ? "That went well for you." : null;
+    case "memoVotes":
+      return r?.kind === "memo" && r.my?.odd ? "Look relaxed. More relaxed than that." : null;
+    case "faceTop":
+      return "Get ready to point at someone.";
+    case "doorsTurn":
+      // The alarm is the TV's to announce, so nothing here gives it away.
+      if (beat.ran.includes(me.id)) return `You ran, with ${fmt((beat.bags[me.id] ?? 0) * (r?.mult ?? 1))}.`;
+      if (beat.stayed.includes(me.id)) return "You're still in there. Listen…";
+      return beat.froze.includes(me.id) ? "You froze, and left with nothing." : null;
+    case "sortResult":
+      return `You got ${beat.right[me.id] ?? 0} right and ${beat.wrong[me.id] ?? 0} wrong.`;
     case "doomed":
       if (beat.doomed.includes(me.id)) return "The room thinks you will finish last. Prove them wrong.";
       return beat.doomed.length ? "The prophecy is in." : "The room could not agree on anyone. Nobody is doomed.";
@@ -100,9 +113,42 @@ function beatLine(view: ClientView, me: PublicPlayer, beat: Beat): string | null
   }
 }
 
-const ROUND_EMOJI: Record<string, string> = { fib: "🤥", read: "🔮", trust: "🧠", dilemma: "🗡️" };
+/** How this player's character takes the beat on the TV. Only for things the TV has already made plain. */
+function beatMood(view: ClientView, me: PublicPlayer, beat: Beat | undefined): Mood {
+  if (!beat) return "idle";
+  switch (beat.t) {
+    case "scores": {
+      const total = beat.deltas[me.id]?.total ?? 0;
+      return total > 0 ? (total === Math.max(...Object.values(beat.deltas).map((d) => d.total)) ? "win" : "happy") : total < 0 ? "shock" : "sad";
+    }
+    case "fibLie":
+      return beat.authors.includes(me.id) ? "sly" : beat.pickers.includes(me.id) ? "shock" : "idle";
+    case "ratAlert":
+      return "shock";
+    case "doorsTurn":
+      return beat.ran.includes(me.id) ? "happy" : beat.stayed.includes(me.id) ? "think" : "sad";
+    case "doomed":
+      return beat.doomed.includes(me.id) ? "shock" : "sly";
+    case "faceTop":
+      return "deadpan";
+    case "fibTruth":
+      return beat.pickers.includes(me.id) ? "win" : "idle";
+    case "ratReveal":
+      return beat.ratId === me.id ? (beat.caught ? "shock" : "win") : beat.accusers.includes(me.id) ? "win" : "idle";
+    case "readGuesses":
+      return beat.result[me.id] === "top" ? "win" : beat.result[me.id] === "near" ? "happy" : "idle";
+    case "trustAnswer":
+      return beat.answers[me.id] === beat.correct ? "win" : "idle";
+    case "dilemmaOutcome":
+      return beat.winners.includes(me.id) ? "win" : beat.losers.includes(me.id) ? "sad" : "idle";
+    case "award":
+      return beat.winners.includes(me.id) ? "win" : "idle";
+    default:
+      return "idle";
+  }
+}
 
-const SITTING_OUT = "You're in. You'll join at the next question, level with last place.";
+const SITTING_OUT = "You're in. You'll join at the next game, level with last place.";
 
 /** Place and score once the TV has announced them. */
 function FinalPlace({ place, score }: { place: number; score: number }) {
@@ -123,18 +169,22 @@ export function Watch({ view, me }: ScreenProps) {
     case "opening": {
       const beat = view.beats.at(-1);
       const line = beat ? beatLine(view, me, beat) : null;
-      return <EyesUp>{line && <Line>{line}</Line>}</EyesUp>;
+      return (
+        <EyesUp player={me} mood={beatMood(view, me, beat)}>
+          {line && <Line>{line}</Line>}
+        </EyesUp>
+      );
     }
 
     case "intro": {
       const intro = view.intro;
       return (
-        <EyesUp>
+        <EyesUp player={me} mood="sly">
           {intro && (
             <div className="flex flex-col items-center gap-2">
               <p className="text-mute text-sm font-extrabold tracking-[0.14em] uppercase">Up next</p>
-              <p className="font-display text-gold text-3xl font-extrabold">
-                {ROUND_EMOJI[intro.kind] && <span aria-hidden>{ROUND_EMOJI[intro.kind]} </span>}
+              <p className="font-display text-gold flex items-center gap-3 text-3xl font-extrabold">
+                <GameBadge kind={intro.kind} className="shrink-0" style={{ fontSize: "3.2rem" }} />
                 {intro.title}
               </p>
               {intro.mult > 1 && <p className="pill text-base">Points ×{intro.mult}</p>}
@@ -147,7 +197,7 @@ export function Watch({ view, me }: ScreenProps) {
 
     case "board":
       return (
-        <EyesUp>
+        <EyesUp player={me} mood={waiting ? "wave" : me.rank === 1 && me.score > 0 ? "win" : "idle"} crowned={!waiting && me.rank === 1 && me.score > 0}>
           {waiting ? (
             <Line>{SITTING_OUT}</Line>
           ) : (
@@ -164,19 +214,23 @@ export function Watch({ view, me }: ScreenProps) {
 
     case "play": {
       const r = view.round;
-      if (!r) return <EyesUp />;
+      if (!r) return <EyesUp player={me} />;
       const playing = r.participants.includes(me.id);
-      if (!playing) return <EyesUp>{<Line>{me.role === "player" ? SITTING_OUT : "You're watching this one."}</Line>}</EyesUp>;
+      if (!playing) return <EyesUp player={me} mood="wave">{<Line>{me.role === "player" ? SITTING_OUT : "You're watching this one."}</Line>}</EyesUp>;
       const beat = r.beats.at(-1);
       if (beat?.t === "scores") {
         return (
-          <EyesUp>
+          <EyesUp title="How you did" player={me} mood={beatMood(view, me, beat)}>
             <RoundResult view={view} me={me} delta={beat.deltas[me.id]} />
           </EyesUp>
         );
       }
       const line = beat ? beatLine(view, me, beat) : null;
-      return <EyesUp>{line && <Line>{line}</Line>}</EyesUp>;
+      return (
+        <EyesUp player={me} mood={beatMood(view, me, beat)}>
+          {line && <Line>{line}</Line>}
+        </EyesUp>
+      );
     }
 
     case "finale": {
@@ -184,7 +238,7 @@ export function Watch({ view, me }: ScreenProps) {
       const beat = view.beats.at(-1);
       const line = beat ? beatLine(view, me, beat) : null;
       return (
-        <EyesUp>
+        <EyesUp player={me} mood={mine ? (mine.place === 1 ? "win" : mine.place <= 3 ? "happy" : "sad") : beat?.t === "award" ? beatMood(view, me, beat) : "think"} crowned={mine?.place === 1}>
           {mine ? <FinalPlace place={mine.place} score={mine.score} /> : line ? <Line>{line}</Line> : null}
         </EyesUp>
       );
@@ -193,7 +247,7 @@ export function Watch({ view, me }: ScreenProps) {
     case "done": {
       const mine = revealedPlace(view, me.id);
       return (
-        <EyesUp title="That's the show" emoji={mine?.place === 1 ? "🏆" : "🎬"}>
+        <EyesUp title="That's the show" player={me} mood={mine?.place === 1 ? "win" : "wave"} crowned={mine?.place === 1}>
           {mine && <FinalPlace place={mine.place} score={mine.score} />}
           <Line>Thanks for playing. The TV can start another game whenever you are ready.</Line>
         </EyesUp>

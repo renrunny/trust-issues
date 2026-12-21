@@ -33,5 +33,14 @@
     { "id": "fam-scale-chat", "prompt": "How useful is the family group chat?", "low": "Pure chaos", "high": "Runs our lives" },
     { "id": "fam-scale-early", "prompt": "How early does this family actually leave when we say we're leaving?", "low": "An hour late", "high": "Right on time" },
     { "id": "fam-scale-competitive", "prompt": "How competitive is this family?", "low": "Just for fun", "high": "Blood sport" }
+  ],
+  "memos": [
+    { "id": "fam-memo-grandma", "a": "Name something you'd bring to Grandma's house.", "b": "Name something you'd hide from Grandma." },
+    { "id": "fam-memo-inherit", "a": "What would you most like to inherit from this family?", "b": "What would you least like to inherit from this family?" }
+  ],
+  "faces": [
+    { "id": "fam-face-toast", "prompt": "The worst way to begin a toast at a family wedding:" },
+    { "id": "fam-face-motto", "prompt": "If this family had a motto, it would be:" },
+    { "id": "fam-face-text", "prompt": "The last thing you want to see in the family group chat:" }
   ]
 }

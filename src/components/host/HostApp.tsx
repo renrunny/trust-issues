@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo } from "react";
 import { tidyCode, type Session } from "@/client/api";
+import { isSpeaking } from "@/client/show-audio";
 import { saveHostToken, useHostToken } from "@/client/storage";
 import { useRoom } from "@/client/useRoom";
 import { Splash } from "@/components/ui";
@@ -39,7 +40,7 @@ export default function HostApp() {
 function HostRoom({ code }: { code: string }) {
   const token = useHostToken(code);
   const session = useMemo<Session | null>(() => (token ? { who: "host", token } : null), [token]);
-  const room = useRoom(code, session);
+  const room = useRoom(code, session, isSpeaking);
   useTvPage();
   useWakeLock();
 

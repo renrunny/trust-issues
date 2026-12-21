@@ -7,7 +7,7 @@
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ContentValidationError, mergePacks } from "../src/game/content-merge";
+import { ContentValidationError, describeLibrary, mergePacks } from "../src/game/content-merge";
 
 const root = join(__dirname, "..");
 const dir = join(root, "content", "packs");
@@ -40,7 +40,7 @@ try {
   if (!quiet) {
     console.log(`Content OK: ${files.length} pack file${files.length === 1 ? "" : "s"}`);
     console.log(
-      `  ${lib.fib.length} fibs, ${lib.trivia.length} trivia, ${lib.polls.length} polls, ${lib.who.length} who-here, ${lib.scales.length} scales`,
+      `  ${describeLibrary(lib)}`,
     );
   }
 } catch (err) {

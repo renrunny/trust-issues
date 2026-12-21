@@ -1,0 +1,421 @@
+{
+  "pack": {
+    "id": "party-prompts",
+    "name": "Party prompts",
+    "description": "Question pairs for Wrong Memo and setups for Straight Face."
+  },
+  "memos": [
+    {
+      "id": "wm-something-you-d-whisper-at-a",
+      "a": "Something you'd whisper at a funeral",
+      "b": "Something you'd whisper on a first date"
+    },
+    {
+      "id": "wm-a-good-reason-to-call-in-sic",
+      "a": "A good reason to call in sick",
+      "b": "A good reason to end a marriage"
+    },
+    {
+      "id": "wm-something-you-d-hide-from-yo",
+      "a": "Something you'd hide from your mother",
+      "b": "Something you'd bury in the garden"
+    },
+    {
+      "id": "wm-something-you-d-pack-for-a-w",
+      "a": "Something you'd pack for a weekend away",
+      "b": "Something you'd want with you in prison"
+    },
+    {
+      "id": "wm-what-a-burglar-says-when-he",
+      "a": "What a burglar says when he's caught",
+      "b": "What a toddler says when he's caught"
+    },
+    {
+      "id": "wm-a-terrible-name-for-a-baby",
+      "a": "A terrible name for a baby",
+      "b": "A great name for a racehorse"
+    },
+    {
+      "id": "wm-something-you-d-find-under-a",
+      "a": "Something you'd find under a teenager's bed",
+      "b": "Something you'd find in an ancient tomb"
+    },
+    {
+      "id": "wm-something-you-should-never-d",
+      "a": "Something you should never do at work",
+      "b": "Something you should never do naked"
+    },
+    {
+      "id": "wm-the-worst-thing-to-hear-from",
+      "a": "The worst thing to hear from your surgeon",
+      "b": "The worst thing to hear from your hairdresser"
+    },
+    {
+      "id": "wm-something-that-gets-better-w",
+      "a": "Something that gets better with age",
+      "b": "Something you should throw out after a week"
+    },
+    {
+      "id": "wm-something-you-d-buy-at-three",
+      "a": "Something you'd buy at three in the morning",
+      "b": "Something you'd buy to impress a stranger"
+    },
+    {
+      "id": "wm-a-smell-that-takes-you-back",
+      "a": "A smell that takes you back to childhood",
+      "b": "A smell you'd blame on the dog"
+    },
+    {
+      "id": "wm-something-you-d-say-to-a-cat",
+      "a": "Something you'd say to a cat",
+      "b": "Something you'd say to a new crush"
+    },
+    {
+      "id": "wm-something-people-lie-about-o",
+      "a": "Something people lie about on a résumé",
+      "b": "Something people lie about on a dating profile"
+    },
+    {
+      "id": "wm-something-you-d-shout-during",
+      "a": "Something you'd shout during a thunderstorm",
+      "b": "Something you'd shout during a football game"
+    },
+    {
+      "id": "wm-how-many-cats-is-too-many-ca",
+      "a": "How many cats is too many cats?",
+      "b": "How many drinks is too many drinks?"
+    },
+    {
+      "id": "wm-something-you-d-find-in-a-gr",
+      "a": "Something you'd find in a grandmother's purse",
+      "b": "Something you'd find in a spy's briefcase"
+    },
+    {
+      "id": "wm-a-job-you-d-be-terrible-at",
+      "a": "A job you'd be terrible at",
+      "b": "A job you'd trust a monkey to do"
+    },
+    {
+      "id": "wm-the-first-thing-you-d-do-as",
+      "a": "The first thing you'd do as a ghost",
+      "b": "The first thing you'd do if you won the lottery"
+    },
+    {
+      "id": "wm-a-sound-that-means-trouble",
+      "a": "A sound that means trouble",
+      "b": "A sound your body makes"
+    },
+    {
+      "id": "wm-something-that-should-be-ill",
+      "a": "Something that should be illegal",
+      "b": "Something you've done this week"
+    },
+    {
+      "id": "wm-an-animal-you-could-beat-in",
+      "a": "An animal you could beat in a fight",
+      "b": "An animal you'd like to be for a day"
+    },
+    {
+      "id": "wm-a-food-you-could-eat-every-d",
+      "a": "A food you could eat every day",
+      "b": "A food you'd throw at somebody"
+    },
+    {
+      "id": "wm-something-you-do-when-nobody",
+      "a": "Something you do when nobody is watching",
+      "b": "Something you do to impress people"
+    },
+    {
+      "id": "wm-the-worst-gift-to-give-a-chi",
+      "a": "The worst gift to give a child",
+      "b": "The worst gift to give your boss"
+    },
+    {
+      "id": "wm-a-celebrity-you-d-want-in-a",
+      "a": "A celebrity you'd want in a zombie apocalypse",
+      "b": "A celebrity you would never lend money to"
+    },
+    {
+      "id": "wm-something-you-d-steal-from-a",
+      "a": "Something you'd steal from a hotel",
+      "b": "Something you'd never lend to a neighbor"
+    },
+    {
+      "id": "wm-a-bad-reason-to-get-a-tattoo",
+      "a": "A bad reason to get a tattoo",
+      "b": "A bad reason to get married"
+    },
+    {
+      "id": "wm-something-that-s-hard-to-do",
+      "a": "Something that's hard to do quietly",
+      "b": "Something that's hard to do with wet hands"
+    },
+    {
+      "id": "wm-what-you-d-say-to-get-out-of",
+      "a": "What you'd say to get out of a speeding ticket",
+      "b": "What you'd say to get out of a wedding"
+    },
+    {
+      "id": "wm-a-place-you-d-hide-the-good",
+      "a": "A place you'd hide the good chocolate",
+      "b": "A place you'd hide a body"
+    },
+    {
+      "id": "wm-what-you-d-name-your-boat",
+      "a": "What you'd name your boat",
+      "b": "What you'd name your band"
+    },
+    {
+      "id": "wm-something-you-d-put-on-a-piz",
+      "a": "Something you'd put on a pizza",
+      "b": "Something you could live on for a week"
+    },
+    {
+      "id": "wm-something-that-ruins-a-vacat",
+      "a": "Something that ruins a vacation",
+      "b": "Something that ruins a dinner party"
+    },
+    {
+      "id": "wm-the-right-age-to-get-married",
+      "a": "The right age to get married",
+      "b": "The right age to move out of your parents' house"
+    },
+    {
+      "id": "wm-one-word-for-your-cooking",
+      "a": "One word for your cooking",
+      "b": "One word for your dancing"
+    },
+    {
+      "id": "wm-one-word-for-your-best-frien",
+      "a": "One word for your best friend",
+      "b": "One word for a raccoon"
+    },
+    {
+      "id": "wm-something-you-d-find-in-a-ha",
+      "a": "Something you'd find in a haunted house",
+      "b": "Something you'd find in a bachelor's fridge"
+    },
+    {
+      "id": "wm-what-you-d-do-with-one-hour",
+      "a": "What you'd do with one hour left on Earth",
+      "b": "What you'd do with the house to yourself"
+    },
+    {
+      "id": "wm-something-a-pirate-would-com",
+      "a": "Something a pirate would complain about",
+      "b": "Something a dentist would complain about"
+    },
+    {
+      "id": "wm-something-you-d-take-to-a-de",
+      "a": "Something you'd take to a desert island",
+      "b": "Something you'd take to a boring meeting"
+    },
+    {
+      "id": "wm-a-phrase-you-d-put-on-your-g",
+      "a": "A phrase you'd put on your gravestone",
+      "b": "A phrase you'd put on a T-shirt"
+    }
+  ],
+  "faces": [
+    {
+      "id": "sf-the-worst-possible-name-for-a-crui",
+      "prompt": "The worst possible name for a cruise ship"
+    },
+    {
+      "id": "sf-a-sign-you-hired-the-wrong-babysit",
+      "prompt": "A sign you hired the wrong babysitter"
+    },
+    {
+      "id": "sf-what-the-dog-was-really-thinking-d",
+      "prompt": "What the dog was really thinking during your wedding"
+    },
+    {
+      "id": "sf-a-rejected-slogan-for-a-funeral-ho",
+      "prompt": "A rejected slogan for a funeral home"
+    },
+    {
+      "id": "sf-a-terrible-thing-to-hear-over-the",
+      "prompt": "A terrible thing to hear over the airplane speaker"
+    },
+    {
+      "id": "sf-the-real-reason-the-dinosaurs-died",
+      "prompt": "The real reason the dinosaurs died out"
+    },
+    {
+      "id": "sf-an-honest-slogan-for-airline-coffe",
+      "prompt": "An honest slogan for airline coffee"
+    },
+    {
+      "id": "sf-the-title-of-your-autobiography-as",
+      "prompt": "The title of your autobiography, as chosen by your enemies"
+    },
+    {
+      "id": "sf-the-warning-label-this-room-should",
+      "prompt": "The warning label this room should come with"
+    },
+    {
+      "id": "sf-a-one-star-review-of-the-moon",
+      "prompt": "A one-star review of the Moon"
+    },
+    {
+      "id": "sf-a-one-star-review-of-being-born",
+      "prompt": "A one-star review of being born"
+    },
+    {
+      "id": "sf-the-worst-thing-to-say-right-after",
+      "prompt": "The worst thing to say right after \"I can explain\""
+    },
+    {
+      "id": "sf-the-worst-superpower-to-discover-d",
+      "prompt": "The worst superpower to discover during a job interview"
+    },
+    {
+      "id": "sf-what-grandma-is-really-doing-at-bi",
+      "prompt": "What Grandma is really doing at bingo"
+    },
+    {
+      "id": "sf-a-fortune-cookie-that-ruins-the-wh",
+      "prompt": "A fortune cookie that ruins the whole evening"
+    },
+    {
+      "id": "sf-the-world-s-most-disappointing-the",
+      "prompt": "The world's most disappointing theme park ride"
+    },
+    {
+      "id": "sf-a-new-law-that-would-have-this-roo",
+      "prompt": "A new law that would have this room in jail by Friday"
+    },
+    {
+      "id": "sf-what-the-raccoon-in-your-trash-say",
+      "prompt": "What the raccoon in your trash says in its defense"
+    },
+    {
+      "id": "sf-the-worst-way-to-open-a-eulogy",
+      "prompt": "The worst way to open a eulogy"
+    },
+    {
+      "id": "sf-a-text-you-never-want-to-get-from",
+      "prompt": "A text you never want to get from your mother"
+    },
+    {
+      "id": "sf-the-last-thing-you-want-to-hear-fr",
+      "prompt": "The last thing you want to hear from inside the walls"
+    },
+    {
+      "id": "sf-a-perfume-for-people-who-have-give",
+      "prompt": "A perfume for people who have given up"
+    },
+    {
+      "id": "sf-an-olympic-event-you-could-win-tom",
+      "prompt": "An Olympic event you could win tomorrow"
+    },
+    {
+      "id": "sf-a-bedtime-story-title-that-guarant",
+      "prompt": "A bedtime story title that guarantees nobody sleeps"
+    },
+    {
+      "id": "sf-the-secret-ingredient-in-the-neigh",
+      "prompt": "The secret ingredient in the neighbor's suspicious chili"
+    },
+    {
+      "id": "sf-what-the-aliens-write-in-their-rep",
+      "prompt": "What the aliens write in their report about this house"
+    },
+    {
+      "id": "sf-a-terrible-message-to-write-on-a-w",
+      "prompt": "A terrible message to write on a wedding cake"
+    },
+    {
+      "id": "sf-the-worst-advice-ever-printed-on-a",
+      "prompt": "The worst advice ever printed on a cereal box"
+    },
+    {
+      "id": "sf-what-your-phone-would-say-if-it-te",
+      "prompt": "What your phone would say if it testified in court"
+    },
+    {
+      "id": "sf-the-opening-line-of-a-pigeon-s-dat",
+      "prompt": "The opening line of a pigeon's dating profile"
+    },
+    {
+      "id": "sf-an-excuse-nobody-has-ever-believed",
+      "prompt": "An excuse nobody has ever believed"
+    },
+    {
+      "id": "sf-the-worst-thing-to-yell-at-a-magic",
+      "prompt": "The worst thing to yell at a magic show"
+    },
+    {
+      "id": "sf-a-museum-nobody-would-visit-twice",
+      "prompt": "A museum nobody would visit twice"
+    },
+    {
+      "id": "sf-what-the-tooth-fairy-actually-does",
+      "prompt": "What the tooth fairy actually does with all those teeth"
+    },
+    {
+      "id": "sf-a-very-minor-problem-for-a-ghost-t",
+      "prompt": "A very minor problem for a ghost to have"
+    },
+    {
+      "id": "sf-a-bad-name-for-a-law-firm",
+      "prompt": "A bad name for a law firm"
+    },
+    {
+      "id": "sf-what-the-cat-did-with-your-credit",
+      "prompt": "What the cat did with your credit card"
+    },
+    {
+      "id": "sf-the-slogan-of-the-world-s-worst-gy",
+      "prompt": "The slogan of the world's worst gym"
+    },
+    {
+      "id": "sf-something-in-the-lost-and-found-of",
+      "prompt": "Something in the lost and found of a haunted hotel"
+    },
+    {
+      "id": "sf-the-unspoken-rule-of-this-living-r",
+      "prompt": "The unspoken rule of this living room"
+    },
+    {
+      "id": "sf-the-real-reason-you-were-banned-fr",
+      "prompt": "The real reason you were banned from the buffet"
+    },
+    {
+      "id": "sf-a-halloween-costume-that-gets-you",
+      "prompt": "A Halloween costume that gets you sent home"
+    },
+    {
+      "id": "sf-what-the-gps-says-when-it-finally",
+      "prompt": "What the GPS says when it finally snaps"
+    },
+    {
+      "id": "sf-the-worst-possible-wedding-toast-i",
+      "prompt": "The worst possible wedding toast, in one line"
+    },
+    {
+      "id": "sf-the-first-rule-of-the-world-s-lazi",
+      "prompt": "The first rule of the world's laziest cult"
+    },
+    {
+      "id": "sf-the-top-line-of-a-horse-s-r-sum",
+      "prompt": "The top line of a horse's résumé"
+    },
+    {
+      "id": "sf-what-s-written-in-very-small-print",
+      "prompt": "What's written in very small print on the family photo"
+    },
+    {
+      "id": "sf-a-terrible-thing-to-name-your-boat",
+      "prompt": "A terrible thing to name your boat right before a storm"
+    },
+    {
+      "id": "sf-the-worst-thing-to-find-written-in",
+      "prompt": "The worst thing to find written inside a birthday card"
+    },
+    {
+      "id": "sf-a-bad-thing-for-your-pilot-to-be-r",
+      "prompt": "A bad thing for your pilot to be reading"
+    }
+  ]
+}

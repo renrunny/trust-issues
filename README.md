@@ -2,39 +2,51 @@
 
 A game show about lying to people you love. One laptop on the TV, everyone's phone as a private controller, no app and no accounts.
 
-Three to ten players. A full game runs about 25 minutes, a short one about 12.
+Three to ten players. A full show is 14 games in about 22 minutes, a short one 6 games in about 10. The show runs itself, has a voice, music and a cast of sixteen suspects, and every game feeds the same leaderboard.
 
 ## The game in one minute
 
-The TV asks the questions. Your phone is your secret controller. Every round is a different way of asking the same thing: who do you believe?
+The TV runs the show. Your phone is your secret controller. Every game is a different way of asking the same thing: who do you believe?
 
-| Round | What you do | What it rewards |
+| Game | What you do | What it rewards |
 | --- | --- | --- |
-| **Fib** | A strange true fact has a blank. Everyone writes a fake answer, then hunts for the real one among the fakes. Hand a heart to the lie you liked best. | Clever lies, funny lies, a nose for the truth |
-| **Read the Room** | Answer honestly, then guess what the room said. Polls, "who here would…" votes about each other, and 1 to 10 ratings. | Knowing your family |
+| **Fib** | A strange true fact has a blank. Everyone writes a fake answer, then hunts for the real one among the fakes. Hand a heart to the lie you liked best. Stuck? Borrow a lie for half pay. | Clever lies, funny lies, a nose for the truth |
+| **Read the Room** | Answer honestly, then guess what the room said. Polls, "who here would…" votes about each other, and 1 to 10 ratings. | Knowing your people |
 | **Trust Fall** | You see only the category. Bet on whose brain you trust (your own counts), then everyone answers. | Knowing who knows things |
 | **The Dilemma** | One secret choice each: play nice or stab. Three variants: The Pot, Lone Wolf, Pickpocket. | Nerve, and reading the table |
-| **The Rat** (surprise) | Sometimes one player was secretly shown the real answer to a Fib. After the reveal an alarm goes off and the room votes on who it was. | Bluffing, and catching a bluff |
-| **The Prophecy** | Before the game, everyone predicts who will finish last. The "doomed" player wears a badge all night. It never touches the scoring. | Bragging rights |
+| **Wrong Memo** | Everyone answers the same question, except one player who was sent a different one and doesn't know it. The answers go up, one of them smells wrong, and the arguing starts. | Spotting a misfit, and talking your way out |
+| **Straight Face** | Write the funniest answer. The room votes, then tries to work out who wrote the winner by staring at each other. | Jokes, and not smiling at your own |
+| **One More Door** | A vault with five doors. Before each one, run with your loot or stay for more. The more people stay, the likelier the alarm, and anyone still inside loses the lot. | Nerve, and guessing who else will crack |
+| **Sort Yourself Out** | Two piles, sixteen things, half a minute. Cheese or dance? Tap a side. The TV shows the race. | Quick fingers and a cool head |
 
-Points double in the second act and triple in the final, so the game is never over early. The full rule book, with every point value, is in the app at `/rules`.
+And two things that can happen on top:
+
+- **The Rat.** Sometimes one player was secretly shown the real answer to a Fib. After the reveal an alarm goes off and the room votes on who it was.
+- **The Prophecy.** Before the show, everyone predicts who will finish last. The "doomed" player wears a badge all night. It never touches the scoring.
+
+Points double in the second act, triple in the third, and the last game of the night is worth four times as much, so it is never over early. A short show has two acts and a last game worth triple. The full rule book, with every point value, is in the app at `/rules`.
 
 ### Scoring at a glance
 
-| Round | Points (before the act multiplier) |
+| Game | Points (before the act multiplier) |
 | --- | --- |
-| Fib | Find the truth 500. Each player your lie fools 250. Each heart 50. |
+| Fib | Find the truth 500. Each player your lie fools 250 (125 for a borrowed lie). Each heart 50. |
 | The Rat | Accuse the right player 200. Rat escapes (fewer than half the votes) 500. |
 | Read the Room | Guess the top answer 400, the runner-up 150. Ratings: within 0.5 of the room's average 400, within 1 300, within 2 150. |
 | Trust Fall | Right answer 400. The brain you backed is right 200 more. 50 per player who backed you, up to 4. |
 | The Pot | All share 300 each. A few snatch: snatchers 700, sharers 100. Too many snatch: snatchers lose 200, sharers get 400. |
 | Lone Wolf | Pick a number nobody else picks: 100 times the number, plus 300 for the highest lone number. |
 | Pickpocket | Stay home 100. Rob alone: take 300. Two robbers on one victim: each loses 150, the victim gets 200. |
+| Wrong Memo | Accuse the right player 400. The odd one out earns up to 500, by the share of the room they fooled. |
+| Straight Face | Each vote for your joke 150, plus 200 for the winner. Name the winner's writer 200. The writer gets 50 for each person who guessed wrong, up to 5. |
+| One More Door | Start with 100. The doors add 100, 150, 200, 250 and 300. Get out before the alarm and keep it all. With the whole room inside, the alarm chance is 15, 25, 35, 50 and 65%. |
+| Sort Yourself Out | 40 for each right answer, minus 40 for each wrong one, never below zero. |
 
 Fairness rules that are enforced by the server, not by trust:
 
-- Not answering scores nothing, in every round.
-- You cannot pick or heart your own lie, or type the real answer as a lie.
+- Not answering scores nothing, in every game. Freezing in front of a door drops your bag.
+- You cannot pick or heart your own lie, vote for your own joke, accuse yourself, or type the real answer as a lie.
+- The odd one out in Wrong Memo is drawn at random, and is only told once the arguing starts.
 - Your Read the Room guess is scored against everyone else's answers, never your own.
 - The Rat's "pick" is a cover story and scores nothing.
 - Ties are broken by players fooled, then by correct reads and answers. Still level means a shared place, and a shared win.
@@ -44,28 +56,31 @@ Fairness rules that are enforced by the server, not by trust:
 
 1. Open the site on the laptop that feeds the TV and choose **Start a new room**.
 2. Players scan the QR code, or go to the address on the TV and type the four-letter code. They pick a name and they are in.
-3. Choose full or short, normal or relaxed clocks, Prophecy on or off. Press **Start the show**.
-4. Reveals wait for you. Press **Space** (or Enter, or the right arrow) to move on.
+3. **Change the show** in the lobby sets the length, the clocks, the Prophecy, whether the show runs itself, and which of the eight games are in the hat. Then press **Start the show**.
+4. Put the laptop down. Every reveal, title card and scoreboard has its own clock, shown as a ring on the Next button, and moves on by itself. Press **Space** to jump ahead, or **P** to hold a moment while people are still laughing.
+
+Prefer to run it by hand? Set "Who moves it along?" to **You**, and every reveal waits for Space.
 
 | Key | Does |
 | --- | --- |
-| Space, Enter, → | Next |
-| S | Skip the current step (for example when someone has wandered off) |
+| Space, Enter, → | Next (jumps ahead when the show runs itself) |
+| S | Close the answers early (for example when someone has wandered off) |
 | T | Add 15 seconds |
-| P | Pause or resume the clock |
+| P | Hold everything, or carry on |
 | M | Mute or unmute |
 | F | Full screen |
 | H | How to play |
 | Esc | Close a panel |
 
-The menu lets the host give one player's phone the remote (so nobody is stuck at the laptop), remove a player, copy a link that moves the host controls to another device, switch sounds off and calm the animations.
+The menu lets the host give one player's phone the remote (so nobody is stuck at the laptop), remove a player, copy a link that moves the host controls to another device, switch the voice, the music or all sound off, and calm the animations.
 
 Things that take care of themselves:
 
 - **Phone died or refreshed:** the seat survives a refresh. On a different phone, open the join link and enter the same name to take the seat and score back (after the old phone has been silent for 20 seconds).
 - **Laptop refreshed:** the TV picks up exactly where it was.
-- **Latecomers** are dealt in from the next question, starting level with whoever is last.
+- **Latecomers** are dealt in from the next game, starting level with whoever is last.
 - **More than ten people:** extras join the audience and watch along on their phones.
+- **Laptop asleep or on another tab:** the show waits for the TV rather than running on without it.
 - **Same name twice:** the second one becomes "Sam 2".
 - The TV remembers which questions it has shown, so the next game brings new ones.
 
@@ -103,6 +118,7 @@ The game needs two free services. Vercel runs the site. Supabase holds each room
 | `SUPABASE_PUBLISHABLE_KEY` | The publishable key (`sb_publishable_…`). Phones use it only to listen for pings. | No |
 | `SUPABASE_SECRET_KEY` | The secret key (`sb_secret_…`). Server only. | **Yes**, mark it Sensitive |
 | `CRON_SECRET` | Any long random string. Protects the daily cleanup route. | Yes |
+| `ELEVENLABS_API_KEY` | Optional. Records the host's voice, the music and the sound effects when the site builds. Never used while people play, and never sent to a browser. See [below](#voice-music-and-sound-effects). | **Yes**, mark it Sensitive |
 | `TI_PUBLIC_URL` | Optional. Forces the address shown on the TV, for example a custom domain. | No |
 
 The older Supabase key names (`SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_URL`) are accepted too. See [`.env.example`](.env.example).
@@ -110,12 +126,23 @@ The older Supabase key names (`SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE
 ### 3. Deploy checklist
 
 - [ ] The migration ran without errors in the Supabase SQL editor.
-- [ ] All four variables are set for the Production environment, spelled exactly as above.
+- [ ] The four required variables are set for the Production environment, spelled exactly as above.
 - [ ] The site was redeployed after the variables were added (variables only reach new deployments).
 - [ ] `https://YOUR-SITE/api/health?deep=1` answers `"ok":true` with `"database":"ok"` and `"pings":"ok"`.
 - [ ] You open the game on the **production domain** (the short one, such as `your-project.vercel.app`). Vercel puts its long generated addresses behind a Vercel login. The TV always shows the public address, whichever one you opened.
 - [ ] One phone on mobile data (Wi-Fi off) can join a room. That proves the public path.
+- [ ] With a voice: `https://YOUR-SITE/audio/report.json` lists the clips and no problems.
 - [ ] Optional: `npm run smoke -- --base https://YOUR-SITE` plays a whole game against the live site and reports whether every change was announced by a ping.
+
+### Voice, music and sound effects
+
+The host is Polly Graph, a lie detector with trust issues of her own. Her voice, seven music loops and seventeen sound effects are made with [ElevenLabs](https://elevenlabs.io) **once, while the site builds**. After that they are ordinary MP3 files on your own site. Nothing is generated, and nothing is charged, while you play.
+
+- Add `ELEVENLABS_API_KEY` in Vercel and redeploy. The key needs Text to Speech, Sound Effects and Music.
+- The first build with a key takes several minutes longer. Later builds reuse every clip that has not changed, so editing one line records one line.
+- The whole script, every question read aloud and all the music come to roughly 50,000 ElevenLabs credits, once.
+- Without a key the game still works: Polly's lines appear as captions and the browser makes simple sound effects of its own.
+- To change the voice, her lines or the music, see [`docs/CONTENT.md`](docs/CONTENT.md#the-host-the-music-and-the-sound-effects).
 
 ### Free-tier limits
 
@@ -125,11 +152,11 @@ Checked against the providers' pricing pages in December 2026. They change, so c
 
 - Two active projects per account, 500 MB of database. A room is one small row and is deleted a few hours after the last move, so storage is a non-issue.
 - **Projects pause after a week without activity.** The daily cleanup calls from Vercel count as activity and should keep it awake, but Supabase does not guarantee that. If the game ever says it has no database, open the Supabase dashboard and press Restore. Check `/api/health?deep=1` the day before a party.
-- Realtime: 200 connections at once and 2 million messages a month. A ten-player game holds 11 connections and uses roughly 3,000 messages.
+- Realtime: 200 connections at once and 2 million messages a month. A ten-player game holds 11 connections and uses roughly 6,000 messages.
 
 **Vercel Hobby**
 
-- 1,000,000 function calls and 4 hours of active CPU a month. A full ten-player game makes roughly 6,500 small calls, so the allowance covers well over a hundred games a month.
+- 1,000,000 function calls and 4 hours of active CPU a month. A full ten-player game makes at most about 9,000 small calls, so the allowance covers a hundred or so games a month.
 - Hobby is for personal, non-commercial use.
 - Scheduled jobs run at most once a day each, at some point within the chosen hour. The game schedules two, about twelve hours apart, which is all the cleanup needs.
 - Runtime logs are kept for one hour.
@@ -165,28 +192,32 @@ Checked against the providers' pricing pages in December 2026. They change, so c
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 137 unit tests: scoring for every round, state transitions, timers, ties, per-viewer secrecy, the room service under concurrency (ten lies at once, triple Next presses, retries, expiry), and whole bot games. |
-| `npm run e2e` | Real Chrome windows play real games against the production build: joining by code and by link, duplicate names, a phone refresh, a TV refresh, taking a seat back on a new phone, a latecomer, the host keys (pause, more time, rules, mute), a silent game that ends in a shared win, a full house with an audience member, play again, removing a player, wrong codes. Needs `npm run build` first. Set `CHROME_PATH` to use an installed Chrome. |
+| `npm test` | 167 unit tests: scoring for every game, state transitions, hands-free clocks, ties, per-viewer secrecy, the room service under concurrency (ten lies at once, triple Next presses, retries, expiry), whole games, and a check that every line Polly can say is on the recording list. |
+| `npm run e2e` | Real Chrome windows play real games against the production build: a show that runs itself, joining by code and by link, duplicate names, changing the line-up, a phone refresh, a TV refresh, taking a seat back on a new phone, a latecomer, the host keys, a silent game that ends in a shared win, a full house of ten with an audience member, play again, removing a player, wrong codes. Needs `npm run build` first. Set `CHROME_PATH` to use an installed Chrome. |
 | `npm run smoke -- --base URL` | Plays a whole game against a deployed site over public HTTPS and checks that changes are announced by pings. |
 | `npm run balance` | Plays thousands of bot games to check the scoring: seat order does not matter, silence never wins, always backstabbing does not pay. |
+| `npm run length` | Times whole hands-free shows for quick, normal and slow groups. |
 | `npm run check` | Lint, typecheck, unit tests and a production build. |
 
 ## Adding your own questions
 
 Content lives in `content/packs/*.json`, separate from the code. Copy `content/packs/_family-template.json`, rename it without the underscore, fill it in and run `npm run content`. The guide is in [`docs/CONTENT.md`](docs/CONTENT.md). Read the Room questions about your own family are the quickest way to make the game yours.
 
-The starter pack has 89 Fib facts, 80 trivia questions, 32 polls, 38 "who here" prompts and 22 ratings. A full game uses 3 Fibs, 3 trivia questions and 3 Read the Room prompts, so that is several evenings before anything repeats. Nearly every Fib fact and trivia answer names a source link to check it against (the dozen or so common-knowledge starter questions do not).
+The starter packs have 89 Fib facts, 80 trivia questions, 92 Read the Room prompts (32 polls, 38 "who here", 22 ratings), 42 pairs of memos, 50 Straight Face setups and 17 sorting decks. A full show uses two or three of most kinds, so that is several evenings before anything repeats. Nearly every Fib fact and trivia answer names a source link to check it against (the dozen or so common-knowledge starter questions do not).
 
 ## Project layout
 
 ```
 content/packs/         question packs (JSON)
+content/audio/         the host's voice and script, music and sound effect prompts (JSON)
 docs/                  design notes and the content guide
 e2e/                   browser tests, smoke test, screenshot tool
-scripts/               content checker, balance study
+scripts/               content checker, audio recorder, balance and length studies
 src/game/              the rules: engine, scoring, per-viewer views (no I/O, fully tested)
 src/server/            rooms service, storage, tokens, rate limits, pings
 src/app/api/           HTTP routes
+src/audio/             what Polly says and when, and the list of clips to record
+src/components/cast/   the sixteen suspects, Polly and the Rat, drawn and animated in code
 src/components/host/   the TV
 src/components/play/   the phone
 src/client/            live room hook, sounds, local storage
@@ -196,8 +227,9 @@ tests/                 unit tests and bots
 
 ## Known limitations
 
-- Sound cues are synthesised in the browser and need one click or key press on the TV page before the browser allows audio. Everything they announce is also shown on screen, and M mutes them.
-- The game is English only, and the trivia leans American.
+- Browsers block sound until someone clicks or presses a key on the TV page. Starting the room counts. After a refresh, sound comes back with the next click or key press. Everything you hear is also on screen, and M mutes it all.
+- Polly never says the names people type, because those cannot be recorded ahead of time. She calls everyone by their character: "Big Dill. Doomed."
+- The game is English only, and the trivia leans American. So does the spelling. The host, however, is British.
 - One host screen drives the show. A second screen can open the same room to watch, but only the one that created the room (or one given the host link from the menu) has the controls.
 - Rooms are deleted four hours after the last move. Scores are not kept between evenings.
 - The audience watches but does not vote.

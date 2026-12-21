@@ -7,8 +7,8 @@
  *  - Every value scales with the round multiplier.
  */
 
-import { POINTS } from "./constants";
-import type { Deltas, DilemmaKind, FibOption, PlayerId, PlayerStats, StatAdds } from "./types";
+import { DOORS, POINTS } from "./constants";
+import type { Deltas, DilemmaKind, FaceOption, FibOption, PlayerId, PlayerStats, SortItem, StatAdds } from "./types";
 
 export interface Outcome {
   deltas: Deltas;
@@ -48,6 +48,8 @@ export interface FibInput {
   likes: Readonly<Record<PlayerId, string>>;
   /** The Rat's pick is a cover story: it never scores for anyone. */
   ratId: PlayerId | null;
+  /** Players who took a ready-made lie. It fools people for less. */
+  borrowed?: Readonly<Record<PlayerId, true>>;
 }
 
 export function scoreFib(input: FibInput): Outcome {
@@ -82,7 +84,8 @@ export function scoreFib(input: FibInput): Outcome {
     ).length;
     for (const author of opt.authors) {
       if (!participants.includes(author)) continue;
-      if (fooled > 0) award(out, author, `Fooled ${fooled}`, POINTS.fibFool * mult * fooled);
+      const share = input.borrowed?.[author] ? POINTS.borrowedShare : 1;
+      if (fooled > 0) award(out, author, share < 1 ? `Fooled ${fooled} (borrowed)` : `Fooled ${fooled}`, POINTS.fibFool * share * mult * fooled);
       if (hearts > 0) {
         award(out, author, `${hearts} ♥`, POINTS.fibLike * mult * hearts);
         bump(out, author, "likes", hearts);
@@ -390,4 +393,160 @@ export function scoreDilemma(input: {
   }
 
   return { ...out, headline, lines, winners: [...new Set(winners)], losers: [...new Set(losers)] };
+}
+
+/* ------------------------------------------------------------------ */
+/* Wrong Memo                                                          */
+/* ------------------------------------------------------------------ */
+
+export interface MemoResult extends Outcome {
+  spotted: PlayerId[];
+  fooled: PlayerId[];
+}
+
+/**
+ * The odd one out is paid by the share of voters they fooled, so the role is
+ * worth the same in a room of three and a room of ten. Someone who never
+ * answered their question has nothing to blend in with and earns nothing.
+ */
+export function scoreMemo(input: {
+  mult: number;
+  participants: readonly PlayerId[];
+  oddId: PlayerId | null;
+  answered: (id: PlayerId) => boolean;
+  votes: Readonly<Record<PlayerId, PlayerId>>;
+}): MemoResult {
+  const { mult, participants, oddId, answered, votes } = input;
+  const out = emptyOutcome(participants);
+  if (oddId === null || !participants.includes(oddId)) return { ...out, spotted: [], fooled: [] };
+  const voters = participants.filter((p) => p !== oddId && votes[p] !== undefined);
+  const spotted = voters.filter((p) => votes[p] === oddId);
+  const fooled = voters.filter((p) => votes[p] !== oddId);
+  for (const p of spotted) {
+    award(out, p, "Found the odd one out", POINTS.memoSpot * mult);
+    bump(out, p, "spotted");
+  }
+  if (fooled.length > 0 && answered(oddId)) {
+    const pts = Math.round((POINTS.memoBlend * fooled.length) / voters.length / 10) * 10;
+    award(out, oddId, `Fooled ${fooled.length} of ${voters.length}`, pts * mult);
+    bump(out, oddId, "blended", fooled.length);
+  }
+  return { ...out, spotted, fooled };
+}
+
+/* ------------------------------------------------------------------ */
+/* Straight Face                                                       */
+/* ------------------------------------------------------------------ */
+
+/** Votes per joke, ignoring any vote for your own. */
+export function faceTally(
+  options: readonly FaceOption[],
+  participants: readonly PlayerId[],
+  votes: Readonly<Record<PlayerId, string>>,
+): Record<string, PlayerId[]> {
+  const tally: Record<string, PlayerId[]> = {};
+  for (const o of options) tally[o.id] = participants.filter((p) => votes[p] === o.id && !o.authors.includes(p));
+  return tally;
+}
+
+/**
+ * Straight Face. You are only paid for your own joke if you voted for somebody
+ * else's (when there was one to vote for), so sitting on your hands to starve
+ * a rival costs you more than it costs them.
+ */
+export function scoreFace(input: {
+  mult: number;
+  participants: readonly PlayerId[];
+  options: readonly FaceOption[];
+  votes: Readonly<Record<PlayerId, string>>;
+  topId: string | null;
+  guesses: Readonly<Record<PlayerId, PlayerId>>;
+}): Outcome & { right: PlayerId[] } {
+  const { mult, participants, options, votes, topId, guesses } = input;
+  const out = emptyOutcome(participants);
+  const tally = faceTally(options, participants, votes);
+  const most = Math.max(0, ...Object.values(tally).map((v) => v.length));
+
+  for (const o of options) {
+    const n = tally[o.id].length;
+    for (const author of o.authors) {
+      if (!participants.includes(author)) continue;
+      const couldVote = options.some((x) => !x.authors.includes(author));
+      const paid = votes[author] !== undefined || !couldVote;
+      if (n > 0) bump(out, author, "laughs", n);
+      if (n > 0 && paid) award(out, author, n === 1 ? "1 laugh" : `${n} laughs`, POINTS.faceVote * mult * n);
+      if (n > 0 && n === most && paid) award(out, author, "Funniest in the room", POINTS.faceWin * mult);
+      if (n > 0 && !paid) award(out, author, "Didn't vote, didn't get paid", 0);
+    }
+  }
+
+  const top = options.find((o) => o.id === topId);
+  if (!top) return { ...out, right: [] };
+  const guessers = participants.filter((p) => !top.authors.includes(p) && guesses[p] !== undefined);
+  const right = guessers.filter((p) => top.authors.includes(guesses[p]));
+  const wrong = guessers.length - right.length;
+  for (const p of right) award(out, p, "Knew who wrote it", POINTS.faceSpot * mult);
+  if (wrong > 0) {
+    for (const author of top.authors) {
+      if (participants.includes(author)) award(out, author, "Kept a straight face", POINTS.faceHide * mult * Math.min(wrong, POINTS.faceHideMax));
+    }
+  }
+  return { ...out, right };
+}
+
+/* ------------------------------------------------------------------ */
+/* One More Door                                                       */
+/* ------------------------------------------------------------------ */
+
+/** Chance of the alarm at a door, in whole percent, if `stay` people of an original `crew` go for it. */
+export function doorRisk(door: number, stay: number, crew: number): number {
+  if (stay <= 0) return 0;
+  return Math.round(Math.max(DOORS.solo[door], (DOORS.crowd[door] * stay) / Math.max(1, crew)));
+}
+
+/** Turns what people carried out into points. Those caught by the alarm carry nothing. */
+export function scoreDoors(input: {
+  mult: number;
+  participants: readonly PlayerId[];
+  bags: Readonly<Record<PlayerId, number>>;
+  caught: readonly PlayerId[];
+}): Outcome {
+  const { mult, participants, bags, caught } = input;
+  const out = emptyOutcome(participants);
+  for (const p of participants) {
+    if (caught.includes(p)) {
+      award(out, p, "Caught by the alarm", 0);
+      bump(out, p, "alarms");
+    } else if (bags[p] > 0) {
+      award(out, p, "Got away with it", bags[p] * mult);
+    }
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sort Yourself Out                                                   */
+/* ------------------------------------------------------------------ */
+
+/** Wrong answers cost as much as right ones earn, so mashing one button gets you nowhere. */
+export function scoreSort(input: {
+  mult: number;
+  participants: readonly PlayerId[];
+  items: readonly SortItem[];
+  answers: Readonly<Record<PlayerId, readonly number[]>>;
+}): Outcome & { right: Record<PlayerId, number>; wrong: Record<PlayerId, number> } {
+  const { mult, participants, items, answers } = input;
+  const out = emptyOutcome(participants);
+  const right: Record<PlayerId, number> = {};
+  const wrong: Record<PlayerId, number> = {};
+  for (const p of participants) {
+    const mine = answers[p] ?? [];
+    right[p] = mine.filter((side, i) => items[i]?.side === side).length;
+    wrong[p] = mine.length - right[p];
+    if (mine.length === 0) continue;
+    const pts = Math.max(0, right[p] * POINTS.sortRight - wrong[p] * POINTS.sortWrong);
+    award(out, p, wrong[p] ? `${right[p]} right, ${wrong[p]} wrong` : `${right[p]} right, none wrong`, pts * mult);
+    bump(out, p, "sorted", right[p]);
+  }
+  return { ...out, right, wrong };
 }

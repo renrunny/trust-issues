@@ -65,6 +65,36 @@ export function playerMove(view: ClientView, pick: Pick = makePick()): Action | 
       const targets = r.participants.filter((id) => id !== me.id);
       return { type: "dilemma", seq, choice: pick(["home", ...targets]) };
     }
+    case "memo": {
+      if (r.step === "write") return r.my.answer === undefined ? { type: "memo", seq, text: `${me.name} says ${seq}` } : null;
+      if (r.step !== "vote" || r.my.vote !== undefined) return null;
+      const targets = r.participants.filter((id) => id !== me.id);
+      return { type: "memoVote", seq, target: pick(targets) };
+    }
+    case "face": {
+      if (r.step === "write") return r.my.joke === undefined ? { type: "joke", seq, text: `${me.name} walks into bar number ${seq}` } : null;
+      if (r.step === "vote") {
+        const others = (r.options ?? []).filter((o) => !o.mine);
+        return r.my.vote === undefined && others.length ? { type: "faceVote", seq, option: pick(others).id } : null;
+      }
+      if (r.step === "guess") {
+        const targets = r.participants.filter((id) => id !== me.id);
+        return r.my.guess === undefined ? { type: "faceGuess", seq, target: pick(targets) } : null;
+      }
+      return null;
+    }
+    case "doors": {
+      if (r.step !== "choose" || !r.my.inside || r.my.choice !== undefined) return null;
+      return { type: "door", seq, choice: pick(["stay", "stay", "run"]) };
+    }
+    case "sort": {
+      const items = r.my.items ?? [];
+      const answers = r.my.answers;
+      if (r.step !== "sort" || !items.length || answers.length >= items.length) return null;
+      // A few at a time, the way a real phone reports them.
+      const more = Array.from({ length: Math.min(4, items.length - answers.length) }, () => pick([0, 1]));
+      return { type: "sort", seq, answers: [...answers, ...more] };
+    }
   }
 }
 

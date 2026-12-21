@@ -12,6 +12,10 @@ export const MIN_PLAYERS_FOR_RAT = 4;
 
 export const NAME_MAX = 14;
 export const LIE_MAX = 40;
+/** Wrong Memo answers stay short, so ten of them fit on the TV. */
+export const MEMO_MAX = 40;
+/** Straight Face needs room for a punchline. */
+export const JOKE_MAX = 70;
 
 /** Base point values. Every value is multiplied by the round multiplier (x1, x2, x3). */
 export const POINTS = {
@@ -49,7 +53,44 @@ export const POINTS = {
   unique: { per: 100, top: 300 },
   /** Dilemma "Pickpocket". */
   rob: { steal: 300, caught: -150, alarm: 200, home: 100 },
+  /** Fib: share of the "fooled" points a borrowed lie earns. */
+  borrowedShare: 0.5,
+  /** Wrong Memo: you named the person with the wrong question. */
+  memoSpot: 400,
+  /** Wrong Memo: the odd one out earns up to this much, by the share of the room they fooled. */
+  memoBlend: 500,
+  /** Straight Face: per vote your joke received. */
+  faceVote: 150,
+  /** Straight Face: your joke won the round. */
+  faceWin: 200,
+  /** Straight Face: you worked out who wrote the winner. */
+  faceSpot: 200,
+  /** Straight Face: the winner earns this for each person who guessed wrong, up to faceHideMax people. */
+  faceHide: 50,
+  faceHideMax: 5,
+  /** Sort Yourself Out: per right answer, and lost again per wrong one (never below zero). */
+  sortRight: 40,
+  sortWrong: 40,
 } as const;
+
+/**
+ * One More Door. Everyone starts with `start` in their bag; surviving door n
+ * adds loot[n]. The alarm gets likelier with every person who stays:
+ * risk = crowd[n] x (people who stay / people who began), never below solo[n].
+ */
+export const DOORS = {
+  start: 100,
+  loot: [100, 150, 200, 250, 300],
+  /** Chance in percent if the whole room stays. */
+  crowd: [15, 25, 35, 50, 65],
+  /** Lowest chance in percent, for someone left in there alone. */
+  solo: [5, 8, 12, 18, 25],
+} as const;
+
+/** How many things to sort in one round of Sort Yourself Out. */
+export const SORT_COUNT = 16;
+/** Phones report progress every this many answers, which is what moves the race on the TV. */
+export const SORT_LAP = 4;
 
 /** Seconds for each timed step at normal pace. Relaxed pace multiplies these by 1.5. */
 export const TIMERS = {
@@ -62,11 +103,26 @@ export const TIMERS = {
   trust: 15,
   answer: 20,
   dilemma: 40,
+  memoWrite: 45,
+  /** Long enough for some arguing out loud. */
+  memoVote: 45,
+  jokeWrite: 60,
+  jokeVote: 30,
+  faceGuess: 20,
+  door: 14,
+  sort: 32,
   /** Title card shown before a round type the room has already seen. */
   introAuto: 5,
+  /** Title card with the rules on it, when the show moves on by itself. */
+  introFirst: 13,
+  /** Standings between acts, when the show moves on by itself. */
+  board: 9,
 } as const;
 
 export const RELAXED_FACTOR = 1.5;
+/** What the very last game of a show is worth, so that nobody is safe before it. */
+export const FINALE_MULT = { full: 4, short: 3 } as const;
+
 /** Seconds added by the host's "more time" button. */
 export const EXTEND_SECONDS = 15;
 
@@ -78,24 +134,8 @@ export const RECLAIM_MS = 20_000;
 /** Rooms are deleted this long after their last activity. */
 export const ROOM_TTL_SECONDS = 4 * 60 * 60;
 
-export const AVATARS: ReadonlyArray<{ emoji: string; color: string; name: string }> = [
-  { emoji: "🦊", color: "#fb923c", name: "fox" },
-  { emoji: "🐙", color: "#f472b6", name: "octopus" },
-  { emoji: "🦉", color: "#c4b5fd", name: "owl" },
-  { emoji: "🐸", color: "#4ade80", name: "frog" },
-  { emoji: "🦄", color: "#f9a8d4", name: "unicorn" },
-  { emoji: "🐝", color: "#fde047", name: "bee" },
-  { emoji: "🦖", color: "#5eead4", name: "dinosaur" },
-  { emoji: "🐧", color: "#7dd3fc", name: "penguin" },
-  { emoji: "🦁", color: "#fbbf24", name: "lion" },
-  { emoji: "🐷", color: "#fda4af", name: "pig" },
-  { emoji: "🐵", color: "#fdba74", name: "monkey" },
-  { emoji: "🐼", color: "#e2e8f0", name: "panda" },
-  { emoji: "🦈", color: "#93c5fd", name: "shark" },
-  { emoji: "🦩", color: "#fecdd3", name: "flamingo" },
-  { emoji: "🐲", color: "#86efac", name: "dragon" },
-  { emoji: "👻", color: "#ddd6fe", name: "ghost" },
-];
+/** How many characters there are to be (drawn in components/cast/members.tsx). */
+export const AVATAR_COUNT = 16;
 
 /** Letters used for room codes. No vowels, so codes never spell words; no look-alikes. */
 export const CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXZ";

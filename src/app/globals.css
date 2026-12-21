@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../components/cast/cast.css";
 
 /*
  * Trust Issues design system.

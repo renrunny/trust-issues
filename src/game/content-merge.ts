@@ -4,12 +4,26 @@ import type { ContentLibrary } from "./types";
 
 export class ContentValidationError extends Error {}
 
+/** "89 fibs, 80 trivia, ..." for the content scripts. */
+export function describeLibrary(lib: ContentLibrary): string {
+  return [
+    `${lib.fib.length} fibs`,
+    `${lib.trivia.length} trivia`,
+    `${lib.polls.length} polls`,
+    `${lib.who.length} who-here`,
+    `${lib.scales.length} scales`,
+    `${lib.memos.length} wrong memos`,
+    `${lib.faces.length} straight faces`,
+    `${lib.sorts.length} sorting decks`,
+  ].join(", ");
+}
+
 /**
  * Validates pack files and merges them into one library.
  * Throws with a readable list of problems if anything is wrong.
  */
 export function mergePacks(packs: { file: string; data: unknown }[]): ContentLibrary {
-  const lib: ContentLibrary = { fib: [], polls: [], who: [], scales: [], trivia: [] };
+  const lib: ContentLibrary = { fib: [], polls: [], who: [], scales: [], trivia: [], memos: [], faces: [], sorts: [] };
   const problems: string[] = [];
   const seen = new Map<string, string>();
 
@@ -28,6 +42,9 @@ export function mergePacks(packs: { file: string; data: unknown }[]): ContentLib
       ...(pack.who ?? []),
       ...(pack.scales ?? []),
       ...(pack.trivia ?? []),
+      ...(pack.memos ?? []),
+      ...(pack.faces ?? []),
+      ...(pack.sorts ?? []),
     ];
     for (const item of all) {
       const before = seen.get(item.id);
@@ -46,11 +63,21 @@ export function mergePacks(packs: { file: string; data: unknown }[]): ContentLib
       const unique = new Set(q.options.map((o) => o.toLowerCase()));
       if (unique.size !== q.options.length) problems.push(`${file}: ${q.id}: duplicate options`);
     }
+    for (const q of pack.sorts ?? []) {
+      const unique = new Set(q.items.map((i) => i.text.toLowerCase()));
+      if (unique.size !== q.items.length) problems.push(`${file}: ${q.id}: the same thing appears twice`);
+      for (const side of [0, 1]) {
+        if (q.items.filter((i) => i.side === side).length < 8) problems.push(`${file}: ${q.id}: each pile needs at least 8 things`);
+      }
+    }
     lib.fib.push(...(pack.fib ?? []));
     lib.polls.push(...(pack.polls ?? []));
     lib.who.push(...(pack.who ?? []));
     lib.scales.push(...(pack.scales ?? []));
     lib.trivia.push(...(pack.trivia ?? []));
+    lib.memos.push(...(pack.memos ?? []));
+    lib.faces.push(...(pack.faces ?? []));
+    lib.sorts.push(...(pack.sorts ?? []));
   }
 
   if (problems.length) {

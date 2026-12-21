@@ -4,7 +4,7 @@
 
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import type { RoomHandle } from "@/client/useRoom";
-import { LIE_MAX } from "@/game/constants";
+import { LIE_MAX, POINTS } from "@/game/constants";
 import type { ClientView, FibView, PublicPlayer, RoundView } from "@/game/types";
 import { BlankPrompt, cx } from "@/components/ui";
 import {
@@ -111,10 +111,23 @@ function Write({ room, r, my }: { room: RoomHandle; r: Fib; my: My }) {
       </div>
 
       <button type="submit" data-testid="lie-submit" className="btn btn-gold btn-lg btn-block" disabled={!typed || busy} aria-busy={busy || undefined}>
-        {busy && <Spinner />}
+        {s.busy === "lie" && <Spinner />}
         Lock in my lie
       </button>
-      <p className="text-mute text-center text-base">No take-backs.</p>
+      {!my.rat && (
+        <button
+          type="button"
+          data-testid="lie-borrow"
+          className="btn btn-ghost btn-block"
+          disabled={busy}
+          aria-busy={s.busy === "borrow" || undefined}
+          onClick={() => void s.run("borrow", { type: "borrow" })}
+        >
+          {s.busy === "borrow" ? <Spinner /> : <span aria-hidden>🎁</span>}
+          Stuck? Borrow a lie
+          <span className="text-mute font-sans text-sm font-bold">{POINTS.borrowedShare === 0.5 ? "half points" : "fewer points"}</span>
+        </button>
+      )}
     </form>
   );
 }
@@ -264,7 +277,7 @@ export function FibScreen({ room, view, me }: ScreenProps) {
     if (my.lie !== undefined) {
       return (
         <Locked wait={progressLine(view)}>
-          <Chose label="Your lie:">{my.lie}</Chose>
+          <Chose label={my.borrowed ? "Your borrowed lie:" : "Your lie:"}>{my.lie}</Chose>
         </Locked>
       );
     }

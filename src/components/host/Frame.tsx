@@ -6,10 +6,12 @@
  */
 
 import { EXTEND_SECONDS } from "@/game/constants";
+import { isInputStep } from "@/game/pacing";
 import type { ClientView, PublicPlayer } from "@/game/types";
 import { Avatar, cx, fmt, Logo } from "@/components/ui";
-import { DoomMark, useTv } from "./bits";
-import { currentBeat, finishedIds, isInputStep, nextAllowed } from "./hooks";
+import { DoomMark, useClock, useTv } from "./bits";
+import { Bubble, PollyNow, useSpeech } from "./host-voice";
+import { currentBeat, finishedIds, nextAllowed } from "./hooks";
 
 /* ------------------------------------------------------------------ */
 /* Top bar                                                             */
@@ -22,13 +24,13 @@ function progressLabel(view: ClientView): string {
     case "opening":
       return "Before the show";
     case "board":
-      return `${question} of ${of} questions played`;
+      return `${question} of ${of} games played`;
     case "finale":
       return "The finale";
     case "done":
       return "Final results";
     default:
-      return `Question ${question} of ${of}`;
+      return `Game ${question} of ${of}`;
   }
 }
 
@@ -61,6 +63,10 @@ export function JoinReminder({ host, code }: { host: string; code: string }) {
 
 export function TopBar({ host, live }: { host: string; live: boolean }) {
   const { view } = useTv();
+  const speech = useSpeech();
+  // Title cards have a full-size Polly of their own.
+  const onStage = view.stage === "intro";
+  const captioned = !onStage && speech !== null && !speech.line.onScreen;
   const showMult = view.progress.mult > 1 && (view.stage === "intro" || view.stage === "play" || view.stage === "board");
   return (
     <header className="flex h-12 shrink-0 items-center gap-4">
@@ -70,7 +76,8 @@ export function TopBar({ host, live }: { host: string; live: boolean }) {
       </span>
       {showMult && <span className="pill tv-gold text-[1.25rem]">x{view.progress.mult} points</span>}
       <span className="ml-auto" />
-      <JoinReminder host={host} code={view.code} />
+      {captioned ? <Bubble tail="right" className="max-w-[42rem] text-[1.25rem]" /> : <JoinReminder host={host} code={view.code} />}
+      {!onStage && <PollyNow className="shrink-0" style={{ fontSize: "3.5rem", marginBlock: "-0.8rem" }} />}
       <LinkDot live={live} />
     </header>
   );
@@ -169,7 +176,7 @@ function nextLabel(view: ClientView): string {
       return "Continue";
     case "play":
       if (beat?.t === "ratAlert") return "Start the vote";
-      return view.moreBeats ? "Next" : "Next round";
+      return view.moreBeats ? "Next" : "Next game";
     case "finale":
       return view.moreBeats ? "Next" : "Final results";
     default:
@@ -183,6 +190,14 @@ export interface ControlHandlers {
   extend: () => void;
   pause: () => void;
   menu: () => void;
+}
+
+/** Fills the Next button as the moment runs out, so the host can see that it will move on by itself. */
+function Draining() {
+  const clock = useClock();
+  if (clock.seconds === null || !clock.total) return null;
+  const spent = 1 - Math.min(1, Math.max(0, (clock.ms ?? 0) / (clock.total * 1000)));
+  return <span aria-hidden className="absolute inset-y-0 left-0 bg-black/20" style={{ width: `${spent * 100}%`, transition: "width 200ms linear" }} />;
 }
 
 /**
@@ -201,19 +216,24 @@ export function Controls({ on, busy }: { on: ControlHandlers; busy: ReadonlySet<
   const paused = view.pausedLeft !== null;
   const input = isInputStep(view);
   const canNext = nextAllowed(view);
-  // A paused title card also needs its Resume button.
-  const showPause = input || paused;
+  // Whatever moves by itself can be held: questions, and in a hands-free show everything else too.
+  const showPause = view.deadline !== null || paused;
   return (
     <div className="grid w-[12.25rem] shrink-0 grid-cols-2 gap-[0.4rem]" role="group" aria-label="Host controls">
       {canNext && (
         <button
           type="button"
           data-testid="host-next"
-          className={cx("btn btn-gold tv-ctl", showPause ? "" : "col-span-2")}
+          data-main
+          className={cx("btn btn-gold tv-ctl relative overflow-hidden", showPause ? "" : "col-span-2")}
           onClick={on.next}
           disabled={busy.has("next")}
         >
-          {nextLabel(view)} <Kbd>Space</Kbd>
+          <Draining />
+          <span className="relative inline-flex items-center gap-[0.4em]">
+            {/* While the show runs itself, this button only hurries it along. */}
+            {showPause ? "Next" : nextLabel(view)} <Kbd>Space</Kbd>
+          </span>
         </button>
       )}
       {input && (

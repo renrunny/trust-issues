@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_PLAYERS, POINTS, RECLAIM_MS, TIMERS } from "@/game/constants";
 import { joinRoom } from "@/game/engine";
 import { standings } from "@/game/finale";
+import { ALL_STYLES } from "@/game/pacing";
 import type { FibRound, TrustRound } from "@/game/types";
 import { as, HOST, Sim } from "./sim";
 
@@ -58,7 +59,7 @@ describe("lobby and joining", () => {
     const sim = new Sim(3);
     expect(sim.try(as("p1"), { type: "settings", patch: { length: "short" } })).toMatchObject({ ok: false, code: "forbidden" });
     sim.host({ type: "settings", patch: { length: "short", pace: "relaxed", prophecy: false } });
-    expect(sim.state.settings).toEqual({ length: "short", pace: "relaxed", prophecy: false });
+    expect(sim.state.settings).toMatchObject({ length: "short", pace: "relaxed", prophecy: false });
     sim.start();
     expect(sim.try(HOST, { type: "settings", patch: { length: "full" } })).toMatchObject({ ok: false, code: "not_now" });
   });
@@ -119,14 +120,12 @@ describe("prophecy and opening", () => {
 
 describe("a Fib question", () => {
   function atFib(n = 4, seed = 3) {
-    const sim = new Sim(n, { seed, settings: { prophecy: false } });
-    sim.toFirstIntro();
-    expect(sim.state.stage).toBe("intro");
-    sim.next();
+    const sim = new Sim(n, { seed });
+    sim.openOnly("fib");
     return sim;
   }
 
-  it("waits for the host on the first title card, then opens the writing step with a clock", () => {
+  it("opens the writing step with a clock after the title card", () => {
     const sim = atFib();
     const r = sim.state.round as FibRound;
     expect(sim.state.stage).toBe("play");
@@ -246,22 +245,18 @@ describe("a Fib question", () => {
 });
 
 describe("the Rat", () => {
-  /** Finds a seed whose full game puts the Rat in the second Fib, then plays up to it. */
+  /** Finds a seed whose show has a Rat, then plays up to that Fib and opens it. */
   function atRatFib() {
     for (let seed = 1; seed < 60; seed++) {
       const sim = new Sim(5, { seed, settings: { prophecy: false } });
       sim.toFirstIntro();
-      const fibs = sim.state.playlist.map((it, i) => ({ it, i })).filter((x) => x.it.kind === "fib");
-      if (!(fibs[1].it.kind === "fib" && fibs[1].it.rat)) continue;
-      while (sim.state.index < fibs[1].i) {
-        if (sim.state.stage === "board") sim.next();
-        else sim.playRound();
-      }
-      if (sim.state.stage === "board") sim.next();
+      const at = sim.state.playlist.findIndex((it) => it.kind === "fib" && it.rat);
+      if (at < 0) continue;
+      sim.playUpTo(at);
       sim.next();
       return sim;
     }
-    throw new Error("no seed produced a Rat in the second Fib");
+    throw new Error("no seed produced a Rat");
   }
 
   it("never appears in the first Fib and at most once per game", () => {
@@ -326,10 +321,8 @@ describe("the Rat", () => {
 
 describe("Trust Fall", () => {
   function atTrust() {
-    const sim = new Sim(4, { seed: 5, settings: { prophecy: false } });
-    sim.toFirstIntro();
-    while (sim.state.round?.kind !== "trust") sim.playRound();
-    sim.next();
+    const sim = new Sim(4, { seed: 5 });
+    sim.openOnly("trust");
     return sim;
   }
 
@@ -369,9 +362,8 @@ describe("Trust Fall", () => {
 
 describe("timers and host controls", () => {
   function atWrite() {
-    const sim = new Sim(4, { settings: { prophecy: false } });
-    sim.toFirstIntro();
-    sim.next();
+    const sim = new Sim(4);
+    sim.openOnly("fib");
     return sim;
   }
 
@@ -395,9 +387,8 @@ describe("timers and host controls", () => {
   });
 
   it("gives relaxed pace 50% more time", () => {
-    const sim = new Sim(4, { settings: { prophecy: false, pace: "relaxed" } });
-    sim.toFirstIntro();
-    sim.next();
+    const sim = new Sim(4, { settings: { pace: "relaxed" } });
+    sim.openOnly("fib");
     expect(sim.state.deadline).toBe(sim.now + TIMERS.write * 1500);
   });
 
@@ -417,8 +408,8 @@ describe("timers and host controls", () => {
     expect(sim.try(HOST, { type: "next", seq: sim.state.seq })).toMatchObject({ ok: false, code: "not_now" });
   });
 
-  it("shows later title cards on a short timer instead of waiting for the host", () => {
-    const sim = new Sim(4, { settings: { prophecy: false } });
+  it("drives by hand when hands-free is off: only repeat title cards move by themselves", () => {
+    const sim = new Sim(4, { settings: { prophecy: false, auto: false } });
     sim.toFirstIntro();
     expect(sim.state.deadline).toBeNull();
     const seenKinds = new Set<string>();
@@ -435,18 +426,24 @@ describe("timers and host controls", () => {
           seenKinds.add(kind);
           sim.next();
         }
-      } else if (sim.state.stage === "play") sim.playRound();
-      else sim.next();
+      } else if (sim.state.stage === "play") {
+        if (sim.state.round!.step === "reveal") {
+          expect(sim.state.deadline).toBeNull();
+          sim.next();
+        } else sim.answerAll();
+      } else {
+        expect(sim.state.deadline).toBeNull();
+        sim.next();
+      }
     }
-    expect(autoIntros).toBeGreaterThan(2);
+    expect(autoIntros).toBeGreaterThan(1);
   });
 });
 
 describe("players coming and going mid-game", () => {
   it("moves on when the last missing answer belongs to someone who was removed", () => {
-    const sim = new Sim(4, { settings: { prophecy: false } });
-    sim.toFirstIntro();
-    sim.next();
+    const sim = new Sim(4);
+    sim.openOnly("fib");
     for (const id of ["p1", "p2", "p3"]) sim.do(as(id), { type: "lie", seq: sim.state.seq, text: `lie ${id}` });
     expect((sim.state.round as FibRound).step).toBe("write");
     sim.host({ type: "kick", pid: "p4" });
@@ -462,9 +459,8 @@ describe("players coming and going mid-game", () => {
   });
 
   it("starts a late joiner at the next question, level with last place", () => {
-    const sim = new Sim(4, { seed: 2, settings: { prophecy: false } });
-    sim.toFirstIntro();
-    sim.next();
+    const sim = new Sim(4, { seed: 2 });
+    sim.openOnly("fib");
     sim.answerAll();
     const late = sim.join("Late");
     const p = sim.state.players.find((x) => x.id === late)!;
@@ -499,23 +495,24 @@ describe("whole games", () => {
         sim.playToEnd();
         expect(sim.state.stage).toBe("done");
         const kinds = sim.state.playlist.filter((it) => it.kind !== "board").map((it) => it.kind);
-        expect(kinds.length).toBe(length === "short" ? 5 : 10);
-        expect(new Set(kinds)).toEqual(new Set(["fib", "read", "trust", "dilemma"]));
+        expect(kinds.length).toBe(length === "short" ? 6 : 14);
+        // A full show has room for every game; a short one for six different ones.
+        expect(new Set(kinds).size).toBe(length === "short" ? 6 : ALL_STYLES.length);
         expect(sim.state.players.every((p) => p.score >= 0 && Number.isInteger(p.score))).toBe(true);
         const beats = sim.state.stageBeats.map((b) => b.t);
         expect(beats[beats.length - 1]).toBe("winner");
         // No question is used twice in one game.
-        const ids = sim.state.playlist.flatMap((it) => (it.kind === "board" || it.kind === "dilemma" ? [] : [it.q.id]));
+        const ids = sim.state.playlist.flatMap((it) => (it.kind === "board" || it.kind === "dilemma" || it.kind === "doors" ? [] : [it.q.id]));
         expect(new Set(ids).size).toBe(ids.length);
       });
     }
   }
 
-  it("multiplies points by 1, 2 and 3 across the acts, ending on the final Fib", () => {
+  it("multiplies points by 1, 2 and 3 across the acts, and ends on a Final Fib worth 4", () => {
     const sim = new Sim(4, { settings: { length: "full" } });
     sim.start();
     const items = sim.state.playlist.filter((it) => it.kind !== "board");
-    expect(items.map((it) => it.mult)).toEqual([1, 1, 1, 2, 2, 2, 2, 2, 3, 3]);
+    expect(items.map((it) => it.mult)).toEqual([1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 4]);
     const last = items[items.length - 1];
     expect(last.kind === "fib" && last.final).toBe(true);
   });
@@ -545,16 +542,17 @@ describe("whole games", () => {
     expect(sim.state.gameNo).toBe(2);
     expect(sim.state.players.every((p) => p.score === 0 && p.stats.fooled === 0)).toBe(true);
     sim.start();
-    const second = sim.state.playlist.flatMap((it) => (it.kind === "board" || it.kind === "dilemma" ? [] : [it.q.id]));
+    const second = sim.state.playlist.flatMap((it) => (it.kind === "board" || it.kind === "dilemma" || it.kind === "doors" ? [] : [it.q.id]));
     expect(second.some((id) => first.has(id))).toBe(false);
   });
 
   it("honours the host screen's list of questions this group has already seen", () => {
     const sim = new Sim(4, { settings: { length: "short", prophecy: false } });
-    const exclude = sim.content.fib.slice(0, 6).map((q) => q.id);
+    sim.host({ type: "settings", patch: { styles: ["fib", "read"] } });
+    const exclude = sim.content.fib.slice(0, 5).map((q) => q.id);
     sim.host({ type: "start", exclude });
     const fibs = sim.state.playlist.flatMap((it) => (it.kind === "fib" ? [it.q.id] : []));
-    expect(fibs.sort()).toEqual(["fib-6", "fib-7"]);
+    expect(fibs.sort()).toEqual(["fib-5", "fib-6", "fib-7"]);
   });
 
   it("lets the host abandon a game and return everyone to the lobby", () => {
@@ -562,7 +560,7 @@ describe("whole games", () => {
     sim.toFirstIntro();
     sim.playRound();
     const items = sim.state.playlist;
-    const idsOf = (list: typeof items) => list.flatMap((it) => (it.kind === "fib" || it.kind === "trust" || it.kind === "read" ? [it.q.id] : []));
+    const idsOf = (list: typeof items) => list.flatMap((it) => ("q" in it ? [it.q.id] : []));
     const shown = idsOf(items.slice(0, sim.state.index + 1));
     const unseen = idsOf(items.slice(sim.state.index + 1));
     expect(shown.length).toBeGreaterThan(0);

@@ -1,0 +1,12 @@
+{
+  "model": "music_v2_5",
+  "tracks": {
+    "lobby": { "seconds": 75, "gain": 1, "prompt": "Instrumental. Playful late-night lounge jazz for a mischievous game show lobby: walking upright bass, brushed drums, vibraphone and sneaky muted trumpet. 104 BPM, key of C minor, steady groove, no big ending, loops smoothly." },
+    "think": { "seconds": 60, "gain": 0.85, "prompt": "Instrumental. Quirky thinking music for a quiz show while people write secret answers: pizzicato strings, marimba, finger snaps, light bass. 96 BPM, light and curious, sparse, no melody that distracts, steady all the way through, loops smoothly." },
+    "tension": { "seconds": 60, "gain": 0.85, "prompt": "Instrumental. Comic suspense while people vote on who is lying: ticking hi-hat, low clarinet, tiptoeing bass, tremolo strings, finger snaps. 112 BPM, sneaky detective feel, steady all the way through, loops smoothly." },
+    "heist": { "seconds": 60, "gain": 0.9, "prompt": "Instrumental. Cool sixties heist caper funk: bongos, wah guitar, slinky bass line, stabbing brass, building tension. 118 BPM, steady all the way through, loops smoothly." },
+    "race": { "seconds": 45, "gain": 0.95, "prompt": "Instrumental. Frantic comic chase music: galloping snare, banjo, xylophone, tuba and circus brass at top speed. 168 BPM, breathless from the first second, no intro, loops smoothly." },
+    "show": { "seconds": 60, "gain": 0.6, "prompt": "Instrumental. Low-key game show bed under a presenter reading results: soft organ, brushed drums, warm bass, vibraphone accents. 100 BPM, relaxed and a little cheeky, unobtrusive, steady, loops smoothly." },
+    "finale": { "seconds": 75, "gain": 0.95, "prompt": "Instrumental. Glamorous awards show big band: swinging brass, piano, crisp drums, warm strings, confident and celebratory. 120 BPM, steady all the way through, loops smoothly." }
+  }
+}

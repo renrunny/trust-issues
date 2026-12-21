@@ -14,7 +14,7 @@
  *
  * Options
  *   --base     a running server to test (default: start one)
- *   --only     run a single scenario: family | silent | full | wrong
+ *   --only     run a single scenario: family | auto | silent | full | wrong
  *   --shots    folder for screenshots taken along the way (default: none)
  *   --headed   show the browser windows
  */
@@ -154,16 +154,32 @@ async function joinOnPhone(page: Page, base: string, code: string, name: string,
 }
 
 let lieNo = 0;
-const TAP_ONCE = ["prophecy-", "pick-", "heart-", "rat-", "trust-", "answer-", "dilemma-"];
+const TAP_ONCE = ["prophecy-", "pick-", "heart-", "rat-", "trust-", "answer-", "dilemma-", "memo-", "face-", "guess-", "door-"];
+/** Every kind of thing a phone was asked to do, so the test can tell which games it really played. */
+const tapped = new Set<string>();
 
 /** Does whatever this phone is being asked to do, the way a thumb would. Returns true if it tapped something. */
 async function thumb(page: Page): Promise<boolean> {
   try {
     if (await page.getByTestId("locked").count()) return false;
-    const lie = page.getByTestId("lie-input");
-    if (await lie.count()) {
-      await lie.fill(`a likely story ${++lieNo}`);
-      await page.getByTestId("lie-submit").click({ timeout: 3000 });
+    for (const [input, submit, text] of [
+      ["lie-input", "lie-submit", "a likely story"],
+      ["memo-input", "memo-submit", "my uncle"],
+      ["joke-input", "joke-submit", "a joke, number"],
+    ]) {
+      const box = page.getByTestId(input);
+      if (!(await box.count())) continue;
+      await box.fill(`${text} ${++lieNo}`);
+      await page.getByTestId(submit).click({ timeout: 3000 });
+      tapped.add(submit);
+      return true;
+    }
+    if (await page.getByTestId("sort-item").count()) {
+      // A quick thumb: a few cards per look.
+      for (let i = 0; i < 4 && (await page.getByTestId("sort-item").count()); i++) {
+        await page.getByTestId(`sort-${Math.round(Math.random())}`).click({ timeout: 3000 });
+      }
+      tapped.add("sort-");
       return true;
     }
     if (await page.getByTestId("read-submit").count()) {
@@ -174,6 +190,7 @@ async function thumb(page: Page): Promise<boolean> {
         await options.nth(Math.floor(Math.random() * n)).click({ timeout: 3000 });
       }
       await page.getByTestId("read-submit").click({ timeout: 3000 });
+      tapped.add("read-submit");
       return true;
     }
     for (const prefix of TAP_ONCE) {
@@ -181,6 +198,7 @@ async function thumb(page: Page): Promise<boolean> {
       const n = await options.count();
       if (n) {
         await options.nth(Math.floor(Math.random() * n)).click({ timeout: 3000 });
+        tapped.add(prefix);
         return true;
       }
     }
@@ -236,11 +254,34 @@ async function family(browser: Browser, base: string, shots?: string): Promise<v
   check("a duplicate name gets a number", /ethan 2/i.test(lobbyText), "second Ethan shown as \"ethan 2\"");
   await shot(tv.page, shots, "family-lobby");
 
-  // The short game, set by the host's own token the way the TV's menu does.
+  // The short show, with the host pressing Next, chosen on the TV itself.
   const hostToken = await tv.page.evaluate((c) => localStorage.getItem(`ti:host:${c}`), code);
   const api = new Client(base);
-  const settings = await api.act(code, { who: "host", token: hostToken ?? "" }, { type: "settings", patch: { length: "short" } });
-  check("the host can choose the short game", settings.status === 200);
+  await tv.page.getByTestId("host-settings").click();
+  const sheet = tv.page.getByRole("dialog", { name: "Tonight's show" });
+  await sheet.waitFor({ timeout: 5000 });
+  const setTo = async (label: RegExp, want: (v: ClientView) => boolean) => {
+    await sheet.getByRole("radio", { name: label }).or(sheet.getByRole("button", { name: label })).first().click();
+    for (let i = 0; i < 25; i++) {
+      if (want(await api.view(code, { who: "host", token: hostToken ?? "" }))) return true;
+      await sleep(200);
+    }
+    return false;
+  };
+  const short = await setTo(/short/i, (v) => v.settings.length === "short");
+  const manual = await setTo(/press next/i, (v) => v.settings.auto === false);
+  check("the host can choose a short show, and to press Next themselves", short && manual);
+  // One game out of the hat, then back in.
+  await sheet.getByTestId("style-doors").click();
+  await sleep(700);
+  const out = await api.view(code, { who: "host", token: hostToken ?? "" });
+  await sheet.getByTestId("style-doors").click();
+  await sleep(700);
+  const back = await api.view(code, { who: "host", token: hostToken ?? "" });
+  check("the host can take a game out of the hat and put it back", !out.settings.styles.includes("doors") && back.settings.styles.includes("doors"));
+  await shot(tv.page, shots, "family-settings");
+  await tv.page.keyboard.press("Escape");
+  await sheet.waitFor({ state: "detached", timeout: 5000 });
 
   await tv.page.keyboard.press("Enter");
   await tv.page.waitForFunction(() => document.querySelector('[data-testid="tv"]')?.getAttribute("data-stage") !== "lobby", undefined, { timeout: 15_000 });
@@ -388,12 +429,80 @@ async function family(browser: Browser, base: string, shots?: string): Promise<v
 }
 
 /* ------------------------------------------------------------------ */
-/* Scenario 2: nobody answers anything                                 */
+/* Scenario 2: the show runs itself                                    */
+/* ------------------------------------------------------------------ */
+
+/** Three phones play, and after Start nobody touches the TV. Goes as far as the second game. */
+async function handsFree(browser: Browser, base: string, shots?: string): Promise<void> {
+  const api = new Client(base);
+  const styles = ["memo", "face", "doors", "sort"] as const;
+  const room = await setupRoom(api, ["Ethan", "Maya", "Sam"], { length: "short", prophecy: true, auto: true, styles: [...styles] });
+  const tv = await openTv(browser, "tv:auto");
+  await tv.ctx.addInitScript(([code, token]) => localStorage.setItem(`ti:host:${code}`, token), [room.code, room.hostToken]);
+  await tv.page.goto(`${base}/host/${room.code}`, { waitUntil: "networkidle" });
+  const phones: Screen[] = [];
+  for (const seat of room.seats) {
+    const phone = await openPhone(browser, `phone:auto:${seat.name}`);
+    await phone.ctx.addInitScript(([code, json]) => localStorage.setItem(`ti:seat:${code}`, json), [room.code, JSON.stringify(seat)]);
+    await phone.page.goto(`${base}/play/${room.code}`, { waitUntil: "networkidle" });
+    phones.push(phone);
+  }
+  await tv.page.getByTestId("host-start").click();
+
+  const started = Date.now();
+  let intros = 0;
+  let last = { stage: "", seq: -1 };
+  let since = Date.now();
+  let longest = 0;
+  let longestAt = "";
+  const beats = new Set<string>();
+  while (Date.now() - started < 5 * 60_000 && intros < 3) {
+    const state = await tvState(tv.page);
+    if (state.seq !== last.seq) {
+      const waited = Date.now() - since;
+      if (last.seq >= 0 && waited > longest) {
+        longest = waited;
+        longestAt = last.stage;
+      }
+      since = Date.now();
+      if (state.stage === "intro") intros++;
+      if (state.step === "reveal") beats.add(`${state.seq}`);
+      last = state;
+    }
+    for (const phone of phones) await thumb(phone.page);
+    await sleep(200);
+  }
+  check(
+    "with nobody touching the TV, the show runs itself through two whole games",
+    intros >= 3,
+    `${Math.round((Date.now() - started) / 1000)}s, ${beats.size} reveals, longest wait ${Math.round(longest / 1000)}s in ${longestAt}`,
+  );
+
+  // Space still skips ahead, and P still holds everything.
+  const before = await tvState(tv.page);
+  await tv.page.keyboard.press("p");
+  await tv.page.waitForFunction(() => /paused/i.test(document.body.innerText), undefined, { timeout: 8000 }).catch(() => {});
+  await sleep(16_000);
+  const held = await tvState(tv.page);
+  check("P holds a show that runs itself", held.seq === before.seq, `step ${before.seq} then ${held.seq}`);
+  await shot(tv.page, shots, "auto-paused");
+  await tv.page.keyboard.press("p");
+  await sleep(500);
+  await tv.page.keyboard.press("Space");
+  await tv.page
+    .waitForFunction((seq) => Number(document.querySelector('[data-testid="tv"]')?.getAttribute("data-seq")) > seq, held.seq, { timeout: 4000 })
+    .catch(() => {});
+  check("Space still skips ahead in a show that runs itself", (await tvState(tv.page)).seq > held.seq);
+  for (const s of [tv, ...phones]) await s.ctx.close().catch(() => {});
+}
+
+/* ------------------------------------------------------------------ */
+/* Scenario 3: nobody answers anything                                 */
 /* ------------------------------------------------------------------ */
 
 async function silent(browser: Browser, base: string, shots?: string): Promise<void> {
   const api = new Client(base);
-  const room = await setupRoom(api, ["Ethan", "Maya", "Sam"], { length: "short", prophecy: true });
+  const room = await setupRoom(api, ["Ethan", "Maya", "Sam"], { length: "short", prophecy: true, auto: false });
   const tv = await openTv(browser, "tv:silent", true);
   await tv.ctx.addInitScript(([code, token]) => localStorage.setItem(`ti:host:${code}`, token), [room.code, room.hostToken]);
   await tv.page.goto(`${base}/host/${room.code}`, { waitUntil: "networkidle" });
@@ -424,12 +533,12 @@ async function silent(browser: Browser, base: string, shots?: string): Promise<v
 }
 
 /* ------------------------------------------------------------------ */
-/* Scenario 3: a full house, a watcher, a whole long game, play again   */
+/* Scenario 4: a full house, a watcher, a whole long game, play again   */
 /* ------------------------------------------------------------------ */
 
 async function fullHouse(browser: Browser, base: string, shots?: string): Promise<void> {
   const api = new Client(base);
-  const room: Room = await setupRoom(api, 10, { length: "full", prophecy: true });
+  const room: Room = await setupRoom(api, 10, { length: "full", prophecy: true, auto: false });
   const tv = await openTv(browser, "tv:full", true);
   await tv.ctx.addInitScript(([code, token]) => localStorage.setItem(`ti:host:${code}`, token), [room.code, room.hostToken]);
   await tv.page.goto(`${base}/host/${room.code}`, { waitUntil: "networkidle" });
@@ -493,7 +602,7 @@ async function fullHouse(browser: Browser, base: string, shots?: string): Promis
 }
 
 /* ------------------------------------------------------------------ */
-/* Scenario 4: wrong turns                                             */
+/* Scenario 5: wrong turns                                             */
 /* ------------------------------------------------------------------ */
 
 async function wrongTurns(browser: Browser, base: string, shots?: string): Promise<void> {
@@ -565,6 +674,7 @@ async function main() {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, headless: !a.headed, args: ["--no-sandbox"] });
   const scenarios: Record<string, [string, (b: Browser, base: string, shots?: string) => Promise<void>]> = {
     family: ["A family game through the real screens", family],
+    auto: ["The show runs itself", handsFree],
     silent: ["Nobody answers anything", silent],
     full: ["A full house, a whole long game, then again", fullHouse],
     wrong: ["Wrong turns", wrongTurns],

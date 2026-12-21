@@ -1,6 +1,6 @@
 # Adding questions
 
-Every question in Trust Issues lives in a JSON file under `content/packs/`. The code never mentions a question. Add a file, run one command, redeploy, and your questions are in the game.
+Every question in Trust Issues lives in a JSON file under `content/packs/`, and everything the host says lives in `content/audio/`. The code never mentions a question. Add a file, run one command, redeploy, and your questions are in the game.
 
 ## The two-minute version
 
@@ -13,7 +13,7 @@ To check a single file while you write: `npx tsx scripts/check-pack.ts content/p
 
 ## What a pack looks like
 
-A pack is one object with a header and up to five lists. Leave out any list you don't need.
+A pack is one object with a header and up to eight lists. Leave out any list you don't need.
 
 ```json
 {
@@ -22,13 +22,16 @@ A pack is one object with a header and up to five lists. Leave out any list you 
   "trivia": [],
   "polls": [],
   "who": [],
-  "scales": []
+  "scales": [],
+  "memos": [],
+  "faces": [],
+  "sorts": []
 }
 ```
 
 An `id` uses lowercase letters, digits and dashes, and must be unique across **all** packs. A prefix such as `fam-` keeps yours out of the way of the starter pack.
 
-## The five kinds of question
+## The eight kinds of question
 
 ### Fib (`fib`): a true fact with a blank
 
@@ -120,19 +123,63 @@ Everyone rates something from 1 to 10, then predicts the room's average.
 
 `prompt` up to 140 characters. `low` and `high` label the two ends of the slider, up to 28 characters each.
 
-## How many questions a game uses
+### Wrong Memo (`memos`): two questions that almost match
 
-| Kind | Full game | Short game |
+Everyone gets one question and one player secretly gets the other. The game picks which is which. After everyone has answered, the TV shows the common question and all the answers.
+
+```json
+{ "id": "fam-memo-late", "a": "Name something you'd bring to Grandma's house.", "b": "Name something you'd hide from Grandma." }
+```
+
+`a` and `b` are up to 110 characters each. The trick is the overlap: a good pair has a few answers that fit both, so the odd one out has a chance, and a few that only fit one, so the room has something to argue about. If every answer to `b` looks absurd next to `a`, it's over in a second. If they all fit, nobody can tell.
+
+### Straight Face (`faces`): a setup for a punchline
+
+```json
+{ "id": "fam-face-toast", "prompt": "The worst way to begin a toast at a family wedding:" }
+```
+
+Just a `prompt`, up to 130 characters. Everyone finishes it, the room votes, and then has to work out who wrote the winner. Open setups work best. If only one answer is funny, everyone writes it.
+
+### Sort Yourself Out (`sorts`): two piles
+
+```json
+{
+  "id": "fam-sort-cousins",
+  "title": "Cousin or pet?",
+  "left": { "label": "Cousin", "emoji": "🧑" },
+  "right": { "label": "Pet", "emoji": "🐶" },
+  "items": [
+    { "text": "Biscuit", "side": 1 },
+    { "text": "Captain", "side": 0, "note": "Short for Captain Rodney James." }
+  ]
+}
+```
+
+| Field | Rules |
+| --- | --- |
+| `title` | Up to 44 characters. A question with two answers. |
+| `left`, `right` | A `label` of up to 18 characters and one `emoji` each. |
+| `items` | At least 20, so that no two games deal the same hand. A game uses 16. Each has a `text` of up to 26 characters and a `side`: `0` for left, `1` for right. |
+| `note` | Optional, up to 110 characters. Shown if it turns out to be one of the things that fooled people. |
+
+Aim for a rough balance between the two piles, and include several that sound like they belong on the other side.
+
+## How many questions a show uses
+
+| Kind | Full show (14 games) | Short show (6 games) |
 | --- | --- | --- |
-| Fib | 3 | 2 |
-| Trust Fall | 3 | 1 |
-| Poll | 1 | 1 poll or 1 who here |
-| Who here | 1 | (see left) |
-| Rating | 1 | 0 |
+| Fib | 3 | 1 |
+| Read the Room | 2, each a different kind | 0 or 1 |
+| Trust Fall | 2 | 0 or 1 |
+| Wrong Memo | 2 | 0 or 1 |
+| Straight Face | 2 | 0 or 1 |
+| The Dilemma, One More Door | 1 each, no content needed | 0 or 1 each |
+| Sort Yourself Out | 1 | 0 or 1 |
 
-The Dilemma and the Rat need no content. Questions are drawn at random from every pack together. The TV remembers what it has shown and avoids repeats in later games on the same laptop, and starts over once a kind runs out.
+That is with all eight games switched on. Switching games off in the lobby makes the others come round more often. Questions are drawn at random from every pack together. The TV remembers what it has shown and avoids repeats in later games on the same laptop, and starts over once a kind runs out.
 
-There is no setting to play one pack on its own. If you want an evening of nothing but family questions, move the starter files out of `content/packs/` (or put an underscore in front of their names) and make sure what is left has at least the numbers in the table above.
+There is no setting to play one pack on its own. If you want an evening of nothing but family questions, move the starter files out of `content/packs/` (or put an underscore in front of their names) and make sure there is at least one of every kind you leave switched on, and preferably as many as the table above.
 
 ## Common mistakes the checker catches
 
@@ -142,9 +189,28 @@ There is no setting to play one pack on its own. If you want an evening of nothi
 - Text over the length limit. The limits exist so that everything fits on a phone and reads from a couch.
 - Broken JSON, usually a missing comma or a trailing one after the last item.
 
+## The host, the music and the sound effects
+
+These live in `content/audio/` and are recorded with ElevenLabs while the site builds (see the README). A clip is recorded once and then reused until the text, the voice or the prompt behind it changes, so editing one line costs one line.
+
+**`host.json`: what Polly says.**
+
+- `voice` is the ElevenLabs voice: a `name` for your own reference, the voice's `id`, the `model`, and `stability` from 0 (all over the place) to 1 (steady). To change the voice, paste another voice ID from your ElevenLabs library. Every line is then recorded again.
+- `lines` has a list for each moment. With more than one line in a list, the game rotates through them. Add as many as you like, but keep at least one.
+- `cast.join` is the greeting for each character, in the same order as `src/components/cast/members.tsx`. The other entries in `cast` are recorded once per character, with `{alias}` replaced by the character's name.
+- Words in `[square brackets]` are stage directions, such as `[whispers]`, `[sighs]` or `[deadpan]`. They are acted out, never spoken, and never shown in captions.
+- Keep lines short. A reveal stays on screen for 5 to 14 seconds, a repeat title card for 5.
+
+Questions are read aloud as well. Those recordings come from the packs by themselves, so a new question gets a voice on the next deploy.
+
+**`effects.json` and `music.json`: everything else you hear.** Each entry has a `prompt` that describes the sound, a length in `seconds` and a `gain` (its volume, from 0 to 1). Change a prompt and the next deploy records a new version. Music loops, so ask for something steady without a big ending.
+
+To hear changes before you deploy, run `ELEVENLABS_API_KEY=… npm run audio` and then `npm run dev`.
+
 ## Writing questions that play well
 
 - **Read it out loud.** The host will. If it is a mouthful, shorten it.
+- **Leave room for the voice.** Polly reads the question aloud while people think. Unusual abbreviations and symbols trip her up, so write "ten percent" and not "10%".
 - **Short answers.** Lies and truths share a 40-character limit so that every choice fits on a phone screen.
 - **Check your facts.** A Fib whose "truth" is wrong starts an argument that the game cannot settle. Put where you checked it in `source`.
 - **Mix easy and odd.** The game is meant for people who are not great at trivia. A question that one person in the room is sure of is ideal for Trust Fall, because the rest can bet on them.

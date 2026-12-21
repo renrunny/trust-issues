@@ -1,11 +1,13 @@
 "use client";
 
 /**
- * Sound cues for the TV, synthesised with the Web Audio API.
+ * The sound desk, and sound cues synthesised with the Web Audio API.
  *
- * No audio files: every cue is a few oscillators and an envelope, so there is
- * nothing to download or license. Sound is optional by design. Everything a
- * cue signals is also shown on screen, so the game plays fine muted.
+ * Every cue here is a few oscillators and an envelope: nothing to download.
+ * On the TV, client/show-audio.ts plays recorded clips, music and the host's
+ * voice through the same desk and falls back to these cues when a recording
+ * is missing. Sound is optional by design: everything a cue signals is also
+ * shown on screen, so the game plays fine muted.
  */
 
 export type Cue =
@@ -38,35 +40,94 @@ export type Cue =
   /** An award or podium place. */
   | "award"
   /** The winner. */
-  | "winner";
+  | "winner"
+  /** The room liked a joke. */
+  | "laugh"
+  /** The room did not. */
+  | "crickets"
+  /** A vault door swings open. */
+  | "door"
+  /** Got away with it. */
+  | "safe"
+  /** Did not. */
+  | "alarm";
 
 type Ctx = AudioContext;
 
-let ctx: Ctx | null = null;
-let master: GainNode | null = null;
+export type Bus = "effects" | "music" | "voice";
+
+/** Synthesised cues are quieter than recordings, so they bring their own level. */
+const CUE_LEVEL = 0.5;
+
+interface Desk {
+  ctx: Ctx;
+  /** Everything passes through here; muting turns it to zero. */
+  master: GainNode;
+  buses: Record<Bus, GainNode>;
+  cues: GainNode;
+}
+
+let current: Desk | null = null;
 let muted = false;
+const ready = new Set<() => void>();
+
+/** The desk, once a click or key press has allowed the browser to make sound. */
+export function desk(): Desk | null {
+  return current && current.ctx.state === "running" ? current : null;
+}
+
+export function soundMuted(): boolean {
+  return muted;
+}
+
+/** Calls back as soon as the browser allows sound (at once if it already does). */
+export function onSoundReady(listener: () => void): () => void {
+  if (desk()) listener();
+  else ready.add(listener);
+  return () => ready.delete(listener);
+}
+
+function announce(): void {
+  const waiting = [...ready];
+  ready.clear();
+  for (const listener of waiting) listener();
+}
 
 /** Must be called from a click or key press once; browsers block audio until then. */
 export function enableSound(): void {
   try {
-    if (!ctx) {
+    if (!current) {
       const Impl =
         window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!Impl) return;
-      ctx = new Impl();
-      master = ctx.createGain();
-      master.gain.value = muted ? 0 : 0.5;
-      master.connect(ctx.destination);
+      const ctx = new Impl();
+      const master = ctx.createGain();
+      master.gain.value = muted ? 0 : 1;
+      // Voice, music and effects can pile up; the compressor keeps the sum from clipping a TV's speakers.
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -8;
+      limiter.ratio.value = 8;
+      master.connect(limiter).connect(ctx.destination);
+      const bus = (level: number, to: AudioNode = master) => {
+        const gain = ctx.createGain();
+        gain.gain.value = level;
+        gain.connect(to);
+        return gain;
+      };
+      const effects = bus(1);
+      current = { ctx, master, buses: { effects, music: bus(1), voice: bus(1) }, cues: bus(CUE_LEVEL, effects) };
     }
-    if (ctx.state === "suspended") void ctx.resume();
+    const { ctx } = current;
+    if (ctx.state === "running") announce();
+    else void ctx.resume().then(announce, () => {});
   } catch {
-    ctx = null;
+    current = null;
   }
 }
 
 export function setSoundMuted(value: boolean): void {
   muted = value;
-  if (master && ctx) master.gain.setTargetAtTime(value ? 0 : 0.5, ctx.currentTime, 0.02);
+  if (current) current.master.gain.setTargetAtTime(value ? 0 : 1, current.ctx.currentTime, 0.02);
 }
 
 interface Note {
@@ -172,6 +233,25 @@ const CUES: Record<Cue, (c: Ctx, out: AudioNode) => void> = {
   award: (c, o) => {
     [7, 12, 16].forEach((s, i) => tone(c, o, { f: semis(s), at: i * 0.1, len: 0.25, type: "triangle", gain: 0.2 }));
   },
+  laugh: (c, o) => {
+    [0, 0.13, 0.26, 0.39, 0.52].forEach((at, i) => tone(c, o, { f: semis(14 - i), at, len: 0.09, type: "triangle", gain: 0.22, to: semis(11 - i) }));
+  },
+  crickets: (c, o) => {
+    for (const start of [0, 0.7, 1.4]) for (let i = 0; i < 4; i++) tone(c, o, { f: 4300, at: start + i * 0.055, len: 0.035, type: "sine", gain: 0.08 });
+  },
+  door: (c, o) => {
+    tone(c, o, { f: 70, len: 0.5, type: "sawtooth", gain: 0.16, to: 120 });
+    noise(c, o, 0.45, 0.2, 0.3, 300);
+  },
+  safe: (c, o) => {
+    [4, 9, 16].forEach((s, i) => tone(c, o, { f: semis(s), at: i * 0.07, len: 0.3, type: "triangle", gain: 0.2 }));
+  },
+  alarm: (c, o) => {
+    for (let i = 0; i < 5; i++) {
+      tone(c, o, { f: 620, at: i * 0.32, len: 0.16, type: "square", gain: 0.16, to: 940 });
+      tone(c, o, { f: 940, at: i * 0.32 + 0.16, len: 0.16, type: "square", gain: 0.16, to: 620 });
+    }
+  },
   winner: (c, o) => {
     const melody = [0, 0, 0, 4, 7, 4, 7, 12];
     const times = [0, 0.14, 0.28, 0.42, 0.6, 0.78, 0.9, 1.08];
@@ -182,9 +262,10 @@ const CUES: Record<Cue, (c: Ctx, out: AudioNode) => void> = {
 };
 
 export function play(cue: Cue): void {
-  if (muted || !ctx || !master || ctx.state !== "running") return;
+  const d = desk();
+  if (muted || !d) return;
   try {
-    CUES[cue](ctx, master);
+    CUES[cue](d.ctx, d.cues);
   } catch {
     // A failed sound must never break the game.
   }

@@ -6,7 +6,7 @@
  * moment in the game) and e2e/live.ts (smoke test of a deployed site).
  */
 
-import type { Action, ClientView } from "../src/game/types";
+import type { Action, ClientView, Settings } from "../src/game/types";
 import { hostMove, makePick, playerMove } from "../tests/bot";
 
 export interface Session {
@@ -91,7 +91,7 @@ export const DEFAULT_NAMES = ["Ethan", "Maya", "Grandma Jo", "Uncle Rob", "Priya
 export async function setupRoom(
   client: Client,
   players: number | string[],
-  settings: { length?: "short" | "full"; pace?: "normal" | "relaxed"; prophecy?: boolean } = {},
+  settings: Partial<Settings> = {},
 ): Promise<Room> {
   const { code, hostToken } = await client.createRoom();
   const names = typeof players === "number" ? DEFAULT_NAMES.slice(0, players) : players;
@@ -167,7 +167,7 @@ export async function drive(
  *
  *   lobby | prophecy | board | done
  *   opening[:doomed|howto]
- *   intro[:fib|read|trust|dilemma][.sub]            e.g. intro:dilemma.rob
+ *   intro[:<kind>][.sub]            e.g. intro:dilemma.rob
  *   play:<kind>[.sub][:<step>][:<lastBeat>]         e.g. play:fib:pick
  *                                                        play:read.scale:reveal:scaleTally
  *                                                        play:fib:reveal:ratAlert

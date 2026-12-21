@@ -29,6 +29,15 @@ export function cleanAnswer(raw: string): string {
   return Array.from(t).slice(0, LIE_MAX).join("").trim().toUpperCase();
 }
 
+/**
+ * Display form of a joke or a Wrong Memo answer. Unlike a lie, it keeps its
+ * own capitals and punctuation, because half of a punchline is punctuation.
+ */
+export function cleanLine(raw: string, max: number): string {
+  const t = Array.from(tidy(raw).replace(/[<>]/g, "")).slice(0, max).join("").trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 const NUMBER_WORDS: Record<string, string> = {
   zero: "0", one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7",
   eight: "8", nine: "9", ten: "10", eleven: "11", twelve: "12", thirteen: "13", fourteen: "14",

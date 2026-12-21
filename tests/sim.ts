@@ -13,6 +13,7 @@ import type {
   GameState,
   PlayerId,
   ReduceResult,
+  RoundKind,
   Settings,
 } from "@/game/types";
 
@@ -36,7 +37,16 @@ export function testContent(): ContentLibrary {
   const polls = Array.from({ length: 5 }, (_, i) => ({ id: `poll-${i}`, prompt: `Poll ${i}?`, options: ["One", "Two", "Three", "Four"] }));
   const who = Array.from({ length: 5 }, (_, i) => ({ id: `who-${i}`, prompt: `Who here ${i}?` }));
   const scales = Array.from({ length: 5 }, (_, i) => ({ id: `scale-${i}`, prompt: `Scale ${i}?`, low: "Low", high: "High" }));
-  return { fib, trivia, polls, who, scales };
+  const memos = Array.from({ length: 5 }, (_, i) => ({ id: `memo-${i}`, a: `Memo ${i}, version A?`, b: `Memo ${i}, version B?` }));
+  const faces = Array.from({ length: 5 }, (_, i) => ({ id: `face-${i}`, prompt: `Setup ${i}:` }));
+  const sorts = Array.from({ length: 4 }, (_, i) => ({
+    id: `sort-${i}`,
+    title: `Sort ${i}?`,
+    left: { label: "Lefty", emoji: "⬅️" },
+    right: { label: "Righty", emoji: "➡️" },
+    items: Array.from({ length: 22 }, (_, k) => ({ text: `Thing ${i}-${k}`, side: (k % 2) as 0 | 1 })),
+  }));
+  return { fib, trivia, polls, who, scales, memos, faces, sorts };
 }
 
 export const HOST: Actor = { kind: "host" };
@@ -127,6 +137,23 @@ export class Sim {
     while (this.state.stage === "opening") this.next();
   }
 
+  /** Starts a show made of one kind of game and opens its first input step. */
+  openOnly(kind: RoundKind): void {
+    this.host({ type: "settings", patch: { styles: [kind], prophecy: false } });
+    this.toFirstIntro();
+    this.next();
+  }
+
+  /** Plays on until the title card of playlist item `index` is up. */
+  playUpTo(index: number): void {
+    let guard = 0;
+    while (this.state.index < index || this.state.stage !== "intro") {
+      if (guard++ > 500 || this.state.stage === "done") throw new Error(`never reached item ${index}`);
+      if (this.state.stage === "intro" || this.state.stage === "play") this.playRound();
+      else this.next();
+    }
+  }
+
   /**
    * Has every participant give the default answer for whatever input step is
    * open. `choose` can override individual answers.
@@ -161,6 +188,21 @@ export class Sim {
       } else if (cur.kind === "dilemma") {
         const fallback = cur.sub === "pot" ? "share" : cur.sub === "unique" ? String((i % cur.param) + 1) : "home";
         this.do(as(id), { type: "dilemma", seq, choice: (o.choice as string) ?? fallback });
+      } else if (cur.kind === "memo" && cur.step === "write") {
+        this.do(as(id), { type: "memo", seq, text: (o.text as string) ?? `Answer from ${id}` });
+      } else if (cur.kind === "memo" && cur.step === "vote") {
+        this.do(as(id), { type: "memoVote", seq, target: (o.target as string) ?? participants.find((p) => p !== id)! });
+      } else if (cur.kind === "face" && cur.step === "write") {
+        this.do(as(id), { type: "joke", seq, text: (o.text as string) ?? `Joke from ${id}` });
+      } else if (cur.kind === "face" && cur.step === "vote") {
+        const wanted = (o.option as string) ?? cur.options.find((opt) => !opt.authors.includes(id))!.id;
+        this.do(as(id), { type: "faceVote", seq, option: wanted });
+      } else if (cur.kind === "face" && cur.step === "guess") {
+        this.do(as(id), { type: "faceGuess", seq, target: (o.target as string) ?? participants.find((p) => p !== id)! });
+      } else if (cur.kind === "doors" && cur.inside.includes(id)) {
+        this.do(as(id), { type: "door", seq, choice: (o.choice as "stay" | "run") ?? "stay" });
+      } else if (cur.kind === "sort") {
+        this.do(as(id), { type: "sort", seq, answers: (o.answers as number[]) ?? cur.q.items.map((it) => it.side) });
       }
     });
   }

@@ -11,28 +11,33 @@ import { enableSound, setSoundMuted } from "@/client/sound";
 import { rememberUsed, setMuted, usedContent, useCalm, useMuted } from "@/client/storage";
 import { useCountdown, type RoomHandle } from "@/client/useRoom";
 import { MIN_PLAYERS } from "@/game/constants";
+import { isInputStep, stepSeconds } from "@/game/pacing";
 import type { ClientView, PlayerId } from "@/game/types";
 import { ClockProvider, Fit, makeWho, TvProvider, type TvClock, type TvValue } from "./bits";
 import { DilemmaRound } from "./Dilemma";
+import { DoorsRound } from "./Doors";
+import { FaceRound } from "./Face";
 import { FibRound } from "./Fib";
 import { Confetti, Done, Finale } from "./Finale";
 import { Controls, PlayerStrip, Reconnecting, Toast, TopBar, type ControlHandlers } from "./Frame";
 import {
   currentBeat,
-  isInputStep,
   nextAllowed,
-  stepSeconds,
   useFullscreen,
   useHostActions,
   useOrigin,
   useShowSound,
   type HostActions,
 } from "./hooks";
-import { Board, IntroCard } from "./Intro";
+import { HostProvider } from "./host-voice";
+import { Board, Curtain, IntroCard } from "./Intro";
 import { Lobby } from "./Lobby";
+import { MemoRound } from "./Memo";
 import { HowToOverlay, MenuOverlay } from "./Menu";
 import { DoomedBeat, HowToBeat, ProphecyVote } from "./Opening";
 import { ReadRound } from "./Read";
+import { SettingsOverlay } from "./Settings";
+import { SortRound } from "./Sort";
 import { TrustRound } from "./Trust";
 
 function Stage({ view, actions }: { view: ClientView; actions: HostActions }) {
@@ -51,10 +56,24 @@ function Stage({ view, actions }: { view: ClientView; actions: HostActions }) {
     case "play": {
       const round = view.round;
       if (!round) return null;
-      if (round.kind === "fib") return <FibRound round={round} />;
-      if (round.kind === "read") return <ReadRound round={round} />;
-      if (round.kind === "trust") return <TrustRound round={round} />;
-      return <DilemmaRound round={round} />;
+      switch (round.kind) {
+        case "fib":
+          return <FibRound round={round} />;
+        case "read":
+          return <ReadRound round={round} />;
+        case "trust":
+          return <TrustRound round={round} />;
+        case "dilemma":
+          return <DilemmaRound round={round} />;
+        case "memo":
+          return <MemoRound round={round} />;
+        case "face":
+          return <FaceRound round={round} />;
+        case "doors":
+          return <DoorsRound round={round} />;
+        case "sort":
+          return <SortRound round={round} />;
+      }
     }
     case "finale":
       return <Finale />;
@@ -74,7 +93,7 @@ function isPressable(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && target.closest("button, a[href], [role='button'], [role='switch']") !== null;
 }
 
-type Overlay = null | "menu" | "howto";
+type Overlay = null | "menu" | "howto" | "settings";
 
 export function Show({ room, view, token }: { room: RoomHandle; view: ClientView; token: string | null }) {
   const countdown = useCountdown(room);
@@ -209,6 +228,7 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
   return (
     <TvProvider value={tv}>
       <ClockProvider value={clock}>
+        <HostProvider view={view} calm={calm}>
         <div
           data-testid="tv"
           data-stage={view.stage}
@@ -229,6 +249,7 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
                 onStart={start}
                 onMenu={() => openMenu()}
                 onHowTo={() => setOverlay("howto")}
+                onSettings={() => setOverlay("settings")}
                 onPlayer={(id) => openMenu(id)}
               />
             ) : (
@@ -247,6 +268,7 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
             )}
           </div>
 
+          {(view.stage === "intro" || view.stage === "board") && <Curtain key={`curtain-${view.seq}`} />}
           {party && <Confetti key={view.seq} />}
           {!room.online && <Reconnecting />}
           <Toast text={actions.toast} />
@@ -262,8 +284,10 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
               focusPid={menuPid}
             />
           )}
+          {overlay === "settings" && isHost && lobby && <SettingsOverlay onClose={() => setOverlay(null)} actions={actions} />}
           {overlay === "howto" && <HowToOverlay onClose={() => setOverlay(null)} />}
         </div>
+        </HostProvider>
       </ClockProvider>
     </TvProvider>
   );

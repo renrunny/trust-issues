@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 import { POINTS } from "@/game/constants";
 import type { Beat, DilemmaKind, DilemmaView, PlayerId, RoundView } from "@/game/types";
+import { Character, type Mood } from "@/components/cast/Character";
 import { Avatar, cx, signed } from "@/components/ui";
 import { after, DoomMark, PhoneCue, sizeFor, TimedHead, useTv, vars } from "./bits";
 import { Scores } from "./Scores";
@@ -165,6 +166,13 @@ function choiceFace(sub: DilemmaKind, choice: string | null, nameOf: (id: Player
   return { big: nameOf(choice), small: "robs", tone: "text-coral", icon: "🧤" };
 }
 
+/** What the choice does to a face, before anybody knows how it turned out. */
+function moodOf(sub: DilemmaKind, choice: string | null): Mood {
+  if (choice === null) return "asleep";
+  if (sub === "unique") return "think";
+  return choice === "share" || choice === "home" ? "happy" : "sly";
+}
+
 function Cards({
   round,
   choices,
@@ -193,12 +201,17 @@ function Cards({
         const mixed = !!outcome && outcome.winners.includes(id) && outcome.losers.includes(id);
         const won = !mixed && outcome?.winners.includes(id);
         const lost = !mixed && outcome?.losers.includes(id);
+        const mood: Mood = won ? "win" : lost ? "sad" : mixed ? "shock" : moodOf(round.sub, choice);
+        // With room to spare, everyone stands behind their own card.
+        const onStage = !outcome && n <= 5;
         return (
-          <li
-            key={id}
+          <li key={id} className="flex min-w-0 flex-col items-center">
+            {onStage && <Character index={p.avatar} mood={mood} style={{ fontSize: "7rem" }} />}
+          <div
             // Every card flips at the same moment: that is the whole point of the round.
             className={cx(
-              "card flex min-w-0 flex-col items-center justify-center text-center",
+              "card flex w-full min-w-0 flex-1 flex-col items-center justify-center text-center",
+              onStage && "relative -mt-[0.9rem]",
               tight ? "gap-0.5 px-2 py-1.5" : small ? "gap-1 px-3 py-2" : "gap-1 px-3 py-4",
               !outcome && "animate-flip",
               won && "animate-glow",
@@ -210,7 +223,7 @@ function Cards({
             }}
           >
             <span className={cx("flex max-w-full min-w-0 items-center", small ? "gap-2" : "flex-col gap-1")}>
-              <Avatar index={p.avatar} style={{ fontSize: small ? "1.2rem" : "1.9rem" }} />
+              {!onStage && <Avatar index={p.avatar} mood={mood} style={{ fontSize: small ? "1.35rem" : "1.9rem" }} />}
               <span className="flex max-w-full min-w-0 items-center">
                 <span className="truncate font-bold" style={{ fontSize: small ? "1.3rem" : "1.55rem" }}>
                   {p.name}
@@ -254,6 +267,7 @@ function Cards({
                   {won ? "▲ comes out ahead" : lost ? "▼ pays for it" : "▲▼ a bit of both"}
                 </span>
               ))}
+          </div>
           </li>
         );
       })}

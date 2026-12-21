@@ -8,7 +8,7 @@
  */
 
 import { readFileSync } from "node:fs";
-import { ContentValidationError, mergePacks } from "../src/game/content-merge";
+import { ContentValidationError, describeLibrary, mergePacks } from "../src/game/content-merge";
 
 const file = process.argv[2];
 if (!file) {
@@ -27,7 +27,7 @@ try {
 try {
   const lib = mergePacks([{ file, data }]);
   console.log(
-    `${file} is valid: ${lib.fib.length} fibs, ${lib.trivia.length} trivia, ${lib.polls.length} polls, ${lib.who.length} who-here, ${lib.scales.length} scales`,
+    `${file} is valid: ${describeLibrary(lib)}`,
   );
 } catch (err) {
   if (err instanceof ContentValidationError) {

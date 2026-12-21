@@ -1,18 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { EXTEND_SECONDS, MAX_PLAYERS, MIN_PLAYERS, MIN_PLAYERS_FOR_RAT, POINTS } from "@/game/constants";
+import { DOORS, EXTEND_SECONDS, MAX_PLAYERS, MIN_PLAYERS, MIN_PLAYERS_FOR_RAT, POINTS, SORT_COUNT } from "@/game/constants";
+import type { RoundKind } from "@/game/types";
+import { Polly } from "@/components/cast/Polly";
+import { Rat } from "@/components/cast/Rat";
+import { GameBadge, GAMES } from "@/components/games";
 import { fmt, Logo } from "@/components/ui";
 
 export const metadata: Metadata = { title: "How to play" };
 
 const P = POINTS;
 
-function Round({ emoji, name, pitch, children }: { emoji: string; name: string; pitch: string; children: React.ReactNode }) {
+function Round({ art, name, pitch, children }: { art: React.ReactNode; name: string; pitch: string; children: React.ReactNode }) {
   return (
     <section className="card flex flex-col gap-3 p-6">
-      <h3 className="font-display text-2xl font-extrabold sm:text-3xl">
-        <span aria-hidden className="mr-2">
-          {emoji}
+      <h3 className="font-display flex items-center gap-3 text-2xl font-extrabold sm:text-3xl">
+        <span aria-hidden className="shrink-0">
+          {art}
         </span>
         {name}
       </h3>
@@ -22,6 +26,9 @@ function Round({ emoji, name, pitch, children }: { emoji: string; name: string; 
   );
 }
 
+const badge = (kind: RoundKind) => <GameBadge kind={kind} style={{ fontSize: "3rem", display: "block" }} />;
+const ORDER: RoundKind[] = ["fib", "read", "trust", "dilemma", "memo", "face", "doors", "sort"];
+
 /** The rule book. Point values are read from the same constants the game uses, so they cannot drift. */
 export default function RulesPage() {
   return (
@@ -30,7 +37,10 @@ export default function RulesPage() {
         <Link href="/" aria-label="Home">
           <Logo className="text-4xl sm:text-5xl" />
         </Link>
-        <h1 className="font-display text-4xl font-extrabold sm:text-5xl">How to play</h1>
+        <div className="flex items-end justify-between gap-4">
+          <h1 className="font-display text-4xl font-extrabold sm:text-5xl">How to play</h1>
+          <Polly mood="wave" style={{ fontSize: "6rem", flexShrink: 0 }} />
+        </div>
       </header>
 
       <section className="card flex flex-col gap-3 p-6" style={{ borderColor: "var(--color-gold)" }} aria-labelledby="minute">
@@ -38,36 +48,31 @@ export default function RulesPage() {
           The one-minute version
         </h2>
         <p className="text-xl">
-          The TV asks the questions. Your phone is your secret controller. Every round is a different way of asking the same
-          thing: <strong>who do you believe?</strong>
+          The TV asks the questions. Your phone is your secret controller. Every show is a mix of eight quick games, all
+          feeding one leaderboard, and they all ask the same thing: <strong>who do you believe?</strong>
         </p>
-        <ol className="flex list-decimal flex-col gap-2 pl-6 text-lg">
-          <li>
-            <strong>Fib.</strong> A strange true fact with a blank. Everyone invents a fake answer, then tries to spot the
-            real one hiding among the fakes.
-          </li>
-          <li>
-            <strong>Read the Room.</strong> Answer honestly, then guess what everyone else said.
-          </li>
-          <li>
-            <strong>Trust Fall.</strong> You only see the category. Bet on whose brain you trust, then everybody answers.
-          </li>
-          <li>
-            <strong>The Dilemma.</strong> One secret choice each. Play nice, or stab.
-          </li>
-        </ol>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {ORDER.map((kind) => (
+            <li key={kind} className="flex items-center gap-3 text-lg leading-snug">
+              <GameBadge kind={kind} className="shrink-0" style={{ fontSize: "2.6rem" }} />
+              <span>
+                <strong>{GAMES[kind].name}.</strong> {GAMES[kind].line}
+              </span>
+            </li>
+          ))}
+        </ul>
         <p className="text-lg">
-          Points double in the second round and triple in the final. Most points wins. You never need to know trivia to
-          win: fooling people and reading people score just as well.
+          Each game explains itself on the TV before it starts. Points go up in every act, so the final is worth the most.
+          Most points wins. You never need to know trivia to win: fooling people and reading people score just as well.
         </p>
       </section>
 
       <section className="flex flex-col gap-4" aria-labelledby="rounds">
         <h2 id="rounds" className="font-display text-3xl font-extrabold">
-          The rounds
+          The games
         </h2>
 
-        <Round emoji="🤥" name="Fib" pitch="Write a lie good enough to fool the room, then find the truth.">
+        <Round art={badge("fib")} name="Fib" pitch="Write a lie good enough to fool the room, then find the truth.">
           <li>
             Find the real answer: <strong className="text-paper">{fmt(P.fibTruth)}</strong>.
           </li>
@@ -80,10 +85,11 @@ export default function RulesPage() {
           </li>
           <li>You can&apos;t enter the real answer as your lie, and you can&apos;t pick or heart your own.</li>
           <li>Wrote the same lie as someone else? You share it, and both get paid.</li>
+          <li>Stuck? Borrow a ready-made lie. It pays half for every person it fools.</li>
         </Round>
 
-        <Round emoji="🐀" name="The Rat" pitch="Sometimes one player's phone secretly shows the real answer.">
-          <li>Only with {MIN_PLAYERS_FOR_RAT} or more players, at most once a game, and never in the very first Fib.</li>
+        <Round art={<Rat style={{ fontSize: "3rem" }} />} name="The Rat" pitch="Sometimes one player's phone secretly shows the real answer.">
+          <li>Only with {MIN_PLAYERS_FOR_RAT} or more players and at most once a show. Some nights there isn&apos;t one, so you can never be sure.</li>
           <li>The Rat still writes a lie and still &quot;picks&quot; an answer, but that pick is a cover story and scores nothing.</li>
           <li>After the reveal the alarm goes off and everyone accuses someone.</li>
           <li>
@@ -94,7 +100,7 @@ export default function RulesPage() {
           </li>
         </Round>
 
-        <Round emoji="🔮" name="Read the Room" pitch="Say what you think. Then guess what the room thinks.">
+        <Round art={badge("read")} name="Read the Room" pitch="Say what you think. Then guess what the room thinks.">
           <li>Three flavours: a poll, a &quot;who here…&quot; vote about the players, and a 1 to 10 rating.</li>
           <li>
             Guess the room&apos;s top answer: <strong className="text-paper">{fmt(P.readTop)}</strong>. Guess the runner-up:{" "}
@@ -113,7 +119,7 @@ export default function RulesPage() {
           <li>The results are this room&apos;s answers. No surveys, no &quot;we asked 100 people&quot;.</li>
         </Round>
 
-        <Round emoji="🧠" name="Trust Fall" pitch="See the category. Bet on a brain. Then answer.">
+        <Round art={badge("trust")} name="Trust Fall" pitch="See the category. Bet on a brain. Then answer.">
           <li>You see only the category first, and pick whose answer you&apos;d trust. You may pick yourself.</li>
           <li>Bets go up on the TV for everyone to see, then the question appears.</li>
           <li>
@@ -129,7 +135,7 @@ export default function RulesPage() {
           </li>
         </Round>
 
-        <Round emoji="🗡️" name="The Dilemma" pitch="One secret choice. Everyone's choices flip at once.">
+        <Round art={badge("dilemma")} name="The Dilemma" pitch="One secret choice. Everyone's choices flip at once.">
           <li>
             <strong className="text-paper">The Pot.</strong> Share or Snatch. All share: {fmt(P.pot.everyoneShares)} each. A
             few snatch: snatchers take {fmt(P.pot.snatch)}, sharers get {fmt(P.pot.sucker)}. Too many snatch: the pot
@@ -148,8 +154,56 @@ export default function RulesPage() {
           </li>
         </Round>
 
-        <Round emoji="📜" name="The Prophecy" pitch="Before the game, everyone predicts who will finish last.">
-          <li>The player the room picks wears the doomed badge all game.</li>
+        <Round art={badge("memo")} name="Wrong Memo" pitch="Everyone answers the same question. Except one of you, who has no idea.">
+          <li>Write a short answer on your phone, and don&apos;t read your question out.</li>
+          <li>All the answers go up with the real question. One of them won&apos;t quite fit. Argue about it, then accuse someone.</li>
+          <li>Only now does the odd one out learn it was them, so act natural.</li>
+          <li>
+            Accuse the right player: <strong className="text-paper">{fmt(P.memoSpot)}</strong>.
+          </li>
+          <li>
+            The odd one out earns up to <strong className="text-paper">{fmt(P.memoBlend)}</strong>, depending on how much of the
+            room they fooled.
+          </li>
+        </Round>
+
+        <Round art={badge("face")} name="Straight Face" pitch="Write the funniest answer. Then don't give yourself away.">
+          <li>
+            Vote for the answer that made you laugh. Each vote pays its writer{" "}
+            <strong className="text-paper">{fmt(P.faceVote)}</strong>, and the winner gets{" "}
+            <strong className="text-paper">{fmt(P.faceWin)}</strong> more. You can&apos;t vote for your own.
+          </li>
+          <li>Then everybody studies everybody, and points at whoever wrote the winner.</li>
+          <li>
+            Guess right: <strong className="text-paper">{fmt(P.faceSpot)}</strong>. The writer gets{" "}
+            <strong className="text-paper">{fmt(P.faceHide)}</strong> for each person who guessed wrong, up to {P.faceHideMax}.
+          </li>
+        </Round>
+
+        <Round art={badge("doors")} name="One More Door" pitch="Grab more loot, or run before the alarm goes.">
+          <li>
+            Everyone starts with {fmt(DOORS.start)} in the bag. There are {DOORS.loot.length} doors, worth {DOORS.loot.map(fmt).join(", ")}.
+          </li>
+          <li>Before each door, choose in secret: run with what you have, or stay for one more.</li>
+          <li>
+            The more of you who stay, the likelier the alarm: {DOORS.crowd[0]}% at the first door if everyone stays, up to{" "}
+            {DOORS.crowd[DOORS.crowd.length - 1]}% at the last. Alone, it is far lower.
+          </li>
+          <li>If the alarm goes off, everyone still inside loses the lot. Not choosing means leaving with nothing.</li>
+        </Round>
+
+        <Round art={badge("sort")} name="Sort Yourself Out" pitch="Two piles, half a minute, no thinking.">
+          <li>
+            {SORT_COUNT} things appear on your phone, one at a time. Cheese or dance? Tap a side. The TV shows the race.
+          </li>
+          <li>
+            Each right answer: <strong className="text-paper">{fmt(P.sortRight)}</strong>. Each wrong one takes{" "}
+            {fmt(P.sortWrong)} back, so mashing one side gets you nowhere. It can&apos;t go below zero.
+          </li>
+        </Round>
+
+        <Round art={<span className="text-4xl leading-none">📜</span>} name="The Prophecy" pitch="Before the show, everyone predicts who will finish last.">
+          <li>The player the room picks wears the doomed badge all night.</li>
           <li>It changes nothing about scoring. Nobody is helped or held back.</li>
           <li>At the end the TV announces whether the prophecy came true, or whether the doomed one defied it.</li>
           <li>The host can switch it off in the lobby.</li>
@@ -161,7 +215,7 @@ export default function RulesPage() {
           Fair play
         </h2>
         <ul className="text-mute flex list-disc flex-col gap-1 pl-6 text-lg">
-          <li>Every point value is doubled in round two and tripled in the final, so the game is never over early.</li>
+          <li>Point values double in act two and triple in act three, and the last game of the night is worth four times as much. A short show has two acts, and its last game is worth triple.</li>
           <li>Not answering scores nothing. There is no trick where sitting out beats playing.</li>
           <li>You can never score from your own vote, your own pick or your own heart.</li>
           <li>Scores can&apos;t go below zero.</li>
@@ -172,11 +226,11 @@ export default function RulesPage() {
           <li>
             {MIN_PLAYERS} to {MAX_PLAYERS} players. Extra people join the audience and watch on their phones.
           </li>
-          <li>Join late and you play from the next question, starting level with whoever is in last place.</li>
+          <li>Join late and you play from the next game, starting level with whoever is in last place.</li>
           <li>
             Phone died? Open the join link again and enter the same name to get your seat and score back.
           </li>
-          <li>The host can add {EXTEND_SECONDS} seconds, pause, or skip a slow step at any time.</li>
+          <li>The show moves along by itself. The host can skip ahead, pause, or add {EXTEND_SECONDS} seconds to a clock at any time.</li>
         </ul>
       </section>
 

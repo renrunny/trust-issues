@@ -3,11 +3,11 @@
 /**
  * The host menu and the "how to play" overlay. Both are dialogs: focus moves
  * in when they open, Tab stays inside, Esc closes (handled by the screen's
- * key handler), and focus returns to where it was.
+ * key handler), and focus then goes to the show's main button.
  */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { setCalm, setMuted } from "@/client/storage";
+import { setCalm, setMusicOn, setMuted, setVoiceOn, useMusicOn, useVoiceOn } from "@/client/storage";
 import type { PlayerId } from "@/game/types";
 import { Avatar, cx } from "@/components/ui";
 import { DoomMark, useTv } from "./bits";
@@ -17,8 +17,12 @@ import { HowToTiles } from "./Opening";
 
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** Modal shell: scrim, focus trap, focus restore. */
-function Dialog({
+/**
+ * Modal shell: scrim, focus trap, and focus handed on afterwards. It goes to the
+ * show's main button, not back to whatever opened the dialog: the next press of
+ * Space has to move the show along, never open the same dialog again.
+ */
+export function Dialog({
   label,
   onClose,
   children,
@@ -32,7 +36,6 @@ function Dialog({
   const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const node = panel.current;
     const first = node?.querySelector<HTMLElement>("[data-autofocus]") ?? node?.querySelector<HTMLElement>(FOCUSABLE);
     first?.focus();
@@ -54,7 +57,7 @@ function Dialog({
     document.addEventListener("keydown", trap);
     return () => {
       document.removeEventListener("keydown", trap);
-      if (before?.isConnected) before.focus();
+      document.querySelector<HTMLElement>("[data-main]:not([disabled])")?.focus();
     };
   }, []);
 
@@ -72,7 +75,7 @@ function Dialog({
   );
 }
 
-function CloseButton({ onClose, autoFocus }: { onClose: () => void; autoFocus?: boolean }) {
+export function CloseButton({ onClose, autoFocus }: { onClose: () => void; autoFocus?: boolean }) {
   return (
     <button type="button" className="btn btn-ghost tv-ctl" onClick={onClose} data-autofocus={autoFocus ? "" : undefined}>
       Close <Kbd>Esc</Kbd>
@@ -142,6 +145,8 @@ export function MenuOverlay({
   const { view, calm } = useTv();
   const { act, busy } = actions;
   const fullscreen = useFullscreen();
+  const voiceOn = useVoiceOn();
+  const musicOn = useMusicOn();
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [copied, setCopied] = useState<"no" | "yes" | "manual">("no");
   const link = `${origin}/host/${view.code}#k=${token}`;
@@ -166,8 +171,24 @@ export function MenuOverlay({
 
       <div className="grid min-h-0 grid-cols-[1fr_1.25fr] gap-6">
         <div className="flex min-w-0 flex-col gap-4">
+          {inGame && (
+            <section aria-label="Pace" className="flex flex-col">
+              <Toggle label="The show runs itself" on={!!view.settings.auto} onChange={(auto) => void act({ type: "settings", patch: { auto } }, "settings")} />
+              <Toggle
+                label="Relaxed pace: 50% more time"
+                on={view.settings.pace === "relaxed"}
+                onChange={(on) => void act({ type: "settings", patch: { pace: on ? "relaxed" : "normal" } }, "settings")}
+              />
+            </section>
+          )}
           <section aria-label="Screen settings" className="flex flex-col">
             <Toggle label="Sound" hint="M" on={!muted} onChange={(on) => setMuted(!on)} />
+            {!muted && (
+              <>
+                <Toggle label="Polly's voice" on={voiceOn} onChange={setVoiceOn} />
+                <Toggle label="Music" on={musicOn} onChange={setMusicOn} />
+              </>
+            )}
             <Toggle label="Reduce motion" on={calm} onChange={(on) => setCalm(on)} />
             <Toggle label="Fullscreen" hint="F" on={fullscreen.on} onChange={fullscreen.toggle} />
             <button type="button" className="tv-row tv-row-btn" onClick={onHowTo}>

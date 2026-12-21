@@ -18,7 +18,7 @@ function roomLine(view: ClientView): string {
   const count = seatedPlayers(view).length;
   if (view.stage === "finale" || view.stage === "done") return "This game is wrapping up. You can still watch the ending.";
   if (count >= MAX_PLAYERS) return `All ${MAX_PLAYERS} seats are taken. Join anyway to watch from the audience.`;
-  if (view.stage !== "lobby") return "The game is under way. Join now and you play from the next question.";
+  if (view.stage !== "lobby") return "The game is under way. Join now and you play from the next game.";
   if (count === 0) return "Nobody is in yet. Be the first.";
   return count === 1 ? "1 player is in so far." : `${count} players are in so far.`;
 }

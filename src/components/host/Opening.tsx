@@ -3,9 +3,13 @@
 /** Before the first question: the prophecy vote, its result, and the one-minute rules. */
 
 import type { PlayerId } from "@/game/types";
-import { Avatar, cx } from "@/components/ui";
-import { after, Face, PhoneCue, Stamp, TimedHead, useTv, vars } from "./bits";
+import { ALL_STYLES } from "@/game/pacing";
+import { GameBadge, GAMES } from "@/components/games";
+import { cx } from "@/components/ui";
+import { Actor, after, aliasOf, PhoneCue, Stamp, TimedHead, useLater, useTv, vars } from "./bits";
 import { BEAT_TIMING } from "./hooks";
+import { AutoBar } from "./Intro";
+import { castSize } from "./Memo";
 
 /* ------------------------------------------------------------------ */
 /* The Prophecy                                                        */
@@ -15,7 +19,7 @@ export function ProphecyVote() {
   const { view } = useTv();
   const voted = new Set(view.prophecy?.voted ?? []);
   const players = view.players.filter((p) => p.role === "player");
-  const many = players.length > 6;
+  const size = castSize(players.length);
   return (
     <div className="flex flex-1 flex-col gap-4">
       <TimedHead>
@@ -24,18 +28,13 @@ export function ProphecyVote() {
         </h1>
         <p className="font-display mt-3 text-[2.9rem] font-extrabold text-balance">Before we begin: who is doomed to finish last?</p>
       </TimedHead>
-      <div>
-        <PhoneCue>Vote on your phone.</PhoneCue>
-      </div>
-      <ul className="my-auto flex flex-wrap items-start justify-center gap-x-7 gap-y-3" aria-label="Who has voted">
+      <ul className="my-auto flex items-end justify-center" aria-label="Who has voted">
         {players.map((p, i) => (
-          <li key={p.id} className="animate-pop stagger" style={vars({ "--i": i })}>
-            <Face
+          <li key={p.id} className="animate-pop stagger min-w-0" style={vars({ "--i": i })}>
+            <Actor
               id={p.id}
-              size={many ? 2.2 : 2.9}
-              nameSize={many ? 1.25 : 1.5}
-              tick={voted.has(p.id)}
-              ring={voted.has(p.id) ? "var(--color-mint)" : undefined}
+              size={size}
+              mood={voted.has(p.id) ? "sly" : "think"}
               note={
                 <span className={cx("text-[1.25rem] leading-none font-bold", voted.has(p.id) ? "text-mint" : "text-mute")}>
                   {voted.has(p.id) ? "voted" : "thinking…"}
@@ -45,7 +44,10 @@ export function ProphecyVote() {
           </li>
         ))}
       </ul>
-      <p className="text-mute text-center text-[1.35rem]">It is only a prediction. Everyone plays the same fair game.</p>
+      <div className="flex items-center gap-5">
+        <PhoneCue>Vote on your phone.</PhoneCue>
+        <p className="text-mute text-[1.35rem] font-bold">Only a prediction. Everyone plays the same fair game.</p>
+      </div>
     </div>
   );
 }
@@ -57,6 +59,7 @@ export function ProphecyVote() {
 export function DoomedBeat({ ids }: { ids: PlayerId[] }) {
   const { who } = useTv();
   const T = BEAT_TIMING;
+  const landed = useLater(T.doomStamp);
 
   if (ids.length === 0) {
     return (
@@ -78,18 +81,19 @@ export function DoomedBeat({ ids }: { ids: PlayerId[] }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
       <p className="animate-drop text-mute text-[2.75rem] font-bold">The room has spoken.</p>
-      <div className="flex items-center justify-center gap-10">
+      <div className="flex items-end justify-center gap-10">
         {ids.map((id, i) => (
-          <Avatar
-            key={id}
-            index={who(id).avatar}
-            ring="var(--color-coral)"
-            className="animate-pop stagger"
-            style={{ fontSize: two ? "3.8rem" : "5rem", ...vars({ "--i": i * 2 + 3 }) }}
-          />
+          <span key={id} className="animate-pop stagger flex flex-col items-center" style={vars({ "--i": i * 2 + 3 })}>
+            <Actor
+              id={id}
+              size={two ? 9 : 12}
+              mood={landed ? "sad" : "shock"}
+              note={<span className="text-mute text-[1.35rem] font-bold">also known as {aliasOf(who(id))}</span>}
+            />
+          </span>
         ))}
       </div>
-      <h1 className="font-display flex flex-wrap items-center justify-center gap-x-[0.35em] gap-y-2 font-extrabold" style={{ fontSize: two ? "3.8rem" : "5.5rem" }}>
+      <h1 className="font-display flex flex-wrap items-center justify-center gap-x-[0.35em] gap-y-2 font-extrabold" style={{ fontSize: two ? "3.4rem" : "4.6rem" }}>
         <span className="animate-rise" style={after(0.4)}>
           {ids.map((id, i) => (
             <span key={id}>
@@ -99,11 +103,11 @@ export function DoomedBeat({ ids }: { ids: PlayerId[] }) {
           ))}{" "}
           {two ? "are" : "is"}
         </span>
-        <Stamp tone="coral" at={T.doomStamp} size={two ? 4.2 : 6}>
+        <Stamp tone="coral" at={T.doomStamp} size={two ? 3.8 : 5}>
           Doomed
         </Stamp>
       </h1>
-      <p className="font-display text-gold animate-rise text-[2.9rem] font-extrabold" style={after(T.doomStamp + 0.7)}>
+      <p className="font-display text-gold animate-rise text-[2.4rem] font-extrabold" style={after(T.doomStamp + 0.7)}>
         Prove them wrong.
       </p>
       <p className="text-mute animate-fade text-[1.35rem]" style={after(T.doomStamp + 1.1)}>
@@ -117,44 +121,47 @@ export function DoomedBeat({ ids }: { ids: PlayerId[] }) {
 /* How to play                                                         */
 /* ------------------------------------------------------------------ */
 
-const ROUNDS = [
-  { emoji: "🤥", name: "Fib", line: "Invent a fake answer. Then spot the real one.", tone: "var(--color-coral)" },
-  { emoji: "🔮", name: "Read the Room", line: "Answer honestly. Then guess what the room said.", tone: "var(--color-violet)" },
-  { emoji: "🧠", name: "Trust Fall", line: "See the category. Bet on a brain. Then answer.", tone: "var(--color-sky)" },
-  { emoji: "🗡️", name: "The Dilemma", line: "One secret choice each. Play nice, or stab.", tone: "var(--color-gold)" },
-] as const;
-
-/** The four rounds as tiles plus the two things everyone must know. Used by the opening and the menu. */
+/** Tonight's games as tiles, plus the two things everyone must know. Used by the opening and the menu. */
 export function HowToTiles() {
   const { view } = useTv();
-  const points =
-    view.settings.length === "short" ? "Points double in the final round." : "Points double in round 2 and triple in the final.";
+  const games = view.lineup ?? ALL_STYLES.filter((k) => view.settings.styles.includes(k));
+  const points = view.settings.length === "short" ? "Points double in act two, and the last game is worth triple." : "Points double, then triple, and the last game is worth quadruple.";
+  // Two short rows read better than one long one.
+  const cols = games.length <= 3 ? games.length : games.length === 4 ? 4 : Math.ceil(games.length / 2);
+  const small = games.length > 4;
   return (
-    <div className="flex flex-col gap-5">
-      <ol className="grid grid-cols-4 gap-4">
-        {ROUNDS.map((r, i) => (
-          <li
-            key={r.name}
-            className="card animate-rise stagger flex flex-col items-center gap-2 px-4 py-5 text-center"
-            style={{ borderColor: r.tone, ...vars({ "--i": i * 2 }) }}
-          >
-            <span className="text-[4.6rem] leading-none" aria-hidden>
-              {r.emoji}
-            </span>
-            <h3 className="font-display text-[2.2rem] font-extrabold">{r.name}</h3>
-            <p className="text-[1.5rem] leading-snug text-balance">{r.line}</p>
-          </li>
-        ))}
+    <div className="flex flex-col gap-4">
+      <ol className="grid gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+        {games.map((kind, i) => {
+          const g = GAMES[kind];
+          return (
+            <li
+              key={kind}
+              className={cx("card animate-rise stagger flex items-center px-4 py-3", small ? "gap-3" : "flex-col gap-2 py-5 text-center")}
+              style={{ borderColor: g.tone, ...vars({ "--i": i * 2 }) }}
+            >
+              <GameBadge kind={kind} className="shrink-0" style={{ fontSize: small ? "4.6rem" : "6rem" }} />
+              <span className="min-w-0">
+                <h3 className="font-display font-extrabold" style={{ fontSize: small ? "1.75rem" : "2.2rem" }}>
+                  {g.name}
+                </h3>
+                <p className="mt-1 leading-snug text-balance" style={{ fontSize: small ? "1.25rem" : "1.5rem" }}>
+                  {g.line}
+                </p>
+              </span>
+            </li>
+          );
+        })}
       </ol>
       <div className="grid grid-cols-2 gap-4">
-        <p className="animate-rise flex items-center gap-4 rounded-[1.2rem] bg-white/10 px-5 py-3 text-[1.7rem] leading-tight font-bold" style={after(0.9)}>
-          <span className="text-[2.4rem]" aria-hidden>
+        <p className="animate-rise flex items-center gap-4 rounded-[1.2rem] bg-white/10 px-5 py-3 text-[1.6rem] leading-tight font-bold" style={after(0.9)}>
+          <span className="text-[2.2rem]" aria-hidden>
             📈
           </span>
           {points}
         </p>
-        <p className="animate-rise flex items-center gap-4 rounded-[1.2rem] bg-white/10 px-5 py-3 text-[1.7rem] leading-tight font-bold" style={after(1.0)}>
-          <span className="text-[2.4rem]" aria-hidden>
+        <p className="animate-rise flex items-center gap-4 rounded-[1.2rem] bg-white/10 px-5 py-3 text-[1.6rem] leading-tight font-bold" style={after(1.0)}>
+          <span className="text-[2.2rem]" aria-hidden>
             🤫
           </span>
           Your phone is secret. Keep it to yourself.
@@ -166,14 +173,15 @@ export function HowToTiles() {
 
 export function HowToBeat() {
   return (
-    <div className="flex flex-1 flex-col justify-center gap-6">
+    <div className="flex flex-1 flex-col justify-center gap-5">
       <div className="flex items-end justify-between gap-6">
-        <h1 className="font-display animate-drop shrink-0 text-[3.6rem] font-extrabold whitespace-nowrap">How this works</h1>
+        <h1 className="font-display animate-drop shrink-0 text-[3.6rem] font-extrabold whitespace-nowrap">Tonight&apos;s line-up</h1>
         <p className="text-mute animate-fade pb-1 text-right text-[1.6rem] leading-snug text-balance">
-          Four kinds of round. One question behind all of them: <strong className="text-paper">who do you believe?</strong>
+          Different games, one leaderboard. One question behind them all: <strong className="text-paper">who do you believe?</strong>
         </p>
       </div>
       <HowToTiles />
+      <AutoBar className="mx-auto w-[34rem]" />
     </div>
   );
 }

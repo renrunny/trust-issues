@@ -63,12 +63,46 @@ export interface TriviaQ {
   source?: string;
 }
 
+/** Wrong Memo: two questions whose answers could pass for each other. Either can be the real one. */
+export interface MemoQ {
+  id: string;
+  a: string;
+  b: string;
+}
+
+/** Straight Face: a setup that everyone writes a punchline for. */
+export interface FaceQ {
+  id: string;
+  prompt: string;
+}
+
+export interface SortItem {
+  text: string;
+  /** 0 = the left pile, 1 = the right pile. */
+  side: 0 | 1;
+  /** One line shown if this turns out to be one the room got wrong. */
+  note?: string;
+}
+
+/** Sort Yourself Out: two piles and the things that belong in them. */
+export interface SortQ {
+  id: string;
+  /** Shown on the title card, e.g. "Dog breed or cheese?" */
+  title: string;
+  left: { label: string; emoji: string };
+  right: { label: string; emoji: string };
+  items: SortItem[];
+}
+
 export interface ContentLibrary {
   fib: FibQ[];
   polls: PollQ[];
   who: WhoQ[];
   scales: ScaleQ[];
   trivia: TriviaQ[];
+  memos: MemoQ[];
+  faces: FaceQ[];
+  sorts: SortQ[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -80,6 +114,10 @@ export interface Settings {
   pace: "normal" | "relaxed";
   /** Pre-game "who is doomed to finish last" prediction. Cosmetic only. */
   prophecy: boolean;
+  /** Reveals, title cards and standings move on by themselves. Next still works. */
+  auto: boolean;
+  /** Which games may turn up in the show. */
+  styles: RoundKind[];
 }
 
 export interface PlayerStats {
@@ -105,6 +143,16 @@ export interface PlayerStats {
   ratCatches: number;
   /** 1 if I escaped as the Rat. */
   ratEscapes: number;
+  /** Votes my jokes received in Straight Face. */
+  laughs: number;
+  /** Times I found the person with the wrong memo. */
+  spotted: number;
+  /** Players I fooled while holding the wrong memo. */
+  blended: number;
+  /** Times the alarm caught me in One More Door. */
+  alarms: number;
+  /** Things I sorted into the right pile. */
+  sorted: number;
 }
 
 export interface Player {
@@ -146,9 +194,15 @@ export type PlaylistItem =
   | (ItemBase & { kind: "read"; sub: "scale"; q: ScaleQ })
   | (ItemBase & { kind: "trust"; q: TriviaQ })
   | (ItemBase & { kind: "dilemma"; sub: DilemmaKind })
+  /** `real` says which of the two questions the room gets; the odd one out gets the other. */
+  | (ItemBase & { kind: "memo"; q: MemoQ; real: "a" | "b" })
+  | (ItemBase & { kind: "face"; q: FaceQ })
+  | (ItemBase & { kind: "doors" })
+  /** `q.items` is already cut down to the ones this round uses, in order. */
+  | (ItemBase & { kind: "sort"; q: SortQ })
   | (ItemBase & { kind: "board"; title: string });
 
-export type RoundKind = "fib" | "read" | "trust" | "dilemma";
+export type RoundKind = "fib" | "read" | "trust" | "dilemma" | "memo" | "face" | "doors" | "sort";
 
 /* ------------------------------------------------------------------ */
 /* Scoring                                                             */
@@ -169,7 +223,7 @@ export type Deltas = Record<PlayerId, Delta>;
 export type StatAdds = Record<PlayerId, Partial<PlayerStats>>;
 
 /* ------------------------------------------------------------------ */
-/* Reveal beats: one host "Next" press each                            */
+/* Reveal beats: one screenful each                                    */
 /* ------------------------------------------------------------------ */
 
 export interface StandingRow {
@@ -186,7 +240,7 @@ export interface ProphecyVerdict {
 
 export type Beat =
   // Fib
-  | { t: "fibLie"; text: string; pickers: PlayerId[]; authors: PlayerId[]; house: boolean; likes: number }
+  | { t: "fibLie"; text: string; pickers: PlayerId[]; authors: PlayerId[]; house: boolean; likes: number; /** Authors who borrowed it from the house. */ borrowed?: PlayerId[] }
   | { t: "fibTruth"; text: string; pickers: PlayerId[]; note?: string }
   | { t: "fibLeft"; items: { text: string; authors: PlayerId[]; likes: number }[] }
   | { t: "ratAlert" }
@@ -201,6 +255,40 @@ export type Beat =
   // Dilemma
   | { t: "dilemmaChoices"; choices: Record<PlayerId, string | null> }
   | { t: "dilemmaOutcome"; headline: string; lines: string[]; winners: PlayerId[]; losers: PlayerId[] }
+  // Wrong Memo
+  | { t: "memoVotes"; votes: Record<PlayerId, PlayerId> }
+  | {
+      t: "memoReveal";
+      /** Null if the odd one out left the room before the end. */
+      oddId: PlayerId | null;
+      /** The question they were given. */
+      question: string;
+      spotted: PlayerId[];
+      fooled: PlayerId[];
+    }
+  // Straight Face. The winning joke appears first, unsigned, so the room can guess.
+  | { t: "faceTop"; text: string; voters: PlayerId[] }
+  | { t: "faceUnmask"; text: string; authors: PlayerId[]; guesses: Record<PlayerId, PlayerId>; right: PlayerId[] }
+  | { t: "faceRest"; items: { text: string; authors: PlayerId[]; votes: number }[] }
+  | { t: "faceSilence" }
+  // One More Door
+  | {
+      t: "doorsTurn";
+      door: number;
+      ran: PlayerId[];
+      stayed: PlayerId[];
+      /** Didn't choose in time: out, with nothing. */
+      froze: PlayerId[];
+      /** The chance of an alarm that was rolled, in percent. */
+      risk: number;
+      alarm: boolean;
+      /** What everyone holds or got away with after this door, before the multiplier. */
+      bags: Record<PlayerId, number>;
+      over: boolean;
+    }
+  // Sort Yourself Out
+  | { t: "sortResult"; right: Record<PlayerId, number>; wrong: Record<PlayerId, number> }
+  | { t: "sortTricky"; items: { text: string; side: 0 | 1; wrong: number; of: number; note?: string }[] }
   // Any round
   | { t: "scores"; deltas: Deltas }
   // Opening
@@ -245,6 +333,8 @@ export interface FibRound extends RoundBase {
   ratId: PlayerId | null;
   step: "write" | "pick" | "reveal" | "ratVote";
   lies: Record<PlayerId, string>;
+  /** Players whose lie came from the house because they were stuck (it earns less). */
+  borrowed?: Record<PlayerId, true>;
   options: FibOption[];
   picks: Record<PlayerId, string>;
   /** Option id, or "" for "skip". Present once the player has finished the pick step. */
@@ -279,7 +369,61 @@ export interface DilemmaRound extends RoundBase {
   choices: Record<PlayerId, string>;
 }
 
-export type Round = FibRound | ReadRound | TrustRound | DilemmaRound;
+export interface MemoRound extends RoundBase {
+  kind: "memo";
+  /** The question everyone else gets. */
+  question: string;
+  /** The question the odd one out gets. */
+  oddQuestion: string;
+  oddId: PlayerId | null;
+  step: "write" | "vote" | "reveal";
+  answers: Record<PlayerId, string>;
+  votes: Record<PlayerId, PlayerId>;
+}
+
+export interface FaceOption {
+  id: string;
+  text: string;
+  authors: PlayerId[];
+}
+
+export interface FaceRound extends RoundBase {
+  kind: "face";
+  q: FaceQ;
+  step: "write" | "vote" | "guess" | "reveal";
+  jokes: Record<PlayerId, string>;
+  options: FaceOption[];
+  votes: Record<PlayerId, string>;
+  /** The winning joke, once the votes are in. */
+  topId: string | null;
+  guesses: Record<PlayerId, PlayerId>;
+}
+
+export type DoorChoice = "stay" | "run";
+
+export interface DoorsRound extends RoundBase {
+  kind: "doors";
+  step: "choose" | "reveal";
+  /** 0-based door in front of the players. */
+  door: number;
+  /** How many people began the heist; the risk is measured against this. */
+  crew: number;
+  inside: PlayerId[];
+  /** Loot held or already carried out, before the multiplier. */
+  bags: Record<PlayerId, number>;
+  choices: Record<PlayerId, DoorChoice>;
+  caught: PlayerId[];
+}
+
+export interface SortRound extends RoundBase {
+  kind: "sort";
+  q: SortQ;
+  step: "sort" | "reveal";
+  /** Piles chosen so far, in item order. Answers are only ever added to. */
+  answers: Record<PlayerId, number[]>;
+}
+
+export type Round = FibRound | ReadRound | TrustRound | DilemmaRound | MemoRound | FaceRound | DoorsRound | SortRound;
 
 /* ------------------------------------------------------------------ */
 /* Game state (server only)                                            */
@@ -373,7 +517,17 @@ export type PlayerAction =
   | { type: "read"; seq: number; own: number; guess: number }
   | { type: "trust"; seq: number; target: PlayerId }
   | { type: "answer"; seq: number; choice: number }
-  | { type: "dilemma"; seq: number; choice: string };
+  | { type: "dilemma"; seq: number; choice: string }
+  /** Fib: take a ready-made lie when stuck. */
+  | { type: "borrow"; seq: number }
+  | { type: "memo"; seq: number; text: string }
+  | { type: "memoVote"; seq: number; target: PlayerId }
+  | { type: "joke"; seq: number; text: string }
+  | { type: "faceVote"; seq: number; option: string }
+  | { type: "faceGuess"; seq: number; target: PlayerId }
+  | { type: "door"; seq: number; choice: DoorChoice }
+  /** Every pile chosen so far, from the first item. Repeats are harmless. */
+  | { type: "sort"; seq: number; answers: number[] };
 
 /** Sent by any signed-in screen when the clock it sees has run out. */
 export type SharedAction = { type: "tick"; seq: number };
@@ -430,6 +584,7 @@ export interface FibView {
     /** The real answer. Only ever sent to the Rat. */
     truth?: string;
     lie?: string;
+    borrowed?: boolean;
     pick?: string;
     liked?: string;
     ratVote?: PlayerId;
@@ -468,7 +623,69 @@ export interface DilemmaView {
   my?: { choice?: string };
 }
 
-export type RoundView = (FibView | ReadView | TrustView | DilemmaView) & {
+export interface MemoView {
+  kind: "memo";
+  step: MemoRound["step"];
+  /** The real question. Absent until everyone has answered; that is the whole game. */
+  question?: string;
+  /** Everyone's answer, once the question is up. */
+  answers?: Record<PlayerId, string>;
+  my?: {
+    /** The question this phone was given. */
+    question: string;
+    /** Told only once the real question is on the TV. */
+    odd?: boolean;
+    answer?: string;
+    vote?: PlayerId;
+  };
+}
+
+export interface FaceView {
+  kind: "face";
+  step: FaceRound["step"];
+  prompt: string;
+  /** Unsigned jokes, from the vote onward. `mine` is set only on the author's own phone. */
+  options?: { id: string; text: string; mine?: boolean }[];
+  my?: {
+    joke?: string;
+    vote?: string;
+    guess?: PlayerId;
+    /** True on the winner's own phone while the room guesses. */
+    author?: boolean;
+  };
+}
+
+export interface DoorsView {
+  kind: "doors";
+  step: DoorsRound["step"];
+  door: number;
+  crew: number;
+  inside: PlayerId[];
+  /** Loot held or carried out, before the multiplier. */
+  bags: Record<PlayerId, number>;
+  caught: PlayerId[];
+  my?: { choice?: DoorChoice; inside: boolean };
+}
+
+export interface SortView {
+  kind: "sort";
+  step: SortRound["step"];
+  title: string;
+  left: SortQ["left"];
+  right: SortQ["right"];
+  count: number;
+  /** How many things each player has sorted. */
+  progress: Record<PlayerId, number>;
+  my?: {
+    /** What to sort. Sent to players' phones only while the round runs. */
+    items?: string[];
+    answers: number[];
+    /** Whether each of my answers so far was right. An answer can't be changed once it is in. */
+    marks: boolean[];
+  };
+}
+
+export type RoundView = (FibView | ReadView | TrustView | DilemmaView | MemoView | FaceView | DoorsView | SortView) & {
   mult: number;
   participants: PlayerId[];
   /** Participants who have finished the current input step. */
@@ -488,6 +705,8 @@ export interface IntroView {
   final: boolean;
   /** For dilemma intros: the rule parameter, so the TV can explain the stakes. */
   param?: number;
+  /** Sort Yourself Out: what is being sorted. */
+  topic?: string;
 }
 
 export interface ClientView {
@@ -502,7 +721,7 @@ export interface ClientView {
   pausedLeft: number | null;
   settings: Settings;
   players: PublicPlayer[];
-  /** Position in the show, counting only question rounds. */
+  /** Position in the show, counting only games (not the standings breaks). */
   progress: { question: number; of: number; act: number; mult: number };
   intro: IntroView | null;
   round: RoundView | null;
@@ -510,6 +729,8 @@ export interface ClientView {
   beats: Beat[];
   /** Whether more beats follow the one on screen (drives the Next button label). */
   moreBeats: boolean;
+  /** Tonight's line-up, in order of first appearance. Set while the show opens. */
+  lineup?: RoundKind[];
   prophecy: { enabled: boolean; voted: PlayerId[]; myVote?: PlayerId } | null;
   /** Who is looking. */
   me: {

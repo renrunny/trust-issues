@@ -11,7 +11,7 @@ import { createContext, useContext, useEffect, useId, useState, type ReactNode }
 import { createPortal } from "react-dom";
 import { setCalm, useCalm } from "@/client/storage";
 import { useCountdown, type RoomHandle } from "@/client/useRoom";
-import { RELAXED_FACTOR, TIMERS } from "@/game/constants";
+import { isInputStep, stepSeconds } from "@/game/pacing";
 import type { ClientView, PublicPlayer } from "@/game/types";
 import { Avatar, cx, fmt } from "@/components/ui";
 import { ErrorNote, needsInput, ordinal, revealedPlace, Spinner, useSender } from "./parts";
@@ -55,24 +55,6 @@ export function Footer({ children }: { children: ReactNode }) {
 /* ------------------------------------------------------------------ */
 /* Countdown                                                           */
 /* ------------------------------------------------------------------ */
-
-/** Full length in seconds of the input step on screen, or null when nothing is being timed. */
-function stepSeconds(view: ClientView): number | null {
-  const factor = view.settings.pace === "relaxed" ? RELAXED_FACTOR : 1;
-  if (view.stage === "prophecy") return TIMERS.prophecy * factor;
-  const r = view.round;
-  if (view.stage !== "play" || !r || r.step === "reveal") return null;
-  switch (r.kind) {
-    case "fib":
-      return (r.step === "write" ? TIMERS.write : r.step === "pick" ? TIMERS.pick : TIMERS.ratVote) * factor;
-    case "read":
-      return (r.sub === "scale" ? TIMERS.scale : TIMERS.read) * factor;
-    case "trust":
-      return (r.step === "trust" ? TIMERS.trust : TIMERS.answer) * factor;
-    case "dilemma":
-      return TIMERS.dilemma * factor;
-  }
-}
 
 /** What a screen reader hears: only at a few marks, never every second. */
 function spokenTime(seconds: number, paused: boolean): string {
@@ -245,7 +227,7 @@ function TopBar({ view, me, onLeave }: { view: ClientView; me: PublicPlayer; onL
 function RemoteButtons({ room, view }: { room: RoomHandle; view: ClientView }) {
   const s = useSender(room.send);
   const stage = view.stage;
-  const inputStep = stage === "prophecy" || (stage === "play" && !!view.round && view.round.step !== "reveal");
+  const inputStep = isInputStep(view);
   const hostTurn =
     stage === "opening" || stage === "intro" || stage === "board" || stage === "finale" || (stage === "play" && view.round?.step === "reveal");
   const busy = s.busy !== null;
@@ -336,7 +318,8 @@ export function Shell({
   onLeave: () => Promise<string | null>;
   children: ReactNode;
 }) {
-  const total = stepSeconds(view);
+  // Phones only show the clocks that are waiting for an answer; the TV looks after the rest.
+  const total = isInputStep(view) ? stepSeconds(view) : null;
   const yourTurn = needsInput(view);
   const [footerSlot, setFooterSlot] = useState<HTMLElement | null>(null);
   return (

@@ -17,6 +17,7 @@ import {
 } from "react";
 import type { Countdown } from "@/client/useRoom";
 import type { ClientView, PlayerId, PublicPlayer } from "@/game/types";
+import { Character, memberOf, type Mood } from "@/components/cast/Character";
 import { Avatar, cx } from "@/components/ui";
 
 /* ------------------------------------------------------------------ */
@@ -102,9 +103,9 @@ export function ordinalWord(n: number): string {
   return ["zeroth", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"][n] ?? ordinal(n);
 }
 
-/** 2 -> "double", 3 -> "triple". */
+/** 2 -> "double", 3 -> "triple", 4 -> "quadruple". */
 export function multWord(mult: number): string {
-  return mult === 2 ? "double" : mult === 3 ? "triple" : `x${mult}`;
+  return ["", "", "double", "triple", "quadruple"][mult] || `x${mult}`;
 }
 
 /**
@@ -160,6 +161,7 @@ export function Mini({
   id,
   size = 1.25,
   ring,
+  mood,
   className,
   style,
 }: {
@@ -167,6 +169,7 @@ export function Mini({
   /** Font size in rem; the disc is 1.8 times this. */
   size?: number;
   ring?: string;
+  mood?: Mood;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -174,19 +177,19 @@ export function Mini({
   const p = who(id);
   return (
     <span className={cx("inline-flex", className)} style={style} title={p.name}>
-      <Avatar index={p.avatar} ring={ring} style={{ fontSize: `${size}rem` }} />
+      <Avatar index={p.avatar} mood={mood} ring={ring} style={{ fontSize: `${size}rem` }} />
       <span className="sr-only">{p.name}</span>
     </span>
   );
 }
 
 /** Avatar with the name beside it. Font size comes from the parent. */
-export function Tag({ id, className, dim }: { id: PlayerId; className?: string; dim?: boolean }) {
+export function Tag({ id, className, dim, mood }: { id: PlayerId; className?: string; dim?: boolean; mood?: Mood }) {
   const { who } = useTv();
   const p = who(id);
   return (
     <span className={cx("inline-flex max-w-full min-w-0 items-center gap-[0.4em] align-middle font-bold", className)}>
-      <Avatar index={p.avatar} dim={dim} className="text-[0.95em]" />
+      <Avatar index={p.avatar} mood={mood} dim={dim} className="text-[0.95em]" />
       <span className="truncate">
         {p.name}
         {p.doomed && <DoomMark />}
@@ -201,6 +204,7 @@ export function Face({
   size = 3,
   nameSize,
   ring,
+  mood,
   dim,
   tick,
   note,
@@ -212,6 +216,7 @@ export function Face({
   size?: number;
   nameSize?: number;
   ring?: string;
+  mood?: Mood;
   dim?: boolean;
   /** Mint tick on the avatar ("done"). */
   tick?: boolean;
@@ -226,7 +231,7 @@ export function Face({
   return (
     <span className={cx("inline-flex min-w-0 flex-col items-center gap-[0.35rem] text-center", className)} style={style}>
       <span className="relative inline-flex" style={{ fontSize: `${size}rem` }}>
-        <Avatar index={p.avatar} ring={ring} dim={dim} />
+        <Avatar index={p.avatar} mood={mood} ring={ring} dim={dim} />
         {tick && (
           <span className="tv-tick animate-pop" style={{ fontSize: "0.5em" }}>
             <span aria-hidden>✓</span>
@@ -240,6 +245,53 @@ export function Face({
       {note}
     </span>
   );
+}
+
+/**
+ * A player on stage, full length, with their name underneath. This is how
+ * the big moments are acted out; Face and Mini are for crowds and lists.
+ */
+export function Actor({
+  id,
+  mood = "idle",
+  size = 9,
+  nameSize,
+  flip,
+  crowned,
+  note,
+  className,
+  style,
+}: {
+  id: PlayerId;
+  mood?: Mood;
+  /** Width in rem, roughly. The figure is a little taller than it is wide. */
+  size?: number;
+  nameSize?: number;
+  flip?: boolean;
+  crowned?: boolean;
+  /** Under the name. */
+  note?: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const { who } = useTv();
+  const p = who(id);
+  const text = nameSize ?? Math.max(1.25, Math.min(2.6, size * 0.2));
+  return (
+    <span className={cx("inline-flex min-w-0 flex-col items-center text-center", className)} style={style}>
+      <Character index={p.avatar} mood={p.connected || (mood !== "idle" && mood !== "think") ? mood : "asleep"} flip={flip} crowned={crowned} style={{ fontSize: `${size}rem` }} />
+      <span className="max-w-[9.5em] truncate leading-tight font-bold" style={{ fontSize: `${text}rem` }}>
+        {p.name}
+        {p.doomed && <DoomMark />}
+      </span>
+      {note}
+    </span>
+  );
+}
+
+/** The stage name of a player's character, e.g. "Big Dill". */
+export function aliasOf(p: PublicPlayer): string {
+  return memberOf(p.avatar).name;
 }
 
 /* ------------------------------------------------------------------ */
@@ -428,6 +480,17 @@ export function Fit({ children, className }: { children: ReactNode; className?: 
       </div>
     </div>
   );
+}
+
+/** False until `seconds` after this scene appeared, then true. With reduced motion it is true at once. */
+export function useLater(seconds: number): boolean {
+  const { calm } = useTv();
+  const [passed, setPassed] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setPassed(true), seconds * 1000);
+    return () => clearTimeout(timer);
+  }, [seconds]);
+  return calm || passed;
 }
 
 /**

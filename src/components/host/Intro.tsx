@@ -1,22 +1,21 @@
 "use client";
 
-/** Title cards between rounds, and the standings board between acts. */
+/** Title cards between games, and the standings board between acts. */
 
 import type { ReactNode } from "react";
-import { POINTS } from "@/game/constants";
+import { DOORS, FINALE_MULT, POINTS, SORT_COUNT } from "@/game/constants";
 import type { IntroView } from "@/game/types";
-import { Avatar, cx, fmt } from "@/components/ui";
-import { after, DoomMark, multWord, sizeFor, useClock, useTv, vars } from "./bits";
+import { GameBadge, GAMES } from "@/components/games";
+import { cx, fmt } from "@/components/ui";
+import { Actor, after, multWord, sizeFor, useClock, useTv, vars } from "./bits";
+import { Bubble, PollyNow } from "./host-voice";
+import { castSize } from "./Memo";
 
 const P = POINTS;
+const BOARD_TONE = "#3fb8ee";
 
-const EMOJI: Record<IntroView["kind"], string> = {
-  fib: "🤥",
-  read: "🔮",
-  trust: "🧠",
-  dilemma: "🗡️",
-  board: "📊",
-};
+/** The curtain takes this long to clear the screen, so the card behind it waits. */
+const CURTAIN = 0.9;
 
 /** A point value, set in gold so the numbers stand out from the sentence. */
 function Pts({ children }: { children: number | string }) {
@@ -102,6 +101,44 @@ function rulesFor(intro: IntroView): ReactNode[] {
           <Pts>{P.rob.alarm}</Pts>.
         </>,
       ];
+    case "memo":
+      return [
+        <>Everyone answers the same question. One of you quietly gets a different one, and isn&apos;t told.</>,
+        <>
+          Read the answers together, then accuse. Spot the odd one out: <Pts>{P.memoSpot}</Pts>.
+        </>,
+        <>
+          The odd one out earns up to <Pts>{P.memoBlend}</Pts> for blending in.
+        </>,
+      ];
+    case "face":
+      return [
+        <>
+          Finish the thought. Every vote your joke gets: <Pts>{P.faceVote}</Pts>. The best one adds <Pts>{P.faceWin}</Pts>.
+        </>,
+        <>
+          Then guess who wrote the winner: <Pts>{P.faceSpot}</Pts>.
+        </>,
+        <>
+          If it was you, keep a straight face: <Pts>{P.faceHide}</Pts> for everyone who gets it wrong.
+        </>,
+      ];
+    case "doors":
+      return [
+        <>
+          Behind every door there&apos;s more loot, from <Pts>{DOORS.loot[0]}</Pts> up to <Pts>{DOORS.loot[DOORS.loot.length - 1]}</Pts>.
+        </>,
+        <>Before each one, choose in secret: run with your bag, or stay for more.</>,
+        <>If the alarm goes off, everyone still inside loses the lot. The more of you stay, the likelier it gets.</>,
+      ];
+    case "sort":
+      return [
+        <>{SORT_COUNT} things land on your phone, one by one. Left pile or right pile?</>,
+        <>
+          Right: <Pts>{`+${P.sortRight}`}</Pts>. Wrong: <Pts>{`\u2212${P.sortWrong}`}</Pts>.
+        </>,
+        <>You have half a minute. Anything you don&apos;t reach costs nothing.</>,
+      ];
     default:
       return [];
   }
@@ -116,20 +153,27 @@ function MultBadge({ mult, className }: { mult: number; className?: string }) {
   );
 }
 
-/** Thin bar that empties while a title card waits to move on by itself. */
-function AutoBar() {
+/** Thin bar that empties while a card waits to move on by itself. Nothing at all when the host drives. */
+export function AutoBar({ className }: { className?: string }) {
   const clock = useClock();
   if (clock.seconds === null) return null;
   const fraction = clock.total ? Math.min(1, Math.max(0, (clock.ms ?? 0) / (clock.total * 1000))) : 0;
   return (
-    <div className="flex w-[34rem] flex-col items-center gap-2" role="timer" aria-label={clock.paused ? "Paused" : `Starting in ${clock.seconds} seconds`}>
-      <div className="h-[0.5rem] w-full overflow-hidden rounded-full bg-white/15">
-        <div
-          className={cx("h-full rounded-full", clock.paused ? "bg-mute" : "bg-gold")}
-          style={{ width: `${fraction * 100}%`, transition: "width 200ms linear" }}
-        />
-      </div>
-      <p className="text-mute text-[1.25rem] font-bold">{clock.paused ? "⏸ Paused" : "Here we go…"}</p>
+    <div className={cx("h-[0.6rem] overflow-hidden rounded-full bg-white/15", className)} role="timer" aria-label={clock.paused ? "Paused" : `Moving on in ${clock.seconds} seconds`}>
+      <div className={cx("h-full rounded-full", clock.paused ? "bg-mute" : "bg-gold")} style={{ width: `${fraction * 100}%`, transition: "width 200ms linear" }} />
+    </div>
+  );
+}
+
+/** Drops in over everything as a game begins, then sweeps up out of the way. */
+export function Curtain() {
+  const { view, calm } = useTv();
+  const intro = view.intro;
+  if (!intro || calm) return null;
+  const tone = intro.kind === "board" ? BOARD_TONE : GAMES[intro.kind].tone;
+  return (
+    <div className="tv-curtain" style={vars({ "--tone": tone })} aria-hidden>
+      <GameBadge kind={intro.kind} className="tv-curtain-badge" style={{ fontSize: "19rem" }} />
     </div>
   );
 }
@@ -137,34 +181,48 @@ function AutoBar() {
 export function IntroCard() {
   const { view } = useTv();
   const intro = view.intro;
-  if (!intro) return null;
-  const emoji = EMOJI[intro.kind];
-  // The stakes of a dilemma are always spelled out, even on a card that moves on by itself.
+  if (!intro || intro.kind === "board") return null;
+  // The stakes of a dilemma are always spelled out, even on a card the room has seen before.
   const rules = intro.first || intro.kind === "dilemma" ? rulesFor(intro) : [];
-  const eyebrow = intro.kind === "dilemma" ? "The Dilemma" : intro.final ? "Last question" : intro.first ? "New round" : "Next up";
+  const eyebrow = intro.final ? "The last game" : intro.kind === "dilemma" ? "The Dilemma" : intro.first ? "New game" : "Next up";
   const drama = intro.final
     ? `${intro.mult > 1 ? `${multWord(intro.mult)[0].toUpperCase()}${multWord(intro.mult).slice(1)} points. ` : ""}Everything can still change.`
     : null;
-
+  const tone = GAMES[intro.kind].tone;
   // Dilemma rules run longer than the others, so their card is set a little tighter.
-  const dense = intro.kind === "dilemma";
+  const dense = intro.kind === "dilemma" || intro.kind === "doors";
+  const topic = intro.topic && (
+    <p className="font-display text-gold animate-rise font-extrabold text-balance" style={{ fontSize: rules.length ? "2.4rem" : "3.6rem", ...after(CURTAIN + 0.4) }}>
+      {intro.topic}
+    </p>
+  );
 
   if (rules.length === 0) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-        <p className="animate-pop text-[7rem] leading-none" aria-hidden>
-          {emoji}
-        </p>
-        <p className="tv-eyebrow animate-fade">{eyebrow}</p>
-        <h1 className={cx("font-display animate-drop text-[9rem] font-extrabold", intro.final && "text-gold")}>{intro.title}</h1>
-        {drama && (
-          <p className="font-display animate-rise text-[2.8rem] font-extrabold" style={after(0.4)}>
-            {drama}
-          </p>
-        )}
-        {!intro.final && <MultBadge mult={intro.mult} />}
-        <div className="mt-4">
-          <AutoBar />
+      <div className="flex flex-1 items-center justify-center gap-14">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <GameBadge kind={intro.kind} className="animate-wobble" style={{ fontSize: "9.5rem" }} />
+          <p className="tv-eyebrow">{eyebrow}</p>
+          <h1
+            className={cx("font-display animate-drop font-extrabold", intro.final && "text-gold")}
+            style={{ fontSize: sizeFor(intro.title.length, [[10, 8.6], [13, 7.4]], 5.8), ...after(CURTAIN) }}
+          >
+            {intro.title}
+          </h1>
+          {topic}
+          {drama && (
+            <p className="font-display animate-rise text-[2.8rem] font-extrabold" style={after(CURTAIN + 0.4)}>
+              {drama}
+            </p>
+          )}
+          {!intro.final && <MultBadge mult={intro.mult} />}
+          <AutoBar className="mt-3 w-[34rem]" />
+        </div>
+        <div className="animate-rise flex w-[24rem] shrink-0 flex-col items-center" style={after(CURTAIN)}>
+          <div className="flex min-h-[8rem] items-end pb-4">
+            <Bubble tail="down" className="text-center text-[1.8rem]" />
+          </div>
+          <PollyNow style={{ fontSize: "13rem" }} />
         </div>
       </div>
     );
@@ -172,28 +230,32 @@ export function IntroCard() {
 
   return (
     <div className="grid flex-1 grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] items-center gap-10">
-      <div className="flex flex-col items-start gap-4">
-        <p className="animate-pop text-[7.5rem] leading-none" aria-hidden>
-          {emoji}
-        </p>
-        <p className="tv-eyebrow animate-fade">{eyebrow}</p>
+      <div className="flex flex-col items-start gap-3">
+        <div className="flex items-center gap-5">
+          <GameBadge kind={intro.kind} style={{ fontSize: "7.5rem" }} />
+          <p className="tv-eyebrow">{eyebrow}</p>
+        </div>
         <h1
           className={cx("font-display animate-drop font-extrabold text-balance", intro.final && "text-gold")}
-          style={{ fontSize: sizeFor(intro.title.length, [[4, 11], [8, 8], [9, 6.4]], 5.6) }}
+          style={{ fontSize: sizeFor(intro.title.length, [[4, 9], [8, 7], [10, 6]], 5), ...after(CURTAIN) }}
         >
           {intro.title}
         </h1>
+        {topic}
         {drama && <p className="font-display animate-rise text-[2.2rem] font-extrabold">{drama}</p>}
-        <MultBadge mult={intro.mult} className="mt-2" />
+        {!intro.final && <MultBadge mult={intro.mult} className="mt-2" />}
+        <div className="animate-rise -mb-2 self-center" style={after(CURTAIN + 0.1)}>
+          <PollyNow style={{ fontSize: "10rem" }} />
+        </div>
       </div>
-      <div className={cx("card animate-rise flex flex-col", dense ? "gap-4 p-6" : "gap-5 p-8")} style={after(0.25)}>
+      <div className={cx("card animate-rise flex flex-col", dense ? "gap-4 p-6" : "gap-5 p-8")} style={{ borderColor: tone, ...after(CURTAIN + 0.1) }}>
         <h2 className="tv-eyebrow">How it works</h2>
         <ol className={cx("flex flex-col", dense ? "gap-4" : "gap-5")}>
           {rules.map((line, i) => (
             <li
               key={i}
-              className={cx("animate-rise stagger flex items-start gap-4 leading-snug font-bold", dense ? "text-[1.7rem]" : "text-[1.9rem]")}
-              style={vars({ "--i": i * 3 + 4 })}
+              className={cx("animate-rise flex items-start gap-4 leading-snug font-bold", dense ? "text-[1.7rem]" : "text-[1.9rem]")}
+              style={after(CURTAIN + 0.4 + i * 0.6)}
             >
               <span className="tv-letter mt-[0.05em] text-[1.5rem]" aria-hidden>
                 {i + 1}
@@ -204,10 +266,10 @@ export function IntroCard() {
         </ol>
         {intro.mult > 1 && (
           <p className="text-mute text-[1.35rem] font-bold">
-            Base values shown. Everything counts <span className="text-gold">x{intro.mult}</span> this round.
+            Base values shown. Everything counts <span className="text-gold">x{intro.mult}</span> this time.
           </p>
         )}
-        {!intro.first && <AutoBar />}
+        <AutoBar className="w-full" />
       </div>
     </div>
   );
@@ -217,66 +279,59 @@ export function IntroCard() {
 /* Standings between acts                                              */
 /* ------------------------------------------------------------------ */
 
+/** Everyone standing on their score. */
 export function Board() {
   const { view } = useTv();
   const intro = view.intro;
   if (!intro) return null;
-  const players = view.players.filter((p) => p.role === "player");
-  const ranked = players.slice().sort((a, b) => a.rank - b.rank);
+  const ranked = view.players.filter((p) => p.role === "player").sort((a, b) => a.rank - b.rank);
   const n = ranked.length;
+  const best = Math.max(1, ...ranked.map((p) => p.score));
   const lastRank = Math.max(1, ...ranked.map((p) => p.rank));
   const last = lastRank > 1 ? ranked.filter((p) => p.rank === lastRank) : [];
-  // The full show has three acts and the short one has two, so the last act's multiplier is known.
-  const finalMult = view.settings.length === "full" ? 3 : 2;
-  const isFinalAct = intro.mult >= finalMult;
-  const hope = isFinalAct
-    ? `the final is worth ${multWord(intro.mult)}.`
-    : `points are ${multWord(intro.mult)} now, and the final is worth ${multWord(finalMult)}.`;
-  const row = n <= 5 ? 1.9 : n <= 7 ? 1.55 : n <= 8 ? 1.3 : 1.25;
+  const hope = `points are ${multWord(intro.mult)} now, and the last game is worth ${multWord(FINALE_MULT[view.settings.length])}.`;
+  const size = castSize(n, 7.2);
 
   return (
-    <div className="grid flex-1 grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-center gap-10">
-      <div className="flex flex-col items-start gap-5">
-        <p className="tv-eyebrow animate-fade">The story so far</p>
-        <h1 className="font-display animate-drop text-[7.5rem] font-extrabold text-balance">{intro.title}</h1>
-        <p className="font-display text-gold animate-rise text-[3.2rem] font-extrabold" style={after(0.3)}>
-          Points are now x{intro.mult}
-        </p>
-        <p className="animate-fade text-[1.7rem] leading-snug font-bold text-pretty" style={after(0.8)}>
-          {last.length === 1
-            ? `Still anyone's game, ${last[0].name}: ${hope}`
-            : last.length > 1
-              ? `Still anyone's game: ${hope}`
-              : `All level. Suspicious. And ${hope}`}
-        </p>
+    <div className="flex flex-1 flex-col gap-2">
+      <div className="flex items-start justify-between gap-8">
+        <div>
+          <p className="tv-eyebrow">The story so far</p>
+          <h1 className="font-display animate-drop text-[4.6rem] font-extrabold" style={after(CURTAIN)}>
+            {intro.title}
+          </h1>
+          <p className="animate-fade text-[1.6rem] leading-snug font-bold text-pretty" style={after(CURTAIN + 1.4)}>
+            {last.length === 1 ? `Still anyone's game, ${last[0].name}: ${hope}` : last.length > 1 ? `Still anyone's game: ${hope}` : `All level. Suspicious. And ${hope}`}
+          </p>
+        </div>
+        <span className="stamp text-gold bg-ink/70 animate-stamp mt-3 shrink-0 text-[3rem] leading-none" style={after(CURTAIN + 1.2)}>
+          Points now x{intro.mult}
+        </span>
       </div>
-      <ol className="flex flex-col" style={{ gap: n > 8 ? "0.25rem" : n > 7 ? "0.3rem" : "0.5rem" }} aria-label="Standings">
+      <ol className="mt-auto flex items-end justify-center gap-2" aria-label="Standings">
         {ranked.map((p, i) => {
           const lead = p.rank === 1 && p.score > 0;
+          const trailing = lastRank > 1 && p.rank === lastRank;
           return (
-            <li
-              key={p.id}
-              className="tv-line animate-slide-in stagger gap-[0.6em] px-[0.6em] py-[0.18em]"
-              data-top={lead}
-              style={{ fontSize: `${row}rem`, ...vars({ "--i": i }) }}
-            >
-              <span className="font-display tabular w-[1.6em] shrink-0 text-center font-extrabold">{p.rank}</span>
-              <Avatar index={p.avatar} className="text-[0.95em]" />
-              <span className="flex min-w-0 flex-1 items-center font-bold">
-                <span className="truncate">{p.name}</span>
-                {p.doomed && <DoomMark />}
-                {lead && (
-                  <span role="img" aria-label="in the lead" className="ml-[0.3em]">
-                    👑
-                  </span>
-                )}
-                {p.doomed && <span className="tv-tag text-coral ml-[0.5em]">DOOMED</span>}
+            <li key={p.id} className="flex min-w-0 flex-1 flex-col items-center" style={{ maxWidth: "13rem" }}>
+              <span className="animate-drop relative flex flex-col items-center" style={after(CURTAIN + 0.7 + i * 0.08)}>
+                {lead && <span className="sr-only">In the lead: </span>}
+                <Actor id={p.id} size={size} crowned={lead} mood={lead ? "win" : trailing ? "sad" : i === 1 ? "sly" : "idle"} nameSize={n > 8 ? 1.25 : 1.5} />
               </span>
-              <span className="font-display text-gold tabular font-extrabold">{fmt(p.score)}</span>
+              <span
+                className="tv-riser mt-1 flex w-full flex-col items-center pt-2"
+                data-top={lead}
+                style={{ height: `${3.6 + (Math.max(0, p.score) / best) * 5.6}rem`, ...after(CURTAIN + i * 0.08) }}
+              >
+                <span className={cx("font-display tabular leading-none font-extrabold", lead ? "text-gold-ink" : "text-paper")} style={{ fontSize: n > 8 ? "1.5rem" : "1.9rem" }}>
+                  {fmt(p.score)}
+                </span>
+              </span>
             </li>
           );
         })}
       </ol>
+      <AutoBar className="mx-auto w-[34rem]" />
     </div>
   );
 }

@@ -4,7 +4,7 @@
  */
 
 import type { CSSProperties, ReactNode } from "react";
-import { AVATARS } from "@/game/constants";
+import { memberOf, Portrait, type Mood } from "@/components/cast/Character";
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(" ");
@@ -29,10 +29,6 @@ export function listNames(names: readonly string[]): string {
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-export function avatarOf(index: number): { emoji: string; color: string; name: string } {
-  return AVATARS[((index % AVATARS.length) + AVATARS.length) % AVATARS.length];
-}
-
 /**
  * The wordmark. "TRUST" stands straight; "ISSUES" has slipped.
  * Size it with a font-size class on the parent or via `className`.
@@ -54,15 +50,18 @@ export function Logo({ className, stacked = false }: { className?: string; stack
   );
 }
 
-/** A player's emoji on their colour. Size with a font-size class: the disc is 1.8em wide. */
+/** A player's character, head and shoulders, on their colour. Size with a font-size class: the disc is 1.8em wide. */
 export function Avatar({
   index,
+  mood = "idle",
   className,
   ring,
   dim,
   style,
 }: {
   index: number;
+  /** How they are taking it. */
+  mood?: Mood;
   className?: string;
   /** Outline colour, e.g. "var(--color-gold)". */
   ring?: string;
@@ -70,22 +69,17 @@ export function Avatar({
   dim?: boolean;
   style?: CSSProperties;
 }) {
-  const a = avatarOf(index);
   return (
     <span
       aria-hidden
-      className={cx(
-        "inline-flex size-[1.8em] shrink-0 items-center justify-center rounded-full leading-none select-none",
-        dim && "opacity-40 grayscale",
-        className,
-      )}
+      className={cx("inline-flex size-[1.8em] shrink-0 overflow-hidden rounded-full leading-none select-none", dim && "opacity-50 grayscale", className)}
       style={{
-        background: a.color,
+        background: memberOf(index).color,
         boxShadow: ring ? `0 0 0 0.14em ${ring}, 0 0.12em 0 0.14em #00000055` : "0 0.12em 0 #00000055",
         ...style,
       }}
     >
-      <span style={{ fontSize: "1.1em" }}>{a.emoji}</span>
+      <Portrait index={index} mood={dim ? "asleep" : mood} />
     </span>
   );
 }

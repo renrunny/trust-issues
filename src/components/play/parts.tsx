@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Outgoing, RoomHandle, SendResult } from "@/client/useRoom";
 import type { ClientView, PlayerId, PublicPlayer } from "@/game/types";
+import { Character, type Mood } from "@/components/cast/Character";
 import { Avatar, cx } from "@/components/ui";
 
 /** What every in-game screen receives. `me` is this phone's player. */
@@ -281,13 +282,33 @@ export function Chose({ label, children }: { label: string; children: ReactNode 
   );
 }
 
-/** The "look up" screen for every moment the phone has nothing to ask. */
-export function EyesUp({ title = "Eyes on the TV", emoji = "👀", children }: { title?: string; emoji?: string; children?: ReactNode }) {
+/** The "look up" screen for every moment the phone has nothing to ask. The player's own character acts out how it is going. */
+export function EyesUp({
+  title = "Eyes on the TV",
+  emoji = "👀",
+  player,
+  mood = "idle",
+  crowned,
+  children,
+}: {
+  title?: string;
+  /** Used when there is no character to show. */
+  emoji?: string;
+  player?: PublicPlayer;
+  mood?: Mood;
+  /** They won, and the TV has said so. */
+  crowned?: boolean;
+  children?: ReactNode;
+}) {
   return (
     <section className="flex flex-1 flex-col items-center justify-center gap-4 py-4 text-center">
-      <span aria-hidden className="animate-wobble text-7xl leading-none">
-        {emoji}
-      </span>
+      {player ? (
+        <Character key={mood} index={player.avatar} mood={mood} crowned={crowned} className="animate-pop" style={{ fontSize: "9.5rem" }} />
+      ) : (
+        <span aria-hidden className="animate-wobble text-7xl leading-none">
+          {emoji}
+        </span>
+      )}
       <h1 className="font-display text-4xl font-extrabold">{title}</h1>
       {children}
     </section>

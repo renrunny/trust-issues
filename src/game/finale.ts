@@ -2,12 +2,19 @@
 
 import type { Beat, GameState, Player, PlayerId, PlayerStats, ProphecyVerdict, StandingRow } from "./types";
 
+/** A counter, or 0 for rooms saved before that counter existed. */
+const stat = (p: Player, key: keyof PlayerStats): number => p.stats[key] ?? 0;
+
 /**
- * Ranking order: score, then most players fooled, then most correct reads and
- * answers. Players still level after all three share the place.
+ * Ranking order: score, then most players fooled, then most correct reads,
+ * answers and accusations. Players still level after all three share the place.
  */
 function rankKey(p: Player): [number, number, number] {
-  return [p.score, p.stats.fooled, p.stats.reads + p.stats.trivia + p.stats.truths];
+  return [
+    p.score,
+    stat(p, "fooled") + stat(p, "blended"),
+    stat(p, "reads") + stat(p, "trivia") + stat(p, "truths") + stat(p, "spotted"),
+  ];
 }
 
 function compare(a: Player, b: Player): number {
@@ -49,12 +56,18 @@ interface AwardDef {
   blurb: (n: number) => string;
 }
 
+const times = (n: number) => `${n} ${n === 1 ? "time" : "times"}`;
+
 const AWARDS: AwardDef[] = [
-  { id: "silver", emoji: "🐍", title: "Silver Tongue", stat: "fooled", blurb: (n) => `Fooled people ${n} ${n === 1 ? "time" : "times"}. Never buy a car from them.` },
+  { id: "silver", emoji: "🐍", title: "Silver Tongue", stat: "fooled", blurb: (n) => `Fooled people ${times(n)}. Never buy a car from them.` },
+  { id: "comic", emoji: "🎤", title: "Class Clown", stat: "laughs", blurb: (n) => `Got ${n} ${n === 1 ? "laugh" : "laughs"}. Insufferable for the rest of the evening.` },
+  { id: "greedy", emoji: "🚨", title: "One Door Too Many", stat: "alarms", blurb: (n) => (n === 1 ? "Could have left. Did not leave." : `Set off the alarm ${times(n)}. Learned nothing.`) },
   { id: "mark", emoji: "🎯", title: "Easy Mark", stat: "fellFor", blurb: (n) => `Fell for ${n} ${n === 1 ? "lie" : "lies"}. Bless their trusting heart.` },
   { id: "favorite", emoji: "❤️", title: "Crowd Favorite", stat: "likes", blurb: (n) => `Collected ${n} ${n === 1 ? "heart" : "hearts"} for their beautiful nonsense.` },
-  { id: "reader", emoji: "🔮", title: "Mind Reader", stat: "reads", blurb: (n) => `Read the room ${n} ${n === 1 ? "time" : "times"}. Slightly unsettling.` },
-  { id: "pillar", emoji: "🤝", title: "Most Trusted", stat: "trustedBy", blurb: (n) => `The room bet on their brain ${n} ${n === 1 ? "time" : "times"}.` },
+  { id: "chameleon", emoji: "🦎", title: "Blended Right In", stat: "blended", blurb: (n) => `Had the wrong memo and fooled ${n} ${n === 1 ? "person" : "people"} anyway.` },
+  { id: "reader", emoji: "🔮", title: "Mind Reader", stat: "reads", blurb: (n) => `Read the room ${times(n)}. Slightly unsettling.` },
+  { id: "hands", emoji: "⚡", title: "Fastest Thumbs", stat: "sorted", blurb: (n) => `Sorted ${n} things correctly under pressure.` },
+  { id: "pillar", emoji: "🤝", title: "Most Trusted", stat: "trustedBy", blurb: (n) => `The room bet on their brain ${times(n)}.` },
   { id: "knife", emoji: "🗡️", title: "Backstabber", stat: "betrayals", blurb: () => "Chose violence when it counted." },
   { id: "brain", emoji: "🧠", title: "Big Brain", stat: "trivia", blurb: (n) => `Got ${n} trivia ${n === 1 ? "answer" : "answers"} right.` },
 ];
@@ -71,9 +84,9 @@ export function buildFinaleBeats(s: GameState): Beat[] {
   const awarded = new Map<PlayerId, number>();
   for (const def of AWARDS) {
     if (given >= MAX_AWARDS) break;
-    const best = Math.max(0, ...players.map((p) => p.stats[def.stat]));
+    const best = Math.max(0, ...players.map((p) => stat(p, def.stat)));
     if (best <= 0) continue;
-    const winners = players.filter((p) => p.stats[def.stat] === best).map((p) => p.id);
+    const winners = players.filter((p) => stat(p, def.stat) === best).map((p) => p.id);
     if (winners.length > 2) continue;
     // Spread the awards around: skip a category whose only winner already holds two.
     if (winners.every((w) => (awarded.get(w) ?? 0) >= 2)) continue;

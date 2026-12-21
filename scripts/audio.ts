@@ -16,6 +16,7 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { scriptedLines, speechClip } from "../src/audio/host";
 import { audioJobs, type AudioJob } from "../src/audio/jobs";
 
 const root = join(__dirname, "..");
@@ -71,6 +72,11 @@ async function record(job: AudioJob): Promise<Buffer | null> {
       const text = (await res.text()).slice(0, 300);
       // 409: the first requests for a new voice trip over each other while it is added to the account.
       if (res.status === 409 || res.status === 429 || res.status >= 500) {
+        if (attempt === 4) {
+          const why = `${job.kind}: still HTTP ${res.status} after five tries`;
+          problems.set(why, (problems.get(why) ?? 0) + 1);
+          return null;
+        }
         await sleep(1500 * 2 ** attempt + Math.random() * 800);
         continue;
       }
@@ -137,9 +143,11 @@ async function main() {
     `Audio: ${have.size} of ${jobs.length} clips ready (${tally.cached} from the build cache, ${tally.live} from the live site, ${tally.recorded} newly recorded, ${tally.failed} missing). Credits used: ${tally.credits}.`,
   );
   // A copy of the summary next to the clips, so a deploy can be checked without digging through its logs.
+  // The length of each scripted line is there to compare with the clocks in src/game/pacing.ts.
+  const script = Object.fromEntries(scriptedLines().map((text) => [text, have.get(`${speechClip(text)}.mp3`) ?? null]));
   writeFileSync(
     join(outDir, "report.json"),
-    JSON.stringify({ wanted: jobs.length, ready: have.size, ...tally, problems: [...problems].slice(0, 12) }, null, 1),
+    JSON.stringify({ wanted: jobs.length, ready: have.size, ...tally, problems: [...problems].slice(0, 12), script }, null, 1),
   );
   if (!key) console.log("Audio: ELEVENLABS_API_KEY is not set, so nothing new was recorded. The game works without it.");
   for (const [why, n] of [...problems].slice(0, 8)) console.log(`Audio problem (${n}x): ${why}`);

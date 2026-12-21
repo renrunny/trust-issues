@@ -4,8 +4,10 @@ import pack1 from "./packs/core-read.json";
 import pack2 from "./packs/core-trivia.json";
 import pack3 from "./packs/facts-a.json";
 import pack4 from "./packs/facts-b.json";
-import pack5 from "./packs/trivia-a.json";
-import pack6 from "./packs/trivia-b.json";
+import pack5 from "./packs/party-prompts.json";
+import pack6 from "./packs/sorting.json";
+import pack7 from "./packs/trivia-a.json";
+import pack8 from "./packs/trivia-b.json";
 
 export const PACKS: { file: string; data: unknown }[] = [
   { file: "core-fib.json", data: pack0 },
@@ -13,6 +15,8 @@ export const PACKS: { file: string; data: unknown }[] = [
   { file: "core-trivia.json", data: pack2 },
   { file: "facts-a.json", data: pack3 },
   { file: "facts-b.json", data: pack4 },
-  { file: "trivia-a.json", data: pack5 },
-  { file: "trivia-b.json", data: pack6 },
+  { file: "party-prompts.json", data: pack5 },
+  { file: "sorting.json", data: pack6 },
+  { file: "trivia-a.json", data: pack7 },
+  { file: "trivia-b.json", data: pack8 },
 ];

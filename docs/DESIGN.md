@@ -29,23 +29,33 @@ Why the others lost:
 - **Double Agents** needs even teams, which a family of seven does not have.
 - **Last One Standing** eliminates the weakest trivia players first, which is the opposite of the brief.
 
-**Trust Issues** keeps the strongest piece of several of them and ties them together with one question asked five ways: *who do you believe?* The fact, the room, a person, your own nerve, or the player who is acting a bit too relaxed.
+**Trust Issues** keeps the strongest piece of several of them and ties them together with one question asked many ways: *who do you believe?* The fact, the room, a person, your own nerve, or the player who is acting a bit too relaxed.
+
+After the first real game night the show grew from four games to eight. The brief for the new ones was variety: each had to feel like a different genre, last about ninety seconds, and pay into the same leaderboard.
+
+| New game | Genre | The feeling it adds |
+| --- | --- | --- |
+| Wrong Memo | Social deduction | Everyone talking at once |
+| Straight Face | Comedy, then a poker face | The joke is only half of it |
+| One More Door | Push your luck | Shouting at the person who stayed |
+| Sort Yourself Out | Speed | Thirty seconds of panic, no talking |
 
 ## 3. Principles
 
-1. **One idea per round, one decision per screen.** A phone never asks two things at once. A round is over in about two minutes.
-2. **Eyes up.** A phone is busy for 15 to 60 seconds and then tells you to look at the TV. Every reveal happens on the TV and waits for the host.
-3. **Knowledge is one of four ways to score.** Writing a good lie, reading the room and betting on the right person score as much as knowing the answer. A player who knows nothing but knows the family can win.
+1. **One idea per game, one decision per screen.** A phone never asks two things at once. A game is over in about ninety seconds.
+2. **Eyes up.** A phone is busy for 15 to 60 seconds and then tells you to look at the TV. Every reveal happens on the TV.
+3. **Knowledge is one of many ways to score.** Writing a good lie, a good joke, reading the room, betting on the right person and leaving a vault in time score as much as knowing the answer. A player who knows nothing but knows the family can win.
 4. **Silence is never a strategy.** Not answering scores nothing in every round, and the server decides what counts as answering.
 5. **The room writes the rankings.** Read the Room has no survey data. The "top answer" is whatever the people on the couch said tonight.
 6. **Nobody is special-cased.** There is no code path that looks at a player's name. The Prophecy lets the room doom someone for laughs, and the scoring cannot see it.
-7. **Late points are worth more, and not too much more.** Acts are worth one, two and three times the points. A leader can be caught, and a lead still means something (see the balance numbers below).
+7. **Late points are worth more, and not too much more.** Acts are worth one, two and three times the points, and the very last game four. A leader can be caught, and a lead still means something (see the balance numbers below).
+8. **The show runs itself.** Nobody should have to sit by the laptop. The host's keys are for speeding up, holding a laugh and rescuing, not for turning pages.
 
-## 4. The rounds
+## 4. The games
 
-**Fib.** A true fact with a blank. Everyone writes a lie in 60 seconds, then picks what they think is true, then hands a heart to the lie they liked best. Find the truth: 500. Each player your lie fools: 250. Each heart: 50. Typing the real answer is refused. Identical lies are merged and their authors share the catch. If the room is small or someone writes nothing, the game adds house lies from the question's decoys so that the truth always has company. Hearts are the humour award. They are worth little on purpose: enough to nudge a close game and to earn the Crowd Favorite honour at the end, and too little to turn the round into a popularity contest.
+**Fib.** A true fact with a blank. Everyone writes a lie in 60 seconds, then picks what they think is true, then hands a heart to the lie they liked best. Find the truth: 500. Each player your lie fools: 250. Each heart: 50. Typing the real answer is refused. Identical lies are merged and their authors share the catch. Anyone who is stuck can borrow a house lie, which pays half: enough to stay in the game, and never better than thinking of one. If the room is small or someone writes nothing, the game adds house lies from the question's decoys so that the truth always has company. Hearts are the humour award. They are worth little on purpose: enough to nudge a close game and to earn the Crowd Favorite honour at the end, and too little to turn the round into a popularity contest.
 
-**The Rat.** With four or more players, at most one Fib per game (never the first, and one game in five has none) secretly shows one player the real answer. Their phone tells them to act natural. After the reveal an alarm goes off and the room votes on who it was. Correct accusers get 200. A Rat accused by fewer than half the room escapes with 500. The Rat's own pick is a cover story and scores nothing, so knowing the answer is worth nothing unless they can hide it. This is the surprise mechanic: nobody knows whether tonight's game has a Rat until the siren.
+**The Rat.** With four or more players, at most one Fib per show secretly shows one player the real answer. It is never the first of several, so that the room knows the rules before they are broken. A short show has only the Final Fib, and there the Rat can turn up in that one. One show in five has none. Their phone tells them to act natural. After the reveal an alarm goes off and the room votes on who it was. Correct accusers get 200. A Rat accused by fewer than half the room escapes with 500. The Rat's own pick is a cover story and scores nothing, so knowing the answer is worth nothing unless they can hide it. This is the surprise mechanic: nobody knows whether tonight's game has a Rat until the siren.
 
 **Read the Room.** Answer honestly, then predict. Three shapes: a poll, a "who here would…" vote about the players themselves, and a 1 to 10 rating where you predict the average. Your prediction is scored against everyone else's answers and never your own, so voting for your own prediction does nothing. Top answer 400, runner-up 150. Ratings pay 400, 300 or 150 for landing within 0.5, 1 or 2 of the room's average.
 
@@ -57,32 +67,79 @@ Why the others lost:
 - *Lone Wolf.* Pick a number. You score 100 times your number only if nobody else picked it, plus 300 for the highest lone number.
 - *Pickpocket.* Stay home for a safe 100 or pick a pocket. A lone thief takes 300 from the victim. Two thieves on one victim are caught: each loses 150 and the victim gets 200.
 
+**Wrong Memo.** Everyone answers the same question in a few words, except one player whose phone shows a slightly different one. Nobody is told who, the odd one out included. The TV then shows the common question and every answer, with names, and the room has 45 seconds to argue and accuse. Spotting them pays 400. The odd one out earns up to 500 by the share of the room that accused somebody else, so realising it was you and bluffing is worth as much as detecting it. An odd one out who writes nothing earns nothing.
+
+**Straight Face.** Finish a setup with the funniest answer you can. The room votes without names: 150 a vote, and 200 more for the winner. Then, before the winner is unmasked, everyone gets 20 seconds to look round the room and work out who wrote it. A right guess pays 200, and the author gets 50 for each person they fooled. That second half is why this is not a plain joke contest: people who aren't funny can still win it by watching faces. Anyone who refuses to vote is not paid for their own joke, so holding back a vote never helps.
+
+**One More Door.** The whole room is in a vault with five doors and 100 points each in the bag. Before each door everyone secretly chooses to run with the bag or stay for more. The chance of an alarm grows with every door *and with the number of people who stay*, and the TV shows the current risk in plain numbers. An alarm empties the bag of everyone still inside. Because the crowd is the danger, the question is not only "is it worth it" but "who else is about to crack". Someone left alone faces a much smaller risk, which makes for good television.
+
+**Sort Yourself Out.** Two piles, sixteen things, 32 seconds. Phones send progress in batches, which moves the race on the TV. Right 40, wrong minus 40, never below zero, so hammering one side averages out to nothing. Afterwards the TV shows the things that fooled the most people. It is the only game with no secrets in it and it moves the fewest points, on purpose: it is there for the change of pulse.
+
 **The Prophecy.** Before the first question everyone predicts who will finish last. The most-named player wears a "doomed" badge. At the end the TV says whether the prophecy came true. It never touches a score.
 
-**The finale.** The last question is a Fib at triple points. Then the standings are read out from last place up to first, followed by honours such as Silver Tongue (most people fooled), Crowd Favorite (most hearts), Mind Reader, Most Trusted and Backstabber.
+**The finale.** The last game is a Fib at four times the points (three in a short show), or another game if Fib is switched off. Then the standings are read out from last place up to first, followed by honours such as Silver Tongue (most people fooled), Crowd Favorite (most hearts), Mind Reader, Most Trusted and Backstabber.
 
-## 5. Scoring fairness
+**The running order** is drawn fresh for every show from the games that are switched on. Every game gets a turn before any comes round again, the same game never runs twice in a row, the first is always quick to grasp, and the Dilemma and the vault wait for act two, when there is something to lose.
+
+## 5. Pace
+
+Until the first game night every reveal waited for the host to press Space. That was wrong for a party: somebody was always stuck at the laptop. Now every moment has a clock of its own.
+
+- `src/game/pacing.ts` holds the length of each moment. Reveals get longer with the amount of text on screen, at about 16 characters a second, and are never shorter than their own animation. A game's first title card, with the rules on it, stays for 13 seconds. After that, 5.
+- The clock is part of the room's state on the server, like every other clock. The TV draws it as a ring around the Next button.
+- Only the TV can turn the page. If the laptop sleeps or drops off the network, the show waits, and a moment nobody saw is shown again.
+- Space jumps ahead, P holds, and T adds time to the answers. The host can turn hands-free off in the lobby or in the middle of a show.
+
+`npm run length` plays whole shows on these clocks:
+
+| Players | Full show | Short show |
+| --- | --- | --- |
+| 3 | 16 to 22 min | 8 to 10 min |
+| 5 | 17 to 22 min | 9 to 11 min |
+| 10 | 19 to 23 min | 9 to 11 min |
+
+The low end is a room that answers in 40% of the time allowed. Relaxed clocks add half as much again.
+
+## 6. Scoring fairness
 
 Ties are broken by players fooled, then by correct reads and answers. If two players are still level they share the place, and a shared first place is a shared win.
 
-`npm run balance` plays thousands of games between bots and prints the numbers. With 700 games per line and the starter content:
+`npm run balance` plays thousands of shows between bots and prints the numbers. With 150 shows per line, five players and the starter content, a fair share is 20% and the numbers wobble by about 3 points:
 
 | Question | Result |
 | --- | --- |
-| Does seat order matter? | No. Five random bots each win 19.4% to 20.6% of full games. |
-| Can you win by not playing? | No. A bot that never answers wins 0% and averages 156 points against about 3,900. |
-| Can you win without writing lies? | Barely. 3.4% against a fair share of 20%. |
-| Does always betting on yourself pay? | No. 22.6%, which is no better than chance. |
-| Does always backstabbing pay? | No. 18.7%. If everyone does it, everyone scores less. |
-| Does skill pay? | Yes. A bot that spots the truth 60% of the time wins 48%. An all-round skilled bot wins 74% to 78%. |
-| Is it over before the final question? | No. The leader going into the last question wins 53% to 63% of the time (71% with three players in a short game). The winner comes from the bottom half of the table in 6% to 28% of games, depending on player count. |
-| How often is first place shared? | About 2% of games. |
+| Does seat order matter? | No. Five random bots win 19% to 21% each. |
+| Can you win by not playing? | No. A bot that never answers wins 0% and averages about 200 points against about 6,100. |
+| Can you win without writing lies? | Rarely. 6%. |
+| Does always betting on yourself pay? | No. 22%. |
+| Does always backstabbing pay? | No. 18%. |
+| Does always staying in the vault pay? | A little. 26%, for the player with the strongest nerve. Always running at the first door wins 14%. |
+| Does hammering one side of the sorting race pay? | No. 19%. Getting 85% of it right does: 28%. |
+| Does skill pay? | Yes. A bot that spots the truth 60% of the time wins 41%. An all-round skilled bot wins 61%, or 51% against seven others. |
+| Is it over before the last game? | No. The leader going into it wins 50% to 62% of the time when everyone is evenly matched. The winner comes from the bottom half of the table in 20% to 38% of shows with three to five players, and in 7% to 8% with eight to ten. |
+| How often is first place shared? | About 1% of shows. |
 
-In a full game Fib moves about half of all points, Trust Fall about 23%, Read the Room about 16% and the Dilemma about 10%.
+The last game used to count triple, like the rest of its act. When the show grew to fourteen games the leader held on 70% of the time, so it went up to four times.
 
-Latecomers start level with whoever is in last place. That is deliberately generous: a cousin who arrives at question four should have a reason to play.
+In a full show Fib moves about 40% of all points, Straight Face 16%, Trust Fall, Wrong Memo, the Dilemma and One More Door about 9% each, Read the Room 8% and Sort Yourself Out 2%.
 
-## 6. Architecture
+Latecomers start level with whoever is in last place. That is deliberately generous: a cousin who arrives at the fourth game should have a reason to play.
+
+## 7. Characters, animation and sound
+
+**The cast** (`src/components/cast/`) is drawn in SVG by the code, with no image files. Every player is one of sixteen suspects: Big Dill, Stool Pigeon, Shady Earl and so on. Each has the same set of moods (happy, win, sad, shock, sly, asleep, think, point, wave, deadpan), so any scene can ask any character to act. They stay sharp on any TV, weigh a few kilobytes and can wear things, such as the winner's crown. The Rat is a drawing of its own in a trench coat, so a player is never confused with it.
+
+**Polly Graph** is the host: a lie detector whose needle swings between lie and truth. She reacts to what is on screen, and her lines come from `content/audio/host.json`.
+
+**Her voice is recorded, not generated live.** `scripts/audio.ts` runs before every build. It works out everything that could ever be said (`src/audio/jobs.ts`), names each clip by a hash of the exact request, reuses what the last build or the live site already has, and records the rest with ElevenLabs. The key exists only in the build. A missing key or a failed clip never breaks a build: the game falls back to captions and simple sounds made in the browser. A test plays whole shows and checks that every line spoken is on the recording list.
+
+Two consequences shape the writing. She cannot say the names people type, so she uses the characters' names, which turned out funnier. And she never reads answers aloud, because the room should do that together.
+
+**Which line plays** is worked out from the view alone, so a refreshed TV says the same thing. Music follows the moment (thinking, tension, heist, race, finale), dips while Polly talks, and changes with a crossfade.
+
+**Motion** uses transforms and opacity only, which keeps it smooth on an old laptop. With calm animations or the device's reduced-motion setting on, characters hold their pose and scenes fade.
+
+## 8. Architecture
 
 ```
  Phones ──HTTPS──▶ Vercel functions ──HTTPS──▶ Supabase Postgres  (one row per room)
@@ -110,7 +167,7 @@ Latecomers start level with whoever is in last place. That is deliberately gener
 
 **Cleanup.** Rooms expire four hours after the last move. A Vercel cron job deletes expired rooms (their presence rows go with them) and stale rate-limit counters twice a day. Those calls are also what keeps a free Supabase project from being paused for inactivity.
 
-## 7. Security model
+## 9. Security model
 
 | Threat | Defence |
 | --- | --- |
@@ -123,21 +180,22 @@ Latecomers start level with whoever is in last place. That is deliberately gener
 | Flooding | Database-backed limits on creating rooms, joining and wrong codes. Lighter per-instance limits on views and actions. Request bodies are size-capped and validated. |
 | Rude names or lies | Not filtered. This is a game for people who know each other, and the host can remove a player. |
 
-## 8. Accessibility
+## 10. Accessibility
 
 - TV type scales with the size of the screen so that it reads from a couch, on a dark background with high-contrast text. Colour is never the only signal: right answers also get a tick.
 - Phones use large touch targets, respect the notch and home bar, and keep the screen awake during a game where the browser allows it.
-- Every sound cue has a visual twin. M mutes the TV. The game is fully playable in silence.
+- Every sound has a visual twin, and Polly's lines appear as captions. M mutes the TV, and the voice and the music can be switched off separately. The game is fully playable in silence.
 - Animations shrink to simple fades when the device asks for reduced motion, or when the host chooses "calm animations" in the menu.
-- The host needs only a keyboard: Space for next, plus single keys for pause, more time, skip, mute and full screen. Focus is always visible.
+- The host needs only a keyboard, and once the show is running not even that: Space for next, plus single keys for pause, more time, skip, mute and full screen. Focus is always visible.
 - The phone exposes its countdown and status lines to screen readers. This has not been tried with a real screen reader yet.
-- Relaxed clocks add half as much time again to every timer, for groups with young children or grandparents.
+- Relaxed clocks add half as much time again to every timer, reveals included, for groups with young children or grandparents.
 
-## 9. Deliberately left out
+## 11. Deliberately left out
 
 - **Pings sent from inside Postgres** (`realtime.send`) would make a save and its ping one atomic step. When this was tried on the fresh project it wrote nothing at all until the Realtime service had been started by something else, so the game uses the documented HTTP broadcast and treats pings as best-effort, with polling behind them.
-- **Typed-answer trivia.** Judging free text ("the Beatles" against "beatles") is where arguments start. Trust Fall is multiple choice, and Fib only ever compares a typed lie with the truth in order to refuse it.
+- **Typed-answer trivia.** Judging free text ("the Beatles" against "beatles") is where arguments start. Trust Fall is multiple choice, Fib only ever compares a typed lie with the truth in order to refuse it, and Wrong Memo and Straight Face leave the judging to the room.
 - **Audience voting.** It would make the scoring harder to explain. Extra people watch along on their phones.
 - **A catch-up bonus for whoever is behind.** The act multipliers already keep the last question meaningful, and a bonus is hard to justify to whoever is in second place.
+- **Live AI.** No voice, question or joke is generated while people play. It would be slower, cost money per game and fail when the internet does.
 - **A profanity filter.** See the security table.
 - **Accounts, history and leaderboards.** A room is forgotten four hours after its last move.

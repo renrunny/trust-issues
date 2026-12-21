@@ -137,6 +137,8 @@ export function forgetUsed(): void {
 /* ------------------------------------------------------------------ */
 
 const MUTE_KEY = "ti:mute";
+const VOICE_KEY = "ti:voice";
+const MUSIC_KEY = "ti:music";
 const MOTION_KEY = "ti:motion";
 
 export function useMuted(): boolean {
@@ -145,6 +147,23 @@ export function useMuted(): boolean {
 
 export function setMuted(muted: boolean): void {
   writeRaw(MUTE_KEY, muted ? "1" : null);
+}
+
+/** The host's voice. On unless switched off; the captions are always shown. */
+export function useVoiceOn(): boolean {
+  return useStoredRaw(VOICE_KEY) !== "0";
+}
+
+export function setVoiceOn(on: boolean): void {
+  writeRaw(VOICE_KEY, on ? null : "0");
+}
+
+export function useMusicOn(): boolean {
+  return useStoredRaw(MUSIC_KEY) !== "0";
+}
+
+export function setMusicOn(on: boolean): void {
+  writeRaw(MUSIC_KEY, on ? null : "0");
 }
 
 function osPrefersCalm(): boolean {

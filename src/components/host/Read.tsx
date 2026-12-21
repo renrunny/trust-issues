@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { POINTS } from "@/game/constants";
 import type { Beat, PlayerId, ReadView, RoundView } from "@/game/types";
 import { cx, fmt } from "@/components/ui";
-import { after, Face, Letter, LETTERS, Mini, Name, sizeFor, Tag, TimedHead, useTv, vars } from "./bits";
+import { Actor, after, Letter, LETTERS, Mini, Name, sizeFor, Tag, TimedHead, useTv, vars } from "./bits";
 import { Scores } from "./Scores";
 
 type ReadRoundView = RoundView & ReadView;
@@ -109,7 +109,7 @@ function Answer({ round }: { round: ReadRoundView }) {
           <ul className="flex flex-wrap items-start justify-center gap-x-8 gap-y-4" aria-label="The candidates">
             {round.options.map((id, i) => (
               <li key={id} className="animate-pop stagger" style={vars({ "--i": i })}>
-                <Face id={id} size={n > 6 ? 2.3 : 3.2} nameSize={n > 6 ? 1.3 : 1.7} />
+                <Actor id={id} mood={i % 2 ? "deadpan" : "idle"} size={n > 6 ? 5.4 : 8} nameSize={n > 6 ? 1.35 : 1.8} />
               </li>
             ))}
           </ul>
@@ -182,7 +182,7 @@ function Tally({ beat, round }: { beat: BeatOf<"readTally">; round: ReadRoundVie
                   />
                   <span className="relative flex items-center gap-[0.25rem] px-[0.25rem] py-[0.25rem]">
                     {voters.map((id, k) => (
-                      <Mini key={id} id={id} size={mini} className="animate-pop" style={after(0.9 + i * 0.07 + k * 0.06)} />
+                      <Mini key={id} id={id} size={mini} mood={top ? "happy" : "idle"} className="animate-pop" style={after(0.9 + i * 0.07 + k * 0.06)} />
                     ))}
                     {voters.length === 0 && <span style={{ height: `${mini * 1.8}rem` }} />}
                   </span>
@@ -205,9 +205,9 @@ function Tally({ beat, round }: { beat: BeatOf<"readTally">; round: ReadRoundVie
 }
 
 const GROUPS = [
-  { key: "top", title: "Nailed it", emoji: "🎯", tone: "text-mint", pts: POINTS.readTop },
-  { key: "near", title: "Close", emoji: "🤏", tone: "text-gold", pts: POINTS.readNear },
-  { key: "miss", title: "Way off", emoji: "🙈", tone: "text-mute", pts: 0 },
+  { key: "top", title: "Nailed it", emoji: "🎯", tone: "text-mint", pts: POINTS.readTop, mood: "win" },
+  { key: "near", title: "Close", emoji: "🤏", tone: "text-gold", pts: POINTS.readNear, mood: "happy" },
+  { key: "miss", title: "Way off", emoji: "🙈", tone: "text-mute", pts: 0, mood: "sad" },
 ] as const;
 
 function Guesses({ beat, round }: { beat: BeatOf<"readGuesses">; round: ReadRoundView }) {
@@ -246,7 +246,7 @@ function Guesses({ beat, round }: { beat: BeatOf<"readGuesses">; round: ReadRoun
                 <ul className="grid gap-x-4 gap-y-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(14.5rem, 100%), 1fr))" }}>
                   {members.map((id) => (
                     <li key={id} className="flex min-w-0 items-center gap-2">
-                      <Mini id={id} size={1.5} />
+                      <Mini id={id} size={1.9} mood={g.mood} />
                       <span className="flex min-w-0 flex-col leading-tight">
                         <span className="truncate text-[1.45rem] font-bold">
                           <Name id={id} />
@@ -352,7 +352,7 @@ function ScaleGuesses({ beat, round }: { beat: BeatOf<"scaleGuesses">; round: Re
               data-top={i === 0 && !!b && b.pts > 0}
               style={{ fontSize: two ? "1.35rem" : n > 4 ? "1.6rem" : "1.8rem", paddingBlock: n > 8 ? "0.15rem" : "0.35rem", ...vars({ "--i": i }) }}
             >
-              <Tag id={id} className="min-w-0 flex-1" />
+              <Tag id={id} mood={!b || b.pts === 0 ? "sad" : i === 0 ? "win" : "happy"} className="min-w-0 flex-1" />
               <span className="text-mute shrink-0 whitespace-nowrap">
                 guessed <strong className="font-display text-paper tabular text-[1.3em] font-extrabold">{beat.guesses[id]}</strong>
               </span>

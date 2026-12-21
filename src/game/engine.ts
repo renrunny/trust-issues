@@ -8,49 +8,62 @@
  */
 
 import {
-  AVATARS,
+  AVATAR_COUNT,
+  DOORS,
   EXTEND_SECONDS,
+  JOKE_MAX,
   MAX_PLAYERS,
+  MEMO_MAX,
   MIN_PLAYERS,
   MIN_PLAYERS_FOR_RAT,
   RECLAIM_MS,
-  RELAXED_FACTOR,
   TIMERS,
 } from "./constants";
 import { buildFinaleBeats } from "./finale";
+import { ALL_STYLES, beatSeconds, introSeconds, isAuto, paceFactor } from "./pacing";
 import { buildPlaylist, ContentError, playlistContentIds } from "./playlist";
 import { pickOne, shuffle, type Rng } from "./rng";
 import {
+  doorRisk,
   emptyOutcome,
+  faceTally,
   potLimit,
   scoreChoiceRead,
   scoreDilemma,
+  scoreDoors,
+  scoreFace,
   scoreFib,
+  scoreMemo,
   scoreRat,
   scoreScaleRead,
+  scoreSort,
   scoreTrust,
   uniqueMax,
   type Outcome,
 } from "./scoring";
-import { cleanAnswer, cleanName, normalize, sameAnswer, tooCloseToTruth } from "./text";
+import { cleanAnswer, cleanLine, cleanName, normalize, sameAnswer, tooCloseToTruth } from "./text";
 import type {
   Action,
   Actor,
   Beat,
   ContentLibrary,
   DilemmaRound,
+  DoorsRound,
   ErrorCode,
+  FaceOption,
+  FaceRound,
   FibOption,
   FibRound,
   GameState,
+  MemoRound,
   Player,
   PlayerId,
   PlayerStats,
   ReadRound,
   ReduceResult,
   Round,
-  RoundKind,
   Settings,
+  SortRound,
   TrustRound,
 } from "./types";
 
@@ -63,6 +76,11 @@ export interface Ctx {
 const USED_LIMIT = 800;
 /** A "time's up" request is accepted this many ms early, to absorb clock rounding. */
 const TICK_TOLERANCE_MS = 400;
+/**
+ * If the TV only asks to move on this long after a reveal's time ran out, it
+ * was asleep or offline and nobody saw the moment. It gets shown again.
+ */
+const MISSED_MOMENT_MS = 6000;
 
 /* ------------------------------------------------------------------ */
 /* Small helpers                                                       */
@@ -89,10 +107,15 @@ export function emptyStats(): PlayerStats {
     betrayals: 0,
     ratCatches: 0,
     ratEscapes: 0,
+    laughs: 0,
+    spotted: 0,
+    blended: 0,
+    alarms: 0,
+    sorted: 0,
   };
 }
 
-export const DEFAULT_SETTINGS: Settings = { length: "full", pace: "normal", prophecy: true };
+export const DEFAULT_SETTINGS: Settings = { length: "full", pace: "normal", prophecy: true, auto: true, styles: ALL_STYLES.slice() };
 
 export function newGame(code: string, hostHash: string, now: number): GameState {
   return {
@@ -100,7 +123,7 @@ export function newGame(code: string, hostHash: string, now: number): GameState 
     code,
     createdAt: now,
     hostHash,
-    settings: { ...DEFAULT_SETTINGS },
+    settings: { ...DEFAULT_SETTINGS, styles: DEFAULT_SETTINGS.styles.slice() },
     players: [],
     nextPlayerNo: 1,
     gameNo: 1,
@@ -138,10 +161,13 @@ function nameOf(s: GameState): (id: PlayerId) => string {
   return (id) => s.players.find((p) => p.id === id)?.name ?? "Someone";
 }
 
-function setTimer(s: GameState, key: keyof typeof TIMERS, now: number): void {
-  const factor = s.settings.pace === "relaxed" ? RELAXED_FACTOR : 1;
-  s.deadline = now + Math.round(TIMERS[key] * factor * 1000);
+function setClock(s: GameState, seconds: number, now: number): void {
+  s.deadline = now + Math.round(seconds * paceFactor(s.settings) * 1000);
   s.pausedLeft = null;
+}
+
+function setTimer(s: GameState, key: keyof typeof TIMERS, now: number): void {
+  setClock(s, TIMERS[key], now);
 }
 
 function clearTimer(s: GameState): void {
@@ -151,11 +177,11 @@ function clearTimer(s: GameState): void {
 
 function firstFreeAvatar(s: GameState, startAt = 0): number {
   const taken = new Set(s.players.filter((p) => !p.gone).map((p) => p.avatar));
-  for (let i = 0; i < AVATARS.length; i++) {
-    const idx = (startAt + i) % AVATARS.length;
+  for (let i = 0; i < AVATAR_COUNT; i++) {
+    const idx = (startAt + i) % AVATAR_COUNT;
     if (!taken.has(idx)) return idx;
   }
-  return startAt % AVATARS.length;
+  return startAt % AVATAR_COUNT;
 }
 
 /* ------------------------------------------------------------------ */
@@ -315,12 +341,40 @@ function goToItem(s: GameState, index: number, ctx: Ctx): void {
     };
   } else if (item.kind === "trust") {
     s.round = { ...base, kind: "trust", q: item.q, step: "trust", trusts: {}, answers: {} };
+  } else if (item.kind === "memo") {
+    s.round = {
+      ...base,
+      kind: "memo",
+      question: item.q[item.real],
+      oddQuestion: item.q[item.real === "a" ? "b" : "a"],
+      oddId: null,
+      step: "write",
+      answers: {},
+      votes: {},
+    };
+  } else if (item.kind === "face") {
+    s.round = { ...base, kind: "face", q: item.q, step: "write", jokes: {}, options: [], votes: {}, topId: null, guesses: {} };
+  } else if (item.kind === "doors") {
+    s.round = {
+      ...base,
+      kind: "doors",
+      step: "choose",
+      door: 0,
+      crew: participants.length,
+      inside: participants.slice(),
+      bags: Object.fromEntries(participants.map((id) => [id, DOORS.start])),
+      choices: {},
+      caught: [],
+    };
+  } else if (item.kind === "sort") {
+    s.round = { ...base, kind: "sort", q: item.q, step: "sort", answers: {} };
   } else {
     const param = item.sub === "pot" ? potLimit(participants.length) : item.sub === "unique" ? uniqueMax(participants.length) : 0;
     s.round = { ...base, kind: "dilemma", sub: item.sub, param, step: "choose", choices: {} };
   }
   s.stage = "intro";
-  // First meeting with a round type waits for the host; after that the title card moves on by itself.
+  // The first title card of each game carries the rules. After that it is only a
+  // name, and moves on by itself even when the host is driving by hand.
   if (s.introsSeen.includes(item.kind)) setTimer(s, "introAuto", ctx.now);
   else clearTimer(s);
 }
@@ -329,7 +383,7 @@ function beginRound(s: GameState, ctx: Ctx): void {
   const r = s.round;
   const item = s.playlist[s.index];
   if (!r || !item) return;
-  if (!s.introsSeen.includes(r.kind)) s.introsSeen.push(r.kind as RoundKind);
+  if (!s.introsSeen.includes(r.kind)) s.introsSeen.push(r.kind);
   s.stage = "play";
   s.beat = 0;
   s.seq++;
@@ -355,6 +409,25 @@ function beginRound(s: GameState, ctx: Ctx): void {
       r.step = "choose";
       setTimer(s, "dilemma", ctx.now);
       break;
+    case "memo": {
+      const present = live(s, r);
+      r.oddId = present.length ? pickOne(present, ctx.rng) : null;
+      r.step = "write";
+      setTimer(s, "memoWrite", ctx.now);
+      break;
+    }
+    case "face":
+      r.step = "write";
+      setTimer(s, "jokeWrite", ctx.now);
+      break;
+    case "doors":
+      r.step = "choose";
+      setTimer(s, "door", ctx.now);
+      break;
+    case "sort":
+      r.step = "sort";
+      setTimer(s, "sort", ctx.now);
+      break;
   }
 }
 
@@ -369,7 +442,8 @@ function applyScores(s: GameState): void {
     const adds = r.statAdds?.[p.id];
     if (adds) {
       for (const [k, v] of Object.entries(adds) as [keyof PlayerStats, number][]) {
-        p.stats[k] += v;
+        // Rooms saved before a counter existed don't have it yet.
+        p.stats[k] = (p.stats[k] ?? 0) + v;
       }
     }
   }
@@ -415,7 +489,7 @@ function buildFibOptions(s: GameState, r: FibRound, rng: Rng): FibOption[] {
 
 function resolveFib(s: GameState, r: FibRound): void {
   const present = live(s, r);
-  const out = scoreFib({ mult: r.mult, participants: present, options: r.options, picks: r.picks, likes: r.likes, ratId: r.ratId });
+  const out = scoreFib({ mult: r.mult, participants: present, options: r.options, picks: r.picks, likes: r.likes, ratId: r.ratId, borrowed: r.borrowed });
   const pickersOf = (o: FibOption) => present.filter((p) => r.picks[p] === o.id);
   const heartsOf = (o: FibOption) => present.filter((p) => r.likes[p] === o.id && !o.authors.includes(p)).length;
   const lies = r.options.filter((o) => !o.truth);
@@ -427,7 +501,8 @@ function resolveFib(s: GameState, r: FibRound): void {
     .filter((x) => x.n > 0)
     .sort((a, b) => a.n - b.n || a.order - b.order);
   for (const { o } of picked) {
-    beats.push({ t: "fibLie", text: o.text, pickers: pickersOf(o), authors: o.authors.slice(), house: o.house, likes: heartsOf(o) });
+    const borrowed = o.authors.filter((id) => r.borrowed?.[id]);
+    beats.push({ t: "fibLie", text: o.text, pickers: pickersOf(o), authors: o.authors.slice(), house: o.house, likes: heartsOf(o), ...(borrowed.length ? { borrowed } : {}) });
   }
   beats.push({ t: "fibTruth", text: truth.text, pickers: pickersOf(truth), note: r.q.note });
   const left = lies.filter((o) => pickersOf(o).length === 0 && !o.house);
@@ -515,6 +590,139 @@ function resolveDilemma(s: GameState, r: DilemmaRound): void {
 }
 
 /* ------------------------------------------------------------------ */
+/* Wrong Memo                                                          */
+/* ------------------------------------------------------------------ */
+
+function resolveMemo(s: GameState, r: MemoRound): void {
+  const present = live(s, r);
+  const oddId = r.oddId !== null && present.includes(r.oddId) ? r.oddId : null;
+  const votes: Record<PlayerId, PlayerId> = {};
+  for (const p of present) if (r.votes[p] && present.includes(r.votes[p])) votes[p] = r.votes[p];
+  const res = scoreMemo({ mult: r.mult, participants: present, oddId, answered: (id) => r.answers[id] !== undefined, votes });
+  startReveal(s, r, res, [
+    { t: "memoVotes", votes },
+    { t: "memoReveal", oddId, question: r.oddQuestion, spotted: res.spotted, fooled: res.fooled },
+    { t: "scores", deltas: res.deltas },
+  ]);
+}
+
+/* ------------------------------------------------------------------ */
+/* Straight Face                                                       */
+/* ------------------------------------------------------------------ */
+
+function buildFaceOptions(s: GameState, r: FaceRound, rng: Rng): FaceOption[] {
+  const jokes: Omit<FaceOption, "id">[] = [];
+  for (const p of live(s, r)) {
+    const text = r.jokes[p];
+    if (!text) continue;
+    const twin = jokes.find((j) => sameAnswer(j.text, text));
+    if (twin) twin.authors.push(p);
+    else jokes.push({ text, authors: [p] });
+  }
+  return shuffle(jokes, rng).map((j, i) => ({ ...j, id: String.fromCharCode(97 + i) }));
+}
+
+/** The votes are in: the winning joke goes up, unsigned. */
+function showTopJoke(s: GameState, r: FaceRound, rng: Rng): void {
+  const present = live(s, r);
+  const tally = faceTally(r.options, present, r.votes);
+  const most = Math.max(0, ...r.options.map((o) => tally[o.id].length));
+  const top = pickOne(r.options.filter((o) => tally[o.id].length === most), rng);
+  r.topId = top.id;
+  startReveal(s, r, emptyOutcome(present), [{ t: "faceTop", text: top.text, voters: tally[top.id] }]);
+}
+
+function resolveFace(s: GameState, r: FaceRound): void {
+  const present = live(s, r);
+  const res = scoreFace({ mult: r.mult, participants: present, options: r.options, votes: r.votes, topId: r.topId, guesses: r.guesses });
+  const tally = faceTally(r.options, present, r.votes);
+  const top = r.options.find((o) => o.id === r.topId)!;
+  const guesses: Record<PlayerId, PlayerId> = {};
+  // The author's own guess was only for show.
+  for (const p of present) if (!top.authors.includes(p) && r.guesses[p]) guesses[p] = r.guesses[p];
+  const rest = r.options
+    .filter((o) => o.id !== top.id)
+    .map((o) => ({ text: o.text, authors: o.authors.slice(), votes: tally[o.id].length }))
+    .sort((a, b) => b.votes - a.votes);
+  r.deltas = res.deltas;
+  r.statAdds = res.stats;
+  r.beats.push({ t: "faceUnmask", text: top.text, authors: top.authors.slice(), guesses, right: res.right });
+  if (rest.length) r.beats.push({ t: "faceRest", items: rest });
+  r.beats.push({ t: "scores", deltas: res.deltas });
+  r.step = "reveal";
+  s.beat = r.beats.findIndex((b) => b.t === "faceUnmask");
+  clearTimer(s);
+  s.seq++;
+}
+
+/* ------------------------------------------------------------------ */
+/* One More Door                                                       */
+/* ------------------------------------------------------------------ */
+
+/** Everyone inside has chosen (or frozen): settle this door and roll for the alarm. */
+function resolveDoor(s: GameState, r: DoorsRound, rng: Rng): void {
+  const inside = r.inside.filter((id) => !isGone(s, id));
+  const stayed = inside.filter((p) => r.choices[p] === "stay");
+  const ran = inside.filter((p) => r.choices[p] === "run");
+  const froze = inside.filter((p) => r.choices[p] === undefined);
+  for (const p of froze) r.bags[p] = 0;
+
+  const risk = doorRisk(r.door, stayed.length, r.crew);
+  const alarm = stayed.length > 0 && rng() * 100 < risk;
+  for (const p of stayed) {
+    if (alarm) {
+      r.bags[p] = 0;
+      r.caught.push(p);
+    } else {
+      r.bags[p] += DOORS.loot[r.door];
+    }
+  }
+  const lastDoor = r.door === DOORS.loot.length - 1;
+  const over = alarm || stayed.length === 0 || lastDoor;
+  r.inside = over ? [] : stayed;
+  const beat: Beat = { t: "doorsTurn", door: r.door, ran, stayed, froze, risk, alarm, bags: { ...r.bags }, over };
+  r.choices = {};
+
+  if (r.beats.length === 0) startReveal(s, r, emptyOutcome(live(s, r)), [beat]);
+  else {
+    r.beats.push(beat);
+    r.step = "reveal";
+    s.beat = r.beats.length - 1;
+    clearTimer(s);
+    s.seq++;
+  }
+  if (over) {
+    const res = scoreDoors({ mult: r.mult, participants: live(s, r), bags: r.bags, caught: r.caught });
+    r.deltas = res.deltas;
+    r.statAdds = res.stats;
+    r.beats.push({ t: "scores", deltas: res.deltas });
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Sort Yourself Out                                                   */
+/* ------------------------------------------------------------------ */
+
+const TRICKIEST = 3;
+
+function resolveSort(s: GameState, r: SortRound): void {
+  const present = live(s, r);
+  const res = scoreSort({ mult: r.mult, participants: present, items: r.q.items, answers: r.answers });
+  const tricky = r.q.items
+    .map((item, i) => {
+      const got = present.map((p) => r.answers[p]?.[i]).filter((a) => a !== undefined);
+      return { text: item.text, side: item.side, note: item.note, wrong: got.filter((a) => a !== item.side).length, of: got.length };
+    })
+    .filter((x) => x.wrong > 0)
+    .sort((a, b) => b.wrong / b.of - a.wrong / a.of || b.wrong - a.wrong)
+    .slice(0, TRICKIEST);
+  const beats: Beat[] = [{ t: "sortResult", right: res.right, wrong: res.wrong }];
+  if (tricky.length) beats.push({ t: "sortTricky", items: tricky });
+  beats.push({ t: "scores", deltas: res.deltas });
+  startReveal(s, r, res, beats);
+}
+
+/* ------------------------------------------------------------------ */
 /* Step transitions                                                    */
 /* ------------------------------------------------------------------ */
 
@@ -547,13 +755,131 @@ function advanceStep(s: GameState, ctx: Ctx): void {
     }
   } else if (r.kind === "dilemma") {
     if (r.step === "choose") resolveDilemma(s, r);
+  } else if (r.kind === "memo") {
+    if (r.step === "write") {
+      r.step = "vote";
+      setTimer(s, "memoVote", ctx.now);
+      s.seq++;
+    } else if (r.step === "vote") {
+      resolveMemo(s, r);
+    }
+  } else if (r.kind === "face") {
+    if (r.step === "write") {
+      r.options = buildFaceOptions(s, r, ctx.rng);
+      if (r.options.length === 0) {
+        const out = emptyOutcome(live(s, r));
+        startReveal(s, r, out, [{ t: "faceSilence" }, { t: "scores", deltas: out.deltas }]);
+      } else if (r.options.length === 1) {
+        // One joke wins by default; there is still the question of who wrote it.
+        showTopJoke(s, r, ctx.rng);
+      } else {
+        r.step = "vote";
+        setTimer(s, "jokeVote", ctx.now);
+        s.seq++;
+      }
+    } else if (r.step === "vote") {
+      showTopJoke(s, r, ctx.rng);
+    } else if (r.step === "guess") {
+      resolveFace(s, r);
+    }
+  } else if (r.kind === "doors") {
+    if (r.step === "choose") resolveDoor(s, r, ctx.rng);
+  } else if (r.kind === "sort") {
+    if (r.step === "sort") resolveSort(s, r);
   }
+}
+
+/**
+ * Moves the show on from something the room is only watching: the opening, a
+ * title card, a reveal, the standings, the finale. Used by the Next button and
+ * by the clock alike. Returns false if there is nothing to move on from.
+ */
+function advanceShow(s: GameState, ctx: Ctx): boolean {
+  // Whatever is left on this moment's clock (or a pause) doesn't carry over to the next one.
+  clearTimer(s);
+  switch (s.stage) {
+    case "opening":
+      if (s.beat < s.stageBeats.length - 1) {
+        s.beat++;
+        s.seq++;
+      } else {
+        goToItem(s, 0, ctx);
+      }
+      return true;
+    case "intro":
+      beginRound(s, ctx);
+      return true;
+    case "board":
+      goToItem(s, s.index + 1, ctx);
+      return true;
+    case "play": {
+      const r = s.round;
+      if (!r || r.step !== "reveal") return false;
+      const current = r.beats[s.beat];
+      if (s.beat < r.beats.length - 1) {
+        s.beat++;
+        s.seq++;
+        if (r.beats[s.beat].t === "scores") applyScores(s);
+      } else if (r.kind === "fib" && current?.t === "ratAlert") {
+        r.step = "ratVote";
+        setTimer(s, "ratVote", ctx.now);
+        s.seq++;
+      } else if (r.kind === "face" && current?.t === "faceTop") {
+        r.step = "guess";
+        setTimer(s, "faceGuess", ctx.now);
+        s.seq++;
+      } else if (r.kind === "doors" && current?.t === "doorsTurn") {
+        r.door++;
+        r.step = "choose";
+        setTimer(s, "door", ctx.now);
+        s.seq++;
+      } else {
+        goToItem(s, s.index + 1, ctx);
+      }
+      return true;
+    }
+    case "finale":
+      if (s.beat < s.stageBeats.length - 1) s.beat++;
+      else s.stage = "done";
+      s.seq++;
+      return true;
+    default:
+      return false;
+  }
+}
+
+/** Seconds the moment on screen should last if the show runs itself, or null for input steps. */
+export function momentSeconds(s: GameState): number | null {
+  switch (s.stage) {
+    case "opening":
+    case "finale": {
+      const beat = s.stageBeats[s.beat];
+      return beat ? beatSeconds(beat) : null;
+    }
+    case "intro":
+      return introSeconds(!!s.round && !s.introsSeen.includes(s.round.kind));
+    case "board":
+      return TIMERS.board;
+    case "play": {
+      const beat = s.round?.step === "reveal" ? s.round.beats[s.beat] : undefined;
+      return beat ? beatSeconds(beat) : null;
+    }
+    default:
+      return null;
+  }
+}
+
+/** Starts the clock on a moment the room is only watching, unless the host drives by hand. */
+function armShowClock(s: GameState, now: number): void {
+  if (s.deadline !== null || s.pausedLeft !== null || !isAuto(s.settings)) return;
+  const seconds = momentSeconds(s);
+  if (seconds !== null) setClock(s, seconds, now);
 }
 
 function timeUp(s: GameState, ctx: Ctx): void {
   if (s.stage === "prophecy") finishProphecy(s);
-  else if (s.stage === "intro") beginRound(s, ctx);
-  else if (s.stage === "play") advanceStep(s, ctx);
+  else if (hasInputStep(s)) advanceStep(s, ctx);
+  else advanceShow(s, ctx);
 }
 
 function hasInputStep(s: GameState): boolean {
@@ -578,15 +904,35 @@ export function finishedInput(s: GameState): PlayerId[] {
     if (r.step === "answer") return Object.keys(r.answers);
     return [];
   }
+  if (r.kind === "memo") return r.step === "write" ? Object.keys(r.answers) : r.step === "vote" ? Object.keys(r.votes) : [];
+  if (r.kind === "face") {
+    if (r.step === "write") return Object.keys(r.jokes);
+    if (r.step === "vote") return Object.keys(r.votes);
+    if (r.step === "guess") return Object.keys(r.guesses);
+    return [];
+  }
+  if (r.kind === "sort") {
+    return r.step === "sort" ? Object.keys(r.answers).filter((id) => r.answers[id].length >= r.q.items.length) : [];
+  }
   return r.step === "choose" ? Object.keys(r.choices) : [];
+}
+
+/** Who the current input step is waiting for. Usually everyone, but not always. */
+function expectedInput(s: GameState): PlayerId[] {
+  if (s.stage === "prophecy") return activePlayers(s).map((p) => p.id);
+  const r = s.round!;
+  const present = live(s, r);
+  if (r.kind === "doors") return present.filter((p) => r.inside.includes(p));
+  // Nothing to vote for: every joke on the board is their own.
+  if (r.kind === "face" && r.step === "vote") return present.filter((p) => r.options.some((o) => !o.authors.includes(p)));
+  return present;
 }
 
 /** Moves on as soon as everyone who is still here has answered. */
 function maybeAdvance(s: GameState, ctx: Ctx): void {
   if (!hasInputStep(s)) return;
   const finished = new Set(finishedInput(s));
-  const needed = s.stage === "prophecy" ? activePlayers(s).map((p) => p.id) : live(s, s.round!);
-  if (needed.every((id) => finished.has(id))) timeUp(s, ctx);
+  if (expectedInput(s).every((id) => finished.has(id))) timeUp(s, ctx);
 }
 
 function resetToLobby(s: GameState): void {
@@ -625,6 +971,13 @@ function resetToLobby(s: GameState): void {
 /* ------------------------------------------------------------------ */
 
 export function reduce(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceResult {
+  const res = apply(prev, actor, action, ctx);
+  // Every new moment gets its clock here, in one place, however it came about.
+  if (res.ok && res.changed && res.state.seq !== prev.seq) armShowClock(res.state, ctx.now);
+  return res;
+}
+
+function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceResult {
   const s: GameState = structuredClone(prev);
   const me = actor.kind === "player" ? s.players.find((p) => p.id === actor.id && !p.gone) : undefined;
   if (actor.kind === "player" && !me) return fail("forbidden", "You are no longer in this room.");
@@ -639,7 +992,7 @@ export function reduce(prev: GameState, actor: Actor, action: Action, ctx: Ctx):
     if (seq !== s.seq) return fail("stale", "That moment has passed.");
     const r = s.round;
     if (s.stage !== "play" || !r || r.kind !== kind || r.step !== step) return fail("not_now", "That isn't happening right now.");
-    if (!r.participants.includes(me.id)) return fail("not_now", "You'll join in from the next question.");
+    if (!r.participants.includes(me.id)) return fail("not_now", "You'll join in from the next game.");
     return r as Extract<Round, { kind: K }>;
   }
   const isError = (x: unknown): x is ReduceResult => typeof x === "object" && x !== null && "ok" in x;
@@ -648,11 +1001,25 @@ export function reduce(prev: GameState, actor: Actor, action: Action, ctx: Ctx):
     /* ---------------- host ---------------- */
     case "settings": {
       if (!isHost) return forbidden();
-      if (s.stage !== "lobby") return fail("not_now", "Settings can only change in the lobby.");
       const p = action.patch;
+      // Pace and hands-free can change mid-show; the running order cannot.
+      const shapesShow = p.length !== undefined || p.prophecy !== undefined || p.styles !== undefined;
+      if (shapesShow && s.stage !== "lobby") return fail("not_now", "That can only change in the lobby.");
       if (p.length === "short" || p.length === "full") s.settings.length = p.length;
-      if (p.pace === "normal" || p.pace === "relaxed") s.settings.pace = p.pace;
       if (typeof p.prophecy === "boolean") s.settings.prophecy = p.prophecy;
+      if (p.styles) {
+        const styles = ALL_STYLES.filter((k) => p.styles!.includes(k));
+        if (!styles.length) return fail("invalid", "Keep at least one game switched on.");
+        s.settings.styles = styles;
+      }
+      if (p.pace === "normal" || p.pace === "relaxed") s.settings.pace = p.pace;
+      if (typeof p.auto === "boolean" && p.auto !== isAuto(s.settings)) {
+        s.settings.auto = p.auto;
+        if (momentSeconds(s) !== null) {
+          clearTimer(s);
+          armShowClock(s, ctx.now);
+        }
+      }
       return done(s);
     }
 
@@ -694,52 +1061,12 @@ export function reduce(prev: GameState, actor: Actor, action: Action, ctx: Ctx):
     case "next": {
       if (!canDrive) return forbidden();
       if (action.seq !== s.seq) return unchanged();
-      switch (s.stage) {
-        case "prophecy":
-          finishProphecy(s);
-          return done(s);
-        case "opening":
-          if (s.beat < s.stageBeats.length - 1) {
-            s.beat++;
-            s.seq++;
-          } else {
-            goToItem(s, 0, ctx);
-          }
-          return done(s);
-        case "intro":
-          beginRound(s, ctx);
-          return done(s);
-        case "board":
-          goToItem(s, s.index + 1, ctx);
-          return done(s);
-        case "play": {
-          const r = s.round!;
-          if (r.step !== "reveal") return fail("not_now", "Still waiting for answers. Use Skip to move on.");
-          const current = r.beats[s.beat];
-          if (s.beat < r.beats.length - 1) {
-            s.beat++;
-            s.seq++;
-            if (r.beats[s.beat].t === "scores") applyScores(s);
-          } else if (r.kind === "fib" && current?.t === "ratAlert") {
-            r.step = "ratVote";
-            setTimer(s, "ratVote", ctx.now);
-            s.seq++;
-          } else {
-            goToItem(s, s.index + 1, ctx);
-          }
-          return done(s);
-        }
-        case "finale":
-          if (s.beat < s.stageBeats.length - 1) {
-            s.beat++;
-          } else {
-            s.stage = "done";
-          }
-          s.seq++;
-          return done(s);
-        default:
-          return unchanged();
+      if (s.stage === "prophecy") {
+        finishProphecy(s);
+        return done(s);
       }
+      if (hasInputStep(s)) return fail("not_now", "Still waiting for answers. Use Skip to move on.");
+      return advanceShow(s, ctx) ? done(s) : unchanged();
     }
 
     case "skip": {
@@ -817,6 +1144,16 @@ export function reduce(prev: GameState, actor: Actor, action: Action, ctx: Ctx):
     case "tick": {
       if (action.seq !== s.seq || s.deadline === null) return unchanged();
       if (ctx.now < s.deadline - TICK_TOLERANCE_MS) return unchanged();
+      if (!hasInputStep(s)) {
+        // Only the TV turns the page. If it is asleep or gone, the show waits
+        // for it instead of playing on to an empty screen.
+        if (!isHost) return unchanged();
+        const seconds = momentSeconds(s);
+        if (seconds !== null && ctx.now - s.deadline > MISSED_MOMENT_MS) {
+          setClock(s, seconds, ctx.now);
+          return done(s);
+        }
+      }
       timeUp(s, ctx);
       return done(s);
     }
@@ -849,6 +1186,22 @@ export function reduce(prev: GameState, actor: Actor, action: Action, ctx: Ctx):
         return fail("too_close", "That's the real answer (or too close to it). Enter a lie instead.");
       }
       r.lies[me!.id] = text;
+      maybeAdvance(s, ctx);
+      return done(s);
+    }
+
+    case "borrow": {
+      const r = roundFor("fib", "write", action.seq);
+      if (isError(r)) return r;
+      if (r.lies[me!.id]) return unchanged();
+      const truths = [r.q.truth, ...(r.q.accept ?? [])];
+      const taken = Object.values(r.lies);
+      const spare = r.q.decoys
+        .map(cleanAnswer)
+        .filter((d) => d && !tooCloseToTruth(d, truths) && !taken.some((t) => sameAnswer(t, d)));
+      if (!spare.length) return fail("not_now", "The house is out of lies. You're on your own.");
+      r.lies[me!.id] = pickOne(spare, ctx.rng);
+      r.borrowed = { ...r.borrowed, [me!.id]: true };
       maybeAdvance(s, ctx);
       return done(s);
     }
@@ -943,6 +1296,85 @@ export function reduce(prev: GameState, actor: Actor, action: Action, ctx: Ctx):
       else valid = c === "home" || (c !== me!.id && live(s, r).includes(c));
       if (!valid) return fail("invalid", "Choose from the options shown.");
       r.choices[me!.id] = c;
+      maybeAdvance(s, ctx);
+      return done(s);
+    }
+
+    case "memo": {
+      const r = roundFor("memo", "write", action.seq);
+      if (isError(r)) return r;
+      if (r.answers[me!.id] !== undefined) return unchanged();
+      const text = cleanLine(action.text, MEMO_MAX);
+      if (!text) return fail("invalid", "Type an answer first.");
+      r.answers[me!.id] = text;
+      maybeAdvance(s, ctx);
+      return done(s);
+    }
+
+    case "memoVote": {
+      const r = roundFor("memo", "vote", action.seq);
+      if (isError(r)) return r;
+      if (r.votes[me!.id]) return unchanged();
+      if (action.target === me!.id) return fail("invalid", "Accuse someone else.");
+      if (!live(s, r).includes(action.target)) return fail("invalid", "Pick someone who is playing.");
+      r.votes[me!.id] = action.target;
+      maybeAdvance(s, ctx);
+      return done(s);
+    }
+
+    case "joke": {
+      const r = roundFor("face", "write", action.seq);
+      if (isError(r)) return r;
+      if (r.jokes[me!.id] !== undefined) return unchanged();
+      const text = cleanLine(action.text, JOKE_MAX);
+      if (!text) return fail("invalid", "Type something first.");
+      r.jokes[me!.id] = text;
+      maybeAdvance(s, ctx);
+      return done(s);
+    }
+
+    case "faceVote": {
+      const r = roundFor("face", "vote", action.seq);
+      if (isError(r)) return r;
+      if (r.votes[me!.id]) return unchanged();
+      const option = r.options.find((o) => o.id === action.option);
+      if (!option) return fail("invalid", "Choose from the options shown.");
+      if (option.authors.includes(me!.id)) return fail("invalid", "That one is yours. Nice try.");
+      r.votes[me!.id] = option.id;
+      maybeAdvance(s, ctx);
+      return done(s);
+    }
+
+    case "faceGuess": {
+      const r = roundFor("face", "guess", action.seq);
+      if (isError(r)) return r;
+      if (r.guesses[me!.id]) return unchanged();
+      if (action.target === me!.id) return fail("invalid", "Point at someone else.");
+      if (!live(s, r).includes(action.target)) return fail("invalid", "Pick someone who is playing.");
+      r.guesses[me!.id] = action.target;
+      maybeAdvance(s, ctx);
+      return done(s);
+    }
+
+    case "door": {
+      const r = roundFor("doors", "choose", action.seq);
+      if (isError(r)) return r;
+      if (!r.inside.includes(me!.id)) return fail("not_now", "You're already out.");
+      if (r.choices[me!.id]) return unchanged();
+      r.choices[me!.id] = action.choice === "stay" ? "stay" : "run";
+      maybeAdvance(s, ctx);
+      return done(s);
+    }
+
+    case "sort": {
+      const r = roundFor("sort", "sort", action.seq);
+      if (isError(r)) return r;
+      const before = r.answers[me!.id] ?? [];
+      const given = action.answers;
+      if (given.length > r.q.items.length || given.some((a) => a !== 0 && a !== 1)) return fail("invalid", "Choose from the options shown.");
+      // What is already in stays as it was, so a late or repeated request can't rewrite it.
+      if (given.length <= before.length) return unchanged();
+      r.answers[me!.id] = [...before, ...given.slice(before.length)];
       maybeAdvance(s, ctx);
       return done(s);
     }

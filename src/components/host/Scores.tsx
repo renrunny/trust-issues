@@ -76,7 +76,7 @@ export function Scores({ deltas }: { deltas: Deltas }) {
                   </span>
                 </span>
               )}
-              <Avatar index={r.p.avatar} className="text-[0.95em]" />
+              <Avatar index={r.p.avatar} mood={top ? "win" : r.delta.total < 0 ? "sad" : r.delta.total === 0 ? "deadpan" : "happy"} className="text-[1.05em]" />
               <span className="flex w-[9.2em] shrink-0 items-center font-bold">
                 <span className="truncate">{r.p.name}</span>
                 {r.p.doomed && <DoomMark />}

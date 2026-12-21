@@ -6,7 +6,7 @@
  */
 
 import { z } from "zod";
-import { LIE_MAX } from "./constants";
+import { LIE_MAX, SORT_COUNT } from "./constants";
 
 const id = z.string().regex(/^[a-z0-9][a-z0-9-]*$/, "ids use lowercase letters, digits and dashes");
 const short = (max: number) => z.string().trim().min(1).max(max);
@@ -51,6 +51,35 @@ export const TriviaSchema = z
     source: z.string().optional(),
   });
 
+export const MemoSchema = z.object({
+  id,
+  a: short(110),
+  b: short(110),
+});
+
+export const FaceSchema = z.object({
+  id,
+  prompt: short(130),
+});
+
+const pile = z.object({ label: short(18), emoji: short(8) });
+
+export const SortSchema = z.object({
+  id,
+  title: short(44),
+  left: pile,
+  right: pile,
+  items: z
+    .array(
+      z.object({
+        text: short(26),
+        side: z.union([z.literal(0), z.literal(1)]),
+        note: short(110).optional(),
+      }),
+    )
+    .min(SORT_COUNT + 4, `a sorting deck needs at least ${SORT_COUNT + 4} things in it`),
+});
+
 export const PackSchema = z.object({
   pack: z.object({
     id,
@@ -62,6 +91,9 @@ export const PackSchema = z.object({
   who: z.array(WhoSchema).optional(),
   scales: z.array(ScaleSchema).optional(),
   trivia: z.array(TriviaSchema).optional(),
+  memos: z.array(MemoSchema).optional(),
+  faces: z.array(FaceSchema).optional(),
+  sorts: z.array(SortSchema).optional(),
 });
 
 export type Pack = z.infer<typeof PackSchema>;

@@ -14,6 +14,7 @@
 import { PRESENCE_MS } from "./constants";
 import { finishedInput } from "./engine";
 import { scoreRanks } from "./finale";
+import { isAuto, stylesOf } from "./pacing";
 import { playlistContentIds } from "./playlist";
 import type {
   Beat,
@@ -34,6 +35,10 @@ const ROUND_TITLES: Record<string, string> = {
   "dilemma:pot": "The Pot",
   "dilemma:unique": "Lone Wolf",
   "dilemma:rob": "Pickpocket",
+  memo: "Wrong Memo",
+  face: "Straight Face",
+  doors: "One More Door",
+  sort: "Sort Yourself Out",
 };
 
 function introFor(s: GameState): IntroView | null {
@@ -53,15 +58,19 @@ function introFor(s: GameState): IntroView | null {
     mult: item.mult,
     act: item.act,
     first: !s.introsSeen.includes(item.kind),
-    final: item.kind === "fib" && item.final,
+    final: s.index === s.playlist.length - 1,
     param: r?.kind === "dilemma" ? r.param : undefined,
+    topic: item.kind === "sort" ? item.q.title : undefined,
   };
 }
 
 function roundFor(s: GameState, meId: PlayerId | null): RoundView | null {
   const r = s.round;
   if (s.stage !== "play" || !r) return null;
-  const revealed: Beat[] = r.step === "reveal" || (r.kind === "fib" && r.step === "ratVote") ? r.beats.slice(0, s.beat + 1) : [];
+  // Some games go back to the phones between reveals (the Rat vote, guessing an
+  // author, the next door). What has already been shown stays on screen.
+  const midway = (r.kind === "fib" && r.step === "ratVote") || (r.kind === "face" && r.step === "guess") || r.kind === "doors";
+  const revealed: Beat[] = r.step === "reveal" || (midway && r.beats.length > 0) ? r.beats.slice(0, s.beat + 1) : [];
   const participant = meId !== null && r.participants.includes(meId);
   const common = {
     mult: r.mult,
@@ -93,6 +102,7 @@ function roundFor(s: GameState, meId: PlayerId | null): RoundView | null {
               rat: r.ratId === meId,
               truth: r.ratId === meId ? r.q.truth : undefined,
               lie: r.lies[meId!],
+              borrowed: r.borrowed?.[meId!],
               pick: r.picks[meId!],
               liked: r.likes[meId!],
               ratVote: r.ratVotes[meId!],
@@ -137,6 +147,79 @@ function roundFor(s: GameState, meId: PlayerId | null): RoundView | null {
         param: r.param,
         my: participant ? { choice: r.choices[meId!] } : undefined,
       };
+    case "memo": {
+      const open = r.step !== "write";
+      const odd = r.oddId === meId;
+      return {
+        ...common,
+        kind: "memo",
+        step: r.step,
+        question: open ? r.question : undefined,
+        answers: open ? { ...r.answers } : undefined,
+        my: participant
+          ? {
+              question: odd ? r.oddQuestion : r.question,
+              // Before the question goes up, nobody is told anything, not even the odd one out.
+              odd: open ? odd : undefined,
+              answer: r.answers[meId!],
+              vote: r.votes[meId!],
+            }
+          : undefined,
+      };
+    }
+    case "face": {
+      const top = r.options.find((o) => o.id === r.topId);
+      return {
+        ...common,
+        kind: "face",
+        step: r.step,
+        prompt: r.q.prompt,
+        options:
+          r.step === "write"
+            ? undefined
+            : r.options.map((o) => ({ id: o.id, text: o.text, ...(participant && o.authors.includes(meId!) ? { mine: true } : {}) })),
+        my: participant
+          ? {
+              joke: r.jokes[meId!],
+              vote: r.votes[meId!],
+              guess: r.guesses[meId!],
+              author: r.step !== "write" && r.step !== "vote" && !!top?.authors.includes(meId!),
+            }
+          : undefined,
+      };
+    }
+    case "doors":
+      return {
+        ...common,
+        kind: "doors",
+        step: r.step,
+        door: r.door,
+        crew: r.crew,
+        inside: r.inside.filter((id) => common.participants.includes(id)),
+        bags: { ...r.bags },
+        caught: r.caught.slice(),
+        my: participant ? { choice: r.choices[meId!], inside: r.inside.includes(meId!) } : undefined,
+      };
+    case "sort": {
+      const mine = meId !== null ? r.answers[meId] ?? [] : [];
+      return {
+        ...common,
+        kind: "sort",
+        step: r.step,
+        title: r.q.title,
+        left: r.q.left,
+        right: r.q.right,
+        count: r.q.items.length,
+        progress: Object.fromEntries(common.participants.map((id) => [id, r.answers[id]?.length ?? 0])),
+        my: participant
+          ? {
+              items: r.step === "sort" ? r.q.items.map((i) => i.text) : undefined,
+              answers: mine.slice(),
+              marks: mine.map((side, i) => r.q.items[i].side === side),
+            }
+          : undefined,
+      };
+    }
   }
 }
 
@@ -187,7 +270,11 @@ export function buildView(
   const r = s.round;
   let moreBeats = false;
   if (s.stage === "opening" || s.stage === "finale") moreBeats = s.beat < s.stageBeats.length - 1;
-  else if (s.stage === "play" && r && r.step === "reveal") moreBeats = s.beat < r.beats.length - 1 || r.beats[s.beat]?.t === "ratAlert";
+  else if (s.stage === "play" && r && r.step === "reveal") {
+    const last = r.beats[s.beat];
+    const backToPhones = last?.t === "ratAlert" || last?.t === "faceTop" || (last?.t === "doorsTurn" && !last.over);
+    moreBeats = s.beat < r.beats.length - 1 || backToPhones;
+  }
 
   return {
     code: s.code,
@@ -197,7 +284,7 @@ export function buildView(
     now: opts.now,
     deadline: s.deadline,
     pausedLeft: s.pausedLeft,
-    settings: { ...s.settings },
+    settings: { ...s.settings, auto: isAuto(s.settings), styles: stylesOf(s.settings) },
     players,
     progress: {
       question: upTo,
@@ -209,6 +296,10 @@ export function buildView(
     round: roundFor(s, me?.id ?? null),
     beats,
     moreBeats,
+    lineup:
+      s.stage === "prophecy" || s.stage === "opening"
+        ? [...new Set(s.playlist.flatMap((it) => (it.kind === "board" ? [] : [it.kind])))]
+        : undefined,
     prophecy:
       s.stage === "prophecy" && s.prophecy
         ? {

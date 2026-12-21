@@ -17,6 +17,8 @@
  *   --out       path prefix for the files           (default ./shots/shot)
  *   --length    short | full                        (default full)
  *   --no-prophecy   skip the prophecy step
+ *   --styles    only these games, e.g. "doors,sort"   (default all)
+ *   --auto      let the show run itself (otherwise it waits, which keeps pictures steady)
  *   --calm      take the pictures with reduced motion
  *   --wait      ms to let entrances finish          (default 1500)
  *   --tries     new rooms to try if the moment doesn't come up (default 12)
@@ -28,7 +30,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { chromium } from "playwright";
 import { answer, args, Client, drive, setupRoom, target, Unreached, type Room } from "./lib";
-import type { ClientView } from "../src/game/types";
+import type { ClientView, RoundKind } from "../src/game/types";
 
 async function main() {
   const a = args();
@@ -48,6 +50,8 @@ async function main() {
     room = await setupRoom(client, players, {
       length: a.length === "short" ? "short" : "full",
       prophecy: a["no-prophecy"] ? false : true,
+      auto: a.auto === "true",
+      ...(a.styles ? { styles: a.styles.split(",") as RoundKind[] } : {}),
     });
     try {
       view = await drive(client, room, target(spec));

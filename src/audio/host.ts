@@ -1,0 +1,241 @@
+/**
+ * What Polly says, and when.
+ *
+ * Everything here is worked out from the view alone, so a refreshed TV says
+ * the same thing, and every line that can ever be spoken is known in advance
+ * (see jobs.ts, which has them all recorded while the site builds).
+ *
+ * The lines themselves live in content/audio/host.json. Words in [brackets]
+ * are stage directions for the voice and never shown.
+ */
+
+import script from "../../content/audio/host.json";
+import { MEMBERS } from "@/components/cast/members";
+import type { Beat, ClientView, IntroView, PlayerId } from "@/game/types";
+import type { Reading } from "@/components/cast/Polly";
+import type { Mood } from "@/components/cast/Character";
+import { clipName } from "./clip";
+
+export interface Voice {
+  id: string;
+  model: string;
+  stability: number;
+}
+
+export const VOICE: Voice = script.voice;
+
+export interface HostLine {
+  /** As sent to the voice, stage directions included. */
+  text: string;
+  /** Seconds after the moment begins. */
+  at: number;
+  /** Already written on the screen, so it isn't captioned as well. */
+  onScreen?: boolean;
+  mood?: Mood;
+  reading?: Reading;
+}
+
+export function speechClip(text: string, voice: Voice = VOICE): string {
+  return clipName(`speech|${voice.id}|${voice.model}|${voice.stability}|${text}`);
+}
+
+/** The line as people read it. */
+export function caption(text: string): string {
+  return text.replace(/\[[^\]]*\]\s*/g, "").trim();
+}
+
+/** How a fill-in-the-blank or a plain question is read out. */
+export function aloud(text: string): string {
+  return text.replace(/_{3,}/g, "... blank ...").replace(/\s+/g, " ").trim();
+}
+
+export function memoAloud(question: string): string {
+  return `The question was: ${aloud(question)}`;
+}
+
+export function categoryAloud(category: string): string {
+  return `The category is: ${category}. Whose brain do you trust?`;
+}
+
+type LineKey = keyof typeof script.lines;
+type CastKey = Exclude<keyof typeof script.cast, "join">;
+
+export function aliasLine(key: CastKey, alias: string): string {
+  return script.cast[key].replaceAll("{alias}", alias);
+}
+
+function hash(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/** One of the lines for this event: a different starting point in every game, then round and round. */
+function pick(view: ClientView, key: LineKey, turn = view.progress.question): string {
+  const lines: string[] = script.lines[key];
+  return lines[(hash(`${view.code}${view.gameNo}${key}`) + turn) % lines.length];
+}
+
+function introLine(view: ClientView, intro: IntroView): string {
+  // A short show can save Fib for last, and then it still needs explaining.
+  if (intro.final && intro.kind === "fib" && !intro.first) return pick(view, "intro.fib.final");
+  if (intro.kind === "dilemma") return pick(view, `intro.dilemma.${intro.sub as "pot" | "unique" | "rob"}`);
+  if (intro.kind === "board") return "";
+  return pick(view, intro.first ? `intro.${intro.kind}.first` : `intro.${intro.kind}`);
+}
+
+/** When the staged part of each reveal lands. The scenes use the same numbers (see BEAT_TIMING in hooks.ts). */
+export interface Landings {
+  lieStamp: number;
+  truthStamp: number;
+  doomStamp: number;
+  ratName: number;
+  memoName: number;
+  faceName: number;
+  doorResult: number;
+  drumRoll: number;
+}
+
+function beatLine(view: ClientView, beat: Beat, T: Landings): HostLine | null {
+  const alias = (id: PlayerId) => {
+    const p = view.players.find((x) => x.id === id);
+    return p ? MEMBERS[p.avatar % MEMBERS.length].name : null;
+  };
+  const about = (key: CastKey, id: PlayerId, line: Omit<HostLine, "text">): HostLine | null => {
+    const name = alias(id);
+    return name ? { text: aliasLine(key, name), ...line } : null;
+  };
+  switch (beat.t) {
+    case "doomed":
+      if (beat.doomed.length === 0) return { text: pick(view, "doomed.none"), at: 0.3 };
+      if (beat.doomed.length > 1) return { text: pick(view, "doomed.many"), at: T.doomStamp, mood: "shock" };
+      return about("doomed", beat.doomed[0], { at: T.doomStamp, mood: "sad", reading: "truth" });
+    case "howto":
+      return { text: pick(view, "howto"), at: 0.4 };
+    case "fibLie":
+      return beat.pickers.length > 1 ? { text: pick(view, "fibLie.many", view.seq), at: T.lieStamp + 0.5, mood: "happy", reading: "lie" } : null;
+    case "fibTruth":
+      return { text: pick(view, beat.pickers.length ? "fibTruth.some" : "fibTruth.none"), at: T.truthStamp + 0.4, mood: beat.pickers.length ? "happy" : "sad", reading: "truth" };
+    case "ratAlert":
+      return { text: pick(view, "ratAlert"), at: 0.7, mood: "shock", reading: "lie" };
+    case "ratReveal":
+      return about("rat", beat.ratId, { at: T.ratName, mood: "point", reading: "lie" });
+    case "readTally":
+    case "scaleTally":
+      return { text: pick(view, "tally"), at: 0.4 };
+    case "trustAnswer":
+      return { text: pick(view, "trustAnswer"), at: 0, reading: "truth" };
+    case "dilemmaChoices":
+      return { text: pick(view, "dilemmaChoices"), at: 0.4 };
+    case "dilemmaOutcome":
+      return { text: pick(view, beat.losers.length ? "dilemmaOutcome.bad" : "dilemmaOutcome.good"), at: 1.4, mood: beat.losers.length ? "shock" : "happy" };
+    case "memoVotes":
+      return { text: pick(view, "memoVotes"), at: 0.3, mood: "point" };
+    case "memoReveal":
+      if (beat.oddId === null) return { text: pick(view, "memoReveal.gone"), at: 0.4 };
+      return about("odd", beat.oddId, { at: T.memoName, mood: "point", reading: "lie" });
+    case "faceTop":
+      return { text: pick(view, "faceTop"), at: 0.2, mood: "happy" };
+    case "faceUnmask":
+      if (beat.authors.length > 1) return { text: pick(view, "faceUnmask.many"), at: T.faceName };
+      return about("author", beat.authors[0], { at: T.faceName, mood: "point", reading: "truth" });
+    case "faceRest":
+      return { text: pick(view, "faceRest"), at: 0.2 };
+    case "faceSilence":
+      return { text: pick(view, "faceSilence"), at: 1, mood: "deadpan" };
+    case "doorsTurn":
+      if (beat.stayed.length === 0) return { text: pick(view, "doors.empty"), at: 0.5 };
+      if (beat.alarm) return { text: pick(view, "doors.alarm", view.seq), at: T.doorResult + 0.3, mood: "shock", reading: "lie" };
+      return { text: pick(view, beat.over ? "doors.last" : "doors.clear", view.seq), at: T.doorResult + 0.2, mood: "happy", reading: "truth" };
+    case "sortResult":
+      return { text: pick(view, "sortResult"), at: 0.2 };
+    case "sortTricky":
+      return { text: pick(view, "sortTricky"), at: 0.2 };
+    case "scores":
+      return { text: pick(view, "scores"), at: 0.2 };
+    case "award":
+      return { text: pick(view, "award", view.beats.filter((b) => b.t === "award").length), at: 0.1 };
+    case "prophecyVotes":
+      return { text: pick(view, "prophecyVotes"), at: 0.3 };
+    case "places":
+      return { text: pick(view, "places"), at: 0.2 };
+    case "podium":
+      return { text: pick(view, beat.place === 2 ? "podium.2" : "podium.3"), at: 0.1 };
+    case "winner":
+      if (beat.rows.length > 1) return { text: pick(view, "winner.many"), at: T.drumRoll, mood: "win", reading: "truth" };
+      return about("wins", beat.rows[0].id, { at: T.drumRoll, mood: "win", reading: "truth" });
+    default:
+      return null;
+  }
+}
+
+/** What Polly says as the moment on screen begins, or null to stay quiet. */
+export function lineFor(view: ClientView, landings: Landings): HostLine | null {
+  switch (view.stage) {
+    case "prophecy":
+      return { text: pick(view, "prophecy"), at: 0.6, mood: "sly" };
+    case "opening":
+    case "finale": {
+      const beat = view.beats.at(-1);
+      return beat ? beatLine(view, beat, landings) : null;
+    }
+    case "intro":
+      return view.intro ? { text: introLine(view, view.intro), at: 0.9 } : null;
+    case "board": {
+      const leaders = view.players.filter((p) => p.role === "player" && p.rank === 1);
+      if (leaders.length !== 1 || leaders[0].score <= 0) return { text: pick(view, "scores"), at: 0.6 };
+      return { text: aliasLine("leads", MEMBERS[leaders[0].avatar % MEMBERS.length].name), at: 0.8, mood: "point" };
+    }
+    case "done":
+      return { text: pick(view, "done"), at: 1, mood: "wave" };
+    case "play": {
+      const r = view.round;
+      if (!r) return null;
+      if (r.step === "reveal") {
+        const beat = r.beats.at(-1);
+        return beat ? beatLine(view, beat, landings) : null;
+      }
+      const read = (text: string): HostLine => ({ text: aloud(text), at: 0.4, onScreen: true });
+      switch (r.kind) {
+        case "fib":
+          if (r.step === "write") return read(r.prompt);
+          return { text: pick(view, r.step === "pick" ? "fib.pick" : "fib.rat"), at: 0.5, mood: "sly" };
+        case "read":
+          return read(r.prompt);
+        case "trust":
+          return r.step === "trust" ? { text: categoryAloud(r.category), at: 0.3, onScreen: true } : read(r.question ?? "");
+        case "dilemma":
+          return { text: pick(view, "dilemma.choose"), at: 0.5, mood: "sly" };
+        case "memo":
+          return r.step === "write" ? { text: pick(view, "memo.write"), at: 0.6, mood: "sly" } : { text: memoAloud(r.question ?? ""), at: 0.4, onScreen: true };
+        case "face":
+          if (r.step === "write") return read(r.prompt);
+          return { text: pick(view, r.step === "vote" ? "face.vote" : "face.guess"), at: 0.5, mood: "sly" };
+        case "doors":
+          return { text: pick(view, `doors.${r.door + 1}` as LineKey), at: 0.3, mood: "sly" };
+        case "sort":
+          return { text: pick(view, "sort.go"), at: 0.2, mood: "win" };
+      }
+    }
+  }
+  return null;
+}
+
+/** Said when a long clock is nearly out. */
+export function hurryLine(view: ClientView): HostLine {
+  return { text: pick(view, "hurry", view.seq), at: 0, mood: "shock" };
+}
+
+export function welcomeLine(view: ClientView): HostLine {
+  return { text: pick(view, "welcome"), at: 0.2, mood: "wave" };
+}
+
+export function joinLine(avatar: number): HostLine {
+  return { text: script.cast.join[avatar % script.cast.join.length], at: 0.1, mood: "wave" };
+}
+
+/** Every line in the script, for the recorder. */
+export function scriptedLines(): string[] {
+  const casts = (["doomed", "leads", "odd", "author", "rat", "wins"] as const).flatMap((key) => MEMBERS.map((m) => aliasLine(key, m.name)));
+  return [...Object.values(script.lines).flat(), ...script.cast.join, ...casts];
+}

@@ -19,12 +19,16 @@ import type { ClientView } from "@/game/types";
 import { Splash } from "@/components/ui";
 import { Audience } from "./Audience";
 import { DilemmaScreen } from "./Dilemma";
+import { DoorsScreen } from "./Doors";
+import { FaceScreen } from "./Face";
 import { FibScreen } from "./Fib";
 import { Join, type JoinHow } from "./Join";
 import { Lobby, Prophecy } from "./Lobby";
+import { MemoScreen } from "./Memo";
 import { needsInput, playerById, useScrollTop, type ScreenProps } from "./parts";
 import { ReadScreen } from "./Read";
 import { Frame, Shell, type Notice } from "./Shell";
+import { SortScreen } from "./Sort";
 import { TrustScreen } from "./Trust";
 import { Watch } from "./Watch";
 import "./play.css";
@@ -83,6 +87,14 @@ function PlayerScreen(props: ScreenProps) {
         return <TrustScreen {...props} />;
       case "dilemma":
         return <DilemmaScreen {...props} />;
+      case "memo":
+        return <MemoScreen {...props} />;
+      case "face":
+        return <FaceScreen {...props} />;
+      case "doors":
+        return <DoorsScreen {...props} />;
+      case "sort":
+        return <SortScreen {...props} />;
     }
   }
   return <Watch {...props} />;

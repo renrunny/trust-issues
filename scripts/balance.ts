@@ -11,7 +11,11 @@
  * The bots: "random" taps at random. "abstain" never answers. "skilled" spots
  * the true answer 60% of the time, knows 70% of the trivia and bets on itself.
  * "truthonly" only has the truth-spotting. "selfbet" always bets on its own
- * brain. "snatch" always backstabs. "nolie" never writes a lie.
+ * brain. "snatch" always backstabs. "nolie" never writes a lie. "stayer" always
+ * opens one more door and "runner" always leaves at the first. "masher" hits
+ * the same pile every time in the sorting race, and "sorter" gets 85% right.
+ *
+ *   npm run balance -- 200 1/4     (the first quarter of the lines, to run four at once)
  */
 import { joinRoom, newGame, reduce } from "@/game/engine";
 import { seededRng } from "@/game/rng";
@@ -22,7 +26,7 @@ import { PACKS } from "../content/packs.generated";
 import { hostMove, makePick, playerMove } from "../tests/bot";
 
 const content = mergePacks(PACKS as never);
-type Strat = "random" | "abstain" | "skilled" | "selfbet" | "snatch" | "nolie" | "truthonly";
+type Strat = "random" | "abstain" | "skilled" | "selfbet" | "snatch" | "nolie" | "truthonly" | "stayer" | "runner" | "masher" | "sorter";
 
 function move(strat: Strat, view: ClientView, s: GameState, id: PlayerId, rand: () => number): Action | null {
   const pick = makePick(rand);
@@ -38,6 +42,12 @@ function move(strat: Strat, view: ClientView, s: GameState, id: PlayerId, rand: 
     }
     if (strat === "skilled" && base.type === "answer" && r.kind === "trust" && rand() < 0.7) return { ...base, choice: r.q.answer };
     if (strat === "skilled" && base.type === "trust") return { ...base, target: id };
+  }
+  if (base.type === "door" && (strat === "stayer" || strat === "runner")) return { ...base, choice: strat === "stayer" ? "stay" : "run" };
+  if (base.type === "sort" && strat === "masher") return { ...base, answers: base.answers.map(() => 0) };
+  if (base.type === "sort" && strat === "sorter" && r?.kind === "sort") {
+    const done = r.answers[id] ?? [];
+    return { ...base, answers: base.answers.map((_, i) => done[i] ?? (rand() < 0.85 ? r.q.items[i].side : 1 - r.q.items[i].side)) };
   }
   if (strat === "selfbet" && base.type === "trust") return { ...base, target: id };
   if (strat === "snatch" && base.type === "dilemma" && r?.kind === "dilemma") {
@@ -110,7 +120,11 @@ function play(strats: Strat[], length: "short" | "full", seed: number) {
 
 const GAMES = Number(process.argv[2]) || 700;
 
+const [part, parts] = (process.argv[3] ?? "1/1").split("/").map(Number);
+let studyNo = 0;
+
 function study(label: string, strats: Strat[], length: "short" | "full", games = GAMES) {
+  if (studyNo++ % parts !== part - 1) return;
   const n = strats.length;
   const wins = new Array(n).fill(0);
   const sum = new Array(n).fill(0);
@@ -165,6 +179,10 @@ study("seat 1 never answers", ["abstain", ...R(4)], "full");
 study("seat 1 never writes a lie", ["nolie", ...R(4)], "full");
 study("seat 1 always bets on itself", ["selfbet", ...R(4)], "full");
 study("seat 1 always backstabs", ["snatch", ...R(4)], "full");
+study("seat 1 always opens one more door", ["stayer", ...R(4)], "full");
+study("seat 1 always runs at the first door", ["runner", ...R(4)], "full");
+study("seat 1 mashes one pile in the race", ["masher", ...R(4)], "full");
+study("seat 1 sorts well", ["sorter", ...R(4)], "full");
 study("everyone always backstabs", new Array(5).fill("snatch"), "full");
 study("seat 1 is good at spotting the truth", ["truthonly", ...R(4)], "full");
 study("seat 1 is good at everything", ["skilled", ...R(4)], "full");

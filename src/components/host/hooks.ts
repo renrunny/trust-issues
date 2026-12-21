@@ -3,9 +3,10 @@
 /** Browser plumbing for the TV: page class, wake lock, fullscreen, host actions and sound cues. */
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { play, type Cue } from "@/client/sound";
+import { cue as play } from "@/client/show-audio";
+import type { Cue } from "@/client/sound";
 import type { Countdown, Outgoing, SendResult } from "@/client/useRoom";
-import { RELAXED_FACTOR, TIMERS } from "@/game/constants";
+import { isInputStep } from "@/game/pacing";
 import type { Beat, ClientView } from "@/game/types";
 
 /* ------------------------------------------------------------------ */
@@ -146,12 +147,6 @@ export function useHostActions(send: (action: Outgoing) => Promise<SendResult>):
 /* What the room is doing                                              */
 /* ------------------------------------------------------------------ */
 
-/** True while the room waits for phones (the clock runs and the host can skip). */
-export function isInputStep(view: ClientView): boolean {
-  if (view.stage === "prophecy") return true;
-  return view.stage === "play" && !!view.round && view.round.step !== "reveal";
-}
-
 /** True when the host's Next button does something. */
 export function nextAllowed(view: ClientView): boolean {
   switch (view.stage) {
@@ -181,22 +176,6 @@ export function finishedIds(view: ClientView): string[] {
   return [];
 }
 
-/** Full length in seconds of the step whose clock is running, for the countdown ring. */
-export function stepSeconds(view: ClientView): number | null {
-  const factor = view.settings.pace === "relaxed" ? RELAXED_FACTOR : 1;
-  let base: number | null = null;
-  if (view.stage === "prophecy") base = TIMERS.prophecy;
-  else if (view.stage === "intro") base = TIMERS.introAuto;
-  else if (view.stage === "play" && view.round) {
-    const r = view.round;
-    if (r.kind === "fib") base = r.step === "write" ? TIMERS.write : r.step === "pick" ? TIMERS.pick : r.step === "ratVote" ? TIMERS.ratVote : null;
-    else if (r.kind === "read") base = r.step === "answer" ? (r.sub === "scale" ? TIMERS.scale : TIMERS.read) : null;
-    else if (r.kind === "trust") base = r.step === "trust" ? TIMERS.trust : r.step === "answer" ? TIMERS.answer : null;
-    else base = r.step === "choose" ? TIMERS.dilemma : null;
-  }
-  return base === null ? null : base * factor;
-}
-
 /* ------------------------------------------------------------------ */
 /* Sound                                                               */
 /* ------------------------------------------------------------------ */
@@ -215,6 +194,12 @@ export const BEAT_TIMING = {
   doomStamp: 1.0,
   ratName: 1.2,
   ratStamp: 2.0,
+  memoName: 1.5,
+  memoStamp: 2.4,
+  faceName: 1.4,
+  faceStamp: 2.3,
+  doorRoll: 0.8,
+  doorResult: 2.5,
   drumRoll: 1.05,
   verdicts: 2.6,
 } as const;
@@ -260,6 +245,31 @@ function cuesFor(view: ClientView): Array<[Cue, number]> {
         ["drum", 0],
         [beat.caught ? "truth" : "lie", T.ratStamp],
       ];
+    case "memoReveal":
+      return [
+        ["drum", 0],
+        [beat.fooled.length > beat.spotted.length ? "lie" : "truth", T.memoStamp],
+      ];
+    case "faceTop":
+      return [["laugh", 0.6]];
+    case "faceUnmask":
+      return [
+        ["drum", 0],
+        ["award", T.faceName],
+      ];
+    case "faceSilence":
+      return [["crickets", 0]];
+    case "doorsTurn":
+      // Nobody left to roll for: just the sound of running feet.
+      return beat.stayed.length
+        ? [
+            ["door", 0],
+            ["drum", T.doorRoll],
+            [beat.alarm ? "alarm" : "safe", T.doorResult],
+          ]
+        : [["door", 0]];
+    case "sortResult":
+      return [["score", 0.3]];
     case "dilemmaOutcome":
       return [[beat.losers.length ? "ouch" : "reveal", 0]];
     case "scores":

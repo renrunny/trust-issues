@@ -5,7 +5,9 @@
 import { POINTS } from "@/game/constants";
 import type { Beat, FibView, RoundView } from "@/game/types";
 import { BlankPrompt, cx, fmt } from "@/components/ui";
-import { after, Face, Letter, Mini, Name, Names, PhoneCue, plural, sizeFor, Stamp, TimedHead, useTv, vars } from "./bits";
+import { Rat } from "@/components/cast/Rat";
+import { Polly } from "@/components/cast/Polly";
+import { Actor, after, Letter, Mini, Name, Names, PhoneCue, plural, sizeFor, Stamp, TimedHead, useLater, useTv, vars } from "./bits";
 import { BEAT_TIMING } from "./hooks";
 import { Scores } from "./Scores";
 
@@ -92,14 +94,16 @@ function RatVote({ round }: { round: FibRoundView }) {
     <div className="flex flex-1 flex-col gap-4">
       <TimedHead>
         <p className="tv-eyebrow" style={{ color: "var(--color-coral)" }}>
-          <span aria-hidden>🐀 </span>One of you saw the real answer
+          One of you saw the real answer
         </p>
-        <h1 className="font-display mt-2 text-[6rem] font-extrabold">Who was the Rat?</h1>
+        <h1 className="font-display mt-2 flex items-center gap-5 text-[5.6rem] font-extrabold">
+          <Rat style={{ fontSize: "7rem" }} /> Who was the Rat?
+        </h1>
       </TimedHead>
       <ul className="my-auto flex flex-wrap items-start justify-center gap-x-8 gap-y-4" aria-label="Suspects">
         {suspects.map((id, i) => (
           <li key={id} className="animate-pop stagger" style={vars({ "--i": i })}>
-            <Face id={id} size={many ? 2.4 : 3.4} nameSize={many ? 1.3 : 1.7} />
+            <Actor id={id} mood="sly" flip={i % 2 === 1} size={many ? 5 : 8} nameSize={many ? 1.3 : 1.7} />
           </li>
         ))}
       </ul>
@@ -118,17 +122,23 @@ function RatVote({ round }: { round: FibRoundView }) {
 /* Reveal beats                                                        */
 /* ------------------------------------------------------------------ */
 
+/** How big a row of characters can be before it crowds the scene. */
+function crowdSize(n: number): number {
+  return n <= 2 ? 9.5 : n <= 4 ? 7.6 : n <= 6 ? 5.6 : 4.4;
+}
+
 function LieBeat({ beat, mult }: { beat: BeatOf<"fibLie">; mult: number }) {
   const T = BEAT_TIMING;
   const n = beat.pickers.length;
-  const faces = n > 6 ? 2.1 : n > 4 ? 2.5 : 3;
+  // They walk on pleased with themselves. Then the stamp lands.
+  const exposed = useLater(T.lieStamp + 0.15);
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
       {/* The stamp bites the edge of the card, never the words. */}
       <div className="flex items-center justify-center">
         <p
-          className="card animate-pop py-5 pr-14 pl-10 font-extrabold text-balance"
-          style={{ fontSize: sizeFor(beat.text.length, [[14, 5], [18, 4], [22, 3.3]], 3), lineHeight: 1.08, maxWidth: "54rem" }}
+          className="card animate-pop py-4 pr-14 pl-10 font-extrabold text-balance"
+          style={{ fontSize: sizeFor(beat.text.length, [[14, 4.6], [18, 3.8], [22, 3.2]], 2.8), lineHeight: 1.08, maxWidth: "54rem" }}
         >
           {beat.text}
         </p>
@@ -137,46 +147,59 @@ function LieBeat({ beat, mult }: { beat: BeatOf<"fibLie">; mult: number }) {
         </Stamp>
       </div>
 
-      <div className="flex flex-col items-center gap-2">
-        <ul className="flex flex-wrap items-start justify-center gap-x-6 gap-y-2">
-          {beat.pickers.map((id, i) => (
-            <li key={id} className="animate-slide-in" style={after(T.liePickers + i * 0.12)}>
-              <Face id={id} size={faces} />
-            </li>
-          ))}
-        </ul>
-        <p className="animate-fade text-coral text-[1.8rem] font-extrabold" style={after(T.liePickers)}>
-          {n === 1 ? "fell for it" : `${n} fell for it`}
-        </p>
-      </div>
+      <div className="flex w-full items-end justify-center gap-x-12">
+        <div className="flex min-w-0 flex-col items-center gap-1">
+          <ul className="flex flex-wrap items-end justify-center gap-x-3 gap-y-1">
+            {beat.pickers.map((id, i) => (
+              <li key={id} className="animate-slide-in" style={after(T.liePickers + i * 0.12)}>
+                <Actor id={id} mood={exposed ? (i % 2 ? "sad" : "shock") : "happy"} size={crowdSize(n)} nameSize={n > 6 ? 1.25 : 1.5} />
+              </li>
+            ))}
+          </ul>
+          <p className="animate-fade text-coral text-[1.8rem] leading-tight font-extrabold" style={after(T.lieStamp + 0.2)}>
+            {n === 1 ? "fell for it" : `${n} fell for it`}
+          </p>
+        </div>
 
-      <p className="animate-rise flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[2.1rem] font-bold" style={after(T.lieAuthor)}>
-        {beat.house ? (
-          <span>
-            <span aria-hidden>🏠 </span>A house lie. Nobody gets paid.
-          </span>
-        ) : (
-          <>
-            <span className="inline-flex items-center gap-3">
-              {beat.authors.map((id) => (
-                <Mini key={id} id={id} size={1.5} />
-              ))}
-              <span>
-                A lie by <Names ids={beat.authors} className="text-gold" />
+        <div className="animate-rise flex shrink-0 flex-col items-center gap-1" style={after(T.lieAuthor)}>
+          {beat.house ? (
+            <>
+              <Polly mood="sly" reading="lie" style={{ fontSize: "9.5rem" }} />
+              <p className="text-[1.6rem] leading-tight font-extrabold">One of my own</p>
+              <p className="text-mute text-[1.5rem] leading-tight font-bold">Nobody gets paid</p>
+            </>
+          ) : (
+            <>
+              <span className="flex items-end gap-1">
+                {beat.authors.map((id) => {
+                  const borrowed = beat.borrowed?.includes(id);
+                  const pts = (POINTS.fibFool * (borrowed ? POINTS.borrowedShare : 1) * n + POINTS.fibLike * beat.likes) * mult;
+                  return (
+                    <Actor
+                      key={id}
+                      id={id}
+                      mood={borrowed ? "sly" : "win"}
+                      size={beat.authors.length > 2 ? 5.6 : 9.5}
+                      nameSize={beat.authors.length > 2 ? 1.3 : 1.9}
+                      note={
+                        <span className="text-[1.6rem] leading-tight font-extrabold">
+                          {borrowed ? "borrowed it" : "wrote it"} <span className="font-display text-mint">+{fmt(pts)}</span>
+                        </span>
+                      }
+                    />
+                  );
+                })}
               </span>
-            </span>
-            <span className="pill text-[1.5rem]">
-              Fooled {n}
-              <span className="font-display text-mint font-extrabold">+{fmt(POINTS.fibFool * mult)} each</span>
-            </span>
-            {beat.likes > 0 && (
-              <span className="pill text-[1.5rem]">
-                {beat.likes} ♥<span className="font-display text-mint font-extrabold">+{fmt(POINTS.fibLike * mult)} each</span>
-              </span>
-            )}
-          </>
-        )}
-      </p>
+              {beat.likes > 0 && (
+                <p className="text-coral text-[1.4rem] leading-tight font-extrabold">
+                  <span aria-hidden>♥ </span>
+                  {plural(beat.likes, "heart")} included
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -184,9 +207,8 @@ function LieBeat({ beat, mult }: { beat: BeatOf<"fibLie">; mult: number }) {
 function TruthBeat({ beat, round }: { beat: BeatOf<"fibTruth">; round: FibRoundView }) {
   const T = BEAT_TIMING;
   const n = beat.pickers.length;
-  const faces = n > 6 ? 2.1 : n > 4 ? 2.5 : 3;
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
+    <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
       <p className="tv-eyebrow animate-fade">The real answer</p>
       <h1
         className="font-display animate-rise font-extrabold text-pretty"
@@ -198,33 +220,34 @@ function TruthBeat({ beat, round }: { beat: BeatOf<"fibTruth">; round: FibRoundV
         ✓ True
       </Stamp>
 
-      <div className="animate-rise flex flex-col items-center gap-2" style={after(T.truthStamp + 0.4)}>
-        {n === 0 ? (
-          <p className="font-display text-coral text-[2.8rem] font-extrabold">Nobody found it!</p>
-        ) : (
-          <>
-            <ul className="flex flex-wrap items-start justify-center gap-x-6 gap-y-2">
-              {beat.pickers.map((id) => (
-                <li key={id}>
-                  <Face id={id} size={faces} ring="var(--color-mint)" />
-                </li>
-              ))}
-            </ul>
-            <p className="text-mint text-[1.8rem] font-extrabold">
-              found the truth <span className="font-display">+{fmt(POINTS.fibTruth * round.mult)}</span>
-            </p>
-          </>
+      <div className="flex w-full items-center justify-center gap-10">
+        <div className="animate-rise flex min-w-0 flex-col items-center gap-1" style={after(T.truthStamp + 0.4)}>
+          {n === 0 ? (
+            <>
+              <Polly mood="win" reading="lie" style={{ fontSize: "8rem" }} />
+              <p className="font-display text-coral text-[2.4rem] leading-tight font-extrabold whitespace-nowrap">Nobody found it!</p>
+            </>
+          ) : (
+            <>
+              <ul className="flex flex-wrap items-end justify-center gap-x-3 gap-y-1">
+                {beat.pickers.map((id) => (
+                  <li key={id}>
+                    <Actor id={id} mood="win" size={Math.min(8, crowdSize(n))} nameSize={n > 6 ? 1.25 : 1.5} />
+                  </li>
+                ))}
+              </ul>
+              <p className="text-mint text-[1.8rem] leading-tight font-extrabold">
+                found the truth <span className="font-display">+{fmt(POINTS.fibTruth * round.mult)}</span>
+              </p>
+            </>
+          )}
+        </div>
+        {beat.note && (
+          <p className="card animate-fade max-w-[30rem] min-w-[20rem] flex-1 p-5 text-left text-[1.7rem] leading-snug font-bold text-pretty" style={after(T.truthStamp + 0.9)}>
+            {beat.note}
+          </p>
         )}
       </div>
-
-      {beat.note && (
-        <p className="animate-fade text-mute max-w-[58rem] text-[1.7rem] leading-snug italic text-balance" style={after(T.truthStamp + 0.9)}>
-          <span aria-hidden className="not-italic">
-            🎙️{" "}
-          </span>
-          {beat.note}
-        </p>
-      )}
     </div>
   );
 }
@@ -257,7 +280,7 @@ function LeftBeat({ beat }: { beat: BeatOf<"fibLeft"> }) {
             </span>
             <span className="flex shrink-0 items-center gap-2">
               {item.authors.map((id) => (
-                <Mini key={id} id={id} size={dense ? 1.1 : 1.35} />
+                <Mini key={id} id={id} size={dense ? 1.1 : 1.35} mood="sad" />
               ))}
               {dense && (
                 <span className="max-w-[10rem] truncate text-[1.25rem] font-bold">
@@ -280,10 +303,8 @@ function LeftBeat({ beat }: { beat: BeatOf<"fibLeft"> }) {
 function RatAlertBeat() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center" role="alert">
-      <p className="animate-wobble text-[8rem] leading-none" aria-hidden>
-        🐀
-      </p>
-      <h1 className="font-display animate-pop text-[7.5rem] font-extrabold">
+      <Rat className="animate-drop" style={{ fontSize: "13rem" }} />
+      <h1 className="font-display animate-pop text-[6.6rem] font-extrabold">
         There was a <span className="text-coral">RAT.</span>
       </h1>
       <p className="animate-rise text-[2.7rem] font-bold text-balance" style={after(0.5)}>
@@ -299,14 +320,15 @@ function RatAlertBeat() {
 function RatRevealBeat({ beat, mult }: { beat: BeatOf<"ratReveal">; mult: number }) {
   const T = BEAT_TIMING;
   const voters = Object.keys(beat.votes);
+  const stamped = useLater(T.ratStamp + 0.1);
   return (
     <div className="grid flex-1 grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] items-center gap-8">
       <div className="flex flex-col items-center gap-2 text-center">
         <p className="font-display animate-drop text-[3.2rem] leading-tight font-extrabold whitespace-nowrap">
-          <span aria-hidden>🐀 </span>The Rat was…
+          The Rat was…
         </p>
         <div className="animate-pop" style={after(T.ratName)}>
-          <Face id={beat.ratId} size={3.8} nameSize={3.2} ring={beat.caught ? "var(--color-mint)" : "var(--color-coral)"} />
+          <Actor id={beat.ratId} size={13} nameSize={3} mood={!stamped ? "sly" : beat.caught ? "shock" : "win"} />
         </div>
         <Stamp tone={beat.caught ? "mint" : "coral"} at={T.ratStamp} size={3} tilt="-5deg" className="relative">
           {beat.caught ? "Caught" : "Escaped"}
@@ -331,7 +353,7 @@ function RatRevealBeat({ beat, mult }: { beat: BeatOf<"ratReveal">; mult: number
           ) : (
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-[1.8rem] font-bold">
               {beat.accusers.map((id) => (
-                <Mini key={id} id={id} size={1.5} ring="var(--color-mint)" />
+                <Mini key={id} id={id} size={1.5} mood="happy" ring="var(--color-mint)" />
               ))}
               <span>
                 <Names ids={beat.accusers} />

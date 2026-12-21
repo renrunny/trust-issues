@@ -18,6 +18,7 @@
     "e2e": "tsx e2e/play.ts",
     "smoke": "tsx e2e/live.ts",
     "balance": "tsx scripts/balance.ts",
+    "length": "tsx scripts/length.ts",
     "check": "npm run lint && npm run typecheck && npm test && npm run build"
   },
   "dependencies": {

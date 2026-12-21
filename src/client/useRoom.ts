@@ -16,6 +16,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isInputStep } from "@/game/pacing";
 import type { Action, ClientView } from "@/game/types";
 import { fetchView, sendAction, type RealtimeConfig, type Session } from "./api";
 
@@ -71,11 +72,32 @@ const NEEDS_SEQ = new Set<Action["type"]>([
   "trust",
   "answer",
   "dilemma",
+  "borrow",
+  "memo",
+  "memoVote",
+  "joke",
+  "faceVote",
+  "faceGuess",
+  "door",
+  "sort",
 ]);
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-export function useRoom(code: string, session: Session | null): RoomHandle {
+/**
+ * How long the TV may hold a moment past its clock while the host finishes a
+ * sentence. Must stay under the server's idea of "the TV was away" (see the
+ * tick action in game/engine.ts), or the moment would be played again.
+ */
+const MAX_HOLD_MS = 3500;
+
+/**
+ * Keeps one screen in step with the room.
+ *
+ * `talking` is asked before a watched moment is turned over: while it returns
+ * true, the TV waits a little rather than cutting the host off.
+ */
+export function useRoom(code: string, session: Session | null, talking?: () => boolean): RoomHandle {
   const [view, setView] = useState<ClientView | null>(null);
   const [phase, setPhase] = useState<RoomPhase>("loading");
   const [online, setOnline] = useState(true);
@@ -293,13 +315,14 @@ export function useRoom(code: string, session: Session | null): RoomHandle {
   );
 
   // When the clock runs out, tell the server. Whoever gets there first wins;
-  // the server checks the time itself and ignores everyone else.
+  // the server checks the time itself and ignores everyone else. Moments that
+  // are only watched are turned over by the TV alone, so phones leave them be.
   const seq = view?.seq;
   const deadline = view?.deadline;
   const isHost = session?.who === "host";
-  const signedIn = session !== null;
+  const mayTick = session !== null && (isHost || (view !== null && isInputStep(view)));
   useEffect(() => {
-    if (!signedIn || seq === undefined || deadline === null || deadline === undefined) return;
+    if (!mayTick || seq === undefined || deadline === null || deadline === undefined) return;
     // The TV asks first; phones follow a moment later in case the TV is asleep.
     const jitter = isHost ? 0 : 400 + Math.random() * 1200;
     let timer: ReturnType<typeof setTimeout>;
@@ -315,6 +338,10 @@ export function useRoom(code: string, session: Session | null): RoomHandle {
             arm(left + jitter);
             return;
           }
+          if (left > -MAX_HOLD_MS && !isInputStep(current) && talking?.()) {
+            arm(200);
+            return;
+          }
           void send({ type: "tick" }).then(() => {
             if (!stopped) arm(2000 + Math.random() * 1500);
           });
@@ -327,7 +354,7 @@ export function useRoom(code: string, session: Session | null): RoomHandle {
       stopped = true;
       clearTimeout(timer);
     };
-  }, [seq, deadline, isHost, signedIn, send, serverNow]);
+  }, [seq, deadline, isHost, mayTick, send, serverNow, talking]);
 
   const refreshNow = useCallback(() => refresh(), [refresh]);
 

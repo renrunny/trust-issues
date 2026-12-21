@@ -3,7 +3,8 @@
 /** Lobby and prophecy: the two screens before the show starts. */
 
 import { MIN_PLAYERS } from "@/game/constants";
-import { Avatar, PlayerTag } from "@/components/ui";
+import { Character, memberOf } from "@/components/cast/Character";
+import { PlayerTag } from "@/components/ui";
 import {
   ChoiceGrid,
   Chose,
@@ -31,8 +32,13 @@ export function Lobby({ room, view, me }: ScreenProps) {
     <>
       <section className="animate-rise flex flex-col items-center gap-3 pt-2 text-center">
         <h1 className="font-display text-4xl font-extrabold [overflow-wrap:anywhere]">You&apos;re in, {me.name}.</h1>
-        {/* Keyed on the avatar so a new look pops in. */}
-        <Avatar key={me.avatar} index={me.avatar} className="animate-pop my-2 text-[4.5rem]" />
+        {/* Keyed on the character so a new one pops in. */}
+        <div key={me.avatar} className="animate-pop flex flex-col items-center">
+          <Character index={me.avatar} mood="wave" style={{ fontSize: "10rem" }} />
+          <p className="text-mute text-lg">
+            Tonight you are <strong className="font-display text-gold text-xl font-extrabold">{memberOf(me.avatar).name}</strong>.
+          </p>
+        </div>
         <button
           type="button"
           data-testid="avatar-change"
@@ -42,7 +48,7 @@ export function Lobby({ room, view, me }: ScreenProps) {
           aria-busy={changing || undefined}
         >
           {changing ? <Spinner /> : <span aria-hidden>🎲</span>}
-          Change my look
+          Be someone else
         </button>
         {s.error && <ErrorNote>{s.error.message}</ErrorNote>}
       </section>

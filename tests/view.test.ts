@@ -117,11 +117,61 @@ function assertNoLeaks(sim: Sim): void {
       expect(json, at).not.toContain('"choices"');
     }
 
+    if (s.stage === "play" && r?.kind === "memo") {
+      const v = view.round?.kind === "memo" ? view.round : undefined;
+      const isOdd = r.oddId === who;
+      const revealed = view.round?.beats.some((b) => b.t === "memoReveal") ?? false;
+      if (r.step === "write") {
+        // Nobody can tell that there are two questions, least of all the one holding the wrong one.
+        expect(json, at).not.toContain('"odd"');
+        expect(json.includes(r.oddQuestion), at).toBe(isOdd);
+        expect(json.includes(r.question), at).toBe(!!v?.my && !isOdd);
+        expect(json, at).not.toContain('"answers"');
+      } else if (!revealed) {
+        expect(v?.question, at).toBe(r.question);
+        expect(!!v?.my?.odd, at).toBe(isOdd);
+        expect(json.includes(r.oddQuestion), at).toBe(isOdd);
+        expect(json, at).not.toContain('"oddId"');
+      }
+      if (r.step === "vote") expect(json, at).not.toContain('"votes"');
+    }
+
+    if (s.stage === "play" && r?.kind === "face") {
+      const v = view.round?.kind === "face" ? view.round : undefined;
+      const unmasked = view.round?.beats.some((b) => b.t === "faceUnmask") ?? false;
+      if (r.step === "write") for (const [author, joke] of Object.entries(r.jokes)) if (author !== who) expect(json, at).not.toContain(joke);
+      if (r.step === "vote") expect(json, at).not.toContain('"voters"');
+      if (!unmasked) {
+        expect(json, at).not.toContain('"authors"');
+        expect(json, at).not.toContain('"guesses"');
+        const top = r.options.find((o) => o.id === r.topId);
+        expect(!!v?.my?.author, at).toBe(!!top && top.authors.includes(who));
+      }
+      for (const o of v?.options ?? []) expect(!!o.mine, at).toBe(r.options.find((x) => x.id === o.id)!.authors.includes(who));
+    }
+
+    if (s.stage === "play" && r?.kind === "doors" && r.step === "choose") {
+      expect(json, at).not.toContain('"choices"');
+      const my = view.round?.kind === "doors" ? view.round.my : undefined;
+      expect(my?.choice, at).toBe(r.choices[who]);
+    }
+
+    if (s.stage === "play" && r?.kind === "sort" && r.step === "sort") {
+      // What to sort is on the phones only, and which pile it belongs in is nowhere.
+      expect(json, at).not.toContain('"side"');
+      const my = view.round?.kind === "sort" ? view.round.my : undefined;
+      expect(!!my?.items, at).toBe(who !== "host" && who !== "guest");
+      expect(json.includes(r.q.items[0].text), at).toBe(!!my?.items);
+    }
+
     if (s.stage === "intro") {
       // The title card gives nothing away about the question to come.
       expect(view.round, at).toBeNull();
       if (r?.kind === "fib") expect(json.toUpperCase(), at).not.toContain(r.q.truth.toUpperCase());
       if (r?.kind === "trust") expect(json, at).not.toContain(r.q.question);
+      if (r?.kind === "memo") for (const q of [r.question, r.oddQuestion]) expect(json, at).not.toContain(q);
+      if (r?.kind === "face") expect(json, at).not.toContain(r.q.prompt);
+      if (r?.kind === "sort") expect(json, at).not.toContain(r.q.items[0].text);
     }
 
     if (s.stage === "prophecy") {
@@ -132,8 +182,9 @@ function assertNoLeaks(sim: Sim): void {
 
     // Reveals are never ahead of the host: a view holds exactly the beats shown so far.
     if (s.stage === "play" && r) {
-      const revealing = r.step === "reveal" || (r.kind === "fib" && r.step === "ratVote");
-      expect(view.round!.beats, at).toEqual(revealing ? r.beats.slice(0, s.beat + 1) : []);
+      // Some games go back to the phones between reveals; what was shown stays shown.
+      const midway = (r.kind === "fib" && r.step === "ratVote") || (r.kind === "face" && r.step === "guess") || r.kind === "doors";
+      expect(view.round!.beats, at).toEqual(r.step === "reveal" || midway ? r.beats.slice(0, s.beat + 1) : []);
     }
     if (s.stage === "opening" || s.stage === "finale") {
       expect(view.beats, at).toEqual(s.stageBeats.slice(0, s.beat + 1));
@@ -145,7 +196,7 @@ function assertNoLeaks(sim: Sim): void {
     // screen or of one still to come. Ids often name their own answer.
     if (s.stage !== "lobby" && s.stage !== "finale" && s.stage !== "done") {
       for (const it of s.playlist.slice(Math.max(0, s.index))) {
-        if (it.kind === "fib" || it.kind === "trust" || it.kind === "read") expect(json, at).not.toContain(`"${it.q.id}"`);
+        if ("q" in it) expect(json, at).not.toContain(`"${it.q.id}"`);
       }
     }
   }
@@ -195,6 +246,28 @@ function playCheckingEverything(sim: Sim): number {
       } else if (r.kind === "dilemma") {
         const id = r.participants.find((p) => r.choices[p] === undefined)!;
         sim.do(as(id), { type: "dilemma", seq, choice: r.sub === "pot" ? "snatch" : r.sub === "unique" ? "2" : "home" });
+      } else if (r.kind === "memo" && r.step === "write") {
+        const id = r.participants.find((p) => r.answers[p] === undefined)!;
+        sim.do(as(id), { type: "memo", seq, text: `Memo answer of ${id}` });
+      } else if (r.kind === "memo") {
+        const id = r.participants.find((p) => !r.votes[p])!;
+        sim.do(as(id), { type: "memoVote", seq, target: r.participants.find((p) => p !== id)! });
+      } else if (r.kind === "face" && r.step === "write") {
+        const id = r.participants.find((p) => r.jokes[p] === undefined)!;
+        sim.do(as(id), { type: "joke", seq, text: `Secret joke of ${id}` });
+      } else if (r.kind === "face" && r.step === "vote") {
+        const id = r.participants.find((p) => !r.votes[p])!;
+        sim.do(as(id), { type: "faceVote", seq, option: r.options.find((o) => !o.authors.includes(id))!.id });
+      } else if (r.kind === "face") {
+        const id = r.participants.find((p) => !r.guesses[p])!;
+        sim.do(as(id), { type: "faceGuess", seq, target: r.participants.find((p) => p !== id)! });
+      } else if (r.kind === "doors") {
+        const id = r.inside.find((p) => r.choices[p] === undefined)!;
+        sim.do(as(id), { type: "door", seq, choice: r.door > 1 && id === r.inside[0] ? "run" : "stay" });
+      } else if (r.kind === "sort") {
+        const id = r.participants.find((p) => (r.answers[p]?.length ?? 0) < r.q.items.length)!;
+        const so = r.answers[id] ?? [];
+        sim.do(as(id), { type: "sort", seq, answers: [...so, ...r.q.items.slice(so.length, so.length + 4).map((_, i) => (i % 2) as 0 | 1)] });
       }
     } else {
       sim.next();
@@ -232,7 +305,7 @@ describe("views never leak secrets", () => {
 describe("the host screen's memory of used questions", () => {
   type Items = GameState["playlist"];
   const hostUsed = (sim: Sim) => buildView(sim.state, { kind: "host" }, { version: 1, now: sim.now, presence: sim.allPresent() }).used ?? [];
-  const idsOf = (items: Items) => items.flatMap((it) => (it.kind === "fib" || it.kind === "trust" || it.kind === "read" ? [it.q.id] : []));
+  const idsOf = (items: Items) => items.flatMap((it) => ("q" in it ? [it.q.id] : []));
 
   it("learns a question's id only once that question is over", () => {
     const sim = new Sim(4, { seed: 2, settings: { length: "short", prophecy: false } });
@@ -274,9 +347,8 @@ describe("the host screen's memory of used questions", () => {
 
 describe("what each screen does see", () => {
   function atPick() {
-    const sim = new Sim(4, { seed: 3, settings: { prophecy: false } });
-    sim.toFirstIntro();
-    sim.next();
+    const sim = new Sim(4, { seed: 3 });
+    sim.openOnly("fib");
     sim.answerAll();
     return sim;
   }
@@ -316,10 +388,7 @@ describe("what each screen does see", () => {
       sim.toFirstIntro();
       const idx = sim.state.playlist.findIndex((it) => it.kind === "fib" && it.rat);
       if (idx < 0) continue;
-      while (sim.state.index < idx || sim.state.stage !== "intro") {
-        if (sim.state.stage === "board") sim.next();
-        else sim.playRound();
-      }
+      sim.playUpTo(idx);
       sim.next();
       const r = sim.state.round as FibRound;
       const rat = r.ratId!;
@@ -337,10 +406,8 @@ describe("what each screen does see", () => {
   });
 
   it("makes the bets public once the question opens, for the TV's trust web", () => {
-    const sim = new Sim(4, { seed: 5, settings: { prophecy: false } });
-    sim.toFirstIntro();
-    while (sim.state.round?.kind !== "trust") sim.playRound();
-    sim.next();
+    const sim = new Sim(4, { seed: 5 });
+    sim.openOnly("trust");
     sim.answerAll(() => ({ target: "p1" }));
     const r = sim.state.round as TrustRound;
     expect(r.step).toBe("answer");

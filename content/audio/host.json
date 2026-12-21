@@ -1,0 +1,146 @@
+{
+  "voice": { "name": "Eldrin", "id": "6WwXjDDEMyNmFG95zycZ", "model": "eleven_v4", "stability": 0.4 },
+
+  "cast": {
+    "join": [
+      "Big Dill. Already in a pickle, I see.",
+      "Boo Dunnit. [whispers] I can see right through you.",
+      "Crusty. Upper crust. [deadpan] Lightly burnt.",
+      "Spike. Lovely. Nobody hug that one.",
+      "Shady Earl. [suspicious] There's always something brewing with you.",
+      "Luna Tick. Here for the night, then?",
+      "Benedict. A good egg. [deadpan] Allegedly.",
+      "Cloudia. [sighs] There goes the nice weather.",
+      "The Pit. Soft on the outside. Stone cold in the middle.",
+      "Connie Cone. Very orange. Very hard to miss.",
+      "Lefty. And where, exactly, is the other one?",
+      "Fun Gus. I hear you grow on people.",
+      "Wicked. Bright. Won't last the evening.",
+      "Stool Pigeon. [whispers] Everybody, watch what you say.",
+      "Glazey. Sweet. And there's a hole in your story.",
+      "The Big Cheese. [sarcastic] Oh good. Management."
+    ],
+    "doomed": "{alias}. [deadpan] Doomed. My condolences.",
+    "leads": "{alias} is in front. [mischievously] Somebody do something about that.",
+    "odd": "{alias}! It was {alias} all along.",
+    "author": "{alias}! [laughs] Of course it was.",
+    "rat": "{alias}. [deadpan] You absolute rat.",
+    "wins": "[excited] {alias}! {alias} wins it all!"
+  },
+
+  "lines": {
+    "welcome": [
+      "Good evening. I'm Polly Graph. I detect lies for a living, and tonight I'm expecting overtime."
+    ],
+    "prophecy": [
+      "Before we begin, a prophecy. Which of these poor souls is going to finish last?",
+      "First, the prophecy. Pick the person you believe in the least. [mischievously] Be honest, for once."
+    ],
+    "doomed.none": ["You couldn't even agree on that. [sighs] Promising."],
+    "doomed.many": ["Two of you, doomed. The room simply couldn't choose."],
+    "howto": [
+      "Tonight's line-up. One leaderboard, and the points go up as we go. Your phone is secret. Your face is not.",
+      "Here's what you signed up for. Every game feeds one scoreboard, and the later ones pay more. Trust nobody."
+    ],
+
+    "intro.fib.first": [
+      "This one's called Fib. I give you a strange, true fact with a hole in it. You fill the hole with a lie. Then find the real one."
+    ],
+    "intro.fib": [
+      "Time to lie to people you like.",
+      "Back to Fib. Your lies are improving. [deadpan] Your faces are not.",
+      "Another strange fact. Another chance to be believed."
+    ],
+    "intro.fib.final": ["The Final Fib. [whispers] Everything can still change."],
+    "intro.read.first": [
+      "Read the Room. First, answer honestly. I know, I know. Then guess what everybody else said. The only opinions that count are in this room."
+    ],
+    "intro.read": [
+      "Let's see how well you really know each other.",
+      "Read the Room. Honest answers only. [sighs] Do your best."
+    ],
+    "intro.trust.first": [
+      "Trust Fall. You'll see the category, and nothing else. Bet on the player whose brain you'd borrow. Then you all answer. If they're right, you get paid."
+    ],
+    "intro.trust": ["Trust Fall. Whose brain would you borrow?", "Pick a brain. [deadpan] Slim pickings, I know."],
+    "intro.dilemma.pot": [
+      "The Pot. Share, and everybody eats. Snatch, and you eat better. But if too many of you snatch, it all collapses. [mischievously] No pressure."
+    ],
+    "intro.dilemma.unique": [
+      "Lone Wolf. Pick a number. High numbers pay more, but only if nobody else picked yours. So. What are they thinking?"
+    ],
+    "intro.dilemma.rob": [
+      "Pickpocket. Rob somebody, or stay home with the safe money. But if two of you rob the same person, the alarm goes off, and they get rich."
+    ],
+    "intro.memo.first": [
+      "Wrong Memo. You all answer the same question. Except one of you, who got a different one, and doesn't know it. Find the odd one out. Accuse loudly."
+    ],
+    "intro.memo": ["One of you is about to get the wrong memo. [whispers] Again.", "Check your phones. One of you is not like the others."],
+    "intro.face.first": [
+      "Straight Face. Write something funny. Vote for the best. Then we work out who wrote it. So if it's yours... [whispers] don't smile."
+    ],
+    "intro.face": ["Straight Face. Be funny. Then be very, very boring.", "Time for jokes. [sighs] I'll lower my expectations."],
+    "intro.doors.first": [
+      "One More Door. Every door hides more loot, and more risk. Run with what you have, or stay for more. And the bigger the crowd, the bigger the noise."
+    ],
+    "intro.doors": ["Back to the vault. You'd think you'd have learned.", "One More Door. Nobody ever stops at one."],
+    "intro.sort.first": [
+      "Sort Yourself Out. Two piles, sixteen things, half a minute. Right ones pay. Wrong ones cost. Don't think. [deadpan] That should come naturally."
+    ],
+    "intro.sort": ["Two piles. Half a minute. Fingers ready.", "Sort Yourself Out. If only it were that easy."],
+
+    "fib.pick": [
+      "One of these is true. The rest are your fault.",
+      "Find the real one. [whispers] Trust nobody.",
+      "Somewhere in there is the truth. Do be careful with it."
+    ],
+    "fib.rat": ["So. Who already knew? Find me the rat."],
+    "dilemma.choose": ["Choose. And don't look at each other like that.", "In secret, please. [whispers] I'll know."],
+    "memo.write": ["Read it. Answer it. Tell nobody what it says.", "Check your phone. [whispers] Eyes on your own screen."],
+    "face.vote": ["Vote for the one that got you. [deadpan] No, not your own.", "Which of these made you laugh? Be brave. Admit it."],
+    "face.guess": ["Somebody in this room is very proud of themselves. Find them.", "So. Who wrote it? Look them in the eye."],
+    "doors.1": ["Door one. Practically free money."],
+    "doors.2": ["Door two. Still feeling clever?"],
+    "doors.3": ["Door three. This is usually where it goes wrong."],
+    "doors.4": ["Door four. [whispers] Can you hear footsteps?"],
+    "doors.5": ["The last door. The big one. [mischievously] Go on, then."],
+    "sort.go": ["[excited] Go, go, go!"],
+    "hurry": ["Ten seconds.", "Ten seconds. Any answer will do.", "Ten seconds! Stop polishing it."],
+
+    "fibLie.many": ["[laughs] Oh, you fell for that.", "A lie. And you loved it.", "Shameful. Beautiful, but shameful."],
+    "fibTruth.some": ["That one's true. Somehow.", "The truth. A rare sight in this room.", "And that is the truth. I checked."],
+    "fibTruth.none": ["The truth. And not one of you believed it. [sighs] I'm so proud.", "Nobody found it. The liars win this one."],
+    "ratAlert": ["[excited] Hold on. I smell a rat! One of you saw the answer before the rest."],
+    "tally": ["Here's what you really think.", "The room has spoken. [deadpan] Regrettably."],
+    "trustAnswer": ["The answer...", "And it was..."],
+    "dilemmaChoices": ["Cards on the table, everybody.", "Let's see who your friends are."],
+    "dilemmaOutcome.bad": ["Ouch. I'd check the locks tonight.", "And that's how friendships end."],
+    "dilemmaOutcome.good": ["Well. That went better than I expected.", "Look at that. Nobody got hurt. [deadpan] How dull."],
+    "memoVotes": ["Let's see where the fingers point."],
+    "memoReveal.gone": ["The odd one out has fled. Say no more."],
+    "faceTop": ["The room has a favourite.", "This is the one that got you."],
+    "faceUnmask.many": ["Two minds, one joke. [deadpan] Worrying."],
+    "faceRest": ["And the rest. [sighs] In no particular order of shame."],
+    "faceSilence": ["Nothing. Not one joke. [deadpan] I'll wait."],
+    "doors.alarm": ["[excited] There goes the alarm!", "That's the alarm. Drop the bags!"],
+    "doors.clear": ["Nothing. All clear.", "Silence. Beautiful, profitable silence."],
+    "doors.last": ["You did it! The whole vault. I'm calling a lawyer."],
+    "doors.empty": ["You all ran. Cowards. [deadpan] Sensible cowards."],
+    "sortResult": ["Fingers off. Let's see the damage."],
+    "sortTricky": ["These are the ones that got you."],
+    "scores": ["Let's see what that did.", "The scores. Brace yourselves.", "And here's the damage."],
+
+    "award": [
+      "An award. Try to look surprised.",
+      "Another award. [deadpan] Somebody's going to be unbearable.",
+      "And this one was very nearly mine.",
+      "One more. Clear a space on the shelf."
+    ],
+    "prophecyVotes": ["Remember the prophecy? Let's see who said what."],
+    "places": ["From the bottom, then. Chin up."],
+    "podium.3": ["In third place. So close. And yet."],
+    "podium.2": ["Second place. The best of the losers."],
+    "winner.many": ["[excited] It's a tie! You'll have to share. [deadpan] Good luck with that."],
+    "done": ["That's the show. Trust no one. Get home safe."]
+  }
+}

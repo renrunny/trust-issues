@@ -119,8 +119,8 @@ export default function Landing() {
             Host a game
           </h2>
           <p className="text-mute text-lg">
-            Do this on the laptop that&apos;s plugged into the TV. Three to ten players, about 25 minutes, or 12 for the
-            short game.
+            Do this on the laptop that&apos;s plugged into the TV. Three to ten players, about 22 minutes, or 10 for the
+            short show.
           </p>
           <div className="mt-auto flex flex-col gap-3">
             {hostError && (

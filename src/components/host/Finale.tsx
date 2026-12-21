@@ -4,8 +4,9 @@
 
 import Link from "next/link";
 import type { Beat, PlayerId, ProphecyVerdict, StandingRow } from "@/game/types";
+import { Character } from "@/components/cast/Character";
 import { Avatar, cx, fmt } from "@/components/ui";
-import { after, DoomMark, Face, Mini, Name, Names, ordinal, ordinalWord, sizeFor, Stamp, useTv, vars } from "./bits";
+import { Actor, after, DoomMark, Mini, Name, Names, ordinal, ordinalWord, sizeFor, Stamp, useTv, vars } from "./bits";
 import { BEAT_TIMING, type HostActions } from "./hooks";
 
 type BeatOf<T extends Beat["t"]> = Extract<Beat, { t: T }>;
@@ -21,10 +22,10 @@ function AwardBeat({ beat, index }: { beat: BeatOf<"award">; index: number }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
       <p className="tv-eyebrow animate-fade">Award number {index + 1}</p>
-      <p className="animate-pop text-[6.4rem] leading-none" aria-hidden>
+      <p className="animate-pop text-[4.4rem] leading-none" aria-hidden>
         {beat.emoji}
       </p>
-      <h1 className="font-display animate-drop text-gold text-[5.2rem] font-extrabold" style={{ lineHeight: 1.05 }}>
+      <h1 className="font-display animate-drop text-gold text-[4.6rem] font-extrabold" style={{ lineHeight: 1.05 }}>
         {beat.title}
       </h1>
       <p className="text-mute animate-fade text-[1.7rem] font-bold" style={after(0.4)}>
@@ -33,7 +34,7 @@ function AwardBeat({ beat, index }: { beat: BeatOf<"award">; index: number }) {
       <ul className={cx("flex max-w-full items-start justify-center", crowd ? "gap-6" : "gap-12")}>
         {beat.winners.map((id, i) => (
           <li key={id} className="animate-pop min-w-0" style={after(T.drumRoll + i * 0.15)}>
-            <Face id={id} size={crowd ? 2.4 : 3} nameSize={crowd ? 1.8 : 2.6} ring="var(--color-gold)" />
+            <Actor id={id} mood="win" size={crowd ? 6 : 8.5} nameSize={crowd ? 1.7 : 2.3} />
           </li>
         ))}
       </ul>
@@ -62,7 +63,7 @@ function ProphecyBeat({ beat }: { beat: BeatOf<"prophecyVotes"> }) {
         </p>
         <div className="flex max-w-full flex-wrap items-center gap-x-6 gap-y-2">
           {beat.doomed.map((id) => (
-            <Face key={id} id={id} size={3} nameSize={2} ring="var(--color-coral)" className="animate-pop" style={after(0.7)} />
+            <Actor key={id} id={id} mood="sad" size={beat.doomed.length > 2 ? 6 : 8.5} nameSize={beat.doomed.length > 2 ? 1.4 : 1.9} className="animate-pop" style={after(0.7)} />
           ))}
           <Stamp tone="coral" at={1.1} size={2.4} className="relative shrink-0">
             Doomed
@@ -104,7 +105,7 @@ function ProphecyBeat({ beat }: { beat: BeatOf<"prophecyVotes"> }) {
 /* Places                                                              */
 /* ------------------------------------------------------------------ */
 
-function StandingLine({ row, size, delay, pop, tight }: { row: StandingRow; size: number; delay?: number; pop?: boolean; tight?: boolean }) {
+function StandingLine({ row, size, delay, pop, tight, last }: { row: StandingRow; size: number; delay?: number; pop?: boolean; tight?: boolean; last?: boolean }) {
   const { who } = useTv();
   const p = who(row.id);
   return (
@@ -114,7 +115,7 @@ function StandingLine({ row, size, delay, pop, tight }: { row: StandingRow; size
       style={{ fontSize: `${size}rem`, ...(delay !== undefined ? after(delay) : {}) }}
     >
       <span className="font-display tabular w-[2.4em] shrink-0 font-extrabold">{ordinal(row.place)}</span>
-      <Avatar index={p.avatar} className={tight ? "text-[0.8em]" : "text-[0.95em]"} />
+      <Avatar index={p.avatar} mood={row.place === 1 ? "win" : last ? "sad" : "idle"} className={tight ? "text-[0.8em]" : "text-[0.95em]"} />
       <span className="flex min-w-0 flex-1 items-center font-bold">
         <span className="truncate">{p.name}</span>
         {p.doomed && <DoomMark />}
@@ -144,7 +145,7 @@ function PlacesBeat({ beat }: { beat: BeatOf<"places"> }) {
       <ol className="mx-auto flex w-[52rem] flex-col" style={{ gap: many ? "0.45rem" : "0.75rem" }}>
         {beat.rows.map((row, i) => (
           // Read out from the bottom up: last place lands first.
-          <StandingLine key={row.id} row={row} size={size} pop delay={0.3 + (n - 1 - i) * 0.35} tight={many} />
+          <StandingLine key={row.id} row={row} size={size} pop delay={0.3 + (n - 1 - i) * 0.35} tight={many} last={i === n - 1} />
         ))}
       </ol>
     </div>
@@ -155,7 +156,7 @@ function PlacesBeat({ beat }: { beat: BeatOf<"places"> }) {
 /* Podium                                                              */
 /* ------------------------------------------------------------------ */
 
-const STEP = { 1: 11, 2: 7.5, 3: 5 } as const;
+const STEP = { 1: 9.5, 2: 6.8, 3: 4.6 } as const;
 
 function PodiumBeat({ beat, all }: { beat: BeatOf<"podium">; all: Beat[] }) {
   const T = BEAT_TIMING;
@@ -178,11 +179,11 @@ function PodiumBeat({ beat, all }: { beat: BeatOf<"podium">; all: Beat[] }) {
                 <ul className={cx("flex flex-wrap items-start justify-center gap-x-5 gap-y-2", current && "animate-pop")} style={current ? after(T.drumRoll) : undefined}>
                   {rows.map((row) => (
                     <li key={row.id}>
-                      <Face
+                      <Actor
                         id={row.id}
-                        size={many ? 2.4 : 3.6}
-                        nameSize={many ? 1.6 : 2.4}
-                        ring={place === 2 ? "#dfe6f2" : "#e2a15f"}
+                        mood={current ? "win" : "happy"}
+                        size={many ? 5.5 : 8}
+                        nameSize={many ? 1.5 : 2.2}
                         note={<span className="font-display text-gold tabular text-[1.9rem] leading-none font-extrabold">{fmt(row.score)}</span>}
                       />
                     </li>
@@ -270,20 +271,18 @@ function WinnerBeat({ beat }: { beat: BeatOf<"winner"> }) {
   const champ = solo ? who(solo.id) : null;
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-      <p className="font-display animate-drop text-[2.6rem] font-extrabold">{many ? "Your co-champions…" : "And your champion is…"}</p>
+      {!solo && <p className="font-display animate-drop text-[2.6rem] font-extrabold">Your co-champions…</p>}
       {solo && champ ? (
         // One champion: crowned portrait on the left, the name as big as the screen allows.
-        <div className="animate-pop flex max-w-full items-center justify-center gap-8" style={after(T.drumRoll)}>
-          <span className="flex shrink-0 flex-col items-center">
-            <span className="relative z-10 -mb-3 text-[3.4rem] leading-none" role="img" aria-label="winner">
-              👑
-            </span>
-            <Avatar index={champ.avatar} ring="var(--color-gold)" style={{ fontSize: "4.6rem" }} />
+        <div className="flex max-w-full items-center justify-center gap-8">
+          <span className="animate-pop flex shrink-0 flex-col items-center" style={after(T.drumRoll)}>
+            <Character index={champ.avatar} mood="win" crowned label={`${champ.name}, wearing a crown`} style={{ fontSize: "15rem", marginTop: "1.5rem" }} />
           </span>
           <span className="flex min-w-0 flex-col items-start gap-1 text-left">
+            <span className="font-display animate-drop text-[2.4rem] font-extrabold">And your champion is…</span>
             <span
-              className="font-display flex max-w-full items-center leading-none font-extrabold"
-              style={{ fontSize: sizeFor(champ.name.length, [[8, 7.5], [11, 6.2]], 5) }}
+              className="font-display animate-pop flex max-w-full items-center leading-none font-extrabold"
+              style={{ ...after(T.drumRoll), transformOrigin: "left center", fontSize: sizeFor(champ.name.length, [[8, 7.5], [11, 6.2]], 5) }}
             >
               <span className="truncate py-[0.06em]">{champ.name}</span>
               {champ.doomed && (
@@ -292,7 +291,7 @@ function WinnerBeat({ beat }: { beat: BeatOf<"winner"> }) {
                 </span>
               )}
             </span>
-            <span className="font-display text-gold tabular text-[3.2rem] leading-none font-extrabold">
+            <span className="font-display animate-rise text-gold tabular text-[3.2rem] leading-none font-extrabold" style={after(T.drumRoll + 0.3)}>
               {fmt(solo.score)} <span className="text-[0.6em]">points</span>
             </span>
           </span>
@@ -301,10 +300,7 @@ function WinnerBeat({ beat }: { beat: BeatOf<"winner"> }) {
         <ul className="animate-pop flex flex-wrap items-start justify-center gap-x-12 gap-y-3" style={after(T.drumRoll)}>
           {beat.rows.map((row) => (
             <li key={row.id} className="flex flex-col items-center gap-1">
-              <span className="relative z-10 -mb-2 leading-none" style={{ fontSize: crowd ? "2.2rem" : "2.8rem" }} role="img" aria-label="winner">
-                👑
-              </span>
-              <Face id={row.id} size={crowd ? 2.6 : 3.4} nameSize={crowd ? 2.2 : 3.2} ring="var(--color-gold)" />
+              <Actor id={row.id} mood="win" crowned size={crowd ? 6.4 : 9.5} nameSize={crowd ? 1.9 : 2.8} />
               <span className="font-display text-gold tabular leading-none font-extrabold" style={{ fontSize: crowd ? "1.9rem" : "2.4rem" }}>
                 {fmt(row.score)} <span className="text-[0.6em]">points</span>
               </span>
@@ -385,7 +381,7 @@ export function Done({ actions }: { actions: HostActions }) {
         </h1>
         <ol className="flex flex-col" style={{ gap: n > 8 ? "0.28rem" : n > 6 ? "0.4rem" : "0.55rem" }}>
           {rows.map((row) => (
-            <StandingLine key={row.id} row={row} size={size} tight={n > 8} />
+            <StandingLine key={row.id} row={row} size={size} tight={n > 8} last={n > 2 && row === rows[n - 1]} />
           ))}
         </ol>
       </section>

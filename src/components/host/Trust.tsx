@@ -5,7 +5,7 @@
 import { POINTS } from "@/game/constants";
 import type { Beat, PlayerId, RoundView, TrustView } from "@/game/types";
 import { cx, fmt } from "@/components/ui";
-import { after, Face, Letter, Mini, Name, PhoneCue, plural, sizeFor, Tag, TimedHead, useTv, vars } from "./bits";
+import { Actor, after, Letter, Mini, Name, PhoneCue, plural, sizeFor, Tag, TimedHead, useLater, useTv, vars } from "./bits";
 import { BEAT_TIMING } from "./hooks";
 import { Scores } from "./Scores";
 
@@ -90,10 +90,15 @@ function Bet({ round }: { round: TrustRoundView }) {
         </h1>
       </TimedHead>
       {round.category.length <= 16 && (
-        <ul className="flex flex-1 items-center justify-center gap-x-6" aria-label="The brains on offer">
+        <ul className="flex flex-1 items-center justify-center gap-x-3" aria-label="The brains on offer">
           {round.participants.map((id, i) => (
             <li key={id} className="animate-pop stagger min-w-0" style={vars({ "--i": i })}>
-              {round.participants.length > 6 ? <Mini id={id} size={2} /> : <Face id={id} size={2.3} nameSize={1.4} />}
+              <Actor
+                id={id}
+                mood={(["think", "happy", "idle", "sly"] as const)[i % 4]}
+                size={round.participants.length > 8 ? 4.6 : round.participants.length > 6 ? 5.6 : 6.8}
+                nameSize={round.participants.length > 6 ? 1.25 : 1.5}
+              />
             </li>
           ))}
         </ul>
@@ -115,6 +120,7 @@ function Options({
   reveal?: BeatOf<"trustAnswer">;
 }) {
   const T = BEAT_TIMING;
+  const landed = useLater(reveal ? T.trustAnswer : 0);
   const options = round.options ?? [];
   const longest = Math.max(0, ...options.map((o) => o.length));
   // A big room needs the height for its bets, so the tiles give a little back.
@@ -144,7 +150,7 @@ function Options({
             {chose.length > 0 && (
               <span className="flex shrink-0 flex-wrap items-center justify-end gap-[0.25rem]" style={{ maxWidth: "13rem" }}>
                 {chose.map((id) => (
-                  <Mini key={id} id={id} size={chose.length > 5 ? 1.05 : 1.35} />
+                  <Mini key={id} id={id} size={chose.length > 5 ? 1.05 : 1.35} mood={!landed ? "think" : correct ? "win" : "sad"} />
                 ))}
               </span>
             )}
@@ -241,6 +247,8 @@ function Verdict({ round, beat }: { round: TrustRoundView; beat: BeatOf<"trustAn
 function AnswerBeat({ round, beat }: { round: TrustRoundView; beat: BeatOf<"trustAnswer"> }) {
   const T = BEAT_TIMING;
   const silent = Object.keys(beat.answers).filter((id) => beat.answers[id] === null);
+  // The brain most people bet on takes the stage for the verdict.
+  const star = bets(round).brains[0];
   return (
     <div className="flex flex-1 flex-col gap-3">
       <div>
@@ -250,7 +258,9 @@ function AnswerBeat({ round, beat }: { round: TrustRoundView; beat: BeatOf<"trus
         </div>
       </div>
       <Options round={round} reveal={beat} />
-      <div className="animate-rise flex flex-1 flex-col justify-center gap-2 text-[1.9rem] leading-snug font-extrabold" style={after(T.trustAnswer + 0.5)}>
+      <div className="animate-rise flex flex-1 items-center gap-6" style={after(T.trustAnswer + 0.5)}>
+        {star && <Actor id={star.id} size={7} nameSize={1.4} mood={beat.answers[star.id] === beat.correct ? "win" : "shock"} className="shrink-0" />}
+        <div className="flex min-w-0 flex-1 flex-col gap-2 text-[1.9rem] leading-snug font-extrabold">
         <Verdict round={round} beat={beat} />
         {silent.length > 0 && (
           <p className="text-mute flex flex-wrap items-center gap-x-3 gap-y-1 text-[1.4rem]">
@@ -268,6 +278,7 @@ function AnswerBeat({ round, beat }: { round: TrustRoundView; beat: BeatOf<"trus
             {beat.note}
           </p>
         )}
+        </div>
       </div>
       {/* The bets were on screen a moment ago. In a big room the tiles and the verdict carry the story. */}
       {round.participants.length <= 6 && <BetBoard round={round} compact />}

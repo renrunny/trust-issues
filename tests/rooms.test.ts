@@ -44,7 +44,7 @@ async function failure(p: Promise<unknown>): Promise<ApiError> {
 
 /** Gets a started game to its first writing step. */
 async function toFirstWrite(code: string, hostToken: string, seats: Seat[]): Promise<ClientView> {
-  await act(code, hostToken, { type: "settings", patch: { prophecy: false } });
+  await act(code, hostToken, { type: "settings", patch: { prophecy: false, styles: ["fib"] } });
   let view = (await act(code, hostToken, { type: "start" })).view;
   while (!(view.stage === "play" && view.round?.kind === "fib" && view.round.step === "write")) {
     view = (await act(code, hostToken, { type: "next", seq: view.seq })).view;

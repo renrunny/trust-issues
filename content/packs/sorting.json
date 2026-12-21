@@ -1,0 +1,1833 @@
+{
+  "pack": {
+    "id": "sorting",
+    "name": "Sorting decks",
+    "description": "Two piles, twenty-two things. For Sort Yourself Out."
+  },
+  "sorts": [
+    {
+      "id": "so-cheese-dance",
+      "title": "Cheese or dance?",
+      "left": {
+        "label": "Cheese",
+        "emoji": "🧀"
+      },
+      "right": {
+        "label": "Dance",
+        "emoji": "💃"
+      },
+      "items": [
+        {
+          "text": "Gouda",
+          "side": 0
+        },
+        {
+          "text": "Havarti",
+          "side": 0
+        },
+        {
+          "text": "Manchego",
+          "side": 0
+        },
+        {
+          "text": "Roquefort",
+          "side": 0
+        },
+        {
+          "text": "Taleggio",
+          "side": 0,
+          "note": "Taleggio is a soft, smelly cheese from northern Italy."
+        },
+        {
+          "text": "Pecorino",
+          "side": 0
+        },
+        {
+          "text": "Limburger",
+          "side": 0
+        },
+        {
+          "text": "Emmental",
+          "side": 0
+        },
+        {
+          "text": "Halloumi",
+          "side": 0
+        },
+        {
+          "text": "Wensleydale",
+          "side": 0,
+          "note": "Wensleydale is a crumbly cheese from Yorkshire, England."
+        },
+        {
+          "text": "Stilton",
+          "side": 0
+        },
+        {
+          "text": "Mazurka",
+          "side": 1,
+          "note": "The mazurka is a lively Polish folk dance."
+        },
+        {
+          "text": "Tarantella",
+          "side": 1
+        },
+        {
+          "text": "Polonaise",
+          "side": 1
+        },
+        {
+          "text": "Rumba",
+          "side": 1
+        },
+        {
+          "text": "Foxtrot",
+          "side": 1
+        },
+        {
+          "text": "Bolero",
+          "side": 1
+        },
+        {
+          "text": "Fandango",
+          "side": 1
+        },
+        {
+          "text": "Merengue",
+          "side": 1
+        },
+        {
+          "text": "Quickstep",
+          "side": 1
+        },
+        {
+          "text": "Paso Doble",
+          "side": 1
+        },
+        {
+          "text": "Bachata",
+          "side": 1
+        }
+      ]
+    },
+    {
+      "id": "so-pasta-music",
+      "title": "Pasta or musical term?",
+      "left": {
+        "label": "Pasta",
+        "emoji": "🍝"
+      },
+      "right": {
+        "label": "Music",
+        "emoji": "🎼"
+      },
+      "items": [
+        {
+          "text": "Orecchiette",
+          "side": 0
+        },
+        {
+          "text": "Fusilli",
+          "side": 0
+        },
+        {
+          "text": "Rigatoni",
+          "side": 0
+        },
+        {
+          "text": "Cavatappi",
+          "side": 0
+        },
+        {
+          "text": "Farfalle",
+          "side": 0,
+          "note": "Farfalle is the bow-tie pasta. The name means butterflies."
+        },
+        {
+          "text": "Ditalini",
+          "side": 0
+        },
+        {
+          "text": "Bucatini",
+          "side": 0
+        },
+        {
+          "text": "Gemelli",
+          "side": 0
+        },
+        {
+          "text": "Orzo",
+          "side": 0,
+          "note": "Orzo looks like rice, but it is pasta. The name means barley."
+        },
+        {
+          "text": "Conchiglie",
+          "side": 0
+        },
+        {
+          "text": "Pappardelle",
+          "side": 0
+        },
+        {
+          "text": "Andante",
+          "side": 1
+        },
+        {
+          "text": "Staccato",
+          "side": 1
+        },
+        {
+          "text": "Pizzicato",
+          "side": 1,
+          "note": "Pizzicato means plucking the strings instead of bowing them."
+        },
+        {
+          "text": "Allegro",
+          "side": 1
+        },
+        {
+          "text": "Legato",
+          "side": 1
+        },
+        {
+          "text": "Crescendo",
+          "side": 1
+        },
+        {
+          "text": "Fortissimo",
+          "side": 1
+        },
+        {
+          "text": "Vivace",
+          "side": 1
+        },
+        {
+          "text": "Adagio",
+          "side": 1
+        },
+        {
+          "text": "Rubato",
+          "side": 1,
+          "note": "Rubato means stolen time: speeding up and slowing down on purpose."
+        },
+        {
+          "text": "Glissando",
+          "side": 1
+        }
+      ]
+    },
+    {
+      "id": "so-dinosaur-medicine",
+      "title": "Dinosaur or medicine?",
+      "left": {
+        "label": "Dinosaur",
+        "emoji": "🦖"
+      },
+      "right": {
+        "label": "Medicine",
+        "emoji": "💊"
+      },
+      "items": [
+        {
+          "text": "Iguanodon",
+          "side": 0
+        },
+        {
+          "text": "Gallimimus",
+          "side": 0
+        },
+        {
+          "text": "Maiasaura",
+          "side": 0,
+          "note": "Maiasaura was a dinosaur. The name means good mother lizard."
+        },
+        {
+          "text": "Baryonyx",
+          "side": 0
+        },
+        {
+          "text": "Oviraptor",
+          "side": 0
+        },
+        {
+          "text": "Carnotaurus",
+          "side": 0
+        },
+        {
+          "text": "Troodon",
+          "side": 0
+        },
+        {
+          "text": "Deinonychus",
+          "side": 0
+        },
+        {
+          "text": "Coelophysis",
+          "side": 0
+        },
+        {
+          "text": "Suchomimus",
+          "side": 0
+        },
+        {
+          "text": "Minmi",
+          "side": 0,
+          "note": "Minmi was a small armored dinosaur found in Australia."
+        },
+        {
+          "text": "Omeprazole",
+          "side": 1
+        },
+        {
+          "text": "Atorvastatin",
+          "side": 1
+        },
+        {
+          "text": "Loratadine",
+          "side": 1
+        },
+        {
+          "text": "Amoxicillin",
+          "side": 1
+        },
+        {
+          "text": "Cetirizine",
+          "side": 1
+        },
+        {
+          "text": "Metformin",
+          "side": 1
+        },
+        {
+          "text": "Lisinopril",
+          "side": 1
+        },
+        {
+          "text": "Famotidine",
+          "side": 1
+        },
+        {
+          "text": "Simvastatin",
+          "side": 1
+        },
+        {
+          "text": "Naproxen",
+          "side": 1
+        },
+        {
+          "text": "Warfarin",
+          "side": 1,
+          "note": "Warfarin is a blood thinner, and it started out as rat poison."
+        }
+      ]
+    },
+    {
+      "id": "so-dog-dessert",
+      "title": "Dog breed or dessert?",
+      "left": {
+        "label": "Dog breed",
+        "emoji": "🐶"
+      },
+      "right": {
+        "label": "Dessert",
+        "emoji": "🍰"
+      },
+      "items": [
+        {
+          "text": "Affenpinscher",
+          "side": 0
+        },
+        {
+          "text": "Keeshond",
+          "side": 0,
+          "note": "The Keeshond is a fluffy Dutch barge dog."
+        },
+        {
+          "text": "Basenji",
+          "side": 0
+        },
+        {
+          "text": "Kuvasz",
+          "side": 0
+        },
+        {
+          "text": "Komondor",
+          "side": 0,
+          "note": "The Komondor is the Hungarian dog that looks like a mop."
+        },
+        {
+          "text": "Schipperke",
+          "side": 0
+        },
+        {
+          "text": "Borzoi",
+          "side": 0
+        },
+        {
+          "text": "Saluki",
+          "side": 0
+        },
+        {
+          "text": "Vizsla",
+          "side": 0
+        },
+        {
+          "text": "Weimaraner",
+          "side": 0
+        },
+        {
+          "text": "Shar Pei",
+          "side": 0
+        },
+        {
+          "text": "Kouign-amann",
+          "side": 1,
+          "note": "Kouign-amann is a very buttery cake from Brittany."
+        },
+        {
+          "text": "Strudel",
+          "side": 1
+        },
+        {
+          "text": "Cannoli",
+          "side": 1
+        },
+        {
+          "text": "Baklava",
+          "side": 1
+        },
+        {
+          "text": "Pavlova",
+          "side": 1
+        },
+        {
+          "text": "Sfogliatella",
+          "side": 1,
+          "note": "Sfogliatella is a shell-shaped pastry from Naples."
+        },
+        {
+          "text": "Profiterole",
+          "side": 1
+        },
+        {
+          "text": "Stollen",
+          "side": 1
+        },
+        {
+          "text": "Clafoutis",
+          "side": 1
+        },
+        {
+          "text": "Panettone",
+          "side": 1
+        },
+        {
+          "text": "Tiramisu",
+          "side": 1
+        }
+      ]
+    },
+    {
+      "id": "so-google",
+      "title": "Older or younger than Google?",
+      "left": {
+        "label": "Older",
+        "emoji": "🦕"
+      },
+      "right": {
+        "label": "Younger",
+        "emoji": "👶"
+      },
+      "items": [
+        {
+          "text": "Amazon",
+          "side": 0,
+          "note": "Amazon started in 1994, four years before Google."
+        },
+        {
+          "text": "eBay",
+          "side": 0
+        },
+        {
+          "text": "Tamagotchi",
+          "side": 0,
+          "note": "The Tamagotchi came out in 1996. Yours is probably dead."
+        },
+        {
+          "text": "DVD players",
+          "side": 0
+        },
+        {
+          "text": "Pokémon",
+          "side": 0
+        },
+        {
+          "text": "The Titanic movie",
+          "side": 0
+        },
+        {
+          "text": "Nintendo 64",
+          "side": 0
+        },
+        {
+          "text": "Netflix",
+          "side": 0,
+          "note": "Netflix began in 1997, mailing out DVDs."
+        },
+        {
+          "text": "Toy Story",
+          "side": 0
+        },
+        {
+          "text": "The first Harry Potter",
+          "side": 0
+        },
+        {
+          "text": "South Park",
+          "side": 0,
+          "note": "South Park first aired in August 1997, a year before Google."
+        },
+        {
+          "text": "Euro coins",
+          "side": 1
+        },
+        {
+          "text": "The iPod",
+          "side": 1
+        },
+        {
+          "text": "Wikipedia",
+          "side": 1
+        },
+        {
+          "text": "SpongeBob SquarePants",
+          "side": 1,
+          "note": "SpongeBob arrived in 1999, a year after Google."
+        },
+        {
+          "text": "Shrek",
+          "side": 1
+        },
+        {
+          "text": "The Roomba",
+          "side": 1
+        },
+        {
+          "text": "The Xbox",
+          "side": 1
+        },
+        {
+          "text": "Facebook",
+          "side": 1
+        },
+        {
+          "text": "YouTube",
+          "side": 1
+        },
+        {
+          "text": "The Sims",
+          "side": 1
+        },
+        {
+          "text": "The Matrix",
+          "side": 1,
+          "note": "The Matrix came out in 1999, the year after Google was founded."
+        }
+      ]
+    },
+    {
+      "id": "so-perfume-horse",
+      "title": "Perfume or champion racehorse?",
+      "left": {
+        "label": "Perfume",
+        "emoji": "🌸"
+      },
+      "right": {
+        "label": "Racehorse",
+        "emoji": "🐎"
+      },
+      "items": [
+        {
+          "text": "Obsession",
+          "side": 0
+        },
+        {
+          "text": "Poison",
+          "side": 0
+        },
+        {
+          "text": "Eternity",
+          "side": 0
+        },
+        {
+          "text": "Shalimar",
+          "side": 0
+        },
+        {
+          "text": "Samsara",
+          "side": 0
+        },
+        {
+          "text": "Euphoria",
+          "side": 0
+        },
+        {
+          "text": "Black Orchid",
+          "side": 0
+        },
+        {
+          "text": "Light Blue",
+          "side": 0
+        },
+        {
+          "text": "Contradiction",
+          "side": 0,
+          "note": "Contradiction was a Calvin Klein perfume."
+        },
+        {
+          "text": "Allure",
+          "side": 0
+        },
+        {
+          "text": "Escape",
+          "side": 0
+        },
+        {
+          "text": "Secretariat",
+          "side": 1,
+          "note": "Secretariat won the 1973 Triple Crown in record time."
+        },
+        {
+          "text": "Seattle Slew",
+          "side": 1
+        },
+        {
+          "text": "Affirmed",
+          "side": 1,
+          "note": "Affirmed won the Triple Crown in 1978."
+        },
+        {
+          "text": "Whirlaway",
+          "side": 1
+        },
+        {
+          "text": "Citation",
+          "side": 1
+        },
+        {
+          "text": "Barbaro",
+          "side": 1
+        },
+        {
+          "text": "Justify",
+          "side": 1,
+          "note": "Justify won the Triple Crown in 2018."
+        },
+        {
+          "text": "Smarty Jones",
+          "side": 1
+        },
+        {
+          "text": "Funny Cide",
+          "side": 1
+        },
+        {
+          "text": "Unbridled",
+          "side": 1,
+          "note": "Unbridled won the 1990 Kentucky Derby."
+        },
+        {
+          "text": "Sunday Silence",
+          "side": 1
+        }
+      ]
+    },
+    {
+      "id": "so-capitals",
+      "title": "Capital city or not?",
+      "left": {
+        "label": "Capital",
+        "emoji": "🏛️"
+      },
+      "right": {
+        "label": "Not a capital",
+        "emoji": "🙅"
+      },
+      "items": [
+        {
+          "text": "Canberra",
+          "side": 0,
+          "note": "Canberra was built as Australia's capital because Sydney and Melbourne wouldn't stop arguing."
+        },
+        {
+          "text": "Ottawa",
+          "side": 0
+        },
+        {
+          "text": "Ankara",
+          "side": 0,
+          "note": "Ankara is the capital of Turkey, not Istanbul."
+        },
+        {
+          "text": "Bern",
+          "side": 0
+        },
+        {
+          "text": "Wellington",
+          "side": 0
+        },
+        {
+          "text": "Brasília",
+          "side": 0
+        },
+        {
+          "text": "Abuja",
+          "side": 0
+        },
+        {
+          "text": "Rabat",
+          "side": 0
+        },
+        {
+          "text": "Hanoi",
+          "side": 0
+        },
+        {
+          "text": "Islamabad",
+          "side": 0
+        },
+        {
+          "text": "Helsinki",
+          "side": 0
+        },
+        {
+          "text": "Sydney",
+          "side": 1,
+          "note": "Australia's capital is Canberra."
+        },
+        {
+          "text": "Toronto",
+          "side": 1,
+          "note": "Canada's capital is Ottawa."
+        },
+        {
+          "text": "Istanbul",
+          "side": 1,
+          "note": "Turkey's capital is Ankara."
+        },
+        {
+          "text": "Zurich",
+          "side": 1,
+          "note": "Zurich isn't it. The Swiss government sits in Bern."
+        },
+        {
+          "text": "Auckland",
+          "side": 1,
+          "note": "New Zealand's capital is Wellington."
+        },
+        {
+          "text": "Rio de Janeiro",
+          "side": 1,
+          "note": "Brazil's capital has been Brasília since 1960."
+        },
+        {
+          "text": "Lagos",
+          "side": 1
+        },
+        {
+          "text": "Casablanca",
+          "side": 1
+        },
+        {
+          "text": "Karachi",
+          "side": 1
+        },
+        {
+          "text": "Barcelona",
+          "side": 1
+        },
+        {
+          "text": "Shanghai",
+          "side": 1
+        }
+      ]
+    },
+    {
+      "id": "so-fruit",
+      "title": "Is it botanically a fruit?",
+      "left": {
+        "label": "Fruit",
+        "emoji": "🍎"
+      },
+      "right": {
+        "label": "Not a fruit",
+        "emoji": "🥕"
+      },
+      "items": [
+        {
+          "text": "Tomato",
+          "side": 0
+        },
+        {
+          "text": "Cucumber",
+          "side": 0
+        },
+        {
+          "text": "Pumpkin",
+          "side": 0,
+          "note": "Seeds inside means fruit. The pumpkin is technically a berry."
+        },
+        {
+          "text": "Eggplant",
+          "side": 0
+        },
+        {
+          "text": "Avocado",
+          "side": 0
+        },
+        {
+          "text": "Olive",
+          "side": 0,
+          "note": "Olives are fruits, with a pit just like a cherry."
+        },
+        {
+          "text": "Bell pepper",
+          "side": 0
+        },
+        {
+          "text": "Zucchini",
+          "side": 0
+        },
+        {
+          "text": "Okra",
+          "side": 0,
+          "note": "Okra is a seed pod, which makes it a fruit."
+        },
+        {
+          "text": "Chili pepper",
+          "side": 0
+        },
+        {
+          "text": "Banana",
+          "side": 0
+        },
+        {
+          "text": "Rhubarb",
+          "side": 1,
+          "note": "Rhubarb is a stalk. It only dresses up as fruit in pie."
+        },
+        {
+          "text": "Carrot",
+          "side": 1
+        },
+        {
+          "text": "Celery",
+          "side": 1
+        },
+        {
+          "text": "Potato",
+          "side": 1
+        },
+        {
+          "text": "Onion",
+          "side": 1
+        },
+        {
+          "text": "Broccoli",
+          "side": 1,
+          "note": "Broccoli is a bunch of flower buds."
+        },
+        {
+          "text": "Lettuce",
+          "side": 1
+        },
+        {
+          "text": "Radish",
+          "side": 1
+        },
+        {
+          "text": "Garlic",
+          "side": 1
+        },
+        {
+          "text": "Asparagus",
+          "side": 1
+        },
+        {
+          "text": "Spinach",
+          "side": 1
+        }
+      ]
+    },
+    {
+      "id": "so-olympics",
+      "title": "Real Olympic event or nonsense?",
+      "left": {
+        "label": "Really happened",
+        "emoji": "🥇"
+      },
+      "right": {
+        "label": "Never happened",
+        "emoji": "🤥"
+      },
+      "items": [
+        {
+          "text": "Tug of war",
+          "side": 0,
+          "note": "Tug of war was an Olympic event from 1900 to 1920."
+        },
+        {
+          "text": "Rope climbing",
+          "side": 0,
+          "note": "Rope climbing was on the gymnastics program as late as 1932."
+        },
+        {
+          "text": "Underwater swimming",
+          "side": 0,
+          "note": "Underwater swimming was held once, in Paris in 1900."
+        },
+        {
+          "text": "Standing high jump",
+          "side": 0,
+          "note": "No run-up allowed. It lasted until 1912."
+        },
+        {
+          "text": "Croquet",
+          "side": 0,
+          "note": "Croquet was played in Paris in 1900."
+        },
+        {
+          "text": "Town planning",
+          "side": 0,
+          "note": "From 1928 to 1948 there were Olympic medals for town planning."
+        },
+        {
+          "text": "Plunge for distance",
+          "side": 0,
+          "note": "In 1904, swimmers dived in and then just floated, as far as they could."
+        },
+        {
+          "text": "Solo synchronized swimming",
+          "side": 0,
+          "note": "Yes, solo. From 1984 to 1992."
+        },
+        {
+          "text": "Breaking",
+          "side": 0
+        },
+        {
+          "text": "Skateboarding",
+          "side": 0
+        },
+        {
+          "text": "Trampoline",
+          "side": 0
+        },
+        {
+          "text": "Hide and seek",
+          "side": 1
+        },
+        {
+          "text": "Arm wrestling",
+          "side": 1
+        },
+        {
+          "text": "Dodgeball",
+          "side": 1
+        },
+        {
+          "text": "Hot dog eating",
+          "side": 1
+        },
+        {
+          "text": "Thumb wrestling",
+          "side": 1
+        },
+        {
+          "text": "Pie throwing",
+          "side": 1
+        },
+        {
+          "text": "Hopscotch",
+          "side": 1
+        },
+        {
+          "text": "Musical chairs",
+          "side": 1
+        },
+        {
+          "text": "Pillow fighting",
+          "side": 1
+        },
+        {
+          "text": "Paintball",
+          "side": 1
+        },
+        {
+          "text": "Sack racing",
+          "side": 1
+        }
+      ]
+    },
+    {
+      "id": "so-places",
+      "title": "Real place or made up?",
+      "left": {
+        "label": "Real place",
+        "emoji": "🌍"
+      },
+      "right": {
+        "label": "Made up",
+        "emoji": "🧚"
+      },
+      "items": [
+        {
+          "text": "Timbuktu",
+          "side": 0,
+          "note": "Timbuktu is a city in Mali."
+        },
+        {
+          "text": "Transylvania",
+          "side": 0,
+          "note": "Transylvania is a region of Romania."
+        },
+        {
+          "text": "Zanzibar",
+          "side": 0
+        },
+        {
+          "text": "Kalamazoo",
+          "side": 0
+        },
+        {
+          "text": "Boring",
+          "side": 0,
+          "note": "Boring is a town in Oregon. Its sister community is Dull, in Scotland."
+        },
+        {
+          "text": "Hell",
+          "side": 0,
+          "note": "Hell is a small community in Michigan. It does freeze over."
+        },
+        {
+          "text": "Batman",
+          "side": 0,
+          "note": "Batman is a city in Turkey."
+        },
+        {
+          "text": "Santa Claus",
+          "side": 0,
+          "note": "Santa Claus is a town in Indiana."
+        },
+        {
+          "text": "Truth or Consequences",
+          "side": 0,
+          "note": "It's in New Mexico, and renamed itself after a radio show."
+        },
+        {
+          "text": "Walla Walla",
+          "side": 0
+        },
+        {
+          "text": "Lake Titicaca",
+          "side": 0
+        },
+        {
+          "text": "Narnia",
+          "side": 1
+        },
+        {
+          "text": "Wakanda",
+          "side": 1
+        },
+        {
+          "text": "Genovia",
+          "side": 1
+        },
+        {
+          "text": "Rivendell",
+          "side": 1
+        },
+        {
+          "text": "Westeros",
+          "side": 1
+        },
+        {
+          "text": "Arendelle",
+          "side": 1
+        },
+        {
+          "text": "Hogsmeade",
+          "side": 1
+        },
+        {
+          "text": "Zamunda",
+          "side": 1
+        },
+        {
+          "text": "Agrabah",
+          "side": 1
+        },
+        {
+          "text": "Whoville",
+          "side": 1
+        },
+        {
+          "text": "Bikini Bottom",
+          "side": 1
+        }
+      ]
+    },
+    {
+      "id": "so-plant-animal",
+      "title": "From a plant or an animal?",
+      "left": {
+        "label": "Plant",
+        "emoji": "🌿"
+      },
+      "right": {
+        "label": "Animal",
+        "emoji": "🐑"
+      },
+      "items": [
+        {
+          "text": "Cinnamon",
+          "side": 0
+        },
+        {
+          "text": "Cork",
+          "side": 0,
+          "note": "Cork is the bark of the cork oak."
+        },
+        {
+          "text": "Linen",
+          "side": 0
+        },
+        {
+          "text": "Rubber",
+          "side": 0,
+          "note": "Natural rubber is the milky sap of a tree."
+        },
+        {
+          "text": "Paprika",
+          "side": 0
+        },
+        {
+          "text": "Vanilla",
+          "side": 0
+        },
+        {
+          "text": "Cotton",
+          "side": 0
+        },
+        {
+          "text": "Maple syrup",
+          "side": 0
+        },
+        {
+          "text": "Mustard",
+          "side": 0
+        },
+        {
+          "text": "Turpentine",
+          "side": 0,
+          "note": "Turpentine is distilled from pine resin."
+        },
+        {
+          "text": "Chicory",
+          "side": 0
+        },
+        {
+          "text": "Gelatin",
+          "side": 1,
+          "note": "Gelatin is made from the skin and bones of animals."
+        },
+        {
+          "text": "Cashmere",
+          "side": 1
+        },
+        {
+          "text": "Silk",
+          "side": 1
+        },
+        {
+          "text": "Carmine red",
+          "side": 1,
+          "note": "Carmine, a common red food coloring, is made from crushed insects."
+        },
+        {
+          "text": "Lanolin",
+          "side": 1,
+          "note": "Lanolin is the grease from sheep's wool."
+        },
+        {
+          "text": "Pearls",
+          "side": 1
+        },
+        {
+          "text": "Ivory",
+          "side": 1
+        },
+        {
+          "text": "Mohair",
+          "side": 1,
+          "note": "Mohair comes from the Angora goat."
+        },
+        {
+          "text": "Suede",
+          "side": 1
+        },
+        {
+          "text": "Beeswax",
+          "side": 1
+        },
+        {
+          "text": "Ambergris",
+          "side": 1,
+          "note": "Ambergris comes out of a sperm whale and into expensive perfume."
+        }
+      ]
+    },
+    {
+      "id": "so-bolt",
+      "title": "Could it outrun the fastest human?",
+      "left": {
+        "label": "Yes, easily",
+        "emoji": "💨"
+      },
+      "right": {
+        "label": "No chance",
+        "emoji": "🐌"
+      },
+      "items": [
+        {
+          "text": "Ostrich",
+          "side": 0
+        },
+        {
+          "text": "Greyhound",
+          "side": 0
+        },
+        {
+          "text": "Racehorse",
+          "side": 0
+        },
+        {
+          "text": "Kangaroo",
+          "side": 0
+        },
+        {
+          "text": "Hare",
+          "side": 0
+        },
+        {
+          "text": "House cat",
+          "side": 0,
+          "note": "A house cat can hit about 30 miles an hour. Usain Bolt peaked just under 28."
+        },
+        {
+          "text": "Grizzly bear",
+          "side": 0,
+          "note": "A grizzly can reach about 35 miles an hour. Do not test this."
+        },
+        {
+          "text": "Coyote",
+          "side": 0
+        },
+        {
+          "text": "Giraffe",
+          "side": 0
+        },
+        {
+          "text": "Zebra",
+          "side": 0
+        },
+        {
+          "text": "Rhinoceros",
+          "side": 0,
+          "note": "Rhinos can charge at more than 30 miles an hour."
+        },
+        {
+          "text": "Chicken",
+          "side": 1
+        },
+        {
+          "text": "Pig",
+          "side": 1
+        },
+        {
+          "text": "Penguin",
+          "side": 1
+        },
+        {
+          "text": "Squirrel",
+          "side": 1
+        },
+        {
+          "text": "Mouse",
+          "side": 1
+        },
+        {
+          "text": "Tortoise",
+          "side": 1
+        },
+        {
+          "text": "Sloth",
+          "side": 1
+        },
+        {
+          "text": "Elephant",
+          "side": 1,
+          "note": "Even at full tilt, an elephant tops out around 25 miles an hour."
+        },
+        {
+          "text": "Hippo",
+          "side": 1,
+          "note": "Hippos reach about 20 miles an hour on land. Still faster than you."
+        },
+        {
+          "text": "Roadrunner",
+          "side": 1,
+          "note": "Real roadrunners manage about 20 miles an hour. The cartoon lied."
+        },
+        {
+          "text": "Komodo dragon",
+          "side": 1
+        }
+      ]
+    },
+    {
+      "id": "so-sliced-bread",
+      "title": "Before or after sliced bread?",
+      "left": {
+        "label": "Before 1928",
+        "emoji": "🍞"
+      },
+      "right": {
+        "label": "After 1928",
+        "emoji": "🚀"
+      },
+      "items": [
+        {
+          "text": "The electric toaster",
+          "side": 0,
+          "note": "Electric toasters came first. People had to slice their own bread for them."
+        },
+        {
+          "text": "The zipper",
+          "side": 0
+        },
+        {
+          "text": "The crossword",
+          "side": 0,
+          "note": "The first crossword ran in a New York newspaper in 1913."
+        },
+        {
+          "text": "The traffic light",
+          "side": 0
+        },
+        {
+          "text": "The vacuum cleaner",
+          "side": 0
+        },
+        {
+          "text": "The Band-Aid",
+          "side": 0,
+          "note": "The Band-Aid was invented in 1920 for a wife who kept cutting herself cooking."
+        },
+        {
+          "text": "Air conditioning",
+          "side": 0
+        },
+        {
+          "text": "The teddy bear",
+          "side": 0
+        },
+        {
+          "text": "The escalator",
+          "side": 0
+        },
+        {
+          "text": "Coca-Cola",
+          "side": 0
+        },
+        {
+          "text": "The Ferris wheel",
+          "side": 0
+        },
+        {
+          "text": "Nutella",
+          "side": 1
+        },
+        {
+          "text": "Duct tape",
+          "side": 1
+        },
+        {
+          "text": "Monopoly",
+          "side": 1,
+          "note": "Monopoly went on sale in the 1930s."
+        },
+        {
+          "text": "The microwave oven",
+          "side": 1
+        },
+        {
+          "text": "Velcro",
+          "side": 1
+        },
+        {
+          "text": "LEGO bricks",
+          "side": 1
+        },
+        {
+          "text": "The Slinky",
+          "side": 1
+        },
+        {
+          "text": "Chocolate chip cookies",
+          "side": 1,
+          "note": "The chocolate chip cookie was invented in the 1930s. Ten years after sliced bread."
+        },
+        {
+          "text": "Bubble wrap",
+          "side": 1
+        },
+        {
+          "text": "The credit card",
+          "side": 1,
+          "note": "The first general charge card arrived in 1950."
+        },
+        {
+          "text": "Superman",
+          "side": 1
+        }
+      ]
+    },
+    {
+      "id": "so-body-instrument",
+      "title": "Body part or instrument?",
+      "left": {
+        "label": "Body part",
+        "emoji": "🦴"
+      },
+      "right": {
+        "label": "Instrument",
+        "emoji": "🎺"
+      },
+      "items": [
+        {
+          "text": "Philtrum",
+          "side": 0,
+          "note": "The philtrum is the groove between your nose and your top lip."
+        },
+        {
+          "text": "Uvula",
+          "side": 0
+        },
+        {
+          "text": "Coccyx",
+          "side": 0
+        },
+        {
+          "text": "Patella",
+          "side": 0
+        },
+        {
+          "text": "Clavicle",
+          "side": 0
+        },
+        {
+          "text": "Tibia",
+          "side": 0
+        },
+        {
+          "text": "Duodenum",
+          "side": 0
+        },
+        {
+          "text": "Epiglottis",
+          "side": 0
+        },
+        {
+          "text": "Sternum",
+          "side": 0
+        },
+        {
+          "text": "Lunula",
+          "side": 0,
+          "note": "The lunula is the pale half-moon at the base of your fingernail."
+        },
+        {
+          "text": "Scapula",
+          "side": 0
+        },
+        {
+          "text": "Ocarina",
+          "side": 1
+        },
+        {
+          "text": "Sousaphone",
+          "side": 1
+        },
+        {
+          "text": "Theremin",
+          "side": 1,
+          "note": "The theremin is played without touching it."
+        },
+        {
+          "text": "Bassoon",
+          "side": 1
+        },
+        {
+          "text": "Glockenspiel",
+          "side": 1
+        },
+        {
+          "text": "Zither",
+          "side": 1
+        },
+        {
+          "text": "Celesta",
+          "side": 1,
+          "note": "The celesta plays the Dance of the Sugar Plum Fairy."
+        },
+        {
+          "text": "Balalaika",
+          "side": 1
+        },
+        {
+          "text": "Dulcimer",
+          "side": 1
+        },
+        {
+          "text": "Euphonium",
+          "side": 1
+        },
+        {
+          "text": "Cornet",
+          "side": 1
+        }
+      ]
+    },
+    {
+      "id": "so-tv-city",
+      "title": "TV show: New York or Los Angeles?",
+      "left": {
+        "label": "New York",
+        "emoji": "🗽"
+      },
+      "right": {
+        "label": "Los Angeles",
+        "emoji": "🌴"
+      },
+      "items": [
+        {
+          "text": "Friends",
+          "side": 0
+        },
+        {
+          "text": "Seinfeld",
+          "side": 0
+        },
+        {
+          "text": "30 Rock",
+          "side": 0
+        },
+        {
+          "text": "Brooklyn Nine-Nine",
+          "side": 0
+        },
+        {
+          "text": "How I Met Your Mother",
+          "side": 0
+        },
+        {
+          "text": "Gossip Girl",
+          "side": 0
+        },
+        {
+          "text": "Sex and the City",
+          "side": 0
+        },
+        {
+          "text": "Mad Men",
+          "side": 0
+        },
+        {
+          "text": "The Nanny",
+          "side": 0
+        },
+        {
+          "text": "Will & Grace",
+          "side": 0
+        },
+        {
+          "text": "Ugly Betty",
+          "side": 0
+        },
+        {
+          "text": "Modern Family",
+          "side": 1
+        },
+        {
+          "text": "New Girl",
+          "side": 1
+        },
+        {
+          "text": "The Fresh Prince",
+          "side": 1
+        },
+        {
+          "text": "Two and a Half Men",
+          "side": 1,
+          "note": "Two and a Half Men lived in a beach house in Malibu."
+        },
+        {
+          "text": "Entourage",
+          "side": 1
+        },
+        {
+          "text": "Baywatch",
+          "side": 1
+        },
+        {
+          "text": "BoJack Horseman",
+          "side": 1
+        },
+        {
+          "text": "The Big Bang Theory",
+          "side": 1,
+          "note": "The Big Bang Theory is set in Pasadena, just outside Los Angeles."
+        },
+        {
+          "text": "Beverly Hills, 90210",
+          "side": 1
+        },
+        {
+          "text": "Curb Your Enthusiasm",
+          "side": 1
+        },
+        {
+          "text": "Columbo",
+          "side": 1,
+          "note": "Columbo worked for the LAPD."
+        }
+      ]
+    },
+    {
+      "id": "so-cartoon-studio",
+      "title": "Disney and Pixar, or DreamWorks?",
+      "left": {
+        "label": "Disney or Pixar",
+        "emoji": "🏰"
+      },
+      "right": {
+        "label": "DreamWorks",
+        "emoji": "🎣"
+      },
+      "items": [
+        {
+          "text": "Zootopia",
+          "side": 0
+        },
+        {
+          "text": "Cars",
+          "side": 0
+        },
+        {
+          "text": "Brave",
+          "side": 0
+        },
+        {
+          "text": "Moana",
+          "side": 0
+        },
+        {
+          "text": "Coco",
+          "side": 0
+        },
+        {
+          "text": "Wreck-It Ralph",
+          "side": 0
+        },
+        {
+          "text": "Big Hero 6",
+          "side": 0,
+          "note": "Big Hero 6 is Disney, based on a Marvel comic."
+        },
+        {
+          "text": "Ratatouille",
+          "side": 0
+        },
+        {
+          "text": "Bolt",
+          "side": 0,
+          "note": "Bolt is Disney."
+        },
+        {
+          "text": "A Bug's Life",
+          "side": 0,
+          "note": "A Bug's Life was Pixar. Antz, the same year, was DreamWorks."
+        },
+        {
+          "text": "Chicken Little",
+          "side": 0
+        },
+        {
+          "text": "Shrek",
+          "side": 1
+        },
+        {
+          "text": "Madagascar",
+          "side": 1
+        },
+        {
+          "text": "Kung Fu Panda",
+          "side": 1
+        },
+        {
+          "text": "How to Train Your Dragon",
+          "side": 1,
+          "note": "Not Disney! How to Train Your Dragon is DreamWorks."
+        },
+        {
+          "text": "Trolls",
+          "side": 1
+        },
+        {
+          "text": "The Boss Baby",
+          "side": 1
+        },
+        {
+          "text": "Antz",
+          "side": 1,
+          "note": "Antz was DreamWorks. A Bug's Life, the same year, was Pixar."
+        },
+        {
+          "text": "Megamind",
+          "side": 1
+        },
+        {
+          "text": "Shark Tale",
+          "side": 1
+        },
+        {
+          "text": "Bee Movie",
+          "side": 1
+        },
+        {
+          "text": "The Prince of Egypt",
+          "side": 1,
+          "note": "The Prince of Egypt was one of the first DreamWorks cartoons, in 1998."
+        }
+      ]
+    },
+    {
+      "id": "so-songs",
+      "title": "A hit in the 90s or the 2000s?",
+      "left": {
+        "label": "The 1990s",
+        "emoji": "📼"
+      },
+      "right": {
+        "label": "The 2000s",
+        "emoji": "💿"
+      },
+      "items": [
+        {
+          "text": "Wannabe",
+          "side": 0
+        },
+        {
+          "text": "Macarena",
+          "side": 0
+        },
+        {
+          "text": "No Scrubs",
+          "side": 0,
+          "note": "No Scrubs came out in 1999. Just made it."
+        },
+        {
+          "text": "Smells Like Teen Spirit",
+          "side": 0
+        },
+        {
+          "text": "Livin' la Vida Loca",
+          "side": 0,
+          "note": "Livin' la Vida Loca was 1999."
+        },
+        {
+          "text": "My Heart Will Go On",
+          "side": 0
+        },
+        {
+          "text": "MMMBop",
+          "side": 0
+        },
+        {
+          "text": "Baby Got Back",
+          "side": 0
+        },
+        {
+          "text": "I Want It That Way",
+          "side": 0,
+          "note": "I Want It That Way was 1999."
+        },
+        {
+          "text": "Ice Ice Baby",
+          "side": 0
+        },
+        {
+          "text": "Wonderwall",
+          "side": 0
+        },
+        {
+          "text": "Hey Ya!",
+          "side": 1
+        },
+        {
+          "text": "Crazy in Love",
+          "side": 1
+        },
+        {
+          "text": "Mr. Brightside",
+          "side": 1
+        },
+        {
+          "text": "Single Ladies",
+          "side": 1
+        },
+        {
+          "text": "Umbrella",
+          "side": 1
+        },
+        {
+          "text": "In da Club",
+          "side": 1
+        },
+        {
+          "text": "Poker Face",
+          "side": 1
+        },
+        {
+          "text": "Hips Don't Lie",
+          "side": 1
+        },
+        {
+          "text": "Who Let the Dogs Out",
+          "side": 1,
+          "note": "Who Let the Dogs Out was the summer of 2000. We still don't know."
+        },
+        {
+          "text": "SexyBack",
+          "side": 1
+        },
+        {
+          "text": "Hot in Herre",
+          "side": 1
+        }
+      ]
+    }
+  ]
+}
