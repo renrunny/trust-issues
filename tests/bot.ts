@@ -1,0 +1,83 @@
+/**
+ * Bots that play Trust Issues from the outside, using nothing but the view a
+ * real screen would receive. Used by the service tests and by the end-to-end
+ * scripts in e2e/, which drive a running server over HTTP.
+ */
+
+import type { Action, ClientView } from "@/game/types";
+
+type Pick = <T>(items: readonly T[]) => T;
+
+export function makePick(rand: () => number = Math.random): Pick {
+  return (items) => items[Math.floor(rand() * items.length)];
+}
+
+/** What a player's phone should send next, or null if it has nothing to do. */
+export function playerMove(view: ClientView, pick: Pick = makePick()): Action | null {
+  const me = view.me;
+  if (me.kind !== "player" || !me.id) return null;
+  const seq = view.seq;
+
+  if (view.stage === "prophecy" && view.prophecy && !view.prophecy.myVote) {
+    const targets = view.players.filter((p) => p.role === "player");
+    return { type: "prophecy", seq, target: pick(targets).id };
+  }
+
+  const r = view.round;
+  if (view.stage !== "play" || !r || !r.my || !r.participants.includes(me.id)) return null;
+
+  switch (r.kind) {
+    case "fib": {
+      const my = r.my;
+      if (r.step === "write") {
+        return my.lie === undefined ? { type: "lie", seq, text: `${me.name}'s whopper ${seq}` } : null;
+      }
+      if (r.step === "pick") {
+        const others = (r.options ?? []).filter((o) => !o.mine);
+        if (my.pick === undefined) return { type: "pick", seq, option: pick(others).id };
+        if (my.liked === undefined) return { type: "like", seq, option: pick([...others.map((o) => o.id), ""]) };
+        return null;
+      }
+      if (r.step === "ratVote" && my.ratVote === undefined) {
+        const suspects = (r.suspects ?? []).filter((id) => id !== me.id);
+        return suspects.length ? { type: "ratVote", seq, target: pick(suspects) } : null;
+      }
+      return null;
+    }
+    case "read": {
+      if (r.step !== "answer" || r.my.own !== undefined) return null;
+      const range = r.sub === "scale" ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : r.options.map((_, i) => i);
+      return { type: "read", seq, own: pick(range), guess: pick(range) };
+    }
+    case "trust": {
+      if (r.step === "trust" && r.my.trust === undefined) return { type: "trust", seq, target: pick(r.participants) };
+      if (r.step === "answer" && r.my.choice === undefined) {
+        return { type: "answer", seq, choice: pick((r.options ?? []).map((_, i) => i)) };
+      }
+      return null;
+    }
+    case "dilemma": {
+      if (r.step !== "choose" || r.my.choice !== undefined) return null;
+      if (r.sub === "pot") return { type: "dilemma", seq, choice: pick(["share", "share", "snatch"]) };
+      if (r.sub === "unique") {
+        return { type: "dilemma", seq, choice: String(pick(Array.from({ length: r.param }, (_, i) => i + 1))) };
+      }
+      const targets = r.participants.filter((id) => id !== me.id);
+      return { type: "dilemma", seq, choice: pick(["home", ...targets]) };
+    }
+  }
+}
+
+/** True while the room is waiting for phones rather than for the host. */
+export function waitingOnPlayers(view: ClientView): boolean {
+  if (view.stage === "prophecy") return true;
+  return view.stage === "play" && !!view.round && view.round.step !== "reveal";
+}
+
+/** What the host should press next, or null if the room is waiting on players (or finished). */
+export function hostMove(view: ClientView): Action | null {
+  if (view.stage === "lobby") return { type: "start" };
+  if (view.stage === "done") return null;
+  if (waitingOnPlayers(view)) return null;
+  return { type: "next", seq: view.seq };
+}

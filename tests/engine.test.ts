@@ -352,7 +352,7 @@ describe("Trust Fall", () => {
   it("scores the answers and applies them on the scores beat", () => {
     const sim = atTrust();
     const before = sim.ids().map((id) => sim.score(id));
-    sim.answerAll((id) => ({ target: "p1" }));
+    sim.answerAll(() => ({ target: "p1" }));
     const correct = (sim.state.round as TrustRound).q.answer;
     sim.answerAll((id) => ({ choice: id === "p1" || id === "p2" ? correct : (correct + 1) % 4 }));
     sim.next();
