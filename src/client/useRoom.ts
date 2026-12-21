@@ -39,8 +39,10 @@ export interface RoomHandle {
   phase: RoomPhase;
   /** False while requests are failing; screens show a "reconnecting" hint. */
   online: boolean;
-  /** True while live pings are connected (otherwise the screen is polling). */
+  /** True while live pings are connected and arriving (otherwise the screen is polling quickly). */
   live: boolean;
+  /** The public address players should use, when the server knows it. */
+  site: string | null;
   send: (action: Outgoing) => Promise<SendResult>;
   /** The server's clock, as best this device can tell. Use for countdowns. */
   serverNow: () => number;
@@ -50,6 +52,8 @@ export interface RoomHandle {
 const POLL_LIVE_MS = 5000;
 const POLL_FALLBACK_MS = 1500;
 const POLL_HIDDEN_MS = 8000;
+/** How many changes the slow poll may discover before pings are judged unreliable. */
+const MISSED_PINGS_LIMIT = 2;
 
 const NEEDS_SEQ = new Set<Action["type"]>([
   "next",
@@ -77,6 +81,7 @@ export function useRoom(code: string, session: Session | null): RoomHandle {
   const [online, setOnline] = useState(true);
   const [live, setLive] = useState(false);
   const [rt, setRt] = useState<RealtimeConfig | null>(null);
+  const [site, setSite] = useState<string | null>(null);
 
   const viewRef = useRef<ClientView | null>(null);
   const sessionRef = useRef<Session | null>(session);
@@ -88,6 +93,12 @@ export function useRoom(code: string, session: Session | null): RoomHandle {
   const failuresRef = useRef(0);
   const goneRef = useRef(false);
   const liveRef = useRef(false);
+  /** Whether the in-flight fetch was started by the background timer. */
+  const fromPollRef = useRef(false);
+  /** Highest version a ping has announced. */
+  const pingedRef = useRef(0);
+  /** Changes found by the slow poll that no ping announced. */
+  const missedRef = useRef(0);
   const refreshRef = useRef<() => void>(() => {});
 
   const serverNow = useCallback(() => Date.now() + skewRef.current, []);
@@ -106,13 +117,17 @@ export function useRoom(code: string, session: Session | null): RoomHandle {
     setView(next);
   }, []);
 
-  const refresh = useCallback(() => {
+  /** Pings count as healthy while subscribed and not caught sleeping. */
+  const pingsHealthy = useCallback(() => liveRef.current && missedRef.current < MISSED_PINGS_LIMIT, []);
+
+  const refresh = useCallback((fromPoll = false) => {
     if (goneRef.current) return;
     if (inFlightRef.current) {
       queuedRef.current = true;
       return;
     }
     inFlightRef.current = true;
+    fromPollRef.current = fromPoll;
     const epoch = epochRef.current;
     const sentAt = Date.now();
     void fetchView(code, sessionRef.current)
@@ -121,8 +136,23 @@ export function useRoom(code: string, session: Session | null): RoomHandle {
         if (res.ok) {
           failuresRef.current = 0;
           setOnline(true);
+          // If the slow background poll is the first to hear about a change,
+          // a ping went missing. A couple of those and this screen stops
+          // trusting pings and polls quickly instead, until one arrives again.
+          const before = viewRef.current?.v;
+          if (
+            fromPollRef.current &&
+            liveRef.current &&
+            before !== undefined &&
+            res.view.v > before &&
+            res.view.v > pingedRef.current
+          ) {
+            missedRef.current++;
+            if (missedRef.current === MISSED_PINGS_LIMIT) setLive(false);
+          }
           accept(res.view, sentAt, Date.now());
           setPhase("ready");
+          setSite(res.site ?? null);
           setRt((prev) =>
             prev?.url === res.rt?.url && prev?.key === res.rt?.key && prev?.topic === res.rt?.topic ? prev : res.rt,
           );
@@ -163,10 +193,10 @@ export function useRoom(code: string, session: Session | null): RoomHandle {
     let stopped = false;
     const loop = () => {
       if (stopped) return;
-      const base = document.hidden ? POLL_HIDDEN_MS : liveRef.current ? POLL_LIVE_MS : POLL_FALLBACK_MS;
+      const base = document.hidden ? POLL_HIDDEN_MS : pingsHealthy() ? POLL_LIVE_MS : POLL_FALLBACK_MS;
       const backoff = Math.min(failuresRef.current, 4) * 1000;
       timer = setTimeout(() => {
-        refresh();
+        refresh(true);
         loop();
       }, base + backoff);
     };
@@ -186,7 +216,7 @@ export function useRoom(code: string, session: Session | null): RoomHandle {
       window.removeEventListener("focus", wake);
       window.removeEventListener("pageshow", wake);
     };
-  }, [refresh]);
+  }, [refresh, pingsHealthy]);
 
   // Live pings.
   useEffect(() => {
@@ -202,11 +232,15 @@ export function useRoom(code: string, session: Session | null): RoomHandle {
         channel
           .on("broadcast", { event: "bump" }, (message: { payload?: { v?: number } }) => {
             const v = Number(message.payload?.v ?? 0);
+            pingedRef.current = Math.max(pingedRef.current, v);
+            if (missedRef.current >= MISSED_PINGS_LIMIT) setLive(true);
+            missedRef.current = 0;
             if (!viewRef.current || v > viewRef.current.v) refresh();
           })
           .subscribe((status) => {
             const subscribed = status === "SUBSCRIBED";
             liveRef.current = subscribed;
+            missedRef.current = 0;
             setLive(subscribed);
             // Anything missed while the socket was down is picked up here.
             if (subscribed) refresh();
@@ -295,7 +329,9 @@ export function useRoom(code: string, session: Session | null): RoomHandle {
     };
   }, [seq, deadline, isHost, signedIn, send, serverNow]);
 
-  return { view, phase, online, live, send, serverNow, refresh };
+  const refreshNow = useCallback(() => refresh(), [refresh]);
+
+  return { view, phase, online, live, site, send, serverNow, refresh: refreshNow };
 }
 
 /* ------------------------------------------------------------------ */

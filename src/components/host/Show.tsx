@@ -80,7 +80,10 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
   const countdown = useCountdown(room);
   const calm = useCalm();
   const muted = useMuted();
-  const { origin, host } = useOrigin();
+  // Prefer the address the server says is public (see publicOrigin in server/env.ts).
+  const here = useOrigin();
+  const origin = room.site ?? here.origin;
+  const host = room.site ? room.site.replace(/^https?:\/\//, "") : here.host;
   const fullscreen = useFullscreen();
   const actions = useHostActions(room.send);
   const { act } = actions;

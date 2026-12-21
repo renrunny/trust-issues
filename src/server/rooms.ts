@@ -96,11 +96,16 @@ export async function joinRoom(
   throw new ApiError(503, "busy", "The room is very busy. Please try again.");
 }
 
-export async function getView(code: string, who: string | null, token: string | null): Promise<ClientView> {
+export async function getView(code: string, who: string | null, token: string | null, ip?: string): Promise<ClientView> {
   const store = getStore();
   const touch = who && token ? { who, tokenHash: hashToken(token) } : undefined;
   const rec = await store.fetch(code, touch);
-  if (!rec) throw new ApiError(404, "not_found", "This game has ended or the code is wrong.");
+  if (!rec) {
+    // Looking up codes that don't exist is counted, the same as failed joins,
+    // so nobody can go fishing for other people's rooms.
+    if (ip) await limit(store, `miss:${ipKey(ip)}`, 20, 600, "wrong room codes");
+    throw new ApiError(404, "not_found", "This game has ended or the code is wrong.");
+  }
   const { viewer } = viewerFor(rec.state, token);
   return toView(rec, rec.state, rec.version, viewer);
 }

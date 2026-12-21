@@ -59,3 +59,21 @@ export function cronSecret(): string | undefined {
 export function rateLimitsDisabled(): boolean {
   return process.env.NODE_ENV !== "production" && process.env.TI_DISABLE_RATE_LIMITS === "1";
 }
+
+/**
+ * The address players should be sent to, when the server knows better than the
+ * host's browser does.
+ *
+ * On Vercel, the long generated addresses (the ones with the team name in
+ * them) sit behind a Vercel login, while the project's production domain is
+ * public. If the host happens to open the game on a generated address, the QR
+ * code must still point phones at the public one. Set TI_PUBLIC_URL to force a
+ * specific address, for example a custom domain.
+ */
+export function publicOrigin(): string | null {
+  const forced = first("TI_PUBLIC_URL", "NEXT_PUBLIC_SITE_URL");
+  if (forced) return (/^https?:\/\//.test(forced) ? forced : `https://${forced}`).replace(/\/+$/, "");
+  const production = first("VERCEL_PROJECT_PRODUCTION_URL");
+  if (process.env.VERCEL_ENV === "production" && production) return `https://${production}`;
+  return null;
+}

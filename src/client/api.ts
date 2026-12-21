@@ -71,7 +71,7 @@ export function joinRoom(
 export function fetchView(
   code: string,
   session: Session | null,
-): Promise<ApiResult<{ view: ClientView; rt: RealtimeConfig | null }>> {
+): Promise<ApiResult<{ view: ClientView; rt: RealtimeConfig | null; site?: string | null }>> {
   return call(`/api/rooms/${code}`, { method: "GET" }, session);
 }
 
