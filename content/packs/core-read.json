@@ -1,0 +1,20 @@
+{
+  "pack": { "id": "core-read", "name": "Core: Read the Room", "description": "Opinion polls, 'who here' questions and 1-to-10 scales. No right answers, only this room's answers." },
+  "polls": [
+    { "id": "poll-pizza", "prompt": "What is the best pizza topping?", "options": ["Pepperoni", "Pineapple", "Mushrooms", "Just cheese"] },
+    { "id": "poll-superpower", "prompt": "Which superpower would you take?", "options": ["Flying", "Invisibility", "Reading minds", "Never needing sleep"] },
+    { "id": "poll-wake", "prompt": "What is the worst way to be woken up?", "options": ["A blaring alarm", "Cold feet on your back", "Someone saying 'we need to talk'", "A pet stepping on your face"] },
+    { "id": "poll-forever-food", "prompt": "You can only eat one of these for the rest of your life. Which?", "options": ["Tacos", "Pizza", "Pasta", "Breakfast cereal"] }
+  ],
+  "who": [
+    { "id": "who-zombie", "prompt": "Who here would survive the longest in a zombie apocalypse?" },
+    { "id": "who-cry-ad", "prompt": "Who here is most likely to cry at a TV commercial?" },
+    { "id": "who-reality", "prompt": "Who here would be voted off a reality show first?" },
+    { "id": "who-lost", "prompt": "Who here is most likely to get lost with a map in their hand?" }
+  ],
+  "scales": [
+    { "id": "scale-recline", "prompt": "How acceptable is it to recline your seat on a plane?", "low": "Monstrous", "high": "It's my right" },
+    { "id": "scale-five-second", "prompt": "How much do you trust the five-second rule?", "low": "Floor food is lost", "high": "Still good after a minute" },
+    { "id": "scale-clowns", "prompt": "How scary are clowns, really?", "low": "Delightful", "high": "Pure nightmare" }
+  ]
+}

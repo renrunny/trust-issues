@@ -1,0 +1,393 @@
+/**
+ * Scoring for every round type. Pure functions: answers in, score changes out.
+ *
+ * Design rules that the tests pin down:
+ *  - Doing nothing never beats taking part (no answer scores zero).
+ *  - You can never earn points from your own vote, pick or heart.
+ *  - Every value scales with the round multiplier.
+ */
+
+import { POINTS } from "./constants";
+import type { Deltas, DilemmaKind, FibOption, PlayerId, PlayerStats, StatAdds } from "./types";
+
+export interface Outcome {
+  deltas: Deltas;
+  stats: StatAdds;
+}
+
+export function emptyOutcome(participants: readonly PlayerId[]): Outcome {
+  const deltas: Deltas = {};
+  const stats: StatAdds = {};
+  for (const p of participants) {
+    deltas[p] = { total: 0, parts: [] };
+    stats[p] = {};
+  }
+  return { deltas, stats };
+}
+
+function award(out: Outcome, pid: PlayerId, label: string, pts: number): void {
+  const d = (out.deltas[pid] ??= { total: 0, parts: [] });
+  d.total += pts;
+  d.parts.push({ label, pts });
+}
+
+function bump(out: Outcome, pid: PlayerId, key: keyof PlayerStats, by = 1): void {
+  const s = (out.stats[pid] ??= {});
+  s[key] = (s[key] ?? 0) + by;
+}
+
+/* ------------------------------------------------------------------ */
+/* Fib                                                                 */
+/* ------------------------------------------------------------------ */
+
+export interface FibInput {
+  mult: number;
+  participants: readonly PlayerId[];
+  options: readonly FibOption[];
+  picks: Readonly<Record<PlayerId, string>>;
+  likes: Readonly<Record<PlayerId, string>>;
+  /** The Rat's pick is a cover story: it never scores for anyone. */
+  ratId: PlayerId | null;
+}
+
+export function scoreFib(input: FibInput): Outcome {
+  const { mult, participants, options, picks, likes, ratId } = input;
+  const out = emptyOutcome(participants);
+  const byId = new Map(options.map((o) => [o.id, o]));
+
+  for (const p of participants) {
+    if (p === ratId) continue;
+    const opt = byId.get(picks[p] ?? "");
+    if (!opt) continue;
+    // Defensive: a pick of your own lie is rejected upstream and never scores here.
+    if (opt.authors.includes(p)) continue;
+    if (opt.truth) {
+      award(out, p, "Found the truth", POINTS.fibTruth * mult);
+      bump(out, p, "truths");
+    } else {
+      bump(out, p, "fellFor");
+      if (!opt.house) {
+        for (const author of opt.authors) bump(out, author, "fooled");
+      }
+    }
+  }
+
+  for (const opt of options) {
+    if (opt.truth || opt.house) continue;
+    const fooled = participants.filter(
+      (p) => p !== ratId && picks[p] === opt.id && !opt.authors.includes(p),
+    ).length;
+    const hearts = participants.filter(
+      (p) => likes[p] === opt.id && !opt.authors.includes(p),
+    ).length;
+    for (const author of opt.authors) {
+      if (!participants.includes(author)) continue;
+      if (fooled > 0) award(out, author, `Fooled ${fooled}`, POINTS.fibFool * mult * fooled);
+      if (hearts > 0) {
+        award(out, author, `${hearts} ♥`, POINTS.fibLike * mult * hearts);
+        bump(out, author, "likes", hearts);
+      }
+    }
+  }
+  return out;
+}
+
+export interface RatResult {
+  accusers: PlayerId[];
+  caught: boolean;
+}
+
+/** Adds the Rat vote results to an existing Fib outcome. */
+export function scoreRat(
+  out: Outcome,
+  input: { mult: number; participants: readonly PlayerId[]; ratId: PlayerId; votes: Readonly<Record<PlayerId, PlayerId>> },
+): RatResult {
+  const { mult, participants, ratId, votes } = input;
+  const voters = participants.filter((p) => p !== ratId && votes[p] !== undefined);
+  const accusers = voters.filter((p) => votes[p] === ratId);
+  // Caught means at least half of the votes cast named the Rat.
+  const caught = accusers.length > 0 && accusers.length * 2 >= voters.length;
+  for (const a of accusers) {
+    award(out, a, "Caught the Rat", POINTS.ratCatch * mult);
+    bump(out, a, "ratCatches");
+  }
+  if (!caught && participants.includes(ratId)) {
+    award(out, ratId, "Escaped as the Rat", POINTS.ratEscape * mult);
+    bump(out, ratId, "ratEscapes");
+  }
+  return { accusers, caught };
+}
+
+/* ------------------------------------------------------------------ */
+/* Read the Room                                                       */
+/* ------------------------------------------------------------------ */
+
+export interface ChoiceReadResult extends Outcome {
+  /** Voters for each option, counting everyone (for the TV tally). */
+  counts: PlayerId[][];
+  /** Option indexes with the most votes overall. */
+  top: number[];
+  result: Record<PlayerId, "top" | "near" | "miss">;
+}
+
+/**
+ * Poll and "who here" rounds. Each player's guess is checked against everyone
+ * ELSE's honest answers, so your own answer can never help your own guess and
+ * there is no reason to answer dishonestly.
+ */
+export function scoreChoiceRead(input: {
+  mult: number;
+  participants: readonly PlayerId[];
+  optionCount: number;
+  answers: Readonly<Record<PlayerId, { own: number; guess: number }>>;
+}): ChoiceReadResult {
+  const { mult, participants, optionCount, answers } = input;
+  const out = emptyOutcome(participants);
+  const counts: PlayerId[][] = Array.from({ length: optionCount }, () => []);
+  const result: Record<PlayerId, "top" | "near" | "miss"> = {};
+  const answered = participants.filter((p) => answers[p] !== undefined);
+  for (const p of answered) counts[answers[p].own]?.push(p);
+
+  const overallMax = Math.max(0, ...counts.map((c) => c.length));
+  const top = overallMax > 0 ? counts.flatMap((c, i) => (c.length === overallMax ? [i] : [])) : [];
+
+  for (const p of answered) {
+    const others = answered.filter((o) => o !== p);
+    const tally = Array.from({ length: optionCount }, () => 0);
+    for (const o of others) tally[answers[o].own]++;
+    const max = Math.max(0, ...tally);
+    let verdict: "top" | "near" | "miss" = "miss";
+    if (max > 0) {
+      const guess = answers[p].guess;
+      const lower = tally.filter((c) => c > 0 && c < max);
+      const second = lower.length ? Math.max(...lower) : 0;
+      // With three or more other voters and no two agreeing, there is no real
+      // "top answer", so any matched vote counts as a near miss instead.
+      const noConsensus = max === 1 && others.length >= 3;
+      if (tally[guess] === max) verdict = noConsensus ? "near" : "top";
+      else if (second > 0 && tally[guess] === second) verdict = "near";
+    }
+    result[p] = verdict;
+    if (verdict === "top") {
+      award(out, p, "Read the room", POINTS.readTop * mult);
+      bump(out, p, "reads");
+    } else if (verdict === "near") {
+      award(out, p, "Close read", POINTS.readNear * mult);
+    }
+  }
+  return { ...out, counts, top, result };
+}
+
+export interface ScaleReadResult extends Outcome {
+  /** Average of every rating, for the TV. */
+  avg: number;
+  /** How far each guess was from the average of everyone else's ratings. */
+  off: Record<PlayerId, number>;
+}
+
+export function scoreScaleRead(input: {
+  mult: number;
+  participants: readonly PlayerId[];
+  answers: Readonly<Record<PlayerId, { own: number; guess: number }>>;
+}): ScaleReadResult {
+  const { mult, participants, answers } = input;
+  const out = emptyOutcome(participants);
+  const off: Record<PlayerId, number> = {};
+  const answered = participants.filter((p) => answers[p] !== undefined);
+  const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const avg = answered.length ? Math.round(mean(answered.map((p) => answers[p].own)) * 10) / 10 : 0;
+
+  for (const p of answered) {
+    const others = answered.filter((o) => o !== p).map((o) => answers[o].own);
+    if (!others.length) continue;
+    const distance = Math.abs(answers[p].guess - mean(others));
+    off[p] = Math.round(distance * 10) / 10;
+    const band = POINTS.scaleBands.find(([limit]) => distance <= limit + 1e-9);
+    if (!band) continue;
+    const [limit, pts] = band;
+    const label = limit <= 0.5 ? "Nailed the room" : limit <= 1 ? "Close read" : "In the area";
+    award(out, p, label, pts * mult);
+    if (limit <= 1) bump(out, p, "reads");
+  }
+  return { ...out, avg, off };
+}
+
+/* ------------------------------------------------------------------ */
+/* Trust Fall                                                          */
+/* ------------------------------------------------------------------ */
+
+export function scoreTrust(input: {
+  mult: number;
+  participants: readonly PlayerId[];
+  trusts: Readonly<Record<PlayerId, PlayerId>>;
+  answers: Readonly<Record<PlayerId, number>>;
+  correct: number;
+  nameOf: (id: PlayerId) => string;
+}): Outcome {
+  const { mult, participants, trusts, answers, correct, nameOf } = input;
+  const out = emptyOutcome(participants);
+  const right = (p: PlayerId) => answers[p] === correct;
+
+  for (const p of participants) {
+    if (right(p)) {
+      award(out, p, "Right answer", POINTS.trustRight * mult);
+      bump(out, p, "trivia");
+    }
+    // No pick means you bet on yourself.
+    const bet = participants.includes(trusts[p]) ? trusts[p] : p;
+    if (bet === p) {
+      bump(out, p, "selfTrust");
+      if (right(p)) award(out, p, "Backed yourself", POINTS.trustPaid * mult);
+    } else {
+      bump(out, bet, "trustedBy");
+      if (right(bet)) award(out, p, `Backed ${nameOf(bet)}`, POINTS.trustPaid * mult);
+    }
+  }
+
+  for (const t of participants) {
+    if (!right(t)) continue;
+    const backers = participants.filter((p) => p !== t && trusts[p] === t).length;
+    if (backers > 0) {
+      const counted = Math.min(backers, POINTS.trustCarryMax);
+      award(out, t, `Carried ${backers}`, POINTS.trustCarry * mult * counted);
+    }
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Dilemmas                                                            */
+/* ------------------------------------------------------------------ */
+
+export interface DilemmaResult extends Outcome {
+  headline: string;
+  lines: string[];
+  winners: PlayerId[];
+  losers: PlayerId[];
+}
+
+/** How many snatchers "The Pot" tolerates before it collapses. */
+export function potLimit(playerCount: number): number {
+  return Math.max(1, Math.floor(playerCount / 3));
+}
+
+/** Highest number on offer in "Lone Wolf". */
+export function uniqueMax(playerCount: number): number {
+  return Math.min(7, Math.max(4, playerCount));
+}
+
+function listNames(ids: readonly PlayerId[], nameOf: (id: PlayerId) => string): string {
+  const names = ids.map(nameOf);
+  if (names.length <= 1) return names[0] ?? "";
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+export function scoreDilemma(input: {
+  mult: number;
+  sub: DilemmaKind;
+  param: number;
+  participants: readonly PlayerId[];
+  choices: Readonly<Record<PlayerId, string>>;
+  nameOf: (id: PlayerId) => string;
+}): DilemmaResult {
+  const { mult, sub, param, participants, choices, nameOf } = input;
+  const out = emptyOutcome(participants);
+  const chose = participants.filter((p) => choices[p] !== undefined);
+  let headline = "";
+  const lines: string[] = [];
+  const winners: PlayerId[] = [];
+  const losers: PlayerId[] = [];
+
+  if (sub === "pot") {
+    const P = POINTS.pot;
+    const snatchers = chose.filter((p) => choices[p] === "snatch");
+    const sharers = chose.filter((p) => choices[p] === "share");
+    for (const p of snatchers) bump(out, p, "betrayals");
+    if (snatchers.length === 0) {
+      for (const p of sharers) award(out, p, "Shared the pot", P.everyoneShares * mult);
+      winners.push(...sharers);
+      headline = sharers.length ? "Everybody shared." : "Nobody touched the pot.";
+      lines.push(sharers.length ? "Wholesome. Suspiciously wholesome." : "The money just sat there.");
+    } else if (snatchers.length <= param) {
+      for (const p of snatchers) award(out, p, "Snatched the pot", P.snatch * mult);
+      for (const p of sharers) award(out, p, "Left with crumbs", P.sucker * mult);
+      winners.push(...snatchers);
+      losers.push(...sharers);
+      headline = `${listNames(snatchers, nameOf)} snatched the pot!`;
+      lines.push("The trusting souls get crumbs.");
+    } else {
+      for (const p of snatchers) award(out, p, "Greed collapse", P.collapse * mult);
+      for (const p of sharers) award(out, p, "Stayed loyal", P.loyal * mult);
+      winners.push(...sharers);
+      losers.push(...snatchers);
+      headline = "Too many snatchers. The pot collapses!";
+      lines.push(`${listNames(snatchers, nameOf)} all grabbed at once and pay for it.`);
+    }
+  } else if (sub === "unique") {
+    const P = POINTS.unique;
+    const byNumber = new Map<number, PlayerId[]>();
+    for (const p of chose) {
+      const n = Number(choices[p]);
+      if (!Number.isInteger(n) || n < 1 || n > param) continue;
+      byNumber.set(n, [...(byNumber.get(n) ?? []), p]);
+    }
+    const lone = [...byNumber.entries()].filter(([, ps]) => ps.length === 1).sort((a, b) => b[0] - a[0]);
+    const crashed = [...byNumber.entries()].filter(([, ps]) => ps.length > 1).sort((a, b) => b[0] - a[0]);
+    lone.forEach(([n, [p]], i) => {
+      award(out, p, `Lone ${n}`, P.per * n * mult);
+      if (i === 0) {
+        award(out, p, "Top lone wolf", P.top * mult);
+        winners.push(p);
+      }
+    });
+    for (const [n, ps] of crashed) {
+      losers.push(...ps);
+      lines.push(`${listNames(ps, nameOf)} crashed on ${n}.`);
+    }
+    if (lone.length) {
+      headline = `${nameOf(lone[0][1][0])} is the lone wolf with ${lone[0][0]}!`;
+    } else {
+      headline = "Every number crashed. Nobody scores.";
+    }
+  } else {
+    const P = POINTS.rob;
+    const robbersOf = new Map<PlayerId, PlayerId[]>();
+    for (const p of chose) {
+      const c = choices[p];
+      if (c === "home") {
+        award(out, p, "Stayed home", P.home * mult);
+      } else if (participants.includes(c) && c !== p) {
+        bump(out, p, "betrayals");
+        robbersOf.set(c, [...(robbersOf.get(c) ?? []), p]);
+      }
+    }
+    let clean = 0;
+    let alarms = 0;
+    for (const victim of participants) {
+      const robbers = robbersOf.get(victim);
+      if (!robbers) continue;
+      if (robbers.length === 1) {
+        clean++;
+        award(out, robbers[0], `Robbed ${nameOf(victim)}`, P.steal * mult);
+        award(out, victim, `Robbed by ${nameOf(robbers[0])}`, -P.steal * mult);
+        winners.push(robbers[0]);
+        losers.push(victim);
+        lines.push(`${nameOf(robbers[0])} picked ${nameOf(victim)}'s pocket.`);
+      } else {
+        alarms++;
+        for (const r of robbers) award(out, r, `Caught robbing ${nameOf(victim)}`, P.caught * mult);
+        award(out, victim, "Alarm payout", P.alarm * mult);
+        losers.push(...robbers);
+        winners.push(victim);
+        lines.push(`ALARM at ${nameOf(victim)}'s place: ${listNames(robbers, nameOf)} got caught.`);
+      }
+    }
+    if (clean === 0 && alarms === 0) headline = "Nobody robbed anybody. Who are you people?";
+    else if (alarms === 0) headline = clean === 1 ? "One clean getaway." : `${clean} clean getaways.`;
+    else if (clean === 0) headline = alarms === 1 ? "The alarm went off!" : "Alarms everywhere!";
+    else headline = `${clean} clean ${clean === 1 ? "getaway" : "getaways"}, ${alarms} ${alarms === 1 ? "alarm" : "alarms"}.`;
+  }
+
+  return { ...out, headline, lines, winners: [...new Set(winners)], losers: [...new Set(losers)] };
+}

@@ -1,0 +1,146 @@
+import "server-only";
+import { ROOM_TTL_SECONDS } from "@/game/constants";
+import { joinRoom as joinGame, newGame, reduce } from "@/game/engine";
+import { cryptoRng } from "@/game/rng";
+import type { Action, Actor, ClientView, GameState } from "@/game/types";
+import { buildView, type Viewer } from "@/game/view";
+import { getContent } from "./content";
+import { getStore } from "./store";
+import type { RoomRecord, RoomStore } from "./store/types";
+import { hashToken, ipKey, newRoomCode, newToken, sameHash } from "./tokens";
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const rng = cryptoRng();
+const MAX_SAVE_ATTEMPTS = 12;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function viewerFor(state: GameState, token: string | null): { viewer: Viewer; actor: Actor | null } {
+  if (!token) return { viewer: { kind: "guest" }, actor: null };
+  const hash = hashToken(token);
+  if (sameHash(hash, state.hostHash)) return { viewer: { kind: "host" }, actor: { kind: "host" } };
+  const player = state.players.find((p) => !p.gone && sameHash(hash, p.tokenHash));
+  if (player) return { viewer: { kind: "player", id: player.id }, actor: { kind: "player", id: player.id } };
+  return { viewer: { kind: "guest" }, actor: null };
+}
+
+function toView(rec: Pick<RoomRecord, "presence" | "now">, state: GameState, version: number, viewer: Viewer): ClientView {
+  return buildView(state, viewer, { version, now: rec.now, presence: rec.presence });
+}
+
+async function limit(store: RoomStore, bucket: string, max: number, windowSeconds: number, what: string): Promise<void> {
+  const allowed = await store.rateLimit(bucket, max, windowSeconds);
+  if (!allowed) throw new ApiError(429, "rate_limited", `Too many ${what}. Give it a minute and try again.`);
+}
+
+/* ------------------------------------------------------------------ */
+
+export async function createRoom(ip: string): Promise<{ code: string; hostToken: string }> {
+  const store = getStore();
+  await limit(store, `create:${ipKey(ip)}`, 12, 600, "new rooms");
+  const hostToken = newToken();
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const code = newRoomCode();
+    const created = await store.create(code, newGame(code, hashToken(hostToken), Date.now()), ROOM_TTL_SECONDS);
+    if (created) return { code, hostToken };
+  }
+  throw new ApiError(503, "busy", "Couldn't find a free room code. Please try again.");
+}
+
+export async function joinRoom(
+  code: string,
+  name: string,
+  ip: string,
+): Promise<{ playerId: string; token: string; how: string; view: ClientView; version: number }> {
+  const store = getStore();
+  await limit(store, `join:${ipKey(ip)}`, 60, 600, "join attempts");
+  const token = newToken();
+  const tokenHash = hashToken(token);
+
+  for (let attempt = 0; attempt < MAX_SAVE_ATTEMPTS; attempt++) {
+    const rec = await store.fetch(code);
+    if (!rec) {
+      // Wrong codes are counted separately, so guessing codes gets shut down quickly.
+      await limit(store, `miss:${ipKey(ip)}`, 20, 600, "wrong room codes");
+      throw new ApiError(404, "not_found", "No game with that code. Check the TV and try again.");
+    }
+    const res = joinGame(rec.state, { name, tokenHash, now: rec.now, presence: rec.presence });
+    if (!res.ok) throw new ApiError(400, res.code, res.message);
+    if (await store.cas(code, rec.version, res.state, ROOM_TTL_SECONDS)) {
+      // Mark the new seat as present straight away, so the TV shows it connected.
+      const fresh = await store.fetch(code, { who: res.playerId, tokenHash });
+      const base = fresh ?? { ...rec, state: res.state, version: rec.version + 1 };
+      return {
+        playerId: res.playerId,
+        token,
+        how: res.how,
+        version: base.version,
+        view: toView(base, base.state, base.version, { kind: "player", id: res.playerId }),
+      };
+    }
+    await sleep(10 + Math.random() * 30 * (attempt + 1));
+  }
+  throw new ApiError(503, "busy", "The room is very busy. Please try again.");
+}
+
+export async function getView(code: string, who: string | null, token: string | null): Promise<ClientView> {
+  const store = getStore();
+  const touch = who && token ? { who, tokenHash: hashToken(token) } : undefined;
+  const rec = await store.fetch(code, touch);
+  if (!rec) throw new ApiError(404, "not_found", "This game has ended or the code is wrong.");
+  const { viewer } = viewerFor(rec.state, token);
+  return toView(rec, rec.state, rec.version, viewer);
+}
+
+/**
+ * Applies one action to a room.
+ *
+ * Read, run the rules, save with compare-and-swap; if another request saved
+ * first, start over with the fresh state. Every action names the step it was
+ * aimed at, so replaying it against a newer state is harmless: it either still
+ * applies or is turned away as stale.
+ */
+export async function act(
+  code: string,
+  token: string | null,
+  action: Action,
+): Promise<{ view: ClientView; changed: boolean; version: number }> {
+  const store = getStore();
+  const content = getContent();
+  for (let attempt = 0; attempt < MAX_SAVE_ATTEMPTS; attempt++) {
+    const rec = await store.fetch(code);
+    if (!rec) throw new ApiError(404, "not_found", "This game has ended or the code is wrong.");
+    const { viewer, actor } = viewerFor(rec.state, token);
+    if (!actor) throw new ApiError(403, "forbidden", "You're not signed in to this room. Rejoin with the room code.");
+
+    const res = reduce(rec.state, actor, action, { now: rec.now, rng, content });
+    if (!res.ok) {
+      const status = res.code === "forbidden" ? 403 : res.code === "stale" || res.code === "not_now" ? 409 : 400;
+      throw new ApiError(status, res.code, res.message);
+    }
+    if (!res.changed) {
+      return { view: toView(rec, rec.state, rec.version, viewer), changed: false, version: rec.version };
+    }
+    if (await store.cas(code, rec.version, res.state, ROOM_TTL_SECONDS)) {
+      const version = rec.version + 1;
+      return { view: toView(rec, res.state, version, viewer), changed: true, version };
+    }
+    await sleep(8 + Math.random() * 25 * (attempt + 1));
+  }
+  throw new ApiError(503, "busy", "The room is very busy. Please try again.");
+}
+
+export async function cleanup(): Promise<number> {
+  return getStore().cleanup();
+}

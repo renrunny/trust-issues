@@ -1,0 +1,13 @@
+{
+  "pack": { "id": "core-trivia", "name": "Core: Trust Fall trivia", "description": "Multiple-choice questions, shown by category first." },
+  "trivia": [
+    { "id": "tf-nemo-fish", "category": "Disney & Pixar", "question": "In 'Finding Nemo', what kind of fish is Nemo?", "options": ["Clownfish", "Goldfish", "Angelfish", "Blue tang"], "answer": 0, "note": "Dory is the blue tang." },
+    { "id": "tf-octopus-hearts", "category": "Animals", "question": "How many hearts does an octopus have?", "options": ["One", "Two", "Three", "Eight"], "answer": 2, "note": "Two pump blood through the gills, one to the rest of the body." },
+    { "id": "tf-canberra", "category": "Geography", "question": "What is the capital of Australia?", "options": ["Sydney", "Melbourne", "Canberra", "Perth"], "answer": 2 },
+    { "id": "tf-guac", "category": "Food & Drink", "question": "What is the main ingredient in guacamole?", "options": ["Peas", "Avocado", "Lime", "Green tomato"], "answer": 1 },
+    { "id": "tf-monopoly-go", "category": "Board Games", "question": "In standard Monopoly, how much do you collect for passing GO?", "options": ["$100", "$150", "$200", "$500"], "answer": 2 },
+    { "id": "tf-red-planet", "category": "Space", "question": "Which planet is known as the Red Planet?", "options": ["Venus", "Mars", "Jupiter", "Mercury"], "answer": 1 },
+    { "id": "tf-mario-brother", "category": "Video Games", "question": "What is the name of Mario's brother?", "options": ["Wario", "Luigi", "Toad", "Yoshi"], "answer": 1 },
+    { "id": "tf-adult-bones", "category": "The Human Body", "question": "How many bones are in the adult human body?", "options": ["106", "206", "306", "406"], "answer": 1, "note": "Babies are born with around 300; many fuse together." }
+  ]
+}

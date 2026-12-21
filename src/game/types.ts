@@ -166,6 +166,8 @@ export interface Delta {
 
 export type Deltas = Record<PlayerId, Delta>;
 
+export type StatAdds = Record<PlayerId, Partial<PlayerStats>>;
+
 /* ------------------------------------------------------------------ */
 /* Reveal beats: one host "Next" press each                            */
 /* ------------------------------------------------------------------ */
@@ -222,6 +224,8 @@ interface RoundBase {
   beats: Beat[];
   /** Final score changes, filled in when the inputs are resolved. */
   deltas: Deltas | null;
+  /** Stat counters to add alongside the deltas (for the end-of-game awards). */
+  statAdds: StatAdds | null;
   /** True once `deltas` have been added to player scores. */
   applied: boolean;
 }

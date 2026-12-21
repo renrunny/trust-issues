@@ -1,0 +1,327 @@
+/**
+ * Secrecy tests. These walk complete games and, at every single step, build
+ * the view for the TV, for every phone and for a stranger, then check that
+ * nothing private is in any of them.
+ */
+
+import { describe, expect, it } from "vitest";
+import type { ClientView, FibRound, GameState, TrustRound } from "@/game/types";
+import { buildView, type Viewer } from "@/game/view";
+import { as, Sim } from "./sim";
+
+function viewsOf(sim: Sim): { who: string; viewer: Viewer; view: ClientView; json: string }[] {
+  const viewers: { who: string; viewer: Viewer }[] = [
+    { who: "host", viewer: { kind: "host" } },
+    { who: "guest", viewer: { kind: "guest" } },
+    ...sim.state.players.map((p) => ({ who: p.id, viewer: { kind: "player", id: p.id } as Viewer })),
+  ];
+  return viewers.map(({ who, viewer }) => {
+    const view = buildView(sim.state, viewer, { version: 1, now: sim.now, presence: sim.allPresent() });
+    return { who, viewer, view, json: JSON.stringify(view) };
+  });
+}
+
+/** Checks every invariant that must hold for the current state. */
+function assertNoLeaks(sim: Sim): void {
+  const s: GameState = sim.state;
+  const r = s.round;
+  for (const { who, view, json } of viewsOf(sim)) {
+    const at = `${who} @ ${s.stage}/${r?.kind ?? "-"}/${r && "step" in r ? r.step : "-"}/beat ${s.beat}`;
+
+    // Tokens and hashes never leave the server.
+    expect(json, at).not.toContain("tokenHash");
+    expect(json, at).not.toContain("hostHash");
+    expect(json, at).not.toContain("host-hash");
+    for (const p of s.players) expect(json, at).not.toContain(p.tokenHash);
+    // The stored round object itself is never sent.
+    expect(json, at).not.toContain('"statAdds"');
+    expect(json, at).not.toContain('"playlist"');
+
+    if (s.stage === "play" && r?.kind === "fib") {
+      const truthShown = view.round?.beats.some((b) => b.t === "fibTruth") ?? false;
+      const isRat = r.ratId === who;
+      const truthText = r.q.truth.toUpperCase();
+      if (r.step === "write") {
+        // Nobody sees any answers yet; only the Rat sees the truth.
+        expect(view.round?.kind === "fib" && view.round.options, at).toBeUndefined();
+        if (!isRat) expect(json.toUpperCase(), at).not.toContain(truthText);
+        for (const [author, lie] of Object.entries(r.lies)) {
+          if (author !== who) expect(json, at).not.toContain(lie);
+        }
+      }
+      if (!truthShown) {
+        // The note explains the truth; it must wait for the truth.
+        if (r.q.note) expect(json, at).not.toContain(r.q.note);
+        // Options carry no hint of which is true or who wrote them.
+        expect(json, at).not.toContain('"truth":true');
+        if (r.step === "write" || r.step === "pick") {
+          expect(json, at).not.toContain('"authors"');
+          expect(json, at).not.toContain('"house"');
+        }
+        if (view.round?.kind === "fib" && view.round.options) {
+          for (const o of view.round.options) {
+            expect(Object.keys(o).sort().join(","), at).toMatch(/^id,(mine,)?text$/);
+            const real = r.options.find((x) => x.id === o.id)!;
+            // "mine" appears only on the author's own phone.
+            expect(!!o.mine, at).toBe(real.authors.includes(who));
+          }
+        }
+      }
+      // Only the Rat is told who the Rat is, until the Rat reveal.
+      const ratRevealed = view.round?.beats.some((b) => b.t === "ratReveal") ?? false;
+      if (r.ratId && !ratRevealed) {
+        const my = view.round?.kind === "fib" ? view.round.my : undefined;
+        expect(!!my?.rat, at).toBe(isRat);
+        if (!isRat) expect(my?.truth, at).toBeUndefined();
+        expect(json, at).not.toContain('"ratId"');
+      }
+      // Picks, hearts and accusations stay private until revealed.
+      if (r.step === "pick") {
+        expect(json, at).not.toContain('"picks"');
+        expect(json, at).not.toContain('"pickers"');
+        expect(json, at).not.toContain('"likes"');
+      }
+      if (r.step === "ratVote") {
+        expect(json, at).not.toContain('"ratVotes"');
+        expect(json, at).not.toContain('"votes"');
+        expect(json, at).not.toContain('"accusers"');
+      }
+      // Score changes are not visible before the scores beat.
+      const scoresShown = view.round?.beats.some((b) => b.t === "scores") ?? false;
+      if (!scoresShown) expect(json, at).not.toContain('"deltas"');
+    }
+
+    if (s.stage === "play" && r?.kind === "trust") {
+      const answerShown = view.round?.beats.some((b) => b.t === "trustAnswer") ?? false;
+      const v = view.round?.kind === "trust" ? view.round : undefined;
+      if (r.step === "trust") {
+        // Category only: no question, no options, nobody else's bet.
+        expect(v?.question, at).toBeUndefined();
+        expect(v?.options, at).toBeUndefined();
+        expect(v?.trusts, at).toBeUndefined();
+        expect(json, at).not.toContain(r.q.question);
+      }
+      if (!answerShown) {
+        expect(json, at).not.toContain('"correct"');
+        expect(json, at).not.toContain('"answer":');
+        expect(json, at).not.toContain('"answers"');
+      }
+    }
+
+    if (s.stage === "play" && r?.kind === "read" && r.step === "answer") {
+      expect(json, at).not.toContain('"answers"');
+      expect(json, at).not.toContain('"counts"');
+    }
+
+    if (s.stage === "play" && r?.kind === "dilemma" && r.step === "choose") {
+      expect(json, at).not.toContain('"choices"');
+    }
+
+    if (s.stage === "intro") {
+      // The title card gives nothing away about the question to come.
+      expect(view.round, at).toBeNull();
+      if (r?.kind === "fib") expect(json.toUpperCase(), at).not.toContain(r.q.truth.toUpperCase());
+      if (r?.kind === "trust") expect(json, at).not.toContain(r.q.question);
+    }
+
+    if (s.stage === "prophecy") {
+      // Who voted is public; who they voted for is not.
+      expect(json, at).not.toContain('"votes"');
+      expect(json, at).not.toContain('"doomed":true');
+    }
+
+    // Reveals are never ahead of the host: a view holds exactly the beats shown so far.
+    if (s.stage === "play" && r) {
+      const revealing = r.step === "reveal" || (r.kind === "fib" && r.step === "ratVote");
+      expect(view.round!.beats, at).toEqual(revealing ? r.beats.slice(0, s.beat + 1) : []);
+    }
+    if (s.stage === "opening" || s.stage === "finale") {
+      expect(view.beats, at).toEqual(s.stageBeats.slice(0, s.beat + 1));
+    }
+
+    // Only the host screen gets the list of used question ids.
+    if (who !== "host") expect(view.used, at).toBeUndefined();
+  }
+}
+
+/** Plays a game one action at a time, checking for leaks after every one. */
+function playCheckingEverything(sim: Sim): number {
+  let checks = 0;
+  const check = () => {
+    assertNoLeaks(sim);
+    checks++;
+  };
+  sim.start();
+  check();
+  let guard = 0;
+  while (sim.state.stage !== "done") {
+    if (guard++ > 3000) throw new Error("stuck");
+    const s = sim.state;
+    if (s.stage === "prophecy") {
+      const voted = new Set(Object.keys(s.prophecy!.votes));
+      const next = sim.ids().find((id) => !voted.has(id))!;
+      sim.do(as(next), { type: "prophecy", seq: s.seq, target: sim.ids()[0] });
+    } else if (s.stage === "play" && s.round!.step !== "reveal") {
+      const r = s.round!;
+      const seq = s.seq;
+      if (r.kind === "fib" && r.step === "write") {
+        const id = r.participants.find((p) => !r.lies[p])!;
+        sim.do(as(id), { type: "lie", seq, text: `Secret lie of ${id}` });
+      } else if (r.kind === "fib" && r.step === "pick") {
+        const id = r.participants.find((p) => r.likes[p] === undefined)!;
+        const choice = r.options.find((o) => !o.authors.includes(id))!;
+        if (!r.picks[id]) sim.do(as(id), { type: "pick", seq, option: choice.id });
+        else sim.do(as(id), { type: "like", seq, option: "" });
+      } else if (r.kind === "fib" && r.step === "ratVote") {
+        const id = r.participants.find((p) => !r.ratVotes[p])!;
+        sim.do(as(id), { type: "ratVote", seq, target: r.participants.find((p) => p !== id)! });
+      } else if (r.kind === "read") {
+        const id = r.participants.find((p) => !r.answers[p])!;
+        const base = r.sub === "scale" ? 4 : 1;
+        sim.do(as(id), { type: "read", seq, own: base, guess: base });
+      } else if (r.kind === "trust" && r.step === "trust") {
+        const id = r.participants.find((p) => !r.trusts[p])!;
+        sim.do(as(id), { type: "trust", seq, target: r.participants[0] });
+      } else if (r.kind === "trust" && r.step === "answer") {
+        const id = r.participants.find((p) => r.answers[p] === undefined)!;
+        sim.do(as(id), { type: "answer", seq, choice: 0 });
+      } else if (r.kind === "dilemma") {
+        const id = r.participants.find((p) => r.choices[p] === undefined)!;
+        sim.do(as(id), { type: "dilemma", seq, choice: r.sub === "pot" ? "snatch" : r.sub === "unique" ? "2" : "home" });
+      }
+    } else {
+      sim.next();
+    }
+    check();
+  }
+  return checks;
+}
+
+describe("views never leak secrets", () => {
+  it("holds at every step of full games, with and without a Rat", () => {
+    let sawRat = false;
+    let sawNoRat = false;
+    let total = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const sim = new Sim(5, { seed, settings: { length: "full" } });
+      total += playCheckingEverything(sim);
+      if (sim.state.playlist.some((it) => it.kind === "fib" && it.rat)) sawRat = true;
+      else sawNoRat = true;
+    }
+    expect(sawRat).toBe(true);
+    expect(sawNoRat).toBe(true);
+    expect(total).toBeGreaterThan(1000);
+  });
+
+  it("holds at every step of short games with three and ten players", () => {
+    for (const n of [3, 10]) {
+      for (let seed = 1; seed <= 4; seed++) {
+        playCheckingEverything(new Sim(n, { seed, settings: { length: "short" } }));
+      }
+    }
+  });
+});
+
+describe("what each screen does see", () => {
+  function atPick() {
+    const sim = new Sim(4, { seed: 3, settings: { prophecy: false } });
+    sim.toFirstIntro();
+    sim.next();
+    sim.answerAll();
+    return sim;
+  }
+  const view = (sim: Sim, viewer: Viewer) => buildView(sim.state, viewer, { version: 9, now: sim.now, presence: sim.allPresent() });
+
+  it("shows a player their own lie and marks it as theirs, and nobody else's", () => {
+    const sim = atPick();
+    const v = view(sim, { kind: "player", id: "p2" });
+    expect(v.round?.kind).toBe("fib");
+    if (v.round?.kind !== "fib") return;
+    expect(v.round.my?.lie).toBe("LIE FROM P2");
+    const mine = v.round.options!.filter((o) => o.mine);
+    expect(mine).toHaveLength(1);
+    expect(mine[0].text).toBe("LIE FROM P2");
+    const tv = view(sim, { kind: "host" });
+    expect(tv.round?.kind === "fib" && tv.round.options!.some((o) => o.mine)).toBe(false);
+    expect(tv.round?.kind === "fib" && tv.round.my).toBeUndefined();
+  });
+
+  it("shows who has answered, but not what", () => {
+    const sim = atPick();
+    const r = sim.state.round as FibRound;
+    const target = r.options.find((o) => !o.authors.includes("p1"))!.id;
+    sim.do(as("p1"), { type: "pick", seq: sim.state.seq, option: target });
+    sim.do(as("p1"), { type: "like", seq: sim.state.seq, option: "" });
+    const tv = view(sim, { kind: "host" });
+    expect(tv.round!.done).toEqual(["p1"]);
+    const other = view(sim, { kind: "player", id: "p2" });
+    expect(other.round?.kind === "fib" && other.round.my?.pick).toBeUndefined();
+    const self = view(sim, { kind: "player", id: "p1" });
+    expect(self.round?.kind === "fib" && self.round.my?.pick).toBe(target);
+  });
+
+  it("tells only the Rat the truth", () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const sim = new Sim(5, { seed, settings: { prophecy: false } });
+      sim.toFirstIntro();
+      const idx = sim.state.playlist.findIndex((it) => it.kind === "fib" && it.rat);
+      if (idx < 0) continue;
+      while (sim.state.index < idx || sim.state.stage !== "intro") {
+        if (sim.state.stage === "board") sim.next();
+        else sim.playRound();
+      }
+      sim.next();
+      const r = sim.state.round as FibRound;
+      const rat = r.ratId!;
+      const ratView = view(sim, { kind: "player", id: rat });
+      expect(ratView.round?.kind === "fib" && ratView.round.my).toMatchObject({ rat: true, truth: r.q.truth });
+      for (const id of sim.ids().filter((p) => p !== rat)) {
+        const v = view(sim, { kind: "player", id });
+        expect(v.round?.kind === "fib" && v.round.my?.rat).toBe(false);
+        expect(JSON.stringify(v)).not.toContain(r.q.truth);
+      }
+      expect(JSON.stringify(view(sim, { kind: "host" }))).not.toContain(r.q.truth);
+      return;
+    }
+    throw new Error("no Rat game found");
+  });
+
+  it("makes the bets public once the question opens, for the TV's trust web", () => {
+    const sim = new Sim(4, { seed: 5, settings: { prophecy: false } });
+    sim.toFirstIntro();
+    while (sim.state.round?.kind !== "trust") sim.playRound();
+    sim.next();
+    sim.answerAll(() => ({ target: "p1" }));
+    const r = sim.state.round as TrustRound;
+    expect(r.step).toBe("answer");
+    const tv = view(sim, { kind: "host" });
+    expect(tv.round?.kind === "trust" && tv.round.trusts).toEqual({ p1: "p1", p2: "p1", p3: "p1", p4: "p1" });
+    expect(tv.round?.kind === "trust" && tv.round.question).toBe(r.q.question);
+  });
+
+  it("marks players as connected only when their phone checked in recently", () => {
+    const sim = new Sim(3);
+    const v = buildView(sim.state, { kind: "host" }, { version: 1, now: sim.now, presence: { p1: sim.now - 1000, p2: sim.now - 60_000 } });
+    expect(v.players.map((p) => p.connected)).toEqual([true, false, false]);
+  });
+
+  it("identifies the viewer and who may drive the show", () => {
+    const sim = new Sim(3);
+    sim.host({ type: "remote", pid: "p2", on: true });
+    expect(view(sim, { kind: "host" }).me).toEqual({ kind: "host", canDrive: true });
+    expect(view(sim, { kind: "player", id: "p1" }).me).toMatchObject({ kind: "player", id: "p1", canDrive: false });
+    expect(view(sim, { kind: "player", id: "p2" }).me).toMatchObject({ kind: "player", canDrive: true });
+    expect(view(sim, { kind: "guest" }).me).toEqual({ kind: "guest", canDrive: false });
+    expect(view(sim, { kind: "player", id: "p99" }).me.kind).toBe("guest");
+  });
+
+  it("shows the doomed badge only after the prophecy is announced", () => {
+    const sim = new Sim(4);
+    sim.start();
+    for (const id of sim.ids()) {
+      expect(view(sim, { kind: "host" }).players.some((p) => p.doomed)).toBe(false);
+      sim.do(as(id), { type: "prophecy", seq: sim.state.seq, target: "p2" });
+    }
+    expect(view(sim, { kind: "host" }).players.filter((p) => p.doomed).map((p) => p.id)).toEqual(["p2"]);
+  });
+});

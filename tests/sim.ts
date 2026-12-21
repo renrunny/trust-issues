@@ -1,0 +1,189 @@
+/**
+ * A tiny harness that plays Trust Issues against the rules engine directly,
+ * with a fake clock and a seeded random source, so whole games can be run and
+ * inspected in milliseconds.
+ */
+
+import { joinRoom, newGame, reduce, type Ctx } from "@/game/engine";
+import { seededRng, type Rng } from "@/game/rng";
+import type {
+  Action,
+  Actor,
+  ContentLibrary,
+  GameState,
+  PlayerId,
+  ReduceResult,
+  Settings,
+} from "@/game/types";
+
+export function testContent(): ContentLibrary {
+  const fib = Array.from({ length: 8 }, (_, i) => ({
+    id: `fib-${i}`,
+    category: "Test",
+    prompt: `Fact number ${i} is ____.`,
+    truth: `Truth${i}`,
+    accept: [`Verity${i}`],
+    decoys: [`House A${i}`, `House B${i}`, `House C${i}`, `House D${i}`],
+    note: "Really.",
+  }));
+  const trivia = Array.from({ length: 10 }, (_, i) => ({
+    id: `tf-${i}`,
+    category: `Cat ${i}`,
+    question: `Question ${i}?`,
+    options: ["Alpha", "Bravo", "Charlie", "Delta"],
+    answer: i % 4,
+  }));
+  const polls = Array.from({ length: 5 }, (_, i) => ({ id: `poll-${i}`, prompt: `Poll ${i}?`, options: ["One", "Two", "Three", "Four"] }));
+  const who = Array.from({ length: 5 }, (_, i) => ({ id: `who-${i}`, prompt: `Who here ${i}?` }));
+  const scales = Array.from({ length: 5 }, (_, i) => ({ id: `scale-${i}`, prompt: `Scale ${i}?`, low: "Low", high: "High" }));
+  return { fib, trivia, polls, who, scales };
+}
+
+export const HOST: Actor = { kind: "host" };
+export const as = (id: PlayerId): Actor => ({ kind: "player", id });
+
+export class Sim {
+  state: GameState;
+  now = 1_000_000;
+  rng: Rng;
+  content: ContentLibrary;
+
+  constructor(players: number | string[], opts: { seed?: number; settings?: Partial<Settings>; content?: ContentLibrary } = {}) {
+    this.rng = seededRng(opts.seed ?? 1);
+    this.content = opts.content ?? testContent();
+    this.state = newGame("TEST", "host-hash", this.now);
+    const names = typeof players === "number" ? Array.from({ length: players }, (_, i) => `P${i + 1}`) : players;
+    for (const name of names) this.join(name);
+    if (opts.settings) this.host({ type: "settings", patch: opts.settings });
+  }
+
+  get ctx(): Ctx {
+    return { now: this.now, rng: this.rng, content: this.content };
+  }
+
+  join(name: string, presence: Record<string, number> = this.allPresent()): PlayerId {
+    const res = joinRoom(this.state, { name, tokenHash: `hash-${name}-${this.state.nextPlayerNo}`, now: this.now, presence });
+    if (!res.ok) throw new Error(res.message);
+    this.state = res.state;
+    return res.playerId;
+  }
+
+  allPresent(): Record<string, number> {
+    return Object.fromEntries(this.state.players.map((p) => [p.id, this.now]));
+  }
+
+  /** Applies an action and returns the raw result without throwing. */
+  try(actor: Actor, action: Action): ReduceResult {
+    const res = reduce(this.state, actor, action, this.ctx);
+    if (res.ok) this.state = res.state;
+    return res;
+  }
+
+  /** Applies an action that must succeed. */
+  do(actor: Actor, action: Action): void {
+    const res = this.try(actor, action);
+    if (!res.ok) throw new Error(`${action.type} failed: ${res.code} ${res.message}`);
+  }
+
+  host(action: Action): void {
+    this.do(HOST, action);
+  }
+
+  next(): void {
+    this.host({ type: "next", seq: this.state.seq });
+  }
+
+  wait(ms: number): void {
+    this.now += ms;
+  }
+
+  /** Lets the clock run out on the current step. */
+  timeout(): void {
+    if (this.state.deadline === null) throw new Error("no deadline to time out");
+    this.now = this.state.deadline + 1;
+    this.host({ type: "tick", seq: this.state.seq });
+  }
+
+  ids(): PlayerId[] {
+    return this.state.players.filter((p) => p.role === "player" && !p.gone).map((p) => p.id);
+  }
+
+  score(id: PlayerId): number {
+    return this.state.players.find((p) => p.id === id)!.score;
+  }
+
+  start(): void {
+    this.host({ type: "start" });
+  }
+
+  /** Gets through the prophecy and the opening to the first round's title card. */
+  toFirstIntro(prophecyTarget?: PlayerId): void {
+    this.start();
+    if (this.state.stage === "prophecy") {
+      for (const id of this.ids()) {
+        this.do(as(id), { type: "prophecy", seq: this.state.seq, target: prophecyTarget ?? id });
+      }
+    }
+    while (this.state.stage === "opening") this.next();
+  }
+
+  /**
+   * Has every participant give the default answer for whatever input step is
+   * open. `choose` can override individual answers.
+   */
+  answerAll(choose: (id: PlayerId, index: number) => Partial<Record<string, unknown>> | undefined = () => undefined): void {
+    const r = this.state.round;
+    if (this.state.stage !== "play" || !r) throw new Error(`no round input open (stage ${this.state.stage})`);
+    const startSeq = this.state.seq;
+    const participants = r.participants.filter((id) => this.ids().includes(id));
+    participants.forEach((id, i) => {
+      if (this.state.seq !== startSeq) return;
+      const o = choose(id, i) ?? {};
+      const seq = this.state.seq;
+      const cur = this.state.round!;
+      if (cur.kind === "fib" && cur.step === "write") {
+        this.do(as(id), { type: "lie", seq, text: (o.text as string) ?? `Lie from ${id}` });
+      } else if (cur.kind === "fib" && cur.step === "pick") {
+        const mine = (opt: { authors: string[] }) => opt.authors.includes(id);
+        const wanted = (o.option as string) ?? cur.options.find((opt) => !mine(opt))!.id;
+        this.do(as(id), { type: "pick", seq, option: wanted });
+        this.do(as(id), { type: "like", seq, option: (o.like as string) ?? "" });
+      } else if (cur.kind === "fib" && cur.step === "ratVote") {
+        const target = (o.target as string) ?? participants.find((p) => p !== id)!;
+        this.do(as(id), { type: "ratVote", seq, target });
+      } else if (cur.kind === "read") {
+        const base = cur.sub === "scale" ? 5 : 0;
+        this.do(as(id), { type: "read", seq, own: (o.own as number) ?? base, guess: (o.guess as number) ?? base });
+      } else if (cur.kind === "trust" && cur.step === "trust") {
+        this.do(as(id), { type: "trust", seq, target: (o.target as string) ?? id });
+      } else if (cur.kind === "trust" && cur.step === "answer") {
+        this.do(as(id), { type: "answer", seq, choice: (o.choice as number) ?? cur.q.answer });
+      } else if (cur.kind === "dilemma") {
+        const fallback = cur.sub === "pot" ? "share" : cur.sub === "unique" ? String((i % cur.param) + 1) : "home";
+        this.do(as(id), { type: "dilemma", seq, choice: (o.choice as string) ?? fallback });
+      }
+    });
+  }
+
+  /** Plays the current round (from its title card) all the way through its reveal. */
+  playRound(): void {
+    if (this.state.stage === "intro") this.next();
+    while (this.state.stage === "play") {
+      const r = this.state.round!;
+      if (r.step === "reveal") this.next();
+      else this.answerAll();
+    }
+  }
+
+  /** Plays everything that is left, to the final results screen. */
+  playToEnd(): void {
+    let guard = 0;
+    while (this.state.stage !== "done") {
+      if (guard++ > 2000) throw new Error(`stuck in stage ${this.state.stage}`);
+      if (this.state.stage === "lobby") this.toFirstIntro();
+      else if (this.state.stage === "prophecy") this.next();
+      else if (this.state.stage === "intro" || this.state.stage === "play") this.playRound();
+      else this.next();
+    }
+  }
+}
