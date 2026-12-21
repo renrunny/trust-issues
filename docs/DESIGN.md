@@ -85,7 +85,7 @@ After the first real game night the show grew from four games to eight. The brie
 
 Until the first game night every reveal waited for the host to press Space. That was wrong for a party: somebody was always stuck at the laptop. Now every moment has a clock of its own.
 
-- `src/game/pacing.ts` holds the length of each moment. Reveals get longer with the amount of text on screen, at about 16 characters a second, and are never shorter than their own animation. A game's first title card, with the rules on it, stays for 13 seconds. After that, 5.
+- `src/game/pacing.ts` holds the length of each moment. Reveals get longer with the amount of text on screen, at about 16 characters a second, and are never shorter than their own animation. A game's first title card, with the rules on it, stays for 14 seconds, which is as long as Polly needs to explain it. After that, 7.
 - The clock is part of the room's state on the server, like every other clock. The TV draws it as a ring around the Next button.
 - Only the TV can turn the page. If the laptop sleeps or drops off the network, the show waits, and a moment nobody saw is shown again.
 - Space jumps ahead, P holds, and T adds time to the answers. The host can turn hands-free off in the lobby or in the middle of a show.
@@ -94,8 +94,8 @@ Until the first game night every reveal waited for the host to press Space. That
 
 | Players | Full show | Short show |
 | --- | --- | --- |
-| 3 | 16 to 22 min | 8 to 10 min |
-| 5 | 17 to 22 min | 9 to 11 min |
+| 3 | 17 to 22 min | 8 to 10 min |
+| 5 | 18 to 23 min | 9 to 11 min |
 | 10 | 19 to 23 min | 9 to 11 min |
 
 The low end is a room that answers in 40% of the time allowed. Relaxed clocks add half as much again.

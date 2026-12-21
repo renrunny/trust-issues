@@ -85,7 +85,7 @@ export function beatSeconds(beat: Beat): number {
       return 5;
     case "doorsTurn":
       // Quick while the tension builds, longer when it ends.
-      return beat.over ? 8 : 6;
+      return beat.over ? 8 : 6.5;
     case "sortResult":
       return 8;
     case "sortTricky":
@@ -109,9 +109,14 @@ export function beatSeconds(beat: Beat): number {
   }
 }
 
-/** Seconds for a title card. */
-export function introSeconds(first: boolean): number {
-  return first ? TIMERS.introFirst : TIMERS.introAuto;
+/** A title card with rules on it: a game's first, and every Dilemma, because each kind of Dilemma has its own rules. */
+export function introHasRules(kind: RoundKind, first: boolean): boolean {
+  return first || kind === "dilemma";
+}
+
+/** Seconds for a title card: long enough for the host to finish the sentence. */
+export function introSeconds(kind: RoundKind, first: boolean): number {
+  return introHasRules(kind, first) ? TIMERS.introFirst : TIMERS.introAuto;
 }
 
 /* ------------------------------------------------------------------ */
@@ -135,7 +140,7 @@ function baseSeconds(view: ClientView): number | null {
     case "prophecy":
       return TIMERS.prophecy;
     case "intro":
-      return introSeconds(!!view.intro?.first);
+      return view.intro && view.intro.kind !== "board" ? introSeconds(view.intro.kind, view.intro.first) : null;
     case "board":
       return TIMERS.board;
     case "opening":

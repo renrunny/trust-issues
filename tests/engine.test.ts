@@ -417,7 +417,7 @@ describe("timers and host controls", () => {
     while (sim.state.stage !== "finale") {
       if (sim.state.stage === "intro") {
         const kind = sim.state.round!.kind;
-        if (seenKinds.has(kind)) {
+        if (seenKinds.has(kind) && kind !== "dilemma") {
           expect(sim.state.deadline).toBe(sim.now + TIMERS.introAuto * 1000);
           autoIntros++;
           sim.timeout();

@@ -31,6 +31,8 @@ const liveBase = live ? `${/^https?:/.test(live) ? live : `https://${live}`}`.re
 /** Stop starting new recordings after this long, so a slow day can't sink a deploy. */
 const TIME_BUDGET_MS = 20 * 60 * 1000;
 const startedAt = Date.now();
+/** The service turns requests away when it is busy, so each clip gets a few chances. */
+const TRIES = 8;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const looksLikeAudio = (b: Buffer) => b.length > 800 && (b.subarray(0, 3).toString("latin1") === "ID3" || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0));
@@ -54,7 +56,7 @@ async function fromLiveSite(job: AudioJob): Promise<Buffer | null> {
 
 async function record(job: AudioJob): Promise<Buffer | null> {
   if (!key || refused || Date.now() - startedAt > TIME_BUDGET_MS) return null;
-  for (let attempt = 0; attempt < 5; attempt++) {
+  for (let attempt = 0; attempt < TRIES; attempt++) {
     try {
       const res = await fetch(`https://api.elevenlabs.io${job.path}`, {
         method: "POST",
@@ -72,12 +74,12 @@ async function record(job: AudioJob): Promise<Buffer | null> {
       const text = (await res.text()).slice(0, 300);
       // 409: the first requests for a new voice trip over each other while it is added to the account.
       if (res.status === 409 || res.status === 429 || res.status >= 500) {
-        if (attempt === 4) {
-          const why = `${job.kind}: still HTTP ${res.status} after five tries`;
+        if (attempt === TRIES - 1) {
+          const why = `${job.kind}: still HTTP ${res.status} after ${TRIES} tries`;
           problems.set(why, (problems.get(why) ?? 0) + 1);
           return null;
         }
-        await sleep(1500 * 2 ** attempt + Math.random() * 800);
+        await sleep(Math.min(20_000, 1500 * 2 ** attempt) + Math.random() * 1500);
         continue;
       }
       const why = `${job.kind}: HTTP ${res.status} ${text}`;
@@ -85,11 +87,11 @@ async function record(job: AudioJob): Promise<Buffer | null> {
       if (res.status === 401) refused = why;
       return null;
     } catch (err) {
-      if (attempt === 4) {
+      if (attempt === TRIES - 1) {
         const why = `${job.kind}: ${(err as Error).message}`;
         problems.set(why, (problems.get(why) ?? 0) + 1);
       }
-      await sleep(1000 * 2 ** attempt);
+      await sleep(Math.min(20_000, 1000 * 2 ** attempt));
     }
   }
   return null;

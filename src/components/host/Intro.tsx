@@ -4,6 +4,7 @@
 
 import type { ReactNode } from "react";
 import { DOORS, FINALE_MULT, POINTS, SORT_COUNT } from "@/game/constants";
+import { introHasRules } from "@/game/pacing";
 import type { IntroView } from "@/game/types";
 import { GameBadge, GAMES } from "@/components/games";
 import { cx, fmt } from "@/components/ui";
@@ -183,7 +184,7 @@ export function IntroCard() {
   const intro = view.intro;
   if (!intro || intro.kind === "board") return null;
   // The stakes of a dilemma are always spelled out, even on a card the room has seen before.
-  const rules = intro.first || intro.kind === "dilemma" ? rulesFor(intro) : [];
+  const rules = introHasRules(intro.kind, intro.first) ? rulesFor(intro) : [];
   const eyebrow = intro.final ? "The last game" : intro.kind === "dilemma" ? "The Dilemma" : intro.first ? "New game" : "Next up";
   const drama = intro.final
     ? `${intro.mult > 1 ? `${multWord(intro.mult)[0].toUpperCase()}${multWord(intro.mult).slice(1)} points. ` : ""}Everything can still change.`

@@ -139,8 +139,8 @@ The older Supabase key names (`SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE
 The host is Polly Graph, a lie detector with trust issues of her own. Her voice, seven music loops and seventeen sound effects are made with [ElevenLabs](https://elevenlabs.io) **once, while the site builds**. After that they are ordinary MP3 files on your own site. Nothing is generated, and nothing is charged, while you play.
 
 - Add `ELEVENLABS_API_KEY` in Vercel and redeploy. The key needs Text to Speech, Sound Effects and Music.
-- The first build with a key takes several minutes longer. Later builds reuse every clip that has not changed, so editing one line records one line.
-- The whole script, every question read aloud and all the music come to roughly 50,000 ElevenLabs credits, once.
+- The first build with a key takes a few minutes longer. Later builds reuse every clip that has not changed, so editing one line records one line.
+- The whole script, every question read aloud and all the music came to about 17,000 ElevenLabs credits, once.
 - Without a key the game still works: Polly's lines appear as captions and the browser makes simple sound effects of its own.
 - To change the voice, her lines or the music, see [`docs/CONTENT.md`](docs/CONTENT.md#the-host-the-music-and-the-sound-effects).
 
@@ -192,7 +192,7 @@ Checked against the providers' pricing pages in December 2026. They change, so c
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 167 unit tests: scoring for every game, state transitions, hands-free clocks, ties, per-viewer secrecy, the room service under concurrency (ten lies at once, triple Next presses, retries, expiry), whole games, and a check that every line Polly can say is on the recording list. |
+| `npm test` | 168 unit tests: scoring for every game, state transitions, hands-free clocks, ties, per-viewer secrecy, the room service under concurrency (ten lies at once, triple Next presses, retries, expiry), whole games, and a check that every line Polly can say is on the recording list. |
 | `npm run e2e` | Real Chrome windows play real games against the production build: a show that runs itself, joining by code and by link, duplicate names, changing the line-up, a phone refresh, a TV refresh, taking a seat back on a new phone, a latecomer, the host keys, a silent game that ends in a shared win, a full house of ten with an audience member, play again, removing a player, wrong codes. Needs `npm run build` first. Set `CHROME_PATH` to use an installed Chrome. |
 | `npm run smoke -- --base URL` | Plays a whole game against a deployed site over public HTTPS and checks that changes are announced by pings. |
 | `npm run balance` | Plays thousands of bot games to check the scoring: seat order does not matter, silence never wins, always backstabbing does not pay. |

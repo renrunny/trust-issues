@@ -199,7 +199,7 @@ These live in `content/audio/` and are recorded with ElevenLabs while the site b
 - `lines` has a list for each moment. With more than one line in a list, the game rotates through them. Add as many as you like, but keep at least one.
 - `cast.join` is the greeting for each character, in the same order as `src/components/cast/members.tsx`. The other entries in `cast` are recorded once per character, with `{alias}` replaced by the character's name.
 - Words in `[square brackets]` are stage directions, such as `[whispers]`, `[sighs]` or `[deadpan]`. They are acted out, never spoken, and never shown in captions.
-- Keep lines short. A reveal stays on screen for 5 to 14 seconds, a repeat title card for 5.
+- Keep lines short. A reveal stays on screen for 5 to 14 seconds, a repeat title card for 7. The length of every recorded line is in `/audio/report.json` on your site.
 
 Questions are read aloud as well. Those recordings come from the packs by themselves, so a new question gets a voice on the next deploy.
 

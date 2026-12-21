@@ -285,7 +285,8 @@ function TurnBeat({ round, beat }: { round: DoorsRoundView; beat: BeatOf<"doorsT
                     </>
                   ) : (
                     <>
-                      <span className="text-gold">+{fmt(loot)}</span> {stayed.length > 1 ? "each. " : ". "}
+                      <span className="text-gold">+{fmt(loot)}</span>
+                      {stayed.length > 1 ? " each. " : ". "}
                       <span className="text-mute">But there&apos;s another door…</span>
                     </>
                   )}

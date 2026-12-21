@@ -235,13 +235,13 @@ function VerdictLine({ verdict, delay }: { verdict: ProphecyVerdict; delay: numb
   if (verdict.outcome === "defied") {
     // The biggest moment the prophecy can produce: the stamp says it, the line spells it out.
     return (
-      <li className="animate-rise flex flex-col items-center gap-2" style={after(delay)}>
-        <Stamp tone="gold" at={delay + 0.3} size={4.2} tilt="-3deg" className="relative">
+      <li className="animate-rise flex flex-col items-center gap-5" style={after(delay)}>
+        <Stamp tone="gold" at={delay + 0.3} size={3.6} tilt="-2deg" className="relative">
           Defied the prophecy
         </Stamp>
         <p className="text-[2rem] leading-snug font-extrabold text-balance">
           <span aria-hidden>📜 </span>
-          <Name id={verdict.id} /> DEFIED THE PROPHECY and won the whole thing.
+          <Name id={verdict.id} /> was doomed to finish last, and won the whole thing.
         </p>
       </li>
     );

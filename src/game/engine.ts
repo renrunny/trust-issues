@@ -20,7 +20,7 @@ import {
   TIMERS,
 } from "./constants";
 import { buildFinaleBeats } from "./finale";
-import { ALL_STYLES, beatSeconds, introSeconds, isAuto, paceFactor } from "./pacing";
+import { ALL_STYLES, beatSeconds, introHasRules, introSeconds, isAuto, paceFactor } from "./pacing";
 import { buildPlaylist, ContentError, playlistContentIds } from "./playlist";
 import { pickOne, shuffle, type Rng } from "./rng";
 import {
@@ -373,10 +373,10 @@ function goToItem(s: GameState, index: number, ctx: Ctx): void {
     s.round = { ...base, kind: "dilemma", sub: item.sub, param, step: "choose", choices: {} };
   }
   s.stage = "intro";
-  // The first title card of each game carries the rules. After that it is only a
-  // name, and moves on by itself even when the host is driving by hand.
-  if (s.introsSeen.includes(item.kind)) setTimer(s, "introAuto", ctx.now);
-  else clearTimer(s);
+  // A title card with rules on it waits for a host who drives by hand. Once it is
+  // only a name, it moves on by itself.
+  if (introHasRules(item.kind, !s.introsSeen.includes(item.kind))) clearTimer(s);
+  else setTimer(s, "introAuto", ctx.now);
 }
 
 function beginRound(s: GameState, ctx: Ctx): void {
@@ -857,7 +857,7 @@ export function momentSeconds(s: GameState): number | null {
       return beat ? beatSeconds(beat) : null;
     }
     case "intro":
-      return introSeconds(!!s.round && !s.introsSeen.includes(s.round.kind));
+      return s.round ? introSeconds(s.round.kind, !s.introsSeen.includes(s.round.kind)) : null;
     case "board":
       return TIMERS.board;
     case "play": {

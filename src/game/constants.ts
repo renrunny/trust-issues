@@ -112,9 +112,9 @@ export const TIMERS = {
   door: 14,
   sort: 32,
   /** Title card shown before a round type the room has already seen. */
-  introAuto: 5,
+  introAuto: 7,
   /** Title card with the rules on it, when the show moves on by itself. */
-  introFirst: 13,
+  introFirst: 14,
   /** Standings between acts, when the show moves on by itself. */
   board: 9,
 } as const;

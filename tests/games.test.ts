@@ -336,6 +336,17 @@ describe("the show running itself", () => {
     expect(sim.try(HOST, { type: "settings", patch: { styles: ["fib"] } })).toMatchObject({ ok: false, code: "not_now" });
   });
 
+  it("gives a title card with rules on it time to be read, every Dilemma included", () => {
+    const sim = new Sim(4, { settings: { prophecy: false, styles: ["dilemma"] } });
+    sim.toFirstIntro();
+    for (let game = 0; game < 2; game++) {
+      expect(sim.state.stage).toBe("intro");
+      expect(sim.state.deadline).toBe(sim.now + TIMERS.introFirst * 1000);
+      sim.playRound();
+      while (sim.state.stage !== "intro") sim.next();
+    }
+  });
+
   it("stretches reveals too at a relaxed pace", () => {
     const sim = new Sim(4, { settings: { pace: "relaxed" } });
     sim.openOnly("read");
