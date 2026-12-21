@@ -28,6 +28,8 @@ export interface Room {
 
 export class Client {
   requests = 0;
+  /** How many times the server asked this client to slow down. */
+  throttled = 0;
   constructor(public base: string) {}
 
   async req(method: string, path: string, body?: unknown, session?: Session | null): Promise<{ status: number; body: any }> { // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -37,15 +39,25 @@ export class Client {
       headers["x-ti-token"] = session.token;
       headers["x-ti-who"] = session.who;
     }
-    this.requests++;
-    const res = await fetch(this.base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-    let parsed: unknown = null;
-    try {
-      parsed = await res.json();
-    } catch {
-      // empty or non-JSON body
+    // Bots are far quicker than people, so they can trip the "slow down" limit
+    // that protects the server. When that happens, wait and ask again.
+    for (let attempt = 0; ; attempt++) {
+      this.requests++;
+      const res = await fetch(this.base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+      let parsed: any = null; // eslint-disable-line @typescript-eslint/no-explicit-any
+      try {
+        parsed = await res.json();
+      } catch {
+        // empty or non-JSON body
+      }
+      const slowDown = res.status === 429 && parsed?.error?.message?.startsWith("Slow down");
+      if (slowDown && attempt < 12) {
+        this.throttled++;
+        await new Promise((r) => setTimeout(r, 1200));
+        continue;
+      }
+      return { status: res.status, body: parsed };
     }
-    return { status: res.status, body: parsed };
   }
 
   async createRoom(): Promise<{ code: string; hostToken: string }> {
@@ -124,7 +136,7 @@ export async function drive(
   client: Client,
   room: Room,
   until: (view: ClientView) => boolean,
-  opts: { rand?: () => number; maxSteps?: number; onView?: (view: ClientView) => void } = {},
+  opts: { rand?: () => number; maxSteps?: number; onView?: (view: ClientView) => void; pace?: number } = {},
 ): Promise<ClientView> {
   const host = hostOf(room);
   const max = opts.maxSteps ?? 600;
@@ -132,6 +144,8 @@ export async function drive(
     const view = await client.view(room.code, host);
     opts.onView?.(view);
     if (until(view)) return view;
+    // An optional breather between steps, so real screens watching the room get to draw them.
+    if (opts.pace) await new Promise((r) => setTimeout(r, opts.pace));
     if (view.stage === "done") throw new Unreached("the game ended before reaching the target");
     const move = hostMove(view);
     if (move) {
