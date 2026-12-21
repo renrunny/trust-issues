@@ -1,26 +1,328 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * Trust Issues design system.
+ *
+ * The look: a late-night game show. Deep ink stage, warm paper-white type,
+ * and three loud accents that always mean the same thing:
+ *   coral  = a lie, danger, betrayal
+ *   mint   = the truth, success, "you're in"
+ *   gold   = points, the host's Next button, winners
+ * Violet and sky are supporting colours for neutral highlights.
+ */
 
+/* Fonts point at the variables that next/font sets on <html> (see layout.tsx). */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* "static" makes every token below available as a CSS variable, used or not. */
+@theme static {
+  --color-ink: #0c0a1d;
+  --color-ink-2: #15122e;
+  --color-stage: #1d1842;
+  --color-card: #231d4f;
+  --color-card-2: #2e2766;
+  --color-line: #ffffff24;
+  --color-paper: #fff8ec;
+  --color-mute: #c1bbe3;
+  --color-coral: #ff5470;
+  --color-coral-ink: #3a0613;
+  --color-mint: #34e8ad;
+  --color-mint-ink: #04291d;
+  --color-gold: #ffcc3d;
+  --color-gold-ink: #2e2000;
+  --color-violet: #9d8cff;
+  --color-sky: #62d2ff;
+
+  --animate-pop: pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  --animate-rise: rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  --animate-drop: drop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  --animate-fade: fade 0.4s ease-out both;
+  --animate-stamp: stamp 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  --animate-shake: shake 0.5s ease-in-out both;
+  --animate-wobble: wobble 2.4s ease-in-out infinite;
+  --animate-pulse-soft: pulse-soft 1.6s ease-in-out infinite;
+  --animate-glow: glow 1.8s ease-in-out infinite;
+  --animate-slide-in: slide-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  --animate-flip: flip 0.6s cubic-bezier(0.3, 1.2, 0.4, 1) both;
+  --animate-confetti: confetti 3.2s linear both;
+  --animate-alarm: alarm 0.5s steps(2, jump-none) infinite;
+  --animate-spotlight: spotlight 9s ease-in-out infinite alternate;
+}
+
+@keyframes pop {
+  0% { opacity: 0; transform: scale(0.6); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes rise {
+  0% { opacity: 0; transform: translateY(1.5rem); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes drop {
+  0% { opacity: 0; transform: translateY(-1.5rem); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes stamp {
+  0% { opacity: 0; transform: scale(2.6) rotate(-14deg); }
+  100% { opacity: 1; transform: scale(1) rotate(var(--stamp-tilt, -6deg)); }
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-0.5rem) rotate(-2deg); }
+  40% { transform: translateX(0.5rem) rotate(2deg); }
+  60% { transform: translateX(-0.3rem) rotate(-1deg); }
+  80% { transform: translateX(0.3rem) rotate(1deg); }
+}
+@keyframes wobble {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--glow, #ffcc3d) 55%, transparent); }
+  50% { box-shadow: 0 0 0 0.9rem color-mix(in srgb, var(--glow, #ffcc3d) 0%, transparent); }
+}
+@keyframes slide-in {
+  0% { opacity: 0; transform: translateX(2.5rem); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+@keyframes flip {
+  0% { opacity: 0; transform: perspective(60rem) rotateX(-80deg); }
+  100% { opacity: 1; transform: perspective(60rem) rotateX(0); }
+}
+@keyframes confetti {
+  0% { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(var(--drift, 0), 110vh, 0) rotate(var(--spin, 720deg)); opacity: 0.9; }
+}
+@keyframes alarm {
+  0% { background-color: color-mix(in srgb, var(--color-coral) 26%, transparent); }
+  100% { background-color: transparent; }
+}
+@keyframes spotlight {
+  0% { transform: translate3d(-6%, 0, 0) scale(1); }
+  100% { transform: translate3d(6%, 2%, 0) scale(1.08); }
+}
+
+/* Stagger helper: style={{ "--i": 3 }} delays an entrance by three steps. */
+.stagger {
+  animation-delay: calc(var(--i, 0) * var(--step, 90ms));
+}
+
+html {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/*
+ * The TV page scales everything with the screen: the layout is designed on an
+ * 80rem x 45rem canvas, so 1rem is 1/80 of the screen width (24px at 1080p).
+ * The host page adds this class to <html>.
+ */
+html.tv {
+  font-size: clamp(11px, min(1.25vw, 2.222vh), 40px);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100dvh;
+  font-family: var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  background:
+    radial-gradient(120% 80% at 50% -10%, #3a2d86 0%, transparent 60%),
+    radial-gradient(60% 50% at 100% 100%, #45123f 0%, transparent 70%),
+    var(--color-ink);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-display {
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 3px solid var(--color-sky);
+  outline-offset: 3px;
+  border-radius: 0.5rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Components                                                          */
+/* ------------------------------------------------------------------ */
+
+/*
+ * Chunky button with a "pressable" ledge. Pick a colour with one of the
+ * modifier classes. Minimum height is a comfortable thumb target.
+ */
+.btn {
+  --btn-bg: var(--color-card-2);
+  --btn-fg: var(--color-paper);
+  --btn-ledge: #00000066;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 3.25rem;
+  padding: 0.7em 1.3em;
+  border-radius: 1rem;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 1.125rem;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--btn-fg);
+  background: var(--btn-bg);
+  box-shadow: 0 0.3rem 0 var(--btn-ledge), inset 0 0 0 2px #ffffff1f;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out, filter 120ms ease-out, opacity 120ms ease-out;
+}
+.btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(0.2rem);
+  box-shadow: 0 0.1rem 0 var(--btn-ledge), inset 0 0 0 2px #ffffff1f;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn-gold { --btn-bg: var(--color-gold); --btn-fg: var(--color-gold-ink); --btn-ledge: #a87a00; }
+.btn-mint { --btn-bg: var(--color-mint); --btn-fg: var(--color-mint-ink); --btn-ledge: #129a6c; }
+.btn-coral { --btn-bg: var(--color-coral); --btn-fg: #fff; --btn-ledge: #a81c38; }
+.btn-ghost {
+  --btn-bg: transparent;
+  --btn-ledge: transparent;
+  box-shadow: inset 0 0 0 2px var(--color-line);
+}
+.btn-ghost:active:not(:disabled) {
+  box-shadow: inset 0 0 0 2px var(--color-line);
+}
+.btn-sm { min-height: 2.5rem; font-size: 0.95rem; padding: 0.45em 0.9em; border-radius: 0.8rem; }
+.btn-lg { min-height: 4rem; font-size: 1.4rem; border-radius: 1.2rem; }
+.btn-block { display: flex; width: 100%; }
+
+/* Raised panel. */
+.card {
+  background: linear-gradient(180deg, var(--color-card-2), var(--color-card));
+  border: 2px solid var(--color-line);
+  border-radius: 1.4rem;
+  box-shadow: 0 0.5rem 0 #00000040;
+}
+
+/* Small rounded label. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.25em 0.8em;
+  border-radius: 999px;
+  background: #ffffff1a;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Text field sized so iOS never zooms the page on focus (16px minimum). */
+.field {
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.7rem 1rem;
+  border-radius: 1rem;
+  border: 2px solid var(--color-line);
+  background: #00000055;
+  color: var(--color-paper);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.field::placeholder {
+  color: #c1bbe399;
+  font-weight: 500;
+}
+.field:focus {
+  outline: none;
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 3px #ffcc3d44;
+}
+
+/* A fill-in-the-blank gap inside a sentence. */
+.blank {
+  display: inline-block;
+  min-width: 3.2em;
+  margin: 0 0.12em;
+  border-bottom: 0.14em solid var(--color-gold);
+  transform: translateY(0.08em);
+}
+
+/* Rubber-stamp label ("LIE!", "TRUE", "CAUGHT"). */
+.stamp {
+  display: inline-block;
+  padding: 0.08em 0.45em;
+  border: 0.14em solid currentColor;
+  border-radius: 0.3em;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transform: rotate(var(--stamp-tilt, -6deg));
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Reduced motion                                                      */
+/* ------------------------------------------------------------------ */
+
+/*
+ * The in-game toggle writes data-motion on <html>. Before any choice is made,
+ * the device setting applies. Entrances collapse to their end state and loops
+ * stop; nothing in the game depends on an animation to be understood.
+ */
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) *,
+  html:not([data-motion="full"]) *::before,
+  html:not([data-motion="full"]) *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
