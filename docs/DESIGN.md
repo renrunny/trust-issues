@@ -114,7 +114,7 @@ Latecomers start level with whoever is in last place. That is deliberately gener
 
 | Threat | Defence |
 | --- | --- |
-| Reading the answer from the network tab | Views are built per viewer on the server. Tests check them field by field, and the browser test inspects real network responses during a Fib. |
+| Reading the answer from the network tab | Views are built per viewer on the server, the host laptop's included: no screen is sent a question, or even its id, before it is on the TV. Tests check views field by field, and the browser test searches real network responses for the answer during a Fib. |
 | Listening to the realtime channel | It carries a version number and nothing else. |
 | Pressing "Next" from a phone | Host actions need the host token, or the remote that the host hands to a player. |
 | Forging a seat | Tokens are 192 random bits, stored only as SHA-256 hashes. |

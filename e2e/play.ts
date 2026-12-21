@@ -116,6 +116,25 @@ async function tvState(tv: Page): Promise<{ stage: string; seq: number; step: st
   });
 }
 
+/**
+ * True if any text in a view contains the answer as whole words. Punctuation is
+ * ignored, so an id such as "fa-guinea-pig" counts as naming "guinea pig", while
+ * a short answer such as "art" is not found inside "start". The question's own
+ * prompt and category are public and are not searched.
+ */
+function mentions(value: unknown, answer: string): boolean {
+  const words = (text: string) => ` ${text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+  const needle = words(answer);
+  if (needle.trim() === "") return false;
+  const walk = (v: unknown): boolean => {
+    if (typeof v === "string") return words(v).includes(needle);
+    if (Array.isArray(v)) return v.some(walk);
+    if (v && typeof v === "object") return Object.entries(v).some(([key, x]) => key !== "prompt" && key !== "category" && walk(x));
+    return false;
+  };
+  return walk(value);
+}
+
 async function phoneMe(page: Page): Promise<string> {
   return (await page.getByTestId("phone").getAttribute("data-me")) ?? "";
 }
@@ -262,6 +281,41 @@ async function family(browser: Browser, base: string, shots?: string): Promise<v
     // A phone dies. Its owner picks up another one and takes the seat back by name.
     if (input && questions >= 3 && !done.reclaim) {
       done.reclaim = true;
+
+      // The other host keys: T adds time, H opens the rules, Esc closes them, M mutes.
+      const clockSeconds = async () => {
+        const label = (await tv.page.getByRole("timer").first().getAttribute("aria-label").catch(() => null)) ?? "";
+        return Number(label.match(/(\d+) seconds/)?.[1] ?? NaN);
+      };
+      const before = await clockSeconds();
+      await tv.page.keyboard.press("t");
+      await tv.page
+        .waitForFunction(
+          (b) => Number(document.querySelector('[role="timer"]')?.getAttribute("aria-label")?.match(/(\d+) seconds/)?.[1] ?? NaN) >= b + 8,
+          before,
+          { timeout: 8000 },
+        )
+        .catch(() => {});
+      const after = await clockSeconds();
+      check("T adds time to the clock", after >= before + 8, `${before}s left, then ${after}s`);
+
+      const howto = tv.page.getByRole("dialog", { name: "How to play" });
+      await tv.page.keyboard.press("h");
+      await howto.waitFor({ timeout: 5000 }).catch(() => {});
+      const opened = (await howto.count()) > 0;
+      await tv.page.keyboard.press("Escape");
+      await howto.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+      check("H opens the rules and Esc closes them", opened && (await howto.count()) === 0);
+
+      const mutedNow = () => tv.page.evaluate(() => window.localStorage.getItem("ti:mute") === "1");
+      const wasMuted = await mutedNow();
+      await tv.page.keyboard.press("m");
+      await sleep(300);
+      const toggled = (await mutedNow()) !== wasMuted;
+      await tv.page.keyboard.press("m");
+      await sleep(300);
+      check("M mutes and unmutes", toggled && (await mutedNow()) === wasMuted);
+
       await tv.page.keyboard.press("p");
       await tv.page.waitForFunction(() => /paused/i.test(document.body.innerText), undefined, { timeout: 8000 }).catch(() => {});
       const paused = /paused/i.test(await tv.page.locator("body").innerText());
@@ -326,7 +380,7 @@ async function family(browser: Browser, base: string, shots?: string): Promise<v
     const truth = truths.get(r.view.progress.question);
     if (!truth || round.my?.rat) continue;
     checkedViews++;
-    if (JSON.stringify(r.view).toLowerCase().includes(truth.toLowerCase())) leaks.push(`${r.label} saw "${truth}" early`);
+    if (mentions(r.view, truth)) leaks.push(`${r.label} saw "${truth}" early`);
   }
   check("no screen is sent the real answer while lies are being written", truths.size > 0 && leaks.length === 0, `${checkedViews} views checked across ${truths.size} Fib questions${leaks.length ? "; " + leaks.join("; ") : ""}`);
 

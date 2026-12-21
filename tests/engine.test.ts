@@ -561,10 +561,19 @@ describe("whole games", () => {
     const sim = new Sim(4);
     sim.toFirstIntro();
     sim.playRound();
+    const items = sim.state.playlist;
+    const idsOf = (list: typeof items) => list.flatMap((it) => (it.kind === "fib" || it.kind === "trust" || it.kind === "read" ? [it.q.id] : []));
+    const shown = idsOf(items.slice(0, sim.state.index + 1));
+    const unseen = idsOf(items.slice(sim.state.index + 1));
+    expect(shown.length).toBeGreaterThan(0);
+    expect(unseen.length).toBeGreaterThan(0);
     sim.host({ type: "abort" });
     expect(sim.state.stage).toBe("lobby");
     expect(sim.ids()).toHaveLength(4);
     expect(sim.state.round).toBeNull();
+    // Questions that were shown stay used. The ones nobody saw go back in the pool.
+    for (const id of shown) expect(sim.state.used).toContain(id);
+    for (const id of unseen) expect(sim.state.used).not.toContain(id);
   });
 });
 

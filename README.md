@@ -146,7 +146,7 @@ Checked against the providers' pricing pages in December 2026. They change, so c
 
 - **The server is the only authority.** The whole game is one pure function, `reduce(state, actor, action)`, in `src/game/engine.ts`. Phones send intentions ("I pick option B"). The server checks them against the rules and the clock.
 - **No server memory is relied on.** Each request loads the room, applies the action and saves it with a compare-and-swap on a version number. If two phones save at the same instant, one retries on the fresh state. Nothing is lost and nothing is applied twice.
-- **Secrets never leave the server early.** Every screen fetches its own view, built by `src/game/view.ts`. A view contains the real answer, other players' lies or votes only once the game has revealed them (the Rat's phone is the one deliberate exception). The tests in `tests/view.test.ts` check this field by field.
+- **Secrets never leave the server early.** Every screen fetches its own view, built by `src/game/view.ts`. A view contains the real answer, other players' lies or votes only once the game has revealed them (the Rat's phone is the one deliberate exception). That includes the host's laptop: it is not told which questions are coming, or even their ids. The tests in `tests/view.test.ts` check this field by field.
 - **Pings carry no data.** Supabase Realtime broadcasts only "room X is now at version N" on a public channel. A screen that hears it re-fetches its own view. Listening in on the channel reveals nothing.
 - **If pings stop, the game carries on.** Every screen also polls: every 5 seconds while pings flow (this doubles as the "I'm still here" heartbeat), every 1.5 seconds when the socket is down or pings go missing.
 - **Retries are harmless.** Every action names the step it was aimed at. A repeat, or a tap that arrives after the step ended, is ignored.
@@ -165,8 +165,8 @@ Checked against the providers' pricing pages in December 2026. They change, so c
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 135 unit tests: scoring for every round, state transitions, timers, ties, per-viewer secrecy, the room service under concurrency (ten lies at once, triple Next presses, retries, expiry), and whole bot games. |
-| `npm run e2e` | Real Chrome windows play real games against the production build: joining by code and by link, duplicate names, a phone refresh, a TV refresh, taking a seat back on a new phone, a latecomer, pause, a silent game that ends in a shared win, a full house with an audience member, play again, removing a player, wrong codes. Needs `npm run build` first. Set `CHROME_PATH` to use an installed Chrome. |
+| `npm test` | 137 unit tests: scoring for every round, state transitions, timers, ties, per-viewer secrecy, the room service under concurrency (ten lies at once, triple Next presses, retries, expiry), and whole bot games. |
+| `npm run e2e` | Real Chrome windows play real games against the production build: joining by code and by link, duplicate names, a phone refresh, a TV refresh, taking a seat back on a new phone, a latecomer, the host keys (pause, more time, rules, mute), a silent game that ends in a shared win, a full house with an audience member, play again, removing a player, wrong codes. Needs `npm run build` first. Set `CHROME_PATH` to use an installed Chrome. |
 | `npm run smoke -- --base URL` | Plays a whole game against a deployed site over public HTTPS and checks that changes are announced by pings. |
 | `npm run balance` | Plays thousands of bot games to check the scoring: seat order does not matter, silence never wins, always backstabbing does not pay. |
 | `npm run check` | Lint, typecheck, unit tests and a production build. |

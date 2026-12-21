@@ -14,6 +14,7 @@
 import { PRESENCE_MS } from "./constants";
 import { finishedInput } from "./engine";
 import { scoreRanks } from "./finale";
+import { playlistContentIds } from "./playlist";
 import type {
   Beat,
   ClientView,
@@ -139,6 +140,18 @@ function roundFor(s: GameState, meId: PlayerId | null): RoundView | null {
   }
 }
 
+/**
+ * Content ids the host screen may remember, so that the next game brings new
+ * questions. The ids of the question on screen and of those still to come are
+ * held back: many ids name their own answer ("fa-flamboyance"), and the host's
+ * laptop is a client like any other.
+ */
+function usedForHost(s: GameState): string[] {
+  if (s.stage === "lobby" || s.stage === "finale" || s.stage === "done") return s.used.slice();
+  const pending = new Set(playlistContentIds(s.playlist.slice(Math.max(0, s.index))));
+  return s.used.filter((id) => !pending.has(id));
+}
+
 export function buildView(
   s: GameState,
   viewer: Viewer,
@@ -210,7 +223,7 @@ export function buildView(
         : me
           ? { kind: me.role === "audience" ? "audience" : "player", id: me.id, name: me.name, canDrive: me.remote }
           : { kind: "guest", canDrive: false },
-    used: viewer.kind === "host" ? s.used.slice() : undefined,
+    used: viewer.kind === "host" ? usedForHost(s) : undefined,
     gameNo: s.gameNo,
   };
 }

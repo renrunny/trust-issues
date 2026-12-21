@@ -139,8 +139,15 @@ function assertNoLeaks(sim: Sim): void {
       expect(view.beats, at).toEqual(s.stageBeats.slice(0, s.beat + 1));
     }
 
-    // Only the host screen gets the list of used question ids.
+    // Only the host screen gets the list of used question ids...
     if (who !== "host") expect(view.used, at).toBeUndefined();
+    // ...and no screen, the host's included, is told the id of the question on
+    // screen or of one still to come. Ids often name their own answer.
+    if (s.stage !== "lobby" && s.stage !== "finale" && s.stage !== "done") {
+      for (const it of s.playlist.slice(Math.max(0, s.index))) {
+        if (it.kind === "fib" || it.kind === "trust" || it.kind === "read") expect(json, at).not.toContain(`"${it.q.id}"`);
+      }
+    }
   }
 }
 
@@ -219,6 +226,49 @@ describe("views never leak secrets", () => {
         playCheckingEverything(new Sim(n, { seed, settings: { length: "short" } }));
       }
     }
+  });
+});
+
+describe("the host screen's memory of used questions", () => {
+  type Items = GameState["playlist"];
+  const hostUsed = (sim: Sim) => buildView(sim.state, { kind: "host" }, { version: 1, now: sim.now, presence: sim.allPresent() }).used ?? [];
+  const idsOf = (items: Items) => items.flatMap((it) => (it.kind === "fib" || it.kind === "trust" || it.kind === "read" ? [it.q.id] : []));
+
+  it("learns a question's id only once that question is over", () => {
+    const sim = new Sim(4, { seed: 2, settings: { length: "short", prophecy: false } });
+    sim.start();
+    const all = idsOf(sim.state.playlist);
+    expect(all.length).toBeGreaterThan(2);
+    expect(hostUsed(sim)).toEqual([]);
+
+    let guard = 0;
+    let sawSome = false;
+    while (sim.state.stage !== "finale" && sim.state.stage !== "done") {
+      if (guard++ > 3000) throw new Error("stuck");
+      const s = sim.state;
+      const pending = new Set(idsOf(s.playlist.slice(Math.max(0, s.index))));
+      const known = hostUsed(sim);
+      for (const id of known) expect(pending.has(id), `${id} while on item ${s.index}`).toBe(false);
+      // Finished questions are remembered straight away, in case the laptop is closed mid-game.
+      for (const id of idsOf(s.playlist.slice(0, Math.max(0, s.index)))) expect(known).toContain(id);
+      if (known.length) sawSome = true;
+      if (s.stage === "play" && s.round!.step !== "reveal") sim.answerAll();
+      else sim.next();
+    }
+    expect(sawSome).toBe(true);
+    // By the end the whole list is there, so the next game can avoid repeats.
+    for (const id of all) expect(hostUsed(sim)).toContain(id);
+  });
+
+  it("carries the previous game's questions into the next lobby and game", () => {
+    const sim = new Sim(4, { seed: 5, settings: { length: "short", prophecy: false } });
+    sim.playToEnd();
+    const first = idsOf(sim.state.playlist);
+    sim.host({ type: "again" });
+    for (const id of first) expect(hostUsed(sim)).toContain(id);
+    sim.start();
+    for (const id of first) expect(hostUsed(sim)).toContain(id);
+    for (const id of idsOf(sim.state.playlist)) expect(hostUsed(sim)).not.toContain(id);
   });
 });
 

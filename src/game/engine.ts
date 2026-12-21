@@ -590,6 +590,10 @@ function maybeAdvance(s: GameState, ctx: Ctx): void {
 }
 
 function resetToLobby(s: GameState): void {
+  // A game that was stopped early never showed its remaining questions, so they
+  // go back in the pool (and their ids stay off the host screen's list).
+  const unseen = new Set(playlistContentIds(s.playlist.slice(Math.max(0, s.index + 1))));
+  if (unseen.size) s.used = s.used.filter((id) => !unseen.has(id));
   s.players = s.players.filter((p) => !p.gone);
   let seats = 0;
   for (const p of s.players) {
