@@ -33,7 +33,7 @@ export default function RulesPage() {
         <h1 className="font-display text-4xl font-extrabold sm:text-5xl">How to play</h1>
       </header>
 
-      <section className="card border-gold flex flex-col gap-3 p-6" aria-labelledby="minute">
+      <section className="card flex flex-col gap-3 p-6" style={{ borderColor: "var(--color-gold)" }} aria-labelledby="minute">
         <h2 id="minute" className="font-display text-gold text-2xl font-extrabold">
           The one-minute version
         </h2>

@@ -1,0 +1,37 @@
+{
+  "pack": {
+    "id": "family",
+    "name": "Our family pack",
+    "description": "Starter questions about the people in the room. Copy this file, drop the underscore from the name, and make it yours. See docs/CONTENT.md."
+  },
+  "who": [
+    { "id": "fam-who-rules", "prompt": "Who here is most likely to argue about the rules of this game?" },
+    { "id": "fam-who-remote", "prompt": "Who here always ends up holding the TV remote?" },
+    { "id": "fam-who-photo", "prompt": "Who here takes the longest to get a family photo right?" },
+    { "id": "fam-who-recipe", "prompt": "Who here guards a family recipe like a state secret?" },
+    { "id": "fam-who-story", "prompt": "Who here tells the same story at every single gathering?" },
+    { "id": "fam-who-nap", "prompt": "Who here will be asleep on the couch before dessert?" }
+  ],
+  "polls": [
+    {
+      "id": "fam-poll-trip",
+      "prompt": "Where should the next family trip be?",
+      "options": ["A beach", "A cabin in the mountains", "A big city", "Nowhere. Stay home."]
+    },
+    {
+      "id": "fam-poll-tradition",
+      "prompt": "Which family tradition would you never give up?",
+      "options": ["The big meal", "Game night", "The group photo", "The same old movie"]
+    },
+    {
+      "id": "fam-poll-driver",
+      "prompt": "Long drive ahead. Who do you want at the wheel?",
+      "options": ["The fast one", "The careful one", "Whoever has the best playlist", "Me, obviously"]
+    }
+  ],
+  "scales": [
+    { "id": "fam-scale-chat", "prompt": "How useful is the family group chat?", "low": "Pure chaos", "high": "Runs our lives" },
+    { "id": "fam-scale-early", "prompt": "How early does this family actually leave when we say we're leaving?", "low": "An hour late", "high": "Right on time" },
+    { "id": "fam-scale-competitive", "prompt": "How competitive is this family?", "low": "Just for fun", "high": "Blood sport" }
+  ]
+}

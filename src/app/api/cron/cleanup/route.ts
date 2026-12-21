@@ -13,8 +13,9 @@ function authorised(request: Request): boolean {
 }
 
 /**
- * Deletes expired rooms. Vercel Cron calls this once a day (see vercel.json),
- * which also keeps a free Supabase project from pausing for inactivity.
+ * Deletes expired rooms. Vercel Cron calls this twice a day (see vercel.json).
+ * Those calls are also real database activity, which is what keeps a free
+ * Supabase project from being paused after a quiet week.
  */
 export async function GET(request: Request): Promise<Response> {
   return handle(async () => {

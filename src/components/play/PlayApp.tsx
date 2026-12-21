@@ -29,7 +29,7 @@ import { TrustScreen } from "./Trust";
 import { Watch } from "./Watch";
 import "./play.css";
 
-const RESET_MESSAGE = "Your seat was reset. Join again with the same name to pick up where you left off.";
+const RESET_MESSAGE = "This phone is no longer in the game. If that was a mistake, join again below.";
 const LEFT_MESSAGE = "You left the game. Changed your mind? Join again below.";
 
 /** Keeps the phone awake during the game, where the browser allows it. */
