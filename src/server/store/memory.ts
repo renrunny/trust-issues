@@ -78,6 +78,8 @@ export class MemoryStore implements RoomStore {
     return true;
   }
 
+  async ping(): Promise<void> {}
+
   async rateLimit(bucket: string, max: number, windowSeconds: number): Promise<boolean> {
     const now = this.clock();
     const entry = this.limits.get(bucket);

@@ -65,6 +65,11 @@ export class SupabaseStore implements RoomStore {
     });
   }
 
+  async ping(): Promise<void> {
+    // No room can have this code, so this reads nothing and changes nothing.
+    await this.call("ti_room_fetch", { p_code: "----", p_who: null, p_token_hash: null });
+  }
+
   async rateLimit(bucket: string, max: number, windowSeconds: number): Promise<boolean> {
     return this.call<boolean>("ti_rate_limit", { p_bucket: bucket, p_max: max, p_window_seconds: windowSeconds });
   }

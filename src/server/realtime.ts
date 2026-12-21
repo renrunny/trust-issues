@@ -5,17 +5,12 @@ export function roomTopic(code: string): string {
   return `ti-room-${code}`;
 }
 
-/**
- * Tells every screen in a room that something changed.
- *
- * The ping carries only the new version number. It is safe to send over a
- * public channel: screens that hear it re-fetch their own view from the API,
- * where secrets are filtered per viewer. If a ping is lost, the screens' slow
- * background poll catches up a few seconds later.
- */
-export async function broadcastBump(code: string, version: number): Promise<void> {
+type BroadcastResult = { ok: true } | { ok: false; reason: string };
+
+/** Sends one message through Supabase Realtime's HTTP endpoint. Never throws. */
+async function postBroadcast(topic: string, event: string, payload: Record<string, unknown>): Promise<BroadcastResult> {
   const env = supabaseEnv();
-  if (!env) return;
+  if (!env) return { ok: false, reason: "not configured" };
   try {
     const res = await fetch(`${env.url}/realtime/v1/api/broadcast`, {
       method: "POST",
@@ -24,15 +19,32 @@ export async function broadcastBump(code: string, version: number): Promise<void
         apikey: env.secretKey,
         Authorization: `Bearer ${env.secretKey}`,
       },
-      body: JSON.stringify({
-        messages: [{ topic: roomTopic(code), event: "bump", payload: { v: version } }],
-      }),
+      body: JSON.stringify({ messages: [{ topic, event, payload }] }),
       signal: AbortSignal.timeout(2500),
     });
-    if (!res.ok) console.warn(`[realtime] broadcast failed: HTTP ${res.status}`);
+    return res.ok ? { ok: true } : { ok: false, reason: `HTTP ${res.status}` };
   } catch (err) {
-    console.warn("[realtime] broadcast failed:", err instanceof Error ? err.message : err);
+    return { ok: false, reason: err instanceof Error ? err.message : String(err) };
   }
+}
+
+/**
+ * Tells every screen in a room that something changed.
+ *
+ * The ping carries only the new version number. It is safe to send over a
+ * public channel: screens that hear it re-fetch their own view from the API,
+ * where secrets are filtered per viewer. If a ping is lost, the screens'
+ * background poll catches up a moment later.
+ */
+export async function broadcastBump(code: string, version: number): Promise<void> {
+  if (!supabaseEnv()) return;
+  const res = await postBroadcast(roomTopic(code), "bump", { v: version });
+  if (!res.ok) console.warn(`[realtime] broadcast failed: ${res.reason}`);
+}
+
+/** For the health check: can this deployment send pings at all? */
+export function broadcastCheck(): Promise<BroadcastResult> {
+  return postBroadcast("ti-health", "check", { at: Date.now() });
 }
 
 /** What a browser needs to listen for pings. Both values are public by design. */

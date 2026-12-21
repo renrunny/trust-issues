@@ -29,6 +29,8 @@ export interface RoomStore {
    * instant from overwriting each other.
    */
   cas(code: string, version: number, state: GameState, ttlSeconds: number): Promise<boolean>;
+  /** One cheap round trip, for the health check. Throws if the store can't be reached. */
+  ping(): Promise<void>;
   /** Counts a hit against `bucket`; false once it exceeds `max` within the window. */
   rateLimit(bucket: string, max: number, windowSeconds: number): Promise<boolean>;
   /** Deletes expired rooms and counters. Returns how many rooms were removed. */
