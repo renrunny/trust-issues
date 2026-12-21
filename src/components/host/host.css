@@ -1,0 +1,401 @@
+/*
+ * Styles for the TV (host) screen only.
+ *
+ * Tokens and the shared component classes live in globals.css. This file adds
+ * what only a television needs. Everything is sized in rem: on the TV page
+ * 1rem is 1/80 of the screen width, so the layout is an 80rem x 45rem canvas.
+ */
+
+.tv-root {
+  color: var(--color-paper);
+  cursor: default;
+}
+
+/* Slow stage lights behind everything. Gradients only: cheap on a weak laptop. */
+.tv-lights {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tv-lights::before,
+.tv-lights::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+.tv-lights::before {
+  left: -14rem;
+  top: -20rem;
+  width: 60rem;
+  height: 42rem;
+  background: radial-gradient(closest-side, #6a4dff40, transparent);
+  animation: spotlight 9s ease-in-out infinite alternate;
+}
+.tv-lights::after {
+  right: -16rem;
+  bottom: -22rem;
+  width: 58rem;
+  height: 42rem;
+  background: radial-gradient(closest-side, #ff547026, transparent);
+  animation: spotlight 12s ease-in-out infinite alternate-reverse;
+}
+
+/* Small label above a headline. */
+.tv-eyebrow {
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: var(--color-sky);
+}
+
+/* "Do this on your phone" call to action. */
+.tv-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.3em 0.9em 0.3em 0.7em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-gold) 15%, transparent);
+  box-shadow: inset 0 0 0 0.14rem color-mix(in srgb, var(--color-gold) 60%, transparent);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+/* Answer tile with a letter badge. */
+.tv-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-width: 0;
+  padding: 0.4em 0.7em;
+  border: 0.14rem solid var(--color-line);
+  border-radius: 1.1rem;
+  background-color: var(--color-card-2);
+  box-shadow: 0 0.35rem 0 #00000040;
+  font-weight: 800;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.tv-letter {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.55em;
+  height: 1.55em;
+  border-radius: 0.4em;
+  background: var(--color-violet);
+  color: #14103a;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* The right answer turns mint; the others step back. */
+@keyframes tv-turn-mint {
+  from {
+    background-color: var(--color-card-2);
+    border-color: var(--color-line);
+    color: var(--color-paper);
+  }
+  to {
+    background-color: var(--color-mint);
+    border-color: var(--color-mint);
+    color: var(--color-mint-ink);
+  }
+}
+.tv-turn-mint {
+  animation: tv-turn-mint 0.35s ease-out both;
+}
+@keyframes tv-step-back {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+.tv-step-back {
+  animation: tv-step-back 0.35s ease-out both;
+}
+
+/* Tally bars grow from the left. */
+@keyframes tv-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.tv-grow {
+  transform-origin: left center;
+  animation: tv-grow 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+/* Countdown ring. */
+.tv-clock circle {
+  transition: stroke-dashoffset 200ms linear, stroke 200ms ease-out;
+}
+
+/* Player chip in the bottom strip. Sized in em so one font-size scales it. */
+.tv-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  min-width: 0;
+  padding: 0.08em 0.3em 0.08em 0.1em;
+  border-radius: 0.9em;
+  line-height: 1.1;
+}
+.tv-chip[data-done="true"] {
+  background: color-mix(in srgb, var(--color-mint) 14%, transparent);
+  box-shadow: inset 0 0 0 0.12rem color-mix(in srgb, var(--color-mint) 55%, transparent);
+}
+.tv-tick {
+  position: absolute;
+  right: -0.3em;
+  bottom: -0.2em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+  font-size: 0.62em;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 0 0 0.12em var(--color-ink);
+}
+.tv-tag {
+  padding: 0.1em 0.5em;
+  border-radius: 999px;
+  background: #ffffff1f;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Host buttons: compact, calm, in the corner. */
+.btn.tv-ctl {
+  min-height: 2.6rem;
+  padding: 0.3em 0.55em;
+  border-radius: 0.8rem;
+  font-size: 1rem;
+  gap: 0.45em;
+  white-space: nowrap;
+}
+.tv-kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12em 0.45em;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 0.4em;
+  background: #00000026;
+  font-family: var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+
+/* Lobby: the room code as four tiles. */
+.tv-code-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 7.1rem;
+  height: 9rem;
+  border-radius: 1.4rem;
+  background: linear-gradient(180deg, #fff8ec, #ffe9c2);
+  color: var(--color-ink);
+  box-shadow: 0 0.6rem 0 #00000055, inset 0 -0.5rem 0 #00000014;
+}
+
+/* Lobby: segmented setting buttons. */
+.tv-seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0.35rem;
+  padding: 0.35rem;
+  border: 0.14rem solid var(--color-line);
+  border-radius: 1.2rem;
+  background: #00000047;
+}
+.tv-seg button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.6rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: 0.85rem;
+  color: var(--color-mute);
+  font-weight: 800;
+  line-height: 1.15;
+  cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.tv-seg button:hover:not(:disabled):not([aria-pressed="true"]) {
+  background: #ffffff14;
+  color: var(--color-paper);
+}
+.tv-seg button[aria-pressed="true"] {
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  box-shadow: 0 0.2rem 0 #a87a00;
+}
+.tv-seg button:disabled {
+  cursor: default;
+}
+
+/* Overlays (menu, how to play). */
+.tv-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: #07051499;
+  backdrop-filter: blur(0.4rem);
+}
+.tv-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.9rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.8rem;
+}
+.tv-row:nth-child(odd) {
+  background: #ffffff0d;
+}
+.btn.tv-mini-btn {
+  min-height: 2.2rem;
+  padding: 0.2em 0.7em;
+  border-radius: 0.7rem;
+  font-size: 0.95rem;
+}
+
+/* Score rows and other list rows. */
+.tv-line {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border: 0.12rem solid var(--color-line);
+  border-radius: 1rem;
+  background: linear-gradient(180deg, #2e2766cc, #231d4fcc);
+}
+.tv-line[data-top="true"] {
+  border-color: var(--color-gold);
+  background: linear-gradient(180deg, #4a3a55, #33284d);
+}
+
+/* Ruler for the 1 to 10 questions. */
+.tv-ruler {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.tv-ruler-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0.14rem solid var(--color-line);
+  border-radius: 0.9rem;
+  background: var(--color-card);
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Podium steps. */
+.tv-step {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  border: 0.14rem solid var(--color-line);
+  border-bottom: 0;
+  border-radius: 1.2rem 1.2rem 0 0;
+  background: linear-gradient(180deg, var(--color-card-2), var(--color-card));
+}
+
+/* Confetti for the winner. */
+.tv-confetti {
+  position: absolute;
+  top: 0;
+  width: 0.7rem;
+  height: 1.1rem;
+  border-radius: 0.15rem;
+  animation: confetti 3.4s linear both;
+  animation-iteration-count: 3;
+}
+
+/*
+ * The shared classes in globals.css are not in a cascade layer, so Tailwind
+ * utilities cannot override what they set. These variants do it instead.
+ */
+.pill.tv-gold {
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  font-weight: 800;
+}
+.pill.tv-mint {
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+  font-weight: 800;
+}
+.pill.tv-coral {
+  background: var(--color-coral);
+  color: var(--color-coral-ink);
+  font-weight: 800;
+}
+.pill.tv-paper {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-weight: 800;
+}
+.pill.tv-bet {
+  gap: 0.5em;
+  padding: 0.2em 0.7em 0.2em 0.3em;
+}
+.pill.tv-banner {
+  padding: 0.5rem 1.5rem;
+  background: var(--color-coral);
+  color: var(--color-coral-ink);
+  font-size: 1.4rem;
+  font-weight: 800;
+  box-shadow: 0 0.4rem 1.2rem #00000066;
+}
+.btn.tv-big {
+  min-height: 4.8rem;
+  border-radius: 1.3rem;
+  font-size: 1.9rem;
+}
+.btn.tv-danger {
+  --btn-fg: var(--color-coral);
+}
+.tv-row.tv-row-btn {
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.tv-row.tv-row-btn:hover {
+  background: #ffffff24;
+}
+
+/* Thin scrollbar for the menu, just in case. */
+.tv-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff40 transparent;
+}

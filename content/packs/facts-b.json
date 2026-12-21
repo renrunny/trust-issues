@@ -1,0 +1,529 @@
+{
+  "pack": {
+    "id": "facts-b",
+    "name": "Fib facts: holidays, food, history and pop culture",
+    "description": "Strange but true facts with a blank: holiday traditions, food origins, inventions, movies, toys and brand secrets. Every item was fact-checked and carries a source link."
+  },
+  "fib": [
+    {
+      "id": "fb-rudolph-ward",
+      "category": "Holidays",
+      "prompt": "Rudolph the Red-Nosed Reindeer did not start out in a song. He first appeared in a 1939 Christmas booklet published by ____.",
+      "truth": "Montgomery Ward",
+      "accept": ["Montgomery Wards", "Montgomery Ward's", "Wards", "Montgomery Ward and Company", "Montgomery Ward department store"],
+      "decoys": ["Macy's", "Woolworth's", "Coca-Cola", "Hallmark"],
+      "note": "Written for the department store by employee Robert L. May. He also considered the names Rollo and Reginald, so the song had a narrow escape.",
+      "source": "https://en.wikipedia.org/wiki/Rudolph_the_Red-Nosed_Reindeer"
+    },
+    {
+      "id": "fb-norad-sears",
+      "category": "Holidays",
+      "prompt": "NORAD's Santa tracker began in 1955, when a child trying to call a Santa hotline from a ____ newspaper ad reached a military command center instead.",
+      "truth": "Sears",
+      "accept": ["Sears Roebuck", "Sears and Roebuck", "Sears, Roebuck and Co.", "Sears department store"],
+      "decoys": ["J.C. Penney", "Gimbels", "Coca-Cola", "F.A.O. Schwarz"],
+      "note": "The number in the Sears ad was one digit away from an air defense line in Colorado Springs. The colonel on duty turned the mix-up into a yearly tradition.",
+      "source": "https://en.wikipedia.org/wiki/NORAD_Tracks_Santa"
+    },
+    {
+      "id": "fb-tinsel-silver",
+      "category": "Holidays",
+      "prompt": "When Christmas tinsel was invented in Germany around 1610, it was made of ____.",
+      "truth": "silver",
+      "accept": ["real silver", "pure silver", "shredded silver", "silver strips", "strips of silver", "silver strands", "sterling silver"],
+      "decoys": ["straw", "spun glass", "fish scales", "horsehair"],
+      "note": "Real shredded silver, from the city of Nuremberg. The first tinsel was basically jewelry for a tree.",
+      "source": "https://en.wikipedia.org/wiki/Tinsel"
+    },
+    {
+      "id": "fb-feather-tree",
+      "category": "Holidays",
+      "prompt": "The first artificial Christmas trees, made in Germany in the 1880s, had wire branches covered in green-dyed ____.",
+      "truth": "goose feathers",
+      "accept": ["feathers", "geese feathers", "bird feathers", "goose down", "turkey feathers", "swan feathers", "duck feathers", "chicken feathers", "ostrich feathers"],
+      "decoys": ["horsehair", "sheep's wool", "corn husks", "old stockings"],
+      "note": "They were called feather trees: goose feathers, dyed green and attached to wire branches. The geese were not consulted.",
+      "source": "https://en.wikipedia.org/wiki/Feather_Christmas_tree"
+    },
+    {
+      "id": "fb-jingle-bells-space",
+      "category": "Holidays",
+      "prompt": "In December 1965, two astronauts played musical instruments in space for the first time. The song they chose was ____.",
+      "truth": "Jingle Bells",
+      "accept": ["Jingle Bells Jingle Bells", "One Horse Open Sleigh", "The One Horse Open Sleigh", "Jingle All the Way"],
+      "decoys": ["Silent Night", "Happy Birthday", "Fly Me to the Moon", "The Star-Spangled Banner"],
+      "note": "Wally Schirra and Tom Stafford first reported a mystery object flying north to south in a polar orbit. Then out came a tiny harmonica and some sleigh bells.",
+      "source": "https://www.smithsonianmag.com/smithsonian-institution/sixty-years-ago-when-instruments-were-played-in-space-for-the-first-time-it-was-jingle-bells-all-the-way-180987851/"
+    },
+    {
+      "id": "fb-first-text",
+      "category": "Holidays",
+      "prompt": "The first text message ever sent, on December 3, 1992, contained just two words: ____.",
+      "truth": "Merry Christmas",
+      "accept": ["Merry Xmas", "Merry X-mas", "Happy Christmas", "Merry Christmas everyone"],
+      "decoys": ["Hello world", "Testing testing", "It works", "Call me", "New phone"],
+      "note": "Engineer Neil Papworth typed it on a computer and sent it to a colleague's phone at Vodafone, three weeks early.",
+      "source": "https://en.wikipedia.org/wiki/SMS"
+    },
+    {
+      "id": "fb-thanksgiving-hale",
+      "category": "Holidays",
+      "prompt": "Thanksgiving became a national holiday in 1863 after a 17-year letter-writing campaign by Sarah Josepha Hale, who also wrote the nursery rhyme ____.",
+      "truth": "Mary Had a Little Lamb",
+      "accept": ["Mary's Lamb", "Mary Had a Lamb", "Mary Has a Little Lamb", "Mary and Her Little Lamb", "Little Lamb"],
+      "decoys": ["Twinkle Twinkle Little Star", "Humpty Dumpty", "Old MacDonald Had a Farm", "Over the River and Through the Wood"],
+      "note": "She wrote to five presidents in a row. Abraham Lincoln was the one who finally said yes.",
+      "source": "https://en.wikipedia.org/wiki/Sarah_Josepha_Hale"
+    },
+    {
+      "id": "fb-franksgiving",
+      "category": "Holidays",
+      "prompt": "In 1939, President Franklin Roosevelt moved Thanksgiving a week earlier to stretch the Christmas shopping season. Critics nicknamed the new date ____.",
+      "truth": "Franksgiving",
+      "accept": ["Franks giving", "Frank's Giving", "Franksgiving Day", "Franklinsgiving"],
+      "decoys": ["Thanksgetting", "Shopsgiving", "Roosevelt's Rush", "Turkey Lite"],
+      "note": "The nickname came from the mayor of Atlantic City. The holiday had been moved from November 30 to November 23 to add a week of shopping.",
+      "source": "https://en.wikipedia.org/wiki/Franksgiving"
+    },
+    {
+      "id": "fb-turnip-lantern",
+      "category": "Holidays",
+      "prompt": "Before pumpkins took over in America, Halloween jack-o'-lanterns in Ireland and Britain were carved out of ____.",
+      "truth": "turnips",
+      "accept": ["rutabagas", "swedes", "mangelwurzels", "mangel wurzels", "mangolds", "neeps", "root vegetables", "beets", "potatoes", "large turnips"],
+      "decoys": ["cabbages", "apples", "loaves of bread", "wheels of cheese"],
+      "note": "Turnips or mangelwurzels, hollowed out and carved with grotesque faces. Anyone who has tried to carve a turnip understands why America switched.",
+      "source": "https://en.wikipedia.org/wiki/Jack-o%27-lantern"
+    },
+    {
+      "id": "fb-candy-corn",
+      "category": "Holidays",
+      "prompt": "When candy corn first went on sale in the 1880s, it was sold under the name ____.",
+      "truth": "Chicken Feed",
+      "accept": ["Chickenfeed", "Chicken Food", "Chicken Corn", "Chick Feed", "Hen Feed"],
+      "decoys": ["Butter Kernels", "Farmer's Gold", "Witch's Teeth", "Scarecrow Snacks"],
+      "note": "Credited to George Renninger of the Wunderle Candy Company. The name fits: it does look like something you would scatter in a barnyard.",
+      "source": "https://en.wikipedia.org/wiki/Candy_corn"
+    },
+    {
+      "id": "fb-times-square-ball",
+      "category": "Holidays",
+      "prompt": "New York's Times Square ball first dropped on New Year's Eve 1907. It replaced the ____ that the city had just banned from going off over the crowd.",
+      "truth": "fireworks",
+      "accept": ["fireworks show", "fireworks display", "firework display", "pyrotechnics", "firecrackers", "rockets"],
+      "decoys": ["cannons", "hot-air balloons", "paper lanterns", "trained pigeons"],
+      "note": "The first ball was iron and wood, weighed 700 pounds and carried 100 light bulbs. It was organized by the owner of The New York Times.",
+      "source": "https://en.wikipedia.org/wiki/Times_Square_Ball"
+    },
+    {
+      "id": "fb-white-christmas",
+      "category": "Music",
+      "prompt": "According to Guinness World Records, the best-selling single of all time, with about 50 million copies sold, is ____.",
+      "truth": "White Christmas",
+      "accept": ["White Christmas by Bing Crosby", "Bing Crosby's White Christmas", "Bing Crosby White Christmas", "I'm Dreaming of a White Christmas", "Dreaming of a White Christmas"],
+      "decoys": ["Hey Jude", "Happy Birthday to You", "Jingle Bell Rock", "Billie Jean", "Macarena"],
+      "note": "Bing Crosby's recording. Guinness lists 'Candle in the Wind 1997' at 33 million copies, which is a very distant second.",
+      "source": "https://www.guinnessworldrecords.com/world-records/best-selling-single"
+    },
+    {
+      "id": "fb-movie-snow",
+      "category": "Movies",
+      "prompt": "Before 'It's a Wonderful Life' came up with a quieter recipe in 1946, Hollywood's fake snow was usually made of ____.",
+      "truth": "cornflakes",
+      "accept": ["corn flakes", "untoasted cornflakes", "painted cornflakes", "white cornflakes", "bleached cornflakes", "cereal", "cereal flakes", "breakfast cereal", "Kellogg's Corn Flakes"],
+      "decoys": ["popcorn", "rice", "coconut flakes", "crushed eggshells", "marshmallows"],
+      "note": "Cornflakes crunched so loudly that dialogue often had to be re-recorded. The film's new snow mixed foamite, soap flakes, sugar and water.",
+      "source": "https://en.wikipedia.org/wiki/It%27s_a_Wonderful_Life"
+    },
+    {
+      "id": "fb-oscar-plaster",
+      "category": "Movies",
+      "prompt": "Because of a metal shortage during World War II, Oscar statuettes were made of painted ____ for three years.",
+      "truth": "plaster",
+      "accept": ["plaster of Paris", "painted plaster", "gypsum plaster", "gypsum"],
+      "decoys": ["wood", "glass", "cardboard", "soap"],
+      "note": "After the war, the Academy invited winners to trade in their plaster Oscars for gold-plated metal ones.",
+      "source": "https://www.oscars.org/oscars/statuette"
+    },
+    {
+      "id": "fb-lunar-larry",
+      "category": "Movies",
+      "prompt": "In the earliest plans for 'Toy Story', the space ranger we know as Buzz Lightyear was named ____.",
+      "truth": "Lunar Larry",
+      "accept": ["Larry", "Luna Larry", "Lunar Larry the space ranger", "Tempus", "Morph", "Tempus from Morph"],
+      "decoys": ["Captain Comet", "Rocket Randy", "Major Orbit", "Space Dave"],
+      "note": "He was Lunar Larry, then Tempus, then Morph. Pixar finally named him after Buzz Aldrin, the second person to walk on the Moon.",
+      "source": "https://en.wikipedia.org/wiki/Buzz_Lightyear"
+    },
+    {
+      "id": "fb-mortimer-mouse",
+      "category": "Movies",
+      "prompt": "Walt Disney's first choice of name for Mickey Mouse was ____, until his wife Lillian talked him out of it.",
+      "truth": "Mortimer",
+      "accept": ["Mortimer Mouse", "Mortimer the Mouse", "Morty", "Mortie"],
+      "decoys": ["Maxwell", "Milton", "Marvin", "Chester", "Sir Squeaks-a-Lot"],
+      "note": "Lillian Disney talked him into Mickey instead, which may be the most valuable piece of marriage advice in history.",
+      "source": "https://en.wikipedia.org/wiki/Mickey_Mouse"
+    },
+    {
+      "id": "fb-mickey-minnie-married",
+      "category": "Movies",
+      "prompt": "Wayne Allwine and Russi Taylor, the longtime voices of Mickey Mouse and Minnie Mouse, were in real life ____.",
+      "truth": "married",
+      "accept": ["married to each other", "husband and wife", "wife and husband", "man and wife", "a married couple", "spouses", "a couple", "newlyweds"],
+      "decoys": ["brother and sister", "identical twins", "next-door neighbors", "sworn enemies", "the same person"],
+      "note": "They met on the job in 1988 and married in 1991. Disney named them both Disney Legends in 2008.",
+      "source": "https://en.wikipedia.org/wiki/Russi_Taylor"
+    },
+    {
+      "id": "fb-et-reeses",
+      "category": "Movies",
+      "prompt": "In the 1982 movie 'E.T.', the alien is lured with Reese's Pieces because the makers of ____ turned the filmmakers down.",
+      "truth": "M&M's",
+      "accept": ["M&Ms", "M&M", "M and Ms", "M and M", "M & M's", "MMs", "MandMs", "peanut M&M's", "Mars", "Mars candy", "Mars Inc"],
+      "decoys": ["Jelly Belly", "Tootsie Rolls", "Milk Duds", "Life Savers"],
+      "note": "Mars said no. Hershey took the chance with Reese's Pieces, and sales shot up after the movie came out.",
+      "source": "https://en.wikipedia.org/wiki/M%26M%27s"
+    },
+    {
+      "id": "fb-trex-roar",
+      "category": "Movies",
+      "prompt": "The T. rex roar in 'Jurassic Park' starts with a tiger, but its high-pitched scream is a recording of a baby ____.",
+      "truth": "elephant",
+      "accept": ["baby elephant", "elephant calf", "African elephant", "Asian elephant", "elephant baby"],
+      "decoys": ["walrus", "hippo", "camel", "penguin"],
+      "note": "Sound designer Gary Rydstrom told NPR the baby elephant was the 'key element'. The long-necked dinosaurs are partly cows and donkeys.",
+      "source": "https://www.npr.org/2013/04/13/177153801/jurassic-bark-how-sound-design-changed-our-imaginations"
+    },
+    {
+      "id": "fb-first-tv-ad",
+      "category": "TV",
+      "prompt": "The first official TV commercial in the United States aired before a baseball game on July 1, 1941. It was an ad for ____.",
+      "truth": "Bulova watches",
+      "accept": ["Bulova", "Bulova watch", "Bulova clocks", "Bulova Watch Company", "Bulova time", "watches", "wristwatches", "clocks"],
+      "decoys": ["Coca-Cola", "Gillette razors", "Wonder Bread", "Ivory soap", "Spam"],
+      "note": "It showed a clock face with the words 'Bulova Time' before a Dodgers and Phillies game. The airtime cost somewhere between $4 and $9.",
+      "source": "https://en.wikipedia.org/wiki/Bulova"
+    },
+    {
+      "id": "fb-happy-birthday-tune",
+      "category": "Music",
+      "prompt": "The tune of 'Happy Birthday to You' was borrowed from an older song, published in 1893, called ____.",
+      "truth": "Good Morning to All",
+      "accept": ["Good Morning to You", "Good Morning All", "Good Morning to Everyone", "Good Morning to All of You", "Good Morning Dear Children", "Good Morning"],
+      "decoys": ["A Song for Teacher", "Happy Monday to You", "Good Children Sit Still", "The Candle Waltz"],
+      "note": "Traditionally credited to sisters Patty and Mildred Hill. Same tune, different words, and a much earlier start to the day.",
+      "source": "https://en.wikipedia.org/wiki/Happy_Birthday_to_You"
+    },
+    {
+      "id": "fb-sliced-bread-ban",
+      "category": "History",
+      "prompt": "For about seven weeks in early 1943, the United States government banned the sale of ____ to save resources for the war.",
+      "truth": "sliced bread",
+      "accept": ["pre-sliced bread", "presliced bread", "ready-sliced bread", "sliced loaves", "sliced loaf", "bread slices"],
+      "decoys": ["hot dog buns", "pretzels", "birthday candles", "ice cream sandwiches"],
+      "note": "January 18 to March 8, 1943. Officials said sliced loaves needed heavier wrapping. The public objected loudly and the ban was dropped.",
+      "source": "https://en.wikipedia.org/wiki/Sliced_bread"
+    },
+    {
+      "id": "fb-lustig-eiffel",
+      "category": "History",
+      "prompt": "In 1925, con man Victor Lustig posed as a government official and 'sold' ____ to scrap metal dealers.",
+      "truth": "the Eiffel Tower",
+      "accept": ["Eifel Tower", "La Tour Eiffel", "Tour Eiffel", "the Eiffel Tower in Paris", "Eiffel"],
+      "decoys": ["the Statue of Liberty", "Big Ben", "the Leaning Tower of Pisa", "the Titanic"],
+      "note": "He invited France's top scrap dealers to a fancy Paris hotel and asked for bids. According to Smithsonian, he pulled the trick more than once.",
+      "source": "https://www.smithsonianmag.com/history/man-who-sold-eiffel-tower-twice-180958370/"
+    },
+    {
+      "id": "fb-tomato-pills",
+      "category": "History",
+      "prompt": "In the 1830s, Americans snapped up 'cure-all' pills that were advertised as a concentrated extract of ____.",
+      "truth": "tomato",
+      "accept": ["tomatoes", "tomato extract", "tomato juice", "tomato sauce", "ketchup", "tomato ketchup", "catsup", "love apples"],
+      "decoys": ["pumpkin", "cabbage", "dill pickles", "sweet corn", "watermelon"],
+      "note": "Ads for 'Dr. Miles' Compound Extract of Tomato' ran in 1837. When the pills were later analyzed, they contained no tomato at all.",
+      "source": "https://www.atlasobscura.com/articles/tomato-pill"
+    },
+    {
+      "id": "fb-green-eggs-bet",
+      "category": "History",
+      "prompt": "Dr. Seuss wrote ____ to win a $50 bet with his publisher, who said he could not write a book using only 50 different words.",
+      "truth": "Green Eggs and Ham",
+      "accept": ["Green Eggs & Ham", "Green Eggs n Ham", "Green Eggs", "Green Eggs and Ham by Dr. Seuss"],
+      "decoys": ["The Cat in the Hat", "Hop on Pop", "Fox in Socks", "One Fish Two Fish Red Fish Blue Fish"],
+      "note": "Publisher Bennett Cerf bet $50 and lost. The finished book uses exactly 50 different words. Sam-I-Am does a lot with a little.",
+      "source": "https://en.wikipedia.org/wiki/Green_Eggs_and_Ham"
+    },
+    {
+      "id": "fb-egypt-honey",
+      "category": "Food",
+      "prompt": "Archaeologists opening ancient Egyptian tombs have found pots of ____ that were thousands of years old and still unspoiled.",
+      "truth": "honey",
+      "accept": ["raw honey", "bee honey", "honeycomb", "wild honey"],
+      "decoys": ["olive oil", "goat cheese", "pickled onions", "beer"],
+      "note": "Honey holds so little water and is so acidic that almost nothing can grow in it. Sealed up, it keeps more or less forever.",
+      "source": "https://www.smithsonianmag.com/science-nature/the-science-behind-honeys-eternal-shelf-life-1218690/"
+    },
+    {
+      "id": "fb-fanta-germany",
+      "category": "Food",
+      "prompt": "____ was invented in Germany during World War II, when the local Coca-Cola company could no longer import cola syrup.",
+      "truth": "Fanta",
+      "accept": ["Fanta orange", "Fanta soda", "Fanta Klassik", "orange Fanta"],
+      "decoys": ["Sprite", "Orangina", "Fresca", "Capri Sun", "Red Bull"],
+      "note": "The recipe used what Germany still had, including whey and apple pomace. The name comes from 'Fantasie', German for imagination.",
+      "source": "https://en.wikipedia.org/wiki/Fanta"
+    },
+    {
+      "id": "fb-froot-loops",
+      "category": "Food",
+      "prompt": "Kellogg's has said that every color of its cereal ____ has exactly the same flavor.",
+      "truth": "Froot Loops",
+      "accept": ["Fruit Loops", "Fruity Loops", "Froot Loops cereal", "Fruit Loops cereal"],
+      "decoys": ["Lucky Charms", "Trix", "Fruity Pebbles", "Cap'n Crunch"],
+      "note": "Kellogg's said so back in 1999, and blind taste tests agree. The colors are only there for your eyes.",
+      "source": "https://time.com/1477/breaking-breakfast-news-froot-loops-are-all-the-same-flavor"
+    },
+    {
+      "id": "fb-doritos-disneyland",
+      "category": "Food",
+      "prompt": "Doritos were invented in the early 1960s at a restaurant inside ____, which fried and seasoned its surplus tortillas.",
+      "truth": "Disneyland",
+      "accept": ["Disney Land", "Disneyland Park", "Disneyland California", "Disneyland Anaheim", "Disneyland Resort", "Disney", "Disney World", "Walt Disney World", "Frontierland"],
+      "decoys": ["Dodger Stadium", "the Alamo", "Knott's Berry Farm", "a Las Vegas casino"],
+      "note": "The restaurant was Casa de Fritos, managed by Frito-Lay. Doritos went on sale across the country in 1966.",
+      "source": "https://en.wikipedia.org/wiki/Doritos"
+    },
+    {
+      "id": "fb-twinkie-banana",
+      "category": "Food",
+      "prompt": "When Twinkies first went on sale in 1930, the cream filling was not vanilla. It was ____.",
+      "truth": "banana",
+      "accept": ["banana cream", "banana creme", "banana flavored", "banana flavor", "banana custard"],
+      "decoys": ["strawberry", "maple", "coconut", "peanut butter", "butterscotch"],
+      "note": "Bananas were rationed during World War II, so the bakery switched to vanilla cream. People liked it, and the banana never really came back.",
+      "source": "https://en.wikipedia.org/wiki/Twinkie"
+    },
+    {
+      "id": "fb-hawaiian-pizza",
+      "category": "Food",
+      "prompt": "Hawaiian pizza, with ham and pineapple, was invented in 1962 at a restaurant in ____.",
+      "truth": "Canada",
+      "accept": ["Ontario", "Ontario, Canada", "Chatham", "Chatham, Ontario", "Chatham Ontario Canada", "Chatham-Kent"],
+      "decoys": ["Hawaii", "Australia", "Italy", "New Jersey"],
+      "note": "Sam Panopoulos made the first one at the Satellite Restaurant in Chatham, Ontario. The name came from the brand of canned pineapple he used.",
+      "source": "https://en.wikipedia.org/wiki/Hawaiian_pizza"
+    },
+    {
+      "id": "fb-caesar-tijuana",
+      "category": "Food",
+      "prompt": "The Caesar salad does not come from Italy or ancient Rome. It was first served in 1924 at a restaurant in ____.",
+      "truth": "Tijuana",
+      "accept": ["Tijuana, Mexico", "Tijuana Mexico", "Tiajuana", "Mexico", "Baja California", "TJ"],
+      "decoys": ["Las Vegas", "New Orleans", "Chicago", "Paris"],
+      "note": "Named for restaurant owner Caesar Cardini, not Julius. The date usually given is July 4, 1924.",
+      "source": "https://en.wikipedia.org/wiki/Caesar_salad"
+    },
+    {
+      "id": "fb-toll-house-dollar",
+      "category": "Food",
+      "prompt": "Ruth Wakefield invented the chocolate chip cookie, then sold Nestlé the rights to her recipe for a lifetime supply of chocolate and ____ in cash.",
+      "truth": "one dollar",
+      "accept": ["$1", "$1.00", "1 dollar", "a dollar", "a single dollar", "one buck", "a buck", "one US dollar", "1 USD"],
+      "decoys": ["$500", "$25,000", "ten cents", "$1 million"],
+      "note": "She also got a consulting deal with Nestlé. Still, that is a lot of cookies for a dollar.",
+      "source": "https://en.wikipedia.org/wiki/Ruth_Graves_Wakefield"
+    },
+    {
+      "id": "fb-popsicle-epsicle",
+      "category": "Food",
+      "prompt": "When Frank Epperson patented his frozen treat on a stick in the 1920s, he named it after himself and called it the ____.",
+      "truth": "Epsicle",
+      "accept": ["Eppsicle", "Ep-sicle", "Epsickle", "Epsicle ice pop", "Eppsicle ice pop", "Epperson-sicle"],
+      "decoys": ["Frankfreeze", "Epperpop", "Frosty Frank", "Franksicle"],
+      "note": "He later renamed it Popsicle, supposedly at the insistence of his children. Kids have always been good at branding.",
+      "source": "https://en.wikipedia.org/wiki/Popsicle_(brand)"
+    },
+    {
+      "id": "fb-banana-berry",
+      "category": "Science",
+      "prompt": "To a botanist, bananas, eggplants and cucumbers all belong to the same category of fruit. Officially, they are all ____.",
+      "truth": "berries",
+      "accept": ["true berries", "botanical berries", "types of berries", "kinds of berry"],
+      "decoys": ["melons", "nuts", "gourds", "pods", "citrus fruits"],
+      "note": "Meanwhile the strawberry is not a berry at all. Botanists file it under 'accessory fruit', which sounds like a handbag.",
+      "source": "https://en.wikipedia.org/wiki/Berry_(botany)"
+    },
+    {
+      "id": "fb-cotton-candy-dentist",
+      "category": "Inventions",
+      "prompt": "The cotton candy machine was invented in 1897 by a candy maker and his partner, William Morrison, who worked as a ____.",
+      "truth": "dentist",
+      "accept": ["dental surgeon", "tooth doctor", "orthodontist", "oral surgeon"],
+      "decoys": ["barber", "wig maker", "beekeeper", "pillow maker"],
+      "note": "Dentist William Morrison and confectioner John C. Wharton sold it as 'Fairy Floss' at the 1904 World's Fair. Good for business either way.",
+      "source": "https://en.wikipedia.org/wiki/Cotton_candy"
+    },
+    {
+      "id": "fb-microwave-candy",
+      "category": "Inventions",
+      "prompt": "As the story goes, engineer Percy Spencer got the idea for the microwave oven when radar equipment melted the ____ in his pocket.",
+      "truth": "candy bar",
+      "accept": ["chocolate bar", "chocolate", "candy", "bar of chocolate", "chocolate candy bar", "peanut bar", "peanut cluster bar", "peanut candy bar", "Hershey bar", "Mr. Goodbar"],
+      "decoys": ["crayons", "cough drops", "stick of butter", "cheese sandwich"],
+      "note": "Nobody has found a firsthand record of the candy, but the oven is real. His next tests were popcorn, which worked, and an egg, which exploded.",
+      "source": "https://en.wikipedia.org/wiki/Percy_Spencer"
+    },
+    {
+      "id": "fb-first-barcode",
+      "category": "Inventions",
+      "prompt": "The first product ever scanned with a barcode at a store checkout, in Ohio in 1974, was a pack of ____.",
+      "truth": "chewing gum",
+      "accept": ["gum", "sticks of gum", "bubble gum", "Juicy Fruit", "Juicy Fruit gum", "Juicy Fruit chewing gum", "Wrigley's", "Wrigley's gum", "Wrigley's chewing gum", "Wrigley's Juicy Fruit"],
+      "decoys": ["playing cards", "hot dogs", "AA batteries", "baseball cards"],
+      "note": "A 10-pack of Wrigley's Juicy Fruit, rung up at 8:01 a.m. on June 26, 1974, at a Marsh supermarket in Troy, Ohio.",
+      "source": "https://en.wikipedia.org/wiki/Universal_Product_Code"
+    },
+    {
+      "id": "fb-bluetooth-king",
+      "category": "Tech History",
+      "prompt": "Bluetooth is named after Harald 'Bluetooth' Gormsson, a real person who lived more than 1,000 years ago. He was a ____.",
+      "truth": "Danish king",
+      "accept": ["Viking king", "Danish Viking king", "king", "king of Denmark", "king of Denmark and Norway", "Scandinavian king", "Norse king", "Viking", "monarch"],
+      "decoys": ["Dutch pirate", "Swedish blacksmith", "Norwegian fisherman", "Scottish dentist", "Icelandic poet"],
+      "note": "He united Denmark and Norway, as the tech was meant to unite PCs and phones. The logo is his initials in runes. The nickname came from a dead tooth.",
+      "source": "https://www.bluetooth.com/about-us/bluetooth-origin/"
+    },
+    {
+      "id": "fb-first-webcam",
+      "category": "Tech History",
+      "prompt": "The world's first webcam was set up at Cambridge University in 1991 so that computer scientists could keep an eye on ____.",
+      "truth": "a coffee pot",
+      "accept": ["coffeepot", "office coffee pot", "coffee maker", "coffee machine", "coffee", "pot of coffee", "coffee jug", "Trojan Room coffee pot"],
+      "decoys": ["the parking lot", "a vending machine", "the office fridge", "a goldfish bowl", "their boss"],
+      "note": "The Trojan Room coffee pot. Nobody wanted to walk down the hall and find it empty, so they pointed a camera at it instead.",
+      "source": "https://en.wikipedia.org/wiki/Trojan_Room_coffee_pot"
+    },
+    {
+      "id": "fb-me-at-the-zoo",
+      "category": "Tech History",
+      "prompt": "The first video ever uploaded to YouTube, in April 2005, is titled 'Me at the ____.'",
+      "truth": "zoo",
+      "accept": ["San Diego Zoo", "zoo in San Diego"],
+      "decoys": ["mall", "beach", "dentist", "DMV"],
+      "note": "Posted April 23, 2005. A YouTube co-founder stands in front of two elephants at the San Diego Zoo. That is the whole video.",
+      "source": "https://en.wikipedia.org/wiki/Me_at_the_zoo"
+    },
+    {
+      "id": "fb-sony-rice-cooker",
+      "category": "Tech History",
+      "prompt": "Before it was called Sony, one of the company's very first projects was an electric ____ that never worked properly.",
+      "truth": "rice cooker",
+      "accept": ["electric rice cooker", "rice pot", "rice maker", "rice steamer", "rice boiler"],
+      "decoys": ["toothbrush", "tea kettle", "pencil sharpener", "noodle slicer"],
+      "note": "A wooden tub with aluminum electrodes on the bottom. It cooked rice so unevenly that Sony's own history calls it 'Failed Prototype No. 1'.",
+      "source": "https://www.sony.com/en/SonyInfo/CorporateInfo/History/SonyHistory/1-01.html"
+    },
+    {
+      "id": "fb-twitter-larry",
+      "category": "Brand Secrets",
+      "prompt": "The little blue bird in Twitter's old logo had a first name: ____.",
+      "truth": "Larry",
+      "accept": ["Larry the Bird", "Larry Bird", "Larry T. Bird", "Lawrence"],
+      "decoys": ["Chip", "Skye", "Tweety", "Wilbur", "Kevin"],
+      "note": "The 2009 bird was named 'Larry the Bird' after Boston Celtics legend Larry Bird. That is a lot of effort for one pun.",
+      "source": "https://en.wikipedia.org/wiki/Twitter"
+    },
+    {
+      "id": "fb-amazon-cadabra",
+      "category": "Brand Secrets",
+      "prompt": "In 1994, Jeff Bezos first registered the company we now call Amazon under a different name: ____.",
+      "truth": "Cadabra",
+      "accept": ["Cadabra Inc", "Cadabra.com", "Kadabra", "Abracadabra", "Cadabra Incorporated"],
+      "decoys": ["PageTurner", "Bezos Books", "Bookzilla", "Shelfie"],
+      "note": "Cadabra, Inc., as in abracadabra. It was changed within months because a lawyer misheard it as 'cadaver'.",
+      "source": "https://en.wikipedia.org/wiki/History_of_Amazon"
+    },
+    {
+      "id": "fb-mms-murrie",
+      "category": "Brand Secrets",
+      "prompt": "The two M's in M&M's stand for ____.",
+      "truth": "Mars and Murrie",
+      "accept": ["Mars & Murrie", "Murrie and Mars", "Mars Murrie", "Mars and Murray", "Mars and Murry", "Forrest Mars and Bruce Murrie", "Forrest Mars and Murrie"],
+      "decoys": ["Milk and Malt", "Mars and Milton", "Mini and Mighty", "Morgan and Mills", "Mmm and Mmm"],
+      "note": "The last names of Forrest E. Mars Sr. and Bruce Murrie, the two men behind the candy. Not 'melts' and 'mouth', sadly.",
+      "source": "https://en.wikipedia.org/wiki/M%26M%27s"
+    },
+    {
+      "id": "fb-7up-lithium",
+      "category": "Brand Secrets",
+      "prompt": "In its early years, the soda 7 Up was advertised as containing ____, which doctors now prescribe as a mood-stabilizing medicine.",
+      "truth": "lithium",
+      "accept": ["lithium citrate", "lithia", "lithium salts", "lithium salt", "lithiated water"],
+      "decoys": ["quinine", "valerian root", "cod liver oil", "chamomile", "laughing gas"],
+      "note": "Around 1930 it was sold as '7up Lithiated Lemon Soda'. Whether real lithium was ever in the bottle is still argued over.",
+      "source": "https://en.wikipedia.org/wiki/7_Up"
+    },
+    {
+      "id": "fb-pez-peppermint",
+      "category": "Brand Secrets",
+      "prompt": "The candy name PEZ is made from three letters of the German word for ____.",
+      "truth": "peppermint",
+      "accept": ["pepper mint", "mint", "Pfefferminz", "peppermint candy", "breath mint"],
+      "decoys": ["pocket", "pineapple", "little brick", "surprise"],
+      "note": "PfeffErminZ. PEZ started in Vienna in 1927 as a peppermint for grown-ups, sold as an alternative to tobacco.",
+      "source": "https://en.wikipedia.org/wiki/Pez"
+    },
+    {
+      "id": "fb-play-doh",
+      "category": "Toys",
+      "prompt": "Play-Doh was not invented as a toy. In the 1930s it was sold as a putty for cleaning ____.",
+      "truth": "wallpaper",
+      "accept": ["wall paper", "dirty wallpaper", "soot off wallpaper", "walls", "wallpapered walls"],
+      "decoys": ["piano keys", "typewriters", "chimneys", "false teeth"],
+      "note": "It was made by a Cincinnati soap company. Then a nursery school teacher saw how much kids liked squishing it, and the cleaner changed careers.",
+      "source": "https://en.wikipedia.org/wiki/Play-Doh"
+    },
+    {
+      "id": "fb-potato-head-tv",
+      "category": "Toys",
+      "prompt": "The first toy ever advertised on television, in 1952, was ____.",
+      "truth": "Mr. Potato Head",
+      "accept": ["Mister Potato Head", "Potato Head", "Mr Potatohead", "Mr. Potato Head kit", "Mrs. Potato Head", "Mr and Mrs Potato Head"],
+      "decoys": ["the Slinky", "Lincoln Logs", "the yo-yo", "the Hula Hoop"],
+      "note": "The ad aired April 30, 1952. The kit was only face parts, so you supplied your own real potato. The plastic body arrived in 1964.",
+      "source": "https://en.wikipedia.org/wiki/Mr._Potato_Head"
+    },
+    {
+      "id": "fb-silly-putty",
+      "category": "Toys",
+      "prompt": "Silly Putty was discovered during World War II by scientists who were trying to invent a substitute for ____.",
+      "truth": "rubber",
+      "accept": ["synthetic rubber", "natural rubber", "tire rubber", "rubber tires", "rubber for tires"],
+      "decoys": ["leather", "glue", "silk", "butter", "chewing gum"],
+      "note": "It bounced and stretched but was no use for tires. A marketer named Peter Hodgson later packed it into plastic eggs and called it Silly Putty.",
+      "source": "https://en.wikipedia.org/wiki/Silly_Putty"
+    },
+    {
+      "id": "fb-super-soaker",
+      "category": "Toys",
+      "prompt": "The Super Soaker water gun was invented by Lonnie Johnson, who got the idea in his bathroom while working as a ____.",
+      "truth": "NASA engineer",
+      "accept": ["NASA scientist", "NASA rocket scientist", "engineer at NASA", "NASA and Air Force engineer", "Air Force engineer", "rocket scientist", "rocket engineer", "aerospace engineer", "space engineer", "engineer", "scientist"],
+      "decoys": ["plumber", "firefighter", "dentist", "lifeguard", "car wash manager"],
+      "note": "He was testing a new kind of refrigeration system at home when a jet of water shot across the room. It first hit stores as the 'Power Drencher'.",
+      "source": "https://en.wikipedia.org/wiki/Super_Soaker"
+    },
+    {
+      "id": "fb-headrick-ashes",
+      "category": "Toys",
+      "prompt": "When toy inventor 'Steady Ed' Headrick died, his ashes were, at his own request, molded into a batch of ____.",
+      "truth": "flying discs",
+      "accept": ["Frisbees", "Frisbee discs", "discs", "disc golf discs", "golf discs", "memorial discs", "flying saucers"],
+      "decoys": ["yo-yos", "Hula Hoops", "boomerangs", "bowling balls", "garden gnomes"],
+      "note": "He designed the modern Frisbee and created disc golf. Some discs went to family and friends. The rest were sold to help fund a disc golf museum.",
+      "source": "https://en.wikipedia.org/wiki/Ed_Headrick"
+    }
+  ]
+}

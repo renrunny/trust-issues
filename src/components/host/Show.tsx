@@ -1,0 +1,267 @@
+"use client";
+
+/**
+ * The TV once a room has loaded: picks the scene for the current moment,
+ * wraps it in the persistent frame, and owns the host's keys, buttons,
+ * overlays and sound.
+ */
+
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { enableSound, setSoundMuted } from "@/client/sound";
+import { rememberUsed, setMuted, usedContent, useCalm, useMuted } from "@/client/storage";
+import { useCountdown, type RoomHandle } from "@/client/useRoom";
+import { MIN_PLAYERS } from "@/game/constants";
+import type { ClientView, PlayerId } from "@/game/types";
+import { ClockProvider, Fit, makeWho, TvProvider, type TvClock, type TvValue } from "./bits";
+import { DilemmaRound } from "./Dilemma";
+import { FibRound } from "./Fib";
+import { Confetti, Done, Finale } from "./Finale";
+import { Controls, PlayerStrip, Reconnecting, Toast, TopBar, type ControlHandlers } from "./Frame";
+import {
+  currentBeat,
+  isInputStep,
+  nextAllowed,
+  stepSeconds,
+  useFullscreen,
+  useHostActions,
+  useOrigin,
+  useShowSound,
+  type HostActions,
+} from "./hooks";
+import { Board, IntroCard } from "./Intro";
+import { Lobby } from "./Lobby";
+import { HowToOverlay, MenuOverlay } from "./Menu";
+import { DoomedBeat, HowToBeat, ProphecyVote } from "./Opening";
+import { ReadRound } from "./Read";
+import { TrustRound } from "./Trust";
+
+function Stage({ view, actions }: { view: ClientView; actions: HostActions }) {
+  switch (view.stage) {
+    case "prophecy":
+      return <ProphecyVote />;
+    case "opening": {
+      const beat = view.beats.at(-1);
+      if (beat?.t === "doomed") return <DoomedBeat key={view.seq} ids={beat.doomed} />;
+      return <HowToBeat key={view.seq} />;
+    }
+    case "intro":
+      return <IntroCard key={view.seq} />;
+    case "board":
+      return <Board key={view.seq} />;
+    case "play": {
+      const round = view.round;
+      if (!round) return null;
+      if (round.kind === "fib") return <FibRound round={round} />;
+      if (round.kind === "read") return <ReadRound round={round} />;
+      if (round.kind === "trust") return <TrustRound round={round} />;
+      return <DilemmaRound round={round} />;
+    }
+    case "finale":
+      return <Finale />;
+    case "done":
+      return <Done actions={actions} />;
+    default:
+      return null;
+  }
+}
+
+function isTyping(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target.isContentEditable;
+}
+
+function isPressable(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && target.closest("button, a[href], [role='button'], [role='switch']") !== null;
+}
+
+type Overlay = null | "menu" | "howto";
+
+export function Show({ room, view, token }: { room: RoomHandle; view: ClientView; token: string | null }) {
+  const countdown = useCountdown(room);
+  const calm = useCalm();
+  const muted = useMuted();
+  const { origin, host } = useOrigin();
+  const fullscreen = useFullscreen();
+  const actions = useHostActions(room.send);
+  const { act } = actions;
+  const [overlay, setOverlay] = useState<Overlay>(null);
+  const [menuPid, setMenuPid] = useState<PlayerId | null>(null);
+
+  const isHost = !!token && view.me.kind === "host";
+  const lobby = view.stage === "lobby";
+  const input = isInputStep(view);
+  const paused = view.pausedLeft !== null;
+  const canNext = isHost && nextAllowed(view);
+  const seats = view.players.filter((p) => p.role === "player").length;
+  const canStart = isHost && lobby && seats >= MIN_PLAYERS;
+  const beat = currentBeat(view);
+
+  const tv = useMemo<TvValue>(() => ({ view, who: makeWho(view.players), calm, isHost }), [view, calm, isHost]);
+  const clock = useMemo<TvClock>(
+    () => ({ seconds: countdown.seconds, ms: countdown.ms, paused: countdown.paused, total: stepSeconds(view) }),
+    [countdown.seconds, countdown.ms, countdown.paused, view],
+  );
+
+  /* ---- what the host can do ---- */
+
+  const start = () => {
+    if (canStart) void act({ type: "start", exclude: usedContent() });
+  };
+  const next = () => {
+    if (canNext) void act({ type: "next" });
+  };
+  const skip = () => {
+    if (isHost && input) void act({ type: "skip" });
+  };
+  const extend = () => {
+    if (isHost && input) void act({ type: "extend" });
+  };
+  const pause = () => {
+    if (!isHost) return;
+    if (paused) void act({ type: "resume" }, "pause");
+    else if (view.deadline !== null) void act({ type: "pause" }, "pause");
+  };
+  const openMenu = (pid: PlayerId | null = null) => {
+    if (!isHost) return;
+    setMenuPid(pid);
+    setOverlay("menu");
+  };
+  const handlers: ControlHandlers = { next, skip, extend, pause, menu: () => openMenu() };
+
+  /* ---- keyboard ---- */
+
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (isTyping(e.target)) return;
+    if (e.key === "Escape") {
+      if (overlay) {
+        e.preventDefault();
+        setOverlay(null);
+      }
+      return;
+    }
+    const activate = e.key === " " || e.key === "Enter";
+    // A focused button gets its own click from Space or Enter, and nothing else happens.
+    if (activate && isPressable(e.target)) return;
+    if (e.repeat) return;
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (key === "h") {
+      setOverlay(overlay === "howto" ? null : "howto");
+      return;
+    }
+    if (key === "m") {
+      setMuted(!muted);
+      return;
+    }
+    if (key === "f") {
+      fullscreen.toggle();
+      return;
+    }
+    // Game keys rest while a dialog is open, so nothing moves behind it.
+    if (overlay) return;
+    if (activate || key === "ArrowRight") {
+      e.preventDefault();
+      if (lobby) start();
+      else next();
+    } else if (key === "s") skip();
+    else if (key === "t") extend();
+    else if (key === "p") pause();
+  });
+
+  useEffect(() => {
+    const handle = (e: KeyboardEvent) => onKey(e);
+    window.addEventListener("keydown", handle);
+    return () => window.removeEventListener("keydown", handle);
+  }, []);
+
+  /* ---- sound ---- */
+
+  useEffect(() => {
+    // Browsers only allow audio after a click or a key press.
+    const unlock = () => enableSound();
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, []);
+
+  useEffect(() => {
+    setSoundMuted(muted);
+  }, [muted]);
+
+  useShowSound(view, countdown, calm);
+
+  /* ---- remember which questions this TV has shown ---- */
+
+  const usedKey = view.used?.join("|") ?? "";
+  useEffect(() => {
+    if (usedKey) rememberUsed(usedKey.split("|"));
+  }, [usedKey]);
+
+  const alarm = beat?.t === "ratAlert";
+  const party = view.stage === "finale" && beat?.t === "winner" && !calm;
+
+  return (
+    <TvProvider value={tv}>
+      <ClockProvider value={clock}>
+        <div
+          data-testid="tv"
+          data-stage={view.stage}
+          data-seq={view.seq}
+          data-step={view.round?.step ?? ""}
+          className="tv-root relative h-dvh w-full overflow-hidden"
+        >
+          <div className="tv-lights" aria-hidden />
+          {alarm && <div className="animate-alarm pointer-events-none absolute inset-0" aria-hidden />}
+
+          <div className="relative mx-auto flex h-full w-full max-w-[80rem] flex-col gap-4 px-8 py-6" inert={overlay !== null}>
+            {lobby ? (
+              <Lobby
+                host={host}
+                origin={origin}
+                live={room.live}
+                actions={actions}
+                onStart={start}
+                onMenu={() => openMenu()}
+                onHowTo={() => setOverlay("howto")}
+                onPlayer={(id) => openMenu(id)}
+              />
+            ) : (
+              <>
+                <TopBar host={host} live={room.live} />
+                <main className="flex min-h-0 flex-1 flex-col">
+                  <Fit>
+                    <Stage view={view} actions={actions} />
+                  </Fit>
+                </main>
+                <footer className="flex h-24 shrink-0 items-center gap-4">
+                  <PlayerStrip />
+                  <Controls on={handlers} busy={actions.busy} />
+                </footer>
+              </>
+            )}
+          </div>
+
+          {party && <Confetti key={view.seq} />}
+          {!room.online && <Reconnecting />}
+          <Toast text={actions.toast} />
+
+          {overlay === "menu" && isHost && token && (
+            <MenuOverlay
+              onClose={() => setOverlay(null)}
+              onHowTo={() => setOverlay("howto")}
+              actions={actions}
+              muted={muted}
+              token={token}
+              origin={origin}
+              focusPid={menuPid}
+            />
+          )}
+          {overlay === "howto" && <HowToOverlay onClose={() => setOverlay(null)} />}
+        </div>
+      </ClockProvider>
+    </TvProvider>
+  );
+}

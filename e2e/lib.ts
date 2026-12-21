@@ -100,8 +100,12 @@ export async function setupRoom(
 export async function answer(client: Client, room: Room, seats: Seat[], rand: () => number = Math.random): Promise<number> {
   const pick = makePick(rand);
   let sent = 0;
+  let seq: number | null = null;
   for (let round = 0; round < 3; round++) {
     const views = await Promise.all(seats.map((s) => client.view(room.code, sessionOf(s))));
+    // Stay inside one step: once the room has moved on, the caller decides what happens next.
+    if (seq === null) seq = views[0]?.seq ?? null;
+    else if (views.some((v) => v.seq !== seq)) break;
     const moves = views.map((v, i) => ({ seat: seats[i], move: playerMove(v, pick) })).filter((m) => m.move);
     if (!moves.length) break;
     await Promise.all(moves.map((m) => client.act(room.code, sessionOf(m.seat), m.move!)));

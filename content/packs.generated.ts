@@ -2,9 +2,17 @@
 import pack0 from "./packs/core-fib.json";
 import pack1 from "./packs/core-read.json";
 import pack2 from "./packs/core-trivia.json";
+import pack3 from "./packs/facts-a.json";
+import pack4 from "./packs/facts-b.json";
+import pack5 from "./packs/trivia-a.json";
+import pack6 from "./packs/trivia-b.json";
 
 export const PACKS: { file: string; data: unknown }[] = [
   { file: "core-fib.json", data: pack0 },
   { file: "core-read.json", data: pack1 },
   { file: "core-trivia.json", data: pack2 },
+  { file: "facts-a.json", data: pack3 },
+  { file: "facts-b.json", data: pack4 },
+  { file: "trivia-a.json", data: pack5 },
+  { file: "trivia-b.json", data: pack6 },
 ];

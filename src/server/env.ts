@@ -50,3 +50,12 @@ export function memoryStoreAllowed(): boolean {
 export function cronSecret(): string | undefined {
   return first("CRON_SECRET");
 }
+
+/**
+ * Rate limits can be switched off for local development and automated tests,
+ * where one machine legitimately creates dozens of rooms a minute. The switch
+ * is ignored in production.
+ */
+export function rateLimitsDisabled(): boolean {
+  return process.env.NODE_ENV !== "production" && process.env.TI_DISABLE_RATE_LIMITS === "1";
+}

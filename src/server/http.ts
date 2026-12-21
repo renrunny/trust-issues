@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { rateLimitsDisabled } from "./env";
 import { ApiError } from "./rooms";
 import { StoreUnavailableError } from "./store/types";
 import { hashToken, parseRoomCode } from "./tokens";
@@ -85,6 +86,7 @@ export async function readBody<T>(request: Request, schema: z.ZodType<T>): Promi
 const hits = new Map<string, { n: number; resetAt: number }>();
 
 export function softLimit(key: string, max: number, windowMs: number): void {
+  if (rateLimitsDisabled()) return;
   const now = Date.now();
   if (hits.size > 5000) {
     for (const [k, v] of hits) if (v.resetAt <= now) hits.delete(k);

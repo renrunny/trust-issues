@@ -5,6 +5,7 @@ import { cryptoRng } from "@/game/rng";
 import type { Action, Actor, ClientView, GameState } from "@/game/types";
 import { buildView, type Viewer } from "@/game/view";
 import { getContent } from "./content";
+import { rateLimitsDisabled } from "./env";
 import { getStore } from "./store";
 import type { RoomRecord, RoomStore } from "./store/types";
 import { hashToken, ipKey, newRoomCode, newToken, sameHash } from "./tokens";
@@ -40,6 +41,7 @@ function toView(rec: Pick<RoomRecord, "presence" | "now">, state: GameState, ver
 }
 
 async function limit(store: RoomStore, bucket: string, max: number, windowSeconds: number, what: string): Promise<void> {
+  if (rateLimitsDisabled()) return;
   const allowed = await store.rateLimit(bucket, max, windowSeconds);
   if (!allowed) throw new ApiError(429, "rate_limited", `Too many ${what}. Give it a minute and try again.`);
 }

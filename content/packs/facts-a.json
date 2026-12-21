@@ -1,0 +1,339 @@
+{
+  "pack": {
+    "id": "facts-a",
+    "name": "Fib facts: animals, words, brands and oddities",
+    "description": "Strange but true facts with a blank: animals, odd words, brand and mascot secrets, and history's stranger moments. Every item is fact-checked and carries its source."
+  },
+  "fib": [
+    {
+      "id": "fa-pringles-can",
+      "category": "Brand Secrets",
+      "prompt": "When chemist Fredric Baur died in 2008, his family honored his wish and buried some of his ashes in ____, a container he had designed himself.",
+      "truth": "a Pringles can",
+      "accept": ["Pringles can", "can of Pringles", "Pringles tube", "Pringles container", "Pringles canister", "Pringles tin", "Pringles", "potato chip can", "chip can"],
+      "decoys": ["a Tupperware bowl", "a Thermos", "a Pez dispenser", "an egg carton", "a coffee can"],
+      "note": "His children chose an Original flavor can. More of his ashes went into a normal urn buried right next to it.",
+      "source": "https://en.wikipedia.org/wiki/Fred_Baur"
+    },
+    {
+      "id": "fa-tittle",
+      "category": "Words",
+      "prompt": "The small dot above a lowercase i or j has its own name. It is called a ____.",
+      "truth": "tittle",
+      "accept": ["tittel", "tiddle", "superscript dot"],
+      "decoys": ["pip", "nib", "dottle", "freckle", "speck"],
+      "note": "It may also explain the phrase 'to a T'. Long before that caught on, people said 'to a tittle'.",
+      "source": "https://en.wikipedia.org/wiki/Tittle"
+    },
+    {
+      "id": "fa-flamboyance",
+      "category": "Animals",
+      "prompt": "According to the Smithsonian's National Zoo, a group of flamingos is called a ____.",
+      "truth": "flamboyance",
+      "accept": ["flamboyance of flamingos", "flamboyancy", "flamboyant", "flock", "colony", "stand"],
+      "decoys": ["blush", "ballet", "cabaret", "sunburn", "tangle"],
+      "note": "The same page explains that flamingos eat with their heads upside down and are pink because of their diet. Flamboyant on every count.",
+      "source": "https://nationalzoo.si.edu/animals/news/why-are-flamingos-pink-and-other-flamingo-facts"
+    },
+    {
+      "id": "fa-scotland-unicorn",
+      "category": "History",
+      "prompt": "Scotland's official national animal is the ____.",
+      "truth": "unicorn",
+      "accept": ["unicorns", "Scottish unicorn"],
+      "decoys": ["Highland cow", "red deer", "golden eagle", "Loch Ness Monster", "Scottish wildcat"],
+      "note": "It has been on the Scottish royal arms since the 1100s. In 1603, one of the two unicorns holding the shield was swapped for an English lion.",
+      "source": "https://www.visitscotland.com/inspiration/culture/national-animal-unicorn"
+    },
+    {
+      "id": "fa-ebay-laser-pointer",
+      "category": "Tech History",
+      "prompt": "In 1995, the very first item sold on the website that became eBay went for $14.83. It was a broken ____.",
+      "truth": "laser pointer",
+      "accept": ["laser", "broken laser pointer", "laser pen", "laserpointer", "pointer"],
+      "decoys": ["fax machine", "pager", "VCR", "lava lamp", "pinball machine"],
+      "note": "Founder Pierre Omidyar listed it himself and was surprised anyone wanted it. The buyer, Mark Fraser, kept it for decades.",
+      "source": "https://www.ebayinc.com/stories/news/meet-the-buyer-of-the-broken-laser-pointer/"
+    },
+    {
+      "id": "fa-gemini-sandwich",
+      "category": "Space",
+      "prompt": "In 1965, astronaut John Young hid ____ in his spacesuit and smuggled it aboard the Gemini 3 spacecraft.",
+      "truth": "a corned beef sandwich",
+      "accept": ["corned beef sandwich", "sandwich", "corned beef", "corn beef sandwich", "corned beef on rye", "deli sandwich", "beef sandwich"],
+      "decoys": ["a pet hamster", "a deck of cards", "a jar of pickles", "a transistor radio", "a cherry pie"],
+      "note": "One bite sent rye crumbs floating around the cabin. NASA later told Congress it had taken steps 'to prevent recurrence of corned beef sandwiches.'",
+      "source": "https://airandspace.si.edu/stories/editorial/how-astronaut-smuggled-sandwich-space"
+    },
+    {
+      "id": "fa-nintendo-cards",
+      "category": "Brand Secrets",
+      "prompt": "Nintendo was founded in 1889, long before video games existed. The company started out making ____.",
+      "truth": "playing cards",
+      "accept": ["cards", "hanafuda", "hanafuda cards", "Japanese playing cards", "card games", "karuta", "flower cards", "deck of cards", "decks of cards"],
+      "decoys": ["sewing machines", "bicycles", "paper lanterns", "soy sauce", "umbrellas"],
+      "note": "Founder Fusajiro Yamauchi sold hanafuda, Japanese playing cards, from Kyoto. Mario did not show up for another 92 years.",
+      "source": "https://www.nintendo.co.jp/corporate/en/history/index.html"
+    },
+    {
+      "id": "fa-hawaiian-pizza",
+      "category": "Food",
+      "prompt": "Hawaiian pizza is widely credited to Sam Panopoulos, a Greek-born restaurant owner who put pineapple on pizza in the 1960s in ____.",
+      "truth": "Canada",
+      "accept": ["Ontario", "Chatham", "Chatham, Ontario", "Ontario, Canada", "Chatham, Canada", "Chatham Ontario Canada", "southern Ontario"],
+      "decoys": ["Australia", "New Jersey", "Sweden", "Alaska", "Scotland"],
+      "note": "He named it after the brand on his can of pineapple. The actual Hawaii was never consulted.",
+      "source": "https://thecanadianencyclopedia.ca/en/article/hawaiian-pizza"
+    },
+    {
+      "id": "fa-olympic-art",
+      "category": "Sports",
+      "prompt": "From 1912 to 1948, the Olympic Games awarded real medals for ____, right alongside the sports.",
+      "truth": "art",
+      "accept": ["the arts", "fine art", "artwork", "art competitions", "painting", "sculpture", "architecture", "literature", "music", "poetry", "town planning", "drawing", "writing"],
+      "decoys": ["chess", "cooking", "ballroom dancing", "marching bands", "dog shows"],
+      "note": "Painting, sculpture, architecture, literature and music all counted. The founder of the modern Olympics entered a poem under a fake name and won gold.",
+      "source": "https://olympics.com/en/news/look-to-the-past-when-olympic-medals-were-awarded-for-architecture-music-and-lit"
+    },
+    {
+      "id": "fa-capn-crunch",
+      "category": "Mascots",
+      "prompt": "The cereal mascot Cap'n Crunch has a full name. It is ____ Magellan Crunch.",
+      "truth": "Horatio",
+      "accept": ["Horatio Magellan Crunch", "Horatio Magellan", "Horatio Crunch", "Horacio", "Captain Horatio"],
+      "decoys": ["Ferdinand", "Barnaby", "Thaddeus", "Crispin", "Montgomery"],
+      "note": "He was born on Crunch Island in the Sea of Milk. In 2013, people noticed his three sleeve stripes made him a commander, not a captain.",
+      "source": "https://en.wikipedia.org/wiki/Cap%27n_Crunch"
+    },
+    {
+      "id": "fa-bibendum",
+      "category": "Mascots",
+      "prompt": "The Michelin Man, the white mascot made of stacked tires, has an official name. It is ____.",
+      "truth": "Bibendum",
+      "accept": ["Bib", "Monsieur Bibendum", "Mr. Bibendum", "Bibendum the Michelin Man", "Bibendem"],
+      "decoys": ["Marcel", "Monsieur Pneu", "Gaston", "Rollo", "Puffington"],
+      "note": "It comes from a Latin line by the poet Horace, 'Nunc est bibendum', or 'Now is the time to drink'. He has been around since the 1890s.",
+      "source": "https://en.wikipedia.org/wiki/Michelin_Man"
+    },
+    {
+      "id": "fa-pennybags",
+      "category": "Mascots",
+      "prompt": "Before he was renamed Mr. Monopoly in 1999, the top-hatted mascot of the Monopoly board game was called Rich Uncle ____.",
+      "truth": "Pennybags",
+      "accept": ["Penny bags", "Rich Uncle Pennybags", "Milburn Pennybags", "Uncle Pennybags"],
+      "decoys": ["Moneybags", "Parker", "Goldpockets", "Monocle", "Fortune"],
+      "note": "He appeared on the cards in 1936 with no name at all. Pennybags arrived ten years later in a spin-off game called Rich Uncle.",
+      "source": "https://en.wikipedia.org/wiki/Mr._Monopoly"
+    },
+    {
+      "id": "fa-barbie-roberts",
+      "category": "Brand Secrets",
+      "prompt": "Barbie has a full name, first revealed in 1960s novels about her. It is Barbara Millicent ____.",
+      "truth": "Roberts",
+      "accept": ["Barbara Millicent Roberts", "Barbie Roberts", "Barbara Roberts"],
+      "decoys": ["Handler", "Carson", "Mattel", "Malibu", "Sinclair"],
+      "note": "She comes from the made-up town of Willows, Wisconsin. The doll itself was named after creator Ruth Handler's daughter, Barbara.",
+      "source": "https://en.wikipedia.org/wiki/Barbie"
+    },
+    {
+      "id": "fa-poppin-fresh",
+      "category": "Mascots",
+      "prompt": "The Pillsbury Doughboy, the giggling mascot who gets poked in the belly, has an actual name. It is ____.",
+      "truth": "Poppin' Fresh",
+      "accept": ["Popping Fresh", "Pop n Fresh", "Poppin' Fresh the Doughboy", "Mr. Poppin' Fresh", "Poppin"],
+      "decoys": ["Puffy Pillsbury", "Biscuit Bob", "Chef Flaky", "Rollie Dough", "Percy"],
+      "note": "He debuted in 1965 as a stop-motion puppet and has giggled his way through more than 600 commercials.",
+      "source": "https://en.wikipedia.org/wiki/Pillsbury_Doughboy"
+    },
+    {
+      "id": "fa-wombat-cubes",
+      "category": "Animals",
+      "prompt": "Wombats are famous among scientists for one odd talent: their droppings come out shaped like ____.",
+      "truth": "cubes",
+      "accept": ["squares", "boxes", "blocks", "dice", "little cubes", "square blocks", "bricks", "cubic", "sugar cubes", "cube shapes"],
+      "decoys": ["pyramids", "corkscrews", "donuts", "stars", "question marks"],
+      "note": "Up to 100 a day. Scientists think the flat sides keep them from rolling off the rocks and logs wombats use as signposts.",
+      "source": "https://www.smithsonianmag.com/smart-news/scientists-have-solved-mystery-how-wombats-poop-cubes-180976898/"
+    },
+    {
+      "id": "fa-puffling",
+      "category": "Animals",
+      "prompt": "A baby puffin can be called a chick, but it also has its own special name. It is a ____.",
+      "truth": "puffling",
+      "accept": ["puffeling", "baby puffling"],
+      "decoys": ["pufflet", "puffkin", "puffet", "fluffin"],
+      "note": "National Geographic says a puffling spends about 45 days in its burrow, swallowing fish head first and whole.",
+      "source": "https://kids.nationalgeographic.com/animals/birds/atlantic-puffin/"
+    },
+    {
+      "id": "fa-balloonfest",
+      "category": "History",
+      "prompt": "In 1986, a Cleveland charity set a world record by releasing nearly 1.5 million ____ at once. Rain pushed them back down and chaos followed.",
+      "truth": "balloons",
+      "accept": ["helium balloons", "party balloons", "toy balloons", "ballons"],
+      "decoys": ["doves", "paper airplanes", "butterflies", "ping pong balls", "soap bubbles"],
+      "note": "Balloonfest '86. They closed an airport runway, caused car crashes and were still washing up on beaches in Ontario weeks later.",
+      "source": "https://en.wikipedia.org/wiki/Balloonfest_%2786"
+    },
+    {
+      "id": "fa-maple-syrup-heist",
+      "category": "History",
+      "prompt": "Between 2011 and 2012, thieves in Quebec quietly drained a strategic reserve and made off with nearly $18 million worth of ____.",
+      "truth": "maple syrup",
+      "accept": ["syrup", "Canadian maple syrup", "maple", "pancake syrup", "barrels of maple syrup"],
+      "decoys": ["cheese curds", "road salt", "hockey pucks", "butter", "poutine gravy"],
+      "note": "About 2,700 tonnes of it. The thieves refilled the barrels with water, so nobody noticed until an inspection months later.",
+      "source": "https://thecanadianencyclopedia.ca/en/article/great-canadian-maple-syrup-heist"
+    },
+    {
+      "id": "fa-lincoln-wrestling",
+      "category": "Sports",
+      "prompt": "The National Wrestling Hall of Fame honors a U.S. president who, it says, had only one recorded defeat in a dozen years of wrestling. He is ____.",
+      "truth": "Abraham Lincoln",
+      "accept": ["Lincoln", "Abe Lincoln", "Honest Abe", "President Lincoln", "Abe"],
+      "decoys": ["Theodore Roosevelt", "Andrew Jackson", "Ulysses S. Grant", "Zachary Taylor", "Millard Fillmore"],
+      "note": "The Hall named him an Outstanding American in 1992. He was his county's wrestling champion at 21. The beard and the presidency came later.",
+      "source": "https://nwhof.org/hall_of_fame/bio/128"
+    },
+    {
+      "id": "fa-coolidge-raccoon",
+      "category": "History",
+      "prompt": "In the 1920s, President Calvin Coolidge and his wife kept an unusual White House pet named Rebecca. Rebecca was a ____.",
+      "truth": "raccoon",
+      "accept": ["racoon", "pet raccoon", "trash panda", "raccoon named Rebecca"],
+      "decoys": ["skunk", "porcupine", "beaver", "llama", "armadillo"],
+      "note": "A supporter in Mississippi sent her in 1926 to be served for dinner. The Coolidges gave her a collar reading 'White House Raccoon' instead.",
+      "source": "https://en.wikipedia.org/wiki/Rebecca_(raccoon)"
+    },
+    {
+      "id": "fa-lego-tires",
+      "category": "Brand Secrets",
+      "prompt": "According to Guinness World Records, the company that makes the most tires each year, around 306 million of them, is ____.",
+      "truth": "LEGO",
+      "accept": ["The LEGO Group", "Lego Group", "LEGO company", "Lego toys"],
+      "decoys": ["Goodyear", "Michelin", "Schwinn", "Radio Flyer", "Tonka"],
+      "note": "They are tiny and fit toy cars, but Guinness counts them. In 2010 the total hit 381 million.",
+      "source": "https://www.guinnessworldrecords.com/world-records/100909-largest-tyre-manufacture-per-annum"
+    },
+    {
+      "id": "fa-jumpman",
+      "category": "Tech History",
+      "prompt": "In the English instructions for the 1981 arcade game Donkey Kong, the hero we now know as Mario had a different name. He was called ____.",
+      "truth": "Jumpman",
+      "accept": ["Jump Man", "Jump-Man", "Jumpman Mario", "Mr. Jumpman"],
+      "decoys": ["Barrel Boy", "Climber", "Hammer Harry", "Captain Ladder", "Luigi"],
+      "note": "He was a carpenter then, not a plumber. Nintendo's American staff reportedly renamed him after their warehouse landlord, Mario Segale.",
+      "source": "https://en.wikipedia.org/wiki/Mario"
+    },
+    {
+      "id": "fa-puck-man",
+      "category": "Tech History",
+      "prompt": "When the arcade game Pac-Man first came out in Japan in 1980, it had a slightly different name. It was called ____.",
+      "truth": "Puck Man",
+      "accept": ["Puckman", "Puck-Man", "Pakkuman", "Pukku Man", "Puck"],
+      "decoys": ["Chomp Man", "Gobble Man", "Pizza Man", "Snack Man", "Waka Waka"],
+      "note": "It comes from 'paku paku', a Japanese phrase for gobbling something up. The American distributor changed Puck to Pac.",
+      "source": "https://www.computerhistory.org/revolution/computer-games/16/192"
+    },
+    {
+      "id": "fa-scoobert",
+      "category": "Pop Culture",
+      "prompt": "Scooby-Doo is only a nickname. The cartoon dog's full first name is ____.",
+      "truth": "Scoobert",
+      "accept": ["Scoobert Doo", "Scooburt", "Scoobert Doobert", "Scubert"],
+      "decoys": ["Scoobius", "Scoobford", "Scoobington", "Norville", "Scoobathan"],
+      "note": "It came out in the 1988 series A Pup Named Scooby-Doo. His full name is Scoobert Doo, which somehow sounds less dignified.",
+      "source": "https://en.wikipedia.org/wiki/Scooby-Doo_(character)"
+    },
+    {
+      "id": "fa-cookie-monster-sid",
+      "category": "Pop Culture",
+      "prompt": "Cookie Monster was not always called that. In a 2004 Sesame Street song, he sang that as a little kid, before cookies, he thinks his name was ____.",
+      "truth": "Sid",
+      "accept": ["Sidney", "Sid Monster", "Syd", "Sydney", "Sid the Monster", "Sidney Monster"],
+      "decoys": ["Gary", "Kevin", "Bartholomew", "Doug", "Crumbs"],
+      "note": "He sang that he was 'just a mild-mannered little kid' named Sid until cookies changed everything. He confirmed it in a 2017 interview.",
+      "source": "https://en.wikipedia.org/wiki/Cookie_Monster"
+    },
+    {
+      "id": "fa-mr-clean",
+      "category": "Mascots",
+      "prompt": "In 1962, a 'Give Mr. Clean a First Name' contest picked a winning first name for the bald cleaning mascot. That name was ____.",
+      "truth": "Veritably",
+      "accept": ["Veritably Clean", "Veritable", "Veritibly", "Mr. Veritably Clean"],
+      "decoys": ["Squeaky", "Spotlessly", "Sparkling", "Maximilian", "Awfully"],
+      "note": "As in 'Veritably Clean'. The name never caught on, which is why almost nobody can guess it.",
+      "source": "https://en.wikipedia.org/wiki/Mr._Clean"
+    },
+    {
+      "id": "fa-nils-olav",
+      "category": "Animals",
+      "prompt": "Sir Nils Olav, mascot of the Norwegian King's Guard since 1972, holds a real army rank and was knighted in 2008. He lives at Edinburgh Zoo and is a ____.",
+      "truth": "penguin",
+      "accept": ["king penguin", "emperor penguin", "penguin bird"],
+      "decoys": ["reindeer", "polar bear", "puffin", "walrus", "moose"],
+      "note": "He made major general in 2023. The name and rank have been handed down through three king penguins so far.",
+      "source": "https://www.edinburghzoo.org.uk/news/major-general-sir-nils-olav-baron-bouvet-islands"
+    },
+    {
+      "id": "fa-stubbs-mayor",
+      "category": "Animals",
+      "prompt": "For about 20 years, until 2017, the honorary mayor of the small town of Talkeetna, Alaska, was named Stubbs. Stubbs was a ____.",
+      "truth": "cat",
+      "accept": ["orange cat", "ginger cat", "kitty", "kitten", "tabby", "tabby cat", "house cat", "housecat", "tomcat", "kitty cat", "feline"],
+      "decoys": ["sled dog", "moose", "goat", "bald eagle", "snowman"],
+      "note": "Talkeetna has no real mayor, so the job was his. Each afternoon he drank catnip water from a wine glass at a nearby restaurant.",
+      "source": "https://en.wikipedia.org/wiki/Stubbs_(cat)"
+    },
+    {
+      "id": "fa-rice-krispies-pow",
+      "category": "Mascots",
+      "prompt": "In the 1950s, two Rice Krispies TV commercials gave Snap, Crackle and Pop a fourth elf friend, who wore a space helmet. His name was ____.",
+      "truth": "Pow",
+      "accept": ["Pow!", "Pow Pow", "Mr. Pow"],
+      "decoys": ["Bang", "Crunch", "Zap", "Fizz", "Munch"],
+      "note": "Kellogg's says he stood for the 'power of whole grain rice' and was never an official character. Two commercials, then gone.",
+      "source": "https://www.smithsonianmag.com/arts-culture/untold-tale-pow-fourth-rice-krispies-elf-180949379/"
+    },
+    {
+      "id": "fa-ebay-new-zealand",
+      "category": "History",
+      "prompt": "In 2006, eBay shut down an auction after bids climbed to 3,000 Australian dollars. An Australian man had been trying to sell ____.",
+      "truth": "New Zealand",
+      "accept": ["NZ", "the country of New Zealand", "Aotearoa", "all of New Zealand", "New Zealand itself", "the whole of New Zealand", "the nation of New Zealand"],
+      "decoys": ["Tasmania", "the Sydney Opera House", "his little brother", "Antarctica", "the Great Barrier Reef"],
+      "note": "Bidding started at one cent and drew 22 bids. eBay's official response: 'Clearly New Zealand is not for sale.'",
+      "source": "https://www.irishexaminer.com/world/arid-30258373.html"
+    },
+    {
+      "id": "fa-olympic-tug-of-war",
+      "category": "Sports",
+      "prompt": "From 1900 to 1920, the Olympic Games included a team event better known today from picnics and school field days. It was ____.",
+      "truth": "tug of war",
+      "accept": ["tug-of-war", "tug o' war", "tug-o-war", "tug war", "rope pulling", "rope pull", "tug of rope", "tugging war"],
+      "decoys": ["dodgeball", "capture the flag", "red rover", "kickball", "musical chairs"],
+      "note": "It counted as part of track and field. In 1908, British teams took gold, silver and bronze, because clubs entered instead of countries.",
+      "source": "https://en.wikipedia.org/wiki/Tug_of_war_at_the_Summer_Olympics"
+    },
+    {
+      "id": "fa-chuck-e-cheese",
+      "category": "Mascots",
+      "prompt": "The E in Chuck E. Cheese stands for something. The pizza mascot's full name is Charles ____ Cheese.",
+      "truth": "Entertainment",
+      "accept": ["Charles Entertainment Cheese", "Entertainment Cheese", "Entertain", "Entertainer", "Entertaining"],
+      "decoys": ["Edward", "Ebenezer", "Edam", "Extra", "Eugene"],
+      "note": "The company confirmed it in its own video. He was a rat from 1977 until 1993, when he was quietly upgraded to a mouse.",
+      "source": "https://en.wikipedia.org/wiki/Chuck_E._Cheese_(mascot)"
+    },
+    {
+      "id": "fa-octothorpe",
+      "category": "Words",
+      "prompt": "The # symbol goes by pound sign, hash and hashtag. Merriam-Webster also lists a much stranger name for it, first recorded in 1971: the ____.",
+      "truth": "octothorpe",
+      "accept": ["octothorp", "octathorpe", "octatherp", "octotherp", "octothorpe sign", "number sign"],
+      "decoys": ["octagram", "double dagger", "tetragrid", "waffle mark", "quadrathorn"],
+      "note": "Octo is for its eight points. Merriam-Webster admits nobody knows where 'thorpe' came from. One story blames a phone employee who burped.",
+      "source": "https://www.merriam-webster.com/dictionary/octothorp"
+    }
+  ]
+}

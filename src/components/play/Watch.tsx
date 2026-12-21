@@ -1,0 +1,206 @@
+"use client";
+
+/**
+ * The "eyes up" screens: every moment the phone has nothing to ask.
+ * Opening, title cards, reveals, standings, the finale and the end.
+ *
+ * Nothing here may run ahead of the TV: a line of context only ever uses
+ * beats the server has already released to this view.
+ */
+
+import type { ReactNode } from "react";
+import type { Beat, ClientView, Delta, PublicPlayer } from "@/game/types";
+import { fmt, signed } from "@/components/ui";
+import { EyesUp, ordinal, revealedPlace, seatedPlayers, type ScreenProps } from "./parts";
+
+function Line({ children }: { children: ReactNode }) {
+  return <p className="text-mute max-w-xs text-lg text-balance">{children}</p>;
+}
+
+/** "2nd of 6" */
+function standing(view: ClientView, me: PublicPlayer): string {
+  return `${ordinal(me.rank)} of ${seatedPlayers(view).length}`;
+}
+
+/** The player's own slice of a scores beat. */
+function RoundResult({ view, me, delta }: { view: ClientView; me: PublicPlayer; delta: Delta | undefined }) {
+  return (
+    <div className="card animate-rise flex w-full flex-col gap-2 px-4 py-3.5 text-left" role="status">
+      <h2 className="text-mute text-sm font-extrabold tracking-[0.14em] uppercase">Your round</h2>
+      {!delta ? (
+        <p className="text-lg">You sat this one out.</p>
+      ) : delta.parts.length === 0 ? (
+        <p className="text-lg">No points this time. Plenty of lying left to do.</p>
+      ) : (
+        <>
+          <ul className="flex flex-col gap-1 text-lg">
+            {delta.parts.map((part, i) => (
+              <li key={i} className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 [overflow-wrap:anywhere]">{part.label}</span>
+                <span className={part.pts < 0 ? "text-alert tabular font-extrabold" : "text-mint tabular font-extrabold"}>{signed(part.pts)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="border-line flex items-baseline justify-between gap-3 border-t-2 pt-2 text-lg font-extrabold">
+            <span>This round</span>
+            <span className="text-gold tabular font-display text-2xl">{signed(delta.total)}</span>
+          </p>
+        </>
+      )}
+      <p className="text-base">
+        Total <strong className="tabular">{fmt(me.score)}</strong>
+        <span className="text-mute"> · </span>
+        <strong>{standing(view, me)}</strong>
+      </p>
+    </div>
+  );
+}
+
+/** A short personal aside for the beat on the TV right now, or null. */
+function beatLine(view: ClientView, me: PublicPlayer, beat: Beat): string | null {
+  const r = view.round;
+  const rat = r?.kind === "fib" && !!r.my?.rat;
+  switch (beat.t) {
+    case "fibLie":
+      if (beat.authors.includes(me.id)) {
+        const n = beat.pickers.length;
+        return n === 1 ? "That one is yours. It fooled 1 person." : `That one is yours. It fooled ${n} people.`;
+      }
+      if (beat.pickers.includes(me.id) && !rat) return "You believed it. It was a good lie.";
+      return null;
+    case "fibTruth":
+      return beat.pickers.includes(me.id) && !rat ? "You found the truth." : null;
+    case "ratAlert":
+      return rat ? "Stay calm. Act natural." : "Get ready to accuse someone.";
+    case "ratReveal":
+      if (beat.ratId === me.id) return beat.caught ? "They caught you. It happens to the best rats." : "You got away with it.";
+      return beat.accusers.includes(me.id) ? "You caught the Rat." : null;
+    case "readGuesses": {
+      const result = beat.result[me.id];
+      return result === "top" ? "You read the room." : result === "near" ? "Close. You guessed the runner-up." : null;
+    }
+    case "scaleGuesses": {
+      const off = beat.off[me.id];
+      if (off === undefined) return null;
+      return off < 0.05 ? "Your guess was spot on." : `Your guess was ${off.toFixed(1)} away from the room.`;
+    }
+    case "trustAnswer":
+      return beat.answers[me.id] === beat.correct ? "You got it right." : null;
+    case "dilemmaOutcome":
+      return beat.winners.includes(me.id) ? "That went well for you." : null;
+    case "doomed":
+      if (beat.doomed.includes(me.id)) return "The room thinks you will finish last. Prove them wrong.";
+      return beat.doomed.length ? "The prophecy is in." : "The room could not agree on anyone. Nobody is doomed.";
+    case "howto":
+      return "The rules are on the TV. They are short.";
+    case "award":
+      return beat.winners.includes(me.id) ? `${beat.emoji} ${beat.title}. That is you.` : null;
+    default:
+      return null;
+  }
+}
+
+const ROUND_EMOJI: Record<string, string> = { fib: "🤥", read: "🔮", trust: "🧠", dilemma: "🗡️" };
+
+const SITTING_OUT = "You're in. You'll join at the next question, level with last place.";
+
+/** Place and score once the TV has announced them. */
+function FinalPlace({ place, score }: { place: number; score: number }) {
+  return (
+    <div className="card animate-pop flex w-full flex-col items-center gap-1 px-4 py-4" role="status">
+      <p className="font-display text-3xl font-extrabold">{place === 1 ? "You won!" : `You finished ${ordinal(place)}`}</p>
+      <p className="text-lg">
+        <strong className="text-gold tabular font-display text-2xl">{fmt(score)}</strong> points
+      </p>
+    </div>
+  );
+}
+
+export function Watch({ view, me }: ScreenProps) {
+  const waiting = me.waiting;
+
+  switch (view.stage) {
+    case "opening": {
+      const beat = view.beats.at(-1);
+      const line = beat ? beatLine(view, me, beat) : null;
+      return <EyesUp>{line && <Line>{line}</Line>}</EyesUp>;
+    }
+
+    case "intro": {
+      const intro = view.intro;
+      return (
+        <EyesUp>
+          {intro && (
+            <div className="flex flex-col items-center gap-2">
+              <p className="text-mute text-sm font-extrabold tracking-[0.14em] uppercase">Up next</p>
+              <p className="font-display text-gold text-3xl font-extrabold">
+                {ROUND_EMOJI[intro.kind] && <span aria-hidden>{ROUND_EMOJI[intro.kind]} </span>}
+                {intro.title}
+              </p>
+              {intro.mult > 1 && <p className="pill text-base">Points ×{intro.mult}</p>}
+            </div>
+          )}
+          {waiting && <Line>{SITTING_OUT}</Line>}
+        </EyesUp>
+      );
+    }
+
+    case "board":
+      return (
+        <EyesUp>
+          {waiting ? (
+            <Line>{SITTING_OUT}</Line>
+          ) : (
+            <div className="card flex w-full flex-col items-center gap-1 px-4 py-4" role="status">
+              <p className="text-mute text-sm font-extrabold tracking-[0.14em] uppercase">{view.intro?.title ?? "Scores so far"}</p>
+              <p className="font-display text-3xl font-extrabold">You are {standing(view, me)}</p>
+              <p className="text-lg">
+                <strong className="text-gold tabular font-display text-2xl">{fmt(me.score)}</strong> points
+              </p>
+            </div>
+          )}
+        </EyesUp>
+      );
+
+    case "play": {
+      const r = view.round;
+      if (!r) return <EyesUp />;
+      const playing = r.participants.includes(me.id);
+      if (!playing) return <EyesUp>{<Line>{me.role === "player" ? SITTING_OUT : "You're watching this one."}</Line>}</EyesUp>;
+      const beat = r.beats.at(-1);
+      if (beat?.t === "scores") {
+        return (
+          <EyesUp>
+            <RoundResult view={view} me={me} delta={beat.deltas[me.id]} />
+          </EyesUp>
+        );
+      }
+      const line = beat ? beatLine(view, me, beat) : null;
+      return <EyesUp>{line && <Line>{line}</Line>}</EyesUp>;
+    }
+
+    case "finale": {
+      const mine = revealedPlace(view, me.id);
+      const beat = view.beats.at(-1);
+      const line = beat ? beatLine(view, me, beat) : null;
+      return (
+        <EyesUp>
+          {mine ? <FinalPlace place={mine.place} score={mine.score} /> : line ? <Line>{line}</Line> : null}
+        </EyesUp>
+      );
+    }
+
+    case "done": {
+      const mine = revealedPlace(view, me.id);
+      return (
+        <EyesUp title="That's the show" emoji={mine?.place === 1 ? "🏆" : "🎬"}>
+          {mine && <FinalPlace place={mine.place} score={mine.score} />}
+          <Line>Thanks for playing. The TV can start another game whenever you are ready.</Line>
+        </EyesUp>
+      );
+    }
+
+    default:
+      return <EyesUp />;
+  }
+}

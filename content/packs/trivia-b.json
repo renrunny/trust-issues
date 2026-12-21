@@ -1,0 +1,351 @@
+{
+  "pack": {
+    "id": "trivia-b",
+    "name": "Trust Fall: the world and everything in it",
+    "description": "Geography, science, space, animals, food, history, sports and holidays. Fact-checked multiple choice, shown by category first."
+  },
+  "trivia": [
+    {
+      "id": "tb-maine-one-border",
+      "category": "Geography",
+      "question": "Which is the only U.S. state that borders exactly one other state?",
+      "options": ["Florida", "Alaska", "Washington", "Maine"],
+      "answer": 3,
+      "note": "Its lone neighbor is New Hampshire. Alaska and Hawaii, for the record, border no states at all.",
+      "source": "https://www.maine.gov/sos/maineatlas/explore-the-atlas/maine-only-state-bordering-just-one-state"
+    },
+    {
+      "id": "tb-lake-michigan",
+      "category": "Geography",
+      "question": "Which is the only one of the five Great Lakes that lies entirely within the United States?",
+      "options": ["Lake Superior", "Lake Michigan", "Lake Huron", "Lake Erie"],
+      "answer": 1,
+      "note": "The other four are shared with Canada.",
+      "source": "https://en.wikipedia.org/wiki/Lake_Michigan"
+    },
+    {
+      "id": "tb-everest-border",
+      "category": "Geography",
+      "question": "Mount Everest sits on the border between Nepal and which other country?",
+      "options": ["India", "Bhutan", "China", "Pakistan"],
+      "answer": 2,
+      "note": "The border runs right across the summit, so the top of the world is in two countries at once.",
+      "source": "https://education.nationalgeographic.org/resource/mount-everest/"
+    },
+    {
+      "id": "tb-machu-picchu",
+      "category": "Geography",
+      "question": "In which country would you find the ancient Inca city of Machu Picchu?",
+      "options": ["Peru", "Mexico", "Bolivia", "Chile"],
+      "answer": 0,
+      "note": "The outside world barely knew it was there until explorer Hiram Bingham was led to it in 1911.",
+      "source": "https://www.nationalgeographic.com/travel/world-heritage/article/machu-picchu"
+    },
+    {
+      "id": "tb-smallest-country",
+      "category": "Geography",
+      "question": "What is the smallest country in the world?",
+      "options": ["Monaco", "San Marino", "Vatican City", "Liechtenstein"],
+      "answer": 2,
+      "note": "The entire country sits inside the city of Rome, with room to spare.",
+      "source": "https://en.wikipedia.org/wiki/Vatican_City"
+    },
+    {
+      "id": "tb-gold-symbol",
+      "category": "Science",
+      "question": "What is the chemical symbol for gold?",
+      "options": ["Go", "Gd", "Ag", "Au"],
+      "answer": 3,
+      "note": "From the Latin 'aurum'. Ag is silver, which is how chemistry teachers catch people out.",
+      "source": "https://en.wikipedia.org/wiki/Gold"
+    },
+    {
+      "id": "tb-air-nitrogen",
+      "category": "Science",
+      "question": "Which gas makes up most of the air we breathe?",
+      "options": ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"],
+      "answer": 1,
+      "note": "Air is about 78 percent nitrogen. Oxygen comes in second at around 21 percent.",
+      "source": "https://en.wikipedia.org/wiki/Atmosphere_of_Earth"
+    },
+    {
+      "id": "tb-igneous-rock",
+      "category": "Science",
+      "question": "What type of rock forms when lava or magma cools and hardens?",
+      "options": ["Sedimentary", "Metamorphic", "Igneous", "Tectonic"],
+      "answer": 2,
+      "note": "The name comes from the Latin word for fire.",
+      "source": "https://www.usgs.gov/faqs/what-are-igneous-rocks"
+    },
+    {
+      "id": "tb-boiling-point",
+      "category": "Science",
+      "question": "At sea level, water boils at what temperature on the Fahrenheit scale?",
+      "options": ["100°F", "212°F", "300°F", "451°F"],
+      "answer": 1,
+      "note": "That is 100 degrees on the Celsius scale. Up a mountain, water boils at a lower temperature.",
+      "source": "https://en.wikipedia.org/wiki/Fahrenheit"
+    },
+    {
+      "id": "tb-first-moonwalker",
+      "category": "Space",
+      "question": "Who was the first person to walk on the Moon?",
+      "options": ["Buzz Aldrin", "Yuri Gagarin", "John Glenn", "Neil Armstrong"],
+      "answer": 3,
+      "note": "July 20, 1969. Buzz Aldrin joined him on the surface about 20 minutes later.",
+      "source": "https://www.nasa.gov/feature/50-years-ago-apollo-astronauts-land-take-first-us-steps-on-moon"
+    },
+    {
+      "id": "tb-hottest-planet",
+      "category": "Space",
+      "question": "Which is the hottest planet in our solar system?",
+      "options": ["Mercury", "Venus", "Mars", "Jupiter"],
+      "answer": 1,
+      "note": "Mercury is closer to the Sun, but the thick atmosphere of Venus traps heat and keeps the surface around 870 degrees Fahrenheit.",
+      "source": "https://science.nasa.gov/venus/facts"
+    },
+    {
+      "id": "tb-sunlight-travel",
+      "category": "Space",
+      "question": "About how long does light from the Sun take to reach Earth?",
+      "options": ["About 8 seconds", "About 8 minutes", "About 8 hours", "About 8 days"],
+      "answer": 1,
+      "note": "About 8 minutes and 20 seconds, so the Sun you see is always slightly old news.",
+      "source": "https://howthingsfly.si.edu/ask-an-explainer/how-long-does-it-take-light-sun-get-earth"
+    },
+    {
+      "id": "tb-hummingbird-backward",
+      "category": "Animals",
+      "question": "Which bird can hover in midair and even fly backward?",
+      "options": ["Hummingbird", "Woodpecker", "Swallow", "Sparrow"],
+      "answer": 0,
+      "note": "It is the only bird that can truly hover, beating its wings 20 to 80 times a second.",
+      "source": "https://audubon.org/news/hummingbird-flight-nothing-else-bird-world"
+    },
+    {
+      "id": "tb-polar-bear-skin",
+      "category": "Animals",
+      "question": "What color is a polar bear's skin underneath its fur?",
+      "options": ["White", "Pink", "Gray", "Black"],
+      "answer": 3,
+      "note": "The fur is not really white either. It has no pigment, and the outer hairs are transparent and hollow.",
+      "source": "https://en.wikipedia.org/wiki/Polar_bear"
+    },
+    {
+      "id": "tb-group-of-crows",
+      "category": "Animals",
+      "question": "What is a group of crows called?",
+      "options": ["A parliament", "A gaggle", "A murder", "A colony"],
+      "answer": 2,
+      "note": "A parliament is a group of owls and a gaggle is a group of geese.",
+      "source": "https://en.wikipedia.org/wiki/List_of_animal_names"
+    },
+    {
+      "id": "tb-seahorse-dad",
+      "category": "Animals",
+      "question": "In which animal is it the male who gets pregnant and gives birth to the babies?",
+      "options": ["Sea turtle", "Seahorse", "Kangaroo", "Platypus"],
+      "answer": 1,
+      "note": "The female places her eggs in his pouch, and a few weeks later he delivers anywhere from 100 to 1,000 tiny seahorses.",
+      "source": "https://en.wikipedia.org/wiki/Seahorse"
+    },
+    {
+      "id": "tb-flamingo-pink",
+      "category": "Animals",
+      "question": "What gives flamingos their pink color?",
+      "options": ["The salt in the water", "The sun on their feathers", "The food they eat", "The minerals in the mud"],
+      "answer": 2,
+      "note": "The pigments, called carotenoids, come from the plankton they eat. The same family of pigments makes carrots orange.",
+      "source": "https://en.wikipedia.org/wiki/Flamingo"
+    },
+    {
+      "id": "tb-marzipan-nut",
+      "category": "Food & Drink",
+      "question": "Marzipan is a sweet paste made mainly from sugar and which ground nut?",
+      "options": ["Almonds", "Hazelnuts", "Pistachios", "Walnuts"],
+      "answer": 0,
+      "note": "It is often shaped and painted to look like tiny fruits, which is a lot of effort for something eaten in one bite.",
+      "source": "https://en.wikipedia.org/wiki/Marzipan"
+    },
+    {
+      "id": "tb-teaspoons-tablespoon",
+      "category": "Food & Drink",
+      "question": "In U.S. kitchen measurements, how many teaspoons make one tablespoon?",
+      "options": ["Two", "Three", "Four", "Six"],
+      "answer": 1,
+      "note": "Which makes half a tablespoon one and a half teaspoons, should the recipe get difficult.",
+      "source": "https://en.wikipedia.org/wiki/Tablespoon"
+    },
+    {
+      "id": "tb-saffron",
+      "category": "Food & Drink",
+      "question": "Which spice, picked by hand from crocus flowers, is the most expensive in the world?",
+      "options": ["Saffron", "Vanilla", "Cardamom", "Turmeric"],
+      "answer": 0,
+      "note": "It takes roughly 70,000 flowers to make a single pound, each one picked on the morning it blooms.",
+      "source": "https://www.nationalgeographic.com/culture/article/history-origin-of-saffron-spice-iran"
+    },
+    {
+      "id": "tb-vermicelli",
+      "category": "Food & Drink",
+      "question": "Which pasta has a name that means 'little worms' in Italian?",
+      "options": ["Linguine", "Farfalle", "Vermicelli", "Penne"],
+      "answer": 2,
+      "note": "Linguine means 'little tongues' and farfalle means 'butterflies'. Buon appetito.",
+      "source": "https://en.wikipedia.org/wiki/Vermicelli"
+    },
+    {
+      "id": "tb-neapolitan",
+      "category": "Food & Drink",
+      "question": "Which three flavors sit side by side in a standard block of Neapolitan ice cream?",
+      "options": ["Chocolate, vanilla and coffee", "Vanilla, strawberry and banana", "Chocolate, mint and strawberry", "Chocolate, vanilla and strawberry"],
+      "answer": 3,
+      "note": "Early versions copied the Italian flag instead: green pistachio, white vanilla and red cherry.",
+      "source": "https://en.wikipedia.org/wiki/Neapolitan_ice_cream"
+    },
+    {
+      "id": "tb-wright-first-flight",
+      "category": "History",
+      "question": "In which state did the Wright brothers make their first powered airplane flight in 1903?",
+      "options": ["Virginia", "New Jersey", "Ohio", "North Carolina"],
+      "answer": 3,
+      "note": "The brothers lived in Dayton, Ohio, but picked the windy dunes near Kitty Hawk. That first flight lasted 12 seconds.",
+      "source": "https://en.wikipedia.org/wiki/Wright_brothers"
+    },
+    {
+      "id": "tb-last-ancient-wonder",
+      "category": "History",
+      "question": "Which of the Seven Wonders of the Ancient World is the only one still standing?",
+      "options": ["Colossus of Rhodes", "Great Pyramid of Giza", "Lighthouse of Alexandria", "Hanging Gardens of Babylon"],
+      "answer": 1,
+      "note": "It is also by far the oldest of the seven, built more than 4,500 years ago.",
+      "source": "https://en.wikipedia.org/wiki/Seven_Wonders_of_the_Ancient_World"
+    },
+    {
+      "id": "tb-earhart-atlantic",
+      "category": "History",
+      "question": "In 1932, who became the first woman to fly solo across the Atlantic Ocean?",
+      "options": ["Amelia Earhart", "Bessie Coleman", "Harriet Quimby", "Sally Ride"],
+      "answer": 0,
+      "note": "She was aiming for Paris. She landed in a pasture in Northern Ireland instead.",
+      "source": "https://en.wikipedia.org/wiki/Amelia_Earhart"
+    },
+    {
+      "id": "tb-declaration-city",
+      "category": "History",
+      "question": "In which city was the Declaration of Independence signed?",
+      "options": ["Boston", "New York", "Philadelphia", "Washington, D.C."],
+      "answer": 2,
+      "note": "Most delegates signed on August 2, 1776, not July 4. Washington, D.C. did not exist yet.",
+      "source": "https://en.wikipedia.org/wiki/Signing_of_the_United_States_Declaration_of_Independence"
+    },
+    {
+      "id": "tb-golf-birdie",
+      "category": "Sports",
+      "question": "In golf, what do you call a score of one stroke under par on a hole?",
+      "options": ["Bogey", "Eagle", "Albatross", "Birdie"],
+      "answer": 3,
+      "note": "An eagle is two under par and an albatross is three under. Golf has a thing for birds.",
+      "source": "https://en.wikipedia.org/wiki/Par_(score)"
+    },
+    {
+      "id": "tb-hat-trick",
+      "category": "Sports",
+      "question": "In hockey, what is it called when one player scores three goals in a single game?",
+      "options": ["A hat trick", "A power play", "A triple crown", "A trifecta"],
+      "answer": 0,
+      "note": "Fans traditionally celebrate by throwing their hats onto the ice.",
+      "source": "https://en.wikipedia.org/wiki/Hat-trick"
+    },
+    {
+      "id": "tb-marathon-distance",
+      "category": "Sports",
+      "question": "How long is a marathon?",
+      "options": ["13.1 miles", "20 miles", "26.2 miles", "31 miles"],
+      "answer": 2,
+      "note": "The odd number comes from the 1908 London Olympics course, which was adopted as the official distance in 1921.",
+      "source": "https://en.wikipedia.org/wiki/Marathon"
+    },
+    {
+      "id": "tb-first-modern-olympics",
+      "category": "Sports",
+      "question": "Which city hosted the first modern Olympic Games in 1896?",
+      "options": ["Athens", "Paris", "London", "Rome"],
+      "answer": 0,
+      "note": "A fitting choice, since the ancient Olympic Games were held in Greece.",
+      "source": "https://en.wikipedia.org/wiki/1896_Summer_Olympics"
+    },
+    {
+      "id": "tb-seven-swans",
+      "category": "Holidays",
+      "question": "In the song 'The Twelve Days of Christmas', what does my true love send on the seventh day?",
+      "options": ["Geese a-laying", "Swans a-swimming", "Maids a-milking", "Lords a-leaping"],
+      "answer": 1,
+      "note": "Six geese, seven swans, eight maids. Count every gift in every verse and the true love sends 364 presents.",
+      "source": "https://en.wikipedia.org/wiki/The_Twelve_Days_of_Christmas_(song)"
+    },
+    {
+      "id": "tb-thanksgiving-proclamation",
+      "category": "Holidays",
+      "question": "Which president proclaimed Thanksgiving a national holiday in 1863?",
+      "options": ["George Washington", "Thomas Jefferson", "Abraham Lincoln", "Theodore Roosevelt"],
+      "answer": 2,
+      "note": "Magazine editor Sarah Josepha Hale campaigned for it for years. She also wrote 'Mary Had a Little Lamb'.",
+      "source": "https://www.nps.gov/liho/learn/historyculture/lincoln-and-thanksgiving.htm"
+    },
+    {
+      "id": "tb-twelve-grapes",
+      "category": "Holidays",
+      "question": "In Spain, what do people traditionally eat twelve of as the clock strikes midnight on New Year's Eve?",
+      "options": ["Olives", "Figs", "Cherries", "Grapes"],
+      "answer": 3,
+      "note": "One grape per chime, each standing for a lucky month ahead. Keeping up with the clock is harder than it sounds.",
+      "source": "https://en.wikipedia.org/wiki/Twelve_Grapes"
+    },
+    {
+      "id": "tb-tooth-enamel",
+      "category": "The Human Body",
+      "question": "What is the hardest substance in the human body?",
+      "options": ["Bone", "Tooth enamel", "Fingernail", "Cartilage"],
+      "answer": 1,
+      "note": "It is harder than bone, but it cannot grow back. Your dentist has mentioned this.",
+      "source": "https://en.wikipedia.org/wiki/Tooth_enamel"
+    },
+    {
+      "id": "tb-universal-donor",
+      "category": "The Human Body",
+      "question": "Which blood type is known as the 'universal donor' for red blood cells?",
+      "options": ["AB positive", "A positive", "O negative", "B negative"],
+      "answer": 2,
+      "note": "Its red cells can be given to anyone, so it is what hospitals use when a patient's blood type is unknown.",
+      "source": "https://www.redcrossblood.org/donate-blood/blood-types.html"
+    },
+    {
+      "id": "tb-palindrome",
+      "category": "Words",
+      "question": "What do you call a word that reads the same backward and forward, like 'racecar'?",
+      "options": ["A palindrome", "An anagram", "A homonym", "An acronym"],
+      "answer": 0,
+      "note": "Also on the list: kayak, level, noon, and both Mom and Dad.",
+      "source": "https://en.wikipedia.org/wiki/Palindrome"
+    },
+    {
+      "id": "tb-phillips-screwdriver",
+      "category": "Around the House",
+      "question": "Which type of screwdriver has a cross-shaped tip?",
+      "options": ["Flathead", "Robertson", "Torx", "Phillips"],
+      "answer": 3,
+      "note": "Named for Henry F. Phillips, who did not invent it. He bought the design in 1935 and got factories to use it.",
+      "source": "https://en.wikipedia.org/wiki/Henry_F._Phillips"
+    },
+    {
+      "id": "tb-tin-lizzie",
+      "category": "Cars & Machines",
+      "question": "Which Ford car, introduced in 1908, was nicknamed the 'Tin Lizzie'?",
+      "options": ["Model T", "Model A", "Thunderbird", "Fairlane"],
+      "answer": 0,
+      "note": "By 1914, Ford's assembly line had cut the time to build one from more than 12 hours to about 93 minutes.",
+      "source": "https://en.wikipedia.org/wiki/Ford_Model_T"
+    }
+  ]
+}
