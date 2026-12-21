@@ -1,0 +1,16 @@
+{
+  "model": "eleven_v4",
+  "stability": 0.4,
+  "voices": [
+    { "name": "Alicia", "id": "BFd5oBc2DDna33pSi4Gf", "style": "Polished news anchor who has seen things" },
+    { "name": "Baxter", "id": "jSuBIjxMKhqIfb0wCK1F", "style": "Dry, calm Australian" },
+    { "name": "Eldrin", "id": "6WwXjDDEMyNmFG95zycZ", "style": "Crisp British baritone" },
+    { "name": "Callum", "id": "fs2OqxduwXgp9foh2xjK", "style": "Husky trickster" },
+    { "name": "Elara", "id": "WQP7cQUF5aAS6Axh5yaa", "style": "Crisp, quick narrator" }
+  ],
+  "lines": [
+    "Good evening, and welcome to Trust Issues. I'm Polly Graph. I detect lies for a living, and this sofa is already lighting up.",
+    "[whispers] One of you is lying. [deadpan] Sorry. I'm being told all of you are lying. That's the game.",
+    "[excited] The alarm! Everybody still inside loses everything! [sighs] Greed. It gets them every time."
+  ]
+}

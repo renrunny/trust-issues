@@ -4,9 +4,10 @@
   "private": true,
   "scripts": {
     "content": "tsx scripts/content.ts",
+    "audio": "tsx scripts/audio.ts",
     "predev": "tsx scripts/content.ts --quiet",
     "dev": "next dev",
-    "prebuild": "tsx scripts/content.ts",
+    "prebuild": "tsx scripts/content.ts && tsx scripts/audio.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
