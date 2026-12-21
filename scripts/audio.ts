@@ -69,7 +69,8 @@ async function record(job: AudioJob): Promise<Buffer | null> {
         return null;
       }
       const text = (await res.text()).slice(0, 300);
-      if (res.status === 429 || res.status >= 500) {
+      // 409: the first requests for a new voice trip over each other while it is added to the account.
+      if (res.status === 409 || res.status === 429 || res.status >= 500) {
         await sleep(1500 * 2 ** attempt + Math.random() * 800);
         continue;
       }
@@ -104,7 +105,7 @@ async function main() {
     }
     writeFileSync(join(outDir, job.file), body);
     if (!existsSync(cached)) writeFileSync(cached, body);
-    have.set(job.file, Math.round((body.length * 8) / job.bitrate / 100) / 10);
+    have.set(job.file, Math.max(0.1, Math.round(((body.length * 8) / job.bitrate) * 10) / 10));
   };
 
   // The service allows different numbers of requests at once for each kind of audio.
@@ -134,6 +135,11 @@ async function main() {
 
   console.log(
     `Audio: ${have.size} of ${jobs.length} clips ready (${tally.cached} from the build cache, ${tally.live} from the live site, ${tally.recorded} newly recorded, ${tally.failed} missing). Credits used: ${tally.credits}.`,
+  );
+  // A copy of the summary next to the clips, so a deploy can be checked without digging through its logs.
+  writeFileSync(
+    join(outDir, "report.json"),
+    JSON.stringify({ wanted: jobs.length, ready: have.size, ...tally, problems: [...problems].slice(0, 12) }, null, 1),
   );
   if (!key) console.log("Audio: ELEVENLABS_API_KEY is not set, so nothing new was recorded. The game works without it.");
   for (const [why, n] of [...problems].slice(0, 8)) console.log(`Audio problem (${n}x): ${why}`);
