@@ -18,12 +18,15 @@ import { Scores } from "./Scores";
 type HotRoundView = RoundView & HotView;
 type BeatOf<T extends Beat["t"]> = Extract<Beat, { t: T }>;
 
+/** How deep the arc is, in percent of the floor. Any deeper and a parcel at either end covers the text above. */
+const ARC = 8;
+
 /** Where everybody stands: evenly along a shallow arc, in percent of the floor. */
 function places(n: number): { x: number; y: number }[] {
   return Array.from({ length: n }, (_, i) => {
     const t = n === 1 ? 0.5 : i / (n - 1);
     const spread = n <= 4 ? 56 : n <= 6 ? 72 : 86;
-    return { x: 50 - spread / 2 + t * spread, y: 14 * (1 - (2 * t - 1) ** 2) };
+    return { x: 50 - spread / 2 + t * spread, y: ARC * (1 - (2 * t - 1) ** 2) };
   });
 }
 
@@ -36,7 +39,7 @@ function Hold({ round }: { round: HotRoundView }) {
   const spots = places(n);
   const at = holder ? participants.indexOf(holder) : -1;
   const heat = burned / 1000 / HOTTEST_AFTER;
-  const size = Math.min(7.2, 60 / n);
+  const size = Math.min(6.6, 60 / n);
   const rate = Math.round(((hotPay(n, burned, burned + 1000) * mult) / 5)) * 5;
   const made = (id: PlayerId) => Math.round((earned[id] ?? 0) + (id === holder ? hotPay(n, round.burned, burned) : 0)) * mult;
   const last = round.lot === HOT.fuses.length - 1;
@@ -68,7 +71,7 @@ function Hold({ round }: { round: HotRoundView }) {
             const has = id === holder;
             const put = (banked[id] ?? 0) * mult;
             return (
-              <li key={id} className="absolute -translate-x-1/2" style={{ left: `${spots[i].x}%`, bottom: `${14 - spots[i].y}%` }}>
+              <li key={id} className="absolute -translate-x-1/2" style={{ left: `${spots[i].x}%`, bottom: `${ARC - spots[i].y}%` }}>
                 <Actor
                   id={id}
                   size={size}
@@ -87,10 +90,10 @@ function Hold({ round }: { round: HotRoundView }) {
         </ul>
         {at >= 0 && (
           // One parcel that slides from holder to holder, with a hop so that it reads as a throw.
-          <span className="hot-parcel" style={{ left: `${spots[at].x}%`, bottom: `calc(${14 - spots[at].y}% + ${size * 1.27 + 2.4}rem)` }} aria-hidden>
+          <span className="hot-parcel" style={{ left: `${spots[at].x}%`, bottom: `calc(${ARC - spots[at].y}% + ${size * 1.27 + 2}rem)` }} aria-hidden>
             <span key={round.passes} className={cx("block", round.passes > 0 && "hot-hop")}>
               <span className={cx("block", !paused && "prop-tremble")} style={vars({ "--shake": `${(0.05 + Math.min(1, heat) * 0.2).toFixed(2)}rem` })}>
-                <ParcelArt heat={heat} style={{ fontSize: `${Math.min(6, size + 1)}rem` }} />
+                <ParcelArt heat={heat} style={{ fontSize: `${Math.min(5.4, size + 1)}rem` }} />
               </span>
             </span>
           </span>
