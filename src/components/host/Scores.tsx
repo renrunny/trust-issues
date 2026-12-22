@@ -36,6 +36,9 @@ export function Scores({ deltas }: { deltas: Deltas }) {
     .map((p) => ({ p, delta: deltas[p.id], before: before.get(p.id) ?? 0, moved: hadOrder ? oldRank(p.id) - p.rank : 0 }))
     .sort((a, b) => b.p.score - a.p.score);
 
+  // Rows come in as they stood before the round, then overtake each other into the new order.
+  const stood = new Map([...rows].sort((a, b) => b.before - a.before || a.p.rank - b.p.rank).map((r, i) => [r.p.id, i]));
+
   const best = Math.max(0, ...rows.map((r) => r.delta.total));
   const n = rows.length;
   // Row type sizes: generous for a small room, compact but still legible for ten.
@@ -55,12 +58,19 @@ export function Scores({ deltas }: { deltas: Deltas }) {
       <ol className="flex flex-col" style={{ gap }} aria-label="Scores after this round">
         {rows.map((r, i) => {
           const top = best > 0 && r.delta.total === best;
+          const climb = hadOrder ? (stood.get(r.p.id) ?? i) - i : 0;
           return (
             <li
               key={r.p.id}
-              className="tv-line animate-rise stagger gap-[0.6em] px-[0.6em]"
+              className={cx("tv-line gap-[0.6em] px-[0.6em]", climb === 0 ? "animate-rise stagger" : "tv-overtake")}
               data-top={top}
-              style={{ fontSize: `${size}rem`, paddingBlock: n > 8 ? "0.12em" : "0.22em", ...vars({ "--i": i, "--step": "70ms" }) }}
+              style={{
+                fontSize: `${size}rem`,
+                paddingBlock: n > 8 ? "0.12em" : "0.22em",
+                // Whoever climbs passes in front.
+                ...(climb > 0 ? { position: "relative", zIndex: 1 } : {}),
+                ...vars({ "--i": i, "--step": "70ms", "--climb": climb, "--row-gap": gap }),
+              }}
             >
               <span className="font-display tabular w-[1.4em] shrink-0 text-center font-extrabold">{r.p.rank}</span>
               {hadOrder && (

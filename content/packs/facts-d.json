@@ -1,0 +1,709 @@
+{
+  "pack": {
+    "id": "facts-d",
+    "name": "Stranger than fiction, part two",
+    "description": "More true facts: inventions, words, space, holidays and far-away places."
+  },
+  "fib": [
+    {
+      "id": "fc-stayin-alive",
+      "category": "The Human Body",
+      "prompt": "The American Heart Association wants you to know the Bee Gees song 'Stayin' Alive', because its beat is perfect for ____.",
+      "truth": "CPR",
+      "accept": ["giving cpr", "chest compressions", "doing cpr"],
+      "decoys": ["jogging", "brushing your teeth", "falling asleep", "chewing"],
+      "note": "It runs at just over 100 beats a minute."
+    },
+    {
+      "id": "fc-cage-skull",
+      "category": "Pop Culture",
+      "prompt": "In 2015, Nicolas Cage agreed to give back something he had bought at auction, because it turned out to be stolen. It was a ____ skull.",
+      "truth": "dinosaur",
+      "accept": ["dinosaur's", "tyrannosaurus", "t rex"],
+      "decoys": ["vampire", "walrus", "pirate", "Roman emperor's"],
+      "note": "He had paid $276,000 for it. It went home to Mongolia."
+    },
+    {
+      "id": "fc-hanks-typewriters",
+      "category": "Pop Culture",
+      "prompt": "Tom Hanks is such a serious collector that he wrote a whole book of short stories about them. He collects ____.",
+      "truth": "typewriters",
+      "accept": ["typewriter", "old typewriters"],
+      "decoys": ["boxes of chocolates", "volleyballs", "snow globes", "spoons"],
+      "note": "He has owned well over a hundred, and gives them away to shops and fans."
+    },
+    {
+      "id": "fc-ford-carpenter",
+      "category": "Movies",
+      "prompt": "Harrison Ford was not getting enough acting work before 'Star Wars', so he was making his living as a ____.",
+      "truth": "carpenter",
+      "decoys": ["mall Santa", "wedding singer", "bush pilot", "dog groomer"],
+      "note": "He was installing a door at a studio when George Lucas asked him to help read lines."
+    },
+    {
+      "id": "fc-walken-lion",
+      "category": "Pop Culture",
+      "prompt": "As a teenager, Christopher Walken had a summer job with a circus. He was a ____.",
+      "truth": "lion tamer",
+      "accept": ["lion-tamer", "a lion tamer"],
+      "decoys": ["sad clown", "human cannonball", "tightrope walker", "popcorn thief"],
+      "note": "He said that the lion, Sheba, was more like a sweet old dog."
+    },
+    {
+      "id": "fc-swift-trees",
+      "category": "Music",
+      "prompt": "Taylor Swift spent her early childhood on a farm in Pennsylvania that grew ____.",
+      "truth": "Christmas trees",
+      "accept": ["christmas tree"],
+      "decoys": ["pumpkins", "snakes", "tobacco", "ex-boyfriends"],
+      "note": "Her job was picking the praying mantis pods off them."
+    },
+    {
+      "id": "fc-devito-hair",
+      "category": "Pop Culture",
+      "prompt": "Before he was an actor, Danny DeVito trained as a ____.",
+      "truth": "hairdresser",
+      "accept": ["hair dresser", "hair stylist", "hairstylist", "beautician", "cosmetologist"],
+      "decoys": ["jockey", "chimney sweep", "nun", "ballet dancer"],
+      "note": "He worked in his sister's salon, and went to acting school to learn about makeup."
+    },
+    {
+      "id": "fc-rogers-cardigans",
+      "category": "TV",
+      "prompt": "Those famous cardigans on 'Mister Rogers' Neighborhood' were all knitted by ____.",
+      "truth": "his mother",
+      "accept": ["his mom", "mister rogers' mother", "mr rogers' mother"],
+      "decoys": ["prisoners", "his mailman", "Mister Rogers himself", "a man called Trolley"],
+      "note": "One of them is now in the Smithsonian."
+    },
+    {
+      "id": "fc-ross-sergeant",
+      "category": "TV",
+      "prompt": "Before he painted happy little trees on TV, soft-spoken Bob Ross spent 20 years as a ____.",
+      "truth": "sergeant in the Air Force",
+      "accept": ["air force sergeant", "drill sergeant", "sergeant", "air force drill sergeant", "master sergeant"],
+      "decoys": ["boxing referee", "bill collector", "heavy metal drummer", "prison guard"],
+      "note": "He said that he had been the guy who makes you scrub the latrine, and he promised never to scream again."
+    },
+    {
+      "id": "fc-child-shark",
+      "category": "Food",
+      "prompt": "Before she was a famous TV chef, Julia Child worked for America's wartime spy agency, and helped to cook up ____.",
+      "truth": "shark repellent",
+      "accept": ["a shark repellent", "shark repellant"],
+      "decoys": ["invisible gravy", "exploding pancakes", "truth cookies", "fake mustaches"],
+      "note": "Sharks kept bumping into underwater mines and setting them off."
+    },
+    {
+      "id": "fc-queen-mechanic",
+      "category": "History",
+      "prompt": "During World War II, before she was queen, Princess Elizabeth trained as a ____.",
+      "truth": "mechanic",
+      "accept": ["truck mechanic", "truck driver", "driver and mechanic", "auto mechanic"],
+      "decoys": ["spy", "parachutist", "pastry chef", "trombone player"],
+      "note": "She learned to change wheels, rebuild engines and drive heavy trucks."
+    },
+    {
+      "id": "fc-einstein-israel",
+      "category": "History",
+      "prompt": "In 1952, Albert Einstein was asked if he would like to be the president of ____. He politely said no.",
+      "truth": "Israel",
+      "decoys": ["MIT", "IBM", "the hair club", "Switzerland"],
+      "note": "He wrote that he didn't have the experience to deal properly with people."
+    },
+    {
+      "id": "fc-bell-ahoy",
+      "category": "Inventions",
+      "prompt": "Alexander Graham Bell didn't want people to say hello when they answered the telephone. He wanted them to say ____.",
+      "truth": "ahoy",
+      "accept": ["ahoy hoy", "ahoy-hoy"],
+      "decoys": ["who dares?", "proceed", "Bell here", "yes, dear"],
+      "note": "He used it himself for the rest of his life."
+    },
+    {
+      "id": "fc-edison-morse",
+      "category": "Inventions",
+      "prompt": "Thomas Edison said that he proposed to his second wife by tapping out the question in ____.",
+      "truth": "Morse code",
+      "accept": ["morse", "morse code on her hand"],
+      "decoys": ["marbles", "soup", "a movie theater", "rice"],
+      "note": "She tapped back yes. They nicknamed two of their children, from his first marriage, Dot and Dash."
+    },
+    {
+      "id": "fc-toto-pay",
+      "category": "Movies",
+      "prompt": "The dog who played Toto in 'The Wizard of Oz' was paid $125 a week, which was more than twice as much as ____.",
+      "truth": "the Munchkins",
+      "accept": ["munchkins", "the munchkin actors", "each munchkin"],
+      "decoys": ["the Tin Man", "Judy Garland", "the director", "the wizard"],
+      "note": "Her real name was Terry."
+    },
+    {
+      "id": "fc-monopoly-maps",
+      "category": "Board Games",
+      "prompt": "During World War II, special Monopoly sets were sent to Allied prisoners of war with ____ hidden inside.",
+      "truth": "escape maps",
+      "accept": ["maps", "silk maps", "a map", "maps and files"],
+      "decoys": ["tiny radios", "real cash", "love letters", "mustache wax"],
+      "note": "There were little files and real money tucked in as well."
+    },
+    {
+      "id": "fc-jenga-build",
+      "category": "Board Games",
+      "prompt": "The name of the game Jenga comes from a word in Swahili that means ____.",
+      "truth": "build",
+      "accept": ["to build"],
+      "decoys": ["wobble", "oh no", "grandmother", "your fault"],
+      "note": "Its inventor grew up in East Africa."
+    },
+    {
+      "id": "fc-twister-pretzel",
+      "category": "Board Games",
+      "prompt": "Before they settled on Twister, the inventors of the game had called it ____.",
+      "truth": "Pretzel",
+      "accept": ["the pretzel"],
+      "decoys": ["Ankle Party", "Contact", "Sorry, Ma'am", "Spaghetti Legs"],
+      "note": "Newspapers called it shocking, which did sales no harm at all."
+    },
+    {
+      "id": "fc-rubik-month",
+      "category": "Toys",
+      "prompt": "Ernő Rubik invented the Rubik's Cube. Then he scrambled it, and it took him ____ to solve it.",
+      "truth": "a month",
+      "accept": ["one month", "about a month", "over a month", "1 month"],
+      "decoys": ["ten minutes", "eleven years", "his whole class", "a hammer"],
+      "note": "He wasn't sure at first that it could be done at all."
+    },
+    {
+      "id": "fc-lincoln-logs",
+      "category": "Toys",
+      "prompt": "Lincoln Logs were invented by the son of a very famous ____.",
+      "truth": "architect",
+      "accept": ["frank lloyd wright", "american architect"],
+      "decoys": ["president", "lumberjack", "log flume designer", "arsonist"],
+      "note": "His father was Frank Lloyd Wright."
+    },
+    {
+      "id": "fc-iceland-app",
+      "category": "Around the World",
+      "prompt": "There's an app in Iceland that helps people who have just met to make sure that they are not ____.",
+      "truth": "related",
+      "accept": ["cousins", "relatives", "related to each other"],
+      "decoys": ["vampires", "married", "Danish", "elves"],
+      "note": "It checks a family tree that goes back more than a thousand years."
+    },
+    {
+      "id": "fc-iceland-elves",
+      "category": "Around the World",
+      "prompt": "In Iceland, plans for a new road have been changed so as not to disturb the ____.",
+      "truth": "elves",
+      "accept": ["elf", "hidden people", "the elves"],
+      "decoys": ["sleepy volcanoes", "Vikings", "ghosts", "trolls' Wi-Fi"],
+      "note": "One big 'elf church' rock was carefully lifted out of the way first."
+    },
+    {
+      "id": "fc-wife-carrying",
+      "category": "Sports",
+      "prompt": "At the World Wife Carrying Championships in Finland, the winner gets his wife's weight in ____.",
+      "truth": "beer",
+      "decoys": ["salmon", "gold", "apologies", "cheese"],
+      "note": "She doesn't have to be your own wife. You can borrow the neighbor's."
+    },
+    {
+      "id": "fc-norway-texas",
+      "category": "Words",
+      "prompt": "In Norwegian slang, if a party was 'totally Texas', it means that it was ____.",
+      "truth": "crazy",
+      "accept": ["wild", "insane", "out of control", "totally crazy"],
+      "decoys": ["huge", "hot", "full of cows", "closed on Sundays"],
+      "note": "It goes back to old cowboy books and movies."
+    },
+    {
+      "id": "fc-bhutan",
+      "category": "Around the World",
+      "prompt": "Most countries measure their Gross National Product. The kingdom of Bhutan measures Gross National ____.",
+      "truth": "Happiness",
+      "decoys": ["Cheese", "Napping", "Weirdness", "Height"],
+      "note": "They have a commission for it, and a survey with well over a hundred questions."
+    },
+    {
+      "id": "fc-hell-norway",
+      "category": "Around the World",
+      "prompt": "There's a real village in Norway that freezes over almost every winter. It is called ____.",
+      "truth": "Hell",
+      "decoys": ["Brrr", "Florida", "Satansberg", "Regret"],
+      "note": "There's a sign on the railway station that tourists love to stand under."
+    },
+    {
+      "id": "fc-scots-snow",
+      "category": "Words",
+      "prompt": "Researchers in Glasgow counted the words that Scots has for ____, and found more than 400 of them.",
+      "truth": "snow",
+      "decoys": ["rain", "whisky", "sheep", "grumpy men"],
+      "note": "One is 'skelf', which is a large snowflake."
+    },
+    {
+      "id": "fc-autobahn-gas",
+      "category": "Real Laws",
+      "prompt": "It is against the law on Germany's Autobahn to ____, because you're supposed to have seen it coming.",
+      "truth": "run out of gas",
+      "accept": ["run out of fuel", "run out of petrol", "running out of gas"],
+      "decoys": ["honk", "drive in socks", "sneeze", "eat a pretzel"],
+      "note": "You can be fined for walking along it to get some, too."
+    },
+    {
+      "id": "fc-vatican-atm",
+      "category": "Around the World",
+      "prompt": "There is a cash machine in Vatican City that offers its instructions in ____.",
+      "truth": "Latin",
+      "decoys": ["song", "Klingon", "whispers", "the voice of the Pope"],
+      "note": "It asks you to insert your card, more or less, so that you may learn which accounts are allowed."
+    },
+    {
+      "id": "fc-churchill-bears",
+      "category": "Around the World",
+      "prompt": "In Churchill, Canada, many people leave their cars unlocked in case somebody needs to get away from a ____.",
+      "truth": "polar bear",
+      "accept": ["polar bears", "bear"],
+      "decoys": ["moose", "bad date", "blizzard", "Mountie"],
+      "note": "There's a special jail for the ones who keep coming into town."
+    },
+    {
+      "id": "fc-melon-day",
+      "category": "Holidays",
+      "prompt": "In Turkmenistan, the second Sunday in August is a national holiday in honor of ____.",
+      "truth": "the melon",
+      "accept": ["melons", "melon", "a melon", "the muskmelon"],
+      "decoys": ["the camel", "the nap", "the president's hat", "grandmothers"],
+      "note": "It was created in 1994, and there is dancing."
+    },
+    {
+      "id": "fc-kitkat-luck",
+      "category": "Around the World",
+      "prompt": "In Japan, students are often given Kit Kats just before ____, because the name sounds like a phrase for 'surely win'.",
+      "truth": "exams",
+      "accept": ["an exam", "their exams", "tests", "a test", "college entrance exams"],
+      "decoys": ["weddings", "breakups", "swimming", "arm wrestling"],
+      "note": "You can even mail one with a good luck message written on the box."
+    },
+    {
+      "id": "fc-dingo-fence",
+      "category": "Around the World",
+      "prompt": "Australia has one of the longest structures on Earth, a fence that runs for more than 3,000 miles to keep out ____.",
+      "truth": "dingoes",
+      "accept": ["dingos", "dingo", "wild dogs"],
+      "decoys": ["spiders", "New Zealanders", "kangaroos", "the sea"],
+      "note": "It protects the sheep in the south-east."
+    },
+    {
+      "id": "fc-santa-postcode",
+      "category": "Holidays",
+      "prompt": "Canada's post office gave Santa Claus his own postal code, so that children's letters would reach him. It is ____.",
+      "truth": "H0H 0H0",
+      "accept": ["hoh oho", "hoho", "ho ho ho", "h0h0h0"],
+      "decoys": ["N0R TH1", "SNO W1Y", "C00 K1E", "X0X 0X0"],
+      "note": "Volunteers have answered millions of letters, in more than 30 languages."
+    },
+    {
+      "id": "fc-denmark-cinnamon",
+      "category": "Around the World",
+      "prompt": "In Denmark, if you are still single on your 25th birthday, your friends tie you to something and cover you in ____.",
+      "truth": "cinnamon",
+      "decoys": ["wedding invitations", "honey", "rye bread", "herring"],
+      "note": "If you're still single at 30, they switch to pepper."
+    },
+    {
+      "id": "fc-tooth-mouse",
+      "category": "Around the World",
+      "prompt": "In Spain, children who lose a tooth aren't visited by a fairy. They're visited by a ____.",
+      "truth": "mouse",
+      "accept": ["a mouse", "little mouse", "rat"],
+      "decoys": ["tiny bullfighter", "dentist", "goose", "nun"],
+      "note": "His name is Ratoncito Pérez, and he has a little museum in Madrid."
+    },
+    {
+      "id": "fc-befana",
+      "category": "Holidays",
+      "prompt": "In Italy, children also get presents in January from a kindly old ____, who comes down the chimney.",
+      "truth": "witch",
+      "accept": ["a witch"],
+      "decoys": ["goat", "plumber", "uncle", "pirate"],
+      "note": "Her name is Befana, and she sweeps the floor before she goes."
+    },
+    {
+      "id": "fc-caracas-skates",
+      "category": "Holidays",
+      "prompt": "In Caracas, Venezuela, it became a tradition for people to travel to early Christmas church services on ____.",
+      "truth": "roller skates",
+      "accept": ["rollerskates", "skates", "roller-skates"],
+      "decoys": ["donkeys", "stilts", "each other's shoulders", "scooters"],
+      "note": "Streets were closed to cars so that everybody could get there safely."
+    },
+    {
+      "id": "fc-caganer",
+      "category": "Holidays",
+      "prompt": "In Catalonia, in Spain, a traditional nativity scene has all the usual figures, plus a man who is ____.",
+      "truth": "pooping",
+      "accept": ["pooing", "going to the bathroom", "taking a poop", "squatting"],
+      "decoys": ["asleep", "juggling", "on fire", "late"],
+      "note": "He's called the caganer, and you can buy one that looks like almost any celebrity."
+    },
+    {
+      "id": "fc-yule-cat",
+      "category": "Holidays",
+      "prompt": "In Icelandic folklore, a giant cat eats anybody who doesn't get ____ for Christmas.",
+      "truth": "new clothes",
+      "accept": ["clothes", "new clothing", "clothing", "something to wear", "socks"],
+      "decoys": ["a kiss", "fish", "a husband", "coal"],
+      "note": "It was a good way to get people to finish the knitting on time."
+    },
+    {
+      "id": "fc-gavle-goat",
+      "category": "Holidays",
+      "prompt": "Every December, the Swedish city of Gävle builds a giant straw goat. Again and again since 1966, somebody has ____.",
+      "truth": "burned it down",
+      "accept": ["set it on fire", "burned it", "burnt it down", "set fire to it"],
+      "decoys": ["ridden it", "stolen its beard", "moved into it", "married it"],
+      "note": "People have bet on whether it will make it to Christmas."
+    },
+    {
+      "id": "fc-ukraine-spiders",
+      "category": "Holidays",
+      "prompt": "In Ukraine, it's traditional to decorate the Christmas tree with sparkling ____.",
+      "truth": "spider webs",
+      "accept": ["spiderwebs", "cobwebs", "spiders", "a spider web"],
+      "decoys": ["vodka bottles", "false teeth", "fish scales", "onions"],
+      "note": "In the old story, a spider decorated a poor family's tree while they slept."
+    },
+    {
+      "id": "fc-oklahoma-melon",
+      "category": "Food",
+      "prompt": "In 2007, Oklahoma chose an official state vegetable. They chose the ____.",
+      "truth": "watermelon",
+      "accept": ["water melon"],
+      "decoys": ["cheeseburger", "pumpkin pie", "corn dog", "pickle"],
+      "note": "The senator behind it argued that it's related to the cucumber."
+    },
+    {
+      "id": "fc-conch-bread",
+      "category": "History",
+      "prompt": "In 1982, Key West, Florida, 'left' the United States, declared war by hitting a man in a navy uniform with ____, and surrendered a minute later.",
+      "truth": "stale bread",
+      "accept": ["bread", "a loaf of bread", "stale cuban bread", "cuban bread", "a loaf of stale bread"],
+      "decoys": ["a key lime pie", "a pelican", "a flip-flop", "a rubber chicken"],
+      "note": "Then they asked for a billion dollars in foreign aid."
+    },
+    {
+      "id": "fc-ding-dong",
+      "category": "Geography",
+      "prompt": "There's a tiny community in Bell County, Texas, and its real name is ____.",
+      "truth": "Ding Dong",
+      "accept": ["dingdong"],
+      "decoys": ["Taco", "Oops", "Jingle", "Little Thud"],
+      "note": "It was named after two men called Bell who had a store there."
+    },
+    {
+      "id": "fc-utah-jello",
+      "category": "Food",
+      "prompt": "In 2001, the people of Utah got an official state snack. It is ____.",
+      "truth": "Jell-O",
+      "accept": ["jello", "jell o"],
+      "decoys": ["raw onion", "ice", "ketchup", "beef jerky"],
+      "note": "The state eats more of it per person than almost anywhere else."
+    },
+    {
+      "id": "fc-aldrin-moon",
+      "category": "Space",
+      "prompt": "Buzz Aldrin was the second man on the Moon. By pure chance, his mother's maiden name was ____.",
+      "truth": "Moon",
+      "decoys": ["Armstrong", "Rocket", "Lightyear", "Second"],
+      "note": "Marion Moon was born in 1903, the year of the first airplane flight."
+    },
+    {
+      "id": "fc-gagarin-tire",
+      "category": "Space",
+      "prompt": "On his way to become the first person in space, Yuri Gagarin stopped the bus to ____.",
+      "truth": "pee on a tire",
+      "accept": ["pee", "urinate", "pee on the tire", "urinate on the tire", "pee on the bus", "urinate on a tire"],
+      "decoys": ["buy a sandwich", "call his mother", "ask for directions", "feed a goose"],
+      "note": "Astronauts leaving from the same place kept up the tradition for decades."
+    },
+    {
+      "id": "fc-apollo-customs",
+      "category": "Space",
+      "prompt": "When the first astronauts to land on the Moon got back to Earth, they had to fill in ____.",
+      "truth": "a customs form",
+      "accept": ["customs forms", "customs form", "a customs declaration"],
+      "decoys": ["a complaint form", "a parking ticket", "a visitor survey", "their time sheets"],
+      "note": "Under what they were bringing in, it said: moon rock and moon dust samples."
+    },
+    {
+      "id": "fc-moon-poop",
+      "category": "Space",
+      "prompt": "The Apollo astronauts left some priceless equipment on the Moon, and also dozens of bags of their own ____.",
+      "truth": "poop",
+      "accept": ["poo", "waste", "human waste", "pee"],
+      "decoys": ["laundry", "autographs", "leftovers", "toenails"],
+      "note": "Scientists would love to go and get them, to see whether anything is still alive."
+    },
+    {
+      "id": "fc-space-steak",
+      "category": "Space",
+      "prompt": "Astronauts coming in from a spacewalk say that space leaves a smell on their suits, a bit like ____.",
+      "truth": "burnt steak",
+      "accept": ["steak", "seared steak", "burned steak", "gunpowder", "burnt meat", "welding fumes"],
+      "decoys": ["new car", "wet dog", "vanilla", "old gym socks"],
+      "note": "NASA once asked a perfume maker to recreate it for training."
+    },
+    {
+      "id": "fc-taller-morning",
+      "category": "The Human Body",
+      "prompt": "Because your spine squashes down during the day, you are a little bit taller ____.",
+      "truth": "in the morning",
+      "accept": ["morning", "when you wake up", "in the mornings"],
+      "decoys": ["on Fridays", "underwater", "when you lie", "in California"],
+      "note": "It can be as much as half an inch."
+    },
+    {
+      "id": "fc-long-words",
+      "category": "Words",
+      "prompt": "Hippopotomonstrosesquippedaliophobia is a real word. It means the fear of ____.",
+      "truth": "long words",
+      "accept": ["big words", "long word"],
+      "decoys": ["hippos in glasses", "doctors", "monsters", "spelling bees"],
+      "note": "Whoever came up with that was not trying to help."
+    },
+    {
+      "id": "fc-peanut-roof",
+      "category": "Words",
+      "prompt": "Arachibutyrophobia is the fear of ____ sticking to the roof of your mouth.",
+      "truth": "peanut butter",
+      "accept": ["peanutbutter"],
+      "decoys": ["spiders", "your tongue", "communion wafers", "a stamp"],
+      "note": "The first part comes from the Latin name for the peanut."
+    },
+    {
+      "id": "fc-aglet",
+      "category": "Words",
+      "prompt": "The little plastic bit on the end of a shoelace has a name. It's called an ____.",
+      "truth": "aglet",
+      "accept": ["aiglet"],
+      "decoys": ["ankler", "endlet", "oopsie", "itlet"],
+      "note": "It comes from an old French word for a needle."
+    },
+    {
+      "id": "fc-petrichor",
+      "category": "Words",
+      "prompt": "There's a word for the lovely smell when rain falls on dry ground. It is ____.",
+      "truth": "petrichor",
+      "accept": ["petricor"],
+      "decoys": ["dampness", "pluvio", "soggle", "moistery"],
+      "note": "Two Australian scientists came up with it in 1964."
+    },
+    {
+      "id": "fc-overmorrow",
+      "category": "Words",
+      "prompt": "English once had a single word for 'the day after tomorrow'. It was ____.",
+      "truth": "overmorrow",
+      "accept": ["over-morrow"],
+      "decoys": ["nextmorrow", "twomorrow", "laterday", "procrastinate"],
+      "note": "The Germans still have theirs. It's 'übermorgen'."
+    },
+    {
+      "id": "fc-achoo",
+      "category": "The Human Body",
+      "prompt": "Some people sneeze whenever they look at bright light. Doctors gave it a long name, just so that its initials would spell ____.",
+      "truth": "ACHOO",
+      "accept": ["achoo syndrome", "a-choo"],
+      "decoys": ["SNOT", "BLESS YOU", "TISSUE", "WHEEE"],
+      "note": "The A stands for autosomal, and it gets worse from there."
+    },
+    {
+      "id": "fc-muscle-mouse",
+      "category": "Words",
+      "prompt": "The word 'muscle' comes from a Latin word that means ____.",
+      "truth": "little mouse",
+      "accept": ["small mouse", "tiny mouse", "mouse"],
+      "decoys": ["big liar", "strong bean", "meat pillow", "angry fish"],
+      "note": "The Romans thought that a flexed arm looked like a mouse running about under the skin."
+    },
+    {
+      "id": "fc-avocado-word",
+      "category": "Words",
+      "prompt": "The word 'avocado' goes back to an Aztec word that was also used as slang for ____.",
+      "truth": "testicles",
+      "accept": ["testicle", "balls", "testes"],
+      "decoys": ["grandmothers", "bald men", "politicians", "hangovers"],
+      "note": "You'll never look at a pair of them the same way again."
+    },
+    {
+      "id": "fc-omg-churchill",
+      "category": "Words",
+      "prompt": "The oldest known use of 'O.M.G.' is in a letter from 1917, written by an admiral to ____.",
+      "truth": "Winston Churchill",
+      "accept": ["churchill"],
+      "decoys": ["his cat", "the Pope", "Queen Victoria", "the enemy"],
+      "note": "He even spelled it out: Oh! My God!"
+    },
+    {
+      "id": "fc-vaseline",
+      "category": "Inventions",
+      "prompt": "The man who invented Vaseline lived to be 96. He believed in it so much that every day he ____.",
+      "truth": "ate a spoonful",
+      "accept": ["ate some", "ate a spoonful of it", "ate it", "swallowed a spoonful"],
+      "decoys": ["bathed in it", "combed his hair with it", "fed it to his horse", "brushed his teeth with it"],
+      "note": "Please leave yours in the bathroom."
+    },
+    {
+      "id": "fc-listerine",
+      "category": "Brand Secrets",
+      "prompt": "Before it was sold for bad breath, Listerine was used for cleaning ____.",
+      "truth": "floors",
+      "accept": ["the floor", "floor", "wounds", "surgical instruments"],
+      "decoys": ["chimneys", "horses", "wedding rings", "windows"],
+      "note": "It started out as a surgical antiseptic in 1879."
+    },
+    {
+      "id": "fc-heels-men",
+      "category": "History",
+      "prompt": "High heels were made popular in Europe in the 1600s by ____.",
+      "truth": "men",
+      "accept": ["male nobles", "men on horseback", "noblemen"],
+      "decoys": ["short nuns", "stilt walkers", "cheese makers", "burglars"],
+      "note": "They came from Persia, where riders wore them to stay in their stirrups."
+    },
+    {
+      "id": "fc-treadmill",
+      "category": "Inventions",
+      "prompt": "The treadmill was invented in 1818 as a way to deal with ____.",
+      "truth": "prisoners",
+      "accept": ["criminals", "prison inmates", "inmates", "lazy prisoners"],
+      "decoys": ["lazy horses", "January", "restless children", "the king's belly"],
+      "note": "They climbed for hours a day, and it ground flour or pumped water. So nothing has changed."
+    },
+    {
+      "id": "fc-cart-actors",
+      "category": "Inventions",
+      "prompt": "When the shopping cart was invented in 1937, nobody would use one, so the store owner hired ____ to push them around.",
+      "truth": "fake shoppers",
+      "accept": ["models", "actors", "people", "fake customers"],
+      "decoys": ["circus elephants", "his nephews", "monkeys", "boy scouts"],
+      "note": "Men thought that they looked weak, and women said that they had pushed enough strollers."
+    },
+    {
+      "id": "fc-hollywoodland",
+      "category": "Movies",
+      "prompt": "When the Hollywood sign first went up in 1923, it was an ad for new houses, and it said ____.",
+      "truth": "Hollywoodland",
+      "accept": ["hollywood land"],
+      "decoys": ["Hollywooded", "Honk Honk", "Hollywood Homes", "Actors Wanted"],
+      "note": "The last four letters came down in 1949."
+    },
+    {
+      "id": "fc-nike-swoosh",
+      "category": "Brand Secrets",
+      "prompt": "In 1971, a college student designed the Nike swoosh, and she was paid ____ for it.",
+      "truth": "$35",
+      "accept": ["35 dollars", "thirty-five dollars", "35"],
+      "decoys": ["in sneakers", "$10,000", "nothing", "one cookie"],
+      "note": "Years later, the company thanked her with stock and a gold swoosh ring."
+    },
+    {
+      "id": "fc-pepsi-subs",
+      "category": "Brand Secrets",
+      "prompt": "In 1989, the Soviet Union paid for its Pepsi partly with a fleet of old ____.",
+      "truth": "submarines",
+      "accept": ["warships", "navy ships", "ships", "subs"],
+      "decoys": ["ice cream trucks", "tanks", "ballet dancers", "school buses"],
+      "note": "They were sold for scrap, but for a moment Pepsi had one of the bigger navies in the world."
+    },
+    {
+      "id": "fc-taco-mir",
+      "category": "Brand Secrets",
+      "prompt": "In 2001, Taco Bell floated a target in the ocean and promised everybody a free taco if it was hit by ____.",
+      "truth": "a space station",
+      "accept": ["the mir space station", "mir", "space station"],
+      "decoys": ["a whale", "lightning", "a cruise ship", "the Pope"],
+      "note": "It was Russia's old space station, Mir, coming down. It missed."
+    },
+    {
+      "id": "fc-spaghetti-trees",
+      "category": "History",
+      "prompt": "On April Fools' Day in 1957, the BBC convinced much of Britain that ____ grows on trees.",
+      "truth": "spaghetti",
+      "accept": ["pasta"],
+      "decoys": ["bacon", "money", "cheese", "yogurt"],
+      "note": "Viewers called in to ask how to grow their own."
+    },
+    {
+      "id": "fc-left-whopper",
+      "category": "Brand Secrets",
+      "prompt": "On April 1, 1998, Burger King took out a newspaper ad for a new Whopper, designed specially for ____.",
+      "truth": "left-handed people",
+      "accept": ["lefties", "left handed people", "left handers", "left-handers"],
+      "decoys": ["dogs", "tall people", "divorced dads", "people in a hurry"],
+      "note": "Thousands went in and asked for one, and others asked for the old, right-handed kind."
+    },
+    {
+      "id": "fc-disney-size",
+      "category": "Disney & Pixar",
+      "prompt": "Walt Disney World in Florida is about as big as the whole city of ____.",
+      "truth": "San Francisco",
+      "decoys": ["Paris, Texas", "New Orleans", "Boise", "Atlantis"],
+      "note": "That's about 40 square miles."
+    },
+    {
+      "id": "fc-groening-family",
+      "category": "Cartoons",
+      "prompt": "When he made up 'The Simpsons', Matt Groening named most of them after ____.",
+      "truth": "his own family",
+      "accept": ["his family", "his parents and sisters", "family members", "his family members"],
+      "decoys": ["his ex-girlfriends", "his goldfish", "U.S. presidents", "his lawyers"],
+      "note": "His parents are Homer and Margaret, and his sisters are Lisa and Maggie."
+    },
+    {
+      "id": "fc-lightsaber",
+      "category": "Movies",
+      "prompt": "The hum of a lightsaber was made by mixing the buzz of an old TV with the sound of ____.",
+      "truth": "a film projector",
+      "accept": ["a movie projector", "a projector", "film projector", "projector"],
+      "decoys": ["a refrigerator", "an angry wasp", "a humming monk", "an electric razor"],
+      "note": "The sound designer found it by accident, when he walked past a TV with a broken microphone cable."
+    },
+    {
+      "id": "fc-moment",
+      "category": "Words",
+      "prompt": "In the Middle Ages, a 'moment' was an exact length of time. It lasted ____.",
+      "truth": "90 seconds",
+      "accept": ["ninety seconds", "a minute and a half", "1.5 minutes", "one and a half minutes"],
+      "decoys": ["one breath", "11 minutes", "the length of a prayer", "a chicken's lap of the yard"],
+      "note": "There were forty of them in every hour."
+    },
+    {
+      "id": "fc-hydrox",
+      "category": "Food",
+      "prompt": "Oreos weren't the original chocolate sandwich cookie. They came out four years after a very similar one called ____.",
+      "truth": "Hydrox",
+      "decoys": ["Dunkers", "Zoreo", "Blackouts", "Moonwich"],
+      "note": "Everybody thought that they were the copycat."
+    },
+    {
+      "id": "fc-band-aid",
+      "category": "Inventions",
+      "prompt": "The Band-Aid was invented in 1920 by a man whose ____ kept cutting herself in the kitchen.",
+      "truth": "wife",
+      "accept": ["new wife"],
+      "decoys": ["cat", "boss", "grandmother", "assistant"],
+      "note": "Sales were slow, until the company gave them to the Boy Scouts for free."
+    },
+    {
+      "id": "fc-diamond-rain",
+      "category": "Space",
+      "prompt": "Scientists think that deep inside Neptune and Uranus, it may be raining ____.",
+      "truth": "diamonds",
+      "accept": ["diamond"],
+      "decoys": ["gasoline", "frogs", "soup", "glass"],
+      "note": "The pressure squeezes the carbon until it turns solid and sinks."
+    }
+  ]
+}

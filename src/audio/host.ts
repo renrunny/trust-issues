@@ -79,7 +79,10 @@ function pick(view: ClientView, key: LineKey, turn = view.progress.question): st
 function introLine(view: ClientView, intro: IntroView): string {
   // A short show can save Fib for last, and then it still needs explaining.
   if (intro.final && intro.kind === "fib" && !intro.first) return pick(view, "intro.fib.final");
-  if (intro.kind === "dilemma") return pick(view, `intro.dilemma.${intro.sub as "pot" | "unique" | "rob"}`);
+  if (intro.kind === "dilemma") {
+    const sub = intro.sub as "pot" | "unique" | "rob";
+    return pick(view, intro.first ? `intro.dilemma.${sub}.first` : `intro.dilemma.${sub}`);
+  }
   if (intro.kind === "board") return "";
   return pick(view, intro.first ? `intro.${intro.kind}.first` : `intro.${intro.kind}`);
 }
@@ -94,6 +97,8 @@ export interface Landings {
   faceName: number;
   doorResult: number;
   drumRoll: number;
+  boomBill: number;
+  hideOpen: number;
 }
 
 function beatLine(view: ClientView, beat: Beat, T: Landings): HostLine | null {
@@ -147,6 +152,16 @@ function beatLine(view: ClientView, beat: Beat, T: Landings): HostLine | null {
       if (beat.stayed.length === 0) return { text: pick(view, "doors.empty"), at: 0.5 };
       if (beat.alarm) return { text: pick(view, "doors.alarm", view.seq), at: T.doorResult + 0.3, mood: "shock", reading: "lie" };
       return { text: pick(view, beat.over ? "doors.last" : "doors.clear", view.seq), at: T.doorResult + 0.2, mood: "happy", reading: "truth" };
+    case "hotBoom":
+      return { text: pick(view, "hot.boom", view.seq), at: T.boomBill, mood: "shock", reading: "lie" };
+    case "hideSearch":
+      return { text: pick(view, beat.found.length ? "hide.found" : "hide.empty", beat.no), at: T.hideOpen + 0.3, mood: beat.found.length ? "point" : "sly", reading: beat.found.length ? "truth" : "lie" };
+    case "hideSafe":
+      return { text: pick(view, beat.safe.length ? "hide.safe" : "hide.none"), at: 0.3, mood: beat.safe.length ? "happy" : "sad" };
+    case "giftOpen":
+      return { text: pick(view, "gift.open"), at: 0.2, mood: "sly" };
+    case "giftBest":
+      return { text: pick(view, "gift.best"), at: 0.4, mood: "happy", reading: "lie" };
     case "sortResult":
       return { text: pick(view, "sortResult"), at: 0.2 };
     case "sortTricky":
@@ -215,6 +230,12 @@ export function lineFor(view: ClientView, landings: Landings): HostLine | null {
           return { text: pick(view, `doors.${r.door + 1}` as LineKey), at: 0.3, mood: "sly" };
         case "sort":
           return { text: pick(view, "sort.go"), at: 0.2, mood: "win" };
+        case "hot":
+          return { text: pick(view, "hot.go", r.lot), at: 0.2, mood: "shock" };
+        case "hide":
+          return { text: pick(view, r.step === "hide" ? "hide.hide" : "hide.seek"), at: 0.4, mood: "sly" };
+        case "gift":
+          return { text: pick(view, r.step === "pitch" ? "gift.pitch" : "gift.take"), at: 0.4, mood: "sly" };
       }
     }
   }

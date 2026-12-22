@@ -6,7 +6,7 @@
  */
 
 import { z } from "zod";
-import { LIE_MAX, SORT_COUNT } from "./constants";
+import { LIE_MAX, PITCH_MAX, SORT_COUNT } from "./constants";
 
 const id = z.string().regex(/^[a-z0-9][a-z0-9-]*$/, "ids use lowercase letters, digits and dashes");
 const short = (max: number) => z.string().trim().min(1).max(max);
@@ -80,6 +80,13 @@ export const SortSchema = z.object({
     .min(SORT_COUNT + 4, `a sorting deck needs at least ${SORT_COUNT + 4} things in it`),
 });
 
+export const GiftSchema = z.object({
+  id,
+  name: short(44),
+  emoji: short(8),
+  good: z.boolean(),
+});
+
 export const PackSchema = z.object({
   pack: z.object({
     id,
@@ -94,6 +101,8 @@ export const PackSchema = z.object({
   memos: z.array(MemoSchema).optional(),
   faces: z.array(FaceSchema).optional(),
   sorts: z.array(SortSchema).optional(),
+  gifts: z.array(GiftSchema).optional(),
+  pitches: z.array(short(PITCH_MAX)).optional(),
 });
 
 export type Pack = z.infer<typeof PackSchema>;

@@ -18,7 +18,23 @@
       "Wicked. Bright. Won't last the evening.",
       "Stool Pigeon. [whispers] Everybody, watch what you say.",
       "Glazey. Sweet. And there's a hole in your story.",
-      "The Big Cheese. [sarcastic] Oh good. Management."
+      "The Big Cheese. [sarcastic] Oh good. Management.",
+      "Red Herring. [suspicious] Far too obvious. Or is it?",
+      "Cat Burglar. [deadpan] I'm sure the mask is just fashion.",
+      "Mugshot. [sighs] Somebody's been here before.",
+      "Squid Pro Quo. [mischievously] And what's this going to cost me?",
+      "Loan Shark. Lovely smile. [whispers] Read the small print.",
+      "Sitting Duck. [sighs] Oh, this won't take long.",
+      "Hissy Fit. Temper, temper.",
+      "Bad Apple. There's always one.",
+      "Banana Split. [deadpan] Leaving already?",
+      "Cry Baby. So many layers. Not one of them honest.",
+      "Common Tater. [sighs] Wonderful. Opinions.",
+      "Count Down. [deadpan] Tick. Tock.",
+      "Miss Fortune. I suppose you saw this coming.",
+      "Cold Shoulder. [deadpan] Frosty. I like you.",
+      "Dicey. And how lucky are we feeling?",
+      "Paige Turner. [mischievously] I can read you like a book."
     ],
     "doomed": "{alias}. [deadpan] Doomed. My condolences.",
     "leads": "{alias} is in front. [mischievously] Somebody do something about that.",
@@ -63,15 +79,18 @@
       "Trust Fall. You'll see the category, and nothing else. Bet on the player whose brain you'd borrow. Then you all answer. If they're right, you get paid."
     ],
     "intro.trust": ["Trust Fall. Whose brain would you borrow?", "Pick a brain. [deadpan] Slim pickings, I know."],
-    "intro.dilemma.pot": [
+    "intro.dilemma.pot.first": [
       "The Pot. Share, and everybody eats. Snatch, and you eat better. But if too many of you snatch, it all collapses. [mischievously] No pressure."
     ],
-    "intro.dilemma.unique": [
+    "intro.dilemma.pot": ["The Pot is back. So are you people. [sighs] Share, or snatch.", "The Pot. [deadpan] I believe in you. I really don't."],
+    "intro.dilemma.unique.first": [
       "Lone Wolf. Pick a number. High numbers pay more, but only if nobody else picked yours. So. What are they thinking?"
     ],
-    "intro.dilemma.rob": [
+    "intro.dilemma.unique": ["Lone Wolf. One number each. Be greedy, or be alone.", "Lone Wolf. Pick a number nobody else would. [whispers] They're thinking the same."],
+    "intro.dilemma.rob.first": [
       "Pickpocket. Rob somebody, or stay home with the safe money. But if two of you rob the same person, the alarm goes off, and they get rich."
     ],
+    "intro.dilemma.rob": ["Pickpocket. Hands where I can see them.", "Pickpocket. [mischievously] Somebody in here looks rich."],
     "intro.memo.first": [
       "Wrong Memo. You all answer the same question. Except one of you, who got a different one, and doesn't know it. Find the odd one out. Accuse loudly."
     ],
@@ -88,6 +107,18 @@
       "Sort Yourself Out. Two piles, sixteen things, half a minute. Right ones pay. Wrong ones cost. Don't think. [deadpan] That should come naturally."
     ],
     "intro.sort": ["Two piles. Half a minute. Fingers ready.", "Sort Yourself Out. If only it were that easy."],
+    "intro.hot.first": [
+      "Hot Goods. There's one parcel, and it pays you to hold it. More with every second. [mischievously] It also explodes. So throw it at somebody you love."
+    ],
+    "intro.hot": ["Hot Goods. Hold it. Love it. Get rid of it.", "The parcel's back. [deadpan] It missed you."],
+    "intro.hide.first": [
+      "Hide and Sneak. Pick somewhere to hide. Then tell the room where you are. [deadpan] I didn't say tell the truth. After that, we come looking."
+    ],
+    "intro.hide": ["Hide and Sneak. Somebody check the fridge.", "Time to hide. And time to lie about it."],
+    "intro.gift.first": [
+      "White Lie Elephant. Everybody gets a box. Some hold treasure. Some hold junk. You can't keep yours, so say something about it. Then take somebody else's."
+    ],
+    "intro.gift": ["Presents! [deadpan] Lower your expectations.", "White Lie Elephant. It's the thought that counts. [whispers] The thought was greed."],
 
     "fib.pick": [
       "One of these is true. The rest are your fault.",
@@ -105,6 +136,11 @@
     "doors.4": ["Door four. [whispers] Can you hear footsteps?"],
     "doors.5": ["The last door. The big one. [mischievously] Go on, then."],
     "sort.go": ["[excited] Go, go, go!"],
+    "hot.go": ["It's live! Somebody take it.", "Here comes another one. Catch.", "And again. [mischievously] You know what to do."],
+    "hide.hide": ["Off you go. I'm not looking. [whispers] I'm looking.", "Hide. And do something about your face."],
+    "hide.seek": ["Everyone's told you where they are. [deadpan] How helpful. Where do we look?", "So. Which of them is telling the truth?"],
+    "gift.pitch": ["Look inside. [whispers] Oh dear. Now. What are you going to tell them?", "Have a look. Then sell it."],
+    "gift.take": ["Take one. [deadpan] Not your own. We've met you.", "Somebody in here has something good. Somebody else has a sock."],
     "hurry": ["Ten seconds.", "Ten seconds. Any answer will do.", "Ten seconds! Stop polishing it."],
 
     "fibLie.many": ["[laughs] Oh, you fell for that.", "A lie. And you loved it.", "Shameful. Beautiful, but shameful."],
@@ -126,6 +162,13 @@
     "doors.clear": ["Nothing. All clear.", "Silence. [whispers] Profitable silence."],
     "doors.last": ["You did it! The whole vault. I'm calling a lawyer."],
     "doors.empty": ["You all ran. Cowards. [deadpan] Sensible cowards."],
+    "hot.boom": ["[deadpan] And there it goes.", "Oh dear. [laughs] Was that yours?", "That's going to leave a mark."],
+    "hide.found": ["[excited] There you are!", "Found you. [deadpan] Shocking hiding."],
+    "hide.empty": ["Nobody. [mischievously] Somebody sold you that one.", "Empty. You were so sure."],
+    "hide.safe": ["And the ones you never found. Come on out."],
+    "hide.none": ["Every single one of you, found. [sighs] Dreadful."],
+    "gift.open": ["Open them up. [mischievously] Slowly."],
+    "gift.best": ["The finest piece of selling I've seen all night."],
     "sortResult": ["Fingers off. Let's see the damage."],
     "sortTricky": ["These are the ones that got you."],
     "scores": ["Let's see what that did.", "The scores. Brace yourselves.", "And here's the damage."],

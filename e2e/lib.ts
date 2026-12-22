@@ -153,6 +153,11 @@ export async function drive(
       if (res.status !== 200) throw new Error(`host ${move.type} failed: ${res.status} ${JSON.stringify(res.body)}`);
       continue;
     }
+    if (view.fuse) {
+      // The parcel burns in real time. Throw it about at a human pace and keep asking whether it has gone off.
+      await new Promise((r) => setTimeout(r, 300));
+      await client.act(room.code, host, { type: "tick", seq: view.seq });
+    }
     const sent = await answer(client, room, room.seats, opts.rand);
     if (sent === 0) {
       // Nobody has anything to do: the step must be ending on its clock. Skip it.

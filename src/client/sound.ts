@@ -50,7 +50,15 @@ export type Cue =
   /** Got away with it. */
   | "safe"
   /** Did not. */
-  | "alarm";
+  | "alarm"
+  /** The parcel goes off. */
+  | "boom"
+  /** The parcel changes hands. */
+  | "toss"
+  /** Someone changed character in the lobby. */
+  | "pop"
+  /** The studio card. */
+  | "ident";
 
 type Ctx = AudioContext;
 
@@ -251,6 +259,19 @@ const CUES: Record<Cue, (c: Ctx, out: AudioNode) => void> = {
       tone(c, o, { f: 620, at: i * 0.32, len: 0.16, type: "square", gain: 0.16, to: 940 });
       tone(c, o, { f: 940, at: i * 0.32 + 0.16, len: 0.16, type: "square", gain: 0.16, to: 620 });
     }
+  },
+  boom: (c, o) => {
+    noise(c, o, 0, 0.9, 0.6, 180);
+    noise(c, o, 0, 0.25, 0.35, 1400);
+    tone(c, o, { f: 150, len: 0.8, type: "sine", gain: 0.5, to: 34 });
+  },
+  toss: (c, o) => tone(c, o, { f: 320, len: 0.16, type: "sine", gain: 0.2, to: 760 }),
+  pop: (c, o) => tone(c, o, { f: 420, len: 0.08, type: "sine", gain: 0.24, to: 980 }),
+  ident: (c, o) => {
+    tone(c, o, { f: 180, len: 0.24, type: "sine", gain: 0.24, to: 420 });
+    tone(c, o, { f: 220, at: 0.45, len: 0.24, type: "sine", gain: 0.24, to: 520 });
+    [0, 4, 7, 12].forEach((s) => tone(c, o, { f: semis(s), at: 1.05, len: 0.9, type: "triangle", gain: 0.13 }));
+    tone(c, o, { f: semis(24), at: 1.25, len: 0.7, type: "sine", gain: 0.16 });
   },
   winner: (c, o) => {
     const melody = [0, 0, 0, 4, 7, 4, 7, 12];

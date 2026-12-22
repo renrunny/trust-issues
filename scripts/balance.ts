@@ -14,6 +14,9 @@
  * brain. "snatch" always backstabs. "nolie" never writes a lie. "stayer" always
  * opens one more door and "runner" always leaves at the first. "masher" hits
  * the same pile every time in the sorting race, and "sorter" gets 85% right.
+ * "clutcher" never lets go of a parcel and "flincher" throws it on at once,
+ * where everyone else holds on for a few seconds. "honest" always says where it
+ * is hiding, and "fibber" never does.
  *
  *   npm run balance -- 200 1/4     (the first quarter of the lines, to run four at once)
  */
@@ -26,7 +29,7 @@ import { PACKS } from "../content/packs.generated";
 import { hostMove, makePick, playerMove } from "../tests/bot";
 
 const content = mergePacks(PACKS as never);
-type Strat = "random" | "abstain" | "skilled" | "selfbet" | "snatch" | "nolie" | "truthonly" | "stayer" | "runner" | "masher" | "sorter";
+type Strat = "random" | "abstain" | "skilled" | "selfbet" | "snatch" | "nolie" | "truthonly" | "stayer" | "runner" | "masher" | "sorter" | "clutcher" | "flincher" | "honest" | "fibber";
 
 function move(strat: Strat, view: ClientView, s: GameState, id: PlayerId, rand: () => number): Action | null {
   const pick = makePick(rand);
@@ -49,6 +52,10 @@ function move(strat: Strat, view: ClientView, s: GameState, id: PlayerId, rand: 
     const done = r.answers[id] ?? [];
     return { ...base, answers: base.answers.map((_, i) => done[i] ?? (rand() < 0.85 ? r.q.items[i].side : 1 - r.q.items[i].side)) };
   }
+  // Half a second passes per lap, so this is a mean hold of about three seconds.
+  if (base.type === "throw" && (strat === "clutcher" || (strat !== "flincher" && rand() > 0.16))) return null;
+  if (base.type === "hide" && strat === "honest") return { ...base, say: base.at };
+  if (base.type === "hide" && strat === "fibber" && base.say === base.at) return { ...base, say: (base.at + 1 + Math.floor(rand() * 5)) % 6 };
   if (strat === "selfbet" && base.type === "trust") return { ...base, target: id };
   if (strat === "snatch" && base.type === "dilemma" && r?.kind === "dilemma") {
     if (r.sub === "pot") return { ...base, choice: "snatch" };
@@ -99,7 +106,7 @@ function play(strats: Strat[], length: "short" | "full", seed: number) {
         const m = move(strats[i], v, s, ids[i], rng);
         if (m && apply({ kind: "player", id: ids[i] }, m)) any = true;
       }
-      if (!any) {
+      if (!any && !(hv.fuse && s.deadline !== null && now < s.deadline)) {
         if (s.deadline === null) throw new Error("no deadline " + s.stage + " " + s.round?.kind + " " + s.round?.step);
         now = s.deadline + 1;
         apply({ kind: "host" }, { type: "tick", seq: s.seq });
@@ -173,6 +180,10 @@ const R = (n: number): Strat[] => new Array(n).fill("random");
 study("everyone random", R(3), "short");
 study("everyone random", R(5), "short");
 study("everyone random", R(5), "full");
+study("everyone random", R(4), "full");
+study("seat 1 always says where it is hiding", ["honest", ...R(3)], "full");
+study("seat 1 never says where it is hiding", ["fibber", ...R(3)], "full");
+study("seat 1 never lets go of a parcel", ["clutcher", ...R(3)], "full");
 study("everyone random", R(8), "full");
 study("everyone random", R(10), "full");
 study("seat 1 never answers", ["abstain", ...R(4)], "full");
@@ -183,6 +194,10 @@ study("seat 1 always opens one more door", ["stayer", ...R(4)], "full");
 study("seat 1 always runs at the first door", ["runner", ...R(4)], "full");
 study("seat 1 mashes one pile in the race", ["masher", ...R(4)], "full");
 study("seat 1 sorts well", ["sorter", ...R(4)], "full");
+study("seat 1 never lets go of a parcel", ["clutcher", ...R(4)], "full");
+study("seat 1 throws every parcel straight on", ["flincher", ...R(4)], "full");
+study("seat 1 always says where it is hiding", ["honest", ...R(4)], "full");
+study("seat 1 never says where it is hiding", ["fibber", ...R(4)], "full");
 study("everyone always backstabs", new Array(5).fill("snatch"), "full");
 study("seat 1 is good at spotting the truth", ["truthonly", ...R(4)], "full");
 study("seat 1 is good at everything", ["skilled", ...R(4)], "full");

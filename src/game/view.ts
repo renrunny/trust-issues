@@ -12,10 +12,10 @@
  */
 
 import { PRESENCE_MS } from "./constants";
-import { finishedInput } from "./engine";
+import { finishedInput, hotTargets, newTo } from "./engine";
 import { scoreRanks } from "./finale";
-import { isAuto, stylesOf } from "./pacing";
-import { playlistContentIds } from "./playlist";
+import { explains, howtoKey, isAuto, stylesOf } from "./pacing";
+import { hideSearches } from "./scoring";
 import type {
   Beat,
   ClientView,
@@ -39,6 +39,9 @@ const ROUND_TITLES: Record<string, string> = {
   face: "Straight Face",
   doors: "One More Door",
   sort: "Sort Yourself Out",
+  hot: "Hot Goods",
+  hide: "Hide and Sneak",
+  gift: "White Lie Elephant",
 };
 
 function introFor(s: GameState): IntroView | null {
@@ -49,6 +52,8 @@ function introFor(s: GameState): IntroView | null {
   }
   if (s.stage !== "intro" || item.kind === "board") return null;
   const r = s.round;
+  const key = howtoKey(item);
+  const learners = newTo(s, key);
   const title =
     item.kind === "dilemma" ? ROUND_TITLES[`dilemma:${item.sub}`] : item.kind === "fib" && item.final ? "The Final Fib" : ROUND_TITLES[item.kind];
   return {
@@ -57,19 +62,22 @@ function introFor(s: GameState): IntroView | null {
     title,
     mult: item.mult,
     act: item.act,
-    first: !s.introsSeen.includes(item.kind),
+    first: learners.length > 0,
+    key,
+    newTo: learners,
+    ready: (s.ready ?? []).filter((id) => learners.includes(id)),
     final: s.index === s.playlist.length - 1,
     param: r?.kind === "dilemma" ? r.param : undefined,
     topic: item.kind === "sort" ? item.q.title : undefined,
   };
 }
 
-function roundFor(s: GameState, meId: PlayerId | null): RoundView | null {
+function roundFor(s: GameState, meId: PlayerId | null, awake: (id: PlayerId) => boolean): RoundView | null {
   const r = s.round;
   if (s.stage !== "play" || !r) return null;
   // Some games go back to the phones between reveals (the Rat vote, guessing an
   // author, the next door). What has already been shown stays on screen.
-  const midway = (r.kind === "fib" && r.step === "ratVote") || (r.kind === "face" && r.step === "guess") || r.kind === "doors";
+  const midway = (r.kind === "fib" && r.step === "ratVote") || (r.kind === "face" && r.step === "guess") || r.kind === "doors" || r.kind === "hot";
   const revealed: Beat[] = r.step === "reveal" || (midway && r.beats.length > 0) ? r.beats.slice(0, s.beat + 1) : [];
   const participant = meId !== null && r.participants.includes(meId);
   const common = {
@@ -220,19 +228,49 @@ function roundFor(s: GameState, meId: PlayerId | null): RoundView | null {
           : undefined,
       };
     }
+    case "hot":
+      // Everything about the parcel is public except the one thing that matters: how long is left.
+      return {
+        ...common,
+        kind: "hot",
+        step: r.step,
+        lot: r.lot,
+        holder: r.holder,
+        from: r.from,
+        burned: r.burned,
+        since: r.since,
+        passes: r.passes,
+        earned: { ...r.earned },
+        banked: { ...r.banked },
+        my: participant ? { targets: r.step === "hold" && r.holder === meId ? hotTargets(s, r, awake) : [] } : undefined,
+      };
+    case "hide":
+      return {
+        ...common,
+        kind: "hide",
+        step: r.step,
+        searches: hideSearches(r.participants.length),
+        says: r.step === "hide" ? undefined : { ...r.says },
+        my: participant ? { at: r.hides[meId!], say: r.says[meId!], seek: r.seeks[meId!] } : undefined,
+      };
+    case "gift": {
+      const box = participant ? r.gifts[meId!] : undefined;
+      return {
+        ...common,
+        kind: "gift",
+        step: r.step,
+        pitches: r.step === "pitch" ? undefined : { ...r.pitches },
+        my: box
+          ? {
+              gift: { name: box.name, emoji: box.emoji, good: box.good },
+              lines: r.lines[meId!] ?? [],
+              pitch: r.pitches[meId!],
+              take: r.takes[meId!],
+            }
+          : undefined,
+      };
+    }
   }
-}
-
-/**
- * Content ids the host screen may remember, so that the next game brings new
- * questions. The ids of the question on screen and of those still to come are
- * held back: many ids name their own answer ("fa-flamboyance"), and the host's
- * laptop is a client like any other.
- */
-function usedForHost(s: GameState): string[] {
-  if (s.stage === "lobby" || s.stage === "finale" || s.stage === "done") return s.used.slice();
-  const pending = new Set(playlistContentIds(s.playlist.slice(Math.max(0, s.index))));
-  return s.used.filter((id) => !pending.has(id));
 }
 
 export function buildView(
@@ -246,6 +284,8 @@ export function buildView(
   // The doomed are announced in the opening, so the badge appears from then on.
   const doomedKnown = s.stage !== "prophecy" && s.stage !== "lobby";
 
+  const awake = (id: PlayerId) => opts.now - (opts.presence[id] ?? 0) <= PRESENCE_MS;
+
   const players: PublicPlayer[] = s.players
     .filter((p) => !p.gone)
     .map((p) => ({
@@ -255,11 +295,15 @@ export function buildView(
       score: p.score,
       rank: ranks[p.id] ?? 0,
       role: p.role,
-      connected: opts.now - (opts.presence[p.id] ?? 0) <= PRESENCE_MS,
+      connected: awake(p.id),
       remote: p.remote,
       doomed: doomedKnown && !!s.prophecy?.doomed.includes(p.id),
       waiting: inGame && p.role === "player" && p.activeFrom > Math.max(0, s.index),
+      howto: p.howto !== false,
     }));
+
+  // The fuse in Hot Goods runs on the ordinary clock, which nobody may see.
+  const fuse = s.stage === "play" && s.round?.kind === "hot" && s.round.step === "hold";
 
   const questions = s.playlist.filter((it) => it.kind !== "board");
   const upTo = s.playlist.slice(0, Math.min(s.index, s.playlist.length - 1) + 1).filter((it) => it.kind !== "board").length;
@@ -272,7 +316,7 @@ export function buildView(
   if (s.stage === "opening" || s.stage === "finale") moreBeats = s.beat < s.stageBeats.length - 1;
   else if (s.stage === "play" && r && r.step === "reveal") {
     const last = r.beats[s.beat];
-    const backToPhones = last?.t === "ratAlert" || last?.t === "faceTop" || (last?.t === "doorsTurn" && !last.over);
+    const backToPhones = last?.t === "ratAlert" || last?.t === "faceTop" || ((last?.t === "doorsTurn" || last?.t === "hotBoom") && !last.over);
     moreBeats = s.beat < r.beats.length - 1 || backToPhones;
   }
 
@@ -282,9 +326,10 @@ export function buildView(
     seq: s.seq,
     stage: s.stage,
     now: opts.now,
-    deadline: s.deadline,
-    pausedLeft: s.pausedLeft,
-    settings: { ...s.settings, auto: isAuto(s.settings), styles: stylesOf(s.settings) },
+    deadline: fuse ? null : s.deadline,
+    pausedLeft: fuse && s.pausedLeft !== null ? 0 : s.pausedLeft,
+    ...(fuse ? { fuse: true } : {}),
+    settings: { ...s.settings, auto: isAuto(s.settings), styles: stylesOf(s.settings), howto: explains(s.settings) },
     players,
     progress: {
       question: upTo,
@@ -293,7 +338,7 @@ export function buildView(
       mult: item?.mult ?? 1,
     },
     intro: introFor(s),
-    round: roundFor(s, me?.id ?? null),
+    round: roundFor(s, me?.id ?? null, awake),
     beats,
     moreBeats,
     lineup:
@@ -312,9 +357,8 @@ export function buildView(
       viewer.kind === "host"
         ? { kind: "host", canDrive: true }
         : me
-          ? { kind: me.role === "audience" ? "audience" : "player", id: me.id, name: me.name, canDrive: me.remote }
+          ? { kind: me.role === "audience" ? "audience" : "player", id: me.id, name: me.name, canDrive: me.remote, knows: me.knows ?? [] }
           : { kind: "guest", canDrive: false },
-    used: viewer.kind === "host" ? usedForHost(s) : undefined,
     gameNo: s.gameNo,
   };
 }

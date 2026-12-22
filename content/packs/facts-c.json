@@ -1,0 +1,715 @@
+{
+  "pack": {
+    "id": "facts-c",
+    "name": "Stranger than fiction",
+    "description": "True facts about animals, history, food and famous people."
+  },
+  "fib": [
+    {
+      "id": "fc-sea-otters",
+      "category": "Animals",
+      "prompt": "Sea otters sometimes hold ____ while they sleep, so that they don't drift apart.",
+      "truth": "hands",
+      "accept": ["paws", "each other's hands", "each other's paws"],
+      "decoys": ["kelp hats", "a sleepy crab", "their breath", "grudges"],
+      "note": "A group of otters resting together on the water is called a raft."
+    },
+    {
+      "id": "fc-porcupines",
+      "category": "Animals",
+      "prompt": "A group of geese is a gaggle and a group of lions is a pride. A group of porcupines is called a ____.",
+      "truth": "prickle",
+      "decoys": ["poke", "panic", "bristle", "regret"],
+      "note": "Hedgehogs get a good one too. A group of them is an array."
+    },
+    {
+      "id": "fc-ferrets",
+      "category": "Animals",
+      "prompt": "A group of ferrets has an unexpectedly professional name. It is called a ____.",
+      "truth": "business",
+      "decoys": ["committee", "law firm", "merger", "union"],
+      "note": "Nobody has ever seen their paperwork."
+    },
+    {
+      "id": "fc-cow-friends",
+      "category": "Animals",
+      "prompt": "British researchers found that cows get measurably more stressed when they are separated from ____.",
+      "truth": "their best friends",
+      "accept": ["their best friend", "best friends", "best friend", "friends", "their friends"],
+      "decoys": ["their favorite fence", "the radio", "their mirror", "the farmer's dog"],
+      "note": "Their heart rates went down when their friends were back beside them."
+    },
+    {
+      "id": "fc-butterfly-feet",
+      "category": "Animals",
+      "prompt": "Butterflies find out what they are standing on by tasting it with their ____.",
+      "truth": "feet",
+      "accept": ["legs", "foot"],
+      "decoys": ["eyebrows", "knees", "wingtips", "elbows"],
+      "note": "A female drums on a leaf with her feet to check that it is good enough for her eggs."
+    },
+    {
+      "id": "fc-sloth-bathroom",
+      "category": "Animals",
+      "prompt": "Sloths do almost everything up in the trees. About once a week, they climb all the way down to ____.",
+      "truth": "poop",
+      "accept": ["go to the bathroom", "use the bathroom", "poo", "go poop"],
+      "decoys": ["check on the neighbors", "stretch", "steal eggs", "get their mail"],
+      "note": "It can take them a month to digest one meal, so there is no rush."
+    },
+    {
+      "id": "fc-crow-faces",
+      "category": "Animals",
+      "prompt": "Researchers in Seattle put on rubber masks to prove that crows can hold a grudge for years, because they remember human ____.",
+      "truth": "faces",
+      "accept": ["face"],
+      "decoys": ["perfume", "handwriting", "bald spots", "phone numbers"],
+      "note": "The crows went on scolding one caveman mask for well over a decade."
+    },
+    {
+      "id": "fc-pigeon-art",
+      "category": "Animals",
+      "prompt": "In a famous 1995 experiment in Japan, pigeons learned to tell paintings by Monet from paintings by ____.",
+      "truth": "Picasso",
+      "accept": ["Pablo Picasso"],
+      "decoys": ["other pigeons", "Bob Ross", "toddlers", "Van Gogh"],
+      "note": "They could even do it with paintings that they had never seen before."
+    },
+    {
+      "id": "fc-cat-sweet",
+      "category": "Animals",
+      "prompt": "Cats have a broken gene, so unlike dogs and people, they cannot taste anything ____.",
+      "truth": "sweet",
+      "accept": ["sugary", "sweetness"],
+      "decoys": ["expired", "you paid extra for", "vegetarian", "on sale"],
+      "note": "Your cat isn't after the ice cream's sugar. It wants the fat."
+    },
+    {
+      "id": "fc-penguin-pebble",
+      "category": "Animals",
+      "prompt": "When a male gentoo penguin wants to win a female over, he brings her ____.",
+      "truth": "a pebble",
+      "accept": ["a stone", "a rock", "a small stone", "pebbles"],
+      "decoys": ["half a fish", "another penguin", "a snowball", "a poem"],
+      "note": "They are used to build the nest, and penguins happily steal them from each other."
+    },
+    {
+      "id": "fc-dolphin-names",
+      "category": "Animals",
+      "prompt": "Dolphins call out to each other with special whistles that scientists compare to human ____.",
+      "truth": "names",
+      "accept": ["a name", "first names"],
+      "decoys": ["car horns", "knock-knock jokes", "gossip", "ringtones"],
+      "note": "Each dolphin invents its own as a baby and answers when it hears it."
+    },
+    {
+      "id": "fc-lobster-pee",
+      "category": "Animals",
+      "prompt": "When two lobsters meet, they get to know each other by peeing out of their ____.",
+      "truth": "faces",
+      "accept": ["face", "heads", "head"],
+      "decoys": ["claws", "elbows", "tails", "antennae"],
+      "note": "The nozzles are just below their eyes."
+    },
+    {
+      "id": "fc-hippo-sweat",
+      "category": "Animals",
+      "prompt": "Hippos ooze a natural sunscreen that starts out clear and then turns ____.",
+      "truth": "red",
+      "accept": ["pink", "blood red"],
+      "decoys": ["glow-in-the-dark", "minty", "blue", "into cheese"],
+      "note": "People used to think that hippos sweated blood."
+    },
+    {
+      "id": "fc-reindeer-eyes",
+      "category": "Holidays",
+      "prompt": "Rudolph has the nose, but real reindeer have this trick: in winter, their eyes change color from gold to ____.",
+      "truth": "blue",
+      "accept": ["dark blue", "deep blue"],
+      "decoys": ["candy cane stripes", "bright red", "silver", "green"],
+      "note": "It helps them see in the long dark of the Arctic winter."
+    },
+    {
+      "id": "fc-koala-prints",
+      "category": "Animals",
+      "prompt": "Koalas have something so human that it could confuse a crime scene investigator. They have ____.",
+      "truth": "fingerprints",
+      "accept": ["finger prints"],
+      "decoys": ["dimples", "dentures", "earlobes", "tiny wallets"],
+      "note": "Even under a microscope, they look a lot like ours."
+    },
+    {
+      "id": "fc-dog-mayor",
+      "category": "Animals",
+      "prompt": "Since 1998, the small town of Rabbit Hash, Kentucky, has elected a long line of mayors, and every one of them has been a ____.",
+      "truth": "dog",
+      "decoys": ["rabbit", "retired clown", "man named Gary", "goat"],
+      "note": "One of them was a pit bull called Brynneth Pawltro."
+    },
+    {
+      "id": "fc-wojtek",
+      "category": "History",
+      "prompt": "During World War II, a Polish army unit officially enlisted a ____ called Wojtek, who learned to carry crates of ammunition.",
+      "truth": "bear",
+      "accept": ["brown bear"],
+      "decoys": ["donkey", "ostrich", "magician", "goose"],
+      "note": "He had a rank and a serial number, and retired to a zoo in Scotland."
+    },
+    {
+      "id": "fc-jurassic-raptor",
+      "category": "Movies",
+      "prompt": "The sound the velociraptors make to each other in 'Jurassic Park' is a recording of ____ mating.",
+      "truth": "tortoises",
+      "accept": ["turtles", "tortoise", "a tortoise"],
+      "decoys": ["walruses", "the camera crew", "geese", "camels"],
+      "note": "The sound designer has cheerfully admitted it in interviews."
+    },
+    {
+      "id": "fc-woodpecker",
+      "category": "Animals",
+      "prompt": "A woodpecker's tongue is so long that, when it isn't being used, it wraps around the bird's own ____.",
+      "truth": "skull",
+      "accept": ["brain", "head"],
+      "decoys": ["stomach", "neck", "branch", "fiancé"],
+      "note": "It may even help cushion all that hammering."
+    },
+    {
+      "id": "fc-shrimp-heart",
+      "category": "Animals",
+      "prompt": "A shrimp keeps its heart in a very strange place. It is in its ____.",
+      "truth": "head",
+      "decoys": ["tail", "back pocket", "left foot", "other shrimp"],
+      "note": "So for a shrimp, following your heart and using your head are the same thing."
+    },
+    {
+      "id": "fc-stolen-cheese",
+      "category": "Food",
+      "prompt": "According to a worldwide study of shoplifting, the most stolen food on Earth is ____.",
+      "truth": "cheese",
+      "decoys": ["bubble gum", "frozen shrimp", "baby food", "grapes"],
+      "note": "About four percent of it walks out without being paid for."
+    },
+    {
+      "id": "fc-roman-mouthwash",
+      "category": "History",
+      "prompt": "To whiten their teeth, some ancient Romans rinsed their mouths with ____.",
+      "truth": "urine",
+      "accept": ["pee", "human urine"],
+      "decoys": ["melted butter", "wet sand", "lion sweat", "gladiator soup"],
+      "note": "It contains ammonia, which really does work. Please don't."
+    },
+    {
+      "id": "fc-glenn-applesauce",
+      "category": "Space",
+      "prompt": "In 1962, John Glenn became the first American to eat a meal in space. It was a tube of ____.",
+      "truth": "applesauce",
+      "accept": ["apple sauce"],
+      "decoys": ["toothpaste, by mistake", "meatloaf", "peanut butter", "clam chowder"],
+      "note": "NASA wasn't completely sure that people could swallow up there."
+    },
+    {
+      "id": "fc-bubblegum-broccoli",
+      "category": "Food",
+      "prompt": "McDonald's has admitted that it once tried to get children to eat vegetables by inventing broccoli that tasted like ____.",
+      "truth": "bubble gum",
+      "accept": ["bubblegum"],
+      "decoys": ["french fries", "birthday cake", "the toy", "cola"],
+      "note": "The children who tested it were confused, and it never went on sale."
+    },
+    {
+      "id": "fc-mcdonalds-bbq",
+      "category": "Brand Secrets",
+      "prompt": "When the McDonald brothers opened their first restaurant in San Bernardino in 1940, it was famous for its ____.",
+      "truth": "barbecue",
+      "accept": ["bbq", "barbeque"],
+      "decoys": ["spaghetti", "salad bar", "fish tacos", "divorce lawyer"],
+      "note": "They closed it in 1948, fired the carhops and came back with a short menu of burgers."
+    },
+    {
+      "id": "fc-kipferl",
+      "category": "Food",
+      "prompt": "The croissant looks like the most French thing in the world, but its ancestor came from ____.",
+      "truth": "Austria",
+      "accept": ["Vienna"],
+      "decoys": ["Ohio", "Turkey", "Italy", "a dare"],
+      "note": "It was based on a crescent-shaped pastry called the kipferl."
+    },
+    {
+      "id": "fc-danish-vienna",
+      "category": "Food",
+      "prompt": "In Denmark, nobody calls a Danish a Danish. The Danish word for it means bread from ____.",
+      "truth": "Vienna",
+      "accept": ["vienna austria"],
+      "decoys": ["Sweden", "yesterday", "heaven", "Paris"],
+      "note": "It's called wienerbrod. Austrian bakers brought the recipe with them."
+    },
+    {
+      "id": "fc-carmine",
+      "category": "Food",
+      "prompt": "A bright red coloring called carmine, used in some candies, yogurts and lipsticks, is made from crushed ____.",
+      "truth": "insects",
+      "accept": ["bugs", "beetles", "cochineal", "cochineal insects", "cochineal bugs"],
+      "decoys": ["rubies", "radishes", "crayons", "lobster shells"],
+      "note": "It takes about 70,000 of them to make one pound."
+    },
+    {
+      "id": "fc-lollipop-horse",
+      "category": "Food",
+      "prompt": "George Smith, who trademarked the name 'Lolly Pop' for his candy, said that he got it from ____.",
+      "truth": "a racehorse",
+      "accept": ["a horse", "race horse", "racehorse"],
+      "decoys": ["his ex-wife", "a sneeze", "a talking parrot", "his dentist"],
+      "note": "Lolly Pop was running at the time, and George was a fan."
+    },
+    {
+      "id": "fc-space-potato",
+      "category": "Space",
+      "prompt": "In 1995, astronauts on the space shuttle grew the first vegetable in space. It was a ____.",
+      "truth": "potato",
+      "accept": ["potatoes"],
+      "decoys": ["radish", "head of lettuce", "pea", "very confused carrot"],
+      "note": "NASA hoped that it could one day feed people on long journeys."
+    },
+    {
+      "id": "fc-sanders-babies",
+      "category": "Food",
+      "prompt": "Before he sold fried chicken, Colonel Sanders was a ferry operator, a tire salesman and, by his own account, an amateur who delivered ____.",
+      "truth": "babies",
+      "accept": ["a baby"],
+      "decoys": ["telegrams", "bad news", "pianos", "love letters"],
+      "note": "There was no doctor nearby, he wrote, and somebody had to."
+    },
+    {
+      "id": "fc-tomato-court",
+      "category": "Food",
+      "prompt": "In 1893, the United States Supreme Court had to decide whether the ____ is a fruit or a vegetable.",
+      "truth": "tomato",
+      "accept": ["tomatoes"],
+      "decoys": ["pickle", "pumpkin", "hot dog", "avocado"],
+      "note": "They ruled that it is a vegetable, because it goes with dinner and not with dessert."
+    },
+    {
+      "id": "fc-molasses",
+      "category": "History",
+      "prompt": "In January 1919, a giant wave of ____ burst out of a tank and tore through a Boston neighborhood at about 35 miles an hour.",
+      "truth": "molasses",
+      "decoys": ["beer", "clam chowder", "pancake batter", "lobsters"],
+      "note": "On hot days, people said they could smell it for decades afterwards."
+    },
+    {
+      "id": "fc-dancing-plague",
+      "category": "History",
+      "prompt": "In 1518, in the city of Strasbourg, a woman started ____ in the street. Within weeks, hundreds of people had joined in and couldn't stop.",
+      "truth": "dancing",
+      "decoys": ["sneezing", "yodeling", "laughing", "walking backwards"],
+      "note": "The authorities hired musicians to help, which made it much worse."
+    },
+    {
+      "id": "fc-short-war",
+      "category": "History",
+      "prompt": "The shortest war in history was fought between Britain and Zanzibar in 1896. It was over in about ____.",
+      "truth": "38 minutes",
+      "accept": ["forty minutes", "40 minutes", "38 min", "45 minutes"],
+      "decoys": ["six hours", "one song", "a long weekend", "the time it takes to boil an egg"],
+      "note": "It started at nine in the morning, and everyone was done well before lunch."
+    },
+    {
+      "id": "fc-cleopatra",
+      "category": "History",
+      "prompt": "Cleopatra feels very ancient, but she lived closer in time to ____ than to the building of the Great Pyramid.",
+      "truth": "the Moon landing",
+      "accept": ["moon landing", "the first moon landing", "the moon landings"],
+      "decoys": ["her own mother", "the Stone Age", "the Trojan War", "the last woolly mammoth"],
+      "note": "The pyramid was already about 2,500 years old when she was born."
+    },
+    {
+      "id": "fc-oxford-aztec",
+      "category": "History",
+      "prompt": "Students were already being taught at Oxford University before the ____ Empire even existed.",
+      "truth": "Aztec",
+      "accept": ["aztecs", "the aztec"],
+      "decoys": ["Roman", "Evil", "Persian", "Galactic"],
+      "note": "Oxford was teaching by 1096. The Aztecs founded their capital in 1325."
+    },
+    {
+      "id": "fc-napoleon-rabbits",
+      "category": "History",
+      "prompt": "The story goes that in 1807, Napoleon was chased off a field and back into his carriage by a horde of hungry ____.",
+      "truth": "rabbits",
+      "accept": ["bunnies"],
+      "decoys": ["geese", "chefs", "goats", "tax collectors"],
+      "note": "They were for a hunt. They were tame, and they thought he was bringing lunch."
+    },
+    {
+      "id": "fc-caligula-horse",
+      "category": "History",
+      "prompt": "Ancient historians wrote that the Roman emperor Caligula planned to give one of the top jobs in government to his ____.",
+      "truth": "horse",
+      "decoys": ["barber", "mother-in-law", "reflection", "goldfish"],
+      "note": "The horse, Incitatus, is said to have had a marble stable and a jeweled collar."
+    },
+    {
+      "id": "fc-washington-whiskey",
+      "category": "History",
+      "prompt": "After he left office, George Washington ran one of the biggest ____ in America.",
+      "truth": "whiskey distilleries",
+      "accept": ["distilleries", "distillery", "whiskey distillery"],
+      "decoys": ["wig shops", "tooth museums", "pumpkin farms", "casinos"],
+      "note": "It made about 11,000 gallons in 1799."
+    },
+    {
+      "id": "fc-franklin-swim",
+      "category": "History",
+      "prompt": "Benjamin Franklin is in an international hall of fame that has nothing to do with electricity or money. It is for ____.",
+      "truth": "swimming",
+      "accept": ["swimmers"],
+      "decoys": ["kite flying", "bowling", "magic", "hair"],
+      "note": "He even invented a pair of wooden fins for his hands when he was a boy."
+    },
+    {
+      "id": "fc-jackson-parrot",
+      "category": "History",
+      "prompt": "At President Andrew Jackson's funeral in 1845, his pet parrot had to be taken out of the room because it wouldn't stop ____.",
+      "truth": "swearing",
+      "accept": ["cursing", "cussing"],
+      "decoys": ["laughing", "singing", "repeating the will", "biting the priest"],
+      "note": "Nobody had to ask who had taught it."
+    },
+    {
+      "id": "fc-alice-snake",
+      "category": "History",
+      "prompt": "Alice Roosevelt, the president's teenage daughter, liked to shock White House guests by pulling ____ out of her purse.",
+      "truth": "a snake",
+      "accept": ["snake", "pet snake", "her pet snake"],
+      "decoys": ["a cigar", "a live frog", "false teeth", "the president's mail"],
+      "note": "It was a garter snake, and its name was Emily Spinach."
+    },
+    {
+      "id": "fc-ford-cosmo",
+      "category": "History",
+      "prompt": "In 1942, long before he was president, Gerald Ford appeared in his navy uniform on the cover of ____.",
+      "truth": "Cosmopolitan",
+      "accept": ["cosmo", "cosmopolitan magazine"],
+      "decoys": ["a cereal box", "Mad magazine", "a romance novel", "Cat Fancy"],
+      "note": "He had been a model, and he had once shared the pages of Look magazine with his girlfriend."
+    },
+    {
+      "id": "fc-carter-ufo",
+      "category": "History",
+      "prompt": "In 1973, a few years before he became president, Jimmy Carter filled in an official report to say that he had seen ____.",
+      "truth": "a UFO",
+      "accept": ["ufo", "a flying saucer"],
+      "decoys": ["Bigfoot", "Elvis", "a ghost", "a peanut thief"],
+      "note": "He saw it over Leary, Georgia, along with about ten other people."
+    },
+    {
+      "id": "fc-holt-pool",
+      "category": "History",
+      "prompt": "In 1967, Australia's prime minister Harold Holt vanished while swimming in the sea. The city of Melbourne honored him with ____.",
+      "truth": "a swimming pool",
+      "accept": ["swimming pool", "a pool"],
+      "decoys": ["a lighthouse", "a shark tank", "a moment of splashing", "a rowboat"],
+      "note": "The Harold Holt Swim Centre is still open, and has lifeguards."
+    },
+    {
+      "id": "fc-egypt-eyebrows",
+      "category": "History",
+      "prompt": "According to an ancient Greek historian, when an Egyptian family's cat died, everyone in the house shaved off their ____.",
+      "truth": "eyebrows",
+      "accept": ["eye brows"],
+      "decoys": ["beards", "left leg", "mustaches", "other cat"],
+      "note": "If it was the dog, they shaved their whole bodies."
+    },
+    {
+      "id": "fc-fake-torch",
+      "category": "Sports",
+      "prompt": "In 1956, a student fooled the mayor of Sydney by handing him an Olympic torch made from a chair leg and burning ____.",
+      "truth": "underpants",
+      "accept": ["underwear", "a pair of underpants", "undies"],
+      "decoys": ["homework", "popcorn", "socks", "a wig"],
+      "note": "The mayor had started his speech before anybody noticed."
+    },
+    {
+      "id": "fc-marathon-car",
+      "category": "Sports",
+      "prompt": "The first man across the line in the 1904 Olympic marathon was soon disqualified, because he had done about eleven miles of it ____.",
+      "truth": "in a car",
+      "accept": ["by car", "in an automobile", "car", "in someone's car"],
+      "decoys": ["on a cow", "asleep", "in 1903", "in his brother's shoes"],
+      "note": "His ride broke down, so he got out and jogged the rest."
+    },
+    {
+      "id": "fc-picasso-suspect",
+      "category": "History",
+      "prompt": "When the 'Mona Lisa' was stolen in 1911, the Paris police brought in a now famous artist for questioning. It was ____.",
+      "truth": "Pablo Picasso",
+      "accept": ["picasso"],
+      "decoys": ["Vincent van Gogh", "Leonardo da Vinci", "Claude Monet", "a mime"],
+      "note": "It wasn't him. The thief had worked at the museum, and kept it in his apartment for two years."
+    },
+    {
+      "id": "fc-wooden-mouse",
+      "category": "Tech History",
+      "prompt": "The first computer mouse, built in 1964, had a body made of ____.",
+      "truth": "wood",
+      "decoys": ["cheese", "soap", "copper", "a real mouse"],
+      "note": "It had one button and rolled on two metal wheels."
+    },
+    {
+      "id": "fc-moth-bug",
+      "category": "Tech History",
+      "prompt": "In 1947, engineers looking for a computer fault taped the cause into their logbook as the 'first actual case of a bug.' It was a ____.",
+      "truth": "moth",
+      "accept": ["dead moth"],
+      "decoys": ["paper clip", "lost earring", "sandwich crumb", "cockroach"],
+      "note": "The page, insect and all, is now in a Smithsonian museum."
+    },
+    {
+      "id": "fc-nokia-paper",
+      "category": "Brand Secrets",
+      "prompt": "Long before it made phones, the company called Nokia started out in 1865 making ____.",
+      "truth": "paper",
+      "accept": ["wood pulp", "pulp", "toilet paper"],
+      "decoys": ["reindeer saddles", "vodka", "snowshoes", "pianos"],
+      "note": "It moved on to rubber boots and cables before it ever got to phones."
+    },
+    {
+      "id": "fc-samsung-fish",
+      "category": "Brand Secrets",
+      "prompt": "Before it made televisions and phones, Samsung began in 1938 as a small company selling ____.",
+      "truth": "dried fish",
+      "accept": ["noodles", "fish", "dried fish and noodles", "groceries"],
+      "decoys": ["umbrellas", "ping-pong balls", "false eyelashes", "bicycles"],
+      "note": "It also sold its own brand of noodles."
+    },
+    {
+      "id": "fc-lambo-tractor",
+      "category": "Brand Secrets",
+      "prompt": "Before he built sports cars, Ferruccio Lamborghini got rich making ____.",
+      "truth": "tractors",
+      "accept": ["tractor"],
+      "decoys": ["pasta machines", "tubas", "ice skates", "wedding dresses"],
+      "note": "The company still makes them, and some are painted as brightly as the cars."
+    },
+    {
+      "id": "fc-lego-name",
+      "category": "Toys",
+      "prompt": "The name LEGO comes from two Danish words, 'leg godt', which mean ____.",
+      "truth": "play well",
+      "decoys": ["step here", "tiny brick", "quiet children", "barefoot pain"],
+      "note": "The company later found out that it is also close to the Latin for 'I put together.'"
+    },
+    {
+      "id": "fc-hello-kitty",
+      "category": "Pop Culture",
+      "prompt": "In 2014, the company behind Hello Kitty surprised the whole world by explaining that she is not ____.",
+      "truth": "a cat",
+      "accept": ["cat", "a kitty", "a kitten"],
+      "decoys": ["happy", "from Japan", "a girl", "speaking to us"],
+      "note": "They say she's a little girl from outside London, who has a pet cat of her own."
+    },
+    {
+      "id": "fc-tetris-space",
+      "category": "Video Games",
+      "prompt": "In 1993, a Russian cosmonaut took a Game Boy with him and made ____ the first video game played in space.",
+      "truth": "Tetris",
+      "decoys": ["Space Invaders", "Super Mario Land", "solitaire", "Asteroids"],
+      "note": "The Game Boy circled the Earth about 3,000 times and was later sold at auction."
+    },
+    {
+      "id": "fc-playstation-nintendo",
+      "category": "Video Games",
+      "prompt": "The very first PlayStation was a joint project that fell apart. Sony had been building it together with ____.",
+      "truth": "Nintendo",
+      "decoys": ["Sega", "McDonald's", "the Navy", "Blockbuster"],
+      "note": "One of the few prototypes sold for $360,000 in 2020."
+    },
+    {
+      "id": "fc-mario-landlord",
+      "category": "Video Games",
+      "prompt": "Nintendo's famous plumber got his name in an American warehouse. He was called Mario after the team's ____.",
+      "truth": "landlord",
+      "accept": ["warehouse landlord"],
+      "decoys": ["pizza guy", "plumber", "favorite wrestler", "cat"],
+      "note": "Mario Segale had turned up to ask about the rent."
+    },
+    {
+      "id": "fc-youtube-dating",
+      "category": "Internet & Tech",
+      "prompt": "The people who made YouTube first planned it as a video site for ____.",
+      "truth": "dating",
+      "accept": ["online dating", "finding dates"],
+      "decoys": ["cat owners", "learning karate", "weddings", "real estate"],
+      "note": "Nobody uploaded a dating video, so they let people post anything."
+    },
+    {
+      "id": "fc-wifi-means",
+      "category": "Internet & Tech",
+      "prompt": "The man who helped launch the name says that 'Wi-Fi' is short for ____.",
+      "truth": "nothing",
+      "accept": ["nothing at all", "nothing whatsoever"],
+      "decoys": ["wireless fidelity", "windy fiber", "'Why find it?'", "wide frequency"],
+      "note": "A branding company made it up because it rhymed with hi-fi."
+    },
+    {
+      "id": "fc-at-snail",
+      "category": "Words",
+      "prompt": "In Italian, the @ in an email address is called 'chiocciola', which means ____.",
+      "truth": "snail",
+      "accept": ["a snail"],
+      "decoys": ["meatball", "monkey tail", "pasta", "tiny pig"],
+      "note": "In Dutch it's a monkey's tail, and in Danish it's an elephant's trunk."
+    },
+    {
+      "id": "fc-apple-newton",
+      "category": "Tech History",
+      "prompt": "Apple's very first logo wasn't an apple with a bite in it. It was a detailed drawing of ____ sitting under a tree.",
+      "truth": "Isaac Newton",
+      "accept": ["newton", "sir isaac newton"],
+      "decoys": ["a hungry gorilla", "Adam and Eve", "Johnny Appleseed", "Steve Jobs"],
+      "note": "It was drawn in 1976 and lasted about a year."
+    },
+    {
+      "id": "fc-firefox-panda",
+      "category": "Internet & Tech",
+      "prompt": "The word 'firefox' was around before the web browser. It is another name for a real animal, the ____.",
+      "truth": "red panda",
+      "accept": ["red pandas", "the red panda"],
+      "decoys": ["Arctic fox", "ginger cat", "lava lizard", "angry squirrel"],
+      "note": "Mozilla once adopted two of them, and let fans watch them on a webcam."
+    },
+    {
+      "id": "fc-psycho-chocolate",
+      "category": "Movies",
+      "prompt": "In the famous shower scene in 'Psycho', the blood swirling down the drain is really ____.",
+      "truth": "chocolate syrup",
+      "accept": ["chocolate", "chocolate sauce", "hershey's syrup"],
+      "decoys": ["ketchup", "red wine", "beet juice", "cough medicine"],
+      "note": "The film was in black and white, and it had just the right thickness."
+    },
+    {
+      "id": "fc-chewbacca",
+      "category": "Movies",
+      "prompt": "Chewbacca's voice in 'Star Wars' was made by blending the voices of several animals, but it is mostly a ____.",
+      "truth": "bear",
+      "accept": ["bears", "black bear"],
+      "decoys": ["walrus", "hungry camel", "pug", "man with a cold"],
+      "note": "The bear's name was Pooh."
+    },
+    {
+      "id": "fc-vader-scuba",
+      "category": "Movies",
+      "prompt": "To make the sound of Darth Vader breathing, the 'Star Wars' sound designer put a microphone inside ____.",
+      "truth": "a scuba regulator",
+      "accept": ["scuba gear", "scuba tank", "a scuba mask", "scuba mask"],
+      "decoys": ["a vacuum cleaner", "a sleeping horse", "his grandfather", "a trombone"],
+      "note": "He recorded himself breathing in and out of it."
+    },
+    {
+      "id": "fc-bond-birds",
+      "category": "Movies",
+      "prompt": "Ian Fleming needed a dull name for his secret agent, so he took 'James Bond' from the author of a book about ____.",
+      "truth": "birds",
+      "accept": ["bird watching", "caribbean birds", "birds of the west indies"],
+      "decoys": ["knots", "tax law", "ferns", "dentistry"],
+      "note": "The real one was a bird expert, and his wife wrote to say that they didn't mind."
+    },
+    {
+      "id": "fc-bond-toupee",
+      "category": "Movies",
+      "prompt": "Sean Connery wore the same secret gadget in every one of his James Bond movies. It was ____.",
+      "truth": "a toupee",
+      "accept": ["toupee", "a wig", "wig", "a hairpiece"],
+      "decoys": ["a corset", "tap shoes", "a retainer", "fake eyebrows"],
+      "note": "He had started to go bald at 17."
+    },
+    {
+      "id": "fc-spongebob",
+      "category": "Cartoons",
+      "prompt": "Before he created 'SpongeBob SquarePants', Stephen Hillenburg taught children about ____.",
+      "truth": "marine biology",
+      "accept": ["the ocean", "sea life", "ocean life", "marine life"],
+      "decoys": ["fractions", "karate", "fire safety", "square dancing"],
+      "note": "SpongeBob began in a comic book that he drew to explain tide pools."
+    },
+    {
+      "id": "fc-donald-middle",
+      "category": "Disney & Pixar",
+      "prompt": "Donald Duck has a middle name, which you can read on his draft notice in a 1942 cartoon. It is ____.",
+      "truth": "Fauntleroy",
+      "decoys": ["Quackers", "Maurice", "Waddlesworth", "Trousers"],
+      "note": "He has never been seen wearing trousers to go with it."
+    },
+    {
+      "id": "fc-ken-brother",
+      "category": "Toys",
+      "prompt": "Barbie and Ken were an awkward couple from the start. Their inventor, Ruth Handler, named them after ____.",
+      "truth": "her own children",
+      "accept": ["her children", "her kids", "her own kids", "her son and daughter", "her daughter and son"],
+      "decoys": ["her cats", "her parents", "two soap stars", "her dentist and his wife"],
+      "note": "So they are named after a real brother and sister."
+    },
+    {
+      "id": "fc-pooh-winnipeg",
+      "category": "Books & Comics",
+      "prompt": "Winnie-the-Pooh got his name from a real bear at London Zoo, who had been named after a city. It was ____.",
+      "truth": "Winnipeg",
+      "accept": ["winnipeg canada"],
+      "decoys": ["Wichita", "Windsor", "Warsaw", "Vienna"],
+      "note": "A Canadian soldier bought her at a train station for twenty dollars."
+    },
+    {
+      "id": "fc-seuss-nerd",
+      "category": "Words",
+      "prompt": "The first time that the word ____ was ever printed, it was the name of a creature in a Dr. Seuss book.",
+      "truth": "nerd",
+      "decoys": ["weirdo", "selfie", "dude", "burrito"],
+      "note": "It was in 'If I Ran the Zoo' in 1950."
+    },
+    {
+      "id": "fc-christie-surf",
+      "category": "Pop Culture",
+      "prompt": "Agatha Christie, the queen of murder mysteries, was also one of the first British people to learn ____.",
+      "truth": "to surf",
+      "accept": ["surfing", "surf", "to surf standing up", "how to surf"],
+      "decoys": ["karate", "to skydive", "the kazoo", "to parallel park"],
+      "note": "She rode the waves standing up in Hawaii in 1922."
+    },
+    {
+      "id": "fc-dahl-cadbury",
+      "category": "Books & Comics",
+      "prompt": "As a schoolboy, the author of 'Charlie and the Chocolate Factory' was regularly sent free boxes in the post so that he could test new ____.",
+      "truth": "chocolate bars",
+      "accept": ["chocolates", "chocolate", "candy bars", "cadbury chocolates"],
+      "decoys": ["school uniforms", "spelling books", "toothpaste", "mousetraps"],
+      "note": "Cadbury mailed them to his whole school, and he dreamed of inventing one."
+    },
+    {
+      "id": "fc-scrambled-eggs",
+      "category": "Music",
+      "prompt": "Paul McCartney had the tune for 'Yesterday' before he had any words. While he worked on it, he sang ____.",
+      "truth": "scrambled eggs",
+      "accept": ["\"scrambled eggs\""],
+      "decoys": ["cheeseburger", "Aunt Gladys", "happy birthday", "the phone book"],
+      "note": "It went on: 'Oh my baby, how I love your legs.'"
+    },
+    {
+      "id": "fc-dolly-contest",
+      "category": "Pop Culture",
+      "prompt": "Dolly Parton once secretly entered a Dolly Parton look-alike contest, and she ____.",
+      "truth": "lost",
+      "accept": ["came last", "came in last", "didn't win"],
+      "decoys": ["got arrested", "fell off the stage", "won by one vote", "married the judge"],
+      "note": "She was up against drag queens, and said she got the least applause of anyone."
+    },
+    {
+      "id": "fc-abba-tax",
+      "category": "Music",
+      "prompt": "ABBA wore such ridiculous outfits on stage partly because of ____. If you couldn't wear them in the street, it was cheaper.",
+      "truth": "taxes",
+      "accept": ["tax", "tax law", "tax laws", "swedish tax law", "the tax laws"],
+      "decoys": ["laundry", "a lost bet", "airline baggage rules", "Swedish winters"],
+      "note": "In Sweden, stage clothes could be written off only if they were useless as everyday clothes."
+    }
+  ]
+}

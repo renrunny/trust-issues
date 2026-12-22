@@ -95,6 +95,18 @@ export function playerMove(view: ClientView, pick: Pick = makePick()): Action | 
       const more = Array.from({ length: Math.min(4, items.length - answers.length) }, () => pick([0, 1]));
       return { type: "sort", seq, answers: [...answers, ...more] };
     }
+    case "hot":
+      return r.step === "hold" && r.my.targets.length ? { type: "throw", seq, pass: r.passes, target: pick(r.my.targets) } : null;
+    case "hide": {
+      const spots = [0, 1, 2, 3, 4, 5];
+      if (r.step === "hide") return r.my.at === undefined ? { type: "hide", seq, at: pick(spots), say: pick(spots) } : null;
+      return r.step === "seek" && r.my.seek === undefined ? { type: "seek", seq, spot: pick(spots.filter((n) => n !== r.my!.at)) } : null;
+    }
+    case "gift": {
+      if (r.step === "pitch") return r.my.pitch === undefined ? { type: "pitch", seq, text: pick(["You will love this", "Trust me", `Straight from ${me.name}`]) } : null;
+      const others = r.participants.filter((id) => id !== me.id);
+      return r.step === "take" && r.my.take === undefined ? { type: "take", seq, target: pick(others) } : null;
+    }
   }
 }
 

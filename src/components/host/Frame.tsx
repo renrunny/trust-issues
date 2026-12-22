@@ -217,7 +217,7 @@ export function Controls({ on, busy }: { on: ControlHandlers; busy: ReadonlySet<
   const input = isInputStep(view);
   const canNext = nextAllowed(view);
   // Whatever moves by itself can be held: questions, and in a hands-free show everything else too.
-  const showPause = view.deadline !== null || paused;
+  const showPause = view.deadline !== null || !!view.fuse || paused;
   return (
     <div className="grid w-[12.25rem] shrink-0 grid-cols-2 gap-[0.4rem]" role="group" aria-label="Host controls">
       {canNext && (
@@ -238,12 +238,15 @@ export function Controls({ on, busy }: { on: ControlHandlers; busy: ReadonlySet<
       )}
       {input && (
         <>
-          <button type="button" data-testid="host-skip" className="btn tv-ctl" onClick={on.skip} disabled={busy.has("skip")}>
+          <button type="button" data-testid="host-skip" className={cx("btn tv-ctl", view.fuse && "col-span-2")} onClick={on.skip} disabled={busy.has("skip")}>
             Skip <Kbd>S</Kbd>
           </button>
-          <button type="button" data-testid="host-extend" className="btn tv-ctl" onClick={on.extend} disabled={busy.has("extend")}>
-            +{EXTEND_SECONDS}s <Kbd>T</Kbd>
-          </button>
+          {/* A fuse can't be made longer. */}
+          {!view.fuse && (
+            <button type="button" data-testid="host-extend" className="btn tv-ctl" onClick={on.extend} disabled={busy.has("extend")}>
+              +{EXTEND_SECONDS}s <Kbd>T</Kbd>
+            </button>
+          )}
         </>
       )}
       {showPause && (

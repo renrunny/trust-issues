@@ -9,8 +9,8 @@
 
 import { FINALE_MULT, MIN_PLAYERS_FOR_RAT, SORT_COUNT } from "./constants";
 import { stylesOf } from "./pacing";
-import { pickOne, shuffle, type Rng } from "./rng";
-import type { ContentLibrary, DilemmaKind, PlaylistItem, ReadKind, RoundKind, Settings, SortQ } from "./types";
+import { pickOne, randInt, shuffle, type Rng } from "./rng";
+import type { ContentLibrary, DilemmaKind, PlaylistItem, ReadKind, Round, RoundKind, Settings, SortQ } from "./types";
 
 interface Act {
   mult: number;
@@ -39,16 +39,28 @@ const DILEMMAS: DilemmaKind[] = ["pot", "unique", "rob"];
 const READS: ReadKind[] = ["poll", "who", "scale"];
 
 /** Good first games: quick to grasp, and nobody needs a score to lose yet. */
-const OPENERS: readonly RoundKind[] = ["fib", "read", "memo", "sort"];
+const OPENERS: readonly RoundKind[] = ["fib", "read", "memo", "sort", "gift"];
 /** Better once there is a score worth stealing. */
 const NOT_IN_ACT_ONE: readonly RoundKind[] = ["dilemma", "doors"];
 /** When every game has had a turn, these are the ones that come round again. */
-const ENCORES: readonly RoundKind[] = ["fib", "read", "trust", "memo", "face"];
+const ENCORES: readonly RoundKind[] = ["fib", "read", "trust", "memo", "face", "doors", "hide", "hot"];
+/** Most boxes of either sort that one round of White Lie Elephant can need. */
+const GIFTS_EACH_WAY = 6;
 
 export class ContentError extends Error {}
 
-/** Which game goes in which slot. Exported for the tests. */
-export function runningOrder(styles: readonly RoundKind[], acts: readonly { games: number }[], rng: Rng): RoundKind[] {
+/**
+ * Which game goes in which slot. Exported for the tests.
+ *
+ * `lastPlayed` says when each game last came up, so that a short show, which
+ * only has room for some of them, brings the ones that have waited longest.
+ */
+export function runningOrder(
+  styles: readonly RoundKind[],
+  acts: readonly { games: number }[],
+  rng: Rng,
+  lastPlayed: (kind: RoundKind) => number = () => 0,
+): RoundKind[] {
   const total = acts.reduce((n, a) => n + a.games, 0);
   // The signature game closes the show, if it is switched on.
   const finale = styles.includes("fib") ? "fib" : pickOne(styles, rng);
@@ -56,7 +68,7 @@ export function runningOrder(styles: readonly RoundKind[], acts: readonly { game
 
   // Everyone gets a turn before anyone gets two. When there are more games than
   // slots, the finale's own game sits out first, because it is coming anyway.
-  const others = shuffle(styles.filter((k) => k !== finale), rng);
+  const others = shuffle(styles.filter((k) => k !== finale), rng).sort((a, b) => lastPlayed(a) - lastPlayed(b));
   const bag: RoundKind[] = [...others, finale];
   const encores = shuffle(ENCORES.filter((k) => styles.includes(k)), rng);
   for (const k of encores) if (bag.length < need) bag.push(k);
@@ -94,29 +106,47 @@ export function buildPlaylist(args: {
   playerCount: number;
   content: ContentLibrary;
   rng: Rng;
-  /** Content ids to avoid if possible (already seen by this group). */
+  /** Content ids this room has already used. */
   exclude: readonly string[];
+  /** When each content id was last played anywhere, in epoch ms. See server/rooms.ts. */
+  seen?: Readonly<Record<string, number>>;
 }): PlaylistItem[] {
   const { settings, playerCount, content, rng } = args;
-  const seen = new Set(args.exclude);
+  // Never played counts as 0. The room's own list is only needed if the shared
+  // memory could not be read, so the time for those is anyone's guess.
+  const played = new Map<string, number>(Object.entries(args.seen ?? {}));
+  for (const id of args.exclude) if (!played.has(id)) played.set(id, 1);
+
+  /**
+   * Something that has never been played, if there is any. Once a pool runs
+   * dry it is whatever was played longest ago, with a little luck mixed in so
+   * that shows don't come round again in the same order.
+   */
+  function leastPlayed<T>(pool: readonly T[], idOf: (item: T) => string): T {
+    const at = (item: T) => played.get(idOf(item)) ?? 0;
+    const fresh = pool.filter((item) => at(item) === 0);
+    const oldest = () => pool.slice().sort((a, b) => at(a) - at(b)).slice(0, Math.max(1, Math.floor(pool.length / 8)));
+    const chosen = pickOne(fresh.length ? fresh : oldest(), rng);
+    played.set(idOf(chosen), Number.MAX_SAFE_INTEGER);
+    return chosen;
+  }
 
   function take<T extends { id: string }>(pool: readonly T[], what: string): T {
     if (pool.length === 0) throw new ContentError(`The content pack has no ${what}.`);
-    const fresh = pool.filter((q) => !seen.has(q.id));
-    const chosen = pickOne(fresh.length ? fresh : pool, rng);
-    seen.add(chosen.id);
-    return chosen;
+    return leastPlayed(pool, (q) => q.id);
   }
 
   function takeKind<T extends string>(pool: readonly T[], prefix: string): T {
-    const fresh = pool.filter((d) => !seen.has(`${prefix}:${d}`));
-    const chosen = pickOne(fresh.length ? fresh : pool, rng);
-    seen.add(`${prefix}:${chosen}`);
-    return chosen;
+    return leastPlayed(pool, (d) => `${prefix}:${d}`);
+  }
+
+  function takeSome<T extends { id: string }>(pool: readonly T[], count: number, what: string): T[] {
+    if (pool.length < count) throw new ContentError(`The content pack needs at least ${count} ${what}.`);
+    return Array.from({ length: count }, () => take(pool, what));
   }
 
   const acts = SHOWS[settings.length];
-  const order = runningOrder(stylesOf(settings), acts, rng);
+  const order = runningOrder(stylesOf(settings), acts, rng, (kind) => played.get(`game:${kind}`) ?? 0);
   const reads = shuffle(READS, rng);
   const items: PlaylistItem[] = [];
   let slot = 0;
@@ -154,7 +184,20 @@ export function buildPlaylist(args: {
         case "sort":
           items.push({ ...base, kind, q: dealSort(take(content.sorts, "sorting decks"), rng) });
           break;
+        case "gift":
+          items.push({
+            ...base,
+            kind,
+            gifts: [
+              ...takeSome(content.gifts.filter((g) => g.good), GIFTS_EACH_WAY, "treasures"),
+              ...takeSome(content.gifts.filter((g) => !g.good), GIFTS_EACH_WAY, "pieces of junk"),
+            ],
+            lines: shuffle(content.pitches, rng).slice(0, 30),
+          });
+          break;
         case "doors":
+        case "hot":
+        case "hide":
           items.push({ ...base, kind });
           break;
       }
@@ -174,12 +217,41 @@ export function buildPlaylist(args: {
   return items;
 }
 
+/** Deals one round of boxes: about half treasure, but never so exactly that anyone can count on it. */
+export function dealGifts(item: Extract<PlaylistItem, { kind: "gift" }>, players: readonly string[], rng: Rng): Pick<Extract<Round, { kind: "gift" }>, "gifts" | "lines"> {
+  const n = players.length;
+  const half = n % 2 ? Math.floor(n / 2) + randInt(rng, 2) : n / 2 + (n >= 4 ? pickOne([-1, 0, 0, 1], rng) : 0);
+  const good = Math.min(GIFTS_EACH_WAY, Math.max(1, Math.min(n - 1, half)));
+  const boxes = shuffle([...item.gifts.filter((g) => g.good).slice(0, good), ...item.gifts.filter((g) => !g.good).slice(0, n - good)], rng);
+  return {
+    gifts: Object.fromEntries(players.map((p, i) => [p, boxes[i]])),
+    lines: Object.fromEntries(players.map((p, i) => [p, item.lines.filter((_, k) => k % n === i).slice(0, 3)])),
+  };
+}
+
 /** Ids of everything a playlist uses, for "don't repeat this next game". */
 export function playlistContentIds(items: readonly PlaylistItem[]): string[] {
-  const ids: string[] = [];
-  for (const it of items) {
-    if (it.kind === "dilemma") ids.push(`dilemma:${it.sub}`);
-    else if (it.kind !== "board" && it.kind !== "doors") ids.push(it.q.id);
-  }
-  return ids;
+  return items.flatMap((it) => {
+    switch (it.kind) {
+      case "board":
+      case "doors":
+      case "hot":
+      case "hide":
+        return [];
+      case "dilemma":
+        return [`dilemma:${it.sub}`];
+      case "gift":
+        return it.gifts.map((g) => g.id);
+      default:
+        return [it.q.id];
+    }
+  });
+}
+
+/** Ids to remember for the game that is on now: what the room is about to see, and which game it is. */
+export function shownIds(item: PlaylistItem | undefined, round: Round | null): string[] {
+  if (!item || item.kind === "board") return [];
+  // Only the boxes that were dealt. The spares were never opened.
+  const content = round?.kind === "gift" ? Object.values(round.gifts).map((g) => g.id) : playlistContentIds([item]);
+  return [`game:${item.kind}`, ...content];
 }

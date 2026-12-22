@@ -126,26 +126,27 @@ export function HowToTiles() {
   const { view } = useTv();
   const games = view.lineup ?? ALL_STYLES.filter((k) => view.settings.styles.includes(k));
   const points = view.settings.length === "short" ? "Points double in act two, and the last game is worth triple." : "Points double, then triple, and the last game is worth quadruple.";
-  // Two short rows read better than one long one.
-  const cols = games.length <= 3 ? games.length : games.length === 4 ? 4 : Math.ceil(games.length / 2);
+  // Two or three short rows read better than one long one.
+  const cols = games.length <= 4 ? games.length : games.length <= 8 ? Math.ceil(games.length / 2) : 4;
   const small = games.length > 4;
+  const tight = games.length > 8;
   return (
-    <div className="flex flex-col gap-4">
-      <ol className="grid gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+    <div className={cx("flex flex-col", tight ? "gap-3" : "gap-4")}>
+      <ol className={cx("grid", tight ? "gap-2" : "gap-3")} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {games.map((kind, i) => {
           const g = GAMES[kind];
           return (
             <li
               key={kind}
-              className={cx("card animate-rise stagger flex items-center px-4 py-3", small ? "gap-3" : "flex-col gap-2 py-5 text-center")}
-              style={{ borderColor: g.tone, ...vars({ "--i": i * 2 }) }}
+              className={cx("card animate-rise stagger flex items-center", tight ? "px-3 py-2" : "px-4 py-3", small ? "gap-3" : "flex-col gap-2 py-5 text-center")}
+              style={{ borderColor: g.tone, ...vars({ "--i": i }) }}
             >
-              <GameBadge kind={kind} className="shrink-0" style={{ fontSize: small ? "4.6rem" : "6rem" }} />
+              <GameBadge kind={kind} className="shrink-0" style={{ fontSize: tight ? "3.1rem" : small ? "4.6rem" : "6rem" }} />
               <span className="min-w-0">
-                <h3 className="font-display font-extrabold" style={{ fontSize: small ? "1.75rem" : "2.2rem" }}>
+                <h3 className="font-display font-extrabold" style={{ fontSize: tight ? "1.4rem" : small ? "1.75rem" : "2.2rem", lineHeight: 1.05 }}>
                   {g.name}
                 </h3>
-                <p className="mt-1 leading-snug text-balance" style={{ fontSize: small ? "1.25rem" : "1.5rem" }}>
+                <p className={cx("leading-snug text-balance", !tight && "mt-1")} style={{ fontSize: tight ? "1.1rem" : small ? "1.25rem" : "1.5rem" }}>
                   {g.line}
                 </p>
               </span>
@@ -154,14 +155,14 @@ export function HowToTiles() {
         })}
       </ol>
       <div className="grid grid-cols-2 gap-4">
-        <p className="animate-rise flex items-center gap-4 rounded-[1.2rem] bg-white/10 px-5 py-3 text-[1.6rem] leading-tight font-bold" style={after(0.9)}>
-          <span className="text-[2.2rem]" aria-hidden>
+        <p className="animate-rise flex items-center gap-4 rounded-[1.2rem] bg-white/10 px-5 py-2 text-[1.4rem] leading-tight font-bold" style={after(0.9)}>
+          <span className="text-[1.9rem]" aria-hidden>
             📈
           </span>
           {points}
         </p>
-        <p className="animate-rise flex items-center gap-4 rounded-[1.2rem] bg-white/10 px-5 py-3 text-[1.6rem] leading-tight font-bold" style={after(1.0)}>
-          <span className="text-[2.2rem]" aria-hidden>
+        <p className="animate-rise flex items-center gap-4 rounded-[1.2rem] bg-white/10 px-5 py-2 text-[1.4rem] leading-tight font-bold" style={after(1.0)}>
+          <span className="text-[1.9rem]" aria-hidden>
             🤫
           </span>
           Your phone is secret. Keep it to yourself.
@@ -172,8 +173,10 @@ export function HowToTiles() {
 }
 
 export function HowToBeat() {
+  const { view } = useTv();
+  const optional = view.settings.howto !== false;
   return (
-    <div className="flex flex-1 flex-col justify-center gap-5">
+    <div className="flex flex-1 flex-col justify-center gap-4">
       <div className="flex items-end justify-between gap-6">
         <h1 className="font-display animate-drop shrink-0 text-[3.6rem] font-extrabold whitespace-nowrap">Tonight&apos;s line-up</h1>
         <p className="text-mute animate-fade pb-1 text-right text-[1.6rem] leading-snug text-balance">
@@ -181,7 +184,14 @@ export function HowToBeat() {
         </p>
       </div>
       <HowToTiles />
-      <AutoBar className="mx-auto w-[34rem]" />
+      <div className="flex items-center gap-8">
+        <AutoBar className="w-[24rem] shrink-0" />
+        {optional && (
+          <p className="text-mute animate-fade text-[1.35rem] leading-snug font-bold" style={after(1.4)}>
+            A game that&apos;s new to someone gets a quick how-to. Don&apos;t want them? <strong className="text-paper">Switch them off on your phone now.</strong>
+          </p>
+        )}
+      </div>
     </div>
   );
 }

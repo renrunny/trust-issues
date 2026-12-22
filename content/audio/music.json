@@ -6,6 +6,7 @@
     "tension": { "seconds": 60, "gain": 0.85, "prompt": "Instrumental. Comic suspense while people vote on who is lying: ticking hi-hat, low clarinet, tiptoeing bass, tremolo strings, finger snaps. 112 BPM, sneaky detective feel, steady all the way through, loops smoothly." },
     "heist": { "seconds": 60, "gain": 0.9, "prompt": "Instrumental. Cool sixties heist caper funk: bongos, wah guitar, slinky bass line, stabbing brass, building tension. 118 BPM, steady all the way through, loops smoothly." },
     "race": { "seconds": 45, "gain": 0.95, "prompt": "Instrumental. Frantic comic chase music: galloping snare, banjo, xylophone, tuba and circus brass at top speed. 168 BPM, breathless from the first second, no intro, loops smoothly." },
+    "fuse": { "seconds": 45, "gain": 0.9, "prompt": "Instrumental. Nervous comic ticking-bomb music: a loud clock tick, plucked double bass, tiptoeing bassoon, bongos and a fizzing hi-hat. 132 BPM, playful panic, steady all the way through, no ending, loops smoothly." },
     "show": { "seconds": 60, "gain": 0.6, "prompt": "Instrumental. Low-key game show bed under a presenter reading results: soft organ, brushed drums, warm bass, vibraphone accents. 100 BPM, relaxed and a little cheeky, unobtrusive, steady, loops smoothly." },
     "finale": { "seconds": 75, "gain": 0.95, "prompt": "Instrumental. Glamorous awards show big band: swinging brass, piano, crisp drums, warm strings, confident and celebratory. 120 BPM, steady all the way through, loops smoothly." }
   }

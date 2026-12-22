@@ -40,6 +40,14 @@ After the first real game night the show grew from four games to eight. The brie
 | One More Door | Push your luck | Shouting at the person who stayed |
 | Sort Yourself Out | Speed | Thirty seconds of panic, no talking |
 
+The second game night asked for more like One More Door, the one that felt least like anything they had played. What made it work was not the vault. It was a decision everyone makes at once, where the danger comes from the other people on the couch. The next three were built on that:
+
+| New game | Genre | The feeling it adds |
+| --- | --- | --- |
+| Hot Goods | Hot potato with a bribe | Holding on one second too long |
+| Hide and Sneak | Hide and seek, by bluff | "You're in the fridge. I know you're in the fridge." |
+| White Lie Elephant | A gift swap run by liars | Buying it because of who sold it |
+
 ## 3. Principles
 
 1. **One idea per game, one decision per screen.** A phone never asks two things at once. A game is over in about ninety seconds.
@@ -55,7 +63,7 @@ After the first real game night the show grew from four games to eight. The brie
 
 **Fib.** A true fact with a blank. Everyone writes a lie in 60 seconds, then picks what they think is true, then hands a heart to the lie they liked best. Find the truth: 500. Each player your lie fools: 250. Each heart: 50. Typing the real answer is refused. Identical lies are merged and their authors share the catch. Anyone who is stuck can borrow a house lie, which pays half: enough to stay in the game, and never better than thinking of one. If the room is small or someone writes nothing, the game adds house lies from the question's decoys so that the truth always has company. Hearts are the humour award. They are worth little on purpose: enough to nudge a close game and to earn the Crowd Favorite honour at the end, and too little to turn the round into a popularity contest.
 
-**The Rat.** With four or more players, at most one Fib per show secretly shows one player the real answer. It is never the first of several, so that the room knows the rules before they are broken. A short show has only the Final Fib, and there the Rat can turn up in that one. One show in five has none. Their phone tells them to act natural. After the reveal an alarm goes off and the room votes on who it was. Correct accusers get 200. A Rat accused by fewer than half the room escapes with 500. The Rat's own pick is a cover story and scores nothing, so knowing the answer is worth nothing unless they can hide it. This is the surprise mechanic: nobody knows whether tonight's game has a Rat until the siren.
+**The Rat.** With four or more players, at most one Fib per show secretly shows one player the real answer. It is never the first of several, so that the room knows the rules before they are broken. A short show has only the Final Fib, and there the Rat can turn up in that one. One show in five has none. Their phone tells them to act natural. After the reveal an alarm goes off and the room votes on who it was. Correct accusers get 200. A Rat accused by fewer than half the room escapes with 500, provided they wrote a lie to hide behind. The Rat's own pick is a cover story and scores nothing, so knowing the answer is worth nothing unless they can hide it. This is the surprise mechanic: nobody knows whether tonight's game has a Rat until the siren.
 
 **Read the Room.** Answer honestly, then predict. Three shapes: a poll, a "who here would…" vote about the players themselves, and a 1 to 10 rating where you predict the average. Your prediction is scored against everyone else's answers and never your own, so voting for your own prediction does nothing. Top answer 400, runner-up 150. Ratings pay 400, 300 or 150 for landing within 0.5, 1 or 2 of the room's average.
 
@@ -75,17 +83,27 @@ After the first real game night the show grew from four games to eight. The brie
 
 **Sort Yourself Out.** Two piles, sixteen things, 32 seconds. Phones send progress in batches, which moves the race on the TV. Right 40, wrong minus 40, never below zero, so hammering one side averages out to nothing. Afterwards the TV shows the things that fooled the most people. It is the only game with no secrets in it and it moves the fewest points, on purpose: it is there for the change of pulse.
 
+**Hot Goods.** One parcel, thrown from phone to phone. Holding it pays by the second, and the pay climbs the longer the fuse has burned, so the most tempting moment is always the most dangerous one. It goes off after a secret time between 11 and 32 seconds. Whoever holds it then loses everything that parcel paid them and 150 more. It can't be thrown straight back, so every throw picks a new victim. There are two parcels, and each starts with whoever has earned the least from them so far. The pay is scaled by the number of players, because in a big room each person holds it for less time. The fuse is the one clock nobody may see: phones and TV are told that there is a fuse, never how long it is, and nobody can add time to it.
+
+**Hide and Sneak.** Six places. Everyone picks one in secret and then picks what to tell the room, which may be the truth. The claims go up with names on, and everyone chooses one place to search. The two or three most searched places are opened. Finding people pays 150 each, up to three. Never being found pays 250, and 250 more if you had said exactly where you were. Each person who searched where you *said* you were, when you weren't, pays 75. So a lie is steady money and the truth is a dare.
+
+**White Lie Elephant.** Everyone gets a box, and only its owner can look inside. You write one line about it and then take somebody else's. Treasure is worth 300 and junk costs 150. The seller of junk gets 150 for each person who fell for it. If nobody takes your treasure you keep it, so talking down something good is as useful as talking up something bad. Your own box only pays you if you took somebody else's, so sitting it out earns nothing. Several people can take the same box. Every phone offers three ready-made lines that would fit treasure and junk alike, so nobody is stuck for words.
+
 **The Prophecy.** Before the first question everyone predicts who will finish last. The most-named player wears a "doomed" badge. At the end the TV says whether the prophecy came true. It never touches a score.
 
 **The finale.** The last game is a Fib at four times the points (three in a short show), or another game if Fib is switched off. Then the standings are read out from last place up to first, followed by honours such as Silver Tongue (most people fooled), Crowd Favorite (most hearts), Mind Reader, Most Trusted and Backstabber.
 
 **The running order** is drawn fresh for every show from the games that are switched on. Every game gets a turn before any comes round again, the same game never runs twice in a row, the first is always quick to grasp, and the Dilemma and the vault wait for act two, when there is something to lose.
 
+**How-tos.** The first time a game comes up for somebody, its title card turns into a three-panel comic strip, acted out by the characters of the people in the room. Polly reads it out. Phones remember which games they have been shown, so a room of regulars gets the short card, and a newcomer brings the strip back for one night. It ends when everyone it is for has tapped "Got it". Anyone can opt out in the lobby or during the opening, and the host can turn it off for the room. The points in the strips come from the same constants as the scoring, so the two cannot drift apart.
+
+**No repeats.** The first version remembered played questions in the TV's browser, which forgets them on another laptop, at another address or in a private window. That is how a question came back on the second night. Now the server marks each question as played at the moment it goes on screen, and a new show picks from what has never been played, then from what was played longest ago. If that list can't be read the show still starts, with what the room itself remembers.
+
 ## 5. Pace
 
 Until the first game night every reveal waited for the host to press Space. That was wrong for a party: somebody was always stuck at the laptop. Now every moment has a clock of its own.
 
-- `src/game/pacing.ts` holds the length of each moment. Reveals get longer with the amount of text on screen, at about 16 characters a second, and are never shorter than their own animation. A game's first title card, with the rules on it, stays for 14 seconds, which is as long as Polly needs to explain it. After that, 7.
+- `src/game/pacing.ts` holds the length of each moment. Reveals get longer with the amount of text on screen, at about 16 characters a second, and are never shorter than their own animation. A how-to stays for as long as Polly needs to read it, and a title card without one for 7 seconds.
 - The clock is part of the room's state on the server, like every other clock. The TV draws it as a ring around the Next button.
 - Only the TV can turn the page. If the laptop sleeps or drops off the network, the show waits, and a moment nobody saw is shown again.
 - Space jumps ahead, P holds, and T adds time to the answers. The host can turn hands-free off in the lobby or in the middle of a show.
@@ -94,40 +112,42 @@ Until the first game night every reveal waited for the host to press Space. That
 
 | Players | Full show | Short show |
 | --- | --- | --- |
-| 3 | 17 to 22 min | 8 to 10 min |
-| 5 | 18 to 23 min | 9 to 11 min |
-| 10 | 19 to 23 min | 9 to 11 min |
+| 3 | 18 to 23 min | 9 to 11 min |
+| 5 | 19 to 24 min | 9 to 11 min |
+| 10 | 20 to 24 min | 10 to 12 min |
 
-The low end is a room that answers in 40% of the time allowed. Relaxed clocks add half as much again.
+The low end is a room that answers in 40% of the time allowed. These include every how-to, so a room of regulars is a little quicker. Relaxed clocks add half as much again.
 
 ## 6. Scoring fairness
 
 Ties are broken by players fooled, then by correct reads and answers. If two players are still level they share the place, and a shared first place is a shared win.
 
-`npm run balance` plays thousands of shows between bots and prints the numbers. With 150 shows per line, five players and the starter content, a fair share is 20% and the numbers wobble by about 3 points:
+`npm run balance` plays thousands of shows between bots and prints the numbers. With 300 shows per line, five players and the starter content, a fair share is 20% and the numbers wobble by about 2 points:
 
 | Question | Result |
 | --- | --- |
-| Does seat order matter? | No. Five random bots win 19% to 21% each. |
-| Can you win by not playing? | No. A bot that never answers wins 0% and averages about 200 points against about 6,100. |
+| Does seat order matter? | No. Over 2,500 shows, five random bots win 19% to 21% each, and eight win 12% to 13% each. |
+| Can you win by not playing? | No. A bot that never answers scores exactly nothing, in every show. |
 | Can you win without writing lies? | Rarely. 6%. |
-| Does always betting on yourself pay? | No. 22%. |
-| Does always backstabbing pay? | No. 18%. |
-| Does always staying in the vault pay? | A little. 26%, for the player with the strongest nerve. Always running at the first door wins 14%. |
-| Does hammering one side of the sorting race pay? | No. 19%. Getting 85% of it right does: 28%. |
-| Does skill pay? | Yes. A bot that spots the truth 60% of the time wins 41%. An all-round skilled bot wins 61%, or 51% against seven others. |
-| Is it over before the last game? | No. The leader going into it wins 50% to 62% of the time when everyone is evenly matched. The winner comes from the bottom half of the table in 20% to 38% of shows with three to five players, and in 7% to 8% with eight to ten. |
-| How often is first place shared? | About 1% of shows. |
+| Does always betting on yourself pay? | No. 21%. |
+| Does always backstabbing pay? | No. 20%. |
+| Does never letting go of the parcel pay? | No. 16%. Throwing it on at once wins 18%, so the money is in between. |
+| Is it better to lie about your hiding place? | Neither. Always telling the truth wins 22%, always lying 20%. |
+| Does always staying in the vault pay? | A little. 27%, for the player with the strongest nerve. Always running at the first door wins 14%. |
+| Does hammering one side of the sorting race pay? | No. 20%. Getting 85% of it right does: 25%. |
+| Does skill pay? | Yes. A bot that spots the truth 60% of the time wins 35%. An all-round skilled bot wins 48%, or 37% against seven others. Both were higher before the three newest games, which nobody can study for. |
+| Is it over before the last game? | No. The leader going into it wins 46% to 63% of the time when everyone is evenly matched. The winner comes from the bottom half of the table in 17% to 37% of shows with three to five players, and in 7% to 8% with eight to ten. |
+| How often is first place shared? | In at most 1% of shows. |
 
 The last game used to count triple, like the rest of its act. When the show grew to fourteen games the leader held on 70% of the time, so it went up to four times.
 
-In a full show Fib moves about 40% of all points, Straight Face 16%, Trust Fall, Wrong Memo, the Dilemma and One More Door about 9% each, Read the Room 8% and Sort Yourself Out 2%.
+In a full show Fib moves about 32% of all points (it was 40% with eight games), Hide and Sneak, One More Door and Straight Face about 10% each, the Dilemma 8%, White Lie Elephant and Hot Goods 7% each, Trust Fall and Wrong Memo 5% each, Read the Room 4% and Sort Yourself Out 2%.
 
 Latecomers start level with whoever is in last place. That is deliberately generous: a cousin who arrives at the fourth game should have a reason to play.
 
 ## 7. Characters, animation and sound
 
-**The cast** (`src/components/cast/`) is drawn in SVG by the code, with no image files. Every player is one of sixteen suspects: Big Dill, Stool Pigeon, Shady Earl and so on. Each has the same set of moods (happy, win, sad, shock, sly, asleep, think, point, wave, deadpan), so any scene can ask any character to act. They stay sharp on any TV, weigh a few kilobytes and can wear things, such as the winner's crown. The Rat is a drawing of its own in a trench coat, so a player is never confused with it.
+**The cast** (`src/components/cast/`) is drawn in SVG by the code, with no image files. Every player picks one of 32 suspects: Big Dill, Stool Pigeon, Loan Shark, Miss Fortune and so on. No two players can have the same one, and a phone offers last time's again. Each has the same set of moods (happy, win, sad, shock, sly, asleep, think, point, wave, deadpan), so any scene can ask any character to act. They stay sharp on any TV, weigh a few kilobytes and can wear things, such as the winner's crown. The Rat is a drawing of its own in a trench coat, so a player is never confused with it.
 
 **Polly Graph** is the host: a lie detector whose needle swings between lie and truth. She reacts to what is on screen, and her lines come from `content/audio/host.json`.
 
@@ -136,6 +156,12 @@ Latecomers start level with whoever is in last place. That is deliberately gener
 Two consequences shape the writing. She cannot say the names people type, so she uses the characters' names, which turned out funnier. And she never reads answers aloud, because the room should do that together.
 
 **Which line plays** is worked out from the view alone, so a refreshed TV says the same thing. Music follows the moment (thinking, tension, heist, race, finale), dips while Polly talks, and changes with a crossfade.
+
+**The sets** (`src/components/host/Sets.tsx`). Every game has a painted backdrop of its own: docks for Hot Goods, a vault for One More Door, a comedy club for Straight Face. They follow three rules, to keep them from turning into noise. Flat shapes in two or three shades of the background, so that text always wins. At most one thing moves, slowly. Nothing in them means anything, so nobody has to look at them. A velvet curtain in the game's own colour closes over each change of set.
+
+**Scores** arrive in the old order and then overtake each other into the new one, because who passed whom is the news.
+
+**The label.** A new room opens with a short "A Data-Roo Game" card, in the shape of a film studio's. Any key skips it. The same lockup sits small on the home page, in the lobby, on the join screen and on the final results. The kangaroo is Data-Roo's own logo.
 
 **Motion** uses transforms and opacity only, which keeps it smooth on an old laptop. With calm animations or the device's reduced-motion setting on, characters hold their pose and scenes fade.
 

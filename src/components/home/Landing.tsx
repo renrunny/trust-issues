@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { createRoom, tidyCode } from "@/client/api";
-import { saveHostToken } from "@/client/storage";
+import { enableSound } from "@/client/sound";
+import { queueIdent, saveHostToken } from "@/client/storage";
+import { RooLockup } from "@/components/brand/DataRoo";
 import { Logo } from "@/components/ui";
 
 type Health = { ok: boolean; store: "supabase" | "memory" | "none"; realtime: boolean };
@@ -42,6 +44,8 @@ export default function Landing() {
   }
 
   async function host() {
+    // This click is the browser's permission for sound, and it lasts into the room.
+    enableSound();
     setCreating(true);
     setHostError("");
     const res = await createRoom();
@@ -51,6 +55,7 @@ export default function Landing() {
       return;
     }
     saveHostToken(res.code, res.hostToken);
+    queueIdent(res.code);
     router.push(`/host/${res.code}`);
   }
 
@@ -59,6 +64,7 @@ export default function Landing() {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col items-center justify-center gap-10 px-5 py-10">
       <header className="animate-drop flex flex-col items-center gap-4 text-center">
+        <RooLockup className="text-lg sm:text-xl" />
         <Logo className="text-[min(11.5vw,6rem)]" />
         <p className="text-mute max-w-xl text-xl sm:text-2xl">
           A game show about lying to people you love. One TV, everyone&apos;s phones, nothing to install.

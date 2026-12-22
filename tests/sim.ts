@@ -4,7 +4,7 @@
  * inspected in milliseconds.
  */
 
-import { joinRoom, newGame, reduce, type Ctx } from "@/game/engine";
+import { hotTargets, joinRoom, newGame, reduce, type Ctx } from "@/game/engine";
 import { seededRng, type Rng } from "@/game/rng";
 import type {
   Action,
@@ -46,7 +46,9 @@ export function testContent(): ContentLibrary {
     right: { label: "Righty", emoji: "➡️" },
     items: Array.from({ length: 22 }, (_, k) => ({ text: `Thing ${i}-${k}`, side: (k % 2) as 0 | 1 })),
   }));
-  return { fib, trivia, polls, who, scales, memos, faces, sorts };
+  const gifts = Array.from({ length: 28 }, (_, i) => ({ id: `gift-${i}`, name: `${i % 2 ? "Treasure" : "Junk"} ${i}`, emoji: "🎁", good: i % 2 === 1 }));
+  const pitches = Array.from({ length: 24 }, (_, i) => `You want this, reason ${i}`);
+  return { fib, trivia, polls, who, scales, memos, faces, sorts, gifts, pitches };
 }
 
 export const HOST: Actor = { kind: "host" };
@@ -57,6 +59,10 @@ export class Sim {
   now = 1_000_000;
   rng: Rng;
   content: ContentLibrary;
+  /** What the server would say has been played before, passed to `start`. */
+  seen: Record<string, number> = {};
+  /** Phones that have gone quiet. */
+  asleep = new Set<PlayerId>();
 
   constructor(players: number | string[], opts: { seed?: number; settings?: Partial<Settings>; content?: ContentLibrary } = {}) {
     this.rng = seededRng(opts.seed ?? 1);
@@ -68,7 +74,7 @@ export class Sim {
   }
 
   get ctx(): Ctx {
-    return { now: this.now, rng: this.rng, content: this.content };
+    return { now: this.now, rng: this.rng, content: this.content, seen: this.seen, awake: (id) => !this.asleep.has(id) };
   }
 
   join(name: string, presence: Record<string, number> = this.allPresent()): PlayerId {
@@ -161,6 +167,7 @@ export class Sim {
   answerAll(choose: (id: PlayerId, index: number) => Partial<Record<string, unknown>> | undefined = () => undefined): void {
     const r = this.state.round;
     if (this.state.stage !== "play" || !r) throw new Error(`no round input open (stage ${this.state.stage})`);
+    if (r.kind === "hot") return this.burn();
     const startSeq = this.state.seq;
     const participants = r.participants.filter((id) => this.ids().includes(id));
     participants.forEach((id, i) => {
@@ -203,8 +210,32 @@ export class Sim {
         this.do(as(id), { type: "door", seq, choice: (o.choice as "stay" | "run") ?? "stay" });
       } else if (cur.kind === "sort") {
         this.do(as(id), { type: "sort", seq, answers: (o.answers as number[]) ?? cur.q.items.map((it) => it.side) });
+      } else if (cur.kind === "hide" && cur.step === "hide") {
+        const at = (o.at as number) ?? i % 6;
+        this.do(as(id), { type: "hide", seq, at, say: (o.say as number) ?? at });
+      } else if (cur.kind === "hide" && cur.step === "seek") {
+        this.do(as(id), { type: "seek", seq, spot: (o.spot as number) ?? (cur.hides[id] === 0 ? 1 : 0) });
+      } else if (cur.kind === "gift" && cur.step === "pitch") {
+        this.do(as(id), { type: "pitch", seq, text: (o.text as string) ?? `Pitch from ${id}` });
+      } else if (cur.kind === "gift" && cur.step === "take") {
+        this.do(as(id), { type: "take", seq, target: (o.target as string) ?? participants[(i + 1) % participants.length] });
       }
     });
+  }
+
+  /** Lets a parcel burn: a throw every couple of seconds until it goes off. */
+  burn(): void {
+    const seq = this.state.seq;
+    while (this.state.seq === seq && this.state.round?.kind === "hot") {
+      const r = this.state.round;
+      this.wait(2000);
+      if (this.now >= this.state.deadline!) {
+        this.host({ type: "tick", seq });
+        return;
+      }
+      const targets = hotTargets(this.state, r, (id) => !this.asleep.has(id));
+      if (r.holder && targets.length) this.do(as(r.holder), { type: "throw", seq, pass: r.passes, target: targets[r.passes % targets.length] });
+    }
   }
 
   /** Plays the current round (from its title card) all the way through its reveal. */

@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DOORS, EXTEND_SECONDS, MAX_PLAYERS, MIN_PLAYERS, MIN_PLAYERS_FOR_RAT, POINTS, SORT_COUNT } from "@/game/constants";
+import { DOORS, EXTEND_SECONDS, HIDE, HOT, MAX_PLAYERS, MIN_PLAYERS, MIN_PLAYERS_FOR_RAT, POINTS, SORT_COUNT } from "@/game/constants";
 import type { RoundKind } from "@/game/types";
 import { Polly } from "@/components/cast/Polly";
 import { Rat } from "@/components/cast/Rat";
+import { RooLockup } from "@/components/brand/DataRoo";
 import { GameBadge, GAMES } from "@/components/games";
+import { HowtoStrip, type GameKey } from "@/components/howto";
 import { fmt, Logo } from "@/components/ui";
 
 export const metadata: Metadata = { title: "How to play" };
 
 const P = POINTS;
 
-function Round({ art, name, pitch, children }: { art: React.ReactNode; name: string; pitch: string; children: React.ReactNode }) {
+function Round({ art, name, pitch, strip, children }: { art: React.ReactNode; name: string; pitch: string; strip?: GameKey; children: React.ReactNode }) {
   return (
     <section className="card flex flex-col gap-3 p-6">
       <h3 className="font-display flex items-center gap-3 text-2xl font-extrabold sm:text-3xl">
@@ -21,13 +23,14 @@ function Round({ art, name, pitch, children }: { art: React.ReactNode; name: str
         {name}
       </h3>
       <p className="text-xl">{pitch}</p>
+      {strip && <HowtoStrip game={strip} tone={GAMES[strip.split(":")[0] as RoundKind].tone} className="howto-page" />}
       <ul className="text-mute flex list-disc flex-col gap-1 pl-6 text-lg">{children}</ul>
     </section>
   );
 }
 
 const badge = (kind: RoundKind) => <GameBadge kind={kind} style={{ fontSize: "3rem", display: "block" }} />;
-const ORDER: RoundKind[] = ["fib", "read", "trust", "dilemma", "memo", "face", "doors", "sort"];
+const ORDER: RoundKind[] = ["fib", "read", "trust", "dilemma", "memo", "face", "doors", "sort", "hot", "hide", "gift"];
 
 /** The rule book. Point values are read from the same constants the game uses, so they cannot drift. */
 export default function RulesPage() {
@@ -48,7 +51,7 @@ export default function RulesPage() {
           The one-minute version
         </h2>
         <p className="text-xl">
-          The TV asks the questions. Your phone is your secret controller. Every show is a mix of eight quick games, all
+          The TV asks the questions. Your phone is your secret controller. Every show is a mix of quick games, all
           feeding one leaderboard, and they all ask the same thing: <strong>who do you believe?</strong>
         </p>
         <ul className="grid gap-3 sm:grid-cols-2">
@@ -62,7 +65,7 @@ export default function RulesPage() {
           ))}
         </ul>
         <p className="text-lg">
-          Each game explains itself on the TV before it starts. Points go up in every act, so the final is worth the most.
+          A game that&apos;s new to somebody explains itself on the TV before it starts. Points go up in every act, so the final is worth the most.
           Most points wins. You never need to know trivia to win: fooling people and reading people score just as well.
         </p>
       </section>
@@ -72,7 +75,7 @@ export default function RulesPage() {
           The games
         </h2>
 
-        <Round art={badge("fib")} name="Fib" pitch="Write a lie good enough to fool the room, then find the truth.">
+        <Round art={badge("fib")} name="Fib" strip="fib" pitch="Write a lie good enough to fool the room, then find the truth.">
           <li>
             Find the real answer: <strong className="text-paper">{fmt(P.fibTruth)}</strong>.
           </li>
@@ -96,11 +99,12 @@ export default function RulesPage() {
             Accuse the right player: <strong className="text-paper">{fmt(P.ratCatch)}</strong>.
           </li>
           <li>
-            If fewer than half the votes name the Rat, the Rat escapes with <strong className="text-paper">{fmt(P.ratEscape)}</strong>.
+            If fewer than half the votes name the Rat, the Rat escapes with <strong className="text-paper">{fmt(P.ratEscape)}</strong>. A Rat who
+            wrote no lie gets nothing.
           </li>
         </Round>
 
-        <Round art={badge("read")} name="Read the Room" pitch="Say what you think. Then guess what the room thinks.">
+        <Round art={badge("read")} name="Read the Room" strip="read" pitch="Say what you think. Then guess what the room thinks.">
           <li>Three flavours: a poll, a &quot;who here…&quot; vote about the players, and a 1 to 10 rating.</li>
           <li>
             Guess the room&apos;s top answer: <strong className="text-paper">{fmt(P.readTop)}</strong>. Guess the runner-up:{" "}
@@ -119,7 +123,7 @@ export default function RulesPage() {
           <li>The results are this room&apos;s answers. No surveys, no &quot;we asked 100 people&quot;.</li>
         </Round>
 
-        <Round art={badge("trust")} name="Trust Fall" pitch="See the category. Bet on a brain. Then answer.">
+        <Round art={badge("trust")} name="Trust Fall" strip="trust" pitch="See the category. Bet on a brain. Then answer.">
           <li>You see only the category first, and pick whose answer you&apos;d trust. You may pick yourself.</li>
           <li>Bets go up on the TV for everyone to see, then the question appears.</li>
           <li>
@@ -154,7 +158,7 @@ export default function RulesPage() {
           </li>
         </Round>
 
-        <Round art={badge("memo")} name="Wrong Memo" pitch="Everyone answers the same question. Except one of you, who has no idea.">
+        <Round art={badge("memo")} name="Wrong Memo" strip="memo" pitch="Everyone answers the same question. Except one of you, who has no idea.">
           <li>Write a short answer on your phone, and don&apos;t read your question out.</li>
           <li>All the answers go up with the real question. One of them won&apos;t quite fit. Argue about it, then accuse someone.</li>
           <li>Only now does the odd one out learn it was them, so act natural.</li>
@@ -167,7 +171,7 @@ export default function RulesPage() {
           </li>
         </Round>
 
-        <Round art={badge("face")} name="Straight Face" pitch="Write the funniest answer. Then don't give yourself away.">
+        <Round art={badge("face")} name="Straight Face" strip="face" pitch="Write the funniest answer. Then don't give yourself away.">
           <li>
             Vote for the answer that made you laugh. Each vote pays its writer{" "}
             <strong className="text-paper">{fmt(P.faceVote)}</strong>, and the winner gets{" "}
@@ -180,7 +184,7 @@ export default function RulesPage() {
           </li>
         </Round>
 
-        <Round art={badge("doors")} name="One More Door" pitch="Grab more loot, or run before the alarm goes.">
+        <Round art={badge("doors")} name="One More Door" strip="doors" pitch="Grab more loot, or run before the alarm goes.">
           <li>
             Everyone starts with {fmt(DOORS.start)} in the bag. There are {DOORS.loot.length} doors, worth {DOORS.loot.map(fmt).join(", ")}.
           </li>
@@ -192,7 +196,7 @@ export default function RulesPage() {
           <li>If the alarm goes off, everyone still inside loses the lot. Not choosing means leaving with nothing.</li>
         </Round>
 
-        <Round art={badge("sort")} name="Sort Yourself Out" pitch="Two piles, half a minute, no thinking.">
+        <Round art={badge("sort")} name="Sort Yourself Out" strip="sort" pitch="Two piles, half a minute, no thinking.">
           <li>
             {SORT_COUNT} things appear on your phone, one at a time. Cheese or dance? Tap a side. The TV shows the race.
           </li>
@@ -200,6 +204,43 @@ export default function RulesPage() {
             Each right answer: <strong className="text-paper">{fmt(P.sortRight)}</strong>. Each wrong one takes{" "}
             {fmt(P.sortWrong)} back, so mashing one side gets you nowhere. It can&apos;t go below zero.
           </li>
+        </Round>
+
+        <Round art={badge("hot")} name="Hot Goods" strip="hot" pitch="A ticking parcel that pays you to hold it.">
+          <li>There are {HOT.fuses.length} parcels, one after the other. Whoever has it earns more with every second they keep it.</li>
+          <li>Tap a name to throw it to them. It can&apos;t go straight back to whoever threw it, unless there are only two of you.</li>
+          <li>Nobody knows when it goes off, not even the TV.</li>
+          <li>
+            Holding it at the bang costs you everything that parcel had paid you, and <strong className="text-paper">{fmt(HOT.blast)}</strong> on top.
+          </li>
+        </Round>
+
+        <Round art={badge("hide")} name="Hide and Sneak" strip="hide" pitch="Pick a hiding place. Then lie about it.">
+          <li>There are {HIDE.spots.length} places. Pick one in secret, then pick what you tell the room. It can be true.</li>
+          <li>Everybody reads everybody, and chooses where to look. The most suspected places get opened.</li>
+          <li>
+            Find people where you looked: <strong className="text-paper">{fmt(P.hideFind)}</strong> each, up to {P.hideFindMax}.
+          </li>
+          <li>
+            Never found: <strong className="text-paper">{fmt(P.hideSafe)}</strong>. If you told the truth and still got away with it,{" "}
+            <strong className="text-paper">{fmt(P.hideHonest)}</strong> more.
+          </li>
+          <li>
+            Each person your lie sends to the wrong place: <strong className="text-paper">{fmt(P.hideDecoy)}</strong>, up to {P.hideDecoyMax}.
+          </li>
+        </Round>
+
+        <Round art={badge("gift")} name="White Lie Elephant" strip="gift" pitch="Talk up your junk. Take someone else's treasure.">
+          <li>Your phone shows what&apos;s in your box, and whether it&apos;s treasure or junk. Write one line about it. It doesn&apos;t have to be true.</li>
+          <li>Then everybody takes somebody else&apos;s box. More than one of you can take the same one.</li>
+          <li>
+            Take treasure: <strong className="text-paper">{fmt(P.giftGood)}</strong>. Take junk: lose {fmt(P.giftJunk)}.
+          </li>
+          <li>
+            Each person who falls for your junk pays you <strong className="text-paper">{fmt(P.giftSold)}</strong>, up to {P.giftSoldMax}. And if nobody
+            takes your treasure, you keep it.
+          </li>
+          <li>Both of those only count if you took a box yourself.</li>
         </Round>
 
         <Round art={<span className="text-4xl leading-none">📜</span>} name="The Prophecy" pitch="Before the show, everyone predicts who will finish last.">
@@ -234,10 +275,11 @@ export default function RulesPage() {
         </ul>
       </section>
 
-      <footer className="pb-6">
+      <footer className="flex flex-wrap items-center justify-between gap-6 pb-6">
         <Link href="/" className="btn btn-gold">
           Back to the start
         </Link>
+        <RooLockup className="text-lg" />
       </footer>
     </main>
   );

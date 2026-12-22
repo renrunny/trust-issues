@@ -1,0 +1,701 @@
+{
+  "pack": {
+    "id": "read-b",
+    "name": "Know your room",
+    "description": "More votes for Read the Room."
+  },
+  "polls": [
+    {
+      "id": "pb-road-snack",
+      "prompt": "What is the best road trip snack?",
+      "options": ["Beef jerky", "Chips", "Candy", "Gas station hot dog"]
+    },
+    {
+      "id": "pb-fries",
+      "prompt": "What do you dip fries in?",
+      "options": ["Ketchup", "Mayo", "Ranch", "A milkshake"]
+    },
+    {
+      "id": "pb-last-bite",
+      "prompt": "Someone asks for a bite of your dessert. You...",
+      "options": ["Hand it over", "Give a tiny bite", "Say it's spicy", "Finish it, fast"]
+    },
+    {
+      "id": "pb-elevator",
+      "prompt": "A stranger starts chatting in the elevator. You...",
+      "options": ["Chat back", "Nod politely", "Stare at your phone", "Get off early"]
+    },
+    {
+      "id": "pb-text-reply",
+      "prompt": "How long is it okay to take to answer a text?",
+      "options": ["Five minutes", "A few hours", "A day", "Never is also an answer"]
+    },
+    {
+      "id": "pb-ghost-roommate",
+      "prompt": "Your new house has a friendly ghost. What do you do?",
+      "options": ["Move out tonight", "Charge it rent", "Become best friends", "Blame it for everything"]
+    },
+    {
+      "id": "pb-sneeze",
+      "prompt": "How many sneezes in a row before you stop saying 'bless you'?",
+      "options": ["One", "Two", "Three", "I never start"]
+    },
+    {
+      "id": "pb-animal-army",
+      "prompt": "You need an animal army. Which?",
+      "options": ["A thousand geese", "Fifty raccoons", "Ten bears", "One very angry swan"]
+    },
+    {
+      "id": "pb-bed-side",
+      "prompt": "What is the correct way to sleep?",
+      "options": ["On my side", "On my back", "Face down", "Diagonally"]
+    },
+    {
+      "id": "pb-chore-music",
+      "prompt": "What do you put on while cleaning?",
+      "options": ["Music", "A podcast", "A TV show", "I don't clean"]
+    },
+    {
+      "id": "pb-fake-sick",
+      "prompt": "What is the best fake excuse to stay home?",
+      "options": ["Stomach bug", "Migraine", "Car trouble", "'Something came up'"]
+    },
+    {
+      "id": "pb-dessert",
+      "prompt": "What is the best dessert?",
+      "options": ["Brownie", "Cheesecake", "Apple pie", "Ice cream"]
+    },
+    {
+      "id": "pb-sandwich-cut",
+      "prompt": "How should a sandwich be cut?",
+      "options": ["Diagonally", "Straight across", "Not at all", "Into four, no crusts"]
+    },
+    {
+      "id": "pb-movie-talker",
+      "prompt": "Someone is talking during the movie. You...",
+      "options": ["Shush them", "Give them a look", "Suffer in silence", "I am that person"]
+    },
+    {
+      "id": "pb-villain-lair",
+      "prompt": "Where would you put your villain lair?",
+      "options": ["Inside a volcano", "On the Moon", "Under a mall", "My current house"]
+    },
+    {
+      "id": "pb-cheese",
+      "prompt": "Pick a cheese to be stranded with.",
+      "options": ["Cheddar", "Mozzarella", "Brie", "Something blue"]
+    },
+    {
+      "id": "pb-beach",
+      "prompt": "What do you actually do at the beach?",
+      "options": ["Swim", "Nap", "Read", "Get sand in everything"]
+    },
+    {
+      "id": "pb-pet-talk",
+      "prompt": "Do you talk to animals?",
+      "options": ["In full sentences", "In a silly voice", "Only to say hello", "No, I'm normal"]
+    },
+    {
+      "id": "pb-phone-call",
+      "prompt": "Your phone rings. Unknown number. You...",
+      "options": ["Answer it", "Let it ring", "Decline it", "Throw the phone"]
+    },
+    {
+      "id": "pb-buffet",
+      "prompt": "What is your buffet strategy?",
+      "options": ["One of everything", "Straight to dessert", "Multiple small trips", "One mountain"]
+    },
+    {
+      "id": "pb-worst-seat",
+      "prompt": "What is the worst seat in a car?",
+      "options": ["Middle back", "Behind the driver", "The front, next to a singer", "The trunk"]
+    },
+    {
+      "id": "pb-invisible",
+      "prompt": "You're invisible for one hour. What do you do?",
+      "options": ["Rob a bank", "Sneak into a movie", "Haunt a friend", "Eavesdrop"]
+    },
+    {
+      "id": "pb-pizza-crust",
+      "prompt": "What do you do with pizza crusts?",
+      "options": ["Eat them", "Dip them", "Leave them", "Feed them to somebody"]
+    },
+    {
+      "id": "pb-season",
+      "prompt": "What is the best season?",
+      "options": ["Spring", "Summer", "Fall", "Winter"]
+    },
+    {
+      "id": "pb-dream-car",
+      "prompt": "Which car do you want for a week?",
+      "options": ["A monster truck", "A tiny sports car", "A hearse", "An ice cream truck"]
+    },
+    {
+      "id": "pb-waiter",
+      "prompt": "The waiter says 'enjoy your meal' and you say...",
+      "options": ["Thank you", "You too", "I will", "Nothing. I panic."]
+    },
+    {
+      "id": "pb-group-photo",
+      "prompt": "What do you do in a group photo?",
+      "options": ["Smile", "Pull a face", "Close my eyes by accident", "Take it, so I'm not in it"]
+    },
+    {
+      "id": "pb-movie-genre-life",
+      "prompt": "What kind of movie is your life right now?",
+      "options": ["Comedy", "Disaster movie", "Slow foreign film", "Mystery"]
+    },
+    {
+      "id": "pb-burrito",
+      "prompt": "Is a burrito a wrap, a sandwich, or its own thing?",
+      "options": ["A wrap", "A sandwich", "Its own thing", "A sleeping bag for beans"]
+    },
+    {
+      "id": "pb-sock",
+      "prompt": "What do you do with a single sock?",
+      "options": ["Wait for the other one", "Throw it out", "Wear it with another", "Make a puppet"]
+    },
+    {
+      "id": "pb-fear",
+      "prompt": "Which would be the worst to find in your bed?",
+      "options": ["A spider", "A snake", "Crumbs", "A clown"]
+    },
+    {
+      "id": "pb-bathroom-song",
+      "prompt": "Do you sing in the shower?",
+      "options": ["Loudly", "Quietly", "Only the drum parts", "Never"]
+    },
+    {
+      "id": "pb-haunted",
+      "prompt": "What would you haunt people with?",
+      "options": ["Moving their keys", "Bad smells", "Whispering", "Turning on lamps"]
+    },
+    {
+      "id": "pb-spice",
+      "prompt": "How hot do you like it?",
+      "options": ["No heat at all", "A little kick", "Make me cry", "Call an ambulance"]
+    },
+    {
+      "id": "pb-party-arrive",
+      "prompt": "A party starts at seven. When do you get there?",
+      "options": ["Six fifty", "Seven sharp", "Eight-ish", "I cancel at six"]
+    },
+    {
+      "id": "pb-party-spot",
+      "prompt": "Where will we find you at a party?",
+      "options": ["By the snacks", "On the dance floor", "With the dog", "In the car, leaving"]
+    },
+    {
+      "id": "pb-condiment",
+      "prompt": "One condiment for life.",
+      "options": ["Ketchup", "Mustard", "Hot sauce", "Mayo"]
+    },
+    {
+      "id": "pb-tattoo",
+      "prompt": "You have to get a tattoo tonight. Of what?",
+      "options": ["An animal", "My own face", "A sandwich", "Someone else's name"]
+    },
+    {
+      "id": "pb-clone",
+      "prompt": "You get a clone. What is its first job?",
+      "options": ["My actual job", "Chores", "Family events", "Keeping me company"]
+    },
+    {
+      "id": "pb-apocalypse-job",
+      "prompt": "After the apocalypse, what's your job?",
+      "options": ["Cook", "Guard", "Leader", "First one eaten"]
+    },
+    {
+      "id": "pb-lost-remote",
+      "prompt": "The remote is lost. What do you do?",
+      "options": ["Look for it", "Use an app", "Watch whatever's on", "Buy a new TV"]
+    },
+    {
+      "id": "pb-museum",
+      "prompt": "How long can you stand to be in a museum?",
+      "options": ["All day", "Two hours", "Until the café", "I'm in the gift shop"]
+    },
+    {
+      "id": "pb-bread",
+      "prompt": "What is the best kind of bread?",
+      "options": ["Sourdough", "Garlic bread", "Bagel", "White, toasted"]
+    },
+    {
+      "id": "pb-worst-noise",
+      "prompt": "What is the worst noise?",
+      "options": ["Chewing", "A smoke alarm's chirp", "Nails on a chalkboard", "My own voice on video"]
+    },
+    {
+      "id": "pb-robot-vac",
+      "prompt": "Your robot vacuum comes to life. What's your relationship?",
+      "options": ["Friends", "Servant and master", "I serve it", "War"]
+    },
+    {
+      "id": "pb-haircut",
+      "prompt": "You hate your new haircut. What do you say to the hairdresser?",
+      "options": ["'I love it!'", "'It's fine'", "The truth", "I cry in the car"]
+    },
+    {
+      "id": "pb-free-food",
+      "prompt": "What would you wait an hour in line for?",
+      "options": ["A free taco", "A celebrity", "A roller coaster", "Nothing on Earth"]
+    },
+    {
+      "id": "pb-old-self",
+      "prompt": "What will you be like at 90?",
+      "options": ["Sweet", "Grumpy", "Wild", "Exactly like this"]
+    }
+  ],
+  "who": [
+    {
+      "id": "wb-cult-leader",
+      "prompt": "Who here could accidentally start a cult?"
+    },
+    {
+      "id": "wb-joins-cult",
+      "prompt": "Who here would join a cult for the snacks?"
+    },
+    {
+      "id": "wb-raccoon-pet",
+      "prompt": "Who here is most likely to adopt a raccoon?"
+    },
+    {
+      "id": "wb-fight-goose",
+      "prompt": "Who here would lose a fight with a goose?"
+    },
+    {
+      "id": "wb-bank-robbery",
+      "prompt": "We're robbing a bank. Who here ruins it?"
+    },
+    {
+      "id": "wb-getaway",
+      "prompt": "We're robbing a bank. Who here drives the getaway car?"
+    },
+    {
+      "id": "wb-haunted-buy",
+      "prompt": "Who here would buy a haunted house because it was cheap?"
+    },
+    {
+      "id": "wb-own-obituary",
+      "prompt": "Who here has already planned their own funeral playlist?"
+    },
+    {
+      "id": "wb-bad-tattoo",
+      "prompt": "Who here is most likely to come home with a tattoo they can't explain?"
+    },
+    {
+      "id": "wb-laugh-wrong",
+      "prompt": "Who here would laugh at a funeral?"
+    },
+    {
+      "id": "wb-text-ex",
+      "prompt": "Who here should have their phone taken away after midnight?"
+    },
+    {
+      "id": "wb-wrong-wave",
+      "prompt": "Who here waves back at people who weren't waving at them?"
+    },
+    {
+      "id": "wb-returns-food",
+      "prompt": "Who here would never dare to send food back at a restaurant?"
+    },
+    {
+      "id": "wb-double-life",
+      "prompt": "Who here is most likely to be living a double life?"
+    },
+    {
+      "id": "wb-karate",
+      "prompt": "Who here would claim to know karate, and not know karate?"
+    },
+    {
+      "id": "wb-talks-animals",
+      "prompt": "Who here has full conversations with animals?"
+    },
+    {
+      "id": "wb-owes-money",
+      "prompt": "Who here still owes somebody in this room money?"
+    },
+    {
+      "id": "wb-reads-terms",
+      "prompt": "Who here is the only person who reads the terms and conditions?"
+    },
+    {
+      "id": "wb-wedding-crash",
+      "prompt": "Who here could crash a wedding and end up giving a toast?"
+    },
+    {
+      "id": "wb-sleeps-party",
+      "prompt": "Who here will be asleep before midnight?"
+    },
+    {
+      "id": "wb-emergency",
+      "prompt": "There's an emergency. Who here do you call first?"
+    },
+    {
+      "id": "wb-last-emergency",
+      "prompt": "There's an emergency. Who here do you not call at all?"
+    },
+    {
+      "id": "wb-moon-volunteer",
+      "prompt": "Who here would volunteer for a one-way trip to Mars?"
+    },
+    {
+      "id": "wb-bigfoot",
+      "prompt": "Who here would actually find Bigfoot?"
+    },
+    {
+      "id": "wb-internet-fight",
+      "prompt": "Who here has argued with a stranger online this week?"
+    },
+    {
+      "id": "wb-overpack",
+      "prompt": "Who here packs six outfits for a one-night trip?"
+    },
+    {
+      "id": "wb-underpack",
+      "prompt": "Who here goes on vacation and forgets their underwear?"
+    },
+    {
+      "id": "wb-salesman",
+      "prompt": "Who here could sell sand in a desert?"
+    },
+    {
+      "id": "wb-buys-sand",
+      "prompt": "Who here would buy that sand?"
+    },
+    {
+      "id": "wb-impression",
+      "prompt": "Who here does the best impression of somebody else in this room?"
+    },
+    {
+      "id": "wb-jeopardy-win",
+      "prompt": "Who here shouts the wrong answer at the TV with total confidence?"
+    },
+    {
+      "id": "wb-hides-snacks",
+      "prompt": "Who here blames the dog for things the dog didn't do?"
+    },
+    {
+      "id": "wb-grudge",
+      "prompt": "Who here has been holding a grudge for more than five years?"
+    },
+    {
+      "id": "wb-villain-origin",
+      "prompt": "Who here is one bad day away from becoming a villain?"
+    },
+    {
+      "id": "wb-sidekick",
+      "prompt": "Who here would make the best sidekick?"
+    },
+    {
+      "id": "wb-reality-host",
+      "prompt": "Who here should have their own talk show?"
+    },
+    {
+      "id": "wb-burnt-water",
+      "prompt": "Who here could burn water?"
+    },
+    {
+      "id": "wb-free-hugs",
+      "prompt": "Who here gives the best hugs?"
+    },
+    {
+      "id": "wb-crowd-surf",
+      "prompt": "Who here would try to crowd-surf, and be dropped?"
+    },
+    {
+      "id": "wb-magic-believer",
+      "prompt": "Who here still doesn't know how magic tricks work, and gets angry about it?"
+    },
+    {
+      "id": "wb-two-hour-story",
+      "prompt": "Who here can turn 'I went to the store' into a two-hour story?"
+    },
+    {
+      "id": "wb-fashion",
+      "prompt": "Who here has clothes older than some of the people in this room?"
+    },
+    {
+      "id": "wb-parking",
+      "prompt": "Who here has cried while parallel parking?"
+    },
+    {
+      "id": "wb-trust-secret",
+      "prompt": "If you had a terrible secret, who here would you tell?"
+    },
+    {
+      "id": "wb-wouldnt-tell",
+      "prompt": "If you had a terrible secret, who here would you never, ever tell?"
+    },
+    {
+      "id": "wb-grandma-style",
+      "prompt": "Who here has been 85 years old since birth?"
+    },
+    {
+      "id": "wb-kid-forever",
+      "prompt": "Who here will never grow up?"
+    },
+    {
+      "id": "wb-gps-fight",
+      "prompt": "Who here argues with the GPS?"
+    },
+    {
+      "id": "wb-wins-lottery",
+      "prompt": "Who here would win the lottery and lose the ticket?"
+    },
+    {
+      "id": "wb-time-traveler",
+      "prompt": "Who here is most likely to be a time traveler, badly disguised?"
+    },
+    {
+      "id": "wb-prank-far",
+      "prompt": "Who here takes pranks too far?"
+    },
+    {
+      "id": "wb-robot",
+      "prompt": "Who here is most likely to be a robot?"
+    },
+    {
+      "id": "wb-bus-stranger",
+      "prompt": "Who here makes a new best friend on every bus ride?"
+    },
+    {
+      "id": "wb-spy-family",
+      "prompt": "Who here would you hire to spy on the others?"
+    },
+    {
+      "id": "wb-plants-talk",
+      "prompt": "Who here would apologize to a chair?"
+    }
+  ],
+  "scales": [
+    {
+      "id": "sb-clap-landing",
+      "prompt": "How do you feel about people who clap when the plane lands?",
+      "low": "Get a grip",
+      "high": "Bravo, pilot"
+    },
+    {
+      "id": "sb-baby-photos",
+      "prompt": "How many baby photos is it okay to show somebody?",
+      "low": "One, quickly",
+      "high": "The full album"
+    },
+    {
+      "id": "sb-shoes-indoors",
+      "prompt": "How bad is it to wear shoes in the house?",
+      "low": "Who cares",
+      "high": "Savages only"
+    },
+    {
+      "id": "sb-karaoke-fear",
+      "prompt": "How likely are you to sing karaoke tonight?",
+      "low": "Never in my life",
+      "high": "Give me the mic"
+    },
+    {
+      "id": "sb-sharing-fries",
+      "prompt": "How do you feel about somebody 'just trying one' of your fries?",
+      "low": "Help yourself",
+      "high": "Touch them and die"
+    },
+    {
+      "id": "sb-parallel-park",
+      "prompt": "How good are you at parallel parking?",
+      "low": "I drive away",
+      "high": "One move, eyes shut"
+    },
+    {
+      "id": "sb-horoscope",
+      "prompt": "How much do you believe your horoscope?",
+      "low": "Total nonsense",
+      "high": "It knows me"
+    },
+    {
+      "id": "sb-prison",
+      "prompt": "How well would you do in prison?",
+      "low": "Out by lunch",
+      "high": "I'd run the place"
+    },
+    {
+      "id": "sb-dance",
+      "prompt": "How good is your dancing?",
+      "low": "Public danger",
+      "high": "Turn professional"
+    },
+    {
+      "id": "sb-cry-movie",
+      "prompt": "How easily do you cry at movies?",
+      "low": "Heart of stone",
+      "high": "The trailer got me"
+    },
+    {
+      "id": "sb-tipping",
+      "prompt": "How annoying is it when a tablet asks you for a tip?",
+      "low": "I love tipping",
+      "high": "I throw the tablet"
+    },
+    {
+      "id": "sb-pet-kiss",
+      "prompt": "How okay is it to kiss your pet on the mouth?",
+      "low": "Never, ever",
+      "high": "We're in love"
+    },
+    {
+      "id": "sb-speed-walk",
+      "prompt": "How annoying are slow walkers?",
+      "low": "Take your time",
+      "high": "Jail"
+    },
+    {
+      "id": "sb-cats-plot",
+      "prompt": "How sure are you that cats are plotting something?",
+      "low": "They're innocent",
+      "high": "It has begun"
+    },
+    {
+      "id": "sb-instructions",
+      "prompt": "How closely do you follow the instructions?",
+      "low": "What instructions?",
+      "high": "Word for word"
+    },
+    {
+      "id": "sb-spoon-licking",
+      "prompt": "How okay is it to lick the spoon and keep cooking?",
+      "low": "Call the health board",
+      "high": "Chef's privilege"
+    },
+    {
+      "id": "sb-camping",
+      "prompt": "How much fun is camping, honestly?",
+      "low": "Sleeping in dirt",
+      "high": "The best nights ever"
+    },
+    {
+      "id": "sb-small-talk",
+      "prompt": "How good are you at small talk?",
+      "low": "I talk to the dog",
+      "high": "I'll know your life story"
+    },
+    {
+      "id": "sb-time-naps",
+      "prompt": "How important is a nap?",
+      "low": "Naps are for babies",
+      "high": "It's a human right"
+    },
+    {
+      "id": "sb-mayo",
+      "prompt": "How do you feel about mayonnaise?",
+      "low": "Get it away",
+      "high": "By the spoonful"
+    },
+    {
+      "id": "sb-new-phone",
+      "prompt": "How long could you last without your phone?",
+      "low": "Four minutes",
+      "high": "I'd be happier"
+    },
+    {
+      "id": "sb-roller",
+      "prompt": "How do you feel about roller coasters?",
+      "low": "I'll hold the bags",
+      "high": "Front row, hands up"
+    },
+    {
+      "id": "sb-pajamas-out",
+      "prompt": "How okay is it to wear pajamas to the store?",
+      "low": "Shameful",
+      "high": "It's my uniform"
+    },
+    {
+      "id": "sb-fake-laugh",
+      "prompt": "How often do you fake a laugh?",
+      "low": "Never",
+      "high": "I'm doing it now"
+    },
+    {
+      "id": "sb-decaf",
+      "prompt": "What is the point of decaf coffee?",
+      "low": "There is none",
+      "high": "It's delicious"
+    },
+    {
+      "id": "sb-leaving-party",
+      "prompt": "How okay is it to leave a party without saying goodbye?",
+      "low": "Unforgivable",
+      "high": "The only way to leave"
+    },
+    {
+      "id": "sb-luck",
+      "prompt": "How lucky are you?",
+      "low": "I'm cursed",
+      "high": "I find money"
+    },
+    {
+      "id": "sb-crocs",
+      "prompt": "How do you feel about Crocs?",
+      "low": "Burn them",
+      "high": "Wearing them now"
+    },
+    {
+      "id": "sb-survive-woods",
+      "prompt": "How many days would you survive alone in the woods?",
+      "low": "Zero",
+      "high": "I'd build a house"
+    },
+    {
+      "id": "sb-garlic",
+      "prompt": "How much garlic is too much garlic?",
+      "low": "One clove",
+      "high": "There's no such thing"
+    },
+    {
+      "id": "sb-singing-car",
+      "prompt": "How good do you sound singing in the car?",
+      "low": "Like a goat",
+      "high": "Like a star"
+    },
+    {
+      "id": "sb-grudges",
+      "prompt": "How good are you at letting things go?",
+      "low": "I have a list",
+      "high": "What things?"
+    },
+    {
+      "id": "sb-hot-sauce",
+      "prompt": "How well do you handle spicy food?",
+      "low": "Ketchup is spicy",
+      "high": "I drink hot sauce"
+    },
+    {
+      "id": "sb-never-sleep",
+      "prompt": "How much would you pay to never have to sleep?",
+      "low": "I'd pay for more sleep",
+      "high": "Everything I own"
+    },
+    {
+      "id": "sb-phone-toilet",
+      "prompt": "How okay is it to use your phone on the toilet?",
+      "low": "Disgusting",
+      "high": "Where else?"
+    },
+    {
+      "id": "sb-movie-sequels",
+      "prompt": "How often is the sequel better than the first movie?",
+      "low": "Never",
+      "high": "Usually"
+    },
+    {
+      "id": "sb-raccoon-cute",
+      "prompt": "How cute are raccoons?",
+      "low": "Trash with hands",
+      "high": "I want ten"
+    },
+    {
+      "id": "sb-trust-room",
+      "prompt": "How much do you trust the people in this room?",
+      "low": "Not one bit",
+      "high": "With my life"
+    }
+  ]
+}

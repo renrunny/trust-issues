@@ -6,6 +6,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { ClientView, FibRound, GameState, TrustRound } from "@/game/types";
+import { hotTargets } from "@/game/engine";
+import { playlistContentIds } from "@/game/playlist";
 import { buildView, type Viewer } from "@/game/view";
 import { as, Sim } from "./sim";
 
@@ -172,6 +174,7 @@ function assertNoLeaks(sim: Sim): void {
       if (r?.kind === "memo") for (const q of [r.question, r.oddQuestion]) expect(json, at).not.toContain(q);
       if (r?.kind === "face") expect(json, at).not.toContain(r.q.prompt);
       if (r?.kind === "sort") expect(json, at).not.toContain(r.q.items[0].text);
+      if (r?.kind === "gift") for (const box of Object.values(r.gifts)) expect(json, at).not.toContain(`"${box.name}"`);
     }
 
     if (s.stage === "prophecy") {
@@ -183,21 +186,45 @@ function assertNoLeaks(sim: Sim): void {
     // Reveals are never ahead of the host: a view holds exactly the beats shown so far.
     if (s.stage === "play" && r) {
       // Some games go back to the phones between reveals; what was shown stays shown.
-      const midway = (r.kind === "fib" && r.step === "ratVote") || (r.kind === "face" && r.step === "guess") || r.kind === "doors";
+      const midway = (r.kind === "fib" && r.step === "ratVote") || (r.kind === "face" && r.step === "guess") || r.kind === "doors" || r.kind === "hot";
       expect(view.round!.beats, at).toEqual(r.step === "reveal" || midway ? r.beats.slice(0, s.beat + 1) : []);
     }
     if (s.stage === "opening" || s.stage === "finale") {
       expect(view.beats, at).toEqual(s.stageBeats.slice(0, s.beat + 1));
     }
 
-    // Only the host screen gets the list of used question ids...
-    if (who !== "host") expect(view.used, at).toBeUndefined();
-    // ...and no screen, the host's included, is told the id of the question on
-    // screen or of one still to come. Ids often name their own answer.
+    if (s.stage === "play" && r?.kind === "hot" && r.step === "hold") {
+      // How long is left is a secret from everyone, the TV included.
+      expect(view.fuse, at).toBe(true);
+      expect(view.deadline, at).toBeNull();
+      if (s.deadline !== null) expect(json, at).not.toContain(String(s.deadline));
+      const my = view.round?.kind === "hot" ? view.round.my : undefined;
+      if (my) expect(my.targets.length > 0, at).toBe(r.holder === who);
+    }
+
+    if (s.stage === "play" && r?.kind === "hide") {
+      const v = view.round?.kind === "hide" ? view.round : undefined;
+      expect(json, at).not.toContain('"hides"');
+      expect(json, at).not.toContain('"seeks"');
+      expect(v?.my?.at, at).toBe(who in r.hides ? r.hides[who] : undefined);
+      // What people claim goes up only once everybody has claimed something.
+      if (r.step === "hide") expect(json, at).not.toContain('"says"');
+    }
+
+    if (s.stage === "play" && r?.kind === "gift") {
+      const v = view.round?.kind === "gift" ? view.round : undefined;
+      expect(json, at).not.toContain('"gifts":{');
+      expect(json, at).not.toContain('"takes"');
+      expect(v?.my?.gift, at).toEqual(who in r.gifts ? { name: r.gifts[who].name, emoji: r.gifts[who].emoji, good: r.gifts[who].good } : undefined);
+      if (r.step === "pitch") expect(json, at).not.toContain('"pitches"');
+      // Nobody else's box can be looked into before they are all opened.
+      if (r.step !== "reveal") for (const [owner, box] of Object.entries(r.gifts)) expect(json.includes(`"${box.name}"`), at).toBe(owner === who);
+    }
+
+    // No screen, the host's included, is told the id of a question. Ids often
+    // name their own answer.
     if (s.stage !== "lobby" && s.stage !== "finale" && s.stage !== "done") {
-      for (const it of s.playlist.slice(Math.max(0, s.index))) {
-        if ("q" in it) expect(json, at).not.toContain(`"${it.q.id}"`);
-      }
+      for (const id of playlistContentIds(s.playlist).filter((x) => !x.startsWith("dilemma:"))) expect(json, at).not.toContain(`"${id}"`);
     }
   }
 }
@@ -268,6 +295,22 @@ function playCheckingEverything(sim: Sim): number {
         const id = r.participants.find((p) => (r.answers[p]?.length ?? 0) < r.q.items.length)!;
         const so = r.answers[id] ?? [];
         sim.do(as(id), { type: "sort", seq, answers: [...so, ...r.q.items.slice(so.length, so.length + 4).map((_, i) => (i % 2) as 0 | 1)] });
+      } else if (r.kind === "hot") {
+        sim.wait(1500);
+        if (sim.now >= s.deadline!) sim.host({ type: "tick", seq });
+        else sim.do(as(r.holder!), { type: "throw", seq, pass: r.passes, target: hotTargets(s, r)[0] });
+      } else if (r.kind === "hide" && r.step === "hide") {
+        const id = r.participants.find((p) => r.hides[p] === undefined)!;
+        sim.do(as(id), { type: "hide", seq, at: Number(id.slice(1)) % 6, say: 2 });
+      } else if (r.kind === "hide") {
+        const id = r.participants.find((p) => r.seeks[p] === undefined)!;
+        sim.do(as(id), { type: "seek", seq, spot: r.hides[id] === 2 ? 3 : 2 });
+      } else if (r.kind === "gift" && r.step === "pitch") {
+        const id = r.participants.find((p) => r.pitches[p] === undefined)!;
+        sim.do(as(id), { type: "pitch", seq, text: `What ${id} says` });
+      } else if (r.kind === "gift") {
+        const id = r.participants.find((p) => r.takes[p] === undefined)!;
+        sim.do(as(id), { type: "take", seq, target: r.participants.find((p) => p !== id)! });
       }
     } else {
       sim.next();
@@ -291,7 +334,7 @@ describe("views never leak secrets", () => {
     expect(sawRat).toBe(true);
     expect(sawNoRat).toBe(true);
     expect(total).toBeGreaterThan(1000);
-  });
+  }, 30_000);
 
   it("holds at every step of short games with three and ten players", () => {
     for (const n of [3, 10]) {
@@ -299,49 +342,6 @@ describe("views never leak secrets", () => {
         playCheckingEverything(new Sim(n, { seed, settings: { length: "short" } }));
       }
     }
-  });
-});
-
-describe("the host screen's memory of used questions", () => {
-  type Items = GameState["playlist"];
-  const hostUsed = (sim: Sim) => buildView(sim.state, { kind: "host" }, { version: 1, now: sim.now, presence: sim.allPresent() }).used ?? [];
-  const idsOf = (items: Items) => items.flatMap((it) => ("q" in it ? [it.q.id] : []));
-
-  it("learns a question's id only once that question is over", () => {
-    const sim = new Sim(4, { seed: 2, settings: { length: "short", prophecy: false } });
-    sim.start();
-    const all = idsOf(sim.state.playlist);
-    expect(all.length).toBeGreaterThan(2);
-    expect(hostUsed(sim)).toEqual([]);
-
-    let guard = 0;
-    let sawSome = false;
-    while (sim.state.stage !== "finale" && sim.state.stage !== "done") {
-      if (guard++ > 3000) throw new Error("stuck");
-      const s = sim.state;
-      const pending = new Set(idsOf(s.playlist.slice(Math.max(0, s.index))));
-      const known = hostUsed(sim);
-      for (const id of known) expect(pending.has(id), `${id} while on item ${s.index}`).toBe(false);
-      // Finished questions are remembered straight away, in case the laptop is closed mid-game.
-      for (const id of idsOf(s.playlist.slice(0, Math.max(0, s.index)))) expect(known).toContain(id);
-      if (known.length) sawSome = true;
-      if (s.stage === "play" && s.round!.step !== "reveal") sim.answerAll();
-      else sim.next();
-    }
-    expect(sawSome).toBe(true);
-    // By the end the whole list is there, so the next game can avoid repeats.
-    for (const id of all) expect(hostUsed(sim)).toContain(id);
-  });
-
-  it("carries the previous game's questions into the next lobby and game", () => {
-    const sim = new Sim(4, { seed: 5, settings: { length: "short", prophecy: false } });
-    sim.playToEnd();
-    const first = idsOf(sim.state.playlist);
-    sim.host({ type: "again" });
-    for (const id of first) expect(hostUsed(sim)).toContain(id);
-    sim.start();
-    for (const id of first) expect(hostUsed(sim)).toContain(id);
-    for (const id of idsOf(sim.state.playlist)) expect(hostUsed(sim)).not.toContain(id);
   });
 });
 

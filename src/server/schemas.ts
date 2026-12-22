@@ -1,8 +1,12 @@
 import { z } from "zod";
-import { JOKE_MAX, LIE_MAX, MEMO_MAX, NAME_MAX, SORT_COUNT } from "@/game/constants";
+import { AVATAR_COUNT, HIDE, JOKE_MAX, LIE_MAX, MEMO_MAX, NAME_MAX, PITCH_MAX, SORT_COUNT } from "@/game/constants";
+import { ALL_STYLES } from "@/game/pacing";
 
 const seq = z.number().int().min(0).max(1_000_000);
 const pid = z.string().regex(/^p\d{1,4}$/);
+const avatar = z.number().int().min(0).max(AVATAR_COUNT - 1);
+const spot = z.number().int().min(0).max(HIDE.spots.length - 1);
+const howtoKey = z.enum(["show", "fib", "read", "trust", "dilemma:pot", "dilemma:unique", "dilemma:rob", "memo", "face", "doors", "sort", "hot", "hide", "gift"]);
 
 /** Everything a client may send as an action. Anything else is rejected before it reaches the rules engine. */
 export const ActionSchema = z.discriminatedUnion("type", [
@@ -14,11 +18,12 @@ export const ActionSchema = z.discriminatedUnion("type", [
         pace: z.enum(["normal", "relaxed"]).optional(),
         prophecy: z.boolean().optional(),
         auto: z.boolean().optional(),
-        styles: z.array(z.enum(["fib", "read", "trust", "dilemma", "memo", "face", "doors", "sort"])).max(8).optional(),
+        howto: z.boolean().optional(),
+        styles: z.array(z.enum(ALL_STYLES as [string, ...string[]])).max(ALL_STYLES.length).optional(),
       })
       .strict(),
   }),
-  z.object({ type: z.literal("start"), exclude: z.array(z.string().max(80)).max(1000).optional() }),
+  z.object({ type: z.literal("start") }),
   z.object({ type: z.literal("next"), seq }),
   z.object({ type: z.literal("skip"), seq }),
   z.object({ type: z.literal("extend"), seq }),
@@ -29,7 +34,9 @@ export const ActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("again") }),
   z.object({ type: z.literal("abort") }),
   z.object({ type: z.literal("tick"), seq }),
-  z.object({ type: z.literal("avatar") }),
+  z.object({ type: z.literal("avatar"), index: avatar.optional() }),
+  z.object({ type: z.literal("howto"), want: z.boolean().optional(), knows: z.array(howtoKey).max(20).optional() }),
+  z.object({ type: z.literal("gotit"), seq }),
   z.object({ type: z.literal("leave") }),
   z.object({ type: z.literal("prophecy"), seq, target: pid }),
   z.object({ type: z.literal("lie"), seq, text: z.string().min(1).max(LIE_MAX * 4) }),
@@ -48,8 +55,13 @@ export const ActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("faceGuess"), seq, target: pid }),
   z.object({ type: z.literal("door"), seq, choice: z.enum(["stay", "run"]) }),
   z.object({ type: z.literal("sort"), seq, answers: z.array(z.number().int().min(0).max(1)).max(SORT_COUNT) }),
+  z.object({ type: z.literal("throw"), seq, pass: z.number().int().min(0).max(10_000), target: pid }),
+  z.object({ type: z.literal("hide"), seq, at: spot, say: spot }),
+  z.object({ type: z.literal("seek"), seq, spot }),
+  z.object({ type: z.literal("pitch"), seq, text: z.string().min(1).max(PITCH_MAX * 4) }),
+  z.object({ type: z.literal("take"), seq, target: pid }),
 ]);
 
-export const JoinSchema = z.object({ name: z.string().min(1).max(NAME_MAX * 4) });
+export const JoinSchema = z.object({ name: z.string().min(1).max(NAME_MAX * 4), avatar: avatar.optional() });
 
 export const ActBodySchema = z.object({ action: ActionSchema });

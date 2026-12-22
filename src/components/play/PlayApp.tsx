@@ -14,6 +14,7 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchView, tidyCode } from "@/client/api";
 import { buzz } from "@/client/sound";
 import { saveSeat, useSeat } from "@/client/storage";
+import { useHowtos } from "@/client/useHowtos";
 import { useRoom } from "@/client/useRoom";
 import type { ClientView } from "@/game/types";
 import { Splash } from "@/components/ui";
@@ -22,6 +23,9 @@ import { DilemmaScreen } from "./Dilemma";
 import { DoorsScreen } from "./Doors";
 import { FaceScreen } from "./Face";
 import { FibScreen } from "./Fib";
+import { GiftScreen } from "./Gift";
+import { HideScreen } from "./Hide";
+import { HotScreen } from "./Hot";
 import { Join, type JoinHow } from "./Join";
 import { Lobby, Prophecy } from "./Lobby";
 import { MemoScreen } from "./Memo";
@@ -95,6 +99,12 @@ function PlayerScreen(props: ScreenProps) {
         return <DoorsScreen {...props} />;
       case "sort":
         return <SortScreen {...props} />;
+      case "hot":
+        return <HotScreen {...props} />;
+      case "hide":
+        return <HideScreen {...props} />;
+      case "gift":
+        return <GiftScreen {...props} />;
     }
   }
   return <Watch {...props} />;
@@ -108,6 +118,7 @@ function Phone({ code, ns }: { code: string; ns: string }) {
   useWakeLock();
 
   const { view, phase, send, refresh } = room;
+  useHowtos(view, send);
   const seatId = seat?.id;
   const seatToken = seat?.token;
 

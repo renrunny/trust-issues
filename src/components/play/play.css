@@ -198,6 +198,39 @@
   background: #00000026;
 }
 
+/* The character picker. */
+.wardrobe {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem 0.25rem;
+}
+.wardrobe-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.45rem 0.1rem 0.4rem;
+  border-radius: 1rem;
+  font-size: 1.9rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.wardrobe-item:active { background: #ffffff1a; }
+.wardrobe-item.is-mine { background: #ffcc3d24; }
+.wardrobe-item:disabled { cursor: default; }
+.wardrobe-item[aria-busy="true"] { opacity: 0.6; }
+.wardrobe-name {
+  max-width: 100%;
+  color: var(--color-paper);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.wardrobe-item:disabled .wardrobe-name { color: var(--color-mute); }
+
 /* Square icon button (the menu). */
 .btn.icon-btn {
   /* Above the menu's backdrop, so the same button closes the menu. */
@@ -439,3 +472,32 @@
 }
 .btn.sort-pile[data-side="0"] { --btn-bg: var(--color-violet); --btn-ledge: #5b49c4; }
 .btn.sort-pile[data-side="1"] { --btn-bg: var(--color-mint); --btn-ledge: #129a6c; }
+
+/* ---- Hide and Sneak ---- */
+
+.btn.place {
+  position: relative;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0.3rem;
+  min-height: 6.4rem;
+  padding: 0.55rem 0.25rem 0.5rem;
+  font-size: 1rem;
+}
+.btn.place.is-on {
+  --btn-bg: var(--color-mint);
+  --btn-fg: var(--color-mint-ink);
+  --btn-ledge: #129a6c;
+}
+.place-tick {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.45rem;
+}
+
+/* ---- Hot Goods ---- */
+
+/* Someone who can't be thrown to keeps their place, so the others never move. */
+.btn.throw {
+  min-height: 3.9rem;
+}

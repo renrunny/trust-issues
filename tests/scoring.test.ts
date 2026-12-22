@@ -103,7 +103,7 @@ describe("Rat scoring", () => {
 
   it("pays the Rat for escaping when fewer than half accuse them", () => {
     const out = blank();
-    const res = scoreRat(out, { mult: 2, participants: P, ratId: "a", votes: { b: "a", c: "d", d: "c", e: "b" } });
+    const res = scoreRat(out, { mult: 2, participants: P, ratId: "a", wrote: true, votes: { b: "a", c: "d", d: "c", e: "b" } });
     expect(res.caught).toBe(false);
     expect(out.deltas.a.total).toBe(POINTS.ratEscape * 2);
     expect(out.deltas.b.total).toBe(POINTS.ratCatch * 2);
@@ -112,7 +112,7 @@ describe("Rat scoring", () => {
 
   it("catches the Rat when exactly half of the votes name them", () => {
     const out = blank();
-    const res = scoreRat(out, { mult: 1, participants: P, ratId: "a", votes: { b: "a", c: "a", d: "c", e: "b" } });
+    const res = scoreRat(out, { mult: 1, participants: P, ratId: "a", wrote: true, votes: { b: "a", c: "a", d: "c", e: "b" } });
     expect(res.caught).toBe(true);
     expect(out.deltas.a.total).toBe(0);
     expect(res.accusers.sort()).toEqual(["b", "c"]);
@@ -120,9 +120,16 @@ describe("Rat scoring", () => {
 
   it("lets the Rat escape when nobody votes", () => {
     const out = blank();
-    const res = scoreRat(out, { mult: 1, participants: P, ratId: "a", votes: {} });
+    const res = scoreRat(out, { mult: 1, participants: P, ratId: "a", wrote: true, votes: {} });
     expect(res.caught).toBe(false);
     expect(out.deltas.a.total).toBe(POINTS.ratEscape);
+  });
+
+  it("doesn't pay a Rat who never wrote a lie", () => {
+    const out = blank();
+    const res = scoreRat(out, { mult: 1, participants: P, ratId: "a", wrote: false, votes: { b: "c" } });
+    expect(res.caught).toBe(false);
+    expect(out.deltas.a.total).toBe(0);
   });
 });
 

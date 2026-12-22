@@ -13,7 +13,7 @@ To check a single file while you write: `npx tsx scripts/check-pack.ts content/p
 
 ## What a pack looks like
 
-A pack is one object with a header and up to eight lists. Leave out any list you don't need.
+A pack is one object with a header and up to ten lists. Leave out any list you don't need.
 
 ```json
 {
@@ -25,13 +25,15 @@ A pack is one object with a header and up to eight lists. Leave out any list you
   "scales": [],
   "memos": [],
   "faces": [],
-  "sorts": []
+  "sorts": [],
+  "gifts": [],
+  "pitches": []
 }
 ```
 
 An `id` uses lowercase letters, digits and dashes, and must be unique across **all** packs. A prefix such as `fam-` keeps yours out of the way of the starter pack.
 
-## The eight kinds of question
+## The kinds of question
 
 ### Fib (`fib`): a true fact with a blank
 
@@ -165,19 +167,38 @@ Just a `prompt`, up to 130 characters. Everyone finishes it, the room votes, and
 
 Aim for a rough balance between the two piles, and include several that sound like they belong on the other side.
 
+### White Lie Elephant (`gifts` and `pitches`): what's in the boxes
+
+```json
+"gifts": [
+  { "id": "fam-gift-casserole", "name": "Grandma's casserole dish, full", "emoji": "🥘", "good": true },
+  { "id": "fam-gift-exercise-bike", "name": "The exercise bike nobody wants", "emoji": "🚲", "good": false }
+],
+"pitches": ["It's been in the family for years.", "You'd be doing me a favour."]
+```
+
+| Field | Rules |
+| --- | --- |
+| `name` | Up to 44 characters. Only its owner sees it until the boxes are opened. |
+| `emoji` | One emoji, which sits in the open box. |
+| `good` | `true` for treasure, `false` for junk. It should be obvious which it is. Keep the two roughly level. |
+| `pitches` | Ready-made lines of up to 60 characters for people who can't think of one. Each has to work for treasure **and** for junk, or it gives the game away. |
+
 ## How many questions a show uses
 
 | Kind | Full show (14 games) | Short show (6 games) |
 | --- | --- | --- |
-| Fib | 3 | 1 |
-| Read the Room | 2, each a different kind | 0 or 1 |
-| Trust Fall | 2 | 0 or 1 |
-| Wrong Memo | 2 | 0 or 1 |
-| Straight Face | 2 | 0 or 1 |
-| The Dilemma, One More Door | 1 each, no content needed | 0 or 1 each |
+| Fib | 2 or 3 | 1 |
+| Read the Room | 1 or 2, each a different kind | 0 or 1 |
+| Trust Fall, Wrong Memo, Straight Face | 1 or 2 each | 0 or 1 each |
 | Sort Yourself Out | 1 | 0 or 1 |
+| White Lie Elephant | 1, with a box per player | 0 or 1 |
+| One More Door, Hot Goods, Hide and Sneak | 1 or 2 each, no content needed | 0 or 1 each |
+| The Dilemma | 1, no content needed | 0 or 1 |
 
-That is with all eight games switched on. Switching games off in the lobby makes the others come round more often. Questions are drawn at random from every pack together. The TV remembers what it has shown and avoids repeats in later games on the same laptop, and starts over once a kind runs out.
+That is with all eleven games switched on. Switching games off in the lobby makes the others come round more often.
+
+**Repeats.** Questions are drawn at random from every pack together, but anything that has never been played goes first. The server keeps the list (the `ti_seen` table), so it doesn't matter which laptop or which room played it. Once everything of a kind has been played, the ones from longest ago come back first. New questions you add therefore turn up quickly. To start afresh, empty the `ti_seen` table in the Supabase dashboard.
 
 There is no setting to play one pack on its own. If you want an evening of nothing but family questions, move the starter files out of `content/packs/` (or put an underscore in front of their names) and make sure there is at least one of every kind you leave switched on, and preferably as many as the table above.
 

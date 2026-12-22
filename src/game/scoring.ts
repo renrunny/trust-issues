@@ -7,8 +7,8 @@
  *  - Every value scales with the round multiplier.
  */
 
-import { DOORS, POINTS } from "./constants";
-import type { Deltas, DilemmaKind, FaceOption, FibOption, PlayerId, PlayerStats, SortItem, StatAdds } from "./types";
+import { DOORS, HIDE, HOT, POINTS } from "./constants";
+import type { Deltas, DilemmaKind, FaceOption, FibOption, GiftQ, PlayerId, PlayerStats, SortItem, StatAdds } from "./types";
 
 export interface Outcome {
   deltas: Deltas;
@@ -100,12 +100,12 @@ export interface RatResult {
   caught: boolean;
 }
 
-/** Adds the Rat vote results to an existing Fib outcome. */
+/** Adds the Rat vote results to an existing Fib outcome. A Rat who never wrote a lie had nothing to hide behind, and isn't paid. */
 export function scoreRat(
   out: Outcome,
-  input: { mult: number; participants: readonly PlayerId[]; ratId: PlayerId; votes: Readonly<Record<PlayerId, PlayerId>> },
+  input: { mult: number; participants: readonly PlayerId[]; ratId: PlayerId; wrote: boolean; votes: Readonly<Record<PlayerId, PlayerId>> },
 ): RatResult {
-  const { mult, participants, ratId, votes } = input;
+  const { mult, participants, ratId, wrote, votes } = input;
   const voters = participants.filter((p) => p !== ratId && votes[p] !== undefined);
   const accusers = voters.filter((p) => votes[p] === ratId);
   // Caught means at least half of the votes cast named the Rat.
@@ -114,7 +114,9 @@ export function scoreRat(
     award(out, a, "Caught the Rat", POINTS.ratCatch * mult);
     bump(out, a, "ratCatches");
   }
-  if (!caught && participants.includes(ratId)) {
+  if (!caught && participants.includes(ratId) && !wrote) {
+    award(out, ratId, "Escaped, but wrote no lie", 0);
+  } else if (!caught && participants.includes(ratId)) {
     award(out, ratId, "Escaped as the Rat", POINTS.ratEscape * mult);
     bump(out, ratId, "ratEscapes");
   }
@@ -380,9 +382,11 @@ export function scoreDilemma(input: {
       } else {
         alarms++;
         for (const r of robbers) award(out, r, `Caught robbing ${nameOf(victim)}`, P.caught * mult);
-        award(out, victim, "Alarm payout", P.alarm * mult);
         losers.push(...robbers);
-        winners.push(victim);
+        if (choices[victim] !== undefined) {
+          award(out, victim, "Alarm payout", P.alarm * mult);
+          winners.push(victim);
+        }
         lines.push(`ALARM at ${nameOf(victim)}'s place: ${listNames(robbers, nameOf)} got caught.`);
       }
     }
@@ -549,4 +553,129 @@ export function scoreSort(input: {
     bump(out, p, "sorted", right[p]);
   }
   return { ...out, right, wrong };
+}
+
+/* ------------------------------------------------------------------ */
+/* Hot Goods                                                           */
+/* ------------------------------------------------------------------ */
+
+/** What holding the parcel pays while its fuse burns from one moment to another (both in milliseconds). */
+export function hotPay(crew: number, from: number, to: number): number {
+  const total = (ms: number) => {
+    const t = Math.max(0, ms) / 1000;
+    return HOT.base * t + (HOT.climb * t * t) / 2;
+  };
+  return Math.max(0, crew * (total(to) - total(from)));
+}
+
+export function scoreHot(input: {
+  mult: number;
+  participants: readonly PlayerId[];
+  /** Everything made from parcels that did not go off in that player's hands. */
+  banked: Readonly<Record<PlayerId, number>>;
+  /** One entry for every parcel that went off. */
+  victims: readonly PlayerId[];
+}): Outcome {
+  const { mult, participants, banked, victims } = input;
+  const out = emptyOutcome(participants);
+  for (const p of participants) {
+    const made = Math.round((banked[p] ?? 0) / 10) * 10;
+    const booms = victims.filter((v) => v === p).length;
+    if (made > 0) award(out, p, "Paid to hold it", made * mult);
+    if (booms > 0) {
+      award(out, p, booms === 1 ? "It went off in your hands" : "It went off in your hands. Twice", -HOT.blast * booms * mult);
+      bump(out, p, "booms", booms);
+    }
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Hide and Sneak                                                      */
+/* ------------------------------------------------------------------ */
+
+export function hideSearches(playerCount: number): number {
+  return playerCount >= HIDE.searches.bigFrom ? HIDE.searches.big : HIDE.searches.small;
+}
+
+/** Whether a found player had been hiding, stayed hidden, or never hid at all is worked out here and nowhere else. */
+export function scoreHide(input: {
+  mult: number;
+  participants: readonly PlayerId[];
+  hides: Readonly<Record<PlayerId, number>>;
+  says: Readonly<Record<PlayerId, number>>;
+  seeks: Readonly<Record<PlayerId, number>>;
+  searched: readonly number[];
+}): Outcome & { safe: PlayerId[]; honest: PlayerId[]; decoys: Record<PlayerId, PlayerId[]> } {
+  const { mult, participants, hides, says, seeks, searched } = input;
+  const out = emptyOutcome(participants);
+  const hidden = participants.filter((p) => hides[p] !== undefined);
+  const safe = hidden.filter((p) => !searched.includes(hides[p]));
+  const honest = safe.filter((p) => says[p] === hides[p]);
+  const decoys: Record<PlayerId, PlayerId[]> = {};
+
+  for (const p of safe) {
+    award(out, p, "Never found", POINTS.hideSafe * mult);
+    if (honest.includes(p)) award(out, p, "You told them where you were", POINTS.hideHonest * mult);
+    bump(out, p, "hidden");
+  }
+  for (const p of hidden) {
+    if (says[p] === hides[p]) continue;
+    const sent = participants.filter((q) => q !== p && seeks[q] === says[p]);
+    if (!sent.length) continue;
+    decoys[p] = sent;
+    award(out, p, sent.length === 1 ? "Sent someone the wrong way" : `Sent ${sent.length} the wrong way`, POINTS.hideDecoy * Math.min(sent.length, POINTS.hideDecoyMax) * mult);
+    bump(out, p, "fooled", sent.length);
+  }
+  for (const p of participants) {
+    const spot = seeks[p];
+    if (spot === undefined || !searched.includes(spot)) continue;
+    const found = hidden.filter((q) => q !== p && hides[q] === spot).length;
+    if (found > 0) award(out, p, found === 1 ? "Found someone" : `Found ${found} people`, POINTS.hideFind * Math.min(found, POINTS.hideFindMax) * mult);
+  }
+  return { ...out, safe, honest, decoys };
+}
+
+/* ------------------------------------------------------------------ */
+/* White Lie Elephant                                                  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Whoever ends up with a box gets what is in it. A box nobody takes stays with
+ * its owner, and every person who takes your junk pays you for the privilege.
+ * Your own box only earns for you if you took somebody else's, so a phone lying
+ * face down on the table is never paid.
+ */
+export function scoreGift(input: {
+  mult: number;
+  participants: readonly PlayerId[];
+  gifts: Readonly<Record<PlayerId, Pick<GiftQ, "good">>>;
+  takes: Readonly<Record<PlayerId, PlayerId>>;
+}): Outcome & { takers: Record<PlayerId, PlayerId[]> } {
+  const { mult, participants, gifts, takes } = input;
+  const out = emptyOutcome(participants);
+  const takers: Record<PlayerId, PlayerId[]> = {};
+  for (const owner of participants) takers[owner] = participants.filter((p) => p !== owner && takes[p] === owner);
+
+  for (const p of participants) {
+    const from = takes[p];
+    const took = from !== undefined && from !== p && gifts[from] !== undefined;
+    if (took) {
+      if (gifts[from].good) award(out, p, "Took home treasure", POINTS.giftGood * mult);
+      else award(out, p, "Took home junk", -POINTS.giftJunk * mult);
+    }
+    const sold = takers[p].length;
+    if (gifts[p].good) {
+      if (sold === 0) award(out, p, took ? "Kept your treasure" : "Took nothing, kept nothing", took ? POINTS.giftGood * mult : 0);
+    } else if (sold === 0) {
+      award(out, p, "Stuck with your junk", -POINTS.giftJunk * mult);
+    } else if (!took) {
+      award(out, p, "Took nothing, didn't get paid", 0);
+    } else {
+      award(out, p, sold === 1 ? "Got rid of your junk" : `${sold} people took your junk`, POINTS.giftSold * Math.min(sold, POINTS.giftSoldMax) * mult);
+      bump(out, p, "conned", sold);
+      bump(out, p, "fooled", sold);
+    }
+  }
+  return { ...out, takers };
 }

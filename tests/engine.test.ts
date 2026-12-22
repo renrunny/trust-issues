@@ -3,6 +3,7 @@ import { MAX_PLAYERS, POINTS, RECLAIM_MS, TIMERS } from "@/game/constants";
 import { joinRoom } from "@/game/engine";
 import { standings } from "@/game/finale";
 import { ALL_STYLES } from "@/game/pacing";
+import { playlistContentIds } from "@/game/playlist";
 import type { FibRound, TrustRound } from "@/game/types";
 import { as, HOST, Sim } from "./sim";
 
@@ -502,7 +503,7 @@ describe("whole games", () => {
         const beats = sim.state.stageBeats.map((b) => b.t);
         expect(beats[beats.length - 1]).toBe("winner");
         // No question is used twice in one game.
-        const ids = sim.state.playlist.flatMap((it) => (it.kind === "board" || it.kind === "dilemma" || it.kind === "doors" ? [] : [it.q.id]));
+        const ids = playlistContentIds(sim.state.playlist).filter((id) => !id.startsWith("dilemma:"));
         expect(new Set(ids).size).toBe(ids.length);
       });
     }
@@ -542,17 +543,38 @@ describe("whole games", () => {
     expect(sim.state.gameNo).toBe(2);
     expect(sim.state.players.every((p) => p.score === 0 && p.stats.fooled === 0)).toBe(true);
     sim.start();
-    const second = sim.state.playlist.flatMap((it) => (it.kind === "board" || it.kind === "dilemma" || it.kind === "doors" ? [] : [it.q.id]));
+    const second = playlistContentIds(sim.state.playlist).filter((id) => !id.startsWith("dilemma:"));
     expect(second.some((id) => first.has(id))).toBe(false);
   });
 
-  it("honours the host screen's list of questions this group has already seen", () => {
+  it("asks questions nobody has played before those that have been", () => {
     const sim = new Sim(4, { settings: { length: "short", prophecy: false } });
     sim.host({ type: "settings", patch: { styles: ["fib", "read"] } });
-    const exclude = sim.content.fib.slice(0, 5).map((q) => q.id);
-    sim.host({ type: "start", exclude });
+    for (const q of sim.content.fib.slice(0, 5)) sim.seen[q.id] = 5000;
+    sim.start();
     const fibs = sim.state.playlist.flatMap((it) => (it.kind === "fib" ? [it.q.id] : []));
     expect(fibs.sort()).toEqual(["fib-5", "fib-6", "fib-7"]);
+  });
+
+  it("brings back whatever was played longest ago once everything has been", () => {
+    for (let seed = 1; seed < 10; seed++) {
+      const sim = new Sim(4, { seed, settings: { length: "short", prophecy: false } });
+      sim.host({ type: "settings", patch: { styles: ["fib", "read"] } });
+      sim.content.fib.forEach((q, i) => (sim.seen[q.id] = 1000 + ((i * 5) % 8)));
+      sim.start();
+      const fibs = sim.state.playlist.flatMap((it) => (it.kind === "fib" ? [it.q.id] : []));
+      const oldest = sim.content.fib.slice().sort((a, b) => sim.seen[a.id] - sim.seen[b.id]).slice(0, fibs.length).map((q) => q.id);
+      expect(fibs.sort()).toEqual(oldest.sort());
+    }
+  });
+
+  it("gives a short show the games that have waited longest", () => {
+    const sim = new Sim(4, { seed: 3, settings: { length: "short", prophecy: false } });
+    const rested = ["memo", "face", "sort", "hot", "gift"];
+    for (const kind of ALL_STYLES) sim.seen[`game:${kind}`] = rested.includes(kind) ? 1000 : 9000;
+    sim.start();
+    const kinds = sim.state.playlist.flatMap((it) => (it.kind === "board" ? [] : [it.kind]));
+    expect(kinds.slice(0, -1).sort()).toEqual(rested.slice().sort());
   });
 
   it("lets the host abandon a game and return everyone to the lobby", () => {

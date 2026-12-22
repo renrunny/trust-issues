@@ -17,6 +17,10 @@
     "crickets": { "prompt": "Awkward silence with a few crickets chirping at night, close and clear", "seconds": 3, "gain": 0.6 },
     "door": { "prompt": "Heavy bank vault door unlocking and creaking open, clunk, short", "seconds": 1.8, "gain": 0.7 },
     "safe": { "prompt": "Relieved sparkling chime with a cash register ka-ching, short", "seconds": 1.4, "gain": 0.7 },
+    "boom": { "prompt": "Cartoon bomb explosion, one big comedic boom with a springy boing and bits of junk raining down, no voice", "seconds": 2.6, "gain": 0.8 },
+    "toss": { "prompt": "Quick cartoon whoosh of a parcel being thrown, ending in a soft catch, very short, clean", "seconds": 0.6, "gain": 0.45 },
+    "pop": { "prompt": "Single bubbly cartoon pop with a tiny sparkle, very short, clean", "seconds": 0.5, "gain": 0.4 },
+    "ident": { "prompt": "Short friendly studio logo sound: two springy bouncing boings, then a warm marimba chord with a bright ding, clean, no voice", "seconds": 2.6, "gain": 0.7 },
     "alarm": { "prompt": "Loud vintage burglar alarm bell ringing, urgent, cartoon heist", "seconds": 3, "gain": 0.6 }
   }
 }

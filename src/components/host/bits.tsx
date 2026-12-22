@@ -32,6 +32,8 @@ export interface TvValue {
   calm: boolean;
   /** This screen holds the host controls (otherwise it only watches). */
   isHost: boolean;
+  /** The server's clock, as best this screen can tell. */
+  serverNow: () => number;
 }
 
 export interface TvClock extends Countdown {
@@ -69,6 +71,7 @@ export function makeWho(players: readonly PublicPlayer[]): (id: PlayerId) => Pub
       remote: false,
       doomed: false,
       waiting: false,
+      howto: false,
     };
 }
 

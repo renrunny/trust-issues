@@ -154,7 +154,7 @@ async function joinOnPhone(page: Page, base: string, code: string, name: string,
 }
 
 let lieNo = 0;
-const TAP_ONCE = ["prophecy-", "pick-", "heart-", "rat-", "trust-", "answer-", "dilemma-", "memo-", "face-", "guess-", "door-"];
+const TAP_ONCE = ["prophecy-", "pick-", "heart-", "rat-", "trust-", "answer-", "dilemma-", "memo-", "face-", "guess-", "door-", "throw-", "seek-", "take-"];
 /** Every kind of thing a phone was asked to do, so the test can tell which games it really played. */
 const tapped = new Set<string>();
 
@@ -166,6 +166,7 @@ async function thumb(page: Page): Promise<boolean> {
       ["lie-input", "lie-submit", "a likely story"],
       ["memo-input", "memo-submit", "my uncle"],
       ["joke-input", "joke-submit", "a joke, number"],
+      ["pitch-input", "pitch-submit", "hardly used, number"],
     ]) {
       const box = page.getByTestId(input);
       if (!(await box.count())) continue;
@@ -182,15 +183,19 @@ async function thumb(page: Page): Promise<boolean> {
       tapped.add("sort-");
       return true;
     }
-    if (await page.getByTestId("read-submit").count()) {
-      for (const prefix of ["own-", "guess-"]) {
-        const options = page.locator(`[data-testid^="${prefix}"]:not([disabled])`);
+    for (const [submit, prefixes] of [
+      ["read-submit", ["own-", "guess-"]],
+      ["hide-submit", ["hide-", "say-"]],
+    ] as const) {
+      if (!(await page.getByTestId(submit).count())) continue;
+      for (const prefix of prefixes) {
+        const options = page.locator(`[data-testid^="${prefix}"]:not([disabled]):not([data-testid$="-submit"])`);
         const n = await options.count();
         if (!n) return false;
         await options.nth(Math.floor(Math.random() * n)).click({ timeout: 3000 });
       }
-      await page.getByTestId("read-submit").click({ timeout: 3000 });
-      tapped.add("read-submit");
+      await page.getByTestId(submit).click({ timeout: 3000 });
+      tapped.add(submit);
       return true;
     }
     for (const prefix of TAP_ONCE) {
@@ -235,6 +240,13 @@ async function family(browser: Browser, base: string, shots?: string): Promise<v
   await tv.page.getByTestId("host-create").click();
   await tv.page.waitForURL(/\/host\/[A-Z]{4}/, { timeout: 15_000 });
   const code = new URL(tv.page.url()).pathname.split("/").pop()!;
+  const ident = tv.page.getByTestId("ident");
+  await ident.waitFor({ timeout: 5000 }).catch(() => {});
+  const carded = (await ident.count()) > 0;
+  await shot(tv.page, shots, "family-ident");
+  await tv.page.keyboard.press("Space");
+  await ident.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  check("a new room opens with the studio card, and any key skips it", carded && (await ident.count()) === 0);
   const shown = (await tv.page.getByTestId("room-code").innerText()).replace(/\s/g, "");
   check("the host creates a room from the home page", shown === code, `room ${code}`);
   const qr = await tv.page.locator(`[aria-label*="/play/${code}"]`).count();
@@ -252,7 +264,29 @@ async function family(browser: Browser, base: string, shots?: string): Promise<v
   await tv.page.waitForFunction(() => document.querySelectorAll('[data-testid^="player-"]').length >= 4, undefined, { timeout: 15_000 });
   const lobbyText = await tv.page.locator("body").innerText();
   check("a duplicate name gets a number", /ethan 2/i.test(lobbyText), "second Ethan shown as \"ethan 2\"");
+
+  // Phones pick their characters. One that is taken can't be taken twice.
+  const avatarOf = async (id: string) => (await new Client(base).view(code, null)).players.find((p) => p.id === id)?.avatar;
+  const until = async (test: () => Promise<boolean>) => {
+    for (let i = 0; i < 25; i++) {
+      if (await test()) return true;
+      await sleep(200);
+    }
+    return false;
+  };
+  const cast = await phones[0].page.locator('[data-testid^="avatar-"]').count();
+  await phones[0].page.getByTestId("avatar-20").click();
+  const picked = await until(async () => (await avatarOf(ids[0])) === 20);
+  check("a player picks their own character from 32", cast === 32 && picked, `${cast} on offer`);
+  const shut = await until(() => phones[1].page.getByTestId("avatar-20").isDisabled());
+  check("a character somebody has is closed to everyone else", shut);
+  await shot(phones[0].page, shots, "family-picker-phone");
   await shot(tv.page, shots, "family-lobby");
+
+  // One player opts out of having new games explained.
+  const wants = async (id: string) => (await new Client(base).view(code, null)).players.find((p) => p.id === id)?.howto;
+  await phones[1].page.getByTestId("howto-switch").click();
+  check("a player can opt out of the how-tos in the lobby", (await until(async () => (await wants(ids[1])) === false)) && (await wants(ids[0])) === true);
 
   // The short show, with the host pressing Next, chosen on the TV itself.
   const hostToken = await tv.page.evaluate((c) => localStorage.getItem(`ti:host:${c}`), code);
@@ -287,7 +321,7 @@ async function family(browser: Browser, base: string, shots?: string): Promise<v
   await tv.page.waitForFunction(() => document.querySelector('[data-testid="tv"]')?.getAttribute("data-stage") !== "lobby", undefined, { timeout: 15_000 });
   check("Enter on the laptop starts the show", true);
 
-  const done = { phoneRefresh: false, hostRefresh: false, reclaim: false, late: false };
+  const done = { howto: false, phoneRefresh: false, hostRefresh: false, reclaim: false, late: false };
   let questions = 0;
   let lastStage = "";
   let idleSince = Date.now();
@@ -301,6 +335,22 @@ async function family(browser: Browser, base: string, shots?: string): Promise<v
     if (state.stage === "intro" && lastStage !== "intro") questions++;
     lastStage = state.stage;
     const input = state.stage === "play" && state.step !== "" && state.step !== "reveal";
+
+    // The first game is new to everyone. It is explained to those who want it, until they have all said "Got it".
+    if (state.stage === "intro" && !done.howto) {
+      done.howto = true;
+      const strip = tv.page.locator(".howto-strip");
+      await strip.waitFor({ timeout: 8000 }).catch(() => {});
+      const explained = (await strip.count()) > 0;
+      await sleep(1200);
+      await shot(tv.page, shots, "family-howto");
+      const optedOut = await phones[1].page.getByTestId("got-it").count();
+      for (const phone of [phones[0], phones[2], phones[3]]) await phone.page.getByTestId("got-it").click({ timeout: 5000 }).catch(() => {});
+      const moved = await until(async () => (await tvState(tv.page)).seq > state.seq);
+      check("a new game is explained on the TV until everyone it is for has got it", explained && moved && optedOut === 0, `strip ${explained}, moved on ${moved}, asked the player who opted out ${optedOut > 0}`);
+      idleSince = Date.now();
+      continue;
+    }
 
     // A phone is refreshed in the middle of a question and keeps its seat.
     if (input && questions >= 1 && !done.phoneRefresh) {
@@ -432,10 +482,10 @@ async function family(browser: Browser, base: string, shots?: string): Promise<v
 /* Scenario 2: the show runs itself                                    */
 /* ------------------------------------------------------------------ */
 
-/** Three phones play, and after Start nobody touches the TV. Goes as far as the second game. */
+/** Three phones play the newest games, and after Start nobody touches the TV. Goes as far as the third game. */
 async function handsFree(browser: Browser, base: string, shots?: string): Promise<void> {
   const api = new Client(base);
-  const styles = ["memo", "face", "doors", "sort"] as const;
+  const styles = ["hot", "hide", "gift"] as const;
   const room = await setupRoom(api, ["Ethan", "Maya", "Sam"], { length: "short", prophecy: true, auto: true, styles: [...styles] });
   const tv = await openTv(browser, "tv:auto");
   await tv.ctx.addInitScript(([code, token]) => localStorage.setItem(`ti:host:${code}`, token), [room.code, room.hostToken]);
@@ -456,7 +506,7 @@ async function handsFree(browser: Browser, base: string, shots?: string): Promis
   let longest = 0;
   let longestAt = "";
   const beats = new Set<string>();
-  while (Date.now() - started < 5 * 60_000 && intros < 3) {
+  while (Date.now() - started < 5 * 60_000 && intros < 4) {
     const state = await tvState(tv.page);
     if (state.seq !== last.seq) {
       const waited = Date.now() - since;
@@ -473,9 +523,15 @@ async function handsFree(browser: Browser, base: string, shots?: string): Promis
     await sleep(200);
   }
   check(
-    "with nobody touching the TV, the show runs itself through two whole games",
-    intros >= 3,
+    "with nobody touching the TV, the show runs itself through three whole games",
+    intros >= 4,
     `${Math.round((Date.now() - started) / 1000)}s, ${beats.size} reveals, longest wait ${Math.round(longest / 1000)}s in ${longestAt}`,
+  );
+
+  check(
+    "thumbs threw parcels, hid, searched, wrote sales pitches and took boxes",
+    ["throw-", "hide-submit", "seek-", "pitch-submit", "take-"].every((t) => tapped.has(t)),
+    [...tapped].join(", "),
   );
 
   // Space still skips ahead, and P still holds everything.

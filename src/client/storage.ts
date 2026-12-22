@@ -10,6 +10,7 @@
  */
 
 import { useMemo, useSyncExternalStore } from "react";
+import type { HowtoKey } from "@/game/types";
 
 const memory = new Map<string, string>();
 const listeners = new Set<() => void>();
@@ -94,8 +95,9 @@ export interface Seat {
 const seatKey = (code: string, ns: string) => `ti:seat:${code}${ns ? `:${ns}` : ""}`;
 const hostKey = (code: string) => `ti:host:${code}`;
 const NAME_KEY = "ti:name";
-const USED_KEY = "ti:used";
-const USED_LIMIT = 600;
+const AVATAR_KEY = "ti:avatar";
+const KNOWS_KEY = "ti:knows";
+const SKIP_KEY = "ti:skip-howtos";
 
 export function useSeat(code: string, ns = ""): Seat | null | undefined {
   return useStoredJson<Seat>(seatKey(code, ns));
@@ -118,18 +120,34 @@ export function lastName(): string {
   return readRaw(NAME_KEY) ?? "";
 }
 
-/** Question ids this TV has already shown, so the next game brings fresh ones. */
-export function usedContent(): string[] {
-  return parseJson<string[]>(readRaw(USED_KEY)) ?? [];
+/** The character this phone played last, or undefined. */
+export function lastAvatar(): number | undefined {
+  const n = Number(readRaw(AVATAR_KEY) ?? "");
+  return readRaw(AVATAR_KEY) !== null && Number.isInteger(n) ? n : undefined;
 }
 
-export function rememberUsed(ids: readonly string[]): void {
-  const merged = [...new Set([...usedContent(), ...ids])].slice(-USED_LIMIT);
-  writeRaw(USED_KEY, JSON.stringify(merged));
+export function saveAvatar(avatar: number): void {
+  writeRaw(AVATAR_KEY, String(avatar));
 }
 
-export function forgetUsed(): void {
-  writeRaw(USED_KEY, null);
+/** What this phone has already had explained, so that regulars aren't told twice. */
+export function explained(): HowtoKey[] {
+  const known = parseJson<HowtoKey[]>(readRaw(KNOWS_KEY));
+  return Array.isArray(known) ? known : [];
+}
+
+export function rememberExplained(key: HowtoKey): void {
+  const known = explained();
+  if (!known.includes(key)) writeRaw(KNOWS_KEY, JSON.stringify([...known, key]));
+}
+
+/** Whether this phone asked to skip the how-tos last time. */
+export function skipsHowtos(): boolean {
+  return readRaw(SKIP_KEY) === "1";
+}
+
+export function saveSkipsHowtos(skip: boolean): void {
+  writeRaw(SKIP_KEY, skip ? "1" : null);
 }
 
 /* ------------------------------------------------------------------ */
@@ -186,4 +204,33 @@ export function useCalm(): boolean {
 export function setCalm(calm: boolean): void {
   writeRaw(MOTION_KEY, calm ? "reduced" : "full");
   document.documentElement.dataset.motion = calm ? "reduced" : "full";
+}
+
+/* ---- the studio card ---- */
+
+const identKey = (code: string) => `ti:ident:${code}`;
+
+/** Marks a room as brand new, so that its TV opens with the studio card. */
+export function queueIdent(code: string): void {
+  try {
+    sessionStorage.setItem(identKey(code), "1");
+  } catch {
+    // Private mode: the show simply starts without it.
+  }
+}
+
+export function identQueued(code: string): boolean {
+  try {
+    return sessionStorage.getItem(identKey(code)) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function identShown(code: string): void {
+  try {
+    sessionStorage.removeItem(identKey(code));
+  } catch {
+    // Nothing to forget.
+  }
 }

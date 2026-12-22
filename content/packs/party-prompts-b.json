@@ -1,0 +1,612 @@
+{
+  "pack": {
+    "id": "party-prompts-b",
+    "name": "More party prompts",
+    "description": "Questions for Wrong Memo and setups for Straight Face."
+  },
+  "memos": [
+    {
+      "id": "wm2-something-youd-say-to-a-police-off",
+      "a": "Something you'd say to a police officer",
+      "b": "Something you'd say to a baby"
+    },
+    {
+      "id": "wm2-something-youd-find-in-a-gym-bag",
+      "a": "Something you'd find in a gym bag",
+      "b": "Something you'd find in a museum"
+    },
+    {
+      "id": "wm2-a-good-name-for-a-dog",
+      "a": "A good name for a dog",
+      "b": "A terrible name for a doctor"
+    },
+    {
+      "id": "wm2-something-you-do-on-your-birthday",
+      "a": "Something you do on your birthday",
+      "b": "Something you do in the shower"
+    },
+    {
+      "id": "wm2-something-youd-bring-to-a-barbecue",
+      "a": "Something you'd bring to a barbecue",
+      "b": "Something you'd bring to a duel"
+    },
+    {
+      "id": "wm2-what-youd-yell-if-you-won-a-millio",
+      "a": "What you'd yell if you won a million dollars",
+      "b": "What you'd yell if you stepped on a LEGO brick"
+    },
+    {
+      "id": "wm2-something-that-takes-too-long",
+      "a": "Something that takes too long",
+      "b": "Something that's over too quickly"
+    },
+    {
+      "id": "wm2-a-thing-you-should-never-microwave",
+      "a": "A thing you should never microwave",
+      "b": "A thing you should never lick"
+    },
+    {
+      "id": "wm2-something-youd-wear-to-a-wedding",
+      "a": "Something you'd wear to a wedding",
+      "b": "Something you'd wear to rob a bank"
+    },
+    {
+      "id": "wm2-something-youd-write-in-a-love-let",
+      "a": "Something you'd write in a love letter",
+      "b": "Something you'd write in a ransom note"
+    },
+    {
+      "id": "wm2-something-a-king-would-own",
+      "a": "Something a king would own",
+      "b": "Something a raccoon would steal"
+    },
+    {
+      "id": "wm2-a-reason-to-call-your-mother",
+      "a": "A reason to call your mother",
+      "b": "A reason to call the police"
+    },
+    {
+      "id": "wm2-something-thats-better-when-its-co",
+      "a": "Something that's better when it's cold",
+      "b": "Something that's better when it's bigger"
+    },
+    {
+      "id": "wm2-something-youd-find-at-the-bottom",
+      "a": "Something you'd find at the bottom of the ocean",
+      "b": "Something you'd find at the bottom of your bag"
+    },
+    {
+      "id": "wm2-something-youd-say-on-your-first-d",
+      "a": "Something you'd say on your first day at work",
+      "b": "Something you'd say on your last day at work"
+    },
+    {
+      "id": "wm2-something-youd-teach-a-parrot-to-s",
+      "a": "Something you'd teach a parrot to say",
+      "b": "Something you'd say when you're asleep"
+    },
+    {
+      "id": "wm2-how-long-should-a-nap-be",
+      "a": "How long should a nap be?",
+      "b": "How long should a wedding ceremony be?"
+    },
+    {
+      "id": "wm2-how-many-pairs-of-shoes-should-a-p",
+      "a": "How many pairs of shoes should a person own?",
+      "b": "How many slices of pizza is too many?"
+    },
+    {
+      "id": "wm2-a-place-where-you-should-be-quiet",
+      "a": "A place where you should be quiet",
+      "b": "A place you've fallen asleep"
+    },
+    {
+      "id": "wm2-something-that-makes-you-feel-old",
+      "a": "Something that makes you feel old",
+      "b": "Something that makes you feel like a child"
+    },
+    {
+      "id": "wm2-a-smell-you-love",
+      "a": "A smell you love",
+      "b": "A smell that would clear a room"
+    },
+    {
+      "id": "wm2-something-youd-find-in-a-wizards-k",
+      "a": "Something you'd find in a wizard's kitchen",
+      "b": "Something you'd find in a student's kitchen"
+    },
+    {
+      "id": "wm2-a-food-thats-hard-to-eat-politely",
+      "a": "A food that's hard to eat politely",
+      "b": "A food you'd have at your last meal"
+    },
+    {
+      "id": "wm2-something-youd-put-in-a-time-capsu",
+      "a": "Something you'd put in a time capsule",
+      "b": "Something you'd put in a suitcase"
+    },
+    {
+      "id": "wm2-something-youd-ask-a-genie-for",
+      "a": "Something you'd ask a genie for",
+      "b": "Something you'd ask a neighbor for"
+    },
+    {
+      "id": "wm2-something-people-pretend-to-like",
+      "a": "Something people pretend to like",
+      "b": "Something people are secretly proud of"
+    },
+    {
+      "id": "wm2-a-bad-thing-to-drop",
+      "a": "A bad thing to drop",
+      "b": "A bad thing to sit on"
+    },
+    {
+      "id": "wm2-something-youd-hear-at-a-zoo",
+      "a": "Something you'd hear at a zoo",
+      "b": "Something you'd hear at a family dinner"
+    },
+    {
+      "id": "wm2-something-youd-say-to-a-ghost",
+      "a": "Something you'd say to a ghost",
+      "b": "Something you'd say to a telemarketer"
+    },
+    {
+      "id": "wm2-what-a-dog-thinks-about-all-day",
+      "a": "What a dog thinks about all day",
+      "b": "What you think about in meetings"
+    },
+    {
+      "id": "wm2-a-thing-youd-do-for-a-hundred-doll",
+      "a": "A thing you'd do for a hundred dollars",
+      "b": "A thing you'd do for free"
+    },
+    {
+      "id": "wm2-something-in-every-hotel-room",
+      "a": "Something in every hotel room",
+      "b": "Something in every horror movie"
+    },
+    {
+      "id": "wm2-a-word-to-describe-the-sea",
+      "a": "A word to describe the sea",
+      "b": "A word to describe your boss"
+    },
+    {
+      "id": "wm2-something-youd-find-in-a-pirates-p",
+      "a": "Something you'd find in a pirate's pocket",
+      "b": "Something you'd find in a kindergartner's pocket"
+    },
+    {
+      "id": "wm2-something-youd-do-with-a-time-mach",
+      "a": "Something you'd do with a time machine",
+      "b": "Something you'd do with a day off"
+    },
+    {
+      "id": "wm2-a-thing-that-squeaks",
+      "a": "A thing that squeaks",
+      "b": "A thing that bites"
+    },
+    {
+      "id": "wm2-something-youd-put-on-toast",
+      "a": "Something you'd put on toast",
+      "b": "Something you'd put on your enemy's chair"
+    },
+    {
+      "id": "wm2-something-that-comes-in-pairs",
+      "a": "Something that comes in pairs",
+      "b": "Something that causes arguments"
+    },
+    {
+      "id": "wm2-something-youd-whisper-to-a-horse",
+      "a": "Something you'd whisper to a horse",
+      "b": "Something you'd whisper in a library"
+    },
+    {
+      "id": "wm2-a-good-place-for-a-first-date",
+      "a": "A good place for a first date",
+      "b": "A good place to meet a spy"
+    },
+    {
+      "id": "wm2-something-people-collect",
+      "a": "Something people collect",
+      "b": "Something people hide when guests come over"
+    },
+    {
+      "id": "wm2-what-a-sheep-would-say-if-it-could",
+      "a": "What a sheep would say if it could talk",
+      "b": "What you'd say after three nights without sleep"
+    },
+    {
+      "id": "wm2-a-thing-you-cant-do-with-gloves-on",
+      "a": "A thing you can't do with gloves on",
+      "b": "A thing you can't do with a straight face"
+    },
+    {
+      "id": "wm2-something-you-shouldnt-say-to-a-br",
+      "a": "Something you shouldn't say to a bride",
+      "b": "Something you shouldn't say to a boxer"
+    },
+    {
+      "id": "wm2-the-best-thing-about-winter",
+      "a": "The best thing about winter",
+      "b": "The best thing about being alone"
+    },
+    {
+      "id": "wm2-something-that-floats",
+      "a": "Something that floats",
+      "b": "Something that stinks"
+    },
+    {
+      "id": "wm2-a-reason-to-run",
+      "a": "A reason to run",
+      "b": "A reason to stay in bed"
+    },
+    {
+      "id": "wm2-a-job-with-a-great-uniform",
+      "a": "A job with a great uniform",
+      "b": "A job that you'd quit after a day"
+    },
+    {
+      "id": "wm2-something-youd-trade-for-a-sandwic",
+      "a": "Something you'd trade for a sandwich",
+      "b": "Something you'd trade for a kingdom"
+    },
+    {
+      "id": "wm2-something-youd-find-in-a-cave",
+      "a": "Something you'd find in a cave",
+      "b": "Something you'd find behind the couch"
+    },
+    {
+      "id": "wm2-an-animal-that-would-make-a-good-b",
+      "a": "An animal that would make a good boss",
+      "b": "An animal that would make a terrible roommate"
+    },
+    {
+      "id": "wm2-something-youd-sing-about",
+      "a": "Something you'd sing about",
+      "b": "Something you'd complain about"
+    },
+    {
+      "id": "wm2-what-youd-say-if-you-met-a-king",
+      "a": "What you'd say if you met a king",
+      "b": "What you'd say if you met a talking frog"
+    },
+    {
+      "id": "wm2-something-to-do-on-a-long-flight",
+      "a": "Something to do on a long flight",
+      "b": "Something to do at a boring party"
+    },
+    {
+      "id": "wm2-something-youd-grab-in-a-fire",
+      "a": "Something you'd grab in a fire",
+      "b": "Something you'd grab at a buffet"
+    },
+    {
+      "id": "wm2-a-strange-thing-to-keep-in-the-fri",
+      "a": "A strange thing to keep in the fridge",
+      "b": "A strange thing to bring on a first date"
+    },
+    {
+      "id": "wm2-a-sound-a-car-shouldnt-make",
+      "a": "A sound a car shouldn't make",
+      "b": "A sound a stomach makes"
+    },
+    {
+      "id": "wm2-something-with-a-lot-of-buttons",
+      "a": "Something with a lot of buttons",
+      "b": "Something with a lot of secrets"
+    },
+    {
+      "id": "wm2-something-youd-do-for-love",
+      "a": "Something you'd do for love",
+      "b": "Something you'd do for a parking space"
+    },
+    {
+      "id": "wm2-a-nickname-for-a-tough-guy",
+      "a": "A nickname for a tough guy",
+      "b": "A nickname for a tiny dog"
+    },
+    {
+      "id": "wm2-something-youd-say-while-falling",
+      "a": "Something you'd say while falling",
+      "b": "Something you'd say while eating"
+    }
+  ],
+  "faces": [
+    {
+      "id": "sf2-the-worst-thing-to-hear-from-the-n",
+      "prompt": "The worst thing to hear from the next bathroom stall"
+    },
+    {
+      "id": "sf2-a-bad-name-for-a-retirement-home",
+      "prompt": "A bad name for a retirement home"
+    },
+    {
+      "id": "sf2-what-the-snowman-says-the-moment-i",
+      "prompt": "What the snowman says the moment it comes alive"
+    },
+    {
+      "id": "sf2-the-least-useful-item-in-a-surviva",
+      "prompt": "The least useful item in a survival kit"
+    },
+    {
+      "id": "sf2-what-your-houseplants-say-about-yo",
+      "prompt": "What your houseplants say about you when you leave"
+    },
+    {
+      "id": "sf2-the-worst-flavor-of-toothpaste",
+      "prompt": "The worst flavor of toothpaste"
+    },
+    {
+      "id": "sf2-a-sign-that-your-new-house-was-too",
+      "prompt": "A sign that your new house was too cheap for a reason"
+    },
+    {
+      "id": "sf2-what-the-horse-whispered-back",
+      "prompt": "What the horse whispered back"
+    },
+    {
+      "id": "sf2-an-unpopular-ride-at-a-water-park",
+      "prompt": "An unpopular ride at a water park"
+    },
+    {
+      "id": "sf2-the-worst-thing-to-find-in-your-bu",
+      "prompt": "The worst thing to find in your burrito"
+    },
+    {
+      "id": "sf2-the-title-of-the-worst-childrens-b",
+      "prompt": "The title of the worst children's book ever written"
+    },
+    {
+      "id": "sf2-what-santa-really-says-about-your",
+      "prompt": "What Santa really says about your family"
+    },
+    {
+      "id": "sf2-a-bad-thing-to-shout-in-an-elevato",
+      "prompt": "A bad thing to shout in an elevator"
+    },
+    {
+      "id": "sf2-the-worst-possible-ringtone-during",
+      "prompt": "The worst possible ringtone during a funeral"
+    },
+    {
+      "id": "sf2-a-rejected-flavor-of-potato-chips",
+      "prompt": "A rejected flavor of potato chips"
+    },
+    {
+      "id": "sf2-what-the-baby-would-say-about-this",
+      "prompt": "What the baby would say about this party"
+    },
+    {
+      "id": "sf2-a-terrible-pickup-line-for-a-vampi",
+      "prompt": "A terrible pickup line for a vampire"
+    },
+    {
+      "id": "sf2-a-job-interview-answer-that-ends-t",
+      "prompt": "A job interview answer that ends the interview"
+    },
+    {
+      "id": "sf2-what-the-mannequins-do-after-the-s",
+      "prompt": "What the mannequins do after the store closes"
+    },
+    {
+      "id": "sf2-the-most-disappointing-thing-to-fi",
+      "prompt": "The most disappointing thing to find in a treasure chest"
+    },
+    {
+      "id": "sf2-a-warning-sign-you-never-want-to-s",
+      "prompt": "A warning sign you never want to see at a petting zoo"
+    },
+    {
+      "id": "sf2-the-worst-wedding-gift-ever-given",
+      "prompt": "The worst wedding gift ever given"
+    },
+    {
+      "id": "sf2-the-secret-that-the-family-dog-is",
+      "prompt": "The secret that the family dog is taking to the grave"
+    },
+    {
+      "id": "sf2-a-bad-slogan-for-a-dentist",
+      "prompt": "A bad slogan for a dentist"
+    },
+    {
+      "id": "sf2-what-the-seagull-said-as-it-took-t",
+      "prompt": "What the seagull said as it took the sandwich"
+    },
+    {
+      "id": "sf2-the-worst-thing-to-say-to-somebody",
+      "prompt": "The worst thing to say to somebody who's holding a chainsaw"
+    },
+    {
+      "id": "sf2-the-next-big-fitness-craze",
+      "prompt": "The next big fitness craze"
+    },
+    {
+      "id": "sf2-something-you-should-never-say-to",
+      "prompt": "Something you should never say to a mermaid"
+    },
+    {
+      "id": "sf2-a-terrible-name-for-a-perfume",
+      "prompt": "A terrible name for a perfume"
+    },
+    {
+      "id": "sf2-what-the-oldest-person-here-is-goi",
+      "prompt": "What the oldest person here is going to say next"
+    },
+    {
+      "id": "sf2-the-worst-thing-to-be-allergic-to",
+      "prompt": "The worst thing to be allergic to"
+    },
+    {
+      "id": "sf2-a-weather-forecast-that-makes-ever",
+      "prompt": "A weather forecast that makes everybody run"
+    },
+    {
+      "id": "sf2-the-first-thing-that-the-robots-wi",
+      "prompt": "The first thing that the robots will change"
+    },
+    {
+      "id": "sf2-a-very-bad-reason-to-stop-a-weddin",
+      "prompt": "A very bad reason to stop a wedding"
+    },
+    {
+      "id": "sf2-something-a-haunted-doll-says-to-s",
+      "prompt": "Something a haunted doll says to seem less creepy"
+    },
+    {
+      "id": "sf2-the-worst-advice-from-a-fortune-te",
+      "prompt": "The worst advice from a fortune teller"
+    },
+    {
+      "id": "sf2-whats-really-inside-the-turkey",
+      "prompt": "What's really inside the turkey"
+    },
+    {
+      "id": "sf2-a-bad-last-line-for-a-bedtime-stor",
+      "prompt": "A bad last line for a bedtime story"
+    },
+    {
+      "id": "sf2-an-awful-name-for-a-daycare",
+      "prompt": "An awful name for a daycare"
+    },
+    {
+      "id": "sf2-what-the-goldfish-would-say-if-it",
+      "prompt": "What the goldfish would say if it could remember"
+    },
+    {
+      "id": "sf2-a-rejected-eighth-dwarf",
+      "prompt": "A rejected eighth dwarf"
+    },
+    {
+      "id": "sf2-the-worst-thing-to-hear-your-barbe",
+      "prompt": "The worst thing to hear your barber say"
+    },
+    {
+      "id": "sf2-a-one-star-review-of-this-party",
+      "prompt": "A one-star review of this party"
+    },
+    {
+      "id": "sf2-what-the-squirrels-are-planning",
+      "prompt": "What the squirrels are planning"
+    },
+    {
+      "id": "sf2-the-worst-thing-to-print-on-a-birt",
+      "prompt": "The worst thing to print on a birthday balloon"
+    },
+    {
+      "id": "sf2-a-bad-motto-for-a-country",
+      "prompt": "A bad motto for a country"
+    },
+    {
+      "id": "sf2-the-strangest-thing-ever-confiscat",
+      "prompt": "The strangest thing ever confiscated at an airport"
+    },
+    {
+      "id": "sf2-something-youd-hear-at-the-worlds",
+      "prompt": "Something you'd hear at the world's worst spa"
+    },
+    {
+      "id": "sf2-how-the-magician-explained-the-mis",
+      "prompt": "How the magician explained the missing assistant"
+    },
+    {
+      "id": "sf2-a-terrible-thing-to-say-when-the-b",
+      "prompt": "A terrible thing to say when the baby is born"
+    },
+    {
+      "id": "sf2-a-royal-title-for-the-laziest-pers",
+      "prompt": "A royal title for the laziest person here"
+    },
+    {
+      "id": "sf2-what-the-scarecrow-does-on-weekend",
+      "prompt": "What the scarecrow does on weekends"
+    },
+    {
+      "id": "sf2-the-worst-place-to-sneeze",
+      "prompt": "The worst place to sneeze"
+    },
+    {
+      "id": "sf2-a-new-olympic-sport-for-grandparen",
+      "prompt": "A new Olympic sport for grandparents"
+    },
+    {
+      "id": "sf2-what-the-monster-under-the-bed-is",
+      "prompt": "What the monster under the bed is afraid of"
+    },
+    {
+      "id": "sf2-the-least-romantic-place-for-a-pro",
+      "prompt": "The least romantic place for a proposal"
+    },
+    {
+      "id": "sf2-what-the-moon-says-about-the-earth",
+      "prompt": "What the moon says about the Earth behind its back"
+    },
+    {
+      "id": "sf2-a-bad-opening-line-for-a-self-help",
+      "prompt": "A bad opening line for a self-help book"
+    },
+    {
+      "id": "sf2-the-most-suspicious-thing-to-buy-a",
+      "prompt": "The most suspicious thing to buy all at once"
+    },
+    {
+      "id": "sf2-what-the-bees-are-really-making",
+      "prompt": "What the bees are really making"
+    },
+    {
+      "id": "sf2-the-worst-thing-to-hear-through-a",
+      "prompt": "The worst thing to hear through a hotel wall"
+    },
+    {
+      "id": "sf2-something-you-never-want-to-find-w",
+      "prompt": "Something you never want to find warm"
+    },
+    {
+      "id": "sf2-the-worst-super-villains-evil-plan",
+      "prompt": "The worst super villain's evil plan"
+    },
+    {
+      "id": "sf2-a-bad-thing-to-have-as-your-middle",
+      "prompt": "A bad thing to have as your middle name"
+    },
+    {
+      "id": "sf2-an-excuse-for-being-three-days-lat",
+      "prompt": "An excuse for being three days late"
+    },
+    {
+      "id": "sf2-a-lullaby-title-from-a-very-tired",
+      "prompt": "A lullaby title from a very tired parent"
+    },
+    {
+      "id": "sf2-the-worst-theme-for-a-birthday-par",
+      "prompt": "The worst theme for a birthday party"
+    },
+    {
+      "id": "sf2-what-the-statue-does-when-nobodys",
+      "prompt": "What the statue does when nobody's looking"
+    },
+    {
+      "id": "sf2-a-terrible-thing-to-be-famous-for",
+      "prompt": "A terrible thing to be famous for"
+    },
+    {
+      "id": "sf2-the-last-page-of-the-pilots-manual",
+      "prompt": "The last page of the pilot's manual"
+    },
+    {
+      "id": "sf2-what-grandpas-hearing-aid-has-been",
+      "prompt": "What Grandpa's hearing aid has been ignoring"
+    },
+    {
+      "id": "sf2-the-most-annoying-way-to-win-this",
+      "prompt": "The most annoying way to win this game"
+    },
+    {
+      "id": "sf2-a-product-recall-notice-that-makes",
+      "prompt": "A product recall notice that makes it worse"
+    },
+    {
+      "id": "sf2-a-text-message-from-the-year-2090",
+      "prompt": "A text message from the year 2090"
+    }
+  ]
+}

@@ -16,6 +16,7 @@ export class MemoryStore implements RoomStore {
   readonly kind = "memory" as const;
   private rooms = new Map<string, Row>();
   private limits = new Map<string, { hits: number; expiresAt: number }>();
+  private played = new Map<string, number>();
 
   constructor(
     private clock: () => number = Date.now,
@@ -89,6 +90,14 @@ export class MemoryStore implements RoomStore {
     }
     entry.hits++;
     return entry.hits <= max;
+  }
+
+  async seen(): Promise<Record<string, number>> {
+    return Object.fromEntries(this.played);
+  }
+
+  async markSeen(ids: readonly string[]): Promise<void> {
+    for (const id of ids) this.played.set(id, this.clock());
   }
 
   async cleanup(): Promise<number> {

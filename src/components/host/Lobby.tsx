@@ -4,6 +4,7 @@
 
 import { MAX_PLAYERS, MIN_PLAYERS } from "@/game/constants";
 import type { PlayerId } from "@/game/types";
+import { RooLockup } from "@/components/brand/DataRoo";
 import { Character } from "@/components/cast/Character";
 import { cx, Logo } from "@/components/ui";
 import { aliasOf, sizeFor, useTv, vars } from "./bits";
@@ -17,9 +18,9 @@ function longestWord(name: string): number {
   return Math.max(...name.split(/\s+/).map((w) => w.length));
 }
 
-/** Type that fits `letters` across a placard `width` rem wide. */
-function nameSize(letters: number, width: number): string {
-  return `${Math.max(0.95, Math.min(1.35, (width - 0.9) / (letters * 0.58)))}rem`;
+/** Type that fits `letters` across a placard `width` rem wide, and no bigger than `most`. */
+function nameSize(letters: number, width: number, most = 1.35): string {
+  return `${Math.max(0.95, Math.min(most, (width - 0.9) / (letters * 0.66)))}rem`;
 }
 
 export function Lobby({
@@ -60,7 +61,7 @@ export function Lobby({
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <header className="flex h-12 shrink-0 items-center gap-4">
         <Logo className="text-[2.4rem]" />
-        <p className="text-mute ml-3 text-[1.35rem]">A game show about lying to people you love.</p>
+        <RooLockup className="ml-3 text-[1.35rem]" />
         <span className="ml-auto" />
         <LinkDot live={live} />
         <button type="button" className="btn btn-ghost tv-ctl" onClick={onHowTo}>
@@ -124,18 +125,21 @@ export function Lobby({
         {n === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-1 pr-[6rem] text-center">
             <p className="font-display text-[2.4rem] font-extrabold text-balance">Nobody yet. First one in gets bragging rights.</p>
-            <p className="text-mute text-[1.5rem] leading-snug">No app, no account. Everyone gets a character when they join.</p>
+            <p className="text-mute text-[1.5rem] leading-snug">No app, no account. Join, then pick your character.</p>
           </div>
         ) : (
           <ul className="flex flex-1 items-end justify-center gap-[0.5rem] pr-3 pb-2">
             {players.map((p) => {
               const inner = (
                 <>
-                  <Character index={p.avatar} mood={p.connected ? "idle" : "asleep"} style={{ fontSize: `${size}rem` }} />
+                  {/* Keyed on the character, so a change of costume pops. */}
+                  <span key={p.avatar} className="tv-costume block">
+                    <Character index={p.avatar} mood={p.connected ? "idle" : "asleep"} style={{ fontSize: `${size}rem` }} />
+                  </span>
                   <span className="tv-placard" style={{ width: `${place}rem`, ...(crowded ? { display: "grid", placeContent: "center", height: "3.3rem" } : {}) }}>
                     <span
                       className={cx("block leading-tight font-extrabold", crowded ? "line-clamp-2" : "truncate")}
-                      style={{ fontSize: nameSize(crowded ? longestWord(p.name) : p.name.length, place) }}
+                      style={{ fontSize: crowded ? nameSize(longestWord(p.name), place, /\s/.test(p.name) ? 1.15 : 1.35) : nameSize(p.name.length, place) }}
                     >
                       {p.name}
                       {p.remote && (

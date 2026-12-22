@@ -4,6 +4,7 @@
 
 import Link from "next/link";
 import type { Beat, PlayerId, ProphecyVerdict, StandingRow } from "@/game/types";
+import { RooLockup } from "@/components/brand/DataRoo";
 import { Character } from "@/components/cast/Character";
 import { Avatar, cx, fmt } from "@/components/ui";
 import { Actor, after, DoomMark, Mini, Name, Names, ordinal, ordinalWord, sizeFor, Stamp, useTv, vars } from "./bits";
@@ -428,7 +429,10 @@ export function Done({ actions }: { actions: HostActions }) {
           <Link href="/" className="btn btn-ghost btn-block" style={{ fontSize: "1.25rem" }}>
             Back to the start
           </Link>
-          <p className="text-mute text-center text-[1.3rem] leading-snug">New questions next time. This TV remembers what you have seen.</p>
+          <div className="flex items-center justify-between gap-6">
+            <p className="text-mute text-[1.3rem] leading-snug">New questions next time. The game remembers what it has asked you.</p>
+            <RooLockup className="shrink-0 text-[1.35rem]" />
+          </div>
         </div>
       </div>
     </div>

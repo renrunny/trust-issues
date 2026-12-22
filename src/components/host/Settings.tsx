@@ -56,6 +56,7 @@ export function settingsSummary(s: Settings): string[] {
     s.auto ? "Runs itself" : "You press Next",
     ...(s.pace === "relaxed" ? ["Relaxed clocks"] : []),
     s.styles.length === ALL_STYLES.length ? `All ${ALL_STYLES.length} games` : `${s.styles.length} of ${ALL_STYLES.length} games`,
+    ...(s.howto === false ? ["No how-tos"] : []),
     ...(s.prophecy ? [] : ["No prophecy"]),
   ];
 }
@@ -71,19 +72,19 @@ export function SettingsOverlay({ onClose, actions }: { onClose: () => void; act
     if (styles.length) patch({ styles });
   };
   return (
-    <Dialog label="Tonight's show" onClose={onClose} className="flex w-[74rem] flex-col gap-4 p-7">
+    <Dialog label="Tonight's show" onClose={onClose} className="flex w-[77rem] flex-col gap-3 p-6">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="font-display text-[2.6rem] font-extrabold">Tonight&apos;s show</h2>
+        <h2 className="font-display text-[2.3rem] leading-none font-extrabold">Tonight&apos;s show</h2>
         <CloseButton onClose={onClose} autoFocus />
       </div>
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-[1.35fr_1.3fr_1.25fr_1fr_1fr] gap-3">
         <Segment
           label="Length"
           value={settings.length}
           onPick={(length) => patch({ length })}
           options={[
-            { value: "full", title: "Full", sub: `about ${showMinutes("full", settings)} min` },
-            { value: "short", title: "Short", sub: `about ${showMinutes("short", settings)} min` },
+            { value: "full", title: "Full", sub: `${showMinutes("full", settings)} min` },
+            { value: "short", title: "Short", sub: `${showMinutes("short", settings)} min` },
           ]}
         />
         <Segment
@@ -113,12 +114,22 @@ export function SettingsOverlay({ onClose, actions }: { onClose: () => void; act
             { value: true, title: "On" },
             { value: false, title: "Off" },
           ]}
-          note="Everyone predicts who finishes last. Never affects scores."
+          note="Everyone predicts who finishes last."
+        />
+        <Segment
+          label="Explain new games"
+          value={settings.howto !== false}
+          onPick={(howto) => patch({ howto })}
+          options={[
+            { value: true, title: "Yes" },
+            { value: false, title: "No" },
+          ]}
+          note="Only for people who haven't played it."
         />
       </div>
       <section aria-label="Games" className="flex flex-col gap-2">
         <h3 className="text-mute text-[1.25rem] leading-none font-bold">Games in the hat. Each show draws a mix of these.</h3>
-        <ul className="grid grid-cols-4 gap-3">
+        <ul className="grid grid-cols-4 gap-[0.6rem]">
           {ALL_STYLES.map((kind) => {
             const on = settings.styles.includes(kind);
             const g = GAMES[kind];
@@ -130,15 +141,15 @@ export function SettingsOverlay({ onClose, actions }: { onClose: () => void; act
                   aria-checked={on}
                   data-testid={`style-${kind}`}
                   onClick={() => toggle(kind)}
-                  className={cx("card relative flex h-full w-full cursor-pointer flex-col gap-1 px-4 py-3 text-left", !on && "opacity-55")}
+                  className={cx("card relative flex h-full w-full cursor-pointer flex-col gap-[0.15rem] px-3 py-2 text-left", !on && "opacity-55")}
                   style={{ borderColor: on ? g.tone : undefined }}
                 >
                   <span className="flex w-full items-center gap-2">
-                    <GameBadge kind={kind} className={cx("shrink-0", !on && "grayscale")} style={{ fontSize: "2.7rem" }} />
-                    <span className="font-display min-w-0 flex-1 text-[1.4rem] leading-[1.05] font-extrabold">{g.name}</span>
+                    <GameBadge kind={kind} className={cx("shrink-0", !on && "grayscale")} style={{ fontSize: "2.4rem" }} />
+                    <span className="font-display min-w-0 flex-1 text-[1.3rem] leading-[1.05] font-extrabold">{g.name}</span>
                     <span className={cx("pill shrink-0 px-[0.6em] text-[1rem]", on ? "tv-mint" : "text-mute")}>{on ? "✓ In" : "Out"}</span>
                   </span>
-                  <span className="block text-[1.15rem] leading-snug text-pretty">{g.line}</span>
+                  <span className="block text-[1.05rem] leading-snug text-pretty">{g.line}</span>
                 </button>
               </li>
             );

@@ -33,6 +33,10 @@ export interface RoomStore {
   ping(): Promise<void>;
   /** Counts a hit against `bucket`; false once it exceeds `max` within the window. */
   rateLimit(bucket: string, max: number, windowSeconds: number): Promise<boolean>;
+  /** When each question, deck, box and game was last played, in any room (epoch ms). */
+  seen(): Promise<Record<string, number>>;
+  /** Notes that these are being played now. */
+  markSeen(ids: readonly string[]): Promise<void>;
   /** Deletes expired rooms and counters. Returns how many rooms were removed. */
   cleanup(): Promise<number>;
 }

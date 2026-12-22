@@ -7,7 +7,7 @@ import { StoreUnavailableError, type RoomRecord, type RoomStore } from "./types"
  * Rooms in Supabase Postgres, reached over HTTPS (PostgREST), which suits
  * serverless functions: no connection pool to exhaust.
  *
- * Every call is one SQL function from supabase/migrations/0001_init.sql. The
+ * Every call is one SQL function from supabase/migrations. The
  * tables have row level security switched on with no policies, and the
  * functions are executable by the service role only, so the browser-safe key
  * cannot read or write a single row.
@@ -27,7 +27,7 @@ export class SupabaseStore implements RoomStore {
     if (error) {
       const hint =
         error.code === "PGRST202" || /could not find the function/i.test(error.message)
-          ? " The database is missing the Trust Issues tables: run supabase/migrations/0001_init.sql."
+          ? " The database is missing the Trust Issues tables: run the files in supabase/migrations, in order."
           : "";
       throw new StoreUnavailableError(`Supabase ${fn} failed: ${error.message}.${hint}`);
     }
@@ -72,6 +72,14 @@ export class SupabaseStore implements RoomStore {
 
   async rateLimit(bucket: string, max: number, windowSeconds: number): Promise<boolean> {
     return this.call<boolean>("ti_rate_limit", { p_bucket: bucket, p_max: max, p_window_seconds: windowSeconds });
+  }
+
+  async seen(): Promise<Record<string, number>> {
+    return (await this.call<Record<string, number> | null>("ti_seen_list", {})) ?? {};
+  }
+
+  async markSeen(ids: readonly string[]): Promise<void> {
+    await this.call("ti_seen_mark", { p_ids: ids });
   }
 
   async cleanup(): Promise<number> {

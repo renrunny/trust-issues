@@ -1,6 +1,7 @@
 import "server-only";
-import { ROOM_TTL_SECONDS } from "@/game/constants";
+import { PRESENCE_MS, ROOM_TTL_SECONDS } from "@/game/constants";
 import { joinRoom as joinGame, newGame, reduce } from "@/game/engine";
+import { shownIds } from "@/game/playlist";
 import { cryptoRng } from "@/game/rng";
 import type { Action, Actor, ClientView, GameState } from "@/game/types";
 import { buildView, type Viewer } from "@/game/view";
@@ -60,10 +61,36 @@ export async function createRoom(ip: string): Promise<{ code: string; hostToken:
   throw new ApiError(503, "busy", "Couldn't find a free room code. Please try again.");
 }
 
+/**
+ * What has been played before, in any room and on any TV. If it can't be read
+ * the show goes on; it just might bring a question back early.
+ */
+async function playedBefore(store: RoomStore): Promise<Record<string, number>> {
+  try {
+    return await store.seen();
+  } catch (err) {
+    console.error("[seen] could not read what has been played:", err);
+    return {};
+  }
+}
+
+/** Remembers a question as it goes up, and not before: a show that stops early hasn't used up the rest. */
+async function rememberShown(store: RoomStore, before: GameState, after: GameState): Promise<void> {
+  if (after.index === before.index && after.gameNo === before.gameNo) return;
+  const ids = shownIds(after.playlist[after.index], after.round);
+  if (!ids.length) return;
+  try {
+    await store.markSeen(ids);
+  } catch (err) {
+    console.error("[seen] could not remember what was played:", err);
+  }
+}
+
 export async function joinRoom(
   code: string,
   name: string,
   ip: string,
+  avatar?: number,
 ): Promise<{ playerId: string; token: string; how: string; view: ClientView; version: number }> {
   const store = getStore();
   await limit(store, `join:${ipKey(ip)}`, 60, 600, "join attempts");
@@ -77,7 +104,7 @@ export async function joinRoom(
       await limit(store, `miss:${ipKey(ip)}`, 20, 600, "wrong room codes");
       throw new ApiError(404, "not_found", "No game with that code. Check the TV and try again.");
     }
-    const res = joinGame(rec.state, { name, tokenHash, now: rec.now, presence: rec.presence });
+    const res = joinGame(rec.state, { name, tokenHash, now: rec.now, presence: rec.presence, avatar });
     if (!res.ok) throw new ApiError(400, res.code, res.message);
     if (await store.cas(code, rec.version, res.state, ROOM_TTL_SECONDS)) {
       // Mark the new seat as present straight away, so the TV shows it connected.
@@ -125,13 +152,20 @@ export async function act(
 ): Promise<{ view: ClientView; changed: boolean; version: number }> {
   const store = getStore();
   const content = getContent();
+  const seen = action.type === "start" ? await playedBefore(store) : undefined;
   for (let attempt = 0; attempt < MAX_SAVE_ATTEMPTS; attempt++) {
     const rec = await store.fetch(code);
     if (!rec) throw new ApiError(404, "not_found", "This game has ended or the code is wrong.");
     const { viewer, actor } = viewerFor(rec.state, token);
     if (!actor) throw new ApiError(403, "forbidden", "You're not signed in to this room. Rejoin with the room code.");
 
-    const res = reduce(rec.state, actor, action, { now: rec.now, rng, content });
+    const res = reduce(rec.state, actor, action, {
+      now: rec.now,
+      rng,
+      content,
+      seen,
+      awake: (id) => rec.now - (rec.presence[id] ?? 0) <= PRESENCE_MS,
+    });
     if (!res.ok) {
       const status = res.code === "forbidden" ? 403 : res.code === "stale" || res.code === "not_now" ? 409 : 400;
       throw new ApiError(status, res.code, res.message);
@@ -141,6 +175,7 @@ export async function act(
     }
     if (await store.cas(code, rec.version, res.state, ROOM_TTL_SECONDS)) {
       const version = rec.version + 1;
+      await rememberShown(store, rec.state, res.state);
       return { view: toView(rec, res.state, version, viewer), changed: true, version };
     }
     await sleep(8 + Math.random() * 25 * (attempt + 1));

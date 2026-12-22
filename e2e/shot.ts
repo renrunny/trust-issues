@@ -20,6 +20,7 @@
  *   --styles    only these games, e.g. "doors,sort"   (default all)
  *   --auto      let the show run itself (otherwise it waits, which keeps pictures steady)
  *   --calm      take the pictures with reduced motion
+ *   --cast      first character to hand out, e.g. 16   (default 0)
  *   --wait      ms to let entrances finish          (default 1500)
  *   --tries     new rooms to try if the moment doesn't come up (default 12)
  *
@@ -29,7 +30,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { chromium } from "playwright";
-import { answer, args, Client, drive, setupRoom, target, Unreached, type Room } from "./lib";
+import { answer, args, Client, drive, hostOf, sessionOf, setupRoom, target, Unreached, type Room } from "./lib";
 import type { ClientView, RoundKind } from "../src/game/types";
 
 async function main() {
@@ -53,12 +54,16 @@ async function main() {
       auto: a.auto === "true",
       ...(a.styles ? { styles: a.styles.split(",") as RoundKind[] } : {}),
     });
+    const first = Number(a.cast ?? 0);
+    if (first) for (const [k, seat] of room.seats.entries()) await client.act(room.code, sessionOf(seat), { type: "avatar", index: first + k });
     try {
       view = await drive(client, room, target(spec));
     } catch (err) {
       if (!(err instanceof Unreached)) throw err;
     }
   }
+  // A burning fuse won't wait for the photographer.
+  if (room && view?.fuse) await client.act(room.code, hostOf(room), { type: "pause", seq: view.seq });
   if (!room || !view) throw new Error(`"${spec}" never came up in ${tries} games`);
 
   if (a.phone === "rat") {

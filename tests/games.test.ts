@@ -10,7 +10,9 @@ import { ALL_STYLES, beatSeconds } from "@/game/pacing";
 import { dealSort, runningOrder } from "@/game/playlist";
 import { seededRng } from "@/game/rng";
 import { doorRisk, scoreFace, scoreMemo, scoreSort } from "@/game/scoring";
-import type { DoorsRound, FaceRound, FibRound, MemoRound, RoundKind, SortRound } from "@/game/types";
+import type { Actor, DoorsRound, FaceRound, FibRound, MemoRound, RoundKind, SortRound } from "@/game/types";
+import { buildView } from "@/game/view";
+import { hostMove, makePick, playerMove } from "./bot";
 import { as, HOST, Sim } from "./sim";
 
 function at(kind: RoundKind, players = 5, seed = 3): Sim {
@@ -369,7 +371,7 @@ describe("the running order", () => {
       expect(order).toHaveLength(14);
       expect(new Set(order).size).toBe(ALL_STYLES.length);
       expect(order.at(-1)).toBe("fib");
-      expect(["fib", "read", "memo", "sort"]).toContain(order[0]);
+      expect(["fib", "read", "memo", "sort", "gift"]).toContain(order[0]);
       for (let i = 1; i < order.length; i++) expect(order[i], order.join()).not.toBe(order[i - 1]);
       for (const kind of order.slice(0, 5)) expect(["dilemma", "doors"]).not.toContain(kind);
     }
@@ -402,4 +404,35 @@ describe("the running order", () => {
     expect(rats).toBeGreaterThan(nights * 0.5);
     expect(rats).toBeLessThan(nights);
   });
+});
+
+/* ------------------------------------------------------------------ */
+
+describe("a phone left face down on the table", () => {
+  it("ends every show on nothing, whatever the others do around it", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const sim = new Sim(4, { seed, settings: { length: seed % 2 ? "full" : "short" } });
+      const [idle, ...others] = sim.ids();
+      const pick = makePick(sim.ctx.rng);
+      const view = (viewer: Actor) => buildView(sim.state, viewer, { version: 1, now: sim.now, presence: sim.allPresent() });
+      sim.start();
+      while (sim.state.stage !== "done") {
+        sim.wait(500);
+        const press = hostMove(view(HOST));
+        if (press) {
+          sim.host(press);
+          continue;
+        }
+        let moved = false;
+        for (const id of others) {
+          const move = playerMove(view(as(id)), pick);
+          // Hold on to a parcel for a moment, or it would never burn down.
+          if (move && !(move.type === "throw" && sim.ctx.rng() > 0.2)) moved = sim.try(as(id), move).ok || moved;
+        }
+        const burning = sim.state.round?.kind === "hot" && sim.now < sim.state.deadline!;
+        if (!moved && !burning) sim.timeout();
+      }
+      expect(sim.score(idle), `seed ${seed}`).toBe(0);
+    }
+  }, 30_000);
 });

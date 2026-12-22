@@ -113,6 +113,20 @@
   100% { transform: translate3d(6%, 2%, 0) scale(1.08); }
 }
 
+/* The parcel in Hot Goods: it shivers more the longer it has been ticking. */
+@keyframes prop-tremble {
+  0%, 100% { transform: translate(calc(var(--shake, 1px) * -1), 0) rotate(calc(var(--shake, 1px) / 1px * -0.7deg)); }
+  50% { transform: translate(var(--shake, 1px), 0) rotate(calc(var(--shake, 1px) / 1px * 0.7deg)); }
+}
+.prop-tremble { animation: prop-tremble 0.13s linear infinite; }
+@keyframes prop-spark {
+  0%, 100% { transform: scale(0.8) rotate(0deg); }
+  50% { transform: scale(1.2) rotate(35deg); }
+}
+.prop-spark { animation: prop-spark 0.32s ease-in-out infinite; }
+@keyframes prop-hand { to { transform: rotate(360deg); } }
+.prop-hand { animation: prop-hand 1s steps(12) infinite; }
+
 /* Stagger helper: style={{ "--i": 3 }} delays an entrance by three steps. */
 .stagger {
   animation-delay: calc(var(--i, 0) * var(--step, 90ms));
@@ -296,6 +310,162 @@ body {
   white-space: nowrap;
   border: 0;
 }
+
+/* ------------------------------------------------------------------ */
+/* How-to comic strips (components/howto.tsx)                          */
+/* ------------------------------------------------------------------ */
+
+.howto-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem;
+}
+.howto-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 0.24rem solid #22143f;
+  border-radius: 1.2rem;
+  background: var(--color-paper);
+  color: #22143f;
+  box-shadow: 0 0.45rem 0 #00000055;
+}
+.howto-art {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 16 / 7.7;
+  overflow: hidden;
+  border-bottom: 0.24rem solid #22143f;
+  background:
+    linear-gradient(180deg, transparent 84%, color-mix(in srgb, var(--tone) 45%, #22143f) 84%),
+    radial-gradient(75% 80% at 50% 45%, color-mix(in srgb, var(--tone) 45%, #fff), color-mix(in srgb, var(--tone) 82%, #22143f));
+}
+.howto-at {
+  position: absolute;
+  display: block;
+  line-height: 1;
+  transform: translateX(-50%);
+}
+.howto-caption {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 0.55em;
+  padding: 0.65em 0.8em 0.75em;
+  font-weight: 800;
+  line-height: 1.28;
+  text-wrap: pretty;
+}
+/* Gold on paper is too faint to read, so values in captions are printed darker. */
+.howto-caption .text-gold {
+  color: #9a4b00;
+}
+.howto-no {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 1.5em;
+  margin-top: -0.08em;
+  border-radius: 0.4em;
+  background: #22143f;
+  color: var(--color-paper);
+  font-size: 0.9em;
+}
+.howto-say,
+.howto-note,
+.howto-thought {
+  position: relative;
+  display: block;
+  width: max-content;
+  max-width: 9.6em;
+  border: 0.13em solid #22143f;
+  background: #fff;
+  color: #22143f;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+}
+.howto-say {
+  padding: 0.35em 0.6em;
+  border-radius: 0.9em;
+}
+.howto-say[data-tail="down"]::after {
+  content: "";
+  position: absolute;
+  bottom: -0.36em;
+  left: 0.9em;
+  width: 0.55em;
+  height: 0.55em;
+  border: solid #22143f;
+  border-width: 0 0.13em 0.13em 0;
+  background: #fff;
+  transform: rotate(45deg) skew(12deg, 12deg);
+}
+.howto-note {
+  max-width: none;
+  padding: 0.35em 0.55em;
+  border-radius: 0.35em;
+  box-shadow: 0.12em 0.16em 0 #22143f40;
+}
+.howto-note[data-tone="lie"] { background: var(--color-coral); color: #3a0613; }
+.howto-note[data-tone="truth"] { background: var(--color-mint); color: #04291d; }
+.howto-hole {
+  display: inline-block;
+  width: 2.6em;
+  border-bottom: 0.16em solid var(--color-coral);
+}
+.howto-thought {
+  display: flex;
+  max-width: none;
+  align-items: center;
+  gap: 0.12em;
+  padding: 0.3em 0.5em;
+  border-radius: 1.4em;
+}
+.howto-thought::before,
+.howto-thought::after {
+  content: "";
+  position: absolute;
+  border: 0.13em solid #22143f;
+  border-radius: 50%;
+  background: #fff;
+}
+.howto-thought::before { left: -0.3em; bottom: -0.55em; width: 0.62em; height: 0.62em; }
+.howto-thought::after { left: -0.85em; bottom: -0.95em; width: 0.34em; height: 0.34em; }
+.howto-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4em;
+}
+.howto-bars i {
+  width: 1.4em;
+  border: 0.14em solid #22143f;
+  border-bottom: 0;
+  border-radius: 0.25em 0.25em 0 0;
+  background: #fff;
+}
+.howto-bars i[data-top] { background: var(--color-gold); }
+.howto-pts {
+  display: block;
+  width: max-content;
+  padding: 0.1em 0.35em;
+  border-radius: 0.4em;
+  background: #22143f;
+}
+@keyframes howto-lob {
+  0%, 100% { transform: translate(-50%, 0) rotate(-14deg); }
+  50% { transform: translate(-50%, 18%) rotate(16deg); }
+}
+/* On the rules page the strip sits in a column of text, and stacks on a phone. */
+.howto-page { gap: 0.7rem; }
+.howto-page .howto-panel { border-width: 0.15rem; border-radius: 0.8rem; box-shadow: none; }
+.howto-page .howto-art { border-bottom-width: 0.15rem; }
+@media (max-width: 639px) {
+  .howto-page { grid-template-columns: minmax(0, 1fr); }
+}
+.howto-lob { animation: howto-lob 1.1s ease-in-out infinite; }
 
 /* ------------------------------------------------------------------ */
 /* Reduced motion                                                      */

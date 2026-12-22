@@ -1,5 +1,6 @@
 /** Final standings, tie-breaks, awards and the prophecy verdict. */
 
+import { seededRng, shuffle } from "./rng";
 import type { Beat, GameState, Player, PlayerId, PlayerStats, ProphecyVerdict, StandingRow } from "./types";
 
 /** A counter, or 0 for rooms saved before that counter existed. */
@@ -70,6 +71,9 @@ const AWARDS: AwardDef[] = [
   { id: "pillar", emoji: "🤝", title: "Most Trusted", stat: "trustedBy", blurb: (n) => `The room bet on their brain ${times(n)}.` },
   { id: "knife", emoji: "🗡️", title: "Backstabber", stat: "betrayals", blurb: () => "Chose violence when it counted." },
   { id: "brain", emoji: "🧠", title: "Big Brain", stat: "trivia", blurb: (n) => `Got ${n} trivia ${n === 1 ? "answer" : "answers"} right.` },
+  { id: "butter", emoji: "💥", title: "Butterfingers", stat: "booms", blurb: (n) => (n === 1 ? "Held on for one second too long." : `Went off like a firework ${times(n)}.`) },
+  { id: "ghost", emoji: "👻", title: "Never Found", stat: "hidden", blurb: (n) => (n === 1 ? "Nobody looked. Nobody wondered. Impressive." : `Hid ${times(n)}. Found never.`) },
+  { id: "sales", emoji: "🎁", title: "Salesperson of the Year", stat: "conned", blurb: (n) => `Got ${n} ${n === 1 ? "person" : "people"} to carry home their junk.` },
 ];
 
 const MAX_AWARDS = 4;
@@ -79,10 +83,12 @@ export function buildFinaleBeats(s: GameState): Beat[] {
   const players = s.players.filter((p) => p.role === "player" && !p.gone);
   const rows = standings(s);
 
-  // Awards: the first few categories with a clear winner (or a small tie).
+  // Awards: a few categories with a clear winner (or a small tie), different ones every show.
+  // Worked out from the show itself, so that the ceremony can't change if it is built twice.
+  const categories = shuffle(AWARDS, seededRng(s.createdAt + s.gameNo * 7919 + s.playlist.length));
   let given = 0;
   const awarded = new Map<PlayerId, number>();
-  for (const def of AWARDS) {
+  for (const def of categories) {
     if (given >= MAX_AWARDS) break;
     const best = Math.max(0, ...players.map((p) => stat(p, def.stat)));
     if (best <= 0) continue;

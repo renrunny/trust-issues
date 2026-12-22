@@ -11,28 +11,36 @@ import {
   AVATAR_COUNT,
   DOORS,
   EXTEND_SECONDS,
+  HIDE,
+  HOT,
   JOKE_MAX,
   MAX_PLAYERS,
   MEMO_MAX,
   MIN_PLAYERS,
   MIN_PLAYERS_FOR_RAT,
+  PITCH_MAX,
   RECLAIM_MS,
   TIMERS,
 } from "./constants";
 import { buildFinaleBeats } from "./finale";
-import { ALL_STYLES, beatSeconds, introHasRules, introSeconds, isAuto, paceFactor } from "./pacing";
-import { buildPlaylist, ContentError, playlistContentIds } from "./playlist";
+import { ALL_STYLES, beatSeconds, explains, howtoKey, introSeconds, isAuto, paceFactor } from "./pacing";
+import { buildPlaylist, ContentError, dealGifts, playlistContentIds } from "./playlist";
 import { pickOne, shuffle, type Rng } from "./rng";
 import {
   doorRisk,
   emptyOutcome,
   faceTally,
+  hideSearches,
+  hotPay,
   potLimit,
   scoreChoiceRead,
   scoreDilemma,
   scoreDoors,
   scoreFace,
   scoreFib,
+  scoreGift,
+  scoreHide,
+  scoreHot,
   scoreMemo,
   scoreRat,
   scoreScaleRead,
@@ -55,6 +63,10 @@ import type {
   FibOption,
   FibRound,
   GameState,
+  GiftRound,
+  HideRound,
+  HotRound,
+  HowtoKey,
   MemoRound,
   Player,
   PlayerId,
@@ -71,6 +83,10 @@ export interface Ctx {
   now: number;
   rng: Rng;
   content: ContentLibrary;
+  /** When each piece of content was last played, for `start`. */
+  seen?: Readonly<Record<string, number>>;
+  /** Whether a player's phone is awake. Everyone is, unless told otherwise. */
+  awake?: (id: PlayerId) => boolean;
 }
 
 const USED_LIMIT = 800;
@@ -112,10 +128,13 @@ export function emptyStats(): PlayerStats {
     blended: 0,
     alarms: 0,
     sorted: 0,
+    booms: 0,
+    hidden: 0,
+    conned: 0,
   };
 }
 
-export const DEFAULT_SETTINGS: Settings = { length: "full", pace: "normal", prophecy: true, auto: true, styles: ALL_STYLES.slice() };
+export const DEFAULT_SETTINGS: Settings = { length: "full", pace: "normal", prophecy: true, auto: true, styles: ALL_STYLES.slice(), howto: true };
 
 export function newGame(code: string, hostHash: string, now: number): GameState {
   return {
@@ -175,6 +194,11 @@ function clearTimer(s: GameState): void {
   s.pausedLeft = null;
 }
 
+/** Whether somebody other than `me` is already this character. */
+function avatarTaken(s: GameState, avatar: number, me?: PlayerId): boolean {
+  return s.players.some((p) => !p.gone && p.id !== me && p.avatar === avatar);
+}
+
 function firstFreeAvatar(s: GameState, startAt = 0): number {
   const taken = new Set(s.players.filter((p) => !p.gone).map((p) => p.avatar));
   for (let i = 0; i < AVATAR_COUNT; i++) {
@@ -204,7 +228,14 @@ export type JoinResult =
  */
 export function joinRoom(
   prev: GameState,
-  args: { name: string; tokenHash: string; now: number; presence: Readonly<Record<string, number>> },
+  args: {
+    name: string;
+    tokenHash: string;
+    now: number;
+    presence: Readonly<Record<string, number>>;
+    /** The character this phone played last time. Theirs again, if nobody has taken it. */
+    avatar?: number;
+  },
 ): JoinResult {
   const s: GameState = structuredClone(prev);
   const name = cleanName(args.name);
@@ -243,7 +274,11 @@ export function joinRoom(
   const player: Player = {
     id: `p${s.nextPlayerNo++}`,
     name: finalName,
-    avatar: firstFreeAvatar(s, s.nextPlayerNo),
+    avatar:
+      args.avatar !== undefined && args.avatar >= 0 && args.avatar < AVATAR_COUNT && !avatarTaken(s, args.avatar)
+        ? args.avatar
+        : // Somewhere different in the cast for every room, and never two neighbours in a row.
+          firstFreeAvatar(s, Math.floor(s.createdAt / 1000) + s.nextPlayerNo * 7),
     tokenHash: args.tokenHash,
     score: inGame && role === "player" ? floor : 0,
     role,
@@ -261,19 +296,32 @@ export function joinRoom(
 /* Show flow                                                           */
 /* ------------------------------------------------------------------ */
 
-function openShow(s: GameState): void {
+/** Who still needs this explained: anyone who hasn't seen it and hasn't asked to be spared. */
+export function newTo(s: GameState, key: HowtoKey): PlayerId[] {
+  if (!explains(s.settings) || s.introsSeen.includes(key)) return [];
+  return activePlayers(s)
+    .filter((p) => p.howto !== false && !p.knows?.includes(key))
+    .map((p) => p.id);
+}
+
+function openShow(s: GameState, ctx: Ctx): void {
   s.stage = "opening";
   s.stageBeats = [];
   if (s.prophecy && Object.keys(s.prophecy.votes).length > 0) {
     s.stageBeats.push({ t: "doomed", doomed: s.prophecy.doomed });
   }
-  s.stageBeats.push({ t: "howto" });
+  if (newTo(s, "show").length) {
+    s.stageBeats.push({ t: "howto" });
+    s.introsSeen.push("show");
+  }
   s.beat = 0;
   clearTimer(s);
-  s.seq++;
+  if (s.stageBeats.length) s.seq++;
+  // A room full of regulars gets straight to it.
+  else goToItem(s, 0, ctx);
 }
 
-function finishProphecy(s: GameState): void {
+function finishProphecy(s: GameState, ctx: Ctx): void {
   const prophecy = s.prophecy ?? { votes: {}, doomed: [] };
   const tally = new Map<PlayerId, number>();
   for (const [voter, target] of Object.entries(prophecy.votes)) {
@@ -285,7 +333,7 @@ function finishProphecy(s: GameState): void {
   // A wide tie means the room has no real pick, so nobody is singled out.
   prophecy.doomed = max > 0 && tied.length <= 2 ? tied : [];
   s.prophecy = prophecy;
-  openShow(s);
+  openShow(s, ctx);
 }
 
 function goToItem(s: GameState, index: number, ctx: Ctx): void {
@@ -368,14 +416,34 @@ function goToItem(s: GameState, index: number, ctx: Ctx): void {
     };
   } else if (item.kind === "sort") {
     s.round = { ...base, kind: "sort", q: item.q, step: "sort", answers: {} };
+  } else if (item.kind === "hot") {
+    s.round = {
+      ...base,
+      kind: "hot",
+      step: "hold",
+      lot: 0,
+      holder: null,
+      from: null,
+      burned: 0,
+      since: 0,
+      passes: 0,
+      earned: {},
+      banked: Object.fromEntries(participants.map((id) => [id, 0])),
+      victims: [],
+    };
+  } else if (item.kind === "hide") {
+    s.round = { ...base, kind: "hide", step: "hide", hides: {}, says: {}, seeks: {} };
+  } else if (item.kind === "gift") {
+    s.round = { ...base, kind: "gift", step: "pitch", ...dealGifts(item, participants, ctx.rng), pitches: {}, takes: {} };
   } else {
     const param = item.sub === "pot" ? potLimit(participants.length) : item.sub === "unique" ? uniqueMax(participants.length) : 0;
     s.round = { ...base, kind: "dilemma", sub: item.sub, param, step: "choose", choices: {} };
   }
   s.stage = "intro";
-  // A title card with rules on it waits for a host who drives by hand. Once it is
-  // only a name, it moves on by itself.
-  if (introHasRules(item.kind, !s.introsSeen.includes(item.kind))) clearTimer(s);
+  s.ready = [];
+  // A how-to waits for a host who drives by hand. A title card that is only a
+  // name moves on by itself.
+  if (newTo(s, howtoKey(item)).length) clearTimer(s);
   else setTimer(s, "introAuto", ctx.now);
 }
 
@@ -383,7 +451,8 @@ function beginRound(s: GameState, ctx: Ctx): void {
   const r = s.round;
   const item = s.playlist[s.index];
   if (!r || !item) return;
-  if (!s.introsSeen.includes(r.kind)) s.introsSeen.push(r.kind);
+  const key = howtoKey(r);
+  if (!s.introsSeen.includes(key)) s.introsSeen.push(key);
   s.stage = "play";
   s.beat = 0;
   s.seq++;
@@ -427,6 +496,17 @@ function beginRound(s: GameState, ctx: Ctx): void {
     case "sort":
       r.step = "sort";
       setTimer(s, "sort", ctx.now);
+      break;
+    case "hot":
+      lightFuse(s, r, ctx);
+      break;
+    case "hide":
+      r.step = "hide";
+      setTimer(s, "hide", ctx.now);
+      break;
+    case "gift":
+      r.step = "pitch";
+      setTimer(s, "pitch", ctx.now);
       break;
   }
 }
@@ -521,7 +601,7 @@ function resolveRat(s: GameState, r: FibRound): void {
   const ratId = r.ratId!;
   const votes: Record<PlayerId, PlayerId> = {};
   for (const p of present) if (p !== ratId && r.ratVotes[p]) votes[p] = r.ratVotes[p];
-  const res = scoreRat(out, { mult: r.mult, participants: present, ratId, votes });
+  const res = scoreRat(out, { mult: r.mult, participants: present, ratId, wrote: r.lies[ratId] !== undefined, votes });
   r.deltas = out.deltas;
   r.statAdds = out.stats;
   r.beats.push({ t: "ratReveal", ratId, accusers: res.accusers, votes, caught: res.caught });
@@ -723,6 +803,137 @@ function resolveSort(s: GameState, r: SortRound): void {
 }
 
 /* ------------------------------------------------------------------ */
+/* Hot Goods                                                           */
+/* ------------------------------------------------------------------ */
+
+/** Hands out the next parcel and lights it. Whoever has made least so far gets it first. */
+function lightFuse(s: GameState, r: HotRound, ctx: Ctx): void {
+  const present = live(s, r);
+  const awake = present.filter((id) => ctx.awake?.(id) !== false);
+  const pool = awake.length ? awake : present;
+  const least = Math.min(...pool.map((id) => r.banked[id] ?? 0));
+  const poorest = pool.filter((id) => (r.banked[id] ?? 0) === least);
+  r.step = "hold";
+  r.holder = poorest.length ? pickOne(poorest, ctx.rng) : null;
+  r.from = null;
+  r.burned = 0;
+  r.since = ctx.now;
+  r.passes = 0;
+  r.earned = Object.fromEntries(r.participants.map((id) => [id, 0]));
+  const [low, high] = HOT.fuses[r.lot];
+  setClock(s, low + ctx.rng() * (high - low), ctx.now);
+}
+
+/** Pays the holder for the time since they were last paid. */
+function settleHot(r: HotRound, now: number): void {
+  const until = r.burned + Math.max(0, now - r.since);
+  if (r.holder) r.earned[r.holder] = (r.earned[r.holder] ?? 0) + hotPay(r.participants.length, r.burned, until);
+  r.burned = until;
+  r.since = now;
+}
+
+/** Who the holder may throw to: anyone awake, except whoever just threw it to them (unless that leaves nobody). */
+export function hotTargets(s: GameState, r: HotRound, awake: (id: PlayerId) => boolean = () => true): PlayerId[] {
+  const others = live(s, r).filter((id) => id !== r.holder && awake(id));
+  const fair = others.filter((id) => id !== r.from);
+  return fair.length ? fair : others;
+}
+
+function throwTo(r: HotRound, target: PlayerId, now: number): void {
+  settleHot(r, now);
+  r.from = r.holder;
+  r.holder = target;
+  r.passes++;
+}
+
+function explode(s: GameState, r: HotRound, now: number): void {
+  // Nobody is paid for time after the bang, however late the news arrives, or for time on pause.
+  settleHot(r, s.deadline === null ? r.since : Math.min(now, Math.max(r.since, s.deadline)));
+  const victim = r.holder;
+  const lost = victim ? Math.round(r.earned[victim] ?? 0) : 0;
+  if (victim) {
+    r.earned[victim] = 0;
+    r.victims.push(victim);
+  }
+  for (const id of r.participants) r.banked[id] = Math.round((r.banked[id] ?? 0) + (r.earned[id] ?? 0));
+  r.earned = {};
+  r.holder = null;
+  const present = live(s, r);
+  const over = r.lot === HOT.fuses.length - 1 || present.length < 2 || !victim;
+  const beat: Beat | null = victim ? { t: "hotBoom", lot: r.lot, victim, lost, bags: { ...r.banked }, passes: r.passes, over } : null;
+  if (r.beats.length === 0) startReveal(s, r, emptyOutcome(present), beat ? [beat] : []);
+  else {
+    if (beat) r.beats.push(beat);
+    r.step = "reveal";
+    s.beat = r.beats.length - 1;
+    clearTimer(s);
+    s.seq++;
+  }
+  if (over) {
+    const res = scoreHot({ mult: r.mult, participants: present, banked: r.banked, victims: r.victims });
+    r.deltas = res.deltas;
+    r.statAdds = res.stats;
+    r.beats.push({ t: "scores", deltas: res.deltas });
+    if (r.beats.length === 1) applyScores(s);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Hide and Sneak                                                      */
+/* ------------------------------------------------------------------ */
+
+function resolveHide(s: GameState, r: HideRound, rng: Rng): void {
+  const present = live(s, r);
+  const votes = HIDE.spots.map((_, spot) => present.filter((p) => r.seeks[p] === spot));
+  // The most suspected places get searched, a coin toss deciding between equals.
+  const searched = shuffle(votes.map((v, spot) => ({ spot, n: v.length })).filter((v) => v.n > 0), rng)
+    .sort((a, b) => b.n - a.n)
+    .slice(0, hideSearches(r.participants.length))
+    .map((v) => v.spot);
+  const res = scoreHide({ mult: r.mult, participants: present, hides: r.hides, says: r.says, seeks: r.seeks, searched });
+  // Least suspected first, so the tension builds.
+  const order = searched.slice().reverse();
+  const beats: Beat[] = order.map((spot, i) => ({
+    t: "hideSearch",
+    spot,
+    no: i + 1,
+    of: order.length,
+    seekers: votes[spot],
+    found: present.filter((p) => r.hides[p] === spot),
+  }));
+  beats.push(
+    {
+      t: "hideSafe",
+      safe: res.safe.map((id) => ({ id, at: r.hides[id] })),
+      honest: res.honest,
+      decoys: res.decoys,
+      exposed: present.filter((p) => r.hides[p] === undefined),
+    },
+    { t: "scores", deltas: res.deltas },
+  );
+  startReveal(s, r, res, beats);
+}
+
+/* ------------------------------------------------------------------ */
+/* White Lie Elephant                                                  */
+/* ------------------------------------------------------------------ */
+
+function resolveGift(s: GameState, r: GiftRound, rng: Rng): void {
+  const present = live(s, r);
+  // A box whose owner has left the room is gone with them.
+  for (const p of present) if (r.takes[p] !== undefined && !present.includes(r.takes[p])) delete r.takes[p];
+  const res = scoreGift({ mult: r.mult, participants: present, gifts: r.gifts, takes: r.takes });
+  const open = shuffle(present, rng)
+    .map((from) => ({ from, name: r.gifts[from].name, emoji: r.gifts[from].emoji, good: r.gifts[from].good, takers: res.takers[from] }))
+    .sort((a, b) => a.takers.length - b.takers.length);
+  const beats: Beat[] = [{ t: "giftOpen", gifts: open }];
+  const best = open.findLast((g) => !g.good && g.takers.length >= Math.min(2, present.length - 1));
+  if (best) beats.push({ t: "giftBest", from: best.from, name: best.name, emoji: best.emoji, pitch: r.pitches[best.from] ?? "", takers: best.takers });
+  beats.push({ t: "scores", deltas: res.deltas });
+  startReveal(s, r, res, beats);
+}
+
+/* ------------------------------------------------------------------ */
 /* Step transitions                                                    */
 /* ------------------------------------------------------------------ */
 
@@ -786,6 +997,24 @@ function advanceStep(s: GameState, ctx: Ctx): void {
     if (r.step === "choose") resolveDoor(s, r, ctx.rng);
   } else if (r.kind === "sort") {
     if (r.step === "sort") resolveSort(s, r);
+  } else if (r.kind === "hot") {
+    if (r.step === "hold") explode(s, r, ctx.now);
+  } else if (r.kind === "hide") {
+    if (r.step === "hide") {
+      r.step = "seek";
+      setTimer(s, "seek", ctx.now);
+      s.seq++;
+    } else if (r.step === "seek") {
+      resolveHide(s, r, ctx.rng);
+    }
+  } else if (r.kind === "gift") {
+    if (r.step === "pitch") {
+      r.step = "take";
+      setTimer(s, "take", ctx.now);
+      s.seq++;
+    } else if (r.step === "take") {
+      resolveGift(s, r, ctx.rng);
+    }
   }
 }
 
@@ -833,6 +1062,10 @@ function advanceShow(s: GameState, ctx: Ctx): boolean {
         r.step = "choose";
         setTimer(s, "door", ctx.now);
         s.seq++;
+      } else if (r.kind === "hot" && current?.t === "hotBoom") {
+        r.lot++;
+        lightFuse(s, r, ctx);
+        s.seq++;
       } else {
         goToItem(s, s.index + 1, ctx);
       }
@@ -857,7 +1090,7 @@ export function momentSeconds(s: GameState): number | null {
       return beat ? beatSeconds(beat) : null;
     }
     case "intro":
-      return s.round ? introSeconds(s.round.kind, !s.introsSeen.includes(s.round.kind)) : null;
+      return s.round ? introSeconds(newTo(s, howtoKey(s.round)).length > 0) : null;
     case "board":
       return TIMERS.board;
     case "play": {
@@ -877,7 +1110,7 @@ function armShowClock(s: GameState, now: number): void {
 }
 
 function timeUp(s: GameState, ctx: Ctx): void {
-  if (s.stage === "prophecy") finishProphecy(s);
+  if (s.stage === "prophecy") finishProphecy(s, ctx);
   else if (hasInputStep(s)) advanceStep(s, ctx);
   else advanceShow(s, ctx);
 }
@@ -914,6 +1147,10 @@ export function finishedInput(s: GameState): PlayerId[] {
   if (r.kind === "sort") {
     return r.step === "sort" ? Object.keys(r.answers).filter((id) => r.answers[id].length >= r.q.items.length) : [];
   }
+  // Nobody is ever finished with a ticking parcel.
+  if (r.kind === "hot") return [];
+  if (r.kind === "hide") return r.step === "hide" ? Object.keys(r.hides) : r.step === "seek" ? Object.keys(r.seeks) : [];
+  if (r.kind === "gift") return r.step === "pitch" ? Object.keys(r.pitches) : r.step === "take" ? Object.keys(r.takes) : [];
   return r.step === "choose" ? Object.keys(r.choices) : [];
 }
 
@@ -935,6 +1172,17 @@ function maybeAdvance(s: GameState, ctx: Ctx): void {
   if (expectedInput(s).every((id) => finished.has(id))) timeUp(s, ctx);
 }
 
+/** Ends a how-to early once nobody it is for still wants it. */
+function closeHowto(s: GameState, ctx: Ctx): void {
+  const item = s.playlist[s.index];
+  if (s.stage !== "intro" || !item || item.kind === "board" || s.introsSeen.includes(howtoKey(item))) return;
+  const waiting = newTo(s, howtoKey(item)).filter((id) => !s.ready?.includes(id) && ctx.awake?.(id) !== false);
+  if (!waiting.length) {
+    clearTimer(s);
+    beginRound(s, ctx);
+  }
+}
+
 function resetToLobby(s: GameState): void {
   // A game that was stopped early never showed its remaining questions, so they
   // go back in the pool (and their ids stay off the host screen's list).
@@ -946,6 +1194,8 @@ function resetToLobby(s: GameState): void {
     p.score = 0;
     p.stats = emptyStats();
     p.activeFrom = 0;
+    // What this show explained needn't be explained again in the next one.
+    if (p.role === "player") p.knows = [...new Set([...(p.knows ?? []), ...s.introsSeen])];
     if (seats < MAX_PLAYERS) {
       p.role = "player";
       seats++;
@@ -1013,6 +1263,7 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
         s.settings.styles = styles;
       }
       if (p.pace === "normal" || p.pace === "relaxed") s.settings.pace = p.pace;
+      if (typeof p.howto === "boolean") s.settings.howto = p.howto;
       if (typeof p.auto === "boolean" && p.auto !== isAuto(s.settings)) {
         s.settings.auto = p.auto;
         if (momentSeconds(s) !== null) {
@@ -1030,9 +1281,8 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
       if (players.length < MIN_PLAYERS) {
         return fail("need_players", `You need at least ${MIN_PLAYERS} players to start.`);
       }
-      const exclude = [...s.used, ...(action.exclude ?? [])];
       try {
-        s.playlist = buildPlaylist({ settings: s.settings, playerCount: players.length, content: ctx.content, rng: ctx.rng, exclude });
+        s.playlist = buildPlaylist({ settings: s.settings, playerCount: players.length, content: ctx.content, rng: ctx.rng, exclude: s.used, seen: ctx.seen });
       } catch (err) {
         if (err instanceof ContentError) return fail("invalid", err.message);
         throw err;
@@ -1053,7 +1303,7 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
         s.seq++;
       } else {
         s.prophecy = null;
-        openShow(s);
+        openShow(s, ctx);
       }
       return done(s);
     }
@@ -1062,7 +1312,7 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
       if (!canDrive) return forbidden();
       if (action.seq !== s.seq) return unchanged();
       if (s.stage === "prophecy") {
-        finishProphecy(s);
+        finishProphecy(s, ctx);
         return done(s);
       }
       if (hasInputStep(s)) return fail("not_now", "Still waiting for answers. Use Skip to move on.");
@@ -1080,6 +1330,8 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
     case "extend": {
       if (!canDrive) return forbidden();
       if (action.seq !== s.seq) return unchanged();
+      // Not even the host can make a fuse longer.
+      if (s.stage === "play" && s.round?.kind === "hot" && s.round.step === "hold") return unchanged();
       if (s.deadline !== null) s.deadline = Math.max(s.deadline, ctx.now) + EXTEND_SECONDS * 1000;
       else if (s.pausedLeft !== null) s.pausedLeft += EXTEND_SECONDS * 1000;
       else return unchanged();
@@ -1089,6 +1341,7 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
     case "pause": {
       if (!canDrive) return forbidden();
       if (action.seq !== s.seq || s.deadline === null) return unchanged();
+      if (s.stage === "play" && s.round?.kind === "hot" && s.round.step === "hold") settleHot(s.round, ctx.now);
       s.pausedLeft = Math.max(0, s.deadline - ctx.now);
       s.deadline = null;
       return done(s);
@@ -1099,6 +1352,7 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
       if (action.seq !== s.seq || s.pausedLeft === null) return unchanged();
       s.deadline = ctx.now + s.pausedLeft;
       s.pausedLeft = null;
+      if (s.stage === "play" && s.round?.kind === "hot") s.round.since = ctx.now;
       return done(s);
     }
 
@@ -1113,6 +1367,13 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
       } else {
         target.gone = true;
         target.remote = false;
+        const r = s.round;
+        if (s.stage === "play" && r?.kind === "hot" && r.step === "hold" && r.holder === target.id) {
+          // They don't get to take the parcel with them.
+          const heirs = hotTargets(s, r, ctx.awake);
+          if (heirs.length) throwTo(r, pickOne(heirs, ctx.rng), s.pausedLeft === null ? ctx.now : r.since);
+          else timeUp(s, ctx);
+        }
         maybeAdvance(s, ctx);
       }
       return done(s);
@@ -1161,7 +1422,32 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
     /* ---------------- players ---------------- */
     case "avatar": {
       if (!me) return fail("forbidden", "Only players have avatars.");
-      me.avatar = firstFreeAvatar(s, me.avatar + 1);
+      if (action.index === undefined) {
+        me.avatar = firstFreeAvatar(s, me.avatar + 1);
+        return done(s);
+      }
+      if (!Number.isInteger(action.index) || action.index < 0 || action.index >= AVATAR_COUNT) return fail("invalid", "Choose from the characters shown.");
+      if (action.index === me.avatar) return unchanged();
+      if (avatarTaken(s, action.index, me.id)) return fail("invalid", "Someone got there first. Pick another.");
+      me.avatar = action.index;
+      return done(s);
+    }
+
+    case "howto": {
+      if (!me) return fail("forbidden", "Only players can choose that.");
+      if (typeof action.want === "boolean") me.howto = action.want;
+      if (action.knows) me.knows = [...new Set([...(me.knows ?? []), ...action.knows])];
+      // Skipping the how-tos also skips the one that is on now, if it was only for them.
+      if (s.stage === "intro") closeHowto(s, ctx);
+      return done(s);
+    }
+
+    case "gotit": {
+      if (!me) return fail("forbidden", "Only players can do that.");
+      if (action.seq !== s.seq || s.stage !== "intro") return unchanged();
+      if (s.ready?.includes(me.id)) return unchanged();
+      s.ready = [...(s.ready ?? []), me.id];
+      closeHowto(s, ctx);
       return done(s);
     }
 
@@ -1375,6 +1661,67 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
       // What is already in stays as it was, so a late or repeated request can't rewrite it.
       if (given.length <= before.length) return unchanged();
       r.answers[me!.id] = [...before, ...given.slice(before.length)];
+      maybeAdvance(s, ctx);
+      return done(s);
+    }
+
+    case "throw": {
+      const r = roundFor("hot", "hold", action.seq);
+      if (isError(r)) return r;
+      if (r.holder !== me!.id || action.pass !== r.passes) return fail("stale", "You're not holding it.");
+      if (s.deadline === null) return fail("not_now", "The game is paused.");
+      if (ctx.now >= s.deadline) {
+        // Too late. It just hasn't reached the TV yet.
+        timeUp(s, ctx);
+        return done(s);
+      }
+      if (!hotTargets(s, r, ctx.awake).includes(action.target)) return fail("invalid", "You can't throw it there.");
+      throwTo(r, action.target, ctx.now);
+      return done(s);
+    }
+
+    case "hide": {
+      const r = roundFor("hide", "hide", action.seq);
+      if (isError(r)) return r;
+      if (r.hides[me!.id] !== undefined) return unchanged();
+      if (![action.at, action.say].every((n) => Number.isInteger(n) && n >= 0 && n < HIDE.spots.length)) {
+        return fail("invalid", "Choose from the places shown.");
+      }
+      r.hides[me!.id] = action.at;
+      r.says[me!.id] = action.say;
+      maybeAdvance(s, ctx);
+      return done(s);
+    }
+
+    case "seek": {
+      const r = roundFor("hide", "seek", action.seq);
+      if (isError(r)) return r;
+      if (r.seeks[me!.id] !== undefined) return unchanged();
+      if (!Number.isInteger(action.spot) || action.spot < 0 || action.spot >= HIDE.spots.length) return fail("invalid", "Choose from the places shown.");
+      if (action.spot === r.hides[me!.id]) return fail("invalid", "You're in there. Search somewhere else.");
+      r.seeks[me!.id] = action.spot;
+      maybeAdvance(s, ctx);
+      return done(s);
+    }
+
+    case "pitch": {
+      const r = roundFor("gift", "pitch", action.seq);
+      if (isError(r)) return r;
+      if (r.pitches[me!.id] !== undefined) return unchanged();
+      const text = cleanLine(action.text, PITCH_MAX);
+      if (!text) return fail("invalid", "Say something about your box first.");
+      r.pitches[me!.id] = text;
+      maybeAdvance(s, ctx);
+      return done(s);
+    }
+
+    case "take": {
+      const r = roundFor("gift", "take", action.seq);
+      if (isError(r)) return r;
+      if (r.takes[me!.id] !== undefined) return unchanged();
+      if (action.target === me!.id) return fail("invalid", "You can't take your own box.");
+      if (!live(s, r).includes(action.target)) return fail("invalid", "Choose from the boxes shown.");
+      r.takes[me!.id] = action.target;
       maybeAdvance(s, ctx);
       return done(s);
     }

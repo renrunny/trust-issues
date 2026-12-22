@@ -80,7 +80,20 @@ const NEEDS_SEQ = new Set<Action["type"]>([
   "faceGuess",
   "door",
   "sort",
+  "gotit",
+  "throw",
+  "hide",
+  "seek",
+  "pitch",
+  "take",
 ]);
+
+/**
+ * Hot Goods hides its clock, so screens can only keep asking whether it has
+ * gone off. The TV asks often; phones ask now and then in case it is asleep.
+ * An early question changes nothing and is told nothing.
+ */
+const FUSE_ASK_MS = { host: 600, phone: 3000 } as const;
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -355,6 +368,28 @@ export function useRoom(code: string, session: Session | null, talking?: () => b
       clearTimeout(timer);
     };
   }, [seq, deadline, isHost, mayTick, send, serverNow, talking]);
+
+  const fuse = view?.fuse === true && view.pausedLeft === null;
+  useEffect(() => {
+    if (!mayTick || !fuse) return;
+    let timer: ReturnType<typeof setTimeout>;
+    let stopped = false;
+    const ask = () => {
+      timer = setTimeout(
+        () => {
+          void send({ type: "tick" }).then(() => {
+            if (!stopped) ask();
+          });
+        },
+        isHost ? FUSE_ASK_MS.host : FUSE_ASK_MS.phone + Math.random() * 1500,
+      );
+    };
+    ask();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [fuse, seq, isHost, mayTick, send]);
 
   const refreshNow = useCallback(() => refresh(), [refresh]);
 

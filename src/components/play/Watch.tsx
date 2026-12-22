@@ -11,9 +11,9 @@
 import type { ReactNode } from "react";
 import type { Beat, ClientView, Delta, PublicPlayer } from "@/game/types";
 import type { Mood } from "@/components/cast/Character";
-import { GameBadge } from "@/components/games";
+import { GameBadge, GAMES } from "@/components/games";
 import { fmt, signed } from "@/components/ui";
-import { EyesUp, ordinal, revealedPlace, seatedPlayers, type ScreenProps } from "./parts";
+import { ErrorNote, EyesUp, HowtoSwitch, ordinal, revealedPlace, seatedPlayers, Spinner, Tick, useSender, type ScreenProps } from "./parts";
 
 function Line({ children }: { children: ReactNode }) {
   return <p className="text-mute max-w-xs text-lg text-balance">{children}</p>;
@@ -99,13 +99,30 @@ function beatLine(view: ClientView, me: PublicPlayer, beat: Beat): string | null
       if (beat.ran.includes(me.id)) return `You ran, with ${fmt((beat.bags[me.id] ?? 0) * (r?.mult ?? 1))}.`;
       if (beat.stayed.includes(me.id)) return "You're still in there. Listen…";
       return beat.froze.includes(me.id) ? "You froze, and left with nothing." : null;
+    case "hotBoom":
+      if (beat.victim === me.id) return "It went off in your hands. Try not to touch anything.";
+      return `Not you, this time. You have ${fmt((beat.bags[me.id] ?? 0) * (r?.mult ?? 1))} put away.`;
+    case "hideSearch":
+      // Opening the door is the TV's job, so nothing here says who was behind it.
+      return beat.seekers.includes(me.id) ? "You looked in there. Hold your breath." : null;
+    case "hideSafe": {
+      const sent = beat.decoys[me.id]?.length ?? 0;
+      if (beat.honest.includes(me.id)) return "You told them exactly where you were. Magnificent.";
+      if (beat.safe.some((s) => s.id === me.id)) return sent ? `Never found, and you sent ${sent} the wrong way.` : "Never found.";
+      return sent ? `You sent ${sent} the wrong way, at least.` : null;
+    }
+    case "giftOpen":
+      return "The boxes are opening. Watch for yours.";
+    case "giftBest":
+      if (beat.from === me.id) return "They believed every word.";
+      return beat.takers.includes(me.id) ? "You believed that. You really did." : null;
     case "sortResult":
       return `You got ${beat.right[me.id] ?? 0} right and ${beat.wrong[me.id] ?? 0} wrong.`;
     case "doomed":
       if (beat.doomed.includes(me.id)) return "The room thinks you will finish last. Prove them wrong.";
       return beat.doomed.length ? "The prophecy is in." : "The room could not agree on anyone. Nobody is doomed.";
     case "howto":
-      return "The rules are on the TV. They are short.";
+      return "Tonight's games are on the TV.";
     case "award":
       return beat.winners.includes(me.id) ? `${beat.emoji} ${beat.title}. That is you.` : null;
     default:
@@ -127,6 +144,15 @@ function beatMood(view: ClientView, me: PublicPlayer, beat: Beat | undefined): M
       return "shock";
     case "doorsTurn":
       return beat.ran.includes(me.id) ? "happy" : beat.stayed.includes(me.id) ? "think" : "sad";
+    case "hotBoom":
+      return beat.victim === me.id ? "shock" : "happy";
+    case "hideSearch":
+    case "giftOpen":
+      return "think";
+    case "hideSafe":
+      return beat.safe.some((s) => s.id === me.id) ? "win" : "idle";
+    case "giftBest":
+      return beat.from === me.id ? "sly" : beat.takers.includes(me.id) ? "sad" : "idle";
     case "doomed":
       return beat.doomed.includes(me.id) ? "shock" : "sly";
     case "faceTop":
@@ -162,7 +188,49 @@ function FinalPlace({ place, score }: { place: number; score: number }) {
   );
 }
 
-export function Watch({ view, me }: ScreenProps) {
+/** A title card. If the TV is explaining the game for this player, they can say when they've heard enough. */
+function Intro({ room, view, me }: ScreenProps) {
+  const s = useSender(room.send);
+  const intro = view.intro;
+  if (!intro || intro.kind === "board") return <EyesUp player={me} mood="sly" />;
+  const learning = intro.first && !!intro.newTo?.includes(me.id);
+  const ready = !!intro.ready?.includes(me.id);
+  return (
+    <EyesUp player={me} mood={learning && !ready ? "think" : "sly"}>
+      <div className="flex flex-col items-center gap-2">
+        <p className="text-mute text-sm font-extrabold tracking-[0.14em] uppercase">Up next</p>
+        <p className="font-display text-gold flex items-center gap-3 text-3xl font-extrabold">
+          <GameBadge kind={intro.kind} className="shrink-0" style={{ fontSize: "3.2rem" }} />
+          {intro.title}
+        </p>
+        <Line>{GAMES[intro.kind].line}</Line>
+        {intro.mult > 1 && <p className="pill text-base">Points ×{intro.mult}</p>}
+      </div>
+      {me.waiting ? (
+        <Line>{SITTING_OUT}</Line>
+      ) : learning ? (
+        <button
+          type="button"
+          data-testid="got-it"
+          className="btn btn-gold btn-lg btn-block"
+          disabled={ready}
+          aria-busy={s.busy !== null || undefined}
+          onClick={() => {
+            if (s.busy === null) void s.run("gotit", { type: "gotit" });
+          }}
+        >
+          {s.busy !== null ? <Spinner /> : ready ? <Tick /> : null}
+          {ready ? "Waiting for the others" : "Got it"}
+        </button>
+      ) : intro.first ? (
+        <Line>The TV is explaining this one for someone new.</Line>
+      ) : null}
+      {s.error && <ErrorNote>{s.error.message}</ErrorNote>}
+    </EyesUp>
+  );
+}
+
+export function Watch({ room, view, me }: ScreenProps) {
   const waiting = me.waiting;
 
   switch (view.stage) {
@@ -172,28 +240,13 @@ export function Watch({ view, me }: ScreenProps) {
       return (
         <EyesUp player={me} mood={beatMood(view, me, beat)}>
           {line && <Line>{line}</Line>}
+          {beat?.t === "howto" && me.role === "player" && <HowtoSwitch room={room} me={me} />}
         </EyesUp>
       );
     }
 
-    case "intro": {
-      const intro = view.intro;
-      return (
-        <EyesUp player={me} mood="sly">
-          {intro && (
-            <div className="flex flex-col items-center gap-2">
-              <p className="text-mute text-sm font-extrabold tracking-[0.14em] uppercase">Up next</p>
-              <p className="font-display text-gold flex items-center gap-3 text-3xl font-extrabold">
-                <GameBadge kind={intro.kind} className="shrink-0" style={{ fontSize: "3.2rem" }} />
-                {intro.title}
-              </p>
-              {intro.mult > 1 && <p className="pill text-base">Points ×{intro.mult}</p>}
-            </div>
-          )}
-          {waiting && <Line>{SITTING_OUT}</Line>}
-        </EyesUp>
-      );
-    }
+    case "intro":
+      return <Intro room={room} view={view} me={me} />;
 
     case "board":
       return (

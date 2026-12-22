@@ -52,7 +52,8 @@ export function trackFor(view: ClientView): Track {
       if (r.kind === "doors") return r.beats.at(-1)?.t === "scores" ? "show" : "heist";
       if (r.step === "reveal") return "show";
       if (r.kind === "sort") return "race";
-      if (r.step === "write" || r.step === "answer" || r.kind === "read" || r.kind === "dilemma") return "think";
+      if (r.kind === "hot") return "fuse";
+      if (r.step === "write" || r.step === "answer" || r.step === "hide" || r.step === "pitch" || r.kind === "read" || r.kind === "dilemma") return "think";
       return "tension";
     }
     default:
@@ -60,7 +61,18 @@ export function trackFor(view: ClientView): Track {
   }
 }
 
-export function HostProvider({ view, calm, children }: { view: ClientView; calm: boolean; children: ReactNode }) {
+export function HostProvider({
+  view,
+  calm,
+  hold,
+  children,
+}: {
+  view: ClientView;
+  calm: boolean;
+  /** The studio card is up: no music and no talking over it. */
+  hold: boolean;
+  children: ReactNode;
+}) {
   const [speech, setSpeech] = useState<Speech | null>(null);
   const [ready, setReady] = useState(false);
   /** Goes up each time a line has been finished. */
@@ -162,12 +174,21 @@ export function HostProvider({ view, calm, children }: { view: ClientView; calm:
   });
   useEffect(() => onRoll(), [roll]);
 
-  const onReady = useEffectEvent(() => {
-    setReady(true);
-    preloadEffects();
+  useEffect(
+    () =>
+      onSoundReady(() => {
+        setReady(true);
+        preloadEffects();
+      }),
+    [],
+  );
+  const open = ready && !hold;
+  const onOpen = useEffectEvent(() => {
     if (view.stage === "lobby" && !busy.current) say(welcomeLine(view));
   });
-  useEffect(() => onSoundReady(() => onReady()), []);
+  useEffect(() => {
+    if (open) onOpen();
+  }, [open]);
 
   /* ---- ten seconds left ---- */
 
@@ -185,8 +206,8 @@ export function HostProvider({ view, calm, children }: { view: ClientView; calm:
 
   const track = trackFor(view);
   useEffect(() => {
-    if (ready) setMusic(musicOn ? track : null);
-  }, [ready, musicOn, track]);
+    if (open) setMusic(musicOn ? track : null);
+  }, [open, musicOn, track]);
   useEffect(() => () => setMusic(null), []);
 
   return <HostContext.Provider value={speech}>{children}</HostContext.Provider>;

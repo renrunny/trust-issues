@@ -53,6 +53,52 @@ async function toFirstWrite(code: string, hostToken: string, seats: Seat[]): Pro
   return view;
 }
 
+describe("the memory of what has been played", () => {
+  /** Starts a show in a new room and plays it for `items` games, bots and all. */
+  async function show(items: number): Promise<{ code: string; hostToken: string }> {
+    const { code, hostToken, seats } = await room(4);
+    await act(code, hostToken, { type: "settings", patch: { prophecy: false, length: "short" } });
+    let view = (await act(code, hostToken, { type: "start" })).view;
+    let guard = 0;
+    while ((view.progress.question - 1 < items || view.stage === "opening") && view.stage !== "done") {
+      if (guard++ > 400) throw new Error("stuck");
+      view = (await act(code, hostToken, view.stage === "play" && view.round?.step !== "reveal" ? { type: "skip", seq: view.seq } : { type: "next", seq: view.seq })).view;
+    }
+    expect(seats.length).toBe(4);
+    return { code, hostToken };
+  }
+
+  it("remembers a question once it has come up, whichever room and whichever TV asked it", async () => {
+    const { store } = useStore();
+    await show(2);
+    const first = Object.keys(await store.seen());
+    expect(first.some((id) => id.startsWith("game:"))).toBe(true);
+    const questions = first.filter((id) => !id.startsWith("game:"));
+    await show(2);
+    const later = await store.seen();
+    // The second room was asked other things.
+    expect(Object.keys(later).length).toBeGreaterThan(first.length);
+    for (const id of questions) expect(later[id]).toBe((await store.seen())[id]);
+  });
+
+  it("doesn't use up questions that a show never got to", async () => {
+    const { store } = useStore();
+    const { code, hostToken } = await show(1);
+    const before = Object.keys(await store.seen()).filter((id) => id.startsWith("game:"));
+    await act(code, hostToken, { type: "abort" });
+    expect(Object.keys(await store.seen()).filter((id) => id.startsWith("game:"))).toEqual(before);
+    expect(before.length).toBeLessThanOrEqual(2);
+  });
+
+  it("plays on if the memory can't be reached", async () => {
+    const { store } = useStore();
+    store.seen = () => Promise.reject(new Error("down"));
+    store.markSeen = () => Promise.reject(new Error("down"));
+    const { code } = await show(1);
+    expect(code).toMatch(/^[A-Z]{4}$/);
+  });
+});
+
 describe("rooms and seats", () => {
   beforeEach(() => void useStore());
 
@@ -241,7 +287,7 @@ describe("whole games through the service", () => {
     [10, "full"],
   ] as const) {
     it(`${players} bots finish a ${length} game using only their own views`, async () => {
-      useStore(1);
+      const { clock } = useStore(1);
       const { code, hostToken, seats } = await room(players);
       await act(code, hostToken, { type: "settings", patch: { length } });
       const pick = makePick(seededRng(players * 7 + 1));
@@ -253,6 +299,12 @@ describe("whole games through the service", () => {
         if (move) {
           hostView = (await act(code, hostToken, move)).view;
           continue;
+        }
+        if (hostView.fuse) {
+          // Nobody is told how long the fuse is, so the TV just keeps asking.
+          clock.now += 1500;
+          hostView = (await act(code, hostToken, { type: "tick", seq: hostView.seq })).view;
+          if (!hostView.fuse) continue;
         }
         // Everyone with something to do answers at the same moment.
         const views = await Promise.all(seats.map((s) => getView(code, s.id, s.token)));

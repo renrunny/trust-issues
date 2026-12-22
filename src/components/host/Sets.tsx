@@ -1,0 +1,336 @@
+"use client";
+
+/**
+ * The scenery. Every game has a set of its own behind it: the same ink
+ * outlines as the cast, painted in the game's colour and kept dark, so that
+ * it gives each game a place without competing with the words in front.
+ * At most one thing moves on any set.
+ *
+ * Drawn on a 1280 x 720 stage whose floor is at y = 588; the players' strip
+ * stands on the apron below it.
+ */
+
+import { memo, type ReactNode } from "react";
+import type { ClientView, RoundKind } from "@/game/types";
+import { GAMES } from "@/components/games";
+import { vars } from "./bits";
+
+type SetName = "theatre" | "finale" | RoundKind;
+
+const SHOW_TONE = "#7a5cff";
+const FINALE_TONE = "#ff4f6d";
+
+export function setFor(view: ClientView): { name: SetName; tone: string } {
+  switch (view.stage) {
+    case "intro":
+      if (view.intro && view.intro.kind !== "board") return { name: view.intro.kind, tone: GAMES[view.intro.kind].tone };
+      return { name: "theatre", tone: SHOW_TONE };
+    case "play":
+      if (view.round) return { name: view.round.kind, tone: GAMES[view.round.kind].tone };
+      return { name: "theatre", tone: SHOW_TONE };
+    case "finale":
+    case "done":
+      return { name: "finale", tone: FINALE_TONE };
+    default:
+      return { name: "theatre", tone: SHOW_TONE };
+  }
+}
+
+/** The same thing on both sides of the stage. */
+function Mirrored({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <g>{children}</g>
+      <g transform="translate(1280 0) scale(-1 1)">{children}</g>
+    </>
+  );
+}
+
+function Frame({ x, y, w, h, children }: { x: number; y: number; w: number; h: number; children?: ReactNode }) {
+  return (
+    <g>
+      <rect className="s2" x={x} y={y} width={w} height={h} rx="5" />
+      <rect className="s0" x={x + 11} y={y + 11} width={w - 22} height={h - 22} rx="2" />
+      {children}
+    </g>
+  );
+}
+
+const bookWidth = (i: number) => 15 + ((i * 7) % 11);
+
+function Books({ x, y, sizes }: { x: number; y: number; sizes: number[] }) {
+  return (
+    <g>
+      {sizes.map((h, i) => (
+        <rect
+          key={i}
+          className={i % 3 === 1 ? "s3" : i % 2 ? "s1" : "s2"}
+          x={x + sizes.slice(0, i).reduce((sum, _, k) => sum + bookWidth(k), 0)}
+          y={y - h}
+          width={bookWidth(i)}
+          height={h}
+          rx="2"
+        />
+      ))}
+    </g>
+  );
+}
+
+const Drapes = (
+  <Mirrored>
+    <path className="s2" d="M-10 -10h190c-8 120-30 240-74 330-14 90-22 180-20 268H-10z" />
+    <path className="s1" d="M34 -10c-4 200-14 400-26 598M82 -10c-6 180-22 330-44 460M130 -10c-10 130-30 240-58 340" fill="none" />
+    <path className="s3" d="M-10 326c44 20 84 18 120-8l6 22c-38 28-82 30-126 10z" />
+  </Mirrored>
+);
+
+const SETS: Record<SetName, ReactNode> = {
+  theatre: (
+    <>
+      <path className="s1" d="M180 588V210c0-120 200-190 460-190s460 70 460 190v378z" />
+      <path className="s0" d="M230 588V236c0-100 180-160 410-160s410 60 410 160v352z" />
+      {Drapes}
+      <path className="s2" d="M-10 -10h1300v34c-60 44-122 44-184 4-62 42-124 42-186 0-62 42-124 42-186 0-62 42-124 42-186 0-62 42-124 42-186 0-62 42-124 42-186 0-62 40-124 40-186-4z" />
+    </>
+  ),
+  finale: (
+    <>
+      <g className="set-rays" style={{ transformOrigin: "640px 330px" }}>
+        {Array.from({ length: 12 }, (_, i) => (
+          <path key={i} className="s4" d="M640 330L560 -520h160z" transform={`rotate(${i * 30} 640 330)`} />
+        ))}
+      </g>
+      {Drapes}
+      <path className="s2" d="M-10 -10h1300v34c-60 44-122 44-184 4-62 42-124 42-186 0-62 42-124 42-186 0-62 42-124 42-186 0-62 42-124 42-186 0-62 42-124 42-186 0-62 40-124 40-186-4z" />
+    </>
+  ),
+  // A cabinet of curiosities.
+  fib: (
+    <>
+      <path className="s4" d="M320 588V150h640v438z" />
+      <Mirrored>
+        <path className="s1" d="M-10 110h270v478H-10z" />
+        <path className="s0" d="M6 130h236v126H6zM6 274h236v126H6zM6 418h236v170H6z" />
+        <Books x={10} y={256} sizes={[92, 78, 98, 84]} />
+        <path className="s2" d="M176 256c-20 0-32-14-32-32s14-32 32-32 32 14 32 32-12 32-32 32z" />
+        <path className="s3" d="M160 210c10 6 8 16 0 22M182 196c-6 14 8 20 22 18" fill="none" />
+        <path className="s2" d="M30 400v-70c0-8 8-10 8-18h44c0 8 8 10 8 18v70z" />
+        <path className="s3" d="M60 392c-14-12-12-34 0-42 12 8 14 30 0 42z" />
+        <Books x={126} y={400} sizes={[80, 96, 74, 88]} />
+        <Books x={14} y={588} sizes={[128, 112, 134, 104, 120]} />
+        <path className="s2" d="M160 588l14-90h34l14 90z" />
+      </Mirrored>
+    </>
+  ),
+  // Somebody's front room.
+  read: (
+    <>
+      {[...Array(11)].map((_, i) => (
+        <path key={i} className="s4" d={`M${70 + i * 114} -10v598`} fill="none" style={{ strokeWidth: 26 }} />
+      ))}
+      <Frame x={70} y={130} w={150} h={112}>
+        <path className="s3" d="M88 226l30-40 22 24 18-16 42 32z" />
+      </Frame>
+      <Frame x={1064} y={120} w={120} h={146}>
+        <circle className="s3" cx="1124" cy="180" r="20" />
+        <path className="s3" d="M1092 250c4-34 60-34 64 0z" />
+      </Frame>
+      <path className="s2" d="M150 588v-24M150 560V330" fill="none" />
+      <path className="set-glow s5" d="M150 300L20 588h260z" />
+      <path className="s3" d="M108 330l22-72h40l22 72z" />
+      <path className="s2" d="M106 588h88" fill="none" />
+      <path className="s1" d="M1010 588V470c0-30 20-44 44-44h180c24 0 44 14 44 44v118z" />
+      <path className="s2" d="M980 588v-86c0-34 46-34 46 0v34h250v52z" />
+    </>
+  ),
+  // Where the brains are kept.
+  trust: (
+    <>
+      <path className="s4" d="M-10 170h1300M-10 330h1300M-10 490h1300M160 -10v598M400 -10v598M640 -10v598M880 -10v598M1120 -10v598" fill="none" />
+      <Mirrored>
+        <path className="s1" d="M-10 470h270v118H-10z" />
+        <path className="s2" d="M-10 450h286v24H-10z" />
+        <path className="s0" d="M40 450V270c0-16 22-22 60-22s60 6 60 22v180z" />
+        <path className="s3" d="M100 390c-34 0-46-20-40-38-6-20 12-34 26-30 8-14 28-12 34 0 18-4 30 12 24 30 6 18-8 38-44 38z" />
+        <path className="s2" d="M100 330v52M78 344c8 0 10 8 6 14M122 344c-8 0-10 8-6 14" fill="none" />
+        <path className="s2" d="M34 250h132v-26H34z" />
+        <g className="set-bubbles">
+          <circle className="s3" cx="64" cy="430" r="6" />
+          <circle className="s3" cx="132" cy="420" r="4" />
+          <circle className="s3" cx="144" cy="438" r="7" />
+        </g>
+        <path className="s2" d="M206 450l-20-50v-50h36v50l22 50z" />
+        <path className="s3" d="M196 424h26l10 24h-46z" />
+      </Mirrored>
+      <path className="s2" d="M100 224V60h340M1180 224V60H840" fill="none" style={{ strokeWidth: 12 }} />
+    </>
+  ),
+  // One lamp, one table, no windows.
+  dilemma: (
+    <>
+      <path className="s4" d="M-10 200h1300M-10 320h1300M-10 440h1300M100 80v120M340 80v120M580 80v120M820 80v120M1060 80v120M220 200v120M460 200v120M700 200v120M940 200v120M1180 200v120M100 320v120M340 320v120M580 320v120M820 320v120M1060 320v120" fill="none" />
+      <g className="set-sway" style={{ transformOrigin: "640px -20px" }}>
+        <path className="s5" d="M640 60L250 588h780z" />
+        <path className="s2" d="M640 -20v60" fill="none" />
+        <path className="s3" d="M590 78c0-26 22-42 50-42s50 16 50 42z" />
+      </g>
+      <Frame x={40} y={150} w={210} h={130} />
+      <path className="s4" d="M70 250l50-70M110 252l60-84" fill="none" />
+      <path className="s1" d="M1080 588V230h150v358z" />
+      <path className="s0" d="M1110 262h90v70h-90z" />
+      <path className="s3" d="M1134 262v70M1156 262v70M1178 262v70" fill="none" />
+      <circle className="s3" cx="1102" cy="430" r="8" />
+    </>
+  ),
+  // The office where the memo went out.
+  memo: (
+    <>
+      <Frame x={420} y={90} w={440} h={210} />
+      {[...Array(8)].map((_, i) => (
+        <path key={i} className="s4" d={`M436 ${116 + i * 22}h408`} fill="none" style={{ strokeWidth: 11 }} />
+      ))}
+      <path className="s1" d="M20 588V300h110v288zM130 588V360h104v228z" />
+      <path className="s2" d="M32 314h86v76H32zM32 402h86v76H32zM32 490h86v84H32zM142 374h80v64h-80zM142 450h80v58h-80zM142 520h80v56h-80z" />
+      <path className="s3" d="M62 344h26M62 432h26M62 524h26M170 400h24M170 474h24M170 544h24" fill="none" />
+      <path className="s2" d="M40 300l10-28h60l-6 28z" />
+      <path className="s1" d="M1080 588l10-190h90l10 190z" />
+      <path className="s3" d="M1096 398c-14-60 0-100 38-100s54 40 40 100z" />
+      <path className="s1" d="M1210 588V430h80v158z" />
+      <g className="set-spin" style={{ transformOrigin: "1130px 150px" }}>
+        <path className="s2" d="M1130 150c-10-34 6-60 28-58 4 26-8 46-28 58zM1130 150c34-8 58 10 54 32-26 2-46-10-54-32zM1130 150c10 34-6 60-28 58-4-26 8-46 28-58zM1130 150c-34 8-58-10-54-32 26-2 46 10 54 32z" />
+      </g>
+      <circle className="s3" cx="1130" cy="150" r="9" />
+    </>
+  ),
+  // Open mic night.
+  face: (
+    <>
+      {[...Array(9)].map((_, row) => (
+        <path
+          key={row}
+          className="s4"
+          d={`M-10 ${60 + row * 58}h1300${[...Array(11)].map((__, i) => `M${(row % 2 ? 60 : 0) + i * 120} ${60 + row * 58}v58`).join("")}`}
+          fill="none"
+        />
+      ))}
+      <path className="s5" d="M1010 -10L820 588h460z" />
+      <path className="s3" d="M960 -10h100l-14 46h-72z" />
+      <path className="s2" d="M1060 588l12-100h56l12 100M1054 484h92M1066 540h68" fill="none" />
+      <path className="s2" d="M1048 470h104v18h-104z" />
+      <path className="s2" d="M180 588V330M130 588h100" fill="none" />
+      <path className="s2" d="M180 330l44-30" fill="none" />
+      <path className="s3" d="M218 284c12-10 30-2 32 12s-10 24-22 20z" />
+      <g className="set-glow">
+        <path className="s3" d="M70 130v80M70 170h40M110 130v80M140 210l22-80 22 80M148 184h28M214 130v52M214 206v2" fill="none" style={{ strokeWidth: 9 }} />
+      </g>
+    </>
+  ),
+  // The vault corridor.
+  doors: (
+    <>
+      <path className="s4" d="M-10 -10l420 170h460L1290 -10M-10 588l420-120h460l420 120M410 160v308M870 160v308" fill="none" />
+      <circle className="s1" cx="640" cy="314" r="150" />
+      <circle className="s0" cx="640" cy="314" r="118" />
+      <g className="set-spin" style={{ transformOrigin: "640px 314px" }}>
+        <path className="s2" d="M640 214v200M540 314h200M570 244l140 140M710 244L570 384" fill="none" />
+      </g>
+      <circle className="s2" cx="640" cy="314" r="34" />
+      <Mirrored>
+        <path className="s2" d="M-10 150h140v-160M-10 190h180v-200" fill="none" style={{ strokeWidth: 14 }} />
+        <path className="s1" d="M20 588V300h150v288z" />
+        <path className="s2" d="M36 320h54v44H36zM100 320h54v44h-54zM36 376h54v44H36zM100 376h54v44h-54zM36 432h54v44H36zM100 432h54v44h-54zM36 488h54v44H36zM100 488h54v44h-54z" />
+        <path className="s3" d="M190 588l10-30h54l10 30zM218 558l8-26h54l10 26zM264 588l8-30h50l12 30z" />
+      </Mirrored>
+    </>
+  ),
+  // The sorting office.
+  sort: (
+    <>
+      <path className="s4" d="M-10 120h1300M200 -10v130M640 -10v130M1080 -10v130" fill="none" />
+      <g className="set-spin" style={{ transformOrigin: "130px 300px" }}>
+        <path className="s2" d="M118 206h24l4 24 22 10 20-14 18 18-14 20 10 22 24 4v24l-24 4-10 22 14 20-18 18-20-14-22 10-4 24h-24l-4-24-22-10-20 14-18-18 14-20-10-22-24-4v-24l24-4 10-22-14-20 18-18 20 14 22-10z" />
+      </g>
+      <circle className="s0" cx="130" cy="302" r="34" />
+      <g className="set-spin-back" style={{ transformOrigin: "1160px 250px" }}>
+        <path className="s2" d="M1148 156h24l4 24 22 10 20-14 18 18-14 20 10 22 24 4v24l-24 4-10 22 14 20-18 18-20-14-22 10-4 24h-24l-4-24-22-10-20 14-18-18 14-20-10-22-24-4v-24l24-4 10-22-14-20 18-18 20 14 22-10z" />
+      </g>
+      <circle className="s0" cx="1160" cy="252" r="34" />
+      <path className="s1" d="M-10 500h1300v46H-10z" />
+      <path className="s2" d="M30 523h.1M120 523h.1M210 523h.1M300 523h.1M390 523h.1M480 523h.1M570 523h.1M660 523h.1M750 523h.1M840 523h.1M930 523h.1M1020 523h.1M1110 523h.1M1200 523h.1" style={{ strokeWidth: 26 }} />
+      <path className="s2" d="M60 500v-66h84v66zM1090 500v-86h100v86zM1204 500v-54h66v54z" />
+      <path className="s3" d="M102 434v66M1140 414v86" fill="none" />
+    </>
+  ),
+  // The docks, after hours.
+  hot: (
+    <>
+      <circle className="s5" cx="980" cy="150" r="80" />
+      <path className="s4" d="M300 588V420h70V360h90v60h60v-90h80v120h70v-60h110v80h80v-50h90v168z" />
+      <path className="s2" d="M230 588L200 90h40l44 498M196 90L560 60M218 120l-60-60M206 180l60 60M212 270l54 50M216 360l56 50M222 450l56 50" fill="none" />
+      <g className="set-sway" style={{ transformOrigin: "500px 64px" }}>
+        <path className="s2" d="M500 64v96M500 160c0 14 16 14 16 0" fill="none" />
+        <path className="s3" d="M470 180h64v50h-64zM502 180v50" />
+      </g>
+      <path className="s1" d="M-10 588V470h170v118zM10 470V360h130v110z" />
+      <path className="s2" d="M20 490v80M50 490v80M80 490v80M110 490v80M140 490v80M36 376v78M62 376v78M88 376v78M114 376v78" fill="none" />
+      <path className="s1" d="M1090 588V440h200v148zM1130 440V330h160v110z" />
+      <path className="s2" d="M1116 458v112M1150 458v112M1184 458v112M1218 458v112M1252 458v112M1156 346v78M1186 346v78M1216 346v78M1246 346v78" fill="none" />
+    </>
+  ),
+  // The house. Mind the portrait.
+  hide: (
+    <>
+      {[...Array(16)].map((_, i) => (
+        <path key={i} className="s4" d={`M${20 + i * 82} -10v500`} fill="none" style={{ strokeWidth: i % 2 ? 30 : 6 }} />
+      ))}
+      <path className="s1" d="M-10 490h1300v98H-10z" />
+      <path className="s2" d="M-10 484h1300v14H-10z" />
+      <path className="s0" d="M40 516h150v56H40zM230 516h150v56H230zM420 516h150v56H420zM610 516h150v56H610zM800 516h150v56H800zM990 516h150v56H990zM1180 516h150v56h-150z" />
+      <Frame x={1040} y={80} w={150} h={186}>
+        <path className="s3" d="M1070 252c0-50 90-50 90 0z" />
+        <ellipse className="s3" cx="1115" cy="164" rx="32" ry="40" />
+        <g className="set-eyes">
+          <circle className="s6" cx="1103" cy="158" r="5" />
+          <circle className="s6" cx="1127" cy="158" r="5" />
+        </g>
+      </Frame>
+      <Frame x={90} y={110} w={130} h={104}>
+        <path className="s3" d="M108 200l34-44 20 22 14-12 26 34z" />
+      </Frame>
+    </>
+  ),
+  // The office party.
+  gift: (
+    <>
+      <path className="s2" d="M-10 60c200 90 430 90 650 20 220 70 450 70 650-20" fill="none" />
+      {[
+        [60, 88], [150, 112], [240, 126], [330, 128], [420, 120], [510, 106], [700, 98], [790, 114], [880, 124], [970, 126], [1060, 118], [1150, 100], [1230, 80],
+      ].map(([x, y], i) => (
+        <path key={x} className={i % 2 ? "s3" : "s2"} d={`M${x} ${y}h54l-27 52z`} />
+      ))}
+      <g className="set-bob">
+        <path className="s2" d="M120 372c-40-6-58-40-52-74s30-54 58-50 48 34 42 68-22 54-48 56zM112 372l16 2-8 12z" />
+        <path className="s3" d="M206 330c-30 4-54-16-58-42s12-50 38-54 50 14 54 42-10 50-34 54z" />
+        <path className="s2" d="M120 386c10 70-14 130 6 202M204 332c-6 90-30 150-50 256" fill="none" />
+      </g>
+      <path className="s1" d="M1030 588V470h130v118z" />
+      <path className="s3" d="M1088 470v118M1030 510h130" fill="none" />
+      <path className="s2" d="M1160 588V500h110v88zM1060 470v-70h84v70z" />
+      <path className="s3" d="M1214 500v88M1102 400v70M1102 400c-24-24-36-8-24 0M1102 400c24-24 36-8 24 0" fill="none" />
+    </>
+  ),
+};
+
+/** Behind everything. Fades over when the game changes; the curtain usually hides the join. */
+export const Scenery = memo(function Scenery({ name, tone }: { name: SetName; tone: string }) {
+  return (
+    <div className="tv-set" style={vars({ "--tone": tone })} aria-hidden>
+      <svg key={name} className="tv-set-art" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice">
+        {SETS[name]}
+      </svg>
+      <div className="tv-apron">
+        <span className="tv-bulbs" data-chase={name === "finale" || undefined} />
+      </div>
+    </div>
+  );
+});

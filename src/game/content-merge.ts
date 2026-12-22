@@ -15,6 +15,8 @@ export function describeLibrary(lib: ContentLibrary): string {
     `${lib.memos.length} wrong memos`,
     `${lib.faces.length} straight faces`,
     `${lib.sorts.length} sorting decks`,
+    `${lib.gifts.length} boxes`,
+    `${lib.pitches.length} things to say about them`,
   ].join(", ");
 }
 
@@ -23,7 +25,7 @@ export function describeLibrary(lib: ContentLibrary): string {
  * Throws with a readable list of problems if anything is wrong.
  */
 export function mergePacks(packs: { file: string; data: unknown }[]): ContentLibrary {
-  const lib: ContentLibrary = { fib: [], polls: [], who: [], scales: [], trivia: [], memos: [], faces: [], sorts: [] };
+  const lib: ContentLibrary = { fib: [], polls: [], who: [], scales: [], trivia: [], memos: [], faces: [], sorts: [], gifts: [], pitches: [] };
   const problems: string[] = [];
   const seen = new Map<string, string>();
 
@@ -45,6 +47,7 @@ export function mergePacks(packs: { file: string; data: unknown }[]): ContentLib
       ...(pack.memos ?? []),
       ...(pack.faces ?? []),
       ...(pack.sorts ?? []),
+      ...(pack.gifts ?? []),
     ];
     for (const item of all) {
       const before = seen.get(item.id);
@@ -78,6 +81,8 @@ export function mergePacks(packs: { file: string; data: unknown }[]): ContentLib
     lib.memos.push(...(pack.memos ?? []));
     lib.faces.push(...(pack.faces ?? []));
     lib.sorts.push(...(pack.sorts ?? []));
+    lib.gifts.push(...(pack.gifts ?? []));
+    lib.pitches.push(...(pack.pitches ?? []));
   }
 
   if (problems.length) {

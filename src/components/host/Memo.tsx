@@ -49,7 +49,7 @@ function Write({ round }: { round: MemoRoundView }) {
         ))}
       </ul>
       <div className="flex items-center gap-5">
-        <PhoneCue size={2}>Answer on your phone. Don&apos;t read anything out.</PhoneCue>
+        <PhoneCue size={2}>Answer on your phone. Read nothing out.</PhoneCue>
         <p className="text-mute text-[1.4rem] font-bold">The odd one out has no idea it&apos;s them.</p>
       </div>
     </div>

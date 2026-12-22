@@ -1,5 +1,5 @@
 /**
- * The eight games at a glance: name, one-line pitch, colour and badge.
+ * The games at a glance: name, one-line pitch, colour and badge.
  * Used by title cards, the line-up, the lobby's game picker and the phones,
  * so a game looks the same wherever it turns up.
  *
@@ -119,6 +119,46 @@ const BADGES: Record<RoundKind | "board", ReactNode> = {
       <path d="M46 16c1-6 9-5 9 0 0 3-4 3-4 7M51 27.5v.5" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" fill="none" />
     </>
   ),
+  // Somebody else's parcel, and it's ticking.
+  hot: (
+    <>
+      <path d="M72 26c7-4 5-13 11-18" {...line} strokeWidth={7} fill="none" />
+      <path d="M72 26c7-4 5-13 11-18" stroke={PAPER} strokeWidth={2.5} fill="none" strokeLinecap="round" />
+      <path d="M84-6l3 8 9-2-6 7 7 6-9-1-2 9-4-8-9 3 5-8-6-6 9 1z" fill={GOLD} {...line} strokeWidth={3} />
+      <path d="M12 34l38-10 38 10v50L50 94 12 84z" fill="#d79a5b" {...line} />
+      <path d="M50 44l38-10v50L50 94z" fill="#a86b32" opacity=".55" />
+      <path d="M31 29l38 10v50M69 29L31 39v50" fill="none" stroke={CORAL} strokeWidth="6" />
+      <path d="M12 34l38 10 38-10" fill="none" {...line} strokeWidth={3.5} />
+      <circle cx="50" cy="66" r="17" fill={PAPER} {...line} />
+      <path d="M50 57v9l6 4" fill="none" {...line} strokeWidth={3.5} />
+    </>
+  ),
+  // Someone is definitely behind the curtain.
+  hide: (
+    <>
+      <path d="M14 14h72v72H14z" fill="#150f33" {...line} />
+      <Eyes x={50} y={46} s={0.95} look={3} />
+      <path d="M12 14h24c4 26-1 48-10 74H10c2-26 2-50 2-74zM88 14H64c-4 26 1 48 10 74h16c-2-26-2-50-2-74z" fill={MINT} {...line} />
+      <path d="M20 20c1 20 0 40-3 60M80 20c-1 20 0 40 3 60" fill="none" {...line} strokeWidth={3} opacity=".4" />
+      <path d="M6 12h88" {...line} strokeWidth={13} />
+      <path d="M6 12h88" stroke={GOLD} strokeWidth="5" strokeLinecap="round" />
+      <path d="M36 90c0-8 12-8 12 0zM52 90c0-8 12-8 12 0z" fill={CORAL} {...line} strokeWidth={4} />
+    </>
+  ),
+  // A lovely box with a tag that says trust me.
+  gift: (
+    <>
+      <path d="M16 46h68v42c0 2-1 3-3 3H19c-2 0-3-1-3-3z" fill={VIOLET} {...line} />
+      <path d="M68 48h15v40c0 1-1 2-2 2H68z" fill="#000" opacity=".16" />
+      <path d="M42 46h16v45H42z" fill={PAPER} {...line} strokeWidth={3.5} />
+      <path d="M10 32h80v17H10z" fill={VIOLET} {...line} />
+      <path d="M42 32h16v17H42z" fill={PAPER} {...line} strokeWidth={3.5} />
+      <path d="M50 30C42 8 22 8 22 20c0 9 16 11 28 10zM50 30c8-22 28-22 28-10 0 9-16 11-28 10z" fill={PAPER} {...line} />
+      <circle cx="50" cy="29" r="6" fill={PAPER} {...line} />
+      <path d="M31 62c-5-8-15-2-10 6 3 5 7 7 10 9 3-2 7-4 10-9 5-8-5-14-10-6z" fill={CORAL} {...line} strokeWidth={3.5} transform="translate(39 3)" />
+      <path d="M70 60l-6 8 7 3-4 9" fill="none" {...line} strokeWidth={3} />
+    </>
+  ),
   board: (
     <>
       <path d="M10 88V56h26v32z" fill={SKY} {...line} />
@@ -146,6 +186,9 @@ export const GAMES: Record<RoundKind, GameInfo> = {
   face: { name: "Straight Face", line: "Write the funniest answer. Then don't give it away.", tone: "#f0b429" },
   doors: { name: "One More Door", line: "Grab more loot, or run before the alarm.", tone: "#1fbf8f" },
   sort: { name: "Sort Yourself Out", line: "Two piles, half a minute, no thinking.", tone: "#c05cf0" },
+  hot: { name: "Hot Goods", line: "It pays while you hold it. Until it goes bang.", tone: "#f2542d" },
+  hide: { name: "Hide and Sneak", line: "Pick a hiding place. Then lie about it.", tone: "#2fa38f" },
+  gift: { name: "White Lie Elephant", line: "Talk up your junk. Take someone else's.", tone: "#7a6bf0" },
 };
 
 /** A game's badge. Sizes with the font: 1em square. */

@@ -94,6 +94,15 @@ export interface SortQ {
   items: SortItem[];
 }
 
+/** White Lie Elephant: something that might be in a box. */
+export interface GiftQ {
+  id: string;
+  name: string;
+  emoji: string;
+  /** Treasure if true, junk if not. */
+  good: boolean;
+}
+
 export interface ContentLibrary {
   fib: FibQ[];
   polls: PollQ[];
@@ -103,6 +112,9 @@ export interface ContentLibrary {
   memos: MemoQ[];
   faces: FaceQ[];
   sorts: SortQ[];
+  gifts: GiftQ[];
+  /** White Lie Elephant: things to say about a box when nothing comes to mind. */
+  pitches: string[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -118,7 +130,15 @@ export interface Settings {
   auto: boolean;
   /** Which games may turn up in the show. */
   styles: RoundKind[];
+  /** Explain a game before its first round to anyone who hasn't seen it. */
+  howto: boolean;
 }
+
+/**
+ * Something that can be explained once: a game, one of the three Dilemmas
+ * (each has rules of its own), or the show as a whole.
+ */
+export type HowtoKey = "show" | Exclude<RoundKind, "dilemma"> | `dilemma:${DilemmaKind}`;
 
 export interface PlayerStats {
   /** Players fooled by my lies. */
@@ -153,6 +173,12 @@ export interface PlayerStats {
   alarms: number;
   /** Things I sorted into the right pile. */
   sorted: number;
+  /** Times the Hot Goods went off in my hands. */
+  booms: number;
+  /** Times I was never found in Hide and Sneak. */
+  hidden: number;
+  /** People who took my junk in White Lie Elephant. */
+  conned: number;
 }
 
 export interface Player {
@@ -170,6 +196,10 @@ export interface Player {
   remote: boolean;
   /** Removed by the host or left; kept so scores and history still resolve. */
   gone: boolean;
+  /** False once they have asked to skip the how-to-play cards. */
+  howto?: boolean;
+  /** What this player's phone says they have already had explained. */
+  knows?: HowtoKey[];
   stats: PlayerStats;
 }
 
@@ -200,9 +230,13 @@ export type PlaylistItem =
   | (ItemBase & { kind: "doors" })
   /** `q.items` is already cut down to the ones this round uses, in order. */
   | (ItemBase & { kind: "sort"; q: SortQ })
+  | (ItemBase & { kind: "hot" })
+  | (ItemBase & { kind: "hide" })
+  /** More gifts than anyone needs: how many get dealt depends on who is in the room by then. */
+  | (ItemBase & { kind: "gift"; gifts: GiftQ[]; lines: string[] })
   | (ItemBase & { kind: "board"; title: string });
 
-export type RoundKind = "fib" | "read" | "trust" | "dilemma" | "memo" | "face" | "doors" | "sort";
+export type RoundKind = "fib" | "read" | "trust" | "dilemma" | "memo" | "face" | "doors" | "sort" | "hot" | "hide" | "gift";
 
 /* ------------------------------------------------------------------ */
 /* Scoring                                                             */
@@ -289,6 +323,33 @@ export type Beat =
   // Sort Yourself Out
   | { t: "sortResult"; right: Record<PlayerId, number>; wrong: Record<PlayerId, number> }
   | { t: "sortTricky"; items: { text: string; side: 0 | 1; wrong: number; of: number; note?: string }[] }
+  // Hot Goods
+  | {
+      t: "hotBoom";
+      lot: number;
+      victim: PlayerId;
+      /** What the victim had made from this parcel, now gone. */
+      lost: number;
+      /** What everyone has so far, before the multiplier. */
+      bags: Record<PlayerId, number>;
+      passes: number;
+      over: boolean;
+    }
+  // Hide and Sneak
+  | { t: "hideSearch"; spot: number; no: number; of: number; seekers: PlayerId[]; found: PlayerId[] }
+  | {
+      t: "hideSafe";
+      safe: { id: PlayerId; at: number }[];
+      /** Survivors who had told the room exactly where they were. */
+      honest: PlayerId[];
+      /** Who sent whom to the wrong place. */
+      decoys: Record<PlayerId, PlayerId[]>;
+      /** Never picked a hiding place. */
+      exposed: PlayerId[];
+    }
+  // White Lie Elephant
+  | { t: "giftOpen"; gifts: { from: PlayerId; name: string; emoji: string; good: boolean; takers: PlayerId[] }[] }
+  | { t: "giftBest"; from: PlayerId; name: string; emoji: string; pitch: string; takers: PlayerId[] }
   // Any round
   | { t: "scores"; deltas: Deltas }
   // Opening
@@ -423,7 +484,65 @@ export interface SortRound extends RoundBase {
   answers: Record<PlayerId, number[]>;
 }
 
-export type Round = FibRound | ReadRound | TrustRound | DilemmaRound | MemoRound | FaceRound | DoorsRound | SortRound;
+/**
+ * Hot Goods. The fuse is the step's ordinary clock (`GameState.deadline`), but
+ * nobody is told how long it is: a view only says that one is burning.
+ */
+export interface HotRound extends RoundBase {
+  kind: "hot";
+  step: "hold" | "reveal";
+  /** 0-based parcel. */
+  lot: number;
+  holder: PlayerId | null;
+  /** Who threw it to the holder. It can't go straight back. */
+  from: PlayerId | null;
+  /** Milliseconds the fuse had burned when `since` was set. Pay grows with it. */
+  burned: number;
+  /** When the holder was last paid. */
+  since: number;
+  /** Throws so far with this parcel. Each throw names the one it follows, so repeats are harmless. */
+  passes: number;
+  /** Made from this parcel so far, before the multiplier. Lost if it goes off in your hands. */
+  earned: Record<PlayerId, number>;
+  /** Made from earlier parcels, blasts included. */
+  banked: Record<PlayerId, number>;
+  victims: PlayerId[];
+}
+
+export interface HideRound extends RoundBase {
+  kind: "hide";
+  step: "hide" | "seek" | "reveal";
+  /** Index into HIDE.spots. */
+  hides: Record<PlayerId, number>;
+  /** Where they told the room they are. */
+  says: Record<PlayerId, number>;
+  seeks: Record<PlayerId, number>;
+}
+
+export interface GiftRound extends RoundBase {
+  kind: "gift";
+  step: "pitch" | "take" | "reveal";
+  /** What is really in each player's box. */
+  gifts: Record<PlayerId, GiftQ>;
+  /** Ready-made things to say, a few for each player. */
+  lines: Record<PlayerId, string[]>;
+  pitches: Record<PlayerId, string>;
+  /** Whose box each player takes. */
+  takes: Record<PlayerId, PlayerId>;
+}
+
+export type Round =
+  | FibRound
+  | ReadRound
+  | TrustRound
+  | DilemmaRound
+  | MemoRound
+  | FaceRound
+  | DoorsRound
+  | SortRound
+  | HotRound
+  | HideRound
+  | GiftRound;
 
 /* ------------------------------------------------------------------ */
 /* Game state (server only)                                            */
@@ -477,8 +596,10 @@ export interface GameState {
   stageBeats: Beat[];
   /** Index of the beat on screen (rounds, opening and finale all use this). */
   beat: number;
-  /** Round kinds whose how-to card this room has already seen. */
-  introsSeen: RoundKind[];
+  /** Games that have been introduced in this show, so nothing is explained twice. */
+  introsSeen: HowtoKey[];
+  /** Players who have tapped "Got it" on the how-to card that is up. */
+  ready?: PlayerId[];
 
   prophecy: {
     votes: Record<PlayerId, PlayerId>;
@@ -495,7 +616,7 @@ export interface GameState {
 
 export type HostAction =
   | { type: "settings"; patch: Partial<Settings> }
-  | { type: "start"; exclude?: string[] }
+  | { type: "start" }
   | { type: "next"; seq: number }
   | { type: "skip"; seq: number }
   | { type: "extend"; seq: number }
@@ -507,7 +628,12 @@ export type HostAction =
   | { type: "abort" };
 
 export type PlayerAction =
-  | { type: "avatar" }
+  /** Be a particular character, or the next free one. */
+  | { type: "avatar"; index?: number }
+  /** Whether to have new games explained, and what this phone has already had explained. */
+  | { type: "howto"; want?: boolean; knows?: HowtoKey[] }
+  /** Enough explaining. */
+  | { type: "gotit"; seq: number }
   | { type: "leave" }
   | { type: "prophecy"; seq: number; target: PlayerId }
   | { type: "lie"; seq: number; text: string }
@@ -527,7 +653,13 @@ export type PlayerAction =
   | { type: "faceGuess"; seq: number; target: PlayerId }
   | { type: "door"; seq: number; choice: DoorChoice }
   /** Every pile chosen so far, from the first item. Repeats are harmless. */
-  | { type: "sort"; seq: number; answers: number[] };
+  | { type: "sort"; seq: number; answers: number[] }
+  /** Hot Goods: `pass` is the number of throws the thrower had seen. */
+  | { type: "throw"; seq: number; pass: number; target: PlayerId }
+  | { type: "hide"; seq: number; at: number; say: number }
+  | { type: "seek"; seq: number; spot: number }
+  | { type: "pitch"; seq: number; text: string }
+  | { type: "take"; seq: number; target: PlayerId };
 
 /** Sent by any signed-in screen when the clock it sees has run out. */
 export type SharedAction = { type: "tick"; seq: number };
@@ -566,6 +698,8 @@ export interface PublicPlayer {
   doomed: boolean;
   /** Sitting out until the next question (late joiner). */
   waiting: boolean;
+  /** Wants new games explained. */
+  howto: boolean;
 }
 
 export interface FibView {
@@ -685,7 +819,60 @@ export interface SortView {
   };
 }
 
-export type RoundView = (FibView | ReadView | TrustView | DilemmaView | MemoView | FaceView | DoorsView | SortView) & {
+export interface HotView {
+  kind: "hot";
+  step: HotRound["step"];
+  lot: number;
+  holder: PlayerId | null;
+  from: PlayerId | null;
+  burned: number;
+  since: number;
+  passes: number;
+  earned: Record<PlayerId, number>;
+  banked: Record<PlayerId, number>;
+  my?: {
+    /** Who I may throw it to. Empty unless I'm holding it. */
+    targets: PlayerId[];
+  };
+}
+
+export interface HideView {
+  kind: "hide";
+  step: HideRound["step"];
+  /** How many places will be searched. */
+  searches: number;
+  /** What everyone claims, from the search onward. */
+  says?: Record<PlayerId, number>;
+  my?: { at?: number; say?: number; seek?: number };
+}
+
+export interface GiftView {
+  kind: "gift";
+  step: GiftRound["step"];
+  /** What everyone says about their own box, once they are all in. */
+  pitches?: Record<PlayerId, string>;
+  my?: {
+    /** What is really in my box. Sent to nobody else. */
+    gift: { name: string; emoji: string; good: boolean };
+    lines: string[];
+    pitch?: string;
+    take?: PlayerId;
+  };
+}
+
+export type RoundView = (
+  | FibView
+  | ReadView
+  | TrustView
+  | DilemmaView
+  | MemoView
+  | FaceView
+  | DoorsView
+  | SortView
+  | HotView
+  | HideView
+  | GiftView
+) & {
   mult: number;
   participants: PlayerId[];
   /** Participants who have finished the current input step. */
@@ -700,8 +887,14 @@ export interface IntroView {
   title: string;
   mult: number;
   act: number;
-  /** True the first time this room meets this round kind: show the how-to. */
+  /** True when somebody here is new to this game: play the how-to. */
   first: boolean;
+  /** What is being explained (or would be). */
+  key?: HowtoKey;
+  /** Who it is being explained to. */
+  newTo?: PlayerId[];
+  /** Which of them have tapped "Got it". */
+  ready?: PlayerId[];
   final: boolean;
   /** For dilemma intros: the rule parameter, so the TV can explain the stakes. */
   param?: number;
@@ -719,6 +912,8 @@ export interface ClientView {
   now: number;
   deadline: number | null;
   pausedLeft: number | null;
+  /** A clock is running and nobody may know how long is left (Hot Goods). */
+  fuse?: boolean;
   settings: Settings;
   players: PublicPlayer[];
   /** Position in the show, counting only games (not the standings breaks). */
@@ -739,8 +934,8 @@ export interface ClientView {
     name?: string;
     /** May press host buttons. */
     canDrive: boolean;
+    /** What the server thinks this phone has had explained. */
+    knows?: HowtoKey[];
   };
-  /** Content ids used so far; the host screen remembers these to avoid repeats next game. */
-  used?: string[];
   gameNo: number;
 }

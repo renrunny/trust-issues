@@ -1,5 +1,5 @@
 /**
- * The usual suspects: sixteen original characters, drawn in code.
+ * The usual suspects: thirty-two original characters, drawn in code.
  *
  * Each one is an everyday object with something to hide. A member only
  * describes its own body; faces, arms, legs and moods are shared (see
@@ -8,46 +8,10 @@
  * Bodies are drawn in a 200 x 240 box, standing on y = 222.
  */
 
-import type { ReactNode } from "react";
+import { INK, line, Shine, thin, type Member } from "./ink";
+import { NEWCOMERS } from "./newcomers";
 
-/** The one outline colour everything in the cast shares. */
-export const INK = "#22143f";
-
-export interface Member {
-  /** Stage name. */
-  name: string;
-  /** What it is, for screen readers. */
-  what: string;
-  /** Background of the round portrait; also the player's colour in charts and races. */
-  color: string;
-  /** Centre of the face, and its size relative to the standard one. */
-  face: { x: number; y: number; s: number };
-  /** Where the arms join the body. */
-  arms: { y: number; l: number; r: number };
-  /** Where the legs join the body, or null for those who float. */
-  legs: { y: number; l: number; r: number } | null;
-  shoes: string;
-  /** Arms, legs and eyelids. */
-  limb: string;
-  /** Square crop for the portrait: centre and width. */
-  crop: { x: number; y: number; w: number };
-  /** Where a crown sits: the middle of its base. */
-  crown: { x: number; y: number };
-  /** Drawn behind the arms. */
-  body: ReactNode;
-  /** Drawn on top of the face (moustaches, monocles). */
-  over?: ReactNode;
-  /** Beaks replace the standard mouth. */
-  beak?: boolean;
-}
-
-const line = { stroke: INK, strokeWidth: 5, strokeLinejoin: "round", strokeLinecap: "round" } as const;
-const thin = { ...line, strokeWidth: 3.5, fill: "none" } as const;
-
-/** A soft light patch, always top left: the whole cast is lit by the same lamp. */
-function Shine({ d }: { d: string }) {
-  return <path d={d} fill="none" stroke="#fff" strokeOpacity={0.55} strokeWidth={7} strokeLinecap="round" />;
-}
+export { INK, type Member };
 
 export const MEMBERS: readonly Member[] = [
   {
@@ -461,4 +425,5 @@ export const MEMBERS: readonly Member[] = [
       </>
     ),
   },
+  ...NEWCOMERS,
 ];

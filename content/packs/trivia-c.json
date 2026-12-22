@@ -1,0 +1,905 @@
+{
+  "pack": {
+    "id": "trivia-c",
+    "name": "Things you nearly know",
+    "description": "Trivia that somebody in the room is bound to know."
+  },
+  "trivia": [
+    {
+      "id": "tc-shrek-swamp",
+      "category": "Movies",
+      "question": "In 'Shrek', what kind of creature is Shrek?",
+      "options": ["Ogre", "Troll", "Goblin", "Giant"],
+      "answer": 0,
+      "note": "He'd like you to get off his swamp."
+    },
+    {
+      "id": "tc-titanic-door",
+      "category": "Movies",
+      "question": "In 'Titanic', what is the name of the huge blue diamond necklace?",
+      "options": ["The Star of the Sea", "The Heart of the Ocean", "The Hope Diamond", "The Eye of the Storm"],
+      "answer": 1,
+      "note": "The old lady throws it overboard at the end."
+    },
+    {
+      "id": "tc-jaws-boat",
+      "category": "Movies",
+      "question": "In 'Jaws', what does Chief Brody say they're going to need?",
+      "options": ["A bigger boat", "A better plan", "More bait", "A longer rope"],
+      "answer": 0,
+      "note": "The actor made the line up on the spot."
+    },
+    {
+      "id": "tc-princess-bride",
+      "category": "Movies",
+      "question": "In 'The Princess Bride', what does Westley say when he means 'I love you'?",
+      "options": ["Always", "My heart is yours", "As you wish", "Inconceivable"],
+      "answer": 2,
+      "note": "He says it a lot while he's fetching buckets."
+    },
+    {
+      "id": "tc-matrix-pill",
+      "category": "Movies",
+      "question": "In 'The Matrix', which color of pill does Neo take?",
+      "options": ["Blue", "White", "Red", "Green"],
+      "answer": 2,
+      "note": "The blue one would have sent him back to bed."
+    },
+    {
+      "id": "tc-forrest-gump",
+      "category": "Movies",
+      "question": "According to Forrest Gump's mother, life is like a box of what?",
+      "options": ["Puzzles", "Crayons", "Matches", "Chocolates"],
+      "answer": 3,
+      "note": "You never know what you're gonna get."
+    },
+    {
+      "id": "tc-ghostbusters",
+      "category": "Movies",
+      "question": "In 'Ghostbusters', what enormous thing stomps through New York at the end?",
+      "options": ["A gingerbread man", "A marshmallow man", "A gorilla", "A snowman"],
+      "answer": 1,
+      "note": "He's called Mr. Stay Puft."
+    },
+    {
+      "id": "tc-barbie-ken",
+      "category": "Movies",
+      "question": "In the movie 'Barbie' (2023), what does Ken say his job is?",
+      "options": ["Surfer", "Horses", "Lifeguard", "Beach"],
+      "answer": 3,
+      "note": "Not surfer, and not lifeguard. Just beach."
+    },
+    {
+      "id": "tc-wakanda",
+      "category": "Superheroes",
+      "question": "What is the name of Black Panther's hidden country?",
+      "options": ["Asgard", "Latveria", "Genosha", "Wakanda"],
+      "answer": 3,
+      "note": "It's built on a mountain of vibranium."
+    },
+    {
+      "id": "tc-spider-uncle",
+      "category": "Superheroes",
+      "question": "In the Spider-Man stories, who tells Peter Parker about great power and great responsibility?",
+      "options": ["Mary Jane", "Uncle Ben", "Tony Stark", "Aunt May"],
+      "answer": 1,
+      "note": "In most versions, anyway. Movies love to move it around."
+    },
+    {
+      "id": "tc-superman-weak",
+      "category": "Superheroes",
+      "question": "What substance makes Superman weak?",
+      "options": ["Kryptonite", "Adamantium", "Vibranium", "Lead"],
+      "answer": 0,
+      "note": "It's a piece of his home planet."
+    },
+    {
+      "id": "tc-lotr-ring",
+      "category": "Books & Comics",
+      "question": "In 'The Lord of the Rings', what does Gollum call the ring?",
+      "options": ["My shiny", "My precious", "My treasure", "My darling"],
+      "answer": 1,
+      "note": "He has had it for about 500 years."
+    },
+    {
+      "id": "tc-narnia-door",
+      "category": "Books & Comics",
+      "question": "What do the children walk through to get to Narnia for the first time?",
+      "options": ["A painting", "A wardrobe", "A mirror", "A fireplace"],
+      "answer": 1,
+      "note": "It was full of fur coats."
+    },
+    {
+      "id": "tc-wonka-ticket",
+      "category": "Books & Comics",
+      "question": "What color are the tickets that Willy Wonka hides in his chocolate bars?",
+      "options": ["Red", "Purple", "Silver", "Gold"],
+      "answer": 3,
+      "note": "There are only five of them in the whole world."
+    },
+    {
+      "id": "tc-dracula-home",
+      "category": "Books & Comics",
+      "question": "Dracula's castle is in Transylvania. Which country is that in today?",
+      "options": ["Hungary", "Romania", "Bulgaria", "Austria"],
+      "answer": 1,
+      "note": "The author of 'Dracula' never went there."
+    },
+    {
+      "id": "tc-sherlock-street",
+      "category": "Books & Comics",
+      "question": "On which street does Sherlock Holmes live?",
+      "options": ["Abbey Road", "Baker Street", "Fleet Street", "Downing Street"],
+      "answer": 1,
+      "note": "Number 221B. People still write to him there."
+    },
+    {
+      "id": "tc-hogwarts-train",
+      "category": "Books & Comics",
+      "question": "From which platform does the Hogwarts Express leave?",
+      "options": ["Seven and a half", "Thirteen", "Nine and three-quarters", "Ten and a quarter"],
+      "answer": 2,
+      "note": "There's a luggage cart stuck in the wall at the real station."
+    },
+    {
+      "id": "tc-simpsons-town",
+      "category": "TV Shows",
+      "question": "In which town do the Simpsons live?",
+      "options": ["Quahog", "South Park", "Shelbyville", "Springfield"],
+      "answer": 3,
+      "note": "There are dozens of real Springfields, which is why it was chosen."
+    },
+    {
+      "id": "tc-friends-cafe",
+      "category": "TV Shows",
+      "question": "In 'Friends', what is the coffee shop called?",
+      "options": ["The Peach Pit", "Central Perk", "Café Nervosa", "Monk's"],
+      "answer": 1,
+      "note": "Café Nervosa is from 'Frasier'."
+    },
+    {
+      "id": "tc-seinfeld-soup",
+      "category": "TV Shows",
+      "question": "In 'Seinfeld', what does the angry soup chef shout at customers?",
+      "options": ["Next!", "Soup is over!", "Get out of my kitchen!", "No soup for you!"],
+      "answer": 3,
+      "note": "He was based on a real man in Manhattan."
+    },
+    {
+      "id": "tc-breaking-bad",
+      "category": "TV Shows",
+      "question": "In 'Breaking Bad', what does Walter White teach at the start?",
+      "options": ["Biology", "Math", "Chemistry", "Physics"],
+      "answer": 2,
+      "note": "It turned out to be useful."
+    },
+    {
+      "id": "tc-got-winter",
+      "category": "TV Shows",
+      "question": "In 'Game of Thrones', what is the Stark family's gloomy motto?",
+      "options": ["Winter is coming", "Fire and blood", "Hear me roar", "We do not sow"],
+      "answer": 0,
+      "note": "They were right."
+    },
+    {
+      "id": "tc-golden-girls",
+      "category": "TV Shows",
+      "question": "In which city do 'The Golden Girls' share a house?",
+      "options": ["Phoenix", "New Orleans", "Miami", "San Diego"],
+      "answer": 2,
+      "note": "A great deal of cheesecake was eaten there."
+    },
+    {
+      "id": "tc-muppets-pig",
+      "category": "TV Shows",
+      "question": "In 'The Muppets', who is hopelessly in love with Kermit?",
+      "options": ["Rosita", "Miss Piggy", "Camilla", "Janice"],
+      "answer": 1,
+      "note": "Camilla is a chicken, and she's with Gonzo."
+    },
+    {
+      "id": "tc-jeopardy",
+      "category": "TV Shows",
+      "question": "On 'Jeopardy!', contestants have to give every answer in the form of what?",
+      "options": ["A song", "A question", "A rhyme", "One word"],
+      "answer": 1,
+      "note": "The show began in 1964."
+    },
+    {
+      "id": "tc-survivor",
+      "category": "TV Shows",
+      "question": "On 'Survivor', what does the host do when someone is voted out?",
+      "options": ["Takes their boots", "Rings a bell", "Snuffs out their torch", "Burns their hut"],
+      "answer": 2,
+      "note": "Fire represents your life on the island."
+    },
+    {
+      "id": "tc-wheel-vowel",
+      "category": "TV Shows",
+      "question": "On 'Wheel of Fortune', what do players have to buy?",
+      "options": ["Time", "Vowels", "Spins", "Hints"],
+      "answer": 1,
+      "note": "They have cost $250 since the 1970s."
+    },
+    {
+      "id": "tc-queen-bohemian",
+      "category": "Music",
+      "question": "Which band recorded 'Bohemian Rhapsody'?",
+      "options": ["The Who", "Led Zeppelin", "Genesis", "Queen"],
+      "answer": 3,
+      "note": "It has no chorus at all."
+    },
+    {
+      "id": "tc-beyonce-group",
+      "category": "Music",
+      "question": "Which group was Beyoncé in before she went solo?",
+      "options": ["TLC", "En Vogue", "Destiny's Child", "The Pussycat Dolls"],
+      "answer": 2,
+      "note": "The group started out as Girl's Tyme."
+    },
+    {
+      "id": "tc-elvis-home",
+      "category": "Music",
+      "question": "What is the name of Elvis Presley's home in Memphis?",
+      "options": ["Neverland", "Graceland", "Dollywood", "Paisley Park"],
+      "answer": 1,
+      "note": "Paisley Park was Prince's."
+    },
+    {
+      "id": "tc-eilish-duh",
+      "category": "Music",
+      "question": "Which singer had a huge hit in 2019 with 'Bad Guy'?",
+      "options": ["Billie Eilish", "Dua Lipa", "Halsey", "Ariana Grande"],
+      "answer": 0,
+      "note": "Duh."
+    },
+    {
+      "id": "tc-whitney-bodyguard",
+      "category": "Music",
+      "question": "'I Will Always Love You' was a giant hit for Whitney Houston. Who wrote it and sang it first?",
+      "options": ["Carole King", "Tina Turner", "Aretha Franklin", "Dolly Parton"],
+      "answer": 3,
+      "note": "Dolly wrote it to say goodbye to her business partner."
+    },
+    {
+      "id": "tc-piano-keys",
+      "category": "Music",
+      "question": "How many keys does a standard piano have?",
+      "options": ["72", "100", "88", "76"],
+      "answer": 2,
+      "note": "52 of them are white."
+    },
+    {
+      "id": "tc-guitar-strings",
+      "category": "Music",
+      "question": "How many strings does a standard guitar have?",
+      "options": ["Four", "Eight", "Six", "Five"],
+      "answer": 2,
+      "note": "A bass usually has four."
+    },
+    {
+      "id": "tc-bieber-baby",
+      "category": "Music",
+      "question": "Which young singer was discovered on YouTube, then had a hit with 'Baby' in 2010?",
+      "options": ["Nick Jonas", "Justin Bieber", "Zayn Malik", "Shawn Mendes"],
+      "answer": 1,
+      "note": "His mother had posted the videos for relatives."
+    },
+    {
+      "id": "tc-macarena",
+      "category": "Music",
+      "question": "Which dance craze from the 1990s starts by putting your arms straight out in front of you?",
+      "options": ["The Electric Slide", "The Cha Cha Slide", "The Twist", "The Macarena"],
+      "answer": 3,
+      "note": "It spent 14 weeks at number one."
+    },
+    {
+      "id": "tc-frozen-sister",
+      "category": "Disney & Pixar",
+      "question": "In 'Frozen', what is the name of Elsa's sister?",
+      "options": ["Aurora", "Anna", "Ariel", "Ella"],
+      "answer": 1,
+      "note": "She did want to build a snowman."
+    },
+    {
+      "id": "tc-aladdin-tiger",
+      "category": "Disney & Pixar",
+      "question": "In 'Aladdin', what kind of animal is Rajah, Princess Jasmine's pet?",
+      "options": ["A tiger", "An elephant", "A monkey", "A parrot"],
+      "answer": 0,
+      "note": "Abu is the monkey."
+    },
+    {
+      "id": "tc-moana-rooster",
+      "category": "Disney & Pixar",
+      "question": "In 'Moana', who accidentally comes along on the boat?",
+      "options": ["A pig", "A crab", "A turtle", "A rooster"],
+      "answer": 3,
+      "note": "His name is Heihei, and he isn't very bright."
+    },
+    {
+      "id": "tc-inside-out",
+      "category": "Disney & Pixar",
+      "question": "In 'Inside Out', what color is Sadness?",
+      "options": ["Green", "Blue", "Purple", "Gray"],
+      "answer": 1,
+      "note": "Anger is the red one."
+    },
+    {
+      "id": "tc-toy-story-owner",
+      "category": "Disney & Pixar",
+      "question": "In 'Toy Story', whose name is written on the bottom of Woody's boot?",
+      "options": ["Al", "Sid", "Bonnie", "Andy"],
+      "answer": 3,
+      "note": "Sid is the one who blows toys up."
+    },
+    {
+      "id": "tc-cinderella-midnight",
+      "category": "Disney & Pixar",
+      "question": "In 'Cinderella', what is turned into a carriage?",
+      "options": ["A pumpkin", "A melon", "A teapot", "An apple"],
+      "answer": 0,
+      "note": "She had to be home by midnight."
+    },
+    {
+      "id": "tc-ratatouille-city",
+      "category": "Disney & Pixar",
+      "question": "In which city does 'Ratatouille' take place?",
+      "options": ["Paris", "Brussels", "Rome", "Lyon"],
+      "answer": 0,
+      "note": "Remy the rat learned from a book called 'Anyone Can Cook!'"
+    },
+    {
+      "id": "tc-monsters-inc",
+      "category": "Disney & Pixar",
+      "question": "In 'Monsters, Inc.', the monsters start out collecting children's screams. What works even better?",
+      "options": ["Songs", "Laughter", "Snores", "Tears"],
+      "answer": 1,
+      "note": "It's about ten times as powerful."
+    },
+    {
+      "id": "tc-among-us",
+      "category": "Video Games",
+      "question": "In the game 'Among Us', what is the secret killer called?",
+      "options": ["The Mole", "The Impostor", "The Alien", "The Traitor"],
+      "answer": 1,
+      "note": "Very suspicious."
+    },
+    {
+      "id": "tc-sims-plumbob",
+      "category": "Video Games",
+      "question": "In 'The Sims', what shape floats above the head of the person you control?",
+      "options": ["A blue star", "A green diamond", "A red heart", "A yellow arrow"],
+      "answer": 1,
+      "note": "It's called a plumbob."
+    },
+    {
+      "id": "tc-tetris-line",
+      "category": "Video Games",
+      "question": "In 'Tetris', how many blocks make up each falling piece?",
+      "options": ["Six", "Four", "Three", "Five"],
+      "answer": 1,
+      "note": "It's where the name comes from, along with tennis."
+    },
+    {
+      "id": "tc-animal-crossing",
+      "category": "Video Games",
+      "question": "In 'Animal Crossing', who sells you your house and expects to be paid back?",
+      "options": ["Isabelle", "Tom Nook", "K.K. Slider", "Mr. Resetti"],
+      "answer": 1,
+      "note": "He never charges interest, which people forget."
+    },
+    {
+      "id": "tc-wii-sport",
+      "category": "Video Games",
+      "question": "Which sport is NOT in the original 'Wii Sports'?",
+      "options": ["Bowling", "Tennis", "Football", "Boxing"],
+      "answer": 2,
+      "note": "The others were tennis, baseball, bowling, golf and boxing."
+    },
+    {
+      "id": "tc-clue-weapon",
+      "category": "Toys & Games",
+      "question": "Which of these is a weapon in the classic board game Clue?",
+      "options": ["An axe", "A poker", "A frying pan", "A candlestick"],
+      "answer": 3,
+      "note": "Along with the rope, knife, pipe, wrench and revolver."
+    },
+    {
+      "id": "tc-chess-queen",
+      "category": "Toys & Games",
+      "question": "In chess, which piece can only ever move diagonally?",
+      "options": ["The bishop", "The queen", "The knight", "The rook"],
+      "answer": 0,
+      "note": "So it spends its whole life on one color."
+    },
+    {
+      "id": "tc-cards-suits",
+      "category": "Toys & Games",
+      "question": "In a deck of cards, which king has no mustache?",
+      "options": ["The king of hearts", "The king of diamonds", "The king of clubs", "The king of spades"],
+      "answer": 0,
+      "note": "He also looks as if he's sticking a sword in his own head."
+    },
+    {
+      "id": "tc-dice-seven",
+      "category": "Toys & Games",
+      "question": "On an ordinary six-sided die, what do two opposite sides always add up to?",
+      "options": ["Six", "Seven", "Five", "Eight"],
+      "answer": 1,
+      "note": "Go on, check one."
+    },
+    {
+      "id": "tc-bingo-free",
+      "category": "Toys & Games",
+      "question": "On a standard bingo card, which column has the free space in it?",
+      "options": ["B", "I", "G", "N"],
+      "answer": 3,
+      "note": "It's right in the middle."
+    },
+    {
+      "id": "tc-sahara",
+      "category": "Geography",
+      "question": "On which continent is the Sahara Desert?",
+      "options": ["Asia", "Africa", "Australia", "South America"],
+      "answer": 1,
+      "note": "It's about as big as the United States."
+    },
+    {
+      "id": "tc-smallest-state",
+      "category": "Geography",
+      "question": "Which is the smallest U.S. state?",
+      "options": ["Delaware", "Hawaii", "Rhode Island", "Connecticut"],
+      "answer": 2,
+      "note": "You can drive across it in under an hour."
+    },
+    {
+      "id": "tc-big-ben-city",
+      "category": "Geography",
+      "question": "In which city would you find Big Ben?",
+      "options": ["Edinburgh", "Dublin", "Sydney", "London"],
+      "answer": 3,
+      "note": "Strictly speaking, it's the name of the bell."
+    },
+    {
+      "id": "tc-longest-coast",
+      "category": "Geography",
+      "question": "Which country has the most coastline in the world?",
+      "options": ["Russia", "Canada", "Australia", "Indonesia"],
+      "answer": 1,
+      "note": "It would take you about four and a half years to walk it."
+    },
+    {
+      "id": "tc-river-paris",
+      "category": "Geography",
+      "question": "Which river runs through Paris?",
+      "options": ["The Thames", "The Rhine", "The Danube", "The Seine"],
+      "answer": 3,
+      "note": "After a long cleanup, people were allowed to swim in it again in 2025."
+    },
+    {
+      "id": "tc-kangaroo-coat",
+      "category": "Geography",
+      "question": "Which two animals are on Australia's coat of arms?",
+      "options": ["An emu and a crocodile", "A kangaroo and an emu", "A koala and a kangaroo", "A platypus and a koala"],
+      "answer": 1,
+      "note": "People say it's because neither walks backwards easily."
+    },
+    {
+      "id": "tc-maple-flag",
+      "category": "Geography",
+      "question": "What kind of leaf is on the Canadian flag?",
+      "options": ["Birch", "Holly", "Oak", "Maple"],
+      "answer": 3,
+      "note": "The flag has only been around since 1965."
+    },
+    {
+      "id": "tc-boot-country",
+      "category": "Geography",
+      "question": "Which European country is shaped like a boot?",
+      "options": ["Portugal", "Italy", "Greece", "Croatia"],
+      "answer": 1,
+      "note": "It looks as if it's kicking Sicily."
+    },
+    {
+      "id": "tc-hawaii-letters",
+      "category": "Geography",
+      "question": "Which is the only U.S. state made up entirely of islands?",
+      "options": ["Alaska", "Florida", "Rhode Island", "Hawaii"],
+      "answer": 3,
+      "note": "There are 137 of them, counting the tiny ones."
+    },
+    {
+      "id": "tc-largest-ocean",
+      "category": "Geography",
+      "question": "Which is the largest ocean?",
+      "options": ["The Pacific", "The Atlantic", "The Arctic", "The Indian"],
+      "answer": 0,
+      "note": "It's bigger than all the land on Earth put together."
+    },
+    {
+      "id": "tc-spider-legs",
+      "category": "Animals",
+      "question": "How many legs does a spider have?",
+      "options": ["Six", "Ten", "Twelve", "Eight"],
+      "answer": 3,
+      "note": "That's how you know it isn't an insect."
+    },
+    {
+      "id": "tc-fastest-land",
+      "category": "Animals",
+      "question": "What is the fastest land animal?",
+      "options": ["The pronghorn", "The lion", "The cheetah", "The ostrich"],
+      "answer": 2,
+      "note": "It can only keep it up for about half a minute."
+    },
+    {
+      "id": "tc-biggest-animal",
+      "category": "Animals",
+      "question": "What is the largest animal that has ever lived?",
+      "options": ["The megalodon", "The giant squid", "The blue whale", "The T. rex"],
+      "answer": 2,
+      "note": "Its heart is about the size of a golf cart."
+    },
+    {
+      "id": "tc-baby-kangaroo",
+      "category": "Animals",
+      "question": "What is a baby kangaroo called?",
+      "options": ["A pup", "A cub", "A kit", "A joey"],
+      "answer": 3,
+      "note": "It's about the size of a jelly bean when it's born."
+    },
+    {
+      "id": "tc-owl-group",
+      "category": "Animals",
+      "question": "What is a group of owls called?",
+      "options": ["A council", "A hoot", "A wisdom", "A parliament"],
+      "answer": 3,
+      "note": "They get about as much done."
+    },
+    {
+      "id": "tc-bat-mammal",
+      "category": "Animals",
+      "question": "Which is the only mammal that can truly fly?",
+      "options": ["The flying lemur", "The bat", "The flying squirrel", "The sugar glider"],
+      "answer": 1,
+      "note": "The others are only gliding."
+    },
+    {
+      "id": "tc-cow-stomach",
+      "category": "Animals",
+      "question": "How many compartments does a cow's stomach have?",
+      "options": ["Three", "Two", "Four", "Six"],
+      "answer": 2,
+      "note": "Grass takes a lot of work."
+    },
+    {
+      "id": "tc-female-fox",
+      "category": "Animals",
+      "question": "What do you call a female fox?",
+      "options": ["A jenny", "A sow", "A doe", "A vixen"],
+      "answer": 3,
+      "note": "Jenny is a female donkey."
+    },
+    {
+      "id": "tc-camel-hump",
+      "category": "Animals",
+      "question": "What is stored in a camel's hump?",
+      "options": ["Muscle", "Fat", "Water", "Milk"],
+      "answer": 1,
+      "note": "The water is a myth, but the fat keeps it going for weeks."
+    },
+    {
+      "id": "tc-largest-organ",
+      "category": "The Human Body",
+      "question": "What is the largest organ of the human body?",
+      "options": ["The liver", "The brain", "The lungs", "The skin"],
+      "answer": 3,
+      "note": "An adult is wearing about eight pounds of it."
+    },
+    {
+      "id": "tc-smallest-bones",
+      "category": "The Human Body",
+      "question": "In which part of the body are the smallest bones?",
+      "options": ["The wrist", "The little toe", "The nose", "The ear"],
+      "answer": 3,
+      "note": "The tiniest one is called the stirrup."
+    },
+    {
+      "id": "tc-adult-teeth",
+      "category": "The Human Body",
+      "question": "How many teeth does a full set of adult teeth have, including wisdom teeth?",
+      "options": ["32", "36", "28", "30"],
+      "answer": 0,
+      "note": "Children manage with 20."
+    },
+    {
+      "id": "tc-funny-bone",
+      "category": "The Human Body",
+      "question": "What do you actually hit when you bang your funny bone?",
+      "options": ["A muscle", "A nerve", "A bone", "A tendon"],
+      "answer": 1,
+      "note": "There's nothing funny about it."
+    },
+    {
+      "id": "tc-saturn-rings",
+      "category": "Space",
+      "question": "Which planet has the most famous rings?",
+      "options": ["Uranus", "Mars", "Jupiter", "Saturn"],
+      "answer": 3,
+      "note": "They're mostly made of ice."
+    },
+    {
+      "id": "tc-biggest-planet",
+      "category": "Space",
+      "question": "What is the largest planet in our solar system?",
+      "options": ["Saturn", "Neptune", "Jupiter", "Uranus"],
+      "answer": 2,
+      "note": "All of the others would fit inside it."
+    },
+    {
+      "id": "tc-pluto",
+      "category": "Space",
+      "question": "What did astronomers decide in 2006 that Pluto is?",
+      "options": ["A comet", "An asteroid", "A moon", "A dwarf planet"],
+      "answer": 3,
+      "note": "Some people have still not forgiven them."
+    },
+    {
+      "id": "tc-first-animal",
+      "category": "Space",
+      "question": "What was the name of the first dog to orbit the Earth?",
+      "options": ["Lassie", "Belka", "Laika", "Strelka"],
+      "answer": 2,
+      "note": "She was a stray from the streets of Moscow."
+    },
+    {
+      "id": "tc-diamond-carbon",
+      "category": "Science",
+      "question": "Diamonds and pencil lead are made of the same thing. What is it?",
+      "options": ["Silicon", "Quartz", "Carbon", "Iron"],
+      "answer": 2,
+      "note": "It's all about how you stack it."
+    },
+    {
+      "id": "tc-h2o",
+      "category": "Science",
+      "question": "What does H2O stand for?",
+      "options": ["Water", "Salt", "Oxygen", "Hydrogen peroxide"],
+      "answer": 0,
+      "note": "Two parts hydrogen, one part oxygen."
+    },
+    {
+      "id": "tc-third-planet",
+      "category": "Science",
+      "question": "Which planet do we live on, counting out from the Sun?",
+      "options": ["The fourth", "The second", "The third", "The fifth"],
+      "answer": 2,
+      "note": "Not too hot and not too cold."
+    },
+    {
+      "id": "tc-sushi-wrap",
+      "category": "Food & Drink",
+      "question": "What is the dark green sheet around a sushi roll made of?",
+      "options": ["Seaweed", "Spinach", "Rice paper", "Kale"],
+      "answer": 0,
+      "note": "It's called nori."
+    },
+    {
+      "id": "tc-hummus",
+      "category": "Food & Drink",
+      "question": "What is the main ingredient of hummus?",
+      "options": ["Chickpeas", "Eggplant", "White beans", "Lentils"],
+      "answer": 0,
+      "note": "Eggplant would make it baba ghanoush."
+    },
+    {
+      "id": "tc-raisin",
+      "category": "Food & Drink",
+      "question": "What is a raisin before it's a raisin?",
+      "options": ["A currant", "A cherry", "A grape", "A plum"],
+      "answer": 2,
+      "note": "A prune is the one that used to be a plum."
+    },
+    {
+      "id": "tc-tequila",
+      "category": "Food & Drink",
+      "question": "What kind of plant is tequila made from?",
+      "options": ["Agave", "Sugar cane", "Corn", "Cactus"],
+      "answer": 0,
+      "note": "It isn't a cactus. It's closer to asparagus."
+    },
+    {
+      "id": "tc-espresso-milk",
+      "category": "Food & Drink",
+      "question": "What do you add to an espresso to make an Americano?",
+      "options": ["Ice", "Whipped cream", "Hot water", "Steamed milk"],
+      "answer": 2,
+      "note": "The story goes that American soldiers found espresso too strong."
+    },
+    {
+      "id": "tc-tofu",
+      "category": "Food & Drink",
+      "question": "What is tofu made from?",
+      "options": ["Milk", "Soybeans", "Rice", "Mushrooms"],
+      "answer": 1,
+      "note": "It's made a lot like cheese."
+    },
+    {
+      "id": "tc-nutella",
+      "category": "Food & Drink",
+      "question": "Which nut is used to make Nutella?",
+      "options": ["Walnut", "Peanut", "Almond", "Hazelnut"],
+      "answer": 3,
+      "note": "One jar has around 50 of them."
+    },
+    {
+      "id": "tc-partridge",
+      "category": "Holidays",
+      "question": "In the song, what did my true love give to me on the first day of Christmas?",
+      "options": ["A drummer drumming", "A golden ring", "Two turtle doves", "A partridge in a pear tree"],
+      "answer": 3,
+      "note": "By day twelve, there are twelve of those."
+    },
+    {
+      "id": "tc-reindeer-nine",
+      "category": "Holidays",
+      "question": "Counting Rudolph, how many reindeer pull Santa's sleigh?",
+      "options": ["Twelve", "Eight", "Nine", "Ten"],
+      "answer": 2,
+      "note": "He was the last one hired."
+    },
+    {
+      "id": "tc-grinch-heart",
+      "category": "Holidays",
+      "question": "In 'How the Grinch Stole Christmas!', what is wrong with the Grinch's heart?",
+      "options": ["It's two sizes too small", "It's made of coal", "It's upside down", "It's frozen"],
+      "answer": 0,
+      "note": "It grew three sizes that day."
+    },
+    {
+      "id": "tc-scrooge-says",
+      "category": "Holidays",
+      "question": "What does Ebenezer Scrooge say about Christmas?",
+      "options": ["Bah, humbug!", "Fiddlesticks!", "Poppycock!", "Good grief!"],
+      "answer": 0,
+      "note": "A humbug is something fake."
+    },
+    {
+      "id": "tc-frosty-nose",
+      "category": "Holidays",
+      "question": "What was Frosty the Snowman's nose made of?",
+      "options": ["A carrot", "A pickle", "A button", "A piece of coal"],
+      "answer": 2,
+      "note": "And two eyes made out of coal."
+    },
+    {
+      "id": "tc-valentine-baby",
+      "category": "Holidays",
+      "question": "Who flies around on Valentine's Day with a bow and arrow?",
+      "options": ["Apollo", "Cupid", "Peter Pan", "Hermes"],
+      "answer": 1,
+      "note": "He's also one of Santa's reindeer."
+    },
+    {
+      "id": "tc-menorah",
+      "category": "Holidays",
+      "question": "How many nights does Hanukkah last?",
+      "options": ["Eight", "Seven", "Ten", "Twelve"],
+      "answer": 0,
+      "note": "The menorah has nine candles, because one of them lights the others."
+    },
+    {
+      "id": "tc-bowling-strike",
+      "category": "Sports",
+      "question": "In bowling, what is it called when you get three strikes in a row?",
+      "options": ["A chicken", "A turkey", "An eagle", "A goose"],
+      "answer": 1,
+      "note": "Bowling alleys used to give away real ones."
+    },
+    {
+      "id": "tc-basketball-players",
+      "category": "Sports",
+      "question": "How many players from each team are on a basketball court at one time?",
+      "options": ["Five", "Seven", "Eight", "Six"],
+      "answer": 0,
+      "note": "Ice hockey is the one with six."
+    },
+    {
+      "id": "tc-olympic-rings",
+      "category": "Sports",
+      "question": "How many rings are there in the Olympic logo?",
+      "options": ["Six", "Seven", "Five", "Four"],
+      "answer": 2,
+      "note": "Every national flag has at least one of their colors."
+    },
+    {
+      "id": "tc-touchdown",
+      "category": "Sports",
+      "question": "In American football, how many points is a touchdown worth, before the extra point?",
+      "options": ["Five", "Three", "Six", "Seven"],
+      "answer": 2,
+      "note": "A field goal is worth three."
+    },
+    {
+      "id": "tc-tennis-love",
+      "category": "Sports",
+      "question": "In tennis, what is a score of zero called?",
+      "options": ["Duck", "Zip", "Nil", "Love"],
+      "answer": 3,
+      "note": "A duck is zero in cricket."
+    },
+    {
+      "id": "tc-yellow-jersey",
+      "category": "Sports",
+      "question": "In the Tour de France, what does the overall leader wear?",
+      "options": ["A gold helmet", "A green jersey", "A yellow jersey", "A red cape"],
+      "answer": 2,
+      "note": "The green one is for the best sprinter."
+    },
+    {
+      "id": "tc-iceberg",
+      "category": "History",
+      "question": "Which ship famously hit an iceberg in April 1912?",
+      "options": ["The Titanic", "The Mayflower", "The Bismarck", "The Lusitania"],
+      "answer": 0,
+      "note": "A dog show had been planned for the next morning."
+    },
+    {
+      "id": "tc-pharaoh-tut",
+      "category": "History",
+      "question": "Which young pharaoh's nearly untouched tomb was discovered in 1922?",
+      "options": ["Khufu", "Tutankhamun", "Cleopatra", "Ramses II"],
+      "answer": 1,
+      "note": "He was buried with more than a hundred walking sticks."
+    },
+    {
+      "id": "tc-columbus-ships",
+      "category": "History",
+      "question": "Which of these was one of the ships Columbus sailed in 1492?",
+      "options": ["The Mayflower", "The Pinta", "The Beagle", "The Endeavour"],
+      "answer": 1,
+      "note": "The others were the Niña and the Santa María."
+    },
+    {
+      "id": "tc-penny-face",
+      "category": "History",
+      "question": "Which president is on the front of the U.S. penny?",
+      "options": ["Thomas Jefferson", "Franklin Roosevelt", "Abraham Lincoln", "George Washington"],
+      "answer": 2,
+      "note": "He has been there since 1909."
+    },
+    {
+      "id": "tc-liberty-gift",
+      "category": "History",
+      "question": "Which country gave the Statue of Liberty to the United States?",
+      "options": ["Britain", "France", "Italy", "Spain"],
+      "answer": 1,
+      "note": "It arrived in 350 pieces."
+    },
+    {
+      "id": "tc-www",
+      "category": "Internet & Tech",
+      "question": "What does the 'www' at the start of a web address stand for?",
+      "options": ["Wide World Wires", "World Wide Web", "World Web Window", "Web Without Wires"],
+      "answer": 1,
+      "note": "It has more syllables than the thing it's short for."
+    },
+    {
+      "id": "tc-qwerty",
+      "category": "Internet & Tech",
+      "question": "Which word can you type using only the top row of a keyboard?",
+      "options": ["Alphabet", "Keyboard", "Computer", "Typewriter"],
+      "answer": 3,
+      "note": "Q, W, E, R, T, Y, U, I, O and P. That's all you get."
+    },
+    {
+      "id": "tc-amazon-river",
+      "category": "Internet & Tech",
+      "question": "What was the first thing that Amazon sold when it opened in 1995?",
+      "options": ["Books", "Toys", "Shoes", "Music"],
+      "answer": 0,
+      "note": "A bell rang in the office every time somebody bought one."
+    }
+  ]
+}

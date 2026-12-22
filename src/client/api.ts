@@ -64,8 +64,9 @@ export function createRoom(): Promise<ApiResult<{ code: string; hostToken: strin
 export function joinRoom(
   code: string,
   name: string,
+  avatar?: number,
 ): Promise<ApiResult<{ playerId: string; token: string; how: "joined" | "reclaimed" | "audience"; view: ClientView }>> {
-  return call(`/api/rooms/${code}/join`, { method: "POST", body: JSON.stringify({ name }) }, null);
+  return call(`/api/rooms/${code}/join`, { method: "POST", body: JSON.stringify({ name, avatar }) }, null);
 }
 
 export function fetchView(

@@ -2,23 +2,64 @@
 
 /** Lobby and prophecy: the two screens before the show starts. */
 
-import { MIN_PLAYERS } from "@/game/constants";
+import { saveAvatar } from "@/client/storage";
+import { AVATAR_COUNT, MIN_PLAYERS } from "@/game/constants";
+import type { PublicPlayer } from "@/game/types";
 import { Character, memberOf } from "@/components/cast/Character";
-import { PlayerTag } from "@/components/ui";
+import { Avatar, cx, PlayerTag } from "@/components/ui";
 import {
   ChoiceGrid,
   Chose,
   ErrorNote,
+  HowtoSwitch,
   Locked,
   PlayerChoice,
   playerById,
   progressLine,
   seatedPlayers,
-  Spinner,
   StepHead,
   useSender,
   type ScreenProps,
 } from "./parts";
+
+/** Every character there is. One each: whoever taps first gets it. */
+function Wardrobe({ me, players, busy, onPick }: { me: PublicPlayer; players: PublicPlayer[]; busy: string | null; onPick: (index: number) => void }) {
+  const wearer = new Map(players.map((p) => [p.avatar, p]));
+  return (
+    <section aria-labelledby="wardrobe" className="card animate-rise flex flex-col gap-3 p-4">
+      <h2 id="wardrobe" className="font-display text-xl font-extrabold">
+        Pick your character
+      </h2>
+      <div role="radiogroup" aria-labelledby="wardrobe" className="wardrobe">
+        {Array.from({ length: AVATAR_COUNT }, (_, i) => {
+          const owner = wearer.get(i);
+          const mine = i === me.avatar;
+          const taken = !!owner && !mine;
+          const name = memberOf(i).name;
+          return (
+            <button
+              key={i}
+              type="button"
+              role="radio"
+              aria-checked={mine}
+              aria-label={taken ? `${name}, taken by ${owner.name}` : name}
+              data-testid={`avatar-${i}`}
+              className={cx("wardrobe-item", mine && "is-mine")}
+              disabled={taken}
+              aria-busy={busy === `avatar-${i}` || undefined}
+              onClick={() => {
+                if (busy === null && !mine) onPick(i);
+              }}
+            >
+              <Avatar index={i} mood={mine ? "happy" : "idle"} dim={taken} ring={mine ? "var(--color-gold)" : undefined} />
+              <span className="wardrobe-name">{taken ? owner.name : name}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
 
 export function Lobby({ room, view, me }: ScreenProps) {
   const s = useSender(room.send);
@@ -26,37 +67,34 @@ export function Lobby({ room, view, me }: ScreenProps) {
   const others = players.filter((p) => p.id !== me.id);
   const watchers = view.players.length - players.length;
   const missing = Math.max(0, MIN_PLAYERS - players.length);
-  const changing = s.busy === "avatar";
+
+  const pick = async (index: number) => {
+    const res = await s.run(`avatar-${index}`, { type: "avatar", index });
+    // Next time this phone joins a room, it asks for the same one.
+    if (res.ok) saveAvatar(index);
+  };
 
   return (
     <>
-      <section className="animate-rise flex flex-col items-center gap-3 pt-2 text-center">
+      <section className="animate-rise flex flex-col items-center gap-1 pt-1 text-center">
         <h1 className="font-display text-4xl font-extrabold [overflow-wrap:anywhere]">You&apos;re in, {me.name}.</h1>
         {/* Keyed on the character so a new one pops in. */}
         <div key={me.avatar} className="animate-pop flex flex-col items-center">
-          <Character index={me.avatar} mood="wave" style={{ fontSize: "10rem" }} />
+          <Character index={me.avatar} mood="wave" style={{ fontSize: "9rem" }} />
           <p className="text-mute text-lg">
             Tonight you are <strong className="font-display text-gold text-xl font-extrabold">{memberOf(me.avatar).name}</strong>.
           </p>
         </div>
-        <button
-          type="button"
-          data-testid="avatar-change"
-          className="btn btn-ghost"
-          onClick={() => void s.run("avatar", { type: "avatar" })}
-          disabled={changing}
-          aria-busy={changing || undefined}
-        >
-          {changing ? <Spinner /> : <span aria-hidden>🎲</span>}
-          Be someone else
-        </button>
-        {s.error && <ErrorNote>{s.error.message}</ErrorNote>}
       </section>
 
       <p className="card animate-rise px-4 py-3.5 text-center text-lg">
         <span aria-hidden>👀 </span>
         <strong>Watch the TV.</strong> The host starts the game when everyone is in.
       </p>
+
+      <Wardrobe me={me} players={players} busy={s.busy} onPick={(i) => void pick(i)} />
+      {s.error && <ErrorNote>{s.error.message}</ErrorNote>}
+      <HowtoSwitch room={room} me={me} />
 
       <section className="flex flex-col gap-2.5" aria-labelledby="lobby-others">
         <h2 id="lobby-others" className="text-mute text-sm font-extrabold tracking-[0.14em] uppercase">

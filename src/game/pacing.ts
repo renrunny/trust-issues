@@ -9,13 +9,23 @@
  */
 
 import { RELAXED_FACTOR, TIMERS } from "./constants";
-import type { Beat, ClientView, RoundKind, Settings } from "./types";
+import type { Beat, ClientView, DilemmaKind, HowtoKey, RoundKind, Settings } from "./types";
 
-export const ALL_STYLES: readonly RoundKind[] = ["fib", "read", "trust", "dilemma", "memo", "face", "doors", "sort"];
+export const ALL_STYLES: readonly RoundKind[] = ["fib", "read", "trust", "dilemma", "memo", "face", "doors", "sort", "hot", "hide", "gift"];
 
 /** Rooms saved before a setting existed get its default. */
 export function isAuto(settings: Partial<Settings>): boolean {
   return settings.auto !== false;
+}
+
+/** Whether games get explained to people who are new to them. */
+export function explains(settings: Partial<Settings>): boolean {
+  return settings.howto !== false;
+}
+
+/** What to call a game when remembering that it has been explained. */
+export function howtoKey(item: { kind: RoundKind; sub?: string }): HowtoKey {
+  return item.kind === "dilemma" ? `dilemma:${item.sub as DilemmaKind}` : item.kind;
 }
 
 export function stylesOf(settings: Partial<Settings>): RoundKind[] {
@@ -90,6 +100,16 @@ export function beatSeconds(beat: Beat): number {
       return 8;
     case "sortTricky":
       return clamp(3 + reading(...beat.items.flatMap((i) => [i.text, i.note])), 6, 14);
+    case "hotBoom":
+      return 7.5;
+    case "hideSearch":
+      return 5.5;
+    case "hideSafe":
+      return clamp(4 + beat.safe.length * 0.9 + (beat.honest.length ? 1.5 : 0), 5, 10);
+    case "giftOpen":
+      return clamp(4.5 + beat.gifts.length * 1.1, 7, 14);
+    case "giftBest":
+      return clamp(5 + reading(beat.name, beat.pitch), 7, 10);
     case "scores":
       return 7;
     case "doomed":
@@ -109,14 +129,9 @@ export function beatSeconds(beat: Beat): number {
   }
 }
 
-/** A title card with rules on it: a game's first, and every Dilemma, because each kind of Dilemma has its own rules. */
-export function introHasRules(kind: RoundKind, first: boolean): boolean {
-  return first || kind === "dilemma";
-}
-
 /** Seconds for a title card: long enough for the host to finish the sentence. */
-export function introSeconds(kind: RoundKind, first: boolean): number {
-  return introHasRules(kind, first) ? TIMERS.introFirst : TIMERS.introAuto;
+export function introSeconds(first: boolean): number {
+  return first ? TIMERS.introFirst : TIMERS.introAuto;
 }
 
 /* ------------------------------------------------------------------ */
@@ -140,7 +155,7 @@ function baseSeconds(view: ClientView): number | null {
     case "prophecy":
       return TIMERS.prophecy;
     case "intro":
-      return view.intro && view.intro.kind !== "board" ? introSeconds(view.intro.kind, view.intro.first) : null;
+      return view.intro && view.intro.kind !== "board" ? introSeconds(view.intro.first) : null;
     case "board":
       return TIMERS.board;
     case "opening":
@@ -172,6 +187,13 @@ function baseSeconds(view: ClientView): number | null {
           return TIMERS.door;
         case "sort":
           return TIMERS.sort;
+        case "hot":
+          // Nobody gets to see this one.
+          return null;
+        case "hide":
+          return r.step === "hide" ? TIMERS.hide : TIMERS.seek;
+        case "gift":
+          return r.step === "pitch" ? TIMERS.pitch : TIMERS.take;
       }
     }
   }

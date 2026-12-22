@@ -42,5 +42,12 @@
     { "id": "fam-face-toast", "prompt": "The worst way to begin a toast at a family wedding:" },
     { "id": "fam-face-motto", "prompt": "If this family had a motto, it would be:" },
     { "id": "fam-face-text", "prompt": "The last thing you want to see in the family group chat:" }
-  ]
+  ],
+  "gifts": [
+    { "id": "fam-gift-casserole", "name": "Grandma's casserole, still warm", "emoji": "🥘", "good": true },
+    { "id": "fam-gift-photo-box", "name": "The shoebox of old family photos", "emoji": "📷", "good": true },
+    { "id": "fam-gift-exercise-bike", "name": "The exercise bike nobody rides", "emoji": "🚲", "good": false },
+    { "id": "fam-gift-casserole-lids", "name": "Eleven lids that fit nothing", "emoji": "🫙", "good": false }
+  ],
+  "pitches": ["It has been in the family for years.", "Ask anyone here about it."]
 }

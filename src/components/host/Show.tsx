@@ -8,7 +8,7 @@
 
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { enableSound, setSoundMuted } from "@/client/sound";
-import { rememberUsed, setMuted, usedContent, useCalm, useMuted } from "@/client/storage";
+import { identQueued, identShown, setMuted, useCalm, useMuted } from "@/client/storage";
 import { useCountdown, type RoomHandle } from "@/client/useRoom";
 import { MIN_PLAYERS } from "@/game/constants";
 import { isInputStep, stepSeconds } from "@/game/pacing";
@@ -29,13 +29,18 @@ import {
   useShowSound,
   type HostActions,
 } from "./hooks";
+import { GiftRound } from "./Gift";
+import { HideRound } from "./Hide";
 import { HostProvider } from "./host-voice";
+import { HotRound } from "./Hot";
+import { Ident } from "./Ident";
 import { Board, Curtain, IntroCard } from "./Intro";
 import { Lobby } from "./Lobby";
 import { MemoRound } from "./Memo";
 import { HowToOverlay, MenuOverlay } from "./Menu";
 import { DoomedBeat, HowToBeat, ProphecyVote } from "./Opening";
 import { ReadRound } from "./Read";
+import { Scenery, setFor } from "./Sets";
 import { SettingsOverlay } from "./Settings";
 import { SortRound } from "./Sort";
 import { TrustRound } from "./Trust";
@@ -73,6 +78,12 @@ function Stage({ view, actions }: { view: ClientView; actions: HostActions }) {
           return <DoorsRound round={round} />;
         case "sort":
           return <SortRound round={round} />;
+        case "hot":
+          return <HotRound round={round} />;
+        case "hide":
+          return <HideRound round={round} />;
+        case "gift":
+          return <GiftRound round={round} />;
       }
     }
     case "finale":
@@ -118,7 +129,14 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
   const canStart = isHost && lobby && seats >= MIN_PLAYERS;
   const beat = currentBeat(view);
 
-  const tv = useMemo<TvValue>(() => ({ view, who: makeWho(view.players), calm, isHost }), [view, calm, isHost]);
+  const [ident, setIdent] = useState(() => lobby && identQueued(view.code));
+  const endIdent = () => {
+    setIdent(false);
+    identShown(view.code);
+  };
+
+  const { serverNow } = room;
+  const tv = useMemo<TvValue>(() => ({ view, who: makeWho(view.players), calm, isHost, serverNow }), [view, calm, isHost, serverNow]);
   const clock = useMemo<TvClock>(
     () => ({ seconds: countdown.seconds, ms: countdown.ms, paused: countdown.paused, total: stepSeconds(view) }),
     [countdown.seconds, countdown.ms, countdown.paused, view],
@@ -127,7 +145,7 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
   /* ---- what the host can do ---- */
 
   const start = () => {
-    if (canStart) void act({ type: "start", exclude: usedContent() });
+    if (canStart) void act({ type: "start" });
   };
   const next = () => {
     if (canNext) void act({ type: "next" });
@@ -136,12 +154,12 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
     if (isHost && input) void act({ type: "skip" });
   };
   const extend = () => {
-    if (isHost && input) void act({ type: "extend" });
+    if (isHost && input && !view.fuse) void act({ type: "extend" });
   };
   const pause = () => {
     if (!isHost) return;
     if (paused) void act({ type: "resume" }, "pause");
-    else if (view.deadline !== null) void act({ type: "pause" }, "pause");
+    else if (view.deadline !== null || view.fuse) void act({ type: "pause" }, "pause");
   };
   const openMenu = (pid: PlayerId | null = null) => {
     if (!isHost) return;
@@ -155,6 +173,11 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
     if (isTyping(e.target)) return;
+    if (ident) {
+      e.preventDefault();
+      endIdent();
+      return;
+    }
     if (e.key === "Escape") {
       if (overlay) {
         e.preventDefault();
@@ -215,20 +238,13 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
 
   useShowSound(view, countdown, calm);
 
-  /* ---- remember which questions this TV has shown ---- */
-
-  const usedKey = view.used?.join("|") ?? "";
-  useEffect(() => {
-    if (usedKey) rememberUsed(usedKey.split("|"));
-  }, [usedKey]);
-
   const alarm = beat?.t === "ratAlert";
   const party = view.stage === "finale" && beat?.t === "winner" && !calm;
 
   return (
     <TvProvider value={tv}>
       <ClockProvider value={clock}>
-        <HostProvider view={view} calm={calm}>
+        <HostProvider view={view} calm={calm} hold={ident}>
         <div
           data-testid="tv"
           data-stage={view.stage}
@@ -236,10 +252,10 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
           data-step={view.round?.step ?? ""}
           className="tv-root relative h-dvh w-full overflow-hidden"
         >
-          <div className="tv-lights" aria-hidden />
+          <Scenery {...setFor(view)} />
           {alarm && <div className="animate-alarm pointer-events-none absolute inset-0" aria-hidden />}
 
-          <div className="relative mx-auto flex h-full w-full max-w-[80rem] flex-col gap-4 px-8 py-6" inert={overlay !== null}>
+          <div className="relative mx-auto flex h-full w-full max-w-[80rem] flex-col gap-4 px-8 py-6" inert={overlay !== null || ident}>
             {lobby ? (
               <Lobby
                 host={host}
@@ -270,6 +286,7 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
 
           {(view.stage === "intro" || view.stage === "board") && <Curtain key={`curtain-${view.seq}`} />}
           {party && <Confetti key={view.seq} />}
+          {ident && <Ident calm={calm} onDone={endIdent} />}
           {!room.online && <Reconnecting />}
           <Toast text={actions.toast} />
 

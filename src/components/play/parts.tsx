@@ -7,6 +7,7 @@
  */
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useHowtoChoice } from "@/client/useHowtos";
 import type { Outgoing, RoomHandle, SendResult } from "@/client/useRoom";
 import type { ClientView, PlayerId, PublicPlayer } from "@/game/types";
 import { Character, type Mood } from "@/components/cast/Character";
@@ -51,6 +52,7 @@ export function needsInput(view: ClientView): boolean {
   if (view.stage === "prophecy") return view.prophecy !== null && view.prophecy.myVote === undefined;
   const r = view.round;
   if (view.stage !== "play" || !r || r.step === "reveal") return false;
+  if (r.kind === "hot") return r.holder === id;
   return r.participants.includes(id) && !r.done.includes(id);
 }
 
@@ -312,5 +314,35 @@ export function EyesUp({
       <h1 className="font-display text-4xl font-extrabold">{title}</h1>
       {children}
     </section>
+  );
+}
+
+/** The opt-out: whether new games get explained to this player. Shown before the show and while it opens. */
+export function HowtoSwitch({ room, me }: { room: RoomHandle; me: PublicPlayer }) {
+  const choose = useHowtoChoice(room.send);
+  const [busy, setBusy] = useState(false);
+  // Shows where it is going while the room catches up.
+  const [next, setNext] = useState(me.howto);
+  const on = busy ? next : me.howto;
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      data-testid="howto-switch"
+      className="card menu-item"
+      onClick={() => {
+        if (busy) return;
+        setNext(!on);
+        setBusy(true);
+        void choose(!on).finally(() => setBusy(false));
+      }}
+    >
+      <span className="min-w-0">
+        Explain games I haven&apos;t played
+        <span className="text-mute block text-base leading-snug font-normal">{on ? "A quick how-to the first time each one comes up." : "Off. You'll work it out as you go."}</span>
+      </span>
+      <span aria-hidden className="switch" />
+    </button>
   );
 }

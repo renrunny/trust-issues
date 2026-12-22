@@ -17,11 +17,13 @@ const body = DM_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "Trust Issues",
+    default: "Trust Issues · A Data-Roo Game",
     template: "%s · Trust Issues",
   },
-  description: "A party game about lying to people you love. One TV, everyone's phones, no app to install.",
+  description: "A Data-Roo Game about lying to people you love. One TV, everyone's phones, no app to install.",
   applicationName: "Trust Issues",
+  authors: [{ name: "Data-Roo" }],
+  creator: "Data-Roo",
   robots: { index: false, follow: false },
 };
 

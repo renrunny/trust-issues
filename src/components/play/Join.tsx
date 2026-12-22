@@ -5,9 +5,10 @@
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
 import { joinRoom } from "@/client/api";
-import { lastName, saveSeat } from "@/client/storage";
+import { lastAvatar, lastName, saveSeat } from "@/client/storage";
 import { MAX_PLAYERS, NAME_MAX } from "@/game/constants";
 import type { ClientView } from "@/game/types";
+import { RooLockup } from "@/components/brand/DataRoo";
 import { Avatar, Logo } from "@/components/ui";
 import { ErrorNote, seatedPlayers, Spinner } from "./parts";
 
@@ -58,7 +59,7 @@ export function Join({
     }
     setBusy(true);
     setError("");
-    const res = await joinRoom(code, typed);
+    const res = await joinRoom(code, typed, lastAvatar());
     if (!res.ok) {
       setBusy(false);
       setError(res.message);
@@ -142,6 +143,7 @@ export function Join({
       <p className="text-mute mt-auto text-center text-base">
         Lost your connection? Join again with the exact same name to get your seat back.
       </p>
+      <RooLockup className="self-center text-base" />
     </main>
   );
 }

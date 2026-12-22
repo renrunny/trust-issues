@@ -1,0 +1,621 @@
+{
+  "pack": {
+    "id": "sorting-b",
+    "name": "More piles",
+    "description": "More decks for Sort Yourself Out."
+  },
+  "sorts": [
+    {
+      "id": "so2-shakespeare",
+      "title": "Shakespeare or Star Wars?",
+      "left": {
+        "label": "Shakespeare",
+        "emoji": "🎭"
+      },
+      "right": {
+        "label": "Star Wars",
+        "emoji": "🚀"
+      },
+      "items": [
+        { "text": "Fortinbras", "side": 0, "note": "Fortinbras is the prince who turns up at the end of 'Hamlet'." },
+        { "text": "Cordelia", "side": 0 },
+        { "text": "Mercutio", "side": 0 },
+        { "text": "Prospero", "side": 0 },
+        { "text": "Bassanio", "side": 0 },
+        { "text": "Malvolio", "side": 0 },
+        { "text": "Polonius", "side": 0 },
+        { "text": "Dogberry", "side": 0, "note": "Dogberry is the muddled constable in 'Much Ado About Nothing'." },
+        { "text": "Banquo", "side": 0 },
+        { "text": "Lysander", "side": 0 },
+        { "text": "Cymbeline", "side": 0 },
+        { "text": "Lobot", "side": 1, "note": "Lobot is Lando's helper, with the headset around his bald head." },
+        { "text": "Greedo", "side": 1 },
+        { "text": "Bib Fortuna", "side": 1 },
+        { "text": "Grievous", "side": 1 },
+        { "text": "Mace Windu", "side": 1 },
+        { "text": "Boba Fett", "side": 1 },
+        { "text": "Lando", "side": 1 },
+        { "text": "Poe Dameron", "side": 1 },
+        { "text": "Wicket", "side": 1, "note": "Wicket is the Ewok who makes friends with Leia." },
+        { "text": "Watto", "side": 1 },
+        { "text": "Sebulba", "side": 1 }
+      ]
+    },
+    {
+      "id": "so2-ikea",
+      "title": "IKEA or heavy metal band?",
+      "left": {
+        "label": "IKEA",
+        "emoji": "🪑"
+      },
+      "right": {
+        "label": "Metal band",
+        "emoji": "🤘"
+      },
+      "items": [
+        { "text": "Kallax", "side": 0 },
+        { "text": "Poäng", "side": 0, "note": "Poäng is the bouncy armchair." },
+        { "text": "Ektorp", "side": 0 },
+        { "text": "Hemnes", "side": 0 },
+        { "text": "Malm", "side": 0 },
+        { "text": "Lack", "side": 0 },
+        { "text": "Klippan", "side": 0 },
+        { "text": "Frakta", "side": 0, "note": "Frakta is the big blue bag." },
+        { "text": "Blåhaj", "side": 0, "note": "Blåhaj is the plush shark." },
+        { "text": "Djungelskog", "side": 0, "note": "Djungelskog is a very cuddly toy bear." },
+        { "text": "Bestå", "side": 0 },
+        { "text": "Meshuggah", "side": 1 },
+        { "text": "Opeth", "side": 1 },
+        { "text": "Dimmu Borgir", "side": 1, "note": "Dimmu Borgir are from Norway, and named after a lava field in Iceland." },
+        { "text": "Gorgoroth", "side": 1 },
+        { "text": "Amon Amarth", "side": 1 },
+        { "text": "Katatonia", "side": 1 },
+        { "text": "Sabaton", "side": 1 },
+        { "text": "Behemoth", "side": 1 },
+        { "text": "Ensiferum", "side": 1 },
+        { "text": "Korpiklaani", "side": 1, "note": "Korpiklaani are from Finland, and there is a violin." },
+        { "text": "Bathory", "side": 1 }
+      ]
+    },
+    {
+      "id": "so2-crayola",
+      "title": "Real Crayola color or made up?",
+      "left": {
+        "label": "Real crayon",
+        "emoji": "🖍️"
+      },
+      "right": {
+        "label": "Made up",
+        "emoji": "🤥"
+      },
+      "items": [
+        { "text": "Macaroni and Cheese", "side": 0, "note": "A six-year-old named Macaroni and Cheese in a contest." },
+        { "text": "Fuzzy Wuzzy", "side": 0 },
+        { "text": "Razzmatazz", "side": 0 },
+        { "text": "Tickle Me Pink", "side": 0 },
+        { "text": "Outer Space", "side": 0 },
+        { "text": "Inchworm", "side": 0 },
+        { "text": "Jazzberry Jam", "side": 0 },
+        { "text": "Mauvelous", "side": 0 },
+        { "text": "Manatee", "side": 0 },
+        { "text": "Atomic Tangerine", "side": 0 },
+        { "text": "Granny Smith Apple", "side": 0 },
+        { "text": "Angry Flamingo", "side": 1 },
+        { "text": "Burnt Lasagna", "side": 1 },
+        { "text": "Grandpa Beige", "side": 1 },
+        { "text": "Soggy Lettuce", "side": 1 },
+        { "text": "Midnight Ham", "side": 1 },
+        { "text": "Haunted Teal", "side": 1 },
+        { "text": "Wet Cement", "side": 1 },
+        { "text": "Lukewarm Peach", "side": 1 },
+        { "text": "Suspicious Mustard", "side": 1 },
+        { "text": "Disco Potato", "side": 1 },
+        { "text": "Regret", "side": 1 }
+      ]
+    },
+    {
+      "id": "so2-telephone",
+      "title": "Before or after the telephone?",
+      "left": {
+        "label": "Before 1876",
+        "emoji": "🕯️"
+      },
+      "right": {
+        "label": "After 1876",
+        "emoji": "☎️"
+      },
+      "items": [
+        { "text": "Bicycle", "side": 0 },
+        { "text": "Fax machine", "side": 0, "note": "The first fax was patented in 1843, before the telephone." },
+        { "text": "Photograph", "side": 0 },
+        { "text": "Stethoscope", "side": 0 },
+        { "text": "Saxophone", "side": 0 },
+        { "text": "Dynamite", "side": 0 },
+        { "text": "Can opener", "side": 0 },
+        { "text": "Blue jeans", "side": 0, "note": "Levi Strauss got his patent for riveted jeans in 1873." },
+        { "text": "Flushing toilet", "side": 0 },
+        { "text": "Parachute", "side": 0 },
+        { "text": "Submarine", "side": 0, "note": "The first submarine was rowed under the Thames around 1620." },
+        { "text": "Zipper", "side": 1 },
+        { "text": "Ballpoint pen", "side": 1 },
+        { "text": "Escalator", "side": 1 },
+        { "text": "Coca-Cola", "side": 1, "note": "Coca-Cola was first sold in 1886." },
+        { "text": "X-ray", "side": 1 },
+        { "text": "Ferris wheel", "side": 1 },
+        { "text": "Crossword puzzle", "side": 1 },
+        { "text": "Teddy bear", "side": 1 },
+        { "text": "Air conditioner", "side": 1 },
+        { "text": "Movie theater", "side": 1 },
+        { "text": "Contact lens", "side": 1, "note": "The first contact lenses were made in the 1880s. They were glass." }
+      ]
+    },
+    {
+      "id": "so2-yoga",
+      "title": "Yoga pose or wrestling move?",
+      "left": {
+        "label": "Yoga pose",
+        "emoji": "🧘"
+      },
+      "right": {
+        "label": "Wrestling move",
+        "emoji": "🤼"
+      },
+      "items": [
+        { "text": "Happy Baby", "side": 0 },
+        { "text": "Warrior Two", "side": 0 },
+        { "text": "Pigeon", "side": 0 },
+        { "text": "Cobra", "side": 0 },
+        { "text": "Corpse", "side": 0, "note": "Corpse pose is the one where you just lie there." },
+        { "text": "Crow", "side": 0 },
+        { "text": "Eagle", "side": 0 },
+        { "text": "Lotus", "side": 0 },
+        { "text": "Downward Dog", "side": 0 },
+        { "text": "Half Moon", "side": 0 },
+        { "text": "Cat-Cow", "side": 0 },
+        { "text": "Boston Crab", "side": 1 },
+        { "text": "Tombstone", "side": 1 },
+        { "text": "Camel Clutch", "side": 1 },
+        { "text": "Figure Four", "side": 1 },
+        { "text": "Moonsault", "side": 1 },
+        { "text": "Sleeper Hold", "side": 1 },
+        { "text": "Chokeslam", "side": 1 },
+        { "text": "Suplex", "side": 1 },
+        { "text": "Powerbomb", "side": 1 },
+        { "text": "Half Nelson", "side": 1 },
+        { "text": "Flying Elbow", "side": 1 }
+      ]
+    },
+    {
+      "id": "so2-mammal",
+      "title": "Mammal or not?",
+      "left": {
+        "label": "Mammal",
+        "emoji": "🐘"
+      },
+      "right": {
+        "label": "Not a mammal",
+        "emoji": "🦎"
+      },
+      "items": [
+        { "text": "Dolphin", "side": 0 },
+        { "text": "Platypus", "side": 0, "note": "A platypus lays eggs, but it still feeds its babies milk." },
+        { "text": "Bat", "side": 0 },
+        { "text": "Manatee", "side": 0 },
+        { "text": "Walrus", "side": 0 },
+        { "text": "Armadillo", "side": 0 },
+        { "text": "Narwhal", "side": 0 },
+        { "text": "Hedgehog", "side": 0 },
+        { "text": "Echidna", "side": 0, "note": "The echidna is the other mammal that lays eggs." },
+        { "text": "Orca", "side": 0 },
+        { "text": "Sloth", "side": 0 },
+        { "text": "Penguin", "side": 1 },
+        { "text": "Seahorse", "side": 1 },
+        { "text": "Stingray", "side": 1 },
+        { "text": "Turtle", "side": 1 },
+        { "text": "Axolotl", "side": 1, "note": "An axolotl is a salamander that never quite grows up." },
+        { "text": "Ostrich", "side": 1 },
+        { "text": "Komodo dragon", "side": 1 },
+        { "text": "Puffin", "side": 1 },
+        { "text": "Great white shark", "side": 1 },
+        { "text": "Newt", "side": 1 },
+        { "text": "Pterodactyl", "side": 1 }
+      ]
+    },
+    {
+      "id": "so2-piano",
+      "title": "Heavier or lighter than a grand piano?",
+      "left": {
+        "label": "Heavier",
+        "emoji": "🏋️"
+      },
+      "right": {
+        "label": "Lighter",
+        "emoji": "🪶"
+      },
+      "items": [
+        { "text": "Hippo", "side": 0 },
+        { "text": "Rhino", "side": 0 },
+        { "text": "Giraffe", "side": 0 },
+        { "text": "Small car", "side": 0 },
+        { "text": "School bus", "side": 0 },
+        { "text": "Great white shark", "side": 0 },
+        { "text": "Orca", "side": 0 },
+        { "text": "Bull bison", "side": 0 },
+        { "text": "Male walrus", "side": 0 },
+        { "text": "Draft horse", "side": 0 },
+        { "text": "Saltwater crocodile", "side": 0, "note": "A big male saltwater crocodile weighs well over 1,000 pounds." },
+        { "text": "Gorilla", "side": 1, "note": "Even a big silverback only weighs about 400 pounds." },
+        { "text": "Lion", "side": 1 },
+        { "text": "Tiger", "side": 1 },
+        { "text": "Ostrich", "side": 1 },
+        { "text": "Refrigerator", "side": 1 },
+        { "text": "Giant panda", "side": 1 },
+        { "text": "Kangaroo", "side": 1 },
+        { "text": "Bottlenose dolphin", "side": 1 },
+        { "text": "Reindeer", "side": 1 },
+        { "text": "Washing machine", "side": 1 },
+        { "text": "Green anaconda", "side": 1, "note": "The heaviest snake in the world weighs a few hundred pounds." }
+      ]
+    },
+    {
+      "id": "so2-president",
+      "title": "Was he a U.S. president?",
+      "left": {
+        "label": "President",
+        "emoji": "🇺🇸"
+      },
+      "right": {
+        "label": "Never president",
+        "emoji": "🙅"
+      },
+      "items": [
+        { "text": "Millard Fillmore", "side": 0 },
+        { "text": "Chester Arthur", "side": 0 },
+        { "text": "Rutherford Hayes", "side": 0 },
+        { "text": "Franklin Pierce", "side": 0 },
+        { "text": "Warren Harding", "side": 0 },
+        { "text": "Zachary Taylor", "side": 0 },
+        { "text": "James Polk", "side": 0 },
+        { "text": "Benjamin Harrison", "side": 0 },
+        { "text": "Martin Van Buren", "side": 0, "note": "Martin Van Buren was the first president born an American citizen." },
+        { "text": "William McKinley", "side": 0 },
+        { "text": "John Tyler", "side": 0 },
+        { "text": "Benjamin Franklin", "side": 1, "note": "He's on the $100 bill, but he was never president." },
+        { "text": "Alexander Hamilton", "side": 1 },
+        { "text": "Al Gore", "side": 1 },
+        { "text": "John Hancock", "side": 1 },
+        { "text": "Bob Dole", "side": 1 },
+        { "text": "Nelson Rockefeller", "side": 1 },
+        { "text": "Walter Mondale", "side": 1 },
+        { "text": "Aaron Burr", "side": 1 },
+        { "text": "Thomas Paine", "side": 1 },
+        { "text": "Henry Clay", "side": 1, "note": "Henry Clay ran three times and lost three times." },
+        { "text": "Paul Revere", "side": 1 }
+      ]
+    },
+    {
+      "id": "so2-bones",
+      "title": "Does it have bones?",
+      "left": {
+        "label": "Has bones",
+        "emoji": "🦴"
+      },
+      "right": {
+        "label": "No bones",
+        "emoji": "🪼"
+      },
+      "items": [
+        { "text": "Snake", "side": 0, "note": "A snake can have 400 ribs." },
+        { "text": "Bat", "side": 0 },
+        { "text": "Seahorse", "side": 0 },
+        { "text": "Frog", "side": 0 },
+        { "text": "Eel", "side": 0 },
+        { "text": "Penguin", "side": 0 },
+        { "text": "Whale", "side": 0 },
+        { "text": "Turtle", "side": 0 },
+        { "text": "Goldfish", "side": 0 },
+        { "text": "Mole", "side": 0 },
+        { "text": "Hummingbird", "side": 0 },
+        { "text": "Shark", "side": 1, "note": "A shark's skeleton is all cartilage, like your nose." },
+        { "text": "Octopus", "side": 1 },
+        { "text": "Jellyfish", "side": 1 },
+        { "text": "Stingray", "side": 1, "note": "Stingrays have cartilage too, just like sharks." },
+        { "text": "Lobster", "side": 1 },
+        { "text": "Snail", "side": 1 },
+        { "text": "Starfish", "side": 1 },
+        { "text": "Earthworm", "side": 1 },
+        { "text": "Squid", "side": 1 },
+        { "text": "Spider", "side": 1 },
+        { "text": "Crab", "side": 1 }
+      ]
+    },
+    {
+      "id": "so2-two-toms",
+      "title": "Tom Hanks or Tom Cruise?",
+      "left": {
+        "label": "Tom Hanks",
+        "emoji": "🍫"
+      },
+      "right": {
+        "label": "Tom Cruise",
+        "emoji": "🕶️"
+      },
+      "items": [
+        { "text": "Big", "side": 0 },
+        { "text": "Cast Away", "side": 0 },
+        { "text": "Philadelphia", "side": 0 },
+        { "text": "Splash", "side": 0 },
+        { "text": "Sully", "side": 0 },
+        { "text": "Apollo 13", "side": 0 },
+        { "text": "The Terminal", "side": 0 },
+        { "text": "Forrest Gump", "side": 0 },
+        { "text": "You've Got Mail", "side": 0 },
+        { "text": "The Da Vinci Code", "side": 0 },
+        { "text": "Catch Me If You Can", "side": 0 },
+        { "text": "Top Gun", "side": 1 },
+        { "text": "Jerry Maguire", "side": 1 },
+        { "text": "Rain Man", "side": 1 },
+        { "text": "Risky Business", "side": 1 },
+        { "text": "Minority Report", "side": 1 },
+        { "text": "Cocktail", "side": 1 },
+        { "text": "Vanilla Sky", "side": 1 },
+        { "text": "The Firm", "side": 1 },
+        { "text": "Collateral", "side": 1 },
+        { "text": "War of the Worlds", "side": 1 },
+        { "text": "A Few Good Men", "side": 1 }
+      ]
+    },
+    {
+      "id": "so2-underground",
+      "title": "Does it grow underground?",
+      "left": {
+        "label": "Underground",
+        "emoji": "🥔"
+      },
+      "right": {
+        "label": "Above ground",
+        "emoji": "☀️"
+      },
+      "items": [
+        { "text": "Potato", "side": 0 },
+        { "text": "Carrot", "side": 0 },
+        { "text": "Peanut", "side": 0, "note": "Peanut flowers bend down and push the pods into the soil." },
+        { "text": "Garlic", "side": 0 },
+        { "text": "Radish", "side": 0 },
+        { "text": "Beet", "side": 0 },
+        { "text": "Turnip", "side": 0 },
+        { "text": "Ginger", "side": 0 },
+        { "text": "Onion", "side": 0 },
+        { "text": "Sweet potato", "side": 0 },
+        { "text": "Parsnip", "side": 0 },
+        { "text": "Asparagus", "side": 1 },
+        { "text": "Celery", "side": 1 },
+        { "text": "Broccoli", "side": 1 },
+        { "text": "Pumpkin", "side": 1 },
+        { "text": "Pineapple", "side": 1, "note": "Pineapples grow out of the middle of a spiky plant on the ground." },
+        { "text": "Artichoke", "side": 1 },
+        { "text": "Eggplant", "side": 1 },
+        { "text": "Strawberry", "side": 1 },
+        { "text": "Okra", "side": 1 },
+        { "text": "Brussels sprouts", "side": 1 },
+        { "text": "Cashew", "side": 1, "note": "Cashews hang off the bottom of a fruit that grows on a tree." }
+      ]
+    },
+    {
+      "id": "so2-texas",
+      "title": "Bigger or smaller than Texas?",
+      "left": {
+        "label": "Bigger",
+        "emoji": "🤠"
+      },
+      "right": {
+        "label": "Smaller",
+        "emoji": "🤏"
+      },
+      "items": [
+        { "text": "Turkey", "side": 0 },
+        { "text": "Egypt", "side": 0 },
+        { "text": "Mexico", "side": 0 },
+        { "text": "Argentina", "side": 0 },
+        { "text": "Chile", "side": 0, "note": "Chile is thin, but it's 2,600 miles long." },
+        { "text": "Nigeria", "side": 0 },
+        { "text": "Pakistan", "side": 0 },
+        { "text": "South Africa", "side": 0 },
+        { "text": "Mongolia", "side": 0 },
+        { "text": "Peru", "side": 0 },
+        { "text": "Iran", "side": 0 },
+        { "text": "France", "side": 1, "note": "Texas is bigger than any country in Europe except Russia." },
+        { "text": "Germany", "side": 1 },
+        { "text": "Japan", "side": 1 },
+        { "text": "Italy", "side": 1 },
+        { "text": "Spain", "side": 1 },
+        { "text": "United Kingdom", "side": 1 },
+        { "text": "Sweden", "side": 1 },
+        { "text": "Kenya", "side": 1 },
+        { "text": "Iraq", "side": 1 },
+        { "text": "New Zealand", "side": 1 },
+        { "text": "Thailand", "side": 1 }
+      ]
+    },
+    {
+      "id": "so2-beatles-stones",
+      "title": "The Beatles or The Rolling Stones?",
+      "left": {
+        "label": "The Beatles",
+        "emoji": "🪲"
+      },
+      "right": {
+        "label": "Rolling Stones",
+        "emoji": "👅"
+      },
+      "items": [
+        { "text": "Yellow Submarine", "side": 0 },
+        { "text": "Eleanor Rigby", "side": 0 },
+        { "text": "Penny Lane", "side": 0 },
+        { "text": "Help!", "side": 0 },
+        { "text": "Come Together", "side": 0 },
+        { "text": "Let It Be", "side": 0 },
+        { "text": "Blackbird", "side": 0 },
+        { "text": "Ticket to Ride", "side": 0 },
+        { "text": "Twist and Shout", "side": 0 },
+        { "text": "Here Comes the Sun", "side": 0 },
+        { "text": "Day Tripper", "side": 0 },
+        { "text": "Paint It Black", "side": 1 },
+        { "text": "Angie", "side": 1 },
+        { "text": "Wild Horses", "side": 1 },
+        { "text": "Start Me Up", "side": 1 },
+        { "text": "Brown Sugar", "side": 1 },
+        { "text": "Gimme Shelter", "side": 1 },
+        { "text": "Ruby Tuesday", "side": 1 },
+        { "text": "Beast of Burden", "side": 1 },
+        { "text": "Jumpin' Jack Flash", "side": 1 },
+        { "text": "Under My Thumb", "side": 1 },
+        { "text": "Miss You", "side": 1 }
+      ]
+    },
+    {
+      "id": "so2-marvel-dc",
+      "title": "Marvel or DC?",
+      "left": {
+        "label": "Marvel",
+        "emoji": "🕷️"
+      },
+      "right": {
+        "label": "DC",
+        "emoji": "🦇"
+      },
+      "items": [
+        { "text": "Wolverine", "side": 0 },
+        { "text": "Thor", "side": 0 },
+        { "text": "Black Widow", "side": 0 },
+        { "text": "Deadpool", "side": 0 },
+        { "text": "Ant-Man", "side": 0 },
+        { "text": "Doctor Strange", "side": 0 },
+        { "text": "Groot", "side": 0 },
+        { "text": "Daredevil", "side": 0 },
+        { "text": "Hawkeye", "side": 0 },
+        { "text": "Storm", "side": 0 },
+        { "text": "Moon Knight", "side": 0 },
+        { "text": "Wonder Woman", "side": 1 },
+        { "text": "Aquaman", "side": 1 },
+        { "text": "The Flash", "side": 1 },
+        { "text": "Harley Quinn", "side": 1 },
+        { "text": "Cyborg", "side": 1 },
+        { "text": "Green Lantern", "side": 1 },
+        { "text": "Shazam", "side": 1, "note": "Shazam used to be called Captain Marvel, which didn't help anyone." },
+        { "text": "Robin", "side": 1 },
+        { "text": "Supergirl", "side": 1 },
+        { "text": "Catwoman", "side": 1 },
+        { "text": "Blue Beetle", "side": 1 }
+      ]
+    },
+    {
+      "id": "so2-sauce-river",
+      "title": "Sauce or river?",
+      "left": {
+        "label": "Sauce",
+        "emoji": "🥫"
+      },
+      "right": {
+        "label": "River",
+        "emoji": "🏞️"
+      },
+      "items": [
+        { "text": "Béarnaise", "side": 0 },
+        { "text": "Tzatziki", "side": 0 },
+        { "text": "Hollandaise", "side": 0 },
+        { "text": "Chimichurri", "side": 0 },
+        { "text": "Béchamel", "side": 0 },
+        { "text": "Aioli", "side": 0 },
+        { "text": "Ponzu", "side": 0, "note": "Ponzu is a sharp Japanese sauce made with citrus." },
+        { "text": "Romesco", "side": 0 },
+        { "text": "Velouté", "side": 0 },
+        { "text": "Harissa", "side": 0 },
+        { "text": "Tartar", "side": 0 },
+        { "text": "Zambezi", "side": 1 },
+        { "text": "Orinoco", "side": 1, "note": "The Orinoco flows through Venezuela." },
+        { "text": "Mekong", "side": 1 },
+        { "text": "Volga", "side": 1 },
+        { "text": "Limpopo", "side": 1 },
+        { "text": "Euphrates", "side": 1 },
+        { "text": "Yangtze", "side": 1 },
+        { "text": "Danube", "side": 1 },
+        { "text": "Irrawaddy", "side": 1 },
+        { "text": "Potomac", "side": 1 },
+        { "text": "Dnieper", "side": 1 }
+      ]
+    },
+    {
+      "id": "so2-hat-pastry",
+      "title": "Hat or pastry?",
+      "left": {
+        "label": "Hat",
+        "emoji": "🎩"
+      },
+      "right": {
+        "label": "Pastry",
+        "emoji": "🥐"
+      },
+      "items": [
+        { "text": "Fedora", "side": 0 },
+        { "text": "Beret", "side": 0 },
+        { "text": "Fez", "side": 0 },
+        { "text": "Trilby", "side": 0 },
+        { "text": "Sombrero", "side": 0 },
+        { "text": "Boater", "side": 0 },
+        { "text": "Deerstalker", "side": 0, "note": "The deerstalker is Sherlock Holmes's hat." },
+        { "text": "Homburg", "side": 0 },
+        { "text": "Cloche", "side": 0, "note": "A cloche is the bell-shaped hat from the 1920s." },
+        { "text": "Pillbox", "side": 0 },
+        { "text": "Bonnet", "side": 0 },
+        { "text": "Éclair", "side": 1 },
+        { "text": "Cannoli", "side": 1 },
+        { "text": "Strudel", "side": 1 },
+        { "text": "Baklava", "side": 1 },
+        { "text": "Profiterole", "side": 1 },
+        { "text": "Kouign-amann", "side": 1, "note": "Kouign-amann is from Brittany. It's mostly butter." },
+        { "text": "Bear claw", "side": 1 },
+        { "text": "Palmier", "side": 1 },
+        { "text": "Cronut", "side": 1 },
+        { "text": "Mille-feuille", "side": 1 },
+        { "text": "Beignet", "side": 1 }
+      ]
+    },
+    {
+      "id": "so2-eighties",
+      "title": "A craze of the 80s or the 90s?",
+      "left": {
+        "label": "The 80s",
+        "emoji": "📼"
+      },
+      "right": {
+        "label": "The 90s",
+        "emoji": "💿"
+      },
+      "items": [
+        { "text": "Cabbage Patch Kids", "side": 0 },
+        { "text": "Teddy Ruxpin", "side": 0 },
+        { "text": "Rubik's Cube", "side": 0 },
+        { "text": "Care Bears", "side": 0 },
+        { "text": "Trivial Pursuit", "side": 0 },
+        { "text": "He-Man figures", "side": 0 },
+        { "text": "Garbage Pail Kids", "side": 0 },
+        { "text": "Transformers", "side": 0, "note": "The first Transformers toys arrived in 1984." },
+        { "text": "Pictionary", "side": 0 },
+        { "text": "Koosh balls", "side": 0 },
+        { "text": "Pac-Man", "side": 0 },
+        { "text": "Tamagotchi", "side": 1 },
+        { "text": "Furby", "side": 1 },
+        { "text": "Beanie Babies", "side": 1 },
+        { "text": "Pogs", "side": 1 },
+        { "text": "Tickle Me Elmo", "side": 1 },
+        { "text": "Bop It", "side": 1 },
+        { "text": "Pokémon cards", "side": 1 },
+        { "text": "PlayStation", "side": 1 },
+        { "text": "Power Rangers", "side": 1 },
+        { "text": "Nintendo 64", "side": 1 },
+        { "text": "Sky Dancers", "side": 1 }
+      ]
+    }
+  ]
+}

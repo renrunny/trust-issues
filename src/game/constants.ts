@@ -71,6 +71,22 @@ export const POINTS = {
   /** Sort Yourself Out: per right answer, and lost again per wrong one (never below zero). */
   sortRight: 40,
   sortWrong: 40,
+  /** Hide and Sneak: nobody found you... */
+  hideSafe: 250,
+  /** ...even though you had told them exactly where you were. */
+  hideHonest: 250,
+  /** Per person who searched where you said you were, when you weren't, up to hideDecoyMax people. */
+  hideDecoy: 75,
+  hideDecoyMax: 4,
+  /** Per person found in the place you searched, up to hideFindMax people. */
+  hideFind: 150,
+  hideFindMax: 3,
+  /** White Lie Elephant: what treasure is worth, and what junk costs, to whoever ends up with it. */
+  giftGood: 300,
+  giftJunk: 150,
+  /** Per person who takes your junk, up to giftSoldMax people. */
+  giftSold: 150,
+  giftSoldMax: 4,
 } as const;
 
 /**
@@ -86,6 +102,40 @@ export const DOORS = {
   /** Lowest chance in percent, for someone left in there alone. */
   solo: [5, 8, 12, 18, 25],
 } as const;
+
+/**
+ * Hot Goods. A parcel pays its holder by the second, more the longer it has
+ * been ticking, and goes off after a secret time. Pay per second is
+ * players x (base + climb x seconds burned), so big rooms aren't poorer for it.
+ */
+export const HOT = {
+  /** Shortest and longest fuse for each parcel, in seconds. */
+  fuses: [
+    [15, 30],
+    [11, 32],
+  ],
+  base: 3.5,
+  climb: 0.25,
+  /** Lost on top of everything the parcel had paid you. */
+  blast: 150,
+} as const;
+
+/** Hide and Sneak: the places to hide, in the order they stand in the room. */
+export const HIDE = {
+  spots: [
+    { id: "wardrobe", name: "The wardrobe", in: "in the wardrobe" },
+    { id: "curtain", name: "The curtains", in: "behind the curtains" },
+    { id: "clock", name: "The clock", in: "inside the clock" },
+    { id: "bed", name: "The bed", in: "under the bed" },
+    { id: "fridge", name: "The fridge", in: "in the fridge" },
+    { id: "laundry", name: "The laundry", in: "in the laundry basket" },
+  ],
+  /** Places searched in small rooms and in big ones. */
+  searches: { small: 2, big: 3, bigFrom: 4 },
+} as const;
+
+/** White Lie Elephant: what you can say about your box. */
+export const PITCH_MAX = 60;
 
 /** How many things to sort in one round of Sort Yourself Out. */
 export const SORT_COUNT = 16;
@@ -111,10 +161,14 @@ export const TIMERS = {
   faceGuess: 20,
   door: 14,
   sort: 32,
+  hide: 35,
+  seek: 40,
+  pitch: 50,
+  take: 40,
   /** Title card shown before a round type the room has already seen. */
   introAuto: 7,
-  /** Title card with the rules on it, when the show moves on by itself. */
-  introFirst: 14,
+  /** Title card with the how-to on it, when the show moves on by itself. */
+  introFirst: 17,
   /** Standings between acts, when the show moves on by itself. */
   board: 9,
 } as const;
@@ -135,7 +189,7 @@ export const RECLAIM_MS = 20_000;
 export const ROOM_TTL_SECONDS = 4 * 60 * 60;
 
 /** How many characters there are to be (drawn in components/cast/members.tsx). */
-export const AVATAR_COUNT = 16;
+export const AVATAR_COUNT = 32;
 
 /** Letters used for room codes. No vowels, so codes never spell words; no look-alikes. */
 export const CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXZ";

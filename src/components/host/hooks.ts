@@ -202,6 +202,12 @@ export const BEAT_TIMING = {
   doorResult: 2.5,
   drumRoll: 1.05,
   verdicts: 2.6,
+  boomStamp: 0.35,
+  boomBill: 1.1,
+  hideOpen: 1.5,
+  giftFirst: 1.1,
+  /** Boxes open one after another. */
+  giftEach: 0.9,
 } as const;
 
 interface Snapshot {
@@ -210,6 +216,10 @@ interface Snapshot {
   input: boolean;
   finished: number;
   players: string[];
+  /** Everyone's character, in order. */
+  faces: string;
+  /** Throws so far with the parcel in play. */
+  passes: number;
 }
 
 function snapshot(view: ClientView): Snapshot {
@@ -219,6 +229,8 @@ function snapshot(view: ClientView): Snapshot {
     input: isInputStep(view),
     finished: finishedIds(view).length,
     players: view.players.map((p) => p.id),
+    faces: view.players.map((p) => p.avatar).join(),
+    passes: view.round?.kind === "hot" ? view.round.passes : 0,
   };
 }
 
@@ -268,6 +280,22 @@ function cuesFor(view: ClientView): Array<[Cue, number]> {
             [beat.alarm ? "alarm" : "safe", T.doorResult],
           ]
         : [["door", 0]];
+    case "hotBoom":
+      return [["boom", 0]];
+    case "hideSearch":
+      return [
+        ["drum", 0],
+        [beat.found.length ? "truth" : "crickets", T.hideOpen],
+      ];
+    case "hideSafe":
+      return [[beat.safe.length ? "award" : "ouch", 0.4]];
+    case "giftOpen":
+      return beat.gifts.map((g, i): [Cue, number] => [g.good ? "safe" : "lie", T.giftFirst + i * T.giftEach]);
+    case "giftBest":
+      return [
+        ["reveal", 0],
+        ["laugh", 2.3],
+      ];
     case "sortResult":
       return [["score", 0.3]];
     case "dilemmaOutcome":
@@ -315,7 +343,11 @@ export function useShowSound(view: ClientView, clock: Countdown, calm: boolean):
     if (!was) return;
 
     if (now.seq === was.seq) {
-      if (now.stage === "lobby" && now.players.some((id) => !was.players.includes(id))) play("join");
+      if (now.stage === "lobby") {
+        if (now.players.some((id) => !was.players.includes(id))) play("join");
+        else if (now.faces !== was.faces && now.players.length === was.players.length) play("pop");
+      }
+      if (now.passes > was.passes) play("toss");
       if (now.finished > was.finished) play("lock");
       return;
     }
