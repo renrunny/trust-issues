@@ -32,6 +32,7 @@ const NIGHTS: Array<Partial<Settings>> = [
   { length: "full" },
   { length: "short", ages: "kids", streak: 2, styles: ALL_STYLES.slice() },
   { mode: "pick", amounts: { fib: 4, hot: 3, hide: 2 } },
+  { mode: "pick", amounts: { fib: 2, doors: 2 } },
 ];
 
 describe("the cast", () => {
@@ -78,6 +79,44 @@ describe("the recording list", () => {
     for (let i = 0; i < AVATAR_COUNT; i++) say(joinLine(i).text);
     expect([...missing]).toEqual([]);
     expect(heard.size).toBeGreaterThan(150);
+  });
+
+  it("keeps the ruder lines for 15 and up, and says 'again' when it is", () => {
+    const { lines, kids } = script as { lines: Record<string, string[]>; kids: Record<string, string[]> };
+    /** Lines with a gentler version, and never the other way round. */
+    const rude = new Set(Object.keys(kids).flatMap((key) => lines[key].filter((l) => !kids[key].includes(l))));
+    const gentle = new Set(Object.keys(kids).flatMap((key) => kids[key].filter((l) => !lines[key].includes(l))));
+    for (const ages of ["kids", "teens"] as const) {
+      const heard = new Set<string>();
+      for (let seed = 1; seed <= 6; seed++) {
+        const sim = new Sim(4, { seed, library, settings: { ages, length: "long", streak: 1 + (seed % 3), styles: ALL_STYLES.slice() } });
+        sim.start();
+        while (sim.state.stage !== "done") {
+          const view = buildView(sim.state, HOST, { version: 1, now: sim.now, presence: sim.allPresent() });
+          const line = lineFor(view, BEAT_TIMING);
+          if (line) heard.add(line.text);
+          const run = view.intro?.run;
+          if (run && run.no > 1 && !view.intro!.first && !view.intro!.final) expect(lines["intro.again"]).toContain(line?.text);
+          if (sim.state.stage === "play" && sim.state.round?.step !== "reveal") sim.answerAll();
+          else sim.next();
+        }
+      }
+      const wrong = ages === "kids" ? rude : gentle;
+      const right = ages === "kids" ? gentle : rude;
+      expect([...heard].filter((l) => wrong.has(l))).toEqual([]);
+      expect([...heard].filter((l) => right.has(l)).length).toBeGreaterThan(5);
+    }
+  });
+
+  it("doesn't promise that points go up in a show where they don't", () => {
+    const sim = new Sim(4, { settings: { mode: "pick", amounts: { fib: 2, hot: 2 }, prophecy: false } });
+    sim.start();
+    const heard: Array<string | undefined> = [];
+    while (sim.state.stage === "opening") {
+      heard.push(lineFor(buildView(sim.state, HOST, { version: 1, now: sim.now, presence: sim.allPresent() }), BEAT_TIMING)?.text);
+      sim.next();
+    }
+    expect(heard).toEqual(script.lines["howto.flat"]);
   });
 
   it("never shows a stage direction, or reads out a row of underscores", () => {

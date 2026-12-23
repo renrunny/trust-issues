@@ -208,7 +208,7 @@ function Intro({ room, view, me }: ScreenProps) {
           <p className="flex flex-wrap justify-center gap-2">
             {intro.run && (
               <span className="pill text-base">
-                Round {intro.run.no} of {intro.run.of}
+                {intro.run.no} of {intro.run.of} in a row
               </span>
             )}
             {intro.mult > 1 && <span className="pill text-base">Points ×{intro.mult}</span>}

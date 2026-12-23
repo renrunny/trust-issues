@@ -537,7 +537,7 @@ const STRIPS: Record<GameKey, (param: number) => [Panel, Panel, Panel]> = {
       ),
     },
     {
-      caption: <>You have half a minute. Don&apos;t think.</>,
+      caption: <>There isn&apos;t much time. Don&apos;t think.</>,
       art: (who) => (
         <>
           <At x={50} y={62} size={14} z={3}>
@@ -600,10 +600,10 @@ const STRIPS: Record<GameKey, (param: number) => [Panel, Panel, Panel]> = {
       art: (who) => (
         <>
           <At x={24} y={6} size={30} z={1}>
-            <SpotArt index={0} />
+            <SpotArt spot="wardrobe" />
           </At>
           <At x={77} y={6} size={28} z={1}>
-            <SpotArt index={3} />
+            <SpotArt spot="bed" />
           </At>
           {who(0, 51, "sly", { size: 27 })}
         </>
@@ -619,7 +619,7 @@ const STRIPS: Record<GameKey, (param: number) => [Panel, Panel, Panel]> = {
         <>
           {who(0, 26, "happy", { size: 32 })}
           <Say x={67} y={53} size={6.4}>
-            I&apos;m in the fridge. Honest.
+            I&apos;m in the clock. Honest.
           </Say>
         </>
       ),
@@ -633,7 +633,7 @@ const STRIPS: Record<GameKey, (param: number) => [Panel, Panel, Panel]> = {
       art: (who) => (
         <>
           <At x={66} y={6} size={36} z={0}>
-            <SpotArt index={0} open />
+            <SpotArt spot="wardrobe" open />
           </At>
           {who(1, 26, "point", { size: 29 })}
           {who(0, 70, "shock", { size: 26 })}

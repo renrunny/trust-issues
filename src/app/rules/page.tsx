@@ -92,7 +92,7 @@ export default function RulesPage() {
         </Round>
 
         <Round art={<Rat style={{ fontSize: "3rem" }} />} name="The Rat" pitch="Sometimes one player's phone secretly shows the real answer.">
-          <li>Only with {MIN_PLAYERS_FOR_RAT} or more players, and hardly ever more than once a show. Some nights there isn&apos;t one, so you can never be sure.</li>
+          <li>Only with {MIN_PLAYERS_FOR_RAT} or more players. Usually once a show at most, and some nights not at all, so you can never be sure. A show with more than five Fibs can have more than one.</li>
           <li>The Rat still writes a lie and still &quot;picks&quot; an answer, but that pick is a cover story and scores nothing.</li>
           <li>After the reveal the alarm goes off and everyone accuses someone.</li>
           <li>
@@ -196,7 +196,7 @@ export default function RulesPage() {
           <li>If the alarm goes off, everyone still inside loses the lot. Not choosing means leaving with nothing.</li>
         </Round>
 
-        <Round art={badge("sort")} name="Sort Yourself Out" strip="sort" pitch="Two piles, half a minute, no thinking.">
+        <Round art={badge("sort")} name="Sort Yourself Out" strip="sort" pitch="Two piles, not much time, no thinking.">
           <li>
             {SORT_COUNT} things appear on your phone, one at a time. Cheese or dance? Tap a side. The TV shows the race.
           </li>

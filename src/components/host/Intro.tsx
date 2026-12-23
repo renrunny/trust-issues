@@ -107,7 +107,7 @@ function HowtoCard({ intro }: { intro: IntroView }) {
 /** What stands above the name of the game. */
 function eyebrow(intro: IntroView, otherwise: string): string {
   if (intro.final) return intro.run ? "The very last round" : "The last game";
-  if (intro.run && intro.run.no > 1) return `Round ${intro.run.no} of ${intro.run.of}`;
+  if (intro.run && intro.run.no > 1) return `${intro.run.no} of ${intro.run.of} in a row`;
   const name = intro.kind === "dilemma" ? "The Dilemma" : otherwise;
   return intro.run ? `${name}, ${intro.run.of} rounds in a row` : name;
 }

@@ -185,7 +185,7 @@ export const GAMES: Record<RoundKind, GameInfo> = {
   memo: { name: "Wrong Memo", line: "One of you got a different question. Sniff them out.", tone: "#ff7a45" },
   face: { name: "Straight Face", line: "Write the funniest answer. Then don't give it away.", tone: "#f0b429" },
   doors: { name: "One More Door", line: "Grab more loot, or run before the alarm.", tone: "#1fbf8f" },
-  sort: { name: "Sort Yourself Out", line: "Two piles, half a minute, no thinking.", tone: "#c05cf0" },
+  sort: { name: "Sort Yourself Out", line: "Two piles, not much time, no thinking.", tone: "#c05cf0" },
   hot: { name: "Hot Goods", line: "It pays while you hold it. Until it goes bang.", tone: "#f2542d" },
   hide: { name: "Hide and Sneak", line: "Pick a hiding place. Then lie about it.", tone: "#2fa38f" },
   gift: { name: "White Lie Elephant", line: "Talk up your junk. Take someone else's.", tone: "#7a6bf0" },

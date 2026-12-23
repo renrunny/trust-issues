@@ -619,10 +619,10 @@ async function chosen(browser: Browser, base: string, shots?: string): Promise<v
       await tv.page.waitForFunction((seq) => Number(document.querySelector('[data-testid="tv"]')?.getAttribute("data-seq")) >= seq, v.seq, { timeout: 5000 });
       const text = await tv.page.locator("body").innerText();
       if (/2 rounds in a row/i.test(text)) says.row = true;
-      if (/round 2 of 2/i.test(text)) {
+      if (/2 of 2 in a row/i.test(text)) {
         if (says.second) return;
         says.second = true;
-        says.phone = await phone.page.getByText(/round 2 of 2/i).waitFor({ timeout: 5000 }).then(() => true, () => false);
+        says.phone = await phone.page.getByText(/2 of 2 in a row/i).waitFor({ timeout: 5000 }).then(() => true, () => false);
         await shot(tv.page, shots, "chosen-second-round");
         await shot(phone.page, shots, "chosen-second-round-phone");
       }

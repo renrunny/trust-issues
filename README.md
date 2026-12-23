@@ -75,7 +75,7 @@ Prefer to run it by hand? Set "Who moves it along?" to **I press Next**, and eve
 | **Who's playing?** | **15 and up** is the usual game. **5 and up** has questions, decks and boxes of its own, a kinder host, and different settings to begin with: a short show, relaxed clocks, no Prophecy, and Wrong Memo, Straight Face and the Dilemma out of the hat. Each of those can be changed back, and anything you had already set by hand stays as it was. |
 | **Which games?** | **Surprise us** draws a mix from the games you leave in the hat. **I'll pick** puts a number on every game, such as ten Fibs and five Hot Goods. You get exactly those, shuffled, with the same game twice in a row only when there are too few others to go in between. Up to 20 of one game and 60 rounds in all. |
 | **How long?** | Short, full or long, for a mix. |
-| **Rounds in a row** | From 1 to 5. Every time a game comes up it is played that many times before the next one, with a new question each time. A mix stays about as long as it was, with fewer different games in it. A picked list keeps its numbers: ten Fibs, three in a row, come as three, three, three and one. |
+| **Rounds in a row** | From 1 to 5. Every time a game comes up it is played that many times before the next one, with a new question each time. A mix stays about as long as it was, with fewer different games in it. It always has at least two, so a short show grows from 6 rounds to 8 or 10 at four or five in a row. A picked list keeps its numbers: ten Fibs, three in a row, come as three, three, three and one. |
 | **The rest** | Who moves it along, relaxed clocks (half as long again), the Prophecy, and whether new games are explained. |
 
 | Key | Does |
@@ -157,7 +157,7 @@ The host is Polly Graph, a lie detector with trust issues of her own. Her voice,
 
 - Add `ELEVENLABS_API_KEY` in Vercel and redeploy. The key needs Text to Speech, Sound Effects and Music.
 - The first build with a key takes a few minutes longer. Later builds reuse every clip that has not changed, so editing one line records one line.
-- The whole script, every question read aloud and all the music come to roughly 40,000 ElevenLabs credits, once.
+- The whole script, every question read aloud and all the music come to roughly 50,000 ElevenLabs credits, once.
 - Without a key the game still works: Polly's lines appear as captions and the browser makes simple sound effects of its own.
 - To change the voice, her lines or the music, see [`docs/CONTENT.md`](docs/CONTENT.md#the-host-the-music-and-the-sound-effects).
 
@@ -209,7 +209,7 @@ Checked against the providers' pricing pages in December 2026. They change, so c
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 204 unit tests: scoring for every game, state transitions, rounds in a row, hand-picked shows, the two ages, hands-free clocks, ties, per-viewer secrecy, the room service under concurrency (ten lies at once, triple Next presses, retries, expiry), never repeating a question while there are new ones, whole games, and a check that every line Polly can say is on the recording list. |
+| `npm test` | 243 unit tests: scoring for every game, state transitions, rounds in a row, hand-picked shows, the two ages, hands-free clocks, ties, per-viewer secrecy, the room service under concurrency (ten lies at once, triple Next presses, retries, expiry), never repeating a question while there are new ones, whole games, and a check that every line Polly can say is on the recording list. |
 | `npm run e2e` | Real Chrome windows play real games against the production build: a show that runs itself, joining by code and by link, duplicate names, picking characters, opting out of how-tos, changing the line-up, a show for 5 and up put together by hand, a phone refresh, a TV refresh, taking a seat back on a new phone, a latecomer, the host keys, a silent game that ends in a shared win, a full house of ten with an audience member, play again, removing a player, wrong codes. Needs `npm run build` first. Set `CHROME_PATH` to use an installed Chrome. |
 | `npm run smoke -- --base URL` | Plays a whole game against a deployed site over public HTTPS and checks that changes are announced by pings. |
 | `npm run balance` | Plays thousands of bot games to check the scoring: seat order does not matter, silence never wins, always backstabbing does not pay. |
@@ -220,7 +220,7 @@ Checked against the providers' pricing pages in December 2026. They change, so c
 
 Content lives in `content/packs/*.json`, separate from the code. Copy `content/packs/_family-template.json`, rename it without the underscore, fill it in and run `npm run content`. The guide is in [`docs/CONTENT.md`](docs/CONTENT.md). Read the Room questions about your own family are the quickest way to make the game yours.
 
-The starter packs for 15 and up have 248 Fib facts, 192 trivia questions, 233 Read the Room prompts (80 polls, 93 "who here", 60 ratings), 103 pairs of memos, 124 Straight Face setups, 34 sorting decks and 124 boxes. A full show uses one or two of most kinds, so with five players the first pile to run out is the boxes, after about 25 full shows. The five `kids-` packs are the separate set for 5 and up: 70 Fib facts, 84 trivia questions, 126 Read the Room prompts, 40 pairs of memos, 50 Straight Face setups, 18 sorting decks and 68 boxes. Nearly every Fib fact and trivia answer names a source link to check it against (the dozen or so common-knowledge starter questions do not).
+The starter packs for 15 and up have 248 Fib facts, 192 trivia questions, 233 Read the Room prompts (80 polls, 93 "who here", 60 ratings), 103 pairs of memos, 124 Straight Face setups, 34 sorting decks and 124 boxes. A full show uses one or two of most kinds, so with five players the first pile to run out is the boxes, after about 25 full shows. The five `kids-` packs are the separate set for 5 and up: 70 Fib facts, 84 trivia questions, 126 Read the Room prompts, 40 pairs of memos, 50 Straight Face setups, 18 sorting decks and 68 boxes. All of the Fib facts for 5 and up and 58 of their trivia questions name a source link to check them against. For 15 and up, 84 of the Fib facts and 72 of the trivia questions do.
 
 ## Project layout
 

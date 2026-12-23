@@ -59,6 +59,10 @@
       "Here's what you signed up for. Every game feeds one scoreboard, and the later ones pay more. Trust nobody."
     ],
 
+    "howto.flat": [
+      "Tonight's line-up. Every round counts the same, and the last one counts double. Your phone is secret. Your face is not."
+    ],
+
     "intro.fib.first": [
       "This one's called Fib. I give you a strange, true fact with a hole in it. You fill the hole with a lie. Then find the real one."
     ],
@@ -196,6 +200,22 @@
   },
 
   "kids": {
+    "intro.fib": [
+      "Time to make something up.",
+      "Back to Fib. Your fibs are getting better. [mischievously] I'm a little worried.",
+      "Another strange fact. Another chance to be believed."
+    ],
+    "intro.face": ["Straight Face. Be funny. Then be very, very quiet about it.", "Time for jokes. [excited] Make me laugh."],
+    "intro.doors": ["Back to the vault. [whispers] Tiptoe, everybody.", "One More Door. Nobody ever stops at one."],
+    "intro.hide": ["Hide and Sneak. [mischievously] Best hiding faces on.", "Time to hide. And time to fib about it."],
+    "hide.hide": ["Off you go. I'm not looking. [whispers] I'm looking.", "Hide! [whispers] And no giggling."],
+    "tally": ["Here's what you really think.", "The room has spoken."],
+    "award": [
+      "An award. Try to look surprised.",
+      "Another award. [excited] Big round of applause.",
+      "And this one was very nearly mine.",
+      "One more. Clear a space on the shelf."
+    ],
     "intro.sort.first": ["Sort Yourself Out. Two piles, sixteen things, and not much time. Right ones pay. Wrong ones cost. [excited] Thumbs ready?"],
     "intro.sort": ["Two piles, and not much time. Thumbs ready.", "Sort Yourself Out. If only it were that easy."],
     "intro.trust": ["Trust Fall. Whose brain would you borrow?", "Pick a brain. There are some very good ones in here."],

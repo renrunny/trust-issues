@@ -147,7 +147,12 @@ export interface Settings {
   styles: RoundKind[];
   /** Explain a game before its first round to anyone who hasn't seen it. */
   howto: boolean;
+  /** Which of the settings that come with the ages the host has set to something else. Those stay put when the ages change. */
+  byHand: AgeKey[];
 }
+
+/** The settings that have a different default for every age group. */
+export type AgeKey = "length" | "pace" | "prophecy" | "styles";
 
 /**
  * Something that can be explained once: a game, one of the three Dilemmas

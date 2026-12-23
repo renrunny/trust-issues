@@ -228,9 +228,10 @@ These live in `content/audio/` and are recorded with ElevenLabs while the site b
 
 - `voice` is the ElevenLabs voice: a `name` for your own reference, the voice's `id`, the `model`, and `stability` from 0 (all over the place) to 1 (steady). To change the voice, paste another voice ID from your ElevenLabs library. Every line is then recorded again.
 - `lines` has a list for each moment. With more than one line in a list, the game rotates through them. Add as many as you like, but keep at least one.
+- `kids` has gentler versions of some of those lists, under the same names. In a show for 5 and up they are used instead of the ones in `lines`, so if you rewrite a line that is in both, rewrite it twice.
 - `cast.join` is the greeting for each character, in the same order as `src/components/cast/members.tsx`. The other entries in `cast` are recorded once per character, with `{alias}` replaced by the character's name.
 - Words in `[square brackets]` are stage directions, such as `[whispers]`, `[sighs]` or `[deadpan]`. They are acted out, never spoken, and never shown in captions.
-- Keep lines short. A reveal stays on screen for 5 to 14 seconds, a repeat title card for 7. The length of every recorded line is in `/audio/report.json` on your site.
+- Keep lines short. A reveal stays on screen for 5 to 14 seconds, a repeat title card for 7, and only 5 when another round of the same game follows (the `intro.again` lines). The length of every recorded line is in `/audio/report.json` on your site.
 
 Questions are read aloud as well. Those recordings come from the packs by themselves, so a new question gets a voice on the next deploy.
 

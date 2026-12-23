@@ -121,7 +121,8 @@ function beatLine(view: ClientView, beat: Beat, T: Landings): HostLine | null {
       if (beat.doomed.length > 1) return { text: pick(view, "doomed.many"), at: T.doomStamp, mood: "shock" };
       return about("doomed", beat.doomed[0], { at: T.doomStamp, mood: "sad", reading: "truth" });
     case "howto":
-      return { text: pick(view, "howto"), at: 0.4 };
+      // A short list is a single act, and then the points don't go up on the way.
+      return { text: pick(view, view.progress.acts > 1 ? "howto" : "howto.flat"), at: 0.4 };
     case "fibLie":
       return beat.pickers.length > 1 ? { text: pick(view, "fibLie.many", view.seq), at: T.lieStamp + 0.5, mood: "happy", reading: "lie" } : null;
     case "fibTruth":

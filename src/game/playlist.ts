@@ -26,7 +26,7 @@ const READS: ReadKind[] = ["poll", "who", "scale"];
 
 /** Good first games: quick to grasp, and nobody needs a score to lose yet. */
 const OPENERS: readonly RoundKind[] = ["fib", "read", "memo", "sort", "gift"];
-/** Better once there is a score worth stealing. */
+/** Better once there is a score worth stealing, or losing. */
 const NOT_IN_ACT_ONE: readonly RoundKind[] = ["dilemma", "doors"];
 /** When every game has had a turn, these are the ones that come round again. */
 const ENCORES: readonly RoundKind[] = ["fib", "read", "trust", "memo", "face", "doors", "hide", "hot"];
@@ -34,6 +34,9 @@ const ENCORES: readonly RoundKind[] = ["fib", "read", "trust", "memo", "face", "
 const GIFTS_EACH_WAY = 6;
 /** One Rat for up to this many Fibs, two for twice as many, and so on. */
 const FIBS_PER_RAT = 5;
+
+/** "Last played" for a box that was put aside but not needed: after the untouched ones, before any that were opened. */
+const SPARE = 0.5;
 
 export class ContentError extends Error {}
 
@@ -60,7 +63,27 @@ function drawBlocks(settings: Settings, rng: Rng, lastPlayed: (kind: RoundKind) 
   const encores = shuffle(ENCORES.filter((k) => styles.includes(k)), rng);
   for (const k of encores) if (bag.length < need) bag.push(k);
   while (bag.length < need) bag.push(...shuffle(styles, rng));
-  return [...bag.slice(0, need), finale].map((kind) => ({ kind, rounds: streak }));
+
+  const asBlocks = (kinds: readonly RoundKind[]) => kinds.map((kind) => ({ kind, rounds: streak }));
+  const drawn = bag.slice(0, need);
+  // The first act has to be filled with games that suit it, and opened with an
+  // easy one. If the draw can't do that, a game that can takes the place of the
+  // one that waited least. With a single game before the finale there is no
+  // choice to make, or most games would never get a turn in such a show.
+  if (need > 1) {
+    const waiting = others.slice(need);
+    const wantAtLeast = (n: number, suits: (kind: RoundKind) => boolean) => {
+      while (drawn.filter(suits).length < n) {
+        const from = waiting.findIndex(suits);
+        const to = drawn.findLastIndex((k) => !suits(k));
+        if (from < 0 || to < 0) return;
+        [drawn[to]] = waiting.splice(from, 1);
+      }
+    };
+    wantAtLeast(cutActs(asBlocks([...drawn, finale]))[0].length, (k) => !NOT_IN_ACT_ONE.includes(k));
+    wantAtLeast(1, (k) => OPENERS.includes(k));
+  }
+  return asBlocks([...drawn, finale]);
 }
 
 /** The blocks of a show the host put together, the last one being the finale. Every round asked for is in there. */
@@ -139,7 +162,10 @@ function cutActs(blocks: readonly Block[]): Block[][] {
   let sum = 0;
   blocks.forEach((block, i) => {
     const act = out.length;
-    const enough = act < acts && sum >= (total * act) / acts;
+    // Close enough to its share of the show. If the next block would overshoot
+    // by exactly as much as is missing now, it goes to the later act.
+    const missing = (total * act) / acts - sum;
+    const enough = act < acts && (missing <= 0 || 2 * missing === block.rounds);
     // Every act still to come needs at least one block.
     const mustCut = act < acts && blocks.length - i === acts - act;
     if (out[act - 1].length && (enough || mustCut)) out.push([]);
@@ -149,18 +175,37 @@ function cutActs(blocks: readonly Block[]): Block[][] {
   return out;
 }
 
+/**
+ * Puts the actual blocks into an order of games. When a game was asked for ten
+ * times, three in a row, one of its blocks is shorter than the others. If two
+ * of them have to stand next to each other, the short one is one of the two.
+ */
+function fillIn(order: readonly RoundKind[], blocks: readonly Block[], finale: Block, rng: Rng): Block[] {
+  const all = [...order, finale.kind];
+  /** How many blocks of the same game stand together at this place, the finale included. */
+  const together = (at: number) => {
+    let from = at;
+    let to = at;
+    while (all[from - 1] === all[at]) from--;
+    while (all[to + 1] === all[at]) to++;
+    return to - from + 1;
+  };
+  const out = new Array<Block>(order.length);
+  for (const kind of new Set(order)) {
+    const places = shuffle(order.flatMap((k, at) => (k === kind ? [at] : [])), rng).sort((a, b) => together(b) - together(a));
+    const mine = blocks.filter((b) => b.kind === kind).sort((a, b) => a.rounds - b.rounds);
+    places.forEach((at, i) => (out[at] = mine[i]));
+  }
+  return out;
+}
+
 /** Which games are played in which act, in order. Exported for the tests. */
 export function planShow(settings: Settings, rng: Rng, lastPlayed: (kind: RoundKind) => number = () => 0): Block[][] {
   const blocks = settings.mode === "pick" ? pickedBlocks(settings, rng) : drawBlocks(settings, rng, lastPlayed);
   const finale = blocks[blocks.length - 1];
   const rest = blocks.slice(0, -1);
 
-  const deal = (): Block[][] => {
-    // The order first, then whose turn it is to be a short block.
-    const stock = new Map<RoundKind, Block[]>();
-    for (const b of shuffle(rest, rng)) stock.set(b.kind, [...(stock.get(b.kind) ?? []), b]);
-    return cutActs([...spread(rest.map((b) => b.kind), finale.kind, rng).map((kind) => stock.get(kind)!.pop()!), finale]);
-  };
+  const deal = (): Block[][] => cutActs([...fillIn(spread(rest.map((b) => b.kind), finale.kind, rng), rest, finale, rng), finale]);
   const faults = (acts: Block[][]): number =>
     (OPENERS.includes(acts[0][0].kind) ? 0 : 3) + (acts.length > 1 ? 3 * acts[0].filter((b) => NOT_IN_ACT_ONE.includes(b.kind)).length : 0);
 
@@ -227,11 +272,21 @@ export function buildPlaylist(args: {
     return leastPlayed(pool, (d) => `${prefix}:${d}`);
   }
 
-  function takeSome<T extends { id: string }>(pool: readonly T[], count: number, what: string): T[] {
+  /**
+   * Several at once, the first `sure` of which will be used. The rest are
+   * spares for latecomers. They go back on the pile afterwards, below the ones
+   * nobody has touched yet and above everything that has really been played.
+   */
+  function takeSome<T extends { id: string }>(pool: readonly T[], count: number, sure: number, what: string): T[] {
     if (pool.length < count) throw new ContentError(`The content pack needs at least ${count} ${what}.`);
-    return Array.from({ length: count }, () => take(pool, what));
+    const before = new Map(played);
+    const taken = Array.from({ length: count }, () => take(pool, what));
+    for (const { id } of taken.slice(sure)) played.set(id, before.get(id) || SPARE);
+    return taken;
   }
 
+  // The most of either sort that dealGifts can use for a room this size.
+  const boxes = Math.min(GIFTS_EACH_WAY, Math.floor(playerCount / 2) + 1);
   const acts = planShow(settings, rng, (kind) => played.get(`game:${kind}`) ?? 0);
   const reads = shuffle(READS, rng);
   const items: PlaylistItem[] = [];
@@ -278,8 +333,8 @@ export function buildPlaylist(args: {
             ...base,
             kind,
             gifts: [
-              ...takeSome(content.gifts.filter((g) => g.good), GIFTS_EACH_WAY, "treasures"),
-              ...takeSome(content.gifts.filter((g) => !g.good), GIFTS_EACH_WAY, "pieces of junk"),
+              ...takeSome(content.gifts.filter((g) => g.good), GIFTS_EACH_WAY, boxes, "treasures"),
+              ...takeSome(content.gifts.filter((g) => !g.good), GIFTS_EACH_WAY, boxes, "pieces of junk"),
             ],
             lines: shuffle(content.pitches, rng).slice(0, 30),
           });

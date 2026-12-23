@@ -4,10 +4,10 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { PICK_MAX, ROUNDS_MAX, STREAK_MAX } from "@/game/constants";
+import { hidingPlaces, PICK_MAX, ROUNDS_MAX, STREAK_MAX } from "@/game/constants";
 import { mergePacks } from "@/game/content-merge";
 import { ALL_STYLES, introSeconds, isAgain } from "@/game/pacing";
-import { buildPlaylist, playlistContentIds, runAt, spread } from "@/game/playlist";
+import { buildPlaylist, dealGifts, planShow, playlistContentIds, runAt, spread } from "@/game/playlist";
 import { seededRng } from "@/game/rng";
 import { actsOf, AGE_DEFAULTS, DEFAULT_SETTINGS, drawsFor, patchSettings, roundsOf, showMinutes, SHOW_ROUNDS, withDefaults } from "@/game/settings";
 import type { PlaylistItem, RoundKind, Settings } from "@/game/types";
@@ -63,8 +63,30 @@ describe("rounds in a row", () => {
   });
 
   it("makes a night of fewer different games, not a longer one", () => {
-    for (let streak = 1; streak <= STREAK_MAX; streak++) {
-      expect(Math.abs(roundsOf({ ...DEFAULT_SETTINGS, streak }) - SHOW_ROUNDS.full)).toBeLessThanOrEqual(2);
+    const rounds = (length: Settings["length"]) => Array.from({ length: STREAK_MAX }, (_, i) => roundsOf({ ...DEFAULT_SETTINGS, length, streak: i + 1 }));
+    // Two games is the least there is to a mix, so a short show has to grow in the end.
+    expect(rounds("short")).toEqual([6, 6, 6, 8, 10]);
+    expect(rounds("full")).toEqual([14, 14, 15, 16, 15]);
+    expect(rounds("long")).toEqual([28, 28, 27, 28, 30]);
+  });
+
+  it("opens with an easy game and keeps the stealing for later, as long as there is a choice", () => {
+    for (const ages of ["teens", "kids"] as const) {
+      for (const length of ["short", "full", "long"] as const) {
+        for (let streak = 1; streak <= STREAK_MAX; streak++) {
+          const settings = { ...patchSettings({}, { ages }), length, streak };
+          const openers = new Set<RoundKind>();
+          for (let seed = 1; seed <= 60; seed++) {
+            const [first] = planShow(settings, seededRng(seed));
+            openers.add(first[0].kind);
+            if (drawsFor(length, streak) === 2) continue;
+            expect(["fib", "read", "memo", "sort", "gift"], `${length} ${streak}`).toContain(first[0].kind);
+            for (const { kind } of first) expect(["dilemma", "doors"], `${length} ${streak}`).not.toContain(kind);
+          }
+          // With one game before the finale, every game gets to be it.
+          if (drawsFor(length, streak) === 2) expect(openers.size).toBe(settings.styles.length - 1);
+        }
+      }
     }
   });
 
@@ -182,6 +204,32 @@ describe("a hand-picked show", () => {
       const kinds = kindsOf(show({ mode: "pick", amounts: { fib: 7, hot: 6, sort: 3 }, streak: 3 }, seed));
       expect(count(kinds)).toEqual({ fib: 7, hot: 6, sort: 3 });
       expect(Math.max(...runs(kinds).map(([, n]) => n))).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it("puts the short block where two of the same have to touch", () => {
+    // Three, three, three and one, and only two others to go in between.
+    for (const amounts of [{ fib: 10, hot: 5 }, { fib: 7, hot: 3 }]) {
+      for (let seed = 1; seed <= 200; seed++) {
+        const kinds = kindsOf(show({ mode: "pick", amounts, streak: 3 }, seed));
+        expect(Math.max(...runs(kinds).map(([, n]) => n)), kinds.join()).toBe(4);
+      }
+    }
+  });
+
+  it("gets through most of the pile before any box comes back", () => {
+    const library = mergePacks(PACKS);
+    for (const players of [3, 5, 8]) {
+      for (let seed = 1; seed <= 40; seed++) {
+        const rng = seededRng(seed);
+        const items = buildPlaylist({ settings: { ages: "kids", mode: "pick", amounts: { gift: 20 } }, playerCount: players, library, rng, exclude: [] });
+        const names = Array.from({ length: players }, (_, i) => `p${i}`);
+        const opened: string[] = [];
+        for (const it of items) if (it.kind === "gift") opened.push(...Object.values(dealGifts(it, names, rng).gifts).map((g) => g.id));
+        const again = opened.findIndex((id, i) => opened.indexOf(id) < i);
+        // Never quite all of it: a deal is not always half treasure, half junk.
+        expect(again, `${players} players`).toBeGreaterThan(library.kids.gifts.length * 0.5);
+      }
     }
   });
 
@@ -303,6 +351,32 @@ describe("the ages", () => {
     expect(patchSettings({ ...kids, pace: "normal" }, { ages: "kids" }).pace).toBe("normal");
     // Something chosen in the same breath wins.
     expect(patchSettings({}, { ages: "kids", length: "full" }).length).toBe("full");
+  });
+
+  it("gives back what was set by hand after a look at the other ages", () => {
+    const own = [{ pace: "relaxed", length: "short", prophecy: false }, { pace: "relaxed" }, { styles: ["fib", "hot"] }] as const;
+    for (const patch of own) {
+      const before = patchSettings({}, patch as Partial<Settings>);
+      expect(patchSettings(patchSettings(before, { ages: "kids" }), { ages: "teens" })).toEqual(before);
+    }
+    // Changed and changed back again is as good as never touched.
+    const undone = patchSettings(patchSettings({}, { pace: "relaxed" }), { pace: "normal" });
+    expect(patchSettings(undone, { ages: "kids" }).pace).toBe("relaxed");
+  });
+
+  it("changes the list to start from along with the ages, but not one the host has worked on", () => {
+    const list = (...patches: Partial<Settings>[]) => Object.keys(patches.reduce<Settings>((s, p) => patchSettings(s, p), DEFAULT_SETTINGS).amounts);
+    expect(list({ mode: "pick" }, { ages: "kids" })).toEqual(AGE_DEFAULTS.kids.styles);
+    expect(list({ ages: "kids" }, { mode: "pick" })).toEqual(AGE_DEFAULTS.kids.styles);
+    expect(list({ ages: "kids" }, { mode: "pick" }, { ages: "teens" })).toEqual(ALL_STYLES);
+    expect(list({ mode: "pick" }, { amounts: { memo: 2, fib: 3 } }, { ages: "kids" })).toEqual(["fib", "memo"]);
+  });
+
+  it("has nobody hide in the fridge when there are children", () => {
+    const [kids, teens] = [hidingPlaces("kids"), hidingPlaces("teens")];
+    expect(kids).toHaveLength(teens.length);
+    expect(teens.map((p) => p.id)).toContain("fridge");
+    expect(kids.map((p) => p.id)).not.toContain("fridge");
   });
 
   it("can be changed in the lobby and not in the middle of a show", () => {

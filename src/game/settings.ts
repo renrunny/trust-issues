@@ -8,10 +8,11 @@
 
 import { PICK_MAX, ROUNDS_MAX, STREAK_MAX } from "./constants";
 import { ALL_STYLES, paceFactor, stylesOf } from "./pacing";
-import type { Ages, RoundKind, Settings } from "./types";
+import type { AgeKey, Ages, RoundKind, Settings } from "./types";
 
 /** What changes along with the ages. Everything here can still be changed by hand afterwards. */
-type AgeDefaults = Pick<Settings, "length" | "pace" | "prophecy" | "styles">;
+type AgeDefaults = Pick<Settings, AgeKey>;
+const AGE_KEYS: readonly AgeKey[] = ["length", "pace", "prophecy", "styles"];
 
 export const AGE_DEFAULTS: Record<Ages, AgeDefaults> = {
   teens: { length: "full", pace: "normal", prophecy: true, styles: ALL_STYLES.slice() },
@@ -34,18 +35,25 @@ export const DEFAULT_SETTINGS: Settings = {
   amounts: {},
   auto: true,
   howto: true,
+  byHand: [],
   ...AGE_DEFAULTS.teens,
 };
 
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Whether a setting is something else than what comes with the ages. */
+const isOwn = (s: Settings, key: AgeKey) => !same(s[key], AGE_DEFAULTS[s.ages][key]);
+
 /** Settings with every gap filled in: a room saved before a setting existed gets its default. */
 export function withDefaults(settings: Partial<Settings>): Settings {
-  return {
+  const s: Settings = {
     ...DEFAULT_SETTINGS,
     ...settings,
     styles: stylesOf(settings),
     streak: clampStreak(settings.streak ?? 1),
     amounts: cleanAmounts(settings.amounts ?? {}),
   };
+  return { ...s, byHand: settings.byHand ?? AGE_KEYS.filter((key) => isOwn(s, key)) };
 }
 
 export function clampStreak(n: number): number {
@@ -70,21 +78,15 @@ export function oneOfEach(styles: readonly RoundKind[]): Partial<Record<RoundKin
 }
 
 /**
- * Settings for another age group. Only what was still at the old group's
- * default moves along, so nothing the host chose by hand gets lost.
+ * Settings for another age group. What the host set by hand stays as it is,
+ * there and back again. Everything else takes the new group's default.
  */
-export function changeAges(settings: Settings, ages: Ages): Settings {
-  const from = AGE_DEFAULTS[settings.ages];
-  const to = AGE_DEFAULTS[ages];
-  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-  return {
-    ...settings,
-    ages,
-    length: settings.length === from.length ? to.length : settings.length,
-    pace: settings.pace === from.pace ? to.pace : settings.pace,
-    prophecy: settings.prophecy === from.prophecy ? to.prophecy : settings.prophecy,
-    styles: (same(settings.styles, from.styles) ? to : settings).styles.slice(),
-  };
+function changeAges(settings: Settings, ages: Ages): Settings {
+  const kept = Object.fromEntries(settings.byHand.map((key) => [key, settings[key]]));
+  const next: Settings = { ...settings, ...structuredClone(AGE_DEFAULTS[ages]), ...kept, ages };
+  // A list that is still the one the host was handed to start from goes along with the hat.
+  if (same(settings.amounts, cleanAmounts(oneOfEach(settings.styles)))) next.amounts = oneOfEach(next.styles);
+  return next;
 }
 
 /**
@@ -96,6 +98,7 @@ export function patchSettings(settings: Partial<Settings>, patch: Partial<Settin
   // First, because new ages bring settings of their own along. Anything else in the same patch still wins.
   const s = patch.ages && patch.ages !== before.ages ? changeAges(before, patch.ages) : before;
   const next = withDefaults({ ...s, ...Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)) });
+  next.byHand = AGE_KEYS.filter((key) => (patch[key] === undefined ? s.byHand.includes(key) : isOwn(next, key)));
   // Something to start from, the first time.
   if (patch.mode === "pick" && !patch.amounts && !amountTotal(next.amounts)) next.amounts = oneOfEach(next.styles);
   return next;

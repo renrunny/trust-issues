@@ -63,6 +63,11 @@ function pickedLine(amounts: Settings["amounts"]): string {
   return kinds.length <= 2 ? kinds.map((k) => `${GAMES[k].name} x${amounts[k]}`).join(", ") : `${kinds.length} games picked`;
 }
 
+/** Whether rounds in a row makes a difference: a game that is played once can't be. */
+function runsInARow(s: Settings): boolean {
+  return s.streak > 1 && (s.mode === "mix" || Object.values(s.amounts).some((n) => n > 1));
+}
+
 /** One line for the lobby: "15 and up · Full show, about 22 min · Runs itself · All 11 games". */
 export function settingsSummary(s: Settings): string[] {
   const minutes = `about ${showMinutes(s)} min`;
@@ -72,7 +77,7 @@ export function settingsSummary(s: Settings): string[] {
     ...(pick
       ? [pickedLine(s.amounts), ...(amountTotal(s.amounts) ? [`${rounds(amountTotal(s.amounts))}, ${minutes}`] : [])]
       : [`${LENGTHS[s.length]} show, ${minutes}`, s.styles.length === ALL_STYLES.length ? `All ${ALL_STYLES.length} games` : `${s.styles.length} of ${ALL_STYLES.length} games`]),
-    ...(s.streak > 1 ? [`${s.streak} rounds in a row`] : []),
+    ...(runsInARow(s) ? [`${pick ? "Up to " : ""}${s.streak} rounds in a row`] : []),
     s.auto ? "Runs itself" : "You press Next",
     ...(s.pace === "relaxed" ? ["Relaxed clocks"] : []),
     ...(s.howto === false ? ["No how-tos"] : []),
@@ -106,6 +111,14 @@ function HatCard({ kind, on, onToggle }: { kind: RoundKind; on: boolean; onToggl
   );
 }
 
+/**
+ * For a button that has nothing to do right now. Unlike `disabled`, this
+ * leaves the keyboard where it is when the button runs out under your finger.
+ */
+function idle(off: boolean, onClick: () => void) {
+  return { "aria-disabled": off, onClick: off ? undefined : onClick };
+}
+
 /** A game with a number on it: that many rounds, no more and no less. */
 function CountCard({ kind, count, full, relaxed, onCount }: { kind: RoundKind; count: number; full: boolean; relaxed: boolean; onCount: (n: number) => void }) {
   const g = GAMES[kind];
@@ -117,7 +130,7 @@ function CountCard({ kind, count, full, relaxed, onCount }: { kind: RoundKind; c
         <span className="font-display min-w-0 flex-1 text-[1.25rem] leading-none font-extrabold">{g.name}</span>
       </span>
       <span className="flex items-center gap-2">
-        <button type="button" className="tv-nudge" aria-label={`One ${g.name} less`} data-testid={`less-${kind}`} disabled={!on} onClick={() => onCount(count - 1)}>
+        <button type="button" className="tv-nudge" aria-label={`One ${g.name} less`} data-testid={`less-${kind}`} {...idle(!on, () => onCount(count - 1))}>
           −
         </button>
         <output data-testid={`count-${kind}`} className={cx("font-display tabular w-[2.4rem] text-center text-[1.7rem] leading-none font-extrabold", on ? "text-gold" : "text-mute")}>
@@ -128,8 +141,7 @@ function CountCard({ kind, count, full, relaxed, onCount }: { kind: RoundKind; c
           className="tv-nudge"
           aria-label={`One ${g.name} more`}
           data-testid={`more-${kind}`}
-          disabled={full || count >= PICK_MAX}
-          onClick={() => onCount(count + 1)}
+          {...idle(full || count >= PICK_MAX, () => onCount(count + 1))}
         >
           +
         </button>
@@ -155,7 +167,9 @@ function Total({ settings }: { settings: Settings }) {
             {pick
               ? total >= ROUNDS_MAX
                 ? "That's as long as a night gets."
-                : "In a new order every time."
+                : Object.keys(settings.amounts).length > 1
+                  ? "In a new order every time."
+                  : "Just the one game. Bold."
               : streak > 1
                 ? `${draws} turns of ${streak} rounds.`
                 : "A different mix every time."}
@@ -178,7 +192,15 @@ export function SettingsOverlay({ onClose, show }: { onClose: () => void; show: 
     // A show needs at least one game.
     if (next.length) change({ styles: next });
   };
-  const inARow = streak > 1 ? ` ${streak} rounds in a row each time.` : "";
+  const several = Object.keys(amounts).length > 1;
+  const gamesLine =
+    mode === "mix"
+      ? `Games in the hat. Each show draws from these.${streak > 1 ? ` ${streak} rounds in a row each time.` : ""}`
+      : [
+          "How many rounds of each?",
+          ...(several ? [runsInARow(settings) ? `They get shuffled together, up to ${streak} of the same in a row.` : "They get shuffled together."] : []),
+          ...(streak > 1 && amountTotal(amounts) && !runsInARow(settings) ? ["Only a game with 2 or more can come up twice in a row."] : []),
+        ].join(" ");
   return (
     <Dialog label="Tonight's show" onClose={onClose} className="flex w-[77rem] flex-col gap-[0.7rem] px-6 py-5">
       <div className="flex items-center justify-between gap-4">
@@ -222,7 +244,7 @@ export function SettingsOverlay({ onClose, show }: { onClose: () => void; show: 
               <button type="button" className="btn btn-ghost flex-1 text-[1.15rem] whitespace-nowrap" onClick={() => change({ amounts: oneOfEach(ALL_STYLES) })}>
                 One of each
               </button>
-              <button type="button" className="btn btn-ghost flex-1 text-[1.15rem] whitespace-nowrap" disabled={!amountTotal(amounts)} onClick={() => change({ amounts: {} })}>
+              <button type="button" className="btn btn-ghost flex-1 text-[1.15rem] whitespace-nowrap" {...idle(!amountTotal(amounts), () => change({ amounts: {} }))}>
                 Nothing
               </button>
             </div>
@@ -283,7 +305,7 @@ export function SettingsOverlay({ onClose, show }: { onClose: () => void; show: 
       </div>
       <section aria-label="Games" className="flex flex-col gap-[0.45rem]">
         <h3 className="text-mute text-[1.2rem] leading-none font-bold">
-          {mode === "pick" ? `How many rounds of each? They get shuffled together.${inARow}` : `Games in the hat. Each show draws from these.${inARow}`}
+          {gamesLine}
         </h3>
         <ul className="grid auto-rows-[6rem] grid-cols-4 gap-[0.6rem]">
           {ALL_STYLES.map((kind) => (

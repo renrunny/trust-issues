@@ -351,13 +351,13 @@
   line-height: 1;
   cursor: pointer;
 }
-.tv-nudge:hover:not(:disabled) {
+.tv-nudge:hover:not([aria-disabled="true"]) {
   background: #ffffff2e;
 }
-.tv-nudge:active:not(:disabled) {
+.tv-nudge:active:not([aria-disabled="true"]) {
   transform: translateY(0.1rem);
 }
-.tv-nudge:disabled {
+.tv-nudge[aria-disabled="true"] {
   opacity: 0.35;
   cursor: default;
 }

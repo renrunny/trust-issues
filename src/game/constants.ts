@@ -5,6 +5,8 @@
  * This file is safe to import from both the server and the browser.
  */
 
+import type { Ages } from "./types";
+
 export const MAX_PLAYERS = 10;
 export const MIN_PLAYERS = 3;
 /** The Rat twist needs enough suspects to be a real guess. */
@@ -133,6 +135,16 @@ export const HIDE = {
   /** Places searched in small rooms and in big ones. */
   searches: { small: 2, big: 3, bigFrom: 4 },
 } as const;
+
+type HidingPlace = (typeof HIDE.spots)[number] | { id: "sofa"; name: "The sofa"; in: "behind the sofa" };
+
+/** Nobody should give a six-year-old the idea of climbing into a fridge. */
+const KIDS_PLACES: readonly HidingPlace[] = HIDE.spots.map((spot) => (spot.id === "fridge" ? { id: "sofa", name: "The sofa", in: "behind the sofa" } : spot));
+
+/** The hiding places for these ages. Always as many, in the same order. */
+export function hidingPlaces(ages: Ages): readonly HidingPlace[] {
+  return ages === "kids" ? KIDS_PLACES : HIDE.spots;
+}
 
 /** White Lie Elephant: what you can say about your box. */
 export const PITCH_MAX = 60;
