@@ -2,7 +2,6 @@
 
 /** Title cards between games, and the standings board between acts. */
 
-import { FINALE_MULT } from "@/game/constants";
 import type { IntroView } from "@/game/types";
 import { GameBadge, GAMES } from "@/components/games";
 import { HowtoStrip, type GameKey } from "@/components/howto";
@@ -67,7 +66,7 @@ function HowtoCard({ intro }: { intro: IntroView }) {
         <GameBadge kind={kind} style={{ fontSize: "5.8rem" }} />
         <div className="min-w-0 flex-1">
           <p className="tv-eyebrow">
-            {intro.final ? "The last game" : intro.kind === "dilemma" ? "The Dilemma" : "New game"}
+            {eyebrow(intro, "New game")}
             {!everyone && learners.length > 0 && (
               <span className="text-mute">
                 {" "}
@@ -105,6 +104,14 @@ function HowtoCard({ intro }: { intro: IntroView }) {
   );
 }
 
+/** What stands above the name of the game. */
+function eyebrow(intro: IntroView, otherwise: string): string {
+  if (intro.final) return intro.run ? "The very last round" : "The last game";
+  if (intro.run && intro.run.no > 1) return `Round ${intro.run.no} of ${intro.run.of}`;
+  const name = intro.kind === "dilemma" ? "The Dilemma" : otherwise;
+  return intro.run ? `${name}, ${intro.run.of} rounds in a row` : name;
+}
+
 export function IntroCard() {
   const { view } = useTv();
   const intro = view.intro;
@@ -117,7 +124,7 @@ export function IntroCard() {
     <div className="flex flex-1 items-center justify-center gap-14">
       <div className="flex flex-col items-center gap-3 text-center">
         <GameBadge kind={intro.kind} className="animate-wobble" style={{ fontSize: "9.5rem" }} />
-        <p className="tv-eyebrow">{intro.final ? "The last game" : intro.kind === "dilemma" ? "The Dilemma" : "Next up"}</p>
+        <p className="tv-eyebrow">{eyebrow(intro, "Next up")}</p>
         <h1
           className={cx("font-display animate-drop font-extrabold", intro.final && "text-gold")}
           style={{ fontSize: sizeFor(intro.title.length, [[10, 8.6], [13, 7.4]], 5.8), ...after(CURTAIN) }}
@@ -154,7 +161,7 @@ export function Board() {
   const best = Math.max(1, ...ranked.map((p) => p.score));
   const lastRank = Math.max(1, ...ranked.map((p) => p.rank));
   const last = lastRank > 1 ? ranked.filter((p) => p.rank === lastRank) : [];
-  const hope = `points are ${multWord(intro.mult)} now, and the last game is worth ${multWord(FINALE_MULT[view.settings.length])}.`;
+  const hope = `points are ${multWord(intro.mult)} now, and the last game is worth ${multWord(view.progress.finale)}.`;
   const size = castSize(n, 7.2);
 
   return (

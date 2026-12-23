@@ -106,9 +106,9 @@ export function ordinalWord(n: number): string {
   return ["zeroth", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"][n] ?? ordinal(n);
 }
 
-/** 2 -> "double", 3 -> "triple", 4 -> "quadruple". */
+/** 2 -> "double", 3 -> "triple", and so on. */
 export function multWord(mult: number): string {
-  return ["", "", "double", "triple", "quadruple"][mult] || `x${mult}`;
+  return ["", "", "double", "triple", "quadruple", "quintuple"][mult] || `x${mult}`;
 }
 
 /**

@@ -4,6 +4,7 @@
 
 import type { PlayerId } from "@/game/types";
 import { ALL_STYLES } from "@/game/pacing";
+import { amountTotal } from "@/game/settings";
 import { GameBadge, GAMES } from "@/components/games";
 import { cx } from "@/components/ui";
 import { Actor, after, aliasOf, PhoneCue, Stamp, TimedHead, useLater, useTv, vars } from "./bits";
@@ -121,11 +122,21 @@ export function DoomedBeat({ ids }: { ids: PlayerId[] }) {
 /* How to play                                                         */
 /* ------------------------------------------------------------------ */
 
+/** What the points do over the night, by the number of acts. */
+const POINTS_LINE = [
+  "",
+  "Every round pays the same, until the last one. That one is worth double.",
+  "Points double in act two, and the last game is worth triple.",
+  "Points double, then triple, and the last game is worth quadruple.",
+  "Points double, then triple, then quadruple. The last game is worth quintuple.",
+];
+
 /** Tonight's games as tiles, plus the two things everyone must know. Used by the opening and the menu. */
 export function HowToTiles() {
   const { view } = useTv();
-  const games = view.lineup ?? ALL_STYLES.filter((k) => view.settings.styles.includes(k));
-  const points = view.settings.length === "short" ? "Points double in act two, and the last game is worth triple." : "Points double, then triple, and the last game is worth quadruple.";
+  const { mode, styles, amounts } = view.settings;
+  const picked = mode === "pick" && amountTotal(amounts) > 0 ? amounts : null;
+  const games = view.lineup ?? ALL_STYLES.filter((k) => (picked ? picked[k] : styles.includes(k)));
   // Two or three short rows read better than one long one.
   const cols = games.length <= 4 ? games.length : games.length <= 8 ? Math.ceil(games.length / 2) : 4;
   const small = games.length > 4;
@@ -145,6 +156,7 @@ export function HowToTiles() {
               <span className="min-w-0">
                 <h3 className="font-display font-extrabold" style={{ fontSize: tight ? "1.4rem" : small ? "1.75rem" : "2.2rem", lineHeight: 1.05 }}>
                   {g.name}
+                  {(picked?.[kind] ?? 1) > 1 && <span className="text-gold"> x{picked![kind]}</span>}
                 </h3>
                 <p className={cx("leading-snug text-balance", !tight && "mt-1")} style={{ fontSize: tight ? "1.1rem" : small ? "1.25rem" : "1.5rem" }}>
                   {g.line}
@@ -159,7 +171,7 @@ export function HowToTiles() {
           <span className="text-[1.9rem]" aria-hidden>
             📈
           </span>
-          {points}
+          {POINTS_LINE[view.progress.acts]}
         </p>
         <p className="animate-rise flex items-center gap-4 rounded-[1.2rem] bg-white/10 px-5 py-2 text-[1.4rem] leading-tight font-bold" style={after(1.0)}>
           <span className="text-[1.9rem]" aria-hidden>

@@ -313,8 +313,9 @@ describe("how-tos", () => {
     expect(newTo(sim.state, "sort").length).toBe(4);
     expect(sim.state.deadline).toBe(sim.now + TIMERS.introFirst * 1000);
     sim.playUpTo(1);
-    expect(sim.state.deadline).toBe(sim.now + TIMERS.introAuto * 1000);
-    expect(buildView(sim.state, HOST, { version: 1, now: sim.now, presence: {} }).intro).toMatchObject({ first: false, newTo: [] });
+    // The same game again straight away needs even less of an introduction.
+    expect(sim.state.deadline).toBe(sim.now + TIMERS.introAgain * 1000);
+    expect(buildView(sim.state, HOST, { version: 1, now: sim.now, presence: {} }).intro).toMatchObject({ first: false, newTo: [], run: { no: 2 } });
   });
 
   it("plays only for people who haven't had it, and says who they are", () => {

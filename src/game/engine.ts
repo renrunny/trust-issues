@@ -23,8 +23,8 @@ import {
   TIMERS,
 } from "./constants";
 import { buildFinaleBeats } from "./finale";
-import { ALL_STYLES, beatSeconds, explains, howtoKey, introSeconds, isAuto, paceFactor } from "./pacing";
-import { buildPlaylist, ContentError, dealGifts, playlistContentIds } from "./playlist";
+import { ALL_STYLES, beatSeconds, explains, howtoKey, introSeconds, isAgain, isAuto, paceFactor } from "./pacing";
+import { buildPlaylist, ContentError, dealGifts, playlistContentIds, runAt } from "./playlist";
 import { pickOne, shuffle, type Rng } from "./rng";
 import {
   doorRisk,
@@ -49,12 +49,12 @@ import {
   uniqueMax,
   type Outcome,
 } from "./scoring";
+import { DEFAULT_SETTINGS, patchSettings } from "./settings";
 import { cleanAnswer, cleanLine, cleanName, normalize, sameAnswer, tooCloseToTruth } from "./text";
 import type {
   Action,
   Actor,
   Beat,
-  ContentLibrary,
   DilemmaRound,
   DoorsRound,
   ErrorCode,
@@ -67,6 +67,7 @@ import type {
   HideRound,
   HotRound,
   HowtoKey,
+  Library,
   MemoRound,
   Player,
   PlayerId,
@@ -74,7 +75,6 @@ import type {
   ReadRound,
   ReduceResult,
   Round,
-  Settings,
   SortRound,
   TrustRound,
 } from "./types";
@@ -82,7 +82,7 @@ import type {
 export interface Ctx {
   now: number;
   rng: Rng;
-  content: ContentLibrary;
+  library: Library;
   /** When each piece of content was last played, for `start`. */
   seen?: Readonly<Record<string, number>>;
   /** Whether a player's phone is awake. Everyone is, unless told otherwise. */
@@ -134,15 +134,13 @@ export function emptyStats(): PlayerStats {
   };
 }
 
-export const DEFAULT_SETTINGS: Settings = { length: "full", pace: "normal", prophecy: true, auto: true, styles: ALL_STYLES.slice(), howto: true };
-
 export function newGame(code: string, hostHash: string, now: number): GameState {
   return {
     schema: 1,
     code,
     createdAt: now,
     hostHash,
-    settings: { ...DEFAULT_SETTINGS, styles: DEFAULT_SETTINGS.styles.slice() },
+    settings: structuredClone(DEFAULT_SETTINGS),
     players: [],
     nextPlayerNo: 1,
     gameNo: 1,
@@ -336,6 +334,13 @@ function finishProphecy(s: GameState, ctx: Ctx): void {
   openShow(s, ctx);
 }
 
+/** Seconds for the title card that is up. */
+function titleSeconds(s: GameState): number {
+  const item = s.playlist[s.index];
+  if (!item || item.kind === "board") return TIMERS.board;
+  return introSeconds(newTo(s, howtoKey(item)).length > 0, isAgain({ run: runAt(s.playlist, s.index), final: s.index === s.playlist.length - 1 }));
+}
+
 function goToItem(s: GameState, index: number, ctx: Ctx): void {
   if (s.round && !s.round.applied) applyScores(s);
   if (index >= s.playlist.length) {
@@ -444,7 +449,7 @@ function goToItem(s: GameState, index: number, ctx: Ctx): void {
   // A how-to waits for a host who drives by hand. A title card that is only a
   // name moves on by itself.
   if (newTo(s, howtoKey(item)).length) clearTimer(s);
-  else setTimer(s, "introAuto", ctx.now);
+  else setClock(s, titleSeconds(s), ctx.now);
 }
 
 function beginRound(s: GameState, ctx: Ctx): void {
@@ -1090,7 +1095,7 @@ export function momentSeconds(s: GameState): number | null {
       return beat ? beatSeconds(beat) : null;
     }
     case "intro":
-      return s.round ? introSeconds(newTo(s, howtoKey(s.round)).length > 0) : null;
+      return s.round ? titleSeconds(s) : null;
     case "board":
       return TIMERS.board;
     case "play": {
@@ -1253,23 +1258,14 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
       if (!isHost) return forbidden();
       const p = action.patch;
       // Pace and hands-free can change mid-show; the running order cannot.
-      const shapesShow = p.length !== undefined || p.prophecy !== undefined || p.styles !== undefined;
+      const shapesShow = [p.ages, p.mode, p.length, p.streak, p.amounts, p.prophecy, p.styles].some((x) => x !== undefined);
       if (shapesShow && s.stage !== "lobby") return fail("not_now", "That can only change in the lobby.");
-      if (p.length === "short" || p.length === "full") s.settings.length = p.length;
-      if (typeof p.prophecy === "boolean") s.settings.prophecy = p.prophecy;
-      if (p.styles) {
-        const styles = ALL_STYLES.filter((k) => p.styles!.includes(k));
-        if (!styles.length) return fail("invalid", "Keep at least one game switched on.");
-        s.settings.styles = styles;
-      }
-      if (p.pace === "normal" || p.pace === "relaxed") s.settings.pace = p.pace;
-      if (typeof p.howto === "boolean") s.settings.howto = p.howto;
-      if (typeof p.auto === "boolean" && p.auto !== isAuto(s.settings)) {
-        s.settings.auto = p.auto;
-        if (momentSeconds(s) !== null) {
-          clearTimer(s);
-          armShowClock(s, ctx.now);
-        }
+      if (p.styles && !ALL_STYLES.some((k) => p.styles!.includes(k))) return fail("invalid", "Keep at least one game switched on.");
+      const wasAuto = isAuto(s.settings);
+      s.settings = patchSettings(s.settings, p);
+      if (s.settings.auto !== wasAuto && momentSeconds(s) !== null) {
+        clearTimer(s);
+        armShowClock(s, ctx.now);
       }
       return done(s);
     }
@@ -1282,7 +1278,7 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
         return fail("need_players", `You need at least ${MIN_PLAYERS} players to start.`);
       }
       try {
-        s.playlist = buildPlaylist({ settings: s.settings, playerCount: players.length, content: ctx.content, rng: ctx.rng, exclude: s.used, seen: ctx.seen });
+        s.playlist = buildPlaylist({ settings: s.settings, playerCount: players.length, library: ctx.library, rng: ctx.rng, exclude: s.used, seen: ctx.seen });
       } catch (err) {
         if (err instanceof ContentError) return fail("invalid", err.message);
         throw err;

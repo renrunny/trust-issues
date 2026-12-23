@@ -1,0 +1,370 @@
+{
+  "pack": {
+    "id": "kids-facts-a",
+    "name": "Kids' Fibs: animals, plants, weather, space and you",
+    "description": "True and silly facts with a blank, for ages 5 and up: animals, sea creatures, bugs, birds, dinosaurs, plants, weather, space and the human body. Every fact was checked and carries a source link.",
+    "ages": "kids"
+  },
+  "fib": [
+    {
+      "id": "kfa-cow-eyes",
+      "category": "Animals",
+      "prompt": "In Africa, scientists and farmers painted ____ on cows' bottoms to keep hungry lions away.",
+      "truth": "eyes",
+      "accept": ["eye", "big eyes", "eyeballs", "two eyes", "a pair of eyes", "crosses"],
+      "decoys": ["teeth", "flames", "spiders", "polka dots"],
+      "note": "Lions like to sneak up. Scientists think that they give up when it looks like the cow is watching them.",
+      "source": "https://www.unsw.edu.au/newsroom/news/2020/08/eye-catching-conservation-tool-protects-livestock--lions-and-liv"
+    },
+    {
+      "id": "kfa-bearcat-popcorn",
+      "category": "Animals",
+      "prompt": "There is a furry jungle animal called the bearcat. It smells just like ____.",
+      "truth": "popcorn",
+      "accept": ["buttered popcorn", "buttery popcorn", "hot popcorn", "fresh popcorn", "movie popcorn", "pop corn"],
+      "decoys": ["pancakes", "pizza", "toothpaste", "stinky feet"],
+      "note": "The yummy smell comes from its pee. Enjoy your next movie night!",
+      "source": "https://today.duke.edu/2016/04/popcornscentedbinturong"
+    },
+    {
+      "id": "kfa-skunk-handstand",
+      "category": "Animals",
+      "prompt": "Before it sprays, a spotted skunk gives you a warning. It does a ____.",
+      "truth": "handstand",
+      "accept": ["hand stand", "a handstand", "headstand", "dance", "little dance", "handstand dance"],
+      "decoys": ["cartwheel", "backflip", "somersault", "belly flop"],
+      "note": "The handstand means 'leave me alone.' That is very good advice.",
+      "source": "https://dwr.virginia.gov/blog/understanding-the-eastern-spotted-skunk-is-a-step-toward-conserving-it/"
+    },
+    {
+      "id": "kfa-lemur-stink-fight",
+      "category": "Animals",
+      "prompt": "When two ring-tailed lemurs are mad at each other, they have a ____ fight.",
+      "truth": "stink",
+      "accept": ["stinky", "smell", "smelly", "stinking", "tail"],
+      "decoys": ["pillow", "tickle", "banana", "mud"],
+      "note": "They rub smelly stuff on their tails and wave them around until one of them gives up.",
+      "source": "https://lemur.duke.edu/discover/meet-the-lemurs/ring-tailed-lemur"
+    },
+    {
+      "id": "kfa-chimp-grass",
+      "category": "Animals",
+      "prompt": "A chimpanzee named Julie started a new fashion. She walked around with ____ in her ear.",
+      "truth": "a piece of grass",
+      "accept": ["grass", "some grass", "a blade of grass", "blade of grass", "piece of grass"],
+      "decoys": ["a flower", "a feather", "a banana peel", "a fuzzy worm"],
+      "note": "Soon her friends were wearing grass in their ears, too.",
+      "source": "https://www.smithsonianmag.com/smart-news/animal-fashion-some-chimps-are-putting-grass-ears-and-nobody-knows-why-180951888/"
+    },
+    {
+      "id": "kfa-frog-eyes",
+      "category": "Animals",
+      "prompt": "When a frog swallows a bug, it uses its ____ to help push the food down.",
+      "truth": "eyes",
+      "accept": ["eye", "eyeballs", "eyeball", "tongue"],
+      "decoys": ["ears", "knees", "elbows", "nose"],
+      "note": "Its eyes sink down into its head and give the food a little push. Gulp!",
+      "source": "https://www.discovermagazine.com/frogs-use-their-eyes-to-push-food-down-while-swallowing-1818"
+    },
+    {
+      "id": "kfa-rat-giggle",
+      "category": "Animals",
+      "prompt": "Some scientists tickled their rats to see what would happen. The rats started ____.",
+      "truth": "giggling",
+      "accept": ["giggle", "to giggle", "laughing", "to laugh", "laugh", "squeaking", "chirping", "jumping"],
+      "decoys": ["burping", "snoring", "barking", "sneezing"],
+      "note": "Rat giggles are so high that people need a special microphone to hear them.",
+      "source": "https://www.nationalgeographic.com/animals/article/rats-tickling-brains-moods"
+    },
+    {
+      "id": "kfa-fish-poop-sand",
+      "category": "Yucky Stuff",
+      "prompt": "Some of the soft white sand on the beaches of Hawaii is really fish ____.",
+      "truth": "poop",
+      "accept": ["poo", "poops", "poo poo", "droppings", "poopy", "doo doo"],
+      "decoys": ["eggs", "scales", "boogers", "crumbs"],
+      "note": "One parrotfish can make hundreds of pounds of sand in a year. Have fun with your sandcastle!",
+      "source": "https://oceanservice.noaa.gov/facts/sand.html"
+    },
+    {
+      "id": "kfa-sea-cucumber-butt",
+      "category": "Under the Sea",
+      "prompt": "The sea cucumber is an animal, not a vegetable. It breathes through its ____.",
+      "truth": "butt",
+      "accept": ["bottom", "bum", "behind", "rear end", "rear", "backside", "booty", "tushie", "butthole", "anus", "skin", "feet"],
+      "decoys": ["ears", "hair", "elbows", "eyebrows"],
+      "note": "That is also where its poop comes out. It is a very busy butt.",
+      "source": "https://utmsi.utexas.edu/science-and-the-sea/print-article/juggling-five-jobs-from-behind/"
+    },
+    {
+      "id": "kfa-herring-farts",
+      "category": "Under the Sea",
+      "prompt": "The herring is a small, shiny fish. Scientists think that herring talk to each other by ____.",
+      "truth": "farting",
+      "accept": ["fart", "farts", "tooting", "passing gas", "blowing bubbles", "making bubbles", "bubbles"],
+      "decoys": ["burping", "whistling", "winking", "clapping"],
+      "note": "They do it more when friends are around. Somebody in this room is probably the same.",
+      "source": "https://www.discovermagazine.com/health/pop-quiz-which-animal-communicates-by-farting"
+    },
+    {
+      "id": "kfa-whale-earwax",
+      "category": "Under the Sea",
+      "prompt": "Scientists can find out how old a blue whale was by looking at its ____.",
+      "truth": "earwax",
+      "accept": ["ear wax", "wax", "ears", "ear", "eyes", "earplugs"],
+      "decoys": ["burps", "wrinkles", "freckles", "toenails"],
+      "note": "The wax has light and dark stripes, a bit like the rings inside a tree.",
+      "source": "https://ocean.si.edu/ocean-life/marine-mammals/whale-earwax-what-you-can-learn-strange-collections"
+    },
+    {
+      "id": "kfa-starfish-stomach",
+      "category": "Under the Sea",
+      "prompt": "When a starfish finds a snack, it pushes its ____ right out of its mouth.",
+      "truth": "stomach",
+      "accept": ["tummy", "belly", "stomachs", "guts", "insides"],
+      "decoys": ["nose", "teeth", "eyeballs", "bones"],
+      "note": "When lunch is over, it pulls its stomach back in. No plate needed!",
+      "source": "https://www.nps.gov/articles/000/creaturefeatureacadiaseastar.htm"
+    },
+    {
+      "id": "kfa-goldfish-drive",
+      "category": "Animals",
+      "prompt": "It sounds like a joke, but scientists really taught six goldfish how to ____.",
+      "truth": "drive",
+      "accept": ["drive a car", "drive cars", "drive a little car", "drive a truck", "drive a tank", "drive a robot", "driving"],
+      "decoys": ["paint", "juggle", "whistle", "knit"],
+      "note": "Their fish tank had wheels, and it rolled whichever way the fish swam. Beep beep!",
+      "source": "https://www.npr.org/2022/01/11/1072095219/goldfish-driving-car-israel-study"
+    },
+    {
+      "id": "kfa-bumblebee-balls",
+      "category": "Bugs",
+      "prompt": "Bumblebees do not only work. Scientists saw that they also like to play with little ____.",
+      "truth": "balls",
+      "accept": ["ball", "wooden balls", "a ball", "toy balls", "bouncy balls", "marbles", "toys"],
+      "decoys": ["bells", "kites", "feathers", "cars"],
+      "note": "One bee rolled balls more than one hundred times, and it did not get any prize for it.",
+      "source": "https://www.qmul.ac.uk/news/latest-news/2022/se/first-ever-study-shows-bumble-bees-play.html"
+    },
+    {
+      "id": "kfa-ladybug-knees",
+      "category": "Bugs",
+      "prompt": "When a ladybug gets scared, stinky yellow goo comes out of its ____.",
+      "truth": "knees",
+      "accept": ["knee", "legs", "leg", "joints", "leg joints"],
+      "decoys": ["nose", "ears", "spots", "armpits"],
+      "note": "The goo tells hungry animals: I taste yucky, go away!",
+      "source": "https://animals.sandiegozoo.org/animals/ladybug"
+    },
+    {
+      "id": "kfa-ant-stomach",
+      "category": "Bugs",
+      "prompt": "An ant has one ____ for its own food, and a second one for food that it wants to share.",
+      "truth": "stomach",
+      "accept": ["tummy", "belly", "stomachs", "tummies"],
+      "decoys": ["pocket", "tongue", "spoon", "backpack"],
+      "note": "To share its lunch, the ant spits it into a friend's mouth. Um, thank you?",
+      "source": "https://nhm.ac.uk/discover/news/2021/november/ants-swap-spit-to-help-them-live-for-longer.html"
+    },
+    {
+      "id": "kfa-owl-tummies",
+      "category": "Birds",
+      "prompt": "Baby owls sometimes sleep in a very funny way. They lie down flat on their ____.",
+      "truth": "tummies",
+      "accept": ["tummy", "belly", "bellies", "stomach", "stomachs", "front", "fronts", "face", "faces"],
+      "decoys": ["backs", "heads", "ears", "tails"],
+      "note": "They hold on to the branch with their toes, so they do not fall out of bed.",
+      "source": "https://audubon.org/news/how-baby-owls-nap-without-falling-their-trees"
+    },
+    {
+      "id": "kfa-hummingbird-webs",
+      "category": "Birds",
+      "prompt": "A hummingbird builds its tiny nest with ____, so that the nest can stretch.",
+      "truth": "spider webs",
+      "accept": ["spiderwebs", "spider web", "spiderweb", "webs", "cobwebs", "spider silk", "silk", "a spider web"],
+      "decoys": ["chewing gum", "snail slime", "rubber bands", "wet noodles"],
+      "note": "When the baby birds get bigger, the nest gets bigger with them.",
+      "source": "https://birdsconnectsea.org/2026/03/21/spider-silk-and-hummingbird-nests/"
+    },
+    {
+      "id": "kfa-lyrebird-baby",
+      "category": "Birds",
+      "prompt": "A zoo bird named Echo is a great copycat. He learned to sound just like a ____.",
+      "truth": "crying baby",
+      "accept": ["baby", "baby crying", "human baby", "crying babies", "a crying baby", "drill", "power drill", "fire alarm", "alarm"],
+      "decoys": ["barking dog", "flushing toilet", "snoring grandpa", "burping cow"],
+      "note": "He can also copy a power drill and a fire alarm. So much for nap time at the zoo.",
+      "source": "https://www.livescience.com/lyrebird-taronga-zoo-cries-like-baby.html"
+    },
+    {
+      "id": "kfa-cockatoo-trash",
+      "category": "Birds",
+      "prompt": "In one big city in Australia, wild parrots learned from each other how to open ____.",
+      "truth": "trash cans",
+      "accept": ["trash can", "trashcans", "trash bins", "trash", "garbage cans", "garbage bins", "garbage", "bins", "dumpsters", "drinking fountains", "water fountains"],
+      "decoys": ["car doors", "mailboxes", "umbrellas", "toy boxes"],
+      "note": "They lift the lid with their beaks and claws, and then it is snack time.",
+      "source": "https://www.nationalgeographic.com/animals/article/cockatoos-learn-to-open-bins-by-copying-others"
+    },
+    {
+      "id": "kfa-gasosaurus",
+      "category": "Dinosaurs",
+      "prompt": "There was a real dinosaur with a very funny name. It was called the ____.",
+      "truth": "Gasosaurus",
+      "accept": ["Gasosaur", "Gassosaurus", "Gas-o-saurus", "Gasasaurus", "Gassysaurus"],
+      "decoys": ["Burposaurus", "Stinkosaurus", "Snorosaurus", "Wigglesaurus"],
+      "note": "Workers found its bones while they were building a gas plant. So the name is not about its tummy.",
+      "source": "https://en.wikipedia.org/wiki/Gasosaurus"
+    },
+    {
+      "id": "kfa-dino-belly-button",
+      "category": "Dinosaurs",
+      "prompt": "One dinosaur fossil is so good that a special light can still show us the dinosaur's ____.",
+      "truth": "belly button",
+      "accept": ["bellybutton", "tummy button", "navel", "butt", "bottom", "skin", "scales", "tail"],
+      "decoys": ["eyelashes", "tongue", "mustache", "ears"],
+      "note": "It is more than one hundred million years old, so please do not tickle it.",
+      "source": "https://www.smithsonianmag.com/smart-news/first-dinosaur-belly-button-discovered-in-fossil-from-china-180980238/"
+    },
+    {
+      "id": "kfa-dino-trumpet",
+      "category": "Dinosaurs",
+      "prompt": "One dinosaur had a long, hollow bone on its head. Scientists think that it worked like a ____.",
+      "truth": "trumpet",
+      "accept": ["horn", "trombone", "tuba", "flute", "whistle", "bugle", "musical instrument", "instrument", "honker"],
+      "decoys": ["snorkel", "umbrella", "hammer", "fishing rod"],
+      "note": "A scientist made a copy of it out of pipes and blew into it. It sounded like a trumpet!",
+      "source": "https://kids.nationalgeographic.com/animals/prehistoric/facts/parasaurolophus"
+    },
+    {
+      "id": "kfa-flytrap-count",
+      "category": "Plants",
+      "prompt": "The Venus flytrap is a plant that eats bugs. Scientists found out that it can also ____.",
+      "truth": "count",
+      "accept": ["count to five", "count to two", "count numbers", "do math", "counting", "move", "snap shut", "close its mouth"],
+      "decoys": ["sing", "sneeze", "snore", "swim"],
+      "note": "It counts how many times a bug touches it. Two quick touches, and snap!",
+      "source": "https://www.sciencenews.org/blog/wild-things/catch-meal-venus-flytrap-counts-five"
+    },
+    {
+      "id": "kfa-shrew-toilet",
+      "category": "Plants",
+      "prompt": "A little animal called the tree shrew climbs onto a plant shaped like a cup. It uses the plant as a ____.",
+      "truth": "toilet",
+      "accept": ["potty", "bathroom", "restroom", "loo", "a toilet", "snack bar", "restaurant"],
+      "decoys": ["bathtub", "trampoline", "drum", "hat"],
+      "note": "The plant does not mind at all. The poop helps it grow.",
+      "source": "https://www.livescience.com/9666-pitcher-plant-doubles-toilet.html"
+    },
+    {
+      "id": "kfa-sausage-tree",
+      "category": "Plants",
+      "prompt": "There is a real tree in Africa with long, fat fruit hanging down. It is called the ____ tree.",
+      "truth": "sausage",
+      "accept": ["sausages", "a sausage"],
+      "decoys": ["noodle", "sock", "necktie", "bowling pin"],
+      "note": "One fruit can weigh as much as a toddler, so do not take a nap under this tree.",
+      "source": "https://adoptaseed.kew.org/seed/sausage-tree.html"
+    },
+    {
+      "id": "kfa-watermelon-snow",
+      "category": "Weather",
+      "prompt": "High up in the mountains, the snow sometimes turns pink. People call it ____ snow.",
+      "truth": "watermelon",
+      "accept": ["water melon", "watermelons", "pink", "red", "blood"],
+      "decoys": ["strawberry", "flamingo", "bubble gum", "cotton candy"],
+      "note": "Tiny living things called algae turn it pink. Please do not lick it.",
+      "source": "https://www.smithsonianmag.com/smart-news/why-some-western-snow-is-turning-pink-180981395/"
+    },
+    {
+      "id": "kfa-raindrop-bun",
+      "category": "Weather",
+      "prompt": "Raindrops are not shaped like tears. A big falling raindrop looks more like a ____.",
+      "truth": "hamburger bun",
+      "accept": ["bun", "burger bun", "hamburger", "burger", "a hamburger bun", "bread roll", "jelly bean", "pancake", "parachute"],
+      "decoys": ["paper airplane", "snowman", "ice cream cone", "banana"],
+      "note": "The air pushes on the bottom of the drop and makes it flat. Ketchup is extra.",
+      "source": "https://www.usgs.gov/water-science-school/science/are-raindrops-shaped-teardrops"
+    },
+    {
+      "id": "kfa-astronaut-pee",
+      "category": "Space",
+      "prompt": "Astronauts on the space station drink water that used to be their own ____.",
+      "truth": "pee",
+      "accept": ["urine", "pee pee", "wee", "sweat", "breath", "pee and sweat"],
+      "decoys": ["soup", "snowman", "ice cubes", "orange juice"],
+      "note": "A machine cleans it first. NASA says that it ends up cleaner than the water we drink on Earth.",
+      "source": "https://www.nasa.gov/missions/station/iss-research/nasa-achieves-water-recovery-milestone-on-international-space-station"
+    },
+    {
+      "id": "kfa-duck-comet",
+      "category": "Space",
+      "prompt": "A spaceship flew to a big, icy comet far away in space. The comet was shaped like a ____.",
+      "truth": "rubber duck",
+      "accept": ["duck", "rubber ducky", "rubber duckie", "ducky", "toy duck", "bath duck", "a rubber duck", "peanut"],
+      "decoys": ["teapot", "teddy bear", "banana", "giant shoe"],
+      "note": "Long ago, two lumps bumped together gently and got stuck. Quack!",
+      "source": "https://www.dlr.de/en/latest/news/2015/20150928_churyumov-gerasimenko-mystery-of-the-rubber-duck-shape-solved_15210"
+    },
+    {
+      "id": "kfa-mars-birthday",
+      "category": "Space",
+      "prompt": "Curiosity is a robot on Mars. In 2013, it hummed a song to itself. The song was ____.",
+      "truth": "Happy Birthday",
+      "accept": ["Happy Birthday to You", "the birthday song", "birthday song", "a birthday song", "Happy Birthday to Me"],
+      "decoys": ["Row Your Boat", "Old MacDonald", "The ABC Song", "Baby Shark"],
+      "note": "It had been on Mars for one whole year. It shook one of its parts to make the notes.",
+      "source": "https://svs.gsfc.nasa.gov/11331"
+    },
+    {
+      "id": "kfa-uranus-eggs",
+      "category": "Space",
+      "prompt": "If you could sniff the clouds of the planet Uranus, they would smell like ____.",
+      "truth": "rotten eggs",
+      "accept": ["eggs", "bad eggs", "old eggs", "stinky eggs", "rotten egg", "farts", "fart", "a fart"],
+      "decoys": ["old cheese", "wet dogs", "burnt toast", "gym socks"],
+      "note": "Nobody has gone there to sniff it. Scientists worked it out with a big telescope.",
+      "source": "https://www.sciencenews.org/article/uranus-smells-rotten-eggs"
+    },
+    {
+      "id": "kfa-space-spiders",
+      "category": "Space",
+      "prompt": "In 1973, two ____ named Anita and Arabella went for a ride into space.",
+      "truth": "spiders",
+      "accept": ["spider", "garden spiders", "two spiders"],
+      "decoys": ["kittens", "hamsters", "chickens", "turtles"],
+      "note": "A high school student wanted to know if spiders can spin webs up there. Yes, they can!",
+      "source": "https://smithsonianeducation.org/students/secrets_of_the_smithsonian/spiders_in_space.html"
+    },
+    {
+      "id": "kfa-people-glow",
+      "category": "Your Body",
+      "prompt": "Scientists pointed a very special camera at people in the dark. It turns out that people ____ a little bit.",
+      "truth": "glow",
+      "accept": ["glow in the dark", "glows", "shine", "light up", "glowing", "give off light"],
+      "decoys": ["sparkle", "float", "melt", "turn green"],
+      "note": "The light is much too weak to see. Your cheeks and your mouth glow the most.",
+      "source": "https://www.nationalgeographic.com/science/article/photographing-the-glow-of-the-human-body"
+    },
+    {
+      "id": "kfa-tickle-yourself",
+      "category": "Your Body",
+      "prompt": "Your brain always knows what you are about to do. That is why it is so hard to ____.",
+      "truth": "tickle yourself",
+      "accept": ["tickle", "tickle your feet", "tickle your own feet", "tickle your tummy", "tickle your own tummy", "scare yourself", "surprise yourself", "trick yourself", "prank yourself"],
+      "decoys": ["wiggle your ears", "cross your eyes", "wink at yourself", "smell your own feet"],
+      "note": "Go on, try it. We will wait.",
+      "source": "https://www.scientificamerican.com/article/why-cant-a-person-tickle/"
+    },
+    {
+      "id": "kfa-eye-upside-down",
+      "category": "Your Body",
+      "prompt": "Your eye makes a tiny picture of everything that you see. But that picture is ____.",
+      "truth": "upside down",
+      "accept": ["upside-down", "upsidedown", "flipped", "flipped over", "backwards", "backward", "the wrong way up", "wrong way up"],
+      "decoys": ["bright green", "heart-shaped", "black and white", "full of stripes"],
+      "note": "Luckily, your brain knows just what to do with it, so you never notice.",
+      "source": "https://www.scientificamerican.com/article/right-side-up/"
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import { identQueued, identShown, setMuted, useCalm, useMuted } from "@/client/s
 import { useCountdown, type RoomHandle } from "@/client/useRoom";
 import { MIN_PLAYERS } from "@/game/constants";
 import { isInputStep, stepSeconds } from "@/game/pacing";
+import { roundsOf } from "@/game/settings";
 import type { ClientView, PlayerId } from "@/game/types";
 import { ClockProvider, Fit, makeWho, TvProvider, type TvClock, type TvValue } from "./bits";
 import { DilemmaRound } from "./Dilemma";
@@ -26,6 +27,7 @@ import {
   useFullscreen,
   useHostActions,
   useOrigin,
+  useShowSettings,
   useShowSound,
   type HostActions,
 } from "./hooks";
@@ -126,7 +128,8 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
   const paused = view.pausedLeft !== null;
   const canNext = isHost && nextAllowed(view);
   const seats = view.players.filter((p) => p.role === "player").length;
-  const canStart = isHost && lobby && seats >= MIN_PLAYERS;
+  const show = useShowSettings(view.settings, act);
+  const canStart = isHost && lobby && seats >= MIN_PLAYERS && roundsOf(show.settings) > 0;
   const beat = currentBeat(view);
 
   const [ident, setIdent] = useState(() => lobby && identQueued(view.code));
@@ -144,8 +147,9 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
 
   /* ---- what the host can do ---- */
 
-  const start = () => {
-    if (canStart) void act({ type: "start" });
+  const start = async () => {
+    // A setting changed a moment ago has to get there first.
+    if (canStart && (await show.settle())) void act({ type: "start" });
   };
   const next = () => {
     if (canNext) void act({ type: "next" });
@@ -206,7 +210,7 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
     if (overlay) return;
     if (activate || key === "ArrowRight") {
       e.preventDefault();
-      if (lobby) start();
+      if (lobby) void start();
       else next();
     } else if (key === "s") skip();
     else if (key === "t") extend();
@@ -262,7 +266,8 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
                 origin={origin}
                 live={room.live}
                 actions={actions}
-                onStart={start}
+                settings={show.settings}
+                onStart={() => void start()}
                 onMenu={() => openMenu()}
                 onHowTo={() => setOverlay("howto")}
                 onSettings={() => setOverlay("settings")}
@@ -301,7 +306,7 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
               focusPid={menuPid}
             />
           )}
-          {overlay === "settings" && isHost && lobby && <SettingsOverlay onClose={() => setOverlay(null)} actions={actions} />}
+          {overlay === "settings" && isHost && lobby && <SettingsOverlay onClose={() => setOverlay(null)} show={show} />}
           {overlay === "howto" && <HowToOverlay onClose={() => setOverlay(null)} />}
         </div>
         </HostProvider>

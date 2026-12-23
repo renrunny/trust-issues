@@ -13,14 +13,26 @@ import { MEMBERS } from "@/components/cast/members";
 import { BEAT_TIMING } from "@/components/host/hooks";
 import { AVATAR_COUNT } from "@/game/constants";
 import { mergePacks } from "@/game/content-merge";
-import type { ClientView } from "@/game/types";
+import { ALL_STYLES } from "@/game/pacing";
+import type { ClientView, Settings } from "@/game/types";
 import { buildView } from "@/game/view";
 import { HOST, Sim } from "./sim";
 
-const content = mergePacks(PACKS);
+const library = mergePacks(PACKS);
 const jobs = audioJobs();
 const recorded = new Set(jobs.map((j) => j.file));
 const isRecorded = (text: string) => recorded.has(`${speechClip(text)}.mp3`);
+
+/** Every sort of night there is, so that everything there is to say gets said. */
+const NIGHTS: Array<Partial<Settings>> = [
+  { length: "full" },
+  { length: "short" },
+  { length: "full", ages: "kids" },
+  { length: "long", streak: 3 },
+  { length: "full" },
+  { length: "short", ages: "kids", streak: 2, styles: ALL_STYLES.slice() },
+  { mode: "pick", amounts: { fib: 4, hot: 3, hide: 2 } },
+];
 
 describe("the cast", () => {
   it("has one member, and one greeting, for every avatar the game can hand out", () => {
@@ -43,7 +55,7 @@ describe("the recording list", () => {
       if (!isRecorded(text)) missing.add(text);
     };
     for (let seed = 1; seed <= 24; seed++) {
-      const sim = new Sim(3 + (seed % 5), { seed, content, settings: { length: seed % 3 ? "full" : "short", prophecy: true } });
+      const sim = new Sim(3 + (seed % 5), { seed, library, settings: { ...NIGHTS[seed % NIGHTS.length], prophecy: true } });
       const listen = () => {
         const view: ClientView = buildView(sim.state, HOST, { version: 1, now: sim.now, presence: sim.allPresent() });
         const line = lineFor(view, BEAT_TIMING);
@@ -71,6 +83,6 @@ describe("the recording list", () => {
   it("never shows a stage direction, or reads out a row of underscores", () => {
     expect(caption("[sighs] Fine. [deadpan] Lovely.")).toBe("Fine. Lovely.");
     expect(aloud("The moon is made of ____.")).toBe("The moon is made of ... blank ....");
-    for (const line of Object.values(script.lines).flat()) expect(caption(line)).not.toMatch(/[[\]_]/);
+    for (const line of [...Object.values(script.lines).flat(), ...Object.values(script.kids).flat()]) expect(caption(line)).not.toMatch(/[[\]_]/);
   });
 });

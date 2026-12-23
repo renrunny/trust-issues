@@ -17,7 +17,7 @@ export const MEMO_MAX = 40;
 /** Straight Face needs room for a punchline. */
 export const JOKE_MAX = 70;
 
-/** Base point values. Every value is multiplied by the round multiplier (x1, x2, x3). */
+/** Base point values. Every value is multiplied by the round multiplier (x1, x2, x3, ...). */
 export const POINTS = {
   /** Fib: you picked the real answer. */
   fibTruth: 500,
@@ -142,6 +142,12 @@ export const SORT_COUNT = 16;
 /** Phones report progress every this many answers, which is what moves the race on the TV. */
 export const SORT_LAP = 4;
 
+/** Most rounds of one game in a row. */
+export const STREAK_MAX = 5;
+/** Most rounds of any one game, and of all games together, in a show the host puts together. */
+export const PICK_MAX = 20;
+export const ROUNDS_MAX = 60;
+
 /** Seconds for each timed step at normal pace. Relaxed pace multiplies these by 1.5. */
 export const TIMERS = {
   prophecy: 25,
@@ -167,6 +173,8 @@ export const TIMERS = {
   take: 40,
   /** Title card shown before a round type the room has already seen. */
   introAuto: 7,
+  /** Title card for another round of the game that was just played. */
+  introAgain: 5,
   /** Title card with the how-to on it, when the show moves on by itself. */
   introFirst: 17,
   /** Standings between acts, when the show moves on by itself. */
@@ -174,8 +182,6 @@ export const TIMERS = {
 } as const;
 
 export const RELAXED_FACTOR = 1.5;
-/** What the very last game of a show is worth, so that nobody is safe before it. */
-export const FINALE_MULT = { full: 4, short: 3 } as const;
 
 /** Seconds added by the host's "more time" button. */
 export const EXTEND_SECONDS = 15;

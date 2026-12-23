@@ -2,7 +2,8 @@
   "pack": {
     "id": "family",
     "name": "Our family pack",
-    "description": "Starter questions about the people in the room. Copy this file, drop the underscore from the name, and make it yours. See docs/CONTENT.md."
+    "description": "Starter questions about the people in the room. Copy this file, drop the underscore from the name, and make it yours. See docs/CONTENT.md.",
+    "ages": "all"
   },
   "who": [
     { "id": "fam-who-rules", "prompt": "Who here is most likely to argue about the rules of this game?" },

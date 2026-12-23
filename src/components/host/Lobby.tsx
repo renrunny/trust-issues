@@ -3,7 +3,8 @@
 /** The lobby: how to join (unmissable), the usual suspects lined up as they arrive, and the way in. */
 
 import { MAX_PLAYERS, MIN_PLAYERS } from "@/game/constants";
-import type { PlayerId } from "@/game/types";
+import { roundsOf } from "@/game/settings";
+import type { PlayerId, Settings } from "@/game/types";
 import { RooLockup } from "@/components/brand/DataRoo";
 import { Character } from "@/components/cast/Character";
 import { cx, Logo } from "@/components/ui";
@@ -28,6 +29,7 @@ export function Lobby({
   origin,
   live,
   actions,
+  settings,
   onStart,
   onMenu,
   onHowTo,
@@ -38,6 +40,8 @@ export function Lobby({
   origin: string;
   live: boolean;
   actions: HostActions;
+  /** Tonight's show, as the host has just left it. */
+  settings: Settings;
   onStart: () => void;
   onMenu: () => void;
   onHowTo: () => void;
@@ -50,7 +54,8 @@ export function Lobby({
   const watching = view.players.length - players.length;
   const n = players.length;
   const missing = Math.max(0, MIN_PLAYERS - n);
-  const ready = missing === 0;
+  const nothing = roundsOf(settings) === 0;
+  const ready = missing === 0 && !nothing;
   const joinUrl = `${origin}/play/${view.code}`;
   // Everyone stands in one row, however many turn up.
   const place = Math.min(9.4, 60.5 / Math.max(n, 1) - 0.5);
@@ -183,7 +188,7 @@ export function Lobby({
       {/* Settings and start */}
       <div className="flex shrink-0 items-center gap-6">
         <section aria-label="Tonight's show" className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
-          {settingsSummary(view.settings).map((s) => (
+          {settingsSummary(settings).map((s) => (
             <span key={s} className="pill text-[1.25rem]">
               {s}
             </span>
@@ -214,7 +219,7 @@ export function Lobby({
                 )}
               </button>
               <p id="start-reason" className={cx("text-center text-[1.2rem] font-bold", ready ? "text-mint" : "text-paper")} aria-live="polite">
-                {ready ? "Everybody in? Hit it." : `Need ${MIN_PLAYERS} players. ${missing} more to go.`}
+                {ready ? "Everybody in? Hit it." : missing ? `Need ${MIN_PLAYERS} players. ${missing} more to go.` : "Pick at least one game first."}
               </p>
             </>
           ) : (

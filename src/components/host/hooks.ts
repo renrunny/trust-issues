@@ -7,7 +7,8 @@ import { cue as play } from "@/client/show-audio";
 import type { Cue } from "@/client/sound";
 import type { Countdown, Outgoing, SendResult } from "@/client/useRoom";
 import { isInputStep } from "@/game/pacing";
-import type { Beat, ClientView } from "@/game/types";
+import { patchSettings } from "@/game/settings";
+import type { Beat, ClientView, Settings } from "@/game/types";
 
 /* ------------------------------------------------------------------ */
 /* Page                                                                */
@@ -141,6 +142,65 @@ export function useHostActions(send: (action: Outgoing) => Promise<SendResult>):
   );
 
   return { act, busy, toast };
+}
+
+/* ------------------------------------------------------------------ */
+/* Tonight's show                                                      */
+/* ------------------------------------------------------------------ */
+
+export interface ShowSettings {
+  /** The settings as the host has just left them, whether or not the server has heard yet. */
+  settings: Settings;
+  change: (patch: Partial<Settings>) => void;
+  /** Sends whatever is still waiting. False if the server would not have it. */
+  settle: () => Promise<boolean>;
+}
+
+/** Long enough to gather up ten taps on "+", short enough not to notice. */
+const SETTINGS_WAIT_MS = 250;
+
+/**
+ * The settings of the show, for a screen that changes them. A tap shows at
+ * once, and quick taps travel together, so counting to ten isn't held up by
+ * ten trips to the server.
+ */
+export function useShowSettings(server: Settings, act: HostActions["act"]): ShowSettings {
+  const [draft, setDraft] = useState<Settings | null>(null);
+  const draftRef = useRef<Settings | null>(null);
+  const sending = useRef<Promise<boolean> | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const keep = (next: Settings | null) => {
+    draftRef.current = next;
+    setDraft(next);
+  };
+
+  const settle = (): Promise<boolean> => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    sending.current ??= (async () => {
+      let ok = true;
+      // Round again for anything that changed while the last lot was on its way.
+      while (ok && draftRef.current) {
+        const sent = draftRef.current;
+        const res = await act({ type: "settings", patch: sent }, "show");
+        ok = !!res?.ok;
+        // If it was refused, go back to what the server says.
+        if (!ok || draftRef.current === sent) keep(null);
+      }
+      sending.current = null;
+      return ok;
+    })();
+    return sending.current;
+  };
+
+  const change = (patch: Partial<Settings>) => {
+    keep(patchSettings(draftRef.current ?? server, patch));
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => void settle(), SETTINGS_WAIT_MS);
+  };
+
+  return { settings: draft ?? server, change, settle };
 }
 
 /* ------------------------------------------------------------------ */

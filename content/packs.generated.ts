@@ -7,14 +7,19 @@ import pack4 from "./packs/facts-a.json";
 import pack5 from "./packs/facts-b.json";
 import pack6 from "./packs/facts-c.json";
 import pack7 from "./packs/facts-d.json";
-import pack8 from "./packs/party-prompts-b.json";
-import pack9 from "./packs/party-prompts.json";
-import pack10 from "./packs/read-b.json";
-import pack11 from "./packs/sorting-b.json";
-import pack12 from "./packs/sorting.json";
-import pack13 from "./packs/trivia-a.json";
-import pack14 from "./packs/trivia-b.json";
-import pack15 from "./packs/trivia-c.json";
+import pack8 from "./packs/kids-facts-a.json";
+import pack9 from "./packs/kids-facts-b.json";
+import pack10 from "./packs/kids-piles-and-boxes.json";
+import pack11 from "./packs/kids-prompts.json";
+import pack12 from "./packs/kids-trivia.json";
+import pack13 from "./packs/party-prompts-b.json";
+import pack14 from "./packs/party-prompts.json";
+import pack15 from "./packs/read-b.json";
+import pack16 from "./packs/sorting-b.json";
+import pack17 from "./packs/sorting.json";
+import pack18 from "./packs/trivia-a.json";
+import pack19 from "./packs/trivia-b.json";
+import pack20 from "./packs/trivia-c.json";
 
 export const PACKS: { file: string; data: unknown }[] = [
   { file: "boxes.json", data: pack0 },
@@ -25,12 +30,17 @@ export const PACKS: { file: string; data: unknown }[] = [
   { file: "facts-b.json", data: pack5 },
   { file: "facts-c.json", data: pack6 },
   { file: "facts-d.json", data: pack7 },
-  { file: "party-prompts-b.json", data: pack8 },
-  { file: "party-prompts.json", data: pack9 },
-  { file: "read-b.json", data: pack10 },
-  { file: "sorting-b.json", data: pack11 },
-  { file: "sorting.json", data: pack12 },
-  { file: "trivia-a.json", data: pack13 },
-  { file: "trivia-b.json", data: pack14 },
-  { file: "trivia-c.json", data: pack15 },
+  { file: "kids-facts-a.json", data: pack8 },
+  { file: "kids-facts-b.json", data: pack9 },
+  { file: "kids-piles-and-boxes.json", data: pack10 },
+  { file: "kids-prompts.json", data: pack11 },
+  { file: "kids-trivia.json", data: pack12 },
+  { file: "party-prompts-b.json", data: pack13 },
+  { file: "party-prompts.json", data: pack14 },
+  { file: "read-b.json", data: pack15 },
+  { file: "sorting-b.json", data: pack16 },
+  { file: "sorting.json", data: pack17 },
+  { file: "trivia-a.json", data: pack18 },
+  { file: "trivia-b.json", data: pack19 },
+  { file: "trivia-c.json", data: pack20 },
 ];

@@ -1,0 +1,740 @@
+{
+  "pack": {
+    "id": "kids-trivia",
+    "name": "Kids' trivia",
+    "description": "Multiple-choice questions for a mixed family with kids from about 5.",
+    "ages": "kids"
+  },
+  "trivia": [
+    {
+      "id": "kt-tadpole",
+      "category": "Baby Animals",
+      "question": "What does a tadpole turn into when it grows up?",
+      "options": ["🦆 A duck", "🐟 A fish", "🐍 A snake", "🐸 A frog"],
+      "answer": 3,
+      "note": "First it grows legs, and then it loses its tail.",
+      "source": "https://www.natgeokids.com/ie/?p=171823"
+    },
+    {
+      "id": "kt-bear-cub",
+      "category": "Baby Animals",
+      "question": "Which animal has a baby called a cub?",
+      "options": ["🐔 A chicken", "🐑 A sheep", "🐻 A bear", "🐴 A horse"],
+      "answer": 2,
+      "note": "Baby lions and baby tigers are called cubs too."
+    },
+    {
+      "id": "kt-goat-kid",
+      "category": "Baby Animals",
+      "question": "Which farm animal has a baby called a kid?",
+      "options": ["🐐 A goat", "🦆 A duck", "🐮 A cow", "🐷 A pig"],
+      "answer": 0,
+      "note": "So if somebody calls you a kid, just say 'meh'."
+    },
+    {
+      "id": "kt-hedgehog-hoglet",
+      "category": "Baby Animals",
+      "question": "What is a baby hedgehog called?",
+      "options": ["A hedgepup", "A spikelet", "A pricklet", "A hoglet"],
+      "answer": 3,
+      "note": "Its spines are tucked under its skin when it's born. They poke out soon after.",
+      "source": "https://www.britishhedgehogs.org.uk/?p=1276"
+    },
+    {
+      "id": "kt-tallest-animal",
+      "category": "Wild Animals",
+      "question": "Which is the tallest animal in the world?",
+      "options": ["🦒 A giraffe", "🐫 A camel", "🐘 An elephant", "🐻 A bear"],
+      "answer": 0,
+      "note": "A baby giraffe is about six feet tall on the day it is born.",
+      "source": "https://kids.nationalgeographic.com/animals/mammals/facts/giraffe"
+    },
+    {
+      "id": "kt-panda-food",
+      "category": "Wild Animals",
+      "question": "What does a giant panda eat almost all day long?",
+      "options": ["🍯 Honey", "🍌 Bananas", "🐟 Fish", "🎋 Bamboo"],
+      "answer": 3,
+      "note": "It can spend twelve hours a day eating. That's one very long lunch.",
+      "source": "https://www.nationalzoo.si.edu/animals/news/keep-national-zoos-pandas-satisfied-staff-prepare-endless-supply-bamboo"
+    },
+    {
+      "id": "kt-rhino-horn",
+      "category": "Wild Animals",
+      "question": "A rhino's horn is made of the same stuff as which part of you?",
+      "options": ["Your belly button", "Your teeth", "Your fingernails", "Your bones"],
+      "answer": 2,
+      "note": "The stuff is called keratin, and your hair is made of it too.",
+      "source": "https://www.savetherhino.org/our-work/protecting-rhinos/what-is-rhino-horn-made-of"
+    },
+    {
+      "id": "kt-polar-bear-penguin",
+      "category": "Wild Animals",
+      "question": "Which animal will a wild polar bear never meet?",
+      "options": ["🐧 A penguin", "🦭 A seal", "🐋 A whale", "🐟 A fish"],
+      "answer": 0,
+      "note": "Polar bears live at the top of the world. Nearly all wild penguins live in the bottom half.",
+      "source": "https://www.audubon.org/news/10-fun-facts-about-penguins"
+    },
+    {
+      "id": "kt-trex-arms",
+      "category": "Dinosaurs",
+      "question": "Which dinosaur had a giant head and teeny tiny arms?",
+      "options": ["Brachiosaurus", "Stegosaurus", "Triceratops", "T. rex"],
+      "answer": 3,
+      "note": "Those little arms were strong, but too short to help with eating. Or with tying shoes.",
+      "source": "https://si.edu/es/newsdesk/factsheets/tyrannosaurus-rex"
+    },
+    {
+      "id": "kt-three-horns",
+      "category": "Dinosaurs",
+      "question": "Which dinosaur had three horns on its face?",
+      "options": ["T. rex", "Velociraptor", "Diplodocus", "Triceratops"],
+      "answer": 3,
+      "note": "Its name even means 'three-horned face'.",
+      "source": "https://kids.nationalgeographic.com/animals/prehistoric/facts/triceratops"
+    },
+    {
+      "id": "kt-velociraptor-size",
+      "category": "Dinosaurs",
+      "question": "A real Velociraptor was about as big as which of these?",
+      "options": ["🐘 An elephant", "🐭 A mouse", "🦃 A turkey", "🚌 A bus"],
+      "answer": 2,
+      "note": "It had feathers too. The movies forgot to mention that.",
+      "source": "https://www.nhm.ac.uk/discover/velociraptor-facts.html"
+    },
+    {
+      "id": "kt-birds-dinosaurs",
+      "category": "Dinosaurs",
+      "question": "Scientists say that some dinosaurs are still alive today. Which animals are they?",
+      "options": ["🦎 Lizards", "🐦 Birds", "🐊 Crocodiles", "🐢 Turtles"],
+      "answer": 1,
+      "note": "So every chicken nugget is a dinosaur nugget.",
+      "source": "https://www.amnh.org/explore/videos/dinosaurs-and-fossils/are-any-dinosaurs-still-alive-today"
+    },
+    {
+      "id": "kt-three-pigs-house",
+      "category": "Fairy Tales",
+      "question": "In 'The Three Little Pigs', which house was too strong for the wolf to blow down?",
+      "options": ["🪵 The stick house", "🌾 The straw house", "🍬 The candy house", "🧱 The brick house"],
+      "answer": 3,
+      "note": "He huffed, he puffed, and then he needed a little sit-down.",
+      "source": "https://gutenberg.org/cache/epub/18155/pg18155-images.html"
+    },
+    {
+      "id": "kt-jack-cow",
+      "category": "Fairy Tales",
+      "question": "In 'Jack and the Beanstalk', what did Jack trade for the magic beans?",
+      "options": ["🐮 A cow", "🎩 His hat", "🐔 A hen", "👢 His boots"],
+      "answer": 0,
+      "note": "His mother was not pleased.",
+      "source": "https://americanliterature.com/childrens-stories/jack-and-the-beanstalk"
+    },
+    {
+      "id": "kt-pinocchio-nose",
+      "category": "Fairy Tales",
+      "question": "What happens to Pinocchio when he tells a lie?",
+      "options": ["👅 His tongue turns blue", "👂 His ears wiggle", "🦶 His feet shrink", "👃 His nose grows"],
+      "answer": 3,
+      "note": "Lucky for you, that doesn't happen in this game."
+    },
+    {
+      "id": "kt-princess-pea",
+      "category": "Fairy Tales",
+      "question": "In 'The Princess and the Pea', where was the pea hidden?",
+      "options": ["In a golden shoe", "Under a pile of mattresses", "Up the prince's nose", "In a bowl of soup"],
+      "answer": 1,
+      "note": "There were twenty mattresses on top of it, and she still slept badly.",
+      "source": "https://andersen.sdu.dk/vaerk/hersholt/ThePrincessOnThePea.html"
+    },
+    {
+      "id": "kt-closest-moon",
+      "category": "Outer Space",
+      "question": "Which of these is closest to Earth?",
+      "options": ["⭐ The North Star", "☀️ The Sun", "🌙 The Moon", "🪐 Saturn"],
+      "answer": 2,
+      "note": "The first astronauts who flew there needed about three days."
+    },
+    {
+      "id": "kt-sun-star",
+      "category": "Outer Space",
+      "question": "What is the Sun?",
+      "options": ["A planet", "A moon", "A star", "A giant lamp"],
+      "answer": 2,
+      "note": "It's so big that a million Earths could fit inside.",
+      "source": "https://science.nasa.gov/sun/facts"
+    },
+    {
+      "id": "kt-space-sleeping-bag",
+      "category": "Outer Space",
+      "question": "On the space station, why do astronauts tie their sleeping bags to the wall?",
+      "options": ["Because the floor is lava", "So they don't float away", "To hide from aliens", "Because the floor is too cold"],
+      "answer": 1,
+      "note": "There's no up or down in space, so you can sleep on the wall.",
+      "source": "https://iss.jaxa.jp/kids/en/life/05.html"
+    },
+    {
+      "id": "kt-constellation",
+      "category": "Outer Space",
+      "question": "What do you call a group of stars that makes a picture in the sky?",
+      "options": ["A constellation", "A vacation", "A constipation", "A sky puzzle"],
+      "answer": 0,
+      "note": "There are 88 official ones, and one of them is a giraffe.",
+      "source": "https://noirlab.edu/public/education/constellations/camelopardalis"
+    },
+    {
+      "id": "kt-bees-honey",
+      "category": "Bugs",
+      "question": "What do honeybees make in their hive?",
+      "options": ["🥜 Peanut butter", "🧀 Cheese", "🍯 Honey", "🍫 Chocolate"],
+      "answer": 2,
+      "note": "One bee makes much less than a teaspoon of it in her whole life.",
+      "source": "https://www.in.gov/dnr/kids/animals/insects/honeybees"
+    },
+    {
+      "id": "kt-firefly-glow",
+      "category": "Bugs",
+      "question": "Which bug can make its own bottom light up?",
+      "options": ["A butterfly", "A firefly", "A grasshopper", "A dragonfly"],
+      "answer": 1,
+      "note": "It isn't really a fly. It's a beetle with a built-in night light.",
+      "source": "https://kids.nationalgeographic.com/animals/invertebrates/facts/firefly"
+    },
+    {
+      "id": "kt-cricket-ears",
+      "category": "Bugs",
+      "question": "Where does a cricket have its ears?",
+      "options": ["On its bottom", "On its wings", "On its front legs", "On its nose"],
+      "answer": 2,
+      "note": "If you had ears there, you would have to roll up your sleeves to listen.",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2999563"
+    },
+    {
+      "id": "kt-spongebob-home",
+      "category": "Cartoons and Movies",
+      "question": "Where does SpongeBob SquarePants live?",
+      "options": ["🐚 In a seashell", "🪨 Under a rock", "🍍 In a pineapple", "🥥 In a coconut"],
+      "answer": 2,
+      "note": "The one who lives under a rock is his best friend, Patrick.",
+      "source": "https://en.wikipedia.org/wiki/SpongeBob_SquarePants"
+    },
+    {
+      "id": "kt-paw-patrol-police",
+      "category": "Cartoons and Movies",
+      "question": "In 'Paw Patrol', which pup is the police dog?",
+      "options": ["Chase", "Rubble", "Skye", "Marshall"],
+      "answer": 0,
+      "note": "Marshall fights fires, Rubble builds things and Skye can fly.",
+      "source": "https://paramountplus.com/shows/paw-patrol/news/1010751/meet-the-characters-from-paw-patrol"
+    },
+    {
+      "id": "kt-bluey-sister",
+      "category": "Cartoons and Movies",
+      "question": "In 'Bluey', what is the name of Bluey's little sister?",
+      "options": ["Muffin", "Coco", "Socks", "Bingo"],
+      "answer": 3,
+      "note": "Muffin and Socks are their cousins.",
+      "source": "https://www.wikiwand.com/en/articles/Bingo_Heeler"
+    },
+    {
+      "id": "kt-blue-yellow",
+      "category": "Colors and Shapes",
+      "question": "What color do you get when you mix blue paint and yellow paint?",
+      "options": ["🟢 Green", "🟣 Purple", "🔴 Red", "🟠 Orange"],
+      "answer": 0,
+      "note": "Mix every color in the box and you get something that looks like mud."
+    },
+    {
+      "id": "kt-rainbow-top",
+      "category": "Colors and Shapes",
+      "question": "Which color is at the very top of a rainbow?",
+      "options": ["🟣 Purple", "🟢 Green", "🔴 Red", "🔵 Blue"],
+      "answer": 2,
+      "note": "Purple is down at the bottom."
+    },
+    {
+      "id": "kt-stop-sign",
+      "category": "Colors and Shapes",
+      "question": "A stop sign has eight sides. What is that shape called?",
+      "options": ["A triangle", "An octagon", "A hexagon", "A stopagon"],
+      "answer": 1,
+      "note": "'Octo' means eight. An octopus has eight arms."
+    },
+    {
+      "id": "kt-crab-walk",
+      "category": "Ocean Animals",
+      "question": "How do most crabs walk?",
+      "options": ["Sideways", "In circles", "On their heads", "Backward"],
+      "answer": 0,
+      "note": "They have done it that way since the time of the dinosaurs.",
+      "source": "https://utmsi.utexas.edu/science-and-the-sea/print-article/why-crabs-scuttle-sideways/"
+    },
+    {
+      "id": "kt-starfish-brain",
+      "category": "Ocean Animals",
+      "question": "Which of these does a starfish not have?",
+      "options": ["A mouth", "A brain", "Arms", "A stomach"],
+      "answer": 1,
+      "note": "It does just fine without one. And it isn't a fish, either.",
+      "source": "https://ebsco.com/research-starters/zoology/starfish"
+    },
+    {
+      "id": "kt-whale-blowhole",
+      "category": "Ocean Animals",
+      "question": "Where is the hole that a whale breathes through?",
+      "options": ["On its tail", "On its belly", "Under its chin", "On top of its head"],
+      "answer": 3,
+      "note": "It's called a blowhole. That big misty cloud is mostly whale breath.",
+      "source": "https://www.nationalgeographic.com/animals/article/whales-dont-spray-water-from-their-blowholes-and-other-myths-debunked"
+    },
+    {
+      "id": "kt-shark-teeth",
+      "category": "Ocean Animals",
+      "question": "What does a shark keep growing again and again, all its life?",
+      "options": ["👃 New noses", "🦷 New teeth", "👂 New ears", "👀 New eyes"],
+      "answer": 1,
+      "note": "Some sharks go through more than thirty thousand teeth.",
+      "source": "https://www.nausicaa.fr/win-sharks-tooth"
+    },
+    {
+      "id": "kt-cheese-milk",
+      "category": "Food",
+      "question": "What is cheese made from?",
+      "options": ["🥚 Eggs", "🍌 Bananas", "🌽 Corn", "🥛 Milk"],
+      "answer": 3,
+      "note": "Mostly from cows, but goats and sheep help out too."
+    },
+    {
+      "id": "kt-strawberry-seeds",
+      "category": "Food",
+      "question": "Which fruit wears its seeds on the outside?",
+      "options": ["🍉 A watermelon", "🍎 An apple", "🍓 A strawberry", "🍋 A lemon"],
+      "answer": 2,
+      "note": "There are about two hundred on every strawberry. Go ahead and count.",
+      "source": "https://gcrec.ifas.ufl.edu/fruit-crops/strawberries/strawberry-facts"
+    },
+    {
+      "id": "kt-popcorn-water",
+      "category": "Food",
+      "question": "What is hiding inside a popcorn kernel and makes it pop?",
+      "options": ["A tiny bit of water", "A tiny bug with a drum", "A tiny bit of butter", "A tiny bit of sugar"],
+      "answer": 0,
+      "note": "When it gets hot, the water turns to steam and pushes until the shell bursts.",
+      "source": "https://www.nal.usda.gov/exhibits/speccoll/exhibits/show/popcorn/how-does-popcorn-pop-?"
+    },
+    {
+      "id": "kt-cream-butter",
+      "category": "Food",
+      "question": "If you shake a jar of cream for a long, long time, what does it turn into?",
+      "options": ["🧈 Butter", "🥚 An egg", "🍯 Honey", "🍦 Ice cream"],
+      "answer": 0,
+      "note": "You also get very tired arms.",
+      "source": "https://www.scientificamerican.com/article/bring-science-home-shaking-butter/"
+    },
+    {
+      "id": "kt-spanish-hello",
+      "category": "Around the World",
+      "question": "How do you say hello in Spanish?",
+      "options": ["Bonjour", "Hola", "Aloha", "Ciao"],
+      "answer": 1,
+      "note": "The others work too, in France, Italy and Hawaii."
+    },
+    {
+      "id": "kt-pizza-italy",
+      "category": "Around the World",
+      "question": "Which country does pizza come from?",
+      "options": ["Italy", "Norway", "Brazil", "Japan"],
+      "answer": 0,
+      "note": "The city of Naples is extra proud of it."
+    },
+    {
+      "id": "kt-biggest-country",
+      "category": "Around the World",
+      "question": "Which is the biggest country in the world?",
+      "options": ["Russia", "The United States", "China", "Canada"],
+      "answer": 0,
+      "note": "When it's breakfast time on one side, it's dinnertime on the other.",
+      "source": "https://kids.nationalgeographic.com/geography/countries/article/russia"
+    },
+    {
+      "id": "kt-upside-down-six",
+      "category": "Numbers",
+      "question": "Which number looks like a nine when you turn it upside down?",
+      "options": ["4", "6", "7", "8"],
+      "answer": 1,
+      "note": "An eight just stays an eight, even upside down."
+    },
+    {
+      "id": "kt-dog-chicken-legs",
+      "category": "Numbers",
+      "question": "A dog and a chicken go for a walk. How many legs do they have together?",
+      "options": ["4", "6", "8", "10"],
+      "answer": 1,
+      "note": "Four on the dog and two on the chicken. But who is holding the leash?"
+    },
+    {
+      "id": "kt-dozen-eggs",
+      "category": "Numbers",
+      "question": "How many eggs are in a dozen?",
+      "options": ["6", "10", "12", "20"],
+      "answer": 2,
+      "note": "A baker's dozen is thirteen. Always be nice to bakers."
+    },
+    {
+      "id": "kt-fastest-rocket",
+      "category": "Things That Go",
+      "question": "Which of these is the fastest?",
+      "options": ["🏎️ A race car", "🚀 A space rocket", "🚲 A bicycle", "✈️ An airplane"],
+      "answer": 1,
+      "note": "To circle the Earth, it has to go about 17,500 miles an hour."
+    },
+    {
+      "id": "kt-unicycle-wheels",
+      "category": "Things That Go",
+      "question": "How many wheels does a unicycle have?",
+      "options": ["1", "2", "3", "4"],
+      "answer": 0,
+      "note": "You also need good balance and a helmet."
+    },
+    {
+      "id": "kt-port-side",
+      "category": "Things That Go",
+      "question": "On a ship, which side is called 'port'?",
+      "options": ["⬆️ The front", "➡️ The right", "⬅️ The left", "⬇️ The back"],
+      "answer": 2,
+      "note": "Here's a trick: 'port' and 'left' both have four letters.",
+      "source": "https://oceanservice.noaa.gov/facts/port-starboard.html"
+    },
+    {
+      "id": "kt-balloon-animals",
+      "category": "Things That Go",
+      "question": "Who were the first passengers ever to ride in a hot air balloon?",
+      "options": ["A sheep, a duck and a rooster", "A king, a queen and a cook", "A clown and his cat", "Three very brave brothers"],
+      "answer": 0,
+      "note": "It was in France in 1783. The king came to watch, and the trip lasted about eight minutes.",
+      "source": "https://en.chateauversailles.fr/discover/history/key-dates/first-hot-air-balloon-flight"
+    },
+    {
+      "id": "kt-drum-sticks",
+      "category": "Music",
+      "question": "Which instrument do you hit with sticks?",
+      "options": ["🎸 A guitar", "🥁 A drum", "🎺 A trumpet", "🎻 A violin"],
+      "answer": 1,
+      "note": "Pots and wooden spoons work too. Ask a grown-up first."
+    },
+    {
+      "id": "kt-conductor",
+      "category": "Music",
+      "question": "What do you call the person who waves a little stick in front of an orchestra?",
+      "options": ["The conductor", "The captain", "The wizard", "The referee"],
+      "answer": 0,
+      "note": "The stick is called a baton. It makes no sound, but everybody watches it."
+    },
+    {
+      "id": "kt-forte-loud",
+      "category": "Music",
+      "question": "In music, how should you play when you see the word 'forte'?",
+      "options": ["On one leg", "Quietly", "Loudly", "Slowly"],
+      "answer": 2,
+      "note": "It's an Italian word. The one for playing quietly is 'piano'.",
+      "source": "https://merriam-webster.com/dictionary/forte"
+    },
+    {
+      "id": "kt-goalkeeper-hands",
+      "category": "Sports",
+      "question": "In a soccer game, who is allowed to catch the ball with their hands?",
+      "options": ["The tallest player", "The goalkeeper", "The captain", "Anyone who asks nicely"],
+      "answer": 1,
+      "note": "But only near their own goal."
+    },
+    {
+      "id": "kt-home-run",
+      "category": "Sports",
+      "question": "In which sport can you hit a home run?",
+      "options": ["⚽ Soccer", "🏊 Swimming", "🏀 Basketball", "⚾ Baseball"],
+      "answer": 3,
+      "note": "The ball flies away, and you get to jog all the way around."
+    },
+    {
+      "id": "kt-butterfly-stroke",
+      "category": "Sports",
+      "question": "At the Olympics, one kind of swimming race is named after an animal. Which one?",
+      "options": ["🦆 A duck", "🦋 A butterfly", "🐧 A penguin", "🐢 A turtle"],
+      "answer": 1,
+      "note": "Both arms fly forward at the same time. Sadly, there's no Olympic race for the doggy paddle.",
+      "source": "https://www.nbcolympics.com/news/swimming-101-four-strokes"
+    },
+    {
+      "id": "kt-karate-belt",
+      "category": "Sports",
+      "question": "What color belt does a beginner wear in karate?",
+      "options": ["⚪ White", "🟤 Brown", "⚫ Black", "🟢 Green"],
+      "answer": 0,
+      "note": "The famous black belt takes years of practice."
+    },
+    {
+      "id": "kt-cow-moon",
+      "category": "Nursery Rhymes",
+      "question": "In 'Hey Diddle Diddle', who jumped over the moon?",
+      "options": ["🐱 The cat", "🐶 The little dog", "🐮 The cow", "🥄 The spoon"],
+      "answer": 2,
+      "note": "The cat had a fiddle, and the spoon ran away with the dish."
+    },
+    {
+      "id": "kt-hickory-mouse",
+      "category": "Nursery Rhymes",
+      "question": "In 'Hickory Dickory Dock', who ran up the clock?",
+      "options": ["🕷️ A spider", "🐒 A monkey", "🐭 A mouse", "🐱 A cat"],
+      "answer": 2,
+      "note": "Then the clock struck one, and it ran right back down."
+    },
+    {
+      "id": "kt-mother-hubbard",
+      "category": "Nursery Rhymes",
+      "question": "When Old Mother Hubbard went to her cupboard, what did she find?",
+      "options": ["A big bone", "A mouse", "A birthday cake", "Nothing at all"],
+      "answer": 3,
+      "note": "She was looking for a bone for her dog. He was not impressed.",
+      "source": "https://poetry4kids.com/classics/old-mother-hubbard/"
+    },
+    {
+      "id": "kt-taste-buds",
+      "category": "My Body",
+      "question": "Which part of you is covered in taste buds?",
+      "options": ["👂 Your ears", "🦶 Your feet", "👅 Your tongue", "👀 Your eyes"],
+      "answer": 2,
+      "note": "You were born with about ten thousand of them.",
+      "source": "https://kidshealth.org/RadyChildrens/en/kids/taste-buds.html"
+    },
+    {
+      "id": "kt-lungs-air",
+      "category": "My Body",
+      "question": "What fills up with air when you take a big breath?",
+      "options": ["Your legs", "Your knees", "Your ears", "Your lungs"],
+      "answer": 3,
+      "note": "You have two of them. The left one has a little dent to make room for your heart.",
+      "source": "https://my.clevelandclinic.org/health/body/8960-lungs"
+    },
+    {
+      "id": "kt-baby-bones",
+      "category": "My Body",
+      "question": "Who has the most bones?",
+      "options": ["🧒 A big kid", "👵 A grandma", "👶 A new baby", "🧑 A grown-up"],
+      "answer": 2,
+      "note": "A new baby has almost three hundred. Then some of them grow together.",
+      "source": "https://health.clevelandclinic.org/how-many-bones-does-a-baby-have"
+    },
+    {
+      "id": "kt-heart-fist",
+      "category": "My Body",
+      "question": "About how big is a kid's heart?",
+      "options": ["✊ Like the kid's fist", "🍉 Like a watermelon", "🏀 Like a basketball", "🐜 Like an ant"],
+      "answer": 0,
+      "note": "It beats about one hundred thousand times a day, even when you're doing nothing.",
+      "source": "https://health.clevelandclinic.org/facts-about-the-heart"
+    },
+    {
+      "id": "kt-rainbow-rain",
+      "category": "Weather",
+      "question": "The sun is shining. What else do you need to see a rainbow?",
+      "options": ["🌬️ Wind", "🌧️ Rain", "🌙 The Moon", "❄️ Snow"],
+      "answer": 1,
+      "note": "Stand with the sun behind you and look toward the rain."
+    },
+    {
+      "id": "kt-fog-cloud",
+      "category": "Weather",
+      "question": "What is fog, really?",
+      "options": ["A dragon's breath", "A cloud on the ground", "Dust from the road", "Smoke from far away"],
+      "answer": 1,
+      "note": "So if you have ever walked through fog, you have walked through a cloud.",
+      "source": "https://education.nationalgeographic.org/resource/fog"
+    },
+    {
+      "id": "kt-snowflake-arms",
+      "category": "Weather",
+      "question": "How many arms does a snowflake usually have?",
+      "options": ["2", "4", "6", "10"],
+      "answer": 2,
+      "note": "Catch one on a dark mitten and count, fast.",
+      "source": "https://gpm.nasa.gov/resources/videos/getting-flake-y-why-all-snowflakes-have-six-sides"
+    },
+    {
+      "id": "kt-hungry-caterpillar",
+      "category": "Storybooks",
+      "question": "What does the Very Hungry Caterpillar eat on Monday?",
+      "options": ["🍓 One strawberry", "🍊 One orange", "🧁 One cupcake", "🍎 One apple"],
+      "answer": 3,
+      "note": "By Saturday he has cake, a pickle, a sausage and a very sore tummy.",
+      "source": "https://en.wikipedia.org/wiki/The_Very_Hungry_Caterpillar"
+    },
+    {
+      "id": "kt-cat-in-the-hat",
+      "category": "Storybooks",
+      "question": "What does the Cat in the Hat's hat look like?",
+      "options": ["It is green with a feather", "It is black and pointy", "It has blue and yellow stars", "It has red and white stripes"],
+      "answer": 3,
+      "note": "He also has a red bow tie and no manners at all.",
+      "source": "https://seuss.fandom.com/wiki/The_Cat_in_the_Hat"
+    },
+    {
+      "id": "kt-peter-pan-home",
+      "category": "Storybooks",
+      "question": "Where does Peter Pan live?",
+      "options": ["Candy Land", "Wonderland", "Neverland", "Narnia"],
+      "answer": 2,
+      "note": "Peter never wants to grow up. Maybe he heard about doing the dishes.",
+      "source": "https://en.wikipedia.org/wiki/Neverland"
+    },
+    {
+      "id": "kt-hedwig-owl",
+      "category": "Storybooks",
+      "question": "In the Harry Potter stories, what kind of animal is Hedwig?",
+      "options": ["🦉 An owl", "🐱 A cat", "🐸 A frog", "🐀 A rat"],
+      "answer": 0,
+      "note": "She is as white as snow, and she brings Harry his mail.",
+      "source": "https://www.harrypotter.com/fact-file/characters-and-pets/hedwig"
+    },
+    {
+      "id": "kt-spider-man-webs",
+      "category": "Superheroes",
+      "question": "What does Spider-Man shoot from his wrists?",
+      "options": ["💦 Water", "🕸️ Webs", "🍝 Spaghetti", "🔥 Fire"],
+      "answer": 1,
+      "note": "Great for swinging through the city. Terrible to clean up."
+    },
+    {
+      "id": "kt-batman-robin",
+      "category": "Superheroes",
+      "question": "Batman has a helper whose name is also a bird. Who is it?",
+      "options": ["Big Bird", "The Penguin", "Falcon", "Robin"],
+      "answer": 3,
+      "note": "The Penguin is one of the bad guys. Big Bird is busy on Sesame Street."
+    },
+    {
+      "id": "kt-wonder-woman-lasso",
+      "category": "Superheroes",
+      "question": "What does Wonder Woman use to make people tell the truth?",
+      "options": ["A truth cookie", "A magic mirror", "A golden lasso", "A very loud whistle"],
+      "answer": 2,
+      "note": "It would completely ruin this game.",
+      "source": "https://en.wikipedia.org/wiki/Lasso_of_Truth"
+    },
+    {
+      "id": "kt-trick-or-treat",
+      "category": "Holidays",
+      "question": "What do children shout at the door on Halloween?",
+      "options": ["Ready or not!", "Abracadabra!", "Is dinner ready?", "Trick or treat!"],
+      "answer": 3,
+      "note": "In Scotland, children often tell a joke or sing a song to get their candy.",
+      "source": "https://blog.nrscotland.gov.uk/2020/10/31/out-guising"
+    },
+    {
+      "id": "kt-dreidel-spin",
+      "category": "Holidays",
+      "question": "What do you do with a dreidel at Hanukkah?",
+      "options": ["You eat it", "You wear it as a hat", "You hang it on the door", "You spin it"],
+      "answer": 3,
+      "note": "It's a little top with four sides and a Hebrew letter on each one.",
+      "source": "https://www.myjewishlearning.com/article/dreidel/"
+    },
+    {
+      "id": "kt-groundhog-shadow",
+      "category": "Holidays",
+      "question": "On the second of February, which animal gets to tell us if winter will go on?",
+      "options": ["A groundhog", "A rabbit", "A bear", "A squirrel"],
+      "answer": 0,
+      "note": "People say that if it sees its shadow, there will be six more weeks of winter.",
+      "source": "https://www.loc.gov/everyday-mysteries/meteorology-climatology/item/groundhog-shadow"
+    },
+    {
+      "id": "kt-cactus-spines",
+      "category": "Plants",
+      "question": "Which plant is covered in sharp spines?",
+      "options": ["🍀 A clover", "🌵 A cactus", "🌻 A sunflower", "🌷 A tulip"],
+      "answer": 1,
+      "note": "It keeps water inside, and the spines tell thirsty animals to stay away.",
+      "source": "https://www.livescience.com/4188-cacti-survive-surprising-strategies-quench-thirst.html"
+    },
+    {
+      "id": "kt-acorn-oak",
+      "category": "Plants",
+      "question": "Which little thing can grow into a giant oak tree?",
+      "options": ["A pebble", "A pine cone", "A jelly bean", "An acorn"],
+      "answer": 3,
+      "note": "Squirrels bury acorns and lose lots of them, so they plant trees by accident.",
+      "source": "https://ssec.si.edu/stemvisions-blog/why-do-squirrels-bury-nuts-and-other-mysteries"
+    },
+    {
+      "id": "kt-tree-rings",
+      "category": "Plants",
+      "question": "You find a big tree stump. How can you tell how old the tree was?",
+      "options": ["Count the roots", "Count the rings in the wood", "Ask a squirrel", "Smell it"],
+      "answer": 1,
+      "note": "A tree adds about one new ring every year.",
+      "source": "https://dnr.state.mn.us/forestry/education/foresttreasures/readtherings.html"
+    },
+    {
+      "id": "kt-dung-beetle",
+      "category": "Gross Stuff",
+      "question": "What does a dung beetle roll into a ball?",
+      "options": ["💩 Poop", "🧀 Cheese", "❄️ Snow", "🍪 Cookie dough"],
+      "answer": 0,
+      "note": "It saves the ball for later, as a snack or as a place to lay its eggs.",
+      "source": "https://kids.nationalgeographic.com/animals/invertebrates/facts/dung-beetle"
+    },
+    {
+      "id": "kt-skunk-spray",
+      "category": "Gross Stuff",
+      "question": "What does a skunk do when it's really scared?",
+      "options": ["It calls its lawyer", "It changes color", "It sprays something stinky", "It rolls into a ball"],
+      "answer": 2,
+      "note": "First it stamps its feet to warn you. If you see that, leave.",
+      "source": "https://kids.nationalgeographic.com/animals/mammals/skunk/"
+    },
+    {
+      "id": "kt-snail-slime",
+      "category": "Gross Stuff",
+      "question": "What does a snail leave behind when it crawls along?",
+      "options": ["A trail of slime", "One tiny shoe", "A trail of crumbs", "Tiny footprints"],
+      "answer": 0,
+      "note": "The slime helps it slide along, and even stick to a wall.",
+      "source": "https://wonderopolis.org/wonder/why-do-snails-leave-slime-trails"
+    },
+    {
+      "id": "kt-snot-job",
+      "category": "Gross Stuff",
+      "question": "What important job does snot do in your nose?",
+      "options": ["It feeds your brain", "It catches dust and germs", "It helps you whistle", "It glues your nose on"],
+      "answer": 1,
+      "note": "Your body makes more than a quart of slimy stuff every day, and you swallow most of it. Yum.",
+      "source": "https://www.scientificamerican.com/article/colds-bring-lots-of-snot-but-just-how-much"
+    },
+    {
+      "id": "kt-sonic-color",
+      "category": "Video Games",
+      "question": "What color is Sonic the Hedgehog?",
+      "options": ["🟣 Purple", "🔴 Red", "🟢 Green", "🔵 Blue"],
+      "answer": 3,
+      "note": "Real hedgehogs are brown, and they are in much less of a hurry."
+    },
+    {
+      "id": "kt-minecraft-wolf",
+      "category": "Video Games",
+      "question": "In 'Minecraft', what do you give a wolf to make it your pet?",
+      "options": ["🎂 A cake", "🥕 A carrot", "🐟 A fish", "🦴 A bone"],
+      "answer": 3,
+      "note": "You may need more than one. Then it follows you everywhere.",
+      "source": "https://www.sportskeeda.com/minecraft/how-to-tame-wolf-in-minecraft"
+    },
+    {
+      "id": "kt-yoshi",
+      "category": "Video Games",
+      "question": "In the Mario games, who is the friendly green dinosaur?",
+      "options": ["Luigi", "Yoshi", "Toad", "Bowser"],
+      "answer": 1,
+      "note": "He has a very long tongue, and he will eat almost anything.",
+      "source": "https://www.mariowiki.com/Yoshi_(character)"
+    }
+  ]
+}

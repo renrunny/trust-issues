@@ -120,6 +120,14 @@
     ],
     "intro.gift": ["Presents! [deadpan] Lower your expectations.", "White Lie Elephant. It's the thought that counts. [whispers] The thought was greed."],
 
+    "intro.again": [
+      "Same again. You know how it works now.",
+      "And another one. [mischievously] No excuses this time.",
+      "Again! [deadpan] I'm sure it'll go better.",
+      "One more go. With feeling.",
+      "Round again. Learn anything last time?"
+    ],
+
     "fib.pick": [
       "One of these is true. The rest are your fault.",
       "Find the real one. [whispers] Trust nobody.",
@@ -185,5 +193,18 @@
     "podium.2": ["Second place. The best of the losers."],
     "winner.many": ["[excited] It's a tie! You'll have to share. [deadpan] Good luck with that."],
     "done": ["That's the show. Trust no one. Get home safe."]
+  },
+
+  "kids": {
+    "intro.sort.first": ["Sort Yourself Out. Two piles, sixteen things, and not much time. Right ones pay. Wrong ones cost. [excited] Thumbs ready?"],
+    "intro.sort": ["Two piles, and not much time. Thumbs ready.", "Sort Yourself Out. If only it were that easy."],
+    "intro.trust": ["Trust Fall. Whose brain would you borrow?", "Pick a brain. There are some very good ones in here."],
+    "dilemmaOutcome.bad": ["Ouch. Somebody owes somebody a cookie.", "Oh dear. I'd hide the snacks tonight."],
+    "faceRest": ["And here are all the others."],
+    "doors.empty": ["You all ran. [deadpan] Very, very sensible."],
+    "hide.found": ["[excited] There you are!", "Found you! I could hear you giggling."],
+    "hide.none": ["Every single one of you, found. [mischievously] I blame the giggling."],
+    "places": ["Let's see how everybody did."],
+    "podium.2": ["Second place! So close, you could nearly touch it."]
   }
 }

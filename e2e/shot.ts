@@ -15,9 +15,10 @@
  *   --phone     which seats to photograph: "0", "0,2", "rat" or "none"   (default 0)
  *   --tv        "false" to skip the TV picture
  *   --out       path prefix for the files           (default ./shots/shot)
- *   --length    short | full                        (default full)
+ *   --length    short | full | long                 (default full)
  *   --no-prophecy   skip the prophecy step
  *   --styles    only these games, e.g. "doors,sort"   (default all)
+ *   --settings  any other settings as JSON, e.g. '{"ages":"kids","streak":3}'
  *   --auto      let the show run itself (otherwise it waits, which keeps pictures steady)
  *   --calm      take the pictures with reduced motion
  *   --cast      first character to hand out, e.g. 16   (default 0)
@@ -31,7 +32,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { chromium } from "playwright";
 import { answer, args, Client, drive, hostOf, sessionOf, setupRoom, target, Unreached, type Room } from "./lib";
-import type { ClientView, RoundKind } from "../src/game/types";
+import type { ClientView, RoundKind, Settings } from "../src/game/types";
 
 async function main() {
   const a = args();
@@ -49,10 +50,11 @@ async function main() {
   const tries = Number(a.tries ?? 12);
   for (let i = 0; i < tries && !view; i++) {
     room = await setupRoom(client, players, {
-      length: a.length === "short" ? "short" : "full",
+      length: a.length === "short" || a.length === "long" ? a.length : "full",
       prophecy: a["no-prophecy"] ? false : true,
       auto: a.auto === "true",
       ...(a.styles ? { styles: a.styles.split(",") as RoundKind[] } : {}),
+      ...(a.settings ? (JSON.parse(a.settings) as Partial<Settings>) : {}),
     });
     const first = Number(a.cast ?? 0);
     if (first) for (const [k, seat] of room.seats.entries()) await client.act(room.code, sessionOf(seat), { type: "avatar", index: first + k });

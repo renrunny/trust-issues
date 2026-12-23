@@ -25,10 +25,9 @@ try {
 }
 
 try {
-  const lib = mergePacks([{ file, data }]);
-  console.log(
-    `${file} is valid: ${describeLibrary(lib)}`,
-  );
+  const library = mergePacks([{ file, data }]);
+  const forKids = (data as { pack: { ages?: string } }).pack.ages === "kids";
+  console.log(`${file} is valid: ${describeLibrary(forKids ? library.kids : library.teens)}`);
 } catch (err) {
   if (err instanceof ContentValidationError) {
     console.error(err.message);

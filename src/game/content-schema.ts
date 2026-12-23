@@ -92,6 +92,8 @@ export const PackSchema = z.object({
     id,
     name: short(60),
     description: z.string().optional(),
+    /** Who may be asked these. Left out, it means "teens". */
+    ages: z.enum(["kids", "teens", "all"]).optional(),
   }),
   fib: z.array(FibSchema).optional(),
   polls: z.array(PollSchema).optional(),

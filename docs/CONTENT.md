@@ -17,7 +17,7 @@ A pack is one object with a header and up to ten lists. Leave out any list you d
 
 ```json
 {
-  "pack": { "id": "family", "name": "Our family pack", "description": "Optional." },
+  "pack": { "id": "family", "name": "Our family pack", "description": "Optional.", "ages": "all" },
   "fib": [],
   "trivia": [],
   "polls": [],
@@ -32,6 +32,16 @@ A pack is one object with a header and up to ten lists. Leave out any list you d
 ```
 
 An `id` uses lowercase letters, digits and dashes, and must be unique across **all** packs. A prefix such as `fam-` keeps yours out of the way of the starter pack.
+
+`ages` says who the pack is for. A show only ever draws from packs for the ages chosen in the lobby.
+
+| `ages` | Used in |
+| --- | --- |
+| `"teens"` | Shows for 15 and up. This is what you get if you leave it out. |
+| `"kids"` | Shows for 5 and up. |
+| `"all"` | Both. Handy for family questions that a six-year-old can answer too. |
+
+The packs that come with the game and start with `kids-` are for 5 and up. They keep to words a child knows, answers that can be typed with small thumbs, and facts that are fun for the adults in the room as well.
 
 ## The kinds of question
 

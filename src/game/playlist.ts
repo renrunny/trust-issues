@@ -2,39 +2,25 @@
  * Builds the running order for one game: which games, in which order, at
  * which multiplier, with which questions.
  *
- * To change the shape of the show, edit SHOWS below. The mix inside each act
- * is drawn fresh every time from the games the host has switched on, so two
- * nights in a row never have the same running order.
+ * A show is made of blocks. A block is one game, played once or several times
+ * in a row. Blocks are drawn from the hat, or are exactly the ones the host
+ * asked for, and are shuffled fresh every time, so two nights in a row never
+ * have the same running order. How long a show is lives in settings.ts.
  */
 
-import { FINALE_MULT, MIN_PLAYERS_FOR_RAT, SORT_COUNT } from "./constants";
-import { stylesOf } from "./pacing";
+import { MIN_PLAYERS_FOR_RAT, SORT_COUNT } from "./constants";
+import { howtoKey } from "./pacing";
 import { pickOne, randInt, shuffle, type Rng } from "./rng";
-import type { ContentLibrary, DilemmaKind, PlaylistItem, ReadKind, Round, RoundKind, Settings, SortQ } from "./types";
+import { actsFor, drawsFor, withDefaults } from "./settings";
+import type { ContentLibrary, DilemmaKind, Library, PlaylistItem, ReadKind, Round, RoundKind, Settings, SortQ } from "./types";
 
-interface Act {
-  mult: number;
-  /** Games in this act, not counting the standings break that opens it. */
-  games: number;
-  /** Title of the standings break before this act. */
-  board?: string;
+/** One game, played `rounds` times in a row. */
+export interface Block {
+  kind: RoundKind;
+  rounds: number;
 }
 
-/** The last game of the last act is the finale, and is worth FINALE_MULT. */
-const SHOWS: Record<Settings["length"], Act[]> = {
-  // 18 to 25 minutes when the show runs itself, depending on how fast people answer.
-  full: [
-    { mult: 1, games: 5 },
-    { mult: 2, games: 5, board: "Act Two" },
-    { mult: 3, games: 4, board: "The Final Act" },
-  ],
-  // 8 to 12 minutes.
-  short: [
-    { mult: 1, games: 3 },
-    { mult: 2, games: 3, board: "The Final Act" },
-  ],
-};
-
+const ACT_TITLES = ["", "Act Two", "Act Three"];
 const DILEMMAS: DilemmaKind[] = ["pot", "unique", "rob"];
 const READS: ReadKind[] = ["poll", "who", "scale"];
 
@@ -46,25 +32,26 @@ const NOT_IN_ACT_ONE: readonly RoundKind[] = ["dilemma", "doors"];
 const ENCORES: readonly RoundKind[] = ["fib", "read", "trust", "memo", "face", "doors", "hide", "hot"];
 /** Most boxes of either sort that one round of White Lie Elephant can need. */
 const GIFTS_EACH_WAY = 6;
+/** One Rat for up to this many Fibs, two for twice as many, and so on. */
+const FIBS_PER_RAT = 5;
 
 export class ContentError extends Error {}
 
+/** The signature game closes the show, if it is in it. */
+function closer(kinds: readonly RoundKind[], rng: Rng): RoundKind {
+  return kinds.includes("fib") ? "fib" : pickOne(kinds, rng);
+}
+
 /**
- * Which game goes in which slot. Exported for the tests.
+ * The blocks of a show that draws its own games, the last one being the finale.
  *
  * `lastPlayed` says when each game last came up, so that a short show, which
  * only has room for some of them, brings the ones that have waited longest.
  */
-export function runningOrder(
-  styles: readonly RoundKind[],
-  acts: readonly { games: number }[],
-  rng: Rng,
-  lastPlayed: (kind: RoundKind) => number = () => 0,
-): RoundKind[] {
-  const total = acts.reduce((n, a) => n + a.games, 0);
-  // The signature game closes the show, if it is switched on.
-  const finale = styles.includes("fib") ? "fib" : pickOne(styles, rng);
-  const need = total - 1;
+function drawBlocks(settings: Settings, rng: Rng, lastPlayed: (kind: RoundKind) => number): Block[] {
+  const { styles, streak } = settings;
+  const finale = closer(styles, rng);
+  const need = drawsFor(settings.length, streak) - 1;
 
   // Everyone gets a turn before anyone gets two. When there are more games than
   // slots, the finale's own game sits out first, because it is coming anyway.
@@ -73,21 +60,116 @@ export function runningOrder(
   const encores = shuffle(ENCORES.filter((k) => styles.includes(k)), rng);
   for (const k of encores) if (bag.length < need) bag.push(k);
   while (bag.length < need) bag.push(...shuffle(styles, rng));
-  const chosen = bag.slice(0, need);
+  return [...bag.slice(0, need), finale].map((kind) => ({ kind, rounds: streak }));
+}
 
-  const faults = (order: readonly RoundKind[]): number => {
-    let n = OPENERS.includes(order[0]) ? 0 : 3;
-    const full = [...order, finale];
-    for (let i = 1; i < full.length; i++) if (full[i] === full[i - 1]) n += 2;
-    for (let i = 0; i < acts[0].games && i < order.length; i++) if (NOT_IN_ACT_ONE.includes(order[i])) n += 3;
-    return n;
+/** The blocks of a show the host put together, the last one being the finale. Every round asked for is in there. */
+function pickedBlocks(settings: Settings, rng: Rng): Block[] {
+  const kinds = Object.keys(settings.amounts) as RoundKind[];
+  if (!kinds.length) throw new ContentError("Pick at least one game first.");
+  const finale = closer(kinds, rng);
+  const blocks = kinds.flatMap((kind) => {
+    const out: Block[] = [];
+    // Ten rounds, three at a time, is three, three, three and one.
+    for (let left = settings.amounts[kind]!; left > 0; left -= settings.streak) out.push({ kind, rounds: Math.min(left, settings.streak) });
+    return out;
+  });
+  const last = blocks.findIndex((b) => b.kind === finale);
+  return [...blocks.slice(0, last), ...blocks.slice(last + 1), blocks[last]];
+}
+
+/** How many times running each game may come up. Once, unless there is far more of it than of everything else. */
+type Limits = Partial<Record<RoundKind, number>>;
+
+/**
+ * Whether `counts` can still be laid out before `prev` (which has come up
+ * `run` times in a row already) with every game inside its limit. Says which
+ * game there is too much of, or null if it all fits.
+ */
+function tooMuch(counts: ReadonlyMap<RoundKind, number>, prev: RoundKind, run: number, limits: Limits): RoundKind | null {
+  const most = (kind: RoundKind) => limits[kind] ?? 1;
+  if (run > most(prev)) return prev;
+  let total = 0;
+  for (const n of counts.values()) total += n;
+  for (const [kind, n] of counts) {
+    // One stretch of it fits between any two others, and one more at the front.
+    if (n > most(kind) * (total - n + 1) - (kind === prev ? run : 0)) return kind;
+  }
+  return null;
+}
+
+/**
+ * Shuffles games so that they are spread as evenly as the numbers allow: the
+ * same one twice in a row only happens when there are too few others to go in
+ * between. `finale` is already on its way and comes after everything else.
+ */
+export function spread(kinds: readonly RoundKind[], finale: RoundKind, rng: Rng): RoundKind[] {
+  const counts = new Map<RoundKind, number>();
+  for (const k of kinds) counts.set(k, (counts.get(k) ?? 0) + 1);
+  const limits: Limits = {};
+  for (let k = tooMuch(counts, finale, 1, limits); k; k = tooMuch(counts, finale, 1, limits)) limits[k] = (limits[k] ?? 1) + 1;
+
+  // Laid out from the back, so that the finale counts as a neighbour too.
+  const order: RoundKind[] = [];
+  let prev = finale;
+  let run = 1;
+  while (order.length < kinds.length) {
+    const open: RoundKind[] = [];
+    for (const [k, n] of counts) {
+      if (!n) continue;
+      counts.set(k, n - 1);
+      // As many tickets as there are rounds of it left, as if drawn from a bag.
+      if (!tooMuch(counts, k, k === prev ? run + 1 : 1, limits)) for (let i = 0; i < n; i++) open.push(k);
+      counts.set(k, n);
+    }
+    const next = pickOne(open, rng);
+    counts.set(next, counts.get(next)! - 1);
+    run = next === prev ? run + 1 : 1;
+    prev = next;
+    order.push(next);
+  }
+  return order.reverse();
+}
+
+/** Cuts a show into acts of about the same size, never in the middle of a block. */
+function cutActs(blocks: readonly Block[]): Block[][] {
+  const total = blocks.reduce((n, b) => n + b.rounds, 0);
+  const acts = actsFor(total, blocks.length);
+  const out: Block[][] = [[]];
+  let sum = 0;
+  blocks.forEach((block, i) => {
+    const act = out.length;
+    const enough = act < acts && sum >= (total * act) / acts;
+    // Every act still to come needs at least one block.
+    const mustCut = act < acts && blocks.length - i === acts - act;
+    if (out[act - 1].length && (enough || mustCut)) out.push([]);
+    out[out.length - 1].push(block);
+    sum += block.rounds;
+  });
+  return out;
+}
+
+/** Which games are played in which act, in order. Exported for the tests. */
+export function planShow(settings: Settings, rng: Rng, lastPlayed: (kind: RoundKind) => number = () => 0): Block[][] {
+  const blocks = settings.mode === "pick" ? pickedBlocks(settings, rng) : drawBlocks(settings, rng, lastPlayed);
+  const finale = blocks[blocks.length - 1];
+  const rest = blocks.slice(0, -1);
+
+  const deal = (): Block[][] => {
+    // The order first, then whose turn it is to be a short block.
+    const stock = new Map<RoundKind, Block[]>();
+    for (const b of shuffle(rest, rng)) stock.set(b.kind, [...(stock.get(b.kind) ?? []), b]);
+    return cutActs([...spread(rest.map((b) => b.kind), finale.kind, rng).map((kind) => stock.get(kind)!.pop()!), finale]);
   };
-  let best = shuffle(chosen, rng);
-  for (let tries = 0; tries < 300 && faults(best) > 0; tries++) {
-    const next = shuffle(chosen, rng);
+  const faults = (acts: Block[][]): number =>
+    (OPENERS.includes(acts[0][0].kind) ? 0 : 3) + (acts.length > 1 ? 3 * acts[0].filter((b) => NOT_IN_ACT_ONE.includes(b.kind)).length : 0);
+
+  let best = deal();
+  for (let tries = 0; tries < 200 && faults(best) > 0; tries++) {
+    const next = deal();
     if (faults(next) < faults(best)) best = next;
   }
-  return [...best, finale];
+  return best;
 }
 
 /** Cuts a deck down to one round's worth, with a fair share of both piles, in a random order. */
@@ -102,20 +184,25 @@ export function dealSort(q: SortQ, rng: Rng): SortQ {
 }
 
 export function buildPlaylist(args: {
-  settings: Settings;
+  settings: Partial<Settings>;
   playerCount: number;
-  content: ContentLibrary;
+  library: Library;
   rng: Rng;
   /** Content ids this room has already used. */
   exclude: readonly string[];
   /** When each content id was last played anywhere, in epoch ms. See server/rooms.ts. */
   seen?: Readonly<Record<string, number>>;
 }): PlaylistItem[] {
-  const { settings, playerCount, content, rng } = args;
+  const { playerCount, rng } = args;
+  const settings = withDefaults(args.settings);
+  const content: ContentLibrary = args.library[settings.ages];
   // Never played counts as 0. The room's own list is only needed if the shared
   // memory could not be read, so the time for those is anyone's guess.
   const played = new Map<string, number>(Object.entries(args.seen ?? {}));
   for (const id of args.exclude) if (!played.has(id)) played.set(id, 1);
+
+  // Later than anything that was ever played, and later still for every next one.
+  let latest = Number.MAX_SAFE_INTEGER / 2;
 
   /**
    * Something that has never been played, if there is any. Once a pool runs
@@ -127,7 +214,7 @@ export function buildPlaylist(args: {
     const fresh = pool.filter((item) => at(item) === 0);
     const oldest = () => pool.slice().sort((a, b) => at(a) - at(b)).slice(0, Math.max(1, Math.floor(pool.length / 8)));
     const chosen = pickOne(fresh.length ? fresh : oldest(), rng);
-    played.set(idOf(chosen), Number.MAX_SAFE_INTEGER);
+    played.set(idOf(chosen), latest++);
     return chosen;
   }
 
@@ -145,19 +232,21 @@ export function buildPlaylist(args: {
     return Array.from({ length: count }, () => take(pool, what));
   }
 
-  const acts = SHOWS[settings.length];
-  const order = runningOrder(stylesOf(settings), acts, rng, (kind) => played.get(`game:${kind}`) ?? 0);
+  const acts = planShow(settings, rng, (kind) => played.get(`game:${kind}`) ?? 0);
   const reads = shuffle(READS, rng);
   const items: PlaylistItem[] = [];
-  let slot = 0;
   let readNo = 0;
 
-  acts.forEach((act, i) => {
-    if (act.board) items.push({ act: i + 1, mult: act.mult, kind: "board", title: act.board });
-    for (let g = 0; g < act.games; g++, slot++) {
-      const last = slot === order.length - 1;
-      const base = { act: i + 1, mult: last ? FINALE_MULT[settings.length] : act.mult };
-      const kind = order[slot];
+  /** Every question for one block. */
+  function addBlock(block: Block, act: number, closing: boolean): void {
+    // A second go at the Dilemma means the same one again, now that everybody
+    // knows how the others think. Read the Room changes its question type.
+    const sub = block.kind === "dilemma" ? takeKind(DILEMMAS, "dilemma") : null;
+    for (let n = 1; n <= block.rounds; n++) {
+      const last = closing && n === block.rounds;
+      // The last game of the night is worth one step more than the act it is in.
+      const base = { act, mult: last ? act + 1 : act };
+      const kind = block.kind;
       switch (kind) {
         case "fib":
           items.push({ ...base, kind, q: take(content.fib, "fib questions"), rat: false, final: last });
@@ -166,7 +255,7 @@ export function buildPlaylist(args: {
           items.push({ ...base, kind, q: take(content.trivia, "trivia questions") });
           break;
         case "dilemma":
-          items.push({ ...base, kind, sub: takeKind(DILEMMAS, "dilemma") });
+          items.push({ ...base, kind, sub: sub! });
           break;
         case "read": {
           const sub = reads[readNo++ % reads.length];
@@ -202,19 +291,48 @@ export function buildPlaylist(args: {
           break;
       }
     }
+  }
+
+  acts.forEach((blocks, i) => {
+    const act = i + 1;
+    const lastAct = act === acts.length;
+    if (i > 0) items.push({ act, mult: act, kind: "board", title: lastAct ? "The Final Act" : ACT_TITLES[i] });
+    blocks.forEach((block, k) => addBlock(block, act, lastAct && k === blocks.length - 1));
   });
 
-  // The Rat: at most one per game, and sometimes not at all so nobody can be sure.
-  // Never in the first of several Fibs, while the room is still learning the round.
-  // A show whose only Fib is the big finish can still have one: that is the twist.
+  // The Rat: at most one in a show of the usual size, and sometimes not at all
+  // so nobody can be sure. Never in the first of several Fibs, while the room
+  // is still learning the round. A show whose only Fib is the big finish can
+  // still have one: that is the twist. A night full of Fibs can have more.
   if (playerCount >= MIN_PLAYERS_FOR_RAT) {
     const fibs = items.filter((it): it is Extract<PlaylistItem, { kind: "fib" }> => it.kind === "fib");
     const eligible = fibs.length > 1 ? fibs.slice(1) : fibs.filter((f) => f.final);
-    if (eligible.length > 0 && rng() < 0.8) {
-      pickOne(eligible, rng).rat = true;
+    const rats = Math.ceil(fibs.length / FIBS_PER_RAT);
+    for (let i = 0; i < rats; i++) {
+      // One stretch of the show each, so that they don't come all at once.
+      const stretch = eligible.slice(Math.floor((eligible.length * i) / rats), Math.floor((eligible.length * (i + 1)) / rats));
+      if (stretch.length > 0 && rng() < 0.8) pickOne(stretch, rng).rat = true;
     }
   }
   return items;
+}
+
+/**
+ * Where a playlist item stands in a run of the same game, if it is in one.
+ * The three Dilemmas count as different games, because they are.
+ */
+export function runAt(items: readonly PlaylistItem[], index: number): { no: number; of: number } | undefined {
+  const keyAt = (i: number) => {
+    const it = items[i];
+    return !it || it.kind === "board" ? null : howtoKey(it);
+  };
+  const key = keyAt(index);
+  if (!key) return undefined;
+  let first = index;
+  let last = index;
+  while (keyAt(first - 1) === key) first--;
+  while (keyAt(last + 1) === key) last++;
+  return last > first ? { no: index - first + 1, of: last - first + 1 } : undefined;
 }
 
 /** Deals one round of boxes: about half treasure, but never so exactly that anyone can count on it. */

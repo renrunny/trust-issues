@@ -4,7 +4,7 @@
 
 A game show about lying to people you love. One laptop on the TV, everyone's phone as a private controller, no app and no accounts.
 
-Three to ten players. A full show is 14 games in about 22 minutes, a short one 6 games in about 10. Each show draws from eleven different games, runs itself, has a voice, music and a cast of 32 suspects to play as, and pays into one leaderboard.
+Three to ten players, from 5 and up or from 15 and up. A full show is 14 rounds in about 22 minutes, a short one 6 in about 10, a long one 28 in about 40, or pick the games yourself. Each show draws from eleven different games, runs itself, has a voice, music and a cast of 32 suspects to play as, and pays into one leaderboard.
 
 ## The game in one minute
 
@@ -29,7 +29,7 @@ And two things that can happen on top:
 - **The Rat.** Sometimes one player was secretly shown the real answer to a Fib. After the reveal an alarm goes off and the room votes on who it was.
 - **The Prophecy.** Before the show, everyone predicts who will finish last. The "doomed" player wears a badge all night. It never touches the scoring.
 
-Points double in the second act, triple in the third, and the last game of the night is worth four times as much, so it is never over early. A short show has two acts and a last game worth triple. The full rule book, with every point value, is in the app at `/rules`.
+Points double in the second act, triple in the third, and the last game of the night is worth four times as much, so it is never over early. A short show has two acts and a last game worth triple, a long one has four and a last game worth quintuple. The full rule book, with every point value, is in the app at `/rules`.
 
 ### Scoring at a glance
 
@@ -64,11 +64,19 @@ Fairness rules that are enforced by the server, not by trust:
 
 1. Open the site on the laptop that feeds the TV and choose **Start a new room**.
 2. Players scan the QR code, or go to the address on the TV and type the four-letter code. They pick a name and one of 32 characters, and they are in.
-3. **Change the show** in the lobby sets the length, the clocks, the Prophecy, whether the show runs itself, whether new games are explained, and which of the eleven games are in the hat. Then press **Start the show**.
+3. **Change the show** in the lobby decides what kind of night it is (see the table below). Then press **Start the show**.
 4. The first time a game comes up, the TV explains it in three pictures. That only happens if somebody in the room hasn't played it, and it ends as soon as those people tap **Got it**. Anyone can switch the how-tos off for themselves in the lobby or while the show opens, and the host can switch them off for everybody.
 5. Put the laptop down. Every reveal, title card and scoreboard has its own clock, shown as a ring on the Next button, and moves on by itself. Press **Space** to jump ahead, or **P** to hold a moment while people are still laughing.
 
-Prefer to run it by hand? Set "Who moves it along?" to **You**, and every reveal waits for Space.
+Prefer to run it by hand? Set "Who moves it along?" to **I press Next**, and every reveal waits for Space.
+
+| In "Change the show" | What it does |
+| --- | --- |
+| **Who's playing?** | **15 and up** is the usual game. **5 and up** has questions, decks and boxes of its own, a kinder host, and different settings to begin with: a short show, relaxed clocks, no Prophecy, and Wrong Memo, Straight Face and the Dilemma out of the hat. Each of those can be changed back, and anything you had already set by hand stays as it was. |
+| **Which games?** | **Surprise us** draws a mix from the games you leave in the hat. **I'll pick** puts a number on every game, such as ten Fibs and five Hot Goods. You get exactly those, shuffled, with the same game twice in a row only when there are too few others to go in between. Up to 20 of one game and 60 rounds in all. |
+| **How long?** | Short, full or long, for a mix. |
+| **Rounds in a row** | From 1 to 5. Every time a game comes up it is played that many times before the next one, with a new question each time. A mix stays about as long as it was, with fewer different games in it. A picked list keeps its numbers: ten Fibs, three in a row, come as three, three, three and one. |
+| **The rest** | Who moves it along, relaxed clocks (half as long again), the Prophecy, and whether new games are explained. |
 
 | Key | Does |
 | --- | --- |
@@ -201,8 +209,8 @@ Checked against the providers' pricing pages in December 2026. They change, so c
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 204 unit tests: scoring for every game, state transitions, hands-free clocks, ties, per-viewer secrecy, the room service under concurrency (ten lies at once, triple Next presses, retries, expiry), never repeating a question while there are new ones, whole games, and a check that every line Polly can say is on the recording list. |
-| `npm run e2e` | Real Chrome windows play real games against the production build: a show that runs itself, joining by code and by link, duplicate names, picking characters, opting out of how-tos, changing the line-up, a phone refresh, a TV refresh, taking a seat back on a new phone, a latecomer, the host keys, a silent game that ends in a shared win, a full house of ten with an audience member, play again, removing a player, wrong codes. Needs `npm run build` first. Set `CHROME_PATH` to use an installed Chrome. |
+| `npm test` | 204 unit tests: scoring for every game, state transitions, rounds in a row, hand-picked shows, the two ages, hands-free clocks, ties, per-viewer secrecy, the room service under concurrency (ten lies at once, triple Next presses, retries, expiry), never repeating a question while there are new ones, whole games, and a check that every line Polly can say is on the recording list. |
+| `npm run e2e` | Real Chrome windows play real games against the production build: a show that runs itself, joining by code and by link, duplicate names, picking characters, opting out of how-tos, changing the line-up, a show for 5 and up put together by hand, a phone refresh, a TV refresh, taking a seat back on a new phone, a latecomer, the host keys, a silent game that ends in a shared win, a full house of ten with an audience member, play again, removing a player, wrong codes. Needs `npm run build` first. Set `CHROME_PATH` to use an installed Chrome. |
 | `npm run smoke -- --base URL` | Plays a whole game against a deployed site over public HTTPS and checks that changes are announced by pings. |
 | `npm run balance` | Plays thousands of bot games to check the scoring: seat order does not matter, silence never wins, always backstabbing does not pay. |
 | `npm run length` | Times whole hands-free shows for quick, normal and slow groups. |
@@ -212,7 +220,7 @@ Checked against the providers' pricing pages in December 2026. They change, so c
 
 Content lives in `content/packs/*.json`, separate from the code. Copy `content/packs/_family-template.json`, rename it without the underscore, fill it in and run `npm run content`. The guide is in [`docs/CONTENT.md`](docs/CONTENT.md). Read the Room questions about your own family are the quickest way to make the game yours.
 
-The starter packs have 248 Fib facts, 192 trivia questions, 233 Read the Room prompts (80 polls, 93 "who here", 60 ratings), 103 pairs of memos, 124 Straight Face setups, 34 sorting decks and 124 boxes. A full show uses one or two of most kinds, so with five players the first pile to run out is the boxes, after about 25 full shows. Nearly every Fib fact and trivia answer names a source link to check it against (the dozen or so common-knowledge starter questions do not).
+The starter packs for 15 and up have 248 Fib facts, 192 trivia questions, 233 Read the Room prompts (80 polls, 93 "who here", 60 ratings), 103 pairs of memos, 124 Straight Face setups, 34 sorting decks and 124 boxes. A full show uses one or two of most kinds, so with five players the first pile to run out is the boxes, after about 25 full shows. The five `kids-` packs are the separate set for 5 and up: 70 Fib facts, 84 trivia questions, 126 Read the Room prompts, 40 pairs of memos, 50 Straight Face setups, 18 sorting decks and 68 boxes. Nearly every Fib fact and trivia answer names a source link to check it against (the dozen or so common-knowledge starter questions do not).
 
 ## Project layout
 
