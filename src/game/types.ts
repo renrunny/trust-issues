@@ -117,22 +117,42 @@ export interface ContentLibrary {
   pitches: string[];
 }
 
+/** Who the show is for: "kids" is 5 and up, "teens" is 15 and up. They share no questions. */
+export type Ages = "kids" | "teens";
+
+/** Every question there is, sorted by who it is for. */
+export type Library = Record<Ages, ContentLibrary>;
+
 /* ------------------------------------------------------------------ */
 /* Settings and players                                                */
 /* ------------------------------------------------------------------ */
 
 export interface Settings {
-  length: "short" | "full";
+  /** Who is playing. Decides which questions there are. */
+  ages: Ages;
+  /** "mix": the show draws its own games from `styles`. "pick": exactly the ones in `amounts`, shuffled. */
+  mode: "mix" | "pick";
+  /** For a mix: how long the show is. */
+  length: "short" | "full" | "long";
+  /** How many rounds of a game are played in a row before the next one comes up. */
+  streak: number;
+  /** For a "pick" show: how many rounds of each game. */
+  amounts: Partial<Record<RoundKind, number>>;
   pace: "normal" | "relaxed";
   /** Pre-game "who is doomed to finish last" prediction. Cosmetic only. */
   prophecy: boolean;
   /** Reveals, title cards and standings move on by themselves. Next still works. */
   auto: boolean;
-  /** Which games may turn up in the show. */
+  /** For a mix: which games may turn up in the show. */
   styles: RoundKind[];
   /** Explain a game before its first round to anyone who hasn't seen it. */
   howto: boolean;
+  /** Which of the settings that come with the ages the host has set to something else. Those stay put when the ages change. */
+  byHand: AgeKey[];
 }
+
+/** The settings that have a different default for every age group. */
+export type AgeKey = "length" | "pace" | "prophecy" | "styles";
 
 /**
  * Something that can be explained once: a game, one of the three Dilemmas
@@ -211,7 +231,7 @@ export type DilemmaKind = "pot" | "unique" | "rob";
 export type ReadKind = "poll" | "who" | "scale";
 
 interface ItemBase {
-  /** 1, 2 or 3: which act of the show this belongs to. */
+  /** Which act of the show this belongs to, counting from 1. */
   act: number;
   /** Point multiplier. */
   mult: number;
@@ -900,6 +920,8 @@ export interface IntroView {
   param?: number;
   /** Sort Yourself Out: what is being sorted. */
   topic?: string;
+  /** Set when the same game comes up several times in a row. */
+  run?: { no: number; of: number };
 }
 
 export interface ClientView {
@@ -917,7 +939,15 @@ export interface ClientView {
   settings: Settings;
   players: PublicPlayer[];
   /** Position in the show, counting only games (not the standings breaks). */
-  progress: { question: number; of: number; act: number; mult: number };
+  progress: {
+    question: number;
+    of: number;
+    act: number;
+    mult: number;
+    /** How many acts there are, and what the last game is worth. */
+    acts: number;
+    finale: number;
+  };
   intro: IntroView | null;
   round: RoundView | null;
   /** Opening / finale beats shown so far. */

@@ -1,6 +1,6 @@
 import { PackSchema } from "./content-schema";
 import { sameAnswer } from "./text";
-import type { ContentLibrary } from "./types";
+import type { Ages, ContentLibrary, Library } from "./types";
 
 export class ContentValidationError extends Error {}
 
@@ -20,12 +20,15 @@ export function describeLibrary(lib: ContentLibrary): string {
   ].join(", ");
 }
 
+const emptyShelf = (): ContentLibrary => ({ fib: [], polls: [], who: [], scales: [], trivia: [], memos: [], faces: [], sorts: [], gifts: [], pitches: [] });
+
 /**
- * Validates pack files and merges them into one library.
+ * Validates pack files and sorts them into two libraries, one for each age
+ * group. A pack says who it is for with `pack.ages`.
  * Throws with a readable list of problems if anything is wrong.
  */
-export function mergePacks(packs: { file: string; data: unknown }[]): ContentLibrary {
-  const lib: ContentLibrary = { fib: [], polls: [], who: [], scales: [], trivia: [], memos: [], faces: [], sorts: [], gifts: [], pitches: [] };
+export function mergePacks(packs: { file: string; data: unknown }[]): Library {
+  const library: Library = { kids: emptyShelf(), teens: emptyShelf() };
   const problems: string[] = [];
   const seen = new Map<string, string>();
 
@@ -73,20 +76,25 @@ export function mergePacks(packs: { file: string; data: unknown }[]): ContentLib
         if (q.items.filter((i) => i.side === side).length < 8) problems.push(`${file}: ${q.id}: each pile needs at least 8 things`);
       }
     }
-    lib.fib.push(...(pack.fib ?? []));
-    lib.polls.push(...(pack.polls ?? []));
-    lib.who.push(...(pack.who ?? []));
-    lib.scales.push(...(pack.scales ?? []));
-    lib.trivia.push(...(pack.trivia ?? []));
-    lib.memos.push(...(pack.memos ?? []));
-    lib.faces.push(...(pack.faces ?? []));
-    lib.sorts.push(...(pack.sorts ?? []));
-    lib.gifts.push(...(pack.gifts ?? []));
-    lib.pitches.push(...(pack.pitches ?? []));
+    const ages = pack.pack.ages ?? "teens";
+    const shelves: Ages[] = ages === "all" ? ["kids", "teens"] : [ages];
+    for (const shelf of shelves) {
+      const lib = library[shelf];
+      lib.fib.push(...(pack.fib ?? []));
+      lib.polls.push(...(pack.polls ?? []));
+      lib.who.push(...(pack.who ?? []));
+      lib.scales.push(...(pack.scales ?? []));
+      lib.trivia.push(...(pack.trivia ?? []));
+      lib.memos.push(...(pack.memos ?? []));
+      lib.faces.push(...(pack.faces ?? []));
+      lib.sorts.push(...(pack.sorts ?? []));
+      lib.gifts.push(...(pack.gifts ?? []));
+      lib.pitches.push(...(pack.pitches ?? []));
+    }
   }
 
   if (problems.length) {
     throw new ContentValidationError(`Content problems:\n  - ${problems.join("\n  - ")}`);
   }
-  return lib;
+  return library;
 }

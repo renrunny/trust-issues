@@ -204,7 +204,16 @@ function Intro({ room, view, me }: ScreenProps) {
           {intro.title}
         </p>
         <Line>{GAMES[intro.kind].line}</Line>
-        {intro.mult > 1 && <p className="pill text-base">Points ×{intro.mult}</p>}
+        {(intro.run || intro.mult > 1) && (
+          <p className="flex flex-wrap justify-center gap-2">
+            {intro.run && (
+              <span className="pill text-base">
+                {intro.run.no} of {intro.run.of} in a row
+              </span>
+            )}
+            {intro.mult > 1 && <span className="pill text-base">Points ×{intro.mult}</span>}
+          </p>
+        )}
       </div>
       {me.waiting ? (
         <Line>{SITTING_OUT}</Line>

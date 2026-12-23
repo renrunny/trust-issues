@@ -9,8 +9,10 @@ import { seededRng, type Rng } from "@/game/rng";
 import type {
   Action,
   Actor,
+  Ages,
   ContentLibrary,
   GameState,
+  Library,
   PlayerId,
   ReduceResult,
   RoundKind,
@@ -51,6 +53,12 @@ export function testContent(): ContentLibrary {
   return { fib, trivia, polls, who, scales, memos, faces, sorts, gifts, pitches };
 }
 
+/** The same made-up questions on both shelves, with ids that say which shelf they came from. */
+export function testLibrary(): Library {
+  const kids = JSON.parse(JSON.stringify(testContent()).replaceAll('"id":"', '"id":"kids-')) as ContentLibrary;
+  return { teens: testContent(), kids };
+}
+
 export const HOST: Actor = { kind: "host" };
 export const as = (id: PlayerId): Actor => ({ kind: "player", id });
 
@@ -58,23 +66,28 @@ export class Sim {
   state: GameState;
   now = 1_000_000;
   rng: Rng;
-  content: ContentLibrary;
+  library: Library;
   /** What the server would say has been played before, passed to `start`. */
   seen: Record<string, number> = {};
   /** Phones that have gone quiet. */
   asleep = new Set<PlayerId>();
 
-  constructor(players: number | string[], opts: { seed?: number; settings?: Partial<Settings>; content?: ContentLibrary } = {}) {
+  constructor(players: number | string[], opts: { seed?: number; settings?: Partial<Settings>; library?: Library } = {}) {
     this.rng = seededRng(opts.seed ?? 1);
-    this.content = opts.content ?? testContent();
+    this.library = opts.library ?? testLibrary();
     this.state = newGame("TEST", "host-hash", this.now);
     const names = typeof players === "number" ? Array.from({ length: players }, (_, i) => `P${i + 1}`) : players;
     for (const name of names) this.join(name);
     if (opts.settings) this.host({ type: "settings", patch: opts.settings });
   }
 
+  /** The questions for the ages this room is set to. */
+  get content(): ContentLibrary {
+    return this.library[(this.state.settings.ages ?? "teens") as Ages];
+  }
+
   get ctx(): Ctx {
-    return { now: this.now, rng: this.rng, content: this.content, seen: this.seen, awake: (id) => !this.asleep.has(id) };
+    return { now: this.now, rng: this.rng, library: this.library, seen: this.seen, awake: (id) => !this.asleep.has(id) };
   }
 
   join(name: string, presence: Record<string, number> = this.allPresent()): PlayerId {

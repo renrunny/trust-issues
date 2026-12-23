@@ -24,13 +24,13 @@ function progressLabel(view: ClientView): string {
     case "opening":
       return "Before the show";
     case "board":
-      return `${question} of ${of} games played`;
+      return `${question} of ${of} rounds played`;
     case "finale":
       return "The finale";
     case "done":
       return "Final results";
     default:
-      return `Game ${question} of ${of}`;
+      return `Round ${question} of ${of}`;
   }
 }
 

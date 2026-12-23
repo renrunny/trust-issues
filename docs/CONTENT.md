@@ -17,7 +17,7 @@ A pack is one object with a header and up to ten lists. Leave out any list you d
 
 ```json
 {
-  "pack": { "id": "family", "name": "Our family pack", "description": "Optional." },
+  "pack": { "id": "family", "name": "Our family pack", "description": "Optional.", "ages": "all" },
   "fib": [],
   "trivia": [],
   "polls": [],
@@ -32,6 +32,16 @@ A pack is one object with a header and up to ten lists. Leave out any list you d
 ```
 
 An `id` uses lowercase letters, digits and dashes, and must be unique across **all** packs. A prefix such as `fam-` keeps yours out of the way of the starter pack.
+
+`ages` says who the pack is for. A show only ever draws from packs for the ages chosen in the lobby.
+
+| `ages` | Used in |
+| --- | --- |
+| `"teens"` | Shows for 15 and up. This is what you get if you leave it out. |
+| `"kids"` | Shows for 5 and up. |
+| `"all"` | Both. Handy for family questions that a six-year-old can answer too. |
+
+The packs that come with the game and start with `kids-` are for 5 and up. They keep to words a child knows, answers that can be typed with small thumbs, and facts that are fun for the adults in the room as well.
 
 ## The kinds of question
 
@@ -218,9 +228,10 @@ These live in `content/audio/` and are recorded with ElevenLabs while the site b
 
 - `voice` is the ElevenLabs voice: a `name` for your own reference, the voice's `id`, the `model`, and `stability` from 0 (all over the place) to 1 (steady). To change the voice, paste another voice ID from your ElevenLabs library. Every line is then recorded again.
 - `lines` has a list for each moment. With more than one line in a list, the game rotates through them. Add as many as you like, but keep at least one.
+- `kids` has gentler versions of some of those lists, under the same names. In a show for 5 and up they are used instead of the ones in `lines`, so if you rewrite a line that is in both, rewrite it twice.
 - `cast.join` is the greeting for each character, in the same order as `src/components/cast/members.tsx`. The other entries in `cast` are recorded once per character, with `{alias}` replaced by the character's name.
 - Words in `[square brackets]` are stage directions, such as `[whispers]`, `[sighs]` or `[deadpan]`. They are acted out, never spoken, and never shown in captions.
-- Keep lines short. A reveal stays on screen for 5 to 14 seconds, a repeat title card for 7. The length of every recorded line is in `/audio/report.json` on your site.
+- Keep lines short. A reveal stays on screen for 5 to 14 seconds, a repeat title card for 7, and only 5 when another round of the same game follows (the `intro.again` lines). The length of every recorded line is in `/audio/report.json` on your site.
 
 Questions are read aloud as well. Those recordings come from the packs by themselves, so a new question gets a voice on the next deploy.
 

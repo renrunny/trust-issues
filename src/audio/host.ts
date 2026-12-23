@@ -12,6 +12,7 @@
 import script from "../../content/audio/host.json";
 import { MEMBERS } from "@/components/cast/members";
 import type { Beat, ClientView, IntroView, PlayerId } from "@/game/types";
+import { isAgain } from "@/game/pacing";
 import type { Reading } from "@/components/cast/Polly";
 import type { Mood } from "@/components/cast/Character";
 import { clipName } from "./clip";
@@ -70,15 +71,19 @@ function hash(text: string): number {
   return h >>> 0;
 }
 
+/** Kinder words for the moments when Polly would otherwise be rude about a six-year-old. */
+const FOR_KIDS: Partial<Record<LineKey, string[]>> = script.kids;
+
 /** One of the lines for this event: a different starting point in every game, then round and round. */
 function pick(view: ClientView, key: LineKey, turn = view.progress.question): string {
-  const lines: string[] = script.lines[key];
+  const lines: string[] = (view.settings.ages === "kids" && FOR_KIDS[key]) || script.lines[key];
   return lines[(hash(`${view.code}${view.gameNo}${key}`) + turn) % lines.length];
 }
 
 function introLine(view: ClientView, intro: IntroView): string {
   // A short show can save Fib for last, and then it still needs explaining.
   if (intro.final && intro.kind === "fib" && !intro.first) return pick(view, "intro.fib.final");
+  if (isAgain(intro) && !intro.first) return pick(view, "intro.again");
   if (intro.kind === "dilemma") {
     const sub = intro.sub as "pot" | "unique" | "rob";
     return pick(view, intro.first ? `intro.dilemma.${sub}.first` : `intro.dilemma.${sub}`);
@@ -116,7 +121,8 @@ function beatLine(view: ClientView, beat: Beat, T: Landings): HostLine | null {
       if (beat.doomed.length > 1) return { text: pick(view, "doomed.many"), at: T.doomStamp, mood: "shock" };
       return about("doomed", beat.doomed[0], { at: T.doomStamp, mood: "sad", reading: "truth" });
     case "howto":
-      return { text: pick(view, "howto"), at: 0.4 };
+      // A short list is a single act, and then the points don't go up on the way.
+      return { text: pick(view, view.progress.acts > 1 ? "howto" : "howto.flat"), at: 0.4 };
     case "fibLie":
       return beat.pickers.length > 1 ? { text: pick(view, "fibLie.many", view.seq), at: T.lieStamp + 0.5, mood: "happy", reading: "lie" } : null;
     case "fibTruth":
@@ -258,5 +264,5 @@ export function joinLine(avatar: number): HostLine {
 /** Every line in the script, for the recorder. */
 export function scriptedLines(): string[] {
   const casts = (["doomed", "leads", "odd", "author", "rat", "wins"] as const).flatMap((key) => MEMBERS.map((m) => aliasLine(key, m.name)));
-  return [...Object.values(script.lines).flat(), ...script.cast.join, ...casts];
+  return [...Object.values(script.lines).flat(), ...Object.values(script.kids).flat(), ...script.cast.join, ...casts];
 }

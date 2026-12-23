@@ -29,14 +29,14 @@ function speech(text: string): AudioJob {
 
 /** Everything in the packs that Polly reads out. Answers are never recorded: the room should read those together. */
 function readAlouds(): string[] {
-  const content = mergePacks(PACKS);
-  return [
+  const library = mergePacks(PACKS);
+  return [library.teens, library.kids].flatMap((content) => [
     ...content.fib.map((q) => aloud(q.prompt)),
     ...[...content.polls, ...content.who, ...content.scales, ...content.faces].map((q) => aloud(q.prompt)),
     ...content.trivia.map((q) => aloud(q.question)),
     ...content.trivia.map((q) => categoryAloud(q.category)),
     ...content.memos.flatMap((q) => [memoAloud(q.a), memoAloud(q.b)]),
-  ];
+  ]);
 }
 
 export function audioJobs(): AudioJob[] {

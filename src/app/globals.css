@@ -209,14 +209,15 @@ body {
   touch-action: manipulation;
   transition: transform 80ms ease-out, box-shadow 80ms ease-out, filter 120ms ease-out, opacity 120ms ease-out;
 }
-.btn:hover:not(:disabled) {
+.btn:hover:not(:disabled, [aria-disabled="true"]) {
   filter: brightness(1.08);
 }
-.btn:active:not(:disabled) {
+.btn:active:not(:disabled, [aria-disabled="true"]) {
   transform: translateY(0.2rem);
   box-shadow: 0 0.1rem 0 var(--btn-ledge), inset 0 0 0 2px #ffffff1f;
 }
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled="true"] {
   opacity: 0.45;
   cursor: not-allowed;
 }

@@ -23,12 +23,12 @@
 import { joinRoom, newGame, reduce } from "@/game/engine";
 import { seededRng } from "@/game/rng";
 import { buildView } from "@/game/view";
-import type { Action, Actor, ClientView, GameState, PlayerId } from "@/game/types";
+import type { Action, Actor, ClientView, GameState, PlayerId, Settings } from "@/game/types";
 import { mergePacks } from "@/game/content-merge";
 import { PACKS } from "../content/packs.generated";
 import { hostMove, makePick, playerMove } from "../tests/bot";
 
-const content = mergePacks(PACKS as never);
+const library = mergePacks(PACKS as never);
 type Strat = "random" | "abstain" | "skilled" | "selfbet" | "snatch" | "nolie" | "truthonly" | "stayer" | "runner" | "masher" | "sorter" | "clutcher" | "flincher" | "honest" | "fibber";
 
 function move(strat: Strat, view: ClientView, s: GameState, id: PlayerId, rand: () => number): Action | null {
@@ -67,7 +67,7 @@ function move(strat: Strat, view: ClientView, s: GameState, id: PlayerId, rand: 
   return base;
 }
 
-function play(strats: Strat[], length: "short" | "full", seed: number) {
+function play(strats: Strat[], length: Settings["length"], seed: number) {
   const rng = seededRng(seed);
   let now = 1_000_000;
   let s = newGame("TEST", "h", now);
@@ -78,7 +78,7 @@ function play(strats: Strat[], length: "short" | "full", seed: number) {
     s = res.state;
     ids.push(res.playerId);
   }
-  const ctx = () => ({ now, rng, content });
+  const ctx = () => ({ now, rng, library });
   const apply = (actor: Actor, action: Action) => {
     const res = reduce(s, actor, action, ctx());
     if (res.ok) s = res.state;
@@ -130,7 +130,7 @@ const GAMES = Number(process.argv[2]) || 700;
 const [part, parts] = (process.argv[3] ?? "1/1").split("/").map(Number);
 let studyNo = 0;
 
-function study(label: string, strats: Strat[], length: "short" | "full", games = GAMES) {
+function study(label: string, strats: Strat[], length: Settings["length"], games = GAMES) {
   if (studyNo++ % parts !== part - 1) return;
   const n = strats.length;
   const wins = new Array(n).fill(0);
@@ -184,6 +184,7 @@ study("everyone random", R(4), "full");
 study("seat 1 always says where it is hiding", ["honest", ...R(3)], "full");
 study("seat 1 never says where it is hiding", ["fibber", ...R(3)], "full");
 study("seat 1 never lets go of a parcel", ["clutcher", ...R(3)], "full");
+study("everyone random", R(4), "long");
 study("everyone random", R(8), "full");
 study("everyone random", R(10), "full");
 study("seat 1 never answers", ["abstain", ...R(4)], "full");
@@ -201,4 +202,5 @@ study("seat 1 never says where it is hiding", ["fibber", ...R(4)], "full");
 study("everyone always backstabs", new Array(5).fill("snatch"), "full");
 study("seat 1 is good at spotting the truth", ["truthonly", ...R(4)], "full");
 study("seat 1 is good at everything", ["skilled", ...R(4)], "full");
+study("seat 1 is good at everything", ["skilled", ...R(4)], "long");
 study("seat 1 is good at everything", ["skilled", ...R(7)], "full");

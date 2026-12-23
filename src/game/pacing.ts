@@ -9,7 +9,7 @@
  */
 
 import { RELAXED_FACTOR, TIMERS } from "./constants";
-import type { Beat, ClientView, DilemmaKind, HowtoKey, RoundKind, Settings } from "./types";
+import type { Beat, ClientView, DilemmaKind, HowtoKey, IntroView, RoundKind, Settings } from "./types";
 
 export const ALL_STYLES: readonly RoundKind[] = ["fib", "read", "trust", "dilemma", "memo", "face", "doors", "sort", "hot", "hide", "gift"];
 
@@ -35,17 +35,6 @@ export function stylesOf(settings: Partial<Settings>): RoundKind[] {
 
 export function paceFactor(settings: Partial<Settings>): number {
   return settings.pace === "relaxed" ? RELAXED_FACTOR : 1;
-}
-
-/**
- * Roughly how long a show lasts, in minutes, for the settings screen. Measured
- * with scripts/length.ts: hands free, with answers arriving about two thirds of
- * the way through each clock.
- */
-const SHOW_MINUTES: Record<Settings["length"], number> = { full: 22, short: 10 };
-
-export function showMinutes(length: Settings["length"], settings: Partial<Settings>): number {
-  return Math.round(SHOW_MINUTES[length] * paceFactor(settings));
 }
 
 /** Extra seconds to read a text aloud across a room: about 16 characters a second. */
@@ -129,14 +118,22 @@ export function beatSeconds(beat: Beat): number {
   }
 }
 
-/** Seconds for a title card: long enough for the host to finish the sentence. */
-export function introSeconds(first: boolean): number {
-  return first ? TIMERS.introFirst : TIMERS.introAuto;
+/**
+ * Seconds for a title card: long enough for the host to finish the sentence.
+ * `again` is for the second round in a row, when everybody knows what's coming.
+ */
+export function introSeconds(first: boolean, again = false): number {
+  return first ? TIMERS.introFirst : again ? TIMERS.introAgain : TIMERS.introAuto;
 }
 
 /* ------------------------------------------------------------------ */
 /* The same questions, asked of what a screen can see                  */
 /* ------------------------------------------------------------------ */
+
+/** Another round of the game that was just played. The last game of the night always gets its full entrance. */
+export function isAgain(intro: Pick<IntroView, "run" | "final">): boolean {
+  return !!intro.run && intro.run.no > 1 && !intro.final;
+}
 
 /** True while the room waits for phones. */
 export function isInputStep(view: ClientView): boolean {
@@ -155,7 +152,7 @@ function baseSeconds(view: ClientView): number | null {
     case "prophecy":
       return TIMERS.prophecy;
     case "intro":
-      return view.intro && view.intro.kind !== "board" ? introSeconds(view.intro.first) : null;
+      return view.intro && view.intro.kind !== "board" ? introSeconds(view.intro.first, isAgain(view.intro)) : null;
     case "board":
       return TIMERS.board;
     case "opening":

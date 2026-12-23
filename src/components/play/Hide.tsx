@@ -4,8 +4,8 @@
 
 import { useState } from "react";
 import type { RoomHandle } from "@/client/useRoom";
-import { HIDE } from "@/game/constants";
-import type { PlayerId, RoundView } from "@/game/types";
+import { hidingPlaces } from "@/game/constants";
+import type { Ages, PlayerId, RoundView } from "@/game/types";
 import { SpotArt } from "@/components/props";
 import { Avatar, cx } from "@/components/ui";
 import { Footer } from "./Shell";
@@ -15,6 +15,7 @@ type Hide = Extract<RoundView, { kind: "hide" }>;
 
 /** The six places, always in the same order as on the TV. */
 function Places({
+  ages,
   prefix,
   value,
   busy,
@@ -23,6 +24,7 @@ function Places({
   onPick,
   crowd,
 }: {
+  ages: Ages;
   prefix: string;
   value?: number | null;
   /** The one being sent. */
@@ -36,7 +38,7 @@ function Places({
 }) {
   return (
     <div className="grid grid-cols-3 gap-2.5">
-      {HIDE.spots.map((spot, i) => {
+      {hidingPlaces(ages).map((spot, i) => {
         const on = value === i;
         const closed = shut?.spot === i;
         return (
@@ -50,7 +52,7 @@ function Places({
             disabled={(disabled && busy !== i) || closed}
             onClick={busy === i ? undefined : () => onPick(i)}
           >
-            <SpotArt index={i} style={{ fontSize: "3.6rem" }} />
+            <SpotArt spot={spot.id} style={{ fontSize: "3.6rem" }} />
             <span className="place-name">{spot.name.replace("The ", "")}</span>
             {closed && <span className="choice-tag">{shut.why}</span>}
             {crowd && (
@@ -68,7 +70,7 @@ function Places({
   );
 }
 
-function HideForm({ room, r }: { room: RoomHandle; r: Hide }) {
+function HideForm({ room, r, ages }: { room: RoomHandle; r: Hide; ages: Ages }) {
   const [at, setAt] = useState<number | null>(null);
   const [say, setSay] = useState<number | null>(null);
   const s = useSender(room.send);
@@ -77,10 +79,10 @@ function HideForm({ room, r }: { room: RoomHandle; r: Hide }) {
   return (
     <>
       <StepHead kicker={roundKicker("Hide and Sneak", r.mult)} title="Where are you really hiding?" sub="Nobody sees this. Keep your face still." />
-      <Places prefix="hide" value={at} disabled={busy} onPick={setAt} />
+      <Places ages={ages} prefix="hide" value={at} disabled={busy} onPick={setAt} />
       <fieldset className="flex min-w-0 flex-col gap-2.5">
         <legend className="font-display mb-2.5 text-xl font-extrabold">Now tell the room you&apos;re in…</legend>
-        <Places prefix="say" value={say} disabled={busy} onPick={setSay} />
+        <Places ages={ages} prefix="say" value={say} disabled={busy} onPick={setSay} />
       </fieldset>
       <Footer>
         {s.error && <ErrorNote>{s.error.message}</ErrorNote>}
@@ -117,13 +119,15 @@ export function HideScreen({ room, view, me }: ScreenProps) {
   const r = view.round;
   if (!r || r.kind !== "hide" || !r.my) return null;
   const { at, say, seek } = r.my;
+  const { ages } = view.settings;
+  const places = hidingPlaces(ages);
 
   if (r.step === "hide") {
-    if (at === undefined || say === undefined) return <HideForm room={room} r={r} />;
+    if (at === undefined || say === undefined) return <HideForm room={room} r={r} ages={ages} />;
     return (
       <Locked wait={progressLine(view)}>
-        <Chose label="You're really">{HIDE.spots[at].in}.</Chose>
-        <Chose label="You told them">{HIDE.spots[say].in}.</Chose>
+        <Chose label="You're really">{places[at].in}.</Chose>
+        <Chose label="You told them">{places[say].in}.</Chose>
       </Locked>
     );
   }
@@ -131,8 +135,8 @@ export function HideScreen({ room, view, me }: ScreenProps) {
   if (seek !== undefined) {
     return (
       <Locked wait={progressLine(view)}>
-        <Chose label="You're searching">{HIDE.spots[seek].name.toLowerCase()}.</Chose>
-        {at !== undefined && <p className="text-mute">Don&apos;t look at {HIDE.spots[at].name.toLowerCase()}.</p>}
+        <Chose label="You're searching">{places[seek].name.toLowerCase()}.</Chose>
+        {at !== undefined && <p className="text-mute">Don&apos;t look at {places[at].name.toLowerCase()}.</p>}
       </Locked>
     );
   }
@@ -146,6 +150,7 @@ export function HideScreen({ room, view, me }: ScreenProps) {
         sub={`The ${r.searches} places with the most searchers get opened. Little faces show who says they're where.`}
       />
       <Places
+        ages={ages}
         prefix="seek"
         busy={s.busy !== null ? sent : null}
         disabled={s.busy !== null}

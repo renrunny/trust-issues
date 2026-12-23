@@ -63,7 +63,7 @@ The second game night asked for more like One More Door, the one that felt least
 
 **Fib.** A true fact with a blank. Everyone writes a lie in 60 seconds, then picks what they think is true, then hands a heart to the lie they liked best. Find the truth: 500. Each player your lie fools: 250. Each heart: 50. Typing the real answer is refused. Identical lies are merged and their authors share the catch. Anyone who is stuck can borrow a house lie, which pays half: enough to stay in the game, and never better than thinking of one. If the room is small or someone writes nothing, the game adds house lies from the question's decoys so that the truth always has company. Hearts are the humour award. They are worth little on purpose: enough to nudge a close game and to earn the Crowd Favorite honour at the end, and too little to turn the round into a popularity contest.
 
-**The Rat.** With four or more players, at most one Fib per show secretly shows one player the real answer. It is never the first of several, so that the room knows the rules before they are broken. A short show has only the Final Fib, and there the Rat can turn up in that one. One show in five has none. Their phone tells them to act natural. After the reveal an alarm goes off and the room votes on who it was. Correct accusers get 200. A Rat accused by fewer than half the room escapes with 500, provided they wrote a lie to hide behind. The Rat's own pick is a cover story and scores nothing, so knowing the answer is worth nothing unless they can hide it. This is the surprise mechanic: nobody knows whether tonight's game has a Rat until the siren.
+**The Rat.** With four or more players, one Fib in a show may secretly show one player the real answer. A picked list with more than five Fibs can have a second Rat, and so on for every five. It is never the first of several, so that the room knows the rules before they are broken. A short show has only the Final Fib, and there the Rat can turn up in that one. One show in five has none. Their phone tells them to act natural. After the reveal an alarm goes off and the room votes on who it was. Correct accusers get 200. A Rat accused by fewer than half the room escapes with 500, provided they wrote a lie to hide behind. The Rat's own pick is a cover story and scores nothing, so knowing the answer is worth nothing unless they can hide it. This is the surprise mechanic: nobody knows whether tonight's game has a Rat until the siren.
 
 **Read the Room.** Answer honestly, then predict. Three shapes: a poll, a "who here would…" vote about the players themselves, and a 1 to 10 rating where you predict the average. Your prediction is scored against everyone else's answers and never your own, so voting for your own prediction does nothing. Top answer 400, runner-up 150. Ratings pay 400, 300 or 150 for landing within 0.5, 1 or 2 of the room's average.
 
@@ -91,9 +91,15 @@ The second game night asked for more like One More Door, the one that felt least
 
 **The Prophecy.** Before the first question everyone predicts who will finish last. The most-named player wears a "doomed" badge. At the end the TV says whether the prophecy came true. It never touches a score.
 
-**The finale.** The last game is a Fib at four times the points (three in a short show), or another game if Fib is switched off. Then the standings are read out from last place up to first, followed by honours such as Silver Tongue (most people fooled), Crowd Favorite (most hearts), Mind Reader, Most Trusted and Backstabber.
+**The finale.** The last game is a Fib at one step more than the act it is in: four times the points in a full show, three in a short one, five in a long one. If Fib isn't in the show, it is another game. Then the standings are read out from last place up to first, followed by honours such as Silver Tongue (most people fooled), Crowd Favorite (most hearts), Mind Reader, Most Trusted and Backstabber.
 
-**The running order** is drawn fresh for every show from the games that are switched on. Every game gets a turn before any comes round again, the same game never runs twice in a row, the first is always quick to grasp, and the Dilemma and the vault wait for act two, when there is something to lose.
+**The running order** is drawn fresh for every show from the games that are switched on. Every game gets a turn before any comes round again, the same game never runs twice in a row, the first is quick to grasp, and the Dilemma and the vault wait for act two, when there is something to lose. The one exception is a show with room for a single game before the finale, which is a short one at three or more rounds in a row. There any game may open, or most of them would never get a turn.
+
+**Rounds in a row.** The first round of a new game is often spent finding out how it works, so the host can have every game played up to five times before the next one. A show is made of blocks for this: one game, played once or several times. A mix is then drawn with fewer blocks rather than made longer, because the length was the host's other choice. It keeps at least two blocks, so a short show does grow at four or five in a row, to 8 and 10 rounds. Acts are cut between blocks, never inside one. The second round gets a short title card and a line of its own from Polly. A second go at the Dilemma is the same Dilemma again, now that everyone has seen what the others do. Read the Room keeps changing its kind of question.
+
+**A picked list.** The host can also put a number on each game. The list is laid out from the back, one game at a time, drawing from what is left as if from a bag, and only from games that still leave a way to spread out the rest. So ten Fibs and five Hot Goods never come as ten and then five: every Hot Goods goes between two Fibs, and no more than two Fibs touch. With rounds in a row the same goes for blocks, and if two of the same game have to touch, the shorter one is one of them. The number of acts follows from the number of rounds: one up to 4, two up to 9, three up to 21 and four beyond that. There is at most one Rat for up to five Fibs, two for up to ten, and so on.
+
+**Two ages.** "5 and up" and "15 and up" are two separate shelves of questions, not a filter over one: what makes a good lie for a fifteen-year-old is unreadable at six. Choosing 5 and up also changes what usually needs changing: a short show, clocks half as long again, no vote on who will come last, and three games out of the hat. Wrong Memo and Straight Face hang on typing something clever, and the Dilemma is about robbing each other. All of it can be put back with one tap. Whatever the host has set by hand stays put when the ages change, there and back again. Polly keeps her temper with children: the lines that insult the room have a gentler version in `host.json`. In Hide and Sneak the fridge makes way for the sofa, because a fridge is no place to give a six-year-old ideas about.
 
 **How-tos.** The first time a game comes up for somebody, its title card turns into a three-panel comic strip, acted out by the characters of the people in the room. Polly reads it out. Phones remember which games they have been shown, so a room of regulars gets the short card, and a newcomer brings the strip back for one night. It ends when everyone it is for has tapped "Got it". Anyone can opt out in the lobby or during the opening, and the host can turn it off for the room. The points in the strips come from the same constants as the scoring, so the two cannot drift apart.
 
@@ -103,20 +109,20 @@ The second game night asked for more like One More Door, the one that felt least
 
 Until the first game night every reveal waited for the host to press Space. That was wrong for a party: somebody was always stuck at the laptop. Now every moment has a clock of its own.
 
-- `src/game/pacing.ts` holds the length of each moment. Reveals get longer with the amount of text on screen, at about 16 characters a second, and are never shorter than their own animation. A how-to stays for as long as Polly needs to read it, and a title card without one for 7 seconds.
+- `src/game/pacing.ts` holds the length of each moment. Reveals get longer with the amount of text on screen, at about 16 characters a second, and are never shorter than their own animation. A how-to stays for as long as Polly needs to read it, and a title card without one for 7 seconds, or 5 when the same game goes round again.
 - The clock is part of the room's state on the server, like every other clock. The TV draws it as a ring around the Next button.
 - Only the TV can turn the page. If the laptop sleeps or drops off the network, the show waits, and a moment nobody saw is shown again.
 - Space jumps ahead, P holds, and T adds time to the answers. The host can turn hands-free off in the lobby or in the middle of a show.
 
 `npm run length` plays whole shows on these clocks:
 
-| Players | Full show | Short show |
-| --- | --- | --- |
-| 3 | 18 to 23 min | 9 to 11 min |
-| 5 | 19 to 24 min | 9 to 11 min |
-| 10 | 20 to 24 min | 10 to 12 min |
+| Players | Short show | Full show | Long show |
+| --- | --- | --- | --- |
+| 3 | 9 to 10 min | 18 to 23 min | 32 to 42 min |
+| 5 | 9 to 11 min | 19 to 23 min | 34 to 43 min |
+| 8 | 10 to 11 min | 20 to 23 min | 35 to 43 min |
 
-The low end is a room that answers in 40% of the time allowed. These include every how-to, so a room of regulars is a little quicker. Relaxed clocks add half as much again.
+The low end is a room that answers in 40% of the time allowed. These include every how-to, so a room of regulars is a little quicker. Relaxed clocks add half as much again. The minutes in the lobby come from the same measurements, game by game (`ROUND_SECONDS` in `src/game/settings.ts`).
 
 ## 6. Scoring fairness
 

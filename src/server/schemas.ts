@@ -1,11 +1,12 @@
 import { z } from "zod";
-import { AVATAR_COUNT, HIDE, JOKE_MAX, LIE_MAX, MEMO_MAX, NAME_MAX, PITCH_MAX, SORT_COUNT } from "@/game/constants";
+import { AVATAR_COUNT, HIDE, JOKE_MAX, LIE_MAX, MEMO_MAX, NAME_MAX, PICK_MAX, PITCH_MAX, SORT_COUNT, STREAK_MAX } from "@/game/constants";
 import { ALL_STYLES } from "@/game/pacing";
 
 const seq = z.number().int().min(0).max(1_000_000);
 const pid = z.string().regex(/^p\d{1,4}$/);
 const avatar = z.number().int().min(0).max(AVATAR_COUNT - 1);
 const spot = z.number().int().min(0).max(HIDE.spots.length - 1);
+const style = z.enum(ALL_STYLES as [string, ...string[]]);
 const howtoKey = z.enum(["show", "fib", "read", "trust", "dilemma:pot", "dilemma:unique", "dilemma:rob", "memo", "face", "doors", "sort", "hot", "hide", "gift"]);
 
 /** Everything a client may send as an action. Anything else is rejected before it reaches the rules engine. */
@@ -14,12 +15,16 @@ export const ActionSchema = z.discriminatedUnion("type", [
     type: z.literal("settings"),
     patch: z
       .object({
-        length: z.enum(["short", "full"]).optional(),
+        ages: z.enum(["kids", "teens"]).optional(),
+        mode: z.enum(["mix", "pick"]).optional(),
+        length: z.enum(["short", "full", "long"]).optional(),
+        streak: z.number().int().min(1).max(STREAK_MAX).optional(),
+        amounts: z.partialRecord(style, z.number().int().min(0).max(PICK_MAX)).optional(),
         pace: z.enum(["normal", "relaxed"]).optional(),
         prophecy: z.boolean().optional(),
         auto: z.boolean().optional(),
         howto: z.boolean().optional(),
-        styles: z.array(z.enum(ALL_STYLES as [string, ...string[]])).max(ALL_STYLES.length).optional(),
+        styles: z.array(style).max(ALL_STYLES.length).optional(),
       })
       .strict(),
   }),

@@ -14,7 +14,9 @@
 import { PRESENCE_MS } from "./constants";
 import { finishedInput, hotTargets, newTo } from "./engine";
 import { scoreRanks } from "./finale";
-import { explains, howtoKey, isAuto, stylesOf } from "./pacing";
+import { howtoKey } from "./pacing";
+import { runAt } from "./playlist";
+import { actsOf, withDefaults } from "./settings";
 import { hideSearches } from "./scoring";
 import type {
   Beat,
@@ -69,6 +71,7 @@ function introFor(s: GameState): IntroView | null {
     final: s.index === s.playlist.length - 1,
     param: r?.kind === "dilemma" ? r.param : undefined,
     topic: item.kind === "sort" ? item.q.title : undefined,
+    run: runAt(s.playlist, s.index),
   };
 }
 
@@ -309,6 +312,10 @@ export function buildView(
   const upTo = s.playlist.slice(0, Math.min(s.index, s.playlist.length - 1) + 1).filter((it) => it.kind !== "board").length;
   const item = s.playlist[Math.min(Math.max(s.index, 0), Math.max(0, s.playlist.length - 1))];
 
+  const settings = withDefaults(s.settings);
+  // In the lobby there is no running order yet, but what the points will do is already settled.
+  const acts = s.playlist.at(-1)?.act ?? actsOf(settings);
+
   const stageBeats = s.stage === "opening" || s.stage === "finale" || s.stage === "done" ? s.stageBeats : [];
   const beats = s.stage === "done" ? stageBeats : stageBeats.slice(0, s.beat + 1);
   const r = s.round;
@@ -329,13 +336,15 @@ export function buildView(
     deadline: fuse ? null : s.deadline,
     pausedLeft: fuse && s.pausedLeft !== null ? 0 : s.pausedLeft,
     ...(fuse ? { fuse: true } : {}),
-    settings: { ...s.settings, auto: isAuto(s.settings), styles: stylesOf(s.settings), howto: explains(s.settings) },
+    settings,
     players,
     progress: {
       question: upTo,
       of: questions.length,
       act: item?.act ?? 1,
       mult: item?.mult ?? 1,
+      acts,
+      finale: s.playlist.at(-1)?.mult ?? acts + 1,
     },
     intro: introFor(s),
     round: roundFor(s, me?.id ?? null, awake),

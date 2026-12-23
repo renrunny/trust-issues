@@ -326,6 +326,42 @@
   cursor: default;
 }
 
+.tv-seg-small {
+  border-radius: 1rem;
+}
+.tv-seg-small button {
+  min-height: 2.5rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 0.7rem;
+}
+
+/* One more, one less. */
+.tv-nudge {
+  display: grid;
+  place-content: center;
+  width: 2.5rem;
+  height: 2.2rem;
+  padding-bottom: 0.15rem;
+  border: 0.14rem solid var(--color-line);
+  border-radius: 0.7rem;
+  background: #ffffff14;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+.tv-nudge:hover:not([aria-disabled="true"]) {
+  background: #ffffff2e;
+}
+.tv-nudge:active:not([aria-disabled="true"]) {
+  transform: translateY(0.1rem);
+}
+.tv-nudge[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+
 /* Overlays (menu, how to play). */
 .tv-scrim {
   position: absolute;

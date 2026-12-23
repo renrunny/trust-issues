@@ -14,7 +14,7 @@
  *
  * Options
  *   --base     a running server to test (default: start one)
- *   --only     run a single scenario: family | auto | silent | full | wrong
+ *   --only     run a single scenario: family | auto | chosen | silent | full | wrong
  *   --shots    folder for screenshots taken along the way (default: none)
  *   --headed   show the browser windows
  */
@@ -553,7 +553,90 @@ async function handsFree(browser: Browser, base: string, shots?: string): Promis
 }
 
 /* ------------------------------------------------------------------ */
-/* Scenario 3: nobody answers anything                                 */
+/* Scenario 3: a show put together by hand                             */
+/* ------------------------------------------------------------------ */
+
+/** The host picks the ages, the games and how many of each on the TV, and gets exactly that. */
+async function chosen(browser: Browser, base: string, shots?: string): Promise<void> {
+  const api = new Client(base);
+  const room = await setupRoom(api, ["Ethan", "Maya", "Sam", "Priya"]);
+  const now = () => api.view(room.code, hostOf(room));
+  const tv = await openTv(browser, "tv:chosen", true);
+  await tv.ctx.addInitScript(([code, token]) => localStorage.setItem(`ti:host:${code}`, token), [room.code, room.hostToken]);
+  await tv.page.goto(`${base}/host/${room.code}`, { waitUntil: "networkidle" });
+  const phone = await openPhone(browser, "phone:chosen");
+  await phone.ctx.addInitScript(([code, json]) => localStorage.setItem(`ti:seat:${code}`, json), [room.code, JSON.stringify(room.seats[0])]);
+  await phone.page.goto(`${base}/play/${room.code}`, { waitUntil: "networkidle" });
+
+  await tv.page.getByTestId("host-settings").click();
+  const sheet = tv.page.getByRole("dialog", { name: "Tonight's show" });
+  const press = (name: string | RegExp) => sheet.getByRole("button", { name, exact: true }).click();
+  await press(/^5 and up/i);
+  await sleep(900);
+  const kids = (await now()).settings;
+  check(
+    "choosing 5 and up brings the kids' settings along",
+    kids.ages === "kids" && kids.length === "short" && kids.pace === "relaxed" && !kids.prophecy && !kids.styles.includes("dilemma"),
+    `${kids.length}, ${kids.pace}, ${kids.styles.length} games`,
+  );
+  await shot(tv.page, shots, "chosen-kids");
+
+  await press(/i'll pick/i);
+  await press("Nothing");
+  check("with no games picked, the sheet says what is missing", /at least one game/i.test(await sheet.getByTestId("show-total").innerText()));
+  await tv.page.keyboard.press("Escape");
+  await sheet.waitFor({ state: "detached", timeout: 5000 });
+  check("and there is no starting a show without a game in it", await tv.page.getByTestId("host-start").isDisabled());
+
+  // As fast as a finger goes, and then straight to Start, with the last taps still on their way.
+  await tv.page.getByTestId("host-settings").click();
+  for (const [kind, taps] of [["sort", 5], ["read", 4]] as const) for (let i = 0; i < taps; i++) await sheet.getByTestId(`more-${kind}`).click();
+  await sheet.getByTestId("less-sort").click();
+  await press("2");
+  await press(/i press next/i);
+  check("the count and the total keep up with the taps", (await sheet.getByTestId("count-sort").innerText()) === "4" && /8 rounds/.test(await sheet.getByTestId("show-total").innerText()));
+  await shot(tv.page, shots, "chosen-picks");
+  await tv.page.keyboard.press("Escape");
+  await tv.page.keyboard.press("Enter");
+  await tv.page.waitForFunction(() => document.querySelector('[data-testid="tv"]')?.getAttribute("data-stage") !== "lobby", undefined, { timeout: 15_000 });
+  const { settings } = await now();
+  check("a show started right after the last tap has everything in it", JSON.stringify(settings.amounts) === JSON.stringify({ read: 4, sort: 4 }) && settings.streak === 2 && !settings.auto, JSON.stringify(settings.amounts));
+
+  const order: string[] = [];
+  let at = 0;
+  const says = { row: false, second: false, phone: false };
+  await drive(api, room, (v) => v.stage === "done", {
+    pace: 120,
+    onView: (v) => {
+      if (v.stage !== "intro" || !v.intro || v.intro.kind === "board") return;
+      if (v.progress.question === at) return;
+      at = v.progress.question;
+      order.push(v.intro.kind);
+    },
+    before: async (v) => {
+      if (v.stage !== "intro") return;
+      // Let the screens catch up with the bots.
+      await tv.page.waitForFunction((seq) => Number(document.querySelector('[data-testid="tv"]')?.getAttribute("data-seq")) >= seq, v.seq, { timeout: 5000 });
+      const text = await tv.page.locator("body").innerText();
+      if (/2 rounds in a row/i.test(text)) says.row = true;
+      if (/2 of 2 in a row/i.test(text)) {
+        if (says.second) return;
+        says.second = true;
+        says.phone = await phone.page.getByText(/2 of 2 in a row/i).waitFor({ timeout: 5000 }).then(() => true, () => false);
+        await shot(tv.page, shots, "chosen-second-round");
+        await shot(phone.page, shots, "chosen-second-round-phone");
+      }
+    },
+  });
+  const count = (kind: string) => order.filter((k) => k === kind).length;
+  const pairs = order.filter((_, i) => i % 2 === 0).every((k, i) => order[i * 2 + 1] === k);
+  check("the show plays what was picked, two in a row, and nothing else", order.length === 8 && count("sort") === 4 && count("read") === 4 && pairs, order.join(", "));
+  check("the TV and the phones say which round of the run it is", says.row && says.second && says.phone, JSON.stringify(says));
+  for (const s of [tv, phone]) await s.ctx.close().catch(() => {});
+}
+
+/* ------------------------------------------------------------------ */
+/* Scenario 4: nobody answers anything                                 */
 /* ------------------------------------------------------------------ */
 
 async function silent(browser: Browser, base: string, shots?: string): Promise<void> {
@@ -589,7 +672,7 @@ async function silent(browser: Browser, base: string, shots?: string): Promise<v
 }
 
 /* ------------------------------------------------------------------ */
-/* Scenario 4: a full house, a watcher, a whole long game, play again   */
+/* Scenario 5: a full house, a watcher, a whole long game, play again   */
 /* ------------------------------------------------------------------ */
 
 async function fullHouse(browser: Browser, base: string, shots?: string): Promise<void> {
@@ -658,7 +741,7 @@ async function fullHouse(browser: Browser, base: string, shots?: string): Promis
 }
 
 /* ------------------------------------------------------------------ */
-/* Scenario 5: wrong turns                                             */
+/* Scenario 6: wrong turns                                             */
 /* ------------------------------------------------------------------ */
 
 async function wrongTurns(browser: Browser, base: string, shots?: string): Promise<void> {
@@ -731,6 +814,7 @@ async function main() {
   const scenarios: Record<string, [string, (b: Browser, base: string, shots?: string) => Promise<void>]> = {
     family: ["A family game through the real screens", family],
     auto: ["The show runs itself", handsFree],
+    chosen: ["A show put together by hand", chosen],
     silent: ["Nobody answers anything", silent],
     full: ["A full house, a whole long game, then again", fullHouse],
     wrong: ["Wrong turns", wrongTurns],

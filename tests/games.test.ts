@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import { DOORS, POINTS, RELAXED_FACTOR, SORT_COUNT, TIMERS } from "@/game/constants";
 import { momentSeconds } from "@/game/engine";
 import { ALL_STYLES, beatSeconds } from "@/game/pacing";
-import { dealSort, runningOrder } from "@/game/playlist";
+import { dealSort, planShow } from "@/game/playlist";
+import { DEFAULT_SETTINGS } from "@/game/settings";
 import { seededRng } from "@/game/rng";
 import { doorRisk, scoreFace, scoreMemo, scoreSort } from "@/game/scoring";
 import type { Actor, DoorsRound, FaceRound, FibRound, MemoRound, RoundKind, SortRound } from "@/game/types";
@@ -361,19 +362,22 @@ describe("the show running itself", () => {
 /* ------------------------------------------------------------------ */
 
 describe("the running order", () => {
-  const FULL = [{ games: 5 }, { games: 5 }, { games: 4 }];
+  const kinds = (styles: readonly RoundKind[], seed: number) =>
+    planShow({ ...DEFAULT_SETTINGS, styles: styles.slice() }, seededRng(seed)).map((act) => act.map((block) => block.kind));
 
   it("gives every game a turn, opens gently and never plays the same game twice in a row", () => {
     const orders = new Set<string>();
     for (let seed = 1; seed <= 200; seed++) {
-      const order = runningOrder(ALL_STYLES, FULL, seededRng(seed));
+      const acts = kinds(ALL_STYLES, seed);
+      expect(acts.map((act) => act.length)).toEqual([5, 5, 4]);
+      const order = acts.flat();
       orders.add(order.join());
       expect(order).toHaveLength(14);
       expect(new Set(order).size).toBe(ALL_STYLES.length);
       expect(order.at(-1)).toBe("fib");
       expect(["fib", "read", "memo", "sort", "gift"]).toContain(order[0]);
       for (let i = 1; i < order.length; i++) expect(order[i], order.join()).not.toBe(order[i - 1]);
-      for (const kind of order.slice(0, 5)) expect(["dilemma", "doors"]).not.toContain(kind);
+      for (const kind of acts[0]) expect(["dilemma", "doors"]).not.toContain(kind);
     }
     // No two nights the same.
     expect(orders.size).toBeGreaterThan(150);
@@ -381,7 +385,7 @@ describe("the running order", () => {
 
   it("only plays the games the host left on, even if that is a single one", () => {
     for (const styles of [["doors"], ["memo", "face"], ["trust", "sort", "dilemma"]] as RoundKind[][]) {
-      const order = runningOrder(styles, FULL, seededRng(9));
+      const order = kinds(styles, 9).flat();
       expect(order).toHaveLength(14);
       expect(new Set(order)).toEqual(new Set(styles));
     }

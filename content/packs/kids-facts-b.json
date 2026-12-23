@@ -1,0 +1,350 @@
+{
+  "pack": {
+    "id": "kids-facts-b",
+    "name": "Kids' Fibs: food, places, games and silly history",
+    "description": "True and silly facts with a blank, for ages 5 and up: food, contests, funny names, faraway places, music, sports, astronauts and long ago. Every fact was checked and carries a source link.",
+    "ages": "kids"
+  },
+  "fib": [
+    {
+      "id": "kfb-coffee-animal",
+      "category": "Fancy Food",
+      "prompt": "Some of the fanciest coffee in the world is made from beans that a furry animal has ____.",
+      "truth": "pooped out",
+      "accept": ["pooped", "pooped on", "pooed", "pooed out", "poop", "eaten", "swallowed", "eaten and pooped out"],
+      "decoys": ["sneezed on", "licked clean", "danced on", "slept on"],
+      "note": "The animal is called a civet. Do not worry, people wash the beans before they make the coffee.",
+      "source": "https://www.nationalgeographic.com/animals/article/pricey-coffees-naturally-refined-poop"
+    },
+    {
+      "id": "kfb-party-pineapple",
+      "category": "Long Ago",
+      "prompt": "Long ago in England, people paid to borrow a ____ for their party, just to show it off.",
+      "truth": "pineapple",
+      "accept": ["pine apple", "pineapples", "fresh pineapple"],
+      "decoys": ["coconut", "penguin", "giant cheese", "talking parrot"],
+      "note": "Pineapples cost a fortune back then. The next day it went back, so that someone else could borrow it.",
+      "source": "https://foundlingmuseum.org.uk/?p=11279"
+    },
+    {
+      "id": "kfb-cranberry-test",
+      "category": "Food",
+      "prompt": "Cranberry farmers have a funny test. A good, fresh cranberry can ____.",
+      "truth": "bounce",
+      "accept": ["bounces", "bounce high", "bounce up and down", "bounce like a ball", "jump", "hop", "float"],
+      "decoys": ["whistle", "glow", "wiggle", "burp"],
+      "note": "There are little pockets of air inside. Mushy old berries do not bounce very well.",
+      "source": "https://www.farmcollector.com/farm-life/at-work-cranberry-bog/"
+    },
+    {
+      "id": "kfb-watermelon-shape",
+      "category": "Food",
+      "prompt": "Some farmers in Japan grow watermelons that are shaped like ____.",
+      "truth": "cubes",
+      "accept": ["cube", "boxes", "a box", "squares", "square", "blocks", "dice", "hearts", "pyramids"],
+      "decoys": ["donuts", "bananas", "socks", "teapots"],
+      "note": "They grow inside boxes. And they never roll off the table!",
+      "source": "https://en.wikipedia.org/wiki/Square_watermelon"
+    },
+    {
+      "id": "kfb-linguine-name",
+      "category": "Food Names",
+      "prompt": "The noodles called linguine have a funny name. In Italian, it means little ____.",
+      "truth": "tongues",
+      "accept": ["tongue", "little tongues", "tounges", "tung", "tungs"],
+      "decoys": ["noses", "snakes", "tails", "shoelaces"],
+      "note": "So a plate of linguine is a plate of little tongues. Slurp!",
+      "source": "https://www.merriam-webster.com/dictionary/linguine"
+    },
+    {
+      "id": "kfb-president-veggie",
+      "category": "Presidents",
+      "prompt": "A U.S. president once told everyone that he was the president, so he was not going to eat any more ____.",
+      "truth": "broccoli",
+      "accept": ["brocoli", "brocolli", "broccolli", "brockly", "brocli", "green broccoli"],
+      "decoys": ["spinach", "peas", "carrots", "mushrooms"],
+      "note": "It was the first President Bush. He had not liked it since he was a little kid.",
+      "source": "https://www.deseret.com/1990/3/22/18852610/bush-escalates-war-against-a-longtime-enemy-broccoli"
+    },
+    {
+      "id": "kfb-spain-jumping",
+      "category": "Silly Festivals",
+      "prompt": "At a festival in a village in Spain, men in costumes jump over rows of ____.",
+      "truth": "babies",
+      "accept": ["baby", "real babies", "sleeping babies", "little babies", "newborn babies", "babys", "infants"],
+      "decoys": ["sheep", "grandpas", "pumpkins", "birthday cakes"],
+      "note": "The babies lie on soft mattresses. Then their parents scoop them right back up.",
+      "source": "https://www.nationalgeographic.com/travel/article/el-colacho-baby-jumping-festival-murcia-spain"
+    },
+    {
+      "id": "kfb-beaver-throwing",
+      "category": "Silly Contests",
+      "prompt": "Every year in Beaver, Oklahoma, there is a contest to see who can throw ____ the farthest.",
+      "truth": "cow poop",
+      "accept": ["poop", "dried cow poop", "dry cow poop", "cow poo", "poo", "cow pies", "cow chips", "cow dung", "cow patties", "manure"],
+      "decoys": ["old boots", "frozen fish", "stinky socks", "rubber chickens"],
+      "note": "The poop is dry and flat, like a big crunchy pancake.",
+      "source": "https://modernfarmer.com/2014/06/inside-world-championship-cow-chip-throwing-contest/"
+    },
+    {
+      "id": "kfb-canada-frozen",
+      "category": "Silly Contests",
+      "prompt": "At a warm outdoor pool in snowy Canada, people have a contest for the best frozen ____.",
+      "truth": "hair",
+      "accept": ["hairdo", "hair do", "hairstyle", "hair style", "hairdos", "hairstyles", "wet hair", "beard"],
+      "decoys": ["pizza", "pants", "bubbles", "spaghetti"],
+      "note": "People dunk their heads in the warm water. Then the icy air freezes their hair into wild shapes.",
+      "source": "https://www.atlasobscura.com/articles/what-is-a-hair-freezing-contest.amp"
+    },
+    {
+      "id": "kfb-police-car-parade",
+      "category": "Silly Festivals",
+      "prompt": "A town in Maine has a parade every December. Even a police car gets to wear ____.",
+      "truth": "earmuffs",
+      "accept": ["ear muffs", "earmuff", "giant earmuffs", "a pair of earmuffs", "big earmuffs"],
+      "decoys": ["mittens", "underpants", "bunny ears", "a mustache"],
+      "note": "A boy named Chester from that town made his first pair of earmuffs when he was 15.",
+      "source": "https://www.sunjournal.com/2019/12/07/earmuff-inventor-celebrated-in-farmington/"
+    },
+    {
+      "id": "kfb-landing-pad",
+      "category": "Faraway Places",
+      "prompt": "A town in Canada built a big landing pad, just in case ____ ever want to visit.",
+      "truth": "aliens",
+      "accept": ["alien", "space aliens", "UFOs", "UFO", "martians", "spaceships", "flying saucers", "people from space", "people from Mars"],
+      "decoys": ["dragons", "witches", "superheroes", "flying cows"],
+      "note": "It was built in 1967. It is still waiting for its first flying saucer.",
+      "source": "https://www.guinnessworldrecords.com/news/2025/6/please-come-in-peace-canada-prepared-for-alien-visits-with-worlds-first-ufo-landing-pad"
+    },
+    {
+      "id": "kfb-baby-name",
+      "category": "Funny Names",
+      "prompt": "In New Zealand, some baby names are not allowed. One name they said no to was ____.",
+      "truth": "Fish and Chips",
+      "accept": ["Fish & Chips", "Fish n Chips", "Fish 'n' Chips", "Fish Chips", "Fish and Fries"],
+      "decoys": ["Mac and Cheese", "Stinky Pants", "Pizza Party", "Burp and Giggle"],
+      "note": "Another family was allowed to use the name Number 16 Bus Shelter. Really!",
+      "source": "https://www.odt.co.nz/news/national/bizarre-name-trend-goes-too-far-judge"
+    },
+    {
+      "id": "kfb-boring-friend",
+      "category": "Funny Names",
+      "prompt": "The town of Boring, Oregon, is best friends with a village in Scotland. That village is called ____.",
+      "truth": "Dull",
+      "accept": ["Dul", "Very Dull", "Dull Village", "Bland"],
+      "decoys": ["Sleepy", "Yawn", "Snore", "Slow"],
+      "note": "Boring and Dull became a pair in 2012. Then a place in Australia called Bland joined them.",
+      "source": "https://www.npr.org/sections/thetwo-way/2012/06/06/154416480/ho-hum-dull-and-boring-are-now-a-pair"
+    },
+    {
+      "id": "kfb-monkeys-place",
+      "category": "Funny Names",
+      "prompt": "There is a real place in Kentucky called Monkey's ____.",
+      "truth": "Eyebrow",
+      "accept": ["Eyebrows", "Eye Brow", "Monkey's Eyebrow", "Eyebrown"],
+      "decoys": ["Armpit", "Elbow", "Banana", "Pajamas"],
+      "note": "One story says it is named after a hill that looked like an eyebrow.",
+      "source": "https://kyatlas.com/ky-monkeys-eyebrow.html"
+    },
+    {
+      "id": "kfb-boat-race",
+      "category": "Silly Contests",
+      "prompt": "Every fall, one American town has a water race. The boats are made from giant ____.",
+      "truth": "pumpkins",
+      "accept": ["pumpkin", "hollow pumpkins", "pumpkin shells", "punkins", "pumkins"],
+      "decoys": ["watermelons", "teacups", "rubber boots", "loaves of bread"],
+      "note": "They scoop out the goop, climb in and paddle. Some people even add a motor!",
+      "source": "https://www.npr.org/2012/10/08/162523060/in-pumpkin-regatta-its-toothy-grins-all-around"
+    },
+    {
+      "id": "kfb-finland-throwing",
+      "category": "Silly Contests",
+      "prompt": "People in Finland started a world championship for throwing old ____.",
+      "truth": "cell phones",
+      "accept": ["phones", "phone", "cell phone", "cellphones", "mobile phones", "mobiles", "telephones", "smartphones", "iPhones", "boots"],
+      "decoys": ["lunch boxes", "alarm clocks", "toilet brushes", "flower pots"],
+      "note": "The longest throw went farther than a whole football field.",
+      "source": "https://en.wikipedia.org/wiki/Mobile_phone_throwing"
+    },
+    {
+      "id": "kfb-hotel-elevator",
+      "category": "Fancy Hotels",
+      "prompt": "At a fancy hotel in Memphis, ____ ride the elevator every day to go swim in the lobby fountain.",
+      "truth": "ducks",
+      "accept": ["duck", "real ducks", "ducklings", "mallards", "mallard ducks", "five ducks", "duckies"],
+      "decoys": ["penguins", "otters", "frogs", "turtles"],
+      "note": "They walk on a red carpet, and they sleep in their own little palace on the roof.",
+      "source": "https://www.audubon.org/magazine/tennessees-most-historic-hotel-also-home-greatest-duck-tradition"
+    },
+    {
+      "id": "kfb-hot-town",
+      "category": "Faraway Places",
+      "prompt": "One town in Australia gets so hot that about half of the people live ____.",
+      "truth": "underground",
+      "accept": ["under the ground", "under ground", "below ground", "under the earth", "in caves", "in a cave", "in holes", "in the ground"],
+      "decoys": ["in treehouses", "on boats", "in giant fridges", "in swimming pools"],
+      "note": "It stays nice and cool down there. There is even an underground hotel!",
+      "source": "https://www.smithsonianmag.com/travel/unearthing-coober-pedy-australias-hidden-city-180958162/"
+    },
+    {
+      "id": "kfb-korea-house",
+      "category": "Funny Buildings",
+      "prompt": "A man in South Korea had his house made in the shape of a giant ____.",
+      "truth": "toilet",
+      "accept": ["toilets", "potty", "toilet bowl", "toilet seat", "toliet", "loo"],
+      "decoys": ["nose", "hot dog", "carrot", "sock"],
+      "note": "People called him Mr. Toilet. Now his house is a museum all about toilets.",
+      "source": "https://www.koreaherald.com/article/3263766"
+    },
+    {
+      "id": "kfb-orchestra-austria",
+      "category": "Music",
+      "prompt": "There is an orchestra in Austria that plays its music on ____.",
+      "truth": "vegetables",
+      "accept": ["vegetable", "veggies", "vegtables", "fresh vegetables", "carrots", "pumpkins", "carrots and pumpkins"],
+      "decoys": ["toilet seats", "balloons", "old shoes", "soup spoons"],
+      "note": "They make new instruments for every show. Afterward, everybody gets vegetable soup.",
+      "source": "https://www.smithsonianmag.com/smart-news/how-the-vienna-vegetable-orchestra-performs-music-using-carrots-turnips-radishes-and-pumpkins-180986200/"
+    },
+    {
+      "id": "kfb-noisy-music",
+      "category": "Music",
+      "prompt": "There is a real piece of music for a big orchestra and three ____.",
+      "truth": "vacuum cleaners",
+      "accept": ["vacuums", "vacuum", "vacuum cleaner", "vaccums", "vaccum cleaners", "vacume cleaners", "vacumes", "hoovers"],
+      "decoys": ["lawn mowers", "hair dryers", "barking dogs", "crying babies"],
+      "note": "There is a floor polisher in it too. What a nice, clean concert!",
+      "source": "https://www.wisemusicclassical.com/work/7041/"
+    },
+    {
+      "id": "kfb-golf-ball",
+      "category": "Sports",
+      "prompt": "Long ago, golf balls were made of leather and stuffed with ____.",
+      "truth": "feathers",
+      "accept": ["feather", "goose feathers", "chicken feathers", "bird feathers", "wet feathers", "hair", "cow hair"],
+      "decoys": ["popcorn", "dried beans", "old socks", "sawdust"],
+      "note": "They were often goose feathers. People called the ball a feathery.",
+      "source": "https://www.smithsonianmag.com/innovation/600-years-golf-ball-evolved-primitive-wood-sphere-smart-ball-sensors-180986813/"
+    },
+    {
+      "id": "kfb-baseball-rub",
+      "category": "Sports",
+      "prompt": "Before a big league baseball game, the brand new baseballs get rubbed with special ____.",
+      "truth": "mud",
+      "accept": ["dirt", "clay", "muddy water", "river mud", "wet dirt", "magic mud"],
+      "decoys": ["butter", "soap", "toothpaste", "peanut butter"],
+      "note": "The mud comes from a secret spot in New Jersey. It makes the balls easier to hold.",
+      "source": "https://baseballhall.org/discover/lena-blackburne-rubbing-mud-a-secret-of-the-game"
+    },
+    {
+      "id": "kfb-spacewalk-wear",
+      "category": "Astronauts",
+      "prompt": "When astronauts go out on a spacewalk, they wear a big ____ under their spacesuit.",
+      "truth": "diaper",
+      "accept": ["diapers", "big diaper", "adult diaper", "dipper", "diper", "nappy", "pull-up", "pullup", "space diaper"],
+      "decoys": ["bib", "tutu", "raincoat", "bathrobe"],
+      "note": "A spacewalk can last for eight hours, and there is no bathroom out there.",
+      "source": "https://www.space.com/astronaut-spacesuit-recycle-urine"
+    },
+    {
+      "id": "kfb-space-chase",
+      "category": "Astronauts",
+      "prompt": "An astronaut once dressed up as a ____ and chased his friend around the space station.",
+      "truth": "gorilla",
+      "accept": ["gorila", "gorrila", "gorilla suit", "guerilla", "monkey", "ape", "chimp", "King Kong"],
+      "decoys": ["pirate", "chicken", "dinosaur", "banana"],
+      "note": "His twin brother sent the gorilla suit up to him in space.",
+      "source": "https://www.snopes.com/fact-check/nasa-astronaut-gorilla-suit/"
+    },
+    {
+      "id": "kfb-jupiter-riders",
+      "category": "Space",
+      "prompt": "In 2011, NASA sent a spacecraft to Jupiter with three tiny ____ on board.",
+      "truth": "toy people",
+      "accept": ["toys", "LEGO people", "LEGO men", "LEGO figures", "LEGO guys", "LEGOs", "LEGO", "toy men", "toy figures", "action figures", "dolls", "minifigures"],
+      "decoys": ["robot dogs", "rubber ducks", "teddy bears", "garden gnomes"],
+      "note": "They are LEGO people. Each one is shorter than a grown-up's thumb, and one is holding a tiny telescope.",
+      "source": "https://www.jpl.nasa.gov/news/juno-spacecraft-to-carry-three-figurines-to-jupiter-orbit/"
+    },
+    {
+      "id": "kfb-wake-up-lady",
+      "category": "Long Ago",
+      "prompt": "Long ago, a lady in London had a job waking people up. She blew ____ at their windows.",
+      "truth": "dried peas",
+      "accept": ["peas", "pea", "dry peas", "hard peas", "little peas", "green peas"],
+      "decoys": ["jelly beans", "popcorn", "cherry pits", "paper balls"],
+      "note": "Her name was Mary Smith, and she used a long tube called a pea shooter. Tick, tick, good morning!",
+      "source": "https://en.wikipedia.org/wiki/Mary_Smith_(knocker_upper)"
+    },
+    {
+      "id": "kfb-bridge-string",
+      "category": "Long Ago",
+      "prompt": "In 1848, a boy helped to start a big bridge near Niagara Falls. He got the first string across with a ____.",
+      "truth": "kite",
+      "accept": ["kites", "big kite", "flying kite", "kyte", "kight"],
+      "decoys": ["pigeon", "balloon", "fishing pole", "paper airplane"],
+      "note": "The string pulled a rope across, and then the rope pulled a big wire across. Good flying!",
+      "source": "https://history.nebraska.gov/publications_section/homan-j-walsh-and-the-kite-that-helped-build-a-bridge"
+    },
+    {
+      "id": "kfb-white-house-ride",
+      "category": "Presidents",
+      "prompt": "President Teddy Roosevelt's kids once took a ____ for a ride in the White House elevator.",
+      "truth": "pony",
+      "accept": ["ponies", "poney", "real pony", "horse", "little horse", "baby horse"],
+      "decoys": ["cow", "donkey", "camel", "tiger"],
+      "note": "The pony saw himself in the elevator mirror and did not want to get out.",
+      "source": "https://www.nps.gov/thrb/learn/historyculture/the-roosevelt-pets.htm"
+    },
+    {
+      "id": "kfb-trampoline-friend",
+      "category": "Inventions",
+      "prompt": "A man who helped invent the trampoline showed it off by bouncing with a ____.",
+      "truth": "kangaroo",
+      "accept": ["kangeroo", "kangaroos", "kangroo", "real kangaroo", "live kangaroo", "roo", "wallaby"],
+      "decoys": ["clown", "bear", "cow", "goat"],
+      "note": "They bounced together in a park in New York. The kangaroo was a bit grumpy about it.",
+      "source": "https://www.smithsonianmag.com/innovation/how-trampoline-came-be-180974343/"
+    },
+    {
+      "id": "kfb-snow-lady",
+      "category": "Giant Things",
+      "prompt": "People in Maine once built a giant snow lady. Her long eyelashes were made of ____.",
+      "truth": "skis",
+      "accept": ["ski", "old skis", "skies", "skiis", "snow skis"],
+      "decoys": ["brooms", "rakes", "umbrellas", "canoes"],
+      "note": "Her lips were car tires, and her arms were two whole trees!",
+      "source": "https://www.bangordailynews.com/2024/12/24/state/state-culture/maine-world-record-tallest-snowman-n6hjn1me0n"
+    },
+    {
+      "id": "kfb-sticky-flood",
+      "category": "Giant Things",
+      "prompt": "In 2005, a giant ____ melted in New York City and made a big sticky flood.",
+      "truth": "popsicle",
+      "accept": ["popsickle", "popcicle", "popscicle", "ice pop", "icepop", "ice lolly", "frozen juice", "ice cream", "ice cream cone"],
+      "decoys": ["lollipop", "chocolate bunny", "gummy bear", "candle"],
+      "note": "It was kiwi and strawberry flavor. Firefighters had to wash away the goo with their hoses.",
+      "source": "https://www.deseret.com/2005/6/23/19898916/try-for-record-popsicle-turns-into-an-epic-mess/"
+    },
+    {
+      "id": "kfb-zebra-group",
+      "category": "Funny Words",
+      "prompt": "A group of wolves is called a pack. A group of zebras is called a ____.",
+      "truth": "dazzle",
+      "accept": ["dazzel", "dazle", "razzle dazzle", "zeal", "herd"],
+      "decoys": ["zigzag", "wiggle", "tangle", "stripe"],
+      "note": "Try saying it fast: a dazzle of dizzy zebras!",
+      "source": "https://londonzoo.org/zoo-stories/blog/10-things-you-didnt-know-about-zebras"
+    },
+    {
+      "id": "kfb-lost-at-sea",
+      "category": "Lost and Found",
+      "prompt": "In 1992, a ship lost thousands of ____ in the ocean. They floated to beaches far, far away.",
+      "truth": "bath toys",
+      "accept": ["bath toy", "bathtub toys", "toys", "rubber ducks", "rubber duckies", "rubber ducky", "toy ducks", "plastic ducks", "ducks"],
+      "decoys": ["beach balls", "coconuts", "umbrellas", "oranges"],
+      "note": "There were ducks, frogs, turtles and beavers. Scientists followed them to learn how the ocean moves.",
+      "source": "https://en.wikipedia.org/wiki/Friendly_Floatees_spill"
+    }
+  ]
+}

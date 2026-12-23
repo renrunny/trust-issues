@@ -6,7 +6,7 @@
  */
 
 import type { CSSProperties, ReactNode } from "react";
-import { HIDE } from "@/game/constants";
+import type { hidingPlaces } from "@/game/constants";
 import { INK } from "./cast/members";
 
 const line = { stroke: INK, strokeWidth: 5, strokeLinejoin: "round", strokeLinecap: "round" } as const;
@@ -21,7 +21,7 @@ function Shine({ d }: { d: string }) {
 /* Hiding places                                                       */
 /* ------------------------------------------------------------------ */
 
-type Spot = (typeof HIDE.spots)[number]["id"];
+type Spot = ReturnType<typeof hidingPlaces>[number]["id"];
 
 /** Each place, shut and wide open, in a 140 x 150 box standing on y = 144. */
 const SPOTS: Record<Spot, (open: boolean) => ReactNode> = {
@@ -129,6 +129,27 @@ const SPOTS: Record<Spot, (open: boolean) => ReactNode> = {
       )}
     </>
   ),
+  sofa: (open) => (
+    <>
+      <path d="M24 134v10M116 134v10" {...line} strokeWidth={8} />
+      {open ? (
+        <>
+          <path d="M22 60h96v44H22z" fill={DARK} />
+          <path d="M16 96c0-10 6-14 14-12 12 4 68 4 80 0 8-2 14 2 14 12v24H16z" fill="#3fb8ee" {...line} />
+        </>
+      ) : (
+        <>
+          <path d="M22 66c0-14 8-22 22-22h52c14 0 22 8 22 22v44H22z" fill="#62d2ff" {...line} />
+          <path d="M70 46v50" {...thin} opacity=".4" />
+          <path d="M44 58l14-8 10 14-14 9z" fill="#ffcc3d" {...line} strokeWidth={3.5} />
+        </>
+      )}
+      <path d="M30 98h80v24H30z" fill="#8fe0ff" {...line} />
+      <path d="M70 98v24" {...thin} />
+      <path d="M8 90c0-8 5-12 12-12s12 4 12 12v46H12c-3 0-4-2-4-5zM132 90c0-8-5-12-12-12s-12 4-12 12v46h20c3 0 4-2 4-5z" fill="#3fb8ee" {...line} />
+      <path d="M32 122h76v14H32z" fill="#3fb8ee" {...line} />
+    </>
+  ),
   laundry: (open) => (
     <>
       {open ? (
@@ -151,13 +172,11 @@ const SPOTS: Record<Spot, (open: boolean) => ReactNode> = {
   ),
 };
 
-/** One of the hiding places in HIDE.spots. Sizes with the font: 1em wide. */
-export function SpotArt({ index, open = false, className, style }: { index: number; open?: boolean; className?: string; style?: CSSProperties }) {
-  const spot = HIDE.spots[index];
-  if (!spot) return null;
+/** One of the hiding places. Sizes with the font: 1em wide. */
+export function SpotArt({ spot, open = false, className, style }: { spot: Spot; open?: boolean; className?: string; style?: CSSProperties }) {
   return (
     <svg viewBox="0 0 140 150" aria-hidden className={className} style={{ width: "1em", height: "1.07em", overflow: "visible", flex: "none", ...style }}>
-      {SPOTS[spot.id](open)}
+      {SPOTS[spot](open)}
     </svg>
   );
 }

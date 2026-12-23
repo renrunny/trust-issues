@@ -6,7 +6,7 @@
  */
 
 import type { ReactNode } from "react";
-import { HIDE, POINTS } from "@/game/constants";
+import { HIDE, hidingPlaces, POINTS } from "@/game/constants";
 import type { Beat, HideView, PlayerId, RoundView } from "@/game/types";
 import { SpotArt } from "@/components/props";
 import { cx, fmt } from "@/components/ui";
@@ -31,15 +31,16 @@ function Room({
   bright?: number;
   under?: (spot: number) => ReactNode;
 }) {
+  const { view } = useTv();
   return (
     <ul className="hide-room grid grid-cols-6 items-end" aria-label="The hiding places">
-      {HIDE.spots.map((spot, i) => (
+      {hidingPlaces(view.settings.ages).map((spot, i) => (
         <li
           key={spot.id}
           className="flex min-w-0 flex-col items-center gap-1"
           style={{ opacity: bright === undefined || bright === i ? 1 : 0.35, transition: "opacity 0.4s" }}
         >
-          <SpotArt index={i} open={opened.includes(i)} style={{ fontSize: `${size}rem` }} />
+          <SpotArt spot={spot.id} open={opened.includes(i)} style={{ fontSize: `${size}rem` }} />
           <span className="tv-placard px-3 text-[1.35rem] leading-tight font-extrabold">{spot.name.replace("The ", "")}</span>
           {under && <span className="flex min-h-[7.6rem] w-full flex-col items-center gap-1 pt-1">{under(i)}</span>}
         </li>
@@ -135,7 +136,8 @@ function Claim({ id, at, small }: { id: PlayerId; at: number; small?: boolean })
 function SearchBeat({ round, beat }: { round: HideRoundView; beat: BeatOf<"hideSearch"> }) {
   const T = BEAT_TIMING;
   const open = useLater(T.hideOpen);
-  const spot = HIDE.spots[beat.spot];
+  const places = hidingPlaces(useTv().view.settings.ages);
+  const spot = places[beat.spot];
   const earlier = round.beats.filter((b): b is BeatOf<"hideSearch"> => b.t === "hideSearch" && b.no < beat.no).map((b) => b.spot);
   const found = beat.found;
   const size = castSize(Math.max(3, found.length), 10);
@@ -151,7 +153,7 @@ function SearchBeat({ round, beat }: { round: HideRoundView; beat: BeatOf<"hideS
       <div className="grid flex-1 grid-cols-[24rem_minmax(0,1fr)] items-center gap-8">
         <div className="flex flex-col items-center gap-2">
           <span className={cx("block", !open && "hide-rattle")}>
-            <SpotArt index={beat.spot} open={open} style={{ fontSize: "20rem" }} />
+            <SpotArt spot={spot.id} open={open} style={{ fontSize: "20rem" }} />
           </span>
           <p className="flex flex-wrap items-center justify-center gap-1 text-[1.35rem] font-bold">
             <span className="text-mute">Searched by</span>
@@ -174,7 +176,7 @@ function SearchBeat({ round, beat }: { round: HideRoundView; beat: BeatOf<"hideS
                         note={
                           round.says?.[id] !== undefined ? (
                             <span className="text-mute text-[1.25rem] leading-tight font-bold">
-                              {round.says[id] === beat.spot ? "told you so" : `“${HIDE.spots[round.says[id]].in}”`}
+                              {round.says[id] === beat.spot ? "told you so" : `“${places[round.says[id]].in}”`}
                             </span>
                           ) : null
                         }
@@ -206,8 +208,8 @@ function SearchBeat({ round, beat }: { round: HideRoundView; beat: BeatOf<"hideS
         </div>
       </div>
       <div className="flex items-center justify-center gap-4" aria-hidden>
-        {HIDE.spots.map((s, i) => (
-          <SpotArt key={s.id} index={i} open={earlier.includes(i) || (i === beat.spot && open)} style={{ fontSize: "3.4rem", opacity: i === beat.spot || earlier.includes(i) ? 1 : 0.45 }} />
+        {places.map((s, i) => (
+          <SpotArt key={s.id} spot={s.id} open={earlier.includes(i) || (i === beat.spot && open)} style={{ fontSize: "3.4rem", opacity: i === beat.spot || earlier.includes(i) ? 1 : 0.45 }} />
         ))}
       </div>
     </div>
@@ -215,6 +217,7 @@ function SearchBeat({ round, beat }: { round: HideRoundView; beat: BeatOf<"hideS
 }
 
 function SafeBeat({ beat }: { beat: BeatOf<"hideSafe"> }) {
+  const places = hidingPlaces(useTv().view.settings.ages);
   const { safe, honest, decoys, exposed } = beat;
   const n = safe.length;
   const size = castSize(Math.max(3, n), 10);
@@ -229,7 +232,7 @@ function SafeBeat({ beat }: { beat: BeatOf<"hideSafe"> }) {
             <li key={id} className="hide-out min-w-0" style={{ ...after(0.6 + i * 0.35), paddingInline: `${size * 0.14}rem` }}>
               <span className="relative flex flex-col items-center">
                 {/* Stepping out of wherever it was. */}
-                <SpotArt index={at} open className="absolute left-1/2 -translate-x-1/2" style={{ fontSize: `${size * 1.25}rem`, bottom: "4.4rem" }} />
+                <SpotArt spot={places[at].id} open className="absolute left-1/2 -translate-x-1/2" style={{ fontSize: `${size * 1.25}rem`, bottom: "4.4rem" }} />
                 <Actor
                   id={id}
                   size={size * 0.9}
@@ -237,7 +240,7 @@ function SafeBeat({ beat }: { beat: BeatOf<"hideSafe"> }) {
                   className="relative"
                   note={
                     <span className={cx("text-[1.3rem] leading-tight font-extrabold", honest.includes(id) ? "text-gold" : "text-mint")}>
-                      {honest.includes(id) ? "told you!" : HIDE.spots[at].in}
+                      {honest.includes(id) ? "told you!" : places[at].in}
                     </span>
                   }
                 />

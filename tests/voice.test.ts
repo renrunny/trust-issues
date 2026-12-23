@@ -13,14 +13,27 @@ import { MEMBERS } from "@/components/cast/members";
 import { BEAT_TIMING } from "@/components/host/hooks";
 import { AVATAR_COUNT } from "@/game/constants";
 import { mergePacks } from "@/game/content-merge";
-import type { ClientView } from "@/game/types";
+import { ALL_STYLES } from "@/game/pacing";
+import type { ClientView, Settings } from "@/game/types";
 import { buildView } from "@/game/view";
 import { HOST, Sim } from "./sim";
 
-const content = mergePacks(PACKS);
+const library = mergePacks(PACKS);
 const jobs = audioJobs();
 const recorded = new Set(jobs.map((j) => j.file));
 const isRecorded = (text: string) => recorded.has(`${speechClip(text)}.mp3`);
+
+/** Every sort of night there is, so that everything there is to say gets said. */
+const NIGHTS: Array<Partial<Settings>> = [
+  { length: "full" },
+  { length: "short" },
+  { length: "full", ages: "kids" },
+  { length: "long", streak: 3 },
+  { length: "full" },
+  { length: "short", ages: "kids", streak: 2, styles: ALL_STYLES.slice() },
+  { mode: "pick", amounts: { fib: 4, hot: 3, hide: 2 } },
+  { mode: "pick", amounts: { fib: 2, doors: 2 } },
+];
 
 describe("the cast", () => {
   it("has one member, and one greeting, for every avatar the game can hand out", () => {
@@ -43,7 +56,7 @@ describe("the recording list", () => {
       if (!isRecorded(text)) missing.add(text);
     };
     for (let seed = 1; seed <= 24; seed++) {
-      const sim = new Sim(3 + (seed % 5), { seed, content, settings: { length: seed % 3 ? "full" : "short", prophecy: true } });
+      const sim = new Sim(3 + (seed % 5), { seed, library, settings: { ...NIGHTS[seed % NIGHTS.length], prophecy: true } });
       const listen = () => {
         const view: ClientView = buildView(sim.state, HOST, { version: 1, now: sim.now, presence: sim.allPresent() });
         const line = lineFor(view, BEAT_TIMING);
@@ -68,9 +81,47 @@ describe("the recording list", () => {
     expect(heard.size).toBeGreaterThan(150);
   });
 
+  it("keeps the ruder lines for 15 and up, and says 'again' when it is", () => {
+    const { lines, kids } = script as { lines: Record<string, string[]>; kids: Record<string, string[]> };
+    /** Lines with a gentler version, and never the other way round. */
+    const rude = new Set(Object.keys(kids).flatMap((key) => lines[key].filter((l) => !kids[key].includes(l))));
+    const gentle = new Set(Object.keys(kids).flatMap((key) => kids[key].filter((l) => !lines[key].includes(l))));
+    for (const ages of ["kids", "teens"] as const) {
+      const heard = new Set<string>();
+      for (let seed = 1; seed <= 6; seed++) {
+        const sim = new Sim(4, { seed, library, settings: { ages, length: "long", streak: 1 + (seed % 3), styles: ALL_STYLES.slice() } });
+        sim.start();
+        while (sim.state.stage !== "done") {
+          const view = buildView(sim.state, HOST, { version: 1, now: sim.now, presence: sim.allPresent() });
+          const line = lineFor(view, BEAT_TIMING);
+          if (line) heard.add(line.text);
+          const run = view.intro?.run;
+          if (run && run.no > 1 && !view.intro!.first && !view.intro!.final) expect(lines["intro.again"]).toContain(line?.text);
+          if (sim.state.stage === "play" && sim.state.round?.step !== "reveal") sim.answerAll();
+          else sim.next();
+        }
+      }
+      const wrong = ages === "kids" ? rude : gentle;
+      const right = ages === "kids" ? gentle : rude;
+      expect([...heard].filter((l) => wrong.has(l))).toEqual([]);
+      expect([...heard].filter((l) => right.has(l)).length).toBeGreaterThan(5);
+    }
+  });
+
+  it("doesn't promise that points go up in a show where they don't", () => {
+    const sim = new Sim(4, { settings: { mode: "pick", amounts: { fib: 2, hot: 2 }, prophecy: false } });
+    sim.start();
+    const heard: Array<string | undefined> = [];
+    while (sim.state.stage === "opening") {
+      heard.push(lineFor(buildView(sim.state, HOST, { version: 1, now: sim.now, presence: sim.allPresent() }), BEAT_TIMING)?.text);
+      sim.next();
+    }
+    expect(heard).toEqual(script.lines["howto.flat"]);
+  });
+
   it("never shows a stage direction, or reads out a row of underscores", () => {
     expect(caption("[sighs] Fine. [deadpan] Lovely.")).toBe("Fine. Lovely.");
     expect(aloud("The moon is made of ____.")).toBe("The moon is made of ... blank ....");
-    for (const line of Object.values(script.lines).flat()) expect(caption(line)).not.toMatch(/[[\]_]/);
+    for (const line of [...Object.values(script.lines).flat(), ...Object.values(script.kids).flat()]) expect(caption(line)).not.toMatch(/[[\]_]/);
   });
 });

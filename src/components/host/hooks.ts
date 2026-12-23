@@ -7,7 +7,9 @@ import { cue as play } from "@/client/show-audio";
 import type { Cue } from "@/client/sound";
 import type { Countdown, Outgoing, SendResult } from "@/client/useRoom";
 import { isInputStep } from "@/game/pacing";
-import type { Beat, ClientView } from "@/game/types";
+import { patchSettings } from "@/game/settings";
+import type { Beat, ClientView, Settings } from "@/game/types";
+import { Outbox } from "./outbox";
 
 /* ------------------------------------------------------------------ */
 /* Page                                                                */
@@ -141,6 +143,30 @@ export function useHostActions(send: (action: Outgoing) => Promise<SendResult>):
   );
 
   return { act, busy, toast };
+}
+
+/* ------------------------------------------------------------------ */
+/* Tonight's show                                                      */
+/* ------------------------------------------------------------------ */
+
+export interface ShowSettings {
+  /** The settings as the host has just left them, whether or not the server has heard yet. */
+  settings: Settings;
+  change: (patch: Partial<Settings>) => void;
+  /** Sends whatever is still waiting. False if the server would not have it. */
+  settle: () => Promise<boolean>;
+}
+
+/** The settings of the show, for a screen that changes them. A tap shows at once, before the server has heard of it. */
+export function useShowSettings(server: Settings, act: HostActions["act"]): ShowSettings {
+  const [unconfirmed, setUnconfirmed] = useState<Partial<Settings>[]>([]);
+  const [outbox] = useState(() => new Outbox(setUnconfirmed));
+  const send = async (patch: Partial<Settings>) => !!(await act({ type: "settings", patch }, "show"))?.ok;
+  return {
+    settings: unconfirmed.reduce<Settings>((settings, patch) => patchSettings(settings, patch), server),
+    change: (patch) => outbox.add(patch, send),
+    settle: () => outbox.flush(send),
+  };
 }
 
 /* ------------------------------------------------------------------ */

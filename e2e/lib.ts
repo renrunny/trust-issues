@@ -136,7 +136,7 @@ export async function drive(
   client: Client,
   room: Room,
   until: (view: ClientView) => boolean,
-  opts: { rand?: () => number; maxSteps?: number; onView?: (view: ClientView) => void; pace?: number } = {},
+  opts: { rand?: () => number; maxSteps?: number; onView?: (view: ClientView) => void; pace?: number; before?: (view: ClientView) => Promise<void> } = {},
 ): Promise<ClientView> {
   const host = hostOf(room);
   const max = opts.maxSteps ?? 600;
@@ -146,6 +146,7 @@ export async function drive(
     if (until(view)) return view;
     // An optional breather between steps, so real screens watching the room get to draw them.
     if (opts.pace) await new Promise((r) => setTimeout(r, opts.pace));
+    await opts.before?.(view);
     if (view.stage === "done") throw new Unreached("the game ended before reaching the target");
     const move = hostMove(view);
     if (move) {

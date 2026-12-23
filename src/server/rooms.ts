@@ -5,7 +5,7 @@ import { shownIds } from "@/game/playlist";
 import { cryptoRng } from "@/game/rng";
 import type { Action, Actor, ClientView, GameState } from "@/game/types";
 import { buildView, type Viewer } from "@/game/view";
-import { getContent } from "./content";
+import { getLibrary } from "./content";
 import { rateLimitsDisabled } from "./env";
 import { getStore } from "./store";
 import type { RoomRecord, RoomStore } from "./store/types";
@@ -151,7 +151,7 @@ export async function act(
   action: Action,
 ): Promise<{ view: ClientView; changed: boolean; version: number }> {
   const store = getStore();
-  const content = getContent();
+  const library = getLibrary();
   const seen = action.type === "start" ? await playedBefore(store) : undefined;
   for (let attempt = 0; attempt < MAX_SAVE_ATTEMPTS; attempt++) {
     const rec = await store.fetch(code);
@@ -162,7 +162,7 @@ export async function act(
     const res = reduce(rec.state, actor, action, {
       now: rec.now,
       rng,
-      content,
+      library,
       seen,
       awake: (id) => rec.now - (rec.presence[id] ?? 0) <= PRESENCE_MS,
     });
