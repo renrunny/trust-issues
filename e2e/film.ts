@@ -3,6 +3,9 @@
  *
  *   npx tsx e2e/film.ts --base http://localhost:3000 --out /tmp/film --players 4 [--settings '{"ages":"kids"}'] [--games fib,hot] [--wait 1800]
  *
+ * Only some moments (a regular expression over their names, see nameOf): --only 'detector|winner'
+ * Only some games: --games hot,fib. Reduced motion: --calm 1. Steps half answered as well: --half 1.
+ *
  * One room, one of every game, bots for players. Useful for looking a whole show over after a change.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -34,6 +37,7 @@ async function main() {
   const base = a.base ?? "http://localhost:3000";
   const out = a.out ?? "./shots/film";
   const wait = Number(a.wait ?? 1800);
+  const only = a.only ? new RegExp(a.only) : null;
   mkdirSync(out, { recursive: true });
   const kinds = (a.games?.split(",") ?? ALL_STYLES) as RoundKind[];
   const client = new Client(base);
@@ -81,6 +85,7 @@ async function main() {
   const shoot = async (name: string) => {
     if (seen.has(name)) return;
     seen.add(name);
+    if (only && !only.test(name)) return;
     await sleep(wait + (/(ratReveal|memoReveal|faceUnmask|doorsTurn|hideSearch|winner|giftOpen|fibLie|podium|award)/.test(name) ? 1800 : 0));
     const no = String(index.length + 1).padStart(3, "0");
     index.push(`${no}-${name}`);
