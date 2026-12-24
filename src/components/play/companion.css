@@ -122,6 +122,12 @@
   .poster-step { bottom: 22cqh; height: 21cqh; }
   .poster-other[data-up] { bottom: 40cqh; }
 }
+/* A low, wide one: they move over for the small print. */
+@container (aspect-ratio > 2.1) {
+  .poster[data-with="0"] :is(.poster-me, .poster-spot) { left: 74%; }
+  .poster:not([data-with="0"]) .poster-tag > span { display: none; }
+  .poster:not([data-with="0"]) .poster-tag { padding-inline: 0.5em; }
+}
 @container (max-width: 19rem) {
   .poster-tag:has(~ .poster-sticker) > span { display: none; }
   .poster-tag:has(~ .poster-sticker) { padding-inline: 0.5em; }
@@ -159,6 +165,22 @@
 }
 .poster-sticker[data-tone="good"] { background: var(--color-gold); }
 .poster-sticker[data-tone="bad"] { background: var(--color-coral); }
+.poster-sticker[data-tone="mint"] { background: var(--color-mint); }
+@container (aspect-ratio < 0.95) {
+  /* All that wall is for the number. */
+  .poster-sticker {
+    top: 3.4rem;
+    right: 0.9rem;
+    font-size: 2.7rem;
+    --stamp-tilt: 7deg;
+  }
+  /* Unless somebody is standing up there. */
+  .poster-other[data-up] ~ .poster-sticker {
+    top: 0.55rem;
+    right: 0.6rem;
+    font-size: 1.9rem;
+  }
+}
 
 /* What it says underneath. Always as tall, so that the picture never jumps when a longer line comes in. */
 .eyes-say {
@@ -168,6 +190,13 @@
   align-items: center;
   gap: 0.35rem;
   min-height: 6.1rem;
+}
+/* On the scores everything arrives at once: nothing to keep room for. */
+.eyes-say:has(~ .ladder) { min-height: 0; }
+/* The button has to be there without scrolling. */
+@media (max-height: 620px) {
+  .eyes:has(> .btn) .poster { min-height: 6.6rem; }
+  .eyes:has(> .btn) .eyes-say { min-height: 0; }
 }
 .eyes-title {
   font-weight: 800;
@@ -181,7 +210,6 @@
   line-height: 1.35;
   text-wrap: balance;
 }
-.poster-sticker[data-tone="mint"] { background: var(--color-mint); }
 
 /* Who has answered: a row of faces, ticked off one by one. */
 .turnout {
@@ -261,8 +289,20 @@
 }
 .ladder > li[data-move="up"] { animation: ladder-up 0.7s 0.9s cubic-bezier(0.3, 1.35, 0.5, 1) both; }
 .ladder > li[data-move="down"] { animation: ladder-down 0.7s 0.9s cubic-bezier(0.3, 1.35, 0.5, 1) both; }
+/* A short phone has no room for whoever is behind you. */
+@media (max-height: 620px) {
+  .poster:has(~ .ladder) { min-height: 6.6rem; }
+  .ladder > li:nth-child(3):not([data-me]),
+  .ladder:has(> li:nth-child(3)[data-me]) > li:first-child { display: none; }
+}
 @keyframes ladder-up { from { transform: translateY(calc(100% + 0.4rem)); } }
 @keyframes ladder-down { from { transform: translateY(calc(-100% - 0.4rem)); } }
+
+/* The audience gets the whole table, in one look if at all possible. */
+.audience-list ol { gap: 0.5rem; }
+.audience-list[data-many] ol { gap: 0.2rem; }
+.eyes:has(+ .audience-list) .eyes-say { min-height: 0; }
+.eyes:has(+ .audience-list[data-many]) .poster { min-height: 7rem; }
 
 /* ------------------------------------------------------------------ */
 /* Reactions                                                           */

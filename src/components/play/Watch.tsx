@@ -13,7 +13,7 @@ import { TWISTS } from "@/game/twists";
 import { GameBadge, GAMES } from "@/components/games";
 import { TwistTag } from "@/components/twists";
 import { fmt } from "@/components/ui";
-import { asidesFor, gapLine, points, roundStory } from "./aside";
+import { asidesFor, gapLine, HOLD, points, roundStory } from "./aside";
 import { ErrorNote, EyesUp, HowtoSwitch, ordinal, playerById, revealedPlace, seatedPlayers, Spinner, Tick, useSender, type ScreenProps } from "./parts";
 import { ReportCard } from "./Report";
 import { Ladder, Receipt } from "./Story";
@@ -47,12 +47,17 @@ function BeatAside({ room, view, me, beat, children }: ScreenProps & { beat: Bea
 }
 
 /** Your round: how it went, what paid, and where that leaves you. */
-function RoundScores({ view, me, beat }: { view: ClientView; me: PublicPlayer; beat: Extract<Beat, { t: "scores" }> }) {
+function RoundScores({ room, view, me, beat }: ScreenProps & { beat: Extract<Beat, { t: "scores" }> }) {
+  const added = useShown(room, view, [0, HOLD.scores]) > 1;
   const delta = beat.deltas[me.id];
   if (!delta) return <EyesUp player={me} mood="wave" title="You sat this one out." sub="Next one's yours." />;
   const story = roundStory(view, me, beat);
   return (
-    <EyesUp title={story.title} sub={story.sub} player={me} mood={story.mood} crowned={story.to === 1 && story.from > 1} sticker={points(delta.total)}>
+    <EyesUp
+      player={me}
+      // The TV is still counting: the first line takes the place of the second, so that nothing moves.
+      {...(added ? { title: story.title, sub: story.sub, mood: story.mood, crowned: story.to === 1 && story.from > 1, sticker: points(delta.total) } : { title: "And that makes…", sub: "\u00a0", mood: "think" as const })}
+    >
       {delta.parts.length > 0 && <Receipt delta={delta} />}
       <Ladder view={view} me={me} from={story.from} />
     </EyesUp>
@@ -78,7 +83,7 @@ function Intro({ room, view, me }: ScreenProps) {
         : twist
           ? TWISTS[twist].rule
           : intro.final && scored(view) && gap
-            ? `Last one of the night. You're ${ordinal(me.rank)}, ${gap}`
+            ? `Last one of the night. You're ${ordinal(me.rank)}, ${gap.charAt(0).toLowerCase()}${gap.slice(1)}`
             : GAMES[intro.kind].line;
   const tags = intro.run || intro.mult > 1 || twist;
   return (
@@ -175,7 +180,7 @@ export function Watch(props: ScreenProps) {
       if (!r.participants.includes(me.id)) return <EyesUp player={me} mood="wave" title={me.role === "player" ? "Nearly your turn." : "You're watching."} sub={me.role === "player" ? SITTING_OUT : "Shout advice. Good or bad."} />;
       const beat = r.beats.at(-1);
       if (!beat) return <EyesUp player={me} />;
-      return beat.t === "scores" ? <RoundScores view={view} me={me} beat={beat} /> : <BeatAside {...props} beat={beat} />;
+      return beat.t === "scores" ? <RoundScores {...props} beat={beat} /> : <BeatAside {...props} beat={beat} />;
     }
     case "finale": {
       const beat = view.beats.at(-1);

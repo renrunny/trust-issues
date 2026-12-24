@@ -8,7 +8,7 @@ import { stepSeconds } from "@/game/pacing";
 import type { ClientView } from "@/game/types";
 
 /** The TV may hear about a new moment a little later than a phone does. */
-const BEHIND = 0.35;
+const BEHIND = 0.5;
 
 /** How long the moment on the TV has been going, in seconds. Known only while a clock is running: without one, it starts when this phone sees it. */
 function secondsIn(view: ClientView, now: number): number {

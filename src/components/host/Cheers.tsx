@@ -41,6 +41,7 @@ function anchorFor(layer: HTMLElement, id: PlayerId, slot: number): { x: number;
   const box = layer.getBoundingClientRect();
   const beside = slot * box.width * 0.0375;
   const spots = [...(tv?.querySelectorAll<HTMLElement>(`[data-testid="player-${CSS.escape(id)}"]`) ?? [])];
+  const strip = tv?.querySelector("[aria-label='Players and scores']")?.parentElement?.getBoundingClientRect();
   const chip = spots.find((el) => el.getBoundingClientRect().width > 0);
   if (chip) {
     const r = (chip.querySelector("svg") ?? chip).getBoundingClientRect();
@@ -48,9 +49,10 @@ function anchorFor(layer: HTMLElement, id: PlayerId, slot: number): { x: number;
     const top = r.top - box.top;
     // Somebody who is there in full says it from beside the head: right, left, and right again. A face in the row only has the air above it.
     if (r.height > box.height * 0.12) return { x: left + r.width * (slot === 1 ? 0.12 : 0.9), y: top + r.height * (slot === 2 ? 0.74 : 0.36), guest: false };
-    return { x: left + r.width / 2 + beside, y: top, guest: false };
+    // With two rows of players, whoever is in the second one covers their own face, not somebody else's.
+    const below = strip && r.top > strip.top + r.height ? r.height * 0.6 : 0;
+    return { x: left + r.width / 2 + beside, y: top + below, guest: false };
   }
-  const strip = tv?.querySelector("[aria-label='Players and scores']")?.parentElement?.getBoundingClientRect();
   return strip ? { x: strip.right - box.left - box.width * 0.03 - beside, y: strip.top - box.top, guest: true } : { x: box.width / 2 + beside, y: box.height * 0.88, guest: true };
 }
 

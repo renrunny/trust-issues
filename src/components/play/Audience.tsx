@@ -2,6 +2,7 @@
 
 /** For people who joined a full or finishing game: the best seat in the house, the scores, and something to shout with. */
 
+import { isInputStep } from "@/game/pacing";
 import type { Beat, ClientView, PlayerId } from "@/game/types";
 import type { Mood } from "@/components/cast/Character";
 import { Avatar, fmt } from "@/components/ui";
@@ -46,19 +47,19 @@ export function Audience({ view, me }: ScreenProps) {
     <>
       <EyesUp
         title="You're in the audience."
-        sub={view.stage === "finale" ? "The envelope is open. Eyes on the TV." : "No points, no blame. Make some noise with the buttons below."}
+        sub={view.stage === "finale" ? "The envelope is open. Eyes on the TV." : isInputStep(view) ? "They're all busy on their phones. You get to stare." : "No points, no blame. Make some noise with the buttons below."}
         player={me}
         mood={moodOf(view)}
       />
       {rows !== null && (
-        <section className="card flex flex-col gap-2 px-4 py-3.5" aria-labelledby="audience-scores">
+        <section className="card audience-list flex flex-col gap-2 px-4 py-3.5" data-many={rows.length > 7 || undefined} aria-labelledby="audience-scores">
           <h2 id="audience-scores" className="text-mute text-sm font-extrabold tracking-[0.14em] uppercase">
             {heading}
           </h2>
           {rows.length === 0 ? (
             <p className="text-base">Nobody has a seat yet.</p>
           ) : (
-            <ol className="flex flex-col gap-2">
+            <ol className="flex flex-col">
               {rows.map((row) => {
                 const p = playerById(view, row.id);
                 if (!p) return null;

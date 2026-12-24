@@ -41,7 +41,9 @@ export interface Aside {
  * On the late side on purpose: a phone that is behind is fine, one that is
  * ahead is a spoiler.
  */
-const HOLD = {
+export const HOLD = {
+  /** The totals on the TV have counted up, and everybody stands where they belong. */
+  scores: 0.9,
   tally: 1.6,
   guesses: 0.8,
   scale: 1.3,
@@ -94,6 +96,9 @@ const mid = (thing: string) => (/^[A-Z][A-Z]|^\S+['’]s\b/.test(thing) ? thing 
 
 /** Some of those names bring their own full stop: "an alarm clock set for 4 a.m." */
 const stop = (line: string) => (/[.!?…]$/.test(line) ? line : `${line}.`);
+
+/** Some moments come round again and again in one game. They don't have to say the same thing every time. */
+const vary = (turn: number, ...lines: [string, ...string[]]) => lines[turn % lines.length];
 
 const was = (ids: readonly unknown[]) => (ids.length === 1 ? "was" : "were");
 
@@ -201,6 +206,7 @@ function fibLie(view: ClientView, me: PublicPlayer, beat: BeatOf<"fibLie">): Asi
   const at = T.lieAuthor;
   const victims = others(beat.pickers);
   const everyone = view.round!.participants.length - beat.authors.length;
+  const turn = view.round!.beats.length - 1;
 
   if (beat.authors.includes(me.id)) {
     const n = victims.length;
@@ -214,7 +220,7 @@ function fibLie(view: ClientView, me: PublicPlayer, beat: BeatOf<"fibLie">): Asi
           : n >= everyone && n > 1
             ? "Every single one of them."
             : n === 1
-              ? "Look innocent."
+              ? vary(turn, "Look innocent.", "Don't smile. They're watching.", "And they looked so clever.")
               : "They looked right at it and said yes.";
     return [wait, { at, title: `You fooled ${n > 2 ? people(n) : names(victims)}.`, sub, mood: "sly", with: { ids: victims, mood: "shock" }, sticker: { text: `${n} fooled`, tone: "good" } }];
   }
@@ -222,19 +228,26 @@ function fibLie(view: ClientView, me: PublicPlayer, beat: BeatOf<"fibLie">): Asi
     // The same for the Rat, whose pick is only for show. Their phone has to keep up the act.
     const too = victims.length ? `So did ${names(victims, 2)}.` : "Nobody else did.";
     if (beat.house) return [wait, { at, title: "You fell for that one.", sub: victims.length ? `${too} Nobody here even wrote it.` : "Nobody here even wrote it.", mood: "shock", with: { ids: victims, mood: "shock" } }];
-    return [wait, { at, title: `${names(beat.authors)} got you.`, sub: `You believed it. ${too}`, mood: "shock", with: { ids: beat.authors, mood: "sly" } }];
+    return [wait, { at, title: `${names(beat.authors)} got you.`, sub: `${vary(turn, "You believed it.", "You swallowed it whole.", "Hook, line and sinker.")} ${too}`, mood: "shock", with: { ids: beat.authors, mood: "sly" } }];
   }
   const by = beat.house ? "The house" : names(beat.authors);
   return [
     wait,
     {
       at,
-      title: "You didn't fall for it.",
+      title: vary(turn, "You didn't fall for it.", "You saw right through it.", "Not you. Not this time."),
       sub: victims.length + 1 >= everyone && victims.length > 1 ? `Everybody else did. Well done, ${by === "The house" ? "house" : by}.` : `${by} fooled ${names(victims)}.`,
       mood: "sly",
       with: { ids: victims, mood: "shock" },
     },
   ];
+}
+
+/** The ones nobody picked are on the TV, and theirs isn't one of them. */
+function bought(view: ClientView, me: PublicPlayer, r: RoundOf<"fib">): Aside[] {
+  const { names, others } = speaker(view, me);
+  const victims = r.beats.flatMap((b) => (b.t === "fibLie" && b.authors.includes(me.id) ? others(b.pickers) : []));
+  return victims.length ? [{ at: HOLD.left, title: "Yours isn't up there.", sub: `Because ${names(victims)} bought it.`, mood: "sly", with: { ids: victims, mood: "deadpan" } }] : [];
 }
 
 function fibTruth(view: ClientView, me: PublicPlayer, r: RoundOf<"fib">, beat: BeatOf<"fibTruth">): Aside[] {
@@ -693,11 +706,11 @@ function detectorResult(view: ClientView, me: PublicPlayer, beat: BeatOf<"detect
   if (beat.who === me.id) {
     if (beat.swore === null) return [wait, { at, title: "You said nothing.", sub: "The chair noticed.", mood: "deadpan" }];
     const fooled = others(beat.wrong);
-    if (!fooled.length) return [wait, { at, title: "Nobody bought it.", sub: "They know you too well.", mood: "sad", with: { ids: beat.right, mood: "point" } }];
+    if (!fooled.length) return [wait, { at, title: "Nobody bought it.", sub: vary(beat.no, "They know you too well.", "Work on that face."), mood: "sad", with: { ids: beat.right, mood: "point" } }];
     return [wait, { at, title: `You fooled ${names(fooled, 2)}.`, sub: beat.right.length ? `${names(beat.right)} saw it.` : "Everybody. The whole couch.", mood: "sly", with: { ids: fooled, mood: "shock" } }];
   }
-  if (beat.right.includes(me.id)) return [wait, { at, title: "You called it.", sub: beat.right.length === 1 ? "Nobody else did." : `${name(beat.who)} can't fool you.`, mood: "win", with: { ids: [beat.who], mood: beat.wrong.length ? "deadpan" : "shock" }, sticker: points(beat.worth) }];
-  if (beat.wrong.includes(me.id)) return [wait, { at, title: `You ${beat.truth ? "doubted" : "believed"} ${name(beat.who)}.`, sub: beat.truth ? "It was true. Every word." : "With that face?", mood: "shock", with: { ids: [beat.who], mood: "sly" } }];
+  if (beat.right.includes(me.id)) return [wait, { at, title: vary(beat.no, "You called it.", "Nothing gets past you.", "You saw it coming."), sub: beat.right.length === 1 ? "Nobody else did." : `${name(beat.who)} can't fool you.`, mood: "win", with: { ids: [beat.who], mood: beat.wrong.length ? "deadpan" : "shock" }, sticker: points(beat.worth) }];
+  if (beat.wrong.includes(me.id)) return [wait, { at, title: `You ${beat.truth ? "doubted" : "believed"} ${name(beat.who)}.`, sub: beat.truth ? vary(beat.no, "It was true. Every word.", "For once, it was true.", "They meant it. Awkward.") : vary(beat.no, "With that face?", "They looked so honest.", "They didn't even blink."), mood: "shock", with: { ids: [beat.who], mood: "sly" } }];
   return [wait, { at, title: "You didn't call it.", sub: "The machine waits for nobody.", mood: "deadpan" }];
 }
 
@@ -808,7 +821,7 @@ function unveiling(view: ClientView, me: PublicPlayer, beat: Unveiling): Aside[]
     const winners = beat.rows.map((row) => row.id);
     return [
       { at: 0, title: done, sub: "One name left in the envelope.", mood: "think", sticker },
-      { at: T.drumRoll + 0.25, title: `${names(winners)} won.`, sub: `You were ${fmt(beat.rows[0].score - mine.score)} away.`, mood: "happy", with: { ids: winners, mood: "win" } },
+      { at: T.drumRoll + 0.25, title: `${names(winners)} won.`, sub: beat.rows[0].score > mine.score ? `You were ${fmt(beat.rows[0].score - mine.score)} away.` : "Level on points, too. The tie-break is cruel.", mood: "happy", with: { ids: winners, mood: "win" } },
       ...(verdict
         ? [
             verdict.outcome === "fulfilled"
@@ -855,6 +868,7 @@ export function heldBack(view: ClientView, me: PublicPlayer): number {
   if (!beat) return 0;
   if (beat.t === "doomed") return T.doomStamp + 0.3;
   if (beat.t === "detectorResult") return T.verdict + 0.3;
+  if (beat.t === "scores") return HOLD.scores;
   return unveils(beat) && beat.rows.some((row) => row.id === me.id) ? rowShownAt(beat, me.id) : 0;
 }
 
@@ -888,7 +902,7 @@ export function asidesFor(view: ClientView, me: PublicPlayer, beat: Beat): Aside
     case "fibLeft": {
       const mine = beat.items.find((x) => x.authors.includes(me.id));
       const wait: Aside = { at: 0, title: "The ones nobody picked…", mood: "deadpan" };
-      return mine ? [wait, { at: HOLD.left, title: "Nobody fell for yours.", sub: mine.likes ? `${mine.likes === 1 ? "Somebody liked" : `${mine.likes} people liked`} it, though.` : "A fine lie, for some other room.", mood: "sad" }] : [wait];
+      return mine ? [wait, { at: HOLD.left, title: "Nobody fell for yours.", sub: mine.likes ? `${mine.likes === 1 ? "Somebody liked" : `${mine.likes} people liked`} it, though.` : "A fine lie, for some other room.", mood: "sad" }] : [wait, ...(view.round?.kind === "fib" ? bought(view, me, view.round) : [])];
     }
     // The same on every phone, the Rat's included.
     case "ratAlert":
