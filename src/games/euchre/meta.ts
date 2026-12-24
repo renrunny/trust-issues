@@ -61,6 +61,8 @@ const meta: GameMeta = {
   ],
   status: "draft",
   seating: "own",
+  // A finished trick is only on the table for two seconds, so a screen without live pings has to look often.
+  pollMs: 600,
   order: 2,
   color: "#3fc79a",
 };

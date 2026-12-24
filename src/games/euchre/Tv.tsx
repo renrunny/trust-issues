@@ -17,7 +17,7 @@ import { leftOf, SEATS, teamOf, type Seat, type Team } from "./engine";
 import { DealerButton, Fives, Lamp, Room, TableTop, TrumpPlaque } from "./Room";
 import type { View } from "./rules";
 import { play as sound } from "./sounds";
-import { inTheBarn, spoken, story, suitTitle, tricksWord, verdict } from "./words";
+import { inTheBarn, spoken, story, suitName, suitTitle, tricksWord, verdict } from "./words";
 import "./table.css";
 
 /* ------------------------------------------------------------------ */
@@ -203,7 +203,8 @@ function ahead(view: View): Seat | null {
   return view.trick.reduce((best, p) => (power(p.card, view.trump, led) > power(best.card, view.trump, led) ? p : best)).seat;
 }
 
-function TrickCards({ view }: { view: View }) {
+/** `rake`: when the winner pulls the trick in, in seconds after the last card. */
+function TrickCards({ view, rake }: { view: View; rake: number }) {
   if (view.phase !== "play" && view.phase !== "trick") return null;
   const done = view.phase === "trick";
   const best = ahead(view);
@@ -213,7 +214,7 @@ function TrickCards({ view }: { view: View }) {
     const wins = seat === best;
     return (
       <div key={card} className="eu-spot" style={at(slot, { zIndex: wins && done ? 3 : 2 })}>
-        <div className={cx(done && "eu-rake")} style={done && winner ? from(winner.pile, slot) : undefined}>
+        <div className={cx(done && "eu-rake")} style={done && winner ? { ...from(winner.pile, slot), animationDelay: `${rake}s` } : undefined}>
           <div className="eu-throw" style={{ ...from(hand, slot), ...vars({ "--turn": `${slot.turn}deg` }) }}>
             <CardFace
               card={card}
@@ -317,7 +318,7 @@ function TrumpPanel({ view, names }: { view: View; names: string[] }) {
         <p className="eu-note truncate">
           {names[view.maker]} {view.alone ? "is alone" : "called it"}
         </p>
-        {view.loneDefender !== null && <p className="eu-note text-coral truncate">{names[view.loneDefender]} defends alone</p>}
+        {view.loneDefender !== null && <p className="eu-note text-coral truncate">against {names[view.loneDefender]}</p>}
       </div>
     </section>
   );
@@ -365,7 +366,9 @@ function Announce({ view, names }: { view: View; names: string[] }) {
       <div>
         <p className="font-display text-[3.6rem] font-extrabold">{view.alone ? "Going alone" : suitTitle(view.trump)}</p>
         <p className="text-[1.6rem] font-bold">
-          {view.alone ? `${names[view.maker]} plays ${suitTitle(view.trump).toLowerCase()} against both of them.` : `${names[view.maker]} called it. ${names[(view.maker + 2) % 4]} is on the hook too.`}
+          {view.alone ? view.loneDefender === null
+              ? `${names[view.maker]} plays ${suitName(view.trump)} against both of them.`
+              : `${names[view.maker]} against ${names[view.loneDefender]}, one on one in ${suitName(view.trump)}.` : `${names[view.maker]} called it. ${names[(view.maker + 2) % 4]} is on the hook too.`}
         </p>
       </div>
     </div>
@@ -385,10 +388,11 @@ function Verdict({ view, names }: { view: View; names: string[] }) {
       <p className="mt-[0.9rem] text-[1.6rem] font-bold">{story(result, names)}</p>
       <p className="font-display mt-[0.5rem] text-[2.3rem] font-extrabold">
         <span className="text-gold">+{result.points}</span> for {winners}
+        {view.winner !== null && ", and that's the game"}
       </p>
       {shown && (
         <div className="mt-[0.8rem] flex items-center justify-center gap-[1.6rem]">
-          <Leftover label="Never dealt" cards={shown.kitty} />
+          <Leftover label={view.farmer === null ? "Never dealt" : `${names[view.farmer]} swapped away`} cards={shown.kitty} />
           {shown.buried && <Leftover label={`${names[view.dealer]} buried`} cards={[shown.buried]} />}
           {shown.satOut.map((s) => (
             <Leftover key={s.seat} label={`${names[s.seat]} had`} cards={s.cards} />
@@ -490,7 +494,7 @@ function Ending({ view, table, names }: TvProps<View> & { names: string[] }) {
 /* ------------------------------------------------------------------ */
 
 /** Plays what just happened. Compares with the last view, so a refreshed TV starts silent. */
-function useTableSounds(view: View): void {
+function useTableSounds(view: View, rake: number): void {
   const before = useRef<View | null>(null);
   useEffect(() => {
     const was = before.current;
@@ -512,10 +516,10 @@ function useTableSounds(view: View): void {
       const trumped = view.trick.length > 1 && view.led !== view.trump && suitIn(view.trick.at(-1)!.card, view.trump) === view.trump;
       sound(trumped ? "slap" : "snap");
     }
-    if (view.phase === "trick" && was.phase !== "trick") sound("rake", 1.45);
+    if (view.phase === "trick" && was.phase !== "trick") sound("rake", rake);
     if (view.phase === "result" && was.phase !== "result") sound(view.result?.kind === "euchre" ? "euchre" : view.result?.kind === "made" ? "point" : "sweep");
     if (view.phase === "over" && was.phase !== "over") sound("win");
-  }, [view]);
+  }, [view, rake]);
 }
 
 /* ------------------------------------------------------------------ */
@@ -534,7 +538,12 @@ function Status({ view, names }: { view: View; names: string[] }) {
   switch (view.phase) {
     case "order":
       return (
-        <Line key="order">
+        <Line key={`order:${view.farmer}`}>
+          {view.farmer !== null && (
+            <>
+              <strong>{names[view.farmer]}</strong> swapped a farmer&apos;s hand.{" "}
+            </>
+          )}
           <strong>{who}</strong>: {view.turn === view.dealer ? "pick it up, or turn it down?" : `should ${names[view.dealer]} pick it up?`}
         </Line>
       );
@@ -576,7 +585,9 @@ export function Backdrop({ table }: TvProps<View>) {
 }
 
 export function Tv({ view, table }: TvProps<View>) {
-  useTableSounds(view);
+  // The cards lie still for as long as the moment allows. At a relaxed pace that is longer.
+  const rake = Math.max(1.2, (table.clock?.total ?? 2300) / 1000 - 0.65);
+  useTableSounds(view, rake);
   const names = table.seats.map((s) => s.name);
   if (view.phase === "over") return <Ending view={view} table={table} names={names} />;
   return (
@@ -597,7 +608,7 @@ export function Tv({ view, table }: TvProps<View>) {
       )}
       <Kitty view={view} />
       <Cut view={view} names={names} />
-      <TrickCards view={view} />
+      <TrickCards view={view} rake={rake} />
       {([1, 3, 0] as Seat[]).map((s) => (
         <Player key={s} view={view} seat={s} person={table.seats[s]} />
       ))}

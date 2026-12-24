@@ -13,7 +13,9 @@
 
 .eu-table { position: relative; width: 76rem; height: 40rem; margin: 0 auto; flex: none; }
 .eu-top { position: absolute; left: 50%; top: 6.7rem; width: 49rem; height: 28.4rem; margin-left: -24.5rem; }
+/* Only its light. The lamp itself would hang in front of the hub's top bar and the room code. */
 .eu-lamp { position: absolute; left: 50%; top: -8.4rem; width: 20rem; margin-left: -10rem; pointer-events: none; }
+.eu-lamp .lamp-shade { display: none; }
 
 .eu-player { position: absolute; width: 0; height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .eu-player > svg, .eu-player > span { flex: none; }
@@ -54,7 +56,7 @@
 .eu-flip { animation: eu-flip 0.6s 1.75s cubic-bezier(0.3, 1.2, 0.4, 1) backwards; }
 .eu-turndown { animation: eu-flip 0.5s cubic-bezier(0.3, 1.2, 0.4, 1) backwards; }
 @keyframes eu-flip { from { transform: translateY(-1.6rem) scaleX(0.04); opacity: 0; } 1% { opacity: 1; } 60% { transform: translateY(-1rem) scaleX(1); } to { transform: none; } }
-.eu-picked { animation: eu-away 0.9s 0.35s cubic-bezier(0.5, 0, 0.3, 1) forwards; }
+.eu-picked { animation: eu-away 0.65s 0.2s cubic-bezier(0.5, 0, 0.3, 1) forwards; }
 @keyframes eu-away { 70% { opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(0.45); opacity: 0; } }
 
 @keyframes eu-fly {
@@ -66,7 +68,7 @@
   from { transform: translate(var(--dx), var(--dy)) rotate(calc(var(--turn) + 50deg)) scale(0.5); opacity: 0; }
   25% { opacity: 1; }
 }
-.eu-rake { animation: eu-rake 0.5s 1.45s cubic-bezier(0.5, 0, 0.6, 1) forwards; }
+.eu-rake { animation: eu-rake 0.5s 1.6s cubic-bezier(0.5, 0, 0.6, 1) forwards; }
 @keyframes eu-rake { 60% { opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(0.35); opacity: 0; } }
 
 /* With motion turned off, an animation jumps to its end, and these two end out of sight. */
@@ -142,7 +144,7 @@
 .eu-banner { display: flex; align-items: center; gap: 1.6rem; width: max-content; max-width: 46rem; padding: 1.4rem 2.4rem 1.4rem 1.6rem; }
 .eu-banner-sign { display: flex; flex: none; padding: 1rem; border-radius: 1.4rem; background: var(--color-paper); font-size: 5.6rem; line-height: 1; }
 .eu-banner p:first-child { line-height: 1.05; }
-.eu-verdict { width: 48rem; padding: 1.8rem 2rem 1.4rem; text-align: center; }
+.eu-verdict { top: 20.9rem; width: 48rem; padding: 1.8rem 2rem 1.4rem; text-align: center; }
 
 /* ------------------------------------------------------------- Phone */
 
@@ -150,14 +152,18 @@
 
 /* iPhones can't buzz from a web page, so the edge of the screen lights up when it is your turn. */
 .eu-phone[data-turn="true"]::before { content: ""; position: fixed; inset: 0; z-index: 30; pointer-events: none; box-shadow: inset 0 0 0 5px var(--color-gold), inset 0 0 2.2rem #ffcc3d99; animation: eu-yourturn 1.5s ease-out both; }
+/* Without motion there is no flash, so the edge stays lit for the whole turn. */
+html[data-motion="reduced"] .eu-phone[data-turn="true"]::before { animation: none !important; box-shadow: inset 0 0 0 5px var(--color-gold); }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .eu-phone[data-turn="true"]::before { animation: none !important; box-shadow: inset 0 0 0 5px var(--color-gold); } }
 @keyframes eu-yourturn { 0%, 45% { opacity: 1; } 22% { opacity: 0.35; } to { opacity: 0; } }
 
 .eu-side { display: flex; align-items: center; gap: 0.4rem; height: 2.25rem; padding: 0 0.7rem; border-radius: 0.8rem; background: var(--team); color: var(--team-ink); font-weight: 700; font-size: 0.95rem; }
 .eu-side strong { font-family: var(--font-display); font-size: 1.35rem; }
-.eu-side small { font-size: 0.75rem; opacity: 0.85; }
 .eu-trumpchip { display: flex; align-items: center; gap: 0.35rem; height: 2.25rem; padding: 0 0.7rem; border-radius: 0.8rem; background: var(--color-paper); color: #1b1330; font-weight: 800; font-size: 0.95rem; }
 .eu-trumpchip svg { font-size: 1.35rem; }
-.eu-help { position: relative; width: 2.25rem; height: 2.25rem; border-radius: 99rem; border: 2px solid var(--color-line); font-weight: 800; font-size: 1.1rem; }
+@media (max-width: 359px) { .eu-trumpchip-word { display: none; } }
+.eu-phone .btn-sm { min-height: 2.75rem; }
+.eu-help { position: relative; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 99rem; border: 2px solid var(--color-line); font-weight: 800; font-size: 1.1rem; }
 /* The thumb gets more than the eye does. */
 .eu-help::after { content: ""; position: absolute; inset: -0.5rem; }
 
@@ -180,11 +186,6 @@
 .eu-mini-card[data-side="right"] { transform: translateX(3.6rem); z-index: 1; }
 @keyframes eu-mini-in { from { opacity: 0; scale: 1.25; } }
 .eu-mini-wait { position: absolute; left: 0; right: 0; top: 57%; translate: 0 -50%; text-align: center; font-weight: 700; opacity: 0.85; }
-
-.eu-clock { display: block; height: 0.35rem; border-radius: 99rem; overflow: hidden; }
-.eu-clock[role] { background: #ffffff1f; }
-.eu-clock i { display: block; height: 100%; border-radius: inherit; background: var(--color-gold); transform-origin: 0 50%; transition: transform 0.2s linear; }
-.eu-clock[data-late="true"] i { background: var(--color-coral); }
 
 /* Five cards, or six for the dealer: they overlap just enough to fill the width. */
 .eu-fan { --w: min(5.9rem, 26vw); display: flex; justify-content: center; padding: 0.9rem 0 0.5rem; min-height: calc(var(--w) * 1.4 + 1.4rem); }
@@ -209,9 +210,10 @@
 
 /* While you decide, the words and the buttons need the room more. */
 .eu-phone[data-bid="true"] { gap: 0.55rem; }
-.eu-phone[data-bid="true"] .eu-mini { flex-basis: 8.6rem; min-height: 7rem; }
+/* A fixed height, so that nothing below moves under a thumb while the question changes. */
+.eu-phone[data-bid="true"] .eu-mini { flex: none; height: 7.6rem; min-height: 0; }
 .eu-phone[data-bid="true"] .eu-fan { --w: min(5.2rem, 23vw); padding-block: 0.4rem 0; min-height: 0; }
-.eu-phone[data-bid="true"] .eu-mini-up { top: auto; bottom: 0.45rem; translate: -50% 0; font-size: 3.3rem; }
+.eu-phone[data-bid="true"] .eu-mini-up { top: auto; bottom: 0.4rem; translate: -50% 0; font-size: 2.9rem; }
 
 .eu-suit { display: grid; place-items: center; height: 3.4rem; border-radius: 1rem; background: var(--color-paper); font-size: 2.3rem; line-height: 0; box-shadow: 0 0.25rem 0 #0006; transition: transform 0.12s; }
 .eu-suit[aria-pressed="true"] { outline: 4px solid var(--color-gold); outline-offset: 2px; transform: translateY(-3px); }

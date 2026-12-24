@@ -8,14 +8,14 @@
  * or the gold button plays it, so a slip of the thumb never costs a trick.
  */
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CardBack, CardFace, SuitSign } from "@/components/cards/CardFace";
 import type { PhoneProps, SeatView } from "@/hub/contract";
-import { Avatar, buzz, cx, useClock } from "@/hub/kit";
+import { Avatar, buzz, cx } from "@/hub/kit";
 import { cardName, isLeft, isTrump, printedSuit, SUITS, sortHand, suitIn, twin, type Card, type Suit } from "./cards";
 import { leftOf, partnerOf, teamOf, type Call, type Seat } from "./engine";
 import type { Move, View } from "./rules";
-import { count, inTheBarn, pointsWord, story, suitName, suitTitle, tricksWord, trumpOrder, verdict } from "./words";
+import { count, pointsWord, story, suitName, suitTitle, tricksWord, trumpOrder, verdict } from "./words";
 import "./table.css";
 
 type Props = PhoneProps<View, Move>;
@@ -37,7 +37,6 @@ function Strip({ view, onHelp }: { view: Mine; onHelp: () => void }) {
       <strong key={view.score[team]} className="animate-pop">
         {view.score[team]}
       </strong>
-      {inTheBarn(view, team) && <small>barn</small>}
     </p>
   );
   return (
@@ -46,9 +45,10 @@ function Strip({ view, onHelp }: { view: Mine; onHelp: () => void }) {
       {side((1 - us) as 0 | 1, "Them")}
       <span className="flex-1" />
       {view.trump && view.phase !== "over" && (
-        <p key={view.trump} className="eu-trumpchip animate-pop" aria-label={`${suitTitle(view.trump)} are trump`}>
+        <p key={view.trump} className="eu-trumpchip animate-pop">
           <SuitSign suit={view.trump} fill={view.trump === "H" || view.trump === "D" ? "#d9203f" : "#1b1330"} />
-          trump
+          <span className="sr-only">{suitTitle(view.trump)} are </span>
+          <span className="eu-trumpchip-word">trump</span>
         </p>
       )}
       <button type="button" className="eu-help" data-testid="euchre-help" aria-label="Card order and scoring" onClick={onHelp}>
@@ -96,7 +96,7 @@ function MiniTable({ view, seats }: { view: Mine; seats: SeatView[] }) {
                   {person.name}
                 </span>
                 <span className="eu-mini-note">
-                  {seat === view.dealer && <b>D</b>}
+                  {seat === view.dealer && view.phase !== "cut" && <b>D</b>}
                   {took > 0 && view.trump && tricksWord(took)}
                 </span>
               </>
@@ -256,7 +256,9 @@ function OrderPanel({ view, table, send, busy }: Props & { view: Mine }) {
       note={
         mine
           ? holding(me.hand, suit, up!)
-          : `${holding(me.hand, suit)} ${friend ? `The card goes to ${dealerName}, your partner.` : `The card goes to ${dealerName}, on the other side.`}`
+          : `${holding(me.hand, suit)} ${
+              !friend ? `The card goes to ${dealerName}, on the other side.` : alone || forced ? `${dealerName} sits out, so nobody picks the card up.` : `The card goes to ${dealerName}, your partner.`
+            }`
       }
       extra={<HintButton view={view} onHint={setHint} />}
     >
@@ -290,7 +292,11 @@ function NamePanel({ view, table, send, busy, suit, setSuit }: Props & { view: M
     <Panel
       title={can.pass ? "Name a trump suit?" : "You're stuck. Name a suit!"}
       hint={hint?.why}
-      note={suit ? holding(me.hand, suit) : `${suitTitle(down)} were turned down, so not those.`}
+      note={
+        suit
+          ? holding(me.hand, suit)
+          : `${suitTitle(down)} were turned down, so not those.${view.rules.mustHold && (can.name?.length ?? 0) < 3 ? " House rule: you need a card of the suit you call." : ""}`
+      }
       extra={
         <HintButton
           view={view}
@@ -303,7 +309,7 @@ function NamePanel({ view, table, send, busy, suit, setSuit }: Props & { view: M
     >
       <div className="grid grid-cols-4 gap-2" role="group" aria-label="Suits">
         {SUITS.map((s) => (
-          <button key={s} type="button" className="eu-suit" data-testid={`euchre-suit-${s}`} aria-label={suitTitle(s)} aria-pressed={suit === s} disabled={!can.name?.includes(s)} onClick={() => setSuit(suit === s ? null : s)}>
+          <button key={s} type="button" className="eu-suit" data-testid={`euchre-suit-${s}`} aria-label={suitTitle(s)} aria-pressed={suit === s} disabled={!can.name?.includes(s)} onClick={() => setSuit(s)}>
             <SuitSign suit={s} fill={s === "H" || s === "D" ? "#d9203f" : "#1b1330"} />
           </button>
         ))}
@@ -371,6 +377,8 @@ function refusal(card: Card, view: Mine): string {
   if (!view.led) return "";
   const led = suitName(view.led);
   if (view.trump && isLeft(card, view.trump)) return `The ${cardName(card)} counts as ${article(view.trump)}, and ${led} were led.`;
+  const legal = view.me.can?.play ?? [];
+  if (view.trump && legal.length === 1 && isLeft(legal[0], view.trump)) return `Your ${cardName(legal[0])} counts as ${article(view.trump)}, so you have to play it.`;
   return `You have ${led}, so you have to follow.`;
 }
 const article = (suit: Suit) => `a ${suitName(suit).slice(0, -1)}`;
@@ -389,7 +397,8 @@ function Hand({ view, send, busy, idea }: Props & { view: Mine; idea: Suit | nul
     setAsked(view);
     setSaid(null);
     setHint(null);
-    if (picked && !me.hand.includes(picked)) setPicked(null);
+    // A card lifted early is a plan for the next trick. It must never carry over into burying one.
+    if (picked && (!me.hand.includes(picked) || !["play", "trick"].includes(asked.phase))) setPicked(null);
   }
 
   // While trump is still open, hold the hand as if the suit in question were it, so that the bowers sit together.
@@ -399,7 +408,8 @@ function Hand({ view, send, busy, idea }: Props & { view: Mine; idea: Suit | nul
   const legal = me.can?.play ?? null;
   const choosing = burying || legal !== null;
   const only = legal?.length === 1 ? legal[0] : null;
-  const chosen = picked && me.hand.includes(picked) ? picked : only;
+  // A card lifted early may turn out to be one that can't be played.
+  const chosen = picked && me.hand.includes(picked) && (!legal || legal.includes(picked)) ? picked : only;
   const ok = chosen !== null && (burying || !!legal?.includes(chosen));
 
   const go = (card: Card) => void send(burying ? { t: "discard", card } : { t: "play", card }).then((r) => r.ok && setPicked(null));
@@ -423,7 +433,10 @@ function Hand({ view, send, busy, idea }: Props & { view: Mine; idea: Suit | nul
   } else if (legal) {
     title = view.led ? (legal.length < me.hand.length || legal.some((c) => suitIn(c, view.trump) === view.led) ? `Follow ${suitName(view.led)}` : "Play anything") : "Your lead";
     if (!view.led) note ??= view.tricks.length ? "You took the last trick." : "You play first.";
-    else if (title === "Play anything") note ??= `You have no ${suitName(view.led)}.`;
+    else if (title === "Play anything") {
+      const stray = me.hand.find((c) => view.trump && isLeft(c, view.trump) && printedSuit(c) === view.led);
+      note ??= stray ? `Your ${cardName(stray)} counts as ${article(view.trump!)}, so you're free.` : `You have no ${suitName(view.led)}.`;
+    }
     else note ??= only ? "It's the only one you can play." : "Tap a card.";
   }
 
@@ -454,9 +467,10 @@ function Hand({ view, send, busy, idea }: Props & { view: Mine; idea: Suit | nul
         </section>
       )}
       <Fan hand={hand} trump={considering} picked={chosen} legal={legal} fresh={burying ? view.up : null} onTap={tap} />
-      {choosing && (
+      {(choosing || (!me.out && (phase === "play" || phase === "trick") && me.hand.length > 0)) && (
+        // Here even while others play, so that nothing moves under a thumb when the turn arrives.
         <button type="button" className={cx("btn btn-block", burying ? "btn-coral" : "btn-gold")} data-testid={burying ? "euchre-bury" : "euchre-play"} disabled={!ok || busy} onClick={() => chosen && go(chosen)}>
-          {chosen ? `${burying ? "Bury" : "Play"} ${the(chosen)}` : "Pick a card"}
+          {!choosing ? "Not your turn yet" : chosen ? `${burying ? "Bury" : "Play"} ${the(chosen)}` : "Pick a card"}
         </button>
       )}
     </>
@@ -471,10 +485,16 @@ function waitingLine(view: Mine, seats: SeatView[]): { title: string; note?: str
   const { phase, me, dealer, maker, trump } = view;
   const name = (s: Seat) => seats[s].name;
   const partner = name(partnerOf(me.seat));
+  /** Why a partner's cards are down. */
+  const verb = view.loneDefender === partnerOf(me.seat) ? "is defending alone" : "is going alone";
+  const lone = view.loneDefender;
   if (view.announcing && trump && maker !== null) {
     const who = maker === me.seat ? "You called it" : `${name(maker)} called it`;
-    if (me.out) return { title: `${partner} is going alone`, note: "Your cards stay down. Cheer quietly." };
-    if (view.alone) return { title: maker === me.seat ? "You're on your own" : `${name(maker)} is going alone`, note: `${suitTitle(trump)} are trump.` };
+    if (me.out) return { title: `${partner} ${verb}`, note: "Your cards stay down. Cheer quietly." };
+    if (view.alone) {
+      const against = lone === null ? "" : lone === me.seat ? " You take them on alone." : ` ${name(lone)} takes you on alone.`;
+      return { title: maker === me.seat ? "You're on your own" : `${name(maker)} is going alone`, note: `${suitTitle(trump)} are trump.${against}` };
+    }
     return { title: `${suitTitle(trump)} are trump`, note: `${who}. ${teamOf(maker) === teamOf(me.seat) ? "You need three tricks." : "Three tricks and they're euchred."}` };
   }
   switch (phase) {
@@ -485,21 +505,23 @@ function waitingLine(view: Mine, seats: SeatView[]): { title: string; note?: str
     case "order":
     case "name": {
       const turn = view.turn!;
-      return { title: `${name(turn)} is thinking`, note: turn === partnerOf(me.seat) ? "Your partner." : leftOf(turn) === me.seat ? "You're next." : undefined };
+      return { title: `${name(turn)} is thinking`, note: view.farmer !== null && view.farmer !== me.seat ? `${name(view.farmer)} swapped a farmer's hand.` : turn === partnerOf(me.seat) ? "Your partner." : leftOf(turn) === me.seat ? "You're next." : undefined };
     }
     case "discard":
       return { title: `${name(dealer)} picks it up`, note: "And buries a card." };
     case "defend":
-      return { title: `${name(maker!)} is going alone`, note: `${name(view.turn!)} is deciding how to stop them.` };
+      return maker === me.seat
+        ? { title: "You're going alone", note: `${name(view.turn!)} may take you on alone.` }
+        : { title: `${name(maker!)} is going alone`, note: `${name(view.turn!)} is deciding how to stop them.` };
     case "thrown":
-      return { title: "Nobody wants it", note: `${name(leftOf(dealer))} deals the next one.` };
+      return { title: "Nobody wants it", note: leftOf(dealer) === me.seat ? "You deal the next one." : `${name(leftOf(dealer))} deals the next one.` };
     case "trick": {
       const { winner } = view.tricks.at(-1)!;
       return { title: winner === me.seat ? "Your trick" : `${name(winner)} takes it`, note: teamOf(winner) === teamOf(me.seat) && winner !== me.seat ? "That's one for your side." : undefined };
     }
     case "play":
-      if (me.out) return { title: `${partner} is going alone`, note: "Your cards stay down this hand." };
-      return { title: `Waiting for ${name(view.turn!)}`, note: leftOf(view.turn!) === me.seat ? "You're next. Pick your card if you like." : undefined };
+      if (me.out) return { title: `${partner} ${verb}`, note: "Your cards stay down this hand." };
+      return { title: `Waiting for ${name(view.turn!)}`, note: leftOf(view.turn!) === me.seat && !view.trick.some((t) => t.seat === me.seat) ? "You're next. Pick your card if you like." : undefined };
     default:
       return { title: "" };
   }
@@ -527,53 +549,27 @@ function ResultPanel({ view, table, send, busy }: Props & { view: Mine }) {
         <span className="text-gold">{pointsWord(result.points)}</span>
       </p>
       <button type="button" className="btn btn-gold btn-lg btn-block" data-testid="euchre-next" disabled={ready || busy} onClick={() => void send({ t: "ready" })}>
-        {ready ? "Ready" : "Deal the next hand"}
+        {ready ? "Ready" : view.winner !== null ? "See who won" : "Deal the next hand"}
       </button>
       {ready && waiting.length > 0 && <p className="text-mute">Waiting for {list(waiting)}</p>}
     </div>
   );
 }
 
-function OverPanel({ view, table }: Props & { view: Mine }) {
-  const { me } = view;
-  const won = view.winner === teamOf(me.seat);
-  const s = view.stats[me.seat];
-  const partner = table.seats[partnerOf(me.seat)].name;
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-      <Avatar index={table.seats[me.seat].avatar} mood={won ? "win" : "sad"} className="animate-pop text-6xl" />
-      <h1 className="font-display text-4xl">{won ? "You win!" : "Not this time"}</h1>
-      <p className="text-mute text-lg">
-        You and {partner}, {view.score[teamOf(me.seat)]} to {view.score[1 - teamOf(me.seat)]}
-      </p>
-      <dl className="grid w-full grid-cols-3 gap-2">
-        {[
-          ["Tricks", s.tricks],
-          ["Calls", s.calls],
-          ["Euchred", s.set],
-        ].map(([k, n]) => (
-          <div key={k} className="card px-2 py-3">
-            <dt className="text-mute text-sm font-bold">{k}</dt>
-            <dd className="font-display text-2xl">{n}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  );
-}
-
 /** Card order and scoring, a tap away at any time. */
-function HelpSheet({ view, onClose }: { view: Mine; onClose: () => void }) {
-  const suit = view.trump ?? (view.up ? printedSuit(view.up) : "H");
+function HelpSheet({ view, idea, onClose }: { view: Mine; idea: Suit | null; onClose: () => void }) {
+  const down = view.up && printedSuit(view.up);
+  const suit = view.trump ?? idea ?? (view.phase === "name" ? SUITS.find((s) => s !== down)! : (down ?? "H"));
   const other = SUITS.find((s) => s !== suit && s !== twin(suit))!;
   return (
-    <div className="eu-sheet animate-rise" role="dialog" aria-label="Card order and scoring">
+    <div className="eu-sheet animate-rise" role="dialog" aria-modal="true" aria-label="Card order and scoring" onKeyDown={(e) => e.key === "Escape" && onClose()}>
       <div className="flex items-center justify-between">
         <h2 className="font-display text-2xl">{view.trump ? `${suitTitle(suit)} are trump` : `If ${suitName(suit)} were trump`}</h2>
-        <button type="button" className="btn btn-sm" data-testid="euchre-help-close" onClick={onClose}>
+        <button type="button" className="btn btn-sm" data-testid="euchre-help-close" autoFocus onClick={onClose}>
           Close
         </button>
       </div>
+      {view.me.can && <p className="text-gold mt-2 font-bold">It&apos;s your turn.</p>}
       <p className="text-mute mt-2 text-base">Trumps from the top. The other jack of the same colour joins them as the left bower.</p>
       <Row cards={trumpOrder(suit)} />
       <p className="text-mute mt-3 text-base">Every other suit, from the top:</p>
@@ -596,6 +592,12 @@ function HelpSheet({ view, onClose }: { view: Mine; onClose: () => void }) {
             <td>Callers take two or fewer: euchred, the others score</td>
             <td>2</td>
           </tr>
+          {view.rules.defendAlone && (
+            <tr>
+              <td>The same, but one defender stopped a loner alone</td>
+              <td>4</td>
+            </tr>
+          )}
         </tbody>
       </table>
       <p className="text-mute mt-2 text-base">First side to {view.rules.target} wins. You always have to follow the suit that was led.</p>
@@ -607,31 +609,29 @@ function Row({ cards }: { cards: readonly Card[] }) {
   return (
     <p className="mt-1.5 flex gap-1">
       {cards.map((c) => (
-        <CardFace key={c} card={c} style={{ fontSize: "2.5rem" }} />
+        <CardFace key={c} card={c} style={{ fontSize: "min(2.5rem, 10.4vw)" }} />
       ))}
     </p>
   );
 }
 
-/** How long you have left, as a bar that only shows when it is you the table is waiting for. */
-function ClockBar({ table }: Pick<Props, "table">) {
-  const { fraction, seconds } = useClock(table);
-  if (fraction === null) return <span className="eu-clock" />;
-  return (
-    <span className="eu-clock" data-late={seconds !== null && seconds <= 8} role="timer" aria-label={`${seconds} seconds left`}>
-      <i style={{ transform: `scaleX(${fraction})` }} />
-    </span>
-  );
-}
-
 /* ------------------------------------------------------------------ */
+
+/** Long enough to swallow the second half of a double tap, too short to notice. */
+const SETTLE_MS = 350;
 
 export function Phone(props: Props) {
   const [help, setHelp] = useState(false);
   /** The suit somebody is weighing up in round two. Forgotten as soon as the moment has passed. */
   const [idea, setIdea] = useState<{ step: string; suit: Suit | null }>({ step: "", suit: null });
   const { view, table, me: person } = props;
-  const myTurn = !!view.me?.can;
+  const { paused, step } = table;
+  const myTurn = !!view.me?.can && !paused;
+  /** When this moment began. A tap in its first instant was meant for the one before. */
+  const since = useRef(0);
+  useEffect(() => {
+    since.current = performance.now();
+  }, [step]);
   useEffect(() => {
     if (myTurn) buzz([30, 40, 30]);
   }, [myTurn, view.hand]);
@@ -644,7 +644,8 @@ export function Phone(props: Props) {
     );
   }
   const mine = view as Mine;
-  const p = { ...props, view: mine };
+  const send: Props["send"] = (move) => (performance.now() - since.current < SETTLE_MS ? Promise.resolve({ ok: false, message: "" }) : props.send(move));
+  const p = { ...props, view: mine, send, busy: props.busy || paused };
   const { phase, me } = mine;
   const bid = me.can && (phase === "order" || phase === "name" || phase === "defend");
   const weighing = idea.step === table.step ? idea.suit : null;
@@ -653,14 +654,16 @@ export function Phone(props: Props) {
   return (
     <div className="eu-phone" data-testid="euchre-phone" data-phase={phase} data-turn={myTurn} data-bid={!!bid}>
       <Strip view={mine} onHelp={() => setHelp(true)} />
+      <p className="sr-only" role="status">
+        {myTurn ? "Your turn." : ""}
+      </p>
+      {paused && <p className="text-gold text-center font-bold">Paused. The TV starts it again.</p>}
+      {mine.late === me.seat && !myTurn && <p className="text-gold text-center text-[0.95rem] font-bold">Time ran out, so the computer took that turn.</p>}
       {phase === "result" ? (
         <ResultPanel {...p} />
-      ) : phase === "over" ? (
-        <OverPanel {...p} />
       ) : (
         <>
           <MiniTable view={mine} seats={table.seats} />
-          {myTurn ? <ClockBar table={table} /> : <span className="eu-clock" />}
           {wait && (
             <section className="text-center" aria-live="polite">
               <h2 className="font-display text-xl leading-tight">{wait.title}</h2>
@@ -673,7 +676,7 @@ export function Phone(props: Props) {
           <div className={cx("mt-auto flex flex-col gap-2.5", me.out && "opacity-45")}>{phase !== "cut" && <Hand {...p} idea={weighing} />}</div>
         </>
       )}
-      {help && <HelpSheet view={mine} onClose={() => setHelp(false)} />}
+      {help && <HelpSheet view={mine} idea={weighing} onClose={() => setHelp(false)} />}
     </div>
   );
 }

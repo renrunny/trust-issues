@@ -29,6 +29,7 @@ function sit(over: { bots?: number[]; asleep?: number[]; gone?: number[]; option
     options: { ...DEFAULTS, ...over.options },
     gameNo: 1,
     seen: {},
+    clock: null,
     markSeen() {},
     timer(seconds) {
       timer = seconds;

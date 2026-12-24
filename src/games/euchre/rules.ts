@@ -24,11 +24,14 @@ export interface State {
   announcing: boolean;
   /** Who has seen enough of the last hand. */
   ready: Seat[];
+  /** Whose turn the computer has just taken because time ran out, until they play again or the next hand is dealt. */
+  late: Seat | null;
 }
 
 export interface View extends TableView {
   announcing: boolean;
   ready: Seat[];
+  late: Seat | null;
 }
 
 const card = z.enum(DECK as [Card, ...Card[]]);
@@ -64,11 +67,13 @@ const MOMENT = {
   deal: 2.6,
   announce: 2.6,
   /** All four cards face up before somebody rakes them in. */
-  trick: 2.1,
+  trick: 2.3,
   /** The fifth trick decides things, so it stays a little longer. */
   lastTrick: 2.6,
   thrown: 3.4,
   result: 11,
+  /** The hand that won it: the end is waiting. */
+  lastResult: 6.5,
   /** Everyone has one card left, and it plays itself after this. */
   lastCard: 5,
 } as const;
@@ -87,7 +92,7 @@ function setClock(state: State, table: Table): void {
     case "thrown":
       return table.timer(MOMENT.thrown);
     case "result":
-      return table.timer(MOMENT.result);
+      return table.timer(game.winner === null ? MOMENT.result : MOMENT.lastResult);
     case "over":
       return table.timer(null);
     default: {
@@ -109,6 +114,7 @@ const seatOf = (id: PlayerId, ids: readonly PlayerId[]): Seat | null => {
 function follow(state: State, before: Game["phase"], table: Table): State {
   state.announcing = before !== "play" && before !== "trick" && state.game.phase === "play";
   if (state.game.phase !== before) state.ready = [];
+  if (state.game.phase === "deal") state.late = null;
   setClock(state, table);
   return state;
 }
@@ -128,7 +134,7 @@ export default defineRules<State, Move, View>({
   moves,
 
   start(table) {
-    const state: State = { game: newGame(rulesFrom(table.options), table.rng), ids: table.seats.map((s) => s.id), announcing: false, ready: [] };
+    const state: State = { game: newGame(rulesFrom(table.options), table.rng), ids: table.seats.map((s) => s.id), announcing: false, ready: [], late: null };
     setClock(state, table);
     return state;
   },
@@ -153,6 +159,7 @@ export default defineRules<State, Move, View>({
       if (err instanceof IllegalMove) return refuse(err.message);
       throw err;
     }
+    if (state.late === seat) state.late = null;
     return follow(state, before, table);
   },
 
@@ -162,13 +169,15 @@ export default defineRules<State, Move, View>({
     // Too slow, or skipped: the computer plays this one turn, and only this one.
     const move = chooseMove(viewFor(state.game, seat), table.rng, "normal");
     const before = state.game.phase;
+    // The last card plays itself for everybody, so there is nothing to explain.
+    state.late = state.game.phase === "play" && state.game.tricks.length === 4 ? null : seat;
     if (move) apply(state.game, seat, move);
     return follow(state, before, table);
   },
 
   view(state, me) {
     const seat = me === null ? null : seatOf(me, state.ids);
-    const view: View = { ...viewFor(state.game, seat), announcing: state.announcing, ready: state.ready };
+    const view: View = { ...viewFor(state.game, seat), announcing: state.announcing, ready: state.ready, late: state.late };
     if (state.announcing) {
       view.turn = null;
       if (view.me) view.me = { ...view.me, can: null };
