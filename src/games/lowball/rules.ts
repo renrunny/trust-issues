@@ -115,6 +115,8 @@ export default defineRules<State, Move, View>({
 
   waiting: (s) => (s.phase === "pick" ? Object.keys(s.scores).filter((id) => !s.picks[id]) : []),
 
+  scores: (s) => s.scores,
+
   results: (s, seats) => results(s, seats),
 
   bot(view, me, rng) {

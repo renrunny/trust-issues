@@ -126,7 +126,7 @@ for (const meta of metas) {
         // Real moves from people whose turn it isn't must be refused or harmless, never a crash.
         const waiting = rules.waiting(t.table.state);
         const mover = waiting.find((id) => id.startsWith("p"));
-        const move = mover ? rules.bot(t.view(mover).view, mover, t.rng, { now: t.now, seats: t.view(mover).seats, options: t.table.options, gameNo: 1 }) : null;
+        const move = mover ? rules.bot(t.view(mover).view, mover, t.rng, t.info()) : null;
         if (move !== null) for (const p of t.people) if (!waiting.includes(p.id)) t.move(p.id, move, { quiet: true });
         if (t.over) break;
         if (t.answer() === 0) t.pass();
@@ -143,7 +143,7 @@ for (const meta of metas) {
           continue;
         }
         const wire = t.view(id);
-        const move = rules.bot(wire.view, id, t.rng, { now: t.now, seats: wire.seats, options: t.table.options, gameNo: 1 });
+        const move = rules.bot(wire.view, id, t.rng, t.info());
         if (move === null) {
           t.pass();
           continue;
@@ -181,13 +181,13 @@ for (const meta of metas) {
             for (let k = 0; k < 6; k++) {
               t.table = structuredClone(saved);
               const wire = t.view(id);
-              const move = rules.bot(wire.view, id, t.rng, { now: t.now, seats: wire.seats, options: t.table.options, gameNo: 1 });
+              const move = rules.bot(wire.view, id, t.rng, t.info());
               if (move === null) break;
               t.move(id, move);
               if (t.over || t.step !== step) break;
               seen.set(
                 JSON.stringify(move),
-                [null, ...t.people.map((p) => p.id).filter((x) => x !== id)].map((x) => JSON.stringify(t.view(x).view)),
+                [null, ...t.people.map((p) => p.id).filter((x) => x !== id)].map((x) => JSON.stringify([t.view(x).view, t.view(x).seats.map((s) => s.score)])),
               );
             }
             const versions = [...seen.values()];

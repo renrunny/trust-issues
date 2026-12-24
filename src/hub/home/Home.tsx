@@ -96,7 +96,7 @@ export default function Home() {
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-9 px-5 pt-5 pb-10">
         <header className="flex items-center gap-3">
           <h1>
-            <Wordmark className="text-[1.45rem] sm:text-3xl" />
+            <Wordmark className="text-[1.3rem] sm:text-3xl" />
           </h1>
           <span className="ml-auto" />
           {house ? (
@@ -105,7 +105,7 @@ export default function Home() {
             </Link>
           ) : (
             house === null && (
-              <button type="button" data-testid="home-sign-in" className="btn btn-ghost btn-sm" onClick={() => setSignIn(true)}>
+              <button type="button" data-testid="home-sign-in" className="btn btn-ghost btn-sm shrink-0 whitespace-nowrap" onClick={() => setSignIn(true)}>
                 Sign in
               </button>
             )

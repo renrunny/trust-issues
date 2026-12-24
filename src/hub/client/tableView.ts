@@ -5,7 +5,7 @@ import { useCalm } from "@/client/storage";
 import type { PlayerId, SeatView, TableView } from "@/hub/contract";
 import type { Hub } from "./useHub";
 
-const nobody = (id: PlayerId): SeatView => ({ id, name: "Someone", avatar: 0, bot: false, connected: false, gone: true, index: -1, team: null, waiting: false });
+const nobody = (id: PlayerId): SeatView => ({ id, name: "Someone", avatar: 0, bot: false, connected: false, gone: true, index: -1, team: null, waiting: false, score: null });
 
 /** The table as a game's screens want it (see TableView in contract.ts). Null when no game is on. */
 export function useTableView(hub: Hub): TableView | null {
