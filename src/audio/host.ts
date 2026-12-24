@@ -186,7 +186,8 @@ function beatLine(view: ClientView, beat: Beat, T: Landings): HostLine | null {
       const line = (key: LineKey, mood: Mood): HostLine => ({ text: pick(view, key, beat.no), at: T.verdict + 0.3, mood, reading: beat.truth ? "truth" : "lie" });
       const callers = beat.right.length + beat.wrong.length;
       if (callers && beat.wrong.length * 2 > callers && beat.swore !== null) {
-        return beat.swore === beat.truth ? line("detector.honest", "sad") : line("detector.fooled", "shock");
+        if (beat.swore !== beat.truth) return line("detector.fooled", "shock");
+        if (!beat.right.length) return line("detector.honest", "sad");
       }
       if (callers > 1 && !beat.wrong.length && beat.swore !== null && beat.swore !== beat.truth) return line("detector.none", "deadpan");
       return line(beat.truth ? "detector.true" : "detector.lie", beat.truth ? "happy" : "sly");
@@ -233,7 +234,7 @@ export function lineFor(view: ClientView, landings: Landings): HostLine | null {
       return { text: pickAlias(view, "leads", MEMBERS[leaders[0].avatar % MEMBERS.length].name), at: 0.8, mood: "point" };
     }
     case "done":
-      return { text: pick(view, view.players.some((p) => p.champion && p.wins > 1) ? "done.again" : "done"), at: 1, mood: "wave" };
+      return { text: pick(view, view.players.some((p) => p.streak > 1) ? "done.again" : "done"), at: 1, mood: "wave" };
     case "play": {
       const r = view.round;
       if (!r) return null;
@@ -270,8 +271,7 @@ export function lineFor(view: ClientView, landings: Landings): HostLine | null {
         case "detector": {
           const player = view.players.find((p) => p.id === r.who);
           if (r.dark && !r.beats.some((b) => b.t === "detectorResult" && !b.totals)) return { text: pick(view, "detector.dark"), at: 0.4, mood: "sly" };
-          const again = r.of > r.participants.length && r.no > r.of / 2;
-          if (again || !player) return { text: pick(view, "detector.again", r.no), at: 0.4, mood: "point" };
+          if (r.again || !player) return { text: pick(view, "detector.again", r.no), at: 0.4, mood: "point" };
           return { text: pickAlias(view, "chair", MEMBERS[player.avatar % MEMBERS.length].name), at: 0.4, mood: "point" };
         }
       }

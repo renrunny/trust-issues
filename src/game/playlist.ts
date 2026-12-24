@@ -8,10 +8,9 @@
  * have the same running order. How long a show is lives in settings.ts.
  */
 
-import { MIN_PLAYERS_FOR_RAT, SORT_COUNT } from "./constants";
+import { DETECTOR as CHAIR, MAX_PLAYERS, MIN_PLAYERS_FOR_RAT, SORT_COUNT } from "./constants";
 import { howtoKey } from "./pacing";
 import { pickOne, randInt, shuffle, type Rng } from "./rng";
-import { lapsFor } from "./detector";
 import { actsFor, closes, drawsFor, withDefaults } from "./settings";
 import type { ContentLibrary, DilemmaKind, Library, PlaylistItem, ReadKind, Round, RoundKind, SeasonId, Settings, SortQ } from "./types";
 
@@ -385,8 +384,9 @@ export function buildPlaylist(args: {
           items.push({ ...base, kind });
           break;
         case "detector":
-          // One for every turn in the chair, in case the show knows nothing at all about anybody.
-          items.push({ ...base, kind, facts: takeSome(content.fib, Math.min(content.fib.length, playerCount * lapsFor(playerCount) + 2), 0, "fib questions") });
+          // One for every turn in the chair there could be, whoever comes and goes, in case the
+          // show knows nothing at all about anybody. What isn't used goes back on the pile.
+          items.push({ ...base, kind, facts: takeSome(content.fib, Math.min(content.fib.length, Math.max(MAX_PLAYERS, 2 * CHAIR.twiceUpTo) + 3), 0, "fib questions") });
           break;
       }
     }

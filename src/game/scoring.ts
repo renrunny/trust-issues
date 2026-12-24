@@ -598,7 +598,7 @@ export function scoreHot(input: {
     const booms = victims.filter((v) => v === p).length;
     if (made > 0) award(out, p, "Paid to hold it", made * mult);
     if (booms > 0) {
-      award(out, p, booms === 1 ? "It went off in your hands" : "It went off in your hands. Twice", -HOT.blast * booms * mult);
+      award(out, p, `It went off in your hands${["", ". Twice", ". Three times"][Math.min(booms, 3) - 1]}`, -HOT.blast * booms * mult);
       bump(out, p, "booms", booms);
     }
   }

@@ -490,6 +490,8 @@ export interface Night {
   quotes: Quote[];
   /** Keys of claims that stopped making sense, as "p1:hide". */
   spent: string[];
+  /** Everything anybody did, as short stand-ins, so that no lie about them is ever true by accident. */
+  done: string[];
 }
 
 /** What one player takes home. Shown on their own phone when the show is over. */
@@ -812,6 +814,10 @@ export interface GameState {
   /** Shows won in this room, and who won the last one. */
   wins?: Record<PlayerId, number>;
   champions?: PlayerId[];
+  /** How many shows in a row the champions have won. */
+  streaks?: Record<PlayerId, number>;
+  /** Final places, settled as the finale starts. Whoever goes home after that changes nothing. */
+  final?: StandingRow[];
   /** Reactions from the phones, newest last. Never worth anything. */
   cheers?: Cheer[];
   /** Twists this show has already had. */
@@ -930,6 +936,8 @@ export interface PublicPlayer {
   /** Shows won in this room, and whether that includes the last one. */
   wins: number;
   champion: boolean;
+  /** Shows won in a row, for a champion. */
+  streak: number;
   /** How many questions about themselves they have answered in the lobby. */
   secrets: number;
 }
@@ -1110,6 +1118,8 @@ export interface DetectorView {
   double: boolean;
   /** Scores are no longer shown. */
   dark: boolean;
+  /** The person in the chair has sat there before. */
+  again: boolean;
   /** What the person in the chair has sworn so far. Everyone may know. */
   swore?: boolean;
   /** Everyone's score as far as the room may know. */

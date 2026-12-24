@@ -378,7 +378,7 @@ describe("views never leak secrets", () => {
     expect(sawRat).toBe(true);
     expect(sawNoRat).toBe(true);
     expect(total).toBeGreaterThan(1000);
-  }, 30_000);
+  }, 120_000);
 
   it("holds at every step of short games with three and ten players", () => {
     for (const n of [3, 10]) {

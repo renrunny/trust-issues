@@ -9,7 +9,7 @@
 
 import secretsFile from "../../content/secrets.json";
 import { DETECTOR } from "./constants";
-import { pickOne, randInt, shuffle, type Rng } from "./rng";
+import { pickOne, shuffle, type Rng } from "./rng";
 import type { Ages, Claim, DetectorRound, FibQ, GameState, Player, PlayerId, SecretQ, Statement } from "./types";
 
 /** Every question a phone can ask its owner. Not secret: only the answers are. */
@@ -26,20 +26,32 @@ export function isAnswer(q: SecretQ, value: number): boolean {
 }
 
 /** The answer as a statement about them, or a believable version that isn't true. */
+/** The answers that still fit, after a change of ages. */
+export function toldFor(ages: Ages, told: Player["secrets"]): NonNullable<Player["secrets"]> {
+  const fits = secretsFor(ages);
+  return (told ?? []).filter((x) => fits.some((q) => q.id === x.id));
+}
+
 export function secretText(q: SecretQ, value: number, name: string, truth: boolean, rng: Rng): string {
-  if (q.kind === "yesno") return ((value === 1) === truth ? q.yes : q.no).replace("{name}", name);
+  // Names go in through a function, or a dollar sign in one would be taken for an instruction.
+  const put = (text: string, what: string, value: string) => text.replace(what, () => value);
+  if (q.kind === "yesno") return put((value === 1) === truth ? q.yes : q.no, "{name}", name);
   if (q.kind === "pick") {
     const options = q.options.map((_, i) => i).filter((i) => (i === value) === truth);
-    return q.say.replace("{name}", name).replace("{x}", q.options[pickOne(options, rng)]);
+    return put(put(q.say, "{x}", q.options[pickOne(options, rng)]), "{name}", name);
   }
   let n = value;
   if (!truth) {
     // Close enough to believe, far enough off to argue about.
     const step = Math.max(2, Math.round(value * 0.5));
-    const around = [value + step, value + step + 1, value + 2 * step, value - step, value - step - 1].filter((x) => x >= 0 && x <= q.max && x !== value);
+    // People answer in fives and tens, so a lie about a round number has to be round as well.
+    const unit = value >= 10 && value % 10 === 0 ? 10 : value >= 5 && value % 5 === 0 ? 5 : 1;
+    const around = [value + step, value + step + unit, value + 2 * step, value - step, value - step - unit]
+      .map((x) => Math.round(x / unit) * unit)
+      .filter((x) => x >= 0 && x <= q.max && x !== value);
     n = around.length ? pickOne(around, rng) : value === 0 ? 1 : 0;
   }
-  return q.say.replace("{name}", name).replace("{n}", String(n));
+  return put(put(q.say, "{n}", String(n)), "{name}", name);
 }
 
 /** How often everybody sits in the chair. */
@@ -47,7 +59,7 @@ export function lapsFor(players: number): number {
   return players <= DETECTOR.twiceUpTo ? 2 : 1;
 }
 
-const fill = (q: FibQ, answer: string) => q.prompt.replace(/_{3,}/, answer);
+const fill = (q: FibQ, answer: string) => q.prompt.replace(/_{3,}/, () => answer);
 
 /**
  * Draws up the whole interrogation. Whoever leads goes first and whoever is
@@ -64,9 +76,10 @@ export function drawStatements(s: GameState, participants: readonly PlayerId[], 
   const total = laps * seats.length;
   const stake = (DETECTOR.stakes[mult] ?? 100) * (laps > 1 ? 1 : DETECTOR.onceOnly);
 
-  // About as many truths as lies, but never so exactly that the last ones can be worked out.
-  const truths = Math.min(total - 1, Math.max(1, Math.floor(total / 2) + randInt(rng, 3) - 1));
-  const verdicts = shuffle(Array.from({ length: total }, (_, i) => i < truths), rng);
+  // A coin for every statement. An even split would let whoever keeps count work out the last ones.
+  let verdicts: boolean[];
+  do verdicts = Array.from({ length: total }, () => rng() < 0.5);
+  while (total > 1 && verdicts.every((v) => v === verdicts[0]));
 
   const claims = shuffle(s.night?.claims ?? [], rng);
   const spare = shuffle(facts.filter((q) => Math.max(...[q.truth, ...q.decoys].map((a) => fill(q, a).length)) <= DETECTOR.textMax), rng);
@@ -118,7 +131,8 @@ export function drawStatements(s: GameState, participants: readonly PlayerId[], 
   return out;
 }
 
-/** From which statement on (0-based) nobody gets to see the scores. */
-export function darkFrom(r: Pick<DetectorRound, "statements">): number {
-  return Math.max(1, r.statements.length - DETECTOR.darkFor);
+/** Whether the statement that is up is one of the last few, when nobody gets to see the scores. */
+export function isDark(s: Pick<GameState, "players">, r: Pick<DetectorRound, "statements" | "no">): boolean {
+  const left = r.statements.filter((st, i) => i >= r.no && s.players.some((p) => p.id === st.who && !p.gone));
+  return r.no > 0 && left.length <= DETECTOR.darkFor;
 }

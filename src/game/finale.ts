@@ -39,6 +39,11 @@ export function standings(s: GameState): StandingRow[] {
   return rows;
 }
 
+/** The places as they were read out, even if somebody has gone home since. */
+export function finalStandings(s: GameState): StandingRow[] {
+  return isOver(s) && s.final ? s.final : standings(s);
+}
+
 /** Rank by score alone, for the running scoreboard (ties share a rank). */
 export function scoreRanks(s: GameState): Record<PlayerId, number> {
   const players = s.players.filter((p) => p.role === "player" && !p.gone);
@@ -165,34 +170,34 @@ export function showResult(s: GameState): ShowResult | null {
   const quote = quoteOfTheNight(s);
   return {
     gameNo: s.gameNo,
-    players: standings(s).map(({ id, place, score }) => ({ id, name: find(id)!.name, avatar: find(id)!.avatar, place, score, awards: awardsOf(s, id) })),
+    players: finalStandings(s).map(({ id, place, score }) => ({ id, name: find(id)!.name, avatar: find(id)!.avatar, place, score, awards: awardsOf(s, id) })),
     quote: quote && { ...quote, names: quote.by.map((id) => find(id)?.name ?? "Someone") },
   };
 }
 
 /** Numbers for the phone's report card, most telling first. */
-const FACTS: { stat: keyof PlayerStats; label: string }[] = [
-  { stat: "fooled", label: "people fooled" },
-  { stat: "fellFor", label: "lies believed" },
-  { stat: "laughs", label: "laughs" },
-  { stat: "calls", label: "liars called" },
-  { stat: "reads", label: "minds read" },
-  { stat: "conned", label: "buyers swindled" },
-  { stat: "truths", label: "truths found" },
-  { stat: "alarms", label: "alarms set off" },
-  { stat: "spotted", label: "impostors spotted" },
-  { stat: "booms", label: "parcels dropped" },
-  { stat: "hidden", label: "times never found" },
-  { stat: "betrayals", label: "betrayals" },
-  { stat: "trivia", label: "trivia answers" },
-  { stat: "sorted", label: "things sorted" },
+const FACTS: { stat: keyof PlayerStats; label: string; one: string }[] = [
+  { stat: "fooled", label: "people fooled", one: "person fooled" },
+  { stat: "fellFor", label: "lies believed", one: "lie believed" },
+  { stat: "laughs", label: "laughs", one: "laugh" },
+  { stat: "calls", label: "faces read right", one: "face read right" },
+  { stat: "reads", label: "minds read", one: "mind read" },
+  { stat: "conned", label: "buyers swindled", one: "buyer swindled" },
+  { stat: "truths", label: "truths found", one: "truth found" },
+  { stat: "alarms", label: "alarms set off", one: "alarm set off" },
+  { stat: "spotted", label: "impostors spotted", one: "impostor spotted" },
+  { stat: "booms", label: "parcels dropped", one: "parcel dropped" },
+  { stat: "hidden", label: "times never found", one: "time never found" },
+  { stat: "betrayals", label: "betrayals", one: "betrayal" },
+  { stat: "trivia", label: "trivia answers", one: "trivia answer" },
+  { stat: "sorted", label: "things sorted", one: "thing sorted" },
 ];
 const FACTS_SHOWN = 4;
 
 /** One player's own report card. Null until the show is over. */
 export function reportFor(s: GameState, id: PlayerId): Report | null {
   const me = s.players.find((p) => p.id === id);
-  const rows = standings(s);
+  const rows = finalStandings(s);
   const mine = rows.find((r) => r.id === id);
   if (!isOver(s) || !me || !mine) return null;
   const here = new Set(rows.map((r) => r.id));
@@ -210,7 +215,7 @@ export function reportFor(s: GameState, id: PlayerId): Report | null {
     of: rows.length,
     score: mine.score,
     awards: awardsOf(s, id),
-    facts: FACTS.flatMap(({ stat: key, label }) => (stat(me, key) > 0 ? [{ label, n: stat(me, key) }] : [])).slice(0, FACTS_SHOWN),
+    facts: FACTS.flatMap(({ stat: key, label, one }) => (stat(me, key) > 0 ? [{ label: stat(me, key) === 1 ? one : label, n: stat(me, key) }] : [])).slice(0, FACTS_SHOWN),
     ...(victim ? { victim } : {}),
     ...(nemesis ? { nemesis } : {}),
     ...(fan ? { fan } : {}),

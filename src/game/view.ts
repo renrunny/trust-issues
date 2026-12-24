@@ -12,7 +12,7 @@
  */
 
 import { CHEER_LIMIT, PRESENCE_MS, seasonAt } from "./constants";
-import { darkFrom } from "./detector";
+import { isDark, toldFor } from "./detector";
 import { detectorTotals, finishedInput, hotTargets, newTo, stillWaiting } from "./engine";
 import { reportFor, scoreRanks } from "./finale";
 import { howtoKey } from "./pacing";
@@ -282,7 +282,7 @@ function roundFor(s: GameState, meId: PlayerId | null, awake: (id: PlayerId) => 
     }
     case "detector": {
       const st = r.statements[r.no];
-      const dark = r.no >= darkFrom(r);
+      const dark = isDark(s, r);
       const chair = st.who === meId;
       // Points are banked the moment a statement is settled, but once it is dark nobody gets to see them.
       const shown = r.beats.findLast((b, i) => i <= s.beat && b.t === "detectorResult" && b.totals);
@@ -298,6 +298,7 @@ function roundFor(s: GameState, meId: PlayerId | null, awake: (id: PlayerId) => 
         worth: st.pts * r.mult,
         double: st.double,
         dark,
+        again: r.statements.some((x, i) => i < r.no && x.who === st.who),
         ...(r.swear !== null ? { swore: r.swear } : {}),
         totals: (shown?.t === "detectorResult" && shown.totals) || detectorTotals(s, { ...r, banked: {} }),
         my: participant
@@ -329,6 +330,7 @@ export function buildView(
   opts: { version: number; now: number; presence: Readonly<Record<string, number>> },
 ): ClientView {
   const me = viewer.kind === "player" ? s.players.find((p) => p.id === viewer.id && !p.gone) ?? null : null;
+  const settings = withDefaults(s.settings);
   const ranks = scoreRanks(s);
   const inGame = s.stage !== "lobby";
   // The doomed are announced in the opening, so the badge appears from then on.
@@ -355,7 +357,9 @@ export function buildView(
       howto: p.howto !== false,
       wins: s.wins?.[p.id] ?? 0,
       champion: !!s.champions?.includes(p.id),
-      secrets: p.secrets?.length ?? 0,
+      streak: s.streaks?.[p.id] ?? 0,
+      // Afterwards it would tell whose statements come from their own phone.
+      secrets: s.stage === "lobby" ? toldFor(settings.ages, p.secrets).length : 0,
     }));
 
   // The fuse in Hot Goods runs on the ordinary clock, which nobody may see.
@@ -365,7 +369,6 @@ export function buildView(
   const upTo = s.playlist.slice(0, Math.min(s.index, s.playlist.length - 1) + 1).filter((it) => it.kind !== "board").length;
   const item = s.playlist[Math.min(Math.max(s.index, 0), Math.max(0, s.playlist.length - 1))];
 
-  const settings = withDefaults(s.settings);
   // In the lobby there is no running order yet, but what the points will do is already settled.
   const acts = s.playlist.at(-1)?.act ?? actsOf(settings);
 
@@ -376,7 +379,7 @@ export function buildView(
   if (s.stage === "opening" || s.stage === "finale") moreBeats = s.beat < s.stageBeats.length - 1;
   else if (s.stage === "play" && r && r.step === "reveal") {
     const last = r.beats[s.beat];
-    const backToPhones = last?.t === "ratAlert" || last?.t === "faceTop" || ((last?.t === "doorsTurn" || last?.t === "hotBoom") && !last.over);
+    const backToPhones = last?.t === "ratAlert" || last?.t === "faceTop" || ((last?.t === "doorsTurn" || last?.t === "hotBoom" || last?.t === "detectorResult") && !last.over);
     moreBeats = s.beat < r.beats.length - 1 || backToPhones;
   }
 
@@ -426,7 +429,7 @@ export function buildView(
       viewer.kind === "host"
         ? { kind: "host", canDrive: true }
         : me
-          ? { kind: me.role === "audience" ? "audience" : "player", id: me.id, name: me.name, canDrive: me.remote, knows: me.knows ?? [], secrets: (me.secrets ?? []).map((x) => x.id), ...(report ? { report } : {}) }
+          ? { kind: me.role === "audience" ? "audience" : "player", id: me.id, name: me.name, canDrive: me.remote, knows: me.knows ?? [], secrets: toldFor(settings.ages, me.secrets).map((x) => x.id), ...(report ? { report } : {}) }
           : { kind: "guest", canDrive: false },
     gameNo: s.gameNo,
   };

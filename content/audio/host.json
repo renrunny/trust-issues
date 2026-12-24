@@ -295,8 +295,8 @@
     ],
     "sortTricky": [
       "These are the ones that got you.",
-      "And here's what fooled nearly everybody.",
-      "Don't feel bad. These got everyone. [deadpan] Feel a little bad."
+      "And here are the ones that caught some of you out.",
+      "Don't feel bad. These were the hard ones. [deadpan] Feel a little bad."
     ],
     "scores": ["Let's see what that did.", "The scores. Brace yourselves.", "And here's the damage."],
 
@@ -382,6 +382,8 @@
     "hide.found": ["[excited] There you are!", "Found you! I could hear you giggling."],
     "hide.none": ["Every single one of you, found. [mischievously] I blame the giggling."],
     "places": ["Let's see how everybody did."],
+    "podium.3": ["Third place! [excited] That's a medal. A real one, in my head."],
+    "detector.none": ["Nobody fell for that. [mischievously] Your ears went red.", "You all saw straight through them. So did I."],
     "podium.2": ["Second place! So close, you could nearly touch it."]
   }
 }
