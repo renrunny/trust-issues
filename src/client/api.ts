@@ -3,6 +3,7 @@
 /** Thin fetch wrappers for the game API. They never throw: failures come back as values. */
 
 import type { Action, ClientView } from "@/game/types";
+import type { HubAction, RoomView } from "@/hub/types";
 
 export interface Session {
   /** "host", or a player id like "p3". */
@@ -57,35 +58,115 @@ async function call<T>(path: string, init: RequestInit, session: Session | null)
   return { ok: true, ...(body as T) };
 }
 
-export function createRoom(): Promise<ApiResult<{ code: string; hostToken: string }>> {
-  return call("/api/rooms", { method: "POST" }, null);
+const post = <T>(path: string, body: unknown, session: Session | null = null): Promise<ApiResult<T>> =>
+  call(path, { method: "POST", body: JSON.stringify(body) }, session);
+
+/* ------------------------------------------------------------------ */
+/* Rooms                                                               */
+/* ------------------------------------------------------------------ */
+
+/** What a screen is sent about its room. `view` is the Trust Issues show, when that is on. */
+export interface Screen {
+  room: RoomView;
+  view: ClientView | null;
 }
 
-export function joinRoom(
-  code: string,
-  name: string,
-  avatar?: number,
-): Promise<ApiResult<{ playerId: string; token: string; how: "joined" | "reclaimed" | "audience"; view: ClientView }>> {
-  return call(`/api/rooms/${code}/join`, { method: "POST", body: JSON.stringify({ name, avatar }) }, null);
+/** Opens a room on the shelf, or with one game's box already open. */
+export function createRoom(game?: string): Promise<ApiResult<{ code: string; hostToken: string }>> {
+  return post("/api/rooms", game ? { game } : {});
 }
 
-export function fetchView(
-  code: string,
-  session: Session | null,
-): Promise<ApiResult<{ view: ClientView; rt: RealtimeConfig | null; site?: string | null }>> {
+export interface JoinAsk {
+  name: string;
+  avatar?: number;
+  /** "That's me": somebody from the house that is signed in on the TV. */
+  profile?: string;
+  /** Their other phone is awake, and they are sure. */
+  takeOver?: boolean;
+  /** New here, and wants to be remembered by the house. */
+  keep?: boolean;
+}
+
+export type Joined = Screen & { playerId: string; token: string; how: "joined" | "reclaimed" | "audience" };
+
+export function joinRoom(code: string, ask: JoinAsk): Promise<ApiResult<Joined>> {
+  return post(`/api/rooms/${code}/join`, ask);
+}
+
+export function fetchRoom(code: string, session: Session | null): Promise<ApiResult<Screen & { rt: RealtimeConfig | null; site?: string | null }>> {
   return call(`/api/rooms/${code}`, { method: "GET" }, session);
 }
 
-export function sendAction(
-  code: string,
-  session: Session,
-  action: Action,
-): Promise<ApiResult<{ view: ClientView; changed: boolean }>> {
-  return call(`/api/rooms/${code}/action`, { method: "POST", body: JSON.stringify({ action }) }, session);
+/** The three things a screen can send: a Trust Issues action, a request to the hub, a move in the game that is on. */
+export type RoomAsk = { action: Action } | { hub: HubAction } | { move: unknown; step: string; tag: string };
+
+export function sendToRoom(code: string, session: Session, ask: RoomAsk): Promise<ApiResult<Screen & { changed: boolean }>> {
+  return post(`/api/rooms/${code}/action`, ask, session);
 }
 
 /** Normalises what someone typed as a room code ("" if it can't be one). Mirrors the server's check. */
 export function tidyCode(raw: string): string {
   const code = raw.toUpperCase().replace(/[^A-Z]/g, "");
   return /^[BCDFGHJKLMNPQRSTVWXZ]{4}$/.test(code) ? code : "";
+}
+
+/* ------------------------------------------------------------------ */
+/* Houses                                                              */
+/* ------------------------------------------------------------------ */
+
+export interface Profile {
+  id: string;
+  name: string;
+  avatar: number;
+}
+
+export interface House {
+  name: string;
+  people: Profile[];
+  /** Who this phone is, if it has said so. */
+  me: string | null;
+  /** Signed in with the passphrase, so it may change who lives here. */
+  keeper: boolean;
+}
+
+export type HouseAsk =
+  | { do: "create" | "enter"; name: string; pass: string; room?: string }
+  | { do: "leave"; room?: string }
+  | { do: "add"; name: string; avatar: number }
+  | { do: "edit"; id: string; name: string; avatar: number }
+  | { do: "remove"; id: string };
+
+export function fetchHouse(): Promise<ApiResult<{ house: House | null }>> {
+  return call("/api/house", { method: "GET" }, null);
+}
+
+/** `session` is the TV's, when its open room should move into the house too. */
+export function changeHouse(ask: HouseAsk, session: Session | null = null): Promise<ApiResult<{ house: House | null }>> {
+  return post("/api/house", ask, session);
+}
+
+export interface Records {
+  house: string;
+  people: Profile[];
+  totals: { profileId: string; gameId: string; played: number; wins: number; crowns: number; best: number | null }[];
+  recent: { gameId: string; at: number; headline: string; winners: string[] }[];
+}
+
+export function fetchRecords(): Promise<ApiResult<Records>> {
+  return call("/api/house/records", { method: "GET" }, null);
+}
+
+export interface Faces {
+  house: string;
+  people: (Profile & { here: boolean })[];
+  me: string | null;
+}
+
+export function fetchFaces(code: string): Promise<ApiResult<{ faces: Faces | null }>> {
+  return call(`/api/rooms/${code}/faces`, { method: "GET" }, null);
+}
+
+/** "Keep my wins": a guest becomes one of the house. */
+export function keepMe(code: string, session: Session): Promise<ApiResult<object>> {
+  return post(`/api/rooms/${code}/keep`, {}, session);
 }

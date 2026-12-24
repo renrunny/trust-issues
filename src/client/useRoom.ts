@@ -1,39 +1,23 @@
 "use client";
 
 /**
- * The live connection between one screen and its room.
+ * Trust Issues' own hold on the room: its view, its actions and its clock.
  *
- * How a screen stays up to date:
- *  1. It fetches its own view from the API (the server decides what it may see).
- *  2. It listens on a Supabase Realtime channel for tiny "something changed"
- *     pings and re-fetches when one arrives. Pings carry no game data.
- *  3. It also re-fetches on a timer: slowly while pings are flowing (which
- *     doubles as the "I'm still here" heartbeat), quickly when they are not.
- *     So a blocked WebSocket only makes the game a second slower, never stuck.
- *
- * Every action is sent with the step number the screen was looking at, and is
- * retried on network errors. The server ignores repeats, so retries are safe.
+ * The connection itself belongs to the hub (src/hub/client/useHub.ts). This
+ * adds what only the show needs: the step number stamped on every action, and
+ * a clock that waits for Polly to finish a sentence.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { isInputStep } from "@/game/pacing";
 import type { Action, ClientView } from "@/game/types";
-import { fetchView, sendAction, type RealtimeConfig, type Session } from "./api";
+import { FUSE_ASK_MS, type Hub, type RoomPhase, type SendResult } from "@/hub/client/useHub";
+
+export type { RoomPhase, SendResult };
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 /** An action without its step number; the hook stamps the current one on. */
 export type Outgoing = DistributiveOmit<Action, "seq">;
-
-export type SendResult = { ok: true; changed: boolean } | { ok: false; code: string; message: string };
-
-export type RoomPhase =
-  /** First load still in flight. */
-  | "loading"
-  | "ready"
-  /** The room does not exist (wrong code, or it expired). */
-  | "gone"
-  /** The deployment has no database configured yet. */
-  | "setup";
 
 export interface RoomHandle {
   view: ClientView | null;
@@ -50,13 +34,7 @@ export interface RoomHandle {
   refresh: () => void;
 }
 
-const POLL_LIVE_MS = 5000;
-const POLL_FALLBACK_MS = 1500;
-const POLL_HIDDEN_MS = 8000;
-/** How many changes the slow poll may discover before pings are judged unreliable. */
-const MISSED_PINGS_LIMIT = 2;
-
-const NEEDS_SEQ = new Set<Action["type"]>([
+const NEEDS_SEQ = new Set<string>([
   "next",
   "skip",
   "extend",
@@ -86,16 +64,9 @@ const NEEDS_SEQ = new Set<Action["type"]>([
   "seek",
   "pitch",
   "take",
+  "swear",
+  "call",
 ]);
-
-/**
- * Hot Goods hides its clock, so screens can only keep asking whether it has
- * gone off. The TV asks often; phones ask now and then in case it is asleep.
- * An early question changes nothing and is told nothing.
- */
-const FUSE_ASK_MS = { host: 600, phone: 3000 } as const;
-
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
  * How long the TV may hold a moment past its clock while the host finishes a
@@ -105,226 +76,22 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 const MAX_HOLD_MS = 3500;
 
 /**
- * Keeps one screen in step with the room.
+ * The show, seen through the hub's connection.
  *
  * `talking` is asked before a watched moment is turned over: while it returns
  * true, the TV waits a little rather than cutting the host off.
  */
-export function useRoom(code: string, session: Session | null, talking?: () => boolean): RoomHandle {
-  const [view, setView] = useState<ClientView | null>(null);
-  const [phase, setPhase] = useState<RoomPhase>("loading");
-  const [online, setOnline] = useState(true);
-  const [live, setLive] = useState(false);
-  const [rt, setRt] = useState<RealtimeConfig | null>(null);
-  const [site, setSite] = useState<string | null>(null);
-
-  const viewRef = useRef<ClientView | null>(null);
-  const sessionRef = useRef<Session | null>(session);
-  const skewRef = useRef(0);
-  const bestRttRef = useRef(Number.POSITIVE_INFINITY);
-  const epochRef = useRef(0);
-  const inFlightRef = useRef(false);
-  const queuedRef = useRef(false);
-  const failuresRef = useRef(0);
-  const goneRef = useRef(false);
-  const liveRef = useRef(false);
-  /** Whether the in-flight fetch was started by the background timer. */
-  const fromPollRef = useRef(false);
-  /** Highest version a ping has announced. */
-  const pingedRef = useRef(0);
-  /** Changes found by the slow poll that no ping announced. */
-  const missedRef = useRef(0);
-  const refreshRef = useRef<() => void>(() => {});
-
-  const serverNow = useCallback(() => Date.now() + skewRef.current, []);
-
-  /** Takes in a view from the server, unless a newer one is already on screen. */
-  const accept = useCallback((next: ClientView, sentAt: number, receivedAt: number) => {
-    const current = viewRef.current;
-    if (current && next.v < current.v) return;
-    // Estimate the server clock from the quickest round trip seen so far.
-    const rtt = receivedAt - sentAt;
-    if (rtt <= bestRttRef.current + 150) {
-      bestRttRef.current = Math.min(bestRttRef.current, rtt);
-      skewRef.current = next.now - (sentAt + receivedAt) / 2;
-    }
-    viewRef.current = next;
-    setView(next);
-  }, []);
-
-  /** Pings count as healthy while subscribed and not caught sleeping. */
-  const pingsHealthy = useCallback(() => liveRef.current && missedRef.current < MISSED_PINGS_LIMIT, []);
-
-  const refresh = useCallback((fromPoll = false) => {
-    if (goneRef.current) return;
-    if (inFlightRef.current) {
-      queuedRef.current = true;
-      return;
-    }
-    inFlightRef.current = true;
-    fromPollRef.current = fromPoll;
-    const epoch = epochRef.current;
-    const sentAt = Date.now();
-    void fetchView(code, sessionRef.current)
-      .then((res) => {
-        if (epoch !== epochRef.current) return;
-        if (res.ok) {
-          failuresRef.current = 0;
-          setOnline(true);
-          // If the slow background poll is the first to hear about a change,
-          // a ping went missing. A couple of those and this screen stops
-          // trusting pings and polls quickly instead, until one arrives again.
-          const before = viewRef.current?.v;
-          if (
-            fromPollRef.current &&
-            liveRef.current &&
-            before !== undefined &&
-            res.view.v > before &&
-            res.view.v > pingedRef.current
-          ) {
-            missedRef.current++;
-            if (missedRef.current === MISSED_PINGS_LIMIT) setLive(false);
-          }
-          accept(res.view, sentAt, Date.now());
-          setPhase("ready");
-          setSite(res.site ?? null);
-          setRt((prev) =>
-            prev?.url === res.rt?.url && prev?.key === res.rt?.key && prev?.topic === res.rt?.topic ? prev : res.rt,
-          );
-        } else if (res.status === 404) {
-          goneRef.current = true;
-          setPhase("gone");
-        } else if (res.code === "not_configured") {
-          setPhase("setup");
-        } else {
-          failuresRef.current++;
-          if (failuresRef.current >= 2) setOnline(false);
-        }
-      })
-      .finally(() => {
-        inFlightRef.current = false;
-        if (queuedRef.current) {
-          queuedRef.current = false;
-          refreshRef.current();
-        }
-      });
-  }, [code, accept]);
-
-  useEffect(() => {
-    refreshRef.current = refresh;
-  }, [refresh]);
-
-  // A new identity (joined, rejoined, became host) invalidates anything in flight.
-  useEffect(() => {
-    sessionRef.current = session;
-    epochRef.current++;
-    inFlightRef.current = false;
-    refresh();
-  }, [session?.who, session?.token, refresh]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Background polling: the safety net, and the presence heartbeat.
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    let stopped = false;
-    const loop = () => {
-      if (stopped) return;
-      const base = document.hidden ? POLL_HIDDEN_MS : pingsHealthy() ? POLL_LIVE_MS : POLL_FALLBACK_MS;
-      const backoff = Math.min(failuresRef.current, 4) * 1000;
-      timer = setTimeout(() => {
-        refresh(true);
-        loop();
-      }, base + backoff);
-    };
-    loop();
-    const wake = () => {
-      if (!document.hidden) refresh();
-    };
-    document.addEventListener("visibilitychange", wake);
-    window.addEventListener("online", wake);
-    window.addEventListener("focus", wake);
-    window.addEventListener("pageshow", wake);
-    return () => {
-      stopped = true;
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", wake);
-      window.removeEventListener("online", wake);
-      window.removeEventListener("focus", wake);
-      window.removeEventListener("pageshow", wake);
-    };
-  }, [refresh, pingsHealthy]);
-
-  // Live pings.
-  useEffect(() => {
-    if (!rt) return;
-    let cancelled = false;
-    let teardown: (() => void) | null = null;
-    void import("@supabase/realtime-js")
-      .then(({ RealtimeClient }) => {
-        if (cancelled) return;
-        const endpoint = `${rt.url.replace(/^http/, "ws")}/realtime/v1`;
-        const client = new RealtimeClient(endpoint, { params: { apikey: rt.key } });
-        const channel = client.channel(rt.topic, { config: { broadcast: { self: false } } });
-        channel
-          .on("broadcast", { event: "bump" }, (message: { payload?: { v?: number } }) => {
-            const v = Number(message.payload?.v ?? 0);
-            pingedRef.current = Math.max(pingedRef.current, v);
-            if (missedRef.current >= MISSED_PINGS_LIMIT) setLive(true);
-            missedRef.current = 0;
-            if (!viewRef.current || v > viewRef.current.v) refresh();
-          })
-          .subscribe((status) => {
-            const subscribed = status === "SUBSCRIBED";
-            liveRef.current = subscribed;
-            missedRef.current = 0;
-            setLive(subscribed);
-            // Anything missed while the socket was down is picked up here.
-            if (subscribed) refresh();
-          });
-        teardown = () => {
-          liveRef.current = false;
-          void client.removeChannel(channel);
-          void client.disconnect();
-        };
-      })
-      .catch(() => {
-        // Realtime is an optimisation. Polling carries on without it.
-      });
-    return () => {
-      cancelled = true;
-      teardown?.();
-      setLive(false);
-    };
-  }, [rt, refresh]);
+export function useShowRoom(hub: Hub, talking?: () => boolean): RoomHandle {
+  const { show: view, session, phase, online, live, site, send: sendRaw, serverNow, peek, refresh } = hub;
 
   const send = useCallback(
     async (action: Outgoing): Promise<SendResult> => {
-      const who = sessionRef.current;
-      const current = viewRef.current;
-      if (!who || !current) return { ok: false, code: "forbidden", message: "You're not in this room yet." };
+      const current = peek()?.view;
+      if (!current) return { ok: false, code: "forbidden", message: "You're not in this room yet." };
       const full = (NEEDS_SEQ.has(action.type) ? { ...action, seq: current.seq } : action) as Action;
-      const epoch = epochRef.current;
-      for (let attempt = 0; attempt < 4; attempt++) {
-        const sentAt = Date.now();
-        const res = await sendAction(code, who, full);
-        if (res.ok) {
-          failuresRef.current = 0;
-          setOnline(true);
-          if (epoch === epochRef.current) accept(res.view, sentAt, Date.now());
-          return { ok: true, changed: res.changed };
-        }
-        // Network trouble or a busy server: try again. Repeats are harmless.
-        const retryable = res.status === 0 || res.status === 503 || res.status === 502 || res.status === 504;
-        if (!retryable) {
-          if (res.status === 409 || res.status === 403 || res.status === 404) refresh();
-          return { ok: false, code: res.code, message: res.message };
-        }
-        if (attempt === 1) setOnline(false);
-        await sleep(350 * 2 ** attempt + Math.random() * 200);
-      }
-      refresh();
-      return { ok: false, code: "offline", message: "Couldn't reach the game. Check your connection and try again." };
+      return sendRaw({ action: full });
     },
-    [code, accept, refresh],
+    [sendRaw, peek],
   );
 
   // When the clock runs out, tell the server. Whoever gets there first wins;
@@ -344,7 +111,7 @@ export function useRoom(code: string, session: Session | null, talking?: () => b
       timer = setTimeout(
         () => {
           if (stopped) return;
-          const current = viewRef.current;
+          const current = peek()?.view;
           if (!current || current.seq !== seq || current.deadline === null) return;
           const left = current.deadline - serverNow();
           if (left > 0) {
@@ -367,7 +134,7 @@ export function useRoom(code: string, session: Session | null, talking?: () => b
       stopped = true;
       clearTimeout(timer);
     };
-  }, [seq, deadline, isHost, mayTick, send, serverNow, talking]);
+  }, [seq, deadline, isHost, mayTick, send, serverNow, peek, talking]);
 
   const fuse = view?.fuse === true && view.pausedLeft === null;
   useEffect(() => {
@@ -391,9 +158,7 @@ export function useRoom(code: string, session: Session | null, talking?: () => b
     };
   }, [fuse, seq, isHost, mayTick, send]);
 
-  const refreshNow = useCallback(() => refresh(), [refresh]);
-
-  return { view, phase, online, live, site, send, serverNow, refresh: refreshNow };
+  return useMemo(() => ({ view, phase, online, live, site, send, serverNow, refresh }), [view, phase, online, live, site, send, serverNow, refresh]);
 }
 
 /* ------------------------------------------------------------------ */

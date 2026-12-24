@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import PlayApp from "@/components/play/PlayApp";
-import { Splash } from "@/components/ui";
+import { HubSplash } from "@/hub/art";
+import PhoneApp from "@/hub/phone/PhoneApp";
 
 export const metadata: Metadata = { title: "Play" };
 
-/** A player's phone: their private controller. */
+/** Somebody's phone: their private controller for every game. */
 export default function PlayPage() {
   return (
-    <Suspense fallback={<Splash spinner />}>
-      <PlayApp />
+    <Suspense fallback={<HubSplash spinner />}>
+      <PhoneApp />
     </Suspense>
   );
 }

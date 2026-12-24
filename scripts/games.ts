@@ -94,9 +94,18 @@ write("client.generated.tsx", [
     `  ${JSON.stringify(id)}: {`,
     ...["Tv", "Phone"].map((part) => `    ${part}: dynamic(() => import("./${id}/client").then((m) => m.default.${part})),`),
     `    Backdrop: dynamic(() => import("./${id}/client").then((m) => (m.default as { Backdrop?: ComponentType<TvProps<any>> }).Backdrop ?? Nothing)),`,
-    "  },",
+      "  },",
   ]),
   "};",
+  "",
+  "const LOADERS: Record<string, () => Promise<unknown>> = {",
+  ...played.map((id) => `  ${JSON.stringify(id)}: () => import("./${id}/client"),`),
+  "};",
+  "",
+  "/** Fetches a game's screens ahead of time, while people are still reading the box. */",
+  "export function preloadGame(id: string): void {",
+  "  void LOADERS[id]?.().catch(() => {});",
+  "}",
 ]);
 
 if (!process.argv.includes("--quiet")) console.log(`Games: ${ids.join(", ")}`);

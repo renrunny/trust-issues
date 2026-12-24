@@ -240,7 +240,9 @@ function botTurns(t: TableState, rules: Rules, meta: GameMeta, ctx: Pick<TableCt
     if (seat.bot) out.push({ id, at: t.stepAt + think });
     else if (meta.standIn === false) continue;
     else if (seat.gone) out.push({ id, at: t.stepAt + think });
-    // Also while they still count as connected, or a phone that dozes off in a game without a clock is never noticed.
+    // Counted from the last check-in, so an awake phone never comes due. The TV
+    // needs the time even while everybody is here: a phone that falls asleep in
+    // a game without a clock would otherwise never be asked about again.
     else out.push({ id, at: Math.max(t.stepAt, ctx.presence[id] ?? 0) + ASLEEP_MS });
   }
   return out.map((b) => ({ id: b.id, at: Math.max(b.at, t.botAt + BOT_GAP_MS) }));

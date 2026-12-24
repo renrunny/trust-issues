@@ -1,0 +1,134 @@
+"use client";
+
+/** A game in the hand: the game's own screen, the watcher's screen, and the end. */
+
+import { useCallback, useState } from "react";
+import { SCREENS } from "@/games/client.generated";
+import { Character } from "@/components/cast/Character";
+import { ErrorNote, ordinal, Spinner } from "@/components/play/parts";
+import { Avatar, listNames } from "@/components/ui";
+import type { GameMeta, SeatView, SendResult, TableView } from "@/hub/contract";
+import { useAsk } from "@/hub/client/useAsk";
+import type { Hub } from "@/hub/client/useHub";
+import type { PersonView, RoomView } from "@/hub/types";
+import { Crowns } from "../art";
+import { vars } from "../tv/bits";
+import { PocketShelf } from "./Lounge";
+import { KeepButton } from "./Shell";
+
+export function GamePhone({ hub, meta, table, view, seat }: { hub: Hub; meta: GameMeta; table: TableView; view: unknown; seat: SeatView }) {
+  const [sending, setSending] = useState(0);
+  const [refused, setRefused] = useState<{ step: string; message: string } | null>(null);
+  const { move } = hub;
+  const step = table.step;
+  const send = useCallback(
+    async (m: unknown): Promise<SendResult> => {
+      setSending((n) => n + 1);
+      setRefused(null);
+      const res = await move(m);
+      setSending((n) => n - 1);
+      if (res.ok) return { ok: true };
+      // "Too late" needs no telling off: the new screen says so by itself.
+      if (res.code !== "stale") setRefused({ step, message: res.message });
+      return { ok: false, message: res.message };
+    },
+    [move, step],
+  );
+  const Phone = SCREENS[meta.id]?.Phone;
+  if (!Phone) return null;
+  return (
+    <div className="game-area" style={vars({ "--game": meta.color })} data-waiting={seat.waiting ? "" : undefined}>
+      <Phone view={view} table={table} me={seat} send={send} busy={sending > 0} />
+      {refused && refused.step === step && (
+        <div className="pt-3">
+          <ErrorNote>{refused.message}</ErrorNote>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function WatchPhone({ meta, table, me }: { meta: GameMeta; table: TableView; me: PersonView }) {
+  const playing = table.seats.filter((s) => !s.gone).map((s) => s.name);
+  return (
+    <section className="flex flex-1 flex-col items-center justify-center gap-4 text-center" data-testid="watching">
+      <Character index={me.avatar} mood="idle" style={{ fontSize: "9rem" }} />
+      <h1 className="font-display text-3xl font-extrabold">You&apos;re watching this one</h1>
+      <p className="text-mute text-lg">
+        {listNames(playing)} {playing.length === 1 ? "is" : "are"} playing {meta.title}. {me.sitOut ? "You asked to sit out. The menu deals you back in." : "You sit down first in the next game."}
+      </p>
+    </section>
+  );
+}
+
+export function OverPhone({ hub, room, table, me }: { hub: Hub; room: RoomView; table: TableView; me: PersonView }) {
+  const entry = room.night[0];
+  const mine = entry?.places.find((p) => p.id === me.id);
+  const first = mine?.place === 1;
+  const [later, setLater] = useState(false);
+  const offer = room.house !== null && !me.kept && !later && mine !== undefined;
+  return (
+    <>
+      <section className="flex flex-col items-center gap-2 text-center" role="status" data-testid="over">
+        <Character index={me.avatar} mood={first ? "win" : "idle"} crowned={first} className="animate-pop" style={{ fontSize: "7.5rem" }} />
+        <h1 className="font-display text-4xl font-extrabold">{!mine ? "That's a game" : first ? "You won!" : `You came ${ordinal(mine.place)}`}</h1>
+        <p className="text-lg">{table.results?.headline}</p>
+        {mine && (
+          <p className="flex items-center gap-2 text-lg font-bold">
+            <Crowns n={mine.crowns} className="text-2xl" /> for you. {me.crowns > mine.crowns && `${me.crowns} tonight.`}
+          </p>
+        )}
+      </section>
+
+      {entry && (
+        <ul className="card flex flex-col gap-2 p-4">
+          {entry.places.map((p) => (
+            <li key={p.id} className="flex items-center gap-3 text-lg">
+              <span className="font-display w-8 shrink-0 font-extrabold">{ordinal(p.place)}</span>
+              <Avatar index={p.avatar} className="text-base" />
+              <span className="min-w-0 flex-1 truncate font-bold">{p.name}</span>
+              {p.score !== undefined && <span className="text-mute tabular">{p.score.toLocaleString("en-US")}</span>}
+              <Crowns n={p.crowns} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {offer && (
+        <section className="card flex flex-col gap-3 p-4" style={{ borderColor: "color-mix(in srgb, var(--color-mint) 60%, transparent)" }}>
+          <p className="text-lg leading-snug">
+            <strong>Keep your wins?</strong> {room.house} remembers you, and next time you just tap your face.
+          </p>
+          <KeepButton hub={hub} />
+          <button type="button" className="btn btn-ghost btn-block" onClick={() => setLater(true)}>
+            Later
+          </button>
+        </section>
+      )}
+
+      {!me.lead && (
+        <>
+          <h2 className="font-display text-2xl font-extrabold">What next?</h2>
+          <PocketShelf hub={hub} room={room} me={me} />
+        </>
+      )}
+    </>
+  );
+}
+
+export function OverFoot({ hub }: { hub: Hub }) {
+  const { run, busy, problem } = useAsk();
+  return (
+    <>
+      {problem && <ErrorNote>{problem}</ErrorNote>}
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" data-testid="phone-shelf" className="btn btn-lg" style={{ fontSize: "1.1rem" }} disabled={busy.has("shelf")} onClick={() => void run("shelf", () => hub.ask({ do: "shelf" }))}>
+          Something else
+        </button>
+        <button type="button" data-testid="phone-again" className="btn btn-gold btn-lg" disabled={busy.has("again")} onClick={() => void run("again", () => hub.ask({ do: "again" }))}>
+          {busy.has("again") ? <Spinner /> : "Again"}
+        </button>
+      </div>
+    </>
+  );
+}
