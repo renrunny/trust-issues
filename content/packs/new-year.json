@@ -15,7 +15,7 @@
       "accept": ["in August", "early August", "the summer", "summer", "the middle of summer", "midsummer", "Agosto"],
       "decoys": ["April", "June", "October", "September"],
       "note": "The village is called Bérchules. Thousands of people turn up for grapes at midnight, and nobody needs a coat.",
-      "source": "https://www.thelocal.es/20211230/why-this-spanish-village-celebrates-new-years-eve-in-august"
+      "source": "https://www.theolivepress.es/spain-news/2022/01/04/berchules-the-spanish-village-thats-refused-to-celebrate-new-years-eve-for-25-years/"
     },
     {
       "id": "ny-fib-rose-bowl",
@@ -25,7 +25,7 @@
       "accept": ["chariot racing", "chariots", "chariot race", "a chariot race", "Roman chariot races", "Roman chariots", "polo", "polo matches", "ostrich races", "ostrich racing", "elephant races"],
       "decoys": ["log rolling", "sword fights", "brass band battles", "sheepdog trials", "pie-eating contests"],
       "note": "Football wasn't invited back until 1916. Nobody has asked what the horses thought.",
-      "source": "https://blogs.loc.gov/headlinesandheroes/2022/12/1902-rose-bowl-first-college-bowl-game/"
+      "source": "https://tournamentofroses.com/history/"
     },
     {
       "id": "ny-fib-auld-lang-syne",
@@ -55,7 +55,7 @@
       "accept": ["keep quiet", "be silent", "stay silent", "stay quiet", "keep silent", "sit in silence", "have silence", "enjoy the silence", "observe silence", "have a day of silence", "celebrate New Year", "celebrate the new year", "meditate", "rest", "stay home", "do nothing", "relax", "reflect", "pray", "fast", "sleep", "stay at home", "stay inside", "stay indoors", "turn off the lights"],
       "decoys": ["count its monkeys", "go fishing", "sweep the beaches", "repaint the temples", "move the cows"],
       "note": "It's Nyepi, the Balinese New Year. No work, no traffic, no noise, and guards on patrol to make sure of it.",
-      "source": "https://www.aljazeera.com/amp/news/2018/3/17/bali-observes-day-of-silence-amid-complaints-over-internet-cut"
+      "source": "https://www.thejakartapost.com/news/2018/03/14/bali-airport-to-close-for-24-hours-for-nyepi.html"
     },
     {
       "id": "ny-fib-babylon-king",
@@ -65,7 +65,7 @@
       "accept": ["wept", "started crying", "started to cry", "burst into tears", "shed tears", "shed a tear", "teared up", "had tears in his eyes", "got tears in his eyes", "was crying", "sobbed"],
       "decoys": ["laughed", "slapped him back", "fell over", "didn't blink", "said thank you"],
       "note": "Dry eyes meant that the god Marduk was angry. You'd think a king would learn to cry early.",
-      "source": "https://anetoday.org/mirelamn-ritual-humiliation-king/"
+      "source": "https://www.asor.org/anetoday/2022/09/babylonian-festival-and-ritual-humiliation"
     },
     {
       "id": "ny-fib-january-birthday",
@@ -85,7 +85,7 @@
       "accept": ["apple", "a big apple", "the Big Apple", "a red apple", "a giant apple", "a glowing apple"],
       "decoys": ["a disco ball", "a cherry", "the Moon", "a baseball", "a Christmas ornament"],
       "note": "Red light bulbs and a green stem. It was for the 'I Love New York' campaign.",
-      "source": "https://timessquarenyc.org/nye/nye-history-times-square-ball"
+      "source": "https://barrypopik.com/blog/big_apple_on_new_years_eve_ball_at_one_times_square"
     },
     {
       "id": "ny-fib-waiters-1908",
@@ -124,8 +124,8 @@
       "truth": "words",
       "accept": ["words and phrases", "phrases", "overused words", "annoying words", "expressions", "banned words", "banished words", "slang", "slang words", "buzzwords", "sayings"],
       "decoys": ["hairstyles", "baby names", "pizza toppings", "dance moves", "excuses"],
-      "note": "'Awesome' made the list in 1984 and again in 2007. It's doing fine.",
-      "source": "https://www.lssu.edu/traditions/banishedwords/"
+      "note": "'Awesome' was banned for one year in 1984, and then banned again in 2007. It's doing fine.",
+      "source": "https://www.lssu.edu/wp-content/uploads/2020/12/2007-Banished-Words-List.pdf"
     },
     {
       "id": "ny-fib-german-tv",
@@ -135,7 +135,7 @@
       "accept": ["a tiger", "a tiger skin", "a tiger skin rug", "a tiger rug", "a tiger-skin rug", "a tigerskin rug", "the tiger", "a rug", "the rug", "a bearskin rug", "an animal rug", "a tiger head"],
       "decoys": ["a sleeping cat", "a champagne bucket", "his own shoelaces", "a golf bag", "the same footstool"],
       "note": "The tiger is attached to a rug. The sketch is 'Dinner for One', it's in English, and for decades hardly anybody in Britain had heard of it.",
-      "source": "https://en.wikipedia.org/wiki/Dinner_for_One"
+      "source": "https://www.chortle.co.uk/news/2018/12/10/41888/after_55_years,_dinner_for_one_gets_its_first_british_tv_broadcast"
     },
     {
       "id": "ny-fib-first-firecracker",
@@ -175,7 +175,7 @@
       "accept": ["February 30th", "a February 30", "a February 30th", "the 30th of February", "30 February", "February the 30th", "a 30th of February", "30th of February", "the thirtieth of February", "a 30-day February", "a February with 30 days"],
       "decoys": ["a second Christmas", "a thirteenth month", "an eight-day week", "a year without July", "two Mondays in a row"],
       "note": "They'd skipped one leap day too many and had to put it back. That year had 367 days.",
-      "source": "https://en.wikipedia.org/wiki/Swedish_calendar"
+      "source": "https://www.timeanddate.com/date/february-30.html"
     },
     {
       "id": "ny-fib-midnight-jump",
@@ -185,7 +185,7 @@
       "accept": ["grow taller", "grow", "tall", "grow tall", "get taller", "bigger", "grow up tall", "grow up to be tall", "grow bigger"],
       "decoys": ["braver", "better behaved", "good at math", "immune to colds", "faster runners"],
       "note": "Adults are free to try. No results so far.",
-      "source": "https://folklore.usc.edu/?p=67487"
+      "source": "https://folklore.usc.edu/?p=45180"
     }
   ],
   "trivia": [
@@ -267,8 +267,8 @@
       "question": "On New Year's Day 2024, the earliest version of which cartoon star came out of copyright in the United States?",
       "options": ["Bugs Bunny", "Mickey Mouse", "Tweety", "Tom from 'Tom and Jerry'"],
       "answer": 1,
-      "note": "Only the black-and-white one from 'Steamboat Willie'. The newer ones still have lawyers.",
-      "source": "https://www.npr.org/2024/01/01/1221606624/mickey-mouse-public-domain-disney"
+      "note": "Only the black-and-white one from 1928, the year of 'Steamboat Willie'. The newer ones still have lawyers.",
+      "source": "https://www.npr.org/transcripts/1221606624"
     },
     {
       "id": "ny-tf-songkran",
@@ -648,7 +648,8 @@
           "text": "A filing cabinet",
           "side": 1
         }
-      ]
+      ],
+      "source": "https://en.wikipedia.org/wiki/List_of_objects_dropped_on_New_Year%27s_Eve"
     },
     {
       "id": "ny-sort-midnight",
@@ -758,7 +759,8 @@
           "side": 1,
           "note": "They're an hour behind the rest of Ecuador, which matches New York in winter."
         }
-      ]
+      ],
+      "source": "https://www2.gov.bc.ca/gov/content/governments/celebrating-british-columbia/daylight-saving-time"
     }
   ],
   "gifts": [

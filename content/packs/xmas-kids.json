@@ -45,7 +45,7 @@
       "accept": ["poo", "bird poop", "bird poo", "dung", "droppings", "bird droppings", "manure", "doo doo", "poopy", "pooping"],
       "decoys": ["berries", "kisses", "snow", "boogers"],
       "note": "Birds eat the berries, sit on a branch, and, well, that is how new mistletoe gets planted. Pucker up!",
-      "source": "https://www.kpbs.org/news/national/2025/12/17/from-bird-droppings-to-holiday-kisses-how-we-ended-up-under-the-mistletoe"
+      "source": "https://npr.org/2025/12/17/nx-s1-5641015/mistletoe-dung-manure-etymology"
     },
     {
       "id": "xk-lobster-card",
@@ -65,7 +65,7 @@
       "accept": ["crab", "land crabs", "red crabs", "big crabs", "big red crabs", "the crabs"],
       "decoys": ["goats", "turtles", "chickens", "monkeys"],
       "note": "Every year, millions of big red crabs march from the forest to the sea. The cars have to wait.",
-      "source": "https://christmasislandnationalpark.gov.au/discover/highlights/red-crab-migration/"
+      "source": "https://www.iflscience.com/crabs-get-safety-bridge-passage-sea-32642"
     },
     {
       "id": "xk-bathtub-fish",
@@ -145,7 +145,7 @@
       "accept": ["snowball", "snow balls", "a snowball", "balls of snow", "big snowballs", "balls"],
       "decoys": ["mud pies", "snow angels", "paper hats", "tiny igloos"],
       "note": "They roll them along the ground. When their toes get cold, some of them go and sit in a hot bath.",
-      "source": "https://kids.guinnessworldrecords.com/news/2022/3/how-do-snow-monkeys-survive-winter-by-taking-hot-baths-694108"
+      "source": "https://news.stthomas.edu/student-study-finds-snow-monkeys-just-wanna-have-fun/"
     },
     {
       "id": "xk-moose-lick",
@@ -165,7 +165,7 @@
       "accept": ["penguin", "king penguins", "the penguins"],
       "decoys": ["hippos", "flamingos", "tortoises", "camels"],
       "note": "The walk keeps them fit. They look like waiters who are late for work.",
-      "source": "https://www.thestar.com.my/aseanplus/aseanplus-news/2024/12/12/penguins-charm-visitors-with-winter-strolls-at-hokkaido-zoo"
+      "source": "https://www.japantimes.co.jp/news/2008/12/30/national/marching-penguins-captivate-visitors-at-hokkaido-zoo"
     },
     {
       "id": "xk-animals-talk",
@@ -200,7 +200,7 @@
     {
       "id": "xk-flake-feather",
       "category": "Snow",
-      "prompt": "Long ago, a farmer took beautiful photos of snowflakes. To move each one without breaking it, he used a ____.",
+      "prompt": "Long ago, a farmer took beautiful photos of snowflakes. To touch each one without breaking it, he used a ____.",
       "truth": "feather",
       "accept": ["feathers", "bird feather", "a feather", "turkey feather", "chicken feather", "stick", "little stick"],
       "decoys": ["spoon", "mitten", "noodle", "toothbrush"],
@@ -406,7 +406,7 @@
       "options": ["A marble", "A gummy bear", "A tiny bell", "An almond"],
       "answer": 3,
       "note": "The prize is often a little pig made of candy. Everybody eats very, very slowly.",
-      "source": "https://en.wikipedia.org/wiki/Marzipan_pig"
+      "source": "https://en.wikipedia.org/wiki/Risalamande"
     }
   ],
   "polls": [

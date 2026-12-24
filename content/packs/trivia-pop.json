@@ -67,7 +67,7 @@
       "options": ["Don't look at me!", "That was old anyway!", "Did I do that?", "Nobody move!"],
       "answer": 2,
       "note": "He was only supposed to be in one episode. He broke that plan, too.",
-      "source": "https://en.wikipedia.org/wiki/Steve_Urkel"
+      "source": "https://www.cheatsheet.com/entertainment/family-matters-steve-urkel-appear-once.html"
     },
     {
       "id": "td-frasier-city",
@@ -166,7 +166,7 @@
       "options": ["Blue", "Red", "Green", "Yellow"],
       "answer": 0,
       "note": "Nintendo once tried the game without it, and felt that something was missing.",
-      "source": "https://en.wikipedia.org/wiki/Blue_shell"
+      "source": "https://cinemablend.com/games/1685090/what-mario-kart-is-like-without-the-blue-shell-according-to-its-director"
     },
     {
       "id": "td-fortnite-bus",
@@ -175,7 +175,7 @@
       "options": ["A cargo plane", "A submarine", "A giant slingshot", "A flying bus"],
       "answer": 3,
       "note": "There's a button to thank the driver on your way out.",
-      "source": "https://fortnite-archive.fandom.com/wiki/Battle_Bus"
+      "source": "https://www.pcgamer.com/fortnite-now-lets-you-thank-the-bus-driver"
     },
     {
       "id": "td-pokemon-short",
@@ -229,7 +229,7 @@
       "options": ["Seven", "Nine", "Fifteen", "Eleven"],
       "answer": 3,
       "note": "In 2017, KFC's Twitter account followed eleven people: five Spice Girls and six men named Herb.",
-      "source": "https://www.cbsnews.com/miami/news/kfc-twitter-11-herbs-and-spices"
+      "source": "https://foxnews.com/tech/kfc-only-follows-11-people-on-twitter-and-its-genius.print"
     },
     {
       "id": "td-wendys-name",
@@ -283,7 +283,7 @@
       "options": ["The Siamese", "The Sphynx", "The Manx", "The Ragdoll"],
       "answer": 1,
       "note": "It goes back to one bald kitten in Toronto in 1966. The Manx is the one with no tail.",
-      "source": "https://vcahospitals.com/know-your-pet/cat-breeds/Sphynx"
+      "source": "https://www.cp24.com/lifestyle/human-interest/sphynx-cat-breed-traces-origin-to-kitten-born-in-t-o-1.3020029"
     },
     {
       "id": "td-biggest-muscle",
@@ -310,7 +310,7 @@
       "options": ["Vitamin D", "Vitamin A", "Vitamin C", "Vitamin K"],
       "answer": 0,
       "note": "It doesn't work through a window. You do have to go outside.",
-      "source": "https://ods.od.nih.gov/factsheets/VitaminD-Consumer/"
+      "source": "https://www.rnz.co.nz/news/world/520743/why-you-can-get-sunburnt-through-a-window-but-it-won-t-help-with-your-vitamin-d-needs"
     },
     {
       "id": "td-missing-letter",
@@ -336,8 +336,8 @@
       "question": "In which state is Mount Rushmore?",
       "options": ["North Dakota", "Montana", "South Dakota", "Colorado"],
       "answer": 2,
-      "note": "The plan was to carve the presidents down to the waist. The money and the good rock ran out first.",
-      "source": "https://cowboystatedaily.com/2025/01/18/did-you-know-the-presidents-on-mount-rushmore-were-supposed-to-have-bodies-too"
+      "note": "The plan was to carve the presidents down to the waist. Then the money ran out.",
+      "source": "https://www.upworthy.com/pn-mount-rushmore-original-design-unfinished-torsos/"
     },
     {
       "id": "td-good-airs",
@@ -345,7 +345,7 @@
       "question": "Which South American capital has a name that means 'good airs' in Spanish?",
       "options": ["Buenos Aires", "Santiago", "Montevideo", "Lima"],
       "answer": 0,
-      "note": "The full name from 1580 is more than a dozen words long. They kept the last two.",
+      "note": "The old full name was about a dozen words long. The last two stuck.",
       "source": "https://en.wikipedia.org/wiki/Names_of_Buenos_Aires"
     },
     {
@@ -364,7 +364,7 @@
       "options": ["Busan", "Seoul", "Pyongyang", "Taipei"],
       "answer": 1,
       "note": "It's like calling your dog Dog. So far, nobody has complained.",
-      "source": "https://en.wikipedia.org/wiki/Names_of_Seoul"
+      "source": "https://funfactz.com/places/koreas-capital-seoul-means-quotcapitalquot"
     },
     {
       "id": "td-six-outs",
@@ -388,7 +388,7 @@
       "id": "td-curling-sweep",
       "category": "Sports Rules",
       "question": "In curling, why do the players sweep the ice in front of the stone?",
-      "options": ["To slow it down", "To clear away the snow", "To make it slide farther", "To warm up their arms"],
+      "options": ["To slow it down", "To dry off the ice", "To make it slide farther", "To warm up their arms"],
       "answer": 2,
       "note": "The rubbing melts the ice, just a little. No other sport is so close to housework.",
       "source": "https://www.mcgill.ca/oss/article/technology-you-asked/why-do-curlers-sweep"
@@ -442,7 +442,7 @@
       "id": "td-coin-ridges",
       "category": "Money",
       "question": "Why did countries start putting ridges around the edges of coins?",
-      "options": ["To stop people from shaving off the silver", "To help people count in the dark", "To stop them from rolling away", "To make them look bigger"],
+      "options": ["To stop people from shaving off the silver", "To help them stack neatly", "To stop them from rolling away", "To make them look bigger"],
       "answer": 0,
       "note": "There are 118 ridges on a dime and 119 on a quarter. Somebody counted.",
       "source": "https://www.mentalfloss.com/live-smarter/money/why-coins-have-ridges"
@@ -471,8 +471,8 @@
       "question": "Who was the first American woman in space?",
       "options": ["Sally Ride", "Mae Jemison", "Eileen Collins", "Valentina Tereshkova"],
       "answer": 0,
-      "note": "She read in her student newspaper that NASA was hiring, and made up her mind over breakfast.",
-      "source": "https://today.ucsd.edu/story/20-things-you-might-not-know-about-sally-ride"
+      "note": "She saw in her student newspaper that NASA was hiring, and answered with a letter of about forty words.",
+      "source": "https://www.sciencealert.com/this-simple-40-word-letter-led-to-nasa-making-sally-ride-the-first-woman-in-space"
     },
     {
       "id": "td-hansel-first",
@@ -517,7 +517,7 @@
       "options": ["Picture character", "Tiny emotion", "Smiling face", "Secret message"],
       "answer": 0,
       "note": "It has nothing to do with the word 'emotion'. That's a coincidence.",
-      "source": "https://www.sciencefriday.com/articles/the-origin-of-the-word-emoji/"
+      "source": "https://soranews24.com/2017/06/25/japan-would-like-to-remind-you-that-emoji-has-nothing-to-do-with-emotion/"
     },
     {
       "id": "td-android-desserts",
@@ -526,7 +526,7 @@
       "options": ["A planet", "A breed of dog", "A river", "Something sweet"],
       "answer": 3,
       "note": "Cupcake, KitKat, Marshmallow, Oreo, Pie. In 2019 they switched to numbers.",
-      "source": "https://www.slashgear.com/2196404/the-reason-why-android-stopped-using-dessert-names-for-new-versions/"
+      "source": "https://androidpolice.com/2019/08/22/androids-iconic-dessert-names-are-going-away-starting-with-android-10/"
     },
     {
       "id": "td-oxford-comma",

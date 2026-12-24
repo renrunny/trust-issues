@@ -431,7 +431,7 @@
         {
           "text": "Noel",
           "side": 0,
-          "note": "Noel is in Missouri. It's named after a family, and it rhymes with 'pole'."
+          "note": "Noel is in Missouri. Its post office has stamped other people's Christmas cards since the 1930s."
         },
         {
           "text": "Rudolph",
@@ -446,7 +446,7 @@
         {
           "text": "Eggnog",
           "side": 0,
-          "note": "Eggnog is a tiny spot in Utah. The story goes that ranchers were served eggnog there."
+          "note": "Eggnog is a tiny spot in Utah. Even a Utah newspaper couldn't find out much about it."
         },
         {
           "text": "Christmas",
@@ -499,9 +499,9 @@
           "note": "It's Ralphie's hometown in 'A Christmas Story'. It's based on Hammond, Indiana."
         },
         {
-          "text": "Pine Tree",
+          "text": "Whoville",
           "side": 1,
-          "note": "Pine Tree, Vermont, is where the inn is in 'White Christmas'."
+          "note": "Whoville is the Grinch's favorite place to rob. In Jim Carrey's movie, it sits inside a snowflake."
         },
         {
           "text": "Halloween Town",
@@ -533,7 +533,8 @@
           "side": 1,
           "note": "Duncan's Toy Chest is the big toy store in 'Home Alone 2'."
         }
-      ]
+      ],
+      "source": "https://en.wikipedia.org/wiki/Blitzen,_Oregon"
     },
     {
       "id": "xp-sort-cookies",
@@ -781,7 +782,8 @@
           "side": 1,
           "note": "Taylor Swift put it out in 2019."
         }
-      ]
+      ],
+      "source": "https://about.starbucks.com/stories/2025/starbucks-peppermint-mocha/"
     },
     {
       "id": "xp-sort-nakatomi",
@@ -1134,7 +1136,8 @@
           "side": 1,
           "note": "The Walley is a jump, probably named after a skater called Nate Walley."
         }
-      ]
+      ],
+      "source": "https://www.skateguardblog.com/2020/08/beyond-one-jump-nate-walley-story.html"
     },
     {
       "id": "xp-sort-neiman",
@@ -1156,7 +1159,7 @@
         {
           "text": "A bull and a barbecue",
           "side": 0,
-          "note": "A live bull, with a silver barbecue cart, in 1952. The boss made it up on the spot for a radio man."
+          "note": "A live bull, with a silver barbecue cart, in the 1950s. The boss made it up on the spot for a radio man."
         },
         {
           "text": "A computer for the kitchen",
@@ -1166,7 +1169,7 @@
         {
           "text": "Your own submarine",
           "side": 0,
-          "note": "There has been more than one. The big one was twenty million dollars."
+          "note": "There has been more than one. In 1963 there was a pair, his and hers."
         },
         {
           "text": "His and hers camels",
@@ -1196,7 +1199,7 @@
         {
           "text": "A $100,000 chicken coop",
           "side": 0,
-          "note": "It was in the 2012 catalog, and it had a chandelier."
+          "note": "It was in the 2012 catalog, and it was modeled on a little palace at Versailles."
         },
         {
           "text": "A custom suit of armor",
@@ -1209,9 +1212,8 @@
           "note": "Somebody did offer them one. The store said no, thank you."
         },
         {
-          "text": "Naming rights to a shrew",
-          "side": 1,
-          "note": "Somebody did offer them this. The store passed on the shrew."
+          "text": "His and hers quicksand",
+          "side": 1
         },
         {
           "text": "His and hers lighthouses",
@@ -1249,7 +1251,8 @@
           "text": "A revolving front lawn",
           "side": 1
         }
-      ]
+      ],
+      "source": "https://www.dmagazine.com/?p=15686"
     }
   ],
   "gifts": [

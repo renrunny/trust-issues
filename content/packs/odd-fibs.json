@@ -214,7 +214,7 @@
       "accept": ["chimpanzee", "a chimp", "chimp", "a monkey", "monkey", "an ape", "ape", "a chimpanzee named Peter", "a gorilla"],
       "decoys": ["an elephant", "a parrot", "the janitor", "a kindergarten class", "a house painter"],
       "note": "When the critic was told, he said that it was still the best painting in the exhibition.",
-      "source": "https://hoaxes.org/archive/permalink/pierre_brassau_monkey_artist"
+      "source": "https://en.wikipedia.org/wiki/Pierre_Brassau"
     },
     {
       "id": "of-sea-bass",
@@ -304,7 +304,7 @@
       "accept": ["ball of thread", "a ball of yarn", "ball of yarn", "a ball of string", "ball of string", "a ball of wool", "thread", "yarn", "string", "wool", "a thread"],
       "decoys": ["a muddy footprint", "a lost glove", "a torn letter", "a trail of crumbs", "a nosy neighbor"],
       "note": "In the old Greek story, that's what got the hero out of the maze.",
-      "source": "https://merriam-webster.com/word-of-the-day/clew-2017-11-02"
+      "source": "https://www.mentalfloss.com/language/words/how-ball-of-thread-gave-us-word-clue"
     },
     {
       "id": "of-renamed-town",
@@ -313,7 +313,7 @@
       "truth": "Hot Springs",
       "accept": ["Hot Spring", "the Hot Springs", "Palomas Hot Springs", "Palomas Springs", "Palomas", "Las Palomas"],
       "decoys": ["Last Chance", "Rattlesnake Junction", "Dry Creek", "Dusty Boots", "Little Egypt"],
-      "note": "The show's host had promised to visit any town that took the name. He then came back every year for decades.",
+      "note": "The show's host had promised to do a broadcast from the first town that took the name. He then came back every year for decades.",
       "source": "https://en.wikipedia.org/wiki/Truth_or_Consequences,_New_Mexico"
     },
     {

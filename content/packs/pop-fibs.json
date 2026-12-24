@@ -44,7 +44,7 @@
       "accept": ["Quaker", "Quaker Oats Company", "the Quaker Oats Company", "an oatmeal company", "Quaker Oatmeal", "a cereal company"],
       "decoys": ["Hershey's", "Kodak", "Pepsi", "the Swiss government", "Sears"],
       "note": "Yes, the oatmeal people. The film became a classic. The candy bar did not.",
-      "source": "https://catalog.afi.com/Film/54174-WILLY-WONKA-AND-THE-CHOCOLATE-FACTORY"
+      "source": "https://faroutmagazine.co.uk/classic-movie-that-would-never-have-happened-without-quaker-oats/"
     },
     {
       "id": "pf-oz-jello",
@@ -84,7 +84,7 @@
       "accept": ["lullaby", "a lullaby for his son", "a bedtime song", "a cradle song", "a baby's lullaby"],
       "decoys": ["a wedding march", "a coffee jingle", "a church hymn", "a school song", "a waltz for his dog"],
       "note": "Merv Griffin wrote it for his little boy, Tony. It went on to keep millions of adults awake.",
-      "source": "https://americansongwriter.com/who-wrote-the-think-theme-from-jeopardy"
+      "source": "https://www.castbox.fm/episode/The-Music-of-Jeopardy!-From-a-Lullaby-to-%24100%2C000%2C000-id1092175-id823862076"
     },
     {
       "id": "pf-simpsons-grunt",
@@ -94,7 +94,7 @@
       "accept": ["(annoyed grunt)", "an annoyed grunt", "annoyed grunts", "grunt", "grunts", "angry grunt"],
       "decoys": ["loud regret", "sigh, with feeling", "dad noise", "oops, but louder", "the usual sound"],
       "note": "The writers liked it so much that it got into the episode titles. One is called 'E-I-E-I-(Annoyed Grunt)'.",
-      "source": "https://en.wikipedia.org/wiki/D%27oh!"
+      "source": "https://simpsonswiki.com/wiki/S11E05"
     },
     {
       "id": "pf-bean-cauliflower",
@@ -104,7 +104,7 @@
       "accept": ["Mr. Cauliflower", "Mister Cauliflower", "Califlower", "Colliflower", "Cauliflour"],
       "decoys": ["Marmalade", "Trousers", "Biscuit", "Wednesday", "Teapot"],
       "note": "They also thought about Mr. White. In the end, they went with a smaller vegetable.",
-      "source": "https://www.slashfilm.com/911225/when-mr-bean-was-originally-created-he-didnt-have-a-name"
+      "source": "https://www.koimoi.com/hollywood-news/was-rowan-atkinsons-mr-bean-almost-named-mr-cauliflower-heres-what-we-know/"
     },
     {
       "id": "pf-netflix-ring",
@@ -119,7 +119,7 @@
     {
       "id": "pf-rod-railroad",
       "category": "Rock Stars",
-      "prompt": "Rod Stewart spent 23 years in a room at the top of his house, building an enormous ____.",
+      "prompt": "Rod Stewart spent 23 years building an enormous ____. It filled a room at the top of his house.",
       "truth": "model railroad",
       "accept": ["model railway", "train set", "model train set", "toy train set", "model train", "model trains", "toy train", "toy trains", "railroad", "a model railroad", "model train city"],
       "decoys": ["dollhouse", "matchstick cathedral", "jigsaw puzzle", "aquarium", "pipe organ"],
@@ -134,7 +134,7 @@
       "accept": ["a fireplace", "fireplace", "an old fireplace mantel", "a fireplace mantel", "a mantelpiece", "an old mantelpiece", "a mantel", "a mantle"],
       "decoys": ["a church pew", "a rowboat", "a garden gate", "a cricket bat", "his sister's crib"],
       "note": "They filled the old wormholes with matchsticks, and tipped the whammy bar with a piece of a knitting needle.",
-      "source": "https://en.wikipedia.org/wiki/Red_Special"
+      "source": "https://americansongwriter.com/the-curious-anatomy-of-queens-brian-mays-guitar-knitting-needles-matchsticks-and-a-300-year-old-fireplace"
     },
     {
       "id": "pf-eilish-crosswalk",
@@ -154,7 +154,7 @@
       "accept": ["blueberry pancakes", "a pancake breakfast", "hotcakes", "flapjacks", "pancake"],
       "decoys": ["herbal tea", "cheese fondue", "grape soda", "chicken soup", "birthday cake"],
       "note": "They were blueberry, according to a guitarist who was on Prince's team. He says that they were good, too.",
-      "source": "https://www.yahoo.com/lifestyle/true-story-behind-princes-famous-130000422.html"
+      "source": "https://www.mashed.com/2168725/prince-love-of-pancakes/"
     },
     {
       "id": "pf-creeper-pig",
@@ -164,7 +164,7 @@
       "accept": ["a pig", "piglet", "hog", "a piglet"],
       "decoys": ["cactus", "horse", "snowman", "tree", "couch"],
       "note": "He mixed up the height and the length. It looked so creepy that he kept it.",
-      "source": "https://en.wikipedia.org/wiki/Creeper_(Minecraft)"
+      "source": "https://gamezone.com/news/notch-calls-minecraft-s-creepers-a-mistake"
     },
     {
       "id": "pf-dk-popeye",
@@ -184,7 +184,7 @@
       "accept": ["Madona", "Maddona"],
       "decoys": ["Tiffany", "Veronica", "Cher", "Olivia", "Duchess"],
       "note": "He was also going to be in a rock band. Sega dropped most of it before anybody got to meet him.",
-      "source": "https://mentalfloss.com/article/62380/14-facts-about-sonic-hedgehog"
+      "source": "https://www.thrillingtalesofoldvideogames.com/blog/sonic-girlfriend-madonna"
     },
     {
       "id": "pf-pitt-chicken",
@@ -214,7 +214,7 @@
       "accept": ["cake", "a cake", "a coconut cake", "white chocolate coconut cake", "coconut bundt cake", "bundt cake", "a christmas cake"],
       "decoys": ["cactus", "signed helmet", "giant cheese", "jigsaw puzzle of himself", "pair of slippers"],
       "note": "It's white chocolate and coconut, from a family bakery in the Los Angeles area. Famous people have been known to brag about getting one.",
-      "source": "https://nbcmiami.com/entertainment/entertainment-news/all-about-the-tom-cruise-cake-who-gets-it-and-how-to-order-it/3501281"
+      "source": "https://abc7.com/post/coconut-cake-made-famous-tom-cruise-hails-doans-bakery-woodland-hills/15616068/"
     },
     {
       "id": "pf-culkin-name",
@@ -244,7 +244,7 @@
       "accept": ["lie detector", "a lie detector", "lie detectors", "the lie detector test", "a lie detector test", "the polygraph", "a polygraph", "polygraph", "the polygraph test", "the blood pressure test", "a blood pressure test"],
       "decoys": ["the inkblot test", "the seat belt", "the alarm clock", "sunglasses", "the crossword puzzle"],
       "note": "Hence the golden lasso that makes people tell the truth. Luckily, nobody here is holding one.",
-      "source": "https://www.thecrimson.com/article/2017/10/26/william-marston-lie-detector/"
+      "source": "https://allthatsinteresting.com/william-moulton-marston"
     },
     {
       "id": "pf-windows-mac",
@@ -254,7 +254,7 @@
       "accept": ["Mac", "an Apple Mac", "a Macintosh", "an Apple Macintosh", "an Apple computer", "an Apple", "a Mac computer", "a Macbook"],
       "decoys": ["a toy piano", "a church organ", "a napkin", "a kazoo", "a parking ticket"],
       "note": "He said that he had never used a PC in his life, and didn't like them. He made 84 tiny pieces to choose from.",
-      "source": "https://www.mentalfloss.com/technology/computers/creating-windows-95-startup-sound"
+      "source": "https://www.synthtopia.com/content/2015/08/24/the-coolest-feature-of-windows-95-was-created-by-brian-eno-on-a-mac/"
     },
     {
       "id": "pf-captcha-books",
@@ -284,7 +284,7 @@
       "accept": ["Furby", "Furbys", "a Furby", "Furby toys", "Furby dolls", "Furbie"],
       "decoys": ["yo-yos", "Beanie Babies", "whoopee cushions", "Slinkys", "Magic 8 Balls"],
       "note": "The worry was that a Furby might overhear a secret and repeat it. The company had to explain that it couldn't record anything.",
-      "source": "https://www.mentalfloss.com/article/55136/did-pentagon-really-ban-furbys"
+      "source": "https://gizmodo.com/the-nsa-once-banned-furbies-as-a-threat-to-national-sec-1526908210"
     },
     {
       "id": "pf-dnd-toys",
@@ -314,7 +314,7 @@
       "accept": ["basketball court", "a basketball court", "a basketball hoop", "basketball net", "half basketball court", "mini basketball court", "half-court", "hoop"],
       "decoys": ["bowling alley", "hot tub", "tiny chapel", "wine cellar", "pinball machine"],
       "note": "It gave the climbers who scale the outside something to do when the weather was bad.",
-      "source": "https://www.snopes.com/disney/info/matterpc.htm"
+      "source": "https://www.mentalfloss.com/article/609627/secret-basketball-court-disneyland-matterhorn"
     },
     {
       "id": "pf-knotts-chicken",
@@ -344,7 +344,7 @@
       "accept": ["dog", "a dog named Pickles", "a dog called Pickles", "Pickles", "Pickles the dog", "a puppy", "a dog on a walk"],
       "decoys": ["a milkman", "a schoolgirl", "a bus driver", "a fortune teller", "the Queen's gardener"],
       "note": "His name was Pickles. He got a silver medal and an invitation to the winners' banquet.",
-      "source": "https://en.wikipedia.org/wiki/Pickles_(dog)"
+      "source": "https://www.si.com/soccer/dog-saved-1966-world-cup-pickles-stolen-trophy"
     },
     {
       "id": "pf-bolt-nuggets",
@@ -354,7 +354,7 @@
       "accept": ["Chicken McNuggets", "McNuggets", "nuggets", "McDonald's", "McDonald's nuggets", "McDonald's chicken nuggets", "chicken mcnugget"],
       "decoys": ["bananas", "peanut butter", "instant noodles", "rice pudding", "pineapple pizza"],
       "note": "He figures that he ate about a hundred a day, which makes roughly a thousand by the time he flew home.",
-      "source": "https://time.com/3912896/usain-bolt-chicken-mcnuggets-olympics"
+      "source": "https://www.insidehook.com/wellness/usain-bolt-chicken-nuggets-olympics"
     },
     {
       "id": "pf-dali-lollipops",
@@ -364,7 +364,7 @@
       "accept": ["lollipop", "a lollipop", "Chupa Chups", "Chupa Chups lollipops", "suckers", "lollies", "candy"],
       "decoys": ["toothpaste", "sardine cans", "tennis shoes", "matchboxes", "ketchup bottles"],
       "note": "They're called Chupa Chups. He also said that the logo should go right on top, where you could always read it.",
-      "source": "https://www.smithsonianmag.com/smart-news/salvador-dalis-time-candy-business-180964050/"
+      "source": "https://news.artnet.com/art-world/art-bites-salvador-dali-chupa-chups-2446377"
     }
   ]
 }

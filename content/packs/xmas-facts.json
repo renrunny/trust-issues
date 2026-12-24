@@ -115,7 +115,7 @@
       "accept": ["egg nog", "spiked eggnog", "whiskey eggnog", "eggnog with whiskey", "alcoholic eggnog", "whiskey", "alcohol", "booze"],
       "decoys": ["burnt turkey", "a snowball fight", "a canceled dance", "cold gravy", "a missing goose"],
       "note": "Alcohol was banned, so they'd smuggled in whiskey to put in it. That helps explain the furniture.",
-      "source": "https://www.history.com/articles/when-eggnog-sparked-a-riot-at-west-point"
+      "source": "https://www.battlefields.org/learn/articles/west-points-christmas-eggnog-riot-1826"
     },
     {
       "id": "xf-pudding-riots",
@@ -125,7 +125,7 @@
       "accept": ["Plum", "Pudding", "Christmas Pudding", "Plum Puddings", "Plumb Pudding", "Figgy Pudding"],
       "decoys": ["Mince Pie", "Holly and Ivy", "Roast Goose", "Silent Night", "Candlestick"],
       "note": "The mayor ended up in the mud, and then a soccer game broke out in the street. In a way, that's a very English Christmas.",
-      "source": "https://www.kent-maps.online/17c/17c-plum-pudding-riots/"
+      "source": "https://everything-everywhere.com/the-plum-pudding-riots-and-the-puritan-war-on-christmas/"
     },
     {
       "id": "xf-first-card",
@@ -135,7 +135,7 @@
       "accept": ["drinking", "sipping wine", "drinking alcohol", "drinking beer", "having wine", "holding a glass of wine", "getting drunk", "having a drink", "being given wine", "drinking red wine", "tasting wine"],
       "decoys": ["stealing a pie", "riding a pig", "sticking out her tongue", "pulling grandpa's beard", "asleep in the soup"],
       "note": "The grown-ups in the picture are raising a glass as well. The temperance campaigners were not amused.",
-      "source": "https://www.smithsonianmag.com/smart-news/first-commercially-printed-christmas-card-sale-holiday-season-180976459/"
+      "source": "https://hyperallergic.com/606442/did-you-know-the-first-commercial-christmas-card-featured-underage-drinking/"
     },
     {
       "id": "xf-gift-wrap",
@@ -175,7 +175,7 @@
       "accept": ["trees", "apple tree", "tree", "orchards", "apple orchards", "fruit trees", "orchard", "cider trees", "cider apple trees", "old apple trees"],
       "decoys": ["scarecrows", "church bells", "sheep", "snowmen", "garden gates"],
       "note": "It's called wassailing, and it's meant to bring a good harvest. The toast is for the good spirits, and the birds.",
-      "source": "https://atlasobscura.com/articles/apple-wassail-orchards-cider-january-tradition"
+      "source": "https://www.atlasobscura.com/foods/wassailing-apple-trees"
     },
     {
       "id": "xf-swallow-song",
@@ -195,7 +195,7 @@
       "accept": ["got her a hippo", "gave her a hippo", "bought a hippo", "got her one", "bought her one", "bought one", "got one", "gave her one", "bought her a hippopotamus", "got a hippo", "got her a hippopotamus", "gave her a hippopotamus", "bought a hippopotamus", "bought her a real hippo"],
       "decoys": ["named a street after her", "built her a swimming pool", "sent her on a safari", "bought her a tuba", "paid her to stop"],
       "note": "Matilda was a baby, so she only weighed 700 pounds. Gayla very sensibly gave her to the zoo.",
-      "source": "https://www.nbclosangeles.com/news/local/want-a-hippo-for-christmas-the-story-of-girl-who-got-one/2019937/"
+      "source": "https://globalnews.ca/news/3915286/i-want-a-hippopotamus-singer-gets-hippo"
     },
     {
       "id": "xf-grinch-tiger",
@@ -205,7 +205,7 @@
       "accept": ["Tony Tiger", "the Frosted Flakes tiger", "the tiger from Frosted Flakes", "Tony the Tiger from Frosted Flakes", "the Frosted Flakes mascot", "the Kool-Aid Man", "Kool-Aid Man", "Geoffrey the Giraffe"],
       "decoys": ["Foghorn Leghorn", "Fred Flintstone", "Yogi Bear", "Darth Vader", "the Pillsbury Doughboy"],
       "note": "His name was left out of the Grinch credits by accident, so for years people thought it was the narrator, Boris Karloff.",
-      "source": "https://en.wikipedia.org/wiki/Thurl_Ravenscroft"
+      "source": "https://www.todayifoundout.com/index.php/2012/12/the-guy-who-did-the-voice-for-tony-the-tiger-also-sang-youre-a-mean-one-mr-grinch/"
     },
     {
       "id": "xf-carrey-grinch",
@@ -215,7 +215,7 @@
       "accept": ["withstand torture", "resist torture", "survive torture", "handle torture", "cope with torture", "deal with torture", "be tortured", "tolerate torture", "get through torture", "resist being tortured", "endure pain", "withstand pain", "handle pain", "tolerate pain"],
       "decoys": ["sleep standing up", "hold their breath", "live in disguise", "drive backward", "charm guard dogs"],
       "note": "His tips included eating, and turning on the television. Most families get through the holidays the same way.",
-      "source": "https://www.snopes.com/fact-check/jim-carrey-torture-cia-grinch-makeup/"
+      "source": "https://bestlifeonline.com/jim-carrey-cia-torture-grinch-news/"
     },
     {
       "id": "xf-die-hard-offer",
@@ -225,7 +225,7 @@
       "accept": ["Sinatra", "Ol' Blue Eyes", "Old Blue Eyes", "Francis Sinatra", "Frank Sinatra himself"],
       "decoys": ["Kirk Douglas", "Gene Kelly", "Burt Lancaster", "Gregory Peck", "Jimmy Stewart"],
       "note": "'Die Hard' is based on the sequel to a book, and Sinatra had starred in the movie of the first one. He passed. We'll never know about the vest.",
-      "source": "https://www.denofgeek.com/movies/frank-sinatra-starred-in-the-die-hard-prequel-you-probably-never-saw"
+      "source": "https://www.grunge.com/928259/the-real-reason-a-70-year-old-frank-sinatra-was-offered-die-hards-lead-role"
     },
     {
       "id": "xf-buzz-girlfriend",
@@ -305,7 +305,7 @@
       "accept": ["soda", "Nehi", "Nehi soda", "a soda pop", "soda pop", "pop", "orange soda", "an orange soda", "grape soda", "a soft drink", "a soda brand", "orange pop", "a soda company"],
       "decoys": ["stockings", "a dance school", "cigars", "ladies' razors", "a shoe store"],
       "note": "The soda was called Nehi, which sounds like 'knee-high', so the ads showed a lady's legs up to the knee.",
-      "source": "https://www.mentalfloss.com/holidays/christmas/10-important-facts-about-christmas-storys-leg-lamp"
+      "source": "https://grunge.com/1082165/a-christmas-storys-leg-lamp-and-the-soda-company-that-inspired-it"
     },
     {
       "id": "xf-star-wars-box",
@@ -335,7 +335,7 @@
       "accept": ["glow-in-the-dark paint", "glow in the dark paint", "shiny paint", "paint", "fluorescent paint", "reflective spray", "reflectors", "reflective spray paint", "glowing paint", "reflective tape", "luminous paint", "bright paint", "neon paint", "spray paint", "light-up paint", "white paint"],
       "decoys": ["jingle bells", "tennis balls", "orange ribbons", "Christmas lights", "tin foil"],
       "note": "It's the Rudolph idea, moved up a few inches.",
-      "source": "https://www.smithsonianmag.com/smart-news/avoid-deer-strikes-finland-painting-deer-antlers-reflective-paint-180949792/"
+      "source": "https://www.aol.com/articles/finnish-herders-test-reflective-paint-174929553.html"
     },
     {
       "id": "xf-tree-owl",
@@ -345,7 +345,7 @@
       "accept": ["an owl", "owl", "a baby owl", "a small owl", "a little owl", "a saw-whet owl", "a saw whet owl", "a northern saw-whet owl", "a live owl"],
       "decoys": ["a raccoon", "a sleeping bat", "a flying squirrel", "a lost drone", "a family of mice"],
       "note": "It had traveled 170 miles, wrapped up in there for about three days. The rescuers named the owl Rockefeller, or Rocky for short.",
-      "source": "https://www.nbcnews.com/news/us-news/tiny-owl-rescued-rockefeller-center-christmas-tree-travelled-170-miles-n1248166"
+      "source": "https://nbcnewyork.com/news/national-international/tiny-owl-rescued-from-nycs-rockefeller-center-christmas-tree-that-traveled-170-miles/2733095"
     },
     {
       "id": "xf-santa-goat",
@@ -403,9 +403,9 @@
       "prompt": "In 2017, the city of Rome put up a Christmas tree that was so thin and droopy, people compared it to ____.",
       "truth": "a toilet brush",
       "accept": ["toilet brush", "a toilet bowl brush", "a toilet cleaner", "a loo brush", "a toilet scrubber", "a bottle brush", "a used toilet brush", "a brush", "a scrub brush"],
-      "decoys": ["a wet cat", "a coat rack", "a broken umbrella", "a plucked chicken", "a fishing rod"],
+      "decoys": ["a wet cat", "a coat rack", "a broken umbrella", "a soggy noodle", "a fishing rod"],
       "note": "They nicknamed it Spelacchio, which means 'mangy.' By the end, it had fans.",
-      "source": "https://www.npr.org/sections/thetwo-way/2017/12/19/571986398/is-this-the-saddest-christmas-tree-in-the-world"
+      "source": "https://www.cbc.ca/1.4458102"
     }
   ],
   "trivia": [
@@ -434,7 +434,7 @@
       "options": ["Macy's", "Bloomingdale's", "Saks Fifth Avenue", "Gimbels"],
       "answer": 3,
       "note": "It was a real store, but it had been closed for years by the time Buddy walked in.",
-      "source": "https://en.wikipedia.org/wiki/Elf_(2003_film)"
+      "source": "https://atlasofwonders.com/2023/12/gimbels-where-was-elf-filmed.html"
     },
     {
       "id": "xf-lucy-nickel",
@@ -524,7 +524,7 @@
       "options": ["A camel", "An armadillo", "A candle", "A dreidel"],
       "answer": 1,
       "note": "He introduces himself as the Holiday Armadillo, and says that he's a friend of Santa's.",
-      "source": "https://en.wikipedia.org/wiki/The_One_with_the_Holiday_Armadillo"
+      "source": "https://www.televisionacademy.com/features/online-originals/friends-holiday-armadillo-episode"
     },
     {
       "id": "xf-teapot",
@@ -532,7 +532,7 @@
       "question": "In 'The Office', Jim gives Pam a Christmas present and fills it with little private jokes. What is it?",
       "options": ["A lunch box", "A cookie jar", "A snow globe", "A teapot"],
       "answer": 3,
-      "note": "Dwight got it first. He wanted it for his sinuses.",
+      "note": "In the gift swap it went to Dwight for a while. He wanted it for his sinuses.",
       "source": "https://en.wikipedia.org/wiki/Christmas_Party_(The_Office)"
     },
     {
@@ -542,7 +542,7 @@
       "options": ["Last Christmas", "Jingle Bell Rock", "Wonderful Christmastime", "Do They Know It's Christmas?"],
       "answer": 0,
       "note": "Only the original by Wham! counts. Good luck at the supermarket.",
-      "source": "https://en.wikipedia.org/wiki/Whamageddon"
+      "source": "https://uk.news.yahoo.com/whamageddon-rules-last-christmas-wham-game-122402090.html"
     },
     {
       "id": "xf-feliz-navidad",
@@ -569,7 +569,7 @@
       "options": ["Mariah Carey", "Celine Dion", "Whitney Houston", "Cher"],
       "answer": 0,
       "note": "'All I Want for Christmas Is You' came out in 1994. It took 25 years to get to number one in America.",
-      "source": "https://www.goodmorningamerica.com/culture/story/mariah-carey-says-its-time-to-ring-in-holiday-season-in-annual-video-115366229"
+      "source": "https://www.yahoo.com/lifestyle/mariah-carey-gets-defrosted-epic-164711301.html"
     },
     {
       "id": "xf-french-log",
@@ -578,7 +578,7 @@
       "options": ["A star", "A wreath", "A snowy roof", "A log"],
       "answer": 3,
       "note": "It's a sponge cake rolled up with cream. Purists drag a fork along the icing, for the bark.",
-      "source": "https://en.wikipedia.org/wiki/Yule_log_(cake)"
+      "source": "https://www.familysearch.org/en/blog/buche-de-noel-yule-log-recipe"
     },
     {
       "id": "xf-donner-blitzen",
@@ -596,7 +596,7 @@
       "options": ["Their antlers", "Their winter coats", "Their hooves", "Their baby teeth"],
       "answer": 0,
       "note": "Now look at any picture of Santa's team. Nicely done, ladies.",
-      "source": "https://en.wikipedia.org/wiki/Reindeer"
+      "source": "https://www.almanac.com/why-santas-reindeer-are-female"
     },
     {
       "id": "xf-one-snowflake",
@@ -614,7 +614,7 @@
       "options": ["Brazil", "Germany", "Australia", "The Philippines"],
       "answer": 3,
       "note": "The rule is that it's Christmas as soon as the name of the month ends in 'ber.'",
-      "source": "https://en.wikipedia.org/wiki/Christmas_in_the_Philippines"
+      "source": "https://www.npr.org/2018/12/24/678616528/love-the-holidays-the-philippines-celebrates-4-months-of-christmas-mania"
     },
     {
       "id": "xf-trafalgar-tree",
@@ -623,7 +623,7 @@
       "options": ["Canada", "Poland", "Norway", "Sweden"],
       "answer": 2,
       "note": "One has come over from Oslo every year since 1947.",
-      "source": "https://en.wikipedia.org/wiki/Trafalgar_Square_Christmas_tree"
+      "source": "https://www.aol.com/articles/norway-donates-christmas-tree-london-100112713.html"
     },
     {
       "id": "xf-paper-crown",
@@ -638,7 +638,7 @@
       "id": "xf-frankincense",
       "category": "The First Christmas",
       "question": "The wise men brought gold, frankincense and myrrh. What do frankincense and myrrh come from?",
-      "options": ["Tree sap", "Flower petals", "Seashells", "Beeswax"],
+      "options": ["Tree resin", "Flower petals", "Seashells", "Beeswax"],
       "answer": 0,
       "note": "It dries into little lumps, and it smells lovely when you burn it. In a stable, that's a very practical gift.",
       "source": "https://extension.missouri.edu/news/frankincense-and-myrrh-ancient-scents-of-the-season"
@@ -659,7 +659,7 @@
       "options": ["Batteries", "A candle", "Light bulbs", "Hot water"],
       "answer": 2,
       "note": "It first went on sale for Christmas 1963. The cakes were very small, and nobody cared.",
-      "source": "https://en.wikipedia.org/wiki/Easy-Bake_Oven"
+      "source": "https://www.smithsonianmag.com/smithsonian-institution/how-the-easy-bake-oven-an-appliance-that-allowed-kids-to-heat-treats-with-a-light-bulb-revolutionized-the-toy-industry-180988181/"
     },
     {
       "id": "xf-turbo-man",
@@ -686,7 +686,7 @@
       "options": ["Thanksgiving", "Valentine's Day", "Halloween", "The Fourth of July"],
       "answer": 1,
       "note": "It's a big night for couples, with a nice dinner and a strawberry cake.",
-      "source": "https://en.wikipedia.org/wiki/Christmas_in_Japan"
+      "source": "https://www.aol.com/news/why-couples-japan-treat-christmas-050056214.html"
     },
     {
       "id": "xf-seven-fishes",

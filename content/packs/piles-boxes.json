@@ -242,7 +242,8 @@
           "text": "Stinking dapperling",
           "side": 1
         }
-      ]
+      ],
+      "source": "https://standardebooks.org/ebooks/william-shakespeare/henry-iv-part-ii/text/act-2"
     },
     {
       "id": "pb-sort-spell-law",
@@ -308,7 +309,7 @@
         {
           "text": "Peskipiksi Pesternomi",
           "side": 0,
-          "note": "Professor Lockhart tried it on a cage of pixies. Nothing happened."
+          "note": "Professor Lockhart tried it on a roomful of pixies. Nothing happened."
         },
         {
           "text": "Corpus delicti",
@@ -362,7 +363,8 @@
           "text": "Amicus curiae",
           "side": 1
         }
-      ]
+      ],
+      "source": "https://www.hp-lexicon.org/magic/peskipiksi-pesternomi"
     },
     {
       "id": "pb-sort-ballet-cooking",
@@ -479,7 +481,8 @@
           "text": "En papillote",
           "side": 1
         }
-      ]
+      ],
+      "source": "https://www.translationdirectory.com/glossaries/glossary204.htm"
     },
     {
       "id": "pb-sort-candle-hallmark",
@@ -502,7 +505,7 @@
           "side": 0
         },
         {
-          "text": "Christmas Cookie",
+          "text": "Cherries on Snow",
           "side": 0
         },
         {
@@ -594,7 +597,8 @@
           "text": "Crown for Christmas",
           "side": 1
         }
-      ]
+      ],
+      "source": "https://www.hallmarkmystery.com/christmas-cookies"
     },
     {
       "id": "pb-sort-icecream-polish",
@@ -712,7 +716,8 @@
           "text": "Cold Brew Crew",
           "side": 1
         }
-      ]
+      ],
+      "source": "https://www.thedailymeal.com/eat/visit-ben-jerry-s-flavor-graveyard-slideshow/"
     },
     {
       "id": "pb-sort-bull-coaster",
@@ -829,7 +834,8 @@
           "text": "The Voyage",
           "side": 1
         }
-      ]
+      ],
+      "source": "https://rtpr.com/node/4559"
     },
     {
       "id": "pb-sort-moth-paint",
@@ -1487,7 +1493,7 @@
         {
           "text": "Bananaquit",
           "side": 1,
-          "note": "The bananaquit is a tiny yellow bird with a sweet tooth."
+          "note": "The bananaquit is a tiny bird with a yellow belly and a sweet tooth."
         },
         {
           "text": "Dickcissel",
@@ -1628,7 +1634,7 @@
         {
           "text": "Dynamite Dick",
           "side": 1,
-          "note": "Dynamite Dick once broke out of jail with thirteen other people."
+          "note": "Dynamite Dick broke out of jail in 1896, and more than a dozen prisoners went with him."
         },
         {
           "text": "Tulsa Jack",
@@ -1656,7 +1662,8 @@
           "text": "Cattle Annie",
           "side": 1
         }
-      ]
+      ],
+      "source": "https://www.legendsofamerica.com/we-billdoolin/"
     },
     {
       "id": "pb-sort-musical-cleaner",
@@ -1886,7 +1893,8 @@
           "text": "Northern Nightmare",
           "side": 1
         }
-      ]
+      ],
+      "source": "https://heatonist.com/products/karma-scorpion-disco"
     }
   ],
   "gifts": [
