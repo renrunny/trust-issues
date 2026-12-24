@@ -375,7 +375,7 @@ describe("the last round", () => {
     expect(see(throws(exact, "123344"), "p1").mine!.choices).toMatchObject([{ points: 100, total: 5000, means: "target" }]);
     exact.move("p1", keep([0], "bank"));
     expect(see(exact)).toMatchObject({ phase: "banked", next: "p2", lastRound: { by: "p1", toGo: ["p2", "p3"], lead: 5000, leaders: ["p1"] } });
-    expect(lines(exact).slice(-2)).toEqual(["{p1} keeps a one, banks 100 and takes the lead with 5,000.", "{p1} has reached 5,000. Everybody else gets one last turn."]);
+    expect(lines(exact).slice(-2)).toEqual(["{p1} keeps a one, banks 100 and has 5,000.", "{p1} has reached 5,000. Everybody else gets one last turn."]);
     // With two players there is no everybody else.
     const two = near({ p1: 4900, p2: 0 });
     throws(two, "123344").move("p1", keep([0], "bank"));

@@ -11,14 +11,16 @@ import type { PlayerId } from "@/hub/contract";
 import type { Bid } from "./engine";
 import type { Mine, Move, View } from "./rules";
 
-/** How much more likely a hidden die is to show a number its owner has bid on. */
-const TRUST = 0.15;
+/** How much more likely a hidden die is to show a number its owner has bid on. More would make it hard to beat for a family. */
+const TRUST = 0.06;
 /** How often a bluff goes unchallenged. Lower makes a player who calls more and raises less. */
 const NERVE = 0.45;
 /** A right call costs somebody else a die, a raise only passes the problem on. */
 const RAISE_WORTH = 0.92;
 /** One opening in this many is on a number picked out of the air. */
 const BLUFF_ONE_IN = 6;
+/** How far off its sums may be. Nobody does them exactly in their head, and the same dice should not always be played the same way. */
+const WOBBLE = 0.15;
 
 export function decide(view: View, me: PlayerId, rng: Rng): Move | null {
   const mine = view.mine;
@@ -55,8 +57,7 @@ function chances(view: View, mine: Mine | null, me: PlayerId, face: number): num
   return atLeast;
 }
 
-/** A little uncertainty: nobody does this sum exactly in their head, and the same dice should not always be played the same way. */
-const wobble = (rng: Rng) => (rng() - 0.5) * 0.2;
+const wobble = (rng: Rng) => (2 * rng() - 1) * WOBBLE;
 
 /** Anything less likely than this is as good as impossible. */
 const NO_CHANCE = 0.001;

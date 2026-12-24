@@ -40,10 +40,14 @@ export const CLASSIC: readonly RuleId[] = ["twos", "queens", "aces"];
 export const ON_OFFER = 3;
 
 /**
- * With two at the table these do the same as others on the list, so they aren't offered: a queen or an
- * ace would only be another four, and a five another three.
+ * Whether a rule is any good with this many players. With two, a queen or an ace would only be another
+ * four, and a five another three. With more than four, threes bring so many cards to the table that a
+ * hand takes half as long again, or even twice as long.
  */
-const DOUBLES_FOR_TWO: readonly RuleId[] = ["fives", "queens", "aces"];
+function worthOffering(id: RuleId, players: number): boolean {
+  if (id === "threes") return players <= 4;
+  return players > 2 || !["fives", "queens", "aces"].includes(id);
+}
 
 /** One rule, worded for this many players. */
 export function houseRule(id: RuleId, players: number): HouseRule {
@@ -58,6 +62,6 @@ export function ruleAbout(card: Card): RuleId | undefined {
 
 /** Three rules that aren't in force yet, by chance. */
 export function drawOffer(inForce: readonly RuleId[], players: number, rng: Rng): RuleId[] {
-  const free = HOUSE_RULES.map((r) => r.id).filter((id) => !inForce.includes(id) && !(players === 2 && DOUBLES_FOR_TWO.includes(id)));
+  const free = HOUSE_RULES.map((r) => r.id).filter((id) => !inForce.includes(id) && worthOffering(id, players));
   return shuffle(free, rng).slice(0, ON_OFFER);
 }

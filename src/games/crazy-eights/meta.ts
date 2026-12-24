@@ -7,7 +7,7 @@ const meta: GameMeta = {
   tagline: "Match the suit or the number. Every winner adds a new rule.",
   kind: "cards",
   players: { min: 1, max: 7, best: 4, fillTo: 2 },
-  minutes: 15,
+  minutes: 16,
   ages: 6,
   options: [
     {
@@ -29,9 +29,10 @@ const meta: GameMeta = {
       choices: [
         { value: 1, label: "1" },
         { value: 3, label: "3" },
+        { value: 4, label: "4" },
         { value: 5, label: "5" },
       ],
-      default: 5,
+      default: 4,
     },
     { type: "toggle", key: "shout", label: "Catch people who forget \"Last card!\"", default: true },
     CLOCK,

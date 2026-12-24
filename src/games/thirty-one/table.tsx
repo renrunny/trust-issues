@@ -1,0 +1,286 @@
+"use client";
+
+/** The TV: the table, a knock, all hands up, and who is left at the end. */
+
+import { useEffect, useState, type CSSProperties } from "react";
+import type { Card } from "@/cards/cards";
+import { CardBack, CardFace, SuitSign } from "@/components/cards/CardFace";
+import { Line } from "@/games/_shared/news";
+import { seatSpot, Stack, towards } from "@/games/_shared/Table";
+import { Fact, Moment, RoundTable, Stage } from "@/games/_shared/Tv";
+import type { PlayerId, TvProps } from "@/hub/contract";
+import { Avatar, Character, Confetti, cx, type Mood } from "@/hub/kit";
+import { Fist, Lives } from "./art";
+import type { SummaryRow, View } from "./rules";
+
+type Props = TvProps<View>;
+
+/** Seconds between one hand going up and the next. */
+const FLIP = 0.28;
+/** How long "31!" stands over the table. */
+const CHEER = 3.6;
+
+/** How many of these moments (in seconds) have passed since `key` last changed. */
+function useBeats(key: string, at: readonly number[]): number {
+  const [now, setNow] = useState({ key, beat: 0 });
+  const plan = at.join();
+  useEffect(() => {
+    if (!plan) return;
+    const timers = plan.split(",").map((s, i) => setTimeout(() => setNow({ key, beat: i + 1 }), Number(s) * 1000));
+    return () => timers.forEach(clearTimeout);
+  }, [key, plan]);
+  return now.key === key ? now.beat : 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* What lies on the table                                              */
+/* ------------------------------------------------------------------ */
+
+/** The stock and the discards. Cards slide to and from whoever moved them. */
+function Piles({ view, table, small }: Props & { small: boolean }) {
+  const { last } = view;
+  const seat = table.seats.findIndex((s) => s.id === last.who);
+  const to = seat < 0 ? { x: 0, y: 0 } : towards(seat, table.seats.length);
+  return (
+    <div className="t31-piles" data-small={small ? "" : undefined} style={{ "--dx": to.x, "--dy": to.y } as CSSProperties}>
+      <span className="t31-pile">
+        <Stack back count={view.stock} size="1em" />
+        {last.kind === "draw" && (
+          <span key={last.n} className="t31-goes" aria-hidden>
+            <CardBack />
+          </span>
+        )}
+      </span>
+      <span className="t31-pile">
+        <span className="t31-under" aria-hidden>
+          {view.discards > 1 && <CardBack style={{ transform: "rotate(-7deg)" }} />}
+        </span>
+        {view.top ? (
+          <span key={view.top} className={cx("t31-top", last.kind === "throw" && last.card === view.top && "t31-comes")}>
+            <CardFace card={view.top} />
+          </span>
+        ) : (
+          <span className="tt-stack-empty" />
+        )}
+        {last.kind === "take" && last.card && (
+          <span key={last.n} className="t31-goes" aria-hidden>
+            <CardFace decorative card={last.card} />
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}
+
+/** Where a hand lies: on the side of the plate that faces the middle. */
+function sideOf(i: number, n: number): "right" | "left" | "above" | "below" {
+  const { x, y } = seatSpot(i, n);
+  if (x < 10) return "right";
+  if (x > 90) return "left";
+  return y > 50 ? "above" : "below";
+}
+
+/** Cards nobody has seen, and face up what somebody took from the discards in front of everybody. */
+function Held({ cards, holds }: { cards: number; holds: readonly Card[] }) {
+  return (
+    <>
+      {Array.from({ length: cards }, (_, i) => {
+        const card = holds[i - (cards - holds.length)];
+        return (
+          <span key={card ?? i} className="t31-card" style={{ "--k": i } as CSSProperties}>
+            {card ? <CardFace card={card} /> : <CardBack />}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+/** The same three cards, turned over: what counts stays bright, and the number says how much. */
+function Shown({ row, turn, won, low }: { row: SummaryRow; turn: number; won: boolean; low: boolean }) {
+  return (
+    <span className="t31-shown" data-low={low ? "" : undefined} data-won={won ? "" : undefined} style={{ "--turn": `${turn}s` } as CSSProperties}>
+      {row.cards.map((card, i) => (
+        <span key={card} className="t31-card" style={{ "--k": i } as CSSProperties}>
+          <span className="t31-back" aria-hidden>
+            <CardBack />
+          </span>
+          <CardFace className="t31-face" card={card} dim={!row.worth.cards.includes(card)} />
+        </span>
+      ))}
+      <b className="t31-worth" aria-label={row.worth.text}>
+        {row.worth.short}
+        {row.worth.suit && <SuitSign suit={row.worth.suit} fill={row.worth.suit === "H" || row.worth.suit === "D" ? "#d9203f" : "#1b1330"} />}
+      </b>
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Moments                                                             */
+/* ------------------------------------------------------------------ */
+
+/** The arm that reaches in from the knocker's place and bangs on the table. */
+function Knocking({ seat, seats }: { seat: number; seats: number }) {
+  const to = towards(seat, seats);
+  return (
+    <div className="t31-reach" aria-hidden>
+      <span style={{ transform: `rotate(${Math.atan2(to.x, -to.y)}rad)` }}>
+        <Fist arm={400} sleeve="var(--game)" className="t31-fist" />
+      </span>
+    </div>
+  );
+}
+
+function ThirtyOne({ view, table }: Props) {
+  const { winners, dealt, rows } = view.summary!;
+  return (
+    <Moment
+      table={table}
+      confetti
+      who={winners.length === 1 ? winners[0] : null}
+      title={<span className="t31-cheer">31!</span>}
+      sub={`${winners.map((id) => table.who(id).name).join(" and ")}, ${dealt ? "straight from the deal" : "and that is the end of it"}`}
+    >
+      {rows
+        .filter((r) => winners.includes(r.id))
+        .map((r) => (
+          <span key={r.id} className="flex gap-3 text-[7.5rem]">
+            {r.cards.map((card) => (
+              <CardFace key={card} card={card} />
+            ))}
+          </span>
+        ))}
+    </Moment>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* The end                                                             */
+/* ------------------------------------------------------------------ */
+
+function Finale({ view, table }: Props) {
+  const places = [...table.results!.places].sort((a, b) => a.place - b.place);
+  const best = places.filter((p) => p.place === 1);
+  return (
+    <div className="t31-finale">
+      {!table.calm && <Confetti />}
+      <div className="flex items-end justify-center">
+        {best.slice(0, 3).map((p) => (
+          <Character key={p.id} index={table.who(p.id).avatar} mood="win" crowned className={best.length > 1 ? "text-[11rem]" : "text-[16rem]"} />
+        ))}
+      </div>
+      <div className="ts-sheet">
+        <h2 className="font-display text-[2.8rem] leading-[1.05] font-extrabold text-balance">{table.results!.headline}</h2>
+        <table className={cx("ts-table", places.length > 5 && "ts-table-tight")}>
+          <thead>
+            <tr>
+              <th aria-label="Player" />
+              <th>Lives</th>
+              <th>All hands</th>
+            </tr>
+          </thead>
+          <tbody>
+            {places.map((p, i) => {
+              const who = table.who(p.id);
+              const { lives, total } = view.players[p.id];
+              return (
+                <tr key={p.id} style={{ "--i": i } as CSSProperties} data-mark={p.place === 1 ? "good" : undefined}>
+                  <td>
+                    <span className="flex items-center gap-[0.8rem] font-extrabold">
+                      <Avatar index={who.avatar} mood={p.place === 1 ? "win" : lives ? "idle" : "sad"} className="text-[1.6rem]" />
+                      {who.name}
+                    </span>
+                  </td>
+                  <td>
+                    <Lives left={lives} of={view.maxLives} className="text-[2.4rem]" />
+                  </td>
+                  <td>{total}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* All of it                                                           */
+/* ------------------------------------------------------------------ */
+
+export function ThirtyOneTv({ view, table }: Props) {
+  const { summary, knock, phase } = view;
+  const n = table.seats.length;
+  const ids = table.seats.map((s) => s.id);
+  const cheer = summary?.reason === "31" ? CHEER : 0;
+  /** When all hands are up, and when the candles go out. */
+  const up = cheer + (summary && !cheer ? summary.rows.length * FLIP + 0.5 : 0);
+  const beat = useBeats(table.step, summary && phase === "show" ? [up, up + 3.4] : []);
+
+  if (table.over && summary) return <Stage table={table} news={view.news} sheet={<Finale view={view} table={table} />} />;
+
+  /** Hands go up in turn, starting after whoever knocked, so that theirs comes last. */
+  const turnOf = (id: PlayerId) => (cheer ? 0 : ((ids.indexOf(id) - ids.indexOf(summary?.knocker ?? view.dealer) - 1 + n) % n) * FLIP);
+  const moodOf = (row: SummaryRow | undefined): Mood | undefined => {
+    if (!row || beat === 0) return undefined;
+    if (summary!.winners.includes(row.id)) return "win";
+    return row.lost ? (row.lives ? "shock" : "sad") : row.knocked ? "happy" : undefined;
+  };
+
+  return (
+    <div className="t31" data-knock={phase === "knock" ? "" : undefined} data-tense={knock ? "" : undefined} data-n={n}>
+      <Stage
+        table={table}
+        news={view.news}
+        headline={summary ? <Verdict key={beat} view={view} table={table} beat={beat} /> : undefined}
+        left={<Fact label="Hand">{view.handNo}</Fact>}
+        right={
+          view.mustKnock ? (
+            <Fact label="Last time round">{table.who(view.mustKnock).name} has to knock</Fact>
+          ) : (
+            <Fact label="Play until">{view.end === "first" ? "somebody is out" : "one is left"}</Fact>
+          )
+        }
+      >
+        <RoundTable
+          table={table}
+          tone={knock ? "var(--color-coral)" : "var(--game)"}
+          about={(seat) => {
+            const p = view.players[seat.id];
+            const row = summary?.rows.find((r) => r.id === seat.id);
+            const won = !!summary?.winners.includes(seat.id);
+            return {
+              dim: seat.gone || (p.out && !row),
+              mood: moodOf(row),
+              badge: p.lastTurn === "to come" || p.lastTurn === "now" ? "Last turn" : p.knocked ? "Knocked" : undefined,
+              says: phase === "knock" && p.knocked ? (knock!.forced ? "I have to knock" : "Knock, knock!") : undefined,
+              sub: (
+                <>
+                  <Lives left={p.lives} of={view.maxLives} lost={row?.lost} className="text-[2.3rem]" />
+                  {/* The plate is what this is placed against, so it lies beside it however long the name is. */}
+                  <span key={view.handNo} className="t31-hand" data-side={sideOf(seat.index, n)} style={{ "--seat": seat.index } as CSSProperties}>
+                    {row ? <Shown row={row} turn={turnOf(seat.id)} won={won} low={row.lowest && summary!.counts} /> : <Held cards={p.cards} holds={p.holds} />}
+                  </span>
+                </>
+              ),
+            };
+          }}
+        >
+          <div className="t31-middle" style={{ "--puff": `${up + 0.7}s`, "--ring": `${up}s` } as CSSProperties}>
+            <Piles view={view} table={table} small={!!summary} />
+          </div>
+          {phase === "knock" && <Knocking seat={ids.indexOf(knock!.who)} seats={n} />}
+        </RoundTable>
+        {cheer > 0 && beat === 0 && <ThirtyOne view={view} table={table} />}
+      </Stage>
+    </div>
+  );
+}
+
+/** First the cards speak, then this says what it means, and then what is left of everybody. */
+function Verdict({ view, table, beat }: Props & { beat: number }) {
+  const { line, note } = view.summary!;
+  return <Line text={beat === 0 ? "All hands up!" : beat === 2 && note ? note : line} table={table} />;
+}

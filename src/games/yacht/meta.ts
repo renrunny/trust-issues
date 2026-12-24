@@ -5,8 +5,8 @@ const meta: GameMeta = {
   title: "Yacht",
   tagline: "Three rolls, twelve boxes, everybody at the same time.",
   kind: "dice",
-  // Filled up to one: computer players are welcome, but nobody who wants to play alone gets one.
-  players: { min: 1, max: 8, best: 4, fillTo: 1 },
+  // Somebody on their own gets a computer to beat.
+  players: { min: 1, max: 8, best: 4, fillTo: 2 },
   minutes: 7,
   ages: 7,
   options: [

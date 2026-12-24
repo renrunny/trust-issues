@@ -15,14 +15,15 @@
   /* The front of the stage: from here down it is the panel with the names, or the pit. */
   --edge: 6rem;
   /* A trapdoor's width, and a character's size. */
-  --bw: 11rem;
-  --cf: 9.6rem;
+  --bw: 12rem;
+  --cf: 11rem;
   /* Where feet are, and the tops of heads. */
   --feet: calc(var(--edge) + var(--bw) * 0.07);
   --heads: calc(var(--feet) + var(--cf) * 1.16);
   position: absolute;
   inset: 0 -2rem -0.4rem;
-  overflow: clip;
+  /* To the edges of the screen, and a little below for the frame underneath. */
+  clip-path: inset(0 0 -4rem);
   color: var(--color-paper);
 }
 .trap-wall {
@@ -54,6 +55,7 @@
     linear-gradient(#5b3a9c, #5b3a9c) 0 0.3rem / 100% 0.9rem no-repeat,
     linear-gradient(#22143f, #22143f) 0 1.2rem / 100% 0.24rem no-repeat,
     linear-gradient(#2a1c5a, #17103a);
+  box-shadow: 0 4rem 0 #17103a;
 }
 .trap-floor::before {
   content: "";
@@ -80,6 +82,10 @@
   inset: 0 calc((6 - var(--n)) * 0.8rem + 3.4rem);
   display: grid;
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+}
+.trap-band,
+.trap-turned {
+  z-index: 1;
 }
 .trap-player {
   position: relative;
@@ -129,9 +135,22 @@
   font-variant-numeric: tabular-nums;
 }
 .trap-name i {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
   color: var(--color-mute);
-  font-size: 1.3rem;
+  font-size: 1.35rem;
   font-style: normal;
+}
+/* A little arrow pointing down: that is where it goes. */
+.trap-name i::before {
+  content: "";
+  border: solid transparent;
+  border-width: 0.65rem 0.45rem 0;
+  border-top-color: currentColor;
+}
+.trap-player[data-lit] .trap-name b {
+  color: var(--color-gold);
 }
 
 /* Light on whoever it is about. */
