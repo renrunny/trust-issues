@@ -81,6 +81,8 @@ type Rules = GameRules<unknown, unknown, unknown>;
 export const CONNECTED_MS = 15_000;
 /** How long a sleeping phone gets on its turn before the computer plays for it. */
 export const ASLEEP_MS = 20_000;
+/** After that the table knows, and only leaves time to pick the phone up. */
+const STILL_ASLEEP_MS = 7_000;
 /** A "time's up" is accepted this much early, to absorb clock rounding. */
 const EARLY_MS = 400;
 /** A computer player's thinking time, and the gap between two of them. */
@@ -253,7 +255,10 @@ function botTurns(t: TableState, rules: Rules, meta: GameMeta, ctx: Pick<TableCt
     // Counted from the last check-in, so an awake phone never comes due. The TV
     // needs the time even while everybody is here: a phone that falls asleep in
     // a game without a clock would otherwise never be asked about again.
-    else out.push({ id, at: Math.max(t.stepAt, ctx.presence[id] ?? 0) + ASLEEP_MS });
+    else {
+      const seen = ctx.presence[id] ?? 0;
+      out.push({ id, at: t.stepAt - seen > ASLEEP_MS ? t.stepAt + STILL_ASLEEP_MS : Math.max(t.stepAt, seen) + ASLEEP_MS });
+    }
   }
   return out.map((b) => ({ id: b.id, at: Math.max(b.at, t.botAt + BOT_GAP_MS) }));
 }
@@ -335,6 +340,16 @@ export function leaveTable(prev: TableState, rules: Rules, who: Person, ctx: Tab
   if (!seat || seat.gone || prev.results) return { table: prev, effects: { seen: [] } };
   const t = structuredClone(prev);
   Object.assign(t.seats.find((s) => s.id === who.id)!, { gone: true, was: { name: who.name, avatar: who.avatar } });
+  return roster(t, rules, ctx);
+}
+
+/** Somebody who left is back while their chair is still at the table: it is theirs again, with everything in it. */
+export function returnTable(prev: TableState, rules: Rules, id: PlayerId, ctx: TableCtx): { table: TableState; effects: Effects } {
+  if (prev.results || !prev.seats.some((s) => s.id === id && s.gone)) return { table: prev, effects: { seen: [] } };
+  const t = structuredClone(prev);
+  const seat = t.seats.find((s) => s.id === id)!;
+  delete seat.gone;
+  delete seat.was;
   return roster(t, rules, ctx);
 }
 
