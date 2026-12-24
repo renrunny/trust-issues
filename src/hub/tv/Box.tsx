@@ -2,7 +2,7 @@
 
 /** One box, open: how to play, who sits where, the options, and Start. */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { preloadGame } from "@/games/client.generated";
 import { Character } from "@/components/cast/Character";
 import { Avatar, cx, listNames } from "@/components/ui";
@@ -144,6 +144,48 @@ function Bots({ bots, drives, send }: { bots: NonNullable<BoxView["bots"]>; driv
   );
 }
 
+/**
+ * The options, in a list that scrolls when a game has many. From a sofa nobody
+ * sees a scroll bar, so the list says how many more there are.
+ */
+function OptionList({ children }: { children: ReactNode }) {
+  const list = useRef<HTMLDivElement>(null);
+  const [below, setBelow] = useState(0);
+  const count = useCallback(() => {
+    const el = list.current;
+    if (!el) return;
+    const edge = el.getBoundingClientRect().bottom;
+    // Something that shows by less than half is still to come.
+    setBelow(Array.from(el.children).filter((c) => (c.getBoundingClientRect().top + c.getBoundingClientRect().bottom) / 2 > edge).length);
+  }, []);
+  useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    const watcher = new ResizeObserver(count);
+    watcher.observe(el);
+    for (const c of el.children) watcher.observe(c);
+    return () => watcher.disconnect();
+  }, [count, children]);
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div ref={list} onScroll={count} data-more={below > 0 ? "" : undefined} className="hub-options tv-scroll flex min-h-0 flex-1 flex-col gap-2">
+        {children}
+      </div>
+      {below > 0 && (
+        <button
+          type="button"
+          tabIndex={-1}
+          className="hub-more"
+          data-testid="more-options"
+          onClick={() => list.current?.scrollBy({ top: list.current.clientHeight * 0.8, behavior: "smooth" })}
+        >
+          {below} more <span aria-hidden>↓</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function BoxTv({
   room,
   meta,
@@ -233,12 +275,12 @@ export function BoxTv({
         </div>
 
         <section aria-label="Options" className="flex min-h-0 flex-1 flex-col gap-3">
-          <div className="tv-scroll flex min-h-0 flex-1 flex-col gap-2">
+          <OptionList>
             {(meta.options ?? []).map((spec) => (
               <Option key={spec.key} spec={spec} now={box.options[spec.key]} disabled={!drives} send={send} />
             ))}
             {box.bots && box.bots.max > 0 && <Bots bots={box.bots} drives={drives} send={send} />}
-          </div>
+          </OptionList>
           {drives ? (
             <div className="flex shrink-0 flex-col gap-1">
               <button

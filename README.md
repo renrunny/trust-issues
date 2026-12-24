@@ -1,8 +1,8 @@
-# Data-Roo Games
+# The Roo Room
 
 One room for the night, and a shelf of games to play in it. A laptop on the TV, everyone's phone as a private controller, no app to install.
 
-*The name is a working title. It lives in one file, [`src/hub/brand.tsx`](src/hub/brand.tsx).*
+*The name is easy to change: it lives in one file, [`src/hub/brand.tsx`](src/hub/brand.tsx).*
 
 ## The shelf
 
