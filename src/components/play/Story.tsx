@@ -9,14 +9,14 @@ import { Avatar, cx, fmt, signed } from "@/components/ui";
 import { ordinal, seatedPlayers } from "./parts";
 
 /** Counts up (or down) to a number, once, whenever it changes. */
-export function useCount(value: number, start = value, delay = 0): number {
+export function useCount(value: number): number {
   const calm = useCalm();
-  const [shown, setShown] = useState(start);
+  const [shown, setShown] = useState(value);
   useEffect(() => {
     if (calm || shown === value) return;
     let frame = 0;
     const from = shown;
-    const begin = performance.now() + delay * 1000;
+    const begin = performance.now();
     const step = (now: number) => {
       const t = Math.min(1, Math.max(0, (now - begin) / 700));
       setShown(Math.round(from + (value - from) * (1 - (1 - t) ** 3)));

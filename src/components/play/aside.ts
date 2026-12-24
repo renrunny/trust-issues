@@ -145,8 +145,6 @@ export interface RoundStory {
   /** Places before and after. */
   from: number;
   to: number;
-  /** Points before this round. */
-  before: number;
 }
 
 const rankIn = (scores: ReadonlyMap<PlayerId, number>, id: PlayerId) => 1 + [...scores.values()].filter((x) => x > (scores.get(id) ?? 0)).length;
@@ -164,10 +162,11 @@ export function roundStory(view: ClientView, me: PublicPlayer, beat: BeatOf<"sco
   const first = [...old.values()].every((x) => x === 0);
   const passed = seats.filter((p) => p.id !== me.id && old.get(p.id)! >= before && old.get(p.id)! > 0 && now.get(p.id)! < me.score).map((p) => p.id);
   const passedBy = seats.filter((p) => p.id !== me.id && old.get(p.id)! <= before && now.get(p.id)! > me.score).map((p) => p.id);
-  const best = total > 0 && total === Math.max(...Object.values(beat.deltas).map((d) => d.total));
+  const most = Math.max(...Object.values(beat.deltas).map((d) => d.total));
+  const best = total > 0 && total === most;
   const alone = [...now.values()].filter((x) => x === me.score).length === 1;
   const gap = gapLine(view, me);
-  const story = { from, to, before };
+  const story = { from, to };
 
   if (first) {
     if (!total) return { ...story, title: "Nothing yet.", sub: "It's a long show.", mood: "deadpan" };
@@ -181,7 +180,8 @@ export function roundStory(view: ClientView, me: PublicPlayer, beat: BeatOf<"sco
   if (total < 0) return { ...story, title: "That one cost you.", sub: gap, mood: "shock" };
   if (!total) return { ...story, title: to === 1 ? "Nothing. Still first." : "Nothing this time.", sub: gap, mood: to === 1 ? "sly" : "sad" };
   if (to === 1) return { ...story, title: "Still in front.", sub: gap, mood: "win" };
-  return { ...story, title: best ? "Best of the round." : "Every bit helps.", sub: gap, mood: best ? "win" : "happy" };
+  const good = total * 2 >= most;
+  return { ...story, title: best ? "Best of the round." : good ? "Not a bad round." : "Every bit helps.", sub: gap, mood: best ? "win" : "happy" };
 }
 
 /** 1 -> "1st", 2 -> "2nd", 11 -> "11th" */
@@ -497,8 +497,9 @@ function dilemmaOutcome(view: ClientView, me: PublicPlayer, r: RoundOf<"dilemma"
   const thieves = chose(me.id);
   if (thieves.length === 1) {
     const [thief] = thieves;
-    const robbed = mine !== undefined && mine !== "home" && Object.values(choices).filter((c) => c === mine).length === 1;
-    return [wait, { at, title: `${name(thief)} robbed you.`, sub: robbed ? `While you were robbing ${name(mine)}. Poetry.` : "Check your other pocket.", mood: "shock", with: { ids: [thief], mood: "sly" }, sticker }];
+    const out = mine !== undefined && mine !== "home";
+    const sub = !out ? "Check your other pocket." : chose(mine).length ? `And you got caught at ${name(mine)}'s place. Not your night.` : `While you were robbing ${name(mine)}. Poetry.`;
+    return [wait, { at, title: `${name(thief)} robbed you.`, sub, mood: "shock", with: { ids: [thief], mood: "sly" }, sticker }];
   }
   if (thieves.length > 1) return [wait, { at, title: "Your alarm went off.", sub: `${names(thieves)} got caught at your place.`, mood: made > 0 ? "win" : "happy", with: { ids: thieves, mood: "shock" }, sticker }];
   if (mine === undefined) return [wait, { at, title: "Nothing for you.", sub: "You have to be in it to win it.", mood: "deadpan" }];
@@ -561,11 +562,14 @@ function faceUnmask(view: ClientView, me: PublicPlayer, r: RoundOf<"face">, beat
   return [wait, { at, title: `It was ${names(beat.authors)}.`, sub: "With that face.", mood: "happy", with: { ids: beat.authors, mood: "sly" } }];
 }
 
-function faceRest(me: PublicPlayer, beat: BeatOf<"faceRest">): Aside[] {
+function faceRest(view: ClientView, me: PublicPlayer, beat: BeatOf<"faceRest">): Aside[] {
   const wait: Aside = { at: 0, title: "And the rest…", mood: "deadpan" };
   const at = beat.items.findIndex((x) => x.authors.includes(me.id));
   const mine = beat.items[at];
-  if (!mine) return [wait];
+  if (!mine) {
+    const funniest = view.round?.beats.some((b) => b.t === "faceUnmask" && b.authors.includes(me.id));
+    return funniest ? [wait, { at: 0.6, title: "Yours isn't one of them.", sub: "Yours was the funny one.", mood: "sly" }] : [wait];
+  }
   return [
     wait,
     mine.votes > 0
@@ -912,7 +916,7 @@ export function asidesFor(view: ClientView, me: PublicPlayer, beat: Beat): Aside
     case "faceSilence":
       return plain("Not one laugh.", "Tough room. You're in it.", "deadpan");
     case "faceRest":
-      return faceRest(me, beat);
+      return faceRest(view, me, beat);
     case "memoVotes":
       return memoVotes(view, me, beat);
     case "detectorResult":
