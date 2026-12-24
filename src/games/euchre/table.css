@@ -221,6 +221,7 @@ html[data-motion="reduced"] .eu-phone[data-turn="true"]::before { animation: non
 .eu-phone[data-bid="true"] { gap: 0.55rem; }
 /* A fixed height, so that nothing below moves under a thumb while the question changes. */
 .eu-phone[data-bid="true"] .eu-mini { flex: none; height: 7.6rem; min-height: 0; }
+.eu-phone[data-phase="order"][data-bid="true"] .eu-mini { flex: 0 1 7.6rem; min-height: 6.4rem; }
 .eu-phone[data-bid="true"] .eu-mini-who:is([data-side="left"], [data-side="right"]) { top: auto; bottom: 0; translate: none; }
 .eu-phone[data-bid="true"] .btn { white-space: nowrap; padding-inline: 0.6rem; }
 /* Naming a suit takes the most room, and the card that was turned down has nothing left to say. */
