@@ -1,0 +1,171 @@
+/* Shared looks of the party games (src/party). */
+
+/*
+ * A scene is a painted stage with its own coordinates: 1216 x 528 units,
+ * 16 to the rem, so it is exactly the game's part of the TV.
+ */
+.party-scene {
+  position: relative;
+  width: 76rem;
+  height: 33rem;
+  flex: none;
+}
+.party-scene > svg.party-paint {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.party-at {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+
+/* The one line that says what is going on. Always the same place, always readable. */
+.party-line {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.28em 0.75em 0.34em;
+  border-radius: 0.55em;
+  background: #0c0a1dd9;
+  color: var(--color-paper);
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.12;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Something somebody says. */
+.party-say {
+  position: relative;
+  display: inline-block;
+  max-width: 13em;
+  padding: 0.4em 0.7em 0.45em;
+  border: 0.14em solid #22143f;
+  border-radius: 1em;
+  background: #fff;
+  color: #22143f;
+  font-weight: 800;
+  line-height: 1.12;
+  text-align: center;
+}
+.party-say::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 0.35em);
+  bottom: -0.5em;
+  width: 0.7em;
+  height: 0.7em;
+  border: solid #22143f;
+  border-width: 0 0.14em 0.14em 0;
+  background: #fff;
+  transform: rotate(45deg);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+/* Points that fly up from whoever earned them. */
+@keyframes party-gain {
+  0% { opacity: 0; transform: translateY(0.6em) scale(0.6); }
+  18% { opacity: 1; transform: translateY(0) scale(1.12); }
+  28% { transform: scale(1); }
+  100% { opacity: 1; transform: translateY(-0.35em) scale(1); }
+}
+.party-gain {
+  display: inline-block;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--color-gold);
+  paint-order: stroke;
+  -webkit-text-stroke: 0.2em #22143f;
+  animation: party-gain 1.6s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.party-gain[data-none] { color: var(--color-mute); }
+.party-gain[data-loss] { color: var(--color-coral); }
+
+/* The table of scores between rounds. */
+.party-board { display: grid; gap: 0.7rem; }
+.party-row {
+  display: grid;
+  grid-template-columns: 2.6rem 4rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.55rem 1.4rem 0.55rem 0.9rem;
+  border-radius: 1.2rem;
+  background: #0c0a1d99;
+}
+.party-row[data-first] { background: linear-gradient(90deg, #ffcc3d38, #0c0a1d99 70%); }
+
+/* Phones ------------------------------------------------------------ */
+
+.party-ask { display: flex; flex: 1; flex-direction: column; gap: 1rem; }
+
+/* A pad to press and hold. It fills whatever room is left. */
+.party-pad {
+  position: relative;
+  display: flex;
+  min-height: 15rem;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border: 0;
+  border-radius: 2rem;
+  background: var(--pad, var(--color-card-2));
+  color: var(--pad-ink, var(--color-paper));
+  box-shadow: 0 0.6rem 0 #00000055, inset 0 0 0 3px #ffffff26;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1.05;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  transition: transform 70ms ease-out, box-shadow 70ms ease-out, filter 120ms ease-out;
+}
+.party-pad[data-down] {
+  transform: translateY(0.45rem);
+  box-shadow: 0 0.15rem 0 #00000055, inset 0 0 0 3px #ffffff40;
+  filter: brightness(1.12);
+}
+.party-pad[data-off] { opacity: 0.45; cursor: default; }
+.party-pad * { pointer-events: none; }
+
+.party-choice {
+  display: flex;
+  width: 100%;
+  min-height: 3.9rem;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.6rem 1rem;
+  border-radius: 1.1rem;
+  background: var(--color-card-2);
+  box-shadow: 0 0.28rem 0 #00000066, inset 0 0 0 2px #ffffff1f;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 80ms ease-out, background-color 120ms ease-out;
+}
+.party-choice:active:not(:disabled) { transform: translateY(0.15rem); }
+.party-choice[aria-pressed="true"] { background: var(--color-mint); color: var(--color-mint-ink); }
+.party-choice:disabled { cursor: default; }
+.party-choice:disabled:not([aria-pressed="true"]) { opacity: 0.4; }
+.party-choice[data-tall] { min-height: 7rem; flex-direction: column; justify-content: center; gap: 0.4rem; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .party-gain { animation-duration: 0.01s; }
+}

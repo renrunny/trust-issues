@@ -1,0 +1,167 @@
+"use client";
+
+/** Pieces for the TV half of the party games: a stage to put characters on, one line of text, points and standings. */
+
+import { useEffect, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import type { PlayerId, SeatView, TableView } from "@/hub/contract";
+import { Avatar, cx, fmt } from "@/hub/kit";
+import "./party.css";
+
+/** Scene units are 1/16 rem: the game's part of the TV is 1216 wide and 528 high. */
+export const SCENE = { w: 1216, h: 528 } as const;
+const rem = (units: number) => `${units / 16}rem`;
+
+/**
+ * A painted stage. `paint` is SVG drawn in scene units behind everything;
+ * children are placed on it with <At>.
+ */
+export function Scene({ paint, children, className, style }: { paint?: ReactNode; children?: ReactNode; className?: string; style?: CSSProperties }) {
+  return (
+    <div className={cx("party-scene", className)} style={style}>
+      {paint && (
+        <svg className="party-paint" viewBox={`0 0 ${SCENE.w} ${SCENE.h}`} aria-hidden>
+          {paint}
+        </svg>
+      )}
+      {children}
+    </div>
+  );
+}
+
+/** The CSS transform that puts something at a place in the scene. For moving an <At> by its ref from useFrames(). */
+export function place(x: number, y: number, extra = ""): string {
+  return `translate(${rem(x)}, ${rem(y)}) ${extra}`;
+}
+
+/**
+ * Something standing at (x, y) in the scene. By default that point is the
+ * middle of its feet; `from="middle"` makes it the centre and `from="top"`
+ * the middle of its top edge.
+ */
+export function At({
+  x,
+  y,
+  z,
+  from = "feet",
+  turn = 0,
+  scale = 1,
+  glide,
+  className,
+  style,
+  children,
+  ref,
+}: {
+  x: number;
+  y: number;
+  z?: number;
+  from?: "feet" | "middle" | "top";
+  /** Degrees. */
+  turn?: number;
+  scale?: number;
+  /** Moves to a new place in this many seconds instead of jumping there. */
+  glide?: number;
+  className?: string;
+  style?: CSSProperties;
+  children?: ReactNode;
+  ref?: Ref<HTMLDivElement>;
+}) {
+  const up = from === "feet" ? "-100%" : from === "middle" ? "-50%" : "0";
+  return (
+    <div
+      ref={ref}
+      className={cx("party-at", className)}
+      style={{ zIndex: z, transform: place(x, y), transition: glide ? `transform ${glide}s cubic-bezier(0.3, 0.9, 0.3, 1)` : undefined, ...style }}
+    >
+      <div style={{ transform: `translate(-50%, ${up}) rotate(${turn}deg) scale(${scale})`, transformOrigin: from === "feet" ? "50% 100%" : "50% 50%" }}>{children}</div>
+    </div>
+  );
+}
+
+/** The one line of text of the moment. `size` in rem; at least 1.4. */
+export function Line({ children, size = 2.2, className, tone }: { children: ReactNode; size?: number; className?: string; tone?: "gold" | "mint" | "coral" }) {
+  return (
+    <p className={cx("party-line", tone === "gold" && "text-gold", tone === "mint" && "text-mint", tone === "coral" && "text-coral", className)} style={{ fontSize: `${size}rem` }}>
+      {children}
+    </p>
+  );
+}
+
+/** What somebody says, with a tail pointing down at them. */
+export function Say({ children, size = 1.5, className }: { children: ReactNode; size?: number; className?: string }) {
+  return (
+    <span className={cx("party-say animate-pop", className)} style={{ fontSize: `${size}rem` }}>
+      {children}
+    </span>
+  );
+}
+
+/** "+4" floating up from whoever earned it. Give it a key that changes with the round. */
+export function Gain({ n, size = 2.4, className }: { n: number; size?: number; className?: string }) {
+  return (
+    <span className={cx("party-gain", className)} data-none={n === 0 ? "" : undefined} data-loss={n < 0 ? "" : undefined} style={{ fontSize: `${size}rem` }}>
+      {n > 0 ? `+${fmt(n)}` : n === 0 ? "0" : `−${fmt(-n)}`}
+    </span>
+  );
+}
+
+/** Counts up to `to` over `seconds`, starting `after` seconds from now. */
+export function CountUp({ from = 0, to, seconds = 0.9, after = 0, calm }: { from?: number; to: number; seconds?: number; after?: number; calm?: boolean }) {
+  const [n, setN] = useState(calm ? to : from);
+  useEffect(() => {
+    if (calm) return;
+    const start = performance.now() + after * 1000;
+    let frame = 0;
+    const loop = () => {
+      const k = Math.min(1, Math.max(0, (performance.now() - start) / (seconds * 1000)));
+      setN(Math.round(from + (to - from) * (1 - (1 - k) ** 3)));
+      if (k < 1) frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+  }, [from, to, seconds, after, calm]);
+  return <span className="tabular">{fmt(calm ? to : n)}</span>;
+}
+
+/** Seats from the most points to the fewest; ties keep their order at the table. */
+export function ranked(table: Pick<TableView, "seats">, scores: Readonly<Record<PlayerId, number>>): (SeatView & { points: number; place: number })[] {
+  return table.seats
+    .map((s) => ({ ...s, points: scores[s.id] ?? 0, place: 1 + table.seats.filter((o) => (scores[o.id] ?? 0) > (scores[s.id] ?? 0)).length }))
+    .sort((a, b) => a.place - b.place || a.index - b.index);
+}
+
+/** The standings between rounds: who has what, and what they just won. */
+export function Board({ table, scores, gained, unit }: { table: TableView; scores: Readonly<Record<PlayerId, number>>; gained?: Readonly<Record<PlayerId, number>>; unit?: string }) {
+  const rows = ranked(table, scores);
+  const two = rows.length > 5;
+  return (
+    <ol className="party-board w-full" style={{ gridTemplateColumns: two ? "1fr 1fr" : "1fr", maxWidth: two ? "72rem" : "46rem" }}>
+      {rows.map((s, i) => {
+        const won = gained?.[s.id] ?? 0;
+        return (
+          <li key={s.id} className="party-row animate-rise stagger" data-first={s.place === 1 && s.points > 0 ? "" : undefined} style={{ "--i": rows.length - i } as CSSProperties}>
+            <span className="font-display text-mute text-center text-[1.8rem] font-extrabold">{s.place}</span>
+            <Avatar index={s.avatar} mood={s.place === 1 && s.points > 0 ? "happy" : "idle"} className="text-[1.9rem]" />
+            <span className="truncate text-[1.7rem] font-bold">{s.name}</span>
+            <span className={cx("font-display text-[1.6rem] font-extrabold", won < 0 ? "text-coral" : "text-mint")}>{gained && won !== 0 ? (won > 0 ? `+${fmt(won)}` : `−${fmt(-won)}`) : ""}</span>
+            <span className="font-display text-gold min-w-[4.5rem] text-right text-[2.2rem] font-extrabold">
+              <CountUp from={s.points - won} to={s.points} after={0.5 + (rows.length - i) * 0.09} calm={table.calm} />
+              {unit && <span className="text-mute ml-2 text-[1.4rem]">{unit}</span>}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** "Round 2 of 6", as dots that can be read from the couch. */
+export function Rounds({ n, of, label = "Round", note }: { n: number; of: number; label?: string; note?: string }) {
+  return (
+    <p className="text-mute flex items-center gap-3 text-[1.4rem] font-bold">
+      <span>
+        {label} {n} of {of}
+      </span>
+      {note && <span className="pill text-gold">{note}</span>}
+    </p>
+  );
+}
