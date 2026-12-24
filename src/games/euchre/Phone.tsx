@@ -120,7 +120,8 @@ function MiniTable({ view, seats }: { view: Mine; seats: SeatView[] }) {
         !view.announcing &&
         view.trick.map(({ seat, card }) => (
           <span key={card} className="eu-mini-card" data-side={sideOf(seat, me)}>
-            <CardFace card={card} dim={winner !== null && winner !== seat} ring={winner === seat ? "var(--color-gold)" : undefined} label={view.trump && isLeft(card, view.trump) ? SIGN[view.trump] : undefined} style={{ fontSize: "3.3rem" }} />
+            <CardFace card={card} dim={winner !== null && winner !== seat} ring={winner === seat ? "var(--color-gold)" : undefined} style={{ fontSize: "3.3rem" }} />
+            {view.trump && isLeft(card, view.trump) && <span className="eu-mini-as">as {SIGN[view.trump]}</span>}
           </span>
         ))}
       {view.phase === "play" && !view.announcing && view.trick.length === 0 && view.turn !== me && <p className="eu-mini-wait">{seats[view.leader].name} leads</p>}
@@ -232,7 +233,7 @@ function Alone({ on, set, forced, partner }: { on: boolean; set: (v: boolean) =>
       <span className="eu-switch" aria-hidden />
       <span className="min-w-0 text-left">
         <b>Go alone</b>
-        <small>{forced ? "Your partner deals, so it has to be alone" : `${partner} sits out. All five tricks pay 4.`}</small>
+        <small>{forced ? "Your partner deals, so you have to" : `${partner} sits out. All five pay 4.`}</small>
       </span>
     </button>
   );
@@ -652,12 +653,11 @@ export function Phone(props: Props) {
   const wait = !me.can ? waitingLine(mine, table.seats) : null;
 
   return (
-    <div className="eu-phone" data-testid="euchre-phone" data-phase={phase} data-turn={myTurn} data-bid={!!bid}>
+    <div className="eu-phone" data-testid="euchre-phone" data-phase={phase} data-turn={myTurn} data-bid={!!bid} data-help={help}>
       <Strip view={mine} onHelp={() => setHelp(true)} />
       <p className="sr-only" role="status">
         {myTurn ? "Your turn." : ""}
       </p>
-      {paused && <p className="text-gold text-center font-bold">Paused. The TV starts it again.</p>}
       {mine.late === me.seat && !myTurn && <p className="text-gold text-center text-[0.95rem] font-bold">Time ran out, so the computer took that turn.</p>}
       {phase === "result" ? (
         <ResultPanel {...p} />
@@ -673,7 +673,7 @@ export function Phone(props: Props) {
           {bid && phase === "order" && <OrderPanel key={table.step} {...p} />}
           {bid && phase === "name" && <NamePanel key={table.step} {...p} suit={weighing} setSuit={(suit) => setIdea({ step: table.step, suit })} />}
           {bid && phase === "defend" && <DefendPanel key={table.step} {...p} />}
-          <div className={cx("mt-auto flex flex-col gap-2.5", me.out && "opacity-45")}>{phase !== "cut" && <Hand {...p} idea={weighing} />}</div>
+          <div className={cx("eu-mine mt-auto flex flex-col gap-2.5", me.out && "opacity-45")}>{phase !== "cut" && <Hand {...p} idea={weighing} />}</div>
         </>
       )}
       {help && <HelpSheet view={mine} idea={weighing} onClose={() => setHelp(false)} />}

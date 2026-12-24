@@ -38,10 +38,10 @@ interface Place {
   button: { x: number; y: number };
 }
 const PLACES: Record<Seat, Place> = {
-  0: { who: { x: 38, y: 34.2 }, hand: { x: 47.4, y: 32, turn: 0 }, slot: { x: 38, y: 24.6, turn: -2 }, pile: { x: 53, y: 28.6 }, button: { x: 30, y: 31.6 } },
-  1: { who: { x: 9.4, y: 19.2 }, hand: { x: 17.6, y: 19.8, turn: 90 }, slot: { x: 31, y: 19.6, turn: 3 }, pile: { x: 21, y: 27.6 }, button: { x: 21, y: 12.6 } },
-  2: { who: { x: 38, y: 4.6 }, hand: { x: 28.2, y: 8.7, turn: 180 }, slot: { x: 38, y: 14.6, turn: 2 }, pile: { x: 21, y: 11 }, button: { x: 46, y: 9 } },
-  3: { who: { x: 66.6, y: 19.2 }, hand: { x: 58.4, y: 19.8, turn: 270 }, slot: { x: 45, y: 19.6, turn: -3 }, pile: { x: 52.6, y: 12.4 }, button: { x: 55, y: 27 } },
+  0: { who: { x: 38, y: 34.2 }, hand: { x: 47.4, y: 32, turn: 0 }, slot: { x: 38, y: 24.6, turn: -2 }, pile: { x: 53, y: 28.6 }, button: { x: 54, y: 32.6 } },
+  1: { who: { x: 9.4, y: 19.2 }, hand: { x: 17.6, y: 19.8, turn: 90 }, slot: { x: 31, y: 19.6, turn: 3 }, pile: { x: 21, y: 27.6 }, button: { x: 21.6, y: 21.4 } },
+  2: { who: { x: 38, y: 4.6 }, hand: { x: 28.2, y: 8.7, turn: 180 }, slot: { x: 38, y: 14.6, turn: 2 }, pile: { x: 21, y: 11 }, button: { x: 49.4, y: 9 } },
+  3: { who: { x: 66.6, y: 19.2 }, hand: { x: 58.4, y: 19.8, turn: 270 }, slot: { x: 45, y: 19.6, turn: -3 }, pile: { x: 52.6, y: 12.4 }, button: { x: 54.4, y: 21.4 } },
 };
 const CARD = 6.3;
 const SMALL = 2.5;
@@ -87,7 +87,7 @@ function Player({ view, seat, person }: { view: View; seat: Seat; person: SeatVi
       <Character key={mood} index={person.avatar} mood={person.connected || person.bot ? mood : "asleep"} flip={seat === 3} style={{ fontSize: "7.4rem" }} />
       <p className="eu-name" data-team={teamOf(seat)}>
         <span className="truncate">{person.name}</span>
-        {person.bot && <small>computer</small>}
+        {person.bot && <small>CPU</small>}
         {!person.bot && person.gone && <small>left</small>}
       </p>
     </div>
@@ -100,7 +100,13 @@ function Bubbles({ view }: { view: View }) {
   if (!talking) return null;
   return SEATS.map((seat) => {
     const call = view.calls.filter((c) => c.seat === seat).at(-1);
-    if (!call) return null;
+    if (!call) {
+      return view.farmer !== seat ? null : (
+        <p key={`${view.hand}:${seat}:farmer`} className="eu-bubble" data-seat={seat}>
+          Farmer&apos;s hand!
+        </p>
+      );
+    }
     // In round two, a pass from round one is old news until they speak again.
     if (view.upState === "down" && call.round === 1) return null;
     return (
@@ -208,20 +214,19 @@ function TrickCards({ view, rake }: { view: View; rake: number }) {
   if (view.phase !== "play" && view.phase !== "trick") return null;
   const done = view.phase === "trick";
   const best = ahead(view);
+  // They land where the next card of the winner's pile is about to lie.
+  const had = done ? view.tricks.slice(0, -1).filter((t) => t.winner === best).length : 0;
   return view.trick.map(({ seat, card }) => {
     const { slot, hand } = PLACES[seat];
-    const winner = best !== null ? PLACES[best] : null;
+    const pile = best !== null ? pileSpot(best, had) : null;
+    const left = leftBower(card, view.trump);
     const wins = seat === best;
     return (
       <div key={card} className="eu-spot" style={at(slot, { zIndex: wins && done ? 3 : 2 })}>
-        <div className={cx(done && "eu-rake")} style={done && winner ? { ...from(winner.pile, slot), animationDelay: `${rake}s` } : undefined}>
+        <div className={cx(done && "eu-rake")} style={done && pile ? { ...from(pile, slot), animationDelay: `${rake}s` } : undefined}>
           <div className="eu-throw" style={{ ...from(hand, slot), ...vars({ "--turn": `${slot.turn}deg` }) }}>
-            <CardFace
-              card={card}
-              ring={wins ? (done ? "var(--color-gold)" : "#ffcc3d88") : undefined}
-              label={leftBower(card, view.trump)}
-              style={{ fontSize: `${CARD}rem` }}
-            />
+            <CardFace card={card} ring={wins ? (done ? "var(--color-gold)" : "#ffcc3d88") : undefined} style={{ fontSize: `${CARD}rem` }} />
+            {left && <span className="eu-bower">{left}</span>}
           </div>
         </div>
       </div>
@@ -235,6 +240,12 @@ export function leftBower(card: Card, trump: Suit | null): string | undefined {
   return trump && suitIn(card, trump) !== card[1] ? `counts as ${SIGNS[trump]}` : undefined;
 }
 
+/** Where somebody's trick number `n` lies, counting from zero. */
+function pileSpot(seat: Seat, n: number): { x: number; y: number } {
+  const { pile } = PLACES[seat];
+  return { x: pile.x + n * 1.3, y: pile.y + n * 0.12 };
+}
+
 /** Tricks taken, as crossed pairs of cards beside whoever took them. */
 function Piles({ view }: { view: View }) {
   if (view.phase === "result" || view.phase === "over") return null;
@@ -242,9 +253,8 @@ function Piles({ view }: { view: View }) {
   const done = view.phase === "trick" ? view.tricks.slice(0, -1) : view.tricks;
   return SEATS.map((seat) => {
     const n = done.filter((t) => t.winner === seat).length;
-    const { pile } = PLACES[seat];
     return Array.from({ length: n }, (_, i) => (
-      <div key={`${seat}:${i}`} className="eu-pile" style={at({ x: pile.x + i * 1.3, y: pile.y + i * 0.12 })}>
+      <div key={`${seat}:${i}`} className="eu-pile" style={at(pileSpot(seat, i))}>
         <CardBack style={{ fontSize: `${SMALL * 0.86}rem`, rotate: i % 2 ? "12deg" : "-10deg" }} />
       </div>
     ));
@@ -364,11 +374,13 @@ function Announce({ view, names }: { view: View; names: string[] }) {
         <SuitSign suit={view.trump} fill={view.trump === "H" || view.trump === "D" ? "#d9203f" : "#1b1330"} />
       </span>
       <div>
-        <p className="font-display text-[3.6rem] font-extrabold">{view.alone ? "Going alone" : suitTitle(view.trump)}</p>
+        <p className="font-display text-[3.6rem] font-extrabold">{!view.alone ? suitTitle(view.trump) : view.loneDefender === null ? "Going alone" : "One against one"}</p>
         <p className="text-[1.6rem] font-bold">
-          {view.alone ? view.loneDefender === null
+          {!view.alone
+            ? `${names[view.maker]} called it. ${names[(view.maker + 2) % 4]} is on the hook too.`
+            : view.loneDefender === null
               ? `${names[view.maker]} plays ${suitName(view.trump)} against both of them.`
-              : `${names[view.maker]} against ${names[view.loneDefender]}, one on one in ${suitName(view.trump)}.` : `${names[view.maker]} called it. ${names[(view.maker + 2) % 4]} is on the hook too.`}
+              : `${names[view.maker]} plays ${suitName(view.trump)}. Only ${names[view.loneDefender]} stands in the way.`}
         </p>
       </div>
     </div>
@@ -391,8 +403,8 @@ function Verdict({ view, names }: { view: View; names: string[] }) {
         {view.winner !== null && ", and that's the game"}
       </p>
       {shown && (
-        <div className="mt-[0.8rem] flex items-center justify-center gap-[1.6rem]">
-          <Leftover label={view.farmer === null ? "Never dealt" : `${names[view.farmer]} swapped away`} cards={shown.kitty} />
+        <div className="mt-[0.8rem] flex flex-wrap items-center justify-center gap-x-[1.6rem] gap-y-[0.5rem]">
+          <Leftover label={view.farmer === null ? "Never dealt" : `${names[view.farmer]} swapped`} cards={shown.kitty} />
           {shown.buried && <Leftover label={`${names[view.dealer]} buried`} cards={[shown.buried]} />}
           {shown.satOut.map((s) => (
             <Leftover key={s.seat} label={`${names[s.seat]} had`} cards={s.cards} />
@@ -406,7 +418,7 @@ function Verdict({ view, names }: { view: View; names: string[] }) {
 function Leftover({ label, cards }: { label: string; cards: readonly Card[] }) {
   return (
     <div className="flex items-center gap-[0.6rem]">
-      <span className="text-mute text-[1.4rem] font-bold">{label}</span>
+      <span className="text-mute text-[1.4rem] font-bold whitespace-nowrap">{label}</span>
       <span className="flex gap-[0.25rem]">
         {cards.map((c) => (
           <CardFace key={c} card={c} style={{ fontSize: "2.5rem" }} />
@@ -444,9 +456,9 @@ function honours(view: View, names: string[]): { title: string; line: string }[]
   const tricks = best((s) => s.tricks);
   if (tricks.top > 0 && tricks.who.length === 1) out.push({ title: "Most tricks", line: `${tricks.who[0]}, ${tricks.top}` });
   const sweeps = best((s) => s.sweeps);
-  if (sweeps.top > 0) out.push({ title: "Alone and unbeaten", line: `${sweeps.who.join(" and ")}, ${sweeps.top === 1 ? "once" : `${sweeps.top} times`}` });
+  if (sweeps.top > 0 && sweeps.who.length <= 2) out.push({ title: "Alone and unbeaten", line: `${sweeps.who.join(" and ")}, ${sweeps.top === 1 ? "once" : `${sweeps.top} times`}` });
   const sure = view.stats.map((s, i) => ({ ...s, seat: i })).filter((s) => s.calls >= 3 && s.set === 0);
-  if (sure.length) out.push({ title: "Never euchred", line: sure.map((s) => names[s.seat]).join(", ") });
+  if (sure.length && sure.length <= 2) out.push({ title: "Never euchred", line: sure.map((s) => names[s.seat]).join(" and ") });
   const brave = best((s) => s.set);
   if (brave.top >= 2 && brave.who.length === 1) out.push({ title: "Eternal optimist", line: `${brave.who[0]}, euchred ${brave.top} times` });
   return out.slice(0, 3);
@@ -456,6 +468,7 @@ function Ending({ view, table, names }: TvProps<View> & { names: string[] }) {
   const won = view.winner ?? 0;
   const pair = [won, won + 2] as Seat[];
   const others = [1 - won, 3 - won] as Seat[];
+  const title = `${names[pair[0]]} and ${names[pair[1]]} win`;
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-[1.1rem] text-center">
       {!table.calm && <Confetti />}
@@ -469,17 +482,17 @@ function Ending({ view, table, names }: TvProps<View> & { names: string[] }) {
           ))}
         </div>
       </div>
-      <h2 className="font-display text-[4.6rem] font-extrabold">
-        {names[pair[0]]} and {names[pair[1]]} win
+      <h2 className="font-display font-extrabold whitespace-nowrap" style={{ fontSize: `${Math.min(4.6, 134 / title.length)}rem` }}>
+        {title}
       </h2>
       <p className="font-display text-gold text-[3rem] font-extrabold">
         {view.score[won]} to {view.score[1 - won]}
         {view.score[1 - won] === 0 && <span className="text-paper"> · a skunk</span>}
       </p>
       <Hands hands={view.history} />
-      <ul className="flex justify-center gap-[1.2rem]">
+      <ul className="flex max-w-[74rem] items-stretch justify-center gap-[1.2rem]">
         {honours(view, names).map((h) => (
-          <li key={h.title} className="card px-[1.4rem] py-[0.6rem] whitespace-nowrap">
+          <li key={h.title} className="card max-w-[24rem] px-[1.4rem] py-[0.6rem]">
             <p className="text-mute text-[1.4rem] font-bold">{h.title}</p>
             <p className="text-[1.6rem] font-bold">{h.line}</p>
           </li>
@@ -499,10 +512,9 @@ function useTableSounds(view: View, rake: number): void {
   useEffect(() => {
     const was = before.current;
     before.current = view;
-    if (!was) {
-      if (view.phase === "cut") for (let i = 0; i < view.cut.length; i++) sound("snap", i * 0.32);
-      return;
-    }
+    // The only thing worth hearing on a screen that has just opened: a new game starts with it.
+    if (view.phase === "cut" && was?.phase !== "cut") for (let i = 0; i < view.cut.length; i++) sound("snap", i * 0.32);
+    if (!was) return;
     if (view.phase === "deal" && was.phase !== "deal") {
       sound("riffle");
       for (let i = 0; i < 8; i++) sound("slide", 0.75 + i * 0.17);
@@ -538,12 +550,7 @@ function Status({ view, names }: { view: View; names: string[] }) {
   switch (view.phase) {
     case "order":
       return (
-        <Line key={`order:${view.farmer}`}>
-          {view.farmer !== null && (
-            <>
-              <strong>{names[view.farmer]}</strong> swapped a farmer&apos;s hand.{" "}
-            </>
-          )}
+        <Line key="order">
           <strong>{who}</strong>: {view.turn === view.dealer ? "pick it up, or turn it down?" : `should ${names[view.dealer]} pick it up?`}
         </Line>
       );
