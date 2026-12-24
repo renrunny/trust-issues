@@ -4,7 +4,8 @@ import type { CSSProperties } from "react";
 import { cx } from "@/components/ui";
 import { ROO_BODY, ROO_COAT, ROO_FACE, WORD_DATA, WORD_ROO } from "./shapes";
 
-const ORANGE = "#ff8a1f";
+/** The kangaroo's orange. */
+export const ORANGE = "#ff8a1f";
 const NAVY = "#141d33";
 
 /** The kangaroo and the little bar chart in its pouch. 1em tall. */
