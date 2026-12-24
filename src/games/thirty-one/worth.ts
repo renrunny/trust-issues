@@ -1,6 +1,6 @@
 /** Thirty-One: what three cards are worth, and what four could become. No turns, no secrets. */
 
-import { cardName, rankName, rankOf, rankValue, SUIT_NAMES, SUITS, suitOf, without, type Card, type Suit } from "@/cards/cards";
+import { cardName, rankName, rankOf, rankValue, SUIT_NAMES, SUITS, suitOf, without, type Card, type Rank, type Suit } from "@/cards/cards";
 
 /** As good as it gets: an ace and two cards that count ten, in one suit. */
 export const THIRTY_ONE = 31;
@@ -43,11 +43,14 @@ export function valueOf(hand: readonly Card[]): number {
 /** "21", or "30½" for the one value that isn't a whole number. */
 export const shortValue = (value: number): string => (value === THREE_OF_A_KIND ? "30½" : String(value));
 
+/** "queens", "sixes" */
+const manyOf = (rank: Rank): string => `${rankName(rank)}${rank === "6" ? "es" : "s"}`;
+
 /** Three cards, looked at closely. If two suits count the same, the first in the hand's order is named. */
 export function worthOf(hand: readonly Card[]): Worth {
   const value = valueOf(hand);
   const short = shortValue(value);
-  if (value === THREE_OF_A_KIND) return { value, short, text: `${short} with three ${rankName(rankOf(hand[0]))}s`.replace("sixs", "sixes"), suit: null, cards: [...hand] };
+  if (value === THREE_OF_A_KIND) return { value, short, text: `${short} with three ${manyOf(rankOf(hand[0]))}`, suit: null, cards: [...hand] };
   const inSuit = (suit: Suit) => hand.filter((c) => suitOf(c) === suit);
   const suit = SUITS.find((x) => inSuit(x).length > 0 && valueOf(inSuit(x)) === value)!;
   return { value, short, text: `${short} in ${SUIT_NAMES[suit]}`, suit, cards: inSuit(suit) };

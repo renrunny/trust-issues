@@ -25,7 +25,7 @@ const meta: GameMeta = {
   ],
   howto: [
     "Draw a card, lay down what you've collected, throw one away.",
-    "A set is three or four of a kind. A run is three or more in a row of one suit.",
+    "A set is three or four of a kind. A run is three or more in a row of one suit, ace low.",
     "You can also add cards to anything already on the table.",
     "First out wins the points left in everyone else's hand.",
     "Go out all in one turn and it counts double.",

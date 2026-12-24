@@ -1,23 +1,19 @@
 /**
- * Liar's Dice (docs/TABLES.md): who may do what, and what each screen sees.
- * What happens to the dice is in engine.ts, the computer player in bot.ts.
+ * Liar's Dice (docs/TABLES.md): what there is to see, and who may do what.
+ * What happens to the dice is in engine.ts, what is higher than what in
+ * bids.ts, the words for the screens in view.ts, the computer player in bot.ts.
  */
 
 import { z } from "zod";
-import { by, idsOf, tell, type News } from "@/games/_shared/play";
-import { defineRules, refuse, type PlayerId, type Refusal, type Results, type Seat, type Table, type TableInfo } from "@/hub/contract";
+import { by, tell, type News } from "@/games/_shared/play";
+import { defineRules, refuse, type PlayerId, type Refusal, type Results, type Seat, type Table } from "@/hub/contract";
+import { whyNot } from "./bids";
 import { decide } from "./bot";
 import {
-  GUESSES_NEEDED,
   afterLift,
   begin,
   bidOnTable,
-  countsAs,
-  diceInPlay,
-  facesToBid,
-  fewestToBid,
   houseRules,
-  leftLine,
   liftCups,
   makeCall,
   placeBid,
@@ -32,7 +28,8 @@ import {
   type State,
   type Status,
 } from "./engine";
-import { bidWords, diceWords, faceName } from "./words";
+import { outNote, viewFor } from "./view";
+import { diceWords } from "./words";
 
 export type { Bid, Call, Cup, Lift, Says, State, Status } from "./engine";
 
@@ -151,50 +148,6 @@ export interface View {
 }
 
 /* ------------------------------------------------------------------ */
-/* What may be bid                                                     */
-/* ------------------------------------------------------------------ */
-
-/** Why this bid can't be made, or null if it can. */
-function whyNot(count: number, face: number, s: State, house: House): string | null {
-  const bid = bidOnTable(s);
-  const max = diceInPlay(s);
-  if (!facesToBid(house).includes(face)) return "Ones are wild, so nobody can bid on them. Pick two to six.";
-  if (count > max) return `There are only ${max} dice under all the cups.`;
-  if (count >= fewestToBid(face, bid)) return null;
-  const rule = raiseRule(bid!, max);
-  return rule ? `That isn't higher than ${bidWords(bid!)}. You need ${rule}.` : "Nobody can bid higher than that. It's time to call.";
-}
-
-/** "more than 3 dice, or 3 dice of a number higher than four". Empty when nothing is higher. */
-function raiseRule(bid: Bid, max: number): string {
-  const more = bid.count < max ? `more than ${diceWords(bid.count)}` : null;
-  const higher = bid.face < 6 ? `${diceWords(bid.count)} of a number higher than ${faceName(bid.face)}` : null;
-  return [more, higher].filter(Boolean).join(", or ");
-}
-
-function raiseFor(s: State, holds: Record<number, number>, house: House): Raise | null {
-  const bid = bidOnTable(s);
-  const max = diceInPlay(s);
-  const faces = [1, 2, 3, 4, 5, 6].map((face) => {
-    const from = fewestToBid(face, bid);
-    if (!facesToBid(house).includes(face)) return { face, from: null, why: whyNot(from, face, s, house) };
-    if (from > max) return { face, from: null, why: `You would need ${from} dice for that, and there are only ${max}.` };
-    return { face, from, why: null };
-  });
-  const open = faces.flatMap(({ face, from }) => (from === null ? [] : [{ face, from, spare: holds[face] - from }]));
-  if (!open.length) return null;
-  // The number this player holds most of, compared with what they would have to bid.
-  const best = open.reduce((a, b) => (b.spare > a.spare ? b : a));
-  const rule = bid ? raiseRule(bid, max) : "any number of dice";
-  return {
-    max,
-    faces,
-    suggest: { count: Math.max(best.from, holds[best.face]), face: best.face },
-    rule: `${rule[0].toUpperCase()}${rule.slice(1)}.`,
-  };
-}
-
-/* ------------------------------------------------------------------ */
 /* Moves                                                               */
 /* ------------------------------------------------------------------ */
 
@@ -247,125 +200,6 @@ function playForThem(s: State, table: Table): State {
   const next = play(s, s.turn, move ?? { type: "liar" }, table);
   if ("refused" in next) throw new Error(`the computer's move was turned away: ${next.refused}`);
   return next;
-}
-
-/* ------------------------------------------------------------------ */
-/* What each screen sees                                               */
-/* ------------------------------------------------------------------ */
-
-function viewFor(s: State, me: PlayerId | null, table: Pick<TableInfo, "seats" | "options">): View {
-  const house = houseRules(table);
-  return {
-    phase: s.phase,
-    round: s.round,
-    diceEach: house.dice,
-    wild: house.wild,
-    ghosts: house.ghosts,
-    spot: house.spot,
-    inPlay: diceInPlay(s),
-    turn: s.phase === "bid" ? s.turn : null,
-    bid: bidOnTable(s),
-    bids: s.bids,
-    seats: idsOf(table).map((id) => seatInfo(s, id, house)),
-    call: s.call,
-    lift: s.lift,
-    winner: winnerOf(s),
-    news: s.news,
-    ...(me && me in s.left ? { mine: mineFor(s, me, house) } : {}),
-  };
-}
-
-function seatInfo(s: State, id: PlayerId, house: House): SeatInfo {
-  const status = statusOf(s, id, house);
-  return {
-    id,
-    dice: s.left[id],
-    status,
-    lastBid: s.bids.findLast((bid) => bid.who === id) ?? null,
-    guessedRight: status === "ghost" ? (s.right[id] ?? 0) : null,
-  };
-}
-
-function mineFor(s: State, me: PlayerId, house: House): Mine {
-  const status = statusOf(s, me, house);
-  const dice = s.dice[me];
-  const holds = Object.fromEntries([1, 2, 3, 4, 5, 6].map((face) => [face, dice.filter((die) => countsAs(die, face, house)).length]));
-  const bid = bidOnTable(s);
-  const others = Object.entries(s.dice).filter(([id]) => id !== me);
-  const hidden = others.reduce((sum, [, theirs]) => sum + theirs.length, 0);
-  const myTurn = s.phase === "bid" && s.turn === me;
-  const mine: Mine = {
-    status,
-    dice,
-    holds,
-    holding: bid && holds[bid.face],
-    hidden,
-    help: dice.length && !s.lift ? helpLine(dice, holds, hidden, bid, house) : null,
-    note: "",
-    myTurn,
-    raise: myTurn ? raiseFor(s, holds, house) : null,
-    canCall: myTurn && !!bid,
-    canSpot: myTurn && !!bid && house.spot,
-    ghost:
-      status === "ghost"
-        ? { right: s.right[me] ?? 0, needed: GUESSES_NEEDED, says: s.guesses[me] ?? null, canGuess: s.phase === "bid" && !!bid }
-        : null,
-  };
-  mine.note = noteFor(s, me, mine, house);
-  return mine;
-}
-
-/** "You hold 2 fours, ones included. 9 dice are hidden." */
-function helpLine(dice: number[], holds: Record<number, number>, hidden: number, bid: Bid | null, house: House): string {
-  const rest = `${diceWords(hidden)} ${hidden === 1 ? "is" : "are"} hidden.`;
-  const others = `${rest[0].toUpperCase()}${rest.slice(1)}`;
-  if (!bid) return others;
-  const n = holds[bid.face];
-  const held = n ? bidWords({ count: n, face: bid.face }) : `no ${faceName(bid.face, 0)}`;
-  return `You hold ${held}${n && house.wild && dice.includes(1) ? ", ones included" : ""}. ${others}`;
-}
-
-function noteFor(s: State, me: PlayerId, mine: Mine, house: House): string {
-  const bid = bidOnTable(s);
-  if (s.phase === "over") return winnerOf(s) === me ? "You win. Nobody lies like you." : `${by(winnerOf(s)!)} wins.`;
-  if (s.lift) return liftNote(s, s.lift, me, house);
-  if (s.call) {
-    if (s.call.who === me) return "You called. Look up at the TV.";
-    if (bid!.who === me) return `${by(s.call.who)} doubts you. Look up at the TV.`;
-    return s.call.kind === "spot" ? callNote(s.call, "says it is spot on") : callNote(s.call, `calls ${by(bid!.who)} a liar`);
-  }
-  if (mine.ghost) return ghostNote(mine.ghost, bid);
-  if (mine.status === "out") return outNote(s, me, house);
-  if (!mine.myTurn) return `${by(s.turn)} is thinking.`;
-  if (!bid) return "You start. How many of one number are there under all the cups?";
-  if (!mine.raise) return `${by(bid.who)} says ${bidWords(bid)}. Nobody can bid higher, so it's time to call.`;
-  return `${by(bid.who)} says ${bidWords(bid)}. Bid higher, or call it a lie.`;
-}
-
-const callNote = (call: Call, what: string) => `${by(call.who)} ${what}. Look up at the TV.`;
-
-function ghostNote(ghost: Ghost, bid: Bid | null): string {
-  if (!bid) return "You are a ghost. Wait for a bid, then guess whether it is true.";
-  if (!ghost.says) return `${by(bid.who)} says ${bidWords(bid)}. True, or a lie?`;
-  return `You say it is ${ghost.says === "true" ? "true" : "a lie"}. You can change your mind until somebody calls or bids.`;
-}
-
-/** Why somebody without dice can only watch. */
-function outNote(s: State, me: PlayerId, house: House): string {
-  if (!house.ghosts) return "You have no dice left. Lean back and enjoy the lies.";
-  if (s.returned.includes(me)) return "You have been back once already. Lean back and enjoy the lies.";
-  return "Only two players are left, so nobody comes back now. Watch them sweat.";
-}
-
-/** How the cups going up turned out for this player. */
-function liftNote(s: State, lift: Lift, me: PlayerId, house: House): string {
-  if (lift.knockedOut === me) return statusOf(s, me, house) === "ghost" ? `You are out of dice. Guess ${GUESSES_NEEDED} calls right as a ghost and you are back.` : "You are out of dice.";
-  if (lift.loses === me) return `You lose a die. ${leftLine(s.left[me])}`;
-  if (lift.gains === me) return `Spot on. You get a die back. ${leftLine(s.left[me])}`;
-  if (lift.back.includes(me)) return "You are back in the game, with one die.";
-  const guess = lift.guesses.find((g) => g.id === me);
-  if (guess) return `You guessed ${guess.right ? "right" : "wrong"}. That makes ${s.right[me] ?? 0} of ${GUESSES_NEEDED}.`;
-  return lift.loses ? `${by(lift.loses)} loses a die.` : `${by(s.call!.who)} was spot on.`;
 }
 
 /* ------------------------------------------------------------------ */

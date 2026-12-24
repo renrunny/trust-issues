@@ -7,7 +7,7 @@
 import { by, firstDealer, idsOf, nextWho, tell, turnClock, type Talk } from "@/games/_shared/play";
 import { randInt } from "@/game/rng";
 import type { PlayerId, Table, TableInfo } from "@/hub/contract";
-import { bidWords, diceWords, faceName, listWords } from "./words";
+import { bidWords, faceName, listWords } from "./words";
 
 /** Somebody has called. Long enough to read who called whom, and to hold your breath. */
 const CALLED_SECONDS = 2;
@@ -139,20 +139,9 @@ export function statusOf(s: State, id: PlayerId, house: House): Status {
   return canReturn ? "ghost" : "out";
 }
 
-/** The numbers that may be bid. */
-export function facesToBid(house: House): number[] {
-  return house.wild ? [2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6];
-}
-
 /** Whether a die of this number helps a bid on `face`. */
 export function countsAs(die: number, face: number, house: House): boolean {
   return die === face || (house.wild && die === 1);
-}
-
-/** The fewest dice of this number that beat the bid on the table. May be more than there are dice. */
-export function fewestToBid(face: number, bid: Bid | null): number {
-  if (!bid) return 1;
-  return face > bid.face ? bid.count : bid.count + 1;
 }
 
 /* ------------------------------------------------------------------ */
@@ -208,7 +197,7 @@ export function placeBid(s: State, bid: Bid, table: Table): State {
   // A guess is about one bid. A new bid is a new question.
   s.guesses = {};
   s.turn = nextWho(idsOf(table), bid.who, (id) => s.left[id] > 0)!;
-  tell(s, `${by(bid.who)} bids ${bidWords(bid)}.`, { sound: "knock", who: bid.who });
+  tell(s, `${by(bid.who)} bids ${bidWords(bid)}.`, { sound: "card", who: bid.who });
   if (nothingToDecide(s, table)) return makeCall(s, { who: s.turn, kind: "liar", forced: true }, table);
   turnClock(table);
   return s;
@@ -228,7 +217,7 @@ export function makeCall(s: State, call: Call, table: Table): State {
   s.phase = "called";
   s.moment++;
   s.call = call;
-  tell(s, callLine(call, bid), { sound: "big", who: call.who });
+  tell(s, callLine(call, bid), { sound: "knock", who: call.who });
   table.timer(CALLED_SECONDS);
   return s;
 }
@@ -310,7 +299,7 @@ function settleGhosts(s: State, lift: Lift, house: House, table: Table): void {
     if (right) s.right[id] = (s.right[id] ?? 0) + 1;
   }
   const knew = lift.guesses.filter((g) => g.right).map((g) => g.id);
-  if (knew.length) tell(s, `${listWords(knew.map((id) => `${by(id)} (${s.right[id]} of ${GUESSES_NEEDED})`))} guessed right.`);
+  if (knew.length) tell(s, knewLine(s, knew));
 
   // Looked up first, all together: one ghost coming back never opens the door for another.
   lift.back = knew.filter((id) => s.right[id] >= GUESSES_NEEDED && statusOf(s, id, house) === "ghost");
@@ -360,13 +349,14 @@ function countLine(lift: Lift, bid: Bid, house: House): string {
   return `There ${lift.count === 1 ? "is" : "are"} ${lift.exact ? "exactly " : ""}${words}${wild ? ", ones included" : ""}.`;
 }
 
+/** Which ghosts were right, and how far that gets them. One line for all, because only a few lines are kept. */
+function knewLine(s: State, knew: PlayerId[]): string {
+  if (knew.length === 1) return `${by(knew[0])} guessed right, ${s.right[knew[0]]} of ${GUESSES_NEEDED}.`;
+  return `${listWords(knew.map((id) => `${by(id)} (${s.right[id]} of ${GUESSES_NEEDED})`))} guessed right.`;
+}
+
 function outLine(s: State, id: PlayerId, house: House): string {
   if (statusOf(s, id, house) === "ghost") return `${by(id)} is out of dice, and is now a ghost.`;
   if (house.ghosts && playersIn(s).length === TOO_FEW_TO_RETURN) return `${by(id)} is out of dice. Only two are left, so nobody comes back now.`;
   return `${by(id)} is out of dice${s.returned.includes(id) ? ", this time for good" : ""}.`;
-}
-
-/** "You have 2 dice left." */
-export function leftLine(n: number): string {
-  return `You have ${diceWords(n)} left.`;
 }

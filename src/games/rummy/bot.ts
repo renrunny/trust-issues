@@ -5,11 +5,16 @@ import type { PlayerId } from "@/hub/contract";
 import { bestPlan, hopes, points } from "./melds";
 import type { Move, View } from "./rules";
 
-/** Points it is worth holding a card for, per card that would make something of it. */
-const PATIENCE = 4;
+/**
+ * How many points a card may cost for every other card that would make
+ * something of it. High enough for a pair of kings to wait for the third.
+ * Tried out over thousands of hands: at a table of four, 8 wins more points
+ * than 4 and makes the hands a little shorter.
+ */
+const PATIENCE = 8;
 /** The same once somebody is about to go out and dear cards have to leave. */
-const HURRY = 1.5;
-/** That close to the end is close. */
+const HURRY = 2;
+/** With this many cards or fewer, somebody is about to go out. */
 const NEARLY_OUT = 2;
 
 /** The dearest card that isn't close to a set or a run. */

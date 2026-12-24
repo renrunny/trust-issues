@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cardName, lowValue, pack, shuffled, type Card } from "@/cards/cards";
-import { seededRng } from "@/game/rng";
+import { pickOne, seededRng } from "@/game/rng";
 import { bot } from "@/games/rummy/bot";
 import { bestPlan, fitting, groupName, groupOf, groupsIn, pointsOf, wholeGroups, whyNoGroup, type TableGroup } from "@/games/rummy/melds";
 import meta from "@/games/rummy/meta";
@@ -245,6 +245,15 @@ describe("a turn", () => {
     expect(newsOf(t).at(-1)).toContain("keeps the king of diamonds");
   });
 
+  it("goes on if that card still fits on the table", () => {
+    const t = at({ hands: { ...hands, p1: c("7S 7H 7D") }, melds: [meld("m1.1", "p2", "TD JD QD")] });
+    t.move("p1", { type: "draw", from: "pile" });
+    t.move("p1", { type: "meld", cards: c("7S 7H 7D") });
+    expect(viewOf(t, "p1").mine).toMatchObject({ doing: "lay", discards: [], canGoOut: true, adds: [{ card: "KD", meld: "m1.1" }] });
+    t.move("p1", { type: "add", card: "KD", meld: "m1.1" });
+    expect(stateOf(t)).toMatchObject({ phase: "stop", turn: "p1" });
+  });
+
   it("turns away cards you don't have, cards named twice and groups that aren't", () => {
     const t = at({ hands });
     t.move("p1", { type: "draw", from: "stock" });
@@ -289,8 +298,8 @@ describe("going out", () => {
     expect(summary).toMatchObject({ how: "out", winners: ["p1"], double: false, last: false });
     expect(summary.rows).toEqual([
       { id: "p1", cards: [], points: 0, won: 35, score: 35 },
-      { id: "p2", cards: c("KS 5D AH"), points: 16, won: 0, score: 0 },
-      { id: "p3", cards: c("QC 9C"), points: 19, won: 0, score: 0 },
+      { id: "p2", cards: c("AH 5D KS"), points: 16, won: 0, score: 0 },
+      { id: "p3", cards: c("9C QC"), points: 19, won: 0, score: 0 },
     ]);
   });
 
@@ -645,6 +654,31 @@ describe("whole games", { timeout: 60_000 }, () => {
     expect(stockEnds).toBeGreaterThan(5);
     // Two stocks of 31 cards at most, and a few turns that took a discard instead.
     expect(longest).toBeLessThan(90);
+  });
+
+  it("accepts everything that a phone offers", () => {
+    const rng = seededRng(11);
+    for (let seed = 1; seed <= 80; seed++) {
+      const t = new TestTable(meta, rules, { people: 2 + (seed % 5), bots: 0, seed, gameNo: seed, options: { target: 1 } });
+      for (let i = 0; i < 6000 && !t.over; i++) {
+        const me = rules.waiting(stateOf(t))[0];
+        if (!me) {
+          t.pass();
+          continue;
+        }
+        // Somebody who taps anything at all, as long as the screen lets them.
+        const { mine, pile } = viewOf(t, me);
+        const moves: Move[] = [
+          ...mine!.melds.map((m): Move => ({ type: "meld", cards: shuffled(m.cards, rng) })),
+          ...mine!.adds.map(({ card, meld: id }): Move => ({ type: "add", card, meld: id })),
+          ...mine!.discards.map((card): Move => ({ type: "discard", card })),
+        ];
+        if (mine!.doing === "draw") moves.splice(0, moves.length, { type: "draw", from: "stock" }, ...(pile.top ? [{ type: "draw", from: "pile" } as const] : []));
+        t.move(me, pickOne(moves, rng));
+        checkPack(stateOf(t));
+      }
+      expect(t.over).toBe(true);
+    }
   });
 
   it("never lets a screen tell what is in a hidden place", () => {

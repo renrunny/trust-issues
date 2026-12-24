@@ -15,7 +15,9 @@ import { view } from "./view";
 
 /** A set or a run on the table. It belongs to whoever laid it, but anybody may add to it. */
 export interface Meld extends Group {
+  /** What add() calls it: "m2.3" is the third of the second hand. */
   id: string;
+  /** Who laid it down. */
   owner: PlayerId;
 }
 
@@ -126,6 +128,7 @@ export interface SeatInfo {
   id: PlayerId;
   /** How many cards they hold. */
   cards: number;
+  /** Points in the match so far. */
   score: number;
   /** They put something on the table in an earlier turn, so going out won't count double for them. */
   down: boolean;

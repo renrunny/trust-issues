@@ -1,10 +1,10 @@
 /** A hand of rummy from the deal to the reckoning, one move at a time. */
 
-import { cardName, dealSome, holds, pack, rankLabel, rankOf, shuffled, SUIT_NAMES, suitOf, without, type Card } from "@/cards/cards";
+import { byRank, cardName, dealSome, holds, lowValue, pack, rankLabel, rankOf, shuffled, SUIT_NAMES, suitOf, without, type Card } from "@/cards/cards";
 import { nextSeat } from "@/cards/tricks";
 import { by, some, tell, turnClock } from "@/games/_shared/play";
 import { refuse, type PlayerId, type Refusal, type Table } from "@/hub/contract";
-import { added, fitting, groupName, groupOf, pointsOf, whyNoGroup } from "./melds";
+import { added, additionsFrom, fitting, groupName, groupOf, pointsOf, whyNoGroup } from "./melds";
 import type { Meld, Move, State } from "./rules";
 
 /** Everybody finds their cards before somebody starts. */
@@ -103,7 +103,7 @@ export function count(s: State, table: Table): State {
   for (const id of winners) s.scores[id] += each;
 
   const last = s.target === 1 || Object.values(s.scores).some((n) => n >= s.target);
-  const rows = s.order.map((id) => ({ id, cards: s.hands[id], points: left[id], won: winners.includes(id) ? each : 0, score: s.scores[id] }));
+  const rows = s.order.map((id) => ({ id, cards: byRank(s.hands[id], lowValue), points: left[id], won: winners.includes(id) ? each : 0, score: s.scores[id] }));
   s.summary = { how, winners, double, rows, last };
   s.phase = "count";
   if (how === "out") {
@@ -123,7 +123,7 @@ export function count(s: State, table: Table): State {
 function draw(s: State, me: PlayerId, from: "stock" | "pile", table: Table): State | Refusal {
   if (s.phase !== "draw") return refuse("You already have your card. Lay something down, or throw one away.");
   const card = from === "stock" ? s.stock.pop() : s.pile.pop();
-  if (!card) return refuse(from === "pile" ? "There is nothing to take there. Draw from the stock." : "The stock is empty. Take the top discard.");
+  if (!card) return refuse(`There is nothing to take there. Draw from the ${from === "pile" ? "stock" : "discards"}.`);
   s.hands[me].push(card);
   s.drawn = { card, from };
   s.last = { type: "draw", who: me, from, ...(from === "pile" ? { card } : {}) };
@@ -136,11 +136,12 @@ function draw(s: State, me: PlayerId, from: "stock" | "pile", table: Table): Sta
 /** After something was put on the table: that may have been the last card, or leave nothing that can be thrown. */
 function afterLaying(s: State, me: PlayerId, what: string, table: Table): State {
   s.laid = true;
-  const left = s.hands[me].length;
+  const hand = s.hands[me];
+  const left = hand.length;
   tell(s, `${by(me)} ${what}${left ? "" : " and is out"}.`, { sound: left ? "good" : "win", who: me });
   if (!left) return stop(s, table);
-  if (left === 1 && s.hands[me][0] === lockedCard(s)) {
-    tell(s, `${by(me)} keeps the ${cardName(s.hands[me][0])}, because it can't go straight back.`, { who: me });
+  if (left === 1 && hand[0] === lockedCard(s) && !additionsFrom(hand, s.melds).length) {
+    tell(s, `${by(me)} keeps the ${cardName(hand[0])}, because it can't go straight back.`, { who: me });
     return endTurn(s, table);
   }
   turnClock(table);

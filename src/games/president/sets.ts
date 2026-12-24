@@ -9,8 +9,10 @@ import { RANKS, rankName, rankOf, type Card, type Rank } from "@/cards/cards";
 /** Low to high: 3, 4, 5 and so on up to the ace, and then the two. */
 export const ORDER: readonly Rank[] = [...RANKS.slice(1), RANKS[0]];
 
+const valueOfRank = (rank: Rank): number => ORDER.indexOf(rank) + 3;
+
 /** 3 for a three up to 14 for an ace, and 15 for a two. */
-export const valueOf = (card: Card): number => ORDER.indexOf(rankOf(card)) + 3;
+export const valueOf = (card: Card): number => valueOfRank(rankOf(card));
 
 /** Twos sweep the pile at once, because nothing can beat them. */
 export const sweepsAtOnce = (cards: readonly Card[]): boolean => rankOf(cards[0]) === "2";
@@ -24,7 +26,7 @@ export interface Group {
 
 /** A hand sorted into its ranks, low to high. */
 export function groupsOf(cards: readonly Card[]): Group[] {
-  return ORDER.map((rank) => ({ rank, value: valueOf(rank), cards: cards.filter((c) => rankOf(c) === rank) })).filter((g) => g.cards.length > 0);
+  return ORDER.map((rank) => ({ rank, value: valueOfRank(rank), cards: cards.filter((c) => rankOf(c) === rank) })).filter((g) => g.cards.length > 0);
 }
 
 export const sameRank = (cards: readonly Card[]): boolean => cards.every((c) => rankOf(c) === rankOf(cards[0]));

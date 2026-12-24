@@ -248,7 +248,7 @@ export function giveBack(s: State, me: PlayerId, cards: Card[], table: Table): S
   s.phase = "swapped";
   s.turn = s.sheet.at(-1)!.ranking.at(-1)!;
   s.beat++;
-  tell(s, `Something came back in return. ${by(s.turn)} leads.`, { sound: "card", who: s.turn });
+  tell(s, `${s.swaps.length === 1 ? "The swap is" : "The swaps are"} done. ${by(s.turn)} leads.`, { sound: "card", who: s.turn });
   table.timer(SWAPPED_SECONDS);
   return s;
 }

@@ -321,7 +321,7 @@ describe("ghosts", () => {
     t.move("p2", { type: "liar" });
     t.pass();
     expect(see(t).lift).toMatchObject({ loses: "p2", guesses: [{ id: "p4", says: "true", right: true }], back: ["p4"] });
-    expect(lines(t).slice(-2)).toEqual(["{p4} (3 of 3) guessed right.", "{p4} floats back into the game with one die."]);
+    expect(lines(t).slice(-2)).toEqual(["{p4} guessed right, 3 of 3.", "{p4} floats back into the game with one die."]);
     expect([statusOf(t, "p4"), diceOf(t, "p4")]).toEqual(["in", 1]);
     expect(state(t).outs).toEqual([]);
     t.pass();
