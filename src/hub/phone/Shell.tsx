@@ -96,7 +96,7 @@ export function KeepButton({ hub, className }: { hub: Hub; className?: string })
 
 function Menu({ hub, room, me, onLeave }: { hub: Hub; room: RoomView; me: PersonView; onLeave: () => Promise<string | null> }) {
   const [open, setOpen] = useState(false);
-  const [sheet, setSheet] = useState<"wardrobe" | "howto" | null>(null);
+  const [sheet, setSheet] = useState<{ of: "wardrobe" | "howto"; game: string | null } | null>(null);
   const [confirm, setConfirm] = useState<"leave" | "end" | null>(null);
   const [error, setError] = useState("");
   const [leaving, setLeaving] = useState(false);
@@ -104,6 +104,8 @@ function Menu({ hub, room, me, onLeave }: { hub: Hub; room: RoomView; me: Person
   const calm = useCalm();
   const panelId = useId();
   const meta = gameMeta(room.gameId);
+  // The rules of a game that has gone back on the shelf must not pop up again with the next one.
+  if (sheet?.of === "howto" && sheet.game !== room.gameId) setSheet(null);
   const table = room.table;
   const on = room.stage === "table" && !!table && !table.results;
 
@@ -182,7 +184,7 @@ function Menu({ hub, room, me, onLeave }: { hub: Hub; room: RoomView; me: Person
                 className="menu-item"
                 onClick={() => {
                   setOpen(false);
-                  setSheet("howto");
+                  setSheet({ of: "howto", game: room.gameId });
                 }}
               >
                 How to play {meta.title}
@@ -193,7 +195,7 @@ function Menu({ hub, room, me, onLeave }: { hub: Hub; room: RoomView; me: Person
               className="menu-item"
               onClick={() => {
                 setOpen(false);
-                setSheet("wardrobe");
+                setSheet({ of: "wardrobe", game: null });
               }}
             >
               Change character
@@ -229,7 +231,7 @@ function Menu({ hub, room, me, onLeave }: { hub: Hub; room: RoomView; me: Person
           </div>
         </>
       )}
-      {sheet === "howto" && meta && (
+      {sheet?.of === "howto" && meta && (
         <Sheet label={`How to play ${meta.title}`} onClose={() => setSheet(null)}>
           <h2 className="font-display text-2xl font-extrabold">How to play {meta.title}</h2>
           <HowTo lines={meta.howto} />
@@ -238,7 +240,7 @@ function Menu({ hub, room, me, onLeave }: { hub: Hub; room: RoomView; me: Person
           </button>
         </Sheet>
       )}
-      {sheet === "wardrobe" && (
+      {sheet?.of === "wardrobe" && (
         <Sheet label="Pick your character" onClose={() => setSheet(null)}>
           <h2 className="font-display text-2xl font-extrabold">Pick your character</h2>
           <Wardrobe hub={hub} me={me} people={room.people} />
@@ -263,6 +265,21 @@ export function HowTo({ lines }: { lines: string[] }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Says what to try once it has gone on for a while. */
+function Reconnecting() {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setLong(true), 9000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <p role="status" className="banner banner-calm animate-fade">
+      <Spinner className="text-sky" />
+      <span>{long ? "Still trying. Check the Wi-Fi, turn off any VPN or ad blocker, then reload this page. Your seat is safe." : "Reconnecting…"}</span>
+    </p>
   );
 }
 
@@ -315,12 +332,7 @@ export function PhoneShell({
           {table && !table.over && seat && ((seat.waiting && !table.clock?.steady) || table.paused) && <CountdownBar table={table} />}
         </header>
 
-        {!hub.online && (
-          <p role="status" className="banner banner-calm animate-fade">
-            <Spinner className="text-sky" />
-            <span>Reconnecting…</span>
-          </p>
-        )}
+        {!hub.online && <Reconnecting />}
         {notice && (
           <div role="status" className={cx("banner animate-drop", notice.tone === "good" ? "banner-good" : "banner-calm")}>
             <span className="flex-1">{notice.text}</span>

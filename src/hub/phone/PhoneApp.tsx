@@ -11,7 +11,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchRoom, tidyCode, type Session } from "@/client/api";
 import { buzz } from "@/client/sound";
-import { saveSeat, useSeat } from "@/client/storage";
+import { explained, saveSeat, skipsHowtos, useSeat } from "@/client/storage";
 import { gameMeta } from "@/games/registry";
 import { ErrorNote, useScrollTop } from "@/components/play/parts";
 import { useAsk } from "@/hub/client/useAsk";
@@ -95,6 +95,15 @@ function Phone({ code, ns }: { code: string; ns: string }) {
   const [joinMessage, setJoinMessage] = useState<string | null>(null);
   useWakeLock();
 
+  // What this phone knows about Trust Issues, told on arrival. It may be asleep by the time somebody opens it.
+  const seated = session !== null && room?.me.kind === "player" ? room.me.id : null;
+  useEffect(() => {
+    if (!seated) return;
+    const knows = explained();
+    const want = !skipsHowtos();
+    if (knows.length || !want) void ask({ do: "howtos", want, knows });
+  }, [seated, ask]);
+
   // A stored seat that the room answers as a stranger: the host removed it, or
   // it was taken back on another phone. The view on screen may simply be older
   // than the seat (just after joining), so ask the server about this exact
@@ -177,7 +186,7 @@ function Phone({ code, ns }: { code: string; ns: string }) {
   if (seat === undefined || phase === "loading" || !room) {
     return (
       <PhoneFrame room={null}>
-        <HubSplash spinner />
+        <Loading />
       </PhoneFrame>
     );
   }
@@ -186,7 +195,7 @@ function Phone({ code, ns }: { code: string; ns: string }) {
   if (!seat || room.me.kind !== "player" || !me) {
     return (
       <PhoneFrame room={room}>
-        <Join code={code} ns={ns} room={room} message={joinMessage} pending={suspect} onJoined={onJoined} />
+        <Join code={code} ns={ns} room={room} show={hub.show} message={joinMessage} pending={suspect} onJoined={onJoined} />
       </PhoneFrame>
     );
   }
@@ -196,15 +205,38 @@ function Phone({ code, ns }: { code: string; ns: string }) {
   return <Seated hub={hub} room={room} me={me} notice={notice} onDismissNotice={dismiss} onLeave={onLeave} />;
 }
 
+/** A spinner that owns up when nothing comes. */
+function Loading() {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setLong(true), 9000);
+    return () => clearTimeout(timer);
+  }, []);
+  if (!long) return <HubSplash spinner />;
+  return (
+    <HubSplash title="Can't get through">
+      <p>Check the Wi-Fi, and turn off any VPN or ad blocker. Then try again, or try another browser.</p>
+      <button type="button" className="btn btn-gold btn-lg mt-6" onClick={() => window.location.reload()}>
+        Try again
+      </button>
+    </HubSplash>
+  );
+}
+
 /** What the hub adds to the bottom of the show's phone screens, before it starts and once it is over. */
 function ShowFoot({ hub, room, me }: { hub: Hub; room: RoomView; me: PersonView }) {
   const { run, busy, problem } = useAsk();
   const stage = hub.show?.stage;
   const offer = stage === "done" && room.house !== null && !me.kept;
   const back = me.lead && (stage === "lobby" || stage === "done");
-  if (!offer && !back) return null;
+  if (!offer && !back && !me.sitOut) return null;
   return (
     <aside className="phone-bottom flex flex-col gap-2" aria-label="Next">
+      {me.sitOut && (
+        <button type="button" data-testid="count-me-in" className="btn btn-mint btn-block" disabled={busy.has("sit")} onClick={() => void run("sit", () => hub.ask({ do: "sit", out: false }))}>
+          {stage === "lobby" ? "Count me in after all" : "Count me in for the next one"}
+        </button>
+      )}
       {offer && <KeepButton hub={hub} />}
       {back && (
         <button type="button" data-testid="phone-shelf" className="btn btn-ghost btn-block" disabled={busy.has("shelf")} onClick={() => void run("shelf", () => hub.ask({ do: "shelf" }))}>

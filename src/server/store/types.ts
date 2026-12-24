@@ -37,6 +37,8 @@ export interface RoomStore {
   ping(): Promise<void>;
   /** Counts a hit against `bucket`; false once it exceeds `max` within the window. */
   rateLimit(bucket: string, max: number, windowSeconds: number): Promise<boolean>;
+  /** Whether `bucket` has had `max` hits in its window. Counts nothing. */
+  rateSpent(bucket: string, max: number): Promise<boolean>;
   /** When each question, deck, box and game was last played, in any room (epoch ms). */
   seen(): Promise<Record<string, number>>;
   /** Notes that these are being played now. */
@@ -48,13 +50,17 @@ export interface RoomStore {
   createHouse(house: HouseRow): Promise<boolean>;
   /** Looks a house up by its key ("the-smiths") or its id. */
   findHouse(by: { key: string } | { id: string }): Promise<HouseRow | null>;
+  /** A new passphrase. Signs out every device but the one whose token this is. */
+  changeSecret(houseId: string, secret: string, keepTokenHash: string): Promise<void>;
+  /** The house, its people, their sign-ins and all results. */
+  dropHouse(houseId: string): Promise<void>;
   saveSession(tokenHash: string, session: SessionRow, ttlSeconds: number): Promise<void>;
   findSession(tokenHash: string): Promise<SessionRow | null>;
   dropSession(tokenHash: string): Promise<void>;
   listProfiles(houseId: string): Promise<ProfileRow[]>;
   /** Adds a profile or changes the one with this id. */
   saveProfile(houseId: string, profile: ProfileRow): Promise<void>;
-  /** Hides somebody from "Who's playing?". What they won stays in the records. */
+  /** Takes somebody out for good: their sign-ins, their wins, and their name in what was played before. */
   removeProfile(houseId: string, profileId: string): Promise<void>;
   /** Writes down one finished game. Safe to repeat: a game of a night is only kept once. */
   saveResult(houseId: string, result: ResultRow): Promise<void>;
@@ -99,7 +105,7 @@ export interface ResultRow {
 
 export interface HouseRecords {
   /** Per person and game. */
-  totals: { profileId: string; gameId: string; played: number; wins: number; crowns: number; best: number | null }[];
+  totals: { profileId: string; gameId: string; played: number; wins: number; crowns: number; /** Their highest and lowest score. */ best: number | null; low: number | null }[];
   /** The latest games, newest first. */
   recent: { gameId: string; at: number; headline: string; winners: string[] }[];
 }

@@ -8,28 +8,65 @@
  */
 
 import { cryptoRng, type Rng } from "@/game/rng";
-import { scoreRanks } from "@/game/finale";
-import { activePlayers, joinRoom as joinGame, newGame, reduce, type Ctx } from "@/game/engine";
+import { MAX_PLAYERS, PRESENCE_MS } from "@/game/constants";
+import { finalStandings } from "@/game/finale";
+import { joinRoom as joinGame, newGame, reduce, type Ctx } from "@/game/engine";
 import type { Action, GameState } from "@/game/types";
 import type { PlayerId, Results } from "./contract";
 import type { Member, Room } from "./room";
 
 /** Leaving and closing never draw questions, so they can do without the library. */
 function quietCtx(ctx: { now: number; rng?: Rng; presence?: Readonly<Record<string, number>> }): Ctx {
-  return { now: ctx.now, rng: ctx.rng ?? cryptoRng(), library: null as unknown as Ctx["library"] };
+  const { presence } = ctx;
+  return {
+    now: ctx.now,
+    rng: ctx.rng ?? cryptoRng(),
+    library: null as unknown as Ctx["library"],
+    ...(presence ? { awake: (id: PlayerId) => ctx.now - (presence[id] ?? 0) <= PRESENCE_MS } : {}),
+  };
 }
 
 /** Seats somebody in the show under the id they have in the room. */
-export function addToShow(show: GameState, member: Pick<Member, "id" | "name" | "avatar">, now: number): void {
+export function addToShow(show: GameState, member: Member, now: number): void {
   if (show.players.some((p) => p.id === member.id && !p.gone)) return;
   show.nextPlayerNo = Number(member.id.slice(1));
-  const res = joinGame(show, { name: member.name, tokenHash: "", now, presence: {}, avatar: member.avatar });
+  // The room has settled who is who, so the show mustn't take a familiar name for somebody coming back.
+  const presence = Object.fromEntries(show.players.map((p) => [p.id, now]));
+  const res = joinGame(show, { name: member.name, tokenHash: "", now, presence, avatar: member.avatar });
   if (!res.ok) return;
-  const seated = res.state.players.at(-1)!;
-  // The room has already settled the name and the character.
-  seated.name = member.name;
-  seated.avatar = member.avatar;
   Object.assign(show, res.state);
+  tell(show, member);
+}
+
+/** What the room knows about somebody, for the show. */
+function tell(show: GameState, member: Member): void {
+  const p = show.players.find((x) => x.id === member.id);
+  if (!p) return;
+  p.name = member.name;
+  p.avatar = member.avatar;
+  if (member.howto !== undefined) p.howto = member.howto;
+  if (member.knows?.length) p.knows = [...new Set([...(p.knows ?? []), ...member.knows])];
+}
+
+/** Whose turn it is to sit down when there are more people than seats: whoever watched last, then whoever has played least. */
+export const inLine = (a: Member, b: Member): number => b.missed - a.missed || a.games - b.games || a.joinedAt - b.joinedAt;
+
+/**
+ * Deals out the seats while the show is in its lobby. People sitting out
+ * watch, and so does whoever doesn't fit. They stay on the show's list as its
+ * audience, because the show takes anyone who isn't on it for somebody who left.
+ */
+export function seatShow(room: Room): void {
+  const show = room.show;
+  if (show?.stage !== "lobby") return;
+  const playing = new Set(
+    room.players
+      .filter((m) => !m.gone && !m.sitOut)
+      .sort(inLine)
+      .slice(0, MAX_PLAYERS)
+      .map((m) => m.id),
+  );
+  for (const p of show.players) if (!p.gone) p.role = playing.has(p.id) ? "player" : "audience";
 }
 
 /** Opens the show's lobby with everyone in the room in it. Settings and questions already used tonight are kept. */
@@ -38,12 +75,11 @@ export function openShow(room: Room, now: number): GameState {
   const here = room.players.filter((p) => !p.gone);
   show.players = show.players.filter((p) => !p.gone && here.some((m) => m.id === p.id));
   for (const m of here) {
-    const p = show.players.find((x) => x.id === m.id);
-    if (p) {
-      p.name = m.name;
-      p.avatar = m.avatar;
-    } else addToShow(show, m, now);
+    if (show.players.some((x) => x.id === m.id)) tell(show, m);
+    else addToShow(show, m, now);
   }
+  show.settings.pace = room.pace;
+  seatShow({ ...room, show });
   return show;
 }
 
@@ -60,31 +96,44 @@ export function leaveShow(show: GameState, id: PlayerId, ctx: { now: number; rng
   return res.ok ? res.state : show;
 }
 
-/** After the show has handled an action: people it let go, and characters changed on a phone. */
-export function readShow(room: Room): void {
-  if (!room.show) return;
+/** After the show has handled an action: people it let go, and what was changed on a phone or in its lobby. */
+export function readShow(room: Room, before?: GameState): void {
+  const { show } = room;
+  if (!show) return;
+  // Somebody without a seat as it begins is first in line for the next game, whichever that is.
+  const begins = before?.stage === "lobby" && show.stage !== "lobby";
+  // Starting it, or going back to its lobby, is a new scene: "Back to all games" pressed
+  // on a phone still showing the lobby must not stop a show that has just begun.
+  if (before && (before.stage === "lobby") !== (show.stage === "lobby")) room.moment++;
   for (const m of room.players) {
     if (m.gone) continue;
-    const p = room.show.players.find((x) => x.id === m.id);
+    const p = show.players.find((x) => x.id === m.id);
     if (!p || p.gone) {
       m.gone = true;
       m.lead = false;
-    } else m.avatar = p.avatar;
+      continue;
+    }
+    m.avatar = p.avatar;
+    m.howto = p.howto;
+    m.knows = p.knows;
+    if (begins) m.missed = p.role === "audience" && !m.sitOut ? m.missed + 1 : 0;
   }
+  room.pace = show.settings.pace;
   const here = room.players.filter((p) => !p.gone);
   if (here.length && !here.some((p) => p.lead)) here[0].lead = true;
+  seatShow(room);
 }
 
 /** Final places once the winner is on the TV, or null while the show is on. */
 export function showResults(show: GameState): Results | null {
   const crowned = show.stage === "done" || (show.stage === "finale" && show.stageBeats[show.beat]?.t === "winner");
   if (!crowned) return null;
-  const ranks = scoreRanks(show);
-  const players = activePlayers(show);
-  if (!players.length) return null;
-  const places = players.map((p) => ({ id: p.id, place: ranks[p.id] ?? players.length, score: p.score }));
-  const top = players.filter((p) => ranks[p.id] === 1);
-  const names = top.map((p) => p.name);
+  // The order the TV read out, with a tie on points settled by who fooled more people. Whoever left since keeps their place.
+  const rows = finalStandings(show);
+  if (!rows.length) return null;
+  const places = rows.map((r) => ({ id: r.id, place: r.place, score: r.score }));
+  const top = rows.filter((r) => r.place === 1);
+  const names = top.map((r) => show.players.find((p) => p.id === r.id)?.name ?? "Somebody");
   return {
     places,
     headline: names.length === 1 ? `${names[0]} wins with ${top[0].score.toLocaleString("en-US")}` : `${names.slice(0, -1).join(", ")} and ${names.at(-1)} share the win`,

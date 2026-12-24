@@ -2,7 +2,7 @@
 
 /** The shelf: what shall we play? Doubles as the lobby, so how to join is always in view. */
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { shelf } from "@/games/registry";
 import { Avatar, cx } from "@/components/ui";
 import type { GameMeta } from "@/hub/contract";
@@ -10,7 +10,9 @@ import { fits, SHELVES, shortPlayers } from "@/hub/facts";
 import { BoxArt, Crowns, PersonIcon } from "@/hub/art";
 import type { PersonView, RoomView } from "@/hub/types";
 import { JoinCard, PeopleList, vars } from "./bits";
-import { useArrows } from "./useArrows";
+
+/** Long names get smaller print, so that a box never says "Crazy Eig…". */
+const titleSize = (title: string) => (title.length <= 9 ? "1.45rem" : title.length <= 12 ? "1.25rem" : "1.1rem");
 
 function Box({ meta, people, votes, disabled, onOpen }: { meta: GameMeta; people: number; votes: PersonView[]; disabled: boolean; onOpen: () => void }) {
   const fit = fits(meta, people);
@@ -29,7 +31,9 @@ function Box({ meta, people, votes, disabled, onOpen }: { meta: GameMeta; people
         <BoxArt game={meta.id} />
       </span>
       <span className="hub-box-label">
-        <span className="font-display truncate text-[1.45rem] leading-[1.15] font-extrabold">{meta.title}</span>
+        <span className="font-display truncate font-extrabold" style={{ fontSize: titleSize(meta.title), lineHeight: "1.67rem" }}>
+          {meta.title}
+        </span>
         <span className="truncate text-[1.1rem] leading-tight font-bold opacity-85">
           <PersonIcon /> {shortPlayers(meta)} · {meta.minutes} min
         </span>
@@ -65,8 +69,6 @@ export function ShelfTv({
   onPerson: (p: PersonView) => void;
 }) {
   const [filter, setFilter] = useState("all");
-  const area = useRef<HTMLDivElement>(null);
-  useArrows(area, drives);
   const games = shelf();
   const here = room.people.filter((p) => !p.sitOut).length;
   const chips = SHELVES.map((s) => ({ ...s, n: games.filter((g) => s.kinds.includes(g.kind)).length })).filter((s) => s.n > 0);
@@ -80,7 +82,7 @@ export function ShelfTv({
     <div className="grid min-h-0 flex-1 grid-cols-[19.5rem_minmax(0,1fr)] gap-7">
       <aside className="flex min-h-0 flex-col gap-4">
         <div className="hub-panel shrink-0 p-4">
-          <JoinCard code={room.code} origin={origin} host={host} small={room.people.length > 4} />
+          <JoinCard code={room.code} origin={origin} host={host} small={room.people.length > 3} />
         </div>
         <section aria-label="Who is here" className="tv-scroll min-h-0 flex-1" aria-live="polite">
           {room.people.length === 0 ? (
@@ -91,19 +93,19 @@ export function ShelfTv({
         </section>
       </aside>
 
-      <section ref={area} aria-label="Games" className="flex min-h-0 flex-col gap-3">
+      <section data-first aria-label="Games" className="flex min-h-0 flex-col gap-3">
         <div className="flex shrink-0 items-end justify-between gap-6">
-          <div>
-            <h1 className="font-display text-[3.1rem] font-extrabold">{last ? "What's next?" : "What shall we play?"}</h1>
-            <p className="text-mute mt-1 text-[1.35rem] font-bold" aria-live="polite">
+          <div className="min-w-0">
+            <h1 className={cx("font-display leading-[1.1] font-extrabold whitespace-nowrap", games.length > 6 ? "text-[2.4rem]" : "text-[3.1rem]")}>{last ? "What's next?" : "What shall we play?"}</h1>
+            <p className="text-mute mt-0.5 truncate text-[1.3rem] font-bold" aria-live="polite">
               {last ? (
                 <>
                   Last game: <span className="text-paper">{last.headline}</span>
                 </>
               ) : wanted > 0 ? (
-                "The votes are on the boxes. Press one to open it."
+                "The votes are on the boxes."
               ) : (
-                "Vote on your phone, or press a box here."
+                "Vote on your phone, or press one."
               )}
             </p>
           </div>
@@ -117,7 +119,7 @@ export function ShelfTv({
             </div>
           )}
         </div>
-        <div className="tv-scroll -mx-2 flex min-h-0 flex-1 flex-col gap-3 px-2 pt-2 pb-4">
+        <div className="hub-shelves tv-scroll -mx-2 flex min-h-0 flex-1 flex-col gap-2.5 px-2 pt-2 pb-8">
           {rows.map((row, i) => (
             <div key={i} className="hub-row shrink-0" style={vars({ "--cols": cols })}>
               {row.map((meta) => (

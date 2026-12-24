@@ -3,6 +3,7 @@
  * Safe to import from anywhere.
  */
 
+import type { HowtoKey } from "@/game/types";
 import type { GameMeta, Options, OptionValue, PlayerId } from "./contract";
 import type { TableWire } from "./table";
 
@@ -116,6 +117,8 @@ export type HubAction =
   | { do: "avatar"; avatar: number }
   | { do: "leave" }
   /* Any signed-in screen, when the clock it sees has run out. */
-  | { do: "tick" };
+  | { do: "tick" }
+  /** What this phone remembers about Trust Issues: whether its owner wants how-tos, and which they have had. */
+  | { do: "howtos"; want: boolean; knows: HowtoKey[] };
 
 export type { GameMeta };

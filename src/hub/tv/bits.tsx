@@ -59,7 +59,7 @@ export function JoinLine({ code, host }: { code: string; host: string }) {
 /** Everybody in the room, with tonight's crowns. */
 export function PeopleList({ people, onPick }: { people: PersonView[]; onPick?: (p: PersonView) => void }) {
   const ranked = [...people].sort((a, b) => b.crowns - a.crowns);
-  const many = people.length > 6;
+  const many = people.length > 4;
   return (
     <ul className={cx("grid content-start", many ? "grid-cols-2 gap-x-2 gap-y-1" : "grid-cols-1 gap-y-1.5")}>
       {ranked.map((p) => {

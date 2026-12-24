@@ -185,7 +185,10 @@ export function HostProvider({
   );
   const open = ready && !hold;
   const onOpen = useEffectEvent(() => {
-    if (view.stage === "lobby" && !busy.current) say(welcomeLine(view));
+    if (view.stage !== "lobby" || busy.current) return;
+    say(welcomeLine(view));
+    // People who joined at the shelf are here already, so she greets the latest few of them now.
+    for (const p of view.players.filter((x) => x.role === "player").slice(-2)) enqueue(joinLine(p.avatar));
   });
   useEffect(() => {
     if (open) onOpen();

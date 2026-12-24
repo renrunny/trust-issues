@@ -18,9 +18,9 @@ import { KeepButton } from "./Shell";
 
 export function GamePhone({ hub, meta, table, view, seat }: { hub: Hub; meta: GameMeta; table: TableView; view: unknown; seat: SeatView }) {
   const [sending, setSending] = useState(0);
-  const [refused, setRefused] = useState<{ step: string; message: string } | null>(null);
+  const [refused, setRefused] = useState<{ step: string; paused: boolean; message: string } | null>(null);
   const { move } = hub;
-  const step = table.step;
+  const { step, paused } = table;
   const send = useCallback(
     async (m: unknown): Promise<SendResult> => {
       setSending((n) => n + 1);
@@ -29,17 +29,17 @@ export function GamePhone({ hub, meta, table, view, seat }: { hub: Hub; meta: Ga
       setSending((n) => n - 1);
       if (res.ok) return { ok: true };
       // "Too late" needs no telling off: the new screen says so by itself.
-      if (res.code !== "stale") setRefused({ step, message: res.message });
+      if (res.code !== "stale") setRefused({ step, paused, message: res.message });
       return { ok: false, message: res.message };
     },
-    [move, step],
+    [move, step, paused],
   );
   const Phone = SCREENS[meta.id]?.Phone;
   if (!Phone) return null;
   return (
     <div className="game-area" style={vars({ "--game": meta.color })} data-waiting={seat.waiting ? "" : undefined}>
       <Phone view={view} table={table} me={seat} send={send} busy={sending > 0} />
-      {refused && refused.step === step && (
+      {refused && refused.step === step && refused.paused === paused && (
         <div className="pt-3">
           <ErrorNote>{refused.message}</ErrorNote>
         </div>
@@ -64,16 +64,17 @@ export function WatchPhone({ meta, table, me }: { meta: GameMeta; table: TableVi
 export function OverPhone({ hub, room, table, me }: { hub: Hub; room: RoomView; table: TableView; me: PersonView }) {
   const entry = room.night[0];
   const mine = entry?.places.find((p) => p.id === me.id);
-  const first = mine?.place === 1;
+  const counted = entry?.places.some((p) => p.crowns > 0) ?? false;
+  const first = counted && mine?.place === 1;
   const [later, setLater] = useState(false);
-  const offer = room.house !== null && !me.kept && !later && mine !== undefined;
+  const offer = room.house !== null && !me.kept && !later && mine !== undefined && counted;
   return (
     <>
       <section className="flex flex-col items-center gap-2 pt-7 text-center" role="status" data-testid="over">
         <Character index={me.avatar} mood={first ? "win" : "idle"} crowned={first} className="animate-pop" style={{ fontSize: "7.5rem" }} />
-        <h1 className="font-display text-4xl font-extrabold">{!mine ? "That's a game" : first ? "You won!" : `You came ${ordinal(mine.place)}`}</h1>
+        <h1 className="font-display text-4xl font-extrabold">{!mine || !counted ? "That's a game" : first ? "You won!" : `You came ${ordinal(mine.place)}`}</h1>
         <p className="text-lg">{table.results?.headline}</p>
-        {mine && (
+        {mine && counted && (
           <p className="flex items-center gap-2 text-lg font-bold">
             <Crowns n={mine.crowns} className="text-2xl" /> for you. {me.crowns > mine.crowns && `${me.crowns} tonight.`}
           </p>
@@ -88,7 +89,7 @@ export function OverPhone({ hub, room, table, me }: { hub: Hub; room: RoomView; 
               <Avatar index={p.avatar} className="text-base" />
               <span className="min-w-0 flex-1 truncate font-bold">{p.name}</span>
               {p.score !== undefined && <span className="text-mute tabular">{p.score.toLocaleString("en-US")}</span>}
-              <Crowns n={p.crowns} />
+              {counted && <Crowns n={p.crowns} />}
             </li>
           ))}
         </ul>

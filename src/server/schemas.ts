@@ -105,6 +105,7 @@ const HubActionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("avatar"), avatar }),
   z.object({ do: z.literal("leave") }),
   z.object({ do: z.literal("tick") }),
+  z.object({ do: z.literal("howtos"), want: z.boolean(), knows: z.array(howtoKey).max(20) }),
 ]);
 
 export const CreateSchema = z.object({ game: gameId.optional() });
@@ -118,6 +119,8 @@ export const JoinSchema = z.object({
   takeOver: z.boolean().optional(),
   /** New here, and wants to be remembered by the house. */
   keep: z.boolean().optional(),
+  /** Made up by the phone, the same for every try. If an answer got lost, the next try finds the seat it made. */
+  attempt: z.string().regex(/^[a-z0-9]{16,40}$/).optional(),
 });
 
 /**
@@ -127,7 +130,7 @@ export const JoinSchema = z.object({
  */
 export const ActBodySchema = z.union([
   z.object({ action: ActionSchema }),
-  z.object({ hub: HubActionSchema }),
+  z.object({ hub: HubActionSchema, at: z.number().int().min(0).max(1_000_000).optional(), tag: z.string().max(24).optional() }),
   z.object({ move: z.unknown(), step: stepLabel, tag: z.string().max(24).optional() }).refine((b) => b.move !== undefined),
 ]);
 
@@ -141,4 +144,6 @@ export const HouseSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("add"), name: personName, avatar }),
   z.object({ do: z.literal("edit"), id: profileId, name: personName, avatar }),
   z.object({ do: z.literal("remove"), id: profileId }),
+  z.object({ do: z.literal("pass"), pass: passphrase }),
+  z.object({ do: z.literal("erase"), pass: passphrase }),
 ]);
