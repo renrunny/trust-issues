@@ -109,7 +109,7 @@ The host can switch it off. The last game is then a Fib at one step more than th
 
 **Reactions.** Six buttons under every moment that asks nothing of a phone. They pop up on the TV next to whoever sent them, at most three in three seconds per phone. They never touch a score.
 
-**The time of year.** Packs can belong to a season. From 1 to 28 December, over New Year and in the second half of October, a few of their questions are mixed into the show. The host can switch that off too.
+**The time of year.** Packs can belong to a season. From 1 to 28 December, over New Year and in the second half of October, about half of the questions come from there, as long as there are new ones. The host can switch that off too.
 
 **The running order** is drawn fresh for every show from the games that are switched on. Every game gets a turn before any comes round again, the same game never runs twice in a row, the first is quick to grasp, and the Dilemma and the vault wait for act two, when there is something to lose. The one exception is a show with room for a single game before the finale, which is a short one at three or more rounds in a row. There any game may open, or most of them would never get a turn.
 
