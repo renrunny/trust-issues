@@ -159,6 +159,9 @@ function ThirtyOne({ view, table }: Props) {
 /* The end                                                             */
 /* ------------------------------------------------------------------ */
 
+/** 93.5 to "93½", because three of a kind counts 30½. */
+const half = (n: number): string => (n % 1 ? `${Math.floor(n)}½` : String(n));
+
 function Finale({ view, table }: Props) {
   const places = [...table.results!.places].sort((a, b) => a.place - b.place);
   const best = places.filter((p) => p.place === 1);
@@ -195,7 +198,7 @@ function Finale({ view, table }: Props) {
                   <td>
                     <Lives left={lives} of={view.maxLives} className="text-[2.4rem]" />
                   </td>
-                  <td>{total}</td>
+                  <td>{half(total)}</td>
                 </tr>
               );
             })}
@@ -230,7 +233,7 @@ export function ThirtyOneTv({ view, table }: Props) {
   };
 
   return (
-    <div className="t31" data-knock={phase === "knock" ? "" : undefined} data-tense={knock ? "" : undefined} data-n={n}>
+    <div className="t31" data-phase={phase} data-crowd={n > 6 ? "2" : n > 4 ? "1" : undefined} style={{ "--ring": `${up}s`, "--puff": `${up + 0.7}s` } as CSSProperties}>
       <Stage
         table={table}
         news={view.news}
@@ -268,9 +271,7 @@ export function ThirtyOneTv({ view, table }: Props) {
             };
           }}
         >
-          <div className="t31-middle" style={{ "--puff": `${up + 0.7}s`, "--ring": `${up}s` } as CSSProperties}>
-            <Piles view={view} table={table} small={!!summary} />
-          </div>
+          <Piles view={view} table={table} small={!!summary} />
           {phase === "knock" && <Knocking seat={ids.indexOf(knock!.who)} seats={n} />}
         </RoundTable>
         {cheer > 0 && beat === 0 && <ThirtyOne view={view} table={table} />}

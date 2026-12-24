@@ -99,6 +99,7 @@ describe("what dice are worth", () => {
     expect(say("6666")).toBe("four sixes");
     expect(say("123456")).toBe("a straight");
     expect(say("226655")).toBe("three pairs");
+    expect(say("262666")).toBe("four sixes and a pair");
   });
 });
 
@@ -243,7 +244,7 @@ describe("a turn", () => {
     const pairs = throws(sit(), "224466");
     expect(refused(pairs, "p1", keep([0, 1]))).toBe("Twos only count here as part of three pairs. Take all six dice for that.");
     const both = throws(sit(), "444422");
-    expect(refused(both, "p1", keep([4, 5]))).toContain("part of three pairs");
+    expect(refused(both, "p1", keep([4, 5]))).toContain("part of four fours and a pair");
     // Four fours count on their own, so two of them are simply too few.
     expect(refused(both, "p1", keep([0, 1]))).toBe("Fours only score when you take three or more. Take them all, or leave them.");
     // Later in a turn there are no six dice left to make anything with.

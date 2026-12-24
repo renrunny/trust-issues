@@ -3,10 +3,12 @@
 import { describe, expect, it } from "vitest";
 import { cardName, pack, rankOf, shuffled, SUITS, suitOf, without, type Card, type Suit } from "@/cards/cards";
 import { chooseMove } from "@/games/crazy-eights/bot";
-import { pointsIn, pointsOf, OUT_SECONDS, SETTLED_SECONDS, SHOW_SECONDS, SLIP_SECONDS } from "@/games/crazy-eights/engine";
+import { ADDED_SECONDS, OUT_SECONDS, PICK_SECONDS, ROUNDS_CAP, SETTLED_SECONDS, SHOW_SECONDS, SLIP_SECONDS } from "@/games/crazy-eights/engine";
 import meta from "@/games/crazy-eights/meta";
 import rules, { type Move, type State, type View } from "@/games/crazy-eights/rules";
-import { pickOne, seededRng, type Rng } from "@/game/rng";
+import { CLASSIC, drawOffer, HOUSE_RULES, houseRule, type RuleId } from "@/games/crazy-eights/rules-list";
+import { pointsIn, pointsOf } from "@/games/crazy-eights/state";
+import { pickOne, seededRng, shuffle, type Rng } from "@/game/rng";
 import type { Options, PlayerId } from "@/hub/contract";
 import { moveAt } from "@/hub/table";
 import { TestTable, type AnyRules } from "../hub/harness";
@@ -15,10 +17,13 @@ import { TestTable, type AnyRules } from "../hub/harness";
 /* Setting up                                                          */
 /* ------------------------------------------------------------------ */
 
+const ALL_RULES = HOUSE_RULES.map((r) => r.id);
+
 const stateOf = (t: TestTable): State => t.table.state as State;
 const viewOf = (t: TestTable, me: PlayerId | null): View => t.view(me).view as View;
 const mineOf = (t: TestTable, me: PlayerId) => viewOf(t, me).mine!;
 const newest = (t: TestTable): string => stateOf(t).news.at(-1)!.text;
+const waiting = (t: TestTable): PlayerId[] => rules.waiting(stateOf(t));
 const sit = (people: number, opts: { bots?: number; seed?: number; options?: Options; gameNo?: number } = {}): TestTable =>
   new TestTable(meta, rules as AnyRules, { people, bots: 0, ...opts });
 
@@ -31,6 +36,8 @@ interface Position {
   next?: Card[];
   /** The whole stock is just `next`. */
   only?: boolean;
+  /** The house rules in force. None, unless given. */
+  rules?: readonly RuleId[];
   change?: Partial<State>;
   options?: Options;
   bots?: number;
@@ -38,14 +45,22 @@ interface Position {
 }
 
 /** A table with exactly these hands. It is p1's turn, and p2 comes next. */
-function position(hands: string[], { top, under = [], next = [], only, change, options, bots = 0, seed }: Position): TestTable {
+function position(hands: string[], { top, under = [], next = [], only, rules = [], change, options, bots = 0, seed }: Position): TestTable {
   const t = sit(hands.length - bots, { bots, options, seed });
   const s = stateOf(t);
   const held = hands.map((h) => h.split(" "));
   const used = [...held.flat(), top, ...under, ...next];
   const rest = only ? [] : without(pack({ packs: hands.length >= 6 ? 2 : 1 }), used);
   s.order.forEach((id, i) => (s.hands[id] = held[i]));
+  s.rules = rules.map((id) => ({ id, by: null }));
   Object.assign(s, { turn: "p1", pile: [...under, top], suit: suitOf(top), stock: [...rest, ...[...next].reverse()], ...change });
+  return t;
+}
+
+/** One hand with house rules that would take a whole evening to collect. */
+function grown(people: number, seed: number, ids: readonly RuleId[], options: Options = {}): TestTable {
+  const t = sit(people, { seed, gameNo: seed, options: { hands: 1, ...options } });
+  stateOf(t).rules = ids.map((id) => ({ id, by: null }));
   return t;
 }
 
@@ -63,6 +78,9 @@ const DRAW: Move = { type: "draw" };
 const PASS: Move = { type: "pass" };
 const SHOUT: Move = { type: "shout" };
 const grab = (target: PlayerId): Move => ({ type: "catch", target });
+const choose = (player: PlayerId | null, shout?: boolean): Move => ({ type: "choose", player, ...(shout ? { shout } : {}) });
+const give = (card: Card, shout?: boolean): Move => ({ type: "give", card, ...(shout ? { shout } : {}) });
+const add = (rule: RuleId): Move => ({ type: "rule", rule });
 
 /* ------------------------------------------------------------------ */
 /* Dealing                                                             */
@@ -90,8 +108,19 @@ describe("dealing", () => {
 
   it("turns up an ordinary card to begin with", () => {
     for (let seed = 1; seed <= 200; seed++) {
-      expect("8 2 Q A").not.toContain(rankOf(stateOf(sit(4, { seed })).pile[0]));
-      expect(rankOf(stateOf(sit(4, { seed, options: { tricks: false } })).pile[0])).not.toBe("8");
+      expect("8 2 Q A").not.toContain(rankOf(stateOf(sit(4, { seed, options: { house: "classic" } })).pile[0]));
+      expect(rankOf(stateOf(sit(4, { seed })).pile[0])).not.toBe("8");
+      expect(rankOf(stateOf(sit(4, { seed, options: { house: "plain" } })).pile[0])).not.toBe("8");
+    }
+  });
+
+  it("doesn't turn up a card with a new rule either", () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      // Everything but the twos and the aces does something.
+      const t = position(["4S", "3S 5C", "6C 7C"], { top: "9S", seed, options: { house: "classic" }, rules: ALL_RULES.filter((id) => id !== "twos" && id !== "aces") });
+      t.move("p1", lay("4S"));
+      while (stateOf(t).round === 1) t.pass();
+      expect("2 A").toContain(rankOf(stateOf(t).pile[0]));
     }
   });
 
@@ -109,8 +138,8 @@ describe("dealing", () => {
       }
       if (!t.answer()) t.pass();
     }
-    expect(dealers).toEqual(["p2", "p3", "p1"]);
-    expect(starts).toEqual(["p3", "p1", "p2"]);
+    expect(dealers).toEqual(["p2", "p3", "p1", "p2"]);
+    expect(starts).toEqual(["p3", "p1", "p2", "p3"]);
   });
 });
 
@@ -197,15 +226,15 @@ describe("drawing", () => {
     expect(mineOf(t, "p1")).toMatchObject({ hand: ["4H", "KD", "5D"], fresh: ["5D"] });
     expect(newest(t)).toBe("{p1} draws a card and passes.");
     // The turn has gone, so the phone says why, and nobody else is told which card it was.
-    expect(mineOf(t, "p1").hint).toBe("You drew the five of diamonds and couldn't play it. {p2} is choosing.");
-    expect(mineOf(t, "p3").hint).toBe("{p2} is choosing.");
+    expect(mineOf(t, "p1")).toMatchObject({ got: "You drew the five of diamonds and couldn't play it.", hint: "{p2} is choosing." });
+    expect(mineOf(t, "p3")).toMatchObject({ got: null, hint: "{p2} is choosing." });
   });
 
   it("lets a card that fits be played at once, but no other", () => {
     const t = position(["KD 4S 2H", "3C 4C", "6C 7C"], { top: "9S", next: ["5S"] });
     t.move("p1", DRAW);
     expect(stateOf(t).turn).toBe("p1");
-    expect(mineOf(t, "p1")).toMatchObject({ drawn: "5S", play: ["5S"], draw: 0, pass: true, why: "You have drawn, so you can only play the new card now." });
+    expect(mineOf(t, "p1")).toMatchObject({ drawn: "5S", play: ["5S"], draw: 0, pass: true, got: "You drew the five of spades.", why: "You have drawn, so you can only play the new card now." });
     expect(refused(t, "p1", lay("4S"))).toBe("You have drawn, so you can only play the new card now.");
     expect(refused(t, "p1", DRAW)).toBe("You have drawn already. Play the new card, or pass.");
     t.move("p1", lay("5S"));
@@ -218,7 +247,7 @@ describe("drawing", () => {
     t.move("p1", PASS);
     expect(stateOf(t)).toMatchObject({ turn: "p2", drawn: null });
     expect(stateOf(t).hands.p1).toEqual(["KD", "4H", "5S"]);
-    expect(mineOf(t, "p1")).toMatchObject({ fresh: [], hint: "{p2} is choosing." });
+    expect(mineOf(t, "p1")).toMatchObject({ fresh: [], got: null, hint: "{p2} is choosing." });
   });
 
   it("shuffles the discards when the stock is used up, and leaves the top card and its suit", () => {
@@ -231,7 +260,7 @@ describe("drawing", () => {
     expect(s.suit).toBe("S");
     expect([...s.stock, ...s.hands.p1].sort()).toEqual(["4H", "5C", "6D", "7D", "KD"]);
     expect(newest(t)).toContain("The stock ran out, so the discards go round again.");
-    expect(viewOf(t, null).last).toMatchObject({ kind: "draw", who: "p1", cards: 1, shuffled: true });
+    expect(viewOf(t, null).last).toMatchObject({ kind: "draw", who: "p1", moved: [{ from: "stock", to: "p1", cards: 1 }], shuffled: true });
   });
 
   it("means passing when there is nothing left to draw", () => {
@@ -248,12 +277,12 @@ describe("drawing", () => {
 });
 
 /* ------------------------------------------------------------------ */
-/* Trick cards                                                         */
+/* Twos, queens and aces                                               */
 /* ------------------------------------------------------------------ */
 
-describe("trick cards", () => {
+describe("the usual house rules", () => {
   it("two: the next player takes two and loses the turn", () => {
-    const t = position(["2S 4H KD", "3S 8C TS", "6C 7C"], { top: "9S", next: ["5S", "5D", "5H"] });
+    const t = position(["2S 4H KD", "3S 8C TS", "6C 7C"], { rules: CLASSIC, top: "9S", next: ["5S", "5D", "5H"] });
     t.move("p1", lay("2S"));
     expect(viewOf(t, "p2")).toMatchObject({ pending: 2, wanted: "a two", turn: "p2" });
     // Neither the right suit nor an eight helps.
@@ -270,7 +299,7 @@ describe("trick cards", () => {
   });
 
   it("two on two: four, then six, for whoever has none", () => {
-    const t = position(["2S 4H KD", "2H 8C TS", "2C 7C 6C"], { top: "9S" });
+    const t = position(["2S 4H KD", "2H 8C TS", "2C 7C 6C"], { rules: CLASSIC, top: "9S" });
     t.move("p1", lay("2S"));
     expect(mineOf(t, "p2")).toMatchObject({ play: ["2H"], draw: 2, hint: "Answer with a two, or take 2 cards." });
     t.move("p2", lay("2H"));
@@ -283,7 +312,7 @@ describe("trick cards", () => {
   });
 
   it("two: may be taken even with a two in the hand", () => {
-    const t = position(["2S 4H KD", "2H 8C TS", "2C 7C 6C"], { top: "9S" });
+    const t = position(["2S 4H KD", "2H 8C TS", "2C 7C 6C"], { rules: CLASSIC, top: "9S" });
     t.move("p1", lay("2S"));
     t.move("p2", DRAW);
     expect(stateOf(t).hands.p2).toHaveLength(5);
@@ -291,7 +320,7 @@ describe("trick cards", () => {
   });
 
   it("two: takes as many as there are, shuffling on the way", () => {
-    const t = position(["2S 4H KD", "2H 8C TS", "7C 6C"], { top: "9S", under: ["5C"], next: ["3D"], only: true });
+    const t = position(["2S 4H KD", "2H 8C TS", "7C 6C"], { rules: CLASSIC, top: "9S", under: ["5C"], next: ["3D"], only: true });
     t.move("p1", lay("2S"));
     t.move("p2", lay("2H"));
     // Four are due, and there are four: one in the stock, three under the top card.
@@ -301,11 +330,12 @@ describe("trick cards", () => {
     // The one card that was still in the stock came first.
     expect(stateOf(t).hands.p3[2]).toBe("3D");
     expect(newest(t)).toBe("{p3} takes 4 cards and loses the turn. The stock ran out, so the discards go round again.");
-    expect(mineOf(t, "p3").hint).toBe("You had to take 4 cards. {p1} is choosing.");
+    expect(mineOf(t, "p3")).toMatchObject({ got: "You had to take 4 cards.", hint: "{p1} is choosing." });
+    expect(viewOf(t, null).last).toMatchObject({ kind: "draw", moved: [{ from: "stock", to: "p3", cards: 4 }], shuffled: true });
   });
 
   it("two: with nothing left to take, whoever has no two passes and it is over", () => {
-    const t = position(["KD 3H", "3S 9C TS", "2C 7C"], { top: "2S", only: true, change: { pending: 2 } });
+    const t = position(["KD 3H", "3S 9C TS", "2C 7C"], { rules: CLASSIC, top: "2S", only: true, change: { pending: 2 } });
     expect(mineOf(t, "p1")).toMatchObject({ play: [], draw: 0, pass: true, why: "Only a two gets you out of this. Otherwise you have to pass." });
     t.move("p1", PASS);
     expect(stateOf(t)).toMatchObject({ turn: "p2", pending: 0 });
@@ -313,7 +343,7 @@ describe("trick cards", () => {
   });
 
   it("queen: skips the next player", () => {
-    const t = position(["QS 4H KD", "2H 8C TS", "2C 7C 6C"], { top: "9S" });
+    const t = position(["QS 4H KD", "2H 8C TS", "2C 7C 6C"], { rules: CLASSIC, top: "9S" });
     t.move("p1", lay("QS"));
     expect(stateOf(t).turn).toBe("p3");
     expect(newest(t)).toBe("{p1} plays the queen of spades. {p2} is skipped.");
@@ -321,7 +351,7 @@ describe("trick cards", () => {
   });
 
   it("ace: turns the direction round", () => {
-    const t = position(["AS 4H KD", "2H 8C TS", "2C 7C 6C", "QS AD 9H"], { top: "9S" });
+    const t = position(["AS 4H KD", "2H 8C TS", "2C 7C 6C", "QS AD 9H"], { rules: CLASSIC, top: "9S" });
     expect(viewOf(t, null)).toMatchObject({ direction: 1, next: "p2" });
     t.move("p1", lay("AS"));
     expect(viewOf(t, null)).toMatchObject({ turn: "p4", direction: -1, next: "p3" });
@@ -333,27 +363,32 @@ describe("trick cards", () => {
   });
 
   it("ace: turns it back again, and twos follow it", () => {
-    const t = position(["AS 4H KD", "2S 8C TS", "AD 7C 6C"], { top: "9S" });
+    const t = position(["AS 4H KD", "2S 8C TS", "AD 7C 6C"], { rules: CLASSIC, top: "9S" });
     t.move("p1", lay("AS"));
     t.move("p3", lay("AD"));
     expect(stateOf(t)).toMatchObject({ turn: "p1", direction: 1 });
-    const back = position(["2S 4H KD", "3C 8C TS", "4C 7C 6C"], { top: "9S", change: { direction: -1 } });
+    const back = position(["2S 4H KD", "3C 8C TS", "4C 7C 6C"], { rules: CLASSIC, top: "9S", change: { direction: -1 } });
     back.move("p1", lay("2S"));
     expect(stateOf(back).turn).toBe("p3");
   });
 
   it.each(["QS", "AS"])("with two players %s means another turn", (card) => {
-    const t = position([`${card} 4H KD`, "2H 8C TS"], { top: "9S" });
+    const t = position([`${card} 4H KD`, "2H 8C TS"], { rules: CLASSIC, top: "9S" });
     t.move("p1", lay(card));
     expect(stateOf(t)).toMatchObject({ turn: "p1", direction: 1 });
     expect(newest(t)).toContain("{p2} is skipped and {p1} goes again.");
   });
 
-  it("can be switched off", () => {
+  it("come with the option, and can be switched off", () => {
+    const usual = viewOf(sit(3, { options: { house: "classic" } }), null);
+    expect(usual.rules.map((r) => [r.id, r.by])).toEqual([["twos", null], ["queens", null], ["aces", null]]);
+    expect(usual).toMatchObject({ grows: false, added: null, offer: null });
+    expect(viewOf(sit(3, { options: { house: "plain" } }), null)).toMatchObject({ rules: [], grows: false });
     for (const card of ["2S", "QS", "AS"]) {
-      const t = position([`${card} 4H KD`, "2H 8C TS", "2C 7C 6C"], { top: "9S", options: { tricks: false }, change: { tricks: false } });
+      const t = position([`${card} 4H KD`, "2H 8C TS", "2C 7C 6C"], { top: "9S" });
       t.move("p1", lay(card));
       expect(stateOf(t)).toMatchObject({ turn: "p2", pending: 0, direction: 1 });
+      expect(newest(t)).toBe(`{p1} plays the ${cardName(card)}.`);
     }
   });
 });
@@ -475,7 +510,7 @@ describe("last card", () => {
   });
 
   it("with two players: is open until the forgetful one plays again", () => {
-    const t = position(["QS KS", "3S 8C TS"], { top: "9S" });
+    const t = position(["QS KS", "3S 8C TS"], { rules: CLASSIC, top: "9S" });
     t.move("p1", lay("QS"));
     expect(stateOf(t)).toMatchObject({ turn: "p1", slip: "p1" });
     expect(mineOf(t, "p1").shout).toBe("late");
@@ -536,7 +571,7 @@ describe("scoring", () => {
     t.move("p1", lay("4S"));
     expect(viewOf(t, "p2")).toMatchObject({ phase: "out", winner: "p1", summary: null, turn: null, history: [] });
     expect(t.table.clock!.total).toBe(OUT_SECONDS * 1000);
-    expect(refused(t, "p2", lay("3S"))).toBe("This hand is over. The next one starts in a moment.");
+    expect(refused(t, "p2", lay("3S"))).toBe("This hand is over. The next one starts when there is a new rule.");
     t.pass();
     const v = viewOf(t, null);
     expect(t.table.clock!.total).toBe(SHOW_SECONDS * 1000);
@@ -548,6 +583,7 @@ describe("scoring", () => {
         { id: "p2", cards: ["TS", "3S", "8C"], points: 63 },
         { id: "p3", cards: ["AC", "7C", "KD", "QD"], points: 28 },
       ],
+      stopped: false,
       final: false,
     });
     expect(v.players.map((p) => [p.score, p.place])).toEqual([
@@ -559,13 +595,13 @@ describe("scoring", () => {
   });
 
   it("promises a next hand only when there is one", () => {
-    const t = position(["4S", "3S TS", "AC 7C"], { top: "9S", change: { round: 3 } });
+    const t = position(["4S", "3S TS", "AC 7C"], { top: "9S", change: { round: 4 } });
     t.move("p1", lay("4S"));
     expect(refused(t, "p2", lay("3S"))).toBe("This hand is over. It was the last one.");
   });
 
   it("ends the hand at once, even with a two", () => {
-    const t = position(["2S", "3S TS", "AC 7C"], { top: "9S" });
+    const t = position(["2S", "3S TS", "AC 7C"], { rules: CLASSIC, top: "9S" });
     t.move("p1", lay("2S"));
     expect(stateOf(t)).toMatchObject({ phase: "out", pending: 0 });
     expect(stateOf(t).hands.p2).toHaveLength(2);
@@ -573,7 +609,7 @@ describe("scoring", () => {
   });
 
   it("adds the hands up, and most points wins", () => {
-    const t = position(["4S", "3S 5C", "6C 7C"], { top: "9S", change: { round: 3, scores: { p1: 10, p2: 40, p3: 0 }, history: [{ winner: "p2", points: 40 }, { winner: "p1", points: 10 }] } });
+    const t = position(["4S", "3S 5C", "6C 7C"], { top: "9S", change: { round: 4, scores: { p1: 10, p2: 40, p3: 0 }, history: [{ winner: "p2", points: 40 }, { winner: "p1", points: 10 }] } });
     t.move("p1", lay("4S"));
     t.pass();
     expect(viewOf(t, null).summary).toMatchObject({ points: 21, final: true });
@@ -591,7 +627,7 @@ describe("scoring", () => {
   });
 
   it("shares the win when it is a tie", () => {
-    const t = position(["4S", "3S 5C", "6C 7C"], { top: "9S", change: { round: 3, scores: { p1: 0, p2: 21, p3: 0 } } });
+    const t = position(["4S", "3S 5C", "6C 7C"], { top: "9S", change: { round: 4, scores: { p1: 0, p2: 21, p3: 0 } } });
     t.move("p1", lay("4S"));
     t.pass();
     t.pass();
@@ -599,7 +635,7 @@ describe("scoring", () => {
     expect(t.table.results!.places.map((p) => p.place)).toEqual([1, 1, 3]);
   });
 
-  it.each([1, 3, 5])("plays %i hands when asked to", (hands) => {
+  it.each([1, 3, 4, 5])("plays %i hands when asked to", (hands) => {
     const t = sit(4, { options: { hands } }).play();
     const s = stateOf(t);
     expect(s.history).toHaveLength(hands);
@@ -843,8 +879,8 @@ describe("computer players", () => {
   it("stop somebody who is nearly out, and don't hand them the turn", () => {
     // The next player has one card: a queen skips them. The one before me has one: an ace would be a present.
     const said = { said: ["p2", "p3"] };
-    for (const m of many(position(["QS 3S 4S KD", "3C", "6C 7C TC"], { top: "9S", change: said }), 30)) expect(m).toMatchObject({ card: "QS" });
-    for (const m of many(position(["AS 3S 4S KD", "6C 7C TC", "3C"], { top: "9S", change: said }), 30)) expect(m).not.toMatchObject({ card: "AS" });
+    for (const m of many(position(["QS 3S 4S KD", "3C", "6C 7C TC"], { rules: CLASSIC, top: "9S", change: said }), 30)) expect(m).toMatchObject({ card: "QS" });
+    for (const m of many(position(["AS 3S 4S KD", "6C 7C TC", "3C"], { rules: CLASSIC, top: "9S", change: said }), 30)) expect(m).not.toMatchObject({ card: "AS" });
   });
 
   it("name the suit they hold most of", () => {
@@ -853,9 +889,9 @@ describe("computer players", () => {
   });
 
   it("answer a two with a two, and otherwise take the cards", () => {
-    const t = position(["2C 3S KD KH", "3C 4C 5C", "6C 7C TC"], { top: "2S", change: { pending: 2 } });
+    const t = position(["2C 3S KD KH", "3C 4C 5C", "6C 7C TC"], { rules: CLASSIC, top: "2S", change: { pending: 2 } });
     expect(ask(t)).toMatchObject({ type: "play", card: "2C" });
-    expect(ask(position(["8C 3S KD KH", "3C 4C 5C", "6C 7C TC"], { top: "2S", change: { pending: 2 } }))).toEqual(DRAW);
+    expect(ask(position(["8C 3S KD KH", "3C 4C 5C", "6C 7C TC"], { rules: CLASSIC, top: "2S", change: { pending: 2 } }))).toEqual(DRAW);
   });
 
   it("forget \"Last card!\" about one time in eight", () => {

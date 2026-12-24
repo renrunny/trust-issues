@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 import meta from "@/games/liars-dice/meta";
-import rules, { type Mine, type State, type View } from "@/games/liars-dice/rules";
+import rules, { type Mine, type Move, type State, type View } from "@/games/liars-dice/rules";
+import { pickOne, type Rng } from "@/game/rng";
 import type { Options, PlayerId } from "@/hub/contract";
 import { TestTable } from "../hub/harness";
 
@@ -792,6 +793,28 @@ describe("whole games", () => {
     expect(games).toBe(160);
     expect(returns).toBeGreaterThan(30);
   }, 60_000);
+
+  it("are nearly always won by a computer player who sits down with people who bid at random", () => {
+    const anyMove = (view: Mine, rng: Rng): Move => {
+      const bids = (view.raise?.faces ?? []).flatMap(({ face, from }) =>
+        from === null ? [] : Array.from({ length: view.raise!.max - from + 1 }, (_, i): Move => ({ type: "bid", count: from + i, face })),
+      );
+      return pickOne(view.canCall ? [...bids, { type: "liar" }] : bids, rng);
+    };
+    let won = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const t = new TestTable(meta, rules, { people: 4, bots: 0, seed, gameNo: seed });
+      while (!t.over) {
+        const { phase, turn } = state(t);
+        if (phase !== "bid") t.pass();
+        else if (turn === "p1") t.answer();
+        else t.move(turn, anyMove(mine(t, turn), t.rng));
+      }
+      if (t.table.results!.places[0].id === "p1") won++;
+    }
+    // Luck alone would be 15.
+    expect(won).toBeGreaterThan(48);
+  });
 
   it("never have a computer player make a silly move", () => {
     for (let seed = 1; seed <= 60; seed++) {

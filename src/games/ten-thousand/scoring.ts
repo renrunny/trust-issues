@@ -63,11 +63,15 @@ export function pointsForSame(face: number, n: number): number | null {
 function wholeRoll(same: readonly number[][], dice: number[]): Group | null {
   if (dice.length !== DICE) return null;
   if (same.every((d) => d.length === 1)) return { dice, points: STRAIGHT, label: "a straight" };
-  if (same.every((d) => d.length % 2 === 0)) return { dice, points: THREE_PAIRS, label: "three pairs" };
+  if (same.every((d) => d.length % 2 === 0)) {
+    // Nobody sees three pairs in 3-3-3-3-6-6, so it is called what it looks like.
+    const four = same.findIndex((d) => d.length === 4);
+    return { dice, points: THREE_PAIRS, label: four < 0 ? "three pairs" : `four ${faceName(FACES[four], true)} and a pair` };
+  }
   return null;
 }
 
-/** What all six dice make together, "a straight" or "three pairs", if they are loose and make one. */
+/** What all six dice make together, "a straight" for example. Null if they don't, or if they are not all here. */
 export function wholeOf(values: readonly (number | null)[], dice: readonly number[]): string | null {
   const same = FACES.map((face) => dice.filter((i) => values[i] === face));
   return wholeRoll(same, [...dice])?.label ?? null;

@@ -92,8 +92,8 @@ Our own cousin of Cheat, with the nerves of One More Door.
 - Everybody's trapdoor has six boards, one of them rotten. Each time you step on it one safe board is used up, so the
   chance of falling goes 1 in 6, 1 in 5, 1 in 4 and so on; the TV shows the number. Survive: 50 points for your nerves.
   Fall: minus 400, and you get a fresh set of six boards. You are never out of the game.
-- New cards for everybody after every call. Whoever stepped on the trapdoor starts the next round. 8 rounds by default
-  (or 5, or 12). Most points wins.
+- New cards for everybody after every call. Whoever stepped on the trapdoor starts the next round. 10 rounds by default
+  (or 6, or 15). Most points wins.
 
 ### President (3 to 8)
 - The whole pack is dealt. Lead any one card, pair, three or four of a kind. Each next player beats it with the same
@@ -124,9 +124,12 @@ Our own cousin of Cheat, with the nerves of One More Door.
 ### Oh Heck (3 to 7)
 - Hands get smaller: 7 cards, then 6, down to 1 (with 7 players: from 7 too). One card is turned up for trumps. Option
   "there and back": 1 up to 7 and down again. Option "quick": 5 down to 1.
-- Everybody bids how many tricks they'll take, the dealer last. The dealer may not make the bids add up to the number of
-  tricks, so somebody is always going to be wrong.
+- Everybody says how many tricks they'll take. By default all at once: secretly, then turned over together. Option "in
+  turn": the dealer says it last and may not make the bids add up to the number of tricks, so somebody is always going to
+  be wrong.
 - Exactly right: 10 plus your tricks. Anything else: nothing.
+- Grudge bets (option, default on): with your bid you may name one rival who you think will miss. 5 points if they do, 5
+  off if they get it exactly right. Nobody finds out before the hand is over.
 
 ### Go Fish (2 to 6), 5 and up
 - 7 cards each with 2 or 3 players, 5 with more. Ask one person for a rank you hold. They hand over all of theirs, and
