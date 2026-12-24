@@ -44,6 +44,28 @@ export function tokenFrom(request: Request): string | null {
   return token;
 }
 
+/** Cookie holding a browser's sign-in to a house. Not readable by scripts. */
+export const HOUSE_COOKIE = "hub_house";
+
+export function cookieFrom(request: Request): string | null {
+  for (const part of (request.headers.get("cookie") ?? "").split(";")) {
+    const at = part.indexOf("=");
+    if (part.slice(0, at).trim() !== HOUSE_COOKIE) continue;
+    const token = part.slice(at + 1).trim();
+    return /^[A-Za-z0-9_-]{16,128}$/.test(token) ? token : null;
+  }
+  return null;
+}
+
+/** Sets or clears the sign-in on a response. Null leaves it alone. */
+export function withCookie(response: Response, cookie: { token: string; maxAge: number } | { token: null } | null): Response {
+  if (!cookie) return response;
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  const value = cookie.token === null ? "; Max-Age=0" : `; Max-Age=${cookie.maxAge}`;
+  response.headers.append("Set-Cookie", `${HOUSE_COOKIE}=${cookie.token ?? ""}; Path=/; HttpOnly; SameSite=Lax${secure}${value}`);
+  return response;
+}
+
 export function whoFrom(request: Request): string | null {
   const who = request.headers.get(WHO_HEADER);
   if (!who) return null;

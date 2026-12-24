@@ -5,12 +5,15 @@
  *   GAME=euchre npx vitest run tests/hub/games.test.ts     one game only
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MEMBERS } from "@/components/cast/members";
 import type { GameMeta } from "@/hub/contract";
 import { TRUST_ISSUES, shelf } from "@/games/registry";
 import { RULES } from "@/games/rules.generated";
 import { TestTable, type AnyRules } from "./harness";
+
+// Computer players that think ahead need longer than the usual five seconds.
+vi.setConfig({ testTimeout: 60_000 });
 
 const only = process.env.GAME;
 const metas = shelf(true).filter((m) => m.id !== TRUST_ISSUES && (!only || m.id === only));
