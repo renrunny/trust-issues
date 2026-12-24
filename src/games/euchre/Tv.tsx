@@ -464,31 +464,37 @@ function honours(view: View, names: string[]): { title: string; line: string }[]
   return out.slice(0, 3);
 }
 
+function Champion({ seat, person, won = false }: { seat: Seat; person: SeatView; won?: boolean }) {
+  return (
+    <div className={cx("flex flex-col items-center", !won && "opacity-85")}>
+      <Character index={person.avatar} mood={won ? "win" : "sad"} crowned={won} style={{ fontSize: won ? "13rem" : "7rem" }} />
+      <p className="eu-name" data-team={teamOf(seat)} style={{ margin: "0.2rem 0 0", ...(won ? {} : { fontSize: "1.4rem" }) }}>
+        <span className="truncate">{person.name}</span>
+      </p>
+    </div>
+  );
+}
+
 function Ending({ view, table, names }: TvProps<View> & { names: string[] }) {
   const won = view.winner ?? 0;
   const pair = [won, won + 2] as Seat[];
   const others = [1 - won, 3 - won] as Seat[];
-  const title = `${names[pair[0]]} and ${names[pair[1]]} win`;
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-[1.1rem] text-center">
       {!table.calm && <Confetti />}
-      <div className="flex items-end justify-center gap-[3rem]">
+      {/* The bar underneath says in words who won, so up here it is faces, names and the score. */}
+      <div className="flex items-end justify-center gap-[3.4rem]">
         {pair.map((s) => (
-          <Character key={s} index={table.seats[s].avatar} mood="win" crowned style={{ fontSize: "12.5rem" }} />
+          <Champion key={s} seat={s} person={table.seats[s]} won />
         ))}
-        <div className="flex gap-[1rem] opacity-80">
-          {others.map((s) => (
-            <Character key={s} index={table.seats[s].avatar} mood="sad" style={{ fontSize: "6.4rem" }} />
-          ))}
-        </div>
+        {others.map((s) => (
+          <Champion key={s} seat={s} person={table.seats[s]} />
+        ))}
       </div>
-      <h2 className="font-display font-extrabold whitespace-nowrap" style={{ fontSize: `${Math.min(4.6, 134 / title.length)}rem` }}>
-        {title}
-      </h2>
-      <p className="font-display text-gold text-[3rem] font-extrabold">
+      <h2 className="font-display text-[4.8rem] leading-none font-extrabold">
         {view.score[won]} to {view.score[1 - won]}
-        {view.score[1 - won] === 0 && <span className="text-paper"> · a skunk</span>}
-      </p>
+        {view.score[1 - won] === 0 && <span className="text-gold">, a skunk</span>}
+      </h2>
       <Hands hands={view.history} />
       <ul className="flex max-w-[74rem] items-stretch justify-center gap-[1.2rem]">
         {honours(view, names).map((h) => (
