@@ -58,12 +58,12 @@ What to rely on:
 - **Running points.** Add `scores: (s) => ({ p1: 12, ... })` and the hub shows them under each name on the TV and at the top of each phone. Leave out anything that is still a secret.
 - **`timeout()` must always make progress.** Skip calls it too. Calling it again and again has to end the game, even if no phone ever answers.
 - **Seats.** `table.seats` is everyone playing, in seat order, with `name`, `avatar`, `bot`, `connected` and `gone`. It is fixed for the game. Don't copy names into your state. Team games set `meta.teams`; seat 0 is on the first team, seat 1 on the second, and so on round the table, and the hub lets the host swap seats before starting.
-- **Computer players.** Set `players.fillTo` and empty seats are filled up to that number. You never schedule them: whenever `waiting()` includes one, the hub calls your `bot()` after a human-looking pause and plays the move through `move()`. The same `bot()` stands in for someone who left or whose phone has been asleep for 20 seconds on their turn. Set `standIn: false` where that would be wrong (written answers, say).
+- **Computer players.** Set `players.fillTo` and empty seats are filled up to that number. You never schedule them: whenever `waiting()` includes one, the hub calls your `bot()` after a human-looking pause and plays the move through `move()`. The same `bot()` stands in for someone who left or whose phone has been asleep for 20 seconds on their turn (7 seconds once the table knows it is asleep). Set `standIn: false` where that would be wrong (written answers, say).
 - **`bot()` sees only a view.** If it can't decide from the view, the view is missing something.
 - **Moves arrive clean.** The hub has checked the sender, the shape, the pause, the step and repeats. You check legality. A `refuse()` message is shown to the player, so write it to them.
 - **Chance.** `table.rng()` only. Helpers: `shuffle`, `pickOne`, `randInt` in `@/game/rng`.
 - **No repeats.** Draw questions in `start()` using `table.seen` (id to last played), and call `table.markSeen([...])` as each one goes up. Ids are per game, so they can't clash.
-- **House rule.** A phone that does nothing never comes out ahead for it.
+- **House rule.** A phone that does nothing never comes out ahead for it. A game that nobody made a single move in is worth no crowns, whatever `results()` says.
 
 ### The screens
 

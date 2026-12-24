@@ -118,7 +118,11 @@ function Tables({ records }: { records: Records }) {
     .map((id) => {
       const all = records.totals.filter((t) => t.gameId === id);
       const wins = Math.max(...all.map((t) => t.wins));
-      const best = all.reduce<{ who: string; best: number } | null>((top, t) => (t.best !== null && (!top || t.best > top.best) ? { who: t.profileId, best: t.best } : top), null);
+      const fewest = gameMeta(id)?.scoring === "low";
+      const best = all.reduce<{ who: string; best: number } | null>((top, t) => {
+        const score = fewest ? t.low : t.best;
+        return score !== null && (!top || (fewest ? score < top.best : score > top.best)) ? { who: t.profileId, best: score } : top;
+      }, null);
       const name = (pid: string) => records.people.find((p) => p.id === pid)?.name ?? "Somebody";
       return { id, title: gameMeta(id)?.title ?? id, champs: wins > 0 ? all.filter((t) => t.wins === wins).map((t) => name(t.profileId)) : [], wins, best: best ? `${fmt(best.best)} by ${name(best.who)}` : null };
     })

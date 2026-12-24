@@ -14,7 +14,7 @@
  *
  * Options
  *   --base     a running server to test (default: start one)
- *   --only     run a single scenario: family | auto | chosen | silent | full | wrong
+ *   --only     run a single scenario: night | house | family | auto | chosen | silent | full | wrong
  *   --shots    folder for screenshots taken along the way (default: none)
  *   --headed   show the browser windows
  */
@@ -231,6 +231,201 @@ async function shot(page: Page, dir: string | undefined, name: string): Promise<
 }
 
 /* ------------------------------------------------------------------ */
+/* The hub: a night of several games                                   */
+/* ------------------------------------------------------------------ */
+
+const stageOf = (page: Page, id: "tv" | "phone", stage: string, more = "") => page.locator(`[data-testid="${id}"][data-stage="${stage}"]${more}`).first().waitFor({ timeout: 15_000 });
+
+/** One room, three phones, several games: everybody joins once and stays. */
+async function night(browser: Browser, base: string, shots?: string): Promise<void> {
+  const api = new Client(base);
+  const tv = await openTv(browser, "tv:night", true);
+  await tv.page.goto(base, { waitUntil: "networkidle" });
+  await tv.page.getByTestId("host-create").click();
+  await tv.page.waitForURL(/\/host\/[A-Z]{4}/, { timeout: 15_000 });
+  const code = new URL(tv.page.url()).pathname.split("/").pop()!;
+  await stageOf(tv.page, "tv", "shelf");
+  await sleep(400);
+  if (await tv.page.getByTestId("ident").count()) await tv.page.keyboard.press("Space");
+  const host = { who: "host", token: (await tv.page.evaluate((c) => localStorage.getItem(`ti:host:${c}`), code)) ?? "" };
+
+  const phones: Screen[] = [];
+  const ids: string[] = [];
+  for (const [i, name] of ["Ana", "Bo", "Cy"].entries()) {
+    const phone = await openPhone(browser, `phone:night:${name}`);
+    ids.push(await joinOnPhone(phone.page, base, code, name, i ? "link" : "landing"));
+    phones.push(phone);
+  }
+  const [ana, bo] = phones;
+  const start = await api.room(code, host);
+  check("everybody is in, and the first one in is in charge", start.people.length === 3 && start.people.filter((p) => p.lead).map((p) => p.id).join() === ids[0]);
+
+  // A vote on a phone lands on the box on the TV.
+  await bo.page.getByTestId("box-trust-issues").click();
+  await bo.page.getByTestId("vote").click();
+  await tv.page.locator('[data-testid="box-trust-issues"][aria-label*="Wanted by Bo"]').waitFor({ timeout: 10_000 });
+  check("a vote on a phone shows up on the box on the TV", true);
+  await shot(tv.page, shots, "night-shelf");
+  await shot(bo.page, shots, "night-shelf-phone");
+
+  // The sample game is never on the live shelf, so this one is asked for directly.
+  const opened = await api.hub(code, { who: "host", token: host.token }, { do: "open", game: "lowball" });
+  check("a game's box opens for the whole room", opened.status === 200);
+  for (const p of phones) await stageOf(p.page, "phone", "box");
+  await shot(tv.page, shots, "night-box");
+  await shot(ana.page, shots, "night-box-phone");
+  check("only the one in charge can start it", (await ana.page.getByTestId("phone-start").count()) === 1 && (await bo.page.getByTestId("phone-start").count()) === 0);
+  await ana.page.getByTestId("phone-start").click();
+  for (const p of phones) await stageOf(p.page, "phone", "table");
+  await stageOf(tv.page, "tv", "table");
+
+  /** Everyone picks a number until the game is over; the one in charge skips past the reveals. */
+  const playOut = async () => {
+    for (let i = 0; i < 60; i++) {
+      if (await tv.page.locator('[data-testid="tv"][data-over]').count()) return true;
+      for (const [k, p] of phones.entries()) {
+        const choice = p.page.locator('[data-testid^="pick-"]:not([disabled])');
+        const n = await choice.count().catch(() => 0);
+        if (n) await choice.nth(Math.min(k, n - 1)).click({ timeout: 2000 }).catch(() => {});
+      }
+      await sleep(250);
+      if (!(await phones[0].page.locator('[data-testid^="pick-"]:not([disabled])').count())) await tv.page.keyboard.press("s");
+      await sleep(250);
+    }
+    return false;
+  };
+  await sleep(400);
+  await shot(tv.page, shots, "night-game");
+  await shot(ana.page, shots, "night-game-phone");
+  check("a whole game is played on the phones", await playOut());
+  for (const p of phones) await p.page.getByTestId("over").waitFor({ timeout: 10_000 });
+  const after = await api.room(code, host);
+  check("the winner gets crowns that count for the night", after.night.length === 1 && after.people.some((p) => p.crowns === 3));
+  await shot(tv.page, shots, "night-over");
+  await shot(bo.page, shots, "night-over-phone");
+
+  // Again, from the phone. Then a phone is refreshed and a pause and a stop come from the phone too.
+  await ana.page.getByTestId("phone-again").click();
+  await tv.page.locator('[data-testid="tv"][data-stage="table"]:not([data-over])').waitFor({ timeout: 10_000 });
+  await bo.page.reload({ waitUntil: "networkidle" });
+  await stageOf(bo.page, "phone", "table");
+  check("a refreshed phone is straight back in the game", (await phoneMe(bo.page)) === ids[1]);
+  await ana.page.getByTestId("phone-menu").click();
+  await ana.page.getByRole("button", { name: "Pause the game" }).click();
+  await tv.page.getByText("Paused").first().waitFor({ timeout: 10_000 });
+  check("whoever is in charge can pause from their phone", (await api.room(code, host)).table?.paused === true);
+  await ana.page.getByTestId("phone-menu").click();
+  await ana.page.getByRole("button", { name: "Stop this game" }).click();
+  await ana.page.getByRole("button", { name: "Yes, stop" }).click();
+  await stageOf(tv.page, "tv", "shelf");
+  const stopped = await api.room(code, host);
+  check("a stopped game counts for nobody", stopped.night.length === 1 && stopped.people.length === 3);
+
+  // The show, with the same people, and back.
+  await ana.page.getByTestId("box-trust-issues").click();
+  await ana.page.getByTestId("open-box").click();
+  await tv.page.getByTestId("host-start").waitFor({ timeout: 20_000 });
+  const lobby = await api.view(code, host);
+  check("Trust Issues opens with everyone already in it", lobby.stage === "lobby" && lobby.players.length === 3 && lobby.players.map((p) => p.name).join() === "Ana,Bo,Cy");
+  await shot(tv.page, shots, "night-show");
+  await tv.page.getByTestId("host-start").click();
+  await tv.page.waitForFunction(() => document.querySelector('[data-testid="tv"]')?.getAttribute("data-stage") !== "lobby", undefined, { timeout: 15_000 });
+  await tv.page.getByTestId("host-menu").click();
+  await tv.page.getByRole("button", { name: "End game" }).click();
+  await tv.page.getByTestId("menu-shelf").click();
+  await stageOf(tv.page, "tv", "shelf");
+  for (const p of phones) await stageOf(p.page, "phone", "shelf");
+  const back = await api.room(code, host);
+  check("and the show makes way for the shelf again, with the crowns still there", back.people.length === 3 && back.people.some((p) => p.crowns === 3));
+  for (const p of [...phones, tv]) await p.ctx.close();
+}
+
+/** Signing in as a family: faces to tap, and wins that last. */
+async function house(browser: Browser, base: string, shots?: string): Promise<void> {
+  const api = new Client(base);
+  const tv = await openTv(browser, "tv:house", true);
+  const name = `The Testers ${Date.now().toString(36)}`;
+  await tv.page.goto(base, { waitUntil: "networkidle" });
+  await tv.page.getByTestId("home-sign-in").click();
+  await tv.page.getByTestId("house-mode-create").click();
+  await tv.page.getByTestId("house-name").fill(name);
+  await tv.page.getByTestId("house-pass").fill("purple walrus");
+  await tv.page.getByTestId("house-submit").click();
+  await tv.page.getByTestId("home-house").waitFor({ timeout: 10_000 });
+  check("a family makes a house with a name and a passphrase", true);
+  await tv.page.getByTestId("host-create").click();
+  await tv.page.waitForURL(/\/host\/[A-Z]{4}/, { timeout: 15_000 });
+  const code = new URL(tv.page.url()).pathname.split("/").pop()!;
+  await stageOf(tv.page, "tv", "shelf");
+  const host = { who: "host", token: (await tv.page.evaluate((c) => localStorage.getItem(`ti:host:${c}`), code)) ?? "" };
+
+  // Nobody lives there yet, so the first two type their names. One of them wants to be remembered.
+  const ana = await openPhone(browser, "phone:house:Ana");
+  const anaId = await joinOnPhone(ana.page, base, code, "Ana", "link");
+  const bo = await openPhone(browser, "phone:house:Bo");
+  await bo.page.goto(`${base}/play/${code}`, { waitUntil: "networkidle" });
+  const face = bo.page.locator(".face", { hasText: "Ana" });
+  await face.waitFor({ timeout: 10_000 });
+  check("somebody who asked to be remembered is a face to tap", true);
+  await shot(bo.page, shots, "house-faces");
+  await bo.page.getByTestId("someone-else").click();
+  await bo.page.getByTestId("name-input").fill("Bo");
+  await bo.page.getByTestId("keep-switch").click();
+  await bo.page.getByTestId("join-submit").click();
+  await stageOf(bo.page, "phone", "shelf");
+
+  await api.hub(code, host, { do: "open", game: "lowball" });
+  await api.hub(code, host, { do: "start" });
+  await bo.page.getByTestId("pick-2").click();
+  for (let i = 0; i < 30; i++) {
+    const room = await api.room(code, host);
+    if (room.table?.results) break;
+    await api.hub(code, host, { do: "skip", step: room.table?.step ?? "" });
+  }
+  await bo.page.getByTestId("keep-wins").click();
+  const kept = await (async () => {
+    for (let i = 0; i < 20; i++) {
+      if ((await api.room(code, host)).people.every((p) => p.kept)) return true;
+      await sleep(250);
+    }
+    return false;
+  })();
+  check("a guest can keep their wins afterwards", kept);
+
+  // Another night, another room: the phone knows who it is, and a second phone has to be sure.
+  const tv2 = await tv.ctx.newPage();
+  watch(tv2, "tv:house:2");
+  await tv2.goto(base, { waitUntil: "networkidle" });
+  await tv2.getByTestId("host-create").click();
+  await tv2.waitForURL(/\/host\/[A-Z]{4}/, { timeout: 15_000 });
+  const second = new URL(tv2.url()).pathname.split("/").pop()!;
+  await ana.page.goto(`${base}/play/${second}`, { waitUntil: "networkidle" });
+  await ana.page.locator(".face", { hasText: "Ana" }).click();
+  await stageOf(ana.page, "phone", "shelf", ':not([data-me=""])');
+  check("next time, one tap and you're in", (await phoneMe(ana.page)) !== "" && anaId !== "");
+  const other = await openPhone(browser, "phone:house:other");
+  await other.page.goto(`${base}/play/${second}`, { waitUntil: "networkidle" });
+  await other.page.locator(".face", { hasText: "Ana" }).click();
+  await other.page.getByTestId("take-over").waitFor({ timeout: 10_000 });
+  check("nobody takes somebody else's seat by accident", true);
+
+  await tv2.goto(`${base}/house`, { waitUntil: "networkidle" });
+  await tv2.locator(".records").waitFor({ timeout: 10_000 });
+  const text = await tv2.locator("main").innerText();
+  check("the house page shows who lives there and what they won", /Ana/.test(text) && /Bo/.test(text) && /All-time standings/.test(text));
+  await shot(tv2, shots, "house-records");
+
+  const stranger = await openPhone(browser, "phone:stranger");
+  await stranger.page.goto(`${base}/house`, { waitUntil: "networkidle" });
+  await stranger.page.getByTestId("house-name").fill(name);
+  await stranger.page.getByTestId("house-pass").fill("wrong guess");
+  await stranger.page.getByTestId("house-submit").click();
+  await stranger.page.getByRole("alert").waitFor({ timeout: 10_000 });
+  check("a wrong passphrase gets nowhere", (await stranger.page.locator(".records").count()) === 0);
+  for (const s of [tv, ana, bo, other, stranger]) await s.ctx.close();
+}
+
+/* ------------------------------------------------------------------ */
 /* Scenario 1: a family game, entirely through the real screens        */
 /* ------------------------------------------------------------------ */
 
@@ -250,7 +445,7 @@ async function family(browser: Browser, base: string, shots?: string): Promise<v
   const shown = (await tv.page.getByTestId("room-code").innerText()).replace(/\s/g, "");
   check("the host creates a room from the home page", shown === code, `room ${code}`);
   const qr = await tv.page.locator(`[aria-label*="/play/${code}"]`).count();
-  check("the lobby shows a QR code for the join link", qr > 0);
+  check("the shelf shows a QR code for the join link", qr > 0);
 
   const names = ["Ethan", "Maya", "Grandma Jo", "ethan"];
   const phones: Screen[] = [];
@@ -261,6 +456,7 @@ async function family(browser: Browser, base: string, shots?: string): Promise<v
     phones.push(phone);
   }
   check("four phones join without accounts", new Set(ids).size === 4, ids.join(", "));
+  await tv.page.getByTestId("box-trust-issues").click();
   await tv.page.waitForFunction(() => document.querySelectorAll('[data-testid^="player-"]').length >= 4, undefined, { timeout: 15_000 });
   const lobbyText = await tv.page.locator("body").innerText();
   check("a duplicate name gets a number", /ethan 2/i.test(lobbyText), "second Ethan shown as \"ethan 2\"");
@@ -274,6 +470,7 @@ async function family(browser: Browser, base: string, shots?: string): Promise<v
     }
     return false;
   };
+  await phones[0].page.getByTestId("avatar-20").waitFor({ timeout: 15_000 });
   const cast = await phones[0].page.locator('[data-testid^="avatar-"]').count();
   await phones[0].page.getByTestId("avatar-20").click();
   const picked = await until(async () => (await avatarOf(ids[0])) === 20);
@@ -786,7 +983,7 @@ async function wrongTurns(browser: Browser, base: string, shots?: string): Promi
 async function startServer(port: number): Promise<{ base: string; stop: () => void }> {
   if (!existsSync(".next/BUILD_ID")) throw new Error("No production build found. Run `npm run build` first, or pass --base.");
   const child: ChildProcess = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], {
-    env: { ...process.env, TI_ALLOW_MEMORY_STORE: "1", SUPABASE_URL: "", SUPABASE_SECRET_KEY: "", NEXT_PUBLIC_SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "" },
+    env: { ...process.env, TI_ALLOW_MEMORY_STORE: "1", TI_ALLOW_DRAFTS: "1", SUPABASE_URL: "", SUPABASE_SECRET_KEY: "", NEXT_PUBLIC_SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let log = "";
@@ -812,6 +1009,8 @@ async function main() {
   const server = a.base ? { base: a.base.replace(/\/+$/, ""), stop: () => {} } : await startServer(Number(a.port ?? 3217));
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, headless: !a.headed, args: ["--no-sandbox"] });
   const scenarios: Record<string, [string, (b: Browser, base: string, shots?: string) => Promise<void>]> = {
+    night: ["A night of several games in one room", night],
+    house: ["Signing in as a family", house],
     family: ["A family game through the real screens", family],
     auto: ["The show runs itself", handsFree],
     chosen: ["A show put together by hand", chosen],

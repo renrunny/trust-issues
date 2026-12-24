@@ -99,7 +99,7 @@ export interface ResultRow {
 
 export interface HouseRecords {
   /** Per person and game. */
-  totals: { profileId: string; gameId: string; played: number; wins: number; crowns: number; best: number | null }[];
+  totals: { profileId: string; gameId: string; played: number; wins: number; crowns: number; /** Their highest and lowest score. */ best: number | null; low: number | null }[];
   /** The latest games, newest first. */
   recent: { gameId: string; at: number; headline: string; winners: string[] }[];
 }

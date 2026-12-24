@@ -64,16 +64,17 @@ export function WatchPhone({ meta, table, me }: { meta: GameMeta; table: TableVi
 export function OverPhone({ hub, room, table, me }: { hub: Hub; room: RoomView; table: TableView; me: PersonView }) {
   const entry = room.night[0];
   const mine = entry?.places.find((p) => p.id === me.id);
-  const first = mine?.place === 1;
+  const counted = entry?.places.some((p) => p.crowns > 0) ?? false;
+  const first = counted && mine?.place === 1;
   const [later, setLater] = useState(false);
-  const offer = room.house !== null && !me.kept && !later && mine !== undefined;
+  const offer = room.house !== null && !me.kept && !later && mine !== undefined && counted;
   return (
     <>
       <section className="flex flex-col items-center gap-2 pt-7 text-center" role="status" data-testid="over">
         <Character index={me.avatar} mood={first ? "win" : "idle"} crowned={first} className="animate-pop" style={{ fontSize: "7.5rem" }} />
-        <h1 className="font-display text-4xl font-extrabold">{!mine ? "That's a game" : first ? "You won!" : `You came ${ordinal(mine.place)}`}</h1>
+        <h1 className="font-display text-4xl font-extrabold">{!mine || !counted ? "That's a game" : first ? "You won!" : `You came ${ordinal(mine.place)}`}</h1>
         <p className="text-lg">{table.results?.headline}</p>
-        {mine && (
+        {mine && counted && (
           <p className="flex items-center gap-2 text-lg font-bold">
             <Crowns n={mine.crowns} className="text-2xl" /> for you. {me.crowns > mine.crowns && `${me.crowns} tonight.`}
           </p>
@@ -88,7 +89,7 @@ export function OverPhone({ hub, room, table, me }: { hub: Hub; room: RoomView; 
               <Avatar index={p.avatar} className="text-base" />
               <span className="min-w-0 flex-1 truncate font-bold">{p.name}</span>
               {p.score !== undefined && <span className="text-mute tabular">{p.score.toLocaleString("en-US")}</span>}
-              <Crowns n={p.crowns} />
+              {counted && <Crowns n={p.crowns} />}
             </li>
           ))}
         </ul>

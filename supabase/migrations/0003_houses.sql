@@ -72,6 +72,7 @@ alter table public.hub_sessions enable row level security;
 alter table public.hub_results enable row level security;
 alter table public.hub_places enable row level security;
 revoke all on table public.hub_houses, public.hub_profiles, public.hub_sessions, public.hub_results, public.hub_places from anon, authenticated;
+grant select, insert, update, delete on table public.hub_houses, public.hub_profiles, public.hub_sessions, public.hub_results, public.hub_places to service_role;
 
 create or replace function public.hub_house_create(p_id text, p_key text, p_name text, p_secret text)
 returns boolean
@@ -197,10 +198,10 @@ as $$
   select jsonb_build_object(
     'totals', coalesce((
       select jsonb_agg(jsonb_build_object(
-        'profileId', t.profile_id, 'gameId', t.game_id, 'played', t.played, 'wins', t.wins, 'crowns', t.crowns, 'best', t.best))
+        'profileId', t.profile_id, 'gameId', t.game_id, 'played', t.played, 'wins', t.wins, 'crowns', t.crowns, 'best', t.best, 'low', t.low))
       from (
         select pl.profile_id, r.game_id, count(*) as played, count(*) filter (where pl.place = 1) as wins,
-          sum(pl.crowns) as crowns, max(pl.score) as best
+          sum(pl.crowns) as crowns, max(pl.score) as best, min(pl.score) as low
         from public.hub_places pl
         join public.hub_results r on r.house_id = pl.house_id and r.night = pl.night and r.no = pl.no
         where pl.house_id = p_house and pl.profile_id is not null
