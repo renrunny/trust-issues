@@ -57,13 +57,14 @@ export function useClock(): TvClock {
   return useContext(ClockContext);
 }
 
-export function makeWho(players: readonly PublicPlayer[]): (id: PlayerId) => PublicPlayer {
+export function makeWho({ players, left }: Pick<ClientView, "players" | "left">): (id: PlayerId) => PublicPlayer {
   const byId = new Map(players.map((p) => [p.id, p]));
   return (id) =>
     byId.get(id) ?? {
       id,
       name: "Someone",
       avatar: 15,
+      ...left?.find((p) => p.id === id),
       score: 0,
       rank: 0,
       role: "player",

@@ -1206,6 +1206,8 @@ export interface ClientView {
   season?: SeasonId;
   settings: Settings;
   players: PublicPlayer[];
+  /** Those who went home during the show. What they did tonight may still come up. */
+  left?: { id: PlayerId; name: string; avatar: number }[];
   /** Position in the show, counting only games (not the standings breaks). */
   progress: {
     question: number;

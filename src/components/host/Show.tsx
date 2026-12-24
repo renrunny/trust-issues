@@ -157,7 +157,7 @@ export function Show({
   };
 
   const { serverNow } = room;
-  const tv = useMemo<TvValue>(() => ({ view, who: makeWho(view.players), calm, isHost, serverNow }), [view, calm, isHost, serverNow]);
+  const tv = useMemo<TvValue>(() => ({ view, who: makeWho(view), calm, isHost, serverNow }), [view, calm, isHost, serverNow]);
   const clock = useMemo<TvClock>(
     () => ({ seconds: countdown.seconds, ms: countdown.ms, paused: countdown.paused, total: stepSeconds(view) }),
     [countdown.seconds, countdown.ms, countdown.paused, view],

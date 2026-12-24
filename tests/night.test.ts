@@ -249,6 +249,9 @@ describe("people who come and go around the last act", () => {
     const before = reportFor(sim.state, "p4");
     sim.do(as("p2"), { type: "leave" });
     expect(reportFor(sim.state, "p4")).toEqual(before);
+    // The TV can still say who it is talking about.
+    expect(view(sim).players.map((p) => p.id)).not.toContain("p2");
+    expect(view(sim).left).toEqual([{ id: "p2", name: "P2", avatar: expect.any(Number) }]);
     expect(showResult(sim.state)!.players[0]).toMatchObject({ id: "p2", place: 1 });
     expect(sim.state.streaks).toEqual({ p2: 1 });
     // Two in a row counts up. Somebody else in between starts it again.

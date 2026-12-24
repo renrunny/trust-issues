@@ -362,6 +362,8 @@ export function buildView(
       secrets: s.stage === "lobby" ? toldFor(settings.ages, p.secrets).length : 0,
     }));
 
+  const left = inGame ? s.players.filter((p) => p.gone && p.role === "player").map(({ id, name, avatar }) => ({ id, name, avatar })) : [];
+
   // The fuse in Hot Goods runs on the ordinary clock, which nobody may see.
   const fuse = s.stage === "play" && s.round?.kind === "hot" && s.round.step === "hold";
 
@@ -397,6 +399,7 @@ export function buildView(
     ...(fuse ? { fuse: true } : {}),
     ...(s.hurry ? { waitingFor: stillWaiting(s) } : {}),
     ...(sealed ? { sealed: true } : {}),
+    ...(left.length ? { left } : {}),
     ...(season ? { season } : {}),
     ...(viewer.kind === "host" && s.cheers?.length ? { cheers: s.cheers.filter((c) => opts.now - c.at < CHEER_LIMIT.showMs) } : {}),
     settings,
