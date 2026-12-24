@@ -182,7 +182,7 @@ function promptFor(s: State, me: PlayerId | null): string {
       if (forced) return mine ? "Only one number is left for you." : `Only one number is left for ${who}.`;
       return mine ? "How many tricks will you win?" : `${who} is bidding.`;
     case "play":
-      if (forced) return mine ? "Your last card plays itself." : `${who} has one card left.`;
+      if (forced) return mine ? `Your ${game.sizeOf(s) === 1 ? "only" : "last"} card plays itself.` : `${who} has one card left.`;
       return mine ? playPrompt(s) : s.trick.length ? `${who} is next.` : `${who} leads.`;
     case "trick":
       return mine ? "The trick is yours." : `${who} takes the trick.`;

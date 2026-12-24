@@ -26,7 +26,7 @@ export const TRUMPS = { trumps: "S" } as const;
 const TRICK_POINTS = 10;
 const NIL_POINTS = 100;
 /** This many bags cost PENALTY. */
-export const BAG_LIMIT = 10;
+const BAG_LIMIT = 10;
 const PENALTY = 100;
 /** A side that falls this far has lost the match. */
 const FLOOR = -200;

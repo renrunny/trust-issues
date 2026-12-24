@@ -193,6 +193,12 @@ export function openBidding(s: State, table: Table): State {
 /* Bidding                                                             */
 /* ------------------------------------------------------------------ */
 
+/** "none", "3", "all 7" */
+function inWords(n: number, size: number): string {
+  if (n === 0) return "none";
+  return n === size && size > 2 ? `all ${n}` : `${n}`;
+}
+
 /** Whoever's turn it is says `n`, which has been checked. */
 export function bid(s: State, n: number, table: Table): State {
   const who = s.turn;
@@ -201,8 +207,7 @@ export function bid(s: State, n: number, table: Table): State {
     const other = n === 0 ? "One" : "None";
     tell(s, `${by(who)} has to say ${n === 0 ? "none" : "one"}. ${other} would have made it add up.`, { sound: "knock", who });
   } else {
-    const words = n === 0 ? "none" : n === size && size > 1 ? `all ${n}` : `${n}`;
-    tell(s, `${by(who)} says ${words}.`, { sound: "knock", who });
+    tell(s, `${by(who)} says ${inWords(n, size)}.`, { sound: "knock", who });
   }
   s.bids[who] = n;
   if (who !== s.dealer) return ask(s, "bid", nextSeat(s.order, who), table);
@@ -221,6 +226,7 @@ function playLine(s: State, card: Card): string {
   const who = by(s.turn);
   const name = cardName(card);
   const led = ledSuit(s.trick);
+  if (sizeOf(s) === 1) return `${who} turns over the ${name}.`;
   if (s.hands[s.turn].length === 1) return `${who} plays their last card, the ${name}.`;
   if (!led) return `${who} leads the ${name}.`;
   const trumping = suitOf(card) === trumpsOf(s) && led !== trumpsOf(s);

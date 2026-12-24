@@ -25,6 +25,8 @@ const LATER = 0.85;
 const SUIT_LED = 0.3;
 /** How likely a small trump is to find a trick for itself when the hand has only trumps. */
 const TRUMPS_IN = 0.6;
+/** What a bid that is one away from a likely number still counts for. */
+const NEARLY = 0.1;
 
 interface Rival {
   /** Cards in their hand. */
@@ -151,7 +153,10 @@ function chooseBid(view: View, me: PlayerId): number {
   const { hand, bids } = view.mine!;
   const leading = Object.values(view.players).every((p) => p.bid === null);
   const odds = outcomes(hand, leading, read(view, me));
-  return bestOf(bids!, (n) => odds[n] * pointsFor(n, n));
+  // Estimates are often one out, so a number is worth more next to a likely one. It also
+  // means that a dealer who can't say the obvious number says the one beside it.
+  const near = (n: number) => odds[n] + NEARLY * ((odds[n - 1] ?? 0) + (odds[n + 1] ?? 0));
+  return bestOf(bids!, (n) => near(n) * pointsFor(n, n));
 }
 
 function chooseCard(view: View, me: PlayerId): Card {

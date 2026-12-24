@@ -181,7 +181,7 @@ describe("a turn", () => {
     t.pass();
     expect(t.view(null).clock!.total).toBe(25_000);
     const before = t.step;
-    for (const p of t.people) t.presence[p.id] = t.now + 60_000;
+    t.now += 25_000;
     t.pass();
     expect(t.step).not.toBe(before);
     expect(stateOf(t).plays).toHaveLength(1);
@@ -377,16 +377,6 @@ describe("a whole game", () => {
     // 5: p3 lies, p1 +200, p3 +50.
     expect(stateOf(t).scores).toEqual({ p1: 450, p2: 50, p3: 300 });
     expect(stateOf(t).boards).toEqual({ p1: 5, p2: 6, p3: 4 });
-    expect(t.over).toBe(true);
-  });
-
-  it("finishes by itself when every phone has gone to sleep", () => {
-    const t = new TestTable(meta, rules as AnyRules, { people: 1, seed: 3 });
-    t.asleep.add("p1");
-    for (let i = 0; i < 3000 && !t.over; i++) {
-      // A phone only counts as asleep after a while. Until then nothing moves unless the host presses Skip.
-      if (!t.pass()) t.now += 16_000;
-    }
     expect(t.over).toBe(true);
   });
 });

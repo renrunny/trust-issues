@@ -7,7 +7,7 @@ const meta: GameMeta = {
   tagline: "Put cards face down and say what they are. Be believed.",
   kind: "cards",
   players: { min: 1, max: 8, best: 4, fillTo: 4 },
-  minutes: 12,
+  minutes: 15,
   ages: 7,
   options: [
     {

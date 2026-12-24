@@ -6,7 +6,6 @@ import { pointsFor, sizesFor } from "@/games/oh-heck/engine";
 import meta from "@/games/oh-heck/meta";
 import rules, { type State, type View } from "@/games/oh-heck/rules";
 import type { Options, PlayerId } from "@/hub/contract";
-import { CONNECTED_MS } from "@/hub/table";
 import { TestTable } from "../hub/harness";
 
 const PEOPLE = ["p1", "p2", "p3", "p4"];
@@ -274,6 +273,13 @@ describe("playing", () => {
     expect(lines(t).at(-1)).toBe("{p3} takes the trick. That is one too many.");
   });
 
+  it("has words of its own for a hand of one card", () => {
+    const t = say(position({ upcard: "9H", hands: [["AS"], ["KS"], ["2H"], ["7C"]] }), 1, 1, 0, 0);
+    expect(viewOf(t, "p1")).toMatchObject({ forced: true, prompt: "Your only card plays itself.", mine: { hand: ["AS"] } });
+    t.pass();
+    expect(lines(t).at(-1)).toBe("{p1} turns over the ace of spades.");
+  });
+
   it("doesn't mind if you tap your last card first", () => {
     const t = lay(say(position(TWO), 1, 0, 0, 0), "AS", "KS", "4S", "7C");
     t.pass();
@@ -296,12 +302,8 @@ describe("playing", () => {
     // p3 has the one they wanted. p1 wanted both, and there is only one left.
     expect(viewOf(t).players.p1).toMatchObject({ bid: 2, taken: 0, needs: 2, mark: "missed" });
     expect(viewOf(t).players.p3).toMatchObject({ bid: 1, taken: 1, needs: 0, mark: "exact" });
-    t.pass();
-    t.pass();
-    t.pass();
-    t.pass();
-    t.pass();
     // Then p3 leads the four of spades, and p1's ace takes it.
+    while (viewOf(t).tricks.length === 0 || viewOf(t).phase !== "trick") t.pass();
     expect(viewOf(t).winner).toBe("p1");
   });
 });
@@ -401,11 +403,13 @@ describe("time", () => {
 
   it("bids and plays something sensible for whoever is late", () => {
     const t = settle(table({ options: { clock: 25 }, seed: 6 }));
-    for (let i = 0; i < 4; i++) t.pass();
+    const start = t.now;
+    while (viewOf(t).phase === "bid") t.pass();
+    expect(t.now - start).toBe(4 * 25_000);
     expect(viewOf(t).phase).toBe("play");
     expect(viewOf(t).surplus).not.toBe(0);
-    t.pass();
-    expect(stateOf(t).trick).toHaveLength(1);
+    while (!stateOf(t).trick.length) t.pass();
+    expect(t.now - start).toBe(5 * 25_000);
   });
 
   it("starts a new step for every turn", () => {
@@ -416,10 +420,7 @@ describe("time", () => {
   it("finishes a match in which every phone has gone to sleep", () => {
     const t = new TestTable(meta, rules, { people: 2, bots: 2, seed: 4 });
     t.asleep.add("p1").add("p2");
-    for (let i = 0; i < 2000 && !t.over; i++) {
-      // Phones count as awake until they have been silent for a while, and until then nothing is due.
-      if (!t.pass()) t.now += CONNECTED_MS + 1;
-    }
+    for (let i = 0; i < 2000 && !t.over; i++) t.pass();
     expect(t.over).toBe(true);
   });
 });

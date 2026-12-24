@@ -39,14 +39,6 @@ function position(hands: Hands, change: Partial<State> = {}, options: Options = 
   return t;
 }
 
-/** Everybody bids in turn, starting to the left of the dealer. */
-function bidAll(t: TestTable, bids: Record<PlayerId, number>): void {
-  while (stateOf(t).phase === "bid") {
-    const me = stateOf(t).turn;
-    t.move(me, { type: "bid", tricks: bids[me] });
-  }
-}
-
 const play = (t: TestTable, me: PlayerId, card: Card) => t.move(me, { type: "play", card });
 const refused = (t: TestTable, me: PlayerId, move: unknown): string => {
   const res = t.move(me, move, { quiet: true });
@@ -79,7 +71,7 @@ describe("dealing and bidding", () => {
   it("takes bids in turn from the left of the dealer, and shows them to everybody", () => {
     const t = sit();
     t.pass();
-    expect(rules.waiting(t.table.state)).toEqual(["p2"]);
+    expect(rules.waiting(stateOf(t))).toEqual(["p2"]);
     expect(refused(t, "p3", { type: "bid", tricks: 3 })).toBe("Not yet. It's Bo's turn.");
     expect(refused(t, "p2", { type: "play", card: stateOf(t).hands.p2[0] })).toBe("First say how many tricks you'll win.");
     expect(refused(t, "p2", { type: "bid", tricks: 14 })).not.toBe("it was allowed");
@@ -169,7 +161,6 @@ describe("playing cards", () => {
   ])("gives the trick to %s", (_, trick, winner) => {
     const hands = Object.fromEntries(PLAYERS.map((id, i) => [id, `${trick[i]} ${["3C", "4C", "5C", "6C"][i]}`])) as Hands;
     const t = position(hands);
-    // p2 to p4 hold no hearts unless they play one.
     PLAYERS.forEach((id, i) => play(t, id, trick[i]));
     expect(viewOf(t).winning!.seat).toBe(winner);
     expect(viewOf(t).seats.find((s) => s.id === winner)!.won).toBe(stateOf(t).won[winner]);
@@ -181,7 +172,7 @@ describe("playing cards", () => {
     const t = position({ p1: "KH 2C", p2: "5H 9C", p3: "2H 3D", p4: "9H 8D" });
     for (const [id, card] of [["p1", "KH"], ["p2", "5H"], ["p3", "2H"], ["p4", "9H"]]) play(t, id, card);
     expect(t.table.clock!.total).toBe(2200);
-    expect(rules.waiting(t.table.state)).toEqual([]);
+    expect(rules.waiting(stateOf(t))).toEqual([]);
     expect(refused(t, "p1", { type: "play", card: "2C" })).toBe("One moment. Nobody plays just now.");
     t.pass();
     expect(viewOf(t)).toMatchObject({ phase: "last", trickNo: 13, turn: null });
@@ -323,7 +314,7 @@ describe("scoring", () => {
     t.pass();
     expect(t.table.results!.headline).toBe("Ana and Cy win, 80 to minus 80");
 
-    // 7 won against 5 bid: 52. The other way round: 50 and two nil points short of it.
+    // 70 before it and 8 bid and won: 150. Nothing before it, 5 bid and won, and a nil: 150.
     const level = nearlyOver({ bids: { p1: 5, p2: 5, p3: 3, p4: 0 }, won: { p1: 3, p2: 5, p3: 3, p4: 0 }, scores: [70, 0] }, { target: 1 });
     level.pass();
     expect(level.table.results!.headline).toBe("A tie at 150");
@@ -341,6 +332,12 @@ describe("scoring", () => {
 /* ------------------------------------------------------------------ */
 
 describe("time", () => {
+  /** Lets the clock run out while everybody is awake and nobody does anything. */
+  const runOut = (t: TestTable) => {
+    const step = t.step;
+    for (let i = 0; i < 5 && t.step === step; i++) t.pass();
+  };
+
   it("lets people think unless the host wants a clock", () => {
     const t = sit();
     t.pass();
@@ -354,12 +351,12 @@ describe("time", () => {
     expect(t.table.clock!.total).toBe(25_000);
     s.hands.p2 = cards("2S 3S 2H 3H 4H 5H 2C 3C 4C 5C 2D 3D 4D");
     expect(chooseMove(viewOf(t, "p2"), "p2")).toEqual({ type: "bid", tricks: 0 });
-    t.pass();
+    runOut(t);
     expect(viewOf(t).seats[1].bid).toBe(1);
     expect(viewOf(t).news.at(-1)!.text).toBe("The table bids 1 for {p2}");
-    for (let i = 0; i < 3; i++) t.pass();
+    for (let i = 0; i < 3; i++) runOut(t);
     expect(viewOf(t).phase).toBe("play");
-    t.pass();
+    runOut(t);
     expect(viewOf(t).trick).toHaveLength(1);
     expect(viewOf(t).news.at(-1)!.text).toMatch(/^The table plays the .+ for \{p2\}$/);
   });
@@ -367,8 +364,7 @@ describe("time", () => {
   it("finishes the match when every phone has gone to sleep", () => {
     const t = sit({ seed: 3 });
     for (const id of PLAYERS) t.asleep.add(id);
-    // With nothing due, it takes a moment before the hub notices that somebody is asleep.
-    for (let i = 0; i < 6000 && !t.over; i++) if (!t.pass()) t.now += 16_000;
+    for (let i = 0; i < 6000 && !t.over; i++) t.pass();
     expect(t.over).toBe(true);
   });
 });
@@ -399,13 +395,12 @@ describe("computer players", () => {
   });
 
   it("leaves a trick to a partner who has already won it", () => {
-    const t = position(
-      { p1: "KH 2C 3C", p2: "5H 9C 3D", p3: "AH 2H 4D", p4: "9H 8D 7D" },
-      { turn: "p3", trick: [{ seat: "p1", card: "QH" }, { seat: "p2", card: "3H" }], won: { p1: 1, p2: 3, p3: 1, p4: 4 } },
-    );
-    stateOf(t).hands.p4 = cards("9H 8D 7D");
-    stateOf(t).trick = [{ seat: "p4", card: "4H" }, { seat: "p1", card: "KH" }, { seat: "p2", card: "3H" }];
+    const trick = [{ seat: "p4", card: "4H" }, { seat: "p1", card: "KH" }, { seat: "p2", card: "3H" }];
+    const t = position({ p1: "2C 3C 4C", p2: "5C 9C 3D", p3: "AH 2H 4D 5D", p4: "6C 8D 7D" }, { turn: "p3", trick, won: { p1: 1, p2: 3, p3: 1, p4: 4 } });
     expect(card(t)).toBe("2H");
+    // The same without hearts: no need to trump it.
+    stateOf(t).hands.p3 = cards("AS 2S 4D 5D");
+    expect(card(t)).toBe("4D");
   });
 
   it("takes a trick its side needs, with the cheapest card that does it", () => {

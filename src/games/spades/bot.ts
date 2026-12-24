@@ -10,9 +10,8 @@
 import { pack, rankValue, suitOf, SUITS, type Card, type Suit } from "@/cards/cards";
 import { winning, type Play } from "@/cards/tricks";
 import type { PlayerId } from "@/hub/contract";
+import { TRICKS, TRUMPS } from "./engine";
 import type { Mine, Move, View } from "./rules";
-
-const TRUMPS = { trumps: "S" } as const;
 
 export function chooseMove(view: View, me: PlayerId): Move | null {
   if (!view.me || view.turn !== me) return null;
@@ -94,7 +93,7 @@ function chooseBid(view: View, mine: Mine): number {
   const others = view.seats.filter((s) => s.bid !== null).map((s) => s.bid!);
   let bid = guessBid(mine.hand);
   // Last to speak hears when the table has promised more tricks than there are.
-  if (others.length === 3 && others.reduce((a, b) => a + b, 0) + bid > 13 && bid > 1) bid--;
+  if (others.length === 3 && others.reduce((a, b) => a + b, 0) + bid > TRICKS && bid > 1) bid--;
   return bid;
 }
 
@@ -202,7 +201,7 @@ function duck(look: Look, card: Card): number {
   const stuck = now.seat === look.me ? holdsUp(look, card, led, look.after) : 0;
   const v = rankValue(card);
   const danger = suitOf(card) === "S" ? v * 0.03 + 0.1 : v * 0.02;
-  // Leading, a low card from a long suit keeps the exits open; following, the highest that loses goes.
+  // Following, the highest card that still loses goes first. Leading, the lowest is the safest.
   return -stuck * 10 + (look.trick.length ? danger : -danger * 0.5);
 }
 
