@@ -1,0 +1,1437 @@
+{
+  "pack": {
+    "id": "xmas-party",
+    "name": "Christmas party prompts",
+    "description": "Votes, memos, punchlines, piles and boxes for December: gifts, relatives, sweaters, snow and leftovers.",
+    "ages": "teens",
+    "season": "christmas"
+  },
+  "polls": [
+    {
+      "id": "xp-poll-regift-returns",
+      "prompt": "You unwrap a present. It's the one that you gave this person two years ago. Now what?",
+      "options": ["Say nothing, ever", "'I have this exact one!'", "Wrap it up for them again next year", "Check if my card is still inside"]
+    },
+    {
+      "id": "xp-poll-paper-runs-out",
+      "prompt": "The wrapping paper runs out with one present to go. What do you use?",
+      "options": ["Newspaper, very tasteful", "Foil, like a giant burrito", "A pillowcase", "Nothing. They can close their eyes."]
+    },
+    {
+      "id": "xp-poll-tree-top",
+      "prompt": "What belongs on top of the tree?",
+      "options": ["A star", "An angel", "An enormous bow", "The cat, apparently"]
+    },
+    {
+      "id": "xp-poll-tree-kind",
+      "prompt": "What kind of tree is a proper Christmas tree?",
+      "options": ["A real one, needles everywhere", "A fake one, up in four minutes", "A fake one, plus a pine candle", "Any houseplant in a Santa hat"]
+    },
+    {
+      "id": "xp-poll-secret-santa-limit",
+      "prompt": "The Secret Santa limit is twenty dollars. What do you really spend?",
+      "options": ["Twenty, to the cent", "Eleven, and I peel off the price", "Forty, and I'll mention it", "Nothing. I have a gift closet."]
+    },
+    {
+      "id": "xp-poll-ugly-sweater",
+      "prompt": "What makes an ugly Christmas sweater truly ugly?",
+      "options": ["Lights that work", "A nose that sticks out", "It plays music", "The person in it thinks it's lovely"]
+    },
+    {
+      "id": "xp-poll-december-travel",
+      "prompt": "What is the worst part of traveling in December?",
+      "options": ["The airport", "The roads", "The packing", "The arriving"]
+    },
+    {
+      "id": "xp-poll-house-full",
+      "prompt": "The house is full of relatives. Where do you sleep?",
+      "options": ["The couch, with the dog", "An air mattress that quits at three", "On the floor, being brave about it", "A hotel, and I feel no guilt"]
+    },
+    {
+      "id": "xp-poll-opening-rules",
+      "prompt": "What is the right way to open presents?",
+      "options": ["One at a time, everybody watching", "All at once, like raccoons", "Slowly, saving the paper", "Youngest first, no exceptions"]
+    },
+    {
+      "id": "xp-poll-bad-gift-line",
+      "prompt": "You hate the present. They're watching your face. What comes out?",
+      "options": ["'You really shouldn't have.'", "'I've never seen one of these!'", "'Where did you even find it?'", "'Is there a receipt?'"]
+    },
+    {
+      "id": "xp-poll-dinner-time",
+      "prompt": "What time should Christmas dinner be?",
+      "options": ["Noon", "Three, which is no meal at all", "Seven, by candlelight", "Whenever the oven feels ready"]
+    },
+    {
+      "id": "xp-poll-day-three",
+      "prompt": "It's day three of the leftovers. What happens now?",
+      "options": ["Soup", "Another sandwich, but quieter", "We order a pizza", "It goes to the neighbors"]
+    },
+    {
+      "id": "xp-poll-ban-a-carol",
+      "prompt": "You can ban one Christmas song forever. Which?",
+      "options": ["'Jingle Bells'", "'The Twelve Days of Christmas'", "'All I Want for Christmas Is You'", "'Santa Baby'"]
+    },
+    {
+      "id": "xp-poll-movie-role",
+      "prompt": "We all live in a cheesy Christmas movie now. Who are you?",
+      "options": ["The boss who hates Christmas", "The baker with one week to save the shop", "The suspiciously handsome tree farmer", "The dog in the scarf"]
+    },
+    {
+      "id": "xp-poll-dog-ten-below",
+      "prompt": "It's freezing out, it's midnight, and the dog needs to go. What do you do?",
+      "options": ["Put on everything I own", "Run out in slippers", "Wake somebody else up", "Open the door and wish him luck"]
+    },
+    {
+      "id": "xp-poll-stocking-toe",
+      "prompt": "What do you want to find in the toe of your stocking?",
+      "options": ["Chocolate", "Cash", "Batteries, at long last", "An orange, as if it's 1890"]
+    }
+  ],
+  "who": [
+    {
+      "id": "xp-who-shaker",
+      "prompt": "Who here shakes every present under the tree, and then announces what it is?"
+    },
+    {
+      "id": "xp-who-paper-saver",
+      "prompt": "Who here folds up the used wrapping paper, and still has some from another decade?"
+    },
+    {
+      "id": "xp-who-one-for-me",
+      "prompt": "Who here goes out to buy gifts and comes home with something for themselves?"
+    },
+    {
+      "id": "xp-who-lit-sweater",
+      "prompt": "Who here would wear a sweater with working lights to a job interview?"
+    },
+    {
+      "id": "xp-who-tree-straight",
+      "prompt": "Who here decides whether the tree is straight, and is never quite satisfied?"
+    },
+    {
+      "id": "xp-who-store-elf",
+      "prompt": "Who here would get promoted fastest in Santa's workshop?"
+    },
+    {
+      "id": "xp-who-list-twice",
+      "prompt": "Santa needs somebody to check the list a third time. Who here gets the job?"
+    },
+    {
+      "id": "xp-who-snowed-in-airport",
+      "prompt": "The airport is snowed in. Who here has already found a couch, a charger and soup?"
+    },
+    {
+      "id": "xp-who-ate-tomorrow",
+      "prompt": "Who here has already eaten something that was meant for tomorrow?"
+    },
+    {
+      "id": "xp-who-movie-lines",
+      "prompt": "Who here says every line of the Christmas movie one second before the actors do?"
+    },
+    {
+      "id": "xp-who-makes-us-look-bad",
+      "prompt": "Whose gifts are so good that they make the rest of us look bad?"
+    },
+    {
+      "id": "xp-who-regift-genius",
+      "prompt": "Who here could regift a present to the person who gave it to them, and be thanked for it?"
+    },
+    {
+      "id": "xp-who-power-out",
+      "prompt": "The power goes out on Christmas Eve. Who here is secretly thrilled?"
+    },
+    {
+      "id": "xp-who-mall-dash",
+      "prompt": "It's ten minutes to closing on December twenty-fourth. Who here is still in the store?"
+    },
+    {
+      "id": "xp-who-cafeteria-tray",
+      "prompt": "Who here would go down a snowy hill on a cafeteria tray, no questions asked?"
+    },
+    {
+      "id": "xp-who-trash-bag",
+      "prompt": "Who here walks around with a trash bag while everybody else is still unwrapping?"
+    }
+  ],
+  "scales": [
+    {
+      "id": "xp-scale-snow-driving",
+      "prompt": "How good are you at driving in the snow?",
+      "low": "I'll take the bus",
+      "high": "I drift on purpose"
+    },
+    {
+      "id": "xp-scale-tree-down",
+      "prompt": "How long should the tree stay up?",
+      "low": "Out by breakfast on the 26th",
+      "high": "Let's see how March goes"
+    },
+    {
+      "id": "xp-scale-gift-cards",
+      "prompt": "How good a present is a gift card?",
+      "low": "So you forgot me",
+      "high": "Finally, I get to choose"
+    },
+    {
+      "id": "xp-scale-eggnog",
+      "prompt": "How much eggnog is the right amount of eggnog?",
+      "low": "Just wave it past me",
+      "high": "Fill the bathtub"
+    },
+    {
+      "id": "xp-scale-carolers",
+      "prompt": "Carolers are walking up to your door. How happy are you?",
+      "low": "Lights off, everybody down",
+      "high": "I'll take the high part"
+    },
+    {
+      "id": "xp-scale-four-day-love",
+      "prompt": "People in Christmas movies fall in love in four days. How believable is that?",
+      "low": "Somebody call her sister",
+      "high": "It took me three"
+    },
+    {
+      "id": "xp-scale-party-bathroom",
+      "prompt": "How okay is it to hide in the bathroom during a family party?",
+      "low": "Get back out there",
+      "high": "I keep snacks in here"
+    },
+    {
+      "id": "xp-scale-loud-toy",
+      "prompt": "How good an idea is it to give somebody else's child a drum?",
+      "low": "An act of war",
+      "high": "My signature gift"
+    },
+    {
+      "id": "xp-scale-snow-forecast",
+      "prompt": "The forecast says snow. How much do you believe it?",
+      "low": "I've been hurt before",
+      "high": "I've already bought bread"
+    },
+    {
+      "id": "xp-scale-ho-ho-ho",
+      "prompt": "How good is your 'Ho, ho, ho'?",
+      "low": "A polite cough",
+      "high": "The windows rattle"
+    },
+    {
+      "id": "xp-scale-dog-stocking",
+      "prompt": "How important is it that the pets get their own stockings?",
+      "low": "The cat can't read",
+      "high": "Theirs go up first"
+    },
+    {
+      "id": "xp-scale-matching-pajamas",
+      "prompt": "How do you feel about a family photo in matching pajamas?",
+      "low": "I'd sooner move away",
+      "high": "I'm wearing mine now"
+    }
+  ],
+  "memos": [
+    {
+      "id": "xp-memo-small-gift",
+      "a": "Something small that you'd give as a present",
+      "b": "Something you'd find in a glove compartment"
+    },
+    {
+      "id": "xp-memo-what-is-it",
+      "a": "What you'd say when you open a present and have no idea what it is",
+      "b": "What you'd say when somebody hands you their pet snake"
+    },
+    {
+      "id": "xp-memo-on-the-floor",
+      "a": "Something that ends up on the floor on Christmas morning",
+      "b": "Something that ends up on the floor of a movie theater"
+    },
+    {
+      "id": "xp-memo-snowman",
+      "a": "Something a snowman would complain about",
+      "b": "Something an ice cream truck driver would complain about"
+    },
+    {
+      "id": "xp-memo-fight-over",
+      "a": "Something families argue about at Christmas",
+      "b": "Something toddlers argue about"
+    },
+    {
+      "id": "xp-memo-hard-to-wrap",
+      "a": "Something that's hard to wrap",
+      "b": "Something that's hard to carry up the stairs"
+    },
+    {
+      "id": "xp-memo-come-in",
+      "a": "Something Grandma says when you come in from the snow",
+      "b": "Something a flight attendant says"
+    },
+    {
+      "id": "xp-memo-gravy",
+      "a": "Something you'd pour gravy on",
+      "b": "Something you'd pour maple syrup on"
+    },
+    {
+      "id": "xp-memo-secret-santa",
+      "a": "A Secret Santa gift for somebody you barely know",
+      "b": "Something you'd buy at an airport"
+    },
+    {
+      "id": "xp-memo-elf-skills",
+      "a": "A skill you'd need to be one of Santa's elves",
+      "b": "A skill you'd need to be a burglar"
+    },
+    {
+      "id": "xp-memo-three-days",
+      "a": "How many days should relatives stay?",
+      "b": "How many days in a row can you wear the same jeans?"
+    },
+    {
+      "id": "xp-memo-snowed-in",
+      "a": "The best thing about being snowed in",
+      "b": "The best thing about being a cat"
+    },
+    {
+      "id": "xp-memo-sleigh",
+      "a": "Something you'd find in the back of Santa's sleigh",
+      "b": "Something you'd find in the back of a minivan"
+    },
+    {
+      "id": "xp-memo-missing-cookie",
+      "a": "A good excuse for a missing Christmas cookie",
+      "b": "A good excuse for missing homework"
+    },
+    {
+      "id": "xp-memo-reindeer-name",
+      "a": "A good name for a tenth reindeer",
+      "b": "A good name for a nail polish"
+    },
+    {
+      "id": "xp-memo-grandparents",
+      "a": "Something grandparents give you, whether you want it or not",
+      "b": "Something a dentist gives you, whether you want it or not"
+    },
+    {
+      "id": "xp-memo-sled",
+      "a": "Something you'd shout on a sled",
+      "b": "Something you'd shout when you leave work on a Friday"
+    },
+    {
+      "id": "xp-memo-kitchen",
+      "a": "Something in the kitchen that only comes out at Christmas",
+      "b": "Something in the kitchen that scares you a little"
+    }
+  ],
+  "faces": [
+    {
+      "id": "xp-face-night-before",
+      "prompt": "A line that was cut from 'The Night Before Christmas'"
+    },
+    {
+      "id": "xp-face-thirteenth-day",
+      "prompt": "On the thirteenth day of Christmas, my true love gave to me"
+    },
+    {
+      "id": "xp-face-reindeer-flight",
+      "prompt": "What the reindeer talk about on the flight home"
+    },
+    {
+      "id": "xp-face-family-letter",
+      "prompt": "The first line of a very honest family Christmas letter"
+    },
+    {
+      "id": "xp-face-light-display",
+      "prompt": "Why the city shut down the neighbors' Christmas lights"
+    },
+    {
+      "id": "xp-face-movie-title",
+      "prompt": "A Christmas movie title that somebody should have stopped"
+    },
+    {
+      "id": "xp-face-back-ornament",
+      "prompt": "The ornament that always gets hung at the back of the tree"
+    },
+    {
+      "id": "xp-face-elves-day-off",
+      "prompt": "What the elves do on the twenty-sixth of December"
+    },
+    {
+      "id": "xp-face-office-policy",
+      "prompt": "A Secret Santa gift that led to a new office policy"
+    },
+    {
+      "id": "xp-face-mrs-claus",
+      "prompt": "The first thing Mrs. Claus does when the sleigh is out of sight"
+    },
+    {
+      "id": "xp-face-bumper-sticker",
+      "prompt": "A bumper sticker for somebody who drives eleven hours to see family"
+    },
+    {
+      "id": "xp-face-fruitcake-rename",
+      "prompt": "A new name for fruitcake, so that people will finally eat it"
+    },
+    {
+      "id": "xp-face-banned-gift",
+      "prompt": "The one present that this family isn't allowed to give anymore"
+    },
+    {
+      "id": "xp-face-grandma-unwraps",
+      "prompt": "What nobody should ever say while Grandma is opening her present"
+    },
+    {
+      "id": "xp-face-gingerbread-police",
+      "prompt": "The opening line of the police report about the gingerbread house"
+    },
+    {
+      "id": "xp-face-coldest-town",
+      "prompt": "The motto of the coldest town in America"
+    },
+    {
+      "id": "xp-face-six-day-turkey",
+      "prompt": "What a fancy restaurant would call six-day-old turkey"
+    },
+    {
+      "id": "xp-face-returns-carol",
+      "prompt": "The title of a Christmas carol about standing in the returns line"
+    },
+    {
+      "id": "xp-face-snowplow",
+      "prompt": "What the snowplow driver says about your street"
+    },
+    {
+      "id": "xp-face-cat-statement",
+      "prompt": "The cat's official statement about what happened to the tree"
+    },
+    {
+      "id": "xp-face-caroling",
+      "prompt": "What the neighbors did when this family came caroling"
+    },
+    {
+      "id": "xp-face-santa-glasses",
+      "prompt": "Something on a wish list that made Santa put his glasses back on"
+    }
+  ],
+  "sorts": [
+    {
+      "id": "xp-sort-places",
+      "title": "Real place or Christmas movie place?",
+      "left": {
+        "label": "Real place",
+        "emoji": "📍"
+      },
+      "right": {
+        "label": "Movie place",
+        "emoji": "🎬"
+      },
+      "items": [
+        {
+          "text": "Snowflake",
+          "side": 0,
+          "note": "Snowflake, Arizona, was founded by a Mr. Snow and a Mr. Flake."
+        },
+        {
+          "text": "Noel",
+          "side": 0,
+          "note": "Noel is in Missouri. It's named after a family, and it rhymes with 'pole'."
+        },
+        {
+          "text": "Rudolph",
+          "side": 0,
+          "note": "Rudolph is a village in Wisconsin, named after a local baby. Not the reindeer."
+        },
+        {
+          "text": "Mistletoe",
+          "side": 0,
+          "note": "Mistletoe is a small community in Kentucky."
+        },
+        {
+          "text": "Eggnog",
+          "side": 0,
+          "note": "Eggnog is a tiny spot in Utah. The story goes that ranchers were served eggnog there."
+        },
+        {
+          "text": "Christmas",
+          "side": 0,
+          "note": "Christmas is in Florida. Soldiers started building a fort there on Christmas Day in 1837."
+        },
+        {
+          "text": "Blitzen",
+          "side": 0,
+          "note": "Blitzen, Oregon, is a ghost town now. It's named after a river called the Donner und Blitzen."
+        },
+        {
+          "text": "Snow Shoe",
+          "side": 0,
+          "note": "Snow Shoe is a small town in Pennsylvania."
+        },
+        {
+          "text": "Antlers",
+          "side": 0,
+          "note": "Antlers is a city in Oklahoma."
+        },
+        {
+          "text": "Partridge",
+          "side": 0,
+          "note": "Partridge is in Kansas. No word on the pear tree."
+        },
+        {
+          "text": "Chestnut",
+          "side": 0,
+          "note": "Chestnut is a small community in Illinois."
+        },
+        {
+          "text": "Bedford Falls",
+          "side": 1,
+          "note": "It's George Bailey's hometown in 'It's a Wonderful Life'."
+        },
+        {
+          "text": "Kingston Falls",
+          "side": 1,
+          "note": "Kingston Falls is the town that gets wrecked in 'Gremlins'."
+        },
+        {
+          "text": "Smeerensburg",
+          "side": 1,
+          "note": "It's the grumpy town in 'Klaus'. Smeerenburg, without the second S, was a real whaling station."
+        },
+        {
+          "text": "Hohman",
+          "side": 1,
+          "note": "It's Ralphie's hometown in 'A Christmas Story'. It's based on Hammond, Indiana."
+        },
+        {
+          "text": "Pine Tree",
+          "side": 1,
+          "note": "Pine Tree, Vermont, is where the inn is in 'White Christmas'."
+        },
+        {
+          "text": "Halloween Town",
+          "side": 1,
+          "note": "Jack Skellington lives there, in 'The Nightmare Before Christmas'."
+        },
+        {
+          "text": "Aldovia",
+          "side": 1,
+          "note": "Aldovia is the kingdom in 'A Christmas Prince'."
+        },
+        {
+          "text": "Montenaro",
+          "side": 1,
+          "note": "Montenaro is one of the kingdoms in 'The Princess Switch'."
+        },
+        {
+          "text": "Candy Cane Forest",
+          "side": 1,
+          "note": "Buddy walks through it in 'Elf', on his way to New York."
+        },
+        {
+          "text": "Mount Crumpit",
+          "side": 1,
+          "note": "Mount Crumpit is where the Grinch hauls the sleigh."
+        },
+        {
+          "text": "Duncan's Toy Chest",
+          "side": 1,
+          "note": "Duncan's Toy Chest is the big toy store in 'Home Alone 2'."
+        }
+      ]
+    },
+    {
+      "id": "xp-sort-cookies",
+      "title": "Christmas cookie or ski resort?",
+      "left": {
+        "label": "Cookie",
+        "emoji": "🍪"
+      },
+      "right": {
+        "label": "Ski resort",
+        "emoji": "⛷️"
+      },
+      "items": [
+        {
+          "text": "Zimtsterne",
+          "side": 0,
+          "note": "Zimtsterne are German cinnamon stars."
+        },
+        {
+          "text": "Pfeffernüsse",
+          "side": 0,
+          "note": "The name means 'pepper nuts' in German."
+        },
+        {
+          "text": "Vanillekipferl",
+          "side": 0,
+          "note": "Vanillekipferl are little vanilla crescents from Austria."
+        },
+        {
+          "text": "Krumkake",
+          "side": 0,
+          "note": "Krumkake is a thin Norwegian cookie, rolled into a cone."
+        },
+        {
+          "text": "Sandbakkels",
+          "side": 0,
+          "note": "Sandbakkels are Norwegian, and baked in little tins."
+        },
+        {
+          "text": "Fattigmann",
+          "side": 0,
+          "note": "Fattigmann is Norwegian for 'poor man'."
+        },
+        {
+          "text": "Kourabiedes",
+          "side": 0,
+          "note": "Kourabiedes are Greek, and buried in powdered sugar."
+        },
+        {
+          "text": "Cuccidati",
+          "side": 0,
+          "note": "Cuccidati are fig cookies from Sicily."
+        },
+        {
+          "text": "Springerle",
+          "side": 0,
+          "note": "Springerle are German cookies with a picture pressed into them."
+        },
+        {
+          "text": "Basler Brunsli",
+          "side": 0,
+          "note": "Basler Brunsli are chocolate and spice cookies. They are Swiss, to be fair."
+        },
+        {
+          "text": "Kolaczki",
+          "side": 0,
+          "note": "Kolaczki are flaky Polish cookies with jam in them."
+        },
+        {
+          "text": "Ischgl",
+          "side": 1,
+          "note": "Ischgl is in Austria. That really is how you spell it."
+        },
+        {
+          "text": "Kitzbühel",
+          "side": 1,
+          "note": "Kitzbühel is in Austria. It has a famously terrifying downhill race."
+        },
+        {
+          "text": "Zermatt",
+          "side": 1,
+          "note": "Zermatt sits below the Matterhorn, in Switzerland."
+        },
+        {
+          "text": "Gstaad",
+          "side": 1,
+          "note": "Gstaad is in Switzerland, and it's very fancy."
+        },
+        {
+          "text": "Livigno",
+          "side": 1,
+          "note": "Livigno is in the Italian Alps."
+        },
+        {
+          "text": "Kranjska Gora",
+          "side": 1,
+          "note": "Kranjska Gora is in Slovenia."
+        },
+        {
+          "text": "Bansko",
+          "side": 1,
+          "note": "Bansko is in Bulgaria."
+        },
+        {
+          "text": "Trysil",
+          "side": 1,
+          "note": "Trysil is in Norway, close to the Swedish border."
+        },
+        {
+          "text": "Geilo",
+          "side": 1,
+          "note": "Geilo is in Norway."
+        },
+        {
+          "text": "Kronplatz",
+          "side": 1,
+          "note": "Kronplatz is in Italy, whatever it sounds like."
+        },
+        {
+          "text": "Sestriere",
+          "side": 1,
+          "note": "Sestriere is in Italy. They skied there at the 2006 Winter Olympics."
+        }
+      ]
+    },
+    {
+      "id": "xp-sort-elf",
+      "title": "Older or younger than the movie 'Elf'?",
+      "left": {
+        "label": "Older than Elf",
+        "emoji": "🕰️"
+      },
+      "right": {
+        "label": "Younger than Elf",
+        "emoji": "🧝"
+      },
+      "items": [
+        {
+          "text": "Mariah's Christmas hit",
+          "side": 0,
+          "note": "'All I Want for Christmas Is You' came out in 1994. 'Elf' is from 2003."
+        },
+        {
+          "text": "Wham!'s 'Last Christmas'",
+          "side": 0,
+          "note": "'Last Christmas' is from 1984. So was the hair."
+        },
+        {
+          "text": "The Santa Clause",
+          "side": 0,
+          "note": "Tim Allen put on the red suit in 1994."
+        },
+        {
+          "text": "Jingle All the Way",
+          "side": 0,
+          "note": "Arnold Schwarzenegger left his shopping until the last minute in 1996."
+        },
+        {
+          "text": "Festivus on 'Seinfeld'",
+          "side": 0,
+          "note": "Festivus first aired in December 1997."
+        },
+        {
+          "text": "NSYNC's Christmas album",
+          "side": 0,
+          "note": "It came out in 1998, frosted tips and all."
+        },
+        {
+          "text": "Red Starbucks cups",
+          "side": 0,
+          "note": "The cups turned red in 1999. For two Christmases before that, they came in other colors."
+        },
+        {
+          "text": "Starbucks Peppermint Mocha",
+          "side": 0,
+          "note": "It arrived in 2002, one Christmas before 'Elf'."
+        },
+        {
+          "text": "Jim Carrey's Grinch",
+          "side": 0,
+          "note": "Jim Carrey turned green in 2000."
+        },
+        {
+          "text": "Muppet Christmas Carol",
+          "side": 0,
+          "note": "Michael Caine scowled at a lot of Muppets in 1992."
+        },
+        {
+          "text": "Christmas Vacation",
+          "side": 0,
+          "note": "Clark Griswold plugged in the lights in 1989."
+        },
+        {
+          "text": "The Polar Express movie",
+          "side": 1,
+          "note": "The movie came out in 2004. The picture book is from 1985."
+        },
+        {
+          "text": "The Elf on the Shelf",
+          "side": 1,
+          "note": "Those elves have been reporting for duty since 2005."
+        },
+        {
+          "text": "Cyber Monday",
+          "side": 1,
+          "note": "Somebody thought up the name in 2005, for a press release."
+        },
+        {
+          "text": "Amazon Prime",
+          "side": 1,
+          "note": "Amazon Prime started in 2005. Before that, you had to plan ahead."
+        },
+        {
+          "text": "The Holiday",
+          "side": 1,
+          "note": "Kate Winslet and Cameron Diaz swapped houses in 2006."
+        },
+        {
+          "text": "Four Christmases",
+          "side": 1,
+          "note": "Reese Witherspoon and Vince Vaughn made all four stops in 2008."
+        },
+        {
+          "text": "'Underneath the Tree'",
+          "side": 1,
+          "note": "Kelly Clarkson's song came out in 2013. It only sounds older."
+        },
+        {
+          "text": "Bublé's 'Christmas' album",
+          "side": 1,
+          "note": "It came out in 2011, and it's been playing in the supermarket ever since."
+        },
+        {
+          "text": "Ariana's 'Santa Tell Me'",
+          "side": 1,
+          "note": "Ariana Grande asked Santa in 2014."
+        },
+        {
+          "text": "The Office's Yankee Swap",
+          "side": 1,
+          "note": "It aired in December 2005. Michael spent four hundred dollars on an iPod."
+        },
+        {
+          "text": "'Christmas Tree Farm'",
+          "side": 1,
+          "note": "Taylor Swift put it out in 2019."
+        }
+      ]
+    },
+    {
+      "id": "xp-sort-nakatomi",
+      "title": "Home Alone or Die Hard?",
+      "left": {
+        "label": "Home Alone",
+        "emoji": "🏠"
+      },
+      "right": {
+        "label": "Die Hard",
+        "emoji": "🏢"
+      },
+      "items": [
+        {
+          "text": "A tarantula",
+          "side": 0
+        },
+        {
+          "text": "Paint cans on ropes",
+          "side": 0
+        },
+        {
+          "text": "A very hot doorknob",
+          "side": 0
+        },
+        {
+          "text": "A polka band in a van",
+          "side": 0,
+          "note": "John Candy and the Kenosha Kickers give Kevin's mom a ride home."
+        },
+        {
+          "text": "A cheese pizza for one",
+          "side": 0
+        },
+        {
+          "text": "Old Man Marley",
+          "side": 0
+        },
+        {
+          "text": "Toy cars on the floor",
+          "side": 0
+        },
+        {
+          "text": "A stolen toothbrush",
+          "side": 0,
+          "note": "Kevin forgets to pay for a toothbrush, panics, and runs."
+        },
+        {
+          "text": "Bare feet on ornaments",
+          "side": 0,
+          "note": "Broken glass is 'Die Hard'. Broken ornaments are 'Home Alone'. Both barefoot."
+        },
+        {
+          "text": "A gangster movie on TV",
+          "side": 0,
+          "note": "The one with the 'filthy animal' in it isn't a real old movie. They shot it for 'Home Alone'."
+        },
+        {
+          "text": "A blowtorch and a hat",
+          "side": 0
+        },
+        {
+          "text": "Bare feet on broken glass",
+          "side": 1,
+          "note": "Broken glass is 'Die Hard'. Broken ornaments are 'Home Alone'. Both barefoot."
+        },
+        {
+          "text": "A giant teddy bear",
+          "side": 1,
+          "note": "John McClane carries it off the plane. It's a Christmas present."
+        },
+        {
+          "text": "A pile of Twinkies",
+          "side": 1
+        },
+        {
+          "text": "A limo driver named Argyle",
+          "side": 1
+        },
+        {
+          "text": "Crawling in the air vents",
+          "side": 1
+        },
+        {
+          "text": "Stolen bearer bonds",
+          "side": 1
+        },
+        {
+          "text": "A Run-DMC Christmas song",
+          "side": 1,
+          "note": "The song is 'Christmas in Hollis'."
+        },
+        {
+          "text": "Beethoven's 'Ode to Joy'",
+          "side": 1,
+          "note": "It plays when the vault finally opens."
+        },
+        {
+          "text": "An office Christmas party",
+          "side": 1
+        },
+        {
+          "text": "Alan Rickman",
+          "side": 1
+        },
+        {
+          "text": "A fire hose off the roof",
+          "side": 1
+        }
+      ]
+    },
+    {
+      "id": "xp-sort-dinner",
+      "title": "Christmas dinner or dessert?",
+      "left": {
+        "label": "Dinner",
+        "emoji": "🍽️"
+      },
+      "right": {
+        "label": "Dessert",
+        "emoji": "🍰"
+      },
+      "items": [
+        {
+          "text": "Jansson's Temptation",
+          "side": 0,
+          "note": "It's a Swedish casserole of potatoes, cream and pickled fish."
+        },
+        {
+          "text": "Smalahove",
+          "side": 0,
+          "note": "Smalahove is a sheep's head, from Norway. You get half each."
+        },
+        {
+          "text": "Tourtière",
+          "side": 0,
+          "note": "Tourtière is a meat pie from Quebec."
+        },
+        {
+          "text": "Lutefisk",
+          "side": 0,
+          "note": "Lutefisk is dried fish from Norway, soaked until it wobbles."
+        },
+        {
+          "text": "Hallaca",
+          "side": 0,
+          "note": "Hallacas are from Venezuela: corn dough stuffed with meat, wrapped in a leaf."
+        },
+        {
+          "text": "Lanttulaatikko",
+          "side": 0,
+          "note": "Lanttulaatikko is a Finnish casserole of mashed rutabaga."
+        },
+        {
+          "text": "Pigs in blankets",
+          "side": 0,
+          "note": "In Britain, those are little sausages wrapped in bacon, and they sit next to the turkey."
+        },
+        {
+          "text": "Bubble and squeak",
+          "side": 0,
+          "note": "It's what the British call yesterday's vegetables, fried."
+        },
+        {
+          "text": "Romeritos",
+          "side": 0,
+          "note": "Romeritos are greens in a mole sauce, from Mexico."
+        },
+        {
+          "text": "Barszcz",
+          "side": 0,
+          "note": "Barszcz is Polish beet soup, served on Christmas Eve."
+        },
+        {
+          "text": "Yorkshire pudding",
+          "side": 0,
+          "note": "It's called a pudding, but it's a crispy puff that you fill with gravy."
+        },
+        {
+          "text": "Figgy pudding",
+          "side": 1,
+          "note": "It's a steamed fruit pudding. The people in the carol won't go until they get some."
+        },
+        {
+          "text": "Mince pie",
+          "side": 1,
+          "note": "Mince pies did have meat in them, centuries ago. Now it's fruit."
+        },
+        {
+          "text": "Bûche de Noël",
+          "side": 1
+        },
+        {
+          "text": "Struffoli",
+          "side": 1,
+          "note": "Struffoli are little fried dough balls in honey, from Naples."
+        },
+        {
+          "text": "Turrón",
+          "side": 1,
+          "note": "Turrón is Spanish nougat."
+        },
+        {
+          "text": "Risalamande",
+          "side": 1,
+          "note": "Risalamande is Danish rice pudding with cherry sauce."
+        },
+        {
+          "text": "Makowiec",
+          "side": 1,
+          "note": "Makowiec is a Polish poppy seed roll."
+        },
+        {
+          "text": "Bibingka",
+          "side": 1,
+          "note": "Bibingka is a sweet rice cake from the Philippines."
+        },
+        {
+          "text": "Black cake",
+          "side": 1,
+          "note": "Black cake is a Caribbean fruitcake, soaked in rum."
+        },
+        {
+          "text": "White Christmas",
+          "side": 1,
+          "note": "In Australia, White Christmas is a no-bake treat with coconut and dried fruit."
+        },
+        {
+          "text": "Panforte",
+          "side": 1,
+          "note": "Panforte is a chewy Italian cake, full of nuts and spice."
+        }
+      ]
+    },
+    {
+      "id": "xp-sort-knitting",
+      "title": "Knitting or figure skating?",
+      "left": {
+        "label": "Knitting",
+        "emoji": "🧶"
+      },
+      "right": {
+        "label": "Figure skating",
+        "emoji": "⛸️"
+      },
+      "items": [
+        {
+          "text": "Purl",
+          "side": 0
+        },
+        {
+          "text": "Stockinette",
+          "side": 0,
+          "note": "Stockinette is the smooth, plain stitch that you see on most sweaters."
+        },
+        {
+          "text": "Frogging",
+          "side": 0,
+          "note": "Frogging is pulling out your stitches. You rip it, rip it, rip it."
+        },
+        {
+          "text": "Tink",
+          "side": 0,
+          "note": "To tink is to undo a stitch. It's 'knit', spelled backward."
+        },
+        {
+          "text": "Steek",
+          "side": 0,
+          "note": "A steek is where you take scissors to your own sweater, on purpose."
+        },
+        {
+          "text": "Magic loop",
+          "side": 0,
+          "note": "The magic loop is a way to knit something small, such as a sock, on one long needle."
+        },
+        {
+          "text": "Intarsia",
+          "side": 0,
+          "note": "Intarsia is how you knit a big picture of a reindeer into a sweater."
+        },
+        {
+          "text": "Short rows",
+          "side": 0
+        },
+        {
+          "text": "I-cord",
+          "side": 0,
+          "note": "An I-cord is a thin knitted rope. The I really does stand for 'idiot', because it's so easy."
+        },
+        {
+          "text": "Blocking",
+          "side": 0,
+          "note": "Blocking is pinning your damp knitting into shape."
+        },
+        {
+          "text": "Fair Isle",
+          "side": 0,
+          "note": "Fair Isle patterns are named after a tiny island in Scotland."
+        },
+        {
+          "text": "Twizzle",
+          "side": 1,
+          "note": "A twizzle is a fast traveling turn on one foot."
+        },
+        {
+          "text": "Lutz",
+          "side": 1
+        },
+        {
+          "text": "Salchow",
+          "side": 1,
+          "note": "The Salchow is a jump, named after a Swedish skater, Ulrich Salchow."
+        },
+        {
+          "text": "Flutz",
+          "side": 1,
+          "note": "A flutz is what skaters call a Lutz that goes wrong."
+        },
+        {
+          "text": "Spread eagle",
+          "side": 1
+        },
+        {
+          "text": "Bunny hop",
+          "side": 1,
+          "note": "The bunny hop is a little jump with no spin in it at all."
+        },
+        {
+          "text": "Shoot the duck",
+          "side": 1,
+          "note": "To shoot the duck, you glide in a deep crouch with one leg out in front."
+        },
+        {
+          "text": "Ina Bauer",
+          "side": 1,
+          "note": "The move is named after Ina Bauer, a German skater."
+        },
+        {
+          "text": "Toe loop",
+          "side": 1,
+          "note": "The toe loop is a jump. No socks are involved, except the skater's."
+        },
+        {
+          "text": "Swizzle",
+          "side": 1,
+          "note": "Swizzles are what beginners do: feet out, feet in, feet out."
+        },
+        {
+          "text": "Walley",
+          "side": 1,
+          "note": "The Walley is a jump, probably named after a skater called Nate Walley."
+        }
+      ]
+    },
+    {
+      "id": "xp-sort-neiman",
+      "title": "In the Neiman Marcus gift catalog or not?",
+      "left": {
+        "label": "In the catalog",
+        "emoji": "🛍️"
+      },
+      "right": {
+        "label": "Nope",
+        "emoji": "🙅"
+      },
+      "items": [
+        {
+          "text": "His and hers airplanes",
+          "side": 0,
+          "note": "Two small planes, in 1960. That's how the store's famous 'his and hers' presents began."
+        },
+        {
+          "text": "A bull and a barbecue",
+          "side": 0,
+          "note": "A live bull, with a silver barbecue cart, in 1952. The boss made it up on the spot for a radio man."
+        },
+        {
+          "text": "A computer for the kitchen",
+          "side": 0,
+          "note": "It was 1969, and it cost more than ten thousand dollars. It was meant for keeping recipes."
+        },
+        {
+          "text": "Your own submarine",
+          "side": 0,
+          "note": "There has been more than one. The big one was twenty million dollars."
+        },
+        {
+          "text": "His and hers camels",
+          "side": 0,
+          "note": "They were in the 1967 Christmas catalog, for a little over four thousand dollars."
+        },
+        {
+          "text": "His and hers mummy cases",
+          "side": 0,
+          "note": "Real ones, from ancient Egypt, in 1971. One of them was still occupied."
+        },
+        {
+          "text": "His and hers buffalo",
+          "side": 0,
+          "note": "Two buffalo calves, in 1976."
+        },
+        {
+          "text": "His and hers windmills",
+          "side": 0,
+          "note": "They were in the 1977 catalog."
+        },
+        {
+          "text": "A cupcake you can drive",
+          "side": 0,
+          "note": "It was in the 2009 catalog, for twenty-five thousand dollars."
+        },
+        {
+          "text": "A $100,000 chicken coop",
+          "side": 0,
+          "note": "It was in the 2012 catalog, and it had a chandelier."
+        },
+        {
+          "text": "A custom suit of armor",
+          "side": 0,
+          "note": "It was in the 2004 catalog, for twenty thousand dollars."
+        },
+        {
+          "text": "A working guillotine",
+          "side": 1,
+          "note": "Somebody did offer them one. The store said no, thank you."
+        },
+        {
+          "text": "Naming rights to a shrew",
+          "side": 1,
+          "note": "Somebody did offer them this. The store passed on the shrew."
+        },
+        {
+          "text": "His and hers lighthouses",
+          "side": 1
+        },
+        {
+          "text": "His and hers catapults",
+          "side": 1
+        },
+        {
+          "text": "His and hers trapdoors",
+          "side": 1
+        },
+        {
+          "text": "A moat, with installation",
+          "side": 1
+        },
+        {
+          "text": "An igloo with a butler",
+          "side": 1
+        },
+        {
+          "text": "Your own toll booth",
+          "side": 1
+        },
+        {
+          "text": "A tap that runs eggnog",
+          "side": 1
+        },
+        {
+          "text": "A private traffic light",
+          "side": 1
+        },
+        {
+          "text": "A revolving front lawn",
+          "side": 1
+        }
+      ]
+    }
+  ],
+  "gifts": [
+    {
+      "id": "xp-gift-bicycle",
+      "name": "A bicycle with a big red bow",
+      "emoji": "🚲",
+      "good": true
+    },
+    {
+      "id": "xp-gift-kitten",
+      "name": "A kitten, asleep in the gift box",
+      "emoji": "🐱",
+      "good": true
+    },
+    {
+      "id": "xp-gift-warm-slippers",
+      "name": "Slippers that are already warm",
+      "emoji": "🥿",
+      "good": true
+    },
+    {
+      "id": "xp-gift-karaoke",
+      "name": "A karaoke machine with two microphones",
+      "emoji": "🎤",
+      "good": true
+    },
+    {
+      "id": "xp-gift-somewhere-warm",
+      "name": "Two tickets to somewhere warm",
+      "emoji": "🌞",
+      "good": true
+    },
+    {
+      "id": "xp-gift-grandpa-letter",
+      "name": "A long letter from Grandpa",
+      "emoji": "✉️",
+      "good": true
+    },
+    {
+      "id": "xp-gift-fast-sled",
+      "name": "The fastest sled on the hill",
+      "emoji": "🛷",
+      "good": true
+    },
+    {
+      "id": "xp-gift-game-console",
+      "name": "The game console nobody could find",
+      "emoji": "🎮",
+      "good": true
+    },
+    {
+      "id": "xp-gift-record-player",
+      "name": "A record player and your favorite album",
+      "emoji": "🎶",
+      "good": true
+    },
+    {
+      "id": "xp-gift-great-grandma-watch",
+      "name": "Your great-grandmother's watch",
+      "emoji": "⌚",
+      "good": true
+    },
+    {
+      "id": "xp-gift-train-set",
+      "name": "A train set that goes all around the tree",
+      "emoji": "🚂",
+      "good": true
+    },
+    {
+      "id": "xp-gift-caramels",
+      "name": "A tin of homemade caramels",
+      "emoji": "🍬",
+      "good": true
+    },
+    {
+      "id": "xp-gift-ice-skates",
+      "name": "Ice skates in exactly your size",
+      "emoji": "⛸️",
+      "good": true
+    },
+    {
+      "id": "xp-gift-quilt",
+      "name": "A quilt somebody worked on all year",
+      "emoji": "🛏️",
+      "good": true
+    },
+    {
+      "id": "xp-gift-soft-robe",
+      "name": "A robe so soft that you cancel your plans",
+      "emoji": "🧥",
+      "good": true
+    },
+    {
+      "id": "xp-gift-sewing-tin",
+      "name": "A cookie tin full of sewing supplies",
+      "emoji": "🧵",
+      "good": false
+    },
+    {
+      "id": "xp-gift-fondue-set",
+      "name": "A fondue set on its fifth owner",
+      "emoji": "🫕",
+      "good": false
+    },
+    {
+      "id": "xp-gift-instructions-only",
+      "name": "The instructions, but not the toy",
+      "emoji": "📄",
+      "good": false
+    },
+    {
+      "id": "xp-gift-your-own-gift",
+      "name": "The present you gave somebody last year",
+      "emoji": "♻️",
+      "good": false
+    },
+    {
+      "id": "xp-gift-half-scarf",
+      "name": "A scarf, finished as far as the middle",
+      "emoji": "🧣",
+      "good": false
+    },
+    {
+      "id": "xp-gift-coal",
+      "name": "A lump of coal, beautifully wrapped",
+      "emoji": "🪨",
+      "good": false
+    },
+    {
+      "id": "xp-gift-monogram-towels",
+      "name": "Towels with somebody else's initials",
+      "emoji": "🛁",
+      "good": false
+    },
+    {
+      "id": "xp-gift-mop",
+      "name": "A mop, and a meaningful look",
+      "emoji": "🧹",
+      "good": false
+    },
+    {
+      "id": "xp-gift-bath-bomb",
+      "name": "A bath bomb that already went off",
+      "emoji": "🫧",
+      "good": false
+    },
+    {
+      "id": "xp-gift-recorder",
+      "name": "A recorder, and a child who practices",
+      "emoji": "🎵",
+      "good": false
+    },
+    {
+      "id": "xp-gift-dog-sweater",
+      "name": "A sweater that was meant for the dog",
+      "emoji": "🐕",
+      "good": false
+    },
+    {
+      "id": "xp-gift-old-eggnog",
+      "name": "Eggnog from an earlier Christmas",
+      "emoji": "🥛",
+      "good": false
+    },
+    {
+      "id": "xp-gift-pine-needles",
+      "name": "Pine needles, just the needles",
+      "emoji": "🌲",
+      "good": false
+    },
+    {
+      "id": "xp-gift-iou",
+      "name": "An IOU for last year's present",
+      "emoji": "📝",
+      "good": false
+    },
+    {
+      "id": "xp-gift-chocolate-reindeer",
+      "name": "A chocolate reindeer, mostly eaten",
+      "emoji": "🦌",
+      "good": false
+    }
+  ]
+}

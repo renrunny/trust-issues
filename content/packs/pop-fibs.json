@@ -1,0 +1,370 @@
+{
+  "pack": {
+    "id": "facts-e",
+    "name": "Fib facts: screens, songs and famous people",
+    "description": "True and unlikely stories from behind the scenes: movies, TV, music, video games, toys, theme parks, sports and famous people's odd first jobs.",
+    "ages": "teens"
+  },
+  "fib": [
+    {
+      "id": "pf-yoda-monkey",
+      "category": "Movies",
+      "prompt": "Yoda wasn't always going to be a puppet. An early plan for 'The Empire Strikes Back' was to have him played by ____ in a mask.",
+      "truth": "a monkey",
+      "accept": ["monkey", "a trained monkey", "a real monkey", "a live monkey", "a chimp", "a chimpanzee", "an ape"],
+      "decoys": ["a toddler", "a very small dog", "a retired jockey", "George Lucas's uncle"],
+      "note": "Somebody was hired to teach it to hold the cane. Filming with a monkey turned out to be trickier than George Lucas had hoped.",
+      "source": "https://www.slashfilm.com/806673/yoda-was-nearly-played-by-a-monkey-in-empire-strikes-back"
+    },
+    {
+      "id": "pf-orc-cricket",
+      "category": "Movies",
+      "prompt": "In 'The Lord of the Rings: The Two Towers', the roar of the enormous orc army was recorded with the help of 25,000 ____.",
+      "truth": "cricket fans",
+      "accept": ["cricket spectators", "cricket supporters", "sports fans", "fans at a cricket match", "a cricket crowd", "cricket watchers"],
+      "decoys": ["sheep", "schoolchildren", "soldiers", "choir singers", "bagpipers"],
+      "note": "Peter Jackson walked onto the field during a break in a New Zealand match against England, and conducted the crowd.",
+      "source": "https://faroutmagazine.co.uk/the-fascinating-sounds-of-the-lord-of-the-rings-uruk-hai/"
+    },
+    {
+      "id": "pf-bttf-fridge",
+      "category": "80s Movies",
+      "prompt": "In an early script for 'Back to the Future', there was no DeLorean. To get home to his own time, Marty needed ____.",
+      "truth": "a refrigerator",
+      "accept": ["refrigerator", "a fridge", "fridge", "an old refrigerator", "an old fridge", "an icebox", "a freezer"],
+      "decoys": ["a photo booth", "a shopping cart", "a tanning bed", "a school bus", "a jukebox"],
+      "note": "Steven Spielberg was worried that children would go home and climb into theirs.",
+      "source": "https://en.wikipedia.org/wiki/DeLorean_time_machine"
+    },
+    {
+      "id": "pf-wonka-oats",
+      "category": "70s Movies",
+      "prompt": "The 1971 film 'Willy Wonka and the Chocolate Factory' was paid for by ____, as a way to sell a new candy bar.",
+      "truth": "Quaker Oats",
+      "accept": ["Quaker", "Quaker Oats Company", "the Quaker Oats Company", "an oatmeal company", "Quaker Oatmeal", "a cereal company"],
+      "decoys": ["Hershey's", "Kodak", "Pepsi", "the Swiss government", "Sears"],
+      "note": "Yes, the oatmeal people. The film became a classic. The candy bar did not.",
+      "source": "https://catalog.afi.com/Film/54174-WILLY-WONKA-AND-THE-CHOCOLATE-FACTORY"
+    },
+    {
+      "id": "pf-oz-jello",
+      "category": "Movies",
+      "prompt": "In 'The Wizard of Oz', the Horse of a Different Color got its colors from ____. They had to film quickly, because it kept getting licked off.",
+      "truth": "Jell-O powder",
+      "accept": ["Jell-O", "jello", "jello powder", "jello mix", "gelatin", "gelatin powder", "jelly powder", "jelly crystals", "flavored gelatin"],
+      "decoys": ["cake frosting", "beet juice", "strawberry jam", "cotton candy", "melted sherbet"],
+      "note": "It looked wonderful on camera and, if you asked the horse, tasted even better.",
+      "source": "https://www.pastemagazine.com/articles/2014/12/11-lesser-known-facts-about-the-wizard-of-oz.html"
+    },
+    {
+      "id": "pf-cookie-glue",
+      "category": "Kids' TV",
+      "prompt": "Cookie Monster's cookies aren't quite what they seem. The chocolate chips, for example, are really blobs of brown ____.",
+      "truth": "hot glue",
+      "accept": ["glue", "glue gun glue", "melted glue", "craft glue", "hot melt glue"],
+      "decoys": ["candle wax", "modeling clay", "chewing gum", "shoe polish", "toothpaste"],
+      "note": "The rest is pancake mix, puffed rice, Grape-Nuts and instant coffee. A puppet wrangler bakes them in her own kitchen.",
+      "source": "https://ca.news.yahoo.com/cookie-monster-secret-cookie-recipe-142809517.html"
+    },
+    {
+      "id": "pf-kermit-pingpong",
+      "category": "Kids' TV",
+      "prompt": "The first Kermit was sewn together from an old coat that belonged to Jim Henson's mother. His eyes were made from ____.",
+      "truth": "a ping-pong ball",
+      "accept": ["ping-pong balls", "ping pong balls", "a ping pong ball", "ping pong ball", "a table tennis ball", "table tennis balls", "a ping-pong ball cut in half"],
+      "decoys": ["her coat buttons", "a pair of earrings", "two bottle caps", "a hard-boiled egg", "a broken lamp"],
+      "note": "One ball, cut in half. This was 1955, and he was more of a lizard. He turned into a frog later.",
+      "source": "https://torch.si.edu/2013/06/what-can-you-make-with-an-old-green-coat-and-a-ping-pong-ball/"
+    },
+    {
+      "id": "pf-jeopardy-lullaby",
+      "category": "Game Shows",
+      "prompt": "You know the music that plays while people think on 'Jeopardy!' The show's creator wrote it, and it started out as ____.",
+      "truth": "a lullaby",
+      "accept": ["lullaby", "a lullaby for his son", "a bedtime song", "a cradle song", "a baby's lullaby"],
+      "decoys": ["a wedding march", "a coffee jingle", "a church hymn", "a school song", "a waltz for his dog"],
+      "note": "Merv Griffin wrote it for his little boy, Tony. It went on to keep millions of adults awake.",
+      "source": "https://americansongwriter.com/who-wrote-the-think-theme-from-jeopardy"
+    },
+    {
+      "id": "pf-simpsons-grunt",
+      "category": "Cartoons",
+      "prompt": "Homer Simpson's 'D'oh!' wasn't spelled out in the scripts. For years, the page just said ____.",
+      "truth": "annoyed grunt",
+      "accept": ["(annoyed grunt)", "an annoyed grunt", "annoyed grunts", "grunt", "grunts", "angry grunt"],
+      "decoys": ["loud regret", "sigh, with feeling", "dad noise", "oops, but louder", "the usual sound"],
+      "note": "The writers liked it so much that it got into the episode titles. One is called 'E-I-E-I-(Annoyed Grunt)'.",
+      "source": "https://en.wikipedia.org/wiki/D%27oh!"
+    },
+    {
+      "id": "pf-bean-cauliflower",
+      "category": "TV Comedy",
+      "prompt": "When the first episode of 'Mr. Bean' was made, he still didn't have a name. One of the ideas was Mr. ____.",
+      "truth": "Cauliflower",
+      "accept": ["Mr. Cauliflower", "Mister Cauliflower", "Califlower", "Colliflower", "Cauliflour"],
+      "decoys": ["Marmalade", "Trousers", "Biscuit", "Wednesday", "Teapot"],
+      "note": "They also thought about Mr. White. In the end, they went with a smaller vegetable.",
+      "source": "https://www.slashfilm.com/911225/when-mr-bean-was-originally-created-he-didnt-have-a-name"
+    },
+    {
+      "id": "pf-netflix-ring",
+      "category": "TV",
+      "prompt": "The 'ta-dum' that you hear when Netflix starts up was made partly by a sound designer knocking on his nightstand with ____.",
+      "truth": "his wedding ring",
+      "accept": ["a wedding ring", "wedding ring", "his ring", "a ring", "his wedding band", "a wedding band"],
+      "decoys": ["a frozen fish", "his forehead", "a wooden spoon", "a tennis shoe", "the TV remote"],
+      "note": "Another sound on the shortlist was a bleating goat. We came very close.",
+      "source": "https://www.slashfilm.com/netflixs-signature-launch-sound-was-almost-the-bleating-of-a-goat"
+    },
+    {
+      "id": "pf-rod-railroad",
+      "category": "Rock Stars",
+      "prompt": "Rod Stewart spent 23 years in a room at the top of his house, building an enormous ____.",
+      "truth": "model railroad",
+      "accept": ["model railway", "train set", "model train set", "toy train set", "model train", "model trains", "toy train", "toy trains", "railroad", "a model railroad", "model train city"],
+      "decoys": ["dollhouse", "matchstick cathedral", "jigsaw puzzle", "aquarium", "pipe organ"],
+      "note": "It's an American city in 1945, right down to the garbage in the streets. It got him on the cover of 'Railway Modeller' magazine.",
+      "source": "https://globalnews.ca/news/6234390/rod-stewart-railroad-builder"
+    },
+    {
+      "id": "pf-may-fireplace",
+      "category": "Rock Stars",
+      "prompt": "Brian May of Queen got famous playing a guitar that he had built with his dad when he was a teenager. The neck was made out of ____.",
+      "truth": "an old fireplace",
+      "accept": ["a fireplace", "fireplace", "an old fireplace mantel", "a fireplace mantel", "a mantelpiece", "an old mantelpiece", "a mantel", "a mantle"],
+      "decoys": ["a church pew", "a rowboat", "a garden gate", "a cricket bat", "his sister's crib"],
+      "note": "They filled the old wormholes with matchsticks, and tipped the whammy bar with a piece of a knitting needle.",
+      "source": "https://en.wikipedia.org/wiki/Red_Special"
+    },
+    {
+      "id": "pf-eilish-crosswalk",
+      "category": "Music",
+      "prompt": "One of the sounds in Billie Eilish's 'Bad Guy' is something that she recorded on her phone in Australia. It's ____.",
+      "truth": "a crosswalk signal",
+      "accept": ["a crosswalk", "crosswalk", "a crosswalk button", "a pedestrian crossing", "pedestrian crossing", "a pedestrian signal", "a traffic light", "a traffic signal", "a walk signal", "a crossing signal", "a street crossing", "a stoplight"],
+      "decoys": ["a kookaburra", "a vending machine", "a hotel elevator", "a very loud frog", "a didgeridoo"],
+      "note": "It's the ticking that tells people in Sydney when to cross. Her brother turned it into part of the beat.",
+      "source": "https://www.pedestrian.tv/music/billie-eilish-bad-guy-australian-influence-easter-egg/"
+    },
+    {
+      "id": "pf-prince-pancakes",
+      "category": "80s Music",
+      "prompt": "As the story goes, Prince once beat Eddie Murphy's crew at basketball, still in his fancy clothes. Then he had everybody served ____.",
+      "truth": "pancakes",
+      "accept": ["blueberry pancakes", "a pancake breakfast", "hotcakes", "flapjacks", "pancake"],
+      "decoys": ["herbal tea", "cheese fondue", "grape soda", "chicken soup", "birthday cake"],
+      "note": "They were blueberry, according to a guitarist who was on Prince's team. He says that they were good, too.",
+      "source": "https://www.yahoo.com/lifestyle/true-story-behind-princes-famous-130000422.html"
+    },
+    {
+      "id": "pf-creeper-pig",
+      "category": "Video Games",
+      "prompt": "The creeper, the famous green monster in 'Minecraft', started as a mistake. Its creator was trying to make a ____.",
+      "truth": "pig",
+      "accept": ["a pig", "piglet", "hog", "a piglet"],
+      "decoys": ["cactus", "horse", "snowman", "tree", "couch"],
+      "note": "He mixed up the height and the length. It looked so creepy that he kept it.",
+      "source": "https://en.wikipedia.org/wiki/Creeper_(Minecraft)"
+    },
+    {
+      "id": "pf-dk-popeye",
+      "category": "Video Games",
+      "prompt": "Before there was a 'Donkey Kong', Nintendo was planning to make that game about somebody else entirely. It was ____.",
+      "truth": "Popeye",
+      "accept": ["Popeye the Sailor", "Popeye the Sailor Man", "Popeye and Olive Oyl", "Popeye and Bluto", "Popeye the sailorman"],
+      "decoys": ["Tarzan", "Superman", "Mickey Mouse", "Fred Flintstone", "Zorro"],
+      "note": "Nintendo couldn't get the rights, so the big bully Bluto was replaced by a big ape.",
+      "source": "https://nintendolife.com/news/2023/01/early-donkey-kong-design-document-from-miyamoto-showcases-popeye-origin"
+    },
+    {
+      "id": "pf-sonic-madonna",
+      "category": "Video Games",
+      "prompt": "In early plans for the first game, Sonic the Hedgehog had a girlfriend. She was a human woman, and her name was ____.",
+      "truth": "Madonna",
+      "accept": ["Madona", "Maddona"],
+      "decoys": ["Tiffany", "Veronica", "Cher", "Olivia", "Duchess"],
+      "note": "He was also going to be in a rock band. Sega dropped most of it before anybody got to meet him.",
+      "source": "https://mentalfloss.com/article/62380/14-facts-about-sonic-hedgehog"
+    },
+    {
+      "id": "pf-pitt-chicken",
+      "category": "Odd First Jobs",
+      "prompt": "Before anybody knew his name, Brad Pitt stood outside the grand opening of a Los Angeles restaurant dressed as ____.",
+      "truth": "a giant chicken",
+      "accept": ["a chicken", "chicken", "a big chicken", "a rooster", "a chicken mascot", "a hen"],
+      "decoys": ["a pirate", "a hot dog", "a taco", "a lobster", "Elvis"],
+      "note": "'Man's gotta eat,' he said, when he was asked about it years later.",
+      "source": "https://www.mashed.com/411090/this-hollywood-star-once-worked-at-el-pollo-loco"
+    },
+    {
+      "id": "pf-crews-sketch",
+      "category": "Odd First Jobs",
+      "prompt": "Terry Crews says that his first job in entertainment, long before 'Brooklyn Nine-Nine', was as a ____.",
+      "truth": "courtroom sketch artist",
+      "accept": ["court sketch artist", "courtroom artist", "court artist", "sketch artist", "courtroom sketcher", "courtroom illustrator"],
+      "decoys": ["wedding singer", "balloon artist", "birthday magician", "ventriloquist", "rodeo clown"],
+      "note": "Later on, he painted portraits of other NFL players, for about five thousand dollars each.",
+      "source": "https://news.artnet.com/art-world/terry-crews-reveals-secret-art-practice-93519"
+    },
+    {
+      "id": "pf-cruise-cake",
+      "category": "Hollywood",
+      "prompt": "For years, Tom Cruise has sent hundreds of friends and co-stars the same thing for Christmas. It's a ____.",
+      "truth": "coconut cake",
+      "accept": ["cake", "a cake", "a coconut cake", "white chocolate coconut cake", "coconut bundt cake", "bundt cake", "a christmas cake"],
+      "decoys": ["cactus", "signed helmet", "giant cheese", "jigsaw puzzle of himself", "pair of slippers"],
+      "note": "It's white chocolate and coconut, from a family bakery in the Los Angeles area. Famous people have been known to brag about getting one.",
+      "source": "https://nbcmiami.com/entertainment/entertainment-news/all-about-the-tom-cruise-cake-who-gets-it-and-how-to-order-it/3501281"
+    },
+    {
+      "id": "pf-culkin-name",
+      "category": "Hollywood",
+      "prompt": "In 2018, the star of 'Home Alone' let the public vote on a new middle name for him. The winner was ____.",
+      "truth": "Macaulay Culkin",
+      "accept": ["Macaulay", "Culkin", "Macauley Culkin", "McCauley Culkin", "Macaulay Macaulay Culkin Culkin", "Macaulay Culkin again", "his own name"],
+      "decoys": ["Kevin", "Danger", "Kieran", "The McRib Is Back", "Pizza"],
+      "note": "So now he's Macaulay Macaulay Culkin Culkin, and it's legal. 'The McRib Is Back' really was one of the other choices.",
+      "source": "https://www.yahoo.com/entertainment/celebrity/articles/macaulay-culkin-confirms-changed-legal-005431260.html"
+    },
+    {
+      "id": "pf-newman-paddle",
+      "category": "Hollywood",
+      "prompt": "Movie star Paul Newman once mixed a huge batch of salad dressing in his barn, as Christmas gifts for the neighbors. He stirred it with ____.",
+      "truth": "a canoe paddle",
+      "accept": ["canoe paddle", "a paddle", "paddle", "an oar", "a boat paddle", "a boat oar", "a canoe oar", "a rowing oar"],
+      "decoys": ["a pool cue", "a baseball bat", "a broom handle", "a golf club", "a car jack"],
+      "note": "That dressing turned into Newman's Own, a company that gives all of its profits to charity.",
+      "source": "https://www.mentalfloss.com/food/11-altruistic-facts-you-might-not-know-about-newmans-own"
+    },
+    {
+      "id": "pf-marston-lie-detector",
+      "category": "Superheroes",
+      "prompt": "The man who created Wonder Woman was a psychologist. Before that, he had helped to invent ____.",
+      "truth": "the lie detector",
+      "accept": ["lie detector", "a lie detector", "lie detectors", "the lie detector test", "a lie detector test", "the polygraph", "a polygraph", "polygraph", "the polygraph test", "the blood pressure test", "a blood pressure test"],
+      "decoys": ["the inkblot test", "the seat belt", "the alarm clock", "sunglasses", "the crossword puzzle"],
+      "note": "Hence the golden lasso that makes people tell the truth. Luckily, nobody here is holding one.",
+      "source": "https://www.thecrimson.com/article/2017/10/26/william-marston-lie-detector/"
+    },
+    {
+      "id": "pf-windows-mac",
+      "category": "Internet & Tech",
+      "prompt": "Musician Brian Eno was hired to write the little sound that Windows 95 made when it started up. He wrote it on ____.",
+      "truth": "a Mac",
+      "accept": ["Mac", "an Apple Mac", "a Macintosh", "an Apple Macintosh", "an Apple computer", "an Apple", "a Mac computer", "a Macbook"],
+      "decoys": ["a toy piano", "a church organ", "a napkin", "a kazoo", "a parking ticket"],
+      "note": "He said that he had never used a PC in his life, and didn't like them. He made 84 tiny pieces to choose from.",
+      "source": "https://www.mentalfloss.com/technology/computers/creating-windows-95-startup-sound"
+    },
+    {
+      "id": "pf-captcha-books",
+      "category": "Internet History",
+      "prompt": "Websites used to make you type out wobbly words to prove that you were human. Without knowing it, you were often helping to ____.",
+      "truth": "digitize old books",
+      "accept": ["digitize books", "digitise old books", "digitise books", "scan old books", "scan books", "transcribe old books", "transcribe books", "read old books", "copy old books", "type up old books", "digitize old newspapers", "digitize newspapers"],
+      "decoys": ["crack wartime codes", "sort the mail", "design a new font", "write a dictionary", "grade spelling tests"],
+      "note": "One of the words came from an old book or newspaper and had stumped the computer. Millions of people fixed them, one at a time.",
+      "source": "https://www.npr.org/2008/08/14/93605988/web-security-words-help-digitize-old-books"
+    },
+    {
+      "id": "pf-google-goats",
+      "category": "Internet & Tech",
+      "prompt": "In 2009, Google found a quieter way to mow the fields at its headquarters in California. It rented about 200 ____.",
+      "truth": "goats",
+      "accept": ["goat", "grazing goats", "billy goats", "baby goats"],
+      "decoys": ["sheep", "rabbits", "llamas", "ponies", "geese"],
+      "note": "A border collie named Jen kept them in line. Google said that it cost about the same as mowing.",
+      "source": "https://green.googleblog.com/2009/05/mowing-with-goats_01.html"
+    },
+    {
+      "id": "pf-furby-nsa",
+      "category": "Toys",
+      "prompt": "In 1999, the newspapers found out that one of America's top spy agencies had banned its workers from bringing in ____.",
+      "truth": "Furbies",
+      "accept": ["Furby", "Furbys", "a Furby", "Furby toys", "Furby dolls", "Furbie"],
+      "decoys": ["yo-yos", "Beanie Babies", "whoopee cushions", "Slinkys", "Magic 8 Balls"],
+      "note": "The worry was that a Furby might overhear a secret and repeat it. The company had to explain that it couldn't record anything.",
+      "source": "https://www.mentalfloss.com/article/55136/did-pentagon-really-ban-furbys"
+    },
+    {
+      "id": "pf-dnd-toys",
+      "category": "Board Games",
+      "prompt": "Some of the best-known monsters in the game 'Dungeons and Dragons' were copied from ____.",
+      "truth": "cheap plastic toys",
+      "accept": ["plastic toys", "toys", "plastic dinosaurs", "toy dinosaurs", "cheap toys", "dime store toys", "dollar store toys", "plastic toy dinosaurs", "plastic monsters"],
+      "decoys": ["the inventor's cats", "a child's nightmares", "garden insects", "old wallpaper", "cave paintings"],
+      "note": "They came from a dime store, in a bag marked 'prehistoric animals'. One looked like a lobster with a propeller on its tail.",
+      "source": "https://en.wikipedia.org/wiki/Rust_monster"
+    },
+    {
+      "id": "pf-garfield-phones",
+      "category": "Lost and Found",
+      "prompt": "For more than thirty years, nobody could explain why bits of plastic ____ kept washing up on a stretch of beaches in France.",
+      "truth": "Garfield phones",
+      "accept": ["Garfield telephones", "Garfield", "Garfields", "Garfield toys", "cat phones", "phones", "telephones"],
+      "decoys": ["Eiffel Towers", "vampire teeth", "flamingos", "garden gnomes", "Smurfs"],
+      "note": "In 2019, a local man led volunteers to a sea cave. Wedged inside was what was left of a shipping container.",
+      "source": "https://www.cbsnews.com/news/garfield-phones-mystery-devices-washing-up-on-beaches-france"
+    },
+    {
+      "id": "pf-matterhorn-hoop",
+      "category": "Theme Parks",
+      "prompt": "Disneyland has its own copy of the Matterhorn mountain. Up near the top, where visitors never go, employees put in a ____.",
+      "truth": "basketball hoop",
+      "accept": ["basketball court", "a basketball court", "a basketball hoop", "basketball net", "half basketball court", "mini basketball court", "half-court", "hoop"],
+      "decoys": ["bowling alley", "hot tub", "tiny chapel", "wine cellar", "pinball machine"],
+      "note": "It gave the climbers who scale the outside something to do when the weather was bad.",
+      "source": "https://www.snopes.com/disney/info/matterpc.htm"
+    },
+    {
+      "id": "pf-knotts-chicken",
+      "category": "Theme Parks",
+      "prompt": "Knott's Berry Farm, a big theme park in California, grew out of a plan to entertain people who were waiting in line for ____.",
+      "truth": "fried chicken",
+      "accept": ["chicken", "chicken dinners", "a chicken dinner", "fried chicken dinners", "a fried chicken dinner", "chicken dinner"],
+      "decoys": ["gasoline", "a fortune teller", "hot doughnuts", "a haircut", "the train to Los Angeles"],
+      "note": "People would wait three hours for one of Mrs. Knott's dinners, so the family built them a whole ghost town to look at.",
+      "source": "https://www.smithsonianmag.com/history/wild-west-knotts-berry-farm-is-more-fantasy-than-reality-180964798/"
+    },
+    {
+      "id": "pf-huddle-signs",
+      "category": "Sports",
+      "prompt": "The football huddle is often credited to a college team in 1894. They stood in a circle so that the other side couldn't see their ____.",
+      "truth": "sign language",
+      "accept": ["signs", "hand signs", "hand signals", "signing", "signals", "sign-language", "secret signals", "hands"],
+      "decoys": ["playbook", "injuries", "nerves", "snacks", "lucky socks"],
+      "note": "They played for Gallaudet, a university for deaf students. The quarterback, Paul Hubbard, got everyone to gather around him.",
+      "source": "https://www.smithsonianmag.com/innovation/deaf-quarterback-changed-sports-forever-inventing-huddle-180987178/"
+    },
+    {
+      "id": "pf-worldcup-pickles",
+      "category": "Sports",
+      "prompt": "In 1966, somebody stole soccer's World Cup trophy in London. A week later it was found, wrapped in newspaper, by ____.",
+      "truth": "a dog",
+      "accept": ["dog", "a dog named Pickles", "a dog called Pickles", "Pickles", "Pickles the dog", "a puppy", "a dog on a walk"],
+      "decoys": ["a milkman", "a schoolgirl", "a bus driver", "a fortune teller", "the Queen's gardener"],
+      "note": "His name was Pickles. He got a silver medal and an invitation to the winners' banquet.",
+      "source": "https://en.wikipedia.org/wiki/Pickles_(dog)"
+    },
+    {
+      "id": "pf-bolt-nuggets",
+      "category": "Sports",
+      "prompt": "Usain Bolt ran faster than anybody in history at the 2008 Olympics in Beijing, while living mostly on ____.",
+      "truth": "chicken nuggets",
+      "accept": ["Chicken McNuggets", "McNuggets", "nuggets", "McDonald's", "McDonald's nuggets", "McDonald's chicken nuggets", "chicken mcnugget"],
+      "decoys": ["bananas", "peanut butter", "instant noodles", "rice pudding", "pineapple pizza"],
+      "note": "He figures that he ate about a hundred a day, which makes roughly a thousand by the time he flew home.",
+      "source": "https://time.com/3912896/usain-bolt-chicken-mcnuggets-olympics"
+    },
+    {
+      "id": "pf-dali-lollipops",
+      "category": "Brand Secrets",
+      "prompt": "Salvador Dalí, the artist who painted melting clocks, also designed a logo that you can still find on ____.",
+      "truth": "lollipops",
+      "accept": ["lollipop", "a lollipop", "Chupa Chups", "Chupa Chups lollipops", "suckers", "lollies", "candy"],
+      "decoys": ["toothpaste", "sardine cans", "tennis shoes", "matchboxes", "ketchup bottles"],
+      "note": "They're called Chupa Chups. He also said that the logo should go right on top, where you could always read it.",
+      "source": "https://www.smithsonianmag.com/smart-news/salvador-dalis-time-candy-business-180964050/"
+    }
+  ]
+}

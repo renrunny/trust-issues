@@ -1,5 +1,9 @@
 {
-  "pack": { "id": "core-trivia", "name": "Core: Trust Fall trivia", "description": "Multiple-choice questions, shown by category first." },
+  "pack": {
+    "id": "core-trivia",
+    "name": "Core: Trust Fall trivia",
+    "description": "Multiple-choice questions, shown by category first."
+  },
   "trivia": [
     { "id": "tf-nemo-fish", "category": "Disney & Pixar", "question": "In 'Finding Nemo', what kind of fish is Nemo?", "options": ["Clownfish", "Goldfish", "Angelfish", "Blue tang"], "answer": 0, "note": "Dory is the blue tang." },
     { "id": "tf-octopus-hearts", "category": "Animals", "question": "How many hearts does an octopus have?", "options": ["One", "Two", "Three", "Eight"], "answer": 2, "note": "Two pump blood through the gills, one to the rest of the body." },

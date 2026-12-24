@@ -1,0 +1,586 @@
+{
+  "pack": {
+    "id": "trivia-d",
+    "name": "Trust Fall: what your family actually knows",
+    "description": "Multiple choice about movies, food, pets, cars and grammar. Somebody in the room is sure of each one.",
+    "ages": "teens"
+  },
+  "trivia": [
+    {
+      "id": "td-ferris-car",
+      "category": "80s Movies",
+      "question": "In 'Ferris Bueller's Day Off', what kind of car do the kids borrow from Cameron's father?",
+      "options": ["A Porsche", "A Corvette", "A Ferrari", "A Rolls-Royce"],
+      "answer": 2,
+      "note": "The one that flew out of the garage was a copy. Cameron couldn't use that excuse.",
+      "source": "https://www.thehenryford.org/collections/explore/articles/ferris-buellers-faux-ferrari-a-replica-with-real-history"
+    },
+    {
+      "id": "td-wax-on",
+      "category": "80s Movies",
+      "question": "In 'The Karate Kid', what is Daniel polishing when he learns 'wax on, wax off'?",
+      "options": ["Old cars", "A wooden floor", "Surfboards", "Karate trophies"],
+      "answer": 0,
+      "note": "Then he sanded the floor and painted the fence. The lessons were free, in a way.",
+      "source": "https://nofilmschool.com/wax-on-wax-off-karate-kid-meaning"
+    },
+    {
+      "id": "td-dirty-dancing-carried",
+      "category": "80s Movies",
+      "question": "In 'Dirty Dancing', what does Baby awkwardly tell Johnny that she carried?",
+      "options": ["A picnic basket", "A folding chair", "Her sister's luggage", "A watermelon"],
+      "answer": 3,
+      "note": "It got her into the party. It did not get her a second sentence.",
+      "source": "https://nofilmschool.com/dirty-dancing-watermelon"
+    },
+    {
+      "id": "td-indiana-fear",
+      "category": "80s Movies",
+      "question": "What is Indiana Jones terrified of?",
+      "options": ["Spiders", "Snakes", "Heights", "Rats"],
+      "answer": 1,
+      "note": "Some of the snakes in the first movie were really legless lizards. He didn't stop to check.",
+      "source": "https://californiaherps.com/films/snakefilms/IndianaJonesAndTheRaidersLostArk.html"
+    },
+    {
+      "id": "td-fresh-prince-city",
+      "category": "90s TV",
+      "question": "In 'The Fresh Prince of Bel-Air', in which city was Will born and raised?",
+      "options": ["Baltimore", "Philadelphia", "Chicago", "Detroit"],
+      "answer": 1,
+      "note": "West Philadelphia, to be exact. You can all sing the rest.",
+      "source": "https://freshprince.fandom.com/wiki/The_Fresh_Prince_Of_Bel-Air"
+    },
+    {
+      "id": "td-wilson-fence",
+      "category": "90s TV",
+      "question": "In 'Home Improvement', why do we never get a proper look at Wilson, the man next door?",
+      "options": ["He only ever talks on the phone", "He never takes his helmet off", "He only comes out at night", "There's always a fence in the way"],
+      "answer": 3,
+      "note": "The actor finally showed his whole face when the cast took its last bow.",
+      "source": "https://www.cinemablend.com/television/story-behind-wilson-hiding-face-home-improvement"
+    },
+    {
+      "id": "td-urkel-line",
+      "category": "90s TV",
+      "question": "In 'Family Matters', what does Steve Urkel say after he has broken something?",
+      "options": ["Don't look at me!", "That was old anyway!", "Did I do that?", "Nobody move!"],
+      "answer": 2,
+      "note": "He was only supposed to be in one episode. He broke that plan, too.",
+      "source": "https://en.wikipedia.org/wiki/Steve_Urkel"
+    },
+    {
+      "id": "td-frasier-city",
+      "category": "90s TV",
+      "question": "In the 1990s comedy 'Frasier', in which city does Frasier have his radio show?",
+      "options": ["Seattle", "San Francisco", "Boston", "Denver"],
+      "answer": 0,
+      "note": "He used to live in Boston and drink in a bar called Cheers.",
+      "source": "https://www.ebsco.com/research-starters/arts-and-entertainment/frasier-tv-series"
+    },
+    {
+      "id": "td-hey-ya",
+      "category": "2000s Pop",
+      "question": "In the song 'Hey Ya!', what does OutKast tell you to shake it like?",
+      "options": ["A Polaroid picture", "A snow globe", "A ketchup bottle", "A Magic 8 Ball"],
+      "answer": 0,
+      "note": "Polaroid then had to explain that shaking doesn't help, and can even spoil the picture.",
+      "source": "https://www.nbcnews.com/id/wbna4286818"
+    },
+    {
+      "id": "td-avril-tie",
+      "category": "2000s Pop",
+      "question": "Which singer wore a necktie over a tank top and had a hit in 2002 with 'Complicated'?",
+      "options": ["Michelle Branch", "Pink", "Avril Lavigne", "Nelly Furtado"],
+      "answer": 2,
+      "note": "A lot of fathers couldn't find their ties that year.",
+      "source": "https://hellomagazine.com/fashion/celebrity-style/552666/avril-lavigne-fits-into-complicated-tank-top-tie-22-years-later-photos"
+    },
+    {
+      "id": "td-bye-bye-puppets",
+      "category": "2000s Pop",
+      "question": "In the video for 'Bye Bye Bye', what do the five members of NSYNC start out as?",
+      "options": ["Toy soldiers", "Robots", "Statues in a museum", "Puppets on strings"],
+      "answer": 3,
+      "note": "The album was called 'No Strings Attached'.",
+      "source": "https://en.wikipedia.org/wiki/Bye_Bye_Bye"
+    },
+    {
+      "id": "td-ariel-fork",
+      "category": "Disney",
+      "question": "In 'The Little Mermaid', what does Ariel think a fork is for?",
+      "options": ["Digging for clams", "Combing her hair", "Playing music", "Scratching her back"],
+      "answer": 1,
+      "note": "She got that from a seagull.",
+      "source": "https://elitedaily.com/p/these-the-little-mermaid-dinglehopper-makeup-brushes-will-add-some-nostalgia-to-your-beauty-routine-15964055"
+    },
+    {
+      "id": "td-tramp-dinner",
+      "category": "Disney",
+      "question": "What do the two dogs share by candlelight in 'Lady and the Tramp'?",
+      "options": ["A roast chicken", "A steak", "A pepperoni pizza", "Spaghetti and meatballs"],
+      "answer": 3,
+      "note": "Walt Disney wanted the scene out. He didn't think that two dogs could eat spaghetti gracefully.",
+      "source": "https://slashfilm.com/1154141/walt-disney-tried-to-remove-the-famous-spaghetti-scene-from-lady-and-the-tramp"
+    },
+    {
+      "id": "td-lilo-singer",
+      "category": "Disney",
+      "question": "In 'Lilo and Stitch', which singer is Lilo crazy about?",
+      "options": ["Elvis Presley", "Johnny Cash", "Frank Sinatra", "Buddy Holly"],
+      "answer": 0,
+      "note": "She thinks he's a model citizen, and that an alien could learn from him.",
+      "source": "https://www.slashfilm.com/1523462/elvis-in-disneys-lilo-stitch-changed-movie"
+    },
+    {
+      "id": "td-hulk-first-color",
+      "category": "Superheroes",
+      "question": "What color was the Hulk supposed to be in his very first comic book?",
+      "options": ["Green", "Blue", "Gray", "Purple"],
+      "answer": 2,
+      "note": "The printer couldn't get the gray to come out the same twice. By the second issue he was green.",
+      "source": "https://www.mentalfloss.com/entertainment/comics/how-faulty-printer-changed-incredible-hulk"
+    },
+    {
+      "id": "td-clark-paper",
+      "category": "Superheroes",
+      "question": "Which newspaper does Clark Kent work for when he isn't being Superman?",
+      "options": ["The Daily Bugle", "The Daily Planet", "The Gotham Gazette", "The Metropolis Mirror"],
+      "answer": 1,
+      "note": "The Daily Bugle is where Spider-Man sells his photos. Heroes love a day job in journalism.",
+      "source": "https://en.wikipedia.org/wiki/Daily_Planet"
+    },
+    {
+      "id": "td-rocket-animal",
+      "category": "Superheroes",
+      "question": "In 'Guardians of the Galaxy', which animal does Rocket look like, although he hates to be told?",
+      "options": ["A badger", "A fox", "A possum", "A raccoon"],
+      "answer": 3,
+      "note": "His best friend is a talking tree, who has never once argued about it.",
+      "source": "https://sportskeeda.com/comics/guardians-galaxy-why-rocket-denies-raccoon-explained"
+    },
+    {
+      "id": "td-kart-shell",
+      "category": "Video Games",
+      "question": "In 'Mario Kart', which color of shell goes after whoever is in first place?",
+      "options": ["Blue", "Red", "Green", "Yellow"],
+      "answer": 0,
+      "note": "Nintendo once tried the game without it, and felt that something was missing.",
+      "source": "https://en.wikipedia.org/wiki/Blue_shell"
+    },
+    {
+      "id": "td-fortnite-bus",
+      "category": "Video Games",
+      "question": "At the start of a 'Fortnite' battle, what do the players jump out of?",
+      "options": ["A cargo plane", "A submarine", "A giant slingshot", "A flying bus"],
+      "answer": 3,
+      "note": "There's a button to thank the driver on your way out.",
+      "source": "https://fortnite-archive.fandom.com/wiki/Battle_Bus"
+    },
+    {
+      "id": "td-pokemon-short",
+      "category": "Video Games",
+      "question": "The name 'Pokémon' is short for two English words. Which two?",
+      "options": ["Power monsters", "Pocket monsters", "Poison monsters", "Popular monsters"],
+      "answer": 1,
+      "note": "Japan borrowed the words from English, shortened them and sent them back.",
+      "source": "https://www.dictionary.com/browse/pokemon"
+    },
+    {
+      "id": "td-oregon-message",
+      "category": "Video Games",
+      "question": "Finish the famous message from the old classroom computer game 'The Oregon Trail': 'You have died of...'",
+      "options": ["Scurvy", "Boredom", "Dysentery", "Bad milk"],
+      "answer": 2,
+      "note": "Three young teachers in Minnesota wrote the game in 1971, for a history class.",
+      "source": "https://www.the74million.org/article/oregon-trail-at-50-how-three-teachers-created-the-computer-game-that-inspired-and-diverted-generations-of-students/"
+    },
+    {
+      "id": "td-al-dente",
+      "category": "Cooking",
+      "question": "Pasta that's 'al dente' is still a little firm. What do the words mean in Italian?",
+      "options": ["Almost ready", "Against the clock", "To the tooth", "Out of the pot"],
+      "answer": 2,
+      "note": "Dente, as in dentist.",
+      "source": "https://www.vocabulary.com/dictionary/al%20dente"
+    },
+    {
+      "id": "td-blind-bake",
+      "category": "Cooking",
+      "question": "The recipe says to blind bake the pie crust. What do you do?",
+      "options": ["Bake it without opening the oven", "Bake it with no filling", "Bake it upside down", "Bake it with a cloth over it"],
+      "answer": 1,
+      "note": "People weigh it down with dried beans, so that it doesn't puff up. Take those out again.",
+      "source": "https://en.wikipedia.org/wiki/Blind-baking"
+    },
+    {
+      "id": "td-julienne",
+      "category": "Cooking",
+      "question": "If a recipe tells you to julienne the carrots, what should they end up looking like?",
+      "options": ["Matchsticks", "Dice", "Coins", "Curly ribbons"],
+      "answer": 0,
+      "note": "Nobody is sure where the name comes from, or what the carrots ever did to Julienne.",
+      "source": "https://en.wikipedia.org/wiki/Julienning"
+    },
+    {
+      "id": "td-kfc-eleven",
+      "category": "Fast Food",
+      "question": "According to KFC, how many herbs and spices are in the Colonel's secret recipe?",
+      "options": ["Seven", "Nine", "Fifteen", "Eleven"],
+      "answer": 3,
+      "note": "In 2017, KFC's Twitter account followed eleven people: five Spice Girls and six men named Herb.",
+      "source": "https://www.cbsnews.com/miami/news/kfc-twitter-11-herbs-and-spices"
+    },
+    {
+      "id": "td-wendys-name",
+      "category": "Fast Food",
+      "question": "Who is Wendy's, the burger chain, named after?",
+      "options": ["The founder's daughter", "The founder's wife", "The first customer", "The founder's cow"],
+      "answer": 0,
+      "note": "Her real name is Melinda. As a little girl, she couldn't quite say it.",
+      "source": "https://www.mentalfloss.com/food/fast-food/15-biggie-size-facts-you-might-not-know-about-wendys"
+    },
+    {
+      "id": "td-grimace",
+      "category": "Fast Food",
+      "question": "What's the name of the big, purple, smiling blob from McDonald's?",
+      "options": ["Gumdrop", "Mayor McCheese", "Grimace", "The Hamburglar"],
+      "answer": 2,
+      "note": "In his first commercial he had four arms, and used them to steal everybody's cups.",
+      "source": "https://thetakeout.com/1915991/mcdonalds-rebrand-grimace"
+    },
+    {
+      "id": "td-chikin-cows",
+      "category": "Fast Food",
+      "question": "Which chain's ads show cows begging people to eat more chicken?",
+      "options": ["Popeyes", "Chick-fil-A", "KFC", "Arby's"],
+      "answer": 1,
+      "note": "They've been at it since 1995, and they still can't spell 'more' or 'chicken'.",
+      "source": "https://www.chick-fil-a.com/stories/inside-chick-fil-a/celebrating-the-cows"
+    },
+    {
+      "id": "td-calico-female",
+      "category": "Dogs and Cats",
+      "question": "A calico cat has patches of orange, black and white. What are calico cats almost always?",
+      "options": ["Female", "Male", "Deaf", "Left-handed"],
+      "answer": 0,
+      "note": "About one in three thousand is a male.",
+      "source": "https://www.todayifoundout.com/index.php/2015/03/calico-cats-almost-always-female/"
+    },
+    {
+      "id": "td-chow-tongue",
+      "category": "Dogs and Cats",
+      "question": "Which breed of dog is known for its blue-black tongue?",
+      "options": ["The Dalmatian", "The Siberian Husky", "The Bulldog", "The Chow Chow"],
+      "answer": 3,
+      "note": "The puppies are born with pink tongues. The ink comes in later.",
+      "source": "https://www.akc.org/expert-advice/lifestyle/why-do-chow-chows-have-blue-tongues/"
+    },
+    {
+      "id": "td-sphynx",
+      "category": "Dogs and Cats",
+      "question": "Which breed of cat is famous for having hardly any hair?",
+      "options": ["The Siamese", "The Sphynx", "The Manx", "The Ragdoll"],
+      "answer": 1,
+      "note": "It goes back to one bald kitten in Toronto in 1966. The Manx is the one with no tail.",
+      "source": "https://vcahospitals.com/know-your-pet/cat-breeds/Sphynx"
+    },
+    {
+      "id": "td-biggest-muscle",
+      "category": "Human Body",
+      "question": "Where is the biggest, heaviest single muscle in the human body?",
+      "options": ["In your thigh", "In your jaw", "In your upper arm", "In your bottom"],
+      "answer": 3,
+      "note": "The gluteus maximus. You're probably sitting on it.",
+      "source": "https://www.livescience.com/health/anatomy/whats-the-largest-muscle-in-the-body-and-the-smallest"
+    },
+    {
+      "id": "td-fifty-hairs",
+      "category": "Human Body",
+      "question": "Skin doctors say it's normal to lose between fifty and a hundred of these every day. What are they?",
+      "options": ["Eyelashes", "Taste buds", "Hairs", "Brain cells"],
+      "answer": 2,
+      "note": "They've seen your shower drain, and they're not worried.",
+      "source": "https://www.aad.org/public/diseases/hair-loss/insider/shedding"
+    },
+    {
+      "id": "td-sun-vitamin",
+      "category": "Human Body",
+      "question": "Which vitamin does your skin make when the sun shines on it?",
+      "options": ["Vitamin D", "Vitamin A", "Vitamin C", "Vitamin K"],
+      "answer": 0,
+      "note": "It doesn't work through a window. You do have to go outside.",
+      "source": "https://ods.od.nih.gov/factsheets/VitaminD-Consumer/"
+    },
+    {
+      "id": "td-missing-letter",
+      "category": "US Geography",
+      "question": "Only one letter of the alphabet isn't in the name of any U.S. state. Which one?",
+      "options": ["Z", "X", "J", "Q"],
+      "answer": 3,
+      "note": "Arizona has the Z, Texas has the X and New Jersey has the J.",
+      "source": "https://a-z-animals.com/blog/what-letter-is-not-in-any-state-name-and-which-is-most-popular/"
+    },
+    {
+      "id": "td-four-corners",
+      "category": "US Geography",
+      "question": "There's a spot where you can stand in Arizona, Utah, Colorado and one other state, all at once. Which one?",
+      "options": ["Nevada", "New Mexico", "Texas", "Wyoming"],
+      "answer": 1,
+      "note": "It's the only place in the country where four states meet. You'll need both hands and both feet.",
+      "source": "https://navajonationparks.org/tribal-parks/four-corners-monument"
+    },
+    {
+      "id": "td-rushmore-state",
+      "category": "US Geography",
+      "question": "In which state is Mount Rushmore?",
+      "options": ["North Dakota", "Montana", "South Dakota", "Colorado"],
+      "answer": 2,
+      "note": "The plan was to carve the presidents down to the waist. The money and the good rock ran out first.",
+      "source": "https://cowboystatedaily.com/2025/01/18/did-you-know-the-presidents-on-mount-rushmore-were-supposed-to-have-bodies-too"
+    },
+    {
+      "id": "td-good-airs",
+      "category": "World Capitals",
+      "question": "Which South American capital has a name that means 'good airs' in Spanish?",
+      "options": ["Buenos Aires", "Santiago", "Montevideo", "Lima"],
+      "answer": 0,
+      "note": "The full name from 1580 is more than a dozen words long. They kept the last two.",
+      "source": "https://en.wikipedia.org/wiki/Names_of_Buenos_Aires"
+    },
+    {
+      "id": "td-mermaid-statue",
+      "category": "World Capitals",
+      "question": "In which capital city does a famous statue of the Little Mermaid sit on a rock by the water?",
+      "options": ["Stockholm", "Amsterdam", "Copenhagen", "Dublin"],
+      "answer": 2,
+      "note": "She's only about four feet tall. They did say little.",
+      "source": "https://cphpost.dk/2016-04-13/history/there-once-was-a-little-statue-only-she-isnt-so-little-anymore"
+    },
+    {
+      "id": "td-south-korea",
+      "category": "World Capitals",
+      "question": "The capital of South Korea has a name that simply means 'capital city'. What is it?",
+      "options": ["Busan", "Seoul", "Pyongyang", "Taipei"],
+      "answer": 1,
+      "note": "It's like calling your dog Dog. So far, nobody has complained.",
+      "source": "https://en.wikipedia.org/wiki/Names_of_Seoul"
+    },
+    {
+      "id": "td-six-outs",
+      "category": "Sports Rules",
+      "question": "In baseball, how many outs are there in one full inning?",
+      "options": ["Three", "Four", "Nine", "Six"],
+      "answer": 3,
+      "note": "Three for each team. Take it up with the umpire.",
+      "source": "https://www.baseball-reference.com/bullpen/Inning"
+    },
+    {
+      "id": "td-water-start",
+      "category": "Sports Rules",
+      "question": "Which of these swimming races starts in the water, and not with a dive?",
+      "options": ["Backstroke", "Butterfly", "Breaststroke", "Freestyle"],
+      "answer": 0,
+      "note": "Nobody has found a dignified way to dive in backward.",
+      "source": "https://www.nbcolympics.com/news/swimming-101-olympic-rules-and-regulations"
+    },
+    {
+      "id": "td-curling-sweep",
+      "category": "Sports Rules",
+      "question": "In curling, why do the players sweep the ice in front of the stone?",
+      "options": ["To slow it down", "To clear away the snow", "To make it slide farther", "To warm up their arms"],
+      "answer": 2,
+      "note": "The rubbing melts the ice, just a little. No other sport is so close to housework.",
+      "source": "https://www.mcgill.ca/oss/article/technology-you-asked/why-do-curlers-sweep"
+    },
+    {
+      "id": "td-gas-arrow",
+      "category": "Cars",
+      "question": "On the dashboard, there's a tiny arrow next to the picture of a gas pump. What does it tell you?",
+      "options": ["How fast you're using gas", "Which side the gas cap is on", "Which way the gas station is", "That the tank is nearly empty"],
+      "answer": 1,
+      "note": "Somebody in this room has just found that out, after years of driving.",
+      "source": "https://www.motor1.com/features/804101/what-fuel-gauge-arrow-means/"
+    },
+    {
+      "id": "td-left-side",
+      "category": "Cars",
+      "question": "In which of these countries do people drive on the left?",
+      "options": ["Italy", "Brazil", "Japan", "Canada"],
+      "answer": 2,
+      "note": "So do people in Thailand and Kenya. The British are not alone.",
+      "source": "https://www.worldatlas.com/articles/list-of-countries-who-drive-on-the-left.html"
+    },
+    {
+      "id": "td-ejector-seat",
+      "category": "Cars",
+      "question": "In 'Goldfinger', James Bond's car can throw a passenger out through the roof. What make of car is it?",
+      "options": ["Aston Martin", "Bentley", "Jaguar", "Lotus"],
+      "answer": 0,
+      "note": "The button is hidden in the gear shift. Never let him give you a ride.",
+      "source": "https://spyscape.com/article/james-bonds-aston-martin-db5-specs-secrets-of-the-worlds-most-famous-car"
+    },
+    {
+      "id": "td-two-dollar",
+      "category": "Money",
+      "question": "Which president is on the front of the two-dollar bill?",
+      "options": ["James Madison", "John Adams", "Andrew Jackson", "Thomas Jefferson"],
+      "answer": 3,
+      "note": "He's on the back as well, handing in the Declaration of Independence. He did most of the writing.",
+      "source": "https://www.uscurrency.gov/denominations/2"
+    },
+    {
+      "id": "td-cotton-bills",
+      "category": "Money",
+      "question": "American dollar bills aren't ordinary paper. What are they mostly made of?",
+      "options": ["Bamboo", "Cotton", "Silk", "Plastic"],
+      "answer": 1,
+      "note": "Three-quarters cotton and one-quarter linen. Some of us have worse sheets.",
+      "source": "https://www.bep.gov/currency/how-money-is-made"
+    },
+    {
+      "id": "td-coin-ridges",
+      "category": "Money",
+      "question": "Why did countries start putting ridges around the edges of coins?",
+      "options": ["To stop people from shaving off the silver", "To help people count in the dark", "To stop them from rolling away", "To make them look bigger"],
+      "answer": 0,
+      "note": "There are 118 ridges on a dime and 119 on a quarter. Somebody counted.",
+      "source": "https://www.mentalfloss.com/live-smarter/money/why-coins-have-ridges"
+    },
+    {
+      "id": "td-houston",
+      "category": "Space",
+      "question": "On which mission did an astronaut report, 'Houston, we've had a problem'?",
+      "options": ["Apollo 11", "Apollo 8", "Apollo 13", "Apollo 17"],
+      "answer": 2,
+      "note": "The 1995 movie turned it into 'we have a problem'. Everybody got home, either way.",
+      "source": "https://www.mentalfloss.com/history/misconceptions/what-jim-lovell-really-said-houston-we-have-a-problem"
+    },
+    {
+      "id": "td-shooting-star",
+      "category": "Space",
+      "question": "What is a shooting star, really?",
+      "options": ["A star falling out of place", "A comet very far away", "A satellite turning around", "A bit of space dust burning up"],
+      "answer": 3,
+      "note": "Some are no bigger than a grain of sand. The wish still counts.",
+      "source": "https://coolcosmos.ipac.caltech.edu/ask/261-How-big-are-the-pieces-in-meteor-showers-or-shooting-stars-"
+    },
+    {
+      "id": "td-sally-ride",
+      "category": "Space",
+      "question": "Who was the first American woman in space?",
+      "options": ["Sally Ride", "Mae Jemison", "Eileen Collins", "Valentina Tereshkova"],
+      "answer": 0,
+      "note": "She read in her student newspaper that NASA was hiring, and made up her mind over breakfast.",
+      "source": "https://today.ucsd.edu/story/20-things-you-might-not-know-about-sally-ride"
+    },
+    {
+      "id": "td-hansel-first",
+      "category": "Fairy Tales",
+      "question": "In 'Hansel and Gretel', breadcrumbs were the second plan. What did Hansel drop on the path the first time?",
+      "options": ["Dried beans", "White pebbles", "Shirt buttons", "Feathers"],
+      "answer": 1,
+      "note": "The pebbles worked perfectly. Birds don't eat pebbles.",
+      "source": "https://sites.pitt.edu/~dash/grimm015a.html"
+    },
+    {
+      "id": "td-rumpel-straw",
+      "category": "Fairy Tales",
+      "question": "What does Rumpelstiltskin spin into gold?",
+      "options": ["Wool", "Cobwebs", "Horsehair", "Straw"],
+      "answer": 3,
+      "note": "His price was a necklace, then a ring, then a baby. It's always the third invoice.",
+      "source": "https://sites.pitt.edu/%7Edash/grimm055.html"
+    },
+    {
+      "id": "td-frog-wall",
+      "category": "Fairy Tales",
+      "question": "In the Brothers Grimm story, the princess never kisses the frog. How does she turn him into a prince?",
+      "options": ["She cries on him", "She cooks him in a soup", "She throws him at a wall", "She pushes him down a well"],
+      "answer": 2,
+      "note": "He married her anyway.",
+      "source": "https://sites.pitt.edu/%7Edash/grimm001.html"
+    },
+    {
+      "id": "td-nokia-snake",
+      "category": "Phones and Apps",
+      "question": "Which game came with Nokia phones in the late 1990s and used up everybody's lunch break?",
+      "options": ["Tetris", "Snake", "Pong", "Solitaire"],
+      "answer": 1,
+      "note": "You were a line. You ate dots, and became a longer line. It was plenty.",
+      "source": "https://blogs.windows.com/devices/2009/01/20/history-of-nokia-part-2-snake/"
+    },
+    {
+      "id": "td-emoji-word",
+      "category": "Phones and Apps",
+      "question": "The word 'emoji' is Japanese. What does it mean?",
+      "options": ["Picture character", "Tiny emotion", "Smiling face", "Secret message"],
+      "answer": 0,
+      "note": "It has nothing to do with the word 'emotion'. That's a coincidence.",
+      "source": "https://www.sciencefriday.com/articles/the-origin-of-the-word-emoji/"
+    },
+    {
+      "id": "td-android-desserts",
+      "category": "Phones and Apps",
+      "question": "For ten years, Google named each new version of Android after what?",
+      "options": ["A planet", "A breed of dog", "A river", "Something sweet"],
+      "answer": 3,
+      "note": "Cupcake, KitKat, Marshmallow, Oreo, Pie. In 2019 they switched to numbers.",
+      "source": "https://www.slashgear.com/2196404/the-reason-why-android-stopped-using-dessert-names-for-new-versions/"
+    },
+    {
+      "id": "td-oxford-comma",
+      "category": "Grammar",
+      "question": "What do you call the last comma in a list like 'red, white, and blue'?",
+      "options": ["The Cambridge comma", "The London comma", "The Oxford comma", "The Boston comma"],
+      "answer": 2,
+      "note": "It's optional, which has never stopped anyone from arguing about it.",
+      "source": "https://www.scribbr.com/commas/oxford-comma/"
+    },
+    {
+      "id": "td-moose-plural",
+      "category": "Grammar",
+      "question": "One goose, two geese. One moose, two what?",
+      "options": ["Moose", "Meese", "Mooses", "Moosen"],
+      "answer": 0,
+      "note": "The word comes from a Native American language and never signed up for our rules.",
+      "source": "https://www.grammarly.com/blog/vocabulary/moose-plural/"
+    },
+    {
+      "id": "td-you-and-me",
+      "category": "Grammar",
+      "question": "Which of these would an English teacher put a check mark next to?",
+      "options": ["Between you and I", "Between you and me", "Between I and you", "Between we two"],
+      "answer": 1,
+      "note": "Shakespeare got it wrong in 'The Merchant of Venice', and it hasn't hurt his career.",
+      "source": "https://merriam-webster.com/grammar/is-it-wrong-to-say-between-you-and-i"
+    },
+    {
+      "id": "td-cinco-de-mayo",
+      "category": "Holidays",
+      "question": "What does Cinco de Mayo celebrate?",
+      "options": ["Mexico's independence", "The first day of summer", "A president's birthday", "A battle that Mexico won"],
+      "answer": 3,
+      "note": "They beat the French in 1862. Independence Day is in September, as Mexicans keep explaining.",
+      "source": "https://history.com/articles/cinco-de-mayo"
+    },
+    {
+      "id": "td-canceled-holiday",
+      "category": "Holidays",
+      "question": "The woman who founded this holiday later fought to get it canceled. Which holiday was it?",
+      "options": ["Father's Day", "Mother's Day", "Labor Day", "Earth Day"],
+      "answer": 1,
+      "note": "Anna Jarvis couldn't stand the printed cards, the candy and the flowers. Call your mother anyway.",
+      "source": "https://www.history.com/articles/why-the-founder-of-mothers-day-turned-against-it"
+    },
+    {
+      "id": "td-canada-thanksgiving",
+      "category": "Holidays",
+      "question": "In which month do Canadians celebrate Thanksgiving?",
+      "options": ["September", "November", "October", "December"],
+      "answer": 2,
+      "note": "It's a harvest holiday, and the harvest up there doesn't hang around. Neither does the weather.",
+      "source": "https://thecanadianencyclopedia.ca/en/article/thanksgiving-day"
+    }
+  ]
+}

@@ -43,13 +43,17 @@ export function secretText(q: SecretQ, value: number, name: string, truth: boole
   let n = value;
   if (!truth) {
     // Close enough to believe, far enough off to argue about.
-    const step = Math.max(2, Math.round(value * 0.5));
     // People answer in fives and tens, so a lie about a round number has to be round as well.
-    const unit = value >= 10 && value % 10 === 0 ? 10 : value >= 5 && value % 5 === 0 ? 5 : 1;
-    const around = [value + step, value + step + unit, value + 2 * step, value - step, value - step - unit]
-      .map((x) => Math.round(x / unit) * unit)
-      .filter((x) => x >= 0 && x <= q.max && x !== value);
-    n = around.length ? pickOne(around, rng) : value === 0 ? 1 : 0;
+    const around = (unit: number) =>
+      [0.3, 0.5, 0.7]
+        .map((share, i) => Math.max(2 + i, (i + 1) * unit, value * share))
+        .flatMap((step) => [value + step, value - step])
+        .map((x) => Math.round(x / unit) * unit)
+        // Nobody would swear to a zero that isn't even close.
+        .filter((x) => x >= (value < 3 ? 0 : 1) && x <= q.max && x !== value);
+    const units = [10, 5, 1].filter((u) => u === 1 || (value > u && value % u === 0) || (u === 5 && value === 5));
+    const lies = units.map(around).find((xs) => new Set(xs).size > 1) ?? around(1);
+    n = lies.length ? pickOne(lies, rng) : value === 0 ? 1 : 0;
   }
   return put(put(q.say, "{n}", String(n)), "{name}", name);
 }

@@ -399,6 +399,22 @@ describe("what is said about people", () => {
     }
   });
 
+  it("has more than one believable lie for any number", () => {
+    const rng = seededRng(9);
+    for (const q of SECRETS) {
+      if (q.kind !== "count") continue;
+      for (let value = 0; value <= q.max; value++) {
+        const lies = new Set(Array.from({ length: 60 }, () => secretText({ ...q, say: "{n}" }, value, "Ann", false, rng)).map(Number));
+        expect(lies.size, `${q.id}, ${value}`).toBeGreaterThan(1);
+        for (const n of lies) {
+          expect(n).not.toBe(value);
+          expect(n).toBeGreaterThanOrEqual(value < 3 ? 0 : 1);
+          expect(n).toBeLessThanOrEqual(q.max);
+        }
+      }
+    }
+  });
+
   it("counts a house lie that was copied out as borrowed", () => {
     const sim = new Sim(4, { settings: { mode: "pick", amounts: { fib: 1 }, prophecy: false, ...PLAIN } });
     sim.toFirstIntro();

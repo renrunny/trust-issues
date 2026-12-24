@@ -1,0 +1,850 @@
+{
+  "pack": {
+    "id": "new-year",
+    "name": "New Year",
+    "description": "Midnight customs, odd calendars, falling pickles and resolutions that won't last the week.",
+    "ages": "teens",
+    "season": "new-year"
+  },
+  "fib": [
+    {
+      "id": "ny-fib-august-party",
+      "category": "Spain",
+      "prompt": "One New Year's Eve, the power went out in a mountain village in Spain, so they moved the party to a safer month. They've rung in the new year in ____ ever since.",
+      "truth": "August",
+      "accept": ["in August", "early August", "the summer", "summer", "the middle of summer", "midsummer", "Agosto"],
+      "decoys": ["April", "June", "October", "September"],
+      "note": "The village is called Bérchules. Thousands of people turn up for grapes at midnight, and nobody needs a coat.",
+      "source": "https://www.thelocal.es/20211230/why-this-spanish-village-celebrates-new-years-eve-in-august"
+    },
+    {
+      "id": "ny-fib-rose-bowl",
+      "category": "College Football",
+      "prompt": "In 1902, Michigan won the first Rose Bowl 49 to nothing, and the organizers decided that was enough football. For years, the New Year's crowd got ____ instead.",
+      "truth": "chariot races",
+      "accept": ["chariot racing", "chariots", "chariot race", "a chariot race", "Roman chariot races", "Roman chariots", "polo", "polo matches", "ostrich races", "ostrich racing", "elephant races"],
+      "decoys": ["log rolling", "sword fights", "brass band battles", "sheepdog trials", "pie-eating contests"],
+      "note": "Football wasn't invited back until 1916. Nobody has asked what the horses thought.",
+      "source": "https://blogs.loc.gov/headlinesandheroes/2022/12/1902-rose-bowl-first-college-bowl-game/"
+    },
+    {
+      "id": "ny-fib-auld-lang-syne",
+      "category": "Japan",
+      "prompt": "You're shopping in Japan, and the store starts to play the tune of 'Auld Lang Syne'. Everybody around you knows that ____.",
+      "truth": "the store is closing",
+      "accept": ["it's closing time", "closing time", "the shop is closing", "the store is about to close", "the store closes soon", "it's time to leave", "it's time to go home", "they have to leave", "you have to leave", "the mall is closing", "they are closing", "the store will close soon"],
+      "decoys": ["everything is now half price", "a child is lost", "it's somebody's birthday", "the elevator is stuck", "lunch is ready"],
+      "note": "It's on repeat until you leave. The same tune is popular at graduations, for much the same reason.",
+      "source": "https://theworld.org/stories/2015/06/19/why-do-japanese-stores-play-auld-lang-syne-when-they-close-answer-wont-shock-and"
+    },
+    {
+      "id": "ny-fib-first-dream",
+      "category": "Dreams",
+      "prompt": "In Japan, it's a lucky sign if your first dream of the new year has Mount Fuji in it, or a hawk, or ____.",
+      "truth": "an eggplant",
+      "accept": ["eggplant", "eggplants", "an aubergine", "aubergine", "aubergines", "a fan", "a folding fan", "tobacco"],
+      "decoys": ["a snowman", "a teapot", "a left shoe", "a wet umbrella", "a goat"],
+      "note": "One theory is that it's a pun. The Japanese word for eggplant sounds like the word for getting something done.",
+      "source": "https://www.nippon.com/en/nipponblog/m00061/"
+    },
+    {
+      "id": "ny-fib-bali-airport",
+      "category": "Bali",
+      "prompt": "Once a year, the international airport in Bali shuts for 24 hours, so that the whole island can ____.",
+      "truth": "be quiet",
+      "accept": ["keep quiet", "be silent", "stay silent", "stay quiet", "keep silent", "sit in silence", "have silence", "enjoy the silence", "observe silence", "have a day of silence", "celebrate New Year", "celebrate the new year", "meditate", "rest", "stay home", "do nothing", "relax", "reflect", "pray", "fast", "sleep", "stay at home", "stay inside", "stay indoors", "turn off the lights"],
+      "decoys": ["count its monkeys", "go fishing", "sweep the beaches", "repaint the temples", "move the cows"],
+      "note": "It's Nyepi, the Balinese New Year. No work, no traffic, no noise, and guards on patrol to make sure of it.",
+      "source": "https://www.aljazeera.com/amp/news/2018/3/17/bali-observes-day-of-silence-amid-complaints-over-internet-cut"
+    },
+    {
+      "id": "ny-fib-babylon-king",
+      "category": "Ancient History",
+      "prompt": "At the New Year festival in ancient Babylon, a priest slapped the king across the face. It was a good sign for the year ahead if the king ____.",
+      "truth": "cried",
+      "accept": ["wept", "started crying", "started to cry", "burst into tears", "shed tears", "shed a tear", "teared up", "had tears in his eyes", "got tears in his eyes", "was crying", "sobbed"],
+      "decoys": ["laughed", "slapped him back", "fell over", "didn't blink", "said thank you"],
+      "note": "Dry eyes meant that the god Marduk was angry. You'd think a king would learn to cry early.",
+      "source": "https://anetoday.org/mirelamn-ritual-humiliation-king/"
+    },
+    {
+      "id": "ny-fib-january-birthday",
+      "category": "Birthdays",
+      "prompt": "It doesn't matter when it was really born. On January 1, every ____ in America officially turns a year older.",
+      "truth": "racehorse",
+      "accept": ["race horse", "racehorses", "thoroughbred", "thoroughbred horse", "thoroughbred racehorse", "horse", "race horses"],
+      "decoys": ["zoo penguin", "circus elephant", "police dog", "show poodle", "Army mule"],
+      "note": "One born on December 31 turns one the very next day. In Australia, they all wait until August 1.",
+      "source": "https://www.kentuckyderby.com/horses/news/why-do-thoroughbreds-share-the-same-birth-date-of-new-years-day"
+    },
+    {
+      "id": "ny-fib-eighties-ball",
+      "category": "New York City",
+      "prompt": "For most of the 1980s, the ball that drops in Times Square on New Year's Eve was made to look like ____.",
+      "truth": "an apple",
+      "accept": ["apple", "a big apple", "the Big Apple", "a red apple", "a giant apple", "a glowing apple"],
+      "decoys": ["a disco ball", "a cherry", "the Moon", "a baseball", "a Christmas ornament"],
+      "note": "Red light bulbs and a green stem. It was for the 'I Love New York' campaign.",
+      "source": "https://timessquarenyc.org/nye/nye-history-times-square-ball"
+    },
+    {
+      "id": "ny-fib-waiters-1908",
+      "category": "Party Fashion",
+      "prompt": "At midnight on the night of the very first Times Square ball drop, waiters in nearby restaurants lit up the number 1908 on their ____.",
+      "truth": "top hats",
+      "accept": ["top hat", "hats", "hat", "electric hats", "electric top hats", "battery-powered top hats", "battery-powered hats", "tall hats"],
+      "decoys": ["bow ties", "serving trays", "aprons", "shoes", "suspenders"],
+      "note": "The hats ran on batteries. They were probably the most high-tech thing on the block.",
+      "source": "https://timessquarenyc.org/nye/nye-history-times-square-ball"
+    },
+    {
+      "id": "ny-fib-under-the-couch",
+      "category": "Fortune-Telling",
+      "prompt": "On New Year's Eve in Peru, some people put three ____ under the couch: one peeled, one half peeled, and one not peeled at all.",
+      "truth": "potatoes",
+      "accept": ["potato", "potatos", "spuds", "small potatoes", "raw potatoes"],
+      "decoys": ["oranges", "bananas", "boiled eggs", "carrots", "avocados"],
+      "note": "At midnight, you reach under and grab one. Unpeeled means a rich year. Peeled means that you're keeping this couch.",
+      "source": "https://www.aracari.com/blog/stories/new-years-traditions-in-peru"
+    },
+    {
+      "id": "ny-fib-u2-video",
+      "category": "Music Videos",
+      "prompt": "In the video for U2's 1983 hit 'New Year's Day', the band seems to be riding through deep snow on horseback. The riders are really four ____.",
+      "truth": "teenage girls",
+      "accept": ["Swedish teenage girls", "teenagers", "girls", "Swedish girls", "teen girls", "teenaged girls", "women", "young women", "Swedish teenagers", "Swedish women"],
+      "decoys": ["ski instructors", "police officers", "dairy farmers", "Elvis impersonators", "Swedish soldiers"],
+      "note": "The real band was too cold to do it. The girls wore masks so that nobody could tell.",
+      "source": "https://en.wikipedia.org/wiki/New_Year%27s_Day_(U2_song)"
+    },
+    {
+      "id": "ny-fib-banished-list",
+      "category": "Universities",
+      "prompt": "Around every New Year, a university in Michigan publishes a list of ____ that it would like everybody to give up.",
+      "truth": "words",
+      "accept": ["words and phrases", "phrases", "overused words", "annoying words", "expressions", "banned words", "banished words", "slang", "slang words", "buzzwords", "sayings"],
+      "decoys": ["hairstyles", "baby names", "pizza toppings", "dance moves", "excuses"],
+      "note": "'Awesome' made the list in 1984 and again in 2007. It's doing fine.",
+      "source": "https://www.lssu.edu/traditions/banishedwords/"
+    },
+    {
+      "id": "ny-fib-german-tv",
+      "category": "Television",
+      "prompt": "Every New Year's Eve, German television shows the same short comedy from 1963, in which a butler keeps tripping over ____.",
+      "truth": "a tiger's head",
+      "accept": ["a tiger", "a tiger skin", "a tiger skin rug", "a tiger rug", "a tiger-skin rug", "a tigerskin rug", "the tiger", "a rug", "the rug", "a bearskin rug", "an animal rug", "a tiger head"],
+      "decoys": ["a sleeping cat", "a champagne bucket", "his own shoelaces", "a golf bag", "the same footstool"],
+      "note": "The tiger is attached to a rug. The sketch is 'Dinner for One', it's in English, and for decades hardly anybody in Britain had heard of it.",
+      "source": "https://en.wikipedia.org/wiki/Dinner_for_One"
+    },
+    {
+      "id": "ny-fib-first-firecracker",
+      "category": "Fireworks",
+      "prompt": "Long before there was gunpowder, people in China scared off evil spirits by putting ____ in the fire, where it went off with a bang.",
+      "truth": "bamboo",
+      "accept": ["green bamboo", "bamboo stalks", "bamboo stems", "bamboo sticks", "a piece of bamboo", "bamboo shoots", "a bamboo stalk"],
+      "decoys": ["wet rice", "rock salt", "ginger root", "frozen mud", "a gourd"],
+      "note": "The air trapped in the hollow stalk heats up until the whole thing bursts. Later on, somebody thought of filling it with gunpowder.",
+      "source": "https://www.history.com/articles/fireworks-vibrant-history"
+    },
+    {
+      "id": "ny-fib-french-calendar",
+      "category": "Calendars",
+      "prompt": "During the French Revolution, a new calendar named every day after something useful in the countryside. One day in late December was the day of ____.",
+      "truth": "manure",
+      "accept": ["dung", "poop", "fertilizer", "cow dung", "cow manure", "horse manure", "animal manure", "compost", "muck", "cow poop", "horse poop", "coal", "peat", "the dog", "dogs", "a dog", "topsoil", "soil", "sulfur", "lava", "granite", "salt"],
+      "decoys": ["butter", "wool", "firewood", "cheese", "string"],
+      "note": "It came in the month of snow. In 1794, what used to be Christmas was the day of the dog, which seems fairer.",
+      "source": "https://en.wikipedia.org/wiki/Niv%C3%B4se"
+    },
+    {
+      "id": "ny-fib-thirteen-months",
+      "category": "Strange Calendars",
+      "prompt": "Until 1989, the Kodak company ran on a calendar with thirteen equal months. In the original plan, the extra one, between June and July, was called ____.",
+      "truth": "Sol",
+      "accept": ["Soll", "the month of Sol", "Sun", "Saul"],
+      "decoys": ["Luna", "Kodember", "Vesper", "Midsummer", "Novo"],
+      "note": "Every month had exactly 28 days, so every month had a Friday the 13th. Perhaps that's why it didn't catch on.",
+      "source": "https://99percentinvisible.org/episode/the-calendar/"
+    },
+    {
+      "id": "ny-fib-sweden-1712",
+      "category": "Sweden",
+      "prompt": "In 1712, Sweden tried to clear up a muddle in its calendar, and ended up with ____. It has never happened there since.",
+      "truth": "February 30",
+      "accept": ["February 30th", "a February 30", "a February 30th", "the 30th of February", "30 February", "February the 30th", "a 30th of February", "30th of February", "the thirtieth of February", "a 30-day February", "a February with 30 days"],
+      "decoys": ["a second Christmas", "a thirteenth month", "an eight-day week", "a year without July", "two Mondays in a row"],
+      "note": "They'd skipped one leap day too many and had to put it back. That year had 367 days.",
+      "source": "https://en.wikipedia.org/wiki/Swedish_calendar"
+    },
+    {
+      "id": "ny-fib-midnight-jump",
+      "category": "The Philippines",
+      "prompt": "At midnight on New Year's Eve, children in the Philippines jump up and down as high as they can. It's supposed to make them ____.",
+      "truth": "taller",
+      "accept": ["grow taller", "grow", "tall", "grow tall", "get taller", "bigger", "grow up tall", "grow up to be tall", "grow bigger"],
+      "decoys": ["braver", "better behaved", "good at math", "immune to colds", "faster runners"],
+      "note": "Adults are free to try. No results so far.",
+      "source": "https://folklore.usc.edu/?p=67487"
+    }
+  ],
+  "trivia": [
+    {
+      "id": "ny-tf-friends-routine",
+      "category": "90s TV",
+      "question": "In 'Friends', which two characters do 'the Routine', hoping to get on TV at a New Year's Eve taping?",
+      "options": ["Joey and Chandler", "Monica and Ross", "Rachel and Phoebe", "Chandler and Monica"],
+      "answer": 1,
+      "note": "They made it up when they were kids, and it shows.",
+      "source": "https://www.televisionacademy.com/features/news/online-originals/friends-episode-one-with-the-routine"
+    },
+    {
+      "id": "ny-tf-hsm-karaoke",
+      "category": "Disney Channel Movies",
+      "question": "In 'High School Musical', Troy and Gabriella meet at a New Year's Eve party. What do they get picked to do together?",
+      "options": ["Judge a cake contest", "Light the fireworks", "Sing karaoke", "Play two-on-two"],
+      "answer": 2,
+      "note": "Neither of them wants to. By the second verse, there's no stopping them.",
+      "source": "https://www.deseret.com/entertainment/2024/12/31/new-years-eve-movies/"
+    },
+    {
+      "id": "ny-tf-china-time",
+      "category": "Time Zones",
+      "question": "The mainland United States has four time zones. China is about as wide. How many official ones does China have?",
+      "options": ["One", "Three", "Five", "Seven"],
+      "answer": 0,
+      "note": "The whole country runs on Beijing time. In the far west, the sun can be at its highest at three in the afternoon.",
+      "source": "https://www.timeanddate.com/time/china/one-time-zone.html"
+    },
+    {
+      "id": "ny-tf-blue-fireworks",
+      "category": "Fireworks",
+      "question": "Which color do fireworks makers find the hardest to get right?",
+      "options": ["Red", "Gold", "Green", "Blue"],
+      "answer": 3,
+      "note": "It takes copper and careful chemistry, and then it has to show up against a dark blue sky.",
+      "source": "https://theconversation.com/red-white-but-rarely-blue-the-science-of-fireworks-colors-explained-119284"
+    },
+    {
+      "id": "ny-tf-southern-peas",
+      "category": "Southern Cooking",
+      "question": "In the American South, which food is supposed to bring good luck on New Year's Day?",
+      "options": ["Fried catfish", "Black-eyed peas", "Sweet potato pie", "Pecan waffles"],
+      "answer": 1,
+      "note": "The peas stand for coins, and the greens on the side stand for folding money.",
+      "source": "https://www.lovefood.com/gallerylist/70309/new-year-traditions-people-believe-bring-good-fortune"
+    },
+    {
+      "id": "ny-tf-gregory",
+      "category": "Calendars",
+      "question": "The calendar on your wall is called the Gregorian calendar. Who was Gregory?",
+      "options": ["A pope", "A Greek astronomer", "A French king", "A Swiss watchmaker"],
+      "answer": 0,
+      "note": "It was 1582, and the old calendar had slipped. He put it right by dropping ten whole days.",
+      "source": "https://99percentinvisible.org/episode/the-calendar/"
+    },
+    {
+      "id": "ny-tf-space-midnights",
+      "category": "Space",
+      "question": "About how many times a day does the International Space Station go around the Earth?",
+      "options": ["Once", "Four times", "Sixteen times", "A hundred times"],
+      "answer": 2,
+      "note": "So on New Year's Eve, the crew flies past midnight sixteen times. That's a lot of tiny floating hats.",
+      "source": "https://www.nbcnews.com/science/space/space-station-crew-gets-celebrate-new-years-eve-16-times-n277701"
+    },
+    {
+      "id": "ny-tf-duo",
+      "category": "Phone Apps",
+      "question": "You've promised to learn Spanish this year. Which animal will nag you from the Duolingo app?",
+      "options": ["A parrot", "A fox", "A penguin", "An owl"],
+      "answer": 3,
+      "note": "His name is Duo. He isn't angry, just disappointed.",
+      "source": "https://developer.apple.com/news/?id=e2e1faj4"
+    },
+    {
+      "id": "ny-tf-mickey-2024",
+      "category": "Classic Cartoons",
+      "question": "On New Year's Day 2024, the earliest version of which cartoon star came out of copyright in the United States?",
+      "options": ["Bugs Bunny", "Mickey Mouse", "Tweety", "Tom from 'Tom and Jerry'"],
+      "answer": 1,
+      "note": "Only the black-and-white one from 'Steamboat Willie'. The newer ones still have lawyers.",
+      "source": "https://www.npr.org/2024/01/01/1221606624/mickey-mouse-public-domain-disney"
+    },
+    {
+      "id": "ny-tf-songkran",
+      "category": "Thailand",
+      "question": "Every April, Thailand celebrates its traditional New Year out in the streets, with an enormous what?",
+      "options": ["Water fight", "Kite race", "Tug of war", "Pillow fight"],
+      "answer": 0,
+      "note": "It's called Songkran. Nobody stays dry, including people who were just on their way to work.",
+      "source": "https://www.nationalgeographic.com/culture/article/songkran-new-year-water-fight"
+    },
+    {
+      "id": "ny-tf-charlie-brown",
+      "category": "Peanuts",
+      "question": "In 'Happy New Year, Charlie Brown!', which enormous book does Charlie Brown have to read over the vacation?",
+      "options": ["Moby-Dick", "Don Quixote", "War and Peace", "Les Misérables"],
+      "answer": 2,
+      "note": "He finishes it, too. He gets a D minus.",
+      "source": "https://en.wikipedia.org/wiki/Happy_New_Year,_Charlie_Brown!"
+    },
+    {
+      "id": "ny-tf-janus",
+      "category": "Roman Gods",
+      "question": "January is named after the Roman god Janus. He had two of something that the rest of us only get one of. What?",
+      "options": ["Birthdays", "Shadows", "Hearts", "Faces"],
+      "answer": 3,
+      "note": "One looked back and one looked ahead, which is more or less what this week is for.",
+      "source": "https://en.wikipedia.org/wiki/Janus"
+    },
+    {
+      "id": "ny-tf-rockin-eve",
+      "category": "TV Hosts",
+      "question": "Dick Clark hosted 'New Year's Rockin' Eve' for decades. Who took over from him?",
+      "options": ["Ryan Seacrest", "Jimmy Fallon", "Carson Daly", "Anderson Cooper"],
+      "answer": 0,
+      "note": "The show still has Dick Clark's name on it.",
+      "source": "https://www.tvinsider.com/1341769/history-legacy-dick-clark-new-years-rockin-eve/"
+    },
+    {
+      "id": "ny-tf-vietnam-cat",
+      "category": "Lunar New Year",
+      "question": "When China celebrates a Year of the Rabbit, Vietnam gives the very same year to a different animal. Which one?",
+      "options": ["The fox", "The duck", "The cat", "The deer"],
+      "answer": 2,
+      "note": "Nobody is sure why. In one old story, the cat simply finishes the race, in fourth place.",
+      "source": "https://www.npr.org/2023/01/21/1150216367/lunar-new-year-vietnam-year-of-cat"
+    },
+    {
+      "id": "ny-tf-y2k",
+      "category": "The Year 2000",
+      "question": "As 1999 ended, people all over the world worried about the 'Y2K bug'. What was it?",
+      "options": ["A flu going around Europe", "A swarm of locusts", "A satellite about to fall", "A problem with dates in computers"],
+      "answer": 3,
+      "note": "Lots of computers only knew the last two digits of the year. In the end, hardly anything happened.",
+      "source": "https://www.nationalgeographic.org/encyclopedia/Y2K-bug/"
+    },
+    {
+      "id": "ny-tf-spark-joy",
+      "category": "Tidying Up",
+      "question": "Your resolution is to get rid of some stuff. Marie Kondo says that you should only keep the things that do what?",
+      "options": ["Fit in one drawer", "Spark joy", "Match the couch", "Cost more than a sandwich"],
+      "answer": 1,
+      "note": "Everything else gets thanked for its service on the way out.",
+      "source": "https://konmari.com/what-is-konmari-method/"
+    }
+  ],
+  "polls": [
+    {
+      "id": "ny-poll-midnight-move",
+      "prompt": "The clock strikes twelve. What do you do first?",
+      "options": ["Hug whoever is closest", "Text the people who aren't here", "Go for the last of the snacks", "Check on the pets"]
+    },
+    {
+      "id": "ny-poll-auld-words",
+      "prompt": "It's 'Auld Lang Syne', and nobody knows the words. What's your plan?",
+      "options": ["Hum, with confidence", "Sing the one line I know, louder", "Read it off my phone", "Suddenly need more ice"]
+    },
+    {
+      "id": "ny-poll-their-resolution",
+      "prompt": "Which resolution would you like somebody else here to make?",
+      "options": ["Answer your texts", "Close the cabinet doors", "Stop explaining the movie", "Leave the house on time"]
+    },
+    {
+      "id": "ny-poll-do-over",
+      "prompt": "You get one do-over from this past year. What do you spend it on?",
+      "options": ["Something I said", "Something I bought", "Something I ate", "A haircut"]
+    },
+    {
+      "id": "ny-poll-ten-pm",
+      "prompt": "It's ten o'clock on New Year's Eve and you're fading. What's the plan?",
+      "options": ["Coffee, a lot of it", "A secret nap", "Find a country where it's midnight", "Loud dancing"]
+    },
+    {
+      "id": "ny-poll-firework-fan",
+      "prompt": "What kind of fireworks person are you?",
+      "options": ["Front row, saying 'ooh'", "At the window, in a blanket", "Filming it all and never watching it", "Under the bed with the dog"]
+    },
+    {
+      "id": "ny-poll-family-zodiac",
+      "prompt": "Next year gets named after an animal that suits this family. Which?",
+      "options": ["Year of the Goose: loud", "Year of the Sloth: late", "Year of the Squirrel: busy, lost", "Year of the Cat: unbothered"]
+    },
+    {
+      "id": "ny-poll-resolution-lifespan",
+      "prompt": "Honestly, how long does your average resolution last?",
+      "options": ["Until lunch on January 1", "Two solid weeks", "Until somebody brings cake", "I'm still doing the one from 2019"]
+    }
+  ],
+  "who": [
+    {
+      "id": "ny-who-early-countdown",
+      "prompt": "Who here is most likely to start the countdown too early?"
+    },
+    {
+      "id": "ny-who-kiss-the-dog",
+      "prompt": "It's midnight. Who here hugs the dog before any of the people?"
+    },
+    {
+      "id": "ny-who-wrong-year",
+      "prompt": "Who here will still be writing the old year on things in March?"
+    },
+    {
+      "id": "ny-who-phone-photos",
+      "prompt": "Who here took four thousand photos this year and can't find the one we want?"
+    },
+    {
+      "id": "ny-who-january-signup",
+      "prompt": "Who here will sign up for something in January and need rescuing by February?"
+    },
+    {
+      "id": "ny-who-documentary",
+      "prompt": "Whose year deserves its own documentary?"
+    },
+    {
+      "id": "ny-who-see-you-next-year",
+      "prompt": "Who here says 'see you next year' on December 31 and is thrilled about it every time?"
+    },
+    {
+      "id": "ny-who-time-capsule",
+      "prompt": "We bury a time capsule for fifty years. Who here digs it up by the weekend?"
+    }
+  ],
+  "scales": [
+    {
+      "id": "ny-scale-year-as-restaurant",
+      "prompt": "If this year were a restaurant, would you go back?",
+      "low": "The soup was cold",
+      "high": "Same table, please"
+    },
+    {
+      "id": "ny-scale-new-me",
+      "prompt": "How different will you really be next year?",
+      "low": "Same me, new calendar",
+      "high": "You won't recognize me"
+    },
+    {
+      "id": "ny-scale-late-wishes",
+      "prompt": "How far into the year is it okay to say 'Happy New Year'?",
+      "low": "Done by January 2nd",
+      "high": "Fine until Easter"
+    },
+    {
+      "id": "ny-scale-fireworks",
+      "prompt": "How good are fireworks, really?",
+      "low": "Loud smoke",
+      "high": "I cry every time"
+    },
+    {
+      "id": "ny-scale-champagne-cork",
+      "prompt": "How safe is a champagne cork in this family's hands?",
+      "low": "Everybody get down",
+      "high": "Trained professionals"
+    },
+    {
+      "id": "ny-scale-confetti",
+      "prompt": "We set off a confetti cannon in this room. How long are we finding bits of it?",
+      "low": "Swept up by bedtime",
+      "high": "The next owners will ask"
+    }
+  ],
+  "memos": [
+    {
+      "id": "ny-memo-promise",
+      "a": "Something you'd promise to do next year",
+      "b": "Something you'd promise just to get out of trouble"
+    },
+    {
+      "id": "ny-memo-shout",
+      "a": "Something you'd shout at midnight on New Year's Eve",
+      "b": "Something you'd shout if you found your lost keys"
+    },
+    {
+      "id": "ny-memo-leave-behind",
+      "a": "Something you'd like to leave behind in the old year",
+      "b": "Something you'd throw off a sinking boat"
+    },
+    {
+      "id": "ny-memo-hug",
+      "a": "A good reason to hug a stranger",
+      "b": "A good reason to wake up the neighbors"
+    },
+    {
+      "id": "ny-memo-what-time",
+      "a": "What time should a New Year's party end?",
+      "b": "What time should a teenager be home?"
+    },
+    {
+      "id": "ny-memo-one-word",
+      "a": "One word for the year that's ending",
+      "b": "One word for your last haircut"
+    },
+    {
+      "id": "ny-memo-count-down",
+      "a": "Something people count down to",
+      "b": "Something you'd set three alarms for"
+    },
+    {
+      "id": "ny-memo-goes-bang",
+      "a": "Something that goes bang",
+      "b": "Something that scares the dog"
+    }
+  ],
+  "faces": [
+    {
+      "id": "ny-face-three-two-one",
+      "prompt": "The worst thing to hear right after 'three, two, one'"
+    },
+    {
+      "id": "ny-face-old-year",
+      "prompt": "What the old year mutters as we show it the door"
+    },
+    {
+      "id": "ny-face-small-town-drop",
+      "prompt": "The town couldn't afford a ball. What it dropped at midnight instead"
+    },
+    {
+      "id": "ny-face-fortune",
+      "prompt": "A prediction for the new year that's a little too specific"
+    },
+    {
+      "id": "ny-face-headline",
+      "prompt": "The first headline of the new year, if this family owned the newspaper"
+    },
+    {
+      "id": "ny-face-easy-resolution",
+      "prompt": "A resolution you could keep all year without leaving the couch"
+    },
+    {
+      "id": "ny-face-treadmill",
+      "prompt": "What the treadmill whispers on the second of January"
+    },
+    {
+      "id": "ny-face-firework",
+      "prompt": "What the firework is thinking on the way up"
+    },
+    {
+      "id": "ny-face-once-a-year-text",
+      "prompt": "An honest 'Happy New Year' text to somebody you haven't called since the last one"
+    },
+    {
+      "id": "ny-face-house-tradition",
+      "prompt": "A New Year's tradition that nobody outside this family would understand"
+    }
+  ],
+  "sorts": [
+    {
+      "id": "ny-sort-drops",
+      "title": "Dropped on New Year's Eve, or made up?",
+      "left": {
+        "label": "Really dropped",
+        "emoji": "🕛"
+      },
+      "right": {
+        "label": "Made up",
+        "emoji": "🙃"
+      },
+      "items": [
+        {
+          "text": "A giant potato",
+          "side": 0,
+          "note": "Boise, Idaho. Where else?"
+        },
+        {
+          "text": "A stick of bologna",
+          "side": 0,
+          "note": "Lebanon, Pennsylvania, a town that takes its bologna very seriously."
+        },
+        {
+          "text": "A wooden flea",
+          "side": 0,
+          "note": "Eastover, North Carolina. The place used to be called Flea Hill."
+        },
+        {
+          "text": "A giant taco",
+          "side": 0,
+          "note": "Tucson, Arizona, off a hotel."
+        },
+        {
+          "text": "A pair of flip-flops",
+          "side": 0,
+          "note": "Folly Beach, South Carolina. Giant ones. They fit nobody."
+        },
+        {
+          "text": "A wrench",
+          "side": 0,
+          "note": "The town is called Mechanicsburg, so it had no choice."
+        },
+        {
+          "text": "An olive",
+          "side": 0,
+          "note": "Bartlesville, Oklahoma. A big one, and it came down into a martini glass."
+        },
+        {
+          "text": "A sardine",
+          "side": 0,
+          "note": "Eastport, Maine. Some people kiss it for luck."
+        },
+        {
+          "text": "A giant MoonPie",
+          "side": 0,
+          "note": "Mobile, Alabama. It lights up, and it weighs 600 pounds."
+        },
+        {
+          "text": "A stuffed possum",
+          "side": 0,
+          "note": "Tallapoosa, Georgia. His name is Spencer."
+        },
+        {
+          "text": "A giant pickle",
+          "side": 0,
+          "note": "Mount Olive, North Carolina, at 7 p.m. It's midnight in England, and everybody gets to bed on time."
+        },
+        {
+          "text": "A giant stapler",
+          "side": 1
+        },
+        {
+          "text": "A jar of mayonnaise",
+          "side": 1,
+          "note": "We made it up. If your town does this, please write in."
+        },
+        {
+          "text": "A garden gnome",
+          "side": 1
+        },
+        {
+          "text": "A toaster",
+          "side": 1
+        },
+        {
+          "text": "A grand piano",
+          "side": 1,
+          "note": "Made up, and the people standing underneath are very relieved."
+        },
+        {
+          "text": "A vacuum cleaner",
+          "side": 1
+        },
+        {
+          "text": "An ironing board",
+          "side": 1
+        },
+        {
+          "text": "A wooden hedgehog",
+          "side": 1,
+          "note": "Made up. It's the flea that's real."
+        },
+        {
+          "text": "A stuffed walrus",
+          "side": 1,
+          "note": "Made up. You may be thinking of the possum."
+        },
+        {
+          "text": "A giant lasagna",
+          "side": 1
+        },
+        {
+          "text": "A filing cabinet",
+          "side": 1
+        }
+      ]
+    },
+    {
+      "id": "ny-sort-midnight",
+      "title": "New Year before or after New York?",
+      "left": {
+        "label": "Before New York",
+        "emoji": "🌅"
+      },
+      "right": {
+        "label": "After New York",
+        "emoji": "🌃"
+      },
+      "items": [
+        {
+          "text": "London, England",
+          "side": 0
+        },
+        {
+          "text": "Iceland",
+          "side": 0
+        },
+        {
+          "text": "Greenland",
+          "side": 0
+        },
+        {
+          "text": "Puerto Rico",
+          "side": 0,
+          "note": "In winter, San Juan is an hour ahead of New York."
+        },
+        {
+          "text": "Bermuda",
+          "side": 0
+        },
+        {
+          "text": "Nova Scotia, Canada",
+          "side": 0,
+          "note": "Halifax gets there an hour before New York."
+        },
+        {
+          "text": "Barbados",
+          "side": 0
+        },
+        {
+          "text": "Rio de Janeiro, Brazil",
+          "side": 0
+        },
+        {
+          "text": "Santiago, Chile",
+          "side": 0,
+          "note": "Chile is on the Pacific, but Santiago is still farther east than New York City."
+        },
+        {
+          "text": "Fiji",
+          "side": 0
+        },
+        {
+          "text": "Samoa",
+          "side": 0,
+          "note": "Samoa is one of the first places on Earth to get the new year. American Samoa is one of the last."
+        },
+        {
+          "text": "American Samoa",
+          "side": 1,
+          "note": "It's a short flight from Samoa, and exactly one day behind."
+        },
+        {
+          "text": "Tahiti",
+          "side": 1,
+          "note": "Tahiti keeps the same time as Hawaii."
+        },
+        {
+          "text": "Hawaii",
+          "side": 1
+        },
+        {
+          "text": "Alaska",
+          "side": 1
+        },
+        {
+          "text": "Vancouver, Canada",
+          "side": 1
+        },
+        {
+          "text": "Nashville, Tennessee",
+          "side": 1,
+          "note": "The time zone line runs through Tennessee, and Nashville is an hour behind New York."
+        },
+        {
+          "text": "New Orleans, Louisiana",
+          "side": 1
+        },
+        {
+          "text": "Calgary, Canada",
+          "side": 1
+        },
+        {
+          "text": "Mexico City",
+          "side": 1
+        },
+        {
+          "text": "Costa Rica",
+          "side": 1
+        },
+        {
+          "text": "The Galápagos Islands",
+          "side": 1,
+          "note": "They're an hour behind the rest of Ecuador, which matches New York in winter."
+        }
+      ]
+    }
+  ],
+  "gifts": [
+    {
+      "id": "ny-gift-no-colds",
+      "name": "A whole year without a single cold",
+      "emoji": "💪",
+      "good": true
+    },
+    {
+      "id": "ny-gift-self-cleaning-party",
+      "name": "A party that cleans up after itself",
+      "emoji": "🧹",
+      "good": true
+    },
+    {
+      "id": "ny-gift-parade-float",
+      "name": "Your own float in the parade",
+      "emoji": "🌹",
+      "good": true
+    },
+    {
+      "id": "ny-gift-finished-resolution",
+      "name": "A resolution that's already done",
+      "emoji": "✅",
+      "good": true
+    },
+    {
+      "id": "ny-gift-daily-nap",
+      "name": "A nap every afternoon until spring",
+      "emoji": "😴",
+      "good": true
+    },
+    {
+      "id": "ny-gift-giant-disco-ball",
+      "name": "A disco ball the size of a car",
+      "emoji": "🪩",
+      "good": true
+    },
+    {
+      "id": "ny-gift-midnight-in-paris",
+      "name": "New Year's Eve in Paris, with snacks",
+      "emoji": "🗼",
+      "good": true
+    },
+    {
+      "id": "ny-gift-used-calendar",
+      "name": "Last year's calendar, fully used",
+      "emoji": "📅",
+      "good": false
+    },
+    {
+      "id": "ny-gift-open-glitter",
+      "name": "Forty pounds of glitter, already open",
+      "emoji": "✨",
+      "good": false
+    },
+    {
+      "id": "ny-gift-flat-soda",
+      "name": "One flat soda from last year",
+      "emoji": "🥤",
+      "good": false
+    },
+    {
+      "id": "ny-gift-celery-juice",
+      "name": "Thirty days of celery juice",
+      "emoji": "🥬",
+      "good": false
+    },
+    {
+      "id": "ny-gift-eyes-closed",
+      "name": "A year of photos with your eyes closed",
+      "emoji": "📸",
+      "good": false
+    },
+    {
+      "id": "ny-gift-glasses-2009",
+      "name": "Party glasses that say 2009",
+      "emoji": "👓",
+      "good": false
+    },
+    {
+      "id": "ny-gift-stuck-party-horn",
+      "name": "A party horn that won't stop",
+      "emoji": "📯",
+      "good": false
+    }
+  ]
+}

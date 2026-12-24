@@ -1,0 +1,701 @@
+{
+  "pack": {
+    "id": "xmas-facts",
+    "name": "Christmas facts",
+    "description": "True and trivial things about Christmas: odd traditions, famous movies, songs, food, toys, reindeer and holiday mishaps. Every item was fact-checked and carries a source link.",
+    "ages": "teens",
+    "season": "christmas"
+  },
+  "fib": [
+    {
+      "id": "xf-radish-night",
+      "category": "Festive Mexico",
+      "prompt": "Every December 23, big crowds in Oaxaca, Mexico, line up to admire tiny people and whole buildings carved out of ____.",
+      "truth": "radishes",
+      "accept": ["radish", "giant radishes", "big radishes", "red radishes", "huge radishes", "vegetables"],
+      "decoys": ["soap", "candle wax", "coconuts", "chocolate", "sweet potatoes"],
+      "note": "It's called the Night of the Radishes. They're grown specially, and it's all over in a few hours, before they wilt.",
+      "source": "https://www.smithsonianmag.com/travel/why-radish-carving-has-become-popular-holiday-event-oaxaca-180971096/"
+    },
+    {
+      "id": "xf-welsh-horse",
+      "category": "Welsh Customs",
+      "prompt": "At Christmas in parts of Wales, neighbors may turn up at your door with ____ on a pole and challenge you to a rhyming contest.",
+      "truth": "a horse's skull",
+      "accept": ["a horse skull", "horse skull", "horse's skull", "a skull of a horse", "a horse's head", "a horse head", "a dead horse's head", "a skull", "a horse skeleton"],
+      "decoys": ["a giant leek", "a stuffed dragon", "a whole salmon", "a boiled cabbage", "a wooden bishop"],
+      "note": "It's called the Mari Lwyd. If it out-rhymes you, you have to let it in and feed it.",
+      "source": "https://atlasobscura.com/articles/mari-lwyd-wales-horse-skull-holidays"
+    },
+    {
+      "id": "xf-sweden-duck",
+      "category": "Festive Sweden",
+      "prompt": "Every Christmas Eve at three in the afternoon, a huge part of Sweden stops what it's doing to watch old cartoons starring ____.",
+      "truth": "Donald Duck",
+      "accept": ["Donald", "Kalle Anka", "Donald Duck and friends", "Disney's Donald Duck"],
+      "decoys": ["Popeye", "Bugs Bunny", "Tom and Jerry", "Woody Woodpecker", "Felix the Cat"],
+      "note": "It's been the same hour of television since 1959. People say the lines along with it.",
+      "source": "https://atlasobscura.com/articles/sweden-christmas-donald-duck-television"
+    },
+    {
+      "id": "xf-carp-bathtub",
+      "category": "Dinner Guests",
+      "prompt": "In Slovakia and the Czech Republic, the star of Christmas dinner traditionally spent its last few days living in ____.",
+      "truth": "the bathtub",
+      "accept": ["a bathtub", "the bath", "a bath", "the tub", "the family bathtub", "the family's bathtub", "the bath tub", "the bathroom", "bathtub", "a tub", "a washtub"],
+      "decoys": ["the garage", "the hall closet", "the baby's crib", "the cellar", "the guest room"],
+      "note": "It's a live carp. Giving it a name is generally a mistake.",
+      "source": "https://en.wikipedia.org/wiki/Christmas_carp"
+    },
+    {
+      "id": "xf-yule-lad",
+      "category": "Festive Iceland",
+      "prompt": "In Iceland, thirteen naughty Yule Lads come to town, one a night. One is named Spoon Licker, one is Door Slammer, and one is ____.",
+      "truth": "Sausage Swiper",
+      "accept": ["Sausage Stealer", "Sausage Thief", "Sausage Snatcher", "Window Peeper", "Doorway Sniffer", "Door Sniffer", "Pot Scraper", "Pot Licker", "Bowl Licker", "Skyr Gobbler", "Meat Hook", "Candle Beggar", "Candle Stealer", "Stubby", "Gully Gawk", "Sheep-Cote Clod", "Sheep-Cot Clod"],
+      "decoys": ["Sock Stretcher", "Toe Tickler", "Pillow Flipper", "Goose Whisperer", "Cookie Counter"],
+      "note": "The others include Window Peeper and Doorway Sniffer. Children who've been bad find a rotten potato in their shoe.",
+      "source": "https://www.history.co.uk/articles/yule-lads-iceland-christmas"
+    },
+    {
+      "id": "xf-catalan-log",
+      "category": "Festive Spain",
+      "prompt": "In December, children in Catalonia keep ____ warm with a blanket. At Christmas, they hit it with sticks until presents come out.",
+      "truth": "a log",
+      "accept": ["log", "a wooden log", "a piece of wood", "a tree trunk", "a tree log", "a hollow log", "a yule log", "a tree stump", "a stick of wood", "a block of wood"],
+      "decoys": ["a pumpkin", "a stuffed donkey", "a sack of flour", "a clay pot", "a straw bear"],
+      "note": "It has a painted face and a little red hat. They give it food every night, too, so it never sees this coming.",
+      "source": "https://www.smithsonianmag.com/smart-news/catalonia-christmas-log-delivers-presents-unusual-way-180953736/"
+    },
+    {
+      "id": "xf-lottery-sung",
+      "category": "Festive Spain",
+      "prompt": "On December 22, much of Spain stops to hear the results of a gigantic Christmas lottery. The winning numbers are ____ by schoolchildren.",
+      "truth": "sung",
+      "accept": ["sang", "sung out", "sung out loud", "sung aloud", "singing", "chanted", "sung live"],
+      "decoys": ["whispered", "danced", "drawn in chalk", "spelled out in candy", "knitted"],
+      "note": "They sing every number and every prize for hours. It's a school choir with your mortgage riding on it.",
+      "source": "https://www.aljazeera.com/news/2023/12/22/the-fat-one-sings-spains-christmas-lottery-rolls-out-millions-in-prizes"
+    },
+    {
+      "id": "xf-tree-throwing",
+      "category": "After Christmas",
+      "prompt": "Early in January, the German village of Weidenthal has been known to hold a world championship in ____.",
+      "truth": "Christmas tree throwing",
+      "accept": ["throwing Christmas trees", "Christmas tree tossing", "tossing Christmas trees", "tree throwing", "throwing trees", "tree tossing", "throwing old Christmas trees", "Christmas tree hurling", "Christmas tree toss"],
+      "decoys": ["speed unwrapping", "ornament juggling", "leftover eating", "gingerbread stacking", "reindeer calling"],
+      "note": "Some throw it like a javelin, and some try to get it over a high bar. It beats dragging the thing to the curb.",
+      "source": "https://www.euronews.com/2019/01/07/christmas-tree-throwing-championships-held-in-germany"
+    },
+    {
+      "id": "xf-reindeer-distance",
+      "category": "Finnish Words",
+      "prompt": "Finnish has an old-fashioned word for a certain distance: how far a reindeer can travel before it has to stop and ____.",
+      "truth": "pee",
+      "accept": ["urinate", "go to the bathroom", "pee pee", "wee", "take a leak", "tinkle", "relieve itself", "go potty", "take a bathroom break", "go pee", "have a pee", "use the bathroom", "piss"],
+      "decoys": ["sneeze", "take a nap", "complain", "ask for directions", "scratch its antlers"],
+      "note": "It's somewhere around five miles. Every family that has ever driven anywhere for the holidays has its own version.",
+      "source": "https://www.slate.com/blogs/lexicon_valley/2013/12/27/finnish_the_language_has_a_word_for_the_distance_that_a_reindeer_can_travel.html"
+    },
+    {
+      "id": "xf-lutefisk-lye",
+      "category": "Brave Eating",
+      "prompt": "Lutefisk is a Christmas favorite in Norway. It's dried fish that has been soaked for days in water and ____.",
+      "truth": "lye",
+      "accept": ["caustic soda", "drain cleaner", "sodium hydroxide", "ash", "ashes", "wood ash", "lye solution", "drain opener"],
+      "decoys": ["sour milk", "birch sap", "pickle juice", "vinegar", "strong coffee"],
+      "note": "Lye is also used for unclogging drains. They rinse the fish very, very well.",
+      "source": "https://www.npr.org/sections/thesalt/2016/12/15/505389094/whats-a-holiday-without-lutefisk-and-a-little-white-lye"
+    },
+    {
+      "id": "xf-eggnog-riot",
+      "category": "Holiday Mishaps",
+      "prompt": "In 1826, cadets at the West Point military academy smashed windows and broke up the furniture in a Christmas riot over ____.",
+      "truth": "eggnog",
+      "accept": ["egg nog", "spiked eggnog", "whiskey eggnog", "eggnog with whiskey", "alcoholic eggnog", "whiskey", "alcohol", "booze"],
+      "decoys": ["burnt turkey", "a snowball fight", "a canceled dance", "cold gravy", "a missing goose"],
+      "note": "Alcohol was banned, so they'd smuggled in whiskey to put in it. That helps explain the furniture.",
+      "source": "https://www.history.com/articles/when-eggnog-sparked-a-riot-at-west-point"
+    },
+    {
+      "id": "xf-pudding-riots",
+      "category": "Banned Christmas",
+      "prompt": "In 1647, England's rulers banned Christmas. The people of Canterbury fought back, in what are remembered as the ____ Riots.",
+      "truth": "Plum Pudding",
+      "accept": ["Plum", "Pudding", "Christmas Pudding", "Plum Puddings", "Plumb Pudding", "Figgy Pudding"],
+      "decoys": ["Mince Pie", "Holly and Ivy", "Roast Goose", "Silent Night", "Candlestick"],
+      "note": "The mayor ended up in the mud, and then a soccer game broke out in the street. In a way, that's a very English Christmas.",
+      "source": "https://www.kent-maps.online/17c/17c-plum-pudding-riots/"
+    },
+    {
+      "id": "xf-first-card",
+      "category": "Christmas Cards",
+      "prompt": "The first Christmas card ever sold, in 1843, showed a cheerful family party. It upset people, because one small child was ____.",
+      "truth": "drinking wine",
+      "accept": ["drinking", "sipping wine", "drinking alcohol", "drinking beer", "having wine", "holding a glass of wine", "getting drunk", "having a drink", "being given wine", "drinking red wine", "tasting wine"],
+      "decoys": ["stealing a pie", "riding a pig", "sticking out her tongue", "pulling grandpa's beard", "asleep in the soup"],
+      "note": "The grown-ups in the picture are raising a glass as well. The temperance campaigners were not amused.",
+      "source": "https://www.smithsonianmag.com/smart-news/first-commercially-printed-christmas-card-sale-holiday-season-180976459/"
+    },
+    {
+      "id": "xf-gift-wrap",
+      "category": "Gift History",
+      "prompt": "In 1917, a store in Kansas City ran out of Christmas tissue paper. So it put out some fancy ____, and modern gift wrap was born.",
+      "truth": "envelope liners",
+      "accept": ["envelope liner", "envelope lining", "envelope linings", "envelope lining paper", "envelope paper", "lining paper", "envelopes", "French envelope liners", "paper envelope liners", "envelope lining papers"],
+      "decoys": ["wallpaper", "sheet music", "silk scarves", "old maps", "theater posters"],
+      "note": "It sold out. The two brothers behind the counter were named Hall, and you may know their company as Hallmark.",
+      "source": "https://corporate.hallmark.com/Product/Gift-Wrap-Overview"
+    },
+    {
+      "id": "xf-guatemala-devil",
+      "category": "Festive Guatemala",
+      "prompt": "On December 7, families in Guatemala sweep out the whole house to get ready for Christmas. Then they light a bonfire in the street and burn a ____.",
+      "truth": "devil",
+      "accept": ["the devil", "devil piñata", "devil pinata", "paper devil", "Satan", "demon", "devil doll", "toy devil", "statue of the devil", "piñata", "pinata", "effigy of the devil", "cardboard devil"],
+      "decoys": ["scarecrow", "giant shoe", "straw donkey", "wooden clock", "paper dragon"],
+      "note": "He's usually a big red piñata with horns. It's one way to take out the trash.",
+      "source": "https://www.nationalgeographic.com/travel/article/burning-the-devil-in-guatemala"
+    },
+    {
+      "id": "xf-santa-license",
+      "category": "Santa's Paperwork",
+      "prompt": "In 1927, the United States government gave Santa Claus a pilot's license. It also promised that on Christmas Eve, it would ____.",
+      "truth": "leave the lights on",
+      "accept": ["keep the lights on", "leave the lights on for him", "leave the runway lights on", "keep the runway lights on", "leave the airway lights on", "turn on the lights", "turn the lights on", "leave a light on", "light the way", "light his way", "light up the runway", "light the runway", "light up the sky", "leave the lights burning", "keep the lights burning"],
+      "decoys": ["clear the other planes away", "ignore the speed limit", "pay for the carrots", "send up a mechanic", "keep the clouds away"],
+      "note": "It meant the lights along the airplane routes. He got a set of maps as well, though he seems to know the way.",
+      "source": "https://blogs.loc.gov/picturethis/2013/12/caught-our-eyes-santa-gets-credentials/"
+    },
+    {
+      "id": "xf-wassail-trees",
+      "category": "English Customs",
+      "prompt": "On cold January nights in England's cider country, crowds of people go out with lanterns to sing to the ____ and hang bits of toast on them.",
+      "truth": "apple trees",
+      "accept": ["trees", "apple tree", "tree", "orchards", "apple orchards", "fruit trees", "orchard", "cider trees", "cider apple trees", "old apple trees"],
+      "decoys": ["scarecrows", "church bells", "sheep", "snowmen", "garden gates"],
+      "note": "It's called wassailing, and it's meant to bring a good harvest. The toast is for the good spirits, and the birds.",
+      "source": "https://atlasobscura.com/articles/apple-wassail-orchards-cider-january-tradition"
+    },
+    {
+      "id": "xf-swallow-song",
+      "category": "Christmas Songs",
+      "prompt": "The tune of 'Carol of the Bells' comes from an old Ukrainian song with no bells in it. It's about ____ that flies in to wish a family luck.",
+      "truth": "a swallow",
+      "accept": ["swallow", "the swallow", "a little swallow", "a bird", "a small bird", "a little bird", "a tiny bird", "a songbird"],
+      "decoys": ["a snowflake", "a bumblebee", "a moth", "an angel", "a magic hat"],
+      "note": "It was meant for New Year's. The bells were added later, in America.",
+      "source": "https://en.wikipedia.org/wiki/Shchedryk_(song)"
+    },
+    {
+      "id": "xf-hippo-song",
+      "category": "Christmas Songs",
+      "prompt": "In 1953, a ten-year-old named Gayla Peevey sang 'I Want a Hippopotamus for Christmas.' So people in her hometown chipped in and ____.",
+      "truth": "bought her a hippo",
+      "accept": ["got her a hippo", "gave her a hippo", "bought a hippo", "got her one", "bought her one", "bought one", "got one", "gave her one", "bought her a hippopotamus", "got a hippo", "got her a hippopotamus", "gave her a hippopotamus", "bought a hippopotamus", "bought her a real hippo"],
+      "decoys": ["named a street after her", "built her a swimming pool", "sent her on a safari", "bought her a tuba", "paid her to stop"],
+      "note": "Matilda was a baby, so she only weighed 700 pounds. Gayla very sensibly gave her to the zoo.",
+      "source": "https://www.nbclosangeles.com/news/local/want-a-hippo-for-christmas-the-story-of-girl-who-got-one/2019937/"
+    },
+    {
+      "id": "xf-grinch-tiger",
+      "category": "The Grinch",
+      "prompt": "The deep voice singing 'You're a Mean One, Mr. Grinch' belongs to Thurl Ravenscroft. For decades, he was also the voice of ____.",
+      "truth": "Tony the Tiger",
+      "accept": ["Tony Tiger", "the Frosted Flakes tiger", "the tiger from Frosted Flakes", "Tony the Tiger from Frosted Flakes", "the Frosted Flakes mascot", "the Kool-Aid Man", "Kool-Aid Man", "Geoffrey the Giraffe"],
+      "decoys": ["Foghorn Leghorn", "Fred Flintstone", "Yogi Bear", "Darth Vader", "the Pillsbury Doughboy"],
+      "note": "His name was left out of the Grinch credits by accident, so for years people thought it was the narrator, Boris Karloff.",
+      "source": "https://en.wikipedia.org/wiki/Thurl_Ravenscroft"
+    },
+    {
+      "id": "xf-carrey-grinch",
+      "category": "The Grinch",
+      "prompt": "Jim Carrey found his Grinch makeup so unbearable that the movie brought in a man who had trained CIA agents to ____.",
+      "truth": "endure torture",
+      "accept": ["withstand torture", "resist torture", "survive torture", "handle torture", "cope with torture", "deal with torture", "be tortured", "tolerate torture", "get through torture", "resist being tortured", "endure pain", "withstand pain", "handle pain", "tolerate pain"],
+      "decoys": ["sleep standing up", "hold their breath", "live in disguise", "drive backward", "charm guard dogs"],
+      "note": "His tips included eating, and turning on the television. Most families get through the holidays the same way.",
+      "source": "https://www.snopes.com/fact-check/jim-carrey-torture-cia-grinch-makeup/"
+    },
+    {
+      "id": "xf-die-hard-offer",
+      "category": "Die Hard",
+      "prompt": "Because of an old contract, the lead in 'Die Hard' had to be offered first to a star who was already in his seventies. It was ____.",
+      "truth": "Frank Sinatra",
+      "accept": ["Sinatra", "Ol' Blue Eyes", "Old Blue Eyes", "Francis Sinatra", "Frank Sinatra himself"],
+      "decoys": ["Kirk Douglas", "Gene Kelly", "Burt Lancaster", "Gregory Peck", "Jimmy Stewart"],
+      "note": "'Die Hard' is based on the sequel to a book, and Sinatra had starred in the movie of the first one. He passed. We'll never know about the vest.",
+      "source": "https://www.denofgeek.com/movies/frank-sinatra-starred-in-the-die-hard-prequel-you-probably-never-saw"
+    },
+    {
+      "id": "xf-buzz-girlfriend",
+      "category": "90s Family Movies",
+      "prompt": "In 'Home Alone', Kevin finds a photo of his big brother Buzz's girlfriend. The person in the picture is really ____.",
+      "truth": "a boy",
+      "accept": ["boy", "a boy in a wig", "a boy in makeup", "a boy dressed as a girl", "a boy dressed up", "a man", "a guy", "a dude", "a teenage boy", "a young boy", "the art director's son", "a crew member's son", "a male", "a man in a wig"],
+      "decoys": ["the director's niece", "the movie's cook", "a store mannequin", "the stunt driver", "a painting"],
+      "note": "The filmmakers thought it would be unkind to do that to a girl. The art director's son was happy to volunteer.",
+      "source": "https://looper.com/664339/the-surprising-truth-about-buzzs-girlfriend-in-home-alone"
+    },
+    {
+      "id": "xf-yukon-peppermint",
+      "category": "Rudolph on TV",
+      "prompt": "In the 1964 'Rudolph' special, Yukon Cornelius keeps licking his pickax. A scene that was cut for years explains why. He's searching for ____.",
+      "truth": "peppermint",
+      "accept": ["peppermints", "a peppermint mine", "mint", "mints", "peppermint candy", "a peppermint vein", "peppermint ore"],
+      "decoys": ["salt", "root beer", "maple syrup", "licorice", "cinnamon"],
+      "note": "He finally strikes it rich at the very end. The scene was cut after the first broadcast, in 1964, and stayed missing for decades.",
+      "source": "https://looper.com/296429/the-real-reason-yukon-cornelius-licked-his-pickaxe-in-rudolph-the-red-nosed-reindeer"
+    },
+    {
+      "id": "xf-festivus-clock",
+      "category": "90s Sitcoms",
+      "prompt": "Festivus was a real holiday in the home of a 'Seinfeld' writer, but there was no aluminum pole. Instead, his father nailed ____ to the wall.",
+      "truth": "a clock in a bag",
+      "accept": ["a clock", "a bag with a clock in it", "a bag with a clock", "clock in a bag", "a bagged clock", "a clock inside a bag", "a bag containing a clock", "a bag", "a wall clock"],
+      "decoys": ["a rubber chicken", "a single boot", "a list of insults", "last year's turkey", "an empty stocking"],
+      "note": "Different bags, different clocks, always the same wall. His son still isn't sure what it meant.",
+      "source": "https://en.wikipedia.org/wiki/Festivus"
+    },
+    {
+      "id": "xf-yule-log-rug",
+      "category": "Holiday Mishaps",
+      "prompt": "In 1966, a New York TV station filmed the fireplace at the mayor's mansion, to show on Christmas Eve. A stray spark ruined an antique ____.",
+      "truth": "rug",
+      "accept": ["carpet", "Persian rug", "oriental rug", "area rug", "fireside rug", "hearth rug", "rugs", "persian carpet"],
+      "decoys": ["piano", "portrait", "harp", "rocking chair", "globe"],
+      "note": "The rug was worth four thousand dollars. When the station asked to come back and film again, the answer was no.",
+      "source": "https://en.wikipedia.org/wiki/Yule_Log_(TV_program)"
+    },
+    {
+      "id": "xf-cane-priest",
+      "category": "Christmas Candy",
+      "prompt": "Candy canes used to be bent into shape by hand. The machine that took over the job was invented by ____.",
+      "truth": "a priest",
+      "accept": ["priest", "a Catholic priest", "a Roman Catholic priest", "a clergyman", "a pastor", "a minister", "Father Keller", "Gregory Keller", "a Catholic father", "a man of the church", "a preacher"],
+      "decoys": ["a dentist", "an umbrella maker", "a plumber", "a violin maker", "a retired jockey"],
+      "note": "Father Gregory Keller was giving his brother-in-law a hand with his candy company.",
+      "source": "https://cruxnow.com/church-in-the-usa/2017/12/priests-sweet-secret-invented-machine-hooked-candy-cane"
+    },
+    {
+      "id": "xf-ice-fruitcake",
+      "category": "Brave Eating",
+      "prompt": "In 2017, in an old explorers' hut in Antarctica, somebody found a 106-year-old ____. It still smelled almost good enough to eat.",
+      "truth": "fruitcake",
+      "accept": ["fruit cake", "cake", "tinned fruitcake", "Christmas cake", "tin of fruitcake", "canned fruitcake", "fruitcake in a tin", "slice of fruitcake"],
+      "decoys": ["leg of ham", "wheel of cheese", "jar of pickles", "box of chocolates", "tin of sardines"],
+      "note": "It was still in its wrapper, inside a rusty tin. Nobody who has met a fruitcake will be surprised.",
+      "source": "https://www.npr.org/sections/thetwo-way/2017/08/14/543389016/photos-almost-edible-106-year-old-fruitcake-found-in-antarctica"
+    },
+    {
+      "id": "xf-doll-drop",
+      "category": "80s Toys",
+      "prompt": "In 1983, two radio hosts joked that a plane would drop Cabbage Patch Kids over a stadium. Bring a credit card and ____, they said. People came.",
+      "truth": "a catcher's mitt",
+      "accept": ["a baseball glove", "a baseball mitt", "a mitt", "a glove", "a catchers mitt", "a catcher's glove", "catcher's mitt", "a baseball catcher's mitt", "baseball gloves", "a mit", "a catcher mitt"],
+      "decoys": ["a butterfly net", "a bedsheet", "a laundry basket", "a snow shovel", "a trampoline"],
+      "note": "It was in Milwaukee, with a windchill of seven below zero. About two dozen hopeful people stood there and looked up.",
+      "source": "https://milwaukeerecord.com/city-life/remembering-reitman-muellers-cabbage-patch-kids-stunt-1983/"
+    },
+    {
+      "id": "xf-leg-lamp",
+      "category": "A Christmas Story",
+      "prompt": "The man who wrote 'A Christmas Story' said that he got the idea for the famous leg lamp from a light-up advertisement for ____.",
+      "truth": "a soda",
+      "accept": ["soda", "Nehi", "Nehi soda", "a soda pop", "soda pop", "pop", "orange soda", "an orange soda", "grape soda", "a soft drink", "a soda brand", "orange pop", "a soda company"],
+      "decoys": ["stockings", "a dance school", "cigars", "ladies' razors", "a shoe store"],
+      "note": "The soda was called Nehi, which sounds like 'knee-high', so the ads showed a lady's legs up to the knee.",
+      "source": "https://www.mentalfloss.com/holidays/christmas/10-important-facts-about-christmas-storys-leg-lamp"
+    },
+    {
+      "id": "xf-star-wars-box",
+      "category": "70s Toys",
+      "prompt": "The first 'Star Wars' figures weren't ready for Christmas 1977. So the toy company sold families ____, and a promise to mail the toys later.",
+      "truth": "an empty box",
+      "accept": ["empty boxes", "an IOU", "IOUs", "a certificate", "a voucher", "a coupon", "a gift certificate", "a rain check", "an empty package", "a cardboard box", "vouchers", "certificates", "an empty envelope", "a box", "a piece of cardboard", "a box with nothing in it", "a cardboard display", "an empty carton"],
+      "decoys": ["a lump of clay", "a signed apology", "leftover cowboys", "a wooden spaceship", "a cardboard helmet"],
+      "note": "Strictly speaking, there was a cardboard display stand and a certificate inside. The figures arrived in the spring.",
+      "source": "https://www.mentalfloss.com/holidays/christmas/hottest-star-wars-toy-christmas-1977-was-empty-box"
+    },
+    {
+      "id": "xf-uranium-kit",
+      "category": "Vintage Toys",
+      "prompt": "In 1950, a lucky child could unwrap a science kit with a Geiger counter, a comic book and four samples of real ____.",
+      "truth": "uranium",
+      "accept": ["uranium ore", "radioactive uranium", "radioactive rocks", "radioactive ore", "radioactive material", "radioactive rock"],
+      "decoys": ["moon rock", "dynamite", "snake venom", "gold", "volcano ash"],
+      "note": "It was called the Atomic Energy Lab, and it cost about fifty dollars. In the comic book, Dagwood splits the atom.",
+      "source": "https://orau.org/health-physics-museum/collection/toys/gilbert-u-238-atomic-energy-lab.html"
+    },
+    {
+      "id": "xf-shiny-antlers",
+      "category": "Arctic Traffic",
+      "prompt": "In 2014, reindeer herders in Finland tried to cut down on car crashes by covering their reindeer's antlers with ____.",
+      "truth": "reflective paint",
+      "accept": ["glow-in-the-dark paint", "glow in the dark paint", "shiny paint", "paint", "fluorescent paint", "reflective spray", "reflectors", "reflective spray paint", "glowing paint", "reflective tape", "luminous paint", "bright paint", "neon paint", "spray paint", "light-up paint", "white paint"],
+      "decoys": ["jingle bells", "tennis balls", "orange ribbons", "Christmas lights", "tin foil"],
+      "note": "It's the Rudolph idea, moved up a few inches.",
+      "source": "https://www.smithsonianmag.com/smart-news/avoid-deer-strikes-finland-painting-deer-antlers-reflective-paint-180949792/"
+    },
+    {
+      "id": "xf-tree-owl",
+      "category": "Holiday Mishaps",
+      "prompt": "In 2020, workers unwrapped the giant Christmas tree for New York's Rockefeller Center and found a stowaway in the branches. It was ____.",
+      "truth": "a tiny owl",
+      "accept": ["an owl", "owl", "a baby owl", "a small owl", "a little owl", "a saw-whet owl", "a saw whet owl", "a northern saw-whet owl", "a live owl"],
+      "decoys": ["a raccoon", "a sleeping bat", "a flying squirrel", "a lost drone", "a family of mice"],
+      "note": "It had traveled 170 miles, wrapped up in there for about three days. The rescuers named the owl Rockefeller, or Rocky for short.",
+      "source": "https://www.nbcnews.com/news/us-news/tiny-owl-rescued-rockefeller-center-christmas-tree-travelled-170-miles-n1248166"
+    },
+    {
+      "id": "xf-santa-goat",
+      "category": "Finnish Words",
+      "prompt": "In Finland, Santa Claus goes by the name Joulupukki. Translated word for word, that means 'Christmas ____.'",
+      "truth": "goat",
+      "accept": ["billy goat", "buck", "he-goat", "billygoat", "billy-goat", "the goat"],
+      "decoys": ["grandpa", "beard", "chimney", "boots", "moose"],
+      "note": "Long ago, it was a goat who made the rounds in Finland at Christmas. The name stuck.",
+      "source": "https://en.wikipedia.org/wiki/Joulupukki"
+    },
+    {
+      "id": "xf-nose-treadmill",
+      "category": "Reindeer Science",
+      "prompt": "To find out why a reindeer's nose might turn red, scientists pointed a heat camera at one that had just been on ____.",
+      "truth": "a treadmill",
+      "accept": ["treadmill", "the treadmill", "a running machine", "a tread mill", "an exercise machine", "a reindeer treadmill", "a running treadmill"],
+      "decoys": ["an ice rink", "an airplane", "a ski lift", "a merry-go-round", "a snowmobile"],
+      "note": "The nose did glow red in the picture. It's packed with tiny blood vessels that keep it from freezing, which is handy at altitude.",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3524369"
+    },
+    {
+      "id": "xf-santa-martians",
+      "category": "Terrible Movies",
+      "prompt": "One movie turns up on nearly every list of the worst Christmas films ever made. It came out in 1964, and it's called 'Santa Claus Conquers the ____.'",
+      "truth": "Martians",
+      "accept": ["Martian", "men from Mars", "people from Mars", "aliens from Mars", "aliens", "Marsmen"],
+      "decoys": ["Vampires", "Pirates", "Dinosaurs", "Mole People", "Robots"],
+      "note": "It has a robot named Torg, and a polar bear who is plainly a man in a suit.",
+      "source": "https://abcnews.go.com/blogs/entertainment/2011/12/santa-claus-conquers-the-martians-tops-list-of-the-worst-christmas-movies/"
+    },
+    {
+      "id": "xf-moon-santa",
+      "category": "Christmas in Space",
+      "prompt": "On Christmas Day 1968, Apollo 8 came out from behind the moon. Astronaut Jim Lovell radioed home, 'Please be informed, there is ____.'",
+      "truth": "a Santa Claus",
+      "accept": ["Santa Claus", "Santa", "a Santa", "a real Santa Claus", "really a Santa Claus", "such a thing as Santa Claus", "Father Christmas"],
+      "decoys": ["no cheese up here", "a man in the moon", "a parking problem", "nobody home", "snow up here"],
+      "note": "He'd just been all the way around the moon ten times, so he would know.",
+      "source": "https://www.nasa.gov/history/50-years-ago-apollo-8-in-lunar-orbit/"
+    },
+    {
+      "id": "xf-berlin-elephants",
+      "category": "After Christmas",
+      "prompt": "Every January, the Berlin Zoo collects fresh Christmas trees that nobody bought, and serves them as a special treat to the ____.",
+      "truth": "elephants",
+      "accept": ["elephant", "zoo's elephants", "elephants to eat", "giraffes", "reindeer", "bison", "deer", "rhinos", "goats", "camels"],
+      "decoys": ["koalas", "penguins", "flamingos", "crocodiles", "sea lions"],
+      "note": "They eat the whole thing, needles and all. No tinsel, please.",
+      "source": "https://www.wsls.com/news/weird-news/2025/01/03/its-christmas-for-the-elephants-as-unsold-trees-are-fed-to-the-animals-at-berlin-zoo/"
+    },
+    {
+      "id": "xf-rome-tree",
+      "category": "Holiday Mishaps",
+      "prompt": "In 2017, the city of Rome put up a Christmas tree that was so thin and droopy, people compared it to ____.",
+      "truth": "a toilet brush",
+      "accept": ["toilet brush", "a toilet bowl brush", "a toilet cleaner", "a loo brush", "a toilet scrubber", "a bottle brush", "a used toilet brush", "a brush", "a scrub brush"],
+      "decoys": ["a wet cat", "a coat rack", "a broken umbrella", "a plucked chicken", "a fishing rod"],
+      "note": "They nicknamed it Spelacchio, which means 'mangy.' By the end, it had fans.",
+      "source": "https://www.npr.org/sections/thetwo-way/2017/12/19/571986398/is-this-the-saddest-christmas-tree-in-the-world"
+    }
+  ],
+  "trivia": [
+    {
+      "id": "xf-nakatomi",
+      "category": "80s Action Movies",
+      "question": "In 'Die Hard', what is the name of the tower where the office Christmas party goes so badly wrong?",
+      "options": ["Gruber Tower", "Century Plaza", "Nakatomi Plaza", "The Holly Building"],
+      "answer": 2,
+      "note": "Yes, it's a Christmas movie. Please don't start.",
+      "source": "https://en.wikipedia.org/wiki/Die_Hard"
+    },
+    {
+      "id": "xf-paris-trip",
+      "category": "90s Family Movies",
+      "question": "In 'Home Alone', which city is the family flying to when they realize that they've forgotten Kevin?",
+      "options": ["Paris", "London", "Miami", "Rome"],
+      "answer": 0,
+      "note": "Miami is the next movie. They lose him on the way there, too.",
+      "source": "https://en.wikipedia.org/wiki/Home_Alone"
+    },
+    {
+      "id": "xf-gimbels",
+      "category": "Will Ferrell Movies",
+      "question": "In 'Elf', in which New York department store does Buddy meet Jovie and stay up all night decorating?",
+      "options": ["Macy's", "Bloomingdale's", "Saks Fifth Avenue", "Gimbels"],
+      "answer": 3,
+      "note": "It was a real store, but it had been closed for years by the time Buddy walked in.",
+      "source": "https://en.wikipedia.org/wiki/Elf_(2003_film)"
+    },
+    {
+      "id": "xf-lucy-nickel",
+      "category": "Peanuts",
+      "question": "In 'A Charlie Brown Christmas', how much does Lucy charge for psychiatric help?",
+      "options": ["A quarter", "Five cents", "One dollar", "Nothing, she enjoys it"],
+      "answer": 1,
+      "note": "Payable in advance. She does love the sound of nickels.",
+      "source": "https://en.wikipedia.org/wiki/Lucy_van_Pelt"
+    },
+    {
+      "id": "xf-hermey",
+      "category": "Christmas TV Specials",
+      "question": "In the 1964 'Rudolph' special, what does Hermey the elf want to be instead of a toymaker?",
+      "options": ["A dentist", "A chef", "An explorer", "A singer"],
+      "answer": 0,
+      "note": "Very handy, as it turns out, when you meet an Abominable Snowman.",
+      "source": "https://www.snopes.com/news/2023/12/24/rudolph-red-nosed-reindeer-trivia/"
+    },
+    {
+      "id": "xf-gonzo",
+      "category": "The Muppets",
+      "question": "In 'The Muppet Christmas Carol', who plays the author, Charles Dickens?",
+      "options": ["Fozzie Bear", "Kermit", "Sam the Eagle", "Gonzo"],
+      "answer": 3,
+      "note": "Rizzo the Rat has some doubts about a blue, furry Charles Dickens who hangs out with a rat.",
+      "source": "https://en.wikipedia.org/wiki/The_Muppet_Christmas_Carol"
+    },
+    {
+      "id": "xf-bell-wings",
+      "category": "Black-and-White Movies",
+      "question": "According to 'It's a Wonderful Life', what happens every time a bell rings?",
+      "options": ["It starts to snow", "An angel gets his wings", "Somebody falls in love", "A prayer gets answered"],
+      "answer": 1,
+      "note": "Clarence has been waiting for his for more than two hundred years.",
+      "source": "https://www.rev.com/transcripts/its-a-wonderful-life-1946"
+    },
+    {
+      "id": "xf-flagpole",
+      "category": "80s Comedies",
+      "question": "In 'A Christmas Story', what does Flick get his tongue stuck to?",
+      "options": ["A fire hydrant", "A sled", "A flagpole", "A mailbox"],
+      "answer": 2,
+      "note": "It was a triple dog dare. There is no way out of one of those.",
+      "source": "https://en.wikipedia.org/wiki/A_Christmas_Story"
+    },
+    {
+      "id": "xf-jelly-club",
+      "category": "Chevy Chase Movies",
+      "question": "In 'Christmas Vacation', what does Clark Griswold get at work instead of his cash bonus?",
+      "options": ["A year in the Jelly of the Month Club", "A frozen turkey", "A signed photo of his boss", "A company sweater"],
+      "answer": 0,
+      "note": "Cousin Eddie points out that it's the gift that keeps on giving the whole year.",
+      "source": "https://en.wikipedia.org/wiki/National_Lampoon%27s_Christmas_Vacation"
+    },
+    {
+      "id": "xf-gremlins",
+      "category": "80s Creature Movies",
+      "question": "'Gremlins' starts with a very cute Christmas present. What should you never do with it after midnight?",
+      "options": ["Wake it up", "Sing to it", "Take it outside", "Feed it"],
+      "answer": 3,
+      "note": "Nobody ever explains when it stops being after midnight.",
+      "source": "https://en.wikipedia.org/wiki/Gremlins"
+    },
+    {
+      "id": "xf-life-day",
+      "category": "Star Wars",
+      "question": "In a famously strange 1978 'Star Wars' TV special, Chewbacca is trying to get home in time for which holiday?",
+      "options": ["Tree Day", "Life Day", "The Feast of Endor", "Wookiee New Year"],
+      "answer": 1,
+      "note": "It was shown once on American television, and never again.",
+      "source": "https://en.wikipedia.org/wiki/Star_Wars_Holiday_Special"
+    },
+    {
+      "id": "xf-simpsons-dog",
+      "category": "Cartoons for Grown-Ups",
+      "question": "In the first full episode of 'The Simpsons', how does the family end up with its dog?",
+      "options": ["He follows Bart home from school", "Homer wins him in a card game", "He loses a race at the dog track", "He comes with the house"],
+      "answer": 2,
+      "note": "It was a Christmas special, which explains why he's called Santa's Little Helper.",
+      "source": "https://en.wikipedia.org/wiki/Simpsons_Roasting_on_an_Open_Fire"
+    },
+    {
+      "id": "xf-armadillo",
+      "category": "90s Sitcoms",
+      "question": "In 'Friends', what does Ross dress up as at Christmas, to teach his son about Hanukkah?",
+      "options": ["A camel", "An armadillo", "A candle", "A dreidel"],
+      "answer": 1,
+      "note": "He introduces himself as the Holiday Armadillo, and says that he's a friend of Santa's.",
+      "source": "https://en.wikipedia.org/wiki/The_One_with_the_Holiday_Armadillo"
+    },
+    {
+      "id": "xf-teapot",
+      "category": "The Office",
+      "question": "In 'The Office', Jim gives Pam a Christmas present and fills it with little private jokes. What is it?",
+      "options": ["A lunch box", "A cookie jar", "A snow globe", "A teapot"],
+      "answer": 3,
+      "note": "Dwight got it first. He wanted it for his sinuses.",
+      "source": "https://en.wikipedia.org/wiki/Christmas_Party_(The_Office)"
+    },
+    {
+      "id": "xf-whamageddon",
+      "category": "80s Pop",
+      "question": "Every December, people who play 'Whamageddon' are out of the game the moment they hear which song?",
+      "options": ["Last Christmas", "Jingle Bell Rock", "Wonderful Christmastime", "Do They Know It's Christmas?"],
+      "answer": 0,
+      "note": "Only the original by Wham! counts. Good luck at the supermarket.",
+      "source": "https://en.wikipedia.org/wiki/Whamageddon"
+    },
+    {
+      "id": "xf-feliz-navidad",
+      "category": "Songs in Spanish",
+      "question": "Who wrote 'Feliz Navidad' and had the hit with it?",
+      "options": ["Ricky Martin", "Carlos Santana", "José Feliciano", "Julio Iglesias"],
+      "answer": 2,
+      "note": "There are only about twenty different words in it, which is why everybody knows them all.",
+      "source": "https://en.wikipedia.org/wiki/Feliz_Navidad_(song)"
+    },
+    {
+      "id": "xf-chipmunk-hoop",
+      "category": "1950s Hits",
+      "question": "In 'The Chipmunk Song', what does Alvin want for Christmas?",
+      "options": ["A drum set", "A hula hoop", "A pogo stick", "A pair of roller skates"],
+      "answer": 1,
+      "note": "The song won three Grammys at the very first Grammy Awards.",
+      "source": "https://en.wikipedia.org/wiki/The_Chipmunk_Song_(Christmas_Don%27t_Be_Late)"
+    },
+    {
+      "id": "xf-defrost",
+      "category": "90s Divas",
+      "question": "Which singer is famous for being 'defrosted' the moment Halloween is over, to announce that it's time for Christmas?",
+      "options": ["Mariah Carey", "Celine Dion", "Whitney Houston", "Cher"],
+      "answer": 0,
+      "note": "'All I Want for Christmas Is You' came out in 1994. It took 25 years to get to number one in America.",
+      "source": "https://www.goodmorningamerica.com/culture/story/mariah-carey-says-its-time-to-ring-in-holiday-season-in-annual-video-115366229"
+    },
+    {
+      "id": "xf-french-log",
+      "category": "French Baking",
+      "question": "The traditional Christmas cake in France is made to look like what?",
+      "options": ["A star", "A wreath", "A snowy roof", "A log"],
+      "answer": 3,
+      "note": "It's a sponge cake rolled up with cream. Purists drag a fork along the icing, for the bark.",
+      "source": "https://en.wikipedia.org/wiki/Yule_log_(cake)"
+    },
+    {
+      "id": "xf-donner-blitzen",
+      "category": "German",
+      "question": "Donner and Blitzen, two of Santa's reindeer, have names that you'd recognize in German. What do they mean?",
+      "options": ["Ice and snow", "Salt and pepper", "Thunder and lightning", "Loud and quick"],
+      "answer": 2,
+      "note": "Coming down a chimney, that's more of a warning than a name.",
+      "source": "https://en.wikipedia.org/wiki/Santa_Claus%27s_reindeer"
+    },
+    {
+      "id": "xf-antlers",
+      "category": "Arctic Animals",
+      "question": "Most grown-up male reindeer have lost something by Christmas, but the females keep theirs all winter. What is it?",
+      "options": ["Their antlers", "Their winter coats", "Their hooves", "Their baby teeth"],
+      "answer": 0,
+      "note": "Now look at any picture of Santa's team. Nicely done, ladies.",
+      "source": "https://en.wikipedia.org/wiki/Reindeer"
+    },
+    {
+      "id": "xf-one-snowflake",
+      "category": "Weather",
+      "question": "Britain's weather service has a rule for calling it a white Christmas. How much snow does it take?",
+      "options": ["One inch", "A single snowflake", "Enough for a snowman", "Enough to cover a shoe"],
+      "answer": 1,
+      "note": "Somebody just has to see it fall at some point on December 25.",
+      "source": "https://weather.metoffice.gov.uk/learn-about/weather/types-of-weather/snow/white-christmas"
+    },
+    {
+      "id": "xf-philippines",
+      "category": "World Travel",
+      "question": "In which country does the Christmas season traditionally start in September?",
+      "options": ["Brazil", "Germany", "Australia", "The Philippines"],
+      "answer": 3,
+      "note": "The rule is that it's Christmas as soon as the name of the month ends in 'ber.'",
+      "source": "https://en.wikipedia.org/wiki/Christmas_in_the_Philippines"
+    },
+    {
+      "id": "xf-trafalgar-tree",
+      "category": "London",
+      "question": "Every year, a country sends London a giant Christmas tree for Trafalgar Square, as thanks for help in World War Two. Which country?",
+      "options": ["Canada", "Poland", "Norway", "Sweden"],
+      "answer": 2,
+      "note": "One has come over from Oslo every year since 1947.",
+      "source": "https://en.wikipedia.org/wiki/Trafalgar_Square_Christmas_tree"
+    },
+    {
+      "id": "xf-paper-crown",
+      "category": "British Customs",
+      "question": "At Christmas dinner in Britain, you pull a cracker with your neighbor. What do you find inside it and have to wear?",
+      "options": ["A red nose", "A paper crown", "A false mustache", "A bow tie"],
+      "answer": 1,
+      "note": "There's also a terrible joke, and quite often a tiny screwdriver set.",
+      "source": "https://en.wikipedia.org/wiki/Christmas_cracker"
+    },
+    {
+      "id": "xf-frankincense",
+      "category": "The First Christmas",
+      "question": "The wise men brought gold, frankincense and myrrh. What do frankincense and myrrh come from?",
+      "options": ["Tree sap", "Flower petals", "Seashells", "Beeswax"],
+      "answer": 0,
+      "note": "It dries into little lumps, and it smells lovely when you burn it. In a stable, that's a very practical gift.",
+      "source": "https://extension.missouri.edu/news/frankincense-and-myrrh-ancient-scents-of-the-season"
+    },
+    {
+      "id": "xf-xmas-letter",
+      "category": "Alphabets",
+      "question": "The X in 'Xmas' stands for Christ, and it isn't really the letter X. Which alphabet does it come from?",
+      "options": ["Hebrew", "Arabic", "Egyptian", "Greek"],
+      "answer": 3,
+      "note": "It's the Greek letter chi. People have been writing it that way for hundreds of years.",
+      "source": "https://en.wikipedia.org/wiki/Xmas"
+    },
+    {
+      "id": "xf-easy-bake",
+      "category": "60s Toys",
+      "question": "What did the first Easy-Bake Oven use to bake a cake?",
+      "options": ["Batteries", "A candle", "Light bulbs", "Hot water"],
+      "answer": 2,
+      "note": "It first went on sale for Christmas 1963. The cakes were very small, and nobody cared.",
+      "source": "https://en.wikipedia.org/wiki/Easy-Bake_Oven"
+    },
+    {
+      "id": "xf-turbo-man",
+      "category": "Arnold Schwarzenegger",
+      "question": "In 'Jingle All the Way', which sold-out toy does Arnold Schwarzenegger spend all of Christmas Eve hunting for?",
+      "options": ["Turbo Man", "Captain Thunder", "Robo Ranger", "Mega Max"],
+      "answer": 0,
+      "note": "There were plenty of his sidekick, Booster, still on the shelf. Nobody wanted Booster.",
+      "source": "https://tvtropes.org/pmwiki/pmwiki.php/Film/JingleAllTheWay"
+    },
+    {
+      "id": "xf-four-ghosts",
+      "category": "Charles Dickens",
+      "question": "Counting his old business partner, how many ghosts visit Scrooge in 'A Christmas Carol'?",
+      "options": ["Three", "Five", "Seven", "Four"],
+      "answer": 3,
+      "note": "Jacob Marley comes first, in chains. People always forget him.",
+      "source": "https://en.wikipedia.org/wiki/A_Christmas_Carol"
+    },
+    {
+      "id": "xf-japan-eve",
+      "category": "Japan",
+      "question": "In Japan, Christmas Eve feels most like which American holiday?",
+      "options": ["Thanksgiving", "Valentine's Day", "Halloween", "The Fourth of July"],
+      "answer": 1,
+      "note": "It's a big night for couples, with a nice dinner and a strawberry cake.",
+      "source": "https://en.wikipedia.org/wiki/Christmas_in_Japan"
+    },
+    {
+      "id": "xf-seven-fishes",
+      "category": "Italian Food",
+      "question": "On Christmas Eve, many Italian American families sit down to a feast of seven what?",
+      "options": ["Cheeses", "Pastas", "Fishes", "Cakes"],
+      "answer": 2,
+      "note": "Somebody's aunt has been in the kitchen since Tuesday.",
+      "source": "https://en.wikipedia.org/wiki/Feast_of_the_Seven_Fishes"
+    }
+  ]
+}
