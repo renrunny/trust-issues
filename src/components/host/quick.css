@@ -284,6 +284,9 @@
   width: 0;
 }
 .trust-caption {
+  /* Feet that fly out don't kick over the words. */
+  position: relative;
+  z-index: 4;
   display: flex;
   align-items: flex-start;
   justify-content: center;

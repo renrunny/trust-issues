@@ -58,15 +58,15 @@ interface Tower {
 }
 
 /** `slab` is the height of one thing, in rem. */
-function Towers({ towers, slab, total, children, label }: { towers: Tower[]; slab: number; total: number; children?: ReactNode; label: string }) {
+function Towers({ towers, slab, total, children, label, aside = 0 }: { towers: Tower[]; slab: number; total: number; children?: ReactNode; label: string; /** Kept free on the left. */ aside?: number }) {
   const { who } = useTv();
-  const cell = Math.min(14, STAGE / towers.length);
+  const cell = Math.min(14, (STAGE - aside) / towers.length);
   const size = Math.min(6.4, cell / 1.05);
   return (
     <div className="quick-stage" style={{ "--slab": `${slab}rem` } as CSSProperties}>
       <div className="relative" style={{ height: `${slab * total + size * 1.24}rem` }}>
         {children}
-        <ul className="absolute inset-0 flex items-end justify-center" aria-label={label}>
+        <ul className="absolute inset-0 flex items-end justify-center" style={{ paddingLeft: `${aside}rem` }} aria-label={label}>
           {towers.map((t) => {
             const p = who(t.id);
             return (
@@ -86,7 +86,7 @@ function Towers({ towers, slab, total, children, label }: { towers: Tower[]; sla
           })}
         </ul>
       </div>
-      <ul className="relative z-[2] flex justify-center">
+      <ul className="relative z-[2] flex justify-center" style={{ paddingLeft: `${aside}rem` }}>
         {towers.map((t) => (
           <li key={t.id} className="flex justify-center" style={{ width: `${cell}rem` }}>
             <Plate id={t.id} width={cell - 0.3} most={1.7} tone={t.tone} style={{ marginTop: 0 }}>
@@ -139,6 +139,8 @@ function Race({ round }: { round: SortRoundView }) {
       <div className="mt-auto">
         <Towers
           label="The race"
+          // In a big room the first one would stand in front of the signs.
+          aside={round.participants.length > 6 ? 5 : 0}
           slab={slab}
           total={round.count}
           towers={round.participants.map((id) => {

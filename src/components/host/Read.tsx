@@ -45,13 +45,14 @@ function Question({ round, big }: { round: ReadRoundView; big?: boolean }) {
 }
 
 /** The question goes small and steps back; what it turned out to mean goes big. */
-function Head({ round, line, aside, shown = true }: { round: ReadRoundView; line: ReactNode; aside?: ReactNode; shown?: boolean }) {
+function Head({ round, line, chars, aside, shown = true }: { round: ReadRoundView; line: ReactNode; /** How long the line is, when it is more than a string. */ chars?: number; aside?: ReactNode; shown?: boolean }) {
+  const length = chars ?? (typeof line === "string" ? line.length : 0);
   return (
     <div>
       <Question round={round} />
-      <p className="font-display flex min-h-[3.9rem] items-center gap-5 text-[3.2rem] leading-none font-extrabold whitespace-nowrap" role="status">
+      <p className="font-display flex min-h-[3.9rem] items-center gap-5 leading-none font-extrabold whitespace-nowrap" style={{ fontSize: sizeFor(length, [[40, 3.2], [48, 2.8]], 2.3) }} role="status">
         {shown && <span className="animate-pop min-w-0 truncate py-[0.1em]" style={{ transformOrigin: "0 50%" }}>{line}</span>}
-        {aside}
+        {length <= 34 && aside}
       </p>
     </div>
   );
@@ -191,7 +192,7 @@ function Blocks({
   const width = Math.min(people ? 17 : 24, (STAGE - (shown.length - 1) * 0.9) / shown.length);
   const base = people ? (width < 10 ? 6.4 : 7.4) : 7.2;
   const crowd = Math.max(1, ...shown.map((i) => standing[i].length));
-  const pack = packCrowd(crowd, width + 1, 23.6 - base - LIFT, 9);
+  const pack = packCrowd(crowd, width + 1, (crowd > 2 || people ? 22.6 : 23.6) - base - LIFT, 9);
   const longest = Math.max(0, ...round.options.map((o) => o.length));
   return (
     <ol className="read-shaft flex items-end justify-center gap-[0.9rem]" aria-label="How the room answered">
@@ -374,7 +375,13 @@ function WinnerLine({ best, close, total }: { best: readonly PlayerId[]; close: 
   );
 }
 
+/** Room for the names in that line. */
+function winnerChars(names: readonly string[]): number {
+  return names.length > 3 ? 0 : names.join(" and ").length + 15;
+}
+
 function Guesses({ beat, round }: { beat: BeatOf<"readGuesses">; round: ReadRoundView }) {
+  const { who } = useTv();
   const known = useLater(READ_TIMING.points);
   const tally = round.beats.find((b): b is BeatOf<"readTally"> => b.t === "readTally");
   const counts = tally?.counts ?? round.options.map(() => []);
@@ -389,12 +396,15 @@ function Guesses({ beat, round }: { beat: BeatOf<"readGuesses">; round: ReadRoun
   const pts = (id: PlayerId) => (beat.result[id] === "top" ? POINTS.readTop : beat.result[id] === "near" ? POINTS.readNear : 0) * round.mult;
   const order = standing.flat();
   // A whole block that earned the same gets it said once.
-  const shared = standing.map((here) => here.length > 2 && here.every((id) => pts(id) === pts(here[0])));
+  // In a big room they stand behind each other, and then every block has one tag for all of them.
+  const earned = standing.map((here) => [...new Set(here.map(pts).filter((p) => p > 0))].sort((a, b) => b - a));
+  const shared = standing.map((here) => (ids.length > 6 && here.length > 1) || (here.length > 2 && here.every((id) => pts(id) === pts(here[0]))));
   return (
     <>
       <Head
         round={round}
         line={known ? <WinnerLine key="won" best={best} close={close} total={ids.length} /> : "And what did you all guess?"}
+        chars={winnerChars((best.length ? best : close).map((id) => who(id).name))}
         aside={known && robbed && <span className="text-mute animate-fade min-w-0 truncate font-sans text-[1.5rem] leading-tight font-bold">Your own vote doesn&apos;t count.</span>}
       />
       <div className="quick-stage flex flex-1 flex-col justify-end">
@@ -408,7 +418,7 @@ function Guesses({ beat, round }: { beat: BeatOf<"readGuesses">; round: ReadRoun
             over: known && pts(id) > 0 && !shared[beat.guesses[id]] && <Points pts={pts(id)} size={ids.length > 6 ? 1.35 : 1.8} />,
             delay: 0.2 + (order.indexOf(id) / Math.max(1, order.length)) * 0.9,
           })}
-          tag={(i) => known && shared[i] && pts(standing[i][0]) > 0 && <Points pts={pts(standing[i][0])} size={2} each />}
+          tag={(i) => known && shared[i] && earned[i].length > 0 && <Points pts={earned[i][0]} or={earned[i].slice(1)} size={ids.length > 6 ? 1.5 : 2} each={standing[i].every((id) => pts(id) === earned[i][0])} />}
         />
       </div>
     </>
@@ -574,6 +584,7 @@ function scalePoints(off: number | undefined): number {
 }
 
 function ScaleGuesses({ beat, round }: { beat: BeatOf<"scaleGuesses">; round: ReadRoundView }) {
+  const { who } = useTv();
   const known = useLater(READ_TIMING.points);
   const ids = Object.keys(beat.guesses).sort((a, b) => beat.guesses[a] - beat.guesses[b]);
   const pts = (id: PlayerId) => scalePoints(beat.off[id]);
@@ -583,7 +594,8 @@ function ScaleGuesses({ beat, round }: { beat: BeatOf<"scaleGuesses">; round: Re
   const close = ids.filter((id) => pts(id) > 0 && beat.off[id] === nearest);
   return (
     <>
-      <Head round={round} line={known ? <WinnerLine key="won" best={best} close={close} total={ids.length} /> : "And what did you all guess?"} />
+      <Head round={round} line={known ? <WinnerLine key="won" best={best} close={close} total={ids.length} /> : "And what did you all guess?"}
+        chars={winnerChars((best.length ? best : close).map((id) => who(id).name))} />
       <div className="quick-stage flex flex-1 flex-col justify-end">
         <Line low={round.low} high={round.high}>
           <div className="relative" style={{ height: `${HEADROOM}rem` }}>
