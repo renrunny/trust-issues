@@ -13,7 +13,7 @@
 
 import { CHEER_LIMIT, PRESENCE_MS, seasonAt } from "./constants";
 import { isDark, toldFor } from "./detector";
-import { detectorTotals, finishedInput, hotTargets, newTo, stillWaiting } from "./engine";
+import { detectorTotals, expectedInput, finishedInput, hotTargets, newTo, stillWaiting } from "./engine";
 import { reportFor, scoreRanks } from "./finale";
 import { howtoKey } from "./pacing";
 import { runAt } from "./playlist";
@@ -304,7 +304,7 @@ function roundFor(s: GameState, meId: PlayerId | null, awake: (id: PlayerId) => 
         my: participant
           ? {
               chair,
-              ...(chair ? { truth: st.truth, swear: r.swear ?? undefined } : { call: r.calls[meId!] }),
+              ...(chair ? { truth: st.truth, ...(st.really ? { really: st.really } : {}), swear: r.swear ?? undefined } : { call: r.calls[meId!] }),
             }
           : undefined,
       };
@@ -362,6 +362,7 @@ export function buildView(
       secrets: s.stage === "lobby" ? toldFor(settings.ages, p.secrets).length : 0,
     }));
 
+  const due = expectedInput(s);
   const left = inGame ? s.players.filter((p) => p.gone && p.role === "player").map(({ id, name, avatar }) => ({ id, name, avatar })) : [];
 
   // The fuse in Hot Goods runs on the ordinary clock, which nobody may see.
@@ -398,6 +399,7 @@ export function buildView(
     pausedLeft: fuse && s.pausedLeft !== null ? 0 : s.pausedLeft,
     ...(fuse ? { fuse: true } : {}),
     ...(s.hurry ? { waitingFor: stillWaiting(s) } : {}),
+    ...(due.length ? { due } : {}),
     ...(sealed ? { sealed: true } : {}),
     ...(left.length ? { left } : {}),
     ...(season ? { season } : {}),

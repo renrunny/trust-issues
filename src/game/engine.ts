@@ -631,7 +631,7 @@ function applyScores(s: GameState): void {
  */
 function scoresBeat(s: GameState, r: Round, deltas: Deltas): Beat {
   if (r.underdogs) payUnderdogs({ deltas }, r.underdogs);
-  return s.index === s.playlist.length - 1 ? { t: "sealed" } : { t: "scores", deltas };
+  return s.index === s.playlist.length - 1 ? { t: "sealed" } : { t: "scores", deltas, before: Object.fromEntries(live(s, r).map((id) => [id, s.players.find((p) => p.id === id)!.score])) };
 }
 
 function startReveal(s: GameState, r: Round, out: Outcome, beats: Beat[]): void {
@@ -1079,6 +1079,7 @@ function resolveStatement(s: GameState, r: DetectorRound): void {
     right,
     wrong,
     worth: st.pts * r.mult,
+    took: (earned[st.who] ?? 0) * r.mult,
     ...(!over && !isDark(s, r) ? { totals: detectorTotals(s, r) } : {}),
     over,
   };
@@ -1351,8 +1352,9 @@ export function finishedInput(s: GameState): PlayerId[] {
   return r.step === "choose" ? Object.keys(r.choices) : [];
 }
 
-/** Who the current input step is waiting for. Usually everyone, but not always. */
-function expectedInput(s: GameState): PlayerId[] {
+/** Who the current input step wants something from. Usually everyone, but not always. */
+export function expectedInput(s: GameState): PlayerId[] {
+  if (!hasInputStep(s)) return [];
   if (s.stage === "prophecy") return activePlayers(s).map((p) => p.id);
   const r = s.round!;
   const present = live(s, r);

@@ -228,6 +228,7 @@ function assertNoLeaks(sim: Sim): void {
       if (r.step === "call") {
         // Only the chair knows. Nobody knows what anybody has called.
         expect(v?.my?.truth, at).toBe(chair ? st.truth : undefined);
+        expect(v?.my?.really, at).toBe(chair ? st.really : undefined);
         expect(json, at).not.toContain('"calls"');
         expect(v?.my?.call, at).toBe(chair ? undefined : r.calls[who]);
         expect(v?.swore ?? null, at).toBe(r.swear);

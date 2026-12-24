@@ -416,12 +416,19 @@ export type Beat =
       wrong: PlayerId[];
       /** What every call was worth, multiplier included. */
       worth: number;
+      /** What the wrong calls paid the chair, multiplier included. */
+      took?: number;
       /** Everyone's score after this statement. Left out once the lights are off. */
       totals?: Record<PlayerId, number>;
       over: boolean;
     }
   // Any round
-  | { t: "scores"; deltas: Deltas }
+  | {
+      t: "scores";
+      deltas: Deltas;
+      /** What everybody had when the round ended, because a loss that stops at zero can't be worked back. */
+      before?: Record<PlayerId, number>;
+    }
   /** The last round of the show: what it did to the scores stays in the envelope until the finale. */
   | { t: "sealed" }
   // Opening
@@ -1128,6 +1135,8 @@ export interface DetectorView {
     chair: boolean;
     /** Whether the statement is true. Sent only to the person in the chair. */
     truth?: boolean;
+    /** And what is true instead, so that they know what they are hiding. */
+    really?: string;
     swear?: boolean;
     call?: boolean;
   };
@@ -1198,6 +1207,8 @@ export interface ClientView {
   fuse?: boolean;
   /** The clock was cut short because the room is only waiting for these players. */
   waitingFor?: PlayerId[];
+  /** Who the step on screen wants something from. Usually everyone, but not always. */
+  due?: PlayerId[];
   /** The scores are in the envelope: what `players` says is how things stood before the last round. */
   sealed?: boolean;
   /** Reactions from the last few seconds. Sent to the TV only. */

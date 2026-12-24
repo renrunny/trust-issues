@@ -921,7 +921,7 @@ async function chosen(browser: Browser, base: string, shots?: string): Promise<v
   await sheet.getByTestId("less-sort").click();
   await press("2");
   await press(/i press next/i);
-  check("the count and the total keep up with the taps", (await sheet.getByTestId("count-sort").innerText()) === "4" && /8 rounds/.test(await sheet.getByTestId("show-total").innerText()));
+  check("the count and the total keep up with the taps", (await sheet.getByTestId("count-sort").innerText()) === "4" && /9 rounds/.test(await sheet.getByTestId("show-total").innerText()));
   await shot(tv.page, shots, "chosen-picks");
   await tv.page.keyboard.press("Escape");
   await tv.page.keyboard.press("Enter");

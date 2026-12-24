@@ -230,7 +230,7 @@ export const TIMERS = {
   pitch: 50,
   take: 40,
   /** One statement in The Lie Detector, bluffing out loud included. */
-  call: 20,
+  call: 25,
   /** Title card shown before a round type the room has already seen. */
   introAuto: 7,
   /** Title card for another round of the game that was just played. */
