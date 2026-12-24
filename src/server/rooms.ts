@@ -85,6 +85,9 @@ export async function limit(store: RoomStore, bucket: string, max: number, windo
   if (!allowed) throw new ApiError(429, "rate_limited", `Too many ${what}. Give it a minute and try again.`);
 }
 
+/** The browser tests play the sample game on a production build, so they may ask for drafts. */
+const onShelf = (id: string) => shelf(process.env.NODE_ENV !== "production" || process.env.TI_ALLOW_DRAFTS === "1").some((m) => m.id === id);
+
 /* ------------------------------------------------------------------ */
 
 export async function createRoom(
@@ -93,7 +96,7 @@ export async function createRoom(
 ): Promise<{ code: string; hostToken: string }> {
   const store = getStore();
   await limit(store, `create:${ipKey(ip)}`, 12, 600, "new rooms");
-  if (opts.game && !shelf().some((m) => m.id === opts.game)) throw new ApiError(400, "invalid", "That game isn't on the shelf.");
+  if (opts.game && !onShelf(opts.game)) throw new ApiError(400, "invalid", "That game isn't on the shelf.");
   const hostToken = newToken();
   const now = Date.now();
   for (let attempt = 0; attempt < 10; attempt++) {
@@ -301,7 +304,7 @@ function named(res: HubResult): Step {
 
 /** Something asked of the hub itself: open a box, start, pause, vote, leave. */
 export async function hubAct(code: string, token: string | null, action: HubAction): Promise<Changed> {
-  if (action.do === "open" && !shelf().some((m) => m.id === action.game)) throw new ApiError(400, "invalid", "That game isn't on the shelf.");
+  if (action.do === "open" && !onShelf(action.game)) throw new ApiError(400, "invalid", "That game isn't on the shelf.");
   const all = action.do === "start" || action.do === "again" ? await playedBefore(getStore()) : null;
   return change(code, token, async (room, actor, ctx) => {
     const seen = all && room.gameId ? seenBy(room.gameId, all) : undefined;
