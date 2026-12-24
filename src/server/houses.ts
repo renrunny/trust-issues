@@ -271,22 +271,28 @@ export async function joinAs(
   code: string,
   ip: string,
   token: string | null,
-  ask: { name: string; avatar?: number; profile?: string; takeOver?: boolean; keep?: boolean },
+  ask: { name: string; avatar?: number; profile?: string; takeOver?: boolean; keep?: boolean; attempt?: string },
 ): Promise<{ joined: Awaited<ReturnType<typeof joinRoom>>; cookie: Cookie | null }> {
-  const found = ask.profile || ask.keep ? await houseOf(code, ip) : null;
+  const found = ask.profile || ask.keep ? await houseOf(code, ip, ask.attempt) : null;
   const house = found?.house ?? null;
-  if (!house) return { joined: await joinRoom(code, ask.name, ip, { avatar: ask.avatar }), cookie: null };
+  if (!house) return { joined: await joinRoom(code, ask.name, ip, { avatar: ask.avatar, attempt: ask.attempt }), cookie: null };
 
   if (ask.profile) {
     const person = (await getStore().listProfiles(house.id)).find((p) => p.id === ask.profile);
     if (!person) throw new ApiError(404, "not_found", "They aren't in this house any more. Type your name instead.");
-    const joined = await joinRoom(code, person.name, ip, { avatar: person.avatar, profileId: person.id, takeOver: ask.takeOver });
+    const joined = await joinRoom(code, person.name, ip, { avatar: person.avatar, profileId: person.id, takeOver: ask.takeOver, attempt: ask.attempt });
     return { joined, cookie: await stamp(token, house.id, person.id) };
+  }
+
+  // The first try worked and only its answer got lost. They live here by now.
+  if (found?.added) {
+    const joined = await joinRoom(code, ask.name, ip, { attempt: ask.attempt });
+    return { joined, cookie: await stamp(token, house.id, found.added) };
   }
 
   // Better to hear "that name is taken" now than once they sit in the room under it.
   await roomToMoveIn(house.id, ask.name);
-  const joined = await joinRoom(code, ask.name, ip, { avatar: ask.avatar });
+  const joined = await joinRoom(code, ask.name, ip, { avatar: ask.avatar, attempt: ask.attempt });
   // They're in. If moving in goes wrong after all, they play as a guest and can keep their wins later.
   try {
     const { person, screen } = await moveIn(code, joined.token, house.id, joined.room.people.find((p) => p.id === joined.playerId)!);

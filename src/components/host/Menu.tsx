@@ -12,6 +12,7 @@ import type { PlayerId } from "@/game/types";
 import { Avatar, cx } from "@/components/ui";
 import { DoomMark, useTv } from "./bits";
 import { Kbd } from "./Frame";
+import { useArrows } from "@/hub/tv/useArrows";
 import { useFullscreen, type HostActions } from "./hooks";
 import { HowToTiles } from "./Opening";
 
@@ -34,6 +35,15 @@ export function Dialog({
   className?: string;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  useArrows(panel);
+
+  // The button that was pressed may be gone, with a question or another page in
+  // its place. Focus then stays in the dialog instead of falling behind it.
+  useEffect(() => {
+    if (document.activeElement !== document.body) return;
+    const node = panel.current;
+    (node?.querySelector<HTMLElement>("[data-safe]") ?? node?.querySelector<HTMLElement>("[data-autofocus]") ?? node?.querySelector<HTMLElement>(FOCUSABLE))?.focus({ preventScroll: true });
+  });
 
   useEffect(() => {
     const node = panel.current;

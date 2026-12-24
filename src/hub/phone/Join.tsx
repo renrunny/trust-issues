@@ -66,17 +66,29 @@ export function Join({
   const inputId = useId();
   const errorId = useId();
 
+  /** The same for every try from this form, so that a lost answer can't leave somebody in the room twice. */
+  const [attempt] = useState(() => crypto.getRandomValues(new Uint32Array(4)).reduce((id, n) => id + n.toString(36).padStart(7, "0"), ""));
+
   const inHouse = room.house !== null;
+  /** People may have been added to the house since: whoever joined tonight and said "remember me". */
+  const someone = room.people.length;
   useEffect(() => {
     if (!inHouse) return;
-    let cancelled = false;
-    void fetchFaces(code).then((res) => {
-      if (!cancelled) setFaces(res.ok ? res.faces : null);
-    });
-    return () => {
-      cancelled = true;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const look = async (tries: number) => {
+      const res = await fetchFaces(code);
+      if (stopped) return;
+      // No faces yet: a name can be typed meanwhile, and they are asked for again.
+      setFaces((was) => (res.ok ? res.faces : (was ?? null)));
+      if (!res.ok && tries < 6) timer = setTimeout(() => void look(tries + 1), 1000 * 2 ** tries);
     };
-  }, [code, inHouse]);
+    void look(0);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [code, inHouse, someone]);
 
   const working = busy !== null || pending;
   const known = inHouse && faces ? faces : null;
@@ -88,7 +100,11 @@ export function Join({
     enableSound();
     setBusy(key);
     setError("");
-    const res = await joinRoom(code, ask);
+    let res = await joinRoom(code, { ...ask, attempt });
+    for (let i = 0; i < 2 && !res.ok && (res.status === 0 || res.status >= 502); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 500 * (i + 1)));
+      res = await joinRoom(code, { ...ask, attempt });
+    }
     setBusy(null);
     if (!res.ok) {
       if (res.code === "here" && ask.profile) setSure({ id: ask.profile, name: ask.name });
@@ -196,6 +212,8 @@ export function Join({
             value={name}
             onChange={(e) => {
               setName(e.target.value.slice(0, NAME_MAX));
+              // Faces that turn up now must not take the form away.
+              setTyping(true);
               setError("");
             }}
             placeholder="Your name"
@@ -223,7 +241,7 @@ export function Join({
             {working && <Spinner />}
             {working ? "Joining…" : "Join"}
           </button>
-          {typing && (
+          {typing && known && known.people.length > 0 && (
             <button type="button" className="btn btn-ghost btn-block" onClick={() => setTyping(false)}>
               Back to the faces
             </button>

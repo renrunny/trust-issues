@@ -12,7 +12,6 @@ import { useClock } from "@/hub/kit/clock";
 import { BoxArt, Crown } from "@/hub/art";
 import type { HubAction, RoomView } from "@/hub/types";
 import { JoinLine, TEAM_COLORS, vars } from "./bits";
-import { useArrows } from "./useArrows";
 
 /** The canvas a game's Tv draws on, in rem. */
 const STAGE = { width: 76, height: 33, own: 40 } as const;
@@ -177,8 +176,6 @@ export function TableTv({
   /** The connection light. */
   link: React.ReactNode;
 }) {
-  const area = useRef<HTMLDivElement>(null);
-  useArrows(area, drives && table.over);
   const Screens = SCREENS[meta.id];
   const own = meta.seating === "own";
   const running = !table.over && (table.clock !== null || table.fuse || table.paused || table.seats.some((s) => s.bot || !s.connected));
@@ -186,7 +183,7 @@ export function TableTv({
   if (!Screens || !wire) return null;
 
   return (
-    <div ref={area} className={cx("relative mx-auto flex h-full w-full max-w-[80rem] flex-col px-8", own ? "gap-[0.4rem] pt-[0.7rem] pb-[0.7rem]" : "gap-[0.7rem] pt-[1rem] pb-[0.9rem]")}>
+    <div className={cx("relative mx-auto flex h-full w-full max-w-[80rem] flex-col px-8", own ? "gap-[0.4rem] pt-[0.7rem] pb-[0.7rem]" : "gap-[0.7rem] pt-[1rem] pb-[0.9rem]")}>
       <header className="hub-table-top">
         <h1 className="font-display truncate text-[1.9rem] font-extrabold">{meta.title}</h1>
         {!table.over && (!table.clock?.steady || table.paused) && <TvClock table={table} />}

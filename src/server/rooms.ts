@@ -181,7 +181,7 @@ export async function joinRoom(
   code: string,
   name: string,
   ip: string,
-  opts: { avatar?: number; profileId?: string; takeOver?: boolean } = {},
+  opts: { avatar?: number; profileId?: string; takeOver?: boolean; attempt?: string } = {},
 ): Promise<{ playerId: string; token: string; how: string; version: number } & Screen> {
   const store = getStore();
   await limit(store, `join:${ipKey(ip)}`, 60, 600, "join attempts");
@@ -242,7 +242,11 @@ export async function whoIsIn(code: string, token: string | null, ip?: string): 
 }
 
 /** The house of a room and who from it is already here, for the join screen. Null if there is no such room. */
-export async function houseOf(code: string, ip: string): Promise<{ house: { id: string; name: string } | null; here: string[] } | null> {
+export async function houseOf(
+  code: string,
+  ip: string,
+  attempt?: string,
+): Promise<{ house: { id: string; name: string } | null; here: string[]; /** Who an earlier try with the same id already added to the house. */ added: string | null } | null> {
   const store = getStore();
   const rec = await load(store, code);
   if (!rec) {
@@ -250,7 +254,12 @@ export async function houseOf(code: string, ip: string): Promise<{ house: { id: 
     return null;
   }
   await stopGuessing(store, ip);
-  return { house: rec.room.house ?? null, here: rec.room.players.flatMap((p) => (!p.gone && p.profileId ? [p.profileId] : [])) };
+  const here = rec.room.players.filter((p) => !p.gone && p.profileId);
+  return {
+    house: rec.room.house ?? null,
+    here: here.map((p) => p.profileId!),
+    added: (attempt && here.find((p) => p.attempt === attempt)?.profileId) || null,
+  };
 }
 
 /* ------------------------------------------------------------------ */

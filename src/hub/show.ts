@@ -102,6 +102,9 @@ export function readShow(room: Room, before?: GameState): void {
   if (!show) return;
   // Somebody without a seat as it begins is first in line for the next game, whichever that is.
   const begins = before?.stage === "lobby" && show.stage !== "lobby";
+  // Starting it, or going back to its lobby, is a new scene: "Back to all games" pressed
+  // on a phone still showing the lobby must not stop a show that has just begun.
+  if (before && (before.stage === "lobby") !== (show.stage === "lobby")) room.moment++;
   for (const m of room.players) {
     if (m.gone) continue;
     const p = show.players.find((x) => x.id === m.id);

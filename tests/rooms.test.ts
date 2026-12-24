@@ -187,8 +187,11 @@ describe("rooms and seats", () => {
   it("returns 404 for unknown rooms and rate-limits code guessing", async () => {
     const err = await failure(joinRoom("ZZZZ", "Nosy", "9.9.9.9"));
     expect(err.status).toBe(404);
+    // Asking for the same room again is somebody waiting for it, not somebody guessing.
+    for (let i = 0; i < 25; i++) expect((await failure(joinRoom("ZZZZ", "Nosy", "9.9.9.9"))).status).toBe(404);
     let last = err;
-    for (let i = 0; i < 25; i++) last = await failure(joinRoom("ZZZZ", "Nosy", "9.9.9.9"));
+    for (let i = 0; i < 25; i++) last = await failure(joinRoom(`ZZ${"BCDFG"[i % 5]}${"BCDFG"[Math.floor(i / 5)]}`, "Nosy", "9.9.9.9"));
+    for (let i = 0; i < 25; i++) last = await failure(joinRoom(`YY${"BCDFG"[i % 5]}${"BCDFG"[Math.floor(i / 5)]}`, "Nosy", "9.9.9.9"));
     expect(last.status).toBe(429);
     // Another address is unaffected.
     expect((await failure(joinRoom("ZZZZ", "Nosy", "8.8.8.8"))).status).toBe(404);

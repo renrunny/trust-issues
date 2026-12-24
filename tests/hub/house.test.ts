@@ -170,6 +170,20 @@ describe("faces", () => {
     expect((await houseInfo(tv))!.people).toEqual([]);
   });
 
+  it("are made once, even if the phone never hears that it worked", async () => {
+    const { code } = await home();
+    const ask = { name: "Zed", keep: true, attempt: "z".repeat(20) };
+    const first = await joinAs(code, IP, null, ask);
+    const second = await joinAs(code, IP, null, ask);
+    expect(second.joined.playerId).toBe(first.joined.playerId);
+    expect(second.joined.room.people.map((p) => p.name)).toEqual(["Zed"]);
+    const faces = await facesFor(code, IP, tokenOf(second.cookie));
+    expect(faces).toMatchObject({ people: [{ name: "Zed", here: true }] });
+    expect(faces!.me).toBe(faces!.people[0].id);
+    // The first answer's token was replaced by the second's.
+    expect((await rooms.getScreen(code, first.joined.playerId, second.joined.token)).room.me.kind).toBe("player");
+  });
+
   it("aren't shown in a room that belongs to no house", async () => {
     const { code } = await rooms.createRoom(IP);
     expect(await facesFor(code, IP, null)).toBeNull();

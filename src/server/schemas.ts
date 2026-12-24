@@ -112,6 +112,8 @@ export const JoinSchema = z.object({
   takeOver: z.boolean().optional(),
   /** New here, and wants to be remembered by the house. */
   keep: z.boolean().optional(),
+  /** Made up by the phone, the same for every try. If an answer got lost, the next try finds the seat it made. */
+  attempt: z.string().regex(/^[a-z0-9]{16,40}$/).optional(),
 });
 
 /**

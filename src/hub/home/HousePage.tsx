@@ -285,7 +285,7 @@ export default function HousePage() {
     void fetchRecords().then((res) => {
       if (cancelled) return;
       if (res.ok) setRecords(res);
-      else setError(res.message);
+      setError(res.ok ? "" : res.message);
     });
     return () => {
       cancelled = true;

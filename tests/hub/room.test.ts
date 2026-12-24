@@ -24,7 +24,7 @@ class Night {
   rules() {
     return this.room.gameId ? rulesFor(this.room.gameId) : null;
   }
-  join(name: string, more: { profileId?: string; takeOver?: boolean } = {}) {
+  join(name: string, more: { profileId?: string; takeOver?: boolean; attempt?: string } = {}) {
     const res = joinRoom(this.room, { name, tokenHash: `t:${name}:${this.now}`, ...more }, this.rules(), this.ctx());
     if (res.ok) {
       this.room = res.room;
@@ -274,6 +274,34 @@ describe("coming and going", () => {
     const seated = n.room.table!.seats.map((s) => s.id);
     expect(seated).toContain("p11");
     expect(seated).toContain("p12");
+  });
+
+  it("gives nobody a seat for the rest of the night because they came late", () => {
+    const n = night("Pa", "Pb", "Pc", "Pd", "Pe", "Pf", "Pg", "Ph", "Pi", "Pj");
+    const watched: Record<string, number> = {};
+    n.ask(HOST, { do: "open", game: "lowball" });
+    for (let g = 0; g < 28; g++) {
+      if (g === 6) n.join("Late");
+      n.ask(HOST, { do: g ? "again" : "start" });
+      const seated = n.room.table!.seats.map((s) => s.id);
+      for (const p of present(n.room)) if (!seated.includes(p.id)) watched[p.name] = (watched[p.name] ?? 0) + 1;
+      n.finish({ [seated[0]]: 1 });
+      n.pass(1000);
+    }
+    // Eleven people for ten seats over 22 games: twice each, the newcomer included.
+    expect(watched).toEqual(Object.fromEntries(present(n.room).map((p) => [p.name, 2])));
+  });
+
+  it("knows a phone that asks to join again because it never heard back", () => {
+    const n = night();
+    const first = n.join("Maya", { attempt: "a".repeat(20) });
+    const second = n.join("Maya", { attempt: "a".repeat(20) });
+    expect(first.ok && second.ok && second.playerId === first.playerId).toBe(true);
+    expect(present(n.room).map((p) => [p.name, p.lead])).toEqual([["Maya", true]]);
+    // Two people of the same name are still two people.
+    n.join("Maya", { attempt: "b".repeat(20) });
+    expect(present(n.room).map((p) => p.name)).toEqual(["Maya", "Maya 2"]);
+    expect(JSON.stringify(n.view())).not.toContain("aaaaaaaa");
   });
 
   it("leaves out people who are sitting out", () => {

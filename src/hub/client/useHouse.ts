@@ -6,6 +6,7 @@ import { changeHouse, fetchHouse, type ApiResult, type House, type HouseAsk, typ
 export interface HouseHandle {
   /** undefined while loading, null when nobody is signed in on this device. */
   house: House | null | undefined;
+  reload: () => void;
   change: (ask: HouseAsk, session?: Session | null) => Promise<ApiResult<{ house: House | null }>>;
 }
 
@@ -24,11 +25,17 @@ export function useHouse(): HouseHandle {
     };
   }, []);
 
+  const reload = useCallback(() => {
+    void fetchHouse().then((res) => {
+      if (res.ok) setHouse(res.house);
+    });
+  }, []);
+
   const change = useCallback(async (ask: HouseAsk, session: Session | null = null) => {
     const res = await changeHouse(ask, session);
     if (res.ok) setHouse(res.house);
     return res;
   }, []);
 
-  return { house, change };
+  return { house, reload, change };
 }

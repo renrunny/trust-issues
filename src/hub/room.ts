@@ -57,6 +57,8 @@ export interface Member {
   wins: number;
   wants?: string | null;
   sitOut?: boolean;
+  /** What their phone called its last try to join. Never sent to anybody. */
+  attempt?: string;
   /** Games in a row they had to watch for lack of a seat. They are first in line for the next one. */
   missed: number;
   /** Games they have played tonight. Settles who watches when it is nobody's turn in particular. */
@@ -218,6 +220,16 @@ function keepLead(room: Room): void {
   if (here.length && !here.some((p) => p.lead)) here[0].lead = true;
 }
 
+/**
+ * What somebody who arrives, or is dealt back in, counts as having played. With
+ * nothing to their name they would keep their seat until they had caught up,
+ * while everybody else took turns to watch.
+ */
+function fewestGames(room: Room, except?: PlayerId): number {
+  const others = present(room).filter((p) => !p.sitOut && p.id !== except);
+  return others.length ? Math.min(...others.map((p) => p.games)) : 0;
+}
+
 /* ------------------------------------------------------------------ */
 /* Joining                                                             */
 /* ------------------------------------------------------------------ */
@@ -232,17 +244,24 @@ export type JoinOutcome =
  * - The same person of the house: their seat, whichever phone they hold now.
  *   If their other phone is awake they are asked first (`takeOver`).
  * - The same name as somebody whose phone has gone quiet: that seat.
+ * - The same try again, because the answer to the first got lost: that seat.
  * - The same name as somebody who is still here: a number is added ("Sam 2").
  */
 export function joinRoom(
   prev: Room,
-  args: { name: string; tokenHash: string; avatar?: number; profileId?: string; takeOver?: boolean },
+  args: { name: string; tokenHash: string; avatar?: number; profileId?: string; takeOver?: boolean; attempt?: string },
   rules: AnyRules | null,
   ctx: HubCtx,
 ): JoinOutcome {
   const room = structuredClone(prev);
   const name = cleanName(args.name);
   if (!name) return { ok: false, code: "invalid", message: "Please enter a name." };
+
+  const again = args.attempt ? present(room).find((p) => p.attempt === args.attempt) : undefined;
+  if (again) {
+    again.tokenHash = args.tokenHash;
+    return { ok: true, room, playerId: again.id, how: seatedInShow(room, again.id, "joined") };
+  }
 
   const awake = (p: Member, ms: number) => ctx.now - (ctx.presence[p.id] ?? 0) <= ms;
   const mine = args.profileId ? present(room).find((p) => p.profileId === args.profileId) : undefined;
@@ -255,6 +274,7 @@ export function joinRoom(
   const old = mine ?? (namesake && !awake(namesake, RECLAIM_MS) && (!namesake.profileId || namesake.profileId === args.profileId) ? namesake : undefined);
   if (old) {
     old.tokenHash = args.tokenHash;
+    old.attempt = args.attempt;
     if (args.profileId) old.profileId = args.profileId;
     return { ok: true, room, playerId: old.id, how: seatedInShow(room, old.id) };
   }
@@ -281,6 +301,7 @@ export function joinRoom(
   if (before && rules && room.stage === "table" && room.table && !room.table.results && room.table.seats.some((s) => s.id === before.id && s.gone)) {
     before.gone = false;
     before.tokenHash = args.tokenHash;
+    before.attempt = args.attempt;
     before.name = given;
     if (present(room).some((p) => p !== before && p.avatar === before.avatar)) before.avatar = freeAvatar(room, args.avatar, room.nextPlayerNo * 7);
     room.table = returnTable(room.table, rules, before.id, tableCtx(room, ctx)).table;
@@ -293,6 +314,7 @@ export function joinRoom(
     name: given,
     avatar: freeAvatar(room, args.avatar, Math.floor(room.createdAt / 1000) + room.nextPlayerNo * 7),
     tokenHash: args.tokenHash,
+    ...(args.attempt ? { attempt: args.attempt } : {}),
     joinedAt: ctx.now,
     gone: false,
     lead: false,
@@ -300,7 +322,7 @@ export function joinRoom(
     crowns: past.reduce((n, p) => n + p.crowns, 0),
     wins: past.reduce((n, p) => n + p.wins, 0),
     missed: before?.missed ?? 0,
-    games: before?.games ?? 0,
+    games: Math.max(before?.games ?? 0, fewestGames(room)),
     ...(before?.howto !== undefined ? { howto: before.howto } : {}),
     ...(before?.knows ? { knows: before.knows } : {}),
   };
@@ -607,6 +629,7 @@ export function hubReduce(prev: Room, actor: HubActor, action: HubAction, rules:
       const target = action.pid ? present(room).find((p) => p.id === action.pid) : self;
       if (!target) return same(prev);
       if (target.id !== self?.id && !drives) return forbidden();
+      if (target.sitOut && !action.out) target.games = Math.max(target.games, fewestGames(room, target.id));
       target.sitOut = action.out;
       if (room.stage === "show") seatShow(room);
       return done(room);

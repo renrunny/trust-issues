@@ -85,6 +85,8 @@ export interface JoinAsk {
   takeOver?: boolean;
   /** New here, and wants to be remembered by the house. */
   keep?: boolean;
+  /** Made up by the phone, the same for every try, so that a lost answer can't leave a ghost in the room. */
+  attempt?: string;
 }
 
 export type Joined = Screen & { playerId: string; token: string; how: "joined" | "reclaimed" | "audience" };
