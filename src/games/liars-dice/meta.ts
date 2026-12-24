@@ -30,7 +30,7 @@ const meta: GameMeta = {
     "Bid how many of one number there are under all the cups together.",
     "The next player bids higher, or calls you a liar.",
     "Then all cups are lifted, and whoever was wrong loses a die. Last one with dice wins.",
-    "Ones are wild. No dice left? Guess three calls right as a ghost and you are back.",
+    "Ones are wild. No dice left? Guess right two or three times as a ghost and you are back.",
   ],
   status: "draft",
   order: 9,

@@ -16,8 +16,6 @@ const LIFTED_SECONDS = 6;
 /** Computer players bid within a second or so. A ghost needs longer than that to read a bid and tap. */
 const GHOST_SECONDS = 4;
 
-/** A ghost with this many right guesses is back in the game. */
-export const GUESSES_NEEDED = 3;
 /** With this few players left nobody comes back any more. The last two settle it between them. */
 const TOO_FEW_TO_RETURN = 2;
 
@@ -141,6 +139,12 @@ export function statusOf(s: State, id: PlayerId, house: House): Status {
   if (s.left[id] > 0) return "in";
   const canReturn = house.ghosts && !s.returned.includes(id) && playersIn(s).length > TOO_FEW_TO_RETURN;
   return canReturn ? "ghost" : "out";
+}
+
+/** Right guesses that bring a ghost back. A small game has few calls left once somebody is out, so there it is two. */
+export function guessesNeeded(s: State): number {
+  const started = Object.keys(s.left).length;
+  return started <= 5 ? 2 : 3;
 }
 
 /** Whether a die of this number helps a bid on `face`. */
@@ -328,7 +332,7 @@ function settleGhosts(s: State, lift: Lift, house: House, table: Table): void {
   const inTime = knew.filter((id) => statusOf(s, id, house) === "ghost");
   if (knew.length) tell(s, knewLine(s, knew, inTime.length === 0));
 
-  lift.back = inTime.filter((id) => s.right[id] >= GUESSES_NEEDED);
+  lift.back = inTime.filter((id) => s.right[id] >= guessesNeeded(s));
   for (const id of lift.back) {
     s.left[id] = 1;
     s.returned.push(id);
@@ -388,8 +392,8 @@ function countLine(lift: Lift, bid: Bid, house: House): string {
 /** Which ghosts were right, and how far that gets them. One line for all, because only a few lines are kept. */
 function knewLine(s: State, knew: PlayerId[], tooLate: boolean): string {
   if (tooLate) return `${listWords(knew.map(by))} guessed right, but too late to come back.`;
-  if (knew.length === 1) return `${by(knew[0])} guessed right, ${s.right[knew[0]]} of ${GUESSES_NEEDED}.`;
-  return `${listWords(knew.map((id) => `${by(id)} (${s.right[id]} of ${GUESSES_NEEDED})`))} guessed right.`;
+  if (knew.length === 1) return `${by(knew[0])} guessed right, ${s.right[knew[0]]} of ${guessesNeeded(s)}.`;
+  return `${listWords(knew.map((id) => `${by(id)} (${s.right[id]} of ${guessesNeeded(s)})`))} guessed right.`;
 }
 
 function outLine(s: State, id: PlayerId, house: House): string {

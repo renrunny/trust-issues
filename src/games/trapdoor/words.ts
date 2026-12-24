@@ -1,12 +1,19 @@
 /** Small things that both screens say or count in the same way. */
 
 import { useEffect, useState } from "react";
+import type { View } from "./rules";
 
 /** "350" or "−50", with a proper minus. */
 export const points = (n: number): string => n.toLocaleString("en-US").replace("-", "\u2212");
 
 /** "+200" or "−400" */
 export const change = (n: number): string => (n > 0 ? `+${points(n)}` : points(n));
+
+/** "two queens", for cards that haven't been put down yet. */
+export const claimed = (n: number, { ranks }: Pick<View, "ranks">): string => `${["no", "one", "two", "three"][n]} ${n === 1 ? ranks.slice(0, -1) : ranks}`;
+
+/** "once", "3 times", "never" */
+export const times = (n: number): string => ["never", "once", "twice"][n] ?? `${n} times`;
 
 /**
  * False at first, true `ms` after `moment` began: a beat for the couch before

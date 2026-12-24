@@ -252,6 +252,17 @@ describe("playing a trick", () => {
     expect(viewOf(t, "p2").mine!.ask).toBe("You take the trick and one point.");
   });
 
+  it("says when a card is only thrown away, however high it is", () => {
+    const told = (jack: boolean) => {
+      const t = spot(["9C 2S", "AS 3C", "JD KS", "AH 8C"], { jack });
+      for (const [me, c] of [["p1", "9C"], ["p2", "3C"], ["p3", "JD"]]) lay(t, me, c);
+      return viewOf(t, null).news.slice(-3).map((n) => n.text);
+    };
+    expect(told(false)).toEqual(["{p1} leads the nine of clubs.", "{p2} plays the three of clubs.", "{p3} throws away the jack of diamonds."]);
+    // With ten points on it, it is a present.
+    expect(told(true).at(-1)).toBe("{p3} throws in the jack of diamonds.");
+  });
+
   it("leaves the trick on the table for a moment before the winner leads the next", () => {
     const t = spot(["9D 2S 5C", "TD 3S 2H", "AD KS 4C", "4D 9C 7H"]);
     for (const [me, c] of [["p1", "9D"], ["p2", "TD"], ["p3", "AD"], ["p4", "4D"]]) lay(t, me, c);
@@ -332,6 +343,10 @@ describe("the points", () => {
     // Ana: 4 hearts. Bo: the queen and 2 hearts, 15. Cy: nothing that counts. Dee: the other 7.
     const s = scoreHand(taken("2H 3H 4H 5H AS", "QS 6H 7H 2C", "JD AD KS", "8H 9H TH JH QH KH AH"), false);
     expect(s).toEqual({ points: { p1: 4, p2: 15, p3: 0, p4: 7 }, moon: null });
+  });
+
+  it("are better few than many, for the house records too", () => {
+    expect(meta.scoring).toBe("low");
   });
 
   it("go to everybody else when one player takes all 26", () => {
@@ -485,6 +500,7 @@ describe("the length of a match", () => {
     });
     t.pass();
     expect(viewOf(t, null)).toMatchObject({ status: "{p4} shot the moon. 26 points for everybody else.", summary: { moon: "p4", last: true, next: null } });
+    expect(texts(t).slice(-2)).toEqual(["Hand 4 of 4 is over.", "{p4} shoots the moon! 26 points for everybody else."]);
     t.pass();
     expect(t.table.results!.headline).toBe("Dee wins with 40 points");
     expect(stateOf(t).scores).toEqual({ p1: 41, p2: 46, p3: 42, p4: 40 });
@@ -573,6 +589,13 @@ describe("the end of a hand", () => {
     expect(viewOf(t, null).news.at(-1)!.text).toBe("{p2} and {p4} have reached 50 points, so that was the last hand.");
   });
 
+  it("doesn't forget the jack that came along with a moon", () => {
+    const t = spot(["", "", "", ""], { phase: "trick", trickNo: 13, jack: true, trick: [{ seat: "p1", card: "TC" }, ...lastHeart.slice(1)], taken: { p1: cards(`${nearly} JD`), p2: [], p3: [], p4: [] } });
+    t.pass();
+    expect(viewOf(t, "p1").mine!.ask).toBe("You shot the moon. 26 points for everybody else, and 10 points off for you.");
+    expect(stateOf(t).scores).toEqual({ p1: -10, p2: 26, p3: 26, p4: 26 });
+  });
+
   it("warns the table about a moon, and tells who spoiled it", () => {
     const start: Partial<State> = { phase: "trick", trickNo: 8, trick: [{ seat: "p1", card: "KD" }, { seat: "p2", card: "2H" }, { seat: "p3", card: "3H" }, { seat: "p4", card: "4H" }] };
     const t = spot(["AC 4S 5S", "6S 7S 5H", "KC 8S 9S", "2C 3C 6H"], { ...start, taken: { p1: ["QS"], p2: [], p3: [], p4: [] } });
@@ -605,12 +628,15 @@ describe("the clock", () => {
     expect(t.now - from).toBe(50_000);
     expect(stateOf(t).phase).toBe("passed");
     expect(stateOf(t).gave.p1).toEqual(chosen);
+    // Nobody is said to have picked cards that were picked for them.
+    expect(viewOf(t, null).news.slice(1).map((n) => n.text)).toEqual(["{p1} has picked three cards.", "{p2}, {p3} and {p4} get a little help.", "Everybody's three cards have gone to the left."]);
     t.pass();
     t.pass();
     expect(t.table.clock!.total).toBe(25_000);
     const { turn } = stateOf(t);
     runOut(t);
     expect(stateOf(t).trick.at(-1)!.seat).toBe(turn);
+    expect(viewOf(t, null).news.at(-2)!.text).toBe(`{${turn}} gets a little help.`);
   });
 
   it("isn't needed for a phone that has gone to sleep", () => {
@@ -690,6 +716,29 @@ describe("the computer player", () => {
   it("gives up its lowest heart if it has to feed a moon, and keeps the one that can stop it", () => {
     const t = spot(["2S 3S", "KH 4H", "3S 5S", "8C 9C"], { broken: true, turn: "p2", trick: [{ seat: "p1", card: "AC" }], taken: { p1: cards("QS 2H 3H 5H"), p2: [], p3: [], p4: [] } });
     expect(plays(t, "p2")).toBe("4H");
+  });
+
+  it("does far better than somebody who plays any card that fits", () => {
+    const rng = seededRng(7);
+    const total = { clever: 0, careless: 0 };
+    for (let seed = 1; seed <= 40; seed++) {
+      const t = table(4, { limit: 1 }, seed);
+      const clever = `p${1 + (seed % 4)}`;
+      while (!t.over) {
+        const me = rules.waiting(stateOf(t))[0];
+        if (!me) {
+          t.pass();
+          continue;
+        }
+        const { phase, mine } = viewOf(t, me);
+        if (me === clever) t.move(me, botMove(t, me));
+        else if (phase === "pass") t.move(me, { type: "pass", cards: shuffle(mine!.hand, rng).slice(0, 3) });
+        else lay(t, me, shuffle(mine!.playable, rng)[0]);
+      }
+      for (const [id, points] of Object.entries(stateOf(t).scores)) total[id === clever ? "clever" : "careless"] += points;
+    }
+    // Three careless players share what the clever one leaves them.
+    expect(total.clever).toBeLessThan(total.careless / 3 / 2);
   });
 
   it("answers in no time", () => {

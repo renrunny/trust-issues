@@ -1,0 +1,238 @@
+"use client";
+
+/** The TV while the game is on: everybody round the pond, and what they are up to. */
+
+import type { CSSProperties, ReactNode } from "react";
+import { rankOf, SUITS } from "@/cards/cards";
+import { CardFace } from "@/components/cards/CardFace";
+import { INK } from "@/components/cast/ink";
+import { Backs } from "@/games/_shared/Table";
+import type { PlayerId, SeatView, TableView } from "@/hub/contract";
+import { Character, cx, type Mood } from "@/hub/kit";
+import { handOf, HEIGHT, inward, layoutFor, rodOf, WIDTH, type Point, type Pool, type Spot } from "./layout";
+import { FishCard, Pond, Shoal } from "./Pond";
+import { Book, RankCard } from "./RankCard";
+import type { View } from "./rules";
+import { manyOf } from "./words";
+
+const percent = (p: Point): CSSProperties => ({ left: `${(p.x / WIDTH) * 100}%`, top: `${(p.y / HEIGHT) * 100}%` });
+
+/** From one place to another, for the keyframes. */
+const way = (from: Point, to: Point) => ({ x: `${(from.x - to.x) / 10}rem`, y: `${(from.y - to.y) / 10}rem` });
+
+export function Scene({ view, table }: { view: View; table: TableView }) {
+  const { pond, spots, books } = layoutFor(table.seats.length);
+  const spotOf = (id: PlayerId) => spots[table.seats.findIndex((s) => s.id === id)];
+  const q = view.request;
+  const fishing = view.phase === "answered" && !!q && q.got === 0 && q.drew !== "none";
+  const rod = view.phase === "turn" ? view.turn : fishing ? q.asker : null;
+  const dealt = table.seats.length <= 3 ? 7 : 5;
+  return (
+    <div className="gf-scene" data-calm={table.calm ? "" : undefined}>
+      <Pond pond={pond} />
+      <Shoal n={view.pond} most={52 - dealt * table.seats.length} pond={pond} arriving={view.phase === "deal"} />
+      {rod && <Rod key={rod} spot={spotOf(rod)} pond={pond} bite={fishing} />}
+      {table.seats.map((seat, i) => (
+        <Player key={seat.id} seat={seat} spot={spots[i]} view={view} books={books} over={table.over} />
+      ))}
+      {view.phase === "asked" && (
+        <Bubble spot={spotOf(q!.asker)}>
+          <RankCard rank={q!.rank} className="text-[3.5rem]" />
+          <span className="text-left">
+            {table.who(q!.target).name},
+            <br />
+            any {manyOf(q!.rank)}?
+          </span>
+        </Bubble>
+      )}
+      {view.phase === "answered" && <Bubble spot={spotOf(q!.target)}>{q!.reply}</Bubble>}
+      {view.phase === "answered" && (
+        <div key={q!.n}>
+          {q!.got! > 0 && <HandOver cards={q!.cards} from={spotOf(q!.target)} to={spotOf(q!.asker)} pond={pond} />}
+          {fishing && (q!.drew === "match" ? <Lucky card={q!.cards[0]} spot={spotOf(q!.asker)} pond={pond} /> : <Catch spot={spotOf(q!.asker)} pond={pond} />)}
+        </div>
+      )}
+      {view.phase === "book" && <NewBooks view={view} spotOf={spotOf} pond={pond} />}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* The people                                                          */
+/* ------------------------------------------------------------------ */
+
+function moodOf(view: View, seat: SeatView): Mood {
+  if (seat.gone) return "asleep";
+  const q = view.request;
+  const [asker, target] = [q?.asker === seat.id, q?.target === seat.id];
+  if (view.phase === "turn" && view.turn === seat.id) return "think";
+  if (view.phase === "asked") return asker ? "point" : target ? "shock" : "idle";
+  if (view.phase === "answered") {
+    if (q!.got) return asker ? "happy" : target ? "sad" : "idle";
+    if (q!.drew === "match" && asker) return "win";
+    return target ? "wave" : asker ? "think" : "idle";
+  }
+  if (view.phase === "book" && view.laid.some((b) => b.who === seat.id)) return "win";
+  return view.players[seat.id].out ? "happy" : "idle";
+}
+
+function Player({ seat, spot, view, books, over }: { seat: SeatView; spot: Spot; view: View; books: "below" | "beside"; over: boolean }) {
+  const p = view.players[seat.id];
+  const leads = p.place === 1 && p.books.length > 0 && Object.values(view.players).some((x) => x.place > 1);
+  const mine = view.turn === seat.id && !over;
+  const asked = view.phase === "asked" && view.request?.target === seat.id;
+  const laid = view.laid.filter((b) => b.who === seat.id).map((b) => b.rank);
+  const side = spot.side === -1 ? "left" : spot.side ? "right" : "behind";
+  return (
+    <div className="gf-player" data-side={side} data-dim={seat.gone || p.out ? "" : undefined} style={{ ...percent(spot), "--size": `${spot.size / 10}rem` } as CSSProperties}>
+      <Character index={seat.avatar} mood={moodOf(view, seat)} flip={spot.side === 1} crowned={leads} className="gf-body" />
+      <div className="gf-plate" data-mine={mine ? "" : undefined} data-asked={asked ? "" : undefined}>
+        <b>{seat.name}</b>
+        {p.cards > 0 && <Backs n={p.cards} size={spot.size > 80 ? "1.7rem" : "1.5rem"} />}
+        {mine && view.phase === "turn" && view.streak > 0 && (
+          <span key={view.streak} className="gf-again">
+            Goes again!
+          </span>
+        )}
+      </div>
+      {p.books.length > 0 && (
+        <div className="gf-books" data-at={spot.side ? books : "beside"} role="img" aria-label={`Books: ${p.books.map(manyOf).join(", ")}`} style={{ "--n": p.books.length } as CSSProperties}>
+          {p.books.map((rank) => (
+            <Book key={rank} rank={rank} isNew={laid.includes(rank)} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Whoever holds the rod has the turn. When there is a bite, the line pulls tight. */
+function Rod({ spot, pond, bite }: { spot: Spot; pond: Pool; bite: boolean }) {
+  const { butt, tip, float } = rodOf(spot, pond);
+  const bend = { x: (butt.x + tip.x) / 2, y: (butt.y + tip.y) / 2 - 7 };
+  const rod = `M${butt.x} ${butt.y}Q${bend.x} ${bend.y} ${tip.x} ${tip.y}`;
+  return (
+    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden className="gf-rod" data-bite={bite ? "" : undefined}>
+      <path d={rod} fill="none" stroke={INK} strokeWidth="9" strokeLinecap="round" />
+      <path d={rod} fill="none" stroke="#e0a458" strokeWidth="4" strokeLinecap="round" />
+      <path d={`M${tip.x} ${tip.y}Q${(tip.x + float.x) / 2} ${(tip.y * 0.3 + float.y * 0.7)} ${float.x} ${float.y - 9}`} fill="none" stroke="#fff" strokeWidth="1.8" strokeOpacity="0.9" />
+      <g transform={`translate(${float.x} ${float.y})`}>
+        <g fill="none" stroke="#fff" strokeWidth="2.4">
+          <ellipse className="gf-ring" rx="24" ry="9" cy="4" />
+          <ellipse className="gf-ring" rx="24" ry="9" cy="4" style={{ animationDelay: "-1.1s" }} />
+        </g>
+        <g className="gf-float" stroke={INK} strokeWidth="3">
+          <path d="M-9 0a9 9 0 0 1 18 0Z" fill="#ff5470" />
+          <path d="M-9 0a9 9 0 0 0 18 0Z" fill="#fff" />
+          <path d="M0-9V-15" strokeWidth="4" strokeLinecap="round" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+/** What somebody says, over the water. */
+function Bubble({ spot, children }: { spot: Spot; children: ReactNode }) {
+  const at: Point = { x: spot.x + inward(spot) * spot.size * 0.62, y: Math.max(2, spot.y - spot.size * 1.12) };
+  return (
+    <div className="gf-bubble" data-to={inward(spot) === 1 ? "left" : "right"} style={percent(at)}>
+      {children}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* What happens in the middle                                          */
+/* ------------------------------------------------------------------ */
+
+/** The cards go from hand to hand by way of the middle, where everybody can see them. */
+function HandOver({ cards, from, to, pond }: { cards: readonly string[]; from: Spot; to: Spot; pond: Pool }) {
+  const a = way(handOf(from), pond);
+  const b = way(handOf(to), pond);
+  return (
+    <div className="gf-pass" style={{ ...percent(pond), "--ax": a.x, "--ay": a.y, "--bx": b.x, "--by": b.y } as CSSProperties}>
+      <Fan cards={cards} />
+    </div>
+  );
+}
+
+function Fan({ cards }: { cards: readonly string[] }) {
+  const mid = (cards.length - 1) / 2;
+  return (
+    <span className="gf-fan">
+      {cards.map((c, i) => (
+        <CardFace key={c} card={c} style={{ rotate: `${(i - mid) * 9}deg`, translate: `0 ${Math.abs(i - mid) ** 2 * 0.06}em`, marginLeft: i ? "-0.34em" : 0 }} />
+      ))}
+    </span>
+  );
+}
+
+function Splash() {
+  return (
+    <svg viewBox="-60 -60 120 80" aria-hidden className="gf-splash">
+      <g fill="#dff6ff" stroke={INK} strokeWidth="3" strokeLinejoin="round">
+        <path d="M-34 2C-42-14-38-28-30-34-26-22-22-16-16-12-16-30-8-44 2-52 6-38 10-24 14-14 20-20 26-26 34-28 38-16 38-6 32 2 14 12-16 12-34 2Z" />
+        <circle cx="-42" cy="-40" r="5" />
+        <circle cx="26" cy="-48" r="6" />
+        <circle cx="46" cy="-34" r="4" />
+      </g>
+    </svg>
+  );
+}
+
+/** Not what they wanted, so nobody else sees what it is. */
+function Catch({ spot, pond }: { spot: Spot; pond: Pool }) {
+  const { tip, float } = rodOf(spot, pond);
+  const a = way(tip, float);
+  const b = way(handOf(spot), float);
+  return (
+    <div className="gf-catch" style={{ ...percent(float), "--ax": a.x, "--ay": a.y, "--bx": b.x, "--by": b.y } as CSSProperties}>
+      <Splash />
+      <FishCard className="gf-caught" />
+    </div>
+  );
+}
+
+/** The very card they asked for, straight from the pond. */
+function Lucky({ card, spot, pond }: { card: string; spot: Spot; pond: Pool }) {
+  const a = way(rodOf(spot, pond).float, pond);
+  return (
+    <div className="gf-lucky" style={{ ...percent(pond), "--ax": a.x, "--ay": a.y } as CSSProperties}>
+      <Rays />
+      <span className="gf-prize">
+        <CardFace card={card} />
+      </span>
+      <p className="gf-stamp">Lucky!</p>
+    </div>
+  );
+}
+
+function NewBooks({ view, spotOf, pond }: { view: View; spotOf: (id: PlayerId) => Spot; pond: Pool }) {
+  return (
+    <div className={cx("gf-newbooks", view.laid.length > 1 && "gf-several")} style={percent(pond)}>
+      <Rays />
+      {view.laid.map(({ who, rank }) => {
+        const b = way(handOf(spotOf(who)), pond);
+        return (
+          <div key={rank} className="gf-four" style={{ "--bx": b.x, "--by": b.y } as CSSProperties}>
+            <Fan cards={SUITS.map((s) => `${rank}${s}`)} />
+            <p className="gf-stamp">All four {manyOf(rankOf(rank))}!</p>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Light from behind, for good news. */
+function Rays() {
+  return (
+    <svg viewBox="-100 -100 200 200" aria-hidden className="gf-rays">
+      <g>
+        {Array.from({ length: 14 }, (_, i) => (
+          <path key={i} d="M0 0-11-98H11Z" transform={`rotate(${(i * 360) / 14})`} />
+        ))}
+      </g>
+    </svg>
+  );
+}

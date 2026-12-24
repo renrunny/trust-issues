@@ -117,13 +117,18 @@ function goOn(s: State, { ask, next }: Outcome, table: Table): State {
   return s;
 }
 
+/** Takes a card out of somebody's hand, because of a move of their own. What they picked up before that is old news. */
+function part(s: State, me: PlayerId, card: Card): void {
+  s.hands[me] = without(s.hands[me], [card]);
+  s.arrived[me] = [];
+}
+
 /**
  * Puts a card down, does what it says, and goes on. `suit` is the one named with an eight. `aloud`:
  * they say "Last card!" with it. The caller has checked that all of this is allowed.
  */
 export function play(s: State, me: PlayerId, card: Card, how: { suit?: Suit; aloud?: boolean }, table: Table): State {
-  s.hands[me] = without(s.hands[me], [card]);
-  s.arrived[me] = [];
+  part(s, me, card);
   s.pile.push(card);
   s.suit = how.suit ?? suitOf(card);
   s.slip = null;
@@ -195,21 +200,21 @@ export function chooseCard(s: State, me: PlayerId, card: Card, aloud: boolean, t
 /** A six: one card to the left. */
 function give(s: State, me: PlayerId, card: Card): Omit<Outcome, "words"> {
   const target = leftOf(s, me);
-  s.hands[me] = without(s.hands[me], [card]);
+  part(s, me, card);
   receive(s, target, { cards: [card], how: "gift", from: me });
   return { effect: "give", target, moved: [{ from: me, to: target, cards: 1 }] };
 }
 
 /** A king: one card under the pile, where nobody sees which one it was. */
 function tidy(s: State, me: PlayerId, card: Card): Omit<Outcome, "words"> {
-  s.hands[me] = without(s.hands[me], [card]);
+  part(s, me, card);
   s.under.push(card);
   return { effect: "tidy", target: me, moved: [{ from: me, to: "under", cards: 1 }] };
 }
 
 /** A ten: everybody's card goes on at once. All of them leave before the first one arrives, so nobody runs out on the way. */
 function passOn(s: State, cards: Readonly<Record<PlayerId, Card>>): Omit<Outcome, "words"> {
-  for (const id of s.order) s.hands[id] = without(s.hands[id], [cards[id]]);
+  for (const id of s.order) part(s, id, cards[id]);
   for (const id of s.order) receive(s, beside(s, id), { cards: [cards[id]], how: "gift", from: id });
   return { effect: "pass", moved: s.order.map((id) => ({ from: id, to: beside(s, id), cards: 1 })) };
 }

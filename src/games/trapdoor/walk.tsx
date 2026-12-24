@@ -7,6 +7,12 @@ import { Curtain, Faller, lastBoard, Trapdoor } from "./art";
 import type { View } from "./rules";
 import { change } from "./words";
 
+/** Where the boards complain, and when. */
+const CREAKS = [
+  { "--x": "13rem", "--y": "2.4rem", "--turn": "-8deg", "--when": "0.95s" },
+  { "--x": "-20rem", "--y": "0.6rem", "--turn": "6deg", "--when": "1.6s" },
+];
+
 /** What is left of their hand comes to rest on the stage: how far from the hole and at what angle. */
 const LOOSE = [
   { "--x": "-14.9rem", "--y": "1.1rem", "--turn": "-24deg", "--i": 0 },
@@ -34,6 +40,12 @@ export function Walk({ view, table }: { view: View; table: TableView }) {
         {outcome === "fell" ? <Faller index={avatar} /> : <Character index={avatar} mood={outcome ? "happy" : "shock"} />}
         {outcome === "held" && <span className="trap-says">Phew!</span>}
       </div>
+      {!outcome &&
+        CREAKS.map((style, i) => (
+          <span key={i} className="trap-creak" style={style as CSSProperties} aria-hidden>
+            {i ? "creeeak" : "creak"}
+          </span>
+        ))}
       {outcome === "fell" && (
         <>
           <span className="trap-dust" aria-hidden />
@@ -51,7 +63,7 @@ export function Walk({ view, table }: { view: View; table: TableView }) {
 function Words({ name, odds, outcome, points, left, last, stakes }: { name: string; odds: number; outcome: "held" | "fell" | null; points: number | null; left: number; last: boolean; stakes: View["stakes"] }) {
   if (!outcome) {
     return (
-      <div className="trap-words" role="status">
+      <div className="trap-words" data-risk={odds < 3 ? "" : undefined} role="status">
         <p>{name} steps on the trapdoor</p>
         <strong>
           1 <small>in</small> {odds}

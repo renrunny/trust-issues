@@ -304,10 +304,10 @@ describe("running out of dice", () => {
 });
 
 describe("ghosts", () => {
-  /** p4 is a ghost with two right guesses. One four and one wild one: 2 fours. */
+  /** p4 is a ghost with one right guess. One four and one wild one: 2 fours. */
   const haunted = (options?: Options) => {
     const t = table([[4, 5], [1, 2], [3, 3], []], options);
-    state(t).right.p4 = 2;
+    state(t).right.p4 = 1;
     return t;
   };
 
@@ -315,8 +315,8 @@ describe("ghosts", () => {
     const t = table([[2], [3], [4], [5]]);
     callAndLift(t, "p1", 1, 2, "p2");
     expect(statusOf(t, "p2")).toBe("ghost");
-    expect(mine(t, "p2").ghost).toEqual({ right: 0, needed: 3, says: null, canGuess: false });
-    expect(see(t)).toMatchObject({ guessesNeeded: 3, seats: [{}, { guessedRight: 0 }, {}, {}] });
+    expect(mine(t, "p2").ghost).toEqual({ right: 0, needed: 2, says: null, canGuess: false });
+    expect(see(t)).toMatchObject({ guessesNeeded: 2, seats: [{}, { guessedRight: 0 }, {}, {}] });
     expect(lines(t).at(-1)).toBe("{p2} is out of dice, and is now a ghost.");
   });
 
@@ -325,7 +325,7 @@ describe("ghosts", () => {
     expect(refusal(t, "p4", { type: "guess", says: "lie" })).toContain("There is no bid yet");
     bid(t, "p1", 2, 4);
     t.move("p4", { type: "guess", says: "lie" });
-    expect(mine(t, "p4").ghost).toEqual({ right: 2, needed: 3, says: "lie", canGuess: true });
+    expect(mine(t, "p4").ghost).toEqual({ right: 1, needed: 2, says: "lie", canGuess: true });
     t.move("p4", { type: "guess", says: "true" });
     expect(mine(t, "p4").ghost!.says).toBe("true");
     t.move("p2", { type: "liar" });
@@ -342,22 +342,52 @@ describe("ghosts", () => {
     t.move("p3", { type: "liar" });
     t.pass();
     expect(see(t).lift!.guesses).toEqual([]);
-    expect(state(t).right.p4).toBe(2);
+    expect(state(t).right.p4).toBe(1);
   });
 
-  it("come back with one die after three right guesses", () => {
+  it("come back with one die after two right guesses", () => {
     const t = haunted();
     bid(t, "p1", 2, 4);
     t.move("p4", { type: "guess", says: "true" });
     t.move("p2", { type: "liar" });
     t.pass();
     expect(see(t).lift).toMatchObject({ loses: "p2", guesses: [{ id: "p4", says: "true", right: true }], back: ["p4"] });
-    expect(lines(t).slice(-2)).toEqual(["{p4} guessed right, 3 of 3.", "{p4} floats back into the game with one die."]);
+    expect(lines(t).slice(-2)).toEqual(["{p4} guessed right, 2 of 2.", "{p4} floats back into the game with one die."]);
     expect([statusOf(t, "p4"), diceOf(t, "p4")]).toEqual(["in", 1]);
     expect(state(t).outs).toEqual([]);
     t.pass();
     expect(mine(t, "p4").dice).toHaveLength(1);
     expect(see(t).inPlay).toBe(6);
+  });
+
+  it("need two right guesses when five or fewer started, and three with six or more", () => {
+    for (const [players, needed] of [
+      [4, 2],
+      [5, 2],
+      [6, 3],
+      [8, 3],
+    ] as const) {
+      // The last one has no dice. Everybody else holds a six, so one six is always true.
+      const t = table(Array.from({ length: players }, (_, i) => (i === players - 1 ? [] : [6, 6])));
+      const ghost = `p${players}`;
+      expect(see(t).guessesNeeded).toBe(needed);
+      for (let right = 1; right <= needed; right++) {
+        expect(statusOf(t, ghost)).toBe("ghost");
+        bid(t, "p1", 1, 6);
+        t.move(ghost, { type: "guess", says: "true" });
+        t.move("p2", { type: "liar" });
+        t.pass();
+        expect(lines(t)).toContain(`{${ghost}} guessed right, ${right} of ${needed}.`);
+        if (right === needed) break;
+        // The same dice again, with the turn back at the start and nobody knocked out.
+        state(t).left.p2 = 2;
+        t.pass();
+        t.table.seats.slice(0, -1).forEach(({ id }) => (state(t).dice[id] = [6, 6]));
+        state(t).turn = "p1";
+      }
+      expect(see(t).lift!.back).toEqual([ghost]);
+      expect(diceOf(t, ghost)).toBe(1);
+    }
   });
 
   it("collect their right guesses round by round, but may come too late", () => {
@@ -378,12 +408,13 @@ describe("ghosts", () => {
     nextRound(t, [[], [3, 3], [4], [5, 5]]);
     bid(t, "p3", 2, 4);
     guess("lie");
+    // Wrong this time, because there are exactly two. That costs nothing.
     bid(t, "p4", 2, 5);
-    guess("true");
+    guess("lie");
     t.move("p2", { type: "liar" });
     t.pass();
-    expect(state(t).right.p1).toBe(2);
-    expect(see(t).seats[0].guessedRight).toBe(2);
+    expect(state(t).right.p1).toBe(1);
+    expect(see(t).seats[0].guessedRight).toBe(1);
 
     nextRound(t, [[], [1], [4], [5, 5]]);
     bid(t, "p2", 4, 5);
@@ -392,7 +423,7 @@ describe("ghosts", () => {
     t.pass();
     // p2 goes out in the same round. p3 and p4 are still there, but that makes only two.
     expect(see(t).lift).toMatchObject({ count: 3, knockedOut: "p2", back: [] });
-    expect(state(t).right.p1).toBe(3);
+    expect(state(t).right.p1).toBe(2);
     expect(statusOf(t, "p1")).toBe("out");
   });
 
@@ -410,15 +441,15 @@ describe("ghosts", () => {
     wrong.move("p2", { type: "liar" });
     wrong.pass();
     expect(see(wrong).lift).toMatchObject({ guesses: [{ id: "p4", says: "true", right: false }], back: [] });
-    expect(see(wrong).seats[3]).toMatchObject({ status: "ghost", guessedRight: 2 });
-    expect(mine(wrong, "p4").note).toBe("You guessed wrong. That makes 2 of 3.");
+    expect(see(wrong).seats[3]).toMatchObject({ status: "ghost", guessedRight: 1 });
+    expect(mine(wrong, "p4").note).toBe("You guessed wrong. That makes 1 of 2.");
   });
 
   it("get nothing for not guessing", () => {
     const t = haunted();
     callAndLift(t, "p1", 2, 4, "p2");
     expect(see(t).lift).toMatchObject({ guesses: [], back: [] });
-    expect(state(t).right.p4).toBe(2);
+    expect(state(t).right.p4).toBe(1);
   });
 
   it("come back only once", () => {
@@ -430,9 +461,9 @@ describe("ghosts", () => {
     expect(refusal(t, "p4", { type: "guess", says: "true" })).toContain("back once already");
   });
 
-  it("don't come back when only two are left, not even with the third right guess in that very round", () => {
+  it("don't come back when only two are left, not even with the last right guess in that very round", () => {
     const t = table([[4, 5], [2], [3, 3], []]);
-    state(t).right.p4 = 2;
+    state(t).right.p4 = 1;
     bid(t, "p1", 1, 4);
     t.move("p4", { type: "guess", says: "true" });
     t.move("p2", { type: "liar" });

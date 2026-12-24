@@ -14,7 +14,7 @@ const meta: GameMeta = {
       type: "choice",
       key: "limit",
       label: "Length of the match",
-      hint: "With points it goes on until someone has that many: an hour or more for 100.",
+      hint: "With points it goes on until someone has that many: half an hour for 50, over an hour for 100.",
       choices: [
         { value: "four", label: "Four hands" },
         { value: 50, label: "50 points" },

@@ -123,7 +123,7 @@ export interface View {
   wild: boolean;
   /** Players without dice can guess their way back in. */
   ghosts: boolean;
-  /** How many right guesses that takes: "2 of 3" next to a ghost, with `guessedRight` from their seat. */
+  /** How many right guesses that takes, two or three: "1 of 2" next to a ghost, with `guessedRight` from their seat. */
   guessesNeeded: number;
   /** "Spot on" may be said. */
   spot: boolean;

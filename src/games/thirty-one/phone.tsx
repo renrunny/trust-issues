@@ -9,49 +9,31 @@ import { Hand } from "@/games/_shared/Hand";
 import { plain } from "@/games/_shared/news";
 import { PhoneScreen, Rest, Turn, usePicked, useWhy, Why } from "@/games/_shared/Phone";
 import type { PhoneProps } from "@/hub/contract";
+import { Character, cx } from "@/hub/kit";
 import { Fist, Lives } from "./art";
 import type { Move, MyView, SummaryRow, View, Worth } from "./rules";
 
 type Props = PhoneProps<View, Move>;
 
-/** "24 in spades", with the number as large as it matters, and your lives next to it. */
+/** "24 in spades", with the number as large as it matters. */
 function Count({ worth, note, children }: { worth: Worth; note?: string; children?: ReactNode }) {
   return (
     <div className="t31-count">
-      <p>
-        <b className="font-display">{worth.short}</b>
-        <span>
-          {note && <small>{note}</small>}
-          {worth.text.slice(worth.short.length + 1)} {worth.suit && <SuitSign suit={worth.suit} />}
-        </span>
-      </p>
+      <div>
+        {note && <small>{note}</small>}
+        <p>
+          <b className="font-display">{worth.short}</b> {worth.text.slice(worth.short.length + 1)} {worth.suit && <SuitSign suit={worth.suit} className="text-[1.6rem]" />}
+        </p>
+      </div>
       {children}
     </div>
   );
 }
 
-/** The two places a card can come from, as they lie on the table. */
-function Sources({ view, mine, busy, send }: { view: View; mine: MyView; busy: boolean; send: Props["send"] }) {
-  const { pile } = mine;
-  if (!pile) {
-    return (
-      <div className="t31-sources">
-        <span>
-          <CardBack />
-        </span>
-        <span>{view.top ? <CardFace card={view.top} /> : <span className="tt-stack-empty" />}</span>
-      </div>
-    );
-  }
+/** The two places a card can come from, in the order in which they lie on the TV. */
+function Sources({ pile, busy, send }: { pile: NonNullable<MyView["pile"]>; busy: boolean; send: Props["send"] }) {
   return (
     <div className="t31-sources">
-      <button type="button" data-testid="take" disabled={busy} onClick={() => void send({ type: "draw", from: "pile" })}>
-        <CardFace decorative card={pile.card} />
-        <span>
-          Take the {cardName(pile.card)}
-          <small data-good={pile.helps ? "" : undefined}>{pile.text}</small>
-        </span>
-      </button>
       <button type="button" data-testid="draw" disabled={busy} onClick={() => void send({ type: "draw", from: "stock" })}>
         <CardBack />
         <span>
@@ -59,21 +41,44 @@ function Sources({ view, mine, busy, send }: { view: View; mine: MyView; busy: b
           <small>Could be anything.</small>
         </span>
       </button>
+      <button type="button" data-testid="take" disabled={busy} onClick={() => void send({ type: "draw", from: "pile" })}>
+        <CardFace decorative card={pile.card} />
+        <span>
+          Take the {cardName(pile.card)}
+          <small data-good={pile.helps ? "" : undefined}>{pile.text}</small>
+        </span>
+      </button>
+    </div>
+  );
+}
+
+/** The same two, while it is somebody else's turn: a corner of the table. */
+function Table({ view }: { view: View }) {
+  return (
+    <div className="t31-felt">
+      <CardBack />
+      {view.top ? <CardFace key={view.top} card={view.top} className="tt-land" /> : <span className="tt-stack-empty" />}
     </div>
   );
 }
 
 /** How the hand ended for you. */
-function Verdict({ view, table, row }: Pick<Props, "view" | "table"> & { row: SummaryRow }) {
-  const title = view.summary!.winners.includes(row.id) ? "31!" : !row.lost ? "Safe!" : row.out ? "That was your last life" : row.lost === 2 ? "Two lives gone" : "One life gone";
+function Verdict({ view, table, me, row }: Pick<Props, "view" | "table" | "me"> & { row: SummaryRow }) {
+  const won = view.summary!.winners.includes(row.id);
+  const title = won ? "31!" : !row.lost ? "Safe!" : row.out ? "That was your last life" : row.lost === 2 ? "Two lives gone" : "One life gone";
   return (
-    <Rest title={title} sub={plain(view.prompt, table)}>
-      <Lives left={row.lives} of={view.maxLives} lost={row.lost} className="mt-1 text-[4.6rem]" />
-      <span className="mt-3 flex gap-2 text-[4.8rem]">
-        {row.cards.map((card) => (
-          <CardFace key={card} card={card} dim={!row.worth.cards.includes(card)} />
-        ))}
-      </span>
+    <Rest title={<span className={cx(won ? "text-gold text-[4rem]" : row.lost ? "text-coral" : "text-mint")}>{title}</span>} sub={plain(view.prompt, table)}>
+      <Lives left={row.lives} of={view.maxLives} lost={row.lost} className="mt-1 text-[4rem]" />
+      <Character index={me.avatar} mood={won ? "win" : row.lost ? "shock" : "happy"} className="mt-3 text-[9rem]" />
+    </Rest>
+  );
+}
+
+/** Out of lives, but the others play on. */
+function Watching({ view, table, me }: Pick<Props, "view" | "table" | "me">) {
+  return (
+    <Rest title="You are out of lives" sub={plain(view.prompt, table)}>
+      <Character index={me.avatar} mood="sad" className="mt-3 text-[9rem]" />
     </Rest>
   );
 }
@@ -84,20 +89,19 @@ export function ThirtyOnePhone({ view, table, me, send, busy }: Props) {
   const [why, tellWhy] = useWhy();
   const row = summary?.rows.find((r) => r.id === me.id);
 
-  if (row) return <Verdict view={view} table={table} row={row} />;
-  if (!mine) return <Rest title="You are out" sub={plain(view.prompt, table)} />;
+  if (row) return <Verdict view={view} table={table} me={me} row={row} />;
+  if (!mine) return <Watching view={view} table={table} me={me} />;
 
   const throwing = mine.legal !== null;
   const card = throwing ? picked[0] : undefined;
-  const lives = <Lives left={view.players[me.id].lives} of={view.maxLives} className="text-[2.6rem]" />;
   return (
     <PhoneScreen
-      className="t31-phone"
+      className={cx("t31-phone", throwing && "t31-throwing")}
       actions={
         throwing ? (
           <button
             type="button"
-            className="btn btn-gold btn-lg"
+            className="btn btn-gold btn-lg t31-throw"
             data-testid="throw"
             disabled={busy || !card}
             onClick={() => {
@@ -109,7 +113,11 @@ export function ThirtyOnePhone({ view, table, me, send, busy }: Props) {
           </button>
         ) : mine.canKnock ? (
           <button type="button" className="btn t31-knock" data-testid="knock" disabled={busy} onClick={() => void send({ type: "knock" })}>
-            <Fist className="text-[2.4rem]" /> Knock with {mine.worth.short}
+            <Fist className="text-[2.6rem]" />
+            <span>
+              Knock with {mine.worth.short}
+              <small>Everybody else gets one last turn.</small>
+            </span>
           </button>
         ) : undefined
       }
@@ -117,7 +125,7 @@ export function ThirtyOnePhone({ view, table, me, send, busy }: Props) {
       <Turn mine={view.turn === me.id} title={plain(view.prompt, table)} />
       <Hand
         key={view.handNo}
-        size="6.6rem"
+        size={throwing ? "7.4rem" : "6.7rem"}
         cards={mine.hand}
         picked={card ? [card] : []}
         playable={mine.legal}
@@ -125,10 +133,11 @@ export function ThirtyOnePhone({ view, table, me, send, busy }: Props) {
         onTap={tap}
         onBlocked={() => tellWhy(mine.why ?? "Not that one.")}
       />
-      <Count worth={card ? mine.after![card] : mine.worth} note={throwing ? (card ? "leaves you" : "up to") : undefined}>
-        {lives}
+      {throwing && <Why why={why} />}
+      <Count worth={card ? mine.after![card] : mine.worth} note={!throwing ? undefined : card ? "Leaves you with" : "Worth up to"}>
+        <Lives left={view.players[me.id].lives} of={view.maxLives} className="text-[3rem]" />
       </Count>
-      {throwing ? <Why why={why} /> : <Sources view={view} mine={mine} busy={busy} send={send} />}
+      {mine.pile ? <Sources pile={mine.pile} busy={busy} send={send} /> : !throwing && <Table view={view} />}
     </PhoneScreen>
   );
 }

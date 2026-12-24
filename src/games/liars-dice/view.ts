@@ -3,7 +3,7 @@
 import { by, cap, idsOf, nextWho } from "@/games/_shared/play";
 import type { PlayerId, TableInfo } from "@/hub/contract";
 import { raiseFor } from "./bids";
-import { GUESSES_NEEDED, bidOnTable, countsAs, diceInPlay, houseRules, playersIn, statusOf, winnerOf, type Bid, type Call, type House, type Lift, type State } from "./engine";
+import { bidOnTable, countsAs, diceInPlay, guessesNeeded, houseRules, playersIn, statusOf, winnerOf, type Bid, type Call, type House, type Lift, type State } from "./engine";
 import type { Ghost, Mine, SeatInfo, View } from "./rules";
 import { bidWords, diceWords, faceName } from "./words";
 
@@ -15,7 +15,7 @@ export function viewFor(s: State, me: PlayerId | null, table: Pick<TableInfo, "s
     diceEach: house.dice,
     wild: house.wild,
     ghosts: house.ghosts,
-    guessesNeeded: GUESSES_NEEDED,
+    guessesNeeded: guessesNeeded(s),
     spot: house.spot,
     inPlay: diceInPlay(s),
     turn: s.phase === "bid" ? s.turn : null,
@@ -63,7 +63,7 @@ function mineFor(s: State, me: PlayerId, house: House, order: PlayerId[]): Mine 
     canSpot: myTurn && !!bid && house.spot,
     ghost:
       status === "ghost"
-        ? { right: s.right[me] ?? 0, needed: GUESSES_NEEDED, says: s.guesses[me] ?? null, canGuess: s.phase === "bid" && !!bid }
+        ? { right: s.right[me] ?? 0, needed: guessesNeeded(s), says: s.guesses[me] ?? null, canGuess: s.phase === "bid" && !!bid }
         : null,
   };
   mine.note = noteFor(s, me, mine, house, order);
@@ -125,7 +125,7 @@ export function outNote(s: State, me: PlayerId, house: House): string {
 /** How the cups going up turned out for this player. */
 function liftNote(s: State, lift: Lift, me: PlayerId, house: House): string {
   if (winnerOf(s) === me) return "You are the last one with dice.";
-  if (lift.knockedOut === me) return statusOf(s, me, house) === "ghost" ? `You are out of dice. Guess ${GUESSES_NEEDED} calls right as a ghost and you are back.` : "You are out of dice.";
+  if (lift.knockedOut === me) return statusOf(s, me, house) === "ghost" ? `You are out of dice. Guess ${guessesNeeded(s)} calls right as a ghost and you are back.` : "You are out of dice.";
   if (lift.loses === me) return `${whyILose(s, lift, me)} You lose a die and have ${diceWords(s.left[me])} left.`;
   if (lift.gains === me) return `Spot on. You get a die back and have ${diceWords(s.left[me])} now.`;
   if (lift.back.includes(me)) return "You are back in the game, with one die.";
@@ -149,5 +149,5 @@ function whyILose(s: State, lift: Lift, me: PlayerId): string {
 function guessNote(s: State, right: boolean, me: PlayerId, house: House): string {
   const tooLate = statusOf(s, me, house) !== "ghost";
   if (tooLate) return `You guessed ${right ? "right, but" : "wrong, and"} only two are left now, so nobody comes back.`;
-  return `You guessed ${right ? "right" : "wrong"}. That makes ${s.right[me] ?? 0} of ${GUESSES_NEEDED}.`;
+  return `You guessed ${right ? "right" : "wrong"}. That makes ${s.right[me] ?? 0} of ${guessesNeeded(s)}.`;
 }

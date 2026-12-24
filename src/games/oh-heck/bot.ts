@@ -10,9 +10,11 @@
 
 import { pack, rankValue, SUITS, suitOf, type Card, type Suit } from "@/cards/cards";
 import { winning, type Play } from "@/cards/tricks";
-import type { PlayerId } from "@/hub/contract";
-import { pointsFor } from "./engine";
-import type { Move, View } from "./rules";
+import type { Rng } from "@/game/rng";
+import type { PlayerId, TableInfo } from "@/hub/contract";
+import type { Move } from "./rules";
+import { pointsFor } from "./scoring";
+import type { View } from "./view";
 
 // Rules of thumb, settled by playing thousands of hands against itself. With these a table of
 // computers lands on about three bids in five, and asks for a little less than there is to win.
@@ -153,8 +155,7 @@ function bestOf<X>(items: readonly X[], score: (x: X) => number): X {
 
 function chooseBid(view: View, me: PlayerId): number {
   const { hand, bids } = view.mine!;
-  const leading = Object.values(view.players).every((p) => p.bid === null);
-  const odds = outcomes(hand, leading, read(view, me));
+  const odds = outcomes(hand, view.leader === me, read(view, me));
   // Estimates are often one out, so a number is worth more next to a likely one. It also
   // means that a dealer who can't say the obvious number says the one beside it.
   const near = (n: number) => odds[n] + NEARLY * ((odds[n - 1] ?? 0) + (odds[n + 1] ?? 0));
@@ -162,14 +163,17 @@ function chooseBid(view: View, me: PlayerId): number {
 }
 
 function chooseCard(view: View, me: PlayerId): Card {
-  const { hand, legal } = view.mine!;
+  const { hand, legal, grudge } = view.mine!;
   const { needs, mark } = view.players[me];
   const r = read(view, me);
   // Low cards first, so that a tie is settled by keeping the better card.
   const cards = [...legal!].sort((a, b) => rankValue(a) - rankValue(b));
   if (mark === "missed") {
-    // Nothing left to win, so be a nuisance: grab tricks when they are wanted, and duck them when they aren't.
-    const greed = view.surplus! > 0 ? 1 : -1;
+    // Nothing left to win, so be a nuisance: grab tricks when they are wanted, and duck them when they
+    // aren't. Wanted by everybody together, or by the one whose failure still pays.
+    const rival = grudge ? view.players[grudge] : null;
+    const wanted = rival && rival.mark !== "missed" ? rival.needs! : view.surplus!;
+    const greed = wanted > 0 ? 1 : -1;
     return bestOf(cards, (card) => greed * chanceNow(card, view.trick, r));
   }
   return bestOf(cards, (card) => {
@@ -180,9 +184,16 @@ function chooseCard(view: View, me: PlayerId): Card {
   });
 }
 
-/** What the computer would do in this seat, or null if it isn't its turn. */
-export function chooseMove(view: View, me: PlayerId): Move | null {
-  if (view.mine?.bids) return { type: "bid", n: chooseBid(view, me) };
-  if (view.mine?.legal) return { type: "play", card: chooseCard(view, me) };
+/** Whom to bet on to miss, or null for nobody. */
+function chooseGrudge(view: View, me: PlayerId, rng: Rng, table: TableInfo): PlayerId | null {
   return null;
+}
+
+/** What the computer would do in this seat, or null if there is nothing to do. */
+export function chooseMove(view: View, me: PlayerId, rng: Rng, table: TableInfo): Move | null {
+  const { bids, legal } = view.mine ?? {};
+  if (view.answered.includes(me)) return null;
+  if (bids) return { type: "bid", n: chooseBid(view, me), grudge: chooseGrudge(view, me, rng, table) };
+  if (view.phase === "grudge") return { type: "grudge", on: chooseGrudge(view, me, rng, table) };
+  return legal ? { type: "play", card: chooseCard(view, me) } : null;
 }

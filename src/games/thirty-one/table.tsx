@@ -18,7 +18,7 @@ type Props = TvProps<View>;
 /** Seconds between one hand going up and the next. */
 const FLIP = 0.28;
 /** How long "31!" stands over the table. */
-const CHEER = 3.6;
+const CHEER = 3.2;
 
 /** How many of these moments (in seconds) have passed since `key` last changed. */
 function useBeats(key: string, at: readonly number[]): number {
@@ -224,7 +224,7 @@ export function ThirtyOneTv({ view, table }: Props) {
   const cheer = summary?.reason === "31" ? CHEER : 0;
   /** When all hands are up, and when the candles go out. */
   const up = cheer + (summary && !cheer ? summary.rows.length * FLIP + 0.5 : 0);
-  const beat = useBeats(table.step, summary && phase === "show" ? [up, up + 3.4] : []);
+  const beat = useBeats(table.step, summary && phase === "show" ? [up, up + 2.8] : []);
 
   if (table.over && summary) return <Stage table={table} news={view.news} sheet={<Finale view={view} table={table} />} />;
 
@@ -237,7 +237,7 @@ export function ThirtyOneTv({ view, table }: Props) {
   };
 
   return (
-    <div className="t31" data-phase={phase} data-n={n} data-crowd={n > 6 ? "very" : n > 4 ? "yes" : undefined} style={{ "--ring": `${up}s`, "--puff": `${up + 0.7}s` } as CSSProperties}>
+    <div className="t31" data-phase={phase} data-tense={knock ? "" : undefined} data-n={n} data-crowd={n > 6 ? "very" : n > 4 ? "yes" : undefined} style={{ "--ring": `${up}s`, "--puff": `${up + 0.7}s` } as CSSProperties}>
       <Stage
         table={table}
         news={view.news}

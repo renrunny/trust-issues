@@ -38,7 +38,7 @@ const behind = (y: number, size: number): Spot => ({ x: 340, y, size, side: 0 })
 const LAYOUTS: Record<number, Layout> = {
   2: { pond: { x: 380, y: 184, rx: 200, ry: 158 }, books: "below", spots: [left(84, 206, 128), right(84, 206, 128)] },
   3: { pond: { x: 380, y: 234, rx: 200, ry: 112 }, books: "below", spots: [left(76, 226, 112), behind(98, 78), right(76, 226, 112)] },
-  4: { pond: { x: 380, y: 184, rx: 232, ry: 158 }, books: "beside", spots: [left(64, 328, 96), left(64, 122, 96), right(64, 122, 96), right(64, 328, 96)] },
+  4: { pond: { x: 380, y: 184, rx: 222, ry: 156 }, books: "beside", spots: [left(68, 328, 106), left(68, 134, 106), right(68, 134, 106), right(68, 328, 106)] },
   5: { pond: { x: 380, y: 236, rx: 226, ry: 110 }, books: "beside", spots: [left(60, 330, 86), left(60, 118, 86), behind(96, 76), right(60, 118, 86), right(60, 330, 86)] },
   6: { pond: { x: 380, y: 184, rx: 196, ry: 158 }, books: "beside", spots: [left(50, 330, 68), left(50, 207, 68), left(50, 84, 68), right(50, 84, 68), right(50, 207, 68), right(50, 330, 68)] },
 };
@@ -61,15 +61,14 @@ export function rodOf(s: Spot, pond: Pool): { butt: Point; tip: Point; float: Po
   };
 }
 
-/** How far the shore wanders in and out on its way round, so that no pond looks like a swimming pool. */
-const SHORE = [1, 1.03, 0.97, 1.02, 1.05, 0.98, 1, 1.04, 0.98, 1.02, 0.97, 1.03];
-
 /** The outline of a pond, `out` further out than the water. */
 export function shore({ x, y, rx, ry }: Pool, out = 0): string {
-  const n = SHORE.length;
-  const points = SHORE.map((r, i) => {
+  const n = 20;
+  const points = Array.from({ length: n }, (_, i) => {
     const a = (i / n) * 2 * Math.PI;
-    const bulge = (v: number) => Math.sign(v) * Math.abs(v) ** 0.88;
+    // The shore wanders in and out a little on its way round, so that it never looks like a swimming pool.
+    const r = 1 + 0.028 * Math.sin(2 * a + 0.8) + 0.022 * Math.sin(3 * a + 2);
+    const bulge = (v: number) => Math.sign(v) * Math.abs(v) ** 0.84;
     return { x: x + bulge(Math.cos(a)) * (rx * r + out), y: y + bulge(Math.sin(a)) * (ry * r + out) };
   });
   const at = (i: number) => points[(i + n) % n];

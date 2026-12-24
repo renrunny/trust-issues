@@ -53,9 +53,8 @@ export function Pond({ pond }: { pond: Pool }) {
       <Lily at={at(0.8, 0.12)} scale={0.8} />
       <Lily at={at(0.55, 0.72)} flower />
       <Lily at={at(-0.5, 0.8)} scale={0.85} />
-      <Reeds at={at(-0.34, -0.98)} />
-      <Reeds at={at(0.32, -1)} flip />
-      <Reeds at={at(0.86, 0.72)} />
+      <Reeds at={at(-0.9, -0.34)} />
+      <Reeds at={at(0.8, 0.86)} flip />
       <Stones at={at(0.02, 1.08)} />
       <Stones at={at(-0.97, 0.36)} flip />
     </svg>

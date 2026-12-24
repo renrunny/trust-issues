@@ -39,6 +39,10 @@ function resultsOf(s: State, seats: readonly Seat[]): Results | null {
   return { places, headline };
 }
 
+/* ------------------------------------------------------------------ */
+/* Moves                                                               */
+/* ------------------------------------------------------------------ */
+
 /** The clock ran out, or the host pressed Skip: a sensible move for whoever is late. */
 function playFor(s: State, table: Table): State {
   const late = s.turn;
@@ -69,7 +73,7 @@ export default defineRules<State, Move, View>({
 
   timeout: (s, table) => (isTurn(s) ? playFor(s, table) : turnPage(s, table)),
 
-  view: (s, me) => viewOf(s, me),
+  view: viewOf,
 
   // Bids and cards only ever go up during a hand, so every moment has its own label.
   step(s) {

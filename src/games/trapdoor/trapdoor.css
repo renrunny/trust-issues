@@ -11,7 +11,8 @@
 /* ------------------------------------------------------------------ */
 
 .trap-stage,
-.trap-walk {
+.trap-walk,
+.trap-mine {
   /* The front of the stage: from here down it is the panel with the names, or the pit. */
   --edge: 6rem;
   /* A trapdoor's width, and a character's size. */
@@ -20,11 +21,14 @@
   /* Where feet are, and the tops of heads. */
   --feet: calc(var(--edge) + var(--bw) * 0.07);
   --heads: calc(var(--feet) + var(--cf) * 1.16);
+  color: var(--color-paper);
+}
+.trap-stage,
+.trap-walk {
   position: absolute;
   inset: 0 -2rem -0.4rem;
   /* To the edges of the screen, and a little below for the frame underneath. */
   clip-path: inset(0 0 -4rem);
-  color: var(--color-paper);
 }
 .trap-wall {
   position: absolute;
@@ -363,6 +367,9 @@
   --cf: 17rem;
   /* Where the trapdoor is, from the left. */
   --at: 55rem;
+  /* How far somebody falls to be out of sight, and to be caught halfway. */
+  --deep: 38rem;
+  --half: 9rem;
   /* The lights go down in the whole house. */
   clip-path: inset(-6rem 0 -4rem);
   animation: fade 0.35s ease-out both;
@@ -431,7 +438,7 @@
   background: linear-gradient(#ffe9a800 28%, #ffe9a850);
   clip-path: polygon(40% 0, 60% 0, 100% 97%, 86% 100%, 14% 100%, 0 97%);
 }
-.trap-walk[data-outcome="wait"] .trap-beam {
+[data-outcome="wait"] .trap-beam {
   animation: trap-focus 2.5s ease-in both;
 }
 
@@ -452,10 +459,10 @@
 .trap-leaf[data-side="1"] {
   --sag: -2.4deg;
 }
-.trap-walk[data-outcome="wait"] .trap-leaf {
+[data-outcome="wait"] .trap-leaf {
   animation: trap-creak 0.42s 0.85s ease-in-out infinite alternate;
 }
-.trap-walk[data-outcome="wait"] .trap-leaf[data-side="1"] {
+[data-outcome="wait"] .trap-leaf[data-side="1"] {
   animation-duration: 0.53s;
 }
 @keyframes trap-open {
@@ -479,13 +486,32 @@
 }
 @keyframes trap-going {
   0% { opacity: 1; transform: none; }
-  25% { opacity: 1; transform: translateY(0.6em) rotate(9deg); }
+  25% { opacity: 1; transform: translateY(7px) rotate(9deg); }
   80% { opacity: 1; }
   100% { opacity: 0; transform: translateY(150px) rotate(70deg); }
 }
 .trap-going {
   opacity: 0;
   animation: trap-going 0.8s 0.35s cubic-bezier(0.5, 0, 0.9, 0.6) both;
+}
+
+/* You can hear them. */
+@keyframes trap-hear {
+  0%, 100% { opacity: 0; transform: rotate(var(--turn)) scale(0.7); }
+  25%, 70% { opacity: 1; transform: rotate(var(--turn)); }
+}
+.trap-creak {
+  position: absolute;
+  bottom: calc(var(--edge) + var(--y));
+  left: calc(var(--at) + var(--x));
+  color: #ffd9a0;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 0 0.6rem #0a0618, 0 0.2rem 0 #22143f;
+  transform: rotate(var(--turn));
+  animation: trap-hear 0.9s var(--when) ease-out both;
 }
 
 /* The one who has to. */
@@ -508,7 +534,7 @@
   transform-origin: 50% 92%;
   transition: transform 0.3s 0.3s;
 }
-.trap-walk[data-outcome="wait"] .trap-hero {
+[data-outcome="wait"] .trap-hero {
   animation: trap-tiptoe 0.85s 0.1s cubic-bezier(0.3, 0, 0.5, 1) both;
 }
 /* Nobody falls before they have looked at the audience. */
@@ -517,24 +543,27 @@
   12% { transform: translate(var(--shift), -1.2rem) scale(0.96, 1.06); }
   34% { transform: translate(var(--shift), -0.8rem) scale(0.96, 1.06); animation-timing-function: cubic-bezier(0.6, 0, 1, 0.7); }
   99% { opacity: 1; }
-  100% { opacity: 0; transform: translate(var(--shift), 38rem) rotate(9deg) scale(0.94, 1.1); }
+  100% { opacity: 0; transform: translate(var(--shift), var(--deep)) rotate(9deg) scale(0.94, 1.1); }
 }
-.trap-walk[data-outcome="fell"] .trap-hero {
+[data-outcome="fell"] .trap-hero {
   opacity: 0;
   animation: trap-fall 1s both;
 }
 /* The still version: caught halfway down. */
-.trap-walk[data-outcome="fell"][data-calm] .trap-hero {
+[data-outcome="fell"][data-calm] .trap-hero {
   opacity: 1;
-  transform: translate(var(--shift), 9rem) rotate(6deg);
+  transform: translate(var(--shift), var(--half)) rotate(6deg);
   animation: none;
 }
 .trap-hero > .trap-says {
   position: absolute;
-  bottom: 94%;
-  left: 74%;
+  bottom: 97%;
+  left: 62%;
   font-size: 2.6rem;
   animation-delay: 0.45s;
+}
+.trap-hero > .trap-says::after {
+  left: 1rem;
 }
 
 /* What comes back up. */
@@ -576,7 +605,7 @@
 .trap-below {
   position: absolute;
   bottom: calc(var(--edge) - 2.6rem);
-  left: calc(var(--at) - 1rem);
+  left: calc(var(--at) - 4.8rem);
   font-size: 2.2rem;
   animation-delay: 1.9s;
 }
@@ -585,14 +614,14 @@
 .trap-words {
   position: absolute;
   z-index: 2;
-  inset: 0 auto var(--edge) 6rem;
+  inset: 0 auto calc(var(--edge) + 4rem) 4.5rem;
   display: flex;
-  width: 35rem;
+  width: 38rem;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.9rem;
-  font-size: 2.6rem;
+  font-size: 2.5rem;
   font-weight: 800;
   line-height: 1.15;
   text-align: center;
@@ -625,6 +654,9 @@
 .trap-words p + strong + p {
   animation: fade 0.3s 0.95s both;
 }
+.trap-words[data-risk] strong {
+  color: var(--color-coral);
+}
 .trap-words[data-tone] strong {
   color: var(--color-mint);
   animation: trap-number 0.4s 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both;
@@ -645,7 +677,7 @@
 }
 .trap-stakes {
   position: absolute;
-  bottom: -5rem;
+  bottom: -9.4rem;
   display: flex;
   gap: 3.4rem;
   color: var(--color-mute);
@@ -656,4 +688,110 @@
 .trap-stakes b {
   font-family: var(--ff-display), ui-sans-serif, sans-serif;
   font-size: 2.4rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* The last picture                                                    */
+/* ------------------------------------------------------------------ */
+
+.trap-final {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* On a phone                                                          */
+/* ------------------------------------------------------------------ */
+
+.trap-answer {
+  min-height: 4.8rem;
+  flex-direction: column;
+  gap: 0.15rem;
+  border-radius: 1.2rem;
+  font-size: 1.5rem;
+}
+.trap-answer small {
+  font-family: var(--ff-body), ui-sans-serif, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+/* Not yet, but tapping it says what is missing. */
+.trap-answer[aria-disabled="true"] {
+  opacity: 1;
+  cursor: pointer;
+}
+.trap-top-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.6rem;
+  gap: 0.8rem;
+  align-items: center;
+}
+.trap-claim {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.trap-rank {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.trap-pile {
+  display: flex;
+  gap: 0.12em;
+  font-size: 2.9rem;
+}
+.trap-perch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 7rem;
+}
+.trap-perch > span {
+  margin-bottom: -0.155em;
+  font-size: 5rem;
+  line-height: 0;
+  transform: translateX(calc(var(--step, 0) * 7rem));
+}
+.trap-perch figcaption {
+  margin-top: 0.35rem;
+  color: var(--color-mute);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.trap-perch b {
+  color: var(--color-paper);
+}
+.trap-perch[data-thin] b {
+  color: var(--color-coral);
+}
+.trap-perch-big {
+  zoom: 1.5;
+}
+
+/* You are on it. */
+.trap-mine {
+  --edge: 7.5rem;
+  --bw: 15rem;
+  --cf: 9.5rem;
+  --at: 50%;
+  --deep: 24rem;
+  --half: 5rem;
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 1.8rem;
+  background: radial-gradient(60% 40% at 50% 62%, #5a3798, #1d1246);
+}
+.trap-mine .trap-words {
+  inset: 1.4rem 0 auto;
+  width: auto;
+  gap: 0.5rem;
+  font-size: 1.5rem;
+}
+.trap-mine .trap-words strong {
+  font-size: 6.4rem;
 }
