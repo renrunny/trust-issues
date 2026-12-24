@@ -77,6 +77,21 @@ table is on the TV. Anything you would hold close to your chest is on your phone
 - First with no cards left, after surviving the last call, wins. The rest are placed by how many cards they hold.
 - A match is 1 hand by default (or 3).
 
+### Trapdoor (3 to 6, best with 4)
+Our own cousin of Cheat, with the nerves of One More Door.
+- A small pack: 6 aces, 6 kings, 6 queens and 2 jokers for up to 4 players, 6 jacks more for 5 or 6. Five cards each (4
+  each with 6 players), the rest out of play. The TV names one rank for the round: "Tonight we're collecting queens."
+- On your turn put down one to three cards face down and say they are all that rank. Jokers fit anything. The next player
+  either believes you, by playing their own, or calls "Lie!". Whoever has no cards left is skipped. If only one player
+  still has cards, they must call the last play.
+- The cards are turned over. If they were all real the caller was wrong, otherwise the liar was caught. The one who was
+  right gets 200 points. The other one steps on the trapdoor.
+- Everybody's trapdoor has six boards, one of them rotten. Each time you step on it one safe board is used up, so the
+  chance of falling goes 1 in 6, 1 in 5, 1 in 4 and so on; the TV shows the number. Survive: 50 points for your nerves.
+  Fall: minus 400, and you get a fresh set of six boards. You are never out of the game.
+- New cards for everybody after every call. Whoever stepped on the trapdoor starts the next round. 8 rounds by default
+  (or 5, or 12). Most points wins.
+
 ### President (3 to 8)
 - The whole pack is dealt. Lead any one card, pair, three or four of a kind. Each next player beats it with the same
   number of cards of a higher rank, or passes. A pass is only for now: you may come back in if it comes round again.
@@ -102,14 +117,19 @@ table is on the TV. Anything you would hold close to your chest is on your phone
   cards, most books wins.
 
 ### Liar's Dice (2 to 8)
-- Five dice each, rolled in secret. Bid how many dice of one number there are under all the cups together. The next player
-  raises (more dice, or the same number of dice with a higher face) or calls liar. Ones are wild and can't be bid
-  (option, default on).
+- Three dice each (option: five, the old way, about twice as long), rolled in secret. Bid how many dice of one number
+  there are under all the cups together. The next player raises (more dice of any number, or the same number of dice
+  with a higher face) or calls liar. Ones are wild and can't be bid (option, default on).
 - Called: every cup is lifted. Fewer than the bid: the bidder loses a die. As many or more: the caller does. The loser
-  starts the next round. Without dice you're out. Last one with dice wins.
-- "Spot on" (option, default on): instead of calling liar, say that the bid is exactly right. If it is, you get a die
-  back (never more than you started with) and everybody else keeps theirs; if not, you lose one.
-- Quick game: three dice each.
+  starts the next round (if they are out, the next player still in does). Last one with dice wins; the others are placed
+  by how late they were knocked out.
+- Ghosts (option, default on): being knocked out early is what people dislike about this game, so whoever is out becomes
+  a ghost. Whenever a bid is on the table a ghost may tap "true" or "a lie" on it, in secret, and change it until the
+  call. Three right and the ghost is back with one die. Each player can come back once, and nobody comes back when only
+  two are left.
+- "Spot on" (option, default off): instead of calling liar, say that the bid is exactly right. If it is, you get a die
+  back (never more than you started with); if not, you lose one.
+- Phones say what a beginner needs: "You hold 2 fours. 9 dice are hidden."
 
 ### Ten Thousand (2 to 8)
 - Six dice. After every roll set aside at least one die that scores, then bank or roll the rest. Nothing scores: bust, and

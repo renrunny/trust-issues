@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Stack, TableTop, TrickPile, type TableSeat } from "@/components/tables/Table";
+import { Stack, TableTop, TrickPile, type TableSeat } from "@/games/_shared/Table";
 
 const NAMES = ["Ethan", "Maya", "Grandma Jo", "Uncle Rob", "Priya", "Sam", "Lucía", "Big Tony"];
 const CARDS = ["QS", "KH", "TD", "7C", "JD", "AS", "2H", "9S"];

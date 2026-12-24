@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { bySuit, pack } from "@/cards/cards";
 import { seededRng, shuffle } from "@/game/rng";
-import { Hand } from "@/components/tables/Hand";
-import { Chip, CHIP_TONES, Die, Domino, DominoBack } from "@/components/tables/Die";
+import { Hand } from "@/games/_shared/Hand";
+import { Chip, CHIP_TONES, Die, Domino, DominoBack } from "@/games/_shared/Die";
 
 export function HandLab() {
   const [picked, setPicked] = useState<string[]>([]);
