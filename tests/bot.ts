@@ -50,7 +50,7 @@ export function playerMove(view: ClientView, pick: Pick = makePick()): Action | 
       return { type: "read", seq, own: pick(range), guess: pick(range) };
     }
     case "trust": {
-      if (r.step === "trust" && r.my.trust === undefined) return { type: "trust", seq, target: pick(r.participants) };
+      if (r.step === "trust" && r.my.trust === undefined) return { type: "trust", seq, target: pick(r.twist === "noself" ? r.participants.filter((id) => id !== me.id) : r.participants) };
       if (r.step === "answer" && r.my.choice === undefined) {
         return { type: "answer", seq, choice: pick((r.options ?? []).map((_, i) => i)) };
       }
@@ -72,7 +72,7 @@ export function playerMove(view: ClientView, pick: Pick = makePick()): Action | 
       return { type: "memoVote", seq, target: pick(targets) };
     }
     case "face": {
-      if (r.step === "write") return r.my.joke === undefined ? { type: "joke", seq, text: `${me.name} walks into bar number ${seq}` } : null;
+      if (r.step === "write") return r.my.joke === undefined ? { type: "joke", seq, text: r.twist === "three" ? `${me.id} walks ${seq}` : `${me.name} walks into bar number ${seq}` } : null;
       if (r.step === "vote") {
         const others = (r.options ?? []).filter((o) => !o.mine);
         return r.my.vote === undefined && others.length ? { type: "faceVote", seq, option: pick(others).id } : null;
@@ -106,6 +106,11 @@ export function playerMove(view: ClientView, pick: Pick = makePick()): Action | 
       if (r.step === "pitch") return r.my.pitch === undefined ? { type: "pitch", seq, text: pick(["You will love this", "Trust me", `Straight from ${me.name}`]) } : null;
       const others = r.participants.filter((id) => id !== me.id);
       return r.step === "take" && r.my.take === undefined ? { type: "take", seq, target: pick(others) } : null;
+    }
+    case "detector": {
+      if (r.step !== "call") return null;
+      if (r.my.chair) return r.my.swear === undefined ? { type: "swear", seq, truth: pick([true, false]) } : null;
+      return r.my.call === undefined ? { type: "call", seq, truth: pick([true, false]) } : null;
     }
   }
 }

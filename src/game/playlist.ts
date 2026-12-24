@@ -11,8 +11,9 @@
 import { MIN_PLAYERS_FOR_RAT, SORT_COUNT } from "./constants";
 import { howtoKey } from "./pacing";
 import { pickOne, randInt, shuffle, type Rng } from "./rng";
-import { actsFor, drawsFor, withDefaults } from "./settings";
-import type { ContentLibrary, DilemmaKind, Library, PlaylistItem, ReadKind, Round, RoundKind, Settings, SortQ } from "./types";
+import { lapsFor } from "./detector";
+import { actsFor, closes, drawsFor, withDefaults } from "./settings";
+import type { ContentLibrary, DilemmaKind, Library, PlaylistItem, ReadKind, Round, RoundKind, SeasonId, Settings, SortQ } from "./types";
 
 /** One game, played `rounds` times in a row. */
 export interface Block {
@@ -34,16 +35,22 @@ const ENCORES: readonly RoundKind[] = ["fib", "read", "trust", "memo", "face", "
 const GIFTS_EACH_WAY = 6;
 /** One Rat for up to this many Fibs, two for twice as many, and so on. */
 const FIBS_PER_RAT = 5;
+/** How often a question belongs to the time of year, while there are new ones for it. */
+const FESTIVE_SHARE = 0.5;
+/** One round with a rule of its own for about this many rounds. */
+const ROUNDS_PER_TWIST = 6;
 
 /** "Last played" for a box that was put aside but not needed: after the untouched ones, before any that were opened. */
 const SPARE = 0.5;
 
 export class ContentError extends Error {}
 
-/** The signature game closes the show, if it is in it. */
+/** Which of the games in the hat closes the show, if The Lie Detector doesn't. The signature game, if it is in it. */
 function closer(kinds: readonly RoundKind[], rng: Rng): RoundKind {
   return kinds.includes("fib") ? "fib" : pickOne(kinds, rng);
 }
+
+const DETECTOR: Block = { kind: "detector", rounds: 1 };
 
 /**
  * The blocks of a show that draws its own games, the last one being the finale.
@@ -52,51 +59,55 @@ function closer(kinds: readonly RoundKind[], rng: Rng): RoundKind {
  * only has room for some of them, brings the ones that have waited longest.
  */
 function drawBlocks(settings: Settings, rng: Rng, lastPlayed: (kind: RoundKind) => number): Block[] {
-  const { styles, streak } = settings;
-  const finale = closer(styles, rng);
-  const need = drawsFor(settings.length, streak) - 1;
+  const { styles, streak, ending } = settings;
+  const finale = closes(settings) ? null : closer(styles, rng);
+  const need = drawsFor(settings.length, streak, ending) - (finale ? 1 : 0);
 
   // Everyone gets a turn before anyone gets two. When there are more games than
   // slots, the finale's own game sits out first, because it is coming anyway.
   const others = shuffle(styles.filter((k) => k !== finale), rng).sort((a, b) => lastPlayed(a) - lastPlayed(b));
-  const bag: RoundKind[] = [...others, finale];
-  const encores = shuffle(ENCORES.filter((k) => styles.includes(k)), rng);
+  const bag: RoundKind[] = finale ? [...others, finale] : others.slice();
+  // The signature game is always in the show, and the first to come round again.
+  if (!finale && others.indexOf("fib") >= need) bag.splice(need - 1, 0, "fib");
+  const encores = shuffle(ENCORES.filter((k) => styles.includes(k)), rng).sort((a, b) => (finale ? 0 : Number(b === "fib") - Number(a === "fib")));
   for (const k of encores) if (bag.length < need) bag.push(k);
   while (bag.length < need) bag.push(...shuffle(styles, rng));
 
   const asBlocks = (kinds: readonly RoundKind[]) => kinds.map((kind) => ({ kind, rounds: streak }));
+  const last: Block = finale ? { kind: finale, rounds: streak } : DETECTOR;
   const drawn = bag.slice(0, need);
   // The first act has to be filled with games that suit it, and opened with an
   // easy one. If the draw can't do that, a game that can takes the place of the
   // one that waited least. With a single game before the finale there is no
   // choice to make, or most games would never get a turn in such a show.
   if (need > 1) {
-    const waiting = others.slice(need);
+    const waiting = others.filter((k) => !drawn.includes(k));
     const wantAtLeast = (n: number, suits: (kind: RoundKind) => boolean) => {
       while (drawn.filter(suits).length < n) {
         const from = waiting.findIndex(suits);
-        const to = drawn.findLastIndex((k) => !suits(k));
+        const to = drawn.findLastIndex((k) => !suits(k) && (k !== "fib" || !!finale));
         if (from < 0 || to < 0) return;
         [drawn[to]] = waiting.splice(from, 1);
       }
     };
-    wantAtLeast(cutActs(asBlocks([...drawn, finale]))[0].length, (k) => !NOT_IN_ACT_ONE.includes(k));
+    wantAtLeast(cutActs([...asBlocks(drawn), last])[0].length, (k) => !NOT_IN_ACT_ONE.includes(k));
     wantAtLeast(1, (k) => OPENERS.includes(k));
   }
-  return asBlocks([...drawn, finale]);
+  return [...asBlocks(drawn), last];
 }
 
 /** The blocks of a show the host put together, the last one being the finale. Every round asked for is in there. */
 function pickedBlocks(settings: Settings, rng: Rng): Block[] {
   const kinds = Object.keys(settings.amounts) as RoundKind[];
   if (!kinds.length) throw new ContentError("Pick at least one game first.");
-  const finale = closer(kinds, rng);
   const blocks = kinds.flatMap((kind) => {
     const out: Block[] = [];
     // Ten rounds, three at a time, is three, three, three and one.
     for (let left = settings.amounts[kind]!; left > 0; left -= settings.streak) out.push({ kind, rounds: Math.min(left, settings.streak) });
     return out;
   });
+  if (closes(settings)) return [...blocks, DETECTOR];
+  const finale = closer(kinds, rng);
   const last = blocks.findIndex((b) => b.kind === finale);
   return [...blocks.slice(0, last), ...blocks.slice(last + 1), blocks[last]];
 }
@@ -217,6 +228,23 @@ export function planShow(settings: Settings, rng: Rng, lastPlayed: (kind: RoundK
   return best;
 }
 
+/** Leaves out everything that belongs to another time of year. */
+function inSeason(content: ContentLibrary, season: SeasonId | null): ContentLibrary {
+  const now = <T extends { season?: SeasonId }>(pool: readonly T[]) => pool.filter((q) => !q.season || q.season === season);
+  return {
+    fib: now(content.fib),
+    polls: now(content.polls),
+    who: now(content.who),
+    scales: now(content.scales),
+    trivia: now(content.trivia),
+    memos: now(content.memos),
+    faces: now(content.faces),
+    sorts: now(content.sorts),
+    gifts: now(content.gifts),
+    pitches: content.pitches,
+  };
+}
+
 /** Cuts a deck down to one round's worth, with a fair share of both piles, in a random order. */
 export function dealSort(q: SortQ, rng: Rng): SortQ {
   const left = shuffle(q.items.filter((i) => i.side === 0), rng);
@@ -237,10 +265,15 @@ export function buildPlaylist(args: {
   exclude: readonly string[];
   /** When each content id was last played anywhere, in epoch ms. See server/rooms.ts. */
   seen?: Readonly<Record<string, number>>;
+  /** The time of year, if there are questions for it. */
+  season?: SeasonId | null;
+  /** Whether everybody here has played Fib before. */
+  regulars?: boolean;
 }): PlaylistItem[] {
   const { playerCount, rng } = args;
   const settings = withDefaults(args.settings);
-  const content: ContentLibrary = args.library[settings.ages];
+  const season = settings.festive ? (args.season ?? null) : null;
+  const content = inSeason(args.library[settings.ages], season);
   // Never played counts as 0. The room's own list is only needed if the shared
   // memory could not be read, so the time for those is anyone's guess.
   const played = new Map<string, number>(Object.entries(args.seen ?? {}));
@@ -265,6 +298,13 @@ export function buildPlaylist(args: {
 
   function take<T extends { id: string }>(pool: readonly T[], what: string): T {
     if (pool.length === 0) throw new ContentError(`The content pack has no ${what}.`);
+    // Something for the time of year about half the time, for as long as it is new.
+    const festive = season ? pool.filter((q) => (q as { season?: SeasonId }).season === season && !played.get(q.id)) : [];
+    if (festive.length) {
+      if (rng() < FESTIVE_SHARE) return leastPlayed(festive, (q) => q.id);
+      const ordinary = pool.filter((q) => !(q as { season?: SeasonId }).season);
+      if (ordinary.length) return leastPlayed(ordinary, (q) => q.id);
+    }
     return leastPlayed(pool, (q) => q.id);
   }
 
@@ -344,6 +384,10 @@ export function buildPlaylist(args: {
         case "hide":
           items.push({ ...base, kind });
           break;
+        case "detector":
+          // One for every turn in the chair, in case the show knows nothing at all about anybody.
+          items.push({ ...base, kind, facts: takeSome(content.fib, Math.min(content.fib.length, playerCount * lapsFor(playerCount) + 2), 0, "fib questions") });
+          break;
       }
     }
   }
@@ -361,12 +405,24 @@ export function buildPlaylist(args: {
   // still have one: that is the twist. A night full of Fibs can have more.
   if (playerCount >= MIN_PLAYERS_FOR_RAT) {
     const fibs = items.filter((it): it is Extract<PlaylistItem, { kind: "fib" }> => it.kind === "fib");
-    const eligible = fibs.length > 1 ? fibs.slice(1) : fibs.filter((f) => f.final);
+    const eligible = fibs.length > 1 && !args.regulars ? fibs.slice(1) : fibs.filter((f) => fibs.length > 1 || f.final || args.regulars);
     const rats = Math.ceil(fibs.length / FIBS_PER_RAT);
     for (let i = 0; i < rats; i++) {
       // One stretch of the show each, so that they don't come all at once.
       const stretch = eligible.slice(Math.floor((eligible.length * i) / rats), Math.floor((eligible.length * (i + 1)) / rats));
       if (stretch.length > 0 && rng() < 0.8) pickOne(stretch, rng).rat = true;
+    }
+  }
+
+  // A rule of its own for a few rounds. Not in the first act of a show that
+  // has more than one, never in the last round, and not together with the Rat.
+  if (settings.twists) {
+    const games = items.slice(0, -1).filter((it) => it.kind !== "board");
+    const later = games.filter((it) => (acts.length === 1 || it.act > 1) && !(it.kind === "fib" && it.rat));
+    const wanted = Math.min(later.length, Math.round(items.filter((it) => it.kind !== "board").length / ROUNDS_PER_TWIST));
+    for (let i = 0; i < wanted; i++) {
+      const stretch = later.slice(Math.floor((later.length * i) / wanted), Math.floor((later.length * (i + 1)) / wanted));
+      if (stretch.length) pickOne(stretch, rng).shake = true;
     }
   }
   return items;
@@ -411,6 +467,9 @@ export function playlistContentIds(items: readonly PlaylistItem[]): string[] {
       case "hot":
       case "hide":
         return [];
+      // Most of these will never be needed. The ones that are get remembered as they come up.
+      case "detector":
+        return [];
       case "dilemma":
         return [`dilemma:${it.sub}`];
       case "gift":
@@ -425,6 +484,11 @@ export function playlistContentIds(items: readonly PlaylistItem[]): string[] {
 export function shownIds(item: PlaylistItem | undefined, round: Round | null): string[] {
   if (!item || item.kind === "board") return [];
   // Only the boxes that were dealt. The spares were never opened.
-  const content = round?.kind === "gift" ? Object.values(round.gifts).map((g) => g.id) : playlistContentIds([item]);
+  const content =
+    round?.kind === "gift"
+      ? Object.values(round.gifts).map((g) => g.id)
+      : round?.kind === "detector"
+        ? round.statements.flatMap((st) => (st.factId ? [st.factId] : []))
+        : playlistContentIds([item]);
   return [`game:${item.kind}`, ...content];
 }

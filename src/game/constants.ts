@@ -5,7 +5,7 @@
  * This file is safe to import from both the server and the browser.
  */
 
-import type { Ages } from "./types";
+import type { Ages, SeasonId } from "./types";
 
 export const MAX_PLAYERS = 10;
 export const MIN_PLAYERS = 3;
@@ -89,6 +89,8 @@ export const POINTS = {
   /** Per person who takes your junk, up to giftSoldMax people. */
   giftSold: 150,
   giftSoldMax: 4,
+  /** The Lie Detector: what one call is worth, to you if you're right and to the chair if you're not. */
+  detector: 100,
 } as const;
 
 /**
@@ -103,6 +105,8 @@ export const DOORS = {
   crowd: [15, 25, 35, 50, 65],
   /** Lowest chance in percent, for someone left in there alone. */
   solo: [5, 8, 12, 18, 25],
+  /** How much likelier the alarm is in a "nervous vault" round. */
+  jumpy: 1.5,
 } as const;
 
 /**
@@ -115,6 +119,12 @@ export const HOT = {
   fuses: [
     [15, 30],
     [11, 32],
+  ],
+  /** The same for a round of short fuses. */
+  short: [
+    [6, 16],
+    [5, 18],
+    [4, 14],
   ],
   base: 3.5,
   climb: 0.25,
@@ -148,6 +158,32 @@ export function hidingPlaces(ages: Ages): readonly HidingPlace[] {
 
 /** White Lie Elephant: what you can say about your box. */
 export const PITCH_MAX = 60;
+
+/**
+ * The Lie Detector. In small rooms everyone takes two turns in the chair, and
+ * the second one counts double. The scores go dark for the last statements.
+ */
+export const DETECTOR = {
+  /** Two turns each up to this many players. */
+  twiceUpTo: 4,
+  darkFor: 2,
+  /** A statement longer than this can't be read across a room in time. */
+  textMax: 170,
+} as const;
+
+/** Reactions, in the order of their buttons on the phone. */
+export const CHEERS = ["😂", "👏", "😱", "🙄", "🔥", "❤️"] as const;
+/** Most reactions one phone can send in `perMs`. */
+export const CHEER_LIMIT = { count: 3, perMs: 3000, keep: 12, showMs: 8000 } as const;
+
+/** Most questions about yourself a phone asks before one show. */
+export const SECRETS_MAX = 3;
+
+/**
+ * When the room is only waiting for one more person, the clock is cut to this
+ * many seconds. When it is only waiting for phones that have gone to sleep, to `away`.
+ */
+export const LAST_CALL = { write: 28, tap: 18, away: 8 } as const;
 
 /** How many things to sort in one round of Sort Yourself Out. */
 export const SORT_COUNT = 16;
@@ -183,6 +219,8 @@ export const TIMERS = {
   seek: 40,
   pitch: 50,
   take: 40,
+  /** One statement in The Lie Detector, bluffing out loud included. */
+  call: 20,
   /** Title card shown before a round type the room has already seen. */
   introAuto: 7,
   /** Title card for another round of the game that was just played. */
@@ -212,3 +250,17 @@ export const AVATAR_COUNT = 32;
 /** Letters used for room codes. No vowels, so codes never spell words; no look-alikes. */
 export const CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXZ";
 export const CODE_LENGTH = 4;
+
+/** Times of year with questions of their own, as month-day, both ends included. */
+export const SEASONS: Record<SeasonId, { name: string; from: string; to: string }> = {
+  christmas: { name: "Christmas", from: "12-01", to: "12-28" },
+  "new-year": { name: "New Year", from: "12-29", to: "01-02" },
+  halloween: { name: "Halloween", from: "10-15", to: "10-31" },
+};
+
+/** The season it is at this moment, if it is one. */
+export function seasonAt(now: number): SeasonId | null {
+  const day = new Date(now).toISOString().slice(5, 10);
+  const on = (from: string, to: string) => (from <= to ? day >= from && day <= to : day >= from || day <= to);
+  return (Object.keys(SEASONS) as SeasonId[]).find((id) => on(SEASONS[id].from, SEASONS[id].to)) ?? null;
+}

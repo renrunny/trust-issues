@@ -35,6 +35,9 @@ export const DEFAULT_SETTINGS: Settings = {
   amounts: {},
   auto: true,
   howto: true,
+  ending: "detector",
+  twists: true,
+  festive: true,
   byHand: [],
   ...AGE_DEFAULTS.teens,
 };
@@ -111,13 +114,18 @@ export function patchSettings(settings: Partial<Settings>, patch: Partial<Settin
 /** Rounds in a show that draws its own games. Rounds in a row can round this up or down a little. */
 export const SHOW_ROUNDS: Record<Settings["length"], number> = { short: 6, full: 14, long: 28 };
 
+/** The Lie Detector comes on top of whatever else is played, and only ever once. */
+export function closes(s: Pick<Settings, "ending">): boolean {
+  return s.ending === "detector";
+}
+
 /**
- * How many times a game is drawn from the hat. Playing each one several times
- * in a row means fewer different games, not a longer night. There are always
- * at least two, or it wouldn't be a mix.
+ * How many times a game is drawn from the hat, not counting The Lie Detector.
+ * Playing each one several times in a row means fewer different games, not a
+ * longer night. There are always at least two, or it wouldn't be a mix.
  */
-export function drawsFor(length: Settings["length"], streak: number): number {
-  return Math.max(2, Math.round(SHOW_ROUNDS[length] / streak));
+export function drawsFor(length: Settings["length"], streak: number, ending: Settings["ending"] = "last"): number {
+  return Math.max(2, Math.round((SHOW_ROUNDS[length] - (ending === "detector" ? 1 : 0)) / streak));
 }
 
 export function amountTotal(amounts: Settings["amounts"]): number {
@@ -125,7 +133,8 @@ export function amountTotal(amounts: Settings["amounts"]): number {
 }
 
 export function roundsOf(s: Settings): number {
-  return s.mode === "pick" ? amountTotal(s.amounts) : drawsFor(s.length, s.streak) * s.streak;
+  const drawn = s.mode === "pick" ? amountTotal(s.amounts) : drawsFor(s.length, s.streak, s.ending) * s.streak;
+  return drawn && drawn + (closes(s) ? 1 : 0);
 }
 
 /** How many acts a show has: enough to tell a story that long, and never a break in the middle of a run. */
@@ -135,8 +144,8 @@ export function actsFor(rounds: number, blocks: number): number {
 
 /** The same for a show that hasn't been drawn up yet. */
 export function actsOf(s: Settings): number {
-  const blocks = s.mode === "pick" ? Object.values(s.amounts).reduce((sum, n) => sum + Math.ceil((n ?? 0) / s.streak), 0) : drawsFor(s.length, s.streak);
-  return actsFor(roundsOf(s), blocks);
+  const blocks = s.mode === "pick" ? Object.values(s.amounts).reduce((sum, n) => sum + Math.ceil((n ?? 0) / s.streak), 0) : drawsFor(s.length, s.streak, s.ending);
+  return actsFor(roundsOf(s), blocks + (closes(s) ? 1 : 0));
 }
 
 /**
@@ -155,6 +164,8 @@ const ROUND_SECONDS: Record<RoundKind, number> = {
   hot: 75,
   hide: 90,
   gift: 95,
+  // Eight statements for four players.
+  detector: 160,
 };
 /** The opening and the finale. */
 const FRAME_SECONDS = 95;
@@ -179,7 +190,8 @@ export function showMinutes(settings: Settings): number {
   } else {
     // The mix isn't known yet, so this is an average of what is in the hat.
     const each = settings.styles.reduce((sum, k) => sum + ROUND_SECONDS[k], 0) / settings.styles.length;
-    seconds += rounds * each;
+    seconds += (rounds - (closes(settings) ? 1 : 0)) * each;
   }
+  if (closes(settings)) seconds += ROUND_SECONDS.detector;
   return Math.max(1, Math.round((seconds * paceFactor(settings)) / 60));
 }

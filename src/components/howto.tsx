@@ -684,6 +684,52 @@ const STRIPS: Record<GameKey, (param: number) => [Panel, Panel, Panel]> = {
       ),
     },
   ],
+  detector: () => [
+    {
+      caption: <>Take the chair. The TV says something about you, and your phone tells you if it&apos;s true.</>,
+      art: (who) => (
+        <>
+          {who(0, 28, "think", { size: 34 })}
+          <Note x={70} y={34} size={6} turn={3}>
+            You once
+            <br />
+            ate glue.
+          </Note>
+        </>
+      ),
+    },
+    {
+      caption: <>Swear that it&apos;s true, or swear that it&apos;s a lie. Say it out loud. Keep a straight face.</>,
+      art: (who) => (
+        <>
+          {who(0, 30, "deadpan", { size: 36 })}
+          <Say x={71} y={50} size={7.4}>
+            It&apos;s true. I swear.
+          </Say>
+        </>
+      ),
+    },
+    {
+      caption: (
+        <>
+          Everyone else calls it. Right: <V n={P.detector} />. Wrong, and the chair gets the <V n={P.detector} /> instead.
+        </>
+      ),
+      art: (who) => (
+        <>
+          {who(0, 50, "sly", { size: 30 })}
+          {who(1, 17, "point", { size: 23 })}
+          {who(2, 83, "point", { size: 23, flip: true })}
+          <Note x={18} y={68} size={5.8} turn={-4} tone="lie">
+            LIE
+          </Note>
+          <Note x={82} y={68} size={5.8} turn={4} tone="truth">
+            TRUE
+          </Note>
+        </>
+      ),
+    },
+  ],
 };
 
 export function captionsOf(key: GameKey, param = 0): ReactNode[] {

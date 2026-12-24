@@ -83,6 +83,8 @@ const NEEDS_SEQ = new Set<Action["type"]>([
   "gotit",
   "throw",
   "hide",
+  "swear",
+  "call",
   "seek",
   "pitch",
   "take",

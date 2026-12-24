@@ -72,6 +72,9 @@ export function makeWho(players: readonly PublicPlayer[]): (id: PlayerId) => Pub
       doomed: false,
       waiting: false,
       howto: false,
+      wins: 0,
+      champion: false,
+      secrets: 0,
     };
 }
 

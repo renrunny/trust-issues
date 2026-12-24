@@ -83,6 +83,8 @@ function pick(view: ClientView, key: LineKey, turn = view.progress.question): st
 function introLine(view: ClientView, intro: IntroView): string {
   // A short show can save Fib for last, and then it still needs explaining.
   if (intro.final && intro.kind === "fib" && !intro.first) return pick(view, "intro.fib.final");
+  // The new rule is the news. What the game is, everybody knows.
+  if (intro.twist) return pick(view, `twist.${intro.twist}`);
   if (isAgain(intro) && !intro.first) return pick(view, "intro.again");
   if (intro.kind === "dilemma") {
     const sub = intro.sub as "pot" | "unique" | "rob";
@@ -104,6 +106,7 @@ export interface Landings {
   drumRoll: number;
   boomBill: number;
   hideOpen: number;
+  verdict: number;
 }
 
 function beatLine(view: ClientView, beat: Beat, T: Landings): HostLine | null {
@@ -172,8 +175,23 @@ function beatLine(view: ClientView, beat: Beat, T: Landings): HostLine | null {
       return { text: pick(view, "sortResult"), at: 0.2 };
     case "sortTricky":
       return { text: pick(view, "sortTricky"), at: 0.2 };
+    case "detectorResult": {
+      const line = (key: LineKey, mood: Mood): HostLine => ({ text: pick(view, key, beat.no), at: T.verdict + 0.3, mood, reading: beat.truth ? "truth" : "lie" });
+      const callers = beat.right.length + beat.wrong.length;
+      if (callers && beat.wrong.length * 2 > callers && beat.swore !== null) {
+        return beat.swore === beat.truth ? line("detector.honest", "sad") : line("detector.fooled", "shock");
+      }
+      if (callers > 1 && !beat.wrong.length && beat.swore !== null && beat.swore !== beat.truth) return line("detector.none", "deadpan");
+      return line(beat.truth ? "detector.true" : "detector.lie", beat.truth ? "happy" : "sly");
+    }
+    case "sealed":
+      return { text: pick(view, "sealed"), at: 0.8, mood: "sly" };
     case "scores":
       return { text: pick(view, "scores"), at: 0.2 };
+    case "quote":
+      return { text: pick(view, "quote"), at: 0.2 };
+    case "bonds":
+      return { text: pick(view, "bonds"), at: 0.2, mood: "sly" };
     case "award":
       return { text: pick(view, "award", view.beats.filter((b) => b.t === "award").length), at: 0.1 };
     case "prophecyVotes":
@@ -208,7 +226,7 @@ export function lineFor(view: ClientView, landings: Landings): HostLine | null {
       return { text: aliasLine("leads", MEMBERS[leaders[0].avatar % MEMBERS.length].name), at: 0.8, mood: "point" };
     }
     case "done":
-      return { text: pick(view, "done"), at: 1, mood: "wave" };
+      return { text: pick(view, view.players.some((p) => p.champion && p.wins > 1) ? "done.again" : "done"), at: 1, mood: "wave" };
     case "play": {
       const r = view.round;
       if (!r) return null;
@@ -242,6 +260,13 @@ export function lineFor(view: ClientView, landings: Landings): HostLine | null {
           return { text: pick(view, r.step === "hide" ? "hide.hide" : "hide.seek"), at: 0.4, mood: "sly" };
         case "gift":
           return { text: pick(view, r.step === "pitch" ? "gift.pitch" : "gift.take"), at: 0.4, mood: "sly" };
+        case "detector": {
+          const player = view.players.find((p) => p.id === r.who);
+          if (r.dark && !r.beats.some((b) => b.t === "detectorResult" && !b.totals)) return { text: pick(view, "detector.dark"), at: 0.4, mood: "sly" };
+          const again = r.of > r.participants.length && r.no > r.of / 2;
+          if (again || !player) return { text: pick(view, "detector.again", r.no), at: 0.4, mood: "point" };
+          return { text: aliasLine("chair", MEMBERS[player.avatar % MEMBERS.length].name), at: 0.4, mood: "point" };
+        }
       }
     }
   }
@@ -253,8 +278,13 @@ export function hurryLine(view: ClientView): HostLine {
   return { text: pick(view, "hurry", view.seq), at: 0, mood: "shock" };
 }
 
+/** Said when the clock is cut short, because everybody but one is done. */
+export function waitingLine(view: ClientView): HostLine {
+  return { text: pick(view, "waiting", view.seq), at: 0, mood: "deadpan" };
+}
+
 export function welcomeLine(view: ClientView): HostLine {
-  return { text: pick(view, "welcome"), at: 0.2, mood: "wave" };
+  return { text: pick(view, view.season ? `welcome.${view.season}` : "welcome"), at: 0.2, mood: "wave" };
 }
 
 export function joinLine(avatar: number): HostLine {
@@ -263,6 +293,6 @@ export function joinLine(avatar: number): HostLine {
 
 /** Every line in the script, for the recorder. */
 export function scriptedLines(): string[] {
-  const casts = (["doomed", "leads", "odd", "author", "rat", "wins"] as const).flatMap((key) => MEMBERS.map((m) => aliasLine(key, m.name)));
+  const casts = (["doomed", "leads", "odd", "author", "rat", "wins", "chair"] as const).flatMap((key) => MEMBERS.map((m) => aliasLine(key, m.name)));
   return [...Object.values(script.lines).flat(), ...Object.values(script.kids).flat(), ...script.cast.join, ...casts];
 }

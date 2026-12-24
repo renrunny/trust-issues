@@ -99,12 +99,20 @@ export function beatSeconds(beat: Beat): number {
       return clamp(4.5 + beat.gifts.length * 1.1, 7, 14);
     case "giftBest":
       return clamp(5 + reading(beat.name, beat.pitch), 7, 10);
+    case "detectorResult":
+      return clamp(4.5 + reading(beat.really), 6.5, 11);
+    case "sealed":
+      return 7;
     case "scores":
       return 7;
     case "doomed":
       return beat.doomed.length ? 8 : 5;
     case "howto":
       return 13;
+    case "quote":
+      return clamp(5 + reading(beat.prompt, beat.text), 8, 15);
+    case "bonds":
+      return clamp(3.5 + beat.lines.length * 2.2, 5.5, 11);
     case "award":
       return 7;
     case "prophecyVotes":
@@ -191,6 +199,8 @@ function baseSeconds(view: ClientView): number | null {
           return r.step === "hide" ? TIMERS.hide : TIMERS.seek;
         case "gift":
           return r.step === "pitch" ? TIMERS.pitch : TIMERS.take;
+        case "detector":
+          return TIMERS.call;
       }
     }
   }

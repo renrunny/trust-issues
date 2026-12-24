@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AVATAR_COUNT, HIDE, JOKE_MAX, LIE_MAX, MEMO_MAX, NAME_MAX, PICK_MAX, PITCH_MAX, SORT_COUNT, STREAK_MAX } from "@/game/constants";
+import { AVATAR_COUNT, CHEERS, HIDE, JOKE_MAX, LIE_MAX, MEMO_MAX, NAME_MAX, PICK_MAX, PITCH_MAX, SORT_COUNT, STREAK_MAX } from "@/game/constants";
 import { ALL_STYLES } from "@/game/pacing";
 
 const seq = z.number().int().min(0).max(1_000_000);
@@ -7,7 +7,7 @@ const pid = z.string().regex(/^p\d{1,4}$/);
 const avatar = z.number().int().min(0).max(AVATAR_COUNT - 1);
 const spot = z.number().int().min(0).max(HIDE.spots.length - 1);
 const style = z.enum(ALL_STYLES as [string, ...string[]]);
-const howtoKey = z.enum(["show", "fib", "read", "trust", "dilemma:pot", "dilemma:unique", "dilemma:rob", "memo", "face", "doors", "sort", "hot", "hide", "gift"]);
+const howtoKey = z.enum(["show", "fib", "read", "trust", "dilemma:pot", "dilemma:unique", "dilemma:rob", "memo", "face", "doors", "sort", "hot", "hide", "gift", "detector"]);
 
 /** Everything a client may send as an action. Anything else is rejected before it reaches the rules engine. */
 export const ActionSchema = z.discriminatedUnion("type", [
@@ -24,6 +24,9 @@ export const ActionSchema = z.discriminatedUnion("type", [
         prophecy: z.boolean().optional(),
         auto: z.boolean().optional(),
         howto: z.boolean().optional(),
+        ending: z.enum(["detector", "last"]).optional(),
+        twists: z.boolean().optional(),
+        festive: z.boolean().optional(),
         styles: z.array(style).max(ALL_STYLES.length).optional(),
       })
       .strict(),
@@ -52,7 +55,7 @@ export const ActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("trust"), seq, target: pid }),
   z.object({ type: z.literal("answer"), seq, choice: z.number().int().min(0).max(9) }),
   z.object({ type: z.literal("dilemma"), seq, choice: z.string().min(1).max(8) }),
-  z.object({ type: z.literal("borrow"), seq }),
+  z.object({ type: z.literal("borrow"), seq, choice: z.number().int().min(0).max(9).optional() }),
   z.object({ type: z.literal("memo"), seq, text: z.string().min(1).max(MEMO_MAX * 4) }),
   z.object({ type: z.literal("memoVote"), seq, target: pid }),
   z.object({ type: z.literal("joke"), seq, text: z.string().min(1).max(JOKE_MAX * 4) }),
@@ -65,6 +68,10 @@ export const ActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("seek"), seq, spot }),
   z.object({ type: z.literal("pitch"), seq, text: z.string().min(1).max(PITCH_MAX * 4) }),
   z.object({ type: z.literal("take"), seq, target: pid }),
+  z.object({ type: z.literal("swear"), seq, truth: z.boolean() }),
+  z.object({ type: z.literal("call"), seq, truth: z.boolean() }),
+  z.object({ type: z.literal("cheer"), e: z.number().int().min(0).max(CHEERS.length - 1) }),
+  z.object({ type: z.literal("secret"), id: z.string().min(1).max(64), value: z.number().int().min(0).max(999) }),
 ]);
 
 export const JoinSchema = z.object({ name: z.string().min(1).max(NAME_MAX * 4), avatar: avatar.optional() });

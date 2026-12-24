@@ -41,13 +41,17 @@
     "odd": "{alias}! It was {alias} all along.",
     "author": "{alias}! [laughs] Of course it was.",
     "rat": "{alias}. [deadpan] You absolute rat.",
-    "wins": "[excited] {alias}! {alias} wins it all!"
+    "wins": "[excited] {alias}! {alias} wins it all!",
+    "chair": "{alias}. Into the chair, please."
   },
 
   "lines": {
     "welcome": [
       "Good evening. I'm Polly Graph. I detect lies for a living, and tonight I'm expecting overtime."
     ],
+    "welcome.christmas": ["Good evening, and merry Christmas. I'm Polly Graph. I know who's been naughty. [deadpan] It's everyone."],
+    "welcome.new-year": ["Happy New Year, or near enough. I'm Polly Graph. [mischievously] Let's start it with some lies."],
+    "welcome.halloween": ["Good evening, little monsters. I'm Polly Graph. [whispers] Nothing here is as scary as your honest opinions."],
     "prophecy": [
       "Before we begin, a prophecy. Which of these poor souls is going to finish last?",
       "First, the prophecy. Pick the person you believe in the least. [mischievously] Be honest, for once."
@@ -124,6 +128,17 @@
     ],
     "intro.gift": ["Presents! [deadpan] Lower your expectations.", "White Lie Elephant. It's the thought that counts. [whispers] The thought was greed."],
 
+    "intro.detector.first": [
+      "And finally, me. The Lie Detector. One by one, you take the chair, and I say something about you. Swear that it's true, or swear that it's a lie. Everybody else decides if they believe your face."
+    ],
+    "intro.detector": ["The Lie Detector. You know the chair. [mischievously] The chair knows you.", "Time for the chair. Bring your best face. We'll be reading it."],
+    "twist.golden": ["This one's a Golden Round. Everything in it counts double."],
+    "twist.underdog": ["Be nice to whoever's last. They earn double this time. [whispers] I know. It's terribly kind of me."],
+    "twist.noself": ["New rule. You can't bet on yourself. [deadpan] I know. It hurts."],
+    "twist.three": ["New rule. Three words each. [deadpan] Not. One. More."],
+    "twist.vault": ["The vault is nervous tonight. Twice the loot. And an alarm with a very short temper."],
+    "twist.fuses": ["Three parcels this time. [mischievously] And somebody has trimmed the fuses."],
+    "twist.swap": ["New rule. Halfway through, the piles swap sides. [deadpan] Do keep up."],
     "intro.again": [
       "Same again. You know how it works now.",
       "And another one. [mischievously] No excuses this time.",
@@ -196,7 +211,23 @@
     "podium.3": ["In third place. So close. And yet."],
     "podium.2": ["Second place. The best of the losers."],
     "winner.many": ["[excited] It's a tie! You'll have to share. [deadpan] Good luck with that."],
-    "done": ["That's the show. Trust no one. Get home safe."]
+    "done": ["That's the show. Trust no one. Get home safe."],
+    "detector.again": ["Back in the chair. And now it counts double.", "Your turn again. [whispers] They know your face by now.", "The chair's still warm. In you get."],
+    "detector.dark": ["Lights off, please. [whispers] From here on, nobody gets to see the scores."],
+    "detector.fooled": ["[laughs] A lie, right to your faces. And you bought it.", "Beautifully done. [deadpan] I'd never lend them money."],
+    "detector.honest": ["They told you the truth. [sighs] You simply couldn't take it.", "Honest! And nobody believed a word. That says a lot."],
+    "detector.none": ["Nobody fell for that. [deadpan] Get a better face.", "You all saw straight through them. So did I."],
+    "detector.true": ["That one's true. [whispers] I had to check twice.", "True. My needle didn't move."],
+    "detector.lie": ["That's a lie. My needle nearly came off.", "Not a word of truth in it."],
+    "sealed": ["And that goes straight into the envelope. [whispers] No peeking.", "The scores are in the envelope. [mischievously] I've seen them. You haven't."],
+    "quote": ["Let's start with the line of the night.", "First, tonight's finest work. [deadpan] Such as it was."],
+    "bonds": ["I've been keeping notes. [mischievously] On what you did to each other.", "And now, who did what to whom."],
+    "waiting": [
+      "We're all waiting for somebody. [deadpan] They know who they are.",
+      "One of you is still thinking. [sighs] Bless.",
+      "Everybody's done. Well. Nearly everybody."
+    ],
+    "done.again": ["The same winner. Again. [sighs] Will somebody please stop them?"]
   },
 
   "kids": {

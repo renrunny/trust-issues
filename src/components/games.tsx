@@ -159,6 +159,17 @@ const BADGES: Record<RoundKind | "board", ReactNode> = {
       <path d="M70 60l-6 8 7 3-4 9" fill="none" {...line} strokeWidth={3} />
     </>
   ),
+  // A lie detector, having a moment.
+  detector: (
+    <>
+      <path d="M10 40h80v44c0 4-3 7-7 7H17c-4 0-7-3-7-7z" fill={CORAL} {...line} />
+      <path d="M20 8h60v46H20z" fill={PAPER} {...line} />
+      <path d="M26 34h10l5-14 8 26 8-34 7 30 3-8h7" fill="none" {...line} stroke="#e0314f" strokeWidth={4} />
+      <path d="M10 52h80v12H10z" fill={GOLD} {...line} />
+      <circle cx="28" cy="78" r="6" fill={MINT} {...line} strokeWidth={3.5} />
+      <path d="M46 78h32" {...line} strokeWidth={5} />
+    </>
+  ),
   board: (
     <>
       <path d="M10 88V56h26v32z" fill={SKY} {...line} />
@@ -189,6 +200,7 @@ export const GAMES: Record<RoundKind, GameInfo> = {
   hot: { name: "Hot Goods", line: "It pays while you hold it. Until it goes bang.", tone: "#f2542d" },
   hide: { name: "Hide and Sneak", line: "Pick a hiding place. Then lie about it.", tone: "#2fa38f" },
   gift: { name: "White Lie Elephant", line: "Talk up your junk. Take someone else's.", tone: "#7a6bf0" },
+  detector: { name: "The Lie Detector", line: "Take the chair. Swear it's true. Or that it isn't.", tone: "#ffc531" },
 };
 
 /** A game's badge. Sizes with the font: 1em square. */

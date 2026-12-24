@@ -96,7 +96,8 @@ describe("the recording list", () => {
           const line = lineFor(view, BEAT_TIMING);
           if (line) heard.add(line.text);
           const run = view.intro?.run;
-          if (run && run.no > 1 && !view.intro!.first && !view.intro!.final) expect(lines["intro.again"]).toContain(line?.text);
+          if (view.intro?.twist) expect(lines[`twist.${view.intro.twist}`]).toContain(line?.text);
+          else if (run && run.no > 1 && !view.intro!.first && !view.intro!.final) expect(lines["intro.again"]).toContain(line?.text);
           if (sim.state.stage === "play" && sim.state.round?.step !== "reveal") sim.answerAll();
           else sim.next();
         }
@@ -109,7 +110,7 @@ describe("the recording list", () => {
   });
 
   it("doesn't promise that points go up in a show where they don't", () => {
-    const sim = new Sim(4, { settings: { mode: "pick", amounts: { fib: 2, hot: 2 }, prophecy: false } });
+    const sim = new Sim(4, { settings: { mode: "pick", amounts: { fib: 2, hot: 1 }, prophecy: false } });
     sim.start();
     const heard: Array<string | undefined> = [];
     while (sim.state.stage === "opening") {

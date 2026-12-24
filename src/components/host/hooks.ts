@@ -234,6 +234,8 @@ export const BEAT_TIMING = {
   giftFirst: 1.1,
   /** Boxes open one after another. */
   giftEach: 0.9,
+  /** The needle settles, and the statement turns out to be one thing or the other. */
+  verdict: 1.6,
 } as const;
 
 interface Snapshot {

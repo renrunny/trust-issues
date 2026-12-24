@@ -319,6 +319,27 @@ const SETS: Record<SetName, ReactNode> = {
       <path className="s3" d="M1214 500v88M1102 400v70M1102 400c-24-24-36-8-24 0M1102 400c24-24 36-8 24 0" fill="none" />
     </>
   ),
+  // The interview room. That's a mirror. Honest.
+  detector: (
+    <>
+      <path className="s1" d="M-10 470h1300v118H-10z" />
+      <path className="s2" d="M-10 462h1300v14H-10z" />
+      {[...Array(9)].map((_, i) => (
+        <path key={i} className="s4" d={`M${i * 160} -10v472`} fill="none" />
+      ))}
+      <path className="s2" d="M62 96h296v190H62z" />
+      <path className="s0" d="M78 112h264v158H78z" />
+      <path className="s3" d="M110 270c0-46 60-46 60 0zM214 270c0-58 72-58 72 0z" />
+      <path className="s4" d="M96 250L230 112h40L110 270zM250 270l92-96v40l-54 56z" />
+      <path className="s2" d="M930 104h270v150H930z" />
+      <path className="s0" d="M944 118h242v122H944z" />
+      <path className="s3" d="M952 186h50l14-34 20 62 20-84 18 72 12-24h92" fill="none" style={{ strokeWidth: 6 }} />
+      <path className="set-glow s5" d="M640 60L330 588h620z" />
+      <path className="s3" d="M640 -10v36" fill="none" />
+      <path className="s2" d="M592 64c0-54 96-54 96 0z" />
+      <path className="s2" d="M1080 588V466h96v122M1068 466h120v-16h-120zM1084 450V356h88v94" />
+    </>
+  ),
 };
 
 /** Behind everything. Fades over when the game changes; the curtain usually hides the join. */

@@ -8,7 +8,7 @@
  */
 
 import { DOORS, HIDE, HOT, POINTS } from "./constants";
-import type { Deltas, DilemmaKind, FaceOption, FibOption, GiftQ, PlayerId, PlayerStats, SortItem, StatAdds } from "./types";
+import type { Deltas, DilemmaKind, FaceOption, FibOption, GiftQ, PlayerId, PlayerStats, SortItem, StatAdds, TwistId } from "./types";
 
 export interface Outcome {
   deltas: Deltas;
@@ -228,8 +228,10 @@ export function scoreTrust(input: {
   answers: Readonly<Record<PlayerId, number>>;
   correct: number;
   nameOf: (id: PlayerId) => string;
+  /** A round in which nobody can bet on their own brain. Without a bet you just answer. */
+  noSelf?: boolean;
 }): Outcome {
-  const { mult, participants, trusts, answers, correct, nameOf } = input;
+  const { mult, participants, trusts, answers, correct, nameOf, noSelf } = input;
   const out = emptyOutcome(participants);
   const right = (p: PlayerId) => answers[p] === correct;
 
@@ -241,6 +243,7 @@ export function scoreTrust(input: {
     // No pick means you bet on yourself.
     const bet = participants.includes(trusts[p]) ? trusts[p] : p;
     if (bet === p) {
+      if (noSelf) continue;
       bump(out, p, "selfTrust");
       if (right(p)) award(out, p, "Backed yourself", POINTS.trustPaid * mult);
     } else {
@@ -503,9 +506,10 @@ export function scoreFace(input: {
 /* ------------------------------------------------------------------ */
 
 /** Chance of the alarm at a door, in whole percent, if `stay` people of an original `crew` go for it. */
-export function doorRisk(door: number, stay: number, crew: number): number {
+export function doorRisk(door: number, stay: number, crew: number, twist?: TwistId): number {
   if (stay <= 0) return 0;
-  return Math.round(Math.max(DOORS.solo[door], (DOORS.crowd[door] * stay) / Math.max(1, crew)));
+  const jumpy = twist === "vault" ? DOORS.jumpy : 1;
+  return Math.min(95, Math.round(jumpy * Math.max(DOORS.solo[door], (DOORS.crowd[door] * stay) / Math.max(1, crew))));
 }
 
 /** Turns what people carried out into points. Those caught by the alarm carry nothing. */
@@ -678,4 +682,63 @@ export function scoreGift(input: {
     }
   }
   return { ...out, takers };
+}
+
+/* ------------------------------------------------------------------ */
+/* The Lie Detector                                                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * One statement. Every call is worth the same: to whoever made it if they are
+ * right, and to the person in the chair if they are wrong. Someone who sat
+ * there and swore to nothing has fooled nobody, and isn't paid.
+ */
+export function judge(input: {
+  /** Everyone still in the room. */
+  participants: readonly PlayerId[];
+  chair: PlayerId;
+  truth: boolean;
+  swore: boolean | null;
+  calls: Readonly<Record<PlayerId, boolean>>;
+  weight: number;
+}): { right: PlayerId[]; wrong: PlayerId[]; earned: Record<PlayerId, number> } {
+  const { participants, chair, truth, swore, calls, weight } = input;
+  const callers = participants.filter((p) => p !== chair && calls[p] !== undefined);
+  const right = callers.filter((p) => calls[p] === truth);
+  const wrong = callers.filter((p) => calls[p] !== truth);
+  const each = POINTS.detector * weight;
+  const earned: Record<PlayerId, number> = {};
+  for (const p of right) earned[p] = each;
+  if (swore !== null && participants.includes(chair) && wrong.length) earned[chair] = each * wrong.length;
+  return { right, wrong, earned };
+}
+
+/** The whole interrogation, added up. */
+export function scoreDetector(input: {
+  mult: number;
+  participants: readonly PlayerId[];
+  /** Before the multiplier. */
+  banked: Readonly<Record<PlayerId, number>>;
+  hits: Readonly<Record<PlayerId, number>>;
+  fooled: Readonly<Record<PlayerId, number>>;
+}): Outcome {
+  const { mult, participants, banked, hits, fooled } = input;
+  const out = emptyOutcome(participants);
+  for (const p of participants) {
+    const [h, f] = [hits[p] ?? 0, fooled[p] ?? 0];
+    if (banked[p]) award(out, p, [h ? `Called ${h} right` : "", f ? `fooled ${f} from the chair` : ""].filter(Boolean).join(", "), banked[p] * mult);
+    if (h) bump(out, p, "calls", h);
+    if (f) bump(out, p, "fooled", f);
+  }
+  return out;
+}
+
+/** Doubles what the underdogs made this round. Nothing doubled is still nothing. */
+export function payUnderdogs(out: Pick<Outcome, "deltas">, underdogs: readonly PlayerId[]): void {
+  for (const p of underdogs) {
+    const d = out.deltas[p];
+    if (!d || d.total <= 0) continue;
+    d.parts.push({ label: "Underdog bonus", pts: d.total });
+    d.total *= 2;
+  }
 }
