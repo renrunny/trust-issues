@@ -235,7 +235,11 @@ export const BEAT_TIMING = {
   /** Boxes open one after another. */
   giftEach: 0.9,
   /** The needle settles, and the statement turns out to be one thing or the other. */
-  verdict: 1.6,
+  verdict: 2.2,
+  /** Everybody who made a call comes and stands by it. */
+  verdictSides: 2.9,
+  /** The points go where they belong. */
+  verdictPay: 3.7,
 } as const;
 
 interface Snapshot {

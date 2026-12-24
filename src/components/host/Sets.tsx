@@ -19,14 +19,21 @@ type SetName = "theatre" | "finale" | RoundKind;
 
 const SHOW_TONE = "#7a5cff";
 const FINALE_TONE = "#ff4f6d";
+/** The Lie Detector's room is cold, so that the chair is the only warm thing in it. When the scores go out, so does the rest. */
+const ROOM_TONE = "#4d6fd6";
+const ROOM_TONE_DARK = "#232a52";
+
+function toneOf(kind: RoundKind, dark = false): string {
+  return kind !== "detector" ? GAMES[kind].tone : dark ? ROOM_TONE_DARK : ROOM_TONE;
+}
 
 export function setFor(view: ClientView): { name: SetName; tone: string } {
   switch (view.stage) {
     case "intro":
-      if (view.intro && view.intro.kind !== "board") return { name: view.intro.kind, tone: GAMES[view.intro.kind].tone };
+      if (view.intro && view.intro.kind !== "board") return { name: view.intro.kind, tone: toneOf(view.intro.kind) };
       return { name: "theatre", tone: SHOW_TONE };
     case "play":
-      if (view.round) return { name: view.round.kind, tone: GAMES[view.round.kind].tone };
+      if (view.round) return { name: view.round.kind, tone: toneOf(view.round.kind, view.round.kind === "detector" && view.round.dark) };
       return { name: "theatre", tone: SHOW_TONE };
     case "finale":
     case "done":
@@ -322,22 +329,18 @@ const SETS: Record<SetName, ReactNode> = {
   // The interview room. That's a mirror. Honest.
   detector: (
     <>
-      <path className="s1" d="M-10 470h1300v118H-10z" />
-      <path className="s2" d="M-10 462h1300v14H-10z" />
+      <path className="s1" d="M-10 420h1300v168H-10z" />
       {[...Array(9)].map((_, i) => (
-        <path key={i} className="s4" d={`M${i * 160} -10v472`} fill="none" />
+        <path key={i} className="s2" d={`M${i * 160} 440v148`} fill="none" style={{ strokeWidth: 4 }} />
       ))}
-      <path className="s2" d="M62 96h296v190H62z" />
-      <path className="s0" d="M78 112h264v158H78z" />
-      <path className="s3" d="M110 270c0-46 60-46 60 0zM214 270c0-58 72-58 72 0z" />
-      <path className="s4" d="M96 250L230 112h40L110 270zM250 270l92-96v40l-54 56z" />
-      <path className="s2" d="M930 104h270v150H930z" />
-      <path className="s0" d="M944 118h242v122H944z" />
-      <path className="s3" d="M952 186h50l14-34 20 62 20-84 18 72 12-24h92" fill="none" style={{ strokeWidth: 6 }} />
-      <path className="set-glow s5" d="M640 60L330 588h620z" />
-      <path className="s3" d="M640 -10v36" fill="none" />
-      <path className="s2" d="M592 64c0-54 96-54 96 0z" />
-      <path className="s2" d="M1080 588V466h96v122M1068 466h120v-16h-120zM1084 450V356h88v94" />
+      <path className="s2" d="M36 58h1208v356H36z" />
+      <path className="s0" d="M52 74h1176v324H52z" />
+      <path className="s4" d="M150 398L474 74h120L270 398zM330 398L654 74h40L370 398zM900 398l324-324h4v112L1016 398z" />
+      <path
+        className="s1"
+        d="M92 396c0-34 14-46 34-50-24-20-10-58 16-58s40 38 16 58c20 4 34 16 34 50zM214 396c0-26 12-38 30-42-18-18-8-48 14-48s32 30 14 48c18 4 30 16 30 42zM330 396c0-40 16-54 38-60-26-22-12-66 18-66s44 44 18 66c22 6 38 20 38 60zM1012 396c0-36 14-48 34-52-24-20-10-58 16-58s40 38 16 58c20 4 34 16 34 52zM1130 396c0-26 10-36 28-40-18-16-8-46 14-46s32 30 14 46c18 4 28 14 28 40z"
+      />
+      <path className="s2" d="M20 404h1240v18H20z" />
     </>
   ),
 };

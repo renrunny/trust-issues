@@ -8,8 +8,9 @@
 import { EXTEND_SECONDS } from "@/game/constants";
 import { isInputStep } from "@/game/pacing";
 import type { ClientView, PublicPlayer } from "@/game/types";
-import { Avatar, cx, fmt, Logo } from "@/components/ui";
+import { Avatar, cx, Logo } from "@/components/ui";
 import { DoomMark, useClock, useTv } from "./bits";
+import { RunningScore } from "./Detector";
 import { Bubble, PollyNow, useSpeech } from "./host-voice";
 import { currentBeat, finishedIds, nextAllowed } from "./hooks";
 
@@ -105,7 +106,9 @@ function Chip({ p, done, size }: { p: PublicPlayer; done: boolean; size: number 
           {p.name}
         </span>
         <span className="flex items-center gap-[0.35em] whitespace-nowrap">
-          <span className={cx("font-display tabular font-extrabold", away ? "text-mute" : "text-gold")}>{fmt(p.score)}</span>
+          <span className={cx("font-display tabular font-extrabold", away ? "text-mute" : "text-gold")}>
+            <RunningScore p={p} />
+          </span>
           {p.doomed && <DoomMark />}
           {p.remote && (
             <span role="img" aria-label="holds the remote" title="Holds the remote">
