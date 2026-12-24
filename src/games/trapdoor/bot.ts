@@ -16,6 +16,8 @@ const LIES_IN_NEED = 0.8;
 const HOW_MANY = [0, 0.55, 0.3, 0.15];
 /** Roughly how many of the cards that others put down earlier in the round were real. */
 const USUALLY_REAL = 0.7;
+/** How slowly it makes up its mind about somebody: this many calls count as much as its first impression. */
+const UNDECIDED = 3;
 /** What it hurts, in points, when somebody else gets theirs: a share of it, because there are others at the table. */
 const THEIRS = 100;
 /** How much surer it wants to be: always a little, and more while it has real cards to play instead. */
@@ -33,10 +35,19 @@ export function chanceOf(want: number, held: number, good: number, hidden: numbe
   return 1 - fewer / choose(hidden, held);
 }
 
+/**
+ * How much more (up to 1.2) or less than most people this player lies, going by
+ * the cards of theirs that were turned over. Nobody wants to be called a liar
+ * all evening by a computer that never learns.
+ */
+function habit({ called, caught }: { called: number; caught: number }): number {
+  return Math.min(1.2, (2 * caught + UNDECIDED) / (called + UNDECIDED));
+}
+
 /** How likely the play on the table is a lie, 0 to 1. A good guess, not a proof. */
 export function suspicion(view: View, mine: Mine): number {
   const top = view.top!;
-  const { cards, down } = view.seats[top.who];
+  const { cards, down, tally } = view.seats[top.who];
   // What the others put down, and what I hold, can't be in this player's hand.
   const others = view.claimed - down - mine.down.length;
   const hidden = view.packSize - mine.hand.length - mine.down.length - others;
@@ -44,8 +55,9 @@ export function suspicion(view: View, mine: Mine): number {
   // They were dealt all their cards at once, so what they said before counts against what they say now.
   const before = Math.round((down - top.count) * USUALLY_REAL);
   const able = chanceOf(before + top.count, cards + down, good, hidden) / Math.max(chanceOf(before, cards + down, good, hidden), 0.01);
-  const honest = able * (1 - LIES_FOR_FUN);
-  const lying = (1 - able) * LIES_IN_NEED + able * LIES_FOR_FUN;
+  const lies = habit(tally);
+  const honest = able * (1 - LIES_FOR_FUN * lies);
+  const lying = (1 - able) * LIES_IN_NEED * lies + able * LIES_FOR_FUN * lies;
   return lying / (honest + lying);
 }
 
@@ -61,6 +73,8 @@ function wantsToCall(view: View, mine: Mine, me: string, rng: Rng): boolean {
   if (mine.lastCardsGetCalled && mine.hand.length === 1 && !mine.real.length) return true;
   // More than there can be: no need to guess.
   if (view.top!.count > mine.elsewhere) return true;
+  // Going out with the truth, and somebody has to call it: 200 points without a risk.
+  if (mine.lastCardsGetCalled && mine.real.length === mine.hand.length) return false;
   // How sure to be so that calling breaks even. It rises as the trapdoor runs out of good boards.
   const wrong = THEIRS + stepCosts(view, me);
   const even = wrong / (wrong + view.stakes.right);

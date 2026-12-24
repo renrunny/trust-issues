@@ -7,8 +7,8 @@
 
 import { bySuit, cardName, dealAll, pack, rankValue, shuffled, suitOf, SUIT_NAMES, without, type Card } from "@/cards/cards";
 import { follow, ledSuit, nextSeat, winning, type Play } from "@/cards/tricks";
-import { by, idsOf, placesBy, some, tell, turnClock, wins, type News } from "@/games/_shared/play";
-import type { PlayerId, Table } from "@/hub/contract";
+import { by, cap, idsOf, placesBy, some, tell, turnClock, wins, type News } from "@/games/_shared/play";
+import type { OptionValue, PlayerId, Table } from "@/hub/contract";
 
 /** How long everybody looks at the cards they were given. */
 export const PASSED_SECONDS = 5;
@@ -29,6 +29,8 @@ export const PASS_COUNT = 3;
 export const MOON = 26;
 /** Somebody with this many points and nobody else with any is worth keeping an eye on: the queen and three hearts. */
 const CHASE_FROM = 16;
+/** Once round the passing with four players: left, right, across, keep. */
+const FULL_MATCH = 4;
 
 export type Direction = "left" | "right" | "across" | "keep";
 
@@ -47,8 +49,10 @@ export interface State {
   moment: number;
   /** Everybody, in seat order. Left is the next one along. */
   order: PlayerId[];
-  /** The match ends after the hand in which somebody gets here. 1 is a single hand. */
-  limit: number;
+  /** The number of hands in the match. Null when it is points that end it. */
+  lastHand: number | null;
+  /** The match ends after the hand in which somebody gets to this many points. Null when the number of hands is fixed. */
+  limit: number | null;
   /** The jack of diamonds takes ten points off. */
   jack: boolean;
   /** Which hand of the match this is, from 1. */
@@ -184,13 +188,20 @@ export function passFrom(s: Pick<State, "order" | "direction">, id: PlayerId): P
   return s.order.find((other) => passTo(s, other) === id) ?? null;
 }
 
+/** The host chooses a number of hands, or the points that end the match. */
+function matchLength(choice: OptionValue): Pick<State, "lastHand" | "limit"> {
+  if (choice === "four") return { lastHand: FULL_MATCH, limit: null };
+  if (choice === 1) return { lastHand: 1, limit: null };
+  return { lastHand: null, limit: Number(choice) };
+}
+
 export function newMatch(table: Table): State {
   const order = idsOf(table);
   const s: State = {
     phase: "pass",
     moment: 0,
     order,
-    limit: Number(table.options.limit ?? 50),
+    ...matchLength(table.options.limit),
     jack: table.options.jack === true,
     hand: 0,
     direction: "left",
@@ -226,6 +237,7 @@ function deal(s: State, table: Table): State {
   s.broken = false;
   s.last = null;
   s.turn = null;
+  if (s.hand > 1 && s.hand === s.lastHand) tell(s, "This is the last hand. Fewest points at the end of it wins.");
   if (s.direction === "keep") {
     tell(s, "No passing this hand. What you have is what you play.", { sound: "shuffle" });
     s.phase = "passed";
@@ -341,8 +353,8 @@ function finishHand(s: State, skipped: number, table: Table): State {
   s.history.push({ points, moon, skipped });
   if (skipped) tell(s, `Every point is taken, so nobody has to play the last ${skipped === 1 ? "trick" : `${skipped} tricks`}.`);
   if (moon) tell(s, `${by(moon)} shoots the moon! 26 points for everybody else.`, { sound: "big", who: moon });
-  else tell(s, `Hand ${s.hand} is over.`, { sound: "reveal" });
-  if (matchOver(s) && s.limit > 1) tell(s, lastHandLine(s));
+  else tell(s, `${cap(handWords(s))} is over.`, { sound: "reveal" });
+  if (s.limit !== null && matchOver(s)) tell(s, limitLine(s, s.limit));
   s.phase = "score";
   s.turn = null;
   s.moment++;
@@ -350,9 +362,15 @@ function finishHand(s: State, skipped: number, table: Table): State {
   return s;
 }
 
-/** True once somebody has reached the limit. A hand is always worth more than nothing, so a limit of 1 is one hand. */
-export function matchOver(s: Pick<State, "scores" | "limit">): boolean {
-  return Object.values(s.scores).some((n) => n >= s.limit);
+/** Asked after a hand: that was the last one, or somebody has reached the limit in it. */
+export function matchOver({ hand, lastHand, limit, scores }: Pick<State, "hand" | "lastHand" | "limit" | "scores">): boolean {
+  return limit === null ? hand === lastHand : Object.values(scores).some((n) => n >= limit);
+}
+
+/** "hand 2 of 4", "hand 2" when nobody can know how many there will be, and "the hand" when there is only one. */
+export function handWords({ hand, lastHand }: Pick<State, "hand" | "lastHand">): string {
+  if (lastHand === 1) return "the hand";
+  return lastHand ? `hand ${hand} of ${lastHand}` : `hand ${hand}`;
 }
 
 /** "{p2}", "{p2} and {p4}", "{p1}, {p2} and {p4}" */
@@ -362,9 +380,9 @@ function names(ids: readonly PlayerId[]): string {
 }
 
 /** Why there is no other hand: "{p2} has reached 50 points, so that was the last hand." */
-function lastHandLine(s: State): string {
-  const there = s.order.filter((id) => s.scores[id] >= s.limit);
-  return `${names(there)} ${there.length === 1 ? "has" : "have"} reached ${s.limit} points, so that was the last hand.`;
+function limitLine(s: State, limit: number): string {
+  const there = s.order.filter((id) => s.scores[id] >= limit);
+  return `${names(there)} ${there.length === 1 ? "has" : "have"} reached ${limit} points, so that was the last hand.`;
 }
 
 /** The points have been read: another hand, or the end. */

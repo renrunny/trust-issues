@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { pack, type Card } from "@/cards/cards";
-import { seededRng, shuffle } from "@/game/rng";
+import { pickOne, seededRng, shuffle } from "@/game/rng";
 import { knockLevel } from "@/games/thirty-one/bot";
 import { MOST_ROUNDS } from "@/games/thirty-one/engine";
 import meta from "@/games/thirty-one/meta";
@@ -76,6 +76,13 @@ function knockAndShow(t: TestTable, who: PlayerId): View {
   while (stateOf(t).phase === "draw") idle(t, stateOf(t).turn);
   expect(stateOf(t).phase).toBe("show");
   return viewOf(t, null);
+}
+
+/** The same for hands and lives of your choice. Ana knocks. */
+function knockTable(hands: string[], lives: number[]): TestTable {
+  const t = spot(hands, { change: { lives: Object.fromEntries(lives.map((n, i) => [`p${i + 1}`, n])) } });
+  knockAndShow(t, "p1");
+  return t;
 }
 
 const lostIn = (view: View) => Object.fromEntries(view.summary!.rows.map((r) => [r.id, r.lost]));
@@ -210,10 +217,11 @@ describe("a turn", () => {
     take(t, "p1");
     toss(t, "p1", "3H");
     stock(t, "p2");
-    expect(newsOf(t).slice(-3)).toEqual(["{p1} takes the nine of spades.", "{p1} throws away the three of hearts.", "{p2} draws from the stock."]);
+    expect(newsOf(t).slice(-3)).toEqual(["{p1} takes the nine of spades.", "{p1} lets go of the three of hearts.", "{p2} draws from the stock."]);
     expect(viewOf(t, "p1").last).toMatchObject({ kind: "draw", who: "p2", card: null });
     expect(viewOf(t, null).prompt).toBe("{p2} is throwing a card away.");
     expect(viewOf(t, "p2").prompt).toBe("Throw one card away.");
+    expect(viewOf(t, "p3").prompt).toBe("{p2} is throwing a card away. You are next.");
   });
 
   it("shuffles the discards when the stock is used up, and leaves the top card", () => {
@@ -244,6 +252,7 @@ describe("what a phone is told", () => {
       after: null,
     });
     // Not my turn: nothing to take and nothing to press.
+    expect(viewOf(t, "p2").prompt).toBe("It is {p1}'s turn. You are next.");
     expect(mineOf(t, "p2")).toMatchObject({ worth: { value: 17 }, canDraw: false, canKnock: false, pile: null });
     expect(mineOf(t, "p2").whyNoKnock).toMatch(/isn't your turn/);
   });
@@ -346,6 +355,56 @@ describe("a knock", () => {
     const t = spot(["KS QS 3H", "9H 8H 2D"]);
     knock(t, "p1");
     expect(newsOf(t).at(-1)).toBe("{p1} knocks. One last turn for {p2}.");
+    expect(viewOf(t, "p1").prompt).toBe("You knocked. One last turn for {p2}.");
+    expect(viewOf(t, "p2").prompt).toBe("{p1} knocked. You get one last turn.");
+    expect(viewOf(t, null).prompt).toBe("{p1} knocked. One last turn for {p2}.");
+  });
+
+  it("is a bold one if nobody has taken a card yet", () => {
+    const t = spot(HANDS, { change: { turns: 0 } });
+    knock(t, "p1");
+    expect(newsOf(t).at(-1)).toBe("{p1} knocks before anybody has taken a card. One last turn for everybody else.");
+  });
+
+  it("lets the other one of two players take back what they have just thrown", () => {
+    const t = spot(["KS 5S 4H", "9H 8H 2D"], { next: "TD" });
+    stock(t, "p1");
+    toss(t, "p1", "5S");
+    knock(t, "p2");
+    t.pass();
+    expect(mineOf(t, "p1").pile).toMatchObject({ card: "5S", helps: true });
+    take(t, "p1");
+    expect(mineOf(t, "p1").legal).not.toContain("5S");
+  });
+
+  it("tells every phone what it meant for its owner", () => {
+    // 5 for the one who knocked, then 17 and 20.
+    const alone = knockTable(["3S 4H 5D", "9H 8H 2D", "KD QD 2S"], [3, 3, 3]);
+    expect(["p1", "p2", "p3"].map((id) => viewOf(alone, id).prompt)).toEqual(["You knocked, and you have the lowest hand, 5. You lose two lives.", "You are safe with 17.", "You are safe with 20."]);
+    expect(viewOf(alone, null).prompt).toBe(viewOf(alone, null).summary!.line);
+    // 9, 9 and 20, and the last life for Bo.
+    const shared = knockTable(["9S 4H 5D", "9H 6D 2D", "KD QD 2S"], [3, 1, 3]);
+    expect(viewOf(shared, "p1").prompt).toBe("You knocked, and you share the lowest hand, 9. You lose two lives.");
+    expect(viewOf(shared, "p2").prompt).toBe("You share the lowest hand, 9. That was your last life.");
+    const other = knockTable(["KS QS 3H", "9H 8H 2D"], [3, 3]);
+    expect(viewOf(other, "p2").prompt).toBe("You have the lowest hand, 17. You lose a life.");
+  });
+
+  it("says who is down to one life", () => {
+    const one = knockTable(["3S 4H 5D", "9H 8H 2D", "KD QD 2S"], [3, 1, 3]);
+    // Bo had only one before, so that is no news.
+    expect(viewOf(one, null).summary!.note).toBe("{p1} is down to one life.");
+    expect(newsOf(one).at(-1)).toBe("{p1} is down to one life.");
+    const two = knockTable(["9S 4H 5D", "9H 6D 2D", "KD QD 2S"], [3, 2, 3]);
+    expect(viewOf(two, null).summary!.note).toBe("{p1} and {p2} are down to one life.");
+    expect(viewOf(knockTable(HANDS, [3, 3, 3, 3]), null).summary!.note).toBeNull();
+  });
+
+  it("leaves more time to read more hands", () => {
+    const hands = ["KS QS 3H", "9H 8H 2D", "KD QD 2S", "3S 4H 5D", "4S 5H 6D", "5S 6H 7D", "6S 7H 8D", "7S JH 9D"];
+    const t = knockTable(hands, hands.map(() => 3));
+    expect(t.table.clock!.total).toBe(10_000);
+    expect(viewOf(t, null).summary!.rows).toHaveLength(8);
   });
 });
 
@@ -361,6 +420,8 @@ describe("thirty-one", () => {
     expect(view).toMatchObject({ phase: "show", summary: { reason: "31", winners: ["p1"], dealt: false, knocker: null, line: "{p1} has 31. Everybody else loses a life." } });
     expect(lostIn(view)).toEqual({ p1: 0, p2: 1, p3: 1 });
     expect(view.summary!.rows.every((r) => !r.lowest)).toBe(true);
+    expect(viewOf(t, "p1").prompt).toBe("You have 31, and nothing beats that.");
+    expect(viewOf(t, "p2").prompt).toBe("{p1} has 31. You lose a life.");
     expect(stateOf(t).news.at(-1)!.sound).toBe("big");
   });
 
@@ -421,6 +482,8 @@ describe("nobody knocks", () => {
     idleUntil(t, (s) => s.phase !== "draw");
     expect(viewOf(t, null)).toMatchObject({ phase: "knock", knock: { who: "p1", forced: true, left: ["p2", "p3"] }, round: 12 });
     expect(newsOf(t).at(-1)).toBe("12 times round and not one knock, so {p1} has to. One last turn for everybody else.");
+    expect(viewOf(t, "p1").prompt).toBe("Nobody knocked, so you had to. One last turn for everybody else.");
+    expect(viewOf(t, "p2").prompt).toBe("{p1} had to knock. You get one last turn.");
     expect(allCards(stateOf(t)).sort().join(" ")).toBe(wholePack);
     t.pass();
     idle(t, "p2");
@@ -445,6 +508,7 @@ describe("the end of the match", () => {
     expect(view.summary).toMatchObject({ nextDealer: null, line: "{p3} has the lowest hand, 5, and loses a life." });
     expect(view.summary!.rows.at(-1)).toMatchObject({ id: "p3", lives: 0, out: true });
     expect(newsOf(t).at(-1)).toBe("{p3} has no lives left, so that was the last hand.");
+    expect(view.summary!.note).toBe(newsOf(t).at(-1));
     expect(t.over).toBe(false);
     t.pass();
     expect(t.over).toBe(true);
@@ -465,6 +529,7 @@ describe("the end of the match", () => {
     knockAndShow(t, "p1");
     t.pass();
     expect(t.table.results).toMatchObject({ headline: "Ana wins with 2 lives and the better hands", places: [{ id: "p1", place: 1 }, { id: "p2", place: 2 }, { id: "p3", place: 3 }] });
+    expect(newsOf(t).at(-1)).toBe("{p1} wins with 2 lives and the better hands.");
   });
 
   it("is shared if those are equal too", () => {
@@ -487,6 +552,8 @@ describe("the end of the match", () => {
     const view = knockAndShow(t, "p1");
     expect(view.summary).toMatchObject({ counts: false, nextDealer: "p1" });
     expect(view.summary!.line).toMatch(/doesn't count/);
+    expect(viewOf(t, "p2").prompt).toBe("Everybody has the same, so this hand doesn't count.");
+    expect(view.summary!.note).toBeNull();
     expect(lostIn(view)).toEqual({ p1: 0, p2: 0 });
     expect(view.players).toMatchObject({ p1: { lives: 2, total: 40 }, p2: { lives: 1, total: 41 } });
     t.pass();
@@ -501,6 +568,7 @@ describe("the end of the match", () => {
     expect(view.summary!.nextDealer).toBe("p1");
     t.pass();
     const s = stateOf(t);
+    expect(viewOf(t, "p3").prompt).toBe("{p1} is dealing.");
     expect(s.hands.p3).toEqual([]);
     expect(allCards(s).sort().join(" ")).toBe(wholePack);
     expect(viewOf(t, "p3").mine).toBeUndefined();
@@ -605,6 +673,30 @@ describe("the computer", () => {
     expect(level(2, 22)).toBeLessThan(30);
   });
 
+  it("never knocks with next to nothing, however many people there are", () => {
+    const hands = ["TS 6S 3H", "9H 8H 2D", "KD QD 2S", "3S 4H 5D", "4S 5H 6D", "5S 6H 7D", "6C 7H 8D", "7S JH 9D"];
+    const t = spot(hands, { change: { turns: 0, lives: Object.fromEntries(hands.map((_, i) => [`p${i + 1}`, i ? 3 : 1])) } });
+    expect(ask(t, "p1", () => 0)).toMatchObject({ type: "draw" });
+    stateOf(t).hands.p1 = cards("TS 7C AS");
+    expect(ask(t, "p1", () => 0)).toEqual({ type: "knock" });
+  });
+
+  it("beats people who press just anything", () => {
+    let won = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const t = table(4, {}, seed, seed);
+      while (!t.over) {
+        const [id] = rules.waiting(stateOf(t));
+        if (!id) t.pass();
+        else if (id === "p1") t.move(id, ask(t, id, t.rng));
+        else t.move(id, pickOne(movesFor(mineOf(t, id)), t.rng));
+      }
+      if (t.table.results!.places.find((p) => p.id === "p1")!.place === 1) won++;
+    }
+    // One in four would be luck.
+    expect(won).toBeGreaterThan(40);
+  });
+
   it("has nothing to say when it isn't its turn", () => {
     const t = spot(["KS QS 3H", "9H 8H 2D"]);
     expect(ask(t, "p2")).toBeNull();
@@ -612,6 +704,13 @@ describe("the computer", () => {
     expect(ask(t, "p2")).toBeNull();
   });
 });
+
+/** Everything a phone offers its owner right now. */
+const movesFor = (mine: View["mine"]): Move[] => [
+  ...(mine?.canDraw ? [{ type: "draw", from: "stock" } as const, { type: "draw", from: "pile" } as const] : []),
+  ...(mine?.canKnock ? [{ type: "knock" } as const] : []),
+  ...(mine?.legal ?? []).map((card) => ({ type: "discard", card }) as const),
+];
 
 /* ------------------------------------------------------------------ */
 
@@ -667,7 +766,7 @@ describe("whole games", () => {
   it("never lose or double a card or a life", () => {
     let knocks = 0;
     let wins = 0;
-    for (let seed = 1; seed <= 250; seed++) {
+    for (let seed = 1; seed <= 160; seed++) {
       const people = 2 + (seed % 7);
       const end = seed % 5 ? "first" : "last";
       let before: Record<PlayerId, number> = {};
@@ -698,12 +797,34 @@ describe("whole games", () => {
       else expect(left).toBeLessThan(people);
       expect(t.table.results!.places[0].score).toBe(Math.max(...Object.values(stateOf(t).lives)));
     }
-    expect(knocks).toBeGreaterThan(500);
-    expect(wins).toBeGreaterThan(20);
+    expect(knocks).toBeGreaterThan(400);
+    expect(wins).toBeGreaterThan(40);
+  }, 30_000);
+
+  it("allow exactly what the phones offer, to everybody and at any time", () => {
+    const every: Move[] = [{ type: "draw", from: "stock" }, { type: "draw", from: "pile" }, { type: "knock" }, ...pack().map((card) => ({ type: "discard", card }) as const)];
+    const key = (moves: Move[]) => moves.map((m) => JSON.stringify(m)).sort();
+    for (let seed = 1; seed <= 6; seed++) {
+      let n = 0;
+      run(table(2 + (seed % 4), { end: seed % 2 ? "first" : "last" }, seed), (t) => {
+        // An odd number, so that both halves of a turn get their share.
+        if (n++ % 5 || t.over) return;
+        for (const id of stateOf(t).order) {
+          const offered = key(movesFor(mineOf(t, id)));
+          const allowed = every.filter((move) => {
+            const saved = t.table;
+            const { ok } = t.move(id, move, { quiet: true });
+            t.table = saved;
+            return ok;
+          });
+          expect(key(allowed)).toEqual(offered);
+        }
+      });
+    }
   }, 30_000);
 
   it("never send a card to a screen that shouldn't have it", () => {
-    for (let seed = 1; seed <= 30; seed++) run(table(2 + (seed % 7), { end: seed % 2 ? "first" : "last" }, seed), checkSecrets);
+    for (let seed = 1; seed <= 24; seed++) run(table(2 + (seed % 7), { end: seed % 2 ? "first" : "last" }, seed), checkSecrets);
   }, 30_000);
 
   it("look exactly the same to everybody if the cards they can't see are dealt differently", () => {

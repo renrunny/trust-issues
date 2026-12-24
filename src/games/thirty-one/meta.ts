@@ -7,7 +7,7 @@ const meta: GameMeta = {
   tagline: "Three cards, one suit, and the nerve to knock first.",
   kind: "cards",
   players: { min: 1, max: 8, best: 4, fillTo: 4 },
-  minutes: 7,
+  minutes: 8,
   ages: 8,
   options: [
     {

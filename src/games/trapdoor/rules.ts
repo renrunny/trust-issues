@@ -5,7 +5,7 @@ import { byRank, holds, isJoker, rankName, rankOf, rankValue, type Card, type Ra
 import { by, tell, type News } from "@/games/_shared/play";
 import { defineRules, refuse, type PlayerId, type Refusal, type Table } from "@/hub/contract";
 import { chooseMove } from "./bot";
-import { BOARDS, MOST, POINTS, callLie, claim, nextWithCards, open, passes, putDown, results, smallPack, turnPage, type Call, type Phase, type State } from "./engine";
+import { BOARDS, MOST, POINTS, callLie, claim, isLast, nextWithCards, open, passes, putDown, results, smallPack, turnPage, type Call, type Phase, type State } from "./engine";
 
 export type { Phase, State } from "./engine";
 
@@ -99,6 +99,7 @@ export interface View {
   call: (Call & { claim: string; cards: { card: Card; real: boolean }[]; /** What the winner got for it. */ points: number }) | null;
   /** From "stepping" to the end of the round: the trapdoor. */
   walk: {
+    /** The one who was wrong. They also start the next round. */
     who: PlayerId;
     /** The chance of falling was 1 in this many. */
     odds: number;
@@ -119,11 +120,11 @@ export interface View {
 
 function notNow(s: State, me: PlayerId): string | null {
   if (s.phase === "deal") return "Have a look at your cards first. It starts in a moment.";
-  if (s.phase === "lastcall") return "Everyone else is out of cards, so this call makes itself.";
+  if (s.phase === "lastcall") return "Only one player still has cards, so this call makes itself.";
   if (s.phase === "over") return "That was the last round.";
-  if (s.phase !== "turn") return "Watch the TV. New cards are coming after this.";
+  if (s.phase !== "turn") return isLast(s) ? "Watch the TV. This is how it ends." : "Watch the TV. New cards are coming after this.";
   if (s.turn === me) return null;
-  return s.hands[me]?.length ? "It's not your turn yet." : "You're out of cards. Sit back until the next round.";
+  return s.hands[me]?.length ? "It's not your turn yet." : "You're out of cards. Sit back and watch the others.";
 }
 
 function noCall(s: State, me: PlayerId): string | null {
@@ -162,10 +163,18 @@ function statusOf(s: State): string {
     case "stepping":
       return `${by(s.walk!.who)} steps on the trapdoor. The chance of falling is 1 in ${s.walk!.boards}.`;
     case "landed":
-      return s.walk!.fell ? `${by(s.walk!.who)} fell through.` : `The trapdoor holds. ${by(s.walk!.who)} is safe.`;
+      return aftermath(s);
     default:
       return "That was the last round.";
   }
+}
+
+/** How the walk ended, and what it means for the next one. */
+function aftermath(s: State): string {
+  const { who, fell } = s.walk!;
+  if (fell) return `${by(who)} fell through.${isLast(s) ? "" : " Their trapdoor gets six new boards."}`;
+  if (isLast(s)) return `The trapdoor holds. ${by(who)} is safe.`;
+  return `The trapdoor holds. ${s.boards[who] === 1 ? `Only the rotten board is left for ${by(who)}.` : `Next time it's 1 in ${s.boards[who]} for ${by(who)}.`}`;
 }
 
 function seatInfo(s: State, id: PlayerId): SeatInfo {
@@ -257,7 +266,8 @@ export default defineRules<State, Move, View>({
   timeout(s, table) {
     if (s.phase !== "turn") return turnPage(s, table);
     const me = s.turn!;
-    tell(s, `Time's up. The computer plays this one for ${by(me)}.`, { who: me });
+    // Not "Time's up": without a turn clock it can only have been the host pressing Skip.
+    tell(s, `The computer plays this one for ${by(me)}.`, { who: me });
     const move = chooseMove(viewOf(s, me), table.rng) ?? { type: "play", cards: s.hands[me].slice(0, 1) };
     return act(s, me, move, table) as State;
   },
@@ -267,6 +277,8 @@ export default defineRules<State, Move, View>({
   step: (s) => `${s.phase}:${s.moment}`,
 
   waiting: (s) => (s.phase === "turn" ? [s.turn!] : []),
+
+  scores: (s) => s.scores,
 
   results: (s, seats) => results(s, seats),
 

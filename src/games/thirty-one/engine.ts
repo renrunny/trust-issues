@@ -15,6 +15,8 @@ const DEAL_SECONDS = 2;
 const KNOCK_SECONDS = 1.6;
 /** All hands are up, and the lives are taken. */
 const SHOW_SECONDS = 8;
+/** On top of that for every hand after the fourth, because there is more to read. */
+const SHOW_MORE_SECONDS = 0.5;
 
 export const LIVES = 3;
 const EACH = 3;
@@ -244,16 +246,23 @@ export function draw(s: State, from: "stock" | "pile", table: Table): State {
 export function discard(s: State, card: Card, table: Table): State {
   const who = s.turn;
   const next = afterTurn(s);
+  const took = s.drawn!.from === "pile";
   s.hands[who] = without(s.hands[who], [card]);
   s.seen[who] = s.seen[who].filter((c) => c !== card);
   s.pile.push(card);
   s.drawn = null;
   happen(s, "throw", who, card);
-  tell(s, `${by(who)} throws away ${theCard(card)}.`, { sound: "card", who });
+  tell(s, `${by(who)} ${took ? "lets go of" : "throws away"} ${theCard(card)}.`, { sound: "card", who });
   if (valueOf(s.hands[who]) === THIRTY_ONE) return show(s, [who], table);
   if (s.knock) s.knock.left.shift();
   else s.turns++;
   return next ? ask(s, next, table) : show(s, [], table);
+}
+
+/** Who still has a last turn, in words. */
+export function lastTurns(s: State): string {
+  const { left } = s.knock!;
+  return `One last turn for ${left.length === 1 ? by(left[0]) : "everybody else"}.`;
 }
 
 /** Instead of taking a card. Everybody else gets one more turn. */
@@ -263,8 +272,10 @@ export function knock(s: State, who: PlayerId, table: Table, forced = false): St
   s.knock = { who, forced, left };
   s.phase = "knock";
   happen(s, "knock", who);
-  const rest = left.length === 1 ? `One last turn for ${by(left[0])}.` : "One last turn for everybody else.";
-  tell(s, forced ? `${MOST_ROUNDS} times round and not one knock, so ${by(who)} has to. ${rest}` : `${by(who)} knocks. ${rest}`, { sound: "knock", who });
+  const line = forced
+    ? `${MOST_ROUNDS} times round and not one knock, so ${by(who)} has to.`
+    : `${by(who)} knocks${s.turns === 0 ? " before anybody has taken a card" : ""}.`;
+  tell(s, `${line} ${lastTurns(s)}`, { sound: "knock", who });
   table.timer(KNOCK_SECONDS);
   return s;
 }
@@ -314,9 +325,9 @@ function show(s: State, winners: PlayerId[], table: Table, dealt = false): State
   s.phase = "show";
   happen(s, "show", null);
   tell(s, endingLine(s), { sound: winners.length ? "big" : s.knock && lowest.includes(s.knock.who) ? "bad" : "reveal" });
-  const out = outLine(s);
-  if (out) tell(s, out);
-  table.timer(SHOW_SECONDS);
+  const note = noteLine(s);
+  if (note) tell(s, note);
+  table.timer(SHOW_SECONDS + Math.max(0, players.length - 4) * SHOW_MORE_SECONDS);
   return s;
 }
 
@@ -341,14 +352,26 @@ export function endingLine(s: State): string {
   return `${by(knocker!)} knocked, but shares the lowest hand, ${low}, with ${names(others)}. ${price}`;
 }
 
-/** Who lost their last life in this hand. Null if nobody did. */
-function outLine(s: State): string | null {
+/** What a hand did to the match: who is out, or down to one life. Null if nothing of the kind happened. */
+export function noteLine(s: State): string | null {
   const out = s.order.filter((id) => s.outIn[id] === s.handNo);
-  if (!out.length) return null;
-  const has = out.length === 1 ? "has" : "have";
-  if (s.end === "first") return `${names(out)} ${has} no lives left, so that was the last hand.`;
+  const [has, is] = out.length === 1 ? ["has", "is"] : ["have", "are"];
+  if (out.length && s.end === "first") return `${names(out)} ${has} no lives left, so that was the last hand.`;
   const left = alive(s);
-  return `${names(out)} ${out.length === 1 ? "is" : "are"} out.${left.length === 1 ? ` Only ${by(left[0])} is left.` : ""}`;
+  if (left.length === 1) return `${names(out)} ${is} out. Only ${by(left[0])} is left.`;
+  const thin = left.filter((id) => s.lives[id] === 1 && s.ending!.lost[id]);
+  const lines = [out.length ? `${names(out)} ${is} out.` : "", thin.length ? `${names(thin)} ${thin.length === 1 ? "is" : "are"} down to one life.` : ""];
+  return lines.filter(Boolean).join(" ") || null;
+}
+
+/** How the match ended, without a full stop: "{p1} wins with 2 lives left". */
+export function finalLine(s: State): string {
+  const all = standings(s);
+  const [first, second] = all;
+  const left = some(first.lives, "life", "lives");
+  if (second.place === 1) return `${names(all.filter((x) => x.place === 1).map((x) => x.id))} share the win with ${left} each`;
+  if (second.lives === first.lives) return `${by(first.id)} wins with ${left} and the better hands`;
+  return s.end === "last" ? `${by(first.id)} is the last one left` : `${by(first.id)} wins with ${left} left`;
 }
 
 /** Everybody has had a look. The deal moves on, or the match is over. */
@@ -358,10 +381,8 @@ export function nextHand(s: State, table: Table): State {
     s.handNo++;
     return deal(s, table);
   }
-  const winners = standings(s).filter((x) => x.place === 1);
-  const left = some(winners[0].lives, "life", "lives");
   s.phase = "over";
   s.beat++;
-  tell(s, winners.length === 1 ? `${by(winners[0].id)} wins with ${left} left.` : `${names(winners.map((x) => x.id))} share the win with ${left} each.`, { sound: "win" });
+  tell(s, `${finalLine(s)}.`, { sound: "win" });
   return s;
 }

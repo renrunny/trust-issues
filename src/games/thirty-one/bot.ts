@@ -10,10 +10,10 @@ import type { PlayerId } from "@/hub/contract";
 import type { Move, View } from "./rules";
 import { pointsOf, THIRTY_ONE, throwsFrom, valueOf } from "./worth";
 
-// When to knock was settled by playing thousands of hands against itself. The best level is a point or two
-// higher, but the difference is small, and a table where people dare to knock is a better one to sit at.
+// When to knock was settled by playing thousands of games against itself. Lower, and it loses more often and
+// most hands are over before anybody has had a second turn. Higher makes little difference.
 /** The hand it knocks with in the first round, against one other player. */
-const KNOCK_AT = 21;
+const KNOCK_AT = 23;
 /** Everybody's hands get better, so it wants this much more with every round. */
 const EACH_ROUND = 1.5;
 /** Only the lowest hand pays, so the more people there are, the less it takes. */
@@ -24,6 +24,8 @@ const GOOD_ENOUGH = 27;
 const NOTHING_TO_LOSE = 1;
 /** Its nerves, this much up or down, so that nobody can read a hand from a knock. */
 const MOOD = 2;
+/** With less than this it never knocks. At a full table it might even be right to, but everybody would laugh. */
+const LEAST = 17;
 /** What it gives up to keep a card from the next player, who is seen to be collecting that suit. Per point on the card. */
 const SPITE = 0.1;
 
@@ -32,8 +34,8 @@ export function chooseMove(view: View, me: PlayerId, rng: Rng, mayKnock = true):
   const { mine } = view;
   if (!mine || view.turn !== me) return null;
   if (view.phase === "discard") return { type: "discard", card: chooseThrow(view) };
-  const nerve = (rng() * 2 - 1) * MOOD;
-  if (mayKnock && mine.canKnock && mine.worth.value >= knockLevel(view, me) + nerve) return { type: "knock" };
+  const level = knockLevel(view, me) + (rng() * 2 - 1) * MOOD;
+  if (mayKnock && mine.canKnock && mine.worth.value >= Math.max(LEAST, level)) return { type: "knock" };
   return { type: "draw", from: wantsPile(view) ? "pile" : "stock" };
 }
 

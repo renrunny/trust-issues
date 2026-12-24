@@ -7,11 +7,13 @@
 
 import { cardName, dealAll, holds, pack, shuffled, suitOf, without, SUIT_NAMES, type Card, type Suit } from "@/cards/cards";
 import { follow, fromSeat, ledSuit, nextSeat, winning, type Play } from "@/cards/tricks";
-import { by, cap, firstDealer, idsOf, some, tell, turnClock, type Talk } from "@/games/_shared/play";
+import { by, cap, firstDealer, idsOf, some, tell, turnClock, type Sound, type Talk } from "@/games/_shared/play";
 import type { PlayerId, Table } from "@/hub/contract";
 
 /** The cards go round. */
 const DEAL_SECONDS = 2;
+/** All four bids are in: a look at them before the first card. */
+const READY_SECONDS = 3;
 /** A finished trick stays on the table. */
 const TRICK_SECONDS = 2.2;
 /** Between the cards of the last trick, which play themselves. */
@@ -29,7 +31,7 @@ const NIL_POINTS = 100;
 const BAG_LIMIT = 10;
 const PENALTY = 100;
 /** A side that falls this far has lost the match. */
-const FLOOR = -200;
+export const FLOOR = -200;
 
 /** Seats 0 and 2 are side 0, seats 1 and 3 are side 1. */
 export type Side = 0 | 1;
@@ -70,9 +72,10 @@ export interface SideScore {
 export interface Highlight {
   /**
    * nil: somebody just promised to take nothing. nilBroken: and took a trick after all.
-   * bidMade: a side has the tricks it bid. bidLost: it can't get them any more.
+   * nilMade: and kept it up for all thirteen. bidMade: a side has the tricks it bid.
+   * bidLost: it can't get them any more.
    */
-  kind: "nil" | "nilBroken" | "bidMade" | "bidLost";
+  kind: "nil" | "nilBroken" | "nilMade" | "bidMade" | "bidLost";
   side: Side;
   /** Whose nil it is, or who took the trick. */
   who: PlayerId;
@@ -88,7 +91,7 @@ export interface HandRecord {
 }
 
 export interface State extends Talk {
-  phase: "deal" | "bid" | "play" | "trick" | "last" | "score" | "over";
+  phase: "deal" | "bid" | "ready" | "play" | "trick" | "last" | "score" | "over";
   /** Everybody, in seat order. */
   order: PlayerId[];
   /** Points to play to, or null for a match of one hand. */
@@ -96,7 +99,7 @@ export interface State extends Talk {
   /** The hand being played, from 1. */
   hand: number;
   dealer: PlayerId;
-  /** Whose turn it is while bidding and playing. After a trick: who took it. */
+  /** Whose turn it is while bidding and playing. Before the first trick: who will lead it. After a trick: who took it. */
   turn: PlayerId;
   /** Secret, each to its owner. */
   hands: Record<PlayerId, Card[]>;
@@ -134,6 +137,8 @@ export interface State extends Talk {
 export function sideOf(s: Pick<State, "order">, id: PlayerId): Side {
   return (s.order.indexOf(id) % 2) as Side;
 }
+
+export const otherSide = (side: Side): Side => (side === 0 ? 1 : 0);
 
 /** The two partners of a side, in seat order. */
 export function membersOf(s: Pick<State, "order">, side: Side): [PlayerId, PlayerId] {
@@ -243,26 +248,35 @@ export function bid(s: State, me: PlayerId, tricks: number, table: Table, late =
   s.bids[me] = tricks;
   s.highlight = tricks ? null : { kind: "nil", side: sideOf(s, me), who: me };
   tell(s, bidLine(s, me, tricks, late), { sound: tricks ? "knock" : "big", who: me });
-  if (Object.keys(s.bids).length < s.order.length) {
-    s.turn = nextSeat(s.order, me);
-    turnClock(table);
-    return s;
-  }
-  tell(s, spareLine(bidOf(s, 0) + bidOf(s, 1)));
-  return openTrick(s, nextSeat(s.order, s.dealer), table);
+  s.turn = nextSeat(s.order, me);
+  if (allBid(s)) {
+    // Round the table once, so the turn is back with whoever sits left of the dealer. They lead.
+    s.phase = "ready";
+    table.timer(READY_SECONDS);
+  } else turnClock(table);
+  return s;
 }
 
+const allBid = (s: State): boolean => s.order.every((id) => s.bids[id] !== undefined);
+
 function bidLine(s: State, me: PlayerId, tricks: number, late: boolean): string {
-  const says = late ? `The table bids ${tricks || "nil"} for ${by(me)}` : `${by(me)} bids ${tricks || "nil"}`;
-  const partner = partnerOf(s, me);
+  const says = late ? `The table bids ${tricks} for ${by(me)}` : `${by(me)} bids ${tricks || "nil"}`;
+  if (allBid(s)) return `${says}. ${spareLine(s)}`;
   if (!tricks) return `${says}. Not a single trick, they promise.`;
+  const partner = partnerOf(s, me);
   return s.bids[partner] ? `${says}. With ${by(partner)} that makes ${tricks + s.bids[partner]}.` : says;
 }
 
-function spareLine(total: number): string {
-  if (total > TRICKS) return `${total} tricks bid and only ${TRICKS} to win. Somebody will be sorry.`;
-  if (total === TRICKS) return `${TRICKS} tricks bid and ${TRICKS} to win. Nothing to spare.`;
-  return `${total} of the ${TRICKS} tricks are bid. The rest are going spare.`;
+/** What the four bids come to. */
+function spareLine(s: State): string {
+  const greedy = SIDES.find((side) => bidOf(s, side) > TRICKS);
+  if (greedy !== undefined) return `${pair(s, greedy)} want ${bidOf(s, greedy)} tricks between them, and there are only ${TRICKS}.`;
+  const total = bidOf(s, 0) + bidOf(s, 1);
+  const spare = TRICKS - total;
+  if (spare < 0) return `All told that is ${total} tricks, and there are only ${TRICKS}. Somebody will be sorry.`;
+  if (spare === 0) return `All told that is ${TRICKS} tricks, exactly what there is. Nothing to spare.`;
+  if (spare === TRICKS) return "All told that is no tricks at all. Somebody will have to take them.";
+  return `All told that is ${total} of the ${TRICKS} tricks. The ${spare === 1 ? "last one is" : `other ${spare} are`} going spare.`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -304,14 +318,16 @@ export function play(s: State, me: PlayerId, card: Card, table: Table, late = fa
 
 function playLine(s: State, me: PlayerId, card: Card, late: boolean): string {
   const name = `the ${cardName(card)}`;
-  if (late) return `The table plays ${name} for ${by(me)}`;
   const led = ledSuit(s.trick);
+  const trumps = led !== null && led !== "S" && suitOf(card) === "S";
+  // In the last trick there is nothing left to open them for.
+  const opened = trumps && !s.broken && s.phase !== "last" ? ". Spades are open now." : "";
+  if (late) return `The table plays ${name} for ${by(me)}${opened}`;
   if (!led) return `${by(me)} leads ${name}`;
   if (suitOf(card) === led) return `${by(me)} plays ${name}`;
-  if (suitOf(card) !== "S") return `${by(me)} throws away ${name}`;
-  if (!s.broken) return `${by(me)} trumps with ${name}. Spades are open now.`;
+  if (!trumps) return `${by(me)} throws away ${name}`;
   const ahead = winning([...s.trick, { seat: me, card }], TRUMPS)!.seat === me;
-  return ahead ? `${by(me)} trumps with ${name}` : `${by(me)} throws ${name}, too low to help`;
+  return ahead ? `${by(me)} trumps with ${name}${opened}` : `${by(me)} throws ${name}, too low to help`;
 }
 
 function endTrick(s: State, table: Table): State {
@@ -324,28 +340,35 @@ function endTrick(s: State, table: Table): State {
   return s;
 }
 
-/** Who took it, and what that did to anybody's bid. */
+/**
+ * Who took it, and what that did to anybody's bid. All of it goes into one
+ * line, because a screen only writes out the newest one.
+ */
 function tellTrick(s: State, winner: PlayerId): void {
   const side = sideOf(s, winner);
+  const other = otherSide(side);
   const [bids, took] = [bidOf(s, side), wonBy(s, side)];
-  const takes = `${by(winner)} takes the trick`;
-  if (s.bids[winner] === 0 && s.won[winner] === 1) {
-    s.highlight = { kind: "nilBroken", side, who: winner };
-    tell(s, `${takes}, and there goes the nil`, { sound: "bad", who: winner });
-  } else if (took === bids) {
-    s.highlight = { kind: "bidMade", side, who: winner };
-    tell(s, `${takes}. ${pair(s, side)} have their ${bids}.`, { sound: "good", who: winner });
-  } else if (took > bids) tell(s, `${takes}, and a bag with it`, { who: winner });
-  else tell(s, takes, { who: winner });
-
-  const other = side === 0 ? 1 : 0;
+  const broken = s.bids[winner] === 0 && s.won[winner] === 1;
+  const made = took === bids;
   // Only on the trick that puts it out of reach, not on every one after that.
-  if (bidOf(s, other) - wonBy(s, other) === tricksLeft(s) + 1) {
-    // Bad news for one side is bigger than good news for the other, but a broken nil beats both.
-    if (s.highlight?.kind !== "nilBroken") s.highlight = { kind: "bidLost", side: other, who: winner };
-    tell(s, `${pair(s, other)} can't make their ${bidOf(s, other)} any more`, { sound: "bad" });
-  }
+  const lost = bidOf(s, other) - wonBy(s, other) === tricksLeft(s) + 1;
+  const kept = tricksLeft(s) ? [] : s.order.filter((id) => s.bids[id] === 0 && !s.won[id]);
+
+  const news = [`${by(winner)} takes the trick${broken ? ", and there goes the nil" : took > bids ? ", and a bag with it" : ""}`];
+  if (made) news.push(`${pair(s, side)} have their ${bids}`);
+  if (lost) news.push(`${pair(s, other)} can't make their ${bidOf(s, other)} any more`);
+  for (const id of kept) news.push(`${by(id)} bid nil and kept it`);
+
+  // Nils are the biggest news, and bad news for one side is bigger than good news for the other.
+  if (broken) s.highlight = { kind: "nilBroken", side, who: winner };
+  else if (kept.length) s.highlight = { kind: "nilMade", side: sideOf(s, kept[0]), who: kept[0] };
+  else if (lost) s.highlight = { kind: "bidLost", side: other, who: winner };
+  else if (made) s.highlight = { kind: "bidMade", side, who: winner };
+  const sound = s.highlight ? SOUNDS[s.highlight.kind] : undefined;
+  tell(s, news.length > 1 ? `${news.join(". ")}.` : news[0], { sound, who: winner });
 }
+
+const SOUNDS: Record<Highlight["kind"], Sound> = { nil: "big", nilBroken: "bad", nilMade: "big", bidMade: "good", bidLost: "bad" };
 
 function sweep(s: State, table: Table): State {
   s.gone.push(...s.trick.map((p) => p.card));
@@ -427,11 +450,15 @@ function endHand(s: State, table: Table): State {
   return s;
 }
 
+/** The whole sum in one line, with everything that is in it, so that nobody wonders where the points come from. */
 function sumLine(s: State, side: Side, sum: SideScore): string {
-  const points = `${inWords(sum.total)} ${Math.abs(sum.total) === 1 ? "point" : "points"}`;
-  if (!sum.bid) return `${pair(s, side)} both bid nil: ${points}`;
-  if (!sum.made) return `${pair(s, side)} bid ${sum.bid} and won ${sum.won}: ${points}`;
-  return `${pair(s, side)} make their ${sum.bid}${sum.extra ? ` with ${some(sum.extra, "bag")}` : ""}: ${points}`;
+  const { bid, won, made, extra, nils, total } = sum;
+  const said = !bid ? "both bid nil" : made ? `make their ${bid}` : `bid ${bid} and won ${won}`;
+  const parts = [`${pair(s, side)} ${said}${extra ? ` with ${some(extra, "bag")}` : ""}`];
+  for (const nil of nils) parts.push(`${by(nil.id)} ${nil.made ? "kept the nil" : "broke the nil"}`);
+  const full = Math.floor((sum.bagsBefore + extra) / BAG_LIMIT);
+  if (full) parts.push(`${full * BAG_LIMIT} bags cost ${full * PENALTY}`);
+  return `${parts.join(", ")}: ${inWords(total)} ${Math.abs(total) === 1 ? "point" : "points"}`;
 }
 
 /** What a finished hand leads to, in one line. */
@@ -444,7 +471,11 @@ export function outcome(s: State): string {
   }
   const { winner } = s.ending;
   if (winner === null) return `A tie: both sides end on ${inWords(a)}`;
-  return `${pair(s, winner)} win, ${inWords(s.scores[winner])} to ${inWords(s.scores[winner === 0 ? 1 : 0])}`;
+  const loser = otherSide(winner);
+  const [high, low] = [inWords(s.scores[winner]), inWords(s.scores[loser])];
+  // Without this the match would seem to stop for no reason.
+  if (s.target !== null && s.scores[winner] < s.target) return `${pair(s, loser)} have sunk to ${low}, and that ends it. ${pair(s, winner)} win with ${high}.`;
+  return `${pair(s, winner)} win, ${high} to ${low}`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -456,6 +487,8 @@ export function turnPage(s: State, table: Table): State {
   switch (s.phase) {
     case "deal":
       return openBidding(s, table);
+    case "ready":
+      return openTrick(s, s.turn, table);
     case "last":
       return play(s, s.turn, s.hands[s.turn][0], table);
     case "trick":

@@ -185,7 +185,22 @@ describe("a turn", () => {
     t.pass();
     expect(t.step).not.toBe(before);
     expect(stateOf(t).plays).toHaveLength(1);
-    expect(text(t)).toContain("Time's up. The computer plays this one for {p1}.");
+    expect(text(t)).toContain("The computer plays this one for {p1}.");
+  });
+
+  it("can be skipped by the host in every phase, and always moves on", () => {
+    const t = sit(3, { options: { rounds: 5 } });
+    const seen = new Set<string>();
+    for (let i = 0; !t.over; i++) {
+      expect(i).toBeLessThan(500);
+      seen.add(stateOf(t).phase);
+      const before = t.step;
+      t.skip();
+      expect(t.step).not.toBe(before);
+    }
+    expect([...seen].sort()).toEqual(["deal", "landed", "reveal", "stepping", "turn"]);
+    // Without a clock nobody ran out of time, so nobody is told so.
+    expect(text(t).join(" ")).not.toContain("Time's up");
   });
 });
 
@@ -213,8 +228,10 @@ describe("the call", () => {
       ],
     });
     expect(tv.seats.p2).toMatchObject({ score: 200, gained: 200 });
-    expect(tv.seats.p1).toMatchObject({ score: 0, tally: { caught: 1, right: 0, gotAway: null } });
-    expect(text(t).slice(-2)).toEqual(["{p2} calls {p1} a liar.", "It was a lie: a king and an ace. 200 for {p2}."]);
+    expect(tv.seats.p1).toMatchObject({ score: 0, tally: { called: 1, caught: 1, right: 0, gotAway: null } });
+    // The hub shows the points at the top of every phone.
+    expect(t.view("p2").seats.map((seat) => seat.score)).toEqual([0, 200, 0]);
+    expect(text(t).slice(-2)).toEqual(["{p2} calls {p1} a liar.", "It was a lie: a king and an ace. 200 points for {p2}."]);
     expect(t.view(null).clock!.total).toBe(4000);
   });
 
@@ -223,8 +240,8 @@ describe("the call", () => {
     t.move("p1", play("QS"));
     t.move("p2", CALL);
     expect(see(t, null).call).toMatchObject({ lie: false, winner: "p1", loser: "p2" });
-    expect(see(t, null).seats.p1.score).toBe(200);
-    expect(text(t).at(-1)).toBe("It was real all along. 200 for {p1}.");
+    expect(see(t, null).seats.p1).toMatchObject({ score: 200, tally: { called: 1, caught: 0, right: 1 } });
+    expect(text(t).at(-1)).toBe("It was real all along. 200 points for {p1}.");
   });
 
   it("lets jokers pass for anything", () => {
@@ -232,6 +249,20 @@ describe("the call", () => {
     t.move("p1", play("X1", "QS"));
     t.move("p2", CALL);
     expect(see(t, null).call).toMatchObject({ lie: false, cards: [{ card: "X1", real: true }, { card: "QS", real: true }] });
+    // Said out loud, or a joker among queens looks like a mistake.
+    expect(text(t).at(-1)).toBe("They were real all along, because jokers pass for anything. 200 points for {p1}.");
+    const u = start();
+    u.move("p1", play("X1"));
+    u.move("p2", CALL);
+    expect(text(u).at(-1)).toBe("It was a joker, and jokers pass for anything. 200 points for {p1}.");
+  });
+
+  it("only counts the lies when a joker lies among them", () => {
+    const t = start();
+    t.move("p1", play("X1", "KS", "QS"));
+    t.move("p2", CALL);
+    expect(see(t, null).call).toMatchObject({ lie: true, loser: "p1" });
+    expect(text(t).at(-1)).toBe("It was a lie: a king. 200 points for {p2}.");
   });
 });
 
@@ -266,7 +297,7 @@ describe("the trapdoor", () => {
     t.pass();
     t.pass();
     expect(see(t, null).seats.p1).toMatchObject({ score: 50, gained: 50, odds: 5, tally: { steps: 1, falls: 0 } });
-    expect(text(t).at(-1)).toBe("It holds. {p1} gets 50 for their nerves.");
+    expect(text(t).at(-1)).toBe("It holds. {p1} gets 50 points for their nerves.");
   });
 
   it("costs 400 to fall, and brings six fresh boards", () => {
@@ -315,6 +346,30 @@ describe("the trapdoor", () => {
     expect(s.scores.p1).toBe(200);
     // Boards are kept from round to round.
     expect([5, 6]).toContain(s.boards.p2);
+  });
+
+  it("says what the walk means for the next one", () => {
+    const after = (t: TestTable, falls: boolean) => {
+      fate(t, falls);
+      t.pass();
+      t.pass();
+      return see(t, null).status;
+    };
+    expect(after(caught(), false)).toBe("The trapdoor holds. Next time it's 1 in 5 for {p1}.");
+    expect(after(caught(2), false)).toBe("The trapdoor holds. Only the rotten board is left for {p1}.");
+    expect(after(caught(2), true)).toBe("{p1} fell through. Their trapdoor gets six new boards.");
+    // There is no next time after the last round.
+    expect(after(caught(6, { round: 8 }), false)).toBe("The trapdoor holds. {p1} is safe.");
+    expect(after(caught(6, { round: 8 }), true)).toBe("{p1} fell through.");
+  });
+
+  it("announces the last round, and promises no new cards after it", () => {
+    const early = caught();
+    expect(see(early, "p3").mine!.whyNotPlay).toContain("New cards are coming");
+    const t = caught(6, { round: 7 });
+    for (let i = 0; i < 3; i++) t.pass();
+    expect(text(t).at(-1)).toMatch(/^Last round, and now we're collecting (kings|aces)\.$/);
+    expect(see(caught(6, { round: 8 }), "p3").mine!.whyNotPlay).not.toContain("New cards");
   });
 
   it("ends after the last round, most points first", () => {
@@ -423,6 +478,26 @@ describe("the computer", () => {
     }
   });
 
+  it("plays its last cards rather than call when they are real, because somebody has to call them", () => {
+    // p1's three queens could just exist, which would otherwise tempt it to call.
+    const t = table({ p1: ["KS", "KH", "AS"], p2: ["QH", "X1"], p3: ["AD", "KC", "AC"] });
+    t.move("p1", play("KS", "KH", "AS"));
+    for (let seed = 1; seed <= 50; seed++) expect(chooseMove(see(t, "p2"), seededRng(seed))).toEqual(play("QH", "X1"));
+  });
+
+  it("learns who tells the truth, from what was turned over", () => {
+    const doubt = (called: number, caught: number) => {
+      const t = table({ p1: ["KS", "KH", "AS", "QC", "QS"], p2: ["QH", "AC", "KC", "AH", "KS'"], p3: ["AD", "KD", "QD", "X1", "X2"] });
+      Object.assign(stateOf(t).tally.p1, { called, caught });
+      t.move("p1", play("KS", "KH"));
+      const view = see(t, "p2");
+      return suspicion(view, view.mine!);
+    };
+    expect(doubt(3, 0)).toBeLessThan(doubt(0, 0) - 0.1);
+    expect(doubt(3, 3)).toBeGreaterThan(doubt(0, 0));
+    expect(doubt(8, 8)).toBeLessThan(1);
+  });
+
   it("thinks quickly", () => {
     const t = sit(6);
     t.pass();
@@ -485,6 +560,7 @@ describe("hundreds of games", () => {
         const tally = Object.values(stateOf(t).tally);
         expect(tally.reduce((n, x) => n + x.right, 0)).toBe(8);
         expect(tally.reduce((n, x) => n + x.steps, 0)).toBe(8);
+        expect(tally.reduce((n, x) => n + x.called, 0)).toBe(8);
         calls += 8;
         lies += tally.reduce((n, x) => n + x.caught, 0);
       }

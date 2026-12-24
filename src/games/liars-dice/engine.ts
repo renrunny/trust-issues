@@ -13,10 +13,12 @@ import { bidWords, faceName, listWords } from "./words";
 const CALLED_SECONDS = 2;
 /** All cups are up: count the dice, see who loses one. */
 const LIFTED_SECONDS = 6;
+/** Computer players bid within a second or so. A ghost needs longer than that to read a bid and tap. */
+const GHOST_SECONDS = 4;
 
 /** A ghost with this many right guesses is back in the game. */
 export const GUESSES_NEEDED = 3;
-/** With this few players left nobody comes back any more, or the game would never end. */
+/** With this few players left nobody comes back any more. The last two settle it between them. */
 const TOO_FEW_TO_RETURN = 2;
 
 export interface Bid {
@@ -86,6 +88,8 @@ export interface State extends Talk {
   dice: Record<PlayerId, number[]>;
   /** Whose turn it is to bid or call. */
   turn: PlayerId;
+  /** `turn` is a computer player, and holds back for a few seconds so that the ghosts can guess first. */
+  holdsBack: boolean;
   /** This round's bids. The last one is on the table. */
   bids: Bid[];
   call: Call | null;
@@ -158,6 +162,7 @@ export function begin(table: Table): State {
     left: Object.fromEntries(ids.map((id) => [id, dice])),
     dice: {},
     turn: ids[0],
+    holdsBack: false,
     bids: [],
     call: null,
     lift: null,
@@ -199,6 +204,25 @@ export function placeBid(s: State, bid: Bid, table: Table): State {
   s.turn = nextWho(idsOf(table), bid.who, (id) => s.left[id] > 0)!;
   tell(s, `${by(bid.who)} bids ${bidWords(bid)}.`, { sound: "card", who: bid.who });
   if (nothingToDecide(s, table)) return makeCall(s, { who: s.turn, kind: "liar", forced: true }, table);
+  s.holdsBack = ghostsAreRushed(s, table);
+  if (s.holdsBack) table.timer(GHOST_SECONDS);
+  else turnClock(table);
+  return s;
+}
+
+/**
+ * The computer is about to play, and somebody on the couch would like to guess
+ * first. Whether they already have makes no difference, or everybody could tell.
+ */
+function ghostsAreRushed(s: State, table: Table): boolean {
+  const next = table.seats.find((seat) => seat.id === s.turn)!;
+  const house = houseRules(table);
+  return (next.bot || next.gone) && table.seats.some((seat) => !seat.bot && seat.connected && statusOf(s, seat.id, house) === "ghost");
+}
+
+/** The ghosts have had their moment. */
+export function stopHoldingBack(s: State, table: Table): State {
+  s.holdsBack = false;
   turnClock(table);
   return s;
 }
@@ -215,6 +239,7 @@ function nothingToDecide(s: State, table: Table): boolean {
 export function makeCall(s: State, call: Call, table: Table): State {
   const bid = bidOnTable(s)!;
   s.phase = "called";
+  s.holdsBack = false;
   s.moment++;
   s.call = call;
   tell(s, callLine(call, bid), { sound: "knock", who: call.who });
@@ -299,10 +324,11 @@ function settleGhosts(s: State, lift: Lift, house: House, table: Table): void {
     if (right) s.right[id] = (s.right[id] ?? 0) + 1;
   }
   const knew = lift.guesses.filter((g) => g.right).map((g) => g.id);
-  if (knew.length) tell(s, knewLine(s, knew));
-
   // Looked up first, all together: one ghost coming back never opens the door for another.
-  lift.back = knew.filter((id) => s.right[id] >= GUESSES_NEEDED && statusOf(s, id, house) === "ghost");
+  const inTime = knew.filter((id) => statusOf(s, id, house) === "ghost");
+  if (knew.length) tell(s, knewLine(s, knew, inTime.length === 0));
+
+  lift.back = inTime.filter((id) => s.right[id] >= GUESSES_NEEDED);
   for (const id of lift.back) {
     s.left[id] = 1;
     s.returned.push(id);
@@ -336,21 +362,32 @@ export function winnerOf(s: State): PlayerId | null {
 
 function verdict(lift: Lift, bid: Bid, call: Call, house: House): string {
   const found = countLine(lift, bid, house);
-  if (call.kind === "liar") return `${found} ${lift.bidWasTrue ? "The bid was true" : "It was a lie"}, so ${by(lift.loses!)} loses a die.`;
+  if (call.kind === "liar") return `${found} ${howClose(lift.count - bid.count)}, so ${by(lift.loses!)} loses a die.`;
   if (lift.loses) return `${found} ${by(lift.loses)} said ${bid.count} exactly, and loses a die.`;
   return `${found} ${by(call.who)} was spot on${lift.gains ? " and gets a die back" : ", and still has all their dice"}.`;
 }
 
+/** The bid was true or it wasn't, and by how much. `over` is how many more dice there were than it said. */
+function howClose(over: number): string {
+  if (over === -1) return "One short";
+  if (over <= -3) return "Not even close";
+  if (over < 0) return "It was a lie";
+  return over < 2 ? "The bid was true" : `The bid was true with ${over} to spare`;
+}
+
 /** "There are 5 fours, ones included." */
 function countLine(lift: Lift, bid: Bid, house: House): string {
-  if (lift.count === 0) return `There is not a single ${faceName(bid.face)}.`;
-  const wild = house.wild && lift.cups.some((cup) => cup.dice.some((die) => die.face === 1));
+  const none = `There is not a single ${faceName(bid.face)}`;
+  if (lift.count === 0) return `${none}.`;
+  const ones = house.wild ? lift.cups.flatMap((cup) => cup.dice).filter((die) => die.face === 1).length : 0;
+  if (ones === lift.count) return `${none}, but ${ones === 1 ? "a wild one counts" : `${ones} wild ones count`}.`;
   const words = bidWords({ count: lift.count, face: bid.face });
-  return `There ${lift.count === 1 ? "is" : "are"} ${lift.exact ? "exactly " : ""}${words}${wild ? ", ones included" : ""}.`;
+  return `There ${lift.count === 1 ? "is" : "are"} ${lift.exact ? "exactly " : ""}${words}${ones ? ", ones included" : ""}.`;
 }
 
 /** Which ghosts were right, and how far that gets them. One line for all, because only a few lines are kept. */
-function knewLine(s: State, knew: PlayerId[]): string {
+function knewLine(s: State, knew: PlayerId[], tooLate: boolean): string {
+  if (tooLate) return `${listWords(knew.map(by))} guessed right, but too late to come back.`;
   if (knew.length === 1) return `${by(knew[0])} guessed right, ${s.right[knew[0]]} of ${GUESSES_NEEDED}.`;
   return `${listWords(knew.map((id) => `${by(id)} (${s.right[id]} of ${GUESSES_NEEDED})`))} guessed right.`;
 }

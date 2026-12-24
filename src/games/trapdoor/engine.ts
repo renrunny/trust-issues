@@ -177,6 +177,10 @@ export function open(table: Table): State {
   return deal(s, firstDealer(table), table);
 }
 
+export function isLast(s: Pick<State, "round" | "rounds">): boolean {
+  return s.round >= s.rounds;
+}
+
 function deal(s: State, starter: PlayerId, table: Table): State {
   const players = s.order.length;
   s.round++;
@@ -193,8 +197,8 @@ function deal(s: State, starter: PlayerId, table: Table): State {
   s.walk = null;
   s.gained = each(s.order, () => 0);
   s.turn = starter;
-  const ranks = `${rankName(s.rank)}s`;
-  tell(s, s.round === 1 ? `Tonight we're collecting ${ranks}.` : `New cards for everybody. Now we're collecting ${ranks}.`, { sound: "shuffle" });
+  const intro = s.round === 1 ? "Tonight" : isLast(s) ? "Last round, and now" : "New cards for everybody. Now";
+  tell(s, `${intro} we're collecting ${rankName(s.rank)}s.`, { sound: "shuffle" });
   enter(s, "deal");
   table.timer(DEAL_SECONDS);
   return s;
@@ -223,22 +227,42 @@ function giveTurn(s: State, who: PlayerId, table: Table): State {
 /* A turn                                                              */
 /* ------------------------------------------------------------------ */
 
-/** One line for a play. It takes turns between a few, and never hints at what is on the cards. */
-function remark(who: string, said: string, before: number): string {
-  if (!before) return `${who} starts with ${said}, or so they say.`;
-  return [`${who} nods and adds ${said}, supposedly.`, `${who} believes it and says ${said}.`, `${who} lets that pass. Now it's ${said}, they say.`][before % 3];
+/** One line for a play. The lines take turns, another one first in every round, and never hint at what is on the cards. */
+function remark(s: State, who: string, said: string): string {
+  const before = s.plays.length;
+  if (!before) return s.round % 2 ? `${who} starts with ${said}, or so they say.` : `${who} opens with ${said}. Supposedly.`;
+  const lines = [
+    `${who} believes it and says ${said}.`,
+    `${who} lets that pass. Now it's ${said}, they say.`,
+    `${who} nods and adds ${said}, supposedly.`,
+    `${who} has no questions and says ${said}.`,
+    `Good enough for ${who}, who says it's ${said}.`,
+  ];
+  return lines[(s.round + before - 2) % lines.length];
 }
 
 /** Cards face down. Playing on also means believing whatever came before. */
 export function putDown(s: State, me: PlayerId, cards: Card[], table: Table): State {
-  const said = claim(cards.length, s.rank);
-  const line = remark(by(me), said, s.plays.length);
+  const line = remark(s, by(me), claim(cards.length, s.rank));
   s.hands[me] = without(s.hands[me], cards);
   s.plays.push({ who: me, cards });
   if (cards.some((c) => !passes(c, s.rank))) s.tally[me].lies++;
   tell(s, s.hands[me].length ? line : `${line} They have no cards left.`, { sound: "card", who: me });
   // Somebody else always has cards here: the last player holding any never gets to put them down.
   return giveTurn(s, nextWithCards(s, me)!, table);
+}
+
+/** One line for a call. When only one player is left it is no accusation, so it sticks to the plain one. */
+function accusation(s: State, caller: string, accused: string): string {
+  const lines = [`${caller} calls ${accused} a liar.`, `${caller} doesn't believe a word ${accused} says.`, `"Lie!" says ${caller}, looking at ${accused}.`];
+  return lines[s.phase === "lastcall" ? 0 : (s.round - 1) % lines.length];
+}
+
+/** What the cards turned out to be. A joker among honest cards needs a word, or it looks like a mistake. */
+function verdict(cards: readonly Card[], wrong: readonly Card[]): string {
+  if (wrong.length) return `It was a lie: ${listed(wrong)}.`;
+  if (!cards.some(isJoker)) return `${cards.length === 1 ? "It was" : "They were"} real all along.`;
+  return cards.length === 1 ? "It was a joker, and jokers pass for anything." : "They were real all along, because jokers pass for anything.";
 }
 
 /** "Lie!" The last play is turned over, and somebody was wrong. */
@@ -253,11 +277,8 @@ export function callLie(s: State, caller: PlayerId, table: Table): State {
   s.tally[winner].right++;
   s.tally[accused].called++;
   if (lie) s.tally[accused].caught++;
-  tell(s, `${by(caller)} calls ${by(accused)} a liar.`, { sound: "knock", who: caller });
-  const verdict = lie
-    ? `It was a lie: ${listed(wrong)}. ${POINTS.right} for ${by(caller)}.`
-    : `${cards.length === 1 ? "It was" : "They were"} real all along. ${POINTS.right} for ${by(accused)}.`;
-  tell(s, verdict, { sound: "reveal", who: winner });
+  tell(s, accusation(s, by(caller), by(accused)), { sound: "knock", who: caller });
+  tell(s, `${verdict(cards, wrong)} ${POINTS.right} points for ${by(winner)}.`, { sound: "reveal", who: winner });
   enter(s, "reveal");
   table.timer(REVEAL_SECONDS);
   return s;
@@ -291,7 +312,7 @@ function land(s: State, table: Table): State {
   } else {
     s.boards[who]--;
     award(s, who, POINTS.holds);
-    tell(s, `It holds. ${by(who)} gets ${POINTS.holds} for their nerves.`, { sound: "good", who });
+    tell(s, `It holds. ${by(who)} gets ${POINTS.holds} points for their nerves.`, { sound: "good", who });
   }
   enter(s, "landed");
   table.timer(LANDED_SECONDS);
@@ -299,7 +320,7 @@ function land(s: State, table: Table): State {
 }
 
 function nextRound(s: State, table: Table): State {
-  if (s.round < s.rounds) return deal(s, s.walk!.who, table);
+  if (!isLast(s)) return deal(s, s.walk!.who, table);
   const places = placesBy(s.scores);
   const winners = places.filter((p) => p.place === 1).map((p) => by(p.id));
   tell(s, `That was the last round. ${inARow(winners)} ${wins(places)}.`, { sound: "win" });

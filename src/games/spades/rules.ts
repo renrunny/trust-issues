@@ -7,16 +7,18 @@
 
 import { z } from "zod";
 import { bySuit, cardName, rankOf, suitOf, SUIT_NAMES, type Card, type Suit } from "@/cards/cards";
-import { ledSuit, winning, type Play } from "@/cards/tricks";
+import { follow, ledSuit, winning, type Play } from "@/cards/tricks";
 import { by, placesBy, some, winnersOf, type News } from "@/games/_shared/play";
 import { defineRules, refuse, type PlayerId, type Results, type Seat, type Table } from "@/hub/contract";
 import { chooseMove, guessBid } from "./bot";
 import {
   bid,
   bidOf,
+  FLOOR,
   has,
   inWords,
   membersOf,
+  otherSide,
   outcome,
   partnerOf,
   play,
@@ -79,8 +81,12 @@ export interface SideLine {
   need: number;
   /** Tricks beyond the bid in this hand, each of them a bag. */
   extra: number;
-  /** Where the bid stands: bids still coming, tricks still needed, made, or no longer possible. */
-  state: "bidding" | "open" | "made" | "lost";
+  /**
+   * Where the bid stands. bidding: not both are in. open: tricks still needed.
+   * made: they have them. lost: no longer possible. nil: both bid nil, so there
+   * is nothing to make (each seat's own `nil` says how that is going).
+   */
+  state: "bidding" | "open" | "made" | "lost" | "nil";
 }
 
 /** What only the owner of a phone sees. */
@@ -103,6 +109,8 @@ export interface Mine {
   strength: string | null;
   /** What I have to do or am waiting for, in a few words. Ids in braces, like the news. */
   say: string;
+  /** On my turn, once something has been led: who is ahead, and whether I can do anything about it. Null otherwise. */
+  ahead: string | null;
   /** How my side's bid stands, in a few words. Null until I have bid. Ids in braces. */
   goal: string | null;
 }
@@ -120,15 +128,18 @@ export interface Summary {
 
 export interface View {
   /**
-   * deal: the cards go round. bid: `turn` bids. play: `turn` plays a card.
-   * trick: a finished trick lies there. last: the last trick plays itself.
-   * score: the hand is added up. over: the match is.
+   * deal: the cards go round. bid: `turn` bids. ready: all four bids are in,
+   * for everybody to look at. play: `turn` plays a card. trick: a finished
+   * trick lies there. last: the last trick plays itself. score: the hand is
+   * added up. over: the match is.
    */
   phase: State["phase"];
   /** Which hand of the match this is, from 1. */
   hand: number;
   /** Points to play to. Null for a match of one hand. */
   target: number | null;
+  /** A side that falls to this score loses the match, whatever the other has. Null for a match of one hand. */
+  floor: number | null;
   dealer: PlayerId;
   /** Whose turn it is to bid or play. Null while nobody has anything to do. */
   turn: PlayerId | null;
@@ -169,10 +180,11 @@ export interface View {
 /* ------------------------------------------------------------------ */
 
 const isTurn = (s: State): boolean => s.phase === "bid" || s.phase === "play";
-const isDone = (s: State): boolean => s.phase === "score" || s.phase === "over";
+/** All thirteen tricks have been taken, so every bid is settled. */
+const isSettled = (s: State): boolean => tricksLeft(s) === 0;
 
 function seatLine(s: State, id: PlayerId): SeatLine {
-  const nil = s.bids[id] === 0 ? (s.won[id] ? "broken" : isDone(s) ? "made" : "alive") : null;
+  const nil = s.bids[id] === 0 ? (s.won[id] ? "broken" : isSettled(s) ? "made" : "alive") : null;
   return {
     id,
     side: sideOf(s, id),
@@ -201,7 +213,7 @@ function sideLine(s: State, side: Side): SideLine {
     won,
     need,
     extra: bidding ? 0 : Math.max(0, won - bids),
-    state: bidding ? "bidding" : !need ? "made" : need > tricksLeft(s) ? "lost" : "open",
+    state: bidding ? "bidding" : !bids ? "nil" : !need ? "made" : need > tricksLeft(s) ? "lost" : "open",
   };
 }
 
@@ -213,6 +225,8 @@ function sayAll(s: State): string {
       return `${by(s.dealer)} deals`;
     case "bid":
       return `${who} is bidding`;
+    case "ready":
+      return `${who} leads first`;
     case "play":
       return s.trick.length ? `${who} to play` : `${who} to lead`;
     case "trick":
@@ -226,6 +240,8 @@ function sayAll(s: State): string {
 
 /** One line for a phone. The same as on the TV, unless it is about its owner. */
 function sayMine(s: State, me: PlayerId): string {
+  if (s.phase === "deal" && s.dealer === me) return "You deal";
+  if (s.phase === "ready" && s.turn === me) return "You lead first";
   if (s.phase === "trick" && s.turn === me) return "You take the trick";
   if (!isTurn(s) || s.turn !== me) return sayAll(s);
   if (s.phase === "bid") {
@@ -236,29 +252,50 @@ function sayMine(s: State, me: PlayerId): string {
   }
   const hand = s.hands[me];
   const led = ledSuit(s.trick);
-  if (!led) {
-    if (hand.every((c) => suitOf(c) === "S")) return "You lead. You only have spades.";
-    const locked = !s.broken && hand.some((c) => suitOf(c) === "S");
-    return locked ? "You lead. Anything but spades." : "You lead. Play any card.";
-  }
-  const best = winning(s.trick, TRUMPS)!;
-  const beat = `${best.seat === partnerOf(s, me) ? "Your partner is ahead with" : "To beat:"} the ${cardName(best.card)}.`;
-  return hand.some((c) => suitOf(c) === led) ? `Follow ${SUIT_NAMES[led]}. ${beat}` : `You have no ${SUIT_NAMES[led]}. Play any card. ${beat}`;
+  if (led) return hand.some((c) => suitOf(c) === led) ? `Follow ${SUIT_NAMES[led]}.` : `You have no ${SUIT_NAMES[led]}. Play any card.`;
+  if (hand.every((c) => suitOf(c) === "S")) return "You lead. You only have spades.";
+  const locked = !s.broken && hand.some((c) => suitOf(c) === "S");
+  return locked ? "You lead. Anything but spades." : "You lead. Play any card.";
 }
+
+/** Who is ahead in the trick I have to play to, said to me. */
+function sayAhead(s: State, me: PlayerId): string | null {
+  const best = winning(s.trick, TRUMPS);
+  if (s.phase !== "play" || s.turn !== me || !best) return null;
+  const nil = onNil(s, me);
+  const canWin = follow(s.hands[me], s.trick).some((card) => winning([...s.trick, { seat: me, card }], TRUMPS)!.seat === me);
+  if (!canWin) return nil ? "You can't win this one, so you're safe." : best.seat === partnerOf(s, me) ? "Your partner is ahead." : "You can't win this one.";
+  const card = `the ${cardName(best.card)}`;
+  if (nil) return `Try to stay under ${card}.`;
+  return best.seat === partnerOf(s, me) ? `Your partner is ahead with ${card}.` : `To beat: ${card}.`;
+}
+
+/** They bid nil and haven't taken a trick so far. */
+const onNil = (s: State, id: PlayerId): boolean => s.bids[id] === 0 && !s.won[id];
 
 /** How my side's bid stands. */
 function goalOf(s: State, me: PlayerId): string | null {
   if (s.bids[me] === undefined) return null;
   const partner = partnerOf(s, me);
   const side = sideLine(s, sideOf(s, me));
-  if (s.bids[me] === 0 && !s.won[me]) return isDone(s) ? "You bid nil and did it" : "You bid nil. Don't win a trick.";
   if (side.state === "bidding") return `You bid ${s.bids[me] || "nil"}`;
-  if (s.bids[partner] === 0 && !s.won[partner] && !isDone(s)) {
-    return side.need ? `You need ${side.need} more. ${by(partner)} must win none.` : `Bid made. ${by(partner)} must win none.`;
+  if (isSettled(s)) {
+    if (s.bids[me]) return `You and ${by(partner)} bid ${side.bid} and won ${side.won}`;
+    return s.won[me] ? `You bid nil and took ${some(s.won[me], "trick")}` : "You bid nil and kept it";
   }
-  if (side.state === "made") return side.extra ? `Bid made, with ${some(side.extra, "bag")}` : "Bid made. Every trick now is a bag.";
-  if (side.state === "lost") return isDone(s) ? `You bid ${side.bid} and won ${side.won}` : "Your bid is out of reach. Spoil theirs.";
-  return `You and ${by(partner)} need ${side.won ? `${side.need} more` : some(side.need, "trick")}`;
+  if (onNil(s, me)) return "You bid nil. Don't win a trick.";
+  const mine = s.bids[me] ? "" : "Your nil is gone. ";
+  if (onNil(s, partner)) return `${mine}${side.state === "nil" ? "" : `${standing(s, side, "You")} `}${by(partner)} must win none.`;
+  return side.state === "nil" ? "Both nils are gone. Every trick now is a bag." : mine + standing(s, side, `You and ${by(partner)}`);
+}
+
+/** The part of it that is about the tricks bid. `we` is whoever has to win them. */
+function standing(s: State, side: SideLine, we: string): string {
+  if (side.state === "open") return `${we} need ${side.won ? `${side.need} more` : some(side.need, "trick")}.`;
+  if (side.state === "made") return side.extra ? `Bid made, with ${some(side.extra, "bag")} so far.` : "Bid made. Every trick now is a bag.";
+  const theirs = sideLine(s, otherSide(sideOf(s, side.players[0])));
+  const canSpoil = theirs.state === "open" || theirs.players.some((id) => onNil(s, id));
+  return `Your bid is out of reach. ${canSpoil ? "Spoil theirs." : theirs.state === "lost" ? "So is theirs." : "Let them have the bags."}`;
 }
 
 function strengthOf(hand: readonly Card[]): string {
@@ -293,6 +330,7 @@ function mineOf(s: State, me: PlayerId): Mine {
     guess: toBid ? guessBid(hand) : null,
     strength: toBid ? strengthOf(hand) : null,
     say: sayMine(s, me),
+    ahead: sayAhead(s, me),
     goal: goalOf(s, me),
   };
 }
@@ -302,10 +340,11 @@ function viewOf(s: State, me: PlayerId | null): View {
     phase: s.phase,
     hand: s.hand,
     target: s.target,
+    floor: s.target === null ? null : FLOOR,
     dealer: s.dealer,
     turn: isTurn(s) ? s.turn : null,
     say: sayAll(s),
-    trickNo: s.phase === "deal" || s.phase === "bid" ? 0 : Math.min(TRICKS, s.gone.length / s.order.length + 1),
+    trickNo: Object.keys(s.bids).length < s.order.length || s.phase === "ready" ? 0 : Math.min(TRICKS, s.gone.length / s.order.length + 1),
     trick: s.trick,
     led: ledSuit(s.trick),
     winning: winning(s.trick, TRUMPS),
@@ -338,11 +377,12 @@ function resultsOf(s: State, seats: readonly Seat[]): Results | null {
 /** The clock ran out, or the host pressed Skip: a sensible move for whoever is late. */
 function playFor(s: State, table: Table): State {
   const late = s.turn;
-  const move = chooseMove(viewOf(s, late), late);
-  if (move?.type === "play") return play(s, late, move.card, table, true);
-  // Nobody should come back to a nil they never promised.
-  return bid(s, late, Math.max(1, move?.tricks ?? 1), table, true);
+  const move = chooseMove(viewOf(s, late), late, isBot(table, late))!;
+  return move.type === "bid" ? bid(s, late, move.tricks, table, true) : play(s, late, move.card, table, true);
 }
+
+/** Only a computer player bids nil. A person should never come back to their phone and find that they have promised one. */
+const isBot = (table: Pick<Table, "seats">, id: PlayerId): boolean => table.seats.some((x) => x.id === id && x.bot);
 
 export default defineRules<State, Move, View>({
   moves: z.discriminatedUnion("type", [
@@ -376,5 +416,5 @@ export default defineRules<State, Move, View>({
 
   results: (s, seats) => resultsOf(s, seats),
 
-  bot: (view, me) => chooseMove(view, me),
+  bot: (view, me, _rng, table) => chooseMove(view, me, isBot(table, me)),
 });

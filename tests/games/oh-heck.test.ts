@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cardName, pack, without, type Card } from "@/cards/cards";
-import { shuffle } from "@/game/rng";
+import { pickOne, shuffle } from "@/game/rng";
 import { chooseMove } from "@/games/oh-heck/bot";
 import { pointsFor, sizesFor } from "@/games/oh-heck/engine";
 import meta from "@/games/oh-heck/meta";
@@ -56,9 +56,10 @@ function position(o: { hands: Card[][]; upcard: Card } & Partial<Omit<State, "ha
   return t;
 }
 
-/** Says these numbers, beginning after the dealer. */
+/** Says these numbers, beginning after the dealer. After the last one the first card may be led. */
 function say(t: TestTable, ...bids: number[]): TestTable {
   for (const n of bids) t.move(stateOf(t).turn, { type: "bid", n });
+  if (viewOf(t).phase === "ready") t.pass();
   return t;
 }
 
@@ -156,7 +157,33 @@ describe("bidding", () => {
     expect(refusal(t, "p1", { type: "bid", n: 3 })).toBe("3 would make the bids add up to exactly 7. Say another number.");
     say(t, 4);
     expect(viewOf(t)).toMatchObject({ phase: "play", turn: "p2", wanted: 8, surplus: 1, forbidden: null });
-    expect(lines(t).at(-1)).toBe("8 wanted and only 7 to win. Somebody is going to be disappointed.");
+    expect(lines(t).at(-1)).toBe("{p1} says 4. That makes 8 wanted, with only 7 to win.");
+  });
+
+  it("leaves the last bid and the total on the screens before the first card", () => {
+    const t = position(TWO);
+    for (const n of [1, 0, 0, 0]) t.move(stateOf(t).turn, { type: "bid", n });
+    expect(viewOf(t)).toMatchObject({ phase: "ready", turn: null, forced: false, wanted: 1, surplus: -1, prompt: "{p1} leads the first trick." });
+    expect(viewOf(t, "p1")).toMatchObject({ prompt: "You lead the first trick.", mine: { bids: null, legal: null } });
+    expect(lines(t).at(-1)).toBe("{p4} says none. That makes 1 wanted, with 2 to win.");
+    expect(t.table.clock!.total).toBe(2000);
+    expect(t.view(null).seats.some((s) => s.waiting)).toBe(false);
+    expect(refusal(t, "p1", { type: "play", card: "AS" })).toBe("Everybody has just bid. One moment.");
+    expect(refusal(t, "p4", { type: "bid", n: 1 })).toBe("The bidding is over for this hand.");
+    t.pass();
+    expect(viewOf(t)).toMatchObject({ phase: "play", turn: "p1" });
+  });
+
+  it("has a word for a hand that everybody or nobody wants", () => {
+    const seven = settle(table());
+    say(seven, 5, 5, 5, 5);
+    expect(lines(seven).at(-1)).toBe("{p1} says 5. That makes 20 wanted, with only 7 to win. Good luck, everybody.");
+    const none = settle(table());
+    say(none, 0, 0, 0, 0);
+    expect(lines(none).at(-1)).toBe("{p1} says none. Nobody wants any of the 7 tricks, but somebody has to take them.");
+    const few = settle(table());
+    say(few, 1, 0, 0, 0);
+    expect(lines(few).at(-1)).toBe("{p1} says none. That makes 1 wanted, with 7 to win. Somebody is getting presents they didn't ask for.");
   });
 
   it("lets the dealer say anything once the others have asked for too much", () => {
@@ -179,12 +206,12 @@ describe("bidding", () => {
     expect(t.table.clock!.total).toBe(1200);
     t.pass();
     expect(viewOf(t).players.p4.bid).toBe(1);
-    expect(lines(t)).toContain("{p4} has to say one. None would have made it add up.");
+    expect(lines(t).at(-1)).toBe("{p4} isn't allowed to say none, so it's one. That makes 2 wanted, with only 1 to win.");
 
     const none = say(position(one), 0, 0, 0);
     none.pass();
     expect(viewOf(none).players.p4.bid).toBe(0);
-    expect(lines(none)).toContain("{p4} has to say none. One would have made it add up.");
+    expect(lines(none).at(-1)).toBe("{p4} isn't allowed to say one, so it's none. Nobody wants the trick, but somebody has to take it.");
 
     // Two others want the only trick, so the dealer is free to choose.
     const free = say(position(one), 1, 1, 0);
@@ -223,6 +250,24 @@ describe("playing", () => {
     expect(v.mine).toMatchObject({ legal: ["2H", "KS"], why: null });
     lay(t, "KS", "5H");
     expect(lines(t).at(-1)).toBe("{p3} trumps it with the five of hearts.");
+  });
+
+  it("only says that somebody trumps a trick if it is theirs now", () => {
+    const hands = [["AS", "3D"], ["6H", "4D"], ["5H", "5C"], ["KH", "8D"]];
+    const t = lay(say(position({ upcard: "9H", hands }), 1, 0, 0, 0), "AS", "6H", "5H", "KH");
+    expect(lines(t)).toContain("{p2} trumps it with the six of hearts.");
+    expect(lines(t)).toContain("{p3} plays the five of hearts.");
+    expect(lines(t)).toContain("{p4} trumps it with the king of hearts.");
+  });
+
+  it("says so when a trick was the one that somebody could not do without", () => {
+    const t = lay(say(position({ upcard: "9H", hands: [["AS", "3D", "6D"], ["2S", "4D", "7D"], ["3S", "5D", "8D"], ["4S", "2C", "3C"]] }), 0, 3, 0, 1), "AS", "2S", "3S", "4S");
+    expect(lines(t).at(-1)).toBe("{p1} takes the trick. That is one too many. {p2} can't get to 3 any more.");
+    // It is only said once, and also not when they win the next one.
+    t.pass();
+    lay(t, "3D", "7D", "5D", "2C");
+    expect(viewOf(t)).toMatchObject({ winner: "p2", players: { p2: { needs: 2, mark: "missed" } } });
+    expect(lines(t).at(-1)).toBe("{p2} takes the trick.");
   });
 
   it("lets trumps be led at any time", () => {
@@ -269,7 +314,8 @@ describe("playing", () => {
       expect(stateOf(t).trick.at(-1)!.card).toBe(card);
     }
     expect(viewOf(t)).toMatchObject({ phase: "trick", winner: "p3" });
-    expect(lines(t)).toContain("{p1} plays their last card, the three of diamonds.");
+    expect(lines(t)).toContain("{p1} leads their last card, the three of diamonds.");
+    expect(lines(t)).toContain("{p2} trumps it with the two of hearts.");
     expect(lines(t).at(-1)).toBe("{p3} takes the trick. That is one too many.");
   });
 
@@ -351,6 +397,12 @@ describe("scoring", () => {
     ]);
     expect(v.players.p1).toMatchObject({ score: 11, place: 1 });
     expect(viewOf(table()).summary).toBeNull();
+    expect(refusal(t, "p1", { type: "play", card: "3D" })).toBe("Wait for the next hand.");
+  });
+
+  it("gives the hub everybody's running points, for the top of each phone", () => {
+    expect(table().view("p1").seats.map((s) => s.score)).toEqual([0, 0, 0, 0]);
+    expect(played().view("p1").seats.map((s) => s.score)).toEqual([11, 10, 0, 10]);
   });
 
   it("deals the next hand after that, one card smaller and one seat on", () => {
@@ -406,10 +458,11 @@ describe("time", () => {
     const start = t.now;
     while (viewOf(t).phase === "bid") t.pass();
     expect(t.now - start).toBe(4 * 25_000);
-    expect(viewOf(t).phase).toBe("play");
+    expect(viewOf(t).phase).toBe("ready");
     expect(viewOf(t).surplus).not.toBe(0);
+    t.pass();
     while (!stateOf(t).trick.length) t.pass();
-    expect(t.now - start).toBe(5 * 25_000);
+    expect(t.now - start).toBe(5 * 25_000 + 2000);
   });
 
   it("starts a new step for every turn", () => {
@@ -434,6 +487,32 @@ describe("the computer player", () => {
     expect(thinks(t, "p1")).toEqual({ type: "bid", n: 3 });
     say(t, 3);
     expect(thinks(t, "p2")).toEqual({ type: "bid", n: 0 });
+  });
+
+  it("knows that nobody can hold back on a hand of one card", () => {
+    // A jack that is led wins one time in three: every trump and every higher spade has to be played on it.
+    const t = position({ upcard: "9H", hands: [["JS"], ["KS"], ["2H"], ["7C"]] });
+    expect(thinks(t, "p1")).toEqual({ type: "bid", n: 0 });
+  });
+
+  it("wins far more often than somebody who plays any card at all", () => {
+    let wins = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const t = table({ seed, gameNo: seed });
+      const careful = PEOPLE[seed % 4];
+      while (!t.over) {
+        const id = t.view(null).seats.find((s) => s.waiting)?.id;
+        if (!id) {
+          t.pass();
+          continue;
+        }
+        const v = viewOf(t, id);
+        const anything = v.mine!.bids ? { type: "bid", n: pickOne(v.mine!.bids, t.rng) } : { type: "play", card: pickOne(v.mine!.legal ?? [], t.rng) };
+        t.move(id, id === careful ? chooseMove(v, id) : anything);
+      }
+      if (t.table.results!.places.find((p) => p.id === careful)!.place === 1) wins++;
+    }
+    expect(wins).toBeGreaterThan(28);
   });
 
   it("never says the forbidden number, even when it is the one it wants", () => {

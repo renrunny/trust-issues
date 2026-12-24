@@ -11,6 +11,7 @@ import {
   chasing,
   choosePass,
   directionOf,
+  handWords,
   JACK,
   lowestClub,
   matchOver,
@@ -96,7 +97,7 @@ export interface Summary {
   moon: PlayerId | null;
   /** Tricks nobody had to play because every point was already taken. */
   skipped: number;
-  /** Somebody has reached the limit, so this was the last hand. */
+  /** That was the last hand of the match. */
   last: boolean;
   /** Where the cards go in the next hand. Null after the last one. */
   next: Direction | null;
@@ -137,10 +138,12 @@ export interface View {
   status: string;
   /** What just happened, oldest first. */
   news: News[];
-  /** Which hand this is, from 1. */
+  /** Which hand of the match this is, from 1. */
   hand: number;
-  /** The match ends after the hand in which somebody has this many points. 1 means a single hand. */
-  limit: number;
+  /** How many hands the match has: "hand 2 of 4". Null when nobody can know, because it goes on until somebody reaches `limit`. */
+  hands: number | null;
+  /** The match ends after the hand in which somebody gets to this many points. Null when the number of hands is fixed. One of the two is always set. */
+  limit: number | null;
   /** The jack of diamonds takes ten points off. */
   jack: boolean;
   /** Where the three cards go this hand. "keep" is a hand without passing. */
@@ -238,7 +241,7 @@ function statusOf(s: State): string {
       return takes(s.trick, winning(s.trick)!.seat, s.jack);
     case "score": {
       const moon = s.history.at(-1)?.moon;
-      return moon ? `${by(moon)} shot the moon. 26 points for everybody else.` : `The points for hand ${s.hand}.`;
+      return moon ? `${by(moon)} shot the moon. 26 points for everybody else.` : `The points for ${handWords(s)}.`;
     }
     case "over":
       return winnerLine(s);
@@ -308,6 +311,7 @@ function viewOf(s: State, me: PlayerId | null): View {
     status: statusOf(s),
     news: s.news,
     hand: s.hand,
+    hands: s.lastHand,
     limit: s.limit,
     jack: s.jack,
     direction: s.direction,

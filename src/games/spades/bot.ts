@@ -10,12 +10,13 @@
 import { pack, rankValue, suitOf, SUITS, type Card, type Suit } from "@/cards/cards";
 import { winning, type Play } from "@/cards/tricks";
 import type { PlayerId } from "@/hub/contract";
-import { TRICKS, TRUMPS } from "./engine";
+import { otherSide, TRICKS, TRUMPS } from "./engine";
 import type { Mine, Move, View } from "./rules";
 
-export function chooseMove(view: View, me: PlayerId): Move | null {
+/** `mayBidNil` is false when the computer only stands in for a person: a nil is a promise they should make themselves. */
+export function chooseMove(view: View, me: PlayerId, mayBidNil = true): Move | null {
   if (!view.me || view.turn !== me) return null;
-  if (view.phase === "bid") return { type: "bid", tricks: chooseBid(view, view.me) };
+  if (view.phase === "bid") return { type: "bid", tricks: mayBidNil && wantsNil(view, view.me) ? 0 : chooseBid(view, view.me) };
   if (view.phase === "play") return { type: "play", card: chooseCard(view, view.me, me) };
   return null;
 }
@@ -83,13 +84,16 @@ function nilRisk(hand: readonly Card[]): number {
   return risk;
 }
 
-function chooseBid(view: View, mine: Mine): number {
+function wantsNil(view: View, mine: Mine): boolean {
   const partner = view.seats.find((s) => s.id === mine.partner)!;
-  const [us, them] = [view.sides[mine.side], view.sides[mine.side === 0 ? 1 : 0]];
-  // Far behind is the time to gamble. Two nils on one side is not a plan.
-  const nerve = us.score <= them.score - 100 ? 0.55 : 0.4;
-  if (partner.bid !== 0 && nilRisk(mine.hand) < nerve) return 0;
+  const [us, them] = [view.sides[mine.side], view.sides[otherSide(mine.side)]];
+  // Two nils on one side is not a plan.
+  if (partner.bid === 0) return false;
+  // Far behind is the time to gamble.
+  return nilRisk(mine.hand) < (us.score <= them.score - 100 ? 0.55 : 0.4);
+}
 
+function chooseBid(view: View, mine: Mine): number {
   const others = view.seats.filter((s) => s.bid !== null).map((s) => s.bid!);
   let bid = guessBid(mine.hand);
   // Last to speak hears when the table has promised more tricks than there are.
@@ -139,7 +143,7 @@ function lookAt(view: View, mine: Mine, me: PlayerId): Look {
 }
 
 function wishFor(view: View, mine: Mine): number {
-  const [us, them] = [view.sides[mine.side], view.sides[mine.side === 0 ? 1 : 0]];
+  const [us, them] = [view.sides[mine.side], view.sides[otherSide(mine.side)]];
   const left = mine.hand.length;
   if (us.state === "open") return us.need >= left - 1 ? 1.3 : 1;
   // Ours is settled. If they need nearly everything that is left, taking tricks breaks their bid.
@@ -179,7 +183,7 @@ function worth(look: Look, card: Card): number {
   const company = look.hand.filter((c) => suitOf(c) === suit).length - 1;
   // The fewer of its suit are left with the others, the sooner somebody trumps it.
   const left = look.unseen.filter((c) => suitOf(c) === suit).length;
-  const safe = look.unseen.some((c) => suitOf(c) === "S") ? Math.min(1, left / 5) : 1;
+  const safe = look.unseen.some((c) => suitOf(c) === "S") ? Math.min(1, left / 7) : 1;
   return safe * (above === 0 ? 0.6 : above === 1 && company >= 1 ? 0.4 : above === 2 && company >= 2 ? 0.2 : 0) + v * 0.005;
 }
 
@@ -223,7 +227,10 @@ function following(look: Look, card: Card): number {
   const ours = now.seat === look.me || now.seat === look.partner;
   // If it isn't ours yet, the partner may still get it.
   const chance = ours ? holds : partnerToCome ? beatsIt(look, now.card, led, look.partner) * 0.8 : 0;
-  const stakes = nilStakes(look, now.seat) * holdsUp(look, now.card, led, look.after);
+  let stakes = nilStakes(look, now.seat) * holdsUp(look, now.card, led, look.after);
+  // Trumping a trick that the partner has already won is how partners fall out.
+  const partnerHasIt = !look.after.length && !look.nils.includes(look.partner) && winning(look.trick, TRUMPS)!.seat === look.partner;
+  if (partnerHasIt && now.seat === look.me) stakes -= 0.3;
   if (look.wish > 0) return stakes + look.wish * chance - worth(look, card);
   // Nobody wants this one: let it go, and throw the card most likely to win one later.
   return stakes + look.wish * chance * 1.5 + worth(look, card) * 0.4;

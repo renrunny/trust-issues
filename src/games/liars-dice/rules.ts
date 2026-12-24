@@ -17,8 +17,8 @@ import {
   liftCups,
   makeCall,
   placeBid,
-  playersIn,
   statusOf,
+  stopHoldingBack,
   winnerOf,
   type Bid,
   type Call,
@@ -93,7 +93,7 @@ export interface Mine {
   holding: number | null;
   /** How many dice were rolled under other people's cups this round. */
   hidden: number;
-  /** "You hold 2 fours. 9 dice are hidden." Null for people without dice, and once the cups are up. */
+  /** "You hold 2 fours. 9 dice are hidden." Ghosts get the second half. Null for people who only watch, and once the cups are up. */
   help: string | null;
   /** One line for the top of the phone: what to do, what I'm waiting for, or how it went for me. Ids in braces, like the news. */
   note: string;
@@ -123,6 +123,8 @@ export interface View {
   wild: boolean;
   /** Players without dice can guess their way back in. */
   ghosts: boolean;
+  /** How many right guesses that takes: "2 of 3" next to a ghost, with `guessedRight` from their seat. */
+  guessesNeeded: number;
   /** "Spot on" may be said. */
   spot: boolean;
   /** All dice that are still in the game. While the cups are down this is also the highest count anybody can bid. */
@@ -228,7 +230,7 @@ export default defineRules<State, Move, View>({
   move: play,
 
   timeout(s, table) {
-    if (s.phase === "bid") return playForThem(s, table);
+    if (s.phase === "bid") return s.holdsBack ? stopHoldingBack(s, table) : playForThem(s, table);
     if (s.phase === "called") return liftCups(s, table);
     if (s.phase === "lifted") return afterLift(s, table);
     return s;
@@ -239,7 +241,8 @@ export default defineRules<State, Move, View>({
   // Bids, calls and lifts change it. A ghost's guess doesn't, so it can't spoil anybody's turn or be noticed.
   step: (s) => `${s.phase}:${s.round}:${s.moment}`,
 
-  waiting: (s) => (s.phase === "bid" && playersIn(s).length > 1 ? [s.turn] : []),
+  // Nobody while a computer player holds back: the hub would let it play at once.
+  waiting: (s) => (s.phase === "bid" && !s.holdsBack ? [s.turn] : []),
 
   results: standings,
 
