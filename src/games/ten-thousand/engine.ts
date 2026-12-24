@@ -9,7 +9,7 @@ import { randInt } from "@/game/rng";
 import { fromSeat, nextSeat } from "@/cards/tricks";
 import { by, cap, firstDealer, idsOf, placesBy, tell, turnClock, winnersOf, wins, type Talk } from "@/games/_shared/play";
 import type { PlayerId, Results, Seat, Table } from "@/hub/contract";
-import { DICE, diceWords, everythingThatScores, groupsOf, labelOf, numberWord, pointWords, sumOf, type Group } from "./scoring";
+import { bestOf, DICE, diceWords, groupsOf, labelOf, numberWord, pointWords, sumOf, type Group } from "./scoring";
 
 /** The dice tumble. */
 const ROLL_SECONDS = 1.2;
@@ -96,6 +96,9 @@ export interface State extends Talk {
 /* Questions about the table                                           */
 /* ------------------------------------------------------------------ */
 
+/** The game is waiting for the player on turn. */
+export const waitsFor = (s: State): boolean => s.phase === "ready" || s.phase === "pick" || s.phase === "decide";
+
 export const valuesOf = (s: State): (number | null)[] => s.dice.map((d) => d.value);
 
 /** The places of the dice that are not set aside. */
@@ -150,7 +153,7 @@ function ask(s: State, phase: "ready" | "pick" | "decide", table: Table): State 
   return s;
 }
 
-/** The dice of the last player stay where they are if the next one may play on with them. */
+/** All six back in the cup. */
 function clearTable(s: State): void {
   s.dice = inTheCup();
   s.groups = [];
@@ -163,6 +166,7 @@ export function nextTurn(s: State, table: Table): State {
   s.laps = 0;
   s.took = null;
   if (s.lastRound && !s.lastRound.toGo.length) return finish(s);
+  // They stay where they are if the next player may play on with them.
   if (!s.offer) clearTable(s);
   s.turn = nextSeat(s.order, s.turn);
   if (s.lastRound) tell(s, `One last turn for ${by(s.turn)}, who needs more than ${pointWords(pointsToLevel(s))}.`, { who: s.turn });
@@ -192,7 +196,7 @@ export function rollFresh(s: State, table: Table): State {
   const declined = s.offer !== null;
   s.offer = null;
   clearTable(s);
-  return throwDice(s, declined ? `${by(s.turn)} would rather roll six fresh dice.` : `${by(s.turn)} rolls.`, table);
+  return throwDice(s, `${by(s.turn)} rolls${declined ? " six fresh dice" : ""}.`, table);
 }
 
 /** The first roll of a turn, with the dice and the points that the last player left. */
@@ -219,7 +223,7 @@ export function rollOn(s: State, table: Table): State {
 
 /** The dice have stopped. */
 export function land(s: State, table: Table): State {
-  const found = everythingThatScores(valuesOf(s), looseDice(s));
+  const found = bestOf(valuesOf(s), looseDice(s));
   if (!found.length) return bust(s, table);
   const big = found.find((g) => g.dice.length > 3);
   if (big) tell(s, `${cap(big.label)} in one roll.`, { sound: "big", who: s.turn });
@@ -289,7 +293,10 @@ function endTurn(s: State, outcome: Outcome, seconds: number, table: Table): Sta
   s.outcome = outcome;
   s.phase = outcome.kind === "bank" ? "banked" : "bust";
   s.moment++;
-  if (s.lastRound) s.lastRound.toGo = s.lastRound.toGo.filter((id) => id !== outcome.who);
+  if (s.lastRound) {
+    s.lastRound.toGo = s.lastRound.toGo.filter((id) => id !== outcome.who);
+    if (!s.lastRound.toGo.length) s.offer = null;
+  }
   table.timer(seconds);
   return s;
 }

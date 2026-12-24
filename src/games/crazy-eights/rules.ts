@@ -1,9 +1,9 @@
 /** Crazy Eights: which moves are allowed, and what every screen may see. The table itself is in engine.ts. */
 
 import { z } from "zod";
-import { bySuit, SUITS, type Card, type Suit } from "@/cards/cards";
+import { bySuit, cardName, SUITS, type Card, type Suit } from "@/cards/cards";
 import { nextSeat } from "@/cards/tricks";
-import { by, placesBy, some, tell, winnersOf, wins, type News } from "@/games/_shared/play";
+import { by, placesBy, some, winnersOf, wins, type News } from "@/games/_shared/play";
 import { defineRules, refuse, type PlayerId, type Refusal, type Results, type Table } from "@/hub/contract";
 import { chooseMove, chooseTurn } from "./bot";
 import {
@@ -16,6 +16,7 @@ import {
   pass,
   play,
   playable,
+  playsItself,
   pointsIn,
   release,
   shout,
@@ -81,7 +82,7 @@ export interface View {
   stock: number;
   /** The suit that has to be followed now. After an eight, this is the one that was named. */
   suit: Suit;
-  /** That suit was named with an eight, so it isn't the one printed on the top card. Show it large. */
+  /** That suit was named with an eight, so it needn't be the one printed on the top card. Show it large. Never true between hands. */
   named: boolean;
   /** What fits, in words: "a heart, a nine or an eight". While twos are piling up: "a two". */
   wanted: string;
@@ -142,7 +143,7 @@ export interface View {
     wild: Card[];
     /** Why the other cards can't be played, for whoever taps one. */
     why: string;
-    /** What to do now, in one line. */
+    /** What to do now, in one line. While others play: what I picked up last, if anything, and whose turn it is. */
     hint: string;
     /** How many cards I get if I press Draw: 1, or what the twos have piled up. 0: drawing isn't possible now. */
     draw: number;
@@ -179,7 +180,7 @@ function view(s: State, me: PlayerId | null): View {
     discards: s.pile.length,
     stock: s.stock.length,
     suit: s.suit,
-    named: isEight(s.pile.at(-1)!),
+    named: playing && isEight(s.pile.at(-1)!),
     wanted: wanted(s),
     pending: s.pending,
     players: s.order.map((id) => ({
@@ -230,10 +231,17 @@ function mine(s: State, me: PlayerId): NonNullable<View["mine"]> {
 /** How many cards a press of Draw brings. Hardly ever fewer than the twos ask for. */
 const due = (s: State): number => Math.min(s.pending || 1, drawable(s));
 
+/** A card that doesn't fit ends the turn by itself, so the phone has to say what happened. */
+function pickedUp(s: State, me: PlayerId): string {
+  const fresh = s.fresh[me];
+  if (!fresh.length) return "";
+  return fresh.length === 1 ? `You drew the ${cardName(fresh[0])} and couldn't play it. ` : `You had to take ${fresh.length} cards. `;
+}
+
 /** What to do now, in one line. */
 function hintFor(s: State, me: PlayerId): string {
   if (s.phase !== "turn") return "This hand is over.";
-  if (s.turn !== me) return `${by(s.turn)} is choosing.`;
+  if (s.turn !== me) return `${pickedUp(s, me)}${by(s.turn)} is choosing.`;
   const can = playable(s, me).length > 0;
   if (s.drawn) return "The new card fits. Play it, or keep it and pass.";
   if (canPass(s, me)) return "Nothing fits, and there is nothing left to draw. You have to pass.";
@@ -242,12 +250,14 @@ function hintFor(s: State, me: PlayerId): string {
   return drawable(s) ? `Play ${wanted(s)}, or draw a card.` : `Play ${wanted(s)}.`;
 }
 
+const handOver = (s: State): string => `This hand is over. ${s.round < s.rounds ? "The next one starts in a moment." : "It was the last one."}`;
+
 /** Why a card that can't be played can't be. The same for all of them, because they all miss the same thing. */
 function whyNot(s: State, me: PlayerId): string {
-  if (s.phase !== "turn") return "This hand is over. The next one starts in a moment.";
+  if (s.phase !== "turn") return handOver(s);
   if (s.turn !== me) return "It isn't your turn yet.";
   if (s.drawn) return "You have drawn, so you can only play the new card now.";
-  if (s.pending) return `Only a two gets you out of this. Otherwise take ${some(due(s), "card")}.`;
+  if (s.pending) return `Only a two gets you out of this. Otherwise ${due(s) ? `take ${some(due(s), "card")}` : "you have to pass"}.`;
   return `It has to be ${wanted(s)}.`;
 }
 
@@ -274,9 +284,8 @@ function tryPlay(s: State, me: PlayerId, move: Extract<Move, { type: "play" }>, 
   if (!playable(s, me).includes(card)) return refuse(whyNot(s, me));
   const lastOne = s.hands[me].length === 1;
   if (isEight(card) && !move.suit && !lastOne) return refuse("Choose the next suit for your eight.");
-  // Said together with the card. Without a reason to say it, it is simply not heard.
-  if (move.shout && canShout(s, me)) s.said.push(me);
-  return play(s, me, card, isEight(card) ? (move.suit ?? null) : null, table);
+  // A suit named without an eight, or a "Last card!" without a reason to say it, is simply not heard.
+  return play(s, me, card, { suit: isEight(card) ? move.suit : undefined, aloud: move.shout && canShout(s, me) }, table);
 }
 
 const NOTHING_LEFT = "There is nothing left to draw. Play a card.";
@@ -293,11 +302,11 @@ function tryPass(s: State, me: PlayerId, table: Table): State | Refusal {
   return refuse(s.pending ? whyNot(s, me) : "You can only pass after drawing a card.");
 }
 
-function tryShout(s: State, me: PlayerId): State | Refusal {
+function tryShout(s: State, me: PlayerId, table: Table): State | Refusal {
   if (!s.shout) return refuse("Nobody has to say it in this game.");
   if (s.said.includes(me)) return refuse("You have already said it.");
   if (s.slip !== me && !canShout(s, me)) return refuse("Save it for when you are about to have one card left.");
-  return shout(s, me);
+  return shout(s, me, table);
 }
 
 function tryCatch(s: State, me: PlayerId, target: PlayerId, table: Table): State | Refusal {
@@ -309,22 +318,24 @@ function tryCatch(s: State, me: PlayerId, target: PlayerId, table: Table): State
 }
 
 function act(s: State, me: PlayerId, move: Move, table: Table): State | Refusal {
-  if (s.phase !== "turn") return refuse("This hand is over. The next one starts in a moment.");
+  if (s.phase !== "turn") return refuse(handOver(s));
   if (move.type === "catch") return tryCatch(s, me, move.target, table);
-  if (move.type === "shout") return tryShout(s, me);
+  if (move.type === "shout") return tryShout(s, me, table);
   if (s.turn !== me) return refuse("It isn't your turn yet.");
   if (move.type === "play") return tryPlay(s, me, move, table);
   if (move.type === "draw") return tryDraw(s, me, table);
   return tryPass(s, me, table);
 }
 
-/** Somebody is late: the computer finishes their turn, and never forgets to say "Last card!" for them. */
+/** Somebody is late: the table finishes their turn, and never forgets to say "Last card!" for them. */
 function playFor(s: State, late: PlayerId, table: Table): State {
-  tell(s, `The table plays for ${by(late)}.`, { who: late });
   const once = () => act(s, late, chooseTurn(view(s, late), late, table.rng)!, table);
   once();
   // After a draw that fits there is a second decision, and nobody is there for that one either.
   if (s.drawn) once();
+  // Said in the same line as the move, because the TV shows only the newest one large.
+  const line = s.news.at(-1)!;
+  if (!playsItself(table, late)) line.text = `The table steps in, and ${line.text}`;
   return s;
 }
 

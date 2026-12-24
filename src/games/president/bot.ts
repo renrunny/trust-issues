@@ -23,9 +23,14 @@ function unseen(view: View): Card[] {
   return pack().filter((c) => !seen.has(c));
 }
 
-/** The fewest cards any opponent still holds: how close somebody is to going out. */
+/**
+ * The fewest cards a rival still holds, once there are only one or two of them.
+ * Before that somebody is always nearly out, and spending a high card to stop
+ * them only helps the others.
+ */
 function closest(view: View, me: PlayerId): number {
-  return Math.min(...Object.entries(view.players).flatMap(([id, p]) => (id !== me && p.cards > 0 ? [p.cards] : [])));
+  const rivals = Object.entries(view.players).filter(([id, p]) => id !== me && p.cards > 0);
+  return rivals.length > 2 ? Infinity : Math.min(...rivals.map(([, p]) => p.cards));
 }
 
 /** What is left of my sets after playing some of them. */
@@ -63,19 +68,19 @@ function lead(view: View, me: PlayerId): Card[] {
   if (groups.length === 1) return groups[0].cards;
   const isSafe = safeAgainst(unseen(view));
 
-  // One set that can be beaten and the rest that can't: play those first, and nobody else gets a turn that matters.
+  // Only one set can be beaten: play all the others first, and nobody else gets a turn that matters.
   const safe = groups.filter((g) => isSafe(g.value, g.cards.length));
   if (safe.length >= groups.length - 1) return safe[0].cards;
 
-  // Somebody with one or two cards left goes out on a single or a pair, so lead something else if there is anything.
+  // Somebody with one card left goes out on a single, and with two on a pair, so lead something else if there is anything.
   const near = closest(view, me);
   const ordinary = groups.filter((g) => g.value < TWO);
-  const awkward = ordinary.filter((g) => near > 2 || g.cards.length !== near);
-  if (!awkward.length) return ordinary.at(-1)!.cards;
+  const harmless = ordinary.filter((g) => near > 2 || g.cards.length !== near);
+  if (!harmless.length) return ordinary.at(-1)!.cards;
 
   // Otherwise the lowest goes first, and a pair a little sooner than a single card.
   const order = (g: Group) => g.value - 0.6 * (g.cards.length - 1);
-  return awkward.reduce((best, g) => (order(g) < order(best) ? g : best)).cards;
+  return harmless.reduce((best, g) => (order(g) < order(best) ? g : best)).cards;
 }
 
 /** Whether nobody can hold anything that beats `count` cards of this value. */
@@ -115,7 +120,7 @@ function follow(view: View, me: PlayerId, rng: Rng): Card[] | null {
 
   // A two always takes the pile. Worth it near the end, or to stop somebody.
   const two = options.find((g) => g.value === TWO);
-  if (two && (groups.length <= 4 || near <= 3 || (top >= KING && rng() < 0.35))) return two.cards.slice(0, count);
+  if (two && (groups.length <= 3 || near <= 3 || (top >= KING && rng() < 0.35))) return two.cards.slice(0, count);
   return null;
 }
 

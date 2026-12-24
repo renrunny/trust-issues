@@ -15,6 +15,8 @@ export const SHOW_SECONDS = 10;
  * notice, to press the button after all, or to pounce.
  */
 export const SLIP_SECONDS = 4;
+/** After a catch or a late "Last card!" it only waits this long, so that everyone can read what happened. */
+export const SETTLED_SECONDS = 2;
 
 /** What a forgotten "Last card!" costs, and what each two costs the next player. */
 export const PENALTY = 2;
@@ -30,9 +32,11 @@ export interface Happening {
   card?: Card;
   /** How many cards were taken, by `target` after a catch, otherwise by `who`. */
   cards?: number;
-  /** What the card played did: the next player has to draw or was skipped, or the direction changed. */
-  effect?: "two" | "skip" | "turn";
-  /** Who that hit: the one caught, skipped, or facing the twos. */
+  /** The stock ran out while they were being taken, so the discards were shuffled and became the new stock. */
+  shuffled?: boolean;
+  /** What the card played did: named a suit, made the next player draw, skipped them, or turned the direction. */
+  effect?: "suit" | "two" | "skip" | "turn";
+  /** Who that hit: the one caught or skipped, the one facing the twos, or whose turn it is after an ace. */
   target?: PlayerId;
 }
 
@@ -206,7 +210,7 @@ function happened(s: State, what: Omit<Happening, "n">): void {
 }
 
 /** Whether the hub plays this seat by itself, without waiting for a person. */
-function playsItself(table: Table, id: PlayerId): boolean {
+export function playsItself(table: Table, id: PlayerId): boolean {
   const seat = table.seats.find((x) => x.id === id);
   return !seat || seat.bot || seat.gone;
 }
@@ -237,48 +241,46 @@ export function release(s: State, table: Table): State {
 }
 
 /** Hands somebody cards from the stock: `n`, or as many as there are. */
-function take(s: State, who: PlayerId, n: number, table: Table): Card[] {
-  const got: Card[] = [];
-  while (got.length < n && drawable(s) > 0) {
-    if (!s.stock.length) restock(s, table);
-    got.push(s.stock.pop()!);
+function take(s: State, who: PlayerId, n: number, table: Table): { got: Card[]; ranOut: boolean } {
+  const ranOut = s.stock.length < n && s.pile.length > 1;
+  if (ranOut) {
+    // The discards go under what is left of the stock. Only the top card stays where it is.
+    s.stock = [...shuffled(s.pile.slice(0, -1), table.rng), ...s.stock];
+    s.pile = s.pile.slice(-1);
   }
+  const got = s.stock.splice(-n).reverse();
   s.hands[who].push(...got);
   s.fresh[who] = got;
   // Whoever picks up cards has to say it again when they are back down to one.
   s.said = s.said.filter((id) => id !== who);
-  return got;
+  return { got, ranOut };
 }
 
-/** The discards become the new stock. Only the top card stays. */
-function restock(s: State, table: Table): void {
-  s.stock = shuffled(s.pile.slice(0, -1), table.rng);
-  s.pile = s.pile.slice(-1);
-  tell(s, "The stock is used up. The discards are shuffled and go round again.", { sound: "shuffle" });
-}
+/** The rest of a line about taking cards, when the stock had to be made again. */
+const again = (ranOut: boolean): string => (ranOut ? " The stock ran out, so the discards go round again." : "");
 
 /**
- * Puts a card down, does what it says, and gives the turn to the right player.
- * `suit` is the one named with an eight. The caller has checked that it fits.
+ * Puts a card down, does what it says, and gives the turn to the right player. `suit` is the one named
+ * with an eight. `aloud`: they say "Last card!" with it. The caller has checked that all of this is allowed.
  */
-export function play(s: State, me: PlayerId, card: Card, suit: Suit | null, table: Table): State {
+export function play(s: State, me: PlayerId, card: Card, how: { suit?: Suit; aloud?: boolean }, table: Table): State {
   s.hands[me] = without(s.hands[me], [card]);
   s.fresh[me] = [];
   s.pile.push(card);
-  s.suit = suit ?? suitOf(card);
+  s.suit = how.suit ?? suitOf(card);
   s.slip = null;
 
   if (!s.hands[me].length) return goOut(s, me, card, table);
 
+  if (how.aloud) s.said.push(me);
   const oneLeft = s.hands[me].length === 1;
-  const said = s.said.includes(me);
-  if (oneLeft && s.shout && !said) s.slip = me;
+  if (oneLeft && s.shout && !s.said.includes(me)) s.slip = me;
 
   const { next, words, effect } = apply(s, me, card);
   happened(s, { kind: "play", who: me, card, ...effect });
   // All in one line, because the TV shows only the newest one large.
-  const left = said ? ": \"Last card!\"" : !oneLeft ? "." : s.shout ? ", has one card left and says nothing." : " and has one card left.";
-  tell(s, `${by(me)} plays the ${cardName(card)}${left}${words}`, { sound: said ? "knock" : effect.effect ? "reveal" : "card", who: me });
+  const left = how.aloud ? ": \"Last card!\"" : s.slip ? ", has one card left and says nothing." : oneLeft ? " and has one card left." : ".";
+  tell(s, `${by(me)} plays the ${cardName(card)}${left}${words}`, { sound: how.aloud ? "knock" : effect.effect ? "reveal" : "card", who: me });
   return begin(s, next, table);
 }
 
@@ -293,11 +295,11 @@ interface Outcome {
 function apply(s: State, me: PlayerId, card: Card): Outcome {
   const beside = nextSeat(s.order, me, s.direction);
   const rank = rankOf(card);
-  if (isEight(card)) return { next: beside, words: ` Now it has to be ${SUIT_NAMES[s.suit]}.`, effect: {} };
+  if (isEight(card)) return { next: beside, words: ` Now it has to be ${SUIT_NAMES[s.suit]}.`, effect: { effect: "suit" } };
   if (!s.tricks) return { next: beside, words: "", effect: {} };
   if (rank === "2") {
     s.pending += PENALTY;
-    return { next: beside, words: ` ${by(beside)} has to answer with a two or take ${s.pending}.`, effect: { effect: "two", target: beside } };
+    return { next: beside, words: ` ${by(beside)} has to answer with a two or take ${some(s.pending, "card")}.`, effect: { effect: "two", target: beside } };
   }
   // With two at the table there is no other way round, so an ace skips as well.
   if (rank === "Q" || (rank === "A" && s.order.length === 2)) {
@@ -318,28 +320,28 @@ export function draw(s: State, me: PlayerId, table: Table): State {
   s.slip = null;
   const next = nextSeat(s.order, me, s.direction);
   if (s.pending) {
-    const got = take(s, me, s.pending, table);
+    const { got, ranOut } = take(s, me, s.pending, table);
     s.pending = 0;
-    happened(s, { kind: "draw", who: me, cards: got.length });
-    tell(s, `${by(me)} takes ${some(got.length, "card")} and loses the turn.`, { sound: "bad", who: me });
+    happened(s, { kind: "draw", who: me, cards: got.length, shuffled: ranOut });
+    tell(s, `${by(me)} takes ${some(got.length, "card")} and loses the turn.${again(ranOut)}`, { sound: "bad", who: me });
     return begin(s, next, table);
   }
-  const [card] = take(s, me, 1, table);
-  happened(s, { kind: "draw", who: me, cards: 1 });
-  if (fits(s, card)) {
-    // The clock, if there is one, keeps running: it is still the same turn.
-    s.drawn = card;
-    s.moment++;
-    tell(s, `${by(me)} draws a card.`, { sound: "draw", who: me });
-    return s;
-  }
-  tell(s, `${by(me)} draws a card and passes.`, { sound: "draw", who: me });
-  return begin(s, next, table);
+  const { got, ranOut } = take(s, me, 1, table);
+  const [card] = got;
+  const usable = fits(s, card);
+  happened(s, { kind: "draw", who: me, cards: 1, shuffled: ranOut });
+  tell(s, `${by(me)} draws a card${usable ? "" : " and passes"}.${again(ranOut)}`, { sound: ranOut ? "shuffle" : "draw", who: me });
+  if (!usable) return begin(s, next, table);
+  // The clock, if there is one, keeps running: it is still the same turn.
+  s.drawn = card;
+  s.moment++;
+  return s;
 }
 
 export function pass(s: State, me: PlayerId, table: Table): State {
   s.slip = null;
   s.pending = 0;
+  s.fresh[me] = [];
   happened(s, { kind: "pass", who: me });
   tell(s, s.drawn ? `${by(me)} keeps it and passes.` : `${by(me)} can't play, and there is nothing left to draw.`, { who: me });
   return begin(s, nextSeat(s.order, me, s.direction), table);
@@ -349,10 +351,16 @@ export function pass(s: State, me: PlayerId, table: Table): State {
 /* Last card                                                           */
 /* ------------------------------------------------------------------ */
 
+/** Nobody can be caught any more, one way or the other. A computer that was holding back for it goes on soon. */
+function settle(s: State, table: Table): void {
+  s.slip = null;
+  if (s.hold) table.timer(SETTLED_SECONDS);
+}
+
 /** Says "Last card!", in good time or only just. */
-export function shout(s: State, me: PlayerId): State {
+export function shout(s: State, me: PlayerId, table: Table): State {
   const late = s.slip === me;
-  if (late) s.slip = null;
+  if (late) settle(s, table);
   s.said = [...s.said, me];
   happened(s, { kind: "shout", who: me });
   tell(s, late ? `${by(me)} remembers just in time: "Last card!"` : `${by(me)} says "Last card!"`, { sound: "knock", who: me });
@@ -361,10 +369,10 @@ export function shout(s: State, me: PlayerId): State {
 
 /** Somebody noticed. */
 export function catchOut(s: State, me: PlayerId, target: PlayerId, table: Table): State {
-  s.slip = null;
-  const got = take(s, target, PENALTY, table);
-  happened(s, { kind: "catch", who: me, target, cards: got.length });
-  tell(s, `${by(me)} catches ${by(target)}, who never said "Last card!" That costs ${some(got.length, "card")}.`, { sound: "bad", who: me });
+  settle(s, table);
+  const { got, ranOut } = take(s, target, PENALTY, table);
+  happened(s, { kind: "catch", who: me, target, cards: got.length, shuffled: ranOut });
+  tell(s, `${by(me)} catches ${by(target)}, who never said "Last card!" That costs ${some(got.length, "card")}.${again(ranOut)}`, { sound: "bad", who: me });
   // Everybody else may be in the middle of their move, which still counts. But a computer that has
   // just caught somebody on its own turn takes a breath before it plays.
   if (s.turn === me) s.moment++;

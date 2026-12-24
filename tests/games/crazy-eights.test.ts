@@ -3,11 +3,12 @@
 import { describe, expect, it } from "vitest";
 import { cardName, pack, rankOf, shuffled, SUITS, suitOf, without, type Card, type Suit } from "@/cards/cards";
 import { chooseMove } from "@/games/crazy-eights/bot";
-import { pointsIn, pointsOf, OUT_SECONDS, SHOW_SECONDS, SLIP_SECONDS } from "@/games/crazy-eights/engine";
+import { pointsIn, pointsOf, OUT_SECONDS, SETTLED_SECONDS, SHOW_SECONDS, SLIP_SECONDS } from "@/games/crazy-eights/engine";
 import meta from "@/games/crazy-eights/meta";
 import rules, { type Move, type State, type View } from "@/games/crazy-eights/rules";
 import { pickOne, seededRng, type Rng } from "@/game/rng";
 import type { Options, PlayerId } from "@/hub/contract";
+import { moveAt } from "@/hub/table";
 import { TestTable, type AnyRules } from "../hub/harness";
 
 /* ------------------------------------------------------------------ */
@@ -80,6 +81,11 @@ describe("dealing", () => {
     for (const id of s.order) expect(s.hands[id]).toHaveLength(each);
     expect(s.pile).toHaveLength(1);
     expect(s.stock).toHaveLength(all - people * each - 1);
+  });
+
+  it("lets two people play on their own, without a computer making three", () => {
+    const t = new TestTable(meta, rules as AnyRules, { people: 2 });
+    expect(stateOf(t).order).toEqual(["p1", "p2"]);
   });
 
   it("turns up an ordinary card to begin with", () => {
@@ -159,6 +165,7 @@ describe("eights", () => {
     expect([...v.mine!.play].sort()).toEqual(["8D", "QS"]);
     expect(refused(t, "p2", lay("3C"))).toBe("It has to be a spade or an eight.");
     expect(newest(t)).toBe("{p1} plays the eight of clubs. Now it has to be spades.");
+    expect(v.last).toMatchObject({ kind: "play", card: "8C", effect: "suit" });
   });
 
   it("ignore a suit named with any other card", () => {
@@ -171,7 +178,8 @@ describe("eights", () => {
     const t = position(["8C", "3C 4C", "6C 7C"], { top: "9S" });
     expect(mineOf(t, "p1")).toMatchObject({ play: ["8C"], wild: [] });
     t.move("p1", lay("8C"));
-    expect(stateOf(t).phase).toBe("out");
+    // Nobody has named anything, so the TV must not announce a suit.
+    expect(viewOf(t, null)).toMatchObject({ phase: "out", named: false });
   });
 });
 
@@ -188,6 +196,9 @@ describe("drawing", () => {
     expect(stateOf(t).turn).toBe("p2");
     expect(mineOf(t, "p1")).toMatchObject({ hand: ["4H", "KD", "5D"], fresh: ["5D"] });
     expect(newest(t)).toBe("{p1} draws a card and passes.");
+    // The turn has gone, so the phone says why, and nobody else is told which card it was.
+    expect(mineOf(t, "p1").hint).toBe("You drew the five of diamonds and couldn't play it. {p2} is choosing.");
+    expect(mineOf(t, "p3").hint).toBe("{p2} is choosing.");
   });
 
   it("lets a card that fits be played at once, but no other", () => {
@@ -207,6 +218,7 @@ describe("drawing", () => {
     t.move("p1", PASS);
     expect(stateOf(t)).toMatchObject({ turn: "p2", drawn: null });
     expect(stateOf(t).hands.p1).toEqual(["KD", "4H", "5S"]);
+    expect(mineOf(t, "p1")).toMatchObject({ fresh: [], hint: "{p2} is choosing." });
   });
 
   it("shuffles the discards when the stock is used up, and leaves the top card and its suit", () => {
@@ -218,7 +230,8 @@ describe("drawing", () => {
     expect(s.pile).toEqual(["8S"]);
     expect(s.suit).toBe("S");
     expect([...s.stock, ...s.hands.p1].sort()).toEqual(["4H", "5C", "6D", "7D", "KD"]);
-    expect(s.news.at(-2)!.text).toContain("shuffled");
+    expect(newest(t)).toContain("The stock ran out, so the discards go round again.");
+    expect(viewOf(t, null).last).toMatchObject({ kind: "draw", who: "p1", cards: 1, shuffled: true });
   });
 
   it("means passing when there is nothing left to draw", () => {
@@ -285,6 +298,18 @@ describe("trick cards", () => {
     t.move("p3", DRAW);
     expect([...stateOf(t).hands.p3].sort()).toEqual(["2S", "3D", "5C", "6C", "7C", "9S"]);
     expect(stateOf(t)).toMatchObject({ stock: [], pile: ["2H"], turn: "p1" });
+    // The one card that was still in the stock came first.
+    expect(stateOf(t).hands.p3[2]).toBe("3D");
+    expect(newest(t)).toBe("{p3} takes 4 cards and loses the turn. The stock ran out, so the discards go round again.");
+    expect(mineOf(t, "p3").hint).toBe("You had to take 4 cards. {p1} is choosing.");
+  });
+
+  it("two: with nothing left to take, whoever has no two passes and it is over", () => {
+    const t = position(["KD 3H", "3S 9C TS", "2C 7C"], { top: "2S", only: true, change: { pending: 2 } });
+    expect(mineOf(t, "p1")).toMatchObject({ play: [], draw: 0, pass: true, why: "Only a two gets you out of this. Otherwise you have to pass." });
+    t.move("p1", PASS);
+    expect(stateOf(t)).toMatchObject({ turn: "p2", pending: 0 });
+    expect(mineOf(t, "p2").play).toEqual(["TS", "3S"]);
   });
 
   it("queen: skips the next player", () => {
@@ -358,7 +383,9 @@ describe("last card", () => {
     expect(mineOf(t, "p1").shout).toBe(null);
     expect(refused(t, "p1", SHOUT)).toBe("You have already said it.");
     t.move("p1", lay("4S"));
-    expect(viewOf(t, null).slip).toBe(null);
+    expect(viewOf(t, null)).toMatchObject({ slip: null, players: [{ cards: 1, said: true }, {}, {}] });
+    // They have said it once, and the commentary doesn't make them say it again.
+    expect(stateOf(t).news.slice(-2).map((x) => x.text)).toEqual(['{p1} says "Last card!"', "{p1} plays the four of spades and has one card left."]);
   });
 
   it("can still be said until somebody notices", () => {
@@ -473,8 +500,11 @@ describe("last card", () => {
     expect(viewOf(t, null).turn).toBe("b1");
     expect(rules.waiting(stateOf(t))).toEqual([]);
     expect(t.table.clock!.total).toBe(SLIP_SECONDS * 1000);
+    t.now += 3500;
     t.move("p1", grab("p2"));
     expect(stateOf(t).hands.p2).toHaveLength(3);
+    // However late the catch came, there is time to read about it before the computer goes on.
+    expect(t.table.clock!.at - t.now).toBe(SETTLED_SECONDS * 1000);
     t.pass();
     expect(rules.waiting(stateOf(t))).toEqual(["b1"]);
     expect(t.table.clock).toBe(null);
@@ -526,6 +556,12 @@ describe("scoring", () => {
       [0, 2],
     ]);
     expect(v.history).toEqual([{ winner: "p1", points: 91 }]);
+  });
+
+  it("promises a next hand only when there is one", () => {
+    const t = position(["4S", "3S TS", "AC 7C"], { top: "9S", change: { round: 3 } });
+    t.move("p1", lay("4S"));
+    expect(refused(t, "p2", lay("3S"))).toBe("This hand is over. It was the last one.");
   });
 
   it("ends the hand at once, even with a two", () => {
@@ -581,6 +617,7 @@ describe("when time is up", () => {
       const t = position(["4S KD", "3S 8C TS", "2C 7C 6S"], { top: "9S", seed });
       t.skip();
       expect(stateOf(t)).toMatchObject({ turn: "p2", said: ["p1"], slip: null });
+      expect(newest(t)).toMatch(/^The table steps in, and \{p1\} plays the .*: "Last card!"$/);
     }
   });
 
@@ -588,7 +625,22 @@ describe("when time is up", () => {
     const t = position(["KD 4H", "3S 8C TS", "2C 7C 6S"], { top: "9S", next: ["5S"] });
     t.skip();
     expect(stateOf(t)).toMatchObject({ turn: "p2", pile: ["9S", "5S"] });
-    expect(stateOf(t).news.at(-3)!.text).toBe("The table plays for {p1}.");
+    expect(stateOf(t).news.slice(-2).map((x) => x.text)).toEqual(["{p1} draws a card.", "The table steps in, and {p1} plays the five of spades."]);
+  });
+
+  it("only hurries a computer along, without saying that the table plays for it", () => {
+    const t = position(["2C 7C 6S", "4S KD QD"], { top: "9S", bots: 1, change: { turn: "b1" } });
+    t.skip();
+    expect(newest(t)).toBe("{b1} plays the four of spades.");
+  });
+
+  it("ends the pause after a forgotten \"Last card!\" at once when the host presses Skip", () => {
+    const t = position(["4S KD", "3S 8C TS"], { top: "9S", bots: 1 });
+    t.move("p1", lay("4S"));
+    expect(rules.waiting(stateOf(t))).toEqual([]);
+    t.skip();
+    expect(rules.waiting(stateOf(t))).toEqual(["b1"]);
+    expect(viewOf(t, null).slip).toBe("p1");
   });
 
   it("uses the clock only when there is one", () => {
@@ -644,6 +696,30 @@ describe("whole games", () => {
         const mine = mineOf(t, s.turn);
         expect(mine.play.length > 0 || mine.draw > 0 || mine.pass).toBe(true);
         expect(mine.draw > 0 && mine.pass).toBe(false);
+      });
+    }
+  });
+
+  it("offer every phone exactly what the rules accept", () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const people = 2 + (seed % 6);
+      const t = sit(people, { seed, gameNo: seed, options: { hands: 1, tricks: seed % 3 !== 0, shout: seed % 4 !== 0 } });
+      const moves: Move[] = [DRAW, PASS, SHOUT, ...stateOf(t).order.map(grab), ...pack({ packs: people >= 6 ? 2 : 1 }).map((card) => lay(card, { suit: "H" }))];
+      const key = (m: Move) => [m.type, m.type === "play" ? m.card : m.type === "catch" ? m.target : ""].join();
+      let steps = 0;
+      follow(t, () => {
+        // Every move there is, for everybody at the table, is slow. A look now and then is enough.
+        if (steps++ % 4 !== seed % 4) return;
+        const now = t.table;
+        for (const id of stateOf(t).order) {
+          const mine = mineOf(t, id);
+          const offered = [...mine.play.map((card) => lay(card)), ...(mine.draw ? [DRAW] : []), ...(mine.pass ? [PASS] : []), ...(mine.shout ? [SHOUT] : []), ...(mine.catch ? [grab(mine.catch)] : [])];
+          const accepted = moves.filter((move) => {
+            const { ok } = moveAt(now, rules as AnyRules, id, { step: t.step, move }, t.ctx());
+            return ok;
+          });
+          if (offered.map(key).sort().join(" ") !== accepted.map(key).sort().join(" ")) throw new Error(`${id} is offered something else than what is allowed at ${t.step}, seed ${seed}`);
+        }
       });
     }
   });
@@ -754,9 +830,21 @@ describe("computer players", () => {
   const ask = (t: TestTable, seed = 1) => chooseMove(viewOf(t, "p1"), "p1", seededRng(seed));
   const many = (t: TestTable, n = 200) => Array.from({ length: n }, (_, i) => ask(t, i + 1)!);
 
-  it("save their eights while nobody is close to going out", () => {
+  it("save their eights while something else fits", () => {
     const t = position(["8C 3S KD KH", "3C 4C 5C", "6C 7C TC"], { top: "9S" });
     for (const m of many(t, 30)) expect(m).toMatchObject({ type: "play", card: "3S" });
+  });
+
+  it("keep an eight for the very last card, even when somebody else is nearly out", () => {
+    const t = position(["8C 3S", "3C", "6C 7C TC"], { top: "9S", change: { said: ["p2"] } });
+    for (const m of many(t, 30)) expect(m).toMatchObject({ type: "play", card: "3S" });
+  });
+
+  it("stop somebody who is nearly out, and don't hand them the turn", () => {
+    // The next player has one card: a queen skips them. The one before me has one: an ace would be a present.
+    const said = { said: ["p2", "p3"] };
+    for (const m of many(position(["QS 3S 4S KD", "3C", "6C 7C TC"], { top: "9S", change: said }), 30)) expect(m).toMatchObject({ card: "QS" });
+    for (const m of many(position(["AS 3S 4S KD", "6C 7C TC", "3C"], { top: "9S", change: said }), 30)) expect(m).not.toMatchObject({ card: "AS" });
   });
 
   it("name the suit they hold most of", () => {

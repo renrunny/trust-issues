@@ -14,6 +14,7 @@ const meta: GameMeta = {
       type: "choice",
       key: "limit",
       label: "Play until someone has",
+      hint: "One hand takes about 6 minutes, 100 points more than an hour.",
       choices: [
         { value: 50, label: "50 points" },
         { value: 100, label: "100 points" },
@@ -28,7 +29,7 @@ const meta: GameMeta = {
     "Pass three cards you don't want, then play tricks. Follow suit if you can.",
     "Every heart you win costs 1 point. The queen of spades costs 13.",
     "Hearts can't be led until somebody has thrown one away.",
-    "Take all of them and everybody else gets 26 instead.",
+    "Win every heart and the queen of spades, and everybody else gets 26 instead.",
     "Fewest points when someone hits the limit wins.",
   ],
   status: "draft",

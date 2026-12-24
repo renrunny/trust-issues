@@ -1,6 +1,6 @@
 /** Thirty-One: what three cards are worth, and what four could become. No turns, no secrets. */
 
-import { cardName, rankName, rankOf, rankValue, SUIT_NAMES, SUITS, suitOf, without, type Card, type Rank, type Suit } from "@/cards/cards";
+import { cardName, rankName, rankOf, SUIT_NAMES, SUITS, suitOf, without, type Card, type Rank, type Suit } from "@/cards/cards";
 
 /** As good as it gets: an ace and two cards that count ten, in one suit. */
 export const THIRTY_ONE = 31;
@@ -21,23 +21,19 @@ export interface Worth {
   cards: Card[];
 }
 
+const POINTS: Record<Rank, number> = { "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "8": 8, "9": 9, T: 10, J: 10, Q: 10, K: 10, A: 11 };
+
 /** Ace 11, court cards 10, the rest their number. */
-export function pointsOf(card: Card): number {
-  return rankOf(card) === "A" ? 11 : Math.min(10, rankValue(card));
-}
+export const pointsOf = (card: Card): number => POINTS[rankOf(card)];
 
 const isTriple = (hand: readonly Card[]): boolean => hand.length === 3 && hand.every((c) => rankOf(c) === rankOf(hand[0]));
 
-/** Only the number. The computer asks for it hundreds of times in one turn, so it builds nothing on the way. */
+/** Only the number. The computer asks for it hundreds of times in one turn. */
 export function valueOf(hand: readonly Card[]): number {
   if (isTriple(hand)) return THREE_OF_A_KIND;
-  let best = 0;
-  for (const card of hand) {
-    let sum = 0;
-    for (const other of hand) if (suitOf(other) === suitOf(card)) sum += pointsOf(other);
-    best = Math.max(best, sum);
-  }
-  return best;
+  const sums: Record<Suit, number> = { S: 0, H: 0, C: 0, D: 0 };
+  for (const card of hand) sums[suitOf(card)] += pointsOf(card);
+  return Math.max(sums.S, sums.H, sums.C, sums.D);
 }
 
 /** "21", or "30½" for the one value that isn't a whole number. */
@@ -46,7 +42,7 @@ export const shortValue = (value: number): string => (value === THREE_OF_A_KIND 
 /** "queens", "sixes" */
 const manyOf = (rank: Rank): string => `${rankName(rank)}${rank === "6" ? "es" : "s"}`;
 
-/** Three cards, looked at closely. If two suits count the same, the first in the hand's order is named. */
+/** Three cards, looked at closely. If two suits count the same, the one that is held first is named. */
 export function worthOf(hand: readonly Card[]): Worth {
   const value = valueOf(hand);
   const short = shortValue(value);

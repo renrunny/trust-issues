@@ -7,7 +7,7 @@ const meta: GameMeta = {
   tagline: "Get rid of your cards first and boss the table around.",
   kind: "cards",
   players: { min: 1, max: 8, best: 5, fillTo: 4 },
-  minutes: 12,
+  minutes: 20,
   ages: 8,
   options: [
     {
@@ -27,7 +27,7 @@ const meta: GameMeta = {
     "Beat the cards on the table with higher ones, the same number of them.",
     "Threes are lowest, twos are highest and sweep the pile.",
     "Everybody passes? Whoever played last starts a new pile.",
-    "First out is President, last out sweeps up, and gives away two best cards.",
+    "First out is President. Last out is Sweeper, and gives them their two best cards.",
     "One point for every player you beat in each hand.",
   ],
   status: "draft",

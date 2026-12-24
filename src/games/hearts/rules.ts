@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { bySuit, cardName, holds, SUIT_NAMES, suitOf, type Card, type Suit } from "@/cards/cards";
 import { ledSuit, winning } from "@/cards/tricks";
-import { by, placesBy, some, tell, winnersOf, wins, type News } from "@/games/_shared/play";
+import { by, cap, placesBy, some, tell, winnersOf, wins, type News } from "@/games/_shared/play";
 import { defineRules, refuse, type PlayerId } from "@/hub/contract";
 import { botMove } from "./bot";
 import {
@@ -33,6 +33,7 @@ import {
   winnerLine,
   worth,
   type Direction,
+  type HandResult,
   type State,
 } from "./engine";
 
@@ -230,7 +231,7 @@ function statusOf(s: State): string {
     case "passed":
       return s.direction === "keep" ? "No passing this hand." : `Everybody's three cards have gone ${PASS_WORDS[s.direction]}.`;
     case "forced":
-      return s.trickNo === 1 ? `${turn} has the ${cardName(lowestClub(s.hands[s.turn!])!)} and has to start with it.` : "One card each. The last trick plays itself.";
+      return s.trickNo === 1 ? `${turn} has the ${cardName(lowestClub(s.hands[s.turn!])!)} and has to start with it.` : "One card each, so the last trick plays itself.";
     case "play":
       return s.trick.length ? `${turn} is next.` : `${turn} leads.`;
     case "trick":
@@ -251,19 +252,33 @@ function askOf(s: State, me: PlayerId): string {
     return s.gave[me] ? `These three go to ${to}. You can change them until everybody is ready.` : `Pick three cards for ${to}.`;
   }
   if (s.phase === "passed") return s.direction === "keep" ? "No passing this hand." : `${by(passFrom(s, me)!)} gave you these three.`;
+  if (s.phase === "forced" && s.trickNo === 1 && s.turn === me) return `You have the ${cardName(lowestClub(s.hands[me])!)}, so it starts the first trick by itself.`;
   if (s.phase === "play" && s.turn === me) return askTurn(s, me);
-  if (s.phase === "score") {
-    const points = s.history.at(-1)!.points[me];
-    return points < 0 ? `${some(-points, "point")} off for you.` : points ? `${some(points, "point")} for you.` : "Not a single point for you.";
-  }
+  if (s.phase === "trick" && winning(s.trick)!.seat === me) return `You take the trick${costs(worth(cardsOf(s.trick), s.jack))}.`;
+  if (s.phase === "score") return askScore(s.history.at(-1)!, me);
   return statusOf(s);
 }
 
 function askTurn(s: State, me: PlayerId): string {
+  const hand = s.hands[me];
   const led = ledSuit(s.trick);
-  if (!led) return s.broken ? "Your lead. Play anything." : "Your lead. Hearts have to wait.";
-  if (s.hands[me].some((c) => suitOf(c) === led)) return `Your turn. Follow ${SUIT_NAMES[led]}.`;
-  return `You have no ${SUIT_NAMES[led]}. ${s.trickNo === 1 ? "Throw something harmless." : "Throw what you like."}`;
+  const free = playable(hand, s).length === hand.length;
+  if (!led) return free ? "Your lead. Play anything." : "Your lead. Hearts have to wait.";
+  if (hand.some((c) => suitOf(c) === led)) return `Your turn. Follow ${SUIT_NAMES[led]}.`;
+  return `You have no ${SUIT_NAMES[led]}. ${free ? "Throw what you like." : "Throw something harmless."}`;
+}
+
+/** " and 3 points", ", 9 points off", or nothing at all. */
+function costs(points: number): string {
+  if (!points) return "";
+  return points < 0 ? `, ${some(-points, "point")} off` : ` and ${some(points, "point")}`;
+}
+
+function askScore({ points, moon }: HandResult, me: PlayerId): string {
+  if (moon === me) return "You shot the moon. 26 points for everybody else.";
+  const mine = points[me];
+  const verdict = mine ? cap(`${some(Math.abs(mine), "point")} ${mine < 0 ? "off " : ""}for you.`) : "Not a single point for you.";
+  return moon ? `${by(moon)} shot the moon. ${verdict}` : verdict;
 }
 
 function mineOf(s: State, me: PlayerId): Mine {
@@ -381,6 +396,9 @@ export default defineRules<State, Move, View>({
   step: (s) => `${s.phase}:${s.moment}`,
 
   waiting,
+
+  // The totals of the finished hands. What somebody has caught in this one is on the table.
+  scores: (s) => s.scores,
 
   results(s, seats) {
     if (s.phase !== "over") return null;

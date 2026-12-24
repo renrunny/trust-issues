@@ -2,7 +2,7 @@
  * President: the hand as it is dealt, swapped, played and scored.
  *
  * Everything that changes the state is here. What a screen may see of it is in
- * rules.ts, and what a computer player makes of that in bot.ts.
+ * view.ts, and what a computer player makes of that in bot.ts.
  */
 
 import { byRank, dealAll, pack, rankOf, shuffled, without, type Card } from "@/cards/cards";

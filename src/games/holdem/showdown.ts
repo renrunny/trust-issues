@@ -91,7 +91,7 @@ function award(s: State, pot: Pot, name: string): PotResult {
   const line =
     winners.length === 1
       ? `${by(winners[0])} wins ${what} with ${hand}.`
-      : `${names(winners)} ${winners.length === 2 ? "both" : "all"} have ${hand} and share ${what}.`;
+      : `${names(winners)} share ${what} with ${hand}.`;
   return { ...base, hand, line };
 }
 

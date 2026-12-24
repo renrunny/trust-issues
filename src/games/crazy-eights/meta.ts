@@ -6,8 +6,8 @@ const meta: GameMeta = {
   title: "Crazy Eights",
   tagline: "Match the suit or the number. Eights change everything.",
   kind: "cards",
-  players: { min: 1, max: 7, best: 4, fillTo: 3 },
-  minutes: 12,
+  players: { min: 1, max: 7, best: 4, fillTo: 2 },
+  minutes: 11,
   ages: 6,
   options: [
     {

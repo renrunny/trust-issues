@@ -7,7 +7,7 @@ const meta: GameMeta = {
   tagline: "Three cards, one suit, and the nerve to knock first.",
   kind: "cards",
   players: { min: 1, max: 8, best: 4, fillTo: 4 },
-  minutes: 10,
+  minutes: 7,
   ages: 8,
   options: [
     {
@@ -25,8 +25,8 @@ const meta: GameMeta = {
   ],
   howto: [
     "You hold three cards. Get as close to 31 as you can in one suit.",
-    "Ace 11, court cards 10, the rest what they say.",
-    "On your turn take a card and throw one away, or knock.",
+    "Ace 11, court cards 10, the rest what they say. Three of a kind counts 30½.",
+    "On your turn take a card and throw one away, or knock. 31 wins the hand on the spot.",
     "After a knock everybody else gets one more turn. Lowest hand loses a life.",
     "Knocked and still lowest? That costs two.",
   ],

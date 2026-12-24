@@ -12,16 +12,16 @@ interface Keep {
   left: number;
 }
 
-/** Rolls that only differ in which die shows what. */
+/** All the rolls that leave the same choice. */
 interface Fall {
-  /** How many of all the possible rolls look like this. */
+  /** How many of them there are. */
   count: number;
-  /** For each number of dice set aside, the most points. Empty for a bust. */
+  /** For each number of dice set aside, the most points. */
   keeps: Keep[];
 }
 
-/** Nobody in their right mind rolls on with this much at stake, so there is no need to look further. */
-const ENOUGH = 4000;
+/** With this much at stake only the next roll is looked at, and not what might come after it. */
+const PLENTY = 3000;
 
 const falls = new Map<number, Fall[]>();
 
@@ -33,7 +33,7 @@ function sortedRolls(n: number, from = 1): number[][] {
   return [1, 2, 3, 4, 5, 6].filter((face) => face >= from).flatMap((face) => sortedRolls(n - 1, face).map((rest) => [face, ...rest]));
 }
 
-/** For each number of dice that can be set aside, the most points. Goes number by number, because this is asked for hundreds of rolls. */
+/** For each number of dice that can be set aside, the most points. `same[0]` is how many ones there are, and so on. */
 function keepsOf(values: number[], same: readonly number[]): Keep[] {
   // best[n]: the most points with n dice, or -1 if n dice can't all score.
   let best = [0];
@@ -46,23 +46,29 @@ function keepsOf(values: number[], same: readonly number[]): Keep[] {
     best = next;
   });
   // A straight and three pairs only exist as a whole.
-  const whole = groupsOf(values, values.map((_, i) => i));
+  const whole = values.length === DICE ? groupsOf(values, values.map((_, i) => i)) : null;
   if (whole) best[values.length] = sumOf(whole);
   return best.flatMap((points, n) => (n > 0 && points >= 0 ? [{ points, left: values.length - n || DICE }] : []));
 }
 
-function fallOf(values: number[]): Fall {
-  const same = [1, 2, 3, 4, 5, 6].map((face) => values.filter((v) => v === face).length);
-  return {
-    count: same.reduce((ways, n) => ways / factorial(n), factorial(values.length)),
-    keeps: keepsOf(values, same),
-  };
-}
-
+/** Everything that can happen to `dice` dice, except a bust. */
 function fallsOf(dice: number): Fall[] {
-  let all = falls.get(dice);
-  if (!all) falls.set(dice, (all = sortedRolls(dice).map(fallOf)));
-  return all;
+  const known = falls.get(dice);
+  if (known) return known;
+  const all = new Map<string, Fall>();
+  for (const values of sortedRolls(dice)) {
+    const same = [1, 2, 3, 4, 5, 6].map((face) => values.filter((v) => v === face).length);
+    const keeps = keepsOf(values, same);
+    if (!keeps.length) continue;
+    // In how many ways the dice can be swapped round and still be this roll.
+    const count = same.reduce((ways, n) => ways / factorial(n), factorial(dice));
+    const key = JSON.stringify(keeps);
+    const fall = all.get(key);
+    if (fall) fall.count += count;
+    else all.set(key, { count, keeps });
+  }
+  falls.set(dice, [...all.values()]);
+  return falls.get(dice)!;
 }
 
 /** What a roll of `dice` dice brings on average, if the best is made of each one. A bust brings nothing. */
@@ -89,8 +95,8 @@ export function chanceOfBust(dice: number): number {
 
 /** How many points a turn brings on average when it goes on with this many dice and `stake` points to lose. */
 export function worthOfRolling(stake: number, dice: number): number {
-  if (stake >= ENOUGH) return 0;
-  return remembered(worths, dice, stake, () => average(dice, (keep) => Math.max(stake + keep.points, worthOfRolling(stake + keep.points, keep.left))));
+  const then = (now: number, left: number) => (stake >= PLENTY ? now : Math.max(now, worthOfRolling(now, left)));
+  return remembered(worths, dice, stake, () => average(dice, (keep) => then(stake + keep.points, keep.left)));
 }
 
 /** The chance, from 0 to 1, of scoring at least `points` more this turn, for somebody who won't stop before that. */

@@ -257,7 +257,7 @@ function askedPrompt(s: State, q: Asked, me: PlayerId | null): string {
   if (q.asker === me) return `You ask ${by(q.target)} for ${manyOf(q.rank)}.`;
   if (q.target !== me) return `${by(q.asker)} asks ${by(q.target)} for ${manyOf(q.rank)}.`;
   const have = game.cardsOf(s.hands[me], q.rank).length;
-  return `${by(q.asker)} wants ${manyOf(q.rank)}. ${have ? `You have ${countOf(have, q.rank)}, so over they go.` : "You have none. Go fish!"}`;
+  return `${by(q.asker)} wants ${manyOf(q.rank)}. ${have ? `You have ${countOf(have, q.rank)}, so over ${have === 1 ? "it goes" : "they go"}.` : "You have none. Go fish!"}`;
 }
 
 function handedPrompt(q: Asked, me: PlayerId | null): string {
@@ -351,6 +351,8 @@ export default defineRules<State, Move, View>({
 
   // Nobody is kept waiting for a question that asks itself.
   waiting: (s) => (s.phase === "turn" && !game.isForced(s) ? [s.turn] : []),
+
+  scores: booksOf,
 
   results,
 

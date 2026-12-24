@@ -7,7 +7,7 @@ const meta: GameMeta = {
   tagline: "Roll, keep what scores, and stop before you lose it all.",
   kind: "dice",
   players: { min: 1, max: 8, best: 4, fillTo: 2 },
-  minutes: 15,
+  minutes: 13,
   ages: 7,
   options: [
     {
@@ -29,7 +29,7 @@ const meta: GameMeta = {
     "Ones are 100, fives are 50, three of a kind much more.",
     "Bank your points, or roll the dice that are left for more.",
     "Nothing scores? Everything from this turn is gone.",
-    "First past the target gives everybody else one last turn.",
+    "Reach the target, and everybody else gets one last turn. Highest score wins.",
   ],
   status: "draft",
   order: 14,

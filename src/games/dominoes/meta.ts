@@ -14,6 +14,7 @@ const meta: GameMeta = {
       type: "choice",
       key: "target",
       label: "Play to",
+      hint: "200 points takes about half an hour, one hand about two minutes.",
       choices: [
         { value: 100, label: "100 points" },
         { value: 200, label: "200 points" },

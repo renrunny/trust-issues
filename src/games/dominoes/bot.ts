@@ -14,20 +14,21 @@ import { lay, openNumbers } from "./line";
 import type { Fit, Move, View } from "./rules";
 import { ALL_TILES, halves, has, isDouble, pipsIn, pipsOn, type Tile } from "./tiles";
 
-// Everything is weighed in dots, more or less. The numbers were settled by playing thousands of hands
-// against simpler players.
+// Everything is weighed in points, more or less. The numbers were settled by playing thousands of hands against
+// simpler players. Blocking harder than this wins more often, but a computer that shuts a ten-year-old out at
+// every turn is no fun to play with.
 /** Getting rid of one dot. */
-const DOT = 0.25;
+const DOT = 0.2;
 /** The same once somebody may go out any moment. */
-const DOT_IN_A_HURRY = 0.6;
+const DOT_IN_A_HURRY = 0.5;
 /** Somebody with this few tiles may go out any moment. */
 const NEARLY_OUT = 2;
 /** Doubles fit one number instead of two, so they are the hardest to get rid of. */
-const DOUBLE = 2.5;
+const DOUBLE = 2;
 /** Each tile left in the hand that fits the new ends. */
-const FOLLOW_UP = 1.5;
+const FOLLOW_UP = 1;
 /** Each different number left in the hand. */
-const VARIETY = 0.8;
+const VARIETY = 0.5;
 /** The next player can't play, for certain. */
 const BLOCK = 4;
 /** On top of that when the hand is lighter than the others are likely to be. */

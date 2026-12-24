@@ -8,7 +8,8 @@
 
 import type { Rng } from "@/game/rng";
 import { chanceToGet, worthOfRolling } from "./odds";
-import type { Move, View } from "./rules";
+import type { Move } from "./rules";
+import type { View } from "./view";
 
 /** How far its nerves stray from the odds, up or down: enough to play the same dice differently now and then. */
 const MOOD = 0.12;

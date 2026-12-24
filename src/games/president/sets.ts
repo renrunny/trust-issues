@@ -65,3 +65,9 @@ export function whatBeats(cards: readonly Card[]): string {
   if (higher.length > 2) return `${countName(higher[0], cards.length)} or higher`;
   return higher.map((rank) => countName(rank, cards.length)).join(" or ");
 }
+
+/** For cards that are no higher than the ones they should beat. */
+export function tooLow(cards: readonly Card[], top: readonly Card[]): string {
+  const same = valueOf(cards[0]) === valueOf(top[0]);
+  return `${same ? "The same isn't enough" : "Too low"}. You need ${whatBeats(top)}.`;
+}

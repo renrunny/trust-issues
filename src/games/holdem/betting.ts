@@ -64,6 +64,8 @@ export interface State extends Talk {
   chips: Record<PlayerId, number>;
   /** How often each player has been to the Loan Shark. */
   loans: Record<PlayerId, number>;
+  /** How often each player has pushed everything in, in the whole match. Calling an all-in doesn't count. */
+  allIns: Record<PlayerId, number>;
   /** Bet in this round, and still in front of the player. */
   bets: Record<PlayerId, number>;
   /** Bet since the deal, this round included. */

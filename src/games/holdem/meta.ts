@@ -7,17 +7,19 @@ const meta: GameMeta = {
   tagline: "Two cards on your phone, five on the TV, chips in the pot.",
   kind: "cards",
   players: { min: 1, max: 8, best: 4, fillTo: 4 },
-  minutes: 20,
+  minutes: 12,
   ages: 12,
   options: [
     {
       type: "choice",
       key: "hands",
       label: "Hands",
+      hint: "The blinds go up as you play, so the last hands are the big ones.",
       choices: [
         { value: 6, label: "6" },
         { value: 10, label: "10" },
         { value: 20, label: "20" },
+        { value: 0, label: "Till one has it all" },
       ],
       default: 10,
     },

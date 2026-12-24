@@ -2,7 +2,7 @@
  * Hold'em: a hand from the deal to the pot.
  *
  * Everything that changes the state is here. The questions about chips are in
- * betting.ts, who wins is in showdown.ts, what a screen may see is in rules.ts.
+ * betting.ts, who wins is in showdown.ts, what a screen may see is in view.ts.
  */
 
 import { cardName, dealSome, pack, shuffled } from "@/cards/cards";
@@ -65,6 +65,7 @@ export function newMatch(order: PlayerId[], dealer: PlayerId, hands: number, tab
     out: [],
     chips: Object.fromEntries(order.map((id) => [id, START_CHIPS])),
     loans: none(order),
+    allIns: none(order),
     bets: {},
     paid: {},
     high: 0,
@@ -127,8 +128,8 @@ function postBlinds(s: State, seats: readonly PlayerId[]): void {
   const { small, big } = blindsAt(s.hands, s.handNo);
   pay(s, s.smallBlind, Math.min(small, s.chips[s.smallBlind]));
   pay(s, s.bigBlind, Math.min(big, s.chips[s.bigBlind]));
-  s.did[s.smallBlind] = { what: "small", text: "Small blind" };
-  s.did[s.bigBlind] = { what: "big", text: "Big blind" };
+  s.did[s.smallBlind] = { what: "small", text: s.chips[s.smallBlind] ? "Small blind" : "All in" };
+  s.did[s.bigBlind] = { what: "big", text: s.chips[s.bigBlind] ? "Big blind" : "All in" };
   // The full blind is the price, also if the player couldn't pay all of it.
   s.high = big;
   s.raiseBy = big;
@@ -140,7 +141,9 @@ function tellBlinds(s: State, small: number, big: number): void {
   const up = s.handNo > 1 && blindsAt(s.hands, s.handNo - 1).big < big;
   const both = `${by(s.smallBlind)} and ${by(s.bigBlind)}`;
   const line = up ? `The blinds go up. ${both} put in ${small} and ${big}.` : `${both} put in the blinds, ${small} and ${big}.`;
-  tell(s, last + line, { sound: "shuffle", who: s.dealer });
+  const empty = [s.smallBlind, s.bigBlind].filter((id) => s.chips[id] === 0);
+  const all = empty.length ? ` That is everything ${names(empty)} had left.` : "";
+  tell(s, last + line + all, { sound: "shuffle", who: s.dealer });
 }
 
 /** The deal has been watched. The player after the big blind speaks first. */
@@ -198,6 +201,7 @@ export function raiseTo(s: State, to: number, table: Table): State {
   s.high = to;
   const amount = chips(to);
   if (s.chips[s.turn] === 0) {
+    s.allIns[s.turn]++;
     tell(s, `${by(s.turn)} goes all in with ${amount}.`, { sound: "big", who: s.turn });
     return acted(s, { what: "allin", text: "All in" }, table);
   }
@@ -328,7 +332,7 @@ function tellLoan(s: State, lent: readonly PlayerId[]): void {
   const again = lent.every((id) => s.loans[id] === MAX_LOANS);
   const each = lent.length > 1 ? " each" : "";
   const line = again
-    ? `The Loan Shark lends ${names(lent)} another ${LOAN}${each}. He says it is the last time.`
+    ? `The Loan Shark lends ${names(lent)} another ${LOAN}${each}, and that is the last of it.`
     : `${names(lent)} ${lent.length === 1 ? "is" : "are"} out of chips. The Loan Shark is happy to help, with ${LOAN}${each}.`;
   tell(s, line, { sound: "bad", who: lent[0] });
 }

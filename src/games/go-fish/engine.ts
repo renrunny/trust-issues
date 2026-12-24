@@ -150,7 +150,7 @@ function turnTo(s: State, phase: State["phase"], seconds: number, table: Table):
 /** Everything that was asked has been dealt with: new cards for empty hands, and on to whoever asks next. */
 export function openTurn(s: State, table: Table): State {
   s.laid = [];
-  if (!booksLeft(s)) return finish(s, table);
+  if (!booksLeft(s)) return finish(s);
   refill(s);
   passTurn(s);
   s.phase = "turn";
@@ -189,7 +189,7 @@ export function ask(s: State, target: PlayerId, rank: Rank, table: Table): State
   s.questions.push({ n: s.questions.length + 1, asker: s.turn, target, rank, got: null, drew: null, refills: [] });
   s.shown = [];
   s.fresh = {};
-  tell(s, `${by(s.turn)} asks ${by(target)} for ${manyOf(rank)}.`, { sound: "knock", who: s.turn });
+  tell(s, `${by(s.turn)} asks ${by(target)} for ${manyOf(rank)}.`, { who: s.turn });
   return turnTo(s, "asked", ASKED_SECONDS, table);
 }
 
@@ -270,11 +270,10 @@ export function layBooks(s: State, table: Table): State {
   return turnTo(s, "book", BOOK_SECONDS, table);
 }
 
-function finish(s: State, table: Table): State {
+function finish(s: State): State {
   s.phase = "over";
   s.beat++;
   s.streak = 0;
   tell(s, "That was the last book. Time to count them.", { sound: "win" });
-  table.timer(null);
   return s;
 }

@@ -7,7 +7,7 @@
 
 import { bySuit, cardName, dealAll, pack, rankValue, shuffled, suitOf, SUIT_NAMES, without, type Card } from "@/cards/cards";
 import { follow, ledSuit, nextSeat, winning, type Play } from "@/cards/tricks";
-import { by, idsOf, placesBy, some, tell, turnClock, type News } from "@/games/_shared/play";
+import { by, idsOf, placesBy, some, tell, turnClock, wins, type News } from "@/games/_shared/play";
 import type { PlayerId, Table } from "@/hub/contract";
 
 /** How long everybody looks at the cards they were given. */
@@ -147,7 +147,7 @@ export function playable(hand: readonly Card[], { trick, trickNo, broken }: Spot
 export function whyNot(card: Card, hand: readonly Card[], { trick, trickNo }: Spot): string {
   const led = ledSuit(trick);
   if (led && suitOf(card) !== led && hand.some((c) => suitOf(c) === led)) return `You have to follow ${SUIT_NAMES[led]}.`;
-  if (led) return card === QUEEN ? "The queen of spades has to wait for the second trick." : "No hearts on the first trick.";
+  if (led) return card === QUEEN ? "The queen of spades has to wait for the second trick." : "No hearts on the first trick. Throw something else.";
   if (trickNo === 1) return `The ${cardName(lowestClub(hand) ?? "2C")} starts the first trick.`;
   return "You can't lead a heart until somebody has thrown one away.";
 }
@@ -283,7 +283,8 @@ export function playCard(s: State, me: PlayerId, card: Card, table: Table): Stat
   s.hands[me] = without(s.hands[me], [card]);
   s.trick.push({ seat: me, card });
   if (opens) s.broken = true;
-  const verb = !led ? "leads" : thrown && pointsOf(card, false) ? "throws in" : "plays";
+  const opening = !led && s.trickNo === 1;
+  const verb = opening ? "has to start with" : !led ? "leads" : thrown && pointsOf(card, false) ? "throws in" : "plays";
   const after = opens ? ". Hearts are open now" : "";
   tell(s, `${by(me)} ${verb} the ${cardName(card)}${after}.`, { sound: card === QUEEN ? "big" : opens ? "knock" : "card", who: me });
   if (s.trick.length < s.order.length) return giveTurn(s, nextSeat(s.order, me), table);
@@ -304,7 +305,9 @@ export const cardsOf = (plays: readonly Play[]): Card[] => plays.map((p) => p.ca
 export function takes(plays: readonly Play[], winner: PlayerId, jack: boolean): string {
   const cards = cardsOf(plays);
   const points = worth(cards, jack);
-  if (cards.includes(QUEEN)) return `${by(winner)} gets the queen of spades: ${some(points, "point")}.`;
+  // With both in one trick the points would look wrong without the jack.
+  const both = jack && cards.includes(JACK) ? " and the jack of diamonds" : "";
+  if (cards.includes(QUEEN)) return `${by(winner)} gets the queen of spades${both}: ${some(points, "point")}.`;
   if (points < 0) return `${by(winner)} catches the jack of diamonds: ${some(-points, "point")} off.`;
   return points ? `${by(winner)} takes the trick and ${some(points, "point")}.` : `${by(winner)} takes the trick.`;
 }
@@ -316,12 +319,14 @@ export function sweep(s: State, table: Table): State {
   s.taken[winner].push(...cardsOf(s.trick));
   s.last = { plays: s.trick, winner };
   s.trick = [];
+  const after = chasing(s.taken);
+  // Also in the last trick, where it hurts the most.
+  if (before && !after) tell(s, `${by(winner)} spoils the moon for ${by(before)}.`, { sound: "knock", who: winner });
   const left = s.hands[winner].length;
   if (!left || !anyPointsLeft(s)) return finishHand(s, left, table);
 
-  const after = chasing(s.taken);
   if (after && !before) tell(s, `${by(after)} has every point so far. It might even be on purpose.`, { who: after });
-  if (before && !after) tell(s, `${by(winner)} spoils the moon for ${by(before)}.`, { sound: "knock", who: winner });
+  if (left === 1) tell(s, "One card each, so the last trick plays itself.");
   s.trickNo++;
   return giveTurn(s, winner, table);
 }
@@ -334,9 +339,10 @@ function finishHand(s: State, skipped: number, table: Table): State {
   const { points, moon } = scoreHand(s.taken, s.jack);
   for (const id of s.order) s.scores[id] += points[id];
   s.history.push({ points, moon, skipped });
-  if (skipped) tell(s, `Every point is taken, so nobody has to play the last ${some(skipped, "trick")}.`);
+  if (skipped) tell(s, `Every point is taken, so nobody has to play the last ${skipped === 1 ? "trick" : `${skipped} tricks`}.`);
   if (moon) tell(s, `${by(moon)} shoots the moon! 26 points for everybody else.`, { sound: "big", who: moon });
   else tell(s, `Hand ${s.hand} is over.`, { sound: "reveal" });
+  if (matchOver(s) && s.limit > 1) tell(s, lastHandLine(s));
   s.phase = "score";
   s.turn = null;
   s.moment++;
@@ -347,6 +353,18 @@ function finishHand(s: State, skipped: number, table: Table): State {
 /** True once somebody has reached the limit. A hand is always worth more than nothing, so a limit of 1 is one hand. */
 export function matchOver(s: Pick<State, "scores" | "limit">): boolean {
   return Object.values(s.scores).some((n) => n >= s.limit);
+}
+
+/** "{p2}", "{p2} and {p4}", "{p1}, {p2} and {p4}" */
+function names(ids: readonly PlayerId[]): string {
+  const all = ids.map(by);
+  return all.length === 1 ? all[0] : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`;
+}
+
+/** Why there is no other hand: "{p2} has reached 50 points, so that was the last hand." */
+function lastHandLine(s: State): string {
+  const there = s.order.filter((id) => s.scores[id] >= s.limit);
+  return `${names(there)} ${there.length === 1 ? "has" : "have"} reached ${s.limit} points, so that was the last hand.`;
 }
 
 /** The points have been read: another hand, or the end. */
@@ -363,8 +381,7 @@ export const totalWords = (n: number): string => (n < 0 ? `minus ${some(-n, "poi
 
 /** "{p1} wins with 12 points." */
 export function winnerLine(s: Pick<State, "scores">): string {
-  const best = placesBy(s.scores, "low").filter((p) => p.place === 1);
-  const names = best.map((p) => by(p.id));
-  const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-  return `${who} ${names.length === 1 ? "wins" : "share the win"} with ${totalWords(best[0].score ?? 0)}.`;
+  const places = placesBy(s.scores, "low");
+  const best = places.filter((p) => p.place === 1).map((p) => p.id);
+  return `${names(best)} ${wins(places)} with ${totalWords(s.scores[best[0]])}.`;
 }

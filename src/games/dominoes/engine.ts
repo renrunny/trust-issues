@@ -113,11 +113,14 @@ const canDraw = (s: State): boolean => s.drawing && s.boneyard.length > 0;
 
 /**
  * True if the tile in play was drawn just now and can go to one place only.
- * Whoever had to draw couldn't play anything else, so everybody knows that
- * there is nothing to decide. A player who holds a single tile that fits has no
- * choice either, but playing it for them would tell the table that it was their
- * only one. And the last tile of a hand is never taken out of anybody's
- * fingers: putting that one down is what the whole game is for.
+ * Whoever had to draw has nothing else that fits, and everybody knows it, so
+ * there is nothing to decide. (If it fits both ends they are asked, which gives
+ * the tile away a moment early. It is on its way to the table anyhow.)
+ *
+ * Two other moves are just as forced and are left to the player all the same.
+ * Playing somebody's only fitting tile for them would tell the table that they
+ * hold no other. And nobody's last tile is taken out of their fingers: putting
+ * that one down is what the whole game is for.
  */
 export const isForced = (s: State): boolean => s.phase === "play" && s.drawn !== null && !endMatters(s.line, s.drawn, s.fives);
 

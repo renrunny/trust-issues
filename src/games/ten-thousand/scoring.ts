@@ -39,7 +39,7 @@ export const numberWord = (n: number): string => NUMBERS[n];
 export const diceWords = (n: number): string => (n === 1 ? "one die" : `${NUMBERS[n]} dice`);
 
 /** 1250 to "1,250" */
-export const pointWords = (n: number): string => n.toLocaleString("en-US");
+export const pointWords = (n: number): string => String(n).replace(/\B(?=(\d{3})+$)/g, ",");
 
 /** "a one", "three ones and a five" */
 export function labelOf(groups: readonly Group[]): string {
@@ -104,8 +104,8 @@ export function waysToKeep(values: readonly (number | null)[], dice: readonly nu
   return ways.sort((a, b) => b.points - a.points || a.dice.length - b.dice.length);
 }
 
-/** Everything that scores in this roll. Empty for a bust. */
-export function everythingThatScores(values: readonly (number | null)[], dice: readonly number[]): Group[] {
+/** The most these dice can bring. Empty for a bust. */
+export function bestOf(values: readonly (number | null)[], dice: readonly number[]): Group[] {
   return waysToKeep(values, dice)[0]?.groups ?? [];
 }
 

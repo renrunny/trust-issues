@@ -140,8 +140,8 @@ function toThrow(view: View, me: PlayerId, cards: readonly Card[]): Card {
     const value = rankValue(c);
     if (view.jack && c === JACK) return -100;
     if (suit === "S" && value > QUEEN_VALUE && queenLoose) return 80 + value;
-    // Whoever wants all the hearts doesn't get mine.
-    if (suit === "H") return feeding ? value - 50 : 24 + value * 2;
+    // Whoever wants all the hearts doesn't get mine. If one has to go it is the lowest: a high one can still stop them.
+    if (suit === "H") return feeding ? -50 - value : 24 + value * 2;
     const same = cards.filter((x) => suitOf(x) === suit).length;
     return value * 2 + Math.max(0, 4 - same) * 4;
   });

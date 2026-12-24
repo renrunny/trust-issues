@@ -142,14 +142,16 @@ function whyNoRoll(s: State, me: PlayerId): string | null {
 }
 
 function whyNotBox(s: State, me: PlayerId, box: Box): string | null {
-  if (s.cards[me][box] !== undefined) return `${BOX_NAMES[box]} is filled already. Pick an empty box.`;
-  return whyWait(s, me) ?? (s.turns[me].rolls === 0 ? "Roll the dice first." : null);
+  const wait = whyWait(s, me);
+  if (wait) return wait;
+  if (s.cards[me][box] !== undefined) return `You have used ${BOX_NAMES[box].toLowerCase()} already. Pick an empty box.`;
+  return s.turns[me].rolls === 0 ? "Roll the dice first." : null;
 }
 
 function play(s: State, me: PlayerId, move: Move, table: Table): State | Refusal {
   const turn = s.turns[me];
   if (move.type === "score") {
-    const why = whyWait(s, me) ?? whyNotBox(s, me, move.box);
+    const why = whyNotBox(s, me, move.box);
     if (why) return refuse(why);
     if (move.roll !== turn.rolls) return refuse("Your dice have changed. Have another look, then pick a box.");
     return fillBox(s, me, move.box, table);
@@ -246,7 +248,7 @@ function noteFor(s: State, me: PlayerId): string {
   const turn = s.turns[me];
   if (turn.box) {
     const words = entryWords(turn.box, scored(s, me));
-    return turn.late ? `Time was up. The clock wrote down ${words} for you.` : `You wrote down ${words}.`;
+    return turn.late ? `Time was up, so the clock chose for you: ${words}.` : `You wrote down ${words}.`;
   }
   if (turn.rolls === 0) return "Roll all five dice.";
   if (turn.rolls === ROLLS) return "That was your last roll. Fill a box.";

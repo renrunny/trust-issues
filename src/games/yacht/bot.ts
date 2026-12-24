@@ -72,48 +72,56 @@ export function bestBox(dice: readonly number[], card: Card, roundsLeft: number)
 /* Which dice                                                          */
 /* ------------------------------------------------------------------ */
 
-/** None to five dice on the table, low to high. */
+/** None to five dice on the table. */
 interface Holding {
-  name: string;
-  /** With fewer than five dice: the six holdings that one more die can make of it. */
-  then: string[];
+  /** With fewer than five dice: the six holdings that one more die can make of it, by their position in HOLDINGS. */
+  then: number[];
   /** With five dice: what they are worth in each box. */
   worth: Record<Box, number> | null;
 }
 
 const nameOf = (dice: readonly number[]): string => [...dice].sort((a, b) => a - b).join("");
 
-/** All 462 holdings, with five dice first and none last, so that what a holding can become always comes before it. */
-const HOLDINGS: Holding[] = (() => {
+/** Every way to hold none to five dice, low to high. Five dice first and none last, so that what a holding can become always comes before it. */
+const DICE_HELD: number[][] = (() => {
   const all: number[][] = [[]];
   // The list grows while it is being read, until every holding of four dice has had its fifth.
   for (const dice of all) if (dice.length < DICE) for (let face = dice.at(-1) ?? 1; face <= 6; face++) all.push([...dice, face]);
-  return all.reverse().map((dice) => ({
-    name: nameOf(dice),
-    then: dice.length < DICE ? [1, 2, 3, 4, 5, 6].map((face) => nameOf([...dice, face])) : [],
-    worth: dice.length < DICE ? null : (Object.fromEntries(BOXES.map((box) => [box, points(box, dice)])) as Record<Box, number>),
-  }));
+  return all.reverse();
 })();
+
+const POSITION = new Map(DICE_HELD.map((dice, i) => [nameOf(dice), i]));
+
+const HOLDINGS: Holding[] = DICE_HELD.map((dice) => ({
+  then: dice.length < DICE ? [1, 2, 3, 4, 5, 6].map((face) => POSITION.get(nameOf([...dice, face]))!) : [],
+  worth: dice.length < DICE ? null : (Object.fromEntries(BOXES.map((box) => [box, points(box, dice)])) as Record<Box, number>),
+}));
 
 const ALL_OF_THEM = [0, 1, 2, 3, 4];
 
 /** The 32 ways to choose among five dice, by their positions. */
 const CHOICES: number[][] = ALL_OF_THEM.reduce<number[][]>((sets, i) => sets.flatMap((set) => [set, [...set, i]]), [[]]);
 
+/** What every holding brings on average after one more roll of the missing dice, less the price of the box. In the order of HOLDINGS. */
+function promises(card: Card, roundsLeft: number): number[] {
+  const boxes = [...prices(card, roundsLeft)];
+  const out: number[] = [];
+  for (const { then, worth } of HOLDINGS) {
+    if (worth) out.push(boxes.reduce((most, [box, price]) => Math.max(most, worth[box] - price), -Infinity));
+    else out.push(then.reduce((sum, next) => sum + out[next], 0) / then.length);
+  }
+  return out;
+}
+
 /** Which dice to leave on the table, by position. All five means: stop rolling. */
 export function bestKeep(dice: readonly number[], card: Card, roundsLeft: number): number[] {
-  const boxes = [...prices(card, roundsLeft)];
-  const promise = new Map<string, number>();
-  for (const { name, then, worth } of HOLDINGS) {
-    const value = worth ? Math.max(...boxes.map(([box, price]) => worth[box] - price)) : then.reduce((sum, next) => sum + promise.get(next)!, 0) / 6;
-    promise.set(name, value);
-  }
+  const promise = promises(card, roundsLeft);
+  const promiseOf = (keep: readonly number[]) => promise[POSITION.get(nameOf(keep.map((i) => dice[i])))!];
   let best = ALL_OF_THEM;
-  let most = promise.get(nameOf(dice))!;
+  let most = promiseOf(best);
   for (const keep of CHOICES) {
-    const value = promise.get(nameOf(keep.map((i) => dice[i])))!;
     // A hair more is only a rounding error, and no reason to throw good dice again.
-    if (value > most + 1e-9) [best, most] = [keep, value];
+    if (promiseOf(keep) > most + 1e-9) [best, most] = [keep, promiseOf(keep)];
   }
   return best;
 }

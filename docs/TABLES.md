@@ -15,7 +15,7 @@ table is on the TV. Anything you would hold close to your chest is on your phone
 4. **The game waits long enough to be watched.** A finished trick stays on the table before it is swept up. Computer
    players take a beat to think.
 5. **Forced moves play themselves** where there is nothing to decide, and say so.
-6. **A match fits an evening.** The default length of every game is 10 to 20 minutes with four people. Longer and
+6. **A match fits an evening.** The default length of every game is 5 to 20 minutes with four people. Longer and
    shorter are one tap away.
 7. **Nobody is out for long.** Being knocked out early is the worst thing about old games, so hands are short or a
    way back is built in.

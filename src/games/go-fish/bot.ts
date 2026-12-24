@@ -12,13 +12,19 @@ import { randInt, type Rng } from "@/game/rng";
 import type { PlayerId } from "@/hub/contract";
 import type { Asked, Move, View } from "./rules";
 
-/** It remembers about this many questions, give or take. */
-const MEMORY = 6;
-const MEMORY_SPREAD = 6;
+// Settled by playing thousands of games against two computers: with these, somebody who listens to
+// the last round only wins one game in four, and somebody who listens to everything two in five.
+/** It remembers at least this many of the last questions, and up to so many more. */
+const MEMORY = 2;
+const MEMORY_SPREAD = 2;
 /** Asking for a rank it holds more of is worth this much per card: a book is nearer, and it gives less away. */
 const NEARER = 0.06;
-/** A little whim, so that two computers don't think alike. */
-const WHIM = 0.08;
+/** A little whim, because nobody works out the odds in this game. */
+const WHIM = 0.2;
+/** However short its memory, it doesn't put the question that has just failed to the same person again. */
+const TWICE = 0.5;
+/** Nor does it ask for something that can't be there, unless there is nothing better. */
+const HOPELESS = 1;
 
 /** What a listener knows about one hand. */
 interface Hunch {
@@ -72,24 +78,23 @@ export function chooseMove(view: View, me: PlayerId, rng: Rng): Move | null {
   const hidden = (id: PlayerId) => view.players[id].cards - open.reduce((sum, r) => sum + sure(id, r), 0);
   const unseen = view.pond + others.reduce((sum, id) => sum + hidden(id), 0);
 
-  /** From 0 to 1: how likely this player has one. */
+  /** From 0 to 1: how likely this player has one, when I hold `held` myself. */
   const chance = (id: PlayerId, rank: Rank, held: number): number => {
     if (sure(id, rank)) return 1;
     const missing = 4 - held - others.reduce((sum, x) => sum + sure(x, rank), 0);
-    if (missing <= 0 || !unseen) return 0;
-    return 1 - Math.max(0, 1 - missing / unseen) ** Math.max(0, room(hunches[id], rank, hidden(id)));
+    return missing ? 1 - (1 - missing / unseen) ** room(hunches[id], rank, hidden(id)) : 0;
   };
 
-  let best: Move | null = null;
-  let most = -1;
-  for (const { rank, cards } of mine.ranks) {
-    for (const { id, ok } of mine.targets) {
-      if (!ok) continue;
-      const worth = chance(id, rank, cards.length) + NEARER * (cards.length + sure(id, rank)) + WHIM * rng();
-      if (worth <= most) continue;
-      most = worth;
-      best = { type: "ask", target: id, rank };
-    }
-  }
-  return best;
+  const last = view.history.findLast((q) => q.asker === me);
+  const worth = (id: PlayerId, rank: Rank, held: number): number => {
+    const likely = chance(id, rank, held);
+    const twice = last?.target === id && last.rank === rank && likely < 1;
+    return likely + NEARER * (held + sure(id, rank)) + WHIM * rng() - (likely ? 0 : HOPELESS) - (twice ? TWICE : 0);
+  };
+
+  const choices = mine.ranks.flatMap(({ rank, cards }) =>
+    mine.targets.filter((x) => x.ok).map(({ id }) => ({ target: id, rank, worth: worth(id, rank, cards.length) })),
+  );
+  const { target, rank } = choices.reduce((best, x) => (x.worth > best.worth ? x : best));
+  return { type: "ask", target, rank };
 }

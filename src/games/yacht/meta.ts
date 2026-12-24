@@ -6,13 +6,14 @@ const meta: GameMeta = {
   tagline: "Three rolls, twelve boxes, everybody at the same time.",
   kind: "dice",
   players: { min: 1, max: 8, best: 4 },
-  minutes: 8,
+  minutes: 7,
   ages: 7,
   options: [
     {
       type: "choice",
       key: "rounds",
       label: "Rounds",
+      hint: "In the quick one everybody fills any six of the twelve boxes.",
       choices: [
         { value: 12, label: "12, every box" },
         { value: 6, label: "6, a quick one" },
