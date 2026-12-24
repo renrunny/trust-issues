@@ -136,12 +136,28 @@ export interface Table {
    *
    * `hidden` clocks are never sent to any screen: views only learn that one is
    * burning. The hub also stretches clocks when the host picked relaxed pace.
+   *
+   * `steady` is a timeline and not a deadline, for a song or a race: it is
+   * never stretched or extended, and the hub draws no countdown for it.
+   * Pausing still works, so take the time from `clock.elapsed`, not `now`.
    */
-  timer(seconds: number | null, opts?: { hidden?: boolean }): void;
+  timer(seconds: number | null, opts?: { hidden?: boolean; steady?: boolean }): void;
+  /**
+   * The clock that is running, pauses already taken out. In timeout() it is
+   * the one that has just run out. view() and bot() get null for a hidden one.
+   */
+  readonly clock: ClockInfo | null;
+}
+
+/** In seconds. `total` includes what the pace and extra time have added. */
+export interface ClockInfo {
+  elapsed: number;
+  total: number;
+  steady: boolean;
 }
 
 /** What a game is told when it only has to describe itself. */
-export type TableInfo = Pick<Table, "now" | "seats" | "options" | "gameNo">;
+export type TableInfo = Pick<Table, "now" | "seats" | "options" | "gameNo" | "clock">;
 
 /** Turn a move away. `message` is shown to the player, so write it for them. */
 export interface Refusal {
@@ -222,6 +238,12 @@ export interface GameRules<S = unknown, M = unknown, V = unknown> {
    */
   waiting(state: S): PlayerId[];
 
+  /**
+   * Optional: running points, shown under each name on the TV and at the top
+   * of each phone. Everybody sees everybody's, so leave out what is a secret.
+   */
+  scores?(state: S): Readonly<Record<PlayerId, number>>;
+
   /** Null while the game is on. Standings once it is over; the state no longer changes after that. */
   results(state: S, seats: readonly Seat[]): Results | null;
 
@@ -249,6 +271,8 @@ export interface SeatView extends Seat {
   team: number | null;
   /** The game is waiting for them. */
   waiting: boolean;
+  /** Running points, if the game keeps any (see scores() in the rules). */
+  score: number | null;
 }
 
 /** What both screens know about the table. */
@@ -265,7 +289,7 @@ export interface TableView {
   over: boolean;
   results: Results | null;
   /** The running clock, or null. For seconds that tick, use useClock() from "@/hub/kit". */
-  clock: { deadline: number; total: number } | null;
+  clock: { deadline: number; total: number; steady?: true } | null;
   /** A hidden clock is burning. */
   fuse: boolean;
   /** The server's clock as best this device can tell (epoch ms). */

@@ -1,11 +1,11 @@
 import { Suspense } from "react";
-import Landing from "@/components/home/Landing";
-import { Splash } from "@/components/ui";
+import { HubSplash } from "@/hub/art";
+import Home from "@/hub/home/Home";
 
 export default function HomePage() {
   return (
-    <Suspense fallback={<Splash spinner />}>
-      <Landing />
+    <Suspense fallback={<HubSplash spinner />}>
+      <Home />
     </Suspense>
   );
 }

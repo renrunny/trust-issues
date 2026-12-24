@@ -439,6 +439,8 @@ export function hubReduce(prev: Room, actor: HubActor, action: HubAction, rules:
       room.bots = null;
       if (next.id === TRUST_ISSUES) {
         room.show = openShow(room, ctx.now);
+        // Whoever fetched the show from their phone goes on driving it from there.
+        if (me) for (const p of room.show.players) p.remote = p.id === me.id;
         for (const m of present(room)) m.wants = null;
         scene(room, "show", next.id);
       } else scene(room, "box", next.id);

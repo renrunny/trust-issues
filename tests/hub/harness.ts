@@ -15,6 +15,7 @@ import {
   type TableCtx,
   type TableState,
   type TableWire,
+  infoOf,
 } from "@/hub/table";
 import { fullOptions } from "@/games/registry";
 
@@ -129,6 +130,11 @@ export class TestTable {
     this.keep();
   }
 
+  /** What the hub tells bot() and view(). */
+  info() {
+    return infoOf(this.table, this.ctx());
+  }
+
   /** Has every waiting person who is awake answer with bot(). Returns how many did. */
   answer(): number {
     let n = 0;
@@ -138,7 +144,7 @@ export class TestTable {
       if (!p || p.gone || this.asleep.has(id)) continue;
       if (this.over || this.step !== step || !this.rules.waiting(this.table.state).includes(id)) break;
       const wire = this.view(id);
-      const move = this.rules.bot(wire.view, id, this.rng, { now: this.now, seats: wire.seats, options: this.table.options, gameNo: this.table.no });
+      const move = this.rules.bot(wire.view, id, this.rng, this.info());
       if (move === null) continue;
       this.now += 700;
       this.move(id, move);

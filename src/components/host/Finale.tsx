@@ -353,7 +353,7 @@ const OUTCOME_WORDS: Record<ProphecyVerdict["outcome"], string> = {
   defied: "defied it and won",
 };
 
-export function Done({ actions }: { actions: HostActions }) {
+export function Done({ actions, onShelf }: { actions: HostActions; onShelf?: () => void }) {
   const { view, isHost } = useTv();
   const rows: StandingRow[] = [];
   const awards: BeatOf<"award">[] = [];
@@ -426,9 +426,15 @@ export function Done({ actions }: { actions: HostActions }) {
               Play again, same players
             </button>
           )}
-          <Link href="/" className="btn btn-ghost btn-block" style={{ fontSize: "1.25rem" }}>
-            Back to the start
-          </Link>
+          {onShelf ? (
+            <button type="button" data-testid="host-shelf" className="btn btn-ghost btn-block" style={{ fontSize: "1.25rem" }} onClick={onShelf}>
+              Play something else
+            </button>
+          ) : (
+            <Link href="/" className="btn btn-ghost btn-block" style={{ fontSize: "1.25rem" }}>
+              Back to the start
+            </Link>
+          )}
           <div className="flex items-center justify-between gap-6">
             <p className="text-mute text-[1.3rem] leading-snug">New questions next time. The game remembers what it has asked you.</p>
             <RooLockup className="shrink-0 text-[1.35rem]" />
