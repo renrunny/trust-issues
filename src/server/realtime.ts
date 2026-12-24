@@ -36,9 +36,10 @@ async function postBroadcast(topic: string, event: string, payload: Record<strin
  * where secrets are filtered per viewer. If a ping is lost, the screens'
  * background poll catches up a moment later.
  */
-export async function broadcastBump(code: string, version: number): Promise<void> {
+export async function broadcastBump(code: string, version: number, tvOnly = false): Promise<void> {
   if (!supabaseEnv()) return;
-  const res = await postBroadcast(roomTopic(code), "bump", { v: version });
+  // Some changes only show on the TV (a cheer during a reveal). Phones are told not to bother.
+  const res = await postBroadcast(roomTopic(code), "bump", tvOnly ? { v: version, tv: true } : { v: version });
   if (!res.ok) console.warn(`[realtime] broadcast failed: ${res.reason}`);
 }
 

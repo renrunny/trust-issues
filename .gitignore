@@ -42,3 +42,7 @@ next-env.d.ts
 
 # audio is recorded or fetched during the build (scripts/audio.ts)
 /public/audio/
+
+# the list of games is found during dev, build and test (scripts/games.ts)
+/src/games/*.generated.ts
+/src/games/*.generated.tsx

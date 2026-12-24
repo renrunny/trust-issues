@@ -1,10 +1,20 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { PRESENCE_MS, RECLAIM_MS, ROOM_TTL_SECONDS } from "@/game/constants";
 import type { ClientView } from "@/game/types";
-import { act, ApiError, cleanup, createRoom, getView, joinRoom } from "@/server/rooms";
+import type { Action } from "@/game/types";
+import * as service from "@/server/rooms";
+import { ApiError, cleanup, joinRoom } from "@/server/rooms";
 import { MemoryStore } from "@/server/store/memory";
 import { hostMove, makePick, playerMove } from "./bot";
 import { seededRng } from "@/game/rng";
+
+/* Trust Issues through the hub: rooms that open straight into its lobby, looked at through its own view. */
+const createRoom = (ip: string) => service.createRoom(ip, { game: "trust-issues" });
+const getView = async (...args: Parameters<typeof service.getScreen>): Promise<ClientView> => (await service.getScreen(...args)).view!;
+const act = async (code: string, token: string | null, action: Action) => {
+  const res = await service.act(code, token, action);
+  return { ...res, view: res.view! };
+};
 
 /** Swaps in a fresh in-memory store with a controllable clock. */
 function useStore(latencyMs = 0) {
@@ -177,8 +187,11 @@ describe("rooms and seats", () => {
   it("returns 404 for unknown rooms and rate-limits code guessing", async () => {
     const err = await failure(joinRoom("ZZZZ", "Nosy", "9.9.9.9"));
     expect(err.status).toBe(404);
+    // Asking for the same room again is somebody waiting for it, not somebody guessing.
+    for (let i = 0; i < 25; i++) expect((await failure(joinRoom("ZZZZ", "Nosy", "9.9.9.9"))).status).toBe(404);
     let last = err;
-    for (let i = 0; i < 25; i++) last = await failure(joinRoom("ZZZZ", "Nosy", "9.9.9.9"));
+    for (let i = 0; i < 25; i++) last = await failure(joinRoom(`ZZ${"BCDFG"[i % 5]}${"BCDFG"[Math.floor(i / 5)]}`, "Nosy", "9.9.9.9"));
+    for (let i = 0; i < 25; i++) last = await failure(joinRoom(`YY${"BCDFG"[i % 5]}${"BCDFG"[Math.floor(i / 5)]}`, "Nosy", "9.9.9.9"));
     expect(last.status).toBe(429);
     // Another address is unaffected.
     expect((await failure(joinRoom("ZZZZ", "Nosy", "8.8.8.8"))).status).toBe(404);

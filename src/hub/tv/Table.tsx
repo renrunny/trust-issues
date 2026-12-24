@@ -1,0 +1,270 @@
+"use client";
+
+/** The frame around a game: its name, the clock, who is playing, the host's buttons, and what happens at the end. */
+
+import { useEffect, useRef, useState } from "react";
+import { cue } from "@/client/show-audio";
+import { SCREENS } from "@/games/client.generated";
+import { Avatar, cx, fmt } from "@/components/ui";
+import { Kbd } from "@/components/host/Frame";
+import type { GameMeta, TableView } from "@/hub/contract";
+import { useClock } from "@/hub/kit/clock";
+import { BoxArt, Crown } from "@/hub/art";
+import type { HubAction, RoomView } from "@/hub/types";
+import { JoinLine, TEAM_COLORS, vars } from "./bits";
+
+/** The canvas a game's Tv draws on, in rem. */
+const STAGE = { width: 76, height: 33, own: 40 } as const;
+
+/**
+ * A box of a fixed size in rem for the game to draw in. Where there is less
+ * room than promised (a small window, or the results bar), it is scaled down.
+ */
+function GameStage({ height, children }: { height: number; children: React.ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState({ scale: 1, height: 0 });
+  useEffect(() => {
+    const node = outer.current;
+    if (!node) return;
+    const measure = () => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const scale = Math.min(1, node.clientHeight / (height * rem), node.clientWidth / (STAGE.width * rem));
+      setFit({ scale, height: node.clientHeight / scale });
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [height]);
+  return (
+    <div ref={outer} className="relative min-h-0 w-full flex-1">
+      <div
+        className="absolute top-0 left-1/2 flex flex-col"
+        style={{ width: `${STAGE.width}rem`, height: fit.height || `${height}rem`, transform: `translateX(-50%) scale(${fit.scale})`, transformOrigin: "50% 0" }}
+        data-testid="game-stage"
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function TvClock({ table }: { table: TableView }) {
+  const { seconds, fraction, paused } = useClock(table);
+  const last = useRef("");
+  useEffect(() => {
+    if (seconds === null || paused || seconds < 1 || seconds > 5) return;
+    const key = `${table.step}:${seconds}`;
+    if (last.current === key) return;
+    last.current = key;
+    // Only when somebody is being waited for: a reveal turning its page is not worth a tick.
+    if (table.seats.some((s) => s.waiting && !s.bot)) cue("tick");
+  }, [seconds, paused, table]);
+  if (paused) return <span className="pill text-[1.3rem]">Paused</span>;
+  // Without anybody to hurry, the clock only paces what is on the table. That is nobody's countdown.
+  if (seconds === null || fraction === null || !table.seats.some((s) => s.waiting)) return null;
+  const urgent = seconds <= 5;
+  const R = 17;
+  const around = 2 * Math.PI * R;
+  return (
+    <span role="timer" aria-label={`${seconds} seconds left`} className="hub-clock relative inline-grid size-[3rem] place-items-center">
+      <svg viewBox="0 0 40 40" className="absolute inset-0 -rotate-90" aria-hidden>
+        <circle cx="20" cy="20" r={R} fill="#00000040" stroke="#ffffff24" strokeWidth="4" />
+        <circle
+          cx="20"
+          cy="20"
+          r={R}
+          fill="none"
+          stroke={urgent ? "var(--color-coral)" : "var(--color-gold)"}
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeDasharray={around}
+          strokeDashoffset={around * (1 - fraction)}
+        />
+      </svg>
+      <span className="font-display tabular relative text-[1.3rem] font-extrabold">{seconds}</span>
+    </span>
+  );
+}
+
+function PlayerRow({ table, meta }: { table: TableView; meta: GameMeta }) {
+  const n = table.seats.length;
+  const size = n <= 4 ? 1.7 : n <= 6 ? 1.5 : 1.3;
+  const two = n > 8;
+  return (
+    <ul
+      aria-label="Players"
+      className="grid shrink-0 items-center justify-center gap-x-2 gap-y-1"
+      style={{ height: "5.25rem", gridTemplateColumns: `repeat(${two ? Math.ceil(n / 2) : n}, minmax(0, ${n <= 4 ? "17rem" : "1fr"}))` }}
+    >
+      {table.seats.map((s) => (
+        <li key={s.id} data-testid={`player-${s.id}`} className="hub-player" data-turn={s.waiting && !table.over ? "" : undefined} style={{ fontSize: `${two ? 1.15 : size}rem` }}>
+          <Avatar index={s.avatar} dim={s.gone || !s.connected} ring={s.team !== null && meta.teams ? TEAM_COLORS[s.team % TEAM_COLORS.length] : undefined} />
+          <span className="flex min-w-0 flex-col">
+            <span className={cx("truncate font-bold", s.gone && "text-mute line-through")}>{s.name}</span>
+            {(s.bot || s.gone || !s.connected) && <span className="text-mute text-[0.7em] font-bold">{s.gone ? "left" : s.bot ? "computer" : "phone asleep"}</span>}
+          </span>
+          {s.score !== null && <span className="font-display text-gold tabular ml-auto pl-1 font-extrabold">{fmt(s.score)}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Who won, what it was worth, and what now. */
+function OverBar({ table, room, drives, busy, send }: { table: TableView; room: RoomView; drives: boolean; busy: ReadonlySet<string>; send: (a: HubAction, key?: string) => void }) {
+  const entry = room.night[0];
+  const wants = room.people.filter((p) => p.wants);
+  return (
+    <div className="hub-over animate-rise shrink-0" data-testid="over">
+      <div className="min-w-0 flex-1">
+        <p className="font-display truncate text-[2rem] font-extrabold">{table.results?.headline}</p>
+        {entry && (
+          <ul className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[1.3rem]">
+            {entry.places.slice(0, 8).map((p) => (
+              <li key={p.id} className="flex items-center gap-2">
+                <Avatar index={p.avatar} mood={p.place === 1 ? "win" : "idle"} className="text-[1.15rem]" />
+                <span className="max-w-[9rem] truncate font-bold">{p.name}</span>
+                {p.crowns > 0 && (
+                  <span className="text-gold font-display inline-flex items-center gap-1 font-extrabold">
+                    +{p.crowns}
+                    <Crown />
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {drives ? (
+        <div className="flex shrink-0 items-center gap-3">
+          <button type="button" data-testid="host-shelf" className="btn tv-big" style={{ fontSize: "1.5rem" }} disabled={busy.has("shelf")} onClick={() => send({ do: "shelf" })}>
+            {wants.length ? `Something else (${wants.length} ${wants.length === 1 ? "vote" : "votes"})` : "Something else"}
+          </button>
+          <button type="button" data-testid="host-again" data-main className="btn btn-gold tv-big" disabled={busy.has("again")} onClick={() => send({ do: "again" })}>
+            Again
+            <span className="text-[0.55em]">
+              <Kbd>Space</Kbd>
+            </span>
+          </button>
+        </div>
+      ) : (
+        <p className="text-mute text-[1.2rem]">Next up is chosen on the main screen.</p>
+      )}
+    </div>
+  );
+}
+
+export function TableTv({
+  room,
+  meta,
+  table,
+  host,
+  drives,
+  busy,
+  send,
+  onMenu,
+  link,
+}: {
+  room: RoomView;
+  meta: GameMeta;
+  table: TableView;
+  host: string;
+  drives: boolean;
+  busy: ReadonlySet<string>;
+  send: (action: HubAction, key?: string) => void;
+  onMenu: () => void;
+  /** The connection light. */
+  link: React.ReactNode;
+}) {
+  const Screens = SCREENS[meta.id];
+  const own = meta.seating === "own";
+  const running = !table.over && (table.clock !== null || table.fuse || table.paused || table.seats.some((s) => s.bot || !s.connected));
+  const wire = room.table;
+  if (!Screens || !wire) return null;
+
+  return (
+    <div className={cx("relative mx-auto flex h-full w-full max-w-[80rem] flex-col px-8", own ? "gap-[0.4rem] pt-[0.7rem] pb-[0.7rem]" : "gap-[0.7rem] pt-[1rem] pb-[0.9rem]")}>
+      <header className="hub-table-top">
+        <h1 className="font-display truncate text-[1.9rem] font-extrabold">{meta.title}</h1>
+        {!table.over && (!table.clock?.steady || table.paused) && <TvClock table={table} />}
+        {!table.over && table.fuse && <span className="pill text-[1.2rem]">Something&apos;s ticking</span>}
+        <span className="ml-auto" />
+        <JoinLine code={room.code} host={host} />
+        {link}
+        {drives && (
+          <div className="flex shrink-0 gap-2" role="group" aria-label="Host controls">
+            {!table.over && (
+              <>
+                {table.clock && !table.clock.steady && !table.paused && (
+                  <button type="button" data-testid="host-extend" className="btn tv-ctl" disabled={busy.has("extend")} onClick={() => send({ do: "extend", step: table.step })}>
+                    +15s <Kbd>T</Kbd>
+                  </button>
+                )}
+                {running && (
+                  <button
+                    type="button"
+                    data-testid="host-pause"
+                    className={cx("btn tv-ctl", table.paused && "btn-gold")}
+                    disabled={busy.has("pause")}
+                    onClick={() => send({ do: table.paused ? "resume" : "pause" }, "pause")}
+                  >
+                    {table.paused ? "Resume" : "Pause"} <Kbd>P</Kbd>
+                  </button>
+                )}
+                {!table.paused && (
+                  <button type="button" data-testid="host-skip" className="btn tv-ctl" disabled={busy.has("skip")} onClick={() => send({ do: "skip", step: table.step })}>
+                    Skip <Kbd>S</Kbd>
+                  </button>
+                )}
+              </>
+            )}
+            <button type="button" data-testid="host-menu" className="btn btn-ghost tv-ctl" onClick={onMenu} aria-haspopup="dialog">
+              <span aria-hidden>☰</span> Menu
+            </button>
+          </div>
+        )}
+      </header>
+
+      <main className="flex min-h-0 flex-1 flex-col">
+        <GameStage height={own ? STAGE.own : STAGE.height}>
+          <Screens.Tv view={wire.view} table={table} />
+        </GameStage>
+      </main>
+
+      {table.over ? <OverBar table={table} room={room} drives={drives} busy={busy} send={send} /> : own ? null : <PlayerRow table={table} meta={meta} />}
+
+      {/* Keyed by the caller, so it plays once when the table opens. */}
+      {!table.calm && !table.over && <Splash meta={meta} />}
+    </div>
+  );
+}
+
+/** The box, for two seconds, while phones catch up. */
+function Splash({ meta }: { meta: GameMeta }) {
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setOn(false), 2150);
+    return () => clearTimeout(timer);
+  }, []);
+  if (!on) return null;
+  return (
+    <div className="hub-splash" style={vars({ inset: "0 -100vw" })} aria-hidden>
+      <div className="flex flex-col items-center gap-6">
+        <div className="hub-lid w-[26rem]">
+          <BoxArt game={meta.id} />
+        </div>
+        <p className="font-display text-[5rem] font-extrabold">{meta.title}</p>
+      </div>
+    </div>
+  );
+}
+
+/** The painted room behind everything, if the game brings one. */
+export function TableBackdrop({ meta, table, view }: { meta: GameMeta; table: TableView; view: unknown }) {
+  const Backdrop = SCREENS[meta.id]?.Backdrop;
+  return Backdrop ? (
+    <div className="absolute inset-0 overflow-hidden" aria-hidden>
+      <Backdrop view={view} table={table} />
+    </div>
+  ) : null;
+}

@@ -1,0 +1,350 @@
+"use client";
+
+/** The frame around the hub's own phone screens and around every game. */
+
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { keepMe } from "@/client/api";
+import { setCalm, useCalm } from "@/client/storage";
+import { gameMeta } from "@/games/registry";
+import { ErrorNote, Spinner } from "@/components/play/parts";
+import { Avatar, cx, fmt } from "@/components/ui";
+import type { TableView } from "@/hub/contract";
+import { useClock } from "@/hub/kit/clock";
+import { useAsk } from "@/hub/client/useAsk";
+import type { Hub } from "@/hub/client/useHub";
+import type { HubAction, PersonView, RoomView } from "@/hub/types";
+import { Crowns } from "../art";
+import { Sheet } from "./Sheet";
+import { Wardrobe } from "./Wardrobe";
+
+export interface Notice {
+  tone: "good" | "calm";
+  text: string;
+}
+
+/** Root of every phone screen of the hub. The data attributes let tests follow along. */
+export function PhoneFrame({ room, me, step, over, children }: { room: RoomView | null; me?: string; step?: string; over?: boolean; children: ReactNode }) {
+  return (
+    <div
+      data-testid="phone"
+      data-stage={room?.stage ?? ""}
+      data-game={room?.gameId ?? ""}
+      data-step={step ?? ""}
+      data-over={over ? "" : undefined}
+      data-me={me ?? ""}
+      className="phone"
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Its own component, so that the clock only re-renders this. */
+function CountdownBar({ table }: { table: TableView }) {
+  const { seconds, fraction, paused } = useClock(table);
+  if (paused) {
+    return (
+      <div className="cd" data-paused>
+        <span className="cd-num">Paused</span>
+      </div>
+    );
+  }
+  if (seconds === null || fraction === null) return null;
+  return (
+    <div className="cd" data-urgent={seconds <= 5}>
+      <div className="cd-track" aria-hidden>
+        <div className="cd-fill" style={{ transform: `scaleX(${fraction})` }} />
+      </div>
+      <span aria-hidden className="cd-num tabular">
+        {seconds}
+      </span>
+      <span className="sr-only" role="timer" aria-live="polite">
+        {seconds <= 5 ? "5 seconds left." : seconds <= 10 ? "10 seconds left." : seconds <= 30 ? "30 seconds left." : ""}
+      </span>
+    </div>
+  );
+}
+
+/** "Keep my wins": turns a guest into one of the house. */
+export function KeepButton({ hub, className }: { hub: Hub; className?: string }) {
+  const [state, setState] = useState<"idle" | "busy" | "done">("idle");
+  const [error, setError] = useState("");
+  const session = hub.session;
+  if (!session) return null;
+  return (
+    <>
+      <button
+        type="button"
+        data-testid="keep-wins"
+        className={cx("btn btn-mint btn-block", className)}
+        disabled={state !== "idle"}
+        onClick={async () => {
+          setState("busy");
+          setError("");
+          const res = await keepMe(hub.code, session);
+          if (res.ok) hub.refresh();
+          else setError(res.message);
+          setState(res.ok ? "done" : "idle");
+        }}
+      >
+        {state === "busy" ? <Spinner /> : state === "done" ? "Kept" : "Keep my wins"}
+      </button>
+      {error && <ErrorNote>{error}</ErrorNote>}
+    </>
+  );
+}
+
+function Menu({ hub, room, me, onLeave }: { hub: Hub; room: RoomView; me: PersonView; onLeave: () => Promise<string | null> }) {
+  const [open, setOpen] = useState(false);
+  const [sheet, setSheet] = useState<{ of: "wardrobe" | "howto"; game: string | null } | null>(null);
+  const [confirm, setConfirm] = useState<"leave" | "end" | null>(null);
+  const [error, setError] = useState("");
+  const [leaving, setLeaving] = useState(false);
+  const { run, busy, problem } = useAsk();
+  const calm = useCalm();
+  const panelId = useId();
+  const meta = gameMeta(room.gameId);
+  // The rules of a game that has gone back on the shelf must not pop up again with the next one.
+  if (sheet?.of === "howto" && sheet.game !== room.gameId) setSheet(null);
+  const table = room.table;
+  const on = room.stage === "table" && !!table && !table.results;
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const toggle = () => {
+    setOpen((was) => !was);
+    setConfirm(null);
+    setError("");
+  };
+  const ask = (action: HubAction, then?: () => void) =>
+    void run(action.do, () => hub.ask(action)).then((res) => {
+      if (res?.ok) then?.();
+    });
+
+  async function leave() {
+    setLeaving(true);
+    setError("");
+    const wrong = await onLeave();
+    // On success this whole screen is replaced by the join form.
+    setLeaving(false);
+    if (wrong) setError(wrong);
+  }
+
+  return (
+    <>
+      <button type="button" className="btn btn-ghost icon-btn" aria-label="Menu" data-testid="phone-menu" aria-expanded={open} aria-controls={panelId} onClick={toggle}>
+        <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round">
+          {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+        </svg>
+      </button>
+      {open && (
+        <>
+          <button type="button" tabIndex={-1} aria-hidden className="menu-backdrop" onClick={toggle} />
+          <div id={panelId} className="card menu-panel animate-fade flex flex-col gap-1">
+            {on && me.lead && (
+              <>
+                <button type="button" className="menu-item" onClick={() => ask({ do: table.paused ? "resume" : "pause" }, () => setOpen(false))} disabled={busy.has("pause") || busy.has("resume")}>
+                  {table.paused ? "Carry on" : "Pause the game"}
+                </button>
+                {!table.paused && (
+                  <button type="button" className="menu-item" onClick={() => ask({ do: "skip", step: table.step }, () => setOpen(false))} disabled={busy.has("skip")}>
+                    Skip ahead
+                  </button>
+                )}
+                {confirm === "end" ? (
+                  <div className="flex flex-col gap-2.5 rounded-[0.9rem] bg-black/30 p-3">
+                    <p className="text-base">Stop this game for everyone? Nobody wins it.</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button type="button" className="btn btn-danger" onClick={() => ask({ do: "shelf" }, () => setOpen(false))} disabled={busy.has("shelf")}>
+                        Yes, stop
+                      </button>
+                      <button type="button" className="btn" onClick={() => setConfirm(null)}>
+                        No
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" className="menu-item" onClick={() => setConfirm("end")}>
+                    Stop this game
+                  </button>
+                )}
+                <hr className="border-line mx-2 my-1 border-t-2" />
+              </>
+            )}
+            {meta && (
+              <button
+                type="button"
+                className="menu-item"
+                onClick={() => {
+                  setOpen(false);
+                  setSheet({ of: "howto", game: room.gameId });
+                }}
+              >
+                How to play {meta.title}
+              </button>
+            )}
+            <button
+              type="button"
+              className="menu-item"
+              onClick={() => {
+                setOpen(false);
+                setSheet({ of: "wardrobe", game: null });
+              }}
+            >
+              Change character
+            </button>
+            {!on && (
+              <button type="button" className="menu-item" role="switch" aria-checked={me.sitOut} onClick={() => ask({ do: "sit", out: !me.sitOut })}>
+                Sit out for now
+                <span aria-hidden className="switch" />
+              </button>
+            )}
+            <button type="button" className="menu-item" role="switch" aria-checked={calm} onClick={() => setCalm(!calm)}>
+              Reduce motion
+              <span aria-hidden className="switch" />
+            </button>
+            {confirm !== "leave" ? (
+              <button type="button" className="menu-item text-alert" onClick={() => setConfirm("leave")}>
+                Leave the room
+              </button>
+            ) : (
+              <div className="flex flex-col gap-2.5 rounded-[0.9rem] bg-black/30 p-3">
+                <p className="text-base">Leave the room? {on ? "The computer plays your seat." : "You can always join again."}</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" className="btn btn-danger" onClick={leave} disabled={leaving} aria-busy={leaving || undefined}>
+                    {leaving ? <Spinner /> : "Yes, leave"}
+                  </button>
+                  <button type="button" className="btn" onClick={() => setConfirm(null)} disabled={leaving}>
+                    Stay
+                  </button>
+                </div>
+              </div>
+            )}
+            {(error || problem) && <ErrorNote>{error || problem}</ErrorNote>}
+          </div>
+        </>
+      )}
+      {sheet?.of === "howto" && meta && (
+        <Sheet label={`How to play ${meta.title}`} onClose={() => setSheet(null)}>
+          <h2 className="font-display text-2xl font-extrabold">How to play {meta.title}</h2>
+          <HowTo lines={meta.howto} />
+          <button type="button" className="btn btn-gold btn-lg btn-block" onClick={() => setSheet(null)}>
+            Got it
+          </button>
+        </Sheet>
+      )}
+      {sheet?.of === "wardrobe" && (
+        <Sheet label="Pick your character" onClose={() => setSheet(null)}>
+          <h2 className="font-display text-2xl font-extrabold">Pick your character</h2>
+          <Wardrobe hub={hub} me={me} people={room.people} />
+          <button type="button" className="btn btn-gold btn-lg btn-block sticky bottom-0" onClick={() => setSheet(null)}>
+            Done
+          </button>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+export function HowTo({ lines }: { lines: string[] }) {
+  return (
+    <ol className="flex flex-col gap-2.5 text-lg leading-snug">
+      {lines.map((line, i) => (
+        <li key={line} className="flex gap-3">
+          <span aria-hidden className="font-display text-gold w-[1em] shrink-0 font-extrabold">
+            {i + 1}
+          </span>
+          <span>{line}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Says what to try once it has gone on for a while. */
+function Reconnecting() {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setLong(true), 9000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <p role="status" className="banner banner-calm animate-fade">
+      <Spinner className="text-sky" />
+      <span>{long ? "Still trying. Check the Wi-Fi, turn off any VPN or ad blocker, then reload this page. Your seat is safe." : "Reconnecting…"}</span>
+    </p>
+  );
+}
+
+export function PhoneShell({
+  hub,
+  room,
+  me,
+  table,
+  notice,
+  onDismissNotice,
+  onLeave,
+  foot,
+  children,
+}: {
+  hub: Hub;
+  room: RoomView;
+  me: PersonView;
+  /** The game that is on, if this phone is playing it. */
+  table?: TableView | null;
+  notice: Notice | null;
+  onDismissNotice: () => void;
+  onLeave: () => Promise<string | null>;
+  /** Stays at the bottom edge. */
+  foot?: ReactNode;
+  children: ReactNode;
+}) {
+  const seat = table?.seats.find((s) => s.id === me.id);
+  const playing = !!table && !table.over;
+  const sub = me.sitOut ? "Sitting out" : me.lead ? "You're in charge" : room.house && me.kept ? room.house : null;
+  return (
+    <PhoneFrame room={room} me={me.id} step={table?.step} over={table?.over}>
+      <div className="phone-col mx-auto flex min-h-dvh w-full max-w-md flex-col">
+        <header className="phone-top">
+          <div className="relative flex items-center gap-3 px-4 py-2">
+            <Avatar index={me.avatar} className="text-2xl" />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-lg leading-tight font-extrabold">{me.name}</span>
+              {sub && <span className="text-mute truncate text-sm leading-tight">{sub}</span>}
+            </div>
+            {playing && seat?.score !== null && seat?.score !== undefined ? (
+              <span className="font-display text-gold tabular text-xl font-extrabold" data-testid="my-score">
+                {fmt(seat.score)}
+                <span className="sr-only"> points</span>
+              </span>
+            ) : (
+              me.crowns > 0 && <Crowns n={me.crowns} className="text-xl" />
+            )}
+            <Menu hub={hub} room={room} me={me} onLeave={onLeave} />
+          </div>
+          {table && !table.over && seat && ((seat.waiting && !table.clock?.steady) || table.paused) && <CountdownBar table={table} />}
+        </header>
+
+        {!hub.online && <Reconnecting />}
+        {notice && (
+          <div role="status" className={cx("banner animate-drop", notice.tone === "good" ? "banner-good" : "banner-calm")}>
+            <span className="flex-1">{notice.text}</span>
+            <button type="button" className="btn btn-ghost shrink-0" onClick={onDismissNotice}>
+              OK
+            </button>
+          </div>
+        )}
+
+        <main className="phone-main flex flex-1 flex-col gap-4">{children}</main>
+        <div className="phone-foot">{foot && <div className="phone-bottom flex flex-col gap-2">{foot}</div>}</div>
+      </div>
+    </PhoneFrame>
+  );
+}

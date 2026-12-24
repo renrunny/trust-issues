@@ -1,0 +1,263 @@
+/*
+ * The hub on the TV. Everything is in rem on an 80 x 45 canvas (see html.tv in
+ * globals.css). `--game` is the accent of the game that is open.
+ */
+
+.hub-tv {
+  --game: var(--color-violet);
+  position: relative;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  color: var(--color-paper);
+  cursor: default;
+}
+
+/* The room the shelf stands in: warm lamp light on a dark wall. */
+.hub-wall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(46rem 26rem at 70% 0%, color-mix(in srgb, var(--game) 26%, transparent), transparent 70%),
+    radial-gradient(60rem 34rem at 0% 100%, #45123f88, transparent 70%),
+    linear-gradient(180deg, #1c1740, #0e0b22);
+  transition: background-color 0.6s;
+}
+.hub-wall::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, #ffffff05 0 0.12rem, transparent 0.12rem 4rem);
+}
+
+/* ---- The shelf ---- */
+
+/* The last row fades out rather than being cut off, so it is plain that there is more below. */
+.hub-shelves {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 2.2rem), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 2.2rem), transparent);
+  scroll-padding-block: 1rem 2.4rem;
+}
+
+.hub-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
+  gap: 1rem;
+  align-items: end;
+  padding: 0.7rem 0.8rem 0;
+}
+/* The plank the boxes stand on. */
+.hub-row::after {
+  content: "";
+  grid-column: 1 / -1;
+  height: 0.9rem;
+  margin: -1.05rem -0.8rem 0;
+  border-radius: 0.3rem;
+  background: linear-gradient(180deg, #a26a3c, #6d4323 55%, #4b2c15);
+  box-shadow: 0 0.7rem 1.1rem #00000066;
+}
+.hub-box {
+  --lift: 0;
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  border-radius: 0.7rem 0.7rem 0.25rem 0.25rem;
+  background: color-mix(in srgb, var(--game) 78%, #14102c);
+  box-shadow:
+    inset 0.35rem 0 0 #ffffff26,
+    inset -0.2rem 0 0 #00000030,
+    0 0.2rem 0.6rem #00000070;
+  text-align: left;
+  cursor: pointer;
+  transform: translateY(calc(var(--lift) * -0.7rem));
+  transition: transform 140ms ease-out, filter 140ms ease-out;
+}
+.hub-box:hover, .hub-box:focus-visible { --lift: 1; }
+.hub-box:focus-visible { outline: 0.28rem solid var(--color-gold); outline-offset: 0.22rem; }
+.hub-box[data-unfit] { filter: saturate(0.35) brightness(0.62); }
+.hub-box-art {
+  display: block;
+  margin: 0.45rem 0.35rem 0 0.6rem;
+  overflow: hidden;
+  border-radius: 0.4rem;
+  aspect-ratio: 4 / 3;
+  background: #14102c;
+}
+.hub-box-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  padding: 0.4rem 0.5rem 0.55rem 0.8rem;
+  /* White print needs a dark enough box behind it, whatever colour the game picked. */
+  background: linear-gradient(180deg, transparent, #0b081ecc 45%);
+  border-radius: 0 0 0.25rem 0.25rem;
+}
+.hub-box-note {
+  position: absolute;
+  top: 0.9rem;
+  left: 0.6rem;
+  padding: 0.1em 0.7em 0.1em 0.5em;
+  border-radius: 0 999px 999px 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.hub-votes {
+  position: absolute;
+  top: -0.7rem;
+  right: -0.5rem;
+  display: flex;
+  flex-direction: row-reverse;
+}
+.hub-votes > * { margin-left: -0.45rem; }
+
+.hub-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 2.5rem;
+  padding: 0.2rem 0.85rem;
+  border-radius: 999px;
+  background: #ffffff17;
+  font-size: 1.2rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hub-chip:hover { background: #ffffff2b; }
+.hub-chip[aria-pressed="true"] { background: var(--color-paper); color: var(--color-ink); }
+
+/* ---- A room's code, on tiles ---- */
+
+.hub-code {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+}
+.hub-code > span {
+  display: grid;
+  width: 1.28em;
+  height: 1.5em;
+  place-items: center;
+  border-radius: 0.24em;
+  background: linear-gradient(180deg, #fff8ec, #ffe9c2);
+  color: var(--color-ink);
+  box-shadow: 0 0.12em 0 #00000055;
+  font-family: var(--ff-display), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.hub-panel {
+  border: 0.14rem solid var(--color-line);
+  border-radius: 1.4rem;
+  background: #120e2bb8;
+}
+
+/* ---- The box page ---- */
+
+.hub-lid {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--game);
+  box-shadow: 0 0 0 0.45rem color-mix(in srgb, var(--game) 80%, #14102c), 0 1rem 2rem #00000080;
+  aspect-ratio: 4 / 3;
+}
+.hub-seat {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  padding: 0.4rem 0.3rem 0.45rem;
+  border: 0.16rem solid transparent;
+  border-radius: 1rem;
+  background: #ffffff12;
+}
+.hub-seat-row { flex-direction: row; justify-content: flex-start; gap: 0.55rem; padding: 0.3rem 0.5rem; }
+button.hub-seat { cursor: pointer; }
+button.hub-seat:hover { background: #ffffff24; }
+.hub-seat[data-picked] { border-color: var(--color-gold); background: #ffcc3d24; }
+.hub-team {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.55rem 0.55rem 0.6rem;
+  border: 0.16rem solid color-mix(in srgb, var(--team) 65%, transparent);
+  border-radius: 1.2rem;
+  background: color-mix(in srgb, var(--team) 13%, #120e2bcc);
+}
+
+/* ---- The game's own room ---- */
+
+.hub-table-top {
+  display: flex;
+  height: 3rem;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 1rem;
+}
+.hub-clock circle { transition: stroke-dashoffset 220ms linear, stroke 200ms ease-out; }
+.hub-player {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.25em 0.7em 0.25em 0.3em;
+  border-radius: 999px;
+  background: #ffffff10;
+  box-shadow: inset 0 0 0 0.12rem transparent;
+  line-height: 1.1;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+.hub-player[data-turn] {
+  background: color-mix(in srgb, var(--color-gold) 16%, transparent);
+  box-shadow: inset 0 0 0 0.14rem color-mix(in srgb, var(--color-gold) 75%, transparent);
+}
+.hub-over {
+  display: flex;
+  align-items: center;
+  gap: 1.6rem;
+  padding: 0.9rem 1.2rem;
+  border: 0.16rem solid color-mix(in srgb, var(--color-gold) 60%, transparent);
+  border-radius: 1.4rem;
+  background: linear-gradient(180deg, #2f2566f2, #1c1744f5);
+  box-shadow: 0 -0.4rem 2rem #00000066;
+}
+
+/* The game's logo pops up for a moment when its table opens. */
+@keyframes hub-splash {
+  0% { opacity: 0; transform: scale(0.7) rotate(-4deg); }
+  14%, 72% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: scale(1.12); }
+}
+@keyframes hub-splash-bg {
+  0%, 68% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.hub-splash {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(60% 70% at 50% 45%, color-mix(in srgb, var(--game) 42%, #14102c), #0c091d 78%);
+  pointer-events: none;
+  animation: hub-splash-bg 2.1s ease-in both;
+}
+.hub-splash > div { animation: hub-splash 2.1s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+
+/* Choices that are radio buttons look like the show's pressed ones. */
+.tv-seg button[aria-checked="true"] {
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+}

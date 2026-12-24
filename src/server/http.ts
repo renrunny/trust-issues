@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { rateLimitsDisabled } from "./env";
 import { ApiError } from "./rooms";
-import { StoreUnavailableError } from "./store/types";
+import { NotSetUpError, StoreUnavailableError } from "./store/types";
 import { hashToken, parseRoomCode } from "./tokens";
 
 /** Header carrying a device's secret token (the host's or a player's). */
@@ -44,6 +44,28 @@ export function tokenFrom(request: Request): string | null {
   return token;
 }
 
+/** Cookie holding a browser's sign-in to a house. Not readable by scripts. */
+export const HOUSE_COOKIE = "hub_house";
+
+export function cookieFrom(request: Request): string | null {
+  for (const part of (request.headers.get("cookie") ?? "").split(";")) {
+    const at = part.indexOf("=");
+    if (part.slice(0, at).trim() !== HOUSE_COOKIE) continue;
+    const token = part.slice(at + 1).trim();
+    return /^[A-Za-z0-9_-]{16,128}$/.test(token) ? token : null;
+  }
+  return null;
+}
+
+/** Sets or clears the sign-in on a response. Null leaves it alone. */
+export function withCookie(response: Response, cookie: { token: string; maxAge: number } | { token: null } | null): Response {
+  if (!cookie) return response;
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  const value = cookie.token === null ? "; Max-Age=0" : `; Max-Age=${cookie.maxAge}`;
+  response.headers.append("Set-Cookie", `${HOUSE_COOKIE}=${cookie.token ?? ""}; Path=/; HttpOnly; SameSite=Lax${secure}${value}`);
+  return response;
+}
+
 export function whoFrom(request: Request): string | null {
   const who = request.headers.get(WHO_HEADER);
   if (!who) return null;
@@ -58,6 +80,10 @@ export function codeFrom(raw: string): string {
 
 /** Reads a small JSON body and checks it against a schema. */
 export async function readBody<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
+  // A form on another website can post text, but not JSON, and browsers say where a request came from.
+  // Without this, such a page could sign a TV in to somebody else's house.
+  if (request.headers.get("sec-fetch-site") === "cross-site") throw new ApiError(403, "forbidden", "That has to come from the game itself.");
+  if (!/^application\/json\b/i.test(request.headers.get("content-type") ?? "")) throw new ApiError(415, "invalid", "Send that as JSON.");
   const declared = Number(request.headers.get("content-length") ?? "0");
   if (declared > MAX_BODY_BYTES) throw new ApiError(413, "too_large", "That request is too large.");
   const text = await request.text();
@@ -114,6 +140,7 @@ export async function handle(fn: () => Promise<Response>): Promise<Response> {
     return await fn();
   } catch (err) {
     if (err instanceof ApiError) return errorJson(err.status, err.code, err.message);
+    if (err instanceof NotSetUpError && err.message.includes(" hub_")) return errorJson(503, "no_houses", "Signing in isn't switched on yet. Everything else works without it.");
     if (err instanceof StoreUnavailableError) return errorJson(503, "not_configured", err.message);
     console.error("[api] unexpected error:", err);
     return errorJson(500, "server_error", "Something went wrong on our side. Try again.");
