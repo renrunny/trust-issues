@@ -260,7 +260,8 @@ export function bid(s: State, me: PlayerId, tricks: number, table: Table, late =
 const allBid = (s: State): boolean => s.order.every((id) => s.bids[id] !== undefined);
 
 function bidLine(s: State, me: PlayerId, tricks: number, late: boolean): string {
-  const says = late ? `The table bids ${tricks} for ${by(me)}` : `${by(me)} bids ${tricks || "nil"}`;
+  const said = tricks || "nil";
+  const says = late ? `The table bids ${said} for ${by(me)}` : `${by(me)} bids ${said}`;
   if (allBid(s)) return `${says}. ${spareLine(s)}`;
   if (!tricks) return `${says}. Not a single trick, they promise.`;
   const partner = partnerOf(s, me);

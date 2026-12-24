@@ -3,9 +3,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { chooseMove } from "@/games/ten-thousand/bot";
 import meta from "@/games/ten-thousand/meta";
-import { chanceOfBust, chanceToGet, percent, worthOfRolling } from "@/games/ten-thousand/odds";
+import { chanceByRolling, chanceOfBust, chanceToGet, percent, worthOfRolling } from "@/games/ten-thousand/odds";
 import rules, { type Choice, type Move, type State, type View } from "@/games/ten-thousand/rules";
 import { groupsOf, labelOf, sumOf, waysToKeep } from "@/games/ten-thousand/scoring";
+import { choiceFor, CRIB, tapped } from "@/games/ten-thousand/screens";
 import type { Options, PlayerId } from "@/hub/contract";
 import { TestTable, type AnyRules } from "../hub/harness";
 
@@ -131,6 +132,13 @@ describe("the odds", () => {
     expect(chanceToGet(1000, 6)).toBeGreaterThan(chanceToGet(2000, 6));
   });
 
+  it("knows that having enough points is not the same as keeping them", () => {
+    // Somebody who can still stop is there already. Somebody who has to roll one die first is not.
+    expect(chanceToGet(-100, 1)).toBe(1);
+    expect(chanceByRolling(-100, 1)).toBeCloseTo(2 / 6, 10);
+    expect(chanceByRolling(1000, 6)).toBe(chanceToGet(1000, 6));
+  });
+
   it("knows what a roll is worth: nothing on average with one die and a fortune, a lot with six", () => {
     expect(worthOfRolling(1000, 1)).toBeLessThan(1000);
     expect(worthOfRolling(1000, 6)).toBeGreaterThan(1000);
@@ -227,6 +235,29 @@ describe("a turn", () => {
     expect(refused(other, "p1", keep([0, 1]))).toBe("A single two scores nothing. It takes three.");
     expect(refused(other, "p1", keep([0, 2]))).toBe("Two fours score nothing. It takes three.");
     expect(refused(other, "p1", keep([2, 3]))).toBe("Two fours score nothing. It takes three.");
+  });
+
+  it("doesn't call a two worthless when all six dice make something with it", () => {
+    const straight = throws(sit(), "123456");
+    expect(refused(straight, "p1", keep([0, 1]))).toBe("Twos only count here as part of a straight. Take all six dice for that.");
+    const pairs = throws(sit(), "224466");
+    expect(refused(pairs, "p1", keep([0, 1]))).toBe("Twos only count here as part of three pairs. Take all six dice for that.");
+    const both = throws(sit(), "444422");
+    expect(refused(both, "p1", keep([4, 5]))).toContain("part of three pairs");
+    // Four fours count on their own, so two of them are simply too few.
+    expect(refused(both, "p1", keep([0, 1]))).toBe("Fours only score when you take three or more. Take them all, or leave them.");
+    // Later in a turn there are no six dice left to make anything with.
+    throws(both, "24", keep([0, 1, 2, 3], "roll"));
+    expect(see(both).phase).toBe("bust");
+  });
+
+  it("turns the same press away when it comes twice", () => {
+    const t = throws(sit(), "144264");
+    const step = t.step;
+    t.move("p1", keep([0], "bank"), { step });
+    const again = t.move("p1", keep([0], "bank"), { step, quiet: true });
+    expect(again.ok).toBe(false);
+    expect(see(t).players.p1.score).toBe(100);
   });
 
   it("sets dice aside, and then asks: roll or bank", () => {
@@ -344,7 +375,11 @@ describe("the last round", () => {
     expect(see(throws(exact, "123344"), "p1").mine!.choices).toMatchObject([{ points: 100, total: 5000, means: "target" }]);
     exact.move("p1", keep([0], "bank"));
     expect(see(exact)).toMatchObject({ phase: "banked", next: "p2", lastRound: { by: "p1", toGo: ["p2", "p3"], lead: 5000, leaders: ["p1"] } });
-    expect(lines(exact).slice(-2)).toEqual(["{p1} keeps a one, banks 100 and has 5,000.", "{p1} has reached 5,000. Everybody else gets one last turn."]);
+    expect(lines(exact).slice(-2)).toEqual(["{p1} keeps a one, banks 100 and takes the lead with 5,000.", "{p1} has reached 5,000. Everybody else gets one last turn."]);
+    // With two players there is no everybody else.
+    const two = near({ p1: 4900, p2: 0 });
+    throws(two, "123344").move("p1", keep([0], "bank"));
+    expect(lines(two).at(-1)).toBe("{p1} has reached 5,000. {p2} gets one last turn.");
     expect(exact.table.clock!.total).toBe(4000);
   });
 
@@ -379,6 +414,14 @@ describe("the last round", () => {
     t.pass();
     expect(t.table.results).toMatchObject({ headline: "Ana and Bo share the win with 5,000", places: [{ place: 1 }, { place: 1 }] });
     expect(see(t).summary!.line).toBe("{p1} and {p2} share the win with 5,000.");
+  });
+
+  it("doesn't change what a later player has to do when somebody busts", () => {
+    const t = banks(near({ p1: 4900, p2: 4000, p3: 4000 }), "123344", [0]);
+    throws(t, "223466").pass();
+    expect(see(t)).toMatchObject({ turn: "p3", next: null, chase: { level: 1000, needs: 1050, either: null }, lastRound: { toGo: ["p3"] } });
+    throws(t, "223466").pass();
+    expect(t.table.results!.places.map((p) => p.place)).toEqual([1, 2, 2]);
   });
 
   it("plays to whatever the host chose", () => {
@@ -437,7 +480,7 @@ describe("leftovers", () => {
     const t = left();
     throws(t, "236", PLAY_ON);
     expect(see(t)).toMatchObject({ phase: "bust", outcome: { points: 400, total: 0 } });
-    expect(lines(t).at(-1)).toBe("Bust. The 400 points of {p1} were a trap.");
+    expect(lines(t).at(-1)).toBe("Bust. The 400 points of {p1} were a trap for {p2}.");
     expect(see(t).players).toMatchObject({ p1: { score: 400 }, p2: { score: 0 } });
     t.pass();
     expect(see(t)).toMatchObject({ turn: "p3", offer: null });
@@ -451,9 +494,38 @@ describe("leftovers", () => {
     expect(see(t, "p2").mine!.choices[0].total).toBe(100);
   });
 
-  it("has nothing to offer after a turn that used all six", () => {
+  it("offers all six dice after a turn that used all six", () => {
     const t = banks(sit(2, { options: { leftovers: true } }), "123456", [0, 1, 2, 3, 4, 5]);
-    expect(see(t).offer).toBeNull();
+    expect(see(t, "p2")).toMatchObject({
+      phase: "ready",
+      offer: { from: "p1", points: 1500, dice: 6, bust: 2 },
+      mine: { canPlayOn: true, tip: PLAY_ON, note: "Play on with all six dice and 1,500 points, or roll six fresh dice?" },
+    });
+    throws(t, "123344", PLAY_ON);
+    expect(lines(t).at(-1)).toBe("{p2} plays on with all six dice and the 1,500 points of {p1}.");
+    // It is the first roll of a new turn, with nothing set aside.
+    expect(see(t)).toMatchObject({ phase: "pick", stake: 1500, laps: 0, groups: [], took: { points: 1500 } });
+    t.move("p2", keep([0], "bank"));
+    expect(see(t).players).toMatchObject({ p1: { score: 1500 }, p2: { score: 1600 } });
+    t.pass();
+    expect(see(t).offer).toMatchObject({ from: "p2", points: 1600, dice: 5 });
+  });
+
+  it("doesn't promise the win to somebody who still has to roll for it", () => {
+    // p2 needs more than 300. There are 600 points on the table, but only one die to take them with.
+    const t = sit(3, { options: { leftovers: true } });
+    const s = stateOf(t);
+    Object.assign(s.scores, { p1: 5000, p2: 4700 });
+    Object.assign(s, { turn: "p2", lastRound: { by: "p1", toGo: ["p2", "p3"] }, offer: { from: "p1", points: 600, dice: 1 } });
+    s.dice = faces("111114").map((value, i) => ({ value, aside: i < 5 }));
+    const view = see(t, "p2");
+    const fresh = percent(chanceToGet(350, 6));
+    expect(view.chase).toEqual({ level: 300, needs: 350, chance: fresh, either: { fresh, leftovers: 33 } });
+    expect(view.status).toBe("Last turn: {p2} can play on with one die and 600 points, or roll six fresh dice.");
+    expect(view.mine).toMatchObject({ tip: ROLL, note: "You need more than 300. Play on with one die and 600 points, or roll six fresh dice?" });
+    rig(t, "2");
+    t.move("p2", PLAY_ON);
+    expect(see(t)).toMatchObject({ phase: "rolling", chase: { chance: 33, either: null } });
   });
 
   it("works in the last round, but not after it", () => {
@@ -487,16 +559,26 @@ describe("time", () => {
     };
     rig(t, "111234");
     wait();
-    expect(lines(t).slice(-2)).toEqual(["The computer plays this one for {p1}.", "{p1} rolls."]);
+    expect(lines(t).slice(-2)).toEqual(["The computer steps in for {p1}.", "{p1} rolls."]);
     wait();
     expect(see(t).phase).toBe("pick");
     wait();
     expect(see(t)).toMatchObject({ phase: "banked", outcome: { who: "p1", points: 1000 } });
+    // Said once a turn is enough.
+    expect(lines(t).filter((line) => line.includes("steps in"))).toHaveLength(1);
     wait();
     // Also for somebody who has set dice aside and then can't decide: 500 with two dice left is plenty.
     throws(t, "144264").move("p2", keep([0, 1, 2, 5]));
     wait();
     expect(see(t)).toMatchObject({ phase: "banked", outcome: { who: "p2", points: 500 } });
+  });
+
+  it("doesn't say that the computer steps in for a computer", () => {
+    const t = new TestTable(meta, rules as AnyRules, { people: 1, bots: 1, gameNo: 2 });
+    expect(see(t).turn).toBe("b1");
+    t.skip();
+    expect(lines(t).at(-1)).toBe("{b1} rolls.");
+    expect(lines(t).join()).not.toContain("steps in");
   });
 
   it("starts a new step for every moment", () => {
@@ -509,6 +591,46 @@ describe("time", () => {
     t.asleep.add("p1").add("p2");
     for (let i = 0; i < 2000 && !t.over; i++) t.pass();
     expect(t.over).toBe(true);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+
+describe("what the screens can use", () => {
+  it("picks and puts back what belongs together", () => {
+    const { dice } = see(throws(sit(), "144264"));
+    expect(tapped(dice, [], 0)).toEqual([0]);
+    expect(tapped(dice, [0], 2)).toEqual([0, 1, 2, 5]);
+    expect(tapped(dice, [0, 1, 2, 5], 5)).toEqual([0]);
+    expect(tapped(dice, [0], 0)).toEqual([]);
+    expect(tapped(dice, [0], 3)).toEqual([0]);
+    // The fours can only stay while the pairs are complete.
+    const odd = see(throws(sit(), "441111")).dice;
+    expect(tapped(odd, [2], 0)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(tapped(odd, [0, 1, 2, 3, 4, 5], 2)).toEqual([3, 4, 5]);
+  });
+
+  it("never lets taps lead to something that isn't allowed", () => {
+    for (const roll of ["441111", "123456", "223355", "444422", "555522", "144415", "115566", "111555", "111155", "152343"]) {
+      const view = see(throws(sit(), roll), "p1");
+      const reached = new Set([""]);
+      const todo: number[][] = [[]];
+      while (todo.length) {
+        const picked = todo.pop()!;
+        for (let i = 0; i < 6; i++) {
+          const next = tapped(view.dice, picked, i);
+          if (reached.has(next.join())) continue;
+          reached.add(next.join());
+          todo.push(next);
+          expect(choiceFor(view, next), `${roll}: ${next}`).toMatchObject({ dice: next });
+        }
+      }
+      expect(choiceFor(view, [])).toBeNull();
+    }
+  });
+
+  it("has a crib sheet that says what docs/TABLES.md says", () => {
+    expect(CRIB.map((line) => line.points)).toEqual([100, 50, 1000, 400, 800, 1500, 1500]);
   });
 });
 
@@ -581,6 +703,26 @@ describe("the computer player", () => {
 
 /* ------------------------------------------------------------------ */
 
+describe("the commentary", () => {
+  it("says who goes in front, and who only catches up", () => {
+    const t = banks(sit(3), "144264", [0, 1, 2, 5]);
+    expect(lines(t).at(-1)).toBe("{p1} keeps three fours and a one, banks 500 and takes the lead with 500.");
+    banks(t, "555234", [0, 1, 2]);
+    expect(lines(t).at(-1)).toBe("{p2} keeps three fives, banks 500 and draws level at 500.");
+    banks(t, "123344", [0]);
+    expect(lines(t).at(-1)).toBe("{p3} keeps a one, banks 100 and has 100.");
+    banks(t, "123344", [0]);
+    expect(lines(t).at(-1)).toBe("{p1} keeps a one, banks 100 and takes the lead with 600.");
+    throws(t, "223466").pass();
+    throws(t, "223466").pass();
+    // Nothing new about being in front.
+    banks(t, "123344", [0]);
+    expect(lines(t).at(-1)).toBe("{p1} keeps a one, banks 100 and has 700.");
+  });
+});
+
+/* ------------------------------------------------------------------ */
+
 describe("whole games", () => {
   /** Every die is in exactly one place, and every point comes from somewhere. */
   function check(t: TestTable): void {
@@ -627,7 +769,7 @@ describe("whole games", () => {
       const timed = people === 4 && options.target === 5000 && !options.leftovers;
       while (!t.over) {
         check(t);
-        const { phase, turn } = see(t);
+        const { phase, turn } = stateOf(t);
         if (phase === "pick") checkPhone(see(t, turn));
         if (timed) seconds += t.table.clock ? t.table.clock.total / 1000 : 6.5;
         if (t.answer() === 0) t.pass();

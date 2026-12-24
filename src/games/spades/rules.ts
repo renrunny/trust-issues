@@ -344,7 +344,7 @@ function viewOf(s: State, me: PlayerId | null): View {
     dealer: s.dealer,
     turn: isTurn(s) ? s.turn : null,
     say: sayAll(s),
-    trickNo: Object.keys(s.bids).length < s.order.length || s.phase === "ready" ? 0 : Math.min(TRICKS, s.gone.length / s.order.length + 1),
+    trickNo: ["deal", "bid", "ready"].includes(s.phase) ? 0 : Math.min(TRICKS, s.gone.length / s.order.length + 1),
     trick: s.trick,
     led: ledSuit(s.trick),
     winning: winning(s.trick, TRUMPS),

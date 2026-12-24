@@ -1,0 +1,441 @@
+/*
+ * Trapdoor: an old theatre with a floor nobody should trust.
+ *
+ * On the TV 1rem is 1/80 of the screen width. Everything on the stage is
+ * measured from the bottom up, because that is where the boards are. Every
+ * animation ends where its element rests without it.
+ */
+
+/* ------------------------------------------------------------------ */
+/* The theatre                                                         */
+/* ------------------------------------------------------------------ */
+
+.trap-stage,
+.trap-walk {
+  /* The front of the stage: from here down it is the panel with the names, or the pit. */
+  --edge: 6rem;
+  /* A trapdoor's width, and a character's size. */
+  --bw: 11rem;
+  --cf: 9.6rem;
+  /* Where feet are, and the tops of heads. */
+  --feet: calc(var(--edge) + var(--bw) * 0.07);
+  --heads: calc(var(--feet) + var(--cf) * 1.16);
+  position: absolute;
+  inset: 0 -2rem -0.4rem;
+  overflow: clip;
+  color: var(--color-paper);
+}
+.trap-wall {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(56rem 26rem at 50% 45%, #4b2a86, #241556 60%, #140d33);
+  mask-image: linear-gradient(transparent, #000 7rem);
+}
+.trap-curtain {
+  position: absolute;
+  top: 0;
+  left: -1rem;
+  width: 8.5rem;
+  height: calc(100% - var(--edge) - 1.6rem);
+  mask-image: linear-gradient(transparent, #000 9rem);
+}
+.trap-curtain[data-side="right"] {
+  right: -1rem;
+  left: auto;
+  transform: scaleX(-1);
+}
+.trap-floor {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--edge);
+  border-top: 0.24rem solid #22143f;
+  background:
+    linear-gradient(#7d55c4, #7d55c4) 0 0 / 100% 0.3rem no-repeat,
+    linear-gradient(#5b3a9c, #5b3a9c) 0 0.3rem / 100% 0.9rem no-repeat,
+    linear-gradient(#22143f, #22143f) 0 1.2rem / 100% 0.24rem no-repeat,
+    linear-gradient(#2a1c5a, #17103a);
+}
+.trap-floor::before {
+  content: "";
+  position: absolute;
+  right: -30rem;
+  bottom: 100%;
+  left: -30rem;
+  height: 5rem;
+  border-top: 0.24rem solid #22143f;
+  background:
+    linear-gradient(#0000, #7a50c866),
+    repeating-linear-gradient(90deg, #22143f 0 0.2rem, #0000 0.2rem 4.4rem),
+    #523590;
+  transform: perspective(16rem) rotateX(52deg);
+  transform-origin: 50% 100%;
+}
+
+/* ------------------------------------------------------------------ */
+/* Everybody on the stage                                              */
+/* ------------------------------------------------------------------ */
+
+.trap-row {
+  position: absolute;
+  inset: 0 calc((6 - var(--n)) * 0.8rem + 3.4rem);
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+}
+.trap-player {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+.trap-player > * {
+  position: absolute;
+}
+.trap-boards {
+  bottom: calc(var(--edge) - var(--bw) * 0.1083);
+  font-size: var(--bw);
+}
+.trap-figure {
+  bottom: calc(var(--feet) - var(--cf) * 0.09);
+  font-size: var(--cf);
+  line-height: 0;
+  transform: translateX(calc(var(--step, 0) * var(--bw)));
+}
+.trap-figure > .tt-backs {
+  position: absolute;
+  bottom: 14%;
+  left: 62%;
+  margin: 0;
+  line-height: 1;
+}
+.trap-name {
+  bottom: 0.7rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.trap-name > span {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+}
+.trap-name em {
+  color: var(--color-gold);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.8rem;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.trap-name i {
+  color: var(--color-mute);
+  font-size: 1.3rem;
+  font-style: normal;
+}
+
+/* Light on whoever it is about. */
+.trap-light {
+  bottom: calc(var(--edge) + 0.2rem);
+  width: calc(var(--bw) * 1.5);
+  height: 34rem;
+  background:
+    radial-gradient(50% 1.6rem at 50% calc(100% - 1.6rem), #ffe9a8aa, #ffe9a800),
+    linear-gradient(#ffe9a800, #ffe9a840);
+  clip-path: polygon(40% 0, 60% 0, 100% 96%, 88% 100%, 12% 100%, 0 96%);
+}
+
+/* What they say. */
+@keyframes trap-say {
+  0% { opacity: 0; transform: translateY(1.4rem) scale(0.6); }
+  100% { opacity: 1; transform: none; }
+}
+.trap-says {
+  bottom: calc(var(--heads) + 1.5rem);
+  z-index: 3;
+  padding: 0.35rem 1.1rem 0.5rem;
+  border: 0.22rem solid #22143f;
+  border-radius: 1.4rem;
+  background: #fff;
+  color: #22143f;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  transform-origin: 50% 130%;
+  animation: trap-say 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.trap-says::after {
+  content: "";
+  position: absolute;
+  bottom: -0.78rem;
+  left: calc(50% - 0.6rem);
+  width: 1.1rem;
+  height: 1.1rem;
+  border: solid #22143f;
+  border-width: 0 0.22rem 0.22rem 0;
+  background: inherit;
+  transform: rotate(45deg) skew(12deg, 12deg);
+}
+.trap-says[data-loud] {
+  background: var(--color-coral);
+  color: #fff;
+  font-size: 3rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Above their heads                                                   */
+/* ------------------------------------------------------------------ */
+
+.trap-band,
+.trap-turned {
+  position: absolute;
+  inset: 0 0 calc(var(--heads) + 4.6rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.trap-band {
+  gap: 4rem;
+}
+@keyframes trap-lower {
+  0% { transform: translateY(-16rem) rotate(-3deg); }
+  70% { transform: translateY(0.6rem) rotate(1.2deg); }
+  100% { transform: none; }
+}
+.trap-sign {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  padding: 0.7rem 2rem 0.7rem 1rem;
+  border: 0.6rem dotted var(--color-gold);
+  border-radius: 1.6rem;
+  background: linear-gradient(#fff3dc, #fff3dc) padding-box, #6b2fa8 border-box;
+  box-shadow: 0 0 0 0.24rem #22143f, 0 0.6rem 0 0.24rem #00000055;
+  color: #22143f;
+  font-weight: 800;
+  line-height: 1;
+  transform-origin: 50% -10rem;
+  animation: trap-lower 0.7s cubic-bezier(0.3, 0.9, 0.4, 1) both;
+}
+.trap-sign::before {
+  content: "";
+  position: absolute;
+  right: 18%;
+  bottom: calc(100% + 0.8rem);
+  left: 18%;
+  height: 12rem;
+  border: solid #22143f;
+  border-width: 0 0.3rem;
+}
+.trap-sign small {
+  display: block;
+  color: #6b2fa8;
+  font-size: 1.6rem;
+}
+.trap-sign b {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 4.6rem;
+  letter-spacing: -0.02em;
+}
+.trap-play {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+.trap-down {
+  display: flex;
+  font-size: 6.4rem;
+}
+@keyframes trap-put {
+  0% { opacity: 0; transform: translate(calc(var(--from) * 72rem - 10rem), 18rem) rotate(-30deg) scale(0.35); }
+  100% { opacity: 1; transform: rotate(var(--turn)); }
+}
+.trap-down > * {
+  transform: rotate(var(--turn));
+  transform-origin: 50% 120%;
+  animation: trap-put 0.45s calc(var(--i) * 0.08s) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.trap-down > * + * {
+  margin-left: -0.5em;
+}
+.trap-ask {
+  max-width: 19rem;
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+/* The cards that were called. */
+.trap-turned {
+  gap: 1.2rem;
+  font-size: 7.6rem;
+  perspective: 60rem;
+}
+@keyframes trap-turn {
+  0% { transform: rotateY(180deg); }
+  60% { transform: translateY(-0.12em) rotateY(40deg) scale(1.06); }
+  100% { transform: none; }
+}
+.trap-flip {
+  position: relative;
+  transform-style: preserve-3d;
+  animation: trap-turn 0.5s calc(0.55s + var(--i) * 0.35s) cubic-bezier(0.3, 0.6, 0.4, 1) both;
+}
+.trap-flip > * {
+  backface-visibility: hidden;
+}
+.trap-flip > * + * {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+}
+@keyframes trap-slam {
+  0% { opacity: 0; transform: rotate(-14deg) scale(2.4); }
+  60% { opacity: 1; transform: rotate(-4deg) scale(0.94); }
+  100% { opacity: 1; transform: rotate(-6deg); }
+}
+.trap-verdict {
+  margin-left: 0.8rem;
+  padding: 0.1em 0.42em 0.16em;
+  border: 0.05em solid #22143f;
+  border-radius: 0.26em;
+  background: var(--color-mint);
+  box-shadow: 0 0.09em 0 #00000066;
+  color: var(--color-mint-ink);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 5.4rem;
+  font-weight: 800;
+  line-height: 1.05;
+  transform: rotate(-6deg);
+  animation: trap-slam 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.trap-verdict[data-tone="coral"] {
+  background: var(--color-coral);
+  color: #fff;
+}
+@keyframes trap-won {
+  0% { opacity: 0; transform: translateY(3rem) scale(0.6); }
+  100% { opacity: 1; transform: none; }
+}
+.trap-won {
+  bottom: calc(var(--heads) + 1.6rem);
+  z-index: 4;
+  color: var(--color-gold);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 3.6rem;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 0.2rem 0 #22143f, 0 0 1rem #22143f;
+  animation: trap-won 0.5s 0.3s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+/* ------------------------------------------------------------------ */
+/* The walk                                                            */
+/* ------------------------------------------------------------------ */
+
+.trap-walk {
+  --edge: 11.5rem;
+  --bw: 25rem;
+  --cf: 17rem;
+  --at: 55rem;
+}
+.trap-walk .trap-wall {
+  background: radial-gradient(34rem 26rem at var(--at) 55%, #3b2272, #160e36 70%, #0b0720);
+}
+.trap-under {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--edge) - 1.4rem);
+  background:
+    repeating-linear-gradient(#0000 0 1.7rem, #0e0928 1.7rem 1.9rem),
+    linear-gradient(#251850, #120b2c);
+}
+.trap-shaft {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--at) - var(--bw) / 2);
+  width: var(--bw);
+  height: var(--edge);
+  border: solid #22143f;
+  border-width: 0 0.4rem;
+  background: linear-gradient(#1b1138, #05030d 80%);
+}
+.trap-beam {
+  position: absolute;
+  bottom: calc(var(--edge) - 0.4rem);
+  left: calc(var(--at) - 14rem);
+  width: 28rem;
+  height: 100%;
+  background: linear-gradient(#ffe9a810, #ffe9a84d);
+  clip-path: polygon(42% 0, 58% 0, 100% 97%, 86% 100%, 14% 100%, 0 97%);
+}
+.trap-doors {
+  position: absolute;
+  bottom: calc(var(--edge) - var(--bw) * 0.1083);
+  left: calc(var(--at) - var(--bw) / 2);
+  font-size: var(--bw);
+}
+.trap-hero {
+  position: absolute;
+  bottom: calc(var(--feet) - var(--cf) * 0.09);
+  left: calc(var(--at) - var(--cf) * 0.62);
+  font-size: var(--cf);
+  line-height: 0;
+  transform: translateX(calc(var(--step, 0) * var(--bw)));
+}
+.trap-hero > .trap-says {
+  position: absolute;
+  bottom: 92%;
+  left: 88%;
+  font-size: 2.6rem;
+}
+.trap-words {
+  position: absolute;
+  inset: 0 auto var(--edge) 5rem;
+  display: flex;
+  width: 36rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+}
+.trap-words strong {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 13rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+  white-space: nowrap;
+}
+.trap-words small {
+  font-size: 0.5em;
+}
+.trap-words[data-tone="mint"] strong {
+  color: var(--color-mint);
+}
+.trap-words[data-tone="coral"] strong {
+  color: var(--color-coral);
+}
+.trap-doors[data-open] .trap-leaf {
+  transform: rotate(80deg);
+}
+.trap-doors[data-open] .trap-leaf[data-side="1"] {
+  transform: rotate(-80deg);
+}
+.trap-going {
+  opacity: 0;
+}
+.trap-walk[data-outcome="fell"] .trap-hero {
+  transform: translate(calc(var(--step, 0) * var(--bw)), 46rem);
+}
+.trap-walk[data-outcome="fell"][data-calm] .trap-hero {
+  transform: translateY(8rem) rotate(5deg);
+}

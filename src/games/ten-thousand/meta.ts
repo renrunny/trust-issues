@@ -26,7 +26,7 @@ const meta: GameMeta = {
   ],
   howto: [
     "Roll six dice and set aside something that scores.",
-    "Ones are 100, fives are 50, three of a kind much more.",
+    "Ones are 100, fives are 50. Three of a kind, three pairs and a straight pay more.",
     "Bank your points, or roll the dice that are left for more.",
     "Nothing scores? Everything from this turn is gone.",
     "Reach the target, and everybody else gets one last turn. Highest score wins.",

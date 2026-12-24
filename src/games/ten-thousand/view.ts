@@ -21,9 +21,10 @@ export interface DieView {
   /** It scores in the roll that is on the table: light it up, and let it be picked. Always false except in "pick". */
   scores: boolean;
   /**
-   * What to pick or put back when this die is tapped: itself for a one or a
-   * five, all three for one of three fours, all six for a straight. Put any
-   * of these together and it is a legal choice. Empty if it doesn't score.
+   * What to pick when this die is tapped: itself for a one or a five, all
+   * three for one of three fours, all six for a straight. Put any of these
+   * together and it is a legal choice. Empty if it doesn't score. tapped() in
+   * screens.ts does this, and putting dice back as well.
    */
   with: number[];
   /** Why it can't be picked, for whoever taps it. Null if it can, or if there is nothing to pick. */
@@ -88,7 +89,8 @@ export interface Mine {
   canBank: boolean;
   /**
    * In "pick" on my turn: every legal selection, most points first. Look the
-   * picked dice up here to know what the buttons can say. Empty otherwise.
+   * picked dice up here to know what the buttons can say, with choiceFor() in
+   * screens.ts. Empty otherwise.
    */
   choices: Choice[];
   /** The one of these with the best prospects. Not always the one with the most points. Null when there is nothing to pick. */
@@ -246,8 +248,8 @@ function statusOf(s: State): string {
   const stake = pointWords(s.stake);
   switch (s.phase) {
     case "ready":
-      if (s.lastRound) return `One last turn for ${who}, who needs more than ${pointWords(pointsToLevel(s))}.${s.offer ? ` They can ${offerWords(s.offer)}.` : ""}`;
-      return s.offer ? `${who} can ${offerWords(s.offer)}.` : `${who} is about to roll.`;
+      if (s.offer) return `${s.lastRound ? "Last turn: " : ""}${who} can ${offerWords(s.offer)}.`;
+      return s.lastRound ? `One last turn for ${who}, who needs more than ${pointWords(pointsToLevel(s))}.` : `${who} is about to roll.`;
     case "rolling":
       return s.stake ? `${who} rolls ${diceWords(diceToRoll(s))} with ${stake} at stake.` : `${who} rolls.`;
     case "pick":
@@ -268,8 +270,8 @@ function noteOf(s: State, me: PlayerId): string {
   const stake = pointWords(s.stake);
   switch (s.phase) {
     case "ready":
-      if (s.lastRound) return `Your last turn. You need more than ${pointWords(pointsToLevel(s))}.${s.offer ? ` You can ${offerWords(s.offer)}.` : ""}`;
-      return s.offer ? `${cap(offerWords(s.offer))}?` : "Your turn. Roll the dice.";
+      if (s.offer) return `${s.lastRound ? `You need more than ${pointWords(pointsToLevel(s))}. ` : ""}${cap(offerWords(s.offer))}?`;
+      return s.lastRound ? `Your last turn. You need more than ${pointWords(pointsToLevel(s))}.` : "Your turn. Roll the dice.";
     case "rolling":
       return "Fingers crossed.";
     case "pick":

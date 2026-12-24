@@ -90,10 +90,10 @@ function stop(s: State, table: Table): State {
   return s;
 }
 
-/** "{p1}", "{p1} and {p2}", "{p1}, {p2} and {p3}" */
+/** For two or more: "{p1} and {p2}", "{p1}, {p2} and {p3}" */
 function names(ids: readonly PlayerId[]): string {
   const all = ids.map(by);
-  return all.length === 1 ? all[0] : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`;
+  return `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`;
 }
 
 /** Works out who takes how much. Whoever is out holds nothing; if nobody is, the lowest hand takes the difference. */
