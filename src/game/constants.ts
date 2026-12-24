@@ -178,6 +178,9 @@ export const DETECTOR = {
   textMax: 170,
 } as const;
 
+/** Wrong Memo with the "clean" twist: accusing nobody at all. */
+export const NOBODY = "nobody";
+
 /** Reactions, in the order of their buttons on the phone. */
 export const CHEERS = ["😂", "👏", "😱", "🙄", "🔥", "❤️"] as const;
 /** Most reactions one phone can send in `perMs`. */

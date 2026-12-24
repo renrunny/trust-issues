@@ -258,7 +258,7 @@ interface ItemBase {
 }
 
 /** A rule of its own for one round. See twists.ts. */
-export type TwistId = "golden" | "underdog" | "noself" | "three" | "vault" | "fuses" | "swap";
+export type TwistId = "golden" | "underdog" | "noself" | "three" | "clean" | "vault" | "fuses" | "swap";
 
 export type PlaylistItem =
   | (ItemBase & { kind: "fib"; q: FibQ; rat: boolean; final: boolean })
@@ -338,8 +338,10 @@ export type Beat =
   | { t: "memoVotes"; votes: Record<PlayerId, PlayerId> }
   | {
       t: "memoReveal";
-      /** Null if the odd one out left the room before the end. */
+      /** Null if the odd one out left the room before the end, or if there never was one. */
       oddId: PlayerId | null;
+      /** There never was one: everybody got the same question. */
+      clean?: boolean;
       /** The question they were given. */
       question: string;
       spotted: PlayerId[];
@@ -586,8 +588,11 @@ export interface MemoRound extends RoundBase {
   /** The question the odd one out gets. */
   oddQuestion: string;
   oddId: PlayerId | null;
+  /** Everybody got the same question. Only ever with the "clean" twist. */
+  clean?: boolean;
   step: "write" | "vote" | "reveal";
   answers: Record<PlayerId, string>;
+  /** Who each player accuses. With the "clean" twist that can be NOBODY. */
   votes: Record<PlayerId, PlayerId>;
 }
 

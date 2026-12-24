@@ -7,7 +7,7 @@
  * Nothing in here is news. Everything recorded has just been on the TV.
  */
 
-import { DETECTOR, hidingPlaces, SORT_COUNT } from "./constants";
+import { DETECTOR, hidingPlaces, NOBODY, SORT_COUNT } from "./constants";
 import { pickOne, seededRng, shuffle, type Rng } from "./rng";
 import { faceTally } from "./scoring";
 import { sameAnswer } from "./text";
@@ -199,7 +199,7 @@ function record(s: GameState, r: Round, pen: Pen): void {
           const other = some(others, rng);
           claim(p, `In Wrong Memo, ${name(p)} wrote “${mine}”.`, other && `In Wrong Memo, ${name(p)} wrote “${r.answers[other]}”.`);
         }
-        if (r.votes[p]) {
+        if (r.votes[p] && r.votes[p] !== NOBODY) {
           const say = (id: PlayerId) => `${name(p)} accused ${name(id)} of having the wrong memo.`;
           const other = some(present.filter((x) => x !== p && x !== r.votes[p]), rng);
           claim(p, say(r.votes[p]), other && say(other), "accused");

@@ -146,6 +146,7 @@ function beatLine(view: ClientView, beat: Beat, T: Landings): HostLine | null {
     case "memoVotes":
       return { text: pick(view, "memoVotes"), at: 0.3, mood: "point" };
     case "memoReveal":
+      if (beat.clean) return { text: pick(view, "memoReveal.clean"), at: T.memoName, mood: "sly", reading: "truth" };
       if (beat.oddId === null) return { text: pick(view, "memoReveal.gone"), at: 0.4 };
       return about("odd", beat.oddId, { at: T.memoName, mood: "point", reading: "lie" });
     case "faceTop":

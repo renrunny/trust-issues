@@ -20,6 +20,7 @@ import {
   MEMO_MAX,
   MIN_PLAYERS,
   MIN_PLAYERS_FOR_RAT,
+  NOBODY,
   PITCH_MAX,
   RECLAIM_MS,
   seasonAt,
@@ -559,7 +560,8 @@ function beginRound(s: GameState, ctx: Ctx): void {
       break;
     case "memo": {
       const present = live(s, r);
-      r.oddId = present.length ? pickOne(present, ctx.rng) : null;
+      r.clean = r.twist === "clean" && ctx.rng() < 0.5;
+      r.oddId = present.length && !r.clean ? pickOne(present, ctx.rng) : null;
       r.step = "write";
       setTimer(s, "memoWrite", ctx.now);
       break;
@@ -773,11 +775,12 @@ function resolveMemo(s: GameState, r: MemoRound): void {
   const present = live(s, r);
   const oddId = r.oddId !== null && present.includes(r.oddId) ? r.oddId : null;
   const votes: Record<PlayerId, PlayerId> = {};
-  for (const p of present) if (r.votes[p] && present.includes(r.votes[p])) votes[p] = r.votes[p];
-  const res = scoreMemo({ mult: r.mult, participants: present, oddId, answered: (id) => r.answers[id] !== undefined, votes });
+  for (const p of present) if (r.votes[p] && (r.votes[p] === NOBODY || present.includes(r.votes[p]))) votes[p] = r.votes[p];
+  const clean = r.clean ? { clean: true } : {};
+  const res = scoreMemo({ mult: r.mult, participants: present, oddId, ...clean, answered: (id) => r.answers[id] !== undefined, votes });
   startReveal(s, r, res, [
     { t: "memoVotes", votes },
-    { t: "memoReveal", oddId, question: r.oddQuestion, spotted: res.spotted, fooled: res.fooled },
+    { t: "memoReveal", oddId, ...clean, question: r.clean ? r.question : r.oddQuestion, spotted: res.spotted, fooled: res.fooled },
     scoresBeat(s, r, res.deltas),
   ]);
 }
@@ -1812,7 +1815,8 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
       if (isError(r)) return r;
       if (r.votes[me!.id]) return unchanged();
       if (action.target === me!.id) return fail("invalid", "Accuse someone else.");
-      if (!live(s, r).includes(action.target)) return fail("invalid", "Pick someone who is playing.");
+      const nobody = action.target === NOBODY && r.twist === "clean";
+      if (!nobody && !live(s, r).includes(action.target)) return fail("invalid", "Pick someone who is playing.");
       r.votes[me!.id] = action.target;
       maybeAdvance(s, ctx);
       return done(s);

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AVATAR_COUNT, CHEERS, HIDE, JOKE_MAX, LIE_MAX, MEMO_MAX, NAME_MAX, PICK_MAX, PITCH_MAX, SORT_COUNT, STREAK_MAX } from "@/game/constants";
+import { AVATAR_COUNT, CHEERS, HIDE, JOKE_MAX, LIE_MAX, MEMO_MAX, NAME_MAX, NOBODY, PICK_MAX, PITCH_MAX, SORT_COUNT, STREAK_MAX } from "@/game/constants";
 import { ALL_STYLES } from "@/game/pacing";
 
 const seq = z.number().int().min(0).max(1_000_000);
@@ -57,7 +57,7 @@ export const ActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("dilemma"), seq, choice: z.string().min(1).max(8) }),
   z.object({ type: z.literal("borrow"), seq, choice: z.number().int().min(0).max(9).optional() }),
   z.object({ type: z.literal("memo"), seq, text: z.string().min(1).max(MEMO_MAX * 4) }),
-  z.object({ type: z.literal("memoVote"), seq, target: pid }),
+  z.object({ type: z.literal("memoVote"), seq, target: pid.or(z.literal(NOBODY)) }),
   z.object({ type: z.literal("joke"), seq, text: z.string().min(1).max(JOKE_MAX * 4) }),
   z.object({ type: z.literal("faceVote"), seq, option: z.string().regex(/^[a-z]$/) }),
   z.object({ type: z.literal("faceGuess"), seq, target: pid }),

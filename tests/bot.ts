@@ -68,7 +68,7 @@ export function playerMove(view: ClientView, pick: Pick = makePick()): Action | 
     case "memo": {
       if (r.step === "write") return r.my.answer === undefined ? { type: "memo", seq, text: `${me.name} says ${seq}` } : null;
       if (r.step !== "vote" || r.my.vote !== undefined) return null;
-      const targets = r.participants.filter((id) => id !== me.id);
+      const targets = [...r.participants.filter((id) => id !== me.id), ...(r.twist === "clean" ? ["nobody"] : [])];
       return { type: "memoVote", seq, target: pick(targets) };
     }
     case "face": {

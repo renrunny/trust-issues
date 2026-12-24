@@ -7,7 +7,7 @@
  *  - Every value scales with the round multiplier.
  */
 
-import { DETECTOR, DOORS, HIDE, HOT, POINTS } from "./constants";
+import { DETECTOR, DOORS, HIDE, HOT, NOBODY, POINTS } from "./constants";
 import type { Deltas, DilemmaKind, FaceOption, FibOption, GiftQ, PlayerId, PlayerStats, SortItem, StatAdds, TwistId } from "./types";
 
 export interface Outcome {
@@ -420,11 +420,22 @@ export function scoreMemo(input: {
   mult: number;
   participants: readonly PlayerId[];
   oddId: PlayerId | null;
+  /** There never was an odd one out, and saying so is the right answer. */
+  clean?: boolean;
   answered: (id: PlayerId) => boolean;
   votes: Readonly<Record<PlayerId, PlayerId>>;
 }): MemoResult {
   const { mult, participants, oddId, answered, votes } = input;
   const out = emptyOutcome(participants);
+  if (input.clean) {
+    const voters = participants.filter((p) => votes[p] !== undefined);
+    const spotted = voters.filter((p) => votes[p] === NOBODY);
+    for (const p of spotted) {
+      award(out, p, "Saw a clean slate", POINTS.memoSpot * mult);
+      bump(out, p, "spotted");
+    }
+    return { ...out, spotted, fooled: voters.filter((p) => votes[p] !== NOBODY) };
+  }
   if (oddId === null || !participants.includes(oddId)) return { ...out, spotted: [], fooled: [] };
   const voters = participants.filter((p) => p !== oddId && votes[p] !== undefined);
   const spotted = voters.filter((p) => votes[p] === oddId);

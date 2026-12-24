@@ -103,7 +103,7 @@ The host can switch it off. The last game is then a Fib at one step more than th
 
 **The ending.** After the last answer nobody is told the scores: they go into an envelope. Then comes the line of the night (the lie, joke or sales pitch that did best, with its author), up to three things people did to each other all evening ("Rob fooled Maya five times"), and up to three honours such as Silver Tongue, Mind Reader or Human Polygraph. Then the envelope is opened from last place up to first. Every phone finishes on a report card of its own: place, victim, nemesis, best line. Shows won are counted for as long as the room is open, so the second show has a champion to dethrone.
 
-**Twists.** From the second time a game comes round, a round may have a rule of its own, announced on the title card and kept on screen: Golden Round (everything counts double), Underdog Bonus (whoever is last earns double), No Egos (nobody bets on themselves in Trust Fall), Three Words (Straight Face), Nervous Vault (double loot, jumpy alarm), Short Fuses (three parcels) and Switcheroo (the two piles swap sides halfway). They only ever change a game that everyone in the room has already played tonight, never the last one, and never twice in a show. They are for the people who know the show by heart. The host can switch them off.
+**Twists.** From the second time a game comes round, a round may have a rule of its own, announced on the title card and kept on screen: Golden Round (everything counts double), Underdog Bonus (whoever is last earns double), No Egos (nobody bets on themselves in Trust Fall), Three Words (Straight Face), Nervous Vault (double loot, jumpy alarm), Short Fuses (three parcels), Switcheroo (the two piles swap sides halfway) and Clean Slate (there may be no wrong memo at all, and you can accuse nobody). They only ever change a game that everyone in the room has already played tonight, never the last one, and never twice in a show. They are for the people who know the show by heart. The host can switch them off.
 
 **Last call.** Four people waiting for a fifth was the slowest moment of the show. When one person is still thinking, or only phones that have gone to sleep are missing, the clock drops to a few seconds and the TV says who the room is waiting for.
 
@@ -155,8 +155,8 @@ Ties are broken by players fooled, then by correct reads and answers. If two pla
 | Can you win without writing lies? | Yes, but less often: 14%. It was 6% before the closing act. |
 | Does always betting on yourself pay? | No. 23%. |
 | Does always backstabbing pay? | No. 20%. |
-| Does never letting go of the parcel pay? | No. 17%. Throwing it on at once wins 26%, so letting go early is the safer habit. |
-| Is it better to lie about your hiding place? | Hardly matters. Always telling the truth wins 26%, always lying 21%. |
+| Does never letting go of the parcel pay? | No. 17%. Throwing it on at once wins 21%. |
+| Is it better to lie about your hiding place? | Hardly matters. Always telling the truth wins 24%, always lying 21%. |
 | Does always staying in the vault pay? | No. 22%. Always running at the first door wins 16%. |
 | Does hammering one side of the sorting race pay? | No. 21%. Getting 85% of it right does: 27%. |
 | Does skill pay? | Yes. A bot that spots the truth in Fib 60% of the time wins 32%. An all-round skilled bot wins 32% in a full show and 39% in a long one. It gets nothing extra for reading faces in The Lie Detector, because a bot has none to read. |

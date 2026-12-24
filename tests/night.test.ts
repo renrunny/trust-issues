@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { CHEER_LIMIT, DETECTOR, DOORS, HOT, LAST_CALL, SECRETS_MAX, TIMERS } from "@/game/constants";
+import { CHEER_LIMIT, DETECTOR, DOORS, HOT, LAST_CALL, NOBODY, SECRETS_MAX, TIMERS } from "@/game/constants";
 import { drawStatements, isAnswer, secretsFor, secretText } from "@/game/detector";
 import { momentSeconds } from "@/game/engine";
 import { reportFor, showResult, standings } from "@/game/finale";
@@ -13,9 +13,9 @@ import { bondsOf, quoteOfTheNight, tellingBonds } from "@/game/night";
 import { seededRng } from "@/game/rng";
 import { judge } from "@/game/scoring";
 import { countWords, twistsFor, TWISTS, TWIST_IDS } from "@/game/twists";
-import type { DetectorRound, FibRound, PlayerId, RoundKind, Settings, TwistId } from "@/game/types";
+import type { Beat, DetectorRound, FibRound, MemoRound, PlayerId, RoundKind, Settings, TwistId } from "@/game/types";
 import { buildView, type Viewer } from "@/game/view";
-import { as, HOST, Sim } from "./sim";
+import { as, HOST, PLAIN, Sim } from "./sim";
 
 const view = (sim: Sim, viewer: Viewer = { kind: "host" }) => buildView(sim.state, viewer, { version: 1, now: sim.now, presence: sim.allPresent() });
 const player = (id: PlayerId): Viewer => ({ kind: "player", id });
@@ -340,6 +340,44 @@ describe("twists", () => {
     }
     expect(lots).toBe(HOT.short.length);
     expect(longest).toBeLessThanOrEqual(Math.max(...HOT.short.flat()) * 1000);
+  });
+
+  it("let the room accuse nobody, and be right about it half of the time", () => {
+    const seen = new Set<boolean>();
+    for (let i = 0; i < 40 && seen.size < 2; i++) {
+      const sim = twisted("memo", "clean");
+      sim.rng = seededRng(i + 1);
+      sim.next();
+      const r = () => sim.state.round as MemoRound;
+      const clean = r().clean === true;
+      if (seen.has(clean)) continue;
+      seen.add(clean);
+      expect(r().oddId === null).toBe(clean);
+      for (const id of sim.ids()) {
+        // No phone may hint at whether there is an odd one out.
+        expect(JSON.stringify(view(sim, player(id)))).not.toContain("clean\":");
+        sim.do(as(id), { type: "memo", seq: sim.state.seq, text: `answer ${id}` });
+      }
+      const [a, b, c, d] = sim.ids().sort((x, y) => Number(y === r().oddId) - Number(x === r().oddId));
+      sim.do(as(a), { type: "memoVote", seq: sim.state.seq, target: b });
+      sim.do(as(b), { type: "memoVote", seq: sim.state.seq, target: NOBODY });
+      sim.do(as(c), { type: "memoVote", seq: sim.state.seq, target: NOBODY });
+      sim.do(as(d), { type: "memoVote", seq: sim.state.seq, target: a });
+      const beats = r().beats;
+      const reveal = beats.find((x) => x.t === "memoReveal") as Extract<Beat, { t: "memoReveal" }>;
+      expect(reveal.clean === true).toBe(clean);
+      expect([...reveal.spotted].sort()).toEqual((clean ? [b, c] : [d]).sort());
+      const paid = (beats.find((x) => x.t === "scores") as Extract<Beat, { t: "scores" }>).deltas;
+      expect(paid[b].total).toBe(clean ? 400 * r().mult : 0);
+      if (!clean) expect(paid[a].total).toBeGreaterThan(0);
+    }
+    expect(seen.size).toBe(2);
+    // Without the twist there is always somebody to find.
+    const plain = new Sim(4, { settings: { mode: "pick", amounts: { memo: 1 }, ...PLAIN, prophecy: false } });
+    plain.host({ type: "start" });
+    while (!(plain.state.stage === "play" && plain.state.round?.step === "write")) plain.next();
+    for (const id of plain.ids()) plain.do(as(id), { type: "memo", seq: plain.state.seq, text: `answer ${id}` });
+    expect(plain.try(as(plain.ids()[0]), { type: "memoVote", seq: plain.state.seq, target: NOBODY }).ok).toBe(false);
   });
 
   it("pay the underdogs double, and only them", () => {
