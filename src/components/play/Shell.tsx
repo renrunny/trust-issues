@@ -7,14 +7,20 @@
  */
 
 import Link from "next/link";
-import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { buzz } from "@/client/sound";
 import { setCalm, useCalm } from "@/client/storage";
 import { useCountdown, type RoomHandle } from "@/client/useRoom";
 import { isInputStep, stepSeconds } from "@/game/pacing";
 import type { ClientView, PublicPlayer } from "@/game/types";
-import { Avatar, cx, fmt } from "@/components/ui";
-import { ErrorNote, needsInput, ordinal, revealedPlace, Spinner, useSender } from "./parts";
+import { Avatar, cx, fmt, listNames } from "@/components/ui";
+import { heldBack, placeNow } from "./aside";
+import { CheerBar } from "./Cheers";
+import { ErrorNote, needsInput, ordinal, PhoneContext, playerById, revealedPlace, Spinner, useSender } from "./parts";
+import { useBackGuard, useDrafts, useTrouble } from "./robust";
+import { useCount } from "./Story";
+import { useShown } from "./useShown";
 
 /* ------------------------------------------------------------------ */
 /* Root element                                                        */
@@ -29,7 +35,7 @@ export function Frame({ view, children }: { view: ClientView | null; children: R
       data-seq={view?.seq ?? ""}
       data-step={view?.round?.step ?? ""}
       data-me={view?.me.id ?? ""}
-      className="phone"
+      className="phone phone-show"
     >
       {children}
     </div>
@@ -180,13 +186,59 @@ function Menu({ onLeave }: { onLeave: () => Promise<string | null> }) {
   );
 }
 
-function TopBar({ view, me, onLeave }: { view: ClientView; me: PublicPlayer; onLeave: () => Promise<string | null> }) {
+/** Holds on to what a value was for as long as the TV hasn't shown the new one. */
+function useSteady<T>(value: T, hold: boolean): T {
+  const [kept, setKept] = useState(value);
+  if (!hold && kept !== value) setKept(value);
+  return hold ? kept : value;
+}
+
+/** What the room may know about this player's points right now. */
+type Points = "sealed" | { score: number; more: boolean };
+
+function pointsOf(view: ClientView, me: PublicPlayer): Points {
+  const r = view.round;
+  if (view.stage === "play" && r) {
+    // The Lie Detector pays out by the statement, until the lights go off.
+    if (r.kind === "detector") return { score: r.totals[me.id] ?? me.score, more: r.dark };
+    return { score: me.score, more: r.beats.at(-1)?.t === "sealed" };
+  }
+  if (view.stage === "finale" && view.sealed && revealedPlace(view, me.id) === null) return "sealed";
+  return { score: me.score, more: false };
+}
+
+function Score({ score, more }: { score: number; more: boolean }) {
+  const shown = useCount(score);
+  return (
+    <>
+      <span className="text-gold tabular font-extrabold">{fmt(shown)}</span>{" "}
+      {more ? (
+        <>
+          <span aria-hidden>+ ?</span>
+          <span className="sr-only">points, and more in the envelope</span>
+        </>
+      ) : score === 1 ? (
+        "point"
+      ) : (
+        "points"
+      )}
+    </>
+  );
+}
+
+function TopBar({ room, view, me, onLeave }: { room: RoomHandle; view: ClientView; me: PublicPlayer; onLeave: () => Promise<string | null> }) {
   const isPlayer = me.role === "player";
+  const hold = useShown(room, view, [0, heldBack(view, me)]) < 2;
   // During the finale the TV owns the standings: no place here until it has shown this player's.
   const ending = view.stage === "finale" || view.stage === "done";
-  const place = ending ? revealedPlace(view, me.id)?.place : me.rank;
+  const known = pointsOf(view, me);
+  const sealed = useSteady(known === "sealed", hold);
+  const score = useSteady(known === "sealed" ? 0 : known.score, hold);
+  const more = useSteady(known !== "sealed" && known.more, hold);
+  const place = useSteady(ending ? revealedPlace(view, me.id)?.place : placeNow(view, me.id), hold);
+  const doomed = useSteady(me.doomed, hold);
   // Before anyone has scored, everybody is "1st": not worth a badge.
-  const scored = ending || view.players.some((p) => p.role === "player" && p.score > 0);
+  const scored = ending || view.players.some((p) => p.role === "player" && p.score > 0) || score > 0;
   const showRank = isPlayer && view.stage !== "lobby" && scored && !!place;
   return (
     <div className="relative flex items-center gap-3 px-4 py-2">
@@ -194,25 +246,50 @@ function TopBar({ view, me, onLeave }: { view: ClientView; me: PublicPlayer; onL
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-lg leading-tight font-extrabold">
           {me.name}
-          {me.doomed && (
+          {doomed && (
             <>
               <span aria-hidden> 💀</span>
               <span className="sr-only"> (doomed)</span>
             </>
           )}
         </span>
-        {isPlayer ? (
-          <span className="text-mute text-sm leading-tight">
-            <span className="text-gold tabular font-extrabold">{fmt(me.score)}</span> {me.score === 1 ? "point" : "points"}
-          </span>
-        ) : (
-          <span className="text-mute text-sm leading-tight">In the audience</span>
-        )}
+        <span className="text-mute text-base leading-tight">{!isPlayer ? "In the audience" : view.stage === "lobby" ? "Waiting for the show" : sealed ? "Score in the envelope" : <Score score={score} more={more} />}</span>
       </div>
       {showRank && (
         <span className="pill tabular">
           <span className="sr-only">Your place: </span>
           {ordinal(place)}
+        </span>
+      )}
+      <Menu onLeave={onLeave} />
+    </div>
+  );
+}
+
+/**
+ * The top bar while everybody else has finished: their faces, looking at you,
+ * and what is left of the clock. It takes the place of the ordinary bar, so
+ * that nothing jumps under the thumb of somebody who is in the middle of a word.
+ */
+function WaitingBar({ room, view, me, onLeave }: { room: RoomHandle; view: ClientView; me: PublicPlayer; onLeave: () => Promise<string | null> }) {
+  const { seconds, paused } = useCountdown(room);
+  const still = (view.waitingFor ?? []).filter((id) => id !== me.id);
+  const names = still.map((id) => playerById(view, id)?.name).filter((n): n is string => !!n);
+  const ids = view.stage === "prophecy" ? view.players.filter((p) => p.role === "player").map((p) => p.id) : (view.round?.participants ?? []);
+  const crowd = ids.filter((id) => id !== me.id && !still.includes(id)).flatMap((id) => playerById(view, id) ?? []);
+  return (
+    <div className="nudge" data-testid="nudge">
+      <span className="nudge-faces animate-slide-in" aria-hidden>
+        {crowd.slice(0, 3).map((p) => (
+          <Avatar key={p.id} index={p.avatar} mood="deadpan" />
+        ))}
+      </span>
+      <p className="nudge-text" role="status">
+        {names.length ? `They're waiting for you and ${listNames(names)}.` : crowd.length > 1 ? "Everybody's waiting for you." : "Just you left."}
+      </p>
+      {seconds !== null && !paused && (
+        <span className="nudge-clock font-display tabular" aria-hidden>
+          {seconds}
         </span>
       )}
       <Menu onLeave={onLeave} />
@@ -274,7 +351,6 @@ function RemoteButtons({ room, view }: { room: RoomHandle; view: ClientView }) {
           Play again
         </button>
       )}
-      {stage === "lobby" && <p className="text-mute text-base">Only the TV can start the game. After that, you drive.</p>}
       {s.error && <ErrorNote>{s.error.message}</ErrorNote>}
     </>
   );
@@ -322,23 +398,41 @@ export function Shell({
   children: ReactNode;
 }) {
   // Phones only show the clocks that are waiting for an answer; the TV looks after the rest.
-  const total = isInputStep(view) ? stepSeconds(view) : null;
+  const asking = isInputStep(view);
+  const total = asking ? stepSeconds(view) : null;
   const yourTurn = needsInput(view);
+  const waitedFor = yourTurn && !!view.waitingFor?.includes(me.id);
   const [footerSlot, setFooterSlot] = useState<HTMLElement | null>(null);
+  const main = useRef<HTMLElement>(null);
+  const trouble = useTrouble(room.online);
+  const leaving = useBackGuard();
+  useDrafts(main, `${view.code}:${me.id}`, `${view.gameNo}:${view.seq}`);
+  const phone = useMemo(() => ({ room, view, me }), [room, view, me]);
+
+  // One more nudge in the hand, for whoever has put the phone down.
+  useEffect(() => {
+    if (waitedFor && (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive !== false) buzz();
+  }, [waitedFor]);
+
   return (
     <Frame view={view}>
       <div className="phone-col mx-auto flex min-h-dvh w-full max-w-md flex-col">
         <header className="phone-top">
-          <TopBar view={view} me={me} onLeave={onLeave} />
+          {waitedFor ? <WaitingBar room={room} view={view} me={me} onLeave={onLeave} /> : <TopBar room={room} view={view} me={me} onLeave={onLeave} />}
           {total !== null && <CountdownBar room={room} total={total} />}
+          {/* Laid over the screen, never pushing it down: this comes and goes while people are tapping. */}
+          <div className="phone-toast" role="status">
+            {trouble ? (
+              <p className="animate-drop">
+                <Spinner className="text-sky" />
+                Reconnecting. Your answers are safe.
+              </p>
+            ) : leaving ? (
+              <p className="animate-drop">You&apos;re still in. Go back once more to leave.</p>
+            ) : null}
+          </div>
         </header>
 
-        {!room.online && (
-          <p role="status" className="banner banner-calm animate-fade">
-            <Spinner className="text-sky" />
-            <span>Reconnecting… your answers are safe.</span>
-          </p>
-        )}
         {notice && (
           <div role="status" className={cx("banner animate-drop", notice.tone === "good" ? "banner-good" : "banner-calm")}>
             <span className="flex-1">{notice.text}</span>
@@ -348,8 +442,10 @@ export function Shell({
           </div>
         )}
 
-        <main className="phone-main flex flex-1 flex-col gap-4">
-          <FooterSlot.Provider value={footerSlot}>{children}</FooterSlot.Provider>
+        <main ref={main} className="phone-main flex flex-1 flex-col gap-4">
+          <PhoneContext.Provider value={phone}>
+            <FooterSlot.Provider value={footerSlot}>{children}</FooterSlot.Provider>
+          </PhoneContext.Provider>
         </main>
         <p className="sr-only" role="status">
           {yourTurn ? "Your turn. Look at your phone." : ""}
@@ -357,7 +453,9 @@ export function Shell({
 
         <div className="phone-foot">
           <div ref={setFooterSlot} />
-          {view.me.canDrive && <RemoteBar room={room} view={view} />}
+          {/* The server takes no reactions while phones have something to answer. One bar for the whole show, so a tap never gets lost between two moments. */}
+          {!asking && <CheerBar room={room} view={view} />}
+          {view.me.canDrive && view.stage !== "lobby" && <RemoteBar room={room} view={view} />}
           {foot}
         </div>
       </div>
