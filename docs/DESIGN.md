@@ -136,9 +136,9 @@ Until the first game night every reveal waited for the host to press Space. That
 
 | Players | Short show | Full show | Long show |
 | --- | --- | --- | --- |
-| 3 | 9 to 10 min | 18 to 23 min | 32 to 42 min |
-| 5 | 9 to 11 min | 19 to 23 min | 34 to 43 min |
-| 8 | 10 to 11 min | 20 to 23 min | 35 to 43 min |
+| 3 | 10 to 12 min | 19 to 24 min | 33 to 43 min |
+| 5 | 10 to 12 min | 20 to 25 min | 34 to 43 min |
+| 8 | 11 to 13 min | 21 to 26 min | 36 to 44 min |
 
 The low end is a room that answers in 40% of the time allowed. These include every how-to, so a room of regulars is a little quicker. Relaxed clocks add half as much again. The minutes in the lobby come from the same measurements, game by game (`ROUND_SECONDS` in `src/game/settings.ts`).
 
@@ -146,26 +146,26 @@ The low end is a room that answers in 40% of the time allowed. These include eve
 
 Ties are broken by players fooled, then by correct reads and answers. If two players are still level they share the place, and a shared first place is a shared win.
 
-`npm run balance` plays thousands of shows between bots and prints the numbers. With 300 shows per line, five players and the starter content, a fair share is 20% and the numbers wobble by about 2 points:
+`npm run balance` plays thousands of shows between bots and prints the numbers. With 200 full shows per line and five players, a fair share is 20% and the numbers wobble by about 3 points:
 
 | Question | Result |
 | --- | --- |
-| Does seat order matter? | No. Over 2,500 shows, five random bots win 19% to 21% each, and eight win 12% to 13% each. |
+| Does seat order matter? | No. Five random bots win 18% to 23% each, eight win 11% to 16%. |
 | Can you win by not playing? | No. A bot that never answers scores exactly nothing, in every show. |
-| Can you win without writing lies? | Rarely. 6%. |
-| Does always betting on yourself pay? | No. 21%. |
+| Can you win without writing lies? | Yes, but less often: 14%. It was 6% before the closing act. |
+| Does always betting on yourself pay? | No. 23%. |
 | Does always backstabbing pay? | No. 20%. |
-| Does never letting go of the parcel pay? | No. 16%. Throwing it on at once wins 18%, so the money is in between. |
-| Is it better to lie about your hiding place? | Neither. Always telling the truth wins 22%, always lying 20%. |
-| Does always staying in the vault pay? | A little. 27%, for the player with the strongest nerve. Always running at the first door wins 14%. |
-| Does hammering one side of the sorting race pay? | No. 20%. Getting 85% of it right does: 25%. |
-| Does skill pay? | Yes. A bot that spots the truth 60% of the time wins 35%. An all-round skilled bot wins 48%, or 37% against seven others. Both were higher before the three newest games, which nobody can study for. |
-| Is it over before the last game? | No. The leader going into it wins 46% to 63% of the time when everyone is evenly matched. The winner comes from the bottom half of the table in 17% to 37% of shows with three to five players, and in 7% to 8% with eight to ten. |
+| Does never letting go of the parcel pay? | No. 17%. Throwing it on at once wins 26%, so letting go early is the safer habit. |
+| Is it better to lie about your hiding place? | Hardly matters. Always telling the truth wins 26%, always lying 21%. |
+| Does always staying in the vault pay? | No. 22%. Always running at the first door wins 16%. |
+| Does hammering one side of the sorting race pay? | No. 21%. Getting 85% of it right does: 27%. |
+| Does skill pay? | Yes. A bot that spots the truth in Fib 60% of the time wins 32%. An all-round skilled bot wins 32% in a full show and 39% in a long one. It gets nothing extra for reading faces in The Lie Detector, because a bot has none to read. |
+| Is it over before the last game? | No. The leader going into it wins 50% to 60% of the time when everyone is evenly matched, 72% in a short show with three. The winner comes from the bottom half of the table in 16% to 32% of shows with three to five players, and in 8% to 10% with eight to ten. |
 | How often is first place shared? | In at most 1% of shows. |
 
-The last game used to count triple, like the rest of its act. When the show grew to fourteen games the leader held on 70% of the time, so it went up to four times.
+What The Lie Detector pays was set by that second-to-last line. It moves a little under half of all points in a full show, which sounds like a lot and has to be: it pays everybody, a call at a time, so most of what it hands out cancels out. With smaller stakes the leader held on 70% of the time, which is the number that made the old finale count four times.
 
-In a full show Fib moves about 32% of all points (it was 40% with eight games), Hide and Sneak, One More Door and Straight Face about 10% each, the Dilemma 8%, White Lie Elephant and Hot Goods 7% each, Trust Fall and Wrong Memo 5% each, Read the Room 4% and Sort Yourself Out 2%.
+In a full show Fib moves about 15% of all points, Hide and Sneak and One More Door 7% each, the Dilemma and Straight Face 5%, Hot Goods and White Lie Elephant 4%, Trust Fall, Wrong Memo and Read the Room 3%, and Sort Yourself Out 1%.
 
 Latecomers start level with whoever is in last place. That is deliberately generous: a cousin who arrives at the fourth game should have a reason to play.
 
