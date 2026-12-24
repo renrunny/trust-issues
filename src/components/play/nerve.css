@@ -167,3 +167,114 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ---- Hide and Sneak ---- */
+
+.spots {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(4.6rem, 1fr);
+  gap: 0.65rem;
+  max-height: 34rem;
+}
+.btn.spot {
+  position: relative;
+  flex-direction: column;
+  gap: 0.35rem;
+  height: 100%;
+  min-width: 0;
+  padding: 0.5rem 0.4rem;
+  font-size: 1.2rem;
+  line-height: 1.1;
+}
+.btn.spot.is-on {
+  --btn-bg: var(--color-mint);
+  --btn-fg: var(--color-mint-ink);
+  --btn-ledge: #129a6c;
+}
+.spot-art { font-size: clamp(2.6rem, 9.4dvh, 5.4rem); }
+.spot-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem 0.45rem;
+  min-width: 0;
+}
+.spot-faces {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+}
+.spots[data-crowd] .spot-art { font-size: clamp(2.2rem, 13dvh - 3rem, 4.6rem); }
+.spot-faces > * + * { margin-left: -0.4rem; }
+.spot-faces > b { margin-left: 0.25rem; font-size: 1rem; }
+.spot-tick {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.5rem;
+}
+.spots[data-flat] { max-height: 24rem; }
+.spots[data-flat] > .btn.spot {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  padding-inline: 0.55rem;
+  font-size: 1.15rem;
+  text-align: left;
+}
+.spots[data-flat] .spot-art { font-size: clamp(2.2rem, 7dvh, 3.5rem); }
+.spots[data-flat] .spot-words { justify-content: flex-start; }
+
+/* What the others are about to hear. */
+.spot-says {
+  position: relative;
+  flex: 1;
+  padding: 0.5rem 0.9rem 0.6rem;
+  border-radius: 1rem;
+  background: var(--color-paper);
+  color: #22143f;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.spot-says::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -0.35rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  background: inherit;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+@media (max-height: 40rem) {
+  .spots,
+  .spots[data-flat] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .btn.spot,
+  .spots[data-flat] > .btn.spot {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.35rem 0.2rem;
+    font-size: 1rem;
+    text-align: center;
+  }
+  .spots[data-flat] .spot-words { justify-content: center; }
+  .spot-art,
+  .spots[data-crowd] .spot-art,
+  .spots[data-flat] .spot-art { font-size: 2.4rem; }
+  .spot-faces { font-size: 0.85rem; }
+  .spots { grid-auto-rows: minmax(4.3rem, 1fr); }
+  .spot-who { display: none; }
+  .spot-says { padding: 0.25rem 0.8rem 0.35rem; font-size: 1.1rem; }
+  .spot-says::before { display: none; }
+  .phone-main:has(.spots) { gap: 0.6rem; padding-block: 0.75rem; }
+}

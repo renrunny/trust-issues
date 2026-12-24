@@ -472,25 +472,3 @@
 }
 .btn.sort-pile[data-side="0"] { --btn-bg: var(--color-violet); --btn-ledge: #5b49c4; }
 .btn.sort-pile[data-side="1"] { --btn-bg: var(--color-mint); --btn-ledge: #129a6c; }
-
-/* ---- Hide and Sneak ---- */
-
-.btn.place {
-  position: relative;
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 0.3rem;
-  min-height: 6.4rem;
-  padding: 0.55rem 0.25rem 0.5rem;
-  font-size: 1rem;
-}
-.btn.place.is-on {
-  --btn-bg: var(--color-mint);
-  --btn-fg: var(--color-mint-ink);
-  --btn-ledge: #129a6c;
-}
-.place-tick {
-  position: absolute;
-  top: 0.4rem;
-  right: 0.45rem;
-}
