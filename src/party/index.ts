@@ -7,6 +7,7 @@
 
 export * from "./audio";
 export * from "./clips";
+export { useMusic, type Mood, type Song } from "./music";
 export * from "./phone";
 export * from "./Puppet";
 export * from "./time";

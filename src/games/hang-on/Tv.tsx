@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { INK } from "@/components/cast/ink";
 import type { PlayerId, TableView, TvProps } from "@/hub/contract";
 import { cue, listNames } from "@/hub/kit";
-import { At, Board, crown, drone, easeInOut, easeOut, fx, Gain, limbColour, Line, place, Puppet, ramp, Rounds, Say, SCENE, Scene, shoulder, useBeats, useFrames } from "@/party";
+import { At, Board, crown, drone, easeInOut, easeOut, fx, Gain, limbColour, Line, place, Puppet, ramp, Rounds, Say, SCENE, Scene, shoulder, useBeats, useFrames, useMusic } from "@/party";
 import { isBoat, loopOf, showTimes, type Hold } from "./engine";
 import "./hang-on.css";
 import type { View } from "./rules";
@@ -240,6 +240,8 @@ export function Tv({ view, table }: TvProps<View>) {
     `${view.ride}:${phase}`,
   );
   const under = showing && beat > armsN;
+  // The guitars hold their breath while the arms go out, and come back when the boat does.
+  useMusic(table, "lake", phase === "lock" || (showing && !under) ? "tense" : "easy");
   const paid = showing && beat > armsN + 1;
   const drawn = showing ? Math.min(beat, armsN) : 0;
 

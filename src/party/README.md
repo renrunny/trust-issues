@@ -5,7 +5,7 @@
 | Import from | What |
 | --- | --- |
 | `@/party/rules` | Pure helpers for `rules.ts`: `zeros`, `pay`, `present`, `allIn`, `standings`, `names`, `clamp`, `fairTime`. |
-| `@/party` | Client side only: the live clock, the synthesiser, and the TV and phone pieces below. |
+| `@/party` | Client side only: the live clock, the synthesiser, a small band, and the TV and phone pieces below. |
 
 `src/games/hang-on` is the game to copy from: rules with a "hands off" moment, a painted scene, arms drawn on the beat, and a phone that asks one thing.
 
@@ -35,5 +35,7 @@ Flat shapes with thick dark outlines (`INK`, #22143f), few colours, big silhouet
 ## Sound
 
 `tone`, `hiss`, the instruments (`bell`, `marimba`, `tuba`, `brass`, `pluck`), `tune`, `drone` and the ready-made `fx` are made with Web Audio, so there is nothing to download. All take `at`, seconds from now. On the TV they go through the hub's mute button. A phone screen that makes noise calls `usePhoneSound()`, and a game that *depends* on phone sound starts with `<SoundCheck>`. A phone that can't be heard must still be able to play: say on its screen what the others hear.
+
+Background music comes from a small band in `music.ts`: `useMusic(table, "lake", mood)` in the TV component. Songs: lake (surf), bossa, tiptoe (sneaky), kitchen (funky), oompah (small town parade), toytown (wind-up shop), walk (jazz), tango, night (almost nothing). Moods: `easy`, `tense` (muffled bass and a clock, for the seconds before a reveal), `soft` (for reading). Give your game one song, switch to `tense` when hands are off, and pass `null` where silence is funnier or people have to listen.
 
 Everything a sound says must also be visible.
