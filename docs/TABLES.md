@@ -32,7 +32,8 @@ table is on the TV. Anything you would hold close to your chest is on your phone
 - Hearts can't be led until one has been thrown on another trick, unless you hold nothing else. No hearts and no queen
   of spades on the first trick, unless you hold nothing else.
 - Each heart is 1 point, the queen of spades 13. Taking all 26 is shooting the moon: everyone else gets 26 instead.
-- Lowest score wins. A match is four hands by default: left, right, across, keep. Or it ends after the hand in which
+- Lowest score wins. A match is four hands by default: left, right, across, keep
+  (with 3, 5 or 6 players: left, right, keep, left). Or it ends after the hand in which
   somebody reaches 50 or 100 points, or after a single hand. Option: the jack of diamonds takes 10 points off (default off).
 
 ### Spades (4 in partnerships; 3 or 4 on their own)
@@ -70,7 +71,7 @@ table is on the TV. Anything you would hold close to your chest is on your phone
   winner takes the total. Going out in one go, without having laid anything before, doubles it.
 - The stock is made from the discards when it runs out. The second time that happens the hand ends, and the lowest hand
   wins the difference.
-- A match is to 100 points by default (or a single hand, or 200).
+- A match is to 100 points by default (or 50, or 200, or a single hand).
 
 ### Cheat (3 to 8)
 - The whole pack is dealt. Aces first, then twos, and so on, one rank per turn, round and round. You must put down one to
@@ -146,8 +147,8 @@ Our own cousin of Cheat, with the nerves of One More Door.
   by how late they were knocked out.
 - Ghosts (option, default on): being knocked out early is what people dislike about this game, so whoever is out becomes
   a ghost. Whenever a bid is on the table a ghost may tap "true" or "a lie" on it, in secret, and change it until the
-  call. Three right and the ghost is back with one die. Each player can come back once, and nobody comes back when only
-  two are left.
+  call. Two right and the ghost is back with one die, or three if six or more started. Each player can come back once,
+  and nobody comes back when only two are left.
 - "Spot on" (option, default off): instead of calling liar, say that the bid is exactly right. If it is, you get a die
   back (never more than you started with); if not, you lose one.
 - Phones say what a beginner needs: "You hold 2 fours. 9 dice are hidden."
