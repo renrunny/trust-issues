@@ -103,6 +103,21 @@ Our own cousin of Cheat, with the nerves of One More Door.
 - The holder of 3C leads the first hand; after that, the last does.
 - Points for each hand: one for each player you beat. 4 hands by default (or 2, or 7). Most points wins.
 
+### Thirty-One (2 to 8), the quick one
+- One pack, three cards each, one card turned up beside the stock. Only one suit in your hand counts, the best one: ace
+  11, court cards 10, the rest their number. Three of a kind counts 30 and a half.
+- On your turn take the top of the stock or the turned-up card and throw one away (not the one you just took from the
+  discards), or knock instead. After a knock everybody else gets one more turn, then all hands are shown.
+- The lowest hand loses a life, and everybody who shares it does. If the knocker is lowest, alone or not, it costs them two.
+- Exactly 31 is shown at once, whenever it happens, also straight from the deal: the hand is over and everybody else loses
+  a life.
+- When the stock runs out the discards are shuffled, leaving the top card.
+- Everybody has three lives. By default the match ends after the hand in which somebody loses their last one, so nobody
+  ever sits out, and most lives left wins; if lives are equal, the better total of all the hands shown decides.
+  Option "one is left": the old way, where whoever is out watches the rest. If a hand would put everybody still in out at
+  the same time, it doesn't count.
+- The player to the left of the dealer starts, and the deal moves on.
+
 ### Oh Heck (3 to 7)
 - Hands get smaller: 7 cards, then 6, down to 1 (with 7 players: from 7 too). One card is turned up for trumps. Option
   "there and back": 1 up to 7 and down again. Option "quick": 5 down to 1.
