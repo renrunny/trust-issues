@@ -50,13 +50,16 @@ table is on the TV. Anything you would hold close to your chest is on your phone
   Eights are wild: name the next suit.
 - Can't play: draw one. If it fits you may play it at once, otherwise the turn passes. You may also draw by choice.
   When the stock runs out the discards are shuffled, leaving the top card. If there is nothing to draw, you pass.
-- "With tricks" (default): a two makes the next player draw two and lose the turn, unless they answer with a two of
-  their own, which passes four along, and so on. A queen skips the next player. An ace turns the direction round (with
-  2 players it skips). "Plain" switches these off.
+- House rules, three ways. "The usual ones": a two makes the next player draw two and lose the turn, unless they answer
+  with a two of their own, which passes four along, and so on. A queen skips the next player. An ace turns the direction
+  round (with 2 players it skips). "None" switches these off.
+- "They grow" (default): the first hand has only the eights. Whoever wins a hand picks one of three new rules, and it is
+  in force from then on: sevens swap hands, fours go again, threes make everybody else draw, and so on. The list is in
+  `src/games/crazy-eights/rules-list.ts`. The game keeps track, so nobody has to.
 - Last card: whoever goes down to one card must have pressed "Last card!" by then. Until the next player moves, anyone
   can catch them, and it costs two cards. (Option, default on.)
 - Out first takes the points left in everyone else's hand: eights 50, court cards 10, aces 1, the rest face value.
-  A match is 3 hands by default (or 1, or 5). Most points wins.
+  A match is 5 hands by default (or 1, or 3). Most points wins.
 
 ### Rummy (2 to 6)
 - 10 cards each with 2 players, 7 with 3 or 4, 6 with 5 or 6.
