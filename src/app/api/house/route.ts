@@ -2,13 +2,15 @@ import { clientIp, codeFrom, cookieFrom, handle, json, readBody, softLimit, toke
 import { broadcastBump } from "@/server/realtime";
 import { changePass, changePeople, createHouse, enterHouse, eraseHouse, houseInfo, leaveHouse, moveHouse } from "@/server/houses";
 import { HouseSchema } from "@/server/schemas";
+import { getStore } from "@/server/store";
 import { after } from "next/server";
 
-/** The house this browser is signed in to, or null. */
+/** The house this browser is signed in to, or null. `ready` is false while the database has no place for houses. */
 export async function GET(request: Request): Promise<Response> {
   return handle(async () => {
     softLimit(`house:${clientIp(request)}`, 120, 60_000);
-    return json({ house: await houseInfo(cookieFrom(request)) });
+    const ready = await getStore().hasHouses();
+    return json({ house: ready ? await houseInfo(cookieFrom(request)) : null, ready });
   });
 }
 

@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { SupabaseEnv } from "../env";
 import {
+  NotSetUpError,
   StoreUnavailableError,
   type HouseRecords,
   type HouseRow,
@@ -24,6 +25,7 @@ import {
 export class SupabaseStore implements RoomStore {
   readonly kind = "supabase" as const;
   private client: SupabaseClient;
+  private houses = { ready: false, askAgainAt: 0 };
 
   constructor(env: SupabaseEnv) {
     this.client = createClient(env.url, env.secretKey, {
@@ -34,11 +36,11 @@ export class SupabaseStore implements RoomStore {
   private async call<T>(fn: string, args: Record<string, unknown>): Promise<T> {
     const { data, error } = await this.client.rpc(fn, args);
     if (error) {
-      const hint =
-        error.code === "PGRST202" || /could not find the function/i.test(error.message)
-          ? " The database is missing the Trust Issues tables: run the files in supabase/migrations, in order."
-          : "";
-      throw new StoreUnavailableError(`Supabase ${fn} failed: ${error.message}.${hint}`);
+      const text = `Supabase ${fn} failed: ${error.message}.`;
+      if (error.code === "PGRST202" || /could not find the function/i.test(error.message)) {
+        throw new NotSetUpError(`${text} The database is missing some of its tables: run the files in supabase/migrations, in order.`);
+      }
+      throw new StoreUnavailableError(text);
     }
     return data as T;
   }
@@ -84,7 +86,26 @@ export class SupabaseStore implements RoomStore {
   }
 
   async rateSpent(bucket: string, max: number): Promise<boolean> {
-    return this.call<boolean>("ti_rate_spent", { p_bucket: bucket, p_max: max });
+    try {
+      return await this.call<boolean>("ti_rate_spent", { p_bucket: bucket, p_max: max });
+    } catch (err) {
+      // It came with the houses. Joining must work before they are set up, and wrong codes are still counted.
+      if (err instanceof NotSetUpError) return false;
+      throw err;
+    }
+  }
+
+  /** Asked once a minute until the answer is yes, and then never again. */
+  async hasHouses(): Promise<boolean> {
+    if (this.houses.ready || Date.now() < this.houses.askAgainAt) return this.houses.ready;
+    try {
+      await this.call("hub_session_find", { p_token_hash: "-" });
+      this.houses.ready = true;
+    } catch (err) {
+      if (!(err instanceof NotSetUpError)) throw err;
+      this.houses.askAgainAt = Date.now() + 60_000;
+    }
+    return this.houses.ready;
   }
 
   async seen(): Promise<Record<string, number>> {

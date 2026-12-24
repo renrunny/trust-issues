@@ -27,10 +27,13 @@ export async function GET(request: Request): Promise<Response> {
     softLimit(`health:${clientIp(request)}`, 6, 60_000);
     let database = "not configured";
     let pings = "not configured";
+    // Not needed to play, so it doesn't count against "ok".
+    let houses = "not configured";
     if (store.ready) {
       try {
         await getStore().ping();
         database = "ok";
+        houses = (await getStore().hasHouses()) ? "ok" : "not set up yet: run supabase/migrations/0003_houses.sql";
       } catch (err) {
         database = err instanceof Error ? err.message : "failed";
       }
@@ -42,6 +45,6 @@ export async function GET(request: Request): Promise<Response> {
       pings = "off (screens poll instead)";
     }
     const healthy = database === "ok" && (store.kind === "memory" || pings === "ok");
-    return json({ ...summary, ok: healthy, checks: { database, pings } }, healthy ? 200 : 503);
+    return json({ ...summary, ok: healthy, checks: { database, pings, houses } }, healthy ? 200 : 503);
   });
 }

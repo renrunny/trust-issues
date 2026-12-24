@@ -1,8 +1,33 @@
+# Data-Roo Games
+
+One room for the night, and a shelf of games to play in it. A laptop on the TV, everyone's phone as a private controller, no app to install.
+
+*The name is a working title. It lives in one file, [`src/hub/brand.tsx`](src/hub/brand.tsx).*
+
+## The shelf
+
+1. Open the site on the TV and press **Open a room**. It shows a four-letter code and a QR code.
+2. Phones join once. The same people, with the same characters, stay for every game of the evening.
+3. Pick a game on the TV, or from the phone of whoever is **in charge** (the first one in, unless you hand it on). Everybody else can hold up the game they'd like next.
+4. The game's page shows who sits where, the options, and how to play. Missing a player? The computer can take a seat in games that allow it. More people than seats? They watch, and sit down first next time.
+5. Every game pays crowns: three for winning, two for second, one for playing. The scoreboard carries on from game to game.
+
+**Playing as a family (optional).** Someone makes a *house* with a name and a passphrase, once, on the TV. From then on phones join by tapping their own face, and wins add up from one evening to the next. A house is nicknames and drawn characters, nothing else: no email addresses, no photos. The passphrase can be changed, which signs out every other device, and a house can be deleted with everything in it. Without a house everybody is a guest, and nothing is kept.
+
+If a phone falls asleep in the middle of a game, the computer plays its seat until it wakes up. **P** pauses, **S** skips ahead, **T** adds 15 seconds, and the arrow keys with Enter work everything on the TV, so a remote will do.
+
+| Game | Players | Where it lives |
+| --- | --- | --- |
+| **Trust Issues** | 3 to 10 | `src/game`, and the rest of this page |
+| Everything else on the shelf | See its box | `src/games/<id>` |
+
+To add a game, read [`docs/HUB.md`](docs/HUB.md). It takes one folder and no changes anywhere else.
+
 # Trust Issues
 
 *A Data-Roo Game.*
 
-A game show about lying to people you love. One laptop on the TV, everyone's phone as a private controller, no app and no accounts.
+A game show about lying to people you love. One laptop on the TV, everyone's phone as a private controller, no app.
 
 Three to ten players, from 5 and up or from 15 and up. A full show is about 23 minutes, a short one 12, a long one 42, or pick the games yourself. Each show draws from eleven different games, ends in The Lie Detector, runs itself, has a voice, music and a cast of 32 suspects to play as, and pays into one leaderboard.
 
@@ -68,7 +93,7 @@ Fairness rules that are enforced by the server, not by trust:
 
 ## Hosting a game night
 
-1. Open the site on the laptop that feeds the TV and choose **Start a new room**.
+1. Open the site on the laptop that feeds the TV, open a room and choose **Trust Issues**.
 2. Players scan the QR code, or go to the address on the TV and type the four-letter code. They pick a name and one of 32 characters, and they are in.
 3. **Change the show** in the lobby decides what kind of night it is (see the table below). Then press **Start the show**.
 4. The first time a game comes up, the TV explains it in three pictures. That only happens if somebody in the room hasn't played it, and it ends as soon as those people tap **Got it**. Anyone can switch the how-tos off for themselves in the lobby or while the show opens, and the host can switch them off for everybody.
@@ -127,7 +152,7 @@ The game needs two free services. Vercel runs the site. Supabase holds each room
 ### 1. Supabase (about three minutes)
 
 1. Create a project at [supabase.com](https://supabase.com/dashboard). Any region near your players.
-2. Open the SQL editor, paste the whole of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and run it. Then do the same with [`0002_seen.sql`](supabase/migrations/0002_seen.sql).
+2. Open the SQL editor, paste the whole of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and run it. Then do the same with [`0002_seen.sql`](supabase/migrations/0002_seen.sql) and [`0003_houses.sql`](supabase/migrations/0003_houses.sql). The third is only for family sign-in. Until it has run, the site leaves the sign-in out and everything else works.
 3. From **Project Settings → API Keys**, note three values: the project URL, the publishable key and the secret key.
 
 ### 2. Vercel (about three minutes)
@@ -148,10 +173,10 @@ The older Supabase key names (`SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SUPABASE
 
 ### 3. Deploy checklist
 
-- [ ] Both migrations ran without errors in the Supabase SQL editor.
+- [ ] The migrations ran without errors in the Supabase SQL editor.
 - [ ] The four required variables are set for the Production environment, spelled exactly as above.
 - [ ] The site was redeployed after the variables were added (variables only reach new deployments).
-- [ ] `https://YOUR-SITE/api/health?deep=1` answers `"ok":true` with `"database":"ok"` and `"pings":"ok"`.
+- [ ] `https://YOUR-SITE/api/health?deep=1` answers `"ok":true` with `"database":"ok"`, `"pings":"ok"` and, for family sign-in, `"houses":"ok"`.
 - [ ] You open the game on the **production domain** (the short one, such as `your-project.vercel.app`). Vercel puts its long generated addresses behind a Vercel login. The TV always shows the public address, whichever one you opened.
 - [ ] One phone on mobile data (Wi-Fi off) can join a room. That proves the public path.
 - [ ] With a voice: `https://YOUR-SITE/audio/report.json` lists the clips and no problems.
@@ -204,19 +229,19 @@ Checked against the providers' pricing pages in December 2026. They change, so c
 
 ### Security and abuse controls
 
-- Room codes are four letters from a 20-letter alphabet with no vowels (no accidental words), drawn from a cryptographic random source. Guessing is rate limited: 20 wrong codes per address per ten minutes.
+- Room codes are four letters from a 20-letter alphabet with no vowels (no accidental words), drawn from a cryptographic random source. Guessing is rate limited: 40 different wrong codes per address per ten minutes, whichever way they are tried.
 - Host and player tokens are 192 random bits. Only their SHA-256 hashes are stored. Host-only actions require the host token.
 - The database tables have row level security on with no policies, and the SQL functions are executable by the server's key only. The browser key cannot read or write a row.
 - Limits per address: 12 new rooms and 60 joins per ten minutes. Requests are size-capped and validated with zod. Names and lies are trimmed, length-limited and stripped of control characters.
 - Rooms expire four hours after the last move and are deleted by a scheduled job that runs twice a day.
-- Pages are marked `noindex`. No analytics, no cookies, no personal data beyond the names people type.
+- Pages are marked `noindex`. No analytics, no personal data beyond the names people type. The only cookie is the sign-in to a house, which scripts can't read. Passphrases are stored as salted scrypt hashes.
 
 ## Tests
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | 243 unit tests: scoring for every game, state transitions, rounds in a row, hand-picked shows, the two ages, hands-free clocks, ties, per-viewer secrecy, the room service under concurrency (ten lies at once, triple Next presses, retries, expiry), never repeating a question while there are new ones, whole games, and a check that every line Polly can say is on the recording list. |
-| `npm run e2e` | Real Chrome windows play real games against the production build: a show that runs itself, joining by code and by link, duplicate names, picking characters, opting out of how-tos, changing the line-up, a show for 5 and up put together by hand, a phone refresh, a TV refresh, taking a seat back on a new phone, a latecomer, the host keys, a silent game that ends in a shared win, a full house of ten with an audience member, play again, removing a player, wrong codes. Needs `npm run build` first. Set `CHROME_PATH` to use an installed Chrome. |
+| `npm test` | About 330 unit tests. The hub: a night in one room, seats, clocks, stand-ins, houses, and a check that no screen is sent what another player is hiding, for every game on the shelf. Trust Issues: scoring for every game, state transitions, rounds in a row, hand-picked shows, the two ages, hands-free clocks, ties, per-viewer secrecy, the room service under concurrency (ten lies at once, triple Next presses, retries, expiry), never repeating a question while there are new ones, whole games, and a check that every line Polly can say is on the recording list. |
+| `npm run e2e` | Real Chrome windows play real games against the production build (`--only night` and so on runs one scenario): a night of several games in one room, signing in as a family, lost answers and clumsy fingers, a show that runs itself, joining by code and by link, duplicate names, picking characters, opting out of how-tos, changing the line-up, a show for 5 and up put together by hand, a phone refresh, a TV refresh, taking a seat back on a new phone, a latecomer, the host keys, a silent game that ends in a shared win, a full house of ten with an audience member, play again, removing a player, wrong codes. Needs `npm run build` first. Set `CHROME_PATH` to use an installed Chrome. |
 | `npm run smoke -- --base URL` | Plays a whole game against a deployed site over public HTTPS and checks that changes are announced by pings. |
 | `npm run balance` | Plays thousands of bot games to check the scoring: seat order does not matter, silence never wins, always backstabbing does not pay. |
 | `npm run length` | Times whole hands-free shows for quick, normal and slow groups. |
@@ -233,10 +258,12 @@ The starter packs for 15 and up have 248 Fib facts, 192 trivia questions, 233 Re
 ```
 content/packs/         question packs (JSON)
 content/audio/         the host's voice and script, music and sound effect prompts (JSON)
-docs/                  design notes and the content guide
+docs/                  how to add a game, design notes, the content guide
 e2e/                   browser tests, smoke test, screenshot tool
 scripts/               content checker, audio recorder, balance and length studies
-src/game/              the rules: engine, scoring, per-viewer views (no I/O, fully tested)
+src/hub/               the shelf, the room, the shared screens, and the contract for a game
+src/games/             one folder for each game on the shelf
+src/game/              Trust Issues: engine, scoring, per-viewer views (no I/O, fully tested)
 src/server/            rooms service, storage, tokens, rate limits, pings
 src/app/api/           HTTP routes
 src/audio/             what Polly says and when, and the list of clips to record
@@ -255,7 +282,7 @@ tests/                 unit tests and bots
 - Polly never says the names people type, because those cannot be recorded ahead of time. She calls everyone by their character: "Big Dill. Doomed."
 - The game is English only, and the trivia leans American. So does the spelling. The host, however, is British.
 - One host screen drives the show. A second screen can open the same room to watch, but only the one that created the room (or one given the host link from the menu) has the controls.
-- Rooms are deleted four hours after the last move. Scores are not kept between evenings.
+- Rooms are deleted four hours after the last move. Scores are kept between evenings only for a house that is signed in on the TV.
 - The audience watches but does not vote.
 
 More on why the game is built this way: [`docs/DESIGN.md`](docs/DESIGN.md).

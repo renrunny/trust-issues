@@ -46,6 +46,9 @@ export interface RoomStore {
 
   /* Houses: who lives here, and what they have won (see server/houses.ts). */
 
+  /** False while the database has no tables for them. Everything else works without. */
+  hasHouses(): Promise<boolean>;
+
   /** False if a house already has this key. */
   createHouse(house: HouseRow): Promise<boolean>;
   /** Looks a house up by its key ("the-smiths") or its id. */
@@ -111,3 +114,6 @@ export interface HouseRecords {
 }
 
 export class StoreUnavailableError extends Error {}
+
+/** The database is there, but this part of it has not been set up. */
+export class NotSetUpError extends StoreUnavailableError {}

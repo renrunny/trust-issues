@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { rateLimitsDisabled } from "./env";
 import { ApiError } from "./rooms";
-import { StoreUnavailableError } from "./store/types";
+import { NotSetUpError, StoreUnavailableError } from "./store/types";
 import { hashToken, parseRoomCode } from "./tokens";
 
 /** Header carrying a device's secret token (the host's or a player's). */
@@ -140,6 +140,7 @@ export async function handle(fn: () => Promise<Response>): Promise<Response> {
     return await fn();
   } catch (err) {
     if (err instanceof ApiError) return errorJson(err.status, err.code, err.message);
+    if (err instanceof NotSetUpError && err.message.includes(" hub_")) return errorJson(503, "no_houses", "Signing in isn't switched on yet. Everything else works without it.");
     if (err instanceof StoreUnavailableError) return errorJson(503, "not_configured", err.message);
     console.error("[api] unexpected error:", err);
     return errorJson(500, "server_error", "Something went wrong on our side. Try again.");
