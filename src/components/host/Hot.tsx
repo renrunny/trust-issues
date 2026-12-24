@@ -19,7 +19,7 @@ import { BangArt, ParcelArt } from "@/components/props";
 import { Avatar, cx, fmt } from "@/components/ui";
 import { after, Name, PhoneCue, sizeFor, useLater, useTv, vars } from "./bits";
 import { BEAT_TIMING } from "./hooks";
-import { Behind, InFront } from "./layers";
+import { Behind, InFront, plates } from "./layers";
 import { Scores } from "./Scores";
 import "./hot.css";
 
@@ -90,6 +90,7 @@ function Hold({ round }: { round: HotRoundView }) {
   const { pitch, size } = rowOf(n);
   const xOf = (i: number) => 38 + (i - (n - 1) / 2) * pitch;
   const at = holder ? participants.indexOf(holder) : -1;
+  const names = plates(participants.map((id, i) => [id, { x: xOf(i), y: 0, size, room: pitch }]), (id) => who(id).name);
   const paused = view.pausedLeft !== null;
   const parcel = Math.min(7.8, size * 0.56 + 1.4);
   const name = holder ? who(holder).name : "";
@@ -131,6 +132,8 @@ function Hold({ round }: { round: HotRoundView }) {
           const mood: Mood = id === from ? (heat > 0.5 ? "win" : "sly") : near === 1 ? (heat > 0.45 ? "shock" : "think") : heat > 0.75 ? "think" : IDLE[i % IDLE.length];
           const put = (banked[id] ?? 0) * mult;
           const made = Math.round(earned[id] ?? 0) * mult;
+          const plate = names.get(id)!;
+          const under = Math.max(pitch - 0.4, plate.width);
           return (
             <li key={id} className="hot-one" style={{ transform: `translateX(${xOf(i)}rem)` }}>
               <span className="hot-body" style={{ fontSize: `${size}rem`, transform: `rotate(${lean}deg)` }}>
@@ -140,7 +143,7 @@ function Hold({ round }: { round: HotRoundView }) {
                   <Character index={p.avatar} mood={p.connected || mood === "shock" ? mood : "asleep"} flip={away > 0} />
                 )}
               </span>
-              <span className="hot-name" style={{ width: `${pitch - 0.4}rem`, fontSize: `${Math.max(1.5, Math.min(2.2, (pitch - 0.4) / (p.name.length * 0.58)))}rem` }}>
+              <span className="hot-name" style={{ width: `${under.toFixed(2)}rem`, fontSize: `${plate.size.toFixed(2)}rem` }}>
                 <span className="block truncate">{p.name}</span>
                 <span className={cx("font-display tabular block text-[1.6rem] leading-tight", has ? "text-gold" : made > 0 ? "text-mint" : "text-mute")}>
                   {has ? <Money round={round} holder={id} /> : fmt(made)}
@@ -202,6 +205,7 @@ function BoomBeat({ round, beat }: { round: HotRoundView; beat: Boom }) {
   const n = rest.length;
   const pitch = Math.min(12, 40 / Math.max(1, n + 0.3));
   const size = Math.min(6.7, pitch * 1.22);
+  const names = plates(rest.map((id, i) => [id, { x: i * pitch, y: 0, size, room: pitch }]), (id) => who(id).name);
   const bill = BEAT_TIMING.boomBill;
   return (
     <div className="hot">
@@ -268,7 +272,7 @@ function BoomBeat({ round, beat }: { round: HotRoundView; beat: Boom }) {
             <li key={id} className="animate-rise" style={{ width: `${pitch}rem`, ...after(bill + 0.4 + i * 0.07) }}>
               <Character index={p.avatar} mood={i === 0 && (beat.bags[id] ?? 0) > 0 ? "win" : id === beat.by ? "sly" : "happy"} style={{ fontSize: `${size}rem` }} />
               {n <= 6 && (
-                <span className="block w-full truncate font-extrabold" style={{ fontSize: `${Math.max(1.5, Math.min(1.9, pitch / (p.name.length * 0.6)))}rem` }}>
+                <span className="block shrink-0 truncate font-extrabold" style={{ width: `${names.get(id)!.width.toFixed(2)}rem`, fontSize: `${names.get(id)!.size.toFixed(2)}rem` }}>
                   {p.name}
                 </span>
               )}

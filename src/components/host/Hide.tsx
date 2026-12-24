@@ -17,7 +17,7 @@ import { SpotArt, TorchArt } from "@/components/props";
 import { Avatar, cx, fmt } from "@/components/ui";
 import { after, Clock, Names, PhoneCue, plural, Stamp, useTv } from "./bits";
 import { BEAT_TIMING } from "./hooks";
-import { Behind, nameSize, spread, useCues, type Spot } from "./layers";
+import { Behind, plates, spread, useCues, type Spot } from "./layers";
 import { Scores } from "./Scores";
 import "./hide.css";
 
@@ -171,6 +171,8 @@ function House({ round, beat }: { round: HideRoundView; beat: Search | Safe | nu
     });
   }
 
+  const names = plates([...parts].flatMap(([id, part]) => (part.gone ? [] : [[id, part.at] as [PlayerId, Spot]])), (id) => who(id).name);
+
   return (
     <div className="house" data-dark={search !== null || undefined}>
       <Behind>
@@ -215,6 +217,7 @@ function House({ round, beat }: { round: HideRoundView; beat: Search | Safe | nu
           const part = parts.get(id) ?? off(id);
           const { at, mood, gone, late = 0, note, busy } = part;
           const delay = { transitionDelay: `${late}s` };
+          const plate = names.get(id);
           return (
             <li key={id} className="house-one" data-gone={gone} aria-hidden={gone ? true : undefined} style={{ transform: `translate(${at.x}rem, ${-at.y}rem)`, zIndex: 20 - Math.round(at.y), ...delay }}>
               <span className="house-body" style={{ transform: `scale(${at.size / 10})`, ...delay }}>
@@ -222,9 +225,9 @@ function House({ round, beat }: { round: HideRoundView; beat: Search | Safe | nu
                   <Character index={p.avatar} mood={p.connected || mood !== "think" ? mood : "asleep"} style={{ fontSize: "10rem" }} />
                 </span>
               </span>
-              {at.room > 0 ? (
-                <span className="house-name" style={{ width: `${at.room}rem` }}>
-                  <span className="block truncate" style={{ fontSize: nameSize(p.name.length, at.room, at.size) }}>
+              {plate ? (
+                <span className="house-name" style={{ width: `${Math.max(plate.width, at.room).toFixed(2)}rem` }}>
+                  <span className="block truncate" style={{ fontSize: `${plate.size.toFixed(2)}rem` }}>
                     {p.name}
                   </span>
                   {note && <span className="block text-[1.5rem] leading-tight text-balance">{note}</span>}

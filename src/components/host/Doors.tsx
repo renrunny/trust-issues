@@ -21,7 +21,7 @@ import { cx, fmt } from "@/components/ui";
 import { Clock, Name, Names, PhoneCue, sizeFor, Stamp, useCountUp, useTv, vars } from "./bits";
 import { BEAT_TIMING } from "./hooks";
 import { Scores } from "./Scores";
-import { Behind, InFront, nameSize, spread, useCues, type Spot } from "./layers";
+import { Behind, InFront, plates, spread, useCues, type Plate, type Spot } from "./layers";
 import "./doors.css";
 
 type DoorsRoundView = RoundView & DoorsView;
@@ -111,6 +111,7 @@ function Sack({ loot, most, size, room }: { loot: Exclude<Loot, "none">; most: n
 function Thief({
   id,
   at,
+  plate,
   loot,
   most,
   mood,
@@ -121,6 +122,8 @@ function Thief({
 }: {
   id: PlayerId;
   at: Spot;
+  /** Where there is no room for names there is none. */
+  plate: Plate | undefined;
   loot: Loot;
   /** As full as a sack gets. */
   most: number;
@@ -149,7 +152,7 @@ function Thief({
           <span className="sr-only">has chosen</span>
         </span>
       )}
-      <span className={at.room ? "vault-name" : "sr-only"} style={at.room ? { width: `${at.room}rem`, fontSize: nameSize(p.name.length, at.room, at.size) } : undefined}>
+      <span className={plate ? "vault-name" : "sr-only"} style={plate && { width: `${plate.width.toFixed(2)}rem`, fontSize: `${plate.size.toFixed(2)}rem` }}>
         <span className="truncate">{p.name}</span>
       </span>
     </li>
@@ -177,7 +180,7 @@ function Street({ width, tall }: { width: number; tall: boolean }) {
   );
 }
 
-function VaultDoor({ door, loot, pose, lit }: { door: number; loot: number; pose: "shut" | "ajar" | "open"; lit: "gold" | "red" }) {
+function VaultDoor({ door, loot, alone, pose, lit }: { door: number; loot: number; alone: boolean; pose: "shut" | "ajar" | "open"; lit: "gold" | "red" }) {
   return (
     <div className="vault-door">
       <div className="vault-frame">
@@ -185,7 +188,8 @@ function VaultDoor({ door, loot, pose, lit }: { door: number; loot: number; pose
         <div className="vault-leaf" data-pose={pose}>
           <VaultLeaf door={door} />
           <p className="vault-plaque">
-            +{fmt(loot)} <small>each</small>
+            +{fmt(loot)}
+            {!alone && <small> each</small>}
           </p>
         </div>
       </div>
@@ -238,7 +242,7 @@ function Pour({ to }: { to: Spot[] }) {
 const OUTSIDE: Mood[] = ["point", "happy", "sly", "wave"];
 
 function Heist({ round, turn }: { round: DoorsRoundView; turn: Turn | null }) {
-  const { view } = useTv();
+  const { view, who } = useTv();
   const { mult, crew, twist, participants } = round;
   const door = turn?.door ?? round.door;
   // Set off, hold your breath, find out.
@@ -253,6 +257,8 @@ function Heist({ round, turn }: { round: DoorsRoundView; turn: Turn | null }) {
 
   const empty = inside.length === 0;
   const alone = inside.length === 1;
+  // The only one who was still in there has gone as well.
+  const lastOut = empty && left.length === 1;
   const landed = turn !== null && !empty && cue >= 2;
   const breath = turn !== null && !empty && cue === 1;
   const alarm = landed && turn.alarm;
@@ -270,6 +276,7 @@ function Heist({ round, turn }: { round: DoorsRoundView; turn: Turn | null }) {
   const street = streetFor(out.length, inside.length);
   const outside = empty ? spread(out, 2, DOOR_FROM - 2, 11, 5) : out.length * 5.6 > street ? huddle(out, -1, street) : spread(out, 0, street - 0.4, 7.4, 5, 9);
   const crewAt = spread(inside, street + 2, DOOR_FROM + (turn ? 2 : 0), BIGGEST, 5);
+  const names = plates([...outside, ...crewAt], (id) => who(id).name);
   const done = new Set(round.done);
 
   const moodInside = (id: PlayerId): Mood => (alarm ? "shock" : clear ? "win" : breath ? "deadpan" : turn ? "think" : done.has(id) ? "sly" : "think");
@@ -318,7 +325,7 @@ function Heist({ round, turn }: { round: DoorsRoundView; turn: Turn | null }) {
           <Street width={street} tall={empty} />
           <Ledge under={[...(empty ? outside : crewAt).values()]} />
           {clear && <div className="tv-wash vault-gold" />}
-          <VaultDoor key={door} door={door} loot={loot} pose={landed ? "open" : breath ? "ajar" : "shut"} lit={alarm ? "red" : "gold"} />
+          <VaultDoor key={door} door={door} loot={loot} alone={alone || lastOut} pose={landed ? "open" : breath ? "ajar" : "shut"} lit={alarm ? "red" : "gold"} />
           <span className="vault-alarm" data-awake={alarm || undefined}>
             <AlarmArt sleep={sleep} />
           </span>
@@ -359,6 +366,7 @@ function Heist({ round, turn }: { round: DoorsRoundView; turn: Turn | null }) {
               key={id}
               id={id}
               at={at}
+              plate={names.get(id)}
               loot={sack}
               most={most}
               mood={isIn ? moodInside(id) : moodOutside(id, i)}
@@ -495,10 +503,22 @@ function Headline({
       </div>
     );
   }
+  if (turn && inside.length === 0 && ran.length === 1 && froze.length === 0) {
+    return (
+      <div className="vault-words" key={`${door}-turn`}>
+        <h1 className="font-display animate-drop font-extrabold" style={{ fontSize: sizeFor(who(ran[0]).name.length, [[9, 4.4], [12, 3.9]], 3.4) }}>
+          <Name id={ran[0]} /> ran too.
+        </h1>
+        <p className="animate-rise mt-2 text-[2rem] leading-tight font-bold">
+          Out with <span className="text-gold">{fmt(bag)}</span>. That door keeps its <span className="text-gold">{fmt(loot)}</span>.
+        </p>
+      </div>
+    );
+  }
   if (turn) {
     const title =
       inside.length === 0 ? (
-        "Everybody ran!"
+        ran.length ? "Everybody ran!" : "Nobody's left."
       ) : alone ? (
         <>
           <Name id={inside[0]} /> stays.
@@ -513,7 +533,7 @@ function Headline({
         <h1 className="font-display animate-drop font-extrabold" style={fit("stays.")}>
           {title}
         </h1>
-        {inside.length === 0 && (
+        {inside.length === 0 && froze.length === 0 && (
           <p className="animate-rise mt-2 text-[2rem] leading-tight font-bold">
             <span className="text-gold">{fmt(loot)} each</span>, still sitting behind that door.
           </p>

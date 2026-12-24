@@ -202,13 +202,34 @@ export function DoorsWatch({ view, me, beat }: { view: ClientView; me: PublicPla
 
   // Out of it: just now, or a while ago.
   const ran = beat.ran.includes(me.id);
+  // The only one who was still in there.
+  const last = nobody && beat.ran.length + beat.froze.length === 1 ? view.players.find((p) => p.id === (beat.ran[0] ?? beat.froze[0])) : undefined;
   const prop = mine > 0 && <Sack amount={mine} size="6.4rem" />;
   if (nobody || !shown) {
     return (
       <>
         <Flood tone="night" />
-        <Onlooker player={me} mood={ran ? "happy" : mine > 0 ? "think" : "sad"} title={ran ? "You ran" : nobody ? "They all ran" : "Listen…"} prop={prop}>
-          <p className="text-mute max-w-xs text-lg text-balance">{ran ? (nobody ? "So did everybody else. Very brave, all of you." : `${fmt(mine)}, and nobody can take it off you.`) : nobody ? "It's getting crowded out here." : "You're out here. They're in there."}</p>
+        <Onlooker
+          player={me}
+          mood={ran ? "happy" : mine > 0 ? "think" : "sad"}
+          title={ran ? "You ran" : last ? (beat.ran.length ? `${last.name} ran` : `${last.name} froze`) : nobody ? (beat.ran.length ? "They all ran" : "They all froze") : "Listen…"}
+          prop={prop}
+        >
+          <p className="text-mute max-w-xs text-lg text-balance">
+            {ran
+              ? last
+                ? "Last one out. That took some nerve."
+                : nobody
+                  ? "So did everybody else. Very brave, all of you."
+                  : `${fmt(mine)}, and nobody can take it off you.`
+              : last
+                ? beat.ran.length
+                  ? `Out with ${fmt((beat.bags[last.id] ?? 0) * r.mult)}. Try not to look at it.`
+                  : "And left the bag in there."
+                : nobody
+                  ? "It's getting crowded out here."
+                  : "You're out here. They're in there."}
+          </p>
         </Onlooker>
       </>
     );
