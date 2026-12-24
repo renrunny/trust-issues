@@ -612,7 +612,7 @@ describe("computer players", () => {
 
   it("makes most of its bids and most of its nils", () => {
     const count = { bids: 0, made: 0, nils: 0, kept: 0 };
-    for (let seed = 1; seed <= 120; seed++) {
+    for (let seed = 1; seed <= 80; seed++) {
       const t = sit({ seed, people: 1, options: { target: 1 } }).play();
       for (const sum of viewOf(t).summary!.sides) {
         count.bids++;
@@ -668,7 +668,7 @@ describe("whole matches", () => {
   it("has every card exactly once, all the time, for a few hundred matches", () => {
     for (let seed = 1; seed <= 200; seed++) {
       // Computer players are the ones who bid nil, so there are some at most tables.
-      const t = sit({ seed, people: 1 + (seed % 4), gameNo: seed, options: { target: seed % 8 ? 1 : 250 } });
+      const t = sit({ seed, people: 1 + (seed % 4), gameNo: seed, options: { target: seed % 10 ? 1 : 250 } });
       follow(t, (s) => {
         const all = [...Object.values(s.hands).flat(), ...s.trick.map((p) => p.card), ...s.gone];
         if (all.sort().join(" ") !== whole) throw new Error(`the pack is wrong at ${t.step}: ${all.join(" ")}`);

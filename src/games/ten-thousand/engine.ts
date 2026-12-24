@@ -44,6 +44,7 @@ export interface Die {
 export interface Leftovers {
   from: PlayerId;
   points: number;
+  /** Dice they had left to roll: all six if every one had scored. */
   dice: number;
 }
 
@@ -289,8 +290,8 @@ export function bank(s: State, table: Table, line = `${by(s.turn)} banks`): Stat
   const opens = !s.lastRound && total >= s.target;
   if (opens) {
     s.lastRound = { by: turn, toGo: fromSeat(s.order, turn) };
-    const others = s.order.length === 2 ? by(nextSeat(s.order, turn)) : "Everybody else";
-    if (s.order.length > 1) tell(s, `${by(turn)} has reached ${pointWords(s.target)}. ${others} gets one last turn.`, { sound: "big", who: turn });
+    const now = s.order.length === 2 ? `Now ${by(nextSeat(s.order, turn))} has to beat that.` : "Everybody else gets one last turn.";
+    if (s.order.length > 1) tell(s, `${by(turn)} has reached ${pointWords(s.target)}. ${now}`, { sound: "big", who: turn });
   }
   return endTurn(s, { who: turn, kind: "bank", points: stake, total }, opens ? LAST_ROUND_SECONDS : BANK_SECONDS, table);
 }

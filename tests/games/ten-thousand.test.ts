@@ -380,7 +380,7 @@ describe("the last round", () => {
     // With two players there is no everybody else.
     const two = near({ p1: 4900, p2: 0 });
     throws(two, "123344").move("p1", keep([0], "bank"));
-    expect(lines(two).at(-1)).toBe("{p1} has reached 5,000. {p2} gets one last turn.");
+    expect(lines(two).at(-1)).toBe("{p1} has reached 5,000. Now {p2} has to beat that.");
     expect(exact.table.clock!.total).toBe(4000);
   });
 
