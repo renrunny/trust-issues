@@ -31,7 +31,7 @@ const meta: GameMeta = {
     "Knocked and still lowest? That costs two.",
   ],
   status: "draft",
-  order: 13,
+  order: 18,
   color: "#b8a1ff",
   seating: "own",
 };
