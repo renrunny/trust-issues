@@ -21,7 +21,7 @@ import { cx, fmt } from "@/components/ui";
 import { Clock, Name, Names, PhoneCue, sizeFor, Stamp, useCountUp, useTv, vars } from "./bits";
 import { BEAT_TIMING } from "./hooks";
 import { Scores } from "./Scores";
-import { Behind, InFront, useCues } from "./stage";
+import { Behind, InFront, useCues } from "./layers";
 import "./doors.css";
 
 type DoorsRoundView = RoundView & DoorsView;
@@ -498,9 +498,9 @@ function Headline({
     return (
       <div className="vault-words" key={`${door}-landed`}>
         {turn.alarm ? (
-          <p className="vault-shout animate-stamp">Alarm!</p>
+          <p className="tv-shout animate-stamp">Alarm!</p>
         ) : won ? (
-          <p className="vault-shout animate-stamp" data-won>
+          <p className="tv-shout animate-stamp" data-won>
             All five!
           </p>
         ) : (

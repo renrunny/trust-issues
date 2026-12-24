@@ -418,24 +418,7 @@
   left: 0;
   max-width: 50rem;
 }
-.vault-shout {
-  display: inline-block;
-  margin-top: 0.4rem;
-  padding: 0.02em 0.28em 0.1em;
-  border: 0.5rem solid var(--color-ink);
-  border-radius: 1.4rem;
-  background: var(--color-paper);
-  color: #d81b42;
-  font-family: var(--ff-display), sans-serif;
-  font-size: 8.8rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-  line-height: 1;
-  text-transform: uppercase;
-  --stamp-tilt: -4deg;
-}
-.vault-shout[data-won] {
+.tv-shout[data-won] {
   font-size: 7.6rem;
   background: var(--color-ink-2);
   color: var(--color-gold);

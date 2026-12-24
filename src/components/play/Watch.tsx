@@ -13,8 +13,8 @@ import type { Beat, ClientView, Delta, PublicPlayer } from "@/game/types";
 import type { Mood } from "@/components/cast/Character";
 import { GameBadge, GAMES } from "@/components/games";
 import { fmt, signed } from "@/components/ui";
+import { DoorsWatch } from "./Doors";
 import { ReportCard } from "./Report";
-import { NerveWatch, showsNerve } from "./NerveWatch";
 import { ErrorNote, EyesUp, HowtoSwitch, ordinal, revealedPlace, seatedPlayers, Spinner, Tick, useSender, type ScreenProps } from "./parts";
 
 function Line({ children }: { children: ReactNode }) {
@@ -294,8 +294,7 @@ export function Watch({ room, view, me }: ScreenProps) {
           </EyesUp>
         );
       }
-      // One More Door, Hot Goods and Hide and Sneak draw their own.
-      if (beat && showsNerve(beat)) return <NerveWatch view={view} me={me} beat={beat} />;
+      if (beat?.t === "doorsTurn") return <DoorsWatch view={view} me={me} beat={beat} />;
       const line = beat ? beatLine(view, me, beat) : null;
       return (
         <EyesUp player={me} mood={beatMood(view, me, beat)}>

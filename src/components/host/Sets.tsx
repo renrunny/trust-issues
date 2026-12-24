@@ -350,7 +350,7 @@ export const Scenery = memo(function Scenery({ name, tone }: { name: SetName; to
       <svg key={name} className="tv-set-art" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice">
         {SETS[name]}
       </svg>
-      {/* Scenes that change their own scenery hang it here (see stage.tsx). */}
+      {/* Scenes that change their own scenery hang it here (see layers.tsx). */}
       <div className="tv-behind" />
       <div className="tv-apron">
         <span className="tv-bulbs" data-chase={name === "finale" || undefined} />

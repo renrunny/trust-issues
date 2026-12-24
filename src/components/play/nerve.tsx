@@ -17,7 +17,7 @@ import "./nerve.css";
  * its breath first (BEAT_TIMING), and a phone in somebody's hand must never
  * beat it, not even when the TV gets the news a little later.
  */
-export const TV_SHOWS = { doors: 3.7, boom: 1.6, hide: 2.7 } as const;
+export const TV_SHOWS = { doors: 3.7 } as const;
 
 /** False until the TV has certainly shown it. Also with reduced motion: the phone can't know what the TV is set to. */
 export function useTvShown(after: number): boolean {

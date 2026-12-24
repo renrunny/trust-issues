@@ -741,44 +741,6 @@
   animation: tv-walk-on 0.75s cubic-bezier(0.3, 0.8, 0.4, 1) both;
 }
 
-/* ---- Hot Goods ---- */
-
-.hot-parcel {
-  position: absolute;
-  z-index: 2;
-  transform: translateX(-50%);
-  transition: left 0.42s cubic-bezier(0.4, 0.1, 0.4, 1), bottom 0.42s cubic-bezier(0.4, 0.1, 0.4, 1);
-}
-/* Up and over on its way across, and a small bounce when it is caught. */
-@keyframes hot-hop {
-  0% { transform: translateY(0) rotate(0deg); }
-  45% { transform: translateY(-5rem) rotate(150deg); }
-  85% { transform: translateY(0.5rem) rotate(355deg); }
-  100% { transform: translateY(0) rotate(360deg); }
-}
-.hot-hop { animation: hot-hop 0.5s cubic-bezier(0.35, 0, 0.65, 1) both; }
-@keyframes hot-flash {
-  from { opacity: 0.9; }
-  to { opacity: 0; }
-}
-.hot-flash {
-  position: fixed;
-  inset: 0;
-  z-index: 3;
-  background: #fff3d6;
-  pointer-events: none;
-  animation: hot-flash 0.45s ease-out both;
-}
-html[data-motion="reduced"] .hot-flash { display: none; }
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-motion="full"]) .hot-flash { display: none; }
-}
-@keyframes hot-bang {
-  0%, 100% { transform: scale(1) rotate(-2deg); }
-  50% { transform: scale(1.03) rotate(2deg); }
-}
-.hot-bang { animation: hot-bang 1.6s ease-in-out infinite; }
-
 /* ---- Hide and Sneak ---- */
 
 /* Skirting board and floor, so the furniture stands in a room. */

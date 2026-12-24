@@ -494,10 +494,3 @@
   top: 0.4rem;
   right: 0.45rem;
 }
-
-/* ---- Hot Goods ---- */
-
-/* Someone who can't be thrown to keeps their place, so the others never move. */
-.btn.throw {
-  min-height: 3.9rem;
-}
