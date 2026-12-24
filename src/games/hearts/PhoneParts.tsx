@@ -10,13 +10,16 @@ import { plain } from "@/games/_shared/news";
 import { Facts, MiniTrick, PhoneScreen, Turn, usePicked, useWhy, Why } from "@/games/_shared/Phone";
 import type { PhoneProps, PlayerId, TableView } from "@/hub/contract";
 import { Avatar, Character, cx } from "@/hub/kit";
-import { MoonSign } from "./art";
+import { MoonSign, Pips } from "./art";
 import type { Mine, Move, View } from "./rules";
 import { cost, opening, points, QUEEN, queenDown, stillToCome } from "./words";
 
 type Props = PhoneProps<View, Move>;
 
 const THREE = [0, 1, 2];
+
+/** With three players a hand is so full that its cards have to be a little smaller. */
+const sizeOf = (hand: readonly Card[]) => (hand.length > 13 ? "4.5rem" : undefined);
 
 /** Three places for cards, and who they go to or came from. */
 function Tray({ cards, who, table, given, onBack }: { cards: readonly Card[]; who: PlayerId; table: TableView; /** They came from this player, and don't go to them. */ given?: boolean; onBack?: (card: Card) => void }) {
@@ -80,11 +83,11 @@ export function PassPhone({ view, table, send, busy }: Props) {
         )
       }
     >
-      <Turn mine={!done} title={done ? `Your three go to ${to}` : `Pick three cards for ${to}`} sub={done ? "As soon as everybody is ready." : "You get three from somebody else."} />
+      <Turn mine={!done} title={done ? `Your three go to ${to}` : `Pick three cards for ${to}`} sub={done ? "As soon as everybody is ready." : undefined} />
       <div className="hrt-fill">
         <Tray cards={picked} who={mine.passTo!} table={table} onBack={done ? undefined : tap} />
       </div>
-      <Hand cards={mine.hand} picked={picked} playable={done ? undefined : mine.hand} onTap={tap} />
+      <Hand cards={mine.hand} picked={picked} playable={done ? undefined : mine.hand} onTap={tap} size={sizeOf(mine.hand)} />
     </PhoneScreen>
   );
 }
@@ -93,10 +96,10 @@ export function PassPhone({ view, table, send, busy }: Props) {
 export function LookPhone({ view, table }: Props) {
   const mine = view.mine!;
   return (
-    <PhoneScreen>
+    <PhoneScreen actions={<div className="hrt-last" />}>
       <Turn mine={false} title={plain(mine.ask, table)} sub={`Whoever has ${opening(view)} starts.`} />
       <div className="hrt-fill">{mine.passFrom && <Tray cards={mine.got} who={mine.passFrom} table={table} given />}</div>
-      <Hand cards={mine.hand} picked={mine.got} fresh={mine.got} />
+      <Hand cards={mine.hand} picked={mine.got} fresh={mine.got} size={sizeOf(mine.hand)} />
     </PhoneScreen>
   );
 }
@@ -130,6 +133,14 @@ function LastTrick({ last, table, me }: { last: NonNullable<View["last"]> | null
 
 /** Up to this many cards lie in one row, which leaves room for a bigger trick. */
 const ONE_ROW = 8;
+
+/** Nothing on the table yet: a good moment to count what is left. */
+const Untouched = ({ view }: { view: View }) => (
+  <span>
+    <Pips left={view.heartsLeft} />
+    {stillToCome(view)}
+  </span>
+);
 
 const worthLine = (n: number): string => (n < 0 ? `${points(-n)} off for whoever takes this` : `${points(n)} for whoever takes this`);
 
@@ -172,7 +183,7 @@ export function PlayPhone({ view, table, me, send, busy }: Props) {
           { label: "The queen", value: queenNow(view, table, me.id) },
         ]}
       />
-      <MiniTrick plays={view.trick} table={table} me={me.id} winner={view.winning} empty={stillToCome(view)} />
+      <MiniTrick plays={view.trick} table={table} me={me.id} winner={view.winning} empty={<Untouched view={view} />} />
       <Why why={why}>{view.phase === "play" && view.worth !== 0 && worthLine(view.worth)}</Why>
       <Hand
         cards={mine.hand}
@@ -180,6 +191,7 @@ export function PlayPhone({ view, table, me, send, busy }: Props) {
         playable={myTurn ? mine.playable : undefined}
         onTap={tap}
         onBlocked={(c) => tellWhy(mine.blocked[c] ?? "Not that one.")}
+        size={sizeOf(mine.hand)}
         className="mt-auto"
       />
     </PhoneScreen>
@@ -192,7 +204,7 @@ export function ScorePhone({ view, table, me }: Props) {
   const row = s.rows.find((r) => r.id === me.id)!;
   const best = s.rows[0];
   const ahead = row.place === 1 ? "Nobody has fewer." : `${table.who(best.id).name} is ahead with ${best.total}.`;
-  const good = row.points <= 0;
+  const good = table.over ? row.place === 1 : row.points <= 0;
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 px-2 text-center">
       <Character index={me.avatar} mood={good ? "win" : row.points >= 13 ? "sad" : "idle"} className="text-[8.5rem]" />
@@ -201,7 +213,7 @@ export function ScorePhone({ view, table, me }: Props) {
         {plain(view.mine!.ask, table)}
       </h1>
       <p className="text-mute text-[1.15rem] leading-snug font-semibold text-balance">
-        {s.hand > 1 && `That makes ${points(row.total)}. `}
+        {s.hand > 1 && !table.over && `That makes ${points(row.total)}. `}
         {ahead}
       </p>
     </div>

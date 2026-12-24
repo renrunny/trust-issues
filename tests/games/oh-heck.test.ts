@@ -547,10 +547,10 @@ describe("scoring", () => {
     expect(v.summary).toEqual({
       line: "Everybody got it right except {p3}.",
       rows: [
-        { id: "p1", bid: 1, taken: 1, right: true, points: 11, total: 11, place: 1 },
-        { id: "p2", bid: 0, taken: 0, right: true, points: 10, total: 10, place: 2 },
-        { id: "p4", bid: 0, taken: 0, right: true, points: 10, total: 10, place: 2 },
-        { id: "p3", bid: 0, taken: 1, right: false, points: 0, total: 0, place: 4 },
+        { id: "p1", bid: 1, taken: 1, right: true, earned: 11, grudge: null, points: 11, total: 11, place: 1 },
+        { id: "p2", bid: 0, taken: 0, right: true, earned: 10, grudge: null, points: 10, total: 10, place: 2 },
+        { id: "p4", bid: 0, taken: 0, right: true, earned: 10, grudge: null, points: 10, total: 10, place: 2 },
+        { id: "p3", bid: 0, taken: 1, right: false, earned: 0, grudge: null, points: 0, total: 0, place: 4 },
       ],
       next: 1,
     });
@@ -561,12 +561,72 @@ describe("scoring", () => {
         dealer: "p4",
         bids: { p1: 1, p2: 0, p3: 0, p4: 0 },
         taken: { p1: 1, p2: 0, p3: 1, p4: 0 },
+        grudges: {},
         points: { p1: 11, p2: 10, p3: 0, p4: 10 },
       },
     ]);
     expect(v.players.p1).toMatchObject({ score: 11, place: 1 });
     expect(viewOf(table()).summary).toBeNull();
     expect(refusal(t, "p1", { type: "play", card: "3D" })).toBe("Wait for the next hand.");
+  });
+
+  /** The same hand. p1 bets on p3 (+5), p2 on p1 (-5), p3 on p4 (-5) and p4 on nobody. */
+  const withGrudges = () => {
+    const t = lay(bet(position(TWO), [1, "p3"], [0, "p1"], [0, "p4"], [0, null]), "AS", "KS", "4S", "7C");
+    while (viewOf(t).phase !== "score") t.pass();
+    return t;
+  };
+
+  it("adds up the grudge bets of that hand: five if they missed, five off if they didn't", () => {
+    const t = withGrudges();
+    const v = viewOf(t);
+    expect(v.summary!.rows).toEqual([
+      {
+        ...{ id: "p1", bid: 1, taken: 1, right: true, earned: 11, points: 16, total: 16, place: 1 },
+        grudge: { on: "p3", missed: true, points: 5, line: "{p1} said {p3} would miss, and was right. 5 points." },
+      },
+      { id: "p4", bid: 0, taken: 0, right: true, earned: 10, grudge: null, points: 10, total: 10, place: 2 },
+      {
+        ...{ id: "p2", bid: 0, taken: 0, right: true, earned: 10, points: 5, total: 5, place: 3 },
+        grudge: { on: "p1", missed: false, points: -5, line: "{p2} said {p1} would miss, and was wrong. 5 points off." },
+      },
+      {
+        ...{ id: "p3", bid: 0, taken: 1, right: false, earned: 0, points: -5, total: -5, place: 4 },
+        grudge: { on: "p4", missed: false, points: -5, line: "{p3} said {p4} would miss, and was wrong. 5 points off." },
+      },
+    ]);
+    expect(v.sheet[0]).toMatchObject({ grudges: { p1: "p3", p2: "p1", p3: "p4" }, points: { p1: 16, p2: 5, p3: -5, p4: 10 } });
+    // The hub's scores can go below zero too, and the next hand goes on from there.
+    expect(t.view("p1").seats.map((x) => x.score)).toEqual([16, 5, -5, 10]);
+    expect(lines(t).slice(-2)).toEqual(["3 grudges come out. One of them was right.", "Everybody got it right except {p3}."]);
+    t.pass();
+    expect(viewOf(t).players.p3).toMatchObject({ score: -5, place: 4 });
+  });
+
+  it("says what a single bet came to, and counts them if there are more", () => {
+    const told = (...grudges: (PlayerId | null)[]) => {
+      const t = lay(bet(position(TWO), [1, grudges[0]], [0, grudges[1]], [0, grudges[2]], [0, grudges[3]]), "AS", "KS", "4S", "7C");
+      while (viewOf(t).phase !== "score") t.pass();
+      return lines(t).at(-2);
+    };
+    expect(told(null, "p3", null, null)).toBe("{p2} said {p3} would miss, and was right. 5 points.");
+    expect(told("p3", "p3", null, null)).toBe("2 grudges come out. All of them were right.");
+    expect(told("p3", "p3", "p1", null)).toBe("3 grudges come out. 2 of them were right.");
+    expect(told("p2", null, "p1", null)).toBe("2 grudges come out. Not one of them was right.");
+    expect(told(null, null, null, null)).toMatch(/takes the trick/);
+  });
+
+  it("has a line for every way a hand can end", () => {
+    const line = (...taken: number[]) => {
+      const each = (n: (i: number) => number) => Object.fromEntries(PEOPLE.map((id, i) => [id, n(i)]));
+      // Everybody said one. The points are not what is on the line: a grudge bet may be in them.
+      return scoreLine({ size: 4, trumps: "H", dealer: "p1", bids: each(() => 1), taken: each((i) => taken[i]), grudges: {}, points: each(() => 99) });
+    };
+    expect(line(2, 2, 0, 0)).toBe("Nobody got it right. Oh heck.");
+    expect(line(0, 1, 3, 0)).toBe("Only {p2} got it right, for 11 points.");
+    expect(line(1, 1, 2, 0)).toBe("{p1} and {p2} got it right.");
+    expect(line(1, 1, 1, 0)).toBe("Everybody got it right except {p4}.");
+    expect(line(1, 1, 1, 1)).toBe("Everybody got it right. That doesn't happen often.");
   });
 
   it("gives the hub everybody's running points, for the top of each phone", () => {
@@ -577,7 +637,7 @@ describe("scoring", () => {
   it("deals the next hand after that, one card smaller and one seat on", () => {
     const t = played();
     t.pass();
-    expect(viewOf(t)).toMatchObject({ phase: "deal", handNo: 7, size: 1, dealer: "p1", summary: null, tricks: [], wanted: 0 });
+    expect(viewOf(t)).toMatchObject({ phase: "deal", handNo: 7, size: 1, dealer: "p1", summary: null, tricks: [], wanted: null });
     expect(viewOf(t).players.p1).toMatchObject({ score: 11, cards: 1, bid: null, taken: 0 });
     expect(viewOf(t).sheet).toHaveLength(1);
   });
@@ -585,9 +645,9 @@ describe("scoring", () => {
   it("finishes after the last hand, with the scores of the whole match", () => {
     const t = played();
     settle(t);
-    // One card each. p2 leads after p1's deal: say 0, 0, 0, and p1 may not say 1.
+    // One card each, and nobody wants the trick. p2 leads, because p1 dealt.
     t.table.state = { ...stateOf(t), upcard: "9H", hands: { p1: ["2C"], p2: ["3C"], p3: ["4C"], p4: ["5C"] } };
-    say(t, 0, 0, 0);
+    say(t, 0, 0, 0, 0);
     while (!t.over) t.pass();
     // p4 took the trick with the five: nothing for them. The others get 10 each.
     expect(t.table.results).toEqual({
@@ -605,14 +665,19 @@ describe("scoring", () => {
 
   it("shares first place, and has a word for a match without a right bid", () => {
     const t = table();
-    const end = (points: number[]) => {
-      const by = Object.fromEntries(PEOPLE.map((id, i) => [id, points[i]]));
-      const s = { ...stateOf(t), phase: "over", sheet: [{ size: 1, trumps: "H", dealer: "p1", bids: by, taken: by, points: by }] } as State;
-      return rules.results(s, t.view(null).seats)!;
+    /** `took` is what everybody won after saying none at all. */
+    const end = (points: number[], took = [0, 0, 0, 0]) => {
+      const each = (numbers: number[]) => Object.fromEntries(PEOPLE.map((id, i) => [id, numbers[i]]));
+      const hand: HandRecord = { size: 1, trumps: "H", dealer: "p1", bids: each([0, 0, 0, 0]), taken: each(took), grudges: {}, points: each(points) };
+      return rules.results({ ...stateOf(t), phase: "over", sheet: [hand] }, t.view(null).seats)!;
     };
     expect(end([10, 0, 10, 0])).toMatchObject({ headline: "Ana and Cy share the win with 10" });
     expect(end([10, 0, 10, 0]).places.map((p) => p.place)).toEqual([1, 1, 3, 3]);
-    expect(end([0, 0, 0, 0]).headline).toBe("Not one right bid in the whole match. Oh heck.");
+    expect(end([0, 0, 0, 0], [1, 1, 1, 1]).headline).toBe("Not one right bid in the whole match. Oh heck.");
+    // Grudge bets can win a match on their own, and lose everything somebody was right about.
+    expect(end([5, 0, 0, 0], [1, 1, 1, 1]).headline).toBe("Ana wins with 5");
+    expect(end([0, -5, -10, -5]).headline).toBe("Ana wins with 0");
+    expect(end([-10, -5, -10, -15])).toMatchObject({ headline: "Bo wins with minus 5", places: [{ id: "p2", score: -5, place: 1 }, { place: 2 }, { place: 2 }, { place: 4 }] });
   });
 });
 
@@ -623,7 +688,7 @@ describe("time", () => {
   });
 
   it("bids and plays something sensible for whoever is late", () => {
-    const t = settle(table({ options: { clock: 25 }, seed: 6 }));
+    const t = settle(table({ options: { ...OLD_WAY, clock: 25 }, seed: 6 }));
     const start = t.now;
     while (viewOf(t).phase === "bid") t.pass();
     expect(t.now - start).toBe(4 * 25_000);
@@ -634,9 +699,55 @@ describe("time", () => {
     expect(t.now - start).toBe(5 * 25_000 + 2000);
   });
 
-  it("starts a new step for every turn", () => {
-    const t = table({ seed: 9 }).play();
-    expect(new Set(t.steps).size).toBe(t.steps.length);
+  it("gives everybody the same time to bid at once, and answers only for those who are late", () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const t = settle(table({ options: { clock: 25 }, seed }));
+      const start = t.now;
+      t.move("p2", { type: "bid", n: 6, grudge: "p4" });
+      expect(t.table.clock!.total).toBe(25_000);
+      const others = ["p1", "p3", "p4"].map((id) => (thinks(t, id) as { n: number }).n);
+      while (viewOf(t).phase === "bid") t.pass();
+      expect(t.now - start).toBe(25_000);
+      expect(viewOf(t).phase).toBe("reveal");
+      expect(["p1", "p3", "p4"].map((id) => viewOf(t).players[id].bid)).toEqual(others);
+      expect(stateOf(t)).toMatchObject({ bids: { p2: 6 }, grudges: { p1: null, p2: "p4", p3: null, p4: null } });
+    }
+  });
+
+  it("bets on nobody for whoever is late when the bids went round", () => {
+    const t = say(settle(table({ options: { bids: "turns", clock: 25 } })), 5, 5, 5, 5);
+    expect(viewOf(t).phase).toBe("grudge");
+    t.move("p1", { type: "grudge", on: "p2" });
+    while (viewOf(t).phase === "grudge") t.pass();
+    expect(viewOf(t)).toMatchObject({ phase: "play", turn: "p2" });
+    expect(stateOf(t).grudges).toEqual({ p1: "p2", p2: null, p3: null, p4: null });
+  });
+
+  it("stands in for a phone that has gone to sleep, but holds no grudges for it", () => {
+    for (const bids of ["together", "turns"]) {
+      let held = 0;
+      for (let seed = 1; seed <= 12; seed++) {
+        const t = table({ seed, gameNo: seed, options: { bids } });
+        t.asleep.add("p1").add("p2");
+        t.presence = {};
+        t.play();
+        for (const hand of stateOf(t).sheet) {
+          expect(Object.keys(hand.grudges)).not.toContain("p1");
+          expect(Object.keys(hand.grudges)).not.toContain("p2");
+          held += Object.keys(hand.grudges).length;
+        }
+      }
+      // The two who are awake do.
+      expect(held, bids).toBeGreaterThan(5);
+    }
+  });
+
+  it("starts a new step for every turn, and one for everybody's answers together", () => {
+    for (const [bids, asked] of [["together", "bid"], ["turns", "grudge"]]) {
+      const t = table({ seed: 9, options: { bids } }).play();
+      expect(new Set(t.steps).size).toBe(t.steps.length);
+      expect(t.steps.filter((x) => x.startsWith(`${asked}:`))).toHaveLength(7);
+    }
   });
 
   it("finishes a match in which every phone has gone to sleep", () => {
@@ -648,20 +759,84 @@ describe("time", () => {
 });
 
 describe("the computer player", () => {
-  const thinks = (t: TestTable, me: PlayerId) => chooseMove(viewOf(t, me), me);
-
   it("asks for everything with the best hand there is, and nothing with the worst", () => {
     const hands = [["AH", "KH", "QH"], ["2C", "3C", "2D"], ["8S", "7S", "TD"], ["9C", "6D", "JD"]];
     const t = position({ upcard: "9H", hands });
-    expect(thinks(t, "p1")).toEqual({ type: "bid", n: 3 });
-    say(t, 3);
-    expect(thinks(t, "p2")).toEqual({ type: "bid", n: 0 });
+    expect(thinks(t, "p1")).toMatchObject({ type: "bid", n: 3 });
+    expect(thinks(t, "p2")).toMatchObject({ type: "bid", n: 0 });
   });
 
   it("knows that nobody can hold back on a hand of one card", () => {
     // A jack that is led wins one time in three: every trump and every higher spade has to be played on it.
     const t = position({ upcard: "9H", hands: [["JS"], ["KS"], ["2H"], ["7C"]] });
-    expect(thinks(t, "p1")).toEqual({ type: "bid", n: 0 });
+    expect(thinks(t, "p1")).toMatchObject({ type: "bid", n: 0 });
+  });
+
+  it("knows who leads, also when everybody bids at once", () => {
+    // Led, the ace of clubs wins unless somebody has to trump it. Anywhere else nobody asks for it.
+    const hands = [["AC"], ["AD"], ["3S"], ["4S"]];
+    const t = position({ upcard: "9H", hands });
+    expect(viewOf(t).leader).toBe("p1");
+    expect([thinks(t, "p1"), thinks(t, "p2")]).toMatchObject([{ n: 1 }, { n: 0 }]);
+    const moved = position({ upcard: "9H", hands, dealer: "p1", turn: "p2" });
+    expect([thinks(moved, "p1"), thinks(moved, "p2")]).toMatchObject([{ n: 0 }, { n: 1 }]);
+  });
+
+  it("has nothing more to say once it has answered", () => {
+    const t = position(TWO);
+    t.move("p1", { type: "bid", n: 1 });
+    expect(thinks(t, "p1")).toBeNull();
+    const later = say(position(TWO, { bids: "turns" }), 1, 0, 0, 0);
+    later.move("p1", { type: "grudge", on: null });
+    expect(thinks(later, "p1")).toBeNull();
+    expect(thinks(later, "p2")).toMatchObject({ type: "grudge" });
+  });
+
+  it("bets on a bid that looks a long way off, now and then", () => {
+    /** How often p1 bets on somebody after these bids, out of a hundred. */
+    const bets = (...bids: number[]) => {
+      const t = say(position(TWO, { bids: "turns" }), ...bids);
+      return Array.from({ length: 100 }, () => thinks(t, "p1") as { on: PlayerId | null }).filter((x) => x.on).length;
+    };
+    // It is the sixth of seven hands, so p1 has an eye on the first rival to the left.
+    expect(bets(1, 2, 0, 1)).toBeGreaterThan(40);
+    expect(bets(1, 2, 0, 1)).toBeLessThan(95);
+    // The bids are close, or p2 is the one who wants nothing.
+    expect(bets(1, 1, 0, 1)).toBe(0);
+    expect(bets(2, 0, 1, 1)).toBe(0);
+  });
+
+  it("never gangs up on anybody, and spreads its grudges round the table", () => {
+    for (const bids of ["together", "turns"]) {
+      const named: Record<PlayerId, number> = { p1: 0, b1: 0, b2: 0, b3: 0 };
+      let hands = 0;
+      for (let seed = 1; seed <= 40; seed++) {
+        const t = new TestTable(meta, rules, { people: 1, bots: 3, seed, gameNo: seed, options: { bids } });
+        // The person says any number at all, so they miss more often than the computers.
+        while (!t.over) {
+          if (!waitingFor(t).includes("p1")) t.pass();
+          else if (viewOf(t).phase === "bid") t.move("p1", { type: "bid", n: pickOne(mineOf(t, "p1").bids!, t.rng) });
+          else if (viewOf(t).phase === "grudge") t.move("p1", { type: "grudge", on: null });
+          else t.answer();
+        }
+        let before: PlayerId[] = [];
+        for (const { grudges } of stateOf(t).sheet) {
+          const now = Object.values(grudges);
+          expect(new Set(now).size).toBe(now.length);
+          expect(now.filter((id) => before.includes(id))).toEqual([]);
+          for (const id of now) named[id]++;
+          before = now;
+          hands++;
+        }
+      }
+      const all = Object.values(named).reduce((a, b) => a + b, 0);
+      // Now and then: somewhere between one bet in five hands and one in every hand.
+      expect(all / hands, bids).toBeGreaterThan(0.2);
+      expect(all / hands, bids).toBeLessThan(1);
+      // A third is what the only person would get if three computers just picked anybody.
+      expect(named.p1 / all, bids).toBeLessThan(0.45);
+      for (const id of ["b1", "b2", "b3"]) expect(named[id] / all, `${bids} ${id}`).toBeGreaterThan(0.1);
+    }
   });
 
   it("wins far more often than somebody who plays any card at all", () => {
@@ -677,7 +852,7 @@ describe("the computer player", () => {
         }
         const v = viewOf(t, id);
         const anything = v.mine!.bids ? { type: "bid", n: pickOne(v.mine!.bids, t.rng) } : { type: "play", card: pickOne(v.mine!.legal ?? [], t.rng) };
-        t.move(id, id === careful ? chooseMove(v, id) : anything);
+        t.move(id, id === careful ? thinks(t, id) : anything);
       }
       if (t.table.results!.places.find((p) => p.id === careful)!.place === 1) wins++;
     }
@@ -685,9 +860,9 @@ describe("the computer player", () => {
   });
 
   it("never says the forbidden number, even when it is the one it wants", () => {
-    const t = say(position({ upcard: "9H", hands: [["2C", "3C"], ["4C", "5C"], ["6C", "7C"], ["AH", "KH"]] }), 0, 0, 0);
+    const t = say(position({ upcard: "9H", hands: [["2C", "3C"], ["4C", "5C"], ["6C", "7C"], ["AH", "KH"]] }, OLD_WAY), 0, 0, 0);
     expect(viewOf(t).forbidden!.bid).toBe(2);
-    expect(thinks(t, "p4")).toEqual({ type: "bid", n: 1 });
+    expect(thinks(t, "p4")).toMatchObject({ type: "bid", n: 1 });
   });
 
   it("takes the trick it needs, and ducks the one it doesn't", () => {
@@ -717,15 +892,16 @@ describe("the computer player", () => {
           continue;
         }
         const view = viewOf(t, id);
+        const info = t.info();
         const start = performance.now();
-        const move = chooseMove(view, id);
+        const move = rules.bot(view, id, t.rng, info);
         thinking += performance.now() - start;
         moves++;
         t.move(id, move);
       }
       for (const hand of stateOf(t).sheet) {
         bids += 4;
-        right += Object.values(hand.points).filter((n) => n > 0).length;
+        right += PEOPLE.filter((id) => hand.bids[id] === hand.taken[id]).length;
       }
     }
     expect(right / bids).toBeGreaterThan(0.5);
@@ -743,7 +919,13 @@ describe("whole matches", () => {
     const taken = Object.values(s.taken).reduce((a, b) => a + b, 0);
     if (taken !== s.tricks.length + (s.phase === "trick" ? 1 : 0)) throw new Error("tricks don't add up");
     const bids = Object.values(s.bids);
-    if (bids.length === s.order.length && bids.reduce((a, b) => a + b, 0) === size) throw new Error("the bids add up");
+    if (!s.atOnce && bids.length === s.order.length && bids.reduce((a, b) => a + b, 0) === size) throw new Error("the bids add up");
+    for (const [id, on] of Object.entries(s.grudges)) if (on !== null && (!s.betting || on === id || !s.order.includes(on))) throw new Error(`${id} can't bet on ${on}`);
+    // Every point, worked out once more from what is on the score sheet.
+    const own = (h: HandRecord, id: PlayerId) => (h.bids[id] === h.taken[id] ? 10 + h.taken[id] : 0);
+    const side = (h: HandRecord, on?: PlayerId) => (on === undefined ? 0 : h.bids[on] === h.taken[on] ? -5 : 5);
+    const totals = rules.scores!(s);
+    for (const id of s.order) if (totals[id] !== s.sheet.reduce((sum, h) => sum + own(h, id) + side(h, h.grudges[id]), 0)) throw new Error(`${id}'s points don't add up`);
   }
 
   /** What `me` may not see: the other hands and the stock. */
@@ -754,7 +936,8 @@ describe("whole matches", () => {
     for (const people of [2, 3, 4, 5, 6, 7]) {
       for (const length of ["down", "quick", "both"]) {
         for (let seed = 1; seed <= 12; seed++) {
-          const t = table({ people, seed: seed * 31 + people, gameNo: seed, options: { length } });
+          const options = { length, bids: seed % 2 ? "together" : "turns", grudge: seed % 3 > 0 };
+          const t = table({ people, seed: seed * 31 + people, gameNo: seed, options });
           while (!t.over) {
             count(stateOf(t));
             if (t.answer() === 0) t.pass();
@@ -770,7 +953,7 @@ describe("whole matches", () => {
 
   it("never shows a screen a card it shouldn't see", () => {
     for (let seed = 1; seed <= 12; seed++) {
-      const t = table({ people: 3 + (seed % 5), seed });
+      const t = table({ people: 3 + (seed % 5), seed, options: { bids: seed % 2 ? "together" : "turns" } });
       while (!t.over) {
         const s = stateOf(t);
         for (const me of [null, ...s.order]) {
@@ -794,12 +977,43 @@ describe("whole matches", () => {
         for (const me of [null, ...s.order]) {
           const hidden = shuffle(hiddenFrom(s, me), t.rng);
           const deal = (n: number) => hidden.splice(0, n);
-          const other: State = { ...s, stock: deal(s.stock.length), hands: Object.fromEntries(s.order.map((id) => [id, id === me ? s.hands[id] : deal(s.hands[id].length)])) };
-          const info = { now: 0, seats: t.view(me).seats, options: t.table.options, gameNo: 1, clock: null };
-          expect(rules.view(other, me, info)).toEqual(rules.view(s, me, info));
+          same(t, me, { ...s, stock: deal(s.stock.length), hands: Object.fromEntries(s.order.map((id) => [id, id === me ? s.hands[id] : deal(s.hands[id].length)])) });
         }
         if (t.answer() === 0) t.pass();
       }
     }
+  }, 30_000);
+
+  /** Everything that `me` is sent, or that the hub tells every screen, is the same if the table were in the state `other`. */
+  function same(t: TestTable, me: PlayerId | null, other: State): void {
+    const s = stateOf(t);
+    const info = { now: 0, seats: t.view(me).seats, options: t.table.options, gameNo: 1, clock: null };
+    expect(rules.view(other, me, info)).toEqual(rules.view(s, me, info));
+    const told = (x: State) => [rules.step(x), rules.waiting(x), rules.scores!(x), rules.results(x, info.seats)];
+    expect(told(other)).toEqual(told(s));
+  }
+
+  it("shows exactly the same whatever the others have secretly said, and whomever they have bet on", () => {
+    let numbers = 0;
+    let bets = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      const t = table({ people: 3 + (seed % 3), seed, options: { bids: seed % 2 ? "together" : "turns" } });
+      while (!t.over) {
+        const s = stateOf(t);
+        for (const me of [null, ...s.order]) {
+          const other = structuredClone(s);
+          if (s.atOnce && s.phase === "bid") for (const id of Object.keys(s.bids)) if (id !== me) numbers += Number((other.bids[id] = randInt(t.rng, s.hands[id].length + 1)) !== s.bids[id]);
+          if (s.phase !== "score") for (const id of Object.keys(s.grudges)) if (id !== me) bets += Number((other.grudges[id] = pickOne([null, ...s.order.filter((x) => x !== id)], t.rng)) !== s.grudges[id]);
+          same(t, me, other);
+        }
+        // One answer at a time, so that every half-finished round of answers is looked at.
+        const id = askedOf(t);
+        if (id) t.move(id, thinks(t, id));
+        else t.pass();
+      }
+    }
+    // Make sure that something really was different.
+    expect(numbers).toBeGreaterThan(200);
+    expect(bets).toBeGreaterThan(2000);
   }, 30_000);
 });

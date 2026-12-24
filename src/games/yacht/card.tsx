@@ -18,13 +18,16 @@ const TAGS: Partial<Record<Box, string>> = {
   yacht: "5 the same",
 };
 
-/** Long names get smaller type, and in a crowded row a second line. In rem; the widths are those of yacht.css. */
-function nameSize(name: string, players: number): number {
-  const fit = (room: number, letters: number, most: number, least: number) => Math.min(most, Math.max(least, room / (letters * 0.58)));
-  if (players <= 4) return fit(Math.min(19, 57.4 / players) - 4.4, name.length, 1.7, 1.25);
-  const room = 61.8 / players - 0.3;
-  if (room / (name.length * 0.58) >= 1.25) return fit(room, name.length, 1.5, 1.25);
-  return fit(room, Math.max(...name.split(" ").map((word) => word.length)) + 0.8, 1.4, 1.2);
+/**
+ * Names stay on one line for as long as they can be read: smaller type for long ones, and in a crowd a second line.
+ * The widths, in rem, are those of yacht.css.
+ */
+function nameStyle(name: string, players: number): CSSProperties {
+  const fit = (room: number, letters: number, most: number, least: number) => `${Math.min(most, Math.max(least, room / (letters * 0.62)))}rem`;
+  if (players <= 4) return { fontSize: fit(Math.min(19, 57.4 / players) - 4.3, name.length, 1.7, 1.25), whiteSpace: "nowrap" };
+  const room = 61.8 / players - 0.1;
+  if (room / (name.length * 0.62) >= 1.2) return { fontSize: fit(room, name.length, 1.5, 1.2), whiteSpace: "nowrap" };
+  return { fontSize: fit(room, Math.max(...name.split(" ").map((word) => word.length)), 1.4, 1.2) };
 }
 
 const PLACES = ["1st", "2nd", "3rd"];
@@ -103,7 +106,7 @@ function Head({ column, table, over, at, players }: { column: Column; table: Tab
           <Avatar index={who.avatar} mood={moodOf(column, over)} dim={who.gone || !who.connected} ring={column.won || did?.best ? "var(--color-gold)" : undefined} />
           {seat.leading && <Crown className="yt-crown" />}
         </span>
-        <b style={{ fontSize: `${nameSize(who.name, players)}rem` }}>
+        <b style={nameStyle(who.name, players)}>
           <span>{who.name}</span>
         </b>
       </div>

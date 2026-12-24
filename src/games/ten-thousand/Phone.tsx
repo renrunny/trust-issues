@@ -9,12 +9,12 @@ import { Die } from "@/games/_shared/Die";
 import { plain } from "@/games/_shared/news";
 import { Moment } from "@/games/_shared/Tv";
 import { PhoneScreen, Rest, Turn, useWhy, Why } from "@/games/_shared/Phone";
-import { Cup } from "./art";
+import { Cup, Flame } from "./art";
 import { lie, looseOf, Shelf, Tray, Tumbler } from "./DiceTray";
 import type { Move } from "./rules";
 import { choiceFor, CRIB, tapped } from "./screens";
 import type { View } from "./view";
-import { bankLine, oneIn, riskLine, rollLabel, rollNo, standing, twoLines } from "./words";
+import { bankLine, diceCount, oneIn, riskLine, rollNo, standing, twoLines } from "./words";
 
 export function Phone({ view, table, me, send, busy }: PhoneProps<View, Move>) {
   const mine = view.mine!;
@@ -31,7 +31,7 @@ export function Phone({ view, table, me, send, busy }: PhoneProps<View, Move>) {
   }
 
   const [title, sub] = mine.canPlayOn ? ["Play on, or start fresh?", needsLine(view)] : twoLines(plain(mine.note, table));
-  const header = <Turn mine={mine.myTurn} title={title} sub={sub} />;
+  const header = <Turn mine={mine.myTurn} title={title} sub={sub ?? (view.next === me.id ? "You're next." : undefined)} />;
 
   if (crib) return <Crib header={header} close={() => setCrib(false)} />;
   if (view.turn !== me.id) {
@@ -90,14 +90,18 @@ function Sum({ view, me, nameOf, picked }: { view: View; me: string; nameOf: (id
   }
   if (view.phase === "ready") return <Figure big={fmt(view.offer!.points)} small={`left on the table by ${nameOf(view.offer!.from)}`} />;
   if (view.outcome) return <Figure big={fmt(view.stake)} small={view.outcome.kind === "bank" ? "safe in the bank" : "gone"} gone={view.outcome.kind === "bust"} />;
-  if (picked) return <Figure big={fmt(picked.stake)} small={`${fmt(picked.points)} for ${picked.label}`} />;
-  return <Figure big={fmt(view.stake)} small={needsLine(view) ?? "at stake"} quiet={!view.stake} />;
+  const hot = view.laps > 0;
+  if (picked) return <Figure big={fmt(picked.stake)} small={`${fmt(picked.points)} for ${picked.label}`} hot={hot} />;
+  return <Figure big={fmt(view.stake)} small={needsLine(view) ?? (hot ? "at stake, with hot dice" : "at stake")} quiet={!view.stake} hot={hot} />;
 }
 
-function Figure({ big, small, quiet, gone }: { big: string; small: string; quiet?: boolean; gone?: boolean }) {
+function Figure({ big, small, quiet, gone, hot }: { big: string; small: string; quiet?: boolean; gone?: boolean; /** All six dice have scored in this turn. */ hot?: boolean }) {
   return (
     <p className="tenk-figure" data-quiet={quiet ? "" : undefined} data-gone={gone ? "" : undefined}>
-      <b>{big}</b>
+      <b>
+        {big}
+        {hot && <Flame />}
+      </b>
       <span>{small}</span>
     </p>
   );
@@ -168,7 +172,7 @@ function Buttons({ view, picked, nameOf, busy, send, tellWhy }: ButtonsProps) {
   if (phase === "ready" && offer) {
     return (
       <>
-        <Act id="leftovers" tone="btn-gold" big={`Play on with ${offer.dice === 1 ? "1 die" : `${offer.dice} dice`}`} small={chase?.either ? chanceLine(chase.either.leftovers) : riskLine(offer.bust)} disabled={busy} onClick={() => send({ type: "leftovers" })} />
+        <Act id="leftovers" tone="btn-gold" big={`Play on with ${diceCount(offer.dice)}`} small={chase?.either ? chanceLine(chase.either.leftovers) : riskLine(offer.bust)} disabled={busy} onClick={() => send({ type: "leftovers" })} />
         <Act id="roll" tone="tenk-white" big="Six fresh dice" small={chase?.either ? chanceLine(chase.either.fresh) : "From zero"} disabled={busy} onClick={() => send({ type: "roll" })} />
       </>
     );
@@ -185,7 +189,7 @@ function Buttons({ view, picked, nameOf, busy, send, tellWhy }: ButtonsProps) {
   };
   return (
     <>
-      <Act id="roll" tone="tenk-white" big={next ? rollLabel(next.left) : "Roll again"} small={next ? riskLine(next.bust) : "with the rest"} blocked={!next} disabled={busy} onClick={() => go("roll")} />
+      <Act id="roll" tone="tenk-white" big={next ? `Roll ${diceCount(next.left)}` : "Roll again"} small={next ? riskLine(next.bust) : "with the rest"} blocked={!next} disabled={busy} onClick={() => go("roll")} />
       <Act
         id="bank"
         tone={next?.means === "short" ? "" : "btn-gold"}
@@ -242,10 +246,10 @@ function Standings({ view, table, me }: { view: View; table: TableView; me: stri
   const rows = table.seats.map((seat) => ({ seat, p: view.players[seat.id] })).sort((a, b) => a.p.place - b.p.place);
   const end = Math.max(view.target, ...rows.map((r) => r.p.score));
   return (
-    <ol className="tenk-standings" aria-label="Scores">
+    <ol className="tenk-standings" aria-label="Scores" style={{ "--n": Math.max(rows.length, 4) } as CSSProperties}>
       {rows.map(({ seat, p }) => (
         <li key={seat.id} data-me={seat.id === me ? "" : undefined} style={{ "--runner": memberOf(seat.avatar).color, "--far": `${(100 * p.score) / end}%` } as CSSProperties}>
-          <Avatar index={seat.avatar} dim={seat.gone} className="text-[1.05rem]" />
+          <Avatar index={seat.avatar} dim={seat.gone} className="tenk-standing-face" />
           <span className="min-w-0 flex-1 truncate">{seat.id === me ? "You" : seat.name}</span>
           {p.last === "waiting" && <small>one turn left</small>}
           <b className={cx(p.place === 1 && p.score > 0 && "text-gold")}>{fmt(p.score)}</b>

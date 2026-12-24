@@ -149,7 +149,7 @@
   border-top: 0.4rem solid #22143f;
   background:
     linear-gradient(180deg, transparent 5.6rem, #22143f 5.6rem 6rem, #6b3520 6rem 6.5rem, #4e2517 6.5rem),
-    repeating-linear-gradient(90deg, transparent 0 15.6rem, #22143f33 15.6rem 15.8rem),
+    linear-gradient(180deg, transparent 1.7rem, #22143f2e 1.7rem 1.85rem, transparent 1.85rem 3.6rem, #22143f2e 3.6rem 3.75rem, transparent 3.75rem),
     linear-gradient(180deg, #a35a34, #c4743f 5.6rem);
 }
 /* The lamp, on the wood. */
@@ -346,16 +346,17 @@
 /* The name on the front of the table. */
 .ld-plate {
   position: absolute;
-  right: 0.3rem;
   bottom: 0;
-  left: 0.3rem;
+  left: 50%;
   display: flex;
+  width: min(100% - 0.4rem, 19rem);
   height: 4.5rem;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 0.2rem;
   border-radius: 1rem;
+  transform: translateX(-50%);
   white-space: nowrap;
   transition: background-color 0.25s, color 0.25s;
 }
@@ -365,8 +366,26 @@
   font-weight: 800;
   line-height: 1.15;
 }
+/* Seams in the wood between one name and the next. */
+.ld-place + .ld-place::after {
+  position: absolute;
+  bottom: 0.5rem;
+  left: -0.08rem;
+  width: 0.16rem;
+  height: 3.6rem;
+  border-radius: 1rem;
+  background: #22143f88;
+  content: "";
+}
 .ld-plate-small b {
-  font-size: 1.25rem;
+  font-size: 1.3rem;
+}
+.ld-plate-small .ld-left {
+  font-size: 1.45rem;
+}
+.ld-plate-small b[data-long] {
+  font-size: 1.2rem;
+  letter-spacing: -0.025em;
 }
 .ld-plate small {
   color: var(--color-mute);
@@ -544,13 +563,17 @@
   align-items: center;
   justify-content: center;
   gap: 2.4rem;
+  transform: translateX(8.5rem);
+  transition: transform 0.3s ease-out;
+}
+.ld-tally[data-verdict] {
+  transform: none;
 }
 @keyframes ld-count {
   0% { transform: scale(1.35); }
   100% { transform: none; }
 }
 .ld-found {
-  min-width: 1.1em;
   font-family: var(--ff-display), ui-sans-serif, sans-serif;
   font-size: 10.5rem;
   font-weight: 800;
@@ -633,6 +656,10 @@
   transform: rotate(-4deg);
   animation: ld-slam 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
+.ld-tally:not([data-verdict]) .ld-verdict {
+  visibility: hidden;
+  animation: none;
+}
 .ld-tally[data-verdict="good"] .ld-verdict {
   background: var(--color-mint);
   color: var(--color-mint-ink);
@@ -660,7 +687,7 @@
 .ld-bow::before {
   position: absolute;
   inset: 0 16rem;
-  background: radial-gradient(50% 55% at 50% 58%, #ffcc3d55, #ffcc3d00);
+  background: radial-gradient(50% 50% at 50% 50%, #ffcc3d5c, #ffcc3d00);
   content: "";
 }
 .ld-winner {
@@ -671,21 +698,24 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-size: 19rem;
+  font-size: 18rem;
   transform: translateX(-50%);
 }
 .ld-winner figcaption {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 1rem;
-  padding: 0.5rem 1.6rem;
+  gap: 0.3rem;
+  padding: 0.5rem 1.4rem 0.7rem;
   border-radius: 1.2rem;
   background: var(--color-gold);
   color: var(--color-gold-ink);
-  font-size: 2.2rem;
+  font-size: 2.1rem;
+  white-space: nowrap;
 }
 .ld-winner figcaption b {
   font-weight: 800;
+  line-height: 1.1;
 }
 .ld-winner .ld-left > span::before {
   border-color: #2e200066;
@@ -744,13 +774,18 @@
   background: linear-gradient(180deg, #a35a34, #c4743f);
   box-shadow: inset 0 -5px 0 #6b3520;
 }
-.ld-mine > p {
-  margin-top: 0.5rem;
+.ld-help {
   font-size: 1.05rem;
   font-weight: 700;
   line-height: 1.3;
   text-align: center;
-  text-wrap: balance;
+}
+.ld-help span {
+  display: inline-block;
+  padding-inline: 0.15em;
+}
+.ld-mine .ld-help {
+  margin-top: 0.5rem;
 }
 .ld-pick {
   position: relative;
@@ -931,6 +966,10 @@
   background: #fff;
   color: #22143f;
   font-size: 5rem;
+}
+/* While waiting it shares the screen with everybody else. */
+.ld-mine ~ .ld-claimed .ld-bid {
+  font-size: 3.3rem;
 }
 .ld-claimed p {
   color: var(--color-mute);

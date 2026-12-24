@@ -306,6 +306,18 @@ describe("passing", () => {
     expect(stateOf(t).passed).toEqual(["p2", "p3"]);
   });
 
+  it("leaves the reason on the phone until somebody plays, because a pass by itself is over in a second", () => {
+    const t = position(["KH 5H", "3S 4S 6S", "2D 3D 4D", "2C 4C 5C"]);
+    t.move("p1", lay("KH"));
+    t.pass();
+    expect(viewOf(t, "p2").prompt).toBe("Nothing you hold beats a king, so you passed. {p3} is next.");
+    t.move("p3", PASS);
+    expect(viewOf(t, "p3").prompt).toBe("You passed. {p4} is next.");
+    expect(viewOf(t, null).prompt).toBe("{p4} is next, to beat a king.");
+    t.move("p4", lay("2C"));
+    expect(viewOf(t, "p2").prompt).toBe("{p4} leads the next pile.");
+  });
+
   it("doesn't tell the others in the view that somebody has no choice", () => {
     const can = position(["KH 5H", "3S 4S AS", "2D 3D 4D"]);
     const cannot = position(["KH 5H", "3S 4S QS", "2D 3D 4D"]);
@@ -369,6 +381,9 @@ describe("going out", () => {
     expect(viewOf(t, null).players.p1).toMatchObject({ cards: 0, out: 1, title: "President" });
     expect(viewOf(t, "p1").prompt).toBe("You are out: President.");
     expect(t.table.clock!.total).toBe(OUT_SECONDS * 1000);
+    // Nobody can say who leads next, because the nine may still be beaten.
+    expect(viewOf(t, null).leads).toBeNull();
+    expect(refused(t, "p2", PASS)).toBe("One moment. Somebody has just gone out.");
     t.pass();
     // The cards still have to be beaten.
     expect(waiting(t)).toEqual(["p2"]);
@@ -392,7 +407,7 @@ describe("going out", () => {
     const t = position(["3H 4H 5H", "KS", "", "6D 7D 8D"], { pile: [["p1", "QH"]], change: { turn: "p2", out: ["p3"] } });
     t.move("p2", lay("KS"));
     settle(t);
-    expect(lines(t)).toContain("Nobody beats that. {p4} leads.");
+    expect(lines(t)).toContain("Nobody beats that. {p2} is out, so {p4} leads.");
     expect(waiting(t)).toEqual(["p4"]);
     expect(stateOf(t).pile).toEqual([]);
   });
@@ -400,8 +415,12 @@ describe("going out", () => {
   it("with a two hands the lead on at once", () => {
     const t = position(["2H", "AS KS 3S", "TD QD 3D"], { pile: [["p3", "9C"]] });
     t.move("p1", lay("2H"));
-    expect(viewOf(t, null)).toMatchObject({ phase: "out", sweeping: true });
+    expect(viewOf(t, null)).toMatchObject({ phase: "out", sweeping: true, leads: "p2" });
+    expect(viewOf(t, null).prompt).toBe("{p1} is out: President. {p2} leads next.");
+    expect(viewOf(t, "p1").prompt).toBe("You are out: President. {p2} leads next.");
+    expect(viewOf(t, "p2").prompt).toBe("{p1} is out: President. You lead next.");
     t.pass();
+    expect(newest(t)).toBe("Twos sweep the pile. {p1} is out, so {p2} leads.");
     expect(viewOf(t, null)).toMatchObject({ phase: "play", turn: "p2", top: null });
     expect(lines(t)).not.toContain("{p2} passes.");
   });
@@ -434,6 +453,18 @@ describe("going out", () => {
     expect(newest(t)).toBe("{p3} is left with 3 cards and the broom.");
     expect(s.sheet).toEqual([{ ranking: ["p1", "p2", "p3"], left: 3, points: { p1: 2, p2: 1, p3: 0 } }]);
     expect(allCards(s)).toBe(PACK);
+  });
+
+  it.each([
+    [["p3", "p1", "p2"], "{p3} is left with one card, and goes from President to Sweeper."],
+    [["p1", "p2", "p3"], "{p3} is left with one card, and keeps the broom."],
+    [["p1", "p3", "p2"], "{p3} is left with one card and the broom."],
+  ])("last tells the story of the title after %s", (before, line) => {
+    const change: Partial<State> = { turn: "p2", out: ["p1"], handNo: 2, sheet: [record(before)] };
+    const t = position(["", "KS", "3D"], { pile: [["p3", "QC"]], change });
+    t.move("p2", lay("KS"));
+    t.pass();
+    expect(newest(t)).toBe(line);
   });
 });
 
@@ -573,7 +604,7 @@ describe("swapping", () => {
     expect(mineOf(t, "p1").legal).toEqual(mineOf(t, "p1").hand);
     expect(viewOf(t, "p1").prompt).toBe("Choose two cards to give back to {p4}.");
     expect(viewOf(t, "p2").prompt).toBe("Choose one card to give back to {p3}.");
-    expect(viewOf(t, "p4").prompt).toBe("Your best two cards went to {p1}. Something comes back.");
+    expect(viewOf(t, "p4").prompt).toBe("Your two best cards went to {p1}. You get two back.");
     expect(viewOf(t, null).prompt).toBe("{p1} and {p2} are choosing what to give back.");
     expect(viewOf(t, null).swaps).toEqual([
       { from: "p4", to: "p1", count: 2, done: false },

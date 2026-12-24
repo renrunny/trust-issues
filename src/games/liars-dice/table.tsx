@@ -104,11 +104,12 @@ function Tally({ view, table, found, settled }: Props & { found: number; settled
   const faces = lift.cups.flatMap((cup) => cup.dice.filter((die) => die.counts).map((die) => die.face));
   const places = Math.max(bid.count, lift.count);
   const size = places <= 8 ? 4 : places <= 16 ? 3.1 : 2.3;
-  const verdict = view.call!.kind === "spot" && lift.exact ? "Spot on!" : lift.bidWasTrue ? "True!" : "A lie!";
-  const good = view.call!.kind === "spot" ? lift.exact : lift.bidWasTrue;
+  const spot = view.call!.kind === "spot";
+  const good = spot ? lift.exact : lift.bidWasTrue;
+  const verdict = spot ? (good ? "Spot on!" : "Not quite") : good ? "True!" : "A lie!";
   return (
     <div className="ld-tally" data-verdict={settled ? (good ? "good" : "bad") : undefined}>
-      <b key={found} className="ld-found">
+      <b key={found} className="ld-found" style={{ minWidth: `${String(places).length * 0.66}em` }}>
         {found}
       </b>
       <div className="ld-places-side">
@@ -123,7 +124,10 @@ function Tally({ view, table, found, settled }: Props & { found: number; settled
           ))}
         </span>
       </div>
-      {settled && <p className="ld-verdict">{view.call!.kind === "spot" && !lift.exact ? "Not quite" : verdict}</p>}
+      {/* Its place is kept free from the start, so that nothing jumps when it falls. */}
+      <p key={settled ? "said" : "unsaid"} className="ld-verdict" aria-hidden={!settled}>
+        {verdict}
+      </p>
     </div>
   );
 }

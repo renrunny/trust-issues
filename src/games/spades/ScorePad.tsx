@@ -33,6 +33,18 @@ export function Sum({ sum, table, started }: { sum: SideScore; table: Pick<Table
   );
 }
 
+/** How far it is to the end of the match. */
+export function Road({ sum, target }: { sum: SideScore; target: number }) {
+  return (
+    <p className="sp-road">
+      <span>
+        <i style={{ width: `${Math.min(100, Math.max(0, (sum.after / target) * 100))}%` }} />
+      </span>
+      {target}
+    </p>
+  );
+}
+
 /** Ten hooks for ten bags. */
 export function BagShelf({ sum }: { sum: SideScore }) {
   return (
@@ -65,13 +77,9 @@ function Column({ view, side, table, won }: { view: View; side: Side; table: Tab
       </header>
       {word && <Stamp good={word.good}>{word.text}</Stamp>}
       <Sum sum={sum} table={table} started={view.hand > 1} />
-      {view.target !== null && (
-        <span className="sp-road" aria-hidden>
-          <i style={{ width: `${Math.min(100, Math.max(0, (sum.after / view.target) * 100))}%` }} />
-        </span>
-      )}
+      {view.target !== null && <Road sum={sum} target={view.target} />}
       <p className="sp-total">
-        <span className="text-mute">{view.target === null ? "Points" : `of ${view.target}`}</span>
+        <span>Total</span>
         <Count from={sum.before} to={sum.after} calm={table.calm} delay={500 + sum.lines.length * 250} />
       </p>
       {!view.summary!.last && <BagShelf sum={sum} />}

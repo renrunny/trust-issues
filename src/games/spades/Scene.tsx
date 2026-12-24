@@ -69,7 +69,7 @@ export function Board({ view, side, table }: { view: View; side: Side; table: Ta
 /* ------------------------------------------------------------------ */
 
 /** Thirteen tricks in a fan. Each side claims its bid from its own end, and what both want is torn. */
-function Share({ view }: { view: View }) {
+function Share({ view, table }: { view: View; table: TableView }) {
   const [a, b] = view.sides.map((s) => s.bid ?? 0);
   const [, tale] = twoParts(view.news.at(-1)?.text ?? "");
   return (
@@ -87,7 +87,7 @@ function Share({ view }: { view: View }) {
       </div>
       <div className="sp-claims">
         <b style={{ color: SIDE_COLOURS[0] }}>{view.sides[0].bid ?? ""}</b>
-        <p>{view.phase === "ready" ? tale : "13 tricks to share out"}</p>
+        <p>{view.phase === "ready" ? <Line text={tale} table={table} /> : "13 tricks to share out"}</p>
         <b style={{ color: SIDE_COLOURS[1] }}>{view.sides[1].bid ?? ""}</b>
       </div>
     </div>
@@ -121,7 +121,7 @@ function Middle({ view, table }: { view: View; table: TableView }) {
   if (view.trick.length) {
     return <TrickPile plays={view.trick} order={view.seats.map((s) => s.id)} winner={view.winning?.seat} sweep={view.phase === "trick"} size="7.2rem" />;
   }
-  return view.phase === "play" || view.phase === "last" ? <Lead view={view} table={table} /> : <Share view={view} />;
+  return view.phase === "play" || view.phase === "last" ? <Lead view={view} table={table} /> : <Share view={view} table={table} />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -144,7 +144,7 @@ function about(view: View, seat: SeatLine, table: TableView): Partial<TableSeat>
     const gone = seat.nil === "broken";
     return {
       ...base,
-      sub: gone ? `nil is gone, has ${seat.won}` : "must win none",
+      sub: gone ? `nil is gone, has ${seat.won}` : seat.nil === "made" ? "kept it!" : "must win none",
       badge: <span data-nil={seat.nil}>Nil</span>,
       mood: gone ? "sad" : seat.nil === "made" ? "win" : seat.turn ? undefined : "sly",
     };
@@ -167,8 +167,8 @@ function NilMoment({ view, table }: { view: View; table: TableView }) {
         tone={made ? "mint" : "coral"}
         mood={made ? "win" : "shock"}
         confetti={made}
-        title={made ? "Not a single trick!" : "There goes the nil!"}
-        sub={made ? `${names} kept the nil. ${who.length > 1 ? "200" : "100"} points.` : `${names} took a trick. That costs 100 points.`}
+        title={made ? "Not a single trick!" : "So much for nil!"}
+        sub={made ? `${names} kept the nil. ${who.length > 1 ? "100 points each" : "100 points"}.` : `One trick was enough. It costs ${names} 100 points.`}
       />
     </div>
   );

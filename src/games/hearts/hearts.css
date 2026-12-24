@@ -149,8 +149,8 @@
 }
 .hrt-pips {
   display: grid;
-  grid-template-columns: repeat(7, 1.7rem);
-  gap: 0.2rem 0.35rem;
+  grid-template-columns: repeat(7, 1em);
+  gap: 0.12em 0.2em;
   margin: 1rem 0 0.7rem;
   font-size: 1.7rem;
   line-height: 1;
@@ -160,9 +160,19 @@
 /* TV: big moments                                                     */
 /* ------------------------------------------------------------------ */
 
-/* Nothing of the table shines through where the picture stands. */
+/* Covers the whole table and fades out under the strip, which stays readable on top of it. */
 .hrt .ts-moment {
-  background: radial-gradient(70% 78% at 50% 50%, #0c0a1df5 58%, #0c0a1d00);
+  inset: -5.1rem -2rem -0.6rem;
+  padding-top: 5.1rem;
+  background: #0c0a1df2;
+  mask-image: linear-gradient(transparent, #000 5rem);
+}
+.hrt .ts-strip {
+  position: relative;
+  z-index: 21;
+}
+.hrt .ts-moment-title {
+  font-size: 5rem;
 }
 @keyframes hrt-slap {
   0% { opacity: 0; transform: translate(9rem, -7rem) rotate(50deg) scale(1.5); }
@@ -175,8 +185,8 @@
   margin-top: 0.6rem;
 }
 .hrt-slap {
-  margin-left: -1.6rem;
-  font-size: 10.5rem;
+  margin-left: -1.8rem;
+  font-size: 11.6rem;
   transform: rotate(11deg);
   animation: hrt-slap 0.45s 0.3s cubic-bezier(0.3, 0.9, 0.3, 1) both;
 }
@@ -232,7 +242,6 @@
   position: relative;
   z-index: 3;
   margin-top: -0.6rem;
-  font-size: 5rem;
   white-space: nowrap;
 }
 .hrt-moon-rest {
@@ -313,6 +322,11 @@
   stroke-width: 4.5;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.hrt-play .hrt-pips {
+  grid-template-columns: repeat(13, 1em);
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
 }
 /* Three facts have to fit side by side, whatever they say. */
 .hrt-play .tp-facts {

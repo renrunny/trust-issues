@@ -34,12 +34,13 @@ function headline(view: View, table: TableView): ReactNode {
 
 function plate(seat: SeatView, p: SeatInfo, view: View, below: boolean) {
   const passing = view.phase === "pass";
+  // Until the first card is played everybody holds the same number, and the table is busy enough.
+  const dealt = passing || view.phase === "passed";
   const takes = view.phase === "trick" && view.winning === seat.id && view.worth > 0;
   const mood = takes ? ("shock" as const) : view.chasing === seat.id ? ("sly" as const) : view.queenWith === seat.id ? ("sad" as const) : undefined;
   return {
     sub: passing ? p.ready ? <span className="text-mint">Ready</span> : "Choosing" : <Total p={p} view={view} />,
-    // The three that lie on the table are not in the hand any more.
-    cards: passing && p.ready ? p.cards - 3 : p.cards,
+    cards: dealt ? undefined : p.cards,
     badge: p.caught.length > 0 && <Caught p={p} view={view} below={below} />,
     mood: seat.waiting ? undefined : mood,
   };

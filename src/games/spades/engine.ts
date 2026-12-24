@@ -18,6 +18,8 @@ const DEAL_SECONDS = 2;
 const READY_SECONDS = 3;
 /** A finished trick stays on the table. */
 const TRICK_SECONDS = 2.2;
+/** One that settles a nil is a hundred points, up or down: a look at the cards, then a gasp. */
+const NIL_SECONDS = 4.5;
 /** Between the cards of the last trick, which play themselves. */
 const LAST_CARD_SECONDS = 1;
 /** The hand is added up. */
@@ -290,7 +292,8 @@ function endTrick(s: State, table: Table): State {
   s.turn = winner;
   s.phase = "trick";
   tellTrick(s, winner);
-  table.timer(TRICK_SECONDS);
+  const nil = s.highlight?.kind === "nilBroken" || s.highlight?.kind === "nilMade";
+  table.timer(nil ? NIL_SECONDS : TRICK_SECONDS);
   return s;
 }
 

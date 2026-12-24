@@ -1,6 +1,7 @@
 /** Small drawings that only Hearts needs. All of them size with the font. */
 
 import type { CSSProperties } from "react";
+import { SuitSign } from "@/components/cards/CardFace";
 import { INK } from "@/components/cast/ink";
 
 interface Sign {
@@ -42,5 +43,18 @@ export function CrownSign({ className, style }: Sign) {
     <svg viewBox="0 0 24 20" aria-hidden className={className} style={{ display: "inline-block", width: "1.1em", height: "0.92em", verticalAlign: "-0.06em", ...style }}>
       <path d="M1.5 4.5 7 9l5-8 5 8 5.5-4.5L20 18H4Z" fill="var(--color-gold)" />
     </svg>
+  );
+}
+
+const THIRTEEN = Array.from({ length: 13 }, (_, i) => i);
+
+/** All the hearts there are. The ones that somebody has caught are only holes. */
+export function Pips({ left }: { left: number }) {
+  return (
+    <span className="hrt-pips" aria-hidden>
+      {THIRTEEN.map((i) => (
+        <SuitSign key={i} suit="H" fill={i < left ? "var(--color-coral)" : "#ffffff26"} />
+      ))}
+    </span>
   );
 }

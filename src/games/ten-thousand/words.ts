@@ -27,10 +27,8 @@ export function riskLine(bust: number): string {
   return `${odds.charAt(0).toUpperCase()}${odds.slice(1)} that you bust`;
 }
 
-/** "Roll 3 dice", "Roll the last die", "Roll all six again" */
-export function rollLabel(dice: number): string {
-  return dice === 6 ? "Roll all six again" : dice === 1 ? "Roll the last die" : `Roll ${dice} dice again`;
-}
+/** "3 dice", "1 die", "all six" */
+export const diceCount = (n: number): string => (n === 6 ? "all six" : n === 1 ? "1 die" : `${n} dice`);
 
 /** What happens if these points go to the bank, small on the button. */
 export function bankLine(view: View, after: { total: number; means: Meaning }, nameOf: (id: string) => string): string {

@@ -21,7 +21,7 @@ function headlines(view: View): View["news"] {
   return [...view.news.slice(0, -1), { ...last, text: twoParts(last.text)[0] }];
 }
 
-const isLong = (view: View, table: TableView): boolean => plain(headlines(view).at(-1)?.text ?? "", table).length > 62;
+const isLong = (view: View, table: TableView): boolean => plain(headlines(view).at(-1)?.text ?? "", table).length > 36;
 
 export default defineClient<View, Move>({
   Tv({ view, table }) {

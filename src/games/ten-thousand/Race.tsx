@@ -8,7 +8,7 @@ import type { SeatView, TableView } from "@/hub/contract";
 import { CrownMark } from "./art";
 import type { PlayerInfo, View } from "./view";
 
-const LAST = { first: "got there first", waiting: "one turn left", done: "finished" } as const;
+const LAST = { first: "first there", waiting: "one turn left", done: "finished" } as const;
 
 export function Race({ view, table }: { view: View; table: TableView }) {
   const scores = Object.values(view.players).map((p) => p.score);
@@ -16,8 +16,9 @@ export function Race({ view, table }: { view: View; table: TableView }) {
   /** What the whole length of the track stands for. Somebody who runs on past the target makes it longer. */
   const end = Math.max(view.target, top, view.ifBanked?.total ?? 0);
   const at = (points: number) => `${(100 * points) / end}%`;
+  const crowd = table.seats.length > 4;
   return (
-    <section className="tenk-race" data-crowd={table.seats.length > 4 ? "" : undefined} style={{ "--n": table.seats.length, "--goal": at(view.target), "--lead": at(top) } as CSSProperties}>
+    <section className="tenk-race" data-crowd={crowd ? "" : undefined} style={{ "--n": table.seats.length, "--goal": at(view.target), "--lead": at(top) } as CSSProperties}>
       <RaceHead view={view} />
       <div className="tenk-field">
         <div className="tenk-course" aria-hidden>
@@ -26,7 +27,7 @@ export function Race({ view, table }: { view: View; table: TableView }) {
         </div>
         <ol className="tenk-lanes">
           {table.seats.map((seat) => (
-            <Lane key={seat.id} view={view} seat={seat} at={at} leads={top > 0 && view.players[seat.id].score === top} />
+            <Lane key={seat.id} view={view} seat={seat} at={at} crowd={crowd} leads={top > 0 && view.players[seat.id].score === top} />
           ))}
         </ol>
       </div>
@@ -50,17 +51,21 @@ function RaceHead({ view }: { view: View }) {
   );
 }
 
-function Lane({ view, seat, at, leads }: { view: View; seat: SeatView; at: (points: number) => string; leads: boolean }) {
+function Lane({ view, seat, at, crowd, leads }: { view: View; seat: SeatView; at: (points: number) => string; crowd: boolean; leads: boolean }) {
   const p = view.players[seat.id];
   const turn = view.turn === seat.id && view.phase !== "over";
   const hopes = turn && view.ifBanked ? view.stake : 0;
+  const state = p.last && <small className="tenk-state">{turn && p.last === "waiting" ? "last turn" : LAST[p.last]}</small>;
   return (
     <li className="tenk-lane" data-turn={turn ? "" : undefined} style={{ "--runner": memberOf(seat.avatar).color } as CSSProperties}>
       <p className="tenk-who">
         {seat.name}
-        {p.last && <small>{seat.gone ? "left" : LAST[p.last]}</small>}
+        {crowd && state}
       </p>
-      <b className={cx("tenk-score", leads && "text-gold")}>{fmt(p.score)}</b>
+      <b className={cx("tenk-score", leads && "text-gold")}>
+        {fmt(p.score)}
+        {!crowd && state}
+      </b>
       <div className="tenk-track">
         <Steps p={p} at={at} />
         <span className="tenk-hope" style={{ left: at(p.score), width: at(hopes) }} />

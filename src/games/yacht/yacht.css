@@ -52,6 +52,18 @@
 .yt-five + .yt-five {
   margin-top: 0;
 }
+/* A big moment has the screen to itself: white paper would shine through it. */
+.yt-card,
+.yt-stand,
+.yt-tv .ts-news {
+  transition: opacity 0.35s;
+}
+.yt-tv:has(.ts-moment) :is(.yt-card, .yt-stand) {
+  opacity: 0.13;
+}
+.yt-tv:has(.ts-moment) .ts-news {
+  opacity: 0;
+}
 /* Two players: they stand beside their card. */
 .yt-duel {
   display: grid;

@@ -37,6 +37,28 @@ function useCounted(key: string, seconds: number | null): boolean {
 /* Pieces                                                              */
 /* ------------------------------------------------------------------ */
 
+/** "You hold 2 fours. 9 dice are hidden." Breaks between the two sentences if it has to. */
+function Help({ text }: { text: string }) {
+  return (
+    <p className="ld-help">
+      {text.split(/(?<=\.) /).map((sentence) => (
+        <span key={sentence}>{sentence} </span>
+      ))}
+    </p>
+  );
+}
+
+/** The bid on the table, as large as on the TV. */
+function Claimed({ view, children }: { view: View; children?: ReactNode }) {
+  if (!view.bid) return null;
+  return (
+    <div className="ld-claimed">
+      <BidFace key={view.bids.length} count={view.bid.count} face={view.bid.face} />
+      {children}
+    </div>
+  );
+}
+
 /** What is under your own cup. The ones that count towards the bid on the table have a gold edge. */
 function MyDice({ view, mine }: { view: View; mine: Mine }) {
   const counts = (die: number) => !!view.bid && (die === view.bid.face || (view.wild && die === 1));
@@ -47,7 +69,7 @@ function MyDice({ view, mine }: { view: View; mine: Mine }) {
           <Die key={i} value={die} rolling style={{ "--i": i } as CSSProperties} ring={counts(die) ? "var(--color-gold)" : undefined} />
         ))}
       </div>
-      {mine.help && <p>{mine.help}</p>}
+      {mine.help && <Help text={mine.help} />}
     </div>
   );
 }
@@ -197,12 +219,7 @@ function Haunting({ view, table, me, mine, send }: Pick<Props, "view" | "table" 
           <b>{left === 1 ? "One more right guess" : `${left} right guesses`}</b> and you are back with one die.
         </p>
       </div>
-      {view.bid && (
-        <div className="ld-claimed">
-          <BidFace key={view.bids.length} count={view.bid.count} face={view.bid.face} />
-          <p>{mine.help}</p>
-        </div>
-      )}
+      <Claimed view={view}>{mine.help && <Help text={mine.help} />}</Claimed>
     </PhoneScreen>
   );
 }
@@ -266,6 +283,12 @@ export function LiarsDicePhone({ view, table, me, send, busy }: Props) {
     >
       <Turn mine={mine.myTurn} {...split(mine.note, table)} />
       <MyDice view={view} mine={mine} />
+      {/* With a full table the list below says it, and there is no room to say it twice. */}
+      {view.bid && !mine.myTurn && view.seats.length < 7 && (
+        <Claimed view={view}>
+          <p>{view.bid.who === me.id ? "You said that" : `${table.who(view.bid.who).name} said that`}</p>
+        </Claimed>
+      )}
       <Others view={view} table={table} me={me.id} />
     </PhoneScreen>
   );

@@ -146,7 +146,7 @@ function Place({ view, seat, who, scene, n, first, telling }: { view: View; seat
       )}
       {cup && <Opened cup={cup} first={first} telling={telling} n={n} each={view.diceEach} />}
       <span className={cx("ld-plate", n > 6 && "ld-plate-small")} data-tone={scene.tone}>
-        <b>{who.name}</b>
+        <b data-long={who.name.length > 11 ? "" : undefined}>{who.name}</b>
         {scene.state === "in" ? (
           <DiceLeft left={scene.dice} of={view.diceEach} change={scene.change} />
         ) : scene.state === "ghost" ? (

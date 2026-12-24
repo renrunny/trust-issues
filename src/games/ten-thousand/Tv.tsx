@@ -68,18 +68,19 @@ function labelOf(view: View, table: TableView): string {
   if (view.phase === "banked") return "safe in the bank";
   if (view.phase === "bust") return view.stake ? "all gone" : "not one die scores";
   if (view.phase === "ready" && view.offer) return `left on the table by ${table.who(view.offer.from).name}`;
-  const needs = view.chase && `needs ${fmt(view.chase.needs)} to go in front`;
+  const needs = view.chase && `needs ${fmt(view.chase.needs)}`;
   if (!view.stake) return needs || "nothing at stake yet";
   if (needs) return `at stake, ${needs}`;
   return view.took ? `at stake, ${fmt(view.took.points)} of it from ${table.who(view.took.from).name}` : "at stake";
 }
 
-/** Beside the number: what this roll can add, or how dangerous the next one is. */
+/** Beside the number: what this roll can add, or how dangerous the next one is. In the last round only winning counts. */
 function Signs({ view }: { view: View }) {
   const more = view.scoring.reduce((sum, g) => sum + g.points, 0);
   const risk = view.phase === "ready" && view.offer ? view.offer : view.phase === "ready" ? null : view.roll;
   let sign: ReactNode = null;
-  if (view.phase === "pick") sign = <Sign key="more" tone="gold" big={`+${fmt(more)}`} small="on the table" />;
+  if (view.chase) sign = <Sign key="chance" tone="gold" big={oneIn(view.chase.chance)} small="to go in front" />;
+  else if (view.phase === "pick") sign = <Sign key="more" tone="gold" big={`+${fmt(more)}`} small="on the table" />;
   else if (risk && risk.bust > RARE && !view.outcome) sign = <Sign key="risk" tone="coral" big={oneIn(risk.bust)} small="is a bust" />;
   return (
     <div className="tenk-signs">

@@ -38,9 +38,9 @@ const behind = (y: number, size: number): Spot => ({ x: 284, y, size, side: 0 })
 const LAYOUTS: Record<number, Layout> = {
   2: { pond: { x: 380, y: 188, rx: 178, ry: 150 }, jetty: { at: "below", width: 180 }, spots: [left(96, 216, 150), right(96, 216, 150)] },
   3: { pond: { x: 380, y: 234, rx: 190, ry: 110 }, jetty: { at: "below", width: 164 }, spots: [left(80, 230, 122), behind(86, 72), right(80, 230, 122)] },
-  4: { pond: { x: 380, y: 188, rx: 222, ry: 150 }, jetty: { at: "beside", width: 146 }, spots: [left(68, 328, 106), left(68, 134, 106), right(68, 134, 106), right(68, 328, 106)] },
+  4: { pond: { x: 380, y: 188, rx: 222, ry: 150 }, jetty: { at: "beside", width: 146 }, spots: [left(68, 329, 106), left(68, 144, 106), right(68, 144, 106), right(68, 329, 106)] },
   5: { pond: { x: 380, y: 234, rx: 226, ry: 110 }, jetty: { at: "beside", width: 136 }, spots: [left(62, 328, 92), left(62, 168, 92), behind(86, 72), right(62, 168, 92), right(62, 328, 92)] },
-  6: { pond: { x: 380, y: 188, rx: 204, ry: 150 }, jetty: { at: "beside", width: 122 }, spots: [left(50, 330, 70), left(50, 208, 70), left(50, 86, 70), right(50, 86, 70), right(50, 208, 70), right(50, 330, 70)] },
+  6: { pond: { x: 380, y: 188, rx: 204, ry: 150 }, jetty: { at: "beside", width: 122 }, spots: [left(50, 331, 70), left(50, 211, 70), left(50, 91, 70), right(50, 91, 70), right(50, 211, 70), right(50, 331, 70)] },
 };
 
 export const layoutFor = (players: number): Layout => LAYOUTS[Math.min(6, Math.max(2, players))];

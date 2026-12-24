@@ -9,6 +9,7 @@ import { Fact, Stage } from "@/games/_shared/Tv";
 import { defineClient, type PlayerId, type SeatView, type TableView } from "@/hub/contract";
 import type { Rank } from "@/cards/cards";
 import { Ending } from "./Ending";
+import { Night } from "./Night";
 import { Faces, Laid, MyBooks, Ranks, Story } from "./PhoneParts";
 import type { MyView, Move, View } from "./rules";
 import { Scene } from "./Scene";
@@ -53,6 +54,8 @@ function Doing({ view, table, me }: { view: View; table: TableView; me: SeatView
 }
 
 export default defineClient<View, Move>({
+  Backdrop: () => <Night />,
+
   Tv({ view, table }) {
     return (
       <Stage

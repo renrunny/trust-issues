@@ -45,6 +45,7 @@
   display: flex;
   flex: none;
   height: var(--shelf);
+  padding-top: calc(var(--kept) * 0.12);
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -428,16 +429,14 @@
   line-height: 1.2;
   white-space: nowrap;
 }
-.tenk-who small {
-  margin-left: 0.7rem;
-  color: var(--color-mute);
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-[data-crowd] .tenk-who small {
+/* In the last round there is a word about everybody: under the score, or under the name in a crowd. */
+.tenk-state {
   display: block;
-  margin: 0;
+  color: var(--color-mute);
+  font-family: var(--ff-body), ui-sans-serif, sans-serif;
   font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0;
   line-height: 1.1;
 }
 .tenk-score {
@@ -449,6 +448,7 @@
   font-weight: 800;
   line-height: 1.1;
   text-align: right;
+  white-space: nowrap;
 }
 .tenk-track {
   position: relative;
@@ -610,6 +610,11 @@
   letter-spacing: -0.02em;
   line-height: 1;
 }
+.tenk-figure b svg {
+  margin-left: 0.15em;
+  font-size: 0.8em;
+  vertical-align: -0.08em;
+}
 .tenk-figure span {
   color: var(--color-mute);
   font-size: 1rem;
@@ -617,6 +622,7 @@
 }
 .tenk-figure[data-quiet] b {
   color: var(--color-paper);
+  font-size: 2.2rem;
 }
 .tenk-figure[data-gone] b {
   color: var(--color-coral);
@@ -643,7 +649,7 @@
   --shelf: 4.1rem;
   --kept: 1.85rem;
   --worth: 0.95rem;
-  --die: 5.2rem;
+  --die: 4.9rem;
   min-height: 0;
   flex: 1 1 auto;
 }
@@ -656,10 +662,10 @@
   gap: 0.7rem 0.85rem;
 }
 /* Fewer dice, bigger dice. */
-.tenk-dice[data-n="4"] { --die: 5.8rem; padding-inline: 2rem; }
+.tenk-dice[data-n="4"] { --die: 5.2rem; padding-inline: 2rem; }
 .tenk-dice[data-n="3"] { --die: 5.6rem; }
 .tenk-dice[data-n="2"] { --die: 7.4rem; }
-.tenk-dice[data-n="1"] { --die: 9rem; }
+.tenk-dice[data-n="1"] { --die: 8.4rem; }
 .tenk-die {
   padding: 0;
   border: 0;
@@ -688,8 +694,9 @@
 .tenk-phone .ts-moment-title {
   font-size: 3.6rem;
 }
+/* Always as tall as with the longest text, so that nothing moves under a thumb that is picking dice. */
 .tenk-act {
-  min-height: 4.6rem;
+  height: 5.1rem;
   flex-direction: column;
   gap: 0.2rem;
   padding-block: 0.5rem;
@@ -710,7 +717,7 @@
 }
 .tenk-after {
   display: grid;
-  min-height: 4.6rem;
+  height: 5.1rem;
   place-items: center;
   color: var(--color-mute);
   font-size: 1.15rem;
@@ -741,11 +748,17 @@
   margin-left: auto;
   font-size: 1.7rem;
 }
-.tenk-mini .tenk-figure span {
+.tenk-mini .tenk-figure b svg {
+  margin-left: 0.15em;
+  font-size: 0.8em;
+  vertical-align: -0.08em;
+}
+.tenk-figure span {
   color: #e9cfe0;
   font-size: 0.9rem;
 }
 .tenk-standings {
+  --row: min(3.3rem, calc(20.4rem / var(--n) - 0.35rem));
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -753,12 +766,12 @@
 .tenk-standings li {
   position: relative;
   display: flex;
-  min-height: 2.35rem;
+  height: var(--row);
   align-items: center;
   gap: 0.6rem;
   overflow: hidden;
-  padding: 0.15rem 0.8rem 0.15rem 0.3rem;
-  border-radius: 1.2rem;
+  padding: 0 0.9rem 0 0.35rem;
+  border-radius: 1.7rem;
   background: linear-gradient(90deg, color-mix(in srgb, var(--runner) 42%, var(--color-card)) var(--far), var(--color-card) 0);
   font-weight: 700;
 }
@@ -812,4 +825,7 @@
   font-weight: 800;
   line-height: 1;
   grid-area: points;
+}
+.tenk-standing-face {
+  font-size: min(1.4rem, calc((var(--row) - 0.4rem) / 1.8));
 }

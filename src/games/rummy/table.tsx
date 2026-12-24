@@ -152,10 +152,11 @@ export function Felt({ view, table }: Props) {
                 avatar: who.avatar,
                 active: view.turn === s.id,
                 dim: who.gone,
+                mood: view.phase === "stop" ? (s.cards ? "shock" : "win") : last && view.turn !== s.id ? "sly" : undefined,
                 cards: s.cards,
                 badge: last ? "One card left" : undefined,
                 tone: last ? "var(--color-coral)" : undefined,
-                sub: <span className={s.score === best && best > 0 ? "text-gold" : undefined}>{s.score === 1 ? "1 point" : `${s.score} points`}</span>,
+                sub: view.target && <span className={s.score === best && best > 0 ? "text-gold" : undefined}>{s.score === 1 ? "1 point" : `${s.score} points`}</span>,
               }}
             />
           </div>

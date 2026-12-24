@@ -10,7 +10,7 @@ import { MiniTrick, NumberPicker, PhoneScreen, Turn, usePicked, useWhy, Why } fr
 import type { PhoneProps, TableView } from "@/hub/contract";
 import { cx, signed } from "@/hub/kit";
 import type { Mine, Move, SeatLine, View } from "./rules";
-import { BagShelf, Sum, verdict } from "./ScorePad";
+import { BagShelf, Road, Sum, verdict } from "./ScorePad";
 import { inSide, stillOpen, Tally, twoParts } from "./sides";
 
 type Props = PhoneProps<View, Move> & { mine: Mine };
@@ -66,7 +66,7 @@ export function Bidding({ view, table, me, mine, send, busy }: Props) {
           <NumberPicker testid="bid" columns={7} numbers={NUMBERS} picked={n} name={(x) => x || "Nil"} onPick={setN} />
         </div>
       )}
-      <Why why={n === 0 && turn ? "Win no trick at all: 100 points. Win one: 100 off." : null}>
+      <Why why={n === 0 && turn ? "Not one trick: 100 points. Win any: 100 off." : null}>
         {mine.guess === null ? mine.goal && plain(mine.goal, table) : `Your hand looks good for about ${mine.guess}`}
       </Why>
       <Hand cards={mine.hand} className="mt-auto" />
@@ -113,7 +113,7 @@ export function Playing({ view, table, me, mine, send, busy }: Props) {
         table={table}
         me={me.id}
         winner={view.winning?.seat}
-        empty={last ? `${taker} took the last one with the ${cardName(last.plays.find((p) => p.seat === last.winner)!.card)}` : "The first trick"}
+        empty={last ? `${taker} took the last trick with the ${cardName(last.plays.find((p) => p.seat === last.winner)!.card)}` : "The first trick"}
       />
       <Why why={why} />
       <Hand cards={mine.hand} picked={card ? [card] : []} playable={turn ? mine.legal : null} onTap={tap} onBlocked={(c) => tellWhy(mine.why[c] ?? "Not that one.")} className="mt-auto" />
@@ -130,11 +130,9 @@ export function Added({ view, table, mine }: Pick<Props, "view" | "table" | "min
       <p className="font-display text-[1.3rem] font-extrabold">{word ? (word.good ? "You made it!" : `${word.text} of your bid`) : "Two nils"}</p>
       <h1 className={cx("font-display text-[3.6rem] leading-none font-extrabold", sum.total < 0 ? "text-coral" : "text-mint")}>{signed(sum.total)}</h1>
       <Sum sum={sum} table={table} started={view.hand > 1} />
+      {view.target !== null && <Road sum={sum} target={view.target} />}
       <p className="sp-total">
-        <span className="text-mute">
-          You and {table.who(mine.partner).name}
-          {view.target !== null && `, of ${view.target}`}
-        </span>
+        <span>You and {table.who(mine.partner).name}</span>
         <b className="text-gold">{`${sum.after}`.replace("-", "\u2212")}</b>
       </p>
       {!view.summary!.last && <BagShelf sum={sum} />}

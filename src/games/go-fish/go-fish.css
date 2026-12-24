@@ -464,6 +464,17 @@
   animation: none;
 }
 
+/* ---- The night round it ---- */
+
+@keyframes gf-firefly {
+  0%, 100% { opacity: 0.15; transform: translate(0, 0); }
+  50% { opacity: 1; transform: translate(14px, -18px); }
+}
+.gf-firefly {
+  opacity: 0.7;
+  animation: gf-firefly 5.5s ease-in-out infinite;
+}
+
 /* ---- The end ---- */
 
 .gf-end {

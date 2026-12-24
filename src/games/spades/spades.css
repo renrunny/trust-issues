@@ -16,13 +16,13 @@
 
 /* The commentary keeps to the middle, between the two boards, and never moves the table. */
 .sp .ts-strip {
-  height: 4.9rem;
+  height: 5.1rem;
 }
 .sp .ts-news {
-  max-width: 37rem;
+  max-width: 39rem;
 }
 .sp[data-long] .ts-news {
-  font-size: 1.6rem;
+  font-size: 1.75rem;
 }
 
 /* Whoever is on turn keeps the colour of their side, with the gold around it. */
@@ -45,6 +45,35 @@
 .sp .tt-says {
   min-width: 3.4rem;
   font-size: 2.2rem;
+}
+.sp .tt-says::after {
+  position: absolute;
+  bottom: -0.62rem;
+  left: calc(50% - 0.5rem);
+  width: 1rem;
+  height: 1rem;
+  border: solid #22143f;
+  border-width: 0 0.2rem 0.2rem 0;
+  background: #fff;
+  content: "";
+  transform: rotate(45deg);
+}
+/* The top and bottom seats speak to the side, because the middle of the table is taken. */
+@keyframes sp-say {
+  0% { opacity: 0; transform: translate(-0.8rem, -50%) scale(0.7); }
+  100% { opacity: 1; transform: translate(0, -50%); }
+}
+.sp .tt-seat:nth-child(odd) .tt-says {
+  top: 50%;
+  bottom: auto;
+  left: calc(100% + 1rem);
+  transform: translate(0, -50%);
+  animation-name: sp-say;
+}
+.sp .tt-seat:nth-child(odd) .tt-says::after {
+  bottom: calc(50% - 0.5rem);
+  left: -0.62rem;
+  border-width: 0 0 0.2rem 0.2rem;
 }
 .sp-nil {
   color: #c3103a;
@@ -87,7 +116,7 @@
   border-radius: 0.2em;
 }
 .sp-tally i[data-in] {
-  border-color: #22143f;
+  border-color: var(--side);
   background: var(--side);
   animation: sp-in 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) both;
 }
@@ -198,7 +227,7 @@
 
 .sp-share {
   display: flex;
-  margin-top: 3rem;
+  margin-top: 1rem;
   width: 32rem;
   flex-direction: column;
   align-items: center;
@@ -306,6 +335,10 @@
   display: contents;
 }
 .sp-gasp .ts-moment {
+  /* Up behind the headline as well, or the dark would end in a straight line. */
+  top: -5.1rem;
+  padding-top: 5.1rem;
+  background: radial-gradient(64% 55% at 50% 57%, #0c0a1df5 42%, #0c0a1d00);
   animation-delay: 1s;
 }
 .sp-gasp .ts-moment-title {
@@ -411,8 +444,9 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.2rem 0;
+  padding: 0.35rem 0;
   font-weight: 700;
+  line-height: 1.2;
   animation: ts-line 0.35s calc(0.5s + var(--i, 0) * 0.25s) ease-out both;
 }
 .sp-sum b {
@@ -424,7 +458,7 @@
   display: flex;
   width: 100%;
   align-items: baseline;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 1rem;
   margin-top: auto;
   border-top: 0.2rem solid var(--color-line);
@@ -434,7 +468,7 @@
   font-size: 1.7rem;
 }
 .sp-column .sp-total {
-  padding-top: 0.5rem;
+  padding-top: 0.4rem;
   color: var(--color-gold);
   font-family: var(--ff-display), ui-sans-serif, sans-serif;
   font-size: 4rem;
@@ -442,6 +476,7 @@
   line-height: 1;
 }
 .sp-total span {
+  color: var(--color-mute);
   font-family: var(--ff-body), ui-sans-serif, sans-serif;
   font-size: 1.5rem;
   font-weight: 700;
@@ -452,9 +487,19 @@
   100% { transform: none; }
 }
 .sp-road {
-  display: block;
-  height: 0.7rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
   margin-top: auto;
+  padding-top: 0.6rem;
+  color: var(--color-mute);
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.sp-road span {
+  height: 0.8rem;
+  flex: 1;
   overflow: hidden;
   border-radius: 1rem;
   background: #ffffff1c;
@@ -495,13 +540,20 @@
   gap: 0.5rem;
 }
 .sp-tight .tb-hand {
-  --cw: 4.55rem;
+  --cw: 4.75rem;
 }
 .sp-tight .tp-trick {
-  font-size: 3.1rem;
+  font-size: 3.5rem;
+}
+.sp-tight .tp-trick li {
+  width: 5.2rem;
 }
 .sp-tight .tp-empty {
   min-height: 4.2rem;
+}
+.sp-goal ~ .tp-empty {
+  padding-inline: 1rem;
+  text-wrap: balance;
 }
 .sp-bids {
   display: grid;
@@ -560,12 +612,15 @@
 .sp-added .sp-sum {
   font-size: 1.1rem;
 }
-.sp-added .sp-total {
+.sp-added .sp-road {
+  width: 100%;
   margin-top: 0.4rem;
-  padding-top: 0.3rem;
+  font-size: 1rem;
+}
+.sp-added .sp-total {
+  margin-top: 0.2rem;
 }
 .sp-added .sp-total span {
-  margin-right: auto;
   font-size: 1.05rem;
   text-align: left;
 }

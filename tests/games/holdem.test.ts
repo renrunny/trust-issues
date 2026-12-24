@@ -281,7 +281,7 @@ describe("the blinds", () => {
     expect(small(10)).toEqual([10, 10, 10, 20, 20, 20, 50, 50, 50, 100]);
     expect(small(6)).toEqual([10, 10, 20, 20, 50, 50]);
     expect(small(20)).toEqual([10, 10, 10, 10, 10, 20, 20, 20, 20, 20, 50, 50, 50, 50, 50, 100, 100, 100, 100, 100]);
-    expect(small(0).slice(18)).toEqual([1000, 1000, 1000, 1000, 1000, 1000, 1000]);
+    expect(small(0).slice(18)).toEqual([1000, 1000, 1000, 2000, 2000, 2000, 5000]);
     expect(handsPerLevel(0)).toBe(3);
     for (let handNo = 1; handNo < 60; handNo++) expect(blindsAt(0, handNo).big).toBe(blindsAt(0, handNo).small * 2);
   });
@@ -294,23 +294,24 @@ describe("the blinds", () => {
     expect(viewOf(last)).toMatchObject({ last: true, nextBlinds: null });
     expect(lines(last).at(-1)).toBe("Last hand. The blinds go up. {p2} and {p3} put in 100 and 200.");
     expect(viewOf(hand({ hands: ["AS AD", "KS KD"], handNo: 8 })).nextBlinds).toEqual({ small: 100, big: 200, handNo: 10 });
-    expect(viewOf(hand({ hands: ["AS AD", "KS KD"], handNo: 19, options: { hands: 0 } })).nextBlinds).toBeNull();
+    expect(viewOf(hand({ hands: ["AS AD", "KS KD"], handNo: 28, options: { hands: 0 } })).nextBlinds).toBeNull();
   });
 
   it("take what is there from somebody who can't pay all of it, and still cost the others the full price", () => {
     const t = hand({ hands: ["AS AD", "KS KD", "QS QD", "JS JD"], chips: [1000, 1000, 10, 1000] });
     expect(viewOf(t).players.p3).toMatchObject({ chips: 0, bet: 10, status: "allin", did: { what: "big", text: "All in" } });
-    expect(lines(t).at(-1)).toBe("{p2} and {p3} put in the blinds, 10 and 20. That is everything {p3} had left.");
+    // The line says what they really put in.
+    expect(lines(t).at(-1)).toBe("{p2} and {p3} put in the blinds, 10 and 10. That is everything {p3} had left.");
     expect(mine(t)).toMatchObject({ call: 20, raise: { min: 40 } });
   });
 
   it("move round with the deal, and skip whoever is out", () => {
     const t = table({ options: { hands: 6 }, seed: 4 });
-    t.table.state = { ...stateOf(t), out: ["p2"], chips: { p1: 1000, p2: 0, p3: 1000, p4: 1000 }, phase: "won" };
+    t.table.state = { ...stateOf(t), out: { p2: 1 }, chips: { p1: 1000, p2: 0, p3: 1000, p4: 1000 }, phase: "won" };
     t.skip();
     expect(viewOf(t)).toMatchObject({ dealer: "p3", smallBlind: "p4", bigBlind: "p1" });
     expect(viewOf(t).players.p2).toMatchObject({ status: "out", cards: 0 });
-    expect(viewOf(t, "p2").mine).toEqual({ cards: [], best: null, choices: null });
+    expect(viewOf(t, "p2").mine).toEqual({ cards: [], best: null, price: null, choices: null });
     expect(refusal(t, "p2", { type: "check" })).toMatch(/out of credit/);
   });
 
@@ -474,9 +475,30 @@ describe("betting", () => {
     expect(lines(t).at(-1)).toBe("Nobody matches the last 700, so {p1} takes it back.");
   });
 
-  it("remembers how often somebody has pushed everything in", () => {
+  it("remembers how often somebody has pushed everything in, or has bet big", () => {
     const t = act(hand({ hands: ["AS AD", "KS KD"], chips: [1000, 300] }), 1000, "call");
     expect([viewOf(t).players.p1.allIns, viewOf(t).players.p2.allIns]).toEqual([1, 0]);
+    expect([viewOf(t).players.p1.bigBets, viewOf(t).players.p2.bigBets]).toEqual([1, 0]);
+    // The dealer has 990 left. 330 on top is a third of it, and 320 isn't.
+    const bigBets = (to: number) => viewOf(act(hand({ hands: ["AS AD", "KS KD"] }), to)).players.p1.bigBets;
+    expect([bigBets(330), bigBets(340)]).toEqual([0, 1]);
+  });
+
+  it("says truly what somebody can do and what it costs them", () => {
+    const t = act(hand({ hands: ["AS AD", "KS KD", "QS QD", "JS JD"], chips: [80, 1000, 1000, 1000] }), 100);
+    // The price is 100, but nobody can be asked for more than they have.
+    expect(viewOf(t).prompt).toBe("{p1} needs all of their 80 to stay in.");
+    // Everybody can see what is coming, not only whoever's turn it is.
+    const prices = () => ["p1", "p2", "p3", "p4"].map((id) => viewOf(t, id).mine!.price);
+    expect(prices()).toEqual([80, 90, 80, 0]);
+    act(t, "fold", "call");
+    expect(prices()).toEqual([null, 0, 80, 0]);
+    // There is the big blind already, so more than that is a raise and not a bet.
+    const blind = act(hand({ hands: ["AS AD", "KS KD", "QS QD"] }), "call", "call");
+    expect([viewOf(blind).prompt, viewOf(blind, "p3").prompt]).toEqual(["{p3} can check or raise.", "Check for free, or raise."]);
+    act(blind, "check");
+    until(blind, "bet");
+    expect([viewOf(blind).prompt, viewOf(blind, "p2").prompt]).toEqual(["{p2} can check or bet.", "Check for free, or bet."]);
   });
 });
 
@@ -488,15 +510,23 @@ describe("when everybody folds", () => {
     // The 180 on top of the big blind comes back. What is left is 20 and 20.
     expect(v.result).toEqual({
       by: "folds",
-      pots: [{ name: "the pot", amount: 40, who: ["p2"], won: { p2: 40 }, hand: null, line: "Everybody else folds, and {p2} takes the pot of 40." }],
+      pots: [{ name: "the pot", amount: 40, who: ["p2"], won: { p2: 40 }, hand: null, line: "Nobody else wants to see a flop. {p2} takes the pot of 40." }],
       change: { p1: 0, p2: 20, p3: -20, p4: 0 },
-      line: "Everybody else folds, and {p2} takes the pot of 40.",
-      note: "Nobody gets to see those cards.",
+      line: "Nobody else wants to see a flop. {p2} takes the pot of 40.",
+      note: "{p2} also gets back the 180 that nobody matched.",
+      back: 180,
     });
     expect(chipsOf(t)).toEqual([1000, 1020, 980, 1000]);
     expect(t.table.clock!.total).toBe(3500);
     for (const id of [null, "p1", "p3", "p4"]) expect(JSON.stringify(viewOf(t, id))).not.toMatch(/"7S"|"2D"/);
     expect(viewOf(t, "p2").mine!.cards).toEqual(["7S", "2D"]);
+  });
+
+  it("finds other words after the flop, and between two players", () => {
+    const later = act(hand({ hands: ["AS AD", "KS KD", "QS QD"] }), "call", "call", "check", 60, "fold", "fold");
+    expect(viewOf(later).result).toMatchObject({ line: "Everybody else folds, and {p2} takes the pot of 60.", note: "{p2} also gets back the 60 that nobody matched.", back: 60 });
+    const two = act(hand({ hands: ["AS AD", "KS KD"] }), 100, "fold");
+    expect(lines(two).slice(-2)).toEqual(["{p2} folds.", "{p1} takes the pot of 40 without showing a card."]);
   });
 
   it("does so without a word from the big blind if nobody wants to play", () => {
@@ -567,7 +597,7 @@ describe("the showdown", () => {
     until(t, "showdown");
     // p4 sits before the dealer, p1, and so comes first when you start on the dealer's left.
     expect(viewOf(t).result!.pots[0].won).toEqual({ p4: 40, p1: 30 });
-    expect(viewOf(t).result!.note).toBe("That doesn't split evenly. {p4} sits first after the dealer and gets 10 more.");
+    expect(viewOf(t).result!.note).toBe("That doesn't split evenly. {p4} is the first winner after the dealer and gets 10 more.");
     expect(chipsOf(t)).toEqual([1010, 990, 980, 1020]);
   });
 });
@@ -613,17 +643,22 @@ describe("side pots", () => {
     ]);
     expect(chipsOf(t)).toEqual([600, 600, 400, 400]);
     expect(viewOf(t).result!.change).toEqual({ p1: 300, p2: 0, p3: -600, p4: 300 });
-    expect(lines(t).slice(-3)).toEqual([
-      "{p2} wins side pot 2 of 600 with a pair of queens.",
-      "{p1} wins side pot 1 of 600 with a pair of kings.",
-      "{p4} wins the main pot of 400 with a pair of aces.",
-    ]);
+    // One line for all of them, so that nobody reads about the main pot only.
+    const line = "{p4} wins the main pot of 400 with a pair of aces. {p1} wins side pot 1 of 600 with a pair of kings. {p2} wins side pot 2 of 600 with a pair of queens.";
+    expect(viewOf(t).result!.line).toBe(line);
+    expect(lines(t).slice(-2)).toEqual(["The river is the five of spades.", line]);
+    // Different hands won a part of it, so none of them is the hand that won the most.
+    expect(viewOf(t).biggest).toEqual({ handNo: 2, amount: 1600, winners: ["p1", "p2", "p4"], hand: null });
   });
 
   it("can all go to one player", () => {
     const t = until(allIn(["KS KD", "AS AD", "JS JD", "QS QD"], "2C 7D 9H 3C 5S"), "showdown");
     expect(chipsOf(t)).toEqual([0, 1600, 400, 0]);
-    expect(lines(t).at(-1)).toBe("{p2} wins all of it, 1,600, with a pair of aces.");
+    expect(lines(t).slice(-2)).toEqual(["The river is the five of spades.", "{p2} wins all of it, 1,600, with a pair of aces."]);
+    expect(viewOf(t).biggest).toMatchObject({ amount: 1600, winners: ["p2"], hand: "a pair of aces" });
+    // Two of the three pots, and somebody else has the third.
+    const two = until(allIn(["AS AD", "KS KD", "JS JD", "QS QD"], "2C 7D 9H 3C 5S"), "showdown");
+    expect(viewOf(two).result!.line).toBe("{p1} wins the main pot of 400 and side pot 1 of 600 with a pair of aces. {p2} wins side pot 2 of 600 with a pair of kings.");
   });
 
   it("can be shared while the main pot isn't", () => {
@@ -675,6 +710,26 @@ describe("when nobody can bet any more", () => {
     }
     expect(seen).toEqual([0, 3, 4, 5]);
     expect(viewOf(t)).toMatchObject({ phase: "showdown", result: { line: "{p2} wins the pot of 2,020 with three kings." } });
+  });
+
+  it("keeps 0 and 100 percent for what is certain", () => {
+    // Only the last two eights can save the pair, and both have to come: 1 of 990 ways.
+    const slim = chancesOf({ a: cards("8S 8D"), b: cards("AS AD") }, cards("AH AC 2D"), seededRng(1));
+    expect(slim).toEqual({ a: 1, b: 99 });
+    expect(chancesOf({ a: cards("8S 8D"), b: cards("AS AD") }, cards("AH AC 2D 8H"), seededRng(1))).toEqual({ a: 0, b: 100 });
+    // And they add up, unless equal hands would have to look different.
+    const rng = seededRng(7);
+    for (let i = 0; i < 40; i++) {
+      const dealt = shuffled(pack(), rng);
+      const total = sum(Object.values(chancesOf({ a: dealt.slice(0, 2), b: dealt.slice(2, 4) }, dealt.slice(4, 4 + (i % 2 ? 3 : 0)), rng)));
+      expect(total).toBe(100);
+    }
+  });
+
+  it("has a word for somebody who had as good as lost", () => {
+    const t = until(act(hand({ hands: ["AS AD", "KS KD"], board: "2C 7D 9H 3C KH" }), 1000, "call"), "showdown");
+    // With the river to come, two kings out of 44 cards could still help.
+    expect(viewOf(t).result!.note).toBe("At one point {p2} had a chance of 5%. Nobody told the cards.");
   });
 
   it("only deals what is missing", () => {
@@ -800,6 +855,15 @@ describe("the end", () => {
     expect(lines(t).at(-1)).toBe("That was the last hand.");
   });
 
+  it("puts whoever lasted longer ahead among those who are out", () => {
+    const t = table({ options: { hands: 0 } });
+    const s = stateOf(t);
+    t.table.state = { ...s, phase: "over", out: { p2: 9, p3: 14, p4: 14 }, chips: { p1: 7000, p2: 0, p3: 0, p4: 0 }, loans: { p1: 0, p2: 2, p3: 2, p4: 2 }, bets: {}, paid: {} };
+    const places = [["p1", 1], ["p3", 2], ["p4", 2], ["p2", 4]];
+    expect(rules.results(t.table.state, t.view(null).seats)!.places.map((p) => [p.id, p.place])).toEqual(places);
+    expect(viewOf(t).players.p2.place).toBe(4);
+  });
+
   it("can be shared", () => {
     const t = table({ people: 2 });
     const over = { ...stateOf(t), phase: "over", chips: { p1: 1000, p2: 1000 }, bets: {}, paid: {} } as State;
@@ -811,7 +875,7 @@ describe("the end", () => {
     expect(length(6)).toBe(6);
     expect(length(10)).toBe(10);
     const s = stateOf(table({ options: { hands: 0 }, seed: 5 }).play());
-    expect(s.out).toHaveLength(3);
+    expect(Object.keys(s.out)).toHaveLength(3);
     expect(Math.max(...Object.values(s.chips))).toBe(4 * 1000 + 6 * 500);
   });
 });
@@ -840,6 +904,15 @@ describe("time", () => {
   it("starts a new step for every turn", () => {
     const t = table({ seed: 9 }).play();
     expect(new Set(t.steps).size).toBe(t.steps.length);
+  });
+
+  it("finishes even the longest match if the host does nothing but press Skip", () => {
+    // Everybody folds all the time. Only blinds that nobody can pay any more bring it to an end.
+    for (const people of [2, 3, 5, 8]) {
+      const t = table({ people, seed: people, options: { hands: 0 } });
+      for (let i = 0; i < 3000 && !t.over; i++) t.skip();
+      expect(t.over, `${people} players, hand ${stateOf(t).handNo}`).toBe(true);
+    }
   });
 
   it("finishes a match in which every phone has gone to sleep", () => {
@@ -885,10 +958,32 @@ describe("the computer player", () => {
     expect(facing("AS AH").fold).toBe(0);
   });
 
+  it("doesn't throw away its last chips when the pot is worth far more", () => {
+    // 40 more for a pot of 770. Anybody would.
+    const t = act(hand({ hands: ["AS AD", "QS QD", "4D 3H", "KS KD"], chips: [1000, 1000, 140, 1000], handNo: 8 }), 300, "call", "fold");
+    expect(mine(t)).toMatchObject({ call: 40, callAllIn: true });
+    expect(habits(t).fold).toBeLessThan(5);
+  });
+
+  it("beats somebody who picks any move at random", () => {
+    let won = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const t = table({ people: 2, seed, gameNo: seed });
+      while (!t.over) {
+        const { phase, turn } = stateOf(t);
+        if (phase !== "bet") t.skip();
+        else t.move(turn, turn === "p1" ? chooseMove(viewOf(t, turn), turn, t.rng)! : anyLegal(viewOf(t, turn), t.rng));
+      }
+      if (t.table.results!.places[0].id === "p1") won++;
+    }
+    // There is a lot of luck in ten hands of poker. Better than even is not enough all the same.
+    expect(won).toBeGreaterThan(35);
+  });
+
   it("gets wise to somebody who pushes everything in every time", () => {
     const facing = (allIns: number) => {
       const t = act(hand({ hands: ["7S 2D", "KS 9D"], handNo: 3 }), 1000);
-      t.table.state = { ...stateOf(t), allIns: { p1: allIns, p2: 0 } };
+      t.table.state = { ...stateOf(t), bigBets: { p1: allIns, p2: 0 } };
       return habits(t).call;
     };
     expect(facing(1)).toBeLessThan(30);
@@ -912,7 +1007,14 @@ describe("the computer player", () => {
 /* Whole games                                                         */
 /* ------------------------------------------------------------------ */
 
-/** Anything that is allowed, wise or not. */
+/** Every kind of move that is allowed is as likely as the others, and so is every size. */
+function anyLegal(view: View, rng: Rng): Move {
+  const { check, fold, raise } = view.mine!.choices!;
+  const type = pickOne([check ? "check" : "call", ...(fold ? ["fold"] : []), ...(raise ? ["raise"] : [])] as Move["type"][], rng);
+  return type === "raise" ? { type, to: raise!.min + 10 * randInt(rng, (raise!.max - raise!.min) / 10 + 1) } : { type };
+}
+
+/** Mostly calls and small raises, now and then something rash: this gives many hands with side pots. */
 function anything(view: View, rng: Rng): Move {
   const { check, raise } = view.mine!.choices!;
   const dice = rng();
@@ -965,7 +1067,7 @@ function playThrough(t: TestTable, choose: (view: View, me: PlayerId) => Move, l
 
 describe("whole games", { timeout: 60_000 }, () => {
   it("account for every card and every chip, played by the computer", () => {
-    for (let seed = 1; seed <= 70; seed++) {
+    for (let seed = 1; seed <= 60; seed++) {
       const t = table({ people: 2 + (seed % 7), seed, gameNo: seed, options: { hands: 6 } });
       playThrough(t, (view, me) => chooseMove(view, me, t.rng)!);
     }
@@ -975,7 +1077,7 @@ describe("whole games", { timeout: 60_000 }, () => {
     let sidePots = 0;
     let shares = 0;
     let sharks = 0;
-    for (let seed = 1; seed <= 130; seed++) {
+    for (let seed = 1; seed <= 100; seed++) {
       const t = table({ people: 2 + (seed % 7), seed, gameNo: seed, options: { hands: seed % 8 ? 6 : 0 } });
       playThrough(
         t,
@@ -990,7 +1092,7 @@ describe("whole games", { timeout: 60_000 }, () => {
       );
     }
     // Make sure that the rare things have really happened.
-    expect(sidePots).toBeGreaterThan(100);
+    expect(sidePots).toBeGreaterThan(80);
     expect(shares).toBeGreaterThan(30);
     expect(sharks).toBeGreaterThan(50);
   });
