@@ -35,6 +35,7 @@ export function Lobby({
   onHowTo,
   onSettings,
   onPlayer,
+  onShelf,
 }: {
   host: string;
   origin: string;
@@ -47,6 +48,7 @@ export function Lobby({
   onHowTo: () => void;
   onSettings: () => void;
   onPlayer: (id: PlayerId) => void;
+  onShelf?: () => void;
 }) {
   const { view, isHost } = useTv();
   const { busy } = actions;
@@ -65,6 +67,11 @@ export function Lobby({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <header className="flex h-12 shrink-0 items-center gap-4">
+        {onShelf && (
+          <button type="button" data-testid="host-shelf" className="btn tv-ctl" onClick={onShelf}>
+            <span aria-hidden>←</span> All games
+          </button>
+        )}
         <Logo className="text-[2.4rem]" />
         <RooLockup className="ml-3 text-[1.35rem]" />
         <span className="ml-auto" />

@@ -1,0 +1,30 @@
+/**
+ * What the whole collection is called.
+ *
+ * The one place for the name: change it here and the home page, the TV, the
+ * phones and the browser tab follow. The web address is separate (Vercel).
+ */
+
+import type { CSSProperties } from "react";
+import { RooMark, RooWord } from "@/components/brand/DataRoo";
+import { cx } from "@/components/ui";
+
+export const BRAND = {
+  /** Browser tab, home screen icon, screen readers. */
+  name: "Data-Roo Games",
+  /** One line under the wordmark on the home page. */
+  tagline: "A shelf of games for the living room. One TV, everyone's phones, nothing to install.",
+  /** For link previews. */
+  description: "Party games, card games and a game show about lying to people you love. One TV, everyone's phones, no app to install.",
+} as const;
+
+/** The name as a sign. 1em tall text; size it with a font-size class. */
+export function Wordmark({ className, style }: { className?: string; style?: CSSProperties }) {
+  return (
+    <span role="img" aria-label={BRAND.name} className={cx("font-display inline-flex items-center gap-[0.32em] leading-none font-extrabold whitespace-nowrap", className)} style={style}>
+      <RooMark className="shrink-0" style={{ height: "1.45em", width: "1.5em" }} />
+      <RooWord className="shrink-0" style={{ height: "0.74em", width: "4.7em" }} />
+      <span aria-hidden>Games</span>
+    </span>
+  );
+}

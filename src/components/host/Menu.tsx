@@ -132,6 +132,7 @@ export function MenuOverlay({
   token,
   origin,
   focusPid,
+  onShelf,
 }: {
   onClose: () => void;
   onHowTo: () => void;
@@ -141,6 +142,7 @@ export function MenuOverlay({
   origin: string;
   /** Player whose row should take focus (the lobby opens the menu from a player chip). */
   focusPid?: PlayerId | null;
+  onShelf?: () => void;
 }) {
   const { view, calm } = useTv();
   const { act, busy } = actions;
@@ -235,6 +237,11 @@ export function MenuOverlay({
                   >
                     Yes, end it
                   </button>
+                  {onShelf && (
+                    <button type="button" data-testid="menu-shelf" className="btn btn-coral tv-mini-btn" onClick={onShelf}>
+                      Yes, and pick another game
+                    </button>
+                  )}
                   <button type="button" className="btn tv-mini-btn" onClick={() => setConfirm(null)}>
                     Keep playing
                   </button>
