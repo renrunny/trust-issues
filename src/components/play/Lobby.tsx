@@ -7,6 +7,7 @@ import { AVATAR_COUNT, MIN_PLAYERS } from "@/game/constants";
 import type { PublicPlayer } from "@/game/types";
 import { Character, memberOf } from "@/components/cast/Character";
 import { Avatar, cx, PlayerTag } from "@/components/ui";
+import { Secrets } from "./Secrets";
 import {
   ChoiceGrid,
   Chose,
@@ -92,6 +93,7 @@ export function Lobby({ room, view, me }: ScreenProps) {
         <strong>Watch the TV.</strong> The host starts the game when everyone is in.
       </p>
 
+      <Secrets room={room} view={view} me={me} />
       <Wardrobe me={me} players={players} busy={s.busy} onPick={(i) => void pick(i)} />
       {s.error && <ErrorNote>{s.error.message}</ErrorNote>}
       <HowtoSwitch room={room} me={me} />

@@ -11,7 +11,7 @@
  * view.test.ts walks whole games and asserts these properties at every step.
  */
 
-import { CHEER_LIMIT, POINTS, PRESENCE_MS, seasonAt } from "./constants";
+import { CHEER_LIMIT, PRESENCE_MS, seasonAt } from "./constants";
 import { darkFrom } from "./detector";
 import { detectorTotals, finishedInput, hotTargets, newTo, stillWaiting } from "./engine";
 import { reportFor, scoreRanks } from "./finale";
@@ -71,7 +71,7 @@ function introFor(s: GameState): IntroView | null {
     newTo: learners,
     ready: (s.ready ?? []).filter((id) => learners.includes(id)),
     final: s.index === s.playlist.length - 1,
-    param: r?.kind === "dilemma" ? r.param : undefined,
+    param: r?.kind === "dilemma" ? r.param : r?.kind === "detector" ? (r.statements[0]?.pts ?? 0) * r.mult : undefined,
     topic: item.kind === "sort" ? item.q.title : undefined,
     run: runAt(s.playlist, s.index),
     ...(r?.twist ? { twist: r.twist } : {}),
@@ -295,8 +295,8 @@ function roundFor(s: GameState, meId: PlayerId | null, awake: (id: PlayerId) => 
         who: st.who,
         text: st.text,
         from: st.from,
-        worth: POINTS.detector * st.weight * r.mult,
-        double: st.weight > 1,
+        worth: st.pts * r.mult,
+        double: st.double,
         dark,
         ...(r.swear !== null ? { swore: r.swear } : {}),
         totals: (shown?.t === "detectorResult" && shown.totals) || detectorTotals(s, { ...r, banked: {} }),

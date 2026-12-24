@@ -9,6 +9,7 @@ import { Character } from "@/components/cast/Character";
 import { Avatar, cx, fmt } from "@/components/ui";
 import { Actor, after, DoomMark, Mini, Name, Names, ordinal, ordinalWord, sizeFor, Stamp, useTv, vars } from "./bits";
 import { BEAT_TIMING, type HostActions } from "./hooks";
+import { BondsBeat, QuoteBeat } from "./Night";
 
 type BeatOf<T extends Beat["t"]> = Extract<Beat, { t: T }>;
 
@@ -328,6 +329,10 @@ export function Finale() {
   if (!beat) return null;
   const seq = view.seq;
   switch (beat.t) {
+    case "quote":
+      return <QuoteBeat key={view.seq} beat={beat} />;
+    case "bonds":
+      return <BondsBeat key={view.seq} beat={beat} />;
     case "award":
       return <AwardBeat key={seq} beat={beat} index={view.beats.filter((b) => b.t === "award").length - 1} />;
     case "prophecyVotes":

@@ -15,6 +15,8 @@ import { isInputStep, stepSeconds } from "@/game/pacing";
 import { roundsOf } from "@/game/settings";
 import type { ClientView, PlayerId } from "@/game/types";
 import { ClockProvider, Fit, makeWho, TvProvider, type TvClock, type TvValue } from "./bits";
+import { Cheers } from "./Cheers";
+import { DetectorRound } from "./Detector";
 import { DilemmaRound } from "./Dilemma";
 import { DoorsRound } from "./Doors";
 import { FaceRound } from "./Face";
@@ -40,6 +42,7 @@ import { Board, Curtain, IntroCard } from "./Intro";
 import { Lobby } from "./Lobby";
 import { MemoRound } from "./Memo";
 import { HowToOverlay, MenuOverlay } from "./Menu";
+import { SealedBeat } from "./Night";
 import { DoomedBeat, HowToBeat, ProphecyVote } from "./Opening";
 import { ReadRound } from "./Read";
 import { Scenery, setFor } from "./Sets";
@@ -63,6 +66,8 @@ function Stage({ view, actions }: { view: ClientView; actions: HostActions }) {
     case "play": {
       const round = view.round;
       if (!round) return null;
+      // The last round of the show ends the same way in every game.
+      if (round.step === "reveal" && round.beats.at(-1)?.t === "sealed") return <SealedBeat key={view.seq} />;
       switch (round.kind) {
         case "fib":
           return <FibRound round={round} />;
@@ -86,6 +91,8 @@ function Stage({ view, actions }: { view: ClientView; actions: HostActions }) {
           return <HideRound round={round} />;
         case "gift":
           return <GiftRound round={round} />;
+        case "detector":
+          return <DetectorRound round={round} />;
       }
     }
     case "finale":
@@ -290,6 +297,7 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
           </div>
 
           {(view.stage === "intro" || view.stage === "board") && <Curtain key={`curtain-${view.seq}`} />}
+          <Cheers />
           {party && <Confetti key={view.seq} />}
           {ident && <Ident calm={calm} onDone={endIdent} />}
           {!room.online && <Reconnecting />}

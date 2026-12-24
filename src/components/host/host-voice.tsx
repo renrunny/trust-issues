@@ -8,7 +8,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Track } from "@/audio/clips";
-import { caption, hurryLine, joinLine, lineFor, welcomeLine, type HostLine } from "@/audio/host";
+import { caption, hurryLine, joinLine, lineFor, waitingLine, welcomeLine, type HostLine } from "@/audio/host";
 import { hush, preloadEffects, setMusic, speak } from "@/client/show-audio";
 import { onSoundReady } from "@/client/sound";
 import { useMusicOn, useVoiceOn } from "@/client/storage";
@@ -50,6 +50,7 @@ export function trackFor(view: ClientView): Track {
       const r = view.round;
       if (!r) return "show";
       if (r.kind === "doors") return r.beats.at(-1)?.t === "scores" ? "show" : "heist";
+      if (r.kind === "detector") return r.beats.at(-1)?.t === "sealed" ? "show" : "tension";
       if (r.step === "reveal") return "show";
       if (r.kind === "sort") return "race";
       if (r.kind === "hot") return "fuse";
@@ -201,6 +202,15 @@ export function HostProvider({
   useEffect(() => {
     if (hurry) onHurry();
   }, [hurry]);
+
+  // Everybody but one is done, and the clock has just been cut short.
+  const waiting = !!view.waitingFor?.length;
+  const onWaiting = useEffectEvent(() => {
+    if (!busy.current) say(waitingLine(view));
+  });
+  useEffect(() => {
+    if (waiting) onWaiting();
+  }, [waiting, view.seq]);
 
   /* ---- music ---- */
 

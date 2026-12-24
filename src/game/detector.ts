@@ -54,7 +54,7 @@ const fill = (q: FibQ, answer: string) => q.prompt.replace(/_{3,}/, answer);
  * last goes last, so the last word belongs to the one who needs it most.
  * Secrets that get used are used up.
  */
-export function drawStatements(s: GameState, participants: readonly PlayerId[], facts: readonly FibQ[], rng: Rng): Statement[] {
+export function drawStatements(s: GameState, participants: readonly PlayerId[], facts: readonly FibQ[], mult: number, rng: Rng): Statement[] {
   const laps = lapsFor(participants.length);
   const seats = shuffle(participants, rng)
     .map((id) => s.players.find((p) => p.id === id))
@@ -62,6 +62,7 @@ export function drawStatements(s: GameState, participants: readonly PlayerId[], 
     .sort((a, b) => b.score - a.score);
   const ages: Ages = s.settings.ages ?? "teens";
   const total = laps * seats.length;
+  const stake = (DETECTOR.stakes[mult] ?? 100) * (laps > 1 ? 1 : DETECTOR.onceOnly);
 
   // About as many truths as lies, but never so exactly that the last ones can be worked out.
   const truths = Math.min(total - 1, Math.max(1, Math.floor(total / 2) + randInt(rng, 3) - 1));
@@ -72,7 +73,7 @@ export function drawStatements(s: GameState, participants: readonly PlayerId[], 
   const usedGames = new Set<string>();
 
   /** The two kinds of thing the show can know about somebody. */
-  const fromTonight = (p: Player, truth: boolean): Omit<Statement, "weight"> | null => {
+  const fromTonight = (p: Player, truth: boolean): Omit<Statement, "pts" | "double"> | null => {
     const mine = claims.filter((c) => c.who === p.id);
     // Not the same sort of thing twice, as long as there is a choice.
     const chosen: Claim | undefined = mine.find((c) => !usedGames.has(c.game)) ?? mine[0];
@@ -81,7 +82,7 @@ export function drawStatements(s: GameState, participants: readonly PlayerId[], 
     usedGames.add(chosen.game);
     return { who: p.id, text: truth ? chosen.yes : chosen.no, truth, from: "tonight", ...(truth ? {} : { really: chosen.yes }) };
   };
-  const fromSecrets = (p: Player, truth: boolean): Omit<Statement, "weight"> | null => {
+  const fromSecrets = (p: Player, truth: boolean): Omit<Statement, "pts" | "double"> | null => {
     for (const told of shuffle(p.secrets ?? [], rng)) {
       const q = secretsFor(ages).find((x) => x.id === told.id);
       p.secrets = p.secrets!.filter((x) => x !== told && x.id !== told.id);
@@ -91,7 +92,7 @@ export function drawStatements(s: GameState, participants: readonly PlayerId[], 
     }
     return null;
   };
-  const fromFacts = (p: Player, truth: boolean): Omit<Statement, "weight"> | null => {
+  const fromFacts = (p: Player, truth: boolean): Omit<Statement, "pts" | "double"> | null => {
     const q = spare.pop();
     return q ? { who: p.id, text: fill(q, truth ? q.truth : pickOne(q.decoys, rng)), truth, from: "fact", factId: q.id, ...(truth ? {} : { really: fill(q, q.truth) }) } : null;
   };
@@ -107,7 +108,8 @@ export function drawStatements(s: GameState, participants: readonly PlayerId[], 
         const st = source(p, truth);
         if (st) {
           // The second time round counts double. With only one time round, the last few do.
-          out.push({ ...st, weight: (laps > 1 ? lap === laps - 1 : i >= seats.length - DETECTOR.darkFor) ? 2 : 1 });
+          const double = laps > 1 ? lap === laps - 1 : i >= seats.length - DETECTOR.darkFor;
+          out.push({ ...st, double, pts: stake * (double ? 2 : 1) });
           break;
         }
       }

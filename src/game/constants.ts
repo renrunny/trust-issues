@@ -89,8 +89,6 @@ export const POINTS = {
   /** Per person who takes your junk, up to giftSoldMax people. */
   giftSold: 150,
   giftSoldMax: 4,
-  /** The Lie Detector: what one call is worth, to you if you're right and to the chair if you're not. */
-  detector: 100,
 } as const;
 
 /**
@@ -166,6 +164,15 @@ export const PITCH_MAX = 60;
 export const DETECTOR = {
   /** Two turns each up to this many players. */
   twiceUpTo: 4,
+  /**
+   * What a call is worth before the multiplier, by multiplier. The longer the
+   * show, the more there is to catch up on, and the more has to be at stake.
+   */
+  stakes: { 2: 50, 3: 80, 4: 150, 5: 200 } as Readonly<Record<number, number>>,
+  /** With one turn each instead of two, every turn matters more. */
+  onceOnly: 1.5,
+  /** The chair takes the full price of a wrong call from this many people. In a bigger room it is shared out. */
+  fullPayFor: 3,
   darkFor: 2,
   /** A statement longer than this can't be read across a room in time. */
   textMax: 170,

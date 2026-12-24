@@ -21,7 +21,6 @@ import {
   MIN_PLAYERS,
   MIN_PLAYERS_FOR_RAT,
   PITCH_MAX,
-  POINTS,
   RECLAIM_MS,
   seasonAt,
   SECRETS_MAX,
@@ -478,7 +477,7 @@ function goToItem(s: GameState, index: number, ctx: Ctx): void {
       ...base,
       kind: "detector",
       step: "call",
-      statements: drawStatements(s, participants, item.facts, ctx.rng),
+      statements: drawStatements(s, participants, item.facts, base.mult, ctx.rng),
       no: 0,
       swear: null,
       calls: {},
@@ -1050,7 +1049,7 @@ function nextStatement(s: GameState, r: DetectorRound, at: number): boolean {
 function resolveStatement(s: GameState, r: DetectorRound): void {
   const present = live(s, r);
   const st = r.statements[r.no];
-  const { right, wrong, earned } = judge({ participants: present, chair: st.who, truth: st.truth, swore: r.swear, calls: r.calls, weight: st.weight });
+  const { right, wrong, earned } = judge({ participants: present, chair: st.who, truth: st.truth, swore: r.swear, calls: r.calls, pts: st.pts });
   for (const [p, pts] of Object.entries(earned)) r.banked[p] = (r.banked[p] ?? 0) + pts;
   for (const p of right) r.hits[p] = (r.hits[p] ?? 0) + 1;
   if (earned[st.who]) r.fooled[st.who] = (r.fooled[st.who] ?? 0) + wrong.length;
@@ -1066,7 +1065,7 @@ function resolveStatement(s: GameState, r: DetectorRound): void {
     swore: r.swear,
     right,
     wrong,
-    worth: POINTS.detector * st.weight * r.mult,
+    worth: st.pts * r.mult,
     ...(r.no < darkFrom(r) ? { totals: detectorTotals(s, r) } : {}),
     over,
   };

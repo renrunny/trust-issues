@@ -330,6 +330,20 @@ function cuesFor(view: ClientView): Array<[Cue, number]> {
       return [[beat.losers.length ? "ouch" : "reveal", 0]];
     case "scores":
       return [["score", 0]];
+    case "detectorResult":
+      return [
+        ["drum", 0],
+        [beat.truth ? "truth" : "lie", T.verdict],
+      ];
+    case "sealed":
+      return [["reveal", 0]];
+    case "quote":
+      return [
+        ["reveal", 0],
+        ["laugh", 2.4],
+      ];
+    case "bonds":
+      return [["reveal", 0]];
     case "doomed":
       return beat.doomed.length
         ? [

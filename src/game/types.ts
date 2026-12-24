@@ -691,8 +691,10 @@ export interface Statement {
   from: "tonight" | "secret" | "fact";
   /** What is true instead, if this isn't. */
   really?: string;
-  /** 1, or 2 when it counts double. */
-  weight: number;
+  /** Counts double. */
+  double: boolean;
+  /** What a call is worth, before the multiplier. */
+  pts: number;
   /** The Fib it was made from, so that it isn't asked again soon. */
   factId?: string;
 }

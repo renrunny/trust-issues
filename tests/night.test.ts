@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { CHEER_LIMIT, DOORS, HOT, LAST_CALL, POINTS, SECRETS_MAX, TIMERS } from "@/game/constants";
+import { CHEER_LIMIT, DETECTOR, DOORS, HOT, LAST_CALL, SECRETS_MAX, TIMERS } from "@/game/constants";
 import { drawStatements, isAnswer, secretsFor, secretText } from "@/game/detector";
 import { momentSeconds } from "@/game/engine";
 import { reportFor, showResult, standings } from "@/game/finale";
@@ -54,7 +54,10 @@ describe("The Lie Detector", () => {
       const scores = chairs.map((id) => sim.score(id));
       expect(scores[0]).toBe(Math.max(...scores));
       expect(scores.at(-1)).toBe(Math.min(...scores));
-      for (const [i, st] of r().statements.entries()) expect(st.weight).toBe(i >= (turns === 2 ? n : n - 2) ? 2 : 1);
+      for (const [i, st] of r().statements.entries()) {
+        const double = i >= (turns === 2 ? n : n - 2);
+        expect(st).toMatchObject({ double, pts: r().statements[0].pts * (double ? 2 : 1) });
+      }
       const truths = r().statements.filter((st) => st.truth).length;
       expect(truths).toBeGreaterThan(0);
       expect(truths).toBeLessThan(chairs.length);
@@ -62,10 +65,13 @@ describe("The Lie Detector", () => {
   });
 
   it("pays for a right call, and pays the chair for every wrong one", () => {
-    const base = { participants: ["a", "b", "c", "d"], chair: "a", truth: false, calls: { b: false, c: true, d: true }, weight: 2 };
-    expect(judge({ ...base, swore: true })).toEqual({ right: ["b"], wrong: ["c", "d"], earned: { b: 2 * POINTS.detector, a: 4 * POINTS.detector } });
+    const base = { participants: ["a", "b", "c", "d"], chair: "a", truth: false, calls: { b: false, c: true, d: true }, pts: 200 };
+    expect(judge({ ...base, swore: true })).toEqual({ right: ["b"], wrong: ["c", "d"], earned: { b: 200, a: 400 } });
+    // The same, in a room with six to fool: a call pays the same, a fool pays half.
+    const crowd = { ...base, participants: ["a", "b", "c", "d", "e", "f", "g"], swore: true };
+    expect(judge(crowd).earned).toEqual({ b: 200, a: 200 });
     // A chair that never swore to anything hasn't fooled anybody.
-    expect(judge({ ...base, swore: null }).earned).toEqual({ b: 2 * POINTS.detector });
+    expect(judge({ ...base, swore: null }).earned).toEqual({ b: 200 });
     // Saying nothing is neither right nor wrong.
     expect(judge({ ...base, swore: true, calls: {} })).toEqual({ right: [], wrong: [], earned: {} });
   });
@@ -95,7 +101,7 @@ describe("The Lie Detector", () => {
     expect(sim.state.stage).toBe("finale");
     const mult = sim.state.playlist.at(-1)!.mult;
     // Everybody called everything right: three statements at single weight, three at double.
-    for (const id of sim.ids()) expect(sim.score(id)).toBe(before[id] + 9 * POINTS.detector * mult);
+    for (const id of sim.ids()) expect(sim.score(id)).toBe(before[id] + 9 * DETECTOR.stakes[mult] * mult);
   });
 
   it("skips the turn of anybody who has gone home", () => {
@@ -128,7 +134,7 @@ describe("The Lie Detector", () => {
     for (let seed = 1; seed <= 40; seed++) {
       const rng = seededRng(seed);
       sim.state.players.forEach((p) => (p.secrets = qs.slice(0, 2).map((q) => ({ id: q.id, value: q.kind === "yesno" ? seed % 2 : 1 }))));
-      const drawn = drawStatements(sim.state, sim.ids(), [], rng);
+      const drawn = drawStatements(sim.state, sim.ids(), [], 4, rng);
       expect(drawn.filter((st) => st.from === "secret").length).toBeGreaterThanOrEqual(4);
       for (const st of drawn) {
         expect(st.text).not.toMatch(/\{|\}/);

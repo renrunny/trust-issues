@@ -7,6 +7,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium, type Page } from "playwright";
+import { secretsFor } from "../src/game/detector";
 import { ALL_STYLES } from "../src/game/pacing";
 import type { ClientView, RoundKind, Settings } from "../src/game/types";
 import { answer, args, Client, hostOf, sessionOf, setupRoom } from "./lib";
@@ -18,6 +19,11 @@ function nameOf(v: ClientView): string {
   const r = v.round;
   const beat = (v.stage === "play" ? r?.beats : v.beats)?.at(-1)?.t;
   if (v.stage === "intro") return `intro-${v.intro?.kind}${v.intro?.sub ? `.${v.intro.sub}` : ""}${v.intro?.first ? "-howto" : ""}`;
+  if (v.stage === "play" && r?.kind === "detector") {
+    const last = r.beats.at(-1);
+    const how = r.dark ? "dark" : r.double ? "double" : "first";
+    return `detector-${r.step}-${r.step === "call" ? how : last?.t === "detectorResult" ? `${how}-${last.truth ? "true" : "lie"}` : last?.t}`;
+  }
   if (v.stage === "play" && r) return `${r.kind}${"sub" in r ? `.${r.sub}` : ""}-${r.step}${r.step === "reveal" ? `-${beat}` : ""}`;
   if (v.stage === "opening" || v.stage === "finale") return `${v.stage}-${beat}`;
   return v.stage;
@@ -64,6 +70,12 @@ async function main() {
   }
   await sleep(2500);
 
+  // Give The Lie Detector something to work with.
+  const { ages } = (await client.view(room.code, hostOf(room))).settings;
+  for (const [i, seat] of room.seats.entries()) {
+    for (const q of secretsFor(ages).slice(i, i + 2)) await client.act(room.code, sessionOf(seat), { type: "secret", id: q.id, value: 1 });
+  }
+
   const seen = new Set<string>();
   const index: string[] = [];
   const shoot = async (name: string) => {
@@ -107,7 +119,6 @@ async function main() {
     }
     if ((await answer(client, room, room.seats)) === 0) await client.act(room.code, host, { type: "skip", seq: v.seq });
   }
-  void sessionOf;
   writeFileSync(`${out}/index.txt`, index.join("\n"));
   await browser.close();
   console.log(`${index.length} moments in ${out}`);

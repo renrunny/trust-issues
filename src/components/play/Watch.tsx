@@ -13,6 +13,7 @@ import type { Beat, ClientView, Delta, PublicPlayer } from "@/game/types";
 import type { Mood } from "@/components/cast/Character";
 import { GameBadge, GAMES } from "@/components/games";
 import { fmt, signed } from "@/components/ui";
+import { ReportCard } from "./Report";
 import { ErrorNote, EyesUp, HowtoSwitch, ordinal, revealedPlace, seatedPlayers, Spinner, Tick, useSender, type ScreenProps } from "./parts";
 
 function Line({ children }: { children: ReactNode }) {
@@ -116,6 +117,11 @@ function beatLine(view: ClientView, me: PublicPlayer, beat: Beat): string | null
     case "giftBest":
       if (beat.from === me.id) return "They believed every word.";
       return beat.takers.includes(me.id) ? "You believed that. You really did." : null;
+    case "detectorResult":
+      if (beat.who === me.id) return beat.swore === null ? "You said nothing. The chair noticed." : beat.wrong.length ? `You fooled ${beat.wrong.length}.` : "Nobody bought it.";
+      return beat.right.includes(me.id) ? "You called it." : beat.wrong.includes(me.id) ? "You believed that face." : null;
+    case "sealed":
+      return "The scores are in the envelope. You'll have to wait like everybody else.";
     case "sortResult":
       return `You got ${beat.right[me.id] ?? 0} right and ${beat.wrong[me.id] ?? 0} wrong.`;
     case "doomed":
@@ -311,6 +317,7 @@ export function Watch({ room, view, me }: ScreenProps) {
       return (
         <EyesUp title="That's the show" player={me} mood={mine?.place === 1 ? "win" : "wave"} crowned={mine?.place === 1}>
           {mine && <FinalPlace place={mine.place} score={mine.score} />}
+          <ReportCard view={view} me={me} />
           <Line>Thanks for playing. The TV can start another game whenever you are ready.</Line>
         </EyesUp>
       );

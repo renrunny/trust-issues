@@ -76,7 +76,7 @@ interface Panel {
 /* The strips                                                          */
 /* ------------------------------------------------------------------ */
 
-/** `param` is the number a Dilemma turns on (see DilemmaRound in game/types.ts). */
+/** `param` is the number a Dilemma turns on (see DilemmaRound in game/types.ts), or what a call is worth in The Lie Detector. */
 const STRIPS: Record<GameKey, (param: number) => [Panel, Panel, Panel]> = {
   fib: () => [
     {
@@ -684,7 +684,7 @@ const STRIPS: Record<GameKey, (param: number) => [Panel, Panel, Panel]> = {
       ),
     },
   ],
-  detector: () => [
+  detector: (worth) => [
     {
       caption: <>Take the chair. The TV says something about you, and your phone tells you if it&apos;s true.</>,
       art: (who) => (
@@ -712,7 +712,7 @@ const STRIPS: Record<GameKey, (param: number) => [Panel, Panel, Panel]> = {
     {
       caption: (
         <>
-          Everyone else calls it. Right: <V n={P.detector} />. Wrong, and the chair gets the <V n={P.detector} /> instead.
+          Everyone else calls it. Right{worth > 0 && <>: <V n={worth} /></>}. Wrong, and the chair gets paid instead.
         </>
       ),
       art: (who) => (

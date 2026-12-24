@@ -7,7 +7,7 @@
  *  - Every value scales with the round multiplier.
  */
 
-import { DOORS, HIDE, HOT, POINTS } from "./constants";
+import { DETECTOR, DOORS, HIDE, HOT, POINTS } from "./constants";
 import type { Deltas, DilemmaKind, FaceOption, FibOption, GiftQ, PlayerId, PlayerStats, SortItem, StatAdds, TwistId } from "./types";
 
 export interface Outcome {
@@ -700,16 +700,20 @@ export function judge(input: {
   truth: boolean;
   swore: boolean | null;
   calls: Readonly<Record<PlayerId, boolean>>;
-  weight: number;
+  /** What a call is worth. */
+  pts: number;
 }): { right: PlayerId[]; wrong: PlayerId[]; earned: Record<PlayerId, number> } {
-  const { participants, chair, truth, swore, calls, weight } = input;
+  const { participants, chair, truth, swore, calls, pts } = input;
   const callers = participants.filter((p) => p !== chair && calls[p] !== undefined);
   const right = callers.filter((p) => calls[p] === truth);
   const wrong = callers.filter((p) => calls[p] !== truth);
-  const each = POINTS.detector * weight;
   const earned: Record<PlayerId, number> = {};
-  for (const p of right) earned[p] = each;
-  if (swore !== null && participants.includes(chair) && wrong.length) earned[chair] = each * wrong.length;
+  for (const p of right) earned[p] = pts;
+  if (swore !== null && participants.includes(chair) && wrong.length) {
+    // In a crowd there are more people to fool, so each of them is worth a little less.
+    const audience = participants.filter((p) => p !== chair).length;
+    earned[chair] = Math.round((pts * wrong.length * Math.min(1, DETECTOR.fullPayFor / audience)) / 10) * 10;
+  }
   return { right, wrong, earned };
 }
 
