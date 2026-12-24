@@ -174,7 +174,8 @@
     font-size: 2.7rem;
     --stamp-tilt: 7deg;
   }
-  /* Unless somebody is standing up there. */
+  /* Unless somebody is standing up there, or wearing a crown. */
+  .poster[data-crowned] .poster-sticker,
   .poster-other[data-up] ~ .poster-sticker {
     top: 0.55rem;
     right: 0.6rem;
