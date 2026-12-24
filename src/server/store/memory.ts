@@ -95,6 +95,11 @@ export class MemoryStore implements RoomStore {
     return entry.hits <= max;
   }
 
+  async rateSpent(bucket: string, max: number): Promise<boolean> {
+    const entry = this.limits.get(bucket);
+    return !!entry && entry.expiresAt >= this.clock() && entry.hits >= max;
+  }
+
   async seen(): Promise<Record<string, number>> {
     return Object.fromEntries(this.played);
   }
@@ -112,6 +117,19 @@ export class MemoryStore implements RoomStore {
   async findHouse(by: { key: string } | { id: string }): Promise<HouseRow | null> {
     if ("id" in by) return this.houses.get(by.id) ?? null;
     return [...this.houses.values()].find((h) => h.key === by.key) ?? null;
+  }
+
+  async changeSecret(houseId: string, secret: string, keepTokenHash: string): Promise<void> {
+    const house = this.houses.get(houseId);
+    if (house) this.houses.set(houseId, { ...house, secret });
+    for (const [hash, s] of this.sessions) if (s.houseId === houseId && hash !== keepTokenHash) this.sessions.delete(hash);
+  }
+
+  async dropHouse(houseId: string): Promise<void> {
+    this.houses.delete(houseId);
+    this.profiles.delete(houseId);
+    this.results.delete(houseId);
+    for (const [hash, s] of this.sessions) if (s.houseId === houseId) this.sessions.delete(hash);
   }
 
   async saveSession(tokenHash: string, session: SessionRow, ttlSeconds: number): Promise<void> {
@@ -141,13 +159,23 @@ export class MemoryStore implements RoomStore {
   }
 
   async removeProfile(houseId: string, profileId: string): Promise<void> {
-    this.profiles.set(houseId, (this.profiles.get(houseId) ?? []).filter((p) => p.id !== profileId));
+    const list = this.profiles.get(houseId) ?? [];
+    const gone = list.find((p) => p.id === profileId);
+    if (!gone) return;
+    this.profiles.set(houseId, list.filter((p) => p !== gone));
+    for (const [hash, s] of this.sessions) if (s.profileId === profileId) this.sessions.delete(hash);
+    for (const r of this.results.get(houseId) ?? []) {
+      const theirs = r.places.filter((p) => p.profileId === profileId);
+      if (theirs.length && r.headline.includes(gone.name)) r.headline = "A game with somebody who has left";
+      for (const p of theirs) Object.assign(p, { profileId: null, name: "Somebody" });
+    }
   }
 
   async saveResult(houseId: string, result: ResultRow): Promise<void> {
     const list = this.results.get(houseId) ?? [];
     if (list.some((r) => r.night === result.night && r.no === result.no)) return;
-    list.push(structuredClone(result));
+    const people = this.profiles.get(houseId) ?? [];
+    list.push({ ...structuredClone(result), places: result.places.map((p) => ({ ...p, profileId: people.some((x) => x.id === p.profileId) ? p.profileId : null })) });
     this.results.set(houseId, list);
   }
 

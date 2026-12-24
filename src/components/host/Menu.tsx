@@ -224,7 +224,7 @@ export function MenuOverlay({
             <section aria-label="End the game" className="mt-auto flex flex-col gap-2">
               {confirm?.kind === "abort" ? (
                 <div className="flex flex-wrap items-center gap-2" role="alert">
-                  <span className="text-[1.15rem] font-bold">End this game and go back to the lobby?</span>
+                  <span className="w-full text-[1.15rem] font-bold">End this game? The points so far are lost.</span>
                   <button
                     type="button"
                     className="btn btn-coral tv-mini-btn"
@@ -235,11 +235,11 @@ export function MenuOverlay({
                       onClose();
                     }}
                   >
-                    Yes, end it
+                    End it
                   </button>
                   {onShelf && (
                     <button type="button" data-testid="menu-shelf" className="btn btn-coral tv-mini-btn" onClick={onShelf}>
-                      Yes, and pick another game
+                      Another game
                     </button>
                   )}
                   <button type="button" className="btn tv-mini-btn" onClick={() => setConfirm(null)}>

@@ -80,6 +80,10 @@ export function codeFrom(raw: string): string {
 
 /** Reads a small JSON body and checks it against a schema. */
 export async function readBody<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
+  // A form on another website can post text, but not JSON, and browsers say where a request came from.
+  // Without this, such a page could sign a TV in to somebody else's house.
+  if (request.headers.get("sec-fetch-site") === "cross-site") throw new ApiError(403, "forbidden", "That has to come from the game itself.");
+  if (!/^application\/json\b/i.test(request.headers.get("content-type") ?? "")) throw new ApiError(415, "invalid", "Send that as JSON.");
   const declared = Number(request.headers.get("content-length") ?? "0");
   if (declared > MAX_BODY_BYTES) throw new ApiError(413, "too_large", "That request is too large.");
   const text = await request.text();

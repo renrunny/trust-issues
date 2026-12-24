@@ -71,6 +71,7 @@ const MISSED_PINGS_LIMIT = 2;
  */
 export const FUSE_ASK_MS = { host: 600, phone: 3000 } as const;
 
+const newTag = () => Math.random().toString(36).slice(2, 12) || "0";
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export function useHub(code: string, session: Session | null): Hub {
@@ -290,14 +291,15 @@ export function useHub(code: string, session: Session | null): Hub {
     [code, accept, refresh],
   );
 
-  const ask = useCallback((action: HubAction) => send({ hub: action }), [send]);
+  // Every request says which scene it was meant for, and carries a tag, so that one that
+  // arrives late or twice does nothing (see hubAsk).
+  const ask = useCallback((action: HubAction) => send({ hub: action, at: screenRef.current?.room.moment, tag: newTag() }), [send]);
 
   const move = useCallback(
     (m: unknown) => {
       const table = screenRef.current?.room.table;
       if (!table) return Promise.resolve<SendResult>({ ok: false, code: "stale", message: "That game is over." });
-      const tag = Math.random().toString(36).slice(2, 12) || "0";
-      return send({ move: m, step: table.step, tag });
+      return send({ move: m, step: table.step, tag: newTag() });
     },
     [send],
   );

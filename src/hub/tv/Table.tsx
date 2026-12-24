@@ -61,7 +61,8 @@ export function TvClock({ table }: { table: TableView }) {
     if (table.seats.some((s) => s.waiting && !s.bot)) cue("tick");
   }, [seconds, paused, table]);
   if (paused) return <span className="pill text-[1.3rem]">Paused</span>;
-  if (seconds === null || fraction === null) return null;
+  // Without anybody to hurry, the clock only paces what is on the table. That is nobody's countdown.
+  if (seconds === null || fraction === null || !table.seats.some((s) => s.waiting)) return null;
   const urgent = seconds <= 5;
   const R = 17;
   const around = 2 * Math.PI * R;

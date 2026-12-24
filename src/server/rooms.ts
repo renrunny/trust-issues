@@ -10,6 +10,7 @@ import { RULES } from "@/games/rules.generated";
 import {
   asRoom,
   buildRoomView,
+  hubAsk,
   hubReduce,
   joinRoom as joinPeople,
   newRoom,
@@ -83,6 +84,26 @@ export async function limit(store: RoomStore, bucket: string, max: number, windo
   if (rateLimitsDisabled()) return;
   const allowed = await store.rateLimit(bucket, max, windowSeconds);
   if (!allowed) throw new ApiError(429, "rate_limited", `Too many ${what}. Give it a minute and try again.`);
+}
+
+/** Wrong room codes one address may try in ten minutes. There are 160,000 codes, and a handful of rooms. */
+const WRONG_CODES = 40;
+
+/**
+ * Someone asked about a room they aren't in. Once an address has used up its
+ * wrong codes, the right one gets the same answer as all the others, so that
+ * codes can't be found by trying. People who are in a room never come here.
+ */
+async function stopGuessing(store: RoomStore, ip: string | undefined): Promise<void> {
+  if (!ip || rateLimitsDisabled()) return;
+  if (await store.rateSpent(`miss:${ipKey(ip)}`, WRONG_CODES)) throw new ApiError(429, "rate_limited", "Too many wrong room codes. Give it ten minutes and try again.");
+}
+
+/** Counts a wrong code. The same one twice counts once: a phone left open on last night's room isn't guessing. */
+async function wrongCode(store: RoomStore, ip: string | undefined, code: string): Promise<void> {
+  if (!ip || rateLimitsDisabled()) return;
+  if (await store.rateLimit(`miss:${ipKey(ip)}:${code}`, 1, 600)) await limit(store, `miss:${ipKey(ip)}`, WRONG_CODES, 600, "wrong room codes");
+  else await stopGuessing(store, ip);
 }
 
 /** The browser tests play the sample game on a production build, so they may ask for drafts. */
@@ -170,10 +191,10 @@ export async function joinRoom(
   for (let attempt = 0; attempt < MAX_SAVE_ATTEMPTS; attempt++) {
     const rec = await load(store, code);
     if (!rec) {
-      // Wrong codes are counted separately, so guessing codes gets shut down quickly.
-      await limit(store, `miss:${ipKey(ip)}`, 20, 600, "wrong room codes");
+      await wrongCode(store, ip, code);
       throw new ApiError(404, "not_found", "No game with that code. Check the TV and try again.");
     }
+    if (attempt === 0) await stopGuessing(store, ip);
     const res = joinPeople(rec.room, { name, tokenHash, ...opts }, await rulesFor(rec.room), { now: rec.now, rng, presence: rec.presence });
     if (!res.ok) throw new ApiError(res.code === "here" ? 409 : 400, res.code, res.message);
     if (await store.cas(code, rec.version, res.room, ROOM_TTL_SECONDS)) {
@@ -199,19 +220,23 @@ export async function getScreen(code: string, who: string | null, token: string 
   const touch = who && token ? { who, tokenHash: hashToken(token) } : undefined;
   const rec = await load(store, code, touch);
   if (!rec) {
-    // Looking up codes that don't exist is counted, the same as failed joins,
-    // so nobody can go fishing for other people's rooms.
-    if (ip) await limit(store, `miss:${ipKey(ip)}`, 20, 600, "wrong room codes");
+    await wrongCode(store, ip, code);
     throw new ApiError(404, "not_found", "This game has ended or the code is wrong.");
   }
-  return screenFor(rec.room, actorFor(rec.room, token), rec);
+  const actor = actorFor(rec.room, token);
+  if (!actor) await stopGuessing(store, ip);
+  return screenFor(rec.room, actor, rec);
 }
 
 /** Whose room this is and who is asking, for routes that hang off a room. Null if the token fits nobody in it. */
-export async function whoIsIn(code: string, token: string | null): Promise<{ actor: HubActor; houseId: string | null; name: string; avatar: number; profileId: string | null } | null> {
-  const rec = await load(getStore(), code);
+export async function whoIsIn(code: string, token: string | null, ip?: string): Promise<{ actor: HubActor; houseId: string | null; name: string; avatar: number; profileId: string | null } | null> {
+  const store = getStore();
+  const rec = await load(store, code);
   const actor = rec && actorFor(rec.room, token);
-  if (!rec || !actor) return null;
+  if (!rec || !actor) {
+    await wrongCode(store, ip, code);
+    return null;
+  }
   const member = actor.kind === "player" ? rec.room.players.find((p) => p.id === actor.id) : undefined;
   return { actor, houseId: rec.room.house?.id ?? null, name: member?.name ?? "", avatar: member?.avatar ?? 0, profileId: member?.profileId ?? null };
 }
@@ -221,9 +246,10 @@ export async function houseOf(code: string, ip: string): Promise<{ house: { id: 
   const store = getStore();
   const rec = await load(store, code);
   if (!rec) {
-    await limit(store, `miss:${ipKey(ip)}`, 20, 600, "wrong room codes");
+    await wrongCode(store, ip, code);
     return null;
   }
+  await stopGuessing(store, ip);
   return { house: rec.room.house ?? null, here: rec.room.players.flatMap((p) => (!p.gone && p.profileId ? [p.profileId] : [])) };
 }
 
@@ -251,13 +277,16 @@ const STATUS: Record<string, number> = { forbidden: 403, stale: 409, not_now: 40
 async function change(
   code: string,
   token: string | null,
+  ip: string | undefined,
   step: (room: Room, actor: HubActor, ctx: HubCtx) => Step | Promise<Step>,
 ): Promise<Changed> {
   const store = getStore();
   for (let attempt = 0; attempt < MAX_SAVE_ATTEMPTS; attempt++) {
     const rec = await load(store, code);
+    const actor = rec && actorFor(rec.room, token);
+    // A token that fits nobody counts as a wrong code, whether or not there is such a room.
+    if (!actor) await wrongCode(store, ip, code);
     if (!rec) throw new ApiError(404, "not_found", "This game has ended or the code is wrong.");
-    const actor = actorFor(rec.room, token);
     if (!actor) throw new ApiError(403, "forbidden", "You're not signed in to this room. Rejoin with the room code.");
 
     const res = await step(rec.room, actor, { now: rec.now, rng, presence: rec.presence });
@@ -266,7 +295,7 @@ async function change(
     if (await store.cas(code, rec.version, res.room, ROOM_TTL_SECONDS)) {
       const version = rec.version + 1;
       await remember(store, res.seen);
-      await keepResults(store, rec.room, res.room);
+      if (res.room.night.at(-1)?.no !== rec.room.night.at(-1)?.no || res.room.house?.id !== rec.room.house?.id) await keepResults(store, res.room);
       return { ...(await screenFor(res.room, actor, { ...rec, version })), changed: true, version };
     }
     await sleep(8 + Math.random() * 25 * (attempt + 1));
@@ -275,10 +304,10 @@ async function change(
 }
 
 /** An action in Trust Issues. */
-export async function act(code: string, token: string | null, action: Action): Promise<Changed> {
+export async function act(code: string, token: string | null, action: Action, ip?: string): Promise<Changed> {
   const library = getLibrary();
   const seen = action.type === "start" ? await playedBefore(getStore()) : undefined;
-  return change(code, token, (room, actor, ctx) => {
+  return change(code, token, ip, (room, actor, ctx) => {
     if (room.stage !== "show" || !room.show) return { ok: false, code: "stale", message: "Trust Issues isn't on right now." };
     const before = room.show;
     const res = reduce(before, actor, action, {
@@ -291,7 +320,7 @@ export async function act(code: string, token: string | null, action: Action): P
     if (!res.ok) return res;
     if (!res.changed) return { ok: true, room, changed: false, seen: [] };
     const next: Room = { ...structuredClone({ ...room, show: null }), show: res.state };
-    readShow(next);
+    readShow(next, before);
     settleShow(next, ctx.now);
     return { ok: true, room: next, changed: true, seen: shownInShow(before, res.state) };
   });
@@ -303,29 +332,31 @@ function named(res: HubResult): Step {
 }
 
 /** Something asked of the hub itself: open a box, start, pause, vote, leave. */
-export async function hubAct(code: string, token: string | null, action: HubAction): Promise<Changed> {
+export async function hubAct(code: string, token: string | null, action: HubAction, ip?: string, sent: { at?: number; tag?: string } = {}): Promise<Changed> {
   if (action.do === "open" && !onShelf(action.game)) throw new ApiError(400, "invalid", "That game isn't on the shelf.");
   const all = action.do === "start" || action.do === "again" ? await playedBefore(getStore()) : null;
-  return change(code, token, async (room, actor, ctx) => {
+  return change(code, token, ip, async (room, actor, ctx) => {
     const seen = all && room.gameId ? seenBy(room.gameId, all) : undefined;
-    return named(hubReduce(room, actor, action, await rulesFor(room), { ...ctx, seen }));
+    return named(hubAsk(room, actor, action, sent, await rulesFor(room), { ...ctx, seen }));
   });
 }
 
 /** One move in the game that is on. */
-export async function moveAct(code: string, token: string | null, sent: { step: string; move: unknown; tag?: string }): Promise<Changed> {
-  return change(code, token, async (room, actor, ctx) => {
+export async function moveAct(code: string, token: string | null, sent: { step: string; move: unknown; tag?: string }, ip?: string): Promise<Changed> {
+  return change(code, token, ip, async (room, actor, ctx) => {
     if (actor.kind !== "player") return { ok: false, code: "forbidden", message: "Only players make moves." };
     return named(playMove(room, actor.id, sent, await rulesFor(room), ctx));
   });
 }
 
 /** The TV signed in (or out) while the room was open. */
-export async function moveHouse(code: string, token: string | null, house: { id: string; name: string } | null): Promise<Changed> {
-  return change(code, token, (room, actor) => {
+export async function moveHouse(code: string, token: string | null, house: { id: string; name: string } | null, ip?: string): Promise<Changed> {
+  return change(code, token, ip, (room, actor) => {
     if (actor.kind !== "host") return { ok: false, code: "forbidden", message: "Do that on the TV." };
     if ((room.house?.id ?? null) === (house?.id ?? null)) return { ok: true, room, changed: false, seen: [] };
     const next = structuredClone(room);
+    // Games played before anybody signed in come along. Another house's don't.
+    if (room.house) next.booked = room.night.at(-1)?.no ?? 0;
     if (house) next.house = house;
     else delete next.house;
     // People belong to the house they were kept in.
@@ -337,7 +368,7 @@ export async function moveHouse(code: string, token: string | null, house: { id:
 /** Ties a seat to somebody in the house, so that their wins count from now on, tonight's earlier ones included. */
 export async function keepMember(code: string, token: string | null, profileId: string): Promise<Changed & { claim: { night: string; name: string } }> {
   let claim = { night: "", name: "" };
-  const res = await change(code, token, (room, actor) => {
+  const res = await change(code, token, undefined, (room, actor) => {
     const next = structuredClone(room);
     const me = actor.kind === "player" ? next.players.find((p) => p.id === actor.id) : undefined;
     if (!me || !room.house) return { ok: false, code: "invalid", message: "There's no house signed in on the TV." };
@@ -350,33 +381,38 @@ export async function keepMember(code: string, token: string | null, profileId: 
 
 const nightKey = (room: Pick<Room, "code" | "createdAt">) => `${room.code}-${room.createdAt}`;
 
-/** Games that ended with this change, for the house's records. */
-async function keepResults(store: RoomStore, before: Room, after: Room): Promise<void> {
-  if (!after.house) return;
-  // A TV that signs in halfway through the night brings the earlier games along.
-  const last = before.house ? (before.night.at(-1)?.no ?? 0) : 0;
-  const fresh: NightEntry[] = after.night.filter((n) => n.no > last && n.places.some((p) => p.crowns > 0));
-  if (!fresh.length) return;
-  try {
-    for (const entry of fresh) {
-      await store.saveResult(after.house.id, {
-        night: nightKey(after),
-        no: entry.no,
-        gameId: entry.gameId,
-        at: entry.at,
-        headline: entry.headline,
-        places: entry.places.map((p) => ({
-          profileId: after.players.find((m) => m.id === p.id)?.profileId ?? null,
-          name: p.name,
-          place: p.place,
-          score: p.score ?? null,
-          crowns: p.crowns,
-        })),
-      });
-    }
-  } catch (err) {
-    console.error("[results] could not write down who won:", err);
-  }
+/**
+ * Writes tonight's games into the house's records: all of them, every time one
+ * ends. The store ignores the ones it has, so a save that failed is made up for.
+ */
+async function keepResults(store: RoomStore, room: Room): Promise<void> {
+  const house = room.house;
+  if (!house) return;
+  const entries: NightEntry[] = room.night.filter((n) => n.no > (room.booked ?? 0) && n.places.some((p) => p.crowns > 0));
+  const save = (entry: NightEntry) =>
+    store.saveResult(house.id, {
+      night: nightKey(room),
+      no: entry.no,
+      gameId: entry.gameId,
+      at: entry.at,
+      headline: entry.headline,
+      places: entry.places.map((p) => ({
+        profileId: room.players.find((m) => m.id === p.id)?.profileId ?? null,
+        name: p.name,
+        place: p.place,
+        score: p.score ?? null,
+        crowns: p.crowns,
+      })),
+    });
+  const saved = await Promise.allSettled(entries.map((entry) => save(entry).catch(() => save(entry))));
+  for (const res of saved) if (res.status === "rejected") console.error("[results] could not write down who won:", res.reason);
+}
+
+/** Makes sure everything up to now is written down, before it is given to somebody. */
+export async function saveNight(code: string): Promise<void> {
+  const store = getStore();
+  const rec = await load(store, code);
+  if (rec) await keepResults(store, rec.room);
 }
 
 export async function cleanup(): Promise<number> {

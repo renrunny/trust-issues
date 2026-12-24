@@ -10,7 +10,8 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { fetchFaces, joinRoom, type Faces, type JoinAsk } from "@/client/api";
 import { enableSound } from "@/client/sound";
 import { lastAvatar, lastName, saveSeat } from "@/client/storage";
-import { NAME_MAX } from "@/game/constants";
+import { MAX_PLAYERS, NAME_MAX } from "@/game/constants";
+import type { ClientView } from "@/game/types";
 import { gameMeta } from "@/games/registry";
 import { RooLockup } from "@/components/brand/DataRoo";
 import { ErrorNote, Spinner } from "@/components/play/parts";
@@ -21,8 +22,13 @@ import { Wordmark } from "../brand";
 export type JoinHow = "joined" | "reclaimed" | "audience";
 
 /** One line about the room, so people know they have the right one before typing. */
-function roomLine(room: RoomView): string {
+function roomLine(room: RoomView, show: ClientView | null): string {
   const n = room.people.length;
+  if (room.stage === "show" && show) {
+    if (show.stage === "finale" || show.stage === "done") return "This game is wrapping up. You can still watch the ending.";
+    if (show.players.filter((p) => p.role === "player").length >= MAX_PLAYERS) return `All ${MAX_PLAYERS} seats are taken. Join anyway to watch from the audience.`;
+    if (show.stage !== "lobby") return "The game is under way. Join now and you play from the next round.";
+  }
   const title = gameMeta(room.gameId)?.title;
   if (room.stage === "table" && !room.table?.results && title) return `${title} is on. Join now and you're in for the next one.`;
   if (n === 0) return "Nobody is in yet. Be the first.";
@@ -33,6 +39,7 @@ export function Join({
   code,
   ns,
   room,
+  show,
   message,
   pending,
   onJoined,
@@ -40,6 +47,7 @@ export function Join({
   code: string;
   ns: string;
   room: RoomView;
+  show: ClientView | null;
   /** Why the form is showing again, for example after the seat was reset. */
   message: string | null;
   /** A seat is stored and being checked with the server. */
@@ -231,7 +239,7 @@ export function Join({
             ))}
           </div>
         )}
-        <p className="text-lg">{roomLine(room)}</p>
+        <p className="text-lg">{roomLine(room, show)}</p>
       </section>
 
       {!showFaces && <p className="text-mute mt-auto text-center text-base">Lost your connection? Join again with the exact same name to get your seat back.</p>}
