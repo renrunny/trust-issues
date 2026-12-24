@@ -17,9 +17,9 @@ type Props = PhoneProps<View, Move>;
 
 export function PhoneGame(props: Props) {
   const { view, me } = props;
+  if (view.phase === "over") return <Scene title="That was the last round" sub="Look up at the TV." {...props} />;
   if (view.walk) return view.walk.who === me.id ? <MyWalk {...props} /> : <TheirWalk {...props} />;
   if (view.call) return <Verdict {...props} />;
-  if (view.phase === "over") return <Scene title="That was the last round" sub="Look up at the TV." {...props} />;
   return <Cards {...props} />;
 }
 
@@ -64,7 +64,7 @@ function Cards({ view, table, me, send, busy }: Props) {
         <Perch avatar={me.avatar} odds={view.seats[me.id].odds} mood={mine.canPlay ? "think" : "idle"} />
       </div>
       {mine.hand.length > 0 && (
-        <div className="mt-auto flex flex-col gap-2">
+        <div className="flex flex-col gap-2">
           <Hand cards={mine.hand} picked={picked} playable={mine.canPlay ? mine.hand : undefined} onTap={tap} size="min(6rem, 25vw)" />
           <Why why={why}>{hint(view, table, mine, picked.length, picked.filter((c) => !mine.real.includes(c)).length)}</Why>
         </div>
@@ -198,7 +198,7 @@ function Verdict(props: Props) {
   }
   if (me.id === loser) {
     return (
-      <Scene {...props} tone="coral" mood="shock" title={me.id === accused ? "Caught!" : "They were real"} sub="Now you have to step on the trapdoor.">
+      <Scene {...props} tone="coral" mood="shock" title={me.id === accused ? "Caught!" : cards.length > 1 ? "They were real" : "It was real"} sub="Now you have to step on the trapdoor.">
         {shown}
       </Scene>
     );
@@ -217,7 +217,7 @@ function TheirWalk(props: Props) {
   const next = view.round < view.rounds ? "New cards are coming." : "That was the last round.";
   if (outcome === "held") return <Scene {...props} title="It holds" sub={`${name} is safe. ${next}`} mood="happy" />;
   if (outcome === "fell") return <Scene {...props} title={`Down goes ${name}!`} sub={next} mood="shock" />;
-  return <Scene {...props} title={`1 in ${odds}`} sub={`That's how likely ${name} is to fall. Look up!`} mood="think" />;
+  return <Scene {...props} title={`${name} is on the trapdoor`} sub={`The chance of falling is 1 in ${odds}. Look up!`} mood="think" />;
 }
 
 /** The whole phone is the trapdoor now, and you are on it. */

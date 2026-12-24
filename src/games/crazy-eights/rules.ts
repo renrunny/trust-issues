@@ -152,9 +152,10 @@ function act(s: State, me: PlayerId, move: Move, table: Table): State | Refusal 
 function playFor(s: State, late: PlayerId, table: Table): void {
   const before = s.news.at(-1)!.n;
   const answer = () => act(s, late, decide(view(s, late), late, table.rng)!, table);
+  // Nobody is there for what comes next either: a card just drawn, and then what that card asks for.
+  const unfinished = () => (s.drawn !== null || s.phase === "choice") && waitingFor(s).join() === late;
   answer();
-  // A card just drawn, or a card that asks for a choice, is a second decision, and nobody is there for that one either.
-  while (playing(s) && (s.drawn || s.phase === "choice") && waitingFor(s).join() === late) answer();
+  for (let i = 0; i < 2 && unfinished(); i++) answer();
   if (playsItself(table, late)) return;
   // Said in the same line as the move, because the TV shows only the newest one large.
   const line = s.news.filter((x) => x.n > before && x.text.startsWith(by(late))).at(-1);

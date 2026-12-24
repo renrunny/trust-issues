@@ -726,6 +726,7 @@
   grid-template-columns: minmax(0, 1fr) 7.6rem;
   gap: 0.8rem;
   align-items: center;
+  margin-block: auto;
 }
 .trap-claim {
   display: flex;
