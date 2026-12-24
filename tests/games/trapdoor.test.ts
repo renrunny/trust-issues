@@ -64,7 +64,7 @@ describe("the pack and the deal", () => {
   });
 
   it("names the rank, gives everybody three seconds to look, and then waits for the starter", () => {
-    const t = sit(4, { gameNo: 3, clock: null });
+    const t = sit(4, { gameNo: 3 });
     expect(see(t, null)).toMatchObject({ phase: "deal", round: 1, rounds: 8, turn: "p3" });
     expect(text(t)[0]).toBe(`Tonight we're collecting ${see(t, null).ranks}.`);
     expect(t.view(null).clock!.total).toBe(3000);
@@ -294,7 +294,7 @@ describe("the trapdoor", () => {
       t.pass();
       const state = JSON.stringify(stateOf(t));
       const rng = seededRng(boards);
-      const info = { ...t.view(null), gameNo: 1, rng, now: 0, seen: {}, markSeen() {}, timer() {} };
+      const info = { ...t.view(null), gameNo: 1, rng, now: 0, seen: {}, markSeen() {}, timer() {}, clock: null };
       let falls = 0;
       for (let i = 0; i < 6000; i++) falls += rules.timeout(JSON.parse(state), info).walk!.fell ? 1 : 0;
       expect(falls / 6000).toBeGreaterThan(1 / boards - 0.025);
@@ -474,7 +474,7 @@ describe("hundreds of games", () => {
     for (const people of [3, 4, 5, 6]) {
       const whole = smallPack(people).sort().join(" ");
       for (let seed = 1; seed <= 75; seed++) {
-        const t = sit(people, { seed, gameNo: seed, clock: null });
+        const t = sit(people, { seed, gameNo: seed });
         while (!t.over) {
           if (t.answer() === 0) t.pass();
           const s = stateOf(t);
@@ -499,7 +499,7 @@ describe("hundreds of games", () => {
     for (const people of [3, 4, 5, 6]) {
       const whole = smallPack(people).sort().join(" ");
       for (let seed = 1; seed <= 25; seed++) {
-        const t = sit(people, { seed, gameNo: seed, clock: null });
+        const t = sit(people, { seed, gameNo: seed });
         const rng = seededRng(seed);
         while (!t.over) {
           const s = stateOf(t);
@@ -538,7 +538,7 @@ describe("hundreds of games", () => {
             const allowed = new Set([...own, ...shown]);
             for (const card of cardsIn(view)) expect(allowed.has(card), `${me ?? "the TV"} can see ${card} at ${t.step}`).toBe(true);
             // Whatever the others hold, this screen looks exactly the same.
-            const twin = rules.view(reshuffled(s, me, seed), me, { ...t.view(me), gameNo: 1, now: t.now });
+            const twin = rules.view(reshuffled(s, me, seed), me, { ...t.view(me), gameNo: 1, now: t.now, clock: null });
             expect(JSON.stringify(twin)).toBe(JSON.stringify(view));
           }
         }

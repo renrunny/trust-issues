@@ -68,12 +68,11 @@ export function counting(box: Box, dice: readonly number[]): boolean[] {
       return has(2, 3, 4, 5, 6) ? ALL : NONE;
     case "fullHouse":
       // Three of one number and two of another, so five the same is not a full house.
-      return dice.every((die) => howMany(die) === 2 || howMany(die) === 3) && new Set(dice).size === 2 ? ALL : NONE;
+      return new Set(dice).size === 2 && dice.every((die) => howMany(die) >= 2) ? ALL : NONE;
     case "fourOfAKind": {
       const face = dice.find((die) => howMany(die) >= 4);
-      const first = dice.indexOf(face ?? 0);
-      // Of five the same only four count.
-      return dice.map((die, i) => die === face && !(howMany(die) === 5 && i === first));
+      // Of five the same only the first four count.
+      return dice.map((die, i) => die === face && dice.slice(0, i).filter((other) => other === face).length < 4);
     }
     default:
       return dice.map((die) => die === NUMBERS[box]);
@@ -95,10 +94,12 @@ export function totalOf(card: Card): number {
   return Object.values(card).reduce((sum, n) => sum + n, 0);
 }
 
-/** "28 for a full house", "a zero in yacht". */
+/** Boxes that need an "a" in front of their name in a sentence. */
+const COUNTABLE: readonly Box[] = ["fullHouse", "littleStraight", "bigStraight", "yacht"];
+
+/** How a line says what went on the card: "28 for a full house", "12 for fours", "a zero in yacht". */
 export function entryWords(box: Box, score: number): string {
   const name = BOX_NAMES[box].toLowerCase();
   if (score === 0) return `a zero in ${name}`;
-  const plain = box === "choice" || NUMBERS[box] !== undefined;
-  return `${score} for ${plain ? name : `a ${name}`}`;
+  return `${score} for ${COUNTABLE.includes(box) ? "a " : ""}${name}`;
 }

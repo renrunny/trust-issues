@@ -251,6 +251,8 @@ export default defineRules<State, Move, View>({
   // Nobody is kept waiting for a tile that plays itself.
   waiting: (s) => ((s.phase === "play" || s.phase === "draw") && !game.isForced(s) ? [s.turn] : []),
 
+  scores: (s) => s.scores,
+
   results,
 
   bot: (view, me) => chooseMove(view, me),

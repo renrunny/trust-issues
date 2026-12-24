@@ -153,7 +153,7 @@ describe("the deal", () => {
   });
 
   it("starts to the left of the dealer, and the deal moves on", () => {
-    const t = new TestTable(meta, rules, { people: 3, bots: 0, gameNo: 2, clock: null });
+    const t = new TestTable(meta, rules, { people: 3, bots: 0, gameNo: 2 });
     expect(stateOf(t)).toMatchObject({ phase: "deal", dealer: "p2", turn: "p3" });
     expect(rules.waiting(stateOf(t))).toEqual([]);
     t.pass();

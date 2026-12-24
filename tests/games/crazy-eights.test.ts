@@ -90,7 +90,7 @@ describe("dealing", () => {
   });
 
   it("starts to the left of the dealer, and the deal goes round", () => {
-    const t = sit(3, { gameNo: 2, clock: null });
+    const t = sit(3, { gameNo: 2 });
     const dealers: string[] = [];
     const starts: string[] = [];
     let round = 0;

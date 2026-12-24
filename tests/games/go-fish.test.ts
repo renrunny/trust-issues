@@ -11,7 +11,7 @@ it("measures", () => {
     const phases: Record<string, number> = {};
     const mins: number[] = [];
     for (let seed = 1; seed <= N; seed++) {
-      const t = new TestTable(meta, rules, { people, bots: 0, seed, gameNo: seed, clock: null });
+      const t = new TestTable(meta, rules, { people, bots: 0, seed, gameNo: seed });
       let h = 0; let p = 0;
       while (!t.over) {
         const s = t.table.state as State;
@@ -35,7 +35,7 @@ it("measures", () => {
   for (const people of [2, 3, 4]) {
     let wins = 0; let books = 0; const N = 1000;
     for (let seed = 1; seed <= N; seed++) {
-      const t = new TestTable(meta, rules, { people, bots: 0, seed, gameNo: seed, clock: null });
+      const t = new TestTable(meta, rules, { people, bots: 0, seed, gameNo: seed });
       while (!t.over) {
         const s = t.table.state as State;
         const id = rules.waiting(s)[0];

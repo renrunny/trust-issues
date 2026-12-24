@@ -119,7 +119,7 @@ describe("dealing", () => {
       if (t.answer() === 0) t.pass();
     }
     expect(dealers).toEqual(["p1", "p2", "p3", "p4", "p1", "p2", "p3"]);
-    expect(viewOf(table({ gameNo: 2, clock: null })).dealer).toBe("p2");
+    expect(viewOf(table({ gameNo: 2 })).dealer).toBe("p2");
   });
 });
 
