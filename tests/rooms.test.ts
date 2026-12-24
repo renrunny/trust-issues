@@ -1,10 +1,20 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { PRESENCE_MS, RECLAIM_MS, ROOM_TTL_SECONDS } from "@/game/constants";
 import type { ClientView } from "@/game/types";
-import { act, ApiError, cleanup, createRoom, getView, joinRoom } from "@/server/rooms";
+import type { Action } from "@/game/types";
+import * as service from "@/server/rooms";
+import { ApiError, cleanup, joinRoom } from "@/server/rooms";
 import { MemoryStore } from "@/server/store/memory";
 import { hostMove, makePick, playerMove } from "./bot";
 import { seededRng } from "@/game/rng";
+
+/* Trust Issues through the hub: rooms that open straight into its lobby, looked at through its own view. */
+const createRoom = (ip: string) => service.createRoom(ip, { game: "trust-issues" });
+const getView = async (...args: Parameters<typeof service.getScreen>): Promise<ClientView> => (await service.getScreen(...args)).view!;
+const act = async (code: string, token: string | null, action: Action) => {
+  const res = await service.act(code, token, action);
+  return { ...res, view: res.view! };
+};
 
 /** Swaps in a fresh in-memory store with a controllable clock. */
 function useStore(latencyMs = 0) {

@@ -43,6 +43,8 @@ export interface TableState {
   /** Tag of the last move from each player, so that a network retry isn't played twice. */
   last: Record<PlayerId, string>;
   results: Results | null;
+  /** The hub has written the results down. */
+  logged?: true;
 }
 
 export interface Person {

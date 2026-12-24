@@ -86,11 +86,16 @@ write("client.generated.tsx", [
   ...ids.map((id) => `  ${JSON.stringify(id)}: ${name(id)}Tile,`),
   "};",
   "",
-  "export const SCREENS: Record<string, { Tv: ComponentType<TvProps<any>>; Phone: ComponentType<PhoneProps<any, any>> }> = {",
-  ...played.map(
-    (id) =>
-      `  ${JSON.stringify(id)}: { Tv: dynamic(() => import("./${id}/client").then((m) => m.default.Tv)), Phone: dynamic(() => import("./${id}/client").then((m) => m.default.Phone)) },`,
-  ),
+  "type Screens = { Tv: ComponentType<TvProps<any>>; Phone: ComponentType<PhoneProps<any, any>>; Backdrop: ComponentType<TvProps<any>> };",
+  "const Nothing = () => null;",
+  "",
+  "export const SCREENS: Record<string, Screens> = {",
+  ...played.flatMap((id) => [
+    `  ${JSON.stringify(id)}: {`,
+    ...["Tv", "Phone"].map((part) => `    ${part}: dynamic(() => import("./${id}/client").then((m) => m.default.${part})),`),
+    `    Backdrop: dynamic(() => import("./${id}/client").then((m) => (m.default as { Backdrop?: ComponentType<TvProps<any>> }).Backdrop ?? Nothing)),`,
+    "  },",
+  ]),
   "};",
 ]);
 
