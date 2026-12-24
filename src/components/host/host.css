@@ -516,27 +516,6 @@
   scrollbar-color: #ffffff40 transparent;
 }
 
-/* ---- One More Door ---- */
-
-/* The marker rattles up and down the bar until the roll lands. */
-@keyframes door-needle {
-  0% { left: 3%; }
-  100% { left: 97%; }
-}
-.door-needle {
-  animation: door-needle 0.34s ease-in-out infinite alternate;
-}
-
-/* Out of the door and away. */
-@keyframes door-dash {
-  0% { opacity: 0; transform: translateX(-9rem) rotate(9deg); }
-  60% { opacity: 1; transform: translateX(1rem) rotate(4deg); }
-  100% { opacity: 1; transform: none; }
-}
-.door-dash {
-  animation: door-dash 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both;
-}
-
 /* ---- Polly's captions ---- */
 
 .tv-bubble {

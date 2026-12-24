@@ -1,79 +1,236 @@
 "use client";
 
 /**
- * One More Door: a heist down a corridor of five doors. Everyone inside picks
- * run or stay in secret, then the whole room finds out together.
+ * One More Door: a heist down a corridor of five doors, seen from the side.
+ * The way out is on the left, the next door on the right, and the crew stands
+ * in between. On top of the door sleeps the alarm: the bigger the risk, the
+ * worse it sleeps.
+ *
+ * The whole game is one scene that stays up from the first door to the last.
+ * Choosing and finding out only move people about in it, so the room sees who
+ * dashes off and who is still standing there.
  */
 
 import { DOORS } from "@/game/constants";
 import { doorRisk } from "@/game/scoring";
+import { doorLoot, doorStart } from "@/game/twists";
 import type { Beat, DoorsView, PlayerId, RoundView } from "@/game/types";
-import { INK } from "@/components/cast/members";
+import { Character, type Mood } from "@/components/cast/Character";
+import { AlarmArt, BagArt, CoinArt, sleepFor, VaultHoard, VaultLeaf, type AlarmSleep } from "@/components/props";
 import { cx, fmt } from "@/components/ui";
-import { Actor, after, Mini, Names, PhoneCue, plural, Stamp, TimedHead, useLater, useTv, vars } from "./bits";
+import { Clock, Name, Names, PhoneCue, sizeFor, Stamp, useCountUp, useTv, vars } from "./bits";
 import { BEAT_TIMING } from "./hooks";
-import { castSize } from "./Memo";
 import { Scores } from "./Scores";
+import { Behind, InFront, useCues } from "./stage";
+import "./doors.css";
 
 type DoorsRoundView = RoundView & DoorsView;
-type BeatOf<T extends Beat["t"]> = Extract<Beat, { t: T }>;
+type Turn = Extract<Beat, { t: "doorsTurn" }>;
 
-/** The points in a bag, as they will count on the leaderboard. */
-function Loot({ value, className }: { value: number; className?: string }) {
-  return <span className={cx("font-display tabular leading-none font-extrabold", className)}>{fmt(value)}</span>;
+const COUNT = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const LAST = DOORS.loot.length - 1;
+
+/** What everybody still inside is carrying when they reach this door. */
+function carried(round: DoorsRoundView, door: number): number {
+  let bag = doorStart(round.twist);
+  for (let i = 0; i < door; i++) bag += doorLoot(i, round.twist);
+  return bag;
+}
+
+/* ------------------------------------------------------------------ */
+/* Who stands where                                                    */
+/* ------------------------------------------------------------------ */
+
+/** Where someone's feet are and how big they are, in rem. The scene is 76 wide and the door has the last 25. */
+interface Spot {
+  x: number;
+  y: number;
+  size: number;
+  /** Width there is for a name. */
+  room: number;
+}
+
+const BIGGEST = 12.4;
+/** Where the crew's part of the corridor ends. */
+const DOOR_FROM = 51;
+
+/** Spreads a crowd over a piece of floor, in rows if it is a big one. The front row fills first. */
+function spread(ids: readonly PlayerId[], from: number, to: number, biggest: number, perRow: number, widest = biggest * 1.3): Map<PlayerId, Spot> {
+  const spots = new Map<PlayerId, Spot>();
+  const rows = Math.max(1, Math.ceil(ids.length / perRow));
+  const cols = Math.max(1, Math.ceil(ids.length / rows));
+  const pitch = Math.min(widest, (to - from) / cols);
+  const size = Math.min(biggest, pitch * 1.08, rows > 1 ? 18 / rows / 1.27 - 1 : biggest);
+  ids.forEach((id, i) => {
+    const row = Math.floor(i / cols);
+    const here = Math.min(cols, ids.length - row * cols);
+    spots.set(id, { x: (from + to) / 2 + ((i % cols) - (here - 1) / 2) * pitch, y: row * (size * 1.18 + 2), size, room: pitch * 0.96 });
+  });
+  return spots;
+}
+
+/** Too many for the pavement: they stand close together, like on a team photo. */
+function huddle(ids: readonly PlayerId[], from: number, to: number): Map<PlayerId, Spot> {
+  const spots = new Map<PlayerId, Spot>();
+  const cols = Math.ceil(ids.length / 2);
+  const pitch = Math.min(4.4, (to - from - 3) / (cols - 0.5));
+  const start = (from + to - (cols - 0.5) * pitch) / 2;
+  ids.forEach((id, i) => {
+    const back = i >= cols;
+    spots.set(id, { x: start + ((i % cols) + (back ? 0.5 : 0)) * pitch, y: back ? 3.4 : 0, size: 5.4, room: 0 });
+  });
+  return spots;
+}
+
+/** How wide the way out stands open: a glimpse of the street until somebody uses it, most of the screen once everybody has. */
+function streetFor(out: number, inside: number): number {
+  if (inside === 0) return DOOR_FROM;
+  if (out === 0) return 7;
+  // What the ones who are still in can spare.
+  const spare = DOOR_FROM - Math.min(5, inside) * 10;
+  return Math.max(Math.min(11, 7 + out * 4), Math.min(out * 8.8 + 1, spare, 32));
+}
+
+/** As big as the space under somebody's feet allows, and never too small for the couch. */
+function nameSize(length: number, room: number, size: number): string {
+  return `${Math.max(1.5, Math.min(1.4 + size * 0.055, room / (length * 0.6))).toFixed(2)}rem`;
+}
+
+/* ------------------------------------------------------------------ */
+/* The crew                                                            */
+/* ------------------------------------------------------------------ */
+
+type Loot = { from: number; to: number } | "none" | "lost";
+
+/** The number on a sack. It runs up when more goes in. */
+function Printed({ from, to }: { from: number; to: number }) {
+  const { calm } = useTv();
+  return <>{fmt(useCountUp(from, to, { calm, delay: 450, duration: 650 }))}</>;
+}
+
+function Sack({ loot, most, size, room }: { loot: Exclude<Loot, "none">; most: number; size: number; room: number }) {
+  if (loot === "lost") {
+    return (
+      <span className="vault-sack" style={{ fontSize: `${size * 0.6}rem`, left: `${size * 0.12}rem` }}>
+        <BagArt empty className="vault-spill" />
+      </span>
+    );
+  }
+  const text = fmt(loot.to);
+  // How wide the number is, in ems of the display face.
+  const letters = [...text].reduce((sum, c) => sum + (c === "," ? 0.3 : 0.68), 0);
+  // Never so fat that the next one along stands in front of the number.
+  const width = Math.min(Math.max(size * (0.44 + 0.26 * Math.min(1, loot.to / most)), letters * 1.9), Math.max(room - size * 0.37, size * 0.5));
+  const print = Math.min(2.7, (width * 0.78) / letters);
+  const grew = loot.to > loot.from;
+  return (
+    <span className="vault-sack" style={{ fontSize: `${width}rem`, left: `${size * 0.1}rem` }}>
+      <span key={loot.to} className={cx("block", grew && "vault-fill")}>
+        <BagArt />
+        {print >= 1.45 && (
+          <span className="vault-print" style={{ fontSize: `${print}rem` }}>
+            <Printed from={loot.from} to={loot.to} />
+          </span>
+        )}
+      </span>
+    </span>
+  );
+}
+
+function Thief({
+  id,
+  at,
+  loot,
+  most,
+  mood,
+  tick,
+  running,
+  late = 0,
+  dim,
+}: {
+  id: PlayerId;
+  at: Spot;
+  loot: Loot;
+  /** As full as a sack gets. */
+  most: number;
+  mood: Mood;
+  /** Has chosen. */
+  tick?: boolean;
+  running?: boolean;
+  /** Seconds before they set off. */
+  late?: number;
+  dim?: boolean;
+}) {
+  const { who } = useTv();
+  const p = who(id);
+  const delay = { transitionDelay: `${late}s` };
+  return (
+    <li className="vault-thief" style={{ transform: `translate(${at.x}rem, ${-at.y}rem)`, zIndex: 9 - Math.round(at.y / 3), ...delay }}>
+      <span className={cx("vault-body", dim && "is-dim")} style={{ transform: `scale(${at.size / BIGGEST})`, ...delay }}>
+        <span className={cx("block", running && "vault-run")} style={{ animationDelay: `${late}s` }}>
+          <Character index={p.avatar} mood={p.connected || mood !== "think" ? mood : "asleep"} style={{ fontSize: `${BIGGEST}rem` }} />
+        </span>
+      </span>
+      {loot !== "none" && at.room > 0 && <Sack loot={loot} most={most} size={at.size} room={at.room} />}
+      {tick && (
+        <span className="vault-tick animate-pop" style={{ bottom: `${at.size * 0.68}rem`, left: `${at.size * 0.27}rem` }}>
+          <span aria-hidden>✓</span>
+          <span className="sr-only">has chosen</span>
+        </span>
+      )}
+      <span className={at.room ? "vault-name" : "sr-only"} style={at.room ? { width: `${at.room}rem`, fontSize: nameSize(p.name.length, at.room, at.size) } : undefined}>
+        <span className="truncate">{p.name}</span>
+      </span>
+    </li>
+  );
 }
 
 /* ------------------------------------------------------------------ */
 /* The corridor                                                        */
 /* ------------------------------------------------------------------ */
 
-type DoorState = "cleared" | "now" | "ahead" | "alarm";
-
-const SLAB: Record<DoorState, string> = { cleared: "#1fbf8f", now: "#ffcc3d", ahead: "#4a3d8f", alarm: "#ff5470" };
-
-function DoorArt({ state }: { state: DoorState }) {
-  const line = { stroke: INK, strokeWidth: 5, strokeLinejoin: "round", strokeLinecap: "round" } as const;
+/** Outside: a street at night, seen through the way out. Its right edge is the way out; the rest is always there, behind the wall. */
+function Street({ width, tall }: { width: number; tall: boolean }) {
   return (
-    <svg viewBox="0 0 100 132" aria-hidden className="h-full w-auto overflow-visible">
-      <path d="M8 128V16c0-7 4-11 11-11h62c7 0 11 4 11 11v112z" fill="#2a2058" {...line} />
-      {state === "cleared" ? (
-        <>
-          <path d="M18 126V18h64v108z" fill="#120d2b" />
-          <path d="M18 18l27 12v104l-27-8z" fill={SLAB.cleared} {...line} />
-          <circle cx="37" cy="80" r="4" fill={INK} />
-        </>
-      ) : (
-        <>
-          <path d="M18 126V18h64v108z" fill={SLAB[state]} {...line} />
-          <path d="M29 30h42v32H29zM29 74h42v40H29z" fill="#000" fillOpacity=".14" />
-          <circle cx="72" cy="70" r="5.5" fill={state === "ahead" ? "#9d8cff" : "#fff8ec"} {...line} strokeWidth={4} />
-        </>
-      )}
-    </svg>
+    <div className="vault-street" data-tall={tall || undefined} style={{ transform: `translateX(${width + 2}rem)` }}>
+      <svg viewBox="0 0 960 304" aria-hidden className="vault-night" preserveAspectRatio="xMaxYMax slice">
+        <path d="M0 0h960v304H0z" fill="#1b2b63" />
+        <circle cx="700" cy="66" r="25" fill="#fff3d6" />
+        <path d="M0 304V150h60v-40h70v60h60V80h80v90h50v-50h90v70h60V96h70v80h70v-46h80v60h60V110h70v80h60v-30h80v144z" fill="#111d49" />
+        <path d="M220 104h12v14h-12zM244 104h12v14h-12zM220 132h12v14h-12zM556 120h12v14h-12zM580 146h12v14h-12zM830 134h12v14h-12zM806 160h12v14h-12zM96 134h12v14H96z" fill="#ffcc3d" opacity=".75" />
+        <path d="M0 268h960v40H0z" fill="#2c3f7f" />
+      </svg>
+      <span className="vault-jamb" />
+      <span className="vault-exit">Exit</span>
+    </div>
   );
 }
 
-function Corridor({ door, alarm, cleared }: { door: number; alarm?: boolean; cleared?: boolean }) {
-  const { view } = useTv();
-  const mult = view.round?.mult ?? 1;
+function VaultDoor({ door, loot, pose, lit }: { door: number; loot: number; pose: "shut" | "ajar" | "open"; lit: "gold" | "red" }) {
   return (
-    <ol className="flex items-end justify-center gap-5" aria-label="The corridor">
-      {DOORS.loot.map((loot, i) => {
-        const state: DoorState = i < door || (i === door && cleared) ? "cleared" : i > door ? "ahead" : alarm ? "alarm" : "now";
-        const current = i === door;
+    <div className="vault-door">
+      <div className="vault-frame">
+        <VaultHoard door={door} className="vault-hoard" style={vars({ "--hoard": lit === "red" ? "#5b0c24" : "#8a5a08" })} />
+        <div className="vault-leaf" data-pose={pose}>
+          <VaultLeaf door={door} />
+          <p className="vault-plaque">
+            +{fmt(loot)} <small>each</small>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** All five at a glance: what is behind each, and how far they've got. */
+function Plan({ round, door, cleared }: { round: DoorsRoundView; door: number; cleared: boolean }) {
+  return (
+    <ol className="vault-plan" aria-label={`Door ${door + 1} of ${DOORS.loot.length}`}>
+      {DOORS.loot.map((_, i) => {
+        const state = i < door || (i === door && cleared) ? "done" : i === door ? "now" : "ahead";
         return (
-          <li
-            key={i}
-            className="animate-pop stagger flex flex-col items-center gap-1"
-            style={vars({ "--i": i, "--step": "60ms" })}
-            aria-current={current ? "step" : undefined}
-          >
-            <span className={cx("block", current && state === "alarm" && "animate-shake")} style={{ height: current ? "10rem" : "6.6rem", transition: "height 0.4s" }}>
-              <DoorArt state={state} />
-            </span>
-            <span className={cx(current ? "text-gold text-[2.2rem]" : state === "cleared" ? "text-mint text-[1.4rem]" : "text-mute text-[1.4rem]")}>
-              <Loot value={loot * mult} />
-            </span>
+          <li key={i} data-state={state} aria-current={i === door ? "step" : undefined} style={{ borderWidth: `${0.14 + i * 0.05}rem` }}>
+            {state === "done" ? <span aria-label="cleared">✓</span> : fmt(doorLoot(i, round.twist) * round.mult)}
           </li>
         );
       })}
@@ -81,237 +238,348 @@ function Corridor({ door, alarm, cleared }: { door: number; alarm?: boolean; cle
   );
 }
 
+/** Loot on its way from the door to everybody's bag. */
+function Pour({ to }: { to: Spot[] }) {
+  const { calm } = useTv();
+  if (calm || !to.length) return null;
+  return (
+    <span aria-hidden>
+      {Array.from({ length: 18 }, (_, i) => {
+        const at = to[i % to.length];
+        return (
+          <span
+            key={i}
+            className="vault-coin"
+            style={{ animationDelay: `${(i * 0.045).toFixed(2)}s`, ...vars({ "--dx": `${(at.x + at.size * 0.4 - 61 + ((i * 37) % 5) - 2).toFixed(1)}rem`, "--dy": `${(6 - at.y - ((i * 13) % 3)).toFixed(1)}rem`, "--up": `${-7 - ((i * 29) % 7)}rem` }) }}
+          >
+            <CoinArt className="vault-coin-fall" style={{ fontSize: `${2 + ((i * 17) % 3) * 0.4}rem`, animationDelay: `${(i * 0.045).toFixed(2)}s` }} />
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
 /* ------------------------------------------------------------------ */
-/* Choosing                                                            */
+/* The scene                                                           */
 /* ------------------------------------------------------------------ */
 
-function Choose({ round }: { round: DoorsRoundView }) {
-  const { mult, door, inside, bags, crew } = round;
+const OUTSIDE: Mood[] = ["point", "happy", "sly", "wave"];
+
+function Heist({ round, turn }: { round: DoorsRoundView; turn: Turn | null }) {
+  const { view } = useTv();
+  const { mult, crew, twist, participants } = round;
+  const door = turn?.door ?? round.door;
+  // Set off, hold your breath, find out.
+  const cue = useCues(view.seq, turn ? [BEAT_TIMING.doorRoll, BEAT_TIMING.doorResult] : []);
+  const here = (ids: readonly PlayerId[]) => participants.filter((id) => ids.includes(id));
+
+  const ran = turn ? here(turn.ran) : [];
+  const froze = turn ? here(turn.froze) : [];
+  const inside = here(turn ? turn.stayed : round.inside);
+  const left = [...ran, ...froze];
+  const out = participants.filter((id) => !inside.includes(id));
+
+  const empty = inside.length === 0;
+  const alone = inside.length === 1;
+  const landed = turn !== null && !empty && cue >= 2;
+  const breath = turn !== null && !empty && cue === 1;
+  const alarm = landed && turn.alarm;
+  const clear = landed && !turn.alarm;
+  const last = door === LAST;
+  const won = clear && last;
+
+  const loot = doorLoot(door, twist) * mult;
+  const bag = carried(round, door) * mult;
+  const most = carried(round, DOORS.loot.length) * mult;
+  const risk = turn ? turn.risk : doorRisk(door, inside.length, crew, twist);
+  const alone_ = doorRisk(door, 1, crew, twist);
+  const sleep: AlarmSleep = alarm ? "awake" : breath ? "peeking" : clear || empty ? "deep" : sleepFor(risk);
+
+  const street = streetFor(out.length, inside.length);
+  const outside = empty ? spread(out, 2, DOOR_FROM - 2, 11, 5) : out.length * 5.6 > street ? huddle(out, -1, street) : spread(out, 0, street - 0.4, 7.4, 5, 9);
+  const crewAt = spread(inside, street + 2, DOOR_FROM + (turn ? 2 : 0), BIGGEST, 5);
   const done = new Set(round.done);
-  const worst = doorRisk(door, inside.length, crew);
-  const best = doorRisk(door, 1, crew);
-  const out = round.participants.filter((id) => !inside.includes(id) && bags[id] > 0);
-  const size = castSize(inside.length, 7.5);
-  return (
-    <div className="flex flex-1 flex-col gap-3">
-      <TimedHead>
-        <p className="tv-eyebrow">
-          Door {door + 1} of {DOORS.loot.length}
-        </p>
-        <h1 className="font-display animate-drop mt-1 text-[4.6rem] font-extrabold">{door === 0 ? "One more door?" : "One more door…?"}</h1>
-        <p className="mt-2 text-[1.8rem] leading-snug font-bold">
-          {inside.length > 1 ? (
-            <>
-              If you all go in: <strong className="text-coral">{worst}% chance of the alarm.</strong>{" "}
-              <span className="text-mute">Alone, only {best}%.</span>
-            </>
-          ) : (
-            <>
-              All alone in there. <strong className="text-coral">{best}% chance of the alarm.</strong>
-            </>
-          )}
-        </p>
-      </TimedHead>
-      <Corridor door={door} />
-      <div className="my-auto flex items-end gap-8">
-        <ul className="flex flex-1 items-end justify-center" aria-label="Still inside">
-          {inside.map((id, i) => (
-            <li key={id} className="animate-pop stagger min-w-0" style={vars({ "--i": i })}>
-              <Actor
-                id={id}
-                size={size}
-                mood={done.has(id) ? "sly" : "think"}
-                note={
-                  <span className="text-gold text-[1.5rem]">
-                    <Loot value={(bags[id] ?? 0) * mult} />
-                  </span>
-                }
-              />
-            </li>
-          ))}
-        </ul>
-        {out.length > 0 && (
-          <div className="card flex shrink-0 flex-col items-center gap-2 px-5 py-3" style={{ borderColor: "var(--color-mint)" }}>
-            <p className="tv-eyebrow" style={{ color: "var(--color-mint)" }}>
-              Got away
-            </p>
-            <ul className="flex max-w-[18rem] flex-wrap justify-center gap-x-3 gap-y-1">
-              {out.map((id) => (
-                <li key={id} className="flex flex-col items-center">
-                  <Mini id={id} size={1.5} mood="happy" />
-                  <span className="text-mint text-[1.25rem]">
-                    <Loot value={bags[id] * mult} />
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-      <div className="flex items-center gap-5">
-        <PhoneCue size={1.9}>Stay or run? Choose in secret.</PhoneCue>
-        <p className="text-mute text-[1.4rem] font-bold">If the alarm goes off, everyone still inside loses the lot.</p>
-      </div>
-    </div>
-  );
-}
 
-/* ------------------------------------------------------------------ */
-/* What happened                                                       */
-/* ------------------------------------------------------------------ */
-
-/** The chance of an alarm as a bar, with a marker that dithers before it lands. */
-function RiskBar({ risk, alarm, landed }: { risk: number; alarm: boolean; landed: boolean }) {
-  // Lands clearly inside the zone it belongs to, whichever side that is.
-  const at = alarm ? risk / 2 : risk + (100 - risk) / 2;
-  return (
-    <div className="flex w-full max-w-[52rem] flex-col gap-2" role="img" aria-label={`${risk}% chance of the alarm`}>
-      <div className="relative h-[2.6rem] overflow-hidden rounded-full border-[0.25rem] border-ink bg-mint">
-        <div className="bg-coral h-full" style={{ width: `${risk}%` }} />
-        <span
-          className={cx("absolute top-[-0.25rem] bottom-[-0.25rem] w-[0.8rem] -translate-x-1/2 rounded-full border-[0.2rem] border-ink bg-paper", !landed && "door-needle")}
-          style={{ left: `${at}%`, transition: "left 0.2s" }}
-        />
-      </div>
-      <p className="flex justify-between text-[1.35rem] font-extrabold">
-        <span className="text-coral">Alarm {risk}%</span>
-        <span className="text-mint">Safe {100 - risk}%</span>
-      </p>
-    </div>
-  );
-}
-
-function TurnBeat({ round, beat }: { round: DoorsRoundView; beat: BeatOf<"doorsTurn"> }) {
-  const landed = useLater(BEAT_TIMING.doorResult);
-  const { mult } = round;
-  const { ran, stayed, froze, alarm, bags } = beat;
-  const caught = alarm && landed;
-  const loot = DOORS.loot[beat.door] * mult;
-  const last = beat.door === DOORS.loot.length - 1;
-  // The two groups share the width by headcount, so ten people fit in one line.
-  const inside = Math.max(stayed.length, 3);
-  const outside = ran.length || froze.length ? Math.max(ran.length, 2) : 0;
-  const each = 72 / (inside + outside);
-  const size = Math.min(8.5, each / 1.3);
-  const nobody = stayed.length === 0;
+  const moodInside = (id: PlayerId): Mood => (alarm ? "shock" : clear ? "win" : breath ? "deadpan" : turn ? "think" : done.has(id) ? "sly" : "think");
+  const moodOutside = (id: PlayerId, i: number): Mood => {
+    if (froze.includes(id) || round.bags[id] === 0) return "sad";
+    if (alarm || empty) return "win";
+    if (clear) return "sad";
+    if (breath) return "think";
+    return ran.includes(id) ? "happy" : OUTSIDE[i % OUTSIDE.length];
+  };
 
   return (
-    <div className="flex flex-1 flex-col gap-3">
-      {caught && <div className="animate-alarm pointer-events-none fixed inset-0" aria-hidden />}
-      <div className="flex items-start justify-between gap-6">
-        <h1 className="font-display animate-drop text-[4rem] font-extrabold">
-          {nobody ? "Everybody ran!" : ran.length === 0 && froze.length === 0 ? "Nobody ran." : `${plural(ran.length, "runner")}. ${stayed.length} still inside.`}
-        </h1>
-        <Corridor door={beat.door} alarm={caught} cleared={!nobody && landed && !alarm} />
-      </div>
-
-      <div className="my-auto grid items-end gap-4" style={{ gridTemplateColumns: outside ? `minmax(0, ${inside}fr) minmax(0, ${outside}fr)` : "1fr" }}>
-        <section aria-label="Stayed inside" className="flex flex-col items-center gap-2">
-          {nobody ? (
-            <p className="font-display text-mute animate-rise py-10 text-center text-[2.6rem] font-extrabold text-balance">
-              The loot sits there. Untouched. Judging you.
-            </p>
-          ) : (
+    <div className="vault" data-mood={alarm ? "alarm" : clear ? "clear" : breath ? "breath" : undefined}>
+      <Behind>
+        <div className="vault-world">
+          <div className="vault-dim" data-on={breath || (alone && !turn) || undefined} />
+          {alone && !landed && <Pool at={crewAt.get(inside[0])!} />}
+          {breath && (
+            <svg viewBox="0 0 540 310" aria-hidden className="vault-leak">
+              <path d="M540 80L60 268v28l480-26z" fill="#ff9d2e" />
+            </svg>
+          )}
+          {clear && (
             <>
-              <ul className="flex items-end justify-center">
-                {stayed.map((id, i) => (
-                  <li key={id} className="animate-pop stagger min-w-0" style={vars({ "--i": i })}>
-                    <Actor
-                      id={id}
-                      size={size}
-                      nameSize={size < 6 ? 1.25 : 1.5}
-                      mood={!landed ? "think" : alarm ? "shock" : "win"}
-                      note={
-                        <span className={cx("text-[1.6rem]", caught ? "text-coral line-through" : "text-gold")}>
-                          {/* A bag that was lost shows what was in it. */}
-                          <Loot value={alarm ? bagBefore(round, id, beat.door) * mult : (bags[id] - (landed ? 0 : DOORS.loot[beat.door])) * mult} />
-                        </span>
-                      }
-                    />
-                  </li>
-                ))}
-              </ul>
+              {won ? (
+                <>
+                  <div className="tv-wash vault-jackpot" />
+                  <div className="vault-sweep" data-gold />
+                  <Rain />
+                </>
+              ) : (
+                <>
+                  <div className="tv-wash vault-amber" />
+                  <Glow />
+                </>
+              )}
             </>
           )}
-        </section>
-        <section aria-label="Ran" className="flex flex-col items-center gap-2">
-          {ran.length > 0 && (
+          {alarm && (
             <>
-              <ul className="flex items-end justify-center">
-                {ran.map((id, i) => (
-                  <li key={id} className="door-dash" style={after(0.2 + i * 0.12)}>
-                    <Actor
-                      id={id}
-                      size={Math.min(7, size)}
-                      nameSize={1.3}
-                      mood={landed && !alarm && !nobody ? "sad" : landed ? "win" : "wave"}
-                      note={
-                        <span className="text-mint text-[1.5rem]">
-                          <Loot value={bags[id] * mult} />
-                        </span>
-                      }
-                    />
-                  </li>
-                ))}
-              </ul>
-              <p className="text-mint text-[1.4rem] font-extrabold">Out, with the money</p>
+              <div className="tv-wash vault-red" />
+              <div className="vault-sweep" />
+              <Beam over={[...crewAt.values()]} />
             </>
           )}
-          {froze.length > 0 && (
-            <p className="text-mute text-center text-[1.35rem] font-bold">
-              <Names ids={froze} /> froze and left empty-handed.
-            </p>
-          )}
-        </section>
-      </div>
+          <Street width={street} tall={empty} />
+          <Ledge under={[...(empty ? outside : crewAt).values()]} />
+          {clear && <div className="tv-wash vault-gold" />}
+          <VaultDoor key={door} door={door} loot={loot} pose={landed ? "open" : breath ? "ajar" : "shut"} lit={alarm ? "red" : "gold"} />
+          <span className="vault-alarm" data-awake={alarm || undefined}>
+            <AlarmArt sleep={sleep} />
+          </span>
+        </div>
+      </Behind>
+      {alarm && (
+        <InFront>
+          <div className="vault-flash" />
+        </InFront>
+      )}
 
-      {!nobody && (
-        <div className="flex min-h-[6.5rem] items-center justify-between gap-8">
-          <div className="animate-fade flex-1" style={after(0.4)}>
-            <RiskBar risk={beat.risk} alarm={alarm} landed={landed} />
-          </div>
-          <div className="flex w-[27rem] flex-col items-center gap-2 text-center">
-            {landed && (
-              <>
-                <Stamp tone={alarm ? "coral" : "mint"} size={3.6} tilt="-3deg">
-                  {alarm ? "Alarm!" : "All clear"}
-                </Stamp>
-                <p className="animate-rise text-[1.6rem] leading-tight font-extrabold" style={after(0.3)}>
-                  {alarm ? (
-                    <>{stayed.length === 1 ? "The bag is" : "The bags are"} gone.</>
-                  ) : last ? (
-                    <>
-                      The last door! <span className="text-gold">+{fmt(loot)}</span> and out they stroll.
-                    </>
-                  ) : (
-                    <>
-                      <span className="text-gold">+{fmt(loot)}</span>
-                      {stayed.length > 1 ? " each. " : ". "}
-                      <span className="text-mute">But there&apos;s another door…</span>
-                    </>
-                  )}
-                </p>
-              </>
-            )}
-          </div>
+      <Headline turn={turn} round={round} door={door} inside={inside} ran={ran} froze={froze} landed={landed} bag={bag} loot={loot} last={last} won={won} />
+
+      {turn === null && (
+        <div className="absolute top-0 right-0">
+          <Clock />
         </div>
       )}
+
+      {!empty && !alarm && !won && (
+        <div className="vault-risk">
+          <p className="font-display tabular leading-none font-extrabold" data-hot={risk >= 30 || undefined}>
+            {risk}%
+          </p>
+          <p>{turn ? (!landed ? "that it wakes up" : risk >= 45 ? "and it slept" : "was the risk") : alone ? "that it wakes up" : inside.length === 2 ? "if you both stay" : `if all ${inside.length} of you stay`}</p>
+          {!turn && !alone && <p className="text-mute">{alone_}% if you&apos;re alone</p>}
+        </div>
+      )}
+
+      <ul className="vault-cast" aria-label="The crew">
+        {participants.map((id, i) => {
+          const isIn = inside.includes(id);
+          const at = (isIn ? crewAt : outside).get(id)!;
+          const own = (round.bags[id] ?? 0) * mult;
+          const sack: Loot = isIn ? (alarm ? "lost" : { from: bag, to: clear ? own : bag }) : own > 0 ? { from: own, to: own } : "none";
+          return (
+            <Thief
+              key={id}
+              id={id}
+              at={at}
+              loot={sack}
+              most={most}
+              mood={isIn ? moodInside(id) : moodOutside(id, i)}
+              tick={isIn && !turn ? done.has(id) : undefined}
+              running={left.includes(id) && cue === 0}
+              late={left.includes(id) && cue === 0 ? left.indexOf(id) * 0.07 : 0}
+            />
+          );
+        })}
+        {clear && <Pour to={[...crewAt.values()]} />}
+      </ul>
     </div>
   );
 }
 
-/** What a player was carrying when they opened this door: everyone inside has survived every door before it. */
-function bagBefore(round: DoorsRoundView, id: PlayerId, door: number): number {
-  const earlier = round.beats.findLast((b): b is BeatOf<"doorsTurn"> => b.t === "doorsTurn" && b.door < door);
-  return earlier?.bags[id] ?? DOORS.start;
+/** The vault is empty, and all of it is in the air. */
+function Rain() {
+  const { calm } = useTv();
+  if (calm) return null;
+  return (
+    <span aria-hidden>
+      {Array.from({ length: 34 }, (_, i) => (
+        <CoinArt
+          key={i}
+          className="vault-rain"
+          style={{ left: `${((i * 47) % 100) * 0.92 - 4}rem`, fontSize: `${1.8 + ((i * 7) % 4) * 0.5}rem`, animationDelay: `${0.2 + ((i * 31) % 40) / 10}s` }}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** What comes out of an open door before the loot does. */
+function Glow() {
+  return (
+    <svg viewBox="0 0 800 310" aria-hidden className="vault-glow">
+      <g fill="#ffcc3d">
+        <path d="M560 60L-700 -330V-30L560 150z" opacity=".16" />
+        <path d="M560 120L-700 60V230L560 210z" opacity=".22" />
+        <path d="M560 180L-700 270V370H0L560 266z" opacity=".3" />
+      </g>
+    </svg>
+  );
+}
+
+/** What the back row of a big crew stands on. */
+function Ledge({ under }: { under: Spot[] }) {
+  const back = under.filter((s) => s.y > 0);
+  if (!back.length) return null;
+  const from = Math.min(...back.map((s) => s.x - s.room * 0.6)) + 2;
+  const to = Math.max(...back.map((s) => s.x + s.room * 0.62)) + 2;
+  return <div className="vault-ledge" style={{ left: `${from}rem`, width: `${to - from}rem`, height: `${back[0].y + 0.7}rem` }} />;
+}
+
+/** The lamp somebody is left standing under when everyone else has gone. */
+function Pool({ at }: { at: Spot }) {
+  return (
+    <svg viewBox="0 0 200 310" aria-hidden className="vault-pool" style={{ left: `${at.x + 2 - 11}rem` }}>
+      <path d="M78 -60h44L196 292H4z" fill="#fff3d6" opacity=".12" />
+      <ellipse cx="100" cy="292" rx="96" ry="15" fill="#fff3d6" opacity=".2" />
+    </svg>
+  );
+}
+
+/** The alarm's own lamp, on everybody who is still inside. */
+function Beam({ over }: { over: Spot[] }) {
+  const from = Math.min(...over.map((s) => s.x - s.size * 0.62)) + 2;
+  const to = Math.max(...over.map((s) => s.x + s.size * 0.75)) + 2;
+  const u = (rem: number) => (rem * 10).toFixed(0);
+  return (
+    <svg viewBox="0 0 800 310" aria-hidden className="vault-beam">
+      <path d={`M610 34L${u(from)} 283H${u(to)}L660 60z`} fill="#ffe9a8" opacity=".5" />
+      <ellipse cx={u((from + to) / 2)} cy="283" rx={u((to - from) / 2)} ry="10" fill="#fff3d6" opacity=".85" />
+    </svg>
+  );
+}
+
+function Headline({
+  turn,
+  round,
+  door,
+  inside,
+  ran,
+  froze,
+  landed,
+  bag,
+  loot,
+  last,
+  won,
+}: {
+  turn: Turn | null;
+  round: DoorsRoundView;
+  door: number;
+  inside: PlayerId[];
+  ran: PlayerId[];
+  froze: PlayerId[];
+  landed: boolean;
+  bag: number;
+  loot: number;
+  last: boolean;
+  won: boolean;
+}) {
+  const { who } = useTv();
+  const alone = inside.length === 1;
+  // A name in the headline has to share the wall with the risk.
+  const fit = (words: string) => ({ fontSize: alone ? sizeFor(words.length + who(inside[0]).name.length, [[15, 4.4], [18, 3.9], [21, 3.4]], 2.9) : "4.4rem" });
+  if (turn && landed) {
+    return (
+      <div className="vault-words" key={`${door}-landed`}>
+        {turn.alarm ? (
+          <p className="vault-shout animate-stamp">Alarm!</p>
+        ) : won ? (
+          <p className="vault-shout animate-stamp" data-won>
+            All five!
+          </p>
+        ) : (
+          <Stamp tone="mint" size={7} tilt="-4deg">
+            Clear
+          </Stamp>
+        )}
+        <p className="animate-rise mt-3 text-[2.2rem] leading-tight font-extrabold">
+          {turn.alarm ? (
+            <>
+              {alone ? <Name id={inside[0]} /> : inside.length === 2 ? "Both of them" : `All ${COUNT[inside.length] ?? inside.length} of them`} {alone ? "loses" : "lose"}{" "}
+              <span className="text-gold tabular">{fmt(bag)}</span>.{turn.risk <= 20 && <> It was only {turn.risk}%.</>}
+            </>
+          ) : (
+            <>
+              <span className="text-gold tabular">+{fmt(loot)}</span>
+              {alone ? "." : " each."} {won ? "There is nothing left to steal." : "And there's another door."}
+            </>
+          )}
+        </p>
+      </div>
+    );
+  }
+  if (turn) {
+    const title =
+      inside.length === 0 ? (
+        "Everybody ran!"
+      ) : alone ? (
+        <>
+          <Name id={inside[0]} /> stays.
+        </>
+      ) : ran.length + froze.length === 0 ? (
+        "Nobody ran."
+      ) : (
+        `${ran.length || "Nobody"} ran. ${inside.length} stayed.`
+      );
+    return (
+      <div className="vault-words" key={`${door}-turn`}>
+        <h1 className="font-display animate-drop font-extrabold" style={fit("stays.")}>
+          {title}
+        </h1>
+        {inside.length === 0 && (
+          <p className="animate-rise mt-2 text-[2rem] leading-tight font-bold">
+            <span className="text-gold">{fmt(loot)} each</span>, still sitting behind that door.
+          </p>
+        )}
+        {froze.length > 0 && (
+          <p className="animate-rise text-mute mt-2 text-[1.7rem] leading-tight font-bold">
+            <Names ids={froze} /> froze, and left without a bag.
+          </p>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="vault-words" key={`${door}-choose`}>
+      <Plan round={round} door={door} cleared={false} />
+      <h1 className="font-display animate-drop mt-3 font-extrabold" style={fit("Just left.")}>
+        {alone ? (
+          <>
+            Just <Name id={inside[0]} /> left.
+          </>
+        ) : last ? (
+          "The last door."
+        ) : (
+          "One more door?"
+        )}
+      </h1>
+      <PhoneCue size={1.8} className="mt-3">
+        Run with {fmt(bag)}, or stay for {fmt(loot)} more?
+      </PhoneCue>
+    </div>
+  );
 }
 
 export function DoorsRound({ round }: { round: DoorsRoundView }) {
   const { view } = useTv();
-  if (round.step === "choose") return <Choose key={round.door} round={round} />;
-  const beat = round.beats.at(-1);
-  if (!beat) return null;
-  if (beat.t === "scores") return <Scores key={view.seq} deltas={beat.deltas} />;
-  if (beat.t === "doorsTurn") return <TurnBeat key={view.seq} round={round} beat={beat} />;
-  return null;
+  const beat = round.step === "reveal" ? round.beats.at(-1) : undefined;
+  if (beat?.t === "scores") return <Scores key={view.seq} deltas={beat.deltas} />;
+  if (round.step === "reveal" && beat?.t !== "doorsTurn") return null;
+  return <Heist round={round} turn={beat?.t === "doorsTurn" ? beat : null} />;
 }

@@ -275,3 +275,224 @@ export function BoxArt({
     </svg>
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* The vault                                                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * One More Door: how deeply the alarm is asleep. The likelier it is to go off,
+ * the lighter it sleeps, so the room can see the risk as well as read it.
+ */
+export type AlarmSleep = "deep" | "light" | "stirring" | "peeking" | "awake";
+
+export function sleepFor(risk: number): AlarmSleep {
+  return risk < 14 ? "deep" : risk < 30 ? "light" : "stirring";
+}
+
+const LID = "#d93a56";
+
+function AlarmEye({ x, state }: { x: number; state: "shut" | "tight" | "slit" | "open" | "wide" }) {
+  if (state === "shut") return <path d={`M${x - 15} 106q15 14 30 0`} fill="none" {...line} strokeWidth={6} />;
+  if (state === "tight") return <path d={`M${x - 14} 110q14 -9 28 0`} fill="none" {...line} strokeWidth={6} />;
+  const wide = state === "wide";
+  return (
+    <g>
+      <ellipse cx={x} cy={106} rx={wide ? 20 : 16} ry={wide ? 24 : 18} fill="#fff" {...line} />
+      <circle className={state === "open" ? "alarm-look" : undefined} cx={x} cy={state === "slit" ? 112 : 107} r={wide ? 5 : 7.5} fill={INK} />
+      {state === "slit" && <path d={`M${x - 17} 110a17 19 0 0 1 34 0z`} fill={LID} {...line} />}
+    </g>
+  );
+}
+
+/** The alarm: a red lamp in a nightcap. Let it sleep. Sizes with the font: 1em wide. */
+export function AlarmArt({ sleep, className, style }: { sleep: AlarmSleep; className?: string; style?: CSSProperties }) {
+  const awake = sleep === "awake";
+  const left = awake ? "wide" : sleep === "peeking" ? "open" : sleep === "stirring" ? "slit" : sleep === "light" ? "tight" : "shut";
+  const right = awake ? "wide" : sleep === "deep" ? "shut" : "tight";
+  return (
+    <svg viewBox="0 0 200 200" aria-hidden className={className} style={{ width: "1em", height: "1em", overflow: "visible", flex: "none", ...style }}>
+      {awake && (
+        <g className="alarm-rays" fill="none" stroke="#ffcc3d" strokeWidth={10} strokeLinecap="round">
+          <path d="M100 6v-26M46 22L30 -2M154 22L170 -2M20 66L-6 54M180 66L206 54M10 118h-28M190 118h28" stroke={INK} strokeWidth={20} />
+          <path d="M100 6v-26M46 22L30 -2M154 22L170 -2M20 66L-6 54M180 66L206 54M10 118h-28M190 118h28" />
+        </g>
+      )}
+      <g className={awake ? "alarm-scream" : "alarm-breathe"} style={{ transformOrigin: "100px 178px" }}>
+        <path d="M38 166V102c0-42 26-70 62-70s62 28 62 70v64z" fill={awake ? "#ff3d5c" : "#ff5470"} {...line} />
+        <path d="M126 40c22 12 36 34 36 62v64h-24c6-44 6-92-12-126z" fill="#a81c38" opacity=".45" />
+        {awake && <path d="M56 160v-56c0-32 18-52 44-52s44 20 44 52v56z" fill="#ffb03d" opacity=".75" />}
+        <Shine d="M54 96c1-18 8-32 19-40" />
+        <AlarmEye x={77} state={left} />
+        <AlarmEye x={123} state={right} />
+        {awake ? (
+          <>
+            <path d="M54 82l34 12M146 82l-34 12" {...line} strokeWidth={8} />
+            <path d="M66 140c22-7 46-7 68 0 2 20-12 32-34 32s-36-12-34-32z" fill="#5b0c24" {...line} />
+            <path d="M71 141c19-5 39-5 58 0l-2 7c-18-4-36-4-54 0z" fill="#fff" />
+          </>
+        ) : (
+          <>
+            {sleep !== "deep" && <path d="M64 88l22 6M136 88l-22 6" {...line} strokeWidth={6} />}
+            {sleep === "deep" ? <ellipse cx="100" cy="138" rx="7" ry="8" fill="#7a1030" {...line} strokeWidth={4.5} /> : <path d="M88 138q12 -7 24 0" fill="none" {...line} />}
+            {/* The nightcap, which it takes with it when it wakes. */}
+            <path d="M42 78C44 34 74 6 112 8c44 2 72 34 74 74-12 0-20-8-28-8-34-14-80-14-116 4z" fill="#3fb8ee" {...line} />
+            <path d="M118 9c10 14 18 34 20 58M78 18c-4 14-6 34-6 48" {...thin} opacity=".35" />
+            <path d="M34 80c36-20 96-20 132 0 6 4 5 17-2 18-38-16-90-16-128 0-7-1-8-14-2-18z" fill="#fff8ec" {...line} />
+            <circle cx="186" cy="88" r="13" fill="#fff8ec" {...line} />
+          </>
+        )}
+        {sleep === "deep" && <circle className="alarm-bubble" cx="126" cy="150" r="15" fill="#bfeaff" fillOpacity=".85" {...line} strokeWidth={4} style={{ transformOrigin: "110px 142px" }} />}
+      </g>
+      <path d="M26 164h148l10 30H16z" fill="#6d5bd6" {...line} />
+      <path d="M140 166h33l8 26h-33z" fill="#2a2058" opacity=".45" />
+      <path d="M48 179h.1M152 179h.1" {...line} strokeWidth={9} />
+    </svg>
+  );
+}
+
+/** A sack of loot. `empty` is what the alarm leaves you with. The number is printed on it by whoever draws it. */
+export function BagArt({ empty = false, className, style }: { empty?: boolean; className?: string; style?: CSSProperties }) {
+  return (
+    <svg viewBox="0 0 140 130" aria-hidden className={className} style={{ width: "1em", height: "0.93em", overflow: "visible", flex: "none", ...style }}>
+      {empty ? (
+        <>
+          <path d="M14 122c-6-12 4-26 20-26 10-10 26-6 34-2 14-8 28-2 32 4 18-2 30 12 24 24z" fill="#d9b67c" {...line} />
+          <path d="M42 100c-10-8-12-18-6-26l12 6 8-10 8 10 12-6c4 10 0 20-10 26z" fill="#e8c98d" {...line} />
+          <path d="M34 112c8-4 12-4 18 0M84 108c8-4 14-2 20 4" {...thin} opacity=".5" />
+        </>
+      ) : (
+        <>
+          <path d="M50 34C40 22 38 12 44 4l14 8 12-10 12 10 14-8c6 8 4 18-6 30z" fill="#e8c98d" {...line} />
+          <path d="M50 34h40c28 14 44 42 42 66-2 20-22 26-62 26S10 120 8 100c-2-24 14-52 42-66z" fill="#f3d9a4" {...line} />
+          <path d="M92 36c26 14 42 40 40 64-2 18-18 25-48 26 24-20 26-62 8-90z" fill="#c4924c" opacity=".5" />
+          <path d="M46 34c14 6 34 6 48 0" stroke={INK} strokeWidth={13} strokeLinecap="round" fill="none" />
+          <path d="M46 34c14 6 34 6 48 0" stroke="#ff5470" strokeWidth={5.5} strokeLinecap="round" fill="none" />
+          <Shine d="M24 88c2-14 8-24 16-32" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** One gold coin, for pouring. */
+export function CoinArt({ className, style }: { className?: string; style?: CSSProperties }) {
+  return (
+    <svg viewBox="0 0 60 60" aria-hidden className={className} style={{ width: "1em", height: "1em", overflow: "visible", flex: "none", ...style }}>
+      <circle cx="30" cy="30" r="24" fill="#ffcc3d" {...line} />
+      <circle cx="30" cy="30" r="14" fill="none" stroke="#c98a10" strokeWidth={4} />
+      <path d="M17 23c3-6 7-8 12-9" stroke="#fff" strokeOpacity=".8" strokeWidth={4} strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+
+const Rivets = ({ at }: { at: [number, number][] }) => (
+  <g fill="#fff" fillOpacity=".55" stroke={INK} strokeWidth={3.5}>
+    {at.map(([x, y]) => (
+      <circle key={`${x}.${y}`} cx={x} cy={y} r="6" />
+    ))}
+  </g>
+);
+
+const CORNERS: [number, number][] = [
+  [18, 18],
+  [210, 18],
+  [18, 256],
+  [210, 256],
+];
+
+/** Five doors, each heavier than the last, in a 228 x 274 box with the hinges on the right. */
+const LEAVES: readonly ReactNode[] = [
+  // A cupboard, more or less.
+  <>
+    <path d="M2 2h224v270H2z" fill="#c98148" {...line} />
+    <path d="M26 118h176v62H26zM26 200h78v50H26zM124 200h78v50h-78z" fill="#a9683a" {...line} strokeWidth={4} />
+    <path d="M10 20c60 4 150-4 208 0M10 108c80 5 130-5 208 0M10 190c70 4 140-4 208 1" {...thin} opacity=".22" />
+    <circle cx="26" cy="190" r="13" fill="#ffcc3d" {...line} />
+  </>,
+  // Steel. Somebody means it.
+  <>
+    <path d="M2 2h224v270H2z" fill="#7f8ce0" {...line} />
+    <path d="M206 4v266h18V4z" fill="#2a2058" opacity=".35" />
+    <path d="M4 226h220v44H4z" fill="#ffcc3d" {...line} strokeWidth={4} />
+    <path d="M4 268l42-42h32l-44 44H4zM66 270l44-44h32l-44 44zM130 270l44-44h32l-44 44zM194 270l30-30v30z" fill={INK} />
+    <path d="M30 128v72" stroke={INK} strokeWidth={24} strokeLinecap="round" />
+    <path d="M30 128v72" stroke="#fff8ec" strokeWidth={12} strokeLinecap="round" />
+    <Rivets at={[[18, 18], [210, 18], [114, 18], [210, 114], [210, 206], [96, 206], [96, 114]]} />
+  </>,
+  // Bars, and a padlock the size of a head.
+  <>
+    <path d="M2 2h224v270H2z" fill="#4a3d8f" {...line} />
+    <path d="M22 22h184v230H22z" fill={DARK} {...line} />
+    <path d="M52 22v230M88 22v230M124 22v230M160 22v230" stroke={INK} strokeWidth={20} />
+    <path d="M52 22v230M88 22v230M124 22v230M160 22v230" stroke="#b9b3dd" strokeWidth={10} />
+    <path d="M20 122h188M20 232h188" stroke={INK} strokeWidth={24} />
+    <path d="M20 122h188M20 232h188" stroke="#8f86c9" strokeWidth={14} />
+    <path d="M18 172v-22c0-34 44-34 44 0v22" fill="none" stroke={INK} strokeWidth={20} />
+    <path d="M18 172v-22c0-34 44-34 44 0v22" fill="none" stroke="#fff8ec" strokeWidth={10} />
+    <path d="M2 166h76v54H2z" fill="#ffcc3d" {...line} />
+    <path d="M40 184v16" {...line} strokeWidth={11} />
+  </>,
+  // The kind with a wheel.
+  <>
+    <path d="M2 2h224v270H2z" fill="#5a4f9c" {...line} />
+    <Rivets at={CORNERS} />
+    <circle cx="114" cy="150" r="106" fill="#b9b3dd" {...line} />
+    <path d="M160 55a106 106 0 0 1 0 190c36-54 36-136 0-190z" fill="#4a3d8f" opacity=".45" />
+    <circle cx="114" cy="150" r="84" fill="#8f86c9" {...line} strokeWidth={4} />
+    <g className="vault-wheel" style={{ transformOrigin: "114px 184px" }}>
+      <path d="M114 134v100M64 184h100M79 149l70 70M149 149l-70 70" stroke={INK} strokeWidth={17} strokeLinecap="round" />
+      <path d="M114 134v100M64 184h100M79 149l70 70M149 149l-70 70" stroke="#fff8ec" strokeWidth={7} strokeLinecap="round" />
+      <circle cx="114" cy="184" r="30" fill="#ff5470" {...line} />
+    </g>
+  </>,
+  // The big one.
+  <>
+    <path d="M2 2h224v270H2z" fill="#3a2f6b" {...line} />
+    <Rivets at={CORNERS} />
+    <g fill="#fff8ec" {...line} strokeWidth={4}>
+      {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((a) => (
+        <rect key={a} x="106" y="34" width="16" height="22" rx="4" transform={`rotate(${a} 114 150)`} />
+      ))}
+    </g>
+    <circle cx="114" cy="150" r="102" fill="#ffcc3d" {...line} />
+    <path d="M160 59a102 102 0 0 1 0 182c34-52 34-130 0-182z" fill="#b3780b" opacity=".55" />
+    <circle cx="114" cy="150" r="80" fill="#e0a21c" {...line} strokeWidth={4} />
+    <g className="vault-wheel" style={{ transformOrigin: "114px 188px" }}>
+      <path d="M114 136v104M69 162l90 52M159 162l-90 52" stroke={INK} strokeWidth={20} strokeLinecap="round" />
+      <path d="M114 136v104M69 162l90 52M159 162l-90 52" stroke="#fff8ec" strokeWidth={9} strokeLinecap="round" />
+      <circle cx="114" cy="188" r="32" fill="#ff5470" {...line} />
+      <path d="M98 196l-3-18 10 7 9-12 9 12 10-7-3 18z" fill="#fff8ec" {...line} strokeWidth={3.5} />
+    </g>
+  </>,
+];
+
+/** The door itself, without its frame. Sizes with the font: 1em wide, 1.2em tall. */
+export function VaultLeaf({ door, className, style }: { door: number; className?: string; style?: CSSProperties }) {
+  return (
+    <svg viewBox="0 0 228 274" aria-hidden className={className} style={{ width: "1em", height: "1.2em", overflow: "visible", flex: "none", ...style }}>
+      {LEAVES[Math.min(door, LEAVES.length - 1)]}
+    </svg>
+  );
+}
+
+/** What is behind it: more with every door. */
+export function VaultHoard({ door, className, style }: { door: number; className?: string; style?: CSSProperties }) {
+  return (
+    <svg viewBox="0 0 228 274" aria-hidden className={className} style={{ width: "1em", height: "1.2em", overflow: "hidden", flex: "none", ...style }}>
+      <path d="M0 0h228v274H0z" fill="var(--hoard, #7a4a06)" />
+      <path d="M114 210L-60 -40h110zM114 210L70 -40h88zM114 210L190 -40h100z" fill="#fff" opacity=".1" />
+      <g transform={`translate(0 ${[104, 78, 52, 26, 0][Math.min(door, 4)]})`}>
+        <path d="M-10 290v-96c22-34 48-30 62-52 16-22 40-60 66-58 28 2 42 40 58 60 14 20 42 18 62 50v96z" fill="#ffcc3d" {...line} />
+        <path d="M150 118c14 24 24 34 40 44 22 12 34 20 48 32v96h-76c14-60 12-120-12-172z" fill="#b3780b" opacity=".45" />
+        <path d="M34 210l46-12 8 26-46 12zM118 232l50-6 4 26-50 6z" fill="#fff0b8" {...line} strokeWidth={4} />
+        <circle cx="106" cy="140" r="15" fill="#ffe38a" {...line} strokeWidth={4} />
+        <circle cx="150" cy="190" r="15" fill="#ffe38a" {...line} strokeWidth={4} />
+        <circle cx="70" cy="180" r="13" fill="#ffe38a" {...line} strokeWidth={4} />
+        <path d="M108 176l14-14 14 14-14 20z" fill="#62d2ff" {...line} strokeWidth={4} />
+        <path d="M178 232l12-12 12 12-12 18z" fill="#ff5470" {...line} strokeWidth={4} />
+        {door >= 4 && <path d="M82 84l-6-38 20 16 20-26 20 26 20-16-6 38c-20 7-48 7-68 0z" fill="#ffe38a" {...line} />}
+      </g>
+    </svg>
+  );
+}

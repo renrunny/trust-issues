@@ -76,6 +76,17 @@ function Books({ x, y, sizes }: { x: number; y: number; sizes: number[] }) {
   );
 }
 
+/** Rows of deposit boxes, barely there. */
+export function VaultWall() {
+  return (
+    <g className="s4" fill="none">
+      {[96, 196, 296, 396].map((y, row) => (
+        <path key={y} d={[...Array(17)].map((_, i) => `M${-392 + i * 130 + (row % 2) * 65} ${y}h114v84h-114zM${-352 + i * 130 + (row % 2) * 65} ${y + 42}h34`).join("")} />
+      ))}
+    </g>
+  );
+}
+
 const Drapes = (
   <Mirrored>
     <path className="s2" d="M-10 -10h190c-8 120-30 240-74 330-14 90-22 180-20 268H-10z" />
@@ -225,22 +236,12 @@ const SETS: Record<SetName, ReactNode> = {
       </g>
     </>
   ),
-  // The vault corridor.
+  // The vault corridor. Doors.tsx builds the doors, the way out and the alarm in front of it.
   doors: (
     <>
-      <path className="s4" d="M-10 -10l420 170h460L1290 -10M-10 588l420-120h460l420 120M410 160v308M870 160v308" fill="none" />
-      <circle className="s1" cx="640" cy="314" r="150" />
-      <circle className="s0" cx="640" cy="314" r="118" />
-      <g className="set-spin" style={{ transformOrigin: "640px 314px" }}>
-        <path className="s2" d="M640 214v200M540 314h200M570 244l140 140M710 244L570 384" fill="none" />
-      </g>
-      <circle className="s2" cx="640" cy="314" r="34" />
-      <Mirrored>
-        <path className="s2" d="M-10 150h140v-160M-10 190h180v-200" fill="none" style={{ strokeWidth: 14 }} />
-        <path className="s1" d="M20 588V300h150v288z" />
-        <path className="s2" d="M36 320h54v44H36zM100 320h54v44h-54zM36 376h54v44H36zM100 376h54v44h-54zM36 432h54v44H36zM100 432h54v44h-54zM36 488h54v44H36zM100 488h54v44h-54z" />
-        <path className="s3" d="M190 588l10-30h54l10 30zM218 558l8-26h54l10 26zM264 588l8-30h50l12 30z" />
-      </Mirrored>
+      <VaultWall />
+      <path className="s1" d="M-400 500h2080v300H-400z" />
+      <path className="s2" d="M-400 492h2080v14H-400z" />
     </>
   ),
   // The sorting office.
@@ -349,6 +350,8 @@ export const Scenery = memo(function Scenery({ name, tone }: { name: SetName; to
       <svg key={name} className="tv-set-art" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice">
         {SETS[name]}
       </svg>
+      {/* Scenes that change their own scenery hang it here (see stage.tsx). */}
+      <div className="tv-behind" />
       <div className="tv-apron">
         <span className="tv-bulbs" data-chase={name === "finale" || undefined} />
       </div>
