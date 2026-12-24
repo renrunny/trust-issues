@@ -1,0 +1,141 @@
+# Classic games: rules as played here
+
+The traditional games on the shelf: public-domain card, dice and tile games that have been played at kitchen tables
+for a century or more. Names, wording and art are our own; no branded game is copied.
+
+The split is always the same. **The TV is the table, the phone is your hand.** Anything everybody could see at a real
+table is on the TV. Anything you would hold close to your chest is on your phone only.
+
+## House rules for every game
+
+1. **You can always see whose turn it is and what just happened**, from the couch, in one line of plain words.
+2. **A phone has everything its owner needs**, so nobody looks up and down for every card: your cards, what you must
+   beat or follow, one button to do it.
+3. **One tap picks, the button plays.** Illegal cards are dimmed, and tapping one says why.
+4. **The game waits long enough to be watched.** A finished trick stays on the table before it is swept up. Computer
+   players take a beat to think.
+5. **Forced moves play themselves** where there is nothing to decide, and say so.
+6. **A match fits an evening.** The default length of every game is 10 to 20 minutes with four people. Longer and
+   shorter are one tap away.
+7. **Nobody is out for long.** Being knocked out early is the worst thing about old games, so hands are short or a
+   way back is built in.
+8. **Computer players see only what a person in their seat would see.** They are given the same view as a phone.
+9. **Every card is accounted for.** A test plays thousands of hands and counts the pack after every move.
+
+## The games
+
+### Hearts (3 to 6, best with 4)
+- 52 cards, all dealt. With 3 players take out 2D; with 5, 2D and 2C; with 6, 2D, 2C, 3D and 3C.
+- Before each hand pass three cards: left, right, across, then a hand with no passing. With 3, 5 or 6 players the
+  cycle is left, right, no passing.
+- The lowest club in play leads the first trick. Follow suit if you can. Highest card of the suit led takes the trick.
+- Hearts can't be led until one has been thrown on another trick, unless you hold nothing else. No hearts and no queen
+  of spades on the first trick, unless you hold nothing else.
+- Each heart is 1 point, the queen of spades 13. Taking all 26 is shooting the moon: everyone else gets 26 instead.
+- Lowest score wins. The match ends after the hand in which somebody reaches the limit: 50 by default, or 100, or a
+  single hand. Option: the jack of diamonds takes 10 points off (default off).
+
+### Spades (4 in partnerships; 3 or 4 on their own)
+- With 4 players, partners sit across from each other. Spades are always trumps. 13 tricks (3 players: take out 2C, 17
+  cards each).
+- Everybody bids how many tricks they'll take, from the left of the dealer. A bid of 0 is nil.
+- Spades can't be led until one has been thrown on another suit, unless you hold nothing else.
+- Partners add their bids. Make it: 10 a trick bid, 1 for each extra (a bag). Miss it: minus 10 a trick bid. Every tenth
+  bag costs 100. Nil made: plus 100; nil broken: minus 100, and those tricks still help the partner.
+- Match to 250 by default (or 500, or a single hand). If both sides pass it in one hand the higher score wins. A side
+  that falls to minus 200 loses.
+
+### Crazy Eights (2 to 7)
+- 5 cards each (7 with 2 players). Two packs with 6 or more players. Match the suit or the rank of the top card.
+  Eights are wild: name the next suit.
+- Can't play: draw one. If it fits you may play it at once, otherwise the turn passes. You may also draw by choice.
+  When the stock runs out the discards are shuffled, leaving the top card. If there is nothing to draw, you pass.
+- "With tricks" (default): a two makes the next player draw two and lose the turn, unless they answer with a two of
+  their own, which passes four along, and so on. A queen skips the next player. An ace turns the direction round (with
+  2 players it skips). "Plain" switches these off.
+- Last card: whoever goes down to one card must have pressed "Last card!" by then. Until the next player moves, anyone
+  can catch them, and it costs two cards. (Option, default on.)
+- Out first takes the points left in everyone else's hand: eights 50, court cards 10, aces 1, the rest face value.
+  A match is 3 hands by default (or 1, or 5). Most points wins.
+
+### Rummy (2 to 6)
+- 10 cards each with 2 players, 7 with 3 or 4, 6 with 5 or 6.
+- On your turn: draw the top of the stock or of the discards. Then lay down any sets (three or four of a rank) and runs
+  (three or more in a row of a suit, ace low), add cards to anything on the table, and discard one. A card taken from
+  the discards can't be thrown straight back.
+- Out when the last card is laid or discarded. The others count what is left in their hands: courts 10, ace 1. The
+  winner takes the total. Going out in one go, without having laid anything before, doubles it.
+- The stock is made from the discards when it runs out. The second time that happens the hand ends, and the lowest hand
+  wins the difference.
+- A match is to 100 points by default (or a single hand, or 200).
+
+### Cheat (3 to 8)
+- The whole pack is dealt. Aces first, then twos, and so on, one rank per turn, round and round. You must put down one to
+  four cards face down and *say* they are that rank. (Two packs from 6 players: up to eight cards.)
+- Everyone else then has a few seconds to call "Cheat!". First to call it wins the race. The cards are turned over on the
+  TV: a lie, and the liar takes the whole pile; the truth, and the caller takes it.
+- First with no cards left, after surviving the last call, wins. The rest are placed by how many cards they hold.
+- A match is 1 hand by default (or 3).
+
+### President (3 to 8)
+- The whole pack is dealt. Lead any one card, pair, three or four of a kind. Each next player beats it with the same
+  number of cards of a higher rank, or passes. A pass is only for now: you may come back in if it comes round again.
+  Three is lowest, two is highest, and suits don't matter. Everyone passes: the pile is swept and the last to play leads. Twos sweep the
+  pile at once.
+- First out is President, then Vice President, down to the last. From the second hand on, the last gives their two best
+  cards to the President and gets any two back, and the one above gives their best to the Vice President and gets one
+  back (with 3 players only the first swap, of one card).
+- The holder of 3C leads the first hand; after that, the last does.
+- Points for each hand: one for each player you beat. 4 hands by default (or 2, or 7). Most points wins.
+
+### Oh Heck (3 to 7)
+- Hands get smaller: 7 cards, then 6, down to 1 (with 7 players: from 7 too). One card is turned up for trumps. Option
+  "there and back": 1 up to 7 and down again. Option "quick": 5 down to 1.
+- Everybody bids how many tricks they'll take, the dealer last. The dealer may not make the bids add up to the number of
+  tricks, so somebody is always going to be wrong.
+- Exactly right: 10 plus your tricks. Anything else: nothing.
+
+### Go Fish (2 to 6), 5 and up
+- 7 cards each with 2 or 3 players, 5 with more. Ask one person for a rank you hold. They hand over all of theirs, and
+  you go again. Nothing: go fish. Draw one, and if it is what you asked for, go again.
+- Four of a kind is a book and goes on the table. An empty hand draws a new card. When the pond is empty and nobody has
+  cards, most books wins.
+
+### Liar's Dice (2 to 8)
+- Five dice each, rolled in secret. Bid how many dice of one number there are under all the cups together. The next player
+  raises (more dice, or the same number of dice with a higher face) or calls liar. Ones are wild and can't be bid
+  (option, default on).
+- Called: every cup is lifted. Fewer than the bid: the bidder loses a die. As many or more: the caller does. The loser
+  starts the next round. Without dice you're out. Last one with dice wins.
+- "Spot on" (option, default on): instead of calling liar, say that the bid is exactly right. If it is, you get a die
+  back (never more than you started with) and everybody else keeps theirs; if not, you lose one.
+- Quick game: three dice each.
+
+### Ten Thousand (2 to 8)
+- Six dice. After every roll set aside at least one die that scores, then bank or roll the rest. Nothing scores: bust, and
+  the turn's points are gone. All six used: roll all six again.
+- One 100, five 50. Three of a kind: 100 times the number, three ones 1,000. Each further one doubles it. A straight of
+  six 1,500. Three pairs 1,500.
+- First to 5,000 (default), 10,000 or 3,000 triggers one last turn for everyone else. Highest wins.
+- Option "leftovers": after a bank the next player may roll the dice that were left and play on for those points as well.
+
+### Yacht (1 to 8), everybody at once
+- The game of 1938 from which the famous one comes. Five dice, three rolls, keep what you like between them. Then fill
+  one box: ones to sixes (sum of that number), full house (sum), four of a kind (sum of the four), little straight 1-5
+  (30), big straight 2-6 (30), choice (sum), yacht (50).
+- Everybody rolls on their own phone at the same time, so there is no waiting. 12 rounds, or 6 rounds with half the boxes
+  chosen by each player. Highest total wins.
+
+### Dominoes (2 to 4)
+- Double-six set. 7 tiles each with 2 players, 5 with 3 or 4. The highest double starts (or the heaviest tile). Match an open end. Can't:
+  draw until you can (default) or just pass (block game, option). With an empty boneyard you pass.
+- First out scores the dots in everyone else's hand. Everyone stuck: the lightest hand wins and scores the difference.
+- "All fives" (option): every time the open ends add up to a multiple of five you score that number at once.
+- A match is to 100 by default (or a single hand, or 200).
+
+### Texas Hold'em (2 to 8), play chips only
+- 1,000 chips each, two cards on your phone, five on the TV. No-limit betting: fold, check, call, raise. Blinds go up
+  every few hands. All-ins make side pots.
+- Out of chips? The Loan Shark hands you another 500, up to twice, and takes it off your total at the end. So nobody sits
+  out.
+- 10 hands by default (or 20, or until one player has everything). Most chips, less loans, wins.

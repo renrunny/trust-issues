@@ -75,3 +75,178 @@
   animation: die-roll 0.75s cubic-bezier(0.3, 0.8, 0.4, 1) both;
   animation-delay: calc(var(--i, 0) * 70ms);
 }
+
+/* ------------------------------------------------------------------ */
+/* The table on the TV                                                 */
+/* ------------------------------------------------------------------ */
+
+.tt {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.tt-felt {
+  position: absolute;
+  inset: 11% 11.5%;
+  border: 0.5rem solid #22143f;
+  border-radius: 50% / 50%;
+  border-radius: 12rem;
+  background:
+    radial-gradient(70% 80% at 50% 38%, color-mix(in srgb, var(--felt) 34%, #15122e), color-mix(in srgb, var(--felt) 15%, #0f0b24));
+  box-shadow:
+    0 0 0 0.75rem color-mix(in srgb, var(--felt) 24%, #1a1036),
+    0 0 0 1.2rem #22143f,
+    0 1.9rem 0 0.7rem #00000055,
+    inset 0 0 0 0.16rem color-mix(in srgb, var(--felt) 40%, transparent);
+}
+.tt-middle {
+  position: absolute;
+  inset: 11% 14%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tt-seat {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 5;
+}
+.tt-plate {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: max-content;
+  min-width: 13rem;
+  padding: 0.45rem 1.1rem 0.45rem 0.5rem;
+  border: 0.18rem solid var(--edge, #ffffff2e);
+  border-radius: 3.2rem;
+  background: linear-gradient(180deg, var(--color-card-2), var(--color-card));
+  box-shadow: 0 0.35rem 0 #00000055;
+  transition: border-color 0.25s, box-shadow 0.25s, opacity 0.25s;
+}
+.tt-plate[data-active] {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 0.35rem color-mix(in srgb, var(--color-gold) 35%, transparent), 0 0.35rem 0 #00000055;
+}
+.tt-plate[data-dim] {
+  opacity: 0.6;
+}
+.tt-badge {
+  position: absolute;
+  top: -0.85rem;
+  left: 3.4rem;
+  padding: 0.05rem 0.6rem;
+  border: 0.16rem solid #22143f;
+  border-radius: 999px;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.tt-backs {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+  padding: 0 0.25em 0 0.1em;
+}
+.tt-count {
+  position: absolute;
+  right: -0.3em;
+  bottom: -0.25em;
+  min-width: 1.5em;
+  padding: 0 0.35em;
+  border: 0.14rem solid #22143f;
+  border-radius: 999px;
+  background: var(--color-paper);
+  color: #22143f;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+}
+@keyframes tt-say {
+  0% { opacity: 0; transform: translate(-50%, 0.8rem) scale(0.7); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+.tt-says {
+  position: absolute;
+  bottom: calc(100% + 0.8rem);
+  left: 50%;
+  width: max-content;
+  max-width: 20rem;
+  padding: 0.35rem 1rem 0.45rem;
+  border: 0.2rem solid #22143f;
+  border-radius: 1.3rem;
+  background: #fff;
+  color: #22143f;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  z-index: 8;
+  animation: tt-say 0.32s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.tt-says[data-below] {
+  bottom: auto;
+  top: calc(100% + 0.8rem);
+}
+
+/* The trick. --dx/--dy point from the middle to the player. */
+.tt-trick {
+  position: relative;
+  width: 1em;
+  height: 1.4em;
+  transition: transform 0.55s cubic-bezier(0.5, 0, 0.8, 0.5), opacity 0.55s ease-in;
+}
+.tt-trick[data-sweep] {
+  transform: translate(calc(var(--sx) * 4.2em), calc(var(--sy) * 2.1em)) scale(0.35);
+  opacity: 0;
+  transition-delay: 0.9s;
+}
+@keyframes tt-play {
+  0% { opacity: 0; transform: translate(calc(var(--dx) * 4em), calc(var(--dy) * 2em)) rotate(calc(var(--turn) * 5)) scale(0.8); }
+  100% { opacity: 1; transform: translate(calc(var(--dx) * var(--wide) * 1em), calc(var(--dy) * var(--tall) * 1em)) rotate(var(--turn)) scale(1); }
+}
+.tt-played {
+  position: absolute;
+  inset: 0;
+  transform: translate(calc(var(--dx) * var(--wide) * 1em), calc(var(--dy) * var(--tall) * 1em)) rotate(var(--turn));
+  animation: tt-play 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+/* Piles. */
+.tt-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+}
+.tt-stack-cards {
+  position: relative;
+  display: block;
+  width: 1em;
+  height: 1.4em;
+}
+.tt-stack-under {
+  position: absolute;
+  inset: 0;
+}
+.tt-stack-empty {
+  display: block;
+  width: 1em;
+  height: 1.4em;
+  border: 0.05em dashed #ffffff40;
+  border-radius: 0.1em;
+}
+@keyframes tt-land {
+  0% { opacity: 0; transform: translateY(-0.5em) rotate(-9deg) scale(1.15); }
+  100% { opacity: 1; transform: none; }
+}
+.tt-land {
+  animation: tt-land 0.35s cubic-bezier(0.2, 1, 0.4, 1) both;
+}
