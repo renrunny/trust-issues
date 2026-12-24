@@ -4,11 +4,11 @@
  * others did before the round is over. What each screen may see is in rules.ts.
  */
 
-import { by, idsOf, placesBy, tell, type Talk } from "@/games/_shared/play";
+import { by, idsOf, placesBy, some, tell, type Talk } from "@/games/_shared/play";
 import { randInt } from "@/game/rng";
 import type { PlayerId, Results, Table } from "@/hub/contract";
 import { bestBox } from "./bot";
-import { DICE, entryWords, points, totalOf, type Box, type Card } from "./boxes";
+import { BOX_NAMES, BOXES, DICE, entryWords, openBoxes, points, totalOf, type Box, type Card } from "./boxes";
 
 /** One round: three rolls and a box. It always runs, or one dreamer would hold up the whole family. */
 const ROUND_SECONDS = 75;
@@ -38,6 +38,8 @@ export interface State extends Talk {
   /** From 1. */
   round: number;
   rounds: number;
+  /** Everybody, in seat order. The database may shuffle the keys of the records below, so never go by those. */
+  order: PlayerId[];
   /** What everybody has written down, this round's box included. */
   cards: Record<PlayerId, Card>;
   turns: Record<PlayerId, Turn>;
@@ -49,7 +51,7 @@ export interface State extends Talk {
 
 /** Everybody who has not filled a box yet this round. */
 export function stillPlaying(s: State): PlayerId[] {
-  return Object.keys(s.turns).filter((id) => s.turns[id].box === null);
+  return s.order.filter((id) => s.turns[id].box === null);
 }
 
 /** Somebody's card as it was when this round began. */
@@ -64,11 +66,16 @@ export function openCard(s: State, id: PlayerId): Card {
 }
 
 export function totals(s: State, card: (s: State, id: PlayerId) => Card): Record<PlayerId, number> {
-  return Object.fromEntries(Object.keys(s.cards).map((id) => [id, totalOf(card(s, id))]));
+  return Object.fromEntries(s.order.map((id) => [id, totalOf(card(s, id))]));
 }
 
 export function placeOf(scores: Record<PlayerId, number>, id: PlayerId): number {
   return placesBy(scores).find((row) => row.id === id)!.place;
+}
+
+/** Whoever is in front, or everybody who shares it. */
+function leadersOf(scores: Record<PlayerId, number>): PlayerId[] {
+  return Object.keys(scores).filter((id) => placeOf(scores, id) === 1);
 }
 
 export const roundsLeft = (s: State): number => s.rounds - s.round + 1;
@@ -78,22 +85,33 @@ export const roundsLeft = (s: State): number => s.rounds - s.round + 1;
 /* ------------------------------------------------------------------ */
 
 export function begin(table: Table): State {
-  const cards = Object.fromEntries(idsOf(table).map((id) => [id, {}]));
-  return openRound({ phase: "roll", round: 0, rounds: Number(table.options.rounds ?? 12), cards, turns: {}, news: [] }, table);
+  const order = idsOf(table);
+  const cards = Object.fromEntries(order.map((id) => [id, {}]));
+  return openRound({ phase: "roll", round: 0, rounds: Number(table.options.rounds ?? 12), order, cards, turns: {}, news: [] }, table);
 }
 
 function openRound(s: State, table: Table): State {
   s.phase = "roll";
   s.round++;
-  for (const id of Object.keys(s.cards)) s.turns[id] = { dice: [], kept: [], rolls: 0, box: null, late: false };
-  const last = s.round === s.rounds;
-  tell(s, last ? "The last round. Roll like you mean it." : `Round ${s.round} of ${s.rounds}. Roll the dice.`, { sound: "dice" });
+  for (const id of s.order) s.turns[id] = { dice: [], kept: [], rolls: 0, box: null, late: false };
+  tell(s, s.round < s.rounds ? `Round ${s.round} of ${s.rounds}. Roll the dice.` : lastRound(s), { sound: "dice" });
   table.timer(ROUND_SECONDS);
   return s;
 }
 
+/**
+ * One roll by a player. After the last one, with a single box left on the card,
+ * there is nothing to decide any more, so it fills itself.
+ */
+export function roll(s: State, me: PlayerId, keep: readonly number[], table: Table): State {
+  const turn = s.turns[me];
+  rollDice(turn, keep, table);
+  const open = openBoxes(s.cards[me]);
+  return turn.rolls === ROLLS && open.length === 1 ? fillBox(s, me, open[0], table) : s;
+}
+
 /** Throws every die that isn't kept. Nobody else hears about it. */
-export function rollDice(turn: Turn, keep: readonly number[], table: Table): void {
+function rollDice(turn: Turn, keep: readonly number[], table: Table): void {
   const places = Array.from({ length: DICE }, (_, i) => i);
   turn.kept = places.map((i) => keep.includes(i));
   turn.dice = places.map((i) => (turn.kept[i] ? turn.dice[i] : 1 + randInt(table.rng, 6)));
@@ -113,8 +131,9 @@ export function fillBox(s: State, me: PlayerId, box: Box, table: Table): State {
 }
 
 /**
- * Time is up. Whoever is late gets the best box for the dice they have, and one
- * roll if they never touched them. No more than that: dozing should not pay.
+ * Time is up, or the host pressed Skip. Whoever is late gets the best box for
+ * the dice they have, and one roll if they never touched them. No more than
+ * that: dozing should not pay.
  */
 export function fillForTheLate(s: State, table: Table): State {
   const late = stillPlaying(s);
@@ -125,15 +144,14 @@ export function fillForTheLate(s: State, table: Table): State {
     turn.late = true;
     s.cards[id][turn.box] = points(turn.box, turn.dice);
   }
-  const all = late.length > 1 && late.length === Object.keys(s.turns).length;
-  tell(s, `Time is up. The clock fills in a box for ${all ? "everybody" : listOf(late)}.`, { sound: "knock" });
+  tell(s, `Pencils down. A box is filled in for ${listOf(late)}.`, { sound: "knock" });
   return showRound(s, table);
 }
 
 function showRound(s: State, table: Table): State {
   s.phase = "show";
   tellRound(s);
-  table.timer(SHOW_SECONDS + SHOW_SECONDS_EACH * Object.keys(s.cards).length);
+  table.timer(SHOW_SECONDS + SHOW_SECONDS_EACH * s.order.length);
   return s;
 }
 
@@ -141,10 +159,9 @@ export function afterShow(s: State, table: Table): State {
   if (s.round < s.rounds) return openRound(s, table);
   s.phase = "over";
   const scores = totals(s, openCard);
-  const winners = Object.keys(scores).filter((id) => placeOf(scores, id) === 1);
-  const most = scores[winners[0]];
-  const how = Object.keys(scores).length === 1 ? "finishes" : winners.length === 1 ? "wins" : "share the win";
-  tell(s, `${listOf(winners)} ${how} with ${most} points.`, { sound: "win", who: winners[0] });
+  const winners = leadersOf(scores);
+  const how = s.order.length === 1 ? "finishes" : winners.length === 1 ? "wins" : "share the win";
+  tell(s, `${listOf(winners)} ${how} with ${scores[winners[0]]} points.`, { sound: "win", who: winners[0] });
   return s;
 }
 
@@ -152,9 +169,10 @@ export function afterShow(s: State, table: Table): State {
 /* What there is to say about it                                       */
 /* ------------------------------------------------------------------ */
 
-/** "{p1}", "{p1} and {p2}", "{p1}, {p2} and {p3}" */
+/** "{p1}", "{p1} and {p2}", "{p1}, {p2} and {p3}", and "4 players" when the names would no longer fit on a line. */
 function listOf(ids: readonly PlayerId[]): string {
   const names = ids.map(by);
+  if (names.length > 3) return `${names.length} players`;
   return names.length < 2 ? (names[0] ?? "nobody") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
@@ -164,30 +182,49 @@ export function scored(s: State, id: PlayerId): number {
   return box ? (s.cards[id][box] ?? 0) : 0;
 }
 
-/** Two lines at most, the more exciting one last, because that is the one on the TV. */
-function tellRound(s: State): void {
-  const ids = Object.keys(s.cards);
-  const lead = newLeader(s);
-  if (lead) tell(s, `${by(lead)} takes the lead.`, { who: lead });
+/** The last round opens with what there is to play for. */
+function lastRound(s: State): string {
+  if (s.order.length === 1) return "The last round. Roll like you mean it.";
+  const scores = totals(s, openCard);
+  const leaders = leadersOf(scores);
+  if (leaders.length > 1) return `The last round, and ${listOf(leaders)} are level at the top.`;
+  const [first, second] = Object.values(scores).sort((a, b) => b - a);
+  return `The last round. ${by(leaders[0])} is ${some(first - second, "point")} ahead.`;
+}
 
-  const yachts = ids.filter((id) => s.turns[id].box === "yacht" && scored(s, id) > 0);
-  if (yachts.length) {
-    tell(s, `A yacht for ${listOf(yachts)}. Five the same, 50 points.`, { sound: "big", who: yachts[0] });
-    return;
+/** The same news in other words, or it would be the same line twelve times over. */
+const BEST_OF_THE_ROUND = [
+  (who: string, what: string) => `${who} has the best of the round: ${what}.`,
+  (who: string, what: string) => `${who} tops the round with ${what}.`,
+  (who: string, what: string) => `Nobody beats ${who} this round: ${what}.`,
+];
+const ZEROS = ["Zeros all round. The dice are laughing.", "Nobody gets a single point. The dice look pleased with themselves."];
+
+/** One line for the whole round, because the TV shows only the newest: who did best, and who has taken the lead. */
+function tellRound(s: State): void {
+  const most = Math.max(...s.order.map((id) => scored(s, id)));
+  const best = s.order.filter((id) => scored(s, id) === most);
+  const { box, dice } = s.turns[best[0]];
+  const alone = best.length === 1 ? best[0] : null;
+  const what = entryWords(box!, most);
+  if (s.order.length > 1 && most === 0) return tell(s, ZEROS[s.round % ZEROS.length], { sound: "bad" });
+
+  const lead = newLeader(s);
+  const andNow = !lead ? "" : lead === alone ? " That puts them in the lead." : ` ${by(lead)} takes the lead.`;
+  // Nothing else pays as much as a yacht, so whoever has one has the best of the round.
+  if (box === "yacht" && most > 0) {
+    const yachts = alone ? `A yacht for ${by(alone)}: five ${BOX_NAMES[BOXES[dice[0] - 1]].toLowerCase()}, ${most} points.` : `Yachts for ${listOf(best)}: ${most} points each.`;
+    return tell(s, yachts + andNow, { sound: "big", who: best[0] });
   }
-  const most = Math.max(...ids.map((id) => scored(s, id)));
-  const best = ids.filter((id) => scored(s, id) === most);
-  if (ids.length === 1) tell(s, `${by(ids[0])} writes down ${entryWords(s.turns[ids[0]].box!, most)}.`, { sound: "reveal", who: ids[0] });
-  else if (most === 0) tell(s, "Zeros all round. The dice are laughing.", { sound: "bad" });
-  else if (best.length === 1) tell(s, `${by(best[0])} has the best of the round: ${entryWords(s.turns[best[0]].box!, most)}.`, { sound: "reveal", who: best[0] });
-  else tell(s, `${listOf(best)} share the best of the round with ${most} each.`, { sound: "reveal" });
+  if (s.order.length === 1) return tell(s, `${by(best[0])} writes down ${what}.`, { sound: "reveal", who: best[0] });
+  if (!alone) return tell(s, `${listOf(best)} share the best of the round with ${most} each.${andNow}`, { sound: "reveal" });
+  tell(s, BEST_OF_THE_ROUND[s.round % BEST_OF_THE_ROUND.length](by(alone), what) + andNow, { sound: "reveal", who: alone });
 }
 
 /** Somebody who leads alone now and did not before. Nobody after the first round, when everybody comes from nothing. */
 function newLeader(s: State): PlayerId | null {
   if (s.round === 1) return null;
-  const leaders = (scores: Record<PlayerId, number>) => Object.keys(scores).filter((id) => placeOf(scores, id) === 1);
-  const [now, before] = [leaders(totals(s, openCard)), leaders(totals(s, cardBefore))];
+  const [now, before] = [leadersOf(totals(s, openCard)), leadersOf(totals(s, cardBefore))];
   return now.length === 1 && !(before.length === 1 && before[0] === now[0]) ? now[0] : null;
 }
 

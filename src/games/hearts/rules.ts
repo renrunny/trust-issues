@@ -142,7 +142,7 @@ export interface View {
   hand: number;
   /** How many hands the match has: "hand 2 of 4". Null when nobody can know, because it goes on until somebody reaches `limit`. */
   hands: number | null;
-  /** The match ends after the hand in which somebody gets to this many points. Null when the number of hands is fixed. One of the two is always set. */
+  /** The match ends after the hand in which somebody gets to this many points. Null when the number of hands is fixed. Exactly one of the two is set. */
   limit: number | null;
   /** The jack of diamonds takes ten points off. */
   jack: boolean;

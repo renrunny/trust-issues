@@ -10,8 +10,9 @@ import type { PlayerId } from "@/hub/contract";
 import type { Move, View } from "./rules";
 import { pointsOf, THIRTY_ONE, throwsFrom, valueOf } from "./worth";
 
-// When to knock was settled by playing thousands of games against itself. Lower, and it loses more often and
-// most hands are over before anybody has had a second turn. Higher makes little difference.
+// When to knock was settled by playing thousands of games against itself. Two points lower, and it loses more
+// often, and with four people nearly half the knocks come before everybody has had a turn. A point or two
+// higher makes little difference.
 /** The hand it knocks with in the first round, against one other player. */
 const KNOCK_AT = 23;
 /** Everybody's hands get better, so it wants this much more with every round. */

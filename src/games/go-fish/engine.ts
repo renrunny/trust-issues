@@ -85,7 +85,7 @@ export interface State extends Talk {
 
 export const lastQuestion = (s: State): Asked | null => s.questions.at(-1) ?? null;
 
-/** True if the asker got what they wanted, from a person or from the pond, and so goes again. */
+/** True if the asker got what they wanted, from a person or from the pond. They go again, if they still have cards. */
 export const worked = (q: Asked): boolean => (q.got ?? 0) > 0 || q.drew === "match";
 
 export const cardsOf = (hand: readonly Card[], rank: Rank): Card[] => hand.filter((c) => rankOf(c) === rank);
@@ -95,6 +95,9 @@ export const ranksIn = (hand: readonly Card[]): Rank[] => RANKS.filter((r) => ca
 
 /** Everybody else who has cards, starting on the left. */
 export const askable = (s: State, me: PlayerId): PlayerId[] => fromSeat(s.order, me).filter((id) => id !== me && s.hands[id].length > 0);
+
+/** No cards, and none to be had: they have done all they can. */
+export const isOut = (s: State, id: PlayerId): boolean => !s.hands[id].length && !s.pond.length;
 
 /** How many books are still to be made. */
 export const booksLeft = (s: State): number => RANKS.length - Object.values(s.books).flat().length;
@@ -169,6 +172,9 @@ function refill(s: State): void {
     tell(s, `${by(id)} has no cards left and takes a new one.`, { sound: "draw", who: id });
     tellEmpty(s);
   }
+  // Whoever has just handed over their last card. The asker is told about in passTurn().
+  const target = lastQuestion(s)?.target;
+  if (target && isOut(s, target)) tell(s, `${by(target)} has no cards left, and neither has the pond. They can put their feet up.`, { who: target });
 }
 
 /** Got what you asked for: you go again. Otherwise it is the turn of the next player who has cards. */
@@ -184,12 +190,13 @@ function passTurn(s: State): void {
   if (again) tell(s, `${by(from)} has run out of cards, so ${by(s.turn)} is next.`);
 }
 
-/** Whoever's turn it is puts their question, which has been checked. */
-export function ask(s: State, target: PlayerId, rank: Rank, table: Table): State {
+/** Whoever's turn it is puts their question, which has been checked. `late` when the table asks for somebody who didn't. */
+export function ask(s: State, target: PlayerId, rank: Rank, table: Table, late = false): State {
   s.questions.push({ n: s.questions.length + 1, asker: s.turn, target, rank, got: null, drew: null, refills: [] });
   s.shown = [];
   s.fresh = {};
-  tell(s, `${by(s.turn)} asks ${by(target)} for ${manyOf(rank)}.`, { who: s.turn });
+  const question = `asks ${by(target)} for ${manyOf(rank)}`;
+  tell(s, late ? `${by(s.turn)} is still thinking, so the table ${question}.` : `${by(s.turn)} ${question}.`, { who: s.turn });
   return turnTo(s, "asked", ASKED_SECONDS, table);
 }
 
@@ -207,13 +214,16 @@ export function answer(s: State, table: Table): State {
   return turnTo(s, "answered", ANSWERED_SECONDS, table);
 }
 
+/** Three cards at once happen six times a game, often one after the other, so this wears thin as well. */
+const OUCH = [" That one hurts.", " They were only one short.", ""];
+
 function handOver(s: State, q: Asked, cards: Card[]): void {
   s.hands[q.target] = without(s.hands[q.target], cards);
   s.hands[q.asker].push(...cards);
   s.fresh[q.asker] = cards;
   s.shown = cards;
-  const line = `${by(q.target)} hands over ${countOf(cards.length, q.rank)}`;
-  tell(s, cards.length === 3 ? `${line}. That one hurts.` : `${line}.`, { sound: "good", who: q.asker });
+  const ouch = cards.length === 3 ? OUCH[q.n % OUCH.length] : "";
+  tell(s, `${by(q.target)} hands over ${countOf(cards.length, q.rank)}.${ouch}`, { sound: "good", who: q.target });
 }
 
 /** The same news every time would wear thin: it comes round about forty times a game. */
@@ -226,7 +236,7 @@ const NOTHING = [
 function goFish(s: State, q: Asked): void {
   if (!s.pond.length) {
     q.drew = "none";
-    tell(s, `${by(q.target)} has no ${manyOf(q.rank)}, and the pond is empty.`, { sound: "bad", who: q.asker });
+    tell(s, `${by(q.target)} has no ${manyOf(q.rank)}, and the pond is empty.`, { sound: "bad", who: q.target });
     return;
   }
   const card = fish(s, q.asker);

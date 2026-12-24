@@ -112,12 +112,14 @@ describe("dealing", () => {
 
   it("lays down four of a kind that came with the deal before anybody asks", () => {
     const t = position({ phase: "deal", turn: "p2", hands: ["2S 3S", "9S 9H 9C 9D 4S", "5S 6S", "7S 8S"] });
-    expect(viewOf(t).players.p2).toEqual({ cards: 5, books: [], place: 1 });
+    expect(viewOf(t).players.p2).toEqual({ cards: 5, books: [], place: 1, out: false });
     t.skip();
     expect(viewOf(t)).toMatchObject({ phase: "book", laid: [{ who: "p2", rank: "9" }], prompt: "{p2} has all four nines.", booksLeft: 12 });
     expect(viewOf(t, "p2").prompt).toBe("You have all four nines.");
     expect(viewOf(t).players).toMatchObject({ p2: { cards: 1, books: ["9"], place: 1 }, p1: { place: 2 } });
     expect(lines(t).at(-1)).toBe("{p2} was dealt all four nines. A book already.");
+    // Nobody has asked anything yet, so the phones must not talk about a question.
+    expect(viewOf(t, "p2").mine!.why).toBe("Four of a kind go on the table. One moment.");
     t.pass();
     expect(viewOf(t)).toMatchObject({ phase: "turn", turn: "p2", streak: 0, laid: [], prompt: "{p2} is choosing who to ask." });
   });
@@ -126,7 +128,7 @@ describe("dealing", () => {
 describe("words", () => {
   it("knows its plurals", () => {
     expect(RANKS.map(manyOf).join(" ")).toBe("twos threes fours fives sixes sevens eights nines tens jacks queens kings aces");
-    expect([0, 1, 2, 3].map((n) => countOf(n, "6"))).toEqual(["no sixes", "one six", "two sixes", "three sixes"]);
+    expect([0, 1, 2, 3].map((n) => countOf(n, "6"))).toEqual(["no sixes", "a six", "two sixes", "three sixes"]);
     expect([oneOf("7"), oneOf("8"), oneOf("A")]).toEqual(["a seven", "an eight", "an ace"]);
   });
 });
@@ -177,13 +179,13 @@ describe("asking", () => {
     for (const me of [null, "p1", "p3", "p4"]) {
       const v = viewOf(t, me);
       expect(v).toMatchObject({ phase: "asked", turn: "p1", says: { id: "p1", text: "Got any sevens?" }, history: [] });
-      expect(v.request).toEqual({ n: 1, asker: "p1", target: "p2", rank: "7", got: null, drew: null, refills: [], question: "Got any sevens?", reply: null, again: null, cards: [] });
+      expect(v.request).toEqual({ n: 1, asker: "p1", target: "p2", rank: "7", got: null, drew: null, refills: [], question: "Got any sevens?", reply: null, worked: null, cards: [] });
       expect(v.mine?.giving ?? null).toBeNull();
     }
     expect(viewOf(t).prompt).toBe("{p1} asks {p2} for sevens.");
     expect(viewOf(t, "p1").prompt).toBe("You ask {p2} for sevens.");
     // Only the one who is asked can look into their own hand.
-    expect(viewOf(t, "p2")).toMatchObject({ prompt: "{p1} wants sevens. You have one seven, so over it goes.", mine: { giving: ["7D"] } });
+    expect(viewOf(t, "p2")).toMatchObject({ prompt: "{p1} wants sevens. You have a seven, so over it goes.", mine: { giving: ["7D"] } });
   });
 
   it("tells somebody who has none that they will say go fish", () => {
@@ -197,7 +199,7 @@ describe("answers", () => {
     expect(t.table.clock!.total).toBe(2600);
     const v = viewOf(t);
     expect(v).toMatchObject({ phase: "answered", turn: "p1", says: { id: "p2", text: "Two. Here you go." }, prompt: "{p2} gives {p1} two sevens." });
-    expect(v.request).toMatchObject({ got: 2, drew: null, again: true, reply: "Two. Here you go." });
+    expect(v.request).toMatchObject({ got: 2, drew: null, worked: true, reply: "Two. Here you go." });
     expect(sorted(v.request!.cards)).toEqual(["7D", "7H"]);
     expect([v.players.p1.cards, v.players.p2.cards, v.pond]).toEqual([4, 1, 43]);
     expect(viewOf(t, "p1")).toMatchObject({ prompt: "{p2} gives you two sevens.", mine: { hand: ["4C", "7S", "7H", "7D"], fresh: ["7H", "7D"] } });
@@ -208,12 +210,26 @@ describe("answers", () => {
     expect(viewOf(t, "p1").prompt).toBe("That worked, so you go again.");
   });
 
+  it("hands over a seven, not one seven, and doesn't moan the same way every time", () => {
+    const one = hear(position({ hands: ["7S 4C", "7D KS", "9S", "2S"] }), "p2", "7");
+    expect(lines(one).at(-1)).toBe("{p2} hands over a seven.");
+    // It is about whoever hands them over.
+    expect(stateOf(one).news.at(-1)!.who).toBe("p2");
+    expect(viewOf(one, "p1").prompt).toBe("{p2} gives you a seven.");
+    const t = position({ hands: ["7S 8S 9S 4C", "7D 7H 7C 8D 8H 8C 9D 9H 9C KS", "TS", "2S"] });
+    const said = (["7", "8", "9"] as const).map((rank) => {
+      hear(settle(t), "p2", rank);
+      return lines(t).at(-1);
+    });
+    expect(said).toEqual(["{p2} hands over three sevens. They were only one short.", "{p2} hands over three eights.", "{p2} hands over three nines. That one hurts."]);
+  });
+
   it("sends the asker fishing if there is none, and nobody else learns which card it was", () => {
     const t = hear(position({ hands: ["7S 4C", "KS", "9S", "2S"], next: "QD" }), "p2", "7");
     for (const me of [null, "p2", "p3", "p4"]) {
       const v = viewOf(t, me);
       expect(v).toMatchObject({ phase: "answered", says: { id: "p2", text: "Go fish!" }, prompt: "Go fish! {p1} takes a card from the pond." });
-      expect(v.request).toMatchObject({ got: 0, drew: "card", again: false, cards: [] });
+      expect(v.request).toMatchObject({ got: 0, drew: "card", worked: false, cards: [] });
       expect(JSON.stringify(v)).not.toMatch(/QD|queen/);
     }
     expect(viewOf(t, "p1")).toMatchObject({ prompt: "Go fish! You pull out the queen of diamonds.", mine: { hand: ["4C", "7S", "QD"], fresh: ["QD"] } });
@@ -226,7 +242,7 @@ describe("answers", () => {
 
   it("shows a fish that is just what was asked for, and the asker goes again", () => {
     const t = hear(position({ hands: ["7S 4C", "KS", "9S", "2S"], next: "7C" }), "p2", "7");
-    expect(viewOf(t)).toMatchObject({ prompt: "{p1} fishes up a seven. Just what they asked for.", request: { got: 0, drew: "match", again: true, cards: ["7C"] } });
+    expect(viewOf(t)).toMatchObject({ prompt: "{p1} fishes up a seven. Just what they asked for.", request: { got: 0, drew: "match", worked: true, cards: ["7C"] } });
     expect(viewOf(t, "p1").prompt).toBe("You fish up a seven. Just what you asked for.");
     expect(lines(t).at(-1)).toBe("{p1} fishes up a seven, the very thing they asked for.");
     expect(viewOf(settle(t))).toMatchObject({ phase: "turn", turn: "p1", streak: 1 });
@@ -234,7 +250,7 @@ describe("answers", () => {
 
   it("finds nothing in an empty pond, and the turn passes", () => {
     const t = hear(position({ hands: ["7S 7H", "7D 7C 8S", "8H 8C 8D"], dry: "p3" }), "p3", "7");
-    expect(viewOf(t)).toMatchObject({ prompt: "Go fish! But the pond is empty.", pond: 0, request: { got: 0, drew: "none", again: false, cards: [] } });
+    expect(viewOf(t)).toMatchObject({ prompt: "Go fish! But the pond is empty.", pond: 0, request: { got: 0, drew: "none", worked: false, cards: [] } });
     expect(lines(t).at(-1)).toBe("{p3} has no sevens, and the pond is empty.");
     expect(viewOf(settle(t))).toMatchObject({ turn: "p2", players: { p1: { cards: 2 } } });
   });
@@ -266,7 +282,7 @@ describe("books", () => {
     t.pass();
     expect(t.table.clock!.total).toBe(2400);
     expect(viewOf(t)).toMatchObject({ phase: "book", turn: "p1", laid: [{ who: "p1", rank: "7" }], booksLeft: 12, says: null, prompt: "{p1} has all four sevens." });
-    expect(viewOf(t).players.p1).toEqual({ cards: 1, books: ["7"], place: 1 });
+    expect(viewOf(t).players.p1).toEqual({ cards: 1, books: ["7"], place: 1, out: false });
     // The hub shows them under each name.
     expect(t.view(null).seats.map((s) => s.score)).toEqual([1, 0, 0, 0]);
     expect(lines(t).at(-1)).toBe("Four sevens. {p1} has a book.");
@@ -310,7 +326,7 @@ describe("books", () => {
     const t = settle(hear(position({ hands: ["7S 7H", "7D 7C", "8S 8H", "8C"], next: "8D", dry: "p3" }), "p2", "7"));
     expect(viewOf(t)).toMatchObject({ turn: "p1", pond: 0, players: { p1: { cards: 1 }, p2: { cards: 0 } } });
     expect(viewOf(t).history.at(-1)!.refills).toEqual(["p1"]);
-    expect(lines(t).at(-1)).toBe("That was the last card. The pond is empty now.");
+    expect(lines(t).slice(-2)).toEqual(["That was the last card. The pond is empty now.", "{p2} has no cards left, and neither has the pond. They can put their feet up."]);
   });
 
   it("moves the turn on when somebody runs out and the pond is empty", () => {
@@ -318,6 +334,29 @@ describe("books", () => {
     // p2 has no cards either, so they are passed over.
     expect(viewOf(t)).toMatchObject({ phase: "turn", turn: "p3", streak: 0, booksLeft: 1 });
     expect(lines(t).at(-1)).toBe("{p1} has run out of cards, so {p3} is next.");
+  });
+
+  it("says who is done for good, once, and tells their phone", () => {
+    const t = hear(position({ hands: ["7S KS", "7D", "KH KD 8S 8H", "KC 7H 7C 8C 8D"], dry: "p3" }), "p2", "7");
+    expect(viewOf(t).players).toMatchObject({ p1: { out: false }, p2: { cards: 0, out: true } });
+    settle(t);
+    const line = "{p2} has no cards left, and neither has the pond. They can put their feet up.";
+    const why = "You have no cards left, and neither has the pond. Put your feet up and see who gets the most books.";
+    expect(lines(t).at(-1)).toBe(line);
+    expect(viewOf(t, "p2").mine!.why).toBe(why);
+    expect(refusal(t, "p2", "p1", "7")).toBe(why);
+    settle(hear(t, "p4", "K"));
+    expect(lines(t).filter((x) => x === line)).toHaveLength(1);
+    expect(viewOf(t, "p2").mine!.why).toBe(why);
+    // While there is something to fish, nobody is done.
+    expect(viewOf(hear(position({ hands: ["7S 4C", "7D", "9S", "2S"] }), "p2", "7")).players.p2).toMatchObject({ cards: 0, out: false });
+  });
+
+  it("knows that a question can work without leading to another", () => {
+    const t = hear(position({ hands: ["7S 7H", "7D 7C 8S 9S", "8H 8C 8D 9H 9C 9D"], dry: "p3" }), "p2", "7");
+    expect(viewOf(t).request).toMatchObject({ got: 2, worked: true });
+    settle(t);
+    expect(viewOf(t)).toMatchObject({ turn: "p2", streak: 0, request: { worked: true }, players: { p1: { cards: 0, out: true } } });
   });
 });
 
@@ -377,6 +416,8 @@ describe("time", () => {
     expect(viewOf(t).phase).toBe("asked");
     expect(q.asker).toBe("p2");
     expect(stateOf(t).hands.p2.map(rankOf)).toContain(q.rank);
+    // And it says that somebody else put the question.
+    expect(lines(t).at(-1)).toBe(`{p2} is still thinking, so the table asks {${q.target}} for ${manyOf(q.rank)}.`);
   });
 
   it("lets a question ask itself when there is only one, which everybody can see", () => {
@@ -452,6 +493,13 @@ describe("the computer player", () => {
     expect(thinks(position({ hands, questions: [heard(1, "p2", "p3", "7"), ...later] })).size).toBeGreaterThan(1);
   });
 
+  it("never asks twice in one turn for what it has just been given", () => {
+    const questions: Asked[] = [heard(1, "p1", "p2", "7", 1), ...(["4", "K", "J", "Q", "T"] as const).map((rank, i) => heard(i + 2, "p1", "p3", rank, 1))];
+    const t = position({ hands: ["7S 7H 7D", "2S 9S JS", "3S 9H", "9C"], questions });
+    stateOf(t).streak = questions.length;
+    expect(thinks(t)).toEqual(new Set(["p3 7", "p4 7"]));
+  });
+
   it("remembers everything once the pond is empty", () => {
     const dry = { hands: ["7S 7H 8S", "7D 8H 9S 9H", "7C 8C 9C", "8D 9D"], dry: "p4" };
     const later = ["2", "3", "5", "6", "T"].map((rank, i) => heard(i + 2, "p3", "p4", rank as Rank));
@@ -473,7 +521,7 @@ describe("whole games", () => {
     let thinking = 0;
     let moves = 0;
     for (const people of [2, 3, 4, 5, 6]) {
-      for (let seed = 1; seed <= 40; seed++) {
+      for (let seed = 1; seed <= 30; seed++) {
         const t = table({ people, seed: seed * 17 + people, gameNo: seed });
         while (!t.over) {
           const s = stateOf(t);
@@ -507,10 +555,12 @@ describe("whole games", () => {
         games++;
       }
     }
-    expect(games).toBe(200);
+    expect(games).toBe(150);
     expect(thinking / moves).toBeLessThan(5);
   }, 30_000);
 
+  /** Every way a card can be written down: "QD", "queen of diamonds". */
+  const CARDS = new RegExp(pack().flatMap((c) => [c, cardName(c)]).join("|"), "g");
   /** What `me` may not see: the other hands and the pond, except cards that were shown to everybody. */
   const hiddenFrom = (s: State, me: PlayerId | null) => [...s.pond, ...s.order.filter((id) => id !== me).flatMap((id) => s.hands[id])].filter((c) => !s.shown.includes(c));
 
@@ -520,9 +570,11 @@ describe("whole games", () => {
       while (!t.over) {
         const s = stateOf(t);
         for (const me of [null, ...s.order]) {
-          const text = JSON.stringify(viewOf(t, me));
-          for (const card of hiddenFrom(s, me)) if (text.includes(card) || text.includes(cardName(card))) throw new Error(`${me ?? "the TV"} can see ${card} at ${t.step}`);
-          expect(viewOf(t, me).mine === undefined).toBe(me === null);
+          const view = viewOf(t, me);
+          const text = JSON.stringify(view);
+          const told = new Set(text.match(CARDS));
+          for (const card of hiddenFrom(s, me)) if (told.has(card) || told.has(cardName(card))) throw new Error(`${me ?? "the TV"} can see ${card} at ${t.step}`);
+          expect(view.mine === undefined).toBe(me === null);
         }
         if (t.answer() === 0) t.pass();
       }

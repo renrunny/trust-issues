@@ -9,7 +9,7 @@ import type { Happening, State } from "./engine";
 import { shortValue, throwsFrom, valueOf, worthOf, worthWith, type Worth } from "./worth";
 
 /* ------------------------------------------------------------------ */
-/* What a screen gets                                                 */
+/* What a screen gets                                                  */
 /* ------------------------------------------------------------------ */
 
 /** What everybody can see of one player. */
@@ -169,7 +169,7 @@ export interface View {
 }
 
 /* ------------------------------------------------------------------ */
-/* Filling it in                                                      */
+/* Filling it in                                                       */
 /* ------------------------------------------------------------------ */
 
 function playersOf(s: State): View["players"] {

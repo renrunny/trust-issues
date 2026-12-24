@@ -56,7 +56,8 @@ export function groupOf(cards: readonly Card[]): Group | null {
 
 /** What to tell somebody whose cards are neither a set nor a run. */
 export function whyNoGroup(cards: readonly Card[]): string {
-  if (cards.length < 3) return "You need at least three cards for that.";
+  if (cards.length < 3) return "A set or a run needs at least three cards.";
+  if (!bestPlan(cards, []).left.length) return "That is more than one set or run. Lay them down one at a time.";
   if (cards.every((c) => suitOf(c) === suitOf(cards[0]))) {
     const ranks = cards.map(rankOf);
     if (ranks.includes("A") && ranks.includes("K")) return "An ace counts as one here, so it goes before the two, not after the king.";

@@ -9,7 +9,7 @@ import { cap, some, winnersOf, wins, type News } from "@/games/_shared/play";
 import { defineRules, refuse, type PlayerId, type Refusal, type Results, type Seat, type Table } from "@/hub/contract";
 import { decide } from "./bot";
 import { BOX_HINTS, BOX_NAMES, BOXES, counting, DICE, entryWords, openBoxes, points, totalOf, type Box, type Card } from "./boxes";
-import { afterShow, begin, cardBefore, fillBox, fillForTheLate, openCard, placeOf, rollDice, ROLLS, scored, standings, stillPlaying, totals, type State } from "./engine";
+import { afterShow, begin, cardBefore, fillBox, fillForTheLate, openCard, placeOf, roll, ROLLS, scored, standings, stillPlaying, totals, type State } from "./engine";
 
 export type { Box } from "./boxes";
 export type { State } from "./engine";
@@ -35,8 +35,10 @@ export interface SeatInfo {
   /** How many boxes are filled. The game is over when this is `rounds` for everybody. */
   filled: number;
   total: number;
-  /** 1 is leading. Shared by equal totals, so it is 1 for everybody in the first round. */
+  /** Shared by equal totals, so it is 1 for everybody in the first round. */
   place: number;
+  /** In front, alone or side by side: time for a crown. Nobody is while there are no points yet, or in a game for one. */
+  leading: boolean;
 }
 
 /** What somebody did this round, once everybody may know. */
@@ -52,8 +54,10 @@ export interface Shown {
   points: number;
   /** "28 for a full house", "A zero in yacht" */
   line: string;
-  /** The clock filled it for them. */
+  /** The round ended before they chose, so it was filled in for them. */
   late: boolean;
+  /** Five the same in the yacht box: time for a big moment. */
+  yacht: boolean;
   /** Nobody got more this round. False for everybody if there were only zeros, or only one player. */
   best: boolean;
   /** Their total and place before this round, and now. */
@@ -133,7 +137,7 @@ export interface View {
 /** Why somebody can't do anything at all right now. */
 function whyWait(s: State, me: PlayerId): string | null {
   if (s.phase === "over") return "The game is over.";
-  if (s.phase === "show") return "Look up at the TV. The next round is about to start.";
+  if (s.phase === "show") return "This round is over. Look up at the TV.";
   return s.turns[me].box ? "You have filled your box. Now wait for the others." : null;
 }
 
@@ -161,8 +165,7 @@ function play(s: State, me: PlayerId, move: Move, table: Table): State | Refusal
   if (move.roll !== turn.rolls + 1) return refuse("Your dice have changed. Have another look before you roll again.");
   if (turn.rolls === 0 && move.keep.length) return refuse("Roll all five dice first. Then you can keep some.");
   if (new Set(move.keep).size === DICE) return refuse("You are keeping all five. Let one go to roll again, or fill a box.");
-  rollDice(turn, move.keep, table);
-  return s;
+  return roll(s, me, move.keep, table);
 }
 
 /* ------------------------------------------------------------------ */
@@ -173,21 +176,23 @@ const wholeCard = (card: Card) => Object.fromEntries(BOXES.map((box) => [box, ca
 
 function seatInfo(s: State, id: PlayerId): SeatInfo {
   const card = openCard(s, id);
+  const total = totalOf(card);
+  const place = placeOf(totals(s, openCard), id);
   return {
     id,
     done: s.turns[id].box !== null,
     card: wholeCard(card),
     filled: BOXES.length - openBoxes(card).length,
-    total: totalOf(card),
-    place: placeOf(totals(s, openCard), id),
+    total,
+    place,
+    leading: place === 1 && total > 0 && s.order.length > 1,
   };
 }
 
 function shown(s: State): Shown[] {
-  const ids = Object.keys(s.cards);
-  const most = Math.max(...ids.map((id) => scored(s, id)));
+  const most = Math.max(...s.order.map((id) => scored(s, id)));
   const [before, after] = [totals(s, cardBefore), totals(s, openCard)];
-  return ids.map((id) => {
+  return s.order.map((id) => {
     const turn = s.turns[id];
     const box = turn.box!;
     const score = scored(s, id);
@@ -202,7 +207,8 @@ function shown(s: State): Shown[] {
       points: score,
       line: cap(entryWords(box, score)),
       late: turn.late,
-      best: ids.length > 1 && score > 0 && score === most,
+      yacht: box === "yacht" && score > 0,
+      best: s.order.length > 1 && score > 0 && score === most,
       totalBefore: before[id],
       total: after[id],
       placeBefore: placeOf(before, id),
@@ -248,7 +254,9 @@ function noteFor(s: State, me: PlayerId): string {
   const turn = s.turns[me];
   if (turn.box) {
     const words = entryWords(turn.box, scored(s, me));
-    return turn.late ? `Time was up, so the clock chose for you: ${words}.` : `You wrote down ${words}.`;
+    if (turn.late) return `The round ended before you chose, so this was written down for you: ${words}.`;
+    if (turn.rolls === ROLLS && !openBoxes(s.cards[me]).length) return `You had one box left, so it filled itself: ${words}.`;
+    return `You wrote down ${words}.`;
   }
   if (turn.rolls === 0) return "Roll all five dice.";
   if (turn.rolls === ROLLS) return "That was your last roll. Fill a box.";
@@ -260,7 +268,7 @@ function viewFor(s: State, me: PlayerId | null): View {
     phase: s.phase,
     round: s.round,
     rounds: s.rounds,
-    seats: Object.keys(s.cards).map((id) => seatInfo(s, id)),
+    seats: s.order.map((id) => seatInfo(s, id)),
     rolling: stillPlaying(s),
     shown: s.phase === "roll" ? null : shown(s),
     news: s.news,

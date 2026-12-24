@@ -38,8 +38,12 @@ export interface Summary {
   winners: PlayerId[];
   /** Went out all in one turn, so the points count twice. Already included in `won`. */
   double: boolean;
-  /** Everybody, in seat order: what they were left with, what that counts, what they won, and their score now. */
-  rows: { id: PlayerId; cards: Card[]; points: number; won: number; score: number }[];
+  /**
+   * Everybody, in seat order: the cards they were left with, what those count,
+   * what they give the winner for them (twice as much for a double, only the
+   * difference if the stock ran out), what they won, and their score now.
+   */
+  rows: { id: PlayerId; cards: Card[]; points: number; gives: number; won: number; score: number }[];
   /** That was the last hand of the match. */
   last: boolean;
 }
@@ -97,7 +101,7 @@ export interface View {
   hand: number;
   /** The score that ends the match, or null if it is a single hand. */
   target: number | null;
-  /** What the table is waiting for, in one line: "{p2} draws a card". */
+  /** What the table is waiting for, in one line: "It's {p2}'s turn to draw a card". */
   prompt: string;
   /** The last few things that happened, oldest first. */
   news: News[];
@@ -162,11 +166,15 @@ export interface Mine {
    * wait. Those with `button` deserve one of their own; the best come first.
    */
   melds: { cards: Card[]; kind: Group["kind"]; name: string; button: boolean }[];
-  /** Every card of mine that goes on something on the table right now, and where. Also filled in while I wait. */
-  adds: { card: Card; meld: string; name: string }[];
+  /**
+   * Every card of mine that goes on something on the table right now, and
+   * where, the best place first. Also filled in while I wait. Without `button`
+   * it is allowed, but the card is worth more in a set or run of my own.
+   */
+  adds: { card: Card; meld: string; name: string; button: boolean }[];
   /** The cards I can throw away now. Empty while I can't. */
   discards: Card[];
-  /** The one card I can't throw away this turn, because I just took it from the discards. */
+  /** The one card in my hand that I can't throw away this turn, because I just took it from the discards. */
   locked: Card | null;
   /** Why not, for whoever taps it. */
   lockedWhy: string | null;
@@ -250,6 +258,8 @@ export default defineRules<State, Move, View>({
   timeout: moveOn,
 
   view: (s, me) => view(s, me),
+
+  scores: (s) => s.scores,
 
   step: (s) => `${s.phase}:${s.hand}:${s.beat}`,
 

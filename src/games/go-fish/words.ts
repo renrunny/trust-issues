@@ -7,11 +7,11 @@ const NUMBERS = ["no", "one", "two", "three", "four"];
 /** "sevens", "sixes" */
 export const manyOf = (rank: Rank): string => (rank === "6" ? "sixes" : `${rankName(rank)}s`);
 
-/** "no sevens", "one seven", "two sevens" */
-export const countOf = (n: number, rank: Rank): string => `${NUMBERS[n]} ${n === 1 ? rankName(rank) : manyOf(rank)}`;
-
 /** "a seven", "an ace" */
 export const oneOf = (rank: Rank): string => `${rank === "8" || rank === "A" ? "an" : "a"} ${rankName(rank)}`;
+
+/** "no sevens", "a seven", "two sevens". Never "one two", which is a waltz and not a card. */
+export const countOf = (n: number, rank: Rank): string => (n === 1 ? oneOf(rank) : `${NUMBERS[n]} ${manyOf(rank)}`);
 
 /** What everybody has been waiting to say. */
 export const questionFor = (rank: Rank): string => `Got any ${manyOf(rank)}?`;

@@ -2,10 +2,10 @@
 
 import { byRank, cardName, lowValue, suitOf, SUITS, type Card } from "@/cards/cards";
 import { nextSeat } from "@/cards/tricks";
-import { by } from "@/games/_shared/play";
+import { by, some } from "@/games/_shared/play";
 import type { PlayerId } from "@/hub/contract";
 import { inTurn, lockedCard } from "./engine";
-import { additionsFrom, bestPlan, fitting, groupName, groupsIn, pointsOf, wholeGroups } from "./melds";
+import { additionsFrom, bestPlan, fitting, groupName, groupsIn, pointsOf, wholeGroups, type Addition, type Plan } from "./melds";
 import type { Meld, Mine, State, View } from "./rules";
 
 /** By suit like any hand of cards, but from the ace up, because that is how runs go here. */
@@ -18,13 +18,14 @@ function prompt(s: State): string {
     case "deal":
       return `${by(s.turn)} starts`;
     case "draw":
-      return `${by(s.turn)} draws a card`;
+      return `It's ${by(s.turn)}'s turn to draw a card`;
     case "lay":
       return `${by(s.turn)} may lay cards down, then throws one away`;
     case "stop":
-      return s.hands[s.turn].length ? "The stock has run out" : `${by(s.turn)} is out`;
+      return s.hands[s.turn].length ? "The stock has run out" : `${by(s.turn)} goes out`;
     default:
-      return s.summary!.how === "out" ? `${by(s.summary!.winners[0])} went out` : "The lowest hand wins";
+      if (s.summary!.how === "out") return `${by(s.summary!.winners[0])} went out`;
+      return s.summary!.winners.length === 1 ? "The lowest hand wins" : "The lowest hands share the points";
   }
 }
 
@@ -34,19 +35,39 @@ const whose = (m: Meld, me: PlayerId): string => (m.owner === me ? `your ${m.kin
 function pileHelps(s: State, me: PlayerId): string | null {
   const top = s.pile.at(-1);
   if (!top) return null;
-  const plan = bestPlan([...s.hands[me], top], s.melds, top);
+  const plan = bestPlan(forHolding([...s.hands[me], top]), s.melds, top);
   const group = plan.groups.find((g) => g.cards.includes(top));
   if (group) return `The ${cardName(top)} gives you ${groupName(group)}.`;
   const meld = s.melds.find((m) => plan.adds.some((a) => a.card === top && a.meld === m.id));
   return meld ? `The ${cardName(top)} fits on ${whose(meld, me)}.` : null;
 }
 
-function myPrompt(s: State, doing: Mine["doing"], out: boolean, me: PlayerId): string {
-  if (doing === "draw") return "Draw a card: from the stock, or the top discard.";
-  if (doing === "lay" && out) return s.down.includes(me) ? "You can go out now." : "You can go out now, and it counts double.";
-  if (doing === "lay") return "Lay down what you can, then throw one card away.";
-  if (!inTurn(s)) return s.phase === "deal" ? "Have a look at your cards." : "The hand is over.";
-  return nextSeat(s.order, s.turn) === me ? `${by(s.turn)} is playing. You're next.` : `${by(s.turn)} is playing.`;
+/** What to say to somebody who has nothing to do. */
+function restPrompt(s: State, me: PlayerId): string {
+  if (inTurn(s)) return `${by(s.turn)} is playing.${nextSeat(s.order, s.turn) === me ? " You're next." : ""}`;
+  if (s.phase === "deal") return "Have a look at your cards.";
+  const won = s.summary?.rows.find((r) => r.id === me)?.won;
+  if (won) return `You take ${some(won, "point")}.`;
+  return s.hands[me].length ? "The hand is over." : "You went out.";
+}
+
+function myPrompt(s: State, me: PlayerId, can: { lay: boolean; goOut: boolean }): string {
+  if (me !== s.turn || !inTurn(s)) return restPrompt(s, me);
+  if (s.phase === "draw") return s.pile.length ? "Draw a card: from the stock, or the top discard." : "Draw a card from the stock.";
+  if (can.goOut) return s.down.includes(me) ? "You can go out now." : "You can go out now, and it counts double.";
+  return can.lay ? "Lay down what you can, then throw one card away." : "Throw one card away.";
+}
+
+/** Whatever goes on the table now. The best way to use them comes first, and cards that are wanted for a group of my own get no button. */
+function myAdds(s: State, me: PlayerId, plan: Plan): Mine["adds"] {
+  const planned = (a: Addition) => plan.adds.some((b) => b.card === a.card && b.meld === a.meld);
+  const all = additionsFrom(forHolding(s.hands[me]), s.melds);
+  return [...all.filter(planned), ...all.filter((a) => !planned(a))].map(({ card, meld }) => ({
+    card,
+    meld,
+    name: `${cardName(card)} on ${whose(s.melds.find((m) => m.id === meld)!, me)}`,
+    button: !plan.groups.some((g) => g.cards.includes(card)),
+  }));
 }
 
 function mine(s: State, me: PlayerId): Mine {
@@ -60,21 +81,22 @@ function mine(s: State, me: PlayerId): Mine {
   const same = (a: readonly Card[], b: readonly Card[]) => a.join() === b.join();
   const buttons = [...plan.groups, ...wholeGroups(groups).filter((g) => !plan.groups.some((p) => same(p.cards, g.cards)))];
   const others = groups.filter((g) => !buttons.some((b) => same(b.cards, g.cards)));
-  const out = doing === "lay" && plan.cost === 0;
+  const adds = myAdds(s, me, plan);
+  const canGoOut = doing === "lay" && plan.cost === 0;
   return {
     doing,
-    prompt: myPrompt(s, doing, out, me),
+    prompt: myPrompt(s, me, { lay: groups.length + adds.length > 0, goOut: canGoOut }),
     hand,
     byRank: byRank(hand, lowValue),
     points: pointsOf(hand),
     drawn: doing === "lay" && s.drawn && hand.includes(s.drawn.card) ? s.drawn.card : null,
     pileHelps: doing === "draw" ? pileHelps(s, me) : null,
     melds: [...buttons, ...others].map((g, i) => ({ ...g, name: groupName(g), button: i < buttons.length })),
-    adds: additionsFrom(hand, s.melds).map(({ card, meld }) => ({ card, meld, name: `${cardName(card)} on ${whose(s.melds.find((m) => m.id === meld)!, me)}` })),
+    adds,
     discards: doing === "lay" ? hand.filter((c) => c !== locked) : [],
     locked,
     lockedWhy: locked && "You just took this card, so it can't go straight back.",
-    canGoOut: out,
+    canGoOut,
     double: !s.down.includes(me),
   };
 }

@@ -26,6 +26,8 @@ export interface PlayerView {
   books: Rank[];
   /** By books, 1 for the lead. Equal numbers share a place, so everybody is first at the start. */
   place: number;
+  /** No cards left and an empty pond: they can't ask or be asked any more, and only their books still count. */
+  out: boolean;
 }
 
 /** The question the table is looking at, ready to be acted out. */
@@ -34,8 +36,13 @@ export interface RequestView extends Asked {
   question: string;
   /** "Go fish!", or "Two. Here you go." Null while the question hangs in the air. */
   reply: string | null;
-  /** It worked, so the asker goes again. Null while the question hangs in the air. */
-  again: boolean | null;
+  /**
+   * The asker got what they wanted, from `target` or from the pond. They go
+   * again, unless that leaves them without cards and the pond is empty: wait
+   * for `streak` in the next "turn" before saying so. Null while the question
+   * hangs in the air.
+   */
+  worked: boolean | null;
   /**
    * Cards that lie face up for everybody: the ones handed over from `target`
    * to `asker`, or the fish that was shown because it matched. Empty otherwise,
@@ -51,7 +58,7 @@ export interface RankChoice {
   name: string;
   /** "Got any sevens?" */
   question: string;
-  /** My cards of this rank: one to three. */
+  /** My cards of this rank: one to three, or all four in the moment before they are laid down. */
   cards: Card[];
 }
 
@@ -155,7 +162,9 @@ const noCards = (name: string): string => `${name} has no cards left. Ask somebo
 
 function playersOf(s: State): View["players"] {
   const places = placesBy(booksOf(s));
-  return Object.fromEntries(s.order.map((id) => [id, { cards: s.hands[id].length, books: s.books[id], place: places.find((p) => p.id === id)!.place }]));
+  return Object.fromEntries(
+    s.order.map((id) => [id, { cards: s.hands[id].length, books: s.books[id], place: places.find((p) => p.id === id)!.place, out: game.isOut(s, id) }]),
+  );
 }
 
 function requestOf(s: State): RequestView | null {
@@ -165,7 +174,7 @@ function requestOf(s: State): RequestView | null {
     ...q,
     question: questionFor(q.rank),
     reply: q.got === null ? null : replyFor(q.got),
-    again: q.got === null ? null : game.worked(q),
+    worked: q.got === null ? null : game.worked(q),
     cards: s.shown,
   };
 }
@@ -219,9 +228,12 @@ function mineOf(s: State, me: PlayerId): MyView {
 
 /** Why somebody can't ask at this moment. `name` is whose turn it is. */
 function whyNotNow(s: State, me: PlayerId, name: string): string {
+  if (s.phase !== "over" && game.isOut(s, me)) return "You have no cards left, and neither has the pond. Put your feet up and see who gets the most books.";
   switch (s.phase) {
     case "deal":
       return "The cards are still going round. One moment.";
+    case "book":
+      return "Four of a kind go on the table. One moment.";
     case "turn":
       return s.turn === me ? "There is only one thing to ask, so this one asks itself." : `It's ${name}'s turn. Listen to who asks for what.`;
     case "over":
@@ -312,7 +324,7 @@ function tryAsk(s: State, me: PlayerId, move: Move, table: Table): State | Refus
 function moveAlong(s: State, table: Table): State {
   if (game.isForced(s)) return game.ask(s, game.askable(s, s.turn)[0], game.ranksIn(s.hands[s.turn])[0], table);
   const move = chooseMove(viewFor(s, s.turn), s.turn, table.rng)!;
-  return game.ask(s, move.target, move.rank, table);
+  return game.ask(s, move.target, move.rank, table, true);
 }
 
 function results(s: State, seats: readonly Seat[]): Results | null {

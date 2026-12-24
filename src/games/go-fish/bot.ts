@@ -14,7 +14,7 @@ import type { Asked, Move, View } from "./rules";
 
 // Settled by playing thousands of games against two computers: with these, somebody who listens to
 // the last round only wins one game in four, and somebody who listens to everything two in five.
-/** It remembers at least this many of the last questions, and up to so many more. */
+/** It remembers at least this many of the last questions, and up to so many more. Never less than its own turn so far. */
 const MEMORY = 2;
 const MEMORY_SPREAD = 2;
 /** Asking for a rank it holds more of is worth this much per card: a book is nearer, and it gives less away. */
@@ -66,7 +66,7 @@ export function chooseMove(view: View, me: PlayerId, rng: Rng): Move | null {
   if (!mine?.turn) return null;
 
   // With an empty pond nothing new comes in, so it remembers everything, and nobody asks in circles.
-  const memory = view.pond ? MEMORY + randInt(rng, MEMORY_SPREAD + 1) : view.history.length;
+  const memory = view.pond ? Math.max(MEMORY + randInt(rng, MEMORY_SPREAD + 1), view.streak) : view.history.length;
   const everybody = Object.keys(view.players);
   const others = everybody.filter((id) => id !== me);
   const hunches = listen(view.history.slice(Math.max(0, view.history.length - memory)), everybody);

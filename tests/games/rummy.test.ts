@@ -199,7 +199,7 @@ describe("a turn", () => {
   it("lets anybody add to anything on the table, without having laid anything themselves", () => {
     const t = at({ hands: { ...hands, p1: c("8H 9H 7C 2D KS") }, melds: [meld("m1.1", "p2", "5H 6H 7H"), meld("m1.2", "p3", "7S 7D 7C")] });
     t.move("p1", { type: "draw", from: "stock" });
-    expect(refused(t, "p1", { type: "add", card: "9H", meld: "m1.1" })).toBe("Only the 4 or the 8 of hearts fits there.");
+    expect(refused(t, "p1", { type: "add", card: "9H", meld: "m1.1" })).toBe("Only the four or the eight of hearts fits there.");
     t.move("p1", { type: "add", card: "8H", meld: "m1.1" });
     t.move("p1", { type: "add", card: "9H", meld: "m1.1" });
     expect(stateOf(t).melds[0]).toEqual(meld("m1.1", "p2", "5H 6H 7H 8H 9H"));
@@ -269,11 +269,26 @@ describe("a turn", () => {
     expect(refused(t, "p1", { type: "draw", from: "pile" })).toBe("There is nothing to take there. Draw from the stock.");
   });
 
-  it("mentions somebody who is down to one card", () => {
-    const t = at({ hands: { ...hands, p1: c("2S") } });
+  it("mentions somebody who gets down to one card, but not again every turn after that", () => {
+    const t = at({ hands: { ...hands, p1: c("2S KH") }, stock: c("3C 9C 3H 4H 7S"), melds: [meld("m1.1", "p2", "4S 5S 6S")] });
     t.move("p1", { type: "draw", from: "stock" });
-    t.move("p1", { type: "discard", card: "8C" });
-    expect(newsOf(t).at(-1)).toBe("{p1} throws the eight of clubs and has one card left.");
+    t.move("p1", { type: "add", card: "7S", meld: "m1.1" });
+    t.move("p1", { type: "discard", card: "KH" });
+    expect(newsOf(t).at(-1)).toBe("{p1} throws the king of hearts and has one card left.");
+    for (const p of ["p2", "p3"]) {
+      t.move(p, { type: "draw", from: "stock" });
+      t.move(p, { type: "discard", card: stateOf(t).drawn!.card });
+    }
+    t.move("p1", { type: "draw", from: "stock" });
+    t.move("p1", { type: "discard", card: "9C" });
+    expect(newsOf(t).at(-1)).toBe("{p1} throws the nine of clubs.");
+  });
+
+  it("tells somebody who picks two groups at once to take them one by one", () => {
+    const t = at({ hands: { ...hands, p1: c("7S 7H 7D 2S 3S 4S KH") } });
+    t.move("p1", { type: "draw", from: "stock" });
+    expect(refused(t, "p1", { type: "meld", cards: c("7S 7H 7D 2S 3S 4S") })).toContain("one at a time");
+    expect(refused(t, "p1", { type: "meld", cards: c("7S 7H 7D 2S 3S KH") })).toContain("same rank");
   });
 });
 
@@ -293,13 +308,13 @@ describe("going out", () => {
     t.move("p1", { type: "draw", from: "stock" });
     t.move("p1", { type: "add", card: "7S", meld: "m1.1" });
     t.move("p1", { type: "discard", card: "8C" });
-    expect(newsOf(t).at(-1)).toBe("{p1} throws the eight of clubs and is out.");
+    expect(newsOf(t).at(-1)).toBe("{p1} throws the eight of clubs and goes out.");
     const summary = reckon(t);
     expect(summary).toMatchObject({ how: "out", winners: ["p1"], double: false, last: false });
     expect(summary.rows).toEqual([
-      { id: "p1", cards: [], points: 0, won: 35, score: 35 },
-      { id: "p2", cards: c("AH 5D KS"), points: 16, won: 0, score: 0 },
-      { id: "p3", cards: c("9C QC"), points: 19, won: 0, score: 0 },
+      { id: "p1", cards: [], points: 0, gives: 0, won: 35, score: 35 },
+      { id: "p2", cards: c("AH 5D KS"), points: 16, gives: 16, won: 0, score: 0 },
+      { id: "p3", cards: c("9C QC"), points: 19, gives: 19, won: 0, score: 0 },
     ]);
   });
 
@@ -307,7 +322,7 @@ describe("going out", () => {
     const t = at({ hands: { ...others, p1: c("6C 7C") }, down: ["p1"] });
     t.move("p1", { type: "draw", from: "stock" });
     t.move("p1", { type: "meld", cards: c("6C 7C 8C") });
-    expect(newsOf(t).at(-1)).toBe("{p1} lays down clubs from six to eight and is out.");
+    expect(newsOf(t).at(-1)).toBe("{p1} lays down clubs from six to eight and goes out.");
     expect(reckon(t).rows[0].won).toBe(35);
   });
 
@@ -315,7 +330,7 @@ describe("going out", () => {
     const t = at({ hands: { ...others, p1: [] }, stock: c("7S"), melds: [meld("m1.1", "p2", "4S 5S 6S")], down: ["p1", "p2"] });
     t.move("p1", { type: "draw", from: "stock" });
     t.move("p1", { type: "add", card: "7S", meld: "m1.1" });
-    expect(newsOf(t).at(-1)).toBe("{p1} adds the seven of spades to {p2}'s run and is out.");
+    expect(newsOf(t).at(-1)).toBe("{p1} adds the seven of spades to {p2}'s run and goes out.");
     expect(reckon(t).how).toBe("out");
   });
 
@@ -336,6 +351,7 @@ describe("going out", () => {
     const summary = reckon(now);
     expect(summary.double).toBe(true);
     expect(summary.rows[0].won).toBe(70);
+    expect(summary.rows.map((x) => x.gives)).toEqual([0, 32, 38]);
     expect(newsOf(now).at(-1)).toBe("All in one go, so it counts double: {p1} takes 70 points.");
   });
 
@@ -366,7 +382,7 @@ describe("the stock", () => {
     const s = stateOf(t);
     expect(s).toMatchObject({ phase: "draw", turn: "p2", remade: true, pile: ["QH"] });
     expect(sorted(s.stock)).toEqual(sorted(c("5C 6C 7C JD KD")));
-    expect(newsOf(t).at(-1)).toContain("shuffled into a new one");
+    expect(newsOf(t).at(-1)).toContain("one last stock");
     expect(viewOf(t, null).lastStock).toBe(true);
   });
 
@@ -378,7 +394,9 @@ describe("the stock", () => {
     t.pass();
     // 5 against 10 and 13: five from one and eight from the other. Nobody went out, so it never doubles.
     expect(stateOf(t).summary).toMatchObject({ how: "stock", winners: ["p1"], double: false });
+    expect(stateOf(t).summary!.rows.map((x) => x.gives)).toEqual([0, 5, 8]);
     expect(stateOf(t).scores).toEqual({ p1: 13, p2: 0, p3: 0 });
+    expect(newsOf(t).at(-1)).toBe("{p1} has the lowest hand and takes the difference, 13 points.");
   });
 
   it("splits the difference between equal hands, and forgets a point that can't be split", () => {
@@ -388,6 +406,24 @@ describe("the stock", () => {
     t.pass();
     expect(stateOf(t).summary!.winners).toEqual(["p1", "p2"]);
     expect(stateOf(t).scores).toEqual({ p1: 4, p2: 4, p3: 0 });
+    expect(newsOf(t).at(-1)).toBe("{p1} and {p2} have the lowest hands and take 4 points each.");
+    expect(viewOf(t, null).prompt).toBe("The lowest hands share the points");
+  });
+
+  it("has a line for hands that are all the same, however many there are", () => {
+    const t = at({ hands: { p1: c("2S 3D"), p2: c("5S"), p3: c("5C") }, stock: c("QH"), remade: true });
+    t.move("p1", { type: "draw", from: "stock" });
+    t.move("p1", { type: "discard", card: "QH" });
+    t.pass();
+    expect(stateOf(t).scores).toEqual({ p1: 0, p2: 0, p3: 0 });
+    expect(newsOf(t).at(-1)).toBe("{p1}, {p2} and {p3} have the lowest hands but there is nothing to share out.");
+  });
+
+  it("ends the hand at once if there is nothing to make a new one from", () => {
+    const t = at({ hands, stock: c("QH"), pile: [] });
+    t.move("p1", { type: "draw", from: "stock" });
+    t.move("p1", { type: "discard", card: "QH" });
+    expect(stateOf(t)).toMatchObject({ phase: "stop", remade: false });
   });
 
   it("still lets somebody go out with the very last card", () => {
@@ -482,7 +518,7 @@ describe("what the screens are told", () => {
     const t = at({ hands, melds: [meld("m1.1", "p2", "JS JD JC")], down: ["p2"], pile: c("2D 9H"), stock: c("4C 3C") });
     const tv = viewOf(t, null);
     expect(tv.mine).toBeUndefined();
-    expect(tv).toMatchObject({ phase: "draw", turn: "p1", next: "p2", stock: 2, lastStock: false, pile: { top: "9H", count: 2 }, prompt: "{p1} draws a card" });
+    expect(tv).toMatchObject({ phase: "draw", turn: "p1", next: "p2", stock: 2, lastStock: false, pile: { top: "9H", count: 2 }, prompt: "It's {p1}'s turn to draw a card" });
     expect(tv.seats).toEqual([
       { id: "p1", cards: 8, score: 0, down: false },
       { id: "p2", cards: 4, score: 0, down: true },
@@ -508,12 +544,47 @@ describe("what the screens are told", () => {
     expect(sorted(melds.map((m) => m.cards.join(" ")))).toEqual(sorted(groupsIn(hands.p1).map((g) => g.cards.join(" "))));
   });
 
-  it("offers what can be added, and where", () => {
+  it("offers what can be added, and where, with a button unless the card is wanted at home", () => {
     const t = at({ hands, melds: [meld("m1.1", "p2", "9H TH JH"), meld("m1.2", "p1", "2S 3S 4S")] });
     expect(viewOf(t, "p1").mine!.adds).toEqual([
-      { card: "8H", meld: "m1.1", name: "eight of hearts on {p2}'s run" },
-      { card: "AS", meld: "m1.2", name: "ace of spades on your run" },
+      { card: "AS", meld: "m1.2", name: "ace of spades on your run", button: true },
+      // Allowed, but the eight is worth more with the other two.
+      { card: "8H", meld: "m1.1", name: "eight of hearts on {p2}'s run", button: false },
     ]);
+  });
+
+  it("offers the best place first when a card goes on two things", () => {
+    const t = at({ hands: { ...hands, p1: c("6H 7H KC") }, melds: [meld("m1.1", "p2", "7S 7D 7C"), meld("m1.2", "p3", "8H 9H TH")] });
+    // On the run the seven makes room for the six.
+    expect(viewOf(t, "p1").mine!.adds.map((a) => a.meld)).toEqual(["m1.2", "m1.1"]);
+  });
+
+  it("only asks for what can be done", () => {
+    const t = at({ hands: { ...hands, p1: c("2S 9D KC") }, pile: [], stock: c("4C 5C QC JH") });
+    expect(viewOf(t, "p1").mine!.prompt).toBe("Draw a card from the stock.");
+    expect(viewOf(t, null).prompt).toBe("It's {p1}'s turn to draw a card");
+    t.move("p1", { type: "draw", from: "stock" });
+    expect(viewOf(t, "p1").mine!.prompt).toBe("Throw one card away.");
+    // The table isn't told that there is nothing to lay down.
+    expect(viewOf(t, null).prompt).toBe("{p1} may lay cards down, then throws one away");
+    t.move("p1", { type: "discard", card: "KC" });
+    expect(viewOf(t, "p2").mine!.prompt).toBe("Draw a card: from the stock, or the top discard.");
+  });
+
+  it("tells everybody how the hand ended for them", () => {
+    const t = at({ hands: { ...hands, p1: c("7S 7H") }, stock: c("4C 7D") });
+    t.move("p1", { type: "draw", from: "stock" });
+    t.move("p1", { type: "meld", cards: c("7S 7H 7D") });
+    expect(viewOf(t, null).prompt).toBe("{p1} goes out");
+    expect(viewOf(t, "p1").mine!.prompt).toBe("You went out.");
+    expect(viewOf(t, "p2").mine!.prompt).toBe("The hand is over.");
+    t.pass();
+    expect(viewOf(t, "p1").mine!.prompt).toBe("You take 94 points.");
+  });
+
+  it("shows the running points under each name", () => {
+    const t = at({ hands, scores: { p1: 12, p2: 0, p3: 40 } });
+    expect(t.view(null).seats.map((x) => x.score)).toEqual([12, 0, 40]);
   });
 
   it("says when the top discard is of use, to whoever may take it and nobody else", () => {
@@ -535,6 +606,12 @@ describe("what the screens are told", () => {
     expect(mine).toMatchObject({ doing: "lay", drawn: "KD", locked: "KD" });
     expect(mine.lockedWhy).toContain("straight back");
     expect(sorted(mine.discards)).toEqual(sorted(hands.p1));
+    // Once it lies on the table there is nothing left to warn about.
+    const used = at({ hands, pile: c("5D 7D"), stock: c("2C") });
+    stateOf(used).hands.p1 = c("7S 7H 2D 9C");
+    used.move("p1", { type: "draw", from: "pile" });
+    used.move("p1", { type: "meld", cards: c("7S 7H 7D") });
+    expect(viewOf(used, "p1").mine).toMatchObject({ locked: null, lockedWhy: null, discards: c("9C 2D") });
     expect(viewOf(t, "p2").mine).toMatchObject({ doing: "wait", discards: [], prompt: "{p1} is playing. You're next." });
     expect(viewOf(t, "p3").mine!.prompt).toBe("{p1} is playing.");
   });

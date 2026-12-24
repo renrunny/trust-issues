@@ -1,6 +1,6 @@
 /** A hand of rummy from the deal to the reckoning, one move at a time. */
 
-import { byRank, cardName, dealSome, holds, lowValue, pack, rankLabel, rankOf, shuffled, SUIT_NAMES, suitOf, without, type Card } from "@/cards/cards";
+import { byRank, cardName, dealSome, holds, lowValue, pack, rankName, rankOf, shuffled, SUIT_NAMES, suitOf, without, type Card } from "@/cards/cards";
 import { nextSeat } from "@/cards/tricks";
 import { by, some, tell, turnClock } from "@/games/_shared/play";
 import { refuse, type PlayerId, type Refusal, type Table } from "@/hub/contract";
@@ -19,9 +19,9 @@ export function inTurn(s: State): boolean {
   return s.phase === "draw" || s.phase === "lay";
 }
 
-/** The card that can't be thrown away this turn, because it was just taken from the discards. */
+/** The card in the hand that can't be thrown away this turn, because it was just taken from the discards. */
 export function lockedCard(s: State): Card | null {
-  return s.drawn?.from === "pile" ? s.drawn.card : null;
+  return s.drawn?.from === "pile" && s.hands[s.turn].includes(s.drawn.card) ? s.drawn.card : null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -78,7 +78,7 @@ function endTurn(s: State, table: Table): State {
     s.stock = shuffled(s.pile.slice(0, -1), table.rng);
     s.pile = s.pile.slice(-1);
     s.remade = true;
-    tell(s, "The stock has run out, so the discards are shuffled into a new one.", { sound: "shuffle" });
+    tell(s, "The stock has run out, so the discards are shuffled into one last stock.", { sound: "shuffle" });
   }
   s.turn = nextSeat(s.order, s.turn);
   return startTurn(s, table);
@@ -90,6 +90,12 @@ function stop(s: State, table: Table): State {
   return s;
 }
 
+/** "{p1}", "{p1} and {p2}", "{p1}, {p2} and {p3}" */
+function names(ids: readonly PlayerId[]): string {
+  const all = ids.map(by);
+  return all.length === 1 ? all[0] : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`;
+}
+
 /** Works out who takes how much. Whoever is out holds nothing; if nobody is, the lowest hand takes the difference. */
 export function count(s: State, table: Table): State {
   const left = Object.fromEntries(s.order.map((id) => [id, pointsOf(s.hands[id])]));
@@ -97,13 +103,21 @@ export function count(s: State, table: Table): State {
   const winners = s.order.filter((id) => left[id] === low);
   const how = s.order.some((id) => !s.hands[id].length) ? "out" : "stock";
   const double = how === "out" && !s.down.includes(winners[0]);
-  const total = s.order.reduce((sum, id) => sum + left[id] - low, 0) * (double ? 2 : 1);
+  const gives = Object.fromEntries(s.order.map((id) => [id, (left[id] - low) * (double ? 2 : 1)]));
+  const total = Object.values(gives).reduce((sum, n) => sum + n, 0);
   // Equal hands share. Nobody wants to keep score in halves, so a point that can't be split is lost.
   const each = Math.floor(total / winners.length);
   for (const id of winners) s.scores[id] += each;
 
   const last = s.target === 1 || Object.values(s.scores).some((n) => n >= s.target);
-  const rows = s.order.map((id) => ({ id, cards: byRank(s.hands[id], lowValue), points: left[id], won: winners.includes(id) ? each : 0, score: s.scores[id] }));
+  const rows = s.order.map((id) => ({
+    id,
+    cards: byRank(s.hands[id], lowValue),
+    points: left[id],
+    gives: gives[id],
+    won: winners.includes(id) ? each : 0,
+    score: s.scores[id],
+  }));
   s.summary = { how, winners, double, rows, last };
   s.phase = "count";
   if (how === "out") {
@@ -111,7 +125,10 @@ export function count(s: State, table: Table): State {
     tell(s, `${twice}${by(winners[0])} takes ${some(each, "point")}.`, { sound: double ? "big" : "good", who: winners[0] });
   } else if (winners.length === 1) {
     tell(s, `${by(winners[0])} has the lowest hand and takes the difference, ${some(each, "point")}.`, { sound: "good", who: winners[0] });
-  } else tell(s, `${winners.map(by).join(" and ")} have the lowest hands and take ${some(each, "point")} each.`, { sound: "good" });
+  } else {
+    const share = each ? `and take ${some(each, "point")} each` : "but there is nothing to share out";
+    tell(s, `${names(winners)} have the lowest hands ${share}.`, { sound: "good" });
+  }
   table.timer(COUNT_SECONDS);
   return s;
 }
@@ -138,7 +155,7 @@ function afterLaying(s: State, me: PlayerId, what: string, table: Table): State 
   s.laid = true;
   const hand = s.hands[me];
   const left = hand.length;
-  tell(s, `${by(me)} ${what}${left ? "" : " and is out"}.`, { sound: left ? "good" : "win", who: me });
+  tell(s, `${by(me)} ${what}${left ? "" : " and goes out"}.`, { sound: left ? "good" : "win", who: me });
   if (!left) return stop(s, table);
   if (left === 1 && hand[0] === lockedCard(s) && !additionsFrom(hand, s.melds).length) {
     tell(s, `${by(me)} keeps the ${cardName(hand[0])}, because it can't go straight back.`, { who: me });
@@ -162,7 +179,7 @@ function whyNotThere(m: Meld): string {
   const fits = fitting(m);
   if (!fits.length) return "That one is complete. Nothing more fits on it.";
   if (m.kind === "set") return `Only the ${cardName(fits[0])} fits there.`;
-  return `Only the ${fits.map((c) => rankLabel(rankOf(c))).join(" or the ")} of ${SUIT_NAMES[suitOf(fits[0])]} fits there.`;
+  return `Only the ${fits.map((c) => rankName(rankOf(c))).join(" or the ")} of ${SUIT_NAMES[suitOf(fits[0])]} fits there.`;
 }
 
 function add(s: State, me: PlayerId, card: Card, id: string, table: Table): State | Refusal {
@@ -182,7 +199,8 @@ function discard(s: State, me: PlayerId, card: Card, table: Table): State | Refu
   s.pile.push(card);
   s.last = { type: "discard", who: me, card };
   const left = s.hands[me].length;
-  const after = left === 0 ? " and is out" : left === 1 ? " and has one card left" : "";
+  // Somebody who laid nothing holds as many cards as before, and that is no news.
+  const after = left === 0 ? " and goes out" : left === 1 && s.laid ? " and has one card left" : "";
   tell(s, `${by(me)} throws the ${cardName(card)}${after}.`, { sound: left ? "card" : "win", who: me });
   return left ? endTurn(s, table) : stop(s, table);
 }

@@ -7,14 +7,14 @@ const meta: GameMeta = {
   tagline: "Dodge the hearts, dump the queen, or shoot the moon.",
   kind: "cards",
   players: { min: 1, max: 6, best: 4, fillTo: 4 },
-  minutes: 30,
+  minutes: 25,
   ages: 10,
   options: [
     {
       type: "choice",
       key: "limit",
       label: "Length of the match",
-      hint: "With points it goes on until someone has that many. 100 can take over an hour.",
+      hint: "With points it goes on until someone has that many: an hour or more for 100.",
       choices: [
         { value: "four", label: "Four hands" },
         { value: 50, label: "50 points" },

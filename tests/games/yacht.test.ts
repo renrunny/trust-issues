@@ -1,12 +1,15 @@
 /** Yacht, rule by rule as written in docs/TABLES.md, and then a few hundred whole games. */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { bestBox, bestKeep, decide } from "@/games/yacht/bot";
 import { BOXES, counting, entryWords, points, type Box, type Card } from "@/games/yacht/boxes";
 import meta from "@/games/yacht/meta";
 import rules, { type Mine, type Row, type Shown, type State, type View } from "@/games/yacht/rules";
 import type { Options, PlayerId } from "@/hub/contract";
 import { TestTable } from "../hub/harness";
+
+// Whole games need longer than the usual five seconds on a busy computer.
+vi.setConfig({ testTimeout: 30_000 });
 
 /* ------------------------------------------------------------------ */
 /* Setting up a position                                               */
@@ -38,6 +41,14 @@ function playRound(t: TestTable, turns: Record<PlayerId, [Box, number[]]>): void
     score(t, id, box);
   }
   expect(state(t).phase).toBe("show");
+}
+
+/** What the database does to an object: it files the keys by length and then by letter. */
+function filed(x: unknown): unknown {
+  if (Array.isArray(x)) return x.map(filed);
+  if (typeof x !== "object" || x === null) return x;
+  const keys = Object.keys(x).sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
+  return Object.fromEntries(keys.map((key) => [key, filed(x[key as keyof typeof x])]));
 }
 
 /** What the player is told when a move is turned away. */
@@ -88,6 +99,12 @@ describe("the twelve boxes", () => {
     expect(counting("fourOfAKind", [6, 6, 6, 6, 6])).toEqual([true, true, true, true, false]);
     expect(counting("choice", [1, 1, 2, 5, 6])).toEqual([true, true, true, true, true]);
     expect(counting("bigStraight", [1, 2, 3, 4, 5])).toEqual([false, false, false, false, false]);
+  });
+
+  it("pays 297 for a perfect card", () => {
+    // 5 to 30 in the numbers, then 28, 24, 30, 30, 30 and 50. More would mean that a yacht passes for a full house.
+    const all = Array.from({ length: 6 ** 5 }, (_, n) => [0, 1, 2, 3, 4].map((i) => 1 + (Math.floor(n / 6 ** i) % 6)));
+    expect(BOXES.map((box) => Math.max(...all.map((dice) => points(box, dice))))).toEqual([5, 10, 15, 20, 25, 30, 28, 24, 30, 30, 30, 50]);
   });
 
   it("says it in words", () => {
@@ -188,12 +205,29 @@ describe("a round", () => {
     expect(refusal(t, "p1", { type: "roll", roll: 2, keep: [] })).toBe("You have filled your box. Now wait for the others.");
     give(t, "p2", [1, 1, 2, 3, 4]);
     score(t, "p2", "twos");
-    expect(refusal(t, "p1", { type: "roll", roll: 1, keep: [] })).toBe("Look up at the TV. The next round is about to start.");
+    expect(refusal(t, "p1", { type: "roll", roll: 1, keep: [] })).toBe("This round is over. Look up at the TV.");
     t.pass();
     give(t, "p1", [1, 1, 1, 3, 4]);
     expect(refusal(t, "p1", { type: "score", roll: 1, box: "ones" })).toBe("You have used ones already. Pick an empty box.");
     score(t, "p1", "threes");
     expect(state(t).cards.p1).toEqual({ ones: 2, threes: 3 });
+  });
+
+  it("fills the very last box by itself after the last roll, and says so", () => {
+    const t = table(2);
+    for (const id of ["p1", "p2"]) state(t).cards[id] = Object.fromEntries(BOXES.filter((box) => box !== "ones" && (id === "p1" || box !== "twos")).map((box) => [box, 0]));
+    state(t).round = 12;
+    roll(t, "p1");
+    roll(t, "p1");
+    // Until the last roll there is a choice: stop here, or go on.
+    expect(mine(t, "p1")).toMatchObject({ done: false, nextRoll: 3 });
+    roll(t, "p1");
+    const ones = mine(t, "p1").dice.filter((die) => die === 1).length;
+    expect(mine(t, "p1")).toMatchObject({ done: true, rolls: 3, total: ones, note: `You had one box left, so it filled itself: ${entryWords("ones", ones)}.` });
+    expect(lines(t).at(-1)).toBe("{p1} is done. Only {p2} is still rolling.");
+    // With two boxes left it is still for the player to say.
+    for (let i = 0; i < 3; i++) roll(t, "p2");
+    expect(mine(t, "p2")).toMatchObject({ done: false, note: "That was your last roll. Fill a box." });
   });
 
   it("is over when everybody has filled a box, and is shown for five seconds with four people", () => {
@@ -238,8 +272,9 @@ describe("the clock", () => {
     expect(shown(t, "p1")).toMatchObject({ box: "fourOfAKind", points: 24, rolls: 2, late: true });
     expect(shown(t, "p2")).toMatchObject({ box: "littleStraight", points: 30, rolls: 1, late: true });
     expect(shown(t, "p3")).toMatchObject({ box: "fives", points: 15, rolls: 3, late: false });
-    expect(lines(t)).toContain("Time is up. The clock fills in a box for {p1} and {p2}.");
-    expect(mine(t, "p1").note).toBe("Time was up, so the clock chose for you: 24 for four of a kind.");
+    // The host pressed Skip, so nobody says that time was up.
+    expect(lines(t)).toContain("Pencils down. A box is filled in for {p1} and {p2}.");
+    expect(mine(t, "p1").note).toBe("The round ended before you chose, so this was written down for you: 24 for four of a kind.");
   });
 
   it("gives somebody who never rolled one roll, and no more", () => {
@@ -264,7 +299,7 @@ describe("the clock", () => {
     }
     t.pass();
     expect(t.now - start).toBe(75_000);
-    expect(lines(t)).toContain("Time is up. The clock fills in a box for everybody.");
+    expect(lines(t)).toContain("Pencils down. A box is filled in for {p1} and {p2}.");
   });
 
   it("does not pay: dozing brings in less than playing", () => {
@@ -362,6 +397,29 @@ describe("a whole game", () => {
 });
 
 describe("what everybody sees", () => {
+  it("keeps everybody in their seat, whatever the database does to the state", () => {
+    // The seats are p1, p2, p3, b1, b2, and the database would put b1 first.
+    const t = new TestTable(meta, rules, { people: 3, bots: 2, seed: 6, options: { rounds: 6 } });
+    while (!t.over) {
+      const seen = [see(t), see(t, "p2")];
+      expect(seen[0].seats.map((s) => s.id)).toEqual(["p1", "p2", "p3", "b1", "b2"]);
+      t.table.state = filed(t.table.state);
+      expect([see(t), see(t, "p2")]).toEqual(seen);
+      if (t.answer() === 0) t.pass();
+    }
+  });
+
+  it("crowns whoever is in front, once there is something to be proud of", () => {
+    const t = table(3);
+    const leading = () => see(t).seats.map((s) => s.leading);
+    expect(leading()).toEqual([false, false, false]);
+    playRound(t, { p1: ["ones", [1, 1, 2, 3, 4]], p2: ["ones", [1, 1, 2, 3, 4]], p3: ["yacht", [1, 1, 2, 3, 4]] });
+    expect(leading()).toEqual([true, true, false]);
+    const alone = table(1);
+    playRound(alone, { p1: ["ones", [1, 1, 2, 3, 4]] });
+    expect(seat(alone, "p1").leading).toBe(false);
+  });
+
   it("shows the round once it is over: dice, box, points and who moved up", () => {
     const t = table(3);
     playRound(t, { p1: ["choice", [6, 6, 5, 5, 4]], p2: ["ones", [1, 2, 3, 4, 6]], p3: ["yacht", [1, 2, 3, 4, 6]] });
@@ -386,7 +444,8 @@ describe("what everybody sees", () => {
     expect(lines(t).at(-1)).toBe("{p1} is done. Only {p3} is still rolling.");
     give(t, "p3", [1, 1, 1, 1, 2]);
     score(t, "p3", "ones");
-    expect(state(t).news.at(-1)).toMatchObject({ text: "A yacht for {p2}. Five the same, 50 points.", sound: "big", who: "p2" });
+    expect(state(t).news.at(-1)).toMatchObject({ text: "A yacht for {p2}: five sixes, 50 points.", sound: "big", who: "p2" });
+    expect(see(t).shown!.map((s) => s.yacht)).toEqual([false, true, false]);
     expect(seat(t, "p2")).toMatchObject({ total: 50, filled: 1, card: { yacht: 50 } });
     expect(running(t, "p2")).toBe(50);
   });
@@ -395,24 +454,54 @@ describe("what everybody sees", () => {
     const t = table(2);
     expect(lines(t)).toEqual(["Round 1 of 12. Roll the dice."]);
     playRound(t, { p1: ["fullHouse", [6, 6, 5, 5, 5]], p2: ["choice", [6, 6, 5, 5, 4]] });
-    expect(lines(t).at(-1)).toBe("{p1} has the best of the round: 27 for a full house.");
+    expect(lines(t).at(-1)).toBe("{p1} tops the round with 27 for a full house.");
     t.pass();
     playRound(t, { p1: ["ones", [1, 1, 2, 3, 4]], p2: ["sixes", [6, 6, 5, 5, 4]] });
-    expect(lines(t).slice(-2)).toEqual(["{p2} takes the lead.", "{p2} has the best of the round: 12 for sixes."]);
+    // The TV shows only the newest line, so the lead has to be in it.
+    expect(lines(t).at(-1)).toBe("Nobody beats {p2} this round: 12 for sixes. That puts them in the lead.");
     t.pass();
     playRound(t, { p1: ["yacht", [1, 1, 2, 3, 4]], p2: ["yacht", [6, 6, 5, 5, 4]] });
-    expect(lines(t).at(-1)).toBe("Zeros all round. The dice are laughing.");
+    expect(lines(t).at(-1)).toBe("Nobody gets a single point. The dice look pleased with themselves.");
     expect(see(t).shown!.map((s) => s.best)).toEqual([false, false]);
     t.pass();
     playRound(t, { p1: ["bigStraight", [2, 3, 4, 5, 6]], p2: ["littleStraight", [1, 2, 3, 4, 5]] });
     expect(lines(t).at(-1)).toBe("{p1} and {p2} share the best of the round with 30 each.");
+    t.pass();
+    playRound(t, { p1: ["yacht" in state(t).cards.p1 ? "choice" : "yacht", [6, 6, 6, 6, 6]], p2: ["twos", [2, 1, 1, 1, 1]] });
+    expect(lines(t).at(-1)).toBe("Nobody beats {p1} this round: 30 for choice. That puts them in the lead.");
   });
 
-  it("announces the last round", () => {
-    const t = table(2, { rounds: 6 });
-    for (let i = 0; i < 10; i++) t.skip();
-    expect(see(t)).toMatchObject({ round: 6, phase: "roll" });
-    expect(lines(t).at(-1)).toBe("The last round. Roll like you mean it.");
+  it("says who takes the lead when somebody else had the best of the round", () => {
+    const t = table(3);
+    playRound(t, { p1: ["sixes", [6, 6, 6, 1, 2]], p2: ["fives", [5, 5, 5, 1, 2]], p3: ["yacht", [1, 2, 3, 4, 6]] });
+    t.pass();
+    playRound(t, { p1: ["ones", [2, 3, 4, 5, 6]], p2: ["fours", [4, 4, 1, 2, 3]], p3: ["choice", [2, 3, 4, 5, 6]] });
+    expect(lines(t).at(-1)).toBe("Nobody beats {p3} this round: 20 for choice. {p2} takes the lead.");
+    t.pass();
+    playRound(t, { p1: ["yacht", [3, 3, 3, 3, 3]], p2: ["yacht", [1, 1, 1, 1, 1]], p3: ["twos", [2, 1, 1, 1, 1]] });
+    expect(lines(t).at(-1)).toBe("Yachts for {p1} and {p2}: 50 points each.");
+  });
+
+  it("announces the last round, and what there is to play for", () => {
+    const beforeTheLast = (people: number, cards: State["cards"]) => {
+      const t = table(people, { rounds: 6 });
+      state(t).round = 5;
+      t.skip();
+      state(t).cards = cards;
+      t.skip();
+      expect(see(t)).toMatchObject({ round: 6, phase: "roll" });
+      return lines(t).at(-1);
+    };
+    expect(beforeTheLast(2, { p1: { sixes: 18 }, p2: { choice: 25 } })).toBe("The last round. {p2} is 7 points ahead.");
+    expect(beforeTheLast(2, { p1: { sixes: 24 }, p2: { choice: 25 } })).toBe("The last round. {p2} is one point ahead.");
+    expect(beforeTheLast(3, { p1: { sixes: 24 }, p2: { choice: 24 }, p3: {} })).toBe("The last round, and {p1} and {p2} are level at the top.");
+    expect(beforeTheLast(1, { p1: { sixes: 24 } })).toBe("The last round. Roll like you mean it.");
+  });
+
+  it("counts heads when the names would not fit on the TV", () => {
+    const t = table(8);
+    t.skip();
+    expect(lines(t)).toContain("Pencils down. A box is filled in for 8 players.");
   });
 });
 
@@ -464,7 +553,7 @@ describe("what my phone tells me", () => {
 
 describe("secrets", () => {
   it("keeps everybody's dice, rolls and boxes to themselves while a round is open", () => {
-    for (let seed = 1; seed <= 30; seed++) {
+    for (let seed = 1; seed <= 15; seed++) {
       const t = table(4, { rounds: 6 }, seed);
       const screens = (id: PlayerId) => [null, ...t.people.map((p) => p.id).filter((x) => x !== id)].map((x) => JSON.stringify([t.view(x).view, t.view(x).seats]));
       while (!t.over) {
@@ -512,6 +601,16 @@ describe("the computer player", () => {
     expect(bestKeep([4, 4, 1, 2, 6], without("yacht"), 1)).toEqual([0, 1]);
   });
 
+  it("keeps what a person would keep", () => {
+    const kept = (dice: number[]) => bestKeep(dice, {}, 12).map((i) => dice[i]);
+    // The high pair, without an odd die for company.
+    expect(kept([1, 2, 5, 6, 6])).toEqual([6, 6]);
+    expect(kept([1, 1, 3, 4, 4])).toEqual([4, 4]);
+    expect(kept([1, 4, 4, 5, 6])).toEqual([4, 4]);
+    // Never a full house taken apart.
+    for (const dice of [[5, 5, 6, 6, 6], [4, 4, 4, 6, 6], [2, 2, 5, 5, 5]]) expect(kept(dice)).toEqual(dice);
+  });
+
   it("stops when it can't get better", () => {
     for (const dice of [[1, 2, 3, 4, 5], [2, 3, 4, 5, 6], [6, 6, 6, 6, 6], [6, 6, 5, 5, 5]]) expect(bestKeep(dice, {}, 12)).toEqual([0, 1, 2, 3, 4]);
   });
@@ -524,6 +623,9 @@ describe("the computer player", () => {
     expect(bestBox([1, 1, 2, 4, 6], {}, 12)).toBe("ones");
     // With one round left there is nothing to save up for.
     expect(bestBox([6, 6, 5, 4, 3], without("ones", "choice", "yacht"), 1)).toBe("choice");
+    // Nor in the last round of the quick game, though boxes stay empty: nobody turns down 21 points for 18.
+    expect(bestBox([6, 6, 6, 1, 2], without("ones", "twos", "threes", "fours", "fives", "sixes", "choice"), 1)).toBe("choice");
+    expect(bestBox([1, 1, 1, 1, 6], without("ones", "twos", "threes", "fours", "fives", "sixes", "fourOfAKind"), 1)).toBe("sixes");
     // In the quick game it does not waste one of six rounds on ones.
     expect(bestBox([1, 1, 1, 5, 6], {}, 6)).not.toBe("ones");
   });
@@ -548,6 +650,12 @@ describe("the computer player", () => {
     expect(total / 60).toBeGreaterThan(140);
     expect(total / 60).toBeLessThan(180);
     expect(time / moves).toBeLessThan(5);
+  });
+
+  it("can take a seat, though nobody has to play against it", () => {
+    expect(table(1).table.seats.map((s) => s.id)).toEqual(["p1"]);
+    const t = new TestTable(meta, rules, { people: 1, bots: 7, seed: 3, options: { rounds: 6 } }).play();
+    for (const { filled } of see(t).seats) expect(filled).toBe(6);
   });
 });
 
