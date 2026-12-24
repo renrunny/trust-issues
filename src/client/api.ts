@@ -140,7 +140,8 @@ export type HouseAsk =
   /** Both take the passphrase: a new one, or the present one to delete everything. */
   | { do: "pass" | "erase"; pass: string };
 
-export function fetchHouse(): Promise<ApiResult<{ house: House | null }>> {
+/** `ready` is false where the site can't sign anybody in yet. */
+export function fetchHouse(): Promise<ApiResult<{ house: House | null; ready: boolean }>> {
   return call("/api/house", { method: "GET" }, null);
 }
 

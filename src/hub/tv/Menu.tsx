@@ -34,6 +34,7 @@ export function HubMenu({
   busy,
   send,
   house,
+  ready,
   changeHouse,
   reloadHouse,
   onClose,
@@ -47,6 +48,8 @@ export function HubMenu({
   busy: ReadonlySet<string>;
   send: (action: HubAction, key?: string) => void;
   house: House | null | undefined;
+  /** Whether this site can sign anybody in. */
+  ready: boolean;
   changeHouse: (ask: HouseAsk) => Promise<ApiResult<{ house: House | null }>>;
   /** Asks who lives in the house again: phones add people all evening. */
   reloadHouse: () => void;
@@ -142,10 +145,12 @@ export function HubMenu({
               <span className="flex-1">Tonight&apos;s games</span>
               <span className="text-mute">{room.night.length}</span>
             </button>
-            <button type="button" className="tv-row tv-row-btn" data-testid="menu-house" onClick={() => setPage("house")}>
-              <span className="flex-1">{room.house ? "Your house" : "Sign in to your house"}</span>
-              <span className="text-mute truncate">{room.house ?? "→"}</span>
-            </button>
+            {(ready || room.house) && (
+              <button type="button" className="tv-row tv-row-btn" data-testid="menu-house" onClick={() => setPage("house")}>
+                <span className="flex-1">{room.house ? "Your house" : "Sign in to your house"}</span>
+                <span className="text-mute truncate">{room.house ?? "→"}</span>
+              </button>
+            )}
           </section>
 
           <section aria-label="Move the controls" className="flex flex-col gap-2">

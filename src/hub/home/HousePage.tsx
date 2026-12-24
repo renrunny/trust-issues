@@ -270,7 +270,7 @@ function Tables({ records }: { records: Records }) {
 }
 
 export default function HousePage() {
-  const { house, change } = useHouse();
+  const { house, ready, change } = useHouse();
   const [records, setRecords] = useState<Records | null>(null);
   const [error, setError] = useState("");
   const [edit, setEdit] = useState<Profile | "new" | null>(null);
@@ -305,8 +305,8 @@ export default function HousePage() {
         ) : house === null ? (
           <section className="card flex flex-col gap-4 p-6">
             <h1 className="font-display text-3xl font-extrabold">Your house</h1>
-            <p className="text-mute text-lg">Sign in to see who lives here and who is winning.</p>
-            <HouseForm submit={change} />
+            <p className="text-mute text-lg">{ready ? "Sign in to see who lives here and who is winning." : "Signing in isn't available right now. Every game can be played without it."}</p>
+            {ready && <HouseForm submit={change} />}
           </section>
         ) : (
           <>
