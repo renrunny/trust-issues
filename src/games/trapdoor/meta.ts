@@ -1,0 +1,38 @@
+import { CLOCK } from "@/games/_shared/play";
+import type { GameMeta } from "@/hub/contract";
+
+const meta: GameMeta = {
+  id: "trapdoor",
+  title: "Trapdoor",
+  tagline: "Lie about your cards. The loser tests a very old floor.",
+  kind: "cards",
+  players: { min: 1, max: 6, best: 4, fillTo: 4 },
+  minutes: 12,
+  ages: 8,
+  options: [
+    {
+      type: "choice",
+      key: "rounds",
+      label: "Rounds",
+      choices: [
+        { value: 5, label: "5" },
+        { value: 8, label: "8" },
+        { value: 12, label: "12" },
+      ],
+      default: 8,
+    },
+    CLOCK,
+  ],
+  howto: [
+    "The TV names a card. Play one to three face down and say they're all that card.",
+    "The next player plays on, or calls you a liar.",
+    "Whoever was right gets 200. The other one steps on the trapdoor.",
+    "One of its six boards is rotten, and every step makes it more likely.",
+    "Fall and you lose 400. Survive and you're paid for your nerves.",
+  ],
+  status: "draft",
+  order: 12,
+  color: "#c77dff",
+};
+
+export default meta;
