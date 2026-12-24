@@ -21,7 +21,7 @@ import { cx, fmt } from "@/components/ui";
 import { Clock, Name, Names, PhoneCue, sizeFor, Stamp, useCountUp, useTv, vars } from "./bits";
 import { BEAT_TIMING } from "./hooks";
 import { Scores } from "./Scores";
-import { Behind, InFront, useCues } from "./layers";
+import { Behind, InFront, nameSize, spread, useCues, type Spot } from "./layers";
 import "./doors.css";
 
 type DoorsRoundView = RoundView & DoorsView;
@@ -41,33 +41,9 @@ function carried(round: DoorsRoundView, door: number): number {
 /* Who stands where                                                    */
 /* ------------------------------------------------------------------ */
 
-/** Where someone's feet are and how big they are, in rem. The scene is 76 wide and the door has the last 25. */
-interface Spot {
-  x: number;
-  y: number;
-  size: number;
-  /** Width there is for a name. */
-  room: number;
-}
-
 const BIGGEST = 12.4;
 /** Where the crew's part of the corridor ends. */
 const DOOR_FROM = 51;
-
-/** Spreads a crowd over a piece of floor, in rows if it is a big one. The front row fills first. */
-function spread(ids: readonly PlayerId[], from: number, to: number, biggest: number, perRow: number, widest = biggest * 1.3): Map<PlayerId, Spot> {
-  const spots = new Map<PlayerId, Spot>();
-  const rows = Math.max(1, Math.ceil(ids.length / perRow));
-  const cols = Math.max(1, Math.ceil(ids.length / rows));
-  const pitch = Math.min(widest, (to - from) / cols);
-  const size = Math.min(biggest, pitch * 1.08, rows > 1 ? 18 / rows / 1.27 - 1 : biggest);
-  ids.forEach((id, i) => {
-    const row = Math.floor(i / cols);
-    const here = Math.min(cols, ids.length - row * cols);
-    spots.set(id, { x: (from + to) / 2 + ((i % cols) - (here - 1) / 2) * pitch, y: row * (size * 1.18 + 2), size, room: pitch * 0.96 });
-  });
-  return spots;
-}
 
 /** Too many for the pavement: they stand close together, like on a team photo. */
 function huddle(ids: readonly PlayerId[], from: number, to: number): Map<PlayerId, Spot> {
@@ -89,11 +65,6 @@ function streetFor(out: number, inside: number): number {
   // What the ones who are still in can spare.
   const spare = DOOR_FROM - Math.min(5, inside) * 10;
   return Math.max(Math.min(11, 7 + out * 4), Math.min(out * 8.8 + 1, spare, 32));
-}
-
-/** As big as the space under somebody's feet allows, and never too small for the couch. */
-function nameSize(length: number, room: number, size: number): string {
-  return `${Math.max(1.5, Math.min(1.4 + size * 0.055, room / (length * 0.6))).toFixed(2)}rem`;
 }
 
 /* ------------------------------------------------------------------ */

@@ -284,9 +284,9 @@ const SETS: Record<SetName, ReactNode> = {
       {[...Array(16)].map((_, i) => (
         <path key={i} className="s4" d={`M${20 + i * 82} -10v500`} fill="none" style={{ strokeWidth: i % 2 ? 30 : 6 }} />
       ))}
-      <path className="s1" d="M-10 490h1300v98H-10z" />
-      <path className="s2" d="M-10 484h1300v14H-10z" />
-      <path className="s0" d="M40 516h150v56H40zM230 516h150v56H230zM420 516h150v56H420zM610 516h150v56H610zM800 516h150v56H800zM990 516h150v56H990zM1180 516h150v56h-150z" />
+      <path className="s1" d="M-400 462h2080v300H-400z" />
+      <path className="s2" d="M-400 446h2080v18H-400z" />
+      <ellipse className="s2" cx="640" cy="552" rx="560" ry="46" />
       <Frame x={1040} y={80} w={150} h={186}>
         <path className="s3" d="M1070 252c0-50 90-50 90 0z" />
         <ellipse className="s3" cx="1115" cy="164" rx="32" ry="40" />

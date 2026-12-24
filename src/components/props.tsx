@@ -181,6 +181,18 @@ export function SpotArt({ spot, open = false, className, style }: { spot: Spot; 
   );
 }
 
+/** A torch, pointing right. */
+export function TorchArt({ className, style }: { className?: string; style?: CSSProperties }) {
+  return (
+    <svg viewBox="0 0 100 50" aria-hidden className={className} style={{ width: "1em", height: "0.5em", overflow: "visible", flex: "none", ...style }}>
+      <path d="M6 16h56v18H6c-3 0-4-2-4-5v-8c0-3 1-5 4-5z" fill="#ffcc3d" {...line} />
+      <path d="M62 14l24-10v42L62 36z" fill="#ff5470" {...line} />
+      <path d="M86 4c7 4 7 38 0 42z" fill="#fff8ec" {...line} />
+      <path d="M26 16v18M38 16v18" {...thin} />
+    </svg>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* The parcel                                                          */
 /* ------------------------------------------------------------------ */

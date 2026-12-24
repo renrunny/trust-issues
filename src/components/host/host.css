@@ -741,32 +741,6 @@
   animation: tv-walk-on 0.75s cubic-bezier(0.3, 0.8, 0.4, 1) both;
 }
 
-/* ---- Hide and Sneak ---- */
-
-/* Skirting board and floor, so the furniture stands in a room. */
-.hide-room {
-  position: relative;
-  padding: 0 1rem;
-}
-@keyframes hide-scurry {
-  0%, 100% { transform: translateX(-0.5rem) rotate(-2deg); }
-  50% { transform: translateX(0.5rem) rotate(2deg); }
-}
-.hide-scurry { animation: hide-scurry 0.7s ease-in-out infinite; }
-.hide-scurry:nth-child(even) { animation-delay: -0.35s; }
-@keyframes hide-rattle {
-  0%, 62%, 100% { transform: none; }
-  68%, 80%, 92% { transform: translateX(-0.35rem) rotate(-1.2deg); }
-  74%, 86% { transform: translateX(0.35rem) rotate(1.2deg); }
-}
-.hide-rattle { animation: hide-rattle 0.75s linear infinite; transform-origin: 50% 100%; }
-@keyframes hide-out {
-  0% { opacity: 0; transform: translate(-6rem, 2rem) scale(0.3) rotate(-20deg); }
-  60% { opacity: 1; transform: translate(0.6rem, -1.6rem) scale(1.05) rotate(4deg); }
-  100% { opacity: 1; transform: none; }
-}
-.hide-out { animation: hide-out 0.6s cubic-bezier(0.3, 0.9, 0.4, 1) both; }
-
 /* ---- White Lie Elephant ---- */
 
 @keyframes gift-peek {

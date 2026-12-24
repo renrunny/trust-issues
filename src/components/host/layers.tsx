@@ -13,6 +13,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import type { PlayerId } from "@/game/types";
 import { useTv } from "./bits";
 import "./layers.css";
 
@@ -70,4 +71,37 @@ export function useCues(seq: number, times: readonly number[]): number {
     return () => timers.forEach(clearTimeout);
   }, [seq, plan]);
   return calm ? times.length : passed.seq === seq ? passed.n : 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Standing people in a scene                                          */
+/* ------------------------------------------------------------------ */
+
+/** Where someone's feet are and how big they are, in rem. A scene is 76 x 31 and y counts up from the players' strip. */
+export interface Spot {
+  x: number;
+  y: number;
+  size: number;
+  /** Width there is for a name. */
+  room: number;
+}
+
+/** Spreads a crowd over a piece of floor, in rows if it is a big one. The front row fills first. */
+export function spread(ids: readonly PlayerId[], from: number, to: number, biggest: number, perRow: number, widest = biggest * 1.3): Map<PlayerId, Spot> {
+  const spots = new Map<PlayerId, Spot>();
+  const rows = Math.max(1, Math.ceil(ids.length / perRow));
+  const cols = Math.max(1, Math.ceil(ids.length / rows));
+  const pitch = Math.min(widest, (to - from) / cols);
+  const size = Math.min(biggest, pitch * 1.08, rows > 1 ? 18 / rows / 1.27 - 1 : biggest);
+  ids.forEach((id, i) => {
+    const row = Math.floor(i / cols);
+    const here = Math.min(cols, ids.length - row * cols);
+    spots.set(id, { x: (from + to) / 2 + ((i % cols) - (here - 1) / 2) * pitch, y: row * (size * 1.18 + 2), size, room: pitch * 0.96 });
+  });
+  return spots;
+}
+
+/** As big as the space under somebody's feet allows, and never too small for the couch. */
+export function nameSize(length: number, room: number, size: number): string {
+  return `${Math.max(1.5, Math.min(1.4 + size * 0.055, room / (length * 0.6))).toFixed(2)}rem`;
 }
