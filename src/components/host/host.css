@@ -193,20 +193,6 @@
   animation: tv-step-back 0.35s ease-out both;
 }
 
-/* Tally bars grow from the left. */
-@keyframes tv-grow {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-.tv-grow {
-  transform-origin: left center;
-  animation: tv-grow 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) both;
-}
-
 /* Countdown ring. */
 .tv-clock circle {
   transition: stroke-dashoffset 200ms linear, stroke 200ms ease-out;
@@ -414,24 +400,6 @@
 }
 .tv-overtake { animation: tv-overtake 2s cubic-bezier(0.5, 0, 0.2, 1) both; }
 
-/* Ruler for the 1 to 10 questions. */
-.tv-ruler {
-  display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 0.4rem;
-}
-.tv-ruler-cell {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 0.14rem solid var(--color-line);
-  border-radius: 0.9rem;
-  background: var(--color-card);
-  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 800;
-  line-height: 1;
-}
-
 /* Podium steps. */
 .tv-step {
   display: flex;
@@ -477,10 +445,6 @@
   background: var(--color-paper);
   color: var(--color-ink);
   font-weight: 800;
-}
-.pill.tv-bet {
-  gap: 0.5em;
-  padding: 0.2em 0.7em 0.2em 0.3em;
 }
 .pill.tv-banner {
   padding: 0.5rem 1.5rem;

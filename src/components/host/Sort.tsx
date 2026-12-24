@@ -232,9 +232,11 @@ function ResultBeat({ round, beat }: { round: SortRoundView; beat: BeatOf<"sortR
 /** The things that caught the most people out, each going to the pile it belongs to. */
 function TrickyBeat({ round, beat }: { round: SortRoundView; beat: BeatOf<"sortTricky"> }) {
   const sides = [round.left, round.right] as const;
+  // Fewer of them, bigger.
+  const big = beat.items.length < 3;
   return (
     <div className="flex flex-1 flex-col">
-      <h1 className="font-display animate-drop text-[3.4rem] leading-none font-extrabold">The ones that got you</h1>
+      <h1 className="font-display animate-drop text-[3.4rem] leading-none font-extrabold">{beat.items.length === 1 ? "The one that got you" : "The ones that got you"}</h1>
       <div className="mt-3 flex items-center justify-between">
         <Sign side={0} {...sides[0]} />
         <Sign side={1} {...sides[1]} />
@@ -242,12 +244,12 @@ function TrickyBeat({ round, beat }: { round: SortRoundView; beat: BeatOf<"sortT
       <ul className="quick-stage mt-2 flex flex-1 flex-col justify-around gap-1 pb-1">
         {beat.items.map((item, i) => (
           <li key={item.text} className="flex" style={{ justifyContent: item.side === 0 ? "flex-start" : "flex-end" }}>
-            <span className="sort-found" data-side={item.side} style={{ ...vars({ "--way": item.side === 0 ? 1 : -1 }), ...after(0.3 + i * SORT_TIMING.tricky) }}>
+            <span className="sort-found" data-side={item.side} data-big={big || undefined} style={{ ...vars({ "--way": item.side === 0 ? 1 : -1 }), ...after(0.3 + i * SORT_TIMING.tricky) }}>
               <span className="min-w-0 flex-1">
-                <span className="font-display block leading-[1.15] font-extrabold" style={{ fontSize: item.text.length > 20 ? "2.3rem" : "2.8rem" }}>
+                <span className="font-display block leading-[1.15] font-extrabold" style={{ fontSize: `${(item.text.length > 20 ? 2.3 : 2.8) * (big ? 1.4 : 1)}rem` }}>
                   {item.text}
                 </span>
-                {item.note && <span className="block text-[1.5rem] leading-[1.22] font-bold text-pretty">{item.note}</span>}
+                {item.note && <span className="block leading-[1.22] font-bold text-pretty" style={{ fontSize: big ? "1.85rem" : "1.5rem" }}>{item.note}</span>}
               </span>
               <span className="sort-fooled">
                 {item.wrong >= item.of && item.of > 1 ? (

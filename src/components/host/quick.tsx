@@ -15,7 +15,7 @@ export const STAGE = 76;
 
 /** Type for a plate `width` rem wide: as big as `most`, and never under 1.25rem. A longer name is cut off. */
 export function plateType(letters: number, width: number, most = 1.8): number {
-  return Math.max(1.25, Math.min(most, (width - 0.9) / (letters * 0.6)));
+  return Math.max(1.25, Math.min(most, (width - 1.5) / (letters * 0.6)));
 }
 
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
@@ -82,7 +82,7 @@ function crowded(n: number, width: number): boolean {
 
 /** A crowd keeps a little room at both ends, for the names. */
 function lineupCell(n: number, width: number, most: number): number {
-  return Math.min(most * 1.32, (width - (crowded(n, width) ? 3 : 0)) / Math.max(1, n));
+  return Math.min(Math.max(most * 1.32, 14.6), (width - (crowded(n, width) ? 3 : 0)) / Math.max(1, n));
 }
 
 /** How big everybody is in a line-up of `n`. */

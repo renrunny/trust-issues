@@ -119,7 +119,7 @@ function Answer({ round }: { round: ReadRoundView }) {
         )}
         {round.sub === "scale" && (
           <>
-            <Huddle ids={ids} pack={packCrowd(n, 52, 12.6, 10)} part={(id) => ({ mood: mood(id) })} className="z-0 mb-[-1.3rem]" />
+            <Huddle ids={ids} pack={packCrowd(n, 52, 12, 10)} part={(id) => ({ mood: mood(id) })} className="z-0 mb-[-1.3rem]" />
             <Line low={round.low} high={round.high} />
           </>
         )}

@@ -272,6 +272,7 @@
   --btn-fg: var(--color-mint-ink);
   --btn-ledge: #129a6c;
 }
+.pad-tick { position: absolute; top: 0.3rem; right: 0.3rem; font-size: 0.9rem; }
 /* Both answers, kept where you can see them. */
 .read-ticket {
   display: grid;
