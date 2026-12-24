@@ -33,6 +33,7 @@ const meta: GameMeta = {
     "Win every heart and the queen of spades, and everybody else gets 26 instead.",
     "Four hands, one of them without passing. Fewest points at the end wins.",
   ],
+  scoring: "low",
   status: "draft",
   order: 20,
   color: "#ff5470",

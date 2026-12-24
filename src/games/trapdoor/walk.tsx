@@ -2,10 +2,17 @@
 
 import type { CSSProperties } from "react";
 import type { TableView } from "@/hub/contract";
-import { Character } from "@/hub/kit";
+import { CardBack, Character } from "@/hub/kit";
 import { Curtain, Faller, lastBoard, Trapdoor } from "./art";
 import type { View } from "./rules";
 import { change } from "./words";
+
+/** What is left of their hand comes to rest on the stage: how far from the hole and at what angle. */
+const LOOSE = [
+  { "--x": "-14.9rem", "--y": "1.1rem", "--turn": "-24deg", "--i": 0 },
+  { "--x": "15.6rem", "--y": "0.4rem", "--turn": "38deg", "--i": 1 },
+  { "--x": "19.4rem", "--y": "2rem", "--turn": "-12deg", "--i": 2 },
+];
 
 export function Walk({ view, table }: { view: View; table: TableView }) {
   const { who, odds, outcome, points } = view.walk!;
@@ -18,19 +25,30 @@ export function Walk({ view, table }: { view: View; table: TableView }) {
       <Curtain side="right" />
       <div className="trap-floor" aria-hidden />
       <div className="trap-under" aria-hidden />
-      <div className="trap-shaft" aria-hidden />
+      <div className="trap-shaft" aria-hidden>
+        <span className="trap-eyes" />
+      </div>
       <div className="trap-beam" aria-hidden />
       <Trapdoor left={odds} going={outcome === "held"} open={outcome === "fell"} className="trap-doors" />
       <div className="trap-hero" style={{ "--step": lastBoard(outcome === "held" ? left : odds) } as CSSProperties}>
         {outcome === "fell" ? <Faller index={avatar} /> : <Character index={avatar} mood={outcome ? "happy" : "shock"} />}
         {outcome === "held" && <span className="trap-says">Phew!</span>}
       </div>
-      <Words key={outcome} name={name} odds={odds} outcome={outcome} points={points} left={left} last={view.round >= view.rounds} />
+      {outcome === "fell" && (
+        <>
+          <span className="trap-dust" aria-hidden />
+          {LOOSE.map((style, i) => (
+            <CardBack key={i} className="trap-loose" style={style as CSSProperties} />
+          ))}
+          {!table.calm && <span className="trap-says trap-below">I&apos;m okay!</span>}
+        </>
+      )}
+      <Words key={outcome} name={name} odds={odds} outcome={outcome} points={points} left={left} last={view.round >= view.rounds} stakes={view.stakes} />
     </div>
   );
 }
 
-function Words({ name, odds, outcome, points, left, last }: { name: string; odds: number; outcome: "held" | "fell" | null; points: number | null; left: number; last: boolean }) {
+function Words({ name, odds, outcome, points, left, last, stakes }: { name: string; odds: number; outcome: "held" | "fell" | null; points: number | null; left: number; last: boolean; stakes: View["stakes"] }) {
   if (!outcome) {
     return (
       <div className="trap-words" role="status">
@@ -39,6 +57,14 @@ function Words({ name, odds, outcome, points, left, last }: { name: string; odds
           1 <small>in</small> {odds}
         </strong>
         <p>{odds === 1 ? "Only the rotten board is left" : "chance of falling"}</p>
+        <p className="trap-stakes">
+          <span>
+            <b className="text-mint">{change(stakes.holds)}</b> if it holds
+          </span>
+          <span>
+            <b className="text-coral">{change(stakes.falls)}</b> if it breaks
+          </span>
+        </p>
       </div>
     );
   }

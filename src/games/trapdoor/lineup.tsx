@@ -3,7 +3,7 @@
  * trapdoor, with what is being collected and what was just put down above them.
  */
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import type { Mood } from "@/components/cast/Character";
 import { Backs } from "@/games/_shared/Table";
 import { cap } from "@/games/_shared/play";
@@ -30,7 +30,7 @@ export function Lineup({ view, table, told }: { view: View; table: TableView; /*
       {view.call ? <Turned view={view} told={told} /> : <Table view={view} table={table} />}
       <ol className="trap-row">
         {table.seats.map((s) => (
-          <Player key={s.id} seat={s} view={view} told={told} score={score(s.id)} crowned={best > 0 && score(s.id) === best} />
+          <Player key={s.id} seat={s} view={view} table={table} told={told} score={score(s.id)} crowned={best > 0 && score(s.id) === best} />
         ))}
       </ol>
     </div>
@@ -105,17 +105,20 @@ function moodOf(id: PlayerId, seat: SeatView, view: View, told: boolean): Mood {
   return "idle";
 }
 
-/** What they say: their claim for as long as it can be called, or "Lie!". */
-function saysOf(id: PlayerId, view: View): { text: ReactNode; loud?: boolean } | null {
-  if (view.call?.caller === id) return { text: view.call.lie || view.phase === "reveal" ? "Lie!" : "Lie!", loud: true };
+/** What they say: their claim for as long as it can be called, or "Lie!". Whoever was right has said enough. */
+function saysOf(id: PlayerId, view: View, told: boolean): { text: string; loud?: boolean } | null {
+  if (told && view.call?.winner === id) return null;
+  if (view.call?.caller === id) return { text: "Lie!", loud: true };
   if (view.top?.who === id) return { text: `${cap(view.top.claim)}!` };
   return null;
 }
 
-function Player({ seat, view, told, score, crowned }: { seat: SeatView; view: View; told: boolean; score: number; crowned: boolean }) {
+function Player({ seat, view, table, told, score, crowned }: { seat: SeatView; view: View; table: TableView; told: boolean; score: number; crowned: boolean }) {
   const { id } = seat;
   const p = view.seats[id];
-  const says = saysOf(id, view);
+  // The caller points at the accused, wherever they stand.
+  const flip = view.call?.caller === id && !told && table.who(view.call.accused).index < seat.index;
+  const says = saysOf(id, view, told);
   const lit = view.call ? id === view.call.caller || id === view.call.accused : id === view.turn;
   const won = view.call && told && view.call.winner === id ? view.call.points : 0;
   const doomed = !!view.call && told && view.call.loser === id;
@@ -126,7 +129,7 @@ function Player({ seat, view, told, score, crowned }: { seat: SeatView; view: Vi
       {lit && <span className="trap-light" aria-hidden />}
       <Trapdoor left={p.odds} className="trap-boards" />
       <span className="trap-figure" style={{ "--step": lastBoard(p.odds) } as CSSProperties}>
-        <Character index={seat.avatar} mood={moodOf(id, seat, view, told)} crowned={crowned} />
+        <Character index={seat.avatar} mood={moodOf(id, seat, view, told)} crowned={crowned} flip={flip} />
         {p.cards > 0 && <Backs n={p.cards} size="2.1rem" />}
       </span>
       {says && (

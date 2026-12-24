@@ -10,9 +10,9 @@ const line = { stroke: INK, strokeLinejoin: "round", strokeLinecap: "round" } as
 function Wax({ lit }: { lit: boolean }) {
   return (
     <>
-      <path d="M17 26V19" fill="none" {...line} strokeWidth={3} />
-      <path d="M6 31q0-7 11-7t11 7v22q0 5-11 5T6 53z" fill={lit ? "#cdbcff" : "#544c80"} {...line} strokeWidth={3} />
-      <path d="M6 31q0-7 11-7t11 7c0 4 0 9-2.6 9s-1.9-5-4.4-5-1.6 9-4.3 9-1.9-7-4.4-7S6 40 6 36z" fill={lit ? "#fff" : "#7a72a6"} {...line} strokeWidth={2.5} />
+      <path d="M15 27V21" fill="none" {...line} strokeWidth={3} />
+      <path d="M3 34q0-8 12-8t12 8v20q0 5-12 5T3 54z" fill={lit ? "#c4b0ff" : "#4a4275"} {...line} strokeWidth={3} />
+      <path d="M3 34q0-8 12-8t12 8c0 4 0 10-3 10s-2-5-4.5-5-1.5 10-4.5 10-2-8-4.5-8S3 45 3 40z" fill={lit ? "#fff" : "#6f669e"} {...line} strokeWidth={2.5} />
     </>
   );
 }
@@ -20,21 +20,20 @@ function Wax({ lit }: { lit: boolean }) {
 /** One life. `puff`: it goes out while you watch, after --puff. */
 function Candle({ lit, puff }: { lit: boolean; puff: boolean }) {
   return (
-    <svg viewBox="0 0 34 60" aria-hidden style={{ width: "0.567em", height: "1em", overflow: "visible" }}>
+    <svg viewBox="0 0 30 60" aria-hidden className={puff ? "t31-last" : undefined} style={{ width: "0.5em", height: "1em", overflow: "visible" }}>
       <Wax lit={false} />
       {(lit || puff) && (
         <g className={puff ? "t31-snuffed" : undefined}>
-          <circle cx="17" cy="13" r="15" fill="#ffcc3d" opacity="0.22" />
           <Wax lit />
-          <path className="t31-flame" d="M17 0c6 7 8.5 10 8.5 14.5a8.5 7.5 0 0 1-17 0C8.5 10.5 12.5 8 17 0z" fill="#ffb02e" {...line} strokeWidth={2.5} />
-          <path d="M17 9c2.5 3 4 4 4 6a4 3.5 0 0 1-8 0c0-2 2-3 4-6z" fill="#fff3a3" />
+          <path d="M15-1c8 8 11 12.5 11 17.5a11 9 0 0 1-22 0C4 12 9 8.5 15-1z" fill="#ffb02e" {...line} strokeWidth={2.5} />
+          <path d="M15 9.5c4 4 5.5 5.5 5.5 8a5.5 4.5 0 0 1-11 0c0-2.5 2.5-4 5.5-8z" fill="#fff3a3" />
         </g>
       )}
       {puff && (
-        <g className="t31-smoke" fill="#e6e0ff">
-          <circle cx="17" cy="14" r="5" />
-          <circle cx="12" cy="5" r="6.5" />
-          <circle cx="21" cy="-4" r="8" />
+        <g className="t31-smoke" fill="#efeaff" stroke={INK} strokeWidth={2}>
+          <circle cx="21" cy="-6" r="8" />
+          <circle cx="10" cy="5" r="6.5" />
+          <circle cx="16" cy="15" r="4.5" />
         </g>
       )}
     </svg>

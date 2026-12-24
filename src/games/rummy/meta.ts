@@ -15,6 +15,7 @@ const meta: GameMeta = {
       key: "target",
       label: "Play to",
       choices: [
+        { value: 50, label: "50 points" },
         { value: 100, label: "100 points" },
         { value: 200, label: "200 points" },
         { value: 1, label: "One hand" },

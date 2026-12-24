@@ -1,14 +1,16 @@
 /**
- * Spades: the hand as it is dealt, bid, played and scored.
+ * Spades: the hand as it is dealt, bid, played and swept up.
  *
- * Everything that changes the state is here. What a screen may see of it is in
- * rules.ts, and what a computer player makes of that in bot.ts.
+ * Everything that changes the state is here. The sums at the end of a hand are
+ * in scoring.ts, what a screen may see is in view.ts, and what a computer
+ * player makes of that in bot.ts.
  */
 
 import { cardName, dealAll, holds, pack, shuffled, suitOf, without, SUIT_NAMES, type Card, type Suit } from "@/cards/cards";
 import { follow, fromSeat, ledSuit, nextSeat, winning, type Play } from "@/cards/tricks";
-import { by, cap, firstDealer, idsOf, some, tell, turnClock, type Sound, type Talk } from "@/games/_shared/play";
+import { by, firstDealer, idsOf, some, tell, turnClock, type Sound, type Talk } from "@/games/_shared/play";
 import type { PlayerId, Table } from "@/hub/contract";
+import { endingOf, FLOOR, inWords, scoreSide, SIDES, type Side, type SideScore } from "./scoring";
 
 /** The cards go round. */
 const DEAL_SECONDS = 2;
@@ -23,50 +25,6 @@ const SCORE_SECONDS = 10;
 
 export const TRICKS = 13;
 export const TRUMPS = { trumps: "S" } as const;
-
-/** For every trick bid, won or lost. */
-const TRICK_POINTS = 10;
-const NIL_POINTS = 100;
-/** This many bags cost PENALTY. */
-const BAG_LIMIT = 10;
-const PENALTY = 100;
-/** A side that falls this far has lost the match. */
-export const FLOOR = -200;
-
-/** Seats 0 and 2 are side 0, seats 1 and 3 are side 1. */
-export type Side = 0 | 1;
-export const SIDES: readonly Side[] = [0, 1];
-
-/** One line of a side's sum at the end of a hand. */
-export interface ScoreLine {
-  /** Ids in braces, like the news. */
-  text: string;
-  points: number;
-}
-
-/** How one side did in one hand. */
-export interface SideScore {
-  /** Both bids added up. A nil adds nothing. */
-  bid: number;
-  /** Tricks the two of them took. */
-  won: number;
-  /** They took at least what they bid. */
-  made: boolean;
-  /** Tricks beyond the bid, when it was made. */
-  extra: number;
-  /** One for each nil bid on this side. */
-  nils: { id: PlayerId; made: boolean; won: number }[];
-  /** The sum, spelled out. The points add up to `total`. */
-  lines: ScoreLine[];
-  /** What the hand was worth. */
-  total: number;
-  /** The side's score before and after. */
-  before: number;
-  after: number;
-  /** Bags on the books before and after. Ten of them are swapped for the penalty. */
-  bagsBefore: number;
-  bagsAfter: number;
-}
 
 /** Something worth more than a line of commentary. */
 export interface Highlight {
@@ -170,11 +128,6 @@ export function whyNot(hand: readonly Card[], trick: readonly Play[], broken: bo
   const onlySpades = hand.every((c) => suitOf(c) === "S");
   if (suitOf(card) !== "S" || broken || onlySpades) return null;
   return "Spades are locked until somebody throws one on another suit. Lead something else.";
-}
-
-/** "minus 40" rather than a dash, which gets lost on a TV. */
-export function inWords(n: number): string {
-  return n < 0 ? `minus ${-n}` : `${n}`;
 }
 
 /** "{p1} and {p3}" */
@@ -382,55 +335,6 @@ function sweep(s: State, table: Table): State {
 /* Scoring                                                             */
 /* ------------------------------------------------------------------ */
 
-/** Adds up one side's hand. `before` is where they stood when it was dealt. */
-export function scoreSide(partners: { id: PlayerId; bid: number; won: number }[], before: { score: number; bags: number }): SideScore {
-  const bids = partners.reduce((sum, p) => sum + p.bid, 0);
-  // The tricks of a broken nil still count for the partner.
-  const won = partners.reduce((sum, p) => sum + p.won, 0);
-  const made = won >= bids;
-  const extra = made ? won - bids : 0;
-  const bags = before.bags + extra;
-  const fines = Math.floor(bags / BAG_LIMIT);
-  const nils = partners.filter((p) => p.bid === 0).map((p) => ({ id: p.id, made: p.won === 0, won: p.won }));
-
-  const lines: ScoreLine[] = [];
-  if (bids) lines.push({ text: `Bid ${bids}, won ${won}`, points: bids * (made ? TRICK_POINTS : -TRICK_POINTS) });
-  if (extra) lines.push({ text: cap(some(extra, "bag")), points: extra });
-  for (const nil of nils) {
-    lines.push(
-      nil.made
-        ? { text: `${by(nil.id)} bid nil and took nothing`, points: NIL_POINTS }
-        : { text: `${by(nil.id)} bid nil and took ${some(nil.won, "trick")}`, points: -NIL_POINTS },
-    );
-  }
-  if (fines) lines.push({ text: `That makes ${fines * BAG_LIMIT} bags`, points: -fines * PENALTY });
-
-  const total = lines.reduce((sum, line) => sum + line.points, 0);
-  return {
-    bid: bids,
-    won,
-    made,
-    extra,
-    nils,
-    lines,
-    total,
-    before: before.score,
-    after: before.score + total,
-    bagsBefore: before.bags,
-    bagsAfter: bags % BAG_LIMIT,
-  };
-}
-
-/** Whether these scores end the match, and who has won it. Null: another hand is needed. */
-export function endingOf(scores: readonly [number, number], target: number | null): State["ending"] {
-  const [a, b] = scores;
-  const winner: Side | null = a === b ? null : a > b ? 0 : 1;
-  if (target === null) return { winner };
-  // Level when it should have been over: one more hand settles it.
-  if (winner === null) return null;
-  return Math.max(a, b) >= target || Math.min(a, b) <= FLOOR ? { winner } : null;
-}
-
 function endHand(s: State, table: Table): State {
   s.trick = [];
   s.phase = "score";
@@ -453,12 +357,11 @@ function endHand(s: State, table: Table): State {
 
 /** The whole sum in one line, with everything that is in it, so that nobody wonders where the points come from. */
 function sumLine(s: State, side: Side, sum: SideScore): string {
-  const { bid, won, made, extra, nils, total } = sum;
+  const { bid, won, made, extra, nils, fine, total } = sum;
   const said = !bid ? "both bid nil" : made ? `make their ${bid}` : `bid ${bid} and won ${won}`;
   const parts = [`${pair(s, side)} ${said}${extra ? ` with ${some(extra, "bag")}` : ""}`];
   for (const nil of nils) parts.push(`${by(nil.id)} ${nil.made ? "kept the nil" : "broke the nil"}`);
-  const full = Math.floor((sum.bagsBefore + extra) / BAG_LIMIT);
-  if (full) parts.push(full === 1 ? `the tenth bag costs ${PENALTY}` : `${full * BAG_LIMIT} bags cost ${full * PENALTY}`);
+  if (fine) parts.push(`${fine === 100 ? "the tenth bag costs" : "the bags cost"} ${fine}`);
   return `${parts.join(", ")}: ${inWords(total)} ${Math.abs(total) === 1 ? "point" : "points"}`;
 }
 

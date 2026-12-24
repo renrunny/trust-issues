@@ -1,6 +1,6 @@
 /** Crazy Eights: the rules one by one, the scoring by hand, and whole games with every card counted. */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { cardName, pack, rankOf, shuffled, SUITS, suitOf, without, type Card, type Suit } from "@/cards/cards";
 import { chooseMove } from "@/games/crazy-eights/bot";
 import { ADDED_SECONDS, OUT_SECONDS, PICK_SECONDS, ROUNDS_CAP, SETTLED_SECONDS, SHOW_SECONDS, SLIP_SECONDS } from "@/games/crazy-eights/engine";
@@ -12,6 +12,9 @@ import { pickOne, seededRng, shuffle, type Rng } from "@/game/rng";
 import type { Options, PlayerId } from "@/hub/contract";
 import { moveAt } from "@/hub/table";
 import { TestTable, type AnyRules } from "../hub/harness";
+
+// Hundreds of whole games take longer than the usual five seconds on a busy machine.
+vi.setConfig({ testTimeout: 60_000 });
 
 /* ------------------------------------------------------------------ */
 /* Setting up                                                          */
@@ -394,6 +397,567 @@ describe("the usual house rules", () => {
 });
 
 /* ------------------------------------------------------------------ */
+/* House rules that grow                                               */
+/* ------------------------------------------------------------------ */
+
+describe("rules that grow", () => {
+  /** p1 has just won a hand, and the hands have been counted. */
+  function wonHand(extra: Partial<Position> = {}, others = ["3S 5C", "6C 7C"]): TestTable {
+    const t = position(["4S", ...others], { top: "9S", ...extra });
+    t.move("p1", lay("4S"));
+    t.pass();
+    expect(stateOf(t).phase).toBe("show");
+    t.pass();
+    return t;
+  }
+
+  it("start with nothing but the eights", () => {
+    expect(viewOf(sit(4), null)).toMatchObject({ grows: true, rules: [], added: null, offer: null, rounds: 4 });
+  });
+
+  it("offer the winner three rules, and let everybody see them", () => {
+    const t = wonHand();
+    expect(waiting(t)).toEqual(["p1"]);
+    expect(t.table.clock!.total).toBe(PICK_SECONDS * 1000);
+    for (const me of [null, "p1", "p2"]) {
+      const v = viewOf(t, me);
+      expect(v).toMatchObject({ phase: "pick", turn: null, winner: "p1", offer: { by: "p1" }, status: "{p1} chooses a new rule for everybody." });
+      expect(new Set(v.offer!.rules.map((r) => r.id)).size).toBe(3);
+      for (const r of v.offer!.rules) expect(r).toEqual(houseRule(r.id, 3));
+    }
+    expect(mineOf(t, "p1")).toMatchObject({ pick: true, hint: "You won the hand. Choose a new rule for everybody." });
+    expect(mineOf(t, "p2")).toMatchObject({ pick: false, hint: "{p1} chooses a new rule for everybody." });
+  });
+
+  it("put the chosen one in force from the next hand on, for everybody", () => {
+    const t = wonHand();
+    const [, id] = stateOf(t).offer;
+    t.move("p1", add(id));
+    const rule = houseRule(id, 3);
+    expect(viewOf(t, null)).toMatchObject({ phase: "added", round: 1, offer: null, added: { by: "p1", rule }, rules: [{ ...rule, by: "p1" }] });
+    expect(newest(t)).toBe(`{p1} adds a rule: ${rule.name.charAt(0).toLowerCase()}${rule.name.slice(1)}.`);
+    expect(waiting(t)).toEqual([]);
+    expect(t.table.clock!.total).toBe(ADDED_SECONDS * 1000);
+    t.pass();
+    // Still marked as the new one while it is played for the first time.
+    expect(viewOf(t, "p3")).toMatchObject({ phase: "turn", round: 2, added: { by: "p1", rule }, rules: [{ ...rule, by: "p1" }] });
+  });
+
+  it("let nobody but the winner choose, and only from what is on offer", () => {
+    const t = wonHand();
+    const { offer } = stateOf(t);
+    const other = ALL_RULES.find((id) => !offer.includes(id))!;
+    expect(refused(t, "p2", add(offer[0]))).toBe("Only the winner of the hand can add a rule.");
+    expect(refused(t, "p2", DRAW)).toBe("This hand is over. The next one starts when there is a new rule.");
+    expect(refused(t, "p1", add(other))).toBe("Choose one of the three rules on offer.");
+    expect(refused(t, "p1", DRAW)).toBe("You won the hand. Choose a new rule first.");
+    t.move("p1", add(offer[0]));
+    expect(refused(t, "p1", add(offer[1]))).toBe("This hand is over. The next one starts when there is a new rule.");
+    t.pass();
+    const { turn } = stateOf(t);
+    expect(refused(t, turn, add(offer[1]))).toBe("There is nothing to choose now. Play a card, or draw one.");
+  });
+
+  it("take the first one on offer when time is up, with the turn clock if there is one", () => {
+    const t = wonHand();
+    const { offer } = stateOf(t);
+    t.asleep.add("p1");
+    t.skip();
+    expect(stateOf(t).rules).toEqual([{ id: offer[0], by: "p1" }]);
+    expect(wonHand({ options: { clock: 60 } }).table.clock!.total).toBe(60_000);
+  });
+
+  it("add nothing after the last hand", () => {
+    const t = position(["4S", "3S 5C", "6C 7C"], { top: "9S", change: { round: 4 } });
+    t.move("p1", lay("4S"));
+    t.pass();
+    t.pass();
+    expect(t.over).toBe(true);
+    expect(viewOf(t, null)).toMatchObject({ phase: "over", rules: [], offer: null });
+    for (const [hands, house, rules] of [[1, "grow", 0], [3, "grow", 2], [5, "grow", 4], [3, "classic", 3], [3, "plain", 0]] as const) {
+      const played = stateOf(sit(4, { options: { hands, house } }).play());
+      expect(played.rules, `${hands} hands, ${house}`).toHaveLength(rules);
+      expect(new Set(played.rules.map((r) => r.id)).size).toBe(rules);
+    }
+  });
+
+  it("never offer a rule twice, nor one that is no good with this many players", () => {
+    const rng = seededRng(3);
+    const seen = (players: number, inForce: RuleId[] = []) => {
+      const all = new Set(Array.from({ length: 200 }, () => drawOffer(inForce, players, rng)).flat());
+      return ALL_RULES.filter((id) => !all.has(id));
+    };
+    expect(seen(4)).toEqual([]);
+    expect(seen(4, ["sevens", "tens"])).toEqual(["sevens", "tens"]);
+    // With two, these do the same as others. With many, threes make a hand far too long.
+    expect(seen(2)).toEqual(["fives", "queens", "aces"]);
+    expect(seen(7)).toEqual(["threes"]);
+  });
+
+  it("have a name and one sentence for each", () => {
+    expect(ALL_RULES).toHaveLength(12);
+    for (const { id, name, text, rank } of HOUSE_RULES) {
+      expect(name.length, id).toBeLessThanOrEqual(24);
+      expect(text, id).toMatch(/^[A-Z][^—–!]*\.$/);
+      expect(text.length, id).toBeLessThanOrEqual(100);
+      expect(rank).not.toBe("8");
+    }
+    expect(houseRule("aces", 2).text).toBe("With only two players, an ace skips the other one.");
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* What each rule does                                                 */
+/* ------------------------------------------------------------------ */
+
+describe("rules without a choice", () => {
+  it("three: everybody else draws a card", () => {
+    const t = position(["3S 4H KD", "5C 6C", "7C 9C", "TC JC"], { rules: ["threes"], top: "9S", next: ["5D", "6D", "7D"] });
+    t.move("p1", lay("3S"));
+    const s = stateOf(t);
+    expect(s.hands).toEqual({ p1: ["4H", "KD"], p2: ["5C", "6C", "5D"], p3: ["7C", "9C", "6D"], p4: ["TC", "JC", "7D"] });
+    expect(s).toMatchObject({ turn: "p2", phase: "turn" });
+    expect(newest(t)).toBe("{p1} plays the three of spades. Everybody else draws a card.");
+    expect(viewOf(t, null).last).toMatchObject({
+      kind: "play",
+      effect: "draw",
+      moved: [
+        { from: "p1", to: "pile", cards: 1 },
+        { from: "stock", to: "p2", cards: 1 },
+        { from: "stock", to: "p3", cards: 1 },
+        { from: "stock", to: "p4", cards: 1 },
+      ],
+    });
+    // Whoever got one is told which, also when their own turn comes.
+    expect(mineOf(t, "p2")).toMatchObject({ fresh: ["5D"], got: "{p1} made you draw the five of diamonds." });
+  });
+
+  it("three: goes round until the cards run out, the next player first", () => {
+    const t = position(["3S 4H KD", "5C 6C", "7C 9C", "TC JC"], { rules: ["threes"], top: "9S", under: ["2D"], only: true, change: { direction: -1 } });
+    t.move("p1", lay("3S"));
+    const s = stateOf(t);
+    expect(s.order.map((id) => s.hands[id].length)).toEqual([2, 2, 3, 3]);
+    expect(newest(t)).toBe("{p1} plays the three of spades. There are only enough cards for {p4} and {p3} to draw one. The stock ran out, so the discards go round again.");
+    expect(s).toMatchObject({ turn: "p4", stock: [], pile: ["3S"] });
+  });
+
+  it("three: takes back what somebody said about their last card", () => {
+    const t = position(["3S 4H KD", "5C", "7C 9C"], { rules: ["threes"], top: "9S", change: { said: ["p2"] } });
+    t.move("p1", lay("3S"));
+    expect(viewOf(t, null).players[1]).toMatchObject({ cards: 2, said: false, slip: false });
+    expect(mineOf(t, "p2").hand).toHaveLength(2);
+  });
+
+  it("four: whoever played it goes again, and draws if nothing fits", () => {
+    const t = position(["4S 6S KD", "5C 6C", "7C 9C"], { rules: ["fours"], top: "9S", next: ["5D"] });
+    const step = t.step;
+    t.move("p1", lay("4S"));
+    expect(stateOf(t)).toMatchObject({ turn: "p1", phase: "turn" });
+    expect(t.step).not.toBe(step);
+    expect(newest(t)).toBe("{p1} plays the four of spades. {p1} goes again.");
+    expect(viewOf(t, null).last).toMatchObject({ effect: "again" });
+    const stuck = position(["4S 6H KD", "5C 6C", "7C 9C"], { rules: ["fours"], top: "9S", next: ["5D"] });
+    stuck.move("p1", lay("4S"));
+    expect(mineOf(stuck, "p1")).toMatchObject({ play: [], draw: 1 });
+    stuck.move("p1", DRAW);
+    expect(stateOf(stuck).turn).toBe("p2");
+  });
+
+  it("four: leaves one card in the open until they play again", () => {
+    const t = position(["4S KD", "5C 6C", "7C 9C"], { rules: ["fours"], top: "9S" });
+    t.move("p1", lay("4S"));
+    expect(stateOf(t)).toMatchObject({ turn: "p1", slip: "p1" });
+    expect(mineOf(t, "p1").shout).toBe("late");
+    t.move("p3", grab("p1"));
+    expect(stateOf(t).hands.p1).toHaveLength(3);
+  });
+
+  it("nine: only the suit will do, or an eight", () => {
+    const t = position(["9H 4H KD", "9C 4C 8C 5H JD", "7C 9D"], { rules: ["nines", "jacks"], top: "9S", change: { suit: "S" } });
+    // It was somebody's nine before, so it is strict already.
+    expect(viewOf(t, null).wanted).toBe("a spade or an eight");
+    expect(mineOf(t, "p1").play).toEqual([]);
+    const next = position(["9H 4H KD", "9C 4C 8C 5H JD", "7C 9D"], { rules: ["nines", "jacks"], top: "3H" });
+    next.move("p1", lay("9H"));
+    expect(newest(next)).toBe("{p1} plays the nine of hearts. Only a heart or an eight will do now.");
+    expect(viewOf(next, null).last).toMatchObject({ effect: "strict" });
+    // Not even the jack of the right colour gets round it.
+    expect([...mineOf(next, "p2").play].sort()).toEqual(["5H", "8C"]);
+    expect(refused(next, "p2", lay("9C"))).toBe("It has to be a heart or an eight.");
+    next.move("p2", lay("5H"));
+    expect(viewOf(next, null).wanted).toBe("a heart, a five, a red jack or an eight");
+  });
+
+  it("nine: goes on another nine as long as they aren't strict", () => {
+    expect(mineOf(position(["9H 4H KD", "9C 4C", "7C 9D"], { top: "9S" }), "p1").play).toEqual(["9H"]);
+  });
+
+  it("jack: goes on every card of its colour", () => {
+    const hands = ["JH JD JS JC 4C", "3C 4H", "6C 7C"];
+    expect([...mineOf(position(hands, { rules: ["jacks"], top: "9H" }), "p1").play].sort()).toEqual(["JD", "JH"]);
+    expect([...mineOf(position(hands, { rules: ["jacks"], top: "9S" }), "p1").play].sort()).toEqual(["JC", "JS"]);
+    expect(mineOf(position(hands, { top: "9S" }), "p1").play).toEqual(["JS"]);
+    // After an eight it is the suit that was named that counts.
+    const named = position(hands, { rules: ["jacks"], top: "8S", change: { suit: "D" } });
+    expect(viewOf(named, null).wanted).toBe("a diamond, a red jack or an eight");
+    expect([...mineOf(named, "p1").play].sort()).toEqual(["JD", "JH"]);
+    // Any jack goes on a jack, as always.
+    const jack = position(hands.with(0, "JH JS JC 4C"), { rules: ["jacks"], top: "JD" });
+    expect(viewOf(jack, null).wanted).toBe("a diamond, a jack or an eight");
+    expect(mineOf(jack, "p1").play).toHaveLength(3);
+    // But nothing gets round a two that wants an answer.
+    const two = position(hands, { rules: ["jacks", "twos"], top: "2S", change: { pending: 2 } });
+    expect(mineOf(two, "p1").play).toEqual([]);
+    jack.move("p1", lay("JH"));
+    expect(viewOf(jack, null)).toMatchObject({ turn: "p2", suit: "H" });
+  });
+});
+
+describe("fives", () => {
+  const start = (extra: Partial<Position> = {}) => position(["5S 4H KD", "3C 6C", "7C 9C"], { rules: ["fives"], top: "9S", next: ["TD", "JD"], ...extra });
+
+  it("let whoever plays one choose who draws", () => {
+    const t = start();
+    t.move("p1", lay("5S"));
+    expect(waiting(t)).toEqual(["p1"]);
+    expect(viewOf(t, null)).toMatchObject({
+      phase: "choice",
+      turn: "p1",
+      next: "p2",
+      choice: { rule: { id: "fives" }, by: "p1", waiting: ["p1"], ready: [] },
+      last: { kind: "play", card: "5S", effect: "ask" },
+      status: "{p1} is choosing who draws a card.",
+    });
+    expect(mineOf(t, "p1")).toMatchObject({ choose: ["p2", "p3"], keep: false, give: [], play: [], draw: 0, pass: false, hint: "Choose who draws a card.", why: "Choose a player first." });
+    expect(mineOf(t, "p2")).toMatchObject({ choose: [], hint: "{p1} is choosing who draws a card." });
+    t.move("p1", choose("p3"));
+    expect(stateOf(t).hands).toEqual({ p1: ["4H", "KD"], p2: ["3C", "6C"], p3: ["7C", "9C", "TD"] });
+    expect(viewOf(t, null)).toMatchObject({ phase: "turn", turn: "p2", choice: null, last: { kind: "choice", effect: "draw", who: "p1", target: "p3" } });
+    expect(newest(t)).toBe("{p1} points at {p3}, who draws a card.");
+    expect(mineOf(t, "p3")).toMatchObject({ fresh: ["TD"], got: "{p1} made you draw the ten of diamonds." });
+  });
+
+  it("turn away everything else meanwhile", () => {
+    const t = start();
+    t.move("p1", lay("5S"));
+    expect(refused(t, "p1", choose("p1"))).toBe("Choose somebody else.");
+    expect(refused(t, "p1", choose(null))).toBe("Somebody has to draw a card. Choose who.");
+    expect(refused(t, "p1", choose("p9"))).toBe("They aren't at this table.");
+    expect(refused(t, "p1", lay("4H"))).toBe("Choose a player first.");
+    expect(refused(t, "p1", give("4H"))).toBe("Choose a player first.");
+    expect(refused(t, "p2", choose("p3"))).toBe("Wait a moment. Somebody has to choose something first.");
+    expect(refused(t, "p2", lay("3C"))).toBe("Wait a moment. Somebody has to choose something first.");
+  });
+
+  it("can hit whoever has just said \"Last card!\"", () => {
+    const t = position(["5S 4H KD", "3C", "7C 9C"], { rules: ["fives"], top: "9S", change: { said: ["p2"] } });
+    t.move("p1", lay("5S"));
+    t.move("p1", choose("p2"));
+    expect(viewOf(t, null).players[1]).toMatchObject({ cards: 2, said: false });
+  });
+
+  it("find nothing to draw if a catch takes the last cards first", () => {
+    const t = position(["5S KD", "3C 6C", "7C 9C"], { rules: ["fives"], top: "9S", next: ["TD"], only: true });
+    t.move("p1", lay("5S"));
+    expect(viewOf(t, null)).toMatchObject({ phase: "choice", slip: "p1" });
+    t.move("p2", grab("p1"));
+    expect(stateOf(t)).toMatchObject({ phase: "choice", stock: [], pile: ["5S"] });
+    t.move("p1", choose("p2"));
+    expect(newest(t)).toBe("{p1} points at {p2}, but there is nothing left to draw.");
+    expect(stateOf(t)).toMatchObject({ phase: "turn", turn: "p2" });
+    expect(mineOf(t, "p2").got).toBe(null);
+  });
+});
+
+describe("sixes", () => {
+  it("give a card to the player on the left, whichever way the game is going", () => {
+    for (const direction of [1, -1] as const) {
+      const t = position(["6S 4H KD QC", "3C 9H", "7C 9C"], { rules: ["sixes"], top: "9S", change: { direction } });
+      t.move("p1", lay("6S"));
+      expect(mineOf(t, "p1")).toMatchObject({ give: ["4H", "QC", "KD"], to: "p2", choose: [], hint: "Choose a card for {p2}.", why: "Choose a card to part with first." });
+      expect(viewOf(t, "p2")).toMatchObject({ status: "{p1} is choosing a card for {p2}.", mine: { give: [], to: null } });
+      expect(refused(t, "p1", give("3C"))).toBe("You don't have that card.");
+      expect(refused(t, "p1", choose("p2"))).toBe("Choose a card to part with first.");
+      t.move("p1", give("KD"));
+      expect(stateOf(t).hands).toEqual({ p1: ["4H", "QC"], p2: ["3C", "9H", "KD"], p3: ["7C", "9C"] });
+      expect(stateOf(t).turn).toBe(direction === 1 ? "p2" : "p3");
+      expect(newest(t)).toBe("{p1} gives {p2} a card.");
+      expect(viewOf(t, null).last).toMatchObject({ kind: "choice", effect: "give", target: "p2", moved: [{ from: "p1", to: "p2", cards: 1 }] });
+      expect(mineOf(t, "p2")).toMatchObject({ fresh: ["KD"], got: "{p1} gave you the king of diamonds." });
+      // Nobody else is told which one it was.
+      expect(JSON.stringify(viewOf(t, "p3"))).not.toMatch(/KD|king/);
+    }
+  });
+
+  it("win the hand by giving the last card away", () => {
+    const t = position(["6S KD", "3C 9H", "7C 9C"], { rules: ["sixes"], top: "9S" });
+    t.move("p1", lay("6S"));
+    expect(viewOf(t, null)).toMatchObject({ phase: "out", winner: "p1", slip: null });
+    expect(newest(t)).toBe("{p1} plays the six of spades and is out of cards. The last one goes to {p2}.");
+    expect(stateOf(t).hands.p2).toEqual(["3C", "9H", "KD"]);
+    // The present counts: 3 + 9 + 10, and 7 + 9.
+    expect(stateOf(t).history).toEqual([{ winner: "p1", points: 38 }]);
+  });
+
+  it("want \"Last card!\" when the present leaves one", () => {
+    const start = () => {
+      const t = position(["6S 4H KD", "3C 9H", "7C 9C"], { rules: ["sixes"], top: "9S" });
+      expect(mineOf(t, "p1").shout).toBe(null);
+      t.move("p1", lay("6S"));
+      expect(mineOf(t, "p1").shout).toBe("now");
+      return t;
+    };
+    const said = start();
+    said.move("p1", give("KD", true));
+    expect(viewOf(said, null)).toMatchObject({ slip: null, players: [{ cards: 1, said: true }, {}, {}] });
+    expect(newest(said)).toBe('{p1} gives {p2} a card: "Last card!"');
+    const before = start();
+    before.move("p1", SHOUT);
+    before.move("p1", give("KD"));
+    expect(viewOf(before, null).slip).toBe(null);
+    const forgot = start();
+    forgot.move("p1", give("KD"));
+    expect(newest(forgot)).toBe("{p1} gives {p2} a card, has one card left and says nothing.");
+    forgot.move("p3", grab("p1"));
+    expect(stateOf(forgot).hands.p1).toHaveLength(3);
+  });
+});
+
+describe("sevens", () => {
+  const start = (extra: Partial<Position> = {}) => position(["7S 4H KD QC", "3C 9H", "6C"], { rules: ["sevens"], top: "9S", change: { said: ["p3"] }, ...extra });
+
+  it("swap hands with anybody", () => {
+    const t = start();
+    t.move("p1", lay("7S"));
+    expect(mineOf(t, "p1")).toMatchObject({ choose: ["p2", "p3"], keep: true, hint: "Swap hands with somebody, or keep yours." });
+    t.move("p1", choose("p2"));
+    expect(stateOf(t).hands).toEqual({ p1: ["3C", "9H"], p2: ["4H", "KD", "QC"], p3: ["6C"] });
+    expect(viewOf(t, null)).toMatchObject({
+      turn: "p2",
+      last: { kind: "choice", effect: "swap", who: "p1", target: "p2", moved: [{ from: "p1", to: "p2", cards: 3 }, { from: "p2", to: "p1", cards: 2 }] },
+    });
+    expect(newest(t)).toBe("{p1} swaps hands with {p2}.");
+    expect(mineOf(t, "p1")).toMatchObject({ got: "You have {p2}'s hand now.", fresh: [] });
+    expect(mineOf(t, "p2")).toMatchObject({ got: "You have {p1}'s hand now.", fresh: [] });
+  });
+
+  it("may be kept to oneself", () => {
+    const t = start();
+    t.move("p1", lay("7S"));
+    t.move("p1", choose(null));
+    expect(stateOf(t)).toMatchObject({ turn: "p2", hands: { p1: ["4H", "KD", "QC"] } });
+    expect(newest(t)).toBe("{p1} looks round the table and keeps their own hand.");
+    expect(viewOf(t, null).last).toMatchObject({ kind: "choice", effect: "keep" });
+  });
+
+  it("want \"Last card!\" from whoever takes a single card, not from whoever is left with one", () => {
+    const taken = start();
+    taken.move("p1", lay("7S"));
+    expect(mineOf(taken, "p1").shout).toBe("now");
+    taken.move("p1", choose("p3"));
+    expect(viewOf(taken, null)).toMatchObject({ slip: "p1", players: [{ cards: 1, slip: true }, {}, { cards: 3, said: false }] });
+    expect(newest(taken)).toBe("{p1} swaps hands with {p3}, has one card left and says nothing.");
+    const said = start();
+    said.move("p1", lay("7S"));
+    said.move("p1", choose("p3", true));
+    expect(viewOf(said, null)).toMatchObject({ slip: null, players: [{ cards: 1, said: true }, {}, {}] });
+    // Said too early, and then thought better of it: it doesn't count for later.
+    const kept = start();
+    kept.move("p1", lay("7S"));
+    kept.move("p1", SHOUT);
+    kept.move("p1", choose(null));
+    expect(stateOf(kept).said).toEqual(["p3"]);
+    // One card, forgotten, and handed to somebody else: now it is nobody's fault.
+    const passed = position(["7S KD", "3C 9H", "6C 5C"], { rules: ["sevens"], top: "9S" });
+    passed.move("p1", lay("7S"));
+    expect(viewOf(passed, null).slip).toBe("p1");
+    passed.move("p1", choose("p2"));
+    expect(viewOf(passed, null)).toMatchObject({ slip: null, players: [{ cards: 2 }, { cards: 1, slip: false }, {}] });
+    expect(refused(passed, "p3", grab("p2"))).toBe("Too late. There is nobody to catch now.");
+  });
+
+  it("do nothing as the very last card", () => {
+    const t = position(["7S", "3C 9H", "6C 5C"], { rules: ["sevens"], top: "9S" });
+    t.move("p1", lay("7S"));
+    expect(viewOf(t, null)).toMatchObject({ phase: "out", winner: "p1", choice: null });
+    expect(newest(t)).toBe("{p1} plays the seven of spades and is out of cards.");
+  });
+});
+
+describe("tens", () => {
+  const start = (extra: Partial<Position> = {}) => position(["TS 4H KD", "3C 9H", "6C 7C 5C"], { rules: ["tens"], top: "9S", ...extra });
+
+  it("pass everybody's card on at the same time, and nobody sees them go", () => {
+    const t = start();
+    t.move("p1", lay("TS"));
+    expect(waiting(t)).toEqual(["p1", "p2", "p3"]);
+    expect(viewOf(t, null)).toMatchObject({ phase: "choice", status: "Everybody is choosing a card for the next player." });
+    expect(mineOf(t, "p2")).toMatchObject({ give: ["9H", "3C"], to: "p3", chosen: null, shout: null, hint: "Choose a card to pass to {p3}." });
+    const step = t.step;
+    t.move("p2", give("3C"));
+    // The question is still the same one for the others, and nothing has moved yet.
+    expect(t.step).toBe(step);
+    expect(waiting(t)).toEqual(["p1", "p3"]);
+    expect(viewOf(t, "p1").choice).toMatchObject({ waiting: ["p1", "p3"], ready: ["p2"] });
+    expect(JSON.stringify([viewOf(t, "p1"), viewOf(t, null)])).not.toMatch(/3C|three/);
+    expect(mineOf(t, "p2")).toMatchObject({ chosen: "3C", hand: ["9H", "3C"], hint: "The three of clubs goes to {p3}. You can change it until everybody is ready." });
+    t.move("p2", give("9H"));
+    t.move("p3", give("7C"), { step });
+    t.move("p1", give("KD"), { step });
+    expect(stateOf(t).hands).toEqual({ p1: ["4H", "7C"], p2: ["3C", "KD"], p3: ["6C", "5C", "9H"] });
+    expect(stateOf(t)).toMatchObject({ phase: "turn", turn: "p2", choice: null });
+    expect(newest(t)).toBe("Everybody passes a card to the next player.");
+    expect(mineOf(t, "p1")).toMatchObject({ fresh: ["7C"], got: "{p3} gave you the seven of clubs." });
+    expect(JSON.stringify(viewOf(t, null))).not.toMatch(/3C|KD|9H|7C/);
+    expect(viewOf(t, null).last).toMatchObject({ kind: "choice", effect: "pass", who: "p1", moved: [{ from: "p1", to: "p2" }, { from: "p2", to: "p3" }, { from: "p3", to: "p1" }] });
+  });
+
+  it("go the other way when the game does", () => {
+    const t = start({ change: { direction: -1 } });
+    t.move("p1", lay("TS"));
+    expect(mineOf(t, "p1").to).toBe("p3");
+    for (const [id, card] of [["p1", "KD"], ["p2", "3C"], ["p3", "7C"]]) t.move(id, give(card));
+    expect(stateOf(t).hands).toEqual({ p1: ["4H", "3C"], p2: ["9H", "7C"], p3: ["6C", "5C", "KD"] });
+    expect(stateOf(t).turn).toBe("p3");
+  });
+
+  it("don't ask whoever has only one card, and a last card stays a last card", () => {
+    const t = position(["TS KD", "3C", "6C 7C"], { rules: ["tens"], top: "9S", change: { said: ["p2"] } });
+    t.move("p1", lay("TS", { shout: true }));
+    expect(waiting(t)).toEqual(["p3"]);
+    expect(mineOf(t, "p2")).toMatchObject({ chosen: "3C", hint: "The three of clubs goes to {p3}." });
+    t.move("p3", give("6C"));
+    expect(stateOf(t).hands).toEqual({ p1: ["6C"], p2: ["KD"], p3: ["7C", "3C"] });
+    expect(viewOf(t, null)).toMatchObject({ slip: null, players: [{ said: true }, { said: true }, { said: false }] });
+  });
+
+  it("pass by themselves when everybody has one card", () => {
+    const t = position(["TS KD", "3C"], { rules: ["tens"], top: "9S", change: { said: ["p2"] } });
+    t.move("p1", lay("TS"));
+    expect(stateOf(t)).toMatchObject({ phase: "turn", turn: "p2", slip: "p1", hands: { p1: ["3C"], p2: ["KD"] } });
+    expect(newest(t)).toBe("{p1} plays the ten of spades, has one card left and says nothing. Everybody passes on the only card they have.");
+  });
+
+  it("let somebody be caught while the others are still choosing", () => {
+    const t = position(["TS KD", "3C 4C", "6C 7C"], { rules: ["tens"], top: "9S", next: ["2D", "3D"] });
+    t.move("p1", lay("TS"));
+    const step = t.step;
+    t.move("p2", give("3C"));
+    t.move("p2", grab("p1"), { step });
+    // They have a choice after all, but nobody has to wait for it.
+    expect(mineOf(t, "p1")).toMatchObject({ give: ["KD", "3D", "2D"], chosen: "KD" });
+    t.move("p3", give("6C"), { step });
+    expect(stateOf(t).hands).toEqual({ p1: ["2D", "3D", "6C"], p2: ["4C", "KD"], p3: ["7C", "3C"] });
+  });
+});
+
+describe("kings", () => {
+  it("make whoever holds the most get rid of one, unseen", () => {
+    const t = position(["KS 4H KD", "3C 9H 5H 7D", "6C 7C 5C"], { rules: ["kings"], top: "9S" });
+    t.move("p1", lay("KS"));
+    expect(waiting(t)).toEqual(["p2"]);
+    expect(newest(t)).toBe("{p1} plays the king of spades. {p2} holds the most cards and gets rid of one.");
+    expect(viewOf(t, "p2")).toMatchObject({ turn: "p1", choice: { by: "p1", waiting: ["p2"] }, mine: { to: null, hint: "You hold the most cards. Choose one to get rid of." } });
+    expect(mineOf(t, "p2").give).toHaveLength(4);
+    expect(refused(t, "p1", give("KD"))).toBe("Wait a moment. Somebody has to choose something first.");
+    const { discards } = viewOf(t, null);
+    t.move("p2", give("9H"));
+    expect(stateOf(t)).toMatchObject({ turn: "p2", under: ["9H"], pile: ["9S", "KS"], hands: { p2: ["3C", "5H", "7D"] } });
+    expect(viewOf(t, null)).toMatchObject({ discards: discards + 1, last: { kind: "choice", effect: "tidy", target: "p2", moved: [{ from: "p2", to: "under", cards: 1 }] } });
+    expect(newest(t)).toBe("{p2} slips a card under the pile.");
+    for (const me of [null, "p1", "p3"]) expect(JSON.stringify(viewOf(t, me))).not.toMatch(/9H|nine of hearts/);
+  });
+
+  it("can be good for whoever plays one", () => {
+    const t = position(["KS 4H KD 2D 3D", "3C 9H", "6C 7C 5C"], { rules: ["kings"], top: "9S" });
+    t.move("p1", lay("KS"));
+    expect(waiting(t)).toEqual(["p1"]);
+    t.move("p1", give("KD"));
+    expect(stateOf(t)).toMatchObject({ turn: "p2", hands: { p1: ["4H", "2D", "3D"] } });
+  });
+
+  it("do nothing in a tie", () => {
+    const t = position(["KS 4H KD", "3C 9H 5H", "6C 7C 5C"], { rules: ["kings"], top: "9S" });
+    t.move("p1", lay("KS"));
+    expect(stateOf(t)).toMatchObject({ phase: "turn", turn: "p2" });
+    expect(newest(t)).toBe("{p1} plays the king of spades. It's a tie for the most cards, so nobody gets rid of one.");
+  });
+
+  it("want \"Last card!\" from whoever is down to one after it", () => {
+    const start = () => position(["KS 4H", "3C 9H", "6C"], { rules: ["kings"], top: "9S", change: { said: ["p3"] }, next: ["2D", "3D"] });
+    const said = start();
+    said.move("p1", lay("KS", { shout: true }));
+    expect(mineOf(said, "p2").shout).toBe("now");
+    said.move("p2", give("9H", true));
+    expect(viewOf(said, null)).toMatchObject({ slip: null, players: [{ said: true }, { said: true }, { said: true }] });
+    // Two people forget in a row, and then only the newer one can be caught.
+    const forgot = start();
+    forgot.move("p1", lay("KS"));
+    expect(viewOf(forgot, null).slip).toBe("p1");
+    forgot.move("p2", give("9H"));
+    expect(viewOf(forgot, null)).toMatchObject({ slip: "p2", turn: "p2" });
+    expect(refused(forgot, "p3", grab("p1"))).toBe("Too late. There is nobody to catch now.");
+    forgot.move("p1", grab("p2"));
+    expect(stateOf(forgot).hands.p2).toEqual(["3C", "2D", "3D"]);
+  });
+
+  it("lose nothing: what lies under the pile is shuffled into the stock with the rest", () => {
+    const t = position(["KD 4H", "3S 4C", "6C 7C"], { top: "9S", under: ["5C"], only: true, change: { under: ["2D", "3D"] } });
+    expect(viewOf(t, null)).toMatchObject({ stock: 0, discards: 4 });
+    t.move("p1", DRAW);
+    const s = stateOf(t);
+    expect(s).toMatchObject({ under: [], pile: ["9S"] });
+    expect([...s.stock, ...s.hands.p1].sort()).toEqual(["2D", "3D", "4H", "5C", "KD"]);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Hands that never end                                                */
+/* ------------------------------------------------------------------ */
+
+describe("a hand that goes on for ever", () => {
+  it("is stopped after forty rounds, and the lowest hand wins it", () => {
+    // Three people who have nothing and find nothing: spades is wanted, and there is none left.
+    const t = position(["KD 4H", "2C 3D", "6C 7C"], { top: "9S", only: true });
+    let moves = 0;
+    while (stateOf(t).phase === "turn") {
+      t.move(stateOf(t).turn, PASS);
+      moves++;
+    }
+    // The turn that p1 began with was the first one.
+    expect(moves).toBe(ROUNDS_CAP * 3);
+    expect(viewOf(t, null)).toMatchObject({ phase: "out", winner: "p2", last: { kind: "cap", who: "p2" } });
+    expect(newest(t)).toBe("That was 40 times round the table, which is plenty. {p2} has the lowest hand and wins.");
+    t.pass();
+    // 14 and 13 for the others. The winner's own 5 are shown, but nobody gets them.
+    expect(viewOf(t, null).summary).toEqual({
+      winner: "p2",
+      points: 27,
+      hands: [
+        { id: "p1", cards: ["4H", "KD"], points: 14 },
+        { id: "p2", cards: ["2C", "3D"], points: 5 },
+        { id: "p3", cards: ["7C", "6C"], points: 13 },
+      ],
+      stopped: true,
+      final: false,
+    });
+    expect(stateOf(t).scores).toEqual({ p1: 0, p2: 27, p3: 0 });
+  });
+
+  it("goes to the fewest cards if two hands are equally low, and then to whoever started", () => {
+    const stop = (hands: string[]) => {
+      const t = position(hands, { top: "9S", only: true, change: { turns: ROUNDS_CAP * 3 } });
+      t.move("p1", PASS);
+      return viewOf(t, null).winner;
+    };
+    expect(stop(["KD 4H", "2C 3D", "5C"])).toBe("p3");
+    // p1 dealt, so p2 started.
+    expect(stop(["5D KD", "7C", "7D"])).toBe("p2");
+    expect(stop(["7H", "KC", "7D"])).toBe("p3");
+  });
+});
+
+/* ------------------------------------------------------------------ */
 /* Last card                                                           */
 /* ------------------------------------------------------------------ */
 
@@ -715,18 +1279,24 @@ function follow(t: TestTable, look: (t: TestTable) => void): void {
   expect(t.over).toBe(true);
 }
 
+/** Up to six house rules, and all of them now and then. The same ones for the same seed. */
+const someRules = (seed: number): RuleId[] => shuffle(ALL_RULES, seededRng(seed * 7)).slice(0, seed % 10 === 9 ? 12 : seed % 7);
+
 describe("whole games", () => {
   it("account for every card after every move", () => {
     for (let seed = 1; seed <= 300; seed++) {
       const people = 2 + (seed % 6);
-      const t = sit(people, { seed, gameNo: seed, options: { hands: 1, tricks: seed % 4 !== 0, shout: seed % 5 !== 0 } });
+      const t = grown(people, seed, someRules(seed), { shout: seed % 5 !== 0 });
       const all = pack({ packs: people >= 6 ? 2 : 1 }).sort().join();
       follow(t, () => {
         const s = stateOf(t);
-        const cards = [...Object.values(s.hands).flat(), ...s.stock, ...s.pile];
+        const cards = [...Object.values(s.hands).flat(), ...s.stock, ...s.pile, ...s.under];
         if (cards.sort().join() !== all) throw new Error(`cards are missing or doubled at ${t.step}, seed ${seed}`);
         const v = viewOf(t, null);
         if (v.stock + v.discards + v.players.reduce((n, p) => n + p.cards, 0) !== cards.length) throw new Error(`the TV miscounts at ${t.step}, seed ${seed}`);
+        // A hand without cards wins at once, and nobody is caught without a reason.
+        if (s.phase === "turn" || s.phase === "choice") expect(v.players.every((p) => p.cards > 0 && (!p.slip || p.cards === 1) && !(p.slip && p.said))).toBe(true);
+        for (const id of s.phase === "choice" ? waiting(t) : []) expect(mineOf(t, id).choose.length + mineOf(t, id).give.length).toBeGreaterThan(0);
         if (s.phase !== "turn") return;
         // The one to move can always do something, and never both draw again and pass.
         const mine = mineOf(t, s.turn);
@@ -739,17 +1309,29 @@ describe("whole games", () => {
   it("offer every phone exactly what the rules accept", () => {
     for (let seed = 1; seed <= 30; seed++) {
       const people = 2 + (seed % 6);
-      const t = sit(people, { seed, gameNo: seed, options: { hands: 1, tricks: seed % 3 !== 0, shout: seed % 4 !== 0 } });
-      const moves: Move[] = [DRAW, PASS, SHOUT, ...stateOf(t).order.map(grab), ...pack({ packs: people >= 6 ? 2 : 1 }).map((card) => lay(card, { suit: "H" }))];
-      const key = (m: Move) => [m.type, m.type === "play" ? m.card : m.type === "catch" ? m.target : ""].join();
+      const t = grown(people, seed, someRules(seed + 2), { hands: 2, shout: seed % 4 !== 0 });
+      const { order } = stateOf(t);
+      const cards = pack({ packs: people >= 6 ? 2 : 1 });
+      const moves: Move[] = [DRAW, PASS, SHOUT, choose(null), ...order.map(grab), ...order.map((id) => choose(id)), ...cards.map((card) => lay(card, { suit: "H" })), ...cards.map((card) => give(card)), ...ALL_RULES.map(add)];
+      const key = (m: Move) => JSON.stringify({ ...m, suit: undefined });
       let steps = 0;
       follow(t, () => {
-        // Every move there is, for everybody at the table, is slow. A look now and then is enough.
-        if (steps++ % 4 !== seed % 4) return;
+        // Every move there is, for everybody at the table, is slow. A look now and then is enough, and at every choice.
+        if (steps++ % 8 !== seed % 8 && stateOf(t).phase !== "pick" && stateOf(t).phase !== "choice") return;
         const now = t.table;
         for (const id of stateOf(t).order) {
           const mine = mineOf(t, id);
-          const offered = [...mine.play.map((card) => lay(card)), ...(mine.draw ? [DRAW] : []), ...(mine.pass ? [PASS] : []), ...(mine.shout ? [SHOUT] : []), ...(mine.catch ? [grab(mine.catch)] : [])];
+          const offered: Move[] = [
+            ...mine.play.map((card) => lay(card)),
+            ...(mine.draw ? [DRAW] : []),
+            ...(mine.pass ? [PASS] : []),
+            ...mine.choose.map((player) => choose(player)),
+            ...(mine.keep ? [choose(null)] : []),
+            ...mine.give.map((card) => give(card)),
+            ...(mine.pick ? viewOf(t, id).offer!.rules.map((rule) => add(rule.id)) : []),
+            ...(mine.shout ? [SHOUT] : []),
+            ...(mine.catch ? [grab(mine.catch)] : []),
+          ];
           const accepted = moves.filter((move) => {
             const { ok } = moveAt(now, rules as AnyRules, id, { step: t.step, move }, t.ctx());
             return ok;
@@ -800,24 +1382,26 @@ describe("secrets", () => {
 
   /** The same table, with the cards that `me` can't see dealt out differently. */
   function reshuffled(s: State, me: PlayerId | null, rng: Rng): State {
-    const hidden = [...s.stock, ...s.order.filter((id) => id !== me).flatMap((id) => s.hands[id])];
+    const hidden = [...s.stock, ...s.under, ...s.order.filter((id) => id !== me).flatMap((id) => s.hands[id])];
     const others = shuffled(hidden, rng);
     const swap = new Map(hidden.map((card, i) => [card, others[i]]));
     const change = (cards: Card[]) => cards.map((card) => swap.get(card) ?? card);
     const out = structuredClone(s);
     out.stock = change(s.stock);
+    out.under = change(s.under);
     for (const id of s.order) {
       out.hands[id] = change(s.hands[id]);
-      out.fresh[id] = change(s.fresh[id]);
+      out.arrived[id] = s.arrived[id].map((a) => ({ ...a, cards: change(a.cards) }));
     }
+    if (out.choice) for (const [id, card] of Object.entries(s.choice!.cards)) out.choice.cards[id] = change([card])[0];
     if (s.drawn) out.drawn = change([s.drawn])[0];
     return out;
   }
 
   it("shows nobody a card they should not see", () => {
     const rng = seededRng(99);
-    for (let seed = 1; seed <= 24; seed++) {
-      const t = sit(2 + (seed % 6), { seed, options: { hands: 1 } });
+    for (let seed = 1; seed <= 36; seed++) {
+      const t = grown(2 + (seed % 6), seed, someRules(seed + 3));
       follow(t, () => {
         const s = stateOf(t);
         if (s.phase === "show" || s.phase === "over") return;
@@ -838,7 +1422,7 @@ describe("secrets", () => {
     const names = [...new Set(pack().map(cardName))];
     for (let seed = 1; seed <= 20; seed++) {
       let n = 0;
-      follow(sit(4, { seed, options: { hands: 1 } }), (t) => {
+      follow(grown(4, seed, seed % 2 ? ALL_RULES : []), (t) => {
         const s = stateOf(t);
         for (const line of s.news.filter((x) => x.n > n)) {
           for (const name of names) if (line.text.includes(name)) expect(name).toBe(cardName(s.pile.at(-1)!));

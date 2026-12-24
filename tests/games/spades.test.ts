@@ -4,9 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 import { pack, shuffled, suitOf, type Card } from "@/cards/cards";
 import { seededRng } from "@/game/rng";
 import { chooseMove } from "@/games/spades/bot";
-import { endingOf, scoreSide } from "@/games/spades/engine";
 import meta from "@/games/spades/meta";
 import rules, { type Move, type State, type View } from "@/games/spades/rules";
+import { endingOf, scoreSide } from "@/games/spades/scoring";
 import type { Options, PlayerId } from "@/hub/contract";
 import { TestTable } from "../hub/harness";
 
@@ -333,7 +333,7 @@ describe("scoring", () => {
         { text: "Bid 6, won 9", points: 60 },
         { text: "3 bags", points: 3 },
         { text: "{p1} bid nil and took one trick", points: -100 },
-        { text: "That makes 10 bags", points: -100 },
+        { text: "The tenth bag", points: -100 },
       ],
     });
   });

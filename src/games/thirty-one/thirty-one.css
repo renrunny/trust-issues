@@ -9,26 +9,34 @@
   gap: 0.14em;
   vertical-align: bottom;
 }
-@keyframes t31-snuff {
-  0% { opacity: 1; }
-  35% { opacity: 1; transform: scale(1.06, 1.12); }
-  100% { opacity: 0; transform: none; }
+/* A life goes: the candle swells, the flame goes out, a puff of smoke, and it ends dark, also where nothing moves. */
+@keyframes t31-last {
+  0%, 100% { transform: none; }
+  15%, 60% { transform: scale(1.7); }
 }
-/* It ends dark, also where nothing moves. */
+.t31-last {
+  position: relative;
+  z-index: 2;
+  transform-origin: 50% 90%;
+  animation: t31-last 1.7s var(--puff, 0.6s) ease-in-out;
+}
+@keyframes t31-snuff {
+  0%, 60% { opacity: 1; }
+  100% { opacity: 0; }
+}
 .t31-snuffed {
   opacity: 0;
-  transform-origin: 17px 56px;
-  animation: t31-snuff 0.5s var(--puff, 0.6s) ease-in backwards;
+  animation: t31-snuff 0.7s var(--puff, 0.6s) ease-in backwards;
 }
 @keyframes t31-smoke {
-  0% { opacity: 0; transform: translateY(8px) scale(0.4); }
-  25% { opacity: 0.9; }
-  100% { opacity: 0; transform: translateY(-26px) scale(1.5); }
+  0% { opacity: 0; transform: translateY(12px) scale(0.3); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-24px) scale(1.35); }
 }
 .t31-smoke {
   opacity: 0;
-  transform-origin: 17px 10px;
-  animation: t31-smoke 1.4s calc(var(--puff, 0.6s) + 0.3s) ease-out backwards;
+  transform-origin: 15px 16px;
+  animation: t31-smoke 1.2s calc(var(--puff, 0.6s) + 0.55s) ease-out;
 }
 
 /* ------------------------------------------------------------------ */
@@ -38,34 +46,46 @@
 .t31 {
   /* Width of a card in somebody's hand, face down and turned over. */
   --held: 3.5rem;
-  --up: 5.4rem;
+  --up: 6rem;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
 }
-.t31[data-crowd="1"] {
-  --held: 3.1rem;
-  --up: 4.2rem;
+.t31[data-crowd="yes"] {
+  --held: 3.2rem;
+  --up: 4.8rem;
 }
-.t31[data-crowd="2"] {
-  --held: 2.7rem;
-  --up: 3.4rem;
+.t31[data-crowd="very"] {
+  --held: 2.8rem;
+  --up: 3.3rem;
 }
 /* Room for a line of commentary that needs two, so that the table never jumps. */
 .t31 .ts-strip {
   min-height: 4.6rem;
 }
 
+/* Three candles are enough to light a table. */
+.t31 .tt-middle::before {
+  position: absolute;
+  inset: -4% 8%;
+  background: radial-gradient(50% 50% at 50% 50%, #ffcc3d2e, #ffcc3d00);
+  content: "";
+}
+
 /* The piles. */
 .t31-piles {
+  position: relative;
   display: flex;
   gap: 0.3em;
-  font-size: 7.8rem;
-  transition: font-size 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+  font-size: 6.9rem;
+  transition: opacity 0.4s;
 }
-.t31-piles[data-small] {
-  font-size: 4.2rem;
+.t31-piles[data-swept] {
+  opacity: 0;
+}
+.t31[data-crowd] .t31-piles {
+  font-size: 7.6rem;
 }
 .t31-pile {
   position: relative;
@@ -109,6 +129,10 @@
   z-index: 3;
   font-size: var(--up);
 }
+/* Whoever knocks puts their arm where their cards were. */
+.t31-hand[data-knocks] {
+  opacity: 0;
+}
 .t31-hand[data-side="right"] {
   top: 50%;
   left: calc(100% + 1rem);
@@ -128,6 +152,19 @@
   top: calc(100% + 0.8rem);
   left: 50%;
   transform: translateX(-50%);
+}
+.t31-hand[data-lean="right"] {
+  right: 0.6rem;
+  left: auto;
+  transform: none;
+}
+.t31-hand[data-lean="left"] {
+  left: 0.6rem;
+  transform: none;
+}
+/* Seven is the one number where the neighbour's cards would lie on top of these. */
+.t31[data-n="7"] .t31-hand:not([data-lean]):is([data-side="right"], [data-side="left"]) {
+  margin-top: 1.5rem;
 }
 @keyframes t31-in {
   0% { opacity: 0; transform: translateY(-0.5em) rotate(-16deg) scale(1.2); }
@@ -216,6 +253,23 @@
 .t31-shown[data-won]::before {
   border-color: var(--color-gold);
   background: color-mix(in srgb, var(--color-gold) 30%, transparent);
+}
+
+/* With a full table there is no room below the cards, so the number goes beside them. */
+.t31[data-crowd="very"] .t31-worth {
+  bottom: 50%;
+  left: calc(100% - 0.6rem);
+  font-size: 2.1rem;
+  transform: translateY(50%);
+  animation-name: t31-worth-beside;
+}
+.t31[data-crowd="very"] .t31-hand:is([data-side="left"], [data-lean="left"]) .t31-worth {
+  right: calc(100% - 0.6rem);
+  left: auto;
+}
+@keyframes t31-worth-beside {
+  0% { opacity: 0; transform: translateY(50%) scale(0.3); }
+  100% { opacity: 1; transform: translateY(50%); }
 }
 
 /* The knock. */

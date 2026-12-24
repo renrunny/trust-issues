@@ -15,6 +15,7 @@ import {
   JACK,
   lowestClub,
   matchOver,
+  names,
   newMatch,
   nextHand,
   openPlay,
@@ -278,8 +279,9 @@ function costs(points: number): string {
 }
 
 function askScore({ points, moon }: HandResult, me: PlayerId): string {
-  if (moon === me) return "You shot the moon. 26 points for everybody else.";
   const mine = points[me];
+  // Points off with a moon of one's own can only be the jack.
+  if (moon === me) return `You shot the moon. 26 points for everybody else${mine ? `, and ${some(-mine, "point")} off for you` : ""}.`;
   const verdict = mine ? cap(`${some(Math.abs(mine), "point")} ${mine < 0 ? "off " : ""}for you.`) : "Not a single point for you.";
   return moon ? `${by(moon)} shot the moon. ${verdict}` : verdict;
 }
@@ -362,6 +364,8 @@ export default defineRules<State, Move, View>({
       if (move.type !== "pass") return refuse("First pick three cards to pass on.");
       if (move.cards.length !== PASS_COUNT) return refuse("Pick exactly three cards.");
       if (!holds(hand, move.cards)) return refuse("You can only pass cards from your own hand.");
+      // Changing one's mind is nobody else's business, so only the first choice is news.
+      if (!s.gave[me]) tell(s, `${by(me)} has picked three cards.`, { who: me });
       return choosePass(s, me, move.cards, table);
     }
     if (move.type !== "play") return refuse("The passing is done for this hand.");
@@ -378,13 +382,11 @@ export default defineRules<State, Move, View>({
   timeout(s, table) {
     // Whoever is late gets what the computer would have done in their seat, seeing only what they see.
     const late = waiting(s);
+    if (late.length) tell(s, `${names(late)} ${late.length === 1 ? "gets" : "get"} a little help.`);
     for (const id of late) {
       const move = botMove(viewOf(s, id), id, table.rng);
       if (move?.type === "pass") choosePass(s, id, move.cards, table);
-      if (move?.type === "play") {
-        tell(s, `${by(id)} gets a little help.`, { who: id });
-        playCard(s, id, move.card, table);
-      }
+      if (move?.type === "play") playCard(s, id, move.card, table);
     }
     if (late.length) return s;
     if (s.phase === "passed") return openPlay(s, table);

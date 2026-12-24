@@ -9,7 +9,7 @@ import { Line } from "@/games/_shared/news";
 import { seatSpot, Stack, towards } from "@/games/_shared/Table";
 import { Fact, Moment, RoundTable, Stage } from "@/games/_shared/Tv";
 import type { PlayerId, TvProps } from "@/hub/contract";
-import { Avatar, Character, Confetti, cx, type Mood } from "@/hub/kit";
+import { Avatar, Character, Confetti, cx, memberOf, type Mood } from "@/hub/kit";
 import { Fist, Lives } from "./art";
 import type { SummaryRow, View } from "./rules";
 
@@ -37,12 +37,12 @@ function useBeats(key: string, at: readonly number[]): number {
 /* ------------------------------------------------------------------ */
 
 /** The stock and the discards. Cards slide to and from whoever moved them. */
-function Piles({ view, table, small }: Props & { small: boolean }) {
+function Piles({ view, table }: Props) {
   const { last } = view;
   const seat = table.seats.findIndex((s) => s.id === last.who);
   const to = seat < 0 ? { x: 0, y: 0 } : towards(seat, table.seats.length);
   return (
-    <div className="t31-piles" data-small={small ? "" : undefined} style={{ "--dx": to.x, "--dy": to.y } as CSSProperties}>
+    <div className="t31-piles" data-swept={view.summary ? "" : undefined} style={{ "--dx": to.x, "--dy": to.y } as CSSProperties}>
       <span className="t31-pile">
         <Stack back count={view.stock} size="1em" />
         {last.kind === "draw" && (
@@ -72,12 +72,15 @@ function Piles({ view, table, small }: Props & { small: boolean }) {
   );
 }
 
-/** Where a hand lies: on the side of the plate that faces the middle. */
-function sideOf(i: number, n: number): "right" | "left" | "above" | "below" {
+/**
+ * Where a hand lies: beside the plate if that is at the left or right end of
+ * the table, otherwise above or below it, and then a little towards the middle.
+ */
+function placeOf(i: number, n: number): { side: "right" | "left" | "above" | "below"; lean?: "right" | "left" } {
   const { x, y } = seatSpot(i, n);
-  if (x < 10) return "right";
-  if (x > 90) return "left";
-  return y > 50 ? "above" : "below";
+  if (x < 7) return { side: "right" };
+  if (x > 93) return { side: "left" };
+  return { side: y > 50 ? "above" : "below", lean: x < 45 ? "right" : x > 55 ? "left" : undefined };
 }
 
 /** Cards nobody has seen, and face up what somebody took from the discards in front of everybody. */
@@ -121,12 +124,13 @@ function Shown({ row, turn, won, low }: { row: SummaryRow; turn: number; won: bo
 /* ------------------------------------------------------------------ */
 
 /** The arm that reaches in from the knocker's place and bangs on the table. */
-function Knocking({ seat, seats }: { seat: number; seats: number }) {
-  const to = towards(seat, seats);
+function Knocking({ view, table }: Props) {
+  const who = table.who(view.knock!.who);
+  const to = towards(who.index, table.seats.length);
   return (
     <div className="t31-reach" aria-hidden>
       <span style={{ transform: `rotate(${Math.atan2(to.x, -to.y)}rad)` }}>
-        <Fist arm={400} sleeve="var(--game)" className="t31-fist" />
+        <Fist arm={400} sleeve={memberOf(who.avatar).color} className="t31-fist" />
       </span>
     </div>
   );
@@ -233,7 +237,7 @@ export function ThirtyOneTv({ view, table }: Props) {
   };
 
   return (
-    <div className="t31" data-phase={phase} data-crowd={n > 6 ? "2" : n > 4 ? "1" : undefined} style={{ "--ring": `${up}s`, "--puff": `${up + 0.7}s` } as CSSProperties}>
+    <div className="t31" data-phase={phase} data-n={n} data-crowd={n > 6 ? "very" : n > 4 ? "yes" : undefined} style={{ "--ring": `${up}s`, "--puff": `${up + 0.7}s` } as CSSProperties}>
       <Stage
         table={table}
         news={view.news}
@@ -249,10 +253,11 @@ export function ThirtyOneTv({ view, table }: Props) {
       >
         <RoundTable
           table={table}
-          tone={knock ? "var(--color-coral)" : "var(--game)"}
+          tone={knock ? "var(--color-coral)" : "#9a63ff"}
           about={(seat) => {
             const p = view.players[seat.id];
             const row = summary?.rows.find((r) => r.id === seat.id);
+            const place = placeOf(seat.index, n);
             const won = !!summary?.winners.includes(seat.id);
             return {
               dim: seat.gone || (p.out && !row),
@@ -261,9 +266,9 @@ export function ThirtyOneTv({ view, table }: Props) {
               says: phase === "knock" && p.knocked ? (knock!.forced ? "I have to knock" : "Knock, knock!") : undefined,
               sub: (
                 <>
-                  <Lives left={p.lives} of={view.maxLives} lost={row?.lost} className="text-[2.3rem]" />
+                  <Lives left={p.lives} of={view.maxLives} lost={row?.lost} className="text-[2.5rem]" />
                   {/* The plate is what this is placed against, so it lies beside it however long the name is. */}
-                  <span key={view.handNo} className="t31-hand" data-side={sideOf(seat.index, n)} style={{ "--seat": seat.index } as CSSProperties}>
+                  <span key={view.handNo} className="t31-hand" data-side={place.side} data-lean={place.lean} data-knocks={p.knocked && phase === "knock" ? "" : undefined} style={{ "--seat": seat.index } as CSSProperties}>
                     {row ? <Shown row={row} turn={turnOf(seat.id)} won={won} low={row.lowest && summary!.counts} /> : <Held cards={p.cards} holds={p.holds} />}
                   </span>
                 </>
@@ -271,8 +276,8 @@ export function ThirtyOneTv({ view, table }: Props) {
             };
           }}
         >
-          <Piles view={view} table={table} small={!!summary} />
-          {phase === "knock" && <Knocking seat={ids.indexOf(knock!.who)} seats={n} />}
+          <Piles view={view} table={table} />
+          {phase === "knock" && <Knocking view={view} table={table} />}
         </RoundTable>
         {cheer > 0 && beat === 0 && <ThirtyOne view={view} table={table} />}
       </Stage>

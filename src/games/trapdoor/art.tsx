@@ -28,12 +28,16 @@ function Board({ i, worn, going }: { i: number; worn: boolean; going: boolean })
   const [front, back] = [i * 40, 24 + i * 32];
   return (
     <g className={going ? "trap-going" : undefined} style={going ? { transformOrigin: `${front + 20}px 40px` } : undefined}>
-      <path d={`M${back} 2h32L${front + 40} 36H${front}Z`} fill={WOOD[i]} {...line} />
+      {/* Seen from above. A door that hangs down shows only its edge. */}
+      <g className="trap-top">
+        <path d={`M${back} 2h32L${front + 40} 36H${front}Z`} fill={WOOD[i]} {...line} />
+        <path d={`M${back + 11} 7L${front + 13} 31M${back + 22} 9L${front + 28} 27`} stroke={EDGE} strokeWidth="2" strokeLinecap="round" opacity="0.6" />
+        <circle cx={back + 16} cy="8" r="1.9" fill={INK} />
+        <circle cx={front + 20} cy="30" r="2.3" fill={INK} />
+        {worn && <path d={`M${front + 9 + (i % 2) * 14} 36l5-8-6-6 7-7`} fill="none" {...line} strokeWidth={3} />}
+      </g>
       <path d={`M${front} 36h40v17h-40Z`} fill={EDGE} {...line} />
-      <path d={`M${back + 11} 7L${front + 13} 31M${back + 22} 9L${front + 28} 27`} stroke={EDGE} strokeWidth="2" strokeLinecap="round" opacity="0.6" />
-      <circle cx={back + 16} cy="8" r="1.9" fill={INK} />
-      <circle cx={front + 20} cy="30" r="2.3" fill={INK} />
-      {worn && <path d={`M${front + 9 + (i % 2) * 14} 36l5-8-6-6 7-7M${front + 20} 53l-4-6 7-4`} fill="none" stroke={INK} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />}
+      {worn && <path d={`M${front + 20} 53l-4-6 7-4`} fill="none" {...line} strokeWidth={3} />}
     </g>
   );
 }

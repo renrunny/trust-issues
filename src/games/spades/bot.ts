@@ -11,7 +11,8 @@ import { pack, rankValue, suitOf, SUITS, type Card, type Suit } from "@/cards/ca
 import { winning, type Play } from "@/cards/tricks";
 import type { PlayerId } from "@/hub/contract";
 import { otherSide, TRICKS, TRUMPS } from "./engine";
-import type { Mine, Move, View } from "./rules";
+import type { Move } from "./rules";
+import type { Mine, View } from "./view";
 
 /** `mayBidNil` is false when the computer only stands in for a person: a nil is a promise they should make themselves. */
 export function chooseMove(view: View, me: PlayerId, mayBidNil = true): Move | null {

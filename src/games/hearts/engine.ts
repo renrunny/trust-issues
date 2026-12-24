@@ -148,11 +148,10 @@ export function playable(hand: readonly Card[], { trick, trickNo, broken }: Spot
 }
 
 /** Why a card can't be played now, for its owner to read. Only for cards that playable() leaves out. */
-export function whyNot(card: Card, hand: readonly Card[], { trick, trickNo }: Spot): string {
+export function whyNot(card: Card, hand: readonly Card[], { trick }: Pick<Spot, "trick">): string {
   const led = ledSuit(trick);
   if (led && suitOf(card) !== led && hand.some((c) => suitOf(c) === led)) return `You have to follow ${SUIT_NAMES[led]}.`;
   if (led) return card === QUEEN ? "The queen of spades has to wait for the second trick." : "No hearts on the first trick. Throw something else.";
-  if (trickNo === 1) return `The ${cardName(lowestClub(hand) ?? "2C")} starts the first trick.`;
   return "You can't lead a heart until somebody has thrown one away.";
 }
 
@@ -252,8 +251,6 @@ function deal(s: State, table: Table): State {
 
 /** Puts three cards ready, or swaps them for others. They all move together once the last player is in. */
 export function choosePass(s: State, me: PlayerId, cards: readonly Card[], table: Table): State {
-  // Changing one's mind is nobody else's business, so only the first choice is news.
-  if (!s.gave[me]) tell(s, `${by(me)} has picked three cards.`, { who: me });
   s.gave[me] = bySuit(cards);
   return s.order.every((id) => s.gave[id]) ? exchange(s, table) : s;
 }
@@ -296,7 +293,8 @@ export function playCard(s: State, me: PlayerId, card: Card, table: Table): Stat
   s.trick.push({ seat: me, card });
   if (opens) s.broken = true;
   const opening = !led && s.trickNo === 1;
-  const verb = opening ? "has to start with" : !led ? "leads" : thrown && pointsOf(card, false) ? "throws in" : "plays";
+  // A card of another suit can't win, however high it is. Its verb says so.
+  const verb = opening ? "has to start with" : !led ? "leads" : !thrown ? "plays" : pointsOf(card, s.jack) ? "throws in" : "throws away";
   const after = opens ? ". Hearts are open now" : "";
   tell(s, `${by(me)} ${verb} the ${cardName(card)}${after}.`, { sound: card === QUEEN ? "big" : opens ? "knock" : "card", who: me });
   if (s.trick.length < s.order.length) return giveTurn(s, nextSeat(s.order, me), table);
@@ -352,8 +350,8 @@ function finishHand(s: State, skipped: number, table: Table): State {
   for (const id of s.order) s.scores[id] += points[id];
   s.history.push({ points, moon, skipped });
   if (skipped) tell(s, `Every point is taken, so nobody has to play the last ${skipped === 1 ? "trick" : `${skipped} tricks`}.`);
+  tell(s, `${cap(handWords(s))} is over.`, { sound: "reveal" });
   if (moon) tell(s, `${by(moon)} shoots the moon! 26 points for everybody else.`, { sound: "big", who: moon });
-  else tell(s, `${cap(handWords(s))} is over.`, { sound: "reveal" });
   if (s.limit !== null && matchOver(s)) tell(s, limitLine(s, s.limit));
   s.phase = "score";
   s.turn = null;
@@ -374,7 +372,7 @@ export function handWords({ hand, lastHand }: Pick<State, "hand" | "lastHand">):
 }
 
 /** "{p2}", "{p2} and {p4}", "{p1}, {p2} and {p4}" */
-function names(ids: readonly PlayerId[]): string {
+export function names(ids: readonly PlayerId[]): string {
   const all = ids.map(by);
   return all.length === 1 ? all[0] : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`;
 }
