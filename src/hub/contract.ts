@@ -80,6 +80,11 @@ export interface GameMeta {
   /** The game's own accent colour, e.g. "#34e8ad". Used for its spine, its frame and its buttons. */
   color: string;
   /**
+   * "own": the game shows who is playing by itself, for example around a card
+   * table, so the TV leaves out its row of players and gives Tv 76rem x 40rem.
+   */
+  seating?: "own";
+  /**
    * How often screens check for news while live pings are down, in ms. The
    * default (1500) suits taking turns; a fast game can ask for as little as 400.
    */
@@ -287,10 +292,12 @@ export interface PhoneProps<V = unknown, M = unknown> {
 }
 
 export interface GameClient<V = unknown, M = unknown> {
-  /** Fills the space between the TV's top bar and its row of players: 76rem x 33rem. Nothing scrolls. */
+  /** Fills the space between the TV's top bar and its row of players: 76rem x 33rem (40 with `seating: "own"`). Nothing scrolls. */
   Tv: ComponentType<TvProps<V>>;
   /** Fills the phone below the top bar. Only shown to people who have a seat. */
   Phone: ComponentType<PhoneProps<V, M>>;
+  /** Optional: a painted room behind the whole TV, frame included. It fills its parent and never moves the layout. */
+  Backdrop?: ComponentType<TvProps<V>>;
 }
 
 export function defineClient<V, M>(client: GameClient<V, M>): GameClient<V, M> {
