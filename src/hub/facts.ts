@@ -28,6 +28,8 @@ export interface Fits {
 /** How a game suits the number of people in the room. */
 export function fits(meta: GameMeta, people: number): Fits {
   const { min, max } = meta.players;
+  // The first one in would find nearly the whole shelf greyed out. Give the others a minute.
+  if (people < 2) return { ok: true, note: null };
   if (people > 0 && people < min) return { ok: false, note: `Needs ${min}` };
   if (people > max) return { ok: true, note: `${max} play, ${people - max} ${people - max === 1 ? "watches" : "watch"}` };
   return { ok: true, note: null };

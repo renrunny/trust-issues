@@ -190,7 +190,7 @@ function TvScreen({ hub, room, token }: { hub: Hub; room: RoomView; token: strin
     } else if (table && !table.over) {
       if (key === "s" && !table.paused) send({ do: "skip", step: table.step });
       else if (key === "p") send({ do: table.paused ? "resume" : "pause" }, "pause");
-      else if (key === "t" && table.clock && !table.paused) send({ do: "extend", step: table.step });
+      else if (key === "t" && table.clock && !table.clock.steady && !table.paused) send({ do: "extend", step: table.step });
     }
   });
   useEffect(() => {

@@ -50,3 +50,13 @@ export function HubSplash({ title, children, spinner }: { title?: string; childr
     </main>
   );
 }
+
+/** Reads as "players" next to a number, where there is no room for the word. */
+export function PersonIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 20 20" className="mb-[0.1em] inline-block size-[0.95em]" fill="currentColor">
+      <circle cx="10" cy="5.6" r="4.1" />
+      <path d="M2.2 18.4c0-4.2 3.5-7 7.8-7s7.8 2.8 7.8 7z" />
+    </svg>
+  );
+}

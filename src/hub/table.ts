@@ -9,6 +9,7 @@
 import type { Rng } from "@/game/rng";
 import {
   isRefusal,
+  type ClockInfo,
   type GameMeta,
   type GameRules,
   type Options,
@@ -33,7 +34,7 @@ export interface TableState {
   options: Options;
   /** The game's own state. */
   state: unknown;
-  clock: { at: number; total: number; hidden?: true } | null;
+  clock: { at: number; total: number; hidden?: true; steady?: true } | null;
   /** While paused: when that was. Clocks and computer players wait. */
   pausedAt: number | null;
   /** When the current step began. Computer players and stand-ins count from here. */
@@ -107,8 +108,15 @@ export function seatsOf(t: Pick<TableState, "seats">, ctx: Pick<TableCtx, "peopl
   });
 }
 
-function infoOf(t: TableState, ctx: TableCtx): TableInfo {
-  return { now: ctx.now, seats: seatsOf(t, ctx), options: t.options, gameNo: t.no };
+function clockOf(t: Pick<TableState, "clock" | "pausedAt">, now: number): ClockInfo | null {
+  if (!t.clock) return null;
+  const left = t.clock.at - (t.pausedAt ?? now);
+  return { elapsed: Math.min(t.clock.total, Math.max(0, t.clock.total - left)) / 1000, total: t.clock.total / 1000, steady: !!t.clock.steady };
+}
+
+/** What view() and bot() may know. A hidden clock stays hidden from both, so that neither can give it away. */
+export function infoOf(t: TableState, ctx: Pick<TableCtx, "people" | "presence" | "now">): TableInfo {
+  return { now: ctx.now, seats: seatsOf(t, ctx), options: t.options, gameNo: t.no, clock: t.clock?.hidden ? null : clockOf(t, ctx.now) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -118,7 +126,7 @@ function infoOf(t: TableState, ctx: TableCtx): TableInfo {
 interface Call {
   table: Table;
   /** undefined: the game didn't touch the clock. */
-  clock: { seconds: number | null; hidden: boolean } | undefined;
+  clock: { seconds: number | null; hidden: boolean; steady: boolean } | undefined;
   effects: Effects;
 }
 
@@ -128,11 +136,12 @@ function openCall(t: TableState, ctx: TableCtx): Call {
     effects: { seen: [] },
     table: {
       ...infoOf(t, ctx),
+      clock: clockOf(t, ctx.now),
       rng: ctx.rng,
       seen: ctx.seen ?? {},
       markSeen: (ids) => void call.effects.seen.push(...ids),
       timer: (seconds, opts) => {
-        call.clock = { seconds, hidden: !!opts?.hidden };
+        call.clock = { seconds, hidden: !!opts?.hidden, steady: !!opts?.steady };
       },
     },
   };
@@ -143,9 +152,9 @@ function openCall(t: TableState, ctx: TableCtx): Call {
 function settle(t: TableState, rules: Rules, next: unknown, call: Call, ctx: TableCtx, before: string | null): void {
   t.state = next;
   if (call.clock) {
-    const { seconds, hidden } = call.clock;
-    const total = seconds === null ? 0 : Math.round(seconds * ctx.pace * 1000);
-    t.clock = seconds === null ? null : { at: ctx.now + total, total, ...(hidden ? { hidden: true as const } : {}) };
+    const { seconds, hidden, steady } = call.clock;
+    const total = seconds === null ? 0 : Math.round(seconds * (steady ? 1 : ctx.pace) * 1000);
+    t.clock = seconds === null ? null : { at: ctx.now + total, total, ...(hidden ? { hidden: true as const } : {}), ...(steady ? { steady: true as const } : {}) };
   }
   if (before === null || rules.step(t.state) !== before) t.stepAt = ctx.now;
   t.results = rules.results(t.state, call.table.seats);
@@ -202,8 +211,9 @@ export function moveAt(
 
 function runTimeout(t: TableState, rules: Rules, ctx: TableCtx): Effects {
   const before = rules.step(t.state);
-  t.clock = null;
+  // The game may still ask how long the clock that ran out had been going.
   const call = openCall(t, ctx);
+  t.clock = null;
   settle(t, rules, rules.timeout(t.state, call.table), call, ctx, before);
   return call.effects;
 }
@@ -310,7 +320,7 @@ export function resumeTable(prev: TableState, now: number): TableState {
 }
 
 export function extendTable(prev: TableState, seconds: number): TableState {
-  if (!prev.clock || prev.clock.hidden || prev.results) return prev;
+  if (!prev.clock || prev.clock.hidden || prev.clock.steady || prev.results) return prev;
   const add = seconds * 1000;
   return { ...prev, clock: { ...prev.clock, at: prev.clock.at + add, total: prev.clock.total + add } };
 }
@@ -351,10 +361,10 @@ function roster(t: TableState, rules: Rules, ctx: TableCtx): { table: TableState
 export interface TableWire {
   gameId: string;
   no: number;
-  seats: (Seat & { index: number; team: number | null; waiting: boolean })[];
+  seats: (Seat & { index: number; team: number | null; waiting: boolean; score: number | null })[];
   options: Options;
   step: string;
-  clock: { deadline: number; total: number } | null;
+  clock: { deadline: number; total: number; steady?: true } | null;
   /** A hidden clock is burning, and somebody has to keep asking whether it has gone off. */
   fuse: boolean;
   paused: boolean;
@@ -365,7 +375,9 @@ export interface TableWire {
 }
 
 export function viewTable(t: TableState, rules: Rules, meta: GameMeta, me: PlayerId | null, ctx: Pick<TableCtx, "now" | "people" | "presence">): TableWire {
-  const seats = seatsOf(t, ctx);
+  const info = infoOf(t, ctx);
+  const { seats } = info;
+  const scores = rules.scores?.(t.state) ?? {};
   const waiting = t.results ? [] : rules.waiting(t.state);
   const seated = me !== null && t.seats.some((s) => s.id === me && !s.bot && !s.gone);
   const teams = meta.teams?.length ?? 0;
@@ -374,14 +386,14 @@ export function viewTable(t: TableState, rules: Rules, meta: GameMeta, me: Playe
   return {
     gameId: t.gameId,
     no: t.no,
-    seats: seats.map((s, index) => ({ ...s, index, team: teams ? index % teams : null, waiting: waiting.includes(s.id) })),
+    seats: seats.map((s, index) => ({ ...s, index, team: teams ? index % teams : null, waiting: waiting.includes(s.id), score: scores[s.id] ?? null })),
     options: t.options,
     step: rules.step(t.state),
-    clock: t.clock && !t.clock.hidden ? { deadline: t.clock.at + held, total: t.clock.total } : null,
+    clock: t.clock && !t.clock.hidden ? { deadline: t.clock.at + held, total: t.clock.total, ...(t.clock.steady ? { steady: true as const } : {}) } : null,
     fuse: !!t.clock?.hidden,
     paused: t.pausedAt !== null,
     wake: wakeAt(t, rules, meta, ctx),
     results: t.results,
-    view: rules.view(structuredClone(t.state), seated ? me : null, { now: ctx.now, seats, options: t.options, gameNo: t.no }),
+    view: rules.view(structuredClone(t.state), seated ? me : null, info),
   };
 }

@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cue } from "@/client/show-audio";
 import { SCREENS } from "@/games/client.generated";
-import { Avatar, cx } from "@/components/ui";
+import { Avatar, cx, fmt } from "@/components/ui";
 import { Kbd } from "@/components/host/Frame";
 import type { GameMeta, TableView } from "@/hub/contract";
 import { useClock } from "@/hub/kit/clock";
@@ -103,6 +103,7 @@ function PlayerRow({ table, meta }: { table: TableView; meta: GameMeta }) {
             <span className={cx("truncate font-bold", s.gone && "text-mute line-through")}>{s.name}</span>
             {(s.bot || s.gone || !s.connected) && <span className="text-mute text-[0.7em] font-bold">{s.gone ? "left" : s.bot ? "computer" : "phone asleep"}</span>}
           </span>
+          {s.score !== null && <span className="font-display text-gold tabular ml-auto pl-1 font-extrabold">{fmt(s.score)}</span>}
         </li>
       ))}
     </ul>
@@ -185,7 +186,7 @@ export function TableTv({
     <div ref={area} className={cx("relative mx-auto flex h-full w-full max-w-[80rem] flex-col px-8", own ? "gap-[0.4rem] pt-[0.7rem] pb-[0.7rem]" : "gap-[0.7rem] pt-[1rem] pb-[0.9rem]")}>
       <header className="hub-table-top">
         <h1 className="font-display truncate text-[1.9rem] font-extrabold">{meta.title}</h1>
-        {!table.over && <TvClock table={table} />}
+        {!table.over && (!table.clock?.steady || table.paused) && <TvClock table={table} />}
         {!table.over && table.fuse && <span className="pill text-[1.2rem]">Something&apos;s ticking</span>}
         <span className="ml-auto" />
         <JoinLine code={room.code} host={host} />
@@ -194,7 +195,7 @@ export function TableTv({
           <div className="flex shrink-0 gap-2" role="group" aria-label="Host controls">
             {!table.over && (
               <>
-                {table.clock && !table.paused && (
+                {table.clock && !table.clock.steady && !table.paused && (
                   <button type="button" data-testid="host-extend" className="btn tv-ctl" disabled={busy.has("extend")} onClick={() => send({ do: "extend", step: table.step })}>
                     +15s <Kbd>T</Kbd>
                   </button>

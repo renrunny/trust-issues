@@ -7,7 +7,7 @@ import { keepMe } from "@/client/api";
 import { setCalm, useCalm } from "@/client/storage";
 import { gameMeta } from "@/games/registry";
 import { ErrorNote, Spinner } from "@/components/play/parts";
-import { Avatar, cx } from "@/components/ui";
+import { Avatar, cx, fmt } from "@/components/ui";
 import type { TableView } from "@/hub/contract";
 import { useClock } from "@/hub/kit/clock";
 import { useAsk } from "@/hub/client/useAsk";
@@ -290,6 +290,7 @@ export function PhoneShell({
   children: ReactNode;
 }) {
   const seat = table?.seats.find((s) => s.id === me.id);
+  const playing = !!table && !table.over;
   const sub = me.sitOut ? "Sitting out" : me.lead ? "You're in charge" : room.house && me.kept ? room.house : null;
   return (
     <PhoneFrame room={room} me={me.id} step={table?.step} over={table?.over}>
@@ -301,10 +302,17 @@ export function PhoneShell({
               <span className="truncate text-lg leading-tight font-extrabold">{me.name}</span>
               {sub && <span className="text-mute truncate text-sm leading-tight">{sub}</span>}
             </div>
-            {me.crowns > 0 && <Crowns n={me.crowns} className="text-xl" />}
+            {playing && seat?.score !== null && seat?.score !== undefined ? (
+              <span className="font-display text-gold tabular text-xl font-extrabold" data-testid="my-score">
+                {fmt(seat.score)}
+                <span className="sr-only"> points</span>
+              </span>
+            ) : (
+              me.crowns > 0 && <Crowns n={me.crowns} className="text-xl" />
+            )}
             <Menu hub={hub} room={room} me={me} onLeave={onLeave} />
           </div>
-          {table && !table.over && seat && (seat.waiting || table.paused) && <CountdownBar table={table} />}
+          {table && !table.over && seat && ((seat.waiting && !table.clock?.steady) || table.paused) && <CountdownBar table={table} />}
         </header>
 
         {!hub.online && (
