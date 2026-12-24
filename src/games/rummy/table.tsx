@@ -156,7 +156,7 @@ export function Felt({ view, table }: Props) {
                 cards: s.cards,
                 badge: last ? "One card left" : undefined,
                 tone: last ? "var(--color-coral)" : undefined,
-                sub: view.target && <span className={s.score === best && best > 0 ? "text-gold" : undefined}>{s.score === 1 ? "1 point" : `${s.score} points`}</span>,
+                sub: view.target ? <span className={s.score === best && best > 0 ? "text-gold" : undefined}>{s.score === 1 ? "1 point" : `${s.score} points`}</span> : undefined,
               }}
             />
           </div>

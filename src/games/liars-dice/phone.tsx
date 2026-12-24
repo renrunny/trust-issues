@@ -11,7 +11,7 @@ import { Avatar, Character, cx, type Mood } from "@/hub/kit";
 import { BidFace, DiceLeft, Returning } from "./art";
 import { verdictAt } from "./pace";
 import type { Mine, Move, Raise, View } from "./rules";
-import { bidWords, faceName } from "./words";
+import { bidWords, faceName, holdWords } from "./words";
 
 type Props = PhoneProps<View, Move>;
 
@@ -59,9 +59,14 @@ function Claimed({ view, children }: { view: View; children?: ReactNode }) {
   );
 }
 
-/** What is under your own cup. The ones that count towards the bid on the table have a gold edge. */
-function MyDice({ view, mine }: { view: View; mine: Mine }) {
-  const counts = (die: number) => !!view.bid && (die === view.bid.face || (view.wild && die === 1));
+/**
+ * What is under your own cup. The ones that count towards the bid on the table have a gold edge. Whoever starts the round has no
+ * bid to look at yet, so for them it is about the number they are picking.
+ */
+function MyDice({ view, mine, picking }: { view: View; mine: Mine; picking?: number }) {
+  const face = view.bid?.face ?? picking;
+  const counts = (die: number) => face !== undefined && (die === face || (view.wild && die === 1));
+  const ones = view.wild ? mine.dice.filter((die) => die === 1).length : 0;
   return (
     <div className="ld-mine">
       <div className="ld-tray" key={view.round} style={{ fontSize: mine.dice.length > 3 ? "3.2rem" : "4.9rem" }} data-testid="my-dice">
@@ -69,7 +74,7 @@ function MyDice({ view, mine }: { view: View; mine: Mine }) {
           <Die key={i} value={die} rolling style={{ "--i": i } as CSSProperties} ring={counts(die) ? "var(--color-gold)" : undefined} />
         ))}
       </div>
-      {mine.help && <Help text={mine.help} />}
+      {mine.help && <Help text={view.bid || !picking ? mine.help : `${holdWords(mine.holds[picking], ones, picking)} ${mine.help}`} />}
     </div>
   );
 }
@@ -79,7 +84,7 @@ function Others({ view, table, me }: { view: View; table: TableView; me: string 
   const at = view.seats.findIndex((s) => s.id === me);
   const others = [...view.seats.slice(at + 1), ...view.seats.slice(0, at)];
   return (
-    <ul className="ld-others" data-many={others.length > 5 ? "" : undefined}>
+    <ul className="ld-others" data-many={others.length > 5 ? "" : undefined} data-small={view.diceEach > 3 ? "" : undefined}>
       {others.map((s) => {
         const who = table.who(s.id);
         return (
@@ -136,7 +141,7 @@ function Raising({ view, table, raise, mine, send, busy }: Pick<Props, "view" | 
       }
     >
       <Turn mine {...split(mine.note, table)} />
-      <MyDice view={view} mine={mine} />
+      <MyDice view={view} mine={mine} picking={bid.face} />
       <div className="ld-pick">
         <Stepper label="how many" testid="count" value={bid.count} min={bid.from} max={raise.max} onChange={bid.setCount}>
           <BidFace count={bid.count} face={bid.face} />
@@ -219,7 +224,7 @@ function Haunting({ view, table, me, mine, send }: Pick<Props, "view" | "table" 
           <b>{left === 1 ? "One more right guess" : `${left} right guesses`}</b> and you are back with one die.
         </p>
       </div>
-      <Claimed view={view}>{mine.help && <Help text={mine.help} />}</Claimed>
+      {view.bid ? <Claimed view={view}>{mine.help && <Help text={mine.help} />}</Claimed> : <Others view={view} table={table} me={me.id} />}
     </PhoneScreen>
   );
 }
@@ -237,7 +242,7 @@ function Revealing({ view, table, me, mine }: Pick<Props, "view" | "table" | "me
   if (!lift || !counted) {
     const { title, sub } = split(mine.note, table);
     const ghost = !mine.dice.length;
-    return <Watch avatar={me.avatar} pale={ghost} mood={called ? "point" : accused ? "shock" : "think"} title={lift ? "The cups are up" : title} sub={lift ? "Look up at the TV." : sub} tone={accused ? "coral" : called ? "gold" : undefined} />;
+    return <Watch avatar={me.avatar} pale={ghost} mood={called ? "point" : accused ? "shock" : "think"} title={lift ? "The cups are up" : title} sub={lift ? "Look up at the TV." : sub} tone={lift ? undefined : accused ? "coral" : called ? "gold" : undefined} />;
   }
   const back = lift.back.includes(me.id) || lift.gains === me.id;
   const lost = lift.loses === me.id;
@@ -284,7 +289,7 @@ export function LiarsDicePhone({ view, table, me, send, busy }: Props) {
       <Turn mine={mine.myTurn} {...split(mine.note, table)} />
       <MyDice view={view} mine={mine} />
       {/* With a full table the list below says it, and there is no room to say it twice. */}
-      {view.bid && !mine.myTurn && view.seats.length < 7 && (
+      {view.bid && !mine.myTurn && view.seats.length < 6 && (
         <Claimed view={view}>
           <p>{view.bid.who === me.id ? "You said that" : `${table.who(view.bid.who).name} said that`}</p>
         </Claimed>

@@ -1,0 +1,145 @@
+"use client";
+
+/** The table on the TV: the line in the middle, everybody with their tiles round it, and the boneyard. */
+
+import type { CSSProperties } from "react";
+import type { SeatView, TableView } from "@/hub/contract";
+import type { Mood } from "@/hub/kit";
+import { DominoBack } from "@/games/_shared/Die";
+import { some } from "@/games/_shared/play";
+import { SeatPlate } from "@/games/_shared/Table";
+import { Chain } from "./Chain";
+import type { View } from "./rules";
+import "./dominoes.css";
+
+interface Place {
+  /** They sit at this end of one of the long sides, or in the middle of it. */
+  side: "left" | "middle" | "right";
+  top: boolean;
+}
+
+const spot = (side: Place["side"], top: boolean): Place => ({ side, top });
+
+/** Where people sit, clockwise from the bottom. They keep to the long sides, so that the line has the whole width. */
+const PLACES: Record<number, Place[]> = {
+  1: [spot("middle", false)],
+  2: [spot("middle", false), spot("middle", true)],
+  3: [spot("middle", false), spot("left", true), spot("right", true)],
+  4: [spot("left", false), spot("left", true), spot("right", true), spot("right", false)],
+};
+
+/** From the middle of the table to where somebody's tiles stand, in percent of its width and height. */
+const reachTo = (p: Place) => ({ x: { left: -23, middle: 4, right: 23 }[p.side], y: p.top ? -40 : 40 });
+
+/** The boneyard lies at the top, wherever nobody sits. */
+const yardAt = (seats: number): number => (seats === 2 ? 84 : 50);
+
+export function Board({ view, table }: { view: View; table: TableView }) {
+  const places = PLACES[table.seats.length];
+  const placeOf = (id: string) => places[Math.max(0, table.seats.findIndex((s) => s.id === id))];
+  const yard = yardAt(table.seats.length);
+  return (
+    <div className="tt dm-table">
+      <div className="tt-felt dm-felt" aria-hidden />
+      <Boneyard view={view} x={yard} />
+      <Chain view={view} from={(who) => reachTo(placeOf(who))} />
+      {table.seats.map((seat, i) => (
+        <Seat key={seat.id} view={view} seat={seat} place={places[i]} yard={yard} />
+      ))}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+function moodOf(view: View, id: string): Mood | undefined {
+  const p = view.players[id];
+  if (view.ended) return view.ended.who === id ? "win" : view.ended.who ? "shock" : "sad";
+  if (view.phase === "pass" && view.turn === id) return "sad";
+  if (p.tiles === 1) return "sly";
+  return view.turn === id ? "think" : undefined;
+}
+
+function saysOf(view: View, id: string): string | undefined {
+  if (view.phase === "pass" && view.turn === id) return "Knock, knock!";
+  const { last } = view;
+  if (last.type === "play" && last.who === id && view.players[id].tiles === 1 && !view.ended) return "One left!";
+  return undefined;
+}
+
+function Seat({ view, seat, place, yard }: { view: View; seat: SeatView; place: Place; yard: number }) {
+  const p = view.players[seat.id];
+  const { last } = view;
+  const at = reachTo(place);
+  const leads = p.place === 1 && p.score > 0 && Object.values(view.players).some((x) => x.place > 1);
+  return (
+    <div className="dm-seat" data-side={place.side} data-top={place.top ? "" : undefined} data-knock={view.phase === "pass" && view.turn === seat.id ? "" : undefined}>
+      <Rack
+        n={p.tiles}
+        drew={last.type === "draw" && last.who === seat.id}
+        dealt={view.phase === "deal"}
+        from={view.phase === "deal" ? { x: -at.x, y: -at.y } : { x: yard - 50 - at.x, y: -40 - at.y }}
+      />
+      <SeatPlate
+        below={place.top}
+        seat={{
+          id: seat.id,
+          name: seat.name,
+          avatar: seat.avatar,
+          active: view.turn === seat.id,
+          dim: seat.gone,
+          sub: view.target || view.fives ? some(p.score, "point") : undefined,
+          badge: leads ? "In the lead" : undefined,
+          mood: moodOf(view, seat.id),
+          says: saysOf(view, seat.id),
+        }}
+      />
+    </div>
+  );
+}
+
+/** Somebody's tiles, standing up with their backs to the room. */
+function Rack({ n, drew, dealt, from }: { n: number; drew: boolean; dealt: boolean; from: { x: number; y: number } }) {
+  return (
+    <span className="dm-rack" role="img" aria-label={some(n, "tile")} data-last={n === 1 ? "" : undefined} style={{ "--n": n, "--fx": `${from.x}cqw`, "--fy": `${from.y}cqh` } as CSSProperties}>
+      {Array.from({ length: n }, (_, i) => (
+        <span key={i} data-fresh={dealt || (drew && i === n - 1) ? "" : undefined} style={{ "--i": dealt ? i : 0 } as CSSProperties}>
+          <DominoBack />
+        </span>
+      ))}
+      {n > 0 && <b className="dm-count">{n}</b>}
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+
+/** The heap that is mixed before a hand. Enough to look like all of them. */
+const HEAP = 21;
+
+/** A loose heap, always the same one: tile `i` stays where it is when others are taken away. */
+function lies(i: number): CSSProperties {
+  const angle = i * 2.4;
+  const far = Math.sqrt((i + 0.5) / HEAP);
+  return { left: `${50 + Math.cos(angle) * far * 50}%`, top: `${50 + Math.sin(angle) * far * 50}%`, rotate: `${(i * 67) % 180}deg`, "--i": i } as CSSProperties;
+}
+
+function Boneyard({ view, x }: { view: View; x: number }) {
+  const mixing = view.phase === "deal";
+  const n = view.boneyard;
+  return (
+    <div className="dm-yard" data-mixing={mixing ? "" : undefined} data-out={view.drawing ? undefined : ""} style={{ "--x": `${x}%` } as CSSProperties}>
+      <span className="dm-heap" role="img" aria-label={`${some(n, "tile")} in the boneyard`}>
+        {Array.from({ length: mixing ? HEAP : Math.min(n, HEAP) }, (_, i) => (
+          <span key={i} style={lies(i)} data-dealt={i >= n ? "" : undefined}>
+            <DominoBack />
+          </span>
+        ))}
+        {!mixing && view.drawing && n > 0 && <b className="dm-count">{n}</b>}
+      </span>
+      {mixing && <p className="dm-first">{view.prompt}</p>}
+      {!mixing && !n && <p className="dm-none">Nothing left to draw</p>}
+      {!mixing && !view.drawing && <p className="dm-none">Not in this hand</p>}
+    </div>
+  );
+}

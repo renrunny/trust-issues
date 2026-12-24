@@ -19,7 +19,7 @@ const play = (...cards: Card[]): Move => ({ type: "play", cards });
 
 class Table extends TestTable {
   constructor(opts: { people: number; bots?: number; seed?: number; options?: Options; gameNo?: number }) {
-    super(meta, rules, { bots: 0, ...opts });
+    super(meta, rules, { ...opts, bots: opts.bots ?? 0 });
   }
   get state(): State {
     return this.table.state as State;
@@ -45,8 +45,8 @@ class Table extends TestTable {
 }
 
 /** A table in the middle of a hand: these cards, this turn, p1 to play. Seats that aren't mentioned hold a few low clubs. */
-function rigged(holding: Record<PlayerId, Card[]>, at: { turn?: number; current?: PlayerId; pile?: State["pile"]; people?: number; options?: Options; bots?: number } = {}): Table {
-  const t = new Table({ people: at.people ?? 4, bots: at.bots, options: at.options });
+function rigged(holding: Record<PlayerId, Card[]>, at: { turn?: number; current?: PlayerId; pile?: State["pile"]; people?: number; options?: Options; bots?: number; seed?: number } = {}): Table {
+  const t = new Table({ people: at.people ?? 4, bots: at.bots, options: at.options, seed: at.seed });
   const s = t.state;
   for (const id of s.order) s.holding[id] = holding[id] ?? ["2C", "3C", "4C", "5C", "6C"];
   s.turn = at.turn ?? 1;
@@ -206,6 +206,50 @@ describe("the window", () => {
     expect(t.now - from).toBeLessThan(3500);
   });
 
+  it("asks people first, because a computer would win every race", () => {
+    // Both computers hold three queens between them and the claim is two, so they know.
+    const t = rigged({ p1: ["KS", "KH", "9S"], p2: ["2C"], b1: ["QS", "QH", "QD", "3C"], b2: ["QC", "4C"] }, { people: 2, bots: 2, turn: turnOf("Q") });
+    t.move("p1", play("KS", "KH"));
+    expect(rules.waiting(t.state)).toEqual(["p2"]);
+    // The clock runs, and nobody but p2 is asked.
+    t.now += 5000;
+    expect(t.clock).toBe(WINDOW_SECONDS - 5);
+    expect(t.state.phase).toBe("window");
+    t.move("p2", CALL);
+    expect(t.see(null).reveal!.caller).toBe("p2");
+  });
+
+  it("lets the computers speak once people have let it go, or time is up", () => {
+    const ending = { letGo: 0, clock: 0, skip: 0 };
+    for (let i = 0; i < 40; i++) {
+      for (const how of ["letGo", "clock", "skip"] as const) {
+        const t = rigged({ p1: ["KS", "KH", "9S"], p2: ["2C"], b1: ["QS", "QH", "QD", "3C"], b2: ["4C"] }, { people: 2, bots: 2, turn: turnOf("Q"), seed: i + 1 });
+        t.move("p1", play("KS", "KH"));
+        if (how === "letGo") {
+          t.move("p2", PASS);
+          expect(rules.waiting(t.state)).toEqual(["b1", "b2"]);
+          const from = t.now;
+          while (t.state.phase === "window") t.pass();
+          expect(t.now - from).toBeLessThan(3500);
+        } else if (how === "skip") t.skip();
+        else t.pass();
+        if (t.state.phase === "reveal" && t.state.caller === "b1") ending[how]++;
+      }
+    }
+    // They can prove it, so they hardly ever miss it.
+    for (const n of Object.values(ending)) expect(n).toBeGreaterThan(30);
+  });
+
+  it("asks the computers when the last person still thinking leaves", () => {
+    const t = rigged({ p1: ["KS", "9H"] }, { people: 3, bots: 1 });
+    t.move("p1", play("KS"));
+    t.move("p2", PASS);
+    expect(rules.waiting(t.state)).toEqual(["p2", "p3"]);
+    t.leave("p3");
+    expect(rules.waiting(t.state)).toEqual(["p3", "b1"]);
+    while (t.state.phase === "window") expect(t.pass()).toBe(true);
+  });
+
   it("lets you change your mind while it is open", () => {
     const t = rigged({ p1: ["KS", "9H"] });
     t.move("p1", play("KS"));
@@ -226,8 +270,8 @@ describe("the window", () => {
     expect(t.see(null).reveal!.caller).toBe("p4");
   });
 
-  it("tells nobody who has let it go, not even by who the table waits for", () => {
-    const before = rigged({ p1: ["KS", "9H"] });
+  it.each([0, 1])("tells nobody who has let it go, not even by who the table waits for (%i computers)", (bots) => {
+    const before = rigged({ p1: ["KS", "9H"] }, { people: 4, bots });
     before.move("p1", play("KS"));
     const seen = (t: Table) => ["p1", "p3", "p4", null].map((me) => JSON.stringify(t.view(me)));
     const quiet = seen(before);
@@ -242,6 +286,7 @@ describe("the window", () => {
     t.leave("p2");
     expect(rules.waiting(t.state)).toEqual(["p3", "p4"]);
     t.move("p3", PASS);
+    expect(t.state.phase).toBe("window");
     t.move("p4", PASS);
     expect(t.step).toBe("1:2:play");
   });
@@ -292,6 +337,59 @@ describe("calling", () => {
     t.move("p1", play("QS", "8S", "QD"));
     t.move("p2", CALL);
     expect(t.see(null).reveal).toMatchObject({ honest: false, wrong: ["8S"], taker: "p1", line: "Only two of those are queens. {p1} takes the whole pile, 3 cards." });
+  });
+
+  it.each<[string, Card[], string]>([
+    ["one right card", ["QS"], "It really is a queen."],
+    ["one wrong card", ["8S"], "That is an eight, not a queen."],
+    ["several right cards", ["QS", "QH"], "They really are queens."],
+    ["one right card among several", ["QS", "8S", "9S"], "Only one of those is a queen."],
+    ["two right cards among several", ["QS", "QH", "9S"], "Only two of those are queens."],
+    ["no right card among several", ["8S", "9S"], "There isn't a single queen among them."],
+  ])("says what the cards were: %s", (_, cards, words) => {
+    const t = rigged({ p1: [...cards, "2S", "3S", "4S"] }, { turn: turnOf("Q") });
+    t.move("p1", play(...cards));
+    t.move("p2", CALL);
+    const { line } = t.see(null).reveal!;
+    expect(line.startsWith(`${words} `)).toBe(true);
+    // The commentary repeats it, but only after the cards have been turned over.
+    expect(t.see(null).news.at(-1)!.text).toBe('{p2} doesn\'t believe {p1} and calls "Cheat!"');
+    t.pass();
+    expect(t.see(null).news.at(-1)!.text).toBe(line);
+  });
+
+  it("tells the two it is about how it went for them", () => {
+    const asks = (card: Card) => {
+      const t = rigged({ p1: [card, "2S", "3S"] }, { turn: turnOf("Q"), pile });
+      t.move("p1", play(card));
+      t.move("p2", CALL);
+      return ["p1", "p2", "p3"].map((id) => t.see(id).me!.ask);
+    };
+    expect(asks("8S")).toEqual([
+      "You were caught. You take the whole pile, 4 cards.",
+      "You were right. {p1} takes the whole pile, 4 cards.",
+      "That is an eight, not a queen. {p1} takes the whole pile, 4 cards.",
+    ]);
+    expect(asks("QS")).toEqual([
+      "You told the truth. {p2} takes the whole pile, 4 cards.",
+      "It was the truth. You take the whole pile, 4 cards.",
+      "It really is a queen. {p2} takes the whole pile, 4 cards.",
+    ]);
+  });
+
+  it("remembers in public who was caught, but not who got away with it", () => {
+    const t = rigged({ p1: ["KS", "KH", "9S", "8S"], p2: ["KD", "2C", "3C"] }, { turn: turnOf("Q") });
+    t.move("p1", play("KS"));
+    t.letGo();
+    expect(t.see(null).seats.p1).toMatchObject({ doubted: 0, caught: 0 });
+    t.move("p2", play("KD"));
+    t.move("p3", CALL);
+    t.pass();
+    expect(t.see(null).seats.p2).toMatchObject({ doubted: 1, caught: 0 });
+    t.move("p3", play("2C"));
+    t.move("p1", CALL);
+    t.pass();
+    expect(t.see(null).seats.p3).toMatchObject({ doubted: 1, caught: 1 });
   });
 
   it("clears the pile, so that old cards are forgotten", () => {
@@ -360,12 +458,61 @@ describe("the last card", () => {
     ]);
   });
 
+  it("is announced before it comes to that", () => {
+    const t = rigged({ ...four, p1: ["QS", "7S", "8S", "9S"] }, { turn: turnOf("Q") });
+    const said = () => t.see(null).news.at(-1)!.text;
+    t.move("p1", play("QS"));
+    expect(said()).toBe("{p1} puts down one card and says it is a queen.");
+    const later = (left: Card[]) => {
+      const x = rigged({ ...four, p1: ["QS", ...left] }, { turn: turnOf("Q") });
+      x.move("p1", play("QS"));
+      return x.see(null).news.at(-1)!.text;
+    };
+    expect(later(["7S", "8S"])).toBe("{p1} puts down one card and says it is a queen. Two cards left.");
+    expect(later(["7S"])).toBe("{p1} puts down one card and says it is a queen. One card left.");
+  });
+
   it("isn't the last card if it was a lie and somebody called", () => {
     const t = rigged({ ...four, p1: ["7S"] }, { turn: turnOf("Q"), pile: [{ who: "p4", rank: "J", cards: ["JH"] }] });
     t.move("p1", play("7S"));
     t.move("p3", CALL);
     t.pass();
     expect(t.see(null)).toMatchObject({ phase: "play", current: "p2", rank: "K", summary: null, seats: { p1: { cards: 2 } } });
+    expect(t.see(null).news.at(-1)!.text).toBe("That is a seven, not a queen. {p1} takes the whole pile, 2 cards. So close.");
+  });
+});
+
+describe("the commentary", () => {
+  it("doesn't mention every time that nothing happens", () => {
+    const lines: string[] = [];
+    let turns = 0;
+    for (let seed = 1; seed <= 5; seed++) {
+      const t = new Table({ people: 4, seed });
+      let last = 0;
+      while (!t.over) {
+        for (const line of t.see(null).news.filter((x) => x.n > last)) {
+          // Not one line slips by between two looks at the table.
+          expect(line.n).toBe(last + 1);
+          last = line.n;
+          lines.push(line.text);
+        }
+        if (t.answer() === 0) t.pass();
+      }
+      turns += t.state.turn;
+    }
+    expect(lines.filter((x) => x.includes("nobody says a word") || x.includes("Nobody says a word")).length).toBeLessThan(turns / 3);
+  });
+
+  it("does mention a big claim that goes unchallenged, and a pile that is getting big", () => {
+    const t = rigged({ p1: ["QS", "QH", "QD", "7S", "8S", "9S"] }, { turn: turnOf("Q") });
+    t.move("p1", play("QS", "QH", "QD", "7S"));
+    t.letGo();
+    expect(t.see(null).news.at(-1)!.text).toBe("Four queens, and nobody says a word.");
+    const pile: State["pile"] = [{ who: "p4", rank: "J", cards: pack().slice(20, 29) }];
+    const u = rigged({ p1: ["QS", "7S", "8S", "9S"] }, { turn: turnOf("Q"), pile });
+    u.move("p1", play("QS"));
+    u.letGo();
+    expect(u.see(null).news.at(-1)!.text).toBe("Nobody says a word, and the pile is up to 10 cards.");
   });
 });
 
@@ -408,8 +555,28 @@ describe("a match of three hands", () => {
         { id: "p2", place: 3, score: 4 },
         { id: "p3", place: 4, score: 3 },
       ],
-      headline: "Dee wins with 5 points",
+      headline: "Dee wins with 5 points and fewer cards left over",
     });
+  });
+
+  it("doesn't mention the cards when the points settle it", () => {
+    const t = new Table({ people: 3, options: { hands: 3 } });
+    for (let hand = 1; hand <= 3; hand++) {
+      finish(t, "p2", { p1: 4, p3: 8 });
+      t.pass();
+    }
+    expect(t.table.results!.headline).toBe("Bo wins with 6 points");
+  });
+
+  it("shows the points under the names, and says which hand it is", () => {
+    const t = new Table({ people: 3, options: { hands: 3 } });
+    expect(t.see(null).news.at(-1)!.text).toMatch(/^Hand 1 of 3\. The whole pack/);
+    finish(t, "p1", { p2: 4, p3: 8 });
+    expect(t.view(null).seats.map((x) => x.score)).toEqual([2, 1, 0]);
+    // One hand has no points worth showing.
+    const single = new Table({ people: 3 });
+    expect(single.view(null).seats.map((x) => x.score)).toEqual([null, null, null]);
+    expect(single.see(null).news.at(-1)!.text).toMatch(/^The whole pack/);
   });
 
   it("shares the place if the cards left over are the same as well", () => {
@@ -475,6 +642,13 @@ describe("what a phone says", () => {
     expect(t.see("p2").me).toMatchObject({ putDown: null, canCall: true, canPass: true, ask: "Is that really a queen?" });
   });
 
+  it("gives the reason for the limit before anybody runs into it", () => {
+    const t = rigged({ p1: ["2S", "3S", "4S", "5S", "6S"] }, { turn: turnOf("6") });
+    const { limit } = t.see("p1").me!;
+    expect(limit).toBe("Four cards at most. There are no more sixes than that.");
+    expect(t.refused("p1", play("2S", "3S", "4S", "5S", "6S"))).toBe(limit);
+  });
+
   it("says it when there is no way round a lie", () => {
     const t = rigged({ p1: ["KH", "KD"] }, { turn: turnOf("6") });
     expect(t.see("p1").me!.hint).toBe("You have no sixes, so this has to be a lie.");
@@ -493,6 +667,18 @@ describe("what a phone says", () => {
 });
 
 describe("the computer players", () => {
+  /** How much p2 doubts p1, who says this many queens, while p2 holds some of them. */
+  function doubtOf(count: number, queens: number, known: { doubted: number; caught: number } = { doubted: 0, caught: 0 }): number {
+    const full = Object.fromEntries(["p1", "p2", "p3", "p4"].map((id, i) => [id, pack().filter((_, k) => k % 4 === i)]));
+    const t = rigged(full, { turn: turnOf("Q") });
+    const s = t.state;
+    s.holding.p2 = [...["QS", "QH", "QD"].slice(0, queens), ...s.holding.p2.filter((c) => rankOf(c) !== "Q").slice(0, 13 - queens)];
+    s.holding.p1 = ["KS", "KH", "KD", "KC", ...s.holding.p1.slice(0, 9)];
+    Object.assign(s.deeds.p1, known);
+    t.move("p1", play(...["KS", "KH", "KD", "KC"].slice(0, count)));
+    return doubt(t.see("p2"));
+  }
+
   it("hardly ever miss a lie they can prove", () => {
     const t = rigged({ p1: ["KS", "KH", "9S"], p2: ["QS", "QH", "QD", "2C"] }, { turn: turnOf("Q") });
     t.move("p1", play("KS", "KH"));
@@ -504,20 +690,36 @@ describe("the computer players", () => {
     expect(missed).toBeLessThan(90);
   });
 
-  it("doubt more the more is claimed and the more they hold themselves", () => {
-    const full = Object.fromEntries(["p1", "p2", "p3", "p4"].map((id, i) => [id, pack().filter((_, k) => k % 4 === i)]));
-    const claim = (n: number, queens: number) => {
-      const t = rigged(full, { turn: turnOf("Q") });
-      const other = t.state.holding.p2.filter((c) => rankOf(c) !== "Q");
-      t.state.holding.p2 = [...["QS", "QH", "QD"].slice(0, queens), ...other.slice(0, 13 - queens)];
-      t.state.holding.p1 = ["KS", "KH", "KD", "KC", ...t.state.holding.p1.slice(0, 9)];
-      t.move("p1", play(...["KS", "KH", "KD", "KC"].slice(0, n)));
-      return doubt(t.see("p2"));
+  it("doubt more the more they hold themselves, and four at once more than two", () => {
+    // Two aren't more suspicious than one: whoever has to lie mostly does it with a single card.
+    expect(doubtOf(1, 1)).toBeGreaterThan(doubtOf(1, 0));
+    expect(doubtOf(1, 2)).toBeGreaterThan(doubtOf(1, 1));
+    expect(doubtOf(2, 1)).toBeGreaterThan(doubtOf(2, 0));
+    expect(doubtOf(4, 0)).toBeGreaterThan(doubtOf(2, 0));
+    expect(doubtOf(1, 0)).toBeLessThan(0.5);
+  });
+
+  it("remember who was caught, and who told the truth", () => {
+    expect(doubtOf(1, 0, { doubted: 2, caught: 2 })).toBeGreaterThan(doubtOf(1, 0));
+    expect(doubtOf(1, 0, { doubted: 2, caught: 0 })).toBeLessThan(doubtOf(1, 0));
+  });
+
+  it("lie with four cards as well now and then, so that four is never a sure thing", () => {
+    const t = rigged({ p1: ["QS", "QH", "QD", "2S", "5S", "9S", "TS"] }, { turn: turnOf("Q") });
+    const rng = seededRng(5);
+    const four = Array.from({ length: 500 }, () => chooseCards(t.see("p1"), rng)).filter((c) => c.length === 4).length;
+    expect(four).toBeGreaterThan(20);
+    expect(four).toBeLessThan(120);
+  });
+
+  it("keep a lie small when there is a big pile to lose", () => {
+    const big = (size: number) => {
+      const t = rigged({ p1: ["2S", "5S", "9S", "TS", "KS"] }, { turn: turnOf("Q"), pile: [{ who: "p2", rank: "J", cards: pack().slice(0, size) }] });
+      const rng = seededRng(5);
+      return Array.from({ length: 300 }, () => chooseCards(t.see("p1"), rng)).filter((c) => c.length > 1).length;
     };
-    expect(claim(2, 0)).toBeGreaterThan(claim(1, 0));
-    expect(claim(3, 0)).toBeGreaterThan(claim(2, 0));
-    expect(claim(1, 2)).toBeGreaterThan(claim(1, 0));
-    expect(claim(1, 0)).toBeLessThan(0.5);
+    expect(big(2)).toBeGreaterThan(30);
+    expect(big(12)).toBe(0);
   });
 
   it("put down everything true they have, and now and then something extra", () => {
@@ -618,7 +820,7 @@ describe("whole games", () => {
             const hidden = [...other.order.filter((id) => id !== me).map((id) => other.holding[id]), ...other.pile.filter((p) => p.who !== me).map((p) => p.cards)];
             const mixed = shuffle(hidden.flat(), rng);
             for (const place of hidden) place.splice(0, place.length, ...mixed.splice(0, place.length));
-            for (const id of other.order) if (id !== me) Object.assign(other.deeds[id], { lies: 9, caught: 3 });
+            for (const id of other.order) if (id !== me) other.deeds[id].lies = 9;
             other.letGo = s.letGo.filter((id) => id === me);
             const info = { now: t.now, seats: [], options: t.table.options, gameNo: 1, clock: null };
             expect(rules.view(other, me, info)).toEqual(rules.view(structuredClone(s), me, info));
@@ -631,13 +833,61 @@ describe("whole games", () => {
 
   it("don't last all evening", () => {
     const turns: number[] = [];
-    for (let seed = 1; seed <= 60; seed++) {
+    for (let seed = 1; seed <= 40; seed++) {
       const t = new Table({ people: 4, seed, gameNo: seed }).play(20_000);
       turns.push(t.state.turn);
     }
     turns.sort((a, b) => a - b);
-    expect(turns[30]).toBeGreaterThan(35);
-    expect(turns[30]).toBeLessThan(90);
+    expect(turns[20]).toBeGreaterThan(30);
+    expect(turns[20]).toBeLessThan(60);
+    expect(turns[36]).toBeLessThan(130);
+  });
+
+  /**
+   * Plays without the hub, which makes it quick. One seat follows its own plan,
+   * the others are computer players. Returns how often that seat wins.
+   */
+  function winsOf(plan: (v: View, rng: () => number) => Move, others: "bot" | "same", games: number): number {
+    let won = 0;
+    for (let seed = 1; seed <= games; seed++) {
+      const rng = seededRng(seed);
+      const seats = ["p1", "p2", "p3", "p4"].map((id) => ({ id, name: id, avatar: 0, bot: false, connected: true, gone: false }));
+      const table = { now: 0, rng, seats, options: { hands: 1, clock: 0 }, gameNo: seed, seen: {}, clock: null, markSeen: () => {}, timer: () => {} };
+      let s = rules.start(table);
+      while (!rules.results(s, seats)) {
+        const step = rules.step(s);
+        for (const id of shuffle(rules.waiting(s), rng)) {
+          const v = rules.view(s, id, table);
+          // "same": three seats follow the plan and p1 is the computer player whose wins are counted.
+          const planned = others === "same" ? id !== "p1" : id === "p1";
+          const next = rules.move(s, id, planned ? plan(v, rng) : rules.bot(v, id, rng, table)!, table);
+          if ("refused" in next) throw new Error(next.refused);
+          s = next;
+          if (rules.step(s) !== step) break;
+        }
+        if (rules.step(s) === step) s = rules.timeout(s, table);
+      }
+      if (!s.holding.p1.length) won++;
+    }
+    return won / games;
+  }
+
+  it("are won by a computer player far more often than by people who just throw cards", () => {
+    const anything = (v: View, rng: () => number): Move =>
+      v.me!.canPlay ? play(...shuffle(v.me!.cards, rng).slice(0, 1 + Math.floor(rng() * 4))) : rng() < 0.5 ? CALL : PASS;
+    // One in four would be fair.
+    expect(winsOf(anything, "same", 150)).toBeGreaterThan(0.75);
+  });
+
+  it("aren't won by honesty alone: computer players hold their own against somebody careful", () => {
+    // The truth where possible, one card where not, and no call without proof.
+    const careful = (v: View): Move => {
+      const { canPlay, matching, cards, coming, known } = v.me!;
+      if (!canPlay) return v.claim!.count > v.most - known ? CALL : PASS;
+      const wait = (c: Card) => coming.indexOf(rankOf(c));
+      return play(...(matching.length ? matching : [[...cards].sort((a, b) => wait(b) - wait(a))[0]]));
+    };
+    expect(winsOf(careful, "bot", 200)).toBeLessThan(0.48);
   });
 
   it("have computer players that decide in no time", () => {

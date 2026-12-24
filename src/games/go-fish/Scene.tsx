@@ -3,7 +3,7 @@
 /** The TV while the game is on: everybody round the pond, and what they are up to. */
 
 import type { CSSProperties, ReactNode } from "react";
-import { rankOf, SUITS } from "@/cards/cards";
+import { SUITS } from "@/cards/cards";
 import { CardFace } from "@/components/cards/CardFace";
 import { INK } from "@/components/cast/ink";
 import { Backs } from "@/games/_shared/Table";
@@ -47,8 +47,9 @@ export function Scene({ view, table }: { view: View; table: TableView }) {
       )}
       {view.phase === "answered" && (
         <Bubble key="answer" spot={spotOf(q!.target)}>
+          {/* On two lines it leaves more room for the cards. Behind the pond there is no height for that. */}
           <span className="text-left">
-            {q!.reply!.split(/(?<=\.) /).map((part) => (
+            {(spotOf(q!.target).side ? q!.reply!.split(/(?<=\.) /) : [q!.reply!]).map((part) => (
               <span key={part} className="block">
                 {part}
               </span>
@@ -93,10 +94,12 @@ function Player({ seat, table, spot, view, jetty }: { seat: SeatView; table: Tab
   const leads = p.place === 1 && p.books.length > 0 && first * 2 <= table.seats.length;
   const mine = view.turn === seat.id;
   const asked = view.phase === "asked" && view.request?.target === seat.id;
+  // Whoever has just given away their last card says so first.
+  const resting = seat.gone || (p.out && !(view.phase === "answered" && view.request?.target === seat.id));
   const laid = view.laid.filter((b) => b.who === seat.id).map((b) => b.rank);
   const side = spot.side === -1 ? "left" : spot.side ? "right" : "behind";
   return (
-    <div className="gf-player" data-side={side} data-dim={seat.gone || p.out ? "" : undefined} style={{ ...percent(spot), "--size": `${spot.size / 10}rem`, "--jetty": `${jetty.width / 10}rem` } as CSSProperties}>
+    <div className="gf-player" data-side={side} data-dim={resting ? "" : undefined} style={{ ...percent(spot), "--size": `${spot.size / 10}rem`, "--jetty": `${jetty.width / 10}rem` } as CSSProperties}>
       <div className="gf-jetty" data-at={spot.side ? jetty.at : "beside"} role="img" aria-label={`Books: ${p.books.length ? p.books.map(manyOf).join(", ") : "none yet"}`} style={{ "--n": p.books.length } as CSSProperties}>
         {p.books.map((rank) => (
           <Book key={rank} rank={rank} isNew={laid.includes(rank)} />
@@ -143,9 +146,10 @@ function Rod({ spot, pond, bite }: { spot: Spot; pond: Pool; bite: boolean }) {
 
 /** What somebody says, over the water. */
 function Bubble({ spot, children }: { spot: Spot; children: ReactNode }) {
-  const at: Point = { x: spot.x + inward(spot) * spot.size * 0.62, y: Math.max(2, spot.y - spot.size * 1.12) };
+  // Behind the pond it stands on their jetty, to stay clear of the news above. Along the sides it hangs beside their head.
+  const at: Point = { x: spot.x + inward(spot) * spot.size * 0.62, y: spot.side ? Math.max(2, spot.y - spot.size * 1.12) : spot.y - 11 };
   return (
-    <div className="gf-bubble" data-to={inward(spot) === 1 ? "left" : "right"} style={percent(at)}>
+    <div className="gf-bubble" data-to={inward(spot) === 1 ? "left" : "right"} data-behind={spot.side ? undefined : ""} style={percent(at)}>
       <Tail />
       {children}
     </div>
@@ -229,7 +233,7 @@ function NewBooks({ view, spotOf, pond }: { view: View; spotOf: (id: PlayerId) =
         return (
           <div key={rank} className="gf-four" style={{ "--bx": b.x, "--by": b.y } as CSSProperties}>
             <Fan cards={SUITS.map((s) => `${rank}${s}`)} />
-            <p className="gf-stamp">All four {manyOf(rankOf(rank))}!</p>
+            <p className="gf-stamp">All four {manyOf(rank)}!</p>
           </div>
         );
       })}

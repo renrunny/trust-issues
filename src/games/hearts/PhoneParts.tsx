@@ -7,9 +7,10 @@ import { cardName, type Card } from "@/cards/cards";
 import { CardFace } from "@/components/cards/CardFace";
 import { Hand } from "@/games/_shared/Hand";
 import { plain } from "@/games/_shared/news";
+import { cap } from "@/games/_shared/play";
 import { Facts, MiniTrick, PhoneScreen, Turn, usePicked, useWhy, Why } from "@/games/_shared/Phone";
 import type { PhoneProps, PlayerId, TableView } from "@/hub/contract";
-import { Avatar, Character, cx } from "@/hub/kit";
+import { Avatar, Character, cx, listNames } from "@/hub/kit";
 import { MoonSign, Pips } from "./art";
 import type { Mine, Move, View } from "./rules";
 import { cost, opening, points, QUEEN, queenDown, stillToCome } from "./words";
@@ -18,8 +19,11 @@ type Props = PhoneProps<View, Move>;
 
 const THREE = [0, 1, 2];
 
-/** With three players a hand is so full that its cards have to be a little smaller. */
-const sizeOf = (hand: readonly Card[]) => (hand.length > 13 ? "4.5rem" : undefined);
+/** Up to this many cards lie in one row, which leaves room for a bigger trick. */
+const ONE_ROW = 8;
+
+/** Two rows are a little smaller, and with three players, who hold seventeen cards, smaller still. */
+const sizeOf = (hand: readonly Card[]) => (hand.length > 13 ? "4.5rem" : hand.length > ONE_ROW ? "4.8rem" : undefined);
 
 /** Three places for cards, and who they go to or came from. */
 function Tray({ cards, who, table, given, onBack }: { cards: readonly Card[]; who: PlayerId; table: TableView; /** They came from this player, and don't go to them. */ given?: boolean; onBack?: (card: Card) => void }) {
@@ -87,7 +91,7 @@ export function PassPhone({ view, table, send, busy }: Props) {
       <div className="hrt-fill">
         <Tray cards={picked} who={mine.passTo!} table={table} onBack={done ? undefined : tap} />
       </div>
-      <Hand cards={mine.hand} picked={picked} playable={done ? undefined : mine.hand} onTap={tap} size={sizeOf(mine.hand)} />
+      <Hand cards={mine.hand} picked={picked} playable={done ? undefined : mine.hand} onTap={tap} size={sizeOf(mine.hand)} className="hrt-hand" />
     </PhoneScreen>
   );
 }
@@ -96,10 +100,10 @@ export function PassPhone({ view, table, send, busy }: Props) {
 export function LookPhone({ view, table }: Props) {
   const mine = view.mine!;
   return (
-    <PhoneScreen actions={<div className="hrt-last" />}>
-      <Turn mine={false} title={plain(mine.ask, table)} sub={`Whoever has ${opening(view)} starts.`} />
+    <PhoneScreen actions={mine.hand.length <= 13 && <div className="hrt-last" />}>
+      <Turn mine={false} title={plain(mine.ask, table)} sub={`${cap(opening(view))} starts.`} />
       <div className="hrt-fill">{mine.passFrom && <Tray cards={mine.got} who={mine.passFrom} table={table} given />}</div>
-      <Hand cards={mine.hand} picked={mine.got} fresh={mine.got} size={sizeOf(mine.hand)} />
+      <Hand cards={mine.hand} picked={mine.got} fresh={mine.got} size={sizeOf(mine.hand)} className="hrt-hand" />
     </PhoneScreen>
   );
 }
@@ -107,7 +111,7 @@ export function LookPhone({ view, table }: Props) {
 function queenNow(view: View, table: TableView, me: PlayerId): string {
   if (view.queenWith) return view.queenWith === me ? "You have her" : table.who(view.queenWith).name;
   if (queenDown(view)) return "On the table";
-  return view.mine!.hand.includes(QUEEN) ? "In your hand" : "Still about";
+  return view.mine!.hand.includes(QUEEN) ? "In your hand" : "Still hiding";
 }
 
 /** The trick before this one, for whoever looked away. It keeps the place of the button, so that the hand never jumps. */
@@ -131,9 +135,6 @@ function LastTrick({ last, table, me }: { last: NonNullable<View["last"]> | null
   );
 }
 
-/** Up to this many cards lie in one row, which leaves room for a bigger trick. */
-const ONE_ROW = 8;
-
 /** Nothing on the table yet: a good moment to count what is left. */
 const Untouched = ({ view }: { view: View }) => (
   <span>
@@ -141,6 +142,12 @@ const Untouched = ({ view }: { view: View }) => (
     {stillToCome(view)}
   </span>
 );
+
+/** What the rules say about the first card is a mouthful for a phone. */
+function askLine(view: View, table: TableView, me: PlayerId): string {
+  if (view.phase === "forced" && view.trickNo === 1 && view.turn) return `${view.turn === me ? "You start" : `${table.who(view.turn).name} starts`} with ${opening(view)}`;
+  return plain(view.mine!.ask, table);
+}
 
 const worthLine = (n: number): string => (n < 0 ? `${points(-n)} off for whoever takes this` : `${points(n)} for whoever takes this`);
 
@@ -160,7 +167,7 @@ export function PlayPhone({ view, table, me, send, busy }: Props) {
         myTurn ? (
           <button
             type="button"
-            className="btn btn-gold btn-lg"
+            className="btn btn-gold btn-lg hrt-go"
             data-testid="play"
             disabled={busy || !can}
             onClick={() => {
@@ -175,7 +182,7 @@ export function PlayPhone({ view, table, me, send, busy }: Props) {
         )
       }
     >
-      <Turn mine={myTurn} title={plain(mine.ask, table)} />
+      <Turn mine={myTurn} title={askLine(view, table, me.id)} />
       <Facts
         items={[
           { label: "This hand", value: caught ? points(caught) : "No points", tone: caught > 0 ? "coral" : "mint" },
@@ -192,7 +199,8 @@ export function PlayPhone({ view, table, me, send, busy }: Props) {
         onTap={tap}
         onBlocked={(c) => tellWhy(mine.blocked[c] ?? "Not that one.")}
         size={sizeOf(mine.hand)}
-        className="mt-auto"
+        perRow={mine.hand.length > 13 ? 9 : ONE_ROW}
+        className="hrt-hand mt-auto"
       />
     </PhoneScreen>
   );
@@ -202,8 +210,8 @@ export function PlayPhone({ view, table, me, send, busy }: Props) {
 export function ScorePhone({ view, table, me }: Props) {
   const s = view.summary!;
   const row = s.rows.find((r) => r.id === me.id)!;
-  const best = s.rows[0];
-  const ahead = row.place === 1 ? "Nobody has fewer." : `${table.who(best.id).name} is ahead with ${best.total}.`;
+  const best = s.rows.filter((r) => r.place === 1);
+  const ahead = row.place === 1 ? "Nobody has fewer." : `${listNames(best.map((r) => table.who(r.id).name))} ${best.length === 1 ? "is" : "are"} ahead with ${best[0].total}.`;
   const good = table.over ? row.place === 1 : row.points <= 0;
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 px-2 text-center">

@@ -80,11 +80,17 @@ export function YachtMoment({ yachts, table }: { yachts: readonly Shown[]; table
 
 /** The end: whoever won takes a bow before the whole card is back in view. */
 export function WinnerMoment({ winners, score, table }: { winners: readonly PlayerId[]; score: number; table: TableView }) {
+  const names = winners.map((id) => table.who(id).name);
   return (
-    <Moment table={table} confetti title={winners.length === 1 ? `${table.who(winners[0]).name} wins!` : "A tie!"} sub={`${winners.length > 1 ? `${listNames(winners.map((id) => table.who(id).name))}, ` : ""}${score} points`}>
-      <span className="flex justify-center gap-8">
+    <Moment
+      table={table}
+      confetti
+      title={names.length === 1 ? `${names[0]} wins!` : "It's a tie!"}
+      sub={names.length === 1 ? `${score} points` : `${score} points each for ${listNames(names)}`}
+    >
+      <span className="mt-12 flex justify-center gap-8">
         {winners.slice(0, 4).map((id) => (
-          <Character key={id} index={table.who(id).avatar} mood="win" crowned className="text-[11rem]" />
+          <Character key={id} index={table.who(id).avatar} mood="win" crowned className="text-[12rem]" />
         ))}
       </span>
     </Moment>

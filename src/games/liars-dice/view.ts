@@ -5,7 +5,7 @@ import type { PlayerId, TableInfo } from "@/hub/contract";
 import { raiseFor } from "./bids";
 import { bidOnTable, countsAs, diceInPlay, guessesNeeded, houseRules, playersIn, statusOf, winnerOf, type Bid, type Call, type House, type Lift, type State } from "./engine";
 import type { Ghost, Mine, SeatInfo, View } from "./rules";
-import { bidWords, diceWords, faceName } from "./words";
+import { bidWords, diceWords, holdWords } from "./words";
 
 export function viewFor(s: State, me: PlayerId | null, table: Pick<TableInfo, "seats" | "options">): View {
   const house = houseRules(table);
@@ -77,12 +77,8 @@ function helpLine(dice: number[], hidden: number, bid: Bid | null, house: House)
 }
 
 function holdLine(dice: number[], face: number, house: House): string {
-  const count = dice.filter((die) => countsAs(die, face, house)).length;
   const ones = house.wild ? dice.filter((die) => die === 1).length : 0;
-  if (count === 0) return `You hold no ${faceName(face, 0)}.`;
-  // "One four, ones included" would send a beginner looking for a four they don't have.
-  if (count === ones) return ones === 1 ? `Your one counts as a ${faceName(face)}.` : `Your ${ones} ones count as ${faceName(face, 2)}.`;
-  return `You hold ${bidWords({ count, face })}${ones ? ", ones included" : ""}.`;
+  return holdWords(dice.filter((die) => countsAs(die, face, house)).length, ones, face);
 }
 
 function noteFor(s: State, me: PlayerId, mine: Mine, house: House, order: PlayerId[]): string {

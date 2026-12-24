@@ -41,6 +41,8 @@ export function Bag({ className, empty }: { className?: string; empty?: boolean 
  */
 export function Tally({ side, open, className }: { side: SideLine; open: number; className?: string }) {
   const bid = side.bid ?? 0;
+  // Partners who want more tricks than there are cards for a row of them.
+  if (bid > 13) return <span className={cx("sp-tally", className)}>{`${side.won} of ${bid} tricks`}</span>;
   const lost = Math.max(0, side.need - open);
   return (
     <span className={cx("sp-tally", className)} style={{ "--n": bid + side.extra } as CSSProperties} role="img" aria-label={`${side.won} of ${bid} tricks`}>

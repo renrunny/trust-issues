@@ -51,7 +51,7 @@ export function scoreLine(hand: HandRecord): string {
   const right = rightIn(hand);
   const wrong = Object.keys(hand.bids).filter((id) => !right.includes(id));
   if (!right.length) return "Nobody got it right. Oh heck.";
-  if (!wrong.length) return "Everybody got it right. That doesn't happen often.";
+  if (!wrong.length) return "Everybody got it right. Not an oh heck in the house.";
   if (right.length === 1) return `Only ${by(right[0])} got it right, for ${pointsFor(hand.bids[right[0]], hand.taken[right[0]])} points.`;
   if (wrong.length === 1) return `Everybody got it right except ${by(wrong[0])}.`;
   return `${right.slice(0, -1).map(by).join(", ")} and ${by(right.at(-1)!)} got it right.`;

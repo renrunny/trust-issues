@@ -47,7 +47,7 @@ export function Bidding({ view, table, me, mine, send, busy }: Props) {
   const [n, setN] = useState<number | null>(null);
   const turn = mine.bids.length > 0;
   const partner = view.seats.find((s) => s.id === mine.partner)!;
-  const together = n && partner.bid ? `, ${n + partner.bid} together` : "";
+  const together = n && partner.bid ? `, that makes ${n + partner.bid}` : "";
   return (
     <PhoneScreen
       className="sp-tight"
@@ -104,10 +104,6 @@ export function Playing({ view, table, me, mine, send, busy }: Props) {
       }
     >
       <Prompt mine={mine} table={table} turn={turn} />
-      <div className="sp-goal" style={inSide(mine.side)}>
-        <Tally side={view.sides[mine.side]} open={stillOpen(view)} />
-        <p>{mine.goal && plain(mine.goal, table)}</p>
-      </div>
       <MiniTrick
         plays={view.trick}
         table={table}
@@ -115,7 +111,11 @@ export function Playing({ view, table, me, mine, send, busy }: Props) {
         winner={view.winning?.seat}
         empty={last ? `${taker} took the last trick with the ${cardName(last.plays.find((p) => p.seat === last.winner)!.card)}` : "The first trick"}
       />
-      <Why why={why} />
+      {/* How your side stands. A card that can't be played says why in the same place. */}
+      <div className="sp-goal" style={inSide(mine.side)}>
+        <Tally side={view.sides[mine.side]} open={stillOpen(view)} />
+        <Why why={why}>{mine.goal && plain(mine.goal, table)}</Why>
+      </div>
       <Hand cards={mine.hand} picked={card ? [card] : []} playable={turn ? mine.legal : null} onTap={tap} onBlocked={(c) => tellWhy(mine.why[c] ?? "Not that one.")} className="mt-auto" />
     </PhoneScreen>
   );

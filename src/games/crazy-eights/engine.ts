@@ -112,7 +112,7 @@ export function report(s: State, what: Omit<Happening, "n">, text: string, sound
 }
 
 /** Whether the hub plays this seat by itself, without waiting for a person. */
-export function playsItself(table: Table, id: PlayerId): boolean {
+export function playsItself(table: Pick<Table, "seats">, id: PlayerId): boolean {
   const seat = table.seats.find((x) => x.id === id);
   return !seat || seat.bot || seat.gone;
 }

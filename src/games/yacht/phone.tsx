@@ -8,7 +8,7 @@ import { PhoneScreen, Rest, Turn, useWhy, waitingFor, Why } from "@/games/_share
 import { cap, some } from "@/games/_shared/play";
 import type { PhoneProps, TableView } from "@/hub/contract";
 import { BoxSign, Lock } from "./art";
-import { DICE, entryWords, type Box } from "./boxes";
+import { counting, DICE, entryWords, type Box } from "./boxes";
 import type { Mine, Move, Row, Shown, View } from "./rules";
 
 /** What I have tapped since my last roll. It starts afresh with every roll. */
@@ -25,8 +25,8 @@ export function YachtPhone({ view, table, me, send, busy }: PhoneProps<View, Mov
   const [why, tellWhy] = useWhy();
   const roll = `${view.round}:${mine.rolls}`;
   const [taps, setTaps] = useState<Taps | null>(null);
-  // Dice I kept last time stay kept until I let them go, also after a look at another app.
-  const { keep, box } = taps?.roll === roll ? taps : { keep: mine.kept.flatMap((kept, i) => (kept ? [i] : [])), box: null };
+  // Dice I kept last time stay kept until I let them go, and nobody should throw a yacht away by accident.
+  const { keep, box } = taps?.roll === roll ? taps : { keep: mine.kept.flatMap((kept, i) => (kept ? [i] : [])), box: hasYacht(mine) ? ("yacht" as const) : null };
 
   if (table.results) return <Rest title={table.results.headline} sub="Look up at the TV." />;
 
@@ -37,12 +37,14 @@ export function YachtPhone({ view, table, me, send, busy }: PhoneProps<View, Mov
 
   const throwDice = () => void (busy || send({ type: "roll", roll: mine.nextRoll!, keep }));
   const tapDie = (i: number) => {
+    if (!open) return;
     if (mine.nextRoll === null) return tellWhy(mine.whyNoRoll!);
     if (mine.rolls === 0) return throwDice();
     setTaps({ roll, box: null, keep: keep.includes(i) ? keep.filter((x) => x !== i) : [...keep, i] });
   };
   const tapBox = (r: Row) => {
-    if (r.why) return tellWhy(r.filled !== null && open ? `You have used ${r.name.toLowerCase()} already.` : r.why);
+    if (!open) return;
+    if (r.why) return tellWhy(r.filled === null ? r.why : `You have used ${r.name.toLowerCase()} already.`);
     setTaps({ roll, keep, box: r.box === box ? null : r.box });
   };
 
@@ -76,7 +78,7 @@ export function YachtPhone({ view, table, me, send, busy }: PhoneProps<View, Mov
       }
     >
       <Header view={view} mine={mine} did={did} />
-      <Dice mine={mine} keep={keep} counts={row?.counts ?? null} throwing={busy && !box} live={open} onTap={tapDie} round={view.round} />
+      <Dice mine={mine} keep={keep} counts={row && (row.counts ?? counting(row.box, mine.dice))} throwing={busy && !box} live={open} onTap={tapDie} round={view.round} />
       <Why why={why}>{open ? (row?.hint ?? hintFor(mine)) : did?.late && "Time was up, so this was filled in for you."}</Why>
       <ul className="yt-boxes" aria-label="Your card">
         {mine.rows.map((r) => (
@@ -89,8 +91,12 @@ export function YachtPhone({ view, table, me, send, busy }: PhoneProps<View, Mov
   );
 }
 
+const allSame = (dice: readonly number[]) => dice.length > 0 && dice.every((face) => face === dice[0]);
+const hasYacht = (mine: Mine) => mine.rows.some((r) => r.box === "yacht" && !!r.now);
+
 function rollWords(mine: Mine, kept: number): string {
   if (mine.rolls === 0) return "Roll all five dice";
+  if (kept === DICE) return "All five are kept";
   return `Roll ${kept === 0 ? "all five" : some(DICE - kept, "die", "dice")} (${mine.rollsLeft} left)`;
 }
 
@@ -107,38 +113,37 @@ function Header({ view, mine, did }: { view: View; mine: Mine; did?: Shown }) {
     return <Turn mine={false} title={cap(entryWords(box, filled!))} />;
   }
   if (mine.rolls === 0) return <Turn mine title={view.round === view.rounds ? "The last round. Roll!" : `Round ${view.round}. Roll the dice!`} />;
-  if (mine.dice.every((face) => face === mine.dice[0])) return <Turn mine title="Five the same. Wow!" />;
+  if (allSame(mine.dice)) return <Turn mine title={hasYacht(mine) ? "Five the same: a yacht!" : "Five the same!"} />;
   return <Turn mine title={mine.nextRoll === null ? "Now fill a box" : "Roll again, or fill a box"} />;
 }
 
-/** "You have 96, 14 behind Maya." */
+/** "You have 96 points. Maya is 14 ahead." */
 function standing(view: View, table: TableView, me: string): string {
-  const mine = view.seats.find((s) => s.id === me)!;
-  const others = view.seats.filter((s) => s.id !== me).sort((a, b) => b.total - a.total);
-  if (!others.length) return `You have ${mine.total} points.`;
-  const next = others[0];
-  const gap = mine.total - next.total;
-  if (gap === 0) return `You have ${mine.total}, level with ${table.who(next.id).name}.`;
-  return gap > 0 ? `You lead with ${mine.total}, ${gap} more than ${table.who(next.id).name}.` : `You have ${mine.total}, ${-gap} behind ${table.who(next.id).name}.`;
+  const { total } = view.seats.find((s) => s.id === me)!;
+  const have = `You have ${some(total, "point")}`;
+  const [next] = view.seats.filter((s) => s.id !== me).sort((a, b) => b.total - a.total);
+  if (!next) return `${have}.`;
+  const name = table.who(next.id).name;
+  if (next.total === total) return `${have}, level with ${name}.`;
+  return next.total > total ? `${have}. ${name} is ${next.total - total} ahead.` : `${have} and lead by ${total - next.total}.`;
 }
 
 function Dice({ mine, keep, counts, throwing, live, onTap, round }: { mine: Mine; keep: number[]; counts: boolean[] | null; throwing: boolean; live: boolean; onTap: (i: number) => void; round: number }) {
   return (
-    <div className="yt-tray" role="group" aria-label="Your dice">
+    <div className="yt-tray" role="group" aria-label="Your dice" data-wow={live && allSame(mine.dice) ? "" : undefined}>
       {Array.from({ length: DICE }, (_, i) => {
         const face = mine.dice[i] ?? null;
         const kept = live && mine.nextRoll !== null && keep.includes(i);
         const tone = !counts ? undefined : counts[i] ? "counts" : "idle";
         return (
-          <button key={i} type="button" className="yt-slot" data-testid={`die-${i}`} aria-pressed={kept} aria-label={face === null ? "A die you have not rolled yet" : `${face}${kept ? ", kept" : ""}`} data-kept={kept ? "" : undefined} data-tone={tone} onClick={() => onTap(i)}>
+          <button key={i} type="button" className="yt-slot" data-testid={`die-${i}`} aria-pressed={kept} aria-label={face === null ? "A die you have not rolled yet" : `${face}${kept ? ", kept" : ""}`} data-kept={kept ? "" : undefined} data-tone={tone} style={{ "--i": i } as CSSProperties} onClick={() => onTap(i)}>
             <Die
               key={`${round}:${mine.rolls}`}
               value={face}
               decorative
               rolling={face !== null && !mine.kept[i]}
-              ring={tone === "counts" ? "var(--color-gold)" : undefined}
+              ring={live && tone === "counts" ? "var(--color-gold)" : undefined}
               className={throwing && !kept ? "yt-shake" : undefined}
-              style={{ "--i": i } as CSSProperties}
             />
             {kept && (
               <span aria-hidden>

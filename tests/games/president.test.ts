@@ -518,6 +518,11 @@ describe("points", () => {
     expect(summary!.line).toBe("{p3} is President. {p2} gets the broom.");
     expect(summary!.left).toBe(2);
     expect(summary!.next).toBeNull();
+    // The TV hears about everybody, a phone about its owner.
+    expect(viewOf(t, null).prompt).toBe(summary!.line);
+    expect(viewOf(t, "p3").prompt).toBe("You are President. That is 3 points.");
+    expect(viewOf(t, "p1").prompt).toBe("You are Vice Sweeper. That is one point.");
+    expect(viewOf(t, "p2").prompt).toBe("You are Sweeper. No points this time.");
     expect(summary!.rows).toEqual([
       { id: "p1", out: 3, title: "Vice Sweeper", before: "Vice President", points: 1, total: 6, place: 1 },
       { id: "p2", out: 4, title: "Sweeper", before: "President", points: 0, total: 5, place: 2 },
@@ -772,7 +777,8 @@ describe("the computer player", () => {
     const games = 40;
     for (let seed = 1; seed <= games; seed++) {
       const t = sit(people, { seed, gameNo: seed, options: { hands: 2 } });
-      const clever = `p${1 + (seed % people)}`;
+      // Not tied to the dealer, who moves on with every game: the player on their left often has a card more.
+      const clever = `p${1 + (Math.floor(seed / people) % people)}`;
       while (!t.over) {
         const [me] = waiting(t);
         if (!me) t.pass();

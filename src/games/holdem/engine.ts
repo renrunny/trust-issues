@@ -306,6 +306,7 @@ function settle(s: State, result: HandResult): void {
   s.result = result;
   s.bets = none(Object.keys(s.bets));
   s.paid = none(Object.keys(s.paid));
+  s.high = 0;
   s.chances = null;
   const amount = result.pots.reduce((sum, pot) => sum + pot.amount, 0);
   if (amount <= (s.biggest?.amount ?? 0)) return;

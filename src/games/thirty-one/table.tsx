@@ -38,7 +38,10 @@ function useBeats(key: string, at: readonly number[]): number {
 
 /** The stock and the discards. Cards slide to and from whoever moved them. */
 function Piles({ view, table }: Props) {
-  const { last } = view;
+  const { last, top } = view;
+  // The rules only show the top card. What everybody saw it land on is remembered here.
+  const [pile, setPile] = useState<{ top: Card | null; below: Card | null }>({ top, below: null });
+  if (pile.top !== top) setPile({ top, below: last.kind === "throw" ? pile.top : null });
   const seat = table.seats.findIndex((s) => s.id === last.who);
   const to = seat < 0 ? { x: 0, y: 0 } : towards(seat, table.seats.length);
   return (
@@ -52,12 +55,14 @@ function Piles({ view, table }: Props) {
         )}
       </span>
       <span className="t31-pile">
-        <span className="t31-under" aria-hidden>
-          {view.discards > 1 && <CardBack style={{ transform: "rotate(-7deg)" }} />}
-        </span>
-        {view.top ? (
-          <span key={view.top} className={cx("t31-top", last.kind === "throw" && last.card === view.top && "t31-comes")}>
-            <CardFace card={view.top} />
+        {view.discards > 1 && (
+          <span className="t31-below" aria-hidden>
+            {pile.below && <CardFace decorative card={pile.below} />}
+          </span>
+        )}
+        {top ? (
+          <span key={top} className={cx("t31-top", last.kind === "throw" && last.card === top && "t31-comes")}>
+            <CardFace card={top} />
           </span>
         ) : (
           <span className="tt-stack-empty" />

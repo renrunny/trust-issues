@@ -2,7 +2,7 @@
 
 /** Ten Thousand on the TV: the player on turn and their dice on the left, the race on the right. */
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Fact, Moment, ScoreSheet, Stage } from "@/games/_shared/Tv";
 import { Character, fmt, type Mood } from "@/hub/kit";
 import type { TableView, TvProps } from "@/hub/contract";
@@ -50,16 +50,18 @@ function TurnHead({ view, table }: { view: View; table: TableView }) {
   const points = onOffer ? offer.points : view.stake;
   return (
     <header className="tenk-head">
-      <Character key={who.id} index={who.avatar} mood={MOODS[view.phase]} className="tenk-hero" />
+      <Character key={who.id} index={who.avatar} mood={view.phase === "rolling" && !view.stake ? "happy" : MOODS[view.phase]} className="tenk-hero" />
       <div className="tenk-stake" data-none={points ? undefined : ""} data-offer={onOffer ? "" : undefined} data-safe={view.phase === "banked" ? "" : undefined} data-gone={view.phase === "bust" && points ? "" : undefined}>
         <p className="tenk-name">{who.name}</p>
-        <p className="tenk-number">
-          {view.laps > 0 && <Flame className="tenk-flame" />}
-          <Climb to={points} calm={table.calm} />
-        </p>
+        <div className="tenk-number">
+          <p>
+            <Climb to={points} calm={table.calm} />
+          </p>
+          {view.laps > 0 && view.phase !== "bust" && <Flame className="tenk-flame" />}
+        </div>
         <p className="tenk-label">{labelOf(view, table)}</p>
       </div>
-      <Signs view={view} />
+      <Sign view={view} />
     </header>
   );
 }
@@ -74,27 +76,16 @@ function labelOf(view: View, table: TableView): string {
   return view.took ? `at stake, ${fmt(view.took.points)} of it from ${table.who(view.took.from).name}` : "at stake";
 }
 
-/** Beside the number: what this roll can add, or how dangerous the next one is. In the last round only winning counts. */
-function Signs({ view }: { view: View }) {
-  const more = view.scoring.reduce((sum, g) => sum + g.points, 0);
-  const risk = view.phase === "ready" && view.offer ? view.offer : view.phase === "ready" ? null : view.roll;
-  let sign: ReactNode = null;
-  if (view.chase) sign = <Sign key="chance" tone="gold" big={oneIn(view.chase.chance)} small="to go in front" />;
-  else if (view.phase === "pick") sign = <Sign key="more" tone="gold" big={`+${fmt(more)}`} small="on the table" />;
-  else if (risk && risk.bust > RARE && !view.outcome) sign = <Sign key="risk" tone="coral" big={oneIn(risk.bust)} small="is a bust" />;
-  return (
-    <div className="tenk-signs">
-      {view.laps > 0 && (
-        <p key={view.laps} className="tenk-hot">
-          Hot dice!
-        </p>
-      )}
-      {sign}
-    </div>
-  );
+/** What this roll can add, or how dangerous the next one is. In the last round only winning counts. */
+function Sign({ view }: { view: View }) {
+  if (view.outcome) return null;
+  if (view.chase) return <Pill key="chance" tone="gold" big={oneIn(view.chase.chance)} small="chance" />;
+  if (view.phase === "pick") return <Pill key="more" tone="gold" big={`+${fmt(view.scoring.reduce((sum, g) => sum + g.points, 0))}`} small="on the table" />;
+  const next = view.phase === "ready" ? view.offer : view.roll;
+  return next && next.bust > RARE ? <Pill key="risk" tone="coral" big={oneIn(next.bust)} small="is a bust" /> : null;
 }
 
-function Sign({ tone, big, small }: { tone: "gold" | "coral"; big: string; small: string }) {
+function Pill({ tone, big, small }: { tone: "gold" | "coral"; big: string; small: string }) {
   return (
     <p className="tenk-sign" data-tone={tone}>
       <b>{big}</b> {small}
@@ -173,8 +164,8 @@ function TheEnd({ view, table }: { view: View; table: TableView }) {
         title={table.results?.headline}
         sub={
           <>
-            {bestTurn && `The best turn was ${table.who(bestTurn.who).name}'s, with ${fmt(bestTurn.points)}. `}
-            {mostLost && `${table.who(mostLost.who).name} lost ${fmt(mostLost.points)} to busts.`}
+            {bestTurn && `Best turn: ${fmt(bestTurn.points)} by ${table.who(bestTurn.who).name}. `}
+            {mostLost && `Most lost: ${fmt(mostLost.points)} by ${table.who(mostLost.who).name}`}
           </>
         }
         columns={["Turns", "Busts", "Best turn"]}

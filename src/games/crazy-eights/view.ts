@@ -370,14 +370,20 @@ function choiceHint(s: State, me: PlayerId): string {
 /** For whoever tries something when the hand is over. */
 export function handOver(s: State): string {
   if (s.round >= s.rounds) return "This hand is over. It was the last one.";
-  return `This hand is over. The next one starts ${s.grows ? "when there is a new rule" : "in a moment"}.`;
+  return `This hand is over. The next one starts ${s.grows && s.phase !== "added" ? "when there is a new rule" : "in a moment"}.`;
+}
+
+/** Why nobody can play a card until the last one has had its way. */
+function whatFirst(s: State, me: PlayerId): string {
+  if (!waitingFor(s).includes(me)) return "Wait a moment. Somebody has to choose something first.";
+  if (givable(s, me).length) return "Choose a card to part with first.";
+  return s.choice!.rule === "sevens" ? "Swap hands with somebody first, or keep yours." : "Choose a player first.";
 }
 
 /** Why a card that can't be played can't be. The same for all of them, because they all miss the same thing. */
 export function whyNot(s: State, me: PlayerId): string {
   if (!playing(s)) return handOver(s);
-  if (choosing(s, me)) return givable(s, me).length ? "Choose a card to part with first." : "Choose a player first.";
-  if (s.phase === "choice") return "Wait a moment. Somebody has to choose something first.";
+  if (s.phase === "choice") return whatFirst(s, me);
   if (s.turn !== me) return "It isn't your turn yet.";
   if (s.drawn) return "You have drawn, so you can only play the new card now.";
   if (s.pending) return `Only a two gets you out of this. Otherwise ${due(s) ? `take ${some(due(s), "card")}` : "you have to pass"}.`;

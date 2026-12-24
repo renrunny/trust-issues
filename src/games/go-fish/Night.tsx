@@ -1,18 +1,15 @@
 /** What lies round the pond: a meadow on a summer night. Painted behind the whole TV, so it is dark enough for the hub's own bar. */
 
 import { INK } from "@/components/cast/ink";
-import "./go-fish.css";
 
 /** Where the grass stands in tufts, in the corners the table leaves free. */
 const TUFTS = [
   [96, 470],
   [1490, 520],
-  [420, 868],
-  [1180, 872],
   [30, 850],
   [1575, 838],
-  [612, 150],
-  [1010, 158],
+  [250, 236],
+  [1330, 240],
 ];
 
 const FIREFLIES = [
@@ -22,7 +19,7 @@ const FIREFLIES = [
   [1530, 430],
   [330, 846],
   [1290, 850],
-  [790, 130],
+  [470, 214],
 ];
 
 export function Night() {

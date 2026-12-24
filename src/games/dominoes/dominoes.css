@@ -1,0 +1,438 @@
+/*
+ * Dominoes. Everything on the TV sits in .dm-table, which is a size container:
+ * the line works out how big a tile can be from the room there is.
+ */
+
+/* ------------------------------------------------------------------ */
+/* The table                                                           */
+/* ------------------------------------------------------------------ */
+
+.dm-table {
+  --felt: color-mix(in srgb, var(--game) 45%, #1c50e0);
+}
+.dm-felt {
+  inset: 2.1rem 1.2rem 2.6rem;
+  border-radius: 9rem;
+}
+
+/* The line. One em is half a tile. */
+.dm-chain {
+  --most: 4.7rem;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  font-size: min(var(--most), 88cqw / var(--w), (100cqh - 12.6rem) / var(--h));
+  transition: font-size 0.6s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.dm-laid {
+  transition: transform 0.6s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.dm-tile {
+  position: absolute;
+  display: block;
+  line-height: 0;
+  transform: translate(-50%, -50%);
+}
+.dm-bone {
+  filter: drop-shadow(0 0.07em 0 #0a071c);
+}
+@keyframes dm-play {
+  0% { transform: translate(-50%, -50%) translate(var(--fx), var(--fy)) rotate(40deg) scale(0.7); }
+  75% { transform: translate(-50%, -50%) scale(1.16); }
+  100% { transform: translate(-50%, -50%); }
+}
+.dm-tile[data-fresh] {
+  z-index: 4;
+  animation: dm-play 0.55s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+
+/* The two open ends. */
+@keyframes dm-open {
+  0%, 100% { box-shadow: 0 0 0.25em 0.02em var(--lit); }
+  50% { box-shadow: 0 0 0.7em 0.14em var(--lit); }
+}
+.dm-slot {
+  --lit: var(--game);
+  position: absolute;
+  display: grid;
+  width: 1em;
+  height: 1em;
+  place-items: center;
+  border: 0.06em dashed var(--lit);
+  border-radius: 0.22em;
+  background: color-mix(in srgb, var(--lit) 22%, #0a1040);
+  color: #fff;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-weight: 800;
+  line-height: 1;
+}
+.dm-chain .dm-slot {
+  transform: translate(-50%, -50%);
+  animation: dm-open 1.8s ease-in-out infinite;
+  transition: left 0.4s, top 0.4s;
+}
+.dm-slot::first-line {
+  font-size: 0.72em;
+}
+.dm-chain[data-done] .dm-slot {
+  opacity: 0;
+}
+.dm-chain[data-stuck] .dm-slot {
+  --lit: var(--color-coral);
+  opacity: 1;
+}
+
+/* "All fives": what the last tile paid flashes up at the end that made it, and stays there, small. */
+@keyframes dm-paid {
+  0% { opacity: 0; scale: 0.5; }
+  25% { opacity: 1; scale: 3.4; }
+  70% { opacity: 1; scale: 3; }
+  100% { opacity: 1; scale: 1; }
+}
+.dm-paid {
+  position: absolute;
+  z-index: 6;
+  translate: -50% -50%;
+  animation: dm-paid 1.7s 0.45s cubic-bezier(0.3, 0.8, 0.3, 1) both;
+}
+.dm-paid b {
+  display: block;
+  padding: 0 0.35em;
+  border: 0.07em solid #22143f;
+  border-radius: 0.4em;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 0.5em;
+  font-weight: 800;
+  line-height: 1.25;
+  rotate: -5deg;
+}
+
+/* ------------------------------------------------------------------ */
+/* Everybody round it                                                  */
+/* ------------------------------------------------------------------ */
+
+.dm-seat {
+  position: absolute;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.dm-seat[data-top] {
+  top: 0;
+  bottom: auto;
+  align-items: flex-end;
+}
+/* The plate keeps its place at the edge, and the tiles reach towards the middle. */
+.dm-seat[data-side="left"] {
+  left: 3.5rem;
+  flex-direction: row-reverse;
+}
+.dm-seat[data-side="right"] {
+  right: 3.5rem;
+}
+.dm-seat[data-side="middle"] {
+  left: 50%;
+  transform: translateX(-50%);
+}
+/* Tiles stand beside the plate with their backs to the room. */
+.dm-rack {
+  --t: min(1.7rem, 8rem / var(--n));
+  position: relative;
+  display: flex;
+  margin-block: 0.4rem;
+  font-size: 1.7rem;
+  line-height: 0;
+}
+.dm-seat[data-side="middle"] .dm-rack {
+  position: absolute;
+  left: calc(100% + 0.5rem);
+}
+.dm-rack > span {
+  width: var(--t);
+}
+.dm-rack > span:nth-last-child(2) {
+  width: 1.7rem;
+}
+.dm-count {
+  position: absolute;
+  right: -0.7em;
+  bottom: -0.35em;
+  z-index: 1;
+  min-width: 1.35em;
+  padding: 0 0.3em;
+  border: 0.16rem solid #22143f;
+  border-radius: 999px;
+  background: var(--color-paper);
+  color: #22143f;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+}
+/* Can't play: two knocks on the table. */
+@keyframes dm-knock {
+  0%, 30%, 60%, 100% { transform: none; }
+  15%, 45% { transform: translateY(0.7rem); }
+}
+.dm-seat[data-knock] .tt-plate {
+  animation: dm-knock 0.7s 0.15s ease-in-out both;
+}
+.dm-rack[data-last] .dm-count {
+  background: var(--color-coral);
+  color: #fff;
+}
+@keyframes dm-deal {
+  0% { opacity: 0; transform: translate(var(--fx), var(--fy)) rotate(70deg); }
+  30% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+.dm-rack > span[data-fresh] {
+  animation: dm-deal 0.5s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  animation-delay: calc(var(--i) * 90ms);
+}
+
+/* ------------------------------------------------------------------ */
+/* The boneyard                                                        */
+/* ------------------------------------------------------------------ */
+
+.dm-yard {
+  position: absolute;
+  top: 5rem;
+  left: var(--x);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -50%);
+  transition: top 0.6s, left 0.6s;
+}
+.dm-yard[data-mixing] {
+  top: 50%;
+  left: 50%;
+  gap: 3.2rem;
+}
+.dm-heap {
+  position: relative;
+  display: block;
+  width: 8rem;
+  height: 2.4rem;
+  font-size: 1.35rem;
+  line-height: 0;
+  transition: width 0.6s, height 0.6s, font-size 0.6s;
+}
+.dm-heap .dm-count {
+  right: auto;
+  bottom: -1.1rem;
+  left: 50%;
+  translate: -50%;
+}
+.dm-yard[data-out] .dm-heap {
+  opacity: 0.45;
+}
+.dm-yard[data-mixing] .dm-heap {
+  width: 25rem;
+  height: 9rem;
+  font-size: 3rem;
+}
+.dm-heap > span {
+  position: absolute;
+  translate: -50% -50%;
+}
+@keyframes dm-mix {
+  0% { transform: rotate(0deg) translate(0.55em) rotate(0deg); }
+  100% { transform: rotate(360deg) translate(0.55em) rotate(-360deg); }
+}
+.dm-yard[data-mixing] .dm-heap > span {
+  animation: dm-mix 0.8s calc(var(--i) * -110ms) linear infinite;
+}
+@keyframes dm-go {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+/* Those that have been dealt are gone from the heap. */
+.dm-yard[data-mixing] .dm-heap > span[data-dealt] {
+  animation: dm-mix 0.8s calc(var(--i) * -110ms) linear infinite, dm-go 0.2s calc(0.5s + (21 - var(--i)) * 60ms) both;
+}
+.dm-none {
+  color: var(--color-mute);
+  font-size: 1.3rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dm-heap + .dm-none {
+  margin-top: 0.9rem;
+}
+.dm-first {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 2.4rem;
+  font-weight: 800;
+}
+
+/* ------------------------------------------------------------------ */
+/* The end of a hand                                                   */
+/* ------------------------------------------------------------------ */
+
+/* The last tile has to land first. */
+.dm-end .ts-moment {
+  animation-delay: 0.9s;
+}
+.dm-end .ts-moment-title {
+  animation-delay: 1s;
+}
+.dm-leftovers {
+  --t: min(1.7rem, 22rem / var(--n));
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+  font-size: var(--t);
+  line-height: 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* The phone                                                           */
+/* ------------------------------------------------------------------ */
+
+.dm-ends {
+  display: flex;
+  height: 2em;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15em;
+  font-size: 2.9rem;
+  line-height: 0;
+}
+.dm-ends[data-small] {
+  font-size: 2rem;
+}
+p.dm-ends {
+  height: 5.8rem;
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+.dm-ends .dm-slot {
+  position: static;
+}
+.dm-slot-lit {
+  --lit: var(--color-gold);
+}
+/* The rest of the line, left out. */
+.dm-more {
+  flex: 1;
+  border-top: 0.28rem dotted var(--color-mute);
+  margin-inline: 0.4rem;
+  opacity: 0.6;
+}
+
+.dm-others {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.dm-others li {
+  display: flex;
+  min-width: 0;
+  max-width: 11rem;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.5rem 0.3rem 0.3rem;
+  border: 2px solid transparent;
+  border-radius: 0.9rem;
+  background: #ffffff0f;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.dm-others li[data-turn] {
+  border-color: var(--color-gold);
+}
+.dm-others li > div {
+  min-width: 0;
+}
+.dm-others p {
+  overflow: hidden;
+  color: var(--color-mute);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dm-others p:first-child {
+  color: var(--color-paper);
+  font-size: 0.95rem;
+}
+.dm-others li[data-last] p:nth-child(2) {
+  color: var(--color-coral);
+}
+
+.dm-hand {
+  container-type: size;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 9rem;
+  align-items: center;
+  justify-content: center;
+}
+.dm-tiles {
+  --gap: 0.6rem;
+  --tile: min(4.8rem, (100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols), ((100cqh - 0.8rem - (var(--rows) - 1) * var(--gap)) / var(--rows)) / 2);
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1em);
+  gap: var(--gap);
+  font-size: var(--tile);
+  line-height: 0;
+}
+.dm-tiles button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s;
+}
+.dm-tiles button[aria-pressed="true"] {
+  transform: translateY(-0.5rem);
+}
+.dm-tiles[data-many] {
+  --gap: 0.4rem;
+}
+.dm-tiles button[data-fresh] {
+  animation: tb-fresh 0.5s cubic-bezier(0.2, 1.1, 0.4, 1) both;
+}
+.dm-knock {
+  align-self: center;
+  color: var(--color-mute);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.8rem;
+  font-weight: 800;
+  text-align: center;
+}
+/* Buttons and facts take the same room, so that the hand stays where it is. */
+.dm-bar {
+  display: grid;
+  min-height: 4rem;
+  align-items: center;
+}
+.dm-draw {
+  font-size: 1.1rem;
+}
+.dm-on {
+  gap: 0.7rem;
+}
+.dm-on svg {
+  font-size: 1.6rem;
+}
+.dm-on small {
+  display: block;
+  font-size: 1rem;
+}
+.dm-kept {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: 2.2rem;
+  line-height: 0;
+}

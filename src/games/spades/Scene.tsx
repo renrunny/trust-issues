@@ -2,7 +2,7 @@
 
 /** The TV: the table with the thirteen tricks being shared out and then played, and a board for each side above it. */
 
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { CardBack, SuitSign } from "@/components/cards/CardFace";
 import { Line } from "@/games/_shared/news";
 import { TrickPile, type TableSeat } from "@/games/_shared/Table";
@@ -79,7 +79,7 @@ function Share({ view, table }: { view: View; table: TableView }) {
           const claims = [i < a, i >= TRICKS - b];
           const both = claims[0] && claims[1];
           return (
-            <span key={i} style={{ "--i": i, "--at": i - (TRICKS - 1) / 2, ...inSide(claims[1] ? 1 : 0) } as CSSProperties} data-claimed={both ? "both" : claims[0] || claims[1] ? "" : undefined}>
+            <span key={i} style={{ "--i": i, "--from": claims[0] ? i : TRICKS - 1 - i, "--at": i - (TRICKS - 1) / 2, ...inSide(claims[1] ? 1 : 0) } as CSSProperties} data-claimed={both ? "both" : claims[0] || claims[1] ? "" : undefined}>
               {claims[0] || claims[1] ? <SuitSign suit="S" fill="#fff" /> : <CardBack />}
             </span>
           );
@@ -119,7 +119,9 @@ function Lead({ view, table }: { view: View; table: TableView }) {
 
 function Middle({ view, table }: { view: View; table: TableView }) {
   if (view.trick.length) {
-    return <TrickPile plays={view.trick} order={view.seats.map((s) => s.id)} winner={view.winning?.seat} sweep={view.phase === "trick"} size="7.2rem" />;
+    // Without motion a trick would be gone the moment it is complete, so there it simply stays until the next one.
+    const sweep = view.phase === "trick" && !table.calm;
+    return <TrickPile plays={view.trick} order={view.seats.map((s) => s.id)} winner={view.winning?.seat} sweep={sweep} size="7.2rem" />;
   }
   return view.phase === "play" || view.phase === "last" ? <Lead view={view} table={table} /> : <Share view={view} table={table} />;
 }
@@ -149,7 +151,18 @@ function about(view: View, seat: SeatLine, table: TableView): Partial<TableSeat>
       mood: gone ? "sad" : seat.nil === "made" ? "win" : seat.turn ? undefined : "sly",
     };
   }
-  return { ...base, sub: `bid ${seat.bid}, has ${seat.won}`, mood: seat.turn ? undefined : side.state === "made" ? "happy" : side.state === "lost" ? "sad" : undefined };
+  const took = view.phase === "trick" && view.winning?.seat === seat.id;
+  return { ...base, sub: `bid ${seat.bid}, has ${seat.won}`, mood: seat.turn ? undefined : took ? "win" : side.state === "made" ? "happy" : side.state === "lost" ? "sad" : undefined };
+}
+
+/** Lets everybody look at the last card first. */
+function Later({ children }: { children: ReactNode }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setOn(true), 1000);
+    return () => clearTimeout(timer);
+  }, []);
+  return on && <div className="sp-gasp">{children}</div>;
 }
 
 /** A nil is the one thing worth stopping the table for. */
@@ -160,7 +173,7 @@ function NilMoment({ view, table }: { view: View; table: TableView }) {
   const who = made ? view.seats.filter((s) => s.nil === "made").map((s) => s.id) : [view.highlight!.who];
   const names = listNames(who.map((id) => table.who(id).name));
   return (
-    <div className="sp-gasp">
+    <Later>
       <Moment
         table={table}
         who={who[0]}
@@ -170,7 +183,7 @@ function NilMoment({ view, table }: { view: View; table: TableView }) {
         title={made ? "Not a single trick!" : "So much for nil!"}
         sub={made ? `${names} kept the nil. ${who.length > 1 ? "100 points each" : "100 points"}.` : `One trick was enough. It costs ${names} 100 points.`}
       />
-    </div>
+    </Later>
   );
 }
 

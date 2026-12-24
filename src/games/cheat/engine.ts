@@ -27,11 +27,13 @@ export interface Put {
   cards: Card[];
 }
 
-/** What somebody got up to in one hand. Kept secret until the hand is over. */
+/** What somebody got up to in one hand. */
 export interface Deeds {
-  /** Times they put down something other than what they said. */
+  /** Times they put down something other than what they said. Secret until the hand is over; everybody saw the rest happen. */
   lies: number;
-  /** Times they were caught at it. */
+  /** Times somebody had their cards turned over. */
+  doubted: number;
+  /** Times that caught them lying. */
   caught: number;
   /** Times they called. */
   calls: number;
@@ -177,7 +179,7 @@ function deal(s: State, table: Table): State {
   const piles = dealAll(shuffled(pack({ packs: s.packs }), table.rng), round.length);
   s.holding = Object.fromEntries(round.map((id, i) => [id, piles[i]]));
   s.fresh = each(s.order, () => []);
-  s.deeds = each(s.order, () => ({ lies: 0, caught: 0, calls: 0, right: 0 }));
+  s.deeds = each(s.order, () => ({ lies: 0, doubted: 0, caught: 0, calls: 0, right: 0 }));
   s.pile = [];
   s.ending = null;
   const which = s.hands > 1 ? `Hand ${s.hand} of ${s.hands}. ` : "";
@@ -259,6 +261,7 @@ export function call(s: State, me: PlayerId, table: Table): State {
   const put = s.pile.at(-1)!;
   s.caller = me;
   s.deeds[me].calls++;
+  s.deeds[put.who].doubted++;
   if (!isHonest(put)) {
     s.deeds[me].right++;
     s.deeds[put.who].caught++;

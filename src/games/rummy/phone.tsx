@@ -193,6 +193,17 @@ function mainAction(mine: Mine, picked: readonly Card[]): { text: string; move?:
   return { text: `Throw away the ${cardName(card)}${mine.hand.length === 1 ? " and go out" : ""}`, move: { type: "discard", card } };
 }
 
+/** In the place of offers: why there are none, and what lies on the table if there is room for both. */
+function Instead({ view, table, picked, full }: { view: View; table: TableView; picked: readonly Card[]; full: boolean }) {
+  const note = picked.length ? `Nothing goes with the ${cardName(picked[0])} yet.` : view.melds.length ? null : "Nothing to lay down yet. Keep cards that go together.";
+  return (
+    <>
+      {note && <Note>{note}</Note>}
+      {!(note && full) && <OnTheTable view={view} table={table} room={7} />}
+    </>
+  );
+}
+
 /** The line at the top. */
 function laying(mine: Mine, can: boolean): { title: string; sub?: string } {
   if (mine.canGoOut) return { title: "You can go out!", sub: mine.double ? "All in one go counts double" : "Get rid of every card" };
@@ -233,12 +244,7 @@ function Lay(props: Props & { mine: Mine; ranked: boolean; sort: (ranked: boolea
             <span>{o.text}</span>
           </button>
         ))}
-        {!offers.length && !ready && (
-          <>
-            {picked.length > 0 ? <Note>Nothing goes with the {cardName(picked[0])} yet.</Note> : !view.melds.length && <Note>Nothing to lay down yet. Keep cards that go together.</Note>}
-            <OnTheTable view={view} table={table} room={mine.hand.length > 8 ? 4 : 8} />
-          </>
-        )}
+        {!offers.length && !ready && <Instead view={view} table={table} picked={picked} full={mine.hand.length > 8} />}
       </div>
       <Holding {...props} why={why} picked={picked} playable={mine.hand} onTap={tap}>
         {mine.drawn && `You ${mine.locked ? "took" : "drew"} the ${cardName(mine.drawn)}`}

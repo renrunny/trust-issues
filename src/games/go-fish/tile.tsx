@@ -9,22 +9,22 @@ export default function Tile() {
   return (
     <div className="relative size-full overflow-hidden" style={{ containerType: "inline-size", background: "radial-gradient(70% 80% at 74% 30%, #c9f4ff, #4cc9f0 90%)" }}>
       <svg viewBox="0 0 400 300" aria-hidden className="absolute inset-0 size-full">
-        <path d="M-6 232q25-12 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0v80H-6Z" fill="#1c7fbd" {...line} />
-        <path d="M-6 268q25-10 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0v50H-6Z" fill="#155f97" />
+        <path d="M-20 232q25-12 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0v80H-20Z" fill="#1c7fbd" {...line} />
+        <path d="M-20 268q25-10 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0 50 0v50H-20Z" fill="#155f97" />
         <path d="M-10 236H186q8 0 8 9v13q0 8-8 8H-10Z" fill="#d39a5a" {...line} />
         <path d="M30 238V265M78 238V265M126 238V265" stroke="#a96f36" strokeWidth="4" />
         <path d="M146 268V310M166 268V310M40 268V310M60 268V310" {...line} />
-        <path d="M148.5 269H163.500V310H148.500ZM42.5 269H57.500V310H42.500Z" fill="#a96f36" />
+        <path d="M148.5 269H163.5V310H148.5ZM42.5 269H57.5V310H42.5Z" fill="#a96f36" />
       </svg>
-      <div className="absolute" style={{ left: "-8%", top: "-12.7%", fontSize: "57.500cqw" }}>
+      <div className="absolute" style={{ left: "-5.3%", top: "-8.7%", fontSize: "55cqw" }}>
         <Character still index={17} mood="point" />
       </div>
       <svg viewBox="0 0 400 300" aria-hidden className="absolute inset-0 size-full">
-        <path d="M150 158Q262 92 326 24" fill="none" stroke={INK} strokeWidth="15" strokeLinecap="round" />
-        <path d="M150 158Q262 92 326 24" fill="none" stroke="#e0a458" strokeWidth="6" strokeLinecap="round" />
+        <path d="M148 163Q262 92 326 24" fill="none" stroke={INK} strokeWidth="15" strokeLinecap="round" />
+        <path d="M148 163Q262 92 326 24" fill="none" stroke="#e0a458" strokeWidth="6" strokeLinecap="round" />
         <path d="M326 24Q332 58 322 92" fill="none" stroke={INK} strokeWidth="4" />
-        <g transform="scale(1.15)">
-          <Glove x={171} y={106} turn={52} />
+        <g transform="scale(1.1)">
+          <Glove x={175} y={119} turn={52} />
         </g>
         {/* The tail and the fins are behind the card. */}
         <g transform="translate(316 156) rotate(8)" fill="#ff9d3c" {...line}>

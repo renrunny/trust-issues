@@ -257,9 +257,14 @@
 .sp-fan > span + span {
   margin-left: -1.45rem;
 }
+/* Claimed one after the other, from that side's end. */
+@keyframes sp-claim {
+  40% { transform: translateY(calc(var(--dip) - 1.4rem)) rotate(calc(var(--at) * 3deg)); }
+}
 .sp-fan > span[data-claimed] {
   border: 0.18rem solid #22143f;
   background: var(--side);
+  animation: sp-claim 0.36s calc(var(--from) * 55ms) ease-in-out;
 }
 .sp-fan > span[data-claimed="both"] {
   background: linear-gradient(105deg, #ff5470 46%, #22143f 46% 54%, #4aa8ff 54%);
@@ -276,7 +281,7 @@
   gap: 0.6rem;
   text-align: center;
 }
-.sp-claims b {
+.sp-claims > b {
   font-family: var(--ff-display), ui-sans-serif, sans-serif;
   font-size: 4rem;
   font-weight: 800;
@@ -330,7 +335,6 @@
   stroke-width: 4;
 }
 
-/* The trick is looked at first, then comes the gasp. */
 .sp-gasp {
   display: contents;
 }
@@ -339,11 +343,9 @@
   top: -5.1rem;
   padding-top: 5.1rem;
   background: radial-gradient(64% 55% at 50% 57%, #0c0a1df5 42%, #0c0a1d00);
-  animation-delay: 1s;
 }
 .sp-gasp .ts-moment-title {
   font-size: 4.6rem;
-  animation-delay: 1.1s;
 }
 
 /* ------------------------------------------------------------------ */
@@ -540,7 +542,10 @@
   gap: 0.5rem;
 }
 .sp-tight .tb-hand {
-  --cw: 4.75rem;
+  --cw: 4.55rem;
+}
+.tp:has(.sp-tight) .btn-lg {
+  min-height: 3.7rem;
 }
 .sp-tight .tp-trick {
   font-size: 3.5rem;
@@ -551,7 +556,10 @@
 .sp-tight .tp-empty {
   min-height: 4.2rem;
 }
-.sp-goal ~ .tp-empty {
+.tp-body:is(.sp-tight, :has(.sp-goal)) .tp-turn p {
+  text-wrap: balance;
+}
+.tp-body:has(.sp-goal) .tp-empty {
   padding-inline: 1rem;
   text-wrap: balance;
 }
@@ -591,15 +599,17 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.15rem;
+  gap: 0.2rem;
+}
+.sp-goal .tp-why {
   font-size: 1.05rem;
-  font-weight: 700;
-  line-height: 1.25;
-  text-align: center;
-  text-wrap: balance;
+  line-height: 1.3;
+}
+.sp-goal .tp-why:not([data-on]) {
+  color: var(--color-paper);
 }
 .sp-goal .sp-tally {
-  font-size: 0.95rem;
+  font-size: min(0.95rem, 20.5rem / (var(--n) * 1.2));
 }
 .sp-added {
   display: flex;

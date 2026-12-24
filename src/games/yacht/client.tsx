@@ -24,7 +24,7 @@ export default defineClient<View, Move>({
     const yachts = showing?.filter((s) => s.yacht) ?? [];
     const winners = table.over && view.seats.length > 1 ? view.seats.filter((s) => s.place === 1) : [];
     return (
-      <div className="yt-tv">
+      <div className="yt-tv" data-show={showing ? "" : undefined}>
         <Stage
           table={table}
           news={view.news}

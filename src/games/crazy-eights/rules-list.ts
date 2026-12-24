@@ -25,11 +25,11 @@ export const HOUSE_RULES: readonly HouseRule[] = [
   { id: "fives", rank: "5", name: "Fives point a finger", text: "Whoever plays a five chooses somebody, and that player draws a card." },
   { id: "sixes", rank: "6", name: "Sixes are a present", text: "Whoever plays a six gives a card from their hand to the player on their left." },
   { id: "sevens", rank: "7", name: "Sevens swap hands", text: "Whoever plays a seven may swap hands with anybody." },
-  { id: "nines", rank: "9", name: "Nines are strict", text: "Only the same suit goes on a nine, or an eight. Another nine won't do." },
+  { id: "nines", rank: "9", name: "Nines are strict", text: "On a nine you have to follow suit or play an eight, and another nine won't do." },
   { id: "tens", rank: "T", name: "Tens move along", text: "After a ten, everybody passes a card to the next player, all at the same time." },
   { id: "jacks", rank: "J", name: "Jacks make friends", text: "A red jack goes on any red card, and a black jack on any black one." },
   { id: "queens", rank: "Q", name: "Queens skip", text: "A queen skips the next player." },
-  { id: "kings", rank: "K", name: "Kings tidy up", text: "After a king, whoever holds the most cards puts one under the pile. In a tie, nobody does." },
+  { id: "kings", rank: "K", name: "Kings tidy up", text: "After a king, whoever holds the most cards puts one under the pile, unless it's a tie." },
   { id: "aces", rank: "A", name: "Aces turn the table", text: "An ace makes the game go the other way round." },
 ];
 

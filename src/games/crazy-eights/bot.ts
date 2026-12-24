@@ -34,10 +34,14 @@ const FUN: Record<RuleId, number> = {
   nines: 1,
 };
 
-export function chooseMove(view: View, me: PlayerId, rng: Rng): Move | null {
+/**
+ * `standsIn`: it plays for a person whose phone is asleep. Then it never forgets "Last card!", or they
+ * would come back to a penalty for something that they didn't do.
+ */
+export function chooseMove(view: View, me: PlayerId, rng: Rng, standsIn = false): Move | null {
   const prey = view.mine?.catch;
   if (prey && view.phase === "turn" && view.turn === me && rng() < NOTICES) return { type: "catch", target: prey };
-  return decide(view, me, rng, FORGETS);
+  return decide(view, me, rng, standsIn ? 0 : FORGETS);
 }
 
 /** What the game is waiting for from them, and nothing besides. Null if it isn't waiting for them. */

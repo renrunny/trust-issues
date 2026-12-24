@@ -8,7 +8,7 @@ import type { SeatView, TableView } from "@/hub/contract";
 import { CrownMark } from "./art";
 import type { PlayerInfo, View } from "./view";
 
-const LAST = { first: "first there", waiting: "one turn left", done: "finished" } as const;
+const LAST = { first: "first there", waiting: "to play", done: "done" } as const;
 
 export function Race({ view, table }: { view: View; table: TableView }) {
   const scores = Object.values(view.players).map((p) => p.score);

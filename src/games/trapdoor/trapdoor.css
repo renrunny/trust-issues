@@ -29,6 +29,7 @@
   inset: 0 -2rem -0.4rem;
   /* To the edges of the screen, and a little below for the frame underneath. */
   clip-path: inset(0 0 -4rem);
+  overflow-x: clip;
 }
 .trap-stage[data-crowd] {
   --bw: 10.8rem;
@@ -409,34 +410,38 @@
   /* How far somebody falls to be out of sight, and to be caught halfway. */
   --deep: 38rem;
   --half: 9rem;
-  /* The lights go down in the whole house. */
-  clip-path: inset(-6rem 0 -4rem);
+  /* Down to the very edge of the screen, where whoever falls is gone. */
+  bottom: -0.75rem;
+  overflow: clip;
+  /* The lights go down in the whole house, the hub's bar above us included. */
+  clip-path: inset(-6rem 0 0);
+  box-shadow: 0 -6rem #0a0618b3;
   animation: fade 0.35s ease-out both;
 }
 .trap-walk::before {
   content: "";
   position: absolute;
-  inset: -6rem 0 auto;
-  height: 14rem;
-  background: linear-gradient(#0a0618b3 60%, #0a061800);
+  inset: 0 0 auto;
+  height: 8rem;
+  background: linear-gradient(#0a0618b3 30%, #0a061800);
 }
 .trap-walk .trap-wall {
   background: radial-gradient(34rem 26rem at var(--at) 55%, #3b2272, #160e36 70%, #0b0720);
 }
 .trap-under {
   position: absolute;
-  inset: auto 0 -4rem;
-  height: calc(var(--edge) + 2.6rem);
+  inset: auto 0 0;
+  height: calc(var(--edge) - 1.4rem);
   background:
     repeating-linear-gradient(#0000 0 1.7rem, #0e0928 1.7rem 1.9rem),
     linear-gradient(#251850, #120b2c);
 }
 .trap-shaft {
   position: absolute;
-  bottom: -4rem;
+  bottom: 0;
   left: calc(var(--at) - var(--bw) / 2);
   width: var(--bw);
-  height: calc(var(--edge) + 4rem);
+  height: var(--edge);
   border: solid #22143f;
   border-width: 0 0.4rem;
   background: linear-gradient(#1b1138, #05030d 70%);
@@ -455,7 +460,7 @@
   background: radial-gradient(circle at 60% 40%, #05030d 0 0.2rem, #ffe9a8 0.24rem);
 }
 .trap-eyes {
-  bottom: 5.6rem;
+  bottom: 2rem;
   left: 21%;
   animation: trap-blink 2.7s linear infinite;
 }

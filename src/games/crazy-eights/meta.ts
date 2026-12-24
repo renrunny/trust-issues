@@ -14,7 +14,7 @@ const meta: GameMeta = {
       type: "choice",
       key: "house",
       label: "House rules",
-      hint: "Whoever wins a hand adds a rule to the game.",
+      hint: "They grow: whoever wins a hand adds a rule to the game.",
       choices: [
         { value: "grow", label: "They grow" },
         { value: "classic", label: "The usual ones" },

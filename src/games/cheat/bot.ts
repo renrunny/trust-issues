@@ -60,6 +60,8 @@ export function chooseCards(view: View, rng: Rng): Card[] {
  */
 const OTHERS_LIE_WITH = [0, 0.65, 0.2, 0.1, 0.15];
 const OTHERS_SLIP = 0.15;
+/** How slowly a reputation is made: higher takes more cards turned over. */
+const KNOWN_FOR = 2;
 /** How much cards of one rank stick together, because piles change hands whole. Lower is stickier. */
 const STICKY = 3;
 
@@ -92,10 +94,14 @@ export function doubt(view: View): number {
   const held = view.seats[who].cards + count;
   const unseen = 52 * view.packs - me.cards.length - me.inPile.length;
   const share = Math.min(0.95, held / unseen);
-  const truth = exactly(count, elsewhere, share);
-  const slipped = count > 1 ? exactly(count - 1, elsewhere, share) * OTHERS_SLIP : 0;
-  const lie = exactly(0, elsewhere, share) * (OTHERS_LIE_WITH[count] ?? 0.02) + slipped;
-  return lie / (truth + lie);
+  const had = (n: number) => exactly(n, elsewhere, share);
+  const truth = had(count);
+  const slipped = count > 1 ? had(count - 1) * OTHERS_SLIP : 0;
+  const lie = had(0) * (OTHERS_LIE_WITH[count] ?? 0.02) + slipped;
+  // Everybody remembers who was caught, and who was telling the truth all along.
+  const { doubted, caught } = view.seats[who];
+  const name = (KNOWN_FOR + caught) / (KNOWN_FOR + doubted - caught);
+  return (lie * name) / (truth + lie * name);
 }
 
 /**

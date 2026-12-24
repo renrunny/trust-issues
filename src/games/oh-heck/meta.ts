@@ -7,7 +7,7 @@ const meta: GameMeta = {
   tagline: "Say exactly how many tricks you'll win. Then do it.",
   kind: "cards",
   players: { min: 1, max: 7, best: 4, fillTo: 4 },
-  minutes: 15,
+  minutes: 14,
   ages: 9,
   options: [
     {

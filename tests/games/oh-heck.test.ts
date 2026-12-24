@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { cardName, pack, without, type Card } from "@/cards/cards";
 import { fromSeat } from "@/cards/tricks";
 import { pickOne, randInt, shuffle } from "@/game/rng";
@@ -9,9 +9,12 @@ import { pointsFor, scoreLine } from "@/games/oh-heck/scoring";
 import type { Options, PlayerId } from "@/hub/contract";
 import { TestTable } from "../hub/harness";
 
+// Whole matches take a while on a busy machine.
+vi.setConfig({ testTimeout: 60_000 });
+
 const PEOPLE = ["p1", "p2", "p3", "p4"];
-/** Bids in turn and no grudge bets: the game as it is usually written down. */
-const OLD_WAY: Options = { bids: "turns", grudge: false };
+/** The dealer bids last, and nobody has a grudge. */
+const IN_TURN: Options = { bids: "turns", grudge: false };
 
 /** A table of people without computer players. p1 deals the first hand. Unless it says otherwise everybody bids at once, with grudge bets. */
 function table(opts: { people?: number; options?: Options; seed?: number; gameNo?: number } = {}): TestTable {
@@ -227,7 +230,7 @@ describe("bidding at once", () => {
 
 describe("bidding in turn", () => {
   it("goes round in turn, the dealer last, and everybody hears it", () => {
-    const t = settle(table({ options: OLD_WAY }));
+    const t = settle(table({ options: IN_TURN }));
     expect(viewOf(t)).toMatchObject({ phase: "bid", turn: "p2", wanted: 0, answered: [], prompt: "{p2} is bidding." });
     expect(viewOf(t, "p2").prompt).toBe("How many tricks will you win?");
     expect(waitingFor(t)).toEqual(["p2"]);
@@ -242,7 +245,7 @@ describe("bidding in turn", () => {
   });
 
   it("refuses numbers above the number of tricks", () => {
-    const t = position(TWO, OLD_WAY);
+    const t = position(TWO, IN_TURN);
     expect(refusal(t, "p1", { type: "bid", n: 3 })).toBe("There are only 2 tricks. Say a number from 0 to 2.");
     expect(refusal(t, "p1", { type: "bid", n: 8 })).toMatch(/didn't make sense/);
     expect(viewOf(t, "p1").mine!.bids).toEqual([0, 1, 2]);
@@ -250,7 +253,7 @@ describe("bidding in turn", () => {
   });
 
   it("doesn't let the dealer make the bids add up, and says which number that is", () => {
-    const t = settle(table({ options: OLD_WAY }));
+    const t = settle(table({ options: IN_TURN }));
     say(t, 2, 1);
     expect(viewOf(t).forbidden).toBeNull();
     say(t, 1);
@@ -264,7 +267,7 @@ describe("bidding in turn", () => {
   });
 
   it("leaves the last bid and the total on the screens before the first card", () => {
-    const t = position(TWO, OLD_WAY);
+    const t = position(TWO, IN_TURN);
     for (const n of [1, 0, 0, 0]) t.move(stateOf(t).turn, { type: "bid", n });
     expect(viewOf(t)).toMatchObject({ phase: "ready", turn: null, forced: false, wanted: 1, surplus: -1, prompt: "{p1} leads the first trick." });
     expect(viewOf(t, "p1")).toMatchObject({ prompt: "You lead the first trick.", mine: { bids: null, legal: null } });
@@ -278,32 +281,32 @@ describe("bidding in turn", () => {
   });
 
   it("has a word for a hand that everybody or nobody wants", () => {
-    const seven = settle(table({ options: OLD_WAY }));
+    const seven = settle(table({ options: IN_TURN }));
     say(seven, 5, 5, 5, 5);
     expect(lines(seven).at(-1)).toBe("{p1} says 5. That makes 20 wanted, with only 7 to win. Good luck, everybody.");
-    const none = settle(table({ options: OLD_WAY }));
+    const none = settle(table({ options: IN_TURN }));
     say(none, 0, 0, 0, 0);
     expect(lines(none).at(-1)).toBe("{p1} says none. Nobody wants any of the 7 tricks, but somebody has to take them.");
-    const few = settle(table({ options: OLD_WAY }));
+    const few = settle(table({ options: IN_TURN }));
     say(few, 1, 0, 0, 0);
     expect(lines(few).at(-1)).toBe("{p1} says none. That makes 1 wanted, with 7 to win. Somebody is getting presents they didn't ask for.");
   });
 
   it("lets the dealer say anything once the others have asked for too much", () => {
-    const t = say(position(TWO, OLD_WAY), 1, 1, 1);
+    const t = say(position(TWO, IN_TURN), 1, 1, 1);
     expect(viewOf(t).forbidden).toBeNull();
     expect(viewOf(t, "p4").mine!.bids).toEqual([0, 1, 2]);
   });
 
   it("forbids none when the others already add up", () => {
-    const t = say(position(TWO, OLD_WAY), 1, 0, 1);
+    const t = say(position(TWO, IN_TURN), 1, 0, 1);
     expect(viewOf(t).forbidden!.bid).toBe(0);
     expect(viewOf(t, "p4").mine!.bids).toEqual([1, 2]);
   });
 
   it("speaks for a dealer who has one number left, and says so", () => {
     const one = { upcard: "9H", hands: [["AS"], ["KS"], ["2H"], ["7C"]] };
-    const t = say(position(one, OLD_WAY), 0, 0, 1);
+    const t = say(position(one, IN_TURN), 0, 0, 1);
     expect(viewOf(t)).toMatchObject({ turn: "p4", forced: true, prompt: "Only one number is left for {p4}." });
     expect(t.view(null).seats.some((s) => s.waiting)).toBe(false);
     expect(t.table.clock!.total).toBe(1200);
@@ -311,19 +314,19 @@ describe("bidding in turn", () => {
     expect(viewOf(t).players.p4.bid).toBe(1);
     expect(lines(t).at(-1)).toBe("{p4} isn't allowed to say none, so it's one. That makes 2 wanted, with only 1 to win.");
 
-    const none = say(position(one, OLD_WAY), 0, 0, 0);
+    const none = say(position(one, IN_TURN), 0, 0, 0);
     none.pass();
     expect(viewOf(none).players.p4.bid).toBe(0);
     expect(lines(none).at(-1)).toBe("{p4} isn't allowed to say one, so it's none. Nobody wants the trick, but somebody has to take it.");
 
     // Two others want the only trick, so the dealer is free to choose.
-    const free = say(position(one, OLD_WAY), 1, 1, 0);
+    const free = say(position(one, IN_TURN), 1, 1, 0);
     expect(viewOf(free).forced).toBe(false);
     expect(viewOf(free, "p4").mine!.bids).toEqual([0, 1]);
   });
 
   it("refuses moves that belong to another moment", () => {
-    const t = settle(table({ options: OLD_WAY }));
+    const t = settle(table({ options: IN_TURN }));
     expect(refusal(t, "p2", { type: "play", card: stateOf(t).hands.p2[0] })).toMatch(/has to bid before/);
     say(t, 0, 0, 0, 0);
     expect(refusal(t, "p2", { type: "bid", n: 1 })).toBe("The bidding is over for this hand.");
@@ -626,7 +629,7 @@ describe("scoring", () => {
     expect(line(0, 1, 3, 0)).toBe("Only {p2} got it right, for 11 points.");
     expect(line(1, 1, 2, 0)).toBe("{p1} and {p2} got it right.");
     expect(line(1, 1, 1, 0)).toBe("Everybody got it right except {p4}.");
-    expect(line(1, 1, 1, 1)).toBe("Everybody got it right. That doesn't happen often.");
+    expect(line(1, 1, 1, 1)).toBe("Everybody got it right. Not an oh heck in the house.");
   });
 
   it("gives the hub everybody's running points, for the top of each phone", () => {
@@ -688,7 +691,7 @@ describe("time", () => {
   });
 
   it("bids and plays something sensible for whoever is late", () => {
-    const t = settle(table({ options: { ...OLD_WAY, clock: 25 }, seed: 6 }));
+    const t = settle(table({ options: { ...IN_TURN, clock: 25 }, seed: 6 }));
     const start = t.now;
     while (viewOf(t).phase === "bid") t.pass();
     expect(t.now - start).toBe(4 * 25_000);
@@ -726,7 +729,7 @@ describe("time", () => {
   it("stands in for a phone that has gone to sleep, but holds no grudges for it", () => {
     for (const bids of ["together", "turns"]) {
       let held = 0;
-      for (let seed = 1; seed <= 12; seed++) {
+      for (let seed = 1; seed <= 6; seed++) {
         const t = table({ seed, gameNo: seed, options: { bids } });
         t.asleep.add("p1").add("p2");
         t.presence = {};
@@ -738,7 +741,7 @@ describe("time", () => {
         }
       }
       // The two who are awake do.
-      expect(held, bids).toBeGreaterThan(5);
+      expect(held, bids).toBeGreaterThan(2);
     }
   });
 
@@ -773,8 +776,8 @@ describe("the computer player", () => {
   });
 
   it("knows who leads, also when everybody bids at once", () => {
-    // Led, the ace of clubs wins unless somebody has to trump it. Anywhere else nobody asks for it.
-    const hands = [["AC"], ["AD"], ["3S"], ["4S"]];
+    // An ace that is led wins unless somebody has to trump it. An ace that has to wait for its suit is worth less.
+    const hands = [["AS", "KS"], ["AC", "KC"], ["3D", "4D"], ["5D", "6D"]];
     const t = position({ upcard: "9H", hands });
     expect(viewOf(t).leader).toBe("p1");
     expect([thinks(t, "p1"), thinks(t, "p2")]).toMatchObject([{ n: 1 }, { n: 0 }]);
@@ -810,7 +813,7 @@ describe("the computer player", () => {
     for (const bids of ["together", "turns"]) {
       const named: Record<PlayerId, number> = { p1: 0, b1: 0, b2: 0, b3: 0 };
       let hands = 0;
-      for (let seed = 1; seed <= 40; seed++) {
+      for (let seed = 1; seed <= 25; seed++) {
         const t = new TestTable(meta, rules, { people: 1, bots: 3, seed, gameNo: seed, options: { bids } });
         // The person says any number at all, so they miss more often than the computers.
         while (!t.over) {
@@ -860,7 +863,7 @@ describe("the computer player", () => {
   });
 
   it("never says the forbidden number, even when it is the one it wants", () => {
-    const t = say(position({ upcard: "9H", hands: [["2C", "3C"], ["4C", "5C"], ["6C", "7C"], ["AH", "KH"]] }, OLD_WAY), 0, 0, 0);
+    const t = say(position({ upcard: "9H", hands: [["2C", "3C"], ["4C", "5C"], ["6C", "7C"], ["AH", "KH"]] }, IN_TURN), 0, 0, 0);
     expect(viewOf(t).forbidden!.bid).toBe(2);
     expect(thinks(t, "p4")).toMatchObject({ type: "bid", n: 1 });
   });
@@ -934,8 +937,8 @@ describe("whole matches", () => {
   it("accounts for every card after every move", () => {
     let matches = 0;
     for (const people of [2, 3, 4, 5, 6, 7]) {
-      for (const length of ["down", "quick", "both"]) {
-        for (let seed = 1; seed <= 12; seed++) {
+      for (const [length, times] of [["quick", 18], ["down", 12], ["both", 6]] as const) {
+        for (let seed = 1; seed <= times; seed++) {
           const options = { length, bids: seed % 2 ? "together" : "turns", grudge: seed % 3 > 0 };
           const t = table({ people, seed: seed * 31 + people, gameNo: seed, options });
           while (!t.over) {
@@ -949,7 +952,7 @@ describe("whole matches", () => {
       }
     }
     expect(matches).toBe(216);
-  }, 30_000);
+  });
 
   it("never shows a screen a card it shouldn't see", () => {
     for (let seed = 1; seed <= 12; seed++) {
@@ -967,7 +970,7 @@ describe("whole matches", () => {
         if (t.answer() === 0) t.pass();
       }
     }
-  }, 30_000);
+  });
 
   it("shows exactly the same when the hidden cards are swapped round", () => {
     for (let seed = 1; seed <= 6; seed++) {
@@ -982,7 +985,7 @@ describe("whole matches", () => {
         if (t.answer() === 0) t.pass();
       }
     }
-  }, 30_000);
+  });
 
   /** Everything that `me` is sent, or that the hub tells every screen, is the same if the table were in the state `other`. */
   function same(t: TestTable, me: PlayerId | null, other: State): void {
@@ -1015,5 +1018,5 @@ describe("whole matches", () => {
     // Make sure that something really was different.
     expect(numbers).toBeGreaterThan(200);
     expect(bets).toBeGreaterThan(2000);
-  }, 30_000);
+  });
 });

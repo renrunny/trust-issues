@@ -21,6 +21,14 @@ export function bidWords(bid: Spoken): string {
   return some(bid.count, faceName(bid.face), faceName(bid.face, 2));
 }
 
+/** "You hold 2 fours, ones included." `count` of my dice are good for this number, and `ones` of those are wild. */
+export function holdWords(count: number, ones: number, face: number): string {
+  if (count === 0) return `You hold no ${faceName(face, 0)}.`;
+  // "One four, ones included" would send a beginner looking for a four they don't have.
+  if (count === ones) return ones === 1 ? `Your one counts as a ${faceName(face)}.` : `Your ${ones} ones count as ${faceName(face, 2)}.`;
+  return `You hold ${bidWords({ count, face })}${ones ? ", ones included" : ""}.`;
+}
+
 /** "one die", "9 dice" */
 export function diceWords(n: number): string {
   return some(n, "die", "dice");

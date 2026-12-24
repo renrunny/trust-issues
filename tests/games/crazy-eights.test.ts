@@ -22,13 +22,16 @@ vi.setConfig({ testTimeout: 60_000 });
 
 const ALL_RULES = HOUSE_RULES.map((r) => r.id);
 
+/** The same game, but people forget "Last card!" as often as computers do. Somebody who only stands in for them never does. */
+const forgetful: AnyRules = { ...rules, bot: (view: View, me: PlayerId, rng: Rng) => chooseMove(view, me, rng) };
+
 const stateOf = (t: TestTable): State => t.table.state as State;
 const viewOf = (t: TestTable, me: PlayerId | null): View => t.view(me).view as View;
 const mineOf = (t: TestTable, me: PlayerId) => viewOf(t, me).mine!;
 const newest = (t: TestTable): string => stateOf(t).news.at(-1)!.text;
 const waiting = (t: TestTable): PlayerId[] => rules.waiting(stateOf(t));
 const sit = (people: number, opts: { bots?: number; seed?: number; options?: Options; gameNo?: number } = {}): TestTable =>
-  new TestTable(meta, rules as AnyRules, { people, bots: 0, ...opts });
+  new TestTable(meta, forgetful, { people, bots: 0, ...opts });
 
 interface Position {
   /** The top card. */
@@ -452,7 +455,7 @@ describe("rules that grow", () => {
     expect(refused(t, "p1", add(other))).toBe("Choose one of the three rules on offer.");
     expect(refused(t, "p1", DRAW)).toBe("You won the hand. Choose a new rule first.");
     t.move("p1", add(offer[0]));
-    expect(refused(t, "p1", add(offer[1]))).toBe("This hand is over. The next one starts when there is a new rule.");
+    expect(refused(t, "p1", add(offer[1]))).toBe("This hand is over. The next one starts in a moment.");
     t.pass();
     const { turn } = stateOf(t);
     expect(refused(t, turn, add(offer[1]))).toBe("There is nothing to choose now. Play a card, or draw one.");
@@ -498,7 +501,7 @@ describe("rules that grow", () => {
     expect(ALL_RULES).toHaveLength(12);
     for (const { id, name, text, rank } of HOUSE_RULES) {
       expect(name.length, id).toBeLessThanOrEqual(24);
-      expect(text, id).toMatch(/^[A-Z][^—–!]*\.$/);
+      expect(text, id).toMatch(/^[A-Z][^—–!.]*\.$/);
       expect(text.length, id).toBeLessThanOrEqual(100);
       expect(rank).not.toBe("8");
     }
@@ -610,6 +613,20 @@ describe("rules without a choice", () => {
     expect(mineOf(two, "p1").play).toEqual([]);
     jack.move("p1", lay("JH"));
     expect(viewOf(jack, null)).toMatchObject({ turn: "p2", suit: "H" });
+  });
+
+  it("jack: gets a word of explanation when only its colour fits", () => {
+    const after = (card: Card, top: Card, change: Partial<State> = {}) => {
+      const t = position([`${card} 4C 5C`, "3C 4H", "6C 7C"], { rules: ["jacks"], top, change });
+      t.move("p1", lay(card));
+      return newest(t);
+    };
+    expect(after("JH", "9D")).toBe("{p1} plays the jack of hearts. A red jack goes on anything red.");
+    expect(after("JC", "9S")).toBe("{p1} plays the jack of clubs. A black jack goes on anything black.");
+    // The same suit, another jack, and a suit that was named need none.
+    expect(after("JH", "9H")).toBe("{p1} plays the jack of hearts.");
+    expect(after("JH", "JD")).toBe("{p1} plays the jack of hearts.");
+    expect(after("JH", "8D", { suit: "H" })).toBe("{p1} plays the jack of hearts.");
   });
 });
 
@@ -729,7 +746,7 @@ describe("sevens", () => {
   it("swap hands with anybody", () => {
     const t = start();
     t.move("p1", lay("7S"));
-    expect(mineOf(t, "p1")).toMatchObject({ choose: ["p2", "p3"], keep: true, hint: "Swap hands with somebody, or keep yours." });
+    expect(mineOf(t, "p1")).toMatchObject({ choose: ["p2", "p3"], keep: true, hint: "Swap hands with somebody, or keep yours.", why: "Swap hands with somebody first, or keep yours." });
     t.move("p1", choose("p2"));
     expect(stateOf(t).hands).toEqual({ p1: ["3C", "9H"], p2: ["4H", "KD", "QC"], p3: ["6C"] });
     expect(viewOf(t, null)).toMatchObject({
@@ -761,6 +778,13 @@ describe("sevens", () => {
     said.move("p1", lay("7S"));
     said.move("p1", choose("p3", true));
     expect(viewOf(said, null)).toMatchObject({ slip: null, players: [{ cards: 1, said: true }, {}, {}] });
+    expect(stateOf(said).news.at(-1)).toMatchObject({ text: '{p1} swaps hands with {p3}: "Last card!"', sound: "knock" });
+    // Said, and then taking two cards after all: nobody hears it, not even as a sound.
+    const two = start();
+    two.move("p1", lay("7S"));
+    two.move("p1", choose("p2", true));
+    expect(stateOf(two).news.at(-1)).toMatchObject({ text: "{p1} swaps hands with {p2}.", sound: "reveal" });
+    expect(stateOf(two).said).toEqual(["p3"]);
     // Said too early, and then thought better of it: it doesn't count for later.
     const kept = start();
     kept.move("p1", lay("7S"));
@@ -801,6 +825,8 @@ describe("tens", () => {
     expect(viewOf(t, "p1").choice).toMatchObject({ waiting: ["p1", "p3"], ready: ["p2"] });
     expect(JSON.stringify([viewOf(t, "p1"), viewOf(t, null)])).not.toMatch(/3C|three/);
     expect(mineOf(t, "p2")).toMatchObject({ chosen: "3C", hand: ["9H", "3C"], hint: "The three of clubs goes to {p3}. You can change it until everybody is ready." });
+    // They have done their part, so there is nothing to tell them but to wait.
+    expect(refused(t, "p2", lay("9H"))).toBe("Wait a moment. Somebody has to choose something first.");
     t.move("p2", give("9H"));
     t.move("p3", give("7C"), { step });
     t.move("p1", give("KD"), { step });
@@ -1156,6 +1182,15 @@ describe("scoring", () => {
       [0, 2],
     ]);
     expect(v.history).toEqual([{ winner: "p1", points: 91 }]);
+  });
+
+  it("puts everybody's points at the top of their phone, once the hand has been counted", () => {
+    const t = position(["4S", "3S 8C TS", "AC 7C KD QD"], { top: "9S" });
+    const scores = () => t.view(null).seats.map((s) => s.score);
+    t.move("p1", lay("4S"));
+    expect(scores()).toEqual([0, 0, 0]);
+    t.pass();
+    expect(scores()).toEqual([91, 0, 0]);
   });
 
   it("promises a next hand only when there is one", () => {
@@ -1590,6 +1625,24 @@ describe("computer players", () => {
     const forgot = many(t, 2000).filter((m) => m.type === "play" && !m.shout).length;
     expect(forgot).toBeGreaterThan(180);
     expect(forgot).toBeLessThan(320);
+  });
+
+  it("never forget it when they stand in for somebody whose phone is asleep", () => {
+    const forgot = (bots: number) => {
+      const who = bots ? "b1" : "p3";
+      let n = 0;
+      for (let seed = 1; seed <= 100; seed++) {
+        const t = position(["3C 4C 5C", "6C 7C TC", "3S KD"], { top: "9S", bots, seed, change: { turn: who } });
+        t.rules = rules as AnyRules;
+        t.asleep.add("p3");
+        t.now += 20_000;
+        while (stateOf(t).turn === who) t.pass();
+        if (stateOf(t).slip === who) n++;
+      }
+      return n;
+    };
+    expect(forgot(0)).toBe(0);
+    expect(forgot(1)).toBeGreaterThan(3);
   });
 
   it("notice about half of what others forget, on their own turn only", () => {

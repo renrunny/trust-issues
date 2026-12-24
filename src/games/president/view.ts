@@ -1,7 +1,7 @@
 /** What each screen of President sees, put into words so that no screen has to know a rule. */
 
 import { byRank, rankOf, type Card } from "@/cards/cards";
-import { by, placesBy } from "@/games/_shared/play";
+import { by, placesBy, some } from "@/games/_shared/play";
 import type { PlayerId } from "@/hub/contract";
 import * as game from "./engine";
 import type { HandRecord, State } from "./engine";
@@ -145,6 +145,13 @@ function playPrompt(s: State, me: PlayerId | null): string {
   return game.autoMove(s) ? `Nothing you hold beats ${top.name}. You pass.` : `Beat ${top.name}, or pass.`;
 }
 
+function scorePrompt(s: State, me: PlayerId | null): string {
+  const { line, rows } = summaryOf(s)!;
+  const row = rows.find((r) => r.id === me);
+  if (!row) return line;
+  return `You are ${row.title}. ${row.points ? `That is ${some(row.points, "point")}.` : "No points this time."}`;
+}
+
 function promptFor(s: State, me: PlayerId | null): string {
   const mine = s.turn === me;
   switch (s.phase) {
@@ -161,7 +168,7 @@ function promptFor(s: State, me: PlayerId | null): string {
     case "sweep":
       return mine ? "The pile is yours. You lead the next one." : `${by(s.turn)} leads the next pile.`;
     default:
-      return summaryLine(s.sheet.at(-1)!);
+      return scorePrompt(s, me);
   }
 }
 

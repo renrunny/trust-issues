@@ -9,7 +9,7 @@ import { Hand } from "@/games/_shared/Hand";
 import { plain } from "@/games/_shared/news";
 import { PhoneScreen, Rest, Turn, usePicked, useWhy, Why } from "@/games/_shared/Phone";
 import type { PhoneProps } from "@/hub/contract";
-import { Character, cx } from "@/hub/kit";
+import { Avatar, Character, cx } from "@/hub/kit";
 import { Fist, Lives } from "./art";
 import type { Move, MyView, SummaryRow, View, Worth } from "./rules";
 
@@ -77,8 +77,19 @@ function Verdict({ view, table, me, row }: Pick<Props, "view" | "table" | "me"> 
 /** Out of lives, but the others play on. */
 function Watching({ view, table, me }: Pick<Props, "view" | "table" | "me">) {
   return (
-    <Rest title="You are out of lives" sub={plain(view.prompt, table)}>
-      <Character index={me.avatar} mood="sad" className="mt-3 text-[9rem]" />
+    <Rest title="You are out" sub={plain(view.prompt, table)}>
+      <Character index={me.avatar} mood="sad" className="text-[5.4rem]" />
+      <ul className="t31-left" aria-label="Still in">
+        {table.seats
+          .filter((s) => !view.players[s.id].out)
+          .map((s) => (
+            <li key={s.id}>
+              <Avatar index={s.avatar} className="text-[1.3rem]" />
+              {s.name}
+              <Lives left={view.players[s.id].lives} of={view.maxLives} className="ml-auto text-[2.2rem]" />
+            </li>
+          ))}
+      </ul>
     </Rest>
   );
 }

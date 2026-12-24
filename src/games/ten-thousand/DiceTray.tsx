@@ -5,6 +5,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Die } from "@/games/_shared/Die";
 import { fmt } from "@/hub/kit";
+import { Flame } from "./art";
 import type { DieView, View } from "./view";
 
 /** Any number between -1 and 1 that is always the same for the same roll and die. */
@@ -60,6 +61,11 @@ export function Shelf({ view }: { view: View }) {
   const kept = view.groups.flatMap((g) => g.dice.map((i) => view.dice[i].value));
   return (
     <div className="tenk-shelf" role="group" aria-label="Set aside">
+      {view.laps > 0 && !kept.length && (
+        <p key={view.laps} className="tenk-hot">
+          <Flame /> Hot dice! <Flame />
+        </p>
+      )}
       <div className="tenk-hollows">
         {view.dice.map((_, n) => (
           <span key={n} className="tenk-hollow">

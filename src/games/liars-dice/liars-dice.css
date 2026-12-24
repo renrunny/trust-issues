@@ -139,36 +139,30 @@
   background: radial-gradient(56% 62% at 50% 62%, color-mix(in srgb, var(--color-gold) 50%, transparent), transparent);
 }
 
-/* The table: its top, seen from a little above, and its front. */
+/* The table: its top, seen from a little above, and its front. It runs on to the edges of the screen, however wide that is. */
 .ld-table {
   position: absolute;
   top: 24.8rem;
-  right: -2rem;
+  right: 0;
   bottom: 0;
-  left: -2rem;
+  left: 0;
+}
+.ld-table::before {
+  position: absolute;
+  inset: 0 -60rem -2rem;
   border-top: 0.4rem solid #22143f;
   background:
     linear-gradient(180deg, transparent 5.6rem, #22143f 5.6rem 6rem, #6b3520 6rem 6.5rem, #4e2517 6.5rem),
     linear-gradient(180deg, transparent 1.7rem, #22143f2e 1.7rem 1.85rem, transparent 1.85rem 3.6rem, #22143f2e 3.6rem 3.75rem, transparent 3.75rem),
     linear-gradient(180deg, #a35a34, #c4743f 5.6rem);
-}
-/* The lamp, on the wood. */
-.ld-table::before {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 5.6rem;
-  background: radial-gradient(45% 130% at 50% 0, #ffdca866, #ffdca800);
   content: "";
 }
-
-/* Down to the edge of the screen. */
+/* The lamp, on the wood. */
 .ld-table::after {
   position: absolute;
-  top: 100%;
-  right: 0;
-  left: 0;
-  height: 2rem;
-  background: #4e2517;
+  inset: 0.4rem 0 auto;
+  height: 5.6rem;
+  background: radial-gradient(45% 130% at 50% 0, #ffdca866, #ffdca800);
   content: "";
 }
 
@@ -241,6 +235,7 @@
   position: absolute;
   bottom: 5.6rem;
   left: 50%;
+  z-index: 1;
   font-size: var(--cup);
   transform: translateX(-50%);
 }
@@ -258,11 +253,11 @@
   position: relative;
 }
 @keyframes ld-rattle {
-  0% { transform: translateY(-1.1em) rotate(28deg); }
-  15% { transform: translate(0.12em, -1.2em) rotate(-24deg); }
-  30% { transform: translate(-0.1em, -1.1em) rotate(26deg); }
-  45% { transform: translate(0.1em, -1.2em) rotate(-20deg); }
-  62% { transform: translateY(-1em) rotate(10deg); }
+  0% { transform: translateY(-0.6em) rotate(28deg); }
+  15% { transform: translate(0.12em, -0.75em) rotate(-24deg); }
+  30% { transform: translate(-0.1em, -0.65em) rotate(26deg); }
+  45% { transform: translate(0.1em, -0.75em) rotate(-20deg); }
+  62% { transform: translateY(-0.6em) rotate(10deg); }
   78% { transform: translateY(0.04em) scale(1.05, 0.94); }
   100% { transform: none; }
 }
@@ -309,7 +304,13 @@
   font-size: 0.36em;
 }
 
-/* Their dice, once everybody can see them. */
+/* Their dice, once everybody can see them. They come out from under the cup as it goes. */
+@keyframes ld-spill {
+  0%, 25% { opacity: 0; transform: translate(-50%, 50%) scale(0.35); }
+  40% { opacity: 1; }
+  80% { transform: translate(-50%, 50%) scale(1.05); }
+  100% { opacity: 1; transform: translate(-50%, 50%); }
+}
 .ld-dice {
   position: absolute;
   bottom: 7.9rem;
@@ -320,6 +321,7 @@
   justify-content: center;
   gap: 0.12em;
   transform: translate(-50%, 50%);
+  animation: ld-spill 0.5s calc(var(--i) * 0.05s) ease-out backwards;
 }
 .ld-dice > span {
   display: block;
@@ -505,17 +507,17 @@
 /* The bids before this one. */
 .ld-climb li {
   position: absolute;
-  top: calc((3 - var(--i)) * 3.1rem + 0.4rem);
-  left: calc(var(--i) * 2.3rem);
+  top: calc((3 - var(--i)) * 3.2rem + 0.4rem);
+  left: calc(var(--i) * 3.4rem);
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  font-size: 2.2rem;
-  opacity: calc(0.4 + var(--i) * 0.18);
+  font-size: 2.4rem;
+  opacity: calc(0.55 + var(--i) * 0.15);
   animation: ld-step 0.35s ease-out backwards;
 }
 @keyframes ld-step {
-  0% { transform: translate(-2.3rem, 3.1rem); }
+  0% { transform: translate(-3.4rem, 3.2rem); }
 }
 .ld-all {
   position: absolute;
@@ -819,10 +821,13 @@
 }
 .ld-pick .tp-why {
   position: absolute;
+  top: 0;
   right: 0;
-  bottom: calc(100% + 0.3rem);
   left: 0;
-  padding: 0.5rem 0.8rem;
+  display: grid;
+  height: 3.8rem;
+  padding: 0.3rem 0.8rem;
+  place-items: center;
   border-radius: 0.9rem;
   background: var(--color-coral);
   color: #fff;
@@ -879,6 +884,12 @@
 }
 .ld-others .ld-left {
   font-size: 1.1rem;
+}
+.ld-others[data-small] .ld-left {
+  font-size: 0.85rem;
+}
+.ld-others[data-small] li > b {
+  font-size: 1rem;
 }
 .ld-others small {
   color: var(--color-mute);

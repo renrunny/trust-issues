@@ -17,19 +17,20 @@ function Wax({ lit }: { lit: boolean }) {
   );
 }
 
-/** One life. `puff`: it goes out while you watch, after --puff. */
-function Candle({ lit, puff }: { lit: boolean; puff: boolean }) {
+/** One life. `puff`: it goes out while you watch, as the first (0), the second (1) and so on, after --puff. */
+function Candle({ lit, puff }: { lit: boolean; puff?: number }) {
+  const goes = puff !== undefined;
   return (
-    <svg viewBox="0 0 30 60" aria-hidden className={puff ? "t31-last" : undefined} style={{ width: "0.5em", height: "1em", overflow: "visible" }}>
+    <svg viewBox="0 0 30 60" aria-hidden className={goes ? "t31-last" : undefined} style={{ width: "0.5em", height: "1em", overflow: "visible", "--nth": puff } as CSSProperties}>
       <Wax lit={false} />
-      {(lit || puff) && (
-        <g className={puff ? "t31-snuffed" : undefined}>
+      {(lit || goes) && (
+        <g className={goes ? "t31-snuffed" : undefined}>
           <Wax lit />
           <path d="M15-1c8 8 11 12.5 11 17.5a11 9 0 0 1-22 0C4 12 9 8.5 15-1z" fill="#ffb02e" {...line} strokeWidth={2.5} />
           <path d="M15 9.5c4 4 5.5 5.5 5.5 8a5.5 4.5 0 0 1-11 0c0-2.5 2.5-4 5.5-8z" fill="#fff3a3" />
         </g>
       )}
-      {puff && (
+      {goes && (
         <g className="t31-smoke" fill="#efeaff" stroke={INK} strokeWidth={2}>
           <circle cx="21" cy="-6" r="8" />
           <circle cx="10" cy="5" r="6.5" />
@@ -45,7 +46,7 @@ export function Lives({ left, of, lost = 0, className }: { left: number; of: num
   return (
     <span role="img" aria-label={`${left} of ${of} lives left`} className={`t31-lives ${className ?? ""}`}>
       {Array.from({ length: of }, (_, i) => (
-        <Candle key={i} lit={i < left} puff={i >= left && i < left + lost} />
+        <Candle key={i} lit={i < left} puff={i >= left && i < left + lost ? left + lost - 1 - i : undefined} />
       ))}
     </span>
   );

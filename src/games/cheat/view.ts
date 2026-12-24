@@ -63,8 +63,8 @@ export interface View {
   said: Claim[];
   /** The claim on the table that can be called or is being turned over. Null in the other phases. */
   claim: Claim | null;
-  /** How many cards each player holds, and their points in the match so far. */
-  seats: Record<PlayerId, { cards: number; points: number }>;
+  /** What everybody knows about each player. */
+  seats: Record<PlayerId, Standing>;
   /** The cards that were turned over. Only while phase is "reveal". */
   reveal: Reveal | null;
   /** How the hand ended. Only while phase is "summary" or "over". */
@@ -73,6 +73,16 @@ export interface View {
   news: News[];
   /** What only this phone may see. Left out for the TV and for people who are watching. */
   me?: Mine;
+}
+
+export interface Standing {
+  /** Cards in their hand. */
+  cards: number;
+  /** Points in the match so far. */
+  points: number;
+  /** Times their cards were turned over in this hand, and how many of those were lies. Their reputation, so to speak. */
+  doubted: number;
+  caught: number;
 }
 
 export interface Claim {
@@ -164,6 +174,13 @@ const claimOf = (p: Put): Claim => ({ who: p.who, rank: p.rank, count: p.cards.l
 
 /** "{p2} says two queens." */
 const says = (p: Put): string => `${by(p.who)} says: ${claimWords(p.rank, p.cards.length)}.`;
+
+const standingOf = (s: State, id: PlayerId): Standing => ({
+  cards: s.holding[id].length,
+  points: s.points[id],
+  doubted: s.deeds[id].doubted,
+  caught: s.deeds[id].caught,
+});
 
 export const handOver = (s: State): boolean => s.phase === "summary" || s.phase === "over";
 
@@ -306,7 +323,7 @@ export function view(s: State, me: PlayerId | null): View {
     pile: pileSize(s),
     said: claims,
     claim: s.phase === "window" || s.phase === "reveal" ? claims.at(-1)! : null,
-    seats: Object.fromEntries(s.order.map((id) => [id, { cards: s.holding[id].length, points: s.points[id] }])),
+    seats: Object.fromEntries(s.order.map((id) => [id, standingOf(s, id)])),
     reveal: revealOf(s),
     summary: summaryOf(s),
     news: s.news,

@@ -14,7 +14,7 @@ import { lie, looseOf, Shelf, Tray, Tumbler } from "./DiceTray";
 import type { Move } from "./rules";
 import { choiceFor, CRIB, tapped } from "./screens";
 import type { View } from "./view";
-import { bankLine, diceCount, oneIn, riskLine, rollNo, standing, twoLines } from "./words";
+import { bankLine, diceCount, oneIn, riskLine, rollNo, standing, twoLines, watching } from "./words";
 
 export function Phone({ view, table, me, send, busy }: PhoneProps<View, Move>) {
   const mine = view.mine!;
@@ -30,8 +30,8 @@ export function Phone({ view, table, me, send, busy }: PhoneProps<View, Move>) {
     return <Rest title={table.results?.headline ?? plain(view.summary.line, table)} sub={`You finish with ${fmt(p.score)}. Your best turn brought ${fmt(p.best)}.`} />;
   }
 
-  const [title, sub] = mine.canPlayOn ? ["Play on, or start fresh?", needsLine(view)] : twoLines(plain(mine.note, table));
-  const header = <Turn mine={mine.myTurn} title={title} sub={sub ?? (view.next === me.id ? "You're next." : undefined)} />;
+  const [title, sub] = view.turn !== me.id ? watching(view, me.id, nameOf) : mine.canPlayOn ? ["Play on, or start fresh?", needsLine(view)] : twoLines(plain(mine.note, table));
+  const header = <Turn mine={mine.myTurn} title={title} sub={sub} />;
 
   if (crib) return <Crib header={header} close={() => setCrib(false)} />;
   if (view.turn !== me.id) {
@@ -71,7 +71,7 @@ export function Phone({ view, table, me, send, busy }: PhoneProps<View, Move>) {
       <Tray shelf={<Shelf view={view} />} className="tenk-tray-phone">
         <Felt view={view} table={table} picked={picked} tap={tap} roll={() => !busy && void send({ type: "roll" })} />
       </Tray>
-      <Why why={why} />
+      <Why why={why}>{view.phase === "pick" && !choice && "Tap the bright dice to keep them."}</Why>
     </PhoneScreen>
   );
 }
@@ -92,7 +92,7 @@ function Sum({ view, me, nameOf, picked }: { view: View; me: string; nameOf: (id
   if (view.outcome) return <Figure big={fmt(view.stake)} small={view.outcome.kind === "bank" ? "safe in the bank" : "gone"} gone={view.outcome.kind === "bust"} />;
   const hot = view.laps > 0;
   if (picked) return <Figure big={fmt(picked.stake)} small={`${fmt(picked.points)} for ${picked.label}`} hot={hot} />;
-  return <Figure big={fmt(view.stake)} small={needsLine(view) ?? (hot ? "at stake, with hot dice" : "at stake")} quiet={!view.stake} hot={hot} />;
+  return <Figure big={fmt(view.stake)} small={needsLine(view) ?? (view.took ? `at stake, ${fmt(view.took.points)} of it from ${nameOf(view.took.from)}` : "at stake")} quiet={!view.stake} hot={hot} />;
 }
 
 function Figure({ big, small, quiet, gone, hot }: { big: string; small: string; quiet?: boolean; gone?: boolean; /** All six dice have scored in this turn. */ hot?: boolean }) {
@@ -251,7 +251,7 @@ function Standings({ view, table, me }: { view: View; table: TableView; me: stri
         <li key={seat.id} data-me={seat.id === me ? "" : undefined} style={{ "--runner": memberOf(seat.avatar).color, "--far": `${(100 * p.score) / end}%` } as CSSProperties}>
           <Avatar index={seat.avatar} dim={seat.gone} className="tenk-standing-face" />
           <span className="min-w-0 flex-1 truncate">{seat.id === me ? "You" : seat.name}</span>
-          {p.last === "waiting" && <small>one turn left</small>}
+          {p.last === "waiting" && <small>still to play</small>}
           <b className={cx(p.place === 1 && p.score > 0 && "text-gold")}>{fmt(p.score)}</b>
         </li>
       ))}

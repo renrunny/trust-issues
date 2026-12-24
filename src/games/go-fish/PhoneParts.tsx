@@ -12,13 +12,17 @@ import { Book, RankCard, Tail } from "./RankCard";
 import type { MyView, RankChoice, TargetChoice, View } from "./rules";
 import { manyOf } from "./words";
 
+/** All the ways to put a name on two lines, broken at a space or after a hyphen. */
+const halves = (name: string): string[][] => [...name.matchAll(/ |(?<=-)/g)].map(({ index }) => [name.slice(0, index).trimEnd(), name.slice(index).trimStart()]);
+
+const longest = (lines: string[]): number => Math.max(...lines.map((x) => x.length));
+
 /** A name under a face: on two lines if it is too long for one, and a little smaller if that isn't enough. `room` is in letters. */
 function Name({ of, room }: { of: string; room: number }) {
-  const words = of.split(" ");
-  const lines = of.length > room && words.length > 1 ? [words[0], words.slice(1).join(" ")] : [of];
-  const longest = Math.max(...lines.map((x) => x.length));
+  const lines = of.length <= room ? [of] : halves(of).reduce((best, x) => (longest(x) < longest(best) ? x : best), [of]);
+  const size = Math.max(0.82, Math.min(1, room / longest(lines)));
   return (
-    <b className="gf-name" style={{ fontSize: `${Math.max(0.82, Math.min(1, room / longest))}rem` }}>
+    <b className="gf-name" style={{ fontSize: `${size}rem`, letterSpacing: size < 1 ? "-0.03em" : undefined }}>
       {lines.map((x) => (
         <span key={x}>{x}</span>
       ))}
@@ -31,7 +35,7 @@ function Name({ of, room }: { of: string; room: number }) {
 /* ------------------------------------------------------------------ */
 
 /** How many letters fit under a face, with so many of them in a row. */
-const ROOM: Record<number, number> = { 4: 9, 5: 7 };
+const ROOM: Record<number, number> = { 4: 8.4, 5: 6.8 };
 
 /** Everybody else, as big faces. Without `onPick` they are only there to look at. */
 export function Faces({ targets, table, picked, busy, onPick, onBlocked }: {

@@ -11,7 +11,7 @@ import { chooseMove, decide } from "./bot";
 import { chooseCard, choosePlayer, play } from "./effects";
 import { addRule, catchOut, deal, draw, offerRules, open, pass, playsItself, release, shout, show } from "./engine";
 import { HOUSE_RULES, type RuleId } from "./rules-list";
-import { canDraw, canPass, canShout, choosable, choosing, drawable, givable, isEight, playable, playing, waitingFor, type State } from "./state";
+import { canDraw, canPass, canShout, choosable, drawable, givable, isEight, playable, playing, waitingFor, type State } from "./state";
 import { handOver, view, whyNot, type View } from "./view";
 
 export type { Happening, State } from "./state";
@@ -94,7 +94,6 @@ function tryTurn(s: State, me: PlayerId, move: Move, table: Table): State | Refu
 /* ------------------------------------------------------------------ */
 
 function tryChoice(s: State, me: PlayerId, move: Move, table: Table): State | Refusal {
-  if (!choosing(s, me)) return refuse(whyNot(s, me));
   if (move.type === "choose" && choosable(s, me).length) return tryChoose(s, me, move, table);
   if (move.type === "give" && givable(s, me).length) {
     if (!givable(s, me).includes(move.card)) return refuse(NOT_YOURS);
@@ -206,7 +205,9 @@ export default defineRules<State, Move, View>({
 
   waiting: waitingFor,
 
+  scores: (s) => s.scores,
+
   results,
 
-  bot: (view, me, rng) => chooseMove(view, me, rng),
+  bot: (view, me, rng, table) => chooseMove(view, me, rng, !playsItself(table, me)),
 });

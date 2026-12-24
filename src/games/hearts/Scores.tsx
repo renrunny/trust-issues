@@ -1,6 +1,6 @@
 /** The points after a hand, and the whole match once it is over. */
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { CardFace, SuitSign } from "@/components/cards/CardFace";
 import { ScoreSheet } from "@/games/_shared/Tv";
 import type { TableView } from "@/hub/contract";
@@ -66,14 +66,16 @@ export function Final({ view, table }: { view: View; table: TableView }) {
   const shown = view.history.slice(-HANDS_SHOWN);
   const early = view.history.length - shown.length;
   const cell = (id: string, hand: View["history"][number]): ReactNode => (hand.moon === id ? <MoonSign className="text-[1.3em]" /> : hand.points[id] || <Nothing />);
+  // With many hands there is only room for the word once.
+  const label = (i: number) => (shown.length > 4 && i > 0 ? String(early + i + 1) : `Hand ${early + i + 1}`);
   return (
-    <div className="flex items-center gap-4">
-      {winners.length === 1 && <Character index={table.who(winners[0].id).avatar} mood="win" crowned className="shrink-0 text-[11rem]" />}
+    <div className="flex items-center gap-4" style={{ "--sheet": "61rem" } as CSSProperties}>
+      {winners.length === 1 && <Character index={table.who(winners[0].id).avatar} mood="win" crowned className="shrink-0 text-[10.5rem]" />}
       <ScoreSheet
         table={table}
         best="low"
         title={table.results?.headline ?? "That was the last hand"}
-        columns={[...(early ? ["Before"] : []), ...shown.map((_, i) => `Hand ${early + i + 1}`)]}
+        columns={[...(early ? ["Before"] : []), ...shown.map((_, i) => label(i))]}
         rows={view.summary!.rows.map((r) => ({
           who: r.id,
           cells: [...(early ? [view.history.slice(0, early).reduce((sum, h) => sum + h.points[r.id], 0)] : []), ...shown.map((h) => cell(r.id, h))],

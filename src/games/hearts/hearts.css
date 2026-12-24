@@ -297,7 +297,7 @@
 .hrt-tray-cards {
   display: flex;
   gap: 0.35rem;
-  font-size: 3.6rem;
+  font-size: 3.5rem;
 }
 .hrt-tray-place {
   width: 1em;
@@ -307,10 +307,11 @@
 }
 .hrt-tray-who {
   display: flex;
-  max-width: 5.6rem;
+  max-width: 5.7rem;
   flex-direction: column;
   align-items: center;
   gap: 0.3rem;
+  font-size: 0.95rem;
   line-height: 1.1;
   text-align: center;
 }
@@ -328,16 +329,46 @@
   margin: 0 0 0.5rem;
   font-size: 1.15rem;
 }
-/* Three facts have to fit side by side, whatever they say. */
+.hrt-play:not(.hrt-roomy) {
+  gap: 0.45rem;
+}
+/* Keeps the gold rim of the outer cards inside the screen. */
+.hrt-hand {
+  padding-inline: 3px;
+}
+/* Three facts side by side, each in its own place whatever it says. */
 .hrt-play .tp-facts {
-  gap: 1.3rem;
+  display: grid;
+  grid-template-columns: 1fr 0.8fr 1.3fr;
+  gap: 0.4rem;
 }
 .hrt-play .tp-facts dd {
-  font-size: 1.25rem;
+  overflow: hidden;
+  font-size: 1.2rem;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* "Your turn. Follow diamonds." in one line. */
+.hrt-play .tp-turn h1 {
+  font-size: 1.36rem;
+}
+/* The trick is as big as the hand below it allows: small above two rows, large above one. */
+.hrt-play .tp-trick {
+  font-size: 3.4rem;
 }
 .hrt-roomy .tp-trick:not([style]) {
   font-size: 4.9rem;
+}
+.hrt-play .tp-trick li {
+  min-width: 0;
+}
+.hrt-play .tp-trick:not([style]) li {
+  width: 5.6rem;
+}
+/* The longest one, "Play the queen of diamonds", in one line: the hand above it never moves. */
+.tp-actions .hrt-go {
+  font-size: 1.28rem;
+  white-space: nowrap;
 }
 .hrt-last {
   display: flex;
@@ -350,8 +381,14 @@
   font-weight: 700;
   line-height: 1.2;
 }
+.hrt-last > span:last-child {
+  min-width: 0;
+}
 .hrt-last b {
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--color-paper);
   font-size: 1.1rem;
 }
@@ -360,4 +397,7 @@
   flex: none;
   gap: 0.12em;
   font-size: 2rem;
+}
+.hrt-last-cards:has(> :nth-child(5)) {
+  font-size: 1.65rem;
 }

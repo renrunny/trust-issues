@@ -46,6 +46,7 @@
   flex: none;
   height: var(--shelf);
   padding-top: calc(var(--kept) * 0.12);
+  position: relative;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -88,6 +89,37 @@
 }
 .tenk-kept {
   animation: tenk-keep 0.4s cubic-bezier(0.3, 0.9, 0.4, 1) both;
+}
+
+/* All six have scored, so the shelf is empty: room for a cheer. */
+@keyframes tenk-hot {
+  0% { transform: rotate(-9deg) scale(2); opacity: 0; }
+  60% { transform: rotate(-1deg) scale(0.94); opacity: 1; }
+  100% { transform: rotate(-2deg); }
+}
+.tenk-hot {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.1em 0.6em 0.16em;
+  border: 0.09em solid #22143f;
+  border-radius: 0.5em;
+  background: #ff6a2b;
+  box-shadow: 0 0.12em 0 #22143f73;
+  color: #fff;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: calc(var(--kept) * 1.05);
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  transform: rotate(-2deg);
+  animation: tenk-hot 0.45s 0.15s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.tenk-hot svg {
+  margin-top: -0.35em;
+  font-size: 0.95em;
 }
 
 /* A die on the cloth. Its size is the font size. */
@@ -173,8 +205,8 @@
   height: 12.2rem;
   flex: none;
   align-items: flex-start;
-  gap: 1.2rem;
-  padding-left: 1.6rem;
+  gap: 1rem;
+  padding: 0 0.4rem 0 0.8rem;
 }
 /* Stands behind the tray and looks over the edge. */
 @keyframes tenk-hero {
@@ -183,8 +215,8 @@
 }
 .tenk-hero {
   flex: none;
-  margin-top: 0.9rem;
-  font-size: 10.6rem;
+  margin-top: 1.5rem;
+  font-size: 10rem;
   animation: tenk-hero 0.45s cubic-bezier(0.2, 1.2, 0.4, 1) both;
 }
 .tenk-stake {
@@ -196,15 +228,17 @@
 .tenk-name {
   font-size: 2.1rem;
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.2;
   white-space: nowrap;
 }
 .tenk-number {
   position: relative;
+  display: flex;
   width: max-content;
+  align-items: center;
   color: var(--color-gold);
   font-family: var(--ff-display), ui-sans-serif, sans-serif;
-  font-size: 7rem;
+  font-size: 6.9rem;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -231,34 +265,30 @@
   color: var(--color-mint);
 }
 .tenk-flame {
-  position: absolute;
-  right: -0.95em;
-  bottom: 0.16em;
-  font-size: 0.62em;
+  flex: none;
+  align-self: flex-end;
+  margin: 0 0 0.16em 0.14em;
+  font-size: 0.5em;
   transform-origin: 50% 100%;
   animation: cast-flame 0.5s ease-in-out infinite alternate;
 }
-.tenk-signs {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: flex-end;
-  align-self: flex-end;
-  gap: 0.7rem;
-  padding: 0 0.6rem 0.9rem 0;
-}
 .tenk-sign {
-  padding: 0.25rem 1rem 0.35rem;
+  --tone: var(--color-gold);
+  flex: none;
+  padding: 0.3rem 0.9rem 0.4rem;
+  margin-top: 0.4rem;
   border: 0.18rem solid var(--tone);
   border-radius: 1.2rem;
   background: color-mix(in srgb, var(--tone) 16%, var(--color-ink));
-  color: var(--color-paper);
-  font-size: 1.4rem;
+  font-size: 1.35rem;
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
   white-space: nowrap;
   animation: var(--animate-pop);
+}
+.tenk-sign[data-tone="coral"] {
+  --tone: var(--color-coral);
 }
 .tenk-sign b {
   display: block;
@@ -266,29 +296,7 @@
   font-family: var(--ff-display), ui-sans-serif, sans-serif;
   font-size: 2.1rem;
   font-weight: 800;
-  line-height: 1.1;
-}
-.tenk-sign[data-tone="gold"] { --tone: var(--color-gold); }
-.tenk-sign[data-tone="coral"] { --tone: var(--color-coral); }
-@keyframes tenk-hot {
-  0% { transform: translate(-9rem, 6rem) rotate(-14deg) scale(3.4); opacity: 0; }
-  18%, 62% { transform: translate(-9rem, 6rem) rotate(-6deg) scale(2.5); opacity: 1; }
-  100% { transform: rotate(-4deg); }
-}
-.tenk-hot {
-  z-index: 3;
-  padding: 0.15rem 0.9rem 0.25rem;
-  border: 0.18rem solid #22143f;
-  border-radius: 0.9rem;
-  background: #ff6a2b;
-  color: #fff;
-  font-family: var(--ff-display), ui-sans-serif, sans-serif;
-  font-size: 1.6rem;
-  font-weight: 800;
-  line-height: 1.2;
-  white-space: nowrap;
-  transform: rotate(-4deg);
-  animation: tenk-hot 1.7s cubic-bezier(0.3, 1.1, 0.4, 1) both;
+  line-height: 1.05;
 }
 
 /* ------------------------------------------------------------------ */
@@ -317,8 +325,8 @@
   --name: 1.4rem;
   --score: 1.8rem;
   --face: min(2rem, calc((31rem / var(--n) - 1rem) / 1.8));
-  --names: 10.8rem;
-  --scores: 5.6rem;
+  --names: 11.5rem;
+  --scores: 6.1rem;
 }
 .tenk-race-head {
   position: relative;
@@ -546,7 +554,10 @@
 .tenk-stake[data-gone] .tenk-number {
   color: var(--color-coral);
 }
-.tenk-stake[data-gone] .tenk-number::after {
+.tenk-stake[data-gone] .tenk-number p {
+  position: relative;
+}
+.tenk-stake[data-gone] .tenk-number p::after {
   position: absolute;
   top: 46%;
   right: -0.08em;
@@ -580,8 +591,20 @@
 /* The phone                                                           */
 /* ------------------------------------------------------------------ */
 
+/* Nothing may move while somebody is picking dice, so every line keeps its room. */
 .tenk-phone {
-  gap: 0.6rem;
+  gap: 0.5rem;
+}
+.tenk-phone .tp-turn {
+  display: flex;
+  min-height: 4.6rem;
+  flex-direction: column;
+  justify-content: center;
+}
+.tenk-phone .tp-why {
+  display: grid;
+  height: 2.7rem;
+  place-items: center;
 }
 .tenk-oops .tp-turn {
   border-color: transparent;
@@ -602,18 +625,19 @@
 }
 .tenk-figure b {
   width: max-content;
+  height: 2.6rem;
   color: var(--color-gold);
   font-family: var(--ff-display), ui-sans-serif, sans-serif;
   font-size: 2.6rem;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
   letter-spacing: -0.02em;
-  line-height: 1;
+  line-height: 2.6rem;
 }
 .tenk-figure b svg {
-  margin-left: 0.15em;
-  font-size: 0.8em;
-  vertical-align: -0.08em;
+  margin: -1em 0 0 0.15em;
+  font-size: 0.75em;
+  vertical-align: -0.12em;
 }
 .tenk-figure span {
   color: var(--color-mute);
@@ -649,7 +673,7 @@
   --shelf: 4.1rem;
   --kept: 1.85rem;
   --worth: 0.95rem;
-  --die: 4.9rem;
+  --die: 4.6rem;
   min-height: 0;
   flex: 1 1 auto;
 }
@@ -662,7 +686,7 @@
   gap: 0.7rem 0.85rem;
 }
 /* Fewer dice, bigger dice. */
-.tenk-dice[data-n="4"] { --die: 5.2rem; padding-inline: 2rem; }
+.tenk-dice[data-n="4"] { --die: 4.8rem; padding-inline: 3rem; }
 .tenk-dice[data-n="3"] { --die: 5.6rem; }
 .tenk-dice[data-n="2"] { --die: 7.4rem; }
 .tenk-dice[data-n="1"] { --die: 8.4rem; }
@@ -745,8 +769,10 @@
   text-align: right;
 }
 .tenk-mini .tenk-figure b {
+  height: auto;
   margin-left: auto;
   font-size: 1.7rem;
+  line-height: 1;
 }
 .tenk-mini .tenk-figure b svg {
   margin-left: 0.15em;
@@ -758,7 +784,7 @@
   font-size: 0.9rem;
 }
 .tenk-standings {
-  --row: min(3.3rem, calc(20.4rem / var(--n) - 0.35rem));
+  --row: min(3.3rem, calc(19.6rem / var(--n) - 0.35rem));
   display: flex;
   flex-direction: column;
   gap: 0.35rem;

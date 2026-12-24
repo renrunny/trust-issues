@@ -14,14 +14,14 @@ function Shoe({ x, y, turn, colour }: { x: number; y: number; turn: number; colo
 /** The queen of spades has legs, and she has seen a heart. */
 export default function Tile() {
   return (
-    <div className="relative size-full overflow-hidden" style={{ containerType: "size", background: "#24104d" }}>
+    <div className="relative size-full overflow-hidden" style={{ containerType: "size", background: "#45298c" }}>
       {/* A box of four by three that covers whatever shape the shelf gives it. Inside, 1em is a hundredth of its width. */}
       <div className="absolute top-1/2 left-1/2 aspect-[4/3] -translate-x-1/2 -translate-y-1/2" style={{ width: "max(100cqw, 133.34cqh)", fontSize: "max(1cqw, 1.3334cqh)" }}>
         <svg viewBox="0 0 400 300" aria-hidden className="absolute inset-0 size-full">
           <path d="M-60 -60H460V236H-60Z" fill="#6a35b5" />
           <circle cx="306" cy="118" r="150" fill="#9c5be0" opacity="0.55" />
           <circle cx="306" cy="118" r="98" fill="#d9a4ff" opacity="0.5" />
-          <path d="M-60 236H460V360H-60Z" fill="#24104d" />
+          <path d="M-60 236H460V360H-60Z" fill="#45298c" />
           <path d="M-60 236H460" {...line} strokeWidth={6} />
           <g stroke="#e6cfff" strokeWidth="7" strokeLinecap="round" opacity="0.75">
             <path d="M-4 78H26M-4 118H14M-4 164H30M2 204H20" />

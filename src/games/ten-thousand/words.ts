@@ -53,6 +53,22 @@ export function standing(view: View, me: string, nameOf: (id: string) => string)
   return [PLACES[place], `${fmt(best.score - score)} behind ${nameOf(best.id)}`];
 }
 
+/** The top of the phone while somebody else has the dice. What is at stake stands right under it. */
+export function watching(view: View, me: string, nameOf: (id: string) => string): [string, string | undefined] {
+  const name = nameOf(view.turn);
+  const says: Record<View["phase"], string> = {
+    ready: view.offer ? `${name}: play on, or start fresh?` : `${name} has the dice`,
+    rolling: `${name} rolls ${view.roll ? diceCount(view.roll.dice) : ""}`,
+    pick: `${name} picks what to keep`,
+    decide: `${name}: roll again, or bank?`,
+    bust: `${name} is bust`,
+    banked: `${name} banks ${fmt(view.stake)}`,
+    over: "",
+  };
+  if (view.chase) return [says[view.phase], `Last turn, needs ${fmt(view.chase.needs)} to go in front.`];
+  return [says[view.phase], view.next === me ? "You're next." : undefined];
+}
+
 /** "Bust. You lose 650." as a headline with a smaller line under it. */
 export function twoLines(note: string): [string, string | undefined] {
   const cut = note.indexOf(". ");

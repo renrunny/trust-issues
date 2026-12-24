@@ -10,6 +10,10 @@
 .yt-tv .ts-strip {
   height: 4.7rem;
 }
+/* First the dice land, then the words. */
+.yt-tv[data-show] .ts-news {
+  animation-delay: 0.7s;
+}
 @keyframes yt-call {
   0% { opacity: 0; transform: rotate(-7deg) scale(1.7); }
   60% { opacity: 1; transform: rotate(-1deg) scale(0.95); }
@@ -32,11 +36,11 @@
   font-size: 2.5rem;
   font-weight: 800;
   transform: rotate(-2deg);
-  animation: yt-call 0.4s 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  animation: yt-call 0.4s 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 .yt-call > span {
   text-align: left;
-  animation: ts-line 0.3s 1.15s ease-out both;
+  animation: ts-line 0.3s 0.95s ease-out both;
 }
 .yt-call small {
   display: block;
@@ -54,15 +58,14 @@
 }
 /* A big moment has the screen to itself: white paper would shine through it. */
 .yt-card,
-.yt-stand,
-.yt-tv .ts-news {
+.yt-stand {
   transition: opacity 0.35s;
 }
 .yt-tv:has(.ts-moment) :is(.yt-card, .yt-stand) {
   opacity: 0.13;
 }
 .yt-tv:has(.ts-moment) .ts-news {
-  opacity: 0;
+  visibility: hidden;
 }
 /* Two players: they stand beside their card. */
 .yt-duel {
@@ -392,7 +395,9 @@
   background: var(--game);
 }
 .yt-slot[data-kept] > svg {
-  transform: translateY(-0.12em) scale(0.94);
+  /* Not transform: that belongs to the throw. */
+  scale: 0.9;
+  translate: 0 -0.15em;
 }
 .yt-slot[data-tone="idle"] > svg {
   filter: brightness(0.5);
@@ -413,6 +418,14 @@
   line-height: 1.2;
   text-align: center;
   text-wrap: balance;
+}
+@keyframes yt-hop {
+  0%, 100% { transform: none; }
+  40% { transform: translateY(-0.9rem); }
+}
+/* Five the same: the dice are as pleased as you are. */
+.yt-tray[data-wow] > .yt-slot {
+  animation: yt-hop 0.45s calc(0.8s + var(--i) * 0.09s) 2 ease-out;
 }
 .yt-phone .tp-why {
   display: grid;
@@ -471,6 +484,10 @@
 }
 .yt-box[data-state="most"] > b {
   color: var(--color-gold);
+}
+/* Not yet, or not any more. */
+.yt-box[data-state="waiting"] {
+  opacity: 0.62;
 }
 /* Written down: part of the card, no longer a button. */
 .yt-box[data-state="used"] {

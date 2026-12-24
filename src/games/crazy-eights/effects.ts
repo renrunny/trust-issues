@@ -1,6 +1,6 @@
 /** Crazy Eights: putting a card down, and what it does to everybody. One small function for each house rule. */
 
-import { cardName, SUIT_NAMES, suitOf, without, type Card, type Suit } from "@/cards/cards";
+import { cardName, isRed, rankOf, SUIT_NAMES, suitOf, without, type Card, type Suit } from "@/cards/cards";
 import { by, some, turnClock } from "@/games/_shared/play";
 import type { PlayerId, Table } from "@/hub/contract";
 import { again, begin, countDown, finish, PENALTY, receive, report, take } from "./engine";
@@ -67,8 +67,13 @@ const EFFECTS: Record<RuleId, Effect> = {
     return ask("tens", [...s.order], " Everybody chooses a card for the next player.", cards);
   },
 
-  // It only changes where a jack fits.
-  jacks: () => NOTHING,
+  jacks(s) {
+    // It only changes where a jack fits. That deserves a word when it had no other right to be there.
+    const [under, jack] = s.pile.slice(-2);
+    const invited = suitOf(under) === suitOf(jack) || "J8".includes(rankOf(under));
+    const colour = isRed(jack) ? "red" : "black";
+    return invited ? NOTHING : { words: ` A ${colour} jack goes on anything ${colour}.` };
+  },
 
   queens(s, me) {
     const target = beside(s, me);
@@ -177,7 +182,9 @@ function swap(s: State, me: PlayerId, target: PlayerId, aloud: boolean): void {
   }
   receive(s, me, { cards: theirs, how: "swap", from: target });
   receive(s, target, { cards: mine, how: "swap", from: me });
-  report(s, { kind: "choice", who: me, effect: "swap", target, moved }, `${by(me)} swaps hands with ${by(target)}${countDown(s, me, aloud)}`, aloud ? "knock" : "reveal");
+  // "Last card!" is only heard from somebody who has just taken a single card.
+  const heard = aloud && theirs.length === 1;
+  report(s, { kind: "choice", who: me, effect: "swap", target, moved }, `${by(me)} swaps hands with ${by(target)}${countDown(s, me, heard)}`, heard ? "knock" : "reveal");
 }
 
 /** Somebody has chosen the card they part with, because of a six, a ten or a king. */
