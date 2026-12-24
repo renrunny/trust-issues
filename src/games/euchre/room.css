@@ -1,0 +1,128 @@
+/*
+ * The Euchre table's room (drawn in Room.tsx).
+ *
+ * The room is one warm brown-violet in four shades, kept far down in the
+ * dark: cards, faces and words always win over it. Only the lamp is allowed
+ * to be loud. Two things move, slowly: the lights breathe and the snow falls.
+ * Reduced motion stops both (see the end of globals.css).
+ */
+
+.basement {
+  --shade: #150c1d;
+  --deep: #1e1224;
+  --far: #29192e;
+  --near: #362239;
+  --lit: #4a2f46;
+  --seam: #0c0614;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(62% 78% at 50% 30%, #4d2c3b, #2f1b31 52%, var(--shade) 100%);
+}
+.basement-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* The corners of the room fall away, which is where names and scores go. */
+.basement::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(75% 85% at 50% 42%, transparent 45%, #0c0614b0 100%);
+}
+.basement-calm::after { background: #0c061499; }
+
+.basement-art :is(.b0, .b1, .b2, .b3) {
+  stroke: var(--seam);
+  stroke-width: 6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.basement-art .b0 { fill: var(--deep); }
+.basement-art .b1 { fill: var(--far); }
+.basement-art .b2 { fill: var(--near); }
+.basement-art .b3 { fill: var(--lit); }
+/* Lines on their own take the colour the shape would have had. */
+.basement-art .b1[fill="none"] { fill: none; stroke: var(--seam); }
+.basement-art .b2[fill="none"] { fill: none; stroke: var(--near); }
+.basement-art .b3[fill="none"] { fill: none; stroke: var(--lit); }
+/* Boards and grain: barely there, and see-through so the lamp's glow carries across them. */
+.basement-art .board { fill: #ffb27a; }
+.basement-art .groove { fill: none; stroke: #0c061470; stroke-width: 5; }
+.basement-art .grain { fill: none; stroke: #0c061433; stroke-width: 4; stroke-linecap: round; }
+
+.basement-art .night { fill: #232344; }
+.basement-art .snow { fill: #5f5b86; }
+.basement-art .snow-line { fill: #4c496e; }
+
+.basement-glow {
+  opacity: 0.8;
+  animation: basement-breathe 5.5s ease-in-out infinite alternate;
+}
+.basement-glow-late { animation-delay: -5.5s; }
+@keyframes basement-breathe {
+  from { opacity: 0.25; }
+  to { opacity: 1; }
+}
+.basement-snow { animation: basement-snow 16s linear infinite; }
+.basement-snow-far { animation-duration: 26s; }
+@keyframes basement-snow {
+  to { transform: translateY(120px); }
+}
+.basement-calm :is(.basement-glow, .basement-snow) { animation: none; }
+
+/* The lamp fills the width of its box. In a layer, so that a utility class on it wins. */
+@layer components {
+  .lamp {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 420 / 150;
+    pointer-events: none;
+  }
+}
+.lamp-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lamp-light {
+  position: absolute;
+  z-index: 0;
+  top: 80%;
+  left: 50%;
+  width: 270%;
+  aspect-ratio: 1134 / 640;
+  transform: translateX(-50%);
+  /* The rays meet above the lamp, so that the beam is as wide as the rim where it leaves it. */
+  background: conic-gradient(from 149deg at 50% -48.8%, transparent 0deg, #ffb54a3d 9deg, #ffc35f5c 31deg, #ffb54a3d 53deg, transparent 62deg);
+  -webkit-mask-image: linear-gradient(#000, #000a 45%, transparent);
+  mask-image: linear-gradient(#000, #000a 45%, transparent);
+}
+
+/* The two fives slide off each other as the points come in. */
+.fives {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  width: 4em;
+  height: 3.4em;
+  flex: none;
+}
+.fives-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1.8em;
+  height: 2.52em;
+  margin: -1.26em 0 0 -0.9em;
+  filter: drop-shadow(0 0.07em 0 #0c061480);
+  transition: transform 0.7s cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+/* The card art is one em wide, whatever the counter is set to. */
+.fives-card > svg { font-size: 1.8em; }
