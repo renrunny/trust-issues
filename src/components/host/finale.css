@@ -1,0 +1,368 @@
+/*
+ * The closing ceremony on the TV: the envelope, the line of the night, who did
+ * what to whom, the awards, the podium, the winner and the closing screen.
+ *
+ * Same canvas as host.css (80rem x 45rem). Everything here is a flat shape with
+ * the cast's ink outline. Entrances use "both", so that reduced motion, which
+ * cuts every animation to nothing, leaves the finished picture on screen.
+ */
+
+:root {
+  --ink-line: #22143f;
+}
+
+/* ---- The envelope ---- */
+
+.env {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 0.667em;
+}
+.env-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.env-inside {
+  position: absolute;
+  inset: 0;
+}
+.env-flap-up,
+.env-flap-down { transform-origin: 150px 16px; }
+.env-seal { transform-origin: 150px 119px; }
+
+/* A card stands with its lower third inside the envelope. */
+.env-slot {
+  position: absolute;
+  bottom: 100%;
+  left: var(--x, 50%);
+  margin-bottom: -0.46em;
+  margin-left: -0.5em;
+  transform-origin: 50% 130%;
+  rotate: var(--tilt, 0deg);
+}
+.env-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 1em;
+  height: 1.32em;
+  padding: 0.07em;
+  border: 0.035em solid var(--ink-line);
+  border-radius: 0.1em;
+  background: var(--color-paper);
+}
+.env-card-face {
+  display: block;
+  overflow: hidden;
+  height: 0.8em;
+  border: 0.025em solid var(--ink-line);
+  border-radius: 0.06em;
+}
+.env-card-lines {
+  flex: 1;
+  margin: 0.1em 0.04em 0.05em;
+  background: repeating-linear-gradient(180deg, #22143f38 0 0.05em, transparent 0.05em 0.13em);
+}
+
+/* Closing: the cards go down, the flap comes over, and the wax goes on. */
+@keyframes env-post {
+  0% { transform: translateY(0); }
+  30% { transform: translateY(-0.12em); }
+  100% { transform: translateY(1.15em); }
+}
+@keyframes env-shut { to { transform: scaleY(0); } }
+@keyframes env-over { from { transform: scaleY(0); } }
+@keyframes env-wax {
+  0% { opacity: 0; transform: scale(2.8) rotate(-24deg); }
+  70% { opacity: 1; transform: scale(0.9) rotate(4deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes env-thud {
+  0%, 100% { transform: none; }
+  40% { transform: scale(1.03, 0.93); }
+  70% { transform: scale(0.99, 1.02); }
+}
+.env[data-state="closing"] { transform-origin: 50% 100%; animation: env-thud 0.4s ease-out 2.12s both; }
+.env[data-state="closing"] .env-slot { animation: env-post 0.5s cubic-bezier(0.5, 0, 0.7, 1) var(--at, 0.9s) both; }
+.env[data-state="closing"] .env-flap-up { animation: env-shut 0.16s ease-in 1.6s both; }
+.env[data-state="closing"] .env-flap-down { animation: env-over 0.24s cubic-bezier(0.2, 1.3, 0.4, 1) 1.76s both; }
+.env[data-state="closing"] .env-seal { animation: env-wax 0.34s cubic-bezier(0.3, 0, 0.5, 1) 1.95s both; }
+
+/* Opening: the wax gives, the flap goes up, and the faces look out. */
+@keyframes env-crack {
+  0% { transform: none; opacity: 1; }
+  25% { transform: rotate(-9deg) scale(1.06); opacity: 1; }
+  45% { transform: rotate(8deg) scale(1.1); opacity: 1; }
+  100% { transform: translateY(70px) rotate(38deg) scale(0.8); opacity: 0; }
+}
+@keyframes env-unfold { from { transform: scaleY(0); } }
+@keyframes env-peek { from { transform: translateY(1.15em); } }
+@keyframes env-gone { to { transform: translate(1.2em, -2.4em) rotate(34deg); opacity: 0; } }
+.env[data-state="opening"] .env-seal { animation: env-crack 0.5s ease-in both; }
+.env[data-state="opening"] .env-flap-down { animation: env-shut 0.14s ease-in 0.42s both; }
+.env[data-state="opening"] .env-flap-up { animation: env-unfold 0.24s cubic-bezier(0.2, 1.4, 0.4, 1) 0.56s both; }
+.env[data-state="opening"] .env-slot { animation: env-peek 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 0.6s both; }
+.env[data-state="open"] :is(.env-seal, .env-flap-down) { display: none; }
+.env[data-state="open"] .env-slot[data-out] { animation: env-gone 0.34s cubic-bezier(0.5, 0, 0.9, 0.6) var(--at, 1s) forwards; }
+.env[data-state="opening"] .env-slot[data-out] {
+  animation: env-peek 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) 0.6s backwards, env-gone 0.34s cubic-bezier(0.5, 0, 0.9, 0.6) var(--at, 1s) forwards;
+}
+/* The one who is still in there works out what that means. */
+@keyframes env-realise {
+  0%, 100% { transform: none; }
+  30% { transform: translateY(-0.34em) rotate(-4deg); }
+  60% { transform: translateY(-0.14em) rotate(4deg); }
+}
+.env .env-slot[data-last] { animation: env-realise 0.7s cubic-bezier(0.3, 0, 0.4, 1) both; }
+
+/* ---- The line of the night ---- */
+
+.fin-hung {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.fin-frame {
+  position: relative;
+  width: 100%;
+  border: 0.24rem solid var(--ink-line);
+  border-radius: 0.5rem;
+  background: #f0ab1c;
+  padding: 1rem;
+}
+.fin-frame::before {
+  /* The lit edge of the moulding. */
+  content: "";
+  position: absolute;
+  inset: 0.38rem;
+  border: 0.22rem solid #ffdf7e;
+  border-radius: 0.25rem;
+}
+.fin-canvas {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 0.24rem solid var(--ink-line);
+  border-radius: 0.2rem;
+  background: var(--color-paper);
+  color: var(--ink-line);
+  text-align: center;
+}
+.fin-canvas .blank { min-width: 2.6em; border-color: var(--color-coral); }
+.fin-plate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0.22rem solid var(--ink-line);
+  border-radius: 0.5rem;
+  background: #ffcc3d;
+  color: var(--ink-line);
+}
+@keyframes fin-turn {
+  0% { transform: scaleY(1); }
+  50% { transform: scaleY(0); }
+  100% { transform: scaleY(1); }
+}
+.fin-turn { animation: fin-turn 0.36s ease-in-out both; }
+/* The line is slapped onto the canvas rather than faded in. */
+@keyframes fin-slap {
+  0% { opacity: 0; transform: scale(1.5) rotate(-3deg); }
+  60% { opacity: 1; transform: scale(0.97) rotate(0.6deg); }
+  100% { opacity: 1; transform: none; }
+}
+.fin-slap { animation: fin-slap 0.4s cubic-bezier(0.3, 0, 0.3, 1) both; }
+
+/* ---- Coming on stage ---- */
+
+@keyframes fin-land {
+  0% { opacity: 0; transform: translateY(-16rem) scale(0.92, 1.1); }
+  55% { opacity: 1; transform: translateY(0) scale(1.12, 0.84); }
+  78% { transform: translateY(-0.9rem) scale(0.97, 1.05); }
+  100% { opacity: 1; transform: none; }
+}
+.fin-land { transform-origin: 50% 100%; animation: fin-land 0.55s cubic-bezier(0.4, 0, 0.5, 1) both; }
+@keyframes fin-enter {
+  0% { opacity: 0; transform: translateX(var(--from, 14rem)) rotate(var(--lean, 7deg)); }
+  70% { opacity: 1; transform: translateX(calc(var(--from, 14rem) * -0.06)) rotate(calc(var(--lean, 7deg) * -0.4)); }
+  100% { opacity: 1; transform: none; }
+}
+.fin-enter { transform-origin: 50% 100%; animation: fin-enter 0.6s cubic-bezier(0.3, 0.8, 0.4, 1) both; }
+
+/* ---- Who did what to whom ---- */
+
+.bond { position: relative; display: flex; align-items: flex-end; justify-content: center; }
+.bond-prop { position: absolute; z-index: 2; }
+/* Said over the head of whoever is doing it, or of whoever had it done to them. */
+.bond .bond-says { position: absolute; z-index: 4; bottom: 97%; left: 25%; translate: -50% 0; white-space: nowrap; }
+.bond .bond-says-back { left: 75%; }
+@keyframes bond-stab {
+  0% { opacity: 0; transform: translateX(-4em); }
+  100% { opacity: 1; transform: none; }
+}
+.bond-stab { display: inline-flex; animation: bond-stab 0.22s cubic-bezier(0.6, 0, 0.9, 0.6) both; }
+@keyframes bond-heart {
+  0% { opacity: 0; transform: translate(-1.6em, 1.4em) scale(0.3); }
+  70% { opacity: 1; transform: translate(0, -0.2em) scale(1.15); }
+  100% { opacity: 1; transform: none; }
+}
+.bond-heart { display: inline-flex; animation: bond-heart 0.4s cubic-bezier(0.3, 0.8, 0.4, 1) both; }
+@keyframes bond-chip {
+  0% { opacity: 0; transform: translateY(-5em); }
+  70% { opacity: 1; transform: translateY(0) scale(1.1, 0.8); }
+  100% { opacity: 1; transform: none; }
+}
+.bond-chip { display: block; animation: bond-chip 0.32s cubic-bezier(0.5, 0, 0.7, 1) both; }
+@keyframes bond-beam {
+  0%, 30%, 60% { opacity: 0; }
+  15%, 45%, 100% { opacity: 1; }
+}
+.bond-lit .bond-beam { animation: bond-beam 0.5s linear both; animation-delay: inherit; }
+
+/* ---- Steps: places, podium and the closing line-up ---- */
+
+.fin-step,
+.fin-plinth {
+  border: 0.24rem solid var(--ink-line);
+  border-bottom: 0;
+  background: linear-gradient(180deg, #8f80f0 0 0.8rem, #5a48c0 0.8rem);
+}
+.fin-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: -0.7rem;
+  margin-bottom: -0.35rem;
+  padding: 1.5rem 0 0.9rem;
+  border-radius: 0.5rem 0.5rem 0 0;
+  transform-origin: bottom;
+  animation: tv-riser 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.fin-step[data-tone="gold"] {
+  background: linear-gradient(180deg, #ffe596 0 0.8rem, #ffcc3d 0.8rem);
+  color: var(--ink-line);
+}
+.fin-step[data-tone="low"],
+.fin-plinth[data-tone="low"] { background: linear-gradient(180deg, #6f63bd 0 0.8rem, #43358f 0.8rem); }
+.fin-step.fin-still { animation: none; }
+.fin-plinth { display: block; margin-top: -0.6rem; margin-bottom: -0.35rem; border-radius: 0.5rem 0.5rem 0 0; }
+.fin-moved {
+  padding: 0.12em 0.5em 0.16em;
+  border-radius: 0.4em;
+  background: var(--ink-line);
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  color: #ff9aac;
+}
+.fin-moved[data-up="true"] { color: var(--color-mint); }
+
+/* ---- The winner ---- */
+
+@keyframes fin-hush {
+  0% { opacity: 0; transform: scale(0.94); }
+  18%, 88% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: scale(1.12); }
+}
+.fin-hush { animation: fin-hush 1.05s ease-out both; }
+@keyframes fin-burst {
+  0% { opacity: 0; transform: scale(0.1) rotate(-30deg); }
+  60% { opacity: 1; transform: scale(1.12) rotate(4deg); }
+  100% { opacity: 1; transform: none; }
+}
+.fin-burst { animation: fin-burst 0.45s cubic-bezier(0.2, 0.8, 0.4, 1) both; }
+@keyframes fin-rise {
+  0% { opacity: 0; transform: translateY(12rem) scale(0.8, 1.2); }
+  12% { opacity: 1; }
+  55% { transform: translateY(-2.4rem) scale(0.96, 1.05); }
+  80% { transform: translateY(0.3rem) scale(1.05, 0.93); }
+  100% { opacity: 1; transform: none; }
+}
+.fin-rise { transform-origin: 50% 100%; animation: fin-rise 0.6s cubic-bezier(0.3, 0.6, 0.4, 1) both; }
+.fin-throne {
+  position: relative;
+  width: 100%;
+  margin-top: -0.9rem;
+  margin-bottom: -0.35rem;
+  padding: 1.1rem 0 1rem;
+  border: 0.28rem solid var(--ink-line);
+  border-bottom: 0;
+  border-radius: 0.7rem 0.7rem 0 0;
+  background: linear-gradient(180deg, #ffe596 0 0.9rem, #ffcc3d 0.9rem);
+  color: var(--ink-line);
+  text-align: center;
+  transform-origin: bottom;
+  animation: tv-riser 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.tv-confetti[data-shape="dot"] { width: 0.8rem; height: 0.8rem; border-radius: 50%; }
+.tv-confetti[data-shape="strip"] { width: 0.4rem; height: 1.6rem; }
+
+/* ---- The closing screen ---- */
+
+.fin-programme {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.9rem 1.1rem 1rem;
+  border: 0.24rem solid var(--ink-line);
+  border-radius: 0.6rem;
+  background: var(--color-paper);
+  color: var(--ink-line);
+  box-shadow: 0.35rem 0.35rem 0 #08051680;
+}
+.fin-programme-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 0.2rem solid var(--ink-line);
+}
+.btn.fin-again { flex-direction: column; gap: 0.15em; min-height: 0; padding-block: 0.65rem 0.75rem; font-size: 2.2rem; line-height: 1; }
+.btn.fin-exit { font-size: 1.2rem; padding-inline: 1em; }
+.fin-medal {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.7rem;
+  height: 2.7rem;
+  border: 0.18rem solid var(--ink-line);
+  border-radius: 50%;
+  background: #ffcc3d;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.fin-rest {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  min-width: 0;
+  padding: 0.14em 0.7em 0.14em 0.4em;
+  border-radius: 0.6em;
+  background: #00000047;
+  font-size: 1.42rem;
+}
+.fin-wins {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.5rem;
+  background: var(--ink-line);
+  color: #ffcc3d;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.fin-wins[data-plain] { padding: 0; background: none; }

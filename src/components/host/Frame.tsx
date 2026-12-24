@@ -64,8 +64,8 @@ export function JoinReminder({ host, code }: { host: string; code: string }) {
 export function TopBar({ host, live }: { host: string; live: boolean }) {
   const { view } = useTv();
   const speech = useSpeech();
-  // Title cards have a full-size Polly of their own.
-  const onStage = view.stage === "intro";
+  // Title cards and the envelope have a full-size Polly of their own.
+  const onStage = view.stage === "intro" || currentBeat(view)?.t === "sealed";
   const captioned = !onStage && speech !== null && !speech.line.onScreen;
   const showMult = view.progress.mult > 1 && (view.stage === "intro" || view.stage === "play" || view.stage === "board");
   return (

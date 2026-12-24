@@ -26,6 +26,8 @@ export function setFor(view: ClientView): { name: SetName; tone: string } {
       if (view.intro && view.intro.kind !== "board") return { name: view.intro.kind, tone: GAMES[view.intro.kind].tone };
       return { name: "theatre", tone: SHOW_TONE };
     case "play":
+      // The envelope is sealed on the stage where it will be opened.
+      if (view.round?.beats.at(-1)?.t === "sealed") return { name: "finale", tone: FINALE_TONE };
       if (view.round) return { name: view.round.kind, tone: GAMES[view.round.kind].tone };
       return { name: "theatre", tone: SHOW_TONE };
     case "finale":
@@ -93,15 +95,26 @@ const SETS: Record<SetName, ReactNode> = {
       <path className="s2" d="M-10 -10h1300v34c-60 44-122 44-184 4-62 42-124 42-186 0-62 42-124 42-186 0-62 42-124 42-186 0-62 42-124 42-186 0-62 42-124 42-186 0-62 40-124 40-186-4z" />
     </>
   ),
+  // Gala night: a painted sunrise, a ring of bulbs, and more velvet than is wise.
   finale: (
     <>
-      <g className="set-rays" style={{ transformOrigin: "640px 330px" }}>
-        {Array.from({ length: 12 }, (_, i) => (
-          <path key={i} className="s4" d="M640 330L560 -520h160z" transform={`rotate(${i * 30} 640 330)`} />
+      <path className="s0" d="M150 588V250C150 90 380 40 640 40s490 50 490 210v338z" />
+      <g>
+        {Array.from({ length: 13 }, (_, i) => (
+          <path key={i} className="s4" d="M640 588L604 -160h72z" transform={`rotate(${(i - 6) * 14} 640 588)`} />
+        ))}
+        {[330, 236, 142].map((r) => (
+          <path key={r} className="s4" d={`M${640 - r} 588a${r} ${r} 0 0 1 ${2 * r} 0z`} />
         ))}
       </g>
-      {Drapes}
-      <path className="s2" d="M-10 -10h1300v34c-60 44-122 44-184 4-62 42-124 42-186 0-62 42-124 42-186 0-62 42-124 42-186 0-62 42-124 42-186 0-62 42-124 42-186 0-62 40-124 40-186-4z" />
+      <path className="s3" d="M176 588V262C176 116 392 66 640 66s464 50 464 196v326" fill="none" style={{ strokeWidth: 12, strokeDasharray: "0 34" }} />
+      <Mirrored>
+        <path className="s2" d="M-10 -10h206c-2 150-34 268-92 352-16 86-20 172-16 246H-10z" />
+        <path className="s1" d="M44 -10c0 200-14 400-30 598M98 -10c-4 180-24 330-54 460M150 -10c-8 140-34 262-74 344" fill="none" />
+        <path className="s3" d="M-10 340c44 20 84 18 122-10l8 24c-40 30-86 32-130 12z" />
+        <path className="s3" d="M92 360c10 22 8 50 0 74h22c-6-24-4-52 0-78z" />
+      </Mirrored>
+      <path className="s2" d="M-10 -10h1300v30c-58 40-118 40-176 4-60 42-120 42-180 0-60 42-120 42-180 0-60 42-120 42-180 0-60 42-120 42-180 0-60 42-120 42-180 0-58 36-118 36-174-4-20 14-40 18-50 18z" />
     </>
   ),
   // A cabinet of curiosities.
