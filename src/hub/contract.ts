@@ -1,0 +1,329 @@
+/**
+ * The contract between the hub and a game.
+ *
+ * The hub owns the room: who is in it, the code, the clock, pausing, skipping,
+ * reconnecting, computer players, the scoreboard for the night and the way back
+ * to the shelf. A game owns its rules and its two screens. Everything a game
+ * needs to implement is in this file; docs/HUB.md explains it with an example.
+ *
+ * This file has no runtime dependencies and is safe to import from anywhere.
+ */
+
+import type { ComponentType } from "react";
+import type { ZodType } from "zod";
+import type { Rng } from "@/game/rng";
+
+/** "p3" for a person, "b1" for a computer player. Stable for the whole night. */
+export type PlayerId = string;
+
+/* ------------------------------------------------------------------ */
+/* meta.ts: what the shelf knows about a game                          */
+/* ------------------------------------------------------------------ */
+
+export type OptionValue = string | number | boolean;
+export type Options = Record<string, OptionValue>;
+
+export type OptionSpec =
+  | {
+      type: "choice";
+      key: string;
+      label: string;
+      /** One line under the label, when the label can't say it all. */
+      hint?: string;
+      choices: { value: string | number; label: string }[];
+      default: string | number;
+    }
+  | { type: "toggle"; key: string; label: string; hint?: string; default: boolean };
+
+export interface GameMeta {
+  /** The folder name in src/games, e.g. "euchre". Lower case, digits and dashes. */
+  id: string;
+  title: string;
+  /** One line on the box. Says what you do, not how good it is. */
+  tagline: string;
+  kind: "show" | "cards" | "dice" | "tiles" | "party" | "words" | "board";
+  players: {
+    /** People needed in the room, with computer players filling in where `bots` allows it. */
+    min: number;
+    /** Seats at the table. Anyone beyond this watches and is first in line next time. */
+    max: number;
+    /** The number it is best with, shown on the box. */
+    best?: number;
+    /**
+     * Computer players may take seats: empty seats are filled up to this many.
+     * Leave it out if the game is for people only.
+     */
+    fillTo?: number;
+  };
+  /** Roughly how long one game takes, shown on the box. */
+  minutes: number;
+  /** Shown on the box: "5 and up" and so on. */
+  ages: number;
+  /** Names of the sides, if this is a team game: seat 0 is on teams[0], seat 1 on teams[1], and so on around the table. */
+  teams?: string[];
+  /** People arriving mid-game get a free seat straight away (roster() is called). Otherwise they watch until the next game. */
+  lateJoin?: boolean;
+  /**
+   * Somebody whose phone has gone to sleep or who has left is played by the
+   * computer until they are back. On unless set to false. Turn it off where a
+   * made-up answer would spoil things, and let the clock deal with it.
+   */
+  standIn?: boolean;
+  /** What the host can choose before starting. The hub draws the controls and remembers the answers for the night. */
+  options?: OptionSpec[];
+  /** How to play, in at most five short lines. Shown on the box page and on phones. */
+  howto: string[];
+  /** "draft" keeps a game off the shelf of the live site; it still shows under `npm run dev`. */
+  status: "ready" | "draft";
+  /** Lower numbers stand further left on the shelf. Leave it out to be sorted by title after those. */
+  order?: number;
+  /** The game's own accent colour, e.g. "#34e8ad". Used for its spine, its frame and its buttons. */
+  color: string;
+  /**
+   * "own": the game shows who is playing by itself, for example around a card
+   * table, so the TV leaves out its row of players and gives Tv 76rem x 40rem.
+   */
+  seating?: "own";
+  /**
+   * How often screens check for news while live pings are down, in ms. The
+   * default (1500) suits taking turns; a fast game can ask for as little as 400.
+   */
+  pollMs?: number;
+}
+
+/* ------------------------------------------------------------------ */
+/* rules.ts: the rules, on the server                                  */
+/* ------------------------------------------------------------------ */
+
+/** One place at the table. */
+export interface Seat {
+  id: PlayerId;
+  name: string;
+  /** Index into the cast of characters (see components/cast). */
+  avatar: number;
+  /** A computer player. */
+  bot: boolean;
+  /** Their phone has checked in within the last few seconds. Always true for a computer player. */
+  connected: boolean;
+  /** Left or was removed during this game. The seat stays so that hands and scores still add up. */
+  gone: boolean;
+}
+
+/** What the hub hands to a game on every call. */
+export interface Table {
+  /** The server's clock in epoch ms. Never use Date.now() in rules. */
+  readonly now: number;
+  /** The only source of chance. Never use Math.random() in rules. */
+  readonly rng: Rng;
+  /** Everyone playing this game, in seat order. Fixed for the game, except that late joiners are added at the end. */
+  readonly seats: readonly Seat[];
+  /** The host's choices, complete with defaults. */
+  readonly options: Readonly<Options>;
+  /** How many games have been played in this room tonight, this one included. Handy for rotating who starts. */
+  readonly gameNo: number;
+  /**
+   * When each piece of content was last played, in any room (epoch ms), by the
+   * ids this game passed to markSeen. Only filled in for start(); draw your
+   * whole deck of questions there.
+   */
+  readonly seen: Readonly<Record<string, number>>;
+  /** Remembers that these questions have now been shown, so that no room gets them again soon. */
+  markSeen(ids: readonly string[]): void;
+  /**
+   * Restarts the clock. When it runs out, or the host presses Skip, the hub
+   * calls timeout(). `null` stops the clock. Without a call, a running clock
+   * keeps running through move() and roster(), and is stopped after timeout().
+   *
+   * `hidden` clocks are never sent to any screen: views only learn that one is
+   * burning. The hub also stretches clocks when the host picked relaxed pace.
+   *
+   * `steady` is a timeline and not a deadline, for a song or a race: it is
+   * never stretched or extended, and the hub draws no countdown for it.
+   * Pausing still works, so take the time from `clock.elapsed`, not `now`.
+   */
+  timer(seconds: number | null, opts?: { hidden?: boolean; steady?: boolean }): void;
+  /**
+   * The clock that is running, pauses already taken out. In timeout() it is
+   * the one that has just run out. view() and bot() get null for a hidden one.
+   */
+  readonly clock: ClockInfo | null;
+}
+
+/** In seconds. `total` includes what the pace and extra time have added. */
+export interface ClockInfo {
+  elapsed: number;
+  total: number;
+  steady: boolean;
+}
+
+/** What a game is told when it only has to describe itself. */
+export type TableInfo = Pick<Table, "now" | "seats" | "options" | "gameNo" | "clock">;
+
+/** Turn a move away. `message` is shown to the player, so write it for them. */
+export interface Refusal {
+  refused: string;
+}
+
+export function refuse(message: string): Refusal {
+  return { refused: message };
+}
+
+export function isRefusal(x: unknown): x is Refusal {
+  return typeof x === "object" && x !== null && "refused" in x;
+}
+
+export interface Results {
+  /** Everyone who played. 1 is the winner; ties and team-mates share a place. */
+  places: { id: PlayerId; place: number; score?: number }[];
+  /** The last line on the TV and in tonight's history: "Ana and Bo win, 10 to 7". */
+  headline: string;
+}
+
+/**
+ * The rules of a game. Pure functions over a plain JSON state: no network, no
+ * clock, no chance except through `table`, so that the same call gives the same
+ * answer on any server and in the tests.
+ *
+ * `state` is always a private copy. Change it in place and return it, or return
+ * a new one. It must survive JSON (no Map, Set, Date, undefined in arrays).
+ */
+export interface GameRules<S = unknown, M = unknown, V = unknown> {
+  /** Every move a phone may send. Anything else is turned away before it reaches move(). */
+  moves: ZodType<M>;
+
+  /** Deal. Called when the host presses Start, and again for "play again". */
+  start(table: Table): S;
+
+  /**
+   * One move by a seated player.
+   *
+   * The hub has already checked who is sending it, that it matches `moves`,
+   * that the game isn't paused, that it was aimed at the current step() and
+   * that it isn't a network repeat of the last one. Whether it is legal right
+   * now is for the game to say.
+   */
+  move(state: S, me: PlayerId, move: M, table: Table): S | Refusal;
+
+  /**
+   * The clock ran out or the host pressed Skip: move things along. Play a
+   * default for whoever is late, or turn to the next page of a reveal. Must
+   * always make progress: calling it over and over has to finish the game.
+   */
+  timeout(state: S, table: Table): S;
+
+  /**
+   * Somebody left, or arrived late (with `lateJoin`). Most games can ignore a
+   * leaver, because the hub plays for them from then on.
+   */
+  roster?(state: S, table: Table): S;
+
+  /**
+   * What one screen may see right now. This is the privacy boundary: anything
+   * returned here can be read by a curious teenager with developer tools.
+   * `me` is null for the TV and for everyone who is only watching.
+   */
+  view(state: S, me: PlayerId | null, table: TableInfo): V;
+
+  /**
+   * A label for the current moment, e.g. "bid:3" or "trick:2:4". A move is
+   * turned away as out of date if the label has changed since the screen was
+   * drawn, so change it whenever old answers stop counting, and don't change
+   * it while several people are answering the same thing.
+   */
+  step(state: S): string;
+
+  /**
+   * Who the game is waiting for. Their phones buzz, the TV shows it, and
+   * computer players among them are given their turn. Empty during reveals.
+   */
+  waiting(state: S): PlayerId[];
+
+  /**
+   * Optional: running points, shown under each name on the TV and at the top
+   * of each phone. Everybody sees everybody's, so leave out what is a secret.
+   */
+  scores?(state: S): Readonly<Record<PlayerId, number>>;
+
+  /** Null while the game is on. Standings once it is over; the state no longer changes after that. */
+  results(state: S, seats: readonly Seat[]): Results | null;
+
+  /**
+   * A sensible move for `me`, decided from nothing but their own view, or null
+   * if there is nothing to do. Plays the computer players, stands in for
+   * sleeping phones, and plays whole games in the shared tests.
+   */
+  bot(view: V, me: PlayerId, rng: Rng, table: TableInfo): M | null;
+}
+
+/** Keeps the type arguments honest: `export default defineRules<State, Move, View>({...})`. */
+export function defineRules<S, M, V>(rules: GameRules<S, M, V>): GameRules<S, M, V> {
+  return rules;
+}
+
+/* ------------------------------------------------------------------ */
+/* client.tsx: the two screens                                         */
+/* ------------------------------------------------------------------ */
+
+export interface SeatView extends Seat {
+  /** Position at the table, from 0. */
+  index: number;
+  /** Index into meta.teams, or null. */
+  team: number | null;
+  /** The game is waiting for them. */
+  waiting: boolean;
+  /** Running points, if the game keeps any (see scores() in the rules). */
+  score: number | null;
+}
+
+/** What both screens know about the table. */
+export interface TableView {
+  code: string;
+  seats: SeatView[];
+  /** Looks up a seat; never fails, so that names can be printed without checks. */
+  who: (id: PlayerId) => SeatView;
+  options: Options;
+  step: string;
+  gameNo: number;
+  paused: boolean;
+  /** True once results are in. */
+  over: boolean;
+  results: Results | null;
+  /** The running clock, or null. For seconds that tick, use useClock() from "@/hub/kit". */
+  clock: { deadline: number; total: number; steady?: true } | null;
+  /** A hidden clock is burning. */
+  fuse: boolean;
+  /** The server's clock as best this device can tell (epoch ms). */
+  serverNow: () => number;
+  /** Animations should be kept to simple fades. */
+  calm: boolean;
+}
+
+export type SendResult = { ok: true } | { ok: false; message: string };
+
+export interface TvProps<V = unknown> {
+  view: V;
+  table: TableView;
+}
+
+export interface PhoneProps<V = unknown, M = unknown> {
+  view: V;
+  table: TableView;
+  me: SeatView;
+  /** Sends a move. Retries by itself, and shows a refusal to the player; the result is there if the screen needs it. */
+  send: (move: M) => Promise<SendResult>;
+  /** A move is on its way. */
+  busy: boolean;
+}
+
+export interface GameClient<V = unknown, M = unknown> {
+  /** Fills the space between the TV's top bar and its row of players: 76rem x 33rem (40 with `seating: "own"`). Nothing scrolls. */
+  Tv: ComponentType<TvProps<V>>;
+  /** Fills the phone below the top bar. Only shown to people who have a seat. */
+  Phone: ComponentType<PhoneProps<V, M>>;
+  /** Optional: a painted room behind the whole TV, frame included. It fills its parent and never moves the layout. */
+  Backdrop?: ComponentType<TvProps<V>>;
+}
+
+export function defineClient<V, M>(client: GameClient<V, M>): GameClient<V, M> {
+  return client;
+}

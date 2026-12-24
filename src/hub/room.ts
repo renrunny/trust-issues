@@ -1,0 +1,658 @@
+/**
+ * The room: the people in it, the shelf, the box that is open, the game that
+ * is on, and what happened earlier tonight.
+ *
+ * Pure functions over one JSON document, like everything below them. The
+ * service in src/server/rooms.ts loads the document, calls one of these and
+ * saves the result with a compare-and-swap.
+ *
+ * Two fields are read by the database itself (ti_room_fetch checks tokens
+ * there): `hostHash`, and `players[].id` with `players[].tokenHash`. They must
+ * stay at the top level under these names.
+ */
+
+import { memberOf } from "@/components/cast/Character";
+import { AVATAR_COUNT, NAME_MAX, PRESENCE_MS, RECLAIM_MS } from "@/game/constants";
+import { shuffle, type Rng } from "@/game/rng";
+import { cleanName, normalize } from "@/game/text";
+import type { GameState } from "@/game/types";
+import { fullOptions, gameMeta, TRUST_ISSUES, validOption } from "@/games/registry";
+import type { GameMeta, GameRules, Options, PlayerId, Results } from "./contract";
+import { addToShow, closeShow, leaveShow, openShow, showResults } from "./show";
+import {
+  extendTable,
+  joinTable,
+  leaveTable,
+  moveAt,
+  pauseTable,
+  resumeTable,
+  skipAt,
+  startTable,
+  tickAt,
+  viewTable,
+  type TableCtx,
+  type TableState,
+} from "./table";
+import type { BoxSeat, BoxView, HubAction, NightEntry, Pace, RoomView, Stage } from "./types";
+
+/* ------------------------------------------------------------------ */
+/* The document                                                        */
+/* ------------------------------------------------------------------ */
+
+export interface Member {
+  id: PlayerId;
+  name: string;
+  avatar: number;
+  /** SHA-256 of the phone's secret token. The token itself is never stored. */
+  tokenHash: string;
+  joinedAt: number;
+  /** Left or was removed. Kept so that results still have a name. */
+  gone: boolean;
+  /** In charge from their phone. */
+  lead: boolean;
+  /** Their entry in the signed-in house, so that wins are kept. */
+  profileId?: string;
+  crowns: number;
+  wins: number;
+  wants?: string | null;
+  sitOut?: boolean;
+  /** Games in a row they had to watch for lack of a seat. They are first in line for the next one. */
+  missed: number;
+}
+
+export interface Room {
+  schema: 2;
+  code: string;
+  createdAt: number;
+  /** SHA-256 of the host token. */
+  hostHash: string;
+  players: Member[];
+  nextPlayerNo: number;
+  house?: { id: string; name: string };
+  stage: Stage;
+  gameId: string | null;
+  moment: number;
+  pace: Pace;
+  /** The host's choices for each game, remembered for the night. */
+  options: Record<string, Options>;
+  /** Seat order for the next game, computer players included. Anyone not listed comes after. */
+  order: PlayerId[];
+  /** How many computer players the host asked for, or null for the game's own default. */
+  bots: number | null;
+  /** Games started tonight. */
+  gameNo: number;
+  table: TableState | null;
+  /** Trust Issues keeps its own state, with its own copy of who is playing. */
+  show: GameState | null;
+  /** Shows already written down, by their own number. */
+  showLogged: number;
+  night: NightEntry[];
+}
+
+/** People in one room, watchers included. */
+export const MAX_PEOPLE = 16;
+/** Someone whose phone has been away this long isn't dealt in. */
+const AWAY_MS = 3 * 60_000;
+const EXTEND_SECONDS = 15;
+const RELAXED = 1.5;
+const NIGHT_LIMIT = 40;
+
+export interface HubCtx {
+  now: number;
+  rng: Rng;
+  presence: Readonly<Record<string, number>>;
+  /** When this game's content was last played, by the game's own ids. Needed for start and again. */
+  seen?: Readonly<Record<string, number>>;
+}
+
+/* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+export type AnyRules = GameRules<any, any, any>;
+
+export type HubActor = { kind: "host" } | { kind: "player"; id: PlayerId };
+
+export type HubResult =
+  | { ok: true; room: Room; changed: boolean; seen: string[] }
+  | { ok: false; code: "forbidden" | "invalid" | "stale" | "not_now" | "need_players"; message: string };
+
+export function newRoom(code: string, hostHash: string, now: number, house?: { id: string; name: string }): Room {
+  return {
+    schema: 2,
+    code,
+    createdAt: now,
+    hostHash,
+    players: [],
+    nextPlayerNo: 1,
+    ...(house ? { house } : {}),
+    stage: "shelf",
+    gameId: null,
+    moment: 1,
+    pace: "normal",
+    options: {},
+    order: [],
+    bots: null,
+    gameNo: 0,
+    table: null,
+    show: null,
+    showLogged: 0,
+    night: [],
+  };
+}
+
+/** Rooms saved before there was a hub are one Trust Issues show. Wraps them; leaves the rest alone. */
+export function asRoom(saved: Room | GameState): Room {
+  if (saved.schema === 2) return saved;
+  const show = saved;
+  const room = newRoom(show.code, show.hostHash, show.createdAt);
+  return {
+    ...room,
+    players: show.players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      avatar: p.avatar,
+      tokenHash: p.tokenHash,
+      joinedAt: p.joinedAt,
+      gone: p.gone,
+      lead: false,
+      crowns: 0,
+      wins: 0,
+      missed: 0,
+    })),
+    nextPlayerNo: show.nextPlayerNo,
+    stage: "show",
+    gameId: TRUST_ISSUES,
+    show,
+    showLogged: show.gameNo - 1,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Small helpers                                                       */
+/* ------------------------------------------------------------------ */
+
+export const present = (room: Room): Member[] => room.players.filter((p) => !p.gone);
+
+const fail = (code: "forbidden" | "invalid" | "stale" | "not_now" | "need_players", message: string): HubResult => ({ ok: false, code, message });
+const same = (room: Room): HubResult => ({ ok: true, room, changed: false, seen: [] });
+const done = (room: Room, seen: string[] = []): HubResult => ({ ok: true, room, changed: true, seen });
+
+function tableCtx(room: Room, ctx: HubCtx): TableCtx {
+  return {
+    now: ctx.now,
+    rng: ctx.rng,
+    people: room.players,
+    presence: ctx.presence,
+    pace: room.pace === "relaxed" ? RELAXED : 1,
+    seen: ctx.seen,
+  };
+}
+
+const sameKey = (name: string) => normalize(name) || name.toLowerCase();
+
+function freeAvatar(room: Room, wanted: number | undefined, seed: number): number {
+  const taken = new Set(present(room).map((p) => p.avatar));
+  if (wanted !== undefined && Number.isInteger(wanted) && wanted >= 0 && wanted < AVATAR_COUNT && !taken.has(wanted)) return wanted;
+  for (let i = 0; i < AVATAR_COUNT; i++) {
+    const at = (seed + i) % AVATAR_COUNT;
+    if (!taken.has(at)) return at;
+  }
+  return seed % AVATAR_COUNT;
+}
+
+/** Somebody must always be able to run things from a phone. */
+function keepLead(room: Room): void {
+  const here = present(room);
+  if (here.length && !here.some((p) => p.lead)) here[0].lead = true;
+}
+
+/* ------------------------------------------------------------------ */
+/* Joining                                                             */
+/* ------------------------------------------------------------------ */
+
+export type JoinOutcome =
+  | { ok: true; room: Room; playerId: PlayerId; how: "joined" | "reclaimed" | "audience" }
+  | { ok: false; code: "invalid" | "full" | "here"; message: string };
+
+/**
+ * Adds somebody, or gives them their old seat back.
+ *
+ * - The same person of the house: their seat, whichever phone they hold now.
+ *   If their other phone is awake they are asked first (`takeOver`).
+ * - The same name as somebody whose phone has gone quiet: that seat.
+ * - The same name as somebody who is still here: a number is added ("Sam 2").
+ */
+export function joinRoom(
+  prev: Room,
+  args: { name: string; tokenHash: string; avatar?: number; profileId?: string; takeOver?: boolean },
+  rules: AnyRules | null,
+  ctx: HubCtx,
+): JoinOutcome {
+  const room = structuredClone(prev);
+  const name = cleanName(args.name);
+  if (!name) return { ok: false, code: "invalid", message: "Please enter a name." };
+
+  const awake = (p: Member, ms: number) => ctx.now - (ctx.presence[p.id] ?? 0) <= ms;
+  const mine = args.profileId ? present(room).find((p) => p.profileId === args.profileId) : undefined;
+  if (mine && awake(mine, PRESENCE_MS) && !args.takeOver) {
+    return { ok: false, code: "here", message: `${mine.name} is already here on another phone. Is that you?` };
+  }
+  const key = sameKey(name);
+  const namesake = present(room).find((p) => sameKey(p.name) === key);
+  // A name in the house belongs to that person, so a guest can't take over their seat by typing it.
+  const old = mine ?? (namesake && !awake(namesake, RECLAIM_MS) && (!namesake.profileId || namesake.profileId === args.profileId) ? namesake : undefined);
+  if (old) {
+    old.tokenHash = args.tokenHash;
+    if (args.profileId) old.profileId = args.profileId;
+    return { ok: true, room, playerId: old.id, how: seatedInShow(room, old.id) };
+  }
+
+  if (present(room).length >= MAX_PEOPLE) return { ok: false, code: "full", message: `This room is full: ${MAX_PEOPLE} people is the most it holds.` };
+
+  let given = name;
+  if (namesake) {
+    const taken = new Set(present(room).map((p) => p.name.toLowerCase()));
+    for (let n = 2; n < 50; n++) {
+      const suffix = ` ${n}`;
+      const candidate = Array.from(name).slice(0, NAME_MAX - suffix.length).join("").trim() + suffix;
+      if (!taken.has(candidate.toLowerCase())) {
+        given = candidate;
+        break;
+      }
+    }
+  }
+
+  // Somebody who left and came back keeps what they had won tonight.
+  const before = room.players.find((p) => p.gone && (args.profileId ? p.profileId === args.profileId : !p.profileId && sameKey(p.name) === key));
+  const member: Member = {
+    id: `p${room.nextPlayerNo++}`,
+    name: given,
+    avatar: freeAvatar(room, args.avatar, Math.floor(room.createdAt / 1000) + room.nextPlayerNo * 7),
+    tokenHash: args.tokenHash,
+    joinedAt: ctx.now,
+    gone: false,
+    lead: false,
+    ...(args.profileId ? { profileId: args.profileId } : {}),
+    crowns: before?.crowns ?? 0,
+    wins: before?.wins ?? 0,
+    missed: 0,
+  };
+  if (before) {
+    before.crowns = 0;
+    before.wins = 0;
+  }
+  room.players.push(member);
+  keepLead(room);
+
+  if (room.stage === "show" && room.show) {
+    addToShow(room.show, member, ctx.now);
+    return { ok: true, room, playerId: member.id, how: seatedInShow(room, member.id, "joined") };
+  }
+  const meta = gameMeta(room.gameId);
+  if (room.stage === "table" && room.table && rules && meta?.lateJoin && !room.table.results && room.table.seats.length < meta.players.max) {
+    room.table = joinTable(room.table, rules, member.id, tableCtx(room, ctx)).table;
+    settleTable(room, ctx);
+  }
+  return { ok: true, room, playerId: member.id, how: "joined" };
+}
+
+function seatedInShow(room: Room, id: PlayerId, otherwise: "joined" | "reclaimed" = "reclaimed"): "joined" | "reclaimed" | "audience" {
+  if (otherwise === "reclaimed") return "reclaimed";
+  const p = room.stage === "show" ? room.show?.players.find((x) => x.id === id) : undefined;
+  return p?.role === "audience" ? "audience" : otherwise;
+}
+
+/* ------------------------------------------------------------------ */
+/* Who sits where                                                      */
+/* ------------------------------------------------------------------ */
+
+function plan(room: Room, meta: GameMeta, ctx: Pick<HubCtx, "now" | "presence">): { seats: TableState["seats"]; watching: PlayerId[]; bots: BoxView["bots"]; people: number } {
+  const { max, fillTo } = meta.players;
+  const willing = present(room).filter((p) => !p.sitOut && ctx.now - Math.max(ctx.presence[p.id] ?? 0, p.joinedAt) <= AWAY_MS);
+  // Whoever watched the last game sits down first; otherwise first come, first served.
+  const people = [...willing].sort((a, b) => b.missed - a.missed || a.joinedAt - b.joinedAt).slice(0, max);
+  const range = fillTo ? { min: Math.max(0, fillTo - people.length), max: Math.max(0, max - people.length) } : null;
+  const bots = range ? { ...range, count: Math.min(range.max, Math.max(range.min, room.bots ?? range.min)) } : null;
+
+  const used = new Set(present(room).map((p) => p.avatar));
+  const cast: number[] = [];
+  const start = (Math.floor(room.createdAt / 1000) + room.gameNo * 5) % AVATAR_COUNT;
+  for (let i = 0; i < AVATAR_COUNT && cast.length < (bots?.count ?? 0); i++) {
+    const at = (start + i * 7) % AVATAR_COUNT;
+    if (!used.has(at)) cast.push(at);
+  }
+  const all: TableState["seats"] = [
+    ...people.sort((a, b) => a.joinedAt - b.joinedAt).map((p) => ({ id: p.id })),
+    ...cast.map((avatar, i) => ({ id: `b${i + 1}`, bot: { name: memberOf(avatar).name, avatar } })),
+  ];
+  const rank = (id: PlayerId) => {
+    const at = room.order.indexOf(id);
+    return at < 0 ? room.order.length : at;
+  };
+  const seats = all.map((s, i) => ({ s, i })).sort((a, b) => rank(a.s.id) - rank(b.s.id) || a.i - b.i).map((x) => x.s);
+  return { seats, bots, people: people.length, watching: present(room).filter((p) => !people.includes(p)).map((p) => p.id) };
+}
+
+function needs(meta: GameMeta, people: number): string | null {
+  const { min } = meta.players;
+  if (people >= min) return null;
+  const more = min - people;
+  return people === 0 ? "Waiting for the first phone to join." : `${more} more ${more === 1 ? "player" : "players"} needed.`;
+}
+
+function optionsFor(room: Room, meta: GameMeta): Options {
+  return fullOptions(meta, room.options[meta.id]);
+}
+
+/* ------------------------------------------------------------------ */
+/* Results                                                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Crowns make very different games add up: 3 for winning, 2 for second, 1 for
+ * having played. The last of several places always gets 1, so losing a game
+ * for two is not the same as coming second out of six.
+ */
+export function crownsFor(place: number, places: readonly number[]): number {
+  if (place === 1) return 3;
+  const last = Math.max(...places);
+  return place === last ? 1 : places.filter((p) => p < place).length > 0 && new Set(places.filter((p) => p < place)).size === 1 ? 2 : 1;
+}
+
+function writeDown(room: Room, gameId: string, results: Results, now: number): void {
+  const all = results.places.map((p) => p.place);
+  const places = results.places
+    .flatMap((p) => {
+      const m = room.players.find((x) => x.id === p.id);
+      return m ? [{ id: m.id, name: m.name, avatar: m.avatar, place: p.place, ...(p.score !== undefined ? { score: p.score } : {}), crowns: crownsFor(p.place, all) }] : [];
+    })
+    .sort((a, b) => a.place - b.place);
+  room.night.push({ no: (room.night.at(-1)?.no ?? 0) + 1, gameId, at: now, headline: results.headline, places });
+  room.night = room.night.slice(-NIGHT_LIMIT);
+  for (const p of places) {
+    const m = room.players.find((x) => x.id === p.id)!;
+    m.crowns += p.crowns;
+    if (p.place === 1) m.wins++;
+  }
+}
+
+/** Call after anything that may have ended the game at the table. */
+function settleTable(room: Room, ctx: HubCtx): void {
+  const t = room.table;
+  if (!t?.results || t.logged) return;
+  t.logged = true;
+  writeDown(room, t.gameId, t.results, ctx.now);
+}
+
+/** The same for Trust Issues. Its service path calls this after every action. */
+export function settleShow(room: Room, now: number): void {
+  if (!room.show || room.showLogged >= room.show.gameNo) return;
+  const results = showResults(room.show);
+  if (!results) return;
+  room.showLogged = room.show.gameNo;
+  writeDown(room, TRUST_ISSUES, results, now);
+}
+
+/* ------------------------------------------------------------------ */
+/* What the hub can be asked to do                                     */
+/* ------------------------------------------------------------------ */
+
+function scene(room: Room, stage: Stage, gameId: string | null): void {
+  room.stage = stage;
+  room.gameId = gameId;
+  room.moment++;
+}
+
+function start(room: Room, meta: GameMeta, rules: AnyRules, ctx: HubCtx): HubResult {
+  const { seats, watching, people } = plan(room, meta, ctx);
+  const need = needs(meta, people);
+  if (need) return fail("need_players", need);
+  room.gameNo++;
+  for (const m of present(room)) {
+    m.missed = watching.includes(m.id) && !m.sitOut ? m.missed + 1 : 0;
+    m.wants = null;
+  }
+  const { table, effects } = startTable(rules, { gameId: meta.id, no: room.gameNo, seats, options: optionsFor(room, meta) }, tableCtx(room, ctx));
+  room.table = table;
+  scene(room, "table", meta.id);
+  settleTable(room, ctx);
+  return done(room, effects.seen);
+}
+
+export function hubReduce(prev: Room, actor: HubActor, action: HubAction, rules: AnyRules | null, ctx: HubCtx): HubResult {
+  const me = actor.kind === "player" ? present(prev).find((p) => p.id === actor.id) : undefined;
+  if (actor.kind === "player" && !me) return fail("forbidden", "You're not in this room. Join again with the code.");
+  const drives = actor.kind === "host" || !!me?.lead;
+  const forbidden = () => fail("forbidden", "Whoever is in charge does that.");
+
+  const room = structuredClone(prev);
+  const self = me ? room.players.find((p) => p.id === me.id)! : null;
+  const meta = gameMeta(room.gameId);
+  const tctx = tableCtx(room, ctx);
+
+  switch (action.do) {
+    case "open": {
+      if (!drives) return forbidden();
+      const next = gameMeta(action.game);
+      if (!next) return fail("invalid", "That game isn't on the shelf.");
+      if (room.stage === "show" || (room.stage === "table" && !room.table?.results)) return fail("not_now", "Finish this game first.");
+      room.table = null;
+      room.order = room.order.filter((id) => !id.startsWith("b"));
+      room.bots = null;
+      if (next.id === TRUST_ISSUES) {
+        room.show = openShow(room, ctx.now);
+        // Whoever fetched the show from their phone goes on driving it from there.
+        if (me) for (const p of room.show.players) p.remote = p.id === me.id;
+        for (const m of present(room)) m.wants = null;
+        scene(room, "show", next.id);
+      } else scene(room, "box", next.id);
+      return done(room);
+    }
+
+    case "shelf": {
+      if (!drives) return forbidden();
+      if (room.stage === "shelf") return same(prev);
+      if (room.stage === "show" && room.show) closeShow(room.show, ctx);
+      room.table = null;
+      scene(room, "shelf", null);
+      return done(room);
+    }
+
+    case "option": {
+      if (!drives) return forbidden();
+      if (room.stage !== "box" || !meta) return fail("not_now", "That can only change before the game starts.");
+      if (!validOption(meta, action.key, action.value)) return fail("invalid", "That isn't one of the choices.");
+      room.options[meta.id] = { ...optionsFor(room, meta), [action.key]: action.value };
+      return done(room);
+    }
+
+    case "swap":
+    case "shuffle": {
+      if (!drives) return forbidden();
+      if (room.stage !== "box" || !meta) return fail("not_now", "Seats can only change before the game starts.");
+      const order = plan(room, meta, ctx).seats.map((s) => s.id);
+      if (action.do === "shuffle") room.order = shuffle(order, ctx.rng);
+      else {
+        const a = order.indexOf(action.a);
+        const b = order.indexOf(action.b);
+        if (a < 0 || b < 0) return fail("invalid", "They aren't both at the table.");
+        [order[a], order[b]] = [order[b], order[a]];
+        room.order = order;
+      }
+      return done(room);
+    }
+
+    case "bots": {
+      if (!drives) return forbidden();
+      if (room.stage !== "box" || !meta) return fail("not_now", "That can only change before the game starts.");
+      const { bots } = plan(room, meta, ctx);
+      if (!bots) return fail("invalid", "This game is for people only.");
+      room.bots = Math.min(bots.max, Math.max(bots.min, action.count));
+      return done(room);
+    }
+
+    case "start":
+    case "again": {
+      if (!drives) return forbidden();
+      // A double tap on Start lands here with the game already on.
+      if (room.stage === "table" && !room.table?.results) return same(prev);
+      const ready = action.do === "start" ? room.stage === "box" : room.stage === "table";
+      if (!ready || !meta || !rules) return fail("not_now", "Pick a game first.");
+      return start(room, meta, rules, ctx);
+    }
+
+    case "pause":
+    case "resume":
+    case "extend": {
+      if (!drives) return forbidden();
+      if (room.stage !== "table" || !room.table || !rules) return same(prev);
+      if (action.do === "extend" && rules.step(room.table.state) !== action.step) return same(prev);
+      const t = room.table;
+      room.table = action.do === "pause" ? pauseTable(t, ctx.now) : action.do === "resume" ? resumeTable(t, ctx.now) : extendTable(t, EXTEND_SECONDS);
+      return room.table === t ? same(prev) : done(room);
+    }
+
+    case "skip": {
+      if (!drives) return forbidden();
+      if (room.stage !== "table" || !room.table || !rules) return same(prev);
+      return finishTable(room, prev, skipAt(room.table, rules, action.step, tctx), ctx);
+    }
+
+    case "tick": {
+      if (room.stage !== "table" || !room.table || !rules || !meta) return same(prev);
+      return finishTable(room, prev, tickAt(room.table, rules, meta, tctx), ctx);
+    }
+
+    case "pace": {
+      if (!drives) return forbidden();
+      room.pace = action.pace;
+      return done(room);
+    }
+
+    case "lead": {
+      if (!drives) return forbidden();
+      const target = present(room).find((p) => p.id === action.pid);
+      if (!target) return same(prev);
+      for (const p of room.players) p.lead = p.id === target.id;
+      return done(room);
+    }
+
+    case "vote": {
+      if (!self) return fail("forbidden", "Only players vote.");
+      const game = action.game && gameMeta(action.game) ? action.game : null;
+      if ((self.wants ?? null) === game) return same(prev);
+      self.wants = game;
+      return done(room);
+    }
+
+    case "sit": {
+      const target = action.pid ? present(room).find((p) => p.id === action.pid) : self;
+      if (!target) return same(prev);
+      if (target.id !== self?.id && !drives) return forbidden();
+      target.sitOut = action.out;
+      return done(room);
+    }
+
+    case "avatar": {
+      if (!self) return fail("forbidden", "Only players have characters.");
+      if (!Number.isInteger(action.avatar) || action.avatar < 0 || action.avatar >= AVATAR_COUNT) return fail("invalid", "Choose from the characters shown.");
+      if (self.avatar === action.avatar) return same(prev);
+      if (present(room).some((p) => p.id !== self.id && p.avatar === action.avatar)) return fail("invalid", "Someone got there first. Pick another.");
+      self.avatar = action.avatar;
+      const p = room.show?.players.find((x) => x.id === self.id);
+      if (p) p.avatar = action.avatar;
+      return done(room);
+    }
+
+    case "kick":
+    case "leave": {
+      if (action.do === "kick" && !drives) return forbidden();
+      const target = action.do === "kick" ? room.players.find((p) => p.id === action.pid && !p.gone) : self;
+      if (!target) return same(prev);
+      return done(room, removeMember(room, target.id, rules, ctx));
+    }
+  }
+}
+
+/** Takes somebody out of the room and out of whatever is being played. */
+function removeMember(room: Room, id: PlayerId, rules: AnyRules | null, ctx: HubCtx): string[] {
+  const target = room.players.find((p) => p.id === id)!;
+  target.gone = true;
+  target.lead = false;
+  target.wants = null;
+  keepLead(room);
+  if (room.stage === "show" && room.show) room.show = leaveShow(room.show, id, ctx);
+  if (room.stage !== "table" || !room.table || !rules) return [];
+  const { table, effects } = leaveTable(room.table, rules, target, tableCtx(room, ctx));
+  room.table = table;
+  settleTable(room, ctx);
+  return effects.seen;
+}
+
+function finishTable(room: Room, prev: Room, res: ReturnType<typeof tickAt>, ctx: HubCtx): HubResult {
+  if (!res.ok) return res;
+  if (!res.changed) return same(prev);
+  room.table = res.table;
+  settleTable(room, ctx);
+  return done(room, res.effects.seen);
+}
+
+/** One move by a player in the game that is on. */
+export function playMove(prev: Room, me: PlayerId, sent: { step: string; move: unknown; tag?: string }, rules: AnyRules | null, ctx: HubCtx): HubResult {
+  if (prev.stage !== "table" || !prev.table || !rules) return fail("stale", "That game is over.");
+  const res = moveAt(prev.table, rules, me, sent, tableCtx(prev, ctx));
+  return finishTable({ ...structuredClone(prev), table: null }, prev, res, ctx);
+}
+
+/* ------------------------------------------------------------------ */
+/* What a screen sees                                                  */
+/* ------------------------------------------------------------------ */
+
+function boxView(room: Room, meta: GameMeta, ctx: Pick<HubCtx, "now" | "presence">): BoxView {
+  const { seats, watching, bots, people } = plan(room, meta, ctx);
+  const teams = meta.teams?.length ?? 0;
+  return {
+    options: optionsFor(room, meta),
+    seats: seats.map((s, i): BoxSeat => {
+      const p = room.players.find((x) => x.id === s.id);
+      return { id: s.id, name: s.bot?.name ?? p?.name ?? "Someone", avatar: s.bot?.avatar ?? p?.avatar ?? 0, bot: !!s.bot, team: teams ? i % teams : null };
+    }),
+    watching,
+    bots,
+    need: needs(meta, people),
+  };
+}
+
+export function buildRoomView(
+  room: Room,
+  viewer: HubActor | null,
+  rules: AnyRules | null,
+  ctx: Pick<HubCtx, "now" | "presence"> & { version: number },
+): RoomView {
+  const me = viewer?.kind === "player" ? present(room).find((p) => p.id === viewer.id) : undefined;
+  const meta = gameMeta(room.gameId);
+  return {
+    code: room.code,
+    v: ctx.version,
+    now: ctx.now,
+    stage: room.stage,
+    gameId: room.gameId,
+    moment: room.moment,
+    pace: room.pace,
+    people: present(room).map((p) => ({
+      id: p.id,
+      name: p.name,
+      avatar: p.avatar,
+      connected: ctx.now - (ctx.presence[p.id] ?? 0) <= PRESENCE_MS,
+      lead: p.lead,
+      kept: !!p.profileId,
+      crowns: p.crowns,
+      wins: p.wins,
+      wants: p.wants ?? null,
+      sitOut: !!p.sitOut,
+    })),
+    house: room.house?.name ?? null,
+    me: viewer?.kind === "host" ? { kind: "host", canDrive: true } : me ? { kind: "player", id: me.id, canDrive: me.lead } : { kind: "guest", canDrive: false },
+    box: room.stage === "box" && meta ? boxView(room, meta, ctx) : null,
+    table: room.stage === "table" && room.table && rules && meta ? viewTable(room.table, rules, meta, me?.id ?? null, { now: ctx.now, people: room.players, presence: ctx.presence }) : null,
+    night: [...room.night].reverse(),
+  };
+}

@@ -1,0 +1,129 @@
+/* The hub on phones. Shared phone styles (top bar, banners, wardrobe) are in components/play/play.css. */
+
+.face-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.face {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.8rem 0.35rem 0.7rem;
+  border-radius: 1.2rem;
+  background: #ffffff12;
+  font-size: 2.3rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.face:active { background: #ffffff26; }
+.face[data-mine] { background: #ffcc3d24; box-shadow: inset 0 0 0 2px var(--color-gold); }
+.face:disabled { opacity: 0.55; }
+.face-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A box in the hand. */
+.pbox {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--game) 70%, #14102c);
+  box-shadow: 0 0.25rem 0 #00000050;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pbox:active { transform: translateY(0.12rem); }
+.pbox[data-unfit] { filter: saturate(0.35) brightness(0.65); }
+.pbox[data-mine] { outline: 3px solid var(--color-gold); outline-offset: 2px; }
+.pbox-art { display: block; aspect-ratio: 4 / 3; overflow: hidden; }
+.pbox-label {
+  display: block;
+  padding: 0.5rem 0.7rem 0.6rem;
+  background: #0b081eb0;
+}
+.pbox-votes {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  display: flex;
+  flex-direction: row-reverse;
+}
+.pbox-votes > * { margin-left: -0.35rem; }
+
+/* A sheet that comes up from the bottom edge. */
+.sheet-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: #070514b0;
+  animation: fade 0.2s ease-out both;
+}
+@keyframes sheet-up {
+  from { transform: translateY(2.5rem); opacity: 0; }
+}
+.sheet {
+  width: 100%;
+  max-width: 28rem;
+  max-height: 92dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  border: 2px solid var(--color-line);
+  border-bottom: 0;
+  border-radius: 1.6rem 1.6rem 0 0;
+  background: linear-gradient(180deg, var(--color-card-2), var(--color-card));
+  animation: sheet-up 0.22s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.sheet-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 1rem;
+}
+
+/* Segmented choice for a game's options. */
+.pseg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 1rem;
+  background: #00000047;
+}
+.pseg button {
+  min-height: 2.9rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: 0.8rem;
+  color: var(--color-mute);
+  font-weight: 800;
+  line-height: 1.1;
+  cursor: pointer;
+}
+.pseg button[aria-checked="true"] { background: var(--color-gold); color: var(--color-gold-ink); }
+.pseg button:disabled { cursor: default; }
+
+/* The part of the phone that belongs to the game. */
+.game-area {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}

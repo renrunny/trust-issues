@@ -50,7 +50,7 @@ import { SettingsOverlay } from "./Settings";
 import { SortRound } from "./Sort";
 import { TrustRound } from "./Trust";
 
-function Stage({ view, actions }: { view: ClientView; actions: HostActions }) {
+function Stage({ view, actions, onShelf }: { view: ClientView; actions: HostActions; onShelf?: () => void }) {
   switch (view.stage) {
     case "prophecy":
       return <ProphecyVote />;
@@ -98,7 +98,7 @@ function Stage({ view, actions }: { view: ClientView; actions: HostActions }) {
     case "finale":
       return <Finale />;
     case "done":
-      return <Done actions={actions} />;
+      return <Done actions={actions} onShelf={onShelf} />;
     default:
       return null;
   }
@@ -115,7 +115,18 @@ function isPressable(target: EventTarget | null): boolean {
 
 type Overlay = null | "menu" | "howto" | "settings";
 
-export function Show({ room, view, token }: { room: RoomHandle; view: ClientView; token: string | null }) {
+export function Show({
+  room,
+  view,
+  token,
+  onShelf,
+}: {
+  room: RoomHandle;
+  view: ClientView;
+  token: string | null;
+  /** Back to the shelf of games. Left out where this screen isn't in charge. */
+  onShelf?: () => void;
+}) {
   const countdown = useCountdown(room);
   const calm = useCalm();
   const muted = useMuted();
@@ -279,13 +290,14 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
                 onHowTo={() => setOverlay("howto")}
                 onSettings={() => setOverlay("settings")}
                 onPlayer={(id) => openMenu(id)}
+                onShelf={onShelf}
               />
             ) : (
               <>
                 <TopBar host={host} live={room.live} />
                 <main className="flex min-h-0 flex-1 flex-col">
                   <Fit>
-                    <Stage view={view} actions={actions} />
+                    <Stage view={view} actions={actions} onShelf={onShelf} />
                   </Fit>
                 </main>
                 <footer className="flex h-24 shrink-0 items-center gap-4">
@@ -312,6 +324,7 @@ export function Show({ room, view, token }: { room: RoomHandle; view: ClientView
               token={token}
               origin={origin}
               focusPid={menuPid}
+              onShelf={onShelf}
             />
           )}
           {overlay === "settings" && isHost && lobby && <SettingsOverlay onClose={() => setOverlay(null)} show={show} />}

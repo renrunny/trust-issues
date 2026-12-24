@@ -1,0 +1,83 @@
+/** The clock as the rules see it, and running points. */
+
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { defineRules, type ClockInfo, type GameMeta, type Table } from "@/hub/contract";
+import { seededRng } from "@/game/rng";
+import { extendTable, moveAt, pauseTable, resumeTable, startTable, tickAt, viewTable, type TableCtx } from "@/hub/table";
+
+interface State {
+  opts: { hidden?: boolean; steady?: boolean };
+  heard: (ClockInfo | null)[];
+}
+
+const meta = { id: "test", players: { min: 1, max: 4 } } as GameMeta;
+
+function rules(opts: State["opts"]) {
+  return defineRules<State, { type: "ask" }, { clock: ClockInfo | null }>({
+    moves: z.object({ type: z.literal("ask") }),
+    start(table: Table) {
+      table.timer(40, opts);
+      return { opts, heard: [table.clock] };
+    },
+    move(s, _me, _m, table) {
+      s.heard.push(table.clock);
+      return s;
+    },
+    timeout(s, table) {
+      s.heard.push(table.clock);
+      return s;
+    },
+    view: (_s, _me, table) => ({ clock: table.clock }),
+    step: () => "go",
+    waiting: () => [],
+    scores: () => ({ p1: 12 }),
+    results: () => null,
+    bot: () => null,
+  }) as never;
+}
+
+const at = (now: number, pace = 1): TableCtx => ({ now, rng: seededRng(1), pace, presence: { p1: now }, people: [{ id: "p1", name: "Ana", avatar: 0, gone: false }] });
+const open = (opts: State["opts"], pace = 1) => startTable(rules(opts), { gameId: "test", no: 1, seats: [{ id: "p1" }], options: {} }, at(1000, pace)).table;
+const heard = (t: { state: unknown }) => (t.state as State).heard;
+
+describe("the clock in the rules", () => {
+  it("says how long it has been going, without the pauses", () => {
+    const r = rules({});
+    let t = open({});
+    expect(heard(t)).toEqual([null]);
+    t = resumeTable(pauseTable(t, 11_000), 71_000);
+    const res = moveAt(t, r, "p1", { step: "go", move: { type: "ask" } }, at(76_000));
+    expect(res.ok && heard(res.table).at(-1)).toEqual({ elapsed: 15, total: 40, steady: false });
+  });
+
+  it("stands still while paused", () => {
+    const t = pauseTable(open({}), 11_000);
+    expect((viewTable(t, rules({}), meta, "p1", at(500_000)).view as { clock: ClockInfo }).clock.elapsed).toBe(10);
+  });
+
+  it("is stretched and extended as a deadline, but never as a timeline", () => {
+    expect(extendTable(open({}, 1.5), 15).clock?.total).toBe(75_000);
+    const steady = open({ steady: true }, 1.5);
+    expect(steady.clock?.total).toBe(40_000);
+    expect(extendTable(steady, 15)).toBe(steady);
+    expect(viewTable(steady, rules({ steady: true }), meta, "p1", at(2000)).clock).toEqual({ deadline: 41_000, total: 40_000, steady: true });
+  });
+
+  it("hands timeout() the clock that ran out", () => {
+    const res = tickAt(open({}), rules({}), meta, at(41_000));
+    expect(res.ok && heard(res.table).at(-1)).toEqual({ elapsed: 40, total: 40, steady: false });
+  });
+
+  it("keeps a hidden clock from every screen", () => {
+    const wire = viewTable(open({ hidden: true }), rules({ hidden: true }), meta, "p1", at(5000));
+    expect(wire.clock).toBeNull();
+    expect(wire.fuse).toBe(true);
+    expect(wire.view).toEqual({ clock: null });
+    expect(JSON.stringify(wire)).not.toContain("40");
+  });
+
+  it("puts running points on the seats", () => {
+    expect(viewTable(open({}), rules({}), meta, null, at(2000)).seats[0].score).toBe(12);
+  });
+});

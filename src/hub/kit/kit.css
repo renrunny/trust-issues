@@ -1,0 +1,87 @@
+/* Shared pieces for the games' screens (src/hub/kit). */
+
+.kit-confetti {
+  position: absolute;
+  top: 0;
+  width: 0.7rem;
+  height: 1.1rem;
+  border-radius: 0.15rem;
+  animation: confetti 3.4s linear both;
+  animation-iteration-count: 3;
+}
+
+/*
+ * Playing cards. A card is 5em wide and 7em high, so its size is its
+ * font-size. The corner is large on purpose: in a fanned hand it is all you see.
+ */
+.kit-card {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 5em;
+  height: 7em;
+  padding: 0;
+  border: 0;
+  border-radius: 0.55em;
+  background: #fffdf7;
+  color: #1b1730;
+  box-shadow: 0 0 0 0.06em #00000040, 0 0.18em 0.3em #00000055;
+  font-family: var(--ff-display), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.kit-card[data-red] { color: #d3203f; }
+.kit-card-corner {
+  position: absolute;
+  top: 0.32em;
+  left: 0.32em;
+  display: flex;
+  width: 1.5em;
+  flex-direction: column;
+  align-items: center;
+}
+.kit-card-corner b { font-size: 1.7em; letter-spacing: -0.06em; }
+.kit-card-corner svg { width: 1.15em; height: 1.15em; margin-top: 0.08em; }
+.kit-card-corner[data-flip] { top: auto; left: auto; right: 0.32em; bottom: 0.32em; transform: rotate(180deg); }
+.kit-card-middle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.kit-card-middle svg { width: 2.5em; height: 2.5em; }
+.kit-card-middle[data-court] {
+  inset: 0.95em 1.75em 0.95em 1.75em;
+  border-radius: 0.3em;
+  background: color-mix(in srgb, currentColor 11%, #fff6df);
+  box-shadow: inset 0 0 0 0.08em color-mix(in srgb, currentColor 45%, transparent);
+}
+.kit-card-middle[data-court] b { font-size: 2.3em; }
+.kit-card[data-dim] { filter: brightness(0.62) saturate(0.7); }
+.kit-card[data-glow] { box-shadow: 0 0 0 0.22em var(--color-gold), 0 0.18em 0.6em #00000066; }
+.kit-card-back {
+  background:
+    radial-gradient(circle at 50% 50%, #ff8a1f 0 0.55em, transparent 0.6em),
+    repeating-linear-gradient(45deg, #2e2766 0 0.32em, #3a3280 0.32em 0.64em);
+  box-shadow: inset 0 0 0 0.3em #fffdf7, 0 0 0 0.06em #00000040, 0 0.18em 0.3em #00000055;
+}
+
+.kit-hand {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  padding: 1.4em 0.3em 0.4em;
+}
+.kit-hand > * {
+  min-width: 0;
+  flex: 0 1 5em;
+  transition: transform 140ms ease-out;
+}
+/* Only the last card shows its whole width; the rest overlap as much as they must. */
+.kit-hand > *:last-child { flex-shrink: 0; }
+.kit-hand > [data-up] { transform: translateY(-1.1em); }
+.kit-hand button.kit-card { cursor: pointer; touch-action: manipulation; }
+.kit-hand button.kit-card:disabled { cursor: default; }

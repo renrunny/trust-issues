@@ -61,7 +61,7 @@ export class Client {
   }
 
   async createRoom(): Promise<{ code: string; hostToken: string }> {
-    const res = await this.req("POST", "/api/rooms");
+    const res = await this.req("POST", "/api/rooms", { game: "trust-issues" });
     if (res.status !== 201) throw new Error(`create room failed: ${res.status} ${JSON.stringify(res.body)}`);
     return res.body;
   }

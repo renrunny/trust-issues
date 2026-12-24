@@ -74,6 +74,71 @@ export const ActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("secret"), id: z.string().min(1).max(64), value: z.number().int().min(0).max(999) }),
 ]);
 
-export const JoinSchema = z.object({ name: z.string().min(1).max(NAME_MAX * 4), avatar: avatar.optional() });
+/* ------------------------------------------------------------------ */
+/* The hub                                                             */
+/* ------------------------------------------------------------------ */
 
-export const ActBodySchema = z.object({ action: ActionSchema });
+const gameId = z.string().regex(/^[a-z][a-z0-9-]{1,23}$/);
+const seatId = z.string().regex(/^[pb]\d{1,4}$/);
+const stepLabel = z.string().max(120);
+const profileId = z.string().regex(/^[A-Za-z0-9_-]{8,40}$/);
+const personName = z.string().min(1).max(NAME_MAX * 4);
+
+const HubActionSchema = z.discriminatedUnion("do", [
+  z.object({ do: z.literal("open"), game: gameId }),
+  z.object({ do: z.literal("shelf") }),
+  z.object({ do: z.literal("option"), key: z.string().max(40), value: z.union([z.string().max(60), z.number(), z.boolean()]) }),
+  z.object({ do: z.literal("swap"), a: seatId, b: seatId }),
+  z.object({ do: z.literal("shuffle") }),
+  z.object({ do: z.literal("bots"), count: z.number().int().min(0).max(12) }),
+  z.object({ do: z.literal("start") }),
+  z.object({ do: z.literal("again") }),
+  z.object({ do: z.literal("pause") }),
+  z.object({ do: z.literal("resume") }),
+  z.object({ do: z.literal("skip"), step: stepLabel }),
+  z.object({ do: z.literal("extend"), step: stepLabel }),
+  z.object({ do: z.literal("pace"), pace: z.enum(["normal", "relaxed"]) }),
+  z.object({ do: z.literal("lead"), pid }),
+  z.object({ do: z.literal("kick"), pid }),
+  z.object({ do: z.literal("vote"), game: gameId.nullable() }),
+  z.object({ do: z.literal("sit"), pid: pid.optional(), out: z.boolean() }),
+  z.object({ do: z.literal("avatar"), avatar }),
+  z.object({ do: z.literal("leave") }),
+  z.object({ do: z.literal("tick") }),
+]);
+
+export const CreateSchema = z.object({ game: gameId.optional() });
+
+export const JoinSchema = z.object({
+  name: personName,
+  avatar: avatar.optional(),
+  /** "That's me": somebody from the house that is signed in on the TV. */
+  profile: profileId.optional(),
+  /** Their other phone is awake, and they are sure. */
+  takeOver: z.boolean().optional(),
+  /** New here, and wants to be remembered by the house. */
+  keep: z.boolean().optional(),
+});
+
+/**
+ * One request to a room is one of three things: an action in Trust Issues, a
+ * move in the game that is on (the game checks its shape), or something asked
+ * of the hub itself.
+ */
+export const ActBodySchema = z.union([
+  z.object({ action: ActionSchema }),
+  z.object({ hub: HubActionSchema }),
+  z.object({ move: z.unknown(), step: stepLabel, tag: z.string().max(24).optional() }).refine((b) => b.move !== undefined),
+]);
+
+const houseName = z.string().min(1).max(120);
+const passphrase = z.string().min(1).max(200);
+
+export const HouseSchema = z.discriminatedUnion("do", [
+  z.object({ do: z.literal("create"), name: houseName, pass: passphrase, room: z.string().max(8).optional() }),
+  z.object({ do: z.literal("enter"), name: houseName, pass: passphrase, room: z.string().max(8).optional() }),
+  z.object({ do: z.literal("leave"), room: z.string().max(8).optional() }),
+  z.object({ do: z.literal("add"), name: personName, avatar }),
+  z.object({ do: z.literal("edit"), id: profileId, name: personName, avatar }),
+  z.object({ do: z.literal("remove"), id: profileId }),
+]);

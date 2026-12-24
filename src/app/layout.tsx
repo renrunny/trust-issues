@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
+import { BRAND } from "@/hub/brand";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({
@@ -17,11 +18,11 @@ const body = DM_Sans({
 
 export const metadata: Metadata = {
   title: {
-    default: "Trust Issues · A Data-Roo Game",
-    template: "%s · Trust Issues",
+    default: BRAND.name,
+    template: `%s · ${BRAND.name}`,
   },
-  description: "A Data-Roo Game about lying to people you love. One TV, everyone's phones, no app to install.",
-  applicationName: "Trust Issues",
+  description: BRAND.description,
+  applicationName: BRAND.name,
   authors: [{ name: "Data-Roo" }],
   creator: "Data-Roo",
   robots: { index: false, follow: false },

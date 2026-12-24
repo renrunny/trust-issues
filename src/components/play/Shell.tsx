@@ -308,6 +308,7 @@ export function Shell({
   notice,
   onDismissNotice,
   onLeave,
+  foot,
   children,
 }: {
   room: RoomHandle;
@@ -316,6 +317,8 @@ export function Shell({
   notice: Notice | null;
   onDismissNotice: () => void;
   onLeave: () => Promise<string | null>;
+  /** From the hub: the way back to the other games. */
+  foot?: ReactNode;
   children: ReactNode;
 }) {
   // Phones only show the clocks that are waiting for an answer; the TV looks after the rest.
@@ -355,6 +358,7 @@ export function Shell({
         <div className="phone-foot">
           <div ref={setFooterSlot} />
           {view.me.canDrive && <RemoteBar room={room} view={view} />}
+          {foot}
         </div>
       </div>
     </Frame>

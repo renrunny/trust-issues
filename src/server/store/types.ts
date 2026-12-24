@@ -1,7 +1,11 @@
 import type { GameState } from "@/game/types";
+import type { Room } from "@/hub/room";
+
+/** Rooms saved before the hub existed are a bare Trust Issues state. See asRoom in hub/room.ts. */
+export type SavedRoom = Room | GameState;
 
 export interface RoomRecord {
-  state: GameState;
+  state: SavedRoom;
   /** Increases by one with every successful save. */
   version: number;
   /** Who has checked in, and when (epoch ms on the store's clock). */
@@ -17,7 +21,7 @@ export interface RoomRecord {
 export interface RoomStore {
   readonly kind: "supabase" | "memory";
   /** Returns false if the code is already taken by a live room. */
-  create(code: string, state: GameState, ttlSeconds: number): Promise<boolean>;
+  create(code: string, state: SavedRoom, ttlSeconds: number): Promise<boolean>;
   /**
    * Loads a room. If `touch` is given and its token hash matches that seat,
    * the seat is marked as seen "now" in the same round trip.
@@ -28,7 +32,7 @@ export interface RoomStore {
    * `version` was read. This is what keeps ten phones submitting at the same
    * instant from overwriting each other.
    */
-  cas(code: string, version: number, state: GameState, ttlSeconds: number): Promise<boolean>;
+  cas(code: string, version: number, state: SavedRoom, ttlSeconds: number): Promise<boolean>;
   /** One cheap round trip, for the health check. Throws if the store can't be reached. */
   ping(): Promise<void>;
   /** Counts a hit against `bucket`; false once it exceeds `max` within the window. */
@@ -37,8 +41,67 @@ export interface RoomStore {
   seen(): Promise<Record<string, number>>;
   /** Notes that these are being played now. */
   markSeen(ids: readonly string[]): Promise<void>;
+
+  /* Houses: who lives here, and what they have won (see server/houses.ts). */
+
+  /** False if a house already has this key. */
+  createHouse(house: HouseRow): Promise<boolean>;
+  /** Looks a house up by its key ("the-smiths") or its id. */
+  findHouse(by: { key: string } | { id: string }): Promise<HouseRow | null>;
+  saveSession(tokenHash: string, session: SessionRow, ttlSeconds: number): Promise<void>;
+  findSession(tokenHash: string): Promise<SessionRow | null>;
+  dropSession(tokenHash: string): Promise<void>;
+  listProfiles(houseId: string): Promise<ProfileRow[]>;
+  /** Adds a profile or changes the one with this id. */
+  saveProfile(houseId: string, profile: ProfileRow): Promise<void>;
+  /** Hides somebody from "Who's playing?". What they won stays in the records. */
+  removeProfile(houseId: string, profileId: string): Promise<void>;
+  /** Writes down one finished game. Safe to repeat: a game of a night is only kept once. */
+  saveResult(houseId: string, result: ResultRow): Promise<void>;
+  /** Gives tonight's results under this name to somebody who has just been added to the house. */
+  claimResults(houseId: string, night: string, name: string, profileId: string): Promise<void>;
+  records(houseId: string): Promise<HouseRecords>;
+
   /** Deletes expired rooms and counters. Returns how many rooms were removed. */
   cleanup(): Promise<number>;
+}
+
+export interface HouseRow {
+  id: string;
+  /** What is typed to sign in, tidied: "The Smiths" becomes "the-smiths". */
+  key: string;
+  name: string;
+  /** scrypt hash of the passphrase, with its salt. */
+  secret: string;
+}
+
+export interface SessionRow {
+  houseId: string;
+  /** Set on phones that have said who they are. */
+  profileId: string | null;
+}
+
+export interface ProfileRow {
+  id: string;
+  name: string;
+  avatar: number;
+}
+
+export interface ResultRow {
+  /** The room and when it was opened: one evening. */
+  night: string;
+  no: number;
+  gameId: string;
+  at: number;
+  headline: string;
+  places: { profileId: string | null; name: string; place: number; score: number | null; crowns: number }[];
+}
+
+export interface HouseRecords {
+  /** Per person and game. */
+  totals: { profileId: string; gameId: string; played: number; wins: number; crowns: number; best: number | null }[];
+  /** The latest games, newest first. */
+  recent: { gameId: string; at: number; headline: string; winners: string[] }[];
 }
 
 export class StoreUnavailableError extends Error {}
