@@ -62,6 +62,8 @@ const POLL_LIVE_MS = 5000;
 const POLL_FALLBACK_MS = 1500;
 const POLL_FASTEST_MS = 400;
 const POLL_HIDDEN_MS = 8000;
+/** A question to the server that has been out this long when a phone wakes up probably died with its connection. */
+const STUCK_MS = 1200;
 /** How many changes the slow poll may discover before pings are judged unreliable. */
 const MISSED_PINGS_LIMIT = 2;
 /**
@@ -71,6 +73,7 @@ const MISSED_PINGS_LIMIT = 2;
  */
 export const FUSE_ASK_MS = { host: 600, phone: 3000 } as const;
 
+const newTag = () => Math.random().toString(36).slice(2, 12) || "0";
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export function useHub(code: string, session: Session | null): Hub {
@@ -87,6 +90,9 @@ export function useHub(code: string, session: Session | null): Hub {
   const bestRttRef = useRef(Number.POSITIVE_INFINITY);
   const epochRef = useRef(0);
   const inFlightRef = useRef(false);
+  /** Counts the fetches, so that one that was given up on can't answer for a newer one. */
+  const fetchRef = useRef(0);
+  const sentRef = useRef(0);
   const queuedRef = useRef(false);
   const failuresRef = useRef(0);
   const goneRef = useRef(false);
@@ -127,11 +133,12 @@ export function useHub(code: string, session: Session | null): Hub {
       }
       inFlightRef.current = true;
       fromPollRef.current = fromPoll;
-      const epoch = epochRef.current;
+      const turn = ++fetchRef.current;
       const sentAt = Date.now();
+      sentRef.current = sentAt;
       void fetchRoom(code, sessionRef.current)
         .then((res) => {
-          if (epoch !== epochRef.current) return;
+          if (turn !== fetchRef.current) return;
           if (res.ok) {
             failuresRef.current = 0;
             setOnline(true);
@@ -158,7 +165,7 @@ export function useHub(code: string, session: Session | null): Hub {
           }
         })
         .finally(() => {
-          if (epoch !== epochRef.current) return;
+          if (turn !== fetchRef.current) return;
           inFlightRef.current = false;
           if (queuedRef.current) {
             queuedRef.current = false;
@@ -177,6 +184,7 @@ export function useHub(code: string, session: Session | null): Hub {
   useEffect(() => {
     sessionRef.current = session;
     epochRef.current++;
+    fetchRef.current++;
     inFlightRef.current = false;
     queuedRef.current = false;
     refresh();
@@ -200,7 +208,13 @@ export function useHub(code: string, session: Session | null): Hub {
     };
     loop();
     const wake = () => {
-      if (!document.hidden) refresh();
+      if (document.hidden) return;
+      if (inFlightRef.current && Date.now() - sentRef.current > STUCK_MS) {
+        fetchRef.current++;
+        inFlightRef.current = false;
+        queuedRef.current = false;
+      }
+      refresh();
     };
     document.addEventListener("visibilitychange", wake);
     window.addEventListener("online", wake);
@@ -290,14 +304,15 @@ export function useHub(code: string, session: Session | null): Hub {
     [code, accept, refresh],
   );
 
-  const ask = useCallback((action: HubAction) => send({ hub: action }), [send]);
+  // Every request says which scene it was meant for, and carries a tag, so that one that
+  // arrives late or twice does nothing (see hubAsk).
+  const ask = useCallback((action: HubAction) => send({ hub: action, at: screenRef.current?.room.moment, tag: newTag() }), [send]);
 
   const move = useCallback(
     (m: unknown) => {
       const table = screenRef.current?.room.table;
       if (!table) return Promise.resolve<SendResult>({ ok: false, code: "stale", message: "That game is over." });
-      const tag = Math.random().toString(36).slice(2, 12) || "0";
-      return send({ move: m, step: table.step, tag });
+      return send({ move: m, step: table.step, tag: newTag() });
     },
     [send],
   );

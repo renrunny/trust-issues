@@ -41,6 +41,8 @@ export interface TableState {
   stepAt: number;
   /** When a computer last played. */
   botAt: number;
+  /** People a computer has stood in for, and when their phone had last checked in by then. */
+  stood?: Record<PlayerId, number>;
   /** Tag of the last move from each player, so that a network retry isn't played twice. */
   last: Record<PlayerId, string>;
   results: Results | null;
@@ -81,6 +83,8 @@ type Rules = GameRules<unknown, unknown, unknown>;
 export const CONNECTED_MS = 15_000;
 /** How long a sleeping phone gets on its turn before the computer plays for it. */
 export const ASLEEP_MS = 20_000;
+/** After that the table knows, and only leaves time to pick the phone up. */
+const STILL_ASLEEP_MS = 7_000;
 /** A "time's up" is accepted this much early, to absorb clock rounding. */
 const EARLY_MS = 400;
 /** A computer player's thinking time, and the gap between two of them. */
@@ -253,7 +257,12 @@ function botTurns(t: TableState, rules: Rules, meta: GameMeta, ctx: Pick<TableCt
     // Counted from the last check-in, so an awake phone never comes due. The TV
     // needs the time even while everybody is here: a phone that falls asleep in
     // a game without a clock would otherwise never be asked about again.
-    else out.push({ id, at: Math.max(t.stepAt, ctx.presence[id] ?? 0) + ASLEEP_MS });
+    else {
+      const seen = ctx.presence[id] ?? 0;
+      // Still not back since a computer played for them: the table needn't wait all over again.
+      if (t.stood?.[id] !== undefined && seen <= t.stood[id]) out.push({ id, at: t.stepAt + think });
+      else out.push({ id, at: t.stepAt - seen > ASLEEP_MS ? t.stepAt + STILL_ASLEEP_MS : Math.max(t.stepAt, seen) + ASLEEP_MS });
+    }
   }
   return out.map((b) => ({ id: b.id, at: Math.max(b.at, t.botAt + BOT_GAP_MS) }));
 }
@@ -290,6 +299,7 @@ export function tickAt(prev: TableState, rules: Rules, meta: GameMeta, ctx: Tabl
     const next = rules.move(structuredClone(t.state), id, rules.moves.parse(move), call.table);
     if (isRefusal(next)) continue;
     settle(t, rules, next, call, ctx, step);
+    if (!t.seats.some((s) => s.id === id && (s.bot || s.gone))) t.stood = { ...t.stood, [id]: ctx.presence[id] ?? 0 };
     effects.seen.push(...call.effects.seen);
     played = true;
   }
@@ -338,6 +348,16 @@ export function leaveTable(prev: TableState, rules: Rules, who: Person, ctx: Tab
   return roster(t, rules, ctx);
 }
 
+/** Somebody who left is back while their chair is still at the table: it is theirs again, with everything in it. */
+export function returnTable(prev: TableState, rules: Rules, id: PlayerId, ctx: TableCtx): { table: TableState; effects: Effects } {
+  if (prev.results || !prev.seats.some((s) => s.id === id && s.gone)) return { table: prev, effects: { seen: [] } };
+  const t = structuredClone(prev);
+  const seat = t.seats.find((s) => s.id === id)!;
+  delete seat.gone;
+  delete seat.was;
+  return roster(t, rules, ctx);
+}
+
 /** Somebody arrived and the game takes latecomers. */
 export function joinTable(prev: TableState, rules: Rules, id: PlayerId, ctx: TableCtx): { table: TableState; effects: Effects } {
   if (prev.results || prev.seats.some((s) => s.id === id)) return { table: prev, effects: { seen: [] } };
@@ -346,8 +366,10 @@ export function joinTable(prev: TableState, rules: Rules, id: PlayerId, ctx: Tab
   return roster(t, rules, ctx);
 }
 
-function roster(t: TableState, rules: Rules, ctx: TableCtx): { table: TableState; effects: Effects } {
+function roster(t: TableState, rules: Rules, now: TableCtx): { table: TableState; effects: Effects } {
   if (!rules.roster) return { table: t, effects: { seen: [] } };
+  // During a pause it is still the moment the pause began. Resuming then adds the wait to everything alike.
+  const ctx = t.pausedAt === null ? now : { ...now, now: t.pausedAt };
   const before = rules.step(t.state);
   const call = openCall(t, ctx);
   settle(t, rules, rules.roster(t.state, call.table), call, ctx, before);

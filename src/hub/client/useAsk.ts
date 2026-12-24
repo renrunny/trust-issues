@@ -45,3 +45,36 @@ export function useAsk(): Asker {
 
   return { run, busy, problem };
 }
+
+/**
+ * A setting that changes under the finger. It shows what was asked for at
+ * once, and however fast the taps come, the last one is what the room ends
+ * up with: while one request is out, only the newest wish waits for its turn.
+ */
+export function useWanted<T>(actual: T, send: (value: T) => Promise<SendResult | null>): [T, (value: T) => void] {
+  const [wanted, setWanted] = useState<{ value: T } | null>(null);
+  const newest = useRef<{ value: T } | null>(null);
+  const sendRef = useRef(send);
+  useEffect(() => {
+    sendRef.current = send;
+  });
+
+  const want = useCallback((value: T) => {
+    const waiting = newest.current !== null;
+    newest.current = { value };
+    setWanted({ value });
+    if (waiting) return;
+    void (async () => {
+      let ok = true;
+      let sent: { value: T } | null = null;
+      while (ok && newest.current && newest.current !== sent) {
+        sent = newest.current;
+        ok = (await sendRef.current(sent.value))?.ok ?? false;
+      }
+      newest.current = null;
+      setWanted(null);
+    })();
+  }, []);
+
+  return [wanted ? wanted.value : actual, want];
+}

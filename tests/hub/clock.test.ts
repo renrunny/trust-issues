@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { defineRules, type ClockInfo, type GameMeta, type Table } from "@/hub/contract";
 import { seededRng } from "@/game/rng";
-import { extendTable, moveAt, pauseTable, resumeTable, startTable, tickAt, viewTable, type TableCtx } from "@/hub/table";
+import { extendTable, leaveTable, moveAt, pauseTable, resumeTable, startTable, tickAt, viewTable, type TableCtx } from "@/hub/table";
 
 interface State {
   opts: { hidden?: boolean; steady?: boolean };
@@ -54,6 +54,15 @@ describe("the clock in the rules", () => {
   it("stands still while paused", () => {
     const t = pauseTable(open({}), 11_000);
     expect((viewTable(t, rules({}), meta, "p1", at(500_000)).view as { clock: ClockInfo }).clock.elapsed).toBe(10);
+  });
+
+  it("starts afresh from the end of a pause in which somebody left", () => {
+    // On a change of company this game gives the next player twenty seconds.
+    const r = { ...(rules({}) as object), roster: (s: State, table: Table) => (table.timer(20), s) } as never;
+    const paused = pauseTable(open({}), 6000);
+    const { table } = leaveTable(paused, r, { id: "p1", name: "Ana", avatar: 0, gone: true }, at(306_000));
+    expect(viewTable(table, r, meta, null, at(306_000)).clock?.deadline).toBe(326_000);
+    expect(resumeTable(table, 316_000).clock?.at).toBe(336_000);
   });
 
   it("is stretched and extended as a deadline, but never as a timeline", () => {

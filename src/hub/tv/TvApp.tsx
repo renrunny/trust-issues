@@ -30,6 +30,7 @@ import { JoinLine, vars } from "./bits";
 import { BoxTv } from "./Box";
 import { HubMenu, type MenuPage } from "./Menu";
 import { ShelfTv } from "./Shelf";
+import { useArrows } from "./useArrows";
 import { TableBackdrop, TableTv } from "./Table";
 import "@/components/host/host.css";
 import "./tv.css";
@@ -120,7 +121,7 @@ function TvScreen({ hub, room, token }: { hub: Hub; room: RoomView; token: strin
   const calm = useCalm();
   const muted = useMuted();
   const fullscreen = useFullscreen();
-  const { house, change } = useHouse();
+  const { house, ready, reload, change } = useHouse();
   const table = useTableView(hub);
   const here = useOrigin();
   const origin = hub.site ?? here.origin;
@@ -132,9 +133,14 @@ function TvScreen({ hub, room, token }: { hub: Hub; room: RoomView; token: strin
   const meta = gameMeta(room.gameId);
   const show = room.stage === "show";
 
-  const send = useCallback((action: HubAction, key: string = action.do) => void run(key, () => ask(action)), [run, ask]);
-  const toShelf = useCallback(() => send({ do: "shelf" }), [send]);
+  const send = useCallback((action: HubAction, key: string = action.do) => run(key, () => ask(action)), [run, ask]);
+  const toShelf = useCallback(() => void send({ do: "shelf" }), [send]);
   const changeHouse = useCallback((a: HouseAsk) => change(a, hub.session), [change, hub.session]);
+
+  const page = useRef<HTMLDivElement>(null);
+  useArrows(page, drives && !show && menu === null && !ident);
+  // The show has a menu of its own. This one must not be waiting when it ends.
+  if (show && menu) setMenu(null);
 
   const endIdent = () => {
     setIdent(false);
@@ -170,6 +176,9 @@ function TvScreen({ hub, room, token }: { hub: Hub; room: RoomView; token: strin
       if (menu) {
         e.preventDefault();
         setMenu(null);
+      } else if (drives && room.stage === "box" && !e.repeat) {
+        e.preventDefault();
+        toShelf();
       }
       return;
     }
@@ -183,14 +192,14 @@ function TvScreen({ hub, room, token }: { hub: Hub; room: RoomView; token: strin
     // Game keys rest while a dialog is open, so nothing moves behind it.
     if (menu || !drives) return;
     if (activate) {
-      if (room.stage === "box" && !room.box?.need) send({ do: "start" });
-      else if (table?.over) send({ do: "again" });
+      if (room.stage === "box" && !room.box?.need) void send({ do: "start" });
+      else if (table?.over) void send({ do: "again" });
       else return;
       e.preventDefault();
     } else if (table && !table.over) {
-      if (key === "s" && !table.paused) send({ do: "skip", step: table.step });
-      else if (key === "p") send({ do: table.paused ? "resume" : "pause" }, "pause");
-      else if (key === "t" && table.clock && !table.clock.steady && !table.paused) send({ do: "extend", step: table.step });
+      if (key === "s" && !table.paused) void send({ do: "skip", step: table.step });
+      else if (key === "p") void send({ do: table.paused ? "resume" : "pause" }, "pause");
+      else if (key === "t" && table.clock && !table.clock.steady && !table.paused) void send({ do: "extend", step: table.step });
     }
   });
   useEffect(() => {
@@ -199,7 +208,16 @@ function TvScreen({ hub, room, token }: { hub: Hub; room: RoomView; token: strin
     return () => window.removeEventListener("keydown", handle);
   }, []);
 
-  if (show) return <ShowTv hub={hub} token={token} onShelf={drives ? toShelf : undefined} />;
+  if (show) {
+    return (
+      <>
+        <ShowTv hub={hub} token={token} onShelf={drives ? toShelf : undefined} />
+        <div className="pointer-events-none fixed inset-0 z-50">
+          <Toast text={problem} />
+        </div>
+      </>
+    );
+  }
 
   const link = <LinkDot live={hub.live} />;
   const openMenu = (page: MenuPage = "menu", focus: string | null = null) => drives && setMenu({ page, focus });
@@ -217,7 +235,7 @@ function TvScreen({ hub, room, token }: { hub: Hub; room: RoomView; token: strin
       <div className="hub-wall" aria-hidden />
       {room.stage === "table" && meta && table && <TableBackdrop key={room.moment} meta={meta} table={table} view={room.table?.view} />}
 
-      <div className="relative h-full" inert={menu !== null || ident}>
+      <div ref={page} className="relative h-full" inert={menu !== null || ident}>
         {room.stage === "table" && meta && table ? (
           <TableTv
             key={room.moment}
@@ -255,7 +273,8 @@ function TvScreen({ hub, room, token }: { hub: Hub; room: RoomView; token: strin
                       {room.house}
                     </button>
                   ) : (
-                    drives && (
+                    drives &&
+                    ready && (
                       <button type="button" data-testid="tv-sign-in" className="btn btn-ghost tv-ctl" onClick={() => openMenu("house")}>
                         Sign in to your house
                       </button>
@@ -279,7 +298,7 @@ function TvScreen({ hub, room, token }: { hub: Hub; room: RoomView; token: strin
                 host={host}
                 drives={drives}
                 busy={busy.has("open")}
-                onOpen={(game) => send({ do: "open", game })}
+                onOpen={(game) => void send({ do: "open", game })}
                 onPerson={(p) => openMenu("menu", p.id)}
               />
             )}
@@ -300,7 +319,9 @@ function TvScreen({ hub, room, token }: { hub: Hub; room: RoomView; token: strin
           busy={busy}
           send={send}
           house={house}
+          ready={ready}
           changeHouse={changeHouse}
+          reloadHouse={reload}
           onClose={() => setMenu(null)}
         />
       )}

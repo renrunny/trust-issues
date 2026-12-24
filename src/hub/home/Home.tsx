@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { createRoom, tidyCode } from "@/client/api";
 import { enableSound } from "@/client/sound";
 import { queueIdent, saveHostToken } from "@/client/storage";
@@ -57,10 +57,20 @@ export default function Home() {
   const [look, setLook] = useState<GameMeta | null>(null);
   const [signIn, setSignIn] = useState(false);
   const health = useHealth();
-  const { house, change } = useHouse();
+  const { house, ready, change } = useHouse();
   const games = shelf();
   const closeLook = useCallback(() => setLook(null), []);
   const closeSignIn = useCallback(() => setSignIn(false), []);
+
+  // The browser keeps this page while the room is open. Coming back finds it fresh, not still busy.
+  useLayoutEffect(
+    () => () => {
+      setOpening(null);
+      setHostError("");
+      setLook(null);
+    },
+    [],
+  );
 
   function join(e: FormEvent) {
     e.preventDefault();
@@ -104,7 +114,7 @@ export default function Home() {
               {house.name}
             </Link>
           ) : (
-            house === null && (
+            house === null && ready && (
               <button type="button" data-testid="home-sign-in" className="btn btn-ghost btn-sm shrink-0 whitespace-nowrap" onClick={() => setSignIn(true)}>
                 Sign in
               </button>

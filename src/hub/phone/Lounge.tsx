@@ -33,7 +33,7 @@ export function PocketShelf({ hub, room, me }: { hub: Hub; room: RoomView; me: P
       {games.length > 6 && chips.length > 1 && (
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Show" style={{ scrollbarWidth: "none" }}>
           {[{ key: "all", label: "All" }, ...chips].map((c) => (
-            <button key={c.key} type="button" aria-pressed={filter === c.key} className={cx("pill min-h-11 shrink-0 cursor-pointer text-base", filter === c.key && "bg-paper text-ink")} onClick={() => setFilter(c.key)}>
+            <button key={c.key} type="button" aria-pressed={filter === c.key} className="pill min-h-11 shrink-0 cursor-pointer text-base" style={filter === c.key ? { background: "var(--color-paper)", color: "var(--color-ink)" } : undefined} onClick={() => setFilter(c.key)}>
               {c.label}
             </button>
           ))}
