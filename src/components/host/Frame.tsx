@@ -5,6 +5,7 @@
  * players along the bottom, and the host's buttons in the corner.
  */
 
+import { useEffect } from "react";
 import { EXTEND_SECONDS } from "@/game/constants";
 import { isInputStep } from "@/game/pacing";
 import type { ClientView, PlayerId, PublicPlayer } from "@/game/types";
@@ -13,7 +14,7 @@ import { GameBadge, GAMES } from "@/components/games";
 import { TwistBadge, twistShort, twistTone } from "@/components/twists";
 import { TWISTS } from "@/game/twists";
 import { Avatar, cx, fmt, listNames, Logo } from "@/components/ui";
-import { DoomMark, FitName, useClock, useTv, vars } from "./bits";
+import { DoomMark, FitName, rememberScores, useClock, useTv, vars } from "./bits";
 import { Bubble, PollyNow, useSpeech } from "./host-voice";
 import { currentBeat, finishedIds, nextAllowed } from "./hooks";
 import { CrownMark, RemoteMark } from "./marks";
@@ -223,6 +224,8 @@ const LATE_WIDER = 1.4;
 /** Everyone who is playing, in seat order. While phones are busy it says one thing: who is in, and who isn't yet. */
 export function PlayerStrip() {
   const { view } = useTv();
+  // The strip is there all night, so it is the one to remember what the scores were.
+  useEffect(() => rememberScores(view), [view]);
   const players = view.players.filter((p) => p.role === "player");
   const watching = view.players.length - players.length;
   const done = new Set(finishedIds(view));

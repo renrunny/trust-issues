@@ -34,6 +34,14 @@ describe("standings", () => {
     expect(ana.before).toBeGreaterThanOrEqual(100);
   });
 
+  it("believes what the screen last showed, as long as it adds up", () => {
+    const seat = { id: "Ana", name: "Ana", score: 0, doomed: false, champion: false };
+    const deltas: Deltas = { Ana: { total: -300, parts: [] } };
+    expect(standings([seat], deltas, new Map([["Ana", 100]]))[0]).toMatchObject({ before: 100, known: true });
+    expect(standings([seat], deltas, new Map([["Ana", 700]]))[0]).toMatchObject({ before: 300, known: false });
+    expect(standings([seat], deltas, new Map())[0]).toMatchObject({ before: 300, known: false });
+  });
+
   it("counts somebody who sat the round out as unchanged", () => {
     const [late] = standings([{ id: "p9", name: "Late", score: 300, doomed: false, champion: false }], {});
     expect(late).toMatchObject({ before: 300, gained: 0, known: true });

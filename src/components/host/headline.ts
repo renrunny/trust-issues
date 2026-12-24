@@ -27,11 +27,17 @@ export interface Standing {
 
 type Seat = Pick<PublicPlayer, "id" | "name" | "score" | "doomed" | "champion">;
 
-/** Everyone's score before and after a round whose points are in already. */
-export function standings(players: readonly Seat[], deltas: Deltas): Standing[] {
+/**
+ * Everyone's score before and after a round whose points are in already.
+ * `past` is what this screen last saw them on, if it was there to see it; it
+ * only counts if it adds up.
+ */
+export function standings(players: readonly Seat[], deltas: Deltas, past?: ReadonlyMap<PlayerId, number>): Standing[] {
   return players.map(({ id, name, score, doomed, champion }) => {
     const gained = deltas[id]?.total ?? 0;
-    return { id, name, score, gained, before: Math.max(0, score - gained), known: score > 0 || gained >= 0, doomed, champion };
+    const seen = past?.get(id);
+    const sure = seen !== undefined && Math.max(0, seen + gained) === score;
+    return { id, name, score, gained, before: sure ? seen : Math.max(0, score - gained), known: sure || score > 0 || gained >= 0, doomed, champion };
   });
 }
 

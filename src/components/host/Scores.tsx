@@ -6,11 +6,11 @@
  * does the headline say what just happened.
  */
 
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import type { Deltas, PublicPlayer } from "@/game/types";
 import { Character, type Mood } from "@/components/cast/Character";
 import { Avatar, cx, fmt, signed } from "@/components/ui";
-import { after, DoomMark, ems, FitName, fitLines, useCountUp, useLater, useTv, vars } from "./bits";
+import { after, DoomMark, ems, FitName, fitLines, recallScores, useCountUp, useLater, useTv, vars } from "./bits";
 import { headline, placesBy, standings, type Standing } from "./headline";
 import { CrownMark } from "./marks";
 
@@ -174,13 +174,14 @@ function Row({
 export function Scores({ deltas }: { deltas: Deltas }) {
   const { view } = useTv();
   const everyone = view.players.filter((p) => p.role === "player");
-  // Totals already include this round, so the old total is one subtraction away.
-  const rows = standings(everyone, deltas);
+  // Totals already include this round. What they were, this screen has just been showing.
+  const [past] = useState(() => recallScores(view));
+  const rows = standings(everyone, deltas, past);
   const byId = new Map(rows.map((r) => [r.id, r]));
   const now = placesBy(rows, (r) => r.score);
   const then = placesBy(rows, (r) => r.before);
-  // While everyone was level (the first round) there is no "before" to move from.
-  const hadOrder = new Set(rows.map((r) => r.before)).size > 1;
+  // While everyone was level (the first round) there is no "before" to move from. Nor if it is a guess.
+  const hadOrder = rows.every((r) => r.known) && new Set(rows.map((r) => r.before)).size > 1;
 
   const order = [...everyone].sort((a, b) => b.score - a.score);
   // Rows start as they stood before the round, then overtake each other into the new order.
@@ -192,7 +193,8 @@ export function Scores({ deltas }: { deltas: Deltas }) {
   const n = everyone.length;
   const size = sizesFor(n);
   const best = Math.max(0, ...rows.map((r) => r.gained));
-  const top = Math.max(1, ...rows.map((r) => Math.max(r.score, r.before)));
+  // The leader's bar fills the row, so the others can be measured against it.
+  const top = Math.max(1, ...rows.map((r) => r.score));
   const news = headline(
     rows.filter((r) => deltas[r.id] || r.score > 0),
     { seed: view.seq, kids: view.settings.ages === "kids" },
@@ -239,7 +241,7 @@ export function Scores({ deltas }: { deltas: Deltas }) {
                 lead={place === 1 && (settled || hadOrder) && (settled ? row.score : row.before) > 0}
                 best={best > 0 && row.gained === best}
                 settled={settled}
-                share={[row.before / top, Math.max(0, row.score) / top]}
+                share={[Math.min(1, Math.max(0, row.before) / top), Math.max(0, row.score) / top]}
                 size={size}
                 crowd={n > 5}
                 index={i}

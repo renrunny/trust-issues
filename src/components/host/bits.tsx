@@ -81,6 +81,24 @@ export function makeWho(players: readonly PublicPlayer[]): (id: PlayerId) => Pub
 }
 
 /* ------------------------------------------------------------------ */
+/* What the scores were a moment ago                                   */
+/* ------------------------------------------------------------------ */
+
+let lastSeen: { show: string; scores: ReadonlyMap<PlayerId, number> } | null = null;
+
+const showOf = (view: ClientView) => `${view.code}:${view.gameNo}`;
+
+/** Keeps the scores on screen in mind. Called after every view has been shown. */
+export function rememberScores(view: ClientView): void {
+  lastSeen = { show: showOf(view), scores: new Map(view.players.map((p) => [p.id, p.score])) };
+}
+
+/** The scores as they were before the view that is just now coming in. Nothing after a refresh. */
+export function recallScores(view: ClientView): ReadonlyMap<PlayerId, number> | undefined {
+  return lastSeen?.show === showOf(view) ? lastSeen.scores : undefined;
+}
+
+/* ------------------------------------------------------------------ */
 /* Tiny helpers                                                        */
 /* ------------------------------------------------------------------ */
 

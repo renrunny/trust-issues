@@ -84,7 +84,7 @@ export function DoomedBeat({ ids }: { ids: PlayerId[] }) {
         {ids.map((id, i) => (
           <span key={id} className="animate-pop stagger flex flex-col items-center" style={vars({ "--i": i * 2 + 3 })}>
             <Character index={who(id).avatar} mood={landed ? "sad" : "shock"} style={{ fontSize: two ? "9.6rem" : "10.8rem" }} />
-            <span className="text-mute mt-1 text-[1.5rem] leading-none font-bold">also known as {aliasOf(who(id))}</span>
+            <span className="mt-1 text-[1.8rem] leading-none font-bold">{two ? who(id).name : <span className="text-mute text-[1.5rem]">also known as {aliasOf(who(id))}</span>}</span>
           </span>
         ))}
       </div>
