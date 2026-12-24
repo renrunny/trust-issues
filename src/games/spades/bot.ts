@@ -177,8 +177,10 @@ function worth(look: Look, card: Card): number {
   const above = look.unseen.filter((c) => suitOf(c) === suit && rankValue(c) > v).length;
   if (suit === "S") return above === 0 ? 0.9 + v * 0.003 : 0.35 + v * 0.03 - Math.min(above, 4) * 0.03;
   const company = look.hand.filter((c) => suitOf(c) === suit).length - 1;
-  if (above === 0) return 0.6 + v * 0.005;
-  return (above === 1 && company >= 1 ? 0.4 : above === 2 && company >= 2 ? 0.2 : 0) + v * 0.005;
+  // The fewer of its suit are left with the others, the sooner somebody trumps it.
+  const left = look.unseen.filter((c) => suitOf(c) === suit).length;
+  const safe = look.unseen.some((c) => suitOf(c) === "S") ? Math.min(1, left / 5) : 1;
+  return safe * (above === 0 ? 0.6 : above === 1 && company >= 1 ? 0.4 : above === 2 && company >= 2 ? 0.2 : 0) + v * 0.005;
 }
 
 function chooseCard(view: View, mine: Mine, me: PlayerId): Card {

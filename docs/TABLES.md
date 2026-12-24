@@ -32,8 +32,8 @@ table is on the TV. Anything you would hold close to your chest is on your phone
 - Hearts can't be led until one has been thrown on another trick, unless you hold nothing else. No hearts and no queen
   of spades on the first trick, unless you hold nothing else.
 - Each heart is 1 point, the queen of spades 13. Taking all 26 is shooting the moon: everyone else gets 26 instead.
-- Lowest score wins. The match ends after the hand in which somebody reaches the limit: 50 by default, or 100, or a
-  single hand. Option: the jack of diamonds takes 10 points off (default off).
+- Lowest score wins. A match is four hands by default: left, right, across, keep. Or it ends after the hand in which
+  somebody reaches 50 or 100 points, or after a single hand. Option: the jack of diamonds takes 10 points off (default off).
 
 ### Spades (4 in partnerships; 3 or 4 on their own)
 - With 4 players, partners sit across from each other. Spades are always trumps. 13 tricks (3 players: take out 2C, 17
