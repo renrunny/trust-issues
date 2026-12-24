@@ -1,13 +1,18 @@
 "use client";
 
-/** What kind of show tonight is: who it's for, which games, how many of each, how long, and who drives. */
+/**
+ * What kind of show tonight is. Four questions at the top decide most of it,
+ * the games are in the middle, and what most people never touch is at the
+ * bottom. What it all comes to stays in sight, next to the title.
+ */
 
-import { PICK_MAX, ROUNDS_MAX, STREAK_MAX } from "@/game/constants";
+import { PICK_MAX, ROUNDS_MAX, SEASONS, seasonAt, STREAK_MAX } from "@/game/constants";
 import { ALL_STYLES } from "@/game/pacing";
-import { drawsFor, oneOfEach, amountTotal, roundMinutes, roundsOf, showMinutes } from "@/game/settings";
+import { closes, drawsFor, oneOfEach, amountTotal, roundMinutes, roundsOf, showMinutes } from "@/game/settings";
 import type { RoundKind, Settings } from "@/game/types";
 import { GameBadge, GAMES } from "@/components/games";
 import { cx } from "@/components/ui";
+import { useTv } from "./bits";
 import type { ShowSettings } from "./hooks";
 import { CloseButton, Dialog } from "./Menu";
 
@@ -16,20 +21,16 @@ function Segment<T extends string | number | boolean>({
   value,
   options,
   onPick,
-  note,
-  small,
 }: {
   label: string;
   value: T;
   options: ReadonlyArray<{ value: T; title: string; sub?: string }>;
   onPick: (value: T) => void;
-  note?: string;
-  small?: boolean;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-[0.35rem]">
-      <h3 className="text-mute text-[1.2rem] leading-none font-bold">{label}</h3>
-      <div className={cx("tv-seg", small && "tv-seg-small")} role="group" aria-label={label}>
+    <div className="flex min-w-0 flex-col gap-[0.4rem]">
+      <h3 className="text-[1.3rem] leading-none font-bold">{label}</h3>
+      <div className="tv-seg flex-1" role="group" aria-label={label}>
         {options.map((o) => (
           <button
             key={String(o.value)}
@@ -39,16 +40,37 @@ function Segment<T extends string | number | boolean>({
               if (o.value !== value) onPick(o.value);
             }}
           >
-            <span className={cx("font-display font-extrabold whitespace-nowrap", small ? "text-[1.2rem]" : "text-[1.4rem]")}>
+            <span className="font-display text-[1.45rem] font-extrabold whitespace-nowrap">
               {o.value === value && typeof o.value !== "number" && <span aria-hidden>✓ </span>}
               {o.title}
             </span>
-            {o.sub && <span className="text-[1rem] font-bold whitespace-nowrap opacity-90">{o.sub}</span>}
+            {o.sub && <span className="text-[1.05rem] font-bold whitespace-nowrap opacity-90">{o.sub}</span>}
           </button>
         ))}
       </div>
-      {note && <p className="text-mute truncate text-[1rem] leading-tight">{note}</p>}
     </div>
+  );
+}
+
+/** The switch itself: drawn, so that on and off differ in shape as well as colour. */
+function Knob({ on }: { on: boolean }) {
+  return (
+    <span className="tv-knob" data-on={on || undefined} aria-hidden>
+      <span>{on ? "✓" : ""}</span>
+    </span>
+  );
+}
+
+/** Something that is simply on or off, with a few words about what it does. */
+function Switch({ title, note, on, onChange, testId }: { title: string; note: string; on: boolean; onChange: (on: boolean) => void; testId?: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={title} title={note} data-testid={testId} className="tv-switch" onClick={() => onChange(!on)}>
+      <Knob on={on} />
+      <span className="min-w-0">
+        <span className="font-display block text-[1.25rem] leading-tight font-extrabold whitespace-nowrap">{title}</span>
+        <span className="text-mute block truncate text-[1.05rem] leading-tight font-bold">{note}</span>
+      </span>
+    </button>
   );
 }
 
@@ -59,8 +81,7 @@ const rounds = (n: number) => `${n} ${n === 1 ? "round" : "rounds"}`;
 /** What is on, when the host picked it: "Fib x10, Hot Goods x5", or just how many when that gets too long. */
 function pickedLine(amounts: Settings["amounts"]): string {
   const kinds = ALL_STYLES.filter((k) => amounts[k]);
-  if (!kinds.length) return "No games picked yet";
-  return kinds.length <= 2 ? kinds.map((k) => `${GAMES[k].name} x${amounts[k]}`).join(", ") : `${kinds.length} games picked`;
+  return kinds.length <= 2 ? kinds.map((k) => `${GAMES[k].name} x${amounts[k]}`).join(", ") : `${kinds.length} games, picked by hand`;
 }
 
 /** Whether rounds in a row makes a difference: a game that is played once can't be. */
@@ -68,17 +89,19 @@ function runsInARow(s: Settings): boolean {
   return s.streak > 1 && (s.mode === "mix" || Object.values(s.amounts).some((n) => n > 1));
 }
 
-/** One line for the lobby: "15 and up · Full show, about 22 min · Runs itself · All 11 games". */
-export function settingsSummary(s: Settings): string[] {
-  const minutes = `about ${showMinutes(s)} min`;
+/** For the lobby: what the night comes to, then the choices behind it. Only what isn't the usual gets a mention. */
+export function settingsSummary(s: Settings): [title: string, ...details: string[]] {
+  const total = roundsOf(s);
   const pick = s.mode === "pick";
+  const size = `${rounds(total)}, about ${showMinutes(s)} minutes`;
   return [
-    s.ages === "kids" ? "5 and up" : "15 and up",
-    ...(pick
-      ? [pickedLine(s.amounts), ...(amountTotal(s.amounts) ? [`${rounds(amountTotal(s.amounts))}, ${minutes}`] : [])]
-      : [`${LENGTHS[s.length]} show, ${minutes}`, s.styles.length === ALL_STYLES.length ? `All ${ALL_STYLES.length} games` : `${s.styles.length} of ${ALL_STYLES.length} games`]),
+    !total ? "No games picked yet" : pick ? size : `${LENGTHS[s.length]} show: ${size}`,
+    s.ages === "kids" ? "Ages 5 and up" : "Ages 15 and up",
+    ...(!pick ? [s.styles.length === ALL_STYLES.length ? `All ${ALL_STYLES.length} games in the hat` : `${s.styles.length} of ${ALL_STYLES.length} games in the hat`] : total ? [pickedLine(s.amounts)] : []),
     ...(runsInARow(s) ? [`${pick ? "Up to " : ""}${s.streak} rounds in a row`] : []),
-    s.auto ? "Runs itself" : "You press Next",
+    closes(s) ? "The Lie Detector closes" : "No Lie Detector",
+    ...(s.auto ? [] : ["You press Next"]),
+    ...(s.twists === false ? ["No twists"] : []),
     ...(s.pace === "relaxed" ? ["Relaxed clocks"] : []),
     ...(s.howto === false ? ["No how-tos"] : []),
     // A kids' show has none to begin with, so there it is news when there is one.
@@ -86,27 +109,21 @@ export function settingsSummary(s: Settings): string[] {
   ];
 }
 
-const CARD = "card relative flex h-full w-full flex-col gap-[0.15rem] px-3 py-[0.45rem] text-left";
-
 /** A game that is in the hat, or isn't. */
 function HatCard({ kind, on, onToggle }: { kind: RoundKind; on: boolean; onToggle: () => void }) {
   const g = GAMES[kind];
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      data-testid={`style-${kind}`}
-      onClick={onToggle}
-      className={cx(CARD, "cursor-pointer", !on && "opacity-55")}
-      style={{ borderColor: on ? g.tone : undefined }}
-    >
-      <span className="flex w-full items-center gap-2">
-        <GameBadge kind={kind} className={cx("shrink-0", !on && "grayscale")} style={{ fontSize: "2.2rem" }} />
-        <span className="font-display min-w-0 flex-1 text-[1.25rem] leading-none font-extrabold">{g.name}</span>
-        <span className={cx("pill shrink-0 px-[0.6em] text-[0.95rem]", on ? "tv-mint" : "text-mute")}>{on ? "✓ In" : "Out"}</span>
+    <button type="button" role="switch" aria-checked={on} data-testid={`style-${kind}`} onClick={onToggle} className="tv-game" data-on={on || undefined}>
+      <span className="relative shrink-0">
+        <GameBadge kind={kind} className={cx("block", !on && "grayscale")} style={{ fontSize: "3.3rem" }} />
+        <span className="tv-game-mark" aria-hidden>
+          {on ? "✓" : ""}
+        </span>
       </span>
-      <span className="block text-[1rem] leading-tight text-pretty">{g.line}</span>
+      <span className="min-w-0 flex-1">
+        <span className="font-display block text-[1.35rem] leading-none font-extrabold whitespace-nowrap">{g.name}</span>
+        <span className="mt-[0.15rem] block text-[1.05rem] leading-[1.12] text-pretty">{g.line}</span>
+      </span>
     </button>
   );
 }
@@ -124,68 +141,95 @@ function CountCard({ kind, count, full, relaxed, onCount }: { kind: RoundKind; c
   const g = GAMES[kind];
   const on = count > 0;
   return (
-    <div role="group" aria-label={g.name} className={cx(CARD, "justify-between")} style={{ borderColor: on ? g.tone : undefined }}>
-      <span className={cx("flex w-full items-center gap-2", !on && "opacity-60")} title={g.line}>
-        <GameBadge kind={kind} className={cx("shrink-0", !on && "grayscale")} style={{ fontSize: "2.2rem" }} />
-        <span className="font-display min-w-0 flex-1 text-[1.25rem] leading-none font-extrabold">{g.name}</span>
-      </span>
-      <span className="flex items-center gap-2">
-        <button type="button" className="tv-nudge" aria-label={`One ${g.name} less`} data-testid={`less-${kind}`} {...idle(!on, () => onCount(count - 1))}>
-          −
-        </button>
-        <output data-testid={`count-${kind}`} className={cx("font-display tabular w-[2.4rem] text-center text-[1.7rem] leading-none font-extrabold", on ? "text-gold" : "text-mute")}>
-          {count}
-        </output>
-        <button
-          type="button"
-          className="tv-nudge"
-          aria-label={`One ${g.name} more`}
-          data-testid={`more-${kind}`}
-          {...idle(full || count >= PICK_MAX, () => onCount(count + 1))}
-        >
-          +
-        </button>
-        <span className="text-mute ml-auto text-[0.95rem] leading-none whitespace-nowrap">{roundMinutes(kind, relaxed)} each</span>
+    <div role="group" aria-label={g.name} className="tv-game" data-on={on || undefined}>
+      <GameBadge kind={kind} className={cx("shrink-0", !on && "grayscale")} style={{ fontSize: "3.3rem" }} />
+      <span className="flex min-w-0 flex-1 flex-col gap-[0.35rem]" title={g.line}>
+        <span className="font-display text-[1.35rem] leading-none font-extrabold">{g.name}</span>
+        <span className="flex items-center gap-[0.35rem]">
+          <button type="button" className="tv-nudge" aria-label={`One ${g.name} less`} data-testid={`less-${kind}`} {...idle(!on, () => onCount(count - 1))}>
+            −
+          </button>
+          <output data-testid={`count-${kind}`} className={cx("font-display tabular w-[2.2rem] text-center text-[1.8rem] leading-none font-extrabold", on ? "text-gold" : "text-mute")}>
+            {count}
+          </output>
+          <button
+            type="button"
+            className="tv-nudge"
+            aria-label={`One ${g.name} more`}
+            data-testid={`more-${kind}`}
+            {...idle(full || count >= PICK_MAX, () => onCount(count + 1))}
+          >
+            +
+          </button>
+          <span className="text-mute ml-auto text-[1.05rem] leading-none font-bold whitespace-nowrap">{roundMinutes(kind, relaxed)}</span>
+        </span>
       </span>
     </div>
   );
 }
 
-/** What all of it comes to. */
+/** The one game that isn't a choice of how many: it comes last, once, or not at all. */
+function Closer({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label="The Lie Detector closes the show"
+      data-testid="ending"
+      className="tv-game tv-game-last"
+      data-on={on || undefined}
+      onClick={() => onChange(!on)}
+    >
+      <GameBadge kind="detector" className={cx("shrink-0", !on && "grayscale")} style={{ fontSize: "3.3rem" }} />
+      <span className="min-w-0 flex-1">
+        <span className="font-display block text-[1.35rem] leading-none font-extrabold whitespace-nowrap">The Lie Detector</span>
+        <span className="mt-[0.45rem] flex items-center gap-[0.6rem]">
+          <Knob on={on} />
+          <span className="text-[1.05rem] leading-[1.05] font-bold">{on ? "Closes the show. One round." : "Stays home tonight."}</span>
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/** What all of it comes to, and what makes this one different. */
 function Total({ settings }: { settings: Settings }) {
   const total = roundsOf(settings);
   const { streak } = settings;
   const pick = settings.mode === "pick";
-  const draws = drawsFor(settings.length, streak);
   return (
-    <div data-testid="show-total" aria-live="polite" className="flex h-full flex-col justify-center gap-[0.2rem] px-3">
+    <p data-testid="show-total" aria-live="polite" className="tv-sum">
       {total ? (
         <>
-          <p className="font-display text-gold text-[1.7rem] leading-none font-extrabold">{rounds(total)}</p>
-          <p className="text-[1.2rem] leading-tight font-bold">about {showMinutes(settings)} minutes</p>
-          <p className="text-mute text-[1rem] leading-tight">
+          <strong>{rounds(total)}</strong>
+          <span>about {showMinutes(settings)} minutes</span>
+          <span className="text-mute">
             {pick
               ? total >= ROUNDS_MAX
-                ? "That's as long as a night gets."
+                ? "As long as a night gets."
                 : Object.keys(settings.amounts).length > 1
-                  ? "In a new order every time."
+                  ? "A new order every time."
                   : "Just the one game. Bold."
               : streak > 1
-                ? `${draws} turns of ${streak} rounds.`
-                : "A different mix every time."}
-          </p>
+                ? `${drawsFor(settings.length, streak, settings.ending)} turns of ${streak}${closes(settings) ? ", then the finale" : ""}.`
+                : "A new mix every time."}
+          </span>
         </>
       ) : (
-        <p className="text-[1.25rem] leading-tight font-bold">Pick at least one game, and you have a show.</p>
+        <span>Pick at least one game, and you have a show.</span>
       )}
-    </div>
+    </p>
   );
 }
 
 export function SettingsOverlay({ onClose, show }: { onClose: () => void; show: ShowSettings }) {
+  const { view } = useTv();
   const { settings, change } = show;
   const { mode, streak, amounts, styles } = settings;
   const relaxed = settings.pace === "relaxed";
+  // Switched off, the view doesn't mention the season any more, so the date has to.
+  const season = view.season ?? seasonAt(view.now);
   const toggle = (kind: RoundKind) => {
     const on = styles.includes(kind);
     const next = ALL_STYLES.filter((k) => (k === kind ? !on : styles.includes(k)));
@@ -195,19 +239,22 @@ export function SettingsOverlay({ onClose, show }: { onClose: () => void; show: 
   const several = Object.keys(amounts).length > 1;
   const gamesLine =
     mode === "mix"
-      ? `Games in the hat. Each show draws from these.${streak > 1 ? ` ${streak} rounds in a row each time.` : ""}`
+      ? `Tonight draws from these. Tap one to leave it out.${streak > 1 ? ` Every game drawn is played ${streak} rounds in a row.` : ""}`
       : [
           "How many rounds of each?",
-          ...(several ? [runsInARow(settings) ? `They get shuffled together, up to ${streak} of the same in a row.` : "They get shuffled together."] : []),
+          ...(several ? [runsInARow(settings) ? `They get shuffled, up to ${streak} of the same in a row.` : "They get shuffled together."] : []),
           ...(streak > 1 && amountTotal(amounts) && !runsInARow(settings) ? ["Only a game with 2 or more can come up twice in a row."] : []),
         ].join(" ");
   return (
-    <Dialog label="Tonight's show" onClose={onClose} className="flex w-[77rem] flex-col gap-[0.7rem] px-6 py-5">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="font-display text-[2.2rem] leading-none font-extrabold">Tonight&apos;s show</h2>
+    <Dialog label="Tonight's show" onClose={onClose} className="flex w-[77rem] flex-col gap-[0.9rem] px-6 py-[1.1rem]">
+      <div className="flex items-center gap-6">
+        <h2 className="font-display text-[2.3rem] leading-none font-extrabold whitespace-nowrap">Tonight&apos;s show</h2>
+        <Total settings={settings} />
+        <span className="ml-auto" />
         <CloseButton onClose={onClose} autoFocus />
       </div>
-      <div className="grid grid-cols-[1.62fr_1.65fr_1.5fr_1.15fr] gap-3">
+
+      <div className="grid grid-cols-[1.6fr_1.7fr_1.5fr_1.2fr] gap-4">
         <Segment
           label="Who's playing?"
           value={settings.ages}
@@ -238,13 +285,13 @@ export function SettingsOverlay({ onClose, show }: { onClose: () => void; show: 
             }))}
           />
         ) : (
-          <div className="flex min-w-0 flex-col gap-[0.35rem]">
-            <h3 className="text-mute text-[1.2rem] leading-none font-bold">Start from</h3>
+          <div className="flex min-w-0 flex-col gap-[0.4rem]">
+            <h3 className="text-[1.3rem] leading-none font-bold">Start from</h3>
             <div className="flex flex-1 gap-2">
-              <button type="button" className="btn btn-ghost flex-1 text-[1.15rem] whitespace-nowrap" onClick={() => change({ amounts: oneOfEach(ALL_STYLES) })}>
+              <button type="button" className="btn flex-1 text-[1.25rem] whitespace-nowrap" onClick={() => change({ amounts: oneOfEach(ALL_STYLES) })}>
                 One of each
               </button>
-              <button type="button" className="btn btn-ghost flex-1 text-[1.15rem] whitespace-nowrap" {...idle(!amountTotal(amounts), () => change({ amounts: {} }))}>
+              <button type="button" className="btn flex-1 text-[1.25rem] whitespace-nowrap" {...idle(!amountTotal(amounts), () => change({ amounts: {} }))}>
                 Nothing
               </button>
             </div>
@@ -257,57 +304,10 @@ export function SettingsOverlay({ onClose, show }: { onClose: () => void; show: 
           options={Array.from({ length: STREAK_MAX }, (_, i) => ({ value: i + 1, title: String(i + 1) }))}
         />
       </div>
-      <div className="grid grid-cols-[1.45fr_1.2fr_1fr_1fr] gap-3">
-        <Segment
-          small
-          label="Who moves it along?"
-          value={!!settings.auto}
-          onPick={(auto) => change({ auto })}
-          options={[
-            { value: true, title: "Runs itself" },
-            { value: false, title: "I press Next" },
-          ]}
-          note="Space skips ahead, P holds everything."
-        />
-        <Segment
-          small
-          label="Clocks"
-          value={settings.pace}
-          onPick={(pace) => change({ pace })}
-          options={[
-            { value: "normal", title: "Normal" },
-            { value: "relaxed", title: "Relaxed" },
-          ]}
-          note="Relaxed is half as long again."
-        />
-        <Segment
-          small
-          label="The Prophecy"
-          value={settings.prophecy}
-          onPick={(prophecy) => change({ prophecy })}
-          options={[
-            { value: true, title: "On" },
-            { value: false, title: "Off" },
-          ]}
-          note="Predict who finishes last."
-        />
-        <Segment
-          small
-          label="Explain new games"
-          value={settings.howto !== false}
-          onPick={(howto) => change({ howto })}
-          options={[
-            { value: true, title: "Yes" },
-            { value: false, title: "No" },
-          ]}
-          note="Only when someone is new to it."
-        />
-      </div>
+
       <section aria-label="Games" className="flex flex-col gap-[0.45rem]">
-        <h3 className="text-mute text-[1.2rem] leading-none font-bold">
-          {gamesLine}
-        </h3>
-        <ul className="grid auto-rows-[6rem] grid-cols-4 gap-[0.6rem]">
+        <h3 className="text-[1.3rem] leading-none font-bold">{gamesLine}</h3>
+        <ul className="grid auto-rows-[5.75rem] grid-cols-4 gap-[0.55rem]">
           {ALL_STYLES.map((kind) => (
             <li key={kind}>
               {mode === "pick" ? (
@@ -324,10 +324,31 @@ export function SettingsOverlay({ onClose, show }: { onClose: () => void; show: 
             </li>
           ))}
           <li>
-            <Total settings={settings} />
+            <Closer on={closes(settings)} onChange={(on) => change({ ending: on ? "detector" : "last" })} />
           </li>
         </ul>
       </section>
+
+      <div className="grid grid-cols-[21.5rem_minmax(0,1fr)] items-stretch gap-4">
+        <Segment
+          label="Who moves it along?"
+          value={!!settings.auto}
+          onPick={(auto) => change({ auto })}
+          options={[
+            { value: true, title: "Runs itself", sub: "Space skips ahead" },
+            { value: false, title: "I press Next", sub: "at your own pace" },
+          ]}
+        />
+        <div className="grid grid-cols-3 content-end gap-[0.5rem]">
+          <Switch title="Twists" note="A rule goes rogue" on={settings.twists !== false} onChange={(twists) => change({ twists })} testId="twists" />
+          <Switch title="The Prophecy" note="Who finishes last?" on={settings.prophecy} onChange={(prophecy) => change({ prophecy })} />
+          <Switch title="Explain new games" note="For first-timers" on={settings.howto !== false} onChange={(howto) => change({ howto })} />
+          <Switch title="Relaxed clocks" note="Half as long again" on={relaxed} onChange={(on) => change({ pace: on ? "relaxed" : "normal" })} />
+          {season && (
+            <Switch title={`${SEASONS[season].name} extras`} note="Questions and a hat" on={settings.festive !== false} onChange={(festive) => change({ festive })} testId="festive" />
+          )}
+        </div>
+      </div>
     </Dialog>
   );
 }

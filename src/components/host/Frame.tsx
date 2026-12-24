@@ -7,11 +7,16 @@
 
 import { EXTEND_SECONDS } from "@/game/constants";
 import { isInputStep } from "@/game/pacing";
-import type { ClientView, PublicPlayer } from "@/game/types";
-import { Avatar, cx, fmt, Logo } from "@/components/ui";
-import { DoomMark, useClock, useTv } from "./bits";
+import type { ClientView, PlayerId, PublicPlayer } from "@/game/types";
+import type { Mood } from "@/components/cast/Character";
+import { GameBadge, GAMES } from "@/components/games";
+import { TwistBadge, twistShort, twistTone } from "@/components/twists";
+import { TWISTS } from "@/game/twists";
+import { Avatar, cx, fmt, listNames, Logo } from "@/components/ui";
+import { DoomMark, FitName, useClock, useTv, vars } from "./bits";
 import { Bubble, PollyNow, useSpeech } from "./host-voice";
 import { currentBeat, finishedIds, nextAllowed } from "./hooks";
+import { CrownMark, RemoteMark } from "./marks";
 
 /* ------------------------------------------------------------------ */
 /* Top bar                                                             */
@@ -49,15 +54,53 @@ export function LinkDot({ live }: { live: boolean }) {
   );
 }
 
-export function JoinReminder({ host, code }: { host: string; code: string }) {
+export function JoinReminder({ host, code, short }: { host: string; code: string; /** Only the code. */ short?: boolean }) {
   return (
-    <p className="text-mute flex items-baseline gap-[0.4em] text-[1.25rem] whitespace-nowrap">
-      Join at <strong className="text-paper">{host}</strong>
-      <span aria-hidden>·</span> code
+    <p className="text-mute flex shrink-0 items-baseline gap-[0.4em] text-[1.25rem] whitespace-nowrap">
+      {short ? (
+        "Code"
+      ) : (
+        <>
+          Join at <strong className="text-paper">{host}</strong>
+          <span aria-hidden>·</span> code
+        </>
+      )}
       <strong className="font-display text-gold text-[1.5rem] font-extrabold" style={{ letterSpacing: "0.12em" }}>
         {code}
       </strong>
     </p>
+  );
+}
+
+/** The game that is on, with this round's own rule beside it if there is one. */
+function NowPlaying() {
+  const { view, who } = useTv();
+  const round = view.round;
+  if (!round) return null;
+  const { twist, underdogs } = round;
+  const rule = twist === "underdog" && underdogs?.length === 1 ? `${who(underdogs[0]).name} earns double` : twist && twistShort(twist);
+  return (
+    <>
+      <div className="flex shrink-0 items-center gap-[0.7rem]">
+        <GameBadge kind={round.kind} className="shrink-0" style={{ fontSize: "3.1rem" }} />
+        <div className="flex flex-col gap-[0.15rem] leading-none whitespace-nowrap" aria-live="polite">
+          <p className="font-display text-[1.6rem] leading-none font-extrabold">{GAMES[round.kind].name}</p>
+          <p className="text-mute text-[1.2rem] leading-none font-bold">
+            {progressLabel(view)}
+            {round.mult > 1 && <span className="text-gold font-extrabold"> · x{round.mult} points</span>}
+          </p>
+        </div>
+      </div>
+      {twist && (
+        <p className="tv-twist-chip shrink-0" style={vars({ "--twist": twistTone(twist) })} title={TWISTS[twist].rule}>
+          <TwistBadge id={twist} style={{ fontSize: "2.3rem" }} />
+          <span className="flex flex-col leading-none whitespace-nowrap">
+            <span className="text-[1.05rem] leading-none font-bold">{TWISTS[twist].name}</span>
+            <span className="font-display text-[1.5rem] leading-[1.1] font-extrabold">{rule}</span>
+          </span>
+        </p>
+      )}
+    </>
   );
 }
 
@@ -67,16 +110,26 @@ export function TopBar({ host, live }: { host: string; live: boolean }) {
   // Title cards have a full-size Polly of their own.
   const onStage = view.stage === "intro";
   const captioned = !onStage && speech !== null && !speech.line.onScreen;
-  const showMult = view.progress.mult > 1 && (view.stage === "intro" || view.stage === "play" || view.stage === "board");
+  const playing = view.stage === "play" && view.round !== null;
   return (
-    <header className="flex h-12 shrink-0 items-center gap-4">
-      <Logo className="text-[1.9rem]" />
-      <span className="pill ml-2 text-[1.25rem]" aria-live="polite">
-        {progressLabel(view)}
-      </span>
-      {showMult && <span className="pill tv-gold text-[1.25rem]">x{view.progress.mult} points</span>}
+    <header className="relative z-10 flex h-12 shrink-0 items-center gap-4">
+      {playing ? (
+        <NowPlaying />
+      ) : (
+        <>
+          <Logo className="shrink-0 text-[1.9rem]" />
+          <span className="pill ml-2 shrink-0 text-[1.25rem]" aria-live="polite">
+            {progressLabel(view)}
+          </span>
+        </>
+      )}
       <span className="ml-auto" />
-      {captioned ? <Bubble tail="right" className="max-w-[42rem] text-[1.25rem]" /> : <JoinReminder host={host} code={view.code} />}
+      {captioned ? (
+        <Bubble tail="right" className="max-w-[42rem] min-w-0 text-[1.25rem]" />
+      ) : (
+        // On a title card there are ropes in the way, and seven seconds is no time to join in.
+        !onStage && <JoinReminder host={host} code={view.code} short={playing && !!view.round?.twist} />
+      )}
       {!onStage && <PollyNow className="shrink-0" style={{ fontSize: "3.5rem", marginBlock: "-0.8rem" }} />}
       <LinkDot live={live} />
     </header>
@@ -87,65 +140,122 @@ export function TopBar({ host, live }: { host: string; live: boolean }) {
 /* Players                                                             */
 /* ------------------------------------------------------------------ */
 
-function Chip({ p, done, size }: { p: PublicPlayer; done: boolean; size: number }) {
+/** Where a player stands with the step the room is waiting on. */
+type Seat =
+  /** Nothing is being asked of anybody, or not of them. */
+  | "calm"
+  | "busy"
+  | "in"
+  /** The last one. Everybody else is done. */
+  | "late";
+
+function seatOf(view: ClientView, id: PlayerId, done: ReadonlySet<PlayerId>): Seat {
+  // Nobody is ever finished with a ticking parcel.
+  if (!isInputStep(view) || view.fuse) return "calm";
+  if (done.has(id)) return "in";
+  if (view.waitingFor?.includes(id)) return "late";
+  if (view.stage === "prophecy") return "busy";
+  const r = view.round;
+  if (!r?.participants.includes(id)) return "calm";
+  // Out of the vault already, one way or the other.
+  if (r.kind === "doors" && !r.inside.includes(id)) return "calm";
+  return "busy";
+}
+
+const SEAT_MOOD: Record<Seat, Mood> = { calm: "idle", busy: "think", in: "happy", late: "shock" };
+
+function Chip({ p, seat, wide, room }: { p: PublicPlayer; seat: Seat; /** One line, for two rows of players. */ wide: boolean; /** Rem across. */ room: number }) {
   const away = !p.connected;
+  const late = seat === "late";
+  const face = wide ? 2.5 : room < 13 ? 3.6 : 4.2;
+  // With two rows there is no room for both, and while phones are busy the score is nobody's question.
+  const showScore = !wide || seat === "calm";
+  const marks = (p.doomed ? 1.7 : 0) + (p.remote ? 0.9 : 0);
+  const left = room - face - 2.3 - marks - (wide && showScore ? 4 : 0);
+  const small = (text: string) => (wide && seat !== "calm" ? null : <span className="tv-tag">{text}</span>);
   return (
-    <li data-testid={`player-${p.id}`} className="tv-chip" data-done={done} style={{ fontSize: `${size}rem` }}>
+    <li
+      data-testid={`player-${p.id}`}
+      className="tv-seat"
+      data-seat={seat}
+      data-done={seat === "in"}
+      data-wide={wide || undefined}
+      style={{ flex: `${late && !wide ? LATE_WIDER : 1} 1 0` }}
+    >
       <span className="relative inline-flex shrink-0">
-        <Avatar index={p.avatar} dim={away || p.waiting} className="text-[1em]" />
-        {done && (
-          <span className="tv-tick animate-pop">
-            <span aria-hidden>✓</span>
+        <Avatar index={p.avatar} dim={(away && !late) || p.waiting} mood={away ? "asleep" : SEAT_MOOD[seat]} style={{ fontSize: `${face / 1.8}rem` }} />
+        {p.champion && <CrownMark label="won the last show" className="tv-seat-crown" style={{ height: `${face * 0.36}rem`, width: `${face * 0.46}rem` }} />}
+        {seat === "in" && (
+          <span className="tv-seat-tick animate-pop">
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M4.5 12.5l5 5.5L20 6.5" fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
             <span className="sr-only">done</span>
           </span>
         )}
       </span>
-      <span className="flex min-w-0 flex-col">
-        <span className={cx("truncate font-bold", away && "text-mute")} style={{ letterSpacing: "-0.02em" }}>
-          {p.name}
-        </span>
-        <span className="flex items-center gap-[0.35em] whitespace-nowrap">
-          <span className={cx("font-display tabular font-extrabold", away ? "text-mute" : "text-gold")}>{fmt(p.score)}</span>
+      <span className={cx("flex min-w-0 flex-1", wide ? "items-center justify-between gap-2" : "flex-col gap-[0.15rem]")}>
+        <span className="flex min-w-0 items-center" style={{ fontSize: "1.4rem" }}>
+          <FitName name={late && !away ? `${p.name}!` : p.name} width={left} most={wide ? 1.5 : late ? 2.4 : 1.8} lines={wide ? 1 : 2} split={1.3} className="tv-seat-name" />
           {p.doomed && <DoomMark />}
-          {p.remote && (
-            <span role="img" aria-label="holds the remote" title="Holds the remote">
-              🎮
-            </span>
-          )}
-          {away && <span className="tv-tag text-coral">offline</span>}
-          {p.waiting && !away && <span className="tv-tag text-sky">sits out</span>}
+          {p.remote && <RemoteMark label="holds the remote" className="ml-[0.3em]" style={{ height: "1em", width: "0.7em" }} />}
         </span>
+        {late && !wide ? (
+          <span className="tv-seat-note">{away ? "wake up!" : "we're waiting"}</span>
+        ) : away ? (
+          small("offline")
+        ) : p.waiting ? (
+          small("sits out")
+        ) : (
+          showScore && <span className="tv-seat-score font-display tabular">{fmt(p.score)}</span>
+        )}
       </span>
     </li>
   );
 }
 
-/** Everyone who is playing, in seat order, with score and status. */
+/** Room for the strip, in rem: the canvas without the host's buttons. */
+const STRIP = 62.5;
+
+/** How much more of it the one we're waiting for gets, when everybody is in one row. */
+const LATE_WIDER = 1.4;
+
+/** Everyone who is playing, in seat order. While phones are busy it says one thing: who is in, and who isn't yet. */
 export function PlayerStrip() {
   const { view } = useTv();
   const players = view.players.filter((p) => p.role === "player");
   const watching = view.players.length - players.length;
   const done = new Set(finishedIds(view));
   const n = players.length;
-  const twoRows = n > 5;
-  const cols = twoRows ? Math.ceil(n / 2) : Math.max(1, n);
-  const size = twoRows || n === 5 ? 1.25 : n === 4 ? 1.45 : 1.6;
+  const wide = n > 5;
+  const cols = wide ? Math.ceil(n / 2) : Math.max(1, n);
+  const rows = wide ? [players.slice(0, cols), players.slice(cols)] : [players];
+  const seats = new Map(players.map((p) => [p.id, seatOf(view, p.id, done)]));
+  const late = players.filter((p) => seats.get(p.id) === "late");
+  const share = (STRIP - (watching > 0 ? 7 : 0) - (cols - 1) * 0.6) / (cols + (wide ? 0 : late.length * (LATE_WIDER - 1)));
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3">
-      <ul
-        aria-label="Players and scores"
-        className="grid min-w-0 flex-1 items-center gap-x-2 gap-y-[0.45rem]"
-        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
-      >
-        {players.map((p) => (
-          <Chip key={p.id} p={p} done={done.has(p.id)} size={size} />
+      <div className="flex min-w-0 flex-1 flex-col gap-[0.45rem]" role="group" aria-label="Players and scores">
+        {rows.map((row, r) => (
+          <ul key={r} className="flex min-w-0 gap-[0.6rem]">
+            {row.map((p) => (
+              <Chip key={p.id} p={p} seat={seats.get(p.id)!} wide={wide} room={share * (!wide && late.includes(p) ? LATE_WIDER : 1)} />
+            ))}
+            {/* Nine players leave a gap, and it should look like a seat, not like a wider chip. */}
+            {Array.from({ length: cols - row.length }, (_, i) => (
+              <li key={`gap${i}`} aria-hidden style={{ flex: "1 1 0" }} />
+            ))}
+          </ul>
         ))}
-      </ul>
+        {late.length > 0 && (
+          <p className="sr-only" role="status">
+            Waiting for {listNames(late.map((p) => p.name))}
+          </p>
+        )}
+      </div>
       {watching > 0 && (
-        <p className="text-mute flex shrink-0 flex-col items-center text-[1.25rem] leading-tight font-bold">
-          <span className="text-paper">
-            <span aria-hidden>👀 </span>+{watching}
-          </span>
+        <p className="text-mute flex w-[6.4rem] shrink-0 flex-col items-center text-[1.25rem] leading-tight font-bold">
+          <span className="font-display text-paper text-[1.7rem] font-extrabold">+{watching}</span>
           <span>watching</span>
         </p>
       )}
@@ -225,14 +335,13 @@ export function Controls({ on, busy }: { on: ControlHandlers; busy: ReadonlySet<
           type="button"
           data-testid="host-next"
           data-main
-          className={cx("btn btn-gold tv-ctl relative overflow-hidden", showPause ? "" : "col-span-2")}
+          className="btn btn-gold tv-ctl relative col-span-2 overflow-hidden"
           onClick={on.next}
           disabled={busy.has("next")}
         >
           <Draining />
           <span className="relative inline-flex items-center gap-[0.4em]">
-            {/* While the show runs itself, this button only hurries it along. */}
-            {showPause ? "Next" : nextLabel(view)} <Kbd>Space</Kbd>
+            {nextLabel(view)} <Kbd>Space</Kbd>
           </span>
         </button>
       )}
@@ -282,7 +391,7 @@ export function Reconnecting() {
   return (
     <div role="status" className="pointer-events-none absolute inset-x-0 top-3 z-30 flex justify-center">
       <p className="pill tv-banner animate-pulse-soft">
-        <span aria-hidden>📡</span> Reconnecting…
+        Reconnecting…
       </p>
     </div>
   );
