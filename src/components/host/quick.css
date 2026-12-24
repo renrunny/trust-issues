@@ -1,0 +1,573 @@
+/*
+ * The quick games on the TV: Read the Room, Trust Fall, The Dilemma and
+ * Sort Yourself Out. Entrances and falls only; the end state of every one is
+ * the scene at rest, so reduced motion simply starts there.
+ */
+
+/* People and things may leave the stage sideways, but must not make it wider. */
+.quick-stage {
+  position: relative;
+  overflow-x: clip;
+}
+
+.quick-lineup {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.quick-lineup > li {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+}
+.quick-plate {
+  position: relative;
+  z-index: 2;
+  min-width: 5.4rem;
+  margin-top: -0.75rem;
+  transition: background-color 0.25s;
+}
+.quick-plate[data-tone="gold"] { background: var(--color-gold); }
+.quick-plate[data-tone="mint"] { background: var(--color-mint); }
+.quick-plate[data-tone="coral"] { background: #ff8a9d; }
+
+/* Points over somebody's head. */
+.quick-points {
+  position: absolute;
+  z-index: 4;
+  bottom: calc(100% - 0.35rem);
+  padding: 0.05em 0.45em 0.1em;
+  border: 0.16rem solid var(--color-ink);
+  border-radius: 0.5em;
+  color: #22143f;
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.quick-points.tv-mint { background: var(--color-mint); }
+.quick-points.tv-gold { background: var(--color-gold); }
+.quick-points.tv-coral { background: #ff8a9d; }
+.quick-points.tv-paper { background: var(--color-paper); }
+
+/* In from above, with a landing. */
+@keyframes quick-land {
+  0% { opacity: 0; transform: translateY(-13rem) scale(0.96, 1.08); }
+  30% { opacity: 1; }
+  70% { transform: translateY(0) scale(1.09, 0.87); }
+  86% { transform: translateY(-0.4rem) scale(0.98, 1.03); }
+  100% { opacity: 1; transform: none; }
+}
+.quick-land {
+  transform-origin: 50% 100%;
+  animation: quick-land 0.5s cubic-bezier(0.45, 0, 0.7, 1) both;
+}
+
+/* ---- Read the Room ---- */
+
+/* A finger on its way to somebody's head. */
+@keyframes read-poke {
+  0% { opacity: 0; transform: translateY(-7rem); }
+  35% { opacity: 1; }
+  68% { transform: translateY(0.55rem); }
+  100% { opacity: 1; transform: none; }
+}
+.read-poke { animation: read-poke 0.4s cubic-bezier(0.4, 0, 0.5, 1) both; }
+.read-votes {
+  position: absolute;
+  z-index: 3;
+  bottom: 100%;
+  left: 50%;
+}
+.read-votes > span {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+}
+.read-votes > span > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Sign boards on a post. The outline is a bigger board behind the board. */
+.read-board {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0.3rem 3.2rem 0.3rem 1.6rem;
+  background: #22143f;
+  clip-path: polygon(0 0, calc(100% - 2.7rem) 0, 100% 50%, calc(100% - 2.7rem) 100%, 0 100%);
+  color: #22143f;
+  font-weight: 800;
+  line-height: 1.08;
+}
+.read-board::before {
+  content: "";
+  position: absolute;
+  inset: 0.25rem 0.35rem 0.25rem 0.25rem;
+  background: var(--color-paper);
+  clip-path: polygon(0 0, calc(100% - 2.6rem) 0, 100% 50%, calc(100% - 2.6rem) 100%, 0 100%);
+}
+.read-board > * { position: relative; }
+.read-board:nth-child(4n + 1) { rotate: -1.4deg; }
+.read-board:nth-child(4n + 2) { rotate: 1.1deg; }
+.read-board:nth-child(4n + 3) { rotate: 0.6deg; }
+.read-board:nth-child(4n) { rotate: -0.9deg; }
+.read-board[data-way="left"] {
+  padding: 0.3rem 1.6rem 0.3rem 3.2rem;
+  clip-path: polygon(2.7rem 0, 100% 0, 100% 100%, 2.7rem 100%, 0 50%);
+}
+.read-board[data-way="left"]::before {
+  inset: 0.25rem 0.25rem 0.25rem 0.35rem;
+  clip-path: polygon(2.6rem 0, 100% 0, 100% 100%, 2.6rem 100%, 0 50%);
+}
+
+.read-post {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 1.5rem;
+  height: 100%;
+  margin-left: -0.75rem;
+  border: 0.25rem solid #22143f;
+  border-bottom: 0;
+  border-radius: 0.6rem 0.6rem 0 0;
+  background: #b9824c;
+}
+
+/* A block that comes up out of the floor by the number of people on it. */
+.read-shaft {
+  /* Whatever hasn't come up yet is under the floor. The people on top stick out all they like. */
+  clip-path: inset(-40rem -6rem 0 -6rem);
+}
+@keyframes read-lift {
+  from { transform: translateY(var(--rise)); }
+  to { transform: none; }
+}
+.read-lift { animation: read-lift 0.95s cubic-bezier(0.3, 1.35, 0.5, 1) both; }
+.read-block {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 0.25rem solid #22143f;
+  border-bottom: 0;
+  border-radius: 0.9rem 0.9rem 0 0;
+  background: #6d5bd6;
+  transition: background-color 0.3s;
+}
+.read-block[data-top] { background: var(--color-gold); color: #22143f; }
+.read-block[data-empty] { background: #41368a; }
+
+/* The 1 to 10 line, and the flag that ends up somewhere along it. */
+.read-line {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+.read-line > span {
+  display: grid;
+  place-content: center;
+  height: 3.8rem;
+  border: 0.22rem solid #22143f;
+  border-left-width: 0;
+  background: #6d5bd6;
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.read-line > span:nth-child(even) { background: #5a4abf; }
+.read-line > span:first-child { border-left-width: 0.22rem; border-radius: 0.8rem 0 0 0.8rem; }
+.read-line > span:last-child { border-radius: 0 0.8rem 0.8rem 0; }
+@keyframes read-plant {
+  0% { opacity: 0; transform: translateY(-14rem); }
+  55% { opacity: 1; transform: translateY(0.5rem); }
+  72% { transform: translateY(-0.5rem) rotate(4deg); }
+  86% { transform: rotate(-2deg); }
+  100% { transform: none; }
+}
+.read-flag {
+  position: absolute;
+  z-index: 0;
+  bottom: 0;
+  width: 0.55rem;
+  margin-left: -0.27rem;
+  border: 0.18rem solid #22143f;
+  border-bottom: 0;
+  border-radius: 0.3rem 0.3rem 0 0;
+  background: var(--color-paper);
+  transform-origin: 50% 100%;
+}
+.read-flag[data-new] { animation: read-plant 0.75s cubic-bezier(0.4, 0, 0.5, 1) both; }
+.read-flag > span {
+  position: absolute;
+  top: 0.35rem;
+  left: 0.2rem;
+  padding: 0.5rem 2.1rem 0.5rem 0.9rem;
+  background: #22143f;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 1.3rem) 50%, 100% 100%, 0 100%);
+  color: #2e2000;
+  font-family: var(--font-display);
+  font-size: 3.2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.read-flag > span::before {
+  content: "";
+  position: absolute;
+  inset: 0.2rem 0.45rem 0.2rem 0;
+  background: var(--color-gold);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 1.15rem) 50%, 100% 100%, 0 100%);
+}
+.read-flag > span > b { position: relative; }
+.read-flag[data-way="left"] > span {
+  right: 0.2rem;
+  left: auto;
+  padding: 0.5rem 0.9rem 0.5rem 2.1rem;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 1.3rem 50%);
+}
+.read-flag[data-way="left"] > span::before {
+  inset: 0.2rem 0 0.2rem 0.45rem;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 1.15rem 50%);
+}
+
+/* ---- Trust Fall ---- */
+
+/* Everything in a row is measured in figures: 1em is one of them. */
+.trust-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.12em;
+}
+.trust-group { flex: none; }
+.trust-floor {
+  position: relative;
+  display: block;
+  height: 1.27em;
+}
+.trust-figure {
+  position: absolute;
+  bottom: 0;
+  width: 1.24em;
+}
+/* Feet stay where they are, everything above them doesn't. */
+.trust-body {
+  display: block;
+  transform-origin: 50% 92.9%;
+}
+.trust-body[data-fate] ellipse:first-child { opacity: 0; }
+.trust-body[data-fate="lean"] { transform: rotate(calc(17deg * var(--way))); }
+@keyframes trust-caught {
+  0% { transform: rotate(calc(17deg * var(--way))); }
+  45% { transform: rotate(calc(56deg * var(--way))); }
+  72% { transform: rotate(calc(44deg * var(--way))); }
+  100% { transform: rotate(calc(48deg * var(--way))); }
+}
+.trust-body[data-fate="caught"] { animation: trust-caught 0.55s ease-in both; }
+@keyframes trust-dropped {
+  0% { transform: rotate(calc(17deg * var(--way))); }
+  52% { transform: translate(calc(-0.3em * var(--way)), calc(-0.2em - 0.3em * var(--k))) rotate(calc(88deg * var(--way))); }
+  68% { transform: translate(calc(-0.32em * var(--way)), calc(-0.42em - 0.3em * var(--k))) rotate(calc(80deg * var(--way))); }
+  84%, 100% { transform: translate(calc(-0.32em * var(--way)), calc(-0.2em - 0.3em * var(--k))) rotate(calc(88deg * var(--way))); }
+}
+.trust-body[data-fate="dropped"] { animation: trust-dropped 0.6s cubic-bezier(0.6, 0, 0.9, 0.6) both; }
+.trust-paid {
+  position: absolute;
+  z-index: 5;
+  bottom: 0.84em;
+  display: flex;
+  justify-content: center;
+  width: 0;
+}
+.trust-caption {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+.trust-caption > .tv-placard {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  margin-top: 0.1rem;
+  padding-inline: 0.6rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.trust-answer {
+  flex: none;
+  max-width: 40rem;
+  padding: 0.25em 0.6em 0.3em;
+  border: 0.22rem solid #22143f;
+  border-radius: 1rem;
+  background: var(--color-mint);
+  color: #22143f;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+/* ---- The Dilemma ---- */
+
+.dilemma-rule {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+  height: 6rem;
+  padding: 0 0.9rem;
+  border: 0.2rem solid #150f33;
+  border-radius: 1rem;
+  background: #37236a;
+}
+.dilemma-number {
+  display: flex;
+  justify-content: center;
+}
+.dilemma-number > b {
+  display: grid;
+  place-content: center;
+  width: 0.66em;
+  height: 0.8em;
+  border: 0.2rem solid #22143f;
+  border-radius: 0.6rem;
+  background: var(--color-paper);
+  color: #22143f;
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+.dilemma-number > b { font-size: 1em; line-height: 1; }
+.dilemma-number[data-crowned] > b { background: var(--color-gold); }
+.dilemma-number[data-twin] > b:first-child { rotate: -8deg; }
+.dilemma-number[data-twin] > b:last-child { rotate: 8deg; margin-left: -0.28em; background: #ff8a9d; }
+
+.dilemma-holder {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+}
+@keyframes dilemma-turn {
+  0% { transform: rotateY(0deg) scale(1); }
+  45% { transform: rotateY(90deg) scale(1.12); }
+  80% { transform: rotateY(186deg) scale(1.08); }
+  100% { transform: rotateY(180deg) scale(1); }
+}
+.dilemma-card {
+  position: relative;
+  z-index: 1;
+  transform: rotateY(180deg);
+  transform-style: preserve-3d;
+  animation: dilemma-turn 0.5s ease-in-out both;
+}
+.dilemma-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  overflow: hidden;
+  padding: 0.3rem;
+  border: 0.26rem solid #22143f;
+  border-radius: 1rem;
+  background: var(--color-paper);
+  color: #22143f;
+  backface-visibility: hidden;
+  transform: rotateY(180deg);
+}
+.dilemma-face[data-tone="good"] { background: #7df0c8; }
+.dilemma-face[data-tone="bad"] { background: #ff8a9d; }
+.dilemma-face[data-tone="gold"] { background: var(--color-gold); }
+.dilemma-face[data-tone="froze"] { background: #b9b3d6; }
+.dilemma-back {
+  background: #8a4bd8;
+  color: #22143f;
+  transform: none;
+}
+.dilemma-back::before {
+  content: "";
+  position: absolute;
+  inset: 0.45rem;
+  border: 0.18rem solid #22143f;
+  border-radius: 0.6rem;
+  opacity: 0.5;
+}
+
+/* Out of the middle, and over to whoever has the longest arms. */
+@keyframes dilemma-grab {
+  0% { transform: none; }
+  40% { transform: translate(2.4rem, -2.6rem) rotate(-9deg); }
+  80% { transform: translate(5.2rem, 0.2rem) rotate(4deg); }
+  100% { transform: translate(5rem, 0); }
+}
+.dilemma-grab { animation: dilemma-grab 0.6s ease-in-out both; }
+.dilemma-strain { animation: prop-tremble 0.13s linear infinite; }
+@keyframes dilemma-bang {
+  0% { opacity: 1; transform: scale(0.2); }
+  35% { opacity: 1; transform: scale(1.1); }
+  70% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.05); }
+}
+.dilemma-bang {
+  position: absolute;
+  z-index: 4;
+  bottom: -5%;
+  opacity: 0;
+  animation: dilemma-bang 0.7s ease-out both;
+}
+
+/* Rocks, one step up for every number. */
+.dilemma-rock {
+  display: grid;
+  place-content: end center;
+  padding-bottom: 0.35rem;
+  width: calc(100% - 0.4rem);
+  border: 0.25rem solid #22143f;
+  border-bottom: 0;
+  border-radius: 1.4rem 0.9rem 0 0;
+  background: #7f78b4;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.dilemma-rock[data-empty] { background: #4a4482; color: #b9b3d6; }
+.dilemma-rock[data-top] { background: var(--color-gold); color: #22143f; }
+.dilemma-moon {
+  position: absolute;
+  top: -0.9rem;
+  left: 50%;
+  margin-left: -6.5rem;
+  border: 0.25rem solid #22143f;
+  border-radius: 50%;
+  background: #fff3c4;
+}
+.dilemma-tumble { rotate: calc(16deg * var(--way)); transition: rotate 0.25s; transform-origin: 50% 92%; }
+
+/* Into a pocket and out again. */
+.dilemma-sneak { transition: left 0.35s cubic-bezier(0.3, 1.3, 0.5, 1); }
+
+/* ---- Sort Yourself Out ---- */
+
+.sort-sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.12em 0.6em 0.18em;
+  border: 0.22rem solid #22143f;
+  border-radius: 0.8rem;
+  color: #22143f;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.sort-sign[data-side="0"] { background: #b7a2ff; }
+.sort-sign[data-side="1"] { background: var(--color-mint); }
+
+/* One thing on top of the other, none of them quite straight. */
+.sort-tower {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  display: flex;
+  flex-direction: column-reverse;
+  transform: translateX(-50%);
+}
+@keyframes sort-stack {
+  from { opacity: 0; transform: translate(var(--shift), -5rem); }
+  to { opacity: 1; transform: translateX(var(--shift)); }
+}
+.sort-slab {
+  height: calc(var(--slab) + 0.16rem);
+  margin-top: -0.16rem;
+  border: 0.16rem solid #22143f;
+  border-radius: 0.25rem;
+  background: linear-gradient(90deg, transparent 44%, #f3d9a8 44% 56%, transparent 56%) #c98f53;
+  transform: translateX(var(--shift));
+  animation: sort-stack 0.28s cubic-bezier(0.5, 0, 0.8, 0.6) calc(var(--k) * 70ms) both;
+  transition: opacity 0.15s, translate 0.3s ease-in;
+}
+.sort-slab:nth-child(3n + 2) { background-color: #a8713c; }
+.sort-slab:nth-child(3n) { background-color: #dcab70; }
+.sort-slab[data-kind="right"] { background: #34e8ad; animation: none; }
+.sort-slab[data-kind="wrong"] { background: #ff5470; animation: none; }
+.sort-slab[data-gone] { opacity: 0; translate: calc(var(--shift) * 14) 0.6rem; }
+.sort-climber {
+  position: absolute;
+  bottom: -0.07em;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  transform: translate(-50%, calc(var(--on) * var(--slab) * -1));
+  transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.sort-line {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 0.22rem dashed #ffffff66;
+}
+.sort-line > b {
+  position: absolute;
+  top: -1.05rem;
+  left: 0;
+  padding: 0.05rem 0.6rem 0.1rem;
+  border: 0.16rem solid #22143f;
+  border-radius: 0.5rem;
+  background: var(--color-mint);
+  color: #22143f;
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.sort-line[data-swap] { border-color: var(--color-gold); }
+.sort-line[data-swap] > b { background: var(--color-gold); }
+.sort-switch {
+  display: inline-block;
+  padding: 0.1rem 1rem 0.2rem;
+  border: 0.2rem solid #22143f;
+  border-radius: 0.7rem;
+  background: var(--color-gold);
+  color: #22143f;
+  font-size: 1.8rem;
+  font-weight: 800;
+  --stamp-tilt: -1deg;
+}
+/* From the middle of the room to the pile it should have been on. */
+@keyframes sort-found {
+  0% { opacity: 0; transform: translateX(calc(13rem * var(--way))) scale(0.9); }
+  25%, 45% { opacity: 1; transform: translateX(calc(13rem * var(--way))); }
+  85% { transform: translateX(calc(-0.8rem * var(--way))); }
+  100% { opacity: 1; transform: none; }
+}
+.sort-found {
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  width: 52rem;
+  min-height: 5rem;
+  padding: 0.3rem 0.9rem 0.45rem 1.4rem;
+  border: 0.25rem solid #22143f;
+  border-radius: 1rem;
+  background: #b7a2ff;
+  color: #22143f;
+  animation: sort-found 0.9s ease-in-out both;
+}
+.sort-found[data-side="1"] { background: var(--color-mint); }
+.sort-fooled {
+  flex: none;
+  min-width: 8rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: 0.7rem;
+  background: #22143f;
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+}

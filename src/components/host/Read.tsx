@@ -1,77 +1,58 @@
 "use client";
 
-/** Read the Room: an honest answer, a guess at the room, then the tally and who read it best. */
+/**
+ * Read the Room. First everybody shows their own answer, then everybody
+ * shows what they thought the room would say. The people do the showing:
+ * they stand on their answer, point at each other, or line up along a
+ * scale, and the thing to hit is always gold.
+ */
 
 import type { ReactNode } from "react";
 import { POINTS } from "@/game/constants";
 import type { Beat, PlayerId, ReadView, RoundView } from "@/game/types";
-import { cx, fmt } from "@/components/ui";
-import { Actor, after, Letter, LETTERS, Mini, Name, sizeFor, Tag, TimedHead, useTv, vars } from "./bits";
+import { memberOf, type Mood } from "@/components/cast/Character";
+import { PointArt } from "@/components/quick-art";
+import { Avatar, cx, fmt } from "@/components/ui";
+import { after, Mini, Name, PhoneCue, sizeFor, TimedHead, useLater, useTv, vars } from "./bits";
+import { Huddle, Lineup, lineupSize, Listed, numberWord, packCrowd, Plate, STAGE } from "./quick";
 import { Scores } from "./Scores";
 
 type ReadRoundView = RoundView & ReadView;
 type BeatOf<T extends Beat["t"]> = Extract<Beat, { t: T }>;
 
-function questionSize(length: number, big: boolean): string {
-  return big ? sizeFor(length, [[45, 4], [75, 3.3], [105, 2.8]], 2.5) : sizeFor(length, [[70, 2.3], [110, 2]], 1.75);
-}
+/** Seconds into each beat. */
+export const READ_TIMING = {
+  /** The blocks start to rise. */
+  rise: 1.3,
+  /** The answer turns gold, and somebody reacts. */
+  verdict: 2.3,
+  /** The flag hits the line. */
+  flag: 1.7,
+  /** The points go up over the people who earned them. */
+  points: 1.9,
+} as const;
 
 function Question({ round, big }: { round: ReadRoundView; big?: boolean }) {
+  const n = round.prompt.length;
   return (
-    <h1 className="font-display font-extrabold text-pretty" style={{ fontSize: questionSize(round.prompt.length, !!big), lineHeight: 1.12 }}>
+    <h1
+      className={cx("font-display font-extrabold", big ? "text-balance" : "text-mute truncate")}
+      style={{ fontSize: big ? sizeFor(n, [[45, 4], [62, 3.5]], 3.1) : sizeFor(n, [[60, 2.3]], 2.05), lineHeight: big ? 1.1 : 1.2 }}
+    >
       {round.prompt}
     </h1>
   );
 }
 
-function TwoSteps() {
+/** The question goes small and steps back; what it turned out to mean goes big. */
+function Head({ round, line, aside, shown = true }: { round: ReadRoundView; line: ReactNode; aside?: ReactNode; shown?: boolean }) {
   return (
-    <ol className="flex flex-wrap items-center gap-4 text-[1.8rem] font-extrabold">
-      <li className="tv-cue">
-        <span className="tv-letter text-[1.3rem]" aria-hidden>
-          1
-        </span>
-        <span>
-          <span className="sr-only">1. </span>Your honest answer.
-        </span>
-      </li>
-      <li className="tv-cue">
-        <span className="tv-letter text-[1.3rem]" aria-hidden>
-          2
-        </span>
-        <span>
-          <span className="sr-only">2. </span>What will the room say?
-        </span>
-      </li>
-      <li className="text-mute text-[1.35rem] font-bold">
-        <span aria-hidden>📱 </span>Both on your phone.
-      </li>
-    </ol>
-  );
-}
-
-/** The 1 to 10 ruler. `children` render above it (avatars at their ratings). */
-function Ruler({ low, high, cell = 4.6, children }: { low?: string; high?: string; cell?: number; children?: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-2">
-      {children}
-      <div className="tv-ruler" role="img" aria-label={`A scale from 1, ${low ?? "low"}, to 10, ${high ?? "high"}`}>
-        {Array.from({ length: 10 }, (_, i) => (
-          <span key={i} className="tv-ruler-cell" style={{ height: `${cell}rem`, fontSize: `${cell * 0.6}rem` }}>
-            {i + 1}
-          </span>
-        ))}
-      </div>
-      <div className="flex items-start justify-between gap-6 text-[1.8rem] leading-tight font-extrabold">
-        <span className="text-sky">
-          <span aria-hidden>← </span>
-          {low}
-        </span>
-        <span className="text-gold text-right">
-          {high}
-          <span aria-hidden> →</span>
-        </span>
-      </div>
+    <div>
+      <Question round={round} />
+      <p className="font-display flex min-h-[3.9rem] items-center gap-5 text-[3.2rem] leading-none font-extrabold whitespace-nowrap" role="status">
+        {shown && <span className="animate-pop min-w-0 truncate py-[0.1em]" style={{ transformOrigin: "0 50%" }}>{line}</span>}
+        {aside}
+      </p>
     </div>
   );
 }
@@ -80,122 +61,177 @@ function Ruler({ low, high, cell = 4.6, children }: { low?: string; high?: strin
 /* Answer step                                                         */
 /* ------------------------------------------------------------------ */
 
-function Answer({ round }: { round: ReadRoundView }) {
-  const n = round.options.length;
-  const longest = Math.max(0, ...round.options.map((o) => o.length));
+function Signpost({ options }: { options: readonly string[] }) {
+  const longest = Math.max(0, ...options.map((o) => o.length));
+  const tall = options.length > 3 ? 4.7 : 5.6;
   return (
-    <div className="flex flex-1 flex-col gap-5">
+    <div className="relative flex h-full w-[40rem] flex-col justify-end">
+      <span className="read-post" aria-hidden />
+      <ol className="relative mb-[1.3rem] flex flex-col gap-[0.5rem]">
+        {options.map((text, i) => (
+          <li
+            key={i}
+            className="read-board animate-pop stagger"
+            data-way={i % 2 ? "left" : undefined}
+            style={{ height: `${tall}rem`, marginLeft: i % 2 ? 0 : "2.4rem", marginRight: i % 2 ? "2.4rem" : 0, fontSize: sizeFor(longest, [[14, 3], [22, 2.5], [30, 2.1]], 1.9), ...vars({ "--i": i + 1 }) }}
+          >
+            <span className="w-full">{text}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function Answer({ round }: { round: ReadRoundView }) {
+  const done = new Set(round.done);
+  const mood = (id: PlayerId): Mood => (done.has(id) ? "sly" : "think");
+  const ids = round.participants;
+  const n = ids.length;
+  return (
+    <div className="flex flex-1 flex-col">
       <TimedHead>
-        <p className="tv-eyebrow">
-          {round.sub === "who" ? "Who here…" : round.sub === "scale" ? "On a scale of 1 to 10" : "The room decides"}
-        </p>
-        <div className="mt-2">
-          <Question round={round} big />
-        </div>
+        <Question round={round} big />
+        {round.sub !== "poll" && (
+          <PhoneCue size={1.8} className="mt-3">
+            First your own answer. Then guess what the room says.
+          </PhoneCue>
+        )}
       </TimedHead>
 
-      <div className="flex flex-1 flex-col justify-center">
-        {round.sub === "poll" && (
-          <ol className="grid grid-cols-2 gap-x-4 gap-y-3" style={{ fontSize: sizeFor(longest, [[16, 2.6], [28, 2.2]], 1.9) }}>
-            {round.options.map((text, i) => (
-              <li key={i} className={cx("tv-tile animate-pop stagger min-h-[4.6rem]", n % 2 === 1 && i === n - 1 && "col-span-2 mx-auto w-[calc(50%-0.5rem)]")} style={vars({ "--i": i })}>
-                <Letter i={i} />
-                <span className="min-w-0">{text}</span>
-              </li>
-            ))}
-          </ol>
-        )}
+      <div className="quick-stage flex min-h-0 flex-1 flex-col justify-end">
         {round.sub === "who" && (
-          <ul className="flex flex-wrap items-start justify-center gap-x-8 gap-y-4" aria-label="The candidates">
-            {round.options.map((id, i) => (
-              <li key={id} className="animate-pop stagger" style={vars({ "--i": i })}>
-                <Actor id={id} mood={i % 2 ? "deadpan" : "idle"} size={n > 6 ? 5.4 : 8} nameSize={n > 6 ? 1.35 : 1.8} />
-              </li>
-            ))}
-          </ul>
+          <Lineup ids={round.options} most={12.6} label="The candidates" part={(id, i) => ({ mood: mood(id), className: "animate-pop stagger", style: vars({ "--i": i }) })} />
         )}
-        {round.sub === "scale" && <Ruler low={round.low} high={round.high} cell={5.4} />}
+        {round.sub === "poll" && (
+          <div className="flex h-[21.4rem] items-end justify-between">
+            <div className="flex w-[34rem] flex-col items-center gap-3">
+              <PhoneCue size={1.7}>
+                First your own answer.
+                <br />
+                Then guess what the room says.
+              </PhoneCue>
+              <Huddle ids={ids} pack={packCrowd(n, 36, 14.8, 11)} part={(id) => ({ mood: mood(id) })} className="w-full" />
+            </div>
+            <Signpost options={round.options} />
+          </div>
+        )}
+        {round.sub === "scale" && (
+          <>
+            <Huddle ids={ids} pack={packCrowd(n, 52, 12.6, 10)} part={(id) => ({ mood: mood(id) })} className="z-0 mb-[-1.3rem]" />
+            <Line low={round.low} high={round.high} />
+          </>
+        )}
       </div>
-
-      <TwoSteps />
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Poll and "who here" reveals                                         */
+/* Blocks: an answer you can stand on                                  */
 /* ------------------------------------------------------------------ */
 
-function optionLabel(round: ReadRoundView, index: number, who: (id: PlayerId) => { name: string }): string {
-  const raw = round.options[index];
-  if (raw === undefined) return "?";
-  return round.sub === "who" ? who(raw).name : raw;
+/** What the room said, in words that are true for a tie too. */
+function verdict(round: ReadRoundView, counts: readonly PlayerId[][], top: readonly number[], name: (id: PlayerId) => string): string {
+  const votes = counts.reduce((sum, c) => sum + c.length, 0);
+  const most = Math.max(0, ...counts.map((c) => c.length));
+  const label = (i: number) => (round.sub === "who" ? name(round.options[i]) : round.options[i]);
+  if (votes === 0) return "Nobody said a word.";
+  if (votes === 1) return "One answer. Bold turnout.";
+  if (top.length === 1) {
+    const i = top[0];
+    const id = round.options[i];
+    if (most === votes) return round.sub === "who" ? `Unanimous. Sorry, ${name(id)}.` : "Unanimous. You people never agree.";
+    if (round.sub === "who") {
+      if (!counts[i].includes(id)) return `It's ${name(id)}. The room has spoken.`;
+      return name(id).length <= 10 ? `It's ${name(id)}. Even ${name(id)} says so.` : `It's ${name(id)}. No argument there.`;
+    }
+    const line = `${label(i)} wins with ${few(most)} votes.`;
+    return line.length <= 44 ? line : `${numberWord(most)} of ${few(votes)}. The room has spoken.`;
+  }
+  if (most === 1) return round.sub === "who" ? `${numberWord(votes)} votes, ${few(votes)} suspects. Nobody's safe.` : `${numberWord(votes)} people, ${few(votes)} answers. No help at all.`;
+  if (top.length === 2) {
+    const line = `Dead heat: ${label(top[0])} and ${label(top[1])}.`;
+    return line.length <= 42 ? line : "Dead heat. The room can't decide.";
+  }
+  return `A ${top.length}-way tie. Very helpful.`;
 }
 
-function Tally({ beat, round }: { beat: BeatOf<"readTally">; round: ReadRoundView }) {
-  const n = round.options.length;
-  const most = Math.max(1, ...beat.counts.map((c) => c.length));
-  const dense = n > 6;
-  const crowd = round.participants.length > 6;
-  const mini = dense ? 1.15 : crowd ? 1.3 : n > 4 ? 1.5 : 1.8;
-  // Room kept free after every bar for its count and the crown, so bar lengths stay honest.
-  const tail = dense ? "15rem" : "18.5rem";
-  const labelWidth = round.sub === "who" ? (dense ? "15rem" : "20rem") : "24rem";
+function few(n: number): string {
+  return numberWord(n).toLowerCase();
+}
+
+const LIFT = 4.6;
+
+function Blocks({
+  round,
+  counts,
+  gold,
+  standing,
+  rising,
+  part,
+  tag,
+}: {
+  round: ReadRoundView;
+  /** Votes per option: how far each block comes up. */
+  counts: readonly PlayerId[][];
+  gold: ReadonlySet<number>;
+  /** Who is standing on each block. */
+  standing: readonly PlayerId[][];
+  rising?: boolean;
+  part: (id: PlayerId, i: number) => { mood: Mood; over?: ReactNode; delay: number };
+  /** Over everybody on one block together. */
+  tag?: (i: number) => ReactNode;
+}) {
+  const { who } = useTv();
+  const people = round.sub === "who";
+  // With ten suspects there is only room for the ones that anybody named.
+  const shown = round.options.map((_, i) => i).filter((i) => !people || counts[i].length + standing[i].length > 0);
+  const most = Math.max(1, ...counts.map((c) => c.length));
+  const width = Math.min(people ? 17 : 24, (STAGE - (shown.length - 1) * 0.9) / shown.length);
+  const base = people ? (width < 10 ? 6.4 : 7.4) : 7.2;
+  const crowd = Math.max(1, ...shown.map((i) => standing[i].length));
+  const pack = packCrowd(crowd, width + 1, 23.6 - base - LIFT, 9);
   const longest = Math.max(0, ...round.options.map((o) => o.length));
   return (
-    <ol className="flex flex-1 flex-col justify-center" style={{ gap: dense ? "0.2rem" : "0.7rem" }} aria-label="How the room answered">
-      {round.options.map((option, i) => {
-        const voters = beat.counts[i] ?? [];
-        const top = beat.top.includes(i);
-        const width = (voters.length / most) * 100;
+    <ol className="read-shaft flex items-end justify-center gap-[0.9rem]" aria-label="How the room answered">
+      {shown.map((i) => {
+        const lift = (counts[i].length / most) * LIFT;
+        const option = round.options[i];
         return (
-          <li key={i} className="flex items-center gap-4">
-            <div
-              className={cx("flex shrink-0 items-center gap-3 font-extrabold", top ? "text-gold" : "")}
-              style={{ width: labelWidth, fontSize: round.sub === "who" ? (dense ? "1.3rem" : "1.7rem") : sizeFor(longest, [[18, 2], [30, 1.7]], 1.45), lineHeight: 1.12 }}
-            >
-              {round.sub === "who" ? (
-                <Tag id={option} />
-              ) : (
-                <>
-                  <Letter i={i} />
-                  <span className="min-w-0" style={{ overflowWrap: "anywhere" }}>
+          <li key={i} style={{ width: `${width}rem` }}>
+            <div className={cx("relative", rising && "read-lift")} style={{ ...vars({ "--rise": `${lift}rem` }), ...after(READ_TIMING.rise) }}>
+              <div className="relative z-[5] flex h-0 justify-center">{tag?.(i)}</div>
+              <Huddle
+                ids={standing[i]}
+                pack={pack}
+                part={(id, k) => {
+                  const p = part(id, k);
+                  return { mood: p.mood, over: p.over, className: "quick-land", style: after(p.delay) };
+                }}
+              />
+              <div
+                className="read-block"
+                data-top={gold.has(i) || undefined}
+                data-empty={counts[i].length === 0 || undefined}
+                style={{ height: `${base + lift}rem` }}
+              >
+                {people ? (
+                  <span className="flex flex-col items-center gap-[0.3rem] px-[0.4rem]" style={{ height: `${base}rem`, paddingTop: "0.7rem" }}>
+                    <Avatar index={who(option).avatar} mood={gold.has(i) ? "shock" : "idle"} style={{ fontSize: width < 10 ? "1.7rem" : "2.1rem" }} />
+                    <span className="block max-w-full truncate leading-tight font-extrabold" style={{ fontSize: width < 10 ? "1.3rem" : "1.7rem" }}>
+                      <Name id={option} />
+                    </span>
+                  </span>
+                ) : (
+                  <span
+                    className="flex items-center justify-center px-[0.8rem] text-center leading-[1.08] font-extrabold text-balance"
+                    style={{ height: `${base}rem`, fontSize: sizeFor(longest, [[10, 2.8], [18, 2.4], [28, 2.1]], width > 20 ? 2.1 : 1.8) }}
+                  >
                     {option}
                   </span>
-                </>
-              )}
-            </div>
-            <div className="relative flex min-w-0 flex-1 items-center" style={{ minHeight: `${mini * 1.8 + 0.5}rem` }}>
-              {/* The bar grows; the voters sit on it once it has. */}
-              <div
-                className="flex shrink-0 items-center"
-                style={{
-                  width: `calc((100% - ${tail}) * ${width / 100})`,
-                  minWidth: voters.length ? `${voters.length * (mini * 1.8 + 0.25) + 0.5}rem` : "0.5rem",
-                }}
-              >
-                <div className="relative flex w-full items-center">
-                  <span
-                    className={cx("tv-grow absolute inset-0 rounded-[0.8rem]", top ? "bg-gold" : voters.length ? "bg-violet/70" : "bg-white/15")}
-                    style={after(0.15 + i * 0.07)}
-                    aria-hidden
-                  />
-                  <span className="relative flex items-center gap-[0.25rem] px-[0.25rem] py-[0.25rem]">
-                    {voters.map((id, k) => (
-                      <Mini key={id} id={id} size={mini} mood={top ? "happy" : "idle"} className="animate-pop" style={after(0.9 + i * 0.07 + k * 0.06)} />
-                    ))}
-                    {voters.length === 0 && <span style={{ height: `${mini * 1.8}rem` }} />}
-                  </span>
-                </div>
+                )}
               </div>
-              <span className={cx("font-display tabular ml-3 shrink-0 font-extrabold", top ? "text-gold" : "text-mute")} style={{ fontSize: dense ? "1.5rem" : "2.2rem" }}>
-                {voters.length}
-              </span>
-              {top && (
-                <span className="pill tv-gold animate-pop ml-3 shrink-0" style={{ fontSize: dense ? "1.25rem" : "1.5rem", ...after(1.3) }}>
-                  <span aria-hidden>👑</span> TOP ANSWER
-                </span>
-              )}
             </div>
           </li>
         );
@@ -204,175 +240,373 @@ function Tally({ beat, round }: { beat: BeatOf<"readTally">; round: ReadRoundVie
   );
 }
 
-const GROUPS = [
-  { key: "top", title: "Nailed it", emoji: "🎯", tone: "text-mint", pts: POINTS.readTop, mood: "win" },
-  { key: "near", title: "Close", emoji: "🤏", tone: "text-gold", pts: POINTS.readNear, mood: "happy" },
-  { key: "miss", title: "Way off", emoji: "🙈", tone: "text-mute", pts: 0, mood: "sad" },
-] as const;
+function PollTally({ beat, round }: { beat: BeatOf<"readTally">; round: ReadRoundView }) {
+  const { who } = useTv();
+  const known = useLater(READ_TIMING.verdict);
+  const voters = beat.counts.reduce((sum, c) => sum + c.length, 0);
+  const clear = beat.top.length < beat.counts.length && beat.counts.some((c) => c.length > 1);
+  const gold = new Set(known && clear ? beat.top : []);
+  const order = beat.counts.flat();
+  return (
+    <>
+      <Head round={round} shown={known} line={verdict(round, beat.counts, beat.top, (id) => who(id).name)} />
+      <div className="quick-stage flex flex-1 flex-col justify-end">
+        <Blocks
+          round={round}
+          counts={beat.counts}
+          gold={gold}
+          standing={beat.counts}
+          rising
+          part={(id) => ({
+            mood: !known ? "idle" : !clear ? "deadpan" : beat.top.some((i) => beat.counts[i].includes(id)) ? "win" : "sad",
+            delay: 0.15 + (order.indexOf(id) / Math.max(1, voters)) * 0.7,
+          })}
+        />
+      </div>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Who here: everybody points                                          */
+/* ------------------------------------------------------------------ */
+
+/** Hands around one head, fanned out like spokes. `size` is the figure's. */
+function Votes({ from, size, at }: { from: readonly PlayerId[]; size: number; at: (id: PlayerId) => number }) {
+  const { who } = useTv();
+  const k = from.length;
+  const roomy = size > 9 ? 3.5 : 2.4;
+  const reach = size * 0.46;
+  // As far apart as they are wide, and never further round than the shoulders.
+  const wide = ((roomy * 1.06) / (reach + roomy * 1.7)) * (180 / Math.PI);
+  const step = k > 1 ? Math.min(wide, 112 / (k - 1)) : 0;
+  const w = roomy * Math.min(1, k > 1 ? Math.max(0.62, step / wide) : 1);
+  return (
+    <span className="read-votes" style={{ marginBottom: `${-size * 0.1}rem` }}>
+      {from.map((id, i) => {
+        const p = who(id);
+        return (
+          <span key={id} style={{ width: `${w}rem`, marginLeft: `${-w / 2}rem`, transformOrigin: `50% calc(100% + ${reach}rem)`, transform: `rotate(${(i - (k - 1) / 2) * step}deg)` }}>
+            <span className="read-poke" style={after(at(id))}>
+              <Mini id={id} size={(w * 0.9) / 1.8} />
+              <PointArt color={memberOf(p.avatar).limb} style={{ fontSize: `${w * 0.96}rem`, marginTop: `${w * 0.02}rem` }} />
+            </span>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+function WhoTally({ beat, round }: { beat: BeatOf<"readTally">; round: ReadRoundView }) {
+  const { who } = useTv();
+  const known = useLater(READ_TIMING.verdict);
+  const most = Math.max(0, ...beat.counts.map((c) => c.length));
+  const clear = most > 1;
+  const n = round.options.length;
+  const figure = 12;
+  const size = lineupSize(n, STAGE, figure);
+  // One finger at a time round the room, and the ones that decide it come last.
+  const queue: PlayerId[] = [];
+  for (let k = 0; k < most; k++) beat.counts.forEach((c, i) => c[k] !== undefined && !(beat.top.includes(i) && k === most - 1) && queue.push(c[k]));
+  beat.top.forEach((i) => beat.counts[i][most - 1] !== undefined && queue.push(beat.counts[i][most - 1]));
+  const pace = Math.min(0.28, 1.25 / Math.max(1, queue.length - 1));
+  const at = (id: PlayerId) => {
+    const i = queue.indexOf(id);
+    return 0.35 + i * pace + (i === queue.length - 1 && beat.top.length === 1 ? 0.25 : 0);
+  };
+  return (
+    <>
+      <Head round={round} shown={known} line={verdict(round, beat.counts, beat.top, (id) => who(id).name)} />
+      <div className="quick-stage flex flex-1 flex-col justify-end">
+        <Lineup
+          ids={round.options}
+          most={figure}
+          part={(id, i) => {
+            const votes = beat.counts[i];
+            const top = known && most > 0 && beat.top.includes(i);
+            return {
+              mood: !known ? "deadpan" : top ? "shock" : votes.length ? "sad" : "happy",
+              tone: top && clear ? "gold" : undefined,
+              className: top ? "animate-shake" : undefined,
+              over: <Votes from={votes} size={size} at={at} />,
+            };
+          }}
+        />
+      </div>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Who saw it coming                                                   */
+/* ------------------------------------------------------------------ */
+
+function Points({ pts, or = [], size = 1.7, each }: { pts: number; /** Not everybody got the same. */ or?: readonly number[]; size?: number; each?: boolean }) {
+  return (
+    <span className={cx("quick-points animate-pop", pts > 0 ? "tv-mint" : "tv-paper")} style={{ fontSize: `${size}rem` }}>
+      {pts > 0 ? `+${fmt(pts)}` : "0"}
+      {or.map((p) => `/${fmt(p)}`)}
+      {each && " each"}
+    </span>
+  );
+}
+
+/** "Maya read the room", or whatever comes closest to it. */
+function WinnerLine({ best, close, total }: { best: readonly PlayerId[]; close: readonly PlayerId[]; total: number }) {
+  if (best.length > 0 && best.length === total && total > 2) return "Everybody read the room. Suspicious.";
+  if (best.length > 3) return `${numberWord(best.length)} of you read the room.`;
+  if (best.length)
+    return (
+      <>
+        <span className="text-mint">
+          <Listed ids={best} />
+        </span>{" "}
+        read the room.
+      </>
+    );
+  if (close.length === 0) return "Nobody read the room.";
+  if (close.length > 2) return "Nobody nailed it. Some came close.";
+  return (
+    <>
+      <Listed ids={close} /> came closest.
+    </>
+  );
+}
 
 function Guesses({ beat, round }: { beat: BeatOf<"readGuesses">; round: ReadRoundView }) {
-  const { who } = useTv();
-  const ids = Object.keys(beat.result);
+  const known = useLater(READ_TIMING.points);
   const tally = round.beats.find((b): b is BeatOf<"readTally"> => b.t === "readTally");
-  const topLabels = tally ? tally.top.map((i) => optionLabel(round, i, who)) : [];
+  const counts = tally?.counts ?? round.options.map(() => []);
+  const top = tally?.top ?? [];
+  const ids = Object.keys(beat.result);
+  const clear = top.length < counts.length && counts.some((c) => c.length > 1);
+  const standing = round.options.map((_, i) => ids.filter((id) => beat.guesses[id] === i));
+  const best = ids.filter((id) => beat.result[id] === "top");
+  const close = ids.filter((id) => beat.result[id] === "near");
+  // Someone stands on gold and still didn't get the full points: only their own vote made it gold.
+  const robbed = clear && ids.some((id) => top.includes(beat.guesses[id]) && beat.result[id] !== "top");
+  const pts = (id: PlayerId) => (beat.result[id] === "top" ? POINTS.readTop : beat.result[id] === "near" ? POINTS.readNear : 0) * round.mult;
+  const order = standing.flat();
+  // A whole block that earned the same gets it said once.
+  const shared = standing.map((here) => here.length > 2 && here.every((id) => pts(id) === pts(here[0])));
   return (
-    <div className="flex flex-1 flex-col justify-center gap-3">
-      <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
-        <h2 className="font-display animate-drop text-[3rem] font-extrabold">Who read the room?</h2>
-        {topLabels.length > 0 && (
-          <p className="text-mute animate-fade text-[1.6rem] font-bold">
-            The room said: <span className="text-gold">{topLabels.join(" / ")}</span>
-          </p>
-        )}
-      </div>
-      <div className="flex items-stretch gap-4">
-        {GROUPS.map((g, gi) => {
-          const members = ids.filter((id) => beat.result[id] === g.key);
-          return (
-            <section
-              key={g.key}
-              className="card animate-rise stagger flex min-w-[17rem] flex-col gap-3 p-4"
-              style={{ flex: `${Math.max(1, Math.min(members.length, 6))} 1 0`, ...vars({ "--i": gi * 3 }) }}
-              aria-label={g.title}
-            >
-              <h3 className={cx("font-display flex items-baseline gap-2 text-[2.1rem] font-extrabold", g.tone)}>
-                <span aria-hidden>{g.emoji}</span>
-                {g.title}
-                {g.pts > 0 && members.length > 0 && <span className="text-[1.5rem]">+{fmt(g.pts * round.mult)}</span>}
-              </h3>
-              {members.length === 0 ? (
-                <p className="text-mute text-[1.4rem]">Nobody.</p>
-              ) : (
-                <ul className="grid gap-x-4 gap-y-3" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(14.5rem, 100%), 1fr))" }}>
-                  {members.map((id) => (
-                    <li key={id} className="flex min-w-0 items-center gap-2">
-                      <Mini id={id} size={1.9} mood={g.mood} />
-                      <span className="flex min-w-0 flex-col leading-tight">
-                        <span className="truncate text-[1.45rem] font-bold">
-                          <Name id={id} />
-                        </span>
-                        <span className="text-mute truncate text-[1.25rem]">
-                          {round.sub === "poll" && <span className="text-paper font-extrabold">{LETTERS[beat.guesses[id]]} </span>}
-                          {optionLabel(round, beat.guesses[id], who)}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          );
-        })}
-      </div>
-      <p className="text-mute animate-fade text-[1.3rem]" style={after(0.9)}>
-        Each guess is checked against everyone else&apos;s answers, so your own vote never helps you.
-      </p>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Scale reveals                                                       */
-/* ------------------------------------------------------------------ */
-
-/** Marker under the ruler showing where the room's average landed. */
-function Average({ avg }: { avg: number }) {
-  const at = ((avg - 0.5) / 10) * 100;
-  return (
-    <div className="relative h-[4.2rem]">
-      <span
-        aria-hidden
-        className="bg-gold animate-drop absolute top-0 h-[1.3rem] w-[0.4rem] -translate-x-1/2 rounded-full"
-        style={{ left: `${at}%`, ...after(0.9) }}
+    <>
+      <Head
+        round={round}
+        line={known ? <WinnerLine key="won" best={best} close={close} total={ids.length} /> : "And what did you all guess?"}
+        aside={known && robbed && <span className="text-mute animate-fade min-w-0 truncate font-sans text-[1.5rem] leading-tight font-bold">Your own vote doesn&apos;t count.</span>}
       />
-      <p
-        className="pill tv-gold animate-pop absolute top-[1.5rem] -translate-x-1/2 text-[1.7rem]"
-        style={{ left: `clamp(9rem, ${at}%, calc(100% - 9rem))`, ...after(1) }}
-      >
-        Room average <span className="font-display tabular">{avg.toFixed(1)}</span>
-      </p>
+      <div className="quick-stage flex flex-1 flex-col justify-end">
+        <Blocks
+          round={round}
+          counts={counts}
+          gold={new Set(clear ? top : [])}
+          standing={standing}
+          part={(id) => ({
+            mood: !known ? "idle" : beat.result[id] === "top" ? "win" : beat.result[id] === "near" ? "happy" : "sad",
+            over: known && pts(id) > 0 && !shared[beat.guesses[id]] && <Points pts={pts(id)} size={ids.length > 6 ? 1.35 : 1.8} />,
+            delay: 0.2 + (order.indexOf(id) / Math.max(1, order.length)) * 0.9,
+          })}
+          tag={(i) => known && shared[i] && pts(standing[i][0]) > 0 && <Points pts={pts(standing[i][0])} size={2} each />}
+        />
+      </div>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* One to ten                                                          */
+/* ------------------------------------------------------------------ */
+
+const CELL = STAGE / 10;
+
+/** The numbers, and what the two ends mean. */
+function Line({ low, high, children }: { low?: string; high?: string; children?: ReactNode }) {
+  return (
+    <div className="relative z-[1] pb-[0.5rem]">
+      {children}
+      <div className="read-line" role="img" aria-label={`A scale from 1, ${low ?? "low"}, to 10, ${high ?? "high"}`}>
+        {Array.from({ length: 10 }, (_, i) => (
+          <span key={i}>{i + 1}</span>
+        ))}
+      </div>
+      <div className="mt-[0.35rem] flex items-start justify-between gap-6 text-[2rem] leading-tight font-extrabold">
+        <span className="text-sky">
+          <span aria-hidden>← </span>
+          {low}
+        </span>
+        <span className="text-sky text-right">
+          {high}
+          <span aria-hidden> →</span>
+        </span>
+      </div>
     </div>
   );
 }
+
+/** People standing on their number, in rows if there are more of them. */
+function Standing({
+  ids,
+  at,
+  part,
+  tag,
+  avg,
+  height,
+}: {
+  ids: readonly PlayerId[];
+  at: (id: PlayerId) => number;
+  avg: number;
+  part: (id: PlayerId) => { mood: Mood; tone?: "mint" | "coral"; delay: number };
+  /** Over everybody on one number. */
+  tag?: (here: readonly PlayerId[]) => ReactNode;
+  /** Room above the line, in rem. */
+  height: number;
+}) {
+  const cols = Array.from({ length: 10 }, (_, i) => ids.filter((id) => at(id) === i + 1));
+  const tallest = Math.max(1, ...cols.map((c) => c.length));
+  const flag = flagSide(avg, ids.map(at));
+  // Nobody stands in front of the flag, so whoever is under it sets the size for everybody.
+  const room = packCrowd(tallest, CELL + 1.6, height, 8);
+  const pack = flag.under ? packCrowd(tallest, CELL + 1.6, height, Math.min(room.size, packCrowd(flag.under, CELL + 1.6, height - 3, 8).size)) : room;
+  return (
+    <div className="absolute inset-x-0 bottom-0 z-[1] flex items-end">
+      {cols.map((col, i) => (
+        <div key={i} style={{ width: `${CELL}rem` }}>
+          <div className="relative z-[5] flex h-0 justify-center">{tag?.(col)}</div>
+          <Huddle
+            ids={col}
+            pack={pack}
+            part={(id) => {
+              const p = part(id);
+              // Names while everybody has a number of their own, and for whoever is being talked about.
+              const named = tallest === 1 || p.tone;
+              const free = i > 0 && i < 9 && !cols[i - 1].length && !cols[i + 1].length;
+              return {
+                mood: p.mood,
+                className: "quick-land",
+                style: after(p.delay),
+                under: named && <Plate id={id} width={free ? CELL * 1.6 : CELL - 0.2} most={free ? 1.7 : 1.4} tone={p.tone} className="absolute! bottom-[0.1rem] w-max" style={{ minWidth: 0 }} />,
+              };
+            }}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Which way the flag blows: over the shorter crowd. `under` is how many people are standing below it. */
+function flagSide(avg: number, at: readonly number[]): { left: boolean; under: number } {
+  const tallest = (from: number, to: number) => Math.max(0, ...at.filter((v) => v > from && v < to).map((v) => at.filter((x) => x === v).length));
+  const right = tallest(avg - 0.45, avg + 1.45);
+  const left = tallest(avg - 1.45, avg + 0.45);
+  const goLeft = avg > 9 || (avg > 2 && left < right);
+  return { left: goLeft, under: goLeft ? left : right };
+}
+
+function Flag({ avg, at, planted, height }: { avg: number; at: readonly number[]; planted?: boolean; height: number }) {
+  const { left } = flagSide(avg, at);
+  return (
+    <span className="read-flag" data-new={!planted || undefined} data-way={left ? "left" : undefined} style={{ left: `${(avg - 0.5) * CELL}rem`, height: `${height}rem`, ...after(READ_TIMING.flag) }}>
+      <span>
+        <b className="tabular">{avg.toFixed(1)}</b>
+      </span>
+    </span>
+  );
+}
+
+/** The one person who is nowhere near anybody else. */
+function outlier(values: Record<PlayerId, number>): PlayerId | null {
+  const ids = Object.keys(values);
+  if (ids.length < 3) return null;
+  const gap = (id: PlayerId) => Math.min(...ids.filter((x) => x !== id).map((x) => Math.abs(values[x] - values[id])));
+  const far = ids.filter((id) => gap(id) >= 3);
+  return far.length === 1 ? far[0] : null;
+}
+
+function scaleVerdict(values: Record<PlayerId, number>, odd: string | null): string {
+  const all = Object.values(values);
+  if (all.length === 0) return "Nobody said a word.";
+  if (all.length === 1) return "One opinion. Not much of a room.";
+  const low = Math.min(...all);
+  const high = Math.max(...all);
+  if (low === high) return `All of you said ${low}. Creepy.`;
+  if (odd) return `${odd}, explain yourself.`;
+  if (high - low <= 2) return "You agree. Almost worrying.";
+  if (high - low >= 7) return `From ${low} to ${high}. That's a big couch.`;
+  return "The room has landed.";
+}
+
+const HEADROOM = 15.4;
 
 function ScaleTally({ beat, round }: { beat: BeatOf<"scaleTally">; round: ReadRoundView }) {
+  const { who } = useTv();
+  const known = useLater(READ_TIMING.verdict);
   const ids = Object.keys(beat.values);
-  const tallest = Math.max(1, ...Array.from({ length: 10 }, (_, i) => ids.filter((id) => beat.values[id] === i + 1).length));
-  const mini = tallest > 6 ? 1.2 : tallest > 3 ? 1.5 : 1.9;
+  const odd = outlier(beat.values);
+  // Along the line from left to right, and the odd one out is last.
+  const order = [...ids].sort((a, b) => Number(a === odd) - Number(b === odd) || beat.values[a] - beat.values[b]);
   return (
-    <div className="flex flex-1 flex-col justify-center">
-      <Ruler low={round.low} high={round.high} cell={3.4}>
-        <div className="tv-ruler items-end" aria-label="Where everyone landed">
-          {Array.from({ length: 10 }, (_, i) => {
-            const here = ids.filter((id) => beat.values[id] === i + 1);
-            return (
-              <div key={i} className="flex flex-wrap-reverse items-end justify-center gap-[0.3rem]" style={{ minHeight: `${mini * 1.8}rem` }}>
-                {here.map((id, k) => (
-                  <Mini key={id} id={id} size={mini} className="animate-drop" style={after(0.2 + i * 0.05 + k * 0.08)} />
-                ))}
-              </div>
-            );
-          })}
-        </div>
-      </Ruler>
-      <Average avg={beat.avg} />
-    </div>
+    <>
+      <Head round={round} shown={known} line={scaleVerdict(beat.values, odd && who(odd).name)} />
+      <div className="quick-stage flex flex-1 flex-col justify-end">
+        <Line low={round.low} high={round.high}>
+          <div className="relative" style={{ height: `${HEADROOM}rem` }}>
+            {ids.length > 0 && <Flag avg={beat.avg} at={Object.values(beat.values)} height={HEADROOM + 1.4} />}
+            <Standing
+              ids={ids}
+              at={(id) => beat.values[id]}
+              avg={beat.avg}
+              height={HEADROOM - 0.6}
+              part={(id) => ({ mood: !known ? "idle" : id === odd ? "shock" : odd ? "point" : "happy", tone: known && id === odd ? "coral" : undefined, delay: 0.15 + (order.indexOf(id) / Math.max(1, order.length)) * 0.9 })}
+            />
+          </div>
+        </Line>
+      </div>
+    </>
   );
 }
 
-function band(off: number): { label: string; pts: number; tone: string } {
-  const hit = POINTS.scaleBands.find(([limit]) => off <= limit + 1e-9);
-  if (!hit) return { label: "Way off", pts: 0, tone: "text-mute" };
-  const [limit, pts] = hit;
-  if (limit <= 0.5) return { label: "Nailed it", pts, tone: "text-mint" };
-  if (limit <= 1) return { label: "Close", pts, tone: "text-mint" };
-  return { label: "In the area", pts, tone: "text-gold" };
+function scalePoints(off: number | undefined): number {
+  if (off === undefined) return 0;
+  return POINTS.scaleBands.find(([limit]) => off <= limit + 1e-9)?.[1] ?? 0;
 }
 
 function ScaleGuesses({ beat, round }: { beat: BeatOf<"scaleGuesses">; round: ReadRoundView }) {
-  const ids = Object.keys(beat.guesses).sort((a, b) => (beat.off[a] ?? 99) - (beat.off[b] ?? 99));
-  const n = ids.length;
-  const two = n > 5;
+  const known = useLater(READ_TIMING.points);
+  const ids = Object.keys(beat.guesses).sort((a, b) => beat.guesses[a] - beat.guesses[b]);
+  const pts = (id: PlayerId) => scalePoints(beat.off[id]);
+  const full = POINTS.scaleBands[0][1];
+  const best = ids.filter((id) => pts(id) === full);
+  const nearest = Math.min(99, ...ids.map((id) => beat.off[id] ?? 99));
+  const close = ids.filter((id) => pts(id) > 0 && beat.off[id] === nearest);
   return (
-    <div className="flex flex-1 flex-col justify-center gap-3">
-      <div className="flex flex-wrap items-baseline gap-x-5">
-        <h2 className="font-display animate-drop text-[3rem] font-extrabold">Who read the room?</h2>
-        <p className="animate-fade text-[1.8rem] font-bold">
-          Room average <span className="font-display text-gold tabular text-[2.4rem] font-extrabold">{beat.avg.toFixed(1)}</span>
-        </p>
+    <>
+      <Head round={round} line={known ? <WinnerLine key="won" best={best} close={close} total={ids.length} /> : "And what did you all guess?"} />
+      <div className="quick-stage flex flex-1 flex-col justify-end">
+        <Line low={round.low} high={round.high}>
+          <div className="relative" style={{ height: `${HEADROOM}rem` }}>
+            <Flag avg={beat.avg} at={Object.values(beat.guesses)} planted height={HEADROOM + 1.4} />
+            <Standing
+              ids={ids}
+              at={(id) => beat.guesses[id]}
+              avg={beat.avg}
+              height={HEADROOM - 2.4}
+              tag={(here) => {
+                const all = [...new Set(here.map(pts).filter((p) => p > 0))].sort((a, b) => b - a);
+                return known && all.length > 0 && <Points pts={all[0] * round.mult} or={all.slice(1).map((p) => p * round.mult)} size={all.length > 1 ? 1.4 : 1.7} />;
+              }}
+              part={(id) => ({
+                mood: !known ? "idle" : pts(id) === full ? "win" : pts(id) > 0 ? "happy" : "sad",
+                tone: known && best.length === 1 && best[0] === id ? "mint" : undefined,
+                delay: 0.2 + (ids.indexOf(id) / Math.max(1, ids.length)) * 0.9,
+              })}
+            />
+          </div>
+        </Line>
       </div>
-      <ol className={cx("grid gap-x-5", two ? "grid-cols-2" : "grid-cols-1")} style={{ gap: n > 8 ? "0.35rem 1.25rem" : "0.6rem 1.25rem" }}>
-        {ids.map((id, i) => {
-          const off = beat.off[id];
-          const b = off === undefined ? null : band(off);
-          return (
-            <li
-              key={id}
-              className="tv-line animate-rise stagger gap-3 px-4"
-              data-top={i === 0 && !!b && b.pts > 0}
-              style={{ fontSize: two ? "1.35rem" : n > 4 ? "1.6rem" : "1.8rem", paddingBlock: n > 8 ? "0.15rem" : "0.35rem", ...vars({ "--i": i }) }}
-            >
-              <Tag id={id} mood={!b || b.pts === 0 ? "sad" : i === 0 ? "win" : "happy"} className="min-w-0 flex-1" />
-              <span className="text-mute shrink-0 whitespace-nowrap">
-                guessed <strong className="font-display text-paper tabular text-[1.3em] font-extrabold">{beat.guesses[id]}</strong>
-              </span>
-              {b && off !== undefined && (
-                <>
-                  <span className="pill shrink-0 text-[max(1.25rem,0.8em)]">off by {off.toFixed(1)}</span>
-                  <span className={cx("w-[9.5em] shrink-0 text-right font-extrabold whitespace-nowrap", b.tone)}>
-                    {b.label}
-                    {b.pts > 0 && <span className="font-display"> +{fmt(b.pts * round.mult)}</span>}
-                  </span>
-                </>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-      <p className="text-mute animate-fade text-[1.3rem]" style={after(0.9)}>
-        Each guess is measured against everyone else&apos;s ratings, so your own rating never helps you.
-      </p>
-    </div>
+    </>
   );
 }
 
@@ -385,12 +619,11 @@ export function ReadRound({ round }: { round: ReadRoundView }) {
   if (!beat) return null;
   if (beat.t === "scores") return <Scores key={view.seq} deltas={beat.deltas} />;
   return (
-    <div className="flex flex-1 flex-col gap-3">
-      <Question round={round} />
-      {beat.t === "readTally" && <Tally key={view.seq} beat={beat} round={round} />}
-      {beat.t === "readGuesses" && <Guesses key={view.seq} beat={beat} round={round} />}
-      {beat.t === "scaleTally" && <ScaleTally key={view.seq} beat={beat} round={round} />}
-      {beat.t === "scaleGuesses" && <ScaleGuesses key={view.seq} beat={beat} round={round} />}
+    <div key={view.seq} className="flex flex-1 flex-col">
+      {beat.t === "readTally" && (round.sub === "who" ? <WhoTally beat={beat} round={round} /> : <PollTally beat={beat} round={round} />)}
+      {beat.t === "readGuesses" && <Guesses beat={beat} round={round} />}
+      {beat.t === "scaleTally" && <ScaleTally beat={beat} round={round} />}
+      {beat.t === "scaleGuesses" && <ScaleGuesses beat={beat} round={round} />}
     </div>
   );
 }

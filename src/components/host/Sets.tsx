@@ -15,7 +15,14 @@ import type { ClientView, RoundKind } from "@/game/types";
 import { GAMES } from "@/components/games";
 import { vars } from "./bits";
 
-type SetName = "theatre" | "finale" | RoundKind;
+type SetName = "theatre" | "finale" | RoundKind | "wolves" | "street";
+
+/** Two of the dilemmas don't happen indoors. */
+function placeOf(kind: RoundKind, sub: string | undefined): SetName {
+  if (kind === "dilemma" && sub === "unique") return "wolves";
+  if (kind === "dilemma" && sub === "rob") return "street";
+  return kind;
+}
 
 const SHOW_TONE = "#7a5cff";
 const FINALE_TONE = "#ff4f6d";
@@ -23,10 +30,10 @@ const FINALE_TONE = "#ff4f6d";
 export function setFor(view: ClientView): { name: SetName; tone: string } {
   switch (view.stage) {
     case "intro":
-      if (view.intro && view.intro.kind !== "board") return { name: view.intro.kind, tone: GAMES[view.intro.kind].tone };
+      if (view.intro && view.intro.kind !== "board") return { name: placeOf(view.intro.kind, view.intro.sub), tone: GAMES[view.intro.kind].tone };
       return { name: "theatre", tone: SHOW_TONE };
     case "play":
-      if (view.round) return { name: view.round.kind, tone: GAMES[view.round.kind].tone };
+      if (view.round) return { name: placeOf(view.round.kind, view.round.kind === "dilemma" ? view.round.sub : undefined), tone: GAMES[view.round.kind].tone };
       return { name: "theatre", tone: SHOW_TONE };
     case "finale":
     case "done":
@@ -128,17 +135,21 @@ const SETS: Record<SetName, ReactNode> = {
       {[...Array(11)].map((_, i) => (
         <path key={i} className="s4" d={`M${70 + i * 114} -10v598`} fill="none" style={{ strokeWidth: 26 }} />
       ))}
-      <Frame x={70} y={130} w={150} h={112}>
-        <path className="s3" d="M88 226l30-40 22 24 18-16 42 32z" />
+      {/* The family, low enough to stay out of the headline. */}
+      <Frame x={880} y={252} w={96} h={118}>
+        <circle className="s3" cx="928" cy="300" r="16" />
+        <path className="s3" d="M902 358c4-30 48-30 52 0z" />
       </Frame>
-      <Frame x={1064} y={120} w={120} h={146}>
-        <circle className="s3" cx="1124" cy="180" r="20" />
-        <path className="s3" d="M1092 250c4-34 60-34 64 0z" />
+      <Frame x={1000} y={226} w={150} h={112}>
+        <path className="s3" d="M1018 322l30-40 22 24 18-16 42 32z" />
       </Frame>
-      <path className="s2" d="M150 588v-24M150 560V330" fill="none" />
-      <path className="set-glow s5" d="M150 300L20 588h260z" />
-      <path className="s3" d="M108 330l22-72h40l22 72z" />
-      <path className="s2" d="M106 588h88" fill="none" />
+      <Frame x={1174} y={262} w={86} h={104}>
+        <circle className="s3" cx="1217" cy="302" r="14" />
+        <path className="s3" d="M1196 354c4-26 38-26 42 0z" />
+      </Frame>
+      <path className="s2" d="M74 588V346M36 588h76" fill="none" />
+      <path className="set-glow s5" d="M74 316L-50 588h250z" />
+      <path className="s3" d="M32 346l22-72h40l22 72z" />
       <path className="s1" d="M1010 588V470c0-30 20-44 44-44h180c24 0 44 14 44 44v118z" />
       <path className="s2" d="M980 588v-86c0-34 46-34 46 0v34h250v52z" />
     </>
@@ -180,6 +191,36 @@ const SETS: Record<SetName, ReactNode> = {
       <path className="s0" d="M1110 262h90v70h-90z" />
       <path className="s3" d="M1134 262v70M1156 262v70M1178 262v70" fill="none" />
       <circle className="s3" cx="1102" cy="430" r="8" />
+    </>
+  ),
+  // The hills, on a clear night.
+  wolves: (
+    <>
+      <path className="s3" d="M180 150h.1M320 84h.1M470 196h.1M610 70h.1M760 150h.1M905 92h.1M1040 190h.1M1180 110h.1M90 260h.1M1230 270h.1" fill="none" style={{ strokeWidth: 7 }} />
+      <path className="s4" d="M-10 588V420c120-90 210-110 330-40 90-120 220-130 330-20 110-90 240-80 330 20 90-60 200-50 310 40v168z" />
+      <path className="s1" d="M-10 588V500c140-60 300-70 460-10 190-70 380-70 560 0 90-34 180-34 280 0v98z" />
+      <Mirrored>
+        <path className="s2" d="M52 560v-34M-8 530l60-150 60 150zM10 450l42-110 42 110zM24 388l28-76 28 76z" />
+        <path className="s2" d="M158 566v-26M112 544l46-112 46 112zM128 482l30-78 30 78z" />
+      </Mirrored>
+    </>
+  ),
+  // Your own street. Very quiet. Too quiet.
+  street: (
+    <>
+      <path className="s3" d="M250 90h.1M420 60h.1M560 130h.1M700 74h.1M860 120h.1M1010 70h.1" fill="none" style={{ strokeWidth: 7 }} />
+      <path className="s4" d="M300 588V330l90-70 90 70v258zM480 588V380h150v208zM630 588V350l80-62 80 62v238zM790 588V390h170v198z" />
+      <path className="s1" d="M-10 588V270l120-92 120 92v318zM230 588V340h90v248z" />
+      <path className="s2" d="M-24 276l134-104 134 104M170 196v-54h34v82M224 340h104" fill="none" />
+      <path className="s3" d="M40 310h48v56H40zM132 310h48v56h-48zM256 380h38v46h-38z" />
+      <path className="s0" d="M84 588v-104h56v104zM40 440h.1" />
+      <path className="s1" d="M960 588V310h130v278zM1090 588V250l110-84 110 84v338z" />
+      <path className="s2" d="M952 310h146M1076 258l124-96 124 96" fill="none" />
+      <path className="s3" d="M990 350h38v46h-38zM1128 300h48v56h-48zM1212 300h48v56h-48z" />
+      <path className="s0" d="M1170 588v-104h56v104zM996 588v-90h50v90z" />
+      <path className="set-glow s5" d="M640 214L470 588h340z" />
+      <path className="s2" d="M640 588V230M610 588h60" fill="none" />
+      <path className="s3" d="M618 226l8-34h28l8 34zM622 192l18-16 18 16z" />
     </>
   ),
   // The office where the memo went out.

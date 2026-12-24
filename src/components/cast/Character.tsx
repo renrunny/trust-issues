@@ -219,6 +219,16 @@ interface Limbs {
   front: ReactNode;
 }
 
+/** What a scene adds to a figure: arms for a pose that no mood has, and things to wear or carry. */
+export interface Costume {
+  arms?: Limbs;
+  /** Between the body and the eyes. */
+  mask?: ReactNode;
+  hat?: ReactNode;
+  /** In front of everything. */
+  held?: ReactNode;
+}
+
 function armsFor(m: Member, mood: Mood): Limbs {
   const { y, l, r } = m.arms;
   const { x: fx, y: fy, s } = m.face;
@@ -406,6 +416,7 @@ export function Character({
   flip,
   still,
   crowned,
+  costume,
 }: {
   index: number;
   mood?: Mood;
@@ -419,9 +430,11 @@ export function Character({
   still?: boolean;
   /** In the lead, and wearing it. */
   crowned?: boolean;
+  costume?: (m: Member) => Costume;
 }) {
   const m = memberOf(index);
-  const limbs = armsFor(m, mood);
+  const extra = costume?.(m);
+  const limbs = extra?.arms ?? armsFor(m, mood);
   const beat = still ? undefined : (MOTION[mood] ?? "cast-breathe");
   // Neighbours never move in step.
   const offset = { "--cast-delay": `${-((index * 0.37) % 2.4).toFixed(2)}s` } as CSSProperties;
@@ -445,10 +458,13 @@ export function Character({
           )}
           {limbs.back}
           {m.body}
+          {extra?.mask}
           <FaceArt member={m} mood={mood} lively={!still} />
           {m.over}
+          {extra?.hat}
           {crowned && <Crown {...m.crown} />}
           {limbs.front}
+          {extra?.held}
           {mood === "asleep" && (
             <g className="cast-zzz" fill="#fff" stroke={INK} strokeWidth={4} paintOrder="stroke" fontFamily="var(--font-display)" fontWeight={800}>
               <text x="150" y="44" fontSize="30">
