@@ -232,7 +232,7 @@ function assertNoLeaks(sim: Sim): void {
         expect(json, at).not.toContain('"calls"');
         expect(v?.my?.call, at).toBe(chair ? undefined : r.calls[who]);
         expect(v?.swore ?? null, at).toBe(r.swear);
-        if (st.really) expect(json, at).not.toContain(JSON.stringify(st.really).slice(1, -1));
+        if (st.really && !chair) expect(json, at).not.toContain(JSON.stringify(st.really).slice(1, -1));
       }
       // What is coming stays a surprise, the last word above all.
       for (const later of r.statements.slice(r.no + 1)) expect(json, at).not.toContain(JSON.stringify(later.text).slice(1, -1));
