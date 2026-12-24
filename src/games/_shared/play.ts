@@ -46,6 +46,9 @@ export function tell(s: Talk, text: string, opts: { sound?: Sound; who?: PlayerI
 /** How a line names a player. */
 export const by = (id: PlayerId): string => `{${id}}`;
 
+/** "spades" to "Spades", for the start of a line. */
+export const cap = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
 /** "one card", "4 cards" */
 export function some(n: number, thing: string, many = `${thing}s`): string {
   return n === 1 ? `one ${thing}` : `${n} ${many}`;

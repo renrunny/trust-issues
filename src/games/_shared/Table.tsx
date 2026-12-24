@@ -39,12 +39,15 @@ export interface TableSeat {
   tone?: string;
 }
 
-/** Where seat `i` of `n` sits, in percent of the table's box. 0 is the bottom, going clockwise. */
+/**
+ * Where seat `i` of `n` sits, in percent of the table's box. 0 is the bottom, going clockwise.
+ * A plate hangs by the same percentage of itself, so that it always stays inside the box.
+ */
 export function seatSpot(i: number, n: number): { x: number; y: number } {
   // Sides are roomier than top and bottom on a wide screen, so the corners are pulled outwards.
   const angle = Math.PI / 2 + (i * 2 * Math.PI) / n;
   const squash = (v: number, p: number) => Math.sign(v) * Math.abs(v) ** p;
-  return { x: 50 + (n > 6 ? 39.5 : 41) * squash(Math.cos(angle), 0.8), y: 50 + 41 * squash(Math.sin(angle), 0.9) };
+  return { x: 50 + 50 * squash(Math.cos(angle), 0.8), y: 50 + 50 * squash(Math.sin(angle), 0.9) };
 }
 
 /** From the middle of the table towards a seat: a unit vector, for sliding cards in and out. */
@@ -61,7 +64,7 @@ export function TableTop({ seats, tone = "#34e8ad", children, className }: { sea
       {seats.map((s, i) => {
         const at = seatSpot(i, seats.length);
         return (
-          <div key={s.id} className="tt-seat" style={{ left: `${at.x}%`, top: `${at.y}%` }}>
+          <div key={s.id} className="tt-seat" style={{ left: `${at.x}%`, top: `${at.y}%`, transform: `translate(${-at.x}%, ${-at.y}%)` }}>
             <SeatPlate seat={s} below={at.y < 30} />
           </div>
         );
@@ -128,15 +131,15 @@ export function TrickPile({
   const crowd = n > 4;
   const to = winner ? towards(order.indexOf(winner), n) : { x: 0, y: 0 };
   return (
-    <div className="tt-trick" style={{ fontSize: size ?? (crowd ? "5.6rem" : "6.6rem"), "--sx": to.x, "--sy": to.y, "--wide": crowd ? 2.05 : 1.2, "--tall": crowd ? 0.8 : 0.72 } as CSSProperties} data-sweep={sweep && winner ? "" : undefined}>
-      {plays.map((p, k) => {
+    <div className="tt-trick" style={{ fontSize: size ?? (crowd ? "5.2rem" : "6.6rem"), "--sx": to.x, "--sy": to.y } as CSSProperties} data-crowd={crowd ? "" : undefined} data-sweep={sweep && winner ? "" : undefined}>
+      {plays.map((p) => {
         const i = order.indexOf(p.seat);
         const d = towards(i, n);
         return (
           <span
             key={`${p.seat}${p.card}`}
             className="tt-played"
-            style={{ "--dx": d.x, "--dy": d.y, "--turn": `${((i * 53) % 9) - 4}deg`, zIndex: k } as CSSProperties}
+            style={{ "--dx": d.x, "--dy": d.y, "--turn": `${((i * 53) % 9) - 4}deg`, /* The nearest lies on top, so that every corner can be read. */ zIndex: 10 + Math.round(d.y * 9) } as CSSProperties}
           >
             <CardFace card={p.card} label={labels?.[p.card]} ring={winner === p.seat ? "var(--color-gold)" : undefined} />
           </span>

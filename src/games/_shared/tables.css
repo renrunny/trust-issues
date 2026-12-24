@@ -81,6 +81,7 @@
 /* ------------------------------------------------------------------ */
 
 .tt {
+  container-type: size;
   position: relative;
   width: 100%;
   height: 100%;
@@ -109,7 +110,6 @@
 }
 .tt-seat {
   position: absolute;
-  transform: translate(-50%, -50%);
   z-index: 5;
 }
 .tt-plate {
@@ -135,14 +135,14 @@
 }
 .tt-badge {
   position: absolute;
-  top: -0.85rem;
-  left: 3.4rem;
+  top: -0.95rem;
+  left: 5rem;
   padding: 0.05rem 0.6rem;
   border: 0.16rem solid #22143f;
   border-radius: 999px;
   background: var(--color-gold);
   color: var(--color-gold-ink);
-  font-size: 1.05rem;
+  font-size: 1.2rem;
   font-weight: 800;
   line-height: 1.3;
   white-space: nowrap;
@@ -164,7 +164,7 @@
   border-radius: 999px;
   background: var(--color-paper);
   color: #22143f;
-  font-size: 1.15rem;
+  font-size: 1.25rem;
   font-weight: 800;
   line-height: 1.35;
   text-align: center;
@@ -201,21 +201,29 @@
   position: relative;
   width: 1em;
   height: 1.4em;
-  transition: transform 0.55s cubic-bezier(0.5, 0, 0.8, 0.5), opacity 0.55s ease-in;
+  /* How far from the middle the cards lie. With a crowd: as far as the plates allow. */
+  --rx: 1.2em;
+  --ry: 0.72em;
+}
+.tt-trick[data-crowd] {
+  --rx: 2.35em;
+  --ry: min(1.35em, 50cqh - 7rem - 0.7em);
+}
+@keyframes tt-sweep {
+  0% { transform: none; opacity: 1; }
+  100% { transform: translate(calc(var(--sx) * 4.2em), calc(var(--sy) * 2.1em)) scale(0.35); opacity: 0; }
 }
 .tt-trick[data-sweep] {
-  transform: translate(calc(var(--sx) * 4.2em), calc(var(--sy) * 2.1em)) scale(0.35);
-  opacity: 0;
-  transition-delay: 0.9s;
+  animation: tt-sweep 0.5s 1.1s cubic-bezier(0.5, 0, 0.8, 0.5) both;
 }
 @keyframes tt-play {
   0% { opacity: 0; transform: translate(calc(var(--dx) * 4em), calc(var(--dy) * 2em)) rotate(calc(var(--turn) * 5)) scale(0.8); }
-  100% { opacity: 1; transform: translate(calc(var(--dx) * var(--wide) * 1em), calc(var(--dy) * var(--tall) * 1em)) rotate(var(--turn)) scale(1); }
+  100% { opacity: 1; transform: translate(calc(var(--dx) * var(--rx)), calc(var(--dy) * var(--ry))) rotate(var(--turn)) scale(1); }
 }
 .tt-played {
   position: absolute;
   inset: 0;
-  transform: translate(calc(var(--dx) * var(--wide) * 1em), calc(var(--dy) * var(--tall) * 1em)) rotate(var(--turn));
+  transform: translate(calc(var(--dx) * var(--rx)), calc(var(--dy) * var(--ry))) rotate(var(--turn));
   animation: tt-play 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
@@ -249,4 +257,303 @@
 }
 .tt-land {
   animation: tt-land 0.35s cubic-bezier(0.2, 1, 0.4, 1) both;
+}
+
+/* ------------------------------------------------------------------ */
+/* The whole TV screen (Tv.tsx)                                        */
+/* ------------------------------------------------------------------ */
+
+.ts {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.ts-strip {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2rem;
+  min-height: 3.6rem;
+}
+.ts-side {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ts-side[data-end] {
+  justify-content: flex-end;
+}
+@keyframes ts-line {
+  0% { opacity: 0; transform: translateY(0.7rem); }
+  100% { opacity: 1; transform: none; }
+}
+.ts-news {
+  max-width: 48rem;
+  color: var(--color-mute);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  animation: ts-line 0.28s ease-out both;
+}
+.ts-fact {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.ts-fact small {
+  color: var(--color-mute);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.ts-fact b {
+  font-size: 1.7rem;
+  font-weight: 800;
+}
+.ts-side[data-end] .ts-fact {
+  text-align: right;
+}
+.ts-floor {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The scores between hands. */
+@keyframes ts-sheet {
+  0% { opacity: 0; transform: translateY(2.5rem) scale(0.97); }
+  100% { opacity: 1; transform: none; }
+}
+.ts-sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  min-width: 44rem;
+  max-width: var(--sheet, 66rem);
+  padding: 1.8rem 2.6rem 2rem;
+  border: 0.2rem solid var(--color-line);
+  border-radius: 2.4rem;
+  background: linear-gradient(180deg, var(--color-card-2), var(--color-card));
+  box-shadow: 0 0.6rem 0 #00000055;
+  text-align: center;
+  animation: ts-sheet 0.45s cubic-bezier(0.2, 1, 0.4, 1) both;
+}
+.ts-table {
+  width: 100%;
+  margin-top: 1.2rem;
+  border-collapse: collapse;
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+.ts-table th {
+  padding: 0 1.1rem 0.5rem;
+  color: var(--color-mute);
+  font-size: 1.4rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ts-table td {
+  padding: 0.55rem 1.1rem;
+  border-top: 0.14rem solid var(--color-line);
+  white-space: nowrap;
+}
+.ts-table-tight {
+  font-size: 1.55rem;
+}
+.ts-table-tight td {
+  padding-block: 0.3rem;
+}
+.ts-table td:first-child {
+  text-align: left;
+}
+.ts-table tr[data-mark="good"] td:first-child {
+  color: var(--color-mint);
+}
+.ts-change {
+  font-weight: 800;
+}
+.ts-table td.ts-total {
+  color: var(--color-gold);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.35em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.ts-table tbody tr {
+  animation: ts-line 0.35s ease-out both;
+  animation-delay: calc(0.12s + var(--i, 0) * 0.09s);
+}
+
+/* ------------------------------------------------------------------ */
+/* The whole phone screen (Phone.tsx)                                  */
+/* ------------------------------------------------------------------ */
+
+.tp {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 0;
+}
+.tp-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.tp-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.6rem;
+  padding: 0.5rem 0 0.35rem;
+  background: linear-gradient(180deg, transparent, var(--color-ink) 0.9rem);
+}
+.tp-turn {
+  padding: 0.6rem 0.9rem 0.65rem;
+  border: 2px solid var(--color-line);
+  border-radius: 1.1rem;
+  background: var(--color-card);
+  color: var(--color-mute);
+  text-align: center;
+  transition: background-color 0.25s, color 0.25s;
+}
+.tp-turn[data-mine] {
+  border-color: transparent;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+}
+.tp-why {
+  min-height: 1.5rem;
+  color: var(--color-mute);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+.tp-why[data-on] {
+  color: var(--color-coral);
+  animation: ts-line 0.2s ease-out both;
+}
+.tp-empty {
+  display: grid;
+  min-height: 5.6rem;
+  place-items: center;
+  border: 2px dashed var(--color-line);
+  border-radius: 1rem;
+  color: var(--color-mute);
+  font-weight: 600;
+  text-align: center;
+}
+.tp-trick {
+  display: flex;
+  justify-content: center;
+  gap: 0.05em;
+  font-size: 4rem;
+}
+.tp-trick li {
+  display: flex;
+  width: 1.32em;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+.tp-trick li > span {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--color-mute);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tp-facts {
+  display: flex;
+  justify-content: center;
+  gap: 1.6rem;
+  text-align: center;
+}
+.tp-facts dt {
+  color: var(--color-mute);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.tp-facts dd {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.tp-suit {
+  display: flex;
+  min-height: 4.2rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border: 3px solid transparent;
+  border-radius: 1.1rem;
+  background: #fffdf7;
+  box-shadow: 0 4px 0 #00000066;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+.tp-suit[aria-pressed="true"],
+.tp-number[aria-pressed="true"] {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 3px var(--color-gold);
+}
+.tp-number {
+  min-height: 3.4rem;
+  border: 3px solid transparent;
+  border-radius: 1rem;
+  background: var(--color-card-2);
+  box-shadow: 0 4px 0 #00000055;
+  color: var(--color-paper);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.tp-number[aria-disabled] {
+  opacity: 0.38;
+}
+.tp-step {
+  display: grid;
+  width: 3.8rem;
+  height: 3.8rem;
+  flex: none;
+  place-items: center;
+  border-radius: 1.2rem;
+  background: var(--color-card-2);
+  box-shadow: 0 4px 0 #00000055;
+  color: var(--color-paper);
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tp-step:disabled {
+  opacity: 0.35;
 }

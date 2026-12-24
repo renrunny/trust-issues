@@ -22,6 +22,8 @@ export interface HandProps {
   /** Cards that can be played now. Leave out when the hand is only for looking at. */
   playable?: readonly Card[] | null;
   onTap?: (card: Card) => void;
+  /** A card that can't be played was tapped: say why (see useWhy in Phone.tsx). */
+  onBlocked?: (card: Card) => void;
   /** Small gold tag per card. */
   labels?: Partial<Record<Card, string>>;
   /** Freshly drawn, so that the eye finds them. */
@@ -48,7 +50,7 @@ export function rowsOf(cards: readonly Card[], perRow: number): Card[][] {
   return out;
 }
 
-export function Hand({ cards, picked = [], playable, onTap, labels, fresh, perRow = 8, size, label = "Your hand", className }: HandProps) {
+export function Hand({ cards, picked = [], playable, onTap, onBlocked, labels, fresh, perRow = 8, size, label = "Your hand", className }: HandProps) {
   const rows = rowsOf(cards, perRow);
   const lookOnly = playable === undefined || playable === null;
   return (
@@ -70,7 +72,9 @@ export function Hand({ cards, picked = [], playable, onTap, labels, fresh, perRo
                 aria-disabled={!can || !onTap}
                 aria-label={labels?.[card] ? `${cardName(card)}, ${labels[card]}` : cardName(card)}
                 onClick={() => {
-                  if (onTap && can && !lookOnly) onTap(card);
+                  if (lookOnly) return;
+                  if (can) onTap?.(card);
+                  else onBlocked?.(card);
                 }}
               >
                 <CardFace decorative card={card} dim={!can} raised={up} ring={up ? "var(--color-gold)" : undefined} label={labels?.[card]} />
