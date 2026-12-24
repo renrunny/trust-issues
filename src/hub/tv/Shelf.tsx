@@ -2,7 +2,7 @@
 
 /** The shelf: what shall we play? Doubles as the lobby, so how to join is always in view. */
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { shelf } from "@/games/registry";
 import { Avatar, cx } from "@/components/ui";
 import type { GameMeta } from "@/hub/contract";
@@ -10,7 +10,6 @@ import { fits, SHELVES, shortPlayers } from "@/hub/facts";
 import { BoxArt, Crowns, PersonIcon } from "@/hub/art";
 import type { PersonView, RoomView } from "@/hub/types";
 import { JoinCard, PeopleList, vars } from "./bits";
-import { useArrows } from "./useArrows";
 
 /** Long names get smaller print, so that a box never says "Crazy Eig…". */
 const titleSize = (title: string) => (title.length <= 9 ? "1.45rem" : title.length <= 12 ? "1.25rem" : "1.1rem");
@@ -70,8 +69,6 @@ export function ShelfTv({
   onPerson: (p: PersonView) => void;
 }) {
   const [filter, setFilter] = useState("all");
-  const area = useRef<HTMLDivElement>(null);
-  useArrows(area, drives);
   const games = shelf();
   const here = room.people.filter((p) => !p.sitOut).length;
   const chips = SHELVES.map((s) => ({ ...s, n: games.filter((g) => s.kinds.includes(g.kind)).length })).filter((s) => s.n > 0);
@@ -96,7 +93,7 @@ export function ShelfTv({
         </section>
       </aside>
 
-      <section ref={area} aria-label="Games" className="flex min-h-0 flex-col gap-3">
+      <section data-first aria-label="Games" className="flex min-h-0 flex-col gap-3">
         <div className="flex shrink-0 items-end justify-between gap-6">
           <div className="min-w-0">
             <h1 className={cx("font-display leading-[1.1] font-extrabold whitespace-nowrap", games.length > 6 ? "text-[2.4rem]" : "text-[3.1rem]")}>{last ? "What's next?" : "What shall we play?"}</h1>

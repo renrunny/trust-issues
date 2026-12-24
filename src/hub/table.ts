@@ -41,6 +41,8 @@ export interface TableState {
   stepAt: number;
   /** When a computer last played. */
   botAt: number;
+  /** People a computer has stood in for, and when their phone had last checked in by then. */
+  stood?: Record<PlayerId, number>;
   /** Tag of the last move from each player, so that a network retry isn't played twice. */
   last: Record<PlayerId, string>;
   results: Results | null;
@@ -257,7 +259,9 @@ function botTurns(t: TableState, rules: Rules, meta: GameMeta, ctx: Pick<TableCt
     // a game without a clock would otherwise never be asked about again.
     else {
       const seen = ctx.presence[id] ?? 0;
-      out.push({ id, at: t.stepAt - seen > ASLEEP_MS ? t.stepAt + STILL_ASLEEP_MS : Math.max(t.stepAt, seen) + ASLEEP_MS });
+      // Still not back since a computer played for them: the table needn't wait all over again.
+      if (t.stood?.[id] !== undefined && seen <= t.stood[id]) out.push({ id, at: t.stepAt + think });
+      else out.push({ id, at: t.stepAt - seen > ASLEEP_MS ? t.stepAt + STILL_ASLEEP_MS : Math.max(t.stepAt, seen) + ASLEEP_MS });
     }
   }
   return out.map((b) => ({ id: b.id, at: Math.max(b.at, t.botAt + BOT_GAP_MS) }));
@@ -295,6 +299,7 @@ export function tickAt(prev: TableState, rules: Rules, meta: GameMeta, ctx: Tabl
     const next = rules.move(structuredClone(t.state), id, rules.moves.parse(move), call.table);
     if (isRefusal(next)) continue;
     settle(t, rules, next, call, ctx, step);
+    if (!t.seats.some((s) => s.id === id && (s.bot || s.gone))) t.stood = { ...t.stood, [id]: ctx.presence[id] ?? 0 };
     effects.seen.push(...call.effects.seen);
     played = true;
   }
@@ -361,8 +366,10 @@ export function joinTable(prev: TableState, rules: Rules, id: PlayerId, ctx: Tab
   return roster(t, rules, ctx);
 }
 
-function roster(t: TableState, rules: Rules, ctx: TableCtx): { table: TableState; effects: Effects } {
+function roster(t: TableState, rules: Rules, now: TableCtx): { table: TableState; effects: Effects } {
   if (!rules.roster) return { table: t, effects: { seen: [] } };
+  // During a pause it is still the moment the pause began. Resuming then adds the wait to everything alike.
+  const ctx = t.pausedAt === null ? now : { ...now, now: t.pausedAt };
   const before = rules.step(t.state);
   const call = openCall(t, ctx);
   settle(t, rules, rules.roster(t.state, call.table), call, ctx, before);

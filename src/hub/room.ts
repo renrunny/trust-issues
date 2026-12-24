@@ -15,10 +15,10 @@ import { memberOf } from "@/components/cast/Character";
 import { AVATAR_COUNT, NAME_MAX, PRESENCE_MS, RECLAIM_MS } from "@/game/constants";
 import { shuffle, type Rng } from "@/game/rng";
 import { cleanName, normalize } from "@/game/text";
-import type { GameState } from "@/game/types";
+import type { GameState, HowtoKey } from "@/game/types";
 import { fullOptions, gameMeta, TRUST_ISSUES, validOption } from "@/games/registry";
 import type { GameMeta, GameRules, Options, PlayerId, Results } from "./contract";
-import { addToShow, closeShow, leaveShow, openShow, showResults } from "./show";
+import { addToShow, closeShow, inLine, leaveShow, openShow, seatShow, showResults } from "./show";
 import {
   extendTable,
   joinTable,
@@ -57,8 +57,15 @@ export interface Member {
   wins: number;
   wants?: string | null;
   sitOut?: boolean;
+  /** What their phone called its last try to join. Never sent to anybody. */
+  attempt?: string;
   /** Games in a row they had to watch for lack of a seat. They are first in line for the next one. */
   missed: number;
+  /** Games they have played tonight. Settles who watches when it is nobody's turn in particular. */
+  games: number;
+  /** Trust Issues: whether they want its how-tos, and which ones they have had. Their phone remembers. */
+  howto?: boolean;
+  knows?: HowtoKey[];
 }
 
 export interface Room {
@@ -88,10 +95,14 @@ export interface Room {
   /** Shows already written down, by their own number. */
   showLogged: number;
   night: NightEntry[];
+  /** Tag of the last request from each screen that would do harm if it were carried out twice. */
+  asked?: Record<string, string>;
+  /** Games up to this number belong to a house the TV has since left. */
+  booked?: number;
 }
 
 /** People in one room, watchers included. */
-export const MAX_PEOPLE = 16;
+export const MAX_PEOPLE = 40;
 /** Someone whose phone has been away this long isn't dealt in. */
 const AWAY_MS = 3 * 60_000;
 const EXTEND_SECONDS = 15;
@@ -144,6 +155,8 @@ export function asRoom(saved: Room | GameState): Room {
   if (saved.schema === 2) return saved;
   const show = saved;
   const room = newRoom(show.code, show.hostHash, show.createdAt);
+  // Whoever has the show's remote runs the room, or else whoever came first.
+  const lead = (show.players.find((p) => !p.gone && p.remote) ?? show.players.find((p) => !p.gone))?.id;
   return {
     ...room,
     players: show.players.map((p) => ({
@@ -153,14 +166,16 @@ export function asRoom(saved: Room | GameState): Room {
       tokenHash: p.tokenHash,
       joinedAt: p.joinedAt,
       gone: p.gone,
-      lead: false,
+      lead: p.id === lead,
       crowns: 0,
       wins: 0,
       missed: 0,
+      games: 0,
     })),
     nextPlayerNo: show.nextPlayerNo,
     stage: "show",
     gameId: TRUST_ISSUES,
+    pace: show.settings.pace,
     show,
     showLogged: show.gameNo - 1,
   };
@@ -205,6 +220,16 @@ function keepLead(room: Room): void {
   if (here.length && !here.some((p) => p.lead)) here[0].lead = true;
 }
 
+/**
+ * What somebody who arrives, or is dealt back in, counts as having played. With
+ * nothing to their name they would keep their seat until they had caught up,
+ * while everybody else took turns to watch.
+ */
+function fewestGames(room: Room, except?: PlayerId): number {
+  const others = present(room).filter((p) => !p.sitOut && p.id !== except);
+  return others.length ? Math.min(...others.map((p) => p.games)) : 0;
+}
+
 /* ------------------------------------------------------------------ */
 /* Joining                                                             */
 /* ------------------------------------------------------------------ */
@@ -219,17 +244,24 @@ export type JoinOutcome =
  * - The same person of the house: their seat, whichever phone they hold now.
  *   If their other phone is awake they are asked first (`takeOver`).
  * - The same name as somebody whose phone has gone quiet: that seat.
+ * - The same try again, because the answer to the first got lost: that seat.
  * - The same name as somebody who is still here: a number is added ("Sam 2").
  */
 export function joinRoom(
   prev: Room,
-  args: { name: string; tokenHash: string; avatar?: number; profileId?: string; takeOver?: boolean },
+  args: { name: string; tokenHash: string; avatar?: number; profileId?: string; takeOver?: boolean; attempt?: string },
   rules: AnyRules | null,
   ctx: HubCtx,
 ): JoinOutcome {
   const room = structuredClone(prev);
   const name = cleanName(args.name);
   if (!name) return { ok: false, code: "invalid", message: "Please enter a name." };
+
+  const again = args.attempt ? present(room).find((p) => p.attempt === args.attempt) : undefined;
+  if (again) {
+    again.tokenHash = args.tokenHash;
+    return { ok: true, room, playerId: again.id, how: seatedInShow(room, again.id, "joined") };
+  }
 
   const awake = (p: Member, ms: number) => ctx.now - (ctx.presence[p.id] ?? 0) <= ms;
   const mine = args.profileId ? present(room).find((p) => p.profileId === args.profileId) : undefined;
@@ -242,6 +274,7 @@ export function joinRoom(
   const old = mine ?? (namesake && !awake(namesake, RECLAIM_MS) && (!namesake.profileId || namesake.profileId === args.profileId) ? namesake : undefined);
   if (old) {
     old.tokenHash = args.tokenHash;
+    old.attempt = args.attempt;
     if (args.profileId) old.profileId = args.profileId;
     return { ok: true, room, playerId: old.id, how: seatedInShow(room, old.id) };
   }
@@ -262,11 +295,13 @@ export function joinRoom(
   }
 
   // Somebody who left and came back keeps what they had won tonight.
-  const before = room.players.find((p) => p.gone && (args.profileId ? p.profileId === args.profileId : !p.profileId && sameKey(p.name) === key));
+  const past = room.players.filter((p) => p.gone && (args.profileId ? p.profileId === args.profileId : !p.profileId && sameKey(p.name) === key));
+  const before = past.at(-1);
   // Their chair is still there while the game is on: they get it back, cards and all.
   if (before && rules && room.stage === "table" && room.table && !room.table.results && room.table.seats.some((s) => s.id === before.id && s.gone)) {
     before.gone = false;
     before.tokenHash = args.tokenHash;
+    before.attempt = args.attempt;
     before.name = given;
     if (present(room).some((p) => p !== before && p.avatar === before.avatar)) before.avatar = freeAvatar(room, args.avatar, room.nextPlayerNo * 7);
     room.table = returnTable(room.table, rules, before.id, tableCtx(room, ctx)).table;
@@ -279,23 +314,28 @@ export function joinRoom(
     name: given,
     avatar: freeAvatar(room, args.avatar, Math.floor(room.createdAt / 1000) + room.nextPlayerNo * 7),
     tokenHash: args.tokenHash,
+    ...(args.attempt ? { attempt: args.attempt } : {}),
     joinedAt: ctx.now,
     gone: false,
     lead: false,
     ...(args.profileId ? { profileId: args.profileId } : {}),
-    crowns: before?.crowns ?? 0,
-    wins: before?.wins ?? 0,
-    missed: 0,
+    crowns: past.reduce((n, p) => n + p.crowns, 0),
+    wins: past.reduce((n, p) => n + p.wins, 0),
+    missed: before?.missed ?? 0,
+    games: Math.max(before?.games ?? 0, fewestGames(room)),
+    ...(before?.howto !== undefined ? { howto: before.howto } : {}),
+    ...(before?.knows ? { knows: before.knows } : {}),
   };
-  if (before) {
-    before.crowns = 0;
-    before.wins = 0;
+  for (const p of past) {
+    p.crowns = 0;
+    p.wins = 0;
   }
   room.players.push(member);
   keepLead(room);
 
   if (room.stage === "show" && room.show) {
     addToShow(room.show, member, ctx.now);
+    seatShow(room);
     return { ok: true, room, playerId: member.id, how: seatedInShow(room, member.id, "joined") };
   }
   const meta = gameMeta(room.gameId);
@@ -303,6 +343,8 @@ export function joinRoom(
     room.table = joinTable(room.table, rules, member.id, tableCtx(room, ctx)).table;
     settleTable(room, ctx);
   }
+  // Came in the middle of a game without them: they are in line like everybody who had to watch it.
+  else if (room.stage === "table" && !room.table?.results) member.missed++;
   return { ok: true, room, playerId: member.id, how: "joined" };
 }
 
@@ -319,8 +361,8 @@ function seatedInShow(room: Room, id: PlayerId, otherwise: "joined" | "reclaimed
 function plan(room: Room, meta: GameMeta, ctx: Pick<HubCtx, "now" | "presence">): { seats: TableState["seats"]; watching: PlayerId[]; bots: BoxView["bots"]; people: number } {
   const { max, fillTo } = meta.players;
   const willing = present(room).filter((p) => !p.sitOut && ctx.now - Math.max(ctx.presence[p.id] ?? 0, p.joinedAt) <= AWAY_MS);
-  // Whoever watched the last game sits down first; otherwise first come, first served.
-  const people = [...willing].sort((a, b) => b.missed - a.missed || a.joinedAt - b.joinedAt).slice(0, max);
+  // Whoever watched the last game sits down first, then whoever has played least.
+  const people = [...willing].sort(inLine).slice(0, max);
   const range = fillTo ? { min: Math.max(0, fillTo - people.length), max: Math.max(0, max - people.length) } : null;
   const bots = range ? { ...range, count: Math.min(range.max, Math.max(range.min, room.bots ?? range.min)) } : null;
 
@@ -381,6 +423,7 @@ function writeDown(room: Room, gameId: string, results: Results, now: number, pl
   room.night = room.night.slice(-NIGHT_LIMIT);
   for (const p of places) {
     const m = room.players.find((x) => x.id === p.id)!;
+    m.games++;
     m.crowns += p.crowns;
     if (played && p.place === 1) m.wins++;
   }
@@ -430,6 +473,29 @@ function start(room: Room, meta: GameMeta, rules: AnyRules, ctx: HubCtx): HubRes
   return done(room, effects.seen);
 }
 
+/** Requests aimed at the scene on the screen they came from. On any other scene they would do something nobody asked for. */
+const SCENIC: ReadonlySet<HubAction["do"]> = new Set(["open", "shelf", "start", "again", "swap", "shuffle", "bots", "option"]);
+/** Requests that would undo or double themselves if a lost answer made a phone send them twice. */
+const ONCE: ReadonlySet<HubAction["do"]> = new Set(["swap", "shuffle", "extend"]);
+
+/** Carries out a request, unless it comes too late or for the second time. Then nothing happens, which is what the sender wants. */
+export function hubAsk(
+  prev: Room,
+  actor: HubActor,
+  action: HubAction,
+  sent: { /** The scene (`moment`) on the sender's screen. */ at?: number; tag?: string },
+  rules: AnyRules | null,
+  ctx: HubCtx,
+): HubResult {
+  if (sent.at !== undefined && sent.at !== prev.moment && SCENIC.has(action.do)) return same(prev);
+  const once = sent.tag && ONCE.has(action.do) ? sent.tag : null;
+  const who = actor.kind === "host" ? "host" : actor.id;
+  if (once && prev.asked?.[who] === once) return same(prev);
+  const res = hubReduce(prev, actor, action, rules, ctx);
+  if (once && res.ok && res.changed) res.room.asked = { ...res.room.asked, [who]: once };
+  return res;
+}
+
 export function hubReduce(prev: Room, actor: HubActor, action: HubAction, rules: AnyRules | null, ctx: HubCtx): HubResult {
   const me = actor.kind === "player" ? present(prev).find((p) => p.id === actor.id) : undefined;
   if (actor.kind === "player" && !me) return fail("forbidden", "You're not in this room. Join again with the code.");
@@ -453,7 +519,8 @@ export function hubReduce(prev: Room, actor: HubActor, action: HubAction, rules:
       if (next.id === TRUST_ISSUES) {
         room.show = openShow(room, ctx.now);
         // Whoever fetched the show from their phone goes on driving it from there.
-        if (me) for (const p of room.show.players) p.remote = p.id === me.id;
+        // Opened on the TV, only the one in charge keeps a remote they had before.
+        for (const p of room.show.players) p.remote = me ? p.id === me.id : p.remote && !!room.players.find((m) => m.id === p.id)?.lead;
         for (const m of present(room)) m.wants = null;
         scene(room, "show", next.id);
       } else scene(room, "box", next.id);
@@ -545,6 +612,8 @@ export function hubReduce(prev: Room, actor: HubActor, action: HubAction, rules:
       const target = present(room).find((p) => p.id === action.pid);
       if (!target) return same(prev);
       for (const p of room.players) p.lead = p.id === target.id;
+      // The show has a remote of its own. It goes along.
+      if (room.stage === "show" && room.show) for (const p of room.show.players) p.remote = p.id === target.id;
       return done(room);
     }
 
@@ -560,7 +629,16 @@ export function hubReduce(prev: Room, actor: HubActor, action: HubAction, rules:
       const target = action.pid ? present(room).find((p) => p.id === action.pid) : self;
       if (!target) return same(prev);
       if (target.id !== self?.id && !drives) return forbidden();
+      if (target.sitOut && !action.out) target.games = Math.max(target.games, fewestGames(room, target.id));
       target.sitOut = action.out;
+      if (room.stage === "show") seatShow(room);
+      return done(room);
+    }
+
+    case "howtos": {
+      if (!self) return fail("forbidden", "Only players can choose that.");
+      self.howto = action.want;
+      self.knows = [...new Set([...(self.knows ?? []), ...action.knows])];
       return done(room);
     }
 
@@ -592,7 +670,13 @@ function removeMember(room: Room, id: PlayerId, rules: AnyRules | null, ctx: Hub
   target.lead = false;
   target.wants = null;
   keepLead(room);
-  if (room.stage === "show" && room.show) room.show = leaveShow(room.show, id, ctx);
+  if (room.stage === "show" && room.show) {
+    const drove = room.show.players.some((p) => p.id === id && p.remote);
+    room.show = leaveShow(room.show, id, ctx);
+    // The remote doesn't leave the house in somebody's pocket.
+    if (drove) for (const p of room.show.players) p.remote = !p.gone && !!room.players.find((m) => m.id === p.id)?.lead;
+    seatShow(room);
+  }
   if (room.stage !== "table" || !room.table || !rules) return [];
   const { table, effects } = leaveTable(room.table, rules, target, tableCtx(room, ctx));
   room.table = table;

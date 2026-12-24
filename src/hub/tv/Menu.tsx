@@ -2,7 +2,7 @@
 
 /** The host's menu on the hub's own screens and over any game. */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { House, HouseAsk, ApiResult } from "@/client/api";
 import { setCalm, setMuted, useCalm, useMuted } from "@/client/storage";
 import { Avatar, cx } from "@/components/ui";
@@ -35,6 +35,7 @@ export function HubMenu({
   send,
   house,
   changeHouse,
+  reloadHouse,
   onClose,
 }: {
   room: RoomView;
@@ -47,6 +48,8 @@ export function HubMenu({
   send: (action: HubAction, key?: string) => void;
   house: House | null | undefined;
   changeHouse: (ask: HouseAsk) => Promise<ApiResult<{ house: House | null }>>;
+  /** Asks who lives in the house again: phones add people all evening. */
+  reloadHouse: () => void;
   onClose: () => void;
 }) {
   const [page, setPage] = useState<MenuPage>(first);
@@ -56,6 +59,10 @@ export function HubMenu({
   const muted = useMuted();
   const fullscreen = useFullscreen();
   const playing = room.stage === "table" && !room.table?.results;
+
+  useEffect(() => {
+    if (page === "house") reloadHouse();
+  }, [page, reloadHouse]);
 
   async function copyLink() {
     try {
@@ -175,7 +182,7 @@ export function HubMenu({
                   >
                     Yes, back to the shelf
                   </button>
-                  <button type="button" className="btn tv-mini-btn" onClick={() => setSure(null)}>
+                  <button type="button" data-safe className="btn tv-mini-btn" onClick={() => setSure(null)}>
                     Keep playing
                   </button>
                 </div>
@@ -233,7 +240,7 @@ function PersonRow({
         >
           Yes, remove
         </button>
-        <button type="button" className="btn tv-mini-btn" onClick={() => setSure(null)}>
+        <button type="button" data-safe className="btn tv-mini-btn" onClick={() => setSure(null)}>
           Cancel
         </button>
       </li>

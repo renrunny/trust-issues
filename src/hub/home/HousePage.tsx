@@ -107,6 +107,73 @@ function PersonForm({ person, others, change, onClose }: { person: Profile | nul
   );
 }
 
+/** The locks: a new passphrase, or the end of the house. Both ask for what only the family knows or decides. */
+function KeysForm({ house, change, onClose }: { house: string; change: Change; onClose: () => void }) {
+  const [tab, setTab] = useState<"pass" | "erase">("pass");
+  const [pass, setPass] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const erase = tab === "erase";
+  const go = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!pass) return setError("Type the passphrase first.");
+    setBusy(true);
+    setError("");
+    const res = await change({ do: tab, pass });
+    setBusy(false);
+    if (res.ok) onClose();
+    else setError(res.message);
+  };
+  return (
+    <Sheet label="Passphrase" onClose={onClose}>
+      <form className="flex flex-col gap-4 text-lg" onSubmit={(e) => void go(e)} noValidate>
+        <h2 className="font-display text-3xl font-extrabold">{erase ? `Delete ${house}` : "New passphrase"}</h2>
+        <p>
+          {erase
+            ? "Everybody who lives here and everything they have won is deleted. There is no undo."
+            : "Every other device is signed out. Phones just tap their face again on the next game night."}
+        </p>
+        <label className="flex flex-col gap-1 font-bold">
+          {erase ? "Your passphrase, to be sure" : "New passphrase"}
+          <input
+            className="field"
+            data-testid="keys-pass"
+            type="text"
+            value={pass}
+            maxLength={120}
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            onChange={(e) => {
+              setPass(e.target.value);
+              setError("");
+            }}
+          />
+        </label>
+        {error && <ErrorNote>{error}</ErrorNote>}
+        <button type="submit" data-testid="keys-go" className={cx("btn btn-lg btn-block", erase ? "btn-danger" : "btn-gold")} disabled={busy}>
+          {busy ? <Spinner /> : erase ? "Delete the house" : "Change it"}
+        </button>
+        <button type="button" className="btn btn-block" onClick={onClose}>
+          Back
+        </button>
+        <button
+          type="button"
+          className={cx("btn btn-ghost btn-block", !erase && "text-alert")}
+          onClick={() => {
+            setTab(erase ? "pass" : "erase");
+            setPass("");
+            setError("");
+          }}
+        >
+          {erase ? "Change the passphrase instead" : "Delete the whole house"}
+        </button>
+      </form>
+    </Sheet>
+  );
+}
+
 function Tables({ records }: { records: Records }) {
   const rows = records.people
     .map((p) => {
@@ -207,7 +274,9 @@ export default function HousePage() {
   const [records, setRecords] = useState<Records | null>(null);
   const [error, setError] = useState("");
   const [edit, setEdit] = useState<Profile | "new" | null>(null);
+  const [keys, setKeys] = useState(false);
   const close = useCallback(() => setEdit(null), []);
+  const closeKeys = useCallback(() => setKeys(false), []);
 
   // Asked again after every change to who lives here.
   useEffect(() => {
@@ -216,7 +285,7 @@ export default function HousePage() {
     void fetchRecords().then((res) => {
       if (cancelled) return;
       if (res.ok) setRecords(res);
-      else setError(res.message);
+      setError(res.ok ? "" : res.message);
     });
     return () => {
       cancelled = true;
@@ -274,12 +343,20 @@ export default function HousePage() {
             </section>
             {error && <ErrorNote>{error}</ErrorNote>}
             {records ? <Tables records={records} /> : !error && <Spinner className="self-center text-3xl" />}
-            <button type="button" data-testid="house-leave" className="btn btn-ghost self-start" onClick={() => void change({ do: "leave" })}>
-              Sign out on this device
-            </button>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" data-testid="house-leave" className="btn btn-ghost" onClick={() => void change({ do: "leave" })}>
+                Sign out on this device
+              </button>
+              {house.keeper && (
+                <button type="button" data-testid="house-keys" className="btn btn-ghost" onClick={() => setKeys(true)}>
+                  Passphrase
+                </button>
+              )}
+            </div>
           </>
         )}
       </main>
+      {keys && house?.keeper && <KeysForm house={house.name} change={change} onClose={closeKeys} />}
       {edit && house && <PersonForm key={edit === "new" ? "new" : edit.id} person={edit === "new" ? null : edit} others={house.people.filter((p) => edit === "new" || p.id !== edit.id)} change={change} onClose={close} />}
     </div>
   );

@@ -10,7 +10,8 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { fetchFaces, joinRoom, type Faces, type JoinAsk } from "@/client/api";
 import { enableSound } from "@/client/sound";
 import { lastAvatar, lastName, saveSeat } from "@/client/storage";
-import { NAME_MAX } from "@/game/constants";
+import { MAX_PLAYERS, NAME_MAX } from "@/game/constants";
+import type { ClientView } from "@/game/types";
 import { gameMeta } from "@/games/registry";
 import { RooLockup } from "@/components/brand/DataRoo";
 import { ErrorNote, Spinner } from "@/components/play/parts";
@@ -21,8 +22,13 @@ import { Wordmark } from "../brand";
 export type JoinHow = "joined" | "reclaimed" | "audience";
 
 /** One line about the room, so people know they have the right one before typing. */
-function roomLine(room: RoomView): string {
+function roomLine(room: RoomView, show: ClientView | null): string {
   const n = room.people.length;
+  if (room.stage === "show" && show) {
+    if (show.stage === "finale" || show.stage === "done") return "This game is wrapping up. You can still watch the ending.";
+    if (show.players.filter((p) => p.role === "player").length >= MAX_PLAYERS) return `All ${MAX_PLAYERS} seats are taken. Join anyway to watch from the audience.`;
+    if (show.stage !== "lobby") return "The game is under way. Join now and you play from the next round.";
+  }
   const title = gameMeta(room.gameId)?.title;
   if (room.stage === "table" && !room.table?.results && title) return `${title} is on. Join now and you're in for the next one.`;
   if (n === 0) return "Nobody is in yet. Be the first.";
@@ -33,6 +39,7 @@ export function Join({
   code,
   ns,
   room,
+  show,
   message,
   pending,
   onJoined,
@@ -40,6 +47,7 @@ export function Join({
   code: string;
   ns: string;
   room: RoomView;
+  show: ClientView | null;
   /** Why the form is showing again, for example after the seat was reset. */
   message: string | null;
   /** A seat is stored and being checked with the server. */
@@ -58,17 +66,29 @@ export function Join({
   const inputId = useId();
   const errorId = useId();
 
+  /** The same for every try from this form, so that a lost answer can't leave somebody in the room twice. */
+  const [attempt] = useState(() => crypto.getRandomValues(new Uint32Array(4)).reduce((id, n) => id + n.toString(36).padStart(7, "0"), ""));
+
   const inHouse = room.house !== null;
+  /** People may have been added to the house since: whoever joined tonight and said "remember me". */
+  const someone = room.people.length;
   useEffect(() => {
     if (!inHouse) return;
-    let cancelled = false;
-    void fetchFaces(code).then((res) => {
-      if (!cancelled) setFaces(res.ok ? res.faces : null);
-    });
-    return () => {
-      cancelled = true;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const look = async (tries: number) => {
+      const res = await fetchFaces(code);
+      if (stopped) return;
+      // No faces yet: a name can be typed meanwhile, and they are asked for again.
+      setFaces((was) => (res.ok ? res.faces : (was ?? null)));
+      if (!res.ok && tries < 6) timer = setTimeout(() => void look(tries + 1), 1000 * 2 ** tries);
     };
-  }, [code, inHouse]);
+    void look(0);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [code, inHouse, someone]);
 
   const working = busy !== null || pending;
   const known = inHouse && faces ? faces : null;
@@ -80,7 +100,11 @@ export function Join({
     enableSound();
     setBusy(key);
     setError("");
-    const res = await joinRoom(code, ask);
+    let res = await joinRoom(code, { ...ask, attempt });
+    for (let i = 0; i < 2 && !res.ok && (res.status === 0 || res.status >= 502); i++) {
+      await new Promise((resolve) => setTimeout(resolve, 500 * (i + 1)));
+      res = await joinRoom(code, { ...ask, attempt });
+    }
     setBusy(null);
     if (!res.ok) {
       if (res.code === "here" && ask.profile) setSure({ id: ask.profile, name: ask.name });
@@ -188,6 +212,8 @@ export function Join({
             value={name}
             onChange={(e) => {
               setName(e.target.value.slice(0, NAME_MAX));
+              // Faces that turn up now must not take the form away.
+              setTyping(true);
               setError("");
             }}
             placeholder="Your name"
@@ -215,7 +241,7 @@ export function Join({
             {working && <Spinner />}
             {working ? "Joining…" : "Join"}
           </button>
-          {typing && (
+          {typing && known && known.people.length > 0 && (
             <button type="button" className="btn btn-ghost btn-block" onClick={() => setTyping(false)}>
               Back to the faces
             </button>
@@ -231,7 +257,7 @@ export function Join({
             ))}
           </div>
         )}
-        <p className="text-lg">{roomLine(room)}</p>
+        <p className="text-lg">{roomLine(room, show)}</p>
       </section>
 
       {!showFaces && <p className="text-mute mt-auto text-center text-base">Lost your connection? Join again with the exact same name to get your seat back.</p>}

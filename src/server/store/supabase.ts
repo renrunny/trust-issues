@@ -83,6 +83,10 @@ export class SupabaseStore implements RoomStore {
     return this.call<boolean>("ti_rate_limit", { p_bucket: bucket, p_max: max, p_window_seconds: windowSeconds });
   }
 
+  async rateSpent(bucket: string, max: number): Promise<boolean> {
+    return this.call<boolean>("ti_rate_spent", { p_bucket: bucket, p_max: max });
+  }
+
   async seen(): Promise<Record<string, number>> {
     return (await this.call<Record<string, number> | null>("ti_seen_list", {})) ?? {};
   }
@@ -97,6 +101,14 @@ export class SupabaseStore implements RoomStore {
 
   async findHouse(by: { key: string } | { id: string }): Promise<HouseRow | null> {
     return this.call<HouseRow | null>("hub_house_find", { p_key: "key" in by ? by.key : null, p_id: "id" in by ? by.id : null });
+  }
+
+  async changeSecret(houseId: string, secret: string, keepTokenHash: string): Promise<void> {
+    await this.call("hub_house_secret", { p_house: houseId, p_secret: secret, p_keep: keepTokenHash });
+  }
+
+  async dropHouse(houseId: string): Promise<void> {
+    await this.call("hub_house_drop", { p_house: houseId });
   }
 
   async saveSession(tokenHash: string, session: SessionRow, ttlSeconds: number): Promise<void> {

@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import { createRoom, tidyCode } from "@/client/api";
 import { enableSound } from "@/client/sound";
 import { queueIdent, saveHostToken } from "@/client/storage";
@@ -61,6 +61,16 @@ export default function Home() {
   const games = shelf();
   const closeLook = useCallback(() => setLook(null), []);
   const closeSignIn = useCallback(() => setSignIn(false), []);
+
+  // The browser keeps this page while the room is open. Coming back finds it fresh, not still busy.
+  useLayoutEffect(
+    () => () => {
+      setOpening(null);
+      setHostError("");
+      setLook(null);
+    },
+    [],
+  );
 
   function join(e: FormEvent) {
     e.preventDefault();

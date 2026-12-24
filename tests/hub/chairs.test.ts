@@ -119,4 +119,28 @@ describe("a phone that stays asleep", () => {
     // Back in somebody's hand: the full time again.
     expect(wait(t.table.stepAt + 5_000)).toBe(25_000);
   });
+
+  it("isn't waited for again until it has been heard from", () => {
+    const t = new TestTable(meta, lowball, { people: 3 });
+    t.table.clock = null;
+    t.asleep.add("p2");
+    const wait = () => wakeAt(t.table, lowball, meta, t.ctx())! - t.table.stepAt;
+    const round = () => {
+      const { step } = t;
+      t.move("p1", { type: "pick", n: 1 });
+      t.move("p3", { type: "pick", n: 2 });
+      const waited = wait();
+      while (t.step === step) t.pass();
+      while (!lowball.waiting(t.table.state as never).length && !t.over) t.pass();
+      t.table.clock = null;
+      return waited;
+    };
+    expect(round()).toBeGreaterThan(5000);
+    expect(round()).toBeLessThan(2500);
+    t.asleep.delete("p2");
+    t.ctx();
+    t.move("p1", { type: "pick", n: 1 });
+    t.move("p3", { type: "pick", n: 2 });
+    expect(wait()).toBeGreaterThanOrEqual(20_000);
+  });
 });
