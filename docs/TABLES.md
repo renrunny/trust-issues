@@ -159,3 +159,44 @@ Our own cousin of Cheat, with the nerves of One More Door.
 - Out of chips? The Loan Shark hands you another 500, up to twice, and takes it off your total at the end. So nobody sits
   out.
 - 10 hands by default (or 20, or until one player has everything). Most chips, less loans, wins.
+
+## The screens
+
+Everything these games share is in `src/games/_shared`. Oh Heck (`src/games/oh-heck/client.tsx` and `tile.tsx`) is the
+one to copy from.
+
+**On the TV** (`Tv.tsx`, `Table.tsx`, `Die.tsx`)
+
+| Piece | What it does |
+| --- | --- |
+| `<Stage table news left right sheet>` | The whole screen: a strip with facts left and right and the newest line of commentary in the middle, and the floor below it. Plays the sounds of new lines. `sheet` takes over the whole screen between hands. |
+| `<Fact label>` | One fact for the strip: "Hand 2 of 7". |
+| `<RoundTable table about>` | The felt with everybody round it. `about(seat)` adds what this game knows: `sub`, `cards`, `badge`, `says`, `tone`, `mood`, `dim`. The middle is for the game. |
+| `<TrickPile>` `<Stack>` | A trick, each card in front of its player; a pile, face up or face down. |
+| `<ScoreSheet>` | The scores after a hand, best first, with the totals counting up. |
+| `<Die>` `<Domino>` `<Chip>` | Dice, tiles, chips. Sizes with the font. |
+
+**On the phones** (`Phone.tsx`, `Hand.tsx`), always top to bottom: whose turn it is, what you are answering, your cards,
+the buttons.
+
+| Piece | What it does |
+| --- | --- |
+| `<PhoneScreen actions>` | The frame, with the buttons at the bottom. |
+| `<Turn mine title>` | The line at the top: gold when it is your turn. |
+| `<Hand cards picked playable onTap onBlocked>` | Your cards. Dimmed ones call `onBlocked`, so that you can say why. |
+| `useWhy()` and `<Why>` | That reason, for a few seconds, just above the hand. |
+| `usePicked(hand, max)` | Which cards are pulled up. |
+| `<MiniTrick>` `<Facts>` | What is on the table, small, so that nobody has to look up for it. |
+| `<NumberPicker>` `<SuitPicker>` `<Stepper>` | Bids, suits, amounts. |
+| `<Rest title sub>` | Between hands. |
+
+What a good screen does here:
+
+1. **Say it once.** The strip says what just happened, a plate says how someone is doing, the middle shows the cards. The
+   same fact is not in two places.
+2. **The table is the picture.** No boxes inside boxes and no captions that explain the drawing. If something needs a
+   paragraph, the drawing isn't good enough yet.
+3. **A phone never scrolls while it is your turn**, at 375 x 667 with the longest hand you normally hold.
+4. **Buttons say what they do**: "Play the queen of spades", "Draw a card", "Call it!".
+5. **Long names, eight players and two players all look right.** So does somebody who has just come back to their phone.
+6. **Box art is one joke**, told with the cast and the cards, that reads at 130 pixels wide.

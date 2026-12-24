@@ -109,11 +109,7 @@ export default defineClient<View, Move>({
       return (
         <Rest
           title={table.results ? table.results.headline : row.right ? `Spot on! +${row.points}` : "Oh heck"}
-          sub={
-            row.right
-              ? `You said ${row.bid} and took ${row.taken}. ${row.total} points in all.`
-              : `You said ${row.bid} and took ${row.taken}, so no points. You have ${row.total}.`
-          }
+          sub={`You said ${row.bid} and took ${row.taken}${row.right ? "" : ", so no points"}. ${table.over ? "You finish with" : "You have"} ${row.total}.`}
         />
       );
     }
