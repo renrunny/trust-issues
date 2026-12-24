@@ -61,8 +61,9 @@ export function categoryAloud(category: string): string {
 type LineKey = keyof typeof script.lines;
 type CastKey = Exclude<keyof typeof script.cast, "join">;
 
-export function aliasLine(key: CastKey, alias: string): string {
-  return script.cast[key].replaceAll("{alias}", alias);
+/** Everything there is to say about somebody at one kind of moment. */
+export function aliasLines(key: CastKey, alias: string): string[] {
+  return [script.cast[key]].flat().map((line) => line.replaceAll("{alias}", alias));
 }
 
 function hash(text: string): number {
@@ -78,6 +79,11 @@ const FOR_KIDS: Partial<Record<LineKey, string[]>> = script.kids;
 function pick(view: ClientView, key: LineKey, turn = view.progress.question): string {
   const lines: string[] = (view.settings.ages === "kids" && FOR_KIDS[key]) || script.lines[key];
   return lines[(hash(`${view.code}${view.gameNo}${key}`) + turn) % lines.length];
+}
+
+function pickAlias(view: ClientView, key: CastKey, alias: string): string {
+  const lines = aliasLines(key, alias);
+  return lines[(hash(`${view.code}${view.gameNo}${key}`) + view.progress.question) % lines.length];
 }
 
 function introLine(view: ClientView, intro: IntroView): string {
@@ -116,7 +122,7 @@ function beatLine(view: ClientView, beat: Beat, T: Landings): HostLine | null {
   };
   const about = (key: CastKey, id: PlayerId, line: Omit<HostLine, "text">): HostLine | null => {
     const name = alias(id);
-    return name ? { text: aliasLine(key, name), ...line } : null;
+    return name ? { text: pickAlias(view, key, name), ...line } : null;
   };
   switch (beat.t) {
     case "doomed":
@@ -224,7 +230,7 @@ export function lineFor(view: ClientView, landings: Landings): HostLine | null {
     case "board": {
       const leaders = view.players.filter((p) => p.role === "player" && p.rank === 1);
       if (leaders.length !== 1 || leaders[0].score <= 0) return { text: pick(view, "scores"), at: 0.6 };
-      return { text: aliasLine("leads", MEMBERS[leaders[0].avatar % MEMBERS.length].name), at: 0.8, mood: "point" };
+      return { text: pickAlias(view, "leads", MEMBERS[leaders[0].avatar % MEMBERS.length].name), at: 0.8, mood: "point" };
     }
     case "done":
       return { text: pick(view, view.players.some((p) => p.champion && p.wins > 1) ? "done.again" : "done"), at: 1, mood: "wave" };
@@ -266,7 +272,7 @@ export function lineFor(view: ClientView, landings: Landings): HostLine | null {
           if (r.dark && !r.beats.some((b) => b.t === "detectorResult" && !b.totals)) return { text: pick(view, "detector.dark"), at: 0.4, mood: "sly" };
           const again = r.of > r.participants.length && r.no > r.of / 2;
           if (again || !player) return { text: pick(view, "detector.again", r.no), at: 0.4, mood: "point" };
-          return { text: aliasLine("chair", MEMBERS[player.avatar % MEMBERS.length].name), at: 0.4, mood: "point" };
+          return { text: pickAlias(view, "chair", MEMBERS[player.avatar % MEMBERS.length].name), at: 0.4, mood: "point" };
         }
       }
     }
@@ -294,6 +300,6 @@ export function joinLine(avatar: number): HostLine {
 
 /** Every line in the script, for the recorder. */
 export function scriptedLines(): string[] {
-  const casts = (["doomed", "leads", "odd", "author", "rat", "wins", "chair"] as const).flatMap((key) => MEMBERS.map((m) => aliasLine(key, m.name)));
+  const casts = (["doomed", "leads", "odd", "author", "rat", "wins", "chair"] as const).flatMap((key) => MEMBERS.flatMap((m) => aliasLines(key, m.name)));
   return [...Object.values(script.lines).flat(), ...Object.values(script.kids).flat(), ...script.cast.join, ...casts];
 }
