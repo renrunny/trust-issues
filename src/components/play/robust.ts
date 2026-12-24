@@ -52,6 +52,8 @@ function fill(field: Field, value: string): void {
   const proto = field instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
   Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(field, value);
   field.dispatchEvent(new Event("input", { bubbles: true }));
+  // Whoever taps back into it goes on where they stopped.
+  field.setSelectionRange(value.length, value.length);
 }
 
 /**

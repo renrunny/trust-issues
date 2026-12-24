@@ -14,7 +14,7 @@ import { setCalm, useCalm } from "@/client/storage";
 import { useCountdown, type RoomHandle } from "@/client/useRoom";
 import { isInputStep, stepSeconds } from "@/game/pacing";
 import type { ClientView, PublicPlayer } from "@/game/types";
-import { Avatar, cx, fmt, listNames } from "@/components/ui";
+import { Avatar, cx, fmt } from "@/components/ui";
 import { heldBack, placeNow } from "./aside";
 import { CheerBar } from "./Cheers";
 import { ErrorNote, needsInput, ordinal, PhoneContext, playerById, revealedPlace, Spinner, useSender } from "./parts";
@@ -285,7 +285,7 @@ function WaitingBar({ room, view, me, onLeave }: { room: RoomHandle; view: Clien
         ))}
       </span>
       <p className="nudge-text" role="status">
-        {names.length ? `They're waiting for you and ${listNames(names)}.` : crowd.length > 1 ? "Everybody's waiting for you." : "Just you left."}
+        {names.length === 1 ? `They're waiting for you and ${names[0]}.` : names.length ? `They're waiting for you and ${names.length} more.` : crowd.length > 1 ? "Everybody's waiting for you." : "Just you left."}
       </p>
       {seconds !== null && !paused && (
         <span className="nudge-clock font-display tabular" aria-hidden>
@@ -428,7 +428,7 @@ export function Shell({
                 Reconnecting. Your answers are safe.
               </p>
             ) : leaving ? (
-              <p className="animate-drop">You&apos;re still in. Go back once more to leave.</p>
+              <p className="animate-drop">Still in. Go back again to leave.</p>
             ) : null}
           </div>
         </header>

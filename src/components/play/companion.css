@@ -329,12 +329,15 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  min-height: 4rem;
-  padding: 0.5rem 1rem;
+  /* Exactly as tall as the bar it replaces. */
+  height: 4rem;
+  padding: 0 1rem;
   background: var(--color-gold);
   color: var(--color-gold-ink);
 }
-.nudge + .cd { padding-top: 0.6rem; }
+.nudge + .cd { height: 1.45rem; padding-top: 0.6rem; }
+/* The big one says it. */
+.nudge + .cd .cd-num { display: none; }
 .nudge-faces { display: flex; flex: none; font-size: 1.35rem; }
 .nudge-faces > * + * { margin-left: -0.75rem; }
 .nudge-text {
@@ -344,6 +347,10 @@
   font-weight: 800;
   line-height: 1.15;
   text-wrap: balance;
+}
+@media (max-width: 359px) {
+  .nudge-faces > :nth-child(n + 2) { display: none; }
+  .nudge-text { font-size: 1rem; }
 }
 .nudge-clock {
   flex: none;
