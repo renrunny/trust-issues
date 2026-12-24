@@ -106,7 +106,7 @@ export function SuitPicker({ picked, onPick, only, testid = "suit" }: { picked?:
     <div className="grid grid-cols-2 gap-3" role="group" aria-label="Choose a suit">
       {(only ?? SUITS).map((s) => (
         <button key={s} type="button" data-testid={`${testid}-${s}`} aria-pressed={picked === s} className="tp-suit" style={{ color: SUIT_COLOURS[s === "H" || s === "D" ? "red" : "black"] }} onClick={() => onPick(s)}>
-          <SuitSign suit={s} className="text-[1.8rem]" />
+          <SuitSign suit={s} fill="currentColor" className="text-[1.8rem]" />
           <span>{SUIT_NAMES[s]}</span>
         </button>
       ))}

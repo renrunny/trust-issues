@@ -1,4 +1,7 @@
+"use client";
 import { notFound } from "next/navigation";
+import { Moment, Stage } from "@/games/_shared/Tv";
+import { CardFace } from "@/components/cards/CardFace";
 import { Stack, TableTop, TrickPile, type TableSeat } from "@/games/_shared/Table";
 
 const NAMES = ["Ethan", "Maya", "Grandma Jo", "Uncle Rob", "Priya", "Sam", "Lucía", "Big Tony"];
@@ -9,6 +12,16 @@ export default function TableLab() {
   if (process.env.NODE_ENV === "production") notFound();
   return (
     <main style={{ fontSize: "1rem" }}>
+      <section style={{ height: "40rem", padding: "0 2rem", marginBottom: "2rem", position: "relative" }}>
+        <Stage table={{ who: (id: string) => ({ id, name: "Maya", avatar: 7 }), calm: false } as never} news={[{ n: 1, text: "{p1} says three sevens." }]}>
+          <TableTop seats={NAMES.slice(0, 4).map((name, i) => ({ id: `p${i}`, name, avatar: i * 3 + 1, cards: 9 }))} />
+          <Moment table={{ who: (id: string) => ({ id, name: "Maya", avatar: 7 }), calm: false } as never} who="p1" mood="shock" tone="coral" title="A lie!" sub="Maya said three sevens. Maya takes all 14 cards.">
+            <span className="flex gap-3 text-[6rem]">
+              <CardFace card="7H" /> <CardFace card="2C" /> <CardFace card="JD" />
+            </span>
+          </Moment>
+        </Stage>
+      </section>
       {[2, 3, 4, 5, 6, 7, 8].map((n) => {
         const seats: TableSeat[] = NAMES.slice(0, n).map((name, i) => ({
           id: `p${i}`,

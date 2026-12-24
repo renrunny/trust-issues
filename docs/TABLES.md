@@ -173,6 +173,7 @@ one to copy from.
 | `<Fact label>` | One fact for the strip: "Hand 2 of 7". |
 | `<RoundTable table about>` | The felt with everybody round it. `about(seat)` adds what this game knows: `sub`, `cards`, `badge`, `says`, `tone`, `mood`, `dim`. The middle is for the game. |
 | `<TrickPile>` `<Stack>` | A trick, each card in front of its player; a pile, face up or face down. |
+| `<Moment title sub who tone>` | A big moment over the table: "A lie!", "Bust!", "Shot the moon". Two or three a hand at most. |
 | `<ScoreSheet>` | The scores after a hand, best first, with the totals counting up. |
 | `<Die>` `<Domino>` `<Chip>` | Dice, tiles, chips. Sizes with the font. |
 

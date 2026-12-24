@@ -8,7 +8,7 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { PlayerId, SeatView, TableView } from "@/hub/contract";
-import { Avatar, cx, Fit, fmt, signed } from "@/hub/kit";
+import { Avatar, Character, Confetti, cx, Fit, fmt, signed, type Mood } from "@/hub/kit";
 import type { News } from "./play";
 import { Line, useNewsSounds } from "./news";
 import { TableTop, type TableSeat } from "./Table";
@@ -83,6 +83,40 @@ export function RoundTable({ table, about, children, tone = "var(--game)" }: { t
     <TableTop seats={seats} tone={tone}>
       {children}
     </TableTop>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Big moments                                                         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Something worth a shout from the couch, over the table: "A lie!", "Bust!",
+ * "Shot the moon". Give it a `key` that changes with each new moment, and only
+ * draw it for as long as it lasts: two or three a hand at most, or it wears out.
+ */
+export function Moment({ title, sub, tone = "gold", who, mood = "win", table, children, confetti }: {
+  title: ReactNode;
+  sub?: ReactNode;
+  tone?: "gold" | "mint" | "coral";
+  /** Whose moment it is: their character stands beside the words. */
+  who?: PlayerId | null;
+  mood?: Mood;
+  table: Pick<TableView, "who" | "calm">;
+  /** Under the words: the cards that were turned over, the dice. */
+  children?: ReactNode;
+  confetti?: boolean;
+}) {
+  return (
+    <div className="ts-moment" data-tone={tone} role="status">
+      {confetti && !table.calm && <Confetti />}
+      {who && <Character index={table.who(who).avatar} mood={mood} className="shrink-0 text-[13rem]" />}
+      <div className="flex flex-col items-center gap-4">
+        <p className="ts-moment-title">{title}</p>
+        {sub && <p className="max-w-[30rem] text-[2rem] leading-snug font-extrabold text-balance">{sub}</p>}
+        {children}
+      </div>
+    </div>
   );
 }
 

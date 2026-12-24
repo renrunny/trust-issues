@@ -332,6 +332,55 @@
   justify-content: center;
 }
 
+/* A big moment, over the table. */
+@keyframes ts-moment {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes ts-slam {
+  0% { opacity: 0; transform: rotate(-9deg) scale(2.2); }
+  60% { opacity: 1; transform: rotate(-2deg) scale(0.94); }
+  100% { opacity: 1; transform: rotate(-3deg) scale(1); }
+}
+.ts-moment {
+  --tone: var(--color-gold);
+  --tone-ink: var(--color-gold-ink);
+  position: absolute;
+  inset: 0 -2rem;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  /* Fades out at the edges, so that it never looks like a box. */
+  background: radial-gradient(60% 62% at 50% 50%, #0c0a1df2 55%, #0c0a1d00);
+  text-align: center;
+  animation: ts-moment 0.18s ease-out both;
+}
+.ts-moment[data-tone="mint"] {
+  --tone: var(--color-mint);
+  --tone-ink: var(--color-mint-ink);
+}
+.ts-moment[data-tone="coral"] {
+  --tone: var(--color-coral);
+  --tone-ink: #fff;
+}
+.ts-moment-title {
+  padding: 0.12em 0.5em 0.16em;
+  border: 0.05em solid #22143f;
+  border-radius: 0.28em;
+  background: var(--tone);
+  box-shadow: 0 0.09em 0 #00000066;
+  color: var(--tone-ink);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 5.6rem;
+  font-weight: 800;
+  line-height: 1.05;
+  text-wrap: balance;
+  transform: rotate(-3deg);
+  animation: ts-slam 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
 /* The scores between hands. */
 @keyframes ts-sheet {
   0% { opacity: 0; transform: translateY(2.5rem) scale(0.97); }
@@ -425,7 +474,10 @@
   grid-auto-flow: column;
   gap: 0.6rem;
   padding: 0.5rem 0 0.35rem;
-  background: linear-gradient(180deg, transparent, var(--color-ink) 0.9rem);
+}
+.tp-actions .btn {
+  padding-inline: 0.5em;
+  text-wrap: balance;
 }
 .tp-turn {
   padding: 0.6rem 0.9rem 0.65rem;
