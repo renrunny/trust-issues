@@ -148,7 +148,7 @@ export function changeHouse(ask: HouseAsk, session: Session | null = null): Prom
 export interface Records {
   house: string;
   people: Profile[];
-  totals: { profileId: string; gameId: string; played: number; wins: number; crowns: number; best: number | null }[];
+  totals: { profileId: string; gameId: string; played: number; wins: number; crowns: number; best: number | null; low: number | null }[];
   recent: { gameId: string; at: number; headline: string; winners: string[] }[];
 }
 

@@ -165,11 +165,14 @@ export class MemoryStore implements RoomStore {
       for (const p of r.places) {
         if (!p.profileId) continue;
         const key = `${p.profileId}/${r.gameId}`;
-        const t = totals.get(key) ?? { profileId: p.profileId, gameId: r.gameId, played: 0, wins: 0, crowns: 0, best: null };
+        const t = totals.get(key) ?? { profileId: p.profileId, gameId: r.gameId, played: 0, wins: 0, crowns: 0, best: null, low: null };
         t.played++;
         if (p.place === 1) t.wins++;
         t.crowns += p.crowns;
-        if (p.score !== null) t.best = Math.max(t.best ?? p.score, p.score);
+        if (p.score !== null) {
+          t.best = Math.max(t.best ?? p.score, p.score);
+          t.low = Math.min(t.low ?? p.score, p.score);
+        }
         totals.set(key, t);
       }
     }

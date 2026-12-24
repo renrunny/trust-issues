@@ -124,10 +124,12 @@ function OverBar({ table, room, drives, busy, send }: { table: TableView; room: 
               <li key={p.id} className="flex items-center gap-2">
                 <Avatar index={p.avatar} mood={p.place === 1 ? "win" : "idle"} className="text-[1.15rem]" />
                 <span className="max-w-[9rem] truncate font-bold">{p.name}</span>
-                <span className="text-gold font-display inline-flex items-center gap-1 font-extrabold">
-                  +{p.crowns}
-                  <Crown />
-                </span>
+                {p.crowns > 0 && (
+                  <span className="text-gold font-display inline-flex items-center gap-1 font-extrabold">
+                    +{p.crowns}
+                    <Crown />
+                  </span>
+                )}
               </li>
             ))}
           </ul>

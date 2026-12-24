@@ -376,6 +376,7 @@ async function house(browser: Browser, base: string, shots?: string): Promise<vo
 
   await api.hub(code, host, { do: "open", game: "lowball" });
   await api.hub(code, host, { do: "start" });
+  await bo.page.getByTestId("pick-2").click();
   for (let i = 0; i < 30; i++) {
     const room = await api.room(code, host);
     if (room.table?.results) break;

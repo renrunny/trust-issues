@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { fetchFaces, joinRoom, type Faces, type JoinAsk } from "@/client/api";
+import { enableSound } from "@/client/sound";
 import { lastAvatar, lastName, saveSeat } from "@/client/storage";
 import { NAME_MAX } from "@/game/constants";
 import { gameMeta } from "@/games/registry";
@@ -75,6 +76,8 @@ export function Join({
 
   async function join(key: string, ask: JoinAsk) {
     if (working) return;
+    // Phones only allow sound from a tap, and this is the one tap everybody makes.
+    enableSound();
     setBusy(key);
     setError("");
     const res = await joinRoom(code, ask);
