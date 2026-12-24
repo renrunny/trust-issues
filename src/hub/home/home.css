@@ -1,0 +1,57 @@
+/* The front door and the house page. */
+
+.home-bg {
+  position: relative;
+  min-height: 100dvh;
+  isolation: isolate;
+}
+.home-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(46%, 10.5rem), 1fr));
+  gap: 0.8rem;
+}
+
+/* A few boxes thrown on the rug, behind the headline. */
+.home-pile {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  height: 9.5rem;
+}
+.home-pile > span {
+  position: relative;
+  width: 8.6rem;
+  aspect-ratio: 4 / 3;
+  flex: none;
+  margin: 0 -0.7rem;
+  overflow: hidden;
+  border: 0.3rem solid color-mix(in srgb, var(--game) 80%, #14102c);
+  border-radius: 0.9rem;
+  box-shadow: 0 0.6rem 1.4rem #00000080;
+  transform: rotate(var(--tilt)) translateY(var(--drop));
+}
+@media (min-width: 640px) {
+  .home-pile { height: 13rem; }
+  .home-pile > span { width: 13rem; margin: 0 -0.9rem; border-radius: 1.2rem; }
+}
+
+.records {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1.1rem;
+}
+.records th {
+  padding: 0 0.5rem 0.4rem;
+  color: var(--color-mute);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: right;
+}
+.records th:first-child { padding-left: 0; text-align: left; }
+.records td {
+  padding: 0.45rem 0.5rem;
+  border-top: 2px solid #ffffff14;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.records td:first-child { width: 99%; max-width: 0; padding-left: 0; text-align: left; }

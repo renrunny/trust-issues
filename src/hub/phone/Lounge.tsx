@@ -11,7 +11,7 @@ import { useAsk } from "@/hub/client/useAsk";
 import type { Hub } from "@/hub/client/useHub";
 import { agesLine, bestLine, fits, minutesLine, playersLine, SHELVES, shortPlayers } from "@/hub/facts";
 import type { PersonView, RoomView } from "@/hub/types";
-import { BoxArt } from "../art";
+import { BoxArt, PersonIcon } from "../art";
 import { vars } from "../tv/bits";
 import { Sheet } from "./Sheet";
 import { HowTo } from "./Shell";
@@ -59,7 +59,13 @@ export function PocketShelf({ hub, room, me }: { hub: Hub; room: RoomView; me: P
                 </span>
                 <span className="pbox-label">
                   <span className="font-display block truncate text-lg leading-tight font-extrabold">{meta.title}</span>
-                  <span className="text-mute block truncate text-sm font-bold">{fit.ok ? `${shortPlayers(meta)} · ${meta.minutes} min` : `${fit.note} players`}</span>
+                  <span className="text-mute block truncate text-sm font-bold">{fit.ok ? (
+                      <>
+                        <PersonIcon /> {shortPlayers(meta)} · {meta.minutes} min
+                      </>
+                    ) : (
+                      `${fit.note} players`
+                    )}</span>
                 </span>
                 {votes.length > 0 && (
                   <span className="pbox-votes">
@@ -101,7 +107,7 @@ export function PocketShelf({ hub, room, me }: { hub: Hub; room: RoomView; me: P
                 disabled={busy.has("open")}
                 onClick={() => void run("open", () => hub.ask({ do: "open", game: open.id })).then((r) => r?.ok && close())}
               >
-                {busy.has("open") ? <Spinner /> : "Get it out"}
+                {busy.has("open") ? <Spinner /> : "Play this one"}
               </button>
             ) : (
               <button
@@ -131,7 +137,7 @@ export function Lounge({ hub, room, me }: { hub: Hub; room: RoomView; me: Person
       <header className="flex flex-col gap-1">
         <h1 className="font-display text-3xl font-extrabold">{room.night.length ? "What's next?" : `You're in, ${me.name}.`}</h1>
         <p className="text-mute text-lg leading-snug">
-          {me.lead ? "You're in charge. Pick a game for everyone." : lead ? `Tap what you want to play. ${lead.name} gets it out.` : "Tap what you want to play."}
+          {me.lead ? "You're in charge. Pick a game for everyone." : lead ? `Tap what you want to play. ${lead.name} picks.` : "Tap what you want to play."}
         </p>
       </header>
       <PocketShelf hub={hub} room={room} me={me} />

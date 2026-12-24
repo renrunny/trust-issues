@@ -7,7 +7,7 @@ import { shelf } from "@/games/registry";
 import { Avatar, cx } from "@/components/ui";
 import type { GameMeta } from "@/hub/contract";
 import { fits, SHELVES, shortPlayers } from "@/hub/facts";
-import { BoxArt, Crowns } from "@/hub/art";
+import { BoxArt, Crowns, PersonIcon } from "@/hub/art";
 import type { PersonView, RoomView } from "@/hub/types";
 import { JoinCard, PeopleList, vars } from "./bits";
 import { useArrows } from "./useArrows";
@@ -31,7 +31,7 @@ function Box({ meta, people, votes, disabled, onOpen }: { meta: GameMeta; people
       <span className="hub-box-label">
         <span className="font-display truncate text-[1.45rem] leading-[1.15] font-extrabold">{meta.title}</span>
         <span className="truncate text-[1.1rem] leading-tight font-bold opacity-85">
-          {shortPlayers(meta)} {meta.players.max === 1 ? "player" : "players"} · {meta.minutes} min
+          <PersonIcon /> {shortPlayers(meta)} · {meta.minutes} min
         </span>
       </span>
       {(meta.status === "draft" || fit.note) && <span className="hub-box-note">{meta.status === "draft" ? "Draft" : fit.note}</span>}

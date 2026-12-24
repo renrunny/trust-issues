@@ -1,13 +1,12 @@
 "use client";
 
 import { defineClient } from "@/hub/contract";
-import { Avatar, cue, cx, listNames, useClock } from "@/hub/kit";
+import { Avatar, cue, cx, listNames } from "@/hub/kit";
 import { useEffect } from "react";
 import type { Move, View } from "./rules";
 
 export default defineClient<View, Move>({
   Tv({ view, table }) {
-    const clock = useClock(table);
     useEffect(() => {
       if (view.phase === "show") cue(view.winner ? "truth" : "crickets");
     }, [view.phase, view.round, view.winner]);
@@ -17,7 +16,7 @@ export default defineClient<View, Move>({
         <p className="text-mute text-[1.6rem] font-bold">
           Round {view.round} of {view.rounds}
         </p>
-        <h2 className="font-display text-[4rem]">
+        <h2 className="font-display text-[3.2rem]">
           {view.phase === "over"
             ? table.results?.headline
             : !open
@@ -39,7 +38,6 @@ export default defineClient<View, Move>({
             );
           })}
         </ul>
-        {!open && clock.seconds !== null && <p className="text-[1.6rem] font-bold">{clock.seconds}s</p>}
       </div>
     );
   },

@@ -69,7 +69,7 @@ export function OverPhone({ hub, room, table, me }: { hub: Hub; room: RoomView; 
   const offer = room.house !== null && !me.kept && !later && mine !== undefined;
   return (
     <>
-      <section className="flex flex-col items-center gap-2 text-center" role="status" data-testid="over">
+      <section className="flex flex-col items-center gap-2 pt-7 text-center" role="status" data-testid="over">
         <Character index={me.avatar} mood={first ? "win" : "idle"} crowned={first} className="animate-pop" style={{ fontSize: "7.5rem" }} />
         <h1 className="font-display text-4xl font-extrabold">{!mine ? "That's a game" : first ? "You won!" : `You came ${ordinal(mine.place)}`}</h1>
         <p className="text-lg">{table.results?.headline}</p>
@@ -122,8 +122,8 @@ export function OverFoot({ hub }: { hub: Hub }) {
     <>
       {problem && <ErrorNote>{problem}</ErrorNote>}
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" data-testid="phone-shelf" className="btn btn-lg" style={{ fontSize: "1.1rem" }} disabled={busy.has("shelf")} onClick={() => void run("shelf", () => hub.ask({ do: "shelf" }))}>
-          Something else
+        <button type="button" data-testid="phone-shelf" className="btn btn-lg" disabled={busy.has("shelf")} onClick={() => void run("shelf", () => hub.ask({ do: "shelf" }))}>
+          Other games
         </button>
         <button type="button" data-testid="phone-again" className="btn btn-gold btn-lg" disabled={busy.has("again")} onClick={() => void run("again", () => hub.ask({ do: "again" }))}>
           {busy.has("again") ? <Spinner /> : "Again"}

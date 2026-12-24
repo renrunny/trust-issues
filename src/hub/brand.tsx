@@ -12,7 +12,8 @@ import { cx } from "@/components/ui";
 export const BRAND = {
   /** Browser tab, home screen icon, screen readers. */
   name: "Data-Roo Games",
-  /** One line under the wordmark on the home page. */
+  /** The big line on the home page, and the small one under it. */
+  headline: "What are we playing tonight?",
   tagline: "A shelf of games for the living room. One TV, everyone's phones, nothing to install.",
   /** For link previews. */
   description: "Party games, card games and a game show about lying to people you love. One TV, everyone's phones, no app to install.",

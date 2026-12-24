@@ -65,7 +65,7 @@ What to rely on:
 
 ### The screens
 
-`Tv` gets `{ view, table }`, `Phone` gets `{ view, table, me, send, busy }`. The hub draws the frame around both: on the TV a top bar with the code and the clock, the row of players, and the host's buttons; on the phone a top bar with the player's character, score and menu. Your part of the TV is 76rem wide and 33rem high and must not scroll (1rem is 1/80 of the screen width, so it looks the same on every TV). Your part of the phone may scroll but shouldn't need to: design for 375 x 550 points.
+`Tv` gets `{ view, table }`, `Phone` gets `{ view, table, me, send, busy }`. The hub draws the frame around both: on the TV a top bar with the code and the clock, the row of players, and the host's buttons; on the phone a top bar with the player's character, score and menu. Your part of the TV is 76rem wide and 33rem high and must not scroll (1rem is 1/80 of the screen width, so it looks the same on every TV). If your game draws the players itself, round a card table say, set `seating: "own"` in `meta.ts`: the hub leaves out its row of players and you get 76rem by 40rem. Your part of the phone may scroll but shouldn't need to: design for 375 x 550 points.
 
 Everything shared comes from `@/hub/kit`:
 
@@ -83,6 +83,8 @@ Everything shared comes from `@/hub/kit`:
 
 Colour language, the same in every game: coral is danger, mint is right or "you're in", gold is points and winners. Your own accent is `meta.color`, available as `var(--game)`.
 
+When `results()` answers, the game is over and the hub takes the ending from there. On the TV your screen stays up, a little smaller, above a bar with your headline, the crowns, Again and Something else, so leave your last picture standing and don't add buttons. Phones switch to the hub's own ending; your `Phone` is not drawn any more.
+
 Rules for screens:
 
 - The TV is the show. A phone asks for one thing at a time in big buttons (at least 48 points high), then sends people's eyes back up.
@@ -95,7 +97,7 @@ Rules for screens:
 
 `npm test` finds every game on the shelf and plays it: hundreds of whole games with `bot()` at every table size, games where nobody ever answers, games where people leave, join late and send nonsense, and a comparison that proves no phone's view changes when somebody else's secret does. Your game has to pass before it goes on the shelf. `npm run check` runs everything.
 
-To see your game: `npm run dev`, then open `/lab/<id>`. It shows a TV and four phones on one page (development only).
+To see your game: `npm run dev`, then open `/lab/<id>`. It opens a real room with a real TV and real phones, all on one page (development only). `?start=1` deals straight away, `?players=6` seats six, `?show=6` draws all six. Each phone is also a page of its own, `/play/CODE?seat=2`, if you want it in a separate window.
 
 Set `status: "draft"` until it is good. Drafts are never shown on the live site.
 
@@ -110,4 +112,4 @@ A room is one JSON document (`src/hub/room.ts`), stored and saved exactly as Tru
 
 ## The name
 
-The name, the tagline and the wordmark live in `src/hub/brand.tsx` and nowhere else. Change them there.
+The name, the headline, the tagline and the wordmark live in `src/hub/brand.tsx` and nowhere else. Change them there.
