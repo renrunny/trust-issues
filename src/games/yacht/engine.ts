@@ -28,7 +28,7 @@ export interface Turn {
   rolls: number;
   /** The box they filled, or null while they are still playing. */
   box: Box | null;
-  /** The clock filled it for them. */
+  /** The round ended before they chose, so it was filled in for them. */
   late: boolean;
 }
 

@@ -26,9 +26,9 @@ const meta: GameMeta = {
   ],
   howto: [
     "The player across is your partner. Say how many tricks you'll win, and add them up.",
-    "Follow suit if you can. Spades beat every other suit.",
-    "Make your bid for 10 points a trick. Miss it and you lose them.",
-    "Extra tricks are bags: 1 point each, but ten of them cost 100.",
+    "Follow suit if you can. Spades beat the rest. No leading them until one has been thrown.",
+    "Make your bid: 10 points for each trick you said. Miss it and you lose as many.",
+    "Extra tricks are bags: 1 point each, but every tenth one costs 100.",
     "Or bid nil: win no trick at all for 100 points. Win one and you lose 100.",
   ],
   status: "draft",

@@ -178,7 +178,7 @@ function promptFor(s: State, me: PlayerId | null): string {
   const forced = game.isForced(s);
   switch (s.phase) {
     case "deal":
-      return `${by(s.dealer)} is dealing.`;
+      return s.dealer === me ? "You are dealing." : `${by(s.dealer)} is dealing.`;
     case "bid":
       if (forced) return mine ? "Only one number is left for you." : `Only one number is left for ${who}.`;
       return mine ? "How many tricks will you win?" : `${who} is bidding.`;

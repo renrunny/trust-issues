@@ -7,7 +7,7 @@
  */
 
 import type { Rng } from "@/game/rng";
-import { chanceToGet, worthOfRolling } from "./odds";
+import { chanceByRolling, worthOfRolling } from "./odds";
 import type { Move } from "./rules";
 import type { View } from "./view";
 
@@ -24,7 +24,7 @@ function worthOf(view: View, stake: number, dice: number, nerve: number): Worth 
   if (!view.chase) return { bank: stake, roll: worthOfRolling(stake, dice) * nerve };
   // The last round: a win counts, half a win counts half, and coming close doesn't.
   const { level, needs } = view.chase;
-  return { bank: stake >= needs ? 1 : stake === level ? 0.5 : 0, roll: chanceToGet(needs - stake, dice) };
+  return { bank: stake >= needs ? 1 : stake === level ? 0.5 : 0, roll: chanceByRolling(needs - stake, dice) };
 }
 
 /**
@@ -38,7 +38,7 @@ export function chooseMove(view: View, nerve = 1): Move | null {
   if (view.phase === "ready") {
     if (!offer) return { type: "roll" };
     const theirs = worthOf(view, offer.points, offer.dice, nerve).roll;
-    return { type: theirs > worthOf(view, 0, view.roll!.dice, nerve).roll ? "leftovers" : "roll" };
+    return { type: theirs >= worthOf(view, 0, view.roll!.dice, nerve).roll ? "leftovers" : "roll" };
   }
 
   if (view.phase === "decide") {

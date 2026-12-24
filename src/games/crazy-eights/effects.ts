@@ -1,12 +1,11 @@
 /** Crazy Eights: putting a card down, and what it does to everybody. One small function for each house rule. */
 
 import { cardName, SUIT_NAMES, suitOf, without, type Card, type Suit } from "@/cards/cards";
-import { nextSeat } from "@/cards/tricks";
 import { by, some, turnClock } from "@/games/_shared/play";
 import type { PlayerId, Table } from "@/hub/contract";
 import { again, begin, countDown, finish, PENALTY, receive, report, take } from "./engine";
 import type { RuleId } from "./rules-list";
-import { beside, drawable, isEight, leftOf, ruleOf, wanted, type Choice, type Happening, type Moved, type State } from "./state";
+import { beside, isEight, leftOf, ruleOf, wanted, type Choice, type Happening, type Moved, type State } from "./state";
 
 /** What came of a card, or of a choice. */
 interface Outcome extends Pick<Happening, "effect" | "target" | "moved" | "shuffled"> {

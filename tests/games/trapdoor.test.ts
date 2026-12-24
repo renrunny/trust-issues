@@ -65,7 +65,7 @@ describe("the pack and the deal", () => {
 
   it("names the rank, gives everybody three seconds to look, and then waits for the starter", () => {
     const t = sit(4, { gameNo: 3 });
-    expect(see(t, null)).toMatchObject({ phase: "deal", round: 1, rounds: 8, turn: "p3" });
+    expect(see(t, null)).toMatchObject({ phase: "deal", round: 1, rounds: 10, turn: "p3" });
     expect(text(t)[0]).toBe(`Tonight we're collecting ${see(t, null).ranks}.`);
     expect(t.view(null).clock!.total).toBe(3000);
     expect(rules.waiting(stateOf(t))).toEqual([]);
@@ -77,7 +77,7 @@ describe("the pack and the deal", () => {
   });
 
   it("never collects the same rank twice in a row", () => {
-    const t = sit(4, { seed: 7, options: { rounds: 12 } });
+    const t = sit(4, { seed: 7, options: { rounds: 15 } });
     const ranks: Rank[] = [stateOf(t).rank];
     for (let round = 1; !t.over; ) {
       if (t.answer() === 0) t.pass();
@@ -87,7 +87,7 @@ describe("the pack and the deal", () => {
         ranks.push(s.rank);
       }
     }
-    expect(ranks).toHaveLength(12);
+    expect(ranks).toHaveLength(15);
     ranks.slice(1).forEach((r, i) => expect(r).not.toBe(ranks[i]));
   });
 });
@@ -359,21 +359,21 @@ describe("the trapdoor", () => {
     expect(after(caught(2), false)).toBe("The trapdoor holds. Only the rotten board is left for {p1}.");
     expect(after(caught(2), true)).toBe("{p1} fell through. Their trapdoor gets six new boards.");
     // There is no next time after the last round.
-    expect(after(caught(6, { round: 8 }), false)).toBe("The trapdoor holds. {p1} is safe.");
-    expect(after(caught(6, { round: 8 }), true)).toBe("{p1} fell through.");
+    expect(after(caught(6, { round: 10 }), false)).toBe("The trapdoor holds. {p1} is safe.");
+    expect(after(caught(6, { round: 10 }), true)).toBe("{p1} fell through.");
   });
 
   it("announces the last round, and promises no new cards after it", () => {
     const early = caught();
     expect(see(early, "p3").mine!.whyNotPlay).toContain("New cards are coming");
-    const t = caught(6, { round: 7 });
+    const t = caught(6, { round: 9 });
     for (let i = 0; i < 3; i++) t.pass();
     expect(text(t).at(-1)).toMatch(/^Last round, and now we're collecting (kings|aces)\.$/);
-    expect(see(caught(6, { round: 8 }), "p3").mine!.whyNotPlay).not.toContain("New cards");
+    expect(see(caught(6, { round: 10 }), "p3").mine!.whyNotPlay).not.toContain("New cards");
   });
 
   it("ends after the last round, most points first", () => {
-    const t = caught(6, { round: 8, scores: { p1: 300, p2: 100, p3: 400 } });
+    const t = caught(6, { round: 10, scores: { p1: 300, p2: 100, p3: 400 } });
     fate(t, false);
     for (let i = 0; i < 3; i++) t.pass();
     // p1: 300 + 50. p2: 100 + 200. p3: 400.
@@ -389,14 +389,14 @@ describe("the trapdoor", () => {
   });
 
   it("shares the win on equal points, and can be won below zero", () => {
-    const t = caught(6, { round: 8, scores: { p1: 0, p2: -250, p3: -50 } });
+    const t = caught(6, { round: 10, scores: { p1: 0, p2: -250, p3: -50 } });
     fate(t, true);
     for (let i = 0; i < 3; i++) t.pass();
     expect(t.table.results!.headline).toBe("Bo and Cy share the win with minus 50 points");
   });
 
   it("tells who got away with what, but only once it is over", () => {
-    const t = table({ p1: ["KS", "AS"], p2: ["QH", "KC", "AC"], p3: ["QD", "KD"] }, { round: 8 });
+    const t = table({ p1: ["KS", "AS"], p2: ["QH", "KC", "AC"], p3: ["QD", "KD"] }, { round: 10 });
     t.move("p1", play("KS"));
     t.move("p2", play("KC"));
     t.move("p3", CALL);
@@ -558,9 +558,9 @@ describe("hundreds of games", () => {
           expect(Object.values(s.boards).every((n) => n >= 1 && n <= 6)).toBe(true);
         }
         const tally = Object.values(stateOf(t).tally);
-        expect(tally.reduce((n, x) => n + x.right, 0)).toBe(8);
-        expect(tally.reduce((n, x) => n + x.steps, 0)).toBe(8);
-        expect(tally.reduce((n, x) => n + x.called, 0)).toBe(8);
+        expect(tally.reduce((n, x) => n + x.right, 0)).toBe(10);
+        expect(tally.reduce((n, x) => n + x.steps, 0)).toBe(10);
+        expect(tally.reduce((n, x) => n + x.called, 0)).toBe(10);
         calls += 8;
         lies += tally.reduce((n, x) => n + x.caught, 0);
       }

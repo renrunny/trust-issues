@@ -105,6 +105,11 @@ export function chanceToGet(points: number, dice: number): number {
   return remembered(chances, dice, points, () => average(dice, (keep) => chanceToGet(points - keep.points, keep.left)));
 }
 
+/** The same for somebody who can't stop now but has to roll at least once, even with enough points already. */
+export function chanceByRolling(points: number, dice: number): number {
+  return Math.min(chanceToGet(points, dice), 1 - chanceOfBust(dice));
+}
+
 /** A chance in whole percent. Never 0 for something that can happen, or 100 for something that can fail. */
 export function percent(chance: number): number {
   if (chance <= 0 || chance >= 1) return Math.round(chance * 100);

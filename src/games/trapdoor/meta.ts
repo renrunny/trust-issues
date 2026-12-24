@@ -7,7 +7,7 @@ const meta: GameMeta = {
   tagline: "Lie about your cards. The loser tests a very old floor.",
   kind: "cards",
   players: { min: 1, max: 6, best: 4, fillTo: 4 },
-  minutes: 7,
+  minutes: 9,
   ages: 8,
   options: [
     {
@@ -15,11 +15,11 @@ const meta: GameMeta = {
       key: "rounds",
       label: "Rounds",
       choices: [
-        { value: 5, label: "5" },
-        { value: 8, label: "8" },
-        { value: 12, label: "12" },
+        { value: 6, label: "6" },
+        { value: 10, label: "10" },
+        { value: 15, label: "15" },
       ],
-      default: 8,
+      default: 10,
     },
     CLOCK,
   ],

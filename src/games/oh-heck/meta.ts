@@ -28,7 +28,7 @@ const meta: GameMeta = {
     "Hands get smaller: seven cards, then six, down to one.",
     "Look at your cards and say exactly how many tricks you'll win.",
     "The last to bid can't make it add up, so somebody has to be wrong.",
-    "Follow suit if you can. The turned-up suit is trumps.",
+    "Follow suit if you can. The turned-up suit is trumps and beats the others.",
     "Spot on: 10 points plus your tricks. One off, up or down: nothing.",
   ],
   status: "draft",

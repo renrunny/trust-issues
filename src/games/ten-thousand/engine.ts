@@ -1,8 +1,8 @@
 /**
  * Ten Thousand: the dice, the turns and the scores.
  *
- * Everything that changes the state is here. Whether a move is allowed, and
- * what the screens get to see, is in rules.ts.
+ * Everything that changes the state is here. Whether a move is allowed is in
+ * rules.ts, and what the screens get to see in view.ts.
  */
 
 import { randInt } from "@/game/rng";
@@ -86,6 +86,8 @@ export interface State extends Talk {
   offer: Leftovers | null;
   /** What the player on turn took over from the one before. */
   took: Leftovers | null;
+  /** The clock has played for somebody in this turn, and the commentary has said so. */
+  helped: boolean;
   /** From the moment somebody reaches the target: who that was, and who still has a turn to finish, in the order they play. */
   lastRound: { by: PlayerId; toGo: PlayerId[] } | null;
   /** How the turn ended, during "bust" and "banked". */
@@ -137,6 +139,7 @@ export function newGame(table: Table): State {
     lost: each(() => 0),
     offer: null,
     took: null,
+    helped: false,
     lastRound: null,
     outcome: null,
     news: [],
@@ -165,12 +168,20 @@ export function nextTurn(s: State, table: Table): State {
   s.stake = 0;
   s.laps = 0;
   s.took = null;
+  s.helped = false;
   if (s.lastRound && !s.lastRound.toGo.length) return finish(s);
   // They stay where they are if the next player may play on with them.
   if (!s.offer) clearTable(s);
   s.turn = nextSeat(s.order, s.turn);
   if (s.lastRound) tell(s, `One last turn for ${by(s.turn)}, who needs more than ${pointWords(pointsToLevel(s))}.`, { who: s.turn });
   return ask(s, "ready", table);
+}
+
+/** Somebody is late, and the computer is about to play for them. Said once a turn, and not about computer players. */
+export function helpOut(s: State, table: Table): void {
+  const bot = table.seats.find((seat) => seat.id === s.turn)?.bot;
+  if (!s.helped && !bot) tell(s, `The computer steps in for ${by(s.turn)}.`, { who: s.turn });
+  s.helped = true;
 }
 
 /* ------------------------------------------------------------------ */
@@ -205,6 +216,7 @@ export function rollLeftovers(s: State, table: Table): State {
   s.took = offer;
   s.stake = offer.points;
   s.offer = null;
+  if (offer.dice === DICE) clearTable(s);
   return throwDice(s, `${by(s.turn)} plays on with ${diceWords(offer.dice)} and the ${pointWords(offer.points)} points of ${by(offer.from)}.`, table);
 }
 
@@ -242,7 +254,7 @@ function bustLine(s: State): string {
   const who = by(s.turn);
   const points = pointWords(s.stake);
   if (!s.stake) return `Not one die scores. ${who} is done before they started.`;
-  if (s.took && s.stake === s.took.points) return `Bust. The ${points} points of ${by(s.took.from)} were a trap.`;
+  if (s.took && s.stake === s.took.points) return `Bust. The ${points} points of ${by(s.took.from)} were a trap for ${who}.`;
   if (s.stake >= A_LOT) return `Bust. ${who} loses ${points} points. A moment of silence, please.`;
   return [`Bust. ${who} loses ${points}.`, `Nothing scores. ${who} waves goodbye to ${points}.`, `Bust. ${points} points gone, and ${who} had them in hand.`][s.moment % 3];
 }
@@ -267,26 +279,29 @@ export function keep(s: State, dice: readonly number[], then: "roll" | "bank" | 
 /** The points are safe. `line` is how the commentary starts, up to the number of points. */
 export function bank(s: State, table: Table, line = `${by(s.turn)} banks`): State {
   const { turn, stake } = s;
-  const lead = topScore(s);
+  const before = s.scores[turn];
   const total = (s.scores[turn] += stake);
   s.pad[turn].push(stake);
-  const left = looseDice(s).length;
-  // With all six used there is nothing left over.
-  s.offer = s.leftovers && left ? { from: turn, points: stake, dice: left } : null;
-  tell(s, `${line} ${pointWords(stake)} ${s.lastRound ? lastWords(total, lead) : `and has ${pointWords(total)}.`}`, { sound: "chips", who: turn });
+  // With all six used, all six are there to be rolled again: for the next player too.
+  s.offer = s.leftovers ? { from: turn, points: stake, dice: diceToRoll(s) } : null;
+  tell(s, `${line} ${pointWords(stake)} and ${standing(s, before)} ${pointWords(total)}.`, { sound: "chips", who: turn });
 
   const opens = !s.lastRound && total >= s.target;
   if (opens) {
     s.lastRound = { by: turn, toGo: fromSeat(s.order, turn) };
-    if (s.order.length > 1) tell(s, `${by(turn)} has reached ${pointWords(s.target)}. Everybody else gets one last turn.`, { sound: "big", who: turn });
+    const others = s.order.length === 2 ? by(nextSeat(s.order, turn)) : "Everybody else";
+    if (s.order.length > 1) tell(s, `${by(turn)} has reached ${pointWords(s.target)}. ${others} gets one last turn.`, { sound: "big", who: turn });
   }
   return endTurn(s, { who: turn, kind: "bank", points: stake, total }, opens ? LAST_ROUND_SECONDS : BANK_SECONDS, table);
 }
 
-function lastWords(total: number, lead: number): string {
-  if (total > lead) return `and takes the lead with ${pointWords(total)}.`;
-  if (total === lead) return `and draws level at ${pointWords(total)}.`;
-  return `and ends on ${pointWords(total)}.`;
+/** What a new score means next to the others, for the player on turn, who had `before`. Goes in front of the number. */
+function standing(s: State, before: number): string {
+  const total = s.scores[s.turn];
+  const others = Math.max(-1, ...s.order.filter((id) => id !== s.turn).map((id) => s.scores[id]));
+  if (others >= 0 && before <= others && total > others) return "takes the lead with";
+  if (total === others) return "draws level at";
+  return s.lastRound ? "ends on" : "has";
 }
 
 function endTurn(s: State, outcome: Outcome, seconds: number, table: Table): State {

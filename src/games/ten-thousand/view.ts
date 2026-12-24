@@ -1,11 +1,11 @@
 /** Ten Thousand: what each screen gets to see. Dice are for everybody to look at, so there is nothing to hide. */
 
 import { nextSeat } from "@/cards/tricks";
-import { by, placesBy, type News } from "@/games/_shared/play";
+import { by, cap, placesBy, type News } from "@/games/_shared/play";
 import type { PlayerId } from "@/hub/contract";
 import { chooseMove } from "./bot";
 import { diceToRoll, leadersOf, looseDice, pointsToLevel, topScore, valuesOf, waitsFor, winLine, type Leftovers, type Outcome, type Phase, type State } from "./engine";
-import { chanceOfBust, chanceToGet, percent } from "./odds";
+import { chanceByRolling, chanceOfBust, chanceToGet, percent } from "./odds";
 import type { Move } from "./rules";
 import { DICE, diceWords, groupsOf, labelOf, numberWord, pointsForSame, pointWords, waysToKeep, whyNothing, type Group } from "./scoring";
 
@@ -152,6 +152,8 @@ export interface View {
     needs: number;
     /** The chance in percent of getting there from here, for somebody who plays it well. */
     chance: number;
+    /** With an offer on the table: the same chance for each of the two buttons. Null otherwise. */
+    either: { fresh: number; leftovers: number } | null;
   } | null;
   /** Everybody, by id. */
   players: Record<PlayerId, PlayerInfo>;
@@ -212,12 +214,16 @@ function chaseOf(s: State, choices: readonly Choice[]): View["chase"] {
   if (!s.lastRound || s.outcome || s.phase === "over") return null;
   const level = pointsToLevel(s);
   const needs = level + STEP;
-  const from = (stake: number, dice: number) => chanceToGet(needs - stake, dice);
-  const ways = s.phase === "pick" ? choices.map((c) => from(c.stake, c.left)) : [from(s.stake, diceNow(s))];
-  if (s.phase === "ready" && s.offer) ways.push(from(s.offer.points, s.offer.dice));
-  // Somebody in front who rolls all the same can still lose it.
-  if (s.phase === "rolling") ways[0] = Math.min(ways[0], 1 - chanceOfBust(diceNow(s)));
-  return { level, needs, chance: percent(Math.max(...ways)) };
+  const from = (stake: number, dice: number) => percent(chanceToGet(needs - stake, dice));
+  // Before a roll and during it nobody can stop, and somebody with enough points can still lose them.
+  const byRolling = (stake: number, dice: number) => percent(chanceByRolling(needs - stake, dice));
+  const either = s.phase === "ready" && s.offer ? { fresh: byRolling(0, DICE), leftovers: byRolling(s.offer.points, s.offer.dice) } : null;
+  const chance = () => {
+    if (either) return Math.max(either.fresh, either.leftovers);
+    if (s.phase === "pick") return Math.max(...choices.map((c) => from(c.stake, c.left)));
+    return (s.phase === "decide" ? from : byRolling)(s.stake, diceNow(s));
+  };
+  return { level, needs, chance: chance(), either };
 }
 
 /** How many dice the coming roll takes, or the one in the air. With an offer on the table that is the six fresh ones. */
@@ -233,13 +239,15 @@ function rollOf(s: State): View["roll"] {
 /* In words                                                            */
 /* ------------------------------------------------------------------ */
 
+const offerWords = (offer: Leftovers): string => `play on with ${diceWords(offer.dice)} and ${pointWords(offer.points)} points, or roll six fresh dice`;
+
 function statusOf(s: State): string {
   const who = by(s.turn);
   const stake = pointWords(s.stake);
   switch (s.phase) {
     case "ready":
-      if (s.offer) return `${who} can play on with ${diceWords(s.offer.dice)} and ${pointWords(s.offer.points)} points, or roll six fresh dice.`;
-      return s.lastRound ? `One last turn for ${who}, who needs more than ${pointWords(pointsToLevel(s))}.` : `${who} is about to roll.`;
+      if (s.lastRound) return `One last turn for ${who}, who needs more than ${pointWords(pointsToLevel(s))}.${s.offer ? ` They can ${offerWords(s.offer)}.` : ""}`;
+      return s.offer ? `${who} can ${offerWords(s.offer)}.` : `${who} is about to roll.`;
     case "rolling":
       return s.stake ? `${who} rolls ${diceWords(diceToRoll(s))} with ${stake} at stake.` : `${who} rolls.`;
     case "pick":
@@ -260,8 +268,8 @@ function noteOf(s: State, me: PlayerId): string {
   const stake = pointWords(s.stake);
   switch (s.phase) {
     case "ready":
-      if (s.lastRound) return `Your last turn. You need more than ${pointWords(pointsToLevel(s))}.`;
-      return s.offer ? `Play on with ${diceWords(s.offer.dice)} and ${pointWords(s.offer.points)} points, or roll six fresh dice?` : "Your turn. Roll the dice.";
+      if (s.lastRound) return `Your last turn. You need more than ${pointWords(pointsToLevel(s))}.${s.offer ? ` You can ${offerWords(s.offer)}.` : ""}`;
+      return s.offer ? `${cap(offerWords(s.offer))}?` : "Your turn. Roll the dice.";
     case "rolling":
       return "Fingers crossed.";
     case "pick":

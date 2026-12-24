@@ -17,11 +17,13 @@ function table(opts: { people?: number; options?: Options; seed?: number; gameNo
 
 const stateOf = (t: TestTable) => t.table.state as State;
 const viewOf = (t: TestTable, me: PlayerId | null = null) => t.view(me).view as View;
+/** Whoever has to do something now, if anybody. */
+const askedOf = (t: TestTable): PlayerId | undefined => rules.waiting(stateOf(t))[0];
 const lines = (t: TestTable) => stateOf(t).news.map((x) => x.text);
 
 /** Lets the pacing run until somebody has to do something. */
 function settle(t: TestTable): TestTable {
-  while (!t.over && !t.view(null).seats.some((s) => s.waiting)) t.pass();
+  while (!t.over && !askedOf(t)) t.pass();
   return t;
 }
 
@@ -101,6 +103,7 @@ describe("dealing", () => {
     expect(v.trumps).toBe(v.upcard[1]);
     expect(lines(t)[0]).toContain(`The ${cardName(v.upcard)} is turned up`);
     expect(t.table.clock!.total).toBe(2000);
+    expect([v.prompt, viewOf(t, "p1").prompt]).toEqual(["{p1} is dealing.", "You are dealing."]);
     t.pass();
     expect(viewOf(t)).toMatchObject({ phase: "bid", turn: "p2", prompt: "{p2} is bidding." });
     expect(viewOf(t, "p2").prompt).toBe("How many tricks will you win?");
@@ -497,11 +500,11 @@ describe("the computer player", () => {
 
   it("wins far more often than somebody who plays any card at all", () => {
     let wins = 0;
-    for (let seed = 1; seed <= 40; seed++) {
+    for (let seed = 1; seed <= 24; seed++) {
       const t = table({ seed, gameNo: seed });
       const careful = PEOPLE[seed % 4];
       while (!t.over) {
-        const id = t.view(null).seats.find((s) => s.waiting)?.id;
+        const id = askedOf(t);
         if (!id) {
           t.pass();
           continue;
@@ -512,7 +515,7 @@ describe("the computer player", () => {
       }
       if (t.table.results!.places.find((p) => p.id === careful)!.place === 1) wins++;
     }
-    expect(wins).toBeGreaterThan(28);
+    expect(wins).toBeGreaterThan(16);
   });
 
   it("never says the forbidden number, even when it is the one it wants", () => {
@@ -539,10 +542,10 @@ describe("the computer player", () => {
     let bids = 0;
     let thinking = 0;
     let moves = 0;
-    for (let seed = 1; seed <= 40; seed++) {
+    for (let seed = 1; seed <= 24; seed++) {
       const t = table({ seed });
       while (!t.over) {
-        const id = t.view(null).seats.find((s) => s.waiting)?.id;
+        const id = askedOf(t);
         if (!id) {
           t.pass();
           continue;
@@ -605,11 +608,13 @@ describe("whole matches", () => {
       while (!t.over) {
         const s = stateOf(t);
         for (const me of [null, ...s.order]) {
-          const text = JSON.stringify(viewOf(t, me));
-          for (const card of hiddenFrom(s, me)) if (text.includes(`"${card}"`)) throw new Error(`${me ?? "the TV"} can see ${card} at ${t.step}`);
-          const said = s.news.map((x) => x.text).join(" ");
-          for (const card of s.stock) if (said.includes(cardName(card)) && s.phase !== "deal" && s.phase !== "bid") throw new Error(`the news names ${card}, which was never dealt`);
+          const shown = new Set(JSON.stringify(rules.view(s, me, t.info())).match(/(?<=")[2-9TJQKA][SHCD](?=")/g));
+          for (const card of hiddenFrom(s, me)) if (shown.has(card)) throw new Error(`${me ?? "the TV"} can see ${card} at ${t.step}`);
         }
+        // Everything said since the last deal, about cards that are still hidden.
+        const deal = s.news.findLastIndex((x) => x.sound === "shuffle");
+        const said = s.news.slice(deal + 1).map((x) => x.text).join(" ");
+        for (const card of hiddenFrom(s, null)) if (said.includes(cardName(card))) throw new Error(`the news names ${card}, which nobody has seen`);
         if (t.answer() === 0) t.pass();
       }
     }

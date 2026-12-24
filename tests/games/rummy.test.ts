@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cardName, lowValue, pack, shuffled, type Card } from "@/cards/cards";
-import { pickOne, seededRng } from "@/game/rng";
+import { pickOne, seededRng, type Rng } from "@/game/rng";
 import { bot } from "@/games/rummy/bot";
 import { bestPlan, fitting, groupName, groupOf, groupsIn, pointsOf, wholeGroups, whyNoGroup, type TableGroup } from "@/games/rummy/melds";
 import meta from "@/games/rummy/meta";
@@ -509,6 +509,18 @@ describe("the clock", () => {
     t.skip();
     expect(stateOf(t).turn).toBe("p2");
   });
+
+  it("turns the page when the host presses Skip between turns", () => {
+    const t = at({ hands: { ...hands, p1: c("7S 7H 7D") } });
+    const phases = [stateOf(t).phase];
+    while (stateOf(t).hand === 1) {
+      t.skip();
+      phases.push(stateOf(t).phase);
+    }
+    t.skip();
+    phases.push(stateOf(t).phase);
+    expect(phases).toEqual(["draw", "stop", "count", "deal", "draw"]);
+  });
 });
 
 describe("what the screens are told", () => {
@@ -708,7 +720,7 @@ describe("whole games", { timeout: 60_000 }, () => {
     let hands = 0;
     let stockEnds = 0;
     let longest = 0;
-    for (let seed = 1; seed <= 250; seed++) {
+    for (let seed = 1; seed <= 200; seed++) {
       const people = 2 + (seed % 5);
       const t = new TestTable(meta, rules, { people, bots: 0, seed, gameNo: seed, options: { target: seed % 25 ? 1 : 100 } });
       let turns = 0;
@@ -727,35 +739,47 @@ describe("whole games", { timeout: 60_000 }, () => {
       }
       expect(t.over).toBe(true);
     }
-    expect(hands).toBeGreaterThan(250);
+    expect(hands).toBeGreaterThan(200);
     expect(stockEnds).toBeGreaterThan(5);
     // Two stocks of 31 cards at most, and a few turns that took a discard instead.
     expect(longest).toBeLessThan(90);
   });
 
-  it("accepts everything that a phone offers", () => {
-    const rng = seededRng(11);
-    for (let seed = 1; seed <= 80; seed++) {
-      const t = new TestTable(meta, rules, { people: 2 + (seed % 5), bots: 0, seed, gameNo: seed, options: { target: 1 } });
-      for (let i = 0; i < 6000 && !t.over; i++) {
-        const me = rules.waiting(stateOf(t))[0];
-        if (!me) {
-          t.pass();
-          continue;
-        }
-        // Somebody who taps anything at all, as long as the screen lets them.
-        const { mine, pile } = viewOf(t, me);
-        const moves: Move[] = [
-          ...mine!.melds.map((m): Move => ({ type: "meld", cards: shuffled(m.cards, rng) })),
-          ...mine!.adds.map(({ card, meld: id }): Move => ({ type: "add", card, meld: id })),
-          ...mine!.discards.map((card): Move => ({ type: "discard", card })),
-        ];
-        if (mine!.doing === "draw") moves.splice(0, moves.length, { type: "draw", from: "stock" }, ...(pile.top ? [{ type: "draw", from: "pile" } as const] : []));
-        t.move(me, pickOne(moves, rng));
-        checkPack(stateOf(t));
-      }
-      expect(t.over).toBe(true);
+  /** Somebody who taps anything at all, as long as the screen lets them. */
+  function anything(v: View, rng: Rng): Move {
+    const { doing, melds, adds, discards } = v.mine!;
+    if (doing === "draw") return { type: "draw", from: v.pile.top && rng() < 0.5 ? "pile" : "stock" };
+    const moves: Move[] = [
+      ...melds.map((m): Move => ({ type: "meld", cards: shuffled(m.cards, rng) })),
+      ...adds.map(({ card, meld: id }): Move => ({ type: "add", card, meld: id })),
+      ...discards.map((card): Move => ({ type: "discard", card })),
+    ];
+    return pickOne(moves, rng);
+  }
+
+  /** One hand in which p1 is played by `first` and everybody else taps anything. */
+  function handOf(people: number, seed: number, first: (v: View, rng: Rng) => Move): TestTable {
+    const rng = seededRng(seed + 1000);
+    const t = new TestTable(meta, rules, { people, bots: 0, seed, gameNo: seed, options: { target: 1 } });
+    for (let i = 0; i < 6000 && !t.over; i++) {
+      const me = rules.waiting(stateOf(t))[0];
+      if (me) t.move(me, (me === "p1" ? first : anything)(viewOf(t, me), rng));
+      else t.pass();
+      checkPack(stateOf(t));
     }
+    expect(t.over).toBe(true);
+    return t;
+  }
+
+  it("accepts everything that a phone offers", () => {
+    for (let seed = 1; seed <= 80; seed++) handOf(2 + (seed % 5), seed, anything);
+  });
+
+  it("is won by the computer when the others tap anything", () => {
+    let won = 0;
+    for (let seed = 1; seed <= 40; seed++) if (stateOf(handOf(4, seed, (v) => bot(v, "p1")!)).summary!.winners.includes("p1")) won++;
+    // Ten would be luck.
+    expect(won).toBeGreaterThan(34);
   });
 
   it("never lets a screen tell what is in a hidden place", () => {

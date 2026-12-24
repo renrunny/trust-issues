@@ -6,11 +6,10 @@
  */
 
 import { z } from "zod";
-import { by, tell } from "@/games/_shared/play";
 import { defineRules, refuse, type PlayerId, type Refusal, type Table } from "@/hub/contract";
 import { play } from "./bot";
-import { bank, keep, land, looseDice, newGame, nextTurn, results, rollFresh, rollLeftovers, rollOn, valuesOf, waitsFor, type State } from "./engine";
-import { DICE, groupsOf, pointsForSame, whyNothing } from "./scoring";
+import { bank, helpOut, keep, land, looseDice, newGame, nextTurn, results, rollFresh, rollLeftovers, rollOn, valuesOf, waitsFor, type State } from "./engine";
+import { DICE, groupsOf, pointsForSame, whyNothing, wholeOf } from "./scoring";
 import { viewOf, type View } from "./view";
 
 export type { Leftovers, Outcome, Phase, State } from "./engine";
@@ -50,7 +49,7 @@ function whyNot(s: State, dice: readonly number[]): string | null {
   if (groupsOf(values, dice)) return null;
   const having = (face: number | null, places: readonly number[]) => places.filter((i) => values[i] === face).length;
   const useless = values[dice.find((i) => pointsForSame(values[i]!, having(values[i], dice)) === null)!]!;
-  return whyNothing(useless, having(useless, dice), having(useless, looseDice(s)));
+  return whyNothing(useless, having(useless, dice), having(useless, looseDice(s)), wholeOf(values, looseDice(s)));
 }
 
 function act(s: State, me: PlayerId, move: Move, table: Table): State | Refusal {
@@ -96,7 +95,7 @@ export default defineRules<State, Move, View>({
     if (s.phase === "rolling") return land(s, table);
     if (s.phase === "bust" || s.phase === "banked") return nextTurn(s, table);
     if (s.phase === "over") return s;
-    tell(s, `The computer plays this one for ${by(s.turn)}.`, { who: s.turn });
+    helpOut(s, table);
     return act(s, s.turn, viewOf(s, s.turn).mine!.tip!, table) as State;
   },
 

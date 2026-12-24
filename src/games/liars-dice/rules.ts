@@ -129,7 +129,11 @@ export interface View {
   spot: boolean;
   /** All dice that are still in the game. While the cups are down this is also the highest count anybody can bid. */
   inPlay: number;
-  /** Whose turn it is. Null while the cups are being lifted. */
+  /**
+   * Whose turn it is. Null while the cups are being lifted. Light up this seat,
+   * and not the ones the hub is waiting for: a computer player who gives the
+   * ghosts a moment to guess has the turn, but isn't waited for yet.
+   */
   turn: PlayerId | null;
   /** The bid on the table: the last one made this round. */
   bid: Bid | null;

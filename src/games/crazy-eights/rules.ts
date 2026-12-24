@@ -189,7 +189,7 @@ export default defineRules<State, Move, View>({
         s.moment++;
         return s;
       case "pick":
-        // Not the best one, or doing nothing would pay.
+        // They came up by chance, so the first is as good as any.
         return addRule(s, s.history.at(-1)!.winner, s.offer[0], table);
       case "added":
         return deal(s, table);

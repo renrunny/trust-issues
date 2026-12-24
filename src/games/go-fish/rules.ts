@@ -117,7 +117,11 @@ export interface View {
    * thirteen books are made.
    */
   phase: State["phase"];
-  /** Whose turn it is, from choosing until their question is dealt with. Null during "deal" and "over". */
+  /**
+   * Whose turn it is, from choosing until their question is dealt with. While
+   * books straight from the deal are laid down: who begins. Null during "deal"
+   * and "over".
+   */
   turn: PlayerId | null;
   /** How many questions in a row have worked in this turn. Above 0 they are going again. */
   streak: number;

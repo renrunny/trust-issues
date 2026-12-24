@@ -365,10 +365,15 @@ function viewOf(s: State, me: PlayerId | null): View {
 /* The end                                                             */
 /* ------------------------------------------------------------------ */
 
+/** Partners have their side's points, each of them all of it. */
+function scoresOf(s: State): Record<PlayerId, number> {
+  return Object.fromEntries(s.order.map((id) => [id, s.scores[sideOf(s, id)]]));
+}
+
 function resultsOf(s: State, seats: readonly Seat[]): Results | null {
   if (s.phase !== "over") return null;
   // Partners get the same score, and so the same place.
-  const places = placesBy(Object.fromEntries(s.order.map((id) => [id, s.scores[sideOf(s, id)]])));
+  const places = placesBy(scoresOf(s));
   const [low, high] = [...s.scores].sort((a, b) => a - b);
   const headline = low === high ? `A tie at ${inWords(high)}` : `${winnersOf(places, seats)} win, ${inWords(high)} to ${inWords(low)}`;
   return { places, headline };
@@ -390,7 +395,7 @@ export default defineRules<State, Move, View>({
     z.object({ type: z.literal("play"), card: z.string().max(3) }),
   ]),
 
-  start: (table) => start(table),
+  start,
 
   move(s, me, move, table) {
     if (!isTurn(s)) return refuse("One moment. Nobody plays just now.");
@@ -414,7 +419,9 @@ export default defineRules<State, Move, View>({
 
   waiting: (s) => (isTurn(s) ? [s.turn] : []),
 
-  results: (s, seats) => resultsOf(s, seats),
+  scores: scoresOf,
+
+  results: resultsOf,
 
   bot: (view, me, _rng, table) => chooseMove(view, me, isBot(table, me)),
 });

@@ -457,7 +457,7 @@ function sumLine(s: State, side: Side, sum: SideScore): string {
   const parts = [`${pair(s, side)} ${said}${extra ? ` with ${some(extra, "bag")}` : ""}`];
   for (const nil of nils) parts.push(`${by(nil.id)} ${nil.made ? "kept the nil" : "broke the nil"}`);
   const full = Math.floor((sum.bagsBefore + extra) / BAG_LIMIT);
-  if (full) parts.push(`${full * BAG_LIMIT} bags cost ${full * PENALTY}`);
+  if (full) parts.push(full === 1 ? `the tenth bag costs ${PENALTY}` : `${full * BAG_LIMIT} bags cost ${full * PENALTY}`);
   return `${parts.join(", ")}: ${inWords(total)} ${Math.abs(total) === 1 ? "point" : "points"}`;
 }
 

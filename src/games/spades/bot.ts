@@ -90,9 +90,7 @@ function wantsNil(view: View, mine: Mine): boolean {
   // Two nils on one side is not a plan.
   if (partner.bid === 0) return false;
   // Far behind is the time to gamble.
-  const E = process.env;
-  const near = view.target !== null && us.score + 10 * ((partner.bid ?? 3) + guessBid(mine.hand)) >= view.target;
-  return nilRisk(mine.hand) < (us.score <= them.score - 100 ? 0.55 : near ? Number(E.NEAR) : Number(E.BASE));
+  return nilRisk(mine.hand) < (us.score <= them.score - 100 ? 0.55 : 0.4);
 }
 
 function chooseBid(view: View, mine: Mine): number {

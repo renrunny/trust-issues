@@ -35,8 +35,8 @@ export const faceName = (face: number, many = false): string => (many ? (face ==
 /** "one", "two" and so on, up to six. */
 export const numberWord = (n: number): string => NUMBERS[n];
 
-/** "one die", "three dice" */
-export const diceWords = (n: number): string => (n === 1 ? "one die" : `${NUMBERS[n]} dice`);
+/** "one die", "three dice", "all six dice" */
+export const diceWords = (n: number): string => (n === 1 ? "one die" : `${n === DICE ? "all " : ""}${NUMBERS[n]} dice`);
 
 /** 1250 to "1,250" */
 export const pointWords = (n: number): string => String(n).replace(/\B(?=(\d{3})+$)/g, ",");
@@ -65,6 +65,12 @@ function wholeRoll(same: readonly number[][], dice: number[]): Group | null {
   if (same.every((d) => d.length === 1)) return { dice, points: STRAIGHT, label: "a straight" };
   if (same.every((d) => d.length % 2 === 0)) return { dice, points: THREE_PAIRS, label: "three pairs" };
   return null;
+}
+
+/** What all six dice make together, "a straight" or "three pairs", if they are loose and make one. */
+export function wholeOf(values: readonly (number | null)[], dice: readonly number[]): string | null {
+  const same = FACES.map((face) => dice.filter((i) => values[i] === face));
+  return wholeRoll(same, [...dice])?.label ?? null;
 }
 
 export const sumOf = (groups: readonly Group[]): number => groups.reduce((sum, g) => sum + g.points, 0);
@@ -109,9 +115,13 @@ export function bestOf(values: readonly (number | null)[], dice: readonly number
   return waysToKeep(values, dice)[0]?.groups ?? [];
 }
 
-/** Why this number can't be set aside `picked` at a time, when `rolled` of them are on the table. */
-export function whyNothing(face: number, picked: number, rolled: number): string {
+/**
+ * Why this number can't be set aside `picked` at a time, when `rolled` of them
+ * are on the table. `whole` is what all six dice make together, if they do.
+ */
+export function whyNothing(face: number, picked: number, rolled: number, whole: string | null = null): string {
   const name = cap(faceName(face, true));
+  if (whole && rolled < 3) return `${name} only count here as part of ${whole}. Take all six dice for that.`;
   if (rolled >= 3) return `${name} only score when you take three or more. Take them all, or leave them.`;
   return picked === 1 && rolled === 1 ? `A single ${faceName(face)} scores nothing. It takes three.` : `Two ${faceName(face, true)} score nothing. It takes three.`;
 }
