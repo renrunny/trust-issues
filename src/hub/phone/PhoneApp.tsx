@@ -177,7 +177,7 @@ function Phone({ code, ns }: { code: string; ns: string }) {
   if (seat === undefined || phase === "loading" || !room) {
     return (
       <PhoneFrame room={null}>
-        <HubSplash spinner />
+        <Loading />
       </PhoneFrame>
     );
   }
@@ -194,6 +194,24 @@ function Phone({ code, ns }: { code: string; ns: string }) {
     return <ShowPhone hub={hub} notice={notice} onDismissNotice={dismiss} onLeave={onLeave} foot={<ShowFoot hub={hub} room={room} me={me} />} />;
   }
   return <Seated hub={hub} room={room} me={me} notice={notice} onDismissNotice={dismiss} onLeave={onLeave} />;
+}
+
+/** A spinner that owns up when nothing comes. */
+function Loading() {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setLong(true), 9000);
+    return () => clearTimeout(timer);
+  }, []);
+  if (!long) return <HubSplash spinner />;
+  return (
+    <HubSplash title="Can't get through">
+      <p>Check the Wi-Fi, and turn off any VPN or ad blocker. Then try again, or try another browser.</p>
+      <button type="button" className="btn btn-gold btn-lg mt-6" onClick={() => window.location.reload()}>
+        Try again
+      </button>
+    </HubSplash>
+  );
 }
 
 /** What the hub adds to the bottom of the show's phone screens, before it starts and once it is over. */

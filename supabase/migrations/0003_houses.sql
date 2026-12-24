@@ -72,6 +72,7 @@ alter table public.hub_sessions enable row level security;
 alter table public.hub_results enable row level security;
 alter table public.hub_places enable row level security;
 revoke all on table public.hub_houses, public.hub_profiles, public.hub_sessions, public.hub_results, public.hub_places from anon, authenticated;
+grant select, insert, update, delete on table public.hub_houses, public.hub_profiles, public.hub_sessions, public.hub_results, public.hub_places to service_role;
 
 create or replace function public.hub_house_create(p_id text, p_key text, p_name text, p_secret text)
 returns boolean

@@ -266,6 +266,21 @@ export function HowTo({ lines }: { lines: string[] }) {
   );
 }
 
+/** Says what to try once it has gone on for a while. */
+function Reconnecting() {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setLong(true), 9000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <p role="status" className="banner banner-calm animate-fade">
+      <Spinner className="text-sky" />
+      <span>{long ? "Still trying. Check the Wi-Fi, turn off any VPN or ad blocker, then reload this page. Your seat is safe." : "Reconnecting…"}</span>
+    </p>
+  );
+}
+
 export function PhoneShell({
   hub,
   room,
@@ -315,12 +330,7 @@ export function PhoneShell({
           {table && !table.over && seat && ((seat.waiting && !table.clock?.steady) || table.paused) && <CountdownBar table={table} />}
         </header>
 
-        {!hub.online && (
-          <p role="status" className="banner banner-calm animate-fade">
-            <Spinner className="text-sky" />
-            <span>Reconnecting…</span>
-          </p>
-        )}
+        {!hub.online && <Reconnecting />}
         {notice && (
           <div role="status" className={cx("banner animate-drop", notice.tone === "good" ? "banner-good" : "banner-calm")}>
             <span className="flex-1">{notice.text}</span>
