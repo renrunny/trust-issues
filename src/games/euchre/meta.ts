@@ -10,6 +10,7 @@ const meta: GameMeta = {
   minutes: 25,
   ages: 8,
   teams: ["Red fives", "Black fives"],
+  // The TV shows the first few without scrolling, so what people argue about most comes first.
   options: [
     {
       type: "choice",
@@ -22,11 +23,11 @@ const meta: GameMeta = {
       ],
       default: 10,
     },
+    { type: "toggle", key: "stick", label: "Stick the dealer", hint: "All pass twice? The dealer has to call.", default: true },
     {
       type: "choice",
       key: "skill",
       label: "Computer players",
-      hint: "They only ever see their own cards.",
       choices: [
         { value: "easy", label: "Easygoing" },
         { value: "normal", label: "Solid" },
@@ -38,7 +39,6 @@ const meta: GameMeta = {
       type: "choice",
       key: "clock",
       label: "Time to think",
-      hint: "When it runs out, the computer plays that one turn.",
       choices: [
         { value: 20, label: "20 seconds" },
         { value: 45, label: "45 seconds" },
@@ -46,7 +46,6 @@ const meta: GameMeta = {
       ],
       default: 45,
     },
-    { type: "toggle", key: "stick", label: "Stick the dealer", hint: "If everyone passes twice, the dealer has to name a suit.", default: true },
     { type: "toggle", key: "farmers", label: "Farmer's hand", hint: "Three nines or tens? Swap them for the three spare cards.", default: false },
     { type: "toggle", key: "partnerAlone", label: "Order your partner, go alone", hint: "Telling your own partner to pick it up means playing without them.", default: false },
     { type: "toggle", key: "mustHold", label: "No suit, no call", hint: "You need a card of the suit you call.", default: false },
@@ -59,7 +58,7 @@ const meta: GameMeta = {
     "Three tricks 1 point, all five 2, all five alone 4. Fall short and they get 2.",
     "Follow the suit that was led if you can. Your phone knows the rest.",
   ],
-  status: "draft",
+  status: "ready",
   seating: "own",
   // A finished trick is only on the table for two seconds, so a screen without live pings has to look often.
   pollMs: 600,

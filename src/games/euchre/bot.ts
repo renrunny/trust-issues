@@ -6,8 +6,8 @@
  * what has been played and slips up now and then. "Normal" plays by the same
  * rules of thumb without the slips. "Sharp" imagines: it deals the cards it
  * can't see at random, many times over, in ways that fit what everybody has
- * called and played so far. It works out how each deal would end (see
- * solver.ts), and takes the move that wins the game most often.
+ * called and played so far. It works out how each deal would end, and takes
+ * the move that wins the game most often.
  *
  * Cards are bits here, in the two layouts that solver.ts explains. Seats are
  * plain numbers. A "place" is a seat counted from the dealer's left: 0 bids
@@ -15,14 +15,14 @@
  */
 
 import { pickOne, seededRng, type Rng } from "@/game/rng";
-import { cardName, DECK, isLeft, isRight, isTrump, power, printedSuit, rankOf, SUIT_NAMES, SUITS, suitIn, twin, type Card, type Suit } from "./cards";
-import { leftOf, partnerOf, teamOf, type HouseRules, type Move, type Seat } from "./engine";
+import { cardName, DECK, isLeft, isTrump, power, printedSuit, rankOf, SUIT_NAMES, SUITS, suitIn, twin, type Card, type Suit } from "./cards";
+import { leftOf, partnerOf, teamOf, type Move, type Seat } from "./engine";
 import {
   ALL,
   ALL_FIVE,
+  beats,
   bitOf,
   cardAt,
-  cardsOf,
   count,
   ending,
   endingAfter,
@@ -38,7 +38,7 @@ import {
   TRUMP,
   type Cards,
   type Ending,
-  type Trickle,
+  type OpenTrick,
 } from "./solver";
 import type { TableView } from "./view";
 
@@ -50,35 +50,30 @@ export interface Hint {
   why: string;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const T = (): any => (globalThis as any).T ?? {};
-
 /** What this seat should do, or null when there is nothing for it to decide. Always a legal move. */
 export function chooseMove(view: TableView, rng: Rng, skill: Skill): Move | null {
   const known = readTable(view);
   if (!known) return null;
-  if (skill === "sharp") return imagine(known, seededRng(Math.floor(rng() * 2 ** 32)), SHARP) ?? byThumb(known, rng, false);
-  return byThumb(known, rng, skill === "easy");
+  return (skill === "sharp" && imagine(known, rng, SHARP)) || byThumb(known, rng, skill === "easy");
 }
 
 /* ------------------------------------------------------------------ */
 /* What a seat knows                                                   */
 /* ------------------------------------------------------------------ */
 
-/** Where a card nobody has shown can be: one of the four hands, among the three undealt cards, or buried. */
+/** Places for a card besides the four hands: among the three nobody was dealt, or buried by the dealer. */
 const KITTY = 4;
 const BURIED = 5;
-const PLACES = [0, 1, 2, 3, KITTY, BURIED];
 
 /** A view, boiled down to bits. Sets are in the plain layout. */
 interface Known {
   view: TableView;
   me: Seat;
   hand: Cards;
+  dealer: Seat;
   /** The turned card's bit, and its suit's place in `SUITS`. */
   up: number;
   upSuit: number;
-  dealer: Seat;
   /** Trump's place in `SUITS`, or -1 while nobody has made it. */
   trump: number;
   /** Seats that sit this hand out, one bit each. */
@@ -87,26 +82,27 @@ interface Known {
   played: Cards[];
   /** Cards that could be in more than one place, as far as this seat knows. */
   loose: Cards;
-  /** How many loose cards each place holds, and which ones it may hold. */
+  /** For each place: how many loose cards it holds, and which ones it may hold. */
   room: number[];
   may: Cards[];
+  /** See `prizes`. */
   prizes: number[][];
-  moments?: Moment[];
 }
 
-/** Which cards count as a suit, for each trump: `COUNTS_AS[trump][suit]`, in the plain layout. */
+/** Which cards count as a suit: `COUNTS_AS[trump][suit]`. */
 const COUNTS_AS: readonly (readonly Cards[])[] = SUITS.map((trump) => SUITS.map((suit) => setOf(DECK.filter((c) => suitIn(c, trump) === suit))));
-const LOW_CARDS: Cards = setOf(DECK.filter((c) => rankOf(c) === "9" || rankOf(c) === "T"));
+const NINES_AND_TENS: Cards = setOf(DECK.filter((c) => rankOf(c) === "9" || rankOf(c) === "T"));
 
 /** Null when it isn't this seat's turn. */
 function readTable(view: TableView): Known | null {
-  const { me, up } = view;
-  if (!me?.can || !up) return null;
+  const { me, dealer, upState } = view;
+  if (!me?.can || !view.up) return null;
   const trump = view.trump === null ? -1 : SUITS.indexOf(view.trump);
   const hand = setOf(me.hand);
-  const upBit = bitOf(up);
+  const up = bitOf(view.up);
   const played: Cards[] = [0, 0, 0, 0];
-  const may: Cards[] = [ALL, ALL, ALL, ALL, view.farmer === null ? ALL : LOW_CARDS, ALL];
+  // Whoever swapped a farmer's hand left three nines and tens behind.
+  const may: Cards[] = [ALL, ALL, ALL, ALL, view.farmer === null ? ALL : NINES_AND_TENS, ALL];
   for (const plays of [...view.tricks.map((t) => t.plays), view.trick]) {
     for (const { seat, card } of plays) {
       played[seat] |= 1 << bitOf(card);
@@ -116,19 +112,17 @@ function readTable(view: TableView): Known | null {
     }
   }
   const all = played[0] | played[1] | played[2] | played[3];
-  const taken = view.upState === "taken";
-  let loose = ALL & ~hand & ~all & ~(1 << upBit);
-  if (me.buried) loose &= ~(1 << bitOf(me.buried));
-  if (me.swapped) loose &= ~setOf(me.swapped);
+  let loose = ALL & ~hand & ~all & ~(1 << up) & ~setOf(me.swapped ?? []) & ~setOf(me.buried ? [me.buried] : []);
   const room = view.counts.map((n, seat) => (seat === me.seat ? 0 : n));
-  room.push(me.swapped ? 0 : 3, taken && me.seat !== view.dealer && view.phase !== "discard" ? 1 : 0);
-  if (taken && me.seat !== view.dealer && !(all & (1 << upBit))) {
-    // The dealer took it, and has it still unless it was the card to be buried.
-    loose |= 1 << upBit;
-    for (let place = 0; place < 5; place++) if (place !== view.dealer) may[place] &= ~(1 << upBit);
+  const tookUp = upState === "taken" && me.seat !== dealer;
+  room.push(me.swapped ? 0 : 3, tookUp ? 1 : 0);
+  if (tookUp && !(all & (1 << up))) {
+    // The dealer has the turned card still, unless it was the one to be buried.
+    loose |= 1 << up;
+    for (let place = 0; place < BURIED; place++) if (place !== dealer) may[place] &= ~(1 << up);
   }
   const out = view.out.reduce((set: number, seat) => set | (1 << seat), 0);
-  return { view, me: me.seat, hand, up: upBit, upSuit: SUITS.indexOf(printedSuit(up)), dealer: view.dealer, trump, out, played, loose, room, may, prizes: [] };
+  return { view, me: me.seat, hand, dealer, up, upSuit: SUITS.indexOf(printedSuit(view.up)), trump, out, played, loose, room, may, prizes: [] };
 }
 
 const placeOf = (seat: number, dealer: number): number => (seat - dealer + 3) & 3;
@@ -142,23 +136,24 @@ const placeOf = (seat: number, dealer: number): number => (seat - dealer + 3) & 
  * a hopeless one, 1 for one that makes it, 2 for one that takes everything.
  * The numbers were fitted to 400,000 hands played out by the solver.
  */
-const WORTH = {
+const TOGETHER = {
   /** Nine, ten, queen, king, ace, left bower, right bower. */
   trumps: [0.03, 0.04, 0.06, 0.13, 0.25, 0.45, 0.94],
   /** On top of that, for how many there are: none to five. */
   length: [-1.4, -1, -0.69, -0.15, 0.17, 0.61],
+  /** Outside trump. */
   ace: 0.43,
   king: 0.1,
-  /** Holding one, two or three suits besides trump. The fewer, the sooner there is something to trump. */
+  /** For holding none, one, two or three suits besides trump. The fewer, the sooner there is something to trump. */
   sides: [0, 0.03, -0.2, -0.5],
   /** For the four places in round one, then round two. */
   place: [-0.17, 0.46, -0.21, -0.23, 0.27, -0.23, 0.29, -0.23],
-  /** What the turned card adds when it goes to the partner, or to the other team. */
-  upToPartner: [-0.13, -0.11, 0, -0.09, -0.02, 0.1, 0.71],
-  upToOthers: [0.09, 0.04, 0, 0.03, 0, -0.06, -0.49],
+  /** What the turned card does to it: nine, ten, (jack,) queen, king, ace, right bower. */
+  upToPartner: [-0.13, -0.11, -0.09, -0.02, 0.1, 0, 0.71],
+  upToOthers: [0.09, 0.04, 0.03, 0, -0.06, 0, -0.49],
 };
-/** The same for playing alone, where only all five tricks are worth much (4 points). */
-const WORTH_ALONE = {
+/** The same for playing alone, where all five tricks are worth 4 and anything less hardly pays. */
+const ALONE: typeof TOGETHER = {
   trumps: [0.11, 0.11, 0.16, 0.25, 0.4, 0.64, 1.09],
   length: [-3, -2.5, -1.83, -0.75, 0.24, 1.54],
   ace: 0.85,
@@ -166,31 +161,38 @@ const WORTH_ALONE = {
   sides: [0, -0.5, -0.86, -0.99],
   place: [0.01, 0.06, -0.49, -0.14, 0.3, -0.18, -0.19, -0.16],
   upToPartner: [0, 0, 0, 0, 0, 0, 0],
-  upToOthers: [0, 0, 0, 0, 0, 0, 0],
+  upToOthers: [0, 0, 0, -0.09, -0.11, 0, -0.24],
 };
 
-/** What each holding in trump is worth, looked up by its seven bits. */
-const trumpWorth = (worth: typeof WORTH): number[] =>
+/** What every holding in trump is worth, looked up by its seven bits. */
+const inTrump = (worth: typeof TOGETHER): number[] =>
   Array.from({ length: 128 }, (_, seven) => worth.trumps.reduce((sum, w, i) => sum + (seven & (1 << i) ? w : 0), worth.length[Math.min(5, count(seven))]));
-const TRUMP_WORTH = trumpWorth(WORTH);
-const TRUMP_WORTH_ALONE = trumpWorth(WORTH_ALONE);
+const TRUMPS_TOGETHER = inTrump(TOGETHER);
+const TRUMPS_ALONE = inTrump(ALONE);
 const ACES: Cards = (1 << 5) | (1 << 11) | (1 << 16);
 const KINGS: Cards = (1 << 4) | (1 << 10) | (1 << 15);
 
-/** `hand` is ranked for the trump in question. `up` is the turned card's own strength in trump (0 to 6), in round one. */
-function worthOf(hand: Cards, alone: boolean, place: number, round: 1 | 2, up: number): number {
-  const w = alone ? WORTH_ALONE : WORTH;
+type Round = 1 | 2;
+
+/** `hand` and the turned card's bit are ranked for the suit in question. */
+function worthOf(hand: Cards, alone: boolean, place: number, round: Round, up: number): number {
+  const w = alone ? ALONE : TOGETHER;
   const sides = (hand & 0x3f ? 1 : 0) + (hand & 0xfc0 ? 1 : 0) + (hand & 0x1f000 ? 1 : 0);
-  let sum = (alone ? TRUMP_WORTH_ALONE : TRUMP_WORTH)[hand >> 17] + w.sides[sides] + w.place[round === 1 ? place : place + 4];
+  let sum = (alone ? TRUMPS_ALONE : TRUMPS_TOGETHER)[hand >> 17] + w.sides[sides] + w.place[round === 1 ? place : place + 4];
   sum += w.ace * count(hand & ACES) + w.king * count(hand & KINGS);
-  if (round === 1 && place !== 3) sum += place === 1 ? w.upToPartner[up] : w.upToOthers[up];
+  if (round === 1 && place !== 3) sum += (place === 1 ? w.upToPartner : w.upToOthers)[up - 17];
   return sum;
 }
 
-/** How much a hand has to be worth before a sensible player calls it: round one by place, then round two. */
-const ENOUGH = [0.45, 0.35, 0.45, 0.15, 0.2, 0.25, 0.3, 0.3];
+/**
+ * How much a hand has to be worth before a sensible player calls it: round one
+ * by place, then round two. Chosen between what people do and what would pay
+ * best. The two are close, except that people order up too little for a partner
+ * who deals. See scripts/euchre-arena.ts.
+ */
+const ENOUGH = [0.8, 0.5, 0.55, 0.1, 0.4, 0, 0.55, 0.3];
 /** How much better than playing it together a loner has to look. */
-const ALONE_MARGIN = 0.4;
+const ALONE_MARGIN = 0.2;
 
 /** The card a sensible dealer buries, in the ranked layout: something low, and better still the only one of its suit. */
 function buryBit(six: Cards): number {
@@ -210,39 +212,34 @@ function buryBit(six: Cards): number {
   return worst;
 }
 
-/** From 0 for a nine to 5 for an ace, and 6 and 7 for the bowers. */
-const heightOf = (bit: number): number => (bit < 12 ? bit % 6 : bit < 17 ? bit - 12 + (bit > 13 ? 1 : 0) : bit < 19 ? bit - 17 : bit - 16);
-
-/** A call as a number: -1 to pass, otherwise the suit's place in `SUITS`, plus 4 to go alone. */
-type CallCode = number;
-const PASS: CallCode = -1;
-const ALONE = 4;
-
-/** How keen a hand is to call: above 0 a sensible player does. */
-function keenness(hand: Cards, suit: number, place: number, round: 1 | 2, up: number): number {
-  const mine = ranked(hand, suit);
-  return worthOf(mine, false, place, round, up) - ENOUGH[round === 1 ? place : place + 4];
+/** The dealer's hand after picking up the turned card and burying another. Ranked. */
+function pickUp(hand: Cards, up: number): Cards {
+  const six = hand | (1 << up);
+  return six & ~(1 << buryBit(six));
 }
 
-/** What a sensible player calls with this hand (in the plain layout). `slip` makes the judgement a little off. */
-function thumbCall(hand: Cards, place: number, round: 1 | 2, upBit: number, suits: readonly number[], stuck: boolean, onlyAlone: boolean, slip = 0): CallCode {
-  const up = round === 1 ? rankedBit(DECK[upBit], (upBit / 6) | 0) - 17 : 0;
+/** From 0 for a nine to 5 for an ace, and 6 and 7 for the bowers. */
+const heightOf = (bit: number): number => (bit < 12 ? bit % 6 : bit < 14 ? bit - 12 : bit < 17 ? bit - 11 : bit < 19 ? bit - 17 : bit - 16);
+
+/** What somebody calls, as a number: -1 to pass, otherwise the suit's place in `SUITS`, and 4 more to go alone. */
+type CallCode = number;
+const PASS: CallCode = -1;
+const LONE = 4;
+
+/** What a sensible player calls with this hand. `slip` makes the judgement a little off. */
+function thumbCall(hand: Cards, place: number, round: Round, upBit: number, suits: readonly number[], stuck: boolean, onlyAlone: boolean, slip = 0): CallCode {
+  const enough = ENOUGH[round === 1 ? place : place + 4] - slip;
   let best: CallCode = PASS;
-  let most = stuck ? -99 : 0;
+  let most = stuck ? -99 : enough;
   for (const suit of suits) {
-    let mine = ranked(hand, suit);
-    if (round === 1 && place === 3) {
-      mine |= 1 << (up + 17);
-      mine &= ~(1 << buryBit(mine));
-    }
+    const up = round === 1 ? rankedBit(DECK[upBit], suit) : 0;
+    const mine = round === 1 && place === 3 ? pickUp(ranked(hand, suit), up) : ranked(hand, suit);
     const together = worthOf(mine, false, place, round, up);
     const alone = worthOf(mine, true, place, round, up);
-    const goAlone = alone > together + ALONE_MARGIN;
-    const keen = (onlyAlone ? alone : together) - ENOUGH[round === 1 ? place : place + 4] + slip;
-    if (keen > most) {
-      most = keen;
-      best = suit + (goAlone || onlyAlone ? ALONE : 0);
-    }
+    const worth = onlyAlone ? alone : together;
+    if (worth <= most) continue;
+    most = worth;
+    best = suit + (onlyAlone || alone > together + ALONE_MARGIN ? LONE : 0);
   }
   return best;
 }
@@ -257,20 +254,15 @@ interface Glance {
   hand: Cards;
   /** Cards that nobody else can still have, as far as this seat knows. */
   gone: Cards;
-  trick: Trickle;
+  trick: OpenTrick;
   maker: number;
-  alone: boolean;
   /** Suits that have been led before. The second time round, somebody may well trump. */
   led: Cards;
-  /** Tricks still to be decided, with this one. */
-  left: number;
 }
-
-const NOTHING: Trickle = { suit: 0, best: -1, bestSeat: 0, waiting: 0, cards: 0 };
 
 /** The bit of the card a sensible player plays. */
 function thumbPlay(g: Glance): number {
-  const legal = g.hand & g.trick.suit || g.hand;
+  const legal = (g.hand & g.trick.suit) || g.hand;
   if (!(legal & (legal - 1))) return topBit(legal);
   return g.trick.suit ? thumbFollow(g, legal) : thumbLead(g);
 }
@@ -282,36 +274,34 @@ function thumbLead(g: Glance): number {
   const trumps = g.hand & TRUMP;
   const plain = g.hand & ~TRUMP;
   if (!plain) return topBit(trumps);
-  const abroad = count(TRUMP & ~g.gone);
+  const abroad = TRUMP & ~g.gone;
   const making = ((g.seat ^ g.maker) & 1) === 0;
-  if (trumps && abroad) {
+  if (trumps && abroad && making) {
     const top = topBit(trumps);
     // The makers want trump gone: the maker has the most, and a partner's lead helps to find the rest.
-    if (g.seat === g.maker && (isBoss(top, g.gone) || count(trumps) >= 3)) return top;
-    if (making && g.seat !== g.maker && !(g.led & TRUMP)) return top;
+    if (g.seat === g.maker ? isBoss(top, g.gone) || count(trumps) >= 3 : !(g.led & TRUMP)) return top;
   }
   // A card that can't be beaten, from the suit the others are likeliest to have.
   let best = -1;
-  let most = -1;
+  let most = -99;
   for (let rest = plain; rest; rest &= rest - 1) {
     const bit = topBit(rest & -rest);
     if (!isBoss(bit, g.gone)) continue;
-    const abroadHere = count(SAME_SUIT[bit] & ~g.gone) - (g.led & SAME_SUIT[bit] ? 3 : 0);
-    if (abroadHere > most) {
-      most = abroadHere;
+    const others = count(SAME_SUIT[bit] & ~g.gone) - (g.led & SAME_SUIT[bit] ? 3 : 0);
+    if (others > most) {
+      most = others;
       best = bit;
     }
   }
   if (best >= 0) return best;
-  if (trumps && !abroad) return topBit(trumps);
-  if (trumps && making && isBoss(topBit(trumps), g.gone)) return topBit(trumps);
-  // Nothing sure. The highest card of the shortest suit might hold, and leaves room to trump later.
-  let value = -99;
+  if (trumps && (!abroad || (making && isBoss(topBit(trumps), g.gone)))) return topBit(trumps);
+  // Nothing sure. A high card from a short suit might hold, and leaves room to trump later.
+  most = -99;
   for (let rest = plain; rest; rest &= rest - 1) {
     const bit = topBit(rest & -rest);
-    const here = heightOf(bit) - 1.5 * count(plain & SAME_SUIT[bit]) - (g.led & SAME_SUIT[bit] ? 1 : 0);
-    if (here > value) {
-      value = here;
+    const value = heightOf(bit) - 1.5 * count(plain & SAME_SUIT[bit]) - (g.led & SAME_SUIT[bit] ? 1 : 0);
+    if (value > most) {
+      most = value;
       best = bit;
     }
   }
@@ -323,34 +313,27 @@ function thumbFollow(g: Glance, legal: Cards): number {
   const winners = legal & (suit | TRUMP) & -(2 << best);
   if (!winners) return cheapest(g, legal);
   const cheap = topBit(winners & -winners);
-  const partners = ((bestSeat ^ g.seat) & 1) === 0;
-  if (waiting === 0) return partners ? cheapest(g, legal) : cheap;
+  const top = topBit(winners);
   const following = (legal & suit) !== 0;
-  if (partners) {
-    // A partner who looks like holding on to it doesn't need help.
-    if (isBoss(best, g.gone) || (best < 17 && heightOf(best) === 5)) return cheapest(g, legal);
-    if (best >= 17) return cheapest(g, legal);
-    if (following) return heightOf(topBit(winners)) > heightOf(best) + 1 ? topBit(winners) : cheapest(g, legal);
-    return g.left === 1 || heightOf(best) < 4 ? cheap : cheapest(g, legal);
+  if (((bestSeat ^ g.seat) & 1) === 0) {
+    // A partner who looks like holding on to the trick doesn't need help.
+    if (waiting === 0 || best >= 17 || heightOf(best) === 5 || isBoss(best, g.gone)) return cheapest(g, legal);
+    if (following) return heightOf(top) > heightOf(best) + 1 ? top : cheapest(g, legal);
+    return heightOf(best) < 4 ? cheap : cheapest(g, legal);
   }
-  if (following) return suit === TRUMP && !isBoss(topBit(winners), g.gone) ? cheap : topBit(winners);
-  return cheap;
+  // With others still to play, only a high card of the suit is likely to stand up. A trump usually does.
+  return waiting > 0 && following && (suit !== TRUMP || isBoss(top, g.gone)) ? top : cheap;
 }
 
 /** The card a hand misses least. */
 function cheapest(g: Glance, legal: Cards): number {
   let worst = -1;
   let least = 99;
-  const trumps = (g.hand & TRUMP) !== 0;
   for (let rest = legal; rest; rest &= rest - 1) {
     const bit = topBit(rest & -rest);
-    let value = heightOf(bit);
-    if (bit >= 17) value += 20;
-    else {
-      if (isBoss(bit, g.gone)) value += 6;
-      // The last card of a suit is worth losing: next time it can be trumped.
-      if (trumps && count(g.hand & SAME_SUIT[bit]) === 1) value -= 2;
-    }
+    let value = heightOf(bit) + (bit >= 17 ? 20 : isBoss(bit, g.gone) ? 6 : 0);
+    // The last card of a suit is worth losing: next time it can be trumped.
+    if (bit < 17 && g.hand & TRUMP && count(g.hand & SAME_SUIT[bit]) === 1) value -= 2;
     if (value < least) {
       least = value;
       worst = bit;
@@ -359,38 +342,28 @@ function cheapest(g: Glance, legal: Cards): number {
   return worst;
 }
 
-/** The trick on the table, for the seat that plays next. */
-function trickOf(view: TableView, trump: number): Trickle {
-  const [first] = view.trick;
-  if (!first) return { ...NOTHING, waiting: 3 - view.out.length };
-  const suit = SAME_SUIT[rankedBit(first.card, trump)];
-  let best = -1;
-  let bestSeat = 0;
-  let cards = 0;
-  for (const { seat, card } of view.trick) {
-    const bit = rankedBit(card, trump);
-    cards |= 1 << bit;
-    if (bit > best && (1 << bit) & (suit | TRUMP)) {
-      best = bit;
-      bestSeat = seat;
-    }
+/** Puts a card on an open trick. */
+function add(trick: OpenTrick, seat: number, bit: number): void {
+  if (beats(bit, trick)) {
+    trick.best = bit;
+    trick.bestSeat = seat;
   }
-  return { suit, best, bestSeat, cards, waiting: 3 - view.out.length - view.trick.length };
+  trick.suit ||= SAME_SUIT[bit];
+  trick.cards |= 1 << bit;
 }
 
+/** What this seat sees when it has to play a card. Somebody forgetful only knows what is in front of them. */
 function glance(known: Known, forgetful: boolean): Glance {
   const { view, trump, me } = known;
-  // Everything this seat has seen that nobody can play any more. Somebody forgetful only sees what is in front of them.
-  const gone = forgetful ? known.hand | setOf(view.trick.map((p) => p.card)) : ALL & ~known.loose;
+  const trick: OpenTrick = { suit: 0, best: -1, bestSeat: me, cards: 0, waiting: 3 - view.out.length - view.trick.length };
+  for (const { seat, card } of view.trick) add(trick, seat, rankedBit(card, trump));
   return {
     seat: me,
     hand: ranked(known.hand, trump),
-    gone: ranked(gone, trump),
-    trick: trickOf(view, trump),
+    gone: forgetful ? ranked(known.hand, trump) | trick.cards : ranked(ALL & ~known.loose, trump),
+    trick,
     maker: view.maker!,
-    alone: view.alone,
     led: view.tricks.reduce((set, t) => set | SAME_SUIT[rankedBit(t.plays[0].card, trump)], 0),
-    left: 5 - view.tricks.length,
   };
 }
 
@@ -398,56 +371,55 @@ function glance(known: Known, forgetful: boolean): Glance {
 /* Easy and normal                                                     */
 /* ------------------------------------------------------------------ */
 
+/** How far off an easy player's judgement of its hand can be, in points, and how often it plays just any card. */
+const EASY = { slip: 0.6, anyCard: 0.2 };
+
 function byThumb(known: Known, rng: Rng, easy: boolean): Move {
-  const { view, hand, trump, me } = known;
+  const { view, hand, trump, me, up, upSuit } = known;
   const can = view.me!.can!;
-  // How far off an easy player's judgement of its hand is, in points.
-  const slip = easy ? (rng() - 0.5) * 1.2 : 0;
   if (can.play) {
-    const g = glance(known, easy);
-    const bit = thumbPlay(g);
-    const card = cardAt(bit, trump);
-    if (easy && can.play.length > 1 && rng() < 0.2) {
-      const other = pickOne(can.play, rng);
-      // Slips are fine, but not trumping a partner who had the trick already.
-      if (!spoils(view, other)) return { t: "play", card: other };
-    }
-    return { t: "play", card: can.play.includes(card) ? card : can.play[0] };
+    // Slips are only human, but nobody trumps a partner who had the trick already.
+    const slips = easy && rng() < EASY.anyCard ? can.play.filter((c) => !spoils(view, c)) : [];
+    return { t: "play", card: slips.length ? pickOne(slips, rng) : cardAt(thumbPlay(glance(known, easy)), trump) };
   }
   if (can.discard) return { t: "discard", card: cardAt(buryBit(ranked(hand, trump)), trump) };
-  if (can.defend) return { t: "defend", alone: !easy && holdsLoner(ranked(hand, trump)) };
-  if (can.farmer) return { t: "farmer" };
+  if (can.defend) return { t: "defend", alone: !easy && stopsLoner(ranked(hand, trump)) };
   const place = placeOf(me, known.dealer);
+  const slip = easy ? (rng() * 2 - 1) * EASY.slip : 0;
   if (can.name) {
-    const call = thumbCall(hand, place, 2, known.up, can.name.map((s) => SUITS.indexOf(s)), !can.pass, false, slip);
-    return call === PASS ? { t: "pass" } : { t: "name", suit: SUITS[call & 3], alone: call >= ALONE };
+    const call = thumbCall(hand, place, 2, up, can.name.map((s) => SUITS.indexOf(s)), !can.pass, false, slip);
+    return call === PASS ? { t: "pass" } : { t: "name", suit: SUITS[call & 3], alone: call >= LONE };
   }
-  const call = can.order ? thumbCall(hand, place, 1, known.up, [known.upSuit], false, can.order.mustBeAlone, slip) : PASS;
-  return call === PASS ? { t: "pass" } : { t: "order", alone: call >= ALONE };
+  const call = can.order ? thumbCall(hand, place, 1, up, [upSuit], false, can.order.mustBeAlone, slip) : PASS;
+  if (call !== PASS) return { t: "order", alone: call >= LONE };
+  return can.farmer ? { t: "farmer" } : { t: "pass" };
 }
 
-/** Whether a hand can expect three tricks against a loner without any help: both bowers and more besides. */
-const holdsLoner = (hand: Cards): boolean => count(hand & TRUMP) >= 3 && (hand >> 22 & 3) === 3;
+/** Whether a hand can expect three tricks against a loner without any help: both bowers and another trump. */
+const stopsLoner = (hand: Cards): boolean => hand >> 22 === 3 && count(hand & TRUMP) >= 3;
 
 /** Whether this card would take a trick away from a partner who is winning it. */
 function spoils(view: TableView, card: Card): boolean {
   if (!view.trick.length) return false;
-  const led = suitIn(view.trick[0].card, view.trump);
-  const best = view.trick.reduce((a, b) => (power(b.card, view.trump, led) > power(a.card, view.trump, led) ? b : a));
-  return best.seat === partnerOf(view.me!.seat) && power(card, view.trump, led) > power(best.card, view.trump, led);
+  const best = winning(view);
+  return best.seat === partnerOf(view.me!.seat) && strengthIn(view, card) > strengthIn(view, best.card);
 }
 
+/** How a card does in the trick on the table. */
+const strengthIn = (view: TableView, card: Card): number => power(card, view.trump, suitIn(view.trick[0].card, view.trump));
+const winning = (view: TableView) => view.trick.reduce((a, b) => (strengthIn(view, b.card) > strengthIn(view, a.card) ? b : a));
+
 /* ------------------------------------------------------------------ */
-/* How good a score is                                                 */
+/* What a score is worth                                               */
 /* ------------------------------------------------------------------ */
 
-/** How often a hand gives the dealer's team, or the other one, this many points. Counted in scripts/euchre-arena.ts. */
+/** How often a hand gives the dealer's team, or the other one, this many points. Counted by scripts/euchre-arena.ts. */
 const PER_HAND: readonly { dealers: boolean; points: number; often: number }[] = [
-  { dealers: true, points: 1, often: 0.33 },
+  { dealers: true, points: 1, often: 0.45 },
   { dealers: true, points: 2, often: 0.19 },
-  { dealers: true, points: 4, often: 0.02 },
-  { dealers: false, points: 1, often: 0.27 },
-  { dealers: false, points: 2, often: 0.175 },
+  { dealers: true, points: 4, often: 0.03 },
+  { dealers: false, points: 1, often: 0.18 },
+  { dealers: false, points: 2, often: 0.135 },
   { dealers: false, points: 4, often: 0.015 },
 ];
 
@@ -477,18 +449,20 @@ function chance(us: number, them: number, target: number, weDeal: boolean): numb
   return table[(us * target + them) * 2 + (weDeal ? 1 : 0)];
 }
 
-/** What each ending is worth to this seat's team: [set, made, all five]. */
-function prizes(known: Known, maker: number, alone: boolean, loneDefender: boolean): number[] {
-  return (known.prizes[(maker & 1) + (alone ? 2 : 0) + (loneDefender ? 4 : 0)] ??= prizes2(known, maker, alone, loneDefender));
+/** What each ending is worth to this seat's team, as a chance to win the game: euchred, made, all five. */
+function prizes(known: Known, maker: number, alone: boolean, loneDefender = false): number[] {
+  return (known.prizes[(maker & 1) + (alone ? 2 : 0) + (loneDefender ? 4 : 0)] ??= [
+    chanceAfter(known, maker ^ 1, loneDefender ? 4 : 2),
+    chanceAfter(known, maker, 1),
+    chanceAfter(known, maker, alone ? 4 : 2),
+  ]);
 }
-function prizes2(known: Known, maker: number, alone: boolean, loneDefender: boolean): number[] {
-  const { score, rules, dealer } = known.view;
-  const team = teamOf(known.me);
-  const ours = teamOf(maker as Seat) === team;
-  const weDeal = teamOf(leftOf(dealer)) === team;
-  const [us, them] = [score[team], score[1 - team]];
-  const worth = (makers: number, others: number) => chance(us + (ours ? makers : others), them + (ours ? others : makers), rules.target, weDeal);
-  return [worth(0, loneDefender ? 4 : 2), worth(1, 0), worth(alone ? 4 : 2, 0)];
+
+/** Once this hand is over and `seat`'s team has got some points for it. */
+function chanceAfter({ view, me, dealer }: Known, seat: number, points: number): number {
+  const team = teamOf(me);
+  const ours = ((seat ^ me) & 1) === 0;
+  return chance(view.score[team] + (ours ? points : 0), view.score[1 - team] + (ours ? 0 : points), view.rules.target, teamOf(leftOf(dealer)) === team);
 }
 
 /* ------------------------------------------------------------------ */
@@ -497,32 +471,36 @@ function prizes2(known: Known, maker: number, alone: boolean, loneDefender: bool
 
 /** How hard to think. */
 interface Effort {
-  /** Deals to make up, and how many of those to keep. The likelier ones are kept more often. */
+  /** Deals to make up, and how many of those to look into. The likelier ones are taken more often. */
   tries: number;
   keep: number;
-  /** Stop after this much work in the solver, whatever else. */
+  /** Stop after this much work in the solver, whatever else. There is no clock to look at in here. */
   limit: number;
+  /** How much better than the rule of thumb another card has to look. Less than that is luck, and would only look odd. */
+  edge: number;
 }
 
-const SHARP: Effort = { tries: 2400, keep: 300, limit: 400_000 };
+const SHARP: Effort = { tries: 2400, keep: 300, limit: 300_000, edge: 0.003 };
 
-/** Made-up deals: six numbers each, the four hands, the kitty and the buried card, in the plain layout. */
+/** Made-up deals: six sets each, for the four hands, the kitty and the buried card. */
 interface Deals {
   sets: Int32Array;
-  /** Which of them to use. A likely one may be there twice. */
+  /** Where the ones to look into start. A likely one may be there twice. */
   use: Int32Array;
 }
 
 function makeDeals(known: Known, rng: Rng, effort: Effort): Deals | null {
   const { room, may, me, hand } = known;
+  const { tries, keep } = effort;
+  // Counted from this seat, so that the same hand is played the same way in every chair.
+  const places = [(me + 1) & 3, (me + 2) & 3, (me + 3) & 3, KITTY, BURIED];
+  const cards: { set: Cards; places: number[] }[] = [];
+  for (let rest = known.loose; rest; rest &= rest - 1) {
+    const set = rest & -rest;
+    cards.push({ set, places: places.filter((p) => room[p] > 0 && may[p] & set) });
+  }
   // The cards with the fewest places to go are dealt first, so that a deal rarely gets stuck.
-  const cards = [...bitsOf(known.loose)]
-    .map((bit) => ({ bit, places: PLACES.filter((p) => room[p] > 0 && may[p] & (1 << bit)) }))
-    .sort((a, b) => a.places.length - b.places.length);
-  const bits = Int32Array.from(cards, (c) => 1 << c.bit);
-  const from = Int32Array.from(cards, (_, i) => cards.slice(0, i).reduce((n, c) => n + c.places.length, 0));
-  const places = Int32Array.from(cards.flatMap((c) => c.places));
-  const { tries, keep } = { ...effort, ...T() };
+  cards.sort((a, b) => a.places.length - b.places.length);
   const sets = new Int32Array(tries * 6);
   const weights = new Float64Array(tries);
   const space = new Int32Array(6);
@@ -531,369 +509,465 @@ function makeDeals(known: Known, rng: Rng, effort: Effort): Deals | null {
     const at = i * 6;
     for (let p = 0; p < 6; p++) space[p] = room[p];
     let weight = 1;
-    for (let c = 0; c < bits.length && weight; c++) {
-      const end = c + 1 < bits.length ? from[c + 1] : places.length;
+    for (let c = 0; c < cards.length && weight > 0; c++) {
+      const open = cards[c].places;
       let free = 0;
-      for (let k = from[c]; k < end; k++) free += space[places[k]];
-      // Every free slot is as likely as the next. A card with few choices would come up too often without this.
+      for (let k = 0; k < open.length; k++) free += space[open[k]];
+      // Every free slot is as likely as the next. A card with few of them would come up too often without this.
       weight *= free;
       if (!free) break;
-      let k = from[c];
-      for (let slot = Math.floor(rng() * free) - space[places[k]]; slot >= 0; ) slot -= space[places[++k]];
-      space[places[k]]--;
-      sets[at + places[k]] |= bits[c];
+      let k = 0;
+      for (let slot = Math.floor(rng() * free) - space[open[0]]; slot >= 0; ) slot -= space[open[++k]];
+      space[open[k]]--;
+      sets[at + open[k]] |= cards[c].set;
     }
     if (!weight) continue;
     sets[at + me] = hand;
-    if (!T().flat) weight *= likelihood(known, sets, at);
+    weight *= likelihood(known, sets, at);
     weights[i] = weight;
     total += weight;
   }
   if (!(total > 0)) return null;
   // Walk along the weights with even steps.
   const use = new Int32Array(keep);
-  let sum = 0;
-  let i = -1;
   const start = rng();
+  let i = 0;
+  let sum = weights[0];
   for (let k = 0; k < keep; k++) {
-    const goal = ((k + start) / keep) * total;
-    while (sum <= goal && i < tries - 1) sum += weights[++i];
-    use[k] = i;
+    while (sum <= ((k + start) / keep) * total && i < tries - 1) sum += weights[++i];
+    use[k] = i * 6;
   }
   return { sets, use };
 }
 
-function* bitsOf(set: Cards): Generator<number> {
-  for (let rest = set; rest; rest &= rest - 1) yield topBit(rest & -rest);
-}
-
-/** Turns keenness into how often people really call: always is rare, and so is never. */
-const often = (keen: number): number => 0.03 + 0.94 / (1 + Math.exp(-(T().steep ?? 5) * keen));
+/** How often people call a hand that is this much better than it has to be. Never quite always, and never quite never. */
+const often = (margin: number): number => 0.03 + 0.94 / (1 + Math.exp(-5 * margin));
 
 /** How well a made-up deal fits what the others have called and buried. */
 function likelihood(known: Known, sets: Int32Array, at: number): number {
-  const { view, me, dealer, played, up, upSuit } = known;
+  const { view, me, dealer, played, up, upSuit, trump } = known;
+  const { rules } = view;
   let like = 1;
-  const strength = rankedBit(DECK[up], upSuit) - 17;
-  const pickedUp = view.upState === "taken";
   for (const call of view.calls) {
     if (call.seat === me) continue;
     const place = placeOf(call.seat, dealer);
     let hand = sets[at + call.seat] | played[call.seat];
-    if (call.seat === dealer && pickedUp) hand = (hand | sets[at + BURIED]) & ~(1 << up);
+    if (call.seat === dealer && view.upState === "taken") hand = (hand | sets[at + BURIED]) & ~(1 << up);
     if (call.round === 1) {
-      let mine = ranked(hand, upSuit);
-      if (place === 3) {
-        mine |= 1 << (strength + 17);
-        mine &= ~(1 << buryBit(mine));
-      }
-      const calls = often(worthOf(mine, false, place, 1, strength) - ENOUGH[place]);
+      const turned = rankedBit(DECK[up], upSuit);
+      const mine = place === 3 ? pickUp(ranked(hand, upSuit), turned) : ranked(hand, upSuit);
+      const onlyAlone = rules.partnerAlone && place === 1;
+      const worth = worthOf(mine, onlyAlone, place, 1, turned);
+      const calls = often(worth - ENOUGH[place]);
       like *= call.say === "pass" ? 1 - calls : calls;
-      if (call.alone) like *= often(worthOf(mine, true, place, 1, strength) - worthOf(mine, false, place, 1, strength) - ALONE_MARGIN);
+      if (call.alone && !onlyAlone) like *= often(worthOf(mine, true, place, 1, turned) - worth - ALONE_MARGIN);
       continue;
     }
     let most = -99;
     let named = -99;
-    for (let suit = 0; suit < 4; suit++) {
-      if (suit === upSuit) continue;
-      const keen = keenness(hand, suit, place, 2, 0);
-      if (keen > most) most = keen;
-      if (call.suit === SUITS[suit]) named = keen;
+    for (const suit of SECOND_SUITS[upSuit]) {
+      const worth = worthOf(ranked(hand, suit), false, place, 2, 0);
+      if (worth > most) most = worth;
+      if (suit === trump) named = worth;
     }
-    if (call.say === "pass") like *= 1 - often(most);
+    if (call.say === "pass") like *= 1 - often(most - ENOUGH[place + 4]);
     else {
-      const stuck = place === 3 && view.rules.stick;
-      like *= (stuck ? 1 : often(named)) * (named >= most ? 1 : often(named - most));
-      if (call.alone) like *= often(worthOf(ranked(hand, SUITS.indexOf(call.suit!)), true, place, 2, 0) - named - ENOUGH[place + 4] - ALONE_MARGIN);
+      if (place !== 3 || !rules.stick) like *= often(named - ENOUGH[place + 4]);
+      if (named < most) like *= often(named - most);
+      if (call.alone) like *= often(worthOf(ranked(hand, trump), true, place, 2, 0) - named - ALONE_MARGIN);
     }
   }
   if (known.room[BURIED]) {
-    const buried = sets[at + BURIED];
-    const six = ranked(sets[at + dealer] | played[dealer] | buried, known.trump);
-    const bit = topBit(ranked(buried, known.trump));
-    if (bit !== buryBit(six)) like *= bit >= 17 ? 0.01 : heightOf(bit) === 5 ? 0.05 : 0.25;
-  }
-  const odd = T().odd ?? 0;
-  if (odd && known.trump >= 0) {
-    known.moments ??= momentsOf(known);
-    for (const m of known.moments) {
-      const g = m.glance;
-      g.hand = ranked(sets[at + g.seat], known.trump) | m.since;
-      g.gone = m.gone | g.hand;
-      const bit = thumbPlay(g);
-      if (bit !== m.bit) like *= SAME_SUIT[bit] & (1 << m.bit) && Math.abs(bit - m.bit) === 1 ? (1 + odd) / 2 : odd;
-    }
+    const buried = ranked(sets[at + BURIED], trump);
+    const bit = topBit(buried);
+    if (bit !== buryBit(buried | ranked(sets[at + dealer] | played[dealer], trump))) like *= bit >= 17 ? 0.01 : heightOf(bit) === 5 ? 0.05 : 0.25;
   }
   return like;
 }
 
-interface Moment { glance: Glance; since: Cards; gone: Cards; bit: number }
-function momentsOf(known: Known): Moment[] {
-  const { view, trump, me } = known;
-  const out: Moment[] = [];
-  const since = [0, 0, 0, 0];
-  const tricks = [...view.tricks.map((t) => t.plays), view.trick];
-  let gone = 0;
-  if (view.upState === "down" || view.upState === "aside") gone |= 1 << rankedBit(DECK[known.up], trump);
-  let led = 0;
-  tricks.forEach((plays, n) => {
-    let suit = 0, best = -1, bestSeat = 0, cards = 0;
-    plays.forEach(({ seat, card }, i) => {
-      const bit = rankedBit(card, trump);
-      if (seat !== me) out.push({ bit, since: 0, gone, glance: { seat, hand: 0, gone: 0, trick: { suit, best, bestSeat, cards, waiting: 3 - view.out.length - i }, maker: view.maker!, alone: view.alone, led, left: 5 - n } });
-      if (!i) suit = SAME_SUIT[bit];
-      if (bit > best && (1 << bit) & (suit | TRUMP)) { best = bit; bestSeat = seat; }
-      cards |= 1 << bit;
-      gone |= 1 << bit;
-    });
-    led |= suit;
-  });
-  for (const m of out.slice().reverse()) m.since = since[m.glance.seat] |= 1 << m.bit;
-  return out;
-}
-
-const G: Glance = { seat: 0, hand: 0, gone: 0, trick: { ...NOTHING }, maker: 0, alone: false, led: 0, left: 5 };
-const H = [0, 0, 0, 0];
-/** Plays the rest of the hand by rule of thumb. */
-function rollout(known: Known, seat: number, first: number, trick: Trickle, gone: Cards, led: Cards, out: number, maker: number, alone: boolean, took: number, lost: number): Ending {
-  const t = G.trick;
-  t.suit = trick.suit; t.best = trick.best; t.bestSeat = trick.bestSeat; t.waiting = trick.waiting; t.cards = trick.cards;
-  G.maker = maker; G.alone = alone; G.led = led;
-  const players = 4 - (out ? count(out) : 0);
-  for (;;) {
-    let bit = first;
-    first = -1;
-    if (bit < 0) {
-      G.seat = seat; G.hand = H[seat]; G.gone = gone | H[seat]; G.left = 5 - took - lost;
-      bit = thumbPlay(G);
-    }
-    H[seat] &= ~(1 << bit);
-    gone |= 1 << bit;
-    if (!t.suit) { t.suit = SAME_SUIT[bit]; t.best = bit; t.bestSeat = seat; }
-    else if (bit > t.best && (1 << bit) & (t.suit | TRUMP)) { t.best = bit; t.bestSeat = seat; }
-    if (t.waiting-- > 0) {
-      do seat = (seat + 1) & 3; while (out & (1 << seat));
-      continue;
-    }
-    if (((t.bestSeat ^ maker) & 1) === 0) took++; else lost++;
-    if (lost >= 3) return SET;
-    if (took + lost === 5) return took === 5 ? ALL_FIVE : MADE;
-    if (lost && took >= 3) return MADE;
-    seat = t.bestSeat;
-    G.led |= t.suit;
-    t.suit = 0; t.best = -1; t.waiting = players - 1;
-  }
-}
+/** For each turned suit, the three that can be named in round two. */
+const SECOND_SUITS: readonly (readonly number[])[] = [0, 1, 2, 3].map((up) => [0, 1, 2, 3].filter((s) => s !== up));
 
 /* ------------------------------------------------------------------ */
 /* Sharp: weighing up the moves                                        */
 /* ------------------------------------------------------------------ */
 
-/** A move, and what it is worth in one made-up deal: the chance to win the game after it. */
+/** A move, and what it is worth in a made-up deal: the chance to win the game after it. */
 interface Option {
   move: Move;
-  value: (sets: Int32Array, at: number) => number;
+  worth: (sets: Int32Array, at: number) => number;
 }
 
-/** The best move over many made-up deals. Null if it couldn't imagine any. */
+/** After this many deals, moves that are this far behind are dropped. They won't catch up. */
+const DROP = { after: 40, behind: 0.06 };
+
+/** The best move over many made-up deals. Null if it couldn't make up any. */
 function imagine(known: Known, rng: Rng, effort: Effort): Move | null {
   const weighed = weigh(known, rng, effort);
-  return weighed && weighed.reduce((a, b) => (b.worth > a.worth + 1e-9 ? b : a)).move;
+  if (!weighed) return null;
+  const [first] = weighed;
+  const best = weighed.reduce((a, b) => (b.worth > a.worth ? b : a));
+  return known.trump >= 0 && best.worth < first.worth + effort.edge ? first.move : best.move;
 }
 
-/** Every option with what it is worth on average. One that fell far behind is left at -1. */
+/** Every option with what it is worth on average, or -1 if it was dropped. */
 function weigh(known: Known, rng: Rng, effort: Effort): { move: Move; worth: number }[] | null {
   const options = optionsFor(known);
   if (options.length === 1) return [{ move: options[0].move, worth: 0 }];
-  const deals = makeDeals(known, rng, effort);
+  // Thousands of dice are needed, and the real ones are slow: they come from the machine's source of secrets.
+  const deals = makeDeals(known, seededRng(Math.floor(rng() * 2 ** 32)), effort);
   if (!deals) return null;
   const sums = options.map(() => 0);
-  const out = options.map(() => false);
+  const dropped = options.map(() => false);
   let work = 0;
   let n = 0;
   spent();
   while (n < deals.use.length && work < effort.limit) {
-    for (let o = 0; o < options.length; o++) if (!out[o]) sums[o] += options[o].value(deals.sets, deals.use[n] * 6);
+    for (let o = 0; o < options.length; o++) if (!dropped[o]) sums[o] += options[o].worth(deals.sets, deals.use[n]);
     n++;
     work += spent();
-    if (n === (T().after ?? 40)) {
-      const top = Math.max(...sums);
-      for (let o = 0; o < options.length; o++) out[o] = sums[o] < top - (T().gap ?? 0.06) * n;
-      if (out.filter((x) => !x).length === 1) break;
-    }
+    if (n !== DROP.after) continue;
+    const most = Math.max(...sums);
+    for (let o = 0; o < options.length; o++) dropped[o] = sums[o] < most - DROP.behind * n;
+    if (dropped.filter((d) => !d).length === 1) break;
   }
-  return options.map(({ move }, o) => ({ move, worth: out[o] ? -1 : sums[o] / n }));
+  return options.map(({ move }, o) => ({ move, worth: dropped[o] ? -1 : sums[o] / n }));
 }
 
+/** Everything this seat may do. With cards, the rule of thumb comes first. */
 function optionsFor(known: Known): Option[] {
-  const { view, me, trump, dealer } = known;
+  const { view, me, trump, out } = known;
   const can = view.me!.can!;
+  const handsIn = (sets: Int32Array, at: number) => [ranked(sets[at], trump), ranked(sets[at + 1], trump), ranked(sets[at + 2], trump), ranked(sets[at + 3], trump)];
   if (can.play) return playOptions(known, can.play);
   if (can.discard) {
-    const prize = prizes(known, view.maker!, view.alone, false);
-    const leader = firstToLead(dealer, known.out);
-    return usefulDiscards(known).map((bit) => ({
+    const six = ranked(known.hand, trump);
+    const first = buryBit(six);
+    // Trump is never worth burying while there is something else.
+    const bits = can.discard.map((c) => rankedBit(c, trump)).filter((bit) => bit !== first && bit < 17);
+    return [first, ...bits].map((bit) => ({
       move: { t: "discard", card: cardAt(bit, trump) },
-      value: (sets, at) => {
-        const hands = [0, 1, 2, 3].map((s) => ranked(sets[at + s], trump));
-        hands[dealer] &= ~(1 << bit);
-        lay(hands[0], hands[1], hands[2], hands[3], known.out, view.maker! & 1);
-        return prize[ending(leader, 0, 0)];
+      worth: (sets, at) => {
+        const hands = handsIn(sets, at);
+        hands[me] &= ~(1 << bit);
+        return fromTheTop(known, hands, view.maker!, view.alone, out);
       },
     }));
   }
   if (can.defend) {
-    return [false, true].map((alone) => {
-      const out = known.out | (alone ? 1 << partnerOf(me) : 0);
-      const prize = prizes(known, view.maker!, true, alone);
-      return {
-        move: { t: "defend", alone },
-        value: (sets, at) => {
-          lay(ranked(sets[at], trump), ranked(sets[at + 1], trump), ranked(sets[at + 2], trump), ranked(sets[at + 3], trump), out, view.maker! & 1);
-          return prize[ending(firstToLead(dealer, out), 0, 0)];
-        },
-      };
-    });
+    return [false, true].map((alone) => ({
+      move: { t: "defend", alone },
+      worth: (sets, at) => fromTheTop(known, handsIn(sets, at), view.maker!, true, out | (alone ? 1 << partnerOf(me) : 0), alone),
+    }));
   }
   return callOptions(known);
 }
 
-function firstToLead(dealer: number, out: number): number {
-  let seat = (dealer + 1) & 3;
-  while (out & (1 << seat)) seat = (seat + 1) & 3;
-  return seat;
-}
-
-/** Trump is never worth burying while there is something else. */
-function usefulDiscards(known: Known): number[] {
-  const six = ranked(known.hand, known.trump);
-  const from = six & ~TRUMP || six & -six;
-  const first = buryBit(six);
-  return [first, ...[...bitsOf(from)].filter((bit) => bit !== first)];
-}
-
 function playOptions(known: Known, cards: readonly Card[]): Option[] {
   const { view, me, trump, out } = known;
-  const trick = trickOf(view, trump);
-  const makers = view.maker! & 1;
-  const took = view.tookBy[makers];
-  const lost = view.tookBy[1 - makers];
+  const now = glance(known, false);
+  const making = view.maker! & 1;
+  const took = view.tookBy[making];
+  const lost = view.tookBy[1 - making];
   const prize = prizes(known, view.maker!, view.alone, view.loneDefender !== null);
-  const favourite = thumbPlay(glance(known, false));
-  const bits = cards.map((card) => rankedBit(card, trump)).sort((a, b) => Number(b === favourite) - Number(a === favourite));
+  // What everybody has seen. This seat knows more, but the others don't.
+  let gone = known.played.reduce((set, cards) => set | ranked(cards, trump), 0);
+  if (view.upState !== "taken") gone |= 1 << rankedBit(view.up!, trump);
+  const first = thumbPlay(now);
+  const bits = [first, ...cards.map((c) => rankedBit(c, trump)).filter((bit) => bit !== first)];
+  const hands = [0, 0, 0, 0];
   let laid = -1;
-  let base = 0;
-  let ledBefore = 0;
-  for (const p of [...view.tricks.flatMap((t) => t.plays), ...view.trick]) base |= 1 << rankedBit(p.card, trump);
-  if (view.upState !== "taken") base |= 1 << rankedBit(DECK[known.up], trump);
-  for (const t of view.tricks) ledBefore |= SAME_SUIT[rankedBit(t.plays[0].card, trump)];
   return bits.map((bit) => ({
     move: { t: "play", card: cardAt(bit, trump) },
-    value: (sets, at) => {
-      // The same deal serves for every card, and so does what the solver learnt about it.
-      if (laid !== at) lay(ranked(sets[at], trump), ranked(sets[at + 1], trump), ranked(sets[at + 2], trump), ranked(sets[at + 3], trump), out, makers);
-      laid = at;
-      const mix = T().mix ?? 0;
-      let v = 0;
-      if (mix < 1) v += (1 - mix) * prize[endingAfter(me, bit, trick, took, lost)];
-      if (mix > 0) {
-        for (let q = 0; q < 4; q++) H[q] = ranked(sets[at + q], trump);
-        v += mix * prize[rollout(known, me, bit, trick, base, ledBefore, out, view.maker!, view.alone, took, lost)];
+    worth: (sets, at) => {
+      if (laid !== at) {
+        // The same deal serves for every card, and so does what the solver has learnt about it.
+        for (let seat = 0; seat < 4; seat++) hands[seat] = ranked(sets[at + seat], trump);
+        lay(hands[0], hands[1], hands[2], hands[3], out, making);
+        laid = at;
       }
-      return v;
+      const clever = endingAfter(me, bit, now.trick, took, lost);
+      const dull = playOut(hands, me, bit, now.trick, gone, now.led, view.maker!, out, took, lost);
+      return (prize[clever] + prize[dull]) / 2;
     },
   }));
 }
 
+/**
+ * Left to itself, a computer calls and goes alone on the smallest edge, far
+ * more often than anybody at a kitchen table. So calling has to beat passing by
+ * this much, and going alone has to beat playing together by the other, in
+ * chances to win the game. It costs next to nothing: those hands are toss-ups.
+ */
+const SHY = { call: 0.01, alone: 0.02 };
+
 /** Calling: every suit that can be made trump, together or alone, against passing. */
 function callOptions(known: Known): Option[] {
-  const { view, me, up, upSuit, dealer } = known;
+  const { view, me, upSuit, dealer } = known;
   const can = view.me!.can!;
   const options: Option[] = [];
-  const place = placeOf(me, dealer);
-  if (can.pass) options.push({ move: { t: "pass" }, value: (sets, at) => callOn(known, sets, at, view.phase === "order" ? place + 1 : place + 5) });
-  const add = (move: Move, suit: number, alone: boolean) => {
-    options.push({ move, value: (sets, at) => settle(known, sets, at, me, suit, alone) });
+  const turn = placeOf(me, dealer) + (view.phase === "order" ? 0 : 4);
+  if (can.pass) options.push({ move: { t: "pass" }, worth: (sets, at) => callOn(known, sets, at, turn + 1) });
+  const call = (move: Move, suit: number, alone: boolean) => {
+    const less = alone ? SHY.call + SHY.alone : SHY.call;
+    options.push({ move, worth: (sets, at) => afterCall(known, sets, at, me, suit, alone) - less });
   };
-  if (can.order) {
-    if (!can.order.mustBeAlone) add({ t: "order", alone: false }, upSuit, false);
-    add({ t: "order", alone: true }, upSuit, true);
-  }
+  if (can.order && !can.order.mustBeAlone) call({ t: "order", alone: false }, upSuit, false);
+  if (can.order) call({ t: "order", alone: true }, upSuit, true);
   for (const suit of can.name ?? []) {
-    add({ t: "name", suit, alone: false }, SUITS.indexOf(suit), false);
-    add({ t: "name", suit, alone: true }, SUITS.indexOf(suit), true);
+    call({ t: "name", suit, alone: false }, SUITS.indexOf(suit), false);
+    call({ t: "name", suit, alone: true }, SUITS.indexOf(suit), true);
   }
   if (can.farmer) {
-    const out = setOf(can.farmer);
+    const low = setOf(can.farmer);
     options.push({
       move: { t: "farmer" },
-      value: (sets, at) => {
-        const [mine, kitty] = [sets[at + me], sets[at + KITTY]];
-        sets[at + me] = (mine & ~out) | kitty;
-        sets[at + KITTY] = out;
-        const value = callOn(known, sets, at, place);
-        sets[at + me] = mine;
-        sets[at + KITTY] = kitty;
-        return value;
+      worth: (sets, at) => {
+        const swapped = sets.slice(at, at + 6);
+        swapped[me] = (swapped[me] & ~low) | swapped[KITTY];
+        swapped[KITTY] = low;
+        return callOn(known, swapped, 0, turn);
       },
     });
   }
-  void up;
   return options;
 }
 
 /** Lets everyone from `turn` on call by rule of thumb. Turns 0 to 3 are round one, 4 to 7 round two. */
 function callOn(known: Known, sets: Int32Array, at: number, turn: number): number {
-  const { view, dealer, up, upSuit } = known;
+  const { view, dealer, up, upSuit, me } = known;
   const { rules } = view;
   for (let t = turn; t < 8; t++) {
     const place = t & 3;
     const seat = (dealer + 1 + place) & 3;
-    const stuck = t === 7 && rules.stick;
     const call =
       t < 4
         ? thumbCall(sets[at + seat], place, 1, up, [upSuit], false, rules.partnerAlone && place === 1)
-        : thumbCall(sets[at + seat], place, 2, up, SECOND_SUITS[upSuit], stuck, false);
-    if (call !== PASS) return settle(known, sets, at, seat, call & 3, call >= ALONE);
+        : thumbCall(sets[at + seat], place, 2, up, SECOND_SUITS[upSuit], t === 7 && rules.stick, false);
+    if (call !== PASS) return afterCall(known, sets, at, seat, call & 3, call >= LONE);
   }
-  const team = teamOf(known.me);
-  return chance(view.score[team], view.score[1 - team], rules.target, teamOf(leftOf(dealer)) === team);
+  return chanceAfter(known, me, 0);
 }
 
-/** For each turned suit, the three that are left. */
-const SECOND_SUITS = [0, 1, 2, 3].map((up) => [0, 1, 2, 3].filter((s) => s !== up));
-
 /** What a deal is worth once somebody has made trump. */
-function settle(known: Known, sets: Int32Array, at: number, maker: number, suit: number, alone: boolean): number {
-  const { dealer, up, upSuit, view } = known;
+function afterCall(known: Known, sets: Int32Array, at: number, maker: number, suit: number, alone: boolean): number {
+  const { dealer, up, upSuit } = known;
   const hands = [ranked(sets[at], suit), ranked(sets[at + 1], suit), ranked(sets[at + 2], suit), ranked(sets[at + 3], suit)];
-  const out = alone ? 1 << (maker ^ 2) : 0;
-  if (view.phase === "order" && suit === upSuit) {
-    hands[dealer] |= 1 << rankedBit(DECK[up], suit);
-    hands[dealer] &= ~(1 << buryBit(hands[dealer]));
+  // The turned suit can't be named later on, so this is somebody ordering it up.
+  if (suit === upSuit) hands[dealer] = pickUp(hands[dealer], rankedBit(DECK[up], suit));
+  return fromTheTop(known, hands, maker, alone, alone ? 1 << (maker ^ 2) : 0, false, suit);
+}
+
+/** What a deal is worth just before the first lead: half what the solver says, half what `playOut` does. Hands are ranked for trump. */
+function fromTheTop(known: Known, hands: number[], maker: number, alone: boolean, out: number, loneDefender = false, trump = known.trump): number {
+  let leader = (known.dealer + 1) & 3;
+  while (out & (1 << leader)) leader = (leader + 1) & 3;
+  const up = 1 << rankedBit(DECK[known.up], trump);
+  const gone = up & ~(hands[0] | hands[1] | hands[2] | hands[3]);
+  const prize = prizes(known, maker, alone, loneDefender);
+  lay(hands[0], hands[1], hands[2], hands[3], out, maker & 1);
+  const clever = ending(leader, 0, 0);
+  const dull = playOut(hands, leader, -1, { suit: 0, best: -1, bestSeat: leader, cards: 0, waiting: 3 - count(out) }, gone, 0, maker, out, 0, 0);
+  return (prize[clever] + prize[dull]) / 2;
+}
+
+/** Used over and over by `playOut`, which is called too often to make new ones. */
+const rest = [0, 0, 0, 0];
+const trick: OpenTrick = { suit: 0, best: -1, bestSeat: 0, cards: 0, waiting: 0 };
+const eye: Glance = { seat: 0, hand: 0, gone: 0, trick, maker: 0, led: 0 };
+
+/**
+ * How a deal ends if everybody plays by rule of thumb, looking at nothing but
+ * their own cards. `first` is the card `seat` starts with, or -1 to let it choose.
+ *
+ * The solver is too clever: in its world everybody sees all the cards. People
+ * are not that clever, and these players are a little dull. Half of each comes
+ * closest to what happens at a real table.
+ */
+function playOut(
+  hands: readonly Cards[],
+  seat: number,
+  first: number,
+  open: OpenTrick,
+  gone: Cards,
+  led: Cards,
+  maker: number,
+  out: number,
+  took: number,
+  lost: number,
+): Ending {
+  for (let s = 0; s < 4; s++) rest[s] = hands[s];
+  trick.suit = open.suit;
+  trick.best = open.best;
+  trick.bestSeat = open.bestSeat;
+  trick.cards = open.cards;
+  trick.waiting = open.waiting;
+  eye.maker = maker;
+  eye.led = led;
+  const others = 3 - count(out);
+  for (let bit = first; ; bit = -1) {
+    if (bit < 0) {
+      eye.seat = seat;
+      eye.hand = rest[seat];
+      eye.gone = gone | rest[seat];
+      bit = thumbPlay(eye);
+    }
+    rest[seat] &= ~(1 << bit);
+    gone |= 1 << bit;
+    add(trick, seat, bit);
+    if (trick.waiting-- > 0) {
+      do seat = (seat + 1) & 3;
+      while (out & (1 << seat));
+      continue;
+    }
+    if (((trick.bestSeat ^ maker) & 1) === 0) took++;
+    else lost++;
+    if (lost >= 3) return SET;
+    if (lost > 0 && took >= 3) return MADE;
+    if (took === 5) return ALL_FIVE;
+    seat = trick.bestSeat;
+    eye.led |= trick.suit;
+    trick.suit = 0;
+    trick.best = -1;
+    trick.cards = 0;
+    trick.waiting = others;
   }
-  const prize = prizes(known, maker, alone, false);
-  const mix = T().bidmix ?? 0;
-  let v = 0;
-  if (mix < 1) {
-    lay(hands[0], hands[1], hands[2], hands[3], out, maker & 1);
-    v += (1 - mix) * prize[ending(firstToLead(dealer, out), 0, 0)];
-  }
-  if (mix > 0) {
-    for (let q = 0; q < 4; q++) H[q] = hands[q];
-    v += mix * prize[rollout(known, firstToLead(dealer, out), -1, { ...NOTHING, waiting: alone ? 2 : 3 }, suit === upSuit ? 0 : 1 << rankedBit(DECK[up], suit), 0, out, maker, alone, 0, 0)];
-  }
-  return v;
 }
 
 /* ------------------------------------------------------------------ */
 /* Hints                                                               */
 /* ------------------------------------------------------------------ */
 
+/** A phone is a lot slower than a server, and nobody waits for advice. */
+const HINT: Effort = { tries: 900, keep: 120, limit: 60_000, edge: 0.006 };
+
+/** What a good player would do in this seat, and why. Null when there is nothing to decide. */
 export function hintFor(view: TableView, rng: Rng): Hint | null {
-  const move = chooseMove(view, rng, "sharp");
-  return move && { move, why: "TODO" };
+  const known = readTable(view);
+  if (!known) return null;
+  const move = imagine(known, rng, HINT) ?? byThumb(known, rng, false);
+  return { move, why: because(view, move) };
 }
 
-export const _dev = { weigh, byThumb, glance, thumbPlay, chance, readTable, imagine, thumbCall, worthOf, WORTH, ENOUGH, optionsFor, makeDeals, cardName, isLeft, isRight, isTrump, SUIT_NAMES, twin, cardsOf, MADE, SET, ALL_FIVE };
-export type _x = Ending | HouseRules | Suit;
+function because(view: TableView, move: Move): string {
+  switch (move.t) {
+    case "pass":
+      return whyPass(view);
+    case "order":
+    case "name":
+      return whyCall(view, move);
+    case "farmer":
+      return "Nines and tens hardly ever win a trick, so swap these three for new cards.";
+    case "discard":
+      return whyBury(view, move.card);
+    case "defend":
+      return move.alone
+        ? "Your trumps can stop this loner without help, and doing that alone is worth 4 points."
+        : "Two against one is easier, so keep your partner in the game.";
+    case "play":
+      if (view.me!.can!.play!.length === 1) return "It's the only card you're allowed to play.";
+      return view.trick.length ? whyFollow(view, move.card) : whyLead(view, move.card);
+  }
+}
+
+const trumpsIn = (hand: readonly Card[], suit: Suit): number => hand.filter((c) => isTrump(c, suit)).length;
+const NUMBERS = ["no", "one", "two", "three", "four", "five", "six"];
+const capital = (text: string): string => text[0].toUpperCase() + text.slice(1);
+/** The word for a single card of a suit: "club". */
+const oneOf = (suit: Suit): string => SUIT_NAMES[suit].slice(0, -1);
+
+function whyPass({ me, up, phase, dealer }: TableView): string {
+  const suit = printedSuit(up!);
+  if (phase === "name") return "No suit here looks good for three tricks, so pass.";
+  const n = trumpsIn(me!.hand, suit);
+  if (me!.seat === dealer) return `Even with the ${cardName(up!)} this hand is too weak for three tricks, so turn it down.`;
+  if (n === 0) return `You have no ${SUIT_NAMES[suit]} at all, so pass.`;
+  if (me!.can!.order?.mustBeAlone) return "Ordering it up means playing alone, and this hand isn't strong enough for that.";
+  if (partnerOf(me!.seat) !== dealer && n >= 2) return `Ordering it up would hand the ${cardName(up!)} to the other team, so wait.`;
+  return `${capital(SUIT_NAMES[suit])} wouldn't get you to three tricks, so pass.`;
+}
+
+function whyCall(view: TableView, move: Move & { t: "order" | "name" }): string {
+  const { me, up, dealer, stuck, calls } = view;
+  const suit = move.t === "name" ? move.suit : printedSuit(up!);
+  const picksUp = move.t === "order" && me!.seat === dealer;
+  const n = trumpsIn(me!.hand, suit) + (picksUp ? 1 : 0);
+  const trumps = `${NUMBERS[n]} ${n === 1 ? "trump" : "trumps"}`;
+  if (move.alone) {
+    if (move.t === "order" && me!.can!.order!.mustBeAlone) return `You have to play this one alone, and ${trumps} should be enough.`;
+    return "This hand can take all five tricks by itself, and that is worth 4 points if you play alone.";
+  }
+  const left = me!.hand.some((c) => isLeft(c, suit)) ? `, because the ${cardName(`J${twin(suit)}`)} counts too` : "";
+  if (move.t === "name") {
+    if (stuck) return `You have to name something, and ${SUIT_NAMES[suit]} is the best you have.`;
+    if (n >= 3 || (n === 2 && left)) return `${capital(SUIT_NAMES[suit])} gives you ${trumps}${left}.`;
+    if (suit === twin(printedSuit(up!)) && calls.filter((c) => c.round === 2).length === 0) {
+      const jacks = isRed(suit) ? "red jacks" : "black jacks";
+      return `Everyone passed on ${SUIT_NAMES[twin(suit)]}, so nobody seems to hold the ${jacks}. That makes ${SUIT_NAMES[suit]} a good bet.`;
+    }
+    return `${capital(SUIT_NAMES[suit])} gives you the best chance at three tricks.`;
+  }
+  if (picksUp) return `With the ${cardName(up!)} you have ${trumps}${left}. That should be good for three tricks.`;
+  if (partnerOf(me!.seat) === dealer) return `Your partner gets the ${cardName(up!)}, and your cards can help it to three tricks.`;
+  return `You have ${trumps}${left}. That is strong enough, even though the other team gets the ${cardName(up!)}.`;
+}
+
+const isRed = (suit: Suit): boolean => suit === "D" || suit === "H";
+
+function whyBury({ me, trump }: TableView, card: Card): string {
+  const suit = suitIn(card, trump);
+  if (isTrump(card, trump)) return "You only have trumps, so bury the lowest.";
+  if (me!.hand.filter((c) => suitIn(c, trump) === suit).length === 1) return `It's your only ${oneOf(suit)}. Without it, you can trump when ${SUIT_NAMES[suit]} are led.`;
+  return "Keep your trumps and your high cards, and bury one that won't win anything.";
+}
+
+/** Whether every card that could beat this one in its own suit has been seen. */
+function isHighest(view: TableView, card: Card): boolean {
+  const { trump } = view;
+  const known = readTable(view)!;
+  return isBoss(rankedBit(card, SUITS.indexOf(trump!)), ranked(ALL & ~known.loose, SUITS.indexOf(trump!)));
+}
+
+function whyLead(view: TableView, card: Card): string {
+  const { me, trump, maker } = view;
+  const suit = suitIn(card, trump);
+  const others = me!.hand.filter((c) => c !== card);
+  if (isTrump(card, trump)) {
+    if (maker === me!.seat) return "Lead trump, so that the others run out and can't trump your good cards later.";
+    if (maker === partnerOf(me!.seat)) return "Your partner made trump, so lead trump to help pull it out of the other team's hands.";
+    return isHighest(view, card) ? "Nothing can beat this card, so take a sure trick." : "Lead trump now, so that the makers have less of it later.";
+  }
+  if (isHighest(view, card)) {
+    if (rankOf(card) === "A") return "An ace is the highest card of its suit, so it wins unless somebody trumps it.";
+    return `No higher ${oneOf(suit)} is left, so this one wins unless somebody trumps it.`;
+  }
+  if (others.some((c) => isTrump(c, trump)) && !others.some((c) => suitIn(c, trump) === suit)) {
+    return `It's your only ${oneOf(suit)}. Once it's gone, you can trump when ${SUIT_NAMES[suit]} are led.`;
+  }
+  return "You have no sure winner to lead, so play one you can do without.";
+}
+
+function whyFollow(view: TableView, card: Card): string {
+  const { me, trump, trick, tookBy, maker, out } = view;
+  const led = suitIn(trick[0].card, trump);
+  const best = winning(view);
+  const last = trick.length === 3 - out.length;
+  const partners = best.seat === partnerOf(me!.seat);
+  const wins = strengthIn(view, card) > strengthIn(view, best.card);
+  const legal = me!.can!.play!;
+  if (!wins) {
+    if (partners) return "Your partner is already winning, so throw a card you won't miss.";
+    if (!legal.some((c) => strengthIn(view, c) > strengthIn(view, best.card))) return "You can't win this trick, so throw a card you won't miss.";
+    return "Winning this trick would cost you too good a card. Save it for later.";
+  }
+  if (partners) {
+    if (!legal.some((c) => strengthIn(view, c) < strengthIn(view, best.card))) return "Every card you may play beats your partner's, so use the one you'll miss least.";
+    return last ? "Take this trick yourself, so that you can lead the next one." : "Your partner is ahead, but not safely, so play over it.";
+  }
+  const mine = tookBy[teamOf(me!.seat)];
+  const making = teamOf(maker!) === teamOf(me!.seat);
+  if (mine === 2 && last) return making ? "This is the third trick you need, so take it." : "This trick is the third one for your team, and that euchres them.";
+  if (isTrump(card, trump) && led !== trump) return `You have no ${SUIT_NAMES[led]}, so you can win this with a trump.`;
+  if (last) return "You play last, and this card is enough to win the trick.";
+  return isHighest(view, card) ? "Nothing that's left can beat this card, so take the trick." : "This card beats what's on the table, so make the others work for it.";
+}

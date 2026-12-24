@@ -25,16 +25,11 @@ export type Cards = number;
 
 export const ALL: Cards = 0xffffff;
 export const TRUMP: Cards = 0xfe0000;
-export const RIGHT = 23;
-export const LEFT = 22;
 /** In the ranked layout: which cards count as the same suit as the card on this bit. */
-export const SAME_SUIT: readonly Cards[] = Array.from({ length: 24 }, (_, bit) =>
-  bit < 6 ? 0x3f : bit < 12 ? 0xfc0 : bit < 17 ? 0x1f000 : TRUMP,
-);
+export const SAME_SUIT: readonly Cards[] = Array.from({ length: 24 }, (_, bit) => (bit < 6 ? 0x3f : bit < 12 ? 0xfc0 : bit < 17 ? 0x1f000 : TRUMP));
 
 export const bitOf = (card: Card): number => DECK.indexOf(card);
 export const setOf = (cards: readonly Card[]): Cards => cards.reduce((set, card) => set | (1 << bitOf(card)), 0);
-export const cardsOf = (set: Cards): Card[] => DECK.filter((_, bit) => set & (1 << bit));
 /** The bit of the highest card in a set that isn't empty. */
 export const topBit = (set: Cards): number => 31 - Math.clz32(set);
 
@@ -52,9 +47,7 @@ export function count(set: Cards): number {
 const RANKED_BIT: readonly (readonly number[])[] = SUITS.map((trump) => {
   const others = SUITS.filter((s) => s !== trump && s !== twin(trump));
   const order: Suit[] = [...others, twin(trump), trump];
-  const line = DECK.slice().sort(
-    (a, b) => order.indexOf(suitIn(a, trump)) - order.indexOf(suitIn(b, trump)) || height(a, trump) - height(b, trump),
-  );
+  const line = DECK.slice().sort((a, b) => order.indexOf(suitIn(a, trump)) - order.indexOf(suitIn(b, trump)) || height(a, trump) - height(b, trump));
   return DECK.map((card) => line.indexOf(card));
 });
 
@@ -271,9 +264,11 @@ export function ending(leader: number, took: number, lost: number): Ending {
   return lost === 0 && canTake(5 - took, left, leader) ? ALL_FIVE : MADE;
 }
 
-/** The trick a seat is about to play to. With nothing on the table, `suit` is 0. */
-export interface Trickle {
+/** The trick a seat is about to play to. */
+export interface OpenTrick {
+  /** What has to be followed, or 0 with nothing on the table yet. */
   suit: Cards;
+  /** The bit of the card that is winning, and who played it. */
   best: number;
   bestSeat: number;
   /** Seats still to play after this one. */
@@ -283,19 +278,25 @@ export interface Trickle {
 }
 
 /** How the hand ends if `seat` plays the card on `bit` now. */
-export function endingAfter(seat: number, bit: number, trick: Trickle, took: number, lost: number): Ending {
+export function endingAfter(seat: number, bit: number, trick: OpenTrick, took: number, lost: number): Ending {
   const mine = held[seat];
   const left = 5 - took - lost;
+  const wins = beats(bit, trick);
   const suit = trick.suit || SAME_SUIT[bit];
-  const wins = trick.suit === 0 || (bit > trick.best && ((suit | TRUMP) & (1 << bit)) !== 0);
   const best = wins ? bit : trick.best;
   const bestSeat = wins ? seat : trick.bestSeat;
   held[seat] = mine & ~(1 << bit);
-  const ask = (need: number) => {
+  let end: Ending = SET;
+  table = trick.cards | (1 << bit);
+  if (on(seat, trick.waiting, suit, best, bestSeat, 3 - took, left)) {
+    end = MADE;
     table = trick.cards | (1 << bit);
-    return on(seat, trick.waiting, suit, best, bestSeat, need, left);
-  };
-  const end = !ask(3 - took) ? SET : lost === 0 && ask(5 - took) ? ALL_FIVE : MADE;
+    if (lost === 0 && on(seat, trick.waiting, suit, best, bestSeat, 5 - took, left)) end = ALL_FIVE;
+  }
   held[seat] = mine;
   return end;
 }
+
+/** Whether a card would take the lead in a trick. */
+export const beats = (bit: number, trick: OpenTrick): boolean =>
+  trick.suit === 0 || (bit > trick.best && ((trick.suit | TRUMP) & (1 << bit)) !== 0);
