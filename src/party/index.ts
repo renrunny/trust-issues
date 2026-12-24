@@ -6,6 +6,8 @@
  */
 
 export * from "./audio";
+export * from "./clips";
 export * from "./phone";
+export * from "./Puppet";
 export * from "./time";
 export * from "./tv";

@@ -54,7 +54,7 @@ export function Choice({ children, on, onPick, disabled, tall, testid, className
 /** Tap a face. For "who?" questions of every kind. */
 export function PickSomeone({ table, among, chosen, onPick, disabled, not, note }: { table: TableView; among: readonly PlayerId[]; chosen?: PlayerId | null; onPick: (id: PlayerId) => void; disabled?: boolean; /** Greyed out, with why. */ not?: Readonly<Record<PlayerId, string>>; note?: (id: PlayerId) => ReactNode }) {
   return (
-    <div className={cx("grid gap-3", among.length > 4 ? "grid-cols-3" : "grid-cols-2")}>
+    <div className={cx("grid gap-3", among.length === 3 || among.length > 4 ? "grid-cols-3" : "grid-cols-2")}>
       {among.map((id) => {
         const s = table.who(id);
         const why = not?.[id];

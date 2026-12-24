@@ -1,0 +1,50 @@
+/* Hang On To Me: figures standing waist-deep, cut off at the water by their own little tank. */
+.hang-tank {
+  position: absolute;
+  bottom: 0;
+  left: -0.9em;
+  width: 1.8em;
+  height: 2.4em;
+  pointer-events: none;
+}
+.hang-tank[data-wet] { overflow: hidden; }
+.hang-body {
+  position: absolute;
+  bottom: 0;
+  left: 0.4em;
+  transform-origin: 50% 100%;
+}
+.hang-ripple {
+  position: absolute;
+  left: -0.62em;
+  bottom: -0.13em;
+  width: 1.24em;
+  height: 0.26em;
+  overflow: visible;
+}
+.hang-name {
+  position: absolute;
+  top: 0.55rem;
+  left: 0;
+  max-width: 8.5rem;
+  overflow: hidden;
+  padding: 0.05em 0.55em 0.1em;
+  border-radius: 0.5em;
+  background: #0c0a1da6;
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+@keyframes hang-spray {
+  from { transform: scale(0.8); opacity: 0.9; }
+  to { transform: scale(1.15) translateY(-6%); opacity: 0.55; }
+}
+.hang-spray { animation: hang-spray 0.16s linear infinite alternate; transform-origin: 80% 100%; }
+@keyframes hang-idle {
+  from { transform: translate(0, 0) rotate(0deg); }
+  to { transform: translate(-2px, 3px) rotate(-0.6deg); }
+}
+.hang-idle { animation: hang-idle 0.5s ease-in-out infinite alternate; }
