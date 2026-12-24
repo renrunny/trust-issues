@@ -375,6 +375,22 @@ export function BagArt({ empty = false, className, style }: { empty?: boolean; c
   );
 }
 
+/** The way out: a street at night behind a doorway. The same size as a VaultLeaf. */
+export function WayOutArt({ className, style }: { className?: string; style?: CSSProperties }) {
+  return (
+    <svg viewBox="0 0 228 274" aria-hidden className={className} style={{ width: "1em", height: "1.2em", overflow: "visible", flex: "none", ...style }}>
+      <path d="M2 2h224v270H2z" fill="#1b2b63" />
+      <circle cx="66" cy="104" r="21" fill="#fff3d6" />
+      <path d="M2 272V172h34v-26h46v44h40v-62h52v44h52v100z" fill="#0f1940" />
+      <path d="M52 164h12v14H52zM138 146h12v14h-12zM138 174h12v14h-12zM190 192h12v14h-12z" fill="#ffcc3d" />
+      <path d="M2 236h224v36H2z" fill="#3b51a0" />
+      <path d="M2 2h224v270H2z" fill="none" {...line} strokeWidth={12} />
+      <rect x="50" y="18" width="128" height="50" rx="12" fill="#34e8ad" {...line} />
+      <path d="M72 43h64M118 28l20 15-20 15" fill="none" stroke="#04291d" strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 /** One gold coin, for pouring. */
 export function CoinArt({ className, style }: { className?: string; style?: CSSProperties }) {
   return (

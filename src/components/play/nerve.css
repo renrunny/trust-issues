@@ -1,0 +1,107 @@
+/* The phones of One More Door, Hot Goods and Hide and Sneak. */
+
+/* The whole phone changes colour, down to the edges. */
+.flood { display: none; }
+.phone { transition: background-color 0.25s; }
+.phone:has(.flood[data-tone="night"]) { background: #17245a; }
+.phone:has(.flood[data-tone="red"]) { background: #780c27; }
+.phone:has(.flood[data-tone="gold"]) { background: #7d4a08; }
+.phone:has(.flood[data-tone="hot"]) { background: #7a1c07; }
+.phone:has(.flood[data-tone="dark"]) { background: #05030f; }
+
+.onlooker {
+  position: relative;
+  display: inline-flex;
+}
+.onlooker-prop {
+  position: absolute;
+  bottom: -0.4rem;
+  left: 62%;
+}
+
+/* ---- One More Door ---- */
+
+.sack {
+  position: relative;
+  display: block;
+  width: 1em;
+}
+.sack > svg { display: block; }
+.sack-print {
+  position: absolute;
+  inset: 34% 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #22143f;
+  font-family: var(--ff-display), sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* The bag takes the room there is; on a short phone it moves over next to the risk. */
+.way-mid {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+.way-bag {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 6.5rem;
+  max-height: 13rem;
+  margin-block: auto;
+  container-type: size;
+}
+.way-risk {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.way-alarm { font-size: 4rem; }
+@media (max-height: 40rem) {
+  .way-mid { flex-direction: row; gap: 0.5rem; }
+  .way-bag { flex: none; width: 5.6rem; min-height: 5.4rem; }
+  .way-risk { flex-wrap: wrap; gap: 0.2rem 0.6rem; }
+  .way-risk > p { width: 100%; }
+  .way-alarm { font-size: 2.6rem; }
+}
+
+/* The way out and the way in. */
+.btn.way {
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.6rem 0.1rem 0.75rem;
+}
+.way-art {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: clamp(5rem, 19dvh, 10.5rem);
+}
+.way-art > svg {
+  width: auto !important;
+  height: 100% !important;
+}
+.way-word {
+  display: flex;
+  align-items: center;
+  min-height: 1.15em;
+  font-size: 1.9rem;
+  line-height: 1.15;
+}
+.way-sub {
+  font-family: var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(1rem, 4.4vw, 1.125rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+/* White on coral is only legible when large. */
+.btn-coral .way-sub { color: var(--color-coral-ink); }
