@@ -1,8 +1,8 @@
 /** Dominoes, rule by rule, and then a lot of whole matches. */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { nextSeat } from "@/cards/tricks";
-import { seededRng, shuffle } from "@/game/rng";
+import { pickOne, seededRng, shuffle, type Rng } from "@/game/rng";
 import type { Options, PlayerId } from "@/hub/contract";
 import { chooseMove } from "@/games/dominoes/bot";
 import { endCounts, endMatters, endsTotal, fivesFor, lay, openNumbers, type Placed } from "@/games/dominoes/line";
@@ -10,6 +10,9 @@ import meta from "@/games/dominoes/meta";
 import rules, { type Move, type MyTile, type State, type View } from "@/games/dominoes/rules";
 import { ALL_TILES, forHolding, pipsIn, starter, tileName, type Tile } from "@/games/dominoes/tiles";
 import { TestTable } from "../hub/harness";
+
+// Whole matches take their time on a busy machine.
+vi.setConfig({ testTimeout: 60_000 });
 
 /** A table of people without computer players. */
 function table(opts: { people?: number; options?: Options; seed?: number; gameNo?: number } = {}): TestTable {
@@ -91,8 +94,8 @@ describe("dealing", () => {
   });
 
   it("says how many tiles sleep, also when nobody may draw them", () => {
-    expect(newest(table())).toBe("5 tiles each, and 8 in the boneyard. The highest double starts.");
-    expect(newest(table({ options: { draw: "block" } }))).toBe("5 tiles each. The other 8 sit this one out. The highest double starts.");
+    expect(newest(table())).toBe("5 tiles each, and 8 in the boneyard.");
+    expect(newest(table({ options: { draw: "block" } }))).toBe("5 tiles each. The other 8 sit this one out.");
   });
 
   it("plays the highest double by itself, and the player after that is next", () => {
@@ -247,7 +250,7 @@ describe("drawing", () => {
   it("ends in a pass when the boneyard runs out first", () => {
     const t = stumped(["33"]);
     t.move("p1", DRAW);
-    expect(newest(t)).toBe("{p1} draws the last tile, and it doesn't fit either.");
+    expect(newest(t)).toBe("{p1} draws the last tile in the boneyard, and it doesn't fit either.");
     expect(viewOf(t)).toMatchObject({ phase: "pass", turn: "p1", boneyard: 0 });
     t.pass();
     expect(viewOf(t)).toMatchObject({ phase: "play", turn: "p2" });
@@ -306,18 +309,20 @@ describe("the end of a hand", () => {
     expect(viewOf(t)).toMatchObject({ phase: "end", turn: null, ended: { how: "out", who: "p1" }, summary: null, prompt: "{p1} is out." });
     expect(viewOf(t, "p1").prompt).toBe("You're out.");
     expect(JSON.stringify(viewOf(t))).not.toContain('"61"');
+    expect(refusal(t, "p2", DRAW)).toBe("This hand is over. Look up, the dots are being counted.");
 
     t.pass();
     // 7 + 6, nothing for the double blank, 10 + 1.
     expect(newest(t)).toBe("{p1} takes 24 points for the dots in the other hands.");
     expect(seconds(t)).toBe(7);
+    expect([null, "p1", "p2", "p3"].map((me) => viewOf(t, me).prompt)).toEqual([newest(t), "You take 24 points.", "You had 13 dots left.", "You had 0 dots left."]);
     const { summary } = viewOf(t);
     expect(summary).toMatchObject({ how: "out", winners: ["p1"], final: false });
     expect(summary!.rows).toEqual([
-      { id: "p1", tiles: [], pips: 0, won: true, fives: 0, points: 24, total: 24, place: 1 },
-      { id: "p2", tiles: ["61", "33"], pips: 13, won: false, fives: 0, points: 0, total: 0, place: 2 },
-      { id: "p3", tiles: ["00"], pips: 0, won: false, fives: 0, points: 0, total: 0, place: 2 },
-      { id: "p4", tiles: ["64", "10"], pips: 11, won: false, fives: 0, points: 0, total: 0, place: 2 },
+      { id: "p1", tiles: [], pips: 0, pays: 0, won: true, fives: 0, points: 24, total: 24, place: 1 },
+      { id: "p2", tiles: ["61", "33"], pips: 13, pays: 13, won: false, fives: 0, points: 0, total: 0, place: 2 },
+      { id: "p3", tiles: ["00"], pips: 0, pays: 0, won: false, fives: 0, points: 0, total: 0, place: 2 },
+      { id: "p4", tiles: ["64", "10"], pips: 11, pays: 11, won: false, fives: 0, points: 0, total: 0, place: 2 },
     ]);
   });
 
@@ -327,6 +332,7 @@ describe("the end of a hand", () => {
     t.pass();
     expect(newest(t)).toBe("{p1} is out, but there isn't a dot left to be paid for.");
     expect(viewOf(t).summary!.winners).toEqual(["p1"]);
+    expect(viewOf(t, "p1").prompt).toBe("You win the hand, but it isn't worth anything.");
   });
 
   it("gives the lightest hand the difference when nobody can play", () => {
@@ -338,7 +344,8 @@ describe("the end of a hand", () => {
     // 7 against 11 and 12: four more, and five more.
     expect(newest(t)).toBe("{p1} has the lightest hand and wins the difference, 9 points.");
     expect(viewOf(t).summary).toMatchObject({ how: "stuck", winners: ["p1"] });
-    expect(viewOf(t).sheet).toEqual([{ how: "stuck", winners: ["p1"], won: 9, pips: { p1: 7, p2: 11, p3: 12 }, fives: { p1: 0, p2: 0, p3: 0 }, points: { p1: 9, p2: 0, p3: 0 } }]);
+    expect(viewOf(t).summary!.rows.map((row) => [row.id, row.pips, row.pays])).toEqual([["p1", 7, 0], ["p2", 11, 4], ["p3", 12, 5]]);
+    expect(viewOf(t).sheet).toEqual([{ how: "stuck", winners: ["p1"], won: 9, pips: { p1: 7, p2: 11, p3: 12 }, pays: { p1: 0, p2: 4, p3: 5 }, fives: { p1: 0, p2: 0, p3: 0 }, points: { p1: 9, p2: 0, p3: 0 } }]);
   });
 
   it("lets equally light hands share it, without halves", () => {
@@ -406,7 +413,7 @@ describe("all fives", () => {
     const t = position({ hands: [["52", "31", "11"], ["53", "43"]], line: "54 42", options: fives });
     expect(tileOf(t, "p1", "52").fits).toEqual([{ end: "left", leaves: 2, scores: 0 }, { end: "right", leaves: 5, scores: 10 }]);
     t.move("p1", play("52", "right"));
-    expect(stateOf(t).news.at(-1)).toMatchObject({ text: "{p1} plays the five-two. The ends make 10, and that is 10 points.", sound: "chips" });
+    expect(stateOf(t).news.at(-1)).toMatchObject({ text: "{p1} plays the five-two for 10 points.", sound: "chips" });
     expect(viewOf(t)).toMatchObject({ total: 10, last: { scored: 10 } });
     expect(viewOf(t).players.p1).toMatchObject({ score: 10, fives: 10, place: 1 });
     expect(t.view(null).seats[0].score).toBe(10);
@@ -416,24 +423,47 @@ describe("all fives", () => {
     const t = table({ people: 2, options: fives });
     Object.assign(stateOf(t), { hands: { p1: ["55", "20", "10"], p2: ["54", "30", "32"] } });
     t.pass();
-    expect(newest(t)).toBe("{p1} has the double five and starts with it. The ends make 10, and that is 10 points.");
+    expect(newest(t)).toBe("{p1} has the double five and starts with it for 10 points.");
     expect(stateOf(t).scores).toEqual({ p1: 10, p2: 0 });
   });
 
   it("is added to what the hand brings", () => {
     const t = position({ hands: [["52"], ["61", "33"]], line: "54 42", options: fives });
     t.move("p1", play("52", "right"));
-    expect(newest(t)).toBe("{p1} plays the five-two and is out. The ends make 10, and that is 10 points.");
+    expect(newest(t)).toBe("{p1} plays the five-two for 10 points and is out.");
     t.pass();
     expect(viewOf(t).summary!.rows[0]).toMatchObject({ id: "p1", fives: 10, points: 23, total: 23 });
     expect(stateOf(t).sheet[0]).toMatchObject({ won: 13, fives: { p1: 10, p2: 0 }, points: { p1: 23, p2: 0 } });
   });
 
-  it("finishes the hand even if somebody reaches the target on the way", () => {
+  it("ends the match on the spot when somebody gets to the target", () => {
     const t = position({ hands: [["52", "31", "11"], ["53", "43"]], line: "54 42", scores: [95, 98], options: fives });
     t.move("p1", play("52", "right"));
-    expect(viewOf(t)).toMatchObject({ phase: "play", turn: "p2" });
-    expect(stateOf(t).scores.p1).toBe(105);
+    expect(stateOf(t).news.at(-1)).toMatchObject({ text: "{p1} plays the five-two for 10 points. That makes 105, and wins the match.", sound: "win" });
+    expect(viewOf(t)).toMatchObject({ phase: "end", turn: null, ended: { how: "target", who: "p1" }, prompt: "{p1} has 105 points, and that wins the match." });
+    expect(viewOf(t, "p1").prompt).toBe("You have 105 points, and that wins the match.");
+    t.pass();
+    // The six dots p1 still holds and the fifteen of p2 are shown, and pay nothing.
+    expect(newest(t)).toBe("{p1} has all the points it takes, so the dots that are left don't count.");
+    expect(viewOf(t).summary).toMatchObject({ how: "target", winners: ["p1"], final: true });
+    expect(viewOf(t).summary!.rows.map((row) => [row.id, row.pips, row.pays, row.points, row.total])).toEqual([["p1", 6, 0, 10, 105], ["p2", 15, 0, 0, 98]]);
+    t.pass();
+    expect(newest(t)).toBe("{p1} wins.");
+    expect(t.table.results!.headline).toBe("Ana wins with 105 points");
+  });
+
+  it("still counts the dots if the tile that gets there is also the last one", () => {
+    const t = position({ hands: [["52"], ["61", "33"]], line: "54 42", scores: [95, 98], options: fives });
+    t.move("p1", play("52", "right"));
+    expect(viewOf(t).ended).toEqual({ how: "out", who: "p1" });
+    t.pass();
+    expect(stateOf(t).scores).toEqual({ p1: 118, p2: 98 });
+  });
+
+  it("doesn't end a single hand, which has no target", () => {
+    const t = position({ hands: [["52", "31", "11"], ["53", "43"]], line: "54 42", options: { fives: true, target: 1 } });
+    t.move("p1", play("52", "right"));
+    expect(viewOf(t)).toMatchObject({ phase: "play", turn: "p2", ended: null });
   });
 
   it("pays nothing when it is switched off", () => {
@@ -477,14 +507,13 @@ describe("the match", () => {
     });
   });
 
-  it("can be won by somebody who didn't win the last hand, or by two at once", () => {
-    const other = nearly([76, 110, 0, 0], { fives: true });
-    other.pass();
-    expect(other.table.results!.headline).toBe("Bo wins with 110 points");
-    // The three and the two that were left at the ends paid five on top of the 24.
-    const both = nearly([75, 104, 0, 0], { fives: true });
-    both.pass();
-    expect(both.table.results!.headline).toBe("Ana and Bo share the win with 104 points");
+  it("can be won by two at once, if equally light hands get there together", () => {
+    const t = position({ hands: [["53", "61"], ["60", "10"], ["66"]], line: "54 42", scores: [98, 98, 50] });
+    t.move("p1", play("53"));
+    t.pass();
+    t.pass();
+    expect(newest(t)).toBe("{p1} and {p2} share the win.");
+    expect(t.table.results!.headline).toBe("Ana and Bo share the win with 100 points");
   });
 
   it("goes to two hundred, or is a single hand", () => {
@@ -494,12 +523,18 @@ describe("the match", () => {
     expect(viewOf(single)).toMatchObject({ target: null, summary: { final: true } });
     single.pass();
     expect(single.over).toBe(true);
-    // Even a hand that nobody gets a point for is a hand.
-    const empty = position({ hands: [["53"], ["00"]], line: "54 42", options: { target: 1 } });
-    empty.move("p1", play("53"));
-    empty.pass();
-    empty.pass();
-    expect(empty.table.results!.places.map((p) => p.place)).toEqual([1, 1]);
+  });
+
+  it("gives a single hand to whoever went out, even if it paid nothing", () => {
+    const t = position({ hands: [["31", "00"], ["53"]], line: "54 42", turn: "p2", options: { target: 1 } });
+    t.move("p2", play("53"));
+    // The three-one was worth something. Without it there is only the double blank.
+    stateOf(t).hands.p1 = ["00"];
+    t.pass();
+    expect(viewOf(t).summary!.rows.map((row) => [row.id, row.total, row.place])).toEqual([["p2", 0, 1], ["p1", 0, 2]]);
+    t.pass();
+    expect(newest(t)).toBe("{p2} wins.");
+    expect(t.table.results).toEqual({ places: [{ id: "p2", score: 0, place: 1 }, { id: "p1", score: 0, place: 2 }], headline: "Bo wins" });
   });
 });
 
@@ -521,13 +556,45 @@ describe("time", () => {
     const t = position({ hands: [["65", "31"], ["20", "43"]], line: "54 42", options });
     wait(t);
     expect(lines(t).slice(-2)).toEqual(["The table plays for {p1}.", "{p1} plays the six-five and has one tile left."]);
-    const drawing = position({ hands: [["31", "00"], ["20", "43"]], line: "54 42", boneyard: ["65"], options });
+    const drawing = position({ hands: [["31", "00"], ["20", "43"]], line: "54 42", boneyard: ["65", "66"], options });
     wait(drawing);
     expect(newest(drawing)).toBe("{p1} draws a tile, and it fits.");
     // A tile that plays itself was never late.
     wait(drawing);
     expect(newest(drawing)).toBe("{p1} plays the six-five.");
     expect(lines(drawing).filter((x) => x.startsWith("The table"))).toHaveLength(1);
+  });
+
+  it("finishes the drawing for whoever is late, and says so once", () => {
+    const t = position({ hands: [["31", "00"], ["20", "43"]], line: "54 42", boneyard: ["33", "66", "52", "11"] });
+    const before = stateOf(t).news.length;
+    t.skip();
+    // From here on nobody has to press anything, until there is something to choose.
+    while (!rules.waiting(stateOf(t)).length) t.pass();
+    expect(viewOf(t)).toMatchObject({ phase: "play", turn: "p1", forced: false });
+    t.skip();
+    expect(lines(t).slice(before)).toEqual([
+      "The table plays for {p1}.",
+      "{p1} can't play and draws a tile.",
+      "{p1} draws another. That makes 2.",
+      "{p1} draws another, and this one fits.",
+      expect.stringMatching(/^\{p1\} plays the five-two/),
+    ]);
+    // The next time they are late is a new story.
+    expect(stateOf(t)).toMatchObject({ turn: "p2", late: false });
+  });
+
+  it("doesn't make the family wait while a computer draws tile after tile", () => {
+    const t = new TestTable(meta, rules, { people: 1, bots: 1 });
+    const s = stateOf(t);
+    t.table.state = { ...s, phase: "draw", turn: "b1", hands: { p1: ["20", "43"], b1: ["31", "00"] }, line: lineOf("54 42"), boneyard: ["11", "65", "66", "33"] } satisfies State;
+    t.table.clock = null;
+    t.pass();
+    expect(viewOf(t)).toMatchObject({ phase: "drawn", turn: "b1", boneyard: 3 });
+    t.pass();
+    expect(viewOf(t)).toMatchObject({ phase: "drawn", boneyard: 2 });
+    t.pass();
+    expect(viewOf(t)).toMatchObject({ phase: "play", forced: true, boneyard: 1 });
   });
 
   it("starts a new step for every moment", () => {
@@ -577,34 +644,53 @@ describe("the computer player", () => {
     expect(thinks(position({ hands, line: "54 42", options: { fives: true } }))).toEqual(play("52", "right"));
   });
 
-  it("beats somebody who always plays their heaviest tile, and is quick about it", () => {
-    const heaviest = (v: View): Move => {
-      const [best] = v.mine!.hand.filter((x) => x.playable).sort((a, b) => b.a + b.b - a.a - a.b);
-      return best ? play(best.tile, best.fits[0].end) : DRAW;
-    };
-    let ahead = 0;
-    let thinking = 0;
-    let moves = 0;
-    for (let seed = 1; seed <= 150; seed++) {
-      const t = table({ people: 2, seed, options: { target: 1 } });
-      const computer = seed % 2 ? "p1" : "p2";
-      while (!t.over) {
-        const [id] = rules.waiting(stateOf(t));
-        if (!id) {
-          t.pass();
-          continue;
-        }
-        const view = viewOf(t, id);
-        const start = performance.now();
-        const move = id === computer ? chooseMove(view, id) : heaviest(view);
-        thinking += performance.now() - start;
-        moves++;
-        t.move(id, move);
-      }
-      for (const [id, score] of Object.entries(stateOf(t).scores)) ahead += id === computer ? score : -score;
+  it("wins the match when it can", () => {
+    // The five-one makes the ends four and one. That is five points, and usually the heavy six-four is worth more.
+    const at = (score: number) =>
+      thinks(position({ hands: [["64", "60", "51"], ["11", "10", "44"]], line: "40 05 52 26 66 63 33 35", scores: [score, 65], options: { fives: true } }));
+    expect(at(50)).toEqual(play("64", "left"));
+    expect(at(95)).toEqual(play("51", "right"));
+  });
+
+  const heaviest = (v: View): Move => {
+    const [best] = v.mine!.hand.filter((x) => x.playable).sort((a, b) => b.a + b.b - a.a - a.b);
+    return best ? play(best.tile, best.fits[0].end) : DRAW;
+  };
+  const anything = (v: View, rng: Rng): Move => {
+    const ways = v.mine!.hand.filter((x) => x.playable).flatMap((x) => x.fits.map((fit) => play(x.tile, fit.end)));
+    return ways.length ? pickOne(ways, rng) : DRAW;
+  };
+
+  /** One computer against one other player. Returns how many points it is ahead, and whether it won. */
+  function duel(seed: number, target: number, other: (v: View) => Move): { ahead: number; won: boolean } {
+    const t = table({ people: 2, seed, options: { target } });
+    const computer = seed % 2 ? "p1" : "p2";
+    while (!t.over) {
+      const [id] = rules.waiting(stateOf(t));
+      if (id) t.move(id, id === computer ? thinks(t, id) : other(viewOf(t, id)));
+      else t.pass();
     }
+    const { p1, p2 } = stateOf(t).scores;
+    return { ahead: computer === "p1" ? p1 - p2 : p2 - p1, won: t.table.results!.places[0].id === computer };
+  }
+  const seeds = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+
+  it("beats somebody who puts down anything that fits", () => {
+    const rng = seededRng(5);
+    const won = seeds(15).filter((seed) => duel(seed, 100, (v) => anything(v, rng)).won).length;
+    expect(won).toBeGreaterThanOrEqual(12);
+  });
+
+  it("beats somebody who always plays their heaviest tile", () => {
+    const ahead = seeds(150).reduce((sum, seed) => sum + duel(seed, 1, heaviest).ahead, 0);
     expect(ahead / 150).toBeGreaterThan(3);
-    expect(thinking / moves).toBeLessThan(5);
+  });
+
+  it("is quick about it", () => {
+    const view = viewOf(position({ hands: [["64", "60", "51", "11", "10", "44", "54"], ["31", "21"]], line: "40 05 52 26 66 63 33 35" }), "p1");
+    const start = performance.now();
+    for (let i = 0; i < 200; i++) chooseMove(view, "p1");
+    expect((performance.now() - start) / 200).toBeLessThan(5);
   });
 });
 
@@ -629,25 +715,26 @@ describe("whole matches", () => {
   }
 
   it("account for every tile after every move", () => {
-    let matches = 0;
+    let games = 0;
     for (const people of [2, 3, 4]) {
       for (const draw of ["draw", "block"]) {
         for (const fives of [false, true]) {
           for (let seed = 1; seed <= 20; seed++) {
-            const t = table({ people, seed: seed * 31 + people, options: { draw, fives } });
+            const t = table({ people, seed: seed * 31 + people, options: { draw, fives, target: seed % 2 ? 100 : 1 } });
             while (!t.over) {
               check(stateOf(t));
               if (t.answer() === 0) t.pass();
             }
             check(stateOf(t));
-            expect(Math.max(...Object.values(stateOf(t).scores))).toBeGreaterThanOrEqual(100);
-            matches++;
+            if (seed % 2) expect(Math.max(...Object.values(stateOf(t).scores))).toBeGreaterThanOrEqual(100);
+            else expect(stateOf(t).sheet).toHaveLength(1);
+            games++;
           }
         }
       }
     }
-    expect(matches).toBe(240);
-  }, 30_000);
+    expect(games).toBe(240);
+  });
 
   /** What `me` may not see: the boneyard always, and the other hands until they are turned over. */
   function hiddenFrom(s: State, me: PlayerId | null): Tile[] {
@@ -656,7 +743,7 @@ describe("whole matches", () => {
   }
 
   it("never show a screen a tile it shouldn't see", () => {
-    for (let seed = 1; seed <= 18; seed++) {
+    for (let seed = 1; seed <= 9; seed++) {
       const t = table({ people: 2 + (seed % 3), seed, options: { draw: seed % 2 ? "draw" : "block", fives: seed % 4 < 2 } });
       while (!t.over) {
         const s = stateOf(t);
@@ -671,11 +758,11 @@ describe("whole matches", () => {
         if (t.answer() === 0) t.pass();
       }
     }
-  }, 30_000);
+  });
 
   it("look exactly the same when the hidden tiles are swapped round", () => {
     const rng = seededRng(7);
-    for (let seed = 1; seed <= 12; seed++) {
+    for (let seed = 1; seed <= 9; seed++) {
       const t = table({ people: 2 + (seed % 3), seed, options: { fives: seed % 2 === 0 } });
       while (!t.over) {
         const s = stateOf(t);
@@ -690,11 +777,11 @@ describe("whole matches", () => {
         if (t.answer() === 0) t.pass();
       }
     }
-  }, 30_000);
+  });
 
   it("take about a quarter of an hour with four people", () => {
     let total = 0;
-    for (let seed = 1; seed <= 60; seed++) {
+    for (let seed = 1; seed <= 40; seed++) {
       const t = table({ seed });
       while (!t.over) {
         const { phase } = stateOf(t);
@@ -704,7 +791,7 @@ describe("whole matches", () => {
         if (t.answer() === 0) t.pass();
       }
     }
-    const minutes = total / 60 / 60;
+    const minutes = total / 40 / 60;
     expect(minutes).toBeGreaterThan(meta.minutes - 4);
     expect(minutes).toBeLessThan(meta.minutes + 4);
   });

@@ -1,7 +1,7 @@
 /** Ten Thousand: small sentences that both screens need. */
 
 import { fmt } from "@/components/ui";
-import type { Choice, Meaning, View } from "./view";
+import type { Meaning, View } from "./view";
 
 /** 28 becomes "1 in 4", 67 "2 in 3". Close enough to feel, and easier than a percentage. */
 export function oneIn(percent: number): string {
@@ -32,24 +32,28 @@ export function rollLabel(dice: number): string {
   return dice === 6 ? "Roll all six again" : dice === 1 ? "Roll the last die" : `Roll ${dice} dice again`;
 }
 
-/** What the bank button says will happen. */
+/** What happens if these points go to the bank, small on the button. */
 export function bankLine(view: View, after: { total: number; means: Meaning }, nameOf: (id: string) => string): string {
-  const last = view.lastRound;
-  switch (after.means) {
-    case "target":
-      return "Starts the last round";
-    case "short":
-      return `Still ${fmt(last!.lead - after.total)} behind`;
-    case "level":
-      return last!.leaders.length === 1 ? `Level with ${nameOf(last!.leaders[0])}` : "Level at the top";
-    case "lead":
-      return last!.toGo.length === 1 ? "And you win!" : "Puts you in front";
-    case "safe":
-      return `Then you have ${fmt(after.total)}`;
-  }
+  if (after.means === "safe") return `Then you have ${fmt(after.total)}`;
+  if (after.means === "target" || !view.lastRound) return "Starts the last round";
+  const { lead, leaders, toGo } = view.lastRound;
+  if (after.means === "short") return `Still ${fmt(lead - after.total)} behind`;
+  if (after.means === "level") return leaders.length === 1 ? `Level with ${nameOf(leaders[0])}` : "Level with the best";
+  return toGo.length === 1 ? "And you win!" : "Puts you in front";
 }
 
-export type After = Pick<Choice, "total" | "means">;
+const PLACES = ["", "In front", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"];
+
+/** How somebody is doing: "2nd", "450 behind Maya". */
+export function standing(view: View, me: string, nameOf: (id: string) => string): [string, string] {
+  const all = Object.values(view.players);
+  const { score, place } = view.players[me];
+  const best = all.filter((p) => p.id !== me).reduce((a, b) => (b.score > a.score ? b : a));
+  if (!score && !best.score) return ["All at zero", `First to ${fmt(view.target)} starts the last round`];
+  if (score === best.score) return ["Level", `with ${nameOf(best.id)}, ${fmt(score)} each`];
+  if (place === 1) return [PLACES[1], `${fmt(score - best.score)} ahead of ${nameOf(best.id)}`];
+  return [PLACES[place], `${fmt(best.score - score)} behind ${nameOf(best.id)}`];
+}
 
 /** "Bust. You lose 650." as a headline with a smaller line under it. */
 export function twoLines(note: string): [string, string | undefined] {

@@ -60,8 +60,10 @@
   position: absolute;
   bottom: -0.1em;
   left: -0.12em;
+  z-index: 2;
   border: 0.02em solid #22143f;
   font-size: 0.26em;
+  animation: fade 0.3s 0.4s ease-out both;
 }
 
 .rummy-meld,
@@ -155,8 +157,146 @@
 }
 .rummy-sheet .rummy-fan {
   margin-inline: auto;
-  font-size: 2.7rem;
+  font-size: 3rem;
 }
 .rummy-sheet[data-crowd] .rummy-fan {
   font-size: 2.3rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* The phone                                                           */
+/* ------------------------------------------------------------------ */
+
+.rummy-line {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.rummy-line .tp-why {
+  text-align: left;
+}
+.rummy-sort {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0 0.9rem;
+  border: 2px solid var(--color-line);
+  border-radius: 1rem;
+  color: var(--color-mute);
+  font-size: 1rem;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+
+/* The two piles. */
+.rummy-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  --card: 4.9rem;
+}
+.rummy-choices[data-roomy] {
+  --card: 6.4rem;
+}
+.rummy-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.8rem 0.6rem 0.7rem;
+  border: 2px solid var(--color-line);
+  border-radius: 1.2rem;
+  background: var(--color-card-2);
+  box-shadow: 0 4px 0 #00000066;
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  touch-action: manipulation;
+}
+.rummy-choice > svg {
+  font-size: var(--card);
+}
+.rummy-choice[data-good] {
+  border-color: var(--color-mint);
+  background: color-mix(in srgb, var(--color-mint) 22%, var(--color-card-2));
+}
+button.rummy-choice:active,
+.rummy-offer:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #00000066;
+}
+
+/* What can go on the table. */
+.rummy-offers {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.rummy-offer {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 3.5rem;
+  padding: 0.15rem 0.8rem 0.15rem 0.6rem;
+  border: 2px solid var(--color-mint);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--color-mint) 20%, var(--color-card-2));
+  box-shadow: 0 4px 0 #00000066;
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: left;
+  text-wrap: balance;
+  touch-action: manipulation;
+}
+.rummy-picture {
+  display: grid;
+  width: 2.8em;
+  flex: none;
+  place-items: center;
+  font-size: 2.1rem;
+}
+.rummy-table {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.24em 0.42em;
+}
+
+/* An arrow over the card that has just come in. */
+.rummy-hand .tb-slot[data-fresh]::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% + 0.25rem);
+  left: 0.12em;
+  border: 0.45rem solid transparent;
+  border-top-color: var(--color-gold);
+  border-bottom: 0;
+}
+.rummy-hand .tb-slot[data-fresh][aria-pressed="true"]::before {
+  display: none;
+}
+/* Two lines of text don't make it any higher. */
+.rummy-main {
+  padding-block: 0.3rem;
+  font-size: 1.3rem;
+}
+
+/* Small phones, and those whose browser takes a lot of room. */
+@media (max-height: 650px) {
+  .tb-hand.rummy-hand {
+    --cw: 4.4rem;
+  }
+  .rummy-choices {
+    --card: 4rem;
+  }
+  .rummy-choices[data-roomy] {
+    --card: 5.2rem;
+  }
 }

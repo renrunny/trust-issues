@@ -39,6 +39,18 @@ function someBoards(cards: Card[], missing: number, rng: Rng): Card[][] {
 }
 
 /**
+ * Shares into whole percent. 0 and 100 are kept for what is certain, so that
+ * nobody who was at 0 ever wins. What rounding leaves over goes to the
+ * favourite, where it shows the least, so that the numbers add up.
+ */
+function inPercent(shares: readonly number[], certain: boolean): number[] {
+  const percent = shares.map((share) => (share > 0 || !certain ? Math.max(1, Math.round(share * 100)) : 0));
+  const top = Math.max(...percent);
+  if (percent.filter((n) => n === top).length === 1) percent[percent.indexOf(top)] += 100 - percent.reduce((sum, n) => sum + n, 0);
+  return percent;
+}
+
+/**
  * How likely each of these open hands is to be the best one once all five cards
  * are on the table, in whole percent. A tie is shared. With at most two cards
  * to come every possibility is counted, before that a good sample of them.
@@ -58,5 +70,6 @@ export function chancesOf(hands: Readonly<Record<PlayerId, readonly Card[]>>, bo
       if (r === best) won[i] += 1 / ties;
     });
   }
-  return Object.fromEntries(ids.map((id, i) => [id, Math.round((won[i] / boards.length) * 100)]));
+  const percent = inPercent(won.map((n) => n / boards.length), missing <= 2);
+  return Object.fromEntries(ids.map((id, i) => [id, percent[i]]));
 }

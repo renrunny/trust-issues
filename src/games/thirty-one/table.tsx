@@ -144,7 +144,7 @@ function ThirtyOne({ view, table }: Props) {
       confetti
       who={winners.length === 1 ? winners[0] : null}
       title={<span className="t31-cheer">31!</span>}
-      sub={`${winners.map((id) => table.who(id).name).join(" and ")}, ${dealt ? "straight from the deal" : "and that is the end of it"}`}
+      sub={`for ${winners.map((id) => table.who(id).name).join(" and ")}${dealt ? ", straight from the deal" : ""}`}
     >
       {rows
         .filter((r) => winners.includes(r.id))
@@ -184,7 +184,7 @@ function Finale({ view, table }: Props) {
             <tr>
               <th aria-label="Player" />
               <th>Lives</th>
-              <th>All hands</th>
+              <th>Hands added up</th>
             </tr>
           </thead>
           <tbody>
@@ -228,8 +228,8 @@ export function ThirtyOneTv({ view, table }: Props) {
 
   if (table.over && summary) return <Stage table={table} news={view.news} sheet={<Finale view={view} table={table} />} />;
 
-  /** Hands go up in turn, starting after whoever knocked, so that theirs comes last. */
-  const turnOf = (id: PlayerId) => (cheer ? 0 : ((ids.indexOf(id) - ids.indexOf(summary?.knocker ?? view.dealer) - 1 + n) % n) * FLIP);
+  /** Hands go up in turn, and the one of whoever knocked comes last. After a 31 nobody cares: all at once. */
+  const turnOf = (id: PlayerId) => (cheer ? cheer : ((ids.indexOf(id) - ids.indexOf(summary?.knocker ?? view.dealer) - 1 + n) % n) * FLIP);
   const moodOf = (row: SummaryRow | undefined): Mood | undefined => {
     if (!row || beat === 0) return undefined;
     if (summary!.winners.includes(row.id)) return "win";
@@ -262,7 +262,7 @@ export function ThirtyOneTv({ view, table }: Props) {
             return {
               dim: seat.gone || (p.out && !row),
               mood: moodOf(row),
-              badge: p.lastTurn === "to come" || p.lastTurn === "now" ? "Last turn" : p.knocked ? "Knocked" : undefined,
+              badge: p.lastTurn === "to come" || p.lastTurn === "now" ? "Last turn" : p.knocked ? <span className="t31-knocker">Knocked</span> : undefined,
               says: phase === "knock" && p.knocked ? (knock!.forced ? "I have to knock" : "Knock, knock!") : undefined,
               sub: (
                 <>
@@ -287,6 +287,7 @@ export function ThirtyOneTv({ view, table }: Props) {
 
 /** First the cards speak, then this says what it means, and then what is left of everybody. */
 function Verdict({ view, table, beat }: Props & { beat: number }) {
-  const { line, note } = view.summary!;
-  return <Line text={beat === 0 ? "All hands up!" : beat === 2 && note ? note : line} table={table} />;
+  const { line, note, reason } = view.summary!;
+  const wait = beat === 0 && reason === "knock";
+  return <Line text={wait ? "All hands up!" : beat === 2 && note ? note : line} table={table} />;
 }

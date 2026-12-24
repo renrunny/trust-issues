@@ -1,0 +1,272 @@
+"use client";
+
+/** The phone: your own dice, and then either a bid to make, a bid to doubt, or something to watch on the TV. */
+
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { Die } from "@/games/_shared/Die";
+import { plain } from "@/games/_shared/news";
+import { PhoneScreen, Stepper, Turn, useWhy, Why } from "@/games/_shared/Phone";
+import type { PhoneProps, TableView } from "@/hub/contract";
+import { Avatar, Character, cx, type Mood } from "@/hub/kit";
+import { BidFace, DiceLeft, Returning } from "./art";
+import { verdictAt } from "./pace";
+import type { Mine, Move, Raise, View } from "./rules";
+import { bidWords, faceName } from "./words";
+
+type Props = PhoneProps<View, Move>;
+
+/** Notes are a headline and an explanation: "You start. How many of one number are there?" */
+function split(note: string, table: TableView): { title: string; sub?: string } {
+  const text = plain(note, table);
+  const at = text.search(/[.?!] /);
+  return at < 0 ? { title: text.replace(/\.$/, "") } : { title: text.slice(0, at + 1).replace(/\.$/, ""), sub: text.slice(at + 2) };
+}
+
+/** False until the TV has finished counting, so that nobody's phone gives the end away. */
+function useCounted(key: string, seconds: number | null): boolean {
+  const [done, setDone] = useState<string | null>(null);
+  useEffect(() => {
+    if (seconds === null) return;
+    const timer = setTimeout(() => setDone(key), seconds * 1000);
+    return () => clearTimeout(timer);
+  }, [key, seconds]);
+  return done === key;
+}
+
+/* ------------------------------------------------------------------ */
+/* Pieces                                                              */
+/* ------------------------------------------------------------------ */
+
+/** What is under your own cup. The ones that count towards the bid on the table have a gold edge. */
+function MyDice({ view, mine }: { view: View; mine: Mine }) {
+  const counts = (die: number) => !!view.bid && (die === view.bid.face || (view.wild && die === 1));
+  return (
+    <div className="ld-mine">
+      <div className="ld-tray" key={view.round} style={{ fontSize: mine.dice.length > 3 ? "3.2rem" : "4.9rem" }} data-testid="my-dice">
+        {mine.dice.map((die, i) => (
+          <Die key={i} value={die} rolling style={{ "--i": i } as CSSProperties} ring={counts(die) ? "var(--color-gold)" : undefined} />
+        ))}
+      </div>
+      {mine.help && <p>{mine.help}</p>}
+    </div>
+  );
+}
+
+/** Everybody else, starting with whoever plays after you: what they said last, and how many dice they have. */
+function Others({ view, table, me }: { view: View; table: TableView; me: string }) {
+  const at = view.seats.findIndex((s) => s.id === me);
+  const others = [...view.seats.slice(at + 1), ...view.seats.slice(0, at)];
+  return (
+    <ul className="ld-others" data-many={others.length > 5 ? "" : undefined}>
+      {others.map((s) => {
+        const who = table.who(s.id);
+        return (
+          <li key={s.id} data-turn={view.turn === s.id ? "" : undefined} data-bid={view.bid?.who === s.id ? "" : undefined} data-without={s.dice ? undefined : ""}>
+            <Avatar index={who.avatar} mood={view.turn === s.id ? "think" : "idle"} dim={!s.dice} className="text-[1.05rem]" />
+            <b>{who.name}</b>
+            {s.lastBid && <BidFace count={s.lastBid.count} face={s.lastBid.face} />}
+            {s.status === "in" ? <DiceLeft left={s.dice} of={view.diceEach} /> : <small>{s.status === "ghost" ? "ghost" : "out"}</small>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** One big face, one big line, one small one. For everything that happens on the TV. */
+function Watch({ avatar, mood, pale, title, sub, tone, children }: { avatar: number; mood: Mood; pale?: boolean; title: string; sub?: string; tone?: "mint" | "coral" | "gold"; children?: ReactNode }) {
+  return (
+    <div className="ld-watch">
+      <span className={cx("ld-face", pale && "ld-pale")}>
+        <Character index={avatar} mood={mood} />
+      </span>
+      <h1 className={cx("font-display", tone && `text-${tone}`)}>{title}</h1>
+      {sub && <p>{sub}</p>}
+      {children}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Your turn                                                           */
+/* ------------------------------------------------------------------ */
+
+/** How many, and of what. Starts on a bid that is allowed, and never leaves those. */
+function useBid(raise: Raise) {
+  const [picked, setPicked] = useState(raise.suggest);
+  const from = raise.faces.find((f) => f.face === picked.face)!.from!;
+  const count = Math.min(raise.max, Math.max(from, picked.count));
+  return { count, face: picked.face, from, setCount: (n: number) => setPicked({ ...picked, count: n }), setFace: (face: number) => setPicked({ count, face }) };
+}
+
+function Raising({ view, table, raise, mine, send, busy }: Pick<Props, "view" | "table" | "send" | "busy"> & { raise: Raise; mine: Mine }) {
+  const bid = useBid(raise);
+  const [why, tellWhy] = useWhy();
+  return (
+    <PhoneScreen
+      actions={
+        <div className="ld-buttons">
+          <button type="button" className="btn btn-gold btn-lg" data-testid="bid" disabled={busy} onClick={() => void send({ type: "bid", count: bid.count, face: bid.face })}>
+            {view.bid ? "Raise to" : "Bid"} {bidWords(bid)}
+          </button>
+          <Calls mine={mine} send={send} busy={busy} />
+        </div>
+      }
+    >
+      <Turn mine {...split(mine.note, table)} />
+      <MyDice view={view} mine={mine} />
+      <div className="ld-pick">
+        <Stepper label="how many" testid="count" value={bid.count} min={bid.from} max={raise.max} onChange={bid.setCount}>
+          <BidFace count={bid.count} face={bid.face} />
+        </Stepper>
+        <div className="ld-faces" role="group" aria-label="Which number">
+          {raise.faces.map((f) => (
+            <button
+              key={f.face}
+              type="button"
+              data-testid={`face-${f.face}`}
+              aria-label={faceName(f.face, 2)}
+              aria-pressed={f.face === bid.face}
+              aria-disabled={f.why ? true : undefined}
+              onClick={() => (f.why ? tellWhy(f.why) : bid.setFace(f.face))}
+            >
+              <Die decorative value={f.face} />
+            </button>
+          ))}
+        </div>
+        {why && <Why why={why} />}
+      </div>
+    </PhoneScreen>
+  );
+}
+
+function Calls({ mine, send, busy }: { mine: Mine } & Pick<Props, "send" | "busy">) {
+  if (!mine.canCall) return null;
+  return (
+    <div className="ld-calls">
+      <button type="button" className="btn btn-coral btn-lg" data-testid="liar" disabled={busy} onClick={() => void send({ type: "liar" })}>
+        Liar!
+      </button>
+      {mine.canSpot && (
+        <button type="button" className="btn btn-lg" data-testid="spot" disabled={busy} onClick={() => void send({ type: "spot" })}>
+          Spot on!
+        </button>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Ghosts                                                              */
+/* ------------------------------------------------------------------ */
+
+function Haunting({ view, table, me, mine, send }: Pick<Props, "view" | "table" | "me" | "send"> & { mine: Mine }) {
+  const ghost = mine.ghost!;
+  const left = ghost.needed - ghost.right;
+  const { title, sub } = split(mine.note, table);
+  const choice = (says: "true" | "lie", text: string) => (
+    <button
+      type="button"
+      className={cx("btn", says === "true" ? "btn-mint" : "btn-coral")}
+      data-testid={`guess-${says}`}
+      aria-pressed={ghost.says === says}
+      data-other={ghost.says && ghost.says !== says ? "" : undefined}
+      onClick={() => void send({ type: "guess", says })}
+    >
+      {text}
+    </button>
+  );
+  return (
+    <PhoneScreen
+      actions={
+        ghost.canGuess ? (
+          <div className="ld-choices">
+            {choice("true", "True")}
+            {choice("lie", "A lie")}
+          </div>
+        ) : undefined
+      }
+    >
+      <Turn mine={ghost.canGuess && !ghost.says} title={title} sub={sub} />
+      <div className="ld-haunt">
+        <span className="ld-face ld-pale">
+          <Character index={me.avatar} mood={ghost.says ? "sly" : "idle"} />
+        </span>
+        <p>
+          <Returning right={ghost.right} needed={ghost.needed} />
+          <b>{left === 1 ? "One more right guess" : `${left} right guesses`}</b> and you are back with one die.
+        </p>
+      </div>
+      {view.bid && (
+        <div className="ld-claimed">
+          <BidFace key={view.bids.length} count={view.bid.count} face={view.bid.face} />
+          <p>{mine.help}</p>
+        </div>
+      )}
+    </PhoneScreen>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* The cups are going up                                               */
+/* ------------------------------------------------------------------ */
+
+function Revealing({ view, table, me, mine }: Pick<Props, "view" | "table" | "me"> & { mine: Mine }) {
+  const lift = view.lift;
+  const counted = useCounted(table.step, lift ? verdictAt(lift.count) : null) || view.phase === "over";
+  const seat = view.seats.find((s) => s.id === me.id)!;
+  const called = view.call!.who === me.id;
+  const accused = view.bid!.who === me.id;
+  if (!lift || !counted) {
+    const { title, sub } = split(mine.note, table);
+    const ghost = !mine.dice.length;
+    return <Watch avatar={me.avatar} pale={ghost} mood={called ? "point" : accused ? "shock" : "think"} title={lift ? "The cups are up" : title} sub={lift ? "Look up at the TV." : sub} tone={accused ? "coral" : called ? "gold" : undefined} />;
+  }
+  const back = lift.back.includes(me.id) || lift.gains === me.id;
+  const lost = lift.loses === me.id;
+  const guess = lift.guesses.find((g) => g.id === me.id);
+  const glad = back || view.winner === me.id || guess?.right || (!lost && (called || accused));
+  return (
+    <Watch avatar={me.avatar} pale={seat.status !== "in"} mood={lost ? "sad" : glad ? "win" : guess ? "sad" : "idle"} {...split(mine.note, table)} tone={lost || (guess && !guess.right) ? "coral" : glad ? "mint" : undefined}>
+      {lost || back ? (
+        <DiceLeft left={seat.dice} of={view.diceEach} change={lost ? "loses" : "gains"} />
+      ) : guess && seat.status === "ghost" ? (
+        <Returning right={seat.guessedRight ?? 0} needed={view.guessesNeeded} fresh={guess?.right} />
+      ) : null}
+    </Watch>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* All of it                                                           */
+/* ------------------------------------------------------------------ */
+
+export function LiarsDicePhone({ view, table, me, send, busy }: Props) {
+  const mine = view.mine!;
+  if (view.call) return <Revealing key={view.round} view={view} table={table} me={me} mine={mine} />;
+  if (mine.ghost) return <Haunting view={view} table={table} me={me} mine={mine} send={send} />;
+  if (mine.raise) return <Raising key={table.step} view={view} table={table} raise={mine.raise} mine={mine} send={send} busy={busy} />;
+  if (mine.status === "out") {
+    return (
+      <PhoneScreen>
+        <Watch avatar={me.avatar} pale mood="deadpan" {...split(mine.note, table)} />
+        <Others view={view} table={table} me={me.id} />
+      </PhoneScreen>
+    );
+  }
+  return (
+    <PhoneScreen
+      actions={
+        mine.canCall ? (
+          <div className="ld-buttons">
+            <Calls mine={mine} send={send} busy={busy} />
+          </div>
+        ) : undefined
+      }
+    >
+      <Turn mine={mine.myTurn} {...split(mine.note, table)} />
+      <MyDice view={view} mine={mine} />
+      <Others view={view} table={table} me={me.id} />
+    </PhoneScreen>
+  );
+}

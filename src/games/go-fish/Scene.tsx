@@ -9,9 +9,9 @@ import { INK } from "@/components/cast/ink";
 import { Backs } from "@/games/_shared/Table";
 import type { PlayerId, SeatView, TableView } from "@/hub/contract";
 import { Character, cx, type Mood } from "@/hub/kit";
-import { handOf, HEIGHT, inward, layoutFor, rodOf, WIDTH, type Point, type Pool, type Spot } from "./layout";
+import { handOf, HEIGHT, inward, layoutFor, rodOf, WIDTH, type Layout, type Point, type Pool, type Spot } from "./layout";
 import { FishCard, Pond, Shoal } from "./Pond";
-import { Book, RankCard } from "./RankCard";
+import { Book, RankCard, Tail } from "./RankCard";
 import type { View } from "./rules";
 import { manyOf } from "./words";
 
@@ -21,7 +21,7 @@ const percent = (p: Point): CSSProperties => ({ left: `${(p.x / WIDTH) * 100}%`,
 const way = (from: Point, to: Point) => ({ x: `${(from.x - to.x) / 10}rem`, y: `${(from.y - to.y) / 10}rem` });
 
 export function Scene({ view, table }: { view: View; table: TableView }) {
-  const { pond, spots, books } = layoutFor(table.seats.length);
+  const { pond, spots, jetty } = layoutFor(table.seats.length);
   const spotOf = (id: PlayerId) => spots[table.seats.findIndex((s) => s.id === id)];
   const q = view.request;
   const fishing = view.phase === "answered" && !!q && q.got === 0 && q.drew !== "none";
@@ -33,10 +33,10 @@ export function Scene({ view, table }: { view: View; table: TableView }) {
       <Shoal n={view.pond} most={52 - dealt * table.seats.length} pond={pond} arriving={view.phase === "deal"} />
       {rod && <Rod key={rod} spot={spotOf(rod)} pond={pond} bite={fishing} />}
       {table.seats.map((seat, i) => (
-        <Player key={seat.id} seat={seat} spot={spots[i]} view={view} books={books} over={table.over} />
+        <Player key={seat.id} seat={seat} table={table} spot={spots[i]} view={view} jetty={jetty} />
       ))}
       {view.phase === "asked" && (
-        <Bubble spot={spotOf(q!.asker)}>
+        <Bubble key="question" spot={spotOf(q!.asker)}>
           <RankCard rank={q!.rank} className="text-[3.5rem]" />
           <span className="text-left">
             {table.who(q!.target).name},
@@ -45,7 +45,17 @@ export function Scene({ view, table }: { view: View; table: TableView }) {
           </span>
         </Bubble>
       )}
-      {view.phase === "answered" && <Bubble spot={spotOf(q!.target)}>{q!.reply}</Bubble>}
+      {view.phase === "answered" && (
+        <Bubble key="answer" spot={spotOf(q!.target)}>
+          <span className="text-left">
+            {q!.reply!.split(/(?<=\.) /).map((part) => (
+              <span key={part} className="block">
+                {part}
+              </span>
+            ))}
+          </span>
+        </Bubble>
+      )}
       {view.phase === "answered" && (
         <div key={q!.n}>
           {q!.got! > 0 && <HandOver cards={q!.cards} from={spotOf(q!.target)} to={spotOf(q!.asker)} pond={pond} />}
@@ -76,32 +86,32 @@ function moodOf(view: View, seat: SeatView): Mood {
   return view.players[seat.id].out ? "happy" : "idle";
 }
 
-function Player({ seat, spot, view, books, over }: { seat: SeatView; spot: Spot; view: View; books: "below" | "beside"; over: boolean }) {
+function Player({ seat, table, spot, view, jetty }: { seat: SeatView; table: TableView; spot: Spot; view: View; jetty: Layout["jetty"] }) {
   const p = view.players[seat.id];
-  const leads = p.place === 1 && p.books.length > 0 && Object.values(view.players).some((x) => x.place > 1);
-  const mine = view.turn === seat.id && !over;
+  const first = Object.values(view.players).filter((x) => x.place === 1).length;
+  // A crown that half the table wears says nothing.
+  const leads = p.place === 1 && p.books.length > 0 && first * 2 <= table.seats.length;
+  const mine = view.turn === seat.id;
   const asked = view.phase === "asked" && view.request?.target === seat.id;
   const laid = view.laid.filter((b) => b.who === seat.id).map((b) => b.rank);
   const side = spot.side === -1 ? "left" : spot.side ? "right" : "behind";
   return (
-    <div className="gf-player" data-side={side} data-dim={seat.gone || p.out ? "" : undefined} style={{ ...percent(spot), "--size": `${spot.size / 10}rem` } as CSSProperties}>
-      <Character index={seat.avatar} mood={moodOf(view, seat)} flip={spot.side === 1} crowned={leads} className="gf-body" />
+    <div className="gf-player" data-side={side} data-dim={seat.gone || p.out ? "" : undefined} style={{ ...percent(spot), "--size": `${spot.size / 10}rem`, "--jetty": `${jetty.width / 10}rem` } as CSSProperties}>
+      <div className="gf-jetty" data-at={spot.side ? jetty.at : "beside"} role="img" aria-label={`Books: ${p.books.length ? p.books.map(manyOf).join(", ") : "none yet"}`} style={{ "--n": p.books.length } as CSSProperties}>
+        {p.books.map((rank) => (
+          <Book key={rank} rank={rank} isNew={laid.includes(rank)} />
+        ))}
+      </div>
+      <Character index={seat.avatar} mood={moodOf(view, seat)} flip={inward(spot) === -1} crowned={leads} className="gf-body" />
       <div className="gf-plate" data-mine={mine ? "" : undefined} data-asked={asked ? "" : undefined}>
         <b>{seat.name}</b>
         {p.cards > 0 && <Backs n={p.cards} size={spot.size > 80 ? "1.7rem" : "1.5rem"} />}
         {mine && view.phase === "turn" && view.streak > 0 && (
           <span key={view.streak} className="gf-again">
-            Goes again!
+            Again!
           </span>
         )}
       </div>
-      {p.books.length > 0 && (
-        <div className="gf-books" data-at={spot.side ? books : "beside"} role="img" aria-label={`Books: ${p.books.map(manyOf).join(", ")}`} style={{ "--n": p.books.length } as CSSProperties}>
-          {p.books.map((rank) => (
-            <Book key={rank} rank={rank} isNew={laid.includes(rank)} />
-          ))}
-        </div>
-      )}
     </div>
   );
 }
@@ -115,9 +125,9 @@ function Rod({ spot, pond, bite }: { spot: Spot; pond: Pool; bite: boolean }) {
     <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden className="gf-rod" data-bite={bite ? "" : undefined}>
       <path d={rod} fill="none" stroke={INK} strokeWidth="9" strokeLinecap="round" />
       <path d={rod} fill="none" stroke="#e0a458" strokeWidth="4" strokeLinecap="round" />
-      <path d={`M${tip.x} ${tip.y}Q${(tip.x + float.x) / 2} ${(tip.y * 0.3 + float.y * 0.7)} ${float.x} ${float.y - 9}`} fill="none" stroke="#fff" strokeWidth="1.8" strokeOpacity="0.9" />
+      <path className="gf-line" d={`M${tip.x} ${tip.y}Q${(tip.x + float.x) / 2} ${(tip.y * 0.3 + float.y * 0.7)} ${float.x} ${float.y - 9}`} fill="none" stroke="#fff" strokeWidth="1.8" strokeOpacity="0.9" />
       <g transform={`translate(${float.x} ${float.y})`}>
-        <g fill="none" stroke="#fff" strokeWidth="2.4">
+        <g className="gf-line" fill="none" stroke="#fff" strokeWidth="2.4">
           <ellipse className="gf-ring" rx="24" ry="9" cy="4" />
           <ellipse className="gf-ring" rx="24" ry="9" cy="4" style={{ animationDelay: "-1.1s" }} />
         </g>
@@ -136,6 +146,7 @@ function Bubble({ spot, children }: { spot: Spot; children: ReactNode }) {
   const at: Point = { x: spot.x + inward(spot) * spot.size * 0.62, y: Math.max(2, spot.y - spot.size * 1.12) };
   return (
     <div className="gf-bubble" data-to={inward(spot) === 1 ? "left" : "right"} style={percent(at)}>
+      <Tail />
       {children}
     </div>
   );
@@ -147,10 +158,12 @@ function Bubble({ spot, children }: { spot: Spot; children: ReactNode }) {
 
 /** The cards go from hand to hand by way of the middle, where everybody can see them. */
 function HandOver({ cards, from, to, pond }: { cards: readonly string[]; from: Spot; to: Spot; pond: Pool }) {
-  const a = way(handOf(from), pond);
-  const b = way(handOf(to), pond);
+  // A little to one side, clear of what the giver is saying.
+  const middle: Point = { x: pond.x + (from.side ? inward(from) * 40 : 0), y: pond.y };
+  const a = way(handOf(from), middle);
+  const b = way(handOf(to), middle);
   return (
-    <div className="gf-pass" style={{ ...percent(pond), "--ax": a.x, "--ay": a.y, "--bx": b.x, "--by": b.y } as CSSProperties}>
+    <div className="gf-pass" style={{ ...percent(middle), "--ax": a.x, "--ay": a.y, "--bx": b.x, "--by": b.y } as CSSProperties}>
       <Fan cards={cards} />
     </div>
   );
@@ -159,7 +172,7 @@ function HandOver({ cards, from, to, pond }: { cards: readonly string[]; from: S
 function Fan({ cards }: { cards: readonly string[] }) {
   const mid = (cards.length - 1) / 2;
   return (
-    <span className="gf-fan">
+    <span className="gf-fan" data-n={cards.length}>
       {cards.map((c, i) => (
         <CardFace key={c} card={c} style={{ rotate: `${(i - mid) * 9}deg`, translate: `0 ${Math.abs(i - mid) ** 2 * 0.06}em`, marginLeft: i ? "-0.34em" : 0 }} />
       ))}

@@ -1,0 +1,579 @@
+/*
+ * Spades: two sides, thirteen tricks, and the bags nobody ordered.
+ *
+ * On the TV 1rem is 1/80 of the screen width. --side is the colour of the side
+ * a thing belongs to. Every animation ends where its element rests without it.
+ */
+
+.sp {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+
+/* The commentary keeps to the middle, between the two boards, and never moves the table. */
+.sp .ts-strip {
+  height: 4.9rem;
+}
+.sp .ts-news {
+  max-width: 37rem;
+}
+.sp[data-long] .ts-news {
+  font-size: 1.6rem;
+}
+
+/* Whoever is on turn keeps the colour of their side, with the gold around it. */
+.sp .tt-plate {
+  border-width: 0.24rem;
+}
+.sp .tt-plate[data-active] {
+  border-color: var(--edge);
+  box-shadow: 0 0 0 0.45rem var(--color-gold), 0 0 2.2rem 0.6rem color-mix(in srgb, var(--color-gold) 45%, transparent);
+}
+.sp .tt-badge:has([data-nil="alive"], [data-nil="made"]) {
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+}
+.sp .tt-badge:has([data-nil="broken"]) {
+  background: var(--color-coral);
+  color: #fff;
+  text-decoration: line-through;
+}
+.sp .tt-says {
+  min-width: 3.4rem;
+  font-size: 2.2rem;
+}
+.sp-nil {
+  color: #c3103a;
+  font-size: 1.25em;
+}
+.sp-hand {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  color: var(--color-mute);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.sp-hand b {
+  color: var(--color-paper);
+}
+
+/* ------------------------------------------------------------------ */
+/* Tricks and bags, on both screens. Sizes with the font.              */
+/* ------------------------------------------------------------------ */
+
+@keyframes sp-in {
+  0% { transform: translateY(-0.9em) scale(1.5); }
+  100% { transform: none; }
+}
+.sp-tally {
+  display: inline-flex;
+  min-height: 1.5em;
+  align-items: center;
+  gap: 0.2em;
+}
+.sp-tally i {
+  position: relative;
+  display: grid;
+  width: 1em;
+  height: 1.4em;
+  flex: none;
+  place-items: center;
+  border: 0.13em solid color-mix(in srgb, var(--side) 65%, transparent);
+  border-radius: 0.2em;
+}
+.sp-tally i[data-in] {
+  border-color: #22143f;
+  background: var(--side);
+  animation: sp-in 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.sp-tally i svg {
+  font-size: 0.68em;
+}
+.sp-tally i[data-lost] {
+  border-color: #ffffff40;
+  background: linear-gradient(to top right, transparent calc(50% - 0.07em), #ffffff70 calc(50% - 0.06em) calc(50% + 0.06em), transparent calc(50% + 0.07em));
+}
+.sp-bag {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.21em;
+  flex: none;
+  vertical-align: -0.24em;
+}
+.sp-bag[data-empty] {
+  opacity: 0.3;
+}
+.sp-tally .sp-bag {
+  animation: sp-in 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.sp-mates {
+  display: inline-flex;
+  flex: none;
+}
+.sp-mates > * + * {
+  margin-left: -0.45em;
+}
+
+/* ------------------------------------------------------------------ */
+/* A side's board                                                      */
+/* ------------------------------------------------------------------ */
+
+.sp-board {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: 17.6rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+.sp-board[data-end] {
+  right: 0;
+  left: auto;
+  align-items: flex-end;
+}
+.sp-board-top {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.sp-board[data-end] .sp-board-top {
+  flex-direction: row-reverse;
+}
+.sp-board-top .sp-mates {
+  font-size: 1.75rem;
+}
+.sp-score {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 3.2rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.sp-bags {
+  color: var(--color-mute);
+  font-size: 1.6rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.sp-board .sp-tally {
+  /* As large as the corner allows: two greedy partners can bid 26 between them. */
+  font-size: min(1.5rem, 17.6rem / (var(--n) * 1.2));
+}
+@keyframes sp-pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.14); }
+  100% { transform: none; }
+}
+.sp-board > p {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.sp-board > p[data-tone] {
+  padding: 0.05rem 0.7rem 0.1rem;
+  border-radius: 0.6rem;
+  animation: sp-pop 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+.sp-board > p[data-tone="good"] {
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+}
+.sp-board > p[data-tone="bad"] {
+  background: #0c0a1d;
+  color: var(--color-coral);
+  box-shadow: inset 0 0 0 0.15rem var(--color-coral);
+}
+
+/* ------------------------------------------------------------------ */
+/* Thirteen tricks, shared out                                         */
+/* ------------------------------------------------------------------ */
+
+.sp-share {
+  display: flex;
+  margin-top: 3rem;
+  width: 32rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+@keyframes sp-deal {
+  0% { opacity: 0; transform: translateY(-6rem) rotate(0deg); }
+  100% { opacity: 1; transform: translateY(var(--dip)) rotate(calc(var(--at) * 3deg)); }
+}
+.sp-fan {
+  display: flex;
+  height: 7.4rem;
+}
+.sp-fan > span {
+  --dip: calc(var(--at) * var(--at) * 0.055rem);
+  position: relative;
+  display: grid;
+  width: 3.7rem;
+  height: 5.18rem;
+  flex: none;
+  place-items: center;
+  border-radius: 0.42rem;
+  font-size: 3.7rem;
+  transform: translateY(var(--dip)) rotate(calc(var(--at) * 3deg));
+  animation: sp-deal 0.45s calc(var(--i) * 60ms) cubic-bezier(0.2, 1, 0.4, 1) both;
+}
+.sp-fan > span + span {
+  margin-left: -1.45rem;
+}
+.sp-fan > span[data-claimed] {
+  border: 0.18rem solid #22143f;
+  background: var(--side);
+}
+.sp-fan > span[data-claimed="both"] {
+  background: linear-gradient(105deg, #ff5470 46%, #22143f 46% 54%, #4aa8ff 54%);
+}
+.sp-fan > span[data-claimed] > svg {
+  font-size: 1.9rem;
+}
+.sp-claims {
+  display: grid;
+  width: 100%;
+  min-height: 5.6rem;
+  grid-template-columns: 4rem minmax(0, 1fr) 4rem;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: center;
+}
+.sp-claims b {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 4rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.sp-claims p {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+/* ------------------------------------------------------------------ */
+/* Nothing led yet                                                     */
+/* ------------------------------------------------------------------ */
+
+.sp-lead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.sp-emblem {
+  width: 10rem;
+  height: 10.6rem;
+  margin-bottom: 0.6rem;
+}
+.sp-emblem > path {
+  fill: #ffffff14;
+  stroke: #ffffff40;
+  stroke-width: 3;
+}
+.sp-emblem[data-open] > path {
+  fill: #1b1330;
+  stroke: #fff;
+}
+.sp-lock path {
+  fill: none;
+  stroke: var(--color-gold);
+  stroke-linecap: round;
+  stroke-width: 6;
+}
+.sp-lock rect {
+  fill: var(--color-gold);
+}
+.sp-lock circle {
+  fill: var(--color-gold-ink);
+}
+.sp-lock path + rect + circle + path {
+  stroke: var(--color-gold-ink);
+  stroke-width: 4;
+}
+
+/* The trick is looked at first, then comes the gasp. */
+.sp-gasp {
+  display: contents;
+}
+.sp-gasp .ts-moment {
+  animation-delay: 1s;
+}
+.sp-gasp .ts-moment-title {
+  font-size: 4.6rem;
+  animation-delay: 1.1s;
+}
+
+/* ------------------------------------------------------------------ */
+/* The score pad                                                       */
+/* ------------------------------------------------------------------ */
+
+.sp-pad {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 0;
+  text-align: center;
+}
+.sp-pad h2 {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.sp-pad h2 + p {
+  margin-top: 0.3rem;
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+.sp-columns {
+  display: grid;
+  width: 68rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.4rem;
+  margin-top: 2rem;
+}
+@keyframes sp-column {
+  0% { opacity: 0; transform: translateY(2.5rem); }
+  100% { opacity: 1; transform: none; }
+}
+.sp-column {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem 2rem 1.4rem;
+  border: 0.24rem solid var(--side);
+  border-radius: 2rem;
+  background: linear-gradient(180deg, var(--color-card-2), var(--color-card));
+  box-shadow: 0 0.6rem 0 #00000055;
+  animation: sp-column 0.45s cubic-bezier(0.2, 1, 0.4, 1) both;
+}
+.sp-column[data-won] {
+  box-shadow: 0 0 0 0.5rem var(--color-gold), 0 0 4rem 0.8rem color-mix(in srgb, var(--color-gold) 40%, transparent);
+}
+.sp-column header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  text-align: left;
+}
+.sp-column header .sp-mates {
+  font-size: 2.1rem;
+}
+.sp-column h3 {
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+@keyframes sp-stamp {
+  0% { opacity: 0; transform: rotate(14deg) scale(2.4); }
+  100% { opacity: 1; transform: rotate(5deg); }
+}
+.sp-stamp {
+  position: absolute;
+  top: -1.5rem;
+  right: 1.4rem;
+  padding: 0.1rem 1rem 0.2rem;
+  border: 0.24rem solid #22143f;
+  border-radius: 0.9rem;
+  background: var(--color-coral);
+  color: #fff;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 2rem;
+  font-weight: 800;
+  transform: rotate(5deg);
+  animation: sp-stamp 0.4s 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.sp-stamp[data-good] {
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+}
+.sp-sum {
+  width: 100%;
+  margin-top: 1rem;
+  text-align: left;
+}
+.sp-sum li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.2rem 0;
+  font-weight: 700;
+  animation: ts-line 0.35s calc(0.5s + var(--i, 0) * 0.25s) ease-out both;
+}
+.sp-sum b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.sp-total {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 1rem;
+  margin-top: auto;
+  border-top: 0.2rem solid var(--color-line);
+  font-weight: 700;
+}
+.sp-column .sp-sum {
+  font-size: 1.7rem;
+}
+.sp-column .sp-total {
+  padding-top: 0.5rem;
+  color: var(--color-gold);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 4rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.sp-total span {
+  font-family: var(--ff-body), ui-sans-serif, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+/* How far it is to the end of the match. */
+@keyframes sp-road {
+  0% { transform: scaleX(0); }
+  100% { transform: none; }
+}
+.sp-road {
+  display: block;
+  height: 0.7rem;
+  margin-top: auto;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #ffffff1c;
+}
+.sp-road i {
+  display: block;
+  height: 100%;
+  border-radius: 1rem;
+  background: var(--side);
+  transform-origin: 0 50%;
+  animation: sp-road 0.9s 0.9s ease-out both;
+}
+.sp-road + .sp-total {
+  margin-top: 0;
+  border-top: 0;
+}
+.sp-shelf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.8rem;
+  color: var(--color-mute);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.sp-shelf-row {
+  display: flex;
+  gap: 0.25rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Phones                                                              */
+/* ------------------------------------------------------------------ */
+
+/* Two rows of cards leave less room for everything else. */
+.sp-tight {
+  gap: 0.5rem;
+}
+.sp-tight .tb-hand {
+  --cw: 4.55rem;
+}
+.sp-tight .tp-trick {
+  font-size: 3.1rem;
+}
+.sp-tight .tp-empty {
+  min-height: 4.2rem;
+}
+.sp-bids {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  text-align: center;
+}
+.sp-bids li {
+  padding: 0.2rem 0.3rem 0.25rem;
+  border-radius: 0.8rem;
+}
+.sp-bids li[data-mate] {
+  background: color-mix(in srgb, var(--side) 26%, transparent);
+  box-shadow: inset 0 0 0 2px var(--side);
+}
+.sp-bids span {
+  display: block;
+  overflow: hidden;
+  color: var(--color-mute);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-bids b {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.sp-numbers .tp-number {
+  font-size: 1.35rem;
+}
+.sp-goal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+.sp-goal .sp-tally {
+  font-size: 0.95rem;
+}
+.sp-added {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.sp-added .sp-sum {
+  font-size: 1.1rem;
+}
+.sp-added .sp-total {
+  margin-top: 0.4rem;
+  padding-top: 0.3rem;
+}
+.sp-added .sp-total span {
+  margin-right: auto;
+  font-size: 1.05rem;
+  text-align: left;
+}
+.sp-added .sp-total b {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 2rem;
+}
+.sp-added .sp-shelf {
+  width: 100%;
+  font-size: 1.1rem;
+}

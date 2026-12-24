@@ -1,9 +1,9 @@
 /** Texas Hold'em, no limit, for play chips: which moves are allowed, and what happens when time is up. */
 
 import { z } from "zod";
-import { firstDealer, idsOf, placesBy, winnersOf, wins } from "@/games/_shared/play";
+import { firstDealer, idsOf, winnersOf, wins } from "@/games/_shared/play";
 import { defineRules, refuse, type PlayerId, type Refusal, type Results, type Seat, type Table } from "@/hub/contract";
-import { CHIP, owes, raiseRange, scoresOf, whyNoRaise, type State } from "./betting";
+import { CHIP, owes, placesOf, raiseRange, scoresOf, whyNoRaise, type State } from "./betting";
 import { chooseMove } from "./bot";
 import * as game from "./engine";
 import { chips } from "./showdown";
@@ -23,7 +23,7 @@ export type Move = { type: "fold" } | { type: "check" } | { type: "call" } | { t
 
 /** Why somebody can't do anything now. Null if it is their turn. */
 function notNow(s: State, me: PlayerId): string | null {
-  if (s.out.includes(me)) return "You are out of chips and out of credit. From here on you can only watch.";
+  if (me in s.out) return "You are out of chips and out of credit. From here on you can only watch.";
   if (s.folded.includes(me)) return "You have folded. You are back in with the next hand.";
   if (s.phase === "bet") return s.turn === me ? null : "It isn't your turn yet.";
   if (s.phase === "runout" || s.phase === "close") return "The betting is over for now. Watch the TV.";
@@ -58,7 +58,7 @@ function tryMove(s: State, me: PlayerId, move: Move, table: Table): State | Refu
 
 function results(s: State, seats: readonly Seat[]): Results | null {
   if (s.phase !== "over") return null;
-  const places = placesBy(scoresOf(s));
+  const places = placesOf(s);
   const best = places[0].score!;
   const borrowed = places.some((p) => p.place === 1 && s.loans[p.id] > 0);
   const after = borrowed ? ", after paying back the Loan Shark" : "";

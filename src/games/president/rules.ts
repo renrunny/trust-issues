@@ -139,7 +139,7 @@ export interface View {
   dealer: PlayerId;
   /** Whose turn it is, also while it plays itself. Null in every phase but "play". */
   turn: PlayerId | null;
-  /** Who leads the next pile, in the phases "swapped" and "sweep". Null otherwise. */
+  /** Who leads the next pile, once that is settled: in the phases "swapped" and "sweep", and in "out" if the pile is swept. Null otherwise. */
   leads: PlayerId | null;
   /** Everybody at the table, by id. */
   players: Record<PlayerId, PlayerView>;
@@ -186,6 +186,7 @@ function notNow(s: State, me: PlayerId): string | null {
   if (isSwapping(s)) return "The cards are being swapped first. One moment.";
   if (s.phase === "score" || s.phase === "over") return "This hand is over.";
   if (!s.hands[me].length) return "You are out already. Sit back and watch.";
+  if (s.phase === "out") return "One moment. Somebody has just gone out.";
   if (s.phase !== "play") return "One moment, the table is being cleared.";
   return s.turn === me ? null : "It isn't your turn yet.";
 }

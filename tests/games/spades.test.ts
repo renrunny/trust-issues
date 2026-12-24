@@ -370,7 +370,7 @@ describe("scoring", () => {
   });
 
   /** Two cards each, so that a whole hand ends after one more trick and the one that plays itself. */
-  function nearlyOver(change: Partial<State>, options: Options = {}): TestTable {
+  function nearlyOver(change: Partial<State>, options: Options = { target: 250 }): TestTable {
     const t = position({ p1: "KH AC", p2: "5H 9C", p3: "2H 3D", p4: "9H 8D" }, change, options);
     for (const [id, card] of [["p1", "KH"], ["p2", "5H"], ["p3", "2H"], ["p4", "9H"]]) play(t, id, card);
     while (viewOf(t).phase !== "score") t.pass();

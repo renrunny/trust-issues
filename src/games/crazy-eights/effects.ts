@@ -61,7 +61,7 @@ const EFFECTS: Record<RuleId, Effect> = {
   nines: (s) => ({ words: ` Only ${wanted(s)} will do now.`, effect: "strict" }),
 
   tens(s) {
-    // Nor is there for whoever has one card now.
+    // Whoever has only one card has nothing to choose either.
     const cards = Object.fromEntries(s.order.filter((id) => s.hands[id].length === 1).map((id) => [id, s.hands[id][0]]));
     if (s.order.every((id) => cards[id])) return { ...passOn(s, cards), words: " Everybody passes on the only card they have." };
     return ask("tens", [...s.order], " Everybody chooses a card for the next player.", cards);

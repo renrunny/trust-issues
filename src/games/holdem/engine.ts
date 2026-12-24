@@ -41,6 +41,9 @@ const WON_SECONDS = 3.5;
 /** The hands are compared. */
 const SHOWDOWN_SECONDS = 9;
 
+/** A bet or raise of this part of somebody's chips is one that the others remember. */
+const BIG_BET = 1 / 3;
+
 const none = (ids: readonly PlayerId[]): Record<PlayerId, number> => Object.fromEntries(ids.map((id) => [id, 0]));
 
 /* ------------------------------------------------------------------ */
@@ -62,10 +65,11 @@ export function newMatch(order: PlayerId[], dealer: PlayerId, hands: number, tab
     cards: {},
     open: [],
     folded: [],
-    out: [],
+    out: {},
     chips: Object.fromEntries(order.map((id) => [id, START_CHIPS])),
     loans: none(order),
     allIns: none(order),
+    bigBets: none(order),
     bets: {},
     paid: {},
     high: 0,
@@ -74,6 +78,7 @@ export function newMatch(order: PlayerId[], dealer: PlayerId, hands: number, tab
     did: {},
     turn: dealer,
     chances: null,
+    slimmest: {},
     shark: null,
     result: null,
     biggest: null,
@@ -102,6 +107,7 @@ function clearTable(s: State): void {
   s.acted = [];
   s.high = 0;
   s.chances = null;
+  s.slimmest = {};
   s.shark = null;
   s.result = null;
 }
@@ -133,14 +139,16 @@ function postBlinds(s: State, seats: readonly PlayerId[]): void {
   // The full blind is the price, also if the player couldn't pay all of it.
   s.high = big;
   s.raiseBy = big;
-  tellBlinds(s, small, big);
+  tellBlinds(s, big);
 }
 
-function tellBlinds(s: State, small: number, big: number): void {
+function tellBlinds(s: State, big: number): void {
   const last = s.handNo === s.hands ? "Last hand. " : "";
   const up = s.handNo > 1 && blindsAt(s.hands, s.handNo - 1).big < big;
   const both = `${by(s.smallBlind)} and ${by(s.bigBlind)}`;
-  const line = up ? `The blinds go up. ${both} put in ${small} and ${big}.` : `${both} put in the blinds, ${small} and ${big}.`;
+  // What they have really put in, which is less than the blind if they had less.
+  const amounts = `${chips(s.bets[s.smallBlind])} and ${chips(s.bets[s.bigBlind])}`;
+  const line = up ? `The blinds go up. ${both} put in ${amounts}.` : `${both} put in the blinds, ${amounts}.`;
   const empty = [s.smallBlind, s.bigBlind].filter((id) => s.chips[id] === 0);
   const all = empty.length ? ` That is everything ${names(empty)} had left.` : "";
   tell(s, last + line + all, { sound: "shuffle", who: s.dealer });
@@ -195,7 +203,9 @@ export function call(s: State, table: Table): State {
 /** Bets or raises, so that `to` lies in front of them. */
 export function raiseTo(s: State, to: number, table: Table): State {
   const word = s.high ? "raise" : "bet";
-  pay(s, s.turn, to - s.bets[s.turn]);
+  const added = to - s.bets[s.turn];
+  if (added >= s.chips[s.turn] * BIG_BET) s.bigBets[s.turn]++;
+  pay(s, s.turn, added);
   // An all-in for less than a full raise has to be matched, but it doesn't change what a raise is.
   s.raiseBy = Math.max(s.raiseBy, to - s.high);
   s.high = to;
@@ -266,7 +276,9 @@ export function runOut(s: State, table: Table): State {
 function pause(s: State, seconds: number, table: Table): State {
   s.phase = "runout";
   s.beat++;
-  s.chances = chancesOf(Object.fromEntries(s.open.map((id) => [id, s.cards[id]])), s.board, table.rng);
+  const chances = chancesOf(Object.fromEntries(s.open.map((id) => [id, s.cards[id]])), s.board, table.rng);
+  s.slimmest = Object.fromEntries(s.open.map((id) => [id, Math.min(chances[id], s.slimmest[id] ?? 100)]));
+  s.chances = chances;
   table.timer(seconds);
   return s;
 }
@@ -278,14 +290,12 @@ function pause(s: State, seconds: number, table: Table): State {
 /** One player is left, or all five cards are out: the pot changes hands. */
 function finish(s: State, table: Table): State {
   const alone = contenders(s).length === 1;
-  takeBack(s);
+  const back = takeBack(s)?.amount ?? 0;
   if (!alone) s.open = contenders(s);
-  const result = alone ? lastOneIn(s) : showdown(s);
+  const result = alone ? lastOneIn(s, back) : showdown(s);
   settle(s, result);
   s.phase = alone ? "won" : "showdown";
   s.beat++;
-  // The main pot comes last, because the newest line is the one that stays on the screen.
-  if (result.pots.length > 1) for (const pot of result.pots.slice(1).reverse()) tell(s, pot.line, { sound: "chips" });
   tell(s, result.line, { sound: alone ? "chips" : "reveal" });
   table.timer(alone ? WON_SECONDS : SHOWDOWN_SECONDS);
   return s;
@@ -300,7 +310,8 @@ function settle(s: State, result: HandResult): void {
   const amount = result.pots.reduce((sum, pot) => sum + pot.amount, 0);
   if (amount <= (s.biggest?.amount ?? 0)) return;
   const winners = s.order.filter((id) => result.pots.some((pot) => pot.won[id]));
-  s.biggest = { handNo: s.handNo, amount, winners, hand: result.pots[0].hand };
+  const hands = new Set(result.pots.map((pot) => pot.hand));
+  s.biggest = { handNo: s.handNo, amount, winners, hand: hands.size === 1 ? result.pots[0].hand : null };
 }
 
 /** The pot has been watched. Whoever has nothing left sees the Loan Shark first, then the cards go round again. */
@@ -315,7 +326,7 @@ export function nextHand(s: State, table: Table): State {
     s.loans[id]++;
     s.chips[id] += LOAN;
   }
-  s.out.push(...out);
+  for (const id of out) s.out[id] = s.handNo;
   if (out.length) tell(s, `${names(out)} ${out.length === 1 ? "is" : "are"} out of chips, and the Loan Shark is out of patience.`, { sound: "bad", who: out[0] });
   if (playing(s).length === 1) return over(s, `${by(playing(s)[0])} has everything.`);
 
@@ -340,7 +351,7 @@ function tellLoan(s: State, lent: readonly PlayerId[]): void {
 /** The deal moves on to the next player who is still in the match. */
 export function dealAgain(s: State, table: Table): State {
   s.handNo++;
-  s.dealer = nextWho(s.order, s.dealer, (id) => !s.out.includes(id))!;
+  s.dealer = nextWho(s.order, s.dealer, (id) => !(id in s.out))!;
   return deal(s, table);
 }
 

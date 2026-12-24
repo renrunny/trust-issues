@@ -49,19 +49,19 @@ export function Pond({ pond }: { pond: Pool }) {
           <path d="M-15 0q8-5 15 0t15 0" transform={at(0.1, 0.78)} />
         </g>
       </g>
-      <Lily at={at(-0.72, -0.5)} flower />
-      <Lily at={at(0.8, 0.12)} scale={0.8} />
-      <Lily at={at(0.55, 0.72)} flower />
-      <Lily at={at(-0.5, 0.8)} scale={0.85} />
-      <Reeds at={at(-0.9, -0.34)} />
-      <Reeds at={at(0.8, 0.86)} flip />
-      <Stones at={at(0.02, 1.08)} />
-      <Stones at={at(-0.97, 0.36)} flip />
+      <Lily at={at(-0.4, -0.68)} flower />
+      <Lily at={at(0.86, 0.08)} scale={0.8} />
+      <Lily at={at(0.36, 0.64)} flower />
+      <Lily at={at(-0.72, 0.24)} scale={0.85} />
+      <Reeds at={at(-0.3, 1.03)} />
+      <Reeds at={at(0.56, 1)} flip />
+      <Stones at={at(0.1, 1.07)} />
+      <Stones at={at(-0.99, 0.2)} flip />
     </svg>
   );
 }
 
-function Lily({ at, scale = 1, flower }: { at: string; scale?: number; flower?: boolean }) {
+export function Lily({ at, scale = 1, flower }: { at: string; scale?: number; flower?: boolean }) {
   return (
     <g transform={`${at} scale(${scale})`}>
       <path d="M0 0 22-7C20-16 10-20-2-19-17-18-27-10-26 1-25 12-12 17 1 16 14 15 24 9 24 1Z" fill="#46b46b" {...line} />
@@ -76,7 +76,7 @@ function Lily({ at, scale = 1, flower }: { at: string; scale?: number; flower?: 
   );
 }
 
-function Reeds({ at, flip }: { at: string; flip?: boolean }) {
+export function Reeds({ at, flip }: { at: string; flip?: boolean }) {
   return (
     <g transform={`${at} scale(${flip ? -1 : 1} 1)`}>
       <g fill="none" strokeLinecap="round">
@@ -123,7 +123,7 @@ export function Shoal({ n, most, pond, arriving }: { n: number; most: number; po
   // The more there were, the smaller they are.
   const size = Math.sqrt((pond.rx * pond.ry) / most) / 10;
   return (
-    <div role="img" aria-label={`${n} cards in the pond`} className="gf-shoal" data-arriving={arriving ? "" : undefined} style={{ fontSize: `${(size * 0.74).toFixed(2)}rem` }}>
+    <div role="img" aria-label={`${n} cards in the pond`} className="gf-shoal" data-arriving={arriving ? "" : undefined} style={{ fontSize: `${(size * 0.82).toFixed(2)}rem` }}>
       {Array.from({ length: n }, (_, i) => {
         const at = berth(i, most, pond);
         return (

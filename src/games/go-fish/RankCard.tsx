@@ -23,7 +23,7 @@ export function RankCard({ rank, held, fresh = [], className, style }: {
 }) {
   return (
     <span aria-hidden className={cx("gf-card", className)} style={style}>
-      <b data-wide={rank === "T" ? "" : undefined}>{rankLabel(rank)}</b>
+      <b data-rank={rank} data-alone={held ? undefined : ""}>{rankLabel(rank)}</b>
       {held && (
         <span className="gf-suits">
           {SUITS.map((suit) => {
@@ -39,4 +39,14 @@ export function RankCard({ rank, held, fresh = [], className, style }: {
 /** Four of a kind, squared up into a pile. */
 export function Book({ rank, isNew }: { rank: Rank; isNew?: boolean }) {
   return <RankCard rank={rank} className={cx("gf-book", isNew && "gf-book-new")} />;
+}
+
+/** The point of a speech bubble. Put it inside; it hangs on to the left edge, or the right one if the bubble says so. */
+export function Tail() {
+  return (
+    <svg viewBox="0 0 24 30" aria-hidden className="gf-point">
+      <path d="M24 3C17 13 9 20 2 24c8 2 16 1 22-1" fill="#fff" stroke="#22143f" strokeWidth="3.6" strokeLinejoin="round" />
+      <path d="M22 0h8v30h-8z" fill="#fff" />
+    </svg>
+  );
 }

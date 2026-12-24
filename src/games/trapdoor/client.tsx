@@ -31,7 +31,7 @@ function Final({ view, table }: { view: View; table: TableView }) {
           cells: [times(view.seats[id].tally.right), times(view.seats[id].tally.falls), lies(id) === 1 ? "one lie" : `${lies(id) || "no"} lies`],
           total: view.seats[id].score,
         }))}
-        foot={most > 0 && liars.length < 3 ? `${listNames(liars)} told the most lies that nobody caught.` : undefined}
+        foot={most > 1 && liars.length < 3 ? `${listNames(liars)} told the most lies that nobody caught.` : undefined}
       />
     </div>
   );
@@ -56,7 +56,7 @@ export default defineClient<View, Move>({
         }
         right={
           view.claimed > 0 && (
-            <Fact label={`${cap(view.ranks)} so far`}>
+            <Fact label={`${cap(view.ranks)} claimed`}>
               <span className={view.claimed > view.possible ? "text-coral" : undefined}>
                 {view.claimed} of {view.possible}
               </span>

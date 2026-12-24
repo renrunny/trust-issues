@@ -28,9 +28,24 @@
   letter-spacing: -0.04em;
   line-height: 0.86;
 }
-.gf-card > b[data-wide] {
+/* Ten is two figures wide, and the tail of the queen hangs down. */
+.gf-card > b[data-rank="T"] {
   font-size: 0.66em;
   letter-spacing: -0.08em;
+}
+.gf-card > b[data-rank="Q"] {
+  font-size: 0.7em;
+  line-height: 1.02;
+  translate: 0 -0.06em;
+}
+.gf-card > b[data-alone] {
+  font-size: 1.02em;
+}
+.gf-card > b[data-alone][data-rank="T"] {
+  font-size: 0.76em;
+}
+.gf-card > b[data-alone][data-rank="Q"] {
+  font-size: 0.94em;
 }
 .gf-suits {
   display: grid;
@@ -61,9 +76,13 @@
 /* The pond on the TV                                                  */
 /* ------------------------------------------------------------------ */
 
+/* Always the same size and in the same place, whether the news above it takes one line or two. */
 .gf-scene {
   position: absolute;
-  inset: 0;
+  bottom: max(0rem, (100% - 36.4rem) / 2);
+  left: 0;
+  width: 100%;
+  height: 36.4rem;
 }
 .gf-shoal,
 .gf-rod {
@@ -143,7 +162,7 @@
 /* The scene is 76rem wide: the plates keep to its edges, however long the name. */
 .gf-player[data-side="left"] .gf-plate { left: calc(var(--size) * -0.62); }
 .gf-player[data-side="right"] .gf-plate { right: calc(var(--size) * -0.62); flex-direction: row-reverse; }
-.gf-player[data-side="behind"] .gf-plate { left: calc(var(--size) * 0.6); top: -3.2rem; }
+.gf-player[data-side="behind"] .gf-plate { left: 0; transform: translateX(-50%); }
 .gf-plate[data-mine] {
   background: var(--color-gold);
   color: var(--color-gold-ink);
@@ -157,42 +176,54 @@
 }
 .gf-again {
   position: absolute;
-  top: -1.5rem;
-  left: 50%;
-  padding: 0.15rem 0.8rem;
+  top: -1.7rem;
+  left: 0.8rem;
+  padding: 0.12rem 0.8rem 0.16rem;
   border: 0.18rem solid #22143f;
   border-radius: 999px;
   background: var(--color-mint);
   color: var(--color-mint-ink);
-  font-size: 1.4rem;
+  font-size: 1.5rem;
   font-weight: 800;
-  transform: translateX(-50%);
   animation: pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
+.gf-player[data-side="right"] .gf-again { right: 0.8rem; left: auto; }
 
-.gf-books {
+/* Their jetty, and on it what they have caught so far. */
+.gf-jetty {
   position: absolute;
+  bottom: 0.7rem;
   display: flex;
-  font-size: 2.7rem;
+  align-items: center;
+  width: var(--jetty);
+  min-height: 4.4rem;
+  padding: 0 0.6rem;
+  border: 0.22rem solid #22143f;
+  border-radius: 0.5rem;
+  background: repeating-linear-gradient(90deg, #d39a5a 0 1.7rem, #b67c40 1.7rem 1.84rem);
+  box-shadow: 0 0.42rem 0 -0.02rem #7d4d25, 0 0.42rem 0 0.2rem #22143f, 0 1.1rem 0 0 #0b3f7040;
+  font-size: 2.6rem;
 }
-.gf-books[data-at="beside"] {
-  bottom: 0.3rem;
+.gf-player[data-side="left"] .gf-jetty { left: calc(var(--size) * 0.34); padding-left: calc(var(--size) * 0.18 + 0.4rem); }
+.gf-player[data-side="right"] .gf-jetty { right: calc(var(--size) * 0.34); flex-direction: row-reverse; padding-right: calc(var(--size) * 0.18 + 0.4rem); }
+.gf-player[data-side="behind"] .gf-jetty { bottom: -3.6rem; left: 9.2rem; }
+.gf-jetty > * + * {
+  margin-left: min(0.2em, (var(--jetty) - 3.6rem - var(--n) * 1em) / max(1, var(--n) - 1));
 }
-.gf-player[data-side="left"] .gf-books[data-at="beside"] { left: calc(var(--size) * 0.56); }
-.gf-player[data-side="right"] .gf-books[data-at="beside"] { right: calc(var(--size) * 0.56); }
-.gf-player[data-side="behind"] .gf-books { left: calc(var(--size) * 0.62); bottom: 4rem; }
-.gf-books[data-at="below"] {
-  top: 3.6rem;
+.gf-player[data-side="right"] .gf-jetty > * + * {
+  margin-right: min(0.2em, (var(--jetty) - 3.6rem - var(--n) * 1em) / max(1, var(--n) - 1));
+  margin-left: 0;
+}
+.gf-player .gf-jetty[data-at="below"] {
+  top: 3.5rem;
+  bottom: auto;
   flex-wrap: wrap;
-  gap: 0.7rem 0.6rem;
-  width: 17rem;
-  font-size: 2.9rem;
+  gap: 0.6rem 0.42rem;
+  padding: 0.4rem 0.7rem 0.6rem;
 }
-.gf-player[data-side="left"] .gf-books[data-at="below"] { left: calc(var(--size) * -0.62); }
-.gf-player[data-side="right"] .gf-books[data-at="below"] { right: calc(var(--size) * -0.62); flex-direction: row-reverse; }
-.gf-books[data-at="beside"] > * + * {
-  margin-left: calc(0.3em - max(0, var(--n) - 3) * 0.12em);
-}
+.gf-player .gf-jetty[data-at="below"] > * { margin: 0; }
+.gf-player[data-side="left"] .gf-jetty[data-at="below"] { left: calc(var(--size) * -0.62); }
+.gf-player[data-side="right"] .gf-jetty[data-at="below"] { right: calc(var(--size) * -0.62); }
 @keyframes gf-book-new {
   0%, 60% { opacity: 0; transform: scale(0.3); }
   82% { opacity: 1; transform: scale(1.35); }
@@ -232,6 +263,15 @@
   animation: gf-gone 0.55s ease-in both;
 }
 
+/* Once the fish is on dry land there is nothing left in the water. */
+@keyframes gf-slack {
+  0%, 60% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.gf-rod[data-bite] .gf-line {
+  animation: gf-slack 1.5s linear both;
+}
+
 /* ---- What they say ---- */
 
 @keyframes gf-say {
@@ -258,28 +298,22 @@
   transform-origin: 0 80%;
   animation: gf-say 0.34s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
-.gf-bubble::after {
-  content: "";
+.gf-point {
   position: absolute;
-  bottom: 0.9rem;
-  left: -0.78rem;
-  width: 1.2rem;
-  height: 1.2rem;
-  border: solid #22143f;
-  border-width: 0 0 0.24rem 0.24rem;
-  background: #fff;
-  transform: rotate(45deg) skew(14deg, 14deg);
+  bottom: 0.7rem;
+  left: -1.42rem;
+  width: 1.7rem;
+  height: 2.1rem;
+}
+[data-to="right"] > .gf-point {
+  right: -1.42rem;
+  left: auto;
+  transform: scaleX(-1);
 }
 .gf-bubble[data-to="right"] {
   translate: -100% 0;
   transform-origin: 100% 80%;
 }
-.gf-bubble[data-to="right"]::after {
-  right: -0.78rem;
-  left: auto;
-  transform: rotate(225deg) skew(14deg, 14deg);
-}
-
 /* ---- In the middle ---- */
 
 .gf-pass,
@@ -298,6 +332,9 @@
   display: flex;
   flex: none;
   font-size: 8.4rem;
+}
+.gf-fan[data-n="3"] {
+  font-size: 7.6rem;
 }
 @keyframes gf-pass {
   0% { transform: translate(var(--ax), var(--ay)) scale(0.2) rotate(-16deg); }
@@ -430,30 +467,46 @@
 /* ---- The end ---- */
 
 .gf-end {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  min-height: 38rem;
+  height: 39rem;
   text-align: center;
 }
+/* A long jetty with the water behind it. */
+.gf-lake {
+  position: absolute;
+  inset: auto 0 0;
+  height: 13.2rem;
+  border: 0.3rem solid #22143f;
+  border-radius: 2.2rem;
+  background:
+    repeating-linear-gradient(90deg, #d39a5a 0 3.4rem, #b67c40 3.4rem 3.58rem) 0 100% / 100% 6.8rem no-repeat,
+    linear-gradient(180deg, #22143f, #22143f) 0 calc(100% - 6.8rem) / 100% 0.24rem no-repeat,
+    linear-gradient(180deg, #4cc9f0, #155f97 60%);
+}
 .gf-towers {
+  position: relative;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 1.6rem;
+  gap: 1.4rem;
+  width: 100%;
+  padding: 0 1rem 0.75rem;
 }
 .gf-towers > li {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
   align-items: center;
-  min-width: 10.5rem;
-  max-width: 15rem;
+  min-width: 0;
+  max-width: 21rem;
 }
 .gf-towers > li > svg {
-  margin-bottom: -0.75rem;
+  margin-bottom: calc(var(--slab) * -0.12 - 0.5rem);
 }
 .gf-tower {
   display: flex;
@@ -464,39 +517,54 @@
   0% { opacity: 0; transform: translateY(-3rem); }
   100% { opacity: 1; transform: none; }
 }
+/* Books on their backs: a spine with the rank on its label. */
 .gf-tower > span {
   display: grid;
-  width: 9rem;
-  height: var(--slab);
+  width: 9.6rem;
+  height: calc(var(--slab) + 0.2rem);
   place-items: center;
-  border: 0.18rem solid #22143f;
-  border-radius: 0.5rem;
-  margin-top: -0.18rem;
-  background: linear-gradient(180deg, #fffdf6 62%, #e6d7b8);
+  border: 0.2rem solid #22143f;
+  border-radius: 0.45rem;
+  margin-top: -0.2rem;
+  background: linear-gradient(180deg, #ffffff30, transparent 40%), #5b45d6;
+}
+.gf-tower > span:nth-child(3n + 2) {
+  width: 9rem;
+  translate: 0.25rem 0;
+}
+.gf-tower > span:nth-child(3n) {
+  width: 9.3rem;
+  translate: -0.3rem 0;
+}
+.gf-tower b {
+  display: grid;
+  width: 4.6rem;
+  height: 100%;
+  place-items: center;
+  background: #fffdf6;
   color: #22143f;
   font-family: var(--ff-display), "Arial Black", sans-serif;
-  font-size: calc(var(--slab) * 0.8);
-  font-weight: 800;
+  font-size: max(1.4rem, var(--slab) * 0.86);
   line-height: 1;
-}
-.gf-tower > span:nth-child(even) {
-  width: 8.4rem;
 }
 .gf-who {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-top: 0.7rem;
+  justify-content: center;
+  height: 5.6rem;
+  margin-top: 0.35rem;
+  color: #22143f;
   font-size: 1.7rem;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.15;
   white-space: nowrap;
 }
-.gf-who > span {
-  color: var(--color-gold);
+.gf-towers > li:nth-child(1):nth-last-child(6) .gf-who,
+.gf-towers > li:nth-child(1):nth-last-child(6) ~ li .gf-who {
+  font-size: 1.5rem;
 }
 .gf-who > small {
-  color: var(--color-mute);
   font-size: 1.4rem;
   font-weight: 700;
 }
@@ -537,21 +605,21 @@
   touch-action: manipulation;
   transition: background-color 0.15s;
 }
-.gf-faces[data-n="4"] .gf-face { --disc: 4.2rem; }
+.gf-faces[data-n="4"] .gf-face { --disc: 4rem; }
 .gf-faces[data-n="5"] .gf-face { --disc: 3.5rem; }
-.gf-face > b {
-  display: -webkit-box;
-  max-width: 100%;
-  overflow: hidden;
+.gf-name {
+  width: 100%;
   font-size: 1rem;
   font-weight: 800;
-  line-height: 1.12;
-  overflow-wrap: anywhere;
+  line-height: 1.15;
   text-align: center;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
-.gf-faces[data-n="5"] .gf-face > b { font-size: 0.9rem; }
+.gf-name > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 button.gf-face {
   background: var(--color-card);
   box-shadow: 0 4px 0 #00000055, inset 0 0 0 2px var(--color-line);
@@ -566,7 +634,7 @@ button.gf-face[aria-disabled] {
   box-shadow: inset 0 0 0 2px var(--color-line);
   color: var(--color-mute);
 }
-.gf-face[data-busy] > b { color: var(--color-gold); }
+.gf-face[data-busy] > .gf-name { color: var(--color-gold); }
 .gf-face[data-busy] > span > span:first-child {
   box-shadow: 0 0 0 4px var(--color-gold) !important;
 }
@@ -597,7 +665,7 @@ button.gf-face[aria-disabled] {
   container-type: inline-size;
   margin-block: auto 0.2rem;
 }
-.gf-ranks[data-rows="2"] { --most: 5.6rem; }
+.gf-ranks[data-rows="2"] { --most: 5.4rem; }
 .gf-ranks[data-rows="3"] { --most: 3.75rem; --gap: 0.5rem; }
 .gf-ranks > div {
   --w: min(var(--most), (100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols));
@@ -664,15 +732,6 @@ button.gf-rank[aria-pressed="true"] {
   gap: 0.35rem;
   font-size: 2.5rem;
 }
-.gf-actor > b {
-  max-width: 100%;
-  overflow: hidden;
-  font-size: 1rem;
-  font-weight: 800;
-  line-height: 1.12;
-  text-align: center;
-  text-overflow: ellipsis;
-}
 .gf-between {
   display: flex;
   min-width: 0;
@@ -695,22 +754,15 @@ button.gf-rank[aria-pressed="true"] {
   line-height: 1.1;
   animation: gf-say 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
-.gf-said::after {
-  content: "";
-  position: absolute;
-  top: calc(50% - 0.45rem);
-  left: -0.6rem;
-  width: 0.9rem;
-  height: 0.9rem;
-  border: solid #22143f;
-  border-width: 0 0 3px 3px;
-  background: #fff;
-  transform: rotate(45deg);
+.gf-said > .gf-point {
+  bottom: calc(50% - 0.9rem);
+  left: -1.05rem;
+  width: 1.25rem;
+  height: 1.55rem;
 }
-.gf-said[data-to="right"]::after {
-  right: -0.6rem;
+.gf-said[data-to="right"] > .gf-point {
+  right: -1.05rem;
   left: auto;
-  transform: rotate(225deg);
 }
 .gf-cardrow {
   display: flex;
@@ -738,19 +790,24 @@ button.gf-rank[aria-pressed="true"] {
 /* ---- My books ---- */
 
 .gf-mybooks {
-  display: grid;
+  display: flex;
   min-height: 4rem;
-  place-items: center;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
   color: var(--color-mute);
   font-weight: 700;
-  text-align: center;
+}
+.gf-mybooks > small {
+  flex: none;
+  font-size: 1rem;
 }
 .gf-mybooks > span {
   display: flex;
   font-size: 2.3rem;
 }
 .gf-mybooks > span > * + * {
-  margin-left: calc(0.3em - max(0, var(--n) - 6) * 0.07em);
+  margin-left: min(0.25em, (14.6rem - var(--n) * 1em) / max(1, var(--n) - 1));
 }
 .gf-ask {
   min-height: 4rem;

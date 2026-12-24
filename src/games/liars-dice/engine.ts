@@ -7,12 +7,11 @@
 import { by, firstDealer, idsOf, nextWho, tell, turnClock, type Talk } from "@/games/_shared/play";
 import { randInt } from "@/game/rng";
 import type { PlayerId, Table, TableInfo } from "@/hub/contract";
+import { liftSeconds } from "./pace";
 import { bidWords, faceName, listWords } from "./words";
 
 /** Somebody has called. Long enough to read who called whom, and to hold your breath. */
 const CALLED_SECONDS = 2;
-/** All cups are up: count the dice, see who loses one. */
-const LIFTED_SECONDS = 6;
 /** Computer players bid within a second or so. A ghost needs longer than that to read a bid and tap. */
 const GHOST_SECONDS = 4;
 
@@ -65,6 +64,8 @@ export interface Lift {
   gains: PlayerId | null;
   /** The one who lost their last die just now. */
   knockedOut: PlayerId | null;
+  /** Everybody who was a ghost when the call came, and their right guesses until then. A screen that counts the dice first shows this until it knows. */
+  ghosts: { id: PlayerId; right: number }[];
   /** What the ghosts had guessed about this bid. Secret until now. */
   guesses: { id: PlayerId; says: Says; right: boolean }[];
   /** Ghosts who are back in the game with one die. */
@@ -272,6 +273,9 @@ export function liftCups(s: State, table: Table): State {
     loses: null,
     gains: null,
     knockedOut: null,
+    ghosts: idsOf(table)
+      .filter((id) => statusOf(s, id, house) === "ghost")
+      .map((id) => ({ id, right: s.right[id] ?? 0 })),
     guesses: [],
     back: [],
     starts: null,
@@ -282,14 +286,16 @@ export function liftCups(s: State, table: Table): State {
   s.lift = lift;
   s.phase = "lifted";
   s.moment++;
-  tell(s, lift.line, { sound: "reveal", who: lift.loses ?? call.who });
+  const held = call.kind === "liar" ? lift.bidWasTrue : lift.exact;
+  tell(s, lift.line, { sound: held ? "good" : "bad", who: lift.loses ?? call.who });
+  const verdictNo = s.news.at(-1)!.n;
   if (lift.knockedOut) tell(s, outLine(s, lift.knockedOut, house), { sound: "bad", who: lift.knockedOut });
   settleGhosts(s, lift, house, table);
 
   // The loser starts, or the next one round the table who has dice.
   const starter = lift.loses ?? call.who;
   if (playersIn(s).length > 1) lift.starts = s.left[starter] > 0 ? starter : nextWho(idsOf(table), starter, (id) => s.left[id] > 0);
-  table.timer(LIFTED_SECONDS);
+  table.timer(liftSeconds(count, s.news.at(-1)!.n - verdictNo));
   return s;
 }
 

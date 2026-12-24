@@ -1,16 +1,16 @@
 /** Dominoes: which moves are allowed, and what the screens are told. The rules as played here are in docs/TABLES.md. */
 
 import { z } from "zod";
-import { by, idsOf, placesBy, some, tell, winnersOf, wins, type News } from "@/games/_shared/play";
+import { by, idsOf, some, tell, winnersOf, wins, type News } from "@/games/_shared/play";
 import { defineRules, refuse, type PlayerId, type Refusal, type Results, type Seat, type Table } from "@/hub/contract";
 import { chooseMove } from "./bot";
 import * as game from "./engine";
-import type { Happened, HandRecord, State } from "./engine";
+import type { Happened, HandRecord, How, State } from "./engine";
 import { endMatters, endsFor, openNumbers, type End, type Placed } from "./line";
 import { anyOf, tileName, type Tile } from "./tiles";
 import { viewFor } from "./view";
 
-export type { Happened, HandRecord, State } from "./engine";
+export type { Happened, HandRecord, How, State } from "./engine";
 export type { End, Placed } from "./line";
 export type { Tile } from "./tiles";
 
@@ -30,7 +30,7 @@ export interface OpenEnd {
   number: number;
   /** A double lies there. */
   double: boolean;
-  /** What it counts for with "All fives": both halves of a double. */
+  /** What it counts for with "All fives": both halves of a double. The opening tile is both ends at once, with one half each. */
   counts: number;
 }
 
@@ -101,6 +101,8 @@ export interface SummaryRow {
   tiles: Tile[];
   /** The dots on those. */
   pips: number;
+  /** How many of those went to the winner. All of them if somebody went out; what they held more than the lightest hand if the line got stuck. */
+  pays: number;
   /** They won the hand. */
   won: boolean;
   /** Scored along the way with "All fives". Included in `points`. */
@@ -137,7 +139,7 @@ export interface View {
   next: PlayerId | null;
   /** The tile that was just drawn fits in one way only, so it plays itself after a moment. */
   forced: boolean;
-  /** One line about what is going on, written to whoever is looking. */
+  /** One line about what is going on, written to whoever is looking. After a hand it tells a player what the hand did for them; `summary.line` is the same for all. */
   prompt: string;
   /** The tiles on the table from left to right, each turned the way it lies there. */
   line: Placed[];
@@ -157,13 +159,13 @@ export interface View {
   last: Happened;
   /** The running commentary, newest last. */
   news: News[];
-  /** Once the hand has ended: somebody went out, or the line got stuck (`who` is null). */
-  ended: { how: "out" | "stuck"; who: PlayerId | null } | null;
+  /** Once the hand has ended: `who` went out, `who` reached the target with "All fives", or the line got stuck (`who` is null). */
+  ended: { how: How; who: PlayerId | null } | null;
   /** The hand that has just been counted. Only in the phases "score" and "over". */
   summary: {
     /** "{p2} takes 34 points for the dots in the other hands." */
     line: string;
-    how: "out" | "stuck";
+    how: How;
     winners: PlayerId[];
     /** Best total first. */
     rows: SummaryRow[];
@@ -192,7 +194,7 @@ function tryPlay(s: State, me: PlayerId, tile: Tile, end: End | undefined, table
 
 function act(s: State, me: PlayerId, move: Move, table: Table): State | Refusal {
   if (s.phase === "deal") return refuse("The tiles are still going round. One moment.");
-  if (s.phase === "end" || s.phase === "score") return refuse("This hand is over. The next one starts in a moment.");
+  if (s.phase === "end" || s.phase === "score") return refuse("This hand is over. Look up, the dots are being counted.");
   if (s.turn !== me) return refuse("It isn't your turn yet.");
   if (s.phase === "drawn") return refuse("That one doesn't fit. You can draw again in a moment.");
   if (s.phase === "pass") return refuse("You can't play this time, so you pass.");
@@ -202,16 +204,19 @@ function act(s: State, me: PlayerId, move: Move, table: Table): State | Refusal 
 
 /** Time is up for whoever's turn it is: the computer plays what it would have played in their seat. */
 function playFor(s: State, table: Table): State {
-  const late = s.turn;
-  if (!game.isForced(s)) tell(s, `The table plays for ${by(late)}.`, { who: late });
-  const next = act(s, late, chooseMove(viewFor(s, late), late)!, table);
-  return next as State;
+  const who = s.turn;
+  if (!game.isForced(s) && !s.late) {
+    s.late = true;
+    tell(s, `The table plays for ${by(who)}.`, { who });
+  }
+  return act(s, who, chooseMove(viewFor(s, who), who)!, table) as State;
 }
 
 function results(s: State, seats: readonly Seat[]): Results | null {
   if (s.phase !== "over") return null;
-  const places = placesBy(s.scores);
-  return { places, headline: `${winnersOf(places, seats)} ${wins(places)} with ${some(places[0].score!, "point")}` };
+  const places = game.standings(s);
+  const best = places[0].score!;
+  return { places, headline: `${winnersOf(places, seats)} ${wins(places)}${best ? ` with ${some(best, "point")}` : ""}` };
 }
 
 export default defineRules<State, Move, View>({

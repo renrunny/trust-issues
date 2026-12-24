@@ -1,0 +1,349 @@
+/*
+ * What only Hearts needs on top of the shared table (src/games/_shared/tables.css).
+ * On the TV 1rem is 1/80 of the screen width.
+ */
+
+/* ------------------------------------------------------------------ */
+/* TV: the frame                                                       */
+/* ------------------------------------------------------------------ */
+
+.hrt {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+/* Always room for two lines, so that the table never shifts under a long one. */
+.hrt .ts-strip {
+  min-height: 5.1rem;
+}
+.hrt .ts-news {
+  max-width: 44rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* TV: what somebody has caught, on the edge of their plate            */
+/* ------------------------------------------------------------------ */
+
+.hrt .tt-badge:has(.hrt-caught) {
+  display: contents;
+}
+@keyframes hrt-pin {
+  0% { opacity: 0; transform: rotate(14deg) scale(2.4); }
+  60% { opacity: 1; transform: rotate(-12deg) scale(0.92); }
+  100% { opacity: 1; transform: rotate(-9deg) scale(1); }
+}
+@keyframes hrt-cost {
+  0% { transform: scale(1.7); }
+  100% { transform: scale(1); }
+}
+.hrt-caught {
+  position: absolute;
+  z-index: 6;
+  bottom: calc(100% - 1.1rem);
+  left: 4.6rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+.hrt-caught[data-below] {
+  top: calc(100% - 1.1rem);
+  bottom: auto;
+  align-items: flex-start;
+}
+.hrt-pinned {
+  flex: none;
+  transform: rotate(-9deg);
+  animation: hrt-pin 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.hrt-caught > .hrt-pinned:not([class*="text-"]) {
+  font-size: 2.8rem;
+}
+.hrt-cost {
+  display: inline-block;
+  padding: 0 0.7rem;
+  border: 0.18rem solid #22143f;
+  border-radius: 999px;
+  background: var(--color-coral);
+  color: var(--color-coral-ink);
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.35;
+  white-space: nowrap;
+  animation: hrt-cost 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.hrt-cost[data-good] {
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+}
+
+/* ------------------------------------------------------------------ */
+/* TV: passing three cards                                             */
+/* ------------------------------------------------------------------ */
+
+.hrt-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 40rem;
+  height: 25rem;
+  transform: translate(-50%, -50%);
+}
+.hrt-ring > svg {
+  position: absolute;
+  inset: 0;
+  color: color-mix(in srgb, var(--game) 62%, #fff);
+}
+.hrt-slot {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+}
+@keyframes hrt-travel {
+  0% { transform: translate(calc(-50% + var(--x0)), calc(-50% + var(--y0))); animation-timing-function: ease-in; }
+  33% { transform: translate(calc(-50% + var(--x1)), calc(-50% + var(--y1))); animation-timing-function: linear; }
+  66% { transform: translate(calc(-50% + var(--x2)), calc(-50% + var(--y2))); animation-timing-function: ease-out; }
+  100% { transform: translate(-50%, -50%); }
+}
+.hrt-slot-moved {
+  animation: hrt-travel 1.3s 0.15s both;
+}
+.hrt-place {
+  display: block;
+  width: 2.7rem;
+  height: 3.7rem;
+  border: 0.18rem dashed #ffffff66;
+  border-radius: 0.4rem;
+}
+@keyframes hrt-down {
+  0% { opacity: 0; transform: scale(1.7); }
+  100% { opacity: 1; transform: none; }
+}
+.hrt-three {
+  display: flex;
+  font-size: 2.7rem;
+  animation: hrt-down 0.3s cubic-bezier(0.2, 1, 0.4, 1) both;
+}
+.hrt-three > * + * {
+  margin-left: -0.7em;
+}
+.hrt-words {
+  position: relative;
+  z-index: 1;
+  max-width: 21rem;
+  text-align: center;
+  animation: ts-line 0.35s ease-out both;
+}
+
+/* ------------------------------------------------------------------ */
+/* TV: between two tricks                                              */
+/* ------------------------------------------------------------------ */
+
+/* Late, so that nothing flashes by when the next card comes at once. */
+.hrt-between {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  animation: fade 0.35s 0.7s ease-out both;
+}
+.hrt-pips {
+  display: grid;
+  grid-template-columns: repeat(7, 1.7rem);
+  gap: 0.2rem 0.35rem;
+  margin: 1rem 0 0.7rem;
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+/* ------------------------------------------------------------------ */
+/* TV: big moments                                                     */
+/* ------------------------------------------------------------------ */
+
+/* Nothing of the table shines through where the picture stands. */
+.hrt .ts-moment {
+  background: radial-gradient(70% 78% at 50% 50%, #0c0a1df5 58%, #0c0a1d00);
+}
+@keyframes hrt-slap {
+  0% { opacity: 0; transform: translate(9rem, -7rem) rotate(50deg) scale(1.5); }
+  100% { opacity: 1; transform: rotate(11deg); }
+}
+.hrt-landed {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-top: 0.6rem;
+}
+.hrt-slap {
+  margin-left: -1.6rem;
+  font-size: 10.5rem;
+  transform: rotate(11deg);
+  animation: hrt-slap 0.45s 0.3s cubic-bezier(0.3, 0.9, 0.3, 1) both;
+}
+.hrt-landed .hrt-cost {
+  position: absolute;
+  bottom: -0.6rem;
+  left: 50%;
+  border-width: 0.3rem;
+  font-size: 3.6rem;
+  line-height: 1.2;
+  animation: hrt-pin 0.4s 0.75s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.hrt-moon {
+  position: relative;
+  display: flex;
+  width: 76rem;
+  height: 38rem;
+  flex-direction: column;
+  align-items: center;
+}
+@keyframes hrt-moonrise {
+  0% { opacity: 0; transform: translate(-50%, 14rem); }
+  100% { opacity: 1; transform: translate(-50%, 0); }
+}
+.hrt-moon-disc {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  width: 27rem;
+  height: 27rem;
+  border: 0.4rem solid #22143f;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 26% 34%, #e3bf55 0 2.1rem, transparent 2.15rem),
+    radial-gradient(circle at 78% 26%, #e3bf55 0 1.4rem, transparent 1.45rem),
+    radial-gradient(circle at 70% 68%, #e3bf55 0 2.7rem, transparent 2.75rem),
+    radial-gradient(circle at 34% 80%, #e3bf55 0 1.2rem, transparent 1.25rem),
+    radial-gradient(circle at 36% 30%, #fff6c4, #ffe07a 70%);
+  box-shadow: 0 0 6rem #ffe58a77;
+  transform: translate(-50%, 0);
+  animation: hrt-moonrise 0.8s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.hrt-moon-hero {
+  position: relative;
+  z-index: 2;
+  margin-top: 1.4rem;
+  font-size: 14rem;
+}
+.hrt-moon-title {
+  --tone: var(--color-gold);
+  --tone-ink: var(--color-gold-ink);
+  position: relative;
+  z-index: 3;
+  margin-top: -0.6rem;
+  font-size: 5rem;
+  white-space: nowrap;
+}
+.hrt-moon-rest {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  gap: 3rem;
+  margin-top: 2.4rem;
+}
+.hrt-moon-rest li {
+  position: relative;
+  min-width: 7rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.hrt-moon-rest .hrt-cost {
+  margin: -0.9rem 0 0.3rem;
+  font-size: 1.9rem;
+}
+@keyframes hrt-rain {
+  0% { opacity: 0; transform: translateY(0) rotate(-20deg); }
+  15% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(33rem) rotate(25deg); }
+}
+.hrt-rain {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  font-size: 2.4rem;
+  opacity: 0;
+  animation: hrt-rain 1.7s calc(0.5s + var(--i, 0) * 0.17s) ease-in both;
+}
+
+/* ------------------------------------------------------------------ */
+/* Phone                                                               */
+/* ------------------------------------------------------------------ */
+
+.hrt-fill {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+}
+.hrt-tray {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.hrt-tray-cards {
+  display: flex;
+  gap: 0.35rem;
+  font-size: 3.6rem;
+}
+.hrt-tray-place {
+  width: 1em;
+  height: 1.4em;
+  border: 2px dashed #ffffff55;
+  border-radius: 0.1em;
+}
+.hrt-tray-who {
+  display: flex;
+  max-width: 5.6rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  line-height: 1.1;
+  text-align: center;
+}
+.hrt-tray-arrow {
+  width: 1.7rem;
+  flex: none;
+  fill: none;
+  stroke: var(--color-gold);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Three facts have to fit side by side, whatever they say. */
+.hrt-play .tp-facts {
+  gap: 1.3rem;
+}
+.hrt-play .tp-facts dd {
+  font-size: 1.25rem;
+  white-space: nowrap;
+}
+.hrt-roomy .tp-trick:not([style]) {
+  font-size: 4.9rem;
+}
+.hrt-last {
+  display: flex;
+  min-height: 4rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  color: var(--color-mute);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.hrt-last b {
+  display: block;
+  color: var(--color-paper);
+  font-size: 1.1rem;
+}
+.hrt-last-cards {
+  display: flex;
+  flex: none;
+  gap: 0.12em;
+  font-size: 2rem;
+}

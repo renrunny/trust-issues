@@ -10,7 +10,7 @@ import { change } from "./words";
 /** Where the boards complain, and when. */
 const CREAKS = [
   { "--x": "13rem", "--y": "2.4rem", "--turn": "-8deg", "--when": "0.95s" },
-  { "--x": "-20rem", "--y": "0.6rem", "--turn": "6deg", "--when": "1.6s" },
+  { "--x": "-21.5rem", "--y": "1.2rem", "--turn": "6deg", "--when": "1.6s" },
 ];
 
 /** What is left of their hand comes to rest on the stage: how far from the hole and at what angle. */
@@ -70,11 +70,13 @@ function Words({ name, odds, outcome, points, left, last, stakes }: { name: stri
         </strong>
         <p>{odds === 1 ? "Only the rotten board is left" : "chance of falling"}</p>
         <p className="trap-stakes">
+          {odds > 1 && (
+            <span>
+              <b className="text-mint">{change(stakes.holds)}</b> if it holds
+            </span>
+          )}
           <span>
-            <b className="text-mint">{change(stakes.holds)}</b> if it holds
-          </span>
-          <span>
-            <b className="text-coral">{change(stakes.falls)}</b> if it breaks
+            <b className="text-coral">{change(stakes.falls)}</b> {odds > 1 ? "if it breaks" : "coming up"}
           </span>
         </p>
       </div>

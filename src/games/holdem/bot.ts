@@ -4,7 +4,8 @@
  *
  * Before the flop it looks its two cards up in a table. After that it deals the
  * unseen cards a hundred times in its head and counts how often it would win,
- * and compares that with the price of staying in.
+ * and compares that with the price of staying in. It also remembers who bets
+ * big all the time, and believes them less.
  */
 
 import { rankValue, suitOf, type Card } from "@/cards/cards";
@@ -44,12 +45,30 @@ export function chooseMove(view: View, me: PlayerId, rng: Rng): Move | null {
 }
 
 /**
- * How freely this player goes all in, from 0 to 1. The first time counts for
+ * How freely this player makes big bets, from 0 to 1. The first one counts for
  * nothing, because anybody can have good cards once. But somebody who does it in
  * every hand doesn't have them every time, and shouldn't get away with it.
  */
 function boldness(view: View, id: PlayerId): number {
-  return Math.min(1, (1.3 * Math.max(0, view.players[id].allIns - 1)) / view.handNo);
+  return Math.min(1, (BOLD * Math.max(0, view.players[id].bigBets - 1)) / view.handNo);
+}
+
+const BOLD = 1.6;
+/** From here on a bet by this player is no longer taken as a sign of good cards. */
+const BLUFFER = 0.35;
+
+const hasBet = (view: View, id: PlayerId): boolean => ["bet", "raise", "allin"].includes(view.players[id].did?.what ?? "");
+
+/** The part of the pot that staying in costs, once the call is in it. */
+const priceOf = ({ view, choices }: Spot): number => choices.call / (view.pot + choices.call);
+
+/** Is the pot so large and the price so small that even these cards are worth it? */
+function isBargain(spot: Spot): boolean {
+  const { view, mine, choices, rivals, rng } = spot;
+  // After an all-in nothing more can happen. Otherwise there will be more to pay later on.
+  const margin = choices.callAllIn ? 0.02 : 0.1;
+  const price = priceOf(spot);
+  return price < 0.4 && winShare(view, mine, rivals, rng) > price + margin;
 }
 
 /* ------------------------------------------------------------------ */
@@ -106,7 +125,7 @@ function beforeFlop(spot: Spot): Move {
   const better = betterShare(mine.cards) / (daring * wobble(rng));
   const { big } = view.blinds;
   const stack = view.players[me].chips + view.players[me].bet;
-  return view.high > big ? facingRaise(spot, better, stack) : unraised(spot, better, stack / big);
+  return view.high > big ? facingRaise(spot, better) : unraised(spot, better, stack / big);
 }
 
 /** Only the blinds are in, and perhaps some calls. */
@@ -123,10 +142,10 @@ function unraised(spot: Spot, better: number, bigBlinds: number): Move {
   // The small blind gets in for half the price.
   const cheap = choices.call < big ? 1.3 : 1;
   const share = against(rivals.length, [0.8, 0.65, 0.52, 0.42]) * cheap;
-  return better < share && bigBlinds > SHORT / 2 ? { type: "call" } : { type: "fold" };
+  return (better < share && bigBlinds > SHORT / 2) || isBargain(spot) ? { type: "call" } : { type: "fold" };
 }
 
-function facingRaise(spot: Spot, better: number, stack: number): Move {
+function facingRaise(spot: Spot, better: number): Move {
   const { view, choices, rivals, rng } = spot;
   const heat = view.high / view.blinds.big;
   const great = better < against(rivals.length, [0.08, 0.05, 0.04]);
@@ -134,13 +153,11 @@ function facingRaise(spot: Spot, better: number, stack: number): Move {
   // The dearer it is, the better the cards of whoever made it, and so the better mine have to be.
   const share = heat <= 3 ? 0.36 : heat <= 6 ? 0.22 : heat <= 12 ? 0.12 : 0.05;
   const pays = Math.min(1.5, Math.max(0.8, view.pot / choices.call / 2));
-  // Somebody with a few chips left has seen most of them go anyway.
-  const desperate = stack <= view.blinds.big * 3 ? 1.5 : 1;
-  const enough = share * pays * desperate * against(rivals.length, [1.7, 1.25, 1]);
-  const pushers = rivals.filter((id) => view.players[id].did?.what === "allin");
-  const bold = pushers.length ? Math.min(...pushers.map((id) => boldness(view, id))) : 0;
-  const doubtful = bold * against(rivals.length, [0.45, 0.25, 0.15]);
-  return better < Math.max(enough, doubtful) ? { type: "call" } : { type: "fold" };
+  const enough = share * pays * against(rivals.length, [1.7, 1.25, 1]);
+  const raisers = rivals.filter((id) => hasBet(view, id));
+  const bold = raisers.length ? Math.min(...raisers.map((id) => boldness(view, id))) : 0;
+  const doubtful = bold * against(rivals.length, [0.5, 0.35, 0.25]);
+  return better < Math.max(enough, doubtful) || isBargain(spot) ? { type: "call" } : { type: "fold" };
 }
 
 /* ------------------------------------------------------------------ */
@@ -157,7 +174,7 @@ const DEALS_IN_MIND = 110;
 export function winShare(view: View, mine: MyView, rivals: readonly PlayerId[], rng: Rng): number {
   const rest = unseen(mine.cards, view.board);
   const missing = BOARD_SIZE - view.board.length;
-  const meansIt = (id: PlayerId) => ["bet", "raise", "allin"].includes(view.players[id].did?.what ?? "") && boldness(view, id) < 0.4;
+  const meansIt = (id: PlayerId) => hasBet(view, id) && boldness(view, id) < BLUFFER;
   const hands = rivals.map((id) => (meansIt(id) ? 2 : 1));
   const needed = missing + 2 * hands.reduce((sum, n) => sum + n, 0);
   let won = 0;
@@ -197,12 +214,12 @@ function unbet(spot: Spot, share: number): Move {
 function facingBet(spot: Spot, share: number): Move {
   const { view, me, choices, rivals, rng } = spot;
   const { call } = choices;
+  const price = priceOf(spot);
   if (choices.raise && share > against(rivals.length, [0.8, 0.68, 0.6]) && rng() < 0.7) {
     return raise(spot, view.high + (view.pot + call) * (0.5 + rng() * 0.4), true);
   }
-  const price = call / (view.pot + call);
-  // A small bet is worth a look, out of curiosity. It takes more to risk a large part of what is left.
-  const nerves = 0.12 * (call / view.players[me].chips) - 0.05 + (rng() - 0.5) * 0.06;
+  // A small bet is worth a look, out of curiosity. It takes more to pay a high price with a large part of what is left.
+  const nerves = 0.35 * price * (call / view.players[me].chips) - 0.05 + (rng() - 0.5) * 0.06;
   return share > price + nerves ? { type: "call" } : { type: "fold" };
 }
 

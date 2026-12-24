@@ -17,7 +17,7 @@
   --edge: 6rem;
   /* A trapdoor's width, and a character's size. */
   --bw: 12rem;
-  --cf: 11rem;
+  --cf: 10.6rem;
   /* Where feet are, and the tops of heads. */
   --feet: calc(var(--edge) + var(--bw) * 0.07);
   --heads: calc(var(--feet) + var(--cf) * 1.16);
@@ -29,6 +29,13 @@
   inset: 0 -2rem -0.4rem;
   /* To the edges of the screen, and a little below for the frame underneath. */
   clip-path: inset(0 0 -4rem);
+}
+.trap-stage[data-crowd] {
+  --bw: 10.8rem;
+  --cf: 9.8rem;
+}
+.trap-stage[data-crowd] .trap-name {
+  font-size: 1.45rem;
 }
 .trap-wall {
   position: absolute;
@@ -110,6 +117,16 @@
   line-height: 0;
   transform: translateX(calc(var(--step, 0) * var(--bw)));
 }
+/* Back up out of the hole. */
+@keyframes trap-climb {
+  0%, 25% { transform: translateY(100%); clip-path: inset(-40% -40% 100%); }
+  60% { transform: translateY(45%); clip-path: inset(-40% -40% 45%); }
+  72% { transform: translateY(52%); clip-path: inset(-40% -40% 52%); }
+  100% { transform: none; clip-path: inset(-40% -40% -10%); }
+}
+.trap-player[data-back] .trap-figure {
+  animation: trap-climb 1.3s ease-in-out both;
+}
 .trap-figure > .tt-backs {
   position: absolute;
   bottom: 14%;
@@ -147,6 +164,9 @@
   font-size: 1.35rem;
   font-style: normal;
 }
+.trap-name i[data-thin] {
+  color: var(--color-coral);
+}
 /* A little arrow pointing down: that is where it goes. */
 .trap-name i::before {
   content: "";
@@ -156,6 +176,25 @@
 }
 .trap-player[data-lit] .trap-name b {
   color: var(--color-gold);
+}
+
+/* It's their turn on the boards, and the boards know it. */
+@keyframes trap-rattle {
+  0%, 100% { transform: none; }
+  30% { transform: translateY(0.12rem) rotate(-0.7deg); }
+  70% { transform: translateY(-0.12rem) rotate(0.7deg); }
+}
+.trap-player[data-doomed] .trap-boards {
+  animation: trap-rattle 0.18s 0.4s linear infinite;
+}
+.trap-player[data-doomed] .trap-name b {
+  color: var(--color-coral);
+}
+.trap-player[data-doomed] .trap-light {
+  filter: hue-rotate(-50deg) saturate(2.2);
+}
+.trap-player[data-gone] {
+  opacity: 0.55;
 }
 
 /* Light on whoever it is about. */
@@ -176,7 +215,7 @@
   100% { opacity: 1; transform: none; }
 }
 .trap-says {
-  bottom: calc(var(--heads) + 1.5rem);
+  bottom: calc(var(--heads) + 1.2rem);
   z-index: 3;
   padding: 0.35rem 1.1rem 0.5rem;
   border: 0.22rem solid #22143f;
@@ -205,7 +244,7 @@
 .trap-says[data-loud] {
   background: var(--color-coral);
   color: #fff;
-  font-size: 3rem;
+  font-size: 2.6rem;
 }
 
 /* ------------------------------------------------------------------ */
@@ -215,7 +254,7 @@
 .trap-band,
 .trap-turned {
   position: absolute;
-  inset: 0 0 calc(var(--heads) + 4.6rem);
+  inset: 0 0 calc(var(--heads) + 4.9rem);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -296,7 +335,7 @@
 /* The cards that were called. */
 .trap-turned {
   gap: 1.2rem;
-  font-size: 7.2rem;
+  font-size: 7rem;
   perspective: 60rem;
 }
 @keyframes trap-turn {
@@ -439,7 +478,7 @@
   clip-path: polygon(40% 0, 60% 0, 100% 97%, 86% 100%, 14% 100%, 0 97%);
 }
 [data-outcome="wait"] .trap-beam {
-  animation: trap-focus 2.5s ease-in both;
+  animation: trap-focus 3s ease-in both;
 }
 
 /* The boards. */

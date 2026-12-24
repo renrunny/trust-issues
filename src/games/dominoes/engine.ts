@@ -6,8 +6,8 @@
 
 import { nextSeat } from "@/cards/tricks";
 import { shuffle } from "@/game/rng";
-import { by, some, tell, turnClock, type Talk } from "@/games/_shared/play";
-import type { PlayerId, Table } from "@/hub/contract";
+import { by, placesBy, some, tell, turnClock, wins, type Talk } from "@/games/_shared/play";
+import type { PlayerId, Results, Table } from "@/hub/contract";
 import { endMatters, endsFor, fivesFor, lay, openNumbers, type End, type Placed } from "./line";
 import { ALL_TILES, anyOf, isDouble, noneOf, pipsIn, starter, tileName, type Tile } from "./tiles";
 
@@ -41,16 +41,20 @@ export type Happened =
   | { type: "draw"; who: PlayerId }
   | { type: "pass"; who: PlayerId };
 
+/** "out": somebody ran out of tiles. "stuck": nobody could play any more. "target": "All fives" won somebody the match there and then. */
+export type How = "out" | "stuck" | "target";
+
 /** One finished hand, as it is written on the score sheet. */
 export interface HandRecord {
-  /** Somebody ran out of tiles, or nobody could play any more. */
-  how: "out" | "stuck";
+  how: How;
   /** More than one only if the line got stuck and the lightest hands weighed the same. */
   winners: PlayerId[];
   /** What the hand itself was worth, to each of the winners. */
   won: number;
   /** Dots left in each hand. */
   pips: Record<PlayerId, number>;
+  /** How many of those went to the winner: all of them, or what a hand held more than the lightest one. */
+  pays: Record<PlayerId, number>;
   /** Scored along the way with "All fives". All zeros without it. */
   fives: Record<PlayerId, number>;
   /** Everything each player scored in this hand, fives included. */
@@ -88,6 +92,8 @@ export interface State extends Talk {
   drawn: Tile | null;
   /** How many tiles `turn` has drawn in this turn. */
   drew: number;
+  /** `turn` took too long, or the host pressed Skip: the table finishes this turn for them. */
+  late: boolean;
   /** Whoever passed the last time it was their turn. */
   passed: PlayerId[];
   /** Numbers that everybody at the table knows a player doesn't have, because they couldn't play on them. */
@@ -97,6 +103,8 @@ export interface State extends Talk {
   /** Scored in this hand with "All fives". */
   fivesNow: Record<PlayerId, number>;
   last: Happened;
+  /** How this hand ended, and by whose doing. Null while it is being played. */
+  ended: { how: How; who: PlayerId | null } | null;
   /** Every finished hand of the match. */
   sheet: HandRecord[];
 }
@@ -134,8 +142,21 @@ function isStuck(s: State): boolean {
   return !left.some((tile) => fits(s, tile));
 }
 
+const hasWon = (s: State, id: PlayerId): boolean => s.target !== ONE_HAND && s.scores[id] >= s.target;
+
 /** The match is over once the hand that has been counted is put away. */
-export const isLastHand = (s: State): boolean => s.target === ONE_HAND || Object.values(s.scores).some((n) => n >= s.target);
+export const isLastHand = (s: State): boolean => s.target === ONE_HAND || s.order.some((id) => hasWon(s, id));
+
+/**
+ * Who is where in the match. A single hand can be worth nothing, if all that is
+ * left is the double blank, so there whoever won it goes before anybody else
+ * with the same score.
+ */
+export function standings(s: State): Results["places"] {
+  const winners = s.target === ONE_HAND ? (s.sheet.at(-1)?.winners ?? []) : [];
+  const ranked = Object.fromEntries(s.order.map((id) => [id, s.scores[id] + (winners.includes(id) ? 0.5 : 0)]));
+  return placesBy(ranked).map((p) => ({ ...p, score: s.scores[p.id] }));
+}
 
 /* ------------------------------------------------------------------ */
 /* Dealing                                                             */
@@ -158,11 +179,13 @@ export function newMatch(order: PlayerId[], table: Table): State {
     line: [],
     drawn: null,
     drew: 0,
+    late: false,
     passed: [],
     lacks: {},
     scores: zeros(order),
     fivesNow: zeros(order),
     last: { type: "deal" },
+    ended: null,
     sheet: [],
     news: [],
   };
@@ -177,14 +200,16 @@ function deal(s: State, table: Table): State {
   s.line = [];
   s.drawn = null;
   s.drew = 0;
+  s.late = false;
   s.passed = [];
+  s.ended = null;
   s.lacks = Object.fromEntries(s.order.map((id) => [id, []]));
   s.fivesNow = zeros(s.order);
   s.last = { type: "deal" };
   s.phase = "deal";
   s.beat++;
   const rest = s.drawing ? `, and ${s.boneyard.length} in the boneyard` : `. The other ${s.boneyard.length} sit this one out`;
-  tell(s, `${each} tiles each${rest}. The highest double starts.`, { sound: "shuffle" });
+  tell(s, `${each} tiles each${rest}.`, { sound: "shuffle" });
   table.timer(DEAL_SECONDS);
   return s;
 }
@@ -206,6 +231,7 @@ function ask(s: State, who: PlayerId, table: Table): State {
   if (who !== s.turn) {
     s.drawn = null;
     s.drew = 0;
+    s.late = false;
   }
   s.turn = who;
   s.passed = s.passed.filter((id) => id !== who);
@@ -245,10 +271,15 @@ function put(s: State, tile: Tile, end: End, line: string, table: Table): State 
   s.last = { type: "play", who, tile, end, scored };
 
   const left = s.hands[who].length;
+  const paid = scored ? ` for ${scored} points` : "";
   const after = left === 0 ? " and is out" : left === 1 ? " and has one tile left" : "";
-  const paid = scored ? ` The ends make ${scored}, and that is ${scored} points.` : "";
-  tell(s, `${line}${after}.${paid}`, { sound: left === 0 ? "win" : scored ? "chips" : left === 1 ? "knock" : "card", who });
-  if (left === 0) return finish(s, table);
+  // Only "All fives" gets anybody there in the middle of a hand. Whoever goes out as well takes the dots first.
+  const there = left > 0 && hasWon(s, who);
+  const won = there ? ` That makes ${s.scores[who]}, and wins the match.` : "";
+  const sound = left === 0 || there ? "win" : scored ? "chips" : left === 1 ? "knock" : "card";
+  tell(s, `${line}${paid}${after}.${won}`, { sound, who });
+  if (left === 0) return finish(s, "out", who, table);
+  if (there) return finish(s, "target", who, table);
   return isStuck(s) ? stuck(s, table) : ask(s, nextSeat(s.order, who), table);
 }
 
@@ -276,14 +307,21 @@ export function draw(s: State, table: Table): State {
 
 function drawLine(s: State, fitting: boolean): string {
   const who = by(s.turn);
+  if (!s.boneyard.length) return `${who} draws the last tile in the boneyard, and it ${fitting ? "fits" : "doesn't fit either"}.`;
   if (fitting) return s.drew === 1 ? `${who} draws a tile, and it fits.` : `${who} draws another, and this one fits.`;
-  if (!s.boneyard.length) return `${who} draws the last tile, and it doesn't fit either.`;
   if (s.drew === 1) return `${who} can't play and draws a tile.`;
   return `${who} draws another. That makes ${s.drew}${s.drew >= 5 ? ", and still nothing" : ""}.`;
 }
 
-/** The tile that didn't fit has been seen. Same player again. */
-export const drawOn = (s: State, table: Table): State => ask(s, s.turn, table);
+/**
+ * The tile that didn't fit has been seen. Same player again. People press for
+ * every tile, which is half the fun. Nobody wants to wait for a computer to do
+ * that, and it can take a dozen tiles.
+ */
+export function drawOn(s: State, table: Table): State {
+  const seat = table.seats.find((x) => x.id === s.turn);
+  return s.late || seat?.bot || seat?.gone ? draw(s, table) : ask(s, s.turn, table);
+}
 
 /** The pass has been watched, and the turn goes on. */
 export function passOn(s: State, table: Table): State {
@@ -301,36 +339,37 @@ function stuck(s: State, table: Table): State {
   const open = openNumbers(s.line);
   const why = canDraw(s) ? `That was the last tile with ${anyOf(open)}, so nobody can play any more.` : `Nobody has ${anyOf(open)}, so the line is stuck.`;
   tell(s, why, { sound: "bad" });
-  return finish(s, table);
+  return finish(s, "stuck", null, table);
 }
 
-function finish(s: State, table: Table): State {
+function finish(s: State, how: How, who: PlayerId | null, table: Table): State {
+  s.ended = { how, who };
   s.phase = "end";
   s.beat++;
   table.timer(END_SECONDS);
   return s;
 }
 
-/** Who has run out, or null if the line got stuck. Only means something once the hand has ended. */
-export const whoIsOut = (s: State): PlayerId | null => s.order.find((id) => !s.hands[id].length) ?? null;
-
 /**
  * First out takes the dots in all the other hands. If the line is stuck, the
  * lightest hand takes what each of the others holds more than it does. Equally
  * light hands share that; nobody wants to keep score in halves, so a point that
- * can't be split is lost.
+ * can't be split is lost. If "All fives" has decided the match, the dots don't
+ * count any more.
  */
 export function count(s: State, table: Table): State {
-  const out = whoIsOut(s);
+  const { how, who } = s.ended!;
   const pips = Object.fromEntries(s.order.map((id) => [id, pipsIn(s.hands[id])]));
+  // Whoever is out holds nothing, so this is also right for them: every other hand pays all it has.
   const lightest = Math.min(...Object.values(pips));
-  const winners = out ? [out] : s.order.filter((id) => pips[id] === lightest);
-  const total = s.order.reduce((sum, id) => sum + pips[id] - (out ? 0 : lightest), 0);
+  const pays = Object.fromEntries(s.order.map((id) => [id, how === "target" ? 0 : pips[id] - lightest]));
+  const winners = who ? [who] : s.order.filter((id) => pips[id] === lightest);
+  const total = Object.values(pays).reduce((sum, n) => sum + n, 0);
   const each = Math.floor(total / winners.length);
   for (const id of winners) s.scores[id] += each;
 
   const points = Object.fromEntries(s.order.map((id) => [id, s.fivesNow[id] + (winners.includes(id) ? each : 0)]));
-  s.sheet.push({ how: out ? "out" : "stuck", winners, won: each, pips, fives: { ...s.fivesNow }, points });
+  s.sheet.push({ how, winners, won: each, pips, pays, fives: { ...s.fivesNow }, points });
   s.phase = "score";
   s.beat++;
   tell(s, scoreLine(s.sheet.at(-1)!), { sound: "good", ...(winners.length === 1 ? { who: winners[0] } : {}) });
@@ -338,13 +377,16 @@ export function count(s: State, table: Table): State {
   return s;
 }
 
+/** "{p1}", "{p1} and {p2}", "{p1}, {p2} and {p3}" */
+const names = (ids: readonly PlayerId[]): string => (ids.length === 1 ? by(ids[0]) : `${ids.slice(0, -1).map(by).join(", ")} and ${by(ids.at(-1)!)}`);
+
 /** "{p2} takes 34 points for the dots in the other hands." */
 export function scoreLine({ how, winners, won }: HandRecord): string {
-  const who = winners.map(by);
-  if (how === "out") return won ? `${who[0]} takes ${some(won, "point")} for the dots in the other hands.` : `${who[0]} is out, but there isn't a dot left to be paid for.`;
-  if (who.length === 1) return `${who[0]} has the lightest hand and wins the difference, ${some(won, "point")}.`;
-  const names = `${who.slice(0, -1).join(", ")} and ${who.at(-1)}`;
-  return won ? `${names} are equally light and share the difference, ${some(won, "point")} each.` : `${names} are equally light, and there is nothing to share.`;
+  const who = names(winners);
+  if (how === "target") return `${who} has all the points it takes, so the dots that are left don't count.`;
+  if (how === "out") return won ? `${who} takes ${some(won, "point")} for the dots in the other hands.` : `${who} is out, but there isn't a dot left to be paid for.`;
+  if (winners.length === 1) return `${who} has the lightest hand and wins the difference, ${some(won, "point")}.`;
+  return won ? `${who} are equally light and share the difference, ${some(won, "point")} each.` : `${who} are equally light, and there is nothing to share.`;
 }
 
 /** The scores have been read: another hand, or the match is over. */
@@ -355,6 +397,7 @@ export function nextHand(s: State, table: Table): State {
   }
   s.phase = "over";
   s.beat++;
-  tell(s, "That was the last hand.", { sound: "win" });
+  const places = standings(s);
+  tell(s, `${names(places.filter((p) => p.place === 1).map((p) => p.id))} ${wins(places)}.`, { sound: "win" });
   return s;
 }

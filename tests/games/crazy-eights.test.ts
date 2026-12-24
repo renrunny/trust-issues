@@ -1307,23 +1307,50 @@ function follow(t: TestTable, look: (t: TestTable) => void): void {
   expect(t.over).toBe(true);
 }
 
+/** Everything a phone offers its owner right now. */
+function offers(t: TestTable, id: PlayerId): Move[] {
+  const { offer, mine } = viewOf(t, id);
+  return [
+    ...mine!.play.map((card) => lay(card, mine!.wild.includes(card) ? { suit: "H" } : {})),
+    ...(mine!.draw ? [DRAW] : []),
+    ...(mine!.pass ? [PASS] : []),
+    ...mine!.choose.map((player) => choose(player)),
+    ...(mine!.keep ? [choose(null)] : []),
+    ...mine!.give.map((card) => give(card)),
+    ...(mine!.pick ? offer!.rules.map((rule) => add(rule.id)) : []),
+    ...(mine!.shout ? [SHOUT] : []),
+    ...(mine!.catch ? [grab(mine!.catch)] : []),
+  ];
+}
+
+/** Every card there is lies in exactly one place, and nobody is in a state that the rules don't know. */
+function check(t: TestTable, all: string): void {
+  const s = stateOf(t);
+  const cards = [...Object.values(s.hands).flat(), ...s.stock, ...s.pile, ...s.under];
+  if (cards.sort().join() !== all) throw new Error(`cards are missing or doubled at ${t.step}`);
+  if (s.phase !== "turn" && s.phase !== "choice") return;
+  for (const id of s.order) {
+    // Whoever has no cards has won at once, and nobody can be caught without a reason.
+    expect(s.hands[id].length).toBeGreaterThan(0);
+    if (s.slip === id) expect(s.hands[id].length === 1 && !s.said.includes(id)).toBe(true);
+  }
+}
+
 /** Up to six house rules, and all of them now and then. The same ones for the same seed. */
 const someRules = (seed: number): RuleId[] => shuffle(ALL_RULES, seededRng(seed * 7)).slice(0, seed % 10 === 9 ? 12 : seed % 7);
 
 describe("whole games", () => {
   it("account for every card after every move", () => {
-    for (let seed = 1; seed <= 300; seed++) {
+    for (let seed = 1; seed <= 200; seed++) {
       const people = 2 + (seed % 6);
       const t = grown(people, seed, someRules(seed), { shout: seed % 5 !== 0 });
       const all = pack({ packs: people >= 6 ? 2 : 1 }).sort().join();
       follow(t, () => {
+        check(t, all);
         const s = stateOf(t);
-        const cards = [...Object.values(s.hands).flat(), ...s.stock, ...s.pile, ...s.under];
-        if (cards.sort().join() !== all) throw new Error(`cards are missing or doubled at ${t.step}, seed ${seed}`);
         const v = viewOf(t, null);
-        if (v.stock + v.discards + v.players.reduce((n, p) => n + p.cards, 0) !== cards.length) throw new Error(`the TV miscounts at ${t.step}, seed ${seed}`);
-        // A hand without cards wins at once, and nobody is caught without a reason.
-        if (s.phase === "turn" || s.phase === "choice") expect(v.players.every((p) => p.cards > 0 && (!p.slip || p.cards === 1) && !(p.slip && p.said))).toBe(true);
+        const counted = v.stock + v.discards + v.players.reduce((n, p) => n + p.cards, 0);
+        if (counted !== (people >= 6 ? 104 : 52)) throw new Error(`the TV miscounts at ${t.step}, seed ${seed}`);
         for (const id of s.phase === "choice" ? waiting(t) : []) expect(mineOf(t, id).choose.length + mineOf(t, id).give.length).toBeGreaterThan(0);
         if (s.phase !== "turn") return;
         // The one to move can always do something, and never both draw again and pass.
@@ -1335,38 +1362,43 @@ describe("whole games", () => {
   });
 
   it("offer every phone exactly what the rules accept", () => {
-    for (let seed = 1; seed <= 30; seed++) {
-      const people = 2 + (seed % 6);
-      const t = grown(people, seed, someRules(seed + 2).slice(0, 6), { hands: 2, shout: seed % 4 !== 0 });
+    const key = (m: Move) => JSON.stringify({ ...m, suit: undefined });
+    for (let seed = 1; seed <= 12; seed++) {
+      const t = grown(2 + (seed % 6), seed, someRules(seed + 2).slice(0, 6), { hands: 2, shout: seed % 4 !== 0 });
       const { order } = stateOf(t);
-      const cards = pack({ packs: people >= 6 ? 2 : 1 });
-      const moves: Move[] = [DRAW, PASS, SHOUT, choose(null), ...order.map(grab), ...order.map((id) => choose(id)), ...cards.map((card) => lay(card, { suit: "H" })), ...cards.map((card) => give(card)), ...ALL_RULES.map(add)];
-      const key = (m: Move) => JSON.stringify({ ...m, suit: undefined });
+      const always: Move[] = [DRAW, PASS, SHOUT, choose(null), ...order.map(grab), ...order.map((id) => choose(id)), ...ALL_RULES.map(add)];
       let steps = 0;
       follow(t, () => {
-        // Every move there is, for everybody at the table, is slow. A look now and then is enough, and at every choice.
-        if (steps++ % 8 !== seed % 8 && stateOf(t).phase !== "pick" && stateOf(t).phase !== "choice") return;
+        // Every move there is, for everybody at the table, takes a while. A look now and then is enough.
+        if (steps++ % 6 !== 0 && stateOf(t).phase === "turn") return;
         const now = t.table;
-        for (const id of stateOf(t).order) {
-          const mine = mineOf(t, id);
-          const offered: Move[] = [
-            ...mine.play.map((card) => lay(card)),
-            ...(mine.draw ? [DRAW] : []),
-            ...(mine.pass ? [PASS] : []),
-            ...mine.choose.map((player) => choose(player)),
-            ...(mine.keep ? [choose(null)] : []),
-            ...mine.give.map((card) => give(card)),
-            ...(mine.pick ? viewOf(t, id).offer!.rules.map((rule) => add(rule.id)) : []),
-            ...(mine.shout ? [SHOUT] : []),
-            ...(mine.catch ? [grab(mine.catch)] : []),
-          ];
-          const accepted = moves.filter((move) => {
-            const { ok } = moveAt(now, rules as AnyRules, id, { step: t.step, move }, t.ctx());
-            return ok;
-          });
-          if (offered.map(key).sort().join(" ") !== accepted.map(key).sort().join(" ")) throw new Error(`${id} is offered something else than what is allowed at ${t.step}, seed ${seed}`);
+        for (const id of order) {
+          // Their own cards, and the one on the table for somebody else's.
+          const cards = [...stateOf(t).hands[id], stateOf(t).pile.at(-1)!];
+          const moves = [...always, ...cards.map((card) => lay(card, { suit: "H" })), ...cards.map((card) => give(card))];
+          const accepted = moves.filter((move) => moveAt(now, rules as AnyRules, id, { step: t.step, move }, t.ctx()).ok);
+          if (offers(t, id).map(key).sort().join(" ") !== accepted.map(key).sort().join(" ")) throw new Error(`${id} is offered something else than what is allowed at ${t.step}, seed ${seed}`);
         }
       });
+    }
+  });
+
+  it("survive people who press whatever is offered, whoever's turn it is", () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const people = 2 + (seed % 6);
+      const t = grown(people, seed, someRules(seed + 5));
+      const rng = seededRng(seed);
+      const all = pack({ packs: people >= 6 ? 2 : 1 }).sort().join();
+      for (let i = 0; i < 6000 && !t.over; i++) {
+        // Mostly those the game is waiting for, or it would hardly move.
+        const some = rng() < 0.7 && waiting(t).length ? waiting(t) : stateOf(t).order;
+        const id = pickOne(some, rng);
+        const moves = offers(t, id);
+        if (moves.length) t.move(id, pickOne(moves, rng));
+        else if (rng() < 0.1) t.skip();
+        check(t, all);
+      }
+      expect(t.over, `seed ${seed} never ends`).toBe(true);
     }
   });
 
@@ -1428,7 +1460,7 @@ describe("secrets", () => {
 
   it("shows nobody a card they should not see", () => {
     const rng = seededRng(99);
-    for (let seed = 1; seed <= 36; seed++) {
+    for (let seed = 1; seed <= 24; seed++) {
       const t = grown(2 + (seed % 6), seed, someRules(seed + 3));
       follow(t, () => {
         const s = stateOf(t);

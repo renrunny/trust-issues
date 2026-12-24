@@ -56,6 +56,10 @@
   --held: 3.2rem;
   --up: 4.8rem;
 }
+/* Six sit closest together: the ones on the long sides have neighbours on both. */
+.t31[data-n="6"] {
+  --up: 3.9rem;
+}
 .t31[data-crowd="very"] {
   --held: 2.8rem;
   --up: 3.3rem;
@@ -63,6 +67,16 @@
 /* Room for a line of commentary that needs two, so that the table never jumps. */
 .t31 .ts-strip {
   min-height: 4.6rem;
+}
+.t31 .ts-floor {
+  padding-top: 0.9rem;
+}
+
+.t31 .tt-badge {
+  top: -1.05rem;
+}
+.t31 .tt-badge:has(.t31-knocker) {
+  background: var(--game);
 }
 
 /* Three candles are enough to light a table. */
@@ -81,7 +95,7 @@
   position: relative;
   display: flex;
   gap: 0.3em;
-  font-size: 6.9rem;
+  font-size: 6.7rem;
   transition: opacity 0.4s;
 }
 .t31-piles[data-swept] {
@@ -147,7 +161,8 @@
   transform: translateY(-50%);
 }
 .t31-hand[data-side="above"] {
-  bottom: calc(100% + 0.8rem);
+  /* A little more than below: this is where the tag on the plate is. */
+  bottom: calc(100% + 1.2rem);
   left: 50%;
   transform: translateX(-50%);
 }
@@ -259,6 +274,9 @@
   background: color-mix(in srgb, var(--color-gold) 30%, transparent);
 }
 
+.t31[data-n="6"] .t31-worth {
+  font-size: 2.1rem;
+}
 /* With a full table there is no room below the cards, so the number goes beside them. */
 .t31[data-crowd="very"] .t31-worth {
   bottom: 50%;
@@ -329,7 +347,10 @@
 .t31-finale {
   display: flex;
   align-items: center;
-  gap: 3rem;
+  gap: 2.5rem;
+}
+.t31-finale .ts-sheet {
+  max-width: 50rem;
 }
 
 /* ------------------------------------------------------------------ */
@@ -406,7 +427,12 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.7rem;
+  margin-block: auto;
   font-size: 3.4rem;
+}
+/* On a last turn there is no knocking, so the cards get that room as well. */
+.t31-sources[data-roomy] {
+  font-size: 5rem;
 }
 .t31-sources button {
   display: flex;

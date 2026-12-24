@@ -4,7 +4,7 @@
  */
 
 import { bySuit, rankValue, type Card } from "@/cards/cards";
-import { by, placesBy, type News } from "@/games/_shared/play";
+import { by, type News } from "@/games/_shared/play";
 import type { PlayerId } from "@/hub/contract";
 import {
   blindsAt,
@@ -14,10 +14,10 @@ import {
   isAllIn,
   nextLevel,
   owes,
+  placesOf,
   potSize,
   potsOf,
   raiseRange,
-  scoresOf,
   swept,
   whyNoRaise,
   type Blinds,
@@ -38,9 +38,11 @@ export interface PlayerView {
   debt: number;
   /** How often they have pushed everything in so far, this hand included. Something everybody at a table remembers. */
   allIns: number;
+  /** How often they have bet or raised with a third of their chips or more at once, all-ins included. They remember that, too. */
+  bigBets: number;
   /** Chips less loans, as the match will be scored. Moves only when a hand is decided. */
   score: number;
-  /** Place in the match by that score, 1 for the lead. Equal scores share one. */
+  /** Place in the match by that score, 1 for the lead. Equal scores share one, except that among players who are out it counts who lasted longer. */
   place: number;
   /**
    * "in": can still win this pot. "allin": so can they, with nothing left to
@@ -102,6 +104,12 @@ export interface MyView {
   cards: Card[];
   /** The best hand I make with the table so far: its name and the cards that count. Null without cards. */
   best: Hand | null;
+  /**
+   * What staying in costs me as things stand, also while others are still
+   * thinking: 0 for nothing, and never more than I have. Null if I can't win
+   * this pot, and when there is no betting.
+   */
+  price: number | null;
   /** What I may do. Null when it isn't my turn. */
   choices: ChoicesView | null;
 }
@@ -173,7 +181,7 @@ export interface View {
   result: HandResult | null;
   /** The scores after that hand, best first. Null whenever `result` is. */
   summary: SummaryRow[] | null;
-  /** The biggest pot of the match so far, for the end. Null before the first one is won. `hand` is null if nobody had to show. */
+  /** The most that has been won in one hand so far, for the end. Null before the first one is won. `hand` is null if nobody had to show, or if different hands won a part. */
   biggest: State["biggest"];
   /** The running commentary, newest last. */
   news: News[];
@@ -188,14 +196,14 @@ export interface View {
 const STREETS: Record<number, View["street"]> = { 0: "preflop", 3: "flop", 4: "turn", 5: "river" };
 
 function statusOf(s: State, id: PlayerId): PlayerView["status"] {
-  if (s.out.includes(id)) return "out";
+  if (id in s.out) return "out";
   if (s.folded.includes(id)) return "folded";
   // Once the pot is won there is no all-in any more, only somebody who has nothing left.
   return isAllIn(s, id) && !s.result ? "allin" : "in";
 }
 
 function playersOf(s: State): View["players"] {
-  const places = placesBy(scoresOf(s));
+  const places = placesOf(s);
   return Object.fromEntries(
     s.order.map((id) => {
       const { score, place } = places.find((p) => p.id === id)!;
@@ -205,6 +213,7 @@ function playersOf(s: State): View["players"] {
         bet: s.bets[id] ?? 0,
         debt: debtOf(s, id),
         allIns: s.allIns[id],
+        bigBets: s.bigBets[id],
         score: score!,
         place,
         status: statusOf(s, id),
@@ -229,7 +238,7 @@ function shownOf(s: State): View["shown"] {
 function summaryOf(s: State): View["summary"] {
   if (!s.result) return null;
   const { change } = s.result;
-  return placesBy(scoresOf(s)).map(({ id, score, place }) => ({
+  return placesOf(s).map(({ id, score, place }) => ({
     id,
     change: change[id] ?? null,
     hand: s.open.includes(id) ? bestHand(cardsOf(s, id)).name : null,
@@ -247,7 +256,7 @@ function promptFor(s: State, me: PlayerId | null): string {
     case "deal":
       return `${by(s.dealer)} is dealing.`;
     case "bet":
-      return s.turn === me ? myPrompt(s) : `${by(s.turn)} ${owes(s, s.turn) ? `needs ${chips(owes(s, s.turn))} to stay in.` : "can check or bet."}`;
+      return s.turn === me ? myPrompt(s) : `${by(s.turn)} ${theirPrompt(s)}`;
     case "close":
       return `${chips(potSize(s))} in the pot.`;
     case "runout":
@@ -257,9 +266,19 @@ function promptFor(s: State, me: PlayerId | null): string {
   }
 }
 
+/** Betting on top of a bet is raising. */
+const betOrRaise = (s: State): "bet" | "raise" => (s.high ? "raise" : "bet");
+
+function theirPrompt(s: State): string {
+  const price = owes(s, s.turn);
+  if (!price) return `can check or ${betOrRaise(s)}.`;
+  const left = s.chips[s.turn];
+  return price >= left ? `needs all of their ${chips(left)} to stay in.` : `needs ${chips(price)} to stay in.`;
+}
+
 function myPrompt(s: State): string {
   const price = owes(s, s.turn);
-  if (!price) return "Check for free, or bet.";
+  if (!price) return `Check for free, or ${betOrRaise(s)}.`;
   if (price >= s.chips[s.turn]) return `All of your ${chips(s.chips[s.turn])} to stay in, or fold.`;
   return `${chips(price)} to stay in. There is ${chips(potSize(s))} in the pot.`;
 }
@@ -277,7 +296,7 @@ function raiseOf(s: State, me: PlayerId): RaiseView {
     { label: "The pot", to: s.high + pot },
   ];
   const picks = sizes.filter(({ to }, i) => to >= min && to < max && sizes.findIndex((size) => size.to === to) === i);
-  return { word: s.high ? "raise" : "bet", min, max, step: blindsAt(s.hands, s.handNo).small, picks: [...picks, { label: "All in", to: max }] };
+  return { word: betOrRaise(s), min, max, step: blindsAt(s.hands, s.handNo).small, picks: [...picks, { label: "All in", to: max }] };
 }
 
 function choicesOf(s: State, me: PlayerId): ChoicesView {
@@ -298,9 +317,11 @@ const inOrder = (cards: readonly Card[]): Card[] => bySuit(cards).sort((a, b) =>
 
 function mineOf(s: State, me: PlayerId): MyView {
   const cards = inOrder(s.cards[me] ?? []);
+  const canWin = s.phase === "bet" && contenders(s).includes(me);
   return {
     cards,
     best: cards.length ? bestHand([...cards, ...s.board]) : null,
+    price: canWin ? Math.min(owes(s, me), s.chips[me]) : null,
     choices: s.phase === "bet" && s.turn === me ? choicesOf(s, me) : null,
   };
 }

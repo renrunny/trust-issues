@@ -1,17 +1,89 @@
 /* Yacht. The TV's score card first, then the phone. */
 
-.yt-card {
-  --label: 17.5rem;
-  --col: min(19rem, (76rem - var(--label)) / var(--n));
-  --ink: #22143f;
+.yt-tv {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
+}
+/* Always room for two lines, so that the card never jumps when the news is long. */
+.yt-tv .ts-strip {
+  height: 4.7rem;
+}
+@keyframes yt-call {
+  0% { opacity: 0; transform: rotate(-7deg) scale(1.7); }
+  60% { opacity: 1; transform: rotate(-1deg) scale(0.95); }
+  100% { opacity: 1; transform: rotate(-2deg); }
+}
+.yt-call {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  color: var(--color-paper);
+  white-space: nowrap;
+}
+.yt-call > b {
+  padding: 0.05em 0.5em 0.12em;
+  border: 0.18rem solid #22143f;
+  border-radius: 0.35em;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 2.5rem;
+  font-weight: 800;
+  transform: rotate(-2deg);
+  animation: yt-call 0.4s 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.yt-call > span {
+  text-align: left;
+  animation: ts-line 0.3s 1.15s ease-out both;
+}
+.yt-call small {
+  display: block;
+  color: var(--color-mute);
+  font-size: 1.6rem;
+}
+.yt-five {
+  display: flex;
+  gap: 0.9rem;
+  margin-top: 0.6rem;
+  font-size: 5rem;
+}
+.yt-five + .yt-five {
+  margin-top: 0;
+}
+/* Two players: they stand beside their card. */
+.yt-duel {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  align-self: stretch;
+  justify-items: center;
+  min-height: 0;
+}
+.yt-duel > .yt-card {
+  height: 100%;
+}
+.yt-stand {
+  margin-bottom: 0.6rem;
+  font-size: 8rem;
+}
+
+.yt-card {
+  --label: 18rem;
+  --edge: 0.28rem;
+  --col: min(19rem, (76rem - var(--label) - 2 * var(--edge)) / var(--n));
+  --ink: #22143f;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: calc(var(--label) + var(--n) * var(--col) + 2 * var(--edge));
+  min-height: 0;
   padding-top: 0.4rem;
 }
 .yt-card[data-crowd] {
-  --label: 13rem;
+  --label: 13.6rem;
 }
 .yt-line {
   display: grid;
@@ -21,7 +93,7 @@
 /* Who, and what they are doing. */
 .yt-heads {
   flex: none;
-  padding-bottom: 0.5rem;
+  padding: 0 var(--edge) 0.5rem;
 }
 .yt-head {
   display: flex;
@@ -36,14 +108,31 @@
   max-width: 100%;
   align-items: center;
   gap: 0.6rem;
-  font-size: 1.6rem;
-  line-height: 1.05;
 }
 .yt-who > b {
   min-width: 0;
+  line-height: 1.12;
+}
+.yt-who > b > span {
+  padding-block: 0.08em;
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.yt-card[data-crowd] .yt-who {
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.yt-card[data-crowd] .yt-who > b {
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  text-align: center;
+}
+.yt-card[data-crowd] .yt-face {
+  font-size: 1.6rem;
 }
 .yt-face {
   position: relative;
@@ -60,13 +149,17 @@
 }
 .yt-dice {
   display: flex;
-  gap: 0.22em;
-  font-size: min(2.1rem, var(--col) / 6.4);
+  gap: 0.15em;
+  font-size: min(2.1rem, (var(--col) - 1rem) / 5.6);
 }
 .yt-dice,
 .yt-state {
   height: 2.3rem;
   align-items: center;
+}
+.yt-card[data-crowd] .yt-dice,
+.yt-card[data-crowd] .yt-state {
+  height: 1.95rem;
 }
 @keyframes yt-jig {
   0%, 100% { transform: translateY(0.06em) rotate(-7deg); }
@@ -100,7 +193,7 @@
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-  border: 0.28rem solid var(--ink);
+  border: var(--edge) solid var(--ink);
   border-bottom: 0;
   border-radius: 1.4rem 1.4rem 0 0;
   background: #fffdf6;
@@ -134,13 +227,23 @@
 .yt-name small {
   margin-left: auto;
   padding-right: 0.8rem;
-  color: #22143f99;
+  color: #22143fb3;
   font-size: 1.2rem;
   font-weight: 700;
 }
+.yt-paper .yt-name {
+  border-right: 0.2rem solid var(--ink);
+  background: color-mix(in srgb, var(--game) 30%, #fffdf6);
+}
+.yt-paper .yt-line:nth-child(even) .yt-name {
+  background: color-mix(in srgb, var(--game) 42%, #fffdf6);
+}
 .yt-cell {
+  position: relative;
   display: grid;
   place-items: center;
+}
+.yt-cell + .yt-cell {
   border-left: 0.12rem solid #22143f1f;
 }
 .yt-cell > b {
@@ -150,7 +253,7 @@
   place-items: center;
   border-radius: 0.6rem;
   font-family: var(--ff-display), ui-sans-serif, sans-serif;
-  font-size: 1.65rem;
+  font-size: 1.8rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -172,7 +275,7 @@
 .yt-cell > b[data-fresh] {
   background: var(--game);
   box-shadow: 0 0 0 0.16rem var(--ink);
-  animation: yt-write 0.42s calc(0.95s + var(--at) * 0.08s) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  animation: yt-write 0.42s calc(var(--wait, 0s) + 0.95s + var(--at) * 0.08s) cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 .yt-cell > b[data-fresh="best"] {
   background: var(--color-gold);
@@ -181,11 +284,29 @@
   background: var(--color-coral);
   color: #fff;
 }
+@keyframes yt-burst {
+  0% { opacity: 0; transform: scale(0.4); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.5) rotate(20deg); }
+}
+.yt-burst {
+  position: absolute;
+  top: calc(50% - 3.6rem);
+  left: calc(50% - 3.6rem);
+  z-index: 2;
+  width: 7.2rem;
+  height: 7.2rem;
+  pointer-events: none;
+  stroke: #ff9d1f;
+  stroke-width: 5;
+  stroke-linecap: round;
+  animation: yt-burst 0.75s calc(var(--wait, 0s) + 1.2s + var(--at) * 0.08s) ease-out both;
+}
 .yt-totals {
   flex: none;
   align-items: center;
   height: 3.5rem;
-  border: 0.28rem solid var(--ink);
+  border: var(--edge) solid var(--ink);
   border-radius: 0 0 1.4rem 1.4rem;
   background: var(--color-card-2);
 }
@@ -203,71 +324,159 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* The phone                                                           */
+/* The phone: 542px high with the hub's countdown, and every row counts */
 /* ------------------------------------------------------------------ */
 
 .yt-phone {
-  gap: 0.45rem;
+  gap: 0.4rem;
+}
+.yt-phone .tp-turn {
+  padding-block: 0.42rem 0.5rem;
+}
+.yt-phone + .tp-actions {
+  padding: 0 0 0.3rem;
+}
+.yt-phone + .tp-actions .btn {
+  min-height: 3.5rem;
+  padding-block: 0.3em;
+  font-size: 1.3rem;
+  line-height: 1.05;
+}
+.tp:has(> .yt-phone) {
+  gap: 0.5rem;
 }
 .yt-tray {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.4rem;
+  gap: 0.3rem;
 }
 .yt-slot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0.35rem 0 0.15rem;
-  border-radius: 0.9rem;
-  background: #ffffff0f;
-  color: var(--color-mute);
-  font-size: 0.85rem;
-  font-weight: 800;
-  line-height: 1.3;
+  position: relative;
+  display: grid;
+  height: 4.7rem;
+  place-items: center;
+  border: 2px solid transparent;
+  border-radius: 1rem;
   touch-action: manipulation;
 }
 .yt-slot > svg {
-  font-size: 3.1rem;
+  font-size: 3.4rem;
+}
+.yt-slot > span {
+  position: absolute;
+  bottom: -0.2rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  padding: 0.05em 0.6em 0.1em;
+  border-radius: 999px;
+  background: #22143f;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 1.35;
 }
 .yt-slot[data-kept] {
   background: var(--game);
-  color: #04291d;
+}
+.yt-slot[data-kept] > svg {
+  transform: translateY(-0.12em) scale(0.94);
+}
+.yt-slot[data-tone="idle"] > svg {
+  filter: brightness(0.5);
+}
+@keyframes yt-shake {
+  0%, 100% { transform: translate(-0.05em, 0.03em) rotate(-9deg); }
+  50% { transform: translate(0.05em, -0.05em) rotate(9deg); }
+}
+.yt-shake {
+  animation: yt-shake 0.16s linear infinite;
+}
+.yt-foot {
+  display: grid;
+  min-height: 3.5rem;
+  place-items: center;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+.yt-phone .tp-why {
+  display: grid;
+  min-height: 1.4rem;
+  align-items: center;
+  font-size: 0.98rem;
+  line-height: 1.1;
 }
 .yt-boxes {
   display: grid;
+  max-height: 25rem;
+  flex: 1 1 auto;
   grid-auto-flow: column;
-  grid-template-rows: repeat(6, minmax(3rem, 1fr));
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.3rem 0.4rem;
+  grid-template-rows: repeat(6, minmax(3rem, 1fr));
+  gap: 0.3rem 0.45rem;
 }
 .yt-box {
   display: flex;
   width: 100%;
   height: 100%;
-  min-height: 3rem;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0 0.6rem 0 0.45rem;
-  border-radius: 0.8rem;
+  gap: 0.4rem;
+  padding: 0 0.5rem 0 0.4rem;
+  border: 2px solid transparent;
+  border-radius: 0.85rem;
   background: var(--color-card-2);
-  font-size: 0.98rem;
+  box-shadow: 0 0.16rem 0 #00000066;
+  font-size: 1rem;
   font-weight: 700;
-  line-height: 1.05;
+  line-height: 1.02;
   text-align: left;
   touch-action: manipulation;
 }
 .yt-box > svg {
   flex: none;
-  font-size: 1.7rem;
+  font-size: 1.65rem;
 }
 .yt-box > span {
   min-width: 0;
   flex: 1;
 }
 .yt-box > b {
+  min-width: 1.85rem;
+  text-align: right;
   font-family: var(--ff-display), ui-sans-serif, sans-serif;
-  font-size: 1.5rem;
+  font-size: 1.55rem;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.yt-box[data-state="none"] > b {
+  color: #c1bbe399;
+}
+.yt-box[data-state="most"] {
+  border-color: var(--color-gold);
+}
+.yt-box[data-state="most"] > b {
+  color: var(--color-gold);
+}
+/* Written down: part of the card, no longer a button. */
+.yt-box[data-state="used"] {
+  border-color: #ffffff14;
+  background: none;
+  box-shadow: none;
+  color: var(--color-mute);
+}
+.yt-box[data-state="used"] > svg {
+  opacity: 0.45;
+}
+.yt-box[data-state="fresh"],
+.yt-box[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+}
+.yt-box[aria-pressed="true"] > b,
+.yt-box[data-state="fresh"] > b {
+  color: inherit;
 }

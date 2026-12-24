@@ -29,6 +29,12 @@ const SUIT_LED = 0.3;
 const TRUMPS_IN = 0.6;
 /** What a bid that is one away from a likely number still counts for. */
 const NEARLY = 0.1;
+/** Bids that come to this many tricks too many or too few: whoever wants some of them is wrong more often than not. */
+const FAR_OFF = 2;
+/** This many tricks below a fair share is a poor hand, and then the others have better ones than they can know. */
+const POOR = 0.75;
+/** How often the computer then takes the bet. Not always, or people would learn to count on it. */
+const DARES = 0.7;
 
 interface Rival {
   /** Cards in their hand. */
@@ -163,17 +169,14 @@ function chooseBid(view: View, me: PlayerId): number {
 }
 
 function chooseCard(view: View, me: PlayerId): Card {
-  const { hand, legal, grudge } = view.mine!;
+  const { hand, legal } = view.mine!;
   const { needs, mark } = view.players[me];
   const r = read(view, me);
   // Low cards first, so that a tie is settled by keeping the better card.
   const cards = [...legal!].sort((a, b) => rankValue(a) - rankValue(b));
   if (mark === "missed") {
-    // Nothing left to win, so be a nuisance: grab tricks when they are wanted, and duck them when they
-    // aren't. Wanted by everybody together, or by the one whose failure still pays.
-    const rival = grudge ? view.players[grudge] : null;
-    const wanted = rival && rival.mark !== "missed" ? rival.needs! : view.surplus!;
-    const greed = wanted > 0 ? 1 : -1;
+    // Nothing left to win, so be a nuisance: grab tricks when they are wanted, and duck them when they aren't.
+    const greed = view.surplus! > 0 ? 1 : -1;
     return bestOf(cards, (card) => greed * chanceNow(card, view.trick, r));
   }
   return bestOf(cards, (card) => {
@@ -184,16 +187,40 @@ function chooseCard(view: View, me: PlayerId): Card {
   });
 }
 
-/** Whom to bet on to miss, or null for nobody. */
-function chooseGrudge(view: View, me: PlayerId, rng: Rng, table: TableInfo): PlayerId | null {
-  return null;
+/**
+ * Whom to bet on to miss, or null for nobody.
+ *
+ * Nobody should feel picked on. In any one hand every computer has its eye on
+ * the rival who sits the same number of seats to its left, and in the next hand
+ * on the one after that, so two of them never bet on the same person. And
+ * whoever was named in the last hand is left alone in this one.
+ */
+function chooseGrudge(view: View, me: PlayerId, said: number, rng: Rng, table: TableInfo): PlayerId | null {
+  const { rivals } = view.mine!;
+  // For somebody whose phone is asleep the computer only stands in. It has no grudges of theirs.
+  if (!rivals || !table.seats.some((s) => s.id === me && s.connected)) return null;
+  const rival = rivals[view.handNo % rivals.length];
+  const justNamed = Object.values(view.sheet.at(-1)?.grudges ?? {}).includes(rival);
+  return !justNamed && looksWrong(rival, said, view) && rng() < DARES ? rival : null;
+}
+
+/** Whether a rival's number is likely to be off, for a player who has said `said`. */
+function looksWrong(rival: PlayerId, said: number, view: View): boolean {
+  const { bid } = view.players[rival];
+  if (bid !== null) return bid > 0 && Math.abs(view.surplus!) >= FAR_OFF;
+  // Their number is still a secret. But the tricks that a poor hand won't take have to go
+  // somewhere, and nobody has counted on them.
+  return view.size / Object.keys(view.players).length - said >= POOR;
 }
 
 /** What the computer would do in this seat, or null if there is nothing to do. */
 export function chooseMove(view: View, me: PlayerId, rng: Rng, table: TableInfo): Move | null {
-  const { bids, legal } = view.mine ?? {};
+  const { bids, bid, legal } = view.mine ?? {};
   if (view.answered.includes(me)) return null;
-  if (bids) return { type: "bid", n: chooseBid(view, me), grudge: chooseGrudge(view, me, rng, table) };
-  if (view.phase === "grudge") return { type: "grudge", on: chooseGrudge(view, me, rng, table) };
+  if (bids) {
+    const n = chooseBid(view, me);
+    return { type: "bid", n, grudge: chooseGrudge(view, me, n, rng, table) };
+  }
+  if (view.phase === "grudge") return { type: "grudge", on: chooseGrudge(view, me, bid!, rng, table) };
   return legal ? { type: "play", card: chooseCard(view, me) } : null;
 }

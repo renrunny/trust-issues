@@ -7,7 +7,7 @@
 
 import type { Card } from "@/cards/cards";
 import type { Talk } from "@/games/_shared/play";
-import type { PlayerId } from "@/hub/contract";
+import type { PlayerId, Results } from "@/hub/contract";
 import type { HandResult } from "./showdown";
 
 export const START_CHIPS = 1000;
@@ -16,7 +16,11 @@ export const MAX_LOANS = 2;
 /** The smallest chip there is. Every bet, blind and loan is a whole number of these, and so is every pot. */
 export const CHIP = 10;
 
-/** Small and big blind, level by level. They stay at the last one. */
+/**
+ * Small and big blind, level by level. They stay at the last one, and that is
+ * more than all the chips there can ever be: with blinds like that somebody is
+ * all in every hand, so a match ends even if everybody does nothing but fold.
+ */
 const LEVELS = [
   { small: 10, big: 20 },
   { small: 20, big: 40 },
@@ -25,6 +29,9 @@ const LEVELS = [
   { small: 200, big: 400 },
   { small: 500, big: 1000 },
   { small: 1000, big: 2000 },
+  { small: 2000, big: 4000 },
+  { small: 5000, big: 10_000 },
+  { small: 10_000, big: 20_000 },
 ] as const;
 
 export type Blinds = { small: number; big: number };
@@ -58,14 +65,16 @@ export interface State extends Talk {
   /** Whose two cards have been turned up. */
   open: PlayerId[];
   folded: PlayerId[];
-  /** Out of the whole match: no chips and no more credit. */
-  out: PlayerId[];
+  /** Out of the whole match, with no chips and no more credit, and after which hand. */
+  out: Record<PlayerId, number>;
   /** In front of each player, without what they have bet in this hand. */
   chips: Record<PlayerId, number>;
   /** How often each player has been to the Loan Shark. */
   loans: Record<PlayerId, number>;
   /** How often each player has pushed everything in, in the whole match. Calling an all-in doesn't count. */
   allIns: Record<PlayerId, number>;
+  /** How often each player has bet or raised with a large part of their chips at once, in the whole match. */
+  bigBets: Record<PlayerId, number>;
   /** Bet in this round, and still in front of the player. */
   bets: Record<PlayerId, number>;
   /** Bet since the deal, this round included. */
@@ -80,11 +89,13 @@ export interface State extends Talk {
   turn: PlayerId;
   /** While the last cards are dealt without betting: how likely each open hand is to win, in percent. */
   chances: Record<PlayerId, number> | null;
+  /** The smallest chance each open hand has had in this hand, for a line about it if it wins after all. */
+  slimmest: Record<PlayerId, number>;
   /** Before a hand: who has just borrowed, and who can't any more. */
   shark: { lent: PlayerId[]; out: PlayerId[] } | null;
   /** How the last hand ended, until the next one is dealt. */
   result: HandResult | null;
-  /** The biggest pot of the match so far. */
+  /** The most that has been won in one hand of the match so far. `hand` is null if nobody had to show, or if different hands won a part. */
   biggest: { handNo: number; amount: number; winners: PlayerId[]; hand: string | null } | null;
 }
 
@@ -93,7 +104,7 @@ export interface State extends Talk {
 /* ------------------------------------------------------------------ */
 
 /** Still in the match. */
-export const playing = (s: State): PlayerId[] => s.order.filter((id) => !s.out.includes(id));
+export const playing = (s: State): PlayerId[] => s.order.filter((id) => !(id in s.out));
 
 /** Dealt in and not folded: these can win the pot. */
 export const contenders = (s: State): PlayerId[] => s.order.filter((id) => s.cards[id] && !s.folded.includes(id));
@@ -235,4 +246,15 @@ export const debtOf = (s: State, id: PlayerId): number => s.loans[id] * LOAN;
  */
 export function scoresOf(s: State): Record<PlayerId, number> {
   return Object.fromEntries(s.order.map((id) => [id, s.chips[id] + (s.paid[id] ?? 0) - debtOf(s, id)]));
+}
+
+/**
+ * Everybody's place by that score. Whoever is out of the match owes the same as
+ * the others who are, so among them it counts who lasted longer.
+ */
+export function placesOf(s: State): Results["places"] {
+  const scores = scoresOf(s);
+  const lasted = (id: PlayerId) => s.out[id] ?? Infinity;
+  const beats = (a: PlayerId, b: PlayerId) => scores[a] > scores[b] || (scores[a] === scores[b] && lasted(a) > lasted(b));
+  return s.order.map((id) => ({ id, score: scores[id], place: 1 + s.order.filter((x) => beats(x, id)).length })).sort((a, b) => a.place - b.place);
 }

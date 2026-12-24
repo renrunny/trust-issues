@@ -5,6 +5,7 @@
 import { defineClient } from "@/hub/contract";
 import { Fact, Stage } from "@/games/_shared/Tv";
 import { Out, Reckoning } from "./ending";
+import { RummyPhone } from "./phone";
 import type { Move, View } from "./rules";
 import { Felt } from "./table";
 
@@ -23,5 +24,5 @@ export default defineClient<View, Move>({
       </Stage>
     );
   },
-  Phone: () => null,
+  Phone: RummyPhone,
 });

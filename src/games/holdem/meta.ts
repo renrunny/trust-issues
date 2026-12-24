@@ -14,7 +14,7 @@ const meta: GameMeta = {
       type: "choice",
       key: "hands",
       label: "Hands",
-      hint: "The blinds go up as you play, so the last hands are the big ones.",
+      hint: "Two players put in the first bets, the blinds. They go up as you play.",
       choices: [
         { value: 6, label: "6" },
         { value: 10, label: "10" },

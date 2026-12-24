@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import { Die } from "@/games/_shared/Die";
 import { Count } from "@/games/_shared/Tv";
 import type { TableView } from "@/hub/contract";
-import { Avatar, type Mood } from "@/hub/kit";
+import { Avatar, Character, type Mood } from "@/hub/kit";
 import { BoxSign, Crown } from "./art";
 import { BOX_NAMES, BOXES, type Box } from "./boxes";
 import type { SeatInfo, Shown, View } from "./rules";
@@ -18,6 +18,15 @@ const TAGS: Partial<Record<Box, string>> = {
   yacht: "5 the same",
 };
 
+/** Long names get smaller type, and in a crowded row a second line. In rem; the widths are those of yacht.css. */
+function nameSize(name: string, players: number): number {
+  const fit = (room: number, letters: number, most: number, least: number) => Math.min(most, Math.max(least, room / (letters * 0.58)));
+  if (players <= 4) return fit(Math.min(19, 57.4 / players) - 4.4, name.length, 1.7, 1.25);
+  const room = 61.8 / players - 0.3;
+  if (room / (name.length * 0.58) >= 1.25) return fit(room, name.length, 1.5, 1.25);
+  return fit(room, Math.max(...name.split(" ").map((word) => word.length)) + 0.8, 1.4, 1.2);
+}
+
 const PLACES = ["1st", "2nd", "3rd"];
 const ordinal = (n: number) => PLACES[n - 1] ?? `${n}th`;
 
@@ -29,16 +38,17 @@ interface Column {
   won: boolean;
 }
 
-export function ScoreCard({ view, table }: { view: View; table: TableView }) {
+/** `wait` is how long the reveal holds back, in seconds, because something bigger is on top of it. */
+export function ScoreCard({ view, table, wait = 0 }: { view: View; table: TableView; wait?: number }) {
   const over = view.phase === "over";
   const columns: Column[] = view.seats.map((seat, i) => ({ seat, did: over ? null : (view.shown?.[i] ?? null), won: over && seat.place === 1 }));
   const n = columns.length;
-  return (
-    <div className="yt-card" data-crowd={n > 6 ? "many" : n > 4 ? "some" : undefined} style={{ "--n": n } as CSSProperties}>
+  const card = (
+    <div className="yt-card" data-crowd={n > 6 ? "many" : n > 4 ? "some" : undefined} style={{ "--n": n, "--wait": `${wait}s` } as CSSProperties}>
       <div className="yt-line yt-heads">
         <span />
         {columns.map((c, i) => (
-          <Head key={c.seat.id} column={c} table={table} over={over} at={i} />
+          <Head key={c.seat.id} column={c} table={table} over={over} at={i} players={n} />
         ))}
       </div>
       <div className="yt-paper">
@@ -59,10 +69,20 @@ export function ScoreCard({ view, table }: { view: View; table: TableView }) {
         <span className="yt-name">Total</span>
         {columns.map(({ seat, did }) => (
           <b key={seat.id} data-leading={seat.leading ? "" : undefined}>
-            <Count from={did?.totalBefore ?? seat.total} to={seat.total} calm={table.calm} delay={1500} />
+            <Count from={did?.totalBefore ?? seat.total} to={seat.total} calm={table.calm} delay={(wait + 1.5) * 1000} />
           </b>
         ))}
       </div>
+    </div>
+  );
+  if (n > 2) return card;
+  // Two columns leave room for the players themselves.
+  const stand = (c: Column) => <Character index={table.who(c.seat.id).avatar} mood={moodOf(c, over)} crowned={c.seat.leading} className="yt-stand" />;
+  return (
+    <div className="yt-duel">
+      {columns[1] ? stand(columns[0]) : <span />}
+      {card}
+      {stand(columns[1] ?? columns[0])}
     </div>
   );
 }
@@ -70,10 +90,10 @@ export function ScoreCard({ view, table }: { view: View; table: TableView }) {
 function moodOf({ seat, did, won }: Column, over: boolean): Mood {
   if (over) return won ? "win" : "happy";
   if (did) return did.best ? "win" : did.points === 0 ? "sad" : "happy";
-  return seat.done ? "happy" : "think";
+  return seat.done ? "happy" : "idle";
 }
 
-function Head({ column, table, over, at }: { column: Column; table: TableView; over: boolean; at: number }) {
+function Head({ column, table, over, at, players }: { column: Column; table: TableView; over: boolean; at: number; players: number }) {
   const { seat, did } = column;
   const who = table.who(seat.id);
   return (
@@ -83,7 +103,9 @@ function Head({ column, table, over, at }: { column: Column; table: TableView; o
           <Avatar index={who.avatar} mood={moodOf(column, over)} dim={who.gone || !who.connected} ring={column.won || did?.best ? "var(--color-gold)" : undefined} />
           {seat.leading && <Crown className="yt-crown" />}
         </span>
-        <b>{who.name}</b>
+        <b style={{ fontSize: `${nameSize(who.name, players)}rem` }}>
+          <span>{who.name}</span>
+        </b>
       </div>
       {over ? (
         <span className="yt-state" data-won={column.won ? "" : undefined}>
@@ -110,6 +132,17 @@ function Head({ column, table, over, at }: { column: Column; table: TableView; o
   );
 }
 
+/** Sparks behind the best throw of the round. Gone when it is over. */
+function Burst({ at }: { at: number }) {
+  return (
+    <svg viewBox="-50 -50 100 100" aria-hidden className="yt-burst" style={{ "--at": at } as CSSProperties}>
+      {Array.from({ length: 10 }, (_, i) => (
+        <path key={i} d="M0 -25V-44" transform={`rotate(${i * 36 + 18})`} />
+      ))}
+    </svg>
+  );
+}
+
 function Cell({ column: { seat, did, won }, box, at }: { column: Column; box: Box; at: number }) {
   const points = seat.card[box];
   const fresh = did?.box === box;
@@ -118,6 +151,7 @@ function Cell({ column: { seat, did, won }, box, at }: { column: Column; box: Bo
       <b data-fresh={fresh ? (did.best ? "best" : "") : undefined} style={fresh ? ({ "--at": at } as CSSProperties) : undefined}>
         {points}
       </b>
+      {fresh && did.best && <Burst at={at} />}
     </span>
   );
 }

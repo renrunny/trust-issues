@@ -22,6 +22,7 @@ function progress(p: PlayerView): string {
 }
 
 function wantedLine(view: View): string {
+  if (view.wanted === null) return `${view.size} to win`;
   if (view.surplus === null) return `${view.wanted} wanted so far, ${view.size} to win`;
   return view.surplus > 0 ? `${view.wanted} wanted, only ${view.size} to win` : `${view.wanted} wanted, ${view.size} to win`;
 }

@@ -8,7 +8,7 @@ import type { Mood } from "@/components/cast/Character";
 import { Backs } from "@/games/_shared/Table";
 import { cap } from "@/games/_shared/play";
 import type { PlayerId, SeatView, TableView } from "@/hub/contract";
-import { CardBack, CardFace, Character, cx } from "@/hub/kit";
+import { CardBack, CardFace, Character } from "@/hub/kit";
 import { Curtain, lastBoard, Trapdoor } from "./art";
 import type { View } from "./rules";
 import { change, points } from "./words";
@@ -22,7 +22,7 @@ export function Lineup({ view, table, told }: { view: View; table: TableView; /*
   const score = (id: PlayerId) => view.seats[id].score - (view.phase === "reveal" && !told ? view.seats[id].gained : 0);
   const best = Math.max(...table.seats.map((s) => score(s.id)));
   return (
-    <div className="trap-stage" style={{ "--n": n } as CSSProperties}>
+    <div className="trap-stage" data-crowd={n > 5 ? "" : undefined} style={{ "--n": n } as CSSProperties}>
       <div className="trap-wall" aria-hidden />
       <Curtain side="left" />
       <Curtain side="right" />
@@ -63,7 +63,16 @@ function Table({ view, table }: { view: View; table: TableView }) {
             ))}
           </span>
         )}
-        <p className="trap-ask">{!top ? `${name} goes first` : view.phase === "lastcall" ? "Nobody left to ask. Turn them over!" : `Does ${name} believe it?`}</p>
+        <p className="trap-ask">
+          {view.phase === "lastcall" ? (
+            "Nobody left to ask. Turn them over!"
+          ) : (
+            <>
+              {top && "Does "}
+              <span className="whitespace-nowrap">{name}</span> {top ? "believe it?" : "goes first"}
+            </>
+          )}
+        </p>
       </div>
     </div>
   );
@@ -82,7 +91,7 @@ function Turned({ view, told }: { view: View; told: boolean }) {
       ))}
       {told && (
         <strong className="trap-verdict" data-tone={call.lie ? "coral" : "mint"}>
-          {call.lie ? "A lie!" : "All true!"}
+          {call.lie ? "A lie!" : call.cards.length > 1 ? "All true!" : "True!"}
         </strong>
       )}
     </div>
@@ -93,10 +102,14 @@ function Turned({ view, told }: { view: View; told: boolean }) {
 /* On the stage                                                        */
 /* ------------------------------------------------------------------ */
 
+/** Whoever starts a round on six fresh boards is the one who fell in the last one, and is just climbing back up. */
+const climbs = (id: PlayerId, view: View): boolean => view.phase === "deal" && view.turn === id && view.seats[id].tally.falls > 0 && view.seats[id].odds === view.stakes.boards;
+
 /** How they are taking it. */
 function moodOf(id: PlayerId, seat: SeatView, view: View, told: boolean): Mood {
   const { call } = view;
   if (seat.gone) return "asleep";
+  if (climbs(id, view)) return "sad";
   if (call && told) return id === call.winner ? "win" : id === call.loser ? "shock" : "happy";
   if (call) return id === call.caller ? "point" : id === call.accused ? "deadpan" : "think";
   if (view.phase !== "deal" && id === view.turn) return "think";
@@ -122,10 +135,8 @@ function Player({ seat, view, table, told, score, crowned }: { seat: SeatView; v
   const lit = view.call ? id === view.call.caller || id === view.call.accused : id === view.turn;
   const won = view.call && told && view.call.winner === id ? view.call.points : 0;
   const doomed = !!view.call && told && view.call.loser === id;
-  // Whoever starts a round with six fresh boards is the one who fell in the last one, and climbs back up.
-  const back = view.phase === "deal" && view.turn === id && p.tally.falls > 0 && p.odds === view.stakes.boards;
   return (
-    <li className="trap-player" data-lit={lit ? "" : undefined} data-doomed={doomed ? "" : undefined} data-back={back ? "" : undefined} data-gone={seat.gone ? "" : undefined}>
+    <li className="trap-player" data-lit={lit ? "" : undefined} data-doomed={doomed ? "" : undefined} data-back={climbs(id, view) ? "" : undefined} data-gone={seat.gone ? "" : undefined}>
       {lit && <span className="trap-light" aria-hidden />}
       <Trapdoor left={p.odds} className="trap-boards" />
       <span className="trap-figure" style={{ "--step": lastBoard(p.odds) } as CSSProperties}>
@@ -142,7 +153,7 @@ function Player({ seat, view, table, told, score, crowned }: { seat: SeatView; v
         <b>{seat.name}</b>
         <span>
           <em>{points(score)}</em>
-          <i className={cx(p.odds < 3 && "text-coral")}>1 in {p.odds}</i>
+          <i data-thin={p.odds < 3 ? "" : undefined}>1 in {p.odds}</i>
         </span>
       </span>
     </li>

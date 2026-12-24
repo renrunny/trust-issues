@@ -24,40 +24,40 @@ export interface Pool extends Point {
   ry: number;
 }
 
-interface Layout {
+export interface Layout {
   pond: Pool;
   spots: Spot[];
-  /** Two or three players have room for their books below their name, the others put them beside their feet. */
-  books: "below" | "beside";
+  /** Everybody's jetty, where their books go. With two or three players it runs along the shore below their name, otherwise it sticks out into the water beside their feet. */
+  jetty: { at: "below" | "beside"; width: number };
 }
 
 const left = (x: number, y: number, size: number): Spot => ({ x, y, size, side: -1 });
 const right = (x: number, y: number, size: number): Spot => ({ x: WIDTH - x, y, size, side: 1 });
-const behind = (y: number, size: number): Spot => ({ x: 340, y, size, side: 0 });
+const behind = (y: number, size: number): Spot => ({ x: 284, y, size, side: 0 });
 
 const LAYOUTS: Record<number, Layout> = {
-  2: { pond: { x: 380, y: 184, rx: 200, ry: 158 }, books: "below", spots: [left(84, 206, 128), right(84, 206, 128)] },
-  3: { pond: { x: 380, y: 234, rx: 200, ry: 112 }, books: "below", spots: [left(76, 226, 112), behind(98, 78), right(76, 226, 112)] },
-  4: { pond: { x: 380, y: 184, rx: 222, ry: 156 }, books: "beside", spots: [left(68, 328, 106), left(68, 134, 106), right(68, 134, 106), right(68, 328, 106)] },
-  5: { pond: { x: 380, y: 236, rx: 226, ry: 110 }, books: "beside", spots: [left(60, 330, 86), left(60, 118, 86), behind(96, 76), right(60, 118, 86), right(60, 330, 86)] },
-  6: { pond: { x: 380, y: 184, rx: 196, ry: 158 }, books: "beside", spots: [left(50, 330, 68), left(50, 207, 68), left(50, 84, 68), right(50, 84, 68), right(50, 207, 68), right(50, 330, 68)] },
+  2: { pond: { x: 380, y: 188, rx: 178, ry: 150 }, jetty: { at: "below", width: 180 }, spots: [left(96, 216, 150), right(96, 216, 150)] },
+  3: { pond: { x: 380, y: 234, rx: 190, ry: 110 }, jetty: { at: "below", width: 164 }, spots: [left(80, 230, 122), behind(86, 72), right(80, 230, 122)] },
+  4: { pond: { x: 380, y: 188, rx: 222, ry: 150 }, jetty: { at: "beside", width: 146 }, spots: [left(68, 328, 106), left(68, 134, 106), right(68, 134, 106), right(68, 328, 106)] },
+  5: { pond: { x: 380, y: 234, rx: 226, ry: 110 }, jetty: { at: "beside", width: 136 }, spots: [left(62, 328, 92), left(62, 168, 92), behind(86, 72), right(62, 168, 92), right(62, 328, 92)] },
+  6: { pond: { x: 380, y: 188, rx: 204, ry: 150 }, jetty: { at: "beside", width: 122 }, spots: [left(50, 330, 70), left(50, 208, 70), left(50, 86, 70), right(50, 86, 70), right(50, 208, 70), right(50, 330, 70)] },
 };
 
 export const layoutFor = (players: number): Layout => LAYOUTS[Math.min(6, Math.max(2, players))];
 
-/** Towards the water: 1 is to the right. Whoever stands behind the pond fishes to their right, which is our left. */
-export const inward = (s: Spot): 1 | -1 => (s.side === -1 ? 1 : -1);
+/** The way they look, which is towards the water: 1 is to the right. */
+export const inward = (s: Spot): 1 | -1 => (s.side === 1 ? -1 : 1);
 
 /** Where somebody holds their cards. */
 export const handOf = (s: Spot): Point => ({ x: s.x + inward(s) * s.size * 0.3, y: s.y - s.size * 0.4 });
 
-/** Their rod, and where its line meets the water. */
+/** Their rod, and where its line meets the water. Whoever stands behind the pond holds it out to the other side of their jetty. */
 export function rodOf(s: Spot, pond: Pool): { butt: Point; tip: Point; float: Point } {
-  const way = inward(s);
+  const way = s.side === -1 ? 1 : -1;
   return {
     butt: { x: s.x + way * s.size * 0.1, y: s.y - s.size * 0.32 },
-    tip: { x: s.x + way * s.size * 1.18, y: s.y - s.size * 1.06 },
-    float: { x: s.x + (pond.x - s.x) * 0.56, y: s.y + (pond.y - s.y) * 0.4 + (s.side ? 0 : 30) },
+    tip: { x: s.x + way * s.size * (s.side ? 1.18 : 1.4), y: s.y - s.size * 1.06 },
+    float: s.side ? { x: s.x + (pond.x - s.x) * 0.56, y: s.y + (pond.y - s.y) * 0.4 } : { x: s.x - 52, y: pond.y - pond.ry * 0.5 },
   };
 }
 
@@ -87,5 +87,5 @@ export function berth(n: number, most: number, pond: Pool): Point & { turn: numb
   const i = (n * 23 + 7) % most;
   const r = Math.sqrt((i + 0.6) / most);
   const a = i * 2.39996;
-  return { x: pond.x + Math.cos(a) * r * (pond.rx - 24), y: pond.y + Math.sin(a) * r * (pond.ry - 30), turn: ((i * 67) % 150) - 75 };
+  return { x: pond.x + Math.cos(a) * r * (pond.rx - 20), y: pond.y + Math.sin(a) * r * (pond.ry - 24), turn: ((i * 67) % 150) - 75 };
 }

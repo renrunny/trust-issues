@@ -207,7 +207,7 @@ describe("calling liar", () => {
     expect(see(t).lift!.count).toBe(4);
   });
 
-  it("holds its breath first: two seconds with the cups down, six with them up", () => {
+  it("holds its breath first: two seconds with the cups down, then long enough to count every die", () => {
     const t = table([[2, 4], [1, 5]]);
     bid(t, "p1", 1, 4);
     t.move("p2", { type: "liar" });
@@ -216,7 +216,14 @@ describe("calling liar", () => {
     expect(diceOf(t, "p2")).toBe(2);
     t.pass();
     expect(state(t).phase).toBe("lifted");
-    expect(t.table.clock?.total).toBe(6000);
+    // Two fours, one after the other, and then the verdict.
+    expect(t.table.clock?.total).toBe(7000);
+
+    // With more to count and somebody going out it takes longer.
+    const busy = table([[4, 4, 4], [1], [4, 4, 5], [2, 3]]);
+    callAndLift(busy, "p1", 3, 4, "p2");
+    expect(see(busy).lift).toMatchObject({ count: 6, knockedOut: "p2" });
+    expect(busy.table.clock?.total).toBe(11_000);
   });
 
   it("says how close it was", () => {
@@ -351,7 +358,7 @@ describe("ghosts", () => {
     t.move("p4", { type: "guess", says: "true" });
     t.move("p2", { type: "liar" });
     t.pass();
-    expect(see(t).lift).toMatchObject({ loses: "p2", guesses: [{ id: "p4", says: "true", right: true }], back: ["p4"] });
+    expect(see(t).lift).toMatchObject({ loses: "p2", ghosts: [{ id: "p4", right: 1 }], guesses: [{ id: "p4", says: "true", right: true }], back: ["p4"] });
     expect(lines(t).slice(-2)).toEqual(["{p4} guessed right, 2 of 2.", "{p4} floats back into the game with one die."]);
     expect([statusOf(t, "p4"), diceOf(t, "p4")]).toEqual(["in", 1]);
     expect(state(t).outs).toEqual([]);

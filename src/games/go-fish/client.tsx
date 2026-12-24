@@ -36,11 +36,12 @@ function usePick(mine: MyView) {
 }
 
 /** The first sentence is the headline, the rest goes below it. Split before the names are filled in: some have a full stop. */
-function Prompt({ view, table, mine, sub }: { view: View; table: TableView; mine: boolean; sub?: string | null }) {
+function Prompt({ view, table, mine, sub }: { view: View; table: TableView; mine: boolean; /** Instead of the rest. */ sub?: string }) {
   const [, first, rest] = /^(.+?[.!])(?: (.+))?$/.exec(view.prompt) ?? [null, view.prompt, ""];
+  const below = sub ?? rest;
   return (
     <div className="gf-head">
-      <Turn mine={mine} title={plain(first, table)} sub={(sub ?? rest) ? plain(sub ?? rest, table) : undefined} />
+      <Turn mine={mine} title={plain(first, table)} sub={below ? plain(below, table) : undefined} />
     </div>
   );
 }
@@ -113,7 +114,8 @@ export default defineClient<View, Move>({
           </button>
         }
       >
-        <Prompt view={view} table={table} mine sub={why} />
+        {/* What to do next is on the button, so there is room here for a reason. */}
+        <Prompt view={view} table={table} mine sub={why ?? ""} />
         <Faces targets={mine.targets} table={table} picked={target} onPick={pick.pickTarget} onBlocked={(x) => tellWhy(x.why!)} />
         <Ranks mine={mine} picked={rank} onPick={pick.pickRank} />
       </PhoneScreen>

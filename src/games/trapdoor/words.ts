@@ -12,6 +12,9 @@ export const change = (n: number): string => (n > 0 ? `+${points(n)}` : points(n
 /** "two queens", for cards that haven't been put down yet. */
 export const claimed = (n: number, { ranks }: Pick<View, "ranks">): string => `${["no", "one", "two", "three"][n]} ${n === 1 ? ranks.slice(0, -1) : ranks}`;
 
+/** "a queen", "an ace" */
+export const single = ({ rank, ranks }: Pick<View, "rank" | "ranks">): string => `${rank === "A" ? "an" : "a"} ${ranks.slice(0, -1)}`;
+
 /** "once", "3 times", "never" */
 export const times = (n: number): string => ["never", "once", "twice"][n] ?? `${n} times`;
 

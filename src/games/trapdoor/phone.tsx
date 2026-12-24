@@ -11,7 +11,7 @@ import type { PhoneProps, TableView } from "@/hub/contract";
 import { buzz, CardBack, CardFace, Character, cx, type Mood } from "@/hub/kit";
 import { Faller, lastBoard, Trapdoor } from "./art";
 import type { Mine, Move, View } from "./rules";
-import { change, claimed, useBeat } from "./words";
+import { change, claimed, single, useBeat } from "./words";
 
 type Props = PhoneProps<View, Move>;
 
@@ -79,7 +79,7 @@ function Head({ view, table, me }: { view: View; table: TableView; me: string })
   const mine = turn === me;
   const name = turn ? table.who(turn).name : "";
   if (phase === "deal") return <Turn mine={false} title={`We're collecting ${ranks}`} sub={mine ? "You go first." : `${name} goes first.`} />;
-  if (phase === "lastcall") return <Turn mine={mine} title={mine ? "Only you still have cards" : `Only ${name} still has cards`} sub={`So ${mine ? "you have" : "they have"} to call ${top!.who === me ? "you" : table.who(top!.who).name}.`} />;
+  if (phase === "lastcall") return <Turn mine={false} title={mine ? "Only you still have cards" : `Only ${name} still has cards`} sub={`So ${mine ? "you" : "they"} call ${top!.who === me ? "you" : table.who(top!.who).name}. Look up!`} />;
   if (mine) return top ? <Turn mine title="Do you believe it?" /> : <Turn mine title="You go first" sub={`Put cards down and say they're ${ranks}. They don't have to be.`} />;
   if (top?.who === me) return <Turn mine={false} title={`Does ${name} believe you?`} sub="Keep a straight face." />;
   if (view.seats[me].empty) return <Turn mine={false} title="You're out of cards" sub={`Sit back. It's between the others now.`} />;
@@ -135,8 +135,8 @@ function hint(view: View, table: TableView, mine: Mine, picked: number, lies: nu
   }
   const real = mine.real.length;
   if (!real) return `None of these are ${view.ranks}, so you'd be lying.`;
-  if (real === mine.hand.length) return real === 1 ? `This one counts as ${claimed(1, view)}.` : `These all count as ${view.ranks}.`;
-  return real === 1 ? `Only the last one counts as ${claimed(1, view)}.` : `The last ${["", "", "two", "three", "four"][real]} count as ${view.ranks}.`;
+  if (real === mine.hand.length) return real === 1 ? `This one counts as ${single(view)}.` : `These all count as ${view.ranks}.`;
+  return real === 1 ? `Only the last one counts as ${single(view)}.` : `The last ${["", "", "two", "three", "four"][real]} count as ${view.ranks}.`;
 }
 
 /** You, on your own trapdoor, small. Always there. */

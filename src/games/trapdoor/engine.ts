@@ -15,9 +15,9 @@ const LAST_CALL_SECONDS = 3;
 /** The cards that were called, face up. */
 const REVEAL_SECONDS = 4;
 /** One foot on the trapdoor. Nobody knows yet, not even the server. */
-const STEPPING_SECONDS = 2.5;
+const STEPPING_SECONDS = 3;
 /** It holds, or it doesn't. */
-const LANDED_SECONDS = 3;
+const LANDED_SECONDS = 3.5;
 
 /** Boards in a fresh trapdoor. One of them is rotten. */
 export const BOARDS = 6;
@@ -351,5 +351,5 @@ export function results(s: State, seats: readonly Seat[]): Results | null {
   if (s.phase !== "over") return null;
   const places = placesBy(s.scores);
   const top = places[0].score ?? 0;
-  return { places, headline: `${winnersOf(places, seats)} ${wins(places)} with ${top < 0 ? "minus " : ""}${Math.abs(top)} points` };
+  return { places, headline: `${winnersOf(places, seats)} ${wins(places)} with ${top < 0 ? "minus " : ""}${Math.abs(top).toLocaleString("en-US")} points` };
 }

@@ -1,9 +1,9 @@
 /** What each screen may see of a game of dominoes. The only place where a hand leaves the state. */
 
 import { nextSeat } from "@/cards/tricks";
-import { by, placesBy } from "@/games/_shared/play";
+import { by, some } from "@/games/_shared/play";
 import type { PlayerId } from "@/hub/contract";
-import { isForced, isLastHand, scoreLine, whoIsOut, type State } from "./engine";
+import { isForced, isLastHand, scoreLine, standings, type State } from "./engine";
 import { endCounts, endMatters, endsFor, endsTotal, fivesFor, lay, openEnds, openNumbers, type End } from "./line";
 import type { MyTile, MyView, OpenEnd, PlayerView, View } from "./rules";
 import { anyOf, forHolding, halves, isDouble, noneOf, pipsIn, tileName, type Tile } from "./tiles";
@@ -26,7 +26,7 @@ function endsOf(s: State): View["ends"] {
 }
 
 function playersOf(s: State): View["players"] {
-  const places = placesBy(s.scores);
+  const places = standings(s);
   const about = (id: PlayerId): PlayerView => ({
     tiles: s.hands[id].length,
     score: s.scores[id],
@@ -42,10 +42,11 @@ function playersOf(s: State): View["players"] {
 function summaryOf(s: State): View["summary"] {
   const hand = s.sheet.at(-1);
   if (!hand || !counted(s)) return null;
-  const rows = placesBy(s.scores).map(({ id, score, place }) => ({
+  const rows = standings(s).map(({ id, score, place }) => ({
     id,
     tiles: forHolding(s.hands[id]),
     pips: hand.pips[id],
+    pays: hand.pays[id],
     won: hand.winners.includes(id),
     fives: hand.fives[id],
     points: hand.points[id],
@@ -53,12 +54,6 @@ function summaryOf(s: State): View["summary"] {
     place,
   }));
   return { line: scoreLine(hand), how: hand.how, winners: hand.winners, rows, final: isLastHand(s) };
-}
-
-function endedOf(s: State): View["ended"] {
-  if (s.phase !== "end" && !counted(s)) return null;
-  const who = whoIsOut(s);
-  return { how: who ? "out" : "stuck", who };
 }
 
 /* ------------------------------------------------------------------ */
@@ -70,18 +65,30 @@ function promptFor(s: State, me: PlayerId | null): string {
     case "deal":
       return me ? "Have a look at your tiles." : "The highest double starts.";
     case "end":
-      return endedPrompt(whoIsOut(s), me);
+      return endedPrompt(s, me);
     case "score":
     case "over":
-      return scoreLine(s.sheet.at(-1)!);
+      return scorePrompt(s, me);
     default:
       return s.turn === me ? myPrompt(s) : theirPrompt(s, me);
   }
 }
 
-function endedPrompt(out: PlayerId | null, me: PlayerId | null): string {
-  if (!out) return "Nobody can play any more. The lightest hand wins.";
-  return out === me ? "You're out." : `${by(out)} is out.`;
+function endedPrompt(s: State, me: PlayerId | null): string {
+  const { how, who } = s.ended!;
+  if (!who) return "Nobody can play any more. The lightest hand wins.";
+  if (how === "out") return who === me ? "You're out." : `${by(who)} is out.`;
+  const points = `${s.scores[who]} points`;
+  return who === me ? `You have ${points}, and that wins the match.` : `${by(who)} has ${points}, and that wins the match.`;
+}
+
+/** The TV and everybody who only watches read who won the hand; a player reads what it did for them. */
+function scorePrompt(s: State, me: PlayerId | null): string {
+  const hand = s.sheet.at(-1)!;
+  if (!me || !s.hands[me]) return scoreLine(hand);
+  if (!hand.winners.includes(me)) return `You had ${some(hand.pips[me], "dot")} left.`;
+  if (hand.how === "target") return "You win the match.";
+  return hand.won ? `You take ${some(hand.won, "point")}.` : "You win the hand, but it isn't worth anything.";
 }
 
 function myPrompt(s: State): string {
@@ -162,7 +169,7 @@ export function viewFor(s: State, me: PlayerId | null): View {
     players: playersOf(s),
     last: s.last,
     news: s.news,
-    ended: endedOf(s),
+    ended: s.ended,
     summary: summaryOf(s),
     sheet: s.sheet,
     ...(me && s.hands[me] ? { mine: mineOf(s, me) } : {}),

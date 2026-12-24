@@ -26,7 +26,7 @@ const meta: GameMeta = {
   howto: [
     "Beat the cards on the table with higher ones, the same number of them.",
     "Threes are lowest, twos are highest and sweep the pile.",
-    "Everybody passes? Whoever played last starts a new pile.",
+    "A pass is only for now. If everybody passes, whoever played last starts a new pile.",
     "First out is President. Last out is Sweeper, and gives them their two best cards.",
     "One point for every player you beat in each hand.",
   ],

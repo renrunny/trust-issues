@@ -63,6 +63,8 @@ function blocked(view: View, open: readonly number[], unseen: readonly Tile[]): 
 
 /** How good it is to put `tile` there. Only the comparison matters. */
 function worthOf(view: View, me: PlayerId, hand: readonly Tile[], tile: Tile, fit: Fit, reading: Reading): number {
+  // "All fives" can win the match on the spot. Nothing beats that.
+  if (view.target !== null && fit.scores && view.players[me].score + fit.scores >= view.target) return Infinity;
   const { unseen, rival, hurry } = reading;
   const rest = hand.filter((x) => x !== tile);
   const open = openNumbers(lay(view.line, tile, fit.end, me));

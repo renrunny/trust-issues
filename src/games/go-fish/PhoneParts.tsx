@@ -3,19 +3,35 @@
 /** The pieces of the phone screen: who to ask, what to ask for, and what is happening to somebody's question. */
 
 import type { CSSProperties, ReactNode } from "react";
-import { cardName } from "@/cards/cards";
+import { cardName, SUITS, type Rank } from "@/cards/cards";
 import { CardFace } from "@/components/cards/CardFace";
 import type { PlayerId, TableView } from "@/hub/contract";
 import { Avatar, cx, type Mood } from "@/hub/kit";
 import { FishCard } from "./Pond";
-import { Book, RankCard } from "./RankCard";
+import { Book, RankCard, Tail } from "./RankCard";
 import type { MyView, RankChoice, TargetChoice, View } from "./rules";
 import { manyOf } from "./words";
-import type { Rank } from "@/cards/cards";
+
+/** A name under a face: on two lines if it is too long for one, and a little smaller if that isn't enough. `room` is in letters. */
+function Name({ of, room }: { of: string; room: number }) {
+  const words = of.split(" ");
+  const lines = of.length > room && words.length > 1 ? [words[0], words.slice(1).join(" ")] : [of];
+  const longest = Math.max(...lines.map((x) => x.length));
+  return (
+    <b className="gf-name" style={{ fontSize: `${Math.max(0.82, Math.min(1, room / longest))}rem` }}>
+      {lines.map((x) => (
+        <span key={x}>{x}</span>
+      ))}
+    </b>
+  );
+}
 
 /* ------------------------------------------------------------------ */
 /* Who                                                                 */
 /* ------------------------------------------------------------------ */
+
+/** How many letters fit under a face, with so many of them in a row. */
+const ROOM: Record<number, number> = { 4: 9, 5: 7 };
 
 /** Everybody else, as big faces. Without `onPick` they are only there to look at. */
 export function Faces({ targets, table, picked, busy, onPick, onBlocked }: {
@@ -39,7 +55,7 @@ export function Faces({ targets, table, picked, busy, onPick, onBlocked }: {
               <Avatar index={seat.avatar} mood={mood} dim={!x.ok} />
               {x.ok && <span className="gf-held">{x.cards}</span>}
             </span>
-            <b>{seat.name}</b>
+            <Name of={seat.name} room={ROOM[targets.length] ?? 12} />
           </>
         );
         const label = x.ok ? `${seat.name}, ${x.cards === 1 ? "one card" : `${x.cards} cards`}` : `${seat.name}, no cards`;
@@ -103,7 +119,7 @@ export function Story({ view, table, me }: { view: View; table: TableView; me: P
   const face = (id: PlayerId, mood: Mood) => (
     <span className="gf-actor">
       <Avatar index={table.who(id).avatar} mood={mood} />
-      <b>{id === me ? "You" : table.who(id).name}</b>
+      <Name of={id === me ? "You" : table.who(id).name} room={9} />
     </span>
   );
   const worked = q.worked === true;
@@ -119,6 +135,7 @@ export function Story({ view, table, me }: { view: View; table: TableView; me: P
 function Said({ to, children }: { to: "left" | "right"; children: ReactNode }) {
   return (
     <span className="gf-said" data-to={to}>
+      <Tail />
       {children}
     </span>
   );
@@ -150,9 +167,9 @@ export function Laid({ view, table, me }: { view: View; table: TableView; me: Pl
     <div className="gf-story" key={rank}>
       <span className="gf-actor">
         <Avatar index={table.who(who).avatar} mood="win" />
-        <b>{who === me ? "You" : table.who(who).name}</b>
+        <Name of={who === me ? "You" : table.who(who).name} room={9} />
       </span>
-      <CardRow cards={["S", "H", "C", "D"].map((s) => rank + s)} className="gf-up" />
+      <CardRow cards={SUITS.map((s) => rank + s)} className="gf-up" />
     </div>
   );
 }
@@ -162,11 +179,14 @@ export function MyBooks({ books }: { books: readonly Rank[] }) {
   return (
     <div className="gf-mybooks" role="img" aria-label={books.length ? `Your books: ${books.map(manyOf).join(", ")}` : undefined}>
       {books.length ? (
-        <span style={{ "--n": books.length } as CSSProperties}>
-          {books.map((r) => (
-            <Book key={r} rank={r} />
-          ))}
-        </span>
+        <>
+          <small>{books.length === 1 ? "Your book" : "Your books"}</small>
+          <span style={{ "--n": books.length } as CSSProperties}>
+            {books.map((r) => (
+              <Book key={r} rank={r} />
+            ))}
+          </span>
+        </>
       ) : (
         <p>Four of a kind make a book.</p>
       )}

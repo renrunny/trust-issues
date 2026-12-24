@@ -41,19 +41,20 @@ function title(s: Summary, table: Props["table"]): string {
 
 function reason(s: Summary): string | undefined {
   if (s.double) return "Out all in one go, so everything counts double";
-  if (s.how === "stock") return s.winners.length > 1 ? "The lowest hands share the difference" : "The lowest hand takes the difference";
-  return undefined;
+  if (s.how === "out") return undefined;
+  if (s.winners.length === 1) return "The lowest hand takes the difference";
+  return s.rows.some((r) => r.gives) ? "The lowest hands share the difference" : "Equal hands, so nobody scores";
 }
 
 /** What everybody was left with, face up, and what it is worth to the winner. */
 export function Reckoning({ view, table }: Props) {
   const s = view.summary!;
   return (
-    <div className="rummy-sheet" data-crowd={s.rows.length > 4 ? "" : undefined}>
+    <div className="rummy-sheet" data-crowd={s.rows.length > 5 ? "" : undefined}>
       <ScoreSheet
         table={table}
         title={table.results?.headline ?? title(s, table)}
-        sub={reason(s)}
+        sub={table.over ? undefined : reason(s)}
         columns={["Left in hand", "Worth"]}
         rows={s.rows.map((r) => ({
           who: r.id,
@@ -62,7 +63,7 @@ export function Reckoning({ view, table }: Props) {
           total: r.score,
           mark: s.winners.includes(r.id) ? "good" : undefined,
         }))}
-        foot={table.over || !view.target ? undefined : `The first to ${view.target} points wins`}
+        foot={s.last || !view.target ? undefined : `The first to ${view.target} points wins`}
       />
     </div>
   );

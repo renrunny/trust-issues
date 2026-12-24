@@ -8,19 +8,21 @@ const meta: GameMeta = {
   kind: "cards",
   players: { min: 1, max: 4, best: 4, fillTo: 4 },
   teams: ["Night", "Day"],
-  minutes: 25,
+  minutes: 20,
   ages: 10,
   options: [
     {
       type: "choice",
       key: "target",
       label: "Play to",
+      hint: "250 points takes about half an hour, 500 about an hour, one hand six minutes.",
       choices: [
+        { value: 150, label: "150 points" },
         { value: 250, label: "250 points" },
         { value: 500, label: "500 points" },
         { value: 1, label: "One hand" },
       ],
-      default: 250,
+      default: 150,
     },
     CLOCK,
   ],

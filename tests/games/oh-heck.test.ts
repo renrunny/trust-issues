@@ -1,24 +1,31 @@
 import { describe, expect, it } from "vitest";
 import { cardName, pack, without, type Card } from "@/cards/cards";
-import { pickOne, shuffle } from "@/game/rng";
-import { chooseMove } from "@/games/oh-heck/bot";
-import { pointsFor, sizesFor } from "@/games/oh-heck/engine";
+import { fromSeat } from "@/cards/tricks";
+import { pickOne, randInt, shuffle } from "@/game/rng";
+import { sizesFor } from "@/games/oh-heck/engine";
 import meta from "@/games/oh-heck/meta";
-import rules, { type State, type View } from "@/games/oh-heck/rules";
+import rules, { type HandRecord, type Move, type State, type View } from "@/games/oh-heck/rules";
+import { pointsFor, scoreLine } from "@/games/oh-heck/scoring";
 import type { Options, PlayerId } from "@/hub/contract";
 import { TestTable } from "../hub/harness";
 
 const PEOPLE = ["p1", "p2", "p3", "p4"];
+/** Bids in turn and no grudge bets: the game as it is usually written down. */
+const OLD_WAY: Options = { bids: "turns", grudge: false };
 
-/** A table of people without computer players. p1 deals the first hand. */
+/** A table of people without computer players. p1 deals the first hand. Unless it says otherwise everybody bids at once, with grudge bets. */
 function table(opts: { people?: number; options?: Options; seed?: number; gameNo?: number } = {}): TestTable {
   return new TestTable(meta, rules, { people: 4, bots: 0, ...opts });
 }
 
 const stateOf = (t: TestTable) => t.table.state as State;
 const viewOf = (t: TestTable, me: PlayerId | null = null) => t.view(me).view as View;
-/** Whoever has to do something now, if anybody. */
-const askedOf = (t: TestTable): PlayerId | undefined => rules.waiting(stateOf(t))[0];
+const mineOf = (t: TestTable, me: PlayerId) => viewOf(t, me).mine!;
+const waitingFor = (t: TestTable) => rules.waiting(stateOf(t));
+/** Whoever has to do something now, or the first of them, if anybody. */
+const askedOf = (t: TestTable): PlayerId | undefined => waitingFor(t)[0];
+/** What the computer would do in this seat. */
+const thinks = (t: TestTable, me: PlayerId) => rules.bot(viewOf(t, me), me, t.rng, t.info()) as Move | null;
 const lines = (t: TestTable) => stateOf(t).news.map((x) => x.text);
 
 /** Lets the pacing run until somebody has to do something. */
@@ -33,11 +40,11 @@ function everyCard(s: State): Card[] {
 }
 
 /**
- * A hand laid out on purpose, with four people. p4 deals, so p1 speaks and
- * leads first, unless it says otherwise. What isn't mentioned is in the stock.
+ * A hand laid out on purpose, with four people, about to bid. p4 deals, so p1
+ * leads, unless it says otherwise. What isn't mentioned is in the stock.
  */
-function position(o: { hands: Card[][]; upcard: Card } & Partial<Omit<State, "hands" | "upcard">>): TestTable {
-  const t = table();
+function position(o: { hands: Card[][]; upcard: Card } & Partial<Omit<State, "hands" | "upcard">>, options: Options = {}): TestTable {
+  const t = table({ options });
   const { hands, ...rest } = o;
   const size = hands[0].length + (o.tricks?.length ?? 0);
   const sizes = sizesFor("down");
@@ -60,8 +67,18 @@ function position(o: { hands: Card[][]; upcard: Card } & Partial<Omit<State, "ha
 
 /** Says these numbers, beginning after the dealer. After the last one the first card may be led. */
 function say(t: TestTable, ...bids: number[]): TestTable {
-  for (const n of bids) t.move(stateOf(t).turn, { type: "bid", n });
-  if (viewOf(t).phase === "ready") t.pass();
+  for (const n of bids) {
+    const { order, dealer } = stateOf(t);
+    t.move(fromSeat(order, dealer).slice(1).concat(dealer).find((id) => waitingFor(t).includes(id))!, { type: "bid", n });
+  }
+  if (["reveal", "ready"].includes(viewOf(t).phase)) t.pass();
+  return t;
+}
+
+/** Bids at once, for p1 to p4: a number and whom they bet on. The first card may be led after that. */
+function bet(t: TestTable, ...answers: [n: number, grudge: PlayerId | null][]): TestTable {
+  answers.forEach(([n, grudge], i) => t.move(PEOPLE[i], { type: "bid", n, grudge }));
+  if (viewOf(t).phase === "reveal") t.pass();
   return t;
 }
 
@@ -96,17 +113,15 @@ describe("dealing", () => {
     expect(new Set(everyCard(s)).size).toBe(52);
   });
 
-  it("turns up trumps, shows them to everybody, and then asks the player after the dealer", () => {
+  it("turns up trumps and shows them to everybody", () => {
     const t = table({ seed: 3 });
     const v = viewOf(t);
-    expect(v).toMatchObject({ phase: "deal", dealer: "p1", handNo: 1, size: 7, turn: null });
+    expect(v).toMatchObject({ phase: "deal", dealer: "p1", leader: "p2", handNo: 1, size: 7, turn: null, wanted: null, answered: [] });
     expect(v.trumps).toBe(v.upcard[1]);
     expect(lines(t)[0]).toContain(`The ${cardName(v.upcard)} is turned up`);
     expect(t.table.clock!.total).toBe(2000);
     expect([v.prompt, viewOf(t, "p1").prompt]).toEqual(["{p1} is dealing.", "You are dealing."]);
-    t.pass();
-    expect(viewOf(t)).toMatchObject({ phase: "bid", turn: "p2", prompt: "{p2} is bidding." });
-    expect(viewOf(t, "p2").prompt).toBe("How many tricks will you win?");
+    expect(refusal(t, "p2", { type: "bid", n: 1 })).toMatch(/still going round/);
   });
 
   it("sorts a hand for holding, trumps first", () => {
@@ -127,10 +142,95 @@ describe("dealing", () => {
   });
 });
 
-describe("bidding", () => {
-  it("goes round in turn, the dealer last, and everybody hears it", () => {
+describe("bidding at once", () => {
+  it("asks everybody at the same time", () => {
     const t = settle(table());
-    expect(viewOf(t).turn).toBe("p2");
+    expect(waitingFor(t)).toEqual(PEOPLE);
+    expect(viewOf(t)).toMatchObject({ phase: "bid", turn: null, forced: false, answered: [], wanted: null, surplus: null, prompt: "Everybody picks a number in secret." });
+    for (const id of PEOPLE) {
+      expect(viewOf(t, id).prompt).toBe("How many tricks will you win?");
+      expect(mineOf(t, id)).toMatchObject({ bids: [0, 1, 2, 3, 4, 5, 6, 7], bid: null, grudge: null, legal: null });
+    }
+    expect(refusal(t, "p2", { type: "play", card: stateOf(t).hands.p2[0] })).toMatch(/has to bid before/);
+  });
+
+  it("keeps every number to its owner until the last one is in, whoever says it first", () => {
+    const t = settle(table());
+    const step = t.step;
+    const news = lines(t);
+    for (const [id, n] of [["p4", 3], ["p1", 0], ["p2", 5]] as const) t.move(id, { type: "bid", n });
+    expect([t.step, lines(t)]).toEqual([step, news]);
+    expect(waitingFor(t)).toEqual(["p3"]);
+    for (const me of [null, ...PEOPLE]) {
+      const v = viewOf(t, me);
+      expect(Object.values(v.players).map((p) => [p.bid, p.needs, p.mark])).toEqual(PEOPLE.map(() => [null, null, null]));
+      expect(v).toMatchObject({ phase: "bid", answered: ["p1", "p2", "p4"], wanted: null, surplus: null, forbidden: null });
+    }
+    expect(viewOf(t).prompt).toBe("Only {p3} is still thinking.");
+    expect(viewOf(t, "p4")).toMatchObject({ prompt: "You say 3. You can change it until everybody is ready.", mine: { bid: 3 } });
+    expect(viewOf(t, "p1")).toMatchObject({ prompt: "You say none. You can change it until everybody is ready.", mine: { bid: 0 } });
+    expect(viewOf(t, "p3")).toMatchObject({ prompt: "How many tricks will you win?", mine: { bid: null } });
+  });
+
+  it("turns all of them over together, and leaves them to be looked at", () => {
+    const t = settle(table());
+    for (const [i, id] of PEOPLE.entries()) t.move(id, { type: "bid", n: i });
+    const v = viewOf(t);
+    expect(v).toMatchObject({ phase: "reveal", turn: null, answered: [], wanted: 6, surplus: -1, prompt: "{p2} leads the first trick." });
+    expect(viewOf(t, "p2").prompt).toBe("You lead the first trick.");
+    expect(PEOPLE.map((id) => v.players[id].bid)).toEqual([0, 1, 2, 3]);
+    expect(t.table.clock!.total).toBe(3000);
+    expect(waitingFor(t)).toEqual([]);
+    expect(stateOf(t).news.at(-1)).toMatchObject({ text: "The numbers are out. That makes 6 wanted, with 7 to win.", sound: "reveal" });
+    expect(refusal(t, "p1", { type: "bid", n: 1 })).toBe("The bidding is over for this hand.");
+    expect(refusal(t, "p2", { type: "play", card: stateOf(t).hands.p2[0] })).toBe("Everybody has just bid. One moment.");
+    t.pass();
+    expect(viewOf(t)).toMatchObject({ phase: "play", turn: "p2" });
+  });
+
+  it("lets you change your mind until the last one has answered", () => {
+    const t = settle(table());
+    t.move("p1", { type: "bid", n: 2, grudge: "p2" });
+    t.move("p1", { type: "bid", n: 4, grudge: "p3" });
+    expect(mineOf(t, "p1")).toMatchObject({ bid: 4, grudge: "p3", bids: [0, 1, 2, 3, 4, 5, 6, 7], rivals: ["p2", "p3", "p4"] });
+    // A new number without a bet takes the bet back too.
+    t.move("p1", { type: "bid", n: 1 });
+    expect(mineOf(t, "p1")).toMatchObject({ bid: 1, grudge: null });
+    for (const id of ["p2", "p3", "p4"]) t.move(id, { type: "bid", n: 0 });
+    expect(viewOf(t).players.p1.bid).toBe(1);
+  });
+
+  it("forbids no number, so the bids may add up and everybody may be right", () => {
+    const t = position(TWO);
+    for (const id of ["p1", "p2", "p3"]) t.move(id, { type: "bid", n: id === "p1" ? 1 : 0 });
+    expect(viewOf(t, "p4")).toMatchObject({ forbidden: null, mine: { bids: [0, 1, 2] } });
+    t.move("p4", { type: "bid", n: 1 });
+    expect(viewOf(t)).toMatchObject({ wanted: 2, surplus: 0, forbidden: null });
+    expect(lines(t).at(-1)).toBe("The numbers are out. That makes 2 wanted, with exactly 2 to win. Everybody could be right, on paper.");
+  });
+
+  it("never plays anybody's number for them because there is one left", () => {
+    const t = settle(table({ options: { length: "both" } }));
+    say(t, 0, 0, 0);
+    expect(viewOf(t)).toMatchObject({ size: 1, forced: false });
+    expect(waitingFor(t)).toEqual(["p1"]);
+    expect(mineOf(t, "p1").bids).toEqual([0, 1]);
+  });
+
+  it("refuses numbers above the number of tricks, also from somebody who has already answered", () => {
+    const t = position(TWO);
+    t.move("p1", { type: "bid", n: 1 });
+    for (const id of ["p1", "p3"]) expect(refusal(t, id, { type: "bid", n: 3 })).toBe("There are only 2 tricks. Say a number from 0 to 2.");
+    expect(mineOf(t, "p1").bid).toBe(1);
+  });
+});
+
+describe("bidding in turn", () => {
+  it("goes round in turn, the dealer last, and everybody hears it", () => {
+    const t = settle(table({ options: OLD_WAY }));
+    expect(viewOf(t)).toMatchObject({ phase: "bid", turn: "p2", wanted: 0, answered: [], prompt: "{p2} is bidding." });
+    expect(viewOf(t, "p2").prompt).toBe("How many tricks will you win?");
+    expect(waitingFor(t)).toEqual(["p2"]);
     expect(refusal(t, "p3", { type: "bid", n: 1 })).toBe("It isn't your turn to bid yet.");
     say(t, 2, 0, 3);
     const v = viewOf(t);
@@ -142,7 +242,7 @@ describe("bidding", () => {
   });
 
   it("refuses numbers above the number of tricks", () => {
-    const t = position(TWO);
+    const t = position(TWO, OLD_WAY);
     expect(refusal(t, "p1", { type: "bid", n: 3 })).toBe("There are only 2 tricks. Say a number from 0 to 2.");
     expect(refusal(t, "p1", { type: "bid", n: 8 })).toMatch(/didn't make sense/);
     expect(viewOf(t, "p1").mine!.bids).toEqual([0, 1, 2]);
@@ -150,7 +250,7 @@ describe("bidding", () => {
   });
 
   it("doesn't let the dealer make the bids add up, and says which number that is", () => {
-    const t = settle(table());
+    const t = settle(table({ options: OLD_WAY }));
     say(t, 2, 1);
     expect(viewOf(t).forbidden).toBeNull();
     say(t, 1);
@@ -164,7 +264,7 @@ describe("bidding", () => {
   });
 
   it("leaves the last bid and the total on the screens before the first card", () => {
-    const t = position(TWO);
+    const t = position(TWO, OLD_WAY);
     for (const n of [1, 0, 0, 0]) t.move(stateOf(t).turn, { type: "bid", n });
     expect(viewOf(t)).toMatchObject({ phase: "ready", turn: null, forced: false, wanted: 1, surplus: -1, prompt: "{p1} leads the first trick." });
     expect(viewOf(t, "p1")).toMatchObject({ prompt: "You lead the first trick.", mine: { bids: null, legal: null } });
@@ -178,32 +278,32 @@ describe("bidding", () => {
   });
 
   it("has a word for a hand that everybody or nobody wants", () => {
-    const seven = settle(table());
+    const seven = settle(table({ options: OLD_WAY }));
     say(seven, 5, 5, 5, 5);
     expect(lines(seven).at(-1)).toBe("{p1} says 5. That makes 20 wanted, with only 7 to win. Good luck, everybody.");
-    const none = settle(table());
+    const none = settle(table({ options: OLD_WAY }));
     say(none, 0, 0, 0, 0);
     expect(lines(none).at(-1)).toBe("{p1} says none. Nobody wants any of the 7 tricks, but somebody has to take them.");
-    const few = settle(table());
+    const few = settle(table({ options: OLD_WAY }));
     say(few, 1, 0, 0, 0);
     expect(lines(few).at(-1)).toBe("{p1} says none. That makes 1 wanted, with 7 to win. Somebody is getting presents they didn't ask for.");
   });
 
   it("lets the dealer say anything once the others have asked for too much", () => {
-    const t = say(position(TWO), 1, 1, 1);
+    const t = say(position(TWO, OLD_WAY), 1, 1, 1);
     expect(viewOf(t).forbidden).toBeNull();
     expect(viewOf(t, "p4").mine!.bids).toEqual([0, 1, 2]);
   });
 
   it("forbids none when the others already add up", () => {
-    const t = say(position(TWO), 1, 0, 1);
+    const t = say(position(TWO, OLD_WAY), 1, 0, 1);
     expect(viewOf(t).forbidden!.bid).toBe(0);
     expect(viewOf(t, "p4").mine!.bids).toEqual([1, 2]);
   });
 
   it("speaks for a dealer who has one number left, and says so", () => {
     const one = { upcard: "9H", hands: [["AS"], ["KS"], ["2H"], ["7C"]] };
-    const t = say(position(one), 0, 0, 1);
+    const t = say(position(one, OLD_WAY), 0, 0, 1);
     expect(viewOf(t)).toMatchObject({ turn: "p4", forced: true, prompt: "Only one number is left for {p4}." });
     expect(t.view(null).seats.some((s) => s.waiting)).toBe(false);
     expect(t.table.clock!.total).toBe(1200);
@@ -211,24 +311,90 @@ describe("bidding", () => {
     expect(viewOf(t).players.p4.bid).toBe(1);
     expect(lines(t).at(-1)).toBe("{p4} isn't allowed to say none, so it's one. That makes 2 wanted, with only 1 to win.");
 
-    const none = say(position(one), 0, 0, 0);
+    const none = say(position(one, OLD_WAY), 0, 0, 0);
     none.pass();
     expect(viewOf(none).players.p4.bid).toBe(0);
     expect(lines(none).at(-1)).toBe("{p4} isn't allowed to say one, so it's none. Nobody wants the trick, but somebody has to take it.");
 
     // Two others want the only trick, so the dealer is free to choose.
-    const free = say(position(one), 1, 1, 0);
+    const free = say(position(one, OLD_WAY), 1, 1, 0);
     expect(viewOf(free).forced).toBe(false);
     expect(viewOf(free, "p4").mine!.bids).toEqual([0, 1]);
   });
 
   it("refuses moves that belong to another moment", () => {
-    const t = table();
-    expect(refusal(t, "p2", { type: "bid", n: 1 })).toMatch(/still going round/);
-    settle(t);
+    const t = settle(table({ options: OLD_WAY }));
     expect(refusal(t, "p2", { type: "play", card: stateOf(t).hands.p2[0] })).toMatch(/has to bid before/);
     say(t, 0, 0, 0, 0);
     expect(refusal(t, "p2", { type: "bid", n: 1 })).toBe("The bidding is over for this hand.");
+  });
+});
+
+describe("grudge bets", () => {
+  it("go along with a number when everybody bids at once", () => {
+    const t = position(TWO);
+    expect(mineOf(t, "p3")).toMatchObject({ rivals: ["p4", "p1", "p2"], grudge: null });
+    t.move("p3", { type: "bid", n: 1, grudge: "p1" });
+    expect(viewOf(t, "p3")).toMatchObject({ prompt: "You say 1, and that {p1} will miss. You can change it until everybody is ready.", mine: { bid: 1, grudge: "p1" } });
+    expect(refusal(t, "p3", { type: "grudge", on: "p2" })).toBe("Say your number and your bet together.");
+  });
+
+  it("can't be on yourself, on a stranger, or on anybody if the host doesn't want them", () => {
+    const t = position(TWO);
+    expect(refusal(t, "p1", { type: "bid", n: 1, grudge: "p1" })).toBe("You can't bet on yourself. Pick somebody else, or nobody.");
+    expect(refusal(t, "p1", { type: "bid", n: 1, grudge: "p9" })).toBe("Pick somebody at this table, or nobody.");
+    const off = position(TWO, { grudge: false });
+    expect(mineOf(off, "p1").rivals).toBeNull();
+    expect(refusal(off, "p1", { type: "bid", n: 1, grudge: "p2" })).toBe("There are no grudge bets in this game.");
+    expect(refusal(off, "p1", { type: "grudge", on: "p2" })).toBe("There are no grudge bets in this game.");
+    say(off, 1, 0, 0, 0);
+    expect(viewOf(off)).toMatchObject({ phase: "play", turn: "p1" });
+  });
+
+  it("have a moment of their own when the bids go round", () => {
+    const t = position(TWO, { bids: "turns" });
+    expect(mineOf(t, "p1").rivals).toBeNull();
+    const early = "First everybody says a number. After that you can bet on somebody.";
+    expect(refusal(t, "p1", { type: "bid", n: 1, grudge: "p2" })).toBe(early);
+    expect(refusal(t, "p1", { type: "grudge", on: "p2" })).toBe(early);
+    say(t, 1, 0, 0, 0);
+    // Everybody's number is known by now, and everybody decides at the same time.
+    expect(viewOf(t)).toMatchObject({ phase: "grudge", turn: null, answered: [], wanted: 1, surplus: -1, prompt: "Who won't get it right? Everybody may bet on somebody, in secret." });
+    expect(waitingFor(t)).toEqual(PEOPLE);
+    expect(t.table.clock).toBeNull();
+    expect(viewOf(t, "p2")).toMatchObject({ prompt: "Who won't get it right? Bet on somebody, or on nobody.", mine: { bids: null, bid: 0, rivals: ["p3", "p4", "p1"], legal: null } });
+    expect(refusal(t, "p2", { type: "grudge", on: "p2" })).toMatch(/can't bet on yourself/);
+    expect(refusal(t, "p1", { type: "play", card: "AS" })).toBe("First everybody bets on somebody, or on nobody.");
+
+    const step = t.step;
+    t.move("p2", { type: "grudge", on: "p1" });
+    t.move("p2", { type: "grudge", on: "p3" });
+    t.move("p1", { type: "grudge", on: null });
+    t.move("p4", { type: "grudge", on: "p1" });
+    expect(t.step).toBe(step);
+    expect(viewOf(t)).toMatchObject({ phase: "grudge", answered: ["p1", "p2", "p4"], prompt: "Only {p3} is still thinking." });
+    expect(viewOf(t, "p2").prompt).toBe("You say {p3} will miss. You can change it until everybody is ready.");
+    expect(viewOf(t, "p1").prompt).toBe("You bet on nobody. You can change it until everybody is ready.");
+    t.move("p3", { type: "grudge", on: null });
+    expect(viewOf(t)).toMatchObject({ phase: "play", turn: "p1", answered: [] });
+    expect(stateOf(t).grudges).toEqual({ p1: null, p2: "p3", p3: null, p4: "p1" });
+    expect(refusal(t, "p1", { type: "grudge", on: "p4" })).toBe("It's too late to bet on somebody in this hand.");
+  });
+
+  it("stay on their owner's phone, and on nobody else's, until the hand is added up", () => {
+    const t = bet(position(TWO), [1, "p3"], [0, "p1"], [0, null], [0, "p1"]);
+    lay(t, "AS", "KS", "4S", "7C");
+    const mine = () => PEOPLE.map((id) => mineOf(t, id).grudge);
+    expect(mine()).toEqual(["p3", "p1", null, "p1"]);
+    while (viewOf(t).phase !== "score") {
+      expect(viewOf(t)).not.toHaveProperty("mine");
+      expect(viewOf(t)).toMatchObject({ summary: null, sheet: [] });
+      expect(lines(t).join()).not.toMatch(/would miss|grudge/);
+      t.pass();
+    }
+    expect(viewOf(t).sheet[0].grudges).toEqual({ p1: "p3", p2: "p1", p4: "p1" });
+    t.pass();
+    expect(mine()).toEqual([null, null, null, null]);
   });
 });
 

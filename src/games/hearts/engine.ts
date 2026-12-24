@@ -16,8 +16,12 @@ export const PASSED_SECONDS = 5;
 export const FORCED_SECONDS = 1.2;
 /** How long a finished trick lies on the table before it is swept up. */
 export const TRICK_SECONDS = 2.2;
+/** The same with the queen of spades in it, because the TV makes a scene of that. */
+export const QUEEN_SECONDS = 4.4;
 /** How long the points of a hand stay up. */
 export const SCORE_SECONDS = 9;
+/** A moon goes up first, and only then come the points. */
+export const MOON_SECONDS = 5;
 /** Choosing three cards takes longer than choosing one, so the turn clock is stretched for it. */
 const PASS_CLOCK = 2;
 
@@ -305,7 +309,7 @@ export function playCard(s: State, me: PlayerId, card: Card, table: Table): Stat
   s.moment++;
   const points = worth(cardsOf(s.trick), s.jack);
   tell(s, takes(s.trick, winner, s.jack), { who: winner, ...(points > 0 ? { sound: "bad" } : points < 0 ? { sound: "good" } : {}) });
-  table.timer(TRICK_SECONDS);
+  table.timer(cardsOf(s.trick).includes(QUEEN) ? QUEEN_SECONDS : TRICK_SECONDS);
   return s;
 }
 
@@ -356,7 +360,7 @@ function finishHand(s: State, skipped: number, table: Table): State {
   s.phase = "score";
   s.turn = null;
   s.moment++;
-  table.timer(SCORE_SECONDS);
+  table.timer(SCORE_SECONDS + (moon ? MOON_SECONDS : 0));
   return s;
 }
 

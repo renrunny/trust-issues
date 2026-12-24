@@ -200,7 +200,7 @@ function deal(s: State, table: Table): State {
   s.out = [];
   s.phase = "deal";
   s.beat++;
-  const line = s.handNo === 1 ? `${by(s.dealer)} deals out the whole pack.` : `${by(s.dealer)} has the broom, so ${by(s.dealer)} deals.`;
+  const line = s.handNo === 1 ? `${by(s.dealer)} deals out the whole pack.` : `${by(s.dealer)} has the broom, and deals.`;
   tell(s, line, { sound: "shuffle", who: s.dealer });
   table.timer(DEAL_SECONDS);
   return s;
@@ -301,15 +301,22 @@ export function pass(s: State, table: Table): State {
   const toAsk = stillIn(s).filter((id) => id !== last && !s.passed.includes(id));
   if (toAsk.length) return ask(s, nextIn(s, who), table);
 
-  const leader = leaderAfter(s);
-  tell(s, `Nobody beats that. ${by(leader)} leads.`, { sound: "shuffle", who: leader });
+  tellLeader(s, "Nobody beats that.");
   return sweep(s, table);
 }
 
 /** Who leads once this pile is gone: the last to play or, if they have no cards left, the next one who does. */
-function leaderAfter(s: State): PlayerId {
+export function leaderAfter(s: State): PlayerId {
   const last = s.pile.at(-1)!.seat;
   return s.hands[last].length ? last : nextIn(s, last);
+}
+
+/** Says who gets the lead, and why it isn't the last to play if they have gone out. */
+function tellLeader(s: State, what: string): void {
+  const last = s.pile.at(-1)!.seat;
+  const leader = leaderAfter(s);
+  const line = leader === last ? `${by(leader)} leads.` : `${by(last)} is out, so ${by(leader)} leads.`;
+  tell(s, `${what} ${line}`, { sound: "shuffle", who: leader });
 }
 
 function sweep(s: State, table: Table): State {
@@ -365,19 +372,35 @@ function goOut(s: State, who: PlayerId, table: Table): State {
 /** The new title has been cheered. */
 export function afterOut(s: State, table: Table): State {
   if (stillIn(s).length === 1) return score(s, table);
-  return isSweeping(s) ? afterSweep(s, table) : ask(s, nextIn(s, s.turn), table);
+  if (!isSweeping(s)) return ask(s, nextIn(s, s.turn), table);
+  tellLeader(s, "Twos sweep the pile.");
+  return afterSweep(s, table);
+}
+
+/** The last player gets the broom, and it is a better story if they were somebody before. */
+function broomLine(s: State, last: PlayerId): string {
+  const left = `${by(last)} is left with ${some(s.hands[last].length, "card")}`;
+  switch (titleBefore(s, last)) {
+    case "President":
+      return `${left}, and goes from President to Sweeper.`;
+    case "Sweeper":
+      return `${left}, and keeps the broom.`;
+    default:
+      return `${left} and the broom.`;
+  }
 }
 
 function score(s: State, table: Table): State {
   const last = stillIn(s)[0];
   const left = s.hands[last].length;
+  const line = broomLine(s, last);
   const ranking = [...s.out, last];
   clearPile(s);
   s.out = ranking;
   s.sheet.push({ ranking, left, points: Object.fromEntries(s.order.map((id) => [id, pointsFor(ranking.indexOf(id) + 1, ranking.length)])) });
   s.phase = "score";
   s.beat++;
-  tell(s, `${by(last)} is left with ${some(left, "card")} and the broom.`, { sound: "bad", who: last });
+  tell(s, line, { sound: "bad", who: last });
   table.timer(SCORE_SECONDS);
   return s;
 }

@@ -15,6 +15,8 @@ const ROUND_SECONDS = 75;
 /** Looking at everybody's dice after a round: a moment to look up, and half a second for each player. Five seconds with four. */
 const SHOW_SECONDS = 3;
 const SHOW_SECONDS_EACH = 0.5;
+/** A yacht has the TV to itself first, and then everybody still wants to see their own. */
+const SHOW_SECONDS_YACHT = 3;
 
 export const ROLLS = 3;
 
@@ -151,7 +153,8 @@ export function fillForTheLate(s: State, table: Table): State {
 function showRound(s: State, table: Table): State {
   s.phase = "show";
   tellRound(s);
-  table.timer(SHOW_SECONDS + SHOW_SECONDS_EACH * s.order.length);
+  const yacht = s.order.some((id) => s.turns[id].box === "yacht" && scored(s, id) > 0);
+  table.timer(SHOW_SECONDS + SHOW_SECONDS_EACH * s.order.length + (yacht ? SHOW_SECONDS_YACHT : 0));
   return s;
 }
 

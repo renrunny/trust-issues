@@ -31,9 +31,9 @@ function Count({ worth, note, children }: { worth: Worth; note?: string; childre
 }
 
 /** The two places a card can come from, in the order in which they lie on the TV. */
-function Sources({ pile, busy, send }: { pile: NonNullable<MyView["pile"]>; busy: boolean; send: Props["send"] }) {
+function Sources({ mine, pile, busy, send }: { mine: MyView; pile: NonNullable<MyView["pile"]>; busy: boolean; send: Props["send"] }) {
   return (
-    <div className="t31-sources">
+    <div className="t31-sources" data-roomy={mine.canKnock ? undefined : ""}>
       <button type="button" data-testid="draw" disabled={busy} onClick={() => void send({ type: "draw", from: "stock" })}>
         <CardBack />
         <span>
@@ -65,7 +65,7 @@ function Table({ view }: { view: View }) {
 /** How the hand ended for you. */
 function Verdict({ view, table, me, row }: Pick<Props, "view" | "table" | "me"> & { row: SummaryRow }) {
   const won = view.summary!.winners.includes(row.id);
-  const title = won ? "31!" : !row.lost ? "Safe!" : row.out ? "That was your last life" : row.lost === 2 ? "Two lives gone" : "One life gone";
+  const title = won ? "31!" : !row.lost ? "Phew!" : row.out ? "That was your last life" : row.lost === 2 ? "Two lives gone" : "One life gone";
   return (
     <Rest title={<span className={cx(won ? "text-gold text-[4rem]" : row.lost ? "text-coral" : "text-mint")}>{title}</span>} sub={plain(view.prompt, table)}>
       <Lives left={row.lives} of={view.maxLives} lost={row.lost} className="mt-1 text-[4rem]" />
@@ -137,7 +137,7 @@ export function ThirtyOnePhone({ view, table, me, send, busy }: Props) {
       <Count worth={card ? mine.after![card] : mine.worth} note={!throwing ? undefined : card ? "Leaves you with" : "Worth up to"}>
         <Lives left={view.players[me.id].lives} of={view.maxLives} className="text-[3rem]" />
       </Count>
-      {mine.pile ? <Sources pile={mine.pile} busy={busy} send={send} /> : !throwing && <Table view={view} />}
+      {mine.pile ? <Sources mine={mine} pile={mine.pile} busy={busy} send={send} /> : !throwing && <Table view={view} />}
     </PhoneScreen>
   );
 }

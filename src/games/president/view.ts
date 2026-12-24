@@ -37,6 +37,12 @@ function momentOf(s: State): View["moment"] {
   return { id: s.turn, out: s.out.length, title: game.titleFor(s.out.length, s.order.length) };
 }
 
+/** Who leads the next pile, once that is settled. */
+function leadsNext(s: State): PlayerId | null {
+  if (s.phase === "swapped" || s.phase === "sweep") return s.turn;
+  return s.phase === "out" && game.isSweeping(s) && game.stillIn(s).length > 1 ? game.leaderAfter(s) : null;
+}
+
 function summaryLine(hand: HandRecord): string {
   return `${by(hand.ranking[0])} is President. ${by(hand.ranking.at(-1)!)} gets the broom.`;
 }
@@ -102,7 +108,10 @@ const cardsWord = (n: number): string => `${countWord(n)} ${n === 1 ? "card" : "
 function swapPrompt(s: State, me: PlayerId | null): string {
   const mine = s.swaps.find((x) => x.from === me || x.to === me);
   if (mine && mine.to === me && !mine.back) return `Choose ${cardsWord(mine.count)} to give back to ${by(mine.from)}.`;
-  if (mine && mine.from === me) return `Your best ${mine.count === 1 ? "card" : `${countWord(mine.count)} cards`} went to ${by(mine.to)}. Something comes back.`;
+  if (mine && mine.from === me) {
+    const best = mine.count === 1 ? "best card" : `${countWord(mine.count)} best cards`;
+    return `Your ${best} went to ${by(mine.to)}. You get ${countWord(mine.count)} back.`;
+  }
   const busy = s.swaps.filter((x) => !x.back).map((x) => by(x.to));
   return `${busy.join(" and ")} ${busy.length === 1 ? "is" : "are"} choosing what to give back.`;
 }
@@ -113,8 +122,24 @@ function swappedPrompt(s: State, me: PlayerId | null): string {
   return `${by(s.turn)} leads.`;
 }
 
+/** A pass that plays itself is over in a second, so the reason stays on the phone until somebody plays. */
+function passedPrompt(s: State, me: PlayerId, name: string): string {
+  const could = game.cardsThatBeat(s.hands[me], game.topOf(s)!).length > 0;
+  return `${could ? "You passed." : `Nothing you hold beats ${name}, so you passed.`} ${by(s.turn)} is next.`;
+}
+
+/** Somebody has just gone out, and the lead may pass to somebody else. */
+function outPrompt(s: State, me: PlayerId | null): string {
+  const { id, title } = momentOf(s)!;
+  const news = id === me ? `You are out: ${title}.` : `${by(id)} is out: ${title}.`;
+  const leader = leadsNext(s);
+  if (!leader) return news;
+  return leader === me ? `${news} You lead next.` : `${news} ${by(leader)} leads next.`;
+}
+
 function playPrompt(s: State, me: PlayerId | null): string {
   const top = topView(s);
+  if (me && s.passed.includes(me)) return passedPrompt(s, me, top!.name);
   if (s.turn !== me) return top ? `${by(s.turn)} is next, to beat ${top.name}.` : `${by(s.turn)} leads.`;
   if (!top) return game.autoMove(s) ? "Your last card plays itself." : "You lead. Play one card, or more of the same rank.";
   return game.autoMove(s) ? `Nothing you hold beats ${top.name}. You pass.` : `Beat ${top.name}, or pass.`;
@@ -131,10 +156,8 @@ function promptFor(s: State, me: PlayerId | null): string {
       return swappedPrompt(s, me);
     case "play":
       return playPrompt(s, me);
-    case "out": {
-      const { title } = momentOf(s)!;
-      return mine ? `You are out: ${title}.` : `${by(s.turn)} is out: ${title}.`;
-    }
+    case "out":
+      return outPrompt(s, me);
     case "sweep":
       return mine ? "The pile is yours. You lead the next one." : `${by(s.turn)} leads the next pile.`;
     default:
@@ -150,7 +173,7 @@ export function viewFor(s: State, me: PlayerId | null): View {
     prompt: promptFor(s, me),
     dealer: s.dealer,
     turn: s.phase === "play" ? s.turn : null,
-    leads: s.phase === "swapped" || s.phase === "sweep" ? s.turn : null,
+    leads: leadsNext(s),
     players: playersOf(s),
     pile: s.pile,
     top: topView(s),
