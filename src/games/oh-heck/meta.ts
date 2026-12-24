@@ -7,13 +7,14 @@ const meta: GameMeta = {
   tagline: "Say exactly how many tricks you'll win. Then do it.",
   kind: "cards",
   players: { min: 1, max: 7, best: 4, fillTo: 4 },
-  minutes: 12,
+  minutes: 15,
   ages: 9,
   options: [
     {
       type: "choice",
       key: "length",
       label: "Hands",
+      hint: "Up and back is thirteen hands, about 25 minutes.",
       choices: [
         { value: "down", label: "7 cards down to 1" },
         { value: "quick", label: "5 cards down to 1" },
@@ -33,6 +34,7 @@ const meta: GameMeta = {
   status: "draft",
   order: 22,
   color: "#7ee787",
+  seating: "own",
 };
 
 export default meta;

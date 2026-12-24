@@ -7,7 +7,7 @@ const meta: GameMeta = {
   tagline: "Match the suit or the number. Eights change everything.",
   kind: "cards",
   players: { min: 1, max: 7, best: 4, fillTo: 3 },
-  minutes: 10,
+  minutes: 12,
   ages: 6,
   options: [
     {
@@ -26,7 +26,7 @@ const meta: GameMeta = {
     CLOCK,
   ],
   howto: [
-    "Play a card with the same suit or the same number as the one on the table.",
+    "Play a card with the same suit or number as the one on the table. Can't? Draw one.",
     "An eight goes on anything, and you choose the next suit.",
     "Two: next player draws two. Queen: skips them. Ace: turns the table round.",
     "Down to one card? Press \"Last card!\" before somebody catches you.",
@@ -35,6 +35,7 @@ const meta: GameMeta = {
   status: "draft",
   order: 10,
   color: "#ffcc3d",
+  seating: "own",
 };
 
 export default meta;

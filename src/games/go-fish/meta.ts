@@ -21,6 +21,7 @@ const meta: GameMeta = {
   status: "draft",
   order: 13,
   color: "#4cc9f0",
+  seating: "own",
 };
 
 export default meta;

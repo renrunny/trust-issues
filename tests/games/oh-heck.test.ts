@@ -1,0 +1,554 @@
+import { describe, expect, it } from "vitest";
+import { cardName, pack, without, type Card } from "@/cards/cards";
+import { shuffle } from "@/game/rng";
+import { chooseMove } from "@/games/oh-heck/bot";
+import { pointsFor, sizesFor } from "@/games/oh-heck/engine";
+import meta from "@/games/oh-heck/meta";
+import rules, { type State, type View } from "@/games/oh-heck/rules";
+import type { Options, PlayerId } from "@/hub/contract";
+import { CONNECTED_MS } from "@/hub/table";
+import { TestTable } from "../hub/harness";
+
+const PEOPLE = ["p1", "p2", "p3", "p4"];
+
+/** A table of people without computer players. p1 deals the first hand. */
+function table(opts: { people?: number; options?: Options; seed?: number; gameNo?: number } = {}): TestTable {
+  return new TestTable(meta, rules, { people: 4, bots: 0, ...opts });
+}
+
+const stateOf = (t: TestTable) => t.table.state as State;
+const viewOf = (t: TestTable, me: PlayerId | null = null) => t.view(me).view as View;
+const lines = (t: TestTable) => stateOf(t).news.map((x) => x.text);
+
+/** Lets the pacing run until somebody has to do something. */
+function settle(t: TestTable): TestTable {
+  while (!t.over && !t.view(null).seats.some((s) => s.waiting)) t.pass();
+  return t;
+}
+
+/** Everything in play, wherever it is. */
+function everyCard(s: State): Card[] {
+  return [s.upcard, ...s.stock, ...Object.values(s.hands).flat(), ...s.trick.map((p) => p.card), ...s.tricks.flatMap((x) => x.plays.map((p) => p.card))];
+}
+
+/**
+ * A hand laid out on purpose, with four people. p4 deals, so p1 speaks and
+ * leads first, unless it says otherwise. What isn't mentioned is in the stock.
+ */
+function position(o: { hands: Card[][]; upcard: Card } & Partial<Omit<State, "hands" | "upcard">>): TestTable {
+  const t = table();
+  const { hands, ...rest } = o;
+  const size = hands[0].length + (o.tricks?.length ?? 0);
+  const sizes = sizesFor("down");
+  const used = [o.upcard, ...hands.flat(), ...(o.trick ?? []).map((p) => p.card), ...(o.tricks ?? []).flatMap((x) => x.plays.map((p) => p.card))];
+  t.table.state = {
+    ...stateOf(t),
+    phase: "bid",
+    sizes,
+    handNo: sizes.indexOf(size) + 1,
+    dealer: "p4",
+    turn: "p1",
+    stock: without(pack(), used),
+    hands: Object.fromEntries(PEOPLE.map((id, i) => [id, hands[i]])),
+    taken: Object.fromEntries(PEOPLE.map((id) => [id, 0])),
+    ...rest,
+  } satisfies State;
+  t.table.clock = null;
+  return t;
+}
+
+/** Says these numbers, beginning after the dealer. */
+function say(t: TestTable, ...bids: number[]): TestTable {
+  for (const n of bids) t.move(stateOf(t).turn, { type: "bid", n });
+  return t;
+}
+
+/** Plays these cards, whoever's turn it is. */
+function lay(t: TestTable, ...cards: Card[]): TestTable {
+  for (const card of cards) t.move(stateOf(t).turn, { type: "play", card });
+  return t;
+}
+
+function refusal(t: TestTable, me: PlayerId, move: unknown): string {
+  const before = JSON.stringify(t.table.state);
+  const res = t.move(me, move, { quiet: true });
+  expect(JSON.stringify(t.table.state)).toBe(before);
+  return res.ok ? "it was allowed" : res.message;
+}
+
+/** Hands of two cards with hearts as trumps, for trying things out. */
+const TWO = { upcard: "9H", hands: [["AS", "3D"], ["KS", "2H"], ["4S", "5H"], ["7C", "8D"]] };
+
+describe("dealing", () => {
+  it("follows the option for the number of cards", () => {
+    expect(sizesFor("down")).toEqual([7, 6, 5, 4, 3, 2, 1]);
+    expect(sizesFor("quick")).toEqual([5, 4, 3, 2, 1]);
+    expect(sizesFor("both")).toEqual([1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1]);
+    expect(viewOf(table({ options: { length: "quick" } })).sizes).toEqual([5, 4, 3, 2, 1]);
+  });
+
+  it("starts from seven cards with seven players too, with a trump turned up", () => {
+    const s = stateOf(table({ people: 7 }));
+    expect(Object.values(s.hands).map((h) => h.length)).toEqual([7, 7, 7, 7, 7, 7, 7]);
+    expect(s.stock).toHaveLength(2);
+    expect(new Set(everyCard(s)).size).toBe(52);
+  });
+
+  it("turns up trumps, shows them to everybody, and then asks the player after the dealer", () => {
+    const t = table({ seed: 3 });
+    const v = viewOf(t);
+    expect(v).toMatchObject({ phase: "deal", dealer: "p1", handNo: 1, size: 7, turn: null });
+    expect(v.trumps).toBe(v.upcard[1]);
+    expect(lines(t)[0]).toContain(`The ${cardName(v.upcard)} is turned up`);
+    expect(t.table.clock!.total).toBe(2000);
+    t.pass();
+    expect(viewOf(t)).toMatchObject({ phase: "bid", turn: "p2", prompt: "{p2} is bidding." });
+    expect(viewOf(t, "p2").prompt).toBe("How many tricks will you win?");
+  });
+
+  it("sorts a hand for holding, trumps first", () => {
+    const t = position({ upcard: "9D", hands: [["2S", "AD", "KS", "3D", "4C"], ["5S", "6S", "7S", "8S", "9S"], ["5H", "6H", "7H", "8H", "9H"], ["5C", "6C", "7C", "8C", "9C"]] });
+    expect(viewOf(t, "p1").mine!.hand).toEqual(["AD", "3D", "KS", "2S", "4C"]);
+  });
+
+  it("moves the deal round, within a match and from one game to the next", () => {
+    const t = table();
+    const dealers: string[] = [];
+    while (!t.over) {
+      const s = stateOf(t);
+      if (s.phase === "deal") dealers.push(s.dealer);
+      if (t.answer() === 0) t.pass();
+    }
+    expect(dealers).toEqual(["p1", "p2", "p3", "p4", "p1", "p2", "p3"]);
+    expect(viewOf(table({ gameNo: 2 })).dealer).toBe("p2");
+  });
+});
+
+describe("bidding", () => {
+  it("goes round in turn, the dealer last, and everybody hears it", () => {
+    const t = settle(table());
+    expect(viewOf(t).turn).toBe("p2");
+    expect(refusal(t, "p3", { type: "bid", n: 1 })).toBe("It isn't your turn to bid yet.");
+    say(t, 2, 0, 3);
+    const v = viewOf(t);
+    expect(v.turn).toBe("p1");
+    expect([v.players.p2.bid, v.players.p3.bid, v.players.p4.bid, v.players.p1.bid]).toEqual([2, 0, 3, null]);
+    expect(v.wanted).toBe(5);
+    expect(v.surplus).toBeNull();
+    expect(lines(t).slice(-3)).toEqual(["{p2} says 2.", "{p3} says none.", "{p4} says 3."]);
+  });
+
+  it("refuses numbers above the number of tricks", () => {
+    const t = position(TWO);
+    expect(refusal(t, "p1", { type: "bid", n: 3 })).toBe("There are only 2 tricks. Say a number from 0 to 2.");
+    expect(refusal(t, "p1", { type: "bid", n: 8 })).toMatch(/didn't make sense/);
+    expect(viewOf(t, "p1").mine!.bids).toEqual([0, 1, 2]);
+    expect(viewOf(t, "p2").mine!.bids).toBeNull();
+  });
+
+  it("doesn't let the dealer make the bids add up, and says which number that is", () => {
+    const t = settle(table());
+    say(t, 2, 1);
+    expect(viewOf(t).forbidden).toBeNull();
+    say(t, 1);
+    // 2 + 1 + 1 = 4 of 7, so 3 would make it add up.
+    expect(viewOf(t).forbidden).toEqual({ bid: 3, why: "3 would make the bids add up to exactly 7." });
+    expect(viewOf(t, "p1").mine!.bids).toEqual([0, 1, 2, 4, 5, 6, 7]);
+    expect(refusal(t, "p1", { type: "bid", n: 3 })).toBe("3 would make the bids add up to exactly 7. Say another number.");
+    say(t, 4);
+    expect(viewOf(t)).toMatchObject({ phase: "play", turn: "p2", wanted: 8, surplus: 1, forbidden: null });
+    expect(lines(t).at(-1)).toBe("8 wanted and only 7 to win. Somebody is going to be disappointed.");
+  });
+
+  it("lets the dealer say anything once the others have asked for too much", () => {
+    const t = say(position(TWO), 1, 1, 1);
+    expect(viewOf(t).forbidden).toBeNull();
+    expect(viewOf(t, "p4").mine!.bids).toEqual([0, 1, 2]);
+  });
+
+  it("forbids none when the others already add up", () => {
+    const t = say(position(TWO), 1, 0, 1);
+    expect(viewOf(t).forbidden!.bid).toBe(0);
+    expect(viewOf(t, "p4").mine!.bids).toEqual([1, 2]);
+  });
+
+  it("speaks for a dealer who has one number left, and says so", () => {
+    const one = { upcard: "9H", hands: [["AS"], ["KS"], ["2H"], ["7C"]] };
+    const t = say(position(one), 0, 0, 1);
+    expect(viewOf(t)).toMatchObject({ turn: "p4", forced: true, prompt: "Only one number is left for {p4}." });
+    expect(t.view(null).seats.some((s) => s.waiting)).toBe(false);
+    expect(t.table.clock!.total).toBe(1200);
+    t.pass();
+    expect(viewOf(t).players.p4.bid).toBe(1);
+    expect(lines(t)).toContain("{p4} has to say one. None would have made it add up.");
+
+    const none = say(position(one), 0, 0, 0);
+    none.pass();
+    expect(viewOf(none).players.p4.bid).toBe(0);
+    expect(lines(none)).toContain("{p4} has to say none. One would have made it add up.");
+
+    // Two others want the only trick, so the dealer is free to choose.
+    const free = say(position(one), 1, 1, 0);
+    expect(viewOf(free).forced).toBe(false);
+    expect(viewOf(free, "p4").mine!.bids).toEqual([0, 1]);
+  });
+
+  it("refuses moves that belong to another moment", () => {
+    const t = table();
+    expect(refusal(t, "p2", { type: "bid", n: 1 })).toMatch(/still going round/);
+    settle(t);
+    expect(refusal(t, "p2", { type: "play", card: stateOf(t).hands.p2[0] })).toMatch(/has to bid before/);
+    say(t, 0, 0, 0, 0);
+    expect(refusal(t, "p2", { type: "bid", n: 1 })).toBe("The bidding is over for this hand.");
+  });
+});
+
+describe("playing", () => {
+  it("makes you follow suit if you can", () => {
+    const t = say(position({ ...TWO, hands: [["AS", "3D"], ["KS", "2H"], ["4S", "5H"], ["7C", "8S"]] }), 1, 0, 0, 0);
+    expect(viewOf(t, "p1")).toMatchObject({ prompt: "You lead. Play any card.", mine: { why: null } });
+    expect(viewOf(t, "p1").mine!.legal).toHaveLength(2);
+    lay(t, "AS");
+    const v = viewOf(t, "p2");
+    expect(v.prompt).toBe("Follow spades.");
+    expect(v.mine).toMatchObject({ legal: ["KS"], why: "You have to follow spades." });
+    expect(refusal(t, "p2", { type: "play", card: "2H" })).toBe("You have to follow spades.");
+    expect(refusal(t, "p2", { type: "play", card: "AC" })).toMatch(/don't have that card/);
+    expect(refusal(t, "p3", { type: "play", card: "4S" })).toMatch(/isn't your turn/);
+  });
+
+  it("lets you play anything if you can't follow, trumps or not", () => {
+    const t = lay(say(position(TWO), 1, 0, 0, 0), "3D");
+    const v = viewOf(t, "p2");
+    expect(v.prompt).toBe("You have no diamonds, so play any card.");
+    expect(v.mine).toMatchObject({ legal: ["2H", "KS"], why: null });
+    lay(t, "KS", "5H");
+    expect(lines(t).at(-1)).toBe("{p3} trumps it with the five of hearts.");
+  });
+
+  it("lets trumps be led at any time", () => {
+    const t = say(position({ upcard: "9H", hands: [["2H", "3D"], ["KS", "QS"], ["4S", "5H"], ["7C", "8D"]] }), 1, 0, 0, 0);
+    expect(viewOf(t, "p1").mine!.legal).toEqual(["2H", "3D"]);
+    lay(t, "2H");
+    expect(viewOf(t, "p2").prompt).toBe("You have no hearts, so play any card.");
+  });
+
+  it("gives the trick to the highest card of the suit that was led", () => {
+    const t = lay(say(position({ upcard: "9H", hands: [["4S", "3D"], ["KS", "2H"], ["AC", "5C"], ["7S", "8D"]] }), 0, 0, 0, 0), "4S", "KS", "AC", "7S");
+    expect(viewOf(t)).toMatchObject({ phase: "trick", winner: "p2", turn: null });
+    expect(viewOf(t).players.p2.taken).toBe(1);
+  });
+
+  it("gives it to the highest trump if there is one", () => {
+    const t = lay(say(position({ upcard: "9H", hands: [["AS", "3D"], ["2H", "4D"], ["5H", "5C"], ["KS", "8D"]] }), 1, 0, 0, 0), "AS", "2H");
+    expect(viewOf(t).winner).toBe("p2");
+    lay(t, "5H", "KS");
+    expect(viewOf(t).winner).toBe("p3");
+  });
+
+  it("leaves a finished trick on the table before the winner leads", () => {
+    const t = lay(say(position(TWO), 1, 0, 0, 0), "AS", "KS", "4S", "7C");
+    expect(viewOf(t)).toMatchObject({ phase: "trick", winner: "p1", prompt: "{p1} takes the trick." });
+    expect(viewOf(t, "p1").prompt).toBe("The trick is yours.");
+    expect(viewOf(t).trick).toHaveLength(4);
+    expect(t.table.clock!.total).toBe(2200);
+    expect(t.view(null).seats.some((s) => s.waiting)).toBe(false);
+    expect(refusal(t, "p1", { type: "play", card: "3D" })).toBe("Wait for the next trick.");
+    expect(lines(t).at(-1)).toBe("{p1} takes the trick and has exactly what they said.");
+    t.pass();
+    expect(viewOf(t)).toMatchObject({ phase: "play", turn: "p1", trick: [], tricks: [{ winner: "p1" }] });
+  });
+
+  it("plays everybody's last card for them", () => {
+    const t = lay(say(position(TWO), 1, 0, 0, 0), "AS", "KS", "4S", "7C");
+    t.pass();
+    for (const card of ["3D", "2H", "5H", "8D"]) {
+      expect(viewOf(t).forced).toBe(true);
+      expect(t.view(null).seats.some((s) => s.waiting)).toBe(false);
+      expect(t.table.clock!.total).toBe(1200);
+      t.pass();
+      expect(stateOf(t).trick.at(-1)!.card).toBe(card);
+    }
+    expect(viewOf(t)).toMatchObject({ phase: "trick", winner: "p3" });
+    expect(lines(t)).toContain("{p1} plays their last card, the three of diamonds.");
+    expect(lines(t).at(-1)).toBe("{p3} takes the trick. That is one too many.");
+  });
+
+  it("doesn't mind if you tap your last card first", () => {
+    const t = lay(say(position(TWO), 1, 0, 0, 0), "AS", "KS", "4S", "7C");
+    t.pass();
+    lay(t, "3D");
+    expect(viewOf(t).turn).toBe("p2");
+  });
+
+  it("doesn't give away that somebody has a single card to follow with", () => {
+    const t = lay(say(position(TWO), 1, 0, 0, 0), "AS");
+    expect(viewOf(t, "p2").mine!.legal).toEqual(["KS"]);
+    expect(viewOf(t)).toMatchObject({ forced: false, turn: "p2", prompt: "{p2} is next." });
+    expect(t.table.clock).toBeNull();
+  });
+
+  it("marks who can still make it", () => {
+    const t = say(position(TWO), 2, 0, 1, 0);
+    const marks = () => Object.values(viewOf(t).players).map((p) => p.mark);
+    expect(marks()).toEqual(["open", "exact", "open", "exact"]);
+    lay(t, "3D", "2H", "5H", "8D");
+    // p3 has the one they wanted. p1 wanted both, and there is only one left.
+    expect(viewOf(t).players.p1).toMatchObject({ bid: 2, taken: 0, needs: 2, mark: "missed" });
+    expect(viewOf(t).players.p3).toMatchObject({ bid: 1, taken: 1, needs: 0, mark: "exact" });
+    t.pass();
+    t.pass();
+    t.pass();
+    t.pass();
+    t.pass();
+    // Then p3 leads the four of spades, and p1's ace takes it.
+    expect(viewOf(t).winner).toBe("p1");
+  });
+});
+
+describe("scoring", () => {
+  it("pays ten and your tricks for being exactly right, and nothing for anything else", () => {
+    expect(pointsFor(0, 0)).toBe(10);
+    expect(pointsFor(2, 2)).toBe(12);
+    expect(pointsFor(7, 7)).toBe(17);
+    expect(pointsFor(2, 1)).toBe(0);
+    expect(pointsFor(2, 3)).toBe(0);
+    expect(pointsFor(0, 1)).toBe(0);
+  });
+
+  /** p1 says 1 and takes 1 (11). p2 says 0 and takes 0 (10). p3 says 0 and takes 1. p4 says 0 and takes 0 (10). */
+  const played = () => {
+    const t = lay(say(position(TWO), 1, 0, 0, 0), "AS", "KS", "4S", "7C");
+    while (viewOf(t).phase !== "score") t.pass();
+    return t;
+  };
+
+  it("adds up a hand worked out by hand", () => {
+    const t = played();
+    const v = viewOf(t);
+    expect(t.table.clock!.total).toBe(7000);
+    expect(v.summary).toEqual({
+      line: "Everybody got it right except {p3}.",
+      rows: [
+        { id: "p1", bid: 1, taken: 1, right: true, points: 11, total: 11, place: 1 },
+        { id: "p2", bid: 0, taken: 0, right: true, points: 10, total: 10, place: 2 },
+        { id: "p4", bid: 0, taken: 0, right: true, points: 10, total: 10, place: 2 },
+        { id: "p3", bid: 0, taken: 1, right: false, points: 0, total: 0, place: 4 },
+      ],
+      next: 1,
+    });
+    expect(v.sheet).toEqual([
+      {
+        size: 2,
+        trumps: "H",
+        dealer: "p4",
+        bids: { p1: 1, p2: 0, p3: 0, p4: 0 },
+        taken: { p1: 1, p2: 0, p3: 1, p4: 0 },
+        points: { p1: 11, p2: 10, p3: 0, p4: 10 },
+      },
+    ]);
+    expect(v.players.p1).toMatchObject({ score: 11, place: 1 });
+    expect(viewOf(table()).summary).toBeNull();
+  });
+
+  it("deals the next hand after that, one card smaller and one seat on", () => {
+    const t = played();
+    t.pass();
+    expect(viewOf(t)).toMatchObject({ phase: "deal", handNo: 7, size: 1, dealer: "p1", summary: null, tricks: [], wanted: 0 });
+    expect(viewOf(t).players.p1).toMatchObject({ score: 11, cards: 1, bid: null, taken: 0 });
+    expect(viewOf(t).sheet).toHaveLength(1);
+  });
+
+  it("finishes after the last hand, with the scores of the whole match", () => {
+    const t = played();
+    settle(t);
+    // One card each. p2 leads after p1's deal: say 0, 0, 0, and p1 may not say 1.
+    t.table.state = { ...stateOf(t), upcard: "9H", hands: { p1: ["2C"], p2: ["3C"], p3: ["4C"], p4: ["5C"] } };
+    say(t, 0, 0, 0);
+    while (!t.over) t.pass();
+    // p4 took the trick with the five: nothing for them. The others get 10 each.
+    expect(t.table.results).toEqual({
+      places: [
+        { id: "p1", score: 21, place: 1 },
+        { id: "p2", score: 20, place: 2 },
+        { id: "p3", score: 10, place: 3 },
+        { id: "p4", score: 10, place: 3 },
+      ],
+      headline: "Ana wins with 21",
+    });
+    expect(viewOf(t)).toMatchObject({ phase: "over", summary: { next: null } });
+    expect(lines(t).at(-1)).toBe("That was the last hand.");
+  });
+
+  it("shares first place, and has a word for a match without a right bid", () => {
+    const t = table();
+    const end = (points: number[]) => {
+      const by = Object.fromEntries(PEOPLE.map((id, i) => [id, points[i]]));
+      const s = { ...stateOf(t), phase: "over", sheet: [{ size: 1, trumps: "H", dealer: "p1", bids: by, taken: by, points: by }] } as State;
+      return rules.results(s, t.view(null).seats)!;
+    };
+    expect(end([10, 0, 10, 0])).toMatchObject({ headline: "Ana and Cy share the win with 10" });
+    expect(end([10, 0, 10, 0]).places.map((p) => p.place)).toEqual([1, 1, 3, 3]);
+    expect(end([0, 0, 0, 0]).headline).toBe("Not one right bid in the whole match. Oh heck.");
+  });
+});
+
+describe("time", () => {
+  it("has no clock unless the host wants one", () => {
+    expect(settle(table()).table.clock).toBeNull();
+    expect(settle(table({ options: { clock: 25 } })).table.clock!.total).toBe(25_000);
+  });
+
+  it("bids and plays something sensible for whoever is late", () => {
+    const t = settle(table({ options: { clock: 25 }, seed: 6 }));
+    for (let i = 0; i < 4; i++) t.pass();
+    expect(viewOf(t).phase).toBe("play");
+    expect(viewOf(t).surplus).not.toBe(0);
+    t.pass();
+    expect(stateOf(t).trick).toHaveLength(1);
+  });
+
+  it("starts a new step for every turn", () => {
+    const t = table({ seed: 9 }).play();
+    expect(new Set(t.steps).size).toBe(t.steps.length);
+  });
+
+  it("finishes a match in which every phone has gone to sleep", () => {
+    const t = new TestTable(meta, rules, { people: 2, bots: 2, seed: 4 });
+    t.asleep.add("p1").add("p2");
+    for (let i = 0; i < 2000 && !t.over; i++) {
+      // Phones count as awake until they have been silent for a while, and until then nothing is due.
+      if (!t.pass()) t.now += CONNECTED_MS + 1;
+    }
+    expect(t.over).toBe(true);
+  });
+});
+
+describe("the computer player", () => {
+  const thinks = (t: TestTable, me: PlayerId) => chooseMove(viewOf(t, me), me);
+
+  it("asks for everything with the best hand there is, and nothing with the worst", () => {
+    const hands = [["AH", "KH", "QH"], ["2C", "3C", "2D"], ["8S", "7S", "TD"], ["9C", "6D", "JD"]];
+    const t = position({ upcard: "9H", hands });
+    expect(thinks(t, "p1")).toEqual({ type: "bid", n: 3 });
+    say(t, 3);
+    expect(thinks(t, "p2")).toEqual({ type: "bid", n: 0 });
+  });
+
+  it("never says the forbidden number, even when it is the one it wants", () => {
+    const t = say(position({ upcard: "9H", hands: [["2C", "3C"], ["4C", "5C"], ["6C", "7C"], ["AH", "KH"]] }), 0, 0, 0);
+    expect(viewOf(t).forbidden!.bid).toBe(2);
+    expect(thinks(t, "p4")).toEqual({ type: "bid", n: 1 });
+  });
+
+  it("takes the trick it needs, and ducks the one it doesn't", () => {
+    const hands = [["QS", "3D"], ["2S", "4D"], ["5S", "6D"], ["AS", "3S"]];
+    const wants = lay(say(position({ upcard: "9H", hands }), 0, 0, 0, 1), "QS", "2S", "5S");
+    expect(thinks(wants, "p4")).toEqual({ type: "play", card: "AS" });
+    const full = lay(say(position({ upcard: "9H", hands }), 0, 0, 1, 0), "QS", "2S", "5S");
+    expect(thinks(full, "p4")).toEqual({ type: "play", card: "3S" });
+  });
+
+  it("throws its dangerous card away when it wants no more tricks", () => {
+    const t = lay(say(position({ upcard: "9H", hands: [["QS", "3D"], ["AD", "2C"], ["5S", "6D"], ["KS", "3S"]] }), 1, 0, 0, 0), "QS");
+    expect(thinks(t, "p2")).toEqual({ type: "play", card: "AD" });
+  });
+
+  it("is right about as often as a decent player, in good time", () => {
+    let right = 0;
+    let bids = 0;
+    let thinking = 0;
+    let moves = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const t = table({ seed });
+      while (!t.over) {
+        const id = t.view(null).seats.find((s) => s.waiting)?.id;
+        if (!id) {
+          t.pass();
+          continue;
+        }
+        const view = viewOf(t, id);
+        const start = performance.now();
+        const move = chooseMove(view, id);
+        thinking += performance.now() - start;
+        moves++;
+        t.move(id, move);
+      }
+      for (const hand of stateOf(t).sheet) {
+        bids += 4;
+        right += Object.values(hand.points).filter((n) => n > 0).length;
+      }
+    }
+    expect(right / bids).toBeGreaterThan(0.5);
+    expect(right / bids).toBeLessThan(0.75);
+    expect(thinking / moves).toBeLessThan(5);
+  });
+});
+
+describe("whole matches", () => {
+  /** Every card is in exactly one place, and hands, tricks and bids fit together. */
+  function count(s: State): void {
+    const cards = everyCard(s);
+    if (cards.length !== 52 || new Set(cards).size !== 52) throw new Error(`the pack doesn't add up at ${rules.step(s)}`);
+    const size = s.sizes[s.handNo - 1];
+    const taken = Object.values(s.taken).reduce((a, b) => a + b, 0);
+    if (taken !== s.tricks.length + (s.phase === "trick" ? 1 : 0)) throw new Error("tricks don't add up");
+    const bids = Object.values(s.bids);
+    if (bids.length === s.order.length && bids.reduce((a, b) => a + b, 0) === size) throw new Error("the bids add up");
+  }
+
+  /** What `me` may not see: the other hands and the stock. */
+  const hiddenFrom = (s: State, me: PlayerId | null) => [...s.stock, ...s.order.filter((id) => id !== me).flatMap((id) => s.hands[id])];
+
+  it("accounts for every card after every move", () => {
+    let matches = 0;
+    for (const people of [2, 3, 4, 5, 6, 7]) {
+      for (const length of ["down", "quick", "both"]) {
+        for (let seed = 1; seed <= 12; seed++) {
+          const t = table({ people, seed: seed * 31 + people, gameNo: seed, options: { length } });
+          while (!t.over) {
+            count(stateOf(t));
+            if (t.answer() === 0) t.pass();
+          }
+          count(stateOf(t));
+          expect(stateOf(t).sheet.map((h) => h.size)).toEqual(sizesFor(length));
+          matches++;
+        }
+      }
+    }
+    expect(matches).toBe(216);
+  }, 30_000);
+
+  it("never shows a screen a card it shouldn't see", () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const t = table({ people: 3 + (seed % 5), seed });
+      while (!t.over) {
+        const s = stateOf(t);
+        for (const me of [null, ...s.order]) {
+          const text = JSON.stringify(viewOf(t, me));
+          for (const card of hiddenFrom(s, me)) if (text.includes(`"${card}"`)) throw new Error(`${me ?? "the TV"} can see ${card} at ${t.step}`);
+          const said = s.news.map((x) => x.text).join(" ");
+          for (const card of s.stock) if (said.includes(cardName(card)) && s.phase !== "deal" && s.phase !== "bid") throw new Error(`the news names ${card}, which was never dealt`);
+        }
+        if (t.answer() === 0) t.pass();
+      }
+    }
+  }, 30_000);
+
+  it("shows exactly the same when the hidden cards are swapped round", () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const t = table({ people: 4, seed });
+      while (!t.over) {
+        const s = stateOf(t);
+        for (const me of [null, ...s.order]) {
+          const hidden = shuffle(hiddenFrom(s, me), t.rng);
+          const deal = (n: number) => hidden.splice(0, n);
+          const other: State = { ...s, stock: deal(s.stock.length), hands: Object.fromEntries(s.order.map((id) => [id, id === me ? s.hands[id] : deal(s.hands[id].length)])) };
+          const info = { now: 0, seats: t.view(me).seats, options: t.table.options, gameNo: 1 };
+          expect(rules.view(other, me, info)).toEqual(rules.view(s, me, info));
+        }
+        if (t.answer() === 0) t.pass();
+      }
+    }
+  }, 30_000);
+});

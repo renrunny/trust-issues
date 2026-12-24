@@ -1,0 +1,181 @@
+/**
+ * The computer player. It sees what a person in its seat would see: its own
+ * view, and nothing else.
+ *
+ * Both halves of the game rest on one question: how likely is this card to take
+ * a trick? The bid is the likeliest number of tricks. A card is then chosen by
+ * asking, for winning this trick and for losing it, how likely the rest of the
+ * hand is to land exactly on what is still needed.
+ */
+
+import { pack, rankValue, SUITS, suitOf, type Card, type Suit } from "@/cards/cards";
+import { winning, type Play } from "@/cards/tricks";
+import type { PlayerId } from "@/hub/contract";
+import { pointsFor } from "./engine";
+import type { Move, View } from "./rules";
+
+// Rules of thumb, settled by playing thousands of hands against itself. With these a table of
+// computers lands on about three bids in five, and asks for a little less than there is to win.
+/** How likely a rival who could beat a card does so: they still want tricks, or they would rather not. */
+const WANTS_IT = 0.95;
+const HAD_ENOUGH = 0.5;
+/** The same in a later trick, when nobody knows yet what they will want. */
+const LATER = 0.85;
+/** How likely a coming trick is to be led in the one suit that a good card needs. */
+const SUIT_LED = 0.3;
+/** How likely a small trump is to find a trick for itself when the hand has only trumps. */
+const TRUMPS_IN = 0.6;
+
+interface Rival {
+  /** Cards in their hand. */
+  cards: number;
+  /** Suits they have failed to follow. */
+  voids: Suit[];
+  /** They still want tricks, or haven't said yet. */
+  wants: boolean;
+  /** They have yet to play to the trick on the table. */
+  toCome: boolean;
+}
+
+/** What the player knows, worked out once per move. */
+interface Reading {
+  trumps: Suit;
+  /** The cards they haven't seen, by suit, as rank values. Some are in other hands and some were never dealt. */
+  unseen: Record<Suit, number[]>;
+  /** How many those are together. */
+  pool: number;
+  rivals: Rival[];
+}
+
+/* ------------------------------------------------------------------ */
+/* Remembering                                                         */
+/* ------------------------------------------------------------------ */
+
+function read(view: View, me: PlayerId): Reading {
+  const tricks = [...view.tricks.map((t) => t.plays), view.trick];
+  const seen = new Set([view.upcard, ...view.mine!.hand, ...tricks.flat().map((p) => p.card)]);
+  const rest = pack().filter((c) => !seen.has(c));
+  const unseen: Reading["unseen"] = { S: [], H: [], C: [], D: [] };
+  for (const card of rest) unseen[suitOf(card)].push(rankValue(card));
+  const rivals = Object.entries(view.players)
+    .filter(([id]) => id !== me)
+    .map(([id, p]) => ({
+      cards: p.cards,
+      voids: voidsOf(id, tricks),
+      wants: p.needs === null || p.needs > 0,
+      toCome: !view.trick.some((play) => play.seat === id),
+    }));
+  return { trumps: view.trumps, unseen, pool: rest.length, rivals };
+}
+
+/** Whoever didn't follow a suit has none of it. Anybody at the table could remember that. */
+function voidsOf(id: PlayerId, tricks: readonly Play[][]): Suit[] {
+  const out: Suit[] = [];
+  for (const plays of tricks) {
+    const theirs = plays.find((p) => p.seat === id);
+    const led = theirs && suitOf(plays[0].card);
+    if (led && suitOf(theirs.card) !== led) out.push(led);
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* How likely is it                                                    */
+/* ------------------------------------------------------------------ */
+
+/** That somebody holding `cards` out of `pool` unseen cards has at least one of a certain `wanted`. */
+function holdsOne(wanted: number, pool: number, cards: number): number {
+  let none = 1;
+  for (let i = 0; i < cards && i < pool; i++) none *= Math.max(0, pool - wanted - i) / (pool - i);
+  return 1 - none;
+}
+
+/** That a rival with this many cards could beat `card` in a trick where `led` has to be followed. */
+function couldBeat(rival: Rival, cards: number, card: Card, led: Suit, r: Reading): number {
+  const has = (suit: Suit, above = 0) => (rival.voids.includes(suit) ? 0 : holdsOne(r.unseen[suit].filter((v) => v > above).length, r.pool, cards));
+  const suit = suitOf(card);
+  const higher = has(suit, rankValue(card));
+  // Trumps can only be put on another suit by somebody who has none of it.
+  if (suit === r.trumps) return led === suit ? higher : (1 - has(led)) * higher;
+  return Math.min(1, higher + (1 - has(led)) * has(r.trumps));
+}
+
+/** That `card` takes the trick on the table. */
+function chanceNow(card: Card, trick: readonly Play[], r: Reading): number {
+  const mine = { seat: "me", card };
+  if (winning([...trick, mine], { trumps: r.trumps }) !== mine) return 0;
+  const led = suitOf((trick[0] ?? mine).card);
+  let chance = 1;
+  for (const x of r.rivals) if (x.toCome) chance *= 1 - (x.wants ? WANTS_IT : HAD_ENOUGH) * couldBeat(x, x.cards, card, led, r);
+  return chance;
+}
+
+/** That `card` takes one of the coming tricks, out of all of `hand`. `leading`: this hand leads the first of them. */
+function chanceLater(card: Card, hand: readonly Card[], leading: boolean, r: Reading): number {
+  const suit = suitOf(card);
+  let stands = 1;
+  for (const x of r.rivals) stands *= 1 - LATER * couldBeat(x, hand.length, card, suit, r);
+  if (suit !== r.trumps) return leading ? stands : stands * (1 - (1 - SUIT_LED) ** hand.length);
+  // A small trump can still take a trick in a suit that this hand has run out of.
+  const missing = SUITS.filter((s) => s !== suit && !hand.some((c) => suitOf(c) === s)).length;
+  const time = Math.min(1, (hand.length - 1) / 3);
+  return stands + (1 - stands) * TRUMPS_IN * time * ((1 + missing) / 4);
+}
+
+/** That a hand takes 0, 1, 2 ... of the coming tricks. */
+function outcomes(hand: readonly Card[], leading: boolean, r: Reading): number[] {
+  let odds = [1];
+  for (const card of hand) {
+    const p = chanceLater(card, hand, leading, r);
+    odds = [...odds, 0].map((x, n) => x * (1 - p) + (odds[n - 1] ?? 0) * p);
+  }
+  return odds;
+}
+
+/* ------------------------------------------------------------------ */
+/* Choosing                                                            */
+/* ------------------------------------------------------------------ */
+
+/** The one with the highest score. The first of equals, give or take a rounding error. */
+function bestOf<X>(items: readonly X[], score: (x: X) => number): X {
+  let best = items[0];
+  let top = -Infinity;
+  for (const x of items) {
+    const n = score(x);
+    if (n > top + 1e-9) [best, top] = [x, n];
+  }
+  return best;
+}
+
+function chooseBid(view: View, me: PlayerId): number {
+  const { hand, bids } = view.mine!;
+  const leading = Object.values(view.players).every((p) => p.bid === null);
+  const odds = outcomes(hand, leading, read(view, me));
+  return bestOf(bids!, (n) => odds[n] * pointsFor(n, n));
+}
+
+function chooseCard(view: View, me: PlayerId): Card {
+  const { hand, legal } = view.mine!;
+  const { needs, mark } = view.players[me];
+  const r = read(view, me);
+  // Low cards first, so that a tie is settled by keeping the better card.
+  const cards = [...legal!].sort((a, b) => rankValue(a) - rankValue(b));
+  if (mark === "missed") {
+    // Nothing left to win, so be a nuisance: grab tricks when they are wanted, and duck them when they aren't.
+    const greed = view.surplus! > 0 ? 1 : -1;
+    return bestOf(cards, (card) => greed * chanceNow(card, view.trick, r));
+  }
+  return bestOf(cards, (card) => {
+    const rest = hand.filter((c) => c !== card);
+    const win = chanceNow(card, view.trick, r);
+    const right = (tricks: number, leading: boolean) => outcomes(rest, leading, r)[tricks] ?? 0;
+    return win * right(needs! - 1, true) + (1 - win) * right(needs!, false);
+  });
+}
+
+/** What the computer would do in this seat, or null if it isn't its turn. */
+export function chooseMove(view: View, me: PlayerId): Move | null {
+  if (view.mine?.bids) return { type: "bid", n: chooseBid(view, me) };
+  if (view.mine?.legal) return { type: "play", card: chooseCard(view, me) };
+  return null;
+}

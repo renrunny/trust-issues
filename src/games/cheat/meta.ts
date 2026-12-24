@@ -14,6 +14,7 @@ const meta: GameMeta = {
       type: "choice",
       key: "hands",
       label: "Hands",
+      hint: "Over three hands, you get a point for every player you beat.",
       choices: [
         { value: 1, label: "1" },
         { value: 3, label: "3" },
@@ -32,6 +33,7 @@ const meta: GameMeta = {
   status: "draft",
   order: 11,
   color: "#ff8a3d",
+  seating: "own",
 };
 
 export default meta;

@@ -7,7 +7,7 @@ const meta: GameMeta = {
   tagline: "Dodge the hearts, dump the queen, or shoot the moon.",
   kind: "cards",
   players: { min: 1, max: 6, best: 4, fillTo: 4 },
-  minutes: 15,
+  minutes: 30,
   ages: 10,
   options: [
     {
@@ -34,6 +34,7 @@ const meta: GameMeta = {
   status: "draft",
   order: 20,
   color: "#ff5470",
+  seating: "own",
 };
 
 export default meta;

@@ -8,7 +8,7 @@ const meta: GameMeta = {
   kind: "cards",
   players: { min: 1, max: 4, best: 4, fillTo: 4 },
   teams: ["Night", "Day"],
-  minutes: 20,
+  minutes: 25,
   ages: 10,
   options: [
     {
@@ -25,15 +25,16 @@ const meta: GameMeta = {
     CLOCK,
   ],
   howto: [
-    "You and the player across from you are partners.",
-    "Say how many tricks you'll win. Your bid and your partner's are added up.",
+    "The player across is your partner. Say how many tricks you'll win, and add them up.",
     "Follow suit if you can. Spades beat every other suit.",
     "Make your bid for 10 points a trick. Miss it and you lose them.",
     "Extra tricks are bags: 1 point each, but ten of them cost 100.",
+    "Or bid nil: win no trick at all for 100 points. Win one and you lose 100.",
   ],
   status: "draft",
   order: 21,
   color: "#9d8cff",
+  seating: "own",
 };
 
 export default meta;

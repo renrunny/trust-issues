@@ -7,7 +7,7 @@ const meta: GameMeta = {
   tagline: "Everyone hides their dice. Everyone lies about them.",
   kind: "dice",
   players: { min: 1, max: 8, best: 4, fillTo: 4 },
-  minutes: 12,
+  minutes: 8,
   ages: 8,
   options: [
     {
@@ -20,7 +20,7 @@ const meta: GameMeta = {
       ],
       default: 3,
     },
-    { type: "toggle", key: "wild", label: "Ones are wild", default: true },
+    { type: "toggle", key: "wild", label: "Ones are wild", hint: "They count as every number, and nobody can bid on them.", default: true },
     { type: "toggle", key: "ghosts", label: "Ghosts", hint: "Players who are out can guess their way back in.", default: true },
     { type: "toggle", key: "spot", label: "Allow \"Spot on\"", hint: "Say the bid is exactly right to win a die back.", default: false },
     CLOCK,
@@ -29,12 +29,13 @@ const meta: GameMeta = {
     "Look at your own dice. Nobody else can see them.",
     "Bid how many of one number there are under all the cups together.",
     "The next player bids higher, or calls you a liar.",
-    "Then all cups are lifted, and whoever was wrong loses a die.",
-    "Ones are wild. Last player with dice wins.",
+    "Then all cups are lifted, and whoever was wrong loses a die. Last one with dice wins.",
+    "Ones are wild. No dice left? Guess three calls right as a ghost and you are back.",
   ],
   status: "draft",
   order: 9,
   color: "#ef6f6c",
+  seating: "own",
 };
 
 export default meta;
