@@ -26,6 +26,9 @@ export function fan(i: number, n: number): Record<`--${string}`, string> {
 
 const ONLOOKERS: Mood[] = ["shock", "think", "sly", "deadpan", "happy"];
 
+/** While this is on stage, the strip along the bottom keeps its scores to itself (see finale.css). */
+export const SealedStrip = () => <span data-scores-sealed hidden />;
+
 /** The scores of the last round go in, and nobody gets to see them. */
 export function SealedBeat() {
   const { view } = useTv();
@@ -35,8 +38,10 @@ export function SealedBeat() {
   const ahead = best > 0 ? cast.filter((p) => p.score === best).map((p) => p.id) : [];
   const n = cast.length;
   const card = n <= 4 ? 0.23 : n <= 6 ? 0.2 : 0.165;
+  const shut = useLater(1.6);
   return (
     <div className="grid flex-1 grid-cols-[46rem_minmax(0,1fr)] items-end gap-3">
+      {shut && <SealedStrip />}
       <div className="relative flex h-full flex-col items-center justify-end">
         <div className="absolute inset-x-0 top-0 text-center">
           <h1 className="font-display animate-drop text-[4.3rem] font-extrabold whitespace-nowrap" style={after(2.2)}>
@@ -272,7 +277,7 @@ export function BondsBeat({ beat }: { beat: BeatOf<"bonds"> }) {
       <h1 className="font-display animate-drop text-[3.4rem] leading-[1.05] font-extrabold">What you did to each other</h1>
       <ul className="grid flex-1 gap-4" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
         {beat.lines.map((bond, i) => (
-          <BondScene key={`${bond.kind}${bond.from}${bond.to}`} bond={bond} at={0.5 + i * 2.1} size={n === 1 ? 15.6 : 10.8} only={n === 1} />
+          <BondScene key={`${bond.kind}${bond.from}${bond.to}`} bond={bond} at={0.5 + i * 2.1} size={n === 1 ? 15.6 : 10.6} only={n === 1} />
         ))}
       </ul>
     </div>

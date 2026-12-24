@@ -69,7 +69,7 @@ export function ReportCard({ view, me }: Pick<ScreenProps, "view" | "me">) {
   const first = r.place === 1;
   // Two of the three, so that the card stays on one screen.
   const people = [
-    r.victim && <Person key="victim" view={view} {...r.victim} role="Favourite victim" did="fooled" />,
+    r.victim && <Person key="victim" view={view} {...r.victim} role="Favorite victim" did="fooled" />,
     r.nemesis && <Person key="nemesis" view={view} {...r.nemesis} role="Nemesis" did="fooled you" />,
     r.fan && <Person key="fan" view={view} {...r.fan} role="Biggest fan" did="voted for you" />,
   ]

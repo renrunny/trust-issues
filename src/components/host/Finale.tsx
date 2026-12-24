@@ -12,10 +12,10 @@ import type { Beat, ClientView, PlayerId, PublicPlayer, StandingRow } from "@/ga
 import { RooLockup } from "@/components/brand/DataRoo";
 import { Character, memberOf, type Mood } from "@/components/cast/Character";
 import { Avatar, cx, fmt } from "@/components/ui";
-import { after, DoomMark, Name, Names, ordinal, sizeFor, Stamp, useCountUp, useLater, useTv, vars } from "./bits";
+import { after, Names, ordinal, sizeFor, Stamp, useCountUp, useLater, useTv, vars } from "./bits";
 import { BurstArt, CrownArt, CushionArt, Envelope, ScoreCard, TrophyArt } from "./FinaleArt";
 import { BEAT_TIMING, type HostActions } from "./hooks";
-import { BondsBeat, fan, QuoteBeat } from "./Night";
+import { BondsBeat, fan, QuoteBeat, SealedStrip } from "./Night";
 import "./finale.css";
 
 type BeatOf<T extends Beat["t"]> = Extract<Beat, { t: T }>;
@@ -117,6 +117,7 @@ function ProphecyBeat({ beat }: { beat: BeatOf<"prophecyVotes"> }) {
   const { who } = useTv();
   const voters = Object.keys(beat.votes);
   const two = beat.doomed.length > 1;
+  const doomed = beat.doomed.map((id) => who(id).name).join(" and ");
   const accusers = voters.filter((v) => beat.doomed.includes(beat.votes[v]) && beat.votes[v] !== v);
   const others = voters.filter((v) => !accusers.includes(v));
   const n = accusers.length;
@@ -130,8 +131,21 @@ function ProphecyBeat({ beat }: { beat: BeatOf<"prophecyVotes"> }) {
       <div className="flex items-start justify-between gap-6">
         <div>
           <h1 className="font-display animate-drop text-gold text-[4.4rem] font-extrabold">The Prophecy</h1>
-          <p className="animate-rise text-[2.1rem] leading-snug font-bold" style={after(0.3)}>
-            This room said <span className="text-coral font-extrabold">{beat.doomed.map((id) => who(id).name).join(" and ")}</span> would come last.
+          <p
+            className="animate-rise leading-snug font-bold whitespace-nowrap"
+            style={{
+              fontSize: sizeFor(
+                doomed.length,
+                [
+                  [16, 2.1],
+                  [22, 1.85],
+                ],
+                1.6,
+              ),
+              ...after(0.3),
+            }}
+          >
+            This room said <span className="text-coral font-extrabold">{doomed}</span> would come last.
           </p>
         </div>
         <p className="font-display animate-rise shrink-0 pt-2 text-right text-[2.5rem] leading-[1.08] font-extrabold" style={after(2.6)}>
@@ -148,14 +162,20 @@ function ProphecyBeat({ beat }: { beat: BeatOf<"prophecyVotes"> }) {
               <span className="leading-[1.05] font-bold" style={{ fontSize: `${nameSize(who(id).name, n > 3 ? 1.4 : 1.7, each - 0.3)}rem` }}>
                 {who(id).name}
               </span>
-              {two && <span className="text-mute max-w-full truncate text-[1.25rem] leading-tight font-bold">said {who(beat.votes[id]).name}</span>}
+              {two && (
+                // A face, because a second name would not fit.
+                <span className="text-mute mt-1 flex items-center gap-[0.35em] text-[1.25rem] leading-none font-bold">
+                  said <Avatar index={who(beat.votes[id]).avatar} className="text-[0.9rem]" />
+                  <span className="sr-only">{who(beat.votes[id]).name}</span>
+                </span>
+              )}
             </li>
           ))}
         </ul>
         <div className="relative flex shrink-0 items-end">
           {beat.doomed.map((id, i) => (
             <span key={id} className="fin-land relative flex flex-col items-center" style={{ marginLeft: i ? "-1rem" : undefined, ...after(0.6 + i * 0.15) }}>
-              <Character index={who(id).avatar} mood="shock" style={{ fontSize: two ? "10.5rem" : n < 4 ? "16.5rem" : "14.5rem" }} />
+              <Character index={who(id).avatar} mood="shock" style={{ fontSize: two ? "11.5rem" : n < 4 ? "16.5rem" : "14.5rem" }} />
               <Stamp tone="coral" at={1.7 + i * 0.25} size={two ? 1.9 : 2.9} tilt="-8deg" className="absolute top-[54%] left-1/2 -translate-x-1/2">
                 Doomed
               </Stamp>
@@ -222,7 +242,7 @@ function StillInside({ outs, opening, size, last }: { outs: ReadonlyMap<PlayerId
 /** A size that never breaks a word, for a name on a step this many rem wide. */
 function nameSize(name: string, most: number, wide: number): number {
   const word = Math.max(...name.split(" ").map((w) => w.length));
-  return Math.max(1.1, Math.min(most, wide / (word * 0.65)));
+  return Math.max(1, Math.min(most, wide / (word * 0.65)));
 }
 
 /** What is painted on the front of somebody's step. */
@@ -233,7 +253,6 @@ function StepFront({ row, at, big, wide, brief }: { row: StandingRow; at: number
     <span className="animate-fade flex w-full min-w-0 flex-col items-center px-[0.2rem] text-center leading-none" style={after(at)}>
       <span className="line-clamp-2 max-w-full leading-[1.05] font-extrabold" style={{ fontSize: `${nameSize(p.name, big, wide)}rem` }}>
         {p.name}
-        {p.doomed && <DoomMark />}
       </span>
       <span className={"font-display text-gold tabular mt-[0.25em] font-extrabold"} style={{ fontSize: `${big * 1.05}rem` }}>
         {fmt(row.score)}
@@ -289,7 +308,7 @@ function PlacesBeat({ beat }: { beat: BeatOf<"places"> }) {
           <li key={row.id} className="flex min-w-0 flex-1 flex-col items-center" style={{ maxWidth: wide ? `${wide}rem` : undefined }}>
             <span className="fin-land relative" style={after(at(i))}>
               <Character index={who(row.id).avatar} mood={row.place === lastPlace ? "sad" : i % 2 ? "deadpan" : "idle"} label={`${ordinal(row.place)}: ${who(row.id).name}`} style={{ fontSize: `${size}rem` }} />
-              {who(row.id).doomed && row.place === lastPlace && seats > 1 && <Foretold at={at(i) + 0.9} size={n > 4 ? 1.4 : 2.2} brief={n > 4} />}
+              {who(row.id).doomed && row.place === lastPlace && seats > 1 && <Foretold at={at(i) + 0.9} size={n > 4 ? 1.4 : n > 2 ? 1.8 : 2.2} brief={n > 4} />}
             </span>
             <span className="fin-step" data-tone={row.place === lastPlace ? "low" : undefined} style={{ minHeight: `${low + (lastPlace - row.place) * (n > 3 ? 1.5 : 2)}rem`, ...after(at(i) - 0.35) }}>
               <span className="font-display leading-none font-extrabold opacity-70" style={{ fontSize: `${big * 1.25}rem` }}>
@@ -472,10 +491,12 @@ function Crowd({ rows, side, at }: { rows: StandingRow[]; side: -1 | 1; at: numb
       {back.length > 0 && (
         <>
           {line(back, front.length, back.length > 2 ? 6 : 7)}
-          <span className="fin-plinth w-full" data-tone="low" style={{ height: "6rem" }} />
+          <span className="fin-plinth fin-bench w-full" data-tone="low" style={{ height: "6rem", ...after(at - 0.2) }} />
         </>
       )}
-      <div className={cx(back.length > 0 && "absolute bottom-[-0.35rem]", side < 0 ? "left-0" : "right-0")}>{line(front, 0, n === 1 ? 9.8 : n === 2 ? 8.4 : 7.6)}</div>
+      <div className={cx(back.length > 0 && "absolute bottom-[-0.35rem]", side < 0 ? "left-0" : "right-0")} style={n === 3 ? { marginInline: "3.7rem" } : undefined}>
+        {line(front, 0, n === 1 ? 9.8 : n === 2 ? 8.4 : 7.6)}
+      </div>
     </div>
   );
 }
@@ -562,7 +583,7 @@ function WinnerBeat({ beat }: { beat: BeatOf<"winner"> }) {
       </div>
 
       <div className="relative flex flex-col items-center justify-end">
-        <p className="font-display fin-hush absolute inset-x-0 top-[36%] text-center text-[4.4rem] font-extrabold">And the winner is…</p>
+        <p className="font-display fin-hush absolute inset-x-[-14rem] top-[34%] text-center text-[5.6rem] font-extrabold whitespace-nowrap">And the winner is…</p>
         <BurstArt color={memberOf(champ.avatar).color} className="fin-burst absolute left-1/2" style={{ fontSize: "30rem", marginLeft: "-15rem", bottom: solo ? "4rem" : "2.6rem", ...after(at) }} />
         <div className="relative flex flex-wrap-reverse items-end justify-center">
           {beat.rows.map((row, i) => (
@@ -616,6 +637,12 @@ function WinnerBeat({ beat }: { beat: BeatOf<"winner"> }) {
 
 /* ------------------------------------------------------------------ */
 
+/** Keeps the scores in the strip covered until the winner's has been counted out. */
+function Unopened({ until }: { until?: number }) {
+  const out = useLater(until ?? 0);
+  return until !== undefined && out ? null : <SealedStrip />;
+}
+
 export function Finale() {
   const { view } = useTv();
   // The finale opens with every score still sealed, which is the moment to remember how things stood.
@@ -623,6 +650,7 @@ export function Finale() {
   return (
     <Before.Provider value={before}>
       <Scene key={view.seq} />
+      <Unopened key={`strip${view.seq}`} until={view.beats.at(-1)?.t === "winner" ? BEAT_TIMING.drumRoll + 1.4 : undefined} />
     </Before.Provider>
   );
 }
@@ -663,12 +691,12 @@ function pyramid<T>(best: readonly T[]): T[] {
 const AFTERWARDS: Mood[] = ["happy", "deadpan", "idle", "sly", "think", "idle"];
 
 /** Shows won in this room. Says nothing until there has been more than one. */
-function Wins({ p, plain }: { p: PublicPlayer; plain?: boolean }) {
+function Wins({ p, plain, small }: { p: PublicPlayer; plain?: boolean; small?: boolean }) {
   const { view } = useTv();
   if (!p.wins || view.gameNo < 2) return null;
   return (
-    <span className="fin-wins" data-plain={plain || undefined}>
-      <CrownArt style={{ fontSize: "1.5rem" }} />
+    <span className="fin-wins" data-plain={plain || undefined} data-small={small || undefined}>
+      <CrownArt style={{ fontSize: small ? "1.25rem" : "1.5rem" }} />
       <span className="sr-only">Shows won in this room: </span>
       <span className="tabular">{p.wins}</span>
     </span>
@@ -700,10 +728,10 @@ function LineUp({ rows, podium }: { rows: StandingRow[]; podium?: boolean }) {
             <Character index={p.avatar} mood={mood} crowned={first} label={`${ordinal(row.place)}: ${p.name}`} style={{ fontSize: `${first ? size * 1.08 : size}rem` }} />
             <span className="fin-step fin-still" data-tone={first ? "gold" : undefined} style={{ gap: "0.35rem", paddingTop: "1.3rem", height: `${low + (lastPlace - row.place) * drop}rem` }}>
               <span className="flex shrink-0 items-center gap-[0.35rem]">
-                <span className="font-display leading-none font-extrabold opacity-70" style={{ fontSize: first ? "2.4rem" : "2rem" }}>
+                <span className="font-display leading-none font-extrabold opacity-70" style={{ fontSize: step < 9 ? (first ? "2.1rem" : "1.8rem") : first ? "2.4rem" : "2rem" }}>
                   {ordinal(row.place)}
                 </span>
-                <Wins p={p} />
+                <Wins p={p} small={step < 9} />
               </span>
               <span className="line-clamp-2 w-full shrink-0 px-[0.2rem] text-center leading-[1.05] font-extrabold" style={{ fontSize: `${name}rem` }}>
                 {p.name}

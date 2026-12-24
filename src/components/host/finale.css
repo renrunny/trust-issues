@@ -69,6 +69,17 @@
   background: repeating-linear-gradient(180deg, #22143f38 0 0.05em, transparent 0.05em 0.13em);
 }
 
+/* What is in the envelope is not in the strip along the bottom either. */
+.tv-chip .tabular,
+.tv-seat-score { border-radius: 0.25em; transition: color 0.2s, background-color 0.2s; }
+:root:has([data-scores-sealed]) :is(.tv-chip .tabular, .tv-seat-score) {
+  display: inline-block;
+  overflow: hidden;
+  width: 3.2em; /* The same for everybody: even the number of digits is a clue. */
+  background-color: #ffcc3d4d;
+  color: transparent;
+}
+
 /* Closing: the cards go down, the flap comes over, and the wax goes on. */
 @keyframes env-post {
   0% { transform: translateY(0); }
@@ -256,6 +267,7 @@
 .fin-plinth[data-tone="low"] { background: linear-gradient(180deg, #6f63bd 0 0.8rem, #43358f 0.8rem); }
 .fin-step.fin-still { animation: none; }
 .fin-plinth { display: block; margin-top: -0.6rem; margin-bottom: -0.35rem; border-radius: 0.5rem 0.5rem 0 0; }
+.fin-bench { transform-origin: bottom; animation: tv-riser 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
 .fin-moved {
   padding: 0.12em 0.5em 0.16em;
   border-radius: 0.4em;
@@ -365,4 +377,5 @@
   font-weight: 800;
   line-height: 1.2;
 }
+.fin-wins[data-small] { padding-inline: 0.3rem; font-size: 1.2rem; }
 .fin-wins[data-plain] { padding: 0; background: none; }
