@@ -2,7 +2,7 @@
 
 /** One box, open: how to play, who sits where, the options, and Start. */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { preloadGame } from "@/games/client.generated";
 import { Character } from "@/components/cast/Character";
 import { Avatar, cx, listNames } from "@/components/ui";
@@ -10,9 +10,10 @@ import { Kbd } from "@/components/host/Frame";
 import type { GameMeta, OptionSpec, OptionValue, PlayerId } from "@/hub/contract";
 import { agesLine, bestLine, minutesLine, playersLine } from "@/hub/facts";
 import { BoxArt } from "@/hub/art";
+import { useWanted } from "@/hub/client/useAsk";
+import type { SendResult } from "@/hub/client/useHub";
 import type { BoxSeat, BoxView, HubAction, RoomView } from "@/hub/types";
 import { TEAM_COLORS, vars } from "./bits";
-import { useArrows } from "./useArrows";
 
 /** `size` is how tall the character stands, in rem. A full table gets faces beside names instead (0). */
 function SeatCard({ seat, size, picked, onPick }: { seat: BoxSeat; size: number; picked: boolean; onPick: (() => void) | null }) {
@@ -81,7 +82,10 @@ function Seats({ meta, box, picked, onPick }: { meta: GameMeta; box: BoxView; pi
   );
 }
 
-function Option({ spec, value, disabled, onChange }: { spec: OptionSpec; value: OptionValue; disabled: boolean; onChange: (v: OptionValue) => void }) {
+type Send = (action: HubAction, key?: string) => Promise<SendResult | null>;
+
+function Option({ spec, now, disabled, send }: { spec: OptionSpec; now: OptionValue; disabled: boolean; send: Send }) {
+  const [value, want] = useWanted(now, (v) => send({ do: "option", key: spec.key, value: v }, `option:${spec.key}`));
   const choices: { value: OptionValue; label: string }[] =
     spec.type === "toggle"
       ? [
@@ -107,12 +111,35 @@ function Option({ spec, value, disabled, onChange }: { spec: OptionSpec; value: 
             data-testid={`option-${spec.key}-${c.value}`}
             disabled={disabled}
             className={cx("text-[1.2rem]", !wide && "min-w-[3.4rem]")}
-            onClick={() => value !== c.value && onChange(c.value)}
+            onClick={() => value !== c.value && want(c.value)}
           >
             {c.label}
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** The buttons stay focusable at the ends, or a second press of Enter would fall through to Start. */
+function Bots({ bots, drives, send }: { bots: NonNullable<BoxView["bots"]>; drives: boolean; send: Send }) {
+  const [count, want] = useWanted(bots.count, (n) => send({ do: "bots", count: n }));
+  const nudge = (label: string, sign: string, to: number) => {
+    const off = !drives || to < bots.min || to > bots.max;
+    return (
+      <button type="button" className="tv-nudge" aria-label={label} aria-disabled={off} onClick={() => !off && want(to)}>
+        {sign}
+      </button>
+    );
+  };
+  return (
+    <div className="flex items-center gap-4">
+      <p className="min-w-0 flex-1 text-[1.35rem] leading-tight font-extrabold">Computer players</p>
+      {nudge("One fewer computer player", "−", count - 1)}
+      <span className="font-display tabular w-[1.4em] text-center text-[1.8rem] font-extrabold" data-testid="bot-count">
+        {count}
+      </span>
+      {nudge("One more computer player", "+", count + 1)}
     </div>
   );
 }
@@ -130,10 +157,8 @@ export function BoxTv({
   box: BoxView;
   drives: boolean;
   busy: ReadonlySet<string>;
-  send: (action: HubAction, key?: string) => void;
+  send: Send;
 }) {
-  const area = useRef<HTMLDivElement>(null);
-  useArrows(area, drives);
   const [picked, setPicked] = useState<PlayerId | null>(null);
   const ready = box.need === null;
   const canSwap = drives && box.seats.length > 1;
@@ -146,12 +171,12 @@ export function BoxTv({
       setPicked(picked === id ? null : id);
       return;
     }
-    send({ do: "swap", a: picked, b: id }, "swap");
+    void send({ do: "swap", a: picked, b: id }, "swap");
     setPicked(null);
   };
 
   return (
-    <div ref={area} className="grid min-h-0 flex-1 grid-cols-[33rem_minmax(0,1fr)] gap-9">
+    <div className="grid min-h-0 flex-1 grid-cols-[33rem_minmax(0,1fr)] gap-9">
       <section aria-label={`About ${meta.title}`} className="flex min-h-0 flex-col gap-5">
         <div className="flex shrink-0 gap-6 pt-[0.45rem] pl-[0.45rem]">
           <div className="hub-lid animate-pop w-[15rem] shrink-0 self-start">
@@ -193,7 +218,7 @@ export function BoxTv({
             {canSwap && (
               <p className="flex items-center gap-4 text-[1.2rem] whitespace-nowrap">
                 <span className="text-mute font-bold">{picked ? "Now press who to swap with" : "Press two to swap seats"}</span>
-                <button type="button" className="btn tv-ctl" disabled={busy.has("shuffle")} onClick={() => send({ do: "shuffle" })}>
+                <button type="button" className="btn tv-ctl" aria-disabled={busy.has("shuffle")} onClick={() => void send({ do: "shuffle" })}>
                   Shuffle
                 </button>
               </p>
@@ -210,36 +235,9 @@ export function BoxTv({
         <section aria-label="Options" className="flex min-h-0 flex-1 flex-col gap-3">
           <div className="tv-scroll flex min-h-0 flex-1 flex-col gap-2">
             {(meta.options ?? []).map((spec) => (
-              <Option key={spec.key} spec={spec} value={box.options[spec.key]} disabled={!drives} onChange={(value) => send({ do: "option", key: spec.key, value }, `option:${spec.key}`)} />
+              <Option key={spec.key} spec={spec} now={box.options[spec.key]} disabled={!drives} send={send} />
             ))}
-            {box.bots && box.bots.max > 0 && (
-              <div className="flex items-center gap-4">
-                <p className="min-w-0 flex-1 text-[1.35rem] leading-tight font-extrabold">Computer players</p>
-                <button
-                  type="button"
-                  className="tv-nudge"
-                  aria-label="One fewer computer player"
-                  disabled={!drives || box.bots.count <= box.bots.min}
-                  aria-disabled={!drives || box.bots.count <= box.bots.min}
-                  onClick={() => send({ do: "bots", count: box.bots!.count - 1 })}
-                >
-                  −
-                </button>
-                <span className="font-display tabular w-[1.4em] text-center text-[1.8rem] font-extrabold" data-testid="bot-count">
-                  {box.bots.count}
-                </span>
-                <button
-                  type="button"
-                  className="tv-nudge"
-                  aria-label="One more computer player"
-                  disabled={!drives || box.bots.count >= box.bots.max}
-                  aria-disabled={!drives || box.bots.count >= box.bots.max}
-                  onClick={() => send({ do: "bots", count: box.bots!.count + 1 })}
-                >
-                  +
-                </button>
-              </div>
-            )}
+            {box.bots && box.bots.max > 0 && <Bots bots={box.bots} drives={drives} send={send} />}
           </div>
           {drives ? (
             <div className="flex shrink-0 flex-col gap-1">
@@ -249,7 +247,7 @@ export function BoxTv({
                 data-main
                 className={cx("btn btn-gold btn-block tv-big", ready && "animate-glow")}
                 disabled={!ready || busy.has("start")}
-                onClick={() => send({ do: "start" })}
+                onClick={() => void send({ do: "start" })}
               >
                 Start
                 {ready && (

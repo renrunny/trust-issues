@@ -12,6 +12,7 @@ import type { PlayerId } from "@/game/types";
 import { Avatar, cx } from "@/components/ui";
 import { DoomMark, useTv } from "./bits";
 import { Kbd } from "./Frame";
+import { useArrows } from "@/hub/tv/useArrows";
 import { useFullscreen, type HostActions } from "./hooks";
 import { HowToTiles } from "./Opening";
 
@@ -34,6 +35,15 @@ export function Dialog({
   className?: string;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  useArrows(panel);
+
+  // The button that was pressed may be gone, with a question or another page in
+  // its place. Focus then stays in the dialog instead of falling behind it.
+  useEffect(() => {
+    if (document.activeElement !== document.body) return;
+    const node = panel.current;
+    (node?.querySelector<HTMLElement>("[data-safe]") ?? node?.querySelector<HTMLElement>("[data-autofocus]") ?? node?.querySelector<HTMLElement>(FOCUSABLE))?.focus({ preventScroll: true });
+  });
 
   useEffect(() => {
     const node = panel.current;
@@ -201,30 +211,33 @@ export function MenuOverlay({
             </button>
           </section>
 
-          <section aria-label="Move the host" className="flex flex-col gap-2">
-            <button type="button" className="btn tv-ctl self-start" onClick={copyLink}>
-              {copied === "yes" ? "✓ Host link copied" : "Copy host link"}
-            </button>
-            {copied === "manual" && (
-              <input
-                readOnly
-                aria-label="Host link"
-                className="field"
-                style={{ minHeight: 0, padding: "0.4rem 0.7rem", fontSize: "0.95rem" }}
-                value={link}
-                onFocus={(e) => e.currentTarget.select()}
-              />
-            )}
-            <p className="text-mute text-[1.05rem] leading-snug">
-              Opens these controls on another device. Anyone with the link controls the game, so share it with care.
-            </p>
-          </section>
+          {/* The question below needs the room on a full menu. */}
+          {confirm?.kind !== "abort" && (
+            <section aria-label="Move the host" className="flex flex-col gap-2">
+              <button type="button" className="btn tv-ctl self-start" onClick={copyLink}>
+                {copied === "yes" ? "✓ Host link copied" : "Copy host link"}
+              </button>
+              {copied === "manual" && (
+                <input
+                  readOnly
+                  aria-label="Host link"
+                  className="field"
+                  style={{ minHeight: 0, padding: "0.4rem 0.7rem", fontSize: "0.95rem" }}
+                  value={link}
+                  onFocus={(e) => e.currentTarget.select()}
+                />
+              )}
+              <p className="text-mute text-[1.05rem] leading-snug">
+                Opens these controls on another device. Anyone with the link controls the game, so share it with care.
+              </p>
+            </section>
+          )}
 
           {inGame && (
             <section aria-label="End the game" className="mt-auto flex flex-col gap-2">
               {confirm?.kind === "abort" ? (
                 <div className="flex flex-wrap items-center gap-2" role="alert">
-                  <span className="text-[1.15rem] font-bold">End this game and go back to the lobby?</span>
+                  <span className="w-full text-[1.15rem] font-bold">End this game? The points so far are lost.</span>
                   <button
                     type="button"
                     className="btn btn-coral tv-mini-btn"
@@ -235,14 +248,14 @@ export function MenuOverlay({
                       onClose();
                     }}
                   >
-                    Yes, end it
+                    End it
                   </button>
                   {onShelf && (
                     <button type="button" data-testid="menu-shelf" className="btn btn-coral tv-mini-btn" onClick={onShelf}>
-                      Yes, and pick another game
+                      Another game
                     </button>
                   )}
-                  <button type="button" className="btn tv-mini-btn" onClick={() => setConfirm(null)}>
+                  <button type="button" data-safe className="btn tv-mini-btn" onClick={() => setConfirm(null)}>
                     Keep playing
                   </button>
                 </div>
@@ -280,7 +293,7 @@ export function MenuOverlay({
                       >
                         Yes, remove
                       </button>
-                      <button type="button" className="btn tv-mini-btn" onClick={() => setConfirm(null)}>
+                      <button type="button" data-safe className="btn tv-mini-btn" onClick={() => setConfirm(null)}>
                         Cancel
                       </button>
                     </span>

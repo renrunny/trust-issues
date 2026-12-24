@@ -18,9 +18,9 @@ import { KeepButton } from "./Shell";
 
 export function GamePhone({ hub, meta, table, view, seat }: { hub: Hub; meta: GameMeta; table: TableView; view: unknown; seat: SeatView }) {
   const [sending, setSending] = useState(0);
-  const [refused, setRefused] = useState<{ step: string; message: string } | null>(null);
+  const [refused, setRefused] = useState<{ step: string; paused: boolean; message: string } | null>(null);
   const { move } = hub;
-  const step = table.step;
+  const { step, paused } = table;
   const send = useCallback(
     async (m: unknown): Promise<SendResult> => {
       setSending((n) => n + 1);
@@ -29,17 +29,17 @@ export function GamePhone({ hub, meta, table, view, seat }: { hub: Hub; meta: Ga
       setSending((n) => n - 1);
       if (res.ok) return { ok: true };
       // "Too late" needs no telling off: the new screen says so by itself.
-      if (res.code !== "stale") setRefused({ step, message: res.message });
+      if (res.code !== "stale") setRefused({ step, paused, message: res.message });
       return { ok: false, message: res.message };
     },
-    [move, step],
+    [move, step, paused],
   );
   const Phone = SCREENS[meta.id]?.Phone;
   if (!Phone) return null;
   return (
     <div className="game-area" style={vars({ "--game": meta.color })} data-waiting={seat.waiting ? "" : undefined}>
       <Phone view={view} table={table} me={seat} send={send} busy={sending > 0} />
-      {refused && refused.step === step && (
+      {refused && refused.step === step && refused.paused === paused && (
         <div className="pt-3">
           <ErrorNote>{refused.message}</ErrorNote>
         </div>

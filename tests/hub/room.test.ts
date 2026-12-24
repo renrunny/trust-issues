@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { joinRoom as joinOldGame, newGame } from "@/game/engine";
 import { seededRng } from "@/game/rng";
 import lowball from "@/games/lowball/rules";
-import { asRoom, buildRoomView, crownsFor, hubReduce, joinRoom, newRoom, playMove, present, type AnyRules, type HubActor, type HubCtx, type Room } from "@/hub/room";
+import { asRoom, buildRoomView, crownsFor, hubAsk, hubReduce, joinRoom, newRoom, playMove, present, settleShow, type AnyRules, type HubActor, type HubCtx, type Room } from "@/hub/room";
 import type { HubAction } from "@/hub/types";
 
 const T0 = 1_700_000_000_000;
@@ -24,7 +24,7 @@ class Night {
   rules() {
     return this.room.gameId ? rulesFor(this.room.gameId) : null;
   }
-  join(name: string, more: { profileId?: string; takeOver?: boolean } = {}) {
+  join(name: string, more: { profileId?: string; takeOver?: boolean; attempt?: string } = {}) {
     const res = joinRoom(this.room, { name, tokenHash: `t:${name}:${this.now}`, ...more }, this.rules(), this.ctx());
     if (res.ok) {
       this.room = res.room;
@@ -41,6 +41,12 @@ class Night {
     const who: HubActor = typeof actor === "string" ? { kind: "player", id: actor } : actor;
     const rules = action.do === "open" ? rulesFor(action.game) : this.rules();
     const res = hubReduce(this.room, who, action, rules, this.ctx());
+    if (res.ok) this.room = res.room;
+    return res;
+  }
+  /** The same request with what a real screen adds to it: the scene it was drawn in, and a tag. */
+  send(action: HubAction, sent: { at?: number; tag?: string }) {
+    const res = hubAsk(this.room, HOST, action, sent, this.rules(), this.ctx());
     if (res.ok) this.room = res.room;
     return res;
   }
@@ -127,6 +133,32 @@ describe("a night in one room", () => {
   });
 });
 
+describe("requests that come late or twice", () => {
+  it("don't stop the next game when they were meant for the last one", () => {
+    const n = night("Ana", "Bo");
+    n.ask(HOST, { do: "open", game: "lowball" });
+    n.ask(HOST, { do: "start" });
+    n.finish({ p1: 1 });
+    const results = n.room.moment;
+    expect(n.send({ do: "again" }, { at: results, tag: "a" })).toMatchObject({ ok: true, changed: true });
+    expect(n.send({ do: "shelf" }, { at: results, tag: "b" })).toMatchObject({ ok: true, changed: false });
+    expect(n.room.stage).toBe("table");
+    expect(n.send({ do: "shelf" }, { at: n.room.moment, tag: "c" })).toMatchObject({ ok: true, changed: true });
+  });
+
+  it("don't swap two seats back", () => {
+    const n = night("Ana", "Bo", "Cy");
+    n.ask(HOST, { do: "open", game: "lowball" });
+    const seats = () => n.view().box!.seats.map((s) => s.name);
+    const swap = { do: "swap", a: "p1", b: "p2" } as const;
+    n.send(swap, { at: n.room.moment, tag: "one" });
+    n.send(swap, { at: n.room.moment, tag: "one" });
+    expect(seats()).toEqual(["Bo", "Ana", "Cy"]);
+    n.send(swap, { at: n.room.moment, tag: "two" });
+    expect(seats()).toEqual(["Ana", "Bo", "Cy"]);
+  });
+});
+
 describe("who is in charge", () => {
   it("is the first one in, and passes on when they leave", () => {
     const n = night("Ana", "Bo", "Cy");
@@ -162,6 +194,19 @@ describe("coming and going", () => {
     expect(n.view().people.map((p) => p.name)).toEqual(["Ana", "Bo", "ana 2"]);
     n.pass(60_000, ["p2"]);
     expect(n.join("BO")).toMatchObject({ ok: true, playerId: "p2", how: "reclaimed" });
+  });
+
+  it("keeps them however often somebody leaves", () => {
+    const n = night("Ana", "Sam");
+    n.ask(HOST, { do: "open", game: "lowball" });
+    n.ask(HOST, { do: "start" });
+    n.finish({ p2: 1 });
+    n.ask(HOST, { do: "shelf" });
+    for (const id of ["p2", "p3", "p4"]) {
+      n.ask(id, { do: "leave" });
+      n.join("Sam");
+    }
+    expect(n.view().people.find((p) => p.name === "Sam")).toMatchObject({ id: "p5", crowns: 3, wins: 1 });
   });
 
   it("asks before moving somebody from the house to another phone", () => {
@@ -202,6 +247,61 @@ describe("coming and going", () => {
     expect(seated).toContain("p11");
     expect(seated).toContain("p12");
     expect(seated).toHaveLength(10);
+  });
+
+  it("shares the watching out over a long night", () => {
+    const n = night(...Array.from({ length: 12 }, (_, i) => `P${"abcdefghijkl"[i]}`));
+    const watched: Record<string, number> = {};
+    n.ask(HOST, { do: "open", game: "lowball" });
+    for (let g = 0; g < 12; g++) {
+      n.ask(HOST, { do: g ? "again" : "start" });
+      const seated = n.room.table!.seats.map((s) => s.id);
+      for (const p of present(n.room)) if (!seated.includes(p.id)) watched[p.id] = (watched[p.id] ?? 0) + 1;
+      n.finish({ [seated[0]]: 1 });
+      n.pass(1000);
+    }
+    // Two people watch each time. Over twelve games that is twice each.
+    expect(Object.values(watched)).toEqual(Array(12).fill(2));
+  });
+
+  it("puts somebody who arrives during a full game in line for the next one", () => {
+    const n = night(...Array.from({ length: 11 }, (_, i) => `P${"abcdefghijk"[i]}`));
+    n.ask(HOST, { do: "open", game: "lowball" });
+    n.ask(HOST, { do: "start" });
+    n.join("Late");
+    n.finish({ p1: 1 });
+    n.ask(HOST, { do: "again" });
+    const seated = n.room.table!.seats.map((s) => s.id);
+    expect(seated).toContain("p11");
+    expect(seated).toContain("p12");
+  });
+
+  it("gives nobody a seat for the rest of the night because they came late", () => {
+    const n = night("Pa", "Pb", "Pc", "Pd", "Pe", "Pf", "Pg", "Ph", "Pi", "Pj");
+    const watched: Record<string, number> = {};
+    n.ask(HOST, { do: "open", game: "lowball" });
+    for (let g = 0; g < 28; g++) {
+      if (g === 6) n.join("Late");
+      n.ask(HOST, { do: g ? "again" : "start" });
+      const seated = n.room.table!.seats.map((s) => s.id);
+      for (const p of present(n.room)) if (!seated.includes(p.id)) watched[p.name] = (watched[p.name] ?? 0) + 1;
+      n.finish({ [seated[0]]: 1 });
+      n.pass(1000);
+    }
+    // Eleven people for ten seats over 22 games: twice each, the newcomer included.
+    expect(watched).toEqual(Object.fromEntries(present(n.room).map((p) => [p.name, 2])));
+  });
+
+  it("knows a phone that asks to join again because it never heard back", () => {
+    const n = night();
+    const first = n.join("Maya", { attempt: "a".repeat(20) });
+    const second = n.join("Maya", { attempt: "a".repeat(20) });
+    expect(first.ok && second.ok && second.playerId === first.playerId).toBe(true);
+    expect(present(n.room).map((p) => [p.name, p.lead])).toEqual([["Maya", true]]);
+    // Two people of the same name are still two people.
+    n.join("Maya", { attempt: "b".repeat(20) });
+    expect(present(n.room).map((p) => p.name)).toEqual(["Maya", "Maya 2"]);
+    expect(JSON.stringify(n.view())).not.toContain("aaaaaaaa");
   });
 
   it("leaves out people who are sitting out", () => {
@@ -246,5 +346,77 @@ describe("rooms from before there was a hub", () => {
     expect(n.room.show!.players.map((p) => p.id)).toEqual(["p1", "p2", "p3", "p4"]);
     // Wrapped once, it is an ordinary room.
     expect(asRoom(n.room)).toBe(n.room);
+  });
+});
+
+describe("Trust Issues in the room", () => {
+  const roles = (n: Night) => Object.fromEntries(n.room.show!.players.filter((p) => !p.gone).map((p) => [p.name, p.role]));
+
+  it("lets people sit it out, and changes their mind for them when they ask", () => {
+    const n = night("Ana", "Bo", "Cy", "Dee");
+    n.ask("p4", { do: "sit", out: true });
+    n.ask(HOST, { do: "open", game: "trust-issues" });
+    expect(roles(n)).toEqual({ Ana: "player", Bo: "player", Cy: "player", Dee: "audience" });
+    n.ask("p4", { do: "sit", out: false });
+    expect(roles(n).Dee).toBe("player");
+    expect(present(n.room)).toHaveLength(4);
+  });
+
+  it("takes over the pace of the room", () => {
+    const n = night("Ana", "Bo", "Cy");
+    n.ask(HOST, { do: "pace", pace: "relaxed" });
+    n.ask(HOST, { do: "open", game: "trust-issues" });
+    expect(n.room.show!.settings.pace).toBe("relaxed");
+  });
+
+  it("gives an empty seat to somebody who was in the audience", () => {
+    const n = night(...Array.from({ length: 11 }, (_, i) => `P${"abcdefghijk"[i]}`));
+    n.ask(HOST, { do: "open", game: "trust-issues" });
+    expect(roles(n).Pk).toBe("audience");
+    n.ask(HOST, { do: "shelf" });
+    n.ask("p1", { do: "leave" });
+    n.ask(HOST, { do: "open", game: "trust-issues" });
+    expect(roles(n).Pk).toBe("player");
+  });
+
+  it("seats people whose names look the same to it", () => {
+    for (const names of [["Ana", "José", "Jose", "José"], ["Мама", "Мама", "Папа", "Папа"], ["😀", "😀", "🐶", "🐶"], ["Sam", "The Sam", "Sam", "Kim"]]) {
+      const n = night(...names);
+      n.ask(HOST, { do: "open", game: "trust-issues" });
+      const pairs = (list: { id: string; name: string }[]) => list.map((p) => [p.id, p.name]);
+      expect(pairs(n.room.show!.players)).toEqual(pairs(n.room.players));
+      expect(present(n.room)).toHaveLength(4);
+    }
+  });
+
+  it("knows what a phone told the room before it fell asleep", () => {
+    const n = night("Ana", "Bo", "Cy");
+    n.ask("p3", { do: "howtos", want: false, knows: ["fib"] });
+    n.ask(HOST, { do: "open", game: "trust-issues" });
+    expect(n.room.show!.players[2]).toMatchObject({ howto: false, knows: ["fib"] });
+  });
+
+  it("hands the remote on when whoever holds it leaves", () => {
+    const n = night("Ana", "Bo", "Cy", "Dee");
+    n.ask("p1", { do: "open", game: "trust-issues" });
+    n.ask("p1", { do: "leave" });
+    expect(n.room.show!.players.filter((p) => p.remote && !p.gone).map((p) => p.name)).toEqual(["Bo"]);
+    expect(n.view().people.filter((p) => p.lead).map((p) => p.name)).toEqual(["Bo"]);
+  });
+
+  it("writes down the winner that was on the TV when points are level", () => {
+    const n = night("Ana", "Bo", "Cy");
+    n.ask(HOST, { do: "open", game: "trust-issues" });
+    const show = n.room.show!;
+    show.stage = "done";
+    for (const p of show.players) p.score = p.id === "p3" ? 1000 : 3000;
+    show.players[1].stats.fooled = 5;
+    settleShow(n.room, n.now);
+    expect(n.room.night[0].places.map((p) => [p.name, p.place])).toEqual([
+      ["Bo", 1],
+      ["Ana", 2],
+      ["Cy", 3],
+    ]);
+    expect(n.room.night[0].headline).toContain("Bo wins");
   });
 });

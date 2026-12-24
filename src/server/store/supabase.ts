@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { SupabaseEnv } from "../env";
 import {
+  NotSetUpError,
   StoreUnavailableError,
   type HouseRecords,
   type HouseRow,
@@ -24,6 +25,7 @@ import {
 export class SupabaseStore implements RoomStore {
   readonly kind = "supabase" as const;
   private client: SupabaseClient;
+  private houses = { ready: false, askAgainAt: 0 };
 
   constructor(env: SupabaseEnv) {
     this.client = createClient(env.url, env.secretKey, {
@@ -34,11 +36,11 @@ export class SupabaseStore implements RoomStore {
   private async call<T>(fn: string, args: Record<string, unknown>): Promise<T> {
     const { data, error } = await this.client.rpc(fn, args);
     if (error) {
-      const hint =
-        error.code === "PGRST202" || /could not find the function/i.test(error.message)
-          ? " The database is missing the Trust Issues tables: run the files in supabase/migrations, in order."
-          : "";
-      throw new StoreUnavailableError(`Supabase ${fn} failed: ${error.message}.${hint}`);
+      const text = `Supabase ${fn} failed: ${error.message}.`;
+      if (error.code === "PGRST202" || /could not find the function/i.test(error.message)) {
+        throw new NotSetUpError(`${text} The database is missing some of its tables: run the files in supabase/migrations, in order.`);
+      }
+      throw new StoreUnavailableError(text);
     }
     return data as T;
   }
@@ -83,6 +85,29 @@ export class SupabaseStore implements RoomStore {
     return this.call<boolean>("ti_rate_limit", { p_bucket: bucket, p_max: max, p_window_seconds: windowSeconds });
   }
 
+  async rateSpent(bucket: string, max: number): Promise<boolean> {
+    try {
+      return await this.call<boolean>("ti_rate_spent", { p_bucket: bucket, p_max: max });
+    } catch (err) {
+      // It came with the houses. Joining must work before they are set up, and wrong codes are still counted.
+      if (err instanceof NotSetUpError) return false;
+      throw err;
+    }
+  }
+
+  /** Asked once a minute until the answer is yes, and then never again. */
+  async hasHouses(): Promise<boolean> {
+    if (this.houses.ready || Date.now() < this.houses.askAgainAt) return this.houses.ready;
+    try {
+      await this.call("hub_session_find", { p_token_hash: "-" });
+      this.houses.ready = true;
+    } catch (err) {
+      if (!(err instanceof NotSetUpError)) throw err;
+      this.houses.askAgainAt = Date.now() + 60_000;
+    }
+    return this.houses.ready;
+  }
+
   async seen(): Promise<Record<string, number>> {
     return (await this.call<Record<string, number> | null>("ti_seen_list", {})) ?? {};
   }
@@ -97,6 +122,14 @@ export class SupabaseStore implements RoomStore {
 
   async findHouse(by: { key: string } | { id: string }): Promise<HouseRow | null> {
     return this.call<HouseRow | null>("hub_house_find", { p_key: "key" in by ? by.key : null, p_id: "id" in by ? by.id : null });
+  }
+
+  async changeSecret(houseId: string, secret: string, keepTokenHash: string): Promise<void> {
+    await this.call("hub_house_secret", { p_house: houseId, p_secret: secret, p_keep: keepTokenHash });
+  }
+
+  async dropHouse(houseId: string): Promise<void> {
+    await this.call("hub_house_drop", { p_house: houseId });
   }
 
   async saveSession(tokenHash: string, session: SessionRow, ttlSeconds: number): Promise<void> {

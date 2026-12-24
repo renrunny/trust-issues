@@ -90,14 +90,14 @@ When `results()` answers, the game is over and the hub takes the ending from the
 Rules for screens:
 
 - The TV is the show. A phone asks for one thing at a time in big buttons (at least 48 points high), then sends people's eyes back up.
-- Never put a secret on the TV, and never send one to a phone that shouldn't have it "but doesn't show it".
+- Never put a secret on the TV, and never send one to a phone that shouldn't have it "but doesn't show it". `view()` decides that for each screen. `step()`, `waiting()`, `scores()`, `timer()` and `results()` go to every screen as they are, so a step label such as `pick:2:queen` gives the queen away.
 - Everything a sound or an animation says must also be readable. `table.calm` is true when someone asked for less motion.
 - Text on the TV is at least 1.4rem.
 - Give the main controls a `data-testid`, so that the browser tests can find them.
 
 ### Checks
 
-`npm test` finds every game on the shelf and plays it: hundreds of whole games with `bot()` at every table size, games where nobody ever answers, games where people leave, join late and send nonsense, and a comparison that proves no phone's view changes when somebody else's secret does. Your game has to pass before it goes on the shelf. `npm run check` runs everything.
+`npm test` finds every game on the shelf and plays it: hundreds of whole games with `bot()` at every table size, games where nobody ever answers, games where people leave, join late and send nonsense, and a comparison that shows nothing on anybody else's screen, step label and clock included, changes when one player answers differently. Your game has to pass before it goes on the shelf. `npm run check` runs everything.
 
 To see your game: `npm run dev`, then open `/lab/<id>`. It opens a real room with a real TV and real phones, all on one page (development only). `?start=1` deals straight away, `?players=6` seats six, `?show=6` draws all six. Each phone is also a page of its own, `/play/CODE?seat=2`, if you want it in a separate window.
 

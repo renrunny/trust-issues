@@ -177,19 +177,26 @@ for (const meta of metas) {
             const id = waiting[0];
             const saved = structuredClone(t.table);
             const step = t.step;
+            const others = waiting.filter((x) => x !== id).join();
             const seen = new Map<string, string[]>();
+            const labels = new Set<string>();
             for (let k = 0; k < 6; k++) {
               t.table = structuredClone(saved);
               const wire = t.view(id);
               const move = rules.bot(wire.view, id, t.rng, t.info());
               if (move === null) break;
               t.move(id, move);
-              if (t.over || t.step !== step) break;
+              if (t.over) break;
+              // The label goes to every screen. While the others are still thinking, it can't depend on the answer.
+              if (rules.waiting(t.table.state).filter((x) => x.startsWith("p") && x !== id).join() === others) labels.add(t.step);
+              if (t.step !== step) continue;
+              // Everything the others are sent: the view, the label, who is still thinking, the clock and the scores.
               seen.set(
                 JSON.stringify(move),
-                [null, ...t.people.map((p) => p.id).filter((x) => x !== id)].map((x) => JSON.stringify([t.view(x).view, t.view(x).seats.map((s) => s.score)])),
+                [null, ...t.people.map((p) => p.id).filter((x) => x !== id)].map((x) => JSON.stringify(t.view(x))),
               );
             }
+            expect([...labels].slice(1), `the step label gives away what ${id} did at ${step}`).toEqual([]);
             const versions = [...seen.values()];
             for (const v of versions.slice(1)) {
               expect(v, `somebody can read what ${id} did at ${step}`).toEqual(versions[0]);
