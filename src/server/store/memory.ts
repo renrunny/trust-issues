@@ -100,6 +100,10 @@ export class MemoryStore implements RoomStore {
     return !!entry && entry.expiresAt >= this.clock() && entry.hits >= max;
   }
 
+  async hasHouses(): Promise<boolean> {
+    return true;
+  }
+
   async seen(): Promise<Record<string, number>> {
     return Object.fromEntries(this.played);
   }

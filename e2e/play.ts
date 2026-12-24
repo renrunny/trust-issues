@@ -14,7 +14,7 @@
  *
  * Options
  *   --base     a running server to test (default: start one)
- *   --only     run a single scenario: night | house | family | auto | chosen | silent | full | wrong
+ *   --only     run a single scenario: night | house | clumsy | family | auto | chosen | silent | full | wrong
  *   --shots    folder for screenshots taken along the way (default: none)
  *   --headed   show the browser windows
  */
@@ -423,6 +423,136 @@ async function house(browser: Browser, base: string, shots?: string): Promise<vo
   await stranger.page.getByRole("alert").waitFor({ timeout: 10_000 });
   check("a wrong passphrase gets nowhere", (await stranger.page.locator(".records").count()) === 0);
   for (const s of [tv, ana, bo, other, stranger]) await s.ctx.close();
+}
+
+/* ------------------------------------------------------------------ */
+/* Scenario: clumsy fingers, lost answers, and a TV with no mouse      */
+/* ------------------------------------------------------------------ */
+
+async function clumsy(browser: Browser, base: string): Promise<void> {
+  const api = new Client(base);
+  const tv = await openTv(browser, "tv:clumsy", true);
+  const t = tv.page;
+  await t.goto(base, { waitUntil: "networkidle" });
+  await t.getByTestId("host-create").click();
+  await t.waitForURL(/\/host\/[A-Z]{4}/, { timeout: 15_000 });
+  await stageOf(t, "tv", "shelf");
+  await t.goBack();
+  await t.getByTestId("host-create").waitFor({ timeout: 10_000 });
+  await sleep(300);
+  check("going back to the front page finds it ready for another room", await t.getByTestId("host-create").isEnabled());
+  await t.getByTestId("host-create").click();
+  await t.waitForURL(/\/host\/[A-Z]{4}/, { timeout: 15_000 });
+  const code = new URL(t.url()).pathname.split("/").pop()!;
+  await stageOf(t, "tv", "shelf");
+  const host = { who: "host", token: (await t.evaluate((c) => localStorage.getItem(`ti:host:${c}`), code)) ?? "" };
+
+  // The server hears Maya, but Maya's phone never hears back.
+  const maya = await openPhone(browser, "phone:clumsy:Maya");
+  await maya.page.goto(`${base}/play/${code}`, { waitUntil: "networkidle" });
+  let lost = 0;
+  await maya.page.route("**/join", async (route) => {
+    if (lost++) return route.continue();
+    await route.fetch();
+    await route.abort();
+  });
+  await maya.page.getByTestId("name-input").fill("Maya");
+  await maya.page.getByTestId("join-submit").click();
+  await stageOf(maya.page, "phone", "shelf", ':not([data-me=""])');
+  let room = await api.room(code, host);
+  check("a join whose answer got lost still makes one person", lost === 2 && room.people.length === 1 && room.people[0].name === "Maya" && room.people[0].lead, room.people.map((p) => p.name).join(", "));
+  for (const name of ["Bo", "Cy"]) await api.join(code, name);
+
+  // Arrow keys and Enter only, from the shelf to the box and back.
+  const focus = () => t.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.testid ?? document.activeElement?.tagName ?? "");
+  /** Presses arrows until the wanted button has focus, trying each direction in turn. */
+  const reach = async (id: string): Promise<boolean> => {
+    for (const way of ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight"]) {
+      for (let i = 0; i < 9; i++) {
+        if ((await focus()) === id) return true;
+        await t.keyboard.press(way);
+      }
+    }
+    return (await focus()) === id;
+  };
+  await api.hub(code, host, { do: "open", game: "lowball" });
+  await stageOf(t, "tv", "box");
+  check("arrows alone reach the menu from a game's page", await reach("host-menu"), await focus());
+  await t.keyboard.press("Enter");
+  await t.getByRole("dialog").waitFor({ timeout: 5000 });
+  const inMenu = new Set<string>();
+  for (const way of ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowRight", "ArrowUp"]) {
+    await t.keyboard.press(way);
+    inMenu.add(await t.evaluate(() => (document.activeElement?.closest("[role=dialog]") ? (document.activeElement.getAttribute("aria-label") ?? document.activeElement.textContent ?? "") : "outside")));
+  }
+  check("arrows move about in the menu, and stay in it", inMenu.size >= 3 && !inMenu.has("outside"), [...inMenu].join(" | "));
+  await t.keyboard.press("Escape");
+  await t.getByRole("dialog").waitFor({ state: "detached", timeout: 5000 });
+  await t.keyboard.press("Escape");
+  check("Escape puts a game back on the shelf", await stageOf(t, "tv", "shelf").then(() => true, () => false));
+
+  await api.hub(code, host, { do: "open", game: "lowball" });
+  await stageOf(t, "tv", "box");
+  const shuffle = t.getByRole("button", { name: "Shuffle" });
+  await shuffle.focus();
+  for (let i = 0; i < 3; i++) {
+    await t.keyboard.press("Enter");
+    await sleep(500);
+  }
+  check("pressing Enter again on Shuffle doesn't start the game", (await tvState(t)).stage === "box");
+
+  // Quick taps over a slow connection.
+  await t.route("**/action", async (route) => {
+    await sleep(250);
+    await route.continue();
+  });
+  const before = (await api.room(code, host)).box!.bots!.count;
+  const more = t.getByRole("button", { name: "One more computer player" });
+  for (let i = 0; i < 4; i++) await more.click({ delay: 20 });
+  check("four quick taps show as four at once", (await t.getByTestId("bot-count").innerText()) === String(before + 4));
+  await sleep(1500);
+  check("and four is what the room ends up with", (await api.room(code, host)).box!.bots!.count === before + 4, `${before} and ${(await api.room(code, host)).box!.bots!.count}`);
+  await t.unroute("**/action");
+
+  // A sheet on the phone keeps its focus while the room moves on, and goes when its game goes.
+  await maya.page.getByTestId("phone-menu").click();
+  await maya.page.getByRole("button", { name: /^How to play/ }).click();
+  const sheet = maya.page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "Got it" }).focus();
+  let kept = true;
+  for (let i = 0; i < 6; i++) {
+    await api.hub(code, host, { do: "shuffle" });
+    await sleep(350);
+    kept &&= await sheet.getByRole("button", { name: "Got it" }).evaluate((el) => el === document.activeElement);
+  }
+  check("a sheet on the phone keeps its place while the room changes", kept);
+  await maya.page.keyboard.press("Tab");
+  check("and Tab stays inside it", await sheet.evaluate((el) => el.contains(document.activeElement)));
+  await api.hub(code, host, { do: "shelf" });
+  await sheet.waitFor({ state: "detached", timeout: 8000 });
+  await api.hub(code, host, { do: "open", game: "lowball" });
+  await stageOf(maya.page, "phone", "box");
+  await sleep(300);
+  check("and doesn't come back with the next game", (await sheet.count()) === 0);
+
+  // The TV's own menu must not be waiting behind Trust Issues.
+  await t.getByTestId("host-menu").click();
+  await t.getByRole("dialog").waitFor({ timeout: 5000 });
+  await api.hub(code, host, { do: "open", game: "trust-issues" });
+  await t.waitForFunction(() => document.querySelector("[data-testid=tv]")?.getAttribute("data-stage") === "lobby", undefined, { timeout: 10_000 });
+  await api.hub(code, host, { do: "shelf" });
+  await stageOf(t, "tv", "shelf");
+  check("nor does the TV's menu after Trust Issues", (await t.getByRole("dialog").count()) === 0);
+
+  // "Other games" pressed on a phone that has not yet heard of the next game.
+  await api.hub(code, host, { do: "open", game: "lowball" });
+  await stageOf(maya.page, "phone", "box");
+  room = await api.room(code, host);
+  const late = room.moment;
+  await api.hub(code, host, { do: "start" });
+  await api.req("POST", `/api/rooms/${code}/action`, { hub: { do: "shelf" }, at: late, tag: "late" }, host);
+  check("a request meant for the last screen doesn't stop the game on this one", (await api.room(code, host)).stage === "table");
+  for (const s of [tv, maya]) await s.ctx.close();
 }
 
 /* ------------------------------------------------------------------ */
@@ -1011,6 +1141,7 @@ async function main() {
   const scenarios: Record<string, [string, (b: Browser, base: string, shots?: string) => Promise<void>]> = {
     night: ["A night of several games in one room", night],
     house: ["Signing in as a family", house],
+    clumsy: ["Clumsy fingers, lost answers, and a TV with no mouse", clumsy],
     family: ["A family game through the real screens", family],
     auto: ["The show runs itself", handsFree],
     chosen: ["A show put together by hand", chosen],

@@ -121,7 +121,7 @@ function TvScreen({ hub, room, token }: { hub: Hub; room: RoomView; token: strin
   const calm = useCalm();
   const muted = useMuted();
   const fullscreen = useFullscreen();
-  const { house, reload, change } = useHouse();
+  const { house, ready, reload, change } = useHouse();
   const table = useTableView(hub);
   const here = useOrigin();
   const origin = hub.site ?? here.origin;
@@ -273,7 +273,8 @@ function TvScreen({ hub, room, token }: { hub: Hub; room: RoomView; token: strin
                       {room.house}
                     </button>
                   ) : (
-                    drives && (
+                    drives &&
+                    ready && (
                       <button type="button" data-testid="tv-sign-in" className="btn btn-ghost tv-ctl" onClick={() => openMenu("house")}>
                         Sign in to your house
                       </button>
@@ -318,6 +319,7 @@ function TvScreen({ hub, room, token }: { hub: Hub; room: RoomView; token: strin
           busy={busy}
           send={send}
           house={house}
+          ready={ready}
           changeHouse={changeHouse}
           reloadHouse={reload}
           onClose={() => setMenu(null)}

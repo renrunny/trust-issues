@@ -57,7 +57,7 @@ export default function Home() {
   const [look, setLook] = useState<GameMeta | null>(null);
   const [signIn, setSignIn] = useState(false);
   const health = useHealth();
-  const { house, change } = useHouse();
+  const { house, ready, change } = useHouse();
   const games = shelf();
   const closeLook = useCallback(() => setLook(null), []);
   const closeSignIn = useCallback(() => setSignIn(false), []);
@@ -114,7 +114,7 @@ export default function Home() {
               {house.name}
             </Link>
           ) : (
-            house === null && (
+            house === null && ready && (
               <button type="button" data-testid="home-sign-in" className="btn btn-ghost btn-sm shrink-0 whitespace-nowrap" onClick={() => setSignIn(true)}>
                 Sign in
               </button>

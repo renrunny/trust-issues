@@ -211,24 +211,27 @@ export function MenuOverlay({
             </button>
           </section>
 
-          <section aria-label="Move the host" className="flex flex-col gap-2">
-            <button type="button" className="btn tv-ctl self-start" onClick={copyLink}>
-              {copied === "yes" ? "✓ Host link copied" : "Copy host link"}
-            </button>
-            {copied === "manual" && (
-              <input
-                readOnly
-                aria-label="Host link"
-                className="field"
-                style={{ minHeight: 0, padding: "0.4rem 0.7rem", fontSize: "0.95rem" }}
-                value={link}
-                onFocus={(e) => e.currentTarget.select()}
-              />
-            )}
-            <p className="text-mute text-[1.05rem] leading-snug">
-              Opens these controls on another device. Anyone with the link controls the game, so share it with care.
-            </p>
-          </section>
+          {/* The question below needs the room on a full menu. */}
+          {confirm?.kind !== "abort" && (
+            <section aria-label="Move the host" className="flex flex-col gap-2">
+              <button type="button" className="btn tv-ctl self-start" onClick={copyLink}>
+                {copied === "yes" ? "✓ Host link copied" : "Copy host link"}
+              </button>
+              {copied === "manual" && (
+                <input
+                  readOnly
+                  aria-label="Host link"
+                  className="field"
+                  style={{ minHeight: 0, padding: "0.4rem 0.7rem", fontSize: "0.95rem" }}
+                  value={link}
+                  onFocus={(e) => e.currentTarget.select()}
+                />
+              )}
+              <p className="text-mute text-[1.05rem] leading-snug">
+                Opens these controls on another device. Anyone with the link controls the game, so share it with care.
+              </p>
+            </section>
+          )}
 
           {inGame && (
             <section aria-label="End the game" className="mt-auto flex flex-col gap-2">
@@ -252,7 +255,7 @@ export function MenuOverlay({
                       Another game
                     </button>
                   )}
-                  <button type="button" className="btn tv-mini-btn" onClick={() => setConfirm(null)}>
+                  <button type="button" data-safe className="btn tv-mini-btn" onClick={() => setConfirm(null)}>
                     Keep playing
                   </button>
                 </div>
@@ -290,7 +293,7 @@ export function MenuOverlay({
                       >
                         Yes, remove
                       </button>
-                      <button type="button" className="btn tv-mini-btn" onClick={() => setConfirm(null)}>
+                      <button type="button" data-safe className="btn tv-mini-btn" onClick={() => setConfirm(null)}>
                         Cancel
                       </button>
                     </span>
