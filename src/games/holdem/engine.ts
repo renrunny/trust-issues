@@ -223,7 +223,7 @@ function takeBack(s: State): { id: PlayerId; amount: number } | null {
 /** Everybody has answered. The bets lie there for a moment, so that the last one can be seen. */
 function close(s: State, table: Table): State {
   const back = takeBack(s);
-  if (back) tell(s, `Nobody can match all of it, so ${by(back.id)} takes ${chips(back.amount)} back.`, { who: back.id });
+  if (back) tell(s, `Nobody matches the last ${chips(back.amount)}, so ${by(back.id)} takes it back.`, { who: back.id });
   s.phase = "close";
   s.beat++;
   table.timer(CLOSE_SECONDS);

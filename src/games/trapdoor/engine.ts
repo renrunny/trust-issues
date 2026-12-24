@@ -44,7 +44,9 @@ export interface Tally {
   /** Times they stepped on the trapdoor. */
   steps: number;
   falls: number;
-  /** Lies that were called. */
+  /** Times their cards were turned over, whether they were lying or not. */
+  called: number;
+  /** How many of those were lies. */
   caught: number;
   /** Every lie, caught or not. Secret until the game is over. */
   lies: number;
@@ -168,7 +170,7 @@ export function open(table: Table): State {
     boards: each(order, () => BOARDS),
     scores: each(order, () => 0),
     gained: {},
-    tally: each(order, () => ({ right: 0, steps: 0, falls: 0, caught: 0, lies: 0 })),
+    tally: each(order, () => ({ right: 0, steps: 0, falls: 0, called: 0, caught: 0, lies: 0 })),
     news: [],
   };
   // Nobody deals, so tonight's dealer simply goes first.
@@ -249,6 +251,7 @@ export function callLie(s: State, caller: PlayerId, table: Table): State {
   s.turn = null;
   award(s, winner, POINTS.right);
   s.tally[winner].right++;
+  s.tally[accused].called++;
   if (lie) s.tally[accused].caught++;
   tell(s, `${by(caller)} calls ${by(accused)} a liar.`, { sound: "knock", who: caller });
   const verdict = lie

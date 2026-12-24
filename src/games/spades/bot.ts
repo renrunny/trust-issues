@@ -145,7 +145,7 @@ function wishFor(view: View, mine: Mine): number {
   // Ours is settled. If they need nearly everything that is left, taking tricks breaks their bid.
   const spare = left - them.need;
   if (them.state === "open" && spare <= 2) return spare <= 1 ? 0.9 : 0.4;
-  if (us.state === "lost") return -0.3;
+  if (us.state === "lost") return them.state === "open" ? 0.5 : -0.3;
   return us.bags + us.extra >= 7 ? -0.9 : -0.5;
 }
 

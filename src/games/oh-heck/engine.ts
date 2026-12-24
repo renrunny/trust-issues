@@ -12,6 +12,8 @@ import type { PlayerId, Table } from "@/hub/contract";
 
 /** The cards go round and trumps are turned up. */
 const DEAL_SECONDS = 2;
+/** Everybody has bid: time to hear the last one, and to see what it comes to. */
+const READY_SECONDS = 2;
 /** A move with nothing to decide, before it plays itself. */
 const FORCED_SECONDS = 1.2;
 /** A finished trick stays on the table. */
@@ -43,7 +45,7 @@ export interface HandRecord {
 }
 
 export interface State extends Talk {
-  phase: "deal" | "bid" | "play" | "trick" | "score" | "over";
+  phase: "deal" | "bid" | "ready" | "play" | "trick" | "score" | "over";
   /** Everybody, in seat order. */
   order: PlayerId[];
   /** Cards each, for every hand of the match. */
@@ -53,7 +55,7 @@ export interface State extends Talk {
   /** Counts every new moment, so that no two of them share a step(). */
   beat: number;
   dealer: PlayerId;
-  /** Whose turn it is while bidding and playing. After a trick: who took it. */
+  /** Whose turn it is while bidding and playing. When everybody has bid: who will lead. After a trick: who took it. */
   turn: PlayerId;
   /** Turned up after the deal. Its suit is trumps, and it is in nobody's hand. */
   upcard: Card;
@@ -88,8 +90,13 @@ export const sizeOf = (s: State): number => s.sizes[s.handNo - 1];
 
 export const trumpsOf = (s: State): Suit => suitOf(s.upcard);
 
+const add = (numbers: Record<PlayerId, number>): number => Object.values(numbers).reduce((sum, n) => sum + n, 0);
+
 /** How many tricks have been asked for so far. */
-export const wantedOf = (s: State): number => Object.values(s.bids).reduce((sum, n) => sum + n, 0);
+export const wantedOf = (s: State): number => add(s.bids);
+
+/** How many tricks nobody has taken yet. */
+export const tricksLeft = (s: State): number => sizeOf(s) - add(s.taken);
 
 /**
  * The number the dealer may not say, because the bids would add up to the
@@ -199,24 +206,39 @@ function inWords(n: number, size: number): string {
   return n === size && size > 2 ? `all ${n}` : `${n}`;
 }
 
+function bidLine(s: State, n: number): string {
+  const who = by(s.turn);
+  if (isForced(s)) return n === 0 ? `${who} isn't allowed to say one, so it's none.` : `${who} isn't allowed to say none, so it's one.`;
+  return `${who} says ${inWords(n, sizeOf(s))}.`;
+}
+
+/** What all the bids come to, which is never the number of tricks: what this hand is going to be about. */
+function totalLine(wanted: number, size: number): string {
+  if (wanted === 0) return size === 1 ? "Nobody wants the trick, but somebody has to take it." : `Nobody wants any of the ${size} tricks, but somebody has to take them.`;
+  if (wanted > size) return `That makes ${wanted}, with only ${size} to win.${wanted - size > 2 ? " Good luck, everybody." : ""}`;
+  return `That makes ${wanted}, with ${size} to win.${size - wanted > 2 ? " Somebody is getting presents they didn't ask for." : ""}`;
+}
+
 /** Whoever's turn it is says `n`, which has been checked. */
 export function bid(s: State, n: number, table: Table): State {
   const who = s.turn;
-  const size = sizeOf(s);
-  if (isForced(s)) {
-    const other = n === 0 ? "One" : "None";
-    tell(s, `${by(who)} has to say ${n === 0 ? "none" : "one"}. ${other} would have made it add up.`, { sound: "knock", who });
-  } else {
-    tell(s, `${by(who)} says ${inWords(n, size)}.`, { sound: "knock", who });
-  }
+  const line = bidLine(s, n);
   s.bids[who] = n;
-  if (who !== s.dealer) return ask(s, "bid", nextSeat(s.order, who), table);
-
-  const wanted = wantedOf(s);
-  if (wanted > size) tell(s, `${wanted} wanted and only ${size} to win. Somebody is going to be disappointed.`);
-  else tell(s, `${wanted || "None"} wanted and ${size} to win. Somebody is getting more than they asked for.`);
-  return ask(s, "play", nextSeat(s.order, s.dealer), table);
+  if (who !== s.dealer) {
+    tell(s, line, { sound: "knock", who });
+    return ask(s, "bid", nextSeat(s.order, who), table);
+  }
+  // In one line, because a screen shows only the newest one.
+  tell(s, `${line} ${totalLine(wantedOf(s), sizeOf(s))}`, { sound: "knock", who });
+  s.phase = "ready";
+  s.turn = nextSeat(s.order, s.dealer);
+  s.beat++;
+  table.timer(READY_SECONDS);
+  return s;
 }
+
+/** The bids have been looked at. The player after the dealer leads. */
+export const openPlay = (s: State, table: Table): State => ask(s, "play", s.turn, table);
 
 /* ------------------------------------------------------------------ */
 /* Playing                                                             */
@@ -225,11 +247,12 @@ export function bid(s: State, n: number, table: Table): State {
 function playLine(s: State, card: Card): string {
   const who = by(s.turn);
   const name = cardName(card);
-  const led = ledSuit(s.trick);
   if (sizeOf(s) === 1) return `${who} turns over the ${name}.`;
-  if (s.hands[s.turn].length === 1) return `${who} plays their last card, the ${name}.`;
-  if (!led) return `${who} leads the ${name}.`;
-  const trumping = suitOf(card) === trumpsOf(s) && led !== trumpsOf(s);
+  const led = ledSuit(s.trick);
+  if (!led) return s.hands[s.turn].length === 1 ? `${who} leads their last card, the ${name}.` : `${who} leads the ${name}.`;
+  // A trump under somebody else's trump beats nothing, so it is only a card.
+  const play = { seat: s.turn, card };
+  const trumping = led !== trumpsOf(s) && suitOf(card) === trumpsOf(s) && winning([...s.trick, play], { trumps: trumpsOf(s) }) === play;
   return trumping ? `${who} trumps it with the ${name}.` : `${who} plays the ${name}.`;
 }
 
@@ -254,9 +277,20 @@ export function playCard(s: State, card: Card, table: Table): State {
 function tellTrick(s: State, winner: PlayerId): void {
   const over = s.taken[winner] - s.bids[winner];
   const takes = `${by(winner)} takes the trick`;
-  if (over === 0) tell(s, `${takes} and has exactly what they said.`, { sound: "good", who: winner });
-  else if (over === 1) tell(s, `${takes}. That is one too many.`, { sound: "bad", who: winner });
-  else tell(s, `${takes}.`, { who: winner });
+  const also = lostHope(s, winner);
+  if (over === 0) tell(s, `${takes} and has exactly what they said.${also}`, { sound: "good", who: winner });
+  else if (over === 1) tell(s, `${takes}. That is one too many.${also}`, { sound: "bad", who: winner });
+  else tell(s, `${takes}.${also}`, { who: winner });
+}
+
+/**
+ * " {p2} can't get to 3 any more.", if this trick was the one they could not do
+ * without. After the last trick the scores say it, and better.
+ */
+function lostHope(s: State, winner: PlayerId): string {
+  const left = tricksLeft(s);
+  const lost = s.order.filter((id) => id !== winner && s.bids[id] - s.taken[id] === left + 1);
+  return left && lost.length === 1 ? ` ${by(lost[0])} can't get to ${s.bids[lost[0]]} any more.` : "";
 }
 
 /** The finished trick is swept up. Its winner leads the next one, if there is one. */

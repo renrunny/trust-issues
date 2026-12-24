@@ -68,8 +68,9 @@ export interface SummaryRow {
 export interface View {
   /**
    * "deal": cards go round and trumps are turned up. "bid" and "play": it is
-   * `turn`'s turn. "trick": a finished trick is lying there. "score": the hand
-   * is added up. "over": the match is finished.
+   * `turn`'s turn. "ready": everybody has bid, and there is a moment to look at
+   * that. "trick": a finished trick is lying there. "score": the hand is added
+   * up. "over": the match is finished.
    */
   phase: State["phase"];
   /** The hand being played, from 1. */
@@ -135,14 +136,14 @@ function markOf(needs: number, tricksLeft: number): PlayerView["mark"] {
 
 function playersOf(s: State): View["players"] {
   const places = placesBy(game.scoresOf(s));
-  const tricksLeft = game.sizeOf(s) - Object.values(s.taken).reduce((sum, n) => sum + n, 0);
+  const left = game.tricksLeft(s);
   return Object.fromEntries(
     s.order.map((id) => {
       const { score, place } = places.find((p) => p.id === id)!;
       const bid = s.bids[id] ?? null;
       const taken = s.taken[id];
       const needs = bid === null ? null : bid - taken;
-      const mark = needs === null ? null : markOf(needs, tricksLeft);
+      const mark = needs === null ? null : markOf(needs, left);
       return [id, { cards: s.hands[id].length, bid, taken, needs, mark, score: score!, place }];
     }),
   );
@@ -181,6 +182,8 @@ function promptFor(s: State, me: PlayerId | null): string {
     case "bid":
       if (forced) return mine ? "Only one number is left for you." : `Only one number is left for ${who}.`;
       return mine ? "How many tricks will you win?" : `${who} is bidding.`;
+    case "ready":
+      return mine ? "You lead the first trick." : `${who} leads the first trick.`;
     case "play":
       if (forced) return mine ? `Your ${game.sizeOf(s) === 1 ? "only" : "last"} card plays itself.` : `${who} has one card left.`;
       return mine ? playPrompt(s) : s.trick.length ? `${who} is next.` : `${who} leads.`;
@@ -257,7 +260,8 @@ function tryBid(s: State, me: PlayerId, n: number, table: Table): State | Refusa
 
 function tryPlay(s: State, me: PlayerId, card: Card, table: Table): State | Refusal {
   if (s.phase === "deal" || s.phase === "bid") return refuse("Everybody has to bid before the first card is played.");
-  if (s.phase !== "play") return refuse("Wait for the next trick.");
+  if (s.phase === "ready") return refuse("Everybody has just bid. One moment.");
+  if (s.phase !== "play") return refuse(s.phase === "trick" ? "Wait for the next trick." : "Wait for the next hand.");
   if (s.turn !== me) return refuse("It isn't your turn to play yet.");
   if (!s.hands[me].includes(card)) return refuse("You don't have that card. Pick one from your hand.");
   if (!game.openCards(s).includes(card)) return refuse(mustFollow(s));
@@ -296,6 +300,8 @@ export default defineRules<State, Move, View>({
       case "bid":
       case "play":
         return moveAlong(s, table);
+      case "ready":
+        return game.openPlay(s, table);
       case "trick":
         return game.sweep(s, table);
       case "score":
@@ -311,6 +317,8 @@ export default defineRules<State, Move, View>({
 
   // Nobody is kept waiting for a move that plays itself.
   waiting: (s) => ((s.phase === "bid" || s.phase === "play") && !game.isForced(s) ? [s.turn] : []),
+
+  scores: game.scoresOf,
 
   results,
 

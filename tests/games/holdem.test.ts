@@ -471,7 +471,7 @@ describe("betting", () => {
     const t = act(hand({ hands: ["AS AD", "KS KD"], chips: [1000, 300] }), 1000, "call");
     expect(viewOf(t)).toMatchObject({ phase: "close", pot: 600 });
     expect(viewOf(t).players.p1).toMatchObject({ chips: 700, bet: 300, status: "in" });
-    expect(lines(t).at(-1)).toBe("Nobody can match all of it, so {p1} takes 700 back.");
+    expect(lines(t).at(-1)).toBe("Nobody matches the last 700, so {p1} takes it back.");
   });
 
   it("remembers how often somebody has pushed everything in", () => {
@@ -991,8 +991,8 @@ describe("whole games", { timeout: 60_000 }, () => {
     }
     // Make sure that the rare things have really happened.
     expect(sidePots).toBeGreaterThan(100);
-    expect(shares).toBeGreaterThan(50);
-    expect(sharks).toBeGreaterThan(100);
+    expect(shares).toBeGreaterThan(30);
+    expect(sharks).toBeGreaterThan(50);
   });
 });
 

@@ -68,7 +68,7 @@ function endedOf(s: State): View["ended"] {
 function promptFor(s: State, me: PlayerId | null): string {
   switch (s.phase) {
     case "deal":
-      return "The highest double starts.";
+      return me ? "Have a look at your tiles." : "The highest double starts.";
     case "end":
       return endedPrompt(whoIsOut(s), me);
     case "score":

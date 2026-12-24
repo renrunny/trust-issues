@@ -29,7 +29,7 @@ const meta: GameMeta = {
     "You get two secret cards. Five more go face up on the TV, a few at a time.",
     "Best five cards out of your two and the five on the TV win the pot.",
     "Each time: stay in for the price, raise it, or fold.",
-    "Out of chips? The Loan Shark lends you 500, and wants it back.",
+    "Out of chips? The Loan Shark lends you 500, twice at most, and wants it back.",
     "Most chips at the end wins. It's only play money.",
   ],
   status: "draft",

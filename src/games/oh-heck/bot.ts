@@ -94,12 +94,12 @@ function holdsOne(wanted: number, pool: number, cards: number): number {
 
 /** That a rival with this many cards could beat `card` in a trick where `led` has to be followed. */
 function couldBeat(rival: Rival, cards: number, card: Card, led: Suit, r: Reading): number {
-  const has = (suit: Suit, above = 0) => (rival.voids.includes(suit) ? 0 : holdsOne(r.unseen[suit].filter((v) => v > above).length, r.pool, cards));
+  const has = (suit: Suit, above = 0, pool = r.pool) => (rival.voids.includes(suit) ? 0 : holdsOne(r.unseen[suit].filter((v) => v > above).length, pool, cards));
+  // Trumps can only be put on another suit by somebody who has none of it, and so has more of everything else.
+  const trumpsIt = (above = 0) => (1 - has(led)) * has(r.trumps, above, r.pool - r.unseen[led].length);
   const suit = suitOf(card);
-  const higher = has(suit, rankValue(card));
-  // Trumps can only be put on another suit by somebody who has none of it.
-  if (suit === r.trumps) return led === suit ? higher : (1 - has(led)) * higher;
-  return Math.min(1, higher + (1 - has(led)) * has(r.trumps));
+  if (suit === r.trumps && led !== suit) return trumpsIt(rankValue(card));
+  return has(suit, rankValue(card)) + (suit === r.trumps ? 0 : trumpsIt());
 }
 
 /** That `card` takes the trick on the table. */
@@ -115,8 +115,10 @@ function chanceNow(card: Card, trick: readonly Play[], r: Reading): number {
 /** That `card` takes one of the coming tricks, out of all of `hand`. `leading`: this hand leads the first of them. */
 function chanceLater(card: Card, hand: readonly Card[], leading: boolean, r: Reading): number {
   const suit = suitOf(card);
+  // With one card each nobody has a choice.
+  const dares = hand.length === 1 ? 1 : LATER;
   let stands = 1;
-  for (const x of r.rivals) stands *= 1 - LATER * couldBeat(x, hand.length, card, suit, r);
+  for (const x of r.rivals) stands *= 1 - dares * couldBeat(x, hand.length, card, suit, r);
   if (suit !== r.trumps) return leading ? stands : stands * (1 - (1 - SUIT_LED) ** hand.length);
   // A small trump can still take a trick in a suit that this hand has run out of.
   const missing = SUITS.filter((s) => s !== suit && !hand.some((c) => suitOf(c) === s)).length;

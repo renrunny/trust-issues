@@ -24,11 +24,15 @@ export interface SeatInfo {
   gained: number;
   /** Boards left in their trapdoor, 6 to 1. Their next step breaks it with a chance of 1 in this many. */
   odds: number;
-  /** What they have done tonight: times right, steps on the trapdoor, falls, lies that were called. */
+  /** What they have done in this game. */
   tally: {
+    /** Times they were right and got the points, as the caller or as the one called. */
     right: number;
+    /** Steps on the trapdoor, and how many of those ended below. */
     steps: number;
     falls: number;
+    /** Times their cards were turned over, and how many of those were lies. */
+    called: number;
     caught: number;
     /** Lies that everybody swallowed. Only once the game is over; null until then. */
     gotAway: number | null;
@@ -165,7 +169,7 @@ function statusOf(s: State): string {
 }
 
 function seatInfo(s: State, id: PlayerId): SeatInfo {
-  const { right, steps, falls, caught, lies } = s.tally[id];
+  const { right, steps, falls, called, caught, lies } = s.tally[id];
   return {
     cards: s.hands[id].length,
     down: s.plays.filter((p) => p.who === id).reduce((n, p) => n + p.cards.length, 0),
@@ -173,7 +177,7 @@ function seatInfo(s: State, id: PlayerId): SeatInfo {
     score: s.scores[id],
     gained: s.gained[id],
     odds: s.boards[id],
-    tally: { right, steps, falls, caught, gotAway: s.phase === "over" ? lies - caught : null },
+    tally: { right, steps, falls, called, caught, gotAway: s.phase === "over" ? lies - caught : null },
   };
 }
 
