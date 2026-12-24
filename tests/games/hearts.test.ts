@@ -467,7 +467,7 @@ describe("the clock", () => {
 describe("the computer player", () => {
   const botMove = (t: TestTable, me: PlayerId) => {
     const wire = t.view(me);
-    return rules.bot(wire.view as View, me, seededRng(4), { now: t.now, seats: wire.seats, options: t.table.options, gameNo: 1 });
+    return rules.bot(wire.view as View, me, seededRng(4), { now: t.now, seats: wire.seats, options: t.table.options, gameNo: 1, clock: null });
   };
   const passes = (hand: string, options: Options = {}) => {
     const t = table(4, options);
@@ -589,7 +589,7 @@ describe("whole games", () => {
       const id = rules.waiting(stateOf(t))[0];
       if (id) {
         const wire = t.view(id);
-        t.move(id, rules.bot(wire.view as View, id, t.rng, { now: t.now, seats: wire.seats, options: t.table.options, gameNo: 1 }));
+        t.move(id, rules.bot(wire.view as View, id, t.rng, { now: t.now, seats: wire.seats, options: t.table.options, gameNo: 1, clock: null }));
       } else if (!t.pass()) throw new Error(`stuck at ${t.step}`);
       look(t);
     }

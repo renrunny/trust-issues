@@ -64,7 +64,7 @@ describe("the pack and the deal", () => {
   });
 
   it("names the rank, gives everybody three seconds to look, and then waits for the starter", () => {
-    const t = sit(4, { gameNo: 3 });
+    const t = sit(4, { gameNo: 3, clock: null });
     expect(see(t, null)).toMatchObject({ phase: "deal", round: 1, rounds: 8, turn: "p3" });
     expect(text(t)[0]).toBe(`Tonight we're collecting ${see(t, null).ranks}.`);
     expect(t.view(null).clock!.total).toBe(3000);
@@ -474,7 +474,7 @@ describe("hundreds of games", () => {
     for (const people of [3, 4, 5, 6]) {
       const whole = smallPack(people).sort().join(" ");
       for (let seed = 1; seed <= 75; seed++) {
-        const t = sit(people, { seed, gameNo: seed });
+        const t = sit(people, { seed, gameNo: seed, clock: null });
         while (!t.over) {
           if (t.answer() === 0) t.pass();
           const s = stateOf(t);
@@ -499,7 +499,7 @@ describe("hundreds of games", () => {
     for (const people of [3, 4, 5, 6]) {
       const whole = smallPack(people).sort().join(" ");
       for (let seed = 1; seed <= 25; seed++) {
-        const t = sit(people, { seed, gameNo: seed });
+        const t = sit(people, { seed, gameNo: seed, clock: null });
         const rng = seededRng(seed);
         while (!t.over) {
           const s = stateOf(t);

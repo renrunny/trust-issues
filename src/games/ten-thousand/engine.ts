@@ -6,7 +6,7 @@
  */
 
 import { randInt } from "@/game/rng";
-import { nextSeat } from "@/cards/tricks";
+import { fromSeat, nextSeat } from "@/cards/tricks";
 import { by, cap, firstDealer, idsOf, placesBy, tell, turnClock, winnersOf, wins, type Talk } from "@/games/_shared/play";
 import type { PlayerId, Results, Seat, Table } from "@/hub/contract";
 import { DICE, diceWords, everythingThatScores, groupsOf, labelOf, numberWord, pointWords, sumOf, type Group } from "./scoring";
@@ -86,7 +86,7 @@ export interface State extends Talk {
   offer: Leftovers | null;
   /** What the player on turn took over from the one before. */
   took: Leftovers | null;
-  /** From the moment somebody reaches the target: who that was, and who still has a turn to come, the one playing included. */
+  /** From the moment somebody reaches the target: who that was, and who still has a turn to finish, in the order they play. */
   lastRound: { by: PlayerId; toGo: PlayerId[] } | null;
   /** How the turn ended, during "bust" and "banked". */
   outcome: Outcome | null;
@@ -214,7 +214,7 @@ function theRest(s: State): string {
 const atStake = (s: State): string => `${pointWords(s.stake)} at stake.`;
 
 export function rollOn(s: State, table: Table): State {
-  return throwDice(s, `${by(s.turn)} rolls ${theRest(s)}. ${cap(atStake(s))}`, table);
+  return throwDice(s, `${by(s.turn)} rolls ${theRest(s)}. ${atStake(s)}`, table);
 }
 
 /** The dice have stopped. */
@@ -254,14 +254,14 @@ export function keep(s: State, dice: readonly number[], then: "roll" | "bank" | 
   s.groups.push(...groups);
   s.stake += sumOf(groups);
   const kept = `${by(s.turn)} keeps ${labelOf(groups)}`;
-  if (then === "roll") return throwDice(s, `${kept} and rolls ${theRest(s)}. ${cap(atStake(s))}`, table);
+  if (then === "roll") return throwDice(s, `${kept} and rolls ${theRest(s)}. ${atStake(s)}`, table);
   if (then === "bank") return bank(s, table, `${kept}, banks`);
-  tell(s, `${kept}. ${cap(atStake(s))}`, { sound: "knock", who: s.turn });
+  tell(s, `${kept}. ${atStake(s)}`, { sound: "knock", who: s.turn });
   return ask(s, "decide", table);
 }
 
-/** The points are safe. */
-export function bank(s: State, table: Table, start = `${by(s.turn)} banks`): State {
+/** The points are safe. `line` is how the commentary starts, up to the number of points. */
+export function bank(s: State, table: Table, line = `${by(s.turn)} banks`): State {
   const { turn, stake } = s;
   const lead = topScore(s);
   const total = (s.scores[turn] += stake);
@@ -269,11 +269,11 @@ export function bank(s: State, table: Table, start = `${by(s.turn)} banks`): Sta
   const left = looseDice(s).length;
   // With all six used there is nothing left over.
   s.offer = s.leftovers && left ? { from: turn, points: stake, dice: left } : null;
-  tell(s, `${start} ${pointWords(stake)} ${s.lastRound ? lastWords(total, lead) : `and has ${pointWords(total)}.`}`, { sound: "chips", who: turn });
+  tell(s, `${line} ${pointWords(stake)} ${s.lastRound ? lastWords(total, lead) : `and has ${pointWords(total)}.`}`, { sound: "chips", who: turn });
 
   const opens = !s.lastRound && total >= s.target;
   if (opens) {
-    s.lastRound = { by: turn, toGo: [...s.order.filter((id) => id !== turn), turn] };
+    s.lastRound = { by: turn, toGo: fromSeat(s.order, turn) };
     if (s.order.length > 1) tell(s, `${by(turn)} has reached ${pointWords(s.target)}. Everybody else gets one last turn.`, { sound: "big", who: turn });
   }
   return endTurn(s, { who: turn, kind: "bank", points: stake, total }, opens ? LAST_ROUND_SECONDS : BANK_SECONDS, table);

@@ -90,7 +90,7 @@ describe("dealing", () => {
   });
 
   it("starts to the left of the dealer, and the deal goes round", () => {
-    const t = sit(3, { gameNo: 2 });
+    const t = sit(3, { gameNo: 2, clock: null });
     const dealers: string[] = [];
     const starts: string[] = [];
     let round = 0;
@@ -709,7 +709,7 @@ describe("secrets", () => {
       follow(t, () => {
         const s = stateOf(t);
         if (s.phase === "show" || s.phase === "over") return;
-        const info = { now: t.now, seats: t.view(null).seats, options: t.table.options, gameNo: 1 };
+        const info = { now: t.now, seats: t.view(null).seats, options: t.table.options, gameNo: 1, clock: null };
         for (const me of [null, ...s.order]) {
           const v = viewOf(t, me);
           const allowed = new Set([...s.pile, ...(me ? s.hands[me] : [])]);

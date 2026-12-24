@@ -80,9 +80,9 @@ describe("the deal", () => {
   });
 
   it("starts to the dealer's left, and somebody else deals in every game", () => {
-    expect(new Table({ people: 4, gameNo: 1 }).state.current).toBe("p2");
-    expect(new Table({ people: 4, gameNo: 2 }).state.current).toBe("p3");
-    expect(new Table({ people: 4, gameNo: 4 }).state.current).toBe("p1");
+    expect(new Table({ people: 4, gameNo: 1, clock: null }).state.current).toBe("p2");
+    expect(new Table({ people: 4, gameNo: 2, clock: null }).state.current).toBe("p3");
+    expect(new Table({ people: 4, gameNo: 4, clock: null }).state.current).toBe("p1");
   });
 });
 
@@ -189,7 +189,7 @@ describe("the window", () => {
   it("closes quickly when only computer players are left to answer", () => {
     // Nobody holds anything that proves a lie, so mostly they let it go.
     for (let seed = 1; seed <= 20; seed++) {
-      const t = new Table({ people: 1, bots: 3, seed, gameNo: 4 });
+      const t = new Table({ people: 1, bots: 3, seed, gameNo: 4, clock: null });
       const from = t.now;
       t.move("p1", play(t.state.holding.p1[0]));
       while (t.state.phase === "window") expect(t.pass()).toBe(true);
@@ -198,7 +198,7 @@ describe("the window", () => {
   });
 
   it("doesn't wait for the clock once a person has let it go and the computers have too", () => {
-    const t = new Table({ people: 2, bots: 2, seed: 2, gameNo: 4 });
+    const t = new Table({ people: 2, bots: 2, seed: 2, gameNo: 4, clock: null });
     const from = t.now;
     t.move("p1", play(t.state.holding.p1[0]));
     t.move("p2", PASS);
@@ -620,7 +620,7 @@ describe("whole games", () => {
             for (const place of hidden) place.splice(0, place.length, ...mixed.splice(0, place.length));
             for (const id of other.order) if (id !== me) Object.assign(other.deeds[id], { lies: 9, caught: 3 });
             other.letGo = s.letGo.filter((id) => id === me);
-            const info = { now: t.now, seats: [], options: t.table.options, gameNo: 1 };
+            const info = { now: t.now, seats: [], options: t.table.options, gameNo: 1, clock: null };
             expect(rules.view(other, me, info)).toEqual(rules.view(structuredClone(s), me, info));
           }
         }
@@ -632,7 +632,7 @@ describe("whole games", () => {
   it("don't last all evening", () => {
     const turns: number[] = [];
     for (let seed = 1; seed <= 60; seed++) {
-      const t = new Table({ people: 4, seed, gameNo: seed }).play(20_000);
+      const t = new Table({ people: 4, seed, gameNo: seed, clock: null }).play(20_000);
       turns.push(t.state.turn);
     }
     turns.sort((a, b) => a - b);
@@ -645,7 +645,7 @@ describe("whole games", () => {
     const v = t.see(t.state.current);
     const rng = seededRng(1);
     const from = performance.now();
-    for (let i = 0; i < 200; i++) rules.bot(v, t.state.current, rng, { now: 0, seats: [], options: {}, gameNo: 1 });
+    for (let i = 0; i < 200; i++) rules.bot(v, t.state.current, rng, { now: 0, seats: [], options: {}, gameNo: 1, clock: null });
     expect((performance.now() - from) / 200).toBeLessThan(5);
   });
 });

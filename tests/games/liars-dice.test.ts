@@ -618,7 +618,7 @@ function checkSecrets(t: TestTable): void {
   const real = state(t);
   if (real.phase !== "bid" && real.phase !== "called") return;
   const seats = t.view(null).seats;
-  const look = (s: State, me: PlayerId | null) => rules.view(structuredClone(s), me, { now: t.now, seats, options: t.table.options, gameNo: 1 }) as View;
+  const look = (s: State, me: PlayerId | null) => rules.view(structuredClone(s), me, { now: t.now, seats, options: t.table.options, gameNo: 1, clock: null }) as View;
   // Computer players have no screen, but the hub shows them the same view.
   for (const me of [null, ...seats.map((seat) => seat.id)]) {
     const before = look(real, me);
@@ -645,7 +645,7 @@ describe("whole games", () => {
         // Ghosts are never waited for, so they are asked separately.
         for (const p of t.people) {
           if (state(t).left[p.id] > 0) continue;
-          const guess = mine(t, p.id).ghost?.canGuess ? rules.bot(see(t, p.id), p.id, t.rng, { now: t.now, seats: t.view(null).seats, options: t.table.options, gameNo: 1 }) : null;
+          const guess = mine(t, p.id).ghost?.canGuess ? rules.bot(see(t, p.id), p.id, t.rng, { now: t.now, seats: t.view(null).seats, options: t.table.options, gameNo: 1, clock: null }) : null;
           if (guess) t.move(p.id, guess);
         }
         if (seed % 3 === 1) checkSecrets(t);

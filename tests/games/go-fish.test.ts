@@ -11,12 +11,12 @@ it("measures", () => {
     const phases: Record<string, number> = {};
     const mins: number[] = [];
     for (let seed = 1; seed <= N; seed++) {
-      const t = new TestTable(meta, rules, { people, bots: 0, seed, gameNo: seed });
+      const t = new TestTable(meta, rules, { people, bots: 0, seed, gameNo: seed, clock: null });
       let h = 0; let p = 0;
       while (!t.over) {
         const s = t.table.state as State;
         if (rules.waiting(s).length) { t.answer(); h++; continue; }
-        const v = rules.view(s, null, { now: 0, seats: [], options: {}, gameNo: 1 });
+        const v = rules.view(s, null, { now: 0, seats: [], options: {}, gameNo: 1, clock: null });
         if (v.forced) forced++;
         p += t.table.clock!.total / 1000;
         phases[s.phase] = (phases[s.phase] ?? 0) + t.table.clock!.total / 1000;
@@ -35,7 +35,7 @@ it("measures", () => {
   for (const people of [2, 3, 4]) {
     let wins = 0; let books = 0; const N = 1000;
     for (let seed = 1; seed <= N; seed++) {
-      const t = new TestTable(meta, rules, { people, bots: 0, seed, gameNo: seed });
+      const t = new TestTable(meta, rules, { people, bots: 0, seed, gameNo: seed, clock: null });
       while (!t.over) {
         const s = t.table.state as State;
         const id = rules.waiting(s)[0];

@@ -221,7 +221,6 @@ function ask(s: State, who: PlayerId, table: Table): State {
   }
   s.phase = "pass";
   s.passed.push(who);
-  s.last = { type: "pass", who };
   table.timer(PASS_SECONDS);
   return s;
 }
@@ -285,6 +284,7 @@ export const drawOn = (s: State, table: Table): State => ask(s, s.turn, table);
 
 /** The pass has been watched, and the turn goes on. */
 export function passOn(s: State, table: Table): State {
+  s.last = { type: "pass", who: s.turn };
   tell(s, `${by(s.turn)} has ${noneOf(openNumbers(s.line))}, and passes.`, { sound: "knock", who: s.turn });
   return ask(s, nextSeat(s.order, s.turn), table);
 }

@@ -119,7 +119,7 @@ describe("dealing", () => {
       if (t.answer() === 0) t.pass();
     }
     expect(dealers).toEqual(["p1", "p2", "p3", "p4", "p1", "p2", "p3"]);
-    expect(viewOf(table({ gameNo: 2 })).dealer).toBe("p2");
+    expect(viewOf(table({ gameNo: 2, clock: null })).dealer).toBe("p2");
   });
 });
 
@@ -545,7 +545,7 @@ describe("whole matches", () => {
           const hidden = shuffle(hiddenFrom(s, me), t.rng);
           const deal = (n: number) => hidden.splice(0, n);
           const other: State = { ...s, stock: deal(s.stock.length), hands: Object.fromEntries(s.order.map((id) => [id, id === me ? s.hands[id] : deal(s.hands[id].length)])) };
-          const info = { now: 0, seats: t.view(me).seats, options: t.table.options, gameNo: 1 };
+          const info = { now: 0, seats: t.view(me).seats, options: t.table.options, gameNo: 1, clock: null };
           expect(rules.view(other, me, info)).toEqual(rules.view(s, me, info));
         }
         if (t.answer() === 0) t.pass();
