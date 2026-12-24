@@ -26,6 +26,7 @@ import {
   moveAt,
   pauseTable,
   resumeTable,
+  returnTable,
   skipAt,
   startTable,
   tickAt,
@@ -262,6 +263,17 @@ export function joinRoom(
 
   // Somebody who left and came back keeps what they had won tonight.
   const before = room.players.find((p) => p.gone && (args.profileId ? p.profileId === args.profileId : !p.profileId && sameKey(p.name) === key));
+  // Their chair is still there while the game is on: they get it back, cards and all.
+  if (before && rules && room.stage === "table" && room.table && !room.table.results && room.table.seats.some((s) => s.id === before.id && s.gone)) {
+    before.gone = false;
+    before.tokenHash = args.tokenHash;
+    before.name = given;
+    if (present(room).some((p) => p !== before && p.avatar === before.avatar)) before.avatar = freeAvatar(room, args.avatar, room.nextPlayerNo * 7);
+    room.table = returnTable(room.table, rules, before.id, tableCtx(room, ctx)).table;
+    settleTable(room, ctx);
+    keepLead(room);
+    return { ok: true, room, playerId: before.id, how: "reclaimed" };
+  }
   const member: Member = {
     id: `p${room.nextPlayerNo++}`,
     name: given,
@@ -323,11 +335,10 @@ function plan(room: Room, meta: GameMeta, ctx: Pick<HubCtx, "now" | "presence">)
     ...people.sort((a, b) => a.joinedAt - b.joinedAt).map((p) => ({ id: p.id })),
     ...cast.map((avatar, i) => ({ id: `b${i + 1}`, bot: { name: memberOf(avatar).name, avatar } })),
   ];
-  const rank = (id: PlayerId) => {
-    const at = room.order.indexOf(id);
-    return at < 0 ? room.order.length : at;
-  };
-  const seats = all.map((s, i) => ({ s, i })).sort((a, b) => rank(a.s.id) - rank(b.s.id) || a.i - b.i).map((x) => x.s);
+  // Everyone keeps their chair, and whoever is new takes the place of whoever has gone. So partners stay partners.
+  const known = new Map(all.map((s) => [s.id, s]));
+  const fresh = all.filter((s) => !room.order.includes(s.id));
+  const seats = [...room.order.map((id) => known.get(id) ?? fresh.shift()), ...fresh].filter((s) => s !== undefined);
   return { seats, bots, people: people.length, watching: present(room).filter((p) => !people.includes(p)).map((p) => p.id) };
 }
 
@@ -407,6 +418,7 @@ function start(room: Room, meta: GameMeta, rules: AnyRules, ctx: HubCtx): HubRes
   const need = needs(meta, people);
   if (need) return fail("need_players", need);
   room.gameNo++;
+  room.order = seats.map((s) => s.id);
   for (const m of present(room)) {
     m.missed = watching.includes(m.id) && !m.sitOut ? m.missed + 1 : 0;
     m.wants = null;
