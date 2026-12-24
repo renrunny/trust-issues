@@ -357,12 +357,13 @@ export function crownsFor(place: number, places: readonly number[]): number {
   return place === last ? 1 : places.filter((p) => p < place).length > 0 && new Set(places.filter((p) => p < place)).size === 1 ? 2 : 1;
 }
 
-function writeDown(room: Room, gameId: string, results: Results, now: number): void {
+/** `played`: somebody did something. A game that was only skipped through to its end is worth nothing. */
+function writeDown(room: Room, gameId: string, results: Results, now: number, played: boolean): void {
   const all = results.places.map((p) => p.place);
   const places = results.places
     .flatMap((p) => {
       const m = room.players.find((x) => x.id === p.id);
-      return m ? [{ id: m.id, name: m.name, avatar: m.avatar, place: p.place, ...(p.score !== undefined ? { score: p.score } : {}), crowns: crownsFor(p.place, all) }] : [];
+      return m ? [{ id: m.id, name: m.name, avatar: m.avatar, place: p.place, ...(p.score !== undefined ? { score: p.score } : {}), crowns: played ? crownsFor(p.place, all) : 0 }] : [];
     })
     .sort((a, b) => a.place - b.place);
   room.night.push({ no: (room.night.at(-1)?.no ?? 0) + 1, gameId, at: now, headline: results.headline, places });
@@ -370,7 +371,7 @@ function writeDown(room: Room, gameId: string, results: Results, now: number): v
   for (const p of places) {
     const m = room.players.find((x) => x.id === p.id)!;
     m.crowns += p.crowns;
-    if (p.place === 1) m.wins++;
+    if (played && p.place === 1) m.wins++;
   }
 }
 
@@ -379,7 +380,7 @@ function settleTable(room: Room, ctx: HubCtx): void {
   const t = room.table;
   if (!t?.results || t.logged) return;
   t.logged = true;
-  writeDown(room, t.gameId, t.results, ctx.now);
+  writeDown(room, t.gameId, t.results, ctx.now, Object.keys(t.last).length > 0);
 }
 
 /** The same for Trust Issues. Its service path calls this after every action. */
@@ -388,7 +389,7 @@ export function settleShow(room: Room, now: number): void {
   const results = showResults(room.show);
   if (!results) return;
   room.showLogged = room.show.gameNo;
-  writeDown(room, TRUST_ISSUES, results, now);
+  writeDown(room, TRUST_ISSUES, results, now, results.places.some((p) => p.score));
 }
 
 /* ------------------------------------------------------------------ */

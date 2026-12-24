@@ -73,6 +73,8 @@ export interface GameMeta {
   options?: OptionSpec[];
   /** How to play, in at most five short lines. Shown on the box page and on phones. */
   howto: string[];
+  /** Set to "low" if the fewest points win, as in golf. Only for the house records. */
+  scoring?: "low";
   /** "draft" keeps a game off the shelf of the live site; it still shows under `npm run dev`. */
   status: "ready" | "draft";
   /** Lower numbers stand further left on the shelf. Leave it out to be sorted by title after those. */

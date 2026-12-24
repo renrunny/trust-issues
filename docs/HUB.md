@@ -63,7 +63,7 @@ What to rely on:
 - **Moves arrive clean.** The hub has checked the sender, the shape, the pause, the step and repeats. You check legality. A `refuse()` message is shown to the player, so write it to them.
 - **Chance.** `table.rng()` only. Helpers: `shuffle`, `pickOne`, `randInt` in `@/game/rng`.
 - **No repeats.** Draw questions in `start()` using `table.seen` (id to last played), and call `table.markSeen([...])` as each one goes up. Ids are per game, so they can't clash.
-- **House rule.** A phone that does nothing never comes out ahead for it.
+- **House rule.** A phone that does nothing never comes out ahead for it. A game that nobody made a single move in is worth no crowns, whatever `results()` says.
 
 ### The screens
 

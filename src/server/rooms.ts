@@ -355,7 +355,7 @@ async function keepResults(store: RoomStore, before: Room, after: Room): Promise
   if (!after.house) return;
   // A TV that signs in halfway through the night brings the earlier games along.
   const last = before.house ? (before.night.at(-1)?.no ?? 0) : 0;
-  const fresh: NightEntry[] = after.night.filter((n) => n.no > last);
+  const fresh: NightEntry[] = after.night.filter((n) => n.no > last && n.places.some((p) => p.crowns > 0));
   if (!fresh.length) return;
   try {
     for (const entry of fresh) {
