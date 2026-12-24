@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { pack } from "@/cards/cards";
+import { HandLab } from "./HandLab";
 import { CardBack, CardFace, SuitSign } from "@/components/cards/CardFace";
 
 /** Every card there is, for a look. Only in development. */
@@ -25,6 +26,7 @@ export default function CardsLab() {
       <p className="mt-8 text-4xl">
         Spades <SuitSign suit="S" /> hearts <SuitSign suit="H" /> clubs <SuitSign suit="C" /> diamonds <SuitSign suit="D" />
       </p>
+      <HandLab />
     </main>
   );
 }

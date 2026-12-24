@@ -1,0 +1,77 @@
+/*
+ * The card table: phones first, then the TV.
+ *
+ * Tokens come from globals.css. On a phone everything is in rem; on the TV
+ * 1rem is 1/80 of the screen width, as everywhere else on the host page.
+ */
+
+/* ------------------------------------------------------------------ */
+/* A hand of cards                                                     */
+/* ------------------------------------------------------------------ */
+
+.tb-hand {
+  --cw: clamp(4.4rem, 21.5vw, 6.2rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  /* Room for cards that are pulled up. */
+  padding-top: calc(var(--cw) * 0.26);
+}
+.tb-row {
+  display: flex;
+  justify-content: center;
+  font-size: var(--cw);
+}
+/* Each card gets an equal share of the row and hangs over its neighbour's. */
+.tb-slot {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 0.74em;
+  height: 1.4em;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.tb-slot:last-child {
+  flex: 0 0 1em;
+  max-width: none;
+}
+.tb-slot:focus-visible {
+  outline: none;
+}
+.tb-slot:focus-visible > svg {
+  filter: drop-shadow(0 0 0.06em var(--color-sky)) drop-shadow(0 0 0.06em var(--color-sky));
+}
+.tb-slot[data-can] {
+  cursor: pointer;
+}
+/* The second row covers the bottoms of the first: corners are all anyone needs. */
+.tb-row + .tb-row {
+  margin-top: calc(var(--cw) * -0.42);
+}
+@keyframes tb-fresh {
+  0% { transform: translateY(-0.9em) scale(1.06); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+.tb-slot[data-fresh] {
+  animation: tb-fresh 0.5s cubic-bezier(0.2, 1.1, 0.4, 1) both;
+}
+
+/* ------------------------------------------------------------------ */
+/* Dice                                                                */
+/* ------------------------------------------------------------------ */
+
+@keyframes die-roll {
+  0% { transform: translateY(-1.1em) rotate(-260deg) scale(0.7); opacity: 0; }
+  55% { transform: translateY(0.08em) rotate(20deg) scale(1.04); opacity: 1; }
+  78% { transform: translateY(-0.12em) rotate(-8deg); }
+  100% { transform: none; }
+}
+.die-roll {
+  animation: die-roll 0.75s cubic-bezier(0.3, 0.8, 0.4, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
