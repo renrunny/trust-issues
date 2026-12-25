@@ -103,7 +103,7 @@ export function Landing({ y }: { y: number }) {
 }
 
 /** Two lines of about the same length, or one if there is nowhere to break it. */
-function halves(name: string): string[] {
+export function halves(name: string): string[] {
   const words = name.split(" ");
   const cuts = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]);
   const longer = (lines: string[]) => Math.max(...lines.map(ems));
@@ -114,13 +114,16 @@ function halves(name: string): string[] {
  * What the family's words are printed on. The type is as large as the longest
  * word allows; a long name takes two lines where there is room for them.
  */
-export function Brass({ children, size = 1.9, width, two, shown = 1, className, style }: { children: string; /** In rem. */ size?: number; /** The most a plate may take, in scene units. */ width: number; /** May go over two lines. */ two?: boolean; /** The share of its letters that are up already. */ shown?: number; className?: string; style?: CSSProperties }) {
-  const fits = (lines: string[]) => Math.min(size, (width / 16 - 1.5) / (Math.max(...lines.map(ems)) * 1.06));
+export function Brass({ children, size = 1.9, width, two, shown = 1, className, style }: { children: string; /** In rem. */ size?: number; /** The most a plate may take: in scene units on the TV, a CSS length on a phone. */ width: number | string; /** May go over two lines. */ two?: boolean; /** The share of its letters that are up already. */ shown?: number; className?: string; style?: CSSProperties }) {
+  const longest = (lines: string[]) => Math.max(...lines.map(ems)) * 1.06;
+  const fits = (lines: string[]) => (typeof width === "string" ? size : Math.min(size, (width / 16 - 1.5) / longest(lines)));
   const pair = halves(children);
   const lines = two && fits([children]) < 0.85 * fits(pair) ? pair : [children];
   const letters = [...children];
+  // Somebody may have set large type on their phone, so the width decides there and not the rem.
+  const fontSize = typeof width === "string" ? `min(${size}rem, ${width} / ${(longest(lines) + 1.4).toFixed(2)})` : `${fits(lines).toFixed(2)}rem`;
   return (
-    <span className={cx("sad-brass", className)} style={{ fontSize: `${fits(lines).toFixed(2)}rem`, ...style }}>
+    <span className={cx("sad-brass", className)} style={{ fontSize, ...style }}>
       {shown >= 1 ? (
         lines.map((line, i) => <span key={i}>{line}</span>)
       ) : (

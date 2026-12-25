@@ -40,3 +40,13 @@ export function applause(latest: FinalDone | undefined, stage: number): { found:
 export const FRESH_SECONDS = 0.35;
 /** Whether a hand has been on this phone's own screen for that long, whenever it was dealt. Both in milliseconds. */
 export const looked = (shown: number, now = performance.now()): boolean => now - shown >= FRESH_SECONDS * 1000;
+
+/** A finger that has been lying there for longer than this holds the phone. When it goes, it hasn't tapped anything. */
+export const RESTING_SECONDS = 1.5;
+/** Whether it was one of those, by when it came down. Undefined: no finger, but a key or a screen reader. */
+export const rested = (landed: number | undefined, now = performance.now()): boolean => landed !== undefined && now - landed > RESTING_SECONDS * 1000;
+
+/** Whoever pokes at the last six again and again leaves less than this between two taps, and always hits the same place. */
+export const HAMMER_SECONDS = 0.8;
+/** Whether a tap on a new hand still belongs to the old one. `last`: which of the six was hit before, and when. */
+export const hammered = (last: { n: number; at: number } | null, n: number, now = performance.now()): boolean => last !== null && last.n === n && now - last.at < HAMMER_SECONDS * 1000;

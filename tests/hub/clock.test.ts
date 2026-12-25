@@ -96,6 +96,18 @@ describe("the clock in the rules", () => {
     expect(extendTable(answered(4, ["p2"]), 15).clock?.total).toBe(21_000);
   });
 
+  it("gives everybody who was there before a pause the time to wake their phone after it", () => {
+    const seen = (last: number, now: number, t = resumeTable(pauseTable(open({}), 60_000), 360_000)) =>
+      viewTable(t, rules({}), meta, null, { ...at(now), presence: { p1: last } }).seats[0].connected;
+    expect(seen(58_000, 361_000)).toBe(true);
+    expect(seen(58_000, 374_000)).toBe(true);
+    expect(seen(58_000, 376_000)).toBe(false);
+    expect(seen(375_000, 376_000)).toBe(true);
+    // Had gone dark before.
+    expect(seen(30_000, 361_000)).toBe(false);
+    expect(seen(58_000, 361_000, pauseTable(open({}), 60_000))).toBe(false);
+  });
+
   it("goes back a few seconds after a pause if the game asks for it, but not to before the clock began", () => {
     const paused = pauseTable(open({}), 11_000);
     expect(resumeTable(paused, 71_000).clock?.at).toBe(101_000);

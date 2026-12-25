@@ -38,6 +38,8 @@ export interface TableState {
   clock: { at: number; total: number; hidden?: true; steady?: true; breath?: true; quiet?: true } | null;
   /** While paused: when that was. Clocks and computer players wait. */
   pausedAt: number | null;
+  /** The last pause. */
+  rest?: { from: number; to: number };
   /** When the current step began. Computer players and stand-ins count from here. */
   stepAt: number;
   /** When a computer last played. */
@@ -97,7 +99,13 @@ const BOT_GAP_MS = 350;
 /* Seats                                                               */
 /* ------------------------------------------------------------------ */
 
-export function seatsOf(t: Pick<TableState, "seats">, ctx: Pick<TableCtx, "people" | "presence" | "now">): Seat[] {
+export function seatsOf(t: Pick<TableState, "seats" | "rest">, ctx: Pick<TableCtx, "people" | "presence" | "now">): Seat[] {
+  // In a pause phones get put down and go dark. Whoever was there before it has as long to wake theirs as anybody
+  // who loses the wifi. Otherwise the first person to tap after a pause would be the only one the game waits for.
+  const here = (id: PlayerId) => {
+    const seen = ctx.presence[id] ?? 0;
+    return ctx.now - seen <= CONNECTED_MS || (!!t.rest && ctx.now - t.rest.to <= CONNECTED_MS && t.rest.from - seen <= CONNECTED_MS);
+  };
   return t.seats.map((s) => {
     if (s.bot) return { id: s.id, name: s.bot.name, avatar: s.bot.avatar, bot: true, connected: true, gone: false };
     const p = ctx.people.find((x) => x.id === s.id);
@@ -107,7 +115,7 @@ export function seatsOf(t: Pick<TableState, "seats">, ctx: Pick<TableCtx, "peopl
       name: p?.name ?? s.was?.name ?? "Someone",
       avatar: p?.avatar ?? s.was?.avatar ?? 0,
       bot: false,
-      connected: !gone && ctx.now - (ctx.presence[s.id] ?? 0) <= CONNECTED_MS,
+      connected: !gone && here(s.id),
       gone,
     };
   });
@@ -351,6 +359,7 @@ export function resumeTable(prev: TableState, now: number, back = 0): TableState
   return {
     ...prev,
     pausedAt: null,
+    rest: { from: prev.pausedAt, to: now },
     stepAt: prev.stepAt + away,
     clock: prev.clock ? { ...prev.clock, at: prev.clock.at + away } : null,
   };

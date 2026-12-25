@@ -118,7 +118,7 @@ export function Round({ view, table }: { view: View; table: TableView }) {
     heard.current = inNow;
   }, [phase, inNow]);
 
-  const rushing = useT(table, 1, phase === "hunt" && !view.settling) > total - 6 && phase === "hunt" && total > 6;
+  const rushing = useT(table, 1, phase === "hunt" && !view.settling) > total - 6 && phase === "hunt" && !view.settling && total > 6;
   useMusic(table, phase === "deal" || phase === "hunt" ? "tiptoe" : null, rushing ? "tense" : phase === "hunt" ? "soft" : "easy");
 
   /* ---- places ---- */
@@ -248,8 +248,9 @@ export function Round({ view, table }: { view: View; table: TableView }) {
   });
 
   /* ---- words ---- */
+  const dark = here.filter((id) => !view.in.includes(id) && !table.who(id).connected).map(nameOf);
   const accused = asking ? `${nameOf(reveal!.odd!)}?` : "";
-  const line = phase === "deal" ? dealLine(view, past("starts"), nameOf) : phase === "hunt" ? huntLine(view, here) : phase === "lock" ? "Hands off." : reveal && (match || (miss && past("answer"))) ? verdictLine(reveal, here, nameOf) : null;
+  const line = phase === "deal" ? dealLine(view, past("starts"), nameOf) : phase === "hunt" ? huntLine(view, here, dark) : phase === "lock" ? "Hands off." : reveal && (match || (miss && past("answer"))) ? verdictLine(reveal, here, nameOf) : null;
 
   return (
     <>

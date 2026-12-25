@@ -14,8 +14,12 @@ export function dealLine(view: Pick<View, "round" | "opener">, later: boolean, n
   return later && starts ? starts : "One of your six is on everybody's phone. Describe, don't show.";
 }
 
-/** During the hunt the TV keeps quiet, because people have to hear each other. `here` is everybody at the table, asleep or not. */
-export function huntLine(view: Pick<View, "round" | "settling" | "in">, here: readonly PlayerId[]): string | null {
+/**
+ * During the hunt the TV keeps quiet, because people have to hear each other. `here` is everybody at the table, asleep or
+ * not, and `dark` the names of those who haven't tapped and whose phone is asleep: only the others can wake it.
+ */
+export function huntLine(view: Pick<View, "round" | "settling" | "in">, here: readonly PlayerId[], dark: readonly string[] = []): string | null {
+  if (view.settling && dark.length) return `${dark.length === 1 ? `${dark[0]}'s phone is` : `${dark.length} phones are`} asleep. Last chance to change.`;
   if (view.settling) return `${here.every((id) => view.in.includes(id)) ? "Everybody is in. " : ""}All sure? Last chance to change.`;
   return view.round <= 2 ? "Tap the one that's on every phone." : null;
 }
@@ -121,7 +125,7 @@ export interface PhoneLines {
 }
 
 /** What my phone says while the six are on it. `mine` is what this phone knows before the server does. */
-export function phoneLines(view: Pick<View, "phase" | "opener" | "quiet" | "closing" | "final">, me: PlayerId, mine: { picked: boolean; stuck: boolean; hushed: boolean; /** It has not reached the server yet, so the server says nothing about it. */ sent?: boolean }, nameOf: NameOf): PhoneLines {
+export function phoneLines(view: Pick<View, "phase" | "opener" | "quiet" | "closing" | "final"> & Partial<Pick<View, "settling">>, me: PlayerId, mine: { picked: boolean; stuck: boolean; hushed: boolean; /** It has not reached the server yet, so the server says nothing about it. */ sent?: boolean }, nameOf: NameOf): PhoneLines {
   const { phase, final: f } = view;
   const { picked, stuck, hushed, sent } = mine;
   if (phase === "deal") return { title: "Phones to your chest. Have a look at your six." };
@@ -132,7 +136,7 @@ export function phoneLines(view: Pick<View, "phase" | "opener" | "quiet" | "clos
     return {
       title: opener ? "You start. Say what you see." : "Tap the one that's on every phone.",
       hint: opener ? "Then tap the one that's on every phone." : undefined,
-      note: view.quiet.includes(me) ? "The others aren't waiting for you this time. Tap one and you're back in." : undefined,
+      note: !view.quiet.includes(me) ? undefined : view.settling ? "There's still time. Tap one and you're back in." : "The others aren't waiting for you this time. Tap one and you're back in.",
     };
   }
   if (view.closing) return { title: "Time." };

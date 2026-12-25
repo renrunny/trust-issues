@@ -31,6 +31,8 @@ import {
   finalDeals,
   HAND,
   judge,
+  LAST_SECONDS,
+  LAST_SPARE,
   museumSays,
   numbered,
   oddOne,
@@ -56,6 +58,8 @@ const DEAL_SECONDS = 3.5;
 const FIRST_DEAL_SECONDS = 7;
 /** Everybody is in: a last chance to change your mind. Long enough to finish the argument. */
 export const SETTLE_SECONDS = 4;
+/** The same, but somebody's phone has gone dark: long enough for "Gran, your phone" and for Gran to find it. */
+export const WAKE_SECONDS = 10;
 const LOCK_SECONDS = 1;
 /** After a miss, the first five of these are still laughter. */
 export const NAME_SECONDS = 14;
@@ -64,8 +68,6 @@ const READY_SECONDS = 7;
 export const FINAL_SECONDS = 60;
 /** A deal in the final that nobody can agree on goes back in the drawer after this long. */
 export const FINAL_DEAL_SECONDS = 15;
-/** In the final: when it's down to one person, they get this long, and then it goes on without them. */
-export const LAST_SECONDS = 6;
 /** More than anybody can get through. */
 export const FINAL_DEALS = 16;
 /** Strangers kept ready for one game. Five rounds use about fifty. */
@@ -168,7 +170,7 @@ export interface View {
   quiet: PlayerId[];
   /** Send `at: base + playhead` with a pick, so that a slow network can't cost anybody the first place. */
   base: number;
-  /** Everybody is in; four seconds to change your mind. */
+  /** Everybody who is awake is in; a few seconds to change your mind, or to pick up a phone that has gone dark. */
   settling: boolean;
   /** Time is up for the name or for the final, but for one more second things that are sent still count. */
   closing: boolean;
@@ -222,6 +224,17 @@ function everybodyIn(s: State, seats: Seats): boolean {
   return awaited.length > 0 && awaited.every((id) => s.picks[id]);
 }
 
+/**
+ * What the taps in the final are worth so far, `without` somebody if the others
+ * go on by themselves. Nobody waits for a person who is late or sits this one
+ * out, but as long as their phone is awake, "on every phone" means theirs too.
+ */
+function verdict(s: State, seats: Seats, without: PlayerId | null = null): Verdict {
+  const ids = counted(s, seats).filter((id) => id !== without);
+  const awake = seats.filter((x) => !x.gone && x.connected && s.deal.hands[x.id]).map((x) => x.id);
+  return judge(s.deal, s.picks, ids, [...ids, ...awake]);
+}
+
 /** Seconds since this hunt began. */
 const sofar = (s: State, table: Pick<Table, "clock">) => s.base + (table.clock?.elapsed ?? 0);
 
@@ -230,7 +243,8 @@ const sofar = (s: State, table: Pick<Table, "clock">) => s.base + (table.clock?.
 /* ------------------------------------------------------------------ */
 
 /**
- * Who the room doesn't wait for next time. A phone that is asleep, at once.
+ * Who the room doesn't wait for next time. A phone that is asleep, at once,
+ * unless it is back before the next round (see awake()).
  * One that is awake only after two misses in a row, and only for one round:
  * somebody slow is not somebody who has gone to bed.
  */
@@ -246,7 +260,10 @@ function rest(s: State, table: Table): void {
 
 function awake(s: State, table: Table): { live: PlayerId[]; spare: PlayerId[] } {
   const here = present(table.seats);
-  const live = here.filter((id) => !s.quiet.includes(id) && table.seats.some((x) => x.id === id && x.connected));
+  const up = (id: PlayerId) => table.seats.some((x) => x.id === id && x.connected);
+  // Whoever wasn't in the last reveal has read "You're in from the next round" (see account()). If their phone is on by now, they are.
+  if (s.reveal) s.quiet = s.quiet.filter((id) => s.reveal!.frames.some((f) => f.id === id) || !up(id));
+  const live = here.filter((id) => !s.quiet.includes(id) && up(id));
   if (live.length >= 2) return { live, spare: here.filter((id) => !live.includes(id)) };
   // With fewer than two there is nothing to agree on, so everybody gets a fresh chance.
   s.quiet = [];
@@ -276,9 +293,13 @@ function openRound(s: State, table: Table): State {
 
 function settle(s: State, table: Table): void {
   if (s.phase !== "hunt" || s.settling || !everybodyIn(s, table.seats)) return;
+  // Phones that have gone dark since the deal, or that were put down during a pause. From here on they only count if
+  // somebody taps something on them: the others must not lose their match because one was picked up in the last second.
+  const dark = present(table.seats).filter((id) => s.deal.hands[id] && !s.picks[id] && !s.quiet.includes(id));
+  s.quiet.push(...dark);
   s.settling = true;
   s.base = sofar(s, table);
-  table.timer(SETTLE_SECONDS);
+  table.timer(dark.length ? WAKE_SECONDS : SETTLE_SECONDS);
 }
 
 function openReveal(s: State, table: Table): State {
@@ -384,6 +405,9 @@ function openFinalDeal(s: State, table: Table): State {
   s.deal = f.deals[f.at];
   s.picks = {};
   s.base = 0;
+  // As in a round: with fewer than two there is nothing to agree on. If nobody has tapped anything for two deals, the
+  // first two to agree would otherwise win the next one by themselves.
+  if (expected(s, table.seats).length < 2) s.quiet = [];
   f.caller = callerOf(expected(s, table.seats), s.scores, f.caller);
   return finalClock(s, table);
 }
@@ -395,7 +419,7 @@ function lastOne(s: State, seats: Seats): Last | null {
   if (ids.length < 3 || missing.length > 1) return null;
   if (missing.length) return { id: missing[0], why: "missing" };
   // Not a word about who is wrong before everybody has tapped something.
-  const { but } = judge(s.deal, s.picks, ids);
+  const { but } = verdict(s, seats);
   return but ? { id: but, why: "wrong" } : null;
 }
 
@@ -403,7 +427,7 @@ function lastOne(s: State, seats: Seats): Last | null {
 function finalClock(s: State, table: Table): State {
   const f = s.final!;
   f.last = lastOne(s, table.seats);
-  table.timer(Math.max(0.1, Math.min(f.last ? LAST_SECONDS : FINAL_DEAL_SECONDS - s.base, FINAL_SECONDS - f.spent)), { steady: true });
+  table.timer(Math.max(0.1, Math.min(f.last ? LAST_SECONDS + LAST_SPARE : FINAL_DEAL_SECONDS - s.base, FINAL_SECONDS - f.spent)), { steady: true });
   return s;
 }
 
@@ -417,7 +441,7 @@ function book(s: State, table: Table): void {
 /** Everybody on the same one? Then on to the next. */
 function tryFinal(s: State, table: Table): State {
   const f = s.final!;
-  const v = judge(s.deal, s.picks, counted(s, table.seats));
+  const v = verdict(s, table.seats);
   if (v.all) {
     book(s, table);
     return found(s, v, null, table);
@@ -437,9 +461,11 @@ function found(s: State, v: Verdict, without: PlayerId | null, table: Table): St
   return nextFinalDeal(s, { blob: v.answer, found: true, caller: f.caller, without: without === null ? null : { id: without, blob: s.picks[without]?.blob ?? null } }, table);
 }
 
-function nextFinalDeal(s: State, done: FinalDone, table: Table): State {
+function nextFinalDeal(s: State, done: FinalDone, table: Table, skipped = false): State {
   s.final!.done.push(done);
-  rest(s, table);
+  // Nobody misses anything in a deal that is skipped, so everybody is waited for in the next one.
+  if (skipped) s.quiet = [];
+  else rest(s, table);
   s.final!.at++;
   return openFinalDeal(s, table);
 }
@@ -447,26 +473,28 @@ function nextFinalDeal(s: State, done: FinalDone, table: Table): State {
 function finalTimeout(s: State, table: Table): State {
   const f = s.final!;
   const { elapsed, total } = table.clock ?? { elapsed: 0, total: 0 };
-  // The host pressed Skip.
-  if (!s.closing && elapsed < total - 0.6) return openTally(s, table);
+  const putAway: FinalDone = { blob: s.deal.shared, found: false, caller: f.caller, without: null };
+  const skipped = !s.closing && elapsed < total - 0.6;
   book(s, table);
-  if (!s.closing && f.spent >= FINAL_SECONDS - 0.5) {
+  if (!skipped && !s.closing && f.spent >= FINAL_SECONDS - 0.5) {
     s.closing = true;
     table.timer(LOCK_SECONDS, { steady: true });
     return s;
   }
-  // Time is up for the last one: were the others right?
+  // Time is up for the last one, or the host doesn't want to wait for them: were the others right?
   const last = lastOne(s, table.seats);
   const late = last && (s.closing || last.id === f.last?.id) ? last.id : null;
-  const v = judge(s.deal, s.picks, counted(s, table.seats).filter((id) => id !== late));
+  const v = verdict(s, table.seats, late);
   if (v.all) return found(s, v, late, table);
+  // Skip goes on to the next six, and not to the end. Nobody can get the minute back.
+  if (skipped) return nextFinalDeal(s, putAway, table, true);
   if (s.closing) return openTally(s, table);
   if (s.base < FINAL_DEAL_SECONDS - 1) {
     // They weren't, so they carry on by themselves.
     if (late !== null) s.quiet.push(late);
     return finalClock(s, table);
   }
-  return nextFinalDeal(s, { blob: s.deal.shared, found: false, caller: f.caller, without: null }, table);
+  return nextFinalDeal(s, putAway, table);
 }
 
 function openTally(s: State, table: Table): State {
@@ -618,11 +646,10 @@ export default defineRules<State, Move, View>({
         s.quiet = s.quiet.filter((id) => id !== x.id);
         continue;
       }
-      // Somebody walked in, or is back: six blobs, and nobody waits for them until they tap one.
-      const fresh = s.scores[x.id] === undefined;
+      // Somebody walked in, or is back. In the middle of a deal they get six, and nobody waits for them until they tap one.
       const without = deals.filter((d) => !d.hands[x.id]);
       for (const d of without) d.hands[x.id] = spareHand(d, table.rng);
-      if ((fresh || without.length) && !s.quiet.includes(x.id)) s.quiet.push(x.id);
+      if (without.length && !s.quiet.includes(x.id)) s.quiet.push(x.id);
       s.scores[x.id] ??= 0;
     }
     if (s.phase === "final") {
@@ -666,8 +693,9 @@ export default defineRules<State, Move, View>({
               caller: f.caller,
               done: f.done,
               won: f.won,
-              // Not simply "nothing has moved on": a phone that dies can leave three people who are all right.
-              clash: s.phase === "final" && everybodyIn(s, table.seats) && !judge(s.deal, s.picks, counted(s, table.seats)).all,
+              // Not simply "nothing has moved on": a phone that dies can leave three people who are all right. And whoever is
+              // the first one back after a pause isn't wrong, only alone.
+              clash: s.phase === "final" && everybodyIn(s, table.seats) && counted(s, table.seats).length > 1 && !verdict(s, table.seats).all,
               last: s.phase === "final" ? f.last : null,
               ...(me && s.phase === "final" ? { hands: f.deals.map((d) => d.hands[me] ?? []), stuck: stuckUntil(s.picks[me]) } : {}),
             },
