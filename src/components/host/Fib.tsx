@@ -242,7 +242,7 @@ function TruthBeat({ beat, round }: { beat: BeatOf<"fibTruth">; round: FibRoundV
         {/* The one who checked. */}
         <div className="flex shrink-0 items-end gap-6">
           {beat.note && (
-            <p className="w-say animate-pop mb-[4.5rem] py-4 text-center" data-tail="right" style={{ ...snug(beat.note, 18, 9.6, 2.4, 1.5), ...after(T.truthStamp + 0.9) }}>
+            <p className="w-say animate-pop mb-[4.5rem] px-2 py-4 text-center" data-tail="right" style={{ ...snug(beat.note, 17, 9.6, 2.4, 1.5), boxSizing: "content-box", ...after(T.truthStamp + 0.9) }}>
               {beat.note}
             </p>
           )}

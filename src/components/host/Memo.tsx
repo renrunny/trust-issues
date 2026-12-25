@@ -173,7 +173,7 @@ function RevealBeat({ round, beat, oddId }: { round: MemoRoundView; beat: BeatOf
   const spot = POINTS.memoSpot * round.mult;
   const cell = cellFor(ids.length, 16);
   // Two long memos need the wall more than the people need the floor.
-  const long = beat.question.length + (answer?.length ?? 0) > 60;
+  const long = (round.question?.length ?? 0) > 40 || beat.question.length + (answer?.length ?? 0) > 60;
   const size = Math.min(long ? 7.6 : 9.6, cell * 0.98);
   // What is left for the two memos once everybody is standing there.
   const room = 31 - 6 - (size * 1.03 + 2.4 + 2.6) - 4.6;
