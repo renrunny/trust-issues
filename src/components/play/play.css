@@ -250,10 +250,7 @@
   padding: 0.75rem 0.5rem;
   font-size: 1.9rem;
 }
-.stake-emoji {
-  font-size: 2.4rem;
-  line-height: 1;
-}
+
 .stake-sub {
   font-family: var(--ff-body), ui-sans-serif, system-ui, sans-serif;
   font-size: 0.95rem;
@@ -265,20 +262,10 @@
   color: var(--color-coral-ink);
 }
 
-/* Lone Wolf number keys: the number, and what it is worth underneath. */
-.btn.numkey {
-  flex-direction: column;
-  gap: 0.15rem;
-  min-height: 5.25rem;
-  padding: 0.4rem 0.25rem;
-  font-size: 2.3rem;
-}
-.numkey-sub {
-  font-family: var(--ff-body), ui-sans-serif, system-ui, sans-serif;
-  font-size: 0.9rem;
-  font-weight: 700;
-  letter-spacing: 0;
-  color: var(--color-mute);
+/* A one-line button that is a little taller and louder than the default. */
+.btn.btn-tall {
+  min-height: 3.75rem;
+  font-size: 1.25rem;
 }
 
 /* Coral with dark type, for small-print destructive actions ("Yes, leave"). */
@@ -288,52 +275,9 @@
   --btn-ledge: #a81c38;
 }
 
-/* A one-line button that is a little taller and louder than the default. */
-.btn.btn-tall {
-  min-height: 3.75rem;
-  font-size: 1.25rem;
-}
-
-/* Number pad for the 1 to 10 scale: two rows of five. */
-.pad {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-.pad .btn.padkey {
-  position: relative;
-  min-height: 3.25rem;
-  padding: 0;
-  font-size: 1.4rem;
-}
-.pad .btn.padkey.is-on {
-  --btn-bg: var(--color-mint);
-  --btn-fg: var(--color-mint-ink);
-  --btn-ledge: #129a6c;
-}
-.pad-tick {
-  position: absolute;
-  top: 0.2rem;
-  right: 0.25rem;
-  font-size: 0.8rem;
-}
-
 /* ------------------------------------------------------------------ */
 /* Status pieces                                                       */
 /* ------------------------------------------------------------------ */
-
-.lock-tick {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 4.5rem;
-  height: 4.5rem;
-  border-radius: 999px;
-  background: var(--color-mint);
-  color: var(--color-mint-ink);
-  font-size: 2.4rem;
-  box-shadow: 0 0.3rem 0 #129a6c;
-}
 
 /* The Rat's private note: unmistakable up close, ordinary from a metre away. */
 .rat-note {
@@ -433,42 +377,3 @@
   transform: translateX(1.2rem);
 }
 
-/* ---- Sort Yourself Out ---- */
-
-.sort-card {
-  position: absolute;
-  max-width: 100%;
-  padding: 1.6rem 1.8rem;
-  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
-  font-size: 2.1rem;
-  font-weight: 800;
-  line-height: 1.1;
-  text-align: center;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-@keyframes sort-next {
-  from { opacity: 0; transform: translateY(1.2rem) scale(0.9); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes sort-gone {
-  to { opacity: 0; transform: translate(var(--away), 7rem) rotate(var(--turn)) scale(0.5); }
-}
-.sort-next { animation: sort-next 0.16s ease-out both; }
-.sort-gone {
-  z-index: 1;
-  pointer-events: none;
-  animation: sort-gone 0.28s cubic-bezier(0.4, 0, 0.9, 0.6) both;
-}
-.sort-gone[data-side="0"] { --away: -8rem; --turn: -20deg; }
-.sort-gone[data-side="1"] { --away: 8rem; --turn: 20deg; }
-.btn.sort-pile {
-  flex-direction: column;
-  gap: 0.6rem;
-  min-height: 11rem;
-  padding: 1rem 0.6rem;
-  font-size: 1.35rem;
-  color: #14103a;
-}
-.btn.sort-pile[data-side="0"] { --btn-bg: var(--color-violet); --btn-ledge: #5b49c4; }
-.btn.sort-pile[data-side="1"] { --btn-bg: var(--color-mint); --btn-ledge: #129a6c; }

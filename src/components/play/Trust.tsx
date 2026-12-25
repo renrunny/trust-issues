@@ -3,15 +3,14 @@
 /** Trust Fall: bet on a brain from the category alone, then answer the question. */
 
 import { POINTS } from "@/game/constants";
-import { fmt } from "@/components/ui";
+import { Avatar, fmt } from "@/components/ui";
+import { People, Person } from "./quick";
 import {
   Choice,
-  ChoiceGrid,
   Chose,
   ErrorNote,
   Locked,
   participantsOf,
-  PlayerChoice,
   playerById,
   progressLine,
   roundKicker,
@@ -39,35 +38,34 @@ export function TrustScreen({ room, view, me }: ScreenProps) {
         </Locked>
       );
     }
-    // "Myself" always comes first, so it is in the same place every round.
+    // Everybody else in the order of the TV, and "Myself" first, so that it is in the same place every round.
     const people = participantsOf(view);
-    const ordered = [...people.filter((p) => p.id === me.id), ...people.filter((p) => p.id !== me.id)];
-    const tight = ordered.length > 4 ? "choice-tight" : undefined;
+    const others = people.filter((p) => p.id !== me.id);
+    const noself = r.twist === "noself";
+    const ordered = noself ? others : [...people.filter((p) => p.id === me.id), ...others];
     return (
       <>
-        <header className="flex flex-col gap-1">
-          <p className="text-gold text-sm font-extrabold tracking-[0.14em] uppercase">{roundKicker("Trust Fall", r.mult)} · Category</p>
-          <p className="font-display text-gold text-3xl font-extrabold text-balance [overflow-wrap:anywhere]">{r.category}</p>
-          <h1 className="font-display mt-1 text-2xl font-extrabold">Whose brain do you trust?</h1>
+        <header>
+          <p className="text-gold text-sm font-extrabold tracking-[0.14em] uppercase">{roundKicker("Trust Fall", r.mult)}</p>
+          <p className="short-hide mt-1 text-lg leading-tight font-bold">The question is about</p>
+          <p className="font-display text-gold leading-[1.02] font-extrabold text-balance" style={{ fontSize: r.category.length > 14 ? "2.1rem" : "2.8rem" }}>
+            {r.category}
+          </p>
         </header>
-        <ChoiceGrid count={ordered.length}>
-          {ordered.map((p) => (
-            <PlayerChoice
-              key={p.id}
-              testId={`trust-${p.id}`}
-              player={p}
-              label={p.id === me.id ? "Myself" : p.name}
-              className={tight}
-              busy={s.busy === p.id}
-              disabled={busy}
-              onClick={() => void s.run(p.id, { type: "trust", target: p.id })}
-            />
-          ))}
-        </ChoiceGrid>
+        <section className="read-step">
+          <div>
+            <h1 className="quick-ask">Whose brain do you trust?</h1>
+            <p className="mt-1 text-base">
+              {noself ? <strong className="text-gold">No Egos this round: you can&apos;t pick yourself.</strong> : <>If they know it, you get <strong className="text-mint">+{fmt(POINTS.trustPaid * r.mult)}</strong>.</>}
+            </p>
+          </div>
+          <People count={ordered.length}>
+            {ordered.map((p) => (
+              <Person key={p.id} testId={`trust-${p.id}`} player={p} label={p.id === me.id ? "Myself" : p.name} crowd={ordered.length} busy={s.busy === p.id} disabled={busy} onClick={() => void s.run(p.id, { type: "trust", target: p.id })} />
+            ))}
+          </People>
+        </section>
         {s.error && <ErrorNote>{s.error.message}</ErrorNote>}
-        <p className="text-mute text-base">
-          <strong className="text-paper">+{fmt(POINTS.trustPaid * r.mult)}</strong> if your pick gets it right. One tap, no take-backs.
-        </p>
       </>
     );
   }
@@ -87,7 +85,7 @@ export function TrustScreen({ room, view, me }: ScreenProps) {
     return (
       <>
         <StepHead kicker={`${roundKicker("Trust Fall", r.mult)} · ${r.category}`} title={r.question ?? "Answer the question on the TV"} />
-        <div className="flex flex-col gap-2.5">
+        <div className="read-options mt-auto">
           {options.map((label, i) => (
             <Choice
               key={i}
@@ -107,13 +105,9 @@ export function TrustScreen({ room, view, me }: ScreenProps) {
           ))}
         </div>
         {s.error && <ErrorNote>{s.error.message}</ErrorNote>}
-        <p className="text-mute text-base">
-          {my.trust !== undefined && (
-            <>
-              You bet on <strong className="text-paper">{betName}</strong>.{" "}
-            </>
-          )}
-          One tap, no take-backs.
+        <p className="flex items-center justify-center gap-2 text-base font-bold">
+          {bet && <Avatar index={bet.avatar} className="text-[1.1rem]" />}
+          {my.trust === undefined ? "One tap, no take-backs." : my.trust === me.id ? "You're counting on yourself." : `You're counting on ${betName}.`}
         </p>
       </>
     );
