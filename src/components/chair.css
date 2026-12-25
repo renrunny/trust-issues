@@ -1,0 +1,133 @@
+/*
+ * The chair (chair.tsx). Sized in em: 1em is its width. The drawing is
+ * 400 units wide, so one unit is 0.0025em.
+ */
+
+.chair {
+  position: relative;
+  display: block;
+  width: 1em;
+  height: 0.93em;
+  line-height: 1;
+}
+.chair-art {
+  position: absolute;
+  bottom: -0.0575em;
+  left: 0;
+  width: 1em;
+  height: 1em;
+  overflow: visible;
+}
+.chair-lift {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.55s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.chair-lift[data-lift="1"] { transform: translateY(-0.055em); }
+.chair-lift[data-lift="-1"] {
+  transform: translateY(0.05em) rotate(-2.5deg);
+  transition: transform 0.35s cubic-bezier(0.6, 0, 0.9, 0.5);
+}
+
+/* The sitter's hips are on the cushion, and their feet don't reach the floor. */
+.chair-sitter {
+  position: absolute;
+  bottom: 0.3em;
+  left: 50%;
+  display: block;
+  font-size: 0.48em;
+  margin-left: -0.62em;
+  transform-origin: 50% 78%;
+}
+.chair-sitter > svg { display: block; width: 1.24em; height: 1.27em; }
+.chair-sitter > svg:not(.chair-wires) { position: relative; }
+.chair .cast-shadow { display: none; }
+.chair-wires {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+/* ---- the dial ---- */
+
+.chair-plates text {
+  fill: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+}
+.chair-zone { transition: opacity 0.2s; }
+.chair-art[data-verdict="lie"] .chair-zone:not([data-zone="lie"]),
+.chair-art[data-verdict="truth"] .chair-zone:not([data-zone="truth"]) { opacity: 0.18; }
+
+.chair-needle {
+  transform-origin: 200px 262px;
+  transform: rotate(24deg);
+  transition: transform 0.4s cubic-bezier(0.2, 2.4, 0.4, 1);
+}
+.chair-needle[data-needle="lie"] { transform: rotate(-59deg); }
+.chair-needle[data-needle="truth"] { transform: rotate(59deg); }
+.chair-needle[data-needle="doubt"] { animation: chair-doubt 4.6s ease-in-out infinite; }
+.chair-needle[data-needle="sweep"] { animation: chair-sweep var(--chair-sweep, 2s) ease-in-out both; }
+
+/* One thought, two bodies: the sitter shifts, and the needle jumps with them. */
+@keyframes chair-doubt {
+  0%, 100% { transform: rotate(-27deg); }
+  6% { transform: rotate(-34deg); }
+  12% { transform: rotate(-24deg); }
+  34% { transform: rotate(-29deg); }
+  40% { transform: rotate(36deg); }
+  44% { transform: rotate(22deg); }
+  49% { transform: rotate(32deg); }
+  62% { transform: rotate(26deg); }
+  67% { transform: rotate(38deg); }
+  72% { transform: rotate(25deg); }
+  90% { transform: rotate(29deg); }
+  96% { transform: rotate(-36deg); }
+}
+.chair-squirm { animation: chair-squirm 4.6s ease-in-out infinite; }
+@keyframes chair-squirm {
+  0%, 34%, 100% { transform: translateX(-0.022em) rotate(-1.6deg); }
+  40%, 60% { transform: translateX(0.03em) rotate(2.4deg); }
+  66% { transform: translateX(0.012em) rotate(0.6deg); }
+  72%, 90% { transform: translateX(0.03em) rotate(2deg); }
+}
+/* Wider and wider, then held: that's the breath. */
+@keyframes chair-sweep {
+  0% { transform: rotate(0deg); }
+  12% { transform: rotate(-44deg); }
+  26% { transform: rotate(50deg); }
+  40% { transform: rotate(-58deg); }
+  54% { transform: rotate(60deg); }
+  67% { transform: rotate(-48deg); }
+  79% { transform: rotate(38deg); }
+  86% { transform: rotate(16deg); }
+  90% { transform: rotate(22deg); }
+  94% { transform: rotate(15deg); }
+  97% { transform: rotate(21deg); }
+  100% { transform: rotate(17deg); }
+}
+
+/* ---- the sign on the front ---- */
+
+.chair-plate {
+  position: absolute;
+  bottom: 0.02em;
+  left: 50%;
+  max-width: 0.62em;
+  transform: translateX(-50%);
+}
+.chair-plate > * {
+  display: block;
+  overflow: hidden;
+  padding: 0.1em 0.5em 0.14em;
+  border: 0.09em solid #22143f;
+  border-radius: 0.3em;
+  background: var(--color-paper);
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

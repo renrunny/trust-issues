@@ -66,7 +66,6 @@
 }
 .set-spin { animation: set-spin 40s linear infinite; }
 .set-spin-back { animation: set-spin 40s linear infinite reverse; }
-.set-rays { animation: set-spin 90s linear infinite; }
 @keyframes set-glow {
   from { opacity: 0.65; }
   to { opacity: 1; }
@@ -106,11 +105,16 @@
   opacity: 0.55;
 }
 @keyframes tv-chase {
-  to { background-position-x: calc(50% + 2.5rem); }
+  to { transform: translateX(2.5rem); }
 }
-.tv-bulbs[data-chase] {
-  background-image: radial-gradient(circle at center, #ffe39a 0 0.16rem, transparent 0.2rem);
-  opacity: 1; animation: tv-chase 0.9s steps(4) infinite;
+/* The row is one bulb longer at both ends and moves as a whole. */
+.tv-bulbs[data-chase] { overflow: hidden; background: none; opacity: 1; }
+.tv-bulbs[data-chase]::before {
+  content: "";
+  position: absolute;
+  inset: 0 -2.5rem;
+  background: radial-gradient(circle at center, #ffe39a 0 0.16rem, transparent 0.2rem) center / 2.5rem 100% repeat-x;
+  animation: tv-chase 0.9s steps(4) infinite;
 }
 
 /* Small label above a headline. */
@@ -193,39 +197,12 @@
   animation: tv-step-back 0.35s ease-out both;
 }
 
-/* Tally bars grow from the left. */
-@keyframes tv-grow {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-.tv-grow {
-  transform-origin: left center;
-  animation: tv-grow 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) both;
-}
-
-/* Countdown ring. */
+/* Countdown ring. It moves with every tick of the clock, five small steps a second: gliding from one to the next would draw the page without a break. */
 .tv-clock circle {
-  transition: stroke-dashoffset 200ms linear, stroke 200ms ease-out;
+  transition: stroke 200ms ease-out;
 }
 
-/* Player chip in the bottom strip. Sized in em so one font-size scales it. */
-.tv-chip {
-  display: flex;
-  align-items: center;
-  gap: 0.4em;
-  min-width: 0;
-  padding: 0.08em 0.3em 0.08em 0.1em;
-  border-radius: 0.9em;
-  line-height: 1.1;
-}
-.tv-chip[data-done="true"] {
-  background: color-mix(in srgb, var(--color-mint) 14%, transparent);
-  box-shadow: inset 0 0 0 0.12rem color-mix(in srgb, var(--color-mint) 55%, transparent);
-}
+/* A tick on somebody's avatar. */
 .tv-tick {
   position: absolute;
   right: -0.3em;
@@ -273,19 +250,6 @@
   font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1.2;
-}
-
-/* Lobby: the room code as four tiles. */
-.tv-code-letter {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 7.1rem;
-  height: 9rem;
-  border-radius: 1.4rem;
-  background: linear-gradient(180deg, #fff8ec, #ffe9c2);
-  color: var(--color-ink);
-  box-shadow: 0 0.6rem 0 #00000055, inset 0 -0.5rem 0 #00000014;
 }
 
 /* Lobby: segmented setting buttons. */
@@ -392,57 +356,6 @@
   font-size: 0.95rem;
 }
 
-/* Score rows and other list rows. */
-.tv-line {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  border: 0.12rem solid var(--color-line);
-  border-radius: 1rem;
-  background: linear-gradient(180deg, #2e2766cc, #231d4fcc);
-}
-.tv-line[data-top="true"] {
-  border-color: var(--color-gold);
-  background: linear-gradient(180deg, #4a3a55, #33284d);
-}
-
-/* Scores: from the old place to the new one, once the points have landed. */
-@keyframes tv-overtake {
-  0% { opacity: 0; transform: translateY(calc(var(--climb) * (100% + var(--row-gap)))); }
-  12%, 62% { opacity: 1; transform: translateY(calc(var(--climb) * (100% + var(--row-gap)))); }
-  100% { opacity: 1; transform: none; }
-}
-.tv-overtake { animation: tv-overtake 2s cubic-bezier(0.5, 0, 0.2, 1) both; }
-
-/* Ruler for the 1 to 10 questions. */
-.tv-ruler {
-  display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 0.4rem;
-}
-.tv-ruler-cell {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 0.14rem solid var(--color-line);
-  border-radius: 0.9rem;
-  background: var(--color-card);
-  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 800;
-  line-height: 1;
-}
-
-/* Podium steps. */
-.tv-step {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  border: 0.14rem solid var(--color-line);
-  border-bottom: 0;
-  border-radius: 1.2rem 1.2rem 0 0;
-  background: linear-gradient(180deg, var(--color-card-2), var(--color-card));
-}
-
 /* Confetti for the winner. */
 .tv-confetti {
   position: absolute;
@@ -478,10 +391,6 @@
   color: var(--color-ink);
   font-weight: 800;
 }
-.pill.tv-bet {
-  gap: 0.5em;
-  padding: 0.2em 0.7em 0.2em 0.3em;
-}
 .pill.tv-banner {
   padding: 0.5rem 1.5rem;
   background: var(--color-coral);
@@ -514,27 +423,6 @@
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: #ffffff40 transparent;
-}
-
-/* ---- One More Door ---- */
-
-/* The marker rattles up and down the bar until the roll lands. */
-@keyframes door-needle {
-  0% { left: 3%; }
-  100% { left: 97%; }
-}
-.door-needle {
-  animation: door-needle 0.34s ease-in-out infinite alternate;
-}
-
-/* Out of the door and away. */
-@keyframes door-dash {
-  0% { opacity: 0; transform: translateX(-9rem) rotate(9deg); }
-  60% { opacity: 1; transform: translateX(1rem) rotate(4deg); }
-  100% { opacity: 1; transform: none; }
-}
-.door-dash {
-  animation: door-dash 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
 /* ---- Polly's captions ---- */
@@ -732,17 +620,6 @@
   animation: tv-costume 0.4s cubic-bezier(0.2, 1.2, 0.4, 1);
 }
 
-.tv-lineup {
-  position: relative;
-  overflow: hidden;
-  border: 0.14rem solid var(--color-line);
-  border-radius: 1.4rem;
-  /* Height marks on the wall, then the floor. */
-  background:
-    linear-gradient(180deg, transparent 86%, #0c0a1dcc 86%),
-    repeating-linear-gradient(180deg, transparent 0 2.3rem, #ffffff17 2.3rem 2.45rem),
-    linear-gradient(180deg, #3b3180, #2b2463);
-}
 .tv-placard {
   display: block;
   margin-top: -0.35rem;
@@ -762,77 +639,3 @@
   animation: tv-walk-on 0.75s cubic-bezier(0.3, 0.8, 0.4, 1) both;
 }
 
-/* ---- Hot Goods ---- */
-
-.hot-parcel {
-  position: absolute;
-  z-index: 2;
-  transform: translateX(-50%);
-  transition: left 0.42s cubic-bezier(0.4, 0.1, 0.4, 1), bottom 0.42s cubic-bezier(0.4, 0.1, 0.4, 1);
-}
-/* Up and over on its way across, and a small bounce when it is caught. */
-@keyframes hot-hop {
-  0% { transform: translateY(0) rotate(0deg); }
-  45% { transform: translateY(-5rem) rotate(150deg); }
-  85% { transform: translateY(0.5rem) rotate(355deg); }
-  100% { transform: translateY(0) rotate(360deg); }
-}
-.hot-hop { animation: hot-hop 0.5s cubic-bezier(0.35, 0, 0.65, 1) both; }
-@keyframes hot-flash {
-  from { opacity: 0.9; }
-  to { opacity: 0; }
-}
-.hot-flash {
-  position: fixed;
-  inset: 0;
-  z-index: 3;
-  background: #fff3d6;
-  pointer-events: none;
-  animation: hot-flash 0.45s ease-out both;
-}
-html[data-motion="reduced"] .hot-flash { display: none; }
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-motion="full"]) .hot-flash { display: none; }
-}
-@keyframes hot-bang {
-  0%, 100% { transform: scale(1) rotate(-2deg); }
-  50% { transform: scale(1.03) rotate(2deg); }
-}
-.hot-bang { animation: hot-bang 1.6s ease-in-out infinite; }
-
-/* ---- Hide and Sneak ---- */
-
-/* Skirting board and floor, so the furniture stands in a room. */
-.hide-room {
-  position: relative;
-  padding: 0 1rem;
-}
-@keyframes hide-scurry {
-  0%, 100% { transform: translateX(-0.5rem) rotate(-2deg); }
-  50% { transform: translateX(0.5rem) rotate(2deg); }
-}
-.hide-scurry { animation: hide-scurry 0.7s ease-in-out infinite; }
-.hide-scurry:nth-child(even) { animation-delay: -0.35s; }
-@keyframes hide-rattle {
-  0%, 62%, 100% { transform: none; }
-  68%, 80%, 92% { transform: translateX(-0.35rem) rotate(-1.2deg); }
-  74%, 86% { transform: translateX(0.35rem) rotate(1.2deg); }
-}
-.hide-rattle { animation: hide-rattle 0.75s linear infinite; transform-origin: 50% 100%; }
-@keyframes hide-out {
-  0% { opacity: 0; transform: translate(-6rem, 2rem) scale(0.3) rotate(-20deg); }
-  60% { opacity: 1; transform: translate(0.6rem, -1.6rem) scale(1.05) rotate(4deg); }
-  100% { opacity: 1; transform: none; }
-}
-.hide-out { animation: hide-out 0.6s cubic-bezier(0.3, 0.9, 0.4, 1) both; }
-
-/* ---- White Lie Elephant ---- */
-
-@keyframes gift-peek {
-  0%, 70%, 100% { transform: none; }
-  78% { transform: translateY(-0.35rem) rotate(-3deg); }
-  86% { transform: translateY(0) rotate(2deg); }
-}
-.gift-peek { animation: gift-peek 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
-li:nth-child(3n) .gift-peek { animation-delay: -0.9s; }
-li:nth-child(3n + 1) .gift-peek { animation-delay: -1.7s; }

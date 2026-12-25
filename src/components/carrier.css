@@ -1,0 +1,19 @@
+/* The unlucky one with the parcel (carrier.tsx). */
+
+@keyframes carrier-shake {
+  0%, 100% { transform: translateX(calc(var(--shake) * -1)); }
+  50% { transform: translateX(var(--shake)); }
+}
+.carrier-shake { animation: carrier-shake 0.16s linear infinite; }
+@keyframes carrier-drop {
+  0% { opacity: 0; transform: translateY(14px) scale(0.4); }
+  25% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-30px); }
+}
+.carrier-drop { animation: carrier-drop 0.95s ease-out infinite both; }
+/* Standing still, he is still sweating. */
+html[data-motion="reduced"] .carrier-drop { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .carrier-drop { animation: none; }
+}

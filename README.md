@@ -29,7 +29,7 @@ To add a game, read [`docs/HUB.md`](docs/HUB.md). It takes one folder and no cha
 
 A game show about lying to people you love. One laptop on the TV, everyone's phone as a private controller, no app.
 
-Three to ten players, from 5 and up or from 15 and up. A full show is 14 rounds in about 22 minutes, a short one 6 in about 10, a long one 28 in about 40, or pick the games yourself. Each show draws from eleven different games, runs itself, has a voice, music and a cast of 32 suspects to play as, and pays into one leaderboard.
+Three to ten players, from 5 and up or from 15 and up. A full show is about 23 minutes, a short one 12, a long one 42, or pick the games yourself. Each show draws from eleven different games, ends in The Lie Detector, runs itself, has a voice, music and a cast of 32 suspects to play as, and pays into one leaderboard.
 
 ## The game in one minute
 
@@ -49,12 +49,17 @@ The TV runs the show. Your phone is your secret controller. Every game is a diff
 | **Hide and Sneak** | Pick one of six hiding places, then tell the room where you are. It can be a lie. Everybody searches where they think people are, and the most suspected places get opened. | Bluffing, double bluffing, and calling it |
 | **White Lie Elephant** | Your phone shows what's in your box, treasure or junk. Write a line to sell it. Then everybody takes somebody else's box. | Sales talk, and hearing what somebody isn't saying |
 
-And two things that can happen on top:
+| **The Lie Detector** | The closing act. Everybody takes the chair, and the TV says something about them: something from tonight, or something they told their own phone in the lobby. They swear it's true or swear it's a lie, and everyone else calls it. | A poker face, and reading everybody else's |
+
+And a few things that can happen on top:
 
 - **The Rat.** Sometimes one player was secretly shown the real answer to a Fib. After the reveal an alarm goes off and the room votes on who it was.
 - **The Prophecy.** Before the show, everyone predicts who will finish last. The "doomed" player wears a badge all night. It never touches the scoring.
+- **Twists.** Once everybody knows a game, a round of it may come with a rule of its own: a jumpier vault, three-word jokes, double points for whoever is last. They can be switched off.
+- **Reactions.** Six buttons on every phone that has nothing better to do. They pop up on the TV.
+- **The time of year.** Around Christmas about half of the questions join in, around New Year a few, and at Halloween only the hat.
 
-Points double in the second act, triple in the third, and the last game of the night is worth four times as much, so it is never over early. A short show has two acts and a last game worth triple, a long one has four and a last game worth quintuple. The full rule book, with every point value, is in the app at `/rules`.
+Points double in the second act and triple in the third, and The Lie Detector is played for more still, with the scores hidden at the end, so it is never over early. The scores then go into an envelope that is opened from last place up. A short show has two acts, a long one four. The full rule book, with every point value, is in the app at `/rules`.
 
 ### Scoring at a glance
 
@@ -74,6 +79,7 @@ Points double in the second act, triple in the third, and the last game of the n
 | Hot Goods | Two parcels. Each pays its holder by the second, and pays more the longer it has been ticking. Holding it at the bang costs everything that parcel paid you, plus 150. |
 | Hide and Sneak | Find people where you searched: 150 each, up to 3. Never found: 250, and 250 more if you had told the truth. Each person your lie sent to the wrong place: 75, up to 4. |
 | White Lie Elephant | Take treasure 300, take junk minus 150. Each person who takes your junk pays you 150, up to 4. If nobody takes your treasure you keep it, for 300. Your own box only pays you if you took one. |
+| The Lie Detector | Each right call pays the caller, each wrong one the person in the chair, if they swore to something. A call is worth 600 in a full show with up to four players, and twice that on the second turn. With five or more everybody gets one turn, worth 900, and the last two count double. |
 
 Fairness rules that are enforced by the server, not by trust:
 
@@ -182,7 +188,7 @@ The host is Polly Graph, a lie detector with trust issues of her own. Her voice,
 
 - Add `ELEVENLABS_API_KEY` in Vercel and redeploy. The key needs Text to Speech, Sound Effects and Music.
 - The first build with a key takes a few minutes longer. Later builds reuse every clip that has not changed, so editing one line records one line.
-- The whole script, every question read aloud and all the music come to roughly 50,000 ElevenLabs credits, once.
+- The whole script, every question read aloud and all the music come to roughly 75,000 ElevenLabs credits, once: about 25 for each of 2,900 clips.
 - Without a key the game still works: Polly's lines appear as captions and the browser makes simple sound effects of its own.
 - To change the voice, her lines or the music, see [`docs/CONTENT.md`](docs/CONTENT.md#the-host-the-music-and-the-sound-effects).
 

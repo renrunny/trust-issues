@@ -5,7 +5,7 @@
  * This file is safe to import from both the server and the browser.
  */
 
-import type { Ages } from "./types";
+import type { Ages, SeasonId } from "./types";
 
 export const MAX_PLAYERS = 10;
 export const MIN_PLAYERS = 3;
@@ -103,6 +103,8 @@ export const DOORS = {
   crowd: [15, 25, 35, 50, 65],
   /** Lowest chance in percent, for someone left in there alone. */
   solo: [5, 8, 12, 18, 25],
+  /** How much likelier the alarm is in a "nervous vault" round. */
+  jumpy: 1.5,
 } as const;
 
 /**
@@ -115,6 +117,12 @@ export const HOT = {
   fuses: [
     [15, 30],
     [11, 32],
+  ],
+  /** The same for a round of short fuses. */
+  short: [
+    [6, 16],
+    [5, 18],
+    [4, 14],
   ],
   base: 3.5,
   climb: 0.25,
@@ -149,6 +157,58 @@ export function hidingPlaces(ages: Ages): readonly HidingPlace[] {
 /** White Lie Elephant: what you can say about your box. */
 export const PITCH_MAX = 60;
 
+/**
+ * The Lie Detector. In small rooms everyone takes two turns in the chair, and
+ * the second one counts double. The scores go dark for the last statements.
+ */
+export const DETECTOR = {
+  /** Two turns each up to this many players. */
+  twiceUpTo: 4,
+  /**
+   * What a call is worth before the multiplier, by multiplier. The longer the
+   * show, the more there is to catch up on, and the more has to be at stake.
+   */
+  stakes: { 2: 50, 3: 80, 4: 150, 5: 200 } as Readonly<Record<number, number>>,
+  /** With one turn each instead of two, every turn matters more. */
+  onceOnly: 1.5,
+  /** The chair takes the full price of a wrong call from this many people. In a bigger room it is shared out. */
+  fullPayFor: 3,
+  darkFor: 2,
+  /** A statement longer than this can't be read across a room in time. */
+  textMax: 170,
+} as const;
+
+/** Wrong Memo with the "clean" twist: accusing nobody at all. */
+export const NOBODY = "nobody";
+
+/** Reactions, in the order of their buttons on the phone. */
+export const CHEERS = ["😂", "👏", "😱", "🙄", "🔥", "❤️"] as const;
+/** Most reactions one phone can send in `perMs`. */
+export const CHEER_LIMIT = { count: 3, perMs: 3000, keep: 12, showMs: 8000 } as const;
+
+/** Most questions about yourself a phone asks before one show. */
+export const SECRETS_MAX = 3;
+
+/**
+ * When the room is only waiting for one more person, the clock is cut to this
+ * many seconds. When it is only waiting for phones that have gone to sleep, to `away`.
+ */
+export const LAST_CALL = {
+  write: 28,
+  tap: 18,
+  away: 8,
+  /** The Lie Detector: an oath is heard for this long, even if everybody had made the call before it. */
+  oath: 5,
+} as const;
+
+/**
+ * Which show a screen can draw. A TV tab that was open before an update still
+ * runs the old code, and would crash on a game it has never heard of, so it is
+ * asked to reload before it may start. Raise it whenever a game, a beat or a
+ * running order is added that older screens can't draw.
+ */
+export const SHOW_EDITION = 2;
+
 /** How many things to sort in one round of Sort Yourself Out. */
 export const SORT_COUNT = 16;
 /** Phones report progress every this many answers, which is what moves the race on the TV. */
@@ -170,6 +230,8 @@ export const TIMERS = {
   scale: 40,
   trust: 15,
   answer: 20,
+  /** Four answers to read is a lot for somebody who only just learned how. */
+  answerKids: 30,
   dilemma: 40,
   memoWrite: 45,
   /** Long enough for some arguing out loud. */
@@ -183,6 +245,8 @@ export const TIMERS = {
   seek: 40,
   pitch: 50,
   take: 40,
+  /** One statement in The Lie Detector, bluffing out loud included. */
+  call: 25,
   /** Title card shown before a round type the room has already seen. */
   introAuto: 7,
   /** Title card for another round of the game that was just played. */
@@ -212,3 +276,17 @@ export const AVATAR_COUNT = 32;
 /** Letters used for room codes. No vowels, so codes never spell words; no look-alikes. */
 export const CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXZ";
 export const CODE_LENGTH = 4;
+
+/** Times of year with questions of their own, as month-day, both ends included. */
+export const SEASONS: Record<SeasonId, { name: string; from: string; to: string }> = {
+  christmas: { name: "Christmas", from: "12-01", to: "12-28" },
+  "new-year": { name: "New Year", from: "12-29", to: "01-02" },
+  halloween: { name: "Halloween", from: "10-15", to: "11-01" },
+};
+
+/** The season it is at this moment, if it is one. */
+export function seasonAt(now: number): SeasonId | null {
+  const day = new Date(now).toISOString().slice(5, 10);
+  const on = (from: string, to: string) => (from <= to ? day >= from && day <= to : day >= from || day <= to);
+  return (Object.keys(SEASONS) as SeasonId[]).find((id) => on(SEASONS[id].from, SEASONS[id].to)) ?? null;
+}

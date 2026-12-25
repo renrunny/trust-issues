@@ -119,3 +119,8 @@ export function tooCloseToTruth(candidate: string, truths: readonly string[]): b
   }
   return false;
 }
+
+/** One period is enough, whoever brought it: a player called "Rob Jr.", or a joke that ends in one of its own. */
+export function onePeriod(text: string): string {
+  return text.replace(/(^|[^.])([.!?…])(”?)\.(?=\s|$)/g, "$1$2$3");
+}

@@ -921,7 +921,7 @@ async function chosen(browser: Browser, base: string, shots?: string): Promise<v
   await sheet.getByTestId("less-sort").click();
   await press("2");
   await press(/i press next/i);
-  check("the count and the total keep up with the taps", (await sheet.getByTestId("count-sort").innerText()) === "4" && /8 rounds/.test(await sheet.getByTestId("show-total").innerText()));
+  check("the count and the total keep up with the taps", (await sheet.getByTestId("count-sort").innerText()) === "4" && /9 rounds/.test(await sheet.getByTestId("show-total").innerText()));
   await shot(tv.page, shots, "chosen-picks");
   await tv.page.keyboard.press("Escape");
   await tv.page.keyboard.press("Enter");
@@ -956,8 +956,9 @@ async function chosen(browser: Browser, base: string, shots?: string): Promise<v
     },
   });
   const count = (kind: string) => order.filter((k) => k === kind).length;
+  const ending = order.pop();
   const pairs = order.filter((_, i) => i % 2 === 0).every((k, i) => order[i * 2 + 1] === k);
-  check("the show plays what was picked, two in a row, and nothing else", order.length === 8 && count("sort") === 4 && count("read") === 4 && pairs, order.join(", "));
+  check("the show plays what was picked, two in a row, and then the closing act", ending === "detector" && order.length === 8 && count("sort") === 4 && count("read") === 4 && pairs, [...order, ending].join(", "));
   check("the TV and the phones say which round of the run it is", says.row && says.second && says.phone, JSON.stringify(says));
   for (const s of [tv, phone]) await s.ctx.close().catch(() => {});
 }

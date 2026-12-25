@@ -19,6 +19,7 @@ import type { ClientView } from "@/game/types";
 import type { Hub } from "@/hub/client/useHub";
 import { Splash } from "@/components/ui";
 import { Audience } from "./Audience";
+import { DetectorScreen } from "./Detector";
 import { DilemmaScreen } from "./Dilemma";
 import { DoorsScreen } from "./Doors";
 import { FaceScreen } from "./Face";
@@ -74,6 +75,8 @@ function PlayerScreen(props: ScreenProps) {
         return <HideScreen {...props} />;
       case "gift":
         return <GiftScreen {...props} />;
+      case "detector":
+        return <DetectorScreen {...props} />;
     }
   }
   return <Watch {...props} />;

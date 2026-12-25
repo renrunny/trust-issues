@@ -1,0 +1,500 @@
+/*
+ * One More Door on the TV. The scene is 76 x 31 rem and stands on the players'
+ * strip; everything below is measured from its bottom left corner.
+ */
+
+.vault {
+  position: relative;
+  flex: 1;
+}
+
+/* ---- The corridor ---- */
+
+.vault-world {
+  position: absolute;
+  inset: 0;
+}
+/* Wall, floor and skirting are the set's own; this only turns the light down. */
+.vault-dim {
+  position: absolute;
+  inset: -40rem -80rem;
+  background: #05030f;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.vault-dim[data-on] {
+  opacity: 0.5;
+}
+
+.vault-street {
+  position: absolute;
+  bottom: 4.6rem;
+  left: 0;
+  height: 11.2rem;
+  width: 0;
+  transition: transform 0.75s cubic-bezier(0.5, 0, 0.2, 1), height 0.75s cubic-bezier(0.5, 0, 0.2, 1);
+}
+.vault-street[data-tall] {
+  height: 17rem;
+}
+.vault-night {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 60rem;
+  height: 100%;
+}
+.vault-street::before {
+  /* However wide the screen, it is still night out there. */
+  content: "";
+  position: absolute;
+  right: 60rem;
+  bottom: 0;
+  width: 60rem;
+  height: 100%;
+  background: linear-gradient(#1b2b63 0 88%, #2c3f7f 88%);
+}
+.vault-jamb {
+  position: absolute;
+  right: -1.1rem;
+  bottom: 0;
+  width: 140rem;
+  height: calc(100% + 1.1rem);
+  border: solid #080516;
+  border-width: 1.1rem 1.1rem 0 0;
+  border-top-right-radius: 2.2rem;
+  box-shadow: inset -0.32rem 0.32rem 0 #ffffff1f;
+}
+.vault-exit {
+  position: absolute;
+  right: 0.6rem;
+  top: -0.5rem;
+  padding: 0.05rem 0.7rem 0.15rem;
+  border: 0.24rem solid var(--color-ink);
+  border-radius: 0.5rem;
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+  font-family: var(--ff-display), sans-serif;
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+/* ---- The door ---- */
+
+.vault-door {
+  position: absolute;
+  bottom: 4.4rem;
+  left: 53.4rem;
+  width: 17rem;
+  height: 18rem;
+  animation: vault-next 0.7s cubic-bezier(0.3, 0.9, 0.35, 1) both;
+}
+@keyframes vault-next {
+  0% { transform: translateX(28rem); }
+  78% { transform: translateX(-0.5rem); }
+  100% { transform: none; }
+}
+.vault-frame {
+  position: absolute;
+  inset: 0;
+  padding: 1.2rem 1.2rem 0;
+  border: solid #080516;
+  border-width: 0.3rem 0.3rem 0;
+  border-radius: 1.2rem 1.2rem 0 0;
+  background: #5b4fae;
+  box-shadow: inset 0 0 0 0.5rem #46398c;
+  perspective: 46rem;
+  perspective-origin: 30% 40%;
+}
+.vault-hoard,
+.vault-leaf {
+  position: absolute;
+  bottom: 0;
+  left: 1.2rem;
+  font-size: 14rem;
+}
+.vault-hoard {
+  height: calc(100% - 1.2rem) !important;
+}
+.vault-leaf {
+  height: calc(100% - 1.2rem);
+  transform-origin: 100% 50%;
+  transform-style: preserve-3d;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.vault-leaf > svg {
+  width: 14rem;
+  height: 100% !important;
+}
+/* It doesn't open: it is persuaded, an inch at a time. */
+@keyframes vault-creak {
+  0% { transform: rotateY(0deg); }
+  14% { transform: rotateY(9deg); }
+  34% { transform: rotateY(8deg); }
+  50% { transform: rotateY(17deg); }
+  70% { transform: rotateY(16deg); }
+  84% { transform: rotateY(25deg); }
+  100% { transform: rotateY(24deg); }
+}
+.vault-leaf[data-pose="ajar"] {
+  transform: rotateY(24deg);
+  animation: vault-creak 1.6s ease-in-out both;
+}
+.vault-leaf[data-pose="open"] {
+  transform: rotateY(112deg);
+}
+.vault-plaque {
+  position: absolute;
+  top: 1.5rem;
+  left: 50%;
+  padding: 0.35rem 0.9rem 0.5rem;
+  border: 0.24rem solid var(--color-ink);
+  border-radius: 0.7rem;
+  background: var(--color-ink-2);
+  color: var(--color-gold);
+  font-family: var(--ff-display), sans-serif;
+  font-size: 3.1rem;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translate3d(-50%, 0, 0.2rem);
+  backface-visibility: hidden;
+}
+.vault-plaque small {
+  color: var(--color-paper);
+  font-size: 1.5rem;
+}
+
+/* ---- The alarm ---- */
+
+.vault-alarm {
+  position: absolute;
+  bottom: 22.1rem;
+  left: 57.7rem;
+  font-size: 8.4rem;
+  transform-origin: 50% 100%;
+}
+.vault-alarm[data-awake] {
+  animation: vault-wake 0.35s cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+@keyframes vault-wake {
+  from { transform: scale(0.8); }
+  to { transform: scale(1.3); }
+}
+@keyframes alarm-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.035, 0.955); }
+}
+.alarm-breathe { animation: alarm-breathe 3s ease-in-out infinite; }
+@keyframes alarm-bubble {
+  0%, 100% { transform: scale(0.35); }
+  55% { transform: scale(1.15); }
+}
+.alarm-bubble { animation: alarm-bubble 3s ease-in-out infinite; }
+@keyframes alarm-look {
+  0%, 30% { transform: translateX(-7px); }
+  45%, 75% { transform: translateX(7px); }
+  90%, 100% { transform: translateX(-7px); }
+}
+.alarm-look { animation: alarm-look 1.5s ease-in-out infinite; }
+@keyframes alarm-scream {
+  0%, 100% { transform: rotate(-3deg) scale(1.02, 0.98); }
+  50% { transform: rotate(3deg) scale(0.98, 1.03); }
+}
+.alarm-scream { animation: alarm-scream 0.12s linear infinite; }
+@keyframes alarm-rays {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+.alarm-rays { animation: alarm-rays 0.7s ease-in-out infinite; }
+
+.vault-red {
+  background: #6a0a22;
+  animation: fade 0.12s both;
+}
+.vault-sweep {
+  position: absolute;
+  bottom: 27rem;
+  left: 62rem;
+  width: 0;
+  height: 0;
+}
+/* Two blades of light going round, as long as any screen. */
+.vault-sweep::before {
+  content: "";
+  position: absolute;
+  inset: -90rem;
+  background: conic-gradient(#ff3d5c8c 0 28deg, transparent 28deg 180deg, #ff3d5c8c 180deg 208deg, transparent 208deg);
+  animation: vault-sweep 2.4s linear infinite;
+}
+@keyframes vault-sweep {
+  to { transform: rotate(-360deg); }
+}
+.vault-beam {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 80rem;
+  height: 31rem;
+  overflow: visible;
+  animation: fade 0.15s 0.1s both;
+}
+.vault-flash {
+  position: absolute;
+  inset: 0;
+  background: #ff3d5c;
+  animation: vault-flash 0.8s ease-in-out 3 both;
+}
+@keyframes vault-flash {
+  0%, 100% { opacity: 0; }
+  35% { opacity: 0.22; }
+}
+
+/* Every lamp in the house for a moment, and then only what falls out of the door. */
+.vault-gold {
+  background: #ffcc3d;
+  animation: vault-gold 0.8s ease-out both;
+}
+@keyframes vault-gold {
+  from { opacity: 0.85; }
+  to { opacity: 0; }
+}
+.vault-glow {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 80rem;
+  height: 31rem;
+  overflow: visible;
+}
+.vault-amber {
+  background: #4d3410;
+}
+.vault-jackpot {
+  background: #95500a;
+}
+.vault-sweep[data-gold]::before {
+  background: repeating-conic-gradient(#c47d14 0 11deg, transparent 11deg 24deg);
+  animation: vault-sweep 40s linear infinite;
+}
+@keyframes vault-rain {
+  0% { transform: translateY(-46rem) rotate(0deg); }
+  100% { transform: translateY(8rem) rotate(540deg); }
+}
+.vault-rain {
+  position: absolute;
+  bottom: 0;
+  transform: translateY(-60rem);
+  animation: vault-rain 1.7s linear 2 both;
+}
+/* A crack of light, wider with every inch. */
+@keyframes vault-leak {
+  0% { opacity: 0; }
+  14%, 34% { opacity: 0.08; }
+  50%, 70% { opacity: 0.17; }
+  84%, 100% { opacity: 0.28; }
+}
+.vault-leak {
+  position: absolute;
+  bottom: 0;
+  left: 0.8rem;
+  width: 54rem;
+  height: 31rem;
+  overflow: visible;
+  opacity: 0.28;
+  animation: vault-leak 1.6s ease-in-out both;
+}
+.vault-pool {
+  position: absolute;
+  bottom: 0;
+  width: 22rem;
+  height: 34rem;
+  overflow: visible;
+}
+
+/* ---- The crew ---- */
+
+.vault-ledge {
+  position: absolute;
+  bottom: 2.2rem;
+  border: 0.28rem solid #080516;
+  border-bottom: 0;
+  border-radius: 0.8rem 0.8rem 0 0;
+  background: #33286e;
+  box-shadow: inset 0 0.7rem 0 #5b4fae;
+}
+
+.vault-cast {
+  position: absolute;
+  bottom: 2.5rem;
+  left: 0;
+}
+.vault-thief {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  transition: transform 0.6s cubic-bezier(0.45, 0, 0.25, 1);
+}
+.vault-body {
+  position: absolute;
+  bottom: -0.95rem;
+  left: -7.69rem;
+  transform-origin: 50% 94%;
+  transition: transform 0.6s cubic-bezier(0.45, 0, 0.25, 1);
+}
+@keyframes vault-run {
+  0%, 100% { transform: rotate(-7deg); }
+  25% { transform: translateY(-1.8rem) rotate(-12deg); }
+  50% { transform: rotate(-4deg); }
+  75% { transform: translateY(-1.8rem) rotate(-1deg); }
+}
+.vault-run { animation: vault-run 0.42s linear 2; }
+.vault-sack {
+  position: absolute;
+  bottom: -0.55rem;
+  z-index: 1;
+}
+.vault-print {
+  position: absolute;
+  inset: 34% 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #22143f;
+  font-family: var(--ff-display), sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+@keyframes vault-fill {
+  0%, 35% { transform: scale(0.8); }
+  55% { transform: scale(1.22, 1.12); }
+  75% { transform: scale(0.95, 1.05); }
+  100% { transform: none; }
+}
+.vault-fill { transform-origin: 50% 100%; animation: vault-fill 1s ease-out both; }
+@keyframes vault-spill {
+  0% { transform: translateY(-2.5rem) scale(1.2, 1.5) rotate(-12deg); }
+  60% { transform: scale(1.12, 0.8); }
+  100% { transform: none; }
+}
+.vault-spill { transform-origin: 50% 100%; animation: vault-spill 0.45s ease-in both; }
+.vault-name {
+  position: absolute;
+  top: 0.55rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  font-weight: 800;
+  line-height: 1.15;
+  transform: translateX(-50%);
+}
+.vault-tick {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.7rem;
+  height: 2.7rem;
+  border: 0.24rem solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+  font-size: 1.7rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+/* ---- Words ---- */
+
+.vault-words {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  max-width: 50rem;
+}
+.tv-shout[data-won] {
+  font-size: 7.6rem;
+  background: var(--color-ink-2);
+  color: var(--color-gold);
+}
+/* Has to be read on red, on gold, and with coins coming down. */
+.vault-line {
+  -webkit-text-stroke: 0.55rem var(--color-ink);
+  paint-order: stroke fill;
+}
+.vault-plan {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.55rem;
+}
+.vault-plan > li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 5rem;
+  height: 2.9rem;
+  padding: 0 0.6rem;
+  border-style: solid;
+  border-color: #ffffff40;
+  border-radius: 0.7rem 0.7rem 0 0;
+  color: var(--color-mute);
+  font-family: var(--ff-display), sans-serif;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.vault-plan > li[data-state="now"] {
+  height: 3.6rem;
+  border-color: var(--color-gold);
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  font-size: 2rem;
+}
+.vault-plan > li[data-state="done"] {
+  border-color: color-mix(in srgb, var(--color-mint) 60%, transparent);
+  color: var(--color-mint);
+}
+.vault-risk {
+  position: absolute;
+  top: 0.2rem;
+  /* Clear of the door frame. */
+  right: 25rem;
+  text-align: right;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.vault-risk > p:first-child {
+  color: var(--color-gold);
+  font-size: 5.4rem;
+}
+.vault-risk > p[data-hot] {
+  color: var(--color-coral);
+}
+
+/* ---- Loot ---- */
+
+.vault-coin {
+  position: absolute;
+  bottom: 9rem;
+  left: 61rem;
+  z-index: 12;
+  animation: vault-coin-x 0.8s linear both;
+}
+.vault-coin-fall { display: block; animation: vault-coin-y 0.8s both; }
+@keyframes vault-coin-x {
+  to { transform: translateX(var(--dx)); }
+}
+@keyframes vault-coin-y {
+  0% { transform: translateY(0) scale(0.4); opacity: 0; animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1); }
+  10% { opacity: 1; }
+  45% { transform: translateY(var(--up)) scale(1); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4); }
+  95% { opacity: 1; }
+  100% { transform: translateY(var(--dy)) scale(0.8); opacity: 0; }
+}

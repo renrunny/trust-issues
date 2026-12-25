@@ -4,7 +4,7 @@
  * inspected in milliseconds.
  */
 
-import { hotTargets, joinRoom, newGame, reduce, type Ctx } from "@/game/engine";
+import { hotTargets, joinRoom, newGame, reduce, stillWaiting, type Ctx } from "@/game/engine";
 import { seededRng, type Rng } from "@/game/rng";
 import type {
   Action,
@@ -58,6 +58,9 @@ export function testLibrary(): Library {
   const kids = JSON.parse(JSON.stringify(testContent()).replaceAll('"id":"', '"id":"kids-')) as ContentLibrary;
   return { teens: testContent(), kids };
 }
+
+/** A show made of nothing but what is in the hat, every round by the ordinary rules. */
+export const PLAIN = { ending: "last", twists: false } as const satisfies Partial<Settings>;
 
 export const HOST: Actor = { kind: "host" };
 export const as = (id: PlayerId): Actor => ({ kind: "player", id });
@@ -158,7 +161,7 @@ export class Sim {
 
   /** Starts a show made of one kind of game and opens its first input step. */
   openOnly(kind: RoundKind): void {
-    this.host({ type: "settings", patch: { styles: [kind], prophecy: false } });
+    this.host({ type: "settings", patch: { styles: [kind], prophecy: false, twists: false } });
     this.toFirstIntro();
     this.next();
   }
@@ -202,7 +205,8 @@ export class Sim {
         const base = cur.sub === "scale" ? 5 : 0;
         this.do(as(id), { type: "read", seq, own: (o.own as number) ?? base, guess: (o.guess as number) ?? base });
       } else if (cur.kind === "trust" && cur.step === "trust") {
-        this.do(as(id), { type: "trust", seq, target: (o.target as string) ?? id });
+        const self = cur.twist === "noself" ? participants.find((p) => p !== id)! : id;
+        this.do(as(id), { type: "trust", seq, target: (o.target as string) ?? self });
       } else if (cur.kind === "trust" && cur.step === "answer") {
         this.do(as(id), { type: "answer", seq, choice: (o.choice as number) ?? cur.q.answer });
       } else if (cur.kind === "dilemma") {
@@ -232,8 +236,14 @@ export class Sim {
         this.do(as(id), { type: "pitch", seq, text: (o.text as string) ?? `Pitch from ${id}` });
       } else if (cur.kind === "gift" && cur.step === "take") {
         this.do(as(id), { type: "take", seq, target: (o.target as string) ?? participants[(i + 1) % participants.length] });
+      } else if (cur.kind === "detector") {
+        const st = cur.statements[cur.no];
+        const truth = (o.truth as boolean) ?? true;
+        this.do(as(id), { type: st.who === id ? "swear" : "call", seq, truth });
       }
     });
+    // Everybody is in, but the room still gets a moment to hear the oath.
+    if (this.state.seq === startSeq && r.kind === "detector" && !stillWaiting(this.state).length) this.timeout();
   }
 
   /** Lets a parcel burn: a throw every couple of seconds until it goes off. */
@@ -255,9 +265,10 @@ export class Sim {
   playRound(): void {
     if (this.state.stage === "intro") this.next();
     while (this.state.stage === "play") {
-      const r = this.state.round!;
-      if (r.step === "reveal") this.next();
+      const { seq, round: r } = this.state;
+      if (r!.step === "reveal") this.next();
       else this.answerAll();
+      if (this.state.stage === "play" && this.state.seq === seq) throw new Error(`stuck in ${r!.kind} ${r!.step}`);
     }
   }
 
