@@ -11,7 +11,7 @@ import { wordLimit } from "@/game/twists";
 import type { Beat, FaceView, PlayerId, RoundView } from "@/game/types";
 import { fmt } from "@/components/ui";
 import { after, Mini, Names, PhoneCue, plural, Stamp, TimedHead, useLater, useTv, vars } from "./bits";
-import { BEAT_TIMING } from "./hooks";
+import { BEAT_TIMING } from "../timing";
 import { Scores } from "./Scores";
 import { askHeight, BagArt, Blame, cellFor, Crowd, Desks, fill, fillEach, Papers, Person, snug, Spot, useTurns } from "./words";
 

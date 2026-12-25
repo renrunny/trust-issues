@@ -17,7 +17,8 @@ import type { ClientView } from "@/game/types";
 import { Polly } from "@/components/cast/Polly";
 import { cx } from "@/components/ui";
 import { useClock, useTv } from "./bits";
-import { BEAT_TIMING, finishedIds } from "./hooks";
+import { finishedIds } from "./hooks";
+import { BEAT_TIMING } from "../timing";
 
 interface Speech {
   line: HostLine;

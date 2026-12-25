@@ -100,7 +100,7 @@ function introLine(view: ClientView, intro: IntroView): string {
   return pick(view, intro.first ? `intro.${intro.kind}.first` : `intro.${intro.kind}`);
 }
 
-/** When the staged part of each reveal lands. The scenes use the same numbers (see BEAT_TIMING in hooks.ts). */
+/** When the staged part of each reveal lands. The scenes use the same numbers (see BEAT_TIMING in src/components/timing.ts). */
 export interface Landings {
   lieStamp: number;
   truthStamp: number;

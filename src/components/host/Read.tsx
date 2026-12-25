@@ -14,7 +14,7 @@ import { memberOf, type Mood } from "@/components/cast/Character";
 import { PointArt } from "@/components/quick-art";
 import { Avatar, cx, fmt } from "@/components/ui";
 import { after, Mini, Name, PhoneCue, sizeFor, TimedHead, useLater, useTv, vars } from "./bits";
-import { BEAT_TIMING } from "./hooks";
+import { BEAT_TIMING } from "../timing";
 import { Huddle, Lineup, lineupCell, lineupSize, Listed, numberWord, packCrowd, Plate, STAGE } from "./quick";
 import { Scores } from "./Scores";
 

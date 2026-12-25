@@ -13,7 +13,7 @@ import { Character, type Mood } from "@/components/cast/Character";
 import { chairTakes, HotSeat, type Needle } from "@/components/chair";
 import { cx, fmt } from "@/components/ui";
 import { after, Clock, PhoneCue, sizeFor, Stamp, useCountUp, useLater, useTv, vars } from "./bits";
-import { BEAT_TIMING } from "./hooks";
+import { BEAT_TIMING } from "../timing";
 import { Scores } from "./Scores";
 import "./detector.css";
 

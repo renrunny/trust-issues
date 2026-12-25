@@ -18,7 +18,7 @@ import { Carrier, reachOf } from "@/components/carrier";
 import { BangArt, ParcelArt } from "@/components/props";
 import { Avatar, cx, fmt } from "@/components/ui";
 import { after, Name, PhoneCue, sizeFor, useLater, useTv, vars } from "./bits";
-import { BEAT_TIMING } from "./hooks";
+import { BEAT_TIMING } from "../timing";
 import { Behind, InFront, plates } from "./layers";
 import { Scores } from "./Scores";
 import "./hot.css";

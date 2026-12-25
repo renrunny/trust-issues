@@ -19,7 +19,7 @@ import { Character, type Mood } from "@/components/cast/Character";
 import { AlarmArt, BagArt, CoinArt, sleepFor, VaultHoard, VaultLeaf, type AlarmSleep } from "@/components/props";
 import { cx, fmt } from "@/components/ui";
 import { Clock, Name, Names, PhoneCue, sizeFor, Stamp, useCountUp, useTv, vars } from "./bits";
-import { BEAT_TIMING } from "./hooks";
+import { BEAT_TIMING } from "../timing";
 import { Scores } from "./Scores";
 import { Behind, InFront, plates, spread, useCues, type Plate, type Spot } from "./layers";
 import "./doors.css";

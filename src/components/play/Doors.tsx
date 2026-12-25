@@ -12,7 +12,7 @@ import { doorLoot, doorStart } from "@/game/twists";
 import type { Beat, ClientView, PublicPlayer } from "@/game/types";
 import { AlarmArt, BagArt, sleepFor, VaultLeaf, WayOutArt } from "@/components/props";
 import { Avatar, cx, fmt } from "@/components/ui";
-import { BEAT_TIMING } from "../host/hooks";
+import { BEAT_TIMING } from "../timing";
 import { Flood, Onlooker, useJolt } from "./nerve";
 import { ErrorNote, Locked, playerById, progressLine, roundKicker, Spinner, StepHead, useSender, type ScreenProps } from "./parts";
 import { useShown } from "./useShown";

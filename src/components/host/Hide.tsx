@@ -16,7 +16,7 @@ import { Character, type Mood } from "@/components/cast/Character";
 import { SpotArt, TorchArt } from "@/components/props";
 import { Avatar, cx, fmt } from "@/components/ui";
 import { after, Clock, Names, PhoneCue, plural, Stamp, useTv } from "./bits";
-import { BEAT_TIMING } from "./hooks";
+import { BEAT_TIMING } from "../timing";
 import { Behind, plates, spread, useCues, type Spot } from "./layers";
 import { Scores } from "./Scores";
 import "./hide.css";

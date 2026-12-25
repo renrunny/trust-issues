@@ -12,7 +12,7 @@ import { Character, type Mood } from "@/components/cast/Character";
 import { catching, falling } from "@/components/quick-art";
 import { cx, fmt } from "@/components/ui";
 import { after, Letter, Mini, PhoneCue, sizeFor, TimedHead, useLater, useTv, vars } from "./bits";
-import { BEAT_TIMING } from "./hooks";
+import { BEAT_TIMING, fallPace } from "../timing";
 import { Lineup, numberWord, packRows } from "./quick";
 import { Scores } from "./Scores";
 
@@ -23,8 +23,6 @@ type BeatOf<T extends Beat["t"]> = Extract<Beat, { t: T }>;
 export const TRUST_TIMING = {
   /** Everybody lets go. */
   fall: BEAT_TIMING.trustFall,
-  /** From one pair of arms to the next. */
-  pace: 0.5,
 } as const;
 
 /** One pair of arms, and whoever is falling into it. Nobody falls into the arms of somebody who only trusts themselves. */
@@ -186,7 +184,7 @@ function Web({ round, height, most, beat }: { round: TrustRoundView; height: num
       {rows.map((row, r) => (
         <ul key={r} className="trust-row" style={{ fontSize: `${size}rem` }} aria-label="Who is counting on whom">
           {row.map((g) => (
-            <Fall key={g.id} g={g} round={round} beat={beat} at={TRUST_TIMING.fall + groups.indexOf(g) * pace(groups.length)} split={split} type={type} />
+            <Fall key={g.id} g={g} round={round} beat={beat} at={TRUST_TIMING.fall + groups.indexOf(g) * fallPace(groups.length)} split={split} type={type} />
           ))}
         </ul>
       ))}
@@ -194,9 +192,6 @@ function Web({ round, height, most, beat }: { round: TrustRoundView; height: num
   );
 }
 
-function pace(groups: number): number {
-  return Math.min(TRUST_TIMING.pace, 2 / groups);
-}
 
 /* ------------------------------------------------------------------ */
 /* Steps                                                               */
@@ -317,7 +312,7 @@ function Headline({ round, beat }: { round: TrustRoundView; beat: BeatOf<"trustA
 function AnswerBeat({ round, beat }: { round: TrustRoundView; beat: BeatOf<"trustAnswer"> }) {
   const groups = groupsOf(round).length;
   const falling = useLater(TRUST_TIMING.fall - 0.15);
-  const over = useLater(TRUST_TIMING.fall + (groups - 1) * pace(groups) + 0.9);
+  const over = useLater(TRUST_TIMING.fall + (groups - 1) * fallPace(groups) + 0.9);
   const answer = round.options?.[beat.correct] ?? "";
   return (
     <div className="flex flex-1 flex-col">

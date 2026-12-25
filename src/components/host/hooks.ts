@@ -10,6 +10,7 @@ import { isInputStep } from "@/game/pacing";
 import { patchSettings } from "@/game/settings";
 import type { Beat, ClientView, Settings } from "@/game/types";
 import { Outbox } from "./outbox";
+import { BEAT_TIMING } from "../timing";
 
 /* ------------------------------------------------------------------ */
 /* Page                                                                */
@@ -205,57 +206,6 @@ export function finishedIds(view: ClientView): string[] {
 /* ------------------------------------------------------------------ */
 /* Sound                                                               */
 /* ------------------------------------------------------------------ */
-
-/**
- * When each staged reveal lands, in seconds after the beat appears. The
- * scenes use the same numbers for their animation delays, so picture and
- * sound stay together.
- */
-export const BEAT_TIMING = {
-  liePickers: 0.7,
-  lieStamp: 1.5,
-  lieAuthor: 2.1,
-  truthStamp: 0.9,
-  trustAnswer: 0.9,
-  /** Everybody lets go: from here on you see who gets caught. */
-  trustFall: 2.5,
-  /** What the room said, and who has to answer for it. */
-  readVerdict: 2.3,
-  /** Who saw it coming. */
-  readPoints: 1.9,
-  /** Every card turns over at once. */
-  dilemmaFlip: 1.5,
-  /** What they led to. */
-  dilemmaFallout: 1.3,
-  /** The wrong ones are knocked out, and then somebody has won. */
-  sortMark: 1.7,
-  sortVerdict: 2.5,
-  doomStamp: 1.0,
-  ratName: 1.2,
-  ratStamp: 2.0,
-  memoName: 1.5,
-  memoStamp: 2.4,
-  faceName: 1.4,
-  faceStamp: 2.3,
-  doorRoll: 0.8,
-  doorResult: 2.5,
-  drumRoll: 1.05,
-  verdicts: 2.6,
-  boomStamp: 0.35,
-  boomBill: 1.1,
-  hideOpen: 1.5,
-  giftFirst: 1.1,
-  /** Boxes open one after another. */
-  giftEach: 0.9,
-  /** The needle settles, and the statement turns out to be one thing or the other. */
-  verdict: 2.2,
-  /** Everybody who made a call comes and stands by it. */
-  verdictSides: 2.9,
-  /** The points go where they belong. */
-  verdictPay: 3.7,
-  /** If it was a lie: what was really the case. */
-  verdictTruth: 4.7,
-} as const;
 
 interface Snapshot {
   seq: number;

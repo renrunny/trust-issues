@@ -6,7 +6,8 @@ import { isInputStep } from "@/game/pacing";
 import type { Beat, ClientView, PlayerId } from "@/game/types";
 import type { Mood } from "@/components/cast/Character";
 import { Avatar, fmt } from "@/components/ui";
-import { HOLD, rankIn, scoresBefore } from "./aside";
+import { rankIn, scoresBefore } from "./aside";
+import { HOLD } from "../timing";
 import { EyesUp, ordinal, playerById, seatedPlayers, type ScreenProps } from "./parts";
 import { useShown } from "./useShown";
 

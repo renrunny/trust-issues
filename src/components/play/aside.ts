@@ -15,7 +15,7 @@ import { scoreDilemma, scoreMemo, scoreTrust } from "@/game/scoring";
 import type { Beat, ClientView, Delta, PlayerId, PublicPlayer, RoundView } from "@/game/types";
 import type { Mood } from "@/components/cast/Character";
 import { fmt, listNames, signed } from "@/components/ui";
-import { BEAT_TIMING as T } from "../host/hooks";
+import { BEAT_TIMING as T, fallenAt, HOLD, placeAt } from "../timing";
 
 export interface Sticker {
   text: string;
@@ -35,45 +35,6 @@ export interface Aside {
   /** They won, and the TV has said so. */
   crowned?: boolean;
 }
-
-/**
- * Seconds into the beat for the reveals that BEAT_TIMING has no name for.
- * Each one is a little after the moment the scene on the TV gives it away. On
- * the late side on purpose: a phone that is behind is fine, one that is ahead
- * is a spoiler.
- */
-export const HOLD = {
-  /** What everybody made in the round is up. */
-  gains: 0.6,
-  /** The totals have counted up, and everybody stands where they belong. */
-  scores: 2.4,
-  tally: 2.4,
-  guesses: 2,
-  scale: 1.9,
-  /** Everybody has let go, and was caught or wasn't. */
-  fall: 3,
-  choices: 1.7,
-  outcome: 1.5,
-  votes: 2.2,
-  sorted: 2.6,
-  left: 0.7,
-  leftEach: 0.35,
-  hideSafe: 1.2,
-  hideSafeEach: 0.35,
-  giftBest: 2.9,
-  /** A statement in The Lie Detector has been paid out. */
-  paid: 3.9,
-  quote: 4.4,
-  bondFirst: 1.4,
-  bondEach: 2.2,
-  prophecy: 2,
-  /** Last place is up, and then the ones above it, closer together the more of them there are. */
-  place: 1.4,
-  placeEach: 0.7,
-  placesFor: 3,
-  /** The champion's points have counted up. */
-  champion: 2.7,
-} as const;
 
 type BeatOf<K extends Beat["t"]> = Extract<Beat, { t: K }>;
 type RoundOf<K extends RoundView["kind"]> = Extract<RoundView, { kind: K }>;
@@ -459,8 +420,9 @@ function trustAnswer(view: ClientView, me: PublicPlayer, r: RoundOf<"trust">, be
     { at: 0, title: "And the answer is…", mood: "think" },
     { at: T.trustAnswer + 0.4, title: "And now the bets.", mood: "think" },
   ];
-  const at = HOLD.fall;
   const trusts = r.trusts ?? {};
+  // They fall one group after another, and nobody's phone says which one is next.
+  const at = fallenAt(new Set(r.participants.map((p) => trusts[p] ?? p)).size);
   const answers = Object.fromEntries(Object.entries(beat.answers).filter((e): e is [string, number] => e[1] !== null));
   const bet = trusts[me.id] ?? me.id;
   const alone = bet === me.id;
@@ -518,7 +480,7 @@ function dilemmaChoices(view: ClientView, me: PublicPlayer, r: RoundOf<"dilemma"
 
 function dilemmaOutcome(view: ClientView, me: PublicPlayer, r: RoundOf<"dilemma">): Aside[] {
   const { names, name, others, withYou } = speaker(view, me);
-  const at = HOLD.outcome;
+  const at = r.sub === "unique" ? HOLD.outcomeLone : HOLD.outcome;
   const wait: Aside = { at: 0, title: "So who gets what?", mood: "think" };
   const raw = earlier(r, "dilemmaChoices")?.choices ?? {};
   const choices = Object.fromEntries(Object.entries(raw).filter((e): e is [string, string] => e[1] !== null));
@@ -928,7 +890,7 @@ export function rowShownAt(beat: Beat, id: PlayerId): number {
   if (beat.t === "places") {
     const n = beat.rows.length;
     const i = beat.rows.findIndex((r) => r.id === id);
-    return HOLD.place + (n - 1 - Math.max(0, i)) * Math.min(HOLD.placeEach, HOLD.placesFor / n);
+    return placeAt(Math.max(0, i), n) + 0.25;
   }
   return T.drumRoll + 0.25;
 }

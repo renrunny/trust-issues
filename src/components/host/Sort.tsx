@@ -12,7 +12,7 @@ import type { Beat, PlayerId, RoundView, SortView } from "@/game/types";
 import { Character, type Mood } from "@/components/cast/Character";
 import { cx, fmt } from "@/components/ui";
 import { after, PhoneCue, sizeFor, TimedHead, useLater, useTv, vars } from "./bits";
-import { BEAT_TIMING } from "./hooks";
+import { BEAT_TIMING } from "../timing";
 import { Listed, numberWord, Plate, STAGE } from "./quick";
 import { Scores } from "./Scores";
 

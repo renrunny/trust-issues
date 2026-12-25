@@ -11,7 +11,7 @@ import { Character, memberOf } from "@/components/cast/Character";
 import { BoxArt } from "@/components/props";
 import { cx, fmt } from "@/components/ui";
 import { after, Mini, Name, PhoneCue, Stamp, TimedHead, useLater, useTv } from "./bits";
-import { BEAT_TIMING } from "./hooks";
+import { BEAT_TIMING } from "../timing";
 import { Scores } from "./Scores";
 import { cellFor, Crowd, fill, Person, snug, Statements, useTurns } from "./words";
 

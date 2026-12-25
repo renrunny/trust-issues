@@ -14,7 +14,7 @@ import { BangArt } from "@/components/props";
 import { BellArt, CoinArt, HouseArt, LootArt, masked, PotArt, ShareArt, SnatchArt, wolfish } from "@/components/quick-art";
 import { Avatar, cx, signed } from "@/components/ui";
 import { after, PhoneCue, sizeFor, TimedHead, useLater, useTv, vars } from "./bits";
-import { BEAT_TIMING } from "./hooks";
+import { BEAT_TIMING } from "../timing";
 import { Huddle, Lineup, numberWord, packCrowd, packRows, Plate, plateType, STAGE, type Dress, type Part } from "./quick";
 import { Scores } from "./Scores";
 
