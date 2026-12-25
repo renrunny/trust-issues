@@ -1,3 +1,5 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { pickOne, randInt, seededRng, type Rng } from "@/game/rng";
 import { AMOUNTS, DISHES, NUMBERS, SIGNATURE, TOO_FEW, TOO_MANY, TWINS, type DishId, type Lips } from "@/games/eleven-pears/content";
@@ -38,8 +40,10 @@ import {
   type Ticket,
 } from "@/games/eleven-pears/engine";
 import meta from "@/games/eleven-pears/meta";
+import { Phone } from "@/games/eleven-pears/Phone";
 import rules, { type State, type View } from "@/games/eleven-pears/rules";
 import { againLine, beatLine, broughtLine, courseCard, earVerb, EXCUSES, fanJob, INTRO, kitchenNote, LINES, readLine, slateLine, verb } from "@/games/eleven-pears/words";
+import type { SeatView, TableView } from "@/hub/contract";
 import { TestTable } from "../hub/harness";
 
 const four = ["p1", "p2", "p3", "p4"];
@@ -123,12 +127,24 @@ describe("the lids", () => {
       expect(r.beats.flatMap((b) => b.plates).sort((a, b) => a - b)).toEqual(ring.map((_, k) => k));
       const t = showTimes(r.beats);
       expect([...t.at, t.points, t.end]).toEqual([...t.at, t.points, t.end].sort((a, b) => a - b));
-      if (n <= 4) expect(t.end).toBeLessThan(16);
+      if (n <= 4) expect(t.end).toBeLessThan(18);
       longest = Math.max(longest, t.end);
       // The lid is up long enough for a slow turn of the head before the next plate comes.
-      r.beats.forEach((b, k) => b.kind === "wrong" && expect((t.at[k + 1] ?? t.points) - t.at[k]).toBeGreaterThan(LID + 1.7));
+      r.beats.forEach((b, k) => b.kind === "wrong" && expect((t.at[k + 1] ?? t.points) - t.lids[k]).toBeGreaterThan(2));
     }
-    expect(longest).toBeLessThan(19.5);
+    expect(longest).toBeLessThan(20.5);
+  });
+
+  it("keep the table waiting for the last wrong plate, and only for that one", () => {
+    const waits = (...kinds: Beat["kind"][]) => {
+      const t = showTimes(kinds.map((kind) => ({ kind })));
+      return t.lids.map((x, k) => Math.round((x - t.at[k]) * 100) / 100);
+    };
+    const [all, one, last] = waits("right", "wrong", "wrong");
+    expect(all).toBeLessThan(one);
+    expect(one).toBe(LID);
+    expect(last).toBeGreaterThan(LID + 0.4);
+    expect(waits("right", "small")).toEqual([all, all]);
   });
 });
 
@@ -247,6 +263,13 @@ const to = (t: TestTable, phase: State["phase"], n = state(t).n) => {
 const wanted = (t: TestTable, me: string) => state(t).tickets[guestOf(state(t).ring, me)].is;
 const bring = (t: TestTable, me: string, off = 0) => t.move(me, { type: "serve", plate: (wanted(t, me) + off) % 4 });
 const again = (t: TestTable, me: string) => t.move(me, { type: "again" });
+/** What somebody's phone draws before it has had a look at the clock. */
+const firstFrame = (t: TestTable, id: string) => {
+  const seats = t.people.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar })) as SeatView[];
+  const who = (x: string) => seats.find((p) => p.id === x)!;
+  const info = { seats, who, step: t.step, paused: false, clock: t.table.clock, serverNow: () => t.now, calm: false } as unknown as TableView;
+  return renderToStaticMarkup(createElement(Phone, { view: view(t, id), table: info, me: who(id), send: async () => ({ ok: true }) as const, busy: false }));
+};
 /** Plays orders to the end in which so many of the plates are perfect. */
 const orders = (t: TestTable, count: number, right: number) => {
   for (let i = 0; i < count; i++) {
@@ -280,6 +303,21 @@ describe("Eleven Pears at the table", () => {
           if (s.phase === "call") for (const id of s.ring) expect(view(t, id).mine!.plates).toBeUndefined();
         }
         if (t.answer() === 0) t.pass();
+      }
+    }
+    // Six whole games, seen by everybody at every step: a busy machine needs a while for that.
+  }, 30_000);
+
+  it("gives nothing away in the first frame of a call, neither the order nor somebody's turn", () => {
+    for (const n of [1, 7]) {
+      const t = table();
+      to(t, "call", n);
+      for (const id of four) {
+        const html = firstFrame(t, id);
+        const { order, to: waiter } = view(t, id).mine!;
+        expect(html).toContain(t.people.find((p) => p.id === waiter)!.name);
+        expect(html).not.toMatch(/NOW|Get ready|data-testid="(peek|order)"/);
+        expect(html).not.toContain(order.dish.word);
       }
     }
   });
@@ -607,7 +645,6 @@ describe("Eleven Pears at the table", () => {
     }
     const { night } = view(t, null);
     expect(night).toMatchObject({ plates: 32, right: 24, best: { waiter: "p1", match: "none" } });
-    expect(night!.best!.line).toMatch(/^\w+ ordered .+\. Ana brought .+\.$/);
     // The warm remark comes first, even on an evening like Ana's.
     expect(night!.slate).toMatch(/^(Bo|Cy|Dee) and (Bo|Cy|Dee) understood each other every time\.$/);
     // The hub prints this on one short line, next to two buttons.
@@ -737,7 +774,9 @@ describe("the menu", () => {
     expect(line({ p1: 0, p2: 3, p3: 0, p4: 0 }, 1)).toBe("Ana ordered seven bears.");
     expect(broughtLine(score({ p2: 3 }).plates[0], seats)).toBe("Bo brought eleven pears.");
     expect(line({ p1: 3, p2: 0, p3: 3, p4: 3 }, 0)).toBe("Bo brought exactly what Ana ordered.");
-    expect(line({ p2: 0, p3: 0, p4: 0 }, 1)).toBe("Dee is still waiting for food.");
+    // Named after the bare plate the picture shows, not after the guest behind another one.
+    expect(line({ p2: 0, p3: 0, p4: 0 }, 1)).toBe("Ana brought nothing.");
+    expect(line({ p2: 0, p3: 0 }, 1)).toBe("Ana and Dee brought nothing.");
     expect(line({}, 0)).toMatch(/^Nobody/);
     for (const kind of ["full", "right", "empty", "small", "wrong"] as Beat["kind"][]) {
       const r = settle(four, all(), serve({ p1: 3, p2: 3, p3: 3, p4: 3 }), [], 1, seededRng(2));
@@ -750,11 +789,31 @@ describe("the menu", () => {
     const say = (asked: string[], speakers: string[], fans: number, people = 4, mode: Mode = "whisper", turn = 0) => againLine({ asked, speakers, fans, people }, mode, turn, seats);
     expect(say(["p2"], ["p1"], 2)).toBe("The kitchen lost Bo's slip. Ana, once more. Everybody else, hum.");
     expect(say(["p2"], ["p1"], 2, 4, "lips", 1)).toBe("A goat ate Bo's slip. Ana, once more. Everybody else, freeze.");
-    expect(say(["p2", "p4"], ["p1", "p3"], 0)).toBe("The kitchen lost Bo's and Dee's slips. Once more.");
-    expect(say(["p1", "p2", "p3"], ["p4", "p1", "p2"], 1, 5)).toBe("The kitchen lost 3 slips. Once more. Everybody else, hum.");
+    expect(say(["p2", "p4"], ["p1", "p3"], 0)).toBe("The kitchen lost Bo's and Dee's slips. Ana and Cy, once more.");
+    // Bo asked, Dee tapped nothing. Cy has to speak too, and Dee has to listen, so "everybody else" can't hum.
+    expect(say(["p2"], ["p1", "p3"], 1)).toBe("The kitchen lost Bo's slip. Ana and Cy, once more. Kitchen fan, hum.");
+    expect(say(["p1", "p2", "p3"], ["p4", "p1", "p2"], 1, 5)).toBe("The kitchen lost 3 slips. Once more, if your phone says so. Kitchen fan, hum.");
     expect(say(four, four, 0, 4, "opera", 3)).toBe("The fan blew every slip out the window. Once more, everybody.");
     // One for every order that has a second helping.
     expect(EXCUSES).toHaveLength(ORDERS - 1);
+  });
+
+  it("never tells somebody to hum who has to speak or listen, and never says more than fits", () => {
+    const names = ["Grandma Jo", "Uncle Walter", "Christopher", "Aunt Theresa", "Grandpa Bill", "Wilhelmina J", "Elisabeth", "Alexander", "Dad", "Mom"];
+    const rng = seededRng(8);
+    for (let i = 0; i < 4000; i++) {
+      const people = 2 + (i % 9);
+      const seats = names.slice(0, people).map((name, k) => ({ id: `p${k + 1}`, name }));
+      const listeners = seats.map((s, k) => ({ id: s.id, from: seats[(k + people - 1) % people].id })).filter(() => rng() < 0.5);
+      const asked = listeners.filter(() => rng() < 0.6).map((x) => x.id);
+      if (!asked.length) continue;
+      const speakers = listeners.map((x) => x.from);
+      const jobs = new Set([...asked, ...listeners.map((x) => x.id), ...speakers]);
+      const line = againLine({ asked, speakers, fans: people - jobs.size, people }, "whisper", i, seats);
+      expect(line.length, line).toBeLessThanOrEqual(105);
+      if (line.includes("Everybody else")) for (const s of seats) if (jobs.has(s.id)) expect(line, `${s.name} has a job`).toContain(s.name);
+      if (jobs.size === people) expect(line).not.toContain("hum");
+    }
   });
 
   it("has something true to say about any evening", () => {

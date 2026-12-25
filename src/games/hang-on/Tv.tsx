@@ -5,12 +5,13 @@ import { INK } from "@/components/cast/ink";
 import type { PlayerId, TableView, TvProps } from "@/hub/contract";
 import { cue, cx, memberOf } from "@/hub/kit";
 import { At, Board, crown, easeBack, easeOut, ems, fx, Gain, hiss, limbColour, Line, Puppet, ramp, Rounds, Say, SCENE, Scene, shoulder, useDrone, useFrames, useMusic, type Song } from "@/party";
+import { shortName } from "@/party/rules";
 import { isBoat, loopOf, ride, type Hold } from "./engine";
 import "./hang-on.css";
 import type { View } from "./rules";
 import { FADE_HALF, move, put, useMoments, useScene, type Moment } from "./scene";
 import { boatPlace, buildOf, direct, FLIGHT, onScene, type BoatId, type Cue, type Place, type Pose, type Stage } from "./stage";
-import { armLine, callLine, firstName, hands, leftLine, rideLine, type Tale } from "./told";
+import { armLine, callLine, hands, leftLine, rideLine, type Tale } from "./told";
 import { Boat, Pier, Ramp, SignBoard, Slab, Wave, type DuckMood } from "./world";
 
 /* ------------------------------------------------------------------ */
@@ -219,7 +220,7 @@ function Water({ view, table, early }: { view: View; table: TableView; early: bo
     const all = names.split("\n");
     return (id: PlayerId) => all[seats.indexOf(id)] ?? "Someone";
   }, [seats, names]);
-  const shortOf = useMemo(() => (id: PlayerId) => firstName(nameOf(id), names.split("\n")), [names, nameOf]);
+  const shortOf = useMemo(() => (id: PlayerId) => shortName(nameOf(id), names.split("\n")), [names, nameOf]);
   const final = useMemo(() => (over ? lastPicture(seats, scores) : null), [over, seats, scores]);
   const holds = useMemo<Readonly<Record<PlayerId, Hold>>>(() => final?.cue.holds ?? show?.holds ?? {}, [final, show]);
   const faces = table.seats.map((s) => s.avatar).join(" ");

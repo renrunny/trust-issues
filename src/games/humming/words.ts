@@ -2,7 +2,7 @@
 
 import type { PlayerId } from "@/hub/contract";
 import type { Voice } from "@/party";
-import { ALONE_MAX, type Outcome, type Times } from "./engine";
+import type { Outcome, Times } from "./engine";
 
 /**
  * The voices in a ring. The ring turns with every game, so nobody is the
@@ -46,12 +46,12 @@ const list = (names: readonly string[]): string => (names.length < 2 ? (names[0]
 /* Under the counter                                                   */
 /* ------------------------------------------------------------------ */
 
-/** The whole game in two lines. The TV shows them on question 1. */
+/** The whole game in two lines. On question 1 the TV shows the first until all thumbs are down, and then the second. */
 export const RULE: readonly [string, string] = ["Hold your thumb on your phone.", "Let go before the number passes the answer."];
-/** They stay up until this second of the first climb. */
-export const RULE_UNTIL = 4;
+/** That one stays up until this second of the climb. */
+const RULE_UNTIL = 4;
 /** From this second on the TV says whose thumb is missing. */
-export const NAMES_AFTER = 6;
+const NAMES_AFTER = 6;
 
 const COUNTS: Readonly<Record<Times, string>> = { 1: "", 2: "double", 3: "triple" };
 
@@ -62,31 +62,35 @@ export function waitingFor(names: readonly string[]): string {
 }
 
 /**
- * What the TV says under the counter, one or two lines, or none. `t` is the
- * playhead. `missing` are the names of everybody who is awake and hasn't put a
- * thumb down yet; it only matters in "ready".
+ * What the TV says under the counter, if anything. One line at a time: a second
+ * one would sit on people's heads. `missing` are the names of everybody who is
+ * awake and hasn't put a thumb down yet; it only matters in "ready". The clock
+ * starts again in the held breath after a bang, and nothing may show up there,
+ * so the climb goes by its own seconds.
  */
-export function underCounter(v: { phase: string; n: number; dark: boolean; times: Times; go: boolean; again: boolean }, missing: readonly string[], t: number): string[] {
-  if (v.phase === "coast") return ["Everybody let go. How far was it?"];
-  if (v.phase === "climb") return v.n === 1 && t < RULE_UNTIL ? [...RULE] : [];
-  if (v.phase !== "ready") return [];
-  const news = !v.go && t >= NAMES_AFTER && missing.length ? waitingFor(missing) : v.again ? "False start. Everybody hold again." : null;
-  if (v.n === 1) return [news ?? RULE[0], RULE[1]];
-  if (news) return [news];
-  if (v.dark) return ["This time the counter goes dark. Count in your head."];
-  return v.times > 1 ? [`Last one. It counts ${COUNTS[v.times]}.`] : [];
+export function underCounter(v: { phase: string; n: number; dark: boolean; times: Times; go: boolean; again: boolean; from: number }, missing: readonly string[], playhead: number): string | null {
+  const t = v.from + playhead;
+  if (v.phase === "coast") return "Everybody let go. How far was it?";
+  if (v.phase === "climb") return v.n === 1 && t < RULE_UNTIL ? RULE[1] : null;
+  if (v.phase !== "ready") return null;
+  if (v.n === 1 && v.go) return RULE[1];
+  if (!v.go && t >= NAMES_AFTER && missing.length) return waitingFor(missing);
+  if (v.again) return "False start. Everybody hold again.";
+  if (v.n === 1) return RULE[0];
+  if (v.dark) return "This time the counter goes dark. Count in your head.";
+  return v.times > 1 ? `Last one. It counts ${COUNTS[v.times]}.` : null;
 }
 
 /* ------------------------------------------------------------------ */
 /* The result                                                          */
 /* ------------------------------------------------------------------ */
 
-/** The one line on the TV once the smoke has cleared. */
+/** The one line on the TV about how it went. It comes when the picture has told it already, see showTimes(). */
 export function verdict(o: Outcome, n: number, name: (id: PlayerId) => string): string {
   const bangs = o.rows.filter((r) => r.bang).map((r) => name(r.id));
   const safe = o.rows.filter((r) => r.n !== null);
   const best = o.rows.filter((r) => r.best).map((r) => name(r.id));
-  const solo = o.rows.find((r) => r.alone >= 2 && !r.bang);
+  const solo = o.rows.find((r) => r.solo);
   if (!bangs.length && !safe.length) return "Nobody hummed on that one.";
   if (safe.some((r) => r.n === o.truth)) return `${list(best)} let go right on it.`;
   if (!safe.length) return o.rows.every((r) => r.bang) && bangs.length > 1 ? "Everybody blew a fuse." : `${list(bangs)} blew a fuse. Nobody else was humming.`;
@@ -94,6 +98,6 @@ export function verdict(o: Outcome, n: number, name: (id: PlayerId) => string): 
   if (bangs.length > 3) return `${bangs.length} of you blew a fuse.`;
   if (bangs.length > 1) return `${list(bangs)} blew a fuse.`;
   if (!best.length) return "Everybody let go at zero.";
-  if (solo) return `${name(solo.id)} hummed alone for ${solo.alone < ALONE_MAX ? `${solo.alone} seconds` : "ages"} and got away with it.`;
+  if (solo) return `${name(solo.id)} got away with it.`;
   return best.length === 1 ? `All safe. ${best[0]} got closest.` : `All safe. ${list(best)} got closest.`;
 }

@@ -1,0 +1,180 @@
+/* The Fix Is In. */
+
+/* ---- The place ---- */
+@keyframes fix-rain { to { transform: translate(-12.4rem, 60rem); } }
+@keyframes fix-flame { from { transform: scaleX(0.8); } to { transform: scaleX(1.12) scaleY(0.9); } }
+.fix-flame { transform-origin: -52px 0; animation: fix-flame 0.12s linear infinite alternate; }
+
+/* ---- Things that stand on the track, moved by their feet ---- */
+.fix-layer { position: absolute; inset: 0; pointer-events: none; }
+.fix-layer > svg.party-paint { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.fix-layer > svg.party-paint[data-moves] { will-change: transform; }
+/* Drawn in scene units around its own (0, 0). */
+.fix-prop { position: absolute; top: 0; left: 0; width: 1rem; height: 1rem; overflow: visible; }
+.fix-body {
+  position: absolute;
+  bottom: -0.03em;
+  left: -0.5em;
+  /* Their feet, at 222 of 228. */
+  transform-origin: 50% 97.4%;
+  will-change: transform;
+}
+.fix-body > div { transform-origin: 50% 58%; }
+.fix-shade { position: absolute; left: -0.36em; top: -0.055em; width: 0.72em; height: 0.11em; border-radius: 50%; background: #22143f; opacity: 0.32; }
+
+/* ---- Whose racer is whose ---- */
+.fix-flag { position: absolute; display: flex; align-items: center; transform: translate(-50%, -50%); }
+.fix-flag > * + * { margin-left: -0.28em; }
+.fix-flag > b { margin-left: 0.15em; color: #22143f; font-size: 1.45rem; font-weight: 800; line-height: 1; }
+
+/* ---- The line, always in the same place ---- */
+.fix-line { position: absolute; top: -0.4rem; left: 11.4rem; right: 11.4rem; z-index: 90; display: flex; justify-content: center; }
+.fix-said { max-width: none; animation: fix-said 0.16s ease-out both; }
+@keyframes fix-said { from { opacity: 0.3; } }
+.fix-print { font-family: var(--ff-display), var(--ff-body), sans-serif; font-size: 22.4px; font-weight: 800; fill: #22143f; }
+
+/* ---- People by the rail ---- */
+.fix-watcher { position: absolute; bottom: -0.09em; left: 0; transform: translateX(-50%); }
+/* The figure is 1.24em wide; its feet are in the middle. */
+.fix-watcher > svg { display: block; }
+
+.fix-zzz { position: absolute; left: -2.9em; top: -3.2em; font-family: var(--ff-display), sans-serif; font-size: 0.34em; font-weight: 800; color: #fff; white-space: nowrap; -webkit-text-stroke: 0.22em #22143f; paint-order: stroke; }
+
+/* ---- Boards ---- */
+.fix-plank {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.35rem 0.65rem 0.45rem;
+  border: 0.28rem solid #22143f;
+  border-radius: 0.5rem;
+  background: #d9a05f;
+  color: #22143f;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.1;
+}
+.fix-plank > b { font-family: var(--ff-display), var(--ff-body), sans-serif; font-weight: 800; letter-spacing: -0.01em; }
+.fix-plank > span { margin-top: 0.15rem; font-size: 1.4rem; font-weight: 600; line-height: 1.08; }
+/* Room for an owner and a racer from the start, so that nothing jumps when the owner gets there. */
+.fix-tall { min-height: 4.95rem; padding-inline: 0.42rem; justify-content: center; }
+.fix-bump { animation: fix-bump 0.18s ease-out; }
+@keyframes fix-bump { from { transform: scale(1.12); } }
+
+/* One in front of everybody's feet, all of the same height. */
+.fix-signs { position: absolute; z-index: 40; left: 0; right: 0; bottom: 0.4rem; display: grid; gap: 0.75rem; }
+.fix-signs > .fix-plank { justify-content: center; }
+
+/* What there is to win. */
+.fix-chalk { display: grid; grid-template-columns: auto auto; gap: 0.05rem 0.9rem; padding: 0.55rem 0.9rem 0.65rem; border: 0.4rem solid #b5743c; border-radius: 0.4rem; outline: 0.25rem solid #22143f; background: #2f4644; color: #f4f0e4; font-family: var(--ff-display), sans-serif; font-size: 1.45rem; font-weight: 700; line-height: 1.22; white-space: nowrap; }
+.fix-chalk > dd { text-align: right; }
+.fix-chalk[data-triple] > dd:not(:last-child) { color: #f2d14b; }
+
+/* Who has what. */
+.fix-board { position: absolute; z-index: 20; top: 5.4rem; left: 50%; width: 48rem; margin-left: -29rem; padding: 0.9rem 1.1rem 1rem; border: 0.6rem solid #b5743c; border-radius: 0.7rem; outline: 0.3rem solid #22143f; background: #2f4644; }
+.fix-board[data-two] { width: 72rem; margin-left: -36rem; top: 11.4rem; }
+.fix-board .party-board { gap: 0.15rem 1.6rem; margin-inline: auto; }
+/* Written on the board, not on something on the board. */
+.fix-board .party-row, .fix-board .party-row[data-first] { background: none; border-radius: 0; padding-block: 0.4rem; }
+.fix-board .party-row + .party-row { border-top: 0.12rem dashed #f4f0e440; }
+.fix-board[data-two] .party-row + .party-row { border-top: 0; }
+/* Ten people are five rows, and the names below the scene need their room too. */
+.fix-board[data-two] .party-board { row-gap: 0; }
+.fix-board[data-two] .party-row { padding-block: 0.1rem; }
+
+/* The light goes down a little. */
+.fix-dusk { position: absolute; top: 11.1rem; bottom: -0.1rem; left: -12rem; right: -12rem; z-index: 4; background: #150f33; opacity: 0; transition: opacity 0.9s ease-out; }
+.fix-dusk[data-on] { opacity: 0.42; }
+/* The same behind everything. */
+.party-place > .party-place-stage > .fix-dusk { top: -20rem; bottom: -20rem; left: -40rem; right: -40rem; }
+
+/* ---- Too close to call ---- */
+/* Everybody else waits in the dark, the hub's own rows included. */
+.fix-dim { position: absolute; z-index: 79; top: -8rem; bottom: -12rem; left: -34rem; right: -34rem; background: #150f33; opacity: 0.7; animation: fix-dim 0.15s ease-out both; }
+@keyframes fix-dim { from { opacity: 0; } }
+.fix-photo { position: absolute; z-index: 80; left: 50%; top: 6rem; width: 39rem; margin-left: -19.5rem; padding: 1.4rem 1.4rem 2.4rem; background: #fffdf6; border: 0.3rem solid #22143f; transform: rotate(-2deg); }
+.fix-photo > div { position: relative; overflow: hidden; border: 0.25rem solid #22143f; filter: grayscale(1) contrast(1.15); }
+.fix-photo[data-called] > div { filter: none; }
+.fix-photo svg { display: block; }
+.fix-photo > div > svg { width: 100%; }
+.fix-photo-racer { position: absolute; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.fix-photo-racer[data-won] { transform: translateX(2.6rem); }
+.fix-photo-racer[data-passed] { transform: translateX(-8rem); }
+.fix-photo[data-calm] > div > .fix-photo-racer { transition: none; }
+
+/* ---- The tape ---- */
+.fix-tape { position: absolute; inset: -0.45rem -0.6rem -0.3rem; z-index: 85; border: 0.55rem solid #fff6dd; border-radius: 0.9rem; box-shadow: 0 0 0 0.22rem #22143f, inset 0 0 0 0.22rem #22143f; pointer-events: none; overflow: hidden; }
+.fix-tape > b { position: absolute; left: -0.1rem; bottom: -0.1rem; display: flex; align-items: center; gap: 0.5rem; padding: 0.2rem 1rem 0.15rem 0.7rem; border: solid #22143f; border-width: 0.22rem 0.22rem 0 0; border-top-right-radius: 0.8rem; background: #fff6dd; color: #22143f; font-family: var(--ff-display), sans-serif; font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+.fix-tape > b > svg { width: 1.9rem; }
+.fix-tape > i { position: absolute; left: 0; right: 0; top: 0; height: 2.6rem; background: #fff6dd; opacity: 0.28; animation: fix-tape 0.9s linear infinite; }
+.fix-tape > i + i { height: 0.9rem; opacity: 0.4; animation-duration: 0.62s; animation-delay: -0.3s; }
+@keyframes fix-tape { from { transform: translateY(34rem); } to { transform: translateY(-3rem); } }
+
+/* Clear of the upper edge. */
+.fix-tape + .fix-line { top: 0.55rem; }
+
+/* The culprit's name. It is the biggest word of the evening. */
+.fix-name { position: absolute; left: 0; top: 0; transform: translateX(-50%); width: max-content; padding: 0.02em 0.3em 0.1em; border: 0.34rem solid #22143f; border-radius: 0.7rem; background: #fff6dd; color: #22143f; font-family: var(--ff-display), sans-serif; font-weight: 800; letter-spacing: -0.02em; line-height: 1.06; text-align: center; text-wrap: balance; }
+.fix-name::after { content: ""; position: absolute; left: 50%; bottom: -1.15rem; width: 1.3rem; height: 1.3rem; margin-left: -0.65rem; border: solid #22143f; border-width: 0 0.34rem 0.34rem 0; background: #fff6dd; transform: rotate(45deg); }
+/* Over somebody's head: the bottom of it is at (0, 0). */
+.fix-over { position: absolute; bottom: 0; left: 0; width: max-content; transform: translateX(-50%); }
+/* At the edge of the picture the bubble moves in, and its point stays where the ear is. */
+.fix-over > .party-say::after { left: calc(50% - 0.35em + var(--tail, 0rem)); }
+/* Calm mode: the next piece of tape fades in. */
+.fix-layer[data-fades] { animation: fix-dim 0.35s ease-out both; }
+
+/* ---- From one scene to the next ---- */
+.fix-wipe { position: absolute; z-index: 200; top: -8rem; bottom: -12rem; left: -34rem; right: -34rem; background: #dcb36d; border: solid #22143f; border-width: 0 0.5rem; animation: fix-wipe 0.52s linear both; will-change: transform; pointer-events: none; }
+/* The seam. */
+.fix-wipe::before, .fix-wipe::after { content: ""; position: absolute; top: 0; bottom: 0; border-left: 0.3rem dashed #a8763a; }
+.fix-wipe::before { left: 1.6rem; }
+.fix-wipe::after { right: 1.6rem; }
+@keyframes fix-wipe { from { transform: translateX(-101%); } 42%, 58% { transform: none; } to { transform: translateX(101%); } }
+@keyframes fix-wipe-calm { from, to { opacity: 0; } 42%, 58% { opacity: 1; } }
+
+/* ---- Phones ---- */
+.fix-field { display: grid; flex: 1; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 0.8rem; max-height: 32rem; }
+.fix-field .party-choice { padding: 0.5rem; overflow: hidden; }
+.fix-pick { font-size: 7rem; }
+.fix-field[data-many] .fix-pick { font-size: 5.6rem; }
+.fix-field .party-choice:disabled:not([aria-pressed="true"]) { opacity: 0.5; }
+.fix-have { display: flex; align-items: center; justify-content: center; gap: 0.8rem; font-size: 1.15rem; font-weight: 700; }
+.fix-have > svg { width: 4.4rem; flex: none; }
+.fix-have[data-alone] { flex-direction: column; font-family: var(--ff-display), sans-serif; font-size: 1.9rem; font-weight: 800; line-height: 1.1; text-align: center; text-wrap: balance; }
+.fix-have[data-alone] > svg { width: 11rem; }
+.fix-ask { gap: 0.8rem; }
+.fix-ask h1 { font-size: 1.7rem; line-height: 1.08; }
+/* Keeps its height, whichever of the two sentences it is. */
+.fix-ask header p { min-height: 1.4em; font-size: 1.05rem; }
+.fix-trips { display: grid; flex: 1; grid-auto-rows: 1fr; gap: 0.5rem; max-height: 27rem; }
+.fix-trips[data-many] { gap: 0.4rem; }
+.fix-trip { min-height: 3.75rem; padding: 0.35rem 0.8rem; gap: 0.7rem; }
+.fix-trips[data-many] > .fix-trip { min-height: 3.4rem; }
+.fix-trip b { display: block; font-weight: 800; line-height: 1.12; white-space: nowrap; }
+.fix-trip small { display: block; font-weight: 600; line-height: 1.2; white-space: nowrap; opacity: 0.82; }
+.fix-trip-faces { display: flex; width: 4rem; flex: none; align-items: center; justify-content: center; font-size: 1.45rem; }
+.fix-trip-faces > * + * { margin-left: -1.35rem; }
+.fix-trip-faces:has(> :nth-child(3)) { font-size: 1.12rem; }
+
+/* As large as the question above it leaves room for. */
+.fix-bell { min-height: 6.4rem; }
+.fix-bell > svg { height: min(14rem, 100svh - 16rem); overflow: visible; }
+.fix-bell > svg[data-above="one"] { height: min(10rem, 100svh - 26rem); }
+.fix-bell > svg[data-above="row"] { height: clamp(3.2rem, 100svh - 26.5rem, 9rem); }
+.fix-bell > svg[data-above="rows"] { height: clamp(3.2rem, 100svh - 35.5rem, 9rem); }
+
+/* A small phone, between the bars of its browser. */
+@media (max-height: 620px) {
+  .fix-field { gap: 0.5rem; }
+  .fix-field .party-choice { min-height: 6rem; padding: 0.3rem; }
+  .fix-field[data-many] .fix-pick { font-size: 4.2rem; }
+  .fix-ask { gap: 0.5rem; }
+  .fix-trips { gap: 0.35rem; }
+  .fix-trip, .fix-trips[data-many] > .fix-trip { min-height: 3.1rem; padding-block: 0.2rem; }
+  .fix-trips[data-many] { gap: 0.3rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fix-tape > i { display: none; }
+  .fix-wipe { animation-name: fix-wipe-calm; }
+}

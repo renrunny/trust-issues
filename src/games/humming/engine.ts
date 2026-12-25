@@ -55,7 +55,7 @@ export const SLIP_MS = 250;
 export const BEST_BONUS = 2;
 /** The last one still humming earns this for every full second alone, for as many as ALONE_MAX seconds. */
 export const ALONE_POINTS = 3;
-export const ALONE_MAX = 5;
+const ALONE_MAX = 5;
 export const GUESS_POINTS = 2;
 
 /* ------------------------------------------------------------------ */
@@ -135,6 +135,16 @@ export function soloOf(on: readonly PlayerId[], ends: Readonly<Record<PlayerId, 
 /** Full seconds alone, `t` seconds into the climb, as far as they are paid for. */
 export const aloneSeconds = (since: number, t: number): number => clamp(Math.floor(t - since + 1e-9), 0, ALONE_MAX);
 
+/** A quarter of a second of mercy and the way through the network: the TV hears this late, at worst, that somebody has let go. */
+export const NEWS_LAG = 1;
+
+/**
+ * How many seconds the last one's card on the TV shows at second `t` of the
+ * climb. It counts a second behind and stops at the bang, so it only ever
+ * shows what is certain and never has to take a point back.
+ */
+export const cardSeconds = ({ since, until }: Solo, t: number, bangAt: number): number => aloneSeconds(since, Math.min(until ?? t - NEWS_LAG, bangAt));
+
 /* ------------------------------------------------------------------ */
 /* What it is worth                                                    */
 /* ------------------------------------------------------------------ */
@@ -211,10 +221,14 @@ export function outcome(r: Round): Outcome {
 export interface Show {
   /** The counter drops back onto the answer. */
   truth: number;
-  /** Smoke clears around whoever blew a fuse. */
-  bang: number;
-  /** One tag per row of the outcome, in its order. */
+  /** One for everybody who blew a fuse, one shortly after the other. Empty if nobody did. */
+  pops: number[];
+  /** Until now only whoever blew a fuse was in the light, and nobody said a word. The same as `truth` if nobody did. */
+  laugh: number;
+  /** One tag per row of the outcome, in its order. A blown fuse has nothing to show and shares the last of them. */
   rows: number[];
+  /** The line that says how it went. Never before the picture has. */
+  line: number;
   /** What the last one humming gets for it. The same as the last row if there is nothing to pay. */
   solo: number;
   /** The extra for the best. */
@@ -226,18 +240,35 @@ export interface Show {
   end: number;
 }
 
+/** The first fuse. The room has had time to read the number, and to see who is reading it too. */
+const FIRST_POP = 1.15;
+/** From one fuse to the next when several blow, and what all of them together may take. */
+const NEXT_POP = 0.22;
+const ALL_POPS = 0.9;
+/** After the last pop everybody just looks for this long. */
+const STARE = 2;
+/** Somebody hummed alone and got away with it: until now they are alone in the light, and it could still have gone wrong. */
+const PHEW = 1.9;
+
 /** When things happen in the result, in seconds. The TV plays by the same numbers. */
 export function showTimes(o: Outcome, hasNote: boolean): Show {
   const truth = 0.15;
-  const bang = 0.9;
-  const played = o.rows.filter((r) => r.n !== null || r.bang).length;
-  if (!played) return { truth, bang: truth, rows: o.rows.map(() => 1), solo: 1, best: 1, guess: 1, note: 1.6, end: 5 };
-  const first = o.rows.some((r) => r.bang) ? 1.9 : 1.1;
-  const gap = Math.min(0.55, 2.8 / o.rows.length);
-  const rows = o.rows.map((_, i) => first + i * gap);
-  const solo = rows[rows.length - 1] + (o.rows.some((r) => r.solo) ? 0.7 : 0);
-  const best = solo + 0.6;
+  const blown = o.rows.filter((r) => r.bang).length;
+  const safe = o.rows.filter((r) => r.n !== null).length;
+  if (!blown && !safe) return { truth, pops: [], laugh: truth, rows: o.rows.map(() => 1), line: 1, solo: 1, best: 1, guess: 1, note: 1.6, end: 5 };
+  // Whoever is alone at the end either gets away with it or blows a fuse, so this never goes with a pop.
+  const alone = o.rows.some((r) => r.solo);
+  const pops = Array.from({ length: blown }, (_, i) => FIRST_POP + i * Math.min(NEXT_POP, ALL_POPS / Math.max(1, blown - 1)));
+  const laugh = blown ? pops[blown - 1] + STARE : truth;
+  const first = blown ? laugh + 0.2 : alone ? PHEW : 1.1;
+  // What the pops have taken, the points give back.
+  const gap = blown ? Math.min(0.4, (1.6 - (pops[blown - 1] - pops[0])) / Math.max(1, safe)) : Math.min(0.55, 2.8 / safe);
+  const rows = o.rows.map((_, i) => first + Math.max(0, Math.min(i, safe - 1)) * gap);
+  const solo = rows[rows.length - 1] + (alone ? 0.7 : 0);
+  const best = solo + (o.rows.some((r) => r.best) ? 0.6 : 0);
   const guess = o.rows.some((r) => r.right) ? best + 0.8 : best;
-  const note = hasNote ? guess + 0.9 : guess;
-  return { truth, bang, rows, solo, best, guess, note, end: note + (hasNote ? 3.1 : 2) };
+  // After the smoke, with the cheer, or with the wreath, whichever of them it is about.
+  const line = blown ? first : alone && !o.rows.some((r) => r.n === o.truth) ? solo : best;
+  const note = hasNote ? Math.max(guess + (alone ? 1.3 : 0.9), line + 1.5) : guess;
+  return { truth, pops, laugh, rows, line, solo, best, guess, note, end: hasNote ? note + 2.6 : Math.max(guess + 2, line + 2.4) };
 }

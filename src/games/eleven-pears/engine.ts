@@ -15,7 +15,7 @@ import type { AmountId, DishId, Lips, NumberTwins, Twins } from "./content";
 export type Mode = "whisper" | "shout" | "opera" | "lips";
 export type Helping = 1 | 2;
 
-export interface Plan {
+interface Plan {
   /** From 0. Two orders in each. */
   course: number;
   mode: Mode;
@@ -155,7 +155,7 @@ export function writeTickets(ring: readonly PlayerId[], special: boolean, dishes
  * lips: the same, and at an odd table the last person gets a turn of their own.
  *   Nobody can speak to one person and watch another one's mouth.
  */
-export type Split = "together" | "halves" | "lips";
+type Split = "together" | "halves" | "lips";
 
 /** The people of `speakers` (everybody, or in a second helping whoever is needed) in the order in which they speak. */
 export function takeTurns(ring: readonly PlayerId[], speakers: readonly PlayerId[], split: Split): PlayerId[][] {
@@ -316,7 +316,7 @@ export function settle(
 export const BEAT = 0.75;
 
 /** The card that opens a course. Before the first one, three lines say what this is about. */
-export interface CourseTimes {
+interface CourseTimes {
   lines: number[];
   card: number;
   end: number;
@@ -327,7 +327,7 @@ export function courseTimes(n: number): CourseTimes {
 }
 
 /** One helping: read, drum, drum, drum, everybody speaks, and that's that. In turns, one more drum calls in the next ones. */
-export interface CallTimes {
+interface CallTimes {
   /** Every beat of the drum: three before the first turn, one before each of the others. Phones hide the order at the first. */
   drums: number[];
   /** When each turn speaks, and when its time is over. Usually there is only one. */
@@ -366,6 +366,10 @@ export const pickSeconds = (n: number, helping: Helping): number => (helping ===
 
 /** From the start of a "wrong" beat: first the order is read out, then the lid goes up. */
 export const LID = 1;
+/** Before the last lid of all, the hand lies on the knob for a moment longer, and nothing plays. */
+const HOLD = 0.6;
+/** Lids that go up together don't wait for anybody. */
+const TOGETHER = 0.3;
 const SHOW_START = 0.6;
 /** The last wrong plate stays, with a word from the kitchen. */
 const NOTE = 1.5;
@@ -376,14 +380,16 @@ const LENGTH: Record<Beat["kind"], (n: number) => number> = {
   full: () => 3,
   right: () => 1.7,
   empty: () => 1.6,
-  small: () => 2.2,
-  // The lid, a second of nothing, and the slow turn of a head.
-  wrong: (n) => (n <= 2 ? 3.4 : n === 3 ? 3 : 2.8),
+  small: () => 2,
+  // The lid, a second of nothing, the slow turn of a head, and the look at the end of it.
+  wrong: (n) => (n <= 2 ? 3.4 : 3.1),
 };
 
-export interface ShowTimes {
+interface ShowTimes {
   /** When each beat begins. */
   at: number[];
+  /** When its lids go up. */
+  lids: number[];
   /** When the kitchen's remark appears under the last wrong plate. Null if there is none. */
   note: number | null;
   points: number;
@@ -393,12 +399,15 @@ export interface ShowTimes {
 export function showTimes(beats: readonly Pick<Beat, "kind">[]): ShowTimes {
   const round = (x: number) => Math.round(x * 100) / 100;
   let t = SHOW_START;
-  const at = beats.map((b) => {
+  const lids: number[] = [];
+  const at = beats.map((b, i) => {
     const now = round(t);
-    t += LENGTH[b.kind](beats.filter((x) => x.kind === b.kind).length);
+    const hold = b.kind === "wrong" && i === beats.length - 1 ? HOLD : 0;
+    lids.push(round(t + hold + (b.kind === "wrong" ? LID : TOGETHER)));
+    t += hold + LENGTH[b.kind](beats.filter((x) => x.kind === b.kind).length);
     return now;
   });
   const note = beats.at(-1)?.kind === "wrong" ? round(t - 0.4) : null;
   const points = round(note === null ? t : t + NOTE);
-  return { at, note, points, end: round(points + POINTS_SECONDS) };
+  return { at, lids, note, points, end: round(points + POINTS_SECONDS) };
 }

@@ -59,8 +59,8 @@ interface Wish {
 
 /**
  * Takes a line that fits from a topic, and puts it at the bottom. The next one
- * that can be read in time, or else simply the next one. Nothing is said twice
- * while there is something new to say. `used` collects ids for markSeen().
+ * that can be read in time, or else the shortest. Nothing is said twice while
+ * there is something new to say. `used` collects ids for markSeen().
  */
 export function draw(deck: Deck, topic: Topic, words: Words, used: string[], { most = LONGEST, owned = {} }: Wish = {}): string | null {
   const { pile, fresh } = deck[topic];
@@ -72,8 +72,9 @@ export function draw(deck: Deck, topic: Topic, words: Words, used: string[], { m
   const near = news.length ? news : old.slice(0, Math.ceil(old.length / 2));
   if (!near.length) return null;
   const personal = (n: number) => keysOf(line(n)).some((key) => key !== "a" && key !== "b");
-  const pick = (first: Words) => near.map((n) => ({ n, text: fill(line(n), words, personal(n) ? {} : first) })).find((x) => x.text.length <= most);
-  const { n, text } = pick(owned) ?? pick({ a: owned.a }) ?? pick({}) ?? { n: near[0], text: fill(line(near[0]), words) };
+  const say = (first: Words) => near.map((n) => ({ n, text: fill(line(n), words, personal(n) ? {} : first) }));
+  const pick = (first: Words) => say(first).find((x) => x.text.length <= most);
+  const { n, text } = pick(owned) ?? pick({ a: owned.a }) ?? pick({}) ?? say({}).reduce((a, b) => (b.text.length < a.text.length ? b : a));
   if (news.length) deck[topic].fresh--;
   pile.splice(pile.indexOf(n), 1);
   pile.push(n);
@@ -116,6 +117,8 @@ interface Cue {
 /** A line stays up for at least this long. Mishaps may cut in a little sooner. */
 const HOLD = 2.8;
 const HOLD_SHORT = 2.2;
+/** A trip is over, and only then talked about, this many beats after it began. */
+export const TOLD = 1;
 /** After this much silence the commentator starts talking about the hedge. */
 const SILENCE = 3.4;
 
@@ -132,10 +135,12 @@ export function commentate(run: Run, course: Course, cast: Cast, deck: Deck, rng
   cues.push({ at: SHOW.bell, topic: "start", weight: 20 });
   say(1.9, "early", 6, ranking(2)[0]);
   for (const f of run.falls) {
-    say(f.at + 0.35, f.kind, f.kind === "slip" ? 8 : 15, f.runner);
+    // Not before it has happened: a somersault takes most of a beat.
+    say(f.at + (f.kind === "slip" ? 0.35 : TOLD), f.kind, f.kind === "slip" ? 8 : 15, f.runner);
     say(f.until + 0.3, f.kind === "wrong" ? "back" : "up", 3, f.runner);
   }
-  if (run.rocket) say(run.rocket.at + 0.1, "rocket", 14, run.rocket.runner);
+  // Not before everybody has seen it go off.
+  if (run.rocket) say(run.rocket.at + 1.5, "rocket", 14, run.rocket.runner);
   run.leads.forEach((l, i) => {
     const old = run.leads[i - 1]?.runner;
     if (old && l.at > 2.5 && !lying(old, l.at)) say(l.at, "pass", 5, l.runner, old);

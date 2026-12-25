@@ -551,6 +551,7 @@ describe("a round", () => {
   it.each(["hunt", "final"] as const)("deals six to somebody who dropped out and is back, in the %s", (phase) => {
     const t = until(table(4), phase);
     t.leave("p4");
+    // Without a seat there is nothing to see.
     expect(viewOf(t, "p4")).toBeNull();
     t.now += 2000;
     t.people.find((p) => p.id === "p4")!.gone = false;

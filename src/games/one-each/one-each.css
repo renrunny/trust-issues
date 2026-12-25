@@ -1,0 +1,195 @@
+/* One Each. */
+
+/* ---- People. 1em is 200 figure units; the figure's feet are at 222 of 228. ---- */
+.one-actor { display: block; width: 1em; height: 1.14em; overflow: visible; }
+.one-stand, .one-sit, .one-floor { display: none; }
+[data-legs="stand"] .one-stand, [data-legs="sit"] .one-sit, [data-legs="floor"] .one-floor { display: inline; }
+/* Its (0, 0) is where the body ends below: the scene moves that point. */
+.one-figure { width: 0; height: 0; }
+.one-body { position: absolute; left: -0.5em; will-change: transform; }
+@keyframes one-step { 50% { transform: translateY(-16px); } }
+[data-walk="yes"] .one-step-l { animation: one-step 0.2s linear infinite; }
+[data-walk="yes"] .one-step-r { animation: one-step 0.2s linear 0.1s infinite; }
+
+/* A name is there when its owner has arrived somewhere. */
+.one-tag { display: flex; flex-direction: column; align-items: center; transition: opacity 0.18s linear; }
+.one-tag[data-shown="no"] { opacity: 0; transition: none; }
+.one-gain { position: absolute; white-space: nowrap; transform: translate(-50%, -100%); }
+.one-lost .party-gain { color: var(--color-coral); }
+
+/* ---- Things drawn around their own (0, 0), in scene units. ---- */
+.one-prop { display: block; width: 1rem; height: 1rem; overflow: visible; }
+.one-prop > * { transform-box: view-box; }
+.party-at > .one-prop { position: absolute; left: 0; top: 0; }
+
+/* ---- Light ---- */
+.one-beam { transform: translateX(50%); transition: opacity 0.16s ease-out; }
+.one-cone { fill: var(--light, #ffe2a0); opacity: 0.2; }
+.one-pool { fill: var(--light, #ffe2a0); opacity: 0.42; }
+.one-beam[data-light="off"] { opacity: 0; }
+.one-beam[data-light="low"] { opacity: 0.28; }
+.one-bulb { fill: #ffe2a0; transition: fill 0.16s; }
+[data-light="off"] .one-bulb { fill: #33454d; }
+[data-light="low"] .one-bulb { fill: #cbb27c; }
+[data-light="gold"] { --light: #ffcc3d; }
+[data-light="coral"] { --light: #ff5470; }
+[data-light="mint"] { --light: #34e8ad; }
+[data-light="gold"] .one-bulb, [data-light="coral"] .one-bulb, [data-light="mint"] .one-bulb { fill: var(--light); }
+
+/* Far past the edges of the scene, whatever the shape of the TV. */
+.one-dark, .one-black { position: absolute; inset: -12rem -60rem -30rem; }
+.one-dark { background: #0e0a1c; transition: opacity 0.1s linear; pointer-events: none; }
+.one-dark[data-slow] { transition-duration: 0.22s; }
+/* The most important second of the game. The mouth is as large as the TV is high. */
+.one-black { z-index: 900; background: #000; }
+/* The browser draws a grey face in the row of players, of somebody who has left or whose phone is asleep, on top of the black and of the curtain. */
+main:has(.one-black, .one-curtain):has(+ ul) { z-index: 1; }
+.one-black > svg { position: absolute; left: calc(50% - 19rem); top: 10.8rem; width: 38rem; height: 38rem; animation: one-open 0.08s ease-out both; }
+.one-black > svg[data-shut] { animation: one-shut 0.12s cubic-bezier(0.7, 0, 0.9, 0.4) both; }
+@keyframes one-open { from { transform: scale(0.8); } }
+@keyframes one-shut { to { transform: scaleY(0.02); } }
+
+/* Calm mode: dark, but not black, and light comes and goes slowly. The site switches off every transition there, so these have to insist. */
+.one-calm .one-black { background: #0e0a1cf0; transition: opacity 0.35s linear !important; }
+.one-calm .one-black > svg, .one-calm .one-black > svg[data-shut] { animation: none; }
+.one-calm .one-dark, .one-calm .one-beam, .one-calm .one-tag { transition: opacity 0.35s linear !important; }
+/* But an old name goes at once: its neighbour's is already moving over. */
+.one-calm .one-tag[data-shown="no"] { transition: none !important; }
+.one-black[data-gone] { opacity: 0; pointer-events: none; }
+
+/* ---- Cardboard ---- */
+.one-card {
+  position: relative;
+  display: inline-flex;
+  width: max-content;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  padding: 0.14em 0.5rem 0.22em;
+  border: 0.24rem solid #22143f;
+  border-radius: 0.35rem;
+  background: #dcbd8c;
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.04;
+  text-align: center;
+  white-space: nowrap;
+}
+.one-card[data-lines="2"] { white-space: normal; text-wrap: balance; }
+.one-card[data-gold] { background: #ffcc3d; }
+.one-strings { position: absolute; left: 0; bottom: 100%; width: 100%; overflow: visible; }
+.one-corner { position: absolute; right: -2.5rem; top: -1.5rem; display: grid; width: 3.4rem; height: 3.4rem; place-items: center; border: 0.24rem solid #22143f; border-radius: 50%; background: #fff8ec; font-size: 2.2rem; line-height: 1; }
+.one-face { flex: none; width: 2.1rem; height: 2.1rem; overflow: hidden; border-radius: 0.3rem; background: #f3e6cb; box-shadow: 0 0 0 0.16rem #22143f; }
+.one-face > svg { display: block; width: 100%; height: 100%; }
+.one-blank > span { width: 4.8rem; height: 2.8rem; }
+
+/* The gold sign in the quiet: hung from the dark above, swinging from there. */
+.one-drop { position: absolute; inset: 0 0 -6rem; z-index: 610; overflow: hidden; pointer-events: none; }
+.one-big { position: absolute; visibility: hidden; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform; }
+.one-big > div { position: absolute; left: 0; top: 0; transition: transform 0.3s; }
+
+/* ---- Words ---- */
+.one-title { position: absolute; inset: -0.1rem -1rem auto; z-index: 700; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.one-title h2 { position: relative; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; white-space: nowrap; transition: transform 0.08s ease-out; }
+.one-title h2[data-lines="2"] { max-width: 62rem; white-space: normal; text-wrap: balance; line-height: 1.04; }
+.one-title [data-gone] { visibility: hidden; }
+.one-count { display: flex; gap: 1rem; color: #b9cdd3; font-size: 1.4rem; font-weight: 700; line-height: 1.3; }
+.one-count > b { color: var(--color-gold); }
+.one-rule { display: flex; gap: 1.1rem; margin-top: 0.3rem; font-weight: 800; line-height: 1.2; }
+.one-recap { margin-top: 0.3rem; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.one-under, .one-recap { color: var(--color-gold); }
+.one-note { margin-top: 0.15rem; color: #b9cdd3; font-size: 1.4rem; font-weight: 600; }
+.one-note[data-hint] { margin-top: 0.25rem; padding: 0.1rem 0.8rem 0.2rem; border-radius: 0.6rem; background: #0c0a1dd9; color: var(--color-paper); font-size: 1.6rem; font-weight: 800; }
+.one-hint { position: absolute; inset: auto 0 -0.45rem; z-index: 700; text-align: center; }
+.one-top { position: absolute; inset: 0 0 auto; z-index: 700; display: flex; flex-direction: column; align-items: center; gap: 0.45rem; }
+.one-where { display: flex; gap: 1rem; color: #b9cdd3; font-size: 1.5rem; font-weight: 700; line-height: 1.25; }
+.one-where > b { color: var(--color-paper); }
+/* Stamped beside the title, or on its last letter: the curtain is in the way, and on the drums the title grows. */
+.one-again { position: absolute; right: max(-10.3rem, calc(50% - 36rem)); bottom: 0.2rem; padding: 0 0.3em 0.06em; border: 0.24rem solid #22143f; border-radius: 0.35rem; background: #fff8ec; color: #d8304f; font-size: 2.6rem; letter-spacing: 0; line-height: 1.12; text-transform: uppercase; transform: rotate(-9deg); animation: one-stamp 0.16s cubic-bezier(0.5, 0, 0.9, 0.5) both; }
+@keyframes one-stamp { from { opacity: 0; transform: rotate(-14deg) scale(2.1); } }
+
+/* ---- The count ---- */
+.one-marks { display: block; width: 37.5rem; height: 8.75rem; overflow: visible; }
+@keyframes one-hit { 0% { transform: scale(1.45); } 100% { transform: scale(1); } }
+.one-hit { animation: one-hit 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+
+/* ---- The curtain between two sets. Closed from 0.3 to 0.42 of a second; see CLOSED in scene.ts. ---- */
+.one-curtain { position: absolute; top: -8rem; z-index: 800; width: 62rem; height: 70rem; pointer-events: none; will-change: transform; }
+.one-curtain > svg { display: block; width: 100%; height: 100%; }
+.one-curtain[data-side="left"] { right: calc(50% - 0.2rem); animation: one-close-left 0.85s both; }
+.one-curtain[data-side="right"] { left: calc(50% - 0.2rem); animation: one-close-right 0.85s both; }
+.one-curtain[data-side="right"] > svg { transform: scaleX(-1); }
+@keyframes one-close-left {
+  0% { transform: translateX(-62rem); animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1); }
+  33% { transform: none; }
+  48% { transform: none; animation-timing-function: cubic-bezier(0.6, 0, 0.7, 1); }
+  99.9% { visibility: visible; }
+  100% { transform: translateX(-62rem); visibility: hidden; }
+}
+@keyframes one-close-right {
+  0% { transform: translateX(62rem); animation-timing-function: cubic-bezier(0.5, 0, 0.5, 1); }
+  33% { transform: none; }
+  48% { transform: none; animation-timing-function: cubic-bezier(0.6, 0, 0.7, 1); }
+  99.9% { visibility: visible; }
+  100% { transform: translateX(62rem); visibility: hidden; }
+}
+
+/* ---- Phones ---- */
+.one-eyes { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: #000; color: #8d879c; font-family: var(--ff-display), sans-serif; font-size: 2.4rem; font-weight: 800; }
+/* The buttons stand at the bottom, so that they stay where they are whatever is written above them. */
+.one-ask { --rest: 18.6rem; display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 0.6rem; }
+.one-ask > header { display: flex; min-height: 6.4rem; flex: 1; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.one-ask header > :first-child:not(h1) { margin-bottom: 0.3rem; font-size: 2.2rem; }
+.one-ask h1 { font-family: var(--ff-display), var(--ff-body), sans-serif; font-size: 1.8rem; font-weight: 800; line-height: 1.15; text-wrap: balance; }
+.one-ask header p { min-height: 1.5rem; margin-top: 0.3rem; color: var(--color-mute); font-size: 1.05rem; line-height: 1.35; text-wrap: balance; }
+.one-ask[data-helping] h1 { font-size: 1.35rem; }
+.one-ask[data-helping] header > .one-whose { font-size: 1.7rem; }
+/* In an open set there is one more answer above the names. */
+.one-ask[data-nobody] { --rest: 23.1rem; }
+/* Many answers: the question gets smaller, and does without the face of the person it names. */
+@media (max-height: 740px) {
+  .one-ask[data-many] { --rest: 17.2rem; }
+  .one-ask[data-nobody][data-many] { --rest: 21.7rem; }
+  .one-ask[data-many] > header { min-height: 5rem; }
+  .one-ask[data-many] h1 { font-size: 1.35rem; }
+  .one-ask[data-many] .one-whose { display: none; }
+}
+.one-ask .party-choice { justify-content: center; text-align: center; }
+/* As high as this phone allows with everything else on it, and never higher than looks right. */
+.one-names { --gap: 0.6rem; --most: 6.6rem; display: grid; gap: var(--gap); }
+.one-names .party-choice { min-height: clamp(3.1rem, (100svh - var(--rest)) / var(--rows) - var(--gap), var(--most)); padding: 0.3rem 0.6rem; overflow-wrap: anywhere; text-wrap: balance; }
+.one-names[data-many] { --gap: 0.5rem; --most: 5.5rem; }
+.one-names[data-many] .party-choice { padding-inline: 0.35rem; }
+.one-names[data-faces] { --most: 8rem; }
+.one-names[data-faces] .party-choice { flex-direction: column; gap: 0.35rem; padding-inline: 0.35rem; }
+.one-names[data-faces][data-many] { --most: 5.5rem; }
+.one-names[data-faces][data-many] .party-choice { gap: 0.2rem; }
+.one-names[data-faces] .party-choice > :first-child { font-size: 1.9rem; }
+.one-names[data-faces][data-many] .party-choice > :first-child { font-size: 1.3rem; }
+/* A small phone, or a browser with all its bars. */
+@media (max-height: 600px) {
+  .one-ask:has(.one-names > :nth-child(5)) > header { min-height: 5rem; }
+  .one-ask:has(.one-names > :nth-child(5)) .one-whose { display: none; }
+  .one-ask[data-many] { gap: 0.5rem; }
+  .one-ask[data-many]:has(.one-names) > header { min-height: 3.2rem; }
+  .one-names[data-many] { --gap: 0.4rem; }
+  .one-names[data-faces] .party-choice { line-height: 1.05; }
+  .one-names[data-faces]:has(> :nth-child(5)) .party-choice > :first-child { font-size: 1.4rem; }
+  .one-names[data-faces][data-many]:has(> :nth-child(5)) .party-choice > :first-child { font-size: 1.05rem; }
+}
+.one-ask .one-noise { min-height: 3.1rem; background: transparent; box-shadow: inset 0 0 0 2px #ffffff2e; color: #cfc8dd; font-size: 1.05rem; font-weight: 700; }
+.one-ask .one-noise[aria-pressed="true"] { background: var(--color-mint); color: var(--color-mint-ink); }
+.one-ask .one-vote { min-height: 6.4rem; font-size: 1.5rem; }
+.one-ask[data-locked] .party-choice[aria-pressed="true"]:disabled { opacity: 1; }
+/* Somebody else's turn to be answered for. */
+@keyframes one-next { from { transform: translateX(45%); opacity: 0; } to { transform: none; opacity: 1; } }
+.one-ask[data-fresh] { animation: one-next 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.one-ask[data-fresh] .party-choice:disabled { opacity: 1; }
+.one-doubt { display: grid; min-height: 3.2rem; place-items: center; color: var(--color-mute); font-size: 1.05rem; font-weight: 600; }
+.one-doubt > button { min-height: 3.2rem; padding: 0.7rem 1rem; color: inherit; touch-action: manipulation; animation: one-fade 0.5s both; font: inherit; text-decoration: underline; text-decoration-color: #ffffff40; text-underline-offset: 0.25em; }
+@keyframes one-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .one-ask[data-fresh] { animation-name: one-fade; }
+}

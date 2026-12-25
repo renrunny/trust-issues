@@ -26,7 +26,7 @@ const meta: GameMeta = {
     "Say only the words on your phone, from your seat. No showing, no pointing, no spelling.",
     "Dessert is lips only, in turns. It counts double, and the very last order triple.",
   ],
-  status: "draft",
+  status: "ready",
   color: "#c5dc5b",
 };
 

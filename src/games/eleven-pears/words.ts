@@ -99,23 +99,36 @@ export const EXCUSES: readonly ((slip: string) => string)[] = [
   (slip) => `The chef lit the stove with ${slip}.`,
 ];
 
-/** Before a second helping: whose fault it was (the kitchen's), and what everybody does now. `speakers` say their order again. */
+/** A line of the TV has two rows, and this is what goes into them. */
+const LONGEST = 105;
+
+/**
+ * Before a second helping: whose fault it was (the kitchen's), and what
+ * everybody does now. `speakers` say their order again. They are more than the
+ * ones whose waiter `asked` if somebody tapped nothing at all, so they are
+ * named, or else sent to their phones: nobody who has to speak may be told to hum.
+ */
 export function againLine(who: { asked: readonly PlayerId[]; speakers: readonly PlayerId[]; fans: number; people: number }, mode: Mode, turn: number, seats: Named): string {
   const { asked, speakers, fans, people } = who;
+  const some = asked.length < 2 ? "a slip" : `${asked.length} slips`;
   // No name may end up in front of a period: somebody is called "J. R."
-  const whose = asked.map((id) => `${listNames([id], seats)}'s`).join(" and ");
-  const slip = asked.length === people ? "every slip" : asked.length > 2 ? `${asked.length} slips` : `${whose} ${asked.length === 1 ? "slip" : "slips"}`;
-  const why = EXCUSES[turn % EXCUSES.length](slip);
-  if (speakers.length === people) return `${why} Once more, everybody.`;
-  const again = speakers.length === 1 ? `${listNames(speakers, seats)}, once more.` : "Once more.";
-  return fans ? `${why} ${again} Everybody else, ${mode === "lips" ? "freeze" : "hum"}.` : `${why} ${again}`;
+  const theirs = `${asked.map((id) => `${listNames([id], seats)}'s`).join(" and ")} ${asked.length === 1 ? "slip" : "slips"}`;
+  const again = speakers.length === people ? "Once more, everybody." : speakers.length > 2 ? "Once more, if your phone says so." : speakers.length ? `${listNames(speakers, seats)}, once more.` : "";
+  const line = (slip: string) => {
+    // "Everybody else" is only right if everybody with something to do is in the sentence.
+    const named = slip === theirs && asked.length === speakers.length;
+    const others = !fans || !again ? "" : mode === "lips" ? "Everybody else, freeze." : named ? "Everybody else, hum." : `Kitchen ${fans === 1 ? "fan" : "fans"}, hum.`;
+    return [EXCUSES[turn % EXCUSES.length](slip), again, others].filter(Boolean).join(" ");
+  };
+  if (asked.length === people) return line("every slip");
+  const full = line(asked.length === 1 || asked.length === 2 ? theirs : some);
+  return full.length <= LONGEST ? full : line(some);
 }
 
 /** "Gran ordered seven bears." Said before the lid goes up. */
-export const orderedLine = (p: Plate, seats: Named): string => `${listNames([p.guest], seats)} ordered ${phrase(p.ordered)}.`;
+const orderedLine = (p: Plate, seats: Named): string => `${listNames([p.guest], seats)} ordered ${phrase(p.ordered)}.`;
 /** "Dad brought eleven pears." Said with the lid, never before. */
 export const broughtLine = (p: Plate, seats: Named): string => `${listNames([p.waiter], seats)} brought ${p.served ? phrase(p.served) : "nothing"}.`;
-export const plateLine = (p: Plate, seats: Named): string => `${orderedLine(p, seats)} ${broughtLine(p, seats)}`;
 
 /** The line on the TV while a beat of the show plays. A wrong plate has a second one, broughtLine(), for when its lid is up. */
 export function beatLine(b: Beat, plates: readonly Plate[], seats: Named): string {
@@ -129,7 +142,7 @@ export function beatLine(b: Beat, plates: readonly Plate[], seats: Named): strin
       return mine.length > 4 ? "These plates are exactly right." : `${waiters} brought exactly what was ordered.`;
     case "empty":
       if (mine.length === plates.length) return "Nobody brought anything. The kitchen has gone home.";
-      return mine.length > 3 ? "Several people are still waiting for their food." : `${listNames(mine.map((p) => p.guest), seats)} ${mine.length === 1 ? "is" : "are"} still waiting for food.`;
+      return mine.length > 3 ? "Several plates came out empty." : `${waiters} brought nothing.`;
     case "small":
       return mine.length === 1 ? "This plate came out a little different." : "These plates came out a little different.";
     case "wrong":
@@ -138,7 +151,7 @@ export function beatLine(b: Beat, plates: readonly Plate[], seats: Named): strin
 }
 
 /** The headline on a phone about the plate its owner brought. */
-export const VERDICT: Record<Match, string> = {
+const VERDICT: Record<Match, string> = {
   both: "Perfect plate",
   number: "Right number, wrong dish",
   dish: "Right dish, wrong number",

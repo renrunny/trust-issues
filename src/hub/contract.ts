@@ -187,6 +187,12 @@ export interface Results {
    * for having played and is nobody's win, whatever `places` says.
    */
   together?: "won" | "lost";
+  /**
+   * For games whose last picture has a surprise of its own, like a curtain that
+   * opens on the winner: after how many seconds the hub may say who won, on the
+   * TV and on the phones. Leave it out to say so at once.
+   */
+  after?: number;
 }
 
 /**
@@ -317,7 +323,8 @@ export interface TableView {
   calm: boolean;
 }
 
-export type SendResult = { ok: true } | { ok: false; message: string };
+/** `code` says why in one word: "offline", "stale" (that step is over), "not_now" (paused), "invalid" (the rules refused it). */
+export type SendResult = { ok: true } | { ok: false; code?: string; message: string };
 
 export interface TvProps<V = unknown> {
   view: V;
