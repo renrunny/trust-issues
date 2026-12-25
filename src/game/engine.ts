@@ -821,7 +821,8 @@ function showTopJoke(s: GameState, r: FaceRound, rng: Rng): void {
   const most = Math.max(0, ...r.options.map((o) => tally[o.id].length));
   const top = pickOne(r.options.filter((o) => tally[o.id].length === most), rng);
   r.topId = top.id;
-  startReveal(s, r, emptyOutcome(present), [{ t: "faceTop", text: top.text, voters: tally[top.id] }]);
+  const tied = r.options.some((o) => o.id !== top.id && tally[o.id].length === most);
+  startReveal(s, r, emptyOutcome(present), [{ t: "faceTop", text: top.text, voters: tally[top.id], ...(tied ? { tied } : {}) }]);
 }
 
 function resolveFace(s: GameState, r: FaceRound): void {
@@ -834,7 +835,7 @@ function resolveFace(s: GameState, r: FaceRound): void {
   for (const p of present) if (!top.authors.includes(p) && r.guesses[p]) guesses[p] = r.guesses[p];
   const rest = r.options
     .filter((o) => o.id !== top.id)
-    .map((o) => ({ text: o.text, authors: o.authors.slice(), votes: tally[o.id].length }))
+    .map((o) => ({ text: o.text, authors: o.authors.slice(), votes: tally[o.id].length, ...(tally[o.id].length === tally[top.id].length ? { tied: true } : {}) }))
     .sort((a, b) => b.votes - a.votes);
   r.deltas = res.deltas;
   r.statAdds = res.stats;
@@ -1058,6 +1059,7 @@ function nextStatement(s: GameState, r: DetectorRound, at: number): boolean {
   r.no = next;
   r.step = "call";
   r.swear = null;
+  r.sworeAt = undefined;
   r.calls = {};
   return true;
 }
@@ -1384,12 +1386,18 @@ export function stillWaiting(s: GameState): PlayerId[] {
 function maybeAdvance(s: GameState, ctx: Ctx): void {
   if (!hasInputStep(s)) return;
   const waiting = stillWaiting(s);
-  if (!waiting.length) return timeUp(s, ctx);
   const r = s.stage === "play" ? s.round : null;
+  if (!waiting.length) {
+    // Everybody had made up their mind before the oath: they still get to hear it.
+    const heard = r?.kind === "detector" && r.sworeAt !== undefined ? r.sworeAt + LAST_CALL.oath * 1000 : 0;
+    if (s.deadline === null || heard <= ctx.now) return timeUp(s, ctx);
+    s.deadline = Math.min(s.deadline, heard);
+    return;
+  }
   // Two games are nothing but their clock.
   if (s.deadline === null || r?.kind === "hot" || r?.kind === "sort") return;
   const asleep = waiting.every((id) => ctx.awake?.(id) === false);
-  const last = waiting.length === 1 && expectedInput(s).length > 2;
+  const last = !s.stretched && waiting.length === 1 && expectedInput(s).length > 2;
   if (!asleep && !last) return;
   const seconds = asleep ? LAST_CALL.away : r && TYPING.includes(r.step) ? LAST_CALL.write : LAST_CALL.tap;
   const cut = ctx.now + seconds * paceFactor(s.settings) * 1000;
@@ -1456,6 +1464,7 @@ export function reduce(prev: GameState, actor: Actor, action: Action, ctx: Ctx):
   const res = apply(prev, actor, action, ctx);
   if (res.ok && res.changed && res.state.seq !== prev.seq) {
     res.state.hurry = undefined;
+    res.state.stretched = undefined;
     // Every new moment gets its clock here, in one place, however it came about.
     armShowClock(res.state, ctx.now);
   }
@@ -1565,6 +1574,7 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
       if (s.deadline !== null) s.deadline = Math.max(s.deadline, ctx.now) + EXTEND_SECONDS * 1000;
       else if (s.pausedLeft !== null) s.pausedLeft += EXTEND_SECONDS * 1000;
       else return unchanged();
+      s.stretched = true;
       return done(s);
     }
 
@@ -1603,6 +1613,9 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
           const heirs = hotTargets(s, r, ctx.awake);
           if (heirs.length) throwTo(r, pickOne(heirs, ctx.rng), s.pausedLeft === null ? ctx.now : r.since);
           else timeUp(s, ctx);
+        } else if (s.stage === "play" && r?.kind === "detector" && r.step === "call" && r.statements[r.no].who === target.id) {
+          // An empty chair can't swear to anything. Whoever had made the call is paid, and on with the show.
+          timeUp(s, ctx);
         }
         maybeAdvance(s, ctx);
       }
@@ -1974,6 +1987,7 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
       if (r.statements[r.no].who !== me!.id) return fail("not_now", "You're not in the chair.");
       if (r.swear !== null) return unchanged();
       r.swear = action.truth;
+      r.sworeAt = ctx.now;
       maybeAdvance(s, ctx);
       return done(s);
     }

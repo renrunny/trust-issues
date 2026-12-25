@@ -193,7 +193,21 @@ export const SECRETS_MAX = 3;
  * When the room is only waiting for one more person, the clock is cut to this
  * many seconds. When it is only waiting for phones that have gone to sleep, to `away`.
  */
-export const LAST_CALL = { write: 28, tap: 18, away: 8 } as const;
+export const LAST_CALL = {
+  write: 28,
+  tap: 18,
+  away: 8,
+  /** The Lie Detector: an oath is heard for this long, even if everybody had made the call before it. */
+  oath: 5,
+} as const;
+
+/**
+ * Which show a screen can draw. A TV tab that was open before an update still
+ * runs the old code, and would crash on a game it has never heard of, so it is
+ * asked to reload before it may start. Raise it whenever a game, a beat or a
+ * running order is added that older screens can't draw.
+ */
+export const SHOW_EDITION = 2;
 
 /** How many things to sort in one round of Sort Yourself Out. */
 export const SORT_COUNT = 16;

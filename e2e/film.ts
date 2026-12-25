@@ -10,6 +10,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium, type Page } from "playwright";
+import { SHOW_EDITION } from "../src/game/constants";
 import { secretsFor } from "../src/game/detector";
 import { ALL_STYLES } from "../src/game/pacing";
 import type { ClientView, RoundKind, Settings } from "../src/game/types";
@@ -93,7 +94,7 @@ async function main() {
   };
   const host = hostOf(room);
   await shoot("lobby");
-  await client.act(room.code, host, { type: "start" });
+  await client.act(room.code, host, { type: "start", tv: SHOW_EDITION });
   for (let step = 0; step < 900; step++) {
     let v = await client.view(room.code, host);
     const name = nameOf(v);

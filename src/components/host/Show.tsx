@@ -10,7 +10,7 @@ import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { enableSound, setSoundMuted } from "@/client/sound";
 import { identQueued, identShown, setMuted, useCalm, useMuted } from "@/client/storage";
 import { useCountdown, type RoomHandle } from "@/client/useRoom";
-import { MIN_PLAYERS } from "@/game/constants";
+import { MIN_PLAYERS, SHOW_EDITION } from "@/game/constants";
 import { isInputStep, stepSeconds } from "@/game/pacing";
 import { roundsOf } from "@/game/settings";
 import type { ClientView, PlayerId } from "@/game/types";
@@ -167,7 +167,7 @@ export function Show({
 
   const start = async () => {
     // A setting changed a moment ago has to get there first.
-    if (canStart && (await show.settle())) void act({ type: "start" });
+    if (canStart && (await show.settle())) void act({ type: "start", tv: SHOW_EDITION });
   };
   const next = () => {
     if (canNext) void act({ type: "next" });

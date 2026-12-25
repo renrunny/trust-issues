@@ -4,6 +4,7 @@
  * scripts in e2e/, which drive a running server over HTTP.
  */
 
+import { SHOW_EDITION } from "@/game/constants";
 import type { Action, ClientView } from "@/game/types";
 
 type Pick = <T>(items: readonly T[]) => T;
@@ -123,7 +124,7 @@ export function waitingOnPlayers(view: ClientView): boolean {
 
 /** What the host should press next, or null if the room is waiting on players (or finished). */
 export function hostMove(view: ClientView): Action | null {
-  if (view.stage === "lobby") return { type: "start" };
+  if (view.stage === "lobby") return { type: "start", tv: SHOW_EDITION };
   if (view.stage === "done") return null;
   if (waitingOnPlayers(view)) return null;
   return { type: "next", seq: view.seq };

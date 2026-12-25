@@ -25,13 +25,13 @@ export function isAnswer(q: SecretQ, value: number): boolean {
   return value <= (q.kind === "yesno" ? 1 : q.kind === "count" ? q.max : q.options.length - 1);
 }
 
-/** The answer as a statement about them, or a believable version that isn't true. */
 /** The answers that still fit, after a change of ages. */
 export function toldFor(ages: Ages, told: Player["secrets"]): NonNullable<Player["secrets"]> {
   const fits = secretsFor(ages);
   return (told ?? []).filter((x) => fits.some((q) => q.id === x.id));
 }
 
+/** The answer as a statement about them, or a believable version that isn't true. */
 export function secretText(q: SecretQ, value: number, name: string, truth: boolean, rng: Rng): string {
   // Names go in through a function, or a dollar sign in one would be taken for an instruction.
   const put = (text: string, what: string, value: string) => text.replace(what, () => value);
@@ -104,6 +104,7 @@ export function drawStatements(s: GameState, participants: readonly PlayerId[], 
       const q = secretsFor(ages).find((x) => x.id === told.id);
       p.secrets = p.secrets!.filter((x) => x !== told && x.id !== told.id);
       if (!q || !isAnswer(q, told.value)) continue;
+      p.asked = [...(p.asked ?? []), told.id];
       const really = truth ? {} : { really: secretText(q, told.value, p.name, true, rng) };
       return { who: p.id, text: secretText(q, told.value, p.name, truth, rng), truth, from: "secret", ...really };
     }

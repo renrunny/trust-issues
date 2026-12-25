@@ -238,6 +238,8 @@ export interface Player {
   knows?: HowtoKey[];
   /** What they told their phone about themselves in the lobby. The Lie Detector uses them up. */
   secrets?: { id: string; value: number }[];
+  /** Secrets that have been on the TV. The room knows those, so the phone never asks again. */
+  asked?: string[];
   stats: PlayerStats;
 }
 
@@ -350,9 +352,9 @@ export type Beat =
       fooled: PlayerId[];
     }
   // Straight Face. The winning joke appears first, unsigned, so the room can guess.
-  | { t: "faceTop"; text: string; voters: PlayerId[] }
+  | { t: "faceTop"; text: string; voters: PlayerId[]; /** Other jokes got just as many votes. */ tied?: boolean }
   | { t: "faceUnmask"; text: string; authors: PlayerId[]; guesses: Record<PlayerId, PlayerId>; right: PlayerId[] }
-  | { t: "faceRest"; items: { text: string; authors: PlayerId[]; votes: number }[] }
+  | { t: "faceRest"; items: { text: string; authors: PlayerId[]; votes: number; /** Got as many votes as the one that went first, and is paid the same. */ tied?: boolean }[] }
   | { t: "faceSilence" }
   // One More Door
   | {
@@ -729,6 +731,8 @@ export interface DetectorRound extends RoundBase {
   no: number;
   /** What the person in the chair has sworn. */
   swear: boolean | null;
+  /** When they swore it. The room gets a moment to take it in. */
+  sworeAt?: number;
   calls: Record<PlayerId, boolean>;
   /** Won so far, before the multiplier. */
   banked: Record<PlayerId, number>;
@@ -833,6 +837,8 @@ export interface GameState {
   twisted?: TwistId[];
   /** The clock was cut short because the room is only waiting for the last one or two. */
   hurry?: boolean;
+  /** The host gave the room more time for this step, so nobody else's answer takes it away. */
+  stretched?: boolean;
 }
 
 export interface Cheer {
@@ -850,7 +856,8 @@ export interface Cheer {
 
 export type HostAction =
   | { type: "settings"; patch: Partial<Settings> }
-  | { type: "start" }
+  /** `tv` says which version of the show this screen can draw, so that a tab from last week isn't given one it can't. */
+  | { type: "start"; tv?: number }
   | { type: "next"; seq: number }
   | { type: "skip"; seq: number }
   | { type: "extend"; seq: number }
@@ -1209,6 +1216,8 @@ export interface ClientView {
   fuse?: boolean;
   /** The clock was cut short because the room is only waiting for these players. */
   waitingFor?: PlayerId[];
+  /** The TV hasn't been heard of for a while, so phones keep the next surprise to themselves. */
+  tvAway?: boolean;
   /** Who the step on screen wants something from. Usually everyone, but not always. */
   due?: PlayerId[];
   /** The scores are in the envelope: what `players` says is how things stood before the last round. */
@@ -1251,6 +1260,8 @@ export interface ClientView {
     knows?: HowtoKey[];
     /** Ids of the questions about themselves this player has answered. */
     secrets?: string[];
+    /** Ids of those that have been on the TV already. */
+    asked?: string[];
     /** What this player takes home, once the winner is known. */
     report?: Report;
   };

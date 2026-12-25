@@ -31,7 +31,7 @@ export const ActionSchema = z.discriminatedUnion("type", [
       })
       .strict(),
   }),
-  z.object({ type: z.literal("start") }),
+  z.object({ type: z.literal("start"), tv: z.number().int().optional() }),
   z.object({ type: z.literal("next"), seq }),
   z.object({ type: z.literal("skip"), seq }),
   z.object({ type: z.literal("extend"), seq }),

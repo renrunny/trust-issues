@@ -399,6 +399,7 @@ export function buildView(
     pausedLeft: fuse && s.pausedLeft !== null ? 0 : s.pausedLeft,
     ...(fuse ? { fuse: true } : {}),
     ...(s.hurry ? { waitingFor: stillWaiting(s) } : {}),
+    ...(opts.presence.host !== undefined && !awake("host") ? { tvAway: true } : {}),
     ...(due.length ? { due } : {}),
     ...(sealed ? { sealed: true } : {}),
     ...(left.length ? { left } : {}),
@@ -434,7 +435,7 @@ export function buildView(
       viewer.kind === "host"
         ? { kind: "host", canDrive: true }
         : me
-          ? { kind: me.role === "audience" ? "audience" : "player", id: me.id, name: me.name, canDrive: me.remote, knows: me.knows ?? [], secrets: toldFor(settings.ages, me.secrets).map((x) => x.id), ...(report ? { report } : {}) }
+          ? { kind: me.role === "audience" ? "audience" : "player", id: me.id, name: me.name, canDrive: me.remote, knows: me.knows ?? [], secrets: toldFor(settings.ages, me.secrets).map((x) => x.id), asked: me.asked ?? [], ...(report ? { report } : {}) }
           : { kind: "guest", canDrive: false },
     gameNo: s.gameNo,
   };
