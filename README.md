@@ -188,7 +188,7 @@ The host is Polly Graph, a lie detector with trust issues of her own. Her voice,
 
 - Add `ELEVENLABS_API_KEY` in Vercel and redeploy. The key needs Text to Speech, Sound Effects and Music.
 - The first build with a key takes a few minutes longer. Later builds reuse every clip that has not changed, so editing one line records one line.
-- The whole script, every question read aloud and all the music come to roughly 50,000 ElevenLabs credits, once.
+- The whole script, every question read aloud and all the music come to roughly 75,000 ElevenLabs credits, once: about 25 for each of 2,900 clips.
 - Without a key the game still works: Polly's lines appear as captions and the browser makes simple sound effects of its own.
 - To change the voice, her lines or the music, see [`docs/CONTENT.md`](docs/CONTENT.md#the-host-the-music-and-the-sound-effects).
 

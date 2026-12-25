@@ -127,7 +127,7 @@ The host can switch it off. The last game is then a Fib at one step more than th
 
 Until the first game night every reveal waited for the host to press Space. That was wrong for a party: somebody was always stuck at the laptop. Now every moment has a clock of its own.
 
-- `src/game/pacing.ts` holds the length of each moment. Reveals get longer with the amount of text on screen, at about 16 characters a second, and are never shorter than their own animation. A how-to stays for as long as Polly needs to read it, and a title card without one for 7 seconds, or 5 when the same game goes round again.
+- `src/game/pacing.ts` holds the length of each moment, and `src/components/timing.ts` what happens when inside it: the drum roll, the stamp, the points. The scenes on the TV, the sounds, Polly and the phones all read the same numbers, and a phone always waits until the TV has shown it. Reveals get longer with the amount of text on screen, at about 16 characters a second, and are never shorter than their own animation. A how-to stays for as long as Polly needs to read it, and a title card without one for 7 seconds, or 5 when the same game goes round again.
 - The clock is part of the room's state on the server, like every other clock. The TV draws it as a ring around the Next button.
 - Only the TV can turn the page. If the laptop sleeps or drops off the network, the show waits, and a moment nobody saw is shown again.
 - Space jumps ahead, P holds, and T adds time to the answers. The host can turn hands-free off in the lobby or in the middle of a show.
@@ -136,9 +136,9 @@ Until the first game night every reveal waited for the host to press Space. That
 
 | Players | Short show | Full show | Long show |
 | --- | --- | --- | --- |
-| 3 | 10 to 12 min | 19 to 24 min | 33 to 43 min |
+| 3 | 10 to 13 min | 19 to 25 min | 33 to 43 min |
 | 5 | 10 to 12 min | 20 to 25 min | 34 to 43 min |
-| 8 | 11 to 13 min | 21 to 26 min | 36 to 44 min |
+| 8 | 11 to 14 min | 22 to 27 min | 37 to 46 min |
 
 The low end is a room that answers in 40% of the time allowed. These include every how-to, so a room of regulars is a little quicker. Relaxed clocks add half as much again. The minutes in the lobby come from the same measurements, game by game (`ROUND_SECONDS` in `src/game/settings.ts`).
 
@@ -146,26 +146,26 @@ The low end is a room that answers in 40% of the time allowed. These include eve
 
 Ties are broken by players fooled, then by correct reads and answers. If two players are still level they share the place, and a shared first place is a shared win.
 
-`npm run balance` plays thousands of shows between bots and prints the numbers. With 200 full shows per line and five players, a fair share is 20% and the numbers wobble by about 3 points:
+`npm run balance` plays thousands of shows between bots and prints the numbers. With 700 full shows per line and five players, a fair share is 20% and the numbers wobble by about 1.5 points:
 
 | Question | Result |
 | --- | --- |
-| Does seat order matter? | No. Five random bots win 18% to 23% each, eight win 11% to 16%. |
+| Does seat order matter? | No. Five random bots win 19% to 20% each, eight win 11% to 14%. |
 | Can you win by not playing? | No. A bot that never answers scores exactly nothing, in every show. |
-| Can you win without writing lies? | Yes, but less often: 14%. It was 6% before the closing act. |
-| Does always betting on yourself pay? | No. 23%. |
+| Can you win without writing lies? | Yes, but less often: 15%. It was 6% before the closing act. |
+| Does always betting on yourself pay? | No. 20%. |
 | Does always backstabbing pay? | No. 20%. |
-| Does never letting go of the parcel pay? | No. 17%. Throwing it on at once wins 21%. |
-| Is it better to lie about your hiding place? | Hardly matters. Always telling the truth wins 24%, always lying 21%. |
-| Does always staying in the vault pay? | No. 22%. Always running at the first door wins 16%. |
-| Does hammering one side of the sorting race pay? | No. 21%. Getting 85% of it right does: 27%. |
-| Does skill pay? | Yes. A bot that spots the truth in Fib 60% of the time wins 32%. An all-round skilled bot wins 32% in a full show and 39% in a long one. It gets nothing extra for reading faces in The Lie Detector, because a bot has none to read. |
-| Is it over before the last game? | No. The leader going into it wins 50% to 60% of the time when everyone is evenly matched, 72% in a short show with three. The winner comes from the bottom half of the table in 16% to 32% of shows with three to five players, and in 8% to 10% with eight to ten. |
-| How often is first place shared? | In at most 1% of shows. |
+| Does never letting go of the parcel pay? | No. 15%. Throwing it on at once wins 18%. |
+| Is it better to lie about your hiding place? | Hardly matters. Always telling the truth wins 21%, always lying 20%. |
+| Does always staying in the vault pay? | A little: 26%, and there is an alarm to sit through for it. Always running at the first door wins 16%. |
+| Does hammering one side of the sorting race pay? | No. 20%. Getting 85% of it right does: 25%. |
+| Does skill pay? | Yes. A bot that spots the truth in Fib 60% of the time wins 26%. An all-round skilled bot wins 32% in a full show and 41% in a long one. It gets nothing extra for reading faces in The Lie Detector, because a bot has none to read. |
+| Is it over before the last game? | No. The leader going into it wins 49% to 62% of the time when everyone is evenly matched, 72% in a short show with three. The winner comes from the bottom half of the table in 13% to 28% of shows with three to five players, and in about 10% with eight to ten. |
+| How often is first place shared? | In about 1% of shows at most. |
 
 What The Lie Detector pays was set by that second-to-last line. It moves a little under half of all points in a full show, which sounds like a lot and has to be: it pays everybody, a call at a time, so most of what it hands out cancels out. With smaller stakes the leader held on 70% of the time, which is the number that made the old finale count four times.
 
-In a full show Fib moves about 15% of all points, Hide and Sneak and One More Door 7% each, the Dilemma and Straight Face 5%, Hot Goods and White Lie Elephant 4%, Trust Fall, Wrong Memo and Read the Room 3%, and Sort Yourself Out 1%.
+In a full show Fib moves about 12% of all points, Hide and Sneak and One More Door 7% each, Straight Face 6%, the Dilemma and White Lie Elephant 5%, Hot Goods 4%, Trust Fall, Wrong Memo and Read the Room 3%, and Sort Yourself Out 1%.
 
 Latecomers start level with whoever is in last place. That is deliberately generous: a cousin who arrives at the fourth game should have a reason to play.
 
