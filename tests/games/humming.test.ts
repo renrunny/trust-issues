@@ -1,0 +1,903 @@
+/** Last One Humming: the climb, the scoring, the awkward moments, the questions, and whether anybody can win. */
+
+import { describe, expect, it } from "vitest";
+import { seededRng, type Rng } from "@/game/rng";
+import { ALL, question } from "@/games/humming/content";
+import { drawDeck, LEVELS } from "@/games/humming/deck";
+import * as E from "@/games/humming/engine";
+import meta from "@/games/humming/meta";
+import rules, { type State, type View } from "@/games/humming/rules";
+import { RING, RULE, underCounter, verdict, voiceOf, waitingFor } from "@/games/humming/words";
+import { CONNECTED_MS, pauseTable, resumeTable } from "@/hub/table";
+import { TestTable } from "../hub/harness";
+
+const table = (people = 4, seed = 1, options = {}) => new TestTable(meta, rules, { people, seed, options });
+const state = (t: TestTable) => t.table.state as State;
+const see = (t: TestTable, me: string | null = null) => t.view(me).view as View;
+const answer = (t: TestTable) => question(state(t).deck[state(t).n - 1]).a;
+const bangAt = (t: TestTable) => state(t).climbs[state(t).n - 1];
+const ids = (t: TestTable) => t.people.filter((p) => !p.gone).map((p) => p.id);
+
+/** Through the sound check, everybody's thumb down, and off we go. */
+function toClimb(t: TestTable, who = ids(t)) {
+  if (state(t).phase === "check") {
+    for (const id of ids(t)) t.move(id, { type: "heard", ok: true });
+    t.pass();
+  }
+  expect(state(t).phase).toBe("ready");
+  for (const id of who) t.move(id, { type: "hold" });
+  t.pass();
+  if (who.length) expect(state(t).phase).toBe("climb");
+  const start = t.now;
+  return {
+    /** Lets go at `at` seconds; the message arrives `late` seconds after that. */
+    go: (id: string, at: number, late = 0.4) => {
+      t.now = Math.max(t.now, start + (at + late) * 1000);
+      return t.move(id, { type: "letgo", at });
+    },
+    at: (s: number) => void (t.now = Math.max(t.now, start + s * 1000)),
+    /** Calls `who` at `at` seconds; the message arrives `late` seconds after that. */
+    call: (id: string, who: string, at: number, late = 0.4) => {
+      t.now = Math.max(t.now, start + (at + late) * 1000);
+      return t.move(id, { type: "guess", who, at }, { quiet: true });
+    },
+    /** Still humming at the bang, and the phone says so `late` seconds after it. */
+    bang: (id: string, late = 0.4) => {
+      t.now = Math.max(t.now, start + (bangAt(t) + late) * 1000);
+      return t.move(id, { type: "bang" });
+    },
+    second: () => (t.now - start) / 1000,
+  };
+}
+
+function toQuestion(t: TestTable, n: number) {
+  while (state(t).n < n || state(t).phase !== "ready") {
+    if (state(t).phase === "over") throw new Error("over already");
+    t.pass();
+  }
+}
+
+describe("the climb", () => {
+  it("shows the answer last and goes bang right after it", () => {
+    for (const q of ALL)
+      for (const bang of [8, 13.37, 22]) {
+        const scale = E.scaleOf(q.a, bang);
+        expect(E.numberAt(scale, 0)).toBe(0);
+        expect(E.numberAt(scale, bang - 1e-4), q.id).toBeLessThanOrEqual(q.a);
+        expect(E.numberAt(scale, bang + 1e-4), q.id).toBeGreaterThan(q.a);
+        expect(E.stoppedAt(scale, bang, bang - 1e-9)).toBe(q.a);
+        expect(E.numberAt(scale, E.timeOf(scale, 10) + 1e-6)).toBe(10);
+      }
+  });
+
+  it("lasts between 8 and 22 seconds, and never long the first time", () => {
+    for (let seed = 1; seed < 200; seed++) {
+      const plan = E.planClimbs(seededRng(seed));
+      expect(plan).toHaveLength(7);
+      for (const s of plan) expect(s >= E.SHORTEST && s <= E.LONGEST).toBe(true);
+      expect(plan[0]).toBeLessThanOrEqual(E.FIRST_LONGEST);
+    }
+  });
+
+  it("tells somebody who has timed the first six climbs nothing about the seventh", () => {
+    const after: Record<"short" | "long", number[]> = { short: [], long: [] };
+    const free = { hit: 0, all: 0 };
+    for (let seed = 0; seed < 6000; seed++) {
+      const plan = E.planClimbs(seededRng(seed));
+      const six = plan.slice(0, 6);
+      after[six.reduce((x, y) => x + y) < 86 ? "short" : "long"].push(plan[6]);
+      // "We haven't had one of about that length yet": the two-second boxes that nobody has seen.
+      const box = (s: number) => Math.min(6, Math.floor((s - E.SHORTEST) / 2));
+      const open = [0, 1, 2, 3, 4, 5, 6].filter((k) => !six.map(box).includes(k));
+      free.all += open.length / 7;
+      if (open.includes(box(plan[6]))) free.hit++;
+    }
+    const mean = (x: number[]) => x.reduce((p, q) => p + q, 0) / x.length;
+    expect(Math.abs(mean(after.short) - 15)).toBeLessThan(0.4);
+    expect(Math.abs(mean(after.long) - 15)).toBeLessThan(0.4);
+    expect(free.hit / free.all).toBeCloseTo(1, 1);
+  });
+
+  it("coasts to the answer without a jump", () => {
+    for (const from of [0.5, 6, 14, 19.5, 19.99]) {
+      const bang = 20;
+      const scale = E.scaleOf(1665, bang);
+      const whole = E.coastSeconds(from, bang);
+      expect(whole).toBeLessThanOrEqual(5);
+      expect(E.coastTime(from, bang, 0)).toBeCloseTo(from);
+      let last = 0;
+      for (let t = 0; t <= whole + 0.5; t += 0.05) {
+        const at = E.coastTime(from, bang, t);
+        expect(at).toBeGreaterThanOrEqual(last);
+        last = at;
+      }
+      expect(E.numberAt(scale, last)).toBe(1665);
+    }
+  });
+
+  it("hums by the clock, never by the answer", () => {
+    expect(E.humAt.length).toBeLessThanOrEqual(2);
+    expect(E.humAt(20)).toBeCloseTo(600);
+  });
+});
+
+describe("what it is worth", () => {
+  const eiffel = { truth: 1665, bangAt: 16, scale: E.scaleOf(1665, 16), times: 1 as const, ids: ["grandpa", "ella", "mum", "dad"], on: ["grandpa", "ella", "mum", "dad"], guesses: {} };
+  const at = (n: number) => E.timeOf(eiffel.scale, n) + 1e-6;
+  const stops = { grandpa: at(800), ella: at(1150), mum: at(1500) };
+
+  it("pays the round from the design", () => {
+    const o = E.outcome({ ...eiffel, stops });
+    expect(o.gained).toEqual({ grandpa: 4, ella: 6, mum: 11, dad: 0 });
+    expect(o.rows.map((r) => r.id)).toEqual(["grandpa", "ella", "mum", "dad"]);
+    expect(o.rows.map((r) => r.n)).toEqual([800, 1150, 1500, null]);
+    // Dad had the room to himself for a second. It went up in smoke.
+    expect(o.rows.filter((r) => r.bang)).toMatchObject([{ id: "dad", alone: 1, solo: 0 }]);
+    expect(verdict(o, 3, (id) => id)).toBe("dad blew a fuse.");
+  });
+
+  it("pays the last one humming for every full second alone, up to five", () => {
+    const alone = (until: number) => E.outcome({ ...eiffel, stops: { grandpa: 4, ella: 5, mum: 6.5, dad: until } }).rows.find((r) => r.id === "dad")!;
+    expect([6.5, 7.4, 7.5, 9.6, 11.5, 15.9].map((s) => alone(s).solo)).toEqual([0, 0, 3, 9, 15, 15]);
+    const o = E.outcome({ ...eiffel, stops: { grandpa: 4, ella: 5, mum: 6.5, dad: 9.6 } });
+    expect(o.gained.dad).toBe(Math.floor((10 * E.stoppedAt(eiffel.scale, 16, 9.6)) / 1665) + 9 + 2);
+    expect(o.rows.filter((r) => r.id !== "dad").every((r) => r.alone === 0)).toBe(true);
+    expect(verdict(o, 1, (id) => id)).toBe("dad hummed alone for 3 seconds and got away with it.");
+  });
+
+  it("knows who is alone", () => {
+    expect(E.soloOf(["a", "b", "c"], { a: 5 })).toBeNull();
+    expect(E.soloOf(["a", "b", "c"], { a: 5, c: 7 })).toEqual({ id: "b", since: 7, until: null });
+    expect(E.soloOf(["a", "b", "c"], { a: 5, c: 7, b: 9 })).toEqual({ id: "b", since: 7, until: 9 });
+    // Together to the end, or gone together: nobody was alone.
+    expect(E.soloOf(["a", "b"], { a: 7, b: 7 })).toBeNull();
+    // Until second 2 somebody may still join in.
+    expect(E.soloOf(["a"], {})).toEqual({ id: "a", since: 2, until: null });
+    expect(E.soloOf(["a", "b"], { a: 0.5 })).toEqual({ id: "b", since: 2, until: null });
+    expect(E.soloOf([], {})).toBeNull();
+    expect([1, 2.9, 3, 4.5, 30].map((t) => E.aloneSeconds(2, t))).toEqual([0, 0, 1, 2, 5]);
+  });
+
+  it("triples everything on the last question, and says so everywhere", () => {
+    const o = E.outcome({ ...eiffel, stops: { grandpa: 4, ella: 5, mum: at(1500), dad: at(1500) - 2.5 }, times: 3, guesses: {} });
+    expect(o.gained.mum).toBe(3 * (9 + 2 + 6));
+    expect(E.outcome({ ...eiffel, stops, times: 3, guesses: { grandpa: "dad", ella: "mum" } }).gained).toEqual({ grandpa: 18, ella: 18, mum: 33, dad: 0 });
+    expect(E.timesOf(7)).toBe(E.LAST_TIMES);
+    expect(E.timesOf(6)).toBe(1);
+    const word = { 1: "", 2: "double", 3: "triple" }[E.LAST_TIMES];
+    expect(meta.howto.at(-1)).toContain(`counts ${word}`);
+    expect(underCounter({ phase: "ready", n: 7, dark: false, times: E.timesOf(7), go: false, again: false }, [], 1)).toEqual([`Last one. It counts ${word}.`]);
+    expect(meta.howto[1]).toContain(`${E.BEST_BONUS} extra`);
+    expect(meta.howto[2]).toContain(`${E.ALONE_POINTS} more`);
+    expect(meta.howto[3]).toContain(`worth ${E.GUESS_POINTS}`);
+  });
+
+  it("pays 2 for calling the bang", () => {
+    const o = E.outcome({ ...eiffel, stops, guesses: { grandpa: "dad", ella: "mum" } });
+    expect(o.gained).toEqual({ grandpa: 6, ella: 6, mum: 11, dad: 0 });
+  });
+
+  it("gives the bonus to everyone who shares the highest number, and 10 for dead on", () => {
+    const o = E.outcome({ ...eiffel, stops: { ...stops, ella: 16 - 1e-7, mum: 16 - 1e-7 } });
+    expect(o.gained).toMatchObject({ ella: 12, mum: 12 });
+    expect(verdict(o, 1, (id) => id)).toBe("ella and mum let go right on it.");
+  });
+
+  it("gives nothing for nothing", () => {
+    expect(E.outcome({ ...eiffel, on: [], stops: {} }).gained).toEqual({ grandpa: 0, ella: 0, mum: 0, dad: 0 });
+    const early = E.outcome({ ...eiffel, on: ["ella"], stops: { ella: 0 } });
+    expect(early.gained.ella).toBe(0);
+    expect(early.rows.some((r) => r.best)).toBe(false);
+  });
+
+  it("keeps every result show in order and under ten seconds", () => {
+    for (const people of [1, 2, 4, 10])
+      for (const last of [undefined, 15.5]) {
+        const all = Array.from({ length: people }, (_, i) => `p${i}`);
+        const held = Object.fromEntries(all.slice(1).map((id, i) => [id, 3 + i]));
+        const o = E.outcome({ ...eiffel, ids: all, on: all, stops: last ? { ...held, p0: last } : held, guesses: people > 1 ? { p1: "p0" } : {} });
+        const s = E.showTimes(o, true);
+        const order = [s.truth, s.bang, ...s.rows, s.solo, s.best, s.guess, s.note, s.end];
+        expect(order).toEqual(order.slice().sort((a, b) => a - b));
+        expect(s.solo > s.rows.at(-1)!).toBe(last !== undefined);
+        expect(s.end).toBeLessThan(10);
+      }
+  });
+});
+
+describe("what the TV says", () => {
+  const plain = { phase: "ready", n: 2, dark: false, times: 1 as const, go: false, again: false };
+
+  it("explains the game on question 1, until second 4 of the climb", () => {
+    expect(underCounter({ ...plain, n: 1 }, ["Bo"], 1)).toEqual([...RULE]);
+    expect(underCounter({ ...plain, n: 1 }, ["Bo"], 7)).toEqual(["Waiting for Bo's thumb.", RULE[1]]);
+    expect(underCounter({ ...plain, n: 1, phase: "climb" }, [], 3.9)).toEqual([...RULE]);
+    expect(underCounter({ ...plain, n: 1, phase: "climb" }, [], 4)).toEqual([]);
+    expect(underCounter({ ...plain, phase: "climb" }, [], 1)).toEqual([]);
+  });
+
+  it("names whose thumb is missing", () => {
+    expect(waitingFor(["Grandpa"])).toBe("Waiting for Grandpa's thumb.");
+    expect(waitingFor(["Bo", "Grandpa"])).toBe("Waiting for Bo's and Grandpa's thumbs.");
+    expect(waitingFor(["Bo", "Cy", "Dee"])).toBe("Waiting for 3 thumbs.");
+    expect(underCounter(plain, ["Bo"], 5.9)).toEqual([]);
+    expect(underCounter(plain, ["Bo"], 6)).toEqual(["Waiting for Bo's thumb."]);
+    expect(underCounter({ ...plain, go: true }, ["Bo"], 6)).toEqual([]);
+  });
+
+  it("announces the dark, the false start and the end", () => {
+    expect(underCounter({ ...plain, dark: true }, [], 0)).toEqual(["This time the counter goes dark. Count in your head."]);
+    expect(underCounter({ ...plain, again: true }, ["Bo"], 0)).toEqual(["False start. Everybody hold again."]);
+    expect(underCounter({ ...plain, phase: "coast" }, [], 0)).toEqual(["Everybody let go. How far was it?"]);
+  });
+
+  it("only says everybody when it was everybody", () => {
+    const on = (stops: Record<string, number>, who: string[]) => E.outcome({ truth: 100, bangAt: 10, scale: E.scaleOf(100, 10), times: 1, ids: ["Ana", "Bo", "Cy", "Dee"], on: who, stops, guesses: {} });
+    const say = (o: E.Outcome) => verdict(o, 3, (id) => id);
+    expect(say(on({}, ["Ana", "Bo", "Cy", "Dee"]))).toBe("Everybody blew a fuse.");
+    expect(say(on({}, ["Ana", "Bo"]))).toBe("Ana and Bo blew a fuse. Nobody else was humming.");
+    expect(say(on({}, ["Ana"]))).toBe("Ana blew a fuse. Nobody else was humming.");
+    expect(say(on({}, []))).toBe("Nobody hummed on that one.");
+    expect(say(on({ Ana: 0, Bo: 0 }, ["Ana", "Bo"]))).toBe("Everybody let go at zero.");
+    expect(say(on({ Ana: 5, Bo: 6, Cy: 6.5, Dee: 6.9 }, ["Ana", "Bo", "Cy", "Dee"]))).toBe("All safe. Dee got closest.");
+    expect(say(on({ Ana: 3, Bo: 3 }, ["Ana", "Bo", "Cy", "Dee"]))).toBe("Cy and Dee blew a fuse.");
+    expect(say(on({ Ana: 3, Bo: 3, Cy: 3, Dee: 9 }, ["Ana", "Bo", "Cy", "Dee"]))).toBe("Dee hummed alone for ages and got away with it.");
+  });
+});
+
+describe("awkward moments", () => {
+  /** Through the sound check and up to a question that isn't the first and needs no sums. */
+  const plainQuestion = (t: TestTable) => {
+    for (const id of ids(t)) if (!t.asleep.has(id)) t.move(id, { type: "heard", ok: true });
+    do t.pass();
+    while (state(t).phase !== "ready" || state(t).n === 1 || question(state(t).deck[state(t).n - 1]).sum);
+  };
+
+  it("leaves every question up for six seconds, however eager the thumbs are", () => {
+    const t = table(3);
+    plainQuestion(t);
+    t.now += 1000;
+    for (const id of ids(t)) t.move(id, { type: "hold" });
+    expect(see(t).go).toBe(true);
+    expect(t.table.clock).toMatchObject({ total: 5000, steady: true });
+  });
+
+  it("leaves the first one up longer, because the rule is up there too", () => {
+    const t = table(3);
+    for (const id of ids(t)) t.move(id, { type: "heard", ok: true });
+    expect(t.table.clock).toMatchObject({ total: 2000, steady: true });
+    t.pass();
+    for (const id of ids(t)) t.move(id, { type: "hold" });
+    expect(t.table.clock!.total).toBe(8000);
+  });
+
+  it("starts two seconds after the last thumb when that one is slow", () => {
+    const t = table(3);
+    for (const id of ids(t)) t.move(id, { type: "heard", ok: id !== "p2" });
+    expect(see(t).deaf).toEqual(["p2"]);
+    t.pass();
+    t.move("p1", { type: "hold" });
+    t.move("p2", { type: "hold" });
+    expect(see(t).go).toBe(false);
+    t.move("p2", { type: "letgo", at: 1 });
+    expect(see(t).holding).toEqual(["p1"]);
+    t.move("p2", { type: "hold" });
+    t.now += 9000;
+    t.move("p3", { type: "hold" });
+    expect(see(t).go).toBe(true);
+    expect(t.table.clock).toMatchObject({ total: 2000, steady: true });
+  });
+
+  it("doesn't wait for a phone that is asleep", () => {
+    const t = table(4);
+    t.asleep.add("p4");
+    t.now += CONNECTED_MS + 1000;
+    for (const id of ["p1", "p2", "p3"]) t.move(id, { type: "heard", ok: true });
+    expect(see(t).go).toBe(true);
+    t.pass();
+    for (const id of ["p1", "p2", "p3"]) t.move(id, { type: "hold" });
+    expect(see(t).go).toBe(true);
+    t.pass();
+    expect(state(t).phase).toBe("climb");
+    // Awake again, and just in time.
+    t.asleep.delete("p4");
+    t.now += 1500;
+    t.move("p4", { type: "hold" });
+    expect(see(t).holding).toHaveLength(4);
+  });
+
+  it("goes back to the start, once, when everybody slips off in the first two seconds", () => {
+    const t = table(2);
+    const climb = toClimb(t, ["p1"]);
+    climb.go("p1", 0.3);
+    expect(state(t).phase).toBe("ready");
+    expect(t.step).toBe("question:1");
+    expect(see(t)).toMatchObject({ again: true, go: false, holding: [] });
+    // The thumb that was late for the first try, and the one that slipped.
+    t.move("p2", { type: "hold" });
+    t.move("p1", { type: "hold" });
+    expect(t.table.clock).toMatchObject({ total: 2000, steady: true });
+    t.pass();
+    expect(state(t).phase).toBe("climb");
+    const start = t.now;
+    t.now = start + 1000;
+    t.move("p1", { type: "letgo", at: 0.8 });
+    t.move("p2", { type: "letgo", at: 0.9 });
+    expect(state(t).phase).toBe("coast");
+    t.pass();
+    t.pass();
+    expect(see(t)).toMatchObject({ n: 2, again: false });
+  });
+
+  it("gives a second try to a family that taps instead of holding", () => {
+    const t = table(3);
+    for (const id of ids(t)) t.move(id, { type: "heard", ok: true });
+    t.pass();
+    for (const id of ids(t)) t.move(id, { type: "hold" });
+    for (const id of ids(t)) t.move(id, { type: "letgo", at: 0 });
+    t.pass();
+    expect(see(t)).toMatchObject({ phase: "ready", n: 1, again: true });
+    // But not to one that has gone to the kitchen.
+    t.pass();
+    expect(see(t).phase).toBe("result");
+  });
+
+  it("ends the held breath early once every phone has said how it ended", () => {
+    const t = table();
+    const climb = toClimb(t);
+    climb.go("p1", 5);
+    climb.go("p2", 6);
+    climb.bang("p3", 0.3);
+    const before = JSON.stringify(see(t));
+    climb.bang("p4", 0.5);
+    // The TV must not notice: only the clock has changed, and the counter goes on where it was.
+    expect(JSON.parse(before)).toMatchObject({ holding: ["p3", "p4"], from: 0 });
+    expect(see(t)).toMatchObject({ phase: "climb", holding: ["p3", "p4"] });
+    expect(see(t).from).toBeCloseTo(bangAt(t) + 0.5);
+    expect(see(t, "p3").mine!.bang).toBe(true);
+    t.pass();
+    expect(climb.second()).toBeCloseTo(bangAt(t) + E.BREATH, 1);
+    expect(see(t).result!.rows.filter((r) => r.bang)).toHaveLength(2);
+  });
+
+  it("waits for a phone that is a second and a half behind", () => {
+    for (const late of [0.4, 1.1, 1.5, 2]) {
+      const t = table();
+      const climb = toClimb(t);
+      climb.go("p1", 5);
+      climb.go("p2", 6);
+      const bang = bangAt(t);
+      if (late > 0.6) climb.bang("p3", 0.4);
+      expect(climb.go("p4", bang - 0.15, late).ok).toBe(true);
+      while (state(t).phase !== "result") t.pass();
+      expect(see(t).result!.rows.find((r) => r.id === "p4")).toMatchObject({ bang: false, best: true });
+    }
+  });
+
+  it("doesn't let a phone be both safe and blown", () => {
+    const t = table();
+    const climb = toClimb(t);
+    climb.go("p1", 5);
+    climb.at(6);
+    // Far too early to be true.
+    t.move("p2", { type: "bang" });
+    expect(state(t).banged).toEqual([]);
+    climb.bang("p2", 0.3);
+    t.move("p2", { type: "letgo", at: 7 });
+    expect(state(t).stops).not.toHaveProperty("p2");
+    // Let go after the bang is the same as a bang.
+    climb.go("p3", bangAt(t) + 0.1, 0.4);
+    expect(state(t).banged).toEqual(["p2", "p3"]);
+  });
+
+  it("turns releases away once the result is up, and nobody can claim the future", () => {
+    const t = table();
+    const climb = toClimb(t);
+    const step = t.step;
+    climb.at(3);
+    t.move("p1", { type: "letgo", at: 7 });
+    expect(state(t).stops.p1).toBeLessThanOrEqual(3.2);
+    t.pass();
+    expect(t.move("p2", { type: "letgo", at: 5 }, { step, quiet: true }).ok).toBe(false);
+  });
+
+  it("lets a thumb on for two seconds, and lets a slipped one back on", () => {
+    const t = table(5);
+    const climb = toClimb(t, ["p1", "p2", "p3"]);
+    climb.go("p1", 0.4);
+    t.move("p1", { type: "hold" });
+    expect(see(t).holding).toContain("p1");
+    climb.at(1.8);
+    t.move("p4", { type: "hold" });
+    expect(see(t).holding).toHaveLength(4);
+    climb.go("p4", 3.5);
+    expect(t.move("p4", { type: "hold" }, { quiet: true })).toMatchObject({ ok: false, message: "You already let go. Sit this one out." });
+    expect(t.move("p5", { type: "hold" }, { quiet: true })).toMatchObject({ ok: false, message: "Too late to start humming. Next one." });
+    t.pass();
+    expect(t.move("p5", { type: "hold" }, { quiet: true })).toMatchObject({ ok: false, message: "Not yet. The next question is coming." });
+  });
+
+  it("only takes one guess, about somebody who is still humming, from somebody who isn't", () => {
+    const t = table(5);
+    const climb = toClimb(t, ["p1", "p2", "p3", "p5"]);
+    expect(climb.call("p1", "p2", 3)).toMatchObject({ ok: false, message: "Let go first." });
+    // Missing the start doesn't mean sitting there with nothing to do.
+    expect(climb.call("p4", "p2", 3.1).ok).toBe(true);
+    climb.go("p1", 4);
+    expect(climb.call("p2", "p1", 4.1).ok).toBe(false);
+    expect(climb.call("p1", "p1", 4.2).ok).toBe(false);
+    climb.go("p3", 5);
+    expect(climb.call("p1", "p3", 5.1)).toMatchObject({ ok: false, message: "They already let go. Pick somebody else." });
+    expect(climb.call("p1", "p5", 5.2).ok).toBe(true);
+    expect(climb.call("p1", "p2", 5.3).ok).toBe(false);
+    climb.go("p5", 5.8);
+    while (state(t).phase !== "result") t.pass();
+    expect(see(t).result!.gained).toMatchObject({ p4: 2, p2: 0 });
+    expect(see(t).result!.rows.find((r) => r.id === "p1")).toMatchObject({ guess: "p5", right: false });
+  });
+
+  it("keeps the calling closed while somebody hums alone, by the time of the tap", () => {
+    const t = table(4);
+    const climb = toClimb(t);
+    climb.go("p1", 4);
+    climb.go("p2", 5);
+    climb.go("p3", 6);
+    expect(see(t).alone).toEqual({ id: "p4", since: 6, until: null });
+    // Tapped while two were humming, and still on its way when it was one.
+    expect(climb.call("p1", "p4", 5.9, 0.8).ok).toBe(true);
+    expect(climb.call("p2", "p4", 6.5)).toMatchObject({ ok: false, message: "Only one left. Look up." });
+  });
+
+  it("doesn't take a call from somebody who waited for the bang", () => {
+    const t = table(4);
+    const climb = toClimb(t);
+    climb.go("p1", 3);
+    climb.go("p2", 3.5);
+    const bang = bangAt(t);
+    // Tapped in time, arrived in the held breath: that one counts.
+    expect(climb.call("p2", "p4", bang - 0.1, 0.6).ok).toBe(true);
+    expect(climb.call("p1", "p4", bang + 0.1, 0.8)).toMatchObject({ ok: false, message: "Too late to call it." });
+  });
+
+  it("shows who hums alone, also in the dark, and what they got away with", () => {
+    const t = table(4, 6);
+    for (const n of [1, 4]) {
+      toQuestion(t, n);
+      const climb = toClimb(t);
+      climb.go("p1", 3);
+      climb.go("p2", 3.5);
+      expect(see(t).alone).toBeNull();
+      climb.go("p3", 4);
+      expect(see(t).alone).toEqual({ id: "p4", since: 4, until: null });
+      climb.go("p4", 7.2);
+      expect(see(t)).toMatchObject({ phase: "coast", alone: { id: "p4", since: 4, until: 7.2 } });
+      t.pass();
+      expect(see(t).result!.rows.find((r) => r.id === "p4")).toMatchObject({ alone: 3, solo: 9, best: true });
+    }
+  });
+
+  it("races to the answer once everybody has let go", () => {
+    const t = table(3);
+    const climb = toClimb(t);
+    climb.go("p1", 3);
+    climb.go("p2", 4);
+    climb.go("p3", 5);
+    expect(state(t).phase).toBe("coast");
+    expect(t.step).toBe("coast:1");
+    expect(see(t).from).toBeCloseTo(5.4, 1);
+    const before = t.now;
+    t.pass();
+    expect((t.now - before) / 1000).toBeLessThan(5);
+    expect(see(t).result!.truth).toBe(answer(t));
+    expect(see(t).result!.rows.some((r) => r.bang)).toBe(false);
+  });
+
+  it("goes straight to the answer when nobody hums", () => {
+    const t = table(3);
+    toClimb(t, []);
+    expect(state(t).phase).toBe("result");
+    expect(Object.values(see(t).result!.gained)).toEqual([0, 0, 0]);
+    expect(verdict(see(t).result!, 1, (id) => id)).toBe("Nobody hummed on that one.");
+  });
+
+  it("gives a phone that does nothing exactly 0", () => {
+    const t = table(3);
+    t.asleep.add("p3");
+    for (let i = 0; i < 400 && !t.over; i++) {
+      for (const id of ["p1", "p2"]) if (state(t).phase === "ready" && !state(t).on.includes(id)) t.move(id, { type: "hold" });
+      if (state(t).phase === "climb") {
+        t.now += 5000;
+        if (!state(t).stops.p1) t.move("p1", { type: "letgo", at: 5 });
+      }
+      t.pass();
+    }
+    expect(t.table.results!.places.find((p) => p.id === "p3")!.score).toBe(0);
+    expect(t.table.results!.places[0]).toMatchObject({ id: "p1", place: 1 });
+  });
+
+  it("carries on when somebody walks out while humming", () => {
+    const t = table(3);
+    const climb = toClimb(t);
+    climb.go("p1", 3);
+    climb.call("p1", "p3", 3.5);
+    climb.go("p2", 4);
+    expect(state(t).phase).toBe("climb");
+    t.leave("p3");
+    expect(state(t).phase).toBe("coast");
+    t.pass();
+    expect(see(t).result!.rows.map((r) => r.id)).toEqual(["p1", "p2"]);
+    expect(see(t).result!.rows[0]).toMatchObject({ guess: "p3", right: false });
+    // And the next question doesn't wait for them.
+    t.pass();
+    t.move("p1", { type: "hold" });
+    t.move("p2", { type: "hold" });
+    expect(see(t).go).toBe(true);
+  });
+
+  it("only counts somebody as alone from the moment the other one walked out", () => {
+    const t = table(2);
+    const climb = toClimb(t);
+    climb.at(5);
+    t.leave("p2");
+    expect(see(t).alone).toMatchObject({ id: "p1", since: 5 });
+    climb.go("p1", 7.5);
+    t.pass();
+    expect(see(t).result!.rows).toMatchObject([{ id: "p1", alone: 2, solo: 6 }]);
+  });
+
+  it("doesn't climb on for an empty stage", () => {
+    const t = table(3);
+    toClimb(t, ["p3"]);
+    t.now += 3000;
+    t.leave("p3");
+    expect(state(t).phase).toBe("coast");
+    t.pass();
+    expect(see(t).result!.rows.map((r) => r.points)).toEqual([0, 0]);
+  });
+
+  it("holds still while the game is paused", () => {
+    const t = table(2);
+    const climb = toClimb(t);
+    climb.at(3);
+    t.table = pauseTable(t.table, t.now);
+    t.now += 60_000;
+    expect(t.move("p1", { type: "letgo", at: 3 }, { quiet: true }).ok).toBe(false);
+    t.table = resumeTable(t.table, t.now);
+    t.now += 1000;
+    t.move("p1", { type: "letgo", at: 3 });
+    expect(state(t).stops.p1).toBeCloseTo(3);
+  });
+
+  it("lets everybody off when the host skips a climb", () => {
+    const t = table(3);
+    const climb = toClimb(t);
+    climb.at(4);
+    t.skip();
+    expect(state(t).phase).toBe("result");
+    expect(see(t).result!.rows.every((r) => !r.bang && r.n !== null)).toBe(true);
+  });
+
+  it("doesn't buzz anybody's phone when the climb begins", () => {
+    const t = table(3);
+    toClimb(t, ["p1", "p2"]);
+    expect(t.view(null).seats.some((x) => x.waiting)).toBe(false);
+  });
+
+  it("works with two people and with ten", () => {
+    for (const people of [2, 10]) {
+      const t = playLive(people, 3);
+      expect(t.table.results!.places).toHaveLength(people);
+      expect(t.table.results!.places[0].score).toBeGreaterThan(0);
+    }
+  });
+
+  it("gives any four neighbors four voices and four notes of one chord, and other ones next time", () => {
+    // What a phone really plays: the loudest part of each voice in src/party/audio.ts, as a ratio of the pitch it is given.
+    const heard: Record<string, number> = { fridge: 0.5, kettle: 4, cello: 0.5, bee: 1, engine: 0.5, theremin: 2, organ: 1, wind: 1 };
+    const note = (v: { voice: string; key: number }) => {
+      const x = Math.log2(v.key * heard[v.voice]);
+      return 2 ** (x - Math.floor(x));
+    };
+    for (let game = 1; game < 9; game++) {
+      const four = [0, 1, 2, 3].map((i) => voiceOf(i, game));
+      expect(new Set(four.map((v) => v.voice)).size).toBe(4);
+      expect(four.map(note).sort()).toEqual([1, 1.25, 1.5, 1.75]);
+    }
+    // Nothing below what a phone's speaker can do.
+    for (const v of RING) expect(E.humAt(0, v.key) * heard[v.voice], v.voice).toBeGreaterThan(180);
+    expect(voiceOf(0, 1).voice).not.toBe(voiceOf(0, 2).voice);
+    const ten = Array.from({ length: 10 }, (_, i) => voiceOf(i, 1));
+    expect(new Set(ten.map((v) => `${v.voice}${v.key}`)).size).toBe(10);
+    expect(RING).toHaveLength(8);
+  });
+});
+
+describe("secrets", () => {
+  it("never sends the answer, the dry line or a guess before the result", () => {
+    const t = table(4, 6);
+    for (let n = 1; n <= 7; n++) {
+      toQuestion(t, n);
+      const q = question(state(t).deck[n - 1]);
+      const closed = (phase: string) => {
+        for (const me of [null, "p2", "p3"]) {
+          const wire = JSON.stringify(see(t, me));
+          expect(see(t, me).result, phase).toBeNull();
+          if (q.note) expect(wire).not.toContain(q.note);
+          expect(wire).not.toContain('"truth"');
+          expect(wire).not.toContain(q.id);
+        }
+      };
+      closed("ready");
+      const climb = toClimb(t);
+      closed("climb");
+      climb.go("p1", 4);
+      const before = JSON.stringify([see(t), see(t, "p2")]);
+      t.move("p1", { type: "guess", who: "p3", at: 4.3 });
+      expect(JSON.stringify([see(t), see(t, "p2")])).toBe(before);
+      expect(see(t, "p1").mine!.guess).toBe("p3");
+      const dark = E.DARK.includes(n);
+      expect(see(t).dark).toBe(dark);
+      expect(see(t).off.p1 === null).toBe(dark);
+      expect(see(t, "p1").mine!.number).not.toBeNull();
+      t.pass();
+      expect(see(t).result!.truth).toBe(q.a);
+      expect(see(t).result!.rows.find((r) => r.id === "p1")!.guess).toBe("p3");
+    }
+  });
+
+  it("adds the points once they have been shown", () => {
+    const t = table(2);
+    const climb = toClimb(t);
+    climb.go("p1", 7);
+    t.pass();
+    expect(see(t).result!.gained.p1).toBeGreaterThan(3);
+    expect(see(t).scores.p1).toBe(0);
+    t.pass();
+    expect(see(t).scores.p1).toBeGreaterThan(3);
+  });
+});
+
+describe("the questions", () => {
+  it("has enough of every kind, and at least half from the living room", () => {
+    expect(ALL.length).toBeGreaterThanOrEqual(240);
+    const count = (f: (q: (typeof ALL)[number]) => boolean) => ALL.filter(f).length;
+    expect(count((q) => q.level === 1)).toBeGreaterThanOrEqual(50);
+    expect(count((q) => q.level === 2)).toBeGreaterThanOrEqual(80);
+    expect(count((q) => q.level === 3)).toBeGreaterThanOrEqual(30);
+    // Known is known: nothing to work out, and room for 15 games at three each.
+    expect(count((q) => q.level === 1 && !!q.sum)).toBe(0);
+    expect(count((q) => !!q.sum) / ALL.length).toBeLessThan(0.2);
+    expect(count((q) => ["tv", "film", "music", "games", "home", "books"].includes(q.topic)) / ALL.length).toBeGreaterThan(0.5);
+  });
+
+  it("is written properly", () => {
+    expect(new Set(ALL.map((q) => q.id)).size).toBe(ALL.length);
+    expect(new Set(ALL.map((q) => q.q)).size).toBe(ALL.length);
+    for (const q of ALL) {
+      expect(Number.isInteger(q.a) && q.a >= 45, q.id).toBe(true);
+      expect(q.id).toMatch(/^[a-z]+-[a-z0-9]+$/);
+      expect(q.q.length, q.id).toBeLessThanOrEqual(76);
+      expect(q.q, q.id).toMatch(/[?.]$/);
+      expect(q.unit.length, q.id).toBeLessThanOrEqual(14);
+      expect(q.src.length, q.id).toBeGreaterThan(3);
+      if (q.note) expect(q.note.length, q.id).toBeLessThanOrEqual(70);
+      for (const text of [q.q, q.note ?? ""]) expect(text, q.id).not.toMatch(/[—–!]|\s\s/);
+      // The answer must not stand in its own question.
+      expect(q.q.replaceAll(",", ""), q.id).not.toMatch(new RegExp(`(?<!\\d)${q.a}(?!\\d)`));
+    }
+  });
+
+  it("does its sums right", () => {
+    const sum = (n: number, f: (i: number) => number) => Array.from({ length: n }, (_, i) => f(i + 1)).reduce((a, b) => a + b, 0);
+    const checks: Record<string, number> = {
+      "music-twelvedays": sum(12, (n) => n * (13 - n)),
+      "game-chessall": sum(8, (n) => n * n),
+      "game-dominodots": sum(6, (n) => n * 8),
+      "game-poolsum": sum(15, (n) => n),
+      "game-clue": 6 * 6 * 9,
+      "game-rubik": 6 * 9,
+      "game-sudoku": 9 * 9,
+      "game-scrabblesquares": 15 * 15,
+      "home-hoursweek": 7 * 24,
+      "home-minutesday": 24 * 60,
+      "home-secondshour": 60 * 60,
+      "home-minutesyear": 365 * 24 * 60,
+      "home-secondsday": 24 * 3600,
+      "home-yardsmile": 5280 / 3,
+      "home-inchesmile": 5280 * 12,
+      "home-teaspoons": 16 * 3,
+      "home-teaspoonsgallon": 16 * 16 * 3,
+      "home-ozgallon": 4 * 32,
+      "home-tonounces": 2000 * 16,
+      "home-handsfeet": 2 * 27 + 2 * 26,
+      "count-candles10": sum(10, (n) => n),
+      "count-candles21": sum(21, (n) => n),
+      "count-handshakes10": 45,
+      "count-handshakes20": 190,
+      "count-spiders": 7 * 8,
+      "count-tentacles": 6 * 8,
+      "count-stopsigns": 12 * 8,
+      "count-eggs": 7 * 12,
+      "count-weeks": 2 * 52,
+      "count-decade": 10 * 12,
+      "count-summer": 30 + 31 + 31,
+      "count-roman89": 50 + 30 + 9,
+      "count-roman444": 400 + 40 + 4,
+      "count-fourscore": 4 * 20 + 7,
+      "count-clockstrikes": 2 * sum(12, (n) => n),
+      "count-halloween": (Date.UTC(2025, 11, 25) - Date.UTC(2025, 9, 31)) / 864e5,
+      "count-goalline": 100 * 36,
+      "count-workweek": 40 * 60,
+      "sport-hoop": 10 * 12,
+      "sport-homerun": 4 * 90,
+      "sport-bowlingpins": 12 * 10,
+      "sport-footballfield": 100 + 10 + 10,
+      "sport-nflminutes": 4 * 15,
+      "sport-daytona": 200 * 2.5,
+      "sport-longmatch": 11 * 60 + 5,
+      "tv-jeopardy": 30 + 30 + 1,
+    };
+    // Every question that has to be worked out is in this list, so none of them can be wrong.
+    for (const q of ALL) if (q.sum) expect(checks, q.id).toHaveProperty(q.id);
+    for (const [id, n] of Object.entries(checks)) expect(question(id).a, id).toBe(n);
+  });
+
+  it("deals varied decks, and new questions for as long as there are any", () => {
+    const seen: Record<string, number> = {};
+    const met = new Set<string>();
+    for (let game = 0; game < 40; game++) {
+      const ids = drawDeck(seededRng(game), seen);
+      const deck = ids.map(question);
+      expect(new Set(ids).size).toBe(7);
+      expect(deck.map((q) => q.level)).toEqual(LEVELS);
+      expect(new Set(deck.map((q) => q.a)).size).toBe(7);
+      // One bit of homework at most, and never where everybody should simply know it.
+      expect(deck.filter((q) => q.sum).length).toBeLessThanOrEqual(1);
+      for (const n of [1, ...E.DARK]) expect(deck[n - 1]).toMatchObject({ level: 1 });
+      const sets = deck.map((q) => q.set).filter(Boolean);
+      expect(new Set(sets).size).toBe(sets.length);
+      deck.forEach((q, i) => expect(q.topic).not.toBe(deck[i - 1]?.topic));
+      if (game < 15) for (const id of ids) expect(met.has(id), `game ${game}: ${id} again`).toBe(false);
+      for (const id of ids) {
+        met.add(id);
+        seen[id] = 1000 + game;
+      }
+    }
+    for (let seed = 0; seed < 20; seed++) expect(drawDeck(seededRng(seed), {}, true).every((id) => question(id).level === 1)).toBe(true);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Whole games                                                         */
+/* ------------------------------------------------------------------ */
+
+/** Everybody plays with bot(), asked every quarter of a second, as awake people would be. */
+function playLive(people: number, seed: number, shown?: (o: E.Outcome) => void): TestTable {
+  const t = table(people, seed);
+  let last = "";
+  for (let i = 0; i < 5000 && !t.over; i++) {
+    if (state(t).phase === "result" && t.step !== last) shown?.(state(t).result!);
+    last = t.step;
+    if (state(t).phase !== "climb") {
+      if (t.answer() === 0) t.pass();
+      continue;
+    }
+    t.now += 250;
+    for (const p of t.people) {
+      if (state(t).phase !== "climb") break;
+      const move = rules.bot(see(t, p.id), p.id, t.rng, t.info());
+      if (move) t.move(p.id, move, { quiet: true });
+    }
+    if (state(t).phase === "climb" && t.now >= t.table.clock!.at) t.pass();
+  }
+  expect(t.over).toBe(true);
+  return t;
+}
+
+const bell = (r: Rng) => (r() + r() + r() + r() - 2) * 1.73;
+
+/** What each kind of person does, given when they believe the answer comes. `out` is who left before them, and when. */
+const PEOPLE: Record<string, (when: (part: number) => number, sure: boolean, out: number[], rng: Rng) => number> = {
+  careful: (w, sure) => w(sure ? 0.82 : 0.65),
+  honest: (w, sure) => w(sure ? 0.93 : 0.85),
+  greedy: (w, sure) => w(sure ? 0.98 : 1.05),
+  half: (w) => w(0.5),
+  timer: (w, sure) => (sure ? w(0.9) : 12),
+  random: (_w, _s, _o, rng) => 3 + rng() * 17,
+  copycat: (w, _s, out, rng) => (out.length > 1 ? Math.max(...out) + 0.4 + rng() * 0.7 : w(1.1)),
+};
+
+/** One game on paper, by the real deck, the real curve and the real scoring. */
+function paper(names: string[], rng: Rng): number[] {
+  const deck = drawDeck(rng, {}).map(question);
+  const climbs = E.planClimbs(rng);
+  const all = names.map((_, i) => `${i}`);
+  const score = names.map(() => 0);
+  deck.forEach((q, i) => {
+    const bang = climbs[i];
+    const scale = E.scaleOf(q.a, bang);
+    const believe = names.map(() => {
+      const sure = rng() < (q.level === 1 ? 0.88 : 0.12);
+      const blur = E.DARK.includes(i + 1) ? 0.2 : sure ? 0 : q.level === 3 ? 0.55 : 0.33;
+      return { sure, x: q.a * Math.exp(bell(rng) * blur) };
+    });
+    const when = (k: number) => (part: number) => E.timeOf(scale, Math.max(1, believe[k].x * part)) + 0.2 + rng() * 0.3;
+    const stops: Record<string, number> = {};
+    const plan = names.map((name, k) => (name === "copycat" ? 99 : PEOPLE[name](when(k), believe[k].sure, [], rng)));
+    const known = plan.slice().sort((a, b) => a - b);
+    names.forEach((name, k) => {
+      const at = name === "copycat" ? PEOPLE.copycat(when(k), believe[k].sure, known.filter((t) => t < bang).slice(0, 2), rng) : plan[k];
+      if (at < bang) stops[all[k]] = at;
+    });
+    // The last one humming notices, and most people then stay for a second or three. Unless they know better.
+    const solo = E.soloOf(all, stops);
+    if (solo && !believe[Number(solo.id)].sure && !["careful", "half", "random"].includes(names[Number(solo.id)])) {
+      const until = Math.max(solo.until ?? 0, solo.since + 1.2 + rng() * 2);
+      if (until < bang) stops[solo.id] = until;
+      else delete stops[solo.id];
+    }
+    const o = E.outcome({ truth: q.a, scale, bangAt: bang, times: E.timesOf(i + 1), ids: all, on: all, stops, guesses: {} });
+    all.forEach((id, k) => (score[k] += o.gained[id]));
+  });
+  return score;
+}
+
+describe("balance", () => {
+  it("lets every kind of person win sometimes, and none of them always", () => {
+    const rng = seededRng(2024);
+    const names = Object.keys(PEOPLE);
+    const won: Record<string, number> = {};
+    const played: Record<string, number> = {};
+    for (let g = 0; g < 1500; g++) {
+      const four = Array.from({ length: 4 }, () => names[Math.floor(rng() * names.length)]);
+      const score = paper(four, rng);
+      const top = Math.max(...score);
+      const ties = score.filter((s) => s === top).length;
+      four.forEach((name, i) => {
+        played[name] = (played[name] ?? 0) + 1;
+        if (score[i] === top) won[name] = (won[name] ?? 0) + 1 / ties;
+      });
+    }
+    for (const name of names) {
+      const rate = won[name] / played[name];
+      expect(rate, name).toBeGreaterThan(name === "random" ? 0.03 : 0.08);
+      expect(rate, name).toBeLessThan(0.55);
+    }
+    // Knowing things has to help.
+    expect(won.honest / played.honest).toBeGreaterThan(won.random / played.random);
+  });
+
+  it("doesn't pay to be first out, or to sit there until everybody else has gone", () => {
+    const rng = seededRng(7);
+    for (const [name, at] of [
+      ["quitter", () => 2.2],
+      ["mule", () => 99],
+    ] as const) {
+      PEOPLE[name] = at;
+      let won = 0;
+      for (let g = 0; g < 400; g++) {
+        const score = paper(["honest", "careful", "honest", name], rng);
+        if (score[3] === Math.max(...score)) won++;
+      }
+      delete PEOPLE[name];
+      expect(won / 400, name).toBeLessThan(0.2);
+    }
+  });
+
+  it("takes about four minutes, goes bang in many of the seven questions, and leaves somebody alone in some", () => {
+    let bangs = 0;
+    let alone = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const start = table(4, seed).now;
+      const done = playLive(4, seed, (o) => {
+        if (o.rows.some((r) => r.bang)) bangs++;
+        if (o.rows.some((r) => r.alone)) alone++;
+      });
+      expect(done.now - start).toBeGreaterThan(150_000);
+      expect(done.now - start).toBeLessThan(330_000);
+    }
+    expect(bangs / 6).toBeGreaterThan(2);
+    expect(bangs / 6).toBeLessThan(6.5);
+    expect(alone / 6).toBeGreaterThan(1);
+  });
+});

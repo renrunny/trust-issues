@@ -197,7 +197,7 @@ export function Pad({ onDown, onUp, disabled, children, testid, className, style
  * Before a game whose phones make noise: everybody makes theirs honk, and says
  * whether they heard it. `onDone(false)` lets a silent phone play along anyway.
  */
-export function SoundCheck({ play, onDone, busy, done }: { play?: () => void; onDone: (heard: boolean) => void; busy?: boolean; done?: boolean }) {
+export function SoundCheck({ play, onDone, busy, done, title = "Turn your phone up", hint = "This game comes out of your phone's own speaker." }: { play?: () => void; onDone: (heard: boolean) => void; busy?: boolean; done?: boolean; title?: ReactNode; hint?: ReactNode }) {
   usePhoneSound();
   const [tries, setTries] = useState(0);
   const honk = () => {
@@ -208,7 +208,7 @@ export function SoundCheck({ play, onDone, busy, done }: { play?: () => void; on
   };
   if (done) return <Ask title="You're loud and clear" hint="Waiting for the others." />;
   return (
-    <Ask title="Turn your phone up" hint="This game comes out of your phone's own speaker.">
+    <Ask title={title} hint={hint}>
       <Pad testid="honk" onDown={honk} style={{ "--pad": "var(--game)", "--pad-ink": "#1b1730", minHeight: "11rem" } as CSSProperties}>
         Tap me
       </Pad>
