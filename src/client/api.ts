@@ -27,6 +27,8 @@ export type ApiFailure = {
 
 export type ApiResult<T> = ({ ok: true } & T) | ApiFailure;
 
+const OFFLINE: ApiFailure = { ok: false, status: 0, code: "offline", message: "Can't reach the game. Check your connection." };
+
 async function call<T>(path: string, init: RequestInit, session: Session | null): Promise<ApiResult<T>> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (init.body) headers["Content-Type"] = "application/json";
@@ -36,17 +38,19 @@ async function call<T>(path: string, init: RequestInit, session: Session | null)
   }
   let res: Response;
   try {
-    res = await fetch(path, { ...init, headers, cache: "no-store", signal: AbortSignal.timeout(9000) });
+    res = await fetch(path, { ...init, headers, cache: "no-store", signal: init.signal ?? AbortSignal.timeout(9000) });
   } catch {
-    return { ok: false, status: 0, code: "offline", message: "Can't reach the game. Check your connection." };
+    return OFFLINE;
   }
   let body: unknown = null;
   try {
     body = await res.json();
   } catch {
-    // handled below
+    // Cut off halfway through good news: nobody knows what it said. Bad news is handled below.
+    if (res.ok) return OFFLINE;
   }
-  if (!res.ok) {
+  // A good status with nothing readable behind it is no answer either: a proxy, or a server halfway through a restart.
+  if (!res.ok || typeof body !== "object" || body === null) {
     const err = (body as { error?: { code?: string; message?: string } } | null)?.error;
     return {
       ok: false,
@@ -60,8 +64,8 @@ async function call<T>(path: string, init: RequestInit, session: Session | null)
   return { ok: true, ...(body as T) };
 }
 
-const post = <T>(path: string, body: unknown, session: Session | null = null): Promise<ApiResult<T>> =>
-  call(path, { method: "POST", body: JSON.stringify(body) }, session);
+const post = <T>(path: string, body: unknown, session: Session | null = null, signal?: AbortSignal): Promise<ApiResult<T>> =>
+  call(path, { method: "POST", body: JSON.stringify(body), signal }, session);
 
 /* ------------------------------------------------------------------ */
 /* Rooms                                                               */
@@ -109,8 +113,8 @@ export function fetchNow(): Promise<ApiResult<{ now: number }>> {
 /** The three things a screen can send: a Trust Issues action, a request to the hub, a move in the game that is on. */
 export type RoomAsk = { action: Action } | { hub: HubAction; at?: number; tag?: string } | { move: unknown; step: string; tag: string };
 
-export function sendToRoom(code: string, session: Session, ask: RoomAsk): Promise<ApiResult<Screen & { changed: boolean }>> {
-  return post(`/api/rooms/${code}/action`, ask, session);
+export function sendToRoom(code: string, session: Session, ask: RoomAsk, signal?: AbortSignal): Promise<ApiResult<Screen & { changed: boolean }>> {
+  return post(`/api/rooms/${code}/action`, ask, session, signal);
 }
 
 /** Normalises what someone typed as a room code ("" if it can't be one). Mirrors the server's check. */

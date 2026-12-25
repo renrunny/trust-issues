@@ -219,6 +219,16 @@ interface Limbs {
   front: ReactNode;
 }
 
+/** What a scene adds to a figure: arms for a pose that no mood has, and things to wear or carry. */
+export interface Costume {
+  arms?: Limbs;
+  /** Between the body and the eyes. */
+  mask?: ReactNode;
+  hat?: ReactNode;
+  /** In front of everything. */
+  held?: ReactNode;
+}
+
 function armsFor(m: Member, mood: Mood): Limbs {
   const { y, l, r } = m.arms;
   const { x: fx, y: fy, s } = m.face;
@@ -406,6 +416,7 @@ export function Character({
   flip,
   still,
   crowned,
+  costume,
 }: {
   index: number;
   mood?: Mood;
@@ -419,9 +430,11 @@ export function Character({
   still?: boolean;
   /** In the lead, and wearing it. */
   crowned?: boolean;
+  costume?: (m: Member) => Costume;
 }) {
   const m = memberOf(index);
-  const limbs = armsFor(m, mood);
+  const extra = costume?.(m);
+  const limbs = extra?.arms ?? armsFor(m, mood);
   const beat = still ? undefined : (MOTION[mood] ?? "cast-breathe");
   // Neighbours never move in step.
   const offset = { "--cast-delay": `${-((index * 0.37) % 2.4).toFixed(2)}s` } as CSSProperties;
@@ -437,28 +450,33 @@ export function Character({
       <ellipse className={still ? undefined : `cast-shadow ${mood === "win" ? "cast-shadow-jump" : ""}`} cx="100" cy="228" rx="54" ry="8" fill="#000" opacity="0.32" />
       <g transform={flip ? "translate(200 0) scale(-1 1)" : undefined}>
         <g className={beat} style={{ transformOrigin: "100px 222px" }}>
-          {m.legs && (
-            <>
-              <Leg x={m.legs.l} y={m.legs.y} side={-1} m={m} />
-              <Leg x={m.legs.r} y={m.legs.y} side={1} m={m} />
-            </>
-          )}
-          {limbs.back}
-          {m.body}
-          <FaceArt member={m} mood={mood} lively={!still} />
-          {m.over}
-          {crowned && <Crown {...m.crown} />}
-          {limbs.front}
-          {mood === "asleep" && (
-            <g className="cast-zzz" fill="#fff" stroke={INK} strokeWidth={4} paintOrder="stroke" fontFamily="var(--font-display)" fontWeight={800}>
-              <text x="150" y="44" fontSize="30">
-                z
-              </text>
-              <text x="170" y="20" fontSize="40">
-                z
-              </text>
-            </g>
-          )}
+          <g className={!still && mood === "shock" ? "cast-tremble" : undefined}>
+            {m.legs && (
+              <>
+                <Leg x={m.legs.l} y={m.legs.y} side={-1} m={m} />
+                <Leg x={m.legs.r} y={m.legs.y} side={1} m={m} />
+              </>
+            )}
+            {limbs.back}
+            {m.body}
+            {extra?.mask}
+            <FaceArt member={m} mood={mood} lively={!still} />
+            {m.over}
+            {extra?.hat}
+            {crowned && <Crown {...m.crown} />}
+            {limbs.front}
+            {extra?.held}
+            {mood === "asleep" && (
+              <g className="cast-zzz" fill="#fff" stroke={INK} strokeWidth={4} paintOrder="stroke" fontFamily="var(--font-display)" fontWeight={800}>
+                <text x="150" y="44" fontSize="30">
+                  z
+                </text>
+                <text x="170" y="20" fontSize="40">
+                  z
+                </text>
+              </g>
+            )}
+          </g>
         </g>
       </g>
     </svg>

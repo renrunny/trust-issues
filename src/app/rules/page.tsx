@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DOORS, EXTEND_SECONDS, HIDE, HOT, MAX_PLAYERS, MIN_PLAYERS, MIN_PLAYERS_FOR_RAT, POINTS, SORT_COUNT } from "@/game/constants";
+import { DETECTOR, DOORS, EXTEND_SECONDS, HIDE, HOT, MAX_PLAYERS, MIN_PLAYERS, MIN_PLAYERS_FOR_RAT, POINTS, SORT_COUNT } from "@/game/constants";
+import { TWISTS } from "@/game/twists";
 import type { RoundKind } from "@/game/types";
 import { Polly } from "@/components/cast/Polly";
 import { Rat } from "@/components/cast/Rat";
@@ -30,7 +31,7 @@ function Round({ art, name, pitch, strip, children }: { art: React.ReactNode; na
 }
 
 const badge = (kind: RoundKind) => <GameBadge kind={kind} style={{ fontSize: "3rem", display: "block" }} />;
-const ORDER: RoundKind[] = ["fib", "read", "trust", "dilemma", "memo", "face", "doors", "sort", "hot", "hide", "gift"];
+const ORDER: RoundKind[] = ["fib", "read", "trust", "dilemma", "memo", "face", "doors", "sort", "hot", "hide", "gift", "detector"];
 
 /** The rule book. Point values are read from the same constants the game uses, so they cannot drift. */
 export default function RulesPage() {
@@ -105,7 +106,7 @@ export default function RulesPage() {
         </Round>
 
         <Round art={badge("read")} name="Read the Room" strip="read" pitch="Say what you think. Then guess what the room thinks.">
-          <li>Three flavours: a poll, a &quot;who here…&quot; vote about the players, and a 1 to 10 rating.</li>
+          <li>Three flavors: a poll, a &quot;who here…&quot; vote about the players, and a 1 to 10 rating.</li>
           <li>
             Guess the room&apos;s top answer: <strong className="text-paper">{fmt(P.readTop)}</strong>. Guess the runner-up:{" "}
             <strong className="text-paper">{fmt(P.readNear)}</strong>.
@@ -175,7 +176,8 @@ export default function RulesPage() {
           <li>
             Vote for the answer that made you laugh. Each vote pays its writer{" "}
             <strong className="text-paper">{fmt(P.faceVote)}</strong>, and the winner gets{" "}
-            <strong className="text-paper">{fmt(P.faceWin)}</strong> more. You can&apos;t vote for your own.
+            <strong className="text-paper">{fmt(P.faceWin)}</strong> more. You can&apos;t vote for your own. If you
+            don&apos;t vote, your own answer isn&apos;t paid.
           </li>
           <li>Then everybody studies everybody, and points at whoever wrote the winner.</li>
           <li>
@@ -243,6 +245,31 @@ export default function RulesPage() {
           <li>Both of those only count if you took a box yourself.</li>
         </Round>
 
+        <Round art={badge("detector")} name="The Lie Detector" strip="detector" pitch="The last game of the night, and it's about you.">
+          <li>
+            One at a time, everybody takes the chair. The TV says something about them: what they did tonight, what they told their phone in the lobby, or
+            something strange that may or may not be so.
+          </li>
+          <li>Only the chair&apos;s own phone says whether it is true. They swear that it is, or that it isn&apos;t, and defend it out loud.</li>
+          <li>Everybody else makes the call. Get it right and you are paid. Get it wrong and the chair is.</li>
+          <li>
+            With up to {DETECTOR.twiceUpTo} players everybody sits twice, and the second lap counts double. With more, everybody sits once and the last{" "}
+            {DETECTOR.darkFor} count double.
+          </li>
+          <li>The scoreboard goes dark near the end, and the final scores stay in an envelope until the finale.</li>
+          <li>The host can switch it off. The show then ends on one more Fib.</li>
+        </Round>
+
+        <Round art={<span className="text-4xl leading-none">🎲</span>} name="Twists" pitch="Now and then a game you already know gets a rule of its own.">
+          {Object.entries(TWISTS).map(([key, twist]) => (
+            <li key={key}>
+              <strong className="text-paper">{twist.name}.</strong> {twist.kinds && <>{twist.kinds.map((k) => GAMES[k].name).join(", ")}: </>}
+              {twist.rule}
+            </li>
+          ))}
+          <li>The TV always says so first. They never touch the last game, and the host can switch them off.</li>
+        </Round>
+
         <Round art={<span className="text-4xl leading-none">📜</span>} name="The Prophecy" pitch="Before the show, everyone predicts who will finish last.">
           <li>The player the room picks wears the doomed badge all night.</li>
           <li>It changes nothing about scoring. Nobody is helped or held back.</li>
@@ -261,6 +288,7 @@ export default function RulesPage() {
             its last game is worth triple. A long one has four, and its last game is worth five times as much.
           </li>
           <li>The host decides how many rounds of a game you play in a row, or picks the games one by one. The points work the same either way.</li>
+          <li>When only one person is still thinking, the clock hurries up and the TV says who everyone is waiting for.</li>
           <li>Not answering scores nothing. There is no trick where sitting out beats playing.</li>
           <li>You can never score from your own vote, your own pick or your own heart.</li>
           <li>Scores can&apos;t go below zero.</li>

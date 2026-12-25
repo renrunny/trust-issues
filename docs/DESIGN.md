@@ -48,6 +48,8 @@ The second game night asked for more like One More Door, the one that felt least
 | Hide and Sneak | Hide and seek, by bluff | "You're in the fridge. I know you're in the fridge." |
 | White Lie Elephant | A gift swap run by liars | Buying it because of who sold it |
 
+The show then had eleven good games and a weak evening around them. The last game was one more Fib with bigger numbers, the ending was a list, the phones said "Eyes on the TV" for most of the night, and nothing that happened at nine o'clock mattered at ten. What came next was therefore not a twelfth game to pick from but the things that hold a night together: a closing act made out of the night itself, twists for regulars, an ending worth staying for, and phones that keep you company.
+
 ## 3. Principles
 
 1. **One idea per game, one decision per screen.** A phone never asks two things at once. A game is over in about ninety seconds.
@@ -91,7 +93,23 @@ The second game night asked for more like One More Door, the one that felt least
 
 **The Prophecy.** Before the first question everyone predicts who will finish last. The most-named player wears a "doomed" badge. At the end the TV says whether the prophecy came true. It never touches a score.
 
-**The finale.** The last game is a Fib at one step more than the act it is in: four times the points in a full show, three in a short one, five in a long one. If Fib isn't in the show, it is another game. Then the standings are read out from last place up to first, followed by honours such as Silver Tongue (most people fooled), Crowd Favorite (most hearts), Mind Reader, Most Trusted and Backstabber.
+**The Lie Detector** closes the show. One at a time, everybody sits in the chair and the TV says something about them. Their own phone tells them whether it is true. They swear TRUE or LIE and defend it out loud, and everyone else calls it. Call it right and the points are yours. Call it wrong and the chair takes them, provided the chair swore to something, so a phone that sleeps earns nothing here either. In a room bigger than four the price of all those wrong calls is shared out, so that sitting in the chair is worth about as much as calling well.
+
+What makes it a finale is where the statements come from. During the show the game writes down things a player did that the whole room has seen ("Maya came up with the lie *a moist trout*"), and in the lobby each phone asks its owner up to three quick questions about themselves ("Have you ever been on TV?"). Both come back here, half of them bent out of shape. A player the show knows too little about gets a strange fact to sell instead. About half of all statements are true, but never so exactly half that the last ones can be worked out.
+
+With up to four players everyone sits twice, first for what they told their phone and then for what the room saw, and the second lap counts double. With five or more everyone sits once and the last two count double. The chair goes round from first place to last, so the last word belongs to the one who needs it most. For the last two statements the scoreboard goes dark. The stakes rise with the length of the show, because a longer show has more to catch up on.
+
+The host can switch it off. The last game is then a Fib at one step more than the act it is in, the way it used to be: four times the points in a full show, three in a short one, five in a long one.
+
+**The ending.** After the last answer nobody is told the scores: they go into an envelope. Then comes the line of the night (the lie, joke or sales pitch that did best, with its author), up to three things people did to each other all evening ("Rob fooled Maya five times"), and up to three honours such as Silver Tongue, Mind Reader or Human Polygraph. Then the envelope is opened from last place up to first. Every phone finishes on a report card of its own: place, victim, nemesis, best line. Shows won are counted for as long as the room is open, so the second show has a champion to dethrone.
+
+**Twists.** From the second time a game comes round, a round may have a rule of its own, announced on the title card and kept on screen: Golden Round (everything counts double), Underdog Bonus (whoever is last earns double), No Egos (nobody bets on themselves in Trust Fall), Three Words (Straight Face), Nervous Vault (double loot, jumpy alarm), Short Fuses (three parcels), Switcheroo (the two piles swap sides halfway) and Clean Slate (there may be no wrong memo at all, and you can accuse nobody). They only ever change a game that everyone in the room has already played tonight, never the last one, and never twice in a show. They are for the people who know the show by heart. The host can switch them off.
+
+**Last call.** Four people waiting for a fifth was the slowest moment of the show. When one person is still thinking, or only phones that have gone to sleep are missing, the clock drops to a few seconds and the TV says who the room is waiting for.
+
+**Reactions.** Six buttons under every moment that asks nothing of a phone. They pop up on the TV next to whoever sent them, at most three in three seconds per phone. They never touch a score.
+
+**The time of year.** Packs can belong to a season. From 1 to 28 December, over New Year and in the second half of October, about half of the questions come from there, as long as there are new ones. The host can switch that off too.
 
 **The running order** is drawn fresh for every show from the games that are switched on. Every game gets a turn before any comes round again, the same game never runs twice in a row, the first is quick to grasp, and the Dilemma and the vault wait for act two, when there is something to lose. The one exception is a show with room for a single game before the finale, which is a short one at three or more rounds in a row. There any game may open, or most of them would never get a turn.
 
@@ -109,7 +127,7 @@ The second game night asked for more like One More Door, the one that felt least
 
 Until the first game night every reveal waited for the host to press Space. That was wrong for a party: somebody was always stuck at the laptop. Now every moment has a clock of its own.
 
-- `src/game/pacing.ts` holds the length of each moment. Reveals get longer with the amount of text on screen, at about 16 characters a second, and are never shorter than their own animation. A how-to stays for as long as Polly needs to read it, and a title card without one for 7 seconds, or 5 when the same game goes round again.
+- `src/game/pacing.ts` holds the length of each moment, and `src/components/timing.ts` what happens when inside it: the drum roll, the stamp, the points. The scenes on the TV, the sounds, Polly and the phones all read the same numbers, and a phone always waits until the TV has shown it. Reveals get longer with the amount of text on screen, at about 16 characters a second, and are never shorter than their own animation. A how-to stays for as long as Polly needs to read it, and a title card without one for 7 seconds, or 5 when the same game goes round again.
 - The clock is part of the room's state on the server, like every other clock. The TV draws it as a ring around the Next button.
 - Only the TV can turn the page. If the laptop sleeps or drops off the network, the show waits, and a moment nobody saw is shown again.
 - Space jumps ahead, P holds, and T adds time to the answers. The host can turn hands-free off in the lobby or in the middle of a show.
@@ -118,9 +136,9 @@ Until the first game night every reveal waited for the host to press Space. That
 
 | Players | Short show | Full show | Long show |
 | --- | --- | --- | --- |
-| 3 | 9 to 10 min | 18 to 23 min | 32 to 42 min |
-| 5 | 9 to 11 min | 19 to 23 min | 34 to 43 min |
-| 8 | 10 to 11 min | 20 to 23 min | 35 to 43 min |
+| 3 | 10 to 13 min | 19 to 25 min | 33 to 43 min |
+| 5 | 10 to 12 min | 20 to 25 min | 34 to 43 min |
+| 8 | 11 to 14 min | 22 to 27 min | 37 to 46 min |
 
 The low end is a room that answers in 40% of the time allowed. These include every how-to, so a room of regulars is a little quicker. Relaxed clocks add half as much again. The minutes in the lobby come from the same measurements, game by game (`ROUND_SECONDS` in `src/game/settings.ts`).
 
@@ -128,26 +146,26 @@ The low end is a room that answers in 40% of the time allowed. These include eve
 
 Ties are broken by players fooled, then by correct reads and answers. If two players are still level they share the place, and a shared first place is a shared win.
 
-`npm run balance` plays thousands of shows between bots and prints the numbers. With 300 shows per line, five players and the starter content, a fair share is 20% and the numbers wobble by about 2 points:
+`npm run balance` plays thousands of shows between bots and prints the numbers. With 700 full shows per line and five players, a fair share is 20% and the numbers wobble by about 1.5 points:
 
 | Question | Result |
 | --- | --- |
-| Does seat order matter? | No. Over 2,500 shows, five random bots win 19% to 21% each, and eight win 12% to 13% each. |
+| Does seat order matter? | No. Five random bots win 19% to 20% each, eight win 11% to 14%. |
 | Can you win by not playing? | No. A bot that never answers scores exactly nothing, in every show. |
-| Can you win without writing lies? | Rarely. 6%. |
-| Does always betting on yourself pay? | No. 21%. |
+| Can you win without writing lies? | Yes, but less often: 15%. It was 6% before the closing act. |
+| Does always betting on yourself pay? | No. 20%. |
 | Does always backstabbing pay? | No. 20%. |
-| Does never letting go of the parcel pay? | No. 16%. Throwing it on at once wins 18%, so the money is in between. |
-| Is it better to lie about your hiding place? | Neither. Always telling the truth wins 22%, always lying 20%. |
-| Does always staying in the vault pay? | A little. 27%, for the player with the strongest nerve. Always running at the first door wins 14%. |
+| Does never letting go of the parcel pay? | No. 15%. Throwing it on at once wins 18%. |
+| Is it better to lie about your hiding place? | Hardly matters. Always telling the truth wins 21%, always lying 20%. |
+| Does always staying in the vault pay? | A little: 26%, and there is an alarm to sit through for it. Always running at the first door wins 16%. |
 | Does hammering one side of the sorting race pay? | No. 20%. Getting 85% of it right does: 25%. |
-| Does skill pay? | Yes. A bot that spots the truth 60% of the time wins 35%. An all-round skilled bot wins 48%, or 37% against seven others. Both were higher before the three newest games, which nobody can study for. |
-| Is it over before the last game? | No. The leader going into it wins 46% to 63% of the time when everyone is evenly matched. The winner comes from the bottom half of the table in 17% to 37% of shows with three to five players, and in 7% to 8% with eight to ten. |
-| How often is first place shared? | In at most 1% of shows. |
+| Does skill pay? | Yes. A bot that spots the truth in Fib 60% of the time wins 26%. An all-round skilled bot wins 32% in a full show and 41% in a long one. It gets nothing extra for reading faces in The Lie Detector, because a bot has none to read. |
+| Is it over before the last game? | No. The leader going into it wins 49% to 62% of the time when everyone is evenly matched, 72% in a short show with three. The winner comes from the bottom half of the table in 13% to 28% of shows with three to five players, and in about 10% with eight to ten. |
+| How often is first place shared? | In about 1% of shows at most. |
 
-The last game used to count triple, like the rest of its act. When the show grew to fourteen games the leader held on 70% of the time, so it went up to four times.
+What The Lie Detector pays was set by that second-to-last line. It moves a little under half of all points in a full show, which sounds like a lot and has to be: it pays everybody, a call at a time, so most of what it hands out cancels out. With smaller stakes the leader held on 70% of the time, which is the number that made the old finale count four times.
 
-In a full show Fib moves about 32% of all points (it was 40% with eight games), Hide and Sneak, One More Door and Straight Face about 10% each, the Dilemma 8%, White Lie Elephant and Hot Goods 7% each, Trust Fall and Wrong Memo 5% each, Read the Room 4% and Sort Yourself Out 2%.
+In a full show Fib moves about 12% of all points, Hide and Sneak and One More Door 7% each, Straight Face 6%, the Dilemma and White Lie Elephant 5%, Hot Goods 4%, Trust Fall, Wrong Memo and Read the Room 3%, and Sort Yourself Out 1%.
 
 Latecomers start level with whoever is in last place. That is deliberately generous: a cousin who arrives at the fourth game should have a reason to play.
 
@@ -169,7 +187,7 @@ Two consequences shape the writing. She cannot say the names people type, so she
 
 **The label.** A new room opens with a short "A Data-Roo Game" card, in the shape of a film studio's. Any key skips it. The same lockup sits small on the home page, in the lobby, on the join screen and on the final results. The kangaroo is Data-Roo's own logo.
 
-**Motion** uses transforms and opacity only, which keeps it smooth on an old laptop. With calm animations or the device's reduced-motion setting on, characters hold their pose and scenes fade.
+**Motion** that goes on and on uses transforms and opacity only, one movement to an element, which keeps it smooth on an old laptop. A color, a width or a new glide with every tick of the clock draws the whole page again, 60 times a second. With calm animations or the device's reduced-motion setting on, characters hold their pose and scenes fade.
 
 ## 8. Architecture
 
@@ -194,6 +212,8 @@ Two consequences shape the writing. She cannot say the names people type, so she
 **When pings fail.** Every screen also polls: every 5 seconds while pings are healthy (which doubles as the presence heartbeat), every 1.5 seconds when the socket is down. If the slow poll twice discovers a change that no ping announced, the screen stops trusting pings and polls fast until one arrives again. The game is fully playable on polling alone; reveals are just a second slower.
 
 **Presence** is a table of last-seen times written by the polling. A player silent for 12 seconds is shown as away on the TV. The round does not wait for them beyond its clock, and the host can press S to skip sooner, so a dead phone never stalls the game for longer than one timer. After 20 seconds of silence the seat can be taken back by name from another phone.
+
+**Thumbs and bad Wi-Fi.** A new screen on a phone ignores taps for its first half second, so a tap meant for the question before never answers this one. An answer that can't be delivered is tried again for up to 20 seconds, as long as its question is still open, and the phone says so if it was lost.
 
 **Clocks.** Deadlines are server times. Phones measure their offset from the server and count down against that. When a deadline passes, whichever screen notices first sends a "time's up" that the server checks against its own clock.
 
@@ -226,8 +246,8 @@ Two consequences shape the writing. She cannot say the names people type, so she
 
 - **Pings sent from inside Postgres** (`realtime.send`) would make a save and its ping one atomic step. When this was tried on the fresh project it wrote nothing at all until the Realtime service had been started by something else, so the game uses the documented HTTP broadcast and treats pings as best-effort, with polling behind them.
 - **Typed-answer trivia.** Judging free text ("the Beatles" against "beatles") is where arguments start. Trust Fall is multiple choice, Fib only ever compares a typed lie with the truth in order to refuse it, and Wrong Memo and Straight Face leave the judging to the room.
-- **Audience voting.** It would make the scoring harder to explain. Extra people watch along on their phones.
-- **A catch-up bonus for whoever is behind.** The act multipliers already keep the last question meaningful, and a bonus is hard to justify to whoever is in second place.
+- **Audience voting.** It would make the scoring harder to explain. Extra people watch along on their phones and can send reactions.
+- **A standing catch-up bonus for whoever is behind.** The multipliers and the closing act already keep the end meaningful, and a bonus is hard to justify to whoever is in second place. Underdog Bonus is a twist for one round, announced in advance.
 - **Live AI.** No voice, question or joke is generated while people play. It would be slower, cost money per game and fail when the internet does.
 - **A profanity filter.** See the security table.
 - **Accounts, history and leaderboards.** A room is forgotten four hours after its last move.

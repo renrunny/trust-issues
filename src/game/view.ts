@@ -11,9 +11,10 @@
  * view.test.ts walks whole games and asserts these properties at every step.
  */
 
-import { PRESENCE_MS } from "./constants";
-import { finishedInput, hotTargets, newTo } from "./engine";
-import { scoreRanks } from "./finale";
+import { CHEER_LIMIT, PRESENCE_MS, seasonAt } from "./constants";
+import { isDark, toldFor } from "./detector";
+import { detectorTotals, expectedInput, finishedInput, hotTargets, newTo, stillWaiting } from "./engine";
+import { reportFor, scoreRanks } from "./finale";
 import { howtoKey } from "./pacing";
 import { runAt } from "./playlist";
 import { actsOf, withDefaults } from "./settings";
@@ -44,6 +45,7 @@ const ROUND_TITLES: Record<string, string> = {
   hot: "Hot Goods",
   hide: "Hide and Sneak",
   gift: "White Lie Elephant",
+  detector: "The Lie Detector",
 };
 
 function introFor(s: GameState): IntroView | null {
@@ -69,9 +71,11 @@ function introFor(s: GameState): IntroView | null {
     newTo: learners,
     ready: (s.ready ?? []).filter((id) => learners.includes(id)),
     final: s.index === s.playlist.length - 1,
-    param: r?.kind === "dilemma" ? r.param : undefined,
+    param: r?.kind === "dilemma" ? r.param : r?.kind === "detector" ? (r.statements[0]?.pts ?? 0) * r.mult : undefined,
     topic: item.kind === "sort" ? item.q.title : undefined,
     run: runAt(s.playlist, s.index),
+    ...(r?.twist ? { twist: r.twist } : {}),
+    ...(r?.underdogs ? { underdogs: r.underdogs.slice() } : {}),
   };
 }
 
@@ -80,7 +84,7 @@ function roundFor(s: GameState, meId: PlayerId | null, awake: (id: PlayerId) => 
   if (s.stage !== "play" || !r) return null;
   // Some games go back to the phones between reveals (the Rat vote, guessing an
   // author, the next door). What has already been shown stays on screen.
-  const midway = (r.kind === "fib" && r.step === "ratVote") || (r.kind === "face" && r.step === "guess") || r.kind === "doors" || r.kind === "hot";
+  const midway = (r.kind === "fib" && r.step === "ratVote") || (r.kind === "face" && r.step === "guess") || r.kind === "doors" || r.kind === "hot" || r.kind === "detector";
   const revealed: Beat[] = r.step === "reveal" || (midway && r.beats.length > 0) ? r.beats.slice(0, s.beat + 1) : [];
   const participant = meId !== null && r.participants.includes(meId);
   const common = {
@@ -88,6 +92,8 @@ function roundFor(s: GameState, meId: PlayerId | null, awake: (id: PlayerId) => 
     participants: r.participants.filter((id) => s.players.some((p) => p.id === id && !p.gone)),
     done: finishedInput(s),
     beats: revealed,
+    ...(r.twist ? { twist: r.twist } : {}),
+    ...(r.underdogs ? { underdogs: r.underdogs.slice() } : {}),
   };
 
   switch (r.kind) {
@@ -114,6 +120,7 @@ function roundFor(s: GameState, meId: PlayerId | null, awake: (id: PlayerId) => 
               truth: r.ratId === meId ? r.q.truth : undefined,
               lie: r.lies[meId!],
               borrowed: r.borrowed?.[meId!],
+              offers: r.lies[meId!] === undefined ? r.offers?.[meId!]?.slice() : undefined,
               pick: r.picks[meId!],
               liked: r.likes[meId!],
               ratVote: r.ratVotes[meId!],
@@ -273,7 +280,48 @@ function roundFor(s: GameState, meId: PlayerId | null, awake: (id: PlayerId) => 
           : undefined,
       };
     }
+    case "detector": {
+      const st = r.statements[r.no];
+      const dark = isDark(s, r);
+      const chair = st.who === meId;
+      // Points are banked the moment a statement is settled, but once it is dark nobody gets to see them.
+      const shown = r.beats.findLast((b, i) => i <= s.beat && b.t === "detectorResult" && b.totals);
+      return {
+        ...common,
+        kind: "detector",
+        step: r.step,
+        no: r.no + 1,
+        of: r.statements.length,
+        who: st.who,
+        text: st.text,
+        from: st.from,
+        worth: st.pts * r.mult,
+        double: st.double,
+        dark,
+        again: r.statements.some((x, i) => i < r.no && x.who === st.who),
+        ...(r.swear !== null ? { swore: r.swear } : {}),
+        totals: (shown?.t === "detectorResult" && shown.totals) || detectorTotals(s, { ...r, banked: {} }),
+        my: participant
+          ? {
+              chair,
+              ...(chair ? { truth: st.truth, ...(st.really ? { really: st.really } : {}), swear: r.swear ?? undefined } : { call: r.calls[meId!] }),
+            }
+          : undefined,
+      };
+    }
   }
+}
+
+/**
+ * Whose score is out of the envelope so far. Until the finale gets to them,
+ * everyone looks the way they did before the last round.
+ */
+function opened(s: GameState): Set<PlayerId> {
+  const out = new Set<PlayerId>();
+  for (const b of s.stage === "done" ? s.stageBeats : s.stageBeats.slice(0, s.beat + 1)) {
+    if (b.t === "places" || b.t === "podium" || b.t === "winner") for (const row of b.rows) out.add(row.id);
+  }
+  return out;
 }
 
 export function buildView(
@@ -282,10 +330,14 @@ export function buildView(
   opts: { version: number; now: number; presence: Readonly<Record<string, number>> },
 ): ClientView {
   const me = viewer.kind === "player" ? s.players.find((p) => p.id === viewer.id && !p.gone) ?? null : null;
+  const settings = withDefaults(s.settings);
   const ranks = scoreRanks(s);
   const inGame = s.stage !== "lobby";
   // The doomed are announced in the opening, so the badge appears from then on.
   const doomedKnown = s.stage !== "prophecy" && s.stage !== "lobby";
+
+  const sealed = s.stage === "finale" && s.sealed ? s.sealed : null;
+  const out = sealed && opened(s);
 
   const awake = (id: PlayerId) => opts.now - (opts.presence[id] ?? 0) <= PRESENCE_MS;
 
@@ -295,15 +347,23 @@ export function buildView(
       id: p.id,
       name: p.name,
       avatar: p.avatar,
-      score: p.score,
-      rank: ranks[p.id] ?? 0,
+      score: sealed && !out!.has(p.id) ? (sealed[p.id] ?? p.score) : p.score,
+      rank: sealed && !out!.has(p.id) ? 0 : (ranks[p.id] ?? 0),
       role: p.role,
       connected: awake(p.id),
       remote: p.remote,
       doomed: doomedKnown && !!s.prophecy?.doomed.includes(p.id),
       waiting: inGame && p.role === "player" && p.activeFrom > Math.max(0, s.index),
       howto: p.howto !== false,
+      wins: s.wins?.[p.id] ?? 0,
+      champion: !!s.champions?.includes(p.id),
+      streak: s.streaks?.[p.id] ?? 0,
+      // Afterwards it would tell whose statements come from their own phone.
+      secrets: s.stage === "lobby" ? toldFor(settings.ages, p.secrets).length : 0,
     }));
+
+  const due = expectedInput(s);
+  const left = inGame ? s.players.filter((p) => p.gone && p.role === "player").map(({ id, name, avatar }) => ({ id, name, avatar })) : [];
 
   // The fuse in Hot Goods runs on the ordinary clock, which nobody may see.
   const fuse = s.stage === "play" && s.round?.kind === "hot" && s.round.step === "hold";
@@ -312,7 +372,6 @@ export function buildView(
   const upTo = s.playlist.slice(0, Math.min(s.index, s.playlist.length - 1) + 1).filter((it) => it.kind !== "board").length;
   const item = s.playlist[Math.min(Math.max(s.index, 0), Math.max(0, s.playlist.length - 1))];
 
-  const settings = withDefaults(s.settings);
   // In the lobby there is no running order yet, but what the points will do is already settled.
   const acts = s.playlist.at(-1)?.act ?? actsOf(settings);
 
@@ -323,9 +382,12 @@ export function buildView(
   if (s.stage === "opening" || s.stage === "finale") moreBeats = s.beat < s.stageBeats.length - 1;
   else if (s.stage === "play" && r && r.step === "reveal") {
     const last = r.beats[s.beat];
-    const backToPhones = last?.t === "ratAlert" || last?.t === "faceTop" || ((last?.t === "doorsTurn" || last?.t === "hotBoom") && !last.over);
+    const backToPhones = last?.t === "ratAlert" || last?.t === "faceTop" || ((last?.t === "doorsTurn" || last?.t === "hotBoom" || last?.t === "detectorResult") && !last.over);
     moreBeats = s.beat < r.beats.length - 1 || backToPhones;
   }
+
+  const season = settings.festive ? seasonAt(opts.now) : null;
+  const report = me && s.stage === "done" ? reportFor(s, me.id) : null;
 
   return {
     code: s.code,
@@ -336,6 +398,13 @@ export function buildView(
     deadline: fuse ? null : s.deadline,
     pausedLeft: fuse && s.pausedLeft !== null ? 0 : s.pausedLeft,
     ...(fuse ? { fuse: true } : {}),
+    ...(s.hurry ? { waitingFor: stillWaiting(s) } : {}),
+    ...(opts.presence.host !== undefined && !awake("host") ? { tvAway: true } : {}),
+    ...(due.length ? { due } : {}),
+    ...(sealed ? { sealed: true } : {}),
+    ...(left.length ? { left } : {}),
+    ...(season ? { season } : {}),
+    ...(viewer.kind === "host" && s.cheers?.length ? { cheers: s.cheers.filter((c) => opts.now - c.at < CHEER_LIMIT.showMs) } : {}),
     settings,
     players,
     progress: {
@@ -366,7 +435,7 @@ export function buildView(
       viewer.kind === "host"
         ? { kind: "host", canDrive: true }
         : me
-          ? { kind: me.role === "audience" ? "audience" : "player", id: me.id, name: me.name, canDrive: me.remote, knows: me.knows ?? [] }
+          ? { kind: me.role === "audience" ? "audience" : "player", id: me.id, name: me.name, canDrive: me.remote, knows: me.knows ?? [], secrets: toldFor(settings.ages, me.secrets).map((x) => x.id), asked: me.asked ?? [], ...(report ? { report } : {}) }
           : { kind: "guest", canDrive: false },
     gameNo: s.gameNo,
   };

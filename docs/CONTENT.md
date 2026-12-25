@@ -41,6 +41,8 @@ An `id` uses lowercase letters, digits and dashes, and must be unique across **a
 | `"kids"` | Shows for 5 and up. |
 | `"all"` | Both. Handy for family questions that a six-year-old can answer too. |
 
+A pack can also belong to a time of year, with `"season": "christmas"`, `"new-year"` or `"halloween"` in its header. Its questions only turn up between 1 and 28 December, between 29 December and 2 January, or in the second half of October, and then for about half of the rounds, as long as there are ones that nobody has seen. The dates are in `SEASONS` in `src/game/constants.ts`. The host can switch it off in the lobby.
+
 The packs that come with the game and start with `kids-` are for 5 and up. They keep to words a child knows, answers that can be typed with small thumbs, and facts that are fun for the adults in the room as well.
 
 ## The kinds of question
@@ -194,17 +196,32 @@ Aim for a rough balance between the two piles, and include several that sound li
 | `good` | `true` for treasure, `false` for junk. It should be obvious which it is. Keep the two roughly level. |
 | `pitches` | Ready-made lines of up to 60 characters for people who can't think of one. Each has to work for treasure **and** for junk, or it gives the game away. |
 
+### Questions phones ask their owner (`content/secrets.json`)
+
+While people wait in the lobby, each phone asks its owner up to three quick questions about themselves. The answers come back in The Lie Detector, as they were or bent out of shape. These live in one file of their own, because they are not a game.
+
+```json
+[
+  { "id": "s-tv", "ages": "all", "kind": "yesno", "ask": "Have you ever been on TV?", "yes": "{name} has been on TV.", "no": "{name} has never been on TV." },
+  { "id": "s-alarms", "ages": "teens", "kind": "count", "ask": "How many alarms are saved in your phone?", "max": 60, "say": "Alarms saved in {name}'s phone: {n}." },
+  { "id": "s-decade", "ages": "teens", "kind": "pick", "ask": "You have to move to another decade. Which one?", "options": ["The 1920s", "The 1960s", "The 1980s"], "say": "If {name} had to move to another decade, it would be this one: {x}." }
+]
+```
+
+The best ones are things the family doesn't already know, could argue about, and would laugh at either way. Word a count so that it also works for the number 1. Check the file with `npx tsx scripts/check-secrets.ts content/secrets.json`.
+
 ## How many questions a show uses
 
-| Kind | Full show (14 games) | Short show (6 games) |
+| Kind | Full show | Short show |
 | --- | --- | --- |
-| Fib | 2 or 3 | 1 |
+| Fib | 2 | 1 |
 | Read the Room | 1 or 2, each a different kind | 0 or 1 |
 | Trust Fall, Wrong Memo, Straight Face | 1 or 2 each | 0 or 1 each |
 | Sort Yourself Out | 1 | 0 or 1 |
 | White Lie Elephant | 1, with a box per player | 0 or 1 |
 | One More Door, Hot Goods, Hide and Sneak | 1 or 2 each, no content needed | 0 or 1 each |
 | The Dilemma | 1, no content needed | 0 or 1 |
+| The Lie Detector | 1, always last. Borrows Fib facts for people it knows too little about | 1 |
 
 That is with all eleven games switched on. Switching games off in the lobby makes the others come round more often.
 

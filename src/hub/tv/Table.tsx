@@ -202,7 +202,7 @@ export function TableTv({
       <header className="hub-table-top">
         <h1 className="font-display truncate text-[1.9rem] font-extrabold">{meta.title}</h1>
         {!table.over && (!table.clock?.steady || table.paused) && <TvClock table={table} />}
-        {!table.over && table.fuse && <span className="pill text-[1.2rem]">Something&apos;s ticking</span>}
+        {!table.over && table.fuse && meta.ticking !== false && <span className="pill text-[1.2rem]">Something&apos;s ticking</span>}
         <span className="ml-auto" />
         <JoinLine code={room.code} host={host} />
         {link}

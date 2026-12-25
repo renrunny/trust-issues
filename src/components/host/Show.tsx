@@ -6,15 +6,17 @@
  * overlays and sound.
  */
 
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react";
 import { enableSound, setSoundMuted } from "@/client/sound";
 import { identQueued, identShown, setMuted, useCalm, useMuted } from "@/client/storage";
 import { useCountdown, type RoomHandle } from "@/client/useRoom";
-import { MIN_PLAYERS } from "@/game/constants";
+import { MIN_PLAYERS, SHOW_EDITION } from "@/game/constants";
 import { isInputStep, stepSeconds } from "@/game/pacing";
 import { roundsOf } from "@/game/settings";
 import type { ClientView, PlayerId } from "@/game/types";
 import { ClockProvider, Fit, makeWho, TvProvider, type TvClock, type TvValue } from "./bits";
+import { Cheers } from "./Cheers";
+import { DetectorRound } from "./Detector";
 import { DilemmaRound } from "./Dilemma";
 import { DoorsRound } from "./Doors";
 import { FaceRound } from "./Face";
@@ -40,6 +42,7 @@ import { Board, Curtain, IntroCard } from "./Intro";
 import { Lobby } from "./Lobby";
 import { MemoRound } from "./Memo";
 import { HowToOverlay, MenuOverlay } from "./Menu";
+import { SealedBeat } from "./Night";
 import { DoomedBeat, HowToBeat, ProphecyVote } from "./Opening";
 import { ReadRound } from "./Read";
 import { Scenery, setFor } from "./Sets";
@@ -63,6 +66,8 @@ function Stage({ view, actions, onShelf }: { view: ClientView; actions: HostActi
     case "play": {
       const round = view.round;
       if (!round) return null;
+      // The last round of the show ends the same way in every game.
+      if (round.step === "reveal" && round.beats.at(-1)?.t === "sealed") return <SealedBeat key={view.seq} />;
       switch (round.kind) {
         case "fib":
           return <FibRound round={round} />;
@@ -86,6 +91,8 @@ function Stage({ view, actions, onShelf }: { view: ClientView; actions: HostActi
           return <HideRound round={round} />;
         case "gift":
           return <GiftRound round={round} />;
+        case "detector":
+          return <DetectorRound round={round} />;
       }
     }
     case "finale":
@@ -106,6 +113,18 @@ function isPressable(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && target.closest("button, a[href], [role='button'], [role='switch']") !== null;
 }
 
+/**
+ * The running clock, and the ticks that go with it. It lives in its own
+ * component so that five times a second only what shows the clock is drawn
+ * again, not the whole television.
+ */
+function Ticking({ room, view, calm, children }: { room: RoomHandle; view: ClientView; calm: boolean; children: ReactNode }) {
+  const { seconds, ms, paused } = useCountdown(room);
+  const clock = useMemo<TvClock>(() => ({ seconds, ms, paused, total: stepSeconds(view) }), [seconds, ms, paused, view]);
+  useShowSound(view, clock, calm);
+  return <ClockProvider value={clock}>{children}</ClockProvider>;
+}
+
 type Overlay = null | "menu" | "howto" | "settings";
 
 export function Show({
@@ -120,7 +139,6 @@ export function Show({
   /** Back to the shelf of games. Left out where this screen isn't in charge. */
   onShelf?: () => void;
 }) {
-  const countdown = useCountdown(room);
   const calm = useCalm();
   const muted = useMuted();
   // Prefer the address the server says is public (see publicOrigin in server/env.ts).
@@ -150,17 +168,13 @@ export function Show({
   };
 
   const { serverNow } = room;
-  const tv = useMemo<TvValue>(() => ({ view, who: makeWho(view.players), calm, isHost, serverNow }), [view, calm, isHost, serverNow]);
-  const clock = useMemo<TvClock>(
-    () => ({ seconds: countdown.seconds, ms: countdown.ms, paused: countdown.paused, total: stepSeconds(view) }),
-    [countdown.seconds, countdown.ms, countdown.paused, view],
-  );
+  const tv = useMemo<TvValue>(() => ({ view, who: makeWho(view), calm, isHost, serverNow }), [view, calm, isHost, serverNow]);
 
   /* ---- what the host can do ---- */
 
   const start = async () => {
     // A setting changed a moment ago has to get there first.
-    if (canStart && (await show.settle())) void act({ type: "start" });
+    if (canStart && (await show.settle())) void act({ type: "start", tv: SHOW_EDITION });
   };
   const next = () => {
     if (canNext) void act({ type: "next" });
@@ -251,14 +265,12 @@ export function Show({
     setSoundMuted(muted);
   }, [muted]);
 
-  useShowSound(view, countdown, calm);
-
   const alarm = beat?.t === "ratAlert";
   const party = view.stage === "finale" && beat?.t === "winner" && !calm;
 
   return (
     <TvProvider value={tv}>
-      <ClockProvider value={clock}>
+      <Ticking room={room} view={view} calm={calm}>
         <HostProvider view={view} calm={calm} hold={ident}>
         <div
           data-testid="tv"
@@ -302,6 +314,7 @@ export function Show({
           </div>
 
           {(view.stage === "intro" || view.stage === "board") && <Curtain key={`curtain-${view.seq}`} />}
+          <Cheers />
           {party && <Confetti key={view.seq} />}
           {ident && <Ident calm={calm} onDone={endIdent} />}
           {!room.online && <Reconnecting />}
@@ -323,7 +336,7 @@ export function Show({
           {overlay === "howto" && <HowToOverlay onClose={() => setOverlay(null)} />}
         </div>
         </HostProvider>
-      </ClockProvider>
+      </Ticking>
     </TvProvider>
   );
 }

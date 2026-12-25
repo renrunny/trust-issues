@@ -19,6 +19,7 @@ import {
   type Table,
   type TableInfo,
 } from "./contract";
+import { hasTag, withTag, type Tags } from "./tags";
 
 /** A computer player at the table. People are looked up in the room. */
 export interface BotSeat {
@@ -43,8 +44,8 @@ export interface TableState {
   botAt: number;
   /** People a computer has stood in for, and when their phone had last checked in by then. */
   stood?: Record<PlayerId, number>;
-  /** Tag of the last move from each player, so that a network retry isn't played twice. */
-  last: Record<PlayerId, string>;
+  /** Tags of the last moves from each player, so that a network retry isn't played twice. */
+  last: Tags;
   results: Results | null;
   /** The hub has written the results down. */
   logged?: true;
@@ -194,7 +195,7 @@ export function moveAt(
   sent: { step: string; move: unknown; tag?: string },
   ctx: TableCtx,
 ): TableResult {
-  if (sent.tag && prev.last[me] === sent.tag) return nothing(prev);
+  if (hasTag(prev.last, me, sent.tag)) return nothing(prev);
   const t = structuredClone(prev);
   if (t.results) return { ok: false, code: "stale", message: "That game is over." };
   if (!t.seats.some((s) => s.id === me && !s.bot && !s.gone)) {
@@ -208,7 +209,7 @@ export function moveAt(
   const call = openCall(t, ctx);
   const next = rules.move(t.state, me, parsed.data, call.table);
   if (isRefusal(next)) return { ok: false, code: "invalid", message: next.refused };
-  if (sent.tag) t.last[me] = sent.tag;
+  if (sent.tag) t.last = withTag(t.last, me, sent.tag);
   settle(t, rules, next, call, ctx, before);
   return { ok: true, table: t, changed: true, effects: call.effects };
 }

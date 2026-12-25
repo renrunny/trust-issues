@@ -96,15 +96,25 @@ export function beatSeconds(beat: Beat): number {
     case "hideSafe":
       return clamp(4 + beat.safe.length * 0.9 + (beat.honest.length ? 1.5 : 0), 5, 10);
     case "giftOpen":
-      return clamp(4.5 + beat.gifts.length * 1.1, 7, 14);
+      // With every box goes what was said about it, and who fell for that.
+      return clamp(5.7 + beat.gifts.length * 1.1, 8, 15);
     case "giftBest":
       return clamp(5 + reading(beat.name, beat.pitch), 7, 10);
+    case "detectorResult":
+      // The needle takes its time, and then the points have to fly home.
+      return clamp(6.2 + reading(beat.really), 8.2, 12.2);
+    case "sealed":
+      return 7;
     case "scores":
       return 7;
     case "doomed":
       return beat.doomed.length ? 8 : 5;
     case "howto":
       return 13;
+    case "quote":
+      return clamp(5 + reading(beat.prompt, beat.text), 8, 15);
+    case "bonds":
+      return clamp(3.5 + beat.lines.length * 2.2, 5.5, 11);
     case "award":
       return 7;
     case "prophecyVotes":
@@ -112,7 +122,8 @@ export function beatSeconds(beat: Beat): number {
     case "places":
       return 6;
     case "podium":
-      return 6;
+      // Second place is also where the room works out who has won.
+      return beat.place === 2 ? 8 : 6;
     case "winner":
       return 18;
   }
@@ -173,7 +184,7 @@ function baseSeconds(view: ClientView): number | null {
         case "read":
           return r.sub === "scale" ? TIMERS.scale : TIMERS.read;
         case "trust":
-          return r.step === "trust" ? TIMERS.trust : TIMERS.answer;
+          return r.step === "trust" ? TIMERS.trust : view.settings.ages === "kids" ? TIMERS.answerKids : TIMERS.answer;
         case "dilemma":
           return TIMERS.dilemma;
         case "memo":
@@ -191,6 +202,8 @@ function baseSeconds(view: ClientView): number | null {
           return r.step === "hide" ? TIMERS.hide : TIMERS.seek;
         case "gift":
           return r.step === "pitch" ? TIMERS.pitch : TIMERS.take;
+        case "detector":
+          return TIMERS.call;
       }
     }
   }

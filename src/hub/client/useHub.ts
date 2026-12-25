@@ -13,6 +13,8 @@
  *
  * Everything a screen sends is retried on network errors. Moves carry the step
  * they were aimed at and a tag of their own, so a repeat is never played twice.
+ * That also means a tap in a dead spot can be kept, and sent as soon as the
+ * phone is back, for as long as its step is on.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -67,6 +69,11 @@ const POLL_HIDDEN_MS = 8000;
 const STUCK_MS = 1200;
 /** How often a screen asks for just the time when a game starts, so that all of them agree on it closely. */
 const CLOCK_ASKS = 6;
+/** Every request is tried this often, whatever it is. */
+const TRIES = 4;
+/** Something meant for the step that is on is kept this long, and sent again and again. */
+const KEEP_MS = 20_000;
+const AGAIN_MS = 1500;
 /** How many changes the slow poll may discover before pings are judged unreliable. */
 const MISSED_PINGS_LIMIT = 2;
 /**
@@ -77,7 +84,21 @@ const MISSED_PINGS_LIMIT = 2;
 export const FUSE_ASK_MS = { host: 600, phone: 3000 } as const;
 
 const newTag = () => Math.random().toString(36).slice(2, 12) || "0";
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Whether this was aimed at a step (or a scene) and that is still on, as far as
+ * this screen knows. Then it is worth keeping while there is no connection. A
+ * clock that has run out is not: whoever is still online says so.
+ */
+export function stillOn(body: RoomAsk, screen: Screen | null): boolean {
+  if (!screen) return false;
+  if ("action" in body) return body.action.type !== "tick" && "seq" in body.action && body.action.seq === screen.view?.seq;
+  if ("move" in body) return body.step === screen.room.table?.step;
+  return body.hub.do !== "tick" && body.at === screen.room.moment;
+}
+
+/** How long one try may take. A dead spot swallows requests without a word, so a tap that may be repeated is soon sent again. Slow connections get more time with every try. */
+const patience = (attempt: number, repeatable: boolean) => (repeatable ? Math.min(2500 + 1500 * Math.max(0, attempt - 1), 9000) : 9000);
 
 export function useHub(code: string, session: Session | null): Hub {
   const [screen, setScreen] = useState<Screen | null>(null);
@@ -106,6 +127,8 @@ export function useHub(code: string, session: Session | null): Hub {
   /** Changes found by the slow poll that no ping announced. */
   const missedRef = useRef(0);
   const refreshRef = useRef<() => void>(() => {});
+  /** One for everything that is being sent, or waits to be sent again: gets it going when the phone wakes up, or is just back online. */
+  const nudgesRef = useRef(new Set<(back: boolean) => void>());
 
   const serverNow = useCallback(() => clock.now(), [clock]);
 
@@ -198,7 +221,7 @@ export function useHub(code: string, session: Session | null): Hub {
         const res = await fetchNow();
         if (!res.ok || stopped) return;
         clock.take(sentAt, Date.now(), res.now);
-        await sleep(120);
+        await new Promise((resolve) => setTimeout(resolve, 120));
       }
     })();
     return () => {
@@ -223,13 +246,14 @@ export function useHub(code: string, session: Session | null): Hub {
       }, base + backoff);
     };
     loop();
-    const wake = () => {
+    const wake = (e: Event) => {
       if (document.hidden) return;
       if (inFlightRef.current && Date.now() - sentRef.current > STUCK_MS) {
         fetchRef.current++;
         inFlightRef.current = false;
         queuedRef.current = false;
       }
+      for (const nudge of [...nudgesRef.current]) nudge(e.type === "online");
       refresh();
     };
     document.addEventListener("visibilitychange", wake);
@@ -296,9 +320,24 @@ export function useHub(code: string, session: Session | null): Hub {
       const who = sessionRef.current;
       if (!who || !screenRef.current) return { ok: false, code: "forbidden", message: "You're not in this room yet." };
       const epoch = epochRef.current;
-      for (let attempt = 0; attempt < 4; attempt++) {
+      const nudges = nudgesRef.current;
+      const since = Date.now();
+      const on = () => epoch === epochRef.current && stillOn(body, screenRef.current);
+      for (let attempt = 0; ; attempt++) {
         const sentAt = Date.now();
-        const res = await sendToRoom(code, who, body);
+        const cut = new AbortController();
+        const limit = setTimeout(() => cut.abort(), patience(attempt, on()));
+        // Like a fetch, a request that was out when the phone fell asleep or lost its connection has probably died.
+        let dropped = false;
+        const drop = (back: boolean) => {
+          if (!(back && on()) && Date.now() - sentAt <= STUCK_MS) return;
+          dropped = true;
+          cut.abort();
+        };
+        nudges.add(drop);
+        const res = await sendToRoom(code, who, body, cut.signal);
+        clearTimeout(limit);
+        nudges.delete(drop);
         if (res.ok) {
           failuresRef.current = 0;
           setOnline(true);
@@ -311,8 +350,18 @@ export function useHub(code: string, session: Session | null): Hub {
           if (res.status === 409 || res.status === 403 || res.status === 404) refresh();
           return { ok: false, code: res.code, message: res.message };
         }
+        if (dropped) continue;
         if (attempt === 1) setOnline(false);
-        await sleep(350 * 2 ** attempt + Math.random() * 200);
+        if (attempt + 1 >= TRIES && (!on() || Date.now() - since > KEEP_MS)) break;
+        await new Promise<void>((resolve) => {
+          const go = () => {
+            clearTimeout(timer);
+            nudges.delete(go);
+            resolve();
+          };
+          const timer = setTimeout(go, Math.min(350 * 2 ** attempt, AGAIN_MS) + Math.random() * 200);
+          nudges.add(go);
+        });
       }
       refresh();
       return { ok: false, code: "offline", message: "Couldn't reach the game. Check your connection and try again." };

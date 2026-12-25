@@ -13,9 +13,9 @@ const meta: GameMeta = {
     "A speedboat is leaving. Secretly grab its rope, or grab a person.",
     "The further back you hang, the more you score. Each person hanging on you is 1 more.",
     "If your chain isn't tied to the boat, you stay in the lake.",
-    "Never the same person twice in a row.",
+    "Never the same person twice in a row, and never the boat alone twice in a row.",
   ],
-  status: "draft",
+  status: "ready",
   order: 20,
   color: "#38c6d9",
 };

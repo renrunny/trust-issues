@@ -1,0 +1,101 @@
+/* The Lie Detector on a phone (Detector.tsx). */
+
+/* The chair takes whatever room the words and the buttons leave. */
+.det-room {
+  container-type: size;
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1.1rem;
+  width: 100%;
+  max-height: 15rem;
+}
+.det-room[data-talking] { max-height: 11.5rem; min-height: 5rem; }
+.det-seat {
+  flex: none;
+  font-size: min(100cqh / 0.95, 72cqw);
+}
+.det-room[data-talking] { align-items: center; }
+.det-room[data-talking] .det-seat { font-size: min(100cqh / 0.95, 54cqw); }
+
+/* Too small to be anybody. */
+@container (max-height: 4rem) {
+  .det-seat { display: none; }
+}
+
+/* In the chair, with the oath behind them. */
+.det-selling { font-size: min(13rem, 25vh); }
+
+/* What only the person in the chair knows, on a slip of paper. */
+.det-note {
+  padding: 0.55rem 1.4rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--color-paper);
+  color: #22143f;
+  text-align: center;
+  rotate: -1.5deg;
+}
+
+/* What comes out of the chair. */
+.det-oath-said {
+  position: relative;
+  padding: 0.45rem 0.9rem 0.55rem;
+  border-radius: 1.1rem;
+  background: var(--color-paper);
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.det-oath-said::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: calc(100% - 0.35rem);
+  border: 0.6rem solid transparent;
+  border-right: 0.9rem solid var(--color-paper);
+  translate: 0 -50%;
+}
+
+/* Two lines in one place. */
+.det-sub { display: grid; }
+.det-sub > * { grid-area: 1 / 1; }
+
+.btn.stake.det-say {
+  gap: 0.1rem;
+  min-height: 6.5rem;
+  font-size: clamp(1.5rem, 8.4vw, 2.1rem);
+}
+.det-say.btn-coral { --btn-fg: var(--color-coral-ink); }
+.det-say .stake-sub { font-size: 1rem; }
+@media (max-height: 640px) {
+  .btn.stake.det-say { min-height: 4.75rem; }
+  .det-note { padding: 0.35rem 1rem 0.5rem; }
+  /* With the remote in the same hand there's room for the words, and first for those they can't get from the TV. */
+  .phone:has(aside) .det-note { order: -1; }
+  .phone:has(aside) .det-room:not([data-talking]),
+  .phone:has(aside) .det-seat,
+  .phone:has(aside) .det-oath-said::before,
+  .phone:has(aside) .det-oath-said br { display: none; }
+  .phone:has(aside) .det-room { flex: none; height: auto; min-height: 0; container-type: normal; }
+  .phone:has(aside) .det-text { font-size: 1.25rem; }
+  .phone:has(aside) .det-selling { font-size: 5rem; }
+}
+/* Every word of the statement and the slip counts, so on a short screen the air around them goes first. */
+@media (max-height: 36rem) {
+  .phone-main:has(.det-text) { padding-block: 0.4rem 0.5rem; }
+  .phone-main:has(.det-note) > div { gap: 0.5rem; }
+}
+/* On its side: the words first, with the slip beside them, and the buttons after them instead of on top. */
+@media (max-height: 34rem) {
+  .phone-foot:has(.det-say) { position: static; }
+  .det-room { display: none; }
+  .btn.stake.det-say { min-height: 3.5rem; }
+}
+@media (max-height: 34rem) and (min-width: 40rem) {
+  .phone-col:has(.det-say) { max-width: 44rem; }
+  .phone-main:has(.det-note) > div { flex-direction: row; }
+  .det-note { flex: none; max-width: 50%; }
+}

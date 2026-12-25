@@ -5,12 +5,13 @@
  * A ride goes: grab, (call), lock, show. "lock" is one second in which nothing
  * can be changed on screen any more but taps that were already on their way
  * still count, which is why it shares its step() with the moment before it.
+ * With a call there are two of them: one before the captain counts, one after.
  */
 
 import { z } from "zod";
 import { pickOne } from "@/game/rng";
 import { defineRules, refuse, type PlayerId, type Table } from "@/hub/contract";
-import { allIn, names, pay, present, standings, zeros, type Scores } from "@/party/rules";
+import { names, pay, present, standings, zeros, type Scores } from "@/party/rules";
 import { armOrder, barred, isBoat, ride, showTimes, TWO_BOATS_FROM, type Hold, type Ride, type Sign } from "./engine";
 
 export const RIDES = 8;
@@ -35,6 +36,8 @@ export interface State {
   sure: PlayerId[];
   /** Everyone is in, and the short clock has started. */
   settling: boolean;
+  /** Has left the game. What they hold still counts; nobody waits for them. */
+  gone: PlayerId[];
   last: Record<PlayerId, Hold>;
   /** Hands on each rope when the captain looked. */
   counted: Record<"boat" | "boat2", number> | null;
@@ -43,7 +46,8 @@ export interface State {
   scores: Scores;
 }
 
-export type Move = { type: "grab"; on: string } | { type: "stay" };
+/** After the captain's call, grabbing what you already have is saying that you're staying. */
+export type Move = { type: "grab"; on: string };
 
 export interface View {
   phase: State["phase"];
@@ -52,6 +56,8 @@ export interface View {
   sign: Sign;
   times: number;
   boats: 1 | 2;
+  /** Hands are off for a moment, and the captain is about to say how many he counts. */
+  counting: boolean;
   /** Who has grabbed something (or, after the call, made up their mind). */
   in: PlayerId[];
   counted: State["counted"];
@@ -65,6 +71,18 @@ export interface View {
 }
 
 const timesOf = (n: number) => (n >= DOUBLE_FROM ? 2 : 1);
+const signOf = (n: number): Sign => SIGNS[n] ?? null;
+const callComes = (s: State) => s.from === "grab" && s.ride >= CALL_FROM && Object.keys(s.holds).length > 0;
+const here = (s: State) => Object.keys(s.scores).filter((id) => !s.gone.includes(id));
+/** Who hasn't said anything yet since the last question. */
+const undecided = (s: State) => here(s).filter((id) => (s.from === "call" ? !s.sure.includes(id) : s.holds[id] === undefined));
+
+/** Once everybody has answered, a short clock: enough to change your mind, not enough to get bored. */
+function settle(s: State, table: Table): void {
+  if ((s.phase !== "grab" && s.phase !== "call") || s.settling || !here(s).length || undecided(s).length) return;
+  s.settling = true;
+  table.timer(SETTLE_SECONDS);
+}
 
 function open(s: State, table: Table): State {
   s.phase = "grab";
@@ -98,14 +116,14 @@ function lock(s: State, table: Table): State {
 
 function show(s: State, table: Table): State {
   s.phase = "show";
-  const result = ride(s.holds, SIGNS[s.ride] ?? null, timesOf(s.ride));
+  const result = ride(s.holds, signOf(s.ride), timesOf(s.ride));
   s.result = { ...result, order: armOrder(s.holds, result) };
-  table.timer(showTimes(s.result.order.length).end, { steady: true });
+  table.timer(showTimes(s.result, signOf(s.ride)).end, { steady: true });
   return s;
 }
 
 export default defineRules<State, Move, View>({
-  moves: z.discriminatedUnion("type", [z.object({ type: z.literal("grab"), on: z.string().max(12) }), z.object({ type: z.literal("stay") })]),
+  moves: z.object({ type: z.literal("grab"), on: z.string().max(12) }),
 
   start(table) {
     return open(
@@ -116,6 +134,7 @@ export default defineRules<State, Move, View>({
         holds: {},
         sure: [],
         settling: false,
+        gone: table.seats.filter((x) => x.gone).map((x) => x.id),
         last: {},
         counted: null,
         boats: table.seats.length >= TWO_BOATS_FROM ? 2 : 1,
@@ -128,28 +147,36 @@ export default defineRules<State, Move, View>({
 
   move(s, me, move, table) {
     if (s.phase === "show" || s.phase === "over") return refuse("Too late, the boat is leaving.");
-    if (move.type === "stay") {
-      if (s.from !== "call") return refuse("Grab something first.");
-    } else {
-      const on = move.on;
-      const known = on === "boat" || (on === "boat2" && s.boats === 2) || table.seats.some((x) => x.id === on && !x.gone);
-      if (!known) return refuse("There's nobody there to grab.");
-      if (on === me) return refuse("You can't hold on to yourself. Nice try.");
-      if (barred(s.last, me) === on) return refuse(isBoat(on) ? "Your hands are still wet. Grab a person." : `You held on to ${names([on], table.seats)} last time.`);
-      s.holds[me] = on;
-    }
+    const { on } = move;
+    const known = on === "boat" || (on === "boat2" && s.boats === 2) || s.holds[me] === on || table.seats.some((x) => x.id === on && !x.gone);
+    if (!known) return refuse("There's nobody there to grab.");
+    if (on === me) return refuse("You can't hold on to yourself. Nice try.");
+    if (barred(s.last, me) === on) return refuse(isBoat(on) ? "Your hands are still wet. Grab a person." : `You held on to ${names([on], table.seats)} last time.`);
+    s.holds[me] = on;
     if (s.from === "call" && !s.sure.includes(me)) s.sure.push(me);
-    if (s.phase !== "lock" && !s.settling && allIn(table.seats, s.from === "call" ? s.sure : s.holds)) {
-      s.settling = true;
-      table.timer(SETTLE_SECONDS);
+    settle(s, table);
+    return s;
+  },
+
+  roster(s, table) {
+    s.gone = table.seats.filter((x) => x.gone).map((x) => x.id);
+    if (s.phase === "grab" || s.phase === "call") {
+      // Whoever has hold of somebody who left with empty hands gets to choose again.
+      const dropped = Object.keys(s.holds).filter((id) => s.gone.includes(s.holds[id]) && s.holds[s.holds[id]] === undefined);
+      for (const id of dropped) delete s.holds[id];
+      s.sure = s.sure.filter((id) => !dropped.includes(id));
+      if (dropped.length && s.settling) {
+        s.settling = false;
+        table.timer(CALL_SECONDS);
+      }
+      settle(s, table);
     }
     return s;
   },
 
   timeout(s, table) {
-    if (s.phase === "grab" && s.ride >= CALL_FROM && Object.keys(s.holds).length > 0) return call(s, table);
     if (s.phase === "grab" || s.phase === "call") return lock(s, table);
-    if (s.phase === "lock") return show(s, table);
+    if (s.phase === "lock") return callComes(s) ? call(s, table) : show(s, table);
     if (s.phase === "show") {
       pay(s.scores, s.result?.points ?? {});
       if (s.ride >= RIDES) s.phase = "over";
@@ -167,9 +194,10 @@ export default defineRules<State, Move, View>({
       phase: s.phase,
       ride: s.ride,
       rides: RIDES,
-      sign: SIGNS[s.ride] ?? null,
+      sign: signOf(s.ride),
       times: timesOf(s.ride),
       boats: s.boats,
+      counting: s.phase === "lock" && callComes(s),
       in: s.from === "call" ? s.sure : Object.keys(s.holds),
       counted: s.counted,
       scores: s.scores,
@@ -181,10 +209,7 @@ export default defineRules<State, Move, View>({
   step: (s) => (s.phase === "lock" ? `${s.from}:${s.ride}` : `${s.phase}:${s.ride}`),
 
   waiting(s) {
-    const ids = Object.keys(s.scores);
-    if (s.phase === "grab") return ids.filter((id) => s.holds[id] === undefined);
-    if (s.phase === "call") return ids.filter((id) => !s.sure.includes(id));
-    return [];
+    return s.phase === "grab" || s.phase === "call" ? undecided(s) : [];
   },
 
   scores: (s) => s.scores,
@@ -196,17 +221,13 @@ export default defineRules<State, Move, View>({
   bot(view, me, rng, table) {
     const others = present(table.seats).filter((id) => id !== me && id !== view.barred);
     const ropes = (view.boats === 2 ? (["boat", "boat2"] as const) : (["boat"] as const)).filter((b) => b !== view.barred);
-    if (view.phase === "grab") {
-      if (view.mine !== undefined) return null;
-      if (ropes.length && (rng() < 0.32 || !others.length)) return { type: "grab", on: pickOne(ropes, rng) };
-      return others.length ? { type: "grab", on: pickOne(others, rng) } : null;
+    const some = (): Hold | null => (ropes.length && (rng() < 0.32 || !others.length) ? pickOne(ropes, rng) : others.length ? pickOne(others, rng) : null);
+    let on: Hold | null = null;
+    if (view.phase === "grab" && view.mine === undefined) on = some();
+    if (view.phase === "call" && !view.sure) {
+      const nobody = !view.counted?.boat && !view.counted?.boat2;
+      on = nobody && ropes.length && rng() < 0.5 ? pickOne(ropes, rng) : (view.mine ?? some());
     }
-    if (view.phase === "call") {
-      if (view.sure) return null;
-      const empty = ropes.filter((b) => !view.counted?.[b]);
-      if (empty.length === view.boats && rng() < 0.5) return { type: "grab", on: pickOne(empty, rng) };
-      return { type: "stay" };
-    }
-    return null;
+    return on ? { type: "grab", on } : null;
   },
 });

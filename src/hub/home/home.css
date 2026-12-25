@@ -4,6 +4,8 @@
   position: relative;
   min-height: 100dvh;
   isolation: isolate;
+  /* The tilted boxes reach past the edge of a tablet. */
+  overflow-x: clip;
 }
 .home-shelf {
   display: grid;
@@ -11,28 +13,27 @@
   gap: 0.8rem;
 }
 
-/* A few boxes thrown on the rug, behind the headline. */
+/* A few boxes thrown on the rug, above the headline. Not on phones, where the code comes first: the page's classes hide it there. */
 .home-pile {
   position: relative;
-  display: flex;
   justify-content: center;
-  height: 9.5rem;
+  height: 13rem;
 }
 .home-pile > span {
   position: relative;
-  width: 8.6rem;
+  width: 13rem;
   aspect-ratio: 4 / 3;
   flex: none;
-  margin: 0 -0.7rem;
+  margin: 0 -0.9rem;
   overflow: hidden;
   border: 0.3rem solid color-mix(in srgb, var(--game) 80%, #14102c);
-  border-radius: 0.9rem;
+  border-radius: 1.2rem;
   box-shadow: 0 0.6rem 1.4rem #00000080;
   transform: rotate(var(--tilt)) translateY(var(--drop));
 }
+/* The headline stands in front of the boxes and clear of their corners. */
 @media (min-width: 640px) {
-  .home-pile { height: 13rem; }
-  .home-pile > span { width: 13rem; margin: 0 -0.9rem; border-radius: 1.2rem; }
+  .home-pile + p { position: relative; margin-top: 0.9rem; }
 }
 
 .records {

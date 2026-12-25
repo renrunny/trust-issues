@@ -77,18 +77,21 @@ export function mergePacks(packs: { file: string; data: unknown }[]): Library {
       }
     }
     const ages = pack.pack.ages ?? "teens";
+    if (pack.pack.season && pack.pitches?.length) problems.push(`${file}: a pack for one time of year can't have pitches`);
     const shelves: Ages[] = ages === "all" ? ["kids", "teens"] : [ages];
+    const { season } = pack.pack;
+    const dated = <T extends object>(items: T[] | undefined): T[] => (season ? (items ?? []).map((q) => ({ ...q, season })) : (items ?? []));
     for (const shelf of shelves) {
       const lib = library[shelf];
-      lib.fib.push(...(pack.fib ?? []));
-      lib.polls.push(...(pack.polls ?? []));
-      lib.who.push(...(pack.who ?? []));
-      lib.scales.push(...(pack.scales ?? []));
-      lib.trivia.push(...(pack.trivia ?? []));
-      lib.memos.push(...(pack.memos ?? []));
-      lib.faces.push(...(pack.faces ?? []));
-      lib.sorts.push(...(pack.sorts ?? []));
-      lib.gifts.push(...(pack.gifts ?? []));
+      lib.fib.push(...dated(pack.fib));
+      lib.polls.push(...dated(pack.polls));
+      lib.who.push(...dated(pack.who));
+      lib.scales.push(...dated(pack.scales));
+      lib.trivia.push(...dated(pack.trivia));
+      lib.memos.push(...dated(pack.memos));
+      lib.faces.push(...dated(pack.faces));
+      lib.sorts.push(...dated(pack.sorts));
+      lib.gifts.push(...dated(pack.gifts));
       lib.pitches.push(...(pack.pitches ?? []));
     }
   }

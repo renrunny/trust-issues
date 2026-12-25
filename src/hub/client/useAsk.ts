@@ -24,9 +24,14 @@ export function useAsk(): Asker {
     if (inFlight.current.has(key)) return null;
     inFlight.current.add(key);
     setBusy(new Set(inFlight.current));
-    const res = await request();
-    inFlight.current.delete(key);
-    setBusy(new Set(inFlight.current));
+    let res: SendResult;
+    try {
+      res = await request();
+    } finally {
+      // Whatever goes wrong, the button comes back.
+      inFlight.current.delete(key);
+      setBusy(new Set(inFlight.current));
+    }
     if (timer.current) clearTimeout(timer.current);
     if (res.ok || res.code === "stale") setProblem(null);
     else {

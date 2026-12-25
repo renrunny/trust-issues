@@ -13,7 +13,7 @@ export interface Ride {
   depth: Record<PlayerId, number>;
   /** Which boat they went with. */
   boat: Record<PlayerId, "boat" | "boat2">;
-  /** How many hang directly on them (or, for nobody, 0). */
+  /** How many hang directly on them. */
   hangers: Record<PlayerId, number>;
   /** Grabbed something, but it wasn't going anywhere. */
   left: PlayerId[];
@@ -80,39 +80,7 @@ export function barred(last: Readonly<Record<PlayerId, Hold>>, me: PlayerId): Ho
   return Object.values(last).filter((h) => h === mine).length === 1 ? mine : null;
 }
 
-/**
- * The order in which the TV draws the arms: from whoever is most exciting to
- * find out about last. People on the rope come late, because everybody wants
- * to know whether there is one, and the arm that closes a loop comes last.
- */
-export function armOrder(holds: Readonly<Record<PlayerId, Hold>>, r: Ride): PlayerId[] {
-  const heat = (id: PlayerId) => (r.depth[id] === undefined ? 50 : 100 - r.depth[id] * 10);
-  const saved = Object.keys(r.depth).length > 0;
-  // If somebody has the boat, the rope is the last arm. If nobody has, the loop is.
-  return Object.keys(holds).sort((a, b) => (saved ? heat(a) - heat(b) : r.hangers[a] - r.hangers[b]) || (a < b ? -1 : 1));
-}
-
-/** When things happen in the show, in seconds. The TV plays by the same numbers. */
-export const SHOW = {
-  /** The first arm shoots out. */
-  arms: 0.7,
-  /** Between two arms; a full lake goes faster. */
-  gap: (n: number) => Math.min(0.85, 5 / Math.max(1, n)),
-  /** From the last arm to the engine. */
-  hold: 1.1,
-  /** The ride itself, then the points. */
-  go: 6.2,
-  points: 2.6,
-} as const;
-
-export function showTimes(arms: number): { arms: number[]; go: number; points: number; end: number } {
-  const at = Array.from({ length: arms }, (_, i) => SHOW.arms + i * SHOW.gap(arms));
-  const go = (at[at.length - 1] ?? SHOW.arms) + SHOW.hold;
-  const points = go + SHOW.go;
-  return { arms: at, go, points, end: points + SHOW.points };
-}
-
-/** The people in a loop of arms that `id` is caught in, or [] if their chain ends at somebody holding nothing. */
+/** The people in a loop of arms that `id` is caught in, or [] if their chain ends at a boat or at somebody holding nothing. */
 export function loopOf(holds: Readonly<Record<PlayerId, Hold>>, id: PlayerId): PlayerId[] {
   const seen: PlayerId[] = [];
   let at: Hold = id;
@@ -122,4 +90,80 @@ export function loopOf(holds: Readonly<Record<PlayerId, Hold>>, id: PlayerId): P
   }
   const start = seen.indexOf(at);
   return start < 0 ? [] : seen.slice(start);
+}
+
+/** How many arms there are between `id` and wherever their chain goes round or gives up. */
+function stepsToTrouble(holds: Readonly<Record<PlayerId, Hold>>, id: PlayerId): number {
+  const loop = loopOf(holds, id);
+  let at: Hold = id;
+  let n = 0;
+  while (!isBoat(at) && holds[at] !== undefined && !loop.includes(at)) {
+    at = holds[at];
+    n++;
+  }
+  return n;
+}
+
+/**
+ * The order in which the TV draws the arms, so that the news comes last. First
+ * the chains that work, from the back to the rope. Then whoever hangs on
+ * somebody lost, and then the loops, small ones last: the arm that closes one
+ * is the arm the whole room has been waiting for.
+ */
+export function armOrder(holds: Readonly<Record<PlayerId, Hold>>, r: Ride): PlayerId[] {
+  const ids = Object.keys(holds).sort((a, b) => (a < b ? -1 : 1));
+  const riding = ids.filter((id) => r.depth[id] !== undefined).sort((a, b) => r.depth[b] - r.depth[a]);
+  const lost = ids.filter((id) => r.depth[id] === undefined);
+  const loops: PlayerId[][] = [];
+  for (const id of lost) {
+    const loop = loopOf(holds, id);
+    if (loop.length && !loops.some((l) => l.includes(loop[0]))) loops.push(loop);
+  }
+  const caught = loops.flat();
+  const hanging = lost.filter((id) => !caught.includes(id)).sort((a, b) => stepsToTrouble(holds, b) - stepsToTrouble(holds, a));
+  return [...riding, ...hanging, ...loops.sort((a, b) => b.length - a.length).flat()];
+}
+
+/** When things happen in the show, in seconds. The rules, the TV and the phones all go by these. */
+export interface Timeline {
+  /** Each arm shoots out. */
+  arms: number[];
+  /** The music stops here, before the last arm. */
+  hush: number;
+  /** The boat leaves. In the seconds before it, everybody looks pleased and the captain looks round. */
+  go: number;
+  /** The first anybody says about it, when somebody is left behind or nobody rides. */
+  news: number;
+  /** A wave crosses the screen; when it covers everything (`cut`), the picture behind it changes to the ride. Null when nobody rides. */
+  wave: number | null;
+  cut: number | null;
+  /** The bridge or the ramp comes into the picture. */
+  sign: number | null;
+  /** The last one in line swings right round the outside. */
+  whip: number | null;
+  points: number;
+  end: number;
+}
+
+/** Half a wave: from its first drop to a full screen. */
+export const WAVE_HALF = 0.25;
+/** How long the captain keeps everybody waiting once the last arm is out. */
+const HOLD = 1.7;
+export const WHIP_SECONDS = 1.4;
+
+export function showTimes(r: Ride & { order: readonly PlayerId[] }, sign: Sign): Timeline {
+  const n = r.order.length;
+  const gap = n <= 4 ? 1 : n <= 6 ? 0.9 : 4.5 / n;
+  const arms = r.order.map((_, i) => 0.7 + i * gap + (i > 0 && i === n - 1 ? 0.6 : 0));
+  const last = arms.at(-1) ?? 0.7;
+  const go = last + HOLD;
+  const depths = Object.values(r.depth);
+  const base = { arms, hush: last - Math.min(1.1, gap), go };
+  if (!depths.length) return { ...base, news: go + (n ? 2.2 : 1.2), wave: null, cut: null, sign: null, whip: null, points: go + 4.6, end: go + 7.2 };
+  // The boat is out of the picture after 1.2 s. If somebody is still there, the room gets a moment to take that in, and then to read about it.
+  const wave = go + 1.2 + (r.left.length ? 3 : 0);
+  const cut = wave + WAVE_HALF;
+  const whip = !sign && Math.max(...depths) >= 3 ? cut + 1.6 : null;
+  const points = cut + (sign ? (r.bonked.length || r.flew.length ? 4 : 3.2) : whip ? 1.6 + WHIP_SECONDS + 0.1 : 1.7);
+  return { ...base, news: go + 1.9, wave, cut, sign: sign ? cut + 0.3 : null, whip, points, end: points + 2.6 };
 }
