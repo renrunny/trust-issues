@@ -138,7 +138,7 @@ function Talking({ view, table, send }: Props) {
         <h1 className={cx("font-display leading-tight font-extrabold text-balance", long ? "text-[1.55rem]" : "text-[1.8rem]")}>{held ? subject : is === "ready" && view.taps > 0 ? "Don't tap. Press and keep holding." : TITLE[is]}</h1>
         {(held || (is === "ready" && !long)) && <p className="text-mute text-lg leading-snug">Lift when you&apos;re finished.</p>}
       </header>
-      {/* The Pad's own onUp comes with the first finger that leaves, and with every phone call. Here all of them have to be gone. */}
+      {/* Not the Pad's own onDown and onUp: thumb.ts wants to know about every finger, and which of them was the first. */}
       <div
         className="flex flex-1 flex-col"
         onPointerDown={(e) => e.button <= 0 && press(e.pointerId, e.isPrimary)}

@@ -123,42 +123,52 @@ export function PickSomeone({ table, among, chosen, onPick, disabled, not, note 
   );
 }
 
+/** Stands for a held key. No finger has this number. */
+const KEY = -1;
+
 /**
- * A pad to press, or to press and hold. `onDown` and `onUp` fire the instant
- * a finger lands or leaves (not when a click is complete), exactly once each,
- * also when the finger slides off or a phone call comes in. With `drum`, every
- * finger that lands counts, also while another is still down.
+ * A pad to press, or to press and hold. `onDown` fires the instant the first
+ * finger lands, `onUp` the instant the last one has left (not when a click is
+ * complete), exactly once each, also when the finger slides off. A phone takes
+ * fingers away by itself too: for a call, the lock button, a message pulled
+ * down. Then `onUp` gets `true`, for games in which letting go says something.
+ * With `drum`, every finger that lands counts, also while another is down.
  */
-export function Pad({ onDown, onUp, disabled, drum, children, testid, className, style, label }: { onDown?: () => void; onUp?: () => void; disabled?: boolean; drum?: boolean; children?: ReactNode; testid?: string; className?: string; style?: CSSProperties; /** For screen readers. */ label?: string }) {
+export function Pad({ onDown, onUp, disabled, drum, children, testid, className, style, label }: { onDown?: () => void; onUp?: (taken: boolean) => void; disabled?: boolean; drum?: boolean; children?: ReactNode; testid?: string; className?: string; style?: CSSProperties; /** For screen readers. */ label?: string }) {
   const [down, setDown] = useState(false);
-  const held = useRef(false);
+  const fingers = useRef(new Set<number>());
   const calls = useRef({ onDown, onUp });
   useEffect(() => {
     calls.current = { onDown, onUp };
   });
-  const press = useCallback((again = false) => {
-    if (held.current && !again) return;
-    held.current = true;
+  const press = useCallback((finger: number, each = false) => {
+    const others = fingers.current.size > 0;
+    fingers.current.add(finger);
+    if (others && !each) return;
     setDown(true);
     calls.current.onDown?.();
   }, []);
-  const release = useCallback(() => {
-    if (!held.current) return;
-    held.current = false;
+  /** Without a finger: all of them. */
+  const release = useCallback((taken: boolean, finger?: number) => {
+    const all = fingers.current;
+    if (!all.size || (finger !== undefined && !all.delete(finger))) return;
+    if (finger === undefined) all.clear();
+    if (all.size) return;
     setDown(false);
-    calls.current.onUp?.();
+    calls.current.onUp?.(taken);
   }, []);
   useEffect(() => {
-    const hidden = () => document.hidden && release();
+    const hidden = () => document.hidden && release(true);
+    const blur = () => release(true);
     document.addEventListener("visibilitychange", hidden);
-    window.addEventListener("blur", release);
+    window.addEventListener("blur", blur);
     return () => {
       document.removeEventListener("visibilitychange", hidden);
-      window.removeEventListener("blur", release);
+      window.removeEventListener("blur", blur);
     };
   }, [release]);
   useEffect(() => {
-    if (disabled) release();
+    if (disabled) release(true);
   }, [disabled, release]);
   return (
     <button
@@ -173,18 +183,18 @@ export function Pad({ onDown, onUp, disabled, drum, children, testid, className,
       onPointerDown={(e) => {
         if (disabled || e.button > 0) return;
         e.currentTarget.setPointerCapture?.(e.pointerId);
-        press(drum);
+        press(e.pointerId, drum);
       }}
-      onPointerUp={release}
-      onPointerCancel={release}
-      onLostPointerCapture={release}
+      onPointerUp={(e) => release(false, e.pointerId)}
+      onPointerCancel={(e) => release(true, e.pointerId)}
+      onLostPointerCapture={(e) => release(true, e.pointerId)}
       onKeyDown={(e) => {
         if (disabled || e.repeat || (e.key !== " " && e.key !== "Enter")) return;
         e.preventDefault();
-        press();
+        press(KEY);
       }}
       onKeyUp={(e) => {
-        if (e.key === " " || e.key === "Enter") release();
+        if (e.key === " " || e.key === "Enter") release(false, KEY);
       }}
       onContextMenu={(e) => e.preventDefault()}
     >

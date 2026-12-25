@@ -32,8 +32,11 @@ export function usePlayhead(table: Clocked): () => number {
   useLayoutEffect(() => {
     const { held } = now.current;
     now.current = { deadline, total, serverNow, held: null };
-    // The server moves the deadline along while a pause lasts; we stay where we stopped.
-    if (paused) now.current.held = held ?? read();
+    if (!paused) return;
+    // The server moves the deadline along while a pause lasts; we stay where we stopped. What it says is never early, only late.
+    // So if it says that much less, somebody has left and the rules have started another clock.
+    const t = read();
+    now.current.held = held === null || t < held - 0.5 ? t : held;
   }, [deadline, total, serverNow, paused, read]);
 
   return read;
@@ -83,11 +86,15 @@ export function useT(table: Clocked, perSecond = 30, on = true): number {
   return t;
 }
 
+/** A beat that this screen gets round to later than this, in seconds, isn't called any more. */
+const STALE = 1;
+
 /**
  * Runs through a list of moments once: `moments[i]` is when beat i happens, in
  * seconds on the playhead. Returns how many have happened, and calls `onBeat`
  * for each as it passes. Beats that were already over when the screen opened
- * are counted but not called, so a reloaded TV doesn't play them all at once.
+ * are counted but not called, so a reloaded TV doesn't play them all at once,
+ * and neither does one whose tab was hidden for a while.
  * Nothing is called twice or during a pause. A screen that was asleep when the
  * show began has missed the calls: whatever must be on it in the end has to
  * follow from the count, not from a call. Pass a `key` that changes with every
@@ -113,7 +120,7 @@ export function useBeats(table: Clocked, moments: readonly number[], onBeat?: (i
         // Just opened, or a new clock has started: beats from the last half second still count as "now".
         if (now < n || n === -1) {
           for (let i = 0; i < now; i++) if (t - list.current[i] < 0.5) call.current?.(i);
-        } else for (let i = n; i < now; i++) call.current?.(i);
+        } else for (let i = n; i < now; i++) if (t - list.current[i] < STALE) call.current?.(i);
         n = now;
         setState({ key, n });
       }

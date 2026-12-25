@@ -2,7 +2,9 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { cq, sentences } from "@/hub/kit/text";
 
-const containerUnits = createRequire(import.meta.url)("../../scripts/container-units.cjs") as (css: string) => string;
+const script = createRequire(import.meta.url);
+const containerUnits = script("../../scripts/container-units.cjs") as (css: string) => string;
+const outlines = script("../../scripts/outlines.cjs") as (css: string) => string;
 
 describe("sentences()", () => {
   it("cuts where a pattern that looks behind would", () => {
@@ -32,5 +34,20 @@ describe("container units on phones that have none", () => {
 
   it("stop the build if they are of a kind that isn't rewritten", () => {
     expect(() => containerUnits(".a { width: 3cqmin }")).toThrow(/cqw or cqh/);
+  });
+});
+
+describe("outlined letters in browsers that paint the outline on top", () => {
+  it("get shadows around them instead, half as far out as the outline is wide", () => {
+    const css = outlines("@media print { .a > b { color: gold; paint-order: stroke; -webkit-text-stroke: 0.2em var(--ink); } } .b { color: red }");
+    const [before, after] = css.split("@supports not (color: light-dark(#000, #fff))");
+    expect(before).toContain("-webkit-text-stroke: 0.2em var(--ink)");
+    expect(after).toMatch(/^\s*\{\s*\.a > b\s*\{\s*-webkit-text-stroke: 0;/);
+    expect(after).toContain("calc(0.5 * 0.2em) calc(0 * 0.2em) var(--ink)");
+    expect(after.match(/var\(--ink\)/g)).toHaveLength(16);
+  });
+
+  it("are left alone where the outline is meant to be on top, or there is none", () => {
+    for (const css of [".a { -webkit-text-stroke: 0.2rem gold; color: transparent }", ".a { paint-order: stroke; stroke-width: 3 }"]) expect(outlines(css)).toBe(css);
   });
 });

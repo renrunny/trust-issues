@@ -169,9 +169,11 @@ export function tune(play: Instrument, notes: readonly (readonly [number | null,
 /* ------------------------------------------------------------------ */
 
 export const fx = {
-  /** A knuckle on a door. */
+  /** A knuckle on a door. The thump is below what a phone's speaker can play: there, the wood in the middle is what comes across the room. */
   knock: (at = 0, gain = 0.5) => {
     tone({ f: 190, at, len: 0.07, type: "sine", gain, to: 120, attack: 0.002 });
+    tone({ f: 640, at, len: 0.09, gain: gain * 0.6, to: 480, attack: 0.002 });
+    tone({ f: 1150, at, len: 0.06, gain: gain * 0.6, to: 820, attack: 0.002 });
     hiss({ at, len: 0.03, f: 900, gain: gain * 0.6 });
   },
   /** Something soft and heavy lands. */
