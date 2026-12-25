@@ -105,9 +105,11 @@
   100% { transform: translate3d(var(--drift, 0), 110vh, 0) rotate(var(--spin, 720deg)); opacity: 0.9; }
 }
 @keyframes alarm {
-  0% { background-color: color-mix(in srgb, var(--color-coral) 26%, transparent); }
-  100% { background-color: transparent; }
+  0% { opacity: 1; }
+  100% { opacity: 0; }
 }
+/* It covers the whole screen, so the light comes and goes instead of changing color. */
+.animate-alarm { background-color: color-mix(in srgb, var(--color-coral) 26%, transparent); opacity: 0; }
 @keyframes spotlight {
   0% { transform: translate3d(-6%, 0, 0) scale(1); }
   100% { transform: translate3d(6%, 2%, 0) scale(1.08); }
