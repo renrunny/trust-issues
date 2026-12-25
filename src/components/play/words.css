@@ -1,0 +1,164 @@
+/*
+ * The writing games on the phone: Fib, Straight Face, Wrong Memo and White Lie
+ * Elephant. As on the TV, whatever a player wrote is on paper.
+ */
+
+/* The sentence, with what you are typing already pasted in. */
+.wp-prompt {
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.5rem;
+  line-height: 1.28;
+  font-weight: 800;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.wp-prompt[data-long="true"] { font-size: 1.25rem; }
+.wp-strip {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0 0.35em 0.04em;
+  border: 2px solid #150c2c;
+  border-radius: 0.3em;
+  background: var(--color-paper);
+  color: #22143f;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* Field and button are one thing: the button is never further than the keyboard allows. */
+.wp-write {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.wp-field {
+  border: 3px solid #150c2c;
+  background: var(--color-paper);
+  color: #22143f;
+  font-size: 1.375rem;
+  font-weight: 800;
+  box-shadow: 0 0 0 2px var(--color-line);
+}
+.wp-field::placeholder { color: #6a5a92; font-weight: 600; }
+.wp-field:focus { border-color: #150c2c; box-shadow: 0 0 0 3px var(--color-gold); }
+.wp-field[aria-invalid="true"] { box-shadow: 0 0 0 3px var(--color-coral); }
+
+/* Three words, three slips. */
+.wp-words {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.wp-word {
+  overflow: hidden;
+  padding: 0.35rem 0.5rem;
+  border: 2px dashed var(--color-line);
+  border-radius: 0.6rem;
+  color: var(--color-mute);
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 800;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wp-word[data-full="true"] { border: 2px solid #150c2c; background: var(--color-paper); color: #22143f; }
+
+/* The clock was quicker. */
+.wp-took {
+  padding: 0.55rem 0.9rem;
+  border-radius: 0.9rem;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* ---- Borrowing: a sheet from below ---- */
+
+.wp-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 30rem;
+  max-height: 92dvh;
+  margin: 0 auto;
+  padding: 1.25rem 1rem max(1rem, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  border: 3px solid #150c2c;
+  border-bottom: 0;
+  border-radius: 1.6rem 1.6rem 0 0;
+  background: var(--color-card);
+  color: var(--color-paper);
+}
+.wp-sheet::backdrop { background: #0a0618c0; }
+@keyframes wp-sheet { from { transform: translateY(100%); } to { transform: none; } }
+.wp-sheet[open] { animation: wp-sheet 0.26s cubic-bezier(0.2, 0.8, 0.3, 1); }
+[data-motion="reduced"] .wp-sheet[open] { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .wp-sheet[open] { animation: none; }
+}
+.wp-lie {
+  width: 100%;
+  min-height: 4rem;
+  padding: 0.6rem 1rem;
+  border: 3px solid #150c2c;
+  border-radius: 0.9rem;
+  background: var(--color-paper);
+  color: #22143f;
+  box-shadow: 0 4px 0 #0000004d;
+  font-size: 1.1875rem;
+  line-height: 1.2;
+  font-weight: 800;
+  text-align: left;
+  overflow-wrap: anywhere;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.wp-lie:active { transform: translateY(3px); box-shadow: 0 1px 0 #0000004d; }
+.wp-lie:disabled { opacity: 0.55; }
+.wp-lie[aria-busy="true"] { opacity: 1; }
+
+/* The Rat's or the author's or the odd one out's private business, in separate lines. */
+.wp-note { display: flex; flex-direction: column; gap: 0.3rem; }
+
+/* Somebody to choose, and what they said. One column while there is room, two for a crowd. */
+.wp-people { display: grid; gap: 0.6rem; }
+.btn.choice.wp-person {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "lead name wait" "lead said wait";
+  align-items: center;
+  column-gap: 0.75rem;
+  row-gap: 0.05rem;
+}
+.wp-lead { grid-area: lead; display: inline-flex; }
+.wp-name { grid-area: name; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wp-wait { grid-area: wait; }
+.wp-said {
+  grid-area: said;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+  font-family: var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--color-paper);
+}
+.wp-people[data-two="true"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.wp-people[data-two="true"] .wp-person {
+  grid-template-areas: "lead name wait" "said said said";
+  align-content: start;
+  column-gap: 0.4rem;
+  padding: 0.4rem 0.55rem 0.5rem;
+  font-size: 1rem;
+}
+.wp-people[data-two="true"] .wp-said { font-size: 1rem; line-height: 1.2; -webkit-line-clamp: 2; }
+.wp-people[data-two="true"] .wp-lead { font-size: 0.85rem; }

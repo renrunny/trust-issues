@@ -6,13 +6,15 @@
  * answers are in, so the odd one out finds out along with everybody else.
  */
 
+import { useEffect, useState } from "react";
 import { POINTS } from "@/game/constants";
 import type { Beat, MemoView, PlayerId, RoundView } from "@/game/types";
-import { GameBadge } from "@/components/games";
-import { Avatar, cx, fmt } from "@/components/ui";
-import { Actor, after, DoomMark, Mini, Name, Names, PhoneCue, sizeFor, Stamp, TimedHead, useTv, vars } from "./bits";
+import { fmt } from "@/components/ui";
+import type { Mood } from "@/components/cast/Character";
+import { after, Name, PhoneCue, Stamp, TimedHead, useLater, useTv, vars } from "./bits";
 import { BEAT_TIMING } from "./hooks";
 import { Scores } from "./Scores";
+import { another, cellFor, Desks, fill, FingerArt, MemoArt, Person, Spot, Statements } from "./words";
 
 type MemoRoundView = RoundView & MemoView;
 type BeatOf<T extends Beat["t"]> = Extract<Beat, { t: T }>;
@@ -22,139 +24,198 @@ export function castSize(n: number, biggest = 10): number {
   return Math.min(biggest, 62 / Math.max(1, n) - 0.4);
 }
 
+/** Goes from one person to the next, in no order at all, but never to the same one twice running. */
+function useWandering(ids: readonly PlayerId[], every: number, on = true): PlayerId | null {
+  const { calm } = useTv();
+  const [at, setAt] = useState(1);
+  const n = ids.length;
+  useEffect(() => {
+    if (calm || !on) return;
+    const timer = setInterval(() => setAt((last) => another(last, n)), every);
+    return () => clearInterval(timer);
+  }, [calm, on, every, n]);
+  return calm || !on || n === 0 ? null : ids[at % n];
+}
+
 function Write({ round }: { round: MemoRoundView }) {
+  const ids = round.participants;
   const done = new Set(round.done);
-  const size = castSize(round.participants.length);
+  // The wrong memo is on somebody's desk. It won't say whose.
+  const holder = useWandering(ids, 1900);
   return (
-    <div className="flex flex-1 flex-col gap-3">
+    <div className="flex flex-1 flex-col">
       <TimedHead>
-        <h1 className="font-display animate-drop flex items-center gap-5 text-[5.4rem] font-extrabold">
-          <GameBadge kind="memo" />
-          Check your phone.
-        </h1>
-        <p className="font-display animate-rise mt-2 text-[2.7rem] leading-tight font-extrabold text-balance" style={after(0.4)}>
+        <PhoneCue size={1.6}>Answer it. Read nothing out.</PhoneCue>
+        <h1 className="font-display animate-drop mt-4 text-[5.8rem] leading-none font-extrabold">Check your phone.</h1>
+        <p className="font-display animate-rise mt-3 text-[2.6rem] leading-[1.1] font-extrabold" style={after(0.4)}>
           You all got the same question. <span className="text-coral">Except one of you.</span>
         </p>
       </TimedHead>
-      <ul className="my-auto flex items-end justify-center" aria-label="Who has answered">
-        {round.participants.map((id, i) => (
-          <li key={id} className="animate-pop stagger min-w-0" style={vars({ "--i": i })}>
-            <Actor
-              id={id}
-              size={size}
-              mood={done.has(id) ? "sly" : "think"}
-              note={<span className={cx("text-[1.25rem] leading-none font-bold", done.has(id) ? "text-mint" : "text-mute")}>{done.has(id) ? "handed in" : "writing…"}</span>}
-            />
-          </li>
-        ))}
-      </ul>
-      <div className="flex items-center gap-5">
-        <PhoneCue size={2}>Answer on your phone. Read nothing out.</PhoneCue>
-        <p className="text-mute text-[1.4rem] font-bold">The odd one out has no idea it&apos;s them.</p>
-      </div>
+      <Desks
+        ids={ids}
+        done={done}
+        biggest={8.8}
+        look={(id) => (id === holder ? "shock" : undefined)}
+        card={(id, _, size) => <MemoArt wrong={id === holder} done={done.has(id)} style={{ fontSize: `${size}rem` }} />}
+      />
     </div>
-  );
-}
-
-/** Everyone's answer, side by side. */
-function Answers({ round, mark }: { round: MemoRoundView; mark?: { odd: PlayerId } }) {
-  const { who } = useTv();
-  const answers = round.answers ?? {};
-  const n = round.participants.length;
-  const cols = n <= 4 ? 2 : n <= 9 ? 3 : 4;
-  const longest = Math.max(0, ...Object.values(answers).map((a) => a.length));
-  const size = n <= 6 ? sizeFor(longest, [[16, 2.4], [26, 2]], 1.75) : sizeFor(longest, [[16, 1.9], [26, 1.6]], 1.4);
-  return (
-    <ul className="grid auto-rows-fr gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }} aria-label="The answers">
-      {round.participants.map((id, i) => {
-        const p = who(id);
-        const text = answers[id];
-        return (
-          <li
-            key={id}
-            className="tv-tile animate-pop stagger"
-            style={{ padding: "0.55rem 0.9rem", ...(mark?.odd === id ? { borderColor: "var(--color-coral)" } : {}), ...vars({ "--i": i, "--step": "110ms" }) }}
-          >
-            <Avatar index={p.avatar} className="text-[1.7rem]" />
-            <span className="flex min-w-0 flex-col">
-              <span className="text-mute truncate text-[1.25rem] leading-tight font-bold">
-                {p.name}
-                {p.doomed && <DoomMark />}
-              </span>
-              <span className={cx("leading-tight font-extrabold", !text && "text-mute italic")} style={{ fontSize: size, overflowWrap: "anywhere" }}>
-                {text ?? "said nothing"}
-              </span>
-            </span>
-          </li>
-        );
-      })}
-    </ul>
   );
 }
 
 function Vote({ round }: { round: MemoRoundView }) {
   const question = round.question ?? "";
   return (
-    <div className="flex flex-1 flex-col gap-4">
-      <TimedHead>
-        <p className="tv-eyebrow">The question was</p>
-        <h1
-          className="font-display animate-rise mt-1 font-extrabold text-balance"
-          style={{ fontSize: sizeFor(question.length, [[45, 4], [75, 3.3]], 2.7), lineHeight: 1.1 }}
-        >
+    <div className="flex flex-1 flex-col gap-3">
+      <TimedHead clock={6.4}>
+        <PhoneCue size={1.6}>One of you answered something else. Argue. Then accuse.</PhoneCue>
+        <h1 className="font-display animate-rise mt-3 font-extrabold text-balance" style={{ fontSize: fill(question, 66, 4.6, 4.2, 2.6, 1.08), lineHeight: 1.08 }}>
           {question}
         </h1>
       </TimedHead>
-      <div className="my-auto">
-        <Answers round={round} />
-      </div>
-      <div className="flex items-center gap-5">
-        <PhoneCue className="shrink-0" size={1.9}>
-          Argue out loud. Then accuse someone.
-        </PhoneCue>
-        <p className="text-[1.5rem] leading-snug font-bold">
-          One of these people <span className="text-coral">answered something else.</span>
-        </p>
-      </div>
+      <Statements ids={round.participants} texts={round.answers ?? {}} height={round.participants.length > 5 ? 21.6 : 21} silent="Said nothing" mood="sly" />
     </div>
   );
 }
 
-/** Accusers pile up under whoever they pointed at. */
-function VotesBeat({ round, beat }: { round: MemoRoundView; beat: BeatOf<"memoVotes"> }) {
-  const against = new Map<PlayerId, PlayerId[]>();
-  for (const [voter, target] of Object.entries(beat.votes)) against.set(target, [...(against.get(target) ?? []), voter]);
-  const most = Math.max(0, ...[...against.values()].map((v) => v.length));
-  const size = castSize(round.participants.length, 9);
-  let order = 0;
+/** Somebody waiting for a finger. */
+function Accused({ id, hits, hot, last, cell, size, hand }: { id: PlayerId; hits: { by: PlayerId; at: number }[]; hot: boolean; last: number; cell: number; size: number; hand: number }) {
+  const hit = useLater(hits.length ? hits[0].at + 0.3 : last);
+  const over = useLater(last);
+  // Three to a row, the first ones nearest.
+  const rows = Array.from({ length: Math.ceil(hits.length / 3) }, (_, k) => hits.slice(k * 3, k * 3 + 3)).reverse();
+  const mood: Mood = !hit ? "think" : hot && over ? "shock" : hits.length ? "sad" : "happy";
   return (
-    <div className="flex flex-1 flex-col gap-3">
-      <h1 className="font-display animate-drop text-center text-[4rem] font-extrabold">
-        {most === 0 ? "Nobody accused anybody." : "The fingers point at…"}
-      </h1>
-      <ul className="my-auto flex items-end justify-center" aria-label="Who was accused">
-        {round.participants.map((id, i) => {
-          const accusers = against.get(id) ?? [];
-          const hot = most > 0 && accusers.length === most;
+    <li className="flex flex-col items-center" style={{ width: `${cell}rem` }}>
+      <span className="flex flex-col items-center" style={{ marginBottom: `${-0.07 * size}rem` }}>
+        {rows.map((row, k) => (
+          <span key={k} className="relative flex justify-center" style={{ zIndex: k, gap: "0.15rem", marginTop: k ? `${-hand * 1.35}rem` : undefined, left: rows.length > 1 && k % 2 ? `${hand * 0.4}rem` : undefined }}>
+            {row.map(({ by, at }) => (
+              <FingerArt key={by} id={by} size={hand} className="w-accuse" style={after(at)} />
+            ))}
+          </span>
+        ))}
+      </span>
+      <Person id={id} mood={mood} size={size} width={cell} tone={hot && over ? "coral" : undefined} />
+      <span className="sr-only">{hits.length === 0 ? "nobody accused them" : hits.length === 1 ? "accused by one" : `accused by ${hits.length}`}</span>
+    </li>
+  );
+}
+
+/** Hands come down out of nowhere and point. */
+function VotesBeat({ round, beat }: { round: MemoRoundView; beat: BeatOf<"memoVotes"> }) {
+  const ids = round.participants;
+  const against = new Map<PlayerId, { by: PlayerId; at: number }[]>();
+  Object.entries(beat.votes).forEach(([by, target], k) => against.set(target, [...(against.get(target) ?? []), { by, at: 0.5 + k * 0.16 }]));
+  const count = Object.keys(beat.votes).length;
+  const most = Math.max(0, ...[...against.values()].map((v) => v.length));
+  const cell = cellFor(ids.length, 18);
+  const size = Math.min(11, cell);
+  const rows = Math.ceil(most / 3);
+  const hand = Math.min(5.4, cell * 0.34, (25.6 - size * 1.03 - 2.4) / (2.3 + Math.max(0, rows - 1) * 0.95));
+  return (
+    <div className="flex flex-1 flex-col">
+      <h1 className="font-display animate-drop text-center text-[4.4rem] leading-none font-extrabold">{most === 0 ? "Nobody accused anybody." : "The fingers point at…"}</h1>
+      <ul className="w-floor mt-auto flex items-end justify-center" aria-label="Who was accused">
+        {ids.map((id) => {
+          const hits = against.get(id) ?? [];
+          return <Accused key={id} id={id} hits={hits} hot={most > 0 && hits.length === most} last={0.6 + count * 0.16} cell={cell} size={size} hand={hand} />;
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function RevealBeat({ round, beat, oddId }: { round: MemoRoundView; beat: BeatOf<"memoReveal">; oddId: PlayerId }) {
+  const T = BEAT_TIMING;
+  const { who } = useTv();
+  const odd = who(oddId);
+  const { spotted, fooled } = beat;
+  const ids = round.participants;
+  const found = useLater(T.memoName);
+  const judged = useLater(T.memoStamp + 0.1);
+  // The light goes round the room, and stops.
+  const lit = useWandering(ids, 190, !found) ?? oddId;
+  const answer = round.answers?.[oddId];
+  const away = fooled.length > spotted.length;
+  const voters = spotted.length + fooled.length;
+  const blend = answer && fooled.length ? Math.round((POINTS.memoBlend * fooled.length) / voters / 10) * 10 * round.mult : 0;
+  const spot = POINTS.memoSpot * round.mult;
+  const cell = cellFor(ids.length, 16);
+  // Two long memos need the wall more than the people need the floor.
+  const long = beat.question.length + (answer?.length ?? 0) > 60;
+  const size = Math.min(long ? 7.6 : 9.6, cell * 0.98);
+  // What is left for the two memos once everybody is standing there.
+  const room = 31 - 6 - (size * 1.03 + 2.4 + 2.6) - 4.6;
+  const pay = (id: PlayerId) => (id === oddId ? blend : spotted.includes(id) ? spot : 0);
+  const mood = (id: PlayerId): Mood => {
+    if (!found) return id === lit ? "shock" : "think";
+    if (id === oddId) return !judged ? "shock" : away ? "win" : "sad";
+    if (!judged) return "shock";
+    return spotted.includes(id) ? "win" : fooled.includes(id) ? "sad" : "idle";
+  };
+  return (
+    <div className="flex flex-1 flex-col">
+      <div className="flex h-[6rem] items-center justify-center gap-6">
+        <h1 className="font-display animate-drop flex items-baseline gap-4 text-[3.4rem] leading-none font-extrabold whitespace-nowrap">
+          The wrong memo went to
+          {found ? (
+            <span className="animate-pop text-coral" style={{ fontSize: fill(`${odd.name}${odd.doomed ? " WW" : ""}`, 33, 5, 4.4, 2.6) }}>
+              <Name id={oddId} />
+            </span>
+          ) : (
+            "…"
+          )}
+        </h1>
+      </div>
+      <div className="flex min-h-0 flex-1 items-center justify-center gap-5">
+        <section className="w-paper animate-rise flex-1 self-stretch px-6 py-3" style={{ maxWidth: "30rem", ...after(T.memoStamp + 0.5) }}>
+          <h2 className="w-paper-head">Everybody else was asked</h2>
+          <p className="mt-1 text-balance" style={{ fontSize: fill(round.question ?? "", 25, room, 3.2, 1.6) }}>
+            {round.question}
+          </p>
+        </section>
+        <section className="w-paper animate-rise flex-1 self-stretch px-6 py-3" data-tone="coral" style={{ maxWidth: "36rem", ...after(T.memoStamp + 0.5) }}>
+          <h2 className="w-paper-head">
+            <Name id={oddId} /> was asked
+          </h2>
+          <p className="mt-1 text-balance" style={{ fontSize: fill(beat.question, 31, (room - 0.8) * 0.58, 2.8, 1.5) }}>
+            {beat.question}
+          </p>
+          <p className="mt-1 border-t-[0.18rem] border-[#5c0a1f]/35 pt-1 text-balance" style={{ fontSize: fill(`And wrote “${answer || "nothing at all"}”`, 31, (room - 0.8) * 0.42, 2.2, 1.35) }}>
+            {answer ? <>And wrote “{answer}”</> : "And wrote nothing at all."}
+          </p>
+        </section>
+      </div>
+      <ul className="w-floor mt-[2.6rem] flex items-end justify-center" aria-label="Who saw it">
+        {ids.map((id) => {
+          const here = id === lit;
+          const money = pay(id);
           return (
-            <li key={id} className="flex min-w-0 flex-col items-center gap-2">
-              <span className="flex min-h-[2.6rem] flex-wrap-reverse items-end justify-center gap-1" style={{ maxWidth: `${size + 1}rem` }}>
-                {accusers.map((a) => (
-                  <Mini key={a} id={a} size={1.3} mood="point" className="animate-drop" style={after(0.5 + order++ * 0.16)} />
-                ))}
-              </span>
-              <span className="animate-pop stagger" style={vars({ "--i": i })}>
-                <Actor
-                  id={id}
-                  size={size}
-                  mood={hot ? "shock" : accusers.length ? "think" : "idle"}
-                  note={
-                    <span className={cx("font-display tabular text-[1.7rem] leading-none font-extrabold", hot ? "text-coral" : "text-mute")}>
-                      {accusers.length === 0 ? "clear" : accusers.length === 1 ? "1 finger" : `${accusers.length} fingers`}
+            <li key={id} className="relative" style={{ zIndex: here ? 1 : undefined }}>
+              {here && !judged && <Spot width={cell * 1.25} />}
+              <Person
+                id={id}
+                mood={mood(id)}
+                size={size}
+                width={cell}
+                shade={!here && !judged}
+                tone={found && id === oddId ? "coral" : undefined}
+                covered={judged && id === oddId}
+                over={
+                  money > 0 ? (
+                    <span className="font-display text-mint animate-pop absolute -top-[2.4rem] z-2 leading-none font-extrabold whitespace-nowrap" style={{ fontSize: `${Math.min(2.6, cell * 0.24)}rem`, ...after(T.memoStamp + 0.9) }}>
+                      +{fmt(money)}
                     </span>
-                  }
-                />
-              </span>
+                  ) : null
+                }
+              />
+              {id === oddId && (
+                <span className="absolute inset-x-0 bottom-[0.5rem] z-3 flex justify-center">
+                  <Stamp tone={away ? "coral" : "mint"} at={T.memoStamp} size={Math.min(3, Math.max(1.9, cell * 0.19))} tilt="-7deg" className="whitespace-nowrap">
+                    {away ? "Got away" : "Busted"}
+                  </Stamp>
+                </span>
+              )}
             </li>
           );
         })}
@@ -163,72 +224,23 @@ function VotesBeat({ round, beat }: { round: MemoRoundView; beat: BeatOf<"memoVo
   );
 }
 
-function RevealBeat({ round, beat }: { round: MemoRoundView; beat: BeatOf<"memoReveal"> }) {
-  const T = BEAT_TIMING;
-  const { oddId, spotted, fooled } = beat;
-  if (oddId === null) {
-    return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-        <GameBadge kind="memo" style={{ fontSize: "8rem" }} />
-        <h1 className="font-display animate-drop text-[4.5rem] font-extrabold text-balance">The odd one out has left the building.</h1>
-        <p className="animate-rise text-[2rem] font-bold">Suspicious to the end. No points this time.</p>
-      </div>
-    );
-  }
-  const answer = round.answers?.[oddId];
-  const away = fooled.length > spotted.length;
-  const voters = spotted.length + fooled.length;
-  const blend = answer && fooled.length ? Math.round((POINTS.memoBlend * fooled.length) / voters / 10) * 10 * round.mult : 0;
+function GoneBeat({ ids }: { ids: readonly PlayerId[] }) {
+  const cell = cellFor(ids.length, 17);
   return (
     <div className="flex flex-1 flex-col">
-    <h1 className="font-display animate-drop text-[2.9rem] font-extrabold">The wrong memo went to…</h1>
-    <div className="grid flex-1 grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] items-center gap-8">
-      <div className="flex flex-col items-center gap-1 text-center">
-        <div className="animate-pop relative" style={after(T.memoName)}>
-          <Actor id={oddId} size={14} nameSize={3} mood={away ? "win" : "shock"} />
-        </div>
-        <Stamp tone={away ? "coral" : "mint"} at={T.memoStamp} size={2.9} tilt="-5deg" className="relative -mt-2">
-          {away ? "Got away" : "Busted"}
-        </Stamp>
+      <div className="my-auto text-center">
+        <h1 className="font-display animate-drop text-[5rem] leading-none font-extrabold text-balance">The odd one out has left the building.</h1>
+        <p className="animate-rise mt-4 text-[2.4rem] font-bold" style={after(0.8)}>
+          Suspicious to the end. No points this time.
+        </p>
       </div>
-      <div className="flex flex-col gap-4">
-        <section className="card animate-rise flex flex-col gap-1 p-6" style={{ borderColor: "var(--color-coral)", ...after(T.memoStamp + 0.5) }}>
-          <h2 className="tv-eyebrow" style={{ color: "var(--color-coral)" }}>
-            Their question was
-          </h2>
-          <p className="font-display text-[2.7rem] leading-tight font-extrabold text-balance">{beat.question}</p>
-          <p className="mt-1 text-[1.8rem] leading-snug font-bold">
-            {answer ? (
-              <>
-                Hence “<span className="text-gold">{answer}</span>”.
-              </>
-            ) : (
-              <span className="text-mute">They wrote nothing at all.</span>
-            )}
-          </p>
-        </section>
-        <div className="animate-rise flex flex-col gap-3 text-[1.7rem] font-bold" style={after(T.memoStamp + 1.1)}>
-          {spotted.length > 0 ? (
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              {spotted.map((id) => (
-                <Mini key={id} id={id} size={1.5} mood="happy" ring="var(--color-mint)" />
-              ))}
-              <span>
-                <Names ids={spotted} /> saw it
-              </span>
-              <span className="font-display text-mint font-extrabold">+{fmt(POINTS.memoSpot * round.mult)}</span>
-            </p>
-          ) : (
-            <p>Not one of you spotted it.</p>
-          )}
-          {blend > 0 && (
-            <p>
-              <Name id={oddId} /> fooled {fooled.length} of {voters} <span className="font-display text-mint font-extrabold">+{fmt(blend)}</span>
-            </p>
-          )}
-        </div>
-      </div>
-    </div>
+      <ul className="w-floor flex items-end justify-center">
+        {ids.map((id, i) => (
+          <li key={id} className="w-up stagger" style={vars({ "--i": i })}>
+            <Person id={id} mood={i % 2 ? "think" : "shock"} size={Math.min(11, cell)} width={cell} />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -241,6 +253,6 @@ export function MemoRound({ round }: { round: MemoRoundView }) {
   if (!beat) return null;
   if (beat.t === "scores") return <Scores key={view.seq} deltas={beat.deltas} />;
   if (beat.t === "memoVotes") return <VotesBeat key={view.seq} round={round} beat={beat} />;
-  if (beat.t === "memoReveal") return <RevealBeat key={view.seq} round={round} beat={beat} />;
+  if (beat.t === "memoReveal") return beat.oddId === null ? <GoneBeat key={view.seq} ids={round.participants} /> : <RevealBeat key={view.seq} round={round} beat={beat} oddId={beat.oddId} />;
   return null;
 }

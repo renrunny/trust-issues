@@ -352,31 +352,6 @@
   font-size: 0.95rem;
 }
 
-/* Score rows and other list rows. */
-.tv-line {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  border: 0.12rem solid var(--color-line);
-  border-radius: 1rem;
-  background: linear-gradient(180deg, #2e2766cc, #231d4fcc);
-}
-.tv-line[data-top="true"] {
-  border-color: var(--color-gold);
-  background: linear-gradient(180deg, #4a3a55, #33284d);
-}
-
-/* Podium steps. */
-.tv-step {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  border: 0.14rem solid var(--color-line);
-  border-bottom: 0;
-  border-radius: 1.2rem 1.2rem 0 0;
-  background: linear-gradient(180deg, var(--color-card-2), var(--color-card));
-}
-
 /* Confetti for the winner. */
 .tv-confetti {
   position: absolute;
@@ -660,13 +635,3 @@
   animation: tv-walk-on 0.75s cubic-bezier(0.3, 0.8, 0.4, 1) both;
 }
 
-/* ---- White Lie Elephant ---- */
-
-@keyframes gift-peek {
-  0%, 70%, 100% { transform: none; }
-  78% { transform: translateY(-0.35rem) rotate(-3deg); }
-  86% { transform: translateY(0) rotate(2deg); }
-}
-.gift-peek { animation: gift-peek 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
-li:nth-child(3n) .gift-peek { animation-delay: -0.9s; }
-li:nth-child(3n + 1) .gift-peek { animation-delay: -1.7s; }

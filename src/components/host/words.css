@@ -1,0 +1,336 @@
+/*
+ * The writing games on the TV: Fib, Straight Face, Wrong Memo and White Lie Elephant.
+ *
+ * One rule holds them together: whatever a player wrote is on paper, cream
+ * with an ink edge, so the room can tell it from the show's own words at a
+ * glance. People stand on the floor, with their name on a plate at their feet.
+ */
+
+/* ---- Paper ---- */
+
+.w-paper {
+  border: 0.24rem solid #150c2c;
+  border-radius: 0.8rem;
+  background: var(--color-paper);
+  color: #22143f;
+  box-shadow: 0 0.4rem 0 #0000004d;
+  font-weight: 800;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.w-paper[data-tone="coral"] { background: var(--color-coral); color: #2d0510; }
+.w-paper .w-key {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  width: 1.9em;
+  border-right: 0.2rem solid #150c2c;
+  background: color-mix(in srgb, var(--tone, var(--color-violet)) 72%, #fff);
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+}
+.w-paper-head {
+  font-size: 1.5rem;
+  line-height: 1.1;
+  font-weight: 800;
+  color: #6a5a92;
+}
+.w-paper[data-tone="coral"] .w-paper-head { color: #5c0a1f; }
+
+/* What fills the blank: a label pasted into the sentence. */
+.w-strip {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0.14em 0.06em 0.14em 0;
+  padding: 0.04em 0.36em 0.1em;
+  border: 0.22rem solid #150c2c;
+  border-radius: 0.24em;
+  background: var(--color-paper);
+  color: #22143f;
+  line-height: 1.1;
+  vertical-align: middle;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  box-shadow: 0 0.35rem 0 #0000004d;
+}
+@keyframes w-turn-coral {
+  0% { background-color: var(--color-paper); }
+  100% { background-color: var(--color-coral); }
+}
+@keyframes w-jolt {
+  0%, 100% { transform: rotate(var(--tilt, -1.2deg)); }
+  25% { transform: translate(-0.5rem, 0.25rem) rotate(-3deg); }
+  55% { transform: translate(0.4rem, -0.15rem) rotate(1.4deg); }
+  80% { transform: translate(-0.2rem, 0) rotate(-2deg); }
+}
+.w-strip-lie {
+  animation: w-jolt 0.45s ease-out both, w-turn-coral 0.12s linear both;
+  animation-delay: var(--at), var(--at);
+}
+/* The gap it will drop into. */
+.w-gap {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0.14em 0.06em 0.14em 0;
+  border-radius: 0.24em;
+  outline: 0.22rem dashed color-mix(in srgb, var(--color-paper) 45%, transparent);
+  outline-offset: -0.22rem;
+  vertical-align: middle;
+  line-height: 1.1;
+}
+.w-gap > .w-strip { margin: 0; }
+/* The truth drops into the gap that was waiting for it. */
+@keyframes w-slot {
+  0% { opacity: 0; transform: translateY(-5rem) scale(1.5) rotate(-5deg); }
+  70% { opacity: 1; transform: translateY(0.3rem) scale(0.97); }
+  100% { opacity: 1; transform: none; }
+}
+.w-strip-truth {
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+  animation: w-slot 0.42s cubic-bezier(0.3, 0.8, 0.4, 1) var(--at) both;
+}
+
+/* ---- People ---- */
+
+.w-cast {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+.w-plate {
+  position: relative;
+  z-index: 1;
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0.12em 0.6em 0.18em;
+  border: 0.18rem solid #150c2c;
+  border-radius: 0.5rem;
+  background: var(--color-paper);
+  color: #22143f;
+  font-weight: 800;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+.w-plate[data-tone="gold"] { background: var(--color-gold); }
+.w-plate[data-tone="mint"] { background: var(--color-mint); }
+.w-plate[data-tone="coral"] { background: var(--color-coral); }
+
+/* Everything on the floor is cut off at its edge, so that people can come up from below. */
+.w-floor {
+  position: relative;
+  isolation: isolate;
+  clip-path: inset(-40rem -10rem 0);
+}
+@keyframes w-up {
+  0% { transform: translateY(110%); }
+  62% { transform: translateY(-7%); }
+  82% { transform: translateY(2%); }
+  100% { transform: none; }
+}
+.w-up { animation: w-up 0.62s cubic-bezier(0.3, 0.7, 0.4, 1) both; }
+@keyframes w-walk {
+  0% { opacity: 0; transform: translateX(-16rem) rotate(-7deg); }
+  15% { opacity: 1; }
+  60% { transform: translateX(1rem) rotate(4deg); }
+  100% { opacity: 1; transform: none; }
+}
+.w-walk { animation: w-walk 0.6s cubic-bezier(0.3, 0.8, 0.4, 1) both; }
+
+/* Stepped out of the light. */
+.w-shade { filter: brightness(0.42) saturate(0.7); }
+
+/* A pool of light, flat as everything else. */
+.w-spot {
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  left: 50%;
+  height: 44rem;
+  transform: translateX(-50%);
+  background: color-mix(in srgb, var(--color-paper) 15%, transparent);
+  clip-path: polygon(36% 0, 64% 0, 100% 100%, 0 100%);
+  mask-image: linear-gradient(transparent 26%, #000 62%);
+  pointer-events: none;
+}
+
+/* ---- Desks: where the writing gets done ---- */
+
+.w-desk {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+.w-desk-top {
+  position: relative;
+  width: 100%;
+  height: 0.95rem;
+  border: 0.24rem solid #150c2c;
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--c) 72%, #fff);
+}
+.w-desk-front {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 90%;
+  padding: 0.55rem 0.4rem 0.5rem;
+  border: 0.24rem solid #150c2c;
+  border-width: 0 0.24rem;
+  background: linear-gradient(90deg, transparent 84%, #00000026 84%), var(--c);
+}
+
+/* Whoever's turn it is scribbles three lines in one go. */
+@keyframes w-ink {
+  from { clip-path: inset(-10px 100% -10px 0); }
+  to { clip-path: inset(-10px 0 -10px 0); }
+}
+[data-busy] > .w-ink { animation: w-ink 0.6s linear calc(0.1s + var(--row) * 0.66s) both; }
+@keyframes w-pencil {
+  0%, 4% { transform: translate(14px, 22px); }
+  29% { transform: translate(100px, 22px); }
+  33% { transform: translate(14px, 40px); }
+  61% { transform: translate(100px, 40px); }
+  65% { transform: translate(14px, 58px); }
+  92%, 100% { transform: translate(80px, 58px); }
+}
+[data-busy] > .w-pencil { animation: w-pencil 2.1s linear both; }
+
+/* ---- Fib ---- */
+
+.w-grave {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 1.1rem 1rem 0.8rem;
+  border: 0.26rem solid #150c2c;
+  border-bottom: 0;
+  border-radius: 48% 48% 0 0 / 34% 34% 0 0;
+  background: linear-gradient(90deg, transparent 91%, #0000001f 91%), #b9b2d6;
+  color: #22143f;
+  font-weight: 800;
+  line-height: 1.12;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.w-lineup {
+  position: relative;
+  border: 0.24rem solid #150c2c;
+  border-bottom: 0;
+  border-radius: 1.2rem 1.2rem 0 0;
+  background: repeating-linear-gradient(180deg, transparent 0 2.9rem, #ffffff1a 2.9rem 3.06rem), #46305f;
+}
+
+/* The mask comes off. */
+@keyframes w-mask-off {
+  0% { transform: none; opacity: 1; }
+  20% { transform: translateY(1rem) scale(1.05, 0.92); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate(9rem, -26rem) rotate(80deg); opacity: 0; }
+}
+.w-mask-off { animation: w-mask-off 0.55s cubic-bezier(0.5, 0, 0.7, 0.6) both; }
+@keyframes w-unmasked {
+  0% { opacity: 0; transform: scale(0.94); }
+  1% { opacity: 1; }
+  45% { opacity: 1; transform: scale(1.14, 0.94); }
+  100% { opacity: 1; transform: none; }
+}
+.w-unmasked { animation: w-unmasked 0.5s cubic-bezier(0.3, 1.3, 0.4, 1) both; }
+/* Whoever is in there is shifting from foot to foot. */
+@keyframes w-shuffle {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+.w-shuffle { transform-origin: 50% 100%; animation: w-shuffle 1.5s ease-in-out infinite; }
+@keyframes w-peer {
+  0%, 38% { transform: translateX(-4px); }
+  46%, 88% { transform: translateX(5px); }
+  96%, 100% { transform: translateX(-4px); }
+}
+.w-peer { animation: w-peer 3.6s ease-in-out infinite; }
+
+/* ---- Wrong Memo ---- */
+
+@keyframes w-accuse {
+  0% { opacity: 0; transform: translateY(-13rem); }
+  20% { opacity: 1; }
+  68% { transform: translateY(0.7rem); }
+  100% { opacity: 1; transform: none; }
+}
+.w-accuse { animation: w-accuse 0.42s cubic-bezier(0.4, 0.3, 0.5, 1) both; }
+
+/* ---- White Lie Elephant ---- */
+
+/* The next one to open can hardly wait. */
+@keyframes w-rattle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: translateX(-0.2rem) rotate(-3deg); }
+  75% { transform: translateX(0.2rem) rotate(3deg); }
+}
+.w-rattle { transform-origin: 50% 100%; animation: w-rattle 0.22s linear infinite; }
+@keyframes w-jump-out {
+  0% { opacity: 0; transform: translateY(75%) scale(0.4); }
+  55% { opacity: 1; transform: translateY(-26%) scale(1.16) rotate(-7deg); }
+  100% { opacity: 1; transform: none; }
+}
+.w-jump-out { animation: w-jump-out 0.55s cubic-bezier(0.3, 0.8, 0.4, 1) both; }
+.w-say {
+  position: relative;
+  border: 0.24rem solid #150c2c;
+  border-radius: 1.4rem;
+  background: var(--color-paper);
+  color: #22143f;
+  font-weight: 800;
+  line-height: 1.14;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.w-say::after {
+  content: "";
+  position: absolute;
+  width: 1.3rem;
+  height: 1.3rem;
+  border: solid #150c2c;
+  border-width: 0 0.24rem 0.24rem 0;
+  background: inherit;
+}
+.w-say[data-tail="down"]::after { bottom: -0.86rem; left: calc(50% - 0.65rem); transform: rotate(45deg) skew(10deg, 10deg); }
+.w-say[data-tail="seller"]::after { bottom: -0.86rem; left: 5rem; transform: rotate(45deg) skew(10deg, 10deg); }
+.w-say[data-tail="side"]::after { bottom: -0.7rem; left: 0.9rem; transform: rotate(60deg) skew(16deg, 16deg); }
+.w-say[data-tail="left"]::after { left: -0.86rem; top: calc(50% - 0.65rem); transform: rotate(135deg) skew(10deg, 10deg); }
+.w-say[data-tail="right"]::after { right: -0.86rem; top: calc(50% - 0.65rem); transform: rotate(-45deg) skew(10deg, 10deg); }
+
+/* ---- Straight Face ---- */
+
+@keyframes w-tumble {
+  0% { transform: translateX(-12rem); }
+  100% { transform: translateX(86rem); }
+}
+@keyframes w-tumble-roll {
+  0% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-1.6rem) rotate(180deg); }
+  50% { transform: translateY(0) rotate(360deg); }
+  75% { transform: translateY(-0.8rem) rotate(540deg); }
+  100% { transform: translateY(0) rotate(720deg); }
+}
+.w-tumble {
+  position: absolute;
+  z-index: 2;
+  bottom: 0;
+  left: 0;
+  animation: w-tumble 4.6s linear 0.5s both;
+}
+.w-tumble-roll { display: block; width: 6.5rem; height: 6.5rem; animation: w-tumble-roll 2.3s linear infinite; }

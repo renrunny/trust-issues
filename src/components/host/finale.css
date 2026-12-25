@@ -70,9 +70,8 @@
 }
 
 /* What is in the envelope is not in the strip along the bottom either. */
-.tv-chip .tabular,
 .tv-seat-score { border-radius: 0.25em; transition: color 0.2s, background-color 0.2s; }
-:root:has([data-scores-sealed]) :is(.tv-chip .tabular, .tv-seat-score) {
+:root:has([data-scores-sealed]) .tv-seat-score {
   display: inline-block;
   overflow: hidden;
   width: 3.2em; /* The same for everybody: even the number of digits is a clue. */
