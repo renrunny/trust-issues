@@ -28,7 +28,7 @@ function headlines(view: View): View["news"] {
 /** Smaller letters for a long line, and "two" for one that won't fit on one. */
 function lengthOf(view: View, table: TableView): "one" | "two" | undefined {
   const n = plain(headlines(view).at(-1)?.text ?? "", table).length;
-  return n > 43 ? "two" : n > 36 ? "one" : undefined;
+  return n > 45 ? "two" : n > 36 ? "one" : undefined;
 }
 
 export default defineClient<View, Move>({

@@ -445,7 +445,7 @@
 }
 /* Room for a card that is pulled up, and a tag on the one that has just arrived. */
 .t31-throwing .tb-hand {
-  padding-top: 1.6rem;
+  padding-top: 2.1rem;
 }
 .t31-throwing .tb-slot[data-fresh]::after {
   position: absolute;

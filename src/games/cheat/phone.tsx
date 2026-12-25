@@ -69,7 +69,7 @@ function Outlook({ view, mine }: { view: View; mine: Mine }) {
     <dl className="cht-outlook">
       <div>
         <dt>Pile</dt>
-        <dd>{view.pile}</dd>
+        <dd className="cht-size">{view.pile}</dd>
       </div>
       {coming.length > 0 && (
         <div>
@@ -79,8 +79,8 @@ function Outlook({ view, mine }: { view: View; mine: Mine }) {
               const n = mine.cards.filter((c) => rankOf(c) === rank).length;
               return (
                 <span key={rank} className="cht-coming" data-none={n ? undefined : ""}>
-                  {rankLabel(rank)}
-                  <small>{n ? `have ${n}` : "none"}</small>
+                  <i>{rankLabel(rank)}</i>
+                  {n ? `have ${n}` : "none"}
                 </span>
               );
             })}
@@ -98,7 +98,8 @@ function Outlook({ view, mine }: { view: View; mine: Mine }) {
 function Judge({ view, table, mine, send, busy }: Seated) {
   const { claim, most } = view;
   const { who, count, words } = claim!;
-  const p = table.who(who);
+  const { name } = table.who(who);
+  const last = view.seats[who].cards === 0;
   const say = (answer: "cheat" | "believe") => mine.answer !== answer && !busy && void send({ type: "answer", answer });
   // There are only so many of a rank. Whoever can count knows more.
   const sure = count > most - mine.known;
@@ -107,15 +108,11 @@ function Judge({ view, table, mine, send, busy }: Seated) {
       <Turn
         mine={!mine.answer}
         title={!mine.answer ? "Do you believe it?" : mine.answer === "cheat" ? "You call that a lie" : "You believe it"}
-        sub={mine.answer ? "You can still change your mind." : undefined}
+        sub={mine.answer ? "You can still change your mind." : last ? `If nobody calls, ${name} wins!` : undefined}
       />
-      <div className="cht-claim" key={view.turn}>
-        <Avatar index={p.avatar} mood="sly" className="text-[2.6rem]" />
-        <div>
-          <p>{p.name} says</p>
-          <strong>{spoken(words)}</strong>
-        </div>
-      </div>
+      <Speaker table={table} who={who} mood="sly" lead={last ? `The last cards of ${name}` : `${name} says`}>
+        {spoken(words)}
+      </Speaker>
       <div className="cht-known" data-sure={sure ? "" : undefined}>
         <span>
           {Array.from({ length: most }, (_, i) => {
@@ -136,6 +133,19 @@ function Judge({ view, table, mine, send, busy }: Seated) {
         </button>
       </div>
     </PhoneScreen>
+  );
+}
+
+/** Somebody and what they say, or what they are still trying to say. */
+function Speaker({ table, who, mood, lead, thought, children }: Pick<Props, "table"> & { who: string; mood: Mood; lead: string; thought?: boolean; children: ReactNode }) {
+  return (
+    <div className="cht-claim" data-thought={thought ? "" : undefined}>
+      <Avatar index={table.who(who).avatar} mood={mood} className="text-[2.6rem]" />
+      <div>
+        <p>{lead}</p>
+        <strong>{children}</strong>
+      </div>
+    </div>
   );
 }
 
@@ -217,16 +227,21 @@ function Verdict({ view, table, mine, me }: Seated) {
 /* ------------------------------------------------------------------ */
 
 function Waiting({ view, table, mine, me }: Seated) {
-  const { next, current, rankNames } = view;
+  const { next, current } = view;
+  const { name } = table.who(current);
   return (
     <PhoneScreen>
-      <Turn mine={false} title={plain(mine.ask, table)} sub={next?.who === me.id ? `You're next, with ${next.name}.` : undefined} />
+      <Turn mine={false} title={next?.who === me.id ? `You're next, with ${next.name}` : `${name} is thinking`} />
+      <div className="my-auto">
+        <Speaker table={table} who={current} mood="think" lead={`${name} has to say`} thought>
+          {cap(view.rankNames)}&hellip;
+        </Speaker>
+      </div>
       <Outlook view={view} mine={mine} />
-      <div className="mt-auto flex flex-col gap-2">
+      <div className="flex flex-col gap-2">
         <Why why={null}>{mine.fresh.length ? `You took ${some(mine.fresh.length, "card")} from the pile.` : mine.hint}</Why>
         <CheatHand cards={mine.cards} fresh={mine.fresh} />
       </div>
-      <span className="sr-only">{`${table.who(current).name}, ${rankNames}`}</span>
     </PhoneScreen>
   );
 }

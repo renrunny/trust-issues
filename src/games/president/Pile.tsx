@@ -74,11 +74,11 @@ export function Pile({ view, table, sweep }: { view: View; table: TableView; /**
   );
 }
 
-/** Every rank there is, from low to high, and how far up this pile has climbed. */
-export function Ladder({ view }: { view: View }) {
+/** Every rank there is, from low to high, and how far up this pile has climbed. The broom wipes that off again. */
+export function Ladder({ view, sweep }: { view: View; sweep: number | null }) {
   const at = view.top ? ORDER.indexOf(rankOf(view.top.cards[0])) : -1;
   return (
-    <ol className="prs-ladder" aria-hidden>
+    <ol className="prs-ladder" data-swept={sweep === null ? undefined : ""} style={{ "--wait": `${sweep}s` } as CSSProperties} aria-hidden>
       {ORDER.map((rank, i) => (
         <li key={rank} style={{ "--i": i } as CSSProperties} data-at={i === at ? "" : undefined} data-low={i < at ? "" : undefined}>
           {rank === "T" ? "10" : rank}

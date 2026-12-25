@@ -76,7 +76,7 @@ function Inauguration({ who, table }: { who: string; table: TableView }) {
       {!table.calm && <Confetti delay={0.5} />}
       <Enthroned index={avatar} />
       <p className="ts-moment-title" data-long={name.length > 9 ? "" : undefined}>
-        President {name}!
+        President <span className="prs-name">{name}!</span>
       </p>
     </div>
   );
@@ -85,11 +85,12 @@ function Inauguration({ who, table }: { who: string; table: TableView }) {
 function Middle({ view, table }: { view: View; table: TableView }) {
   if (view.phase === "deal") return <Dealing view={view} table={table} />;
   if (view.swaps.length) return <Ceremony view={view} table={table} />;
-  const sweep = view.phase === "sweep" ? LOOK : view.sweeping ? CHEER : null;
+  const broom = view.phase === "sweep" ? LOOK : view.sweeping ? CHEER : null;
+  const sweep = table.calm ? null : broom;
   return (
     <div className="prs-middle">
-      {view.pile.length ? <Pile view={view} table={table} sweep={table.calm ? null : sweep} /> : <FreshStart />}
-      <Ladder view={view} />
+      {view.pile.length ? <Pile view={view} table={table} sweep={sweep} /> : <FreshStart />}
+      <Ladder view={view} sweep={sweep} />
     </div>
   );
 }

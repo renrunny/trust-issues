@@ -74,7 +74,7 @@ export function YachtPhone({ view, table, me, send, busy }: PhoneProps<View, Mov
                 aria-disabled={keep.length === DICE || undefined}
                 onClick={() => (keep.length === DICE ? tellWhy("You are keeping all five. Let one go first.") : throwDice())}
               >
-                {rollWords(mine, keep.length)}
+                {rollWords(mine, keep.length, !!box)}
               </button>
             )}
             {(box || mine.nextRoll === null) && (
@@ -103,10 +103,12 @@ export function YachtPhone({ view, table, me, send, busy }: PhoneProps<View, Mov
 const allSame = (dice: readonly number[]) => dice.length > 0 && dice.every((face) => face === dice[0]);
 const hasYacht = (mine: Mine) => mine.rows.some((r) => r.box === "yacht" && !!r.now);
 
-function rollWords(mine: Mine, kept: number): string {
+/** `short` when there is a second button next to it. */
+function rollWords(mine: Mine, kept: number, short: boolean): string {
   if (mine.rolls === 0) return "Roll all five dice";
   if (kept === DICE) return "All five are kept";
-  return `Roll ${kept === 0 ? "all five again" : some(DICE - kept, "die", "dice")} (${mine.rollsLeft} left)`;
+  const what = kept ? some(DICE - kept, "die", "dice") : short ? "all five" : "all five again";
+  return `Roll ${what} (${mine.rollsLeft === 1 ? "last roll" : `${mine.rollsLeft} rolls left`})`;
 }
 
 function hintFor(mine: Mine, kept: number): string {
@@ -143,7 +145,7 @@ function Header({ view, mine, did, keep, box }: HeaderProps) {
   if (mine.nextRoll === null) return <Turn mine title="Now fill a box" />;
   if (box) return <Turn mine title="Write it down, or roll again" />;
   if (keep === DICE) return <Turn mine title="Now fill a box" />;
-  return <Turn mine title={keep ? "Roll the rest, or fill a box" : "Tap the dice you keep"} />;
+  return <Turn mine title={keep ? "Roll the rest, or fill a box" : "Tap the dice you want to keep"} />;
 }
 
 /** "You have 96 points. Maya is 14 ahead." */

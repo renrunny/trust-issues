@@ -268,6 +268,17 @@
   background: var(--game);
   transform: translateY(-0.45rem) scale(1.2);
 }
+.prs-ladder[data-swept] :is([data-low], [data-at]) {
+  animation: prs-wipe 0.35s ease-out calc(var(--wait) + 0.35s + var(--i) * 0.05s) both;
+}
+@keyframes prs-wipe {
+  to {
+    border-color: #22143f;
+    background: var(--color-paper);
+    color: #22143f;
+    transform: none;
+  }
+}
 
 .prs-fresh {
   display: flex;
@@ -564,8 +575,12 @@
   font-size: 19rem;
 }
 .prs-moment .ts-moment-title {
-  max-width: 36rem;
+  max-width: 41rem;
   animation-delay: 0.85s;
+}
+.prs-moment .prs-name {
+  display: inline-block;
+  white-space: nowrap;
 }
 .prs-moment .ts-moment-title[data-long] {
   font-size: 4.5rem;

@@ -472,6 +472,12 @@ p.dm-ends {
   min-height: 4rem;
   align-items: center;
 }
+/* Nothing slides by underneath on a phone of this height, so no dark block across the glow behind it. */
+@media (min-height: 621px) {
+  .tp-actions:has(.dm-bar, .dm-btn) {
+    background: none;
+  }
+}
 .dm-draw {
   font-size: 1.1rem;
 }

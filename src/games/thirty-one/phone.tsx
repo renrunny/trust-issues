@@ -148,7 +148,7 @@ export function ThirtyOnePhone({ view, table, me, send, busy }: Props) {
           </button>
         ) : sure ? (
           <>
-            <button type="button" className="btn t31-throw" data-testid="knock-no" disabled={busy} onClick={() => setTapped(null)}>
+            <button type="button" className="btn btn-lg t31-throw" data-testid="knock-no" disabled={busy} onClick={() => setTapped(null)}>
               Not yet
             </button>
             <button type="button" className="btn btn-gold btn-lg t31-throw" data-testid="knock-yes" disabled={busy} onClick={() => void send({ type: "knock" })}>

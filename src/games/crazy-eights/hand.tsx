@@ -312,7 +312,7 @@ export function PartWith({ view, table, me, send, busy }: Props) {
 }
 
 function partSub({ choice, mine }: View): string | undefined {
-  if (choice!.rule.id === "kings") return "You hold the most cards, so one may go under the pile.";
+  if (choice!.rule.id === "kings") return "You hold the most, so one goes under the pile.";
   if (choice!.rule.id !== "tens") return undefined;
   return mine!.chosen ? "You can still change your mind." : "Everybody passes one on at the same time.";
 }

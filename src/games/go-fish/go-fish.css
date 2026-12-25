@@ -698,6 +698,20 @@ button.gf-face[aria-disabled] {
   justify-content: center;
   gap: var(--gap);
 }
+/* Not enough height for two rows: all of them in one. */
+@container (max-height: 11rem) {
+  .gf-ranks[data-n="few"] > div {
+    --cols: max(3, var(--n));
+    --rows: 1;
+  }
+}
+/* Height for a third row makes them bigger. */
+@container (min-height: 19rem) {
+  .gf-ranks[data-n="many"] > div {
+    --cols: 4;
+    --rows: 3;
+  }
+}
 .gf-rank {
   position: relative;
   padding: 0;

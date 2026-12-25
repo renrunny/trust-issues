@@ -67,7 +67,7 @@ function Cards({ view, table, me, send, busy }: Props) {
       {mine.hand.length > 0 && (
         <div className="flex flex-col gap-2">
           <Hand cards={mine.hand} picked={picked} playable={view.phase === "lastcall" ? undefined : mine.hand} onTap={tap} size="min(6rem, 25vw)" />
-          <Why why={why}>{hint(view, table, mine, picked.length, picked.filter((c) => !mine.real.includes(c)).length)}</Why>
+          <Why why={why}>{hint(view, mine, picked.length, picked.filter((c) => !mine.real.includes(c)).length)}</Why>
         </div>
       )}
     </PhoneScreen>
@@ -125,13 +125,13 @@ function counting({ claimed, possible }: View, mine: Mine): string {
 }
 
 /** One line under the cards: what you hold, or what you are about to do. */
-function hint(view: View, table: TableView, mine: Mine, picked: number, lies: number): ReactNode {
+function hint(view: View, mine: Mine, picked: number, lies: number): ReactNode {
   if (!mine.canPlay) return picked ? "Ready for your turn." : undefined;
   if (picked) {
-    const all = picked === mine.hand.length && mine.lastCardsGetCalled;
-    const caller = all && table.seats.find((s) => s.id !== view.turn && view.seats[s.id].cards > 0);
-    if (caller) return `Your last cards, so ${caller.name} has to call them. ${lies ? "And they're a lie!" : "Good thing they're real."}`;
-    return lies ? "That's a lie. Keep a straight face." : "That's the truth.";
+    const word = lies ? "That's a lie" : "That's the truth";
+    // Only one other player has cards left, and nobody after them to pass the question on to.
+    if (picked === mine.hand.length && mine.lastCardsGetCalled) return `${word}, and it will be called${lies ? "!" : "."}`;
+    return lies ? `${word}. Keep a straight face.` : `${word}.`;
   }
   const real = mine.real.length;
   if (!real) return `None of these are ${view.ranks}, so you'd be lying.`;

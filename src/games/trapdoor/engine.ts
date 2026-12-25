@@ -13,7 +13,7 @@ const DEAL_SECONDS = 3;
 /** "Only Bo still has cards, so they have to call it." */
 const LAST_CALL_SECONDS = 3;
 /** The cards that were called, face up. */
-const REVEAL_SECONDS = 4;
+const REVEAL_SECONDS = 4.5;
 /** One foot on the trapdoor. Nobody knows yet, not even the server. */
 const STEPPING_SECONDS = 3;
 /** It holds, or it doesn't. */

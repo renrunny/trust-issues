@@ -82,19 +82,19 @@ export function Faces({ targets, table, picked, busy, onPick, onBlocked }: {
 /* What                                                                */
 /* ------------------------------------------------------------------ */
 
-/** Cards in a row, for so many different ranks. Below two rows of faces there is only height for one of cards. */
-const columnsFor = (n: number, faces: number): number => (n <= 4 || (faces === 5 && n <= 6) ? Math.max(3, n) : n <= 6 ? 3 : n <= 8 ? 4 : 5);
+/** Cards in a row, for so many different ranks. Very high or very low screens do it differently, see the css. */
+const columnsFor = (n: number): number => (n <= 4 ? Math.max(3, n) : n <= 6 ? 3 : n <= 8 ? 4 : 5);
 
 /** One big card for each rank I hold. */
 export function Ranks({ mine, picked, onPick }: { mine: MyView; picked?: Rank | null; onPick?: (rank: Rank) => void }) {
   const n = mine.ranks.length;
   if (!n) return <p className="gf-empty">No cards left. You get a new one.</p>;
-  const cols = columnsFor(n, mine.targets.length);
+  const cols = columnsFor(n);
   const rows = Math.ceil(n / cols);
   const giving = mine.giving?.length ? mine.giving : null;
   const label = (x: RankChoice) => `${x.name}, you have ${x.cards.length}`;
   return (
-    <div className="gf-ranks" role="group" aria-label="Your cards" style={{ "--cols": cols, "--rows": rows } as CSSProperties}>
+    <div className="gf-ranks" role="group" aria-label="Your cards" data-n={n <= 6 ? "few" : n <= 8 ? undefined : "many"} style={{ "--n": n, "--cols": cols, "--rows": rows } as CSSProperties}>
       <div>
         {mine.ranks.map((x) => {
           const card = <RankCard rank={x.rank} held={x.cards} fresh={mine.fresh} />;

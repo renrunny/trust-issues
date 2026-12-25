@@ -553,14 +553,14 @@
 }
 .cht-columns {
   --cw: 2.85rem;
-  --slip: calc((9.6rem - var(--cw) * 1.4) / (var(--deep) - 1));
+  --slip: calc((9rem - var(--cw) * 1.4) / (var(--deep) - 1));
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.3rem;
 }
 .cht-columns > div {
   display: grid;
-  height: 10.4rem;
+  height: 9.9rem;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.2rem;
 }
@@ -579,12 +579,6 @@
   width: 1em;
   height: 1.4em;
   transition: top 0.14s;
-}
-.cht-column > b {
-  position: absolute;
-  right: -0.1rem;
-  bottom: 0;
-  font-size: 1rem;
 }
 .cht-none {
   display: grid;
@@ -608,23 +602,39 @@
 }
 .cht-outlook dd {
   display: flex;
-  gap: 0.9rem;
+  gap: 0.8rem;
+  margin-top: 0.15rem;
+}
+.cht-size {
   font-family: var(--ff-display), ui-sans-serif, sans-serif;
-  font-size: 1.5rem;
+  font-size: 1.6rem;
   font-weight: 800;
+  line-height: 1.15;
 }
 .cht-coming {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.3rem;
-}
-.cht-coming small {
-  font-family: var(--ff-body), ui-sans-serif, sans-serif;
   color: var(--color-mint);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
+  font-weight: 700;
 }
-.cht-coming[data-none] small {
-  color: var(--color-coral);
+.cht-coming[data-none] {
+  color: var(--color-mute);
+}
+/* A very small card. */
+.cht-coming i {
+  min-width: 1.5rem;
+  padding: 0 0.2rem;
+  border-radius: 0.35rem;
+  background: #fffdf6;
+  color: #22143f;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.25rem;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1.5;
+  text-align: center;
 }
 .cht-claim {
   display: flex;
@@ -646,6 +656,10 @@
   font-size: 2.1rem;
   font-weight: 800;
   white-space: nowrap;
+}
+.cht-claim[data-thought] strong {
+  background: #d9d0fb;
+  color: #4a3a86;
 }
 .cht-known {
   display: flex;
@@ -694,8 +708,15 @@
   fill: none;
   stroke-width: 3;
 }
+.cht-answers [aria-pressed="true"] {
+  outline: 0.25rem solid var(--color-paper);
+  outline-offset: 0.15rem;
+}
 .cht-answers [aria-pressed="true"] .cht-chosen {
   display: block;
+}
+.cht-answers[data-said] [aria-pressed="false"] {
+  opacity: 0.55;
 }
 .cht-mine {
   display: flex;

@@ -20,6 +20,8 @@ export interface PlayerView {
   lives: number;
   /** No lives left. */
   out: boolean;
+  /** The hand in which they lost the last one. Null for as long as they are in. */
+  outIn: number | null;
   /** Cards they took from the discards and still hold. Everybody saw them do it. */
   holds: Card[];
   /** They knocked in this hand. */
@@ -181,6 +183,7 @@ function playersOf(s: State): View["players"] {
         cards: s.hands[id].length,
         lives: s.lives[id],
         out: s.lives[id] === 0,
+        outIn: s.outIn[id] ?? null,
         holds: s.seen[id],
         knocked: s.knock?.who === id,
         lastTurn: lastTurnOf(s, id),

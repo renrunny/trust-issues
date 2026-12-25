@@ -12,6 +12,9 @@ const TUFTS = [
   [1330, 240],
 ];
 
+/** Above what is written there. */
+const STARS = Array.from({ length: 34 }, (_, i) => [(i * 397 + 60) % 1600, (i * 53) % 82]).filter(([x]) => x > 190);
+
 const FIREFLIES = [
   [70, 392],
   [392, 170],
@@ -38,8 +41,8 @@ export function Night() {
       </defs>
       <rect width="1600" height="230" fill="url(#gf-sky)" />
       <g fill="#fff" opacity="0.7">
-        {Array.from({ length: 26 }, (_, i) => (
-          <circle key={i} cx={(i * 397 + 60) % 1600} cy={(i * 53) % 118} r={i % 4 ? 1.6 : 2.8} />
+        {STARS.map(([x, y], i) => (
+          <circle key={x} cx={x} cy={y} r={i % 4 ? 1.6 : 2.8} />
         ))}
       </g>
       <path d="M0 146C90 92 170 100 250 134 330 84 450 78 540 128 640 96 720 104 800 132 900 88 1000 92 1080 130 1180 80 1290 84 1370 130 1450 100 1540 104 1600 138V260H0Z" fill="#153a4a" />

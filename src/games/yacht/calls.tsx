@@ -79,7 +79,7 @@ export function YachtMoment({ yachts, table }: { yachts: readonly Shown[]; table
       confetti
       who={second ? null : first.id}
       title={second ? `${yachts.length} yachts!` : "Yacht!"}
-      sub={second ? `50 points each for ${names}` : `Five ${many(first.dice[0].face)}. That's 50 points for ${names}`}
+      sub={second ? `50 points each for ${names}` : `Five ${many(first.dice[0].face)}, 50 points for ${names}`}
     >
       {yachts.slice(0, 3).map((s) => (
         <span key={s.id} className="yt-five">

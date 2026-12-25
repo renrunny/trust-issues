@@ -69,7 +69,7 @@ export function Board({ view, side, table }: { view: View; side: Side; table: Ta
 /** What the four bids leave: read in three seconds, so no longer than this. */
 function leftOver(wanted: number): string {
   const spare = TRICKS - wanted;
-  if (spare === TRICKS) return "Four nils! Somebody will have to win them.";
+  if (spare === TRICKS) return `${TRICKS} tricks, and nobody wants one!`;
   if (spare > 0) return `${spare} ${spare === 1 ? "trick" : "tricks"} nobody asked for`;
   return spare ? `Only ${TRICKS} tricks. Somebody will be sorry!` : "Nothing to spare!";
 }

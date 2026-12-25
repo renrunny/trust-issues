@@ -163,9 +163,11 @@ function ThirtyOne({ view, table }: Props) {
 /** 93.5 to "93½", because three of a kind counts 30½. */
 const half = (n: number): string => (n % 1 ? `${Math.floor(n)}½` : String(n));
 
+/** What decides the match, next to the lives: how good the hands were, or how long somebody lasted. */
 function Finale({ view, table }: Props) {
   const places = [...table.results!.places].sort((a, b) => a.place - b.place);
   const best = places.filter((p) => p.place === 1);
+  const long = view.end === "last";
   return (
     <div className="t31-finale">
       {!table.calm && <Confetti />}
@@ -181,13 +183,13 @@ function Finale({ view, table }: Props) {
             <tr>
               <th aria-label="Player" />
               <th>Lives</th>
-              <th>Hands added up</th>
+              <th>{long ? "Lasted until" : "Hands added up"}</th>
             </tr>
           </thead>
           <tbody>
             {places.map((p, i) => {
               const who = table.who(p.id);
-              const { lives, total } = view.players[p.id];
+              const { lives, total, outIn } = view.players[p.id];
               return (
                 <tr key={p.id} style={{ "--i": i } as CSSProperties} data-mark={p.place === 1 ? "good" : undefined}>
                   <td>
@@ -199,7 +201,7 @@ function Finale({ view, table }: Props) {
                   <td>
                     <Lives left={lives} of={view.maxLives} className="text-[2.4rem]" />
                   </td>
-                  <td>{half(total)}</td>
+                  <td>{!long ? half(total) : outIn ? `hand ${outIn}` : "the end"}</td>
                 </tr>
               );
             })}

@@ -24,6 +24,7 @@
 }
 /* A new name comes in as news does. */
 .yt-front {
+  display: inline-flex;
   animation: ts-line 0.35s ease-out both;
 }
 @keyframes yt-call {

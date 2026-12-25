@@ -138,7 +138,6 @@ function Column({ rank, ...props }: CheatHandProps & { rank: Rank }) {
       {cards.map((card, i) => (
         <CardFace key={card} decorative card={card} ring={ringOf(card, props)} style={{ "--i": i, "--out": out.includes(card) ? 1 : 0 } as CSSProperties} />
       ))}
-      {cards.length > 1 && <b data-out={out.length ? "" : undefined}>{out.length ? `${out.length}/${cards.length}` : cards.length}</b>}
     </button>
   );
 }
