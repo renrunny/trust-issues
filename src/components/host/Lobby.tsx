@@ -20,6 +20,7 @@ import type { HostActions } from "./hooks";
 import { CrownMark, RemoteMark, SecretMark } from "./marks";
 import { Qr } from "./Qr";
 import { settingsSummary } from "./Settings";
+import { SoundHint } from "./SoundHint";
 import { fill } from "./words";
 
 /** Polly asks for this many (see the phones' lobby). */
@@ -240,6 +241,7 @@ export function Lobby({
         <Logo className="text-[2.4rem]" />
         <RooLockup className="ml-3 text-[1.35rem]" />
         <span className="ml-auto" />
+        <SoundHint />
         <LinkDot live={live} />
         <button type="button" className="btn tv-ctl" onClick={onHowTo}>
           How to play <Kbd>H</Kbd>

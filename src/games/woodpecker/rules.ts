@@ -717,6 +717,9 @@ export default defineRules<State, Move, View>({
     return lock(s, table);
   },
 
+  /** Half a song tells nobody anything, so after a pause it is played from the top. */
+  rewind: (s, { clock }) => (!s.locked && (s.phase === "replay" || s.phase === "relay") ? (clock?.elapsed ?? 0) : 0),
+
   roster(s, table) {
     s.away = table.seats.filter((x) => x.gone).map((x) => x.id);
     if (s.phase === "relay") speakers(s, table);

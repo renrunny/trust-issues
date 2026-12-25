@@ -25,7 +25,7 @@ import {
   leaveTable,
   moveAt,
   pauseTable,
-  resumeTable,
+  resumeAt,
   returnTable,
   skipAt,
   startTable,
@@ -205,8 +205,14 @@ function tableCtx(room: Room, ctx: HubCtx): TableCtx {
 
 const sameKey = (name: string) => normalize(name) || name.toLowerCase();
 
+/** Who goes as which character: the people here, and the computer players of the game that is on. */
+function worn(room: Room): { id: PlayerId; avatar: number }[] {
+  const bots = room.stage === "table" && room.table && !room.table.results ? room.table.seats : [];
+  return [...present(room).map(({ id, avatar }) => ({ id, avatar })), ...bots.flatMap(({ id, bot }) => (bot ? [{ id, avatar: bot.avatar }] : []))];
+}
+
 function freeAvatar(room: Room, wanted: number | undefined, seed: number): number {
-  const taken = new Set(present(room).map((p) => p.avatar));
+  const taken = new Set(worn(room).map((w) => w.avatar));
   if (wanted !== undefined && Number.isInteger(wanted) && wanted >= 0 && wanted < AVATAR_COUNT && !taken.has(wanted)) return wanted;
   for (let i = 0; i < AVATAR_COUNT; i++) {
     const at = (seed + i) % AVATAR_COUNT;
@@ -304,7 +310,7 @@ export function joinRoom(
     before.tokenHash = args.tokenHash;
     before.attempt = args.attempt;
     before.name = given;
-    if (present(room).some((p) => p !== before && p.avatar === before.avatar)) before.avatar = freeAvatar(room, args.avatar, room.nextPlayerNo * 7);
+    if (worn(room).some((w) => w.id !== before.id && w.avatar === before.avatar)) before.avatar = freeAvatar(room, args.avatar, room.nextPlayerNo * 7);
     room.table = returnTable(room.table, rules, before.id, tableCtx(room, ctx)).table;
     settleTable(room, ctx);
     keepLead(room);
@@ -588,7 +594,9 @@ export function hubReduce(prev: Room, actor: HubActor, action: HubAction, rules:
       if (room.stage !== "table" || !room.table || !rules) return same(prev);
       if (action.do === "extend" && rules.step(room.table.state) !== action.step) return same(prev);
       const t = room.table;
-      room.table = action.do === "pause" ? pauseTable(t, ctx.now) : action.do === "resume" ? resumeTable(t, ctx.now) : extendTable(t, EXTEND_SECONDS);
+      if (action.do === "pause") room.table = pauseTable(t, ctx.now);
+      else if (action.do === "resume") room.table = resumeAt(t, rules, tctx);
+      else room.table = extendTable(t, EXTEND_SECONDS);
       return room.table === t ? same(prev) : done(room);
     }
 
@@ -648,7 +656,7 @@ export function hubReduce(prev: Room, actor: HubActor, action: HubAction, rules:
       if (!self) return fail("forbidden", "Only players have characters.");
       if (!Number.isInteger(action.avatar) || action.avatar < 0 || action.avatar >= AVATAR_COUNT) return fail("invalid", "Choose from the characters shown.");
       if (self.avatar === action.avatar) return same(prev);
-      if (present(room).some((p) => p.id !== self.id && p.avatar === action.avatar)) return fail("invalid", "Someone got there first. Pick another.");
+      if (worn(room).some((w) => w.id !== self.id && w.avatar === action.avatar)) return fail("invalid", "Someone got there first. Pick another.");
       self.avatar = action.avatar;
       const p = room.show?.players.find((x) => x.id === self.id);
       if (p) p.avatar = action.avatar;

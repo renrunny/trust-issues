@@ -234,6 +234,15 @@ export interface GameRules<S = unknown, M = unknown, V = unknown> {
   roster?(state: S, table: Table): S;
 
   /**
+   * A pause is over: how many seconds of the running clock to play again. For
+   * a count-in, a pattern to remember, anything that makes no sense from its
+   * middle. 0 by default, and never further back than the clock's start. Only
+   * go back over seconds in which nobody could do anything: what the state
+   * says about them has happened, and would lie in the future.
+   */
+  rewind?(state: S, table: TableInfo): number;
+
+  /**
    * What one screen may see right now. This is the privacy boundary: anything
    * returned here can be read by a curious teenager with developer tools.
    * `me` is null for the TV. Somebody in the room without a seat gets no view
@@ -314,7 +323,7 @@ export interface TableView {
   over: boolean;
   results: Results | null;
   /** The running clock, or null. For seconds that tick, use useClock() from "@/hub/kit". */
-  clock: { deadline: number; total: number; steady?: true } | null;
+  clock: { deadline: number; total: number; steady?: true; breath?: true } | null;
   /** A hidden clock is burning. */
   fuse: boolean;
   /** The server's clock as best this device can tell (epoch ms). */

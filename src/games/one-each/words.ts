@@ -39,6 +39,8 @@ export const PHONE = {
   doubtWho: "Who shouted something else?",
   neverMind: "Never mind",
   doubted: "Noted. The room decides in a second.",
+  sending: "One moment.",
+  tooLate: "Too late for this one.",
   /** While the room decides, for the two people who can't. */
   accused: "The room is deciding.",
   doubter: "Somebody has to back you up now.",
@@ -118,6 +120,7 @@ export function beatLine(b: Beat, { kind, verb, chairs, size, times, silent, hel
   const n = b.who.length;
   switch (b.kind) {
     case "sit":
+      if (kind === "open" && helper) return `${who} was the only one, says ${helper}.`;
       if (kind === "open") return silent ? `${who} heard nobody else say it.` : `${who} was the only one.`;
       if (helper) return `${who} ${verb} ${it}, says ${helper}.`;
       if (b.gold && silent) return `${who} gets ${it}.`;

@@ -216,7 +216,7 @@ function Menu({ hub, room, me, onLeave }: { hub: Hub; room: RoomView; me: Person
               </button>
             ) : (
               <div className="flex flex-col gap-2.5 rounded-[0.9rem] bg-black/30 p-3">
-                <p className="text-base">Leave the room? {on ? "The computer plays your seat." : "You can always join again."}</p>
+                <p className="text-base">Leave the room? {!on ? "You can always join again." : meta?.standIn === false ? "Your seat stays empty until you're back." : "The computer plays your seat."}</p>
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" className="btn btn-danger" onClick={leave} disabled={leaving} aria-busy={leaving || undefined}>
                     {leaving ? <Spinner /> : "Yes, leave"}
@@ -243,7 +243,7 @@ function Menu({ hub, room, me, onLeave }: { hub: Hub; room: RoomView; me: Person
       {sheet?.of === "wardrobe" && (
         <Sheet label="Pick your character" onClose={() => setSheet(null)}>
           <h2 className="font-display text-2xl font-extrabold">Pick your character</h2>
-          <Wardrobe hub={hub} me={me} people={room.people} />
+          <Wardrobe hub={hub} me={me} people={room.people} bots={on ? table.seats.filter((s) => s.bot) : []} />
           <button type="button" className="btn btn-gold btn-lg btn-block sticky bottom-0" onClick={() => setSheet(null)}>
             Done
           </button>
@@ -268,20 +268,28 @@ export function HowTo({ lines }: { lines: string[] }) {
   );
 }
 
-/** Says what to try once it has gone on for a while. */
-function Reconnecting() {
-  const [long, setLong] = useState(false);
+/** By now taps that were kept are given up (KEEP_MS in useHub), and it's time to say what to try. */
+const ADVICE_MS = 20_000;
+
+/** Lies over the top of the game, where the question is, so a tap puts it away. */
+function Advice() {
+  const [on, setOn] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setLong(true), 9000);
+    const timer = setTimeout(() => setOn(true), ADVICE_MS);
     return () => clearTimeout(timer);
   }, []);
+  if (!on) return null;
   return (
-    <p role="status" className="banner banner-calm animate-fade">
-      <Spinner className="text-sky" />
-      <span>{long ? "Still trying. Check the Wi-Fi, turn off any VPN or ad blocker, then reload this page. Your seat is safe." : "Reconnecting…"}</span>
-    </p>
+    <div role="status">
+      <button type="button" className="banner banner-calm animate-fade" onClick={() => setOn(false)}>
+        Still trying. Check the Wi-Fi, turn off any VPN or ad blocker, then reload this page. Your seat is safe.
+      </button>
+    </div>
   );
 }
+
+/** Notes that hang from the header, over the game: nothing may move under a thumb. */
+export const NOTES_ID = "phone-notes";
 
 export function PhoneShell({
   hub,
@@ -322,7 +330,14 @@ export function PhoneShell({
             <Avatar index={me.avatar} className="text-2xl" />
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-lg leading-tight font-extrabold">{me.name}</span>
-              {sub && <span className="text-mute truncate text-sm leading-tight">{sub}</span>}
+              {hub.online ? (
+                sub && <span className="text-mute truncate text-sm leading-tight">{sub}</span>
+              ) : (
+                // The menu button is taller than both lines, so this moves nothing and covers nothing.
+                <span role="status" className="text-sky flex items-center gap-1.5 text-sm leading-tight font-bold">
+                  <Spinner /> Reconnecting…
+                </span>
+              )}
             </div>
             {playing && seat?.score !== null && seat?.score !== undefined ? (
               <span className="font-display text-gold tabular text-xl font-extrabold" data-testid="my-score">
@@ -339,9 +354,11 @@ export function PhoneShell({
               <CountdownBar table={table} />
             </div>
           )}
+          <div id={NOTES_ID} className="phone-notes">
+            {!hub.online && <Advice />}
+          </div>
         </header>
 
-        {!hub.online && <Reconnecting />}
         {notice && (
           <div role="status" className={cx("banner animate-drop", notice.tone === "good" ? "banner-good" : "banner-calm")}>
             <span className="flex-1">{notice.text}</span>

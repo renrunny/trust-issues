@@ -45,10 +45,17 @@ export function JoinCard({ code, origin, host, small }: { code: string; origin: 
 }
 
 /** Join instructions in one line, for the top bar. */
-export function JoinLine({ code, host }: { code: string; host: string }) {
+/** `short` leaves out the address, where a full row has something more urgent to say. */
+export function JoinLine({ code, host, short }: { code: string; host: string; short?: boolean }) {
   return (
     <p className="text-mute flex items-baseline gap-[0.45em] text-[1.25rem] whitespace-nowrap">
-      Join at <strong className="text-paper">{host}</strong>
+      {short ? (
+        "Code"
+      ) : (
+        <>
+          Join at <strong className="text-paper">{host}</strong>
+        </>
+      )}
       <strong className="font-display text-gold text-[1.6rem]" style={{ letterSpacing: "0.1em" }}>
         {code}
       </strong>

@@ -20,6 +20,7 @@ import { RunningScore } from "./Detector";
 import { Bubble, PollyNow, useSpeech } from "./host-voice";
 import { currentBeat, finishedIds, nextAllowed } from "./hooks";
 import { CrownMark, RemoteMark } from "./marks";
+import { SoundHint } from "./SoundHint";
 
 /* ------------------------------------------------------------------ */
 /* Top bar                                                             */
@@ -142,6 +143,7 @@ export function TopBar({ host, live }: { host: string; live: boolean }) {
         !onStage && <JoinReminder host={host} code={view.code} short={playing && !!view.round?.twist} />
       )}
       {!onStage && <PollyNow className="shrink-0" style={{ fontSize: "3.5rem", marginBlock: "-0.8rem" }} />}
+      <SoundHint />
       <LinkDot live={live} />
     </header>
   );

@@ -1,15 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { armOrder, barred, loopOf, ride, showTimes, type Hold, type Sign } from "@/games/hang-on/engine";
+import { seededRng } from "@/game/rng";
+import { armOrder, barred, loopOf, ride, showTimes, winners, type Hold, type Sign } from "@/games/hang-on/engine";
 import meta from "@/games/hang-on/meta";
 import rules, { RIDES, type State, type View } from "@/games/hang-on/rules";
-import { direct, onScene } from "@/games/hang-on/stage";
+import { direct, onScene, waveX } from "@/games/hang-on/stage";
 import { leftLine, ONE_LINE, rideLine, type Tale } from "@/games/hang-on/told";
 import { ems } from "@/hub/kit/text";
+import { extendTable, pauseTable, resumeTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
 
 const table = (people: number, bots = 0) => new TestTable(meta, rules, { people, bots, seed: 5 });
 const state = (t: TestTable) => t.table.state as State;
 const grab = (t: TestTable, holds: Record<string, string>) => Object.entries(holds).forEach(([id, on]) => t.move(id, { type: "grab", on }));
+/** What is left of the clock, in seconds. */
+const left = (t: TestTable) => (t.table.clock!.at - (t.table.pausedAt ?? t.now)) / 1000;
+const toRide = (t: TestTable, n: number) => {
+  while (state(t).ride < n) t.pass();
+};
 /** Runs the clocks until this ride's show is on. */
 const toShow = (t: TestTable) => {
   while (state(t).phase !== "show") t.pass();
@@ -43,6 +50,11 @@ describe("a ride", () => {
   it("sends second in line over the ramp, and doubles everything at the end", () => {
     expect(ride({ a: "boat", b: "a" }, "ramp").points).toEqual({ a: 2, b: 5 });
     expect(ride({ a: "boat", b: "a" }, null, 2).points).toEqual({ a: 4, b: 4 });
+  });
+
+  it("knows everybody who came first, and nobody when nobody has a point", () => {
+    expect(winners({ a: 7, b: 9, c: 9, d: 9 })).toEqual(["b", "c", "d"]);
+    expect(winners({ a: 0, b: 0 })).toEqual([]);
   });
 
   it("draws the arm everybody is waiting for last", () => {
@@ -121,6 +133,17 @@ describe("what the TV says", () => {
   });
 });
 
+describe("what the TV says when somebody has left", () => {
+  it("counts only who is here, before it says everybody", () => {
+    // Dee grabbed and left. Ana, Bo and Dee are the circle, and Cy hangs on it.
+    const holds: Record<string, Hold> = { Ana: "Bo", Bo: "Dee", Dee: "Ana", Cy: "Ana" };
+    const r = ride(holds, null);
+    const tale = { holds, result: { ...r, order: armOrder(holds, r) }, sign: null, name: (id: string) => id };
+    expect(leftLine({ ...tale, here: ["Ana", "Bo", "Cy"] })).toBe("Ana, Bo and Dee were holding on in a circle.");
+    expect(leftLine({ ...tale, here: ["Ana", "Bo"] })).toBe("Everybody was holding on in a circle.");
+  });
+});
+
 describe("where everybody is", () => {
   const stageOf = (n: number, holds: Record<string, Hold>, sign: Sign = null) => {
     const ids = Array.from({ length: n }, (_, i) => `p${i + 1}`);
@@ -168,6 +191,17 @@ describe("where everybody is", () => {
     expect(s.hits.p4 + 0.7).toBeLessThan(s.times!.points);
     expect(s.pose("p4", s.times!.points, 0).wet).toBe(true);
     expect(stageOf(4, chain(4), "ramp").lands.p2).toBeLessThan(s.times!.points);
+  });
+
+  it("has the whole TV under water when the lake gives way to the ride", () => {
+    const { wave, cut } = stageOf(4, chain(4)).times!;
+    // The TV reaches 32 units to both sides of the scene. The wave is 3040 wide, with 160 of crest before it.
+    for (const t of [cut! - 0.06, cut!, cut! + 0.06]) {
+      expect(waveX(t - wave!)).toBeLessThan(-32);
+      expect(waveX(t - wave!) + 3040).toBeGreaterThan(1248);
+    }
+    expect(waveX(0) - 160).toBeGreaterThan(1248 - 32);
+    expect(waveX(2 * (cut! - wave!)) + 3040 + 160).toBeLessThan(0);
   });
 
   it("stands still in calm mode", () => {
@@ -258,6 +292,54 @@ describe("Hang On To Me at the table", () => {
     expect(rules.waiting(state(u))).toEqual([]);
   });
 
+  it("gives whoever is asked again the time to choose, however late somebody left", () => {
+    const t = table(4);
+    toRide(t, 2);
+    grab(t, { p1: "boat", p2: "p4", p3: "p1" });
+    t.now += 13_000;
+    t.leave("p4");
+    expect(rules.waiting(state(t))).toEqual(["p2"]);
+    expect(left(t)).toBeGreaterThan(5);
+
+    // After the captain's call, also for somebody who had already said that they stay.
+    const u = table(4);
+    toRide(u, 3);
+    grab(u, { p1: "boat", p2: "p4", p3: "p1" });
+    while (state(u).phase !== "call") u.pass();
+    grab(u, { p1: "boat", p2: "p4", p3: "p1" });
+    u.now += 8_000;
+    u.leave("p4");
+    expect(rules.waiting(state(u))).toEqual(["p2"]);
+    expect(left(u)).toBeGreaterThan(5);
+
+    // And when the host stops the game first.
+    const v = table(4);
+    grab(v, { p1: "boat", p2: "p4", p3: "p1" });
+    v.now += 23_000;
+    v.table = pauseTable(v.table, v.now);
+    v.now += 60_000;
+    v.leave("p4");
+    v.table = resumeTable(v.table, v.now);
+    expect(left(v)).toBeGreaterThan(5);
+
+    // Nobody is hurried either: with most of the clock still there, it runs on.
+    const w = table(4);
+    grab(w, { p1: "boat", p2: "p4", p3: "p1" });
+    w.leave("p4");
+    expect(left(w)).toBeGreaterThan(20);
+  });
+
+  it("can't be given fifteen more seconds once everybody has answered", () => {
+    const t = table(4);
+    grab(t, { p1: "boat", p2: "p1", p3: "p2" });
+    const before = left(t);
+    t.table = extendTable(t.table, 15);
+    expect(left(t)).toBeCloseTo(before + 15);
+    grab(t, { p4: "p3" });
+    t.table = extendTable(t.table, 15);
+    expect(left(t)).toBeLessThan(3);
+  });
+
   it("turns away yourself, strangers and the second boat when there is only one", () => {
     const t = table(4);
     for (const on of ["p1", "p9", "boat2", ""]) expect(t.move("p1", { type: "grab", on }, { quiet: true }).ok, on).toBe(false);
@@ -306,5 +388,58 @@ describe("Hang On To Me at the table", () => {
     const t = table(8);
     expect(state(t).boats).toBe(2);
     t.move("p1", { type: "grab", on: "boat2" });
+  });
+});
+
+/** The rules as the box tells them, worked out from the boat outwards. */
+function outwards(holds: Readonly<Record<string, Hold>>, n: number): Record<string, number> {
+  const ids = Object.keys(holds);
+  const points = Object.fromEntries(ids.map((id) => [id, 0]));
+  let line = ids.filter((id) => holds[id] === "boat" || holds[id] === "boat2");
+  for (let depth = 1; line.length; depth++) {
+    const next = ids.filter((id) => line.includes(holds[id]));
+    if (n !== 4 || depth < 3) for (const id of line) points[id] = (depth + next.filter((o) => holds[o] === id).length + (n === 6 && depth === 2 ? 3 : 0)) * (n >= 7 ? 2 : 1);
+    line = next;
+  }
+  return points;
+}
+
+describe("a family that does as it pleases", () => {
+  it("gets through every game, with the right points and time to answer", () => {
+    for (let seed = 1; seed <= 150; seed++) {
+      const rng = seededRng(seed);
+      const int = (n: number) => Math.floor(rng() * n);
+      const t = new TestTable(meta, rules, { people: 2 + int(9), seed });
+      const total = Object.fromEntries(t.table.seats.map((s) => [s.id, 0]));
+      for (let i = 0; !t.over; i++) {
+        const at = `seed ${seed}, ${t.step}`;
+        expect(i, at).toBeLessThan(3000);
+        const was = state(t);
+        const here = t.people.filter((p) => !p.gone && !t.asleep.has(p.id)).map((p) => p.id);
+        const x = rng();
+        if (x < 0.02 && here.length > 1) {
+          t.leave(here[int(here.length)]);
+          const freed = Object.keys(was.holds).filter((id) => state(t).holds[id] === undefined && !state(t).gone.includes(id));
+          if (freed.length) {
+            expect(rules.waiting(state(t)), at).toEqual(expect.arrayContaining(freed));
+            expect(left(t), at).toBeGreaterThan(5);
+          }
+        } else if (x < 0.03) t.asleep.add(`p${1 + int(10)}`);
+        else if (x < 0.05) t.table = extendTable(t.table, 15);
+        else if (x < 0.07) t.skip();
+        else if (x < 0.7 && here.length) {
+          const on = ["boat", "boat2", ...t.table.seats.map((s) => s.id)][int(t.table.seats.length + 2)];
+          t.move(here[int(here.length)], { type: "grab", on }, { quiet: true });
+          t.now += int(1500);
+          // Time runs out while people tap.
+          if (left(t) < 0) t.pass();
+        } else if (x < 0.8) t.now += rng() * left(t) * 1000;
+        else expect(t.pass(), at).toBe(true);
+        for (const id of rules.waiting(state(t))) expect(state(t).gone, at).not.toContain(id);
+        if (was.phase !== "show" && state(t).phase === "show") expect(state(t).result!.points, at).toEqual(outwards(state(t).holds, was.ride));
+        if (was.phase === "show" && state(t).phase !== "show") for (const [id, n] of Object.entries(outwards(was.holds, was.ride))) total[id] += n;
+        expect(state(t).scores, at).toEqual(total);
+      }
+    }
   });
 });

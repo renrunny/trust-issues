@@ -71,7 +71,7 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
           <h1 style={{ fontSize: title.length > 19 ? "1.5rem" : "1.9rem" }}>{title}</h1>
           <div>
             {view.sign ? (
-              <span className="flex items-center gap-2 text-base whitespace-nowrap">
+              <span className="flex items-center gap-2 text-left text-base leading-tight">
                 <SignBoard sign={view.sign} className="w-9 shrink-0" />
                 {view.sign === "bridge" ? "Third or further back gets knocked off." : "Second in line gets 3 extra."}
               </span>

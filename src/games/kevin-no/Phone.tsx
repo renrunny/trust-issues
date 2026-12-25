@@ -187,7 +187,9 @@ function useFinger({ open, paused, deadline, serverNow, mine, put }: { open: boo
   const gone = (e: PointerEvent<HTMLDivElement>) => finger.lift(e.pointerId);
   const events = {
     onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
-      if (!open || paused || e.button > 0 || !e.isPrimary) return;
+      if (!open || paused || e.button > 0) return;
+      // The thumb that holds the phone often lies on the map as well. It keeps the dog only while it is dragging him.
+      if (!e.isPrimary && finger.busy && from.current.dragged) return;
       e.currentTarget.setPointerCapture?.(e.pointerId);
       from.current = { x: e.clientX, y: e.clientY, dragged: false, still: [e.clientX, e.clientY] };
       finger.press(e.pointerId, spotOf(e, 0));

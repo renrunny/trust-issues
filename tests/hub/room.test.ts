@@ -222,6 +222,19 @@ describe("who is in charge", () => {
 });
 
 describe("coming and going", () => {
+  it("gives nobody the character of a computer player who is sitting at the table", () => {
+    const n = night("Ana", "Bo");
+    n.ask(HOST, { do: "open", game: "lowball" });
+    n.ask(HOST, { do: "start" });
+    const bot = n.room.table!.seats.find((s) => s.bot)!.bot!;
+    expect(n.ask("p1", { do: "avatar", avatar: bot.avatar }).ok).toBe(false);
+    const late = joinRoom(n.room, { name: "Cy", tokenHash: "t:cy", avatar: bot.avatar }, n.rules(), n.ctx());
+    expect(late.ok && late.room.players.find((p) => p.name === "Cy")!.avatar).not.toBe(bot.avatar);
+    // Once the game is over, the character is free again.
+    n.finish();
+    expect(n.ask("p1", { do: "avatar", avatar: bot.avatar }).ok).toBe(true);
+  });
+
   it("gives a seat back by name once the old phone has gone quiet", () => {
     const n = night("Ana", "Bo");
     expect(n.join("ana")).toMatchObject({ ok: true, playerId: "p3" });

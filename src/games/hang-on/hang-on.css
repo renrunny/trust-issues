@@ -55,7 +55,7 @@
 }
 .hang-spray { position: absolute; right: 0.1em; bottom: -0.08em; width: 0.75em; overflow: visible; animation: hang-spray 0.16s linear infinite alternate; transform-origin: 80% 100%; }
 
-/* ---- The wave between two pictures. Wide enough to cover the TV for a fifth of a second. ---- */
+/* ---- The wave between two pictures. Wide enough to cover the TV for a fifth of a second. Between two rides its first half waits for the second, however long the new picture takes. ---- */
 .hang-wave {
   position: absolute;
   top: -6rem;
@@ -66,12 +66,17 @@
   background: #3a97b1;
   pointer-events: none;
   will-change: transform;
-  animation: hang-wave 0.5s linear both;
 }
+.hang-wave[data-half="in"] { animation: hang-wave-in 0.25s linear both; }
+.hang-wave[data-half="out"] { animation: hang-wave-out 0.25s linear both; }
 .hang-wave > svg { position: absolute; top: 0; right: calc(100% - 0.1rem); width: 10rem; height: 100%; }
 .hang-wave > svg[data-side="back"] { right: auto; left: calc(100% - 0.1rem); transform: scaleX(-1); }
-@keyframes hang-wave {
+@keyframes hang-wave-in {
   from { transform: translateX(88rem); }
+  to { transform: translateX(-57rem); }
+}
+@keyframes hang-wave-out {
+  from { transform: translateX(-57rem); }
   99% { visibility: visible; }
   to { transform: translateX(-202rem); visibility: hidden; }
 }
@@ -81,8 +86,9 @@
 .hang-ask:has([data-many]) { --high: min(9rem, 19svh); --face: min(2.2rem, 4.4svh); }
 .hang-ask[data-crowd] { --high: min(6.6rem, 13.6svh); --face: min(1.7rem, 3.1svh); gap: 0.55rem; }
 .hang-ask > header { display: flex; min-height: 5.6rem; margin-bottom: auto; flex-direction: column; align-items: center; gap: 0.1rem; text-align: center; }
-.hang-ask h1 { display: flex; height: 2.5rem; align-items: center; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
-.hang-ask header > div { display: flex; min-height: 3rem; align-items: center; color: var(--color-mute); font-size: 1.1rem; line-height: 1.3; text-wrap: balance; }
+/* From edge to edge before it takes a second line, and no taller with two than the header has room for: that would push the buttons down. */
+.hang-ask h1 { display: flex; min-height: 2.5rem; margin-inline: -0.75rem; align-items: center; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; overflow-wrap: anywhere; text-wrap: balance; }
+.hang-ask header > div { display: flex; flex: 1 0 auto; align-items: center; color: var(--color-mute); font-size: 1.1rem; line-height: 1.3; text-wrap: balance; }
 .hang-boats { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 0.6rem; font-size: 1.05rem; }
 .hang-faces { display: grid; gap: 0.55rem; }
 .hang-grip {
@@ -117,6 +123,8 @@
 .hang-boats svg { height: 52%; }
 .hang-boats > .hang-grip[data-wide] { flex-direction: row; gap: 1rem; font-size: 1.25rem; text-align: left; }
 .hang-boats > .hang-grip[data-wide] svg { height: 78%; }
+/* Leaves room for the reason, on a narrow phone and in large type as well. */
+.hang-boats > .hang-grip[data-wide]:disabled svg { height: 52%; }
 /* What you had when the captain counted. Tapping it is staying. */
 .hang-grip[data-had] { box-shadow: 0 0.28rem 0 #00000066, inset 0 0 0 3px var(--color-gold); }
 .hang-grip[data-had] small { color: var(--color-gold); }

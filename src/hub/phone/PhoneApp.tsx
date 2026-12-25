@@ -15,6 +15,7 @@ import { explained, saveSeat, skipsHowtos, useSeat } from "@/client/storage";
 import { gameMeta } from "@/games/registry";
 import { ErrorNote, useScrollTop } from "@/components/play/parts";
 import { useAsk } from "@/hub/client/useAsk";
+import { useFingers } from "@/hub/client/useFingers";
 import { useHub, type Hub } from "@/hub/client/useHub";
 import { useTableView } from "@/hub/client/tableView";
 import type { PersonView, RoomView } from "@/hub/types";
@@ -94,6 +95,7 @@ function Phone({ code, ns }: { code: string; ns: string }) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [joinMessage, setJoinMessage] = useState<string | null>(null);
   useWakeLock();
+  useFingers();
 
   // What this phone knows about Trust Issues, told on arrival. It may be asleep by the time somebody opens it.
   const seated = session !== null && room?.me.kind === "player" ? room.me.id : null;

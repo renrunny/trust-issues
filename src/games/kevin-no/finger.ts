@@ -47,6 +47,10 @@ export class Finger {
     if (far) this.wait();
   }
 
+  get busy(): boolean {
+    return this.touch !== null;
+  }
+
   holds(id: number): boolean {
     return this.touch?.id === id;
   }

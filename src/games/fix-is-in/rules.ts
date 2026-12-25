@@ -177,6 +177,9 @@ function backersOf(s: Pick<State, "field" | "picks">): Record<RunnerId, PlayerId
   return Object.fromEntries(s.field.map((r) => [r.id, Object.keys(s.picks).filter((id) => s.picks[id] === r.id)]));
 }
 
+/** Members of the cast who sit on the couch tonight. */
+const onCouch = (table: Pick<Table, "seats">): Set<number> => new Set(table.seats.map((x) => ((x.avatar % RACERS.length) + RACERS.length) % RACERS.length));
+
 /** "Ana and Bo", or "Ana and 4 others": there is one line of text on the TV, and a second or two to read it. */
 function people(ids: readonly PlayerId[], table: Pick<Table, "seats">): string {
   if (ids.length <= 2) return names(ids, table.seats);
@@ -207,9 +210,14 @@ function openPick(s: State, table: Table): State {
   s.replay = null;
   s.paid = null;
 
-  // Fresh faces every time, and whoever won the last one.
+  // Fresh faces every time, and whoever won the last one. Faces are how people tell who is who, and anybody can change
+  // theirs in the middle of a game: whoever is on the couch by now runs only if there is nobody else, and doesn't talk.
   const used: string[] = [];
-  const old = s.field.find((r) => r.id === s.champion);
+  const playing = onCouch(table);
+  const old = s.field.find((r) => r.id === s.champion && !playing.has(r.cast));
+  if (playing.has(s.voice)) s.voice = COMMENTATORS.find((c) => !playing.has(c) && c !== old?.cast) ?? s.voice;
+  const busy = (r: Runner) => Number(playing.has(r.cast) || r.cast === s.voice);
+  s.bench.sort((a, b) => busy(a) - busy(b));
   const fresh = s.bench.splice(0, fieldSize(table.seats.length) - (old ? 1 : 0));
   used.push(...fresh.flatMap((r) => [`run.${r.cast}`, bioId(r)]));
   if (old) old.bio = draw(s.deck, "champion", {}, used) ?? old.bio;
@@ -409,19 +417,19 @@ export default defineRules<State, Move, View>({
 
   start(table) {
     const { rng, seen } = table;
-    const playing = new Set(table.seats.map((x) => ((x.avatar % RACERS.length) + RACERS.length) % RACERS.length));
+    const playing = onCouch(table);
     const voice = COMMENTATORS.find((c) => !playing.has(c)) ?? COMMENTATORS[0];
     // Whoever hasn't raced for the longest time goes first, each with the bio that was read longest ago.
     const free = shuffle(RACERS.filter((r) => !playing.has(r.cast) && r.cast !== voice), rng).sort((a, b) => (seen[`run.${a.cast}`] ?? 0) - (seen[`run.${b.cast}`] ?? 0));
     const bioOf = ({ cast, bios }: Racer) => shuffle(bios, rng).sort((a, b) => (seen[bioId({ cast, bio: a })] ?? 0) - (seen[bioId({ cast, bio: b })] ?? 0))[0];
-    const seats = fieldSize(table.seats.length) * RACES;
     return openPick(
       {
         phase: "pick",
         from: "pick",
         race: 1,
         field: [],
-        bench: free.slice(0, seats).map((r) => ({ id: `c${r.cast}`, cast: r.cast, bio: bioOf(r) })),
+        // All of them: more people may join, or turn into one of these.
+        bench: free.map((r) => ({ id: `c${r.cast}`, cast: r.cast, bio: bioOf(r) })),
         voice,
         champion: null,
         picks: {},

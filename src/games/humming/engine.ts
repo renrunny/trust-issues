@@ -55,7 +55,7 @@ export const SLIP_MS = 250;
 export const BEST_BONUS = 2;
 /** The last one still humming earns this for every full second alone, for as many as ALONE_MAX seconds. */
 export const ALONE_POINTS = 3;
-const ALONE_MAX = 5;
+export const ALONE_MAX = 5;
 export const GUESS_POINTS = 2;
 
 /* ------------------------------------------------------------------ */

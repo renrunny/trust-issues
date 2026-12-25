@@ -2,7 +2,8 @@
 
 /** A game in the hand: the game's own screen, the watcher's screen, and the end. */
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { SCREENS } from "@/games/client.generated";
 import { Character } from "@/components/cast/Character";
 import { ErrorNote, ordinal, Spinner } from "@/components/play/parts";
@@ -15,12 +16,15 @@ import type { PersonView, RoomView } from "@/hub/types";
 import { Crowns } from "../art";
 import { vars } from "../tv/bits";
 import { PocketShelf } from "./Lounge";
-import { KeepButton } from "./Shell";
+import { KeepButton, NOTES_ID } from "./Shell";
+
+/** How long a refusal stays on the phone. */
+const REFUSED_MS = 5000;
 
 export function GamePhone({ hub, meta, table, view, seat }: { hub: Hub; meta: GameMeta; table: TableView; view: unknown; seat: SeatView }) {
   const [sending, setSending] = useState(0);
   const [refused, setRefused] = useState<{ step: string; paused: boolean; message: string } | null>(null);
-  const { move } = hub;
+  const { move, online } = hub;
   const { step, paused } = table;
   const send = useCallback(
     async (m: unknown): Promise<SendResult> => {
@@ -36,18 +40,28 @@ export function GamePhone({ hub, meta, table, view, seat }: { hub: Hub; meta: Ga
     },
     [move, step, paused],
   );
+  // Nobody reads it while the phone is still looking for the Wi-Fi.
+  useEffect(() => {
+    if (!refused || !online) return;
+    const timer = setTimeout(() => setRefused(null), REFUSED_MS);
+    return () => clearTimeout(timer);
+  }, [refused, online]);
   const Phone = SCREENS[meta.id]?.Phone;
   if (!Phone) return null;
+  // It hangs from the header and not in the game: there it can't move a button, and is seen however far somebody has scrolled.
+  const notes = refused && online && refused.step === step && refused.paused === paused ? document.getElementById(NOTES_ID) : null;
   return (
     <div className="game-area" style={vars({ "--game": meta.color })} data-waiting={seat.waiting ? "" : undefined}>
       <Guard at={step} fallback={<p className="text-mute m-auto max-w-[16rem] text-center text-lg font-bold">This screen tripped over something. One moment.</p>}>
         <Phone view={view} table={table} me={seat} send={send} busy={sending > 0} />
       </Guard>
-      {refused && refused.step === step && refused.paused === paused && (
-        <div className="pt-3">
-          <ErrorNote>{refused.message}</ErrorNote>
-        </div>
-      )}
+      {notes &&
+        createPortal(
+          <div className="game-refused">
+            <ErrorNote>{refused!.message}</ErrorNote>
+          </div>,
+          notes,
+        )}
     </div>
   );
 }

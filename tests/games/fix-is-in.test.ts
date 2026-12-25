@@ -1,3 +1,5 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MEMBERS } from "@/components/cast/members";
 import { seededRng, type Rng } from "@/game/rng";
@@ -7,10 +9,12 @@ import { COMMENTATORS, RACERS } from "@/games/fix-is-in/content/racers";
 import { COURSES, crossing, fieldSize, owned, payout, plots, posAt, PRIZE, raceTimes, RACES, replayTimes, runRace, TRICKS, TUNE, type Fix, type Starter } from "@/games/fix-is-in/engine";
 import { bubbleOver, EDGE, lineup, paperOf } from "@/games/fix-is-in/lineup";
 import meta from "@/games/fix-is-in/meta";
+import { Phone } from "@/games/fix-is-in/Phone";
 import rules, { type Move, type State, type View } from "@/games/fix-is-in/rules";
+import { BELL, watchThumbs } from "@/games/fix-is-in/thumbs";
 import { direct, GLOVE, PER, punchAfter, PUNCH, PUNCH_SECONDS, reachAt, TAPE, tapeAt } from "@/games/fix-is-in/track";
 import { cut } from "@/games/fix-is-in/words";
-import { isRefusal, type PlayerId, type Seat, type Table } from "@/hub/contract";
+import { isRefusal, type PlayerId, type Seat, type Table, type TableView } from "@/hub/contract";
 import { returnTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
 
@@ -21,6 +25,13 @@ const view = (t: TestTable, who: string | null) => t.view(who).view as View;
 const to = (t: TestTable, phase: State["phase"]) => {
   for (let i = 0; i < 40 && state(t).phase !== phase; i++) t.pass();
   expect(state(t).phase).toBe(phase);
+};
+/** What is written on somebody's phone. */
+const phone = (t: TestTable, me: string): string => {
+  const wire = t.view(me);
+  const who = (id: string) => wire.seats.find((s) => s.id === id)!;
+  const table = { ...wire, code: "ABCD", who, gameNo: 1, over: false, serverNow: () => t.now, calm: false } as unknown as TableView;
+  return renderToStaticMarkup(createElement(Phone, { view: wire.view as View, table, me: who(me), send: async () => ({ ok: true as const }), busy: false }));
 };
 /** p1 picks the first racer in the field, and so on. */
 const pick = (t: TestTable, lanes: Record<string, number>) => Object.entries(lanes).forEach(([id, lane]) => t.move(id, { type: "pick", racer: state(t).field[lane].id }));
@@ -461,6 +472,15 @@ describe("The Fix Is In at the table", () => {
     expect(state(t).deeds[0].culprits).toEqual(["p3"]);
   });
 
+  it("offers 2 extra for clean hands only to people who have a racer to win with", () => {
+    const t = table(3);
+    pick(t, { p1: 0, p2: 1 });
+    to(t, "fix");
+    expect(phone(t, "p1")).toContain("get 2 extra");
+    expect(phone(t, "p3")).toContain("Clean hands");
+    expect(phone(t, "p3")).not.toContain("2 extra");
+  });
+
   it("calls the race off when nobody picks, and pays a silent phone nothing at all", () => {
     const t = table(3);
     to(t, "points");
@@ -524,6 +544,92 @@ describe("The Fix Is In at the table", () => {
       t.pass();
     }
     expect(t.over).toBe(true);
+  });
+
+  it("has nobody on the couch and on the track at once, whoever people turn into between two races", () => {
+    const turns: Record<string, (s: State, i: number) => number | null> = {
+      "the winner": (s, i) => (i === 0 ? Number(s.run!.order[0].slice(1)) : null),
+      "the commentator": (s, i) => (i === 0 ? s.voice : null),
+      "four who were up next": (s, i) => (i < 4 ? s.bench[i].cast : null),
+    };
+    for (const [whom, turn] of Object.entries(turns))
+      for (const n of [2, 4, 10])
+        for (let seed = 1; seed <= 6; seed++) {
+          const t = table(n, seed);
+          for (let race = 1; race <= RACES; race++) {
+            const { field, voice } = view(t, null);
+            const note = `${n} people, race ${race}, turned into ${whom}`;
+            const couch = t.people.map((p) => p.avatar);
+            expect(new Set([...couch, voice, ...field.map((r) => r.cast)]).size, note).toBe(n + 1 + fieldSize(n));
+            pick(t, { p1: 0, p2: 1 });
+            to(t, "points");
+            t.people.forEach((p, i) => (p.avatar = turn(state(t), i) ?? p.avatar));
+            t.pass();
+          }
+        }
+  });
+
+  it("always has a full field, also for people who join late and all turn into whoever was up next", () => {
+    const t = table(4);
+    for (let i = 5; i <= 10; i++) t.arrive(`p${i}`);
+    for (const n of [4, 6, 6]) {
+      expect(state(t).field).toHaveLength(n);
+      pick(t, { p1: 0, p2: 1 });
+      to(t, "points");
+      t.people.forEach((p, i) => (p.avatar = state(t).bench[i].cast));
+      t.pass();
+    }
+  });
+});
+
+describe("a thumb that rings the bell, and faces that turn up under it", () => {
+  /** Taps every `gap` ms. The bell is under all of them until the faces come after three seconds. Who gets blamed? */
+  const blamed = (taps: number, gap: number, spot: (i: number) => { x: number; y: number; face: string }) => {
+    const thumbs = watchThumbs();
+    const out: string[] = [];
+    for (let i = 0; i < taps; i++) {
+      const { x, y, face } = spot(i);
+      const on = i * gap < 3000 ? BELL : face;
+      thumbs.land(on, x, y, 50_000 + i * gap);
+      if (on && on !== BELL && !thumbs.blind(on)) out.push(on);
+    }
+    return out;
+  };
+  const shaky = (i: number) => ((i * 37) % 41) - 20;
+
+  it("blames nobody as long as it goes on ringing, fast or slow, also when it wanders", () => {
+    for (const gap of [120, 250, 700, 950]) expect(blamed(60, gap, (i) => ({ x: 190 + shaky(i) + i, y: 330 + shaky(i + 9), face: "pick-p2" }))).toEqual([]);
+  });
+
+  it("blames nobody with two thumbs in turn, on two faces or on a face and the bell", () => {
+    for (const other of ["pick-p3", BELL]) expect(blamed(60, 400, (i) => (i % 2 ? { x: 95, y: 330, face: "pick-p2" } : { x: 280, y: 330 + shaky(i), face: other }))).toEqual([]);
+  });
+
+  it("isn't fooled by two fingers that are down at once", () => {
+    const thumbs = watchThumbs();
+    thumbs.land(BELL, 100, 300, 1000);
+    thumbs.land("pick-p2", 100, 300, 1500);
+    thumbs.land(BELL, 200, 600, 1520);
+    expect(thumbs.blind("pick-p2")).toBe(true);
+  });
+
+  it("lets a face be tapped straight after ringing, and changed at once", () => {
+    const thumbs = watchThumbs();
+    const tap = (on: string, x: number, y: number, at: number) => (thumbs.land(on, x, y, at), !thumbs.blind(on));
+    for (let at = 1000; at <= 3000; at += 250) tap(BELL, 187, 420, at);
+    expect(tap("pick-p2", 69, 200, 3300)).toBe(true);
+    expect(tap("pick-p3", 187, 200, 3500)).toBe(true);
+    expect(tap("pick-p2", 69, 200, 3600)).toBe(true);
+    expect(tap("pick-p2", 69, 200, 3700)).toBe(true);
+  });
+
+  it("lets the face under the ringing thumb be tapped after a second's rest", () => {
+    const thumbs = watchThumbs();
+    thumbs.land(BELL, 187, 330, 1000);
+    thumbs.land("pick-p2", 187, 330, 1600);
+    expect(thumbs.blind("pick-p2")).toBe(true);
+    thumbs.land("pick-p2", 187, 330, 2700);
+    expect(thumbs.blind("pick-p2")).toBe(false);
   });
 });
 

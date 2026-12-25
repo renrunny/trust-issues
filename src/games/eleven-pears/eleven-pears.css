@@ -165,7 +165,7 @@
 /* People press on the order, because the next screen tells them to hold. That must not open the copy menu. */
 .eleven-pears-call, .eleven-pears-pick { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 @keyframes eleven-pears-pulse { from { opacity: 0.34; } to { opacity: 0; } }
-.eleven-pears-pulse { position: absolute; inset: -1.5rem; z-index: -1; background: #c5dc5b; opacity: 0; animation: eleven-pears-pulse 0.55s ease-out both; }
+.eleven-pears-pulse { position: absolute; inset: -1.5rem -1.5rem -1.25rem; z-index: -1; background: #c5dc5b; opacity: 0; animation: eleven-pears-pulse 0.55s ease-out both; }
 /* One height, whatever it says, so that nothing moves when it changes. */
 .eleven-pears-pill { display: flex; height: 2.5rem; align-items: center; align-self: center; padding: 0 1.1rem 0.1rem; border-radius: 2rem; background: #ffffff1f; font-size: 1.25rem; font-weight: 800; }
 .eleven-pears-pill[data-now] { background: #c5dc5b; color: #22143f; font-size: 1.5rem; letter-spacing: 0.06em; }
@@ -181,11 +181,14 @@
 .eleven-pears-hear { padding: 0.8rem 1rem; border-radius: 1.3rem; background: #ffffff12; }
 .eleven-pears-hear[data-alone] { display: flex; flex: 1; align-items: center; justify-content: center; }
 .eleven-pears-hear .eleven-pears-who[data-size="strip"] { justify-content: flex-start; }
-.eleven-pears-order { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; flex: 0 1 11.5rem; min-height: 8.6rem; padding: 1rem 0.6rem 1.2rem; border: 0.28rem solid #22143f; border-radius: 0.9rem; background: #f7ecd6; color: #22143f; font-family: var(--ff-display), system-ui, sans-serif; font-weight: 800; line-height: 0.98; letter-spacing: -0.01em; text-align: center; text-transform: uppercase; white-space: nowrap; }
+.eleven-pears-order { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; flex: 0 1 11.5rem; min-height: 8.6rem; padding: 1rem 0.6rem 1.2rem; border: 0.28rem solid #22143f; border-radius: 0.9rem; background: #f7ecd6; color: #22143f; font-family: var(--ff-display), system-ui, sans-serif; font-size: min(1rem, 4.27vw); font-weight: 800; line-height: 0.98; letter-spacing: -0.01em; text-align: center; text-transform: uppercase; white-space: nowrap; }
 .eleven-pears-peek { --pad: #c8433f; --pad-ink: #fff; min-height: 8.6rem; max-height: 13rem; border-radius: 1.2rem; font-size: 1.5rem; }
 .eleven-pears-peek::before { content: ""; position: absolute; inset: 0.6rem; border: 0.16rem solid #ffb8a0; border-radius: 0.8rem; }
 .eleven-pears-peek > svg { min-height: 0; flex: 0 1 4.6rem; }
 .eleven-pears-peek .eleven-pears-order { position: absolute; inset: 0; min-height: 0; border-radius: 1.2rem; }
+/* While people read it is a card and doesn't look like anything to press. */
+.eleven-pears-open { flex: 0 1 11.5rem; box-shadow: none; }
+.eleven-pears-open[data-down] { transform: none; box-shadow: none; filter: none; }
 .eleven-pears-fan, .eleven-pears-served { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem; text-align: center; }
 .eleven-pears-fan h1, .eleven-pears-served h1 { font-family: var(--ff-display), system-ui, sans-serif; font-size: 2.3rem; font-weight: 800; line-height: 1.08; text-wrap: balance; }
 .eleven-pears-served { gap: 0.7rem; }
@@ -220,10 +223,7 @@
 
 /* An old small phone, or a new one with everything enlarged. */
 @media (max-width: 350px) {
-  .eleven-pears-order { font-size: 0.82rem; }
-  .eleven-pears-who b, .eleven-pears-pick h1 { zoom: 0.84; }
   .eleven-pears-who .eleven-pears-face { font-size: 2.4rem; }
-  .eleven-pears-choice span { zoom: 0.88; }
   .eleven-pears-peek { font-size: 1.25rem; }
 }
 
@@ -231,9 +231,26 @@
 @media (max-height: 600px) {
   .eleven-pears-who[data-size="big"] .eleven-pears-face { font-size: 3.9rem; }
   .eleven-pears-who[data-size="big"] small { font-size: 1.2rem; }
-  .eleven-pears-order { font-size: 0.78rem; }
+  .eleven-pears-order { font-size: min(0.78rem, 4.27vw); }
   .eleven-pears-peek { gap: 0.3rem; }
   .eleven-pears-peek > svg { flex-basis: 3.4rem; }
   .eleven-pears-hear { padding-block: 0.55rem; }
-  .eleven-pears-choice { font-size: 0.9em; }
+  .eleven-pears-plates { min-height: 13.5rem; }
+}
+
+/* Both at once. Nobody has the time to scroll here, so everything moves together until the last button is on the screen. */
+@media (max-height: 520px) {
+  .eleven-pears-call, .eleven-pears-say { gap: 0.5rem; }
+  .eleven-pears-who[data-size="big"] { gap: 0.3rem; }
+  .eleven-pears-who[data-size="big"] .eleven-pears-face { font-size: 2.6rem; }
+  .eleven-pears-order, .eleven-pears-peek { min-height: 7rem; }
+  .eleven-pears-order { padding-block: 0.2rem 0.4rem; font-size: 0.62rem; }
+  .eleven-pears-open { flex-basis: 8rem; }
+  .eleven-pears-hear { padding-block: 0.4rem; }
+  .eleven-pears-pick { gap: 0.5rem; }
+  .eleven-pears-pick header p { margin-top: 0; font-size: 1rem; }
+  .eleven-pears-plates { min-height: 10.2rem; gap: 0.5rem; }
+  .eleven-pears-choice { padding: 0.3rem 0.3rem 0.4rem; gap: 0.2rem; }
+  .eleven-pears-again { min-height: 3rem; font-size: 1.1rem; }
+  .eleven-pears-again small { font-size: 0.9rem; }
 }

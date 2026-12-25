@@ -29,10 +29,12 @@ interface Guest {
   row: number;
 }
 
-function places(view: View, table: TableView): { all: Guest[]; chairs: { x: number; y: number; k: number; chair: number }[] } {
-  const seats = table.seats.filter((s) => !s.gone);
+/** Who sits on a good chair, and where everybody else stands. */
+export function places(view: View, table: TableView): { all: Guest[]; chairs: { x: number; y: number; k: number; chair: number }[] } {
   const score = (id: PlayerId) => view.scores[id] ?? 0;
-  const best = Math.max(0, ...seats.map((s) => score(s.id)));
+  const best = Math.max(0, ...table.seats.map((s) => score(s.id)));
+  // Whoever has won gets the throne, also if they have gone to bed: the line below says their name.
+  const seats = table.seats.filter((s) => !s.gone || (best > 0 && score(s.id) === best));
   const won = best > 0 ? seats.filter((s) => score(s.id) === best) : [];
   const rest = seats.filter((s) => !won.includes(s)).sort((a, b) => score(b.id) - score(a.id));
   /** Two rows of names need more room below. */

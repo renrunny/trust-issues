@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { PhoneProps, PlayerId, TableView } from "@/hub/contract";
 import { Avatar, Character, ems } from "@/hub/kit";
 import { Ask, canSound, Choice, hiss, LookUp, Pad, PickSomeone, Say, tone, useBeats, usePhoneSound, useWish, wakePhoneSound, Won } from "@/party";
@@ -10,6 +10,7 @@ import "./fix-is-in.css";
 import { Bell, EmptyGloves, Peel, Pillow, Rosette, Signpost } from "./props";
 import { Racer } from "./racer";
 import type { Move, RunnerView, View } from "./rules";
+import { BELL, watchThumbs } from "./thumbs";
 
 type Props = PhoneProps<View, Move>;
 
@@ -94,8 +95,11 @@ function Deal({ view, table, me }: Props) {
   );
 }
 
-/** How wide the words in an answer may get on a narrow phone, in rem: next to a ribbon, or without one. */
-const ROOM = { ribbon: 11.7, plain: 14 } as const;
+/** How wide the words in an answer may get, next to a ribbon or without one: less than usual where the phone is narrow or its type is large. */
+const ROOM = { ribbon: "min(11.7rem, 100vw - 11.1rem)", plain: "min(14rem, 100vw - 8.8rem)" } as const;
+
+/** The size at which a text fits on one row, in rem. Below `least` it takes a second row instead. */
+const oneRow = (text: string, room: string, least: number, most: number): string => `clamp(${least}rem, (${room}) / ${ems(text).toFixed(2)}, ${most}rem)`;
 
 /** Some of these are people's racers, some are nobody's, and one is nobody at all. From the next cushion they look alike: always two rows, and never a sound. */
 function Trip({ id, on, shut, onPick, faces, big, small, ribbon }: { id: string; on: boolean; shut: boolean; onPick: () => void; faces: ReactNode; big: string; small: string; ribbon?: boolean }) {
@@ -104,8 +108,8 @@ function Trip({ id, on, shut, onPick, faces, big, small, ribbon }: { id: string;
     <Choice testid={`trip-${id}`} on={on} disabled={shut} className="fix-trip" onPick={onPick}>
       <span className="fix-trip-faces">{faces}</span>
       <span className="min-w-0 flex-1">
-        <b style={{ fontSize: `${Math.max(0.86, Math.min(1.3, room / ems(big))).toFixed(2)}rem` }}>{big}</b>
-        <small style={{ fontSize: `${Math.max(0.82, Math.min(0.98, room / ems(small))).toFixed(2)}rem` }}>{small}</small>
+        <b style={{ fontSize: oneRow(big, room, 0.86, 1.3) }}>{big}</b>
+        <small style={{ fontSize: oneRow(small, room, 0.82, 0.98) }}>{small}</small>
       </span>
       {ribbon && (
         <svg viewBox="-34 -34 68 80" className="w-7 shrink-0" aria-label="The favorite">
@@ -129,8 +133,8 @@ function Fix({ view, table, send }: Props) {
     if (!backers[r.id].length) return "nobody's";
     if (say?.promise && backers[r.id].includes(say.to)) return "You promised. Sort of.";
     const best = `${r.name}, favorite`;
-    // The ribbon says it too, if the name is a long one.
-    return r.id === view.favorite && ems(best) * 0.86 <= ROOM.ribbon ? best : r.name;
+    // The ribbon says it too, if the name is a long one and both wouldn't fit on one row.
+    return r.id === view.favorite && ems(best) <= 13.6 ? best : r.name;
   };
   const hint = shut
     ? "Hands off."
@@ -155,7 +159,7 @@ function Fix({ view, table, send }: Props) {
             ribbon={r.id === view.favorite}
           />
         ))}
-        <Trip id="nobody" on={choice === "nobody"} shut={shut} onPick={() => choose("nobody")} faces={<EmptyGloves />} big="Nobody. Clean hands." small={`Win like this and get ${view.prize.clean} extra`} />
+        <Trip id="nobody" on={choice === "nobody"} shut={shut} onPick={() => choose("nobody")} faces={<EmptyGloves />} big="Nobody. Clean hands." small={pick ? `Win like this and get ${view.prize.clean} extra` : "No racer, no points."} />
       </div>
     </Ask>
   );
@@ -180,8 +184,11 @@ function swing(bell: SVGGElement | null, clapper: SVGGElement | null, side: 1 | 
   clapper?.animate?.([turn(0), turn(-13, 0.3), turn(11, 0.7), turn(0)], { duration: 330, easing: "ease-in-out" });
 }
 
+const buttonAt = (el: EventTarget): string => (el as Element).closest<HTMLElement>("button")?.dataset.testid ?? "";
+
 function Race({ view, table, me, send }: Props) {
   usePhoneSound();
+  const [thumbs] = useState(watchThumbs);
   const bell = useRef<SVGGElement>(null);
   const clapper = useRef<SVGGElement>(null);
   const side = useRef<1 | -1>(1);
@@ -198,7 +205,8 @@ function Race({ view, table, me, send }: Props) {
   const [who, accuse] = useWish<PlayerId | null>(table, blame, (id) => send({ type: "blame", who: id! }));
   const trip = down.find((d) => d.kind !== "slip");
   const slip = down.find((d) => d.kind === "slip");
-  // Whoever is ringing the bell at that moment shouldn't blame the first face that turns up under their thumb.
+  // Whoever is ringing the bell at that moment shouldn't blame the first face that turns up under their thumb. For whoever
+  // goes on ringing after that, see thumbs.ts.
   const upset = useBeats(table, trip ? [trip.at + 0.6, trip.at + 1.15] : [], undefined, `${table.step}:trip`);
   const muddy = useBeats(table, slip ? [slip.at + 0.3, slip.at + 3.3] : [], undefined, `${table.step}:slip`) === 1;
   const mine = view.field.find((r) => r.id === pick);
@@ -206,14 +214,18 @@ function Race({ view, table, me, send }: Props) {
 
   const asking = upset > 0 && suspects.length > 1;
   const sure = upset > 0 && suspects.length === 1;
+  const title = who ? `Noted. You blame ${table.who(who).name}.` : "Who did that?";
   /** How much of the screen the question above it needs. */
   const above = !asking ? (sure ? "one" : undefined) : suspects.length < 4 ? "row" : "rows";
   return (
-    <section className="flex flex-1 flex-col gap-4 text-center">
+    <section className="fix-race flex flex-1 flex-col gap-4 text-center" onPointerDownCapture={(e) => thumbs.land(buttonAt(e.target), e.clientX, e.clientY, e.timeStamp)}>
       {asking && (
         <>
-          <h1 className="font-display text-[1.9rem] leading-tight font-extrabold text-balance">{who ? `Noted. You blame ${table.who(who).name}.` : "Who did that?"}</h1>
-          <PickSomeone table={table} among={suspects} chosen={who} disabled={upset < 2} onPick={accuse} />
+          {/* One row either way, or all the faces would move under the thumb that has just picked one. */}
+          <h1 className="font-display text-[1.9rem] leading-tight font-extrabold text-balance">
+            <span style={{ fontSize: oneRow(title, "min(25rem, 100vw - 3rem)", 0.9, 1.9) }}>{title}</span>
+          </h1>
+          <PickSomeone table={table} among={suspects} chosen={who} disabled={upset < 2} onPick={(id) => thumbs.blind(`pick-${id}`) || accuse(id)} />
         </>
       )}
       {sure && (
@@ -223,7 +235,7 @@ function Race({ view, table, me, send }: Props) {
         </div>
       )}
       {muddy && !asking && !sure && <h1 className="font-display text-[1.9rem] leading-tight font-extrabold">That was the mud.</h1>}
-      <Pad testid="cowbell" className="fix-bell" label={`Ring it for ${mine.name}`} drum onDown={ring} style={{ "--pad": "#d9a05f", "--pad-ink": "#22143f" } as CSSProperties}>
+      <Pad testid={BELL} className="fix-bell" label={`Ring it for ${mine.name}`} drum disabled={table.paused} onDown={ring} style={{ "--pad": "#d9a05f", "--pad-ink": "#22143f" } as CSSProperties}>
         <svg viewBox="-60 -70 120 138" data-above={above} aria-hidden>
           <Bell bell={bell} clapper={clapper} />
         </svg>

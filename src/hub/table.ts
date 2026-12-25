@@ -35,7 +35,7 @@ export interface TableState {
   options: Options;
   /** The game's own state. */
   state: unknown;
-  clock: { at: number; total: number; hidden?: true; steady?: true } | null;
+  clock: { at: number; total: number; hidden?: true; steady?: true; breath?: true } | null;
   /** While paused: when that was. Clocks and computer players wait. */
   pausedAt: number | null;
   /** When the current step began. Computer players and stand-ins count from here. */
@@ -153,13 +153,24 @@ function openCall(t: TableState, ctx: TableCtx): Call {
   return call;
 }
 
+/**
+ * A clock this short on which nobody is asked anything is only a breath after
+ * the last answer. It gets no extra time: that would arrive a moment too late,
+ * and everybody would wait for nobody.
+ */
+const BREATH_SECONDS = 4;
+
 /** Stores what the game returned, and settles the clock, the step and the results. */
 function settle(t: TableState, rules: Rules, next: unknown, call: Call, ctx: TableCtx, before: string | null): void {
   t.state = next;
   if (call.clock) {
     const { seconds, hidden, steady } = call.clock;
     const total = seconds === null ? 0 : Math.round(seconds * (steady ? 1 : ctx.pace) * 1000);
-    t.clock = seconds === null ? null : { at: ctx.now + total, total, ...(hidden ? { hidden: true as const } : {}), ...(steady ? { steady: true as const } : {}) };
+    const breath = !steady && seconds !== null && seconds <= BREATH_SECONDS && !rules.waiting(t.state).length;
+    t.clock =
+      seconds === null
+        ? null
+        : { at: ctx.now + total, total, ...(hidden ? { hidden: true as const } : {}), ...(steady ? { steady: true as const } : {}), ...(breath ? { breath: true as const } : {}) };
   }
   if (before === null || rules.step(t.state) !== before) t.stepAt = ctx.now;
   t.results = rules.results(t.state, call.table.seats);
@@ -319,9 +330,17 @@ export function pauseTable(prev: TableState, now: number): TableState {
   return { ...prev, pausedAt: now };
 }
 
-export function resumeTable(prev: TableState, now: number): TableState {
+/** The pause is over, and the game may want to play a little of the clock again (see `rewind` in the contract). */
+export function resumeAt(prev: TableState, rules: Rules, ctx: TableCtx): TableState {
   if (prev.pausedAt === null) return prev;
-  const away = now - prev.pausedAt;
+  return resumeTable(prev, ctx.now, rules.rewind?.(structuredClone(prev.state), infoOf(prev, ctx)) ?? 0);
+}
+
+/** `back`: seconds to play again. */
+export function resumeTable(prev: TableState, now: number, back = 0): TableState {
+  if (prev.pausedAt === null) return prev;
+  const gone = clockOf(prev, now)?.elapsed ?? 0;
+  const away = now - prev.pausedAt + Math.max(0, Math.min(back, gone)) * 1000;
   return {
     ...prev,
     pausedAt: null,
@@ -331,7 +350,7 @@ export function resumeTable(prev: TableState, now: number): TableState {
 }
 
 export function extendTable(prev: TableState, seconds: number): TableState {
-  if (!prev.clock || prev.clock.hidden || prev.clock.steady || prev.results) return prev;
+  if (!prev.clock || prev.clock.hidden || prev.clock.steady || prev.clock.breath || prev.results) return prev;
   const add = seconds * 1000;
   return { ...prev, clock: { ...prev.clock, at: prev.clock.at + add, total: prev.clock.total + add } };
 }
@@ -387,7 +406,7 @@ export interface TableWire {
   seats: (Seat & { index: number; team: number | null; waiting: boolean; score: number | null })[];
   options: Options;
   step: string;
-  clock: { deadline: number; total: number; steady?: true } | null;
+  clock: { deadline: number; total: number; steady?: true; breath?: true } | null;
   /** A hidden clock is burning, and somebody has to keep asking whether it has gone off. */
   fuse: boolean;
   paused: boolean;
@@ -413,7 +432,7 @@ export function viewTable(t: TableState, rules: Rules, meta: GameMeta, me: Playe
     seats: seats.map((s, index) => ({ ...s, index, team: teams ? index % teams : null, waiting: waiting.includes(s.id), score: scores[s.id] ?? null })),
     options: t.options,
     step: rules.step(t.state),
-    clock: t.clock && !t.clock.hidden ? { deadline: t.clock.at + held, total: t.clock.total, ...(t.clock.steady ? { steady: true as const } : {}) } : null,
+    clock: t.clock && !t.clock.hidden ? { deadline: t.clock.at + held, total: t.clock.total, ...(t.clock.steady ? { steady: true as const } : {}), ...(t.clock.breath ? { breath: true as const } : {}) } : null,
     fuse: !!t.clock?.hidden,
     paused: t.pausedAt !== null,
     wake: wakeAt(t, rules, meta, ctx),

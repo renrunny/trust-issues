@@ -74,6 +74,10 @@ const TRIES = 4;
 /** Something meant for the step that is on is kept this long, and sent again and again. */
 const KEEP_MS = 20_000;
 const AGAIN_MS = 1500;
+/** A Skip this soon after the page has turned was meant for the page before. */
+const JUST_TURNED_MS = 700;
+/** While only computers are asked, pages turn by themselves all the time, and Skip hurries them along: then only a second press of the same Skip is ignored. */
+const SKIP_AGAIN_MS = 400;
 /** How many changes the slow poll may discover before pings are judged unreliable. */
 const MISSED_PINGS_LIMIT = 2;
 /**
@@ -127,6 +131,9 @@ export function useHub(code: string, session: Session | null): Hub {
   /** Changes found by the slow poll that no ping announced. */
   const missedRef = useRef(0);
   const refreshRef = useRef<() => void>(() => {});
+  /** When this screen last saw a new step. */
+  const turnedRef = useRef(0);
+  const skippedRef = useRef(0);
   /** One for everything that is being sent, or waits to be sent again: gets it going when the phone wakes up, or is just back online. */
   const nudgesRef = useRef(new Set<(back: boolean) => void>());
 
@@ -212,6 +219,10 @@ export function useHub(code: string, session: Session | null): Hub {
 
   // Some games judge tenths of a second, so each one begins by setting the clock.
   const table = screen?.room.stage === "table" ? screen.room.moment : null;
+  const step = screen?.room.table?.step;
+  useEffect(() => {
+    turnedRef.current = Date.now();
+  }, [table, step]);
   useEffect(() => {
     if (table === null) return;
     let stopped = false;
@@ -371,7 +382,20 @@ export function useHub(code: string, session: Session | null): Hub {
 
   // Every request says which scene it was meant for, and carries a tag, so that one that
   // arrives late or twice does nothing (see hubAsk).
-  const ask = useCallback((action: HubAction) => send({ hub: action, at: screenRef.current?.room.moment, tag: newTag() }), [send]);
+  const ask = useCallback(
+    (action: HubAction) => {
+      if (action.do === "skip") {
+        const asked = screenRef.current?.room.table?.seats.filter((s) => s.waiting) ?? [];
+        const computers = asked.length > 0 && asked.every((s) => s.bot);
+        const now = Date.now();
+        // What the server says to a Skip that comes too late.
+        if (computers ? now - skippedRef.current < SKIP_AGAIN_MS : now - turnedRef.current < JUST_TURNED_MS) return Promise.resolve<SendResult>({ ok: true, changed: false });
+        skippedRef.current = now;
+      }
+      return send({ hub: action, at: screenRef.current?.room.moment, tag: newTag() });
+    },
+    [send],
+  );
 
   const move = useCallback(
     (m: unknown) => {

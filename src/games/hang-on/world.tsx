@@ -6,7 +6,7 @@ import { useRef, type Ref } from "react";
 import { INK } from "@/components/cast/ink";
 import type { TvProps } from "@/hub/contract";
 import { Paint, Place, useFrames } from "@/party";
-import { showTimes, type Sign } from "./engine";
+import { ABOARD, showTimes, winners, type Sign } from "./engine";
 import type { View } from "./rules";
 import { move, put, useScene } from "./scene";
 import { BRIDGE, RAMP, SPEED } from "./stage";
@@ -43,7 +43,8 @@ export function Lake(props: TvProps<View>) {
   const pines = useRef<SVGSVGElement>(null);
   const water = useRef<SVGSVGElement>(null);
   const cut = view.phase === "show" && view.show ? showTimes(view.show.result, view.sign).cut : null;
-  const lap = view.phase === "over" && view.boats === 1 && Object.values(view.scores).some((n) => n > 0);
+  const first = winners(view.scores).length;
+  const lap = view.phase === "over" && view.boats === 1 && first > 0 && first <= ABOARD;
   useFrames(table, (t) => {
     const riding = table.calm ? 0 : lap ? performance.now() / 1000 : cut === null ? 0 : Math.max(0, t - cut);
     // The strokes on the water keep up with the bridge.
@@ -93,11 +94,15 @@ export function Lake(props: TvProps<View>) {
   );
 }
 
-/** The wash of the boat, from edge to edge of the TV. Whatever changes, changes behind it. */
-export function Wave() {
+/**
+ * The wash of the boat, from edge to edge of the TV. Whatever changes, changes
+ * behind it. Moved by its `ref`, or in two halves by itself: "in" ends with the
+ * TV under water, and stays there until the new picture is up and "out" begins.
+ */
+export function Wave({ ref, half }: { ref?: Ref<HTMLDivElement>; half?: "in" | "out" }) {
   const crest = "Q20 20 54 74Q-4 112 34 176Q-6 236 46 282Q4 338 40 398Q-8 452 36 512Q0 574 50 626Q-4 684 30 744Q0 806 48 856Q12 910 60 970";
   return (
-    <div className="hang-wave" aria-hidden>
+    <div ref={ref} className="hang-wave" data-half={half} aria-hidden>
       {["front", "back"].map((side) => (
         <svg key={side} viewBox="0 0 160 960" preserveAspectRatio="none" data-side={side}>
           <path d={`M170 -10H70${crest}H170z`} fill="#e4f7fa" />

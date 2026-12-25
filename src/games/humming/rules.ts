@@ -58,6 +58,8 @@ const FIRST_READY_SECONDS = 20;
 const GO_SECONDS = 2;
 /** However eager the thumbs, a question stays up this long before anything moves. */
 const READ_SECONDS = 6;
+/** Whoever presses Skip this early in a question meant the page before it: nobody can have read this one, and a slow laptop is only just closing the curtain. */
+const STRAY_SECONDS = 3;
 /** Longer when the game is being explained as well, or when there is something to work out. */
 const SLOW_READ_SECONDS = 8;
 /** A thumb that landed in time may take this long to get here. */
@@ -91,7 +93,7 @@ export interface State {
   guesses: Record<PlayerId, PlayerId>;
   /** The second of the climb at which the running clock started. 0 until something restarts it. */
   from: number;
-  /** Somebody pressed Skip before everybody could be on. That is forgiven once. */
+  /** Somebody pressed Skip before the question could be read, or before everybody could be on. Each of them is forgiven once. */
   hasty?: boolean;
   result: Outcome | null;
   scores: Scores;
@@ -152,6 +154,9 @@ const holding = (s: State) => s.on.filter((id) => s.stops[id] === undefined && s
 /** Which second of the climb it is. */
 const second = (s: State, table: Pick<Table, "clock">) => s.from + (table.clock?.elapsed ?? 0);
 
+/** How long people get to put their thumbs down. */
+const readyTimer = (s: State, table: Table) => table.timer(s.n === 1 && !s.again ? FIRST_READY_SECONDS : READY_SECONDS);
+
 function ready(s: State, table: Table, again = false): State {
   s.phase = "ready";
   s.go = false;
@@ -165,7 +170,7 @@ function ready(s: State, table: Table, again = false): State {
   s.hasty = false;
   s.result = null;
   if (!again) table.markSeen([s.deck[s.n - 1]]);
-  table.timer(s.n === 1 && !again ? FIRST_READY_SECONDS : READY_SECONDS);
+  readyTimer(s, table);
   return s;
 }
 
@@ -173,6 +178,7 @@ function climb(s: State, table: Table): State {
   // Everybody was on and nobody is any more: they tapped instead of holding. That gets a second try.
   if (!holding(s).length) return s.go && !s.again ? ready(s, table, true) : result(s, table);
   s.phase = "climb";
+  s.hasty = false;
   table.timer(bangOf(s) + PATIENCE, { steady: true });
   return s;
 }
@@ -275,7 +281,7 @@ export default defineRules<State, Move, View>({
     if (move.type === "hold") {
       if (s.phase !== "ready" && s.phase !== "climb") return refuse("Not yet. The next question is coming.");
       if (s.phase === "climb") {
-        if (t > BOARDING + LATE_SECONDS || s.stops[me] > BOARDING) return refuse(s.stops[me] === undefined ? "Too late to start humming. Next one." : "You already let go. Sit this one out.");
+        if (t > BOARDING + LATE_SECONDS || s.stops[me] > BOARDING) return refuse(s.stops[me] === undefined ? "Too late to start humming." : "You already let go. Sit this one out.");
         delete s.stops[me];
         delete s.quits[me];
         delete s.guesses[me];
@@ -303,7 +309,15 @@ export default defineRules<State, Move, View>({
 
   timeout(s, table) {
     if (s.phase === "check") return ready(s, table);
-    if (s.phase === "ready") return climb(s, table);
+    if (s.phase === "ready") {
+      // Without this, one press too many would cost everybody the question. Once all thumbs are down there is nothing to lose.
+      if (!s.go && !s.hasty && (table.clock?.elapsed ?? 0) < STRAY_SECONDS) {
+        s.hasty = true;
+        readyTimer(s, table);
+        return s;
+      }
+      return climb(s, table);
+    }
     if (s.phase === "climb") {
       const t = second(s, table);
       // The second press of an S that was pressed twice. "ready" and "climb" are one step, so the hub can't tell, and it would cost everybody a question.

@@ -27,6 +27,7 @@ import {
   callTimes,
   courseTimes,
   dealRing,
+  EARLY,
   fansOf,
   guestOf,
   hasSecond,
@@ -108,6 +109,10 @@ export interface State {
   gone: PlayerId[];
   /** Brought nothing the last time they were asked. If their phone is asleep as well, the next ring is dealt without them. */
   idle: PlayerId[];
+  /** Brought nothing twice in a row. The next ring is dealt without them, even if their phone is awake. */
+  away: PlayerId[];
+  /** The step() in which a Skip that came too early has been let go. */
+  spared: string;
   result: Result | null;
   talk: Talk;
   /** Everything served tonight, and the funniest of it. */
@@ -238,7 +243,7 @@ function next(s: State, table: Table): State {
 function deal(s: State, table: Table): State {
   const here = present(table.seats);
   // A phone that is asleep and brought nothing last time would cost two people their order.
-  const awake = here.filter((id) => !(s.idle.includes(id) && !table.seats.find((x) => x.id === id)?.connected));
+  const awake = here.filter((id) => !s.away.includes(id) && !(s.idle.includes(id) && !table.seats.find((x) => x.id === id)?.connected));
   const people = awake.length >= 2 ? awake : here;
   if (people.length < 2) return close(s, table);
 
@@ -270,7 +275,8 @@ function settleDown(s: State, table: Table): State {
   if (s.phase !== "pick" || s.settling || missing(s).length) return s;
   s.settling = true;
   const left = table.clock ? table.clock.total - table.clock.elapsed : Infinity;
-  if (left > SETTLE_SECONDS) table.timer(SETTLE_SECONDS);
+  // Steady, so that nobody can add fifteen seconds in which everybody waits for nobody.
+  table.timer(Math.min(left, SETTLE_SECONDS), { steady: true });
   return s;
 }
 
@@ -284,6 +290,8 @@ function show(s: State, table: Table): State {
   s.phase = "show";
   s.result = settle(s.ring, s.tickets, s.served, s.tapped, planOf(s.n).times, table.rng);
   s.past.push(s.ring);
+  // A phone on the couch doesn't fall asleep: the hub keeps its screen on during a game. They sit one out and are then asked again.
+  s.away = s.result.silent.filter((id) => s.idle.includes(id));
   // Whoever sat this one out stays on the list until their phone is back.
   s.idle = [...s.result.silent, ...s.idle.filter((id) => !s.ring.includes(id))];
   table.timer(showTimes(s.result.beats).end, { steady: true });
@@ -334,6 +342,14 @@ function missing(s: State): PlayerId[] {
   return s.ring.filter((id) => !s.gone.includes(id) && s.served[id] === undefined && !(s.helping === 1 && s.asked.includes(id)));
 }
 
+/** The lock is still the pick: taps that were on their way count. */
+function stepOf(s: State): string {
+  if (s.phase === "course") return `course:${s.n}`;
+  if (s.phase === "over") return "over";
+  const what = s.phase === "lock" ? "pick" : s.phase;
+  return what === "show" ? `show:${s.n}` : `${what}:${s.deal}:${s.helping}`;
+}
+
 const answered = (s: State): PlayerId[] => s.ring.filter((id) => s.served[id] !== undefined || (s.helping === 1 && s.asked.includes(id)));
 
 /** Where the lists of remarks begin tonight, so that the second game doesn't tell the same ones at the same time. */
@@ -375,6 +391,8 @@ export default defineRules<State, Move, View>({
         hard: false,
         gone: [],
         idle: [],
+        away: [],
+        spared: "",
         result: null,
         talk: {},
         night: { plates: 0, right: 0, best: null },
@@ -404,10 +422,19 @@ export default defineRules<State, Move, View>({
   },
 
   timeout(s, table) {
+    const { clock } = table;
+    // A Skip meant for the picture before. It is let go once, so that Skip always gets through in the end.
+    const early = s.phase === "call" || s.phase === "show" || (s.phase === "pick" && !s.settling) ? EARLY[s.phase] : 0;
+    if (clock && clock.elapsed < early && s.spared !== stepOf(s)) {
+      s.spared = stepOf(s);
+      if (s.phase === "pick") table.timer(pickSeconds(s.n, s.helping));
+      else table.timer(clock.total, { steady: true });
+      return s;
+    }
     if (s.phase === "course") return deal(s, table);
     if (s.phase === "call") {
       // Skipped before anybody opened their mouth: there is nothing to guess, so on to the next order.
-      if (s.helping === 1 && (table.clock?.elapsed ?? Infinity) < callTimes(s.n, 1).say) return onwards(s, table);
+      if (s.helping === 1 && (clock?.elapsed ?? Infinity) < callTimes(s.n, 1).say) return onwards(s, table);
       s.phase = "pick";
       s.turns = [];
       table.timer(pickSeconds(s.n, s.helping));
@@ -429,6 +456,15 @@ export default defineRules<State, Move, View>({
       return onwards(s, table);
     }
     return s;
+  },
+
+  /** Nobody speaks together after half a count. After a pause in the drums they start again, with a moment to look up. */
+  rewind(s, { clock }) {
+    if (!clock || s.phase !== "call") return 0;
+    const { drums, turns } = callTimes(s.n, s.helping, s.turns.length);
+    const next = turns.findIndex((turn) => clock.elapsed < turn.say);
+    const from = next < 0 ? Infinity : drums[next && next + 2];
+    return clock.elapsed > from - 1 ? clock.elapsed - from + 1 : 0;
   },
 
   roster(s, table) {
@@ -544,12 +580,7 @@ export default defineRules<State, Move, View>({
     return v;
   },
 
-  step(s) {
-    if (s.phase === "course") return `course:${s.n}`;
-    if (s.phase === "over") return "over";
-    const what = s.phase === "lock" ? "pick" : s.phase;
-    return what === "show" ? `show:${s.n}` : `${what}:${s.deal}:${s.helping}`;
-  },
+  step: stepOf,
 
   waiting: (s) => (s.phase === "pick" ? missing(s) : []),
 

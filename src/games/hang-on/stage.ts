@@ -9,7 +9,7 @@
 
 import type { PlayerId } from "@/hub/contract";
 import { easeInOut, easeOut, ramp } from "@/party/time";
-import { BRIDGE_FROM, isBoat, showTimes, WHIP_SECONDS, type Hold, type Ride, type Sign, type Timeline } from "./engine";
+import { BRIDGE_FROM, isBoat, showTimes, WAVE_HALF, WHIP_SECONDS, type Hold, type Ride, type Sign, type Timeline } from "./engine";
 
 export type BoatId = "boat" | "boat2";
 
@@ -80,6 +80,9 @@ interface Obstacle {
   /** Everything about it is in proportion to the people it is meant for. */
   size: number;
 }
+
+/** Where the wave in the middle of a show is, so many seconds after its first drop. hang-on.css sends the one between two rides the same way. */
+export const waveX = (since: number): number => 1408 - 4640 * (since / (2 * WAVE_HALF));
 
 /** Sizes of the bridge and the ramp, as parts of a skier's width. */
 export const BRIDGE = { wide: 1.06, from: 1.28, to: 1.74, pier: 0.4 } as const;

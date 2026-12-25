@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { PhoneProps, PlayerId, TableView } from "@/hub/contract";
 import { Avatar, ems } from "@/hub/kit";
 import { Choice, LookUp, useBeats, useWish, Won } from "@/party";
@@ -15,7 +15,7 @@ type Props = PhoneProps<View, Move>;
 const TOO_LATE = 0.5;
 /** The button that calls out a wrong name comes after this part of the show. */
 const DOUBT_AT = 0.6;
-/** A thumb that is already on its way would answer for the wrong person. */
+/** A thumb that is already on its way would answer for the wrong person, or press what has just come up below it. */
 const NEW_FACE = 0.6;
 
 export function Phone(props: Props) {
@@ -42,8 +42,10 @@ export function Phone(props: Props) {
       return <Show key={table.step} {...props} />;
     case "room":
       return <Room key={table.step} {...props} />;
+    case "verdict":
+      return <Verdict key={table.step} {...props} />;
     default:
-      return view.won ? <Mine {...props} /> : <LookUp me={me} title={PHONE.look} />;
+      return <LookUp me={me} title={PHONE.look} />;
   }
 }
 
@@ -87,9 +89,11 @@ function Asking({ view, table, me, send, ask }: Props & { ask: NonNullable<View[
   const helping = seat !== me.id;
   const picked = wish.seat === seat ? wish.say : ask.picked;
   const over = view.phase === "lock" || late;
+  // A thumb that is down when the clock ends still counts when it lifts. Whoever has answered is done.
+  const closed = over && picked !== undefined;
   const hint = over ? PHONE.look : helping ? PHONE.helping : picked === undefined ? null : ask.by ? PHONE.helped(table.who(ask.by).name) : PHONE.slipped;
   const button = (c: (typeof ask.choices)[number], more: { className?: string; label?: ReactNode; size?: number } = {}) => (
-    <Choice key={c.say} testid={`say-${c.say}`} on={picked === c.say} disabled={over || fresh} onPick={() => say({ seat, say: c.say })} className={more.className} style={more.size ? { fontSize: inRem(more.size) } : undefined}>
+    <Choice key={c.say} testid={`say-${c.say}`} on={picked === c.say} disabled={closed || fresh} onPick={() => say({ seat, say: c.say })} className={more.className} style={more.size ? { fontSize: inRem(more.size) } : undefined}>
       {more.label ?? c.label}
     </Choice>
   );
@@ -153,14 +157,23 @@ function Show(props: Props) {
   // And the button comes when there is something to doubt, so that nobody looks for it here before.
   const beats = useBeats(table, view.won ? [view.won.at * DOUBT_AT, view.won.at] : [], undefined, table.step);
   const paid = beats > 1;
+  const late = useTooLate(table, true);
   const [asking, setAsking] = useState(false);
+  /** The button that closes the list stands where the one stood that opens it, and some people tap everything twice. */
+  const turned = useRef(0);
+  const turn = (to: boolean) => {
+    if (performance.now() - turned.current < NEW_FACE * 1000) return;
+    turned.current = performance.now();
+    setAsking(to);
+  };
+  /** On its way. Only what has arrived is noted. */
   const [sent, setSent] = useState(false);
 
   if (asking && view.doubt && !sent)
     return (
       <section className="one-ask" data-many={view.doubt.length > 6 ? "" : undefined}>
         <header>
-          <h1>{PHONE.doubtWho}</h1>
+          <h1>{late ? PHONE.tooLate : PHONE.doubtWho}</h1>
         </header>
         <div className="one-names" data-faces="" data-many={view.doubt.length > 6 ? "" : undefined} style={rowsOf(view.doubt.length, view.doubt.length > 4 || view.doubt.length === 3 ? 3 : 2)}>
           {view.doubt.map((id) => {
@@ -169,6 +182,7 @@ function Show(props: Props) {
               <Choice
                 key={id}
                 testid={`doubt-${id}`}
+                disabled={late}
                 onPick={() => {
                   setSent(true);
                   setAsking(false);
@@ -183,7 +197,7 @@ function Show(props: Props) {
             );
           })}
         </div>
-        <Choice onPick={() => setAsking(false)} className="one-noise">
+        <Choice onPick={() => turn(false)} className="one-noise">
           {PHONE.neverMind}
         </Choice>
       </section>
@@ -193,9 +207,9 @@ function Show(props: Props) {
   const doubt = (
     <div className="one-doubt">
       {view.doubting || sent ? (
-        <p>{PHONE.doubted}</p>
-      ) : beats && view.doubt?.length ? (
-        <button type="button" data-testid="doubt" onClick={() => setAsking(true)}>
+        <p>{view.doubting ? PHONE.doubted : PHONE.sending}</p>
+      ) : beats && !late && view.doubt?.length ? (
+        <button type="button" data-testid="doubt" onClick={() => turn(true)}>
           {PHONE.doubt}
         </button>
       ) : null}
@@ -219,6 +233,7 @@ function Room({ view, table, me, send }: Props) {
   const ask = trial?.ask;
   const [heard, vote] = useWish<boolean | undefined>(table, ask?.picked, (to) => send({ type: "vote", heard: to! }));
   const late = useTooLate(table, view.settling);
+  const closed = late && heard !== undefined;
   if (!ask) return <LookUp me={me} mood={trial?.who === me.id ? "deadpan" : trial?.by === me.id ? "sly" : "idle"} title={trial?.who === me.id ? PHONE.accused : trial?.by === me.id ? PHONE.doubter : PHONE.look} />;
   return (
     <section className="one-ask" data-locked={late ? "" : undefined}>
@@ -227,10 +242,17 @@ function Room({ view, table, me, send }: Props) {
         <h1 data-testid="ask">{ask.question}</h1>
       </header>
       {ask.choices.map((c) => (
-        <Choice key={String(c.heard)} tall testid={c.heard ? "vote-yes" : "vote-no"} on={heard === c.heard} disabled={late} onPick={() => vote(c.heard)} className="one-vote">
+        <Choice key={String(c.heard)} tall testid={c.heard ? "vote-yes" : "vote-no"} on={heard === c.heard} disabled={closed} onPick={() => vote(c.heard)} className="one-vote">
           {c.label}
         </Choice>
       ))}
     </section>
   );
+}
+
+/** First the chair goes, or stays, on the TV. Until then the phone keeps what it had to say about it. */
+function Verdict(props: Props) {
+  const { view, table } = props;
+  const seen = useBeats(table, view.won ? [view.won.at] : [], undefined, table.step);
+  return seen ? <Mine {...props} /> : <Room {...props} />;
 }

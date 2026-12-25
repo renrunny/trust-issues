@@ -6,11 +6,11 @@ import type { PlayerId, TableView, TvProps } from "@/hub/contract";
 import { cue, cx, memberOf } from "@/hub/kit";
 import { At, Board, crown, easeBack, easeOut, ems, fx, Gain, hiss, limbColour, Line, Puppet, ramp, Rounds, Say, SCENE, Scene, shoulder, useDrone, useFrames, useMusic, type Song } from "@/party";
 import { shortName } from "@/party/rules";
-import { isBoat, loopOf, ride, type Hold } from "./engine";
+import { ABOARD, isBoat, loopOf, ride, WAVE_HALF, winners, type Hold } from "./engine";
 import "./hang-on.css";
 import type { View } from "./rules";
 import { FADE_HALF, move, put, useMoments, useScene, type Moment } from "./scene";
-import { boatPlace, buildOf, direct, FLIGHT, onScene, type BoatId, type Cue, type Place, type Pose, type Stage } from "./stage";
+import { boatPlace, buildOf, direct, FLIGHT, onScene, waveX, type BoatId, type Cue, type Place, type Pose, type Stage } from "./stage";
 import { armLine, callLine, hands, leftLine, rideLine, type Tale } from "./told";
 import { Boat, Pier, Ramp, SignBoard, Slab, Wave, type DuckMood } from "./world";
 
@@ -79,11 +79,9 @@ function momentsOf(stage: Stage, tale: Tale, calm: boolean): Moment[] {
 
 /** The last picture: whoever won stands in the boat, the others hang on behind in the order of their places. */
 function lastPicture(ids: readonly PlayerId[], scores: Readonly<Record<PlayerId, number>>): { cue: Cue; aboard: PlayerId[] } {
-  const line = [...ids].sort((a, b) => scores[b] - scores[a]);
-  const best = scores[line[0]] ?? 0;
-  if (best <= 0) return { cue: { holds: {}, result: { ...ride({}, null), order: [] }, sign: null }, aboard: [] };
-  const aboard = line.filter((id) => scores[id] === best).slice(0, 2);
-  const rest = line.filter((id) => !aboard.includes(id));
+  const aboard = winners(scores);
+  if (!aboard.length) return { cue: { holds: {}, result: { ...ride({}, null), order: [] }, sign: null }, aboard };
+  const rest = ids.filter((id) => !aboard.includes(id)).sort((a, b) => scores[b] - scores[a]);
   const holds = Object.fromEntries(rest.map((id, i): [PlayerId, Hold] => [id, i ? rest[i - 1] : "boat"]));
   return { cue: { holds, result: { ...ride(holds, null), order: rest }, sign: null }, aboard };
 }
@@ -189,18 +187,19 @@ export function Tv(props: TvProps<View>) {
   const { phase, boats } = view;
   const { calm } = table;
   const over = phase === "over";
-  const few = table.seats.length <= 6;
+  // A crowd gets a list instead of a last picture. So does a win for more than the boat can take: nobody who came first may hang on behind.
+  const listed = over && (table.seats.length > 6 || winners(view.scores).length > ABOARD);
 
   return (
     <>
-      {over && !few ? (
+      {listed ? (
         <div className="flex h-full w-full items-center justify-center">
           <Board table={table} scores={view.scores} />
         </div>
       ) : (
         <Water key={`${scene}:${boats}`} view={view} table={table} early={scene === first && !changing} />
       )}
-      {next !== first && !calm && <Wave key={next} />}
+      {next !== first && !calm && <Wave key={next} half={changing ? "in" : "out"} />}
     </>
   );
 }
@@ -315,6 +314,7 @@ function Water({ view, table, early }: { view: View; table: TableView; early: bo
   const rope = useRefs<SVGGElement>();
   const thing = useRefs<HTMLDivElement>();
   const wash = useRef<HTMLDivElement>(null);
+  const wave = useRef<HTMLDivElement>(null);
 
   const crowd = people > 6;
   /** In a crowd there is no room for points as well as names. They go where the name was. */
@@ -448,8 +448,13 @@ function Water({ view, table, early }: { view: View; table: TableView; early: bo
       const w = !calm && showing && !riding.length ? ramp(t, at.go + 0.8, at.go + 1.75) : 0;
       put(wash.current, "display", w > 0 && w < 1 ? "block" : "none");
       put(wash.current, "transform", move(1330 - w * 1560, 436));
+      // By the same clock as the cut, so that it is there when the picture changes, however slow the laptop. A pause shows what is behind it.
+      const since = t - (times?.wave ?? Infinity);
+      const breaks = since > 0 && since < 2 * WAVE_HALF && !paused;
+      put(wave.current, "display", breaks ? "block" : "none");
+      if (breaks) put(wave.current, "transform", move(waveX(since), 0));
     },
-    [over, showing, times, stage, seats, home, slot, riding, aboard, result, holds, boats, obstacles, calm, table, tags, wetTags, upAt, figure, body, tank, tag, gain, hose, glove, boat, rope, thing],
+    [over, showing, times, stage, seats, home, slot, riding, aboard, result, holds, boats, obstacles, calm, paused, table, tags, wetTags, upAt, figure, body, tank, tag, gain, hose, glove, boat, rope, thing],
   );
   useFrames(table, draw);
 
@@ -625,6 +630,7 @@ function Water({ view, table, early }: { view: View; table: TableView; early: bo
           )}
         </div>
       )}
+      {showing && !calm && <Wave ref={wave} />}
     </Scene>
   );
 }

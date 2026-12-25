@@ -7,6 +7,7 @@ import { cue } from "@/client/show-audio";
 import { SCREENS } from "@/games/client.generated";
 import { Avatar, cx, fmt } from "@/components/ui";
 import { Kbd } from "@/components/host/Frame";
+import { SoundHint, useSilenced } from "@/components/host/SoundHint";
 import type { GameMeta, TableView } from "@/hub/contract";
 import { Guard } from "@/hub/client/Guard";
 import { useClock } from "@/hub/kit/clock";
@@ -68,7 +69,7 @@ export function TvClock({ table }: { table: TableView }) {
   const R = 17;
   const around = 2 * Math.PI * R;
   return (
-    <span role="timer" aria-label={`${seconds} seconds left`} className="hub-clock relative inline-grid size-[3rem] place-items-center">
+    <span role="timer" aria-label={`${seconds} seconds left`} className="hub-clock relative inline-grid size-[3rem] shrink-0 place-items-center">
       <svg viewBox="0 0 40 40" className="absolute inset-0 -rotate-90" aria-hidden>
         <circle cx="20" cy="20" r={R} fill="#00000040" stroke="#ffffff24" strokeWidth="4" />
         <circle
@@ -184,6 +185,7 @@ export function TableTv({
   send,
   onMenu,
   link,
+  fresh,
 }: {
   room: RoomView;
   meta: GameMeta;
@@ -195,11 +197,14 @@ export function TableTv({
   onMenu: () => void;
   /** The connection light. */
   link: React.ReactNode;
+  /** The game has begun on this very screen. A TV that was reloaded walks in on it. */
+  fresh: boolean;
 }) {
   const Screens = SCREENS[meta.id];
   const own = meta.seating === "own";
   const running = !table.over && (table.clock !== null || table.fuse || table.paused || table.seats.some((s) => s.bot || !s.connected));
   const wire = room.table;
+  const silenced = useSilenced();
   if (!Screens || !wire) return null;
 
   return (
@@ -209,13 +214,14 @@ export function TableTv({
         {!table.over && (!table.clock?.steady || table.paused) && <TvClock table={table} />}
         {!table.over && table.fuse && meta.ticking !== false && <span className="pill text-[1.2rem]">Something&apos;s ticking</span>}
         <span className="ml-auto" />
-        <JoinLine code={room.code} host={host} />
+        <SoundHint />
+        <JoinLine code={room.code} host={host} short={silenced} />
         {link}
         {drives && (
           <div className="flex shrink-0 gap-2" role="group" aria-label="Host controls">
             {!table.over && (
               <>
-                {table.clock && !table.clock.steady && !table.paused && (
+                {table.clock && !table.clock.steady && !table.clock.breath && !table.paused && (
                   <button type="button" data-testid="host-extend" className="btn tv-ctl" disabled={busy.has("extend")} onClick={() => send({ do: "extend", step: table.step })}>
                     +15s <Kbd>T</Kbd>
                   </button>
@@ -256,7 +262,7 @@ export function TableTv({
       {table.over ? <OverBar table={table} room={room} drives={drives} busy={busy} send={send} /> : own ? null : <PlayerRow table={table} meta={meta} />}
 
       {/* Keyed by the caller, so it plays once when the table opens. */}
-      {!table.calm && !table.over && <Splash meta={meta} />}
+      {fresh && !table.calm && !table.over && <Splash meta={meta} />}
     </div>
   );
 }

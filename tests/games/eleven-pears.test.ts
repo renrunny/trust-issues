@@ -21,6 +21,7 @@ import {
   opensCourse,
   ORDERS,
   PERFECT,
+  pickSeconds,
   planOf,
   PLANS,
   plateOf,
@@ -44,6 +45,7 @@ import { Phone } from "@/games/eleven-pears/Phone";
 import rules, { type State, type View } from "@/games/eleven-pears/rules";
 import { againLine, beatLine, broughtLine, courseCard, earVerb, EXCUSES, fanJob, INTRO, kitchenNote, LINES, readLine, slateLine, verb } from "@/games/eleven-pears/words";
 import type { SeatView, TableView } from "@/hub/contract";
+import { extendTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
 
 const four = ["p1", "p2", "p3", "p4"];
@@ -367,6 +369,18 @@ describe("Eleven Pears at the table", () => {
     expect(t.now - before).toBeLessThanOrEqual(600);
   });
 
+  it("takes no extra time for anybody once everybody is in", () => {
+    for (const late of [0, 600]) {
+      const t = table();
+      to(t, "pick");
+      for (const id of ["p1", "p2", "p3"]) bring(t, id);
+      if (late) t.now = t.table.clock!.at - late;
+      expect(extendTable(t.table, 15)).not.toBe(t.table);
+      bring(t, "p4");
+      expect(extendTable(t.table, 15)).toBe(t.table);
+    }
+  });
+
   it("still takes a tap that was on its way when the lids went on", () => {
     const t = table();
     to(t, "pick");
@@ -523,8 +537,86 @@ describe("Eleven Pears at the table", () => {
     t.skip();
     expect(state(t)).toMatchObject({ phase: "pick", n: 2 });
     to(t, "call", ORDERS);
+    t.now += 3000;
     t.skip();
     expect(t.over).toBe(true);
+  });
+
+  it("lets go of a Skip that was meant for the picture before, but only once", () => {
+    // The show is over and turns its own page, a quarter of a second before the finger comes down.
+    const t = table();
+    to(t, "pick", ORDERS - 1);
+    four.forEach((id) => bring(t, id));
+    to(t, "show", ORDERS - 1);
+    t.pass();
+    t.now += 250;
+    t.skip();
+    expect(state(t)).toMatchObject({ phase: "call", n: ORDERS });
+    // Everybody still gets the whole time to read it.
+    expect((t.table.clock!.at - t.now) / 1000).toBeCloseTo(callTimes(ORDERS, 1, 2).end);
+    t.skip();
+    expect(t.over).toBe(true);
+
+    // Skipping a pick only puts the lids on. Whoever presses again because of that still gets to see what is under them.
+    const u = table();
+    to(u, "pick");
+    four.forEach((id) => bring(u, id));
+    u.skip();
+    expect(state(u).phase).toBe("lock");
+    u.pass();
+    u.now += 200;
+    u.skip();
+    expect(state(u)).toMatchObject({ phase: "show", n: 1 });
+    expect((u.table.clock!.at - u.now) / 1000).toBeCloseTo(showTimes(state(u).result!.beats).end);
+    u.now += 200;
+    u.skip();
+    expect(state(u)).toMatchObject({ phase: "call", n: 2, scores: { p1: 6 } });
+
+    // A second helping is a picture of its own.
+    const v = table();
+    to(v, "pick");
+    again(v, "p1");
+    to(v, "lock");
+    v.pass();
+    v.skip();
+    expect(state(v)).toMatchObject({ phase: "call", helping: 2 });
+    v.skip();
+    expect(state(v)).toMatchObject({ phase: "pick", helping: 2 });
+
+    // Everybody has said it and the plates have just come up: with the lids on, nobody could bring anything.
+    const w = table();
+    to(w, "pick", ORDERS);
+    bring(w, "p1");
+    w.now += 300;
+    w.skip();
+    expect(state(w)).toMatchObject({ phase: "pick", served: { p1: expect.anything() } });
+    expect((w.table.clock!.at - w.now) / 1000).toBeCloseTo(pickSeconds(ORDERS, 1));
+    w.skip();
+    expect(state(w).phase).toBe("lock");
+    // With everybody in there is nothing to lose.
+    const x = table();
+    to(x, "pick");
+    four.forEach((id) => bring(x, id));
+    x.now += 300;
+    x.skip();
+    expect(state(x).phase).toBe("lock");
+  });
+
+  it("starts the drums again after a pause, for whoever is to speak next", () => {
+    const t = table(4);
+    to(t, "call", ORDERS);
+    const { drums, turns } = callTimes(ORDERS, 1, state(t).turns.length);
+    expect(turns).toHaveLength(2);
+    const paused = (at: number) => {
+      t.now += Math.round((at - t.info().clock!.elapsed) * 1000);
+      t.pause();
+      return t.info().clock!.elapsed;
+    };
+    expect(paused(1)).toBeCloseTo(1);
+    expect(paused(drums[2] + 0.2)).toBeCloseTo(drums[0] - 1);
+    expect(paused(turns[0].say + 0.3)).toBeCloseTo(turns[0].say + 0.3);
+    expect(paused(drums[3] + 0.4)).toBeCloseTo(drums[3] - 1);
+    expect(paused(turns[1].say + 0.1)).toBeCloseTo(turns[1].say + 0.1);
   });
 
   it("keeps what was brought to itself until the lid is up", () => {
@@ -627,6 +719,42 @@ describe("Eleven Pears at the table", () => {
     }
   });
 
+  it("lets a phone that lies on the couch sit out every other order, although its screen is on", () => {
+    const t = table();
+    to(t, "pick");
+    four.forEach((id) => bring(t, id));
+    const inRing: boolean[] = [];
+    for (let n = 2; n <= ORDERS; n++) {
+      to(t, "pick", n);
+      inRing.push(state(t).ring.includes("p4"));
+      expect(view(t, null).out).toEqual(inRing.at(-1) ? [] : ["p4"]);
+      // Back on the couch for the last one.
+      for (const id of state(t).ring) if (id !== "p4" || n === 7) bring(t, id);
+    }
+    expect(inRing).toEqual([true, true, false, true, false, true, true]);
+    // Once is nothing: that was a thumb that came too late.
+    const u = table();
+    for (const n of [1, 2, 3]) {
+      to(u, "pick", n);
+      expect(state(u).ring).toHaveLength(4);
+      for (const id of four) if (id !== "p4" || n === 2) bring(u, id);
+    }
+    to(u, "pick", 4);
+    expect(state(u).ring).toHaveLength(4);
+  });
+
+  it("promises nobody a next order when there is none", () => {
+    const t = table();
+    to(t, "pick", ORDERS - 1);
+    t.arrive("p9");
+    expect(firstFrame(t, "p9")).toContain("from the next order on");
+    const u = table();
+    to(u, "pick", ORDERS);
+    u.arrive("p9");
+    expect(firstFrame(u, "p9")).toContain("Last order");
+    expect(firstFrame(u, "p9")).not.toContain("next order");
+  });
+
   it("ends at nothing all, in good time, when nobody answers", () => {
     const t = table();
     for (const p of t.people) t.asleep.add(p.id);
@@ -689,6 +817,8 @@ describe("the clock", () => {
       }
     }
     expect(courseTimes(1).lines).toHaveLength(INTRO.length);
+    // The hub's own picture covers the table for two seconds when a game begins.
+    expect(courseTimes(1).lines[0]).toBeGreaterThan(2);
   });
 
   it("takes about six minutes, at four people and at ten", () => {

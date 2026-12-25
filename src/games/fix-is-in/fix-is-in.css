@@ -146,16 +146,20 @@
 .fix-ask h1 { font-size: 1.7rem; line-height: 1.08; }
 /* Keeps its height, whichever of the two sentences it is. */
 .fix-ask header p { min-height: 1.4em; font-size: 1.05rem; }
-.fix-trips { display: grid; flex: 1; grid-auto-rows: 1fr; gap: 0.5rem; max-height: 27rem; }
+.fix-trips { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(min-content, 1fr); gap: 0.5rem; max-height: 27rem; }
 .fix-trips[data-many] { gap: 0.4rem; }
 .fix-trip { min-height: 3.75rem; padding: 0.35rem 0.8rem; gap: 0.7rem; }
 .fix-trips[data-many] > .fix-trip { min-height: 3.4rem; }
-.fix-trip b { display: block; font-weight: 800; line-height: 1.12; white-space: nowrap; }
-.fix-trip small { display: block; font-weight: 600; line-height: 1.2; white-space: nowrap; opacity: 0.82; }
+.fix-trip b { display: block; font-weight: 800; line-height: 1.12; text-wrap: balance; }
+.fix-trip small { display: block; font-weight: 600; line-height: 1.2; text-wrap: balance; opacity: 0.82; }
 .fix-trip-faces { display: flex; width: 4rem; flex: none; align-items: center; justify-content: center; font-size: 1.45rem; }
 .fix-trip-faces > * + * { margin-left: -1.35rem; }
 .fix-trip-faces:has(> :nth-child(3)) { font-size: 1.12rem; }
 
+/* Two thumbs that ring in turn must not zoom the page, whatever turns up under them. */
+.fix-race { touch-action: pan-y; }
+/* A face that can't be tapped yet lets the thumb through: some browsers keep quiet about taps on it, and thumbs.ts has to know about them. */
+.fix-race .party-choice:disabled { pointer-events: none; }
 /* As large as the question above it leaves room for. */
 .fix-bell { min-height: 6.4rem; }
 .fix-bell > svg { height: min(14rem, 100svh - 16rem); overflow: visible; }

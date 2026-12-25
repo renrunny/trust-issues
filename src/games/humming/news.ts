@@ -22,6 +22,8 @@ export interface Phone {
   sound: boolean;
   /** The TV hums for this phone because the phone itself asked for it. */
   helped: boolean;
+  /** Nobody is looking at this page: another tab or another app is in front of it. */
+  hidden: boolean;
 }
 
 /**
@@ -29,7 +31,7 @@ export interface Phone {
  * server never heard of this thumb in time. Nobody is counting it, so nobody
  * should hear it either.
  */
-export function news(view: Pick<View, "phase" | "mine" | "deaf">, { me, thumb, t, liftedAt, sound, helped }: Phone): Move | "drop" | null {
+export function news(view: Pick<View, "phase" | "mine" | "deaf">, { me, thumb, t, liftedAt, sound, helped, hidden }: Phone): Move | "drop" | null {
   const { phase, mine, deaf } = view;
   if (!mine || (phase !== "ready" && phase !== "climb")) return null;
   const climbing = phase === "climb";
@@ -40,6 +42,8 @@ export function news(view: Pick<View, "phase" | "mine" | "deaf">, { me, thumb, t
     // No tap has woken this speaker, and a thumb that stays down never will.
     if (climbing && !sound && !deaf.includes(me)) return { type: "heard", ok: false };
   } else if (mine.holding) {
+    // Somebody who scans the code again plays in a new tab, and the old one stays open behind it. The thumb is on the new one, and this page knows nothing about it.
+    if (hidden && liftedAt === null) return null;
     // Also a phone that has just been reloaded: there is no thumb on it any more.
     return { type: "letgo", at: climbing ? clamp(liftedAt ?? t, 0, 120) : 0 };
   }

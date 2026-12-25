@@ -323,7 +323,8 @@ interface CourseTimes {
 }
 
 export function courseTimes(n: number): CourseTimes {
-  return n === 1 ? { lines: [0.4, 3.7, 7], card: 10, end: 14 } : { lines: [], card: 0.2, end: 4.4 };
+  // When a game begins, the hub covers the table with a picture of the box for two seconds.
+  return n === 1 ? { lines: [2.2, 5.5, 8.8], card: 11.8, end: 15.8 } : { lines: [], card: 0.2, end: 4.4 };
 }
 
 /** One helping: read, drum, drum, drum, everybody speaks, and that's that. In turns, one more drum calls in the next ones. */
@@ -358,6 +359,9 @@ export function callTimes(n: number, helping: Helping, turns = 1): CallTimes {
     end: hush + 0.7,
   };
 }
+
+/** A Skip this soon after a picture has come up was meant for the one before. Nobody has read an order or found a plate by then, and no lid is up. */
+export const EARLY = { call: 1.5, pick: 1, show: 0.9 } as const;
 
 /** Everybody has answered: long enough to correct a slip of the thumb. */
 export const SETTLE_SECONDS = 1.5;

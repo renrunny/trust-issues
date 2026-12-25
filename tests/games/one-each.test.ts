@@ -3,12 +3,15 @@ import { pickOne, seededRng, type Rng } from "@/game/rng";
 import { OPEN, PEOPLE } from "@/games/one-each/content/family";
 import { LISTS } from "@/games/one-each/content/lists";
 import { deal, isChristmas, SETS, slots } from "@/games/one-each/deal";
-import { ALONE, FULL, GIVEN, LAST_TIMES, MINE, NOISE, settle, shoutTimes, showTimes, type Beat, type Dealt } from "@/games/one-each/engine";
+import { ALONE, FULL, GIVEN, LAST_TIMES, MINE, NOISE, settle, shoutTimes, showTimes, VERDICT_AT, type Beat, type Dealt } from "@/games/one-each/engine";
+import { places } from "@/games/one-each/Finale";
 import meta from "@/games/one-each/meta";
 import rules, { type State, type View } from "@/games/one-each/rules";
 import { direct, floorPlan } from "@/games/one-each/stage";
 import { beatLine, caseLine, fillLine, recapLine, ruleLine, type Past, type Telling } from "@/games/one-each/words";
+import type { TableView } from "@/hub/contract";
 import { ems } from "@/hub/kit/text";
+import { extendTable, pauseTable, resumeTable, returnTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
 
 const SUMMER = Date.UTC(2026, 6, 4);
@@ -121,6 +124,13 @@ describe("a set", () => {
     expect(score(Object.fromEntries(four.map((id) => [id, MINE])), OPEN_SET).full).toBe(true);
   });
 
+  it("still counts a double when the other one has left without a word", () => {
+    // p1 heard p2 say the same, and p2 is out of the door.
+    const r = score({ p1: "p2", p3: MINE, p4: MINE }, OPEN_SET, ["p1", "p3", "p4"]);
+    expect(r).toMatchObject({ points: { p1: 0, p2: 0, p3: ALONE, p4: ALONE }, chairs: 4, full: false });
+    expect(r.beats.find((b) => b.kind === "crash")!.who.sort()).toEqual(["p1", "p2"]);
+  });
+
   it("never pays extra in a set about the people here", () => {
     const people: Dealt = { kind: "people", names: four, rank: [] };
     const r = score({ p1: "1", p2: "2", p3: "3", p4: "0" }, people);
@@ -154,6 +164,8 @@ describe("what the TV says", () => {
     expect(told(RUSHMORE, { p1: at("Lincoln"), p2: at("Washington"), p3: at("Roosevelt") })).toContain("Ana gets Lincoln.");
     expect(told(OPEN_SET, { p1: MINE })[0]).toBe("Ana heard nobody else say it.");
     expect(told(RUSHMORE, {})).toEqual(["Nobody tapped a thing. We may never know."]);
+    // Somebody else's thumb is named in every kind of set.
+    expect(told(OPEN_SET, { p1: MINE }, { helper: "Bo" })[0]).toBe("Ana was the only one, says Bo.");
     // And while it waits: "the other four" only if there are others.
     expect(fillLine(["p1", "p2", "p3", "p4"], 4, seats)).toBe("Nobody has tapped yet. What did you shout?");
     expect(fillLine(["p1", "p2", "p3", "p4", "p5"], 6, seats)).toBe("Who heard the other five?");
@@ -215,6 +227,13 @@ const table = (people = 4, seed = 1, now = SUMMER) => {
   t.now = now;
   return t;
 };
+/** Somebody who has left types the code again. */
+function comeBack(t: TestTable, id: string): void {
+  t.people.find((p) => p.id === id)!.gone = false;
+  t.table = returnTable(t.table, t.rules, id, t.ctx()).table;
+}
+/** Who sits on the good chairs in the last picture. */
+const enthroned = (t: TestTable) => places(view(t, null), t.view(null) as unknown as TableView).all.filter((p) => p.chair !== undefined).map((p) => p.id);
 const say = (t: TestTable, me: string, what: string, seat?: string) => t.move(me, { type: "said", say: what, ...(seat ? { seat } : {}) }, { quiet: true });
 /** Something different for everybody, whatever kind of set it is. */
 function sayAllDifferent(t: TestTable): void {
@@ -281,8 +300,9 @@ describe("the evening", () => {
     const clock = t.table.clock;
     t.now += 1000;
     expect(say(t, "p4", "1").ok).toBe(true);
-    // Fidgeting doesn't buy more time.
+    // Fidgeting doesn't buy more time, and neither does "+15s": nobody is waited for any more.
     expect(t.table.clock).toEqual(clock);
+    expect(extendTable(t.table, 15).clock).toEqual(clock);
     expect(t.step).toBe(step);
     t.pass();
     expect(state(t).phase).toBe("show");
@@ -335,6 +355,22 @@ describe("the evening", () => {
     expect(view(t, "p5").ask!.seat).toBe("p6");
     say(t, "p1", "1", "p4");
     expect(asked()).toEqual(["p6", "p6", "p6"]);
+  });
+
+  it("lets the others answer for somebody although Skip was pressed twice", () => {
+    const t = table();
+    toQuestion(t, 1);
+    for (const id of ["p1", "p2", "p3"]) say(t, id, "0");
+    t.skip();
+    expect(state(t).phase).toBe("fill");
+    t.now += 350;
+    t.skip();
+    expect(state(t).phase).toBe("fill");
+    expect(t.info().clock!.elapsed).toBe(0);
+    // But it can't be waited out for ever.
+    t.now += 350;
+    t.skip();
+    expect(state(t).phase).toBe("lock");
   });
 
   it("doesn't wait for a phone that is known to be asleep", () => {
@@ -397,6 +433,74 @@ describe("the evening", () => {
     say(t, "p3", "2");
     until(t, "show");
     expect(state(t).result!.chairs).toBe(3);
+  });
+
+  it("doesn't wait for somebody who comes back after the shout", () => {
+    const t = table();
+    toQuestion(t, 2);
+    t.leave("p4");
+    say(t, "p1", "0");
+    say(t, "p2", "1");
+    comeBack(t, "p4");
+    expect(rules.waiting(state(t))).toEqual(["p3"]);
+    say(t, "p3", "2");
+    expect(state(t).settling).toBe(true);
+    until(t, "show");
+    expect(state(t).result).toMatchObject({ chairs: 3, full: true });
+    // And then they are in again. Whoever is back before the shout is in at once.
+    t.pass();
+    expect(state(t).here).toEqual(four);
+    t.leave("p2");
+    comeBack(t, "p2");
+    expect(state(t).here).toEqual(four);
+  });
+
+  it("doesn't say of a sleeper that they heard somebody, or won't own up", () => {
+    const line = (bo: string, dee: string) => {
+      const t = table();
+      toQuestion(t, 7);
+      say(t, "p1", MINE);
+      say(t, "p2", bo);
+      say(t, "p3", MINE);
+      until(t, "fill");
+      say(t, "p1", dee, "p4");
+      until(t, "show");
+      return view(t, null).show!.beats.find((b) => b.kind === "crash")!.line;
+    };
+    expect(line("p4", MINE)).toBe("Bo and Dee said the same thing.");
+    expect(line(MINE, "p2")).toBe("Bo and Dee said the same thing.");
+  });
+
+  it("leaves something to choose when only two people are left", () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const t = table(3, seed);
+      toQuestion(t, 2);
+      t.leave("p3");
+      const sets: string[] = [];
+      while (!t.over) {
+        t.pass();
+        const { phase, set } = state(t);
+        if (phase !== "shout" || sets.at(-1) === set!.id) continue;
+        sets.push(set!.id);
+        expect(set!.kind).not.toBe("people");
+      }
+      // The last one is a set from before. The others are all new.
+      expect(new Set(sets.slice(0, -1)).size).toBe(SETS - 3);
+    }
+  });
+
+  it("puts the winner on the throne, also one who has gone to bed", () => {
+    const t = table();
+    toQuestion(t, 1);
+    ["0", "1", "1", "1"].forEach((what, i) => say(t, four[i], what));
+    toQuestion(t, 2);
+    ["0", "1", "2", "2"].forEach((what, i) => say(t, four[i], what));
+    until(t, "show");
+    t.pass();
+    t.leave("p1");
+    while (!t.over) t.pass();
+    expect(t.table.results!.headline).toMatch(/^Ana wins/);
+    expect(enthroned(t)).toEqual(["p1"]);
   });
 
   it("ends at nothing all when nobody answers", () => {
@@ -581,7 +685,8 @@ describe("that is not what I heard", () => {
     until(t, "verdict");
     expect(state(t).trial!.kept).toBe(false);
     expect(view(t, null).line).toBe("The room heard otherwise. Nothing for Ana.");
-    expect(view(t, "p1").won).toMatchObject({ points: 0, fate: "overruled" });
+    // Their phone waits with this until the TV has pulled the chair away.
+    expect(view(t, "p1").won).toMatchObject({ points: 0, fate: "overruled", at: VERDICT_AT });
     // Not in the frame before the TV has said it.
     expect(state(t).scores).toEqual({ p1: 0, p2: 0, p3: 0, p4: 0 });
     t.pass();
@@ -707,6 +812,77 @@ describe("that is not what I heard", () => {
   });
 });
 
+describe("a restless evening", () => {
+  /** The points as "how to play" tells them, worked out in another way than in engine.ts. */
+  function byTheBook(s: State): Record<string, number> {
+    const { set, says } = s;
+    const real = Object.entries(says).filter(([, what]) => what !== NOISE);
+    const heard = set!.kind === "open" ? real.filter(([, what]) => what !== MINE) : [];
+    const everybody = [...new Set([...s.here, ...Object.keys(says), ...heard.map(([, other]) => other)])];
+    const alone = real.filter(([id, what]) => (set!.kind === "open" ? what === MINE && !heard.some(([, other]) => other === id) : real.filter(([, w]) => w === what).length === 1)).map(([id]) => id);
+    const full = everybody.length > 1 && alone.length === everybody.length;
+    const pays = (id: string) => (set!.kind === "list" && set!.rank[Number(says[id])] === 0 ? GIVEN : ALONE) + (full ? FULL : 0);
+    return Object.fromEntries(everybody.map((id) => [id, alone.includes(id) ? pays(id) * (s.n === SETS ? LAST_TIMES : 1) : 0]));
+  }
+
+  it("goes on and pays by the book whoever comes, goes, sleeps, pauses and skips", () => {
+    let back = 0;
+    let shows = 0;
+    let winnersGone = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const rng = seededRng(seed * 7919);
+      const t = table(2 + (seed % 9), seed);
+      const anybody = () => pickOne(t.people, rng);
+      const paid = Object.fromEntries(t.people.map((p) => [p.id, 0]));
+      let last = state(t);
+      for (let i = 0; i < 3000 && !t.over; i++) {
+        const p = anybody();
+        if (rng() < 0.06) {
+          const what = Math.floor(rng() * 6);
+          if (what === 0 && t.people.filter((x) => !x.gone).length > 1 && !p.gone) t.leave(p.id);
+          else if (what === 1 && p.gone) {
+            comeBack(t, p.id);
+            back++;
+          } else if (what === 2) {
+            if (!t.asleep.delete(p.id)) t.asleep.add(p.id);
+          } else if (what === 3) {
+            t.table = pauseTable(t.table, t.now);
+            t.now += 90_000;
+            t.table = resumeTable(t.table, t.now);
+          } else if (what === 4) t.table = extendTable(t.table, 15);
+          else if (what === 5) t.skip();
+        } else {
+          const v = p.gone ? null : view(t, p.id);
+          if (v?.ask && !t.asleep.has(p.id) && rng() < 0.8) say(t, p.id, pickOne(v.ask.choices, rng).say, v.ask.seat);
+          else if (v?.trial?.ask) t.move(p.id, { type: "vote", heard: rng() < 0.5 }, { quiet: true });
+          else if (v?.doubt?.length && rng() < 0.2) t.move(p.id, { type: "doubt", who: pickOne(v.doubt, rng) }, { quiet: true });
+          else t.pass();
+        }
+        const s = state(t);
+        const tag = `seed ${seed}, set ${s.n}, ${s.phase}`;
+        if (s.phase === "show" && last.phase !== "show") {
+          shows++;
+          expect(s.result!.points, tag).toEqual(byTheBook(s));
+        }
+        // Points are paid when a set is over, and exactly those of its show.
+        if (s.n !== last.n || t.over) for (const [id, points] of Object.entries(last.result?.points ?? {})) paid[id] += points;
+        last = s;
+        if (t.over) break;
+        expect(s.scores, tag).toEqual(paid);
+        expect(t.table.clock, tag).not.toBeNull();
+        // Nobody is waited for who can't answer.
+        for (const id of rules.waiting(s)) expect(view(t, id).ask?.choices ?? view(t, id).trial?.ask?.choices, tag).toBeDefined();
+      }
+      expect(t.over, `seed ${seed}`).toBe(true);
+      const { places: standings, together } = t.table.results!;
+      const first = together === "lost" ? [] : standings.filter((x) => x.place === 1).map((x) => x.id);
+      expect(enthroned(t).sort(), `seed ${seed}: ${t.table.results!.headline}`).toEqual(first.sort());
+      if (first.some((id) => t.people.find((p) => p.id === id)!.gone)) winnersGone++;
+    }
+    expect(Math.min(back, shows, winnersGone)).toBeGreaterThan(0);
+  });
+});
+
 describe("the box of cards", () => {
   const size = (n: number) => LISTS.filter((c) => c.names.length === n);
 
@@ -814,6 +990,22 @@ describe("dealing", () => {
     expect(draw({ seen: all })).toHaveLength(SETS - 1);
   });
 
+  it("starts again with the oldest sets, also for a crowd with few that are large enough", () => {
+    for (const [people, kids] of [[10, false], [9, true], [8, true]] as const) {
+      const seen: Record<string, number> = {};
+      const rng = seededRng(people);
+      let before: string[] = [];
+      for (let g = 1; g <= 9; g++) {
+        // Six minutes a game: tonight's sets differ in age by almost nothing.
+        const now = SUMMER + g * 360_000;
+        const lists = draw({ people, kids, gameNo: g, seen, rng, now }).filter(card);
+        expect(lists.filter((id) => before.includes(id)), `${people} people, game ${g}`).toEqual([]);
+        lists.forEach((id, i) => (seen[id] = now + i * 25_000));
+        before = lists;
+      }
+    }
+  });
+
   it("knows what time of the year it is, and who is playing", () => {
     expect([isChristmas(WINTER), isChristmas(Date.UTC(2027, 0, 5)), isChristmas(SUMMER)]).toEqual([true, true, false]);
     const xmas = new Set([...LISTS, ...PEOPLE, ...OPEN].filter((c) => c.xmas).map((c) => c.id));
@@ -880,6 +1072,27 @@ function evening(styles: string[], rng: Rng) {
   }
   return { ids, scores, before, full };
 }
+
+describe("a pause in the count", () => {
+  it("starts the drums again, but never makes anybody shout twice", () => {
+    const t = new TestTable(meta, rules, { people: 4, seed: 3 });
+    const phase = () => (t.table.state as State).phase;
+    const paused = (at: number) => {
+      t.now += Math.round((at - t.info().clock!.elapsed) * 1000);
+      t.pause();
+      return t.info().clock!.elapsed;
+    };
+    for (const moment of ["warmup", "first"] as const) {
+      const { drums, shout } = shoutTimes(moment);
+      expect(phase()).toBe(moment === "warmup" ? "warmup" : "shout");
+      expect(paused(2)).toBeCloseTo(2);
+      expect(paused(drums[2] + 0.1)).toBeCloseTo(drums[0] - 2);
+      expect(paused(shout + 0.2)).toBeCloseTo(shout + 0.2);
+      t.pass();
+    }
+    expect(phase()).toBe("report");
+  });
+});
 
 describe("balance", () => {
   const rng = seededRng(11);
