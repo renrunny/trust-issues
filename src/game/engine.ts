@@ -1139,7 +1139,7 @@ function advanceStep(s: GameState, ctx: Ctx): void {
       // Anyone who didn't choose is betting on their own brain.
       if (r.twist !== "noself") for (const p of live(s, r)) if (!r.trusts[p]) r.trusts[p] = p;
       r.step = "answer";
-      setTimer(s, "answer", ctx.now);
+      setTimer(s, s.settings.ages === "kids" ? "answerKids" : "answer", ctx.now);
       s.seq++;
     } else if (r.step === "answer") {
       resolveTrust(s, r);

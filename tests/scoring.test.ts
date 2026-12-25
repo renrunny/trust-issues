@@ -287,6 +287,10 @@ describe("Dilemma: The Pot", () => {
     expect(res.deltas.a.total).toBe(-200);
     expect(res.deltas.c.total).toBe(400);
   });
+  it("doesn't tell stories about people who never answered", () => {
+    expect(run({ a: "share" })).toMatchObject({ headline: "Nobody snatched." });
+    expect(run({ a: "snatch" }).lines).toEqual(["Nobody was there to stop it."]);
+  });
   it("gives nothing for abstaining, which is worse than every sharing outcome", () => {
     const res = run({ a: "share", b: "share", c: "share", d: "share" });
     expect(res.deltas.e.total).toBe(0);

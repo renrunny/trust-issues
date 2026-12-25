@@ -83,7 +83,7 @@
     ],
     "intro.fib": [
       "Time to lie to people you like.",
-      "Back to Fib. Your lies are improving. [deadpan] Your faces are not.",
+      "Fib. I'm sure your lies are lovely. [deadpan] It's your faces I worry about.",
       "Another strange fact. Another chance to be believed."
     ],
     "intro.fib.final": ["The Final Fib. [whispers] Everything can still change."],
@@ -97,11 +97,11 @@
     "intro.trust.first": [
       "Trust Fall. You'll see the category, and nothing else. Bet on the player whose brain you'd borrow. Then you all answer. If they're right, you get paid."
     ],
-    "intro.trust": ["Trust Fall. Whose brain would you borrow?", "Pick a brain. [deadpan] Slim pickings, I know."],
+    "intro.trust": ["Trust Fall. Whose brain would you borrow?", "Pick a brain. There are some very good ones in here."],
     "intro.dilemma.pot.first": [
       "The Pot. Share, and everybody eats. Snatch, and you eat better. But if too many of you snatch, it all collapses. [mischievously] No pressure."
     ],
-    "intro.dilemma.pot": ["The Pot is back. So are you people. [sighs] Share, or snatch.", "The Pot. [deadpan] I believe in you. I really don't."],
+    "intro.dilemma.pot": ["The Pot. [sighs] Share, or snatch. I already know.", "The Pot. [deadpan] I believe in you. I really don't."],
     "intro.dilemma.unique.first": [
       "Lone Wolf. Pick a number. High numbers pay more, but only if nobody else picked yours. So. What are they thinking?"
     ],
@@ -113,7 +113,7 @@
     "intro.memo.first": [
       "Wrong Memo. You all answer the same question. Except one of you, who got a different one, and doesn't know it. Find the odd one out. Accuse loudly."
     ],
-    "intro.memo": ["One of you is about to get the wrong memo. [whispers] Again.", "Check your phones. One of you is not like the others."],
+    "intro.memo": ["One of you is about to get the wrong memo. [whispers] Act natural.", "Check your phones. One of you is not like the others."],
     "intro.face.first": [
       "Straight Face. Write something funny. Vote for the best. Then we work out who wrote it. So if it's yours... [whispers] don't smile."
     ],
@@ -121,28 +121,28 @@
     "intro.doors.first": [
       "One More Door. Every door hides more loot, and more risk. Run with what you have, or stay for more. And the bigger the crowd, the bigger the noise."
     ],
-    "intro.doors": ["Back to the vault. You'd think you'd have learned.", "One More Door. Nobody ever stops at one."],
+    "intro.doors": ["Into the vault. [deadpan] Everybody says they'll leave early.", "One More Door. Nobody ever stops at one."],
     "intro.sort.first": [
-      "Sort Yourself Out. Two piles, sixteen things, half a minute. Right ones pay. Wrong ones cost. Don't think. [deadpan] That should come naturally."
+      "Sort Yourself Out. Two piles, sixteen things, and not much time. Right ones pay. Wrong ones cost. [excited] Thumbs ready?"
     ],
-    "intro.sort": ["Two piles. Half a minute. Fingers ready.", "Sort Yourself Out. If only it were that easy."],
+    "intro.sort": ["Two piles, and not much time. Thumbs ready.", "Sort Yourself Out. If only it were that easy."],
     "intro.hot.first": [
       "Hot Goods. There's one parcel, and it pays you to hold it. More with every second. [mischievously] It also explodes. So throw it at somebody you love."
     ],
-    "intro.hot": ["Hot Goods. Hold it. Love it. Get rid of it.", "The parcel's back. [deadpan] It missed you."],
+    "intro.hot": ["Hot Goods. Hold it. Love it. Get rid of it.", "There's a parcel for you. [deadpan] It's ticking."],
     "intro.hide.first": [
       "Hide and Sneak. Pick somewhere to hide. Then tell the room where you are. [deadpan] I didn't say tell the truth. After that, we come looking."
     ],
     "intro.hide": ["Hide and Sneak. Somebody check the fridge.", "Time to hide. And time to lie about it."],
     "intro.gift.first": [
-      "White Lie Elephant. Everybody gets a box. Some hold treasure. Some hold junk. You can't keep yours, so say something about it. Then take somebody else's."
+      "White Lie Elephant. Everybody gets a box. Some hold treasure. Some hold junk. Only you know which, so say something about yours. Then take somebody else's."
     ],
     "intro.gift": ["Presents! [deadpan] Lower your expectations.", "White Lie Elephant. It's the thought that counts. [whispers] The thought was greed."],
 
     "intro.detector.first": [
       "And finally, me. The Lie Detector. One by one, you take the chair, and I say something about you. Swear that it's true, or swear that it's a lie. Everybody else decides if they believe your face."
     ],
-    "intro.detector": ["The Lie Detector. You know the chair. [mischievously] The chair knows you.", "Time for the chair. Bring your best face. We'll be reading it."],
+    "intro.detector": ["The Lie Detector. Take a seat. [mischievously] It doesn't bite.", "Time for the chair. Bring your best face. We'll be reading it."],
     "twist.golden": ["This one's a Golden Round. Everything in it counts double."],
     "twist.underdog": ["Be nice to whoever's last. They earn double this time. [whispers] I know. It's terribly kind of me."],
     "twist.noself": ["New rule. You can't bet on yourself. [deadpan] I know. It hurts."],
@@ -236,7 +236,7 @@
     "dilemmaOutcome.good": [
       "Well. That went better than I expected.",
       "Look at that. Nobody got hurt. [deadpan] How dull.",
-      "How civilised. [deadpan] I give it five minutes."
+      "How civilized. [deadpan] I give it five minutes."
     ],
     "memoVotes": [
       "Let's see where the fingers point.",
@@ -246,6 +246,7 @@
     "memoReveal.gone": ["The odd one out has fled. Say no more."],
     "memoReveal.clean": ["There was no wrong memo. [deadpan] You did this to each other."],
     "faceTop": ["The room has a favorite.", "This is the one that got you."],
+    "faceTop.tied": ["A tie at the top. [deadpan] Two senses of humor, then. Here's one of them.", "You couldn't choose. So here's one of the winners."],
     "faceUnmask.many": [
       "Two minds, one joke. [deadpan] Worrying.",
       "Great minds. [deadpan] Or the other kind."
@@ -255,6 +256,7 @@
       "Here's what the others were thinking. [deadpan] If that's the word.",
       "And the runners-up. Be kind."
     ],
+    "faceRest.tied": ["And just as funny, according to you. [deadpan] I'm staying out of it."],
     "faceSilence": ["Nothing. Not one joke. [deadpan] I'll wait."],
     "doors.alarm": ["[excited] There goes the alarm!", "That's the alarm. Drop the bags!"],
     "doors.clear": ["Nothing. All clear.", "Silence. [whispers] Profitable silence."],
@@ -269,7 +271,8 @@
     "doors.alone": ["And then there was nobody. [deadpan] Lights off, please."],
     "hot.boom": ["[deadpan] And there it goes.", "Oh dear. [laughs] Was that yours?", "That's going to leave a mark."],
     "hide.found": ["[excited] There you are!", "Found you. [deadpan] Shocking hiding."],
-    "hide.empty": ["Nobody. [mischievously] Somebody sold you that one.", "Empty. You were so sure."],
+    "hide.empty": ["Nobody. [mischievously] Somebody sold you that one."],
+    "hide.bare": ["Empty. You were so sure."],
     "hide.safe": [
       "And the ones you never found. Come on out.",
       "And some of you were never found at all. [mischievously] Ta-da.",
@@ -285,7 +288,7 @@
       "And now, the moment you all regret. Open them."
     ],
     "gift.best": [
-      "The finest piece of selling I've seen all night.",
+      "Now that is a fine piece of selling.",
       "And that, everyone, is how you sell a box.",
       "Somebody here has a future in used cars."
     ],
@@ -299,7 +302,17 @@
       "And here are the ones that caught some of you out.",
       "Don't feel bad. These were the hard ones. [deadpan] Feel a little bad."
     ],
-    "scores": ["Let's see what that did.", "The scores. Brace yourselves.", "And here's the damage."],
+    "scores": [
+      "Let's see what that did.",
+      "The scores. Brace yourselves.",
+      "And here's the damage.",
+      "The numbers. [deadpan] They don't lie. Unlike you.",
+      "Let's do the math. [sighs] Somebody has to.",
+      "Here's where everybody stands. [deadpan] Or sits.",
+      "Time to count. [whispers] I've already counted.",
+      "And what did that get you? Let's see.",
+      "The scoreboard, please. Thank you."
+    ],
 
     "award": [
       "An award. Try to look surprised.",
@@ -326,11 +339,11 @@
     ],
     "winner.many": [
       "[excited] It's a tie! You'll have to share. [deadpan] Good luck with that.",
-      "[excited] A draw! Two winners. [deadpan] Twice the gloating."
+      "[excited] A draw! More than one winner. [deadpan] Even more gloating."
     ],
     "done": [
       "That's the show. Trust no one. Get home safe.",
-      "That's all from me. Go and apologise to each other.",
+      "That's all from me. Go and apologize to each other.",
       "And we're done. I'd shake your hands, but I know where they've been. In each other's pockets."
     ],
     "detector.again": ["Back in the chair. And now it counts double.", "Your turn again. [whispers] They know your face by now.", "The chair's still warm. In you get."],
@@ -341,8 +354,8 @@
     "detector.fooled": ["[laughs] A lie, right to your faces. And you bought it.", "Beautifully done. [deadpan] I'd never lend them money."],
     "detector.honest": ["They told you the truth. [sighs] You simply couldn't take it.", "Honest! And nobody believed a word. That says a lot."],
     "detector.none": ["Nobody fell for that. [deadpan] Get a better face.", "You all saw straight through them. So did I."],
-    "detector.true": ["That one's true. [whispers] I had to check twice.", "True. My needle didn't move."],
-    "detector.lie": ["That's a lie. My needle nearly came off.", "Not a word of truth in it."],
+    "detector.true": ["That one's true. [whispers] I had to check twice.", "True. My needle didn't move.", "It's the truth. [deadpan] I'm as surprised as you are.", "True. Every word of it."],
+    "detector.lie": ["That's a lie. My needle nearly came off.", "A lie. [mischievously] I felt that one in my wires.", "Not true. [sighs] And it sounded so nice.", "Lie! [excited] Somebody bring me a new needle."],
     "sealed": ["And that goes straight into the envelope. [whispers] No peeking.", "The scores are in the envelope. [mischievously] I've seen them. You haven't."],
     "quote": ["Let's start with the line of the night.", "First, tonight's finest work. [deadpan] Such as it was."],
     "bonds": ["I've been keeping notes. [mischievously] On what you did to each other.", "And now, who did what to whom."],
@@ -360,11 +373,11 @@
   "kids": {
     "intro.fib": [
       "Time to make something up.",
-      "Back to Fib. Your fibs are getting better. [mischievously] I'm a little worried.",
+      "Fib time. [mischievously] You're all a little too good at this.",
       "Another strange fact. Another chance to be believed."
     ],
     "intro.face": ["Straight Face. Be funny. Then be very, very quiet about it.", "Time for jokes. [excited] Make me laugh."],
-    "intro.doors": ["Back to the vault. [whispers] Tiptoe, everybody.", "One More Door. Nobody ever stops at one."],
+    "intro.doors": ["Into the vault. [whispers] Tiptoe, everybody.", "One More Door. Nobody ever stops at one."],
     "intro.hide": ["Hide and Sneak. [mischievously] Best hiding faces on.", "Time to hide. And time to fib about it."],
     "hide.hide": ["Off you go. I'm not looking. [whispers] I'm looking.", "Hide! [whispers] And no giggling."],
     "tally": ["Here's what you really think.", "The room has spoken."],
@@ -374,9 +387,6 @@
       "And this one was very nearly mine.",
       "One more. Clear a space on the shelf."
     ],
-    "intro.sort.first": ["Sort Yourself Out. Two piles, sixteen things, and not much time. Right ones pay. Wrong ones cost. [excited] Thumbs ready?"],
-    "intro.sort": ["Two piles, and not much time. Thumbs ready.", "Sort Yourself Out. If only it were that easy."],
-    "intro.trust": ["Trust Fall. Whose brain would you borrow?", "Pick a brain. There are some very good ones in here."],
     "dilemmaOutcome.bad": ["Ouch. Somebody owes somebody a cookie.", "Oh dear. I'd hide the snacks tonight."],
     "faceRest": ["And here are all the others."],
     "doors.empty": ["You all ran. [deadpan] Very, very sensible."],

@@ -10,6 +10,7 @@
 import secretsFile from "../../content/secrets.json";
 import { DETECTOR } from "./constants";
 import { pickOne, shuffle, type Rng } from "./rng";
+import { onePeriod } from "./text";
 import type { Ages, Claim, DetectorRound, FibQ, GameState, Player, PlayerId, SecretQ, Statement } from "./types";
 
 /** Every question a phone can ask its owner. Not secret: only the answers are. */
@@ -127,7 +128,7 @@ export function drawStatements(s: GameState, participants: readonly PlayerId[], 
         if (st) {
           // The second time round counts double. With only one time round, the last few do.
           const double = laps > 1 ? lap === laps - 1 : i >= seats.length - DETECTOR.darkFor;
-          out.push({ ...st, double, pts: stake * (double ? 2 : 1) });
+          out.push({ ...st, text: onePeriod(st.text), ...(st.really ? { really: onePeriod(st.really) } : {}), double, pts: stake * (double ? 2 : 1) });
           break;
         }
       }

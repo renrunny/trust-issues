@@ -257,7 +257,7 @@ export function scoreTrust(input: {
     const backers = participants.filter((p) => p !== t && trusts[p] === t).length;
     if (backers > 0) {
       const counted = Math.min(backers, POINTS.trustCarryMax);
-      award(out, t, `Carried ${backers}`, POINTS.trustCarry * mult * counted);
+      award(out, t, `${COUNT[backers] ?? backers} bet on you`, POINTS.trustCarry * mult * counted);
     }
   }
   return out;
@@ -318,15 +318,16 @@ export function scoreDilemma(input: {
     if (snatchers.length === 0) {
       for (const p of sharers) award(out, p, "Shared the pot", P.everyoneShares * mult);
       winners.push(...sharers);
-      headline = sharers.length ? "Everybody shared." : "Nobody touched the pot.";
-      lines.push(sharers.length ? "Wholesome. Suspiciously wholesome." : "The money just sat there.");
+      const all = sharers.length === participants.length;
+      headline = all ? "Everybody shared." : sharers.length ? "Nobody snatched." : "Nobody touched the pot.";
+      lines.push(all ? "Wholesome. Suspiciously wholesome." : sharers.length ? "And not everybody was awake." : "The money just sat there.");
     } else if (snatchers.length <= param) {
       for (const p of snatchers) award(out, p, "Snatched the pot", P.snatch * mult);
       for (const p of sharers) award(out, p, "Left with crumbs", P.sucker * mult);
       winners.push(...snatchers);
       losers.push(...sharers);
       headline = `${listNames(snatchers, nameOf)} snatched the pot!`;
-      lines.push("The trusting souls get crumbs.");
+      lines.push(sharers.length ? "The trusting souls get crumbs." : "Nobody was there to stop it.");
     } else {
       for (const p of snatchers) award(out, p, "Greed collapse", P.collapse * mult);
       for (const p of sharers) award(out, p, "Stayed loyal", P.loyal * mult);

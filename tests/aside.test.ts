@@ -15,7 +15,7 @@ import { getLibrary } from "@/server/content";
 import { hostMove, makePick, playerMove } from "./bot";
 import { as, HOST, Sim } from "./sim";
 
-const NAMES = ["Ethan", "Maya", "Grandma Jo", "Rob", "Priya", "Sam", "Lu", "Dev", "Noor", "Tony"];
+const NAMES = ["Ethan", "Maya", "Grandma Jo", "Rob Jr.", "Priya", "Sam", "Lu", "Dev", "Noor", "Tony"];
 /** Set to a file to read all of it. */
 const DUMP = process.env.ASIDE_DUMP;
 
@@ -92,6 +92,28 @@ describe("what phones say on the side", () => {
       }
     });
   }
+  it("the Lie Detector: who believed whom goes by the oath, not by what was true", () => {
+    const sim = new Sim(4, { settings: { prophecy: false } });
+    const base = { t: "detectorResult", no: 1, of: 8, who: "p1", text: "P1 can whistle.", worth: 100, took: 0, over: false } as const;
+    const told = (truth: boolean, swore: boolean | null) => {
+      const beat = { ...base, truth, swore, right: ["p2", "p4"], wrong: ["p3"] };
+      const say = (id: PlayerId) => {
+        const view = viewOf(sim, id);
+        const { title, sub } = asidesFor(view, view.players.find((p) => p.id === id)!, beat).at(-1)!;
+        return `${title} ${sub}`;
+      };
+      return [say("p2"), say("p3")];
+    };
+    for (const truth of [true, false]) {
+      const [right, wrong] = told(truth, truth);
+      expect(right).toContain("You believed P1. Good call.");
+      expect(wrong).toContain("You doubted P1.");
+      const [caught, fooled] = told(truth, !truth);
+      expect(caught).toContain("P1 can't fool you.");
+      expect(fooled).toContain("You believed P1.");
+      expect(told(truth, null)[1]).toBe(`You called it wrong. It was ${truth ? "true" : "a lie"}.`);
+    }
+  });
   it("scores: nobody hears of a lead they never had", () => {
     for (const [players, seed] of [[3, 21], [4, 22], [6, 23], [10, 24]] as const) {
       let before = new Map<PlayerId, number>();

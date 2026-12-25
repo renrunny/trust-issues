@@ -345,7 +345,7 @@ export function SettingsOverlay({ onClose, show }: { onClose: () => void; show: 
           <Switch title="Explain new games" note="For first-timers" on={settings.howto !== false} onChange={(howto) => change({ howto })} />
           <Switch title="Relaxed clocks" note="50% more time" on={relaxed} onChange={(on) => change({ pace: on ? "relaxed" : "normal" })} />
           {season && (
-            <Switch title={`${SEASONS[season].name} extras`} note="Questions and a hat" on={settings.festive !== false} onChange={(festive) => change({ festive })} testId="festive" />
+            <Switch title={`${SEASONS[season].name} extras`} note={season === "christmas" || (season === "new-year" && settings.ages !== "kids") ? "Questions and a hat" : "Just a hat, really"} on={settings.festive !== false} onChange={(festive) => change({ festive })} testId="festive" />
           )}
         </div>
       </div>

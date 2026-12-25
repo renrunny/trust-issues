@@ -69,7 +69,7 @@ const AWARDS: AwardDef[] = [
   { id: "silver", emoji: "🐍", title: "Silver Tongue", stat: "fooled", blurb: (n) => `Fooled people ${times(n)}. Never buy a car from them.` },
   { id: "comic", emoji: "🎤", title: "Class Clown", stat: "laughs", blurb: (n) => `Got ${n} ${n === 1 ? "laugh" : "laughs"}. Insufferable for the rest of the evening.` },
   { id: "greedy", emoji: "🚨", title: "One Door Too Many", stat: "alarms", blurb: (n) => (n === 1 ? "Could have left. Did not leave." : `Set off the alarm ${times(n)}. Learned nothing.`) },
-  { id: "mark", emoji: "🎯", title: "Easy Mark", stat: "fellFor", blurb: (n) => `Fell for ${n} ${n === 1 ? "lie" : "lies"}. Bless their trusting heart.` },
+  { id: "mark", emoji: "🎯", title: "Heart of Gold", stat: "fellFor", blurb: (n) => `Believed ${n} ${n === 1 ? "lie" : "lies"}. Somebody has to be the nice one.` },
   { id: "favorite", emoji: "❤️", title: "Crowd Favorite", stat: "likes", blurb: (n) => `Collected ${n} ${n === 1 ? "heart" : "hearts"} for their beautiful nonsense.` },
   { id: "chameleon", emoji: "🦎", title: "Blended Right In", stat: "blended", blurb: (n) => `Had the wrong memo and fooled ${n} ${n === 1 ? "person" : "people"} anyway.` },
   { id: "reader", emoji: "🔮", title: "Mind Reader", stat: "reads", blurb: (n) => `Read the room ${times(n)}. Slightly unsettling.` },
@@ -78,7 +78,7 @@ const AWARDS: AwardDef[] = [
   { id: "knife", emoji: "🗡️", title: "Backstabber", stat: "betrayals", blurb: () => "Chose violence when it counted." },
   { id: "brain", emoji: "🧠", title: "Big Brain", stat: "trivia", blurb: (n) => `Got ${n} trivia ${n === 1 ? "answer" : "answers"} right.` },
   { id: "butter", emoji: "💥", title: "Butterfingers", stat: "booms", blurb: (n) => (n === 1 ? "Held on for one second too long." : `Went off like a firework ${times(n)}.`) },
-  { id: "ghost", emoji: "👻", title: "Never Found", stat: "hidden", blurb: (n) => (n === 1 ? "Nobody looked. Nobody wondered. Impressive." : `Hid ${times(n)}. Found never.`) },
+  { id: "ghost", emoji: "👻", title: "Never Found", stat: "hidden", blurb: (n) => (n === 1 ? "Hid once. Found never." : `Hid ${times(n)}. Found never.`) },
   { id: "sales", emoji: "🎁", title: "Salesperson of the Year", stat: "conned", blurb: (n) => `Got ${n} ${n === 1 ? "person" : "people"} to carry home their junk.` },
   { id: "polygraph", emoji: "📈", title: "Human Polygraph", stat: "calls", blurb: (n) => `Called ${n} ${n === 1 ? "statement" : "statements"} right. Do not play poker with them.` },
 ];

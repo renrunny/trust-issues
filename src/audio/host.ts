@@ -81,6 +81,12 @@ function pick(view: ClientView, key: LineKey, turn = view.progress.question): st
   return lines[(hash(`${view.code}${view.gameNo}${key}`) + turn) % lines.length];
 }
 
+/** The lines in the order they were written, for a list that counts: the first time gets the first line. */
+function inOrder(view: ClientView, key: LineKey, turn: number): string {
+  const lines: string[] = (view.settings.ages === "kids" && FOR_KIDS[key]) || script.lines[key];
+  return lines[Math.min(turn, lines.length - 1)];
+}
+
 function pickAlias(view: ClientView, key: CastKey, alias: string): string {
   const lines = aliasLines(key, alias);
   return lines[(hash(`${view.code}${view.gameNo}${key}`) + view.progress.question) % lines.length];
@@ -113,6 +119,29 @@ export interface Landings {
   boomBill: number;
   hideOpen: number;
   verdict: number;
+}
+
+/** Whether anybody told the room that they were in there. */
+function claimed(view: ClientView, spot: number): boolean {
+  return view.round?.kind === "hide" && Object.values(view.round.says ?? {}).includes(spot);
+}
+
+const VERDICT_MOOD = {
+  "detector.fooled": "shock",
+  "detector.honest": "sad",
+  "detector.none": "deadpan",
+  "detector.true": "happy",
+  "detector.lie": "sly",
+} as const satisfies Partial<Record<LineKey, Mood>>;
+
+function verdictKey({ right, wrong, swore, truth }: Extract<Beat, { t: "detectorResult" }>): keyof typeof VERDICT_MOOD {
+  const callers = right.length + wrong.length;
+  if (callers && wrong.length * 2 > callers && swore !== null) {
+    if (swore !== truth) return "detector.fooled";
+    if (!right.length) return "detector.honest";
+  }
+  if (callers > 1 && !wrong.length && swore !== null && swore !== truth) return "detector.none";
+  return truth ? "detector.true" : "detector.lie";
 }
 
 function beatLine(view: ClientView, beat: Beat, T: Landings): HostLine | null {
@@ -156,12 +185,12 @@ function beatLine(view: ClientView, beat: Beat, T: Landings): HostLine | null {
       if (beat.oddId === null) return { text: pick(view, "memoReveal.gone"), at: 0.4 };
       return about("odd", beat.oddId, { at: T.memoName, mood: "point", reading: "lie" });
     case "faceTop":
-      return { text: pick(view, "faceTop"), at: 0.2, mood: "happy" };
+      return { text: pick(view, beat.tied ? "faceTop.tied" : "faceTop"), at: 0.2, mood: "happy" };
     case "faceUnmask":
       if (beat.authors.length > 1) return { text: pick(view, "faceUnmask.many"), at: T.faceName };
       return about("author", beat.authors[0], { at: T.faceName, mood: "point", reading: "truth" });
     case "faceRest":
-      return { text: pick(view, "faceRest"), at: 0.2 };
+      return { text: pick(view, beat.items.some((x) => x.tied) ? "faceRest.tied" : "faceRest"), at: 0.2 };
     case "faceSilence":
       return { text: pick(view, "faceSilence"), at: 1, mood: "deadpan" };
     case "doorsTurn":
@@ -172,7 +201,7 @@ function beatLine(view: ClientView, beat: Beat, T: Landings): HostLine | null {
     case "hotBoom":
       return { text: pick(view, "hot.boom", view.seq), at: T.boomBill, mood: "shock", reading: "lie" };
     case "hideSearch":
-      return { text: pick(view, beat.found.length ? "hide.found" : "hide.empty", beat.no), at: T.hideOpen + 0.3, mood: beat.found.length ? "point" : "sly", reading: beat.found.length ? "truth" : "lie" };
+      return { text: pick(view, beat.found.length ? "hide.found" : claimed(view, beat.spot) ? "hide.empty" : "hide.bare", beat.no), at: T.hideOpen + 0.3, mood: beat.found.length ? "point" : "sly", reading: beat.found.length ? "truth" : "lie" };
     case "hideSafe":
       // Not everybody was found if somebody never hid. The TV has a better line for that.
       if (!beat.safe.length && beat.exposed.length) return null;
@@ -186,14 +215,10 @@ function beatLine(view: ClientView, beat: Beat, T: Landings): HostLine | null {
     case "sortTricky":
       return { text: pick(view, "sortTricky"), at: 0.2 };
     case "detectorResult": {
-      const line = (key: LineKey, mood: Mood): HostLine => ({ text: pick(view, key, beat.no), at: T.verdict + 0.3, mood, reading: beat.truth ? "truth" : "lie" });
-      const callers = beat.right.length + beat.wrong.length;
-      if (callers && beat.wrong.length * 2 > callers && beat.swore !== null) {
-        if (beat.swore !== beat.truth) return line("detector.fooled", "shock");
-        if (!beat.right.length) return line("detector.honest", "sad");
-      }
-      if (callers > 1 && !beat.wrong.length && beat.swore !== null && beat.swore !== beat.truth) return line("detector.none", "deadpan");
-      return line(beat.truth ? "detector.true" : "detector.lie", beat.truth ? "happy" : "sly");
+      const key = verdictKey(beat);
+      // The next line on the list only once this one has been used, or the same one would come round all evening.
+      const before = (view.round?.beats ?? []).filter((b) => b.t === "detectorResult" && b.no < beat.no && verdictKey(b) === key).length;
+      return { text: pick(view, key, before), at: T.verdict + 0.3, mood: VERDICT_MOOD[key], reading: beat.truth ? "truth" : "lie" };
     }
     case "sealed":
       return { text: pick(view, "sealed"), at: 0.8, mood: "sly" };
@@ -204,7 +229,7 @@ function beatLine(view: ClientView, beat: Beat, T: Landings): HostLine | null {
     case "bonds":
       return { text: pick(view, "bonds"), at: 0.2, mood: "sly" };
     case "award":
-      return { text: pick(view, "award", view.beats.filter((b) => b.t === "award").length), at: 0.1 };
+      return { text: inOrder(view, "award", view.beats.filter((b) => b.t === "award").length - 1), at: 0.1 };
     case "prophecyVotes":
       return { text: pick(view, "prophecyVotes"), at: 0.3 };
     case "places":
@@ -267,7 +292,7 @@ export function lineFor(view: ClientView, landings: Landings): HostLine | null {
         case "sort":
           return { text: pick(view, "sort.go"), at: 0.2, mood: "win" };
         case "hot":
-          return { text: pick(view, "hot.go", r.lot), at: 0.2, mood: "shock" };
+          return { text: inOrder(view, "hot.go", r.lot), at: 0.2, mood: "shock" };
         case "hide":
           return { text: pick(view, r.step === "hide" ? "hide.hide" : "hide.seek"), at: 0.4, mood: "sly" };
         case "gift":
@@ -291,7 +316,9 @@ export function hurryLine(view: ClientView): HostLine {
 
 /** Said when the clock is cut short, because everybody but one is done. */
 export function waitingLine(view: ClientView): HostLine {
-  return { text: pick(view, "waiting", view.seq), at: 0, mood: "deadpan" };
+  // Only the last line on the list is still true when it's two of them.
+  const text = (view.waitingFor?.length ?? 1) > 1 ? script.lines.waiting.at(-1)! : pick(view, "waiting", view.seq);
+  return { text, at: 0, mood: "deadpan" };
 }
 
 export function welcomeLine(view: ClientView): HostLine {

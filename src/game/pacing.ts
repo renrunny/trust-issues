@@ -183,7 +183,7 @@ function baseSeconds(view: ClientView): number | null {
         case "read":
           return r.sub === "scale" ? TIMERS.scale : TIMERS.read;
         case "trust":
-          return r.step === "trust" ? TIMERS.trust : TIMERS.answer;
+          return r.step === "trust" ? TIMERS.trust : view.settings.ages === "kids" ? TIMERS.answerKids : TIMERS.answer;
         case "dilemma":
           return TIMERS.dilemma;
         case "memo":

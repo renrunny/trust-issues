@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanAnswer, cleanName, editDistance, normalize, sameAnswer, tooCloseToTruth } from "@/game/text";
+import { cleanAnswer, cleanName, editDistance, normalize, onePeriod, sameAnswer, tooCloseToTruth } from "@/game/text";
 
 describe("names", () => {
   it("trims, collapses spaces and caps length", () => {
@@ -67,5 +67,17 @@ describe("tooCloseToTruth", () => {
   it("does not flag short words that merely look similar", () => {
     expect(tooCloseToTruth("cat", ["car"])).toBe(false);
     expect(tooCloseToTruth("art", ["art"])).toBe(true);
+  });
+});
+
+describe("onePeriod", () => {
+  it("drops the second one, after a name, a quote or an abbreviation", () => {
+    expect(onePeriod("Poor Rob Jr.. Doomed.")).toBe("Poor Rob Jr. Doomed.");
+    expect(onePeriod("Ann wrote the joke “Written by men.”.")).toBe("Ann wrote the joke “Written by men.”");
+    expect(onePeriod("Ann said “Never!”.")).toBe("Ann said “Never!”");
+    expect(onePeriod("You got an alarm clock set for 4 a.m..")).toBe("You got an alarm clock set for 4 a.m.");
+  });
+  it("leaves everything else alone", () => {
+    for (const fine of ["Fine. Lovely.", "Wait for it...", "He paid 1.50 for “it”.", "And then… nothing.", "Really?"]) expect(onePeriod(fine)).toBe(fine);
   });
 });

@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import script from "../content/audio/host.json";
 import { PACKS } from "../content/packs.generated";
-import { aloud, caption, hurryLine, joinLine, lineFor, speechClip, welcomeLine } from "@/audio/host";
+import { aloud, caption, hurryLine, joinLine, lineFor, speechClip, waitingLine, welcomeLine } from "@/audio/host";
 import { audioJobs } from "@/audio/jobs";
 import { MEMBERS } from "@/components/cast/members";
 import { BEAT_TIMING } from "@/components/timing";
@@ -118,6 +118,38 @@ describe("the recording list", () => {
       sim.next();
     }
     expect(heard).toEqual(script.lines["howto.flat"]);
+  });
+
+  it("starts a list that counts at the beginning, and doesn't repeat a verdict while it has others", () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const sim = new Sim(4, { seed, settings: { mode: "pick", amounts: { hot: 1 }, prophecy: false, twists: false } });
+      const said: Record<string, string[]> = { "hot.go": [], award: [], verdict: [] };
+      sim.start();
+      while (sim.state.stage !== "done") {
+        const view = buildView(sim.state, HOST, { version: 1, now: sim.now, presence: sim.allPresent() });
+        const beat = view.stage === "play" ? view.round?.beats.at(-1) : view.beats.at(-1);
+        const text = lineFor(view, BEAT_TIMING)?.text ?? "";
+        if (view.round?.kind === "hot" && view.round.step === "hold") said["hot.go"][view.round.lot] = text;
+        else if (view.stage === "finale" && beat?.t === "award") said.award.push(text);
+        else if (view.stage === "play" && view.round?.step === "reveal" && beat?.t === "detectorResult") said.verdict.push(text);
+        if (sim.state.stage === "play" && sim.state.round?.step !== "reveal") sim.answerAll((_, i) => ({ truth: (i + sim.state.seq) % 2 === 0 }));
+        else sim.next();
+      }
+      expect(said["hot.go"]).toEqual(script.lines["hot.go"].slice(0, said["hot.go"].length));
+      expect(said.award).toEqual(script.lines.award.slice(0, said.award.length));
+      expect(said.verdict).toHaveLength(8);
+      for (const key of ["detector.true", "detector.lie"] as const) {
+        const used = said.verdict.filter((text) => script.lines[key].includes(text)).slice(0, script.lines[key].length);
+        expect(new Set(used).size).toBe(used.length);
+      }
+    }
+  });
+
+  it("says that one person is missing only when it is one", () => {
+    const sim = new Sim(4, { settings: { prophecy: false } });
+    sim.openOnly("read");
+    const view = buildView(sim.state, HOST, { version: 1, now: sim.now, presence: sim.allPresent() });
+    for (let seq = 0; seq < 6; seq++) expect(waitingLine({ ...view, seq, waitingFor: ["p1", "p2"] }).text).toBe(script.lines.waiting.at(-1));
   });
 
   it("never shows a stage direction, or reads out a row of underscores", () => {

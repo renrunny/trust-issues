@@ -7,6 +7,7 @@
  * `known`), the headline talks about something else.
  */
 
+import { onePeriod } from "@/game/text";
 import type { Deltas, PlayerId, PublicPlayer } from "@/game/types";
 
 export interface Standing {
@@ -64,7 +65,7 @@ export interface HeadlineOptions {
 
 export function headline(rows: readonly Standing[], { seed, kids = false }: HeadlineOptions): string {
   // Somebody will call themselves "Rob!", and then the sentence is over already.
-  const say = (...lines: string[]) => upper(lines[Math.abs(Math.trunc(seed)) % lines.length]).replace(/([.!?…])\.(?= |$)/g, "$1");
+  const say = (...lines: string[]) => onePeriod(upper(lines[Math.abs(Math.trunc(seed)) % lines.length]));
   if (!rows.length) return "The scores.";
 
   const top = Math.max(...rows.map((r) => r.score));
@@ -139,7 +140,7 @@ export function headline(rows: readonly Standing[], { seed, kids = false }: Head
   const fell = last && allKnown && !lastBefore.includes(last) ? last : null;
   if (fell?.doomed && !kids) return say(`${fell.name} falls to last. The prophecy stirs.`, `${fell.name} is last. The prophecy clears its throat.`);
   const freed = allKnown && lastBefore.length === 1 && !lasts.includes(lastBefore[0]) ? lastBefore[0] : null;
-  if (freed?.doomed) return say(`${freed.name} climbs out of last place. The prophecy wobbles.`, `${freed.name} isn't last any more. Awkward for the prophecy.`);
+  if (freed?.doomed) return say(`${freed.name} climbs out of last place. The prophecy wobbles.`, `${freed.name} isn't last anymore. Awkward for the prophecy.`);
 
   if (close) {
     if (seconds.length > 1) return say(`${points(gap)} between first and second.`, `Only ${points(gap)} in it at the top.`);

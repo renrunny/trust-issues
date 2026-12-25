@@ -176,7 +176,8 @@ export default function RulesPage() {
           <li>
             Vote for the answer that made you laugh. Each vote pays its writer{" "}
             <strong className="text-paper">{fmt(P.faceVote)}</strong>, and the winner gets{" "}
-            <strong className="text-paper">{fmt(P.faceWin)}</strong> more. You can&apos;t vote for your own.
+            <strong className="text-paper">{fmt(P.faceWin)}</strong> more. You can&apos;t vote for your own. If you
+            don&apos;t vote, your own answer isn&apos;t paid.
           </li>
           <li>Then everybody studies everybody, and points at whoever wrote the winner.</li>
           <li>

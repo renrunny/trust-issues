@@ -235,7 +235,7 @@ function twistRule(id: TwistId, mult: number, underdogs: string[]): string {
   if (id !== "underdog" || underdogs.length === 0) return TWISTS[id].rule;
   if (underdogs.length === 1) return `Last place has its perks: ${underdogs[0]} earns double.`;
   if (underdogs.length > 3) return `${underdogs.length} of you are last. You all earn double.`;
-  return `Joint last, so ${listNames(underdogs)} earn double.`;
+  return `Tied for last, so ${listNames(underdogs)} earn double.`;
 }
 
 /** The rule that has just been added, folding out from under the name of the game. */

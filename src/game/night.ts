@@ -176,7 +176,7 @@ function record(s: GameState, r: Round, pen: Pen): void {
         if (bet && bet !== p) bond("backed", p, bet);
         if (bet) {
           const say = (id: PlayerId) => `When the category was ${r.q.category}, ${name(p)} bet on ${id === p ? "their own brain" : `${name(id)}'s brain`}.`;
-          const other = sameTopic ? undefined : some(present.filter((x) => x !== bet), rng);
+          const other = sameTopic ? undefined : some(present.filter((x) => x !== bet && !(r.twist === "noself" && x === p)), rng);
           claim(p, say(bet), other && say(other));
         }
         const answer = r.answers[p];

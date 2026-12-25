@@ -12,6 +12,7 @@
 
 import { hidingPlaces, HOT, POINTS } from "@/game/constants";
 import { scoreDilemma, scoreMemo, scoreTrust } from "@/game/scoring";
+import { onePeriod } from "@/game/text";
 import type { Beat, ClientView, Delta, PlayerId, PublicPlayer, RoundView } from "@/game/types";
 import type { Mood } from "@/components/cast/Character";
 import { fmt, listNames, signed } from "@/components/ui";
@@ -99,6 +100,11 @@ export function placeNow(view: ClientView, id: PlayerId): number {
 
 /** How far to the next person up, or how far ahead of the next one down. Null if there is nobody to compare with. */
 export function gapLine(view: ClientView, me: PublicPlayer): string | null {
+  const line = gapTo(view, me);
+  return line && onePeriod(line);
+}
+
+function gapTo(view: ClientView, me: PublicPlayer): string | null {
   const seats = playersOf(view);
   const mine = seats.find((p) => p.id === me.id)?.score ?? me.score;
   const others = seats.filter((p) => p.id !== me.id);
@@ -144,6 +150,11 @@ export function scoresBefore(view: ClientView, beat: BeatOf<"scores">): Map<Play
 }
 
 export function roundStory(view: ClientView, me: PublicPlayer, beat: BeatOf<"scores">): RoundStory {
+  const story = storyOf(view, me, beat);
+  return { ...story, title: onePeriod(story.title), sub: story.sub && onePeriod(story.sub) };
+}
+
+function storyOf(view: ClientView, me: PublicPlayer, beat: BeatOf<"scores">): RoundStory {
   const { names } = speaker(view, me);
   const seats = playersOf(view);
   const mine: Delta | undefined = beat.deltas[me.id];
@@ -173,8 +184,8 @@ export function roundStory(view: ClientView, me: PublicPlayer, beat: BeatOf<"sco
     }
     if (total < 0) return { ...story, title: "Saved by the zero.", sub: "You can't go any lower than that.", mood: "shock" };
     return to === 1 && alone
-      ? { ...story, title: "First blood.", sub: gap, mood: "win" }
-      : { ...story, title: best ? "Joint best start." : "You're off the mark.", sub: gap, mood: "happy" };
+      ? { ...story, title: "First on the board.", sub: gap, mood: "win" }
+      : { ...story, title: best ? "Tied for the best start." : "You're on the board.", sub: gap, mood: "happy" };
   }
   if (to === 1 && from > 1) return { ...story, title: alone ? "You took the lead." : "Level at the top.", sub: passed.length ? `You went past ${names(passed)}.` : gap, mood: "win" };
   if (to < from) return { ...story, title: `Up to ${ordinal(to)}.`, sub: passed.length ? `You went past ${names(passed)}.` : gap, mood: best ? "win" : "happy" };
@@ -346,7 +357,7 @@ function readTally(view: ClientView, me: PublicPlayer, r: RoundOf<"read">, beat:
     const top = beat.top.length === 1 && beat.top[0] === spot;
     return [
       wait,
-      { at, title: top ? "The room picked you." : `${names(fans, 2)} picked you.`, sub: top ? `${names(fans)} had you in mind straight away.` : "Take it up with them.", mood: "shock", with: { ids: fans, mood: "point" } },
+      { at, title: top ? "The room picked you." : `${names(fans, 2)} picked you.`, sub: top ? `${names(fans)} had you in mind right away.` : "Take it up with them.", mood: "shock", with: { ids: fans, mood: "point" } },
     ];
   }
   const wait: Aside = { at: 0, title: "What did everybody say?", mood: "think" };
@@ -643,7 +654,7 @@ function hotBoom(view: ClientView, me: PublicPlayer, r: RoundOf<"hot">, beat: Be
   const bang: Aside = { at: 0, title: "BOOM.", mood: "shock" };
   const at = T.boomBill;
   const bag = Math.round(beat.bags[me.id] ?? 0) * r.mult;
-  const put = bag > 0 ? `You have ${fmt(bag)} put away.` : "You have nothing put away yet.";
+  const put = bag > 0 ? `You have ${fmt(bag)} put away.` : "You have nothing put away.";
   if (beat.victim === me.id) {
     return [bang, { at, title: "It went off in your hands.", sub: beat.by ? `${name(beat.by)} threw it to you. Remember that.` : "Nobody even threw it to you.", mood: "shock", with: beat.by ? { ids: [beat.by], mood: "sly" } : undefined, sticker: points(-HOT.blast * r.mult) }];
   }
@@ -667,7 +678,7 @@ function hideSearch(view: ClientView, me: PublicPlayer, r: RoundOf<"hide">, beat
   const gone = r.beats.some((b) => b.t === "hideSearch" && b.found.includes(me.id));
   if (gone) return [wait, { at, title: found.length ? `${names(found)} got found too.` : "Nobody in there.", sub: found.length ? "Good. Company." : "You should have picked that one.", mood: found.length ? "happy" : "sad", with: { ids: found, mood: "shock" } }];
   if (r.my?.at === undefined) return [wait, { at, title: found.length ? `${names(found)} ${was(found)} in there.` : "Nobody in there.", sub: "You never hid. Brave.", mood: "deadpan", with: { ids: found, mood: "shock" } }];
-  return [wait, { at, title: "They haven't found you.", sub: found.length ? `${names(found)} ${was(found)} less lucky.` : beat.no < beat.of ? "Don't breathe." : "And that was the last door.", mood: "sly", with: { ids: found, mood: "shock" } }];
+  return [wait, { at, title: "They haven't found you.", sub: found.length ? `${names(found)} ${was(found)} less lucky.` : beat.no < beat.of ? "Don't breathe." : "And that was the last place.", mood: "sly", with: { ids: found, mood: "shock" } }];
 }
 
 function hideSafe(view: ClientView, me: PublicPlayer, r: RoundOf<"hide">, beat: BeatOf<"hideSafe">): Aside[] {
@@ -680,7 +691,7 @@ function hideSafe(view: ClientView, me: PublicPlayer, r: RoundOf<"hide">, beat: 
   const honest = beat.honest.includes(me.id);
   const made = (spot >= 0 ? POINTS.hideSafe : 0) + (honest ? POINTS.hideHonest : 0) + POINTS.hideDecoy * Math.min(sent.length, POINTS.hideDecoyMax);
   const sticker = points(made * r.mult);
-  if (honest) return [wait, { at, title: "You told them where you were.", sub: "And they still didn't look. Magnificent.", mood: "win", sticker }];
+  if (honest) return [wait, { at, title: "You told them where you were.", sub: "And you still got away with it. Magnificent.", mood: "win", sticker }];
   if (spot >= 0) return [wait, { at, title: "They never found you.", sub: sent.length ? `You sent ${names(sent)} the wrong way.` : place ? `You were ${place.in} the whole time.` : undefined, mood: "win", with: { ids: sent, mood: "shock" }, sticker }];
   if (sent.length) return [wait, { at, title: "They found you, but…", sub: `You sent ${names(sent)} the wrong way.`, mood: "sly", with: { ids: sent, mood: "shock" }, sticker }];
   if (beat.exposed.includes(me.id)) return [wait, { at, title: "You never hid.", sub: "You just stood there.", mood: "deadpan" }];
@@ -713,7 +724,7 @@ function giftOpen(view: ClientView, me: PublicPlayer, r: RoundOf<"gift">, beat: 
 
 function giftBest(view: ClientView, me: PublicPlayer, beat: BeatOf<"giftBest">): Aside[] {
   const { names, name, others } = speaker(view, me);
-  const wait: Aside = { at: 0, title: "The sale of the night…", mood: "think" };
+  const wait: Aside = { at: 0, title: "The best sale…", mood: "think" };
   const at = HOLD.giftBest;
   if (beat.from === me.id) return [wait, { at, title: "They believed every word.", sub: stop(`${names(beat.takers)} ${was(beat.takers)} sold on ${mid(beat.name)}`), mood: "win", with: { ids: beat.takers, mood: "sad" }, sticker: { text: `${beat.takers.length} sold`, tone: "good" } }];
   if (beat.takers.includes(me.id)) {
@@ -740,8 +751,11 @@ function detectorResult(view: ClientView, me: PublicPlayer, beat: BeatOf<"detect
     if (honest) return [wait, { at, title: beat.right.length ? `${names(fooled, 2)} didn't believe you.` : "Nobody believed you.", sub: "You told the truth, and it paid.", mood: "win", with: { ids: fooled, mood: "shock" }, sticker }];
     return [wait, { at, title: `You fooled ${names(fooled, 2)}.`, sub: beat.right.length ? `${names(beat.right)} saw it.` : "Everybody. The whole couch.", mood: "sly", with: { ids: fooled, mood: "shock" }, sticker }];
   }
-  if (beat.right.includes(me.id)) return [wait, { at, title: vary(beat.no, "You called it.", "Nothing gets past you.", "You saw it coming."), sub: beat.right.length === 1 ? "Nobody else did." : `${name(beat.who)} can't fool you.`, mood: "win", with: { ids: [beat.who], mood: beat.wrong.length ? "deadpan" : "shock" }, sticker: points(beat.worth) }];
-  if (beat.wrong.includes(me.id)) return [wait, { at, title: `You ${beat.truth ? "doubted" : "believed"} ${name(beat.who)}.`, sub: beat.truth ? vary(beat.no, "It was true. Every word.", "For once, it was true.", "They meant it. Awkward.") : vary(beat.no, "With that face?", "They looked so honest.", "They didn't even blink."), mood: "shock", with: { ids: [beat.who], mood: "sly" } }];
+  // What a call says about somebody depends on what they swore, not on what was true.
+  const lied = beat.swore === null ? null : beat.swore !== beat.truth;
+  if (beat.right.includes(me.id)) return [wait, { at, title: vary(beat.no, "You called it.", "Nothing gets past you.", "You saw it coming."), sub: beat.right.length === 1 && beat.wrong.length ? "You were the only one." : lied === null ? "And they never said a word." : lied ? `${name(beat.who)} can't fool you.` : `You believed ${name(beat.who)}. Good call.`, mood: "win", with: { ids: [beat.who], mood: beat.wrong.length ? "deadpan" : "shock" }, sticker: points(beat.worth) }];
+  if (beat.wrong.includes(me.id) && lied === null) return [wait, { at, title: "You called it wrong.", sub: beat.truth ? "It was true." : "It was a lie.", mood: "shock" }];
+  if (beat.wrong.includes(me.id)) return [wait, { at, title: `You ${lied ? "believed" : "doubted"} ${name(beat.who)}.`, sub: !lied ? vary(beat.no, "They were telling the truth.", "For once, they were honest.", "They meant it. Awkward.") : vary(beat.no, "With that face?", "They looked so honest.", "They didn't even blink."), mood: "shock", with: { ids: [beat.who], mood: "sly" } }];
   return [wait, { at, title: "You didn't call it.", sub: "The machine waits for nobody.", mood: "deadpan" }];
 }
 
@@ -839,7 +853,7 @@ function unveiling(view: ClientView, me: PublicPlayer, beat: Unveiling): Aside[]
         ...(verdict ? [{ at: verdictAt(beat, me.id), title: "Doomed, they said.", sub: "And you won the whole thing.", mood: "win", crowned: true } as const] : []),
       ];
     }
-    const sub = mine.place === last && last > 1 ? "Somebody has to hold everybody else up." : beat.t === "places" ? "Off the podium. Still the best-looking one in the room." : mine.place === 2 ? "So close it hurts." : "On the podium. Nobody can take that away.";
+    const sub = mine.place === last && last > 1 ? "Somebody has to hold everybody else up." : beat.t === "places" ? "Off the podium. You'll want a rematch." : mine.place === 2 ? "So close it hurts." : "On the podium. Nobody can take that away.";
     return [
       { at: 0, title: beat.t === "places" ? "From the bottom up…" : "Hold your breath…", mood: "think" },
       { at, title: `You finished ${ordinal(mine.place)}.`, sub, mood: mine.place <= 3 && mine.place !== last ? "happy" : "sad", with: { ids: level, mood: "happy" }, sticker: { text: fmt(mine.score), tone: "good" } },
@@ -914,6 +928,10 @@ export function heldBack(view: ClientView, me: PublicPlayer): number {
 
 /** The frames for the beat on the TV, in order. The first is always for at once. */
 export function asidesFor(view: ClientView, me: PublicPlayer, beat: Beat): Aside[] {
+  return framesFor(view, me, beat).map((f) => ({ ...f, title: onePeriod(f.title), ...(f.sub ? { sub: onePeriod(f.sub) } : {}) }));
+}
+
+function framesFor(view: ClientView, me: PublicPlayer, beat: Beat): Aside[] {
   const r = view.round;
   const plain = (title: string, sub?: string, mood: Mood = "idle"): Aside[] => [{ at: 0, title, sub, mood }];
   switch (beat.t) {

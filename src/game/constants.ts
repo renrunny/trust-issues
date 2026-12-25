@@ -230,6 +230,8 @@ export const TIMERS = {
   scale: 40,
   trust: 15,
   answer: 20,
+  /** Four answers to read is a lot for somebody who only just learned how. */
+  answerKids: 30,
   dilemma: 40,
   memoWrite: 45,
   /** Long enough for some arguing out loud. */
@@ -279,7 +281,7 @@ export const CODE_LENGTH = 4;
 export const SEASONS: Record<SeasonId, { name: string; from: string; to: string }> = {
   christmas: { name: "Christmas", from: "12-01", to: "12-28" },
   "new-year": { name: "New Year", from: "12-29", to: "01-02" },
-  halloween: { name: "Halloween", from: "10-15", to: "10-31" },
+  halloween: { name: "Halloween", from: "10-15", to: "11-01" },
 };
 
 /** The season it is at this moment, if it is one. */

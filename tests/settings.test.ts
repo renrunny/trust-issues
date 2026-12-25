@@ -403,6 +403,8 @@ describe("the time of year", () => {
     expect(at("2026-12-31")).toBe("new-year");
     expect(at("2027-01-01")).toBe("new-year");
     expect(at("2026-10-31")).toBe("halloween");
+    // Late on Halloween it is already November in London.
+    expect(seasonAt(Date.parse("2026-11-01T03:00:00Z"))).toBe("halloween");
     expect(at("2026-07-04")).toBeNull();
   });
 });

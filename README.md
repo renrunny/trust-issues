@@ -57,7 +57,7 @@ And a few things that can happen on top:
 - **The Prophecy.** Before the show, everyone predicts who will finish last. The "doomed" player wears a badge all night. It never touches the scoring.
 - **Twists.** Once everybody knows a game, a round of it may come with a rule of its own: a jumpier vault, three-word jokes, double points for whoever is last. They can be switched off.
 - **Reactions.** Six buttons on every phone that has nothing better to do. They pop up on the TV.
-- **The time of year.** Around Christmas, New Year and Halloween about half of the questions join in.
+- **The time of year.** Around Christmas about half of the questions join in, around New Year a few, and at Halloween only the hat.
 
 Points double in the second act and triple in the third, and The Lie Detector is played for more still, with the scores hidden at the end, so it is never over early. The scores then go into an envelope that is opened from last place up. A short show has two acts, a long one four. The full rule book, with every point value, is in the app at `/rules`.
 
