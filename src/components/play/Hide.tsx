@@ -6,13 +6,15 @@
  */
 
 import { useState } from "react";
+import { useHandIn } from "@/client/useDraft";
 import type { RoomHandle } from "@/client/useRoom";
 import { hidingPlaces, POINTS } from "@/game/constants";
-import type { Ages, PublicPlayer, RoundView } from "@/game/types";
+import type { Ages, ClientView, PublicPlayer, RoundView } from "@/game/types";
 import { SpotArt } from "@/components/props";
 import { Avatar, cx, fmt } from "@/components/ui";
 import { Footer } from "./Shell";
 import { Chose, ErrorNote, Locked, participantsOf, progressLine, roundKicker, Spinner, StepHead, Tick, useSender, type ScreenProps } from "./parts";
+import { Took } from "./words";
 import "./nerve.css";
 
 type Hide = Extract<RoundView, { kind: "hide" }>;
@@ -86,12 +88,14 @@ function Places({
 }
 
 /** First the truth, then the story. */
-function HideForm({ room, r, ages, me }: { room: RoomHandle; r: Hide; ages: Ages; me: PublicPlayer }) {
+function HideForm({ room, view, r, ages, me }: { room: RoomHandle; view: ClientView; r: Hide; ages: Ages; me: PublicPlayer }) {
   const [at, setAt] = useState<number | null>(null);
   const [say, setSay] = useState<number | null>(null);
   const s = useSender(room.send);
   const busy = s.busy !== null;
   const places = hidingPlaces(ages);
+  const submit = () => s.run("hide", { type: "hide", at: at!, say: say! });
+  useHandIn({ room, view, busy, ready: at !== null && say !== null, submit });
 
   if (at === null) {
     return (
@@ -150,7 +154,7 @@ function HideForm({ room, r, ages, me }: { room: RoomHandle; r: Hide; ages: Ages
           disabled={say === null || busy}
           aria-busy={busy || undefined}
           onClick={() => {
-            if (say !== null && !busy) void s.run("hide", { type: "hide", at, say });
+            if (say !== null && !busy) void submit();
           }}
         >
           {busy && <Spinner />}
@@ -171,9 +175,10 @@ export function HideScreen({ room, view, me }: ScreenProps) {
   const places = hidingPlaces(ages);
 
   if (r.step === "hide") {
-    if (at === undefined || say === undefined) return <HideForm room={room} r={r} ages={ages} me={me} />;
+    if (at === undefined || say === undefined) return <HideForm room={room} view={view} r={r} ages={ages} me={me} />;
     return (
       <Locked wait={progressLine(view)}>
+        <Took view={view} />
         <Chose label="You're really">{places[at].in}.</Chose>
         <Chose label="You told them">{places[say].in}.</Chose>
       </Locked>
@@ -193,6 +198,7 @@ export function HideScreen({ room, view, me }: ScreenProps) {
   const others = participantsOf(view).filter((p) => p.id !== me.id);
   return (
     <>
+      <Took view={view} />
       <StepHead
         kicker={roundKicker("Hide and Sneak", r)}
         title="Where will you look?"
