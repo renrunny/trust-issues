@@ -139,9 +139,14 @@
   .poster:is(:not([data-with="0"]), :has(.poster-sticker)) .poster-tag > span { display: none; }
   .poster:is(:not([data-with="0"]), :has(.poster-sticker)) .poster-tag { padding-inline: 0.5em; }
 }
-@container (max-width: 19rem) {
+@container (max-width: 20.9rem) {
   .poster-tag:has(~ .poster-sticker) > span { display: none; }
   .poster-tag:has(~ .poster-sticker) { padding-inline: 0.5em; }
+}
+/* "Locked in" is wider than any number. */
+@container (max-width: 23.4rem) {
+  .poster-tag:has(~ .poster-sticker[data-tone="mint"]) > span { display: none; }
+  .poster-tag:has(~ .poster-sticker[data-tone="mint"]) { padding-inline: 0.5em; }
 }
 .poster-tag {
   position: absolute;

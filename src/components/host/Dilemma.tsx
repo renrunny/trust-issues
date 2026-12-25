@@ -587,7 +587,7 @@ function OutcomeBeat({ round, beat }: { round: DilemmaRoundView; beat: BeatOf<"d
             <h1 className="font-display animate-pop leading-[1.08] font-extrabold text-balance" style={{ fontSize: sizeFor(len, [[36, 4], [48, 3.4]], 2.7) }}>
               {headline}
             </h1>
-            {aside && len <= 60 && (
+            {aside && len <= 60 && aside.length <= 90 && (
               <p className="text-paper/85 animate-fade truncate leading-tight font-bold" style={{ fontSize: sizeFor(aside.length, [[76, 1.8]], 1.5), ...after(0.5) }}>
                 {aside}
               </p>

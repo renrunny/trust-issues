@@ -253,7 +253,7 @@ function BoomBeat({ round, beat }: { round: HotRoundView; beat: Boom }) {
           {beat.by ? (
             <>
               <Avatar index={who(beat.by).avatar} className="text-[2.1rem]" />
-              <span className="min-w-0">Delivered by {who(beat.by).name}.</span>
+              <span className="min-w-0">Delivered by {who(beat.by).name.replace(/\.$/, "")}.</span>
             </>
           ) : beat.passes === 0 ? (
             <span>Nobody else ever touched it.</span>
