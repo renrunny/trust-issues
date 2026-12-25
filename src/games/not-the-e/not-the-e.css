@@ -63,6 +63,8 @@
   animation: not-the-e-bump 0.22s ease-out both;
 }
 .not-the-e-count[data-hot] { color: #ff7a5c; }
+/* A gain ends up a little higher than it starts. */
+.not-the-e-face-gain b { transform: translateY(-0.55rem); }
 .not-the-e-share { color: #ff7a5c; font-family: var(--font-display); font-size: 2rem; font-weight: 800; line-height: 1; paint-order: stroke; -webkit-text-stroke: 0.36rem #1b2036; }
 @keyframes not-the-e-bump { from { transform: scale(1.7); } }
 
