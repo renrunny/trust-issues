@@ -284,6 +284,9 @@ export function uniqueMax(playerCount: number): number {
   return Math.min(7, Math.max(4, playerCount));
 }
 
+/** How a sentence that starts with a number starts. */
+const COUNT: Readonly<Record<number, string>> = { 1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten" };
+
 function listNames(ids: readonly PlayerId[], nameOf: (id: PlayerId) => string): string {
   const names = ids.map(nameOf);
   if (names.length <= 1) return names[0] ?? "";
@@ -330,7 +333,7 @@ export function scoreDilemma(input: {
       winners.push(...sharers);
       losers.push(...snatchers);
       headline = "Too many snatchers. The pot collapses!";
-      lines.push(`${listNames(snatchers, nameOf)} all grabbed at once and pay for it.`);
+      lines.push(`${listNames(snatchers, nameOf)} ${snatchers.length === 2 ? "both" : "all"} grabbed at once, and pay for it.`);
     }
   } else if (sub === "unique") {
     const P = POINTS.unique;
@@ -394,9 +397,9 @@ export function scoreDilemma(input: {
       }
     }
     if (clean === 0 && alarms === 0) headline = "Nobody robbed anybody. Who are you people?";
-    else if (alarms === 0) headline = clean === 1 ? "One clean getaway." : `${clean} clean getaways.`;
+    else if (alarms === 0) headline = clean === 1 ? "One clean getaway." : `${COUNT[clean] ?? clean} clean getaways.`;
     else if (clean === 0) headline = alarms === 1 ? "The alarm went off!" : "Alarms everywhere!";
-    else headline = `${clean} clean ${clean === 1 ? "getaway" : "getaways"}, ${alarms} ${alarms === 1 ? "alarm" : "alarms"}.`;
+    else headline = `${COUNT[clean] ?? clean} clean ${clean === 1 ? "getaway" : "getaways"}, ${(COUNT[alarms] ?? String(alarms)).toLowerCase()} ${alarms === 1 ? "alarm" : "alarms"}.`;
   }
 
   return { ...out, headline, lines, winners: [...new Set(winners)], losers: [...new Set(losers)] };

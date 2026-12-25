@@ -97,7 +97,12 @@ export function buildFinaleBeats(s: GameState): Beat[] {
   if (bonds.length) beats.push({ t: "bonds", lines: bonds });
 
   const players = s.players.filter((p) => p.role === "player" && !p.gone);
-  const rows = standings(s);
+  const { sealed } = s;
+  const rows = standings(s).map((row, _, all): StandingRow => {
+    if (!sealed) return row;
+    const mine = sealed[row.id] ?? 0;
+    return { ...row, was: 1 + all.filter((r) => (sealed[r.id] ?? 0) > mine).length };
+  });
 
   // Awards: a few categories with a clear winner (or a small tie), different ones every show.
   // Worked out from the show itself, so that the ceremony can't change if it is built twice.

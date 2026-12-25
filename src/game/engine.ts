@@ -368,8 +368,11 @@ function titleSeconds(s: GameState): number {
 
 function goToItem(s: GameState, index: number, ctx: Ctx): void {
   if (index >= s.playlist.length) {
-    // The last round is still in the envelope. This is how things stood before it.
-    s.sealed = Object.fromEntries(s.players.map((p) => [p.id, p.score]));
+    // The last round is still in the envelope. This is how things stood when the room last saw the
+    // scores: before it began, or in The Lie Detector just before the lights went out.
+    const lit = s.round?.kind === "detector" ? s.round.beats.findLast((b) => b.t === "detectorResult" && b.totals) : undefined;
+    const seen = lit?.t === "detectorResult" ? lit.totals : undefined;
+    s.sealed = Object.fromEntries(s.players.map((p) => [p.id, seen?.[p.id] ?? p.score]));
   }
   if (s.round && !s.round.applied) applyScores(s);
   if (index >= s.playlist.length) {

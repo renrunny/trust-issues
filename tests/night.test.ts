@@ -287,6 +287,9 @@ describe("the envelope", () => {
       }
       expect(sim.state.sealed).toBeDefined();
       expect(view(sim).sealed).toBe(true);
+      const sealed = sim.state.sealed!;
+      const rows = sim.state.stageBeats.flatMap((b) => (b.t === "places" || b.t === "podium" || b.t === "winner" ? b.rows : []));
+      for (const row of rows) expect(row.was).toBe(1 + rows.filter((r) => sealed[r.id] > sealed[row.id]).length);
       const seen: string[] = [];
       while (sim.state.stage === "finale") {
         seen.push(sim.state.stageBeats[sim.state.beat].t);
@@ -299,6 +302,21 @@ describe("the envelope", () => {
       expect(after.sealed).toBeUndefined();
       for (const p of after.players) expect(p.score).toBe(sim.score(p.id));
     }
+  });
+
+  it("takes up the story where the room last saw the scores", () => {
+    const { sim, r } = atDetector(5);
+    let lit: Record<PlayerId, number> = {};
+    while (sim.state.stage === "play") {
+      if (r().step === "call") settle(sim, r(), true, () => true);
+      const round = view(sim).round as DetectorView;
+      if (!round.dark) lit = round.totals;
+      sim.next();
+    }
+    expect(sim.state.stage).toBe("finale");
+    expect(sim.state.sealed).toEqual(lit);
+    // The first card out of the envelope is another matter.
+    expect(view(sim).players.map((p) => p.score)).toEqual(view(sim).players.map((p) => lit[p.id]));
   });
 
   it("counts shows won in the same room, once each, and crowns the winner of the last one", () => {

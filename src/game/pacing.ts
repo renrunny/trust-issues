@@ -121,7 +121,8 @@ export function beatSeconds(beat: Beat): number {
     case "places":
       return 6;
     case "podium":
-      return 6;
+      // Second place is also where the room works out who has won.
+      return beat.place === 2 ? 8 : 6;
     case "winner":
       return 18;
   }

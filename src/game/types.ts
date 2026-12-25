@@ -309,6 +309,8 @@ export interface StandingRow {
   id: PlayerId;
   place: number;
   score: number;
+  /** In the finale: the place they were in when the room last saw the scores. */
+  was?: number;
 }
 
 export interface ProphecyVerdict {
