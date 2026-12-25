@@ -825,14 +825,3 @@ html[data-motion="reduced"] .hot-flash { display: none; }
   100% { opacity: 1; transform: none; }
 }
 .hide-out { animation: hide-out 0.6s cubic-bezier(0.3, 0.9, 0.4, 1) both; }
-
-/* ---- White Lie Elephant ---- */
-
-@keyframes gift-peek {
-  0%, 70%, 100% { transform: none; }
-  78% { transform: translateY(-0.35rem) rotate(-3deg); }
-  86% { transform: translateY(0) rotate(2deg); }
-}
-.gift-peek { animation: gift-peek 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
-li:nth-child(3n) .gift-peek { animation-delay: -0.9s; }
-li:nth-child(3n + 1) .gift-peek { animation-delay: -1.7s; }

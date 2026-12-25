@@ -220,9 +220,8 @@ const SETS: Record<SetName, ReactNode> = {
       <path className="s2" d="M180 588V330M130 588h100" fill="none" />
       <path className="s2" d="M180 330l44-30" fill="none" />
       <path className="s3" d="M218 284c12-10 30-2 32 12s-10 24-22 20z" />
-      <g className="set-glow">
-        <path className="s3" d="M70 130v80M70 170h40M110 130v80M140 210l22-80 22 80M148 184h28M214 130v52M214 206v2" fill="none" style={{ strokeWidth: 9 }} />
-      </g>
+      <path className="s2" d="M330 588V470M430 588V470M300 588l30-40h100l30 40M318 470h124" fill="none" />
+      <path className="s1" d="M306 440h148v32H306z" />
     </>
   ),
   // The vault corridor.

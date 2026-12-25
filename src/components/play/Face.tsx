@@ -2,9 +2,9 @@
 
 /** Straight Face: write a joke, vote for the best one, then work out whose it was. */
 
-import { useId, useState, type FormEvent } from "react";
 import type { RoomHandle } from "@/client/useRoom";
 import { JOKE_MAX } from "@/game/constants";
+import { countWords, wordLimit } from "@/game/twists";
 import type { ClientView, FaceView, PublicPlayer, RoundView } from "@/game/types";
 import { cx } from "@/components/ui";
 import {
@@ -18,70 +18,72 @@ import {
   playerById,
   progressLine,
   roundKicker,
-  Spinner,
   StepHead,
   useSender,
   type ScreenProps,
 } from "./parts";
+import { Took, WriteBox } from "./words";
 
 type FaceRound = Extract<RoundView, { kind: "face" }>;
 type My = NonNullable<FaceView["my"]>;
 
 const LETTERS = "ABCDEFGHIJ";
 
-function Write({ room, r }: { room: RoomHandle; r: FaceRound }) {
-  const [text, setText] = useState("");
-  const s = useSender(room.send);
-  const inputId = useId();
-  const typed = text.trim();
-  const busy = s.busy !== null;
-  const length = Array.from(text).length;
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!typed || busy) return;
-    void s.run("joke", { type: "joke", text: typed });
-  }
-
+/** Three slips, one for each word. Whatever doesn't fit has to go. */
+function WordSlips({ text, limit }: { text: string; limit: number }) {
+  const words = text.split(/\s+/).filter(Boolean);
+  const over = words.length - limit;
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3.5" noValidate>
-      <StepHead kicker={roundKicker("Straight Face", r.mult)} title={r.prompt} />
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={inputId} className="text-lg font-extrabold">
-          Make it funny
-        </label>
-        <textarea
-          id={inputId}
-          data-testid="joke-input"
-          className="field resize-none leading-snug"
-          rows={3}
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value.replace(/\n/g, " "));
-            if (s.error) s.clear();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.nativeEvent.isComposing) submit(e);
-          }}
-          placeholder="Say it how you'd say it"
-          maxLength={JOKE_MAX}
-          enterKeyHint="send"
-          autoComplete="off"
-          aria-invalid={s.error ? true : undefined}
-        />
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-mute text-base">Nobody knows it&apos;s yours. Keep it that way.</p>
-          <span className={cx("tabular shrink-0 text-base font-bold", length >= JOKE_MAX ? "text-gold" : "text-mute")} aria-label={`${length} of ${JOKE_MAX} characters`}>
-            {length}/{JOKE_MAX}
+    <div className="flex flex-col gap-1.5">
+      <div className="wp-words" aria-hidden>
+        {Array.from({ length: limit }, (_, i) => (
+          <span key={i} className="wp-word" data-full={i < words.length}>
+            {words[i] ?? i + 1}
           </span>
-        </div>
-        {s.error && <ErrorNote>{s.error.message}</ErrorNote>}
+        ))}
       </div>
-      <button type="submit" data-testid="joke-submit" className="btn btn-gold btn-lg btn-block" disabled={!typed || busy} aria-busy={busy || undefined}>
-        {busy && <Spinner />}
-        Lock it in
-      </button>
-    </form>
+      <p role="status" className={cx("text-base leading-snug font-bold", over > 0 ? "text-alert" : "text-mute")}>
+        {over > 0 ? (
+          <>
+            {words.length} words. No room for “{words.slice(limit).join(" ")}”.
+          </>
+        ) : (
+          `${words.length} of ${limit} words`
+        )}
+      </p>
+    </div>
+  );
+}
+
+const COUNT = ["No", "One", "Two", "Three", "Four"];
+
+function Write({ room, view, r }: { room: RoomHandle; view: ClientView; r: FaceRound }) {
+  const s = useSender(room.send);
+  const limit = wordLimit(r.twist);
+  return (
+    <div className="flex flex-col gap-3.5">
+      <StepHead kicker={roundKicker("Straight Face", r.mult)} title={r.prompt} sub={limit ? <strong className="text-paper">{COUNT[limit]} words. Not one more.</strong> : undefined} />
+      <WriteBox
+        room={room}
+        view={view}
+        s={s}
+        name="joke"
+        max={JOKE_MAX}
+        label="Your joke"
+        hideLabel
+        placeholder={limit ? "Three words" : "Make it funny"}
+        rows={limit ? 1 : 3}
+        button="Lock it in"
+        hint="Nobody knows it's yours. Keep it that way."
+        toAction={(text) => ({ type: "joke", text })}
+        ready={limit ? (text) => countWords(text) <= limit : undefined}
+        refusal={(text) => {
+          const over = countWords(text) - (limit ?? 0);
+          return `${COUNT[limit ?? 3]} words. Drop ${over === 1 ? "one" : over}.`;
+        }}
+        extra={limit ? (text) => <WordSlips text={text} limit={limit} /> : undefined}
+      />
+    </div>
   );
 }
 
@@ -97,6 +99,7 @@ function Vote({ room, view, r, my }: { room: RoomHandle; view: ClientView; r: Fa
   }
   return (
     <>
+      <Took view={view} />
       <StepHead kicker={roundKicker("Straight Face", r.mult)} title="Which one got you?" sub={r.prompt} />
       <div className="flex flex-col gap-2.5">
         {options.map((o, i) => (
@@ -137,10 +140,10 @@ function Guess({ room, view, r, my, me }: { room: RoomHandle; view: ClientView; 
     <>
       <StepHead kicker={roundKicker("Straight Face", r.mult)} title="Who wrote the winner?" sub="Study their faces. One tap, no take-backs." />
       {my.author && (
-        <p className="rat-note">
-          <span aria-hidden>😐 </span>
-          <strong>It was you.</strong> Point at someone else, and do not smile.
-        </p>
+        <div className="rat-note wp-note">
+          <strong>It was you.</strong>
+          <span>Point at somebody else. Do not smile.</span>
+        </div>
       )}
       <ChoiceGrid count={others.length}>
         {others.map((p) => (
@@ -165,9 +168,10 @@ export function FaceScreen({ room, view, me }: ScreenProps) {
   if (!r || r.kind !== "face" || !r.my) return null;
   const my = r.my;
   if (r.step === "write") {
-    if (my.joke === undefined) return <Write room={room} r={r} />;
+    if (my.joke === undefined) return <Write room={room} view={view} r={r} />;
     return (
       <Locked wait={progressLine(view)}>
+        <Took view={view} />
         <Chose label="Your joke:">{my.joke}</Chose>
       </Locked>
     );
