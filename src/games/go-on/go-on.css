@@ -1,0 +1,349 @@
+/* Please, Go On: the stage of the town hall. Moved with transforms only. */
+
+/* Everything on the stage is cut off at the two wings and at the pelmet, so that it can come out from behind them. */
+.goon-house {
+  position: absolute;
+  left: 0.875rem;
+  top: -0.5rem;
+  width: 74.25rem;
+  height: 34.4rem;
+  overflow: hidden;
+}
+.goon-stage { position: absolute; left: -0.875rem; top: 0.5rem; }
+
+/* ---- People ---- */
+
+.goon-person { transform-origin: 0 0; }
+.goon-gag { transform-origin: 0 -4rem; }
+/* Figures are 200 wide with their feet at 222 of 228. */
+.goon-body {
+  position: absolute;
+  left: -0.5em;
+  bottom: -0.03em;
+  transform-origin: 50% 97%;
+  transition: transform 0.35s ease-out;
+}
+.goon-gone { opacity: 0.4; }
+.goon-person:not([data-walks]) .goon-stand,
+.goon-person[data-walks] .goon-sit,
+.goon-person[data-up] .goon-sit { display: none; }
+.goon-person[data-up] .goon-stand { display: inline; }
+.goon-person[data-walks] { z-index: 21 !important; }
+.goon-person[data-walks] .goon-step { animation: goon-step 0.26s ease-in-out infinite alternate; }
+.goon-person[data-walks] .goon-step-2 { animation-direction: alternate-reverse; }
+@keyframes goon-step {
+  from { transform: translateY(0); }
+  to { transform: translateY(-15px); }
+}
+.goon-body[data-move="lean"] { transform: scale(1.04, 0.97); }
+.goon-body[data-move="hop"] { animation: goon-hop 0.62s cubic-bezier(0.3, 0, 0.6, 1) 3; }
+@keyframes goon-hop {
+  0%, 100% { transform: scale(1.05, 0.93); }
+  45% { transform: translateY(-0.13em) scale(0.98, 1.04); }
+}
+.goon-body[data-move="nod"] { animation: goon-nod 1.1s ease-in-out infinite; }
+@keyframes goon-nod {
+  0%, 100% { transform: rotate(-1.6deg); }
+  30% { transform: rotate(0.6deg) scale(1.012, 0.985); }
+  60% { transform: rotate(2deg); }
+  80% { transform: rotate(0.4deg) scale(1.012, 0.985); }
+}
+
+/* Eyes go where the scene wants them. The faces' own wandering looks stop. */
+.goon-person .cast-dart { animation: none; }
+.goon-person[data-gaze] .cast-eye circle { transform: translate(var(--gx), var(--gy)); transition: transform 0.22s ease-out; }
+/* The sofa blinks slowly, and all at once. */
+.goon-person .cast-eye { animation-duration: 5.2s; animation-delay: 0s; }
+
+.goon-name {
+  position: absolute;
+  left: 0;
+  transform: translateX(-50%);
+}
+
+/* ---- Things on strings ---- */
+
+.goon-hung {
+  position: absolute;
+  top: 0;
+  transform: translateY(-19rem);
+  transition: transform 0.45s cubic-bezier(0.6, 0, 0.8, 0.4);
+  will-change: transform;
+}
+.goon-hung[data-down] {
+  transform: none;
+  transition: transform 0.7s cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+.goon-hung > * { position: relative; margin-top: 1.3rem; }
+.goon-hung > *::before,
+.goon-hung > *::after {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  width: 0.22rem;
+  height: 8rem;
+  background: #22143f;
+}
+.goon-hung > *::before { left: 12%; }
+.goon-hung > *::after { right: 12%; }
+.goon-paper {
+  border: 0.3rem solid #22143f;
+  border-radius: 0.5rem;
+  background: #fbf3df;
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.14;
+  text-align: center;
+  text-wrap: balance;
+}
+.goon-sign { padding: 0.55rem 0.8rem 0.6rem; font-size: 1.95rem; }
+/* The subject has to be out of the way first. */
+.goon-hung[data-down]:has(> .goon-sign) { transition-delay: 0.4s; }
+.goon-next { animation-delay: 0.5s !important; }
+/* Painted on later, and by somebody else. */
+.goon-later { margin: 0.1rem 0 0.05rem; color: #c2324c; font-size: 1.5rem; font-style: italic; transform: rotate(-0.9deg); }
+.goon-only { margin-top: 0.15rem; font-size: 1.45rem; opacity: 0.72; }
+
+.goon-hung > .goon-card { margin-top: 5rem; padding: 0.65rem 1.6rem 0.8rem; }
+.goon-blame {
+  position: absolute;
+  bottom: -2.65rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.9rem 0.35rem 0.5rem;
+  border: 0.24rem solid #22143f;
+  border-radius: 0.4rem;
+  background: #ffe08a;
+  font-size: 1.5rem;
+  white-space: nowrap;
+  transform: rotate(-2.5deg);
+}
+
+/* ---- The clock ---- */
+
+.goon-seconds {
+  position: absolute;
+  left: 21rem;
+  top: 4.5rem;
+  width: 16rem;
+  color: #fbf3df;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 11rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+  text-align: center;
+}
+.goon-seconds[data-hot] { color: var(--color-coral); }
+
+/* ---- Paper on the boards ---- */
+
+.goon-window { position: absolute; left: 0; top: 0; overflow: hidden; will-change: transform; }
+.goon-window > * { will-change: transform; }
+
+.goon-flag {
+  position: absolute;
+  left: -0.2rem;
+  bottom: 0;
+  width: 0.4rem;
+  border: 0.13rem solid #22143f;
+  border-radius: 0.3rem;
+  background: #d09a5c;
+}
+.goon-pennant {
+  position: absolute;
+  left: 0.12rem;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.3rem 0 0.2rem;
+  border: 0.24rem solid #22143f;
+  border-radius: 0.15rem 0.6rem 0.6rem 0.15rem;
+  background: #fbf3df;
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.goon-pennant > :last-child { flex: 1; text-align: center; }
+.goon-flag[data-way="left"] .goon-pennant { left: auto; right: 0.12rem; flex-direction: row-reverse; border-radius: 0.6rem 0.15rem 0.15rem 0.6rem; }
+
+.goon-swing { animation: goon-swing 2.6s ease-in-out infinite; }
+@keyframes goon-swing {
+  0%, 100% { transform: rotate(-5deg); }
+  50% { transform: rotate(5deg); }
+}
+.goon-scrap { animation: goon-scrap 2.4s linear both; }
+@keyframes goon-scrap {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  8% { opacity: 1; }
+  30% { transform: translate(1.6rem, 1.6rem) rotate(38deg); }
+  60% { transform: translate(-0.6rem, 3.4rem) rotate(-24deg); }
+  85% { opacity: 1; transform: translate(1.2rem, 5rem) rotate(12deg); }
+  100% { opacity: 1; transform: translate(1.2rem, 5rem) rotate(8deg); }
+}
+
+.goon-plate.party-tag { background: #fbf3df; color: #22143f; box-shadow: 0 0 0 0.2rem #22143f; }
+.goon-blade { transform: rotate(var(--snip, -14deg)) !important; }
+.goon-lit { position: absolute; border-radius: 0.4rem; background: #7fae72; animation: fade 0.3s ease-out both; }
+.goon-lit-close { background: var(--color-mint); animation-delay: 0.12s; }
+
+@keyframes goon-ahem {
+  0%, 16% { opacity: 0; transform: scale(0.6); }
+  22%, 82% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+.goon-ahem { animation: goon-ahem 4.2s ease-out both; transform-origin: 30% 120%; }
+
+.goon-list { padding: 0.4rem 1.2rem 0.5rem; }
+.goon-list li { display: flex; align-items: center; gap: 0.6em; padding: 0.14em 0; }
+.goon-list li + li { border-top: 0.14rem solid #22143f33; }
+
+/* ---- The washing line ---- */
+
+.goon-dry {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 1.6rem;
+  border: 0.28rem solid #22143f;
+  border-top-width: 0.2rem;
+  background: #fbf3df;
+  color: #22143f;
+  transform-origin: 50% 0;
+}
+/* They are hung up one after the other, and the longest one comes last. */
+.goon-unroll { animation: goon-unroll 0.42s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+@keyframes goon-unroll {
+  from { transform: scaleY(0); }
+}
+.goon-long { position: absolute; z-index: 32; border: 0.31rem solid #22143f; background: #fbf3df; }
+.goon-long-down { border-bottom: 0; transform-origin: 50% 0; animation: goon-unroll 0.55s cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+.goon-long-on { border-right: 0; transform-origin: 0 50%; animation: goon-roll-on 0.8s cubic-bezier(0.1, 0.6, 0.4, 1) both; }
+@keyframes goon-roll-on {
+  from { transform: scaleX(0); }
+}
+.goon-dry-seconds {
+  flex: none;
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+}
+.goon-dry-text {
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  margin: 0.4rem 0 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+}
+.goon-dry-floor {
+  position: absolute;
+  z-index: 33;
+  overflow: hidden;
+  color: #22143f;
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 2.3rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.goon-peg {
+  position: absolute;
+  left: 50%;
+  top: -0.7rem;
+  width: 0.8rem;
+  height: 1.2rem;
+  margin-left: -0.4rem;
+  border: 0.2rem solid #22143f;
+  border-radius: 0.2rem;
+  background: #d09a5c;
+}
+
+/* ---- Phones ---- */
+
+/* From edge to edge, so that nobody slides off it. */
+.goon-pad.party-pad {
+  margin: 0 -1rem -1.25rem;
+  border-radius: 2rem 2rem 0 0;
+  font-size: 2.4rem;
+}
+.goon-dial {
+  position: relative;
+  width: min(100%, 19rem);
+  margin: 0 auto;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.goon-dial > svg { display: block; width: 100%; }
+.goon-dial-number {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  pointer-events: none;
+}
+/* The whole phone goes dark, so that it gives nobody away. The frame says that the clock is where you want it. */
+.goon-dark {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: #0b0918;
+  pointer-events: none;
+}
+.goon-dark ~ * { position: relative; z-index: 1; }
+.goon-dark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 0 solid var(--color-mint);
+}
+.goon-dark[data-in="near"]::after { border-width: 5px; }
+.goon-dark[data-in="close"]::after { border-width: 16px; }
+.goon-tools {
+  display: grid;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 1.2rem;
+  background: #1c1836;
+  box-shadow: inset 0 0 0 2px #ffffff1f;
+}
+.goon-tools > p {
+  display: flex;
+  min-height: 5.6rem;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: 0.7rem 1rem 0.8rem;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.goon-tools > p + p { border-top: 2px solid #ffffff1f; }
+.goon-tools > p > span { color: var(--color-mute); font-size: 1rem; }
