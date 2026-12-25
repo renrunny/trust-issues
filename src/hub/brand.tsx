@@ -6,12 +6,12 @@
  */
 
 import type { CSSProperties } from "react";
-import { RooMark, RooWord } from "@/components/brand/DataRoo";
+import { ORANGE, RooMark } from "@/components/brand/DataRoo";
 import { cx } from "@/components/ui";
 
 export const BRAND = {
   /** Browser tab, home screen icon, screen readers. */
-  name: "Data-Roo Games",
+  name: "The Roo Room",
   /** The big line on the home page, and the small one under it. */
   headline: "What are we playing tonight?",
   tagline: "A shelf of games for the living room. One TV, everyone's phones, nothing to install.",
@@ -24,8 +24,9 @@ export function Wordmark({ className, style }: { className?: string; style?: CSS
   return (
     <span role="img" aria-label={BRAND.name} className={cx("font-display inline-flex items-center gap-[0.32em] leading-none font-extrabold whitespace-nowrap", className)} style={style}>
       <RooMark className="shrink-0" style={{ height: "1.45em", width: "1.5em" }} />
-      <RooWord className="shrink-0" style={{ height: "0.74em", width: "4.7em" }} />
-      <span aria-hidden>Games</span>
+      <span aria-hidden>
+        The <span style={{ color: ORANGE }}>Roo</span> Room
+      </span>
     </span>
   );
 }
