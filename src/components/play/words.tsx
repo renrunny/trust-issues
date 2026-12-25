@@ -2,7 +2,7 @@
 
 /** What the four writing games share on the phone: the field, the draft that is never lost, and people with their words. */
 
-import { useId, type FormEvent, type ReactNode } from "react";
+import { useId, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { useDraft, useTook } from "@/client/useDraft";
 import type { Outgoing, RoomHandle } from "@/client/useRoom";
 import type { ClientView, PublicPlayer } from "@/game/types";
@@ -138,10 +138,24 @@ export function WriteBox({
   );
 }
 
-/** Somebody to choose, with their own words under their name. */
-export function SaidChoice({ player, said, silent, testId, lead, busy, disabled, onClick }: { player: PublicPlayer; said?: string; silent: string; testId: string; lead?: ReactNode; busy: boolean; disabled: boolean; onClick: () => void }) {
+/**
+ * Everybody's answers, to choose one from. They move into two columns when one
+ * would run off the screen, and on every phone alike: nobody should be able to
+ * tell from across the sofa that somebody's screen is different.
+ */
+export function Answers({ texts, children }: { texts: readonly string[]; children: ReactNode }) {
+  const two = texts.length > 6 || (texts.length > 5 && texts.some((t) => t.length > 28));
   return (
-    <button type="button" data-testid={testId} className={cx("btn choice wp-person", busy && "is-busy")} onClick={busy ? undefined : onClick} disabled={disabled && !busy} aria-busy={busy || undefined}>
+    <div className="wp-answers" data-two={two}>
+      {children}
+    </div>
+  );
+}
+
+/** Somebody to choose, with their own words under their name. */
+export function SaidChoice({ player, said, silent, testId, lead, wide, busy, disabled, onClick }: { player: Pick<PublicPlayer, "name" | "avatar">; said?: string; silent: string; testId: string; lead?: ReactNode; /** Takes the whole row. */ wide?: boolean; busy: boolean; disabled: boolean; onClick: () => void }) {
+  return (
+    <button type="button" data-testid={testId} className={cx("btn choice wp-person", wide && "col-span-full", busy && "is-busy")} onClick={busy ? undefined : onClick} disabled={disabled && !busy} aria-busy={busy || undefined}>
       <span className="wp-lead">{lead ?? <Avatar index={player.avatar} className="text-[1.15em]" />}</span>
       <span className="wp-name">{player.name}</span>
       <span className={cx("wp-said", !said && "italic")}>{said || silent}</span>
@@ -150,9 +164,9 @@ export function SaidChoice({ player, said, silent, testId, lead, busy, disabled,
   );
 }
 
-export function SaidList({ count, children }: { count: number; children: ReactNode }) {
+export function SaidList({ count, lines = 2, children }: { count: number; /** Of what they said, in a crowd. The rest is on the TV. */ lines?: number; children: ReactNode }) {
   return (
-    <div className="wp-people" data-two={count > 4}>
+    <div className="wp-people" data-two={count > 4} style={{ "--lines": lines } as CSSProperties}>
       {children}
     </div>
   );

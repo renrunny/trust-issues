@@ -7,7 +7,6 @@ import { MEMO_MAX, NOBODY } from "@/game/constants";
 import type { ClientView, MemoView, RoundView } from "@/game/types";
 import { TwistBadge } from "@/components/twists";
 import {
-  Choice,
   Chose,
   ErrorNote,
   Locked,
@@ -75,15 +74,15 @@ export function MemoScreen({ room, view, me }: ScreenProps) {
   return (
     <>
       <Took view={view} />
-      <StepHead kicker={roundKicker("Wrong Memo", r)} title="Who got the wrong memo?" sub={maybe ? "Somebody. Or nobody at all. One tap, no take-backs." : "Talk it out first. One tap, no take-backs."} />
+      <StepHead kicker={roundKicker("Wrong Memo", r)} title="Who got the wrong memo?" sub={maybe ? "Somebody. Or nobody. One tap, no take-backs." : "Talk it out first. One tap, no take-backs."} />
       {my.odd && (
         <div className="rat-note wp-note" data-testid="memo-odd">
-          <strong>Awkward. It was you. Your question was:</strong>
+          <strong>Awkward. It was you. You were asked:</strong>
           <span className="text-gold font-bold">“{my.question}”</span>
           <span>Accuse somebody else. Act natural.</span>
         </div>
       )}
-      <SaidList count={others.length}>
+      <SaidList count={others.length} lines={3}>
         {others.map((p) => (
           <SaidChoice
             key={p.id}
@@ -96,12 +95,20 @@ export function MemoScreen({ room, view, me }: ScreenProps) {
             onClick={() => void s.run(p.id, { type: "memoVote", target: p.id })}
           />
         ))}
+        {maybe && (
+          <SaidChoice
+            testId="memo-nobody"
+            player={{ name: "Nobody", avatar: 0 }}
+            lead={<TwistBadge id="clean" className="text-[1.6em]" />}
+            said="We all got the same one."
+            silent=""
+            wide={others.length % 2 === 0}
+            busy={s.busy === NOBODY}
+            disabled={s.busy !== null}
+            onClick={() => void s.run(NOBODY, { type: "memoVote", target: NOBODY })}
+          />
+        )}
       </SaidList>
-      {maybe && (
-        <Choice testId="memo-nobody" lead={<TwistBadge id="clean" className="text-[1.3em]" />} busy={s.busy === NOBODY} disabled={s.busy !== null} onClick={() => void s.run(NOBODY, { type: "memoVote", target: NOBODY })}>
-          Nobody. It&apos;s a clean slate.
-        </Choice>
-      )}
       {s.error && <ErrorNote>{s.error.message}</ErrorNote>}
     </>
   );

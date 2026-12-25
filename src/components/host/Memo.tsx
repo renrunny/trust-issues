@@ -48,7 +48,7 @@ function Write({ round }: { round: MemoRoundView }) {
         <PhoneCue size={1.6}>Answer it. Read nothing out.</PhoneCue>
         <h1 className="font-display animate-drop mt-4 text-[5.8rem] leading-none font-extrabold">Check your phone.</h1>
         <p className="font-display animate-rise mt-3 text-[2.6rem] leading-[1.1] font-extrabold" style={after(0.4)}>
-          You all got the same question. <span className="text-coral">{round.twist === "clean" ? "Except one of you. Maybe." : "Except one of you."}</span>
+          You all got the same question. <span className="text-coral">{round.twist === "clean" ? "Or did you?" : "Except one of you."}</span>
         </p>
       </TimedHead>
       <Desks
@@ -72,7 +72,7 @@ function Vote({ round }: { round: MemoRoundView }) {
           {question}
         </h1>
       </TimedHead>
-      <Statements ids={round.participants} texts={round.answers ?? {}} height={round.participants.length > 5 ? 21.6 : 21} silent="Said nothing" mood="sly" />
+      <Statements ids={round.participants} texts={round.answers ?? {}} height={round.participants.length > 5 ? 21 : 20.4} silent="Said nothing" mood="sly" />
     </div>
   );
 }
@@ -110,6 +110,24 @@ function Accused({ id, hits, hot, last, cell, size, hand }: { id: PlayerId; hits
   );
 }
 
+/**
+ * The biggest hand, in rem, at which the piles stay clear of each other and of
+ * the headline. `piles` is how many fingers point at each person in the row.
+ */
+function handSize(piles: readonly number[], cell: number, room: number): number {
+  const wide = (n: number) => Math.min(3, n) + 0.1;
+  const rows = Math.ceil(Math.max(1, ...piles) / 3);
+  let size = Math.min(5.4, room / (2.3 + (rows - 1) * 0.95));
+  piles.forEach((a, i) => {
+    // Not over the edge of the stage either.
+    if (a && (i === 0 || i === piles.length - 1)) size = Math.min(size, (cell + 1) / wide(a));
+    piles.forEach((b, k) => {
+      if (k > i && a && b) size = Math.min(size, ((k - i) * cell) / ((wide(a) + wide(b)) / 2));
+    });
+  });
+  return size;
+}
+
 /** Hands come down out of nowhere and point. */
 function VotesBeat({ round, beat }: { round: MemoRoundView; beat: BeatOf<"memoVotes"> }) {
   const ids = round.twist === "clean" ? [...round.participants, NOBODY] : round.participants;
@@ -119,8 +137,11 @@ function VotesBeat({ round, beat }: { round: MemoRoundView; beat: BeatOf<"memoVo
   const most = Math.max(0, ...[...against.values()].map((v) => v.length));
   const cell = cellFor(ids.length, 18);
   const size = Math.min(11, cell);
-  const rows = Math.ceil(most / 3);
-  const hand = Math.min(5.4, cell * 0.34, (25.6 - size * 1.03 - 2.4) / (2.3 + Math.max(0, rows - 1) * 0.95));
+  const hand = handSize(
+    ids.map((id) => against.get(id)?.length ?? 0),
+    cell,
+    24.6 - size * 1.03 - 2.4,
+  );
   return (
     <div className="flex flex-1 flex-col">
       <h1 className="font-display animate-drop text-center text-[4.4rem] leading-none font-extrabold">{most === 0 ? "Not one finger went up." : "The fingers point at…"}</h1>
@@ -145,7 +166,8 @@ function RevealBeat({ round, beat, oddId }: { round: MemoRoundView; beat: BeatOf
   // The light goes round the room, and stops.
   const lit = useWandering(ids, 190, !found) ?? oddId;
   const answer = round.answers?.[oddId];
-  const away = fooled.length > spotted.length;
+  // A room that didn't accuse anybody didn't catch anybody either.
+  const away = fooled.length > spotted.length || spotted.length === 0;
   const voters = spotted.length + fooled.length;
   const blend = answer && fooled.length ? Math.round((POINTS.memoBlend * fooled.length) / voters / 10) * 10 * round.mult : 0;
   const spot = POINTS.memoSpot * round.mult;
@@ -242,9 +264,9 @@ function CleanBeat({ round, beat }: { round: MemoRoundView; beat: BeatOf<"memoRe
   const judged = useLater(T.memoStamp + 0.1);
   const lit = useWandering(ids, 190, !found);
   const cell = cellFor(ids.length, 16);
-  const size = Math.min(10.4, cell * 0.98);
+  const size = Math.min(8.2, cell * 0.98);
   const spot = POINTS.memoSpot * round.mult;
-  const line = !spotted.length ? "And all of you pointed at somebody." : fooled.length ? "Some of you accused the innocent." : "And every one of you saw it.";
+  const line = !spotted.length ? (fooled.length ? "And you pointed at somebody anyway." : "And nobody said a word about it.") : fooled.length ? "Some of you accused the innocent." : "And nobody fell for it.";
   return (
     <div className="flex flex-1 flex-col">
       <h1 className="font-display animate-drop flex h-[6rem] items-center justify-center gap-4 text-[3.4rem] leading-none font-extrabold whitespace-nowrap">

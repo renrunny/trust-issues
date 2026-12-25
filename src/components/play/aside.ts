@@ -92,7 +92,7 @@ function speaker(view: ClientView, me: PublicPlayer) {
 }
 
 /** "A gold bar" in the middle of a sentence. Names keep their capital: "Grandma's casserole". */
-const mid = (thing: string) => (/^[A-Z][A-Z]|^\S+['’]s\b/.test(thing) ? thing : thing.charAt(0).toLowerCase() + thing.slice(1));
+export const mid = (thing: string) => (/^[A-Z][A-Z]|^\S+['’]s\b/.test(thing) ? thing : thing.charAt(0).toLowerCase() + thing.slice(1));
 
 /** Some of those names bring their own full stop: "an alarm clock set for 4 a.m." */
 const stop = (line: string) => (/[.!?…]$/.test(line) ? line : `${line}.`);
@@ -533,7 +533,7 @@ function memoReveal(view: ClientView, me: PublicPlayer, r: RoundOf<"memo">, beat
   if (beat.oddId === me.id) {
     const answered = r.my?.answer !== undefined;
     const made = scoreMemo({ mult: r.mult, participants: r.participants, oddId: me.id, answered: () => answered, votes }).deltas[me.id]?.total;
-    if (!beat.fooled.length) return [wait, { at, title: "They all knew.", sub: "You had a different question the whole time.", mood: "shock", with: { ids: beat.spotted, mood: "point" } }];
+    if (beat.spotted.length && !beat.fooled.length) return [wait, { at, title: "They all knew.", sub: "You had a different question the whole time.", mood: "shock", with: { ids: beat.spotted, mood: "point" } }];
     return [
       wait,
       { at, title: beat.spotted.length ? "You nearly got away with it." : "Nobody saw it.", sub: beat.spotted.length ? `You fooled ${names(beat.fooled)}.` : "A different question, and you got away with it.", mood: beat.spotted.length ? "sly" : "win", with: { ids: beat.fooled, mood: "shock" }, sticker: points(made) },
@@ -681,7 +681,7 @@ function giftOpen(view: ClientView, me: PublicPlayer, r: RoundOf<"gift">, beat: 
     if (g.takers.includes(me.id)) {
       out.push(
         g.good
-          ? { at, title: stop(`You got ${mid(g.name)}`), sub: `${name(g.from)} was telling the truth.`, mood: "win", with: { ids: [g.from], mood: "sad" }, sticker: points(POINTS.giftGood * r.mult) }
+          ? { at, title: stop(`You got ${mid(g.name)}`), sub: `${name(g.from)} was hoping to keep it.`, mood: "win", with: { ids: [g.from], mood: "sad" }, sticker: points(POINTS.giftGood * r.mult) }
           : { at, title: stop(`You got ${mid(g.name)}`), sub: `${name(g.from)} sold you that with a straight face.`, mood: "shock", with: { ids: [g.from], mood: "sly" }, sticker: points(-POINTS.giftJunk * r.mult) },
       );
     } else if (g.from === me.id) {

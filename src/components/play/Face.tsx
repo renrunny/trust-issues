@@ -22,7 +22,7 @@ import {
   useSender,
   type ScreenProps,
 } from "./parts";
-import { Took, WriteBox } from "./words";
+import { Answers, Took, WriteBox } from "./words";
 
 type FaceRound = Extract<RoundView, { kind: "face" }>;
 type My = NonNullable<FaceView["my"]>;
@@ -101,12 +101,12 @@ function Vote({ room, view, r, my }: { room: RoomHandle; view: ClientView; r: Fa
     <>
       <Took view={view} />
       <StepHead kicker={roundKicker("Straight Face", r)} title="Which one got you?" sub={r.prompt} />
-      <div className="flex flex-col gap-2.5">
+      <Answers texts={options.map((o) => o.text)}>
         {options.map((o, i) => (
           <Choice
             key={o.id}
             testId={`face-${o.id}`}
-            className={cx(options.length > 5 && "choice-tight", o.mine && "is-mine")}
+            className={o.mine ? "is-mine" : undefined}
             lead={
               <span aria-hidden className="choice-key">
                 {LETTERS[i]}
@@ -120,7 +120,7 @@ function Vote({ room, view, r, my }: { room: RoomHandle; view: ClientView; r: Fa
             {o.text}
           </Choice>
         ))}
-      </div>
+      </Answers>
       {s.error && <ErrorNote>{s.error.message}</ErrorNote>}
     </>
   );
@@ -151,7 +151,7 @@ function Guess({ room, view, r, my, me }: { room: RoomHandle; view: ClientView; 
             key={p.id}
             testId={`guess-${p.id}`}
             player={p}
-            className={others.length > 4 ? "choice-tight" : undefined}
+            className={cx("wp-who", others.length > 4 && "choice-tight")}
             busy={s.busy === p.id}
             disabled={s.busy !== null}
             onClick={() => void s.run(p.id, { type: "faceGuess", target: p.id })}

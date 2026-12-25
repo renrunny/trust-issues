@@ -9,7 +9,7 @@
 import { POINTS } from "@/game/constants";
 import { wordLimit } from "@/game/twists";
 import type { Beat, FaceView, PlayerId, RoundView } from "@/game/types";
-import { fmt } from "@/components/ui";
+import { cx, fmt } from "@/components/ui";
 import { after, Mini, Names, PhoneCue, plural, Stamp, TimedHead, useLater, useTv, vars } from "./bits";
 import { BEAT_TIMING } from "./hooks";
 import { Scores } from "./Scores";
@@ -66,6 +66,7 @@ function Joke({ text, w = 68, h = 9.4, max = 6.4, min = 2 }: { text: string; w?:
 
 function TopBeat({ round, beat }: { round: FaceRoundView; beat: BeatOf<"faceTop"> }) {
   const n = beat.voters.length;
+  const only = (round.options?.length ?? 0) < 2;
   return (
     <div className="flex flex-1 flex-col items-center">
       <p className="text-mute font-display animate-fade text-center text-[2.1rem] leading-tight font-extrabold text-balance">{round.prompt}</p>
@@ -84,9 +85,12 @@ function TopBeat({ round, beat }: { round: FaceRoundView; beat: BeatOf<"faceTop"
             </p>
           </div>
         ) : (
-          <p className="font-display animate-rise mb-[4rem] text-center text-[2.8rem] leading-tight font-extrabold text-balance" style={after(1)}>
-            The only entry. It wins by turning up.
-          </p>
+          <div className="flex flex-col items-center gap-2">
+            <p className="font-display animate-rise text-center text-[2.6rem] leading-tight font-extrabold text-balance" style={after(1)}>
+              {only ? "The only entry. It wins by turning up." : "Nobody voted. It wins by luck."}
+            </p>
+            <Crowd ids={round.participants} width={round.participants.length > 4 ? 34 : 46} max={round.participants.length > 4 ? 8.4 : 9} mood={() => "deadpan"} enter={(i) => ({ className: "w-up", style: after(0.6 + i * 0.08) })} />
+          </div>
         )}
         {/* Whoever wrote it. Still in there. */}
         <div className="flex justify-center">
@@ -140,22 +144,19 @@ function UnmaskBeat({ round, beat }: { round: FaceRoundView; beat: BeatOf<"faceU
   const hide = POINTS.faceHide * round.mult * Math.min(wrong.length, POINTS.faceHideMax);
   const authors = beat.authors;
   const size = authors.length > 1 ? 9.5 : 13.5;
+  const known = beat.right.length > 0;
   return (
     <div className="flex flex-1 flex-col items-center">
       <Joke text={beat.text} w={74} h={3.4} max={2.9} min={1.6} />
-      <div className="mt-auto grid grid-cols-[minmax(0,1fr)_27rem_minmax(0,1fr)] items-end gap-3 self-stretch">
-        <div className="animate-rise self-end" style={after(T.faceStamp + 0.4)}>
-          <p className="mb-2 text-center text-[2.1rem] leading-tight font-extrabold">
-            {beat.right.length ? (
-              <>
-                Knew it <span className="font-display text-mint text-[2.6rem]">+{fmt(POINTS.faceSpot * round.mult)}</span>
-              </>
-            ) : (
-              <span className="font-display text-[2.8rem]">Nobody knew</span>
-            )}
-          </p>
-          <Crowd ids={beat.right} width={23} max={beat.right.length > 2 ? 8 : 9.4} mood={() => "win"} />
-        </div>
+      <div className={cx("mt-auto grid items-end gap-3 self-stretch", known ? "grid-cols-[minmax(0,1fr)_27rem_minmax(0,1fr)]" : "grid-cols-[34rem_minmax(0,1fr)]")}>
+        {known && (
+          <div className="animate-rise self-end" style={after(T.faceStamp + 0.4)}>
+            <p className="mb-2 text-center text-[2.1rem] leading-tight font-extrabold">
+              Knew it <span className="font-display text-mint text-[2.6rem]">+{fmt(POINTS.faceSpot * round.mult)}</span>
+            </p>
+            <Crowd ids={beat.right} width={23} max={beat.right.length > 2 ? 8 : 9.4} mood={() => "win"} />
+          </div>
+        )}
         <div className="flex flex-col items-center">
           <div className="flex h-[8.4rem] items-center">
             {stamped ? (
@@ -182,11 +183,12 @@ function UnmaskBeat({ round, beat }: { round: FaceRoundView; beat: BeatOf<"faceU
             )}
           </div>
         </div>
-        <div className="animate-rise flex flex-col items-center gap-3 pb-2" style={after(T.faceStamp + 0.8)}>
+        <div className={cx("animate-rise flex flex-col items-center gap-3", known ? "pb-2" : "self-center")} style={after(T.faceStamp + (known ? 0.8 : 0.4))}>
+          {!known && <p className="font-display mb-2 text-center text-[3.6rem] leading-none font-extrabold text-balance">{wrong.length ? "Not one of you knew." : "Nobody even guessed."}</p>}
           {wrong.length > 0 && (
             <>
-              <p className="text-[2.1rem] leading-tight font-extrabold">Fooled</p>
-              <Blame votes={beat.guesses} ids={wrong} size={wrong.length > 4 ? 1.6 : 2} className="justify-center" />
+              {known && <p className="text-[2.1rem] leading-tight font-extrabold">Fooled</p>}
+              <Blame votes={beat.guesses} ids={wrong} size={!known ? (wrong.length > 4 ? 2 : 2.4) : wrong.length > 4 ? 1.6 : 2} className="justify-center" />
               <p className="mt-2 text-center text-[1.8rem] leading-tight font-bold">
                 Straight face bonus <span className="font-display text-mint text-[2.4rem] font-extrabold">+{fmt(hide)}</span>
               </p>
