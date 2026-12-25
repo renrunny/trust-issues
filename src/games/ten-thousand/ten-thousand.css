@@ -716,6 +716,11 @@
 .tenk-phone .ts-moment-title {
   font-size: 3.6rem;
 }
+/* "Last round!" stays on one line. */
+.tenk-phone [data-long] .ts-moment-title {
+  font-size: 2.5rem;
+  white-space: nowrap;
+}
 /* Always as tall as with the longest text, so that nothing moves under a thumb that is picking dice. */
 .tenk-act {
   height: 5.1rem;
@@ -782,7 +787,7 @@
   font-size: 0.9rem;
 }
 .tenk-standings {
-  --row: min(3.3rem, calc(19.6rem / var(--n) - 0.35rem));
+  --row: min(3.3rem, calc(19rem / var(--n) - 0.35rem));
   display: flex;
   flex-direction: column;
   gap: 0.35rem;

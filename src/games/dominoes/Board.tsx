@@ -71,9 +71,16 @@ function Seat({ view, seat, place, yard }: { view: View; seat: SeatView; place: 
   const p = view.players[seat.id];
   const { last } = view;
   const at = reachTo(place);
+  const says = saysOf(view, seat.id);
   const leads = p.place === 1 && p.score > 0 && Object.values(view.players).some((x) => x.place > 1);
   return (
     <div className="dm-seat" data-side={place.side} data-top={place.top ? "" : undefined} data-knock={view.phase === "pass" && view.turn === seat.id ? "" : undefined}>
+      {/* Beside the tiles and not over the plate, where it could hide an open end. */}
+      {says && (
+        <span key={says} className="dm-says">
+          {says}
+        </span>
+      )}
       <Rack
         n={p.tiles}
         drew={last.type === "draw" && last.who === seat.id}
@@ -81,7 +88,6 @@ function Seat({ view, seat, place, yard }: { view: View; seat: SeatView; place: 
         from={view.phase === "deal" ? { x: -at.x, y: -at.y } : { x: yard - 50 - at.x, y: -40 - at.y }}
       />
       <SeatPlate
-        below={place.top}
         seat={{
           id: seat.id,
           name: seat.name,
@@ -91,7 +97,6 @@ function Seat({ view, seat, place, yard }: { view: View; seat: SeatView; place: 
           sub: view.target || view.fives ? some(p.score, "point") : undefined,
           badge: leads ? "Leads" : undefined,
           mood: moodOf(view, seat.id),
-          says: saysOf(view, seat.id),
         }}
       />
     </div>

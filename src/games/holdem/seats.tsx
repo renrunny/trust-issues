@@ -23,6 +23,8 @@ export interface Spot {
   /** Left edge of the plate, and its distance from the top or the bottom of the table. */
   x: number;
   y: number;
+  /** There is room to the left and right of the plate, so their cards lie there and leave the middle to the table's. */
+  beside: boolean;
 }
 
 /** How far the plates of a row of `k` hang in from their side: the ones at the ends follow the curve of the table. */
@@ -37,7 +39,12 @@ export function spotsFor(n: number): Spot[] {
   const top = Math.floor(n / 2);
   const bottom = n - top;
   const row = (side: Spot["side"], k: number): Spot[] =>
-    Array.from({ length: k }, (_, i) => ({ side, x: k === 1 ? (TABLE.w - PLATE.w) / 2 : ((TABLE.w - PLATE.w) * i) / (k - 1), y: CURVE[k][i] }));
+    Array.from({ length: k }, (_, i) => ({
+      side,
+      x: ((TABLE.w - PLATE.w) * (k === 1 ? 1 : i)) / (k === 1 ? 2 : k - 1),
+      y: CURVE[k][i],
+      beside: k % 2 === 1 && i === (k - 1) / 2,
+    }));
   const ring = [...row("bottom", bottom).reverse(), ...row("top", top)];
   const first = Math.floor((bottom - 1) / 2);
   return [...ring.slice(first), ...ring.slice(0, first)];
@@ -140,7 +147,7 @@ export function PokerSeat({ seat, spot, view, table, i, leads }: { seat: SeatVie
   else if (hand?.chance != null) front = <b key={hand.chance} className="he-chance">{hand.chance}%</b>;
   else if (p.bet > 0) front = <Chips amount={p.bet} />;
   return (
-    <div className="he-seat" data-side={spot.side} data-right={spot.x + PLATE.w / 2 > TABLE.w / 2 ? "" : undefined} data-late={view.phase === "won" ? undefined : ""} style={{ left: `${spot.x}rem`, [spot.side]: `${spot.y}rem`, ...toMiddle(spot) }}>
+    <div className="he-seat" data-side={spot.side} data-beside={spot.beside ? "" : undefined} data-right={!spot.beside && spot.x + PLATE.w / 2 > TABLE.w / 2 ? "" : undefined} data-late={view.phase === "won" ? undefined : ""} style={{ left: `${spot.x}rem`, [spot.side]: `${spot.y}rem`, ...toMiddle(spot) }}>
       <div className="tt-plate he-plate" data-active={view.turn === seat.id || won ? "" : undefined} data-dim={folded || away ? "" : undefined} data-allin={p.status === "allin" ? "" : undefined}>
         <Avatar index={seat.avatar} mood={moodOf(view, seat.id, p, won)} dim={away} className="text-[2.35rem]" />
         {leads && <Crown />}
@@ -160,7 +167,7 @@ export function PokerSeat({ seat, spot, view, table, i, leads }: { seat: SeatVie
               {DEEDS[did.what]}
             </span>
           )}
-          {hand && <span className="he-hand">{short(hand.name)}</span>}
+          {hand && !won && <span className="he-hand">{short(hand.name)}</span>}
           {front}
         </div>
       </div>

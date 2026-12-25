@@ -190,7 +190,7 @@ export function Tv({ view, table }: TvProps<View>) {
         </>
       }
     >
-      <div className="he-table" data-tight={n === 4 ? undefined : ""} style={{ "--felt": "var(--game)" } as CSSProperties}>
+      <div className="he-table" data-tight={n > 6 ? "" : undefined} style={{ "--felt": "var(--game)" } as CSSProperties}>
         <div className="tt-felt he-felt" aria-hidden />
         <div className="he-middle">
           <Board view={view} />

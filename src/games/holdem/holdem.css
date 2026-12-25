@@ -23,10 +23,13 @@
   width: 100%;
   height: 100%;
 }
-/* Somebody sits right above and below the cards. */
+/* Seven or eight: some sit right above and below the cards in the middle. */
 .he-table[data-tight] {
-  --board: 6.2rem;
-  --hole: 3.9rem;
+  --board: 6.1rem;
+  --hole: 3.8rem;
+}
+.he-table[data-tight] .he-foot {
+  margin-top: 0.4rem;
 }
 .he-felt {
   --rail: #6d3f2c;
@@ -85,8 +88,7 @@
   height: 4.4rem;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  margin-top: 0.5rem;
+  margin-top: 0.7rem;
   text-align: center;
 }
 
@@ -317,8 +319,8 @@
 }
 .he-dealer {
   position: absolute;
-  top: -1rem;
-  right: -0.6rem;
+  top: -1.25rem;
+  right: -0.7rem;
   padding: 0.25rem 0.65rem 0.3rem;
   border: 0.18rem solid #22143f;
   border-radius: 999px;
@@ -353,6 +355,29 @@
 }
 .he-seat[data-side="bottom"] .he-front {
   align-items: flex-end;
+}
+/* In the middle of a side there is room next to the plate. */
+.he-seat[data-beside] .he-front {
+  position: static;
+  height: 0;
+  padding: 0;
+}
+.he-seat[data-beside] :is(.he-held, .he-open, .he-word) {
+  position: absolute;
+  margin: 0;
+}
+.he-seat[data-beside] :is(.he-held, .he-open) {
+  right: calc(100% + 0.9rem);
+}
+.he-seat[data-beside] .he-word {
+  left: calc(100% + 0.9rem);
+  width: 10rem;
+}
+.he-seat[data-beside][data-side="top"] :is(.he-held, .he-open, .he-word) {
+  top: 1.4rem;
+}
+.he-seat[data-beside][data-side="bottom"] :is(.he-held, .he-open, .he-word) {
+  bottom: 1.4rem;
 }
 .he-held {
   position: relative;
@@ -609,7 +634,7 @@
   transition: font-size 0.2s;
 }
 .he-mine[data-small] .he-hand-of-two {
-  font-size: 5.4rem;
+  font-size: 6.4rem;
 }
 .he-hand-of-two > :first-child {
   transform: rotate(-3deg);

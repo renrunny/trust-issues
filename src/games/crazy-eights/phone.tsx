@@ -1,6 +1,6 @@
 "use client";
 
-/** The phone: which screen goes with which moment, and the ones between hands. The hand itself is in PhoneHand.tsx. */
+/** The phone: which screen goes with which moment, and the ones between hands. The hand itself is in hand.tsx. */
 
 import { useState } from "react";
 import { Hand } from "@/games/_shared/Hand";
@@ -8,7 +8,7 @@ import { PhoneScreen, Rest, Turn } from "@/games/_shared/Phone";
 import type { PhoneProps } from "@/hub/contract";
 import { Character } from "@/hub/kit";
 import { POSTER, RuleArt } from "./art";
-import { ChoosePerson, MyTurn, PartWith, Watching } from "./PhoneHand";
+import { ChoosePerson, MyTurn, PartWith, Watching } from "./hand";
 import type { Move, View } from "./rules";
 import { RankTile } from "./signs";
 import { cards, points, type Offered, type Rule } from "./words";

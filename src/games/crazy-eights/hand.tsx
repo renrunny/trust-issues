@@ -147,7 +147,7 @@ export function MyTurn({ view, table, send, busy }: Props) {
     void send({ type: "play", card, ...(wild && suit ? { suit } : {}), ...(aloud ? { shout: true } : {}) });
   };
   const draw = mine.draw > 0 && (
-    <button type="button" className={cx("btn btn-lg", view.pending && "btn-coral", !mine.play.length && !view.pending && "btn-gold")} data-testid="draw" disabled={busy} onClick={() => void send({ type: "draw" })}>
+    <button type="button" className={cx("btn btn-lg", view.pending > 0 && "btn-coral", !mine.play.length && !view.pending && "btn-gold")} data-testid="draw" disabled={busy} onClick={() => void send({ type: "draw" })}>
       {view.pending ? `Take ${cards(mine.draw)}` : "Draw one"}
     </button>
   );
@@ -261,7 +261,7 @@ export function PartWith({ view, table, me, send, busy }: Props) {
   const [picked, tap, drop] = usePicked(mine.hand);
   const [aloud, toggle] = useAloud(table.step);
   const card = picked.find((c) => c !== mine.chosen);
-  const to = mine.to && table.who(mine.to);
+  const to = mine.to ? table.who(mine.to) : null;
   const name = card && cardName(card);
   const label = !card
     ? mine.chosen

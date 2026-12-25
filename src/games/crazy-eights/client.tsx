@@ -34,7 +34,7 @@ function Newest({ view, table }: { view: View; table: TableView }) {
   if (!line) return null;
   const length = plain(line.text, table).length;
   return (
-    <span key={line.n} className="ce8-line" data-long={length > 140 ? "2" : length > 88 ? "1" : undefined}>
+    <span key={line.n} className="ce8-line" data-long={length > 120 ? "2" : length > 58 ? "1" : undefined}>
       <Line text={line.text} table={table} />
     </span>
   );

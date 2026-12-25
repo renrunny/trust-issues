@@ -151,7 +151,7 @@ function Outcome({ view, table }: { view: View; table: TableView }) {
   const bust = view.outcome!.kind === "bust";
   const opened = view.lastRound?.by === view.turn;
   return (
-    <div className="tenk-late tenk-bust">
+    <div className="tenk-late tenk-bust" data-long={opened ? "" : undefined}>
       <Moment table={table} tone={bust ? "coral" : opened ? "gold" : "mint"} title={bust ? "Bust!" : opened ? "Last round!" : "Safe!"} />
     </div>
   );

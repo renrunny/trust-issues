@@ -2,6 +2,7 @@
 
 /** Dominoes on the TV and on the phones. */
 
+import type { News } from "@/games/_shared/play";
 import { Fact, Moment, Stage } from "@/games/_shared/Tv";
 import { defineClient, type TableView } from "@/hub/contract";
 import { Board } from "./Board";
@@ -32,12 +33,15 @@ function Sum({ view }: { view: View }) {
   );
 }
 
+/** "Six-four" is one word, and never broken over two lines. */
+const unbroken = (news: News[]): News[] => news.map((x) => ({ ...x, text: x.text.replace(/(?<=[a-z])-(?=[a-z])/g, "\u2060-\u2060") }));
+
 export default defineClient<View, Move>({
   Tv({ view, table }) {
     return (
       <Stage
         table={table}
-        news={view.news}
+        news={unbroken(view.news)}
         sheet={view.summary && <HandSheet view={view} table={table} />}
         left={
           view.target ? (
@@ -58,6 +62,6 @@ export default defineClient<View, Move>({
   },
 
   Phone(props) {
-    return props.view.summary ? <PhoneAfter {...props} /> : <PhoneInPlay {...props} />;
+    return props.view.ended ? <PhoneAfter {...props} /> : <PhoneInPlay {...props} />;
   },
 });

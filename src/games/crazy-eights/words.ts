@@ -93,7 +93,7 @@ function asks({ choice, players }: View, name: (id: PlayerId) => string): string
       return `A present for ${name(players[(at + 1) % players.length].id)}`;
     }
     case "sevens":
-      return "Swap hands with whom?";
+      return "Swap with somebody?";
     case "tens":
       return "Everybody passes one on";
     case "kings":

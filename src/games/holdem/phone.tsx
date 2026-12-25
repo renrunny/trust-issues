@@ -139,13 +139,15 @@ function Sure({ chips }: { chips: number }) {
   return (
     <div className="he-sure">
       <Pile amount={chips} className="text-[2.6rem]" />
-      <p>All of your {fmt(chips)}?</p>
-      <p>If you lose this hand, you have nothing left.</p>
+      <p>{fmt(chips)} chips</p>
+      <p>Everything you have goes into the middle.</p>
     </div>
   );
 }
 
-function titleOf({ view, table }: Props, choices: ChoicesView | null): string {
+function titleOf({ view, table }: Props, choices: ChoicesView | null, panel: Panel | null): string {
+  if (panel?.mode === "sure") return "All in?";
+  if (panel) return choices?.raise?.word === "bet" ? "How much do you bet?" : "Raise to how much?";
   if (choices?.call && !choices.callAllIn) return `${fmt(choices.call)} to stay in`;
   return plain(view.prompt, table);
 }
@@ -170,7 +172,7 @@ function Playing(props: Props & { onAsk: () => void }) {
     const move: Move = choices.callAllIn ? { type: "call" } : { type: "raise", to: everything };
     actions = (
       <div className="he-acts" data-n="stack">
-        {button("btn-coral", "all-in", busy, () => go(move), `Yes, all ${fmt(my.chips)}`)}
+        {button("btn-coral", "all-in", busy, () => go(move), "Yes, all of it")}
         {button("btn-ghost", "back", busy, () => setOpen(null), "Not yet")}
       </div>
     );
@@ -191,7 +193,7 @@ function Playing(props: Props & { onAsk: () => void }) {
   const chance = view.shown[me.id]?.chance;
   return (
     <PhoneScreen actions={actions}>
-      <Turn mine={!!choices} title={titleOf(props, choices)} />
+      <Turn mine={!!choices} title={titleOf(props, choices, panel)} />
       {panel?.mode === "sure" ? (
         <Sure chips={my.chips} />
       ) : panel && raise ? (

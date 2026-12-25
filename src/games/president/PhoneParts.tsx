@@ -8,7 +8,7 @@ import { cap, some } from "@/games/_shared/play";
 import { plain } from "@/games/_shared/news";
 import { PhoneScreen, Rest, Turn, useWhy, Why } from "@/games/_shared/Phone";
 import type { PhoneProps, TableView } from "@/hub/contract";
-import { Avatar, Character } from "@/hub/kit";
+import { Avatar, Character, listNames } from "@/hub/kit";
 import { Enthroned, Sweeping, TitleTag } from "./art";
 import { CardSet } from "./Pile";
 import { RankHand } from "./RankHand";
@@ -51,10 +51,18 @@ function OnTable({ view, table, me }: Pick<Props, "view" | "table" | "me">) {
           <Avatar index={owner.avatar} className="text-[1.05rem]" />
           <span className="truncate">{owner.id === me.id ? "You" : owner.name}</span>
         </p>
-        <p className="text-mute mt-1 text-[1rem] leading-snug font-semibold text-balance">{top.needs ? `Beat it with ${top.needs}` : "Nothing beats that"}</p>
+        <p className="text-mute mt-1 text-[1rem] leading-snug font-semibold text-balance">{!top.needs ? "Nothing beats twos" : view.sweeping ? "Nobody beats that" : `Beat it with ${top.needs}`}</p>
       </div>
     </div>
   );
+}
+
+/** "Maya has one card left", while there is still time to do something about it. */
+function lastCards(view: View, table: TableView, me: string): string | undefined {
+  if (view.phase === "deal" || view.swaps.length) return undefined;
+  const names = table.seats.filter((s) => s.id !== me && view.players[s.id].cards === 1).map((s) => s.name);
+  if (!names.length) return undefined;
+  return names.length > 2 ? `${names.length} people have one card left` : `${listNames(names)} ${names.length === 1 ? "has" : "have"} one card left`;
 }
 
 /** In place of the buttons while others play. */
@@ -100,7 +108,7 @@ function PlayPhone({ view, table, me, send, busy }: Props) {
     >
       <Turn mine={myTurn} title={plain(view.prompt, table)} />
       <OnTable view={view} table={table} me={me} />
-      <Why why={why}>{myTurn && !view.top && picked.length > 1 ? "Tap one again to keep it back" : undefined}</Why>
+      <Why why={why}>{myTurn && !view.top && picked.length > 1 ? "Tap one again to keep it back" : lastCards(view, table, me.id)}</Why>
       <RankHand cards={mine.hand} legal={myTurn ? mine.legal : null} picked={picked} fresh={view.phase === "deal"} onTap={tap} onBlocked={(card) => tellWhy(mine.blocked[card] ?? "Not that one.")} />
     </PhoneScreen>
   );

@@ -212,6 +212,7 @@ function Demand({ view }: { view: View }) {
   }
   return (
     <ul className="ce8-demand ce8-fits" aria-label={`What fits: ${view.wanted}`}>
+      <li>What fits</li>
       {fitting(view).map((what, i) => (
         <Fits key={i} what={what} />
       ))}

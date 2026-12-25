@@ -178,6 +178,28 @@
   line-height: 1.3;
   text-align: center;
 }
+@keyframes dm-say {
+  0% { opacity: 0; scale: 0.6; }
+  100% { opacity: 1; scale: 1; }
+}
+.dm-says {
+  align-self: center;
+  margin-inline: 1rem;
+  padding: 0.3rem 1rem 0.4rem;
+  border: 0.2rem solid #22143f;
+  border-radius: 1.3rem;
+  background: #fff;
+  color: #22143f;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  animation: dm-say 0.32s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.dm-seat[data-side="middle"] .dm-says {
+  position: absolute;
+  right: 100%;
+}
 /* Can't play: two knocks on the table. */
 @keyframes dm-knock {
   0%, 30%, 60%, 100% { transform: none; }
@@ -354,7 +376,7 @@ p.dm-ends {
   align-content: start;
   align-items: center;
   gap: 0.1rem 0.4rem;
-  padding: 0.3rem 0.4rem 0.35rem;
+  padding: 0.3rem 0.2rem 0.35rem;
   border: 2px solid transparent;
   border-radius: 0.9rem;
   background: #ffffff12;
@@ -364,6 +386,9 @@ p.dm-ends {
 }
 .dm-others li[data-turn] {
   border-color: var(--color-gold);
+}
+.dm-others li > :first-child {
+  margin-left: 0.3rem;
 }
 .dm-others b {
   display: flex;
@@ -382,7 +407,7 @@ p.dm-ends {
   overflow: hidden;
   grid-column: 1 / -1;
   color: var(--color-mute);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   text-align: center;
   text-overflow: ellipsis;
 }

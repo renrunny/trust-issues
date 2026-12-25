@@ -8,7 +8,7 @@ import { plain } from "@/games/_shared/news";
 import { Facts, PhoneScreen, Rest, Turn, useWhy, Why } from "@/games/_shared/Phone";
 import { some } from "@/games/_shared/play";
 import type { PhoneProps, SeatView, TableView } from "@/hub/contract";
-import { Avatar, cx } from "@/hub/kit";
+import { Avatar, Character, cx } from "@/hub/kit";
 import { OpenSlot } from "./Chain";
 import type { End, Fit, Move, MyTile, MyView, View } from "./rules";
 import "./dominoes.css";
@@ -206,20 +206,21 @@ export function PhoneInPlay({ view, table, me, send, busy }: Props) {
   );
 }
 
+/** From the last tile to the next deal: what you were left with, and then what that did to the match. */
 export function PhoneAfter({ view, table, me }: Props) {
-  const s = view.summary!;
-  const row = s.rows.find((r) => r.id === me.id)!;
-  const best = s.rows[0];
-  const lead = best.total === row.total ? "" : ` ${table.who(best.id).name} has ${best.total}.`;
+  const mine = view.mine!;
+  const row = view.summary?.rows.find((r) => r.id === me.id);
+  const best = view.summary?.rows[0];
+  const won = row ? row.won : view.ended!.who === me.id;
+  const points = row && `You have ${some(row.total, "point")}.${best!.total > row.total ? ` ${table.who(best!.id).name} has ${best!.total}.` : ""}`;
   return (
-    <Rest title={table.results?.headline ?? plain(view.prompt, table)} sub={`You have ${some(row.total, "point")}.${lead}`}>
-      {row.tiles.length > 0 && (
-        <span className="dm-kept">
-          {row.tiles.map((tile) => (
-            <Domino key={tile} a={Number(tile[0])} b={Number(tile[1])} />
-          ))}
-        </span>
-      )}
+    <Rest title={plain(view.prompt, table)} sub={points ?? (won ? "Now the others count their dots." : `You hold ${some(mine.pips, "dot")}.`)}>
+      <span className="dm-kept">
+        {mine.hand.map((t) => (
+          <Domino key={t.tile} a={t.a} b={t.b} />
+        ))}
+      </span>
+      <Character index={me.avatar} mood={won ? "win" : view.ended!.who ? "sad" : "shock"} className="text-[7.5rem]" />
     </Rest>
   );
 }
