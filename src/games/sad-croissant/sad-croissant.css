@@ -1,0 +1,262 @@
+/* Sad Croissant. */
+
+/* This game draws its players itself, so its stage is 40 rem high and not 33. */
+.party-scene.sad-scene { height: 40rem; }
+
+.sad-prop { position: absolute; top: 0; left: 0; width: 1rem; height: 1rem; overflow: visible; }
+
+/* The room gets darker; what is meant to be seen lies above this. As wide as any TV. */
+.sad-dim {
+  position: absolute;
+  top: -8rem;
+  left: -60rem;
+  width: 196rem;
+  height: 110rem;
+  background: #10192b;
+  pointer-events: none;
+  transition: opacity 0.22s ease-out;
+}
+.sad-dim.sad-black { background: #0b0d1c; }
+/* Somebody turns off the lights of the museum, and not the TV: the bar with the title and the code stays as it is. */
+.sad-dim.sad-out { top: 0; }
+
+/* Everything that walks or slides to a new place does it by itself. */
+.sad-glide { transition: transform 0.5s cubic-bezier(0.3, 0.9, 0.3, 1); }
+[data-calm] .sad-glide { transition: none; }
+/* A part of the scene that comes and goes as a whole. */
+.sad-leave { position: absolute; inset: 0; pointer-events: none; transition: opacity 0.45s ease-out; }
+.sad-leave[data-gone] { opacity: 0; }
+
+/* ---- Pictures ---- */
+
+/* Pictures come out from behind the wall's rail, and nothing of them is seen above it. */
+.sad-shaft { position: absolute; inset: 0; pointer-events: none; clip-path: inset(-0.2rem -40rem -10rem -40rem); }
+.sad-cord { transform-origin: 0 0; will-change: transform; }
+/* 226 units wide, held by the middle of its bottom edge. */
+.sad-frame { position: absolute; bottom: 0; left: -7.0625rem; width: 14.125rem; height: 14.125rem; }
+/* The answer is drawn at its real size, so that it is sharp. */
+.sad-frame[data-large] { left: -9.75rem; width: 19.5rem; height: 19.5rem; }
+.sad-picture { position: relative; width: 100%; height: 100%; }
+.sad-picture > svg, .sad-lit > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sad-lit { position: absolute; inset: 0; transition: opacity 0.16s ease-out; }
+.sad-art { position: absolute; inset: 9.6%; }
+.sad-art > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sad-picture > .sad-cone { opacity: 0.3; transition: opacity 0.16s ease-out; }
+.sad-cone > path { fill: #ffe9a8; }
+.sad-bulb { stroke: #fff0be; transition: stroke 0.16s; }
+.sad-picture[data-light="off"] > .sad-lit, .sad-picture[data-light="off"] > .sad-cone { opacity: 0; }
+.sad-picture[data-light="day"] > .sad-cone { opacity: 0; }
+.sad-picture[data-light="off"] .sad-bulb, .sad-picture[data-light="day"] .sad-bulb { stroke: #8b6d35; }
+.sad-picture[data-light="mint"] .sad-bulb { stroke: var(--color-mint); }
+.sad-picture[data-light="mint"] > .sad-cone { opacity: 0.55; }
+.sad-picture[data-light="mint"] > .sad-cone > path { fill: var(--color-mint); }
+.sad-picture[data-light="coral"] .sad-bulb { stroke: var(--color-coral); }
+.sad-picture[data-light="coral"] > .sad-cone { opacity: 0.42; }
+.sad-picture[data-light="coral"] > .sad-cone > path { fill: var(--color-coral); }
+
+.sad-cloth { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+/* What it says below a picture: what it is called, what is wrong with it, or what it brought. */
+.sad-plate { position: absolute; top: 100%; left: 50%; width: 0; }
+.sad-plate > span { position: absolute; top: 0; left: 0; transform: translate(-50%, -50%); }
+.sad-brass {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.16em 0.55em 0.24em;
+  border: 0.25rem solid #22143f;
+  border-radius: 0.45rem;
+  background: #d9a441;
+  box-shadow: inset 0 0.18rem 0 #f2cf83;
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.04;
+  text-align: center;
+  white-space: nowrap;
+}
+/* Points stay inside the picture, because whoever earned them is jumping up and down right below. */
+.sad-plate > .sad-brass[data-paid] { top: 0.12em; font-size: 2.3em; transform: translate(-50%, -100%); }
+.sad-brass small { font-size: 0.64em; letter-spacing: 0; }
+
+/* The plate beside a picture on the ledge. */
+.sad-label { position: absolute; bottom: 0.15rem; left: 3.55rem; display: flex; height: 6rem; align-items: center; }
+
+.sad-phone { position: absolute; }
+.sad-phone-here { position: absolute; width: 1.7rem; height: 1.7rem; }
+.sad-phone-here > svg { display: block; width: 100%; height: 100%; }
+.sad-pop { position: absolute; top: 0; left: 0; animation: fade 0.25s ease-out both; }
+
+/* ---- People and creatures ---- */
+.sad-person { position: absolute; bottom: -0.09em; left: -0.62em; width: 1.24em; }
+.sad-figure { display: block; width: 1em; height: 1.14em; margin: 0 0.12em 0.09em; overflow: visible; }
+.sad-tag-at { position: absolute; left: 0; top: 0; transform: translateX(-50%); }
+.sad-tag {
+  display: inline-flex;
+  gap: 0.4em;
+  padding: 0.06em 0.45em 0.13em;
+  border-radius: 0.45em;
+  background: #0c0a1dcc;
+  color: var(--color-paper);
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.sad-tag[data-narrow] { flex-direction: column; align-items: center; gap: 0; padding-inline: 0.25em; line-height: 1.12; }
+.sad-tag[data-narrow] > span { max-width: 100%; }
+.sad-tag[data-narrow] > b { font-size: 1.45rem; }
+.sad-tag > span { overflow: hidden; text-overflow: ellipsis; }
+.sad-tag > b { color: var(--color-gold); font-variant-numeric: tabular-nums; }
+.sad-tag > b[data-gain] { color: var(--color-mint); }
+
+.sad-creature { position: absolute; bottom: 0; left: 0; }
+.sad-creature > svg { display: block; width: 100%; overflow: visible; }
+.sad-creature > .sad-loan { position: absolute; inset: 0; height: 100%; }
+@keyframes sad-step { from { transform: rotate(16deg); } to { transform: rotate(-16deg); } }
+.sad-creature[data-walking] .sad-leg { animation: sad-step 0.25s ease-in-out infinite alternate; }
+.sad-creature[data-walking] .sad-leg + .sad-leg { animation-direction: alternate-reverse; }
+@keyframes sad-march { 0%, 100% { transform: translateY(0) rotate(-3deg); } 25%, 75% { transform: translateY(-0.6rem) rotate(0); } 50% { transform: translateY(0) rotate(3deg); } }
+.sad-march { animation: sad-march 1s ease-in-out infinite; transform-origin: 50% 100%; }
+
+@keyframes sad-sweat { 0% { opacity: 0; transform: translateY(-0.4rem) scale(0.5); } 20% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(2.6rem); } }
+.sad-sweat { animation: sad-sweat 1.5s ease-in infinite; }
+@keyframes sad-dangle { from { transform: rotate(2deg); } to { transform: rotate(-2deg); } }
+.sad-dangle { transform-origin: 100px 180px; animation: sad-dangle 1.1s ease-in-out infinite alternate; }
+
+/* ---- Words ---- */
+.sad-line { position: absolute; inset: 0.1rem 0 auto; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; pointer-events: none; }
+.sad-small { color: var(--color-paper); font-size: 1.6rem; font-weight: 800; line-height: 1.15; paint-order: stroke; -webkit-text-stroke: 0.35rem #22343c; }
+.sad-who {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: 52rem;
+  height: 40rem;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* ---- Five seconds of glory ---- */
+.sad-origin { width: 0; height: 0; transform-origin: 0 0; }
+.sad-title { position: absolute; top: 0; left: 0; transform: translateX(-50%); }
+.sad-title > .sad-brass { min-width: 22rem; }
+.sad-by { position: absolute; top: 7.4rem; left: -20rem; width: 40rem; color: var(--color-paper); font-size: 1.9rem; font-weight: 800; text-align: center; transition: opacity 0.2s; }
+@keyframes sad-landed { 0% { transform: scale(1.1); } 55% { transform: scale(0.95); } 100% { transform: none; } }
+.sad-landed { transform-origin: 0 0; animation: sad-landed 0.3s ease-out; }
+
+/* ---- The final ---- */
+.sad-clock { position: absolute; top: 0; left: 0; right: 0; display: flex; height: 2.6rem; align-items: center; gap: 0.9rem; transition: opacity 0.3s; }
+.sad-clock > span { width: 3.4rem; color: var(--color-paper); font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-size: 2.7rem; font-weight: 800; line-height: 1; text-align: right; }
+.sad-clock-track { position: relative; height: 1.7rem; flex: 1; border: 0.28rem solid #22143f; border-radius: 0.6rem; background: #22343c; overflow: hidden; }
+.sad-clock-bar { position: absolute; inset: 0; background: #d9a441; box-shadow: inset 0 0.25rem 0 #f2cf83; transform-origin: 0 50%; }
+.sad-clock[data-hurry] > span { color: var(--color-coral); }
+.sad-clock[data-hurry] .sad-clock-bar { background: var(--color-coral); box-shadow: inset 0 0.25rem 0 #ff9fae; }
+.sad-jump { transition: transform 0.16s ease-out; }
+.sad-jump.sad-still { transition: none; }
+.sad-found { position: absolute; inset: 20.2rem 0 auto; text-align: center; pointer-events: none; }
+.sad-found > span {
+  display: inline-block;
+  color: var(--color-gold);
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  white-space: nowrap;
+  paint-order: stroke;
+  -webkit-text-stroke: 0.7rem #22143f;
+}
+@keyframes sad-shout { 0% { transform: scale(0.5); } 45% { transform: scale(1.08); } 100% { transform: none; } }
+.sad-shout { animation: sad-shout 0.24s ease-out both; }
+.sad-call { position: absolute; inset: 20.4rem 0 auto; display: flex; justify-content: center; pointer-events: none; }
+.sad-caught { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+@keyframes sad-caught { from { translate: 0 -14rem; } to { translate: 0 0; } }
+.sad-caught-drop { animation: sad-caught 0.2s ease-in; }
+.sad-ring { position: absolute; top: 0; left: 0; width: 4rem; height: 4rem; transform-origin: 0 0; }
+.sad-ring > circle + circle { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--left, 1)); }
+.sad-entry { position: absolute; top: 0; left: 0; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; transform: translate(-50%, -0.9rem); }
+/* One height for all plates in the row, however small a long name is printed. */
+.sad-entry > .sad-brass { min-height: 3.7rem; }
+.sad-entry > p { color: var(--color-paper); font-weight: 800; line-height: 1.2; text-align: center; white-space: nowrap; }
+
+/* ---- The phone ---- */
+/* The hub's clock bar above it is 1.45rem high, and some steps have none. Then its room is kept free here, so that the six never move. */
+.sad-ask { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 0.6rem; padding-top: 1.45rem; }
+.phone-col:has(> .phone-top .cd) .sad-ask { padding-top: 0; }
+.sad-ask > header { display: flex; min-height: 4.4rem; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.sad-ask h1, .sad-subject h1, .sad-naming label { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-size: 1.65rem; font-weight: 800; letter-spacing: -0.015em; line-height: 1.12; text-align: center; text-wrap: balance; }
+.sad-ask > header > p { margin-top: 0.2rem; color: var(--color-mute); font-size: 1.1rem; }
+/* With a second line below it, a title has to stay on one. */
+.sad-ask > header > h1:not(:last-child) { font-size: min(1.65rem, 6.2vw); white-space: nowrap; }
+.sad-ask > header[data-bad] { color: var(--color-coral); }
+.sad-ask > footer { display: flex; height: 3.2rem; align-items: center; justify-content: center; font-size: 1.12rem; font-weight: 700; line-height: 1.25; text-align: center; text-wrap: balance; }
+/* As high as the phone allows, worked out from the phone and not from what is left: whatever the hub has to say below must not move anything. */
+.sad-six { display: grid; flex: none; height: calc(100svh - 17.8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 22rem; max-height: 36rem; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 0.8rem 0.65rem; }
+.sad-tile { position: relative; display: block; min-width: 0; min-height: 0; padding: 0; border: 3px solid #22143f; border-radius: 1rem; background: #fff3dc; color: #22143f; animation: sad-dealt 0.24s ease-out both; animation-delay: calc(var(--i) * 0.09s); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+@keyframes sad-dealt { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: none; } }
+.sad-tile > svg:first-child { position: absolute; top: 0.4rem; left: 4%; width: 92%; height: calc(100% - 0.8rem); overflow: visible; }
+/* A plate hangs over the lower edge of its tile, so that all six stay as large as without one. */
+.sad-six[data-named] { row-gap: 1.1rem; }
+.sad-tile-name { position: absolute; bottom: 0; left: 50%; display: flex; transform: translate(-50%, 62%); }
+.sad-tile-name > .sad-brass { padding: 0.08em 0.5em 0.14em; border-width: 2px; border-radius: 0.35rem; box-shadow: none; }
+.sad-tile[aria-pressed="true"] { box-shadow: 0 0 0 5px var(--color-mint); }
+.sad-tile[data-bad] { box-shadow: 0 0 0 5px var(--color-coral); }
+/* A tick on the corner: nowhere else would it stay clear of every one of the creatures. */
+.sad-tile > .sad-this { position: absolute; top: -0.85rem; right: -0.6rem; width: 2.5rem; height: 2.5rem; z-index: 1; }
+.sad-this > circle { fill: var(--color-mint); stroke: #22143f; stroke-width: 3; }
+.sad-this > path { fill: none; stroke: #22143f; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.sad-tile[data-bad] > .sad-this > circle { fill: var(--color-coral); }
+.sad-drain { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sad-drain > rect { fill: none; stroke: var(--color-mint); stroke-width: 9; }
+.sad-tile[data-bad] > .sad-drain > rect { stroke: var(--color-coral); }
+/* Until the ring has run out, there is only a trace of the one that stays. */
+.sad-six[data-state="stuck"] > .sad-tile[aria-pressed="true"] { box-shadow: 0 0 0 5px #ffffff2e; }
+/* The others go gray for as long as I am stuck. The words stay as they are. */
+.sad-six[data-state="stuck"] > .sad-tile[aria-pressed="false"] { background: #8d8a9c; }
+.sad-six[data-state="stuck"] > .sad-tile[aria-pressed="false"] > svg { opacity: 0.35; }
+.sad-six[data-state="closed"] > .sad-tile { background: #d9cfbd; }
+.sad-six[data-state="closed"] > .sad-tile[aria-pressed="false"] > svg { opacity: 0.85; }
+.sad-six[data-state="open"] > .sad-tile:active { transform: scale(0.97); }
+/* The next six come in from the right, all at once. */
+.sad-six[data-slide] { animation: sad-slide 0.22s ease-out; }
+.sad-six[data-slide] > .sad-tile { animation: none; }
+@keyframes sad-slide { from { opacity: 0.2; transform: translateX(45%); } to { opacity: 1; transform: none; } }
+[data-calm] > .sad-six[data-slide] { animation-name: fade; }
+[data-calm] .sad-tile { animation-name: fade; }
+/* Four or fewer to learn: two rows are enough, and they can be larger. */
+.sad-six[data-few] { max-height: 27rem; grid-template-rows: repeat(2, minmax(0, 1fr)); }
+
+/* A small phone: less talk, so that the six stay large enough to agree on. */
+@media (max-height: 640px) {
+  .sad-ask { gap: 0.4rem; }
+  .sad-ask > header { min-height: 3.5rem; }
+  .sad-ask h1 { font-size: 1.4rem; }
+  .sad-ask > header > p { margin-top: 0; font-size: 1rem; }
+  .sad-ask > footer { height: 2.5rem; font-size: 1rem; }
+  .sad-six { height: calc(100svh - 15.8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 19rem; }
+}
+
+.sad-portrait { width: min(13rem, 34svh); align-self: center; padding: 0.7rem; border: 3px solid #22143f; border-radius: 1.2rem; background: #fff3dc; }
+.sad-portrait > svg { display: block; width: 100%; aspect-ratio: 1; }
+.sad-subject { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center; }
+.sad-subject > p { color: var(--color-mute); font-size: 1.2rem; }
+.sad-naming { display: flex; flex: 1; flex-direction: column; gap: 0.8rem; }
+/* The keyboard takes the lower half of the phone, so everything that matters stays up here. */
+.sad-naming > .sad-portrait { width: min(8.5rem, 19svh); padding: 0.4rem; }
+.sad-box { position: relative; }
+.sad-box > input { width: 100%; padding-right: 4rem; font-size: 1.5rem; font-weight: 800; }
+.sad-box > span { position: absolute; top: 50%; right: 0.9rem; color: var(--color-mute); font-size: 1rem; font-weight: 700; transform: translateY(-50%); }
+.sad-box > span[data-full] { color: var(--color-coral); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sad-glide, .sad-leave { transition: none; }
+  .sad-sweat, .sad-march, .sad-dangle, .sad-leg, .sad-tile, .sad-six, .sad-landed, .sad-shout, .sad-caught-drop { animation: none !important; }
+}

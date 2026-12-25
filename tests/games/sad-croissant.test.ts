@@ -4,9 +4,9 @@
  * whether any way of playing beats the others.
  */
 
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pickOne, seededRng, shuffle } from "@/game/rng";
-import { drawing, OUTLINE, recipe, related, seedOf, TWISTS, twistOf, twistsFor } from "@/games/sad-croissant/blobs";
+import { drawing, facing, OUTLINE, recipe, related, seedOf, TWISTS, twistOf, twistsFor } from "@/games/sad-croissant/blobs";
 import { COLLECTION, museumName, NAME_MAX, SEEDS } from "@/games/sad-croissant/content";
 import {
   callerOf,
@@ -16,7 +16,9 @@ import {
   FIRST,
   finalDeals,
   finder,
+  FOUND_SECONDS,
   HAND,
+  HELD_SECONDS,
   judge,
   MATCH,
   museumSays,
@@ -38,7 +40,10 @@ import {
   type Tap,
 } from "@/games/sad-croissant/engine";
 import meta from "@/games/sad-croissant/meta";
-import rules, { FINAL_DEAL_SECONDS, FINAL_DEALS, FINAL_SECONDS, LAST_SECONDS, NAME_SECONDS, ROUNDS, SETTLE_SECONDS, type State, type View } from "@/games/sad-croissant/rules";
+import { applause, FRESH_SECONDS, looked, newsreel } from "@/games/sad-croissant/news";
+import rules, { FINAL_DEAL_SECONDS, FINAL_DEALS, FINAL_SECONDS, LAST_SECONDS, NAME_SECONDS, ROUNDS, SETTLE_SECONDS, type FinalDone, type State, type View } from "@/games/sad-croissant/rules";
+import { answerAt, apart, around, audience, bow, CLOSE_UP, drop, FIGURE, floor, FRAME, heldDrop, hoist, LATE, LEDGE, line, row, shelf, SMALL, W, type Place } from "@/games/sad-croissant/stage";
+import { account, byWhom, dealLine, finalLine, huntLine, onPhones, phoneLines, shouted, turnLine, unlike, verdictLine } from "@/games/sad-croissant/told";
 import { isRefusal, type Seat, type Table } from "@/hub/contract";
 import { returnTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
@@ -157,6 +162,8 @@ describe("the deal", () => {
       expect(kinds[0]).toBe("stranger");
       expect(kinds).toHaveLength(ROUNDS);
       for (const kind of ["named", "lookalike", "stranger"] as const) expect(kinds.slice(1)).toContain(kind);
+      // One drawing with and without a hat is a joke. Three of them on the wall is a mistake.
+      expect(kinds.filter((k) => k === "lookalike")).toHaveLength(1);
       for (let round = 2; round <= ROUNDS; round++) {
         const known = cast.slice(0, round - 1);
         const d = roundDeal({ round, kind: kinds[round - 1], cast: known, live: ids(4), spare: [], deck: SEEDS.filter((x) => !cast.some((c) => seedOf(c.blob) === x)), rng });
@@ -390,7 +397,7 @@ describe("a round", () => {
     expect(stateOf(t).cast).toMatchObject([{ name: "Not a Boot, Kevin", by: "p4" }]);
   });
 
-  it("gives the one who is off two seconds to explain, and the others most of their points", () => {
+  it("gives the one who is off three seconds to explain, and the others most of their points", () => {
     const t = until(table(4), "hunt");
     for (const id of ["p1", "p3", "p4"]) pick(t, id);
     wrong(t, "p2");
@@ -399,8 +406,8 @@ describe("a round", () => {
     expect(r).toMatchObject({ all: false, odd: "p2", points: { p1: NEARLY, p2: 0, p3: NEARLY, p4: NEARLY } });
     expect(r.frames.at(-1)!.id).toBe("p2");
     const at = (odd: boolean) => revealTimes({ frames: 4, all: false, odd });
-    expect(at(true).verdict - at(true).drops[3]).toBeCloseTo(2.2);
-    expect(at(true).verdict - at(false).verdict).toBeCloseTo(1.3);
+    expect(at(true).verdict - at(true).drops[3]).toBeCloseTo(3.2);
+    expect(at(true).verdict - at(false).verdict).toBeCloseTo(2.3);
     expect(t.table.clock!.total).toBeCloseTo(at(true).end * 1000, -1);
   });
 
@@ -1087,5 +1094,286 @@ describe("balance, four people talking", () => {
 
   it("gives next to nothing to a room that won't talk", () => {
     expect(season(() => ["mute", "mute", "mute", "mute"], 20).matches).toBeLessThan(0.1);
+  });
+});
+
+describe("what the screens say", () => {
+  const nameOf = (id: string) => ({ p1: "Gran", p2: "Ana", p3: "Dad", p4: "Bo" })[id] ?? id;
+  type Verdict = { all: boolean; right: string[]; odd: string | null; known: string | null };
+  const verdict = (x: Partial<Verdict>, here = x.right ?? []) => verdictLine({ all: false, right: [], odd: null, known: null, ...x }, here, nameOf);
+
+  it("says one thing at a time while the cloths come off", () => {
+    expect(dealLine({ round: 1, opener: "p1" }, false, nameOf)).toBe("One of your six is on everybody's phone. Describe, don't show.");
+    expect(dealLine({ round: 1, opener: "p1" }, true, nameOf)).toBe("Gran starts.");
+    expect(dealLine({ round: 1, opener: null }, true, nameOf)).toContain("Describe");
+    expect(dealLine({ round: 3, opener: "p2" }, false, nameOf)).toBe("Round 3. Ana starts.");
+    expect(huntLine({ round: 4, settling: false, in: [] }, ids(4))).toBeNull();
+  });
+
+  it("only says everybody when it was everybody", () => {
+    const [here, three] = [ids(4), ["p1", "p2", "p3"]];
+    expect(huntLine({ round: 1, settling: true, in: here }, here)).toBe("Everybody is in. All sure? Last chance to change.");
+    // Bo's phone is asleep, and the others didn't wait for it.
+    expect(huntLine({ round: 1, settling: true, in: three }, here)).toBe("All sure? Last chance to change.");
+    expect(verdict({ all: true, right: three }, here)).toBe("That's the one.");
+    expect(verdict({ all: true, right: three }, three)).toBe("That's the one. All of you.");
+  });
+
+  it("has a true sentence for every ending of a round", () => {
+    expect(verdict({ all: true, right: ["p1", "p2"] })).toBe("That's the one. Both of you.");
+    expect(verdict({ all: true, right: ["p1", "p2", "p3"] })).toBe("That's the one. All of you.");
+    expect(verdict({ all: true, right: ["p1", "p2"], known: "Croissant" })).toBe("You've met this one. Croissant.");
+    expect(verdict({})).toBe("Nobody had it. It was there the whole time.");
+    expect(verdict({ right: ["p1"], odd: "p1" })).toBe("Gran had it. Nobody listened to Gran.");
+    expect(verdict({ right: ["p1"] })).toBe("Only Gran had it.");
+    expect(verdict({ right: ["p1", "p2", "p3"], odd: "p4" })).toBe("It was this one.");
+    expect([onPhones(1), onPhones(2)]).toEqual(["on 1 phone", "on 2 phones"]);
+  });
+
+  it("says what is different about a lookalike, whichever of the two was the answer", () => {
+    const said = TWISTS.map((t) => [t, unlike(`5+${t}`, "5"), unlike("5", `5+${t}`)]);
+    expect(said).toEqual([
+      ["hat", "with a hat", "no hat"],
+      ["mirror", "mirrored", "mirrored"],
+      ["asleep", "asleep", "awake"],
+      ["leg", "extra leg", "a leg short"],
+      ["upside", "upside down", "right side up"],
+      ["mustache", "mustache", "no mustache"],
+      ["spots", "with spots", "no spots"],
+    ]);
+    // With two twists it is about the one on that person's wall. About another creature there is nothing to explain.
+    expect(unlike("5+hat", "5+mirror")).toBe("with a hat");
+    expect([unlike("5+hat", "5+hat"), unlike("5", "6"), unlike("5+hat", "55")]).toEqual([null, null, null]);
+  });
+
+  it("explains why it isn't the quickest one who names it, and only then", () => {
+    const had: Named[] = [{ blob: "2", name: "Boot", by: "p3", turn: "p3", round: 1 }];
+    const here = ["p1", "p2", "p3"];
+    expect(turnLine({ right: ["p3", "p2"] }, "p2", had, here, nameOf)).toBe("Dad was first, but Dad has had a turn.");
+    expect(turnLine({ right: ["p2", "p3"] }, "p2", had, here, nameOf)).toBeNull();
+    expect(turnLine({ right: ["p3", "p2"] }, "p2", had, ["p1", "p2"], nameOf)).toBeNull();
+    expect(turnLine({ right: ["p1", "p2"] }, "p2", had, here, nameOf)).toBeNull();
+  });
+
+  it("accounts for every point it gives, whatever happened", () => {
+    const rng = seededRng(5);
+    for (let game = 0; game < 40; game++) {
+      const n = 2 + (game % 6);
+      const t = table(n, 900 + game);
+      const state = () => t.table.state as State;
+      for (let guard = 0; guard < 400 && state().phase !== "ready"; guard++) {
+        const s = state();
+        if (s.phase === "hunt") {
+          for (const id of Object.keys(s.deal.hands)) if (rng() < 0.9) t.move(id, { type: "pick", n: rng() < 0.75 ? s.deal.hands[id].indexOf(s.deal.shared) : Math.floor(rng() * HAND) });
+        }
+        if (s.phase === "reveal") {
+          const r = s.reveal!;
+          for (const id of r.frames.map((f) => f.id)) {
+            const { note } = account(r, id, !!s.picks[id]);
+            const sum = [...note.replace(/ less.*/, " less").matchAll(/(\d+)( less)?/g)].reduce((a, [, x, less]) => a + (less ? -1 : 1) * Number(x), 0);
+            if (r.points[id]) expect(sum, note).toBe(r.points[id]);
+            else expect(note, note).not.toMatch(/\d+,|for speed/);
+          }
+        }
+        t.pass();
+      }
+    }
+  });
+
+  it("doesn't tell somebody who tapped nothing that they were wrong", () => {
+    const r = { frames: ids(3).map((id) => ({ id, blob: id === "p3" ? null : "2", on: 3 })), answer: "2", where: {}, all: false, right: ["p1", "p2"], finder: "p1", odd: "p3", left: {}, points: { p1: NEARLY, p2: NEARLY, p3: 0 }, known: null };
+    expect(account(r, "p3", false)).toEqual({ title: "You didn't tap one", note: "It was there the whole time." });
+    expect(account(r, "p3", true).title).toBe("It was another one");
+  });
+
+  it("names somebody in the final only when the rules do", () => {
+    const final = { at: 0, of: 16, seconds: 60, spent: 0, caller: "p1", done: [], won: {}, clash: false, last: null };
+    const says = (x: Partial<NonNullable<View["final"]>>, closing = false) => finalLine({ closing, final: { ...final, ...x } }, nameOf);
+    expect(says({})).toEqual({ line: "Gran calls. Double for Gran.", bad: false });
+    expect(says({ clash: true })?.line).toBe("Somebody has the wrong one.");
+    expect(says({ clash: true, last: { id: "p2", why: "wrong" } })).toEqual({ line: "Ana has something else.", bad: true });
+    expect(says({ last: { id: "p2", why: "missing" } })?.line).toBe("Waiting for Ana.");
+    expect(says({}, true)?.line).toBe("Time.");
+    expect(says({ caller: null })).toBeNull();
+    const phone = (x: Partial<NonNullable<View["final"]>>, me: string, picked: boolean, closing = false) => phoneLines({ phase: "final", opener: null, quiet: [], closing, final: { ...final, ...x } }, me, { picked, stuck: false, hushed: true }, nameOf).title;
+    expect(phone({}, "p1", false)).toBe("Your call. Shout one. Double for you.");
+    expect(phone({}, "p2", false)).toBe("Which one is on every phone?");
+    expect(phone({}, "p2", true)).toBe("This one. Now help the others.");
+    expect(phone({ last: { id: "p2", why: "missing" } }, "p2", false)).toBe("Everybody is waiting for you.");
+    expect(phone({ last: { id: "p2", why: "wrong" }, clash: true }, "p2", true)).toBe("It's you. Everybody else has the same one.");
+    expect(phone({ last: { id: "p2", why: "wrong" }, clash: true }, "p1", true)).toBe("Help Ana. Say what yours looks like.");
+    expect(phone({ clash: true }, "p1", true)).toBe("Somebody is wrong. Is it you?");
+    expect(phone({ clash: true }, "p1", true, true)).toBe("Time.");
+    // A tap that is still on its way is nobody's mistake yet.
+    const tapped = phoneLines({ phase: "final", opener: null, quiet: [], closing: false, final: { ...final, last: { id: "p2", why: "missing" } } }, "p2", { picked: true, stuck: true, hushed: true, sent: true }, nameOf);
+    expect(tapped).toMatchObject({ title: "This one. Now help the others.", note: "Stuck with it. Ask somebody." });
+    expect(tapped.bad).toBeUndefined();
+  });
+
+  it("says who thought of a name", () => {
+    expect([byWhom({ by: "p1" }, nameOf), byWhom({ by: null }, nameOf)]).toEqual(["by Gran", "by the museum"]);
+  });
+
+  it("counts the shouting", () => {
+    const done = (blob: string, times: number, found = true) => Array.from({ length: times }, () => ({ blob, found, caller: null, without: null }));
+    expect([0, 1, 2, 5].map((n) => shouted("2", [...done("2", n), ...done("2", 3, false), ...done("11", 1)]))).toEqual([null, "shouted once", "shouted twice", "shouted 5 times"]);
+  });
+});
+
+describe("what a slow network does to the final", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  const find = (x: Partial<FinalDone> = {}): FinalDone => ({ blob: "2", found: true, caller: "p1", without: null, ...x });
+  /** A TV in the final. `hear` is news arriving, `shows` is what is on it at that moment. */
+  const tv = (before: FinalDone[]) => {
+    const done = [...before];
+    let [stage, bells] = [2, 0];
+    const reel = newsreel([FOUND_SECONDS, HELD_SECONDS], (n) => (stage = n), () => bells++);
+    reel.hear(done.length);
+    return {
+      hear: (d?: FinalDone) => {
+        if (d) done.push(d);
+        reel.hear(done.length);
+      },
+      wait: (seconds: number) => vi.advanceTimersByTime(seconds * 1000),
+      shows: () => applause(done.at(-1), stage),
+      bells: () => bells,
+    };
+  };
+
+  it("rings once and shouts the name in full, however late the TV hears of a find", () => {
+    const t = tv([]);
+    // The server dealt the next six when it was found, and the TV hears of it 0.9 seconds later.
+    t.wait(0.9);
+    const without = { id: "p2", blob: "2+hat" };
+    t.hear(find({ without }));
+    expect(t.bells()).toBe(1);
+    t.wait(FOUND_SECONDS - 0.01);
+    expect(t.shows()).toMatchObject({ found: { blob: "2" }, caught: without });
+    t.wait(0.02);
+    expect(t.shows()).toMatchObject({ found: null, caught: without });
+    // The same news again is no news.
+    t.hear();
+    t.wait(HELD_SECONDS - FOUND_SECONDS);
+    expect(t.shows()).toEqual({ found: null, away: null, caught: null });
+    expect(t.bells()).toBe(1);
+  });
+
+  it("lets a second find take over from the first", () => {
+    const t = tv([]);
+    t.hear(find());
+    t.wait(0.5);
+    t.hear(find({ blob: "11" }));
+    t.wait(FOUND_SECONDS - 0.01);
+    expect(t.shows().found?.blob).toBe("11");
+    t.wait(0.02);
+    expect(t.shows().found).toBeNull();
+    expect(t.bells()).toBe(2);
+  });
+
+  it("doesn't cheer again when the TV is reloaded", () => {
+    const t = tv([find(), find({ blob: "11" })]);
+    expect(t.bells()).toBe(0);
+    expect(t.shows().found).toBeNull();
+  });
+
+  it("says that something was put away for a while, and doesn't call it found", () => {
+    const t = tv([]);
+    t.hear(find({ found: false }));
+    expect(t.shows()).toMatchObject({ found: null, away: { blob: "2" } });
+    t.wait(HELD_SECONDS + 0.01);
+    expect(t.shows().away).toBeNull();
+  });
+
+  it("ignores a thumb that was on its way to the last six, however late the new ones come", () => {
+    const dealt = 5000;
+    const shown = dealt + 700;
+    expect(looked(shown, shown + 80)).toBe(false);
+    expect(looked(shown, shown + FRESH_SECONDS * 1000 - 1)).toBe(false);
+    expect(looked(shown, shown + FRESH_SECONDS * 1000)).toBe(true);
+  });
+});
+
+describe("where everything hangs", () => {
+  const sizes = [2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+  it.each(sizes)("has room for %i people, their pictures and their names", (n) => {
+    for (const roomy of [true, false]) {
+      for (const places of [row(n, roomy), apart(n, roomy)] as Place[][]) {
+        expect(places).toHaveLength(n);
+        for (const { frame, who, tag } of places) {
+          expect(frame.x - (FRAME * frame.k) / 2).toBeGreaterThanOrEqual(-8);
+          expect(frame.x + (FRAME * frame.k) / 2).toBeLessThanOrEqual(W + 8);
+          expect(who.x - (FIGURE * who.k) / 2).toBeGreaterThanOrEqual(-12);
+          expect(who.x + (FIGURE * who.k) / 2).toBeLessThanOrEqual(W + 12);
+          // The top edge of the picture stays below the line of text.
+          expect(frame.y - FRAME * frame.k).toBeGreaterThan(24);
+          expect(tag.y + 34).toBeLessThanOrEqual(roomy ? LEDGE : LEDGE - (FRAME + 14) * SMALL);
+        }
+        for (let i = 1; i < n; i++) if (places[i].tag.y === places[i - 1].tag.y) expect(Math.abs(places[i].tag.x - places[i - 1].tag.x)).toBeGreaterThanOrEqual(places[i].tag.w);
+      }
+      // The line of text ends at 62, and a lamp stands out 30 above its picture: during the hunt it says who has tapped.
+      for (const { frame } of row(n, roomy)) expect(frame.y - (FRAME + 30) * frame.k).toBeGreaterThan(62);
+      // Nobody stands in front of the answer.
+      for (const { frame } of apart(n, roomy)) expect(Math.abs(frame.x - answerAt(roomy).x) - (FRAME * frame.k) / 2).toBeGreaterThan(156 - 4);
+    }
+    for (const { who, tag } of floor(n)) {
+      expect(who.x - (FIGURE * who.k) / 2).toBeGreaterThanOrEqual(-4);
+      expect(tag.w).toBeGreaterThan(100);
+    }
+  });
+
+  it.each(sizes)("leaves nobody out when %i people gather around", (n) => {
+    for (const spots of [around(ids(n), "p2"), around(ids(n), null), audience(ids(n))]) {
+      expect(Object.keys(spots).sort()).toEqual(ids(n).sort());
+      for (const { x, k } of Object.values(spots)) {
+        expect(x - (FIGURE * k) / 2).toBeGreaterThanOrEqual(-8);
+        expect(x + (FIGURE * k) / 2).toBeLessThanOrEqual(W + 8);
+        expect(k).toBeGreaterThan(0.28);
+      }
+    }
+  });
+
+  it("has room for the accused, whoever it is, beside their name", () => {
+    const { frame, who } = CLOSE_UP;
+    expect(frame.x - (FRAME * frame.k) / 2).toBeGreaterThan(832);
+    expect(frame.x + (FRAME * frame.k) / 2).toBeLessThan(W);
+    expect(frame.y - FRAME * frame.k).toBeGreaterThan(40);
+    expect(who.y).toBeLessThan(LEDGE);
+  });
+
+  it("knows which way everything looks", () => {
+    for (const s of SEEDS) {
+      const eye = (id: string) => {
+        const { eye, box } = drawing(id);
+        return eye ? Math.sign(eye.x - box.x - box.w / 2) : 0;
+      };
+      // Upside down and in the mirror it looks the other way, and so does its drawing.
+      for (const t of twistsFor(s)) if (t === "mirror" || t === "upside") expect([t, facing(`${s}+${t}`)]).toEqual([t, -facing(String(s))]);
+      if (twistsFor(s).includes("mirror") && eye(String(s))) expect(eye(`${s}+mirror`)).toBe(-eye(String(s)));
+    }
+  });
+
+  it("keeps the collection on the wall and on the ledge", () => {
+    for (let n = 1; n <= 5; n++) {
+      const cells = line(n);
+      expect(cells[0].x - cells[0].w / 2).toBeGreaterThanOrEqual(-0.01);
+      expect(shelf(n - 1, n).x + shelf(n - 1, n).w).toBeLessThanOrEqual(W + 0.01);
+    }
+  });
+
+  it("brings pictures down in time and leaves them hanging still", () => {
+    expect(drop(0, 1).up).toBeGreaterThan(400);
+    expect(drop(1, 1).up).toBeCloseTo(0, 5);
+    expect(Math.abs(drop(4, 1).turn)).toBeLessThan(0.05);
+    // The last one shows its feet first, and then it is the last to land.
+    expect(heldDrop(2 - 0.1, 2).up).toBeGreaterThan(100);
+    expect(heldDrop(2 - 0.1, 2).up).toBeLessThan(160);
+    expect(heldDrop(2 + LATE, 2).up).toBeCloseTo(0, 5);
+    expect([hoist(0), hoist(1) > 400]).toEqual([0, true]);
+    expect(bow(0, 58)).toBe(0);
+    expect(bow(0.34, 58)).toBeGreaterThan(50);
+    expect(Math.abs(bow(1.6, 58))).toBeLessThan(2);
   });
 });

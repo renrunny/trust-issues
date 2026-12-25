@@ -388,7 +388,7 @@
 .exhibit-a-tabs > button { touch-action: manipulation; display: flex; min-width: 0; min-height: 3rem; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: #ffffff10; font-weight: 800; }
 .exhibit-a-tabs > button > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .exhibit-a-tabs > button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px #a0d468; }
-.exhibit-a-tabs > button[data-done] { background: color-mix(in srgb, var(--color-mint) 24%, transparent); }
+.exhibit-a-tabs > button[data-done] { background: #34e8ad3d; }
 .exhibit-a-vote > header { min-height: 4.6rem; }
 .exhibit-a-vote > ul { display: grid; min-height: 0; flex: 1; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(4rem, 1fr); gap: 0.5rem; }
 .exhibit-a-vote > ul[data-few] { display: flex; flex-direction: column; justify-content: center; gap: 0.6rem; }

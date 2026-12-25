@@ -17,8 +17,9 @@ const meta: GameMeta = {
     "Whoever names it gets 20 more: the quickest of those with the fewest turns so far.",
     "All but one right: 60 for those. Half the room: 40. A change of mind costs 10.",
   ],
-  status: "draft",
+  status: "ready",
   color: "#ffb36b",
+  seating: "own",
 };
 
 export default meta;

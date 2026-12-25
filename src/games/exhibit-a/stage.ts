@@ -8,7 +8,7 @@
  */
 
 import type { PlayerId } from "@/hub/contract";
-import { ems } from "@/hub/kit";
+import { ems, sentences } from "@/hub/kit";
 import { easeInOut, easeOut, lerp, ramp } from "@/party/time";
 import { stampTimes, verdictTimes, type Case, type Ruling, type Verdict } from "./engine";
 import type { View } from "./rules";
@@ -411,7 +411,7 @@ export function typeFor(text: string, w: number, h: number, sizes: readonly numb
 }
 
 /** "Zero. The stamp was embarrassed too." as two pieces. A new line starts with a new sentence, if it can. */
-export const sentences = (text: string): string[] => text.split(/(?<=[.?]) /);
+export const spoken = (text: string): string[] => sentences(text, ".?");
 
 /** The display type is a little narrower. */
 const SPOKEN = 1.04;
@@ -421,7 +421,7 @@ export function typeForSpoken(text: string, w: number, h: number, sizes: readonl
   for (const size of sizes) {
     let lines = 0;
     let used = Infinity;
-    for (const one of sentences(text)) {
+    for (const one of spoken(text)) {
       const wide = ems(one) * SPOKEN;
       const long = linesOf(one, w, size, SPOKEN);
       if (long === 1 && used + 0.33 + wide <= w / 16 / size) used += 0.33 + wide;

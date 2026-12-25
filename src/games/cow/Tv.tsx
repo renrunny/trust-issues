@@ -19,6 +19,9 @@ import { Limit, mark, planksOf, Post, Prop, Rock, Segment, SplashArt, Staff, stu
 
 type Show = NonNullable<View["show"]>;
 
+/** Somebody's color on old wood: 45 parts of it in 100. */
+const faded = (color: string) => `#${["f6", "e3", "b4"].map((wood, i) => Math.round(parseInt(wood, 16) * 0.55 + parseInt(color.slice(1 + i * 2, 3 + i * 2), 16) * 0.45).toString(16).padStart(2, "0")).join("")}`;
+
 /** Too much on the gauge, and nothing else in this game. */
 const CORAL = "#ff5470";
 /** From this many people on, there is no time to read a line for each of them. */
@@ -802,7 +805,7 @@ function Blocks({ table, stage, seen, rise, fill }: { table: TableView; stage: S
               const high = mark(to - from);
               return (
                 <g key={b.id ?? "guest"} className="cow-fade">
-                  {part(b.from, Math.min(1, b.to), avatar === null ? "#a39fb8" : `color-mix(in srgb, ${memberOf(avatar).color} 45%, #f6e3b4)`)}
+                  {part(b.from, Math.min(1, b.to), avatar === null ? "#a39fb8" : faded(memberOf(avatar).color))}
                   {part(Math.max(1, b.from), b.to, "url(#cow-stripes)")}
                   {avatar !== null && high >= 19 && (
                     <g transform={`translate(0 ${-mark(from) - high / 2})`}>

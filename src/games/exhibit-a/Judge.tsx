@@ -8,7 +8,7 @@ import type { PlayerId, TableView } from "@/hub/contract";
 import { Avatar, memberOf, type Mood } from "@/hub/kit";
 import { limbColour, Puppet, SCENE, shoulder } from "@/party";
 import { move } from "./scene";
-import { BENCH, sentences, typeForSpoken } from "./stage";
+import { BENCH, spoken, typeForSpoken } from "./stage";
 import { Bands, BenchFront, Gavel, Wig } from "./world";
 
 /** How big the judge is, and how far left of the middle of the bench: the gavel needs room. */
@@ -153,7 +153,7 @@ function Bubble({ text, size, tail, right }: { text: string; size: number; /** H
   return (
     <div className="exhibit-a-bubble" data-right={right ? "" : undefined} style={{ fontSize: `${size}rem`, "--tail": tail } as CSSProperties}>
       <p ref={ref}>
-        {sentences(text).map((one, i) => (
+        {spoken(text).map((one, i) => (
           <Fragment key={i}>
             {i > 0 && " "}
             <span>{one}</span>
