@@ -533,7 +533,7 @@ describe("ghosts", () => {
     expect(t.table.seats[4].id).toBe("b1");
     t.leave("p4");
     bid(t, "p1", 1, 4);
-    expect(see(t)).toEqual(see(t, "p4"));
+    expect(see(t, "p4")).toBeNull();
     t.move("p2", { type: "liar" });
     t.pass();
     expect(see(t).lift!.guesses.map((g) => g.id)).toEqual(["b1"]);
