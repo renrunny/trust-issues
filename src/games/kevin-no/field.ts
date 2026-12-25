@@ -270,7 +270,7 @@ export function lastSpot(field: Field, seed: number, dogs: number, asleep: reado
   return best;
 }
 
-const inBox = (b: Box, x: number, y: number, by = 0) => x > b.x - by && x < b.x + b.w + by && y > b.y - by && y < b.y + b.h + by;
+export const inBox = (b: Box, x: number, y: number, by = 0) => x > b.x - by && x < b.x + b.w + by && y > b.y - by && y < b.y + b.h + by;
 
 export const isInPen = (f: Field, x: number, y: number): boolean => inBox(f.pen, x, y);
 

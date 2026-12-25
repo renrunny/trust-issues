@@ -17,7 +17,7 @@ const meta: GameMeta = {
     "Every sheep that goes in is a point for all who barked. Kevin is ten. Helpers get more.",
     "The third field counts double. The last bark is just Kevin. He runs from dog to dog.",
   ],
-  status: "draft",
+  status: "ready",
   color: "#7bd66f",
   seating: "own",
 };

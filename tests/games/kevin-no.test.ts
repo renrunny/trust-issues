@@ -3,12 +3,18 @@ import { seededRng, type Rng } from "@/game/rng";
 import type { PlayerId } from "@/hub/contract";
 import { behind, bunches, forKevin, inARow, middleOfPen, onMap, place } from "@/games/kevin-no/bot";
 import { DIDS, ENDINGS, FIELDS, HATLESS, HOME, KEVIN, LINES, MET, MOODS, TEACH, type Did } from "@/games/kevin-no/content";
-import { BARKS, barksIn, COUNT, fill, haul, lastOutcome, lengthOf, moodOf, outcome, PERFECT, showTimes, TALLY, thanks, VERDICT, type Before } from "@/games/kevin-no/engine";
+import { BARKS, barksIn, COUNT, fill, haul, lastOutcome, moodOf, outcome, PERFECT, showTimes, TALLY, thanks, VERDICT, type Before } from "@/games/kevin-no/engine";
 import { FIELD, flockIn, fromGate, isInPen, KEVIN_WORTH, lastSpot, makeField, onStraw, SHEEP, slot, THINGS, whereIs, type Field, type Spot } from "@/games/kevin-no/field";
+import { Finger } from "@/games/kevin-no/finger";
 import { arrows, bark, FANS, flight, HELLO_ROOM, KEVIN_RUN, nearestDog, reach, RUN_SECONDS, tooClose, WALK_SECONDS, walkHome } from "@/games/kevin-no/flock";
 import meta from "@/games/kevin-no/meta";
+import { closeTo } from "@/games/kevin-no/camera";
+import { LISTENS, lengthOf, nothingMoves, pauseOf, restOf, runsOf, stopsAt } from "@/games/kevin-no/pace";
+import { atGate, faceOf, HEADROOM, himAt, labelsOf, lampSpots, listIn, standing } from "@/games/kevin-no/places";
 import rules, { type State, type View } from "@/games/kevin-no/rules";
 import { COLLARS, VOICES } from "@/games/kevin-no/dogs";
+import { lampAt, penOf } from "@/games/kevin-no/yard";
+import { shortName } from "@/party/rules";
 import { afterBark, ask, split, underMap } from "@/games/kevin-no/words";
 import { TestTable } from "../hub/harness";
 
@@ -414,7 +420,7 @@ describe("the last bark", () => {
     t.pass();
     // The field is counted now, and he keeps his opinion to himself.
     expect(state(t)).toMatchObject({ phase: "tally", bark: 3, verdict: null });
-    expect(tv(t)).toMatchObject({ line: TEACH.counted, tally: { kevin: true, sheep: state(t).penned.length - 1, best: { ids: ["p1"] } } });
+    expect(tv(t)).toMatchObject({ line: TEACH.counted, tally: { kevin: true, sheep: state(t).penned.length - 1 } });
     expect(tv(t).last).toBe(false);
     const { family } = state(t);
     t.pass();
@@ -493,7 +499,8 @@ describe("a round", () => {
     expect(mine.sheep).toEqual(then);
     expect(mine.line).toBe("");
     expect(mine.deed!.points).toBeGreaterThanOrEqual(0);
-    expect(showTimes(mine.runs).end).toBeCloseTo(showTimes(RUN_SECONDS).end);
+    // It knows how long to look up, and that is the same for everybody.
+    expect(mine.runs).toBe(tv(t).runs);
     expect(t.view(null).seats.every((s) => s.score === 0)).toBe(true);
     t.pass();
     expect(phone(t, "p1").sheep).toEqual(state(t).sheep);
@@ -841,6 +848,296 @@ describe("balance", () => {
 /* What the phones say has to be true, whatever anybody did.           */
 /* ------------------------------------------------------------------ */
 
+describe("the pace", () => {
+  it("is over as soon as everybody has stopped, and not before", () => {
+    const took: number[] = [];
+    for (let seed = 1; seed <= 6; seed++) {
+      const t = game(4, seed);
+      while (!t.over) {
+        t.answer();
+        const { shown, phase, field, bark } = state(t);
+        if (phase === "bark" && !(field === 3 && bark === 4)) {
+          const v = tv(t);
+          const { path, inAt } = v.show!;
+          const others = v.sheep.map((_, i) => i).filter((i) => i !== state(t).kevin);
+          took.push(shown!.runs);
+          expect(shown!.runs).toBeGreaterThanOrEqual(2.6);
+          if (nothingMoves(path)) expect(shown!.runs).toBe(3.6);
+          else for (const i of others) expect(shown!.runs).toBeGreaterThanOrEqual(Math.min(5, restOf(path, i)) - 0.051);
+          // Kevin holds his breath in the gate, and then he needs a moment to get in.
+          const his = inAt.find((e) => e.sheep === state(t).kevin);
+          if (his && v.field.scene !== "evening") expect(shown!.runs).toBeGreaterThan(his.t + 2);
+        }
+        t.pass();
+      }
+    }
+    took.sort((a, b) => a - b);
+    expect(took[took.length >> 1]).toBeLessThan(4);
+    expect(took[took.length - 1]).toBeLessThan(6);
+  });
+
+  it("gives the last bark a moment to shout at him, and one to be happy", () => {
+    const flock: Spot[] = [[300, 500], [600, 200]];
+    const row = Object.fromEntries([1, 2, 3, 4].map((i) => [`p${i}`, inARow(BARE, flock[0], i, 4)]));
+    const won = lastOutcome(before({ sheep: flock, dogs: row }));
+    const lost = lastOutcome(before({ sheep: flock, dogs: { p1: row.p1 } }));
+    expect([won.did, lost.did]).toEqual(["lastIn", "lastNo"]);
+    const gate = pauseOf(won, 0, true, BARE)!;
+    expect(gate.where).toBe("gate");
+    expect(runsOf(won, 0, true, BARE)).toBeGreaterThan(gate.at + gate.long + 1.8);
+    // He stops, looks left, looks right, and the circle is there long enough to see what was missing.
+    expect(runsOf(lost, 0, true, BARE)).toBeGreaterThan(lengthOf(lost.path) + LISTENS.dark);
+    expect(LISTENS.dark - LISTENS.circle).toBeGreaterThanOrEqual(1);
+    // Nobody is near enough: first everybody sees them all barking for nothing.
+    const deaf = lastOutcome(before({ sheep: flock, dogs: { p1: PEN, p2: [1250, 900] } }));
+    expect(deaf.did).toBe("lastDeaf");
+    expect(stopsAt(deaf)).toBeGreaterThan(1.15);
+  });
+
+  it("talks about Kevin when he stops right in front of the gate, however many dogs are in a heap", () => {
+    const heap = { p1: [1290, 420], p2: [1300, 430], p3: [1310, 440], p4: [1290, 450] } as Record<string, Spot>;
+    let near = 0;
+    for (let y = 100; y <= 900; y += 50)
+      for (let x = 300; x <= 900; x += 50) {
+        const o = outcome(before({ sheep: [[x, y], AWAY], dogs: heap }));
+        const away = fromGate(BARE, o.end[0]) - fromGate(BARE, [x, y]);
+        if (o.penned.includes(0) || !onStraw(BARE, ...o.end[0]) || away > -80) continue;
+        near++;
+        expect(o.did).toBe("closer");
+      }
+    expect(near).toBeGreaterThan(5);
+  });
+
+  it("doesn't explain how he gets in when he is in already", () => {
+    const t = game();
+    const s = state(t);
+    const field = mapIn(t);
+    s.sheep[s.kevin] = before1(field, 200);
+    const [x, y] = onMap(middleOfPen(field));
+    t.move("p1", dog(x, y));
+    expect(tv(t).line).toBe(TEACH["1:1"]);
+    until(t, 1, 2);
+    expect(state(t).penned).toContain(state(t).kevin);
+    expect(tv(t).line).not.toBe(TEACH["1:2"]);
+    expect(tv(t).line).not.toBe("");
+    const other = game();
+    until(other, 1, 2);
+    expect(tv(other).line).toBe(TEACH["1:2"]);
+  });
+});
+
+describe("who stands where", () => {
+  const NAMES = ["Grandma Jo", "Christopher", "Aunt Theresa", "Grandpa Bill", "Bartholomew", "Uncle Walter", "Maximilian", "Dad", "Elisabeth", "Kit"];
+  const share = (a: ReturnType<typeof himAt>, b: ReturnType<typeof himAt>) => (Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t))) / ((a.r - a.l) * (a.b - a.t));
+
+  it("calls everybody by a name of their own at a table of six", () => {
+    const six = NAMES.slice(0, 6);
+    expect(six.map((n) => shortName(n, six))).toEqual(["Grandma", "Christopher", "Theresa", "Grandpa", "Bartholomew", "Walter"]);
+  });
+
+  it("shows every face in a crowded pen, and their names next to it", () => {
+    for (const card of FIELDS)
+      for (const n of [3, 4, 6, 10]) {
+        const map = makeField(card);
+        const dogs = Array.from({ length: n }, (_, i) => ({ id: `p${i}`, at: [map.pen.x + map.pen.w * (0.2 + 0.6 * ((i * 0.37) % 1)), map.pen.y + map.pen.h * (0.2 + 0.6 * ((i * 0.61) % 1))] as Spot }));
+        const at = { x: 400, y: 300 };
+        const s = standing(map, dogs, n, (id) => `${NAMES[+id.slice(1)]} +12`, { from: at, to: at, gate: null, wasIn: false, isIn: true, dog: "p1" });
+        const faces = s.dogs.map(faceOf);
+        s.dogs.forEach((d, i) => {
+          expect(d.tag, "on the list, or on nobody's face").toBeNull();
+          faces.forEach((f, k) => k !== i && expect(share(faces[i], f), `${card.id} with ${n}`).toBeLessThan(0.12));
+          if (s.kevin!.y >= d.y) expect(share(faces[i], himAt(s.kevin!)), `${card.id} with ${n}`).toBeLessThan(0.25);
+        });
+        // Seven names next to each other are no help to anybody.
+        expect(s.crowd === null).toBe(n > 6);
+        const list = labelsOf(s).find((l) => l.id === "crowd")?.boxes(1).at(-1);
+        if (list) for (const f of faces) expect(share(f, list), `${card.id} with ${n}`).toBeLessThan(0.05);
+      }
+  });
+
+  it("puts nobody behind Kevin when the dogs appear", () => {
+    for (const card of FIELDS)
+      for (const [dx, dy] of [[0, 0], [30, 10], [-40, 20], [10, -40]]) {
+        const map = makeField(card);
+        const { sheep, kevin } = flockIn(map, card.seed, 4);
+        const [x, y] = sheep[kevin];
+        const feet = { x: Math.min(836, Math.max(44, x * 0.5867)), y: Math.max(HEADROOM, y * 0.5867 + 14) };
+        const s = standing(map, [{ id: "p1", at: [x + dx, y + dy] }, { id: "p2", at: [x + 200, y] }], 4, (id) => id, { from: feet, to: feet, gate: null, wasIn: false, isIn: false, dog: "p1" });
+        for (const d of s.dogs) for (const him of [feet, s.kevin!]) expect(share(faceOf(d), himAt(him)), `${card.id} ${d.id}`).toBeLessThan(0.36);
+      }
+  });
+
+  it("has Kevin inside the pen when he is in, not on its fence, and never in front of the lamp", () => {
+    for (const card of FIELDS)
+      for (const n of [1, 2, 3, 4])
+        for (const last of [false, true]) {
+          const map = makeField(card);
+          const p = penOf(map);
+          const what = `${card.id} with ${n}${last ? ", last bark" : ""}`;
+          const dogs = Array.from({ length: n }, (_, i) => ({ id: `p${i}`, at: [map.pen.x + map.pen.w * (0.3 + 0.13 * i), map.pen.y + map.pen.h * (i % 2 ? 0.7 : 0.4)] as Spot }));
+          const at = { x: p.x + p.w / 2, y: p.y + p.h / 2 };
+          const lamp = lampAt(map);
+          const s = standing(map, dogs, 4, (id) => NAMES[+id.slice(1)], { from: { x: 440, y: 300 }, to: at, gate: null, wasIn: false, isIn: true, dog: "p0" }, last ? lamp : null);
+          const feet = s.kevin!;
+          if (p.upright) expect(feet.y - p.y, what).toBeGreaterThanOrEqual(60);
+          expect(feet.y, what).toBeGreaterThanOrEqual(HEADROOM);
+          expect(feet.y, what).toBeLessThanOrEqual(p.y + p.h);
+          expect([feet.x > p.x, feet.x < p.x + p.w], what).toEqual([true, true]);
+          if (last) expect(share({ l: lamp.x - 17, r: lamp.x + 17, t: lamp.y - 58, b: lamp.y }, himAt(feet)), what).toBeLessThan(0.1);
+          // One dog alone keeps its name.
+          expect(s.dogs.every((d) => (n === 1 ? !!d.tag : true)), what).toBe(true);
+        }
+  });
+
+  it("keeps the gate free for him, and gives every lamp to the dog it is for", () => {
+    let wrong = 0;
+    let lamps = 0;
+    for (const card of FIELDS) {
+      const map = makeField(card);
+      const p = penOf(map);
+      const [ox, oy] = map.pen.out;
+      const gate = { x: p.gx, y: Math.max(HEADROOM, p.gy + 14) };
+      // Four in a row to the pen, and the third is exactly where he will stop.
+      const dogs = [620, 330, 10, -70].map((by, i) => ({ id: `p${i}`, at: before1(map, by).map((v, k) => Math.min(k ? 1000 : 1500, Math.max(0, v + (k ? Math.abs(ox) : Math.abs(oy)) * (i % 2 ? 40 : -40)))) as Spot }));
+      const lamp = lampAt(map);
+      const s = standing(map, dogs, 4, (id) => NAMES[+id.slice(1)], { from: { x: 440, y: 300 }, to: { x: p.x + p.w / 2, y: p.y + p.h / 2 }, gate, wasIn: false, isIn: true, dog: "p3" }, lamp);
+      // At a pen along the far edge the lamp is on the other side of that dog, and it keeps an ear in the gate.
+      for (const d of s.dogs) if (d.id !== "p3") expect(share(faceOf(d), himAt(gate)), `${card.id} ${d.id}`).toBeLessThan(map.pen.side === "top" ? 0.3 : 0.1);
+      const spots = lampSpots(dogs.map((d) => d.id), s.dogs, [s.kevin!, gate], lamp);
+      expect(spots.size).toBe(4);
+      for (const d of s.dogs) {
+        const at = spots.get(d.id)!;
+        lamps++;
+        const box = { l: at.x - 14, r: at.x + 14, t: at.y - 40, b: at.y };
+        for (const o of s.dogs) if (o !== d) expect(share(box, faceOf(o)), `${card.id} ${d.id} on ${o.id}`).toBeLessThan(0.5);
+        const to = (o: typeof d) => Math.hypot(o.x - at.x, o.y - o.size * 0.7 - (at.y - 24));
+        if (s.dogs.some((o) => o !== d && to(o) < to(d))) wrong++;
+      }
+    }
+    expect(wrong / lamps).toBeLessThan(0.02);
+  });
+
+  it("writes the name of the dog he ran to under its own paws", () => {
+    let wrong = 0;
+    for (const card of FIELDS) {
+      const map = makeField(card);
+      const { sheep, kevin } = flockIn(map, card.seed, 4);
+      const [x, y] = sheep[kevin];
+      const at: Spot[] = [[x + 150, y], [x + 150, y + 90], [x + 60, y + 120]];
+      const feet = { x: x * 0.5867, y: Math.max(HEADROOM, y * 0.5867 + 14) };
+      const s = standing(map, at.map((a, i) => ({ id: `p${i}`, at: a })), 4, (id) => NAMES[+id.slice(1)], { from: feet, to: feet, gate: null, wasIn: false, isIn: false, dog: "p0" });
+      const his = s.dogs.find((d) => d.id === "p0")!;
+      const under = s.dogs.filter((d) => d.tag && Math.abs(d.tag.x - his.x) < d.tag.wide / 2 && d.tag.y >= his.y && d.tag.y < his.y + 12);
+      if (under.length && under[0].id !== "p0") wrong++;
+    }
+    // Three dogs in a heap in the corner: once there is really no room.
+    expect(wrong).toBeLessThanOrEqual(1);
+  });
+
+  it("takes the names along into the closeup only if their dogs are in it", () => {
+    for (const card of FIELDS) {
+      const map = makeField(card);
+      const dogs = [0.25, 0.5, 0.75].map((f, i) => ({ id: `p${i}`, at: [map.pen.x + map.pen.w * f, map.pen.y + map.pen.h * 0.6] as Spot }));
+      const close = (at: { x: number; y: number }, isIn: boolean) => {
+        const s = standing(map, dogs, 4, (id) => NAMES[+id.slice(1)], { from: { x: 440, y: 300 }, to: at, gate: null, wasIn: false, isIn, dog: isIn ? "p1" : null });
+        return listIn(closeTo({ x: s.kevin!.x, y: s.kevin!.y - 38 }, 2.15, map.pen.side), s, map.pen.side);
+      };
+      expect(close({ x: 440, y: 300 }, true), card.id).not.toBeNull();
+      // As far from the pen as he can get.
+      const { side } = map.pen;
+      expect(close({ x: side === "left" ? 800 : side === "right" ? 80 : 440, y: side === "top" ? 540 : side === "bottom" ? 120 : 300 }, false), card.id).toBeNull();
+    }
+  });
+
+  it("writes no points at the gate on anybody's face", () => {
+    for (const card of FIELDS)
+      for (const spots of [[[0, 0]], [[0, 90]], [[-90, 40], [90, 40]], [[0, -60]]]) {
+        const map = makeField(card);
+        const [gx, gy] = map.pen.gate;
+        const [ox, oy] = map.pen.out;
+        const dogs = spots.map(([along, out], i) => ({ id: `p${i}`, at: [gx + ox * out + Math.abs(oy) * along, gy + oy * out + Math.abs(ox) * along] as Spot }));
+        const s = standing(map, dogs, 4, (id) => `${NAMES[+id.slice(1)]} +3`, null);
+        const { x, y } = atGate(map, s, false).others;
+        for (const d of s.dogs) expect(share({ l: x - 32, r: x + 32, t: y - 18, b: y + 18 }, faceOf(d)), `${card.id} ${JSON.stringify(spots)}`).toBeLessThan(0.1);
+      }
+  });
+});
+
+describe("a finger on the map", () => {
+  const A: Spot = [300, 300];
+  const B: Spot = [700, 500];
+  const C: Spot = [900, 200];
+  const setup = () => {
+    vi.useFakeTimers();
+    const asked: Spot[] = [];
+    let shown: Spot | null = null;
+    const finger = new Finger((at) => asked.push(at), (at) => (shown = at));
+    return { finger, asked, shown: () => shown };
+  };
+
+  it("doesn't mind a pause while it is down", () => {
+    const { finger, asked, shown } = setup();
+    finger.press(1, A);
+    finger.pause(true, null);
+    // The dog stays where it was, and nothing is asked of a game that stands still.
+    vi.advanceTimersByTime(3000);
+    finger.lift(1);
+    expect(asked).toEqual([]);
+    expect(shown()).toEqual(A);
+    finger.pause(false, null);
+    expect(asked).toEqual([A]);
+    expect(shown()).toBeNull();
+    // And the next tap is a new finger.
+    finger.press(2, B);
+    finger.lift(2);
+    expect(asked).toEqual([A, B]);
+    vi.useRealTimers();
+  });
+
+  it("gets its dog onto the server after a pause", () => {
+    vi.useFakeTimers();
+    const t = game();
+    let paused = false;
+    const finger = new Finger((at) => void (paused || t.move("p1", dog(...at))), () => {});
+    finger.press(1, A);
+    paused = true;
+    finger.pause(true, null);
+    finger.lift(1);
+    expect(phone(t, "p1").mine).toBeUndefined();
+    paused = false;
+    finger.pause(false, phone(t, "p1").mine ?? null);
+    expect(phone(t, "p1").mine).toEqual(A);
+    finger.press(2, B);
+    finger.lift(2);
+    expect(phone(t, "p1").mine).toEqual(B);
+    vi.useRealTimers();
+  });
+
+  it("is replaced by the next one if nobody saw it go", () => {
+    const { finger, asked } = setup();
+    finger.press(1, A);
+    finger.press(2, B);
+    finger.drag(1, C, true);
+    finger.lift(1);
+    finger.lift(2);
+    expect(asked).toEqual([B]);
+    vi.useRealTimers();
+  });
+
+  it("counts when it holds still, and where it is when time is up", () => {
+    const { finger, asked } = setup();
+    finger.press(1, A);
+    finger.drag(1, B, true);
+    vi.advanceTimersByTime(1100);
+    expect(asked).toEqual([B]);
+    finger.drag(1, C, true);
+    finger.lift();
+    expect(asked).toEqual([B, C]);
+    expect(finger.holds(1)).toBe(false);
+    vi.useRealTimers();
+  });
+});
+
 describe("the phone", () => {
   it("adds up, and only says what happened", () => {
     const heard = new Set<string>();
@@ -881,6 +1178,13 @@ describe("the phone", () => {
           if (/the right way/.test(words)) expect(outside.some(({ i, at }) => gate(s.sheep[i]) < gate(at))).toBe(true);
           if (/when (it goes|they go) in/.test(words)) expect(s.bark).toBeLessThan(barksIn(s.field));
           if (/barked closer/.test(words)) expect(d.own).toBe(0);
+          // He may well have come in, to the dog next door. It must not sound as if he hadn't.
+          if (/Kevin didn't come/.test(words)) expect([words, d.called]).toEqual(["Your dog waited in the pen. Kevin didn't come to you.", false]);
+          // And while the TV cheers, nobody is told off.
+          const cameIn = !v.penned.includes(s.kevin) && s.penned.includes(s.kevin);
+          expect(d.kevinIn).toBe(cameIn);
+          if (cameIn) expect(words).not.toMatch(/didn't come|other plans|No sheep near you|didn't mind/);
+          if (/^Kevin is in\./.test(words)) expect([cameIn, words]).toEqual([true, isInPen(v.field.map, ...mine) ? "Kevin is in. You were right there." : "Kevin is in. Your dog saw it from outside."]);
           if (/^Kevin came to you/.test(words)) expect(far(s.sheep[s.kevin], mine)).toBeLessThan(130);
           if (/^Kevin ran toward you/.test(words)) expect(far(s.sheep[s.kevin], mine)).toBeGreaterThanOrEqual(130);
         }
@@ -906,6 +1210,6 @@ describe("the phone", () => {
     until(t, 2, 1);
     expect(ask(phone(t, "p1")).hint).toMatch(/tent/);
     until(t, 3, 4);
-    expect(ask(phone(t, "p1"))).toMatchObject({ title: "Make a row of dogs for Kevin.", small: expect.stringContaining("nobody gets anything") });
+    expect(ask(phone(t, "p1"))).toMatchObject({ title: "Make a row of dogs for Kevin.", hint: "Start inside his circle. End in the pen. Leave no gaps." });
   });
 });
