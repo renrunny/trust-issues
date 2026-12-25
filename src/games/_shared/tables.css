@@ -53,9 +53,10 @@
 .tb-row + .tb-row {
   margin-top: calc(var(--cw) * -0.42);
 }
+/* Never starts invisible: a phone that wakes up halfway must not miss a card. */
 @keyframes tb-fresh {
-  0% { transform: translateY(-0.9em) scale(1.06); opacity: 0; }
-  100% { transform: translateY(0) scale(1); opacity: 1; }
+  0% { transform: translateY(-0.9em) scale(1.06); }
+  100% { transform: translateY(0) scale(1); }
 }
 .tb-slot[data-fresh] {
   animation: tb-fresh 0.5s cubic-bezier(0.2, 1.1, 0.4, 1) both;

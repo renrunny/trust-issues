@@ -828,3 +828,10 @@
   line-height: 1.3;
   text-wrap: balance;
 }
+
+/* A short phone with the clock showing: everything still fits without scrolling. */
+@media (max-height: 44rem) {
+  .tp:has(.prs-buttons, .prs-table, .prs-meanwhile, .prs-half) .tp-turn {
+    padding-block: 0.4rem 0.45rem;
+  }
+}
