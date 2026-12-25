@@ -234,7 +234,7 @@ function StatementScene({ round, result }: { round: View; result: Result | null 
   }, [announcing]);
 
   const callers = result ? result.right.length + result.wrong.length : 0;
-  const bill = result !== null && result.swore !== null ? chairTakes(round, result.wrong.length) : 0;
+  const bill = result === null || result.swore === null ? 0 : (result.took ?? chairTakes(round, result.wrong.length));
   const each = bill && Math.round(bill / result!.wrong.length);
   const needle: Needle = !result ? "doubt" : !landed ? "sweep" : result.truth ? "truth" : "lie";
   const lift = !paid || !callers ? 0 : bill > 0 && !result!.right.length ? 1 : result!.wrong.length === 0 ? -1 : 0;

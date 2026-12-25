@@ -711,12 +711,19 @@ function giftBest(view: ClientView, me: PublicPlayer, beat: BeatOf<"giftBest">):
 function detectorResult(view: ClientView, me: PublicPlayer, beat: BeatOf<"detectorResult">): Aside[] {
   const { names, name, others } = speaker(view, me);
   const wait: Aside = { at: 0, title: "The needle is moving…", mood: "think" };
-  const at = T.verdict + 0.3;
+  // Not before the points have gone home on the TV: they say it all.
+  const at = T.verdictPay;
   if (beat.who === me.id) {
-    if (beat.swore === null) return [wait, { at, title: "You said nothing.", sub: "The chair noticed.", mood: "deadpan" }];
+    if (beat.swore === null) return [wait, { at, title: "You said nothing.", sub: "No oath, no points.", mood: "deadpan" }];
     const fooled = others(beat.wrong);
+    const honest = beat.swore === beat.truth;
+    if (!fooled.length && !beat.right.length) return [wait, { at, title: "Nobody said a word.", sub: "You had them speechless. It pays nothing.", mood: "deadpan" }];
+    if (!fooled.length && honest) return [wait, { at, title: "They believed you.", sub: "Which is lovely, and pays nothing.", mood: "sad", with: { ids: others(beat.right), mood: "happy" } }];
     if (!fooled.length) return [wait, { at, title: "Nobody bought it.", sub: vary(beat.no, "They know you too well.", "Work on that face."), mood: "sad", with: { ids: beat.right, mood: "point" } }];
-    return [wait, { at, title: `You fooled ${names(fooled, 2)}.`, sub: beat.right.length ? `${names(beat.right)} saw it.` : "Everybody. The whole couch.", mood: "sly", with: { ids: fooled, mood: "shock" } }];
+    const sticker = points(beat.took);
+    // The best way to be paid here: say something true that nobody will have.
+    if (honest) return [wait, { at, title: beat.right.length ? `${names(fooled, 2)} didn't believe you.` : "Nobody believed you.", sub: "You told the truth, and it paid.", mood: "win", with: { ids: fooled, mood: "shock" }, sticker }];
+    return [wait, { at, title: `You fooled ${names(fooled, 2)}.`, sub: beat.right.length ? `${names(beat.right)} saw it.` : "Everybody. The whole couch.", mood: "sly", with: { ids: fooled, mood: "shock" }, sticker }];
   }
   if (beat.right.includes(me.id)) return [wait, { at, title: vary(beat.no, "You called it.", "Nothing gets past you.", "You saw it coming."), sub: beat.right.length === 1 ? "Nobody else did." : `${name(beat.who)} can't fool you.`, mood: "win", with: { ids: [beat.who], mood: beat.wrong.length ? "deadpan" : "shock" }, sticker: points(beat.worth) }];
   if (beat.wrong.includes(me.id)) return [wait, { at, title: `You ${beat.truth ? "doubted" : "believed"} ${name(beat.who)}.`, sub: beat.truth ? vary(beat.no, "It was true. Every word.", "For once, it was true.", "They meant it. Awkward.") : vary(beat.no, "With that face?", "They looked so honest.", "They didn't even blink."), mood: "shock", with: { ids: [beat.who], mood: "sly" } }];

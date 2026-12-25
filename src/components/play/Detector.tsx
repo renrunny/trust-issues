@@ -7,22 +7,17 @@
  */
 
 import { useEffect, useState, type ReactNode } from "react";
-import type { Beat, PublicPlayer, RoundView } from "@/game/types";
-import type { Mood } from "@/components/cast/Character";
+import type { PublicPlayer, RoundView } from "@/game/types";
 import { chairTakes, HotSeat } from "@/components/chair";
-import { BEAT_TIMING } from "@/components/host/hooks";
 import { fmt } from "@/components/ui";
 import { Chose, ErrorNote, EyesUp, Locked, playerById, Spinner, useSender, type ScreenProps, type Sender } from "./parts";
 import { Footer } from "./Shell";
 import "./detector.css";
 
 type View = Extract<RoundView, { kind: "detector" }>;
-type Result = Extract<Beat, { t: "detectorResult" }>;
 
 /** How long the TV has the first statement in the dark to itself. */
 const LIGHTS_OUT = 1.9;
-/** The needle, the stamp and the points are the TV's to show. A phone that is a touch quicker than the TV still comes after them. */
-const AFTER_TV = BEAT_TIMING.verdictPay + 0.6;
 
 /** False for `seconds` after mounting, however little this phone moves: it is the TV that has to go first. */
 function useWait(seconds: number): boolean {
@@ -93,7 +88,7 @@ function Accusation({ kicker, text }: { kicker: string; text: string }) {
 const TIPS = ["Look one of them in the eye.", "Give them one small detail.", "Sound a little offended.", "Don't be the first to laugh.", "Tell them where you were at the time."];
 
 function Chair({ r, me, s, callers }: { r: View; me: PublicPlayer; s: Sender; callers: number }) {
-  const { truth, swear } = r.my!;
+  const { truth, really, swear } = r.my!;
   const called = r.done.filter((id) => id !== me.id && r.participants.includes(id)).length;
 
   if (swear !== undefined) {
@@ -127,6 +122,7 @@ function Chair({ r, me, s, callers }: { r: View; me: PublicPlayer; s: Sender; ca
         <div className="det-note animate-pop">
           <p className="text-base font-bold">Only you can see this</p>
           <p className="font-display text-[1.875rem] leading-tight font-extrabold">{truth ? "It's TRUE." : "It's a LIE."}</p>
+          <p className="text-base leading-snug text-balance">{truth ? "Every word of it." : (really ?? "Somebody made that up.")}</p>
         </div>
       </div>
       <LieOrTrue
@@ -227,58 +223,4 @@ export function DetectorScreen({ room, view, me }: ScreenProps) {
   }
   const callers = r.participants.filter((id) => id !== r.who).length;
   return r.my.chair ? <Chair r={r} me={me} s={s} callers={callers} /> : <Caller r={r} chair={chair} s={s} callers={callers} />;
-}
-
-/* ------------------------------------------------------------------ */
-/* The verdict, once the TV has given it                               */
-/* ------------------------------------------------------------------ */
-
-/** How it went for this phone's player. */
-function outcome(r: View, result: Result, me: PublicPlayer, chair: string): { title: string; line: string; pts: number; mood: Mood } {
-  const { truth, swore, right, wrong, worth, who } = result;
-  const honest = swore === truth;
-  const fact = truth ? "It was true." : "It was a lie.";
-  if (who === me.id) {
-    const n = wrong.length;
-    if (swore === null) return { title: "You swore to nothing", line: "No oath, no points.", pts: 0, mood: "sad" };
-    if (!n && !right.length) return { title: "Nobody said a word", line: "You had them speechless. It pays nothing.", pts: 0, mood: "deadpan" };
-    if (!n) return honest ? { title: "They believed you", line: "Which is lovely, and pays nothing.", pts: 0, mood: "sad" } : { title: "Nobody bought it", line: "Try a different face next time.", pts: 0, mood: "sad" };
-    const all = !right.length;
-    if (honest) return { title: all ? "Nobody believed you" : `${n} didn't believe you`, line: "You told the truth and got paid for it.", pts: chairTakes(r, n), mood: all ? "win" : "sly" };
-    return { title: all ? "Fooled them all" : `You fooled ${n}`, line: all ? "Every single one of them." : "The rest know you too well.", pts: chairTakes(r, n), mood: all ? "win" : "sly" };
-  }
-  if (right.includes(me.id)) return { title: "You called it", line: `${fact} ${swore === null || honest ? "You just knew." : `${chair} can't fool you.`}`, pts: worth, mood: "win" };
-  if (wrong.includes(me.id)) {
-    if (swore === null) return { title: "Wrong", line: `${fact} ${chair} swore to nothing, so nobody profits.`, pts: 0, mood: "shock" };
-    return { title: honest ? "Too suspicious" : "You fell for it", line: `${fact} ${chair} gets the points.`, pts: 0, mood: "shock" };
-  }
-  return { title: "You never called it", line: fact, pts: 0, mood: "deadpan" };
-}
-
-/**
- * While the TV gives its verdict: look up. How it went for you comes after the
- * TV has said it. Mount it once per beat (the phone's step key does that).
- */
-export function DetectorWatch({ view, me }: ScreenProps) {
-  const said = useWait(AFTER_TV);
-  const r = view.round?.kind === "detector" ? view.round : null;
-  const beat = r?.beats.at(-1);
-  if (!r || beat?.t !== "detectorResult" || !r.participants.includes(me.id)) return <EyesUp player={me} />;
-  if (!said) {
-    const mine = beat.who === me.id;
-    return (
-      <EyesUp title={mine ? "Not a muscle" : "Eyes on the needle"} player={me} mood={mine ? "deadpan" : "think"}>
-        <p className="text-mute text-lg">{mine ? "The needle is thinking about you." : "It never lies. Unlike some."}</p>
-      </EyesUp>
-    );
-  }
-  const { title, line, pts, mood } = outcome(r, beat, me, playerById(view, beat.who)?.name ?? "the chair");
-  return (
-    <div role="status" className="flex flex-1 flex-col">
-      <EyesUp title={title} player={me} mood={mood}>
-        {pts > 0 && <p className="font-display text-gold tabular animate-pop text-5xl leading-none font-extrabold">+{fmt(pts)}</p>}
-        <p className="text-mute max-w-xs text-lg text-balance">{line}</p>
-      </EyesUp>
-    </div>
-  );
 }
