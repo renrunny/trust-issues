@@ -281,11 +281,11 @@ export function crowdAt(winners: number, rest: number): { winners: Place[]; rest
   if (winners > beside.length) {
     // So many winners at once: one long row.
     const step = 950 / (winners + rest);
-    const all = Array.from({ length: winners + rest }, (_, i) => ({ x: 60 + (i + 0.5) * step, y: 538, size: Math.min(118, step * 1.16) }));
+    const all = Array.from({ length: winners + rest }, (_, i) => ({ x: 60 + (i + 0.5) * step, y: 530, size: Math.min(118, step * 1.16) }));
     return { winners: all.slice(0, winners), rest: all.slice(winners) };
   }
   const size = winners > 2 ? 146 : 168;
-  const won = beside.slice(0, winners).map((x) => ({ x, y: 542, size }));
+  const won = beside.slice(0, winners).map((x) => ({ x, y: 532, size }));
   // The free stretches of floor, one after the other, as if they were one.
   const edges = [40, ...won.map((p) => p.x).sort((a, b) => a - b).flatMap((x) => [x - size * 0.6, x + size * 0.6]), 1020];
   const free = Array.from({ length: edges.length / 2 }, (_, i) => [edges[i * 2], edges[i * 2 + 1]] as const).filter(([a, b]) => b - a > 60);

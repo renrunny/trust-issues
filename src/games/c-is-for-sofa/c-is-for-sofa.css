@@ -263,9 +263,13 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.7rem 0.9rem;
-  /* Two rows of frames, whatever the phone leaves for them. */
-  font-size: min(11.5rem, 43vw, (100dvh - 20.5rem) / 2.62);
+  /* Two rows of frames, whatever the text and the buttons leave for them. */
+  --two: min(11.5rem, 43vw, (100dvh - var(--rest)) / 2.62);
+  margin-block: auto;
+  font-size: max(3.6rem, var(--two));
 }
+/* Three also fit side by side, which is larger on a short phone. */
+.c-is-for-sofa-pair[data-count="3"] { font-size: max(3.6rem, var(--two), min((100vw - 3.95rem) / 3, (100dvh - var(--rest)) / 1.25)); }
 .c-is-for-sofa-cell { position: relative; display: block; width: 1em; cursor: pointer; touch-action: manipulation; }
 .c-is-for-sofa-cell:disabled { cursor: default; }
 .c-is-for-sofa-cell:active:not(:disabled) { transform: scale(0.97); }

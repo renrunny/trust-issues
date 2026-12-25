@@ -136,7 +136,7 @@ function Team({ view, table, me, send, mine, camera }: Props & { mine: Mine; cam
         <h1 className="font-display text-center text-[1.9rem] font-extrabold text-balance">{title}</h1>
         <div className="c-is-for-sofa-mates">
           {(alone ? [me] : partners).map((s) => (
-            <Character key={s.id} index={s.avatar} mood={tapped ? "happy" : alone ? "sly" : "wave"} still={table.calm} style={{ fontSize: `clamp(5rem, 100dvh - ${31.4 + linesOf(title, 1.95, 20.5) * 2}rem, ${partners.length > 1 ? 8 : 10}rem)` }} />
+            <Character key={s.id} index={s.avatar} mood={tapped ? "happy" : alone ? "sly" : "wave"} still={table.calm} style={{ fontSize: `clamp(3.5rem, 100dvh - ${31.4 + linesOf(title, 1.95, 20.5) * 2}rem, ${partners.length > 1 ? 8 : 10}rem)` }} />
           ))}
         </div>
         <Catch big>{mine.limit}</Catch>
@@ -176,11 +176,12 @@ function Team({ view, table, me, send, mine, camera }: Props & { mine: Mine; cam
   if (mine.camera === false) {
     const shooters = partners.filter((s) => mine.partners[s.id] !== false).map((s) => s.name);
     const who = shooters.length ? shooters : names;
+    const job = `${wordLine(word.join(""))} ${listNames(who)} ${who.length > 1 ? "shoot" : "shoots"}. You ${bodies ? "pose" : "point"}.`;
     return (
       <section className="party-ask">
         <Catch>{mine.limit}</Catch>
-        <Wall code={table.code} word={word} frames={mine.frames} shots={shots} />
-        <p className="text-center text-xl font-bold text-balance">{`${wordLine(word.join(""))} ${listNames(who)} ${who.length > 1 ? "shoot" : "shoots"}. You ${bodies ? "pose" : "point"}.`}</p>
+        <Wall code={table.code} word={word} frames={mine.frames} shots={shots} below={{ text: job, buttons: 1 }} />
+        <p className="text-center text-lg leading-snug font-bold text-balance">{job}</p>
         <button type="button" className="c-is-for-sofa-quiet mt-auto" data-testid="camera-after-all" onClick={() => withCamera()}>
           {LINES.cameraAfterAll}
         </button>
@@ -206,9 +207,9 @@ function shown(frame: Photo | null, shot: Shot | undefined, code: string): { src
 }
 
 /** The word as frames on a wall, two by two. With `onPick` they are buttons, with `onFile` they open the camera app. */
-function Wall({ code, word, frames, shots, onPick, onFile }: { code: string; word: readonly string[]; frames: readonly (Photo | null)[]; shots: Readonly<Record<number, Shot>>; onPick?: (slot: number) => void; onFile?: (slot: number, file: File) => void }) {
+function Wall({ code, word, frames, shots, below, onPick, onFile }: { code: string; word: readonly string[]; frames: readonly (Photo | null)[]; shots: Readonly<Record<number, Shot>>; /** What stands under it: text, and how many lines of buttons. */ below: { text: string; buttons: number }; onPick?: (slot: number) => void; onFile?: (slot: number, file: File) => void }) {
   return (
-    <div className="c-is-for-sofa-pair" data-count={word.length}>
+    <div className="c-is-for-sofa-pair" data-count={word.length} style={{ "--rest": `${18.9 + linesOf(below.text, 1.17, 21) * 1.55 + below.buttons * 3}rem` } as CSSProperties}>
       {word.map((letter, i) => {
         const { src, photo } = shown(frames[i], shots[i], code);
         const there = !!(src || photo);
@@ -316,7 +317,7 @@ function Shooting({ mine, word, mate, alone, task, code, camera, app, shots, kee
   return (
     <section className="party-ask">
       <Catch>{mine.limit}</Catch>
-      <Wall code={code} word={word} frames={frames} shots={shots} onPick={app ? undefined : pick} onFile={app ? (slot, file) => void keep(slot, shrinkPhoto(file)) : undefined} />
+      <Wall code={code} word={word} frames={frames} shots={shots} below={{ text: task, buttons: app ? 2 : 1 }} onPick={app ? undefined : pick} onFile={app ? (slot, file) => void keep(slot, shrinkPhoto(file)) : undefined} />
       {trouble || (
         <p className="text-center text-lg leading-snug font-bold text-balance" role="status">
           {full ? "All there. Retake one, or look innocent." : task}

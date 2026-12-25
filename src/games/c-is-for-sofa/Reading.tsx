@@ -144,7 +144,7 @@ export function Reading({ view, table }: TvProps<View>) {
           if (i === show!.reading.verdict.slot) {
             // Before its plate turns it comes a little closer. Its plate stays above the letters.
             const lift = calm ? 0 : 0.04 * easeOut(breath) * (1 - lit);
-            s = lerp(s + lift, FORWARD.k, near) + (calm ? 0 : FORWARD.creep * ramp(t, ask + 0.7, times.points));
+            s = lerp(s + lift, FORWARD.k, near) + (calm || !argued ? 0 : FORWARD.creep * ramp(t, ask + 0.7, times.points));
             x = lerp(x, FORWARD.x, near);
             y = lerp(y - lift * (FRAME.h + 76), FORWARD.y, near);
           } else o = (1 - 0.65 * breath * (1 - lit)) * (1 - near);

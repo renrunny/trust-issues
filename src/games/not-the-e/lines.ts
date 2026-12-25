@@ -54,7 +54,7 @@ export function writeHint(round: number): string | null {
 export function sentLine(clue: string): string {
   const e = [...clue].filter((c) => c === "E").length;
   if (!e) return "Don't say it out loud.";
-  return e === 1 ? "You used the E. Say nothing." : `You used ${NUMBERS[e].toLowerCase()} E's. Say nothing.`;
+  return `You used ${e === 1 ? "the\u00a0E" : `${NUMBERS[e].toLowerCase()}\u00a0E's`}. Say nothing.`;
 }
 
 /* ------------------------------------------------------------------ */

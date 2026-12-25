@@ -236,8 +236,8 @@ describe("the lines", () => {
 
   it("tell the writer first", () => {
     expect(sentLine("BOO")).toBe("Don't say it out loud.");
-    expect(sentLine("TOWER")).toBe("You used the E. Say nothing.");
-    expect(sentLine("FREEZE")).toBe("You used three E's. Say nothing.");
+    expect(sentLine("TOWER")).toBe("You used the\u00a0E. Say nothing.");
+    expect(sentLine("FREEZE")).toBe("You used three\u00a0E's. Say nothing.");
   });
 
   it("are true with nobody, one, some and everybody", () => {
