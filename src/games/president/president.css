@@ -411,11 +411,19 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: calc(var(--k) * 1.2);
+  gap: 0.8rem;
+  translate: 0 -0.5rem;
 }
 .prs-trades[data-tight] {
   --k: 0.88rem;
+  gap: 0.7rem;
+  translate: none;
+}
+.prs-trades[data-nameless] {
   gap: 1.8rem;
+}
+.prs[data-seats="5"] .prs-trades:not([data-nameless]) {
+  translate: 0 0.7rem;
 }
 .prs-trade {
   display: flex;
@@ -424,12 +432,12 @@
 }
 .prs-trade figure {
   display: flex;
-  width: calc(var(--k) * 8);
+  width: 8rem;
   flex-direction: column;
   align-items: center;
   font-size: calc(var(--k) * 6);
 }
-.prs-trades[data-tight] figure {
+.prs-trades[data-nameless] figure {
   width: 5.6rem;
 }
 .prs-trade figcaption {
@@ -439,15 +447,15 @@
   line-height: 1.2;
   white-space: nowrap;
 }
-.prs-trades[data-tight] figcaption {
+.prs-trades[data-nameless] figcaption {
   display: none;
 }
 .prs-lanes {
   display: grid;
-  margin-bottom: 1.4rem;
+  margin-bottom: 2.2rem;
   gap: calc(var(--k) * 0.7);
 }
-.prs-trades[data-tight] .prs-lanes {
+.prs-trades[data-nameless] .prs-lanes {
   margin-bottom: 0;
 }
 .prs-lane {
@@ -709,7 +717,7 @@
 }
 .prs-table {
   display: flex;
-  height: 6.9rem;
+  height: 6.5rem;
   align-items: center;
   justify-content: center;
   gap: 1.1rem;

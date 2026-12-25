@@ -14,7 +14,7 @@ import { CrownSign } from "./art";
 import { betweenSeats, FLOOR, plateAt, seatAt, type Spot } from "./geometry";
 import type { View } from "./rules";
 import { hasWall, Wall } from "./signs";
-import { fitting, points, sticker, type Fitting } from "./words";
+import { cards, fitting, points, sticker, type Fitting } from "./words";
 
 type Player = View["players"][number];
 
@@ -48,12 +48,15 @@ function saying(p: Player, { last, shout }: View): string | undefined {
   return p.said && last.who === p.id ? "Last card!" : undefined;
 }
 
-function moodOf(p: Player, view: View, waiting: boolean): Mood {
+/** Whose plate is lit. Also while a computer holds back because of a slip: then the table waits for nobody, but it is still their turn. */
+const isUp = (view: View, seat: SeatView): boolean => seat.waiting || (view.phase === "turn" && view.turn === seat.id);
+
+function moodOf(p: Player, view: View, up: boolean): Mood {
   const { last } = view;
   if (view.winner) return view.winner === p.id ? "win" : "sad";
   if (last.kind === "catch" && last.target === p.id) return "shock";
   if (p.slip) return "deadpan";
-  if (waiting) return "think";
+  if (up) return "think";
   if (last.target === p.id && (last.effect === "skip" || last.effect === "draw")) return "sad";
   return p.cards === 1 ? "sly" : "idle";
 }
@@ -63,15 +66,16 @@ function Plate({ seat, p, view, tall, below }: { seat: SeatView; p: Player; view
   const lead = p.place === 1 && p.score > 0;
   const ready = view.choice?.ready.includes(seat.id);
   const one = p.cards === 1;
+  const up = isUp(view, seat);
   return (
     <div
       className="tt-plate ce8-plate"
       data-tall={tall ? "" : undefined}
-      data-active={seat.waiting ? "" : undefined}
+      data-active={up ? "" : undefined}
       data-dim={seat.gone ? "" : undefined}
       data-one={one && !view.winner ? "" : undefined}
     >
-      <Avatar index={seat.avatar} mood={moodOf(p, view, seat.waiting)} dim={seat.gone} className="text-[2.7rem]" />
+      <Avatar index={seat.avatar} mood={moodOf(p, view, up)} dim={seat.gone} className="text-[2.7rem]" />
       <div className="ce8-who">
         <p>{seat.name}</p>
         {ready ? (
@@ -93,19 +97,20 @@ function Plate({ seat, p, view, tall, below }: { seat: SeatView; p: Player; view
   );
 }
 
-/** Arrows along the rim, from each player to the next. The gold one leaves whoever is playing now. */
+/** Arrows along the rim, from each player to the next. The gold one points at whoever is playing now. */
 function Ring({ view, width }: { view: View; width: number }) {
   const n = view.players.length;
   // Between two people there is only one way to go.
   if (n < 3) return null;
-  const from = view.players.findIndex((p) => p.id === view.turn);
-  const on = from < 0 ? -1 : view.direction === 1 ? from : (from + n - 1) % n;
+  const at = view.phase === "turn" ? view.players.findIndex((p) => p.id === view.turn) : -1;
+  // Arrow `i` lies between seat `i` and the one after it.
+  const on = at < 0 || view.direction === -1 ? at : (at + n - 1) % n;
   return (
     <div className="ce8-ring" aria-hidden>
       {view.players.map((p, i) => {
-        const at = betweenSeats(i, n, width);
+        const spot = betweenSeats(i, n, width);
         return (
-          <span key={p.id} className="ce8-arrow" data-on={i === on ? "" : undefined} style={css({ left: `calc(50% + ${at.x}rem)`, top: `calc(50% + ${at.y}rem)`, "--turn": `${at.turn}deg` })}>
+          <span key={p.id} className="ce8-arrow" data-on={i === on ? "" : undefined} style={css({ left: `calc(50% + ${spot.x}rem)`, top: `calc(50% + ${spot.y}rem)`, "--turn": `${spot.turn}deg` })}>
             <svg viewBox="0 0 64 28" data-back={view.direction === -1 ? "" : undefined}>
               <path d="M8 4L20 14L8 24" />
               <path d="M26 4L38 14L26 24" />
@@ -138,10 +143,10 @@ function Flights({ view, width }: { view: View; width: number }) {
   const wait = last.kind === "play" ? 0.4 : 0;
   // A swap crosses itself, so both sides go round the pile.
   const bow = last.effect === "swap" ? 9 : 0;
-  const cards = moved.flatMap((m, i) => Array.from({ length: Math.min(ENOUGH, m.cards) }, (_, k) => ({ from: spot(m.from), to: spot(m.to), at: last.effect === "swap" ? k : i + k })));
+  const backs = moved.flatMap((m, i) => Array.from({ length: Math.min(ENOUGH, m.cards) }, (_, k) => ({ from: spot(m.from), to: spot(m.to), at: last.effect === "swap" ? k : i + k })));
   return (
     <div className="ce8-flights" aria-hidden>
-      {cards.map(({ from, to, at }, i) => {
+      {backs.map(({ from, to, at }, i) => {
         const long = Math.hypot(to.x - from.x, to.y - from.y) || 1;
         return (
           <span
@@ -262,9 +267,8 @@ function Big({ view, table }: { view: View; table: TableView }) {
   if (last.kind !== "catch" || past) return null;
   const name = table.who(last.target!).name;
   const cost = last.moved?.[0].cards ?? 0;
-  return (
-    <Moment key={last.n} table={table} tone="coral" who={last.target} mood="shock" title="Caught!" sub={`${name} forgot to say \u201cLast\u00a0card!\u201d${cost ? ` That costs ${cost === 1 ? "a card" : `${cost} cards`}.` : ""}`} />
-  );
+  // What for is in the line above the table.
+  return <Moment key={last.n} table={table} tone="coral" who={last.target} mood="shock" title="Caught!" sub={cost ? `${name} picks up ${cards(cost)}` : `${name} got lucky: no cards left to draw`} />;
 }
 
 export function Playing({ view, table }: { view: View; table: TableView }) {

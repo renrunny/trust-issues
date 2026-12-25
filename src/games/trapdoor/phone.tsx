@@ -50,7 +50,7 @@ function Cards({ view, table, me, send, busy }: Props) {
             </button>
           </>
         ) : (
-          <button type="button" className="btn btn-gold btn-lg trap-open" data-testid="play" disabled={busy || !picked.length} onClick={play}>
+          <button type="button" className="btn btn-gold btn-lg trap-opener" data-testid="play" disabled={busy || !picked.length} onClick={play}>
             {said ? `Say: ${said}` : "Pick one to three cards"}
           </button>
         )

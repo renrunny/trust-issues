@@ -2,7 +2,7 @@
 
 /** The table on the TV: the line in the middle, everybody with their tiles round it, and the boneyard. */
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { SeatView, TableView } from "@/hub/contract";
 import type { Mood } from "@/hub/kit";
 import { DominoBack } from "@/games/_shared/Die";
@@ -53,19 +53,29 @@ export function Board({ view, table }: { view: View; table: TableView }) {
 
 /* ------------------------------------------------------------------ */
 
+/** They have just passed. Not while they still sit there without a tile that fits: the line and the sound come now. */
+const knocks = (view: View, id: string): boolean => view.last.type === "pass" && view.last.who === id && !view.ended;
+
 function moodOf(view: View, id: string): Mood | undefined {
   const p = view.players[id];
   if (view.ended) return view.ended.who === id ? "win" : view.ended.who ? "shock" : "sad";
-  if (view.phase === "pass" && view.turn === id) return "sad";
+  if (knocks(view, id) || (view.turn === id && (view.phase === "pass" || p.drew > 2))) return "sad";
   if (p.tiles === 1) return "sly";
   return view.turn === id ? "think" : undefined;
 }
 
 function saysOf(view: View, id: string): string | undefined {
-  if (view.phase === "pass" && view.turn === id) return "Knock, knock!";
+  if (knocks(view, id)) return "Knock, knock!";
   const { last } = view;
   if (last.type === "play" && last.who === id && view.players[id].tiles === 1 && !view.ended) return "One left!";
   return undefined;
+}
+
+/** Under the name: why they aren't playing a tile, or else their points. */
+function subOf(view: View, id: string): ReactNode {
+  if (view.turn === id && view.phase === "pass") return <span className="text-paper">can&apos;t play</span>;
+  if (view.turn === id && (view.phase === "draw" || view.phase === "drawn")) return <span className="text-paper">must draw</span>;
+  return view.target || view.fives ? some(view.players[id].score, "point") : undefined;
 }
 
 function Seat({ view, seat, place, yard }: { view: View; seat: SeatView; place: Place; yard: number }) {
@@ -75,7 +85,7 @@ function Seat({ view, seat, place, yard }: { view: View; seat: SeatView; place: 
   const says = saysOf(view, seat.id);
   const leads = p.place === 1 && p.score > 0 && Object.values(view.players).some((x) => x.place > 1);
   return (
-    <div className="dm-seat" data-side={place.side} data-top={place.top ? "" : undefined} data-knock={view.phase === "pass" && view.turn === seat.id ? "" : undefined}>
+    <div className="dm-seat" data-side={place.side} data-top={place.top ? "" : undefined} data-knock={knocks(view, seat.id) ? "" : undefined}>
       {/* Beside the tiles and not over the plate, where it could hide an open end. */}
       {says && (
         <span key={says} className="dm-says">
@@ -95,7 +105,7 @@ function Seat({ view, seat, place, yard }: { view: View; seat: SeatView; place: 
           avatar: seat.avatar,
           active: view.turn === seat.id,
           dim: seat.gone,
-          sub: view.target || view.fives ? some(p.score, "point") : undefined,
+          sub: subOf(view, seat.id),
           badge: leads ? "Leads" : undefined,
           mood: moodOf(view, seat.id),
         }}
@@ -126,7 +136,7 @@ const HEAP = 21;
 /** A loose heap, always the same one: tile `i` stays where it is when others are taken away. */
 function lies(i: number): CSSProperties {
   const angle = i * 2.4;
-  const far = Math.sqrt((i + 0.5) / HEAP);
+  const far = Math.sqrt(i / HEAP);
   return { left: `${50 + Math.cos(angle) * far * 50}%`, top: `${50 + Math.sin(angle) * far * 50}%`, rotate: `${(i * 67) % 180}deg`, "--i": i } as CSSProperties;
 }
 
@@ -134,7 +144,7 @@ function Boneyard({ view, x, quiet }: { view: View; x: number; /** Somebody's bu
   const mixing = view.phase === "deal";
   const n = view.boneyard;
   return (
-    <div className="dm-yard" data-mixing={mixing ? "" : undefined} data-out={view.drawing ? undefined : ""} style={{ "--x": `${x}%` } as CSSProperties}>
+    <div className="dm-yard" data-mixing={mixing ? "" : undefined} data-out={view.drawing ? undefined : ""} data-wanted={view.phase === "draw" ? "" : undefined} style={{ "--x": `${x}%` } as CSSProperties}>
       {(mixing || n > 0) && (
         <span className="dm-heap" role="img" aria-label={`${some(n, "tile")} in the boneyard`}>
           {Array.from({ length: mixing ? HEAP : Math.min(n, HEAP) }, (_, i) => (

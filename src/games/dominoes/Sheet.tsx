@@ -11,7 +11,7 @@ import type { SummaryRow, View } from "./rules";
 import "./dominoes.css";
 
 function Leftovers({ row }: { row: SummaryRow }) {
-  if (!row.tiles.length) return <span className="text-mint font-extrabold">Out!</span>;
+  if (!row.tiles.length) return <span className="text-mint font-extrabold">None!</span>;
   return (
     <span className="dm-leftovers">
       {row.tiles.map((tile) => (
@@ -43,7 +43,8 @@ export function HandSheet({ view, table }: { view: View; table: TableView }) {
       rows={s.rows.map((r) => ({
         who: r.id,
         cells: [<Leftovers key="tiles" row={r} />, r.pips, ...(stuck ? [r.pays] : []), ...(view.fives ? [r.fives] : [])],
-        change: r.points || null,
+        // A single hand is the whole match, so this would be the total once more.
+        change: view.target ? r.points || null : undefined,
         total: r.total,
         mark: r.won ? "good" : undefined,
       }))}

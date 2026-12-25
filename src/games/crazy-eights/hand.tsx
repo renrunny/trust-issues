@@ -143,9 +143,10 @@ export function MyTurn({ view, table, send, busy, up: [picked, tap, drop] }: Pro
   const ready = !!card && mine.play.includes(card);
   const wild = ready && mine.wild.includes(card);
 
-  const play = () => {
-    drop();
-    void send({ type: "play", card, ...(wild && suit ? { suit } : {}), ...(aloud ? { shout: true } : {}) });
+  // It stays up until it has really gone. Put down only then, or it would be up again whenever it comes back.
+  const play = async () => {
+    const sent = await send({ type: "play", card, ...(wild && suit ? { suit } : {}), ...(aloud ? { shout: true } : {}) });
+    if (sent.ok) drop();
   };
   const draw = mine.draw > 0 && (
     <button type="button" className={cx("btn btn-lg", view.pending > 0 && "btn-coral", !mine.play.length && !view.pending && "btn-gold")} data-testid="draw" disabled={busy} onClick={() => void send({ type: "draw" })}>
@@ -163,7 +164,7 @@ export function MyTurn({ view, table, send, busy, up: [picked, tap, drop] }: Pro
       actions={
         <Buttons above={mine.shout === "now" && <ShoutSwitch on={aloud} onChange={toggle} />} other={!(wild && suit) && (draw || pass)}>
           {mine.play.length > 0 && (
-            <button type="button" className="btn btn-gold btn-lg" data-testid="play" disabled={busy || !ready || (wild && !suit)} onClick={play}>
+            <button type="button" className="btn btn-gold btn-lg" data-testid="play" disabled={busy || !ready || (wild && !suit)} onClick={() => void play()}>
               {!ready ? "Pick a card" : !wild ? `Play the ${cardName(card)}` : suit ? `Play the eight, ${SUIT_NAMES[suit]} next` : "Pick a suit"}
             </button>
           )}
@@ -172,7 +173,7 @@ export function MyTurn({ view, table, send, busy, up: [picked, tap, drop] }: Pro
     >
       <MyTitle view={view} table={table} wild={wild} />
       {wild ? (
-        <SuitPicker picked={suit} onPick={setSuit} />
+        <SuitPicker picked={suit} onPick={(s) => setSuit(suit === s ? null : s)} />
       ) : (
         <OnTable view={view} table={table}>
           {slipping(view) ? <Slip view={view} table={table} send={send} busy={busy} /> : undefined}
@@ -196,7 +197,7 @@ export function MyTurn({ view, table, send, busy, up: [picked, tap, drop] }: Pro
 /** Short lines are titles. The list of what fits goes under one. */
 function MyTitle({ view, table, wild }: { view: View; table: TableView; wild: boolean }) {
   const { drawn, play, hint } = view.mine!;
-  if (wild) return <Turn mine title="Which suit comes next?" />;
+  if (wild) return <Turn mine title="Which suit comes next?" sub={drawn ? "You drew an eight. Play it, or keep it and pass." : undefined} />;
   if (drawn) return <Turn mine title="It fits!" sub="Play the new card, or keep it and pass." />;
   if (view.pending || !play.length) return <Turn mine title={plain(hint, table)} />;
   return <Turn mine title="Your turn" sub={`Play ${view.wanted}.`} />;
@@ -212,6 +213,7 @@ export function ChoosePerson({ view, table, send, busy }: Props) {
   const [aloud, toggle] = useAloud(table.step);
   const swap = view.choice!.rule.id === "sevens";
   const held = (id: PlayerId) => view.players.find((p) => p.id === id)!.cards;
+  const many = mine.choose.length > 3;
   const choose = (player: PlayerId | null) => void send({ type: "choose", player, ...(aloud ? { shout: true } : {}) });
   return (
     <PhoneScreen
@@ -233,7 +235,8 @@ export function ChoosePerson({ view, table, send, busy }: Props) {
       }
     >
       <Turn mine title={swap ? "Swap hands?" : "Who has to draw a card?"} />
-      <div className="ce8p-people" data-few={mine.choose.length < 4 ? "" : undefined} role="group" aria-label="Choose somebody">
+      {slipping(view) && <Slip view={view} table={table} send={send} busy={busy} />}
+      <div className="ce8p-people" data-few={many ? undefined : ""} role="group" aria-label="Choose somebody">
         {mine.choose.map((id) => {
           const p = table.who(id);
           const n = held(id);
@@ -248,7 +251,7 @@ export function ChoosePerson({ view, table, send, busy }: Props) {
           );
         })}
       </div>
-      <MyHand view={view} small={mine.choose.length > 3} picked={[]} />
+      <MyHand view={view} small={many && (mine.hand.length > 8 || mine.shout !== null)} picked={[]} />
     </PhoneScreen>
   );
 }
@@ -264,6 +267,11 @@ export function PartWith({ view, table, me, send, busy }: Props) {
   const card = picked.find((c) => c !== mine.chosen);
   const to = mine.to ? table.who(mine.to) : null;
   const name = card && cardName(card);
+  const give = async () => {
+    if (!card) return;
+    const sent = await send({ type: "give", card, ...(aloud ? { shout: true } : {}) });
+    if (sent.ok) drop();
+  };
   const label = !card
     ? mine.chosen
       ? waitingFor(table, me.id)
@@ -282,19 +290,17 @@ export function PartWith({ view, table, me, send, busy }: Props) {
             className="btn btn-gold btn-lg"
             data-testid="give"
             disabled={busy || !card}
-            onClick={() => {
-              if (!card) return;
-              drop();
-              void send({ type: "give", card, ...(aloud ? { shout: true } : {}) });
-            }}
+            onClick={() => void give()}
           >
             {label}
           </button>
         </Buttons>
       }
     >
-      <Turn mine={!mine.chosen} title={mine.chosen ? `Your ${cardName(mine.chosen)} goes to ${to?.name}` : to ? `Pick a card for ${to.name}` : "Get rid of a card"} sub={partSub(view)} />
-      {to && (
+      <Turn mine={!mine.chosen} title={mine.chosen ? `Your ${cardName(mine.chosen)} goes to ${to?.name}` : to ? `Pick a card for ${to.name}` : "Put a card under the pile"} sub={partSub(view)} />
+      {slipping(view) ? (
+        <Slip view={view} table={table} send={send} busy={busy} />
+      ) : to && (
         <p className="ce8p-to">
           <Avatar index={to.avatar} mood={mine.chosen ? "happy" : "idle"} className="text-[2.6rem]" />
           <span>
@@ -312,24 +318,30 @@ export function PartWith({ view, table, me, send, busy }: Props) {
 }
 
 function partSub({ choice, mine }: View): string | undefined {
-  if (choice!.rule.id === "kings") return "You hold the most, so one goes under the pile.";
+  if (choice!.rule.id === "kings") return "Because you hold the most.";
   if (choice!.rule.id !== "tens") return undefined;
-  return mine!.chosen ? "You can still change your mind." : "Everybody passes one on at the same time.";
+  if (!mine!.chosen) return "Everybody passes one on at the same time.";
+  return mine!.hand.length > 1 ? "You can still change your mind." : "It is the only card you have.";
 }
 
 /* ------------------------------------------------------------------ */
 /* Somebody else's turn                                                */
 /* ------------------------------------------------------------------ */
 
+/** Most of the time that is all there is to say. Twos and choices need a few more words, and the view has them. */
+function whoseTurn({ phase, turn, pending, mine }: View, table: TableView): string {
+  return phase === "turn" && !pending ? `It\u2019s ${table.who(turn!).name}\u2019s turn` : plain(mine!.hint, table);
+}
+
 /** Time to read up on the rules, and to put a card up already. */
-export function Watching({ view, table, send, busy, up: [picked, tap, drop] }: Props & Up) {
+export function Watching({ view, table, me, send, busy, up: [picked, tap, drop] }: Props & Up) {
   const mine = view.mine!;
   const [asked, ask] = useState<Rule["id"] | null>(null);
   const rule = view.rules.find((r) => r.id === asked);
   const slip = slipping(view);
   return (
     <PhoneScreen actions={slip ? <Slip big view={view} table={table} send={send} busy={busy} /> : undefined}>
-      <Turn mine={false} title={plain(mine.hint, table)} />
+      <Turn mine={false} title={whoseTurn(view, table)} sub={view.phase === "turn" && view.next === me.id ? "You are next." : undefined} />
       <OnTable view={view} table={table} />
       {!slip && view.rules.length > 0 && mine.hand.length <= 16 && (
         <div className="ce8p-chips" role="group" aria-label="House rules">

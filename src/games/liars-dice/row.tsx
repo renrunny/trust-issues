@@ -25,7 +25,7 @@ export const spotOf = (index: number, n: number): number => (76 * (index + 0.5))
 /** Just above somebody's head: where the tail of their bubble ends. */
 export function headAt(seat: SeatView, n: number): { x: number; y: number } {
   const { crown } = memberOf(seat.avatar);
-  return { x: spotOf(seat.index, n) + ((crown.x - 100) / 200) * tall(n), y: EDGE - ((WAIST - crown.y) / 200) * tall(n) - 0.7 };
+  return { x: spotOf(seat.index, n) + ((crown.x - 100) / 200) * tall(n), y: EDGE - ((WAIST - crown.y) / 200) * tall(n) - 1.2 };
 }
 
 /** How big the dice are in the open, and the widest a row of them may be. */

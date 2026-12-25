@@ -11,6 +11,13 @@
 .ts:has(.dm-table) .ts-strip {
   min-height: 4.6rem;
 }
+.ts:has(.dm-table) .ts-news {
+  max-width: 54rem;
+}
+/* With two players somebody sits right under it. */
+.ts:has(.dm-seat[data-top][data-side="middle"]) .ts-strip {
+  margin-bottom: 0.5rem;
+}
 .dm-table {
   --felt: color-mix(in srgb, var(--game) 45%, #1c50e0);
 }
@@ -50,6 +57,10 @@
   z-index: 4;
   animation: dm-play 0.7s cubic-bezier(0.4, 0.1, 0.4, 1) both;
 }
+/* Whoever looks up late can still see which one it was. */
+.dm-tile[data-fresh] .dm-bone {
+  filter: drop-shadow(0 0.07em 0 #0a071c) drop-shadow(0 0 0.1em #fff) drop-shadow(0 0 0.1em #fff);
+}
 
 /* The two open ends. */
 @keyframes dm-open {
@@ -72,10 +83,13 @@
   font-weight: 800;
   line-height: 1;
 }
+@keyframes dm-slot {
+  0% { opacity: 0; scale: 0.4; }
+  100% { opacity: 1; scale: 1; }
+}
 .dm-chain .dm-slot {
   transform: translate(-50%, -50%);
-  animation: dm-open 1.8s ease-in-out infinite;
-  transition: left 0.4s, top 0.4s;
+  animation: dm-slot 0.3s 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) backwards, dm-open 1.8s ease-in-out infinite;
 }
 .dm-slot::first-line {
   font-size: 0.72em;
@@ -144,6 +158,10 @@
   left: 50%;
   transform: translateX(-50%);
 }
+/* Wide enough for "must draw" under a short name, or it would push the tiles aside for a moment. */
+.dm-seat .tt-plate {
+  min-width: 14rem;
+}
 /* Tiles stand beside the plate with their backs to the room. */
 .dm-rack {
   --t: min(1.7rem, 8rem / var(--n));
@@ -197,11 +215,15 @@
   white-space: nowrap;
   animation: dm-say 0.32s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
+/* "One left!" waits for the tile to land. */
+.dm-seat:not([data-knock]) .dm-says {
+  animation-delay: 0.6s;
+}
 .dm-seat[data-side="middle"] .dm-says {
   position: absolute;
   right: 100%;
 }
-/* Can't play: two knocks on the table. */
+/* Passes: two knocks on the table. */
 @keyframes dm-knock {
   0%, 30%, 60%, 100% { transform: none; }
   15%, 45% { transform: translateY(0.7rem); }
@@ -270,6 +292,14 @@
   position: absolute;
   translate: -50% -50%;
 }
+/* Somebody has to take one from here. */
+@keyframes dm-want {
+  0%, 100% { filter: drop-shadow(0 0 0.2rem var(--game)); scale: 1; }
+  50% { filter: drop-shadow(0 0 0.8rem var(--game)); scale: 1.12; }
+}
+.dm-yard[data-wanted] .dm-heap {
+  animation: dm-want 1.3s ease-in-out infinite;
+}
 @keyframes dm-mix {
   0% { transform: rotate(0deg) translate(0.55em) rotate(0deg); }
   100% { transform: rotate(360deg) translate(0.55em) rotate(-360deg); }
@@ -330,6 +360,15 @@
 /* The phone                                                           */
 /* ------------------------------------------------------------------ */
 
+/* Room for two lines at the top, or the tiles would move each time that the turn does. */
+@media (min-height: 621px) {
+  .tp:has(.dm-hand) .tp-turn {
+    display: grid;
+    min-height: 4.5rem;
+    align-content: center;
+  }
+}
+
 .dm-ends {
   display: flex;
   height: 2em;
@@ -372,9 +411,10 @@ p.dm-ends {
   display: grid;
   min-width: 0;
   max-width: 11rem;
+  min-height: 5.4rem;
   flex: 1 1 0;
   grid-template-columns: auto minmax(0, 1fr);
-  align-content: start;
+  align-content: center;
   align-items: center;
   gap: 0.1rem 0.4rem;
   padding: 0.3rem 0.2rem 0.35rem;

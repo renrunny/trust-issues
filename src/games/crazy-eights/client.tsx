@@ -32,10 +32,12 @@ function between(view: View, table: TableView) {
 function Newest({ view, table }: { view: View; table: TableView }) {
   const line = view.news.at(-1);
   if (!line) return null;
-  const length = plain(line.text, table).length;
+  // Which hand it is stands at the left end of the strip already. The phones have no such corner.
+  const text = line.text.replace(/^Hand \d+ of \d+\. /, "");
+  const length = plain(text, table).length;
   return (
     <span key={line.n} className="ce8-line" data-long={length > 120 ? "2" : length > 58 ? "1" : undefined}>
-      <Line text={line.text} table={table} />
+      <Line text={text} table={table} />
     </span>
   );
 }

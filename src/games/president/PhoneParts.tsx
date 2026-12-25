@@ -39,7 +39,7 @@ function usePicks(step: string): [Card[], (cards: Card[]) => void] {
 function Prompt({ view, table, mine }: Pick<Props, "view" | "table"> & { mine: boolean }) {
   const cut = view.prompt.indexOf(". ") + 1;
   const title = plain(cut ? view.prompt.slice(0, cut) : view.prompt, table);
-  const sub = cut ? plain(view.prompt.slice(cut + 1), table) : undefined;
+  const sub = cut ? <span className="block text-balance">{plain(view.prompt.slice(cut + 1), table)}</span> : undefined;
   return <Turn mine={mine} title={title.length > 34 ? <span className="block text-[1.22rem] leading-[1.15]">{title}</span> : title} sub={sub} />;
 }
 

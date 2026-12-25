@@ -86,7 +86,7 @@ export default defineClient<View, Move>({
         >
           <RoundTable table={table} about={(seat) => plate(seat, view.seats[seat.index], view)}>
             {view.trick.length ? (
-              <Trick view={view} table={table} />
+              <Trick key={view.trickNo} view={view} table={table} />
             ) : view.phase === "pass" || view.phase === "passed" ? (
               <Passing view={view} table={table} />
             ) : (

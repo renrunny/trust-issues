@@ -43,8 +43,9 @@ export function Chain({ view, from }: { view: View; from: (who: string) => { x: 
             </span>
           );
         })}
+        {/* The key: a new one opens each time, once the tile that made it has landed. */}
         {SIDES.map((end) => (
-          <OpenSlot key={end} number={view.ends![end].number} style={{ left: `${marks[end].x}em`, top: `${marks[end].y}em` }} />
+          <OpenSlot key={`${end}${view.line.at(end === "left" ? 0 : -1)!.n}`} number={view.ends![end].number} style={{ left: `${marks[end].x}em`, top: `${marks[end].y}em` }} />
         ))}
         {last.type === "play" && last.scored > 0 && (
           <span key={newest} className="dm-paid" style={{ left: `${beside[last.end].x}em`, top: `${beside[last.end].y}em` }}>

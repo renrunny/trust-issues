@@ -23,15 +23,16 @@ const CHEER = 4.4;
  * pile beside the cards, so it asks the couch, or tells the other half.
  */
 function headline(view: View, told: boolean): string | null {
-  const { phase, claim, seats, reveal, summary } = view;
+  const { phase, claim, seats, reveal, summary, news } = view;
   if (phase === "window" && claim) {
     const { cards } = seats[claim.who];
-    if (!cards) return `The last cards of {${claim.who}}. Do you believe it?`;
-    return `${cards < 3 ? `${cap(some(cards, "card"))} left. ` : ""}Do you believe {${claim.who}}?`;
+    return `${cards < 3 ? `${cards ? cap(some(cards, "card")) : "No cards"} left. ` : ""}Do you believe {${claim.who}}?`;
   }
   if (reveal && told) return sentences(reveal.line)[0];
-  if (summary) return summary.last ? sentences(summary.line)[0] : "That was the last round.";
-  return null;
+  if (summary) return summary.last ? `{${summary.winners[0]}} wins${view.hands > 1 ? " the hand" : ""}!` : "That was the last round.";
+  // There is room for two sentences. If there are more, everybody has just seen the first one.
+  const said = sentences(news.at(-1)?.text ?? "");
+  return phase === "play" && said.length > 2 ? said.slice(1).join(" ") : null;
 }
 
 export default defineClient<View, Move>({

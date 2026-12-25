@@ -527,9 +527,11 @@
   font-weight: 700;
   line-height: 1.2;
 }
-/* The hand always fits, so nothing slides by underneath and the fade would only be a dark box. */
-.tp:has(.hrt-hand) .tp-actions {
-  background: none;
+/* The hand fits, so nothing slides by underneath and the fade would only be a dark box. The smallest phones do scroll. */
+@media (min-height: 38rem) {
+  .tp:has(.hrt-hand) .tp-actions {
+    background: none;
+  }
 }
 .hrt-last > span:last-child {
   min-width: 0;

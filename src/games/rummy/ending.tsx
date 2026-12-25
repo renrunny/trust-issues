@@ -56,10 +56,12 @@ export function Reckoning({ view, table }: Props) {
         title={table.results?.headline ?? title(s, table)}
         sub={table.over ? undefined : reason(s)}
         columns={["Left in hand", "Worth"]}
+        totalLabel={view.target ? "Total" : "Points"}
         rows={s.rows.map((r) => ({
           who: r.id,
           cells: [r.cards.length ? <Fan key="cards" cards={r.cards} /> : <b key="out" className="text-mint">Out</b>, r.gives || "–"],
-          change: s.winners.includes(r.id) ? r.won : null,
+          // With a single hand it would say the same as the total.
+          change: !view.target ? undefined : s.winners.includes(r.id) ? r.won : null,
           total: r.score,
           mark: s.winners.includes(r.id) ? "good" : undefined,
         }))}

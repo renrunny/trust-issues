@@ -16,9 +16,9 @@ function TheEnd({ view, table }: { view: View; table: TableView }) {
   const name = who && table.who(who).name;
   return (
     <div className="dm-end">
-      {how === "stuck" && <Moment table={table} tone="coral" title="Stuck!" sub="The lightest hand wins." />}
-      {how === "out" && <Moment table={table} who={who} title="Out!" sub={name} />}
-      {how === "target" && <Moment table={table} who={who} title={`${view.players[who!].score} points!`} sub={`${name} wins the match`} confetti />}
+      {how === "stuck" && <Moment table={table} tone="coral" title="Stuck!" sub="Whoever holds the fewest dots wins." />}
+      {how === "out" && <Moment table={table} who={who} title="Out!" sub={`${name} has no tiles left and wins the hand.`} />}
+      {how === "target" && <Moment table={table} who={who} title={`${view.players[who!].score} points!`} sub={`${name} wins the match.`} confetti />}
     </div>
   );
 }

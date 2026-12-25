@@ -39,8 +39,12 @@ export function tileName(tile: Tile): string {
 /** "a five or a two", or just "a five" when both ends show the same. */
 export const anyOf = (numbers: readonly number[]): string => [...new Set(numbers)].map((n) => `a ${NAMES[n]}`).join(" or ");
 
-/** "no five and no two" */
-export const noneOf = (numbers: readonly number[]): string => [...new Set(numbers)].map((n) => `no ${NAMES[n]}`).join(" and ");
+/** "no five and no two". With ones it is "no ones" or "neither a five nor a one", because "no one" is a person. */
+export function noneOf(numbers: readonly number[]): string {
+  const missing = [...new Set(numbers)];
+  if (!missing.includes(1)) return missing.map((n) => `no ${NAMES[n]}`).join(" and ");
+  return missing.length === 1 ? "no ones" : `neither ${missing.map((n) => `a ${NAMES[n]}`).join(" nor ")}`;
+}
 
 /** Sorted for holding: the sixes first, and so on down. */
 export const forHolding = (tiles: readonly Tile[]): Tile[] => [...tiles].sort((a, b) => Number(b) - Number(a));

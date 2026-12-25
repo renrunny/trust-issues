@@ -68,7 +68,8 @@ function Toppling({ i }: { i: number }) {
       <path d={shape([at(0, 0, w), at(0, HIGH, w), at(THICK, HIGH, w), at(THICK, 0, w)])} fill="#cfc6dd" {...line} />
       <path d={shape([at(0, HIGH, w), at(0, HIGH, -w), at(THICK, HIGH, -w), at(THICK, HIGH, w)])} fill="#e9e3f1" {...line} />
       <path d={shape([at(0, 0, w), at(0, HIGH, w), at(0, HIGH, -w), at(0, 0, -w)])} fill="#fffdf6" {...line} />
-      <path d={`M${seen(at(0, HIGH / 2, -w * 0.72))}L${seen(at(0, HIGH / 2, w * 0.72))}`} {...line} strokeWidth={4} />
+      {/* Of the last one there would be no more than a speck to see. */}
+      {i < TILES.length - 1 && <path d={`M${seen(at(0, HIGH / 2, -w * 0.72))}L${seen(at(0, HIGH / 2, w * 0.72))}`} {...line} strokeWidth={4} />}
       {TILES[i].map((n, half) =>
         DOTS[n].map(([x, y]) => <path key={`${half}${x}${y}`} d={shape(round(x * 0.27, HIGH * (half ? 0.25 : 0.75) + y * 0.27, 0.115))} fill={TONES[n]} />),
       )}

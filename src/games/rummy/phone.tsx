@@ -233,8 +233,8 @@ function Instead({ view, table, picked, full, last }: { view: View; table: Table
 
 /** The line at the top. */
 function laying(mine: Mine, can: boolean): { title: string; sub?: string } {
-  if (mine.canGoOut && mine.hand.length === 1) return { title: "You can go out!", sub: "This is your last card" };
-  if (mine.canGoOut) return { title: "You can go out!", sub: mine.double ? "All in one go counts double" : "Get rid of every card" };
+  const last = mine.hand.length === 1 ? "This is your last card" : "Get rid of every card";
+  if (mine.canGoOut) return { title: "You can go out!", sub: mine.double ? "All in one go counts double" : last };
   return can ? { title: "Lay down what you can", sub: "Then throw one card away" } : { title: "Throw one card away" };
 }
 

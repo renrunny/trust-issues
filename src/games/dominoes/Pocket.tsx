@@ -171,13 +171,14 @@ function Meanwhile({ view, mine, passing }: { view: View; mine: MyView; passing:
 
 export function PhoneInPlay({ view, table, me, send, busy }: Props) {
   const mine = view.mine!;
-  const [tapped, setTapped] = useState<string | null>(null);
+  // Only for as long as the same question stands: what was tapped before the clock ran out is forgotten.
+  const [tapped, setTapped] = useState<{ tile: string; step: string } | null>(null);
   const [why, tellWhy] = useWhy();
   const myTurn = view.turn === me.id;
   const asked = myTurn && !view.forced && (view.phase === "play" || view.phase === "draw");
   const find = (tile: string | null) => mine.hand.find((t) => t.tile === tile && t.playable);
   // A tile that was drawn just now is the only one that fits, so it is picked already.
-  const picked = asked ? (find(tapped) ?? find(mine.drawn)) : undefined;
+  const picked = asked ? (find(tapped?.step === table.step ? tapped.tile : null) ?? find(mine.drawn)) : undefined;
   const n = mine.hand.length;
   return (
     <PhoneScreen
@@ -198,12 +199,22 @@ export function PhoneInPlay({ view, table, me, send, busy }: Props) {
         mine={mine}
         picked={picked?.tile ?? null}
         live={myTurn}
-        onTap={(tile) => setTapped(tile === picked?.tile ? null : tile)}
+        onTap={(tile) => setTapped(tile === picked?.tile ? null : { tile, step: table.step })}
         onBlocked={(t) => tellWhy(t.why ?? "Wait for your turn.")}
       />
       <Why why={why} />
     </PhoneScreen>
   );
+}
+
+/** Before the dots are counted. Says who won: "You're out" sounds like losing to anybody who is new to this. */
+function ending(view: View, table: TableView, me: SeatView): { title: string; sub?: string } {
+  const { how, who } = view.ended!;
+  const dots = some(view.mine!.pips, "dot");
+  if (how === "stuck") return { title: "Nobody can play any more.", sub: `You hold ${dots}. The fewest wins.` };
+  if (how === "target") return { title: plain(view.prompt, table) };
+  if (who === me.id) return { title: "You win the hand!", sub: "Your tiles are gone. Now the others count their dots." };
+  return { title: `${table.who(who!).name} has no tiles left.`, sub: `You hold ${dots}.` };
 }
 
 /** From the last tile to the next deal: what you were left with, and then what that did to the match. */
@@ -212,9 +223,11 @@ export function PhoneAfter({ view, table, me }: Props) {
   const row = view.summary?.rows.find((r) => r.id === me.id);
   const best = view.summary?.rows[0];
   const won = row ? row.won : view.ended!.who === me.id;
-  const points = row && `You have ${some(row.total, "point")}.${best!.total > row.total ? ` ${table.who(best!.id).name} has ${best!.total}.` : ""}`;
+  const { title, sub } = row
+    ? { title: plain(view.prompt, table), sub: `You have ${some(row.total, "point")}.${best!.total > row.total ? ` ${table.who(best!.id).name} has ${best!.total}.` : ""}` }
+    : ending(view, table, me);
   return (
-    <Rest title={plain(view.prompt, table)} sub={points ?? (won ? "Now the others count their dots." : `You hold ${some(mine.pips, "dot")}.`)}>
+    <Rest title={title} sub={sub}>
       <span className="dm-kept">
         {mine.hand.map((t) => (
           <Domino key={t.tile} a={t.a} b={t.b} />
