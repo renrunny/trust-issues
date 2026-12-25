@@ -159,13 +159,13 @@ function Headline({ view, table }: { view: View; table: TableView }) {
   const line = view.news.at(-1);
   const text = view.phase === "showdown" ? smallPrint(view.result!) : (line?.text ?? "");
   return (
-    <span key={line?.n} className="he-news" data-long={plain(text, table).length > 46 ? "" : undefined}>
+    <span key={line?.n} className="he-news" data-long={plain(text, table).length > 38 ? "" : undefined}>
       <Line text={text} table={table} />
     </span>
   );
 }
 
-const both = ({ small, big }: View["blinds"]) => `${fmt(small)} and ${fmt(big)}`;
+const both = ({ small, big }: View["blinds"]) => `${fmt(small)} / ${fmt(big)}`;
 
 export function Tv({ view, table }: TvProps<View>) {
   const n = table.seats.length;

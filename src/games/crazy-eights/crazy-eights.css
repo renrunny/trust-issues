@@ -428,7 +428,7 @@
 }
 .ce8-new {
   position: absolute;
-  top: -0.9rem;
+  top: -1.15rem;
   left: -0.7rem;
   z-index: 1;
   padding: 0 0.6rem;
@@ -701,6 +701,12 @@
   min-height: 5.8rem;
   align-items: center;
   gap: 1rem;
+}
+.ce8p-table > svg {
+  font-size: 4.1rem;
+}
+.ce8p-table[data-roomy] > svg {
+  font-size: 5.8rem;
 }
 .ce8p-table > div {
   min-width: 0;

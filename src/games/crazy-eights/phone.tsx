@@ -4,7 +4,7 @@
 
 import { useState } from "react";
 import { Hand } from "@/games/_shared/Hand";
-import { PhoneScreen, Rest, Turn } from "@/games/_shared/Phone";
+import { PhoneScreen, Rest, Turn, usePicked } from "@/games/_shared/Phone";
 import type { PhoneProps } from "@/hub/contract";
 import { Character } from "@/hub/kit";
 import { POSTER, RuleArt } from "./art";
@@ -18,12 +18,14 @@ type Props = PhoneProps<View, Move>;
 export function CrazyEightsPhone(props: Props) {
   const { view, me } = props;
   const mine = view.mine!;
+  // Kept here, so that a card put up while waiting is still up when it is my turn.
+  const up = usePicked(mine.hand);
   switch (view.phase) {
     case "turn":
-      return view.turn === me.id ? <MyTurn {...props} /> : <Watching {...props} />;
+      return view.turn === me.id ? <MyTurn {...props} up={up} /> : <Watching {...props} up={up} />;
     case "choice":
       if (mine.choose.length) return <ChoosePerson {...props} />;
-      return mine.give.length ? <PartWith {...props} /> : <Watching {...props} />;
+      return mine.give.length ? <PartWith {...props} /> : <Watching {...props} up={up} />;
     case "out":
       return <Out {...props} />;
     case "show":

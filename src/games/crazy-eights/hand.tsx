@@ -17,6 +17,8 @@ import { RankTile } from "./signs";
 import { cards, type Rule } from "./words";
 
 type Props = PhoneProps<View, Move>;
+/** The card that is up, which outlives the change from waiting to playing. */
+type Up = { up: ReturnType<typeof usePicked> };
 
 /* ------------------------------------------------------------------ */
 /* Pieces                                                              */
@@ -32,10 +34,10 @@ function ruleLine(view: View, card: Card | undefined): string | null {
 
 /** What I have to answer, and how my cards got here. Small, because the table is on the TV. */
 function OnTable({ view, table, children }: { view: View; table: TableView; children?: ReactNode }) {
-  const got = view.mine!.got;
+  const { got, hand } = view.mine!;
   return (
-    <div className="ce8p-table">
-      <CardFace card={view.top} className="shrink-0 text-[4.1rem]" />
+    <div className="ce8p-table" data-roomy={hand.length <= 8 ? "" : undefined}>
+      <CardFace card={view.top} className="shrink-0" />
       <div>
         {children ?? (
           <>
@@ -131,9 +133,8 @@ function Buttons({ children, other, above }: { children: ReactNode; other?: Reac
 /* My turn                                                             */
 /* ------------------------------------------------------------------ */
 
-export function MyTurn({ view, table, send, busy }: Props) {
+export function MyTurn({ view, table, send, busy, up: [picked, tap, drop] }: Props & Up) {
   const mine = view.mine!;
-  const [picked, tap, drop] = usePicked(mine.hand);
   const [suit, setSuit] = useState<Suit | null>(null);
   const [aloud, toggle] = useAloud(table.step);
   const [why, tellWhy] = useWhy();
@@ -177,10 +178,10 @@ export function MyTurn({ view, table, send, busy }: Props) {
           {slipping(view) ? <Slip view={view} table={table} send={send} busy={busy} /> : undefined}
         </OnTable>
       )}
-      <Why why={why}>{!wild && <span className="ce8p-rule-line">{ruleLine(view, card)}</span>}</Why>
+      <Why why={why}>{!wild && <span className="ce8p-rule-line">{ready && ruleLine(view, card)}</span>}</Why>
       <MyHand
         view={view}
-        picked={card ? [card] : []}
+        picked={ready ? [card] : []}
         playable={mine.play}
         onTap={(c) => {
           setSuit(null);
@@ -320,10 +321,9 @@ function partSub({ choice, mine }: View): string | undefined {
 /* Somebody else's turn                                                */
 /* ------------------------------------------------------------------ */
 
-/** Time to read up on the rules. A card can be put up already, and is still up when it is my turn. */
-export function Watching({ view, table, send, busy }: Props) {
+/** Time to read up on the rules, and to put a card up already. */
+export function Watching({ view, table, send, busy, up: [picked, tap, drop] }: Props & Up) {
   const mine = view.mine!;
-  const [picked, tap, drop] = usePicked(mine.hand);
   const [asked, ask] = useState<Rule["id"] | null>(null);
   const rule = view.rules.find((r) => r.id === asked);
   const slip = slipping(view);

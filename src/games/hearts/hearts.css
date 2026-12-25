@@ -409,8 +409,8 @@
   font-weight: 700;
   line-height: 1.2;
 }
-/* Nothing to press, so nothing slides by underneath. */
-.tp-actions:has(> .hrt-last) {
+/* The hand always fits, so nothing slides by underneath and the fade would only be a dark box. */
+.tp:has(.hrt-hand) .tp-actions {
   background: none;
 }
 .hrt-last > span:last-child {

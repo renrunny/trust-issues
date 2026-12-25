@@ -13,6 +13,7 @@
 }
 /* Two lines of this are no higher than the strip, so that the table never jumps. */
 .he-news[data-long] {
+  max-width: 39rem;
   font-size: 1.5rem;
 }
 .he-table {
@@ -374,10 +375,10 @@
   width: 10rem;
 }
 .he-seat[data-beside][data-side="top"] :is(.he-held, .he-open, .he-word) {
-  top: 1.4rem;
+  top: 2.4rem;
 }
 .he-seat[data-beside][data-side="bottom"] :is(.he-held, .he-open, .he-word) {
-  bottom: 1.4rem;
+  bottom: 2.4rem;
 }
 .he-held {
   position: relative;

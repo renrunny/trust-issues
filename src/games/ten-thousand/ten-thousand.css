@@ -700,7 +700,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .tenk-die[data-up] {
-  transform: translateY(-0.09em) scale(1.04);
+  transform: translateY(-0.05em) scale(1.03);
 }
 .tenk-die[data-can]:active {
   transform: scale(0.95);
