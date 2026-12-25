@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import type { PhoneProps } from "@/hub/contract";
 import { Avatar, cx, ems } from "@/hub/kit";
-import { Ask, Choice, fx, LookUp, tapSound, useBeats, usePhoneSound, useWish, Won } from "@/party";
+import { Ask, Choice, LookUp, tapSound, useBeats, usePhoneSound, useWish, Won } from "@/party";
 import { Drum, Lyrics } from "./Drum";
 import { useHeld, useUnwrapped } from "./held";
 import { INSTRUMENTS, VOICE_IDS, type VoiceId } from "./instruments";
@@ -12,7 +12,7 @@ import { Noise } from "./Noise";
 import type { Move, Title, View } from "./rules";
 import { playAwake, useAwake, useStandIn } from "./speaker";
 import { playTimes, revealTimes } from "./timing";
-import { lengths, playVoice, tryVoice } from "./voices";
+import { knock, lengths, playVoice, tryVoice, useNotes } from "./voices";
 import "./woodpecker.css";
 
 type Props = PhoneProps<View, Move>;
@@ -162,13 +162,13 @@ function MyPart({ view, table }: Props) {
   const times = part ? playTimes(part) : null;
   const tune = part?.tune;
   const long = tune ? lengths(tune) : [];
-  useBeats(
+  useNotes(
     table,
     times ? (tune ? times.tune : times.taps) : [],
-    (i) => {
-      if (tune && voice) playVoice(voice, tune[i].note, 0, long[i]);
-      else fx.knock();
-      edge.current?.animate([{ opacity: table.calm ? 0.4 : 1 }, { opacity: 0 }], { duration: table.calm ? 600 : 320, easing: "ease-out" });
+    (i, at) => {
+      if (tune && voice) playVoice(voice, tune[i].note, at, long[i]);
+      else knock(at);
+      edge.current?.animate([{ opacity: table.calm ? 0.4 : 1 }, { opacity: 0 }], { delay: at * 1000, duration: table.calm ? 600 : 320, easing: "ease-out" });
     },
     `${table.step}:${view.phase}:${!!part}`,
   );

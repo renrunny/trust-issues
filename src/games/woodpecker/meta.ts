@@ -19,6 +19,8 @@ const meta: GameMeta = {
   ],
   status: "ready",
   color: "#d9774f",
+  // The TV has to know that somebody has tapped before the playback begins (LEAD.replay).
+  pollMs: 400,
 };
 
 export default meta;

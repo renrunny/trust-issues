@@ -2,7 +2,8 @@
  * The talker's thumb, as their own phone sees it. A talk lasts for as long as
  * the thumb is down, so this decides what counts as down: a slip, a tap, a
  * pause, a phone call or a reloaded page must not end anybody's speech, and a
- * thumb that is really up must always be reported, once.
+ * thumb that is really up must always be reported, once. The thumb is whatever
+ * finger is on the pad: hands may change, and a second one may come and go.
  *
  * No React and no timers in here. The screen passes on what the pad says and
  * calls look() ten times a second.
@@ -21,6 +22,8 @@ export interface Moment {
   taps: number;
   /** `table.paused` */
   paused: boolean;
+  /** `document.hidden`: the phone has been put away, or this is a second tab that somebody has forgotten. */
+  hidden: boolean;
   /** `usePlayhead(table)()` */
   playhead: number;
   /** `view.lead` */
@@ -32,30 +35,47 @@ export interface Moment {
  * - ready: nothing has happened yet
  * - holding: they are talking
  * - lifted: the thumb is off and there is still time to put it back
- * - back: the game was paused or the page reloaded. The thumb has to come back
+ * - back: the game was paused, the page reloaded, or the phone took the finger away. The thumb has to come back
  * - done: the lift has been sent
  */
 export type ThumbIs = "ready" | "holding" | "lifted" | "back" | "done";
 
 export interface Thumb {
-  press(): ThumbIs;
-  release(): ThumbIs;
+  /** A finger lands. `alone`: there is no other one on the glass. */
+  press(finger: number, alone?: boolean): ThumbIs;
+  /** It leaves. `lost`: nobody lifted it, the phone had something more important. */
+  release(finger: number, lost?: boolean): ThumbIs;
   look(): ThumbIs;
 }
 
-export function createThumb(read: () => Moment, send: (move: Move) => Promise<unknown>): Thumb {
-  let on = false;
+/** A thumb down that was turned away is sent again after this long, in ms. */
+const AGAIN_MS = 500;
+
+export function createThumb(read: () => Moment, send: (move: Move) => Promise<{ ok: boolean }>): Thumb {
+  const fingers = new Set<number>();
   /** When this talk began, in server time. Null while there is none on this phone. */
   let from: number | null = null;
   /** The thumb is off: since when, and after how many seconds of talk. `lost`: it wasn't lifted on purpose. */
   let off: { ms: number; at: number; lost: boolean } | null = null;
   /** The lift has been sent, and nothing has come back yet. */
   let told: { ms: number; at: number; taps: number } | null = null;
+  /** Not before this may the thumb be reported down. */
+  let again = 0;
+  /** `hidden`, the last time we looked. */
+  let away = false;
 
   // One message after the other: a lift must never overtake its own thumb down.
   let line: Promise<unknown> = Promise.resolve();
   const tell = (move: Move) => {
-    line = line.then(() => send(move)).catch(() => undefined);
+    line = line
+      .then(() => send(move))
+      .then(({ ok }) => {
+        // Turned away, for a pause this phone hadn't heard of: nothing has begun. A thumb that is still down begins again.
+        if (ok || move.type !== "down") return;
+        from = off = null;
+        again = read().ms + AGAIN_MS;
+      })
+      .catch(() => undefined);
   };
   /** The playhead knows about pauses, so it is asked as soon as the talk has begun on this screen too. */
   const spoken = (m: Moment) => (m.phase === "talk" && m.lead !== null ? m.playhead + m.lead : from === null ? 0 : (m.ms - from) / 1000);
@@ -63,9 +83,19 @@ export function createThumb(read: () => Moment, send: (move: Move) => Promise<un
   const look = (): ThumbIs => {
     const m = read();
     if (m.phase === null) {
-      on = false;
+      fingers.clear();
       from = off = told = null;
       return "ready";
+    }
+    if (m.hidden && fingers.size) {
+      // From here on nobody tells us about them any more.
+      fingers.clear();
+      if (from !== null) off ??= { ms: m.ms, at: spoken(m), lost: true };
+    }
+    if (m.hidden !== away) {
+      // A phone may stand still while it is away. Whoever comes back has as long as after a reload.
+      away = m.hidden;
+      if (off?.lost) off.ms = m.ms;
     }
     if (told) {
       const patient = m.ms - told.ms < BACK_SECONDS * 1000;
@@ -80,11 +110,13 @@ export function createThumb(read: () => Moment, send: (move: Move) => Promise<un
       told = null;
     }
     if (from === null && m.phase === "talk") {
+      // A forgotten tab. The thumb is on another one, and that one knows about it.
+      if (m.hidden) return "ready";
       // The page was reloaded in the middle of the talk.
       from = m.ms;
-      if (!on) off = { ms: m.ms, at: spoken(m), lost: true };
+      if (!fingers.size) off = { ms: m.ms, at: spoken(m), lost: true };
     }
-    if (from === null && on && !m.paused) {
+    if (from === null && fingers.size && !m.paused && m.ms >= again) {
       from = m.ms;
       tell({ type: "down", at: m.playhead });
     }
@@ -104,15 +136,17 @@ export function createThumb(read: () => Moment, send: (move: Move) => Promise<un
 
   return {
     look,
-    press() {
-      on = true;
+    press(finger, alone = false) {
+      // Should one ever leave without a word, it is gone by now.
+      if (alone) fingers.clear();
+      fingers.add(finger);
       off = null;
       return look();
     },
-    release() {
-      on = false;
+    release(finger, lost = false) {
+      fingers.delete(finger);
       const m = read();
-      if (from !== null) off ??= { ms: m.ms, at: spoken(m), lost: m.paused };
+      if (from !== null && !fingers.size) off ??= { ms: m.ms, at: spoken(m), lost: m.paused || lost };
       return look();
     },
   };
