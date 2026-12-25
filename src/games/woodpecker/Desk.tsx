@@ -19,13 +19,13 @@ const unit = (n: number) => `${n / 16}rem`;
 type Find = (name: string) => HTMLElement | undefined;
 
 /** A drawing of its own, so that it can move without anything being painted again. `box` and `pivot` are in scene units, and so is what is in it. */
-export function Piece({ name, box: [x, y, w, h], pivot, z, children, className }: { name?: string; box: readonly [number, number, number, number]; pivot?: readonly [number, number]; z?: number; children: ReactNode; className?: string }) {
+export function Piece({ name, box: [x, y, w, h], pivot, children }: { name?: string; box: readonly [number, number, number, number]; pivot?: readonly [number, number]; children: ReactNode }) {
   return (
     <svg
       data-m={name}
       viewBox={`${x} ${y} ${w} ${h}`}
-      className={`woodpecker-piece ${className ?? ""}`}
-      style={{ left: unit(x), top: unit(y), width: unit(w), height: unit(h), zIndex: z, ...(pivot ? { transformOrigin: `${((pivot[0] - x) / w) * 100}% ${((pivot[1] - y) / h) * 100}%` } : {}) }}
+      className="woodpecker-piece"
+      style={{ left: unit(x), top: unit(y), width: unit(w), height: unit(h), ...(pivot ? { transformOrigin: `${((pivot[0] - x) / w) * 100}% ${((pivot[1] - y) / h) * 100}%` } : {}) }}
       aria-hidden
     >
       {children}

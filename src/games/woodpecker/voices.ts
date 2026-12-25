@@ -7,7 +7,6 @@
  *
  *   playVoice("goose", 67, 0, 0.4)     one note: midi number, seconds from now, length
  *   lengths(tune)                      how long each note of a line should be
- *   playLine("goose", tune)            a whole line at once, for trying things out
  *   tryVoice("goose")                  the three notes on the picking screen
  *
  * Knocks are fx.knock from "@/party".
@@ -169,7 +168,7 @@ function noise(ctx: BaseAudioContext): AudioBuffer {
 }
 
 /** Puts one note on any audio context. `when` is that context's own time. */
-export function sing(ctx: BaseAudioContext, to: AudioNode, voice: VoiceId, note: number, when: number, len = 0.35, gain = 0.7): void {
+function sing(ctx: BaseAudioContext, to: AudioNode, voice: VoiceId, note: number, when: number, len = 0.35, gain = 0.7): void {
   const r = RECIPES[voice];
   const f = hz(note + r.octave * 12);
   const end = when + len;
@@ -283,13 +282,7 @@ export function lengths(tune: readonly Pick<Sound, "at">[]): number[] {
   return tune.map(({ at }, i) => Math.min(1.1, Math.max(0.16, i + 1 < tune.length ? ((tune[i + 1].at - at) / 1000) * 0.94 : 0.8)));
 }
 
-/** A line of a song, all of it at once. The first tap sounds `at` seconds from now. A pause can't call this back, so shows play note by note. */
-export function playLine(voice: VoiceId, tune: readonly Pick<Sound, "at" | "note">[], at = 0, gain = 0.7): void {
-  const len = lengths(tune);
-  tune.forEach((n, i) => playVoice(voice, n.note, at + n.at / 1000, len[i], gain));
-}
-
 /** What an instrument sounds like: do, mi, sol. */
 export function tryVoice(voice: VoiceId): void {
-  playLine(voice, [65, 69, 72].map((note, i) => ({ note, at: i * 300 })));
+  [65, 69, 72].forEach((note, i) => playVoice(voice, note, i * 0.3, i < 2 ? 0.28 : 0.8));
 }

@@ -18,7 +18,7 @@
 
 export interface Tune {
   id: string;
-  /** As short as it can be and still be the name people call it. It has to fit on a phone's button. */
+  /** As short as it can be and still be the name people call it. It has to fit on a phone's button. An "O" keeps to the next word (\u00a0): at the end of a line, over somebody's points, it reads as a zero. */
   title: string;
   /** For a tune that people know better than its name: what they would call it. Small, under the title. */
   aka?: string;
@@ -33,9 +33,9 @@ export interface Tune {
   home: number;
   /** Seconds per beat at the speed people sing it. */
   beat: number;
-  /** One syllable per tap. */
+  /** One syllable per tap. A hyphen only parts two of them, and nobody sees it once the line is written out. A real one is \u2011. */
   words: string;
-  /** The same line as people write it, where taking out the hyphens isn't enough. */
+  /** The same line as people write it, where that isn't enough. */
   line?: string;
   sol: string;
   beats: string;
@@ -81,7 +81,7 @@ export const TUNES: readonly Tune[] = [
   /* ---------------------------------------------------------------- */
   { id: "jingle", title: "Jingle Bells", year: 1857, fame: 1, carol: true, home: 62, beat: 0.32, words: "Jin-gle bells, jin-gle bells, jin-gle all the way", sol: "m m m m m m m s d r m", beats: "1 1 2 1 1 2 1 1 1.5 .5 4" },
   { id: "manger", title: "Away in a Manger", year: 1887, fame: 1, carol: true, home: 65, beat: 0.44, words: "A-way in a man-ger, no crib for a bed", sol: "s s f m m r d d t, l, s,", beats: "1 1.5 .5 1 1 1 1 1 1 1 2" },
-  { id: "camptown", title: "Camptown Races", year: 1850, fame: 2, home: 62, beat: 0.27, words: "Camp-town la-dies sing this song, doo-dah, doo-dah", line: "Camptown ladies sing this song, doo-dah, doo-dah", sol: "s s m s l s m m r m r", beats: "1 1 1 1 1 1 2 1 3 1 3" },
+  { id: "camptown", title: "Camptown Races", year: 1850, fame: 2, home: 62, beat: 0.27, words: "Camp-town la-dies sing this song, doo\u2011dah, doo\u2011dah", sol: "s s m s l s m m r m r", beats: "1 1 1 1 1 1 2 1 3 1 3" },
   { id: "range", title: "Home on the Range", year: 1910, fame: 1, home: 65, beat: 0.42, words: "Oh, give me a home where the buf-fa-lo roam", sol: "s, s, d r m d t, l, f f f", beats: "1 1 1 1 2 .5 .5 1 1 1 3" },
   { id: "mountain", title: "She'll Be Coming 'Round the Mountain", year: 1927, fame: 1, home: 69, beat: 0.32, words: "She'll be com-ing 'round the moun-tain when she comes", sol: "s, l, d d d d l, s, m, s, d", beats: "1 1 1 1 1 1 1 1 1 1 4" },
   { id: "michael", title: "Michael, Row the Boat Ashore", year: 1867, fame: 2, home: 62, beat: 0.38, words: "Mi-chael, row the boat a-shore, hal-le-lu-jah", sol: "d m s m s l s m s l s", beats: "1 1 1.5 .5 1 1 2 1 1 2 3" },
@@ -92,7 +92,7 @@ export const TUNES: readonly Tune[] = [
   /* ---------------------------------------------------------------- */
   /* 12 taps                                                           */
   /* ---------------------------------------------------------------- */
-  { id: "faithful", title: "O Come, All Ye Faithful", year: 1841, fame: 1, carol: true, home: 67, beat: 0.36, words: "O come, all ye faith-ful, joy-ful and tri-um-phant", sol: "d d s, d r s, m r m f m r", beats: "1 2 1 1 2 2 1 1 1 1 2 2" },
+  { id: "faithful", title: "O\u00a0Come, All Ye Faithful", year: 1841, fame: 1, carol: true, home: 67, beat: 0.36, words: "O come, all ye faith-ful, joy-ful and tri-um-phant", sol: "d d s, d r s, m r m f m r", beats: "1 2 1 1 2 2 1 1 1 1 2 2" },
   { id: "nicholas", title: "Jolly Old Saint Nicholas", year: 1874, fame: 1, carol: true, home: 65, beat: 0.35, words: "Jol-ly old Saint Nich-o-las, lean your ear this way", sol: "m m m m r r r d d d d m", beats: "1 1 1 1 1 1 2 1 1 1 1 3" },
   // Melody 1916. The well-known English words are from 1936: never quote them.
   { id: "bells", title: "Carol of the Bells", year: 1916, fame: 1, carol: true, home: 70, beat: 0.44, words: "Ding dong ding dong, ding dong ding dong, ding dong ding dong", sol: "d t, d l, d t, d l, d t, d l,", beats: "1 .5 .5 1 1 .5 .5 1 1 .5 .5 2" },
@@ -100,7 +100,7 @@ export const TUNES: readonly Tune[] = [
   { id: "macdonald", title: "Old MacDonald Had a Farm", year: 1917, fame: 1, home: 67, beat: 0.34, words: "Old Mac-Don-ald had a farm, E, I, E, I, O", sol: "d d d s, l, l, s, m m r r d", beats: "1 1 1 1 1 1 2 1 1 1 1 3" },
   { id: "farmer", title: "The Farmer in the Dell", year: 1883, fame: 1, home: 65, beat: 0.21, words: "The farm-er in the dell, the farm-er in the dell", sol: "s, d d d d d r m m m m m", beats: "1 2 1 2 1 5 1 2 1 2 1 4" },
   { id: "skip", title: "Skip to My Lou", year: 1844, fame: 2, home: 65, beat: 0.34, words: "Lou, Lou, skip to my Lou, Lou, Lou, skip to my Lou", sol: "m d m m m s r t, r r r f", beats: "2 2 1 .5 .5 2 2 2 1 .5 .5 2" },
-  { id: "banner", title: "The Star-Spangled Banner", year: 1814, fame: 1, home: 60, beat: 0.48, words: "O-oh, say can you see, by the dawn's ear-ly light", line: "O say, can you see, by the dawn's early light", sol: "s m d m s d' m' r' d' m fi s", beats: ".75 .25 1 1 1 2 .75 .25 1 1 1 2" },
+  { id: "banner", title: "The Star-Spangled Banner", year: 1814, fame: 1, home: 60, beat: 0.48, words: "O\u2011oh, say can you see, by the dawn's ear-ly light", line: "O say, can you see, by the dawn's early light", sol: "s m d m s d' m' r' d' m fi s", beats: ".75 .25 1 1 1 2 .75 .25 1 1 1 2" },
   { id: "country", title: "My Country, 'Tis of Thee", year: 1831, fame: 1, home: 65, beat: 0.46, words: "My coun-try, 'tis of thee, sweet land of lib-er-ty", sol: "d d r t, d r m m f m r d", beats: "1 1 1 1.5 .5 1 1 1 1 1.5 .5 2" },
   { id: "rosie", title: "Ring Around the Rosie", year: 1881, fame: 1, home: 64, beat: 0.2, words: "Ring a-round the ros-ie, pock-et full of pos-ies", sol: "s s m l s m s s m l s m", beats: "2 1 2 1 3 3 2 1 2 1 3 3" },
   { id: "silent", title: "Silent Night", year: 1818, fame: 1, carol: true, home: 62, beat: 0.26, words: "Si-lent night, ho-ly night, all is calm, all is bright", sol: "s~l s m s~l s m r' r' t d' d' s", beats: "1.5~.5 1 3 1.5~.5 1 3 2 1 3 2 1 3" },
@@ -111,7 +111,7 @@ export const TUNES: readonly Tune[] = [
   /* ---------------------------------------------------------------- */
   { id: "halls", title: "Deck the Halls", year: 1862, fame: 1, carol: true, home: 65, beat: 0.42, words: "Deck the halls with boughs of hol-ly, fa la la la la", sol: "s f m r d r m d r m f r m", beats: "1.5 .5 1 1 1 1 1 1 .5 .5 .5 .5 2" },
   { id: "twelve-days", title: "The Twelve Days of Christmas", year: 1909, fame: 1, carol: true, home: 65, beat: 0.54, words: "On the first day of Christ-mas my true love gave to me", sol: "s, s, d d d d t, d r m f r m", beats: ".5 .5 1 .5 .5 1 .5 .5 .5 .5 .5 .5 2" },
-  { id: "old-man", title: "This Old Man", year: 1906, fame: 1, home: 62, beat: 0.33, words: "This old man, he played one, he played knick-knack on my thumb", line: "This old man, he played one, he played knick-knack on my thumb", sol: "s m s s m s l s f m r m f", beats: "1 1 2 1 1 2 1 1 1 1 1 1 2" },
+  { id: "old-man", title: "This Old Man", year: 1906, fame: 1, home: 62, beat: 0.33, words: "This old man, he played one, he played knick\u2011knack on my thumb", sol: "s m s s m s l s f m r m f", beats: "1 1 2 1 1 2 1 1 1 1 1 1 2" },
   { id: "can-can", title: "The Can-Can", year: 1858, fame: 1, home: 65, beat: 0.46, words: "Dum, da da da da dum dum, da da da da dum dum", sol: "d r f m r s s s l m f r r", beats: "2 .5 .5 .5 .5 1 1 .5 .5 .5 .5 1 2" },
   { id: "king", title: "In the Hall of the Mountain King", year: 1875, fame: 3, home: 67, beat: 0.56, words: "Da da da da da da dum, da da dum, da da dum", sol: "l, t, d r m d m ri t, ri r te, r", beats: ".5 .5 .5 .5 .5 .5 1 .5 .5 1 .5 .5 2" },
   { id: "together", title: "The More We Get Together", year: 1926, fame: 2, home: 65, beat: 0.36, words: "The more we get to-geth-er, to-geth-er, to-geth-er", sol: "s s l s f m d d r s, s, m d", beats: "1 1.5 .5 .5 .5 1 1 1 1 1 1 1 2" },
@@ -122,7 +122,7 @@ export const TUNES: readonly Tune[] = [
   /* ---------------------------------------------------------------- */
   { id: "god-rest", title: "God Rest Ye Merry, Gentlemen", year: 1833, fame: 2, carol: true, home: 67, beat: 0.36, words: "God rest ye mer-ry, gen-tle-men, let noth-ing you dis-may", sol: "l, l, m m r d t, l, s, l, t, d r m", beats: "1 1 1 1 1 1 1 1 1 1 1 1 1 3" },
   { id: "auld", title: "Auld Lang Syne", year: 1788, fame: 1, home: 65, beat: 0.42, words: "Should auld ac-quain-tance be for-got, and nev-er brought to mind", sol: "s, d d d m r d r m d d m s l", beats: "1 1.5 .5 1 1 1.5 .5 1 1 1.5 .5 1 1 2" },
-  { id: "yankee", title: "Yankee Doodle", year: 1775, fame: 1, home: 67, beat: 0.33, words: "Yan-kee Doo-dle went to town, a-rid-ing on a po-ny", line: "Yankee Doodle went to town, a-riding on a pony", sol: "d d r m d m r s, d d r m d t,", beats: "1 1 1 1 1 1 1 1 1 1 1 1 2 2" },
+  { id: "yankee", title: "Yankee Doodle", year: 1775, fame: 1, home: 67, beat: 0.33, words: "Yan-kee Doo-dle went to town, a\u2011rid-ing on a po-ny", sol: "d d r m d m r s, d d r m d t,", beats: "1 1 1 1 1 1 1 1 1 1 1 1 2 2" },
   { id: "twinkle", title: "Twinkle, Twinkle, Little Star", year: 1806, fame: 1, sameTuneAs: "twinkle", home: 62, beat: 0.36, words: "Twin-kle, twin-kle, lit-tle star, how I won-der what you are", sol: "d d s s l l s f f m m r r d", beats: "1 1 1 1 1 1 2 1 1 1 1 1 1 2" },
   { id: "frere", title: "Frère Jacques", aka: "Are You Sleeping", year: 1811, fame: 1, home: 64, beat: 0.35, words: "Are you sleep-ing, are you sleep-ing, Broth-er John, Broth-er John", sol: "d r m d d r m d m f s m f s", beats: "1 1 1 1 1 1 1 1 1 1 2 1 1 2" },
   { id: "mice", title: "Three Blind Mice", year: 1609, fame: 1, home: 65, beat: 0.135, words: "Three blind mice, three blind mice, see how they run, see how they run", sol: "m r d m r d s f f m s f f m", beats: "3 3 6 3 3 6 3 2 1 6 3 2 1 5" },
@@ -134,8 +134,8 @@ export const TUNES: readonly Tune[] = [
   /* ---------------------------------------------------------------- */
   /* 15 taps                                                           */
   /* ---------------------------------------------------------------- */
-  { id: "tree", title: "O Christmas Tree", year: 1824, fame: 1, carol: true, home: 65, beat: 0.44, words: "O Christ-mas tree, O Christ-mas tree, how love-ly are thy branch-es", sol: "s, d d d r m m m m r m f t, r d", beats: "1 .75 .25 1 1 .75 .25 1.5 .5 .5 .5 1 1 1 2" },
-  { id: "bingo", title: "B-I-N-G-O", year: 1858, fame: 1, home: 67, beat: 0.33, words: "There was a farm-er had a dog, and Bin-go was his name-o", line: "There was a farmer had a dog, and Bingo was his name-o", sol: "s, d d s, s, l, l, s, s, d d r r m d", beats: "1 1 1 1 1 1 1 1 1 1 1 1 1 2 2" },
+  { id: "tree", title: "O\u00a0Christmas Tree", year: 1824, fame: 1, carol: true, home: 65, beat: 0.44, words: "O Christ-mas tree, O Christ-mas tree, how love-ly are thy branch-es", sol: "s, d d d r m m m m r m f t, r d", beats: "1 .75 .25 1 1 .75 .25 1.5 .5 .5 .5 1 1 1 2" },
+  { id: "bingo", title: "B-I-N-G-O", year: 1858, fame: 1, home: 67, beat: 0.33, words: "There was a farm-er had a dog, and Bin-go was his name\u2011o", sol: "s, d d s, s, l, l, s, s, d d r r m d", beats: "1 1 1 1 1 1 1 1 1 1 1 1 1 2 2" },
   { id: "weasel", title: "Pop Goes the Weasel", year: 1853, fame: 1, home: 65, beat: 0.21, words: "All a-round the mul-ber-ry bush, the mon-key chased the wea-sel", sol: "d d r r m s m d s, d d r r m d", beats: "2 1 2 1 1 1 1 2 1 2 1 2 1 3 3" },
   { id: "clementine", title: "Oh My Darling, Clementine", year: 1884, fame: 1, home: 65, beat: 0.42, words: "Oh my dar-ling, oh my dar-ling, oh my dar-ling Clem-en-tine", sol: "d d d s, m m m d d m s s f m r", beats: ".75 .25 1 1 .75 .25 1 1 .75 .25 1.5 .5 .5 .5 2" },
   { id: "ode", title: "Ode to Joy", year: 1824, fame: 1, home: 65, beat: 0.35, words: "Joy-ful, joy-ful, we a-dore thee, God of glo-ry, Lord of love", sol: "m m f s s f m r d d r m m r r", beats: "1 1 1 1 1 1 1 1 1 1 1 1 1.5 .5 2" },

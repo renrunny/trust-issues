@@ -30,8 +30,6 @@ export type BirdPose =
   | "twig"
   /** Both wings up: here we go. */
   | "both"
-  /** Moving somebody aside. */
-  | "push"
   /** At the piano. */
   | "keys"
   /** Its big moment, eyes shut. */
@@ -48,7 +46,6 @@ const LOOK: Record<BirdPose, { eye: Eye; head: number; lean: number }> = {
   stare: { eye: "open", head: 6, lean: 13 },
   twig: { eye: "half", head: -6, lean: 0 },
   both: { eye: "shut", head: -14, lean: -3 },
-  push: { eye: "shut", head: -12, lean: 6 },
   keys: { eye: "shut", head: 4, lean: 4 },
   bow: { eye: "shut", head: 30, lean: 34 },
   hand: { eye: "shut", head: -16, lean: 0 },
@@ -82,8 +79,6 @@ function Front({ pose }: { pose: BirdPose }) {
           <Wing d="M-10 -62Q18 -58 40 -40Q34 -28 16 -30Q-8 -34 -10 -62z" />
         </>
       );
-    case "push":
-      return <Wing d="M-6 -66Q30 -84 70 -62Q74 -52 62 -50Q24 -50 4 -36Q-8 -46 -6 -66z" />;
     case "keys":
       return <Wing d="M-8 -64Q22 -62 52 -36Q52 -26 40 -26Q12 -32 -4 -38Q-12 -50 -8 -64z" />;
     case "hand":
@@ -110,13 +105,13 @@ function Back({ pose }: { pose: BirdPose }) {
   return null;
 }
 
-/** `beak`: a ref for the head alone, so that it can knock: it turns about its neck. */
-export function BirdArt({ pose = "rest", eye, legs = true }: { pose?: BirdPose; eye?: Eye; legs?: boolean }) {
+/** The head is a group of its own (`woodpecker-beak`) that turns about its neck, so that the bird can knock with it. */
+export function BirdArt({ pose = "rest", eye }: { pose?: BirdPose; eye?: Eye }) {
   const look = LOOK[pose];
   const lid = eye ?? look.eye;
   return (
     <g>
-      {legs && <path d="M-12 -8V0h12M8 -8V0h12" fill="none" {...ink} strokeWidth={6} />}
+      <path d="M-12 -8V0h12M8 -8V0h12" fill="none" {...ink} strokeWidth={6} />
       <g transform={`rotate(${look.lean} 0 -4)`}>
         <path d="M-24 -28L-46 4L-30 6L-12 -10z" fill={COAT} {...ink} />
         <Back pose={pose} />
