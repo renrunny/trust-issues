@@ -4,8 +4,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import type { PlayerId, SeatView, TableView } from "@/hub/contract";
-import { Avatar, cx, fmt } from "@/hub/kit";
-import { ems } from "./text";
+import { Avatar, cx, ems, fmt } from "@/hub/kit";
 import "./party.css";
 
 /** Scene units are 1/16 rem: the game's part of the TV is 1216 wide and 528 high. */

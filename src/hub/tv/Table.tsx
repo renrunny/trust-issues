@@ -9,6 +9,7 @@ import { Avatar, cx, fmt } from "@/components/ui";
 import { Kbd } from "@/components/host/Frame";
 import type { GameMeta, TableView } from "@/hub/contract";
 import { useClock } from "@/hub/kit/clock";
+import { ems } from "@/hub/kit/text";
 import { BoxArt, Crown } from "@/hub/art";
 import type { HubAction, RoomView } from "@/hub/types";
 import { JoinLine, TEAM_COLORS, vars } from "./bits";
@@ -90,17 +91,23 @@ function PlayerRow({ table, meta }: { table: TableView; meta: GameMeta }) {
   const n = table.seats.length;
   const size = n <= 4 ? 1.7 : n <= 6 ? 1.5 : 1.3;
   const two = n > 8;
+  const width = two ? 76 / Math.ceil(n / 2) - 0.5 : Math.min(18.4, 76 / n - 0.5);
+  const type = two ? 1.15 : size;
+  // Whatever the face, the gaps and a score of three digits leave over. A long name gets smaller type before it is cut.
+  const nameSize = (name: string) => Math.max(1.15, Math.min(type, (width - type * 5.6) / (ems(name) * 1.06)));
   return (
     <ul
       aria-label="Players"
       className="grid shrink-0 items-center justify-center gap-x-2 gap-y-1"
-      style={{ height: "5.25rem", gridTemplateColumns: `repeat(${two ? Math.ceil(n / 2) : n}, minmax(0, ${n <= 4 ? "17rem" : "1fr"}))` }}
+      style={{ height: "5.25rem", gridTemplateColumns: `repeat(${two ? Math.ceil(n / 2) : n}, minmax(0, ${width}rem))` }}
     >
       {table.seats.map((s) => (
-        <li key={s.id} data-testid={`player-${s.id}`} className="hub-player" data-turn={s.waiting && !table.over ? "" : undefined} style={{ fontSize: `${two ? 1.15 : size}rem` }}>
+        <li key={s.id} data-testid={`player-${s.id}`} className="hub-player" data-turn={s.waiting && !table.over ? "" : undefined} style={{ fontSize: `${type}rem` }}>
           <Avatar index={s.avatar} dim={s.gone || !s.connected} ring={s.team !== null && meta.teams ? TEAM_COLORS[s.team % TEAM_COLORS.length] : undefined} />
           <span className="flex min-w-0 flex-col">
-            <span className={cx("truncate font-bold", s.gone && "text-mute line-through")}>{s.name}</span>
+            <span className={cx("truncate font-bold", s.gone && "text-mute line-through")} style={{ fontSize: `${nameSize(s.name)}rem` }}>
+              {s.name}
+            </span>
             {(s.bot || s.gone || !s.connected) && <span className="text-mute text-[0.7em] font-bold">{s.gone ? "left" : s.bot ? "computer" : "phone asleep"}</span>}
           </span>
           {s.score !== null && <span className="font-display text-gold tabular ml-auto pl-1 font-extrabold">{fmt(s.score)}</span>}

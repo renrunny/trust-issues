@@ -4,9 +4,8 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { PlayerId, SeatView, SendResult, TableView } from "@/hub/contract";
-import { Avatar, Character, cx, fmt, type Mood } from "@/hub/kit";
+import { Avatar, Character, cx, ems, fmt, type Mood } from "@/hub/kit";
 import { fx, marimba, usePhoneSound, wakePhoneSound } from "./audio";
-import { ems } from "./text";
 import "./party.css";
 
 /**
