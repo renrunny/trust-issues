@@ -16,6 +16,7 @@ import { TwistBadge, twistShort, twistTone } from "@/components/twists";
 import { TWISTS } from "@/game/twists";
 import { Avatar, cx, fmt, listNames, Logo } from "@/components/ui";
 import { COUNT_UP, DoomMark, ems, FitName, recallScores, rememberScores, useClock, useCountUp, useTv, vars } from "./bits";
+import { RunningScore } from "./Detector";
 import { Bubble, PollyNow, useSpeech } from "./host-voice";
 import { currentBeat, finishedIds, nextAllowed } from "./hooks";
 import { CrownMark, RemoteMark } from "./marks";
@@ -164,15 +165,8 @@ function seatOf(view: ClientView, id: PlayerId, done: ReadonlySet<PlayerId>): Se
   if (!isInputStep(view) || view.fuse) return "calm";
   if (done.has(id)) return "in";
   if (view.waitingFor?.includes(id)) return "late";
-  // Not everybody has something to do in every step. Without the list, it takes some guessing.
-  const { due } = view as { due?: readonly PlayerId[] };
-  if (due) return due.includes(id) ? "busy" : "calm";
-  if (view.stage === "prophecy") return "busy";
-  const r = view.round;
-  if (!r?.participants.includes(id)) return "calm";
-  // Out of the vault already, one way or the other.
-  if (r.kind === "doors" && !r.inside.includes(id)) return "calm";
-  return "busy";
+  // Not everybody has something to do in every step.
+  return view.due?.includes(id) ? "busy" : "calm";
 }
 
 const SEAT_MOOD: Record<Seat, Mood> = { calm: "idle", busy: "think", in: "happy", late: "shock" };
@@ -234,7 +228,7 @@ function Chip({ p, seat, fold, room, counting }: { p: PublicPlayer; seat: Seat; 
         ) : p.waiting ? (
           small("sits out")
         ) : (
-          showScore && <span className="tv-seat-score font-display tabular">{counting ? <Tally key={view.seq} p={p} /> : fmt(p.score)}</span>
+          showScore && <span className="tv-seat-score font-display tabular">{counting ? <Tally key={view.seq} p={p} /> : <RunningScore p={p} />}</span>
         )}
       </span>
     </li>

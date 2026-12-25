@@ -12,6 +12,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { DOORS, HOT, POINTS as P } from "@/game/constants";
 import type { HowtoKey } from "@/game/types";
 import { Character, memberOf, type Mood } from "./cast/Character";
+import { HotSeat } from "./chair";
 import { BangArt, BoxArt, ParcelArt, SpotArt } from "./props";
 import { Avatar, cx, fmt } from "./ui";
 
@@ -687,10 +688,12 @@ const STRIPS: Record<GameKey, (param: number) => [Panel, Panel, Panel]> = {
   detector: (worth) => [
     {
       caption: <>Take the chair. The TV says something about you, and your phone tells you if it&apos;s true.</>,
-      art: (who) => (
+      art: (_who, _color, avatar) => (
         <>
-          {who(0, 28, "think", { size: 34 })}
-          <Note x={70} y={34} size={6} turn={3}>
+          <At x={30} y={2} size={48}>
+            <HotSeat sitter={avatar(0)} mood="shock" wired />
+          </At>
+          <Note x={77} y={34} size={7} turn={4}>
             You once
             <br />
             ate glue.
@@ -700,11 +703,14 @@ const STRIPS: Record<GameKey, (param: number) => [Panel, Panel, Panel]> = {
     },
     {
       caption: <>Swear that it&apos;s true, or swear that it&apos;s a lie. Say it out loud. Keep a straight face.</>,
-      art: (who) => (
+      art: (_who, _color, avatar) => (
         <>
-          {who(0, 30, "deadpan", { size: 36 })}
-          <Say x={71} y={50} size={7.4}>
-            It&apos;s true. I swear.
+          <At x={30} y={2} size={48}>
+            <HotSeat sitter={avatar(0)} mood="deadpan" needle="doubt" wired />
+          </At>
+          <Say x={76} y={42} size={7.4}>
+            It&apos;s true.
+            <br />I swear.
           </Say>
         </>
       ),
@@ -715,15 +721,17 @@ const STRIPS: Record<GameKey, (param: number) => [Panel, Panel, Panel]> = {
           Everyone else calls it. Right{worth > 0 && <>: <V n={worth} /></>}. Wrong, and the chair gets paid instead.
         </>
       ),
-      art: (who) => (
+      art: (who, _color, avatar) => (
         <>
-          {who(0, 50, "sly", { size: 30 })}
-          {who(1, 17, "point", { size: 23 })}
-          {who(2, 83, "point", { size: 23, flip: true })}
-          <Note x={18} y={68} size={5.8} turn={-4} tone="lie">
+          <At x={50} y={2} size={42}>
+            <HotSeat sitter={avatar(0)} mood="sly" />
+          </At>
+          {who(1, 14, "point", { size: 21 })}
+          {who(2, 86, "point", { size: 21, flip: true })}
+          <Note x={14} y={56} size={6.4} turn={-4} tone="lie">
             LIE
           </Note>
-          <Note x={82} y={68} size={5.8} turn={4} tone="truth">
+          <Note x={86} y={56} size={6.4} turn={4} tone="truth">
             TRUE
           </Note>
         </>

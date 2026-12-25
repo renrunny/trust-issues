@@ -23,8 +23,7 @@ interface TwistLook {
   art: ReactNode;
 }
 
-/** "clean" is on its way to the rules (see twists.ts); its look is ready for it. */
-const LOOKS: Record<TwistId | "clean", TwistLook> = {
+const LOOKS: Record<TwistId, TwistLook> = {
   // A coin that says what it is worth.
   golden: {
     tone: GOLD,

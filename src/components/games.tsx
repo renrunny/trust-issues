@@ -159,15 +159,20 @@ const BADGES: Record<RoundKind | "board", ReactNode> = {
       <path d="M70 60l-6 8 7 3-4 9" fill="none" {...line} strokeWidth={3} />
     </>
   ),
-  // A lie detector, having a moment.
+  // The chair from the last act: a dial with a seat in front of it.
   detector: (
     <>
-      <path d="M10 40h80v44c0 4-3 7-7 7H17c-4 0-7-3-7-7z" fill={CORAL} {...line} />
-      <path d="M20 8h60v46H20z" fill={PAPER} {...line} />
-      <path d="M26 34h10l5-14 8 26 8-34 7 30 3-8h7" fill="none" {...line} stroke="#e0314f" strokeWidth={4} />
-      <path d="M10 52h80v12H10z" fill={GOLD} {...line} />
-      <circle cx="28" cy="78" r="6" fill={MINT} {...line} strokeWidth={3.5} />
-      <path d="M46 78h32" {...line} strokeWidth={5} />
+      <path d="M43 74h14v12H43z" fill="#c9d3ea" {...line} />
+      <path d="M27 92c0-7 10-10 23-10s23 3 23 10z" fill={GOLD} {...line} />
+      <path d="M4 50a46 46 0 0 1 92 0v18c0 4-2 6-6 6H10c-4 0-6-2-6-6z" fill={GOLD} {...line} />
+      <path d="M14 52a36 36 0 0 1 72 0z" fill={PAPER} {...line} strokeWidth={3.5} />
+      <g fill="none" strokeWidth="9">
+        <path d="M21 50a29 29 0 0 1 14.5-25" stroke={CORAL} />
+        <path d="M64.5 25A29 29 0 0 1 79 50" stroke={MINT} />
+      </g>
+      <path d="M46.5 53L64 21l-10.5 35z" fill={INK} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M26 52c0-4 3-6 7-6h34c4 0 7 2 7 6v10c0 4-3 7-7 7H33c-4 0-7-3-7-7z" fill={CORAL} {...line} />
+      <path d="M35 54h18" stroke="#fff" strokeOpacity=".55" strokeWidth="4" strokeLinecap="round" />
     </>
   ),
   board: (
