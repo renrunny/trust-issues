@@ -10,7 +10,8 @@ import { Ending } from "./ending";
 import { CheatPhone } from "./phone";
 import { Room } from "./room";
 import type { Move, View } from "./rules";
-import { allTurned, inWords, sentences, useBeat } from "./words";
+import { sentences } from "@/hub/kit";
+import { allTurned, inWords, useBeat } from "./words";
 import "./cheat.css";
 
 /** Seconds into a reveal at which the pile starts to move. The phase takes six. */

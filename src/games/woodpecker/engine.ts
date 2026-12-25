@@ -21,7 +21,7 @@ function midi(word: string, home: number): number {
 }
 
 /** "Jin-gle bells" gives ["Jin-", "gle", "bells"]: a syllable that goes on keeps its hyphen, whichever kind it is. */
-export const syllables = (words: string): string[] => words.split(" ").flatMap((w) => w.split(/(?<=[-\u2011])/));
+export const syllables = (words: string): string[] => words.split(" ").flatMap((w) => w.match(/[^-\u2011]*[-\u2011]|[^-\u2011]+$/g) ?? [w]);
 
 /** The opening line as people write it. */
 export const lineOf = (t: Tune): string => t.line ?? t.words.replaceAll("-", "").replaceAll("\u2011", "-");

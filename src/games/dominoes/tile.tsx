@@ -1,5 +1,6 @@
 import { Character } from "@/components/cast/Character";
 import { INK } from "@/components/cast/ink";
+import { cq } from "@/hub/kit/text";
 
 /** Along the row, up, and towards us. */
 type Point = readonly [number, number, number];
@@ -84,7 +85,7 @@ export default function Tile() {
       <svg viewBox="0 0 400 300" aria-hidden className="absolute inset-0 size-full">
         <path d="M-10 196Q200 178 410 190V310H-10Z" fill="#3d63c4" />
       </svg>
-      <div className="absolute" style={{ left: "59%", top: "24%", fontSize: "40cqw" }}>
+      <div className="absolute" style={{ left: "59%", top: "24%", fontSize: cq("40cqw") }}>
         <Character still index={6} mood="shock" />
       </div>
       <svg viewBox="0 0 400 300" aria-hidden className="absolute inset-0 size-full">

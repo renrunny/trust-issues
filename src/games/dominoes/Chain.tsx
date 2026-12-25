@@ -4,7 +4,7 @@
 
 import type { CSSProperties } from "react";
 import { Domino } from "@/games/_shared/Die";
-import { cx } from "@/hub/kit";
+import { cq, cx } from "@/hub/kit";
 import { layOut } from "./layout";
 import type { End, View } from "./rules";
 import "./dominoes.css";
@@ -37,7 +37,7 @@ export function Chain({ view, from }: { view: View; from: (who: string) => { x: 
               key={s.placed.n}
               className="dm-tile"
               data-fresh={fresh ? "" : undefined}
-              style={{ left: `${s.x}em`, top: `${s.y}em`, "--fx": `calc(${at.x}cqw - ${s.x - x}em)`, "--fy": `calc(${at.y}cqh - ${s.y - y}em)` } as CSSProperties}
+              style={{ left: `${s.x}em`, top: `${s.y}em`, "--fx": cq(`calc(${at.x}cqw - ${s.x - x}em)`), "--fy": cq(`calc(${at.y}cqh - ${s.y - y}em)`) } as CSSProperties}
             >
               <Domino a={s.a} b={s.b} lying={s.lying} className="dm-bone" />
             </span>
