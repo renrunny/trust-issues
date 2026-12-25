@@ -14,8 +14,8 @@ export function Between({ view, table }: { view: View; table: TableView }) {
     <div className="hrt-between" key={view.trickNo}>
       {(queen || jack) && (
         <span className="hrt-out">
-          {queen && <CardFace card={QUEEN} className="-rotate-6" />}
-          {jack && <CardFace card={JACK} className="rotate-6" />}
+          {jack && <CardFace card={JACK} className="-rotate-12" />}
+          {queen && <CardFace card={QUEEN} className={jack ? "rotate-3" : "-rotate-6"} />}
         </span>
       )}
       <div className="max-w-[17rem]">

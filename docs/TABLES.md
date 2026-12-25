@@ -36,15 +36,14 @@ table is on the TV. Anything you would hold close to your chest is on your phone
   (with 3, 5 or 6 players: left, right, keep, left). Or it ends after the hand in which
   somebody reaches 50 or 100 points, or after a single hand. Option: the jack of diamonds takes 10 points off (default off).
 
-### Spades (4 in partnerships; 3 or 4 on their own)
-- With 4 players, partners sit across from each other. Spades are always trumps. 13 tricks (3 players: take out 2C, 17
-  cards each).
+### Spades (4 in partnerships)
+- Partners sit across from each other, and computer players take the empty seats. Spades are always trumps. 13 tricks.
 - Everybody bids how many tricks they'll take, from the left of the dealer. A bid of 0 is nil.
 - Spades can't be led until one has been thrown on another suit, unless you hold nothing else.
 - Partners add their bids. Make it: 10 a trick bid, 1 for each extra (a bag). Miss it: minus 10 a trick bid. Every tenth
   bag costs 100. Nil made: plus 100; nil broken: minus 100, and those tricks still help the partner.
-- Match to 250 by default (or 500, or a single hand). If both sides pass it in one hand the higher score wins. A side
-  that falls to minus 200 loses.
+- Match to 150 by default, about 20 minutes (or 250, 500, or a single hand). If both sides pass it in one hand the
+  higher score wins. A side that falls to minus 200 loses.
 
 ### Crazy Eights (2 to 7)
 - 5 cards each (7 with 2 players). Two packs with 6 or more players. Match the suit or the rank of the top card.
@@ -76,8 +75,10 @@ table is on the TV. Anything you would hold close to your chest is on your phone
 ### Cheat (3 to 8)
 - The whole pack is dealt. Aces first, then twos, and so on, one rank per turn, round and round. You must put down one to
   four cards face down and *say* they are that rank. (Two packs from 6 players: up to eight cards.)
-- Everyone else then has a few seconds to call "Cheat!". First to call it wins the race. The cards are turned over on the
-  TV: a lie, and the liar takes the whole pile; the truth, and the caller takes it.
+- Everyone else then answers in secret, "I believe it" or "Cheat!", until all have or 8 seconds are up. It is never the
+  first tap that counts: phones aren't equally fast. If anybody called, the cards are turned over on the TV: a lie, and
+  the liar takes the whole pile; the truth, and everybody who called shares it out between them.
+- A hand that drags on ends after 12 rounds of the table, and the fewest cards wins.
 - First with no cards left, after surviving the last call, wins. The rest are placed by how many cards they hold.
 - A match is 1 hand by default (or 3).
 
