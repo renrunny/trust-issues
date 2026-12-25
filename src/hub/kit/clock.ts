@@ -20,9 +20,11 @@ export function useClock(table: Pick<TableView, "clock" | "serverNow" | "paused"
   const [reading, setReading] = useState<{ deadline: number; left: number } | null>(null);
 
   useEffect(() => {
-    if (deadline === null || paused) return;
+    if (deadline === null) return;
     const update = () => setReading({ deadline, left: Math.max(0, deadline - serverNow()) });
-    const first = setTimeout(update, 0);
+    // A page that opens during a pause has nothing to stand still at yet. While paused the deadline moves along.
+    const first = setTimeout(() => (paused ? setReading((r) => r ?? { deadline, left: Math.max(0, deadline - serverNow()) }) : update()), 0);
+    if (paused) return () => clearTimeout(first);
     const timer = setInterval(update, 200);
     return () => {
       clearTimeout(first);
@@ -32,6 +34,6 @@ export function useClock(table: Pick<TableView, "clock" | "serverNow" | "paused"
 
   if (deadline === null) return { seconds: null, fraction: null, paused };
   // Before the first tick on a new deadline, read the clock here: last step's reading says nothing about this one.
-  const ms = reading && (paused || reading.deadline === deadline) ? reading.left : paused ? total : Math.max(0, deadline - serverNow());
+  const ms = reading && (paused || reading.deadline === deadline) ? reading.left : Math.max(0, deadline - serverNow());
   return { seconds: Math.ceil(ms / 1000), fraction: Math.min(1, ms / Math.max(1, total)), paused };
 }

@@ -14,7 +14,7 @@ import { blameLine, factTitle, hushLine, mostLine, passengerLine, payLine, pound
 import type { PileItem, View } from "./rules";
 import { appear, look, move, push, put, useMoments, type Moment } from "./scene";
 import { clonk, moo, ping } from "./sounds";
-import { dangling, direct, FADE, GAUGE, hang, HELD, homes, isCow, LAND, LANDING, LAST, LEDGE, LEFT, LIMP, MIDDLE, nameType, noteType, OVER, PAN, restSag, RIGHT, SIGN, SNAP, SPAN, TREES, wetCows, type Stage } from "./stage";
+import { dangling, direct, FADE, GAUGE, hang, HELD, homes, isCow, LAND, LANDING, LAST, LEDGE, LEFT, lifts, LIMP, MIDDLE, nameType, noteType, OVER, PAN, restSag, RIGHT, SIGN, SNAP, SPAN, TREES, wetCows, type Stage } from "./stage";
 import { Limit, mark, planksOf, Post, Prop, Rock, Segment, SplashArt, Staff, stumpOf, Treetops, UmbrellaArt, Weed } from "./world";
 
 type Show = NonNullable<View["show"]>;
@@ -26,6 +26,8 @@ const faded = (color: string) => `#${["f6", "e3", "b4"].map((wood, i) => Math.ro
 const CORAL = "#ff5470";
 /** From this many people on, there is no time to read a line for each of them. */
 const CROWD = 7;
+/** Where a number goes on a suitcase: its lower edge is this far up, just above the face. */
+const HANDLE = 84;
 /** The long way round, high up on the other side of the gorge. */
 const FAR_PATH = { y: 290, size: 46 } as const;
 /** A hyphen that no line ends after: "a king-size waterbed" breaks before "waterbed". */
@@ -111,10 +113,19 @@ function halves(text: string): [string, string] {
   return cut < 0 ? [text, ""] : [text.slice(0, cut), text.slice(cut + 1)];
 }
 
+/** Pounds go without saying in a crowd. Ounces don't. */
+const brief = (word: string): string => (word === "pounds" ? "" : word);
+
+/** About how big a small, terse tag is, in scene units. */
+function sizeOf(text: string): { wide: number; high: number } {
+  const [number, word] = halves(text);
+  return { wide: 26 + Math.max(26.5 * ems(number), 24 * ems(brief(word))), high: brief(word) ? 59 : 37 };
+}
+
 /** What it says on a crate. `text` null is still a secret. `from` is which edge sits at `y`. */
 function Tag({ text, name, y, from = "middle", small, terse, x = 0 }: { text: string | null; name?: string; y: number; from?: "middle" | "bottom"; small?: boolean; /** Pounds go without saying. */ terse?: boolean; x?: number }) {
   const [number, word] = text === null ? ["?", ""] : halves(text);
-  const unit = terse && word === "pounds" ? "" : word;
+  const unit = terse ? brief(word) : word;
   return (
     <div className="cow-hold" style={{ transform: `translate(${x / 16}rem,${y / 16}rem) translate(-50%,${from === "middle" ? "-50%" : "-100%"})` }}>
       <span key={text ?? "?"} className={cx("cow-tag", text !== null && "cow-flip")} style={small || number.length > 7 ? { fontSize: "1.5rem" } : undefined}>
@@ -241,6 +252,22 @@ function Crossing({ view, table, opening }: { view: View; table: TableView; open
   const boards = planksOf(kind);
   /** Things on the bridge are a little smaller when everybody is. */
   const box = (stage?.size ?? 148) / 200;
+  const luggage = view.kind === "luggage";
+  /** How much higher everybody's tag hangs, so that no number covers the one next to it. Only a crowd stands that close. */
+  const lift = useMemo(() => {
+    if (!stage || !crowd) return [];
+    const { on, climb, verdict } = stage.show.times;
+    // From when somebody isn't the newest any more until the end, and the bridge sinks a little with everybody who comes.
+    const when = [...on.slice(2), verdict].map((t) => t - 0.05);
+    return lifts(
+      walk.map((w, i) => {
+        const item = pile.find((p) => p.id === w.what);
+        const cow = isCow(w.what);
+        const up = !item ? 0 : item.owner ? HANDLE * box + 18 : (cow ? 90 : labelAt(item.look)) * box;
+        return { x: stage.x[i] - (cow ? 34 * box : 0), y: when.map((t) => (t >= (on[i + 1] ?? climb) ? stage.thing(i, t, 0).y - up : null)), ...sizeOf(luggage ? w.weight.toLocaleString("en-US") : pounds(w.weight)) };
+      }),
+    );
+  }, [stage, crowd, walk, pile, box, luggage]);
   const standing = seats.length > 6 ? 0.68 : 0.74;
 
   /* ---- the way in ---- */
@@ -344,6 +371,7 @@ function Crossing({ view, table, opening }: { view: View; table: TableView; open
   const veil = useRef<HTMLDivElement>(null);
   const figure = useRefs<HTMLDivElement>();
   const thing = useRefs<HTMLDivElement>();
+  const tag = useRefs<HTMLDivElement>();
   const gain = useRefs<HTMLDivElement>();
   const tiny = useRefs<HTMLDivElement>();
   const plank = useRefs<HTMLDivElement>();
@@ -451,8 +479,10 @@ function Crossing({ view, table, opening }: { view: View; table: TableView; open
       /* What they carry, and what that does to the river */
       stage.show.trip.walk.forEach((_, i) => {
         const o = stage.thing(i, t, idle);
-        appear(thing.current[i], !o.out, calm);
-        put(thing.current[i], "transform", move(o.x, o.y, `${o.turn ? ` rotate(${o.turn.toFixed(2)}deg)` : ""}${o.scale === 1 ? "" : ` scale(${o.scale.toFixed(3)})`}`));
+        for (const el of [thing.current[i], tag.current[i]]) {
+          appear(el, !o.out, calm);
+          put(el, "transform", move(o.x, o.y, `${o.turn ? ` rotate(${o.turn.toFixed(2)}deg)` : ""}${o.scale === 1 ? "" : ` scale(${o.scale.toFixed(3)})`}`));
+        }
         const s = stage.splash[i];
         const by = (from: number | null) => (from !== null && t >= from && t < from + 0.62 ? (t - from) / 0.62 : -1);
         const heavy = by(s.thing);
@@ -487,7 +517,7 @@ function Crossing({ view, table, opening }: { view: View; table: TableView; open
       put(fill.current, "transform", move(0, -closed));
       put(gauge.current, "transform", move(GAUGE.x, GAUGE.foot + stage.sunk(t)));
     },
-    [view, table, calm, stage, trip, walk, boards, seats, home, packing, phase, born, passengerIn, inside, heads, world, rock, veil, figure, thing, gain, tiny, plank, splash, guest, brolly, canopy, rise, fill, gauge],
+    [view, table, calm, stage, trip, walk, boards, seats, home, packing, phase, born, passengerIn, inside, heads, world, rock, veil, figure, thing, tag, gain, tiny, plank, splash, guest, brolly, canopy, rise, fill, gauge],
   );
   useFrames(table, draw);
 
@@ -538,7 +568,7 @@ function Crossing({ view, table, opening }: { view: View; table: TableView; open
 
   /** The rock came up again at the end, and this is what's on it: the things nobody took, or everybody's suitcase from the lightest to the heaviest. */
   const later = showing && past("on:0");
-  const rocky = !later ? pile : view.kind === "luggage" ? [...pile].sort((a, b) => show!.weights[a.id] - show!.weights[b.id]) : pile.filter((x) => show!.left.includes(x.id));
+  const rocky = !later ? pile : luggage ? [...pile].sort((a, b) => show!.weights[a.id] - show!.weights[b.id]) : pile.filter((x) => show!.left.includes(x.id));
   const goods = later ? leftovers(rocky.length, snapped, passenger !== null) : shelf(Math.max(1, pile.length));
   /** She climbs out as well, with whoever else brought her. */
   const cows = later && trip ? Math.min(4, wetCows(trip)) : 0;
@@ -596,7 +626,7 @@ function Crossing({ view, table, opening }: { view: View; table: TableView; open
                   <CrateArt id={passenger.id} look={passenger.look} passenger many={passenger.many} still={calm} />
                 </g>
               </svg>
-              {!fallen && <Tag name={past("on:0") ? undefined : passenger.name} text={past("already") && trip ? pounds(trip.already) : null} x={showing ? 0 : Math.min(0, 86 - (ems(passenger.name) * 23) / 2)} y={-heightOf(passenger.id, passenger.look) * standing - 8} from="bottom" small />}
+              {!fallen && <Tag name={past("on:0") ? undefined : passenger.name} text={past("already") && trip ? pounds(trip.already) : null} x={showing ? 0 : Math.min(0, 86 - (ems(passenger.name) * 23) / 2)} y={-heightOf(passenger.id, passenger.look) * standing - 8} from="bottom" small terse={crowd} />}
             </div>
           )}
 
@@ -638,20 +668,28 @@ function Crossing({ view, table, opening }: { view: View; table: TableView; open
             if (!item) return null;
             const known = past(`on:${i}`);
             const cow = isCow(item.id);
-            const weight = !known ? null : view.kind === "luggage" ? w.weight.toLocaleString("en-US") : pounds(w.weight);
+            const weight = !known ? null : luggage ? w.weight.toLocaleString("en-US") : pounds(w.weight);
             /** In a crowd whoever came last also says what it is, until the very last one needs the room. */
             const fresh = crowd && known && !past(`on:${i + 1}`) && !past(i === n - 2 ? "enter" : "climb");
+            const high = known ? (lift[i] ?? 0) : 0;
             // On the boards of a crate, on the handle of a suitcase, on her side.
-            const [y, from] = fresh ? ([-heightOf(item.id, item.look) * box - 5, "bottom"] as const) : item.owner ? ([-84 * box, "bottom"] as const) : ([-(cow ? 90 : labelAt(item.look)) * box, "middle"] as const);
+            const [y, from] = fresh ? ([-heightOf(item.id, item.look) * box - 5, "bottom"] as const) : item.owner ? ([-HANDLE * box - high, "bottom"] as const) : ([-(cow ? 90 : labelAt(item.look)) * box - high, "middle"] as const);
             if (item.owner && past("open")) return null;
             return (
-              <div key={w.id} ref={(el) => void (thing.current[i] = el)} className="party-at" style={{ zIndex: fresh ? 16 : past("down") ? (stage?.behind(w.id) ? 7 : 14) : trip!.saved === w.id && past("drop") ? 14 : 8, display: "none" }}>
-                <svg viewBox="0 0 16 16" className="cow-prop" aria-hidden>
-                  <g transform={`scale(${box})`}>
-                    <Carried table={table} item={item} still={calm} />
-                  </g>
-                </svg>
-                {!past("down") && !(fallen && (cow || (past("drop") && trip!.saved === w.id))) && <Tag name={fresh ? nameOf(item) : undefined} text={weight} y={y} x={cow && !fresh ? -34 * box : 0} from={from} small={crowd || cow} terse={crowd && !fresh} />}
+              <div key={w.id} className="contents">
+                <div ref={(el) => void (thing.current[i] = el)} className="party-at" style={{ zIndex: fresh ? 16 : past("down") ? (stage?.behind(w.id) ? 7 : 14) : trip!.saved === w.id && past("drop") ? 14 : 8, display: "none" }}>
+                  <svg viewBox="0 0 16 16" className="cow-prop" aria-hidden>
+                    <g transform={`scale(${box})`}>
+                      <Carried table={table} item={item} still={calm} />
+                    </g>
+                  </svg>
+                </div>
+                {/* In front of everybody's crates and not only their own, and in a crowd in front of everybody's hands, until it all comes down. */}
+                {!past("down") && !(fallen && (cow || (past("drop") && trip!.saved === w.id))) && (
+                  <div ref={(el) => void (tag.current[i] = el)} className="party-at" style={{ zIndex: fresh ? 16 : crowd && !fallen ? 13 : 9, display: "none" }}>
+                    <Tag name={fresh ? nameOf(item) : undefined} text={weight} y={y} x={cow && !fresh ? -34 * box : 0} from={from} small={crowd || cow} terse={crowd && !fresh} />
+                  </div>
+                )}
               </div>
             );
           })}
@@ -706,7 +744,7 @@ function Crossing({ view, table, opening }: { view: View; table: TableView; open
             const suitcase = item.look === "suitcase";
             const weight = known ? show!.weights[item.id] : null;
             const label = nameOf(item);
-            /** So many suitcases that their names take turns: one high, one low. */
+            /** So many suitcases that their names take turns: one high, one low. There is no room for a number below the low ones, so then it goes on the handle. */
             const turns = rocky.length > 6;
             const room = goods.gap / (turns ? 9 : 16) - 0.4;
             const type = turns ? Math.max(1.4, Math.min(1.55, (room + 0.2) / ems(label))) : nameType(label, room);
@@ -718,10 +756,11 @@ function Crossing({ view, table, opening }: { view: View; table: TableView; open
                       <g transform={`scale(${goods.size})`}>{suitcase ? <SuitcaseArt avatar={table.who(item.owner!).avatar} id={`rock-${item.id}`} /> : <CrateArt id={item.id} look={item.look} still={calm} />}</g>
                     </svg>
                     {weight !== null && !suitcase && <Tag text={pounds(weight)} y={-labelAt(item.look) * goods.size} />}
+                    {weight !== null && suitcase && turns && <Tag text={weight.toLocaleString("en-US")} y={-HANDLE * goods.size} from="bottom" small />}
                   </div>
                   <p className="cow-name" style={{ left: `${-room / 2}rem`, width: `${room}rem`, fontSize: `${type}rem`, whiteSpace: turns ? "nowrap" : undefined, marginTop: turns && i % 2 ? "1.6rem" : undefined }}>
                     {label.replaceAll("-", UNBROKEN)}
-                    {weight !== null && suitcase && <b className="cow-flip">{weight.toLocaleString("en-US")}</b>}
+                    {weight !== null && suitcase && !turns && <b className="cow-flip">{weight.toLocaleString("en-US")}</b>}
                   </p>
                 </div>
               </div>

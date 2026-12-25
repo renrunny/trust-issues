@@ -42,7 +42,7 @@ function Now({ title, children }: { title: ReactNode; children?: ReactNode }) {
   );
 }
 
-export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
+export function Phone({ view, table, me, send, busy }: PhoneProps<View, Move>) {
   const { phase, locked, contest, mine, row, round } = view;
   const key = `${phase}:${round}${view.rematch ? ":again" : ""}`;
   const [back, pickBack] = useWish<PlayerId | null>(table, mine?.back ?? null, (on) => send({ type: "back", on: on! }));
@@ -102,8 +102,8 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
           {/* A click, not a touch: this phone is being carried through the house by its lower edge */}
           {!home && (
             <div className="potato-home">
-              <button type="button" className="btn btn-lg btn-block" data-testid="home" onClick={() => void send({ type: "home" })}>
-                {"I'm back"}
+              <button type="button" className="btn btn-lg btn-block" data-testid="home" disabled={busy} onClick={() => void send({ type: "home" })}>
+                {busy ? "Telling the TV" : "I'm back"}
               </button>
             </div>
           )}
@@ -140,10 +140,11 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
     case "raise": {
       if (watching) return wait;
       if (beat >= 4) {
-        const over = beat >= 5;
+        const say = beat >= 5 ? `Hand it to ${nameOf(mine.picksFor)}.` : null;
         return (
-          <div className="potato-full font-display" data-up="" data-say={over ? "" : undefined} role="status">
-            <span>{over ? `Hand it to ${nameOf(mine.picksFor)}.` : "SHOW IT"}</span>
+          // The longest name gets two thirds of the screen, and not more: some people have set larger type, and that comes on top of this.
+          <div className="potato-full font-display" data-up="" data-say={say ? "" : undefined} style={say ? { fontSize: `min(3.2rem, ${(66 / Math.max(...say.split(" ").map(ems))).toFixed(1)}vw)` } : undefined} role="status">
+            <span>{say ?? "SHOW IT"}</span>
           </div>
         );
       }
@@ -215,7 +216,7 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
     case "name": {
       if (mine.naming && !locked) {
         const giver = view.givers?.[mine.side];
-        return <Naming key={key} table={table} title={mine.claim > 0 ? "You won." : giver && giver !== mine.side ? `What did ${nameOf(giver)} give you?` : "What did you win with?"} hint={mine.claim > 0 ? `Name it to claim your ${mine.claim} points.` : undefined} send={send} />;
+        return <Naming key={key} slot={`potato:${table.code}:${table.gameNo}:${round}:${me.id}`} table={table} title={mine.claim > 0 ? "You won." : giver && giver !== mine.side ? `What did ${nameOf(giver)} give you?` : "What did you win with?"} hint={mine.claim > 0 ? `Name it to claim your ${mine.claim} points.` : undefined} send={send} />;
       }
       if (outcome?.top.includes(mine.side)) return <LookUp me={me} mood="happy" title="Off to the museum" />;
       return <Next view={view} left={left} me={me} />;
@@ -238,8 +239,10 @@ const several = (view: View, side: PlayerId | null) => (view.sides.find((s) => s
 
 /** One button for each side: a face, or two faces that share a pile. Always in the order in which they stand on the TV, which is the order of their seats. */
 function Sides({ view, table, me, among, chosen, onPick, disabled }: { view: View; table: TableView; me: PlayerId; among: readonly PlayerId[]; chosen: PlayerId | null; onPick: (id: PlayerId) => void; disabled: boolean }) {
+  // The list may come up under a thumb that was resting there, and lifting that is no answer. Keys and screen readers (detail 0) don't put down a finger first.
+  const touched = useRef(false);
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2.5" onPointerDown={() => void (touched.current = true)} onClickCapture={(e) => !touched.current && e.detail > 0 && e.stopPropagation()}>
       {seated(view.sides, among).map((id) => {
         const who = view.sides.find((s) => s.id === id)?.who ?? [id];
         const label = names(who, whole(table.seats));
@@ -275,10 +278,31 @@ function Next({ view, left, me }: { view: View; left: number; me: PhoneProps<Vie
   );
 }
 
+interface Draft {
+  kind: Kind | null;
+  text: string;
+}
+
+/** Half a name is worth keeping: phones reload whenever they like. Without storage (a private window) it lasts as long as the page does. */
+function useDraft(slot: string): [Draft, (d: Partial<Draft>) => void] {
+  const [draft, setDraft] = useState<Draft>(() => {
+    try {
+      return { kind: null, text: "", ...(JSON.parse(sessionStorage.getItem(slot) ?? "{}") as Partial<Draft>) };
+    } catch {
+      return { kind: null, text: "" };
+    }
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(slot, JSON.stringify(draft));
+    } catch {}
+  }, [slot, draft]);
+  return [draft, (d) => setDraft((was) => ({ ...was, ...d }))];
+}
+
 /** The curator would like a word for the label. */
-function Naming({ table, title, hint, send }: { table: TableView; title: string; hint?: string; send: PhoneProps<View, Move>["send"] }) {
-  const [kind, setKind] = useState<Kind | null>(null);
-  const [text, setText] = useState("");
+function Naming({ slot, table, title, hint, send }: { /** Where this phone keeps what has been typed so far. */ slot: string; table: TableView; title: string; hint?: string; send: PhoneProps<View, Move>["send"] }) {
+  const [{ kind, text }, write] = useDraft(slot);
   const [sent, setSent] = useState(false);
   const field = useRef<HTMLInputElement>(null);
   const ready = kind !== null || text.trim() !== "";
@@ -304,7 +328,7 @@ function Naming({ table, title, hint, send }: { table: TableView; title: string;
           void hang();
         }}
       >
-        <input ref={field} className="field" value={text} maxLength={NAME_MAX} placeholder="What do you call it?" aria-label="What do you call it?" data-testid="name-text" autoComplete="off" autoCapitalize="words" enterKeyHint="go" disabled={sent} onChange={(e) => setText(e.target.value)} />
+        <input ref={field} className="field" value={text} maxLength={NAME_MAX} placeholder="What do you call it?" aria-label="What do you call it?" data-testid="name-text" autoComplete="off" autoCapitalize="words" enterKeyHint="go" disabled={sent} onChange={(e) => write({ text: e.target.value })} />
         <button type="submit" className="btn btn-gold" data-testid="hang" disabled={!ready || sent}>
           Hang it
         </button>
@@ -317,7 +341,7 @@ function Naming({ table, title, hint, send }: { table: TableView; title: string;
             on={kind === k.id}
             disabled={sent}
             onPick={() => {
-              setKind(k.id);
+              write({ kind: k.id });
               field.current?.focus();
             }}
           >

@@ -232,7 +232,7 @@
 .hum-picture { width: auto; max-width: 100%; height: 7rem; margin: 0 auto 0.5rem; }
 /* Both answers have to be on the screen, or people tap, hear it and wait. The big button takes what is left, and a swipe on it scrolls. In em, because large type makes a phone small too. */
 .hum-check { display: flex; flex: 1; flex-direction: column; }
-.hum-check .party-pad { min-height: 5rem !important; touch-action: manipulation; }
+.hum-check .party-pad { min-height: 5rem !important; touch-action: pan-x pan-y; }
 @media (max-height: 38.75em) { .hum-picture { height: 4rem; margin-bottom: 0.2rem; } }
 @media (max-height: 31em) { .hum-picture { display: none; } }
 @media (max-height: 28em) { .hum-check header > p { display: none; } }

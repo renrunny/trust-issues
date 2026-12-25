@@ -55,7 +55,7 @@ export function TvClock({ table }: { table: TableView }) {
   const { seconds, fraction, paused } = useClock(table);
   const last = useRef("");
   useEffect(() => {
-    if (seconds === null || paused || seconds < 1 || seconds > 5) return;
+    if (seconds === null || paused || seconds < 1 || seconds > 5 || table.clock?.quiet) return;
     const key = `${table.step}:${seconds}`;
     if (last.current === key) return;
     last.current = key;

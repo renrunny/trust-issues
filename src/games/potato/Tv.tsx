@@ -141,6 +141,8 @@ export function Tv({ view, table }: TvProps<View>) {
     tone({ f: 2300, len: 0.1, type: "square", gain: 0.07, flat: true, vibrato: [38, 160] });
     tone({ f: 2300, at: 0.17, len: 0.34, type: "square", gain: 0.07, flat: true, vibrato: [38, 160] });
   });
+  // Everybody is listening to what somebody does with an object, so the TV keeps still.
+  const hush = phase === "do" && contest?.family === "sound";
   const answered = view.in.length;
   const count = useRef({ key, n: answered });
   useEffect(() => {
@@ -148,11 +150,11 @@ export function Tv({ view, table }: TvProps<View>) {
       if (phase === "dash") {
         fx.whoosh(0, 0.35, 0.2);
         fx.thud(0.3, 0.35);
-      } else if (phase === "do" || phase === "judge") pluck(64 + answered * 2, 0, 0.2);
-      else fx.pop(0, 0.18);
+      } else if (phase !== "do" && phase !== "judge") fx.pop(0, 0.18);
+      else if (!hush) pluck(64 + answered * 2, 0, 0.2);
     }
     count.current = { key, n: answered };
-  }, [key, answered, phase]);
+  }, [key, answered, phase, hush]);
 
   const running = phase === "dash" && !table.seats.every((s) => s.gone || view.in.includes(s.id));
   useWalk(table, running);
@@ -163,7 +165,7 @@ export function Tv({ view, table }: TvProps<View>) {
     if (seconds === 0) fx.buzzer(0, 0.2);
   }, [running, seconds, table.paused]);
   // A small stadium, a long way off.
-  const floor = phase === "do" && !locked && !table.paused;
+  const floor = phase === "do" && !hush && !locked && !table.paused;
   useEffect(() => {
     if (!floor) return;
     const swell = () => hiss({ len: 4.6, f: 480, to: 640, gain: 0.03, q: 0.5, attack: 2.2 });
@@ -273,7 +275,7 @@ export function Tv({ view, table }: TvProps<View>) {
     // The room was so sure. First everybody who was looks at the one they were so sure about.
     if (o.flop && !crowned) {
       if (side === o.favorite) return { mood: !past("turn") ? "idle" : past("sink") ? "sad" : "shock", l: "hang", r: "hang" };
-      return past("turn") && backs?.[id] === o.favorite ? { mood: "sly", ...folded(face), flip: at(groups[o.favorite!].x) } : { mood: "idle", l: "hip", r: "hip" };
+      return past("turn") && backs?.[id] === o.favorite ? { mood: "sly", ...folded(face), flip: at(groups[o.favorite!]?.x ?? 608) } : { mood: "idle", l: "hip", r: "hip" };
     }
     // Pushed.
     if (top && !crowned) return { mood: "shock", l: "out", r: "out" };
@@ -318,13 +320,14 @@ export function Tv({ view, table }: TvProps<View>) {
     });
   }
   if (["raise", "reveal", "back", "do", "judge", "result"].includes(phase)) {
-    order.forEach((side, i) => {
-      // Whoever only looks on has put it away.
-      if (again && !among.includes(side)) return;
+    // By whose they are. What somebody has given away stays when they leave.
+    const owners = givers ? seated(sides, Object.values(givers)) : order;
+    owners.forEach((owner, i) => {
       /** In the swap everything ends up with the next one in line. */
-      const owner = side;
-      const receiver = givers ? (Object.keys(givers).find((id) => givers[id] === side) ?? side) : side;
+      const receiver = givers ? Object.keys(givers).find((id) => givers[id] === owner)! : owner;
       const now = givers && (phase !== "raise" || past("hand")) ? receiver : owner;
+      // Whoever has left has taken it along, and whoever only looks on has put it away.
+      if (!stood[now] || (again && !among.includes(now))) return;
       const at = holder(now);
       const spot = spots[at];
       const face = table.who(at).avatar;
@@ -357,7 +360,7 @@ export function Tv({ view, table }: TvProps<View>) {
         else if (phase === "back" && !view.in.includes(at)) things.push(base);
         else if (phase === "result" && winner && givers && givers[winner] === owner && past("return")) {
           const home = spots[holder(owner)];
-          things.push({ ...base, x: home.x + home.size * 0.12, y: home.y - 8, k: k * 0.86, hop: "return", slow: true, turn: 14 });
+          things.push({ ...base, x: home.x + home.size * 0.12, y: home.y - 8, k: k * 0.86, hop: "return", slow: true, turn: 14, hidden: !stood[owner] });
         } else things.push({ ...base, ...beside((taken ? groups : stood)[now]), k: k * 0.86, slow: taken && !!crowned, hidden: phase === "result" && verdict && !taken });
       }
     });
@@ -418,7 +421,7 @@ export function Tv({ view, table }: TvProps<View>) {
   else if (phase === "do") sub = view.line ? { text: view.line } : short ? { text: "Almost out of time." } : call ? { text: call, tone: "gold" } : { text: contest?.how ?? "", tone: "how" };
   else if (phase === "result" && verdict) {
     // When the favorite fails, the first sentence is about the favorite. Who has won is told when they come to the middle, all of it if the line is about them alone.
-    const cut = !outcome?.flop ? view.line.length : outcome.asleep.length === crewOf(outcome.top[0]).length ? 0 : view.line.indexOf(". ") + 1;
+    const cut = !outcome?.flop ? view.line.length : outcome.asleep.length ? 0 : view.line.indexOf(". ") + 1;
     sub = { text: view.line.slice(0, cut), late: view.line.slice(cut) };
   }
   const pill =
@@ -492,7 +495,7 @@ export function Tv({ view, table }: TvProps<View>) {
   const beams: { x: number; y: number; wide: number }[] = [];
   if (missing) beams.push({ x: spots[missing].x, y: FEET + 4, wide: spots[missing].size * 1.25 });
   else if (crowned) beams.push({ x: groups[crowned].x, y: groups[crowned].y + 2, wide: 290 });
-  else if (phase === "result" && verdict && outcome?.flop) beams.push({ x: groups[outcome.favorite!].x, y: FEET + 4, wide: Math.min(groups[outcome.favorite!].room, 220) });
+  else if (phase === "result" && verdict && outcome?.flop && groups[outcome.favorite!]) beams.push({ x: groups[outcome.favorite!].x, y: FEET + 4, wide: Math.min(groups[outcome.favorite!].room, 220) });
   else if (onlookers) {
     for (const id of among) if (groups[id]) beams.push({ x: groups[id].x, y: FEET + 4, wide: Math.min(groups[id].room, 300) * 0.98 });
     if (judge && spots[judge].y < BELOW) beams.push({ x: spots[judge].x, y: PLINTH.top, wide: 130 });
@@ -611,7 +614,8 @@ export function Tv({ view, table }: TvProps<View>) {
             const spot = spots[id];
             const top = outcome!.top.includes(sideOf(sides, id)?.id ?? id);
             return (
-              <At key={id} x={spot.x} y={Math.min(FEET + 10, spot.y - spot.size * 1.2 - 4)} z={50}>
+              // Never so high that it covers the second line of the verdict.
+              <At key={id} x={spot.x} y={Math.max(274, Math.min(FEET + 10, spot.y - spot.size * 1.2 - 4))} z={50}>
                 <Gain n={n} size={top ? (crowned && crewOf(crowned).length > 1 ? 3.2 : 4) : crowd ? 2.1 : 2.8} />
               </At>
             );

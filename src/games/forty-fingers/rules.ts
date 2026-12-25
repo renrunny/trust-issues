@@ -61,6 +61,8 @@ const FILL_SECONDS = 7;
 const SILENT_TWICE = 2;
 /** Nothing on any screen changes, but a tap that was on its way still counts, and so does a second thought. */
 const LOCK_SECONDS = 1;
+/** The same when everybody is in before the time is up. Whoever was last has only just been told that a wrong number can be put right. */
+const SETTLE_SECONDS = 3;
 /** For the biggest hand to run, count and come back; or only to look around. */
 const RUN_SECONDS = { away: 32, here: 20 };
 /** Still no number. Now any phone will do. */
@@ -71,6 +73,8 @@ const DOUBT_SECONDS = 5;
 const AGAIN_SECONDS = { away: 20, here: 12 };
 /** Nobody counted. The TV says so and moves on. */
 const SHRUG_SECONDS = 3;
+/** A Skip this early was meant for the clock before. */
+const STRAY_SECONDS = 0.7;
 
 export type Phase = "intro" | "ask" | "stare" | "fuse" | "gong" | "report" | "fill" | "lock" | "count" | "tally" | "truth" | "over";
 
@@ -117,6 +121,8 @@ export interface State {
   silent: Record<PlayerId, number>;
   /** The clock has been cut short for the last one. */
   hurry: boolean;
+  /** A stray Skip has been let go already in this question. */
+  hasty?: boolean;
   run: Run | null;
   towers: Tower[];
   round: Round | null;
@@ -236,6 +242,7 @@ function ask(s: State, table: Table): State {
   s.open = [];
   s.second = [];
   s.hurry = false;
+  s.hasty = false;
   s.run = null;
   s.round = null;
   const opts = optionsOf(table);
@@ -279,11 +286,13 @@ function report(s: State, table: Table): State {
 /** Moves on as soon as nothing more can come in. */
 function collect(s: State, table: Table): State {
   const late = slow(s);
-  if (!late.length) return lock(s, table);
-  if (s.phase === "fill") return missing(s).length || s.second.some((id) => halfway(s, id)) ? s : lock(s, table);
+  if (!late.length) return lock(s, table, SETTLE_SECONDS);
+  if (s.phase === "fill") return missing(s).length || s.second.some((id) => halfway(s, id)) ? s : lock(s, table, SETTLE_SECONDS);
   // Nobody waits long for a phone that has left, or that has been silent all evening. Unless its owner has just picked it up.
   const waiting = late.filter((id) => !s.open.includes(id) || halfway(s, id));
-  if (!waiting.length) return missing(s).length ? fill(s, table) : lock(s, table);
+  // Every phone was put down half a minute ago, so all of them may have gone to sleep. Then there are no others to ask, and everybody gets the time it takes to wake one.
+  if (!waiting.length && !s.own.length) return s;
+  if (!waiting.length) return missing(s).length ? fill(s, table) : lock(s, table, SETTLE_SECONDS);
   if (waiting.length === 1 && !s.hurry && s.own.length > 0) {
     s.hurry = true;
     table.timer(Math.min(secondsLeft(table), HURRY_SECONDS));
@@ -312,9 +321,9 @@ function fill(s: State, table: Table): State {
   return s;
 }
 
-function lock(s: State, table: Table): State {
+function lock(s: State, table: Table, seconds = LOCK_SECONDS): State {
   s.phase = "lock";
-  table.timer(LOCK_SECONDS, { steady: true });
+  table.timer(seconds, { steady: true });
   return s;
 }
 
@@ -336,7 +345,8 @@ function send(s: State, table: Table): State {
   s.phase = "tally";
   // They take their phone along, so it has to be awake.
   const up = shuffle(table.seats.filter((x) => !x.gone && x.connected && everyone(s).includes(x.id)).map((x) => x.id), table.rng);
-  const hand = (id: PlayerId) => s.told[id]?.n ?? -1;
+  // The hand that counts, as the TV has just shown it.
+  const hand = (id: PlayerId) => s.round!.sides.find((x) => id in x.held)?.held[id] ?? -1;
   const runner = up.length ? up.reduce((a, b) => (hand(b) > hand(a) ? b : a)) : null;
   s.run = { runner, stage: "run", late: runner === null, closing: false, counted: null, doubter: null };
   table.timer(runner === null ? LATE_SECONDS : perPlace(s, RUN_SECONDS));
@@ -465,6 +475,7 @@ export default defineRules<State, Move, View>({
     }
     if (move.type === "doubt") {
       if (s.phase !== "tally" || s.run?.stage !== "doubt") return refuse("Too late. That number stands.");
+      if (!s.here.includes(s.run.counted!.by)) return refuse("They've left. That number stands.");
       s.run = { ...s.run, stage: "again", closing: false, doubter: me };
       table.timer(perPlace(s, AGAIN_SECONDS));
       return s;
@@ -513,6 +524,11 @@ export default defineRules<State, Move, View>({
       case "report":
         return missing(s).length ? fill(s, table) : lock(s, table);
       case "fill":
+        // The second half of a double Skip. It was meant for the clock before this one.
+        if (!s.hasty && (table.clock?.elapsed ?? 0) < STRAY_SECONDS) {
+          s.hasty = true;
+          return fill(s, table);
+        }
         return lock(s, table);
       case "lock":
         return count(s, table);
@@ -564,6 +580,18 @@ export default defineRules<State, Move, View>({
     }
     if (s.phase === "tally" && s.run!.stage === "again" && !s.here.includes(s.run!.counted!.by)) return reveal(s, table);
     return s;
+  },
+
+  /**
+   * In a pause people put their hands down. So they are counted in again and
+   * get the whole stare, unless the gong has been: then they know what they
+   * held up. Nobody can do anything on a phone in here. The fuse of the last
+   * question starts a clock of its own, and there is no way back from that.
+   */
+  rewind(s, { clock }) {
+    if (s.phase !== "stare" || !clock) return 0;
+    const { gong } = stareTimes({ ...s.question!, teams: s.teams });
+    return gong !== null && clock.elapsed >= gong ? 0 : clock.elapsed;
   },
 
   view(s, me) {

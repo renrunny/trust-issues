@@ -147,6 +147,9 @@ export function juryOf(here: readonly PlayerId[], sides: readonly Side[], among:
 /* The verdict                                                         */
 /* ------------------------------------------------------------------ */
 
+/** One tap is not a verdict. After a tie it is: the whole room can see that it's one to nothing. */
+export const votesNeeded = (rematch: boolean): number => (rematch ? 1 : 2);
+
 export interface Outcome {
   /** "tie" means: once more. "split": level to the end, on points as well. "void": hardly anybody voted. */
   kind: "win" | "tie" | "split" | "void";
@@ -166,7 +169,7 @@ export interface Outcome {
   flop: boolean;
   /** Won without a single backer from outside. */
   upset: boolean;
-  /** Part of a winning side, but their phone was never touched in this contest. Naming the object wakes it up and earns them `claim`. */
+  /** The whole winning side, if none of their phones was touched in this contest. Naming the object wakes them up and earns each of them `claim`. */
   asleep: PlayerId[];
   claim: number;
   points: Record<PlayerId, number>;
@@ -196,8 +199,7 @@ export function judge(p: Poll): Outcome {
   for (const b of ballots) count[b.on]++;
   ballots.sort((a, b) => count[a.on] - count[b.on] || p.among.indexOf(a.on) - p.among.indexOf(b.on) || (a.by < b.by ? -1 : 1));
 
-  // One tap is not a verdict, unless there was only one judge to ask.
-  const enough = ballots.length >= Math.min(2, p.rematch ? p.jury.length : 2);
+  const enough = ballots.length >= votesNeeded(p.rematch);
   const most = Math.max(0, ...Object.values(count));
   // Nobody bothered to vote on the rematch: then everybody who was level still is.
   const level = enough ? p.among.filter((id) => count[id] === most) : p.rematch ? [...p.among] : [];
@@ -224,7 +226,8 @@ export function judge(p: Poll): Outcome {
   const paid = kind === "win" || kind === "split";
   const right = paid ? Object.keys(p.backs).filter((id) => top.includes(p.backs[id])) : [];
   const winners = paid ? p.sides.filter((s) => top.includes(s.id)).flatMap((s) => s.who) : [];
-  const asleep = winners.filter((id) => !p.tapped.includes(id));
+  // In a pair one of them is down on the rug and the other one has the phone.
+  const asleep = winners.filter((id) => !sideOf(p.sides, id)!.who.some((x) => p.tapped.includes(x)));
 
   const points: Record<PlayerId, number> = {};
   const each = Math.ceil((WIN * p.times) / Math.max(1, top.length));

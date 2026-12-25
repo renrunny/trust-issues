@@ -17,6 +17,8 @@
   line-height: 1.08;
   text-align: center;
   text-wrap: balance;
+  /* HAHAHAHAHAHAHAHAHA is a name, too. */
+  overflow-wrap: anywhere;
 }
 .potato-tag { padding: 0.05rem 0.9rem 0.15rem; font-size: 1.45rem; white-space: nowrap; transform: translateX(-50%); }
 .potato-gossip { position: relative; display: block; padding: 0.1rem 0.8rem 0.25rem; font-size: 1.45rem; }
@@ -216,11 +218,12 @@
 .potato-now b { font-size: 1.5rem; line-height: 1.1; }
 .potato-now span { font-size: 1.1rem; font-weight: 600; line-height: 1.3; text-wrap: balance; }
 .potato-full { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; font-size: 15rem; font-weight: 800; line-height: 1; }
-.potato-full[data-up] { padding: 1.5rem; background: var(--color-gold); color: var(--color-gold-ink); font-size: 6rem; text-align: center; }
+/* As wide as the phone allows, with a little to spare for people who have set larger type. */
+.potato-full[data-up] { padding: 1rem; background: var(--color-gold); color: var(--color-gold-ink); font-size: min(6rem, 23vw); text-align: center; }
 /* SHOW on one line, IT on the next. */
-.potato-full[data-up] > span { max-width: 3.4em; }
-.potato-full[data-say] { font-size: 3.2rem; text-wrap: balance; }
-.potato-full[data-say] > span { max-width: none; }
+.potato-full[data-up] > span { width: min-content; }
+.potato-full[data-say] { text-wrap: balance; overflow-wrap: anywhere; }
+.potato-full[data-say] > span { width: auto; }
 .potato-crew { display: flex; flex: none; }
 .potato-crew > * + * { margin-left: -0.5em; }
 .potato-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }

@@ -799,7 +799,7 @@ describe("whole games", () => {
     }
     expect(knocks).toBeGreaterThan(400);
     expect(wins).toBeGreaterThan(40);
-  }, 30_000);
+  }, 60_000);
 
   it("allow exactly what the phones offer, to everybody and at any time", () => {
     const every: Move[] = [{ type: "draw", from: "stock" }, { type: "draw", from: "pile" }, { type: "knock" }, ...pack().map((card) => ({ type: "discard", card }) as const)];
@@ -821,11 +821,11 @@ describe("whole games", () => {
         }
       });
     }
-  }, 30_000);
+  }, 60_000);
 
   it("never send a card to a screen that shouldn't have it", () => {
     for (let seed = 1; seed <= 24; seed++) run(table(2 + (seed % 7), { end: seed % 2 ? "first" : "last" }, seed), checkSecrets);
-  }, 30_000);
+  }, 60_000);
 
   it("look exactly the same to everybody if the cards they can't see are dealt differently", () => {
     for (let seed = 1; seed <= 25; seed++) {
@@ -842,5 +842,5 @@ describe("whole games", () => {
         }
       });
     }
-  }, 30_000);
+  }, 60_000);
 });

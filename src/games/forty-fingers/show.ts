@@ -1,5 +1,6 @@
 /** The show, moment by moment: what is heard, what is said and who pulls which face hangs on these names. Pure. */
 
+import type { PlayerId } from "@/hub/contract";
 import { askTimes, countOf, countTimes, INTRO, LEAD, stareTimes, truthTimes, type CountTimes, type Round, type TruthTimes } from "./engine";
 import { signOf } from "./lines";
 import type { View } from "./rules";
@@ -39,6 +40,9 @@ export const signFor = (view: View) => (view.question ? signOf(view.question, vi
 
 /** One family, one tower, and no more questions: then everybody takes a last look at it. */
 export const lastLook = ({ q, of, sides }: View): boolean => q === of && sides.length === 1;
+
+/** Nobody has said a number for them, and now the others are asked. Before that it's everybody's turn, so the TV points at nobody. */
+export const lostOf = ({ phase, missing }: View): PlayerId[] => (phase === "report" ? [] : missing);
 
 function truthMoments(t: TruthTimes, round: Round): Moment[] {
   const list: Moment[] = [];
@@ -116,7 +120,7 @@ export function momentsOf(view: View): Moment[] {
       add(t.gong + 0.9, "turned");
     }
   } else if (phase === "gong") {
-    add(0, "gong");
+    // The gong itself hangs on no moment: this screen may hear of it late, and it has to sound all the same.
     add(0.9, "turned");
   } else if (phase === "count" && round) {
     const t = timesOf(view)!;

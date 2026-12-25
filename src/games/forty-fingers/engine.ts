@@ -168,7 +168,7 @@ export type Story =
   | { kind: "stared"; who: PlayerId | null }
   /** Closer before they moved, and that is at least half of what's wrong. `who` if it was only one. */
   | { kind: "worse"; who: PlayerId | null }
-  /** Something in this house that nobody could know, nobody moved, and it was only one or two off. */
+  /** Something in this house that nobody could know, and it was only one or two off. */
   | { kind: "close" }
   | { kind: "off" };
 
@@ -272,9 +272,10 @@ function sideOf(ids: readonly PlayerId[], h: Hands, before: Tower): SideResult {
     if (n && right(first)) story = { kind: "had", who: n === 1 ? moved[0] : null, n };
     else if (n === 2 && guilty.length === 2) story = { kind: "both", who: [guilty[0], guilty[1]] };
     else if (guilty.length) story = { kind: "until", who: (last = nextInLine(guilty, blamed)) };
-    else if (!n && Math.abs(off) <= 2) story = h.guess ? { kind: "close" } : { kind: "stared", who: glued.length === 1 ? glued[0] : null };
+    else if (!n && !h.guess && Math.abs(off) <= 2) story = { kind: "stared", who: glued.length === 1 ? glued[0] : null };
     // One finger out of eight is nobody's fault.
     else if (n && (far(held) - far(first)) * 2 >= far(held)) story = { kind: "worse", who: n === 1 ? moved[0] : null };
+    else if (h.guess && Math.abs(off) <= 2) story = { kind: "close" };
   }
 
   const size = (id: PlayerId) => Math.abs(held[id] - first[id]);
@@ -578,9 +579,11 @@ export type Remark =
 /** What this question adds to everybody's evening. */
 export function entries(round: Round): Record<PlayerId, Entry | null> {
   return Object.fromEntries(
-    round.sides.flatMap((s) =>
-      s.order.map((id) => [id, s.unknown.includes(id) ? null : { n: s.held[id], moved: s.changes.some((c) => c.who === id), glued: s.glued.includes(id), saved: s.worth[id] ?? 0 }]),
-    ),
+    round.sides.flatMap((s) => {
+      // Nobody saves more plates than are left standing. One, if there are none: it was still the right idea.
+      const most = Math.max(1, s.before.plates - s.broke);
+      return s.order.map((id) => [id, s.unknown.includes(id) ? null : { n: s.held[id], moved: s.changes.some((c) => c.who === id), glued: s.glued.includes(id), saved: Math.min(s.worth[id] ?? 0, most) }]);
+    }),
   );
 }
 

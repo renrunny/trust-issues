@@ -7,7 +7,7 @@ import { seededRng } from "@/game/rng";
 import { extendTable, leaveTable, moveAt, pauseTable, resumeTable, startTable, tickAt, viewTable, type TableCtx } from "@/hub/table";
 
 interface State {
-  opts: { hidden?: boolean; steady?: boolean };
+  opts: { hidden?: boolean; steady?: boolean; quiet?: boolean };
   heard: (ClockInfo | null)[];
 }
 
@@ -73,6 +73,14 @@ describe("the clock in the rules", () => {
     expect(viewTable(steady, rules({ steady: true }), meta, "p1", at(2000)).clock).toEqual({ deadline: 41_000, total: 40_000, steady: true });
   });
 
+  it("tells the TV not to tick aloud while the room listens, also with extra time on it", () => {
+    const on = (t: Parameters<typeof viewTable>[0]) => viewTable(t, rules({ quiet: true }), meta, null, at(2000)).clock;
+    const listening = open({ quiet: true });
+    expect(on(listening)).toEqual({ deadline: 41_000, total: 40_000, quiet: true });
+    expect(on(extendTable(listening, 15))).toEqual({ deadline: 56_000, total: 55_000, quiet: true });
+    expect(on(open({}))).not.toHaveProperty("quiet");
+  });
+
   it("gives no extra time to a breath after the last answer, however slow the room likes it", () => {
     // Ana answers, and a moment later the page turns by itself.
     const answered = (seconds: number, waiting: string[] = []) => {
@@ -86,6 +94,18 @@ describe("the clock in the rules", () => {
     expect(extendTable(answered(5), 15).clock?.total).toBe(22_500);
     // The same few seconds while Bo is still being asked are his to think, and to be given more of.
     expect(extendTable(answered(4, ["p2"]), 15).clock?.total).toBe(21_000);
+  });
+
+  it("gives everybody who was there before a pause the time to wake their phone after it", () => {
+    const seen = (last: number, now: number, t = resumeTable(pauseTable(open({}), 60_000), 360_000)) =>
+      viewTable(t, rules({}), meta, null, { ...at(now), presence: { p1: last } }).seats[0].connected;
+    expect(seen(58_000, 361_000)).toBe(true);
+    expect(seen(58_000, 374_000)).toBe(true);
+    expect(seen(58_000, 376_000)).toBe(false);
+    expect(seen(375_000, 376_000)).toBe(true);
+    // Had gone dark before.
+    expect(seen(30_000, 361_000)).toBe(false);
+    expect(seen(58_000, 361_000, pauseTable(open({}), 60_000))).toBe(false);
   });
 
   it("goes back a few seconds after a pause if the game asks for it, but not to before the clock began", () => {

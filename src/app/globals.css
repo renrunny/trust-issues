@@ -208,7 +208,8 @@ body {
   box-shadow: 0 0.3rem 0 var(--btn-ledge), inset 0 0 0 2px #ffffff1f;
   cursor: pointer;
   user-select: none;
-  touch-action: manipulation;
+  /* No zoom: two thumbs that tap together would blow the page up, in the middle of a game. */
+  touch-action: pan-x pan-y;
   transition: transform 80ms ease-out, box-shadow 80ms ease-out, filter 120ms ease-out, opacity 120ms ease-out;
 }
 .btn:hover:not(:disabled, [aria-disabled="true"]) {

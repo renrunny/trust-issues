@@ -242,7 +242,7 @@ function fewestGames(room: Room, except?: PlayerId): number {
 /* ------------------------------------------------------------------ */
 
 export type JoinOutcome =
-  | { ok: true; room: Room; playerId: PlayerId; how: "joined" | "reclaimed" | "audience" }
+  | { ok: true; room: Room; playerId: PlayerId; how: "joined" | "reclaimed" | "audience"; /** Questions that came up because of it. */ seen: string[] }
   | { ok: false; code: "invalid" | "full" | "here"; message: string };
 
 /**
@@ -267,7 +267,7 @@ export function joinRoom(
   const again = args.attempt ? present(room).find((p) => p.attempt === args.attempt) : undefined;
   if (again) {
     again.tokenHash = args.tokenHash;
-    return { ok: true, room, playerId: again.id, how: seatedInShow(room, again.id, "joined") };
+    return { ok: true, room, playerId: again.id, how: seatedInShow(room, again.id, "joined"), seen: [] };
   }
 
   const awake = (p: Member, ms: number) => ctx.now - (ctx.presence[p.id] ?? 0) <= ms;
@@ -283,7 +283,7 @@ export function joinRoom(
     old.tokenHash = args.tokenHash;
     old.attempt = args.attempt;
     if (args.profileId) old.profileId = args.profileId;
-    return { ok: true, room, playerId: old.id, how: seatedInShow(room, old.id) };
+    return { ok: true, room, playerId: old.id, how: seatedInShow(room, old.id), seen: [] };
   }
 
   if (present(room).length >= MAX_PEOPLE) return { ok: false, code: "full", message: `This room is full: ${MAX_PEOPLE} people is the most it holds.` };
@@ -311,10 +311,11 @@ export function joinRoom(
     before.attempt = args.attempt;
     before.name = given;
     if (worn(room).some((w) => w.id !== before.id && w.avatar === before.avatar)) before.avatar = freeAvatar(room, args.avatar, room.nextPlayerNo * 7);
-    room.table = returnTable(room.table, rules, before.id, tableCtx(room, ctx)).table;
+    const { table, effects } = returnTable(room.table, rules, before.id, tableCtx(room, ctx));
+    room.table = table;
     settleTable(room, ctx);
     keepLead(room);
-    return { ok: true, room, playerId: before.id, how: "reclaimed" };
+    return { ok: true, room, playerId: before.id, how: "reclaimed", seen: effects.seen };
   }
   const member: Member = {
     id: `p${room.nextPlayerNo++}`,
@@ -343,16 +344,19 @@ export function joinRoom(
   if (room.stage === "show" && room.show) {
     addToShow(room.show, member, ctx.now);
     seatShow(room);
-    return { ok: true, room, playerId: member.id, how: seatedInShow(room, member.id, "joined") };
+    return { ok: true, room, playerId: member.id, how: seatedInShow(room, member.id, "joined"), seen: [] };
   }
   const meta = gameMeta(room.gameId);
+  let seen: string[] = [];
   if (room.stage === "table" && room.table && rules && meta?.lateJoin && !room.table.results && room.table.seats.length < meta.players.max) {
-    room.table = joinTable(room.table, rules, member.id, tableCtx(room, ctx)).table;
+    const { table, effects } = joinTable(room.table, rules, member.id, tableCtx(room, ctx));
+    room.table = table;
     settleTable(room, ctx);
+    seen = effects.seen;
   }
   // Came in the middle of a game without them: they are in line like everybody who had to watch it.
   else if (room.stage === "table" && !room.table?.results) member.missed++;
-  return { ok: true, room, playerId: member.id, how: "joined" };
+  return { ok: true, room, playerId: member.id, how: "joined", seen };
 }
 
 function seatedInShow(room: Room, id: PlayerId, otherwise: "joined" | "reclaimed" = "reclaimed"): "joined" | "reclaimed" | "audience" {

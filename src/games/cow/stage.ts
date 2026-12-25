@@ -129,6 +129,46 @@ function slots(n: number, passenger: boolean): { x: number[]; size: number } {
   return { x, size: Math.min(146, Math.max(88, 1.2 * Math.min(200, ...gaps))) };
 }
 
+/** What somebody's number is written on: where its middle is at the moments that count (null before it hangs there), and its size. */
+export interface Label {
+  x: number;
+  y: readonly (number | null)[];
+  wide: number;
+  high: number;
+}
+
+/** This much of a label is edge. There is nothing on it that anybody has to read. */
+const EDGE = 10;
+
+/**
+ * In a crowd a long number is wider than whoever carries it, and would cover
+ * the first digit of the next one. So some hang higher: this is how much, for
+ * everybody from right to left. Of all the ways to clear them it takes the one
+ * that moves them least. Simply taking turns wouldn't do, because near the
+ * posts the bridge is so steep that the next one is higher or lower anyway.
+ */
+export function lifts(labels: readonly Label[]): number[] {
+  const steps = Array.from({ length: 25 }, (_, k) => k * 5);
+  /** For every height the last one could have: the best way to hang all of them up to there. */
+  let ways = steps.map((up) => ({ cost: up ** 2, ups: [up] }));
+  for (let i = 1; i < labels.length; i++) {
+    const [a, b] = [labels[i - 1], labels[i]];
+    const beside = a.x - b.x >= (a.wide + b.wide) / 2 - EDGE;
+    const clear = (upA: number, upB: number) =>
+      beside ||
+      a.y.every((ya, t) => {
+        const yb = b.y[t];
+        return ya === null || yb === null || Math.abs(ya - upA - (yb - upB)) >= (a.high + b.high) / 2;
+      });
+    ways = steps.map((up) => {
+      // If nothing helps, anything will do, but at a price.
+      const best = ways.filter((w) => clear(w.ups[i - 1], up)).reduce((x, y) => (y.cost < x.cost ? y : x), { cost: ways[0].cost + 1e6, ups: ways[0].ups });
+      return { cost: best.cost + up ** 2, ups: [...best.ups, up] };
+    });
+  }
+  return ways.reduce((x, y) => (y.cost < x.cost ? y : x)).ups.slice(0, labels.length);
+}
+
 /* ------------------------------------------------------------------ */
 /* The camera                                                          */
 /* ------------------------------------------------------------------ */

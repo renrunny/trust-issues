@@ -1,18 +1,29 @@
-import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
 import { pickOne, seededRng, shuffle } from "@/game/rng";
+import { rem } from "@/games/potato/bits";
 import { CONTESTS, contest, NOTES, type Wants } from "@/games/potato/content";
 import { demo, FAMILIES } from "@/games/potato/demos";
 import { drawContests } from "@/games/potato/draw";
 import { BRIEF, callTimes, doSeconds, judge, juryOf, makeSides, MAX_TURNS, NAME_SECONDS, PLAQUE, RAISE, RAISE_SWAP, resultTimes, REVEAL, ring, ROUNDS, seated, SWAP, voteAfter, type Outcome, type Poll } from "@/games/potato/engine";
+import { plateLines, type Slot } from "@/games/potato/Gallery";
 import meta from "@/games/potato/meta";
-import { KINDS, pictureOf } from "@/games/potato/museum";
+import { KINDS, NAME_MAX, pictureOf } from "@/games/potato/museum";
+import { Phone } from "@/games/potato/Phone";
 import rules, { type Move, type State, type View } from "@/games/potato/rules";
 import { momentsOf } from "@/games/potato/show";
 import { acrossRug, BELOW, faceOf, isWide, onPlinth, onRug, overhead, places, PLINTH, stand, type Standing } from "@/games/potato/stage";
+import { Tv } from "@/games/potato/Tv";
 import { gossipLine, headline, nameLine, oneOrTwo, resultLine, turnLine, whole, type Talk } from "@/games/potato/words";
-import { isRefusal, type Seat, type Table } from "@/hub/contract";
+import { isRefusal, type Seat, type Table, type TableView } from "@/hub/contract";
 import { ems } from "@/hub/kit/text";
+import { returnTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
+
+/** How far the show on the screens is, in seconds. Nobody counts the beats without a browser. */
+const show = vi.hoisted(() => ({ at: 0 }));
+vi.mock("@/party", async (original) => ({ ...(await original<typeof import("@/party")>()), useBeats: (_: unknown, moments: readonly number[]) => moments.filter((m) => m <= show.at).length }));
 
 const table = (people = 4, opts: { seed?: number; options?: Record<string, number> } = {}) => new TestTable(meta, rules, { people, seed: opts.seed ?? 5, options: opts.options });
 const state = (t: TestTable) => t.table.state as State;
@@ -57,6 +68,11 @@ describe("the verdict", () => {
     expect(judge(poll({ among: four, rematch: true, votes: { a: "b", b: "a", c: "d", d: "c" } })).points).toEqual({ a: 1, b: 1, c: 1, d: 1 });
   });
 
+  it("takes a single vote for an answer once it is only about the ones who were level", () => {
+    const again = { among: ["a", "b"], jury: ["c", "d"], rematch: true, standing: { a: 5 } };
+    expect(judge(poll({ ...again, votes: { c: "a" } }))).toMatchObject({ kind: "win", top: ["a"], behind: false, points: { a: 3 } });
+  });
+
   it("doesn't repeat what can only end the same way", () => {
     const two = ["a", "b"].map((id) => ({ id, who: [id] }));
     const each = { sides: two, among: ["a", "b"], jury: ["a", "b"], votes: { a: "a", b: "b" } };
@@ -89,9 +105,12 @@ describe("the verdict", () => {
     expect(o).toMatchObject({ kind: "win", top: ["a"], asleep: ["a"], claim: 3, points: {} });
   });
 
-  it("pays both of a pair", () => {
+  it("pays both of a pair, also if only one of them had a hand free for the phone", () => {
     const sides = [{ id: "a", who: ["a", "b"] }, { id: "c", who: ["c", "d"] }];
-    expect(judge(poll({ sides, among: ["a", "c"], votes: { a: "a", b: "a", c: "a", d: "c" } })).points).toEqual({ a: 3, b: 3 });
+    const votes = { b: "a", c: "a", d: "c" };
+    expect(judge(poll({ sides, among: ["a", "c"], votes: { a: "a", ...votes } })).points).toEqual({ a: 3, b: 3 });
+    expect(judge(poll({ sides, among: ["a", "c"], votes, tapped: ["b", "c", "d"] }))).toMatchObject({ points: { a: 3, b: 3 }, asleep: [], claim: 0 });
+    expect(judge(poll({ sides, among: ["a", "c"], votes: { c: "a", d: "a" }, tapped: ["c", "d"] }))).toMatchObject({ points: {}, asleep: ["a", "b"], claim: 3 });
   });
 });
 
@@ -250,6 +269,45 @@ describe("one contest", () => {
     expect(state(t).left).toMatchObject({ p1: 3, p2: 2 });
   });
 
+  it("lets one judge decide if the others can't be bothered, and doesn't wait for them all over again", () => {
+    const t = table();
+    until(t, "do");
+    t.move("p1", { type: "won", on: "p1" });
+    t.move("p2", { type: "won", on: "p2" });
+    until(t, "result");
+    state(t).scores.p1 = 4;
+    t.pass();
+    const start = t.now;
+    t.move("p3", { type: "won", on: "p1" });
+    until(t, "result");
+    expect(state(t).outcome).toMatchObject({ kind: "win", top: ["p1"], behind: false });
+    expect(t.now - start).toBeLessThan(22_000);
+    expect(view(t).line).not.toMatch(/tie/);
+  });
+
+  it("starts the count at three again after a pause, but never repeats SHOW IT", () => {
+    for (const round of [1, SWAP]) {
+      for (const at of [0.3, 1.6, 3.2]) {
+        const t = table();
+        until(t, "raise", round);
+        t.now += at * 1000;
+        t.pause();
+        expect(t.info().clock!.elapsed).toBe(0);
+        expect(t.table.clock!.at - t.now).toBe(t.table.clock!.total);
+      }
+      const t = table();
+      until(t, "raise", round);
+      t.now += (RAISE.up + 0.5) * 1000;
+      t.pause();
+      expect(t.info().clock!.elapsed).toBeCloseTo(RAISE.up + 0.5);
+    }
+    const t = table();
+    until(t, "think");
+    t.now += 3000;
+    t.pause();
+    expect(t.info().clock!.elapsed).toBeCloseTo(3);
+  });
+
   it("shares the points if even the museum can't tell them apart, and hangs nothing", () => {
     const t = table();
     until(t, "do");
@@ -317,6 +375,25 @@ describe("one contest", () => {
       return;
     }
     throw new Error("no such contest in sixty games");
+  });
+
+  it("doesn't tick while the room listens to an object", () => {
+    let heard = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const t = table(4, { seed });
+      for (let round = 1; round < 5; round++) {
+        until(t, "do", round);
+        const listening = contest(state(t).row[round - 1]).family === "sound";
+        const quiet = () => t.view(null).clock?.quiet ?? false;
+        expect(quiet()).toBe(listening);
+        // The shorter clock for the last vote neither.
+        for (const id of ["p1", "p2", "p3"]) t.move(id, { type: "won", on: id === "p1" ? "p2" : "p1" });
+        expect(state(t)).toMatchObject({ phase: "do", calling: true });
+        expect(quiet()).toBe(listening);
+        if (listening) heard++;
+      }
+    }
+    expect(heard).toBeGreaterThan(1);
   });
 });
 
@@ -512,6 +589,27 @@ describe("a whole game", () => {
     expect(view(t).shelf[0].picture).toBe("remote");
   });
 
+  it("wakes both of a pair when one of them names the object", () => {
+    const t = table(8);
+    until(t, "do");
+    const [first, second] = state(t).sides;
+    for (const id of second.who) t.move(id, { type: "won", on: first.id });
+    until(t, "name");
+    expect(first.who.map((id) => view(t, id).mine!.claim)).toEqual([3, 3]);
+    t.move(first.who[0], { type: "name", kind: "toy" });
+    expect(first.who.map((id) => state(t).scores[id])).toEqual([3, 3]);
+  });
+
+  it("pays nobody for what their partner wins once they have gone home", () => {
+    const t = table(8);
+    until(t, "do");
+    const side = state(t).sides[1];
+    all(t, () => ({ type: "won", on: side.id }));
+    t.leave(side.who[0]);
+    until(t, "name");
+    expect(side.who.map((id) => state(t).scores[id])).toEqual([0, 3]);
+  });
+
   it("fetches four things if the host wants that", () => {
     const t = table(4, { options: { things: 4 } });
     expect(view(t).things).toBe(4);
@@ -685,6 +783,139 @@ describe("the stage", () => {
         t.answer();
         t.pass();
       }
+    }
+  });
+});
+
+describe("the screens", () => {
+  /** The real TV, or somebody's phone, `at` seconds into the show that is on. */
+  const draw = (t: TestTable, at: number, me: string | null = null): string => {
+    show.at = at;
+    const wire = t.view(me);
+    const table = { ...wire, code: "ABCD", who: (id: string) => wire.seats.find((s) => s.id === id)!, gameNo: wire.no, over: t.over, serverNow: () => t.now, calm: false } as unknown as TableView;
+    if (!me) return renderToStaticMarkup(createElement(Tv, { view: wire.view as View, table }));
+    return renderToStaticMarkup(createElement(Phone, { view: wire.view as View, table, me: table.who(me), send: async () => ({ ok: true as const }), busy: false }));
+  };
+  /** The objects somebody has beside them, from left to right, and what is written on them. */
+  const parcels = (html: string) =>
+    [...html.matchAll(/class="potato-thing"[^>]*translate\(([-\d.]+)rem[^>]*opacity:1"[\s\S]*?<\/svg>/g)].map((m) => ({ x: `${m[1]}rem`, mark: />([^<>]+)<\/text>/.exec(m[0])?.[1] })).sort((a, b) => parseFloat(a.x) - parseFloat(b.x));
+  /** Where they are if everybody who is in it has one. */
+  const expected = (t: TestTable) => {
+    const v = view(t);
+    const groups = stand(v, v.sides.flatMap((s) => s.who), () => false);
+    const turns = !!v.contest!.turns;
+    return v.among.map((id, i) => ({ x: rem(groups[id].x + groups[id].size * 0.4 + 14), mark: turns ? String(i + 1) : "?" })).sort((a, b) => parseFloat(a.x) - parseFloat(b.x));
+  };
+
+  it("give an object to everybody who goes again in the swap, and to nobody else", () => {
+    const turns = new Set<boolean>();
+    for (let seed = 1; seed <= 12; seed++) {
+      const t = table(4, { seed });
+      until(t, "do", SWAP);
+      expect(parcels(draw(t, 1))).toEqual(expected(t));
+      for (const [id, on] of [["p1", "p2"], ["p2", "p1"], ["p3", "p1"], ["p4", "p2"]]) t.move(id, { type: "won", on });
+      until(t, "result", SWAP);
+      t.pass();
+      expect(t.step).toBe(`do:${SWAP}:again`);
+      expect(parcels(draw(t, 1))).toEqual(expected(t));
+      turns.add(!!view(t).contest!.turns);
+    }
+    expect(turns.size).toBe(2);
+  });
+
+  it("go on when somebody leaves with what they were given", () => {
+    for (const phase of ["raise", "back", "do"] as const) {
+      const t = table();
+      until(t, phase, SWAP);
+      t.leave("p2");
+      until(t, "do", SWAP);
+      // What Bo had picked is still in it.
+      expect(parcels(draw(t, 1)), phase).toHaveLength(3);
+      expect(parcels(draw(t, 1)), phase).toEqual(expected(t));
+    }
+  });
+
+  it("go on when the crowd's favorite leaves before the rematch is over", () => {
+    for (const early of [true, false]) {
+      const t = table();
+      until(t, "back");
+      all(t, () => ({ type: "back", on: "p4" }));
+      until(t, "do");
+      for (const [id, on] of [["p1", "p1"], ["p2", "p2"], ["p3", "p1"], ["p4", "p2"]]) t.move(id, { type: "won", on });
+      until(t, "result");
+      if (early) t.leave("p4");
+      t.pass();
+      t.move("p3", { type: "won", on: "p1" });
+      until(t, "result");
+      if (!early) t.leave("p4");
+      // Nobody turns round to stare at somebody who isn't there any more.
+      expect(state(t).outcome!.flop).toBe(!early);
+      for (const at of [0, 1, 2, 3, 4]) expect(() => draw(t, at)).not.toThrow();
+    }
+  });
+
+  it("find room on a plate for a name without a single space", () => {
+    const plate = (text: string) => plateLines([{ plate: text } as Slot]);
+    expect(["Marshmallow", "Refrigerator Magne", "HAHAHAHAHAHAHAHAHA", "W".repeat(NAME_MAX)].map(plate)).toEqual([1, 2, 2, 3]);
+    for (const c of CONTESTS) expect(plate(c.title), c.title).toBeLessThanOrEqual(3);
+  });
+
+  /**
+   * People who answer when they feel like it, leave, come back, turn up late
+   * and press Skip and Pause. Somebody else counts the votes and keeps score,
+   * and on some of the evenings the TV and a phone are drawn at any moment.
+   */
+  it("survive evenings on which everybody does as they please", () => {
+    for (let seed = 1; seed <= 45; seed++) {
+      const rng = seededRng(seed * 7919);
+      const t = table(2 + (seed % 9), { seed });
+      const here = () => t.people.filter((p) => !p.gone).map((p) => p.id);
+      let drawn = "";
+      for (let i = 0; i < 3000 && !t.over; i++) {
+        const was = { step: t.step, scores: { ...state(t).scores }, outcome: state(t).outcome };
+        const waiting = rules.waiting(state(t));
+        const r = rng();
+        if (r < 0.03 && here().length) t.leave(pickOne(here(), rng));
+        else if (r < 0.06 && here().length < t.people.length) {
+          const p = pickOne(t.people.filter((x) => x.gone), rng);
+          p.gone = false;
+          t.table = returnTable(t.table, t.rules, p.id, t.ctx()).table;
+        } else if (r < 0.07 && t.table.seats.length < 10) t.arrive(`p${50 + i}`);
+        else if (r < 0.09) t.skip();
+        else if (r < 0.1) t.pause();
+        else if (r < 0.7 && waiting.length) {
+          const id = pickOne(waiting, rng);
+          t.now += rng() * 2000;
+          t.move(id, rules.bot(view(t, id), id, rng, t.info()), { quiet: true });
+        } else expect(t.pass()).toBe(true);
+
+        const s = state(t);
+        const where = `evening ${seed}, ${t.step}`;
+        for (const id of rules.waiting(s)) expect(here(), where).toContain(id);
+        const times = s.round === ROUNDS ? 2 : 1;
+        if (s.phase === "result" && t.step !== was.step) {
+          const votes = Object.values(s.votes);
+          const count = s.among.map((id) => votes.filter((on) => on === id).length);
+          const top = s.among.filter((_, k) => count[k] === Math.max(...count));
+          if (top.length === 1 && votes.length >= (s.rematch ? 1 : 2)) expect(s.outcome, where).toMatchObject({ kind: "win", top, behind: false });
+          if (s.outcome!.kind === "win") {
+            const side = s.sides.find((x) => x.id === s.outcome!.top[0])!.who.filter((id) => here().includes(id));
+            const awake = side.some((id) => s.tapped.includes(id));
+            for (const id of side) expect(s.outcome!.points[id] ?? 0, `${where}, ${id}`).toBe((awake ? 3 * times : 0) + (s.outcome!.right.includes(id) ? times : 0));
+          }
+        }
+        // The board changes when the result has been shown, by what it said.
+        if (was.step.startsWith("result") && t.step !== was.step)
+          for (const id of Object.keys(was.scores)) expect(s.scores[id] - was.scores[id], `${where}, ${id}`).toBe(was.outcome!.points[id] ?? 0);
+
+        const now = `${t.step} ${s.phase} ${here()}`;
+        if (seed > 5 || now === drawn) continue;
+        drawn = now;
+        const at = (rng() * (t.table.clock?.total ?? 0)) / 1000;
+        expect(draw(t, at), `the TV, ${where} at ${at}`).not.toMatch(/NaN|undefined/);
+        if (here().length) expect(draw(t, at, pickOne(here(), rng)), `a phone, ${where} at ${at}`).not.toMatch(/NaN|undefined/);
+      }
+      expect(t.over, `evening ${seed}`).toBe(true);
     }
   });
 });

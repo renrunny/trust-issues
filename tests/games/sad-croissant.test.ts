@@ -20,6 +20,8 @@ import {
   HAND,
   HELD_SECONDS,
   judge,
+  LAST_SECONDS,
+  LAST_SPARE,
   MATCH,
   museumSays,
   NEARLY,
@@ -40,12 +42,12 @@ import {
   type Tap,
 } from "@/games/sad-croissant/engine";
 import meta from "@/games/sad-croissant/meta";
-import { applause, FRESH_SECONDS, looked, newsreel } from "@/games/sad-croissant/news";
-import rules, { FINAL_DEAL_SECONDS, FINAL_DEALS, FINAL_SECONDS, LAST_SECONDS, NAME_SECONDS, ROUNDS, SETTLE_SECONDS, type FinalDone, type State, type View } from "@/games/sad-croissant/rules";
+import { applause, FRESH_SECONDS, HAMMER_SECONDS, hammered, looked, newsreel, rested, RESTING_SECONDS } from "@/games/sad-croissant/news";
+import rules, { FINAL_DEAL_SECONDS, FINAL_DEALS, FINAL_SECONDS, NAME_SECONDS, ROUNDS, SETTLE_SECONDS, WAKE_SECONDS, type FinalDone, type State, type View } from "@/games/sad-croissant/rules";
 import { answerAt, apart, around, audience, bow, CLOSE_UP, drop, FIGURE, floor, FRAME, heldDrop, hoist, LATE, LEDGE, line, row, shelf, SMALL, W, type Place } from "@/games/sad-croissant/stage";
 import { account, byWhom, dealLine, finalLine, huntLine, onPhones, phoneLines, shouted, turnLine, unlike, verdictLine } from "@/games/sad-croissant/told";
 import { isRefusal, type Seat, type Table } from "@/hub/contract";
-import { returnTable } from "@/hub/table";
+import { CONNECTED_MS, returnTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
@@ -237,6 +239,8 @@ describe("points", () => {
   it("forgets a dead phone: whatever the others all have is right", () => {
     const picks = { p1: tap("2", 9), p2: tap("2", 10), p3: tap("2", 20) };
     expect(judge(d, picks, ["p1", "p2", "p3"])).toEqual({ answer: "2", all: true, right: ["p1", "p2", "p3"], but: null });
+    // Not dead, only slow: then it has to be on theirs as well, and it isn't.
+    expect(judge(d, picks, ["p1", "p2", "p3"], all)).toEqual({ answer: "1", all: false, right: [], but: null });
   });
 
   it("never pays one person for agreeing with themselves", () => {
@@ -502,6 +506,46 @@ describe("a round", () => {
     expect(stateOf(u).quiet).toEqual([]);
   });
 
+  it("leaves time to pick up a phone that has gone dark, and doesn't fine the others for it", () => {
+    const play = (wakes: boolean, trap = false) => {
+      const t = until(table(4, 3), "hunt");
+      t.asleep.add("p4");
+      t.now += CONNECTED_MS + 1000;
+      const three = ["p1", "p2", "p3"];
+      const { hands, shared } = stateOf(t).deal;
+      const blob = everywhere(stateOf(t).deal, three).find((b) => (b === shared) !== trap)!;
+      for (const id of three) t.move(id, { type: "pick", n: hands[id].indexOf(blob) });
+      expect(t.table.clock!.total).toBe(WAKE_SECONDS * 1000);
+      // Those seconds are for her, so her phone mustn't say that nobody is waiting.
+      expect(phoneLines(viewOf(t, "p4"), "p4", { picked: false, stuck: false, hushed: true }, String).note).toMatch(/^There's still time\./);
+      t.now += (WAKE_SECONDS - 1) * 1000;
+      // "Gran, your phone!" She has it in her hand when time is up, and hasn't found it yet.
+      if (wakes) t.asleep.delete("p4");
+      return viewOf(until(t, "reveal"), null).reveal!;
+    };
+    expect(play(true).points).toEqual(play(false).points);
+    expect(play(true)).toMatchObject({ all: true, right: ["p1", "p2", "p3"] });
+    // Nobody could tell them that it isn't on hers.
+    expect(play(true, true)).toMatchObject({ all: true, right: ["p1", "p2", "p3"] });
+  });
+
+  it("doesn't end the round after a pause because the first one is back before the others", () => {
+    const t = until(table(4, 3), "hunt");
+    t.now += 6000;
+    // Meanwhile three of them read their messages.
+    for (const id of ["p2", "p3", "p4"]) t.asleep.add(id);
+    t.pause(60_000);
+    t.now += 2000;
+    pick(t, "p1");
+    // Long enough to find the phone, look at six creatures and say something about them.
+    expect(t.table.clock!.at - t.now).toBeGreaterThan(8000);
+    t.asleep.clear();
+    t.now += 6000;
+    for (const id of ["p2", "p3", "p4"]) pick(t, id);
+    until(t, "reveal");
+    expect(viewOf(t, null).reveal!.right).toHaveLength(4);
+  });
+
   it("waits for somebody who is slow, and gives up on nobody for more than a round", () => {
     const t = table(4, 6);
     const quiet: string[][] = [];
@@ -553,6 +597,40 @@ describe("a round", () => {
     until(t, "reveal");
     expect(viewOf(t, null).reveal).toMatchObject({ all: true });
     expect(viewOf(t, null).reveal!.right).toContain("p9");
+  });
+
+  it("means it when it tells somebody new that they are in from the next round", () => {
+    for (const phase of ["reveal", "name", "plaque"] as const) {
+      const t = until(table(3), "hunt");
+      for (const id of ids(3)) pick(t, id);
+      until(t, phase);
+      t.arrive("p9");
+      if (phase === "reveal") expect(account(stateOf(t).reveal!, "p9", false).note).toBe("You're in from the next round.");
+      until(t, "hunt");
+      expect(viewOf(t, "p9").quiet).toEqual([]);
+      for (const id of ids(3)) pick(t, id);
+      expect(stateOf(t).settling).toBe(false);
+      pick(t, "p9");
+      expect(stateOf(t).settling).toBe(true);
+    }
+  });
+
+  it("means it when it tells somebody whose phone was asleep, too", () => {
+    for (const phase of ["reveal", "name", "plaque"] as const) {
+      const t = until(table(4, 3), "hunt");
+      t.asleep.add("p4");
+      t.now += CONNECTED_MS + 1000;
+      for (const id of ids(3)) pick(t, id);
+      until(t, phase);
+      t.asleep.delete("p4");
+      if (phase === "reveal") expect(account(stateOf(t).reveal!, "p4", false).note).toBe("You're in from the next round.");
+      until(t, "hunt");
+      expect(viewOf(t, "p4").quiet).toEqual([]);
+      for (const id of ids(3)) pick(t, id);
+      expect(stateOf(t).settling).toBe(false);
+      pick(t, "p4");
+      expect(stateOf(t).settling).toBe(true);
+    }
   });
 
   it.each(["hunt", "final"] as const)("deals six to somebody who dropped out and is back, in the %s", (phase) => {
@@ -624,7 +702,7 @@ describe("the final", () => {
       const had = stateOf(t).picks.p4?.blob ?? null;
       for (const id of ["p1", "p2", "p3"]) pick(t, id);
       expect(viewOf(t, null).final).toMatchObject({ clash: how === "wrong", last: { id: "p4", why: how } });
-      expect(t.table.clock!.total).toBe(LAST_SECONDS * 1000);
+      expect(t.table.clock!.total).toBe((LAST_SECONDS + LAST_SPARE) * 1000);
       const { answer, caller } = { answer: stateOf(t).deal.shared, caller: final(t).caller };
       t.pass();
       expect(final(t)).toMatchObject({ at: 1, last: null, done: [{ blob: answer, found: true, without: { id: "p4", blob: had } }] });
@@ -641,10 +719,72 @@ describe("the final", () => {
     t.now += 4000;
     wrong(t, "p4");
     expect(final(t).last).toEqual({ id: "p4", why: "wrong" });
-    expect(t.table.clock!.at - t.now).toBe(LAST_SECONDS * 1000);
+    expect(t.table.clock!.at - t.now).toBe((LAST_SECONDS + LAST_SPARE) * 1000);
     t.now += (STUCK_SECONDS + 0.5) * 1000;
     pick(t, "p4");
     expect(final(t)).toMatchObject({ at: 1, done: [{ without: null }] });
+  });
+
+  it.each([3, 4, 5, 6])("never pays %i people for something that the one who is still looking doesn't have", (people) => {
+    const t = arrive(people, 7);
+    const { hands, shared } = stateOf(t).deal;
+    // On every phone but one, and there is one of those for everybody.
+    const trap = Object.values(hands).flat().find((b) => b !== shared && Object.values(hands).filter((h) => h.includes(b)).length === people - 1)!;
+    const gran = ids(people).find((id) => !hands[id].includes(trap))!;
+    const others = ids(people).filter((id) => id !== gran);
+    for (const id of others) pick(t, id, trap);
+    expect(final(t).last).toEqual({ id: gran, why: "missing" });
+    t.pass();
+    expect(final(t).done).toEqual([]);
+    expect(Object.values(final(t).won).every((n) => n === 0)).toBe(true);
+    // Now somebody has the wrong one, and it isn't Gran.
+    expect(viewOf(t, null).final).toMatchObject({ at: 0, clash: true, last: null });
+    for (const id of [gran, ...others]) pick(t, id);
+    expect(final(t).done).toMatchObject([{ blob: shared, found: true, without: null }]);
+    expect(final(t).won[gran]).toBeGreaterThan(0);
+  });
+
+  it("doesn't throw away what three have found when the host is tired of waiting for the fourth", () => {
+    const t = arrive(4);
+    t.now += 3000;
+    for (const id of ["p1", "p2", "p3"]) pick(t, id);
+    t.now += 1000;
+    t.skip();
+    expect(final(t)).toMatchObject({ at: 1, done: [{ found: true, without: { id: "p4", blob: null } }] });
+    expect(final(t).won.p1).toBeGreaterThan(0);
+    // If they don't agree, there is nothing to save.
+    pick(t, "p1");
+    wrong(t, "p2");
+    t.now += 1000;
+    t.skip();
+    expect(final(t).done[1]).toMatchObject({ found: false, without: null });
+  });
+
+  it("doesn't say that somebody is wrong when only one phone is awake", () => {
+    const t = arrive(4);
+    for (const id of ["p2", "p3", "p4"]) t.asleep.add(id);
+    t.pause(60_000);
+    pick(t, "p1");
+    expect(viewOf(t, null).final).toMatchObject({ clash: false, last: null });
+  });
+
+  it("counts a tap of the last one that was on its way when their ring ran out", () => {
+    const t = arrive(4);
+    for (const id of ["p1", "p2", "p3"]) pick(t, id);
+    const { step } = t;
+    t.now += (LAST_SECONDS + LAST_SPARE - 0.1) * 1000;
+    t.move("p4", { type: "pick", n: stateOf(t).deal.hands.p4.indexOf(stateOf(t).deal.shared), at: LAST_SECONDS - 0.1 }, { step });
+    expect(final(t).done).toMatchObject([{ found: true, without: null }]);
+  });
+
+  it("waits for everybody again after two deals in which nobody tapped anything", () => {
+    const t = arrive(4);
+    while (final(t).at < 2) t.pass();
+    for (const id of ["p1", "p2"]) pick(t, id);
+    expect(final(t)).toMatchObject({ at: 2 });
+    for (const id of ["p3", "p4"]) pick(t, id);
+    expect(final(t).done.at(-1)).toMatchObject({ found: true, without: null });
+    expect(final(t).won.p4).toBeGreaterThan(0);
   });
 
   it("lets the others carry on when they weren't right either", () => {
@@ -763,17 +903,29 @@ describe("the final", () => {
     expect(t.table.results!.headline).toContain(`${top.name} was shouted ${Math.max(...times)} times.`);
   });
 
-  it("ends early when every deal has been found, and at once when the host skips it", () => {
+  it("ends early when every deal has been found", () => {
     const t = arrive(2);
     for (let i = 0; i < FINAL_DEALS; i++) {
       t.now += 1000;
       for (const id of ids(2)) pick(t, id);
     }
     expect(stateOf(t).phase).toBe("tally");
-    const u = arrive(2);
-    u.now += 2000;
-    u.skip();
-    expect(stateOf(u).phase).toBe("tally");
+  });
+
+  it("goes on to the next six when the host presses Skip, and not to the end", () => {
+    const t = arrive(4);
+    for (let i = 0; i < 2; i++) {
+      t.now += 4000;
+      pick(t, "p1");
+      t.skip();
+    }
+    expect(viewOf(t, null).final).toMatchObject({ at: 2, done: [{ found: false }, { found: false }] });
+    expect(final(t).spent).toBeCloseTo(8);
+    // Nobody has missed anything, so nobody is left out of the third.
+    expect(rules.waiting(stateOf(t)).sort()).toEqual(ids(4));
+    // Skip and nothing else gets to the end, too.
+    for (let i = 2; i < FINAL_DEALS; i++) t.skip();
+    expect(stateOf(t).phase).toBe("tally");
   });
 });
 
@@ -805,6 +957,72 @@ describe("two people and ten people", () => {
     }
     expect(stateOf(t).scores.p4).toBe(0);
     expect(stateOf(t).scores.p1).toBeGreaterThan(300);
+  });
+});
+
+/** People who tap what is shouted, whatever else, or nothing; whose phones go dark; who leave and come back; and a host with a restless finger. */
+function restlessNight(seed: number) {
+  const rng = seededRng(seed * 31 + 5);
+  const chance = (p: number) => rng() < p;
+  const t = table(2 + Math.floor(rng() * 7), seed);
+  const wild = pickOne([0, 0.04, 0.12], rng);
+  const here = () => t.people.filter((p) => !p.gone).map((p) => p.id);
+  const awake = () => here().filter((id) => t.now - (t.presence[id] ?? 0) <= CONNECTED_MS);
+  const won: Record<string, number> = {};
+  let shout = { step: "", blob: "" };
+  let before = structuredClone(stateOf(t));
+  const look = () => {
+    t.ctx();
+    const s = stateOf(t);
+    const where = `seed ${seed}, ${t.step}`;
+    if (!t.over) expect(t.table.clock, where).not.toBeNull();
+    for (const id of rules.waiting(s)) expect(here(), where).toContain(id);
+    // What counts as a match is on every phone that is awake. In a round that is, unless it went dark and nothing was tapped on it since.
+    const matched = (blob: string, hands: Deal["hands"], but: string[] = []) => {
+      for (const id of awake()) if (hands[id] && !but.includes(id)) expect(hands[id], `${where}: ${id}`).toContain(blob);
+    };
+    if (s.phase === "reveal" && before.phase !== "reveal" && s.reveal!.all) matched(s.reveal!.answer, s.deal.hands, before.quiet.filter((id) => !s.picks[id]));
+    if (before.phase === "reveal" && s.phase !== "reveal") for (const [id, n] of Object.entries(before.reveal!.points)) won[id] = (won[id] ?? 0) + n;
+    const old = before.final?.done.length ?? 0;
+    s.final?.done.slice(old).forEach((d, i) => {
+      if (!d.found) return;
+      matched(d.blob, (before.final ?? s.final!).deals[old + i].hands);
+    });
+    if (s.phase === "tally" && before.phase === "final") for (const [id, n] of Object.entries(s.final!.won)) won[id] = (won[id] ?? 0) + n;
+    before = structuredClone(s);
+  };
+  for (let i = 0; i < 3000 && !t.over; i++) {
+    const s = stateOf(t);
+    const away = t.people.filter((p) => p.gone);
+    if (chance(wild)) {
+      const id = pickOne(here(), rng);
+      if (chance(0.25) && here().length > 1) t.leave(id);
+      else if (!t.asleep.delete(id)) t.asleep.add(id);
+    } else if (chance(wild) && away.length) {
+      const back = pickOne(away, rng);
+      back.gone = false;
+      t.asleep.delete(back.id);
+      t.table = returnTable(t.table, rules, back.id, t.ctx()).table;
+    } else if (chance(wild / 4) && t.people.length < 10) t.arrive(`p${20 + t.people.length}`);
+    else if (chance(wild / 3)) t.skip();
+    else if (chance(wild / 6)) t.pause(1000 + rng() * 90_000);
+    else if ((s.phase === "hunt" || s.phase === "final") && chance(0.8)) {
+      if (shout.step !== t.step) shout = { step: t.step, blob: pickOne(Object.values(s.deal.hands).flat(), rng) };
+      const ready = here().filter((id) => !t.asleep.has(id) && s.deal.hands[id]);
+      const id = ready.length ? pickOne(ready, rng) : null;
+      t.now = Math.min(t.now + rng() * 1500, t.table.clock!.at - 500);
+      if (id && (s.deal.hands[id].includes(shout.blob) || chance(0.3))) t.move(id, { type: "pick", n: s.deal.hands[id].includes(shout.blob) ? s.deal.hands[id].indexOf(shout.blob) : s.deal.hands[id].indexOf(s.deal.shared) }, { quiet: true });
+      else if (chance(0.3)) t.pass();
+    } else t.pass();
+    look();
+  }
+  expect(t.over, `seed ${seed}`).toBe(true);
+  for (const [id, n] of Object.entries(stateOf(t).scores)) expect(n, `seed ${seed}, ${id}`).toBe(won[id] ?? 0);
+}
+
+describe("evenings on which nobody sits still", () => {
+  it("never calls something a match that somebody who is awake doesn't have, never gets stuck, and pays what it says", () => {
+    for (let seed = 1; seed <= 30; seed++) restlessNight(seed);
   });
 });
 
@@ -1113,8 +1331,12 @@ describe("what the screens say", () => {
   it("only says everybody when it was everybody", () => {
     const [here, three] = [ids(4), ["p1", "p2", "p3"]];
     expect(huntLine({ round: 1, settling: true, in: here }, here)).toBe("Everybody is in. All sure? Last chance to change.");
-    // Bo's phone is asleep, and the others didn't wait for it.
+    // Bo sits this one out.
     expect(huntLine({ round: 1, settling: true, in: three }, here)).toBe("All sure? Last chance to change.");
+    // Or his phone is asleep, and then somebody has to tell him.
+    expect(huntLine({ round: 1, settling: true, in: three }, here, ["Bo"])).toBe("Bo's phone is asleep. Last chance to change.");
+    expect(huntLine({ round: 1, settling: true, in: ["p1"] }, here, ["Bo", "Cy", "Dee"])).toBe("3 phones are asleep. Last chance to change.");
+    expect(huntLine({ round: 1, settling: false, in: three }, here, ["Bo"])).toBe("Tap the one that's on every phone.");
     expect(verdict({ all: true, right: three }, here)).toBe("That's the one.");
     expect(verdict({ all: true, right: three }, three)).toBe("That's the one. All of you.");
   });
@@ -1292,6 +1514,21 @@ describe("what a slow network does to the final", () => {
     expect(looked(shown, shown + 80)).toBe(false);
     expect(looked(shown, shown + FRESH_SECONDS * 1000 - 1)).toBe(false);
     expect(looked(shown, shown + FRESH_SECONDS * 1000)).toBe(true);
+  });
+
+  it("knows somebody who is still hammering on the last six by the place they hit", () => {
+    const last = { n: 2, at: 5000 };
+    expect(hammered(last, 2, 5000 + 450)).toBe(true);
+    expect(hammered(last, 3, 5000 + 450)).toBe(false);
+    expect(hammered(last, 2, 5000 + HAMMER_SECONDS * 1000)).toBe(false);
+    expect(hammered(null, 2, 5000)).toBe(false);
+  });
+
+  it("knows a finger that holds the phone from one that taps", () => {
+    expect(rested(5000, 5000 + 900)).toBe(false);
+    expect(rested(5000, 5000 + RESTING_SECONDS * 1000 + 1)).toBe(true);
+    // A key and a screen reader have no finger.
+    expect(rested(undefined, 5000)).toBe(false);
   });
 });
 

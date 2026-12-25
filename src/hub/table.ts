@@ -35,9 +35,11 @@ export interface TableState {
   options: Options;
   /** The game's own state. */
   state: unknown;
-  clock: { at: number; total: number; hidden?: true; steady?: true; breath?: true } | null;
+  clock: { at: number; total: number; hidden?: true; steady?: true; breath?: true; quiet?: true } | null;
   /** While paused: when that was. Clocks and computer players wait. */
   pausedAt: number | null;
+  /** The last pause. */
+  rest?: { from: number; to: number };
   /** When the current step began. Computer players and stand-ins count from here. */
   stepAt: number;
   /** When a computer last played. */
@@ -97,7 +99,13 @@ const BOT_GAP_MS = 350;
 /* Seats                                                               */
 /* ------------------------------------------------------------------ */
 
-export function seatsOf(t: Pick<TableState, "seats">, ctx: Pick<TableCtx, "people" | "presence" | "now">): Seat[] {
+export function seatsOf(t: Pick<TableState, "seats" | "rest">, ctx: Pick<TableCtx, "people" | "presence" | "now">): Seat[] {
+  // In a pause phones get put down and go dark. Whoever was there before it has as long to wake theirs as anybody
+  // who loses the wifi. Otherwise the first person to tap after a pause would be the only one the game waits for.
+  const here = (id: PlayerId) => {
+    const seen = ctx.presence[id] ?? 0;
+    return ctx.now - seen <= CONNECTED_MS || (!!t.rest && ctx.now - t.rest.to <= CONNECTED_MS && t.rest.from - seen <= CONNECTED_MS);
+  };
   return t.seats.map((s) => {
     if (s.bot) return { id: s.id, name: s.bot.name, avatar: s.bot.avatar, bot: true, connected: true, gone: false };
     const p = ctx.people.find((x) => x.id === s.id);
@@ -107,7 +115,7 @@ export function seatsOf(t: Pick<TableState, "seats">, ctx: Pick<TableCtx, "peopl
       name: p?.name ?? s.was?.name ?? "Someone",
       avatar: p?.avatar ?? s.was?.avatar ?? 0,
       bot: false,
-      connected: !gone && ctx.now - (ctx.presence[s.id] ?? 0) <= CONNECTED_MS,
+      connected: !gone && here(s.id),
       gone,
     };
   });
@@ -131,7 +139,7 @@ export function infoOf(t: TableState, ctx: Pick<TableCtx, "people" | "presence" 
 interface Call {
   table: Table;
   /** undefined: the game didn't touch the clock. */
-  clock: { seconds: number | null; hidden: boolean; steady: boolean } | undefined;
+  clock: { seconds: number | null; hidden: boolean; steady: boolean; quiet: boolean } | undefined;
   effects: Effects;
 }
 
@@ -146,7 +154,7 @@ function openCall(t: TableState, ctx: TableCtx): Call {
       seen: ctx.seen ?? {},
       markSeen: (ids) => void call.effects.seen.push(...ids),
       timer: (seconds, opts) => {
-        call.clock = { seconds, hidden: !!opts?.hidden, steady: !!opts?.steady };
+        call.clock = { seconds, hidden: !!opts?.hidden, steady: !!opts?.steady, quiet: !!opts?.quiet };
       },
     },
   };
@@ -164,13 +172,20 @@ const BREATH_SECONDS = 4;
 function settle(t: TableState, rules: Rules, next: unknown, call: Call, ctx: TableCtx, before: string | null): void {
   t.state = next;
   if (call.clock) {
-    const { seconds, hidden, steady } = call.clock;
+    const { seconds, hidden, steady, quiet } = call.clock;
     const total = seconds === null ? 0 : Math.round(seconds * (steady ? 1 : ctx.pace) * 1000);
     const breath = !steady && seconds !== null && seconds <= BREATH_SECONDS && !rules.waiting(t.state).length;
     t.clock =
       seconds === null
         ? null
-        : { at: ctx.now + total, total, ...(hidden ? { hidden: true as const } : {}), ...(steady ? { steady: true as const } : {}), ...(breath ? { breath: true as const } : {}) };
+        : {
+            at: ctx.now + total,
+            total,
+            ...(hidden ? { hidden: true as const } : {}),
+            ...(steady ? { steady: true as const } : {}),
+            ...(breath ? { breath: true as const } : {}),
+            ...(quiet ? { quiet: true as const } : {}),
+          };
   }
   if (before === null || rules.step(t.state) !== before) t.stepAt = ctx.now;
   t.results = rules.results(t.state, call.table.seats);
@@ -344,6 +359,7 @@ export function resumeTable(prev: TableState, now: number, back = 0): TableState
   return {
     ...prev,
     pausedAt: null,
+    rest: { from: prev.pausedAt, to: now },
     stepAt: prev.stepAt + away,
     clock: prev.clock ? { ...prev.clock, at: prev.clock.at + away } : null,
   };
@@ -406,7 +422,7 @@ export interface TableWire {
   seats: (Seat & { index: number; team: number | null; waiting: boolean; score: number | null })[];
   options: Options;
   step: string;
-  clock: { deadline: number; total: number; steady?: true; breath?: true } | null;
+  clock: { deadline: number; total: number; steady?: true; breath?: true; quiet?: true } | null;
   /** A hidden clock is burning, and somebody has to keep asking whether it has gone off. */
   fuse: boolean;
   paused: boolean;
@@ -432,7 +448,16 @@ export function viewTable(t: TableState, rules: Rules, meta: GameMeta, me: Playe
     seats: seats.map((s, index) => ({ ...s, index, team: teams ? index % teams : null, waiting: waiting.includes(s.id), score: scores[s.id] ?? null })),
     options: t.options,
     step: rules.step(t.state),
-    clock: t.clock && !t.clock.hidden ? { deadline: t.clock.at + held, total: t.clock.total, ...(t.clock.steady ? { steady: true as const } : {}), ...(t.clock.breath ? { breath: true as const } : {}) } : null,
+    clock:
+      t.clock && !t.clock.hidden
+        ? {
+            deadline: t.clock.at + held,
+            total: t.clock.total,
+            ...(t.clock.steady ? { steady: true as const } : {}),
+            ...(t.clock.breath ? { breath: true as const } : {}),
+            ...(t.clock.quiet ? { quiet: true as const } : {}),
+          }
+        : null,
     fuse: !!t.clock?.hidden,
     paused: t.pausedAt !== null,
     wake: wakeAt(t, rules, meta, ctx),

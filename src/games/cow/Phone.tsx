@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { PhoneProps } from "@/hub/contract";
-import { Avatar, ems } from "@/hub/kit";
+import { Avatar, cq, ems } from "@/hub/kit";
 import { Ask, Choice, LookUp, tapSound, useBeats, useWish, Won } from "@/party";
 import "./cow.css";
 import { CrateArt } from "./crates";
@@ -69,7 +69,9 @@ function Pick({ view, table, me, send, who }: Props & { who: Who }) {
                   <CrateArt id={item.id} look={item.look} still />
                 </svg>
               )}
-              <span style={many ? { fontSize: `${Math.min(1.1, 5.7 / Math.max(...label.split(" ").map(ems)))}rem` } : undefined}>{label}</span>
+              <span className="cow-label">
+                <span style={many ? { fontSize: `min(1.1rem, ${cq(`${(96 / Math.max(...label.split(" ").map(ems))).toFixed(1)}cqw`)})` } : undefined}>{label}</span>
+              </span>
             </Choice>
           );
         })}
@@ -89,6 +91,28 @@ function Pick({ view, table, me, send, who }: Props & { who: Who }) {
 /* ------------------------------------------------------------------ */
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+/** The second half of a double tap on "Fix it" or "Change it" comes down on whatever key has just turned up there. It isn't meant. */
+const DOUBLE_TAP_MS = 400;
+
+/**
+ * Counts when the finger lands: of two quick thumbs the second is down before the first has left, and sometimes leaves before it.
+ * It listens to touches and not to pointers, like the hub: once a thumb that rests on the glass has rolled a little, no finger makes pointer events any more.
+ */
+function Key({ id, label, onPress, children }: { id: string; label?: string; onPress: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      data-testid={`key-${id}`}
+      onTouchStart={onPress}
+      onPointerDown={(e) => e.pointerType === "mouse" && e.button === 0 && onPress()}
+      // Without either: a keyboard, or a screen reader.
+      onClick={(e) => e.detail === 0 && onPress()}
+    >
+      {children}
+    </button>
+  );
+}
 
 function Pack({ view, table, me, send, who }: Props & { who: Who }) {
   const [bag, pack] = useWish<number | null | undefined>(table, view.bag, (n) => send({ type: "pack", n: n ?? null, ...(n !== null && n !== undefined && n > view.question!.sureAbove ? { sure: true } : {}) }));
@@ -97,14 +121,17 @@ function Pack({ view, table, me, send, who }: Props & { who: Who }) {
   /** A number that sounds like a slip of the thumb. */
   const [asked, setAsked] = useState<number | null>(null);
   const [again, setAgain] = useState(false);
+  /** The keypad has only just come back. */
+  const [deaf, setDeaf] = useState(false);
   const { question } = view;
 
-  // The clock runs out on whoever is slow. A number that is on the screen by then counts, "That's it" or not:
-  // it goes off just before the suitcases shut, and again while they do, in case that was too late.
+  // The clock runs out on whoever is slow. A number that is on the screen by then counts, "That's it" or not,
+  // also in place of the one they want to change: it goes off just before the suitcases shut, and again while they do,
+  // in case that was too late.
   const shutting = view.phase === "lock";
   const draft = asked ?? (typed === "" ? null : Number(typed));
   const rescue = () => {
-    if (bag === undefined && draft !== null) pack(draft);
+    if (draft !== null && (bag === undefined || (again && draft !== bag))) pack(draft);
   };
   useBeats(table, shutting ? [0, 0.35, 0.7] : table.clock ? [table.clock.total / 1000 - 0.15] : [], rescue, `${table.step}:${view.phase}`);
 
@@ -117,13 +144,19 @@ function Pack({ view, table, me, send, who }: Props & { who: Who }) {
       </LookUp>
     );
 
+  const back = () => {
+    setDeaf(true);
+    setTimeout(() => setDeaf(false), DOUBLE_TAP_MS);
+  };
   const press = (key: string) => {
+    if (deaf) return;
     tapSound();
     const next = Number(typed + key);
     setFull(next > most);
     setTyped(String(Math.min(most, next)));
   };
   const wipe = () => {
+    if (deaf) return;
     tapSound();
     setFull(false);
     setTyped(typed.slice(0, -1));
@@ -141,7 +174,15 @@ function Pack({ view, table, me, send, who }: Props & { who: Who }) {
         <button type="button" className="btn btn-mint" data-testid="sure" onClick={() => shut(asked)}>
           Yes, really
         </button>
-        <button type="button" className="btn" data-testid="fix" onClick={() => setAsked(null)}>
+        <button
+          type="button"
+          className="btn"
+          data-testid="fix"
+          onClick={() => {
+            back();
+            setAsked(null);
+          }}
+        >
           Fix it
         </button>
       </Ask>
@@ -155,6 +196,7 @@ function Pack({ view, table, me, send, who }: Props & { who: Who }) {
           className="btn mx-auto"
           data-testid="change"
           onClick={() => {
+            back();
             setTyped("");
             setFull(false);
             setAgain(true);
@@ -179,19 +221,19 @@ function Pack({ view, table, me, send, who }: Props & { who: Who }) {
       </div>
       <div className="cow-keys">
         {KEYS.map((k) => (
-          <button key={k} type="button" data-testid={`key-${k}`} onClick={() => press(k)}>
+          <Key key={k} id={k} onPress={() => press(k)}>
             {k}
-          </button>
+          </Key>
         ))}
-        <button type="button" aria-label="Delete" data-testid="key-del" onClick={wipe}>
+        <Key id="del" label="Delete" onPress={wipe}>
           <svg viewBox="0 0 32 24" className="mx-auto w-9" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
             <path d="M10 3H29V21H10L2 12zM15 8.5l7 7M22 8.5l-7 7" />
           </svg>
-        </button>
-        <button type="button" data-testid="key-0" onClick={() => press("0")}>
+        </Key>
+        <Key id="0" onPress={() => press("0")}>
           0
-        </button>
-        <button type="button" className="btn-mint text-[1.2rem]!" data-testid="pack" disabled={n === null} style={{ opacity: n === null ? 0.45 : 1, background: "var(--color-mint)", color: "var(--color-mint-ink)" }} onClick={() => n !== null && (n > sureAbove ? setAsked(n) : shut(n))}>
+        </Key>
+        <button type="button" className="btn-mint text-[1.2rem]!" data-testid="pack" disabled={n === null} style={{ opacity: n === null ? 0.45 : 1, background: "var(--color-mint)", color: "var(--color-mint-ink)" }} onClick={() => n !== null && !deaf && (n > sureAbove ? setAsked(n) : shut(n))}>
           That&apos;s it
         </button>
       </div>

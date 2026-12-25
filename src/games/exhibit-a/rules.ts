@@ -135,7 +135,10 @@ export type Move =
   | { type: "knock" }
   | { type: "match"; of: PlayerId; order: string }
   | { type: "object" }
-  | { type: "rest" }
+  /** `answered`: whether this phone had heard that somebody has a question. */
+  | { type: "rest"; answered?: boolean }
+  /** "I've got nothing. Let me judge." */
+  | { type: "judge" }
   | { type: "vote"; for: PlayerId };
 
 export interface Objection {
@@ -261,7 +264,8 @@ function say(s: State, table: Table, about: Occasion, who: PlayerId[] = []): voi
 function fill(line: string, who: readonly PlayerId[], table: Pick<TableInfo, "seats">): string {
   const all = who.length > 3 ? "some of you" : names(who, table.seats);
   const out = line.replaceAll("{names}", all).replaceAll("{name}", names(who.slice(0, 1), table.seats));
-  return out.charAt(0).toUpperCase() + out.slice(1);
+  // "some of you" can start a sentence in the middle of a line too.
+  return out.replace(/(^|[.?] )(\S)/g, (_, stop: string, first: string) => stop + first.toUpperCase());
 }
 
 function text(card: string, table: Pick<TableInfo, "seats">): string {
@@ -283,13 +287,15 @@ function jury(s: State): PlayerId[] {
 
 /** The exhibits this juror still has to match. */
 const open = (s: State, me: PlayerId): PlayerId[] => (jury(s).includes(me) ? onStand(s).filter((id) => id !== me && s.matches[id]?.[me] === undefined) : []);
+/** Whom this juror can vote for. Nobody who has left: the prize would go to somebody who isn't there. */
+const choices = (s: State, me: PlayerId): PlayerId[] => exhibitors(s).filter((id) => id !== me && s.here.includes(id));
 /** Everybody who could vote for somebody. */
-const voters = (s: State): PlayerId[] => s.here.filter((id) => exhibitors(s).some((x) => x !== id));
+const voters = (s: State): PlayerId[] => s.here.filter((id) => choices(s, id).length > 0);
 
 /** Never for the same person twice in a row, unless that would leave no choice. */
 function barred(s: State, me: PlayerId): PlayerId | null {
   const last = s.lastVotes[me];
-  const others = exhibitors(s).filter((id) => id !== me);
+  const others = choices(s, me);
   return last && others.length > 2 && others.includes(last) ? last : null;
 }
 
@@ -312,6 +318,9 @@ function canReturn(s: State, me: PlayerId): boolean {
   return now < mine || (now === mine && (at === "look" || s.line.some((x, i) => i > s.turn && x.board === mine)));
 }
 
+/** Who is still running around, as far as anybody knows, and may still come. */
+const stillOut = (s: State): PlayerId[] => s.out.filter((id) => canReturn(s, id));
+
 /* ------------------------------------------------------------------ */
 /* The clock                                                           */
 /* ------------------------------------------------------------------ */
@@ -333,7 +342,8 @@ const left = (s: State, table: Pick<TableInfo, "clock">) => (table.clock ? table
 function run(s: State, table: Table, seconds: number): void {
   s.ran += elapsed(s, table);
   s.asked = seconds;
-  table.timer(seconds);
+  // Everybody is listening to whoever explains their thing.
+  table.timer(seconds, { quiet: s.phase === "defend" });
 }
 
 /** Cuts the clock short, never the other way round. */
@@ -369,7 +379,7 @@ function hurryUp(s: State, table: Table): void {
       if (late.length > 1 || s.here.length < 3) return;
       s.hurried = 1;
       say(s, table, "lastOne", late);
-    } else if (!late.some((id) => !s.out.includes(id) && table.seats.find((x) => x.id === id)?.connected)) {
+    } else if (!late.some((id) => !stillOut(s).includes(id) && table.seats.find((x) => x.id === id)?.connected)) {
       s.hurried = 1;
       cut(s, table, SECONDS.sleepers);
     } else if (s.phase === "vote" && late.length === 1 && s.here.length > 2) {
@@ -504,7 +514,7 @@ function stamp(s: State, table: Table): State {
     s.tries += c.of;
   }
   const [first] = s.ruling.cases;
-  say(s, table, who.length > 1 ? "pair" : !first.right.length ? "nobody" : first.right.length === first.of ? "everybody" : "some", who);
+  say(s, table, who.length > 1 ? "pair" : !first.right.length ? "nobody" : first.right.length < first.of ? "some" : first.of > 1 ? "everybody" : "onlyJuror", who);
   table.timer(stampTimes(who.length).end, { steady: true });
   return s;
 }
@@ -527,6 +537,8 @@ function stamped(s: State, table: Table): State {
 function vote(s: State, table: Table): State {
   s.phase = "vote";
   s.from = "vote";
+  // Whoever has gone home took their thing with them. From here on the list stays as it is, because the TV has it up.
+  s.line = s.line.map((x) => ({ ...x, who: x.who.filter((id) => s.here.includes(id)) }));
   say(s, table, "vote");
   run(s, table, SECONDS.vote);
   return s;
@@ -677,7 +689,8 @@ export default defineRules<State, Move, View>({
     z.object({ type: z.literal("knock") }),
     z.object({ type: z.literal("match"), of: id, order: z.string().max(60) }),
     z.object({ type: z.literal("object") }),
-    z.object({ type: z.literal("rest") }),
+    z.object({ type: z.literal("rest"), answered: z.boolean().optional() }),
+    z.object({ type: z.literal("judge") }),
     z.object({ type: z.literal("vote"), for: id }),
   ]),
 
@@ -746,11 +759,18 @@ export default defineRules<State, Move, View>({
       case "object":
         return object(s, me, table);
       case "rest":
-        return s.phase === "defend" && s.speaker === me ? nextUp(s, table) : refuse("Nobody asked you to explain anything.");
+        if (s.phase !== "defend" || s.speaker !== me) return refuse("Nobody asked you to explain anything.");
+        // Somebody spoke up while this tap was on its way.
+        if (s.objections.length && move.answered === false) return refuse(`${names([s.objections[0].by], table.seats)} has a question first.`);
+        return nextUp(s, table);
+      case "judge":
+        s.out = s.out.filter((id) => id !== me);
+        return s;
       case "vote":
         if (momentOf(s) !== "vote") return refuse("The vote is closed.");
         if (move.for === me) return refuse("Nice try. Somebody else's.");
         if (!exhibitors(s).includes(move.for)) return refuse("They didn't bring anything.");
+        if (!choices(s, me).includes(move.for)) return refuse("They have left. Somebody else.");
         if (barred(s, me) === move.for) return refuse("Not twice in a row. Somebody else this time.");
         s.votes[me] = move.for;
         hurryUp(s, table);
@@ -795,6 +815,15 @@ export default defineRules<State, Move, View>({
     learnPace(s, table);
     s.here = present(table.seats);
     s.out = s.out.filter((id) => s.here.includes(id));
+    // Votes for somebody who has left go back to whoever gave them, with time to vote again. With hands off it is too late for that: they would only look as if they hadn't voted.
+    const stay = Object.entries(s.votes).filter(([, to]) => s.here.includes(to));
+    if (s.phase === "vote" && stay.length < Object.keys(s.votes).length) {
+      s.votes = Object.fromEntries(stay);
+      s.hurried = 0;
+      s.called = [];
+      say(s, table, "vote");
+      if (left(s, table) < SECONDS.chase) run(s, table, SECONDS.chase);
+    }
     if (s.phase === "look" && !onStand(s).length) return nextUp(s, table);
     if (s.phase === "defend" && s.speaker && !s.here.includes(s.speaker)) return nextUp(s, table);
     if (s.phase === "fetch" || s.phase === "look" || s.phase === "vote") hurryUp(s, table);
@@ -824,7 +853,7 @@ export default defineRules<State, Move, View>({
       knocks: s.knocks,
       taken: s.taken,
       tooLate: SECONDS.rush * (s.pace ?? 1),
-      out: s.out.filter((x) => canReturn(s, x)),
+      out: stillOut(s),
       exhibits: shown,
       board: board.map((o) => {
         const about = aboutOf(o);
@@ -876,7 +905,7 @@ export default defineRules<State, Move, View>({
     return s.phase === "over" ? finish(s, seats) : null;
   },
 
-  bot(view, me, rng) {
+  bot(view, me, rng, table) {
     const mine = view.mine;
     if (!mine) return null;
     if (view.phase === "fetch") return mine.back || !mine.order ? null : { type: "back" };
@@ -889,7 +918,7 @@ export default defineRules<State, Move, View>({
     }
     if (view.phase === "defend") return view.speaker === me ? { type: "rest" } : null;
     if (view.phase === "vote" && !mine.vote) {
-      const others = view.exhibits.map((x) => x.id).filter((x) => x !== me && x !== mine.barred);
+      const others = view.exhibits.map((x) => x.id).filter((x) => x !== me && x !== mine.barred && !table.seats.find((seat) => seat.id === x)?.gone);
       if (!others.length) return null;
       // Mostly for whoever it liked, sometimes for whoever could use it.
       const least = Math.min(...others.map((x) => view.scores[x] ?? 0));

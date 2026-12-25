@@ -144,8 +144,11 @@ export interface Table {
    * `steady` is a timeline and not a deadline, for a song or a race: it is
    * never stretched or extended, and the hub draws no countdown for it.
    * Pausing still works, so take the time from `clock.elapsed`, not `now`.
+   *
+   * `quiet` clocks don't tick aloud in their last five seconds, for a step in
+   * which the room has to listen.
    */
-  timer(seconds: number | null, opts?: { hidden?: boolean; steady?: boolean }): void;
+  timer(seconds: number | null, opts?: { hidden?: boolean; steady?: boolean; quiet?: boolean }): void;
   /**
    * The clock that is running, pauses already taken out. In timeout() it is
    * the one that has just run out. view() and bot() get null for a hidden one.
@@ -323,7 +326,7 @@ export interface TableView {
   over: boolean;
   results: Results | null;
   /** The running clock, or null. For seconds that tick, use useClock() from "@/hub/kit". */
-  clock: { deadline: number; total: number; steady?: true; breath?: true } | null;
+  clock: { deadline: number; total: number; steady?: true; breath?: true; quiet?: true } | null;
   /** A hidden clock is burning. */
   fuse: boolean;
   /** The server's clock as best this device can tell (epoch ms). */

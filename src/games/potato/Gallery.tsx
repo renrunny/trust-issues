@@ -45,14 +45,18 @@ function lines(text: string, size: number, room: number): number {
       n++;
       used = wide;
     } else used += (used > 0 ? 0.33 * size : 0) + wide;
+    if (wide <= room) continue;
+    // Longer than any line: it goes on in the next one, and every line may end a letter short.
+    n += Math.ceil(wide / (room - size)) - 1;
+    used = room;
   }
   return n;
 }
 const ROOM = 10.7;
 /** The last frame is wider, and so is its plate. */
 const roomFor = (i: number): number => (i === 5 ? 12.4 : ROOM);
-/** Two lines if it can be done, and never smaller than what can be read from the couch. */
-const plateSize = (text: string, room = ROOM): number => [1.55, 1.48, 1.4].find((size) => lines(text, size, room) <= 2) ?? 1.4;
+/** Two lines and whole words if it can be done, and never smaller than what can be read from the couch. */
+const plateSize = (text: string, room = ROOM): number => [1.55, 1.48, 1.4].find((size) => lines(text, size, room) <= 2 && Math.max(...text.split(" ").map(ems)) * size <= room) ?? 1.4;
 
 const linesOn = (s: Slot | undefined, i: number): number => (s?.plate ? lines(s.plate, plateSize(s.plate, roomFor(i)), roomFor(i)) : 0);
 /** In a row all plates are as tall as the wordiest: one, two or three lines. The last one is on its own. */

@@ -905,7 +905,7 @@
   font-weight: 800;
   text-align: left;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 .ce8p-switch i {
   position: relative;
@@ -960,7 +960,7 @@
   line-height: 1.05;
   text-wrap: balance;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
   animation: ce8p-hurry 0.7s ease-in-out infinite;
 }
 .ce8p-slip[data-big] {

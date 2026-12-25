@@ -199,9 +199,12 @@ export interface Verdict {
  * `counted` is everybody the room is waiting for, plus anybody who picked
  * something. A phone that died is not among them, and then its blobs don't
  * matter either: the answer is any blob that everybody who counts has.
+ *
+ * `holding` is everybody whose six matter, if those are more people: somebody
+ * the room has stopped waiting for can still say "I don't have that".
  */
-export function judge(d: Deal, picks: Readonly<Record<PlayerId, Tap>>, counted: readonly PlayerId[]): Verdict {
-  const everywhere = (b: BlobId) => counted.every((id) => d.hands[id]?.includes(b));
+export function judge(d: Deal, picks: Readonly<Record<PlayerId, Tap>>, counted: readonly PlayerId[], holding: readonly PlayerId[] = counted): Verdict {
+  const everywhere = (b: BlobId) => holding.every((id) => d.hands[id]?.includes(b));
   const had = (b: BlobId) => counted.filter((id) => picks[id]?.blob === b);
   const picked = [...new Set(counted.map((id) => picks[id]?.blob).filter((b) => b !== undefined))].filter(everywhere);
   const answer = picked.reduce((best, b) => (had(b).length > had(best).length ? b : best), d.shared);
@@ -428,6 +431,11 @@ export const HELD_SECONDS = 2;
  * moves on, and nobody ever has to ask anybody anything.
  */
 export const STUCK_SECONDS = 3;
+
+/** In the final: when it's down to one person, they get this long, and then it goes on without them. */
+export const LAST_SECONDS = 6;
+/** Their ring on the TV is empty this much before their time is up, for a tap that is still on its way. */
+export const LAST_SPARE = 0.5;
 
 /** Five seconds of glory: the new one walks on, gets its plaque, takes a bow, and climbs into its frame in the gallery. */
 export const PLAQUE = { walk: 0.3, plaque: 1.4, bow: 2.7, hang: 3.9, end: 5 } as const;

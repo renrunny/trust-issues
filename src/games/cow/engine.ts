@@ -43,7 +43,7 @@ export interface Trip {
   /** The first one who was too much, as an index into `walk`. */
   over: number | null;
   snapped: boolean;
-  /** Whoever has the heaviest thing when it snaps: the last to step on, and everybody carrying the same. */
+  /** Whoever has the heaviest thing when it snaps: the last to step on, and everybody carrying as much. Two suitcases can weigh the same. */
   blamed: PlayerId[];
   /** Floats down on the umbrella. */
   saved: PlayerId | null;
@@ -74,7 +74,7 @@ export function trip(carriers: readonly Carrier[], limit: number, already = 0, t
     walk,
     over,
     snapped,
-    blamed: snapped && last ? walk.filter((w) => w.what === last.what).map((w) => w.id) : [],
+    blamed: snapped && last ? walk.filter((w) => w.weight === last.weight).map((w) => w.id) : [],
     saved,
     tied: lightest.length > 1 ? lightest.map((w) => w.id) : [],
     points: Object.fromEntries(walk.map((w) => [w.id, snapped ? (w.id === saved ? SALVAGE * times : 0) : w.worth])),

@@ -202,7 +202,7 @@
 .eleven-pears-pick h1 b { font-weight: 800; color: #c5dc5b; text-transform: uppercase; white-space: nowrap; }
 .eleven-pears-pick header p { margin-top: 0.2rem; font-size: 1.1rem; font-weight: 700; color: var(--color-mute); }
 .eleven-pears-plates { display: grid; flex: 1; min-height: 14rem; max-height: 27rem; grid-template: 1fr 1fr / 1fr 1fr; gap: 0.7rem; }
-.eleven-pears-choice { display: flex; min-width: 0; min-height: 0; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem; padding: 0.5rem 0.3rem 0.6rem; border-radius: 1.2rem; background: var(--color-card-2); box-shadow: 0 0.28rem 0 #00000066, inset 0 0 0 2px #ffffff1f; font-weight: 800; line-height: 1.02; text-align: center; text-transform: uppercase; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: transform 80ms ease-out, background-color 120ms ease-out, opacity 120ms ease-out; }
+.eleven-pears-choice { display: flex; min-width: 0; min-height: 0; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem; padding: 0.5rem 0.3rem 0.6rem; border-radius: 1.2rem; background: var(--color-card-2); box-shadow: 0 0.28rem 0 #00000066, inset 0 0 0 2px #ffffff1f; font-weight: 800; line-height: 1.02; text-align: center; text-transform: uppercase; cursor: pointer; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; transition: transform 80ms ease-out, background-color 120ms ease-out, opacity 120ms ease-out; }
 .eleven-pears-choice svg { height: 0; min-height: 0; flex: 1 1 0; max-width: 100%; }
 .eleven-pears-choice:active:not(:disabled) { transform: translateY(0.15rem); }
 /* The picture steps back, the words stay readable: they can still be tapped. Locked, they can't. */
@@ -212,7 +212,7 @@
 .eleven-pears-choice[data-dim]:disabled span { opacity: 0.6; }
 .eleven-pears-choice[aria-pressed="true"] { background: var(--color-mint); color: var(--color-mint-ink); }
 .eleven-pears-choice:disabled { cursor: default; }
-.eleven-pears-again { display: flex; min-height: 3.6rem; flex-direction: column; align-items: center; justify-content: center; border-radius: 1.2rem; box-shadow: inset 0 0 0 2px #ffffff40; font-size: 1.2rem; line-height: 1.15; text-align: center; cursor: pointer; touch-action: manipulation; }
+.eleven-pears-again { display: flex; min-height: 3.6rem; flex-direction: column; align-items: center; justify-content: center; border-radius: 1.2rem; box-shadow: inset 0 0 0 2px #ffffff40; font-size: 1.2rem; line-height: 1.15; text-align: center; cursor: pointer; touch-action: pan-x pan-y; }
 .eleven-pears-again small { font-size: 1rem; font-weight: 600; color: var(--color-mute); }
 .eleven-pears-again b { font-weight: 800; }
 .eleven-pears-again[aria-pressed="true"] { background: var(--color-mint); color: var(--color-mint-ink); }

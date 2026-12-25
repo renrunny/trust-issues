@@ -188,21 +188,25 @@
 .sad-entry > p { color: var(--color-paper); font-weight: 800; line-height: 1.2; text-align: center; white-space: nowrap; }
 
 /* ---- The phone ---- */
+/* What is above and below the six is as large as somebody has set their type, but only as far as the phone is wide enough for it: the six come first. */
+.sad-ask { --head: min(4.4rem, 19.6vw); --foot: min(3.2rem, 14.3vw); --gap: 0.6rem; display: flex; min-height: 0; flex: 1; flex-direction: column; gap: var(--gap); padding-top: 1.45rem; }
 /* The hub's clock bar above it is 1.45rem high, and some steps have none. Then its room is kept free here, so that the six never move. */
-.sad-ask { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 0.6rem; padding-top: 1.45rem; }
 .phone-col:has(> .phone-top .cd) .sad-ask { padding-top: 0; }
-.sad-ask > header { display: flex; min-height: 4.4rem; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.sad-ask > header { display: flex; flex: none; height: var(--head); flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .sad-ask h1, .sad-subject h1, .sad-naming label { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-size: 1.65rem; font-weight: 800; letter-spacing: -0.015em; line-height: 1.12; text-align: center; text-wrap: balance; }
-.sad-ask > header > p { margin-top: 0.2rem; color: var(--color-mute); font-size: 1.1rem; }
+/* Two lines and no more, also with a long name in it. */
+.sad-ask > header > h1 { font-size: min(1.65rem, var(--fit)); }
+.sad-ask > header > p { margin-top: 0.2rem; color: var(--color-mute); font-size: min(1.1rem, 4.6vw); white-space: nowrap; }
 /* With a second line below it, a title has to stay on one. */
-.sad-ask > header > h1:not(:last-child) { font-size: min(1.65rem, 6.2vw); white-space: nowrap; }
+.sad-ask > header > h1:not(:last-child) { font-size: min(1.65rem, 6.2vw, var(--fit)); white-space: nowrap; }
 .sad-ask > header[data-bad] { color: var(--color-coral); }
-.sad-ask > footer { display: flex; height: 3.2rem; align-items: center; justify-content: center; font-size: 1.12rem; font-weight: 700; line-height: 1.25; text-align: center; text-wrap: balance; }
+.sad-ask > footer { display: flex; flex: none; height: var(--foot); align-items: center; justify-content: center; font-size: min(1.12rem, 4.6vw); font-weight: 700; line-height: 1.25; text-align: center; text-wrap: balance; }
 /* As high as the phone allows, worked out from the phone and not from what is left: whatever the hub has to say below must not move anything. */
-.sad-six { display: grid; flex: none; height: calc(100svh - 17.8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 22rem; max-height: 36rem; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 0.8rem 0.65rem; }
-.sad-tile { position: relative; display: block; min-width: 0; min-height: 0; padding: 0; border: 3px solid #22143f; border-radius: 1rem; background: #fff3dc; color: #22143f; animation: sad-dealt 0.24s ease-out both; animation-delay: calc(var(--i) * 0.09s); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* The hub's own part is 9rem. Where large type makes that a lot, the six still get half of the phone, and the line below them just fits. */
+.sad-six { --room: min(45.5vw, 13rem); display: grid; flex: none; height: calc(100svh - 9rem - var(--head) - var(--foot) - 2 * var(--gap) - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: min(22rem, 53svh); max-height: 36rem; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: min(0.8rem, 3.4vw) min(0.65rem, 2.8vw); }
+.sad-tile { position: relative; display: block; min-width: 0; min-height: 0; padding: 0; border: 3px solid #22143f; border-radius: 1rem; background: #fff3dc; color: #22143f; animation: sad-dealt 0.24s ease-out both; animation-delay: calc(var(--i) * 0.09s); cursor: pointer; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 @keyframes sad-dealt { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: none; } }
-.sad-tile > svg:first-child { position: absolute; top: 0.4rem; left: 4%; width: 92%; height: calc(100% - 0.8rem); overflow: visible; }
+.sad-tile > svg:first-child { position: absolute; top: min(0.4rem, 1.7vw); left: 4%; width: 92%; height: calc(100% - 2 * min(0.4rem, 1.7vw)); overflow: visible; }
 /* A plate hangs over the lower edge of its tile, so that all six stay as large as without one. */
 .sad-six[data-named] { row-gap: 1.1rem; }
 .sad-tile-name { position: absolute; bottom: 0; left: 50%; display: flex; transform: translate(-50%, 62%); }
@@ -236,17 +240,24 @@
 
 /* A small phone: less talk, so that the six stay large enough to agree on. */
 @media (max-height: 640px) {
-  .sad-ask { gap: 0.4rem; }
-  .sad-ask > header { min-height: 3.5rem; }
-  .sad-ask h1 { font-size: 1.4rem; }
-  .sad-ask > header > p { margin-top: 0; font-size: 1rem; }
-  .sad-ask > footer { height: 2.5rem; font-size: 1rem; }
-  .sad-six { height: calc(100svh - 15.8rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 19rem; }
+  .sad-ask { --head: min(3.5rem, 17.5vw); --foot: min(2.5rem, 12.5vw); --gap: 0.4rem; }
+  .sad-ask > header > h1 { font-size: min(1.4rem, var(--fit)); }
+  .sad-ask > header > p { margin-top: 0; font-size: min(1rem, 4.6vw); }
+  .sad-ask > footer { font-size: min(1rem, 4.4vw); }
+  .sad-six { min-height: min(19rem, 53svh); }
+}
+/* A phone that has turned over on somebody's chest: one line above, three and three below it, and the explanation is a swipe away. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .sad-ask { --head: 1.6rem; }
+  .sad-ask > header > h1, .sad-ask > header > h1:not(:last-child) { font-size: 1.1rem; white-space: nowrap; }
+  .sad-ask > header > p { display: none; }
+  .sad-six, .sad-six[data-few] { --room: 8.7rem; height: calc(100svh - 8.9rem); min-height: 8rem; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 0.6rem 0.65rem; }
+  .sad-six[data-named] { height: calc(100svh - 9.9rem); }
 }
 
 .sad-portrait { width: min(13rem, 34svh); align-self: center; padding: 0.7rem; border: 3px solid #22143f; border-radius: 1.2rem; background: #fff3dc; }
 .sad-portrait > svg { display: block; width: 100%; aspect-ratio: 1; }
-.sad-subject { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center; }
+.sad-subject { --room: min(88vw, 21rem); display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center; }
 .sad-subject > p { color: var(--color-mute); font-size: 1.2rem; }
 .sad-naming { display: flex; flex: 1; flex-direction: column; gap: 0.8rem; }
 /* The keyboard takes the lower half of the phone, so everything that matters stays up here. */

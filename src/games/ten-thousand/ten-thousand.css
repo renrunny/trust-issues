@@ -764,7 +764,7 @@
   background: none;
   font-size: var(--die);
   line-height: 0;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
   transform: rotate(calc(var(--turn) * 0.45));
   transition: transform 0.15s;
   -webkit-tap-highlight-color: transparent;

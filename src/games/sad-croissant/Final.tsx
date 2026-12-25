@@ -8,7 +8,7 @@ import { cx, ems, type Mood } from "@/hub/kit";
 import { bell, Board, CountUp, fx, Line, tuba, useFrames, useMusic, useT } from "@/party";
 import { present } from "@/party/rules";
 import { facing } from "./blobs";
-import { FINAL_CALL, FINAL_MATCH, FOUND_SECONDS, HELD_SECONDS, tallyTimes } from "./engine";
+import { FINAL_CALL, FINAL_MATCH, FOUND_SECONDS, HELD_SECONDS, LAST_SPARE, tallyTimes } from "./engine";
 import { applause } from "./news";
 import { People, type Standing } from "./People";
 import type { View } from "./rules";
@@ -61,7 +61,7 @@ export function Final({ view, table }: { view: View; table: TableView }) {
   const bar = useRef<HTMLDivElement>(null);
   const digits = useRef<HTMLSpanElement>(null);
   const ring = useRef<SVGSVGElement>(null);
-  const theirs = (table.clock?.total ?? 0) / 1000;
+  const theirs = (table.clock?.total ?? 0) / 1000 - LAST_SPARE;
   const closing = view.closing;
   const draw = (t: number) => {
     const left = closing ? 0 : Math.max(0, seconds - spent - t);
@@ -134,6 +134,8 @@ export function Final({ view, table }: { view: View; table: TableView }) {
   const tallest = Math.max(...cast.map((c) => tall(c.blob, 1, true)));
   const said = on ? finalLine(view, nameOf) : null;
   const words = caught && !found && !last && !view.closing ? { line: `${nameOf(caught.id)} had ${caught.blob ? "this" : "nothing"}.`, bad: true } : away && !last && !view.closing ? { line: "Put away.", bad: false } : said;
+  /** What was shouted. Once somebody has left, the others may agree on a lookalike, and those have no name. */
+  const shout = found && (cast.find((c) => c.blob === found.blob)?.name ?? "That's the one");
   const spotlight = on ? (last?.id ?? final.caller) : null;
 
   return (
@@ -183,10 +185,10 @@ export function Final({ view, table }: { view: View; table: TableView }) {
         );
       })}
       <People table={table} all={all} tagSize={many ? 1.4 : 1.7} />
-      {found ? (
+      {shout ? (
         <div className="sad-found" style={{ zIndex: 84 }}>
-          <span key={final!.at} className={calm ? undefined : "sad-shout"} style={{ fontSize: `${Math.min(6.4, 66 / (cast.find((c) => c.blob === found.blob)?.name.length ?? 9))}rem` }}>
-            {cast.find((c) => c.blob === found.blob)?.name}
+          <span key={final!.at} className={calm ? undefined : "sad-shout"} style={{ fontSize: `${Math.min(6.4, 66 / shout.length)}rem` }}>
+            {shout}
           </span>
         </div>
       ) : (
@@ -285,10 +287,10 @@ export function Dictionary({ view, table }: { view: View; table: TableView }) {
   const times = cast.map((c) => done.filter((d) => d.found && d.blob === c.blob).length);
   const most = Math.max(0, ...times);
   const favourite = most > 0 && times.filter((n) => n === most).length === 1 ? times.indexOf(most) : -1;
-  const ids = present(table.seats);
-  const best = Math.max(0, ...ids.map((id) => scores[id] ?? 0));
-  const winners = best > 0 ? ids.filter((id) => scores[id] === best) : [];
-  const others = ids.filter((id) => !winners.includes(id));
+  const best = Math.max(0, ...Object.values(scores));
+  // Whoever won gets the bench, also if they have gone to bed since: the hub's bar below has their name in it.
+  const winners = best > 0 ? table.seats.filter((s) => scores[s.id] === best).map((s) => s.id) : [];
+  const others = present(table.seats).filter((id) => !winners.includes(id));
   const half = Math.ceil(others.length / 2);
   // The whole stage is smaller here, because the hub has something to say below it, so it may be wider.
   const wide = W + 190;

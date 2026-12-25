@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties } from "react";
+import { soundState } from "@/client/sound";
+import { useMuted } from "@/client/storage";
 import type { PlayerId, TableView, TvProps } from "@/hub/contract";
 import { ems, memberOf } from "@/hub/kit";
 import { fx, Line, midi, ramp, useDrone, useFrames, useMusic } from "@/party";
@@ -9,13 +11,13 @@ import { GLUE_FROM, INTRO, stareTimes, truthTimes, type SideResult, type TruthTi
 import { Finale } from "./Finale";
 import { Flying, flyFirst, flyPlates, LongArm, reachOver, thief } from "./flying";
 import "./forty-fingers.css";
-import { asideLine, closerLine, COUNT, gluedAgain, introLines, nobodyTold, offTag, platesLine, RUN, standsLine, TEAMS, title, TV, verdict } from "./lines";
+import { asideLine, closerLine, COUNT, gluedAgain, introLines, nobodyTold, offTag, platesLine, RUN, slippedOf, standsLine, TEAMS, title, TV, verdict } from "./lines";
 import { Somebody, STUCK, Sweat } from "./people";
 import { Digits, Drawing, inShort, PlaceCard, Prop, Put, Question, Shade, SignBoard, signKind, SmallSign, unbroken, Words, type Light, type Mark } from "./pieces";
 import { Tower } from "./plates";
 import type { View } from "./rules";
 import { useMoments, useRefs, useRoom, useTurns, move } from "./scene";
-import { lastLook, momentsOf, signFor, timesOf } from "./show";
+import { lastLook, lostOf, momentsOf, signFor, timesOf } from "./show";
 import { hear } from "./sounds";
 import { FRONT, onStage, starsOf, under, W, type Spot } from "./stage";
 import { Stroll, Visitor } from "./walkers";
@@ -53,6 +55,12 @@ function Table({ view, table }: { view: View; table: TableView }) {
     while (n < most && past(`${what}:${n}`)) n++;
     return n;
   };
+  // The last gong is a secret, and people look at each other and not at the TV. So it sounds as soon as this screen knows of it, however late that is.
+  const awaited = useRef(false);
+  useEffect(() => {
+    if (awaited.current && (phase === "gong" || phase === "report")) hear("gong", null);
+    awaited.current = !!q?.secret && (phase === "stare" || phase === "fuse");
+  }, [phase, q?.secret]);
   const truth: TruthTimes | null = useMemo(() => timesOf(view)?.truth ?? (view.phase === "truth" && view.round && view.round.truth !== null ? truthTimes(view.round) : null), [view]);
   const stare = q && phase === "stare" ? stareTimes({ rule: q.rule, secret: q.secret, teams }) : null;
 
@@ -70,8 +78,8 @@ function Table({ view, table }: { view: View; table: TableView }) {
   const closing = teams && round !== null && past("closer");
   /** Two teams get their answer one after the other. Whose turn is it? */
   const turn = !teams || !known || closing ? null : past("turn:1") ? 1 : 0;
-  /** Questions about the house have a line more on top, and so do the long ones. */
-  const low = teams ? 0 : q?.kind === "room" ? 28 : q && ems(inShort(q, view.worth)) > 30 ? 38 : 0;
+  /** Questions about the house have a line more on top, and so do the long ones: .forty-small breaks at 28.4 em. */
+  const low = teams ? 0 : q?.kind === "room" ? 28 : q && ems(inShort(q, view.worth)) > 28.4 ? 38 : 0;
 
   /* ---- numbers ---- */
   const progress = round?.sides.map((s, k) => {
@@ -103,6 +111,8 @@ function Table({ view, table }: { view: View; table: TableView }) {
   });
   const hit = (k: number) => past(`slip:${k}:0`) || past(`climb:${k}:0`);
 
+  const lost = lostOf(view);
+
   /* ---- who the light is on ---- */
   const lights = sides.map((_, k): PlayerId | null => {
     const s = round?.sides[k];
@@ -114,7 +124,7 @@ function Table({ view, table }: { view: View; table: TableView }) {
       const { next, light } = progress[k];
       return next ? (next.who.length === 1 ? next.who[0] : null) : light;
     }
-    return view.missing.length === 1 && spotOf(view.missing[0])?.side === k ? view.missing[0] : null;
+    return lost.length === 1 && spotOf(lost[0])?.side === k ? lost[0] : null;
   });
   /** After the last question it is on the tower. If that still stands, the room gets bright again. */
   const hush = past("hush") && !past("stands");
@@ -126,7 +136,7 @@ function Table({ view, table }: { view: View; table: TableView }) {
 
   /* ---- glances in the dark ---- */
   const late = dark && past("late");
-  const glance = useTurns(dark && !blind, late ? 0.8 : 1.5);
+  const glance = useTurns(table, dark && !blind, late ? 0.8 : 1.5);
   const glancing = useMemo(() => {
     // Always two of the same team: the others are behind your back.
     const side = sidesOf(room)[glance % sidesOf(room).length] ?? [];
@@ -134,7 +144,7 @@ function Table({ view, table }: { view: View; table: TableView }) {
     const a = (glance * 7 + 3) % side.length;
     return [side[a], side[(a + 1 + ((glance * 5) % (side.length - 1))) % side.length]];
   }, [glance, room]);
-  const ideas = useTurns(phase === "tally" && run?.stage !== "doubt", 0.62);
+  const ideas = useTurns(table, phase === "tally" && run?.stage !== "doubt", 0.62);
 
   const now: Now = { view, room, past, first, raised, gonged, blind, glancing, ideas, lights, asides: progress?.map((p) => p.aside) ?? [], moved: progress?.map((p) => p.moved) ?? [] };
   const looks = spots.map((s, i) => lookOf(s, i, now));
@@ -174,9 +184,15 @@ function Table({ view, table }: { view: View; table: TableView }) {
   const kind = sign && signKind(view);
   const alone = phase === "ask" && sign !== null && !past("question");
   const asked = phase === "ask" && past("question");
+  const muted = useMuted();
+  const heard = useSyncExternalStore(soundState.subscribe, soundState.running, () => true);
   /** On the cloth until the hands go up: what to do with them, and with the phone. */
   const caption: string | null = (() => {
-    if (phase !== "ask" || !q) return null;
+    if (phase !== "ask" && phase !== "intro") return null;
+    // Everybody looks at each other and goes by what they hear, so this comes first. One click, and it's gone.
+    if (!muted && !heard) return TV.silent;
+    if (phase === "intro" || !q) return null;
+    if (muted && eyes) return TV.muted;
     if (view.q > GLUE_FROM) return q.glue ? gluedAgain(q.glue, teams, q.times > 1) : null;
     return alone ? (kind === "glue" ? TV.phones : null) : TV.hands[view.q === 1 ? 0 : 1];
   })();
@@ -187,7 +203,7 @@ function Table({ view, table }: { view: View; table: TableView }) {
   const line: string | null = (() => {
     if (phase === "intro") return past("plates") ? words.plates : past("help") ? null : past("over") ? words.over : past("number") ? words.number : past("hands") ? words.hands : null;
     if (phase === "stare") return past("quiet") && view.q === 1 && !past("taught") && !gonged ? TV.first : null;
-    if (phase === "report" || phase === "fill") return view.missing.length ? nobodyTold(view.missing.map(name), spots.length) : TV.report;
+    if (phase === "report" || phase === "fill") return lost.length ? nobodyTold(lost.map(name), spots.length) : TV.report;
     if (phase === "tally" && run) {
       if (run.stage === "doubt" && run.counted) return RUN.says(name(run.counted.by), run.counted.n);
       if (run.stage === "again" && run.counted) return RUN.again(name(run.counted.by), name(run.doubter ?? run.counted.by));
@@ -210,7 +226,7 @@ function Table({ view, table }: { view: View; table: TableView }) {
     if (next !== aside || (moved && named > moved)) return null;
     if (aside) return asideLine(aside, name);
     if (moved) return COUNT.moved(name(s.changes[moved - 1].who), s.changes[moved - 1].total);
-    if (past("change:0") && !s.changes.length) return COUNT.nobody;
+    if (past("change:0") && !s.changes.length && !slippedOf(s).length) return COUNT.nobody;
     return past("opening") ? COUNT.start(s.start) : null;
   };
   const speech = line === null && progress ? round!.sides.map(said) : [];
@@ -261,7 +277,7 @@ function Table({ view, table }: { view: View; table: TableView }) {
         );
       })}
       {/* Out on the left, and in again from there in front of the table */}
-      {away !== null && !q?.away && <Stroll key={run!.stage} index={table.who(away).avatar} calm={calm} />}
+      {away !== null && !q?.away && <Stroll key={run!.stage} table={table} index={table.who(away).avatar} />}
 
       {/* ---- the table ---- */}
       <Drawing z={20}>

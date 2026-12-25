@@ -17,8 +17,9 @@ const PLACES = [330, 880, 560, 1020, 200, 740] as const;
 const looking = (to: -1 | 1): Look => ({ mood: "think", face: to, ...(to < 0 ? { l: { pose: "point", n: 1 }, r: DOWN } : { l: DOWN, r: { pose: "point", n: 1 } }) });
 
 /** Up and about in front of the table, looking for whatever it is. Comes in once the seat behind the table is empty. */
-export function Stroll({ index, calm }: { index: number; calm: boolean }) {
-  const turn = useTurns(true, 1.7);
+export function Stroll({ table, index }: { table: TableView; index: number }) {
+  const { calm } = table;
+  const turn = useTurns(table, true, 1.7);
   return (
     <Put x={0} y={0} z={36}>
       <div className="forty-stroll" data-out={turn ? undefined : ""} style={{ transform: move(turn ? PLACES[(turn - 1) % PLACES.length] : -260, H + 44) }}>

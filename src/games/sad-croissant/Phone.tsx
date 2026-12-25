@@ -2,19 +2,22 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { PhoneProps, SendResult, TableView } from "@/hub/contract";
-import { cx } from "@/hub/kit";
+import { cx, ems } from "@/hub/kit";
 import { LookUp, tapSound, useBeats, useFrames, usePlayhead, useWish, Won } from "@/party";
 import { Blob } from "./Blob";
 import type { BlobId } from "./blobs";
 import { NAME_MAX } from "./content";
 import { revealTimes, STUCK_SECONDS, type Named } from "./engine";
-import { looked } from "./news";
+import { hammered, looked, rested } from "./news";
 import type { Move, View } from "./rules";
 import "./sad-croissant.css";
 import { account, phoneLines } from "./told";
-import { Brass } from "./world";
+import { Brass, halves } from "./world";
 
 type Props = PhoneProps<View, Move>;
+
+/** The size at which the longest of these lines still fits on this phone, however large somebody has set their type. */
+const fit = (lines: readonly string[]) => ({ "--fit": `${(87 / (Math.max(...lines.map(ems)) * 1.06)).toFixed(2)}vw` }) as CSSProperties;
 
 export function Phone(props: Props) {
   const { view, table, me } = props;
@@ -102,14 +105,35 @@ function Hand({ view, table, me, send, hand }: Props & { hand: BlobId[] }) {
 
   // Counted from when these six came up on this phone. They were dealt up to a second before that.
   const shown = useRef(0);
+  /** The last finger that came down on one of the six, and the last one that still meant the six before these. */
+  const struck = useRef<{ n: number; at: number } | null>(null);
+  const old = useRef<{ n: number; at: number } | null>(null);
   const at = final?.at;
   useLayoutEffect(() => {
-    if (at !== undefined) shown.current = performance.now();
+    if (at === undefined) return;
+    shown.current = performance.now();
+    old.current = struck.current;
   }, [at]);
 
-  const tap = (n: number) => {
+  /** When a finger came down on each of the six. Phones are held to the chest with both hands, and those lie on them too. */
+  const landed = useRef<Record<number, number>>({});
+  const land = (n: number, now: number) => {
+    landed.current[n] = now;
+    struck.current = { n, at: now };
+  };
+
+  const tap = (n: number, now: number) => {
     const when = base + playhead();
-    if (closed || n === pick.n || (stuck && when < free! - 0.05) || (inFinal && !looked(shown.current))) return;
+    const since = landed.current[n];
+    delete landed.current[n];
+    if (closed || n === pick.n || (stuck && when < free! - 0.05) || rested(since, now)) return;
+    // Whoever was last may still be hammering on the old six: with every tap the wait begins again.
+    const again = inFinal && hammered(old.current, n, now);
+    if (again) old.current = { n, at: now };
+    if (again || (inFinal && !looked(shown.current, now))) {
+      shown.current = now;
+      return;
+    }
     tapSound();
     choose({ n, at: when });
   };
@@ -127,18 +151,18 @@ function Hand({ view, table, me, send, hand }: Props & { hand: BlobId[] }) {
   return (
     <section className="sad-ask" data-calm={table.calm ? "" : undefined}>
       <header data-bad={bad ? "" : undefined}>
-        <h1>{title}</h1>
+        <h1 style={fit(hint ? [title] : halves(title))}>{title}</h1>
         {hint && <p>{hint}</p>}
       </header>
       <div key={inFinal ? table.step : "round"} className="sad-six" data-state={closed ? "closed" : stuck ? "stuck" : "open"} data-named={names.size ? "" : undefined} data-slide={inFinal ? "" : undefined}>
         {hand.map((blob, i) => {
           const on = pick.n === i;
           return (
-            <button key={blob} type="button" data-testid={`pick-${i}`} className="sad-tile" aria-pressed={on} aria-disabled={closed || (stuck && !on)} data-bad={bad && on ? "" : undefined} style={{ "--i": i } as CSSProperties} onClick={() => tap(i)}>
+            <button key={blob} type="button" data-testid={`pick-${i}`} className="sad-tile" aria-pressed={on} aria-disabled={closed || (stuck && !on)} data-bad={bad && on ? "" : undefined} style={{ "--i": i } as CSSProperties} onPointerDown={() => land(i, performance.now())} onClick={() => tap(i, performance.now())}>
               <Blob id={blob} title={names.get(blob) ?? "A creature"} />
               {names.has(blob) && (
                 <span className="sad-tile-name">
-                  <Brass width={166} size={1.05}>
+                  <Brass width="var(--room)" size={1.05}>
                     {names.get(blob)!}
                   </Brass>
                 </span>
@@ -174,7 +198,7 @@ function Subject({ blob, title, name, children }: { blob: BlobId; title?: string
         <Blob id={blob} title={name ?? "The creature that needs a name"} />
       </div>
       {name && (
-        <Brass width={340} size={2.4}>
+        <Brass width="var(--room)" size={2.4}>
           {name}
         </Brass>
       )}
@@ -262,19 +286,21 @@ function NameIt({ view, table, send, blob }: { view: View; table: TableView; sen
   );
 }
 
+const LEARN = "Learn these. The names go away.";
+
 /** The last look at what they are called. */
 function Learn({ cast }: { cast: readonly Named[] }) {
   return (
     <section className="sad-ask">
       <header>
-        <h1>Learn these. The names go away.</h1>
+        <h1 style={fit(halves(LEARN))}>{LEARN}</h1>
       </header>
       <div className="sad-six" data-state="look" data-named="" data-few={cast.length <= 4 ? "" : undefined}>
         {cast.map((c, i) => (
           <div key={c.blob} className="sad-tile" style={{ "--i": i } as CSSProperties}>
             <Blob id={c.blob} title={c.name} />
             <span className="sad-tile-name">
-              <Brass width={166} size={1.25}>
+              <Brass width="var(--room)" size={1.25}>
                 {c.name}
               </Brass>
             </span>

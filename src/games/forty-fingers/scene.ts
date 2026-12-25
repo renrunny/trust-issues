@@ -9,12 +9,23 @@ import type { View } from "./rules";
 import type { Moment } from "./show";
 import { roomFor, type Room } from "./stage";
 
+/** A beat that is called again this soon, in ms, is the same one. After a pause the stare begins anew, and then its drums are meant. */
+const TWICE = 700;
+
 /** Runs through a step's moments. `past(name)` says whether one has been, and `onMoment` hears of each as it comes. */
 export function useMoments(table: TableView, moments: readonly Moment[], key: string, onMoment: (name: string) => void): (name: string) => boolean {
+  const called = useRef<Record<string, number>>({});
   const n = useBeats(
     table,
     moments.map((m) => m.at),
-    (i) => onMoment(moments[i].name),
+    (i) => {
+      const { name } = moments[i];
+      const now = performance.now();
+      // The first beats of a step can come twice: once from the loop of the last step, and once from the new one. Three drums have to be three.
+      if (now - (called.current[`${key} ${name}`] ?? -Infinity) < TWICE) return;
+      called.current[`${key} ${name}`] = now;
+      onMoment(name);
+    },
     key,
   );
   return (name) => {
@@ -68,14 +79,15 @@ export function useRoom(view: View): Room {
   return useMemo(() => roomFor(seated.split("|").map((ids) => ids.split(" ").filter(Boolean))), [seated]);
 }
 
-/** Goes up by one every so many seconds while `on`. By the wall clock, because on the last question nobody may know how long it has been. */
-export function useTurns(on: boolean, seconds: number): number {
+/** Goes up by one every so many seconds while `on`, and holds still in a pause. By the wall clock, because on the last question nobody may know how long it has been. */
+export function useTurns({ paused }: Pick<TableView, "paused">, on: boolean, seconds: number): number {
   const [n, setN] = useState(0);
+  const running = on && !paused;
   useEffect(() => {
-    if (!on) return;
+    if (!running) return;
     const timer = setInterval(() => setN((x) => x + 1), seconds * 1000);
     return () => clearInterval(timer);
-  }, [on, seconds]);
+  }, [running, seconds]);
   return on ? n : 0;
 }
 

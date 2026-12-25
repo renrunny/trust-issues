@@ -105,15 +105,19 @@ export function useBeats(table: Clocked, moments: readonly number[], onBeat?: (i
   const [state, setState] = useState<{ key: string | number; n: number }>({ key, n: 0 });
   const call = useRef(onBeat);
   const list = useRef(moments);
+  const current = useRef(key);
   // Together with the playhead's own clock, so that no frame sees a new clock with the old list.
   useLayoutEffect(() => {
     call.current = onBeat;
     list.current = moments;
+    current.current = key;
   });
   useEffect(() => {
     let frame = 0;
     let n = -1;
     const loop = () => {
+      // A new show can be on the screen a frame before this loop is stopped. Its beats belong to the next loop.
+      if (current.current !== key) return;
       const t = playhead();
       const now = list.current.filter((m) => m <= t).length;
       if (now !== n) {

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { PhoneProps, PlayerId, TableView } from "@/hub/contract";
-import { Avatar, Character, useClock } from "@/hub/kit";
+import { Avatar, Character, cq, ems, useClock } from "@/hub/kit";
 import { fx, LookUp, Pad, tapSound, useBeats, usePhoneSound, useWish, wakePhoneSound, Won } from "@/party";
 import { OrderText } from "./Board";
 import { KNOCKS, SAFETY, SECONDS, stampTimes, verdictTimes } from "./engine";
@@ -22,13 +22,16 @@ const OPEN = 8;
 /** For this long a button that has just changed its meaning doesn't listen, in ms: the thumb was on its way to the old one. */
 const DEAF = 400;
 
+/** The same for a button that can't be taken back. Slow double taps are this long, and nobody has fetched anything by then. */
+const DEAF_LONG = 700;
+
 /** Whether what the buttons are about changed only a moment ago. */
-function useDeaf(about: string | null): () => boolean {
+function useDeaf(about: string | null, ms = DEAF): () => boolean {
   const since = useRef(0);
   useEffect(() => {
     since.current = performance.now();
   }, [about]);
-  return useCallback(() => performance.now() - since.current < DEAF, []);
+  return useCallback(() => performance.now() - since.current < ms, [ms]);
 }
 
 /** "I'm back." If the court has just moved on without this phone knowing, it is said once more. */
@@ -56,19 +59,25 @@ function useComeBack({ view, table, send }: Props): () => void {
 }
 
 export function Phone(props: Props) {
-  const { view, table, me } = props;
+  const { view, table, me, send } = props;
   const onBack = useComeBack(props);
   const mine = view.mine;
   const at = momentOf(view);
-  /** Whoever comes back with nothing may join the jury. Only this phone knows, and only for this round. */
+  const missing = at !== "fetch" && !!mine?.canReturn && view.out.includes(me.id);
+  /** The round in which somebody has come back with nothing and joined the jury. */
   const [judging, setJudging] = useState(0);
+  const joining = missing && judging === view.round;
+  const { paused } = table;
+  // The court has to know, or it wouldn't wait for them. If it has just moved on without listening, this says it again: `send` is new with every step.
+  useEffect(() => {
+    if (joining && !paused) void send({ type: "judge" });
+  }, [joining, paused, send]);
   const beaten = useBeats(table, view.phase === "stamp" && view.stamp ? [stampTimes(view.stamp.cases.length).cases.at(-1)!.points] : view.phase === "verdict" && view.verdict ? [verdictTimes(view.verdict.votes.length, view.verdict.winners.length).points] : [], undefined, `${table.step}:${view.phase}`) > 0;
 
   if (!mine || at === "over") return <LookUp me={me} title="Court is adjourned" />;
   if (at === "fetch") return !mine.order ? <LookUp me={me} title="You're in for the next round">This run is already on.</LookUp> : mine.back ? <Back {...props} mine={mine} /> : <Fetch key={view.round} {...props} mine={mine} onBack={onBack} />;
 
-  const missing = mine.canReturn && view.out.includes(me.id);
-  if (missing && judging !== view.round) return <Started {...props} mine={mine} onBack={onBack} onNothing={() => setJudging(view.round)} />;
+  if (missing && !joining) return <Started {...props} mine={mine} onBack={onBack} onNothing={() => setJudging(view.round)} />;
   return (
     <>
       <Court {...props} mine={mine} at={at} shown={beaten} />
@@ -148,9 +157,12 @@ function Fetch({ view, table, mine, send, busy, onBack }: Props & ComeBack & { m
     return t !== null && t < OPEN - 1;
   });
   const [order, setOrder] = useState(mine.order);
+  /** Tapped "I'm back" while the very first order had only just come up. Newcomers say "got it" that way, so it takes another tap. */
+  const [sure, setSure] = useState(false);
   if (order !== mine.order) {
     setOrder(mine.order);
     setOpen(true);
+    setSure(false);
   }
   useEffect(() => {
     if (!open) return;
@@ -162,6 +174,14 @@ function Fetch({ view, table, mine, send, busy, onBack }: Props & ComeBack & { m
   }, [open, order]);
   const { seconds } = useClock(table);
   const [gone, setGone] = useState(false);
+  const asking = open && sure;
+  const deaf = useDeaf(asking ? "sure" : null, DEAF_LONG);
+  const back = () => {
+    if (open && deaf()) return;
+    if (open && !sure && view.round === 1 && (freshRun(view, table) ?? OPEN) < OPEN) return setSure(true);
+    setGone(true);
+    onBack();
+  };
   return (
     <section className="exhibit-a-run">
       <p className="exhibit-a-small">{open ? "Fetch this:" : "You have something to fetch."}</p>
@@ -191,13 +211,18 @@ function Fetch({ view, table, mine, send, busy, onBack }: Props & ComeBack & { m
         type="button"
         className="btn btn-gold exhibit-a-back"
         data-testid="back"
+        data-asking={asking ? "" : undefined}
         disabled={gone && busy}
-        onClick={() => {
-          setGone(true);
-          onBack();
-        }}
+        onClick={back}
       >
-        I&apos;m back
+        {asking ? (
+          <span>
+            Found it?
+            <br /> Tap again.
+          </span>
+        ) : (
+          "I'm back"
+        )}
       </button>
     </section>
   );
@@ -238,36 +263,40 @@ function Bang({ view, table, me, mine, send }: Props & { mine: Mine }) {
   const left = Math.min(mine.knocks, KNOCKS - used);
   return (
     <section className="exhibit-a-bang">
-      <Pad
-        testid="knock"
-        disabled={left <= 0 || tooLate}
-        style={{ "--pad": "#a0d468", "--pad-ink": "#22143f" } as CSSProperties}
-        onDown={() => {
-          if (left <= 0) return;
-          wakePhoneSound();
-          fx.knock(0, 0.8);
-          fx.thud(0, 0.5);
-          pad.current?.animate?.([{ transform: "rotate(-34deg)" }, { transform: "rotate(6deg)", offset: 0.3 }, { transform: "rotate(0)" }], { duration: 240 });
-          setTapped(used + 1);
-          void send({ type: "knock" }).then((res) => {
-            if (!res.ok) setTapped((n) => Math.max(server, n - 1));
-          });
-        }}
-      >
-        <svg ref={pad} viewBox="-20 -46 128 100" className="exhibit-a-big-gavel" aria-hidden>
-          <Gavel />
-          <path d="M44 42h68v10h-68z" fill="#5e3a24" stroke="#22143f" strokeWidth="5" strokeLinejoin="round" />
-        </svg>
-        Bang the gavel
-      </Pad>
-      <p>{tooLate ? "Too late to rush them." : "Each bang takes a second off their clock."}</p>
-      <div className="exhibit-a-left" aria-label={`${left} left`}>
-        {Array.from({ length: KNOCKS }, (_, i) => (
-          <svg key={i} viewBox="-8 -36 110 72" data-spent={i < KNOCKS - left ? "" : undefined} aria-hidden>
+      {/* Somebody may have said "I'm back" too early, and still has to know what to fetch. */}
+      <Folded mine={mine} table={table}>
+        <Pad
+          testid="knock"
+          drum
+          disabled={left <= 0 || tooLate}
+          style={{ "--pad": "#a0d468", "--pad-ink": "#22143f" } as CSSProperties}
+          onDown={() => {
+            if (left <= 0) return;
+            wakePhoneSound();
+            fx.knock(0, 0.8);
+            fx.thud(0, 0.5);
+            pad.current?.animate?.([{ transform: "rotate(-34deg)" }, { transform: "rotate(6deg)", offset: 0.3 }, { transform: "rotate(0)" }], { duration: 240 });
+            setTapped(used + 1);
+            void send({ type: "knock" }).then((res) => {
+              if (!res.ok) setTapped((n) => Math.max(server, n - 1));
+            });
+          }}
+        >
+          <svg ref={pad} viewBox="-20 -46 128 100" className="exhibit-a-big-gavel" aria-hidden>
             <Gavel />
+            <path d="M44 42h68v10h-68z" fill="#5e3a24" stroke="#22143f" strokeWidth="5" strokeLinejoin="round" />
           </svg>
-        ))}
-      </div>
+          Bang the gavel
+        </Pad>
+        <p>{tooLate ? "Too late to rush them." : "Each bang takes a second off their clock."}</p>
+        <div className="exhibit-a-left" aria-label={`${left} left`}>
+          {Array.from({ length: KNOCKS }, (_, i) => (
+            <svg key={i} viewBox="-8 -36 110 72" data-spent={i < KNOCKS - left ? "" : undefined} aria-hidden>
+              <Gavel />
+            </svg>
+          ))}
+        </div>
+      </Folded>
     </section>
   );
 }
@@ -317,7 +346,7 @@ function OnStand({ table, me, mine }: Pick<Props, "table" | "me"> & { mine: Mine
       <h1 className="exhibit-a-huge">Hold it up. Keep still.</h1>
       <p>No words, no acting. No pointing at the board either.</p>
       <Folded mine={mine} table={table}>
-        <Character index={me.avatar} mood="deadpan" style={{ fontSize: "10rem" }} />
+        <Character index={me.avatar} mood="deadpan" style={{ fontSize: "min(10rem, 24svh)" }} />
       </Folded>
     </section>
   );
@@ -352,7 +381,7 @@ function Match({ view, table, me, mine, send }: Props & { mine: Mine }) {
     <section className="exhibit-a-match" data-pairs={pairs ? "" : undefined} data-two={up.length > 1 ? "" : undefined} data-few={open.length < 5 ? "" : undefined}>
       <header>
         <h1 data-long={title.length > 24 ? "" : undefined}>{off ? "Hands off" : title}</h1>
-        <p>{off ? "The jury has decided." : done ? "You can still change your mind." : "Talk all you like. Your pick is secret."}</p>
+        <p>{off ? "The jury has decided." : !done ? "Talk all you like. Your pick is secret." : up.length > 1 ? "Tap a face to change your mind." : "You can still change your mind."}</p>
       </header>
       {up.length > 1 && (
         <div className="exhibit-a-tabs">
@@ -377,8 +406,9 @@ function Match({ view, table, me, mine, send }: Props & { mine: Mine }) {
                 aria-pressed={mint}
                 disabled={off || own}
                 onClick={() => {
-                  const to = asked ?? whose[0] ?? null;
-                  if (!to || (up.length > 1 && deaf())) return;
+                  // With both answered, another order is second thoughts about the last one.
+                  const to = asked ?? whose[0] ?? newest?.of ?? null;
+                  if (!to || deaf()) return;
                   tapSound();
                   setNewest({ of: to, before: picks[to] === o.id ? null : picks[to] });
                   (to === first ? pickOne : pickTwo)(o.id);
@@ -412,7 +442,7 @@ function Stamped({ view, table, me }: Pick<Props, "view" | "table" | "me">) {
   const right = judged.filter((c) => c.right.includes(me.id));
   const textOf = (id: string) => view.board.find((o) => o.id === id)?.text ?? "";
   if (own && !picked.length) {
-    const title = !own.of ? "Nobody was left to judge" : own.right.length === own.of ? "All of them understood you" : own.right.length ? `${own.right.length} of ${own.of} understood you` : "Nobody understood you. Frame it.";
+    const title = !own.of ? "Nobody was left to judge" : own.right.length === own.of ? (own.of > 1 ? "All of them understood you" : `${table.who(own.right[0]).name} understood you`) : own.right.length ? `${own.right.length} of ${own.of} understood you` : "Nobody understood you. Frame it.";
     return (
       <Won me={me} n={n} title={title}>
         {own.fee > 0 && <p>One point off for coming late.</p>}
@@ -441,7 +471,7 @@ function Explain({ view, table, mine, send, busy }: Props & { mine: Mine }) {
         <h1>{asker ? `${table.who(asker.by).name} has a question. Answer it.` : "Explain yourself."}</h1>
         <Order mine={mine} table={table} />
       </div>
-      <button type="button" className="btn btn-gold exhibit-a-back" data-testid="rest" disabled={!ready || busy} onClick={() => !deaf() && void send({ type: "rest" })}>
+      <button type="button" className="btn btn-gold exhibit-a-back" data-testid="rest" disabled={!ready || busy} onClick={() => !deaf() && void send({ type: "rest", answered: !!asker })}>
         {asker ? "Answered" : "I rest my case"}
       </button>
     </section>
@@ -463,6 +493,9 @@ function Objecting({ view, table, me, mine, send, busy }: Props & { mine: Mine }
   );
 }
 
+/** With two columns no word of a name may be wider than its half, also on a narrow phone or with large type. Our bold type is a tenth wider than ems() believes. */
+const nameSize = (name: string): string => `min(1.1rem, ${cq(`${(88 / Math.max(...name.split(" ").map(ems))).toFixed(1)}cqw`)})`;
+
 function Vote({ view, table, me, mine, send }: Props & { mine: Mine }) {
   const [chosen, choose] = useWish<PlayerId | null>(table, mine.vote, (id) => send({ type: "vote", for: id! }));
   const called = view.called.includes(me.id) && !chosen;
@@ -470,6 +503,7 @@ function Vote({ view, table, me, mine, send }: Props & { mine: Mine }) {
   useEffect(() => {
     if (called) for (const at of [0.2, 0.42, 1.2, 1.42]) fx.knock(at, 0.8);
   }, [called]);
+  const deaf = useDeaf(null);
   const others = (view.lineup ?? []).filter((x) => x.id !== me.id);
   // A row each, with the order in it. From six on there are two columns, and the orders are on the TV.
   const few = others.length <= 5;
@@ -482,25 +516,26 @@ function Vote({ view, table, me, mine, send }: Props & { mine: Mine }) {
       <ul data-few={few ? "" : undefined}>
         {others.map((x) => {
           const who = table.who(x.id);
-          const barred = mine.barred === x.id;
+          const not = who.gone ? "Has left" : mine.barred === x.id ? (few ? "Not twice in a row" : "Not again") : null;
           return (
             <li key={x.id}>
               <button
                 type="button"
                 data-testid={`pick-${x.id}`}
                 aria-pressed={chosen === x.id}
-                disabled={off || barred}
+                disabled={off || !!not}
                 onClick={() => {
+                  if (deaf()) return;
                   tapSound();
                   choose(x.id);
                 }}
               >
-                <Avatar index={who.avatar} mood={chosen === x.id ? "happy" : "idle"} dim={barred} />
+                <Avatar index={who.avatar} mood={chosen === x.id ? "happy" : "idle"} dim={!!not} />
                 <span>
                   <strong>
-                    <b>{x.letter}</b> {who.name}
+                    <b>{x.letter}</b> <span style={few ? undefined : { fontSize: nameSize(who.name) }}>{who.name}</span>
                   </strong>
-                  {(few || barred) && <span>{barred ? "Not twice in a row" : <OrderText text={x.text} table={table} />}</span>}
+                  {(few || not) && <span>{not ?? <OrderText text={x.text} table={table} />}</span>}
                 </span>
               </button>
             </li>

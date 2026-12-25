@@ -20,7 +20,7 @@ export function useSilenced(): boolean {
 export function SoundHint() {
   if (!useSilenced()) return null;
   return (
-    <button type="button" className="pill shrink-0 cursor-pointer text-[1.05rem] whitespace-nowrap" data-testid="sound-hint" onClick={enableSound}>
+    <button type="button" className="sound-hint" data-testid="sound-hint" onClick={enableSound}>
       Click for sound
     </button>
   );
