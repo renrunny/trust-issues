@@ -450,31 +450,33 @@ export function Character({
       <ellipse className={still ? undefined : `cast-shadow ${mood === "win" ? "cast-shadow-jump" : ""}`} cx="100" cy="228" rx="54" ry="8" fill="#000" opacity="0.32" />
       <g transform={flip ? "translate(200 0) scale(-1 1)" : undefined}>
         <g className={beat} style={{ transformOrigin: "100px 222px" }}>
-          {m.legs && (
-            <>
-              <Leg x={m.legs.l} y={m.legs.y} side={-1} m={m} />
-              <Leg x={m.legs.r} y={m.legs.y} side={1} m={m} />
-            </>
-          )}
-          {limbs.back}
-          {m.body}
-          {extra?.mask}
-          <FaceArt member={m} mood={mood} lively={!still} />
-          {m.over}
-          {extra?.hat}
-          {crowned && <Crown {...m.crown} />}
-          {limbs.front}
-          {extra?.held}
-          {mood === "asleep" && (
-            <g className="cast-zzz" fill="#fff" stroke={INK} strokeWidth={4} paintOrder="stroke" fontFamily="var(--font-display)" fontWeight={800}>
-              <text x="150" y="44" fontSize="30">
-                z
-              </text>
-              <text x="170" y="20" fontSize="40">
-                z
-              </text>
-            </g>
-          )}
+          <g className={!still && mood === "shock" ? "cast-tremble" : undefined}>
+            {m.legs && (
+              <>
+                <Leg x={m.legs.l} y={m.legs.y} side={-1} m={m} />
+                <Leg x={m.legs.r} y={m.legs.y} side={1} m={m} />
+              </>
+            )}
+            {limbs.back}
+            {m.body}
+            {extra?.mask}
+            <FaceArt member={m} mood={mood} lively={!still} />
+            {m.over}
+            {extra?.hat}
+            {crowned && <Crown {...m.crown} />}
+            {limbs.front}
+            {extra?.held}
+            {mood === "asleep" && (
+              <g className="cast-zzz" fill="#fff" stroke={INK} strokeWidth={4} paintOrder="stroke" fontFamily="var(--font-display)" fontWeight={800}>
+                <text x="150" y="44" fontSize="30">
+                  z
+                </text>
+                <text x="170" y="20" fontSize="40">
+                  z
+                </text>
+              </g>
+            )}
+          </g>
         </g>
       </g>
     </svg>

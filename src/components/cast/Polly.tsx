@@ -146,24 +146,27 @@ export function Polly({
     <svg viewBox="-24 -14 248 254" aria-hidden className={className} style={{ width: "1.24em", height: "1.27em", overflow: "visible", ...style }}>
       <ellipse cx="100" cy="228" rx="60" ry="8" fill="#000" opacity="0.32" />
       <g className={talking && !MOTION[mood] ? "polly-gab" : (MOTION[mood] ?? "cast-breathe")} style={{ transformOrigin: "100px 222px" }}>
-        <Leg x={80} y={186} side={-1} m={LOOK} />
-        <Leg x={120} y={186} side={1} m={LOOK} />
-        <path d="M62 36L44 8" {...line} strokeWidth={11} />
-        <path d="M62 36L44 8" {...line} stroke="#fff8ec" strokeWidth={4} />
-        <circle className="polly-bulb" cx="42" cy="4" r="9" fill="#ff5470" {...line} />
-        <Dial reading={reading} />
-        {hat && HATS[hat]}
-        <rect x="40" y="72" width="120" height="118" rx="22" fill="#ffb93b" {...line} />
-        <path d="M140 74c12 2 20 10 20 20v74c0 12-10 22-22 22h-18c18-26 26-74 20-116z" fill="#c96f10" opacity=".45" />
-        <rect x="52" y="84" width="96" height="78" rx="18" fill="#fff8ec" {...line} strokeWidth={4} />
-        <g fill={INK}>
-          <circle cx="54" cy="176" r="3.5" />
-          <circle cx="146" cy="176" r="3.5" />
+        <g className={mood === "shock" ? "cast-tremble" : undefined}>
+          <Leg x={80} y={186} side={-1} m={LOOK} />
+          <Leg x={120} y={186} side={1} m={LOOK} />
+          <path d="M62 36L44 8" {...line} strokeWidth={11} />
+          <path d="M62 36L44 8" {...line} stroke="#fff8ec" strokeWidth={4} />
+          <circle cx="42" cy="4" r="9" fill="#ff5470" {...line} />
+          <circle className="polly-bulb" cx="42" cy="4" r="9" fill="#ffd9de" {...line} />
+          <Dial reading={reading} />
+          {hat && HATS[hat]}
+          <rect x="40" y="72" width="120" height="118" rx="22" fill="#ffb93b" {...line} />
+          <path d="M140 74c12 2 20 10 20 20v74c0 12-10 22-22 22h-18c18-26 26-74 20-116z" fill="#c96f10" opacity=".45" />
+          <rect x="52" y="84" width="96" height="78" rx="18" fill="#fff8ec" {...line} strokeWidth={4} />
+          <g fill={INK}>
+            <circle cx="54" cy="176" r="3.5" />
+            <circle cx="146" cy="176" r="3.5" />
+          </g>
+          <path d="M100 176c-10-12-26-12-26 0s16 12 26 0c10 12 26 12 26 0s-16-12-26 0z" fill="#ff5470" {...line} strokeWidth={4.5} />
+          <circle cx="100" cy="176" r="5.5" fill="#ff5470" {...line} strokeWidth={4} />
+          <FaceArt member={LOOK} mood={mood} lively talking={talking} />
+          <Arms mood={mood} />
         </g>
-        <path d="M100 176c-10-12-26-12-26 0s16 12 26 0c10 12 26 12 26 0s-16-12-26 0z" fill="#ff5470" {...line} strokeWidth={4.5} />
-        <circle cx="100" cy="176" r="5.5" fill="#ff5470" {...line} strokeWidth={4} />
-        <FaceArt member={LOOK} mood={mood} lively talking={talking} />
-        <Arms mood={mood} />
       </g>
     </svg>
   );

@@ -105,11 +105,16 @@
   opacity: 0.55;
 }
 @keyframes tv-chase {
-  to { background-position-x: calc(50% + 2.5rem); }
+  to { transform: translateX(2.5rem); }
 }
-.tv-bulbs[data-chase] {
-  background-image: radial-gradient(circle at center, #ffe39a 0 0.16rem, transparent 0.2rem);
-  opacity: 1; animation: tv-chase 0.9s steps(4) infinite;
+/* The row is one bulb longer at both ends and moves as a whole. */
+.tv-bulbs[data-chase] { overflow: hidden; background: none; opacity: 1; }
+.tv-bulbs[data-chase]::before {
+  content: "";
+  position: absolute;
+  inset: 0 -2.5rem;
+  background: radial-gradient(circle at center, #ffe39a 0 0.16rem, transparent 0.2rem) center / 2.5rem 100% repeat-x;
+  animation: tv-chase 0.9s steps(4) infinite;
 }
 
 /* Small label above a headline. */
@@ -192,9 +197,9 @@
   animation: tv-step-back 0.35s ease-out both;
 }
 
-/* Countdown ring. */
+/* Countdown ring. It moves with every tick of the clock, five small steps a second: gliding from one to the next would draw the page without a break. */
 .tv-clock circle {
-  transition: stroke-dashoffset 200ms linear, stroke 200ms ease-out;
+  transition: stroke 200ms ease-out;
 }
 
 /* A tick on somebody's avatar. */

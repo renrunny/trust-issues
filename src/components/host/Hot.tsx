@@ -32,7 +32,8 @@ type Boom = Extract<Beat, { t: "hotBoom" }>;
 
 function useTicking(round: HotRoundView): number {
   const { view, serverNow } = useTv();
-  return useBurned(round, view.pausedLeft === null, serverNow);
+  // As often as the clock on other screens. Every new number means drawing the row again.
+  return useBurned(round, view.pausedLeft === null, serverNow, 200);
 }
 
 const STEPS = 10;

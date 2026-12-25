@@ -6,7 +6,7 @@
  * overlays and sound.
  */
 
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react";
 import { enableSound, setSoundMuted } from "@/client/sound";
 import { identQueued, identShown, setMuted, useCalm, useMuted } from "@/client/storage";
 import { useCountdown, type RoomHandle } from "@/client/useRoom";
@@ -113,6 +113,18 @@ function isPressable(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && target.closest("button, a[href], [role='button'], [role='switch']") !== null;
 }
 
+/**
+ * The running clock, and the ticks that go with it. It lives in its own
+ * component so that five times a second only what shows the clock is drawn
+ * again, not the whole television.
+ */
+function Ticking({ room, view, calm, children }: { room: RoomHandle; view: ClientView; calm: boolean; children: ReactNode }) {
+  const { seconds, ms, paused } = useCountdown(room);
+  const clock = useMemo<TvClock>(() => ({ seconds, ms, paused, total: stepSeconds(view) }), [seconds, ms, paused, view]);
+  useShowSound(view, clock, calm);
+  return <ClockProvider value={clock}>{children}</ClockProvider>;
+}
+
 type Overlay = null | "menu" | "howto" | "settings";
 
 export function Show({
@@ -127,7 +139,6 @@ export function Show({
   /** Back to the shelf of games. Left out where this screen isn't in charge. */
   onShelf?: () => void;
 }) {
-  const countdown = useCountdown(room);
   const calm = useCalm();
   const muted = useMuted();
   // Prefer the address the server says is public (see publicOrigin in server/env.ts).
@@ -158,10 +169,6 @@ export function Show({
 
   const { serverNow } = room;
   const tv = useMemo<TvValue>(() => ({ view, who: makeWho(view), calm, isHost, serverNow }), [view, calm, isHost, serverNow]);
-  const clock = useMemo<TvClock>(
-    () => ({ seconds: countdown.seconds, ms: countdown.ms, paused: countdown.paused, total: stepSeconds(view) }),
-    [countdown.seconds, countdown.ms, countdown.paused, view],
-  );
 
   /* ---- what the host can do ---- */
 
@@ -258,14 +265,12 @@ export function Show({
     setSoundMuted(muted);
   }, [muted]);
 
-  useShowSound(view, countdown, calm);
-
   const alarm = beat?.t === "ratAlert";
   const party = view.stage === "finale" && beat?.t === "winner" && !calm;
 
   return (
     <TvProvider value={tv}>
-      <ClockProvider value={clock}>
+      <Ticking room={room} view={view} calm={calm}>
         <HostProvider view={view} calm={calm} hold={ident}>
         <div
           data-testid="tv"
@@ -331,7 +336,7 @@ export function Show({
           {overlay === "howto" && <HowToOverlay onClose={() => setOverlay(null)} />}
         </div>
         </HostProvider>
-      </ClockProvider>
+      </Ticking>
     </TvProvider>
   );
 }

@@ -187,7 +187,7 @@ Two consequences shape the writing. She cannot say the names people type, so she
 
 **The label.** A new room opens with a short "A Data-Roo Game" card, in the shape of a film studio's. Any key skips it. The same lockup sits small on the home page, in the lobby, on the join screen and on the final results. The kangaroo is Data-Roo's own logo.
 
-**Motion** uses transforms and opacity only, which keeps it smooth on an old laptop. With calm animations or the device's reduced-motion setting on, characters hold their pose and scenes fade.
+**Motion** that goes on and on uses transforms and opacity only, one movement to an element, which keeps it smooth on an old laptop. A color, a width or a new glide with every tick of the clock draws the whole page again, 60 times a second. With calm animations or the device's reduced-motion setting on, characters hold their pose and scenes fade.
 
 ## 8. Architecture
 
