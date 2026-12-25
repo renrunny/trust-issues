@@ -98,7 +98,7 @@ const fine = (n: number) => Math.round(n * 64) / 64;
 const far = (ax: number, ay: number, bx: number, by: number) => Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
 
 /** How far one dog sends a sheep that is `d` away. */
-export const bolt = (d: number, pack: number): number => (d >= reach(pack) ? 0 : BOLT * (1 - ((1 - EDGE) * d) / reach(pack)));
+const bolt = (d: number, pack: number): number => (d >= reach(pack) ? 0 : BOLT * (1 - ((1 - EDGE) * d) / reach(pack)));
 
 /** Where sheep number i would like to be in five seconds, how close the nearest dog is and which one it blames. Null if it heard nothing. */
 function fright(field: Field, i: number, x: number, y: number, dogs: readonly Dog[], pack: number): { dx: number; dy: number; near: number; by: number } | null {

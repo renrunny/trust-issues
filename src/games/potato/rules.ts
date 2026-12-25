@@ -31,7 +31,7 @@ import {
   SIT_SECONDS, SWAP, thinkSeconds, timesOf, voteAfter, type Outcome, type Side,
 } from "./engine";
 import { KINDS, NAME_MAX, pictureOf, type Kind, type Picture } from "./museum";
-import { againLine, ALL_IN_LINE, CALLING_LINE, dashLine, gossipLine, headline, LOCKED_LINE, nameLine, ownerLine, resultLine, thinkLine, wonLine, type Talk } from "./words";
+import { againLine, ALL_IN_LINE, CALLING_LINE, dashLine, gossipLine, headline, LOCKED_LINE, nameLine, ownerLine, resultLine, thinkLine, whole, wonLine, type Talk } from "./words";
 
 type Question = "back" | "do" | "judge" | "name";
 
@@ -66,7 +66,7 @@ export interface State {
   left: Record<PlayerId, number>;
   /** Back from the dash. */
   home: PlayerId[];
-  /** The sides in this contest, in the order of play, left to right on the TV. */
+  /** The sides in this contest, in the order of play. On every screen they are in the order of their seats. */
   lineup: PlayerId[];
   /** In the swap: who picks for each side. Empty in every other contest. */
   givers: Record<PlayerId, PlayerId>;
@@ -204,7 +204,9 @@ function openRound(s: State, table: Table): State {
   }
   s.round++;
   s.phase = "think";
-  s.lineup = shuffle(s.sides.map((x) => x.id).filter((id) => inhabited(s, id)), table.rng);
+  const seated = s.sides.map((x) => x.id).filter((id) => inhabited(s, id));
+  // In the swap everybody picks for whoever stands beside them.
+  s.lineup = s.round === SWAP ? seated : shuffle(seated, table.rng);
   s.givers = s.round === SWAP ? ring(s.lineup) : {};
   s.among = s.lineup;
   s.rematch = false;
@@ -467,7 +469,7 @@ export default defineRules<State, Move, View>({
   view(s, me, table) {
     const c = s.round > 0 && !secret(s) ? current(s) : null;
     const phase = asking(s) as View["phase"];
-    const t: Talk = { seats: table.seats, sides: s.sides, mood: s.mood };
+    const t: Talk = { seats: whole(table.seats), sides: s.sides, mood: s.mood };
     // After a tie: the ones who weren't in it, if there are any.
     const judges = s.rematch ? outsiders(s.here, s.sides, s.among) : [];
     const question = phase === "back" ? "Who do you back?" : phase === "do" || phase === "judge" ? wonLine(t, judges, s.rematch, !!c?.silly) : "";
@@ -539,8 +541,9 @@ export default defineRules<State, Move, View>({
     const { places } = standings(s.scores, seats);
     const top = places.filter((p) => p.place === 1).map((p) => p.id);
     const best = s.scores[top[0]] ?? 0;
-    if (best <= 0) return standings(s.scores, seats, "Nobody scored. The museum is empty and very quiet.");
-    const pieces = s.shelf.filter((p) => sideOf(s.sides, top[0])?.id === p.side).length;
+    if (best <= 0) return standings(s.scores, seats, "Nobody scored. The museum is very quiet.");
+    // By the face on the frame: in the swap that is whoever won with it.
+    const pieces = s.shelf.filter((p) => sideOf(s.sides, top[0])?.id === p.by).length;
     return standings(s.scores, seats, headline(top, best, pieces, seats));
   },
 

@@ -2,7 +2,7 @@
 
 import type { PlayerId } from "@/hub/contract";
 import type { Did, Mood } from "./content";
-import { fromGate, KEVIN_OWN, KEVIN_WORTH, SHEEP, type Field, type Landmark, type Spot } from "./field";
+import { fromGate, KEVIN_OWN, KEVIN_WORTH, onStraw, SHEEP, type Field, type Landmark, type Spot } from "./field";
 import { bark, reach, RUN_SECONDS, walkHome, type Bark } from "./flock";
 
 export const FIELDS_A_GAME = 3;
@@ -21,32 +21,30 @@ export const PERFECT = (SHEEP + KEVIN_WORTH) * (FIELDS_A_GAME + 2) + KEVIN_WORTH
 /**
  * The show after "ears up", in seconds from its start. The TV plays by these
  * numbers and the rules set their timer by them. All phones bark at `woof`.
- * The path takes RUN_SECONDS, but on the last bark as long as Kevin walks.
+ * `runs` is how long there is something to see (pace.ts), and nobody has to
+ * look at a field in which everybody has stopped.
  */
-export const showTimes = (path: number = RUN_SECONDS) => ({
+export const showTimes = (runs: number = RUN_SECONDS) => ({
   /** All the dogs pop up where they really are, and nobody moves. The first laugh. */
   dogs: 0.1,
   /** WOOF. Second 0 of the path. */
   woof: 1,
   /** Everybody has stopped: every sheep takes the color of the dog that moved it. */
-  names: 1 + path + 0.2,
+  names: 1 + runs + 0.1,
   /** What Kevin did, in words, and the points. */
-  line: 1 + path + 0.7,
-  end: 1 + path + 3.2,
+  line: 1 + runs + 0.7,
+  end: 1 + runs + 3.2,
 });
 
-/** The seconds in a path. */
-export const lengthOf = (path: readonly unknown[]): number => (path.length - 1) / 10;
-
 /**
- * The end of the first two fields: the pen is counted, then the best dog, then
- * what the family has. Then Kevin turns round and says nothing for a while.
+ * The end of the first two fields: the camera goes to the pen, it is counted,
+ * and the family gets it. Then Kevin turns round and says nothing for a while.
  */
-export const TALLY = { count: 0.2, best: 0.9, family: 1.6, kevin: 2.1, line: 3, end: 5.6 } as const;
+export const TALLY = { count: 0.7, family: 1.4, kevin: 2.3, line: 3.2, end: 5.8 } as const;
 /** The last field is counted before Kevin's own bark. No verdict yet: it isn't over. */
-export const COUNT = { count: 0.2, best: 0.9, family: 1.6, end: 2.6 } as const;
+export const COUNT = { count: 0.5, family: 1.4, end: 2.6 } as const;
 /** After the last bark there is nothing left but him. */
-export const VERDICT = { kevin: 0.2, line: 1.2, end: 4 } as const;
+export const VERDICT = { kevin: 0, line: 1, end: 3.8 } as const;
 
 /** What one dog did with one bark. */
 export interface Deed {
@@ -60,13 +58,15 @@ export interface Deed {
   helped: number;
   /** Kevin went in, and it helped with that. */
   kevin: boolean;
+  /** Kevin went in, whoever it was that helped. */
+  kevinIn: boolean;
   /** Kevin ran to this dog. Its owner knows, even when nobody else can tell which one was Kevin. */
   called: boolean;
   /** And he got there, instead of stopping halfway out of breath. */
   met: boolean;
   /** Sheep around this dog ran from somebody closer to them, more than it moved itself. This is who most of them ran from. */
   louder: PlayerId | null;
-  /** What it has brought in by itself: the number over the dog. */
+  /** What it has brought in by itself: the number behind its name. */
   own: number;
   /** What the dog's owner gets: everybody's share plus their own. */
   points: number;
@@ -173,6 +173,7 @@ export function outcome(b: Before): Outcome {
       wrong: mover.filter((i) => gained[i] <= -HELP).length,
       helped: mine.length - (kevin ? 1 : 0),
       kevin,
+      kevinIn,
       called: caller === id,
       met: caller === id && met,
       louder: thieves.reduce((n, [, k]) => n + k, 0) > mover.length ? thieves[0][0] : null,
@@ -206,7 +207,7 @@ export function lastOutcome(b: Before): Outcome {
       const called = k > 0;
       const kevin = isHome && called;
       const own = kevin ? thanks(k, met.length) : 0;
-      return [id, { moved: called ? 1 : 0, closer: 0, wrong: 0, helped: 0, kevin, called, met: called, louder: null, own, points: family + own }];
+      return [id, { moved: called ? 1 : 0, closer: 0, wrong: 0, helped: 0, kevin, kevinIn: isHome, called, met: called, louder: null, own, points: family + own }];
     }),
   );
   return {
@@ -241,12 +242,14 @@ function whatKevinDid(b: Before, ids: PlayerId[], run: Bark, by: (PlayerId | nul
   const away = gate(run.end[b.kevin]) - start;
   if (caller && away >= (start <= NEARLY ? TURNED / 2 : TURNED)) return say("no", caller);
   if (caller && run.dressed.includes(b.kevin) && !b.dressed.includes(b.kevin)) return say("guest", caller);
+  // All that way, and then he stops in front of the gate: nobody on the couch is looking at the dogs.
+  const nearlyIn = !!caller && away <= -NOWHERE && onStraw(b.field, run.end[b.kevin][0], run.end[b.kevin][1]);
 
   // The fullest spot: the dog with the most others around it.
   const spots = ids.map((id) => b.dogs[id]);
   const crowds = spots.map((s) => spots.filter((o) => far(s, o) <= CROWD).length);
   const most = Math.max(...crowds);
-  if (most >= crowdOf(b.pack)) {
+  if (most >= crowdOf(b.pack) && !nearlyIn) {
     const spot = spots[crowds.indexOf(most)];
     const near = b.field.things.map((t) => ({ kind: t.kind, d: far(spot, [t.x, t.y]) - t.r })).sort((p, q) => p.d - q.d)[0];
     return near && near.d <= AT_THING ? say("crowdAt", null, most, near.kind) : say("crowd", null, most);
@@ -255,7 +258,7 @@ function whatKevinDid(b: Before, ids: PlayerId[], run: Bark, by: (PlayerId | nul
   // Who sent sheep the wrong way? Not those who went with Kevin: that was Kevin.
   const wrong = (id: PlayerId) => run.end.filter((end, i) => by[i] === id && i !== b.kevin && !run.fans.includes(i) && !run.penned.includes(i) && gate(end) - gate(b.sheep[i]) >= WRONG_WAY).length;
   const worst = ids.map((id) => ({ id, n: wrong(id) })).sort((p, q) => q.n - p.n)[0];
-  if (worst.n >= 3 && worst.n > sheepIn) return say("escape", worst.id, worst.n);
+  if (worst.n >= 3 && worst.n > sheepIn && !nearlyIn) return say("escape", worst.id, worst.n);
   const dressed = run.dressed.filter((i) => !b.dressed.includes(i)).length;
   if (dressed >= 2) return say("wedding", null, dressed);
 
@@ -271,7 +274,7 @@ export function moodOf(field: number, sheep: number, kevin: boolean): Mood {
 }
 
 const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
-export const inWords = (n: number): string => WORDS[n] ?? String(n);
+const inWords = (n: number): string => WORDS[n] ?? String(n);
 
 /** Puts the names and numbers into a line. */
 export function fill(text: string, what: { dog?: string; n?: number; thing?: string }): string {

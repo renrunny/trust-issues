@@ -14,7 +14,7 @@
 
 import { desk, soundMuted } from "@/client/sound";
 import type { TableView } from "@/hub/contract";
-import { fx, tone, useBeats, usePlayhead } from "@/party";
+import { fx, useBeats, usePlayhead } from "@/party";
 import type { VoiceId } from "./instruments";
 import type { Sound } from "./timing";
 
@@ -279,12 +279,8 @@ export function playVoice(voice: VoiceId, note: number, at = 0, len = 0.35, gain
   sing(d.ctx, d.buses.effects, voice, note, d.ctx.currentTime + at, len, gain);
 }
 
-/** One knock, `at` seconds from now. fx.knock is mostly thump, and a phone's speaker leaves that out: the wood in the middle is what comes across the room. */
-export function knock(at = 0): void {
-  fx.knock(at, 0.45);
-  tone({ f: 1150, to: 820, at, len: 0.06, gain: 0.35, attack: 0.002 });
-  tone({ f: 640, to: 480, at, len: 0.09, gain: 0.35, attack: 0.002 });
-}
+/** One knock, `at` seconds from now. */
+export const knock = (at = 0): void => fx.knock(at, 0.58);
 
 /** A note goes to the sound card this long before its moment (s), so that a dropped frame is no dropped beat. */
 const AHEAD = 0.12;

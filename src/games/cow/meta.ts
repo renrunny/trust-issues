@@ -24,7 +24,7 @@ const meta: GameMeta = {
     "Two people tied for lightest? Nobody gets the 50.",
     "Six crossings. The last one counts three times.",
   ],
-  status: "draft",
+  status: "ready",
   color: "#c98bff",
 };
 

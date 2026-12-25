@@ -1,0 +1,273 @@
+/* Forty Fingers. */
+
+/* The hub gives this game the room of the player row too, so its stage starts 0.6rem higher than <Place> thinks. */
+.forty-room { position: absolute; inset: -0.6rem 0 0; }
+
+.forty-scene {
+  position: relative;
+  width: 76rem;
+  height: 40rem;
+  flex: none;
+  font-weight: 800;
+}
+.forty-paint { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+/* A thing drawn in scene units around its own (0, 0). */
+.forty-prop { position: absolute; top: 0; left: 0; width: 1rem; height: 1rem; overflow: visible; }
+
+.forty-display { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+
+/* ---- People, up to the waist behind the table: 1em is 200 units of the figure, whose waist is at 176. ---- */
+.forty-person { position: absolute; left: -0.5em; top: -0.88em; transition: transform 0.38s cubic-bezier(0.2, 1.35, 0.4, 1); }
+.forty-person[data-out="low"] { transform: translateY(1.35em); }
+.forty-person[data-out="left"] { transform: translateX(var(--run)); transition: transform 1.1s cubic-bezier(0.5, 0, 0.9, 0.6); }
+.forty-hand { transition: opacity 0.12s; }
+.forty-hand[data-hidden] { opacity: 0; transition: opacity 0.1s 0.18s; }
+.forty-stroll { position: absolute; font-size: 16rem; left: -0.5em; top: -1.14em; transition: transform 1.5s ease-in-out; }
+.forty-lean { transition: transform 0.2s ease-out; }
+
+/* Behind a table nobody can leave the ground: they stretch from its edge up, and it cuts them off in every frame. */
+@keyframes forty-shock { 0% { transform: none; } 28% { transform: scaleY(0.93); } 62% { transform: scaleY(1.09); } 100% { transform: none; } }
+.forty-shock { animation: forty-shock 0.35s ease-out both; }
+@keyframes forty-jump { 0%, 100% { transform: scale(1.02, 0.94); } 45% { transform: scale(0.98, 1.09); } }
+.forty-jump { animation: forty-jump 0.46s cubic-bezier(0.3, 0, 0.7, 1) var(--cast-delay, 0s) infinite; }
+
+@keyframes forty-walk { from { transform: translateY(0) rotate(-2.5deg); } to { transform: translateY(-0.9rem) rotate(2.5deg); } }
+.forty-stroll > div { animation: forty-walk 0.26s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+/* On the floor they can. */
+@keyframes forty-leap { 0%, 100% { transform: translateY(0) scale(1.02, 0.98); } 45% { transform: translateY(-15px) scale(0.99, 1.02); } }
+.forty-leap { animation: forty-leap 0.46s cubic-bezier(0.3, 0, 0.7, 1) var(--cast-delay, 0s) infinite; }
+@keyframes forty-jazz { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+.forty-jazz { animation: forty-jazz 0.14s ease-in-out infinite alternate; transform-origin: 100px 176px; }
+@keyframes forty-sweat { 0% { transform: translateY(-4px) scale(0.2); } 25% { transform: translateY(0) scale(1); } 100% { transform: translateY(74px) scale(1); } }
+.forty-sweat { animation: forty-sweat 2.4s cubic-bezier(0.6, 0, 0.9, 0.7) both; }
+
+/* ---- On the table ---- */
+.forty-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: max-content;
+  padding: 0.1rem 0.4rem 0.2rem;
+  border: 0.2rem solid #22143f;
+  border-radius: 0.35rem;
+  background: #fffaf0;
+  color: #22143f;
+  transform: translate(-50%, -50%);
+}
+.forty-card[data-small] { gap: 0.2rem; padding-inline: 0.2rem; }
+.forty-card[data-small] .forty-mark { font-size: 1.6rem; }
+.forty-card[data-hot] { background: #ffe08a; }
+.forty-name { overflow: hidden; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+.forty-mark { flex: none; min-width: 0.8em; font-size: 2rem; line-height: 1; text-align: center; color: #b0431f; animation: forty-flip 0.32s ease-out both; }
+.forty-mark[data-mark="wait"] { color: #a08c76; }
+.forty-mark[data-mark="in"] { color: #14825b; }
+.forty-mark svg { width: 1.5rem; height: 1.5rem; margin: 0 auto; }
+@keyframes forty-flip { from { transform: scaleX(0); } }
+
+.forty-jolt { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.forty-sway { position: absolute; left: 0; top: 0; animation: forty-sway 3.4s ease-in-out infinite; transform-origin: 0 0; }
+.forty-sway[data-still] { animation: none; }
+@keyframes forty-sway { 0%, 100% { transform: rotate(calc(-1 * var(--sway))); } 50% { transform: rotate(var(--sway)); } }
+@keyframes forty-tower-up { 0%, 100% { translate: 0 0; } 20% { translate: 0 -1.5rem; } 48% { translate: 0 0; } 62% { translate: 0 -0.4rem; } 76% { translate: 0 0; } }
+.forty-jolt[data-jolt="up"] { animation: forty-tower-up 0.6s ease-out both; }
+@keyframes forty-tower-sag { 0%, 100% { rotate: 0deg; } 30% { rotate: 7deg; } 60% { rotate: -3deg; } 80% { rotate: 1.5deg; } }
+.forty-jolt[data-jolt="sag"] { animation: forty-tower-sag 0.9s ease-in-out both; }
+/* After the last question, with everybody watching. It takes its time. */
+@keyframes forty-tower-last { 0%, 100% { rotate: 0deg; } 26% { rotate: 6deg; } 54% { rotate: -4deg; } 78% { rotate: 2deg; } }
+.forty-jolt[data-jolt="last"] { animation: forty-tower-last 1.6s ease-in-out both; }
+
+.forty-stock { color: #22143f; font-size: 1.5rem; line-height: 1; transition: opacity 0.35s; }
+.forty-stock b { margin-right: 0.18em; font-size: 2.1rem; }
+.forty-stock b[data-over] { display: block; margin: 0 0 0.1rem; }
+
+/* The candle sinks into its holder: nothing of it is seen below the holder's edge. */
+.forty-wick { position: absolute; left: -2.8125rem; top: -17.75rem; width: 5.625rem; height: 16.875rem; overflow: hidden; }
+.forty-wick > div { position: absolute; left: 2.8125rem; top: 6.25rem; will-change: transform; }
+
+@keyframes forty-flame { from { transform: scale(1, 1) skewX(-2deg); } to { transform: scale(0.93, 1.07) skewX(3deg); } }
+.forty-flame { animation: forty-flame 0.9s ease-in-out infinite alternate; transform-origin: 0 -11px; }
+@keyframes forty-glow { from { opacity: 0.35; } to { opacity: 0.6; } }
+.forty-glow { transform: scale(1.18); transform-origin: 0 -60px; animation: forty-glow 1.3s ease-in-out infinite alternate; }
+@keyframes forty-smoke { 0% { opacity: 0; transform: translateY(14px) scaleY(0.3); } 25% { opacity: 0.75; } 100% { opacity: 0; transform: translateY(-46px) scaleY(1.25); } }
+.forty-smoke { animation: forty-smoke 2.6s ease-out both; }
+@keyframes forty-cozy { 0%, 45% { transform: translateY(-560px); } 74% { transform: translateY(0) scale(1.08, 0.9); } 88% { transform: scale(0.97, 1.04); } 100% { transform: none; } }
+.forty-cozy { animation: forty-cozy 1.5s ease-in 0.5s both; transform-origin: 0 4px; }
+
+/* The brush gets out of the pot, has a look at everybody, and is gone. */
+@keyframes forty-brush {
+  0% { transform: translate(4px, 0) rotate(14deg); }
+  12% { transform: translate(0, -92px) rotate(0); }
+  18%, 58% { transform: translate(0, -84px) rotate(0); }
+  70% { transform: translate(-30px, -104px) rotate(-16deg); }
+  100% { transform: translate(-150px, 170px) rotate(-38deg); }
+}
+.forty-brush > g { animation: forty-brush 3.4s ease-in-out 0.7s both; }
+@keyframes forty-peek { 0%, 24% { transform: translateX(0); } 30%, 42% { transform: translateX(-3.5px); } 48%, 60% { transform: translateX(3.5px); } 66%, 100% { transform: translateX(-3px); } }
+.forty-peek { animation: forty-peek 3.4s ease-in-out 0.7s both; }
+
+/* ---- The flamingo ---- */
+@keyframes forty-tiptoe { 0%, 100% { transform: rotate(9deg); } 50% { transform: rotate(-11deg) translateY(-7px); } }
+.forty-tiptoe { animation: forty-tiptoe 0.42s ease-in-out infinite; transform-origin: 12px -118px; }
+.forty-other { animation-delay: -0.21s; }
+
+/* ---- Light ---- */
+.forty-night,
+.forty-shade { position: absolute; inset: -8rem -60rem; z-index: 40; overflow: hidden; opacity: 0; pointer-events: none; transition: opacity 0.35s; }
+.forty-night[data-on] { opacity: 1; }
+.forty-night[data-on][data-paused] { opacity: 0.45; }
+/* Calm: the light goes down one step with every beat of the drum. */
+.forty-night[data-drums="1"] { opacity: 0.14; }
+.forty-night[data-drums="2"] { opacity: 0.28; }
+.forty-night[data-drums="3"] { opacity: 0.42; }
+.forty-shade[data-on] { opacity: 1; transition-duration: 0.12s; }
+.forty-glowing,
+.forty-beam { position: absolute; left: 60rem; top: 8rem; width: 0; height: 0; }
+.forty-glowing::before,
+.forty-beam::before { content: ""; position: absolute; left: -150rem; top: -70rem; width: 300rem; height: 140rem; }
+.forty-glowing::before { background: radial-gradient(ellipse 60rem 38rem at center, #ffb84a2e 0, #4a1f3c70 17%, #1a0d2ab0 45%, #140a22d4 80%); }
+.forty-glowing[data-cozy]::before { background: radial-gradient(ellipse 56rem 34rem at center, #ff9d4a38 0, #4a1f3c80 14%, #1a0d2ab4 40%, #140a22d4 76%); }
+.forty-beam { transition: transform 0.28s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.forty-beam::before { background: radial-gradient(ellipse 11.5rem 13.5rem at center, #150c2400 0, #150c2400 82%, #150c24b3 100%); }
+.forty-shade[data-dark] { background: #150c24b3; }
+.forty-shade[data-dark] .forty-beam { display: none; }
+/* Two halves, and no hard edge where they meet. */
+.forty-shade[data-half="0"] { right: 34rem; mask-image: linear-gradient(90deg, #000 calc(100% - 8rem), transparent); }
+.forty-shade[data-half="1"] { left: 34rem; mask-image: linear-gradient(270deg, #000 calc(100% - 8rem), transparent); }
+.forty-shade[data-half="1"] .forty-beam { left: 4rem; }
+
+/* ---- Words ---- */
+.forty-words { position: absolute; left: 0; top: 0; width: max-content; text-align: center; line-height: 1.1; transform: translate(-50%, -50%); }
+/* From its top edge down, however many lines it takes. */
+.forty-hanging { transform: translate(-50%, 0); }
+.forty-number { display: block; color: var(--color-paper); line-height: 0.95; paint-order: stroke; -webkit-text-stroke: 0.11em #22143f; animation: forty-number 0.3s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.forty-number[data-tone="total"] { color: #ff9d7a; }
+.forty-number[data-tone="truth"] { color: #ffcc3d; }
+@keyframes forty-number { from { transform: scale(1.22); } }
+/* Two numbers that are the same number go and become one. */
+.forty-fly { transition: transform 0.22s ease-in; }
+@keyframes forty-copy { from { transform: translate(var(--dx), var(--dy)); } }
+.forty-copy { display: block; animation: forty-copy 0.22s ease-in both; }
+.forty-copy > .forty-number { animation: none; }
+/* While the other team hears how it went. */
+.forty-ours[data-dim] .forty-words { opacity: 0.35; }
+/* The answer falls on the table, and the table feels it. */
+@keyframes forty-lands { 0% { opacity: 0; transform: scale(2.4); } 60% { opacity: 1; transform: scale(0.94, 0.9); } 80% { transform: scale(1.04); } 100% { transform: none; } }
+.forty-lands { display: block; animation: forty-lands 0.26s ease-in both; }
+.forty-lands > .forty-number { animation: none; }
+.forty-tag > span { display: block; padding: 0.12em 0.55em 0.2em; border: 0.18rem solid #22143f; border-radius: 0.3em; background: #fffaf0; color: #22143f; font-size: 1.75rem; animation: var(--animate-pop); }
+.forty-slip { display: block; padding: 0.05em 0.35em 0.1em; border: 0.25rem solid #22143f; background: #fffaf0; color: #22143f; font-size: 6rem; line-height: 1; transform: rotate(4deg); animation: forty-slip 0.3s ease-in both; }
+@keyframes forty-slip { from { opacity: 0; transform: scale(1.9) rotate(-9deg); } }
+
+.forty-title { color: #ffcc3d; font-size: 6rem; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+.forty-title-room { height: 5.2rem; }
+.forty-top { position: absolute; left: 0; right: 0; top: 0; z-index: 56; display: flex; flex-direction: column; align-items: center; gap: 0.45rem; text-align: center; }
+.forty-count { position: absolute; left: 0; top: 0.1rem; color: #cdbfe0; font-size: 1.6rem; }
+.forty-lone { margin-top: 3.4rem; }
+.forty-small { max-width: 54rem; color: #e9dff2; font-size: 1.9rem; line-height: 1.12; text-wrap: balance; }
+.forty-small[data-stare] { font-size: 2.7rem; color: var(--color-paper); }
+.forty-rule { color: #cdbfe0; font-size: 1.6rem; line-height: 1.1; }
+@keyframes forty-verdict { from { opacity: 0; transform: scale(0.8); } }
+.forty-verdict { animation: forty-verdict 0.28s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+
+.forty-ask { position: absolute; left: 3rem; right: 3rem; top: 0.2rem; z-index: 56; display: flex; flex-direction: column; align-items: center; gap: 0.8rem; text-align: center; animation: var(--animate-fade); }
+.forty-ask > :first-child:last-child { margin-top: 3rem; }
+.forty-question { max-width: 54rem; color: var(--color-paper); paint-order: stroke; -webkit-text-stroke: 0.14em #2f2140; font-weight: 800; letter-spacing: -0.02em; line-height: 1.08; text-wrap: balance; }
+.forty-question b { color: #ffcc3d; }
+.forty-strip { display: flex; align-items: center; gap: 0.9rem; padding: 0.35rem 1.3rem 0.5rem; border: 0.2rem solid #22143f; border-radius: 0.4rem; background: #c98d5b; color: #22143f; font-size: 2rem; letter-spacing: -0.02em; line-height: 1.05; }
+.forty-strip span { display: flex; align-items: center; gap: 0.3rem; }
+.forty-strip svg { height: 2.7rem; margin-block: -0.2rem -0.35rem; overflow: visible; }
+
+/* The sign hangs from the molding, and whatever is above that can't be seen. */
+.forty-hanger { position: absolute; left: 0; right: 0; top: -0.95rem; z-index: 57; height: 24rem; overflow: hidden; }
+.forty-board { position: absolute; left: 50%; top: 2.6rem; display: flex; width: 60rem; height: 14.6rem; margin-left: -30rem; align-items: center; gap: 1.6rem; padding: 1rem 2.4rem 0.9rem 4rem; color: #22143f; transform-origin: 50% -3.6rem; animation: forty-swing 1.5s ease-out both; }
+@keyframes forty-swing { 0% { transform: translateY(-24rem) rotate(6deg); } 26% { transform: translateY(0) rotate(-3.4deg); } 48% { transform: rotate(2deg); } 72% { transform: rotate(-0.9deg); } 100% { transform: none; } }
+.forty-wood { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.forty-board-words { position: relative; display: flex; flex: 1; flex-direction: column; gap: 0.5rem; }
+.forty-board-words b { font-size: 3.8em; letter-spacing: -0.02em; line-height: 1; text-wrap: balance; }
+.forty-board-words span { font-size: 2.1em; line-height: 1.16; text-wrap: balance; }
+.forty-board-picture { position: relative; width: 15rem; flex: none; overflow: visible; }
+@keyframes forty-lid { 0%, 30% { transform: scaleY(0); } 36%, 40% { transform: scaleY(1); } 46%, 62% { transform: scaleY(0); } 74%, 100% { transform: scaleY(1); } }
+.forty-lid { animation: forty-lid 2.8s ease-in-out both; transform-origin: 0 -26px; }
+
+.forty-caption { color: #22143f; font-size: 1.9rem; white-space: nowrap; }
+.forty-note { color: #6b4a34; font-size: 1.6rem; line-height: 1.15; }
+.forty-shout { color: #ffcc3d; font-size: 11rem; letter-spacing: -0.03em; line-height: 0.9; paint-order: stroke; -webkit-text-stroke: 1.1rem #22143f; white-space: nowrap; animation: forty-shout 0.18s ease-out both; }
+@keyframes forty-shout { from { transform: translate(-50%, -50%) scale(1.3); } }
+.forty-shut { color: var(--color-paper); font-size: 5rem; animation: var(--animate-fade); }
+.forty-corner { position: absolute; right: 0; bottom: 0; z-index: 56; color: #e9dff2; font-size: 1.9rem; }
+.forty-corner[data-left] { right: auto; left: 0; }
+.forty-stamp { padding: 0.05em 0.4em 0.14em; border: 0.1em solid #22143f; border-radius: 0.2em; background: #ffcc3d; color: #22143f; line-height: 1.05; white-space: nowrap; rotate: -3deg; animation: forty-stamp 0.2s ease-in both; }
+@keyframes forty-stamp { from { opacity: 0; transform: translate(-50%, -50%) scale(1.8); } }
+
+/* ---- Calm: pictures that fade into each other ---- */
+[data-calm] :is(.forty-person, .forty-beam, .forty-lean) { transition: none; }
+[data-calm] :is(.forty-person, .forty-stroll)[data-out] { opacity: 0; transition: opacity 0.4s; }
+[data-calm] .forty-person[data-out] { transform: none; }
+[data-calm] .forty-stroll { transition: opacity 0.4s; }
+[data-calm] :is(.forty-number, .forty-lands, .forty-slip, .forty-board, .forty-shout, .forty-stamp, .forty-mark, .forty-tag > span) { animation: var(--animate-fade); }
+[data-calm] :is(.forty-flame, .forty-glow, .forty-sweat, .forty-lid, .forty-tiptoe, .forty-peek, .forty-smoke, .forty-shock, .forty-stroll > div) { animation: none; }
+
+/* ---- Snow, in its own layer behind the window ---- */
+.forty-pane { position: absolute; overflow: hidden; }
+.forty-snow { position: absolute; left: 0; top: -100%; width: 100%; height: 200%; animation: forty-snow 26s linear infinite; }
+.forty-snow[data-still] { animation-play-state: paused; }
+@keyframes forty-snow { to { transform: translateY(50%); } }
+
+/* ---- The end ---- */
+/* Between the table and the sideboard. It covers the whole TV until it has faded. */
+.forty-curtain { position: absolute; inset: -8rem -60rem; z-index: 60; opacity: 0; background: #1a0d2a; pointer-events: none; }
+.forty-group { position: absolute; inset: 0; z-index: 12; }
+@keyframes forty-hoist { 0%, 100% { transform: translateY(0) rotate(-1.2deg); } 50% { transform: translateY(-0.7rem) rotate(1.2deg); } }
+.forty-hoist { animation: forty-hoist 0.9s ease-in-out infinite; }
+.forty-evening { position: absolute; left: 0; right: 0; bottom: -0.2rem; z-index: 56; display: flex; justify-content: center; gap: 3rem; }
+.forty-evening p { display: flex; align-items: center; gap: 0.4rem; color: #22143f; font-size: 1.5rem; }
+.forty-evening[data-light] p { color: var(--color-paper); }
+.forty-evening span { margin-right: 0.3rem; }
+.forty-evening b { color: #22143f; display: grid; width: 2.6rem; height: 2.5rem; place-items: center; border: 0.18rem solid #22143f; border-radius: 0.3rem; background: #fffaf0; font-size: 1.7rem; line-height: 1; }
+.forty-evening[data-two] b { width: 2.3rem; }
+.forty-evening b[data-hit] { background: var(--color-mint); }
+.forty-evening svg { width: 1.5rem; }
+
+/* ---- Phones. Heights go by the phone, so nothing moves under a thumb. ---- */
+.forty-secret { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 0.7rem; text-align: center; }
+.forty-secret h1 { font-size: 1.9rem; font-weight: 800; line-height: 1.1; text-wrap: balance; }
+.forty-secret > p { font-size: 1.2rem; line-height: 1.35; text-wrap: balance; }
+.forty-secret > .forty-again { display: grid; min-height: 4.2rem; margin-top: 0.6rem; place-items: center; color: var(--color-mute); font-size: 1.1rem; }
+.forty-quiet { min-height: 3.1rem; padding: 0 1rem; color: var(--color-mute); font-size: 1rem; font-weight: 700; text-decoration: underline; text-decoration-color: #ffffff40; text-underline-offset: 0.3em; }
+
+/* A phone that lights up says something. */
+.forty-shh { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; background: #06050c; color: #6d6787; text-align: center; touch-action: none; }
+/* In a pause people look for the button that ends it. */
+.forty-shh[data-paused] { position: static; z-index: auto; flex: 1; background: none; }
+.forty-shh h1 { font-size: 3rem; font-weight: 800; }
+.forty-shh > p { font-size: 1.15rem; }
+.forty-shh > small { position: absolute; left: 0; right: 0; bottom: 2.2rem; color: #4f4a66; font-size: 1rem; }
+
+.forty-dial { display: flex; width: 100%; flex: 1; max-height: 30rem; align-items: center; justify-content: space-between; }
+.forty-dial > b { color: #fff; font-size: min(46vw, 40svh); line-height: 1; }
+.forty-dial > button { width: 4rem; height: min(14rem, 40svh); border-radius: 1.2rem; background: #ffffff12; color: var(--color-paper); font-size: 2.4rem; font-weight: 800; pointer-events: auto; touch-action: manipulation; }
+
+.forty-report { --key: min(5.2rem, 11.5svh); }
+.forty-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.55rem; margin-top: auto; }
+.forty-key,
+.forty-same { border-radius: 1rem; background: var(--color-card-2); box-shadow: 0 0.25rem 0 #00000066, inset 0 0 0 2px #ffffff1f; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: transform 80ms ease-out; }
+.forty-key { height: var(--key); min-height: 3rem; font-size: 2rem; }
+.forty-key[data-wide] { grid-column: 1 / -1; height: calc(var(--key) * 0.8); }
+.forty-key:active:not(:disabled),
+.forty-same:active { transform: translateY(0.15rem); }
+.forty-key[aria-pressed="true"] { background: var(--color-mint); color: var(--color-mint-ink); }
+.forty-key:disabled { background: #ffffff0a; box-shadow: inset 0 0 0 2px #ffffff14; color: #ffffff47; cursor: default; }
+.forty-grid[data-tens] { display: flex; flex-direction: column; gap: 0.9rem; }
+.forty-grid[data-tens] p { margin-bottom: 0.35rem; color: var(--color-mute); font-size: 1.05rem; font-weight: 700; }
+.forty-grid[data-tens] div > div { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4rem; }
+.forty-grid[data-tens] .forty-key { font-size: 1.7rem; }
+.forty-same { min-height: min(5.4rem, 12svh); padding: 0.5rem 1rem; background: var(--color-gold); color: var(--color-gold-ink); font-size: 1.6rem; font-weight: 800; }
+.forty-or { min-height: 1.5rem; color: var(--color-mute); font-size: 1.1rem; text-align: center; }
+.forty-who { display: grid; place-items: center; font-size: min(5rem, 11svh); }
+
+.forty-many { display: block; margin: auto; color: #ff9d7a; font-size: min(calc(20rem / var(--n)), 11rem, 26svh); line-height: 1; }
+.forty-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+.forty-step { min-height: min(9rem, 20svh); flex: none; font-size: 3.4rem; font-weight: 800; }

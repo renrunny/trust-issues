@@ -36,11 +36,11 @@ export const orderOf = (card: string): Order | undefined => BY_ID.get(idOf(card)
 /* ------------------------------------------------------------------ */
 
 /** Three from each of two headings. */
-export const PER_FEEL = BOARD_SIZE / 2;
+const PER_FEEL = BOARD_SIZE / 2;
 /** Every order in the last round comes twice, with two names. */
-export const PER_PEOPLE = BOARD_SIZE / 2;
+const PER_PEOPLE = BOARD_SIZE / 2;
 /** At most this many orders on a board may say what the thing is. With children it doesn't matter: for them, easy is right. */
-export const THINGS = 1;
+const THINGS = 1;
 
 /** The first `n` from `from` that nobody could mix up with each other or with anything in `beside`, with at most `things` of the easy kind in all. */
 function apart(from: readonly Order[], n: number, beside: readonly Order[] = [], things = BOARD_SIZE): Order[] {
@@ -97,7 +97,7 @@ export function drawBoards(pool: readonly Order[], count: number, seen: Readonly
 }
 
 /** `count` times three orders about people. */
-export function drawPeople(pool: readonly Order[], count: number, seen: Readonly<Record<string, number>>, rng: Rng): Deal[] {
+function drawPeople(pool: readonly Order[], count: number, seen: Readonly<Record<string, number>>, rng: Rng): Deal[] {
   let left = freshest(pool, seen, rng);
   return Array.from({ length: count }, () => {
     const three = apart(left, PER_PEOPLE);
@@ -123,7 +123,7 @@ export function drawDeck(rounds: number, boards: number, kids: boolean, seen: Re
 /* Whose                                                               */
 /* ------------------------------------------------------------------ */
 
-export interface Named {
+interface Named {
   /** Six cards: the two names for an order next to each other. */
   board: string[];
   /** Who fetches for which card, ... */

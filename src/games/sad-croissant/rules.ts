@@ -50,7 +50,7 @@ import {
 } from "./engine";
 
 export const ROUNDS = 5;
-export const HUNT_SECONDS = 30;
+const HUNT_SECONDS = 30;
 /** Time to look at your six. The first time, the TV also says what this is about. */
 const DEAL_SECONDS = 3.5;
 const FIRST_DEAL_SECONDS = 7;
@@ -482,7 +482,8 @@ const stuckUntil = (pick: Tap | undefined): number | null => (pick ? pick.at + S
 /** Who won, and the word of the night, because that is what they will remember. */
 function ending(s: State, seats: Seats): Results {
   const plain = standings(s.scores, seats);
-  if (!plain.places.some((p) => p.score)) return plain;
+  // Three names and more already fill the hub's two lines, and the word is on the wall above them.
+  if (!plain.places.some((p) => p.score) || plain.places.filter((p) => p.place === 1).length > 2) return plain;
   const shouted = (blob: BlobId) => s.final?.done.filter((d) => d.found && d.blob === blob).length ?? 0;
   const top = s.cast.reduce<Named | null>((best, c) => (shouted(c.blob) > (best ? shouted(best.blob) : 0) ? c : best), null);
   const times = top ? shouted(top.blob) : 0;

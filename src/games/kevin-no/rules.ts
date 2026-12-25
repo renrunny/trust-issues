@@ -19,10 +19,11 @@ import { defineRules, refuse, type PlayerId, type Table } from "@/hub/contract";
 import { allIn, pay, present, standings, zeros, type Scores } from "@/party/rules";
 import { onMap, place as botPlace } from "./bot";
 import { DIDS, ENDINGS, FIELDS, HATLESS, HOME, KEVIN, LINES, MET, MOODS, TEACH, type Did, type Mood, type Text } from "./content";
-import { BARKS, barksIn, COUNT, FIELDS_A_GAME, fill, haul, isLast, lastOutcome, lengthOf, moodOf, outcome, PERFECT, showTimes, TALLY, timesOf, VERDICT, worth, type Deed, type Outcome } from "./engine";
+import { BARKS, barksIn, COUNT, FIELDS_A_GAME, fill, haul, isLast, lastOutcome, moodOf, outcome, PERFECT, showTimes, TALLY, timesOf, VERDICT, worth, type Deed, type Outcome } from "./engine";
 import { FIELD, flockIn, lastSpot, makeField, THINGS, type Field, type FieldCard, type Scene, type Spot } from "./field";
 import { reach } from "./flock";
 import { VOICES } from "./dogs";
+import { runsOf } from "./pace";
 
 const PLACE_SECONDS = 12;
 /** The first bark of a field: there is a new place to look at. The very first of the night: and a phone to understand. */
@@ -82,8 +83,6 @@ export interface State {
   shown: ({ before: { sheep: Spot[]; penned: number[]; dressed: number[]; helpers: PlayerId[][] }; line: string; runs: number } & Pick<Outcome, "by" | "deeds" | "family" | "did" | "who" | "n" | "thing">) | null;
   /** Kevin's verdict on this field, or on the night: an id. */
   verdict: string | null;
-  /** What each dog has brought in by itself in this field. */
-  own: Scores;
   haul: Haul[];
   /** After the last bark: did he get home? */
   home: boolean | null;
@@ -120,7 +119,7 @@ export interface View {
   dressed: number[];
   /** Which one is Kevin, or null when this screen isn't supposed to know. In the third field one phone may know: see State.knows. */
   kevin: number | null;
-  /** Placing for the last bark, and he was in the pen a moment ago: there is a hole in the fence. */
+  /** The last bark, and he was in the pen a moment ago: there is a hole in the hedge. */
   gotOut: boolean;
   /** How far a bark carries, in field units. */
   reach: number;
@@ -157,12 +156,10 @@ export interface View {
     did: Did;
     family: number;
   };
-  /** "tally" only. `n` is what the best dogs of this field have brought in by themselves. */
-  tally?: Haul & { best: { ids: PlayerId[]; n: number } | null };
+  /** "tally" only. */
+  tally?: Haul;
   /** "verdict" and "over": Kevin got home on the last bark. */
   home?: boolean;
-  /** Every field so far, for the last picture. */
-  hauls: State["haul"];
 }
 
 const card = (id: string): FieldCard => FIELDS.find((f) => f.id === id) ?? FIELDS[0];
@@ -210,7 +207,6 @@ function openField(s: State, table: Table): State {
   s.wasIn = false;
   s.dressed = [];
   s.helpers = flock.sheep.map(() => []);
-  s.own = zeros(table.seats);
   table.markSeen([id]);
   return openBark(s, table);
 }
@@ -239,10 +235,11 @@ function openBark(s: State, table: Table): State {
   return s;
 }
 
-/** The rule that is due at this bark (its key in TEACH), or nothing. */
+/** The rule that is due at this bark (its key in TEACH), or nothing. Nobody has to be told what they have just done. */
 function lesson(s: State): keyof typeof TEACH | null {
   if (isLast(s.field, s.bark)) return s.wasIn ? "out" : "3:4";
   const key = `${s.field}:${s.bark}`;
+  if (key === "1:2" && s.penned.includes(s.kevin)) return null;
   if (key === "3:2") return s.knows && !s.gone.includes(s.knows) && !s.penned.includes(s.kevin) ? key : null;
   return key === "1:1" || key === "1:2" || key === "1:3" || key === "2:1" || key === "3:1" ? key : null;
 }
@@ -280,7 +277,8 @@ function woof(s: State, table: Table): State {
   s.deck[o.did] = s.deck[o.did].filter((id) => id !== line);
   s.said.push(line);
   table.markSeen([line]);
-  s.shown = { before, line, runs: lengthOf(o.path), by: o.by, deeds: o.deeds, family: o.family, did: o.did, who: o.who, n: o.n, thing: o.thing };
+  // As long as he is one of the crowd, nothing he does takes longer than it does for the others.
+  s.shown = { before, line, runs: runsOf(o, isHidden(s, s.penned) ? null : s.kevin, isLast(s.field, s.bark), mapOf(s)), by: o.by, deeds: o.deeds, family: o.family, did: o.did, who: o.who, n: o.n, thing: o.thing };
   table.timer(showTimes(s.shown.runs).end, { steady: true });
   return s;
 }
@@ -296,7 +294,6 @@ function settle(s: State, table: Table): State {
     const deeds = Object.entries(s.shown.deeds);
     s.family += s.shown.family;
     pay(s.scores, Object.fromEntries(deeds.map(([id, d]) => [id, d.points])));
-    pay(s.own, Object.fromEntries(deeds.map(([id, d]) => [id, d.own])));
     if (s.field === FIELDS_A_GAME) s.knows = deeds.find(([, d]) => d.called)?.[0] ?? s.knows;
   }
   const isIn = s.penned.includes(s.kevin);
@@ -378,7 +375,6 @@ export default defineRules<State, Move, View>({
       settling: false,
       shown: null,
       verdict: null,
-      own: zeros(table.seats),
       haul: [],
       home: null,
       family: 0,
@@ -424,7 +420,6 @@ export default defineRules<State, Move, View>({
     for (const [i, p] of table.seats.entries()) {
       if (s.scores[p.id] !== undefined) continue;
       s.scores[p.id] = 0;
-      s.own[p.id] = 0;
       // A voice nobody has yet.
       const taken = Object.values(s.voices);
       const free = VOICES.findIndex((_, k) => !taken.includes(k));
@@ -447,7 +442,6 @@ export default defineRules<State, Move, View>({
     // Until then only the phone whose dog he ran to can tell him from the others, from the next bark on.
     const known = !isHidden(s, (me ? was : s).penned) || (placing && me !== null && me === s.knows);
     const here = s.haul[s.haul.length - 1];
-    const top = Math.max(0, ...Object.values(s.own));
 
     let show: View["show"];
     if (barking && !me) {
@@ -472,7 +466,7 @@ export default defineRules<State, Move, View>({
       penned: was.penned,
       dressed: was.dressed,
       kevin: known ? s.kevin : null,
-      gotOut: last && placing && s.wasIn,
+      gotOut: last && s.wasIn,
       reach: reach(s.pack),
       pack: s.pack,
       in: Object.keys(s.dogs),
@@ -481,12 +475,11 @@ export default defineRules<State, Move, View>({
       perfect: PERFECT,
       best: s.best,
       scores: s.scores,
-      hauls: s.haul,
       ...(barking ? { runs: barking.runs } : {}),
       ...(me && s.dogs[me] ? { mine: s.dogs[me] } : {}),
       ...(me && barking?.deeds[me] ? { deed: barking.deeds[me] } : {}),
       ...(show ? { show } : {}),
-      ...(s.phase === "tally" && here ? { tally: { ...here, best: top > 0 ? { ids: Object.keys(s.own).filter((id) => s.own[id] === top), n: top } : null } } : {}),
+      ...(s.phase === "tally" && here ? { tally: here } : {}),
       ...(s.home !== null ? { home: s.home } : {}),
     };
   },

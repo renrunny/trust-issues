@@ -110,7 +110,7 @@ export const FIELDS: readonly FieldCard[] = [
 
 /** The rules, one at a time, when they are first needed. By field and bark. */
 export const TEACH = {
-  "1:1": "Kevin runs to the nearest dog. The others run away from it.",
+  "1:1": "Get them in the pen. Sheep run from a dog. Kevin runs to it.",
   "1:2": "Kevin only goes in if the nearest dog is in the pen. Worth ten.",
   "1:3": "The others walk in by themselves once they reach the straw.",
   "2:1": "It's a wedding. Whoever runs through the tent counts double.",
@@ -185,7 +185,7 @@ export const KEVIN: readonly Text[] = number("k", [
   "Kevin knows a shortcut. He always knows a shortcut.",
   "Kevin is saying goodbye to a daisy.",
   "Kevin is winning, in his opinion.",
-  "Kevin moved two feet to the left. Big day.",
+  "Kevin is right where he meant to be, he says.",
   "Kevin asked to see the other gate. There is no other gate.",
   "Kevin was going to come in. Then he wasn't.",
   "Kevin is racing a snail. It's close.",

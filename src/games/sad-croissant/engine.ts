@@ -155,7 +155,7 @@ export function twins(deck: number[]): [BlobId, BlobId] | null {
 }
 
 /** Hands out strangers that look like nothing else in this deal: no two with the same body. */
-export function strangers(deck: number[], inUse: readonly BlobId[]): () => BlobId {
+function strangers(deck: number[], inUse: readonly BlobId[]): () => BlobId {
   const bodies = new Set(inUse.map((b) => recipe(seedOf(b)).body));
   const seeds = new Set(inUse.map(seedOf));
   return () => {
@@ -317,7 +317,8 @@ export type Kind = "stranger" | "named" | "lookalike";
 /** Every night has at least one of each after the first round, in any order, so that a plaque is a hint and never a proof. */
 export function schedule(rounds: number, rng: Rng): Kind[] {
   const later: Kind[] = ["named", "lookalike", "stranger"];
-  while (later.length < rounds - 1) later.push(pickOne<Kind>(["named", "lookalike", "stranger", "stranger"], rng));
+  // Never two lookalikes: both would get a plaque, and the collection would be one drawing with and without a hat.
+  while (later.length < rounds - 1) later.push(pickOne<Kind>(["named", "stranger", "stranger"], rng));
   return ["stranger", ...shuffle(later, rng).slice(0, rounds - 1)];
 }
 
@@ -405,14 +406,14 @@ export function finalDeals(args: { n: number; cast: readonly Named[]; met: reado
 /**
  * When things happen in the reveal, in seconds. The TV plays by the same
  * numbers as the rules' timer. `odd`: one person has something else than all
- * the others, and gets two seconds to explain themselves before the verdict.
+ * the others, and gets three seconds to explain themselves before the verdict.
  */
 export function revealTimes({ frames, all, odd }: { frames: number; all: boolean; odd: boolean }): { drops: number[]; verdict: number; points: number; end: number } {
   const gap = Math.min(0.9, 4.5 / Math.max(1, frames));
   const drops = Array.from({ length: frames }, (_, i) => 0.6 + i * gap);
-  const verdict = (drops[drops.length - 1] ?? 0.6) + (odd ? 2.2 : 0.9);
-  // On a miss, the TV shows where it was on every phone before it hands out the points.
-  const points = verdict + (all ? 1.2 : 2.8);
+  const verdict = (drops[drops.length - 1] ?? 0.6) + (odd ? 3.2 : 0.9);
+  // On a miss, the TV shows where it was on the phones of those who didn't see it before it hands out the points.
+  const points = verdict + (all ? 1.2 : 2.4);
   return { drops, verdict, points, end: points + 1.8 };
 }
 

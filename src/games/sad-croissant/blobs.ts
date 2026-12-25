@@ -83,10 +83,11 @@ export function twistOf(id: BlobId): Twist | null {
   return TWISTS.find((x) => x === t) ?? null;
 }
 
-export const plainOf = (id: BlobId): BlobId => String(seedOf(id));
-
 /** Whether two blobs are the same creature, or one is a lookalike of the other. */
 export const related = (a: BlobId, b: BlobId): boolean => seedOf(a) === seedOf(b);
+
+/** Which way it looks: 1 is to the right. Lying on its back turns it round, and so does a mirror. */
+export const facing = (id: BlobId): 1 | -1 => (recipe(seedOf(id)).flip !== (twistOf(id) === "mirror") !== (twistOf(id) === "upside") ? 1 : -1);
 
 const twistCache = new Map<number, readonly Twist[]>();
 
@@ -185,7 +186,7 @@ function path(pts: readonly Pt[], closed: boolean): string {
 }
 
 /** Points along the curve, for measuring. */
-export function trace(pts: readonly Pt[], closed: boolean, steps = 6): [number, number][] {
+function trace(pts: readonly Pt[], closed: boolean, steps = 6): [number, number][] {
   const along = bezier(pts, closed).flatMap(({ from, c }) =>
     Array.from({ length: steps }, (_, i): [number, number] => {
       const t = (i + 1) / steps;
@@ -255,9 +256,9 @@ function pieces(id: BlobId): { list: Piece[]; hat: Piece | null; eye: readonly [
   if (face === "mustache") list.push({ dark: MUSTACHE.map((p): Pt => (p[2] ? [ex + p[0], ey + p[1], 1] : [ex + p[0], ey + p[1]])) });
   const asleep = face === "asleep";
   // Everything is drawn looking left, then turned round if this one looks right.
-  const flip = r.flip !== (twist === "mirror") ? -1 : 1;
+  const side = facing(id) * -1;
   const down = twist === "upside" ? -1 : 1;
-  const turn = (p: Pt): Pt => (p[2] ? [p[0] * flip * down, p[1] * down, 1] : [p[0] * flip * down, p[1] * down]);
+  const turn = (p: Pt): Pt => (p[2] ? [p[0] * side, p[1] * down, 1] : [p[0] * side, p[1] * down]);
   const eye = turn([ex, ey]);
   return { list: list.map((p) => mapped(p, turn)), hat: hat && mapped(hat, turn), eye: asleep ? null : [eye[0], eye[1]] };
 }

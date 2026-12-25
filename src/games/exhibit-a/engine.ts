@@ -20,6 +20,8 @@ export const SECONDS = {
   fetch: 45,
   /** However hard the others bang the gavel, a run is never shorter than this. */
   fair: 30,
+  /** The end of a run belongs to whoever is still running: with this much left, a bang of the gavel is only loud. */
+  rush: 4,
   /** Everybody has said "I'm back": time to sit down. */
   backSettle: 1.5,
   /** The court sits down and the first six orders turn over. */
@@ -37,8 +39,9 @@ export const SECONDS = {
   sleepers: 6,
   /** Hands off, but taps on their way still count. */
   lock: 1,
-  defend: 12,
-  defendPair: 9,
+  /** Explaining. With the stamp before it, a juror waits no more than 20 seconds for the next question. */
+  defend: 11,
+  defendPair: 8,
   /** The first objection to an exhibit: one question, one answer. */
   question: 5,
   vote: 16,
@@ -101,7 +104,7 @@ export function squeezeIn(line: readonly Stand[], turn: number, board: number, w
 export const letterOf = (i: number): string => String.fromCharCode(66 + i);
 
 /** Exhibit, then juror, then the order they picked. */
-export type Matches = Readonly<Record<PlayerId, Readonly<Record<PlayerId, string>>>>;
+type Matches = Readonly<Record<PlayerId, Readonly<Record<PlayerId, string>>>>;
 
 export interface Case {
   id: PlayerId;
@@ -193,23 +196,25 @@ export function count(votes: readonly { by: PlayerId; for: PlayerId }[], prize: 
 /* ------------------------------------------------------------------ */
 
 /** The stamp show. Everything in seconds from its start. */
-export const STAMP = {
+const STAMP = {
   /** The jury hops onto the orders they picked. */
   picks: 0.4,
-  /** From there to the stamp. The longest second of the evening. */
-  hold: 1.6,
-  /** From the stamp to the points. */
-  points: 1,
+  /** From there to the stamp: a second to see who picked what, and then the shadow. The longest moment of the evening. */
+  hold: 2.5,
+  /** The same for the second exhibit of a pair. By then everybody knows how it works. */
+  again: 1.7,
+  /** From the stamp to the points. Until then only the faces move. */
+  points: 1.2,
   /** From the points to the end. */
-  rest: 2.2,
-  between: 0.7,
+  rest: 2,
+  between: 0.5,
 } as const;
 
 export function stampTimes(cases: number): { cases: { picks: number; stamp: number; points: number }[]; end: number } {
   const out: { picks: number; stamp: number; points: number }[] = [];
   let at: number = STAMP.picks;
   for (let i = 0; i < cases; i++) {
-    const stamp = at + STAMP.hold;
+    const stamp = at + (i ? STAMP.again : STAMP.hold);
     const points = stamp + STAMP.points;
     out.push({ picks: at, stamp, points });
     at = points + STAMP.between;
@@ -218,19 +223,29 @@ export function stampTimes(cases: number): { cases: { picks: number; stamp: numb
 }
 
 /** The vote is opened: one gavel knock for each. */
-export const COUNT = {
+const COUNT = {
   first: 0.7,
   gap: (n: number) => Math.min(0.6, 3.6 / Math.max(1, n)),
-  /** From the last vote to the big A. */
-  hold: 1,
+  /** From the last vote to the stamp that makes somebody Exhibit A. */
+  hold: 1.4,
+  /** From one of several winners to the next. */
+  tie: (winners: number) => Math.min(0.4, 1.2 / Math.max(1, winners - 1)),
+  /** After the last stamp nothing moves until the winner lifts the glass case. */
+  still: 0.8,
+  /** From there to the points. */
+  points: 0.4,
   /** To enjoy it. */
-  rest: 3.8,
+  rest: 3,
 } as const;
 
-export function verdictTimes(votes: number): { votes: number[]; winner: number; end: number } {
+/** `winner` is the first stamp, `hits` are all of them. Nobody gets one if everybody with votes forgot to vote. */
+export function verdictTimes(votes: number, winners = 1): { votes: number[]; winner: number; hits: number[]; lift: number; points: number; end: number } {
   const at = Array.from({ length: votes }, (_, i) => COUNT.first + i * COUNT.gap(votes));
   const winner = (at.at(-1) ?? 0) + COUNT.hold;
-  return { votes: at, winner, end: winner + COUNT.rest };
+  const hits = Array.from({ length: winners }, (_, i) => winner + i * COUNT.tie(winners));
+  const lift = (hits.at(-1) ?? winner) + COUNT.still;
+  const points = lift + COUNT.points;
+  return { votes: at, winner, hits, lift, points, end: points + COUNT.rest };
 }
 
 /** How long the jury has. */

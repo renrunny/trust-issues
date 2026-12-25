@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import { drawing, OUTLINE, type BlobId } from "./blobs";
 
-export const DOUGH = "#f4b266";
+const DOUGH = "#f4b266";
 const INK = "#22143f";
 const HAT_BLUE = "#4f6bd8";
 

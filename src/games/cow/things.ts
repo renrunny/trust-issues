@@ -96,7 +96,7 @@ export const THINGS: readonly Thing[] = [
   t("paper", "a box of printer paper", 50, "solid", "Ten packs at five pounds each."),
   t("hay", "a small bale of hay", 50, "food", "The kind you can throw onto a truck is about 50 pounds."),
   t("armor", "a suit of armor", 50, "treasure", "About 50 pounds. A fit knight could do a cartwheel in it.", true),
-  t("pennies", "a hundred dollars in pennies", 55, "treasure", "Ten thousand pennies at two and a half grams each.", true),
+  t("pennies", "$100 in pennies", 55, "treasure", "Ten thousand pennies at two and a half grams each.", true),
   t("paint", "a big bucket of paint", 58, "solid", "Five gallons at more than 11 pounds each."),
 
   // Things you ask a friend for
@@ -179,13 +179,13 @@ export const THINGS: readonly Thing[] = [
   t("pumpkin", "a world-record pumpkin", 3156, "food", "The record is 3,156 pounds. Somebody grew that on purpose.", true),
   t("civic", "a Honda Civic", 2900, "wheels", "About 2,900 pounds. Less if you vacuumed up the french fries."),
   t("hippo", "a hippo", 3300, "giant", "A grown male is about 3,300 pounds, and faster than you."),
-  t("hot-tub", "a hot tub, filled", 4100, "solid", "The water alone is 3,300 pounds. Then there's the tub.", true),
+  t("hot-tub", "a full hot tub", 4100, "solid", "The water alone is 3,300 pounds. Then there's the tub.", true),
   t("pickup", "a Ford F-150", 4700, "wheels", "About 4,700 pounds, before anybody asks it to help them move."),
   t("rhino", "a white rhino", 5000, "giant", "A big male is about 5,000 pounds, and he can't see you very well."),
   t("whale-tongue", "a blue whale's tongue", 6000, "flippers", "About three tons. Just the tongue.", true),
 
   // Things for the big bridge
-  t("container", "an empty shipping container", 8200, "solid", "The 40-foot kind is about 8,200 pounds with nothing in it."),
+  t("container", "an empty cargo container", 8200, "solid", "The 40-foot kind is about 8,200 pounds with nothing in it."),
   t("forklift", "a forklift", 9000, "wheels", "About 9,000 pounds, or it would tip over when it lifts.", true),
   t("tiny-house", "a tiny house", 10_000, "furniture", "About 10,000 pounds. Not that tiny."),
   t("monster-truck", "a monster truck", 12_000, "wheels", "About 12,000 pounds, and a fifth of that is tires."),
@@ -198,7 +198,7 @@ export const THINGS: readonly Thing[] = [
   t("easter-head", "an Easter Island head", 28_000, "treasure", "The average one is 14 tons. There's a body under there, too."),
   t("big-ben", "Big Ben", 30_000, "music", "That's the bell, not the tower. The bell alone is 15 tons.", true),
   t("fire-truck", "a fire truck", 38_000, "wheels", "About 19 tons, with the water on board."),
-  t("pool", "a backyard pool, full", 42_000, "solid", "5,000 gallons at 8.3 pounds each. More than a fire truck.", true),
+  t("pool", "a full backyard pool", 42_000, "solid", "5,000 gallons at 8.3 pounds each. More than a fire truck.", true),
   t("stonehenge", "a stone from Stonehenge", 50_000, "treasure", "The big ones are 25 tons, and somebody dragged them there."),
   t("cement-truck", "a loaded cement truck", 66_000, "wheels", "The concrete alone is 40,000 pounds. Then there's the truck."),
   t("eighteen-wheeler", "a loaded 18-wheeler", 80_000, "wheels", "80,000 pounds is as heavy as the law allows."),

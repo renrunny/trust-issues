@@ -15,7 +15,7 @@ const UNREADABLE = /\bstatic\s*\{|\(\?<[=!]/;
 
 /** Values that iOS 15 skips. The same words stand in style attributes, which are written by scripts. */
 function spoil(text: string): string {
-  return text.replace(/color-mix\(/g, "no-mix(").replace(/\bin (oklab|oklch|lab|srgb)\b/g, "in no$1");
+  return text.replace(/color-mix\(/g, "no-mix(").replace(/light-dark\(/g, "no-dark(").replace(/\bin (oklab|oklch|lab|srgb)\b/g, "in no$1");
 }
 
 function spoilCss(css: string): string {

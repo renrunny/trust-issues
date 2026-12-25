@@ -22,9 +22,13 @@ const meta: GameMeta = {
     "Every finger off breaks a plate. From question 3 on, somebody secretly can't change.",
     "Six or more: two teams. The closer one also takes a plate from the other.",
   ],
-  status: "draft",
+  status: "ready",
   order: 34,
   color: "#ff9d7a",
+  // Everybody sits at the table with a place card, so the hub's row of players would say it twice.
+  seating: "own",
+  // Nobody may know that the last gong can come from now on.
+  ticking: false,
 };
 
 export default meta;

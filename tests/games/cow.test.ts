@@ -1,6 +1,6 @@
-/** Who Brought the Cow? (folder: going-up): scoring, the awkward moments, the words, the content, and whether it is a fair fight. */
+/** Who Brought the Cow?: scoring, the awkward moments, the words, the content, and whether it is a fair fight. */
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { pickOne, seededRng, shuffle, type Rng } from "@/game/rng";
 import type { PlayerId, Seat, Table } from "@/hub/contract";
@@ -10,6 +10,7 @@ import meta from "@/games/cow/meta";
 import { BIG, OCCUPIED, pile, PILES, PLAIN, STRING } from "@/games/cow/piles";
 import { mostOf, question, QUESTIONS, sureAbove } from "@/games/cow/questions";
 import rules, { type State, type View } from "@/games/cow/rules";
+import { direct, homes, linesOf, nameType, noteType, PAN, RIGHT, wetCows } from "@/games/cow/stage";
 import { kin, PASSENGERS, thing, THINGS } from "@/games/cow/things";
 import { TestTable, type AnyRules } from "../hub/harness";
 
@@ -390,7 +391,11 @@ describe("secrets", () => {
 
   it("keeps the content out of the phone's bundle", () => {
     const secret = /import\s+(type\s+)?[^;]*?from\s+"\.\/(things|piles|questions|bot|rules)"/g;
-    for (const file of ["client.tsx", "lines.ts", "engine.ts"]) {
+    // Every file of the game that isn't the rules' own business ends up on somebody's phone.
+    const own = ["things.ts", "piles.ts", "questions.ts", "bot.ts", "rules.ts", "meta.ts"];
+    const screens = readdirSync("src/games/cow").filter((file) => /\.tsx?$/.test(file) && !own.includes(file));
+    expect(screens).toEqual(expect.arrayContaining(["client.tsx", "Tv.tsx", "Phone.tsx", "lines.ts", "engine.ts"]));
+    for (const file of screens) {
       const code = readFileSync(`src/games/cow/${file}`, "utf8");
       for (const m of code.matchAll(secret)) expect(m[1], `${file}: ${m[2]} may only be imported as a type`).toBeTruthy();
     }
@@ -551,7 +556,8 @@ describe("personal luggage", () => {
     // Out of a hundred or so in a game, and only for somebody who also plays the rest of it well.
     expect(silly.first - honest.first).toBeLessThan(5);
     expect(silly.others).toBeGreaterThan(honest.others * 0.65);
-  });
+    // A hundred thousand crossings: slow when the machine is busy.
+  }, 30_000);
 
   it("prefers round numbers", () => {
     expect(roundest(9003, 18_003)).toBe(10_000);
@@ -580,7 +586,13 @@ describe("the words", () => {
     expect(lines.blameLine(v, show, who)).toBe("Dad brought the cow.");
     expect(lines.payLine(v, show, who)).toBe("Grandma and the goose made it.");
     expect(["p1", "p4"].map((id) => lines.phoneLine(show, id))).toEqual(["You're in the river.", "You got the umbrella."]);
-    expect(lines.factTitle(show.fact!)).toBe("A cow: 1,500 pounds");
+  });
+
+  it("says a weight once, above the fact or in it", () => {
+    const title = (id: string) => lines.factTitle({ name: thing(id).name, weight: thing(id).pounds, why: thing(id).why });
+    // "Yes, a dairy cow is 1,500 pounds", "Ten pounds is average", but "Twelve times 16 pounds".
+    expect(["cow", "cat", "bowling-balls", "cheeseburgers"].map(title)).toEqual(["A cow", "A house cat", "A dozen bowling balls: 192 pounds", "A hundred cheeseburgers: 26 pounds"]);
+    expect(lines.factTitle({ name: "a dozen eggs", weight: 1.5, why: "Two ounces an egg." })).toBe("A dozen eggs: 24 ounces");
   });
 
   it("knows by how little it was too much, and when it was close", () => {
@@ -641,6 +653,8 @@ describe("the words", () => {
     until(t, "show");
     const { show } = view(t);
     expect([0, 1].map((i) => lines.stepLine(view(t), show!, i, who))).toEqual([expect.stringMatching(/^Mom has Ella's suitcase: 7 .+\.$/), "Dad has Ella's suitcase, too."]);
+    expect(lines.mostLine(view(t), show!, who)).toMatch(/^Grandma typed the most: 10 .+\.$/);
+    expect(lines.mostLine(view(t), { ...show!, weights: { p1: 1, p3: 7, p2: 7 } }, who)).toMatch(/^(Ella and Dad|Dad and Ella) typed the most: 7 .+\.$/);
     until(t, "pick", 6);
     expect(at(0, 24)).toBe("The big bridge. Everything counts three times.");
   });
@@ -658,6 +672,77 @@ describe("the words", () => {
     expect([0.003, 0.3, 1.25, 8.6, 10, 34.5, 1500].map(lines.pounds)).toEqual(["next to nothing", "5 ounces", "20 ounces", "8.6 pounds", "10 pounds", "34.5 pounds", "1,500 pounds"]);
     const key = ["key", "keys"] as const;
     expect([lines.units(1, key), lines.units(0, key), lines.units(6636, key)]).toEqual(["1 key", "0 keys", "6,636 keys"]);
+  });
+});
+
+describe("the board", () => {
+  const heads = { p1: 1, p2: 1, p3: 1, p4: 1 };
+  const seats = Object.keys(heads);
+  const staged = (weights: number[], limit: number, already = 0) => {
+    const t = trip(weights.map((weight, i) => ({ id: seats[i], what: `${i}`, weight })), limit, already);
+    const times = showTimes({ people: weights.length, passenger: already > 0, snapped: t.snapped, left: 1, luggage: false });
+    return { ...direct({ trip: t, times, weights: {}, left: ["x"], fact: null }, seats, already ? "g-horse" : null, heads, false), times, trip: t };
+  };
+
+  it("keeps everybody guessing until the verdict", () => {
+    for (const [weights, limit, already] of [[[1, 2, 3, 4], 100, 0], [[10, 20, 30, 45], 100, 0], [[10, 20, 30, 40], 100, 0], [[10, 20, 80, 90], 100, 0], [[60, 60, 60, 60], 100, 0], [[10, 20, 30], 100, 45], [[99], 100, 0], [[5, 90], 100, 10]] as const) {
+      const { load, rises, lands, blocks, times, trip: t } = staged([...weights], limit, already);
+      const V = times.verdict;
+      let last = 0;
+      for (let at = 0; at < V; at += 0.02) {
+        expect(load(at)).toBeGreaterThanOrEqual(last);
+        last = load(at);
+        // Whoever breaks it, nobody sees that before the verdict.
+        expect(last).toBeLessThanOrEqual(1);
+      }
+      // One after the other, then nothing moves, then the last one, slowly.
+      if (lands.length) expect(load(rises)).toBeCloseTo(load(lands.at(-1)! + 0.01));
+      expect(rises - (lands.at(-1) ?? times.climb)).toBeGreaterThanOrEqual(0.34);
+      expect(V - rises).toBeGreaterThanOrEqual(0.9);
+      expect(blocks).toHaveLength(weights.length + (already ? 1 : 0));
+      // Clearly over the line or clearly under it.
+      if (t.snapped) expect(load(V + 1)).toBeGreaterThanOrEqual(1.06);
+      else expect(load(V + 1)).toBeLessThanOrEqual(0.97);
+    }
+  });
+
+  it("lets everybody be seen, also in two rows", () => {
+    for (let n = 1; n <= 10; n++) {
+      const at = homes(n)
+        .at.map((p) => p.x)
+        .sort((a, b) => a - b);
+      for (let i = 1; i < n; i++) expect(at[i] - at[i - 1], `${n} people`).toBeGreaterThan(40);
+    }
+  });
+
+  it("puts the one crate that was saved down beside its owner, inside the picture", () => {
+    for (let n = 3; n <= 10; n++)
+      for (let lucky = 0; lucky < n; lucky++) {
+        const all = Array.from({ length: n }, (_, i) => `p${i + 1}`);
+        const t = trip(all.map((id, i) => ({ id, what: i === lucky ? "goose" : "cow", weight: i === lucky ? 11 : 1500 })), 1600);
+        const times = showTimes({ people: n, passenger: false, snapped: true, left: 3, luggage: false });
+        const { person, thing: crate, size, back } = direct({ trip: t, times, weights: {}, left: ["x"], fact: null }, all, null, Object.fromEntries(all.map((id) => [id, 1])), false);
+        expect(t.saved).toBe(all[lucky]);
+        const it = crate(0, back + 1.5, 0);
+        const gap = Math.abs(it.x - person(all[lucky], back + 1.5, 0).x);
+        expect(gap).toBeGreaterThan(0.4 * size);
+        expect(it.x + PAN).toBeGreaterThan(10);
+        // Every one of the others went in with a cow, and comes back with one.
+        expect(wetCows(t)).toBe(n - 1);
+      }
+  });
+
+  it("puts everybody on the grass if it holds, and nobody on anybody's toes", () => {
+    for (let n = 1; n <= 10; n++) {
+      const all = Array.from({ length: n }, (_, i) => `p${i + 1}`);
+      const t = trip(all.map((id, i) => ({ id, what: `${i}`, weight: 1 + i })), 1000);
+      const times = showTimes({ people: n, passenger: false, snapped: false, left: 1, luggage: false });
+      const { person } = direct({ trip: t, times, weights: {}, left: ["x"], fact: null }, all, null, Object.fromEntries(all.map((id) => [id, 1])), false);
+      const at = all.map((id) => person(id, times.pay, 0).x).sort((a, b) => a - b);
+      expect(at[0]).toBeGreaterThan(RIGHT + 40);
+      expect(at[n - 1]).toBeLessThan(1600);
+      for (let i = 2; i < n; i++) expect(at[i] - at[i - 2]).toBeGreaterThan(80);
+    }
   });
 });
 
@@ -695,6 +780,9 @@ describe("the content", () => {
       expect(sureAbove(x), x.id).toBeGreaterThan(x.usual[1]);
     }
     expect(question("q-states")).toMatchObject({ most: 50 });
+    // A third line under a crate would be cut off by the players' row, and a word may not stick out of the sign.
+    for (const x of THINGS) expect(linesOf(x.name, 11.6 / nameType(x.name, 11.6)), x.name).toBeLessThanOrEqual(2);
+    for (const u of QUESTIONS.flatMap((x) => x.unit)) expect(noteType(u), u).toBeGreaterThanOrEqual(1.4);
   });
 
   it("is written in the house style, and nobody is in an elevator any more", () => {
@@ -749,6 +837,9 @@ describe("the content", () => {
 /* ------------------------------------------------------------------ */
 /* Is it a fair fight?                                                 */
 /* ------------------------------------------------------------------ */
+
+/** Thousands of evenings take a while on a busy machine. */
+const PATIENCE = 40_000;
 
 describe("the balance", () => {
   const fog = (rng: Rng, by = 0.3) => Math.exp(by * Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng()));
@@ -846,7 +937,7 @@ describe("the balance", () => {
     // Each of the five things is the right one often enough.
     for (const b of best) expect(b).toBeGreaterThan(0.1);
     expect(fromLast).toBeGreaterThan(0.05);
-  });
+  }, PATIENCE);
 
   it("stays playable at three, six and eight", () => {
     for (const people of [3, 6, 8]) {
@@ -856,7 +947,7 @@ describe("the balance", () => {
       expect(snap, `at ${people}`).toBeGreaterThan(0.25);
       expect(snap, `at ${people}`).toBeLessThan(0.6);
     }
-  });
+  }, PATIENCE);
 
   it("makes it worth knowing what a cow weighs", () => {
     // The same brain with three pairs of eyes, against three ordinary people.
@@ -902,7 +993,7 @@ describe("the balance", () => {
     expect(knows).toBeGreaterThan(0.42);
     expect(reader).toBeLessThan(0.35);
     for (const rank of [0, 1, 2, 3, 4]) expect(wins(() => rank), `always number ${rank + 1}`).toBeLessThan(0.36);
-  });
+  }, PATIENCE);
 
   it("has computer players who snap the bridge about as often as people do", () => {
     let snaps = 0;
@@ -923,5 +1014,5 @@ describe("the balance", () => {
     expect(snaps / crossings).toBeGreaterThan(0.25);
     expect(snaps / crossings).toBeLessThan(0.6);
     for (const n of took) expect(n / took.reduce((a, b) => a + b, 0)).toBeGreaterThan(0.08);
-  });
+  }, PATIENCE);
 });

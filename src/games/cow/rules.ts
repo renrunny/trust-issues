@@ -32,7 +32,8 @@ const PICK_SECONDS = 24;
 /** However fast the thumbs are, people get this long to talk: the talking is the game. */
 const FIRST_TALK_SECONDS = 15;
 const TALK_SECONDS = 12;
-const PACK_SECONDS = 18;
+/** Some of these numbers have to be looked for. The clock is cut short anyway once everybody is in. */
+const PACK_SECONDS = 25;
 /** Everybody is in: a last chance to change your mind, and to be talked out of it. */
 const SETTLE_SECONDS = 4;
 const PACK_SETTLE_SECONDS = 2;
@@ -271,7 +272,7 @@ function openShow(s: State, table: Table): State {
   const carriers = table.seats.filter((x) => s.picks[x.id] !== undefined).map((x): Carrier => ({ id: x.id, what: s.picks[x.id], weight: weightOf(s, s.picks[x.id]) }));
   const passenger = passengerOf(s);
   s.trip = trip(carriers, s.limit, passenger ? thing(passenger).pounds : 0, timesOf(s.crossing));
-  s.times = showTimes({ people: carriers.length, passenger: passenger !== null, snapped: s.trip.snapped, left: leftBehind(s).length, luggage: s.luggage });
+  s.times = showTimes({ people: carriers.length, passenger: passenger !== null, snapped: s.trip.snapped, left: leftBehind(s).length, luggage: s.luggage, more: timesOf(s.crossing) > 1 });
   table.timer(s.times.end, { steady: true });
   return s;
 }

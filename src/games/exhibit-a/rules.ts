@@ -84,8 +84,11 @@ export interface State {
   orders: Record<PlayerId, string>;
   spares: Record<PlayerId, string>;
   back: PlayerId[];
-  /** How often each has banged the gavel. */
+  /** How often each has banged the gavel, and how many seconds that took off this run. */
   knocks: Record<PlayerId, number>;
+  taken: number;
+  /** The court sat down in front of nothing, and then somebody came after all: it sits down once more. */
+  reopened: boolean;
   /** Still running around, as far as anybody knows, though the court has started. */
   out: PlayerId[];
   /** Came back after the court had started. */
@@ -174,22 +177,20 @@ export interface View {
   /** Who has done what this moment asks for: is back, has matched everything, has voted. */
   in: PlayerId[];
   scores: Scores;
-  /** During the run: how often each has banged the gavel. */
+  /** During the run: how often each has banged the gavel ... */
   knocks: Record<PlayerId, number>;
+  /** ... and how many seconds that took off the clock. Fewer than bangs, because the end of a run can't be hurried ... */
+  taken: number;
+  /** ... which is when the clock shows no more than this. */
+  tooLate: number;
   /** After the run: who is still out there and may still come. */
   out: PlayerId[];
-  /** From the docket on: everybody with an exhibit, in the order they stand up ... */
+  /** From the docket on: everybody with an exhibit, in the order they stand up. */
   exhibits: ExhibitView[];
-  /** ... and everybody without one. */
-  empty: PlayerId[];
   /** Six orders, from the docket until the last exhibit has been explained. In the last round the two names for an order are next to each other. */
   board: OrderView[];
-  /** A new board has just gone up: a big room uses two or three each round. */
-  fresh: boolean;
   /** On the stand now: one person, or two. Empty when nobody is. */
   stand: PlayerId[];
-  /** On the stand after this. */
-  next: PlayerId[];
   /** While it is being stamped (play it by stampTimes(cases.length)), and still there while somebody explains. */
   stamp?: Ruling & { /** Orders on this board that nobody brought anything for; only with its last stamp. */ nobodys: string[] };
   /** Who has to explain. */
@@ -199,7 +200,7 @@ export interface View {
   lineup?: (ExhibitView & { text: string })[];
   /** During the vote: whom the judge has just asked for their vote by name. */
   called: PlayerId[];
-  /** The vote, opened. Play it by verdictTimes(votes.length). */
+  /** The vote, opened. Play it by verdictTimes(votes.length, winners.length). */
   verdict?: Verdict;
   /** Every Exhibit A so far. */
   kept: { round: number; id: PlayerId; text: string }[];
@@ -361,6 +362,7 @@ function hurryUp(s: State, table: Table): void {
   const late = missing(s);
   if (!late.length) {
     if (s.hurried < 2) cut(s, table, s.phase === "fetch" ? SECONDS.backSettle : SECONDS.settle);
+    if (s.hurried < 2 && s.phase === "fetch") say(s, table, "allBack");
     s.hurried = 2;
   } else if (s.hurried < 1) {
     if (s.phase === "fetch") {
@@ -394,6 +396,8 @@ function fetch(s: State, table: Table): State {
   s.spares = {};
   s.back = [];
   s.knocks = {};
+  s.taken = 0;
+  s.reopened = false;
   s.out = [];
   s.late = [];
   s.letters = {};
@@ -450,6 +454,14 @@ function lock(s: State, table: Table, from: State["from"]): State {
   return s;
 }
 
+/** What the judge says when everybody sits down. It has to stay true when somebody comes in late. */
+function opening(s: State, table: Table): void {
+  if (!s.line.length) say(s, table, "docketNobody");
+  else if (s.round === s.rounds) say(s, table, Object.keys(s.orders).length > 2 ? "docketLast" : "docketLastTwo");
+  else if (s.out.length) say(s, table, "docketMissing", s.out);
+  else say(s, table, s.round === 1 ? "docketFirst" : "docket");
+}
+
 function docket(s: State, table: Table): State {
   s.phase = "docket";
   const brought = s.back.filter((id) => s.here.includes(id));
@@ -458,10 +470,7 @@ function docket(s: State, table: Table): State {
   s.pairs = brought.length + s.out.length >= PAIRS_FROM;
   s.line = lineUp(s.sittings, brought, s.pairs);
   exhibitors(s).forEach((id, i) => (s.letters[id] = letterOf(i)));
-  if (!s.line.length) say(s, table, "docketNobody");
-  else if (s.round === s.rounds) say(s, table, Object.keys(s.orders).length > 2 ? "docketLast" : "docketLastTwo");
-  else if (s.out.length) say(s, table, "docketMissing", s.out);
-  else say(s, table, s.round === 1 ? "docketFirst" : "docket");
+  opening(s, table);
   table.markSeen(s.boards.flat().map(idOf));
   table.timer(SECONDS.docket, { steady: true });
   return s;
@@ -534,7 +543,7 @@ function verdict(s: State, table: Table): State {
   // If everybody with votes forgot to vote, they should at least hear about it.
   if (!v.winners.length) say(s, table, "unclaimed", v.silent);
   else say(s, table, v.winners.length === 1 ? "winner" : v.winners.length === 2 ? "tie" : "crowd", v.winners);
-  table.timer(verdictTimes(v.votes.length).end, { steady: true });
+  table.timer(verdictTimes(v.votes.length, v.winners.length).end, { steady: true });
   return s;
 }
 
@@ -587,8 +596,15 @@ function comeBack(s: State, me: PlayerId, table: Table) {
   s.back.push(me);
   s.late.push(me);
   s.out = s.out.filter((id) => id !== me);
+  if (s.phase === "docket" && !s.line.length) {
+    // The court has just heard that there is nothing at all, and nobody has seen a board yet.
+    s.reopened = true;
+    return docket(s, table);
+  }
   s.letters[me] = letterOf(Object.keys(s.letters).length);
   s.line = squeezeIn(s.line, s.turn, s.sittings.findIndex((x) => x.includes(me)), me, s.pairs);
+  // "No sign of" somebody who is just coming in would be a lie. The last round's line is a rule, so that one stays.
+  if (s.phase === "docket" && s.round < s.rounds) opening(s, table);
   return s;
 }
 
@@ -612,8 +628,10 @@ function knock(s: State, me: PlayerId, table: Table) {
   if ((s.knocks[me] ?? 0) >= KNOCKS || isTeam(table)) return refuse("The judge wants the gavel back.");
   if (!canHurry(s, table)) return refuse("The judge says that is enough.");
   s.knocks[me] = (s.knocks[me] ?? 0) + 1;
-  // The last seconds are theirs: a bang there is only loud.
-  if (left(s, table) > 4) run(s, table, left(s, table) - 1);
+  if (left(s, table) > SECONDS.rush) {
+    run(s, table, left(s, table) - 1);
+    s.taken++;
+  }
   return s;
 }
 
@@ -625,6 +643,11 @@ function match(s: State, me: PlayerId, of: PlayerId, card: string, table: Table)
   if (!boardUp(s).includes(card)) return refuse("That isn't on the board.");
   if (s.solved[card]) return refuse("That one has been stamped.");
   if (s.orders[me] === card) return refuse("That one is yours.");
+  // No two people have the same order. Whoever gives one person the other one's order swaps the two.
+  const before = s.matches[of]?.[me];
+  const other = onStand(s).find((x) => x !== of && s.matches[x]?.[me] === card);
+  if (other && before) s.matches[other][me] = before;
+  else if (other) delete s.matches[other][me];
   (s.matches[of] ??= {})[me] = card;
   // Whoever judges is here, with an exhibit or without.
   s.out = s.out.filter((id) => id !== me);
@@ -678,6 +701,8 @@ export default defineRules<State, Move, View>({
         spares: {},
         back: [],
         knocks: {},
+        taken: 0,
+        reopened: false,
         out: [],
         late: [],
         letters: {},
@@ -781,8 +806,8 @@ export default defineRules<State, Move, View>({
     const up = at === "look" || at === "stamp" || at === "defend";
     const stand = up ? onStand(s) : [];
     const board = up ? boardUp(s) : at === "docket" && s.line.length ? s.boards[s.line[0].board] : [];
-    const later = s.line.slice(s.turn + 1).filter((x) => x.who.some((id) => s.here.includes(id)));
-    const nobodys = later.some((x) => x.board === s.line[s.turn]?.board) ? [] : board.filter((o) => !s.solved[o] && !s.ruling?.cases.some((c) => c.order === o));
+    const more = s.line.some((x, i) => i > s.turn && x.board === s.line[s.turn]?.board && x.who.some((id) => s.here.includes(id)));
+    const nobodys = more ? [] : board.filter((o) => !s.solved[o] && !s.ruling?.cases.some((c) => c.order === o));
     const shown: ExhibitView[] = exhibitors(s).map((x) => ({ id: x, letter: s.letters[x], ...(s.late.includes(x) ? { late: true as const } : {}) }));
     const late = missing(s);
     const asked = at === "look" ? jury(s) : at === "vote" ? voters(s) : at === "fetch" ? s.here.filter((x) => s.orders[x] !== undefined) : [];
@@ -797,16 +822,15 @@ export default defineRules<State, Move, View>({
       in: asked.filter((x) => !late.includes(x)),
       scores: s.scores,
       knocks: s.knocks,
+      taken: s.taken,
+      tooLate: SECONDS.rush * (s.pace ?? 1),
       out: s.out.filter((x) => canReturn(s, x)),
       exhibits: shown,
-      empty: at === "fetch" || s.phase === "over" ? [] : s.here.filter((x) => s.letters[x] === undefined),
       board: board.map((o) => {
         const about = aboutOf(o);
         return { id: o, text: text(o, table), ...(about ? { about } : {}), ...(s.solved[o] ? { by: s.solved[o] } : {}) };
       }),
-      fresh: stand.length > 0 && fresh(s),
       stand,
-      next: at === "docket" || up ? (later[0]?.who.filter((x) => s.here.includes(x)) ?? []) : [],
       ...(s.ruling && (s.phase === "stamp" || s.phase === "defend") ? { stamp: { ...s.ruling, nobodys } } : {}),
       speaker: s.speaker,
       objections: s.objections,
@@ -837,7 +861,8 @@ export default defineRules<State, Move, View>({
 
   step(s) {
     const at = momentOf(s);
-    return at === "look" || at === "stamp" || at === "defend" ? `${at}:${s.round}:${s.turn}` : `${at}:${s.round}`;
+    if (at === "look" || at === "stamp" || at === "defend") return `${at}:${s.round}:${s.turn}`;
+    return at === "docket" && s.reopened ? `docket:${s.round}:again` : `${at}:${s.round}`;
   },
 
   waiting(s) {
@@ -856,9 +881,9 @@ export default defineRules<State, Move, View>({
     if (!mine) return null;
     if (view.phase === "fetch") return mine.back || !mine.order ? null : { type: "back" };
     if (view.phase === "look" && mine.ask) {
-      // It can't see what they are holding either. Something still open that isn't its own or about them, and rarely the same for two people.
-      const left = view.board.filter((o) => !o.by && o.id !== mine.own);
-      const other = left.filter((o) => o.about !== mine.ask && !Object.values(mine.picks).includes(o.id));
+      // It can't see what they are holding either. Something still open that isn't its own or about them, and never the same for two people.
+      const left = view.board.filter((o) => !o.by && o.id !== mine.own && !Object.values(mine.picks).includes(o.id));
+      const other = left.filter((o) => o.about !== mine.ask);
       const from = other.length ? other : left;
       return from.length ? { type: "match", of: mine.ask, order: pickOne(from, rng).id } : null;
     }
