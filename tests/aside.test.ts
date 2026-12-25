@@ -6,7 +6,7 @@
 
 import { appendFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { asidesFor, gapLine, roundStory } from "@/components/play/aside";
+import { asidesFor, gapLine, rankIn, roundStory } from "@/components/play/aside";
 import { ALL_STYLES } from "@/game/pacing";
 import { seededRng } from "@/game/rng";
 import type { ClientView, PlayerId, Settings } from "@/game/types";
@@ -92,6 +92,29 @@ describe("what phones say on the side", () => {
       }
     });
   }
+  it("scores: nobody hears of a lead they never had", () => {
+    for (const [players, seed] of [[3, 21], [4, 22], [6, 23], [10, 24]] as const) {
+      let before = new Map<PlayerId, number>();
+      let told = 0;
+      show(players, seed, { mode: "pick", amounts: { gift: 3, dilemma: 2, memo: 1 }, ending: "last" }, (views) => {
+        const beat = views[0].round?.beats.at(-1);
+        const scores = new Map(views[0].players.map((p) => [p.id, p.score]));
+        if (views[0].stage !== "play" || beat?.t !== "scores") {
+          before = scores;
+          return;
+        }
+        for (const view of views) {
+          const me = view.players.find((p) => p.id === view.me.id)!;
+          const { title } = roundStory(view, me, beat);
+          const had = rankIn(before, me.id) === 1 && before.get(me.id)! > 0;
+          if (title === "There goes the lead.") expect(had, `${title} ${JSON.stringify([...before])}`).toBe(true);
+          if (title === "You took the lead.") expect(had, `${title} ${JSON.stringify([...before])}`).toBe(false);
+          told++;
+        }
+      });
+      expect(told).toBeGreaterThan(0);
+    }
+  });
   it("a long show for children", () => {
     show(5, 9, { ages: "kids", length: "long" }, check);
   });

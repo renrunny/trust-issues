@@ -38,7 +38,7 @@
 .poster[data-with="1"],
 .poster[data-with="prop"] {
   --me: min(58cqw, 64cqh);
-  --other: min(42cqw, 50cqh);
+  --other: min(40cqw, 50cqh);
 }
 .poster[data-with="2"] {
   --me: min(56cqw, 60cqh);
@@ -65,7 +65,7 @@
   transform: translateX(-50%);
 }
 .poster[data-with="1"] .poster-spot,
-.poster[data-with="prop"] .poster-spot { left: 34%; }
+.poster[data-with="prop"] .poster-spot { left: 32%; }
 .poster[data-with="3"] .poster-spot,
 .poster[data-with="4"] .poster-spot { left: 27%; }
 .poster-floor {
@@ -99,9 +99,18 @@
   font-size: var(--me);
 }
 .poster[data-with="1"] .poster-me,
-.poster[data-with="prop"] .poster-me { left: 34%; }
+.poster[data-with="prop"] .poster-me { left: 32%; }
 .poster[data-with="3"] .poster-me,
 .poster[data-with="4"] .poster-me { left: 27%; }
+/* Their own character never leaves the picture: it changes its face with a little jolt. */
+.poster-take {
+  animation: poster-take 0.45s cubic-bezier(0.3, 0, 0.3, 1);
+  transform-origin: 50% 96%;
+}
+@keyframes poster-take {
+  30% { transform: scale(1.07, 0.9); }
+  65% { transform: scale(0.96, 1.05); }
+}
 .poster-other {
   bottom: 5cqh;
   font-size: var(--other);
@@ -125,8 +134,10 @@
 /* A low, wide one: they move over for the small print. */
 @container (aspect-ratio > 2.1) {
   .poster[data-with="0"] :is(.poster-me, .poster-spot) { left: 74%; }
-  .poster:not([data-with="0"]) .poster-tag > span { display: none; }
-  .poster:not([data-with="0"]) .poster-tag { padding-inline: 0.5em; }
+  /* Unless the other side is taken by a number. */
+  .poster[data-with="0"]:has(.poster-sticker) :is(.poster-me, .poster-spot) { left: 42%; }
+  .poster:is(:not([data-with="0"]), :has(.poster-sticker)) .poster-tag > span { display: none; }
+  .poster:is(:not([data-with="0"]), :has(.poster-sticker)) .poster-tag { padding-inline: 0.5em; }
 }
 @container (max-width: 19rem) {
   .poster-tag:has(~ .poster-sticker) > span { display: none; }
@@ -166,7 +177,7 @@
 .poster-sticker[data-tone="good"] { background: var(--color-gold); }
 .poster-sticker[data-tone="bad"] { background: var(--color-coral); }
 .poster-sticker[data-tone="mint"] { background: var(--color-mint); }
-@container (aspect-ratio < 0.95) {
+@container (aspect-ratio < 0.85) and (min-width: 20rem) {
   /* All that wall is for the number. */
   .poster-sticker {
     top: 3.4rem;
@@ -196,8 +207,8 @@
 .eyes-say:has(~ .ladder) { min-height: 0; }
 /* The button has to be there without scrolling. */
 @media (max-height: 620px) {
-  .eyes:has(> .btn) .poster { min-height: 6.6rem; }
-  .eyes:has(> .btn) .eyes-say { min-height: 0; }
+  .eyes:has(> .btn, > [role="switch"]) .poster { min-height: 6.6rem; }
+  .eyes:has(> .btn, > [role="switch"]) .eyes-say { min-height: 0; }
 }
 .eyes-title {
   font-weight: 800;
@@ -288,10 +299,10 @@
   background: var(--color-gold);
   color: var(--color-gold-ink);
 }
-.ladder > li[data-move="up"] { animation: ladder-up 0.7s 0.9s cubic-bezier(0.3, 1.35, 0.5, 1) both; }
-.ladder > li[data-move="down"] { animation: ladder-down 0.7s 0.9s cubic-bezier(0.3, 1.35, 0.5, 1) both; }
+.ladder > li[data-move="up"] { animation: ladder-up 0.7s 0.15s cubic-bezier(0.3, 1.35, 0.5, 1) both; }
+.ladder > li[data-move="down"] { animation: ladder-down 0.7s 0.15s cubic-bezier(0.3, 1.35, 0.5, 1) both; }
 /* A short phone has no room for whoever is behind you. */
-@media (max-height: 620px) {
+@media (max-height: 660px) {
   .poster:has(~ .ladder) { min-height: 6.6rem; }
   .ladder > li:nth-child(3):not([data-me]),
   .ladder:has(> li:nth-child(3)[data-me]) > li:first-child { display: none; }
@@ -469,6 +480,12 @@ html:has(.phone-show) body {
   border-radius: 1.6rem;
   background: color-mix(in srgb, var(--tone) 60%, var(--ink-line));
   box-shadow: 0 0.35rem 0 #00000055;
+}
+
+.hello-face { font-size: 5.6rem; line-height: 0; }
+@media (max-width: 359px) {
+  .hello { gap: 0.6rem; padding-inline: 0.7rem; }
+  .hello-face { font-size: 4.2rem; }
 }
 
 /* Polly's questions: she stands behind the card, reading them out. */
