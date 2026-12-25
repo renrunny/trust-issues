@@ -1,26 +1,32 @@
 "use client";
 
-/** Hide and Sneak: pick a place, tell the room where you are (or aren't), then go looking for everybody else. */
+/**
+ * Hide and Sneak: pick a place, then a story, then go looking for everybody
+ * else. Three screens with the same six places on them, one question each.
+ */
 
 import { useState } from "react";
 import type { RoomHandle } from "@/client/useRoom";
-import { hidingPlaces } from "@/game/constants";
-import type { Ages, PlayerId, RoundView } from "@/game/types";
+import { hidingPlaces, POINTS } from "@/game/constants";
+import type { Ages, PublicPlayer, RoundView } from "@/game/types";
 import { SpotArt } from "@/components/props";
-import { Avatar, cx } from "@/components/ui";
+import { Avatar, cx, fmt } from "@/components/ui";
 import { Footer } from "./Shell";
-import { Chose, ErrorNote, Locked, playerById, progressLine, roundKicker, Spinner, StepHead, Tick, useSender, type ScreenProps } from "./parts";
+import { Chose, ErrorNote, Locked, participantsOf, progressLine, roundKicker, Spinner, StepHead, Tick, useSender, type ScreenProps } from "./parts";
+import "./nerve.css";
 
 type Hide = Extract<RoundView, { kind: "hide" }>;
 
-/** The six places, always in the same order as on the TV. */
+/** The six places, always in the same order as on the TV. They share out whatever height there is. */
 function Places({
   ages,
   prefix,
   value,
   busy,
+  tag,
   shut,
   disabled,
+  flat,
   onPick,
   crowd,
 }: {
@@ -29,40 +35,49 @@ function Places({
   value?: number | null;
   /** The one being sent. */
   busy?: number | null;
-  /** A place that can't be chosen, and why. */
-  shut?: { spot: number; why: string };
+  /** A word on one of them. */
+  tag?: { spot: number; text: string };
+  /** The tagged one can't be chosen. */
+  shut?: boolean;
   disabled: boolean;
+  /** Lower tiles, with the picture beside the word. */
+  flat?: boolean;
   onPick: (spot: number) => void;
-  /** Small faces under a place. */
-  crowd?: (spot: number) => { id: PlayerId; avatar: number }[];
+  /** Who says they're there. */
+  crowd?: (spot: number) => PublicPlayer[];
 }) {
   return (
-    <div className="grid grid-cols-3 gap-2.5">
+    <div className="spots" data-flat={flat || undefined} data-crowd={crowd ? true : undefined}>
       {hidingPlaces(ages).map((spot, i) => {
         const on = value === i;
-        const closed = shut?.spot === i;
+        const mine = tag?.spot === i;
+        const people = crowd?.(i) ?? [];
         return (
           <button
             key={spot.id}
             type="button"
             data-testid={`${prefix}-${i}`}
-            className={cx("btn place", on && "is-on")}
+            className={cx("btn spot", on && "is-on")}
             aria-pressed={value === undefined ? undefined : on}
             aria-busy={busy === i || undefined}
-            disabled={(disabled && busy !== i) || closed}
+            disabled={(disabled && busy !== i) || (mine && shut)}
             onClick={busy === i ? undefined : () => onPick(i)}
           >
-            <SpotArt spot={spot.id} style={{ fontSize: "3.6rem" }} />
-            <span className="place-name">{spot.name.replace("The ", "")}</span>
-            {closed && <span className="choice-tag">{shut.why}</span>}
-            {crowd && (
-              <span className="flex min-h-5 flex-wrap justify-center gap-0.5" aria-hidden>
-                {crowd(i).map((p) => (
-                  <Avatar key={p.id} index={p.avatar} className="text-[0.7rem]" />
-                ))}
-              </span>
-            )}
-            {busy === i ? <Spinner className="place-tick" /> : on ? <Tick className="place-tick" /> : null}
+            <SpotArt spot={spot.id} className="spot-art" />
+            <span className="spot-words">
+              <span>{spot.name.replace("The ", "")}</span>
+              {mine && <span className="choice-tag">{tag.text}</span>}
+              {people.length > 0 && (
+                <span className="spot-faces">
+                  <span className="sr-only">{people.map((p) => p.name).join(", ")}</span>
+                  {people.slice(0, 5).map((p) => (
+                    <Avatar key={p.id} index={p.avatar} />
+                  ))}
+                  {people.length > 5 && <b aria-hidden>+{people.length - 5}</b>}
+                </span>
+              )}
+            </span>
+            {busy === i ? <Spinner className="spot-tick" /> : on ? <Tick className="spot-tick" /> : null}
           </button>
         );
       })}
@@ -70,43 +85,76 @@ function Places({
   );
 }
 
-function HideForm({ room, r, ages }: { room: RoomHandle; r: Hide; ages: Ages }) {
+/** First the truth, then the story. */
+function HideForm({ room, r, ages, me }: { room: RoomHandle; r: Hide; ages: Ages; me: PublicPlayer }) {
   const [at, setAt] = useState<number | null>(null);
   const [say, setSay] = useState<number | null>(null);
   const s = useSender(room.send);
   const busy = s.busy !== null;
-  const ready = at !== null && say !== null;
+  const places = hidingPlaces(ages);
+
+  if (at === null) {
+    return (
+      <>
+        <StepHead kicker={roundKicker("Step 1 of 2", r.mult)} title="Where are you hiding?" sub="Really. Nobody else sees this." />
+        <Places ages={ages} prefix="hide" disabled={false} onPick={setAt} />
+        <Footer>
+          <button type="button" data-testid="hide-submit" className="btn btn-gold btn-lg btn-block" disabled>
+            First, pick a place
+          </button>
+        </Footer>
+      </>
+    );
+  }
+
   return (
     <>
-      <StepHead kicker={roundKicker("Hide and Sneak", r.mult)} title="Where are you really hiding?" sub="Nobody sees this. Keep your face still." />
-      <Places ages={ages} prefix="hide" value={at} disabled={busy} onPick={setAt} />
-      <fieldset className="flex min-w-0 flex-col gap-2.5">
-        <legend className="font-display mb-2.5 text-xl font-extrabold">Now tell the room you&apos;re in…</legend>
-        <Places ages={ages} prefix="say" value={say} disabled={busy} onPick={setSay} />
-      </fieldset>
-      <Footer>
-        {s.error && <ErrorNote>{s.error.message}</ErrorNote>}
-        <p className="text-mute text-center text-base" aria-live="polite">
-          {at === null
-            ? "Pick a real hiding place."
-            : say === null
-              ? "Now your story. It can be true."
-              : at === say
-                ? "The honest truth. Double points if nobody looks."
-                : "A lie. You're paid for everyone who falls for it."}
+      <StepHead kicker={roundKicker("Step 2 of 2", r.mult)} title="What's your story?" />
+      <div className="flex items-center gap-3">
+        <Avatar index={me.avatar} className="spot-who shrink-0 text-[1.7rem]" />
+        <p className="spot-says" aria-live="polite">
+          {say === null ? "“I'm…”" : `“I'm ${places[say].in}.”`}
         </p>
+      </div>
+      <Places ages={ages} prefix="say" value={say} flat disabled={busy} tag={{ spot: at, text: "the truth" }} onPick={setSay} />
+      <Footer>
+        {s.error ? (
+          <ErrorNote>{s.error.message}</ErrorNote>
+        ) : (
+          <p className="text-mute flex min-h-12 items-center justify-between gap-3 text-base leading-snug">
+            <span aria-live="polite">
+              {say === null
+                ? `You're really ${places[at].in}.`
+                : at === say
+                  ? `Honest! ${fmt((POINTS.hideSafe + POINTS.hideHonest) * r.mult)} if nobody finds you.`
+                  : `A lie. ${fmt(POINTS.hideDecoy * r.mult)} for everyone who falls for it.`}
+            </span>
+            <button
+              type="button"
+              data-testid="hide-back"
+              className="btn btn-ghost min-h-12 shrink-0 px-3 text-base"
+              disabled={busy}
+              onClick={() => {
+                setAt(null);
+                setSay(null);
+              }}
+            >
+              Move
+            </button>
+          </p>
+        )}
         <button
           type="button"
           data-testid="hide-submit"
           className="btn btn-gold btn-lg btn-block"
-          disabled={!ready || busy}
+          disabled={say === null || busy}
           aria-busy={busy || undefined}
           onClick={() => {
-            if (at !== null && say !== null && !busy) void s.run("hide", { type: "hide", at, say });
+            if (say !== null && !busy) void s.run("hide", { type: "hide", at, say });
           }}
         >
           {busy && <Spinner />}
-          Hide
+          {say === null ? "Now pick a story" : "Tell them that"}
         </button>
       </Footer>
     </>
@@ -123,7 +171,7 @@ export function HideScreen({ room, view, me }: ScreenProps) {
   const places = hidingPlaces(ages);
 
   if (r.step === "hide") {
-    if (at === undefined || say === undefined) return <HideForm room={room} r={r} ages={ages} />;
+    if (at === undefined || say === undefined) return <HideForm room={room} r={r} ages={ages} me={me} />;
     return (
       <Locked wait={progressLine(view)}>
         <Chose label="You're really">{places[at].in}.</Chose>
@@ -142,31 +190,28 @@ export function HideScreen({ room, view, me }: ScreenProps) {
   }
 
   const says = r.says ?? {};
+  const others = participantsOf(view).filter((p) => p.id !== me.id);
   return (
     <>
       <StepHead
         kicker={roundKicker("Hide and Sneak", r.mult)}
         title="Where will you look?"
-        sub={`The ${r.searches} places with the most searchers get opened. Little faces show who says they're where.`}
+        sub={`The faces say they're there. The ${r.searches} most suspected places get opened.`}
       />
       <Places
         ages={ages}
         prefix="seek"
         busy={s.busy !== null ? sent : null}
         disabled={s.busy !== null}
-        shut={at === undefined ? undefined : { spot: at, why: "you" }}
+        tag={at === undefined ? undefined : { spot: at, text: "you" }}
+        shut
         onPick={(spot) => {
           setSent(spot);
           void s.run("seek", { type: "seek", spot });
         }}
-        crowd={(spot) =>
-          Object.entries(says)
-            .filter(([id, claim]) => claim === spot && id !== me.id)
-            .map(([id]) => ({ id, avatar: playerById(view, id)?.avatar ?? 0 }))
-        }
+        crowd={(spot) => others.filter((p) => says[p.id] === spot)}
       />
-      {s.error && <ErrorNote>{s.error.message}</ErrorNote>}
-      <p className="text-mute text-center text-base">Talk first. One tap, no take-backs.</p>
+      {s.error ? <ErrorNote>{s.error.message}</ErrorNote> : <p className="text-mute text-center text-base">Talk first. One tap, no take-backs.</p>}
     </>
   );
 }

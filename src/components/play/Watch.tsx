@@ -15,6 +15,7 @@ import { TwistTag } from "@/components/twists";
 import { fmt } from "@/components/ui";
 import { asidesFor, gapLine, HOLD, points, roundStory } from "./aside";
 import { ErrorNote, EyesUp, HowtoSwitch, ordinal, playerById, revealedPlace, seatedPlayers, Spinner, Tick, useSender, type ScreenProps } from "./parts";
+import { DoorsWatch } from "./Doors";
 import { ReportCard } from "./Report";
 import { Ladder, Receipt } from "./Story";
 import { useShown } from "./useShown";
@@ -180,7 +181,10 @@ export function Watch(props: ScreenProps) {
       if (!r.participants.includes(me.id)) return <EyesUp player={me} mood="wave" title={me.role === "player" ? "Nearly your turn." : "You're watching."} sub={me.role === "player" ? SITTING_OUT : "Shout advice. Good or bad."} />;
       const beat = r.beats.at(-1);
       if (!beat) return <EyesUp player={me} />;
-      return beat.t === "scores" ? <RoundScores {...props} beat={beat} /> : <BeatAside {...props} beat={beat} />;
+      if (beat.t === "scores") return <RoundScores {...props} beat={beat} />;
+      // The bag you have been staring at all round has something to say here.
+      if (beat.t === "doorsTurn") return <DoorsWatch room={room} view={view} me={me} beat={beat} />;
+      return <BeatAside {...props} beat={beat} />;
     }
     case "finale": {
       const beat = view.beats.at(-1);

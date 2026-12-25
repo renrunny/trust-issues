@@ -1,0 +1,280 @@
+/* The phones of One More Door, Hot Goods and Hide and Sneak. */
+
+/* The whole phone changes colour, down to the edges. */
+.flood { display: none; }
+.phone { transition: background-color 0.25s; }
+.phone:has(.flood[data-tone="night"]) { background: #17245a; }
+.phone:has(.flood[data-tone="red"]) { background: #780c27; }
+.phone:has(.flood[data-tone="gold"]) { background: #7d4a08; }
+.phone:has(.flood[data-tone="hot"]) { background: #7a1c07; }
+.phone:has(.flood[data-tone="dark"]) { background: #05030f; }
+
+.onlooker {
+  position: relative;
+  display: inline-flex;
+}
+.onlooker-prop {
+  position: absolute;
+  bottom: -0.4rem;
+  left: 62%;
+}
+
+/* ---- One More Door ---- */
+
+.sack {
+  position: relative;
+  display: block;
+  width: 1em;
+}
+.sack > svg { display: block; }
+.sack-print {
+  position: absolute;
+  inset: 34% 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #22143f;
+  font-family: var(--ff-display), sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* The bag takes the room there is; on a short phone it moves over next to the risk. */
+.way-mid {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+.way-bag {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 6.5rem;
+  max-height: 13rem;
+  margin-block: auto;
+  container-type: size;
+}
+.way-risk {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.way-alarm { font-size: 4rem; }
+@media (max-height: 40rem) {
+  .way-mid { flex-direction: row; gap: 0.5rem; }
+  .way-bag { flex: none; width: 5.6rem; min-height: 5.4rem; }
+  .way-risk { flex-wrap: wrap; gap: 0.2rem 0.6rem; }
+  .way-risk > p { width: 100%; }
+  .way-alarm { font-size: 2.6rem; }
+}
+
+/* The way out and the way in. */
+.btn.way {
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.6rem 0.1rem 0.75rem;
+}
+.way-art {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: clamp(5rem, 19dvh, 10.5rem);
+}
+.way-art > svg {
+  width: auto !important;
+  height: 100% !important;
+}
+.way-word {
+  display: flex;
+  align-items: center;
+  min-height: 1.15em;
+  font-size: 1.9rem;
+  line-height: 1.15;
+}
+.way-sub {
+  font-family: var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(1rem, 4.4vw, 1.125rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+/* White on coral is only legible when large. */
+.btn-coral .way-sub { color: var(--color-coral-ink); }
+
+/* ---- Hot Goods ---- */
+
+.hot-them {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: clamp(3.2rem, 13dvh, 7.5rem);
+}
+.hot-them-parcel {
+  z-index: 1;
+  margin-bottom: -0.27em;
+}
+
+/* As big as the screen allows. Somebody who can't be thrown to keeps their place, so the others never move. */
+.hot-throws {
+  display: grid;
+  flex: 1 1 0;
+  grid-auto-rows: minmax(3.3rem, 1fr);
+  gap: 0.75rem;
+  max-height: calc(var(--rows) * 8.25rem);
+  margin-block: auto;
+}
+.hot-throws[data-many] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+.btn.hot-throw {
+  gap: 0.9rem;
+  justify-content: flex-start;
+  height: 100%;
+  padding: 0.5rem 1rem;
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+.btn.hot-throw:disabled {
+  --btn-bg: transparent;
+  --btn-fg: var(--color-paper);
+  opacity: 0.75;
+  box-shadow: inset 0 0 0 2px #ffffff55;
+}
+.hot-throw-face { flex: none; font-size: clamp(1.6rem, 5.6dvh, 2.7rem); }
+.hot-throw-name { display: block; overflow-wrap: anywhere; }
+.hot-throw-why {
+  display: block;
+  font-family: var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+[data-many] > .btn.hot-throw {
+  gap: 0.5rem;
+  padding: 0.35rem 0.55rem;
+  font-size: clamp(1.05rem, 5vw, 1.3rem);
+}
+[data-many] .hot-throw-face { font-size: clamp(1.1rem, 3dvh, 1.7rem); }
+[data-many] .hot-throw-name,
+[data-many] .hot-throw-why {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Hide and Sneak ---- */
+
+.spots {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(4.6rem, 1fr);
+  gap: 0.65rem;
+  max-height: 34rem;
+}
+.btn.spot {
+  position: relative;
+  flex-direction: column;
+  gap: 0.35rem;
+  height: 100%;
+  min-width: 0;
+  padding: 0.5rem 0.4rem;
+  font-size: 1.2rem;
+  line-height: 1.1;
+}
+.btn.spot.is-on {
+  --btn-bg: var(--color-mint);
+  --btn-fg: var(--color-mint-ink);
+  --btn-ledge: #129a6c;
+}
+.spot-art { font-size: clamp(2.6rem, 9.4dvh, 5.4rem); }
+.spot-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem 0.45rem;
+  min-width: 0;
+}
+.spot-faces {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+}
+.spots[data-crowd] .spot-art { font-size: clamp(2.2rem, 13dvh - 3rem, 4.6rem); }
+.spot-faces > * + * { margin-left: -0.4rem; }
+.spot-faces > b { margin-left: 0.25rem; font-size: 1rem; }
+.spot-tick {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.5rem;
+}
+.spots[data-flat] { max-height: 24rem; }
+.spots[data-flat] > .btn.spot {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  padding-inline: 0.55rem;
+  font-size: 1.15rem;
+  text-align: left;
+}
+.spots[data-flat] .spot-art { font-size: clamp(2.2rem, 7dvh, 3.5rem); }
+.spots[data-flat] .spot-words { justify-content: flex-start; }
+
+/* What the others are about to hear. */
+.spot-says {
+  position: relative;
+  flex: 1;
+  padding: 0.5rem 0.9rem 0.6rem;
+  border-radius: 1rem;
+  background: var(--color-paper);
+  color: #22143f;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.spot-says::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -0.35rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  background: inherit;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+@media (max-height: 40rem) {
+  .spots,
+  .spots[data-flat] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .btn.spot,
+  .spots[data-flat] > .btn.spot {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.35rem 0.2rem;
+    font-size: 1rem;
+    text-align: center;
+  }
+  .spots[data-flat] .spot-words { justify-content: center; }
+  .spot-art,
+  .spots[data-crowd] .spot-art,
+  .spots[data-flat] .spot-art { font-size: 2.4rem; }
+  .spot-faces { font-size: 0.85rem; }
+  .spots { grid-auto-rows: minmax(4.3rem, 1fr); }
+  .spot-who { display: none; }
+  .spot-says { padding: 0.25rem 0.8rem 0.35rem; font-size: 1.1rem; }
+  .spot-says::before { display: none; }
+  .phone-main:has(.spots) { gap: 0.6rem; padding-block: 0.75rem; }
+}
