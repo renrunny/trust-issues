@@ -11,22 +11,42 @@
  */
 
 import { memo, type ReactNode } from "react";
-import type { ClientView, RoundKind } from "@/game/types";
+import type { ClientView, RoundKind, SeasonId } from "@/game/types";
 import { GAMES } from "@/components/games";
 import { vars } from "./bits";
 
-type SetName = "theatre" | "finale" | RoundKind;
+type SetName = "theatre" | "finale" | RoundKind | "wolves" | "street";
+
+/** Two of the dilemmas don't happen indoors. */
+function placeOf(kind: RoundKind, sub: string | undefined): SetName {
+  if (kind === "dilemma" && sub === "unique") return "wolves";
+  if (kind === "dilemma" && sub === "rob") return "street";
+  return kind;
+}
 
 const SHOW_TONE = "#7a5cff";
 const FINALE_TONE = "#ff4f6d";
+/** The Lie Detector's room is cold, so that the chair is the only warm thing in it. When the scores go out, so does the rest. */
+const ROOM_TONE = "#4d6fd6";
+const ROOM_TONE_DARK = "#232a52";
 
-export function setFor(view: ClientView): { name: SetName; tone: string } {
+function toneOf(kind: RoundKind, dark = false): string {
+  return kind !== "detector" ? GAMES[kind].tone : dark ? ROOM_TONE_DARK : ROOM_TONE;
+}
+
+export function setFor(view: ClientView): { name: SetName; tone: string; season: SeasonId | null } {
+  return { ...placeFor(view), season: view.season ?? null };
+}
+
+function placeFor(view: ClientView): { name: SetName; tone: string } {
   switch (view.stage) {
     case "intro":
-      if (view.intro && view.intro.kind !== "board") return { name: view.intro.kind, tone: GAMES[view.intro.kind].tone };
+      if (view.intro && view.intro.kind !== "board") return { name: placeOf(view.intro.kind, view.intro.sub), tone: toneOf(view.intro.kind) };
       return { name: "theatre", tone: SHOW_TONE };
     case "play":
-      if (view.round) return { name: view.round.kind, tone: GAMES[view.round.kind].tone };
+      // The envelope is sealed on the stage where it will be opened.
+      if (view.round?.beats.at(-1)?.t === "sealed") return { name: "finale", tone: FINALE_TONE };
+      if (view.round) return { name: placeOf(view.round.kind, view.round.kind === "dilemma" ? view.round.sub : undefined), tone: toneOf(view.round.kind, view.round.kind === "detector" && view.round.dark) };
       return { name: "theatre", tone: SHOW_TONE };
     case "finale":
     case "done":
@@ -76,6 +96,17 @@ function Books({ x, y, sizes }: { x: number; y: number; sizes: number[] }) {
   );
 }
 
+/** Rows of deposit boxes, barely there. */
+export function VaultWall() {
+  return (
+    <g className="s4" fill="none">
+      {[96, 196, 296, 396].map((y, row) => (
+        <path key={y} d={[...Array(17)].map((_, i) => `M${-392 + i * 130 + (row % 2) * 65} ${y}h114v84h-114zM${-352 + i * 130 + (row % 2) * 65} ${y + 42}h34`).join("")} />
+      ))}
+    </g>
+  );
+}
+
 const Drapes = (
   <Mirrored>
     <path className="s2" d="M-10 -10h190c-8 120-30 240-74 330-14 90-22 180-20 268H-10z" />
@@ -83,6 +114,95 @@ const Drapes = (
     <path className="s3" d="M-10 326c44 20 84 18 120-8l6 22c-38 28-82 30-126 10z" />
   </Mirrored>
 );
+
+/* ---- the theatre, dressed for the time of year ---- */
+
+/** Whatever hangs across the stage hangs from these, right at the top: the words in the top bar start at y = 28. */
+const NAILS = [-20, 110, 240, 370, 500, 630, 760, 890, 1020, 1150, 1300];
+const NAIL_Y = 1;
+const SAG = 15;
+
+const swags = NAILS.slice(1).map((x, i) => `M${NAILS[i]} ${NAIL_Y}Q${(NAILS[i] + x) / 2} ${NAIL_Y + SAG * 2} ${x} ${NAIL_Y}`).join("");
+
+/** Evenly along every swag, `per` to each. */
+const along = (per: number) =>
+  NAILS.slice(1).flatMap((x, i) =>
+    Array.from({ length: per }, (_, k) => {
+      const t = (k + 0.5) / per;
+      return { x: NAILS[i] + (x - NAILS[i]) * t, y: NAIL_Y + 4 * SAG * t * (1 - t), n: i * per + k };
+    }),
+  );
+
+const TRIMMINGS: Record<SeasonId, ReactNode> = {
+  // Fir and fairy lights, with a bauble at every nail.
+  christmas: (
+    <g strokeLinecap="round" fill="none">
+      <path d={swags} stroke="#080516" strokeWidth="22" />
+      <path d={swags} stroke="#17654a" strokeWidth="14" />
+      <path d={swags} stroke="#080516" strokeWidth="21" strokeDasharray="2.5 9.5" strokeLinecap="butt" opacity=".55" />
+      <path d={swags} stroke="#2a8f66" strokeWidth="6" strokeDasharray="4 8" strokeLinecap="butt" transform="translate(0 -3)" />
+      {/* Every bulb is drawn dark first. The lit ones lie on top and take turns. */}
+      <g fill="#c98a2b" stroke="#080516" strokeWidth="3">
+        {along(4).map((p) => (
+          <circle key={p.n} cx={p.x} cy={p.y + 4} r="6" />
+        ))}
+      </g>
+      {[0, 1].map((turn) => (
+        <g key={turn} className="set-fairy" data-turn={turn} fill="#fff0bd" stroke="#080516" strokeWidth="3">
+          {along(4)
+            .filter((p) => p.n % 2 === turn)
+            .map((p) => (
+              <circle key={p.n} cx={p.x} cy={p.y + 4} r="6" />
+            ))}
+        </g>
+      ))}
+      {NAILS.slice(1, -1).map((x) => (
+        <g key={x} transform={`translate(${x} ${NAIL_Y + 8}) scale(0.62)`} stroke="#080516">
+          <path d="M0 4C-10 -10 -30 -12 -28 2 -27 12 -12 12 0 4 12 12 27 12 28 2 30 -12 10 -10 0 4z" fill="#d93650" strokeWidth="4" strokeLinejoin="round" />
+          <path d="M-3 8v11h6V8" fill="#ffcc3d" strokeWidth="4" strokeLinejoin="round" />
+          <circle cy="30" r="13" fill="#d93650" strokeWidth="4" />
+          <path d="M-6 27c1 -4 3 -6 6 -7" stroke="#ff9aa9" strokeWidth="4" />
+        </g>
+      ))}
+    </g>
+  ),
+  "new-year": (
+    <g stroke="#080516" strokeLinejoin="round">
+      <path d={swags} fill="none" strokeWidth="5" />
+      {along(4).map((p) => (
+        <path
+          key={p.n}
+          d="M0 -13L4 -4 13 -3 6 4 8 13 0 8 -8 13 -6 4 -13 -3 -4 -4z"
+          transform={`translate(${p.x} ${p.y + 7}) scale(0.85) rotate(${(p.n % 3) * 14 - 14})`}
+          fill={p.n % 2 ? "#c9c3e6" : "#e8b52e"}
+          strokeWidth="4"
+        />
+      ))}
+    </g>
+  ),
+  halloween: (
+    <g stroke="#080516" strokeLinejoin="round">
+      <path d={swags} fill="none" strokeWidth="5" />
+      {along(3).map((p) =>
+        p.n % 3 === 1 ? (
+          <g key={p.n} transform={`translate(${p.x} ${p.y + 6}) scale(0.6)`} strokeWidth="4">
+            <path d="M-2 -14l3 -8 6 2 -3 7z" fill="#3f7a3a" />
+            <path d="M0 -14c14 -4 23 3 23 14S12 17 0 15c-12 2 -23 -4 -23 -15S-14 -18 0 -14z" fill="#e8762a" />
+            <path d="M-12 -3l5 -6 4 7zM12 -3l-5 -6 -4 7zM-12 5h24c-4 8 -20 8 -24 0z" fill="#ffd45e" strokeWidth="2.5" />
+          </g>
+        ) : (
+          <path
+            key={p.n}
+            transform={`translate(${p.x} ${p.y + 9}) scale(0.72) rotate(${p.n % 2 ? 8 : -8})`}
+            d="M0 10C-4 2 -9 2 -12 8 -14 0 -20 -1 -26 4 -24 -8 -14 -12 -6 -8L-5 -14 0 -9 5 -14 6 -8C14 -12 24 -8 26 4 20 -1 14 0 12 8 9 2 4 2 0 10z"
+            fill="#5a4691"
+            strokeWidth="4"
+          />
+        ),
+      )}
+    </g>
+  ),
+};
 
 const SETS: Record<SetName, ReactNode> = {
   theatre: (
@@ -93,15 +213,26 @@ const SETS: Record<SetName, ReactNode> = {
       <path className="s2" d="M-10 -10h1300v34c-60 44-122 44-184 4-62 42-124 42-186 0-62 42-124 42-186 0-62 42-124 42-186 0-62 42-124 42-186 0-62 42-124 42-186 0-62 40-124 40-186-4z" />
     </>
   ),
+  // Gala night: a painted sunrise, a ring of bulbs, and more velvet than is wise.
   finale: (
     <>
-      <g className="set-rays" style={{ transformOrigin: "640px 330px" }}>
-        {Array.from({ length: 12 }, (_, i) => (
-          <path key={i} className="s4" d="M640 330L560 -520h160z" transform={`rotate(${i * 30} 640 330)`} />
+      <path className="s0" d="M150 588V250C150 90 380 40 640 40s490 50 490 210v338z" />
+      <g>
+        {Array.from({ length: 13 }, (_, i) => (
+          <path key={i} className="s4" d="M640 588L604 -160h72z" transform={`rotate(${(i - 6) * 14} 640 588)`} />
+        ))}
+        {[330, 236, 142].map((r) => (
+          <path key={r} className="s4" d={`M${640 - r} 588a${r} ${r} 0 0 1 ${2 * r} 0z`} />
         ))}
       </g>
-      {Drapes}
-      <path className="s2" d="M-10 -10h1300v34c-60 44-122 44-184 4-62 42-124 42-186 0-62 42-124 42-186 0-62 42-124 42-186 0-62 42-124 42-186 0-62 42-124 42-186 0-62 40-124 40-186-4z" />
+      <path className="s3" d="M176 588V262C176 116 392 66 640 66s464 50 464 196v326" fill="none" style={{ strokeWidth: 12, strokeDasharray: "0 34" }} />
+      <Mirrored>
+        <path className="s2" d="M-10 -10h206c-2 150-34 268-92 352-16 86-20 172-16 246H-10z" />
+        <path className="s1" d="M44 -10c0 200-14 400-30 598M98 -10c-4 180-24 330-54 460M150 -10c-8 140-34 262-74 344" fill="none" />
+        <path className="s3" d="M-10 340c44 20 84 18 122-10l8 24c-40 30-86 32-130 12z" />
+        <path className="s3" d="M92 360c10 22 8 50 0 74h22c-6-24-4-52 0-78z" />
+      </Mirrored>
+      <path className="s2" d="M-10 -10h1300v30c-58 40-118 40-176 4-60 42-120 42-180 0-60 42-120 42-180 0-60 42-120 42-180 0-60 42-120 42-180 0-60 42-120 42-180 0-58 36-118 36-174-4-20 14-40 18-50 18z" />
     </>
   ),
   // A cabinet of curiosities.
@@ -128,17 +259,21 @@ const SETS: Record<SetName, ReactNode> = {
       {[...Array(11)].map((_, i) => (
         <path key={i} className="s4" d={`M${70 + i * 114} -10v598`} fill="none" style={{ strokeWidth: 26 }} />
       ))}
-      <Frame x={70} y={130} w={150} h={112}>
-        <path className="s3" d="M88 226l30-40 22 24 18-16 42 32z" />
+      {/* The family, low enough to stay out of the headline. */}
+      <Frame x={880} y={252} w={96} h={118}>
+        <circle className="s3" cx="928" cy="300" r="16" />
+        <path className="s3" d="M902 358c4-30 48-30 52 0z" />
       </Frame>
-      <Frame x={1064} y={120} w={120} h={146}>
-        <circle className="s3" cx="1124" cy="180" r="20" />
-        <path className="s3" d="M1092 250c4-34 60-34 64 0z" />
+      <Frame x={1000} y={226} w={150} h={112}>
+        <path className="s3" d="M1018 322l30-40 22 24 18-16 42 32z" />
       </Frame>
-      <path className="s2" d="M150 588v-24M150 560V330" fill="none" />
-      <path className="set-glow s5" d="M150 300L20 588h260z" />
-      <path className="s3" d="M108 330l22-72h40l22 72z" />
-      <path className="s2" d="M106 588h88" fill="none" />
+      <Frame x={1174} y={262} w={86} h={104}>
+        <circle className="s3" cx="1217" cy="302" r="14" />
+        <path className="s3" d="M1196 354c4-26 38-26 42 0z" />
+      </Frame>
+      <path className="s2" d="M74 588V346M36 588h76" fill="none" />
+      <path className="set-glow s5" d="M74 316L-50 588h250z" />
+      <path className="s3" d="M32 346l22-72h40l22 72z" />
       <path className="s1" d="M1010 588V470c0-30 20-44 44-44h180c24 0 44 14 44 44v118z" />
       <path className="s2" d="M980 588v-86c0-34 46-34 46 0v34h250v52z" />
     </>
@@ -182,6 +317,36 @@ const SETS: Record<SetName, ReactNode> = {
       <circle className="s3" cx="1102" cy="430" r="8" />
     </>
   ),
+  // The hills, on a clear night.
+  wolves: (
+    <>
+      <path className="s3" d="M180 150h.1M320 84h.1M470 196h.1M610 70h.1M760 150h.1M905 92h.1M1040 190h.1M1180 110h.1M90 260h.1M1230 270h.1" fill="none" style={{ strokeWidth: 7 }} />
+      <path className="s4" d="M-10 588V420c120-90 210-110 330-40 90-120 220-130 330-20 110-90 240-80 330 20 90-60 200-50 310 40v168z" />
+      <path className="s1" d="M-10 588V500c140-60 300-70 460-10 190-70 380-70 560 0 90-34 180-34 280 0v98z" />
+      <Mirrored>
+        <path className="s2" d="M52 560v-34M-8 530l60-150 60 150zM10 450l42-110 42 110zM24 388l28-76 28 76z" />
+        <path className="s2" d="M158 566v-26M112 544l46-112 46 112zM128 482l30-78 30 78z" />
+      </Mirrored>
+    </>
+  ),
+  // Your own street. Very quiet. Too quiet.
+  street: (
+    <>
+      <path className="s3" d="M250 90h.1M420 60h.1M560 130h.1M700 74h.1M860 120h.1M1010 70h.1" fill="none" style={{ strokeWidth: 7 }} />
+      <path className="s4" d="M300 588V330l90-70 90 70v258zM480 588V380h150v208zM630 588V350l80-62 80 62v238zM790 588V390h170v198z" />
+      <path className="s1" d="M-10 588V270l120-92 120 92v318zM230 588V340h90v248z" />
+      <path className="s2" d="M-24 276l134-104 134 104M170 196v-54h34v82M224 340h104" fill="none" />
+      <path className="s3" d="M40 310h48v56H40zM132 310h48v56h-48zM256 380h38v46h-38z" />
+      <path className="s0" d="M84 588v-104h56v104zM40 440h.1" />
+      <path className="s1" d="M960 588V310h130v278zM1090 588V250l110-84 110 84v338z" />
+      <path className="s2" d="M952 310h146M1076 258l124-96 124 96" fill="none" />
+      <path className="s3" d="M990 350h38v46h-38zM1128 300h48v56h-48zM1212 300h48v56h-48z" />
+      <path className="s0" d="M1170 588v-104h56v104zM996 588v-90h50v90z" />
+      <path className="set-glow s5" d="M640 214L470 588h340z" />
+      <path className="s2" d="M640 588V230M610 588h60" fill="none" />
+      <path className="s3" d="M618 226l8-34h28l8 34zM622 192l18-16 18 16z" />
+    </>
+  ),
   // The office where the memo went out.
   memo: (
     <>
@@ -220,27 +385,16 @@ const SETS: Record<SetName, ReactNode> = {
       <path className="s2" d="M180 588V330M130 588h100" fill="none" />
       <path className="s2" d="M180 330l44-30" fill="none" />
       <path className="s3" d="M218 284c12-10 30-2 32 12s-10 24-22 20z" />
-      <g className="set-glow">
-        <path className="s3" d="M70 130v80M70 170h40M110 130v80M140 210l22-80 22 80M148 184h28M214 130v52M214 206v2" fill="none" style={{ strokeWidth: 9 }} />
-      </g>
+      <path className="s2" d="M330 588V470M430 588V470M300 588l30-40h100l30 40M318 470h124" fill="none" />
+      <path className="s1" d="M306 440h148v32H306z" />
     </>
   ),
-  // The vault corridor.
+  // The vault corridor. Doors.tsx builds the doors, the way out and the alarm in front of it.
   doors: (
     <>
-      <path className="s4" d="M-10 -10l420 170h460L1290 -10M-10 588l420-120h460l420 120M410 160v308M870 160v308" fill="none" />
-      <circle className="s1" cx="640" cy="314" r="150" />
-      <circle className="s0" cx="640" cy="314" r="118" />
-      <g className="set-spin" style={{ transformOrigin: "640px 314px" }}>
-        <path className="s2" d="M640 214v200M540 314h200M570 244l140 140M710 244L570 384" fill="none" />
-      </g>
-      <circle className="s2" cx="640" cy="314" r="34" />
-      <Mirrored>
-        <path className="s2" d="M-10 150h140v-160M-10 190h180v-200" fill="none" style={{ strokeWidth: 14 }} />
-        <path className="s1" d="M20 588V300h150v288z" />
-        <path className="s2" d="M36 320h54v44H36zM100 320h54v44h-54zM36 376h54v44H36zM100 376h54v44h-54zM36 432h54v44H36zM100 432h54v44h-54zM36 488h54v44H36zM100 488h54v44h-54z" />
-        <path className="s3" d="M190 588l10-30h54l10 30zM218 558l8-26h54l10 26zM264 588l8-30h50l12 30z" />
-      </Mirrored>
+      <VaultWall />
+      <path className="s1" d="M-400 500h2080v300H-400z" />
+      <path className="s2" d="M-400 492h2080v14H-400z" />
     </>
   ),
   // The sorting office.
@@ -283,9 +437,9 @@ const SETS: Record<SetName, ReactNode> = {
       {[...Array(16)].map((_, i) => (
         <path key={i} className="s4" d={`M${20 + i * 82} -10v500`} fill="none" style={{ strokeWidth: i % 2 ? 30 : 6 }} />
       ))}
-      <path className="s1" d="M-10 490h1300v98H-10z" />
-      <path className="s2" d="M-10 484h1300v14H-10z" />
-      <path className="s0" d="M40 516h150v56H40zM230 516h150v56H230zM420 516h150v56H420zM610 516h150v56H610zM800 516h150v56H800zM990 516h150v56H990zM1180 516h150v56h-150z" />
+      <path className="s1" d="M-400 462h2080v300H-400z" />
+      <path className="s2" d="M-400 446h2080v18H-400z" />
+      <ellipse className="s2" cx="640" cy="552" rx="560" ry="46" />
       <Frame x={1040} y={80} w={150} h={186}>
         <path className="s3" d="M1070 252c0-50 90-50 90 0z" />
         <ellipse className="s3" cx="1115" cy="164" rx="32" ry="40" />
@@ -319,15 +473,35 @@ const SETS: Record<SetName, ReactNode> = {
       <path className="s3" d="M1214 500v88M1102 400v70M1102 400c-24-24-36-8-24 0M1102 400c24-24 36-8 24 0" fill="none" />
     </>
   ),
+  // The interview room. That's a mirror. Honest.
+  detector: (
+    <>
+      <path className="s1" d="M-10 420h1300v168H-10z" />
+      {[...Array(9)].map((_, i) => (
+        <path key={i} className="s2" d={`M${i * 160} 440v148`} fill="none" style={{ strokeWidth: 4 }} />
+      ))}
+      <path className="s2" d="M36 58h1208v356H36z" />
+      <path className="s0" d="M52 74h1176v324H52z" />
+      <path className="s4" d="M150 398L474 74h120L270 398zM330 398L654 74h40L370 398zM900 398l324-324h4v112L1016 398z" />
+      <path
+        className="s1"
+        d="M92 396c0-34 14-46 34-50-24-20-10-58 16-58s40 38 16 58c20 4 34 16 34 50zM214 396c0-26 12-38 30-42-18-18-8-48 14-48s32 30 14 48c18 4 30 16 30 42zM330 396c0-40 16-54 38-60-26-22-12-66 18-66s44 44 18 66c22 6 38 20 38 60zM1012 396c0-36 14-48 34-52-24-20-10-58 16-58s40 38 16 58c20 4 34 16 34 52zM1130 396c0-26 10-36 28-40-18-16-8-46 14-46s32 30 14 46c18 4 28 14 28 40z"
+      />
+      <path className="s2" d="M20 404h1240v18H20z" />
+    </>
+  ),
 };
 
 /** Behind everything. Fades over when the game changes; the curtain usually hides the join. */
-export const Scenery = memo(function Scenery({ name, tone }: { name: SetName; tone: string }) {
+export const Scenery = memo(function Scenery({ name, tone, season }: { name: SetName; tone: string; season?: SeasonId | null }) {
   return (
     <div className="tv-set" style={vars({ "--tone": tone })} aria-hidden>
       <svg key={name} className="tv-set-art" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice">
         {SETS[name]}
+        {name === "theatre" && season && TRIMMINGS[season]}
       </svg>
+      {/* Scenes that change their own scenery hang it here (see layers.tsx). */}
+      <div className="tv-behind" />
       <div className="tv-apron">
         <span className="tv-bulbs" data-chase={name === "finale" || undefined} />
       </div>

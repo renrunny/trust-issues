@@ -1,0 +1,370 @@
+{
+  "pack": {
+    "id": "facts-f",
+    "name": "Fib facts: small towns, strange laws and stranger animals",
+    "description": "True stories about local festivals, laws that really exist, animals with jobs and mistakes that became famous.",
+    "ages": "teens"
+  },
+  "fib": [
+    {
+      "id": "of-salmon-act",
+      "category": "Real Laws",
+      "prompt": "In 1986, the British Parliament passed a law that makes it a crime to handle a salmon ____.",
+      "truth": "in suspicious circumstances",
+      "accept": ["under suspicious circumstances", "suspiciously", "in a suspicious way", "in a suspicious manner", "in suspicious conditions"],
+      "decoys": ["with your bare hands", "after midnight", "on a Sunday", "without a witness", "against its will"],
+      "note": "It was meant for poachers. Owning a salmon and looking shifty is still allowed.",
+      "source": "https://www.legislation.gov.uk/ukpga/1986/62/section/32/enacted"
+    },
+    {
+      "id": "of-saucer-ban",
+      "category": "Real Laws",
+      "prompt": "In 1954, the mayor of the French wine village of Châteauneuf-du-Pape signed a decree. It says that ____ may not land there.",
+      "truth": "flying saucers",
+      "accept": ["flying saucer", "a flying saucer", "UFOs", "UFO", "a UFO", "aliens", "spaceships", "alien spaceships", "spacecraft", "flying cigars", "martians"],
+      "decoys": ["hot air balloons", "helicopters", "carrier pigeons", "wine critics", "parachutes"],
+      "note": "It was mostly done for publicity, but it's still in force. Any saucer that does land is supposed to be taken into custody.",
+      "source": "https://www.thelocal.fr/20161027/southern-french-town-upholds-ban-on-ufos"
+    },
+    {
+      "id": "of-chicken-fork",
+      "category": "Real Laws",
+      "prompt": "Since 1961, it has been against the law in Gainesville, Georgia, to eat fried chicken with ____.",
+      "truth": "a fork",
+      "accept": ["fork", "forks", "a knife and fork", "knife and fork", "a knife", "cutlery", "utensils", "silverware", "a spoon", "chopsticks", "gloves", "a fork and knife", "tongs", "a plastic fork"],
+      "decoys": ["ketchup", "your mouth open", "your hat on", "maple syrup", "a stranger"],
+      "note": "It was a publicity stunt, but it's real. The police chief once 'arrested' a visitor for it on her ninety-first birthday. The mayor let her off.",
+      "source": "https://gainesvilletimes.com/news/visitor-arrested-for-eating-chicken-with-fork"
+    },
+    {
+      "id": "of-kentucky-oath",
+      "category": "Real Laws",
+      "prompt": "To this day, anybody who becomes governor of Kentucky has to swear that they have never ____.",
+      "truth": "fought a duel",
+      "accept": ["been in a duel", "fought in a duel", "dueled", "duelled", "duel", "had a duel", "fought a duel with deadly weapons", "taken part in a duel", "challenged anybody to a duel", "fought duels", "been part of a duel", "fought anybody in a duel", "challenged somebody to a duel"],
+      "decoys": ["stolen a horse", "robbed a train", "cheated at cards", "sold moonshine", "slapped a judge"],
+      "note": "Helping out at somebody else's duel counts too.",
+      "source": "https://codes.findlaw.com/ky/kentucky-constitution/ky-const-sect-228/"
+    },
+    {
+      "id": "of-sweden-permit",
+      "category": "Real Laws",
+      "prompt": "Until 2023, bars and nightclubs in Sweden needed a special permit before they could let people ____.",
+      "truth": "dance",
+      "accept": ["dancing", "start dancing", "dance there", "dance inside"],
+      "decoys": ["arm wrestle", "whistle", "wear costumes", "take their shoes off", "tell jokes"],
+      "note": "Now they only have to let the police know. It's still Sweden.",
+      "source": "https://www.riksdagen.se/en/news/articles/2023/may/24/no-requirement-for-dance-permits-in-non-public_cms89628f23-bcf9-4716-927b-0fe9383ba506en/"
+    },
+    {
+      "id": "of-arkansas",
+      "category": "Real Laws",
+      "prompt": "People in Arkansas couldn't agree on something, so in 1881 their lawmakers passed an official resolution on how to ____.",
+      "truth": "pronounce Arkansas",
+      "accept": ["say Arkansas", "pronounce the name Arkansas", "pronounce the name", "pronounce its name", "pronounce the state's name", "say the state's name", "pronounce the name of the state", "pronounce the word Arkansas", "say the name of the state", "pronounce the state", "pronounce their state's name"],
+      "decoys": ["cook a possum", "address a judge", "fry a catfish", "share a river", "greet a stranger"],
+      "note": "The last S is silent. Saying it out loud is officially 'to be discouraged.'",
+      "source": "https://law.justia.com/codes/arkansas/title-1/chapter-4/section-1-4-105"
+    },
+    {
+      "id": "of-margarine",
+      "category": "Food",
+      "prompt": "New Hampshire once had a strange law to protect its dairy farmers. Margarine could only be sold there if it was ____.",
+      "truth": "pink",
+      "accept": ["dyed pink", "colored pink", "tinted pink", "bright pink", "coloured pink"],
+      "decoys": ["melted", "triangular", "bright blue", "labeled as soap", "eaten on the spot"],
+      "note": "The Supreme Court threw the law out in 1898, because nobody would buy pink margarine. That was the idea.",
+      "source": "https://www.smithsonianmag.com/smart-news/1870s-dairy-lobby-turned-margarine-pink-so-people-would-buy-butter-180963328/"
+    },
+    {
+      "id": "of-shin-kicking",
+      "category": "Strange Sports",
+      "prompt": "At a yearly contest in the Cotswolds, in England, grown adults kick each other in the shins. For protection, they stuff their pants with ____.",
+      "truth": "straw",
+      "accept": ["hay", "dry straw", "dried grass"],
+      "decoys": ["goose feathers", "sheep's wool", "oven mitts", "old phone books", "bread dough"],
+      "note": "The games were started about 400 years ago by a lawyer, who presumably didn't kick anybody himself.",
+      "source": "https://www.countryfile.com/antiques/antiques-news/culture/cotswold-olimpicks"
+    },
+    {
+      "id": "of-worm-race",
+      "category": "Small Towns",
+      "prompt": "Every October, the town of Banner Elk, North Carolina, gets its forecast for the winter from the winner of a race between ____.",
+      "truth": "caterpillars",
+      "accept": ["caterpillar", "woolly worms", "wooly worms", "woolly worm", "woolly bears", "woolly bear caterpillars", "worms", "fuzzy caterpillars"],
+      "decoys": ["snails", "turkeys", "possums", "tortoises", "local dentists"],
+      "note": "They climb strings, and their stripes stand for the weeks of winter. One recent champion was called Porta Potty.",
+      "source": "https://www.smithsonianmag.com/travel/groundhogs-are-old-news-in-this-tiny-town-caterpillars-predict-the-weather-180983146/"
+    },
+    {
+      "id": "of-annapolis-fire",
+      "category": "Odd Traditions",
+      "prompt": "To celebrate the start of spring, sailors in Annapolis, Maryland, get together around a bonfire and burn their ____.",
+      "truth": "socks",
+      "accept": ["sock", "winter socks", "old socks", "stinky socks", "dirty socks", "smelly socks"],
+      "decoys": ["long underwear", "snow shovels", "tax returns", "winter hats", "Christmas trees"],
+      "note": "A boatyard worker started it decades ago. He'd had enough of wearing them.",
+      "source": "https://www.npr.org/2026/03/26/nx-s1-5760894/sock-burning-annapolis-oysters-sailing-chesapeake-bay"
+    },
+    {
+      "id": "of-ugly-faces",
+      "category": "Strange Sports",
+      "prompt": "Egremont, in England, hosts the world championship of pulling ugly faces. Everybody has to compete with their head through ____.",
+      "truth": "a horse collar",
+      "accept": ["horse collar", "a horse's collar", "a horses collar", "the horse collar", "a braffin", "a horse harness"],
+      "decoys": ["a toilet seat", "a picture frame", "a life preserver", "a tennis racket", "a cardboard TV"],
+      "note": "The town fair goes back to 1267. The faces go back to at least 1852.",
+      "source": "https://www.guinnessworldrecords.com/world-records/758640-longest-running-gurning-world-championships"
+    },
+    {
+      "id": "of-paint-ball",
+      "category": "Small Towns",
+      "prompt": "A ball of paint in Alexandria, Indiana, has more than thirty thousand coats on it and weighs as much as an elephant. Right in the middle is ____.",
+      "truth": "a baseball",
+      "accept": ["baseball", "an old baseball", "a base ball"],
+      "decoys": ["a bowling ball", "a coconut", "a doorknob", "a potato", "a glass eye"],
+      "note": "A father and son gave it the first coat on New Year's Day in 1977. Then they just didn't stop.",
+      "source": "https://visitindiana.in.gov/blog/post/visit-the-worlds-largest-ball-of-paint-on-your-next-road-trip/"
+    },
+    {
+      "id": "of-dark-valley",
+      "category": "Small Towns",
+      "prompt": "Mountains keep the winter sun from ever reaching the middle of one small town in Norway. So in 2013, the town put up ____ high on a mountainside.",
+      "truth": "giant mirrors",
+      "accept": ["mirrors", "mirror", "a mirror", "a giant mirror", "huge mirrors", "big mirrors", "three mirrors", "three giant mirrors", "large mirrors", "a huge mirror", "mirrors to reflect the sun", "reflectors", "a reflector"],
+      "decoys": ["stadium lights", "a fake sun", "tanning beds", "a giant lava lamp", "a glass slide"],
+      "note": "They light up the town square in Rjukan. Somebody had first suggested it a hundred years earlier.",
+      "source": "https://www.npr.org/sections/thetwo-way/2013/10/23/240240813/norwegian-town-s-bright-idea-is-a-shining-example-of-ingenuity"
+    },
+    {
+      "id": "of-bielefeld",
+      "category": "Around the World",
+      "prompt": "In 2019, the German city of Bielefeld offered a million euros to anybody who could prove that it ____.",
+      "truth": "doesn't exist",
+      "accept": ["does not exist", "doesnt exist", "didn't exist", "did not exist", "isn't real", "is not real", "wasn't real", "isn't there", "never existed"],
+      "decoys": ["is haunted", "is sinking", "invented the pretzel", "has a sense of humor", "is boring"],
+      "note": "It's an old internet joke, and the whole country is in on it. About two thousand people tried, and nobody got the money.",
+      "source": "https://newsinfo.inquirer.net/1161945/around-2000-people-vie-to-prove-german-city-doesnt-exist"
+    },
+    {
+      "id": "of-accelerator",
+      "category": "Animals",
+      "prompt": "When physicists near Chicago had to clean the long, narrow tubes of a new particle accelerator in 1971, they gave the job to ____.",
+      "truth": "a ferret",
+      "accept": ["ferret", "ferrets", "a ferret named Felicia", "Felicia the ferret", "a weasel", "a trained ferret"],
+      "decoys": ["a hamster", "a trained snake", "a jockey", "a Boy Scout", "a chimney sweep"],
+      "note": "Her name was Felicia. She was paid in chicken and liver, and she wore a tiny diaper to work.",
+      "source": "https://bigthink.com/the-past/particle-accelerator-ferret/"
+    },
+    {
+      "id": "of-orca-fashion",
+      "category": "Animals",
+      "prompt": "Killer whales near Seattle had a fashion craze in 1987. For a while, they swam around with ____ on their heads.",
+      "truth": "dead salmon",
+      "accept": ["salmon", "a dead salmon", "a salmon", "dead fish", "a dead fish", "fish", "a fish", "salmons", "salmon hats"],
+      "decoys": ["live crabs", "starfish", "jellyfish", "seagulls", "old fishing nets"],
+      "note": "One female started it, and soon three whole groups were doing it. Then it went out of style.",
+      "source": "https://www.nationalgeographic.com/animals/article/orcas-puget-sound-salmon-hats-killer-whales"
+    },
+    {
+      "id": "of-parrot-gym",
+      "category": "Animals",
+      "prompt": "Some wild parrots in New Zealand were given their own playground, because they wouldn't stop moving ____ around on a mountain road.",
+      "truth": "traffic cones",
+      "accept": ["traffic cone", "the traffic cones", "road cones", "cones", "the road cones", "the cones", "orange cones", "safety cones"],
+      "decoys": ["stop signs", "hiking boots", "picnic tables", "small sheep", "parked bicycles"],
+      "note": "Experts suspect that they were trying to slow the cars down, so that they could beg for food.",
+      "source": "https://www.odt.co.nz/regions/southland/kea-get-gym-distract-them-road-cones"
+    },
+    {
+      "id": "of-two-penguins",
+      "category": "Animals",
+      "prompt": "Police in New Zealand's capital once had to remove two penguins from underneath ____. The penguins crossed a busy road and went straight back.",
+      "truth": "a sushi stand",
+      "accept": ["sushi stand", "a sushi bar", "a sushi shop", "sushi shop", "a sushi restaurant", "a sushi place", "a sushi store", "a sushi stall", "a sushi counter", "a sushi truck"],
+      "decoys": ["a police car", "an ice cream truck", "a hotel bed", "a bus stop", "a photo booth"],
+      "note": "That was in 2019. The police statement called them 'waddling vagrants.'",
+      "source": "https://www.rnz.co.nz/news/national/394443/penguins-ignore-police-return-to-sushi-shop"
+    },
+    {
+      "id": "of-slow-internet",
+      "category": "Animals",
+      "prompt": "A company in South Africa was so fed up with its slow internet in 2009 that it set up a race against ____. The internet lost.",
+      "truth": "a pigeon",
+      "accept": ["pigeon", "a carrier pigeon", "a homing pigeon", "a racing pigeon", "carrier pigeon", "homing pigeon", "a pigeon named Winston", "Winston the pigeon", "a bird", "a messenger pigeon"],
+      "decoys": ["a donkey", "an elderly mailman", "a tortoise", "a man on a tricycle", "a sleepy horse"],
+      "note": "Winston flew fifty miles with a memory card on his leg. By then, the internet had sent four percent.",
+      "source": "https://www.npr.org/2009/09/10/112702824/homing-pigeon-faster-than-south-africas-internet"
+    },
+    {
+      "id": "of-bloodhound",
+      "category": "Animals",
+      "prompt": "A bloodhound in Elkmont, Alabama, was let out into the yard one morning in 2016. She ended up with a medal, because she had finished seventh in ____.",
+      "truth": "a half marathon",
+      "accept": ["half marathon", "a half-marathon", "the half marathon", "a marathon", "marathon", "a race", "a road race", "a running race", "a foot race"],
+      "decoys": ["a beauty pageant", "a pie-eating contest", "a spelling bee", "a bicycle race", "a fishing contest"],
+      "note": "She'd even stopped along the way, to sniff things and splash in the water.",
+      "source": "https://www.ksl.com/article/38269332/dog-randomly-joins-runners-finishes-7th-in-half-marathon"
+    },
+    {
+      "id": "of-brassau",
+      "category": "Famous Hoaxes",
+      "prompt": "Nobody had heard of the French painter Pierre Brassau until a Swedish critic praised his powerful brushstrokes in 1964. He turned out to be ____.",
+      "truth": "a chimpanzee",
+      "accept": ["chimpanzee", "a chimp", "chimp", "a monkey", "monkey", "an ape", "ape", "a chimpanzee named Peter", "a gorilla"],
+      "decoys": ["an elephant", "a parrot", "the janitor", "a kindergarten class", "a house painter"],
+      "note": "When the critic was told, he said that it was still the best painting in the exhibition.",
+      "source": "https://en.wikipedia.org/wiki/Pierre_Brassau"
+    },
+    {
+      "id": "of-sea-bass",
+      "category": "Food",
+      "prompt": "The fish that fancy menus call Chilean sea bass only got that name in 1977. Before that, it was the Patagonian ____.",
+      "truth": "toothfish",
+      "accept": ["tooth fish", "toothfishes"],
+      "decoys": ["mudsucker", "lumpfish", "slimehead", "grunter"],
+      "note": "A fish seller decided that it needed a better name. It isn't a bass, either.",
+      "source": "https://vinepair.com/cocktail-chatter/chilean-sea-bass-rebrand/"
+    },
+    {
+      "id": "of-bank-vault",
+      "category": "Food",
+      "prompt": "There's a bank in Italy that has been lending money since the 1950s to people who leave ____ in its vaults.",
+      "truth": "wheels of cheese",
+      "accept": ["cheese", "cheeses", "wheels of parmesan", "parmesan", "parmesan cheese", "cheese wheels", "parmesan wheels", "parmigiano", "parmigiano reggiano", "wheels of parmesan cheese"],
+      "decoys": ["violins", "racing bicycles", "wedding dresses", "espresso machines", "sports cars"],
+      "note": "It's real Parmesan, kept at the perfect temperature. If you don't pay up, the bank keeps the cheese.",
+      "source": "https://blogs.loc.gov/law/2024/10/when-loans-become-cheesy/"
+    },
+    {
+      "id": "of-jacuzzi",
+      "category": "Inventions",
+      "prompt": "Long before their name meant hot tubs, the seven Jacuzzi brothers had a company in California that made ____.",
+      "truth": "airplane propellers",
+      "accept": ["propellers", "airplane propeller", "airplanes", "planes", "airplane parts", "wooden propellers", "aircraft propellers", "plane propellers", "aeroplane propellers", "propellers for airplanes"],
+      "decoys": ["church bells", "barber chairs", "fire engines", "tomato sauce", "accordions"],
+      "note": "Next came water pumps for farms. The one for the bathtub was much later.",
+      "source": "https://airandspace.si.edu/collection-objects/propeller-fixed-pitch-jacuzzi-bros-co/nasm_A19711208000"
+    },
+    {
+      "id": "of-wd-forty",
+      "category": "Inventions",
+      "prompt": "Before it fixed squeaky doors all over the world, WD-40's first big job was to stop ____ from rusting.",
+      "truth": "missiles",
+      "accept": ["a missile", "missile", "the atlas missile", "atlas missiles", "nuclear missiles", "rockets", "a rocket", "space rockets", "rocket"],
+      "decoys": ["submarines", "suspension bridges", "roller coasters", "battleships", "jail cells"],
+      "note": "Some of the workers liked it so much that they snuck cans of it home in their lunchboxes.",
+      "source": "https://wd40company.com/our-company/our-history/"
+    },
+    {
+      "id": "of-prank-king",
+      "category": "Inventions",
+      "prompt": "The man who sold America its joy buzzers and sneezing powder turned down ____ because he thought it was in bad taste.",
+      "truth": "the whoopee cushion",
+      "accept": ["whoopee cushion", "whoopee cushions", "a whoopee cushion", "whoopie cushion", "the whoopie cushion", "whoopie cushions", "the fart cushion", "fart cushions", "the whoopy cushion", "the razzberry cushion", "the poo-poo cushion"],
+      "decoys": ["the rubber chicken", "the squirting flower", "the exploding cigar", "fake dog poop", "plastic vomit"],
+      "note": "He called the idea 'indelicate.' Then he saw how well it was selling, and brought out his own. He named it the 'razzberry cushion.'",
+      "source": "https://www.mentalfloss.com/article/62687/10-flatulent-facts-about-whoopee-cushions"
+    },
+    {
+      "id": "of-feisty",
+      "category": "Words",
+      "prompt": "If somebody calls you 'feisty', be careful. Trace that word back a few hundred years, and you end up with ____.",
+      "truth": "a farting dog",
+      "accept": ["a gassy dog", "farting dog", "farting dogs", "gassy dogs", "a dog that farts", "a dog that farted", "a smelly dog", "a stinky dog", "a farting hound", "a flatulent dog", "a farty dog", "a dog", "a small dog", "a little dog"],
+      "decoys": ["a bald cat", "a drunken sailor", "a stubborn donkey", "an angry goose", "a toothless crocodile"],
+      "note": "That's straight from Merriam-Webster. Dictionaries have to be honest.",
+      "source": "https://www.merriam-webster.com/wordplay/the-surprisingly-physical-word-history-of-feisty"
+    },
+    {
+      "id": "of-ghost-word",
+      "category": "Famous Mistakes",
+      "prompt": "From 1934 to 1947, a famous American dictionary had a word in it that didn't exist. It got in by mistake, and it was ____.",
+      "truth": "dord",
+      "accept": ["dorde"],
+      "decoys": ["trelm", "skiv", "brupt", "ploam", "gumbit"],
+      "note": "Somebody had written 'D or d', the short forms of density. The spaces went missing.",
+      "source": "https://www.merriam-webster.com/wordplay/dord-a-ghost-word"
+    },
+    {
+      "id": "of-can-opener",
+      "category": "Food",
+      "prompt": "Cans of food were around for almost fifty years before anybody patented a can opener. Until then, you were supposed to use ____.",
+      "truth": "a hammer and chisel",
+      "accept": ["hammer and chisel", "a chisel", "chisel", "a chisel and hammer", "a chisel and a hammer", "a hammer and a chisel", "a hammer", "hammer"],
+      "decoys": ["a hot poker", "a garden spade", "a pair of pliers", "a cannonball", "a very strong cousin"],
+      "note": "The cans were made of thick iron. You had to really want your dinner.",
+      "source": "https://www.smithsonianmag.com/smart-news/why-can-opener-wasnt-invented-until-almost-50-years-after-can-180964590/"
+    },
+    {
+      "id": "of-first-clue",
+      "category": "Words",
+      "prompt": "Hundreds of years before detectives started looking for clues, the word 'clue' meant ____.",
+      "truth": "a ball of thread",
+      "accept": ["ball of thread", "a ball of yarn", "ball of yarn", "a ball of string", "ball of string", "a ball of wool", "thread", "yarn", "string", "wool", "a thread"],
+      "decoys": ["a muddy footprint", "a lost glove", "a torn letter", "a trail of crumbs", "a nosy neighbor"],
+      "note": "In the old Greek story, that's what got the hero out of the maze.",
+      "source": "https://www.mentalfloss.com/language/words/how-ball-of-thread-gave-us-word-clue"
+    },
+    {
+      "id": "of-renamed-town",
+      "category": "Small Towns",
+      "prompt": "A town in New Mexico renamed itself Truth or Consequences in 1950, after a radio quiz show. Until then, it had been called ____.",
+      "truth": "Hot Springs",
+      "accept": ["Hot Spring", "the Hot Springs", "Palomas Hot Springs", "Palomas Springs", "Palomas", "Las Palomas"],
+      "decoys": ["Last Chance", "Rattlesnake Junction", "Dry Creek", "Dusty Boots", "Little Egypt"],
+      "note": "The show's host had promised to do a broadcast from the first town that took the name. He then came back every year for decades.",
+      "source": "https://en.wikipedia.org/wiki/Truth_or_Consequences,_New_Mexico"
+    },
+    {
+      "id": "of-toss-master",
+      "category": "Strange Sports",
+      "prompt": "In 2025, the World Stone Skimming Championships in Scotland was hit by a cheating scandal. Some of the stones were suspiciously ____.",
+      "truth": "round",
+      "accept": ["rounded", "circular", "too round", "perfectly round", "perfectly circular", "very round", "perfect"],
+      "decoys": ["hollow", "bouncy", "shiny", "warm", "familiar"],
+      "note": "A few players had been quietly grinding them. They all owned up to the official in charge, who is called the Toss Master.",
+      "source": "https://www.itv.com/news/2025-09-15/cheating-scandal-rocks-stone-skimming-championship"
+    },
+    {
+      "id": "of-hot-tower",
+      "category": "Famous Mistakes",
+      "prompt": "A new skyscraper in London turned out to be shaped like a giant curved mirror. One sunny day in 2013, it partly melted ____.",
+      "truth": "a parked car",
+      "accept": ["a car", "car", "cars", "parked cars", "a Jaguar", "a parked Jaguar", "a sports car", "somebody's car", "a luxury car", "a fancy car"],
+      "decoys": ["a red phone booth", "an ice rink", "a double-decker bus", "a wax museum", "a bronze statue"],
+      "note": "The man had left his Jaguar there for an hour. Even the little badge had melted.",
+      "source": "https://www.yahoo.com/news/london-driver-says-skyscraper-melted-car-022053904.html"
+    },
+    {
+      "id": "of-coin-typo",
+      "category": "Famous Mistakes",
+      "prompt": "The national mint of Chile once made a whole batch of coins with a spelling mistake. It was in the word ____.",
+      "truth": "Chile",
+      "accept": ["Chili", "Chilli", "the country's name", "the name of the country", "Chiie", "the name of their own country", "their own country's name"],
+      "decoys": ["peso", "fifty", "republic", "liberty", "Santiago"],
+      "note": "It came out as 'Chiie' in 2008, and it was more than a year before anybody noticed.",
+      "source": "https://en.mercopress.com/2010/02/15/chilean-mint-house-chops-heads-for-circulating-50-pesos-collection-coins"
+    },
+    {
+      "id": "of-olympic-order",
+      "category": "Famous Mistakes",
+      "prompt": "At the 2018 Winter Olympics in South Korea, a mix-up with an order left the Norwegian team with fifteen thousand ____.",
+      "truth": "eggs",
+      "accept": ["egg", "chicken eggs", "raw eggs", "fresh eggs"],
+      "decoys": ["bath towels", "waffles", "left gloves", "cans of herring", "toothbrushes"],
+      "note": "They'd wanted fifteen hundred. The grocer kindly took the rest back.",
+      "source": "https://www.irishtimes.com/life-and-style/food-and-drink/scrambled-in-translation-norway-olympics-team-orders-15-000-eggs-by-mistake-1.3384616"
+    },
+    {
+      "id": "of-beach-speed",
+      "category": "World Records",
+      "prompt": "An Englishman raced down a beach in Wales in 2018 at more than a hundred miles an hour. He was driving ____.",
+      "truth": "a garden shed",
+      "accept": ["a shed", "shed", "his shed", "his garden shed", "garden shed", "a motorized shed", "a tool shed", "a wooden shed", "a shed on wheels"],
+      "decoys": ["a bathtub", "an ice cream truck", "a phone booth", "a hospital bed", "a wheelbarrow"],
+      "note": "He'd put in a bigger engine over the winter. Before that, the shed could only do eighty.",
+      "source": "https://itv.com/news/meridian/2018-05-13/owner-over-the-moon-after-breaking-speed-record-in-his-shed-on-wheels"
+    }
+  ]
+}

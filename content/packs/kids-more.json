@@ -1,0 +1,1217 @@
+{
+  "pack": {
+    "id": "kids-facts-c",
+    "name": "Kids' second helping",
+    "description": "More true and silly facts, questions, votes, memos, setups and piles for ages 5 and up.",
+    "ages": "kids"
+  },
+  "fib": [
+    {
+      "id": "kn-giraffe-hum",
+      "category": "Animals",
+      "prompt": "Giraffes hardly ever make a sound. But scientists listened at three zoos all night long, and they heard the giraffes ____.",
+      "truth": "humming",
+      "accept": ["hum", "hummed", "humm", "singing", "sing", "humming a song"],
+      "decoys": ["whistling", "giggling", "barking", "howling"],
+      "note": "It is a very low hum, and nobody knows what it means. Maybe they just have a song stuck in their very long necks.",
+      "source": "https://www.livescience.com/52277-humming-giraffes.html"
+    },
+    {
+      "id": "kn-vulture-legs",
+      "category": "Yucky Stuff",
+      "prompt": "When a vulture gets too hot, it has a yucky trick for cooling down. It ____ on its own legs.",
+      "truth": "pees",
+      "accept": ["pee", "peed", "wees", "poops", "poop", "poos", "pees and poops", "goes potty", "goes to the bathroom", "tinkles"],
+      "decoys": ["spits", "drools", "sneezes", "burps"],
+      "note": "It works a bit like sweat. Please just use a fan.",
+      "source": "https://www.nps.gov/articles/netn-species-spotlight-vultures.htm"
+    },
+    {
+      "id": "kn-guinea-popcorn",
+      "category": "Pets",
+      "prompt": "When a guinea pig is very happy, it hops straight up into the air, again and again. This is called ____.",
+      "truth": "popcorning",
+      "accept": ["popcorn", "pop corning", "popcorn jumping", "popping", "corn popping"],
+      "decoys": ["pancaking", "jellybeaning", "kangarooing", "rocketing"],
+      "note": "A whole family of happy guinea pigs really does look like a pan of popcorn.",
+      "source": "https://www.torontohumanesociety.com/why-does-my-guinea-pig-popcorn/"
+    },
+    {
+      "id": "kn-turtle-tears",
+      "category": "Animals",
+      "prompt": "In the Amazon jungle, butterflies like to land on a turtle's face. They are there to drink its ____.",
+      "truth": "tears",
+      "accept": ["tear", "teardrops", "eye water", "eye juice", "crying"],
+      "decoys": ["spit", "sweat", "slime", "bathwater"],
+      "note": "The turtle is not sad. The butterflies just want the salt.",
+      "source": "https://www.livescience.com/63092-butterflies-drink-turtle-tears.html"
+    },
+    {
+      "id": "kn-lizard-blood",
+      "category": "Animals",
+      "prompt": "Be nice to the horned lizard. When a hungry animal grabs it, it can squirt ____ out of its eyes.",
+      "truth": "blood",
+      "accept": ["its blood", "its own blood", "red blood", "blud"],
+      "decoys": ["slime", "ink", "milk", "stinky oil"],
+      "note": "It tastes terrible to dogs and coyotes, so they let go. The lizard is fine afterward.",
+      "source": "https://kids.nationalgeographic.com/animals/reptiles/facts/regal-horned-lizard"
+    },
+    {
+      "id": "kn-dog-yawn",
+      "category": "Pets",
+      "prompt": "Dogs can catch something from people, just by looking at them. It is a ____.",
+      "truth": "yawn",
+      "accept": ["yawns", "yawning", "big yawn", "yawm"],
+      "decoys": ["hiccup", "sneeze", "burp", "giggle"],
+      "note": "Try it on a dog tonight. And now that we have said it, look around the room.",
+      "source": "https://www.nationalgeographic.com/science/article/dogs-catch-yawns-from-humans"
+    },
+    {
+      "id": "kn-rat-backpack",
+      "category": "Animals",
+      "prompt": "In Africa, very big rats are learning how to find people who are lost after an earthquake. For this job, each rat gets its own tiny ____.",
+      "truth": "backpack",
+      "accept": ["back pack", "backpacks", "bag", "rucksack", "pack", "vest", "camera", "microphone", "radio"],
+      "decoys": ["helmet", "raincoat", "cape", "cowboy hat"],
+      "note": "The plan is to put a camera and a microphone inside, so that the rescuers can see and hear what the rat finds.",
+      "source": "https://www.euronews.com/2022/11/11/rodents-to-the-rescue-trained-rats-with-hi-tech-backpacks-could-save-your-life-in-a-disast"
+    },
+    {
+      "id": "kn-rabbit-jumping",
+      "category": "Silly Contests",
+      "prompt": "In Sweden, people came up with a sport that looks a lot like horse jumping, with little fences and prizes. But the jumpers are ____.",
+      "truth": "rabbits",
+      "accept": ["rabbit", "bunnies", "bunny", "pet rabbits", "pet bunnies", "bunny rabbits", "rabits", "hares"],
+      "decoys": ["hamsters", "chickens", "goats", "frogs"],
+      "note": "The Swedish name for it is kaninhoppning. The owner runs along with a leash, and does not jump half as well.",
+      "source": "https://en.wikipedia.org/wiki/Rabbit_show_jumping"
+    },
+    {
+      "id": "kn-deer-bow",
+      "category": "Faraway Places",
+      "prompt": "In a city in Japan, hundreds of deer walk around in the park. When they want a cracker, many of them have learned to ____.",
+      "truth": "bow",
+      "accept": ["take a bow", "bow down", "bow their heads", "bow to people", "nod", "nod their heads", "say please"],
+      "decoys": ["ring a bell", "wait in line", "knock on a door", "clap"],
+      "note": "The city is called Nara. If you bow back and still have no cracker, they may take a bite of your map.",
+      "source": "https://www.mlit.go.jp/tagengo-db/en/H30-00900.html"
+    },
+    {
+      "id": "kn-hagfish-slime",
+      "category": "Under the Sea",
+      "prompt": "In 2017, a truck full of long, skinny fish tipped over on a road in Oregon. The fish covered the road and the cars in ____.",
+      "truth": "slime",
+      "accept": ["fish slime", "goo", "slimy goo", "snot", "mucus", "gunk", "goop", "slimey goo"],
+      "decoys": ["bubbles", "ink", "fish eggs", "seaweed"],
+      "note": "They are called hagfish. They make slime when they are upset, and that day they were very upset.",
+      "source": "https://www.cbsnews.com/news/7500-pounds-of-live-eels-spill-onto-oregon-highway-coat-cars-in-slime/"
+    },
+    {
+      "id": "kn-octopus-punch",
+      "category": "Under the Sea",
+      "prompt": "An octopus sometimes goes hunting with a few fish. Every now and then, for no clear reason, it ____ one of them.",
+      "truth": "punches",
+      "accept": ["punch", "punched", "hits", "slaps", "smacks", "boxes", "bops", "bonks", "whacks", "pokes", "pushes"],
+      "decoys": ["tickles", "hugs", "kisses", "sits on"],
+      "note": "With eight arms, you never know which one is coming.",
+      "source": "https://www.nationalgeographic.com/animals/article/octopuses-punch-fish-predators-red-sea"
+    },
+    {
+      "id": "kn-jellyfish-baby",
+      "category": "Under the Sea",
+      "prompt": "There is a tiny jellyfish with a very good trick. When it gets old or hurt, it can turn back into a ____.",
+      "truth": "baby",
+      "accept": ["baby jellyfish", "babies", "little baby", "kid", "child", "young jellyfish", "polyp", "blob"],
+      "decoys": ["seed", "flower", "seashell", "drop of water"],
+      "note": "Then it grows up all over again. Imagine doing second grade twenty times.",
+      "source": "https://www.amnh.org/explore/news-blogs/immortal-jellyfish"
+    },
+    {
+      "id": "kn-dolphin-sponge",
+      "category": "Under the Sea",
+      "prompt": "Some dolphins in Australia wear a ____ on their nose when they look for food at the bottom of the sea.",
+      "truth": "sponge",
+      "accept": ["sea sponge", "sponges", "spunge", "soft sponge", "shell", "seashell"],
+      "decoys": ["flip-flop", "starfish", "coconut", "crab"],
+      "note": "It keeps their nose from getting scratched. The moms teach the trick to their babies.",
+      "source": "https://www.nationalgeographic.com/science/article/sponging-dolphins-keep-it-in-the-family"
+    },
+    {
+      "id": "kn-shark-cookie",
+      "category": "Under the Sea",
+      "prompt": "There is a small shark that bites neat, round holes in much bigger animals. It is called the ____ shark.",
+      "truth": "cookiecutter",
+      "accept": ["cookie cutter", "cookie-cutter", "cookie", "cookies", "cooky cutter", "kookie cutter"],
+      "decoys": ["donut", "hole punch", "pizza", "button"],
+      "note": "It has even taken bites out of submarines. Those cookies were a bit chewy.",
+      "source": "https://ocean.si.edu/node/109006"
+    },
+    {
+      "id": "kn-hen-earlobes",
+      "category": "Birds",
+      "prompt": "You can often guess the color of a hen's eggs before you see them. Just look at the color of her ____.",
+      "truth": "earlobes",
+      "accept": ["ear lobes", "earlobe", "ear lobe", "ears", "ear", "earlobs"],
+      "decoys": ["tongue", "eyelids", "toenails", "elbows"],
+      "note": "White earlobes often mean white eggs. And yes, chickens have earlobes. Go and look.",
+      "source": "https://askdruniverse.wsu.edu/2016/01/11/can-you-tell-what-color-eggs-a-chicken-will-lay/"
+    },
+    {
+      "id": "kn-wren-password",
+      "category": "Birds",
+      "prompt": "The fairy wren is a tiny bird in Australia. Before her eggs hatch, the mom sings to them. She is teaching them a secret ____.",
+      "truth": "password",
+      "accept": ["pass word", "passwords", "code", "secret code", "code word", "song", "word", "call", "tune"],
+      "decoys": ["handshake", "recipe", "joke", "dance"],
+      "note": "When the babies are hungry, they have to sing it back to her. No password, no worm.",
+      "source": "https://www.smithsonianmag.com/legacy_blog/mother-birds-teach-their-eggs-a-secret-feed-me-password/"
+    },
+    {
+      "id": "kn-pigeon-camera",
+      "category": "Long Ago",
+      "prompt": "More than one hundred years ago, a man in Germany had some very special pigeons. They flew around wearing tiny ____.",
+      "truth": "cameras",
+      "accept": ["camera", "little cameras", "photo cameras", "cameros", "cameraes"],
+      "decoys": ["hats", "goggles", "umbrellas", "slippers"],
+      "note": "They took photos from high up in the sky. Some of the pictures have wing tips in them.",
+      "source": "https://publicdomainreview.org/collection/dr-julius-neubronner-s-miniature-pigeon-camera/"
+    },
+    {
+      "id": "kn-bee-banana",
+      "category": "Bugs",
+      "prompt": "When a honeybee stings, it leaves a smell that tells the other bees, 'Come and help!' To people, it smells like ____.",
+      "truth": "bananas",
+      "accept": ["banana", "a banana", "ripe bananas", "banana peel", "bananna", "banannas"],
+      "decoys": ["peppermint", "cinnamon", "wet socks", "chocolate"],
+      "note": "So do not take a banana to a beehive. It is like ringing the alarm bell.",
+      "source": "https://blythewoodbeecompany.com/put-down-that-banana-beekeeper/"
+    },
+    {
+      "id": "kn-spider-frog",
+      "category": "Creepy Crawlies",
+      "prompt": "In South America, there is a giant hairy tarantula that shares its home with a tiny ____.",
+      "truth": "frog",
+      "accept": ["froggy", "frogs", "tree frog", "little frog", "toad", "pet frog"],
+      "decoys": ["mouse", "snail", "bird", "turtle"],
+      "note": "The big spider keeps the frog safe, and the frog eats the ants. They are perfect roommates.",
+      "source": "https://www.scientificamerican.com/blog/tetrapod-zoology/tiny-frogs-and-giant-spiders-best-of-friends/"
+    },
+    {
+      "id": "kn-stego-spikes",
+      "category": "Dinosaurs",
+      "prompt": "A Stegosaurus had big spikes on its tail. Scientists call those spikes a thagomizer. That funny name came from a ____.",
+      "truth": "cartoon",
+      "accept": ["comic", "comic strip", "comics", "comic book", "funny cartoon", "joke", "newspaper", "newspaper cartoon"],
+      "decoys": ["cookbook", "monster movie", "bedtime song", "crossword puzzle"],
+      "note": "In the cartoon, cavemen name it after 'the late Thag Simmons.' Poor Thag was standing too close.",
+      "source": "https://www.smithsonianmag.com/legacy_blog/watch-out-for-that-thagomizer/"
+    },
+    {
+      "id": "kn-rhubarb-candles",
+      "category": "Food",
+      "prompt": "Rhubarb is a sour pink plant that people put in pies. Some farmers in England grow it in the dark, and they pick it by the light of ____.",
+      "truth": "candles",
+      "accept": ["candle", "a candle", "candlelight", "candle light", "little candles", "candels"],
+      "decoys": ["fireflies", "the moon", "glow sticks", "a disco ball"],
+      "note": "It grows so fast in there that you can hear it. It creaks and it pops.",
+      "source": "https://www.countrylife.co.uk/food-drink/tom-parker-bowles-on-forced-rhubarb-the-crop-grown-in-the-dark-and-harvested-by-candlelight-224472"
+    },
+    {
+      "id": "kn-gummy-dancing",
+      "category": "Food",
+      "prompt": "The very first gummy bears were made in Germany, about one hundred years ago. Back then, they were called ____ Bears.",
+      "truth": "Dancing",
+      "accept": ["Dance", "Dancing Bears", "Dancer", "Dancin"],
+      "decoys": ["Wiggle", "Sleepy", "Bouncing", "Grumpy"],
+      "note": "They were bigger and thinner than the gummy bears of today. All that dancing.",
+      "source": "https://www.smithsonianmag.com/history/the-colorful-history-of-haribo-goldbears-the-worlds-first-gummy-bears-180980094/"
+    },
+    {
+      "id": "kn-space-raspberry",
+      "category": "Space",
+      "prompt": "Far, far away, in the middle of our galaxy, there is a giant cloud. Scientists found something in it that also helps give ____ their taste.",
+      "truth": "raspberries",
+      "accept": ["raspberry", "rasberries", "rasberry", "razzberries", "berries"],
+      "decoys": ["pickles", "marshmallows", "pretzels", "onions"],
+      "note": "So space already has the fruit. Now somebody has to bring the ice cream.",
+      "source": "https://earthsky.org/space/the-flavor-of-our-galaxy-raspberries-and-rum-torani/"
+    },
+    {
+      "id": "kn-vomit-comet",
+      "category": "Space",
+      "prompt": "Astronauts can practice floating inside a special airplane that zooms up and down. Its funny nickname is the ____ Comet.",
+      "truth": "Vomit",
+      "accept": ["Vomiting", "Vomet", "Barf", "Puke", "Throw Up", "Throw-up", "Throwup"],
+      "decoys": ["Giggle", "Dizzy", "Wobble", "Bouncy"],
+      "note": "Up and down, up and down, up and down. You can guess the rest.",
+      "source": "https://www.space.com/37942-vomit-comet.html"
+    },
+    {
+      "id": "kn-feet-cheese",
+      "category": "Your Body",
+      "prompt": "The tiny germs that make feet stinky have some very close cousins. People use those cousins to make ____.",
+      "truth": "cheese",
+      "accept": ["stinky cheese", "cheeses", "smelly cheese", "some cheese", "cheeze"],
+      "decoys": ["chocolate", "pickles", "perfume", "toothpaste"],
+      "note": "That is why some cheese smells like socks, and why some socks smell like cheese.",
+      "source": "https://www.sciencefocus.com/the-human-body/why-do-sweaty-feet-smell-of-cheese/"
+    },
+    {
+      "id": "kn-bridge-bus",
+      "category": "Things That Go",
+      "prompt": "In 1952, a big bridge in London began to open while a ____ was still driving across it. So the driver sped up and jumped over the gap!",
+      "truth": "double-decker bus",
+      "accept": ["double decker bus", "double decker", "bus", "red bus", "city bus", "London bus", "big red bus", "school bus"],
+      "decoys": ["fire truck", "milk truck", "ice cream truck", "taxi"],
+      "note": "His name was Albert. As a thank you, he got ten pounds and a day off.",
+      "source": "https://www.towerbridge.org.uk/discover/history/bus-jump"
+    },
+    {
+      "id": "kn-music-truck",
+      "category": "Things That Go",
+      "prompt": "In Taiwan, you hear music coming down the street, and people hurry outside. It is not the ice cream truck. It is the ____.",
+      "truth": "garbage truck",
+      "accept": ["trash truck", "garbage man", "rubbish truck", "garbage trucks", "trash trucks", "garbage car", "trash car", "dump truck", "bin lorry"],
+      "decoys": ["school bus", "fire truck", "mail truck", "marching band"],
+      "note": "Everybody comes out with their trash bags. Very often the song is by Beethoven.",
+      "source": "https://classicfm.com/composers/beethoven/fur-elise-calls-taiwanese-trash"
+    },
+    {
+      "id": "kn-snail-slow",
+      "category": "Silly Contests",
+      "prompt": "There is a village in England with a famous snail race. To start it, somebody shouts, 'Ready, steady, ____!'",
+      "truth": "slow",
+      "accept": ["slowly", "go slow", "sloow", "slooow", "sloooow"],
+      "decoys": ["slime", "shell", "crawl", "snail"],
+      "note": "The track is about as long as a ruler. In 1995, a snail called Archie finished it in two minutes. That is really fast.",
+      "source": "https://www.countrylife.co.uk/nature/ready-steady-slow-wonderfully-eccentric-british-world-competitive-snail-racing-182625"
+    },
+    {
+      "id": "kn-smurf-party",
+      "category": "Silly Records",
+      "prompt": "In 2019, more than two thousand people got together in a small German town to set a world record. They were all dressed as ____.",
+      "truth": "Smurfs",
+      "accept": ["Smurf", "the Smurfs", "smerfs", "smurves", "little blue people"],
+      "decoys": ["frogs", "carrots", "penguins", "clowns"],
+      "note": "They needed blue faces and white hats. Think of all those blue bathtubs later that night.",
+      "source": "https://www.npr.org/2019/02/17/695560347/german-town-sees-a-smurf-invasion-as-thousands-gather-to-break-world-record"
+    },
+    {
+      "id": "kn-bread-eraser",
+      "category": "Long Ago",
+      "prompt": "Before there were rubber erasers, people had another way to fix a mistake. They rubbed out their pencil marks with ____.",
+      "truth": "bread",
+      "accept": ["bread crumbs", "breadcrumbs", "old bread", "a piece of bread", "soft bread", "white bread", "toast"],
+      "decoys": ["cheese", "wet leaves", "a banana peel", "cold potatoes"],
+      "note": "It really works. It is also the only eraser that you can put jam on.",
+      "source": "https://en.wikipedia.org/wiki/Eraser"
+    },
+    {
+      "id": "kn-finland-box",
+      "category": "Faraway Places",
+      "prompt": "In Finland, new parents can get a big present full of baby clothes. And many of those babies take their first naps in a ____.",
+      "truth": "cardboard box",
+      "accept": ["box", "boxes", "paper box", "card board box", "cardboard boxes", "present box", "gift box", "carton"],
+      "decoys": ["laundry basket", "kitchen drawer", "rowboat", "giant mitten"],
+      "note": "The clothes come in the box, and there is a little mattress in the bottom. Cats have known about this for years.",
+      "source": "https://www.webmd.com/parenting/baby/features/why-babies-are-sleeping-in-boxes"
+    },
+    {
+      "id": "kn-frisbee-pies",
+      "category": "Toys",
+      "prompt": "The Frisbee got its name from a company, a long time ago. But that company did not make any toys. It made ____.",
+      "truth": "pies",
+      "accept": ["pie", "apple pies", "pie tins", "pie pans", "pie plates", "fruit pies", "pys"],
+      "decoys": ["donuts", "hats", "bathtubs", "bicycles"],
+      "note": "It was the Frisbie Pie Company. Students ate the pies and then threw the empty tins to each other.",
+      "source": "https://connecticuthistory.org/?p=42600"
+    }
+  ],
+  "trivia": [
+    {
+      "id": "kn-t-bee-dance",
+      "category": "Bugs",
+      "question": "How does a honeybee tell her sisters where the good flowers are?",
+      "options": ["🗺️ She draws a map", "🔔 She rings a bell", "💃 She does a little dance", "🍯 She drops a trail of honey"],
+      "answer": 2,
+      "note": "It is called the waggle dance. The way she wiggles shows them which way to fly, and how far.",
+      "source": "https://askabiologist.asu.edu/listen-watch/waggle-dance"
+    },
+    {
+      "id": "kn-t-luna-moth",
+      "category": "Bugs",
+      "question": "The luna moth is big and green and beautiful. What does it eat when it is all grown up?",
+      "options": ["Nothing at all", "Moonlight", "Old sweaters", "Flower petals"],
+      "answer": 0,
+      "note": "It ate so much when it was a caterpillar that it is finished. It hardly even has a mouth.",
+      "source": "https://mdc.mo.gov/discover-nature/field-guide/luna-moth"
+    },
+    {
+      "id": "kn-t-baby-trunk",
+      "category": "Baby Animals",
+      "question": "Some human babies suck their thumb. What does a baby elephant suck?",
+      "options": ["Its tail", "Its big toe", "Its ear", "Its trunk"],
+      "answer": 3,
+      "note": "It is cozy, and it is good practice. It takes a long time to learn how to use a trunk.",
+      "source": "https://www.discoverwildlife.com/mammals/elephant-calves-suck-their-trunks"
+    },
+    {
+      "id": "kn-t-owl-eyes",
+      "category": "Birds",
+      "question": "An owl can turn its head almost all the way around. That is because there is something it can't move. What is it?",
+      "options": ["🦶 Its toes", "👀 Its eyes", "🪶 Its wings", "👅 Its tongue"],
+      "answer": 1,
+      "note": "Its eyes are shaped like tubes, and they are stuck in place. So it can't roll its eyes at you.",
+      "source": "https://askdruniverse.wsu.edu/2018/11/30/3388/"
+    },
+    {
+      "id": "kn-t-duck-nap",
+      "category": "Sleepy Animals",
+      "question": "A row of ducks is taking a nap. How does the duck at the end of the row sleep?",
+      "options": ["Standing on its head", "With one eye open", "Under all the others", "With its feet in the air"],
+      "answer": 1,
+      "note": "Half of its brain is asleep, and the other half is watching for foxes.",
+      "source": "https://www.gi.alaska.edu/alaska-science-forum/bird-brains-stay-alert-while-ducks-sleep"
+    },
+    {
+      "id": "kn-t-seahorse-tails",
+      "category": "Ocean Animals",
+      "question": "Two seahorses like each other very much. What do they do together?",
+      "options": ["They share a seashell", "They bite each other's fins", "They ride on the same crab", "They hold tails"],
+      "answer": 3,
+      "note": "It is like holding hands, but wetter.",
+      "source": "https://www.nationalgeographic.com/animals/fish/facts/seahorses"
+    },
+    {
+      "id": "kn-t-dog-nose",
+      "category": "Dogs",
+      "question": "No two people have the same fingerprints. What does every dog have that is special in the same way?",
+      "options": ["👃 The lines on its nose", "🦴 The shape of its tail", "👂 The size of its ears", "👅 The color of its tongue"],
+      "answer": 0,
+      "note": "You can take a dog's nose print, just like a fingerprint. Very handy if a sandwich goes missing.",
+      "source": "https://vcahospitals.com/resources/lifestyle/true-or-false-dog-and-cat-nose-prints-are-as-unique-as-a-fingerprint"
+    },
+    {
+      "id": "kn-t-newborn-tears",
+      "category": "Babies",
+      "question": "A brand-new baby cries a lot. But when you look closely, something is missing. What is it?",
+      "options": ["🔊 Noise", "👃 A nose", "💧 Tears", "😮 A big open mouth"],
+      "answer": 2,
+      "note": "The real tears start a few weeks later. The noise works from the very first day.",
+      "source": "https://www.livescience.com/newborns-no-tears-or-sweat.html"
+    },
+    {
+      "id": "kn-t-long-tube",
+      "category": "Your Body",
+      "question": "Your food goes through a long, thin, curly tube in your tummy. How long is that tube in a grown-up?",
+      "options": ["👟 As long as a shoe", "🛏️ As long as a bed", "🛣️ Longer than a soccer field", "🦒 Longer than a giraffe is tall"],
+      "answer": 3,
+      "note": "It is about twenty feet long, and it is folded up in there like a garden hose.",
+      "source": "https://www.healthline.com/health/digestive-health/how-long-are-your-intestines"
+    },
+    {
+      "id": "kn-t-hold-nose",
+      "category": "Try It Right Now",
+      "question": "Close your mouth and hold your nose shut. Which of these can't you do now?",
+      "options": ["😉 Wink", "🎵 Hum a song", "🦶 Wiggle your toes", "🤔 Think about pizza"],
+      "answer": 1,
+      "note": "When you hum, air comes out of your nose. No air, no song. You can let go now.",
+      "source": "https://grunge.com/1162247/why-its-impossible-to-hum-when-holding-your-nose"
+    },
+    {
+      "id": "kn-t-cloud-elephants",
+      "category": "Weather",
+      "question": "How much does a big, fluffy white cloud weigh?",
+      "options": ["Nothing at all", "As much as a feather", "As much as a hundred elephants", "As much as one fat cat"],
+      "answer": 2,
+      "note": "All that weight is tiny drops of water, spread out so thin that they float.",
+      "source": "https://www.mentalfloss.com/article/49786/how-much-does-cloud-weigh"
+    },
+    {
+      "id": "kn-t-lightning-hot",
+      "category": "Weather",
+      "question": "Which one of these is the hottest?",
+      "options": ["⚡ A bolt of lightning", "🌋 Lava from a volcano", "🍕 A pizza oven", "🔥 A campfire"],
+      "answer": 0,
+      "note": "Lightning can be five times hotter than the outside of the Sun. Luckily it is very, very quick.",
+      "source": "https://weather.gov/safety/lightning-temperature"
+    },
+    {
+      "id": "kn-t-mars-sunset",
+      "category": "Outer Space",
+      "question": "On Earth, a sunset is often orange. What color is a sunset on Mars?",
+      "options": ["🔵 Blue", "🟢 Green", "🟣 Purple", "🟡 Yellow"],
+      "answer": 0,
+      "note": "Mars has it the other way around. The sky is a dusty orange all day, and then it turns blue around the Sun in the evening.",
+      "source": "https://svs.gsfc.nasa.gov/11875"
+    },
+    {
+      "id": "kn-t-moon-footprints",
+      "category": "Outer Space",
+      "question": "Astronauts left footprints on the Moon more than fifty years ago. Why can we still see them?",
+      "options": ["They are painted on", "They were made in wet cement", "There is no wind or rain up there", "Somebody sweeps around them"],
+      "answer": 2,
+      "note": "They could stay there for millions of years. So wipe your feet before you go.",
+      "source": "https://www.space.com/14740-footprints-moon.html"
+    },
+    {
+      "id": "kn-t-space-pizza",
+      "category": "Pizza",
+      "question": "In 2001, a pizza was delivered to a very strange place. Where did it go?",
+      "options": ["🌊 To the bottom of the sea", "🚀 To the space station", "🐧 To the South Pole", "🏔️ To the top of Mount Everest"],
+      "answer": 1,
+      "note": "It came with salami, and it got there on a rocket. The delivery took a lot longer than thirty minutes.",
+      "source": "https://www.mentalfloss.com/science/space/brief-history-pizza-space"
+    },
+    {
+      "id": "kn-t-black-box",
+      "category": "Airplanes",
+      "question": "Every big airplane carries a black box, which remembers everything about the flight. What color is it really?",
+      "options": ["⚫ Black", "🔵 Blue", "⚪ White", "🟠 Orange"],
+      "answer": 3,
+      "note": "That way, it is easy to find. It is not much like a box, either.",
+      "source": "https://blog.klm.com/5-fascinating-facts-black-box/"
+    },
+    {
+      "id": "kn-t-magnet-train",
+      "category": "Trains",
+      "question": "Some very fast trains do not touch the track at all. They float a little bit above it. What holds them up?",
+      "options": ["🎈 Balloons", "🧲 Magnets", "🦋 Little wings", "🦘 Bouncy springs"],
+      "answer": 1,
+      "note": "You can ride one in China. With no wheels on the rails, there is nothing to squeak.",
+      "source": "https://science.howstuffworks.com/engineering/structural/maglev-train.htm"
+    },
+    {
+      "id": "kn-t-yellow-bus",
+      "category": "School Buses",
+      "question": "Why are school buses yellow?",
+      "options": ["Yellow is very easy to see", "The first driver loved bananas", "Yellow paint was free", "It keeps the bees away"],
+      "answer": 0,
+      "note": "You notice it even from the corner of your eye. Teachers and bus makers picked the color together in 1939.",
+      "source": "https://www.smithsonianmag.com/history/history-how-school-buses-became-yellow-180973041/"
+    },
+    {
+      "id": "kn-t-singing-road",
+      "category": "Cars and Roads",
+      "question": "There is a road in California with special bumps in it. What happens when a car drives over them?",
+      "options": ["💡 The road lights up", "🫧 The car gets washed", "🐮 The horn goes moo", "🎵 The road plays a tune"],
+      "answer": 3,
+      "note": "The people next door got so tired of the tune that the road had to be moved.",
+      "source": "https://atlasobscura.com/places/civic-musical-road"
+    },
+    {
+      "id": "kn-t-baby-carrots",
+      "category": "Vegetables",
+      "question": "Where do most of the baby carrots in the store come from?",
+      "options": ["Very young carrots", "A tiny kind of carrot plant", "Big carrots, cut into little ones", "Carrot trees"],
+      "answer": 2,
+      "note": "A farmer had too many crooked carrots that nobody would buy. So he cut them up, and everybody wanted them.",
+      "source": "https://www.cbsnews.com/news/the-secret-behind-baby-carrots"
+    },
+    {
+      "id": "kn-t-cinnamon-bark",
+      "category": "In the Kitchen",
+      "question": "Cinnamon is yummy on toast. Which part of a plant does it come from?",
+      "options": ["🌸 A red flower", "🥜 A crunchy nut", "🥕 A long root", "🌳 The bark of a tree"],
+      "answer": 3,
+      "note": "So cinnamon toast is toast with a bit of tree on it.",
+      "source": "https://science.howstuffworks.com/life/botany/cinnamon1.htm"
+    },
+    {
+      "id": "kn-t-banana-finger",
+      "category": "Fruit",
+      "question": "Banana farmers call a little group of bananas a hand. What do they call just one banana?",
+      "options": ["A thumb", "A toe", "A finger", "A nose"],
+      "answer": 2,
+      "note": "So you can hold a finger in your hand, and also a hand in your hand.",
+      "source": "https://www.fairtrade.net/us-en/news/banana-terminology.html"
+    },
+    {
+      "id": "kn-t-durian",
+      "category": "Stinky Stuff",
+      "question": "The durian is a big, spiky fruit. In Singapore, you can't take one on the train. Why not?",
+      "options": ["👃 It smells too bad", "🥁 It is too noisy", "🐍 Snakes love it", "💥 It can explode"],
+      "answer": 0,
+      "note": "People who love it say it tastes like custard. Everybody else opens a window.",
+      "source": "https://mothership.sg/2025/05/singapore-ban-durians-hotels-public-transport/"
+    },
+    {
+      "id": "kn-t-coprolite",
+      "category": "Gross Stuff",
+      "question": "Dinosaur hunters are always happy when they dig up a coprolite. What is it?",
+      "options": ["🥚 An egg that never hatched", "💩 Poop that turned to stone", "🦷 A baby dinosaur's tooth", "🦶 A dinosaur's toenail"],
+      "answer": 1,
+      "note": "It shows them what the dinosaur had for lunch. And after all those years, it does not smell.",
+      "source": "https://www.amnh.org/explore/ology/ology-cards/380-coprolite"
+    },
+    {
+      "id": "kn-t-trex-neighbor",
+      "category": "Dinosaurs",
+      "question": "Only one of these ever got to meet a T. rex. Which one?",
+      "options": ["Stegosaurus", "A woolly mammoth", "Triceratops", "A caveman"],
+      "answer": 2,
+      "note": "Stegosaurus was gone long, long before the first T. rex. It probably did not mind.",
+      "source": "https://discovery.com/nature/Stegosaurus-Was-An-Ancient-Relic-TRex"
+    },
+    {
+      "id": "kn-t-peach-baskets",
+      "category": "Basketball",
+      "question": "When basketball was brand new, what did the players throw the ball into?",
+      "options": ["🗑️ Trash cans", "🎩 Big hats", "🪣 Buckets of water", "🍑 Baskets for peaches"],
+      "answer": 3,
+      "note": "The baskets still had a bottom. After every goal, somebody had to go and get the ball out.",
+      "source": "https://www.history.com/articles/how-a-canadian-invented-basketball"
+    },
+    {
+      "id": "kn-t-slinky",
+      "category": "Toys",
+      "question": "A man who worked on ships knocked a metal spring off a shelf. It walked away by itself! Which toy did it become?",
+      "options": ["The yo-yo", "The Slinky", "The pogo stick", "The jack-in-the-box"],
+      "answer": 1,
+      "note": "His wife found the name in the dictionary. It has been falling down stairs ever since.",
+      "source": "https://lemelson.mit.edu/resources/richard-james"
+    },
+    {
+      "id": "kn-t-teddy",
+      "category": "Famous Bears",
+      "question": "The teddy bear is named after a real person called Teddy. Who was he?",
+      "options": ["A president", "A zookeeper", "A circus clown", "A baby prince"],
+      "answer": 0,
+      "note": "On a hunting trip, President Teddy Roosevelt would not hurt a bear that was tied to a tree. A toy maker heard about it and made a soft one.",
+      "source": "https://www.nps.gov/thrb/learn/historyculture/storyofteddybear.htm"
+    },
+    {
+      "id": "kn-t-goldilocks",
+      "category": "Fairy Tales",
+      "question": "Goldilocks sits down on Baby Bear's chair. What happens next?",
+      "options": ["🪑 It breaks", "🐻 It growls", "🛞 It rolls out the door", "🔥 It is too hot"],
+      "answer": 0,
+      "note": "When the story first came out in a book, long ago, she was not a little girl at all. She was a grumpy old lady.",
+      "source": "https://en.wikipedia.org/wiki/Goldilocks_and_the_Three_Bears"
+    },
+    {
+      "id": "kn-t-paddington",
+      "category": "Storybooks",
+      "question": "What does Paddington Bear keep under his hat, just in case he gets hungry?",
+      "options": ["🍯 A jar of honey", "🍊 A marmalade sandwich", "🍌 A banana", "🍪 A chocolate cookie"],
+      "answer": 1,
+      "note": "Marmalade is orange jam with bits in it. That is why his fur is so sticky.",
+      "source": "https://paddington.com/us/heritage/paddington"
+    },
+    {
+      "id": "kn-t-oscar",
+      "category": "Sesame Street",
+      "question": "Who lives in a trash can on Sesame Street?",
+      "options": ["Big Bird", "Elmo", "Oscar the Grouch", "Cookie Monster"],
+      "answer": 2,
+      "note": "When the show was new, Oscar was orange. He says he turned green on vacation, in a very damp swamp.",
+      "source": "https://www.mentalfloss.com/entertainment/tv/sesame-street-oscar-the-grouch-originally-different-color"
+    },
+    {
+      "id": "kn-t-peppa",
+      "category": "Cartoons",
+      "question": "What does Peppa Pig love to jump in the most?",
+      "options": ["🍂 Piles of leaves", "🛏️ Her parents' bed", "🏊 The swimming pool", "🌧️ Muddy puddles"],
+      "answer": 3,
+      "note": "You have to wear your boots. That is the only rule.",
+      "source": "https://www.tvmaze.com/recaps/4570/peppa-pig-muddy-puddles-recap"
+    }
+  ],
+  "polls": [
+    {
+      "id": "kn-p-lost-shoe",
+      "prompt": "There is one shoe on the sidewalk. Who lost it?",
+      "options": ["🤡 A clown in a hurry", "👑 Cinderella", "🦩 A flamingo. It only needs one.", "🐶 Ask the dog"]
+    },
+    {
+      "id": "kn-p-moon-holes",
+      "prompt": "The moon is full of holes. Who made them?",
+      "options": ["🐭 Hungry mice", "👽 Aliens playing golf", "🪨 Big space rocks", "🐄 A cow with bad landings"]
+    },
+    {
+      "id": "kn-p-parade",
+      "prompt": "A big parade is coming down our street. Where are you?",
+      "options": ["🥁 Banging the drum", "🎈 Holding the giant balloon", "🚒 Up on the fire truck", "🪑 In a chair, with snacks"]
+    },
+    {
+      "id": "kn-p-cream-cookie",
+      "prompt": "How do you eat a cookie with cream in the middle?",
+      "options": ["🔄 Twist it open first", "🥛 Dunk it in milk", "😮 All in one bite", "🐭 Lots of tiny nibbles"]
+    },
+    {
+      "id": "kn-p-hiccups",
+      "prompt": "You have the hiccups! What do you do?",
+      "options": ["🥤 Drink water", "🤐 Hold my breath", "👻 Ask for a big scare", "🎶 Turn them into a song"]
+    },
+    {
+      "id": "kn-p-car-seat",
+      "prompt": "Which seat in the car is the best one?",
+      "options": ["🗺️ Up in the front", "🪟 In the back, by the window", "🧃 In the middle, near the snacks", "🛞 The one with the steering wheel"]
+    },
+    {
+      "id": "kn-p-extra-part",
+      "prompt": "You can have one extra thing on your body. What is it?",
+      "options": ["🦅 Wings", "💪 One more arm", "👀 Eyes in the back of my head", "🐘 A long trunk"]
+    },
+    {
+      "id": "kn-p-lift-button",
+      "prompt": "The elevator has a secret button. Where does it take us?",
+      "options": ["🍫 To a chocolate factory", "🦕 To the time of the dinosaurs", "☁️ To a cloud you can bounce on", "🛏️ Back to bed"]
+    }
+  ],
+  "who": [
+    {
+      "id": "kn-w-pizza-slice",
+      "prompt": "The pizza is here. Who here finds the biggest slice first?"
+    },
+    {
+      "id": "kn-w-bear-pancakes",
+      "prompt": "A bear knocks on the door. Who here lets it in for pancakes?"
+    },
+    {
+      "id": "kn-w-digger",
+      "prompt": "Who here would stop to watch a really big digger?"
+    },
+    {
+      "id": "kn-w-giant-soup",
+      "prompt": "A giant is home with a cold. Who here brings him soup?"
+    },
+    {
+      "id": "kn-w-fix-toy",
+      "prompt": "A toy is broken. Who here can fix it?"
+    },
+    {
+      "id": "kn-w-bus-song",
+      "prompt": "Who here could get a whole bus full of people to sing?"
+    },
+    {
+      "id": "kn-w-forest",
+      "prompt": "We are lost in the forest. Who here do we follow?"
+    },
+    {
+      "id": "kn-w-robot-thanks",
+      "prompt": "Who here would always say please and thank you to a robot?"
+    }
+  ],
+  "memos": [
+    {
+      "id": "kn-m-bounce",
+      "a": "Something that bounces",
+      "b": "Something you can jump on"
+    },
+    {
+      "id": "kn-m-dig",
+      "a": "An animal that digs holes",
+      "b": "An animal with sharp claws"
+    },
+    {
+      "id": "kn-m-camping",
+      "a": "Something you take camping",
+      "b": "Something you use in the dark"
+    },
+    {
+      "id": "kn-m-doctor",
+      "a": "Something a doctor uses",
+      "b": "Something you need when you are sick"
+    },
+    {
+      "id": "kn-m-zipper",
+      "a": "Something with a zipper",
+      "b": "Something you can climb into"
+    },
+    {
+      "id": "kn-m-wake-up",
+      "a": "Something that wakes you up",
+      "b": "Something that beeps"
+    },
+    {
+      "id": "kn-m-baby",
+      "a": "Something a baby does all day long",
+      "b": "Something you do when you are tired"
+    },
+    {
+      "id": "kn-m-mouth",
+      "a": "Something you put in your mouth",
+      "b": "Something that has bubbles"
+    }
+  ],
+  "faces": [
+    {
+      "id": "kn-f-genie-pony",
+      "prompt": "The genie did not listen very well. You asked for a pony, and you got"
+    },
+    {
+      "id": "kn-f-dragon-job",
+      "prompt": "The worst job in a dragon's house"
+    },
+    {
+      "id": "kn-f-ghost-scared",
+      "prompt": "What ghosts are afraid of"
+    },
+    {
+      "id": "kn-f-cookie-milk",
+      "prompt": "What the cookie yelled when it saw the glass of milk"
+    },
+    {
+      "id": "kn-f-magic-hat",
+      "prompt": "The magician reaches into his hat. Oh no! He pulls out"
+    },
+    {
+      "id": "kn-f-hamster-note",
+      "prompt": "The hamster is gone. The note in its cage says"
+    },
+    {
+      "id": "kn-f-bus-driver",
+      "prompt": "The last thing you want to hear from the bus driver"
+    },
+    {
+      "id": "kn-f-giraffe-fence",
+      "prompt": "What the giraffe saw when it looked over the fence"
+    },
+    {
+      "id": "kn-f-mosquito",
+      "prompt": "What a polite mosquito says before it bites you"
+    },
+    {
+      "id": "kn-f-elephant-shoes",
+      "prompt": "What the elephant said at the shoe store"
+    }
+  ],
+  "sorts": [
+    {
+      "id": "kn-s-teeth",
+      "title": "Does it have teeth?",
+      "left": {
+        "label": "Teeth",
+        "emoji": "🦷"
+      },
+      "right": {
+        "label": "No teeth",
+        "emoji": "🙅"
+      },
+      "items": [
+        {
+          "text": "🦈 Shark",
+          "side": 0
+        },
+        {
+          "text": "🦖 T. rex",
+          "side": 0
+        },
+        {
+          "text": "🐊 Crocodile",
+          "side": 0
+        },
+        {
+          "text": "🦛 Hippo",
+          "side": 0
+        },
+        {
+          "text": "🦫 Beaver",
+          "side": 0,
+          "note": "A beaver's front teeth are orange, and they never stop growing."
+        },
+        {
+          "text": "🐬 Dolphin",
+          "side": 0
+        },
+        {
+          "text": "🐈 Cat",
+          "side": 0
+        },
+        {
+          "text": "🧛 Vampire",
+          "side": 0
+        },
+        {
+          "text": "🐌 Snail",
+          "side": 0,
+          "note": "A snail has thousands of teeth, all of them too tiny to see."
+        },
+        {
+          "text": "🐟 Goldfish",
+          "side": 0,
+          "note": "They are way back in its throat. It chews when nobody is looking."
+        },
+        {
+          "text": "🤐 Zipper",
+          "side": 0,
+          "note": "The little bumps on a zipper really are called teeth."
+        },
+        {
+          "text": "🪚 Saw",
+          "side": 0,
+          "note": "The sharp points are called teeth. Never brush them."
+        },
+        {
+          "text": "🐔 Chicken",
+          "side": 1
+        },
+        {
+          "text": "🦆 Duck",
+          "side": 1
+        },
+        {
+          "text": "🦉 Owl",
+          "side": 1
+        },
+        {
+          "text": "🐧 Penguin",
+          "side": 1,
+          "note": "No teeth, but its tongue is covered in little spikes. They stop the fish from slipping out."
+        },
+        {
+          "text": "🐢 Turtle",
+          "side": 1,
+          "note": "A turtle has a hard beak, a bit like a bird."
+        },
+        {
+          "text": "🐋 Blue whale",
+          "side": 1,
+          "note": "The biggest animal of all has no teeth. It has something like a giant brush in its mouth."
+        },
+        {
+          "text": "🐜 Anteater",
+          "side": 1,
+          "note": "It slurps up its lunch with a very long, sticky tongue."
+        },
+        {
+          "text": "🦋 Butterfly",
+          "side": 1
+        },
+        {
+          "text": "🪱 Earthworm",
+          "side": 1
+        },
+        {
+          "text": "🐝 Bee",
+          "side": 1
+        }
+      ]
+    },
+    {
+      "id": "kn-s-sharks",
+      "title": "Real shark or made up?",
+      "left": {
+        "label": "Real shark",
+        "emoji": "🦈"
+      },
+      "right": {
+        "label": "Made up",
+        "emoji": "🤥"
+      },
+      "items": [
+        {
+          "text": "🔨 Hammerhead shark",
+          "side": 0
+        },
+        {
+          "text": "🐋 Whale shark",
+          "side": 0,
+          "note": "It is the biggest fish in the world, and it eats tiny little things."
+        },
+        {
+          "text": "🐅 Tiger shark",
+          "side": 0
+        },
+        {
+          "text": "🐂 Bull shark",
+          "side": 0
+        },
+        {
+          "text": "🍋 Lemon shark",
+          "side": 0,
+          "note": "Its skin is a little bit yellow."
+        },
+        {
+          "text": "🦓 Zebra shark",
+          "side": 0,
+          "note": "It has stripes when it is little. When it grows up, it has spots."
+        },
+        {
+          "text": "🩺 Nurse shark",
+          "side": 0,
+          "note": "It will not check your temperature."
+        },
+        {
+          "text": "👺 Goblin shark",
+          "side": 0,
+          "note": "It has a long, flat snout, and it lives very deep down."
+        },
+        {
+          "text": "😇 Angel shark",
+          "side": 0,
+          "note": "It is as flat as a pancake, and it hides in the sand."
+        },
+        {
+          "text": "🛌 Pajama shark",
+          "side": 0,
+          "note": "It lives near South Africa, and it has stripes like pajamas."
+        },
+        {
+          "text": "🐊 Crocodile shark",
+          "side": 0,
+          "note": "It is a small shark with very big eyes."
+        },
+        {
+          "text": "🍌 Banana shark",
+          "side": 1
+        },
+        {
+          "text": "🤠 Cowboy shark",
+          "side": 1
+        },
+        {
+          "text": "🧦 Sock shark",
+          "side": 1
+        },
+        {
+          "text": "🥞 Pancake shark",
+          "side": 1
+        },
+        {
+          "text": "🧙 Wizard shark",
+          "side": 1
+        },
+        {
+          "text": "🍕 Pizza shark",
+          "side": 1
+        },
+        {
+          "text": "🎺 Trumpet shark",
+          "side": 1
+        },
+        {
+          "text": "🧀 Cheese shark",
+          "side": 1
+        },
+        {
+          "text": "🤧 Sneezing shark",
+          "side": 1
+        },
+        {
+          "text": "🥕 Carrot shark",
+          "side": 1
+        },
+        {
+          "text": "👵 Grandma shark",
+          "side": 1,
+          "note": "Only in the song. Doo doo, doo doo, doo doo."
+        }
+      ]
+    },
+    {
+      "id": "kn-s-dino-days",
+      "title": "Was it around when T. rex was?",
+      "left": {
+        "label": "Yes, it was",
+        "emoji": "🦖"
+      },
+      "right": {
+        "label": "No, not yet",
+        "emoji": "⏳"
+      },
+      "items": [
+        {
+          "text": "🦈 Sharks",
+          "side": 0,
+          "note": "Sharks are even older than trees."
+        },
+        {
+          "text": "🐢 Turtles",
+          "side": 0
+        },
+        {
+          "text": "🐸 Frogs",
+          "side": 0
+        },
+        {
+          "text": "🐍 Snakes",
+          "side": 0
+        },
+        {
+          "text": "🪳 Cockroaches",
+          "side": 0
+        },
+        {
+          "text": "🦂 Scorpions",
+          "side": 0
+        },
+        {
+          "text": "🐝 Bees",
+          "side": 0
+        },
+        {
+          "text": "🌲 Pine cones",
+          "side": 0
+        },
+        {
+          "text": "🌙 The Moon",
+          "side": 0
+        },
+        {
+          "text": "🌋 Volcanoes",
+          "side": 0
+        },
+        {
+          "text": "💩 Poop",
+          "side": 0,
+          "note": "Scientists have found T. rex poop. It had turned to stone, luckily."
+        },
+        {
+          "text": "🦣 Woolly mammoths",
+          "side": 1,
+          "note": "Mammoths came more than sixty million years later."
+        },
+        {
+          "text": "🐕 Dogs",
+          "side": 1
+        },
+        {
+          "text": "🐈 Cats",
+          "side": 1
+        },
+        {
+          "text": "🐎 Horses",
+          "side": 1
+        },
+        {
+          "text": "🐋 Whales",
+          "side": 1,
+          "note": "Whales came later. Long ago, their great-great-grandparents had legs."
+        },
+        {
+          "text": "🐒 Monkeys",
+          "side": 1
+        },
+        {
+          "text": "🐘 Elephants",
+          "side": 1
+        },
+        {
+          "text": "🔥 Cave people",
+          "side": 1,
+          "note": "Cave people and dinosaurs only ever met in cartoons."
+        },
+        {
+          "text": "🏰 Castles",
+          "side": 1
+        },
+        {
+          "text": "🚗 Cars",
+          "side": 1
+        },
+        {
+          "text": "🍕 Pizza",
+          "side": 1
+        }
+      ]
+    },
+    {
+      "id": "kn-s-tree",
+      "title": "Does it grow on a tree?",
+      "left": {
+        "label": "On a tree",
+        "emoji": "🌳"
+      },
+      "right": {
+        "label": "Not on a tree",
+        "emoji": "🙅"
+      },
+      "items": [
+        {
+          "text": "🍎 Apple",
+          "side": 0
+        },
+        {
+          "text": "🍒 Cherry",
+          "side": 0
+        },
+        {
+          "text": "🍋 Lemon",
+          "side": 0
+        },
+        {
+          "text": "🍑 Peach",
+          "side": 0
+        },
+        {
+          "text": "🍐 Pear",
+          "side": 0
+        },
+        {
+          "text": "🥥 Coconut",
+          "side": 0
+        },
+        {
+          "text": "🥭 Mango",
+          "side": 0
+        },
+        {
+          "text": "🌰 Chestnut",
+          "side": 0
+        },
+        {
+          "text": "🥑 Avocado",
+          "side": 0
+        },
+        {
+          "text": "🫒 Olive",
+          "side": 0
+        },
+        {
+          "text": "🍫 Beans for chocolate",
+          "side": 0,
+          "note": "Cocoa beans grow in big pods, and the pods hang on a tree."
+        },
+        {
+          "text": "🍍 Pineapple",
+          "side": 1,
+          "note": "A pineapple grows close to the ground, in the middle of a spiky plant."
+        },
+        {
+          "text": "🥜 Peanut",
+          "side": 1,
+          "note": "Peanuts grow under the ground."
+        },
+        {
+          "text": "🍓 Strawberry",
+          "side": 1
+        },
+        {
+          "text": "🍉 Watermelon",
+          "side": 1
+        },
+        {
+          "text": "🎃 Pumpkin",
+          "side": 1
+        },
+        {
+          "text": "🥕 Carrot",
+          "side": 1
+        },
+        {
+          "text": "🌽 Corn",
+          "side": 1
+        },
+        {
+          "text": "🍅 Tomato",
+          "side": 1
+        },
+        {
+          "text": "🥦 Broccoli",
+          "side": 1
+        },
+        {
+          "text": "🧀 Cheese",
+          "side": 1
+        },
+        {
+          "text": "💵 Money",
+          "side": 1,
+          "note": "Ask any grown-up. They have been saying so for years."
+        }
+      ]
+    }
+  ]
+}

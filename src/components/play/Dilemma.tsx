@@ -5,30 +5,19 @@
 import type { ReactNode } from "react";
 import { POINTS } from "@/game/constants";
 import type { ClientView, RoundView } from "@/game/types";
-import { cx, fmt, signed } from "@/components/ui";
-import {
-  Chose,
-  ErrorNote,
-  Locked,
-  participantsOf,
-  PlayerChoice,
-  playerById,
-  progressLine,
-  roundKicker,
-  Spinner,
-  StepHead,
-  useSender,
-  type Sender,
-  type ScreenProps,
-} from "./parts";
+import { BellArt, HouseArt, LootArt, PotArt, ShareArt, SnatchArt, wolfish } from "@/components/quick-art";
+import { Character } from "@/components/cast/Character";
+import { cx, signed } from "@/components/ui";
+import { People, Person } from "./quick";
+import { Chose, ErrorNote, Locked, participantsOf, playerById, progressLine, roundKicker, Spinner, useSender, type ScreenProps, type Sender } from "./parts";
 
 type Dilemma = Extract<RoundView, { kind: "dilemma" }>;
 
-const TITLES: Record<Dilemma["sub"], string> = { pot: "The Pot", unique: "Lone Wolf", rob: "Pickpocket" };
-
-function Stakes({ children }: { children: ReactNode }) {
-  return <ul className="card flex list-none flex-col gap-1.5 px-4 py-3 text-base leading-snug">{children}</ul>;
-}
+const TITLES: Record<Dilemma["sub"], { name: string; ask: string }> = {
+  pot: { name: "The Pot", ask: "Share it, or snatch it?" },
+  unique: { name: "Lone Wolf", ask: "Pick a number nobody else picks." },
+  rob: { name: "Pickpocket", ask: "Stay home, or rob somebody?" },
+};
 
 /** What a stored choice reads back as. */
 function choiceLabel(view: ClientView, r: Dilemma, choice: string): string {
@@ -38,97 +27,83 @@ function choiceLabel(view: ClientView, r: Dilemma, choice: string): string {
   return `Rob ${playerById(view, choice)?.name ?? "someone"}`;
 }
 
-function Pot({ r, s, pick }: { r: Dilemma; s: Sender; pick: (choice: string) => void }) {
+/** What it pays, one line each, with the same little pictures as on the TV. */
+function Stakes({ rows }: { rows: ReadonlyArray<{ art: ReactNode; text: ReactNode }> }) {
+  return (
+    <ul className="stakes">
+      {rows.map((row, i) => (
+        <li key={i}>
+          <span className="stakes-art" aria-hidden>
+            {row.art}
+          </span>
+          <span>{row.text}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Pts({ n }: { n: number }) {
+  return <strong className={n < 0 ? "text-alert" : "text-mint"}>{signed(n)}</strong>;
+}
+
+interface PartProps {
+  view: ClientView;
+  r: Dilemma;
+  s: Sender;
+  pick: (choice: string) => void;
+}
+
+function Pot({ r, s, pick }: PartProps) {
   const P = POINTS.pot;
   const m = r.mult;
   const busy = s.busy !== null;
   return (
     <>
-      <Stakes>
-        <li>
-          All share: <strong>{signed(P.everyoneShares * m)}</strong> each.
-        </li>
-        <li>
-          A few snatch: they get <strong>{signed(P.snatch * m)}</strong>, sharers <strong>{signed(P.sucker * m)}</strong>.
-        </li>
-        <li>
-          <strong>If more than {r.param} snatch, the pot collapses.</strong> Snatchers <strong>{signed(P.collapse * m)}</strong>, sharers{" "}
-          <strong>{signed(P.loyal * m)}</strong>.
-        </li>
-      </Stakes>
-      <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          data-testid="dilemma-share"
-          className="btn btn-mint stake"
-          disabled={busy && s.busy !== "share"}
-          aria-busy={s.busy === "share" || undefined}
-          onClick={() => !busy && pick("share")}
-        >
-          <span aria-hidden className="stake-emoji">
-            {s.busy === "share" ? <Spinner /> : "🤝"}
-          </span>
-          Share
-          <span className="stake-sub">
-            {signed(P.sucker * m)} to {signed(P.loyal * m)}
-          </span>
-        </button>
-        <button
-          type="button"
-          data-testid="dilemma-snatch"
-          className="btn btn-coral stake"
-          disabled={busy && s.busy !== "snatch"}
-          aria-busy={s.busy === "snatch" || undefined}
-          onClick={() => !busy && pick("snatch")}
-        >
-          <span aria-hidden className="stake-emoji">
-            {s.busy === "snatch" ? <Spinner /> : "🫳"}
-          </span>
-          Snatch
-          <span className="stake-sub">
-            {signed(P.snatch * m)} or {signed(P.collapse * m)}
-          </span>
-        </button>
+      <Stakes
+        rows={[
+          { art: <ShareArt />, text: <>Everybody shares: <Pts n={P.everyoneShares * m} /> each</> },
+          { art: <SnatchArt />, text: <>{r.param === 1 ? "One snatches" : `Up to ${r.param} snatch`}: <Pts n={P.snatch * m} />, the rest <Pts n={P.sucker * m} /></> },
+          { art: <PotArt state="smashed" />, text: <>More than that: <Pts n={P.collapse * m} />, the rest <Pts n={P.loyal * m} /></> },
+        ]}
+      />
+      <div className="pot-choice">
+        {(["share", "snatch"] as const).map((choice) => (
+          <button key={choice} type="button" data-testid={`dilemma-${choice}`} className="btn pot-button" data-choice={choice} disabled={busy && s.busy !== choice} aria-busy={s.busy === choice || undefined} onClick={() => !busy && pick(choice)}>
+            <span className="pot-art" aria-hidden>
+              {s.busy === choice ? <Spinner /> : choice === "share" ? <ShareArt /> : <SnatchArt />}
+            </span>
+            {choice === "share" ? "Share" : "Snatch"}
+          </button>
+        ))}
       </div>
     </>
   );
 }
 
-function Unique({ r, s, pick }: { r: Dilemma; s: Sender; pick: (choice: string) => void }) {
+function Unique({ view, r, s, pick }: PartProps) {
   const P = POINTS.unique;
   const m = r.mult;
   const busy = s.busy !== null;
+  const me = playerById(view, view.me.id);
   const numbers = Array.from({ length: r.param }, (_, i) => i + 1);
-  // Up to five sit in one row; six or seven split into two even rows.
-  const columns = numbers.length <= 5 ? numbers.length : Math.ceil(numbers.length / 2);
   return (
     <>
-      <Stakes>
-        <li>
-          <strong>Highest number that nobody else picked wins big.</strong>
-        </li>
-        <li>
-          Alone on a number: <strong>{fmt(P.per * m)}</strong> × the number. Highest loner: <strong>{signed(P.top * m)}</strong> more.
-        </li>
-        <li>Same number as someone else: nothing.</li>
-      </Stakes>
-      <div className="grid gap-2.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+      <div className="wolf-rule">
+        <p className="text-lg leading-snug">
+          The highest number with only one wolf on it gets <Pts n={P.top * m} /> extra. Two wolves on one number get nothing.
+        </p>
+        {me && <Character index={me.avatar} mood="idle" costume={wolfish} still className="text-[5.2rem]" />}
+      </div>
+      <div className="wolf-numbers" style={{ "--rows": Math.ceil(numbers.length / 2) } as React.CSSProperties}>
         {numbers.map((n) => {
           const key = String(n);
           return (
-            <button
-              key={n}
-              type="button"
-              data-testid={`dilemma-${n}`}
-              className="btn numkey tabular"
-              disabled={busy && s.busy !== key}
-              aria-busy={s.busy === key || undefined}
-              onClick={() => !busy && pick(key)}
-            >
+            <button key={n} type="button" data-testid={`dilemma-${n}`} className={cx("btn wolf-number tabular", numbers.length % 2 === 1 && n === numbers.length && "col-span-2")} disabled={busy && s.busy !== key} aria-busy={s.busy === key || undefined} onClick={() => !busy && pick(key)}>
               {s.busy === key ? <Spinner /> : n}
-              <span className="numkey-sub">
+              <span>
                 <span className="sr-only">worth </span>
-                {fmt(P.per * n * m)}
+                {signed(P.per * n * m)}
               </span>
             </button>
           );
@@ -138,51 +113,31 @@ function Unique({ r, s, pick }: { r: Dilemma; s: Sender; pick: (choice: string) 
   );
 }
 
-function Rob({ view, r, s, pick }: { view: ClientView; r: Dilemma; s: Sender; pick: (choice: string) => void }) {
+function Rob({ view, r, s, pick }: PartProps) {
   const P = POINTS.rob;
   const m = r.mult;
   const busy = s.busy !== null;
   const others = participantsOf(view).filter((p) => p.id !== view.me.id);
-  const many = others.length > 4;
   return (
     <>
-      <Stakes>
-        <li>
-          Rob someone alone: take <strong>{fmt(P.steal * m)}</strong> from them.
-        </li>
-        <li>
-          Two or more rob the same person: alarm. Robbers <strong>{signed(P.caught * m)}</strong> each, the victim{" "}
-          <strong>{signed(P.alarm * m)}</strong>.
-        </li>
-      </Stakes>
-      <button
-        type="button"
-        data-testid="dilemma-home"
-        className="btn btn-mint btn-block btn-tall"
-        disabled={busy && s.busy !== "home"}
-        aria-busy={s.busy === "home" || undefined}
-        onClick={() => !busy && pick("home")}
-      >
-        {s.busy === "home" ? <Spinner /> : <span aria-hidden>🏠</span>}
-        Stay home ({signed(P.home * m)})
-      </button>
-      <div className={cx("grid gap-2.5", many ? "grid-cols-2" : "grid-cols-1")}>
-        {others.map((p) => (
-          <PlayerChoice
-            key={p.id}
-            testId={`dilemma-${p.id}`}
-            player={p}
-            label={
-              <>
-                <span className="text-alert">Rob</span> {p.name}
-              </>
-            }
-            className={many ? "choice-tight" : undefined}
-            busy={s.busy === p.id}
-            disabled={busy}
-            onClick={() => pick(p.id)}
-          />
-        ))}
+      <Stakes
+        rows={[
+          { art: <LootArt />, text: <>Rob somebody: take <strong className="text-mint">{P.steal * m}</strong> from them</> },
+          { art: <BellArt />, text: <>Two rob the same: <Pts n={P.caught * m} /> each, the victim <Pts n={P.alarm * m} /></> },
+        ]}
+      />
+      <div className="read-step">
+        <button type="button" data-testid="dilemma-home" className="btn btn-mint home-button" disabled={busy && s.busy !== "home"} aria-busy={s.busy === "home" || undefined} onClick={() => !busy && pick("home")}>
+          {s.busy === "home" ? <Spinner /> : <HouseArt className="text-[3.4rem]" />}
+          Stay home
+          <span className="text-lg">{signed(P.home * m)}</span>
+        </button>
+        <p className="or-rob font-display -mb-1 text-lg leading-tight font-extrabold">Or rob:</p>
+        <People count={others.length}>
+          {others.map((p) => (
+            <Person key={p.id} testId={`dilemma-${p.id}`} player={p} label={<><span className="sr-only">Rob </span>{p.name}</>} crowd={others.length} busy={s.busy === p.id} disabled={busy} onClick={() => pick(p.id)} />
+          ))}
+        </People>
       </div>
     </>
   );
@@ -198,18 +153,21 @@ export function DilemmaScreen({ room, view }: ScreenProps) {
     return (
       <Locked wait={progressLine(view)}>
         <Chose label="You chose:">{choiceLabel(view, r, mine)}</Chose>
-        <p className="text-mute">No take-backs.</p>
+        <p className="text-mute">Keep a straight face.</p>
       </Locked>
     );
   }
 
-  const pick = (choice: string) => void s.run(choice, { type: "dilemma", choice });
+  const part = { view, r, s, pick: (choice: string) => void s.run(choice, { type: "dilemma", choice }) };
   return (
     <>
-      <StepHead kicker={roundKicker("The Dilemma", r.mult)} title={TITLES[r.sub]} sub="One secret choice. No take-backs." />
-      {r.sub === "pot" && <Pot r={r} s={s} pick={pick} />}
-      {r.sub === "unique" && <Unique r={r} s={s} pick={pick} />}
-      {r.sub === "rob" && <Rob view={view} r={r} s={s} pick={pick} />}
+      <header>
+        <p className={cx("text-gold text-sm font-extrabold tracking-[0.14em] uppercase", r.mult === 1 && !r.twist && "tiny-hide")}>{roundKicker(TITLES[r.sub].name, r)}</p>
+        <h1 className="dilemma-title font-display mt-1 text-[1.75rem] leading-tight font-extrabold text-balance">{TITLES[r.sub].ask}</h1>
+      </header>
+      {r.sub === "pot" && <Pot {...part} />}
+      {r.sub === "unique" && <Unique {...part} />}
+      {r.sub === "rob" && <Rob {...part} />}
       {s.error && <ErrorNote>{s.error.message}</ErrorNote>}
     </>
   );

@@ -12,7 +12,7 @@ export default defineConfig({
   test: {
     include: ["tests/**/*.test.ts"],
     environment: "node",
-    // Many tests play hundreds of whole games. On a busy machine that takes a while and isn't a fault.
+    // Whole evenings are played in here, on machines that are doing other things as well.
     testTimeout: 60_000,
   },
 });

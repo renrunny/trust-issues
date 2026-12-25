@@ -8,6 +8,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ContentValidationError, describeLibrary, mergePacks } from "../src/game/content-merge";
+import { SecretsSchema } from "../src/game/content-schema";
 
 const root = join(__dirname, "..");
 const dir = join(root, "content", "packs");
@@ -36,11 +37,19 @@ try {
     "",
   ];
   writeFileSync(join(root, "content", "packs.generated.ts"), lines.join("\n"));
+
+  // The questions phones ask in the lobby are imported as they are, so checking them is all there is to do.
+  const secrets = SecretsSchema.safeParse(JSON.parse(readFileSync(join(root, "content", "secrets.json"), "utf8")));
+  if (!secrets.success) {
+    console.error(`\nsecrets.json: ${secrets.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("\n")}\n`);
+    process.exit(1);
+  }
   const quiet = process.argv.includes("--quiet");
   if (!quiet) {
     console.log(`Content OK: ${files.length} pack file${files.length === 1 ? "" : "s"}`);
     console.log(`  15 and up: ${describeLibrary(library.teens)}`);
     console.log(`   5 and up: ${describeLibrary(library.kids)}`);
+    console.log(`  asked in the lobby: ${secrets.data.length} questions`);
   }
 } catch (err) {
   if (err instanceof ContentValidationError) {

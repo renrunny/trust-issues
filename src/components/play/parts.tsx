@@ -6,12 +6,17 @@
  * helpers for reading a view.
  */
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useHowtoChoice } from "@/client/useHowtos";
 import type { Outgoing, RoomHandle, SendResult } from "@/client/useRoom";
-import type { ClientView, PlayerId, PublicPlayer } from "@/game/types";
-import { Character, type Mood } from "@/components/cast/Character";
-import { Avatar, cx } from "@/components/ui";
+import { isInputStep } from "@/game/pacing";
+import { TWISTS } from "@/game/twists";
+import type { ClientView, PlayerId, PublicPlayer, TwistId } from "@/game/types";
+import type { Mood } from "@/components/cast/Character";
+import { Avatar, cx, listNames } from "@/components/ui";
+import type { Sticker } from "./aside";
+import { EyesIcon, Poster } from "./Poster";
+import "./companion.css";
 
 /** What every in-game screen receives. `me` is this phone's player. */
 export interface ScreenProps {
@@ -19,6 +24,9 @@ export interface ScreenProps {
   view: ClientView;
   me: PublicPlayer;
 }
+
+/** The same, for the pieces that every screen shares. Set by the frame around the show; empty anywhere else. */
+export const PhoneContext = createContext<ScreenProps | null>(null);
 
 /* ------------------------------------------------------------------ */
 /* Reading a view                                                      */
@@ -56,24 +64,32 @@ export function needsInput(view: ClientView): boolean {
   return r.participants.includes(id) && !r.done.includes(id);
 }
 
-/** "3 of 5 locked in." for the step that is open right now. */
+/** Changes with every new thing a phone is asked, and with nothing else. Null while there is nothing to answer, or when speed is the whole game. */
+export function askKey(view: ClientView): string | null {
+  const r = view.stage === "play" ? view.round : null;
+  if (!isInputStep(view) || r?.kind === "hot") return null;
+  // The heart takes the place of the answers without a new step.
+  return `${view.gameNo}:${view.seq}${r?.kind === "fib" && r.step === "pick" && r.my?.pick !== undefined ? ":heart" : ""}`;
+}
+
+/** Who the step that is open right now is for, and who has finished it. Null when nothing is being asked. */
+export function turnout(view: ClientView): { all: PublicPlayer[]; done: ReadonlySet<PlayerId> } | null {
+  if (view.stage === "prophecy" && view.prophecy) return { all: seatedPlayers(view), done: new Set(view.prophecy.voted) };
+  const r = view.round;
+  if (view.stage !== "play" || !r || r.step === "reveal") return null;
+  // In the vault only the ones still inside have anything to decide.
+  const all = r.kind === "doors" ? participantsOf(view).filter((p) => r.inside.includes(p.id)) : participantsOf(view);
+  return { all, done: new Set(r.done) };
+}
+
+/** Who the room is still waiting for: by name when it is only one or two, as a count before that. */
 export function progressLine(view: ClientView): string | null {
-  let done = 0;
-  let of = 0;
-  if (view.stage === "prophecy" && view.prophecy) {
-    const seats = seatedPlayers(view).map((p) => p.id);
-    of = seats.length;
-    done = view.prophecy.voted.filter((id) => seats.includes(id)).length;
-  } else if (view.stage === "play" && view.round && view.round.step !== "reveal") {
-    of = view.round.participants.length;
-    done = view.round.done.filter((id) => view.round!.participants.includes(id)).length;
-  } else {
-    return null;
-  }
-  if (of <= 1) return null;
-  if (done >= of) return "Everyone is in.";
-  const left = of - done;
-  return `${done} of ${of} locked in. Waiting on ${left === 1 ? "one more" : `${left} more`}.`;
+  const step = turnout(view);
+  if (!step || step.all.length <= 1) return null;
+  const left = step.all.filter((p) => !step.done.has(p.id));
+  if (!left.length) return "Everyone is in.";
+  if (left.length <= 2) return `Waiting for ${listNames(left.map((p) => p.name))}.`;
+  return `${step.all.length - left.length} of ${step.all.length} are in.`;
 }
 
 /** Final place of a player, but only once the TV has shown it. */
@@ -187,9 +203,10 @@ export function StepHead({ kicker, title, sub }: { kicker?: ReactNode; title: Re
   );
 }
 
-/** "Fib · points ×2" style kicker for a round. */
-export function roundKicker(name: string, mult: number): string {
-  return mult > 1 ? `${name} · points ×${mult}` : name;
+/** "Fib · points ×2" style kicker for a round, with the name of its twist, because a phone comes back to a round halfway. */
+export function roundKicker(name: string, r: { mult: number; twist?: TwistId }): string {
+  // A golden round is what its points already say.
+  return [name, r.twist && r.twist !== "golden" && TWISTS[r.twist].name, r.mult > 1 && `points ×${r.mult}`].filter(Boolean).join(" · ");
 }
 
 /* ------------------------------------------------------------------ */
@@ -253,21 +270,51 @@ export function ChoiceGrid({ count, children, className }: { count: number; chil
 /* Resting states                                                      */
 /* ------------------------------------------------------------------ */
 
+const LOOK_UP = (
+  <>
+    <EyesIcon />
+    <span>Eyes on the TV</span>
+  </>
+);
+
+/** Everybody this step is for, with a tick on whoever has finished it. The same as on the TV. */
+function Turnout({ view }: { view: ClientView }) {
+  const step = turnout(view);
+  if (!step || step.all.length < 2) return null;
+  return (
+    <ul className="turnout" data-many={step.all.length > 6 || undefined}>
+      {step.all.map((p) => {
+        const done = step.done.has(p.id);
+        return (
+          <li key={p.id} data-done={done}>
+            <Avatar index={p.avatar} mood={done ? "happy" : "think"} dim={!done && !p.connected} />
+            {done && (
+              <span className="turnout-tick animate-pop">
+                <Tick />
+              </span>
+            )}
+            <span className="sr-only">
+              {p.name} {done ? "is in." : p.connected ? "is still busy." : "has gone quiet."}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /**
  * Shown after every successful submission. What they chose is in ordinary
  * text: readable in the hand, not from across the room.
  */
 export function Locked({ children, wait, after }: { children: ReactNode; wait?: ReactNode; after?: ReactNode }) {
+  const phone = useContext(PhoneContext);
   return (
-    <section data-testid="locked" role="status" className="flex flex-1 flex-col items-center justify-center gap-5 py-4 text-center">
-      <span className="lock-tick animate-pop">
-        <Tick />
-      </span>
-      <h1 className="font-display text-mint text-4xl font-extrabold">Locked in</h1>
-      <div className="card flex w-full flex-col gap-1.5 px-4 py-3.5 text-base">{children}</div>
-      <p className="font-display text-2xl font-extrabold">
-        <span aria-hidden>👀 </span>Eyes on the TV
-      </p>
+    <section data-testid="locked" role="status" className="eyes">
+      <h1 className="sr-only">Locked in. Eyes on the TV.</h1>
+      <Poster player={phone?.me} mood="deadpan" tag={LOOK_UP} sticker={{ text: "Locked in", tone: "mint" }} />
+      <div className="card flex w-full flex-col gap-1.5 px-4 py-3.5 text-lg">{children}</div>
+      {phone && <Turnout view={phone.view} />}
       {wait && <p className="text-mute text-base">{wait}</p>}
       {after}
     </section>
@@ -284,34 +331,57 @@ export function Chose({ label, children }: { label: string; children: ReactNode 
   );
 }
 
-/** The "look up" screen for every moment the phone has nothing to ask. The player's own character acts out how it is going. */
+/** Long lines get smaller, never longer than the picture allows. */
+function titleSize(text: string): string {
+  return text.length <= 18 ? "2.1rem" : text.length <= 30 ? "1.8rem" : text.length <= 46 ? "1.5rem" : "1.3rem";
+}
+
+/**
+ * The "look up" screen for every moment the phone has nothing to ask: the
+ * player's own character acting out how it is going, and a line about it.
+ */
 export function EyesUp({
   title = "Eyes on the TV",
-  emoji = "👀",
+  sub,
   player,
   mood = "idle",
   crowned,
+  others,
+  othersMood,
+  sticker,
+  prop,
+  kicker,
   children,
 }: {
   title?: string;
-  /** Used when there is no character to show. */
-  emoji?: string;
+  /** A quieter second line. */
+  sub?: ReactNode;
   player?: PublicPlayer;
   mood?: Mood;
   /** They won, and the TV has said so. */
   crowned?: boolean;
+  /** Who else this is about. They get into the picture. */
+  others?: readonly PublicPlayer[];
+  othersMood?: Mood;
+  /** Points, slapped onto the picture. */
+  sticker?: Sticker;
+  /** Something to stand beside. */
+  prop?: ReactNode;
+  kicker?: ReactNode;
   children?: ReactNode;
 }) {
   return (
-    <section className="flex flex-1 flex-col items-center justify-center gap-4 py-4 text-center">
-      {player ? (
-        <Character key={mood} index={player.avatar} mood={mood} crowned={crowned} className="animate-pop" style={{ fontSize: "9.5rem" }} />
-      ) : (
-        <span aria-hidden className="animate-wobble text-7xl leading-none">
-          {emoji}
-        </span>
-      )}
-      <h1 className="font-display text-4xl font-extrabold">{title}</h1>
+    <section className="eyes">
+      <Poster player={player} mood={mood} crowned={crowned} others={others} othersMood={othersMood} sticker={sticker} tag={title === "Eyes on the TV" ? undefined : LOOK_UP}>
+        {prop}
+      </Poster>
+      <div className="eyes-say">
+        {kicker && <p className="text-gold text-sm font-extrabold tracking-[0.14em] uppercase">{kicker}</p>}
+        <h1 key={title} className="eyes-title font-display animate-rise" style={{ fontSize: titleSize(title) }}>
+          {title}
+        </h1>
+        {sub && <p className="eyes-sub animate-fade">{sub}</p>}
+      </div>
       {children}
     </section>
   );

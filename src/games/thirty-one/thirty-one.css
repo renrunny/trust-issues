@@ -1,0 +1,697 @@
+/* Thirty-One: candles, the knock and the hands round the table. TV and phone. */
+
+/* ------------------------------------------------------------------ */
+/* Candles (art.tsx)                                                   */
+/* ------------------------------------------------------------------ */
+
+.t31-lives {
+  display: inline-flex;
+  gap: 0.14em;
+  vertical-align: bottom;
+}
+/* A life goes: the candle swells, the flame goes out, a puff of smoke, and it ends dark, also where nothing moves. */
+@keyframes t31-last {
+  0%, 100% { transform: none; }
+  15%, 60% { transform: scale(1.5); }
+}
+.t31-last {
+  --when: calc(var(--puff, 0.6s) + var(--nth) * 0.6s);
+  position: relative;
+  z-index: 2;
+  transform-origin: 50% 90%;
+  animation: t31-last 1.7s var(--when) ease-in-out;
+}
+@keyframes t31-snuff {
+  0%, 60% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.t31-snuffed {
+  opacity: 0;
+  animation: t31-snuff 0.7s var(--when) ease-in backwards;
+}
+@keyframes t31-smoke {
+  0% { opacity: 0; transform: translateY(12px) scale(0.3); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-24px) scale(1.35); }
+}
+.t31-smoke {
+  opacity: 0;
+  transform-origin: 15px 16px;
+  animation: t31-smoke 1.2s calc(var(--when) + 0.55s) ease-out;
+}
+
+/* ------------------------------------------------------------------ */
+/* The TV                                                              */
+/* ------------------------------------------------------------------ */
+
+.t31 {
+  /* Width of a card in somebody's hand, face down and turned over. */
+  --held: 3.5rem;
+  --up: 6rem;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+/* Four sit across from each other: the hands at the sides may not reach the ones in the middle, however wide the plates are. */
+.t31[data-n="4"] {
+  --up: 5.6rem;
+}
+.t31[data-n="4"][data-wide] {
+  --up: 4.9rem;
+}
+.t31[data-crowd="yes"] {
+  --held: 3.2rem;
+  --up: 4.5rem;
+}
+/* Six sit closest together: the ones on the long sides have neighbours on both. */
+.t31[data-n="6"] {
+  --up: 3.9rem;
+}
+.t31[data-crowd="very"] {
+  --held: 2.8rem;
+  --up: 3.1rem;
+}
+/* Room for a line of commentary that needs two, so that the table never jumps. */
+.t31 .ts-strip {
+  min-height: 4.6rem;
+}
+.t31 .ts-floor {
+  padding-top: 0.9rem;
+}
+@keyframes t31-page {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+.t31-page {
+  animation: t31-page 0.35s ease-out;
+}
+
+.t31 .tt-badge {
+  top: -1.05rem;
+}
+.t31 .tt-badge:has(.t31-knocker) {
+  background: var(--game);
+}
+
+/* Three candles are enough to light a table. */
+.t31 .tt-middle::before {
+  position: absolute;
+  inset: -4% 8%;
+  background: radial-gradient(50% 50% at 50% 50%, #ffcc3d2e, #ffcc3d00);
+  content: "";
+}
+.t31[data-tense] .tt-middle::before {
+  background: radial-gradient(50% 50% at 50% 50%, #ff547033, #ff547000);
+}
+
+/* The piles. */
+.t31-piles {
+  position: relative;
+  top: -0.4rem;
+  display: flex;
+  gap: 0.3em;
+  font-size: 6.7rem;
+  transition: opacity 0.4s;
+}
+.t31-piles[data-swept] {
+  opacity: 0;
+}
+.t31[data-crowd] .t31-piles {
+  font-size: 7.6rem;
+}
+.t31-pile {
+  position: relative;
+  display: block;
+  width: 1em;
+  height: 1.4em;
+}
+.t31-top,
+.t31-below,
+.t31-goes {
+  position: absolute;
+  inset: 0;
+}
+.t31-below {
+  border: 0.025em solid #22143f;
+  border-radius: 0.1em;
+  background: #fffdf6;
+  transform: rotate(-7deg);
+}
+.t31-below > svg {
+  margin: -0.025em;
+}
+@keyframes t31-goes {
+  0% { opacity: 1; transform: none; }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * 2.8em), calc(var(--dy) * 1.5em)) rotate(12deg) scale(0.45); }
+}
+.t31-goes {
+  z-index: 2;
+  opacity: 0;
+  animation: t31-goes 0.5s cubic-bezier(0.4, 0, 0.6, 1);
+}
+@keyframes t31-comes {
+  0% { opacity: 0; transform: translate(calc(var(--dx) * 2.8em), calc(var(--dy) * 1.5em)) rotate(-14deg) scale(0.45); }
+  30% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+.t31-comes {
+  animation: t31-comes 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+/* A hand, beside the plate of whoever holds it. */
+.t31-hand {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  font-size: var(--held);
+}
+.t31-hand:has(.t31-shown) {
+  z-index: 3;
+  font-size: var(--up);
+}
+/* Whoever knocks puts their arm where their cards were. */
+.t31-hand[data-knocked="knock"] {
+  opacity: 0;
+}
+.t31-hand[data-side="right"] {
+  top: 50%;
+  left: calc(100% + 1rem);
+  transform: translateY(-50%);
+}
+.t31-hand[data-side="left"] {
+  top: 50%;
+  right: calc(100% + 1rem);
+  transform: translateY(-50%);
+}
+.t31-hand[data-side="above"] {
+  /* A little more than below: this is where the tag on the plate is. */
+  bottom: calc(100% + 1.2rem);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.t31-hand[data-side="below"] {
+  top: calc(100% + 0.8rem);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.t31-hand[data-lean="right"] {
+  right: 0.6rem;
+  left: auto;
+  transform: none;
+}
+.t31-hand[data-lean="left"] {
+  left: 0.6rem;
+  transform: none;
+}
+/* Seven is the one number where the neighbour's cards would lie on top of these. */
+.t31[data-n="7"] .t31-hand:not([data-lean]):is([data-side="right"], [data-side="left"]) {
+  margin-top: 1.5rem;
+}
+/* With a full table three hands lie above each other on both sides, and every number must stay in sight. */
+.t31[data-crowd="very"] .t31-hand[data-side="above"] {
+  bottom: calc(100% + 0.5rem);
+}
+/* On the last turns every plate wears a tag, and the backs are small enough to make room for it. */
+.t31[data-crowd="very"][data-tense]:not([data-phase="show"]) .t31-hand[data-side="above"] {
+  bottom: calc(100% + 1.25rem);
+}
+.t31[data-crowd="very"] .t31-hand[data-side="below"] {
+  top: calc(100% + 0.5rem);
+}
+/* The tag of whoever knocked stays readable under the hand they show. */
+.t31-hand[data-side="above"][data-knocked="show"] {
+  bottom: calc(100% + 2.3rem);
+}
+.t31[data-crowd="very"] .t31-hand[data-side="above"][data-knocked="show"] {
+  bottom: calc(100% + 0.5rem);
+}
+.t31[data-crowd="very"] .t31-hand[data-side="above"][data-knocked="show"]:not([data-lean]) {
+  bottom: calc(100% + 1.25rem);
+}
+@keyframes t31-in {
+  0% { opacity: 0; transform: translateY(-0.5em) rotate(-16deg) scale(1.2); }
+  100% { opacity: 1; transform: none; }
+}
+.t31-card {
+  position: relative;
+  display: block;
+  width: 1em;
+  height: 1.4em;
+  animation: t31-in 0.3s 0.25s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+.t31-card + .t31-card {
+  margin-left: -0.4em;
+}
+.t31[data-phase="deal"] .t31-card {
+  animation-delay: calc(var(--k) * 0.36s + var(--seat) * 0.09s);
+}
+
+/* All hands up: they grow out from the plate, and then turn over. */
+@keyframes t31-grow {
+  0% { transform: scale(0.65); }
+  100% { transform: none; }
+}
+.t31-shown {
+  position: relative;
+  display: flex;
+  transform-origin: 50% 0;
+  animation: t31-grow 0.25s ease-out;
+}
+.t31-hand[data-side="above"] .t31-shown {
+  transform-origin: 50% 100%;
+}
+.t31-hand[data-side="right"] .t31-shown {
+  transform-origin: 0 50%;
+}
+.t31-hand[data-side="left"] .t31-shown {
+  transform-origin: 100% 50%;
+}
+.t31-shown .t31-card {
+  animation: none;
+}
+.t31-shown .t31-card + .t31-card {
+  margin-left: -0.36em;
+}
+@keyframes t31-away {
+  0% { transform: none; }
+  100% { transform: scaleX(0); }
+}
+@keyframes t31-turn {
+  0% { transform: scaleX(0); }
+  100% { transform: none; }
+}
+.t31-back {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(0);
+  animation: t31-away 0.14s calc(var(--turn) + var(--k) * 0.07s) ease-in backwards;
+}
+.t31-face {
+  position: relative;
+  animation: t31-turn 0.18s calc(var(--turn) + var(--k) * 0.07s + 0.14s) ease-out backwards;
+}
+@keyframes t31-worth {
+  0% { opacity: 0; transform: translateX(-50%) scale(0.3); }
+  70% { transform: translateX(-50%) scale(1.15); }
+  100% { opacity: 1; transform: translateX(-50%); }
+}
+.t31-worth {
+  position: absolute;
+  bottom: -0.9rem;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.2em;
+  padding: 0.05em 0.45em;
+  border: 0.2rem solid #22143f;
+  border-radius: 999px;
+  background: var(--color-paper);
+  color: #22143f;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1.15;
+  transform: translateX(-50%);
+  animation: t31-worth 0.35s calc(var(--turn) + 0.4s) cubic-bezier(0.2, 1, 0.4, 1) backwards;
+}
+@keyframes t31-ring {
+  0% { opacity: 0; transform: scale(1.3); }
+  100% { opacity: 1; transform: none; }
+}
+.t31-shown[data-low]::before,
+.t31-shown[data-won]::before {
+  position: absolute;
+  inset: -0.55rem;
+  border: 0.4rem solid var(--color-coral);
+  border-radius: 1.3rem;
+  background: color-mix(in srgb, var(--color-coral) 30%, transparent);
+  content: "";
+  animation: t31-ring 0.35s var(--ring) cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+.t31[data-crowd="very"] .t31-shown::before {
+  inset: -0.35rem;
+  border-width: 0.3rem;
+  border-radius: 0.7rem;
+}
+.t31-shown[data-won]::before {
+  border-color: var(--color-gold);
+  background: color-mix(in srgb, var(--color-gold) 30%, transparent);
+}
+
+.t31[data-n="6"] .t31-worth {
+  font-size: 2.1rem;
+}
+/* With a full table there is no room below the cards, so the number goes beside them. */
+.t31[data-crowd="very"] .t31-worth {
+  bottom: 50%;
+  left: calc(100% - 0.6rem);
+  font-size: 2.1rem;
+  transform: translateY(50%);
+  animation-name: t31-worth-beside;
+}
+.t31[data-crowd="very"] .t31-hand:is([data-side="left"], [data-lean="left"]) .t31-worth {
+  right: calc(100% - 0.6rem);
+  left: auto;
+}
+@keyframes t31-worth-beside {
+  0% { opacity: 0; transform: translateY(50%) scale(0.3); }
+  100% { opacity: 1; transform: translateY(50%); }
+}
+
+/* The knock. */
+@keyframes t31-shake {
+  0%, 22%, 46%, 100% { transform: none; }
+  26%, 50% { transform: translate(0.3rem, 0.7rem) rotate(0.5deg); }
+  30%, 54% { transform: translate(-0.4rem, -0.4rem) rotate(-0.4deg); }
+  35%, 60% { transform: translate(0.2rem, 0.2rem); }
+}
+.t31[data-phase="knock"] .tt {
+  animation: t31-shake 1.1s linear;
+}
+@keyframes t31-jump {
+  0%, 22%, 46%, 100% { transform: none; }
+  32% { transform: translateY(-1.8rem) rotate(-5deg); }
+  57% { transform: translateY(-1.3rem) rotate(4deg); }
+}
+.t31[data-phase="knock"] .t31-piles {
+  animation: t31-jump 1.1s ease-out;
+}
+.t31-reach {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.t31-reach > span {
+  position: relative;
+  display: block;
+  width: 0;
+  height: 0;
+}
+/* As long as it is from the knuckles to the plate, and cut off there: behind the plate the arm goes on for ever. */
+.t31-arm {
+  position: absolute;
+  bottom: 0;
+  left: -7rem;
+  width: 14rem;
+  clip-path: inset(0 -4rem -6rem);
+}
+@keyframes t31-bang {
+  0% { transform: translate(-50%, -260%); }
+  14% { transform: translate(-50%, -150%) scale(1.14); }
+  24% { transform: translate(-50%, -100%); }
+  36% { transform: translate(-50%, -140%) scale(1.12); }
+  48%, 100% { transform: translate(-50%, -100%); }
+}
+.t31-fist {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  font-size: 11rem;
+  transform: translate(-50%, -100%);
+  animation: t31-bang 1.1s cubic-bezier(0.4, 0, 0.8, 0.6);
+}
+/* At the top and at the bottom the arm goes straight through where the bubble would be, so there it is beside the plate. */
+@keyframes t31-say {
+  0% { opacity: 0; transform: translateX(-1rem) scale(0.7); }
+  100% { opacity: 1; transform: none; }
+}
+.t31 .tt-plate:has(.t31-hand:is([data-side="above"], [data-side="below"]):not([data-lean])) > .tt-says {
+  top: auto;
+  bottom: 0;
+  left: calc(100% + 0.9rem);
+  transform-origin: 0 50%;
+  animation-name: t31-say;
+}
+.t31 .tt-plate:has(.t31-hand[data-side="below"]:not([data-lean])) > .tt-says {
+  top: 0;
+  bottom: auto;
+}
+.t31-cheer {
+  font-size: 9rem;
+  line-height: 0.95;
+}
+
+/* The end. */
+.t31-finale {
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
+}
+.t31-finale .ts-sheet {
+  max-width: 50rem;
+}
+/* Two or three winners take their room from the sheet. */
+.t31-finale[data-shared] .ts-sheet {
+  max-width: 45rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* The phone                                                           */
+/* ------------------------------------------------------------------ */
+
+.t31-phone {
+  gap: 0.6rem;
+}
+/* Room for two lines, so that the cards stay where they are when the turn moves on. */
+.t31-phone .tp-turn {
+  display: grid;
+  min-height: 4.35rem;
+  align-content: center;
+  padding-block: 0.4rem;
+}
+/* The same for the reason why a card can't go. */
+.t31-phone .tp-why {
+  min-height: 2.7rem;
+}
+.t31-phone .tb-hand {
+  padding-top: 0.3rem;
+}
+/* There is room for all of each card, and for a thumb. Four of them overlap a little. */
+.t31-phone .tb-row {
+  justify-content: space-between;
+}
+.t31-phone .tb-slot {
+  flex: 0 1 1em;
+  max-width: 1em;
+}
+.t31-phone .tb-slot:last-child {
+  flex-shrink: 0;
+}
+/* Room for a card that is pulled up, and a tag on the one that has just arrived. */
+.t31-throwing .tb-hand {
+  padding-top: 2.1rem;
+}
+.t31-throwing .tb-slot[data-fresh]::after {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 0.5rem;
+  padding: 0.05rem 0.6rem;
+  border: 2px solid #22143f;
+  border-radius: 999px;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  content: "New";
+  font-size: 1rem;
+  font-weight: 800;
+  transition: transform 140ms cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+.t31-throwing .tb-slot[aria-pressed="true"]::after {
+  transform: translateY(-1.8rem);
+}
+.t31-throw {
+  min-height: 5.2rem;
+}
+.t31-count {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.t31-count > :last-child {
+  flex-shrink: 0;
+}
+/* The suit stands on top of the words, so that "28 in diamonds" fits beside three candles on the smallest phone. */
+.t31-count p {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.45rem;
+  min-height: 3.95rem;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+.t31-count b {
+  color: var(--color-gold);
+  font-size: 4.6rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 0.86;
+}
+.t31-count p span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+/* "30½ with three queens" */
+.t31-count [data-long] b {
+  font-size: 3.7rem;
+}
+.t31-count small {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--color-mute);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.t31-sources {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+  margin-block: auto;
+  font-size: 3rem;
+}
+/* On a last turn there is no knocking, so the cards get that room as well. */
+.t31-sources[data-roomy] {
+  font-size: 5rem;
+}
+.t31-sources button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.55rem 0.3rem 0.5rem;
+  border-radius: 1.1rem;
+  background: var(--color-card-2);
+  box-shadow: 0 4px 0 #00000066, inset 0 0 0 2px #ffffff1f;
+  touch-action: manipulation;
+}
+.t31-sources button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #00000066, inset 0 0 0 2px #ffffff1f;
+}
+.t31-sources button:disabled {
+  opacity: 0.6;
+}
+.t31-sources button > span {
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.t31-sources small {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--color-mute);
+  font-family: var(--ff-body), ui-sans-serif, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.t31-sources small[data-good] {
+  color: var(--color-mint);
+}
+.t31-felt {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  max-height: 13rem;
+  margin-top: 0.5rem;
+  border: 0.3rem solid color-mix(in srgb, var(--game) 26%, #1a1036);
+  border-radius: 3.5rem;
+  background: radial-gradient(70% 80% at 50% 45%, color-mix(in srgb, #9a63ff 38%, #15122e), color-mix(in srgb, #9a63ff 18%, #0f0b24));
+  font-size: 5rem;
+}
+.t31-felt[data-tense] {
+  border-color: color-mix(in srgb, var(--color-coral) 34%, #1a1036);
+  background: radial-gradient(70% 80% at 50% 45%, color-mix(in srgb, var(--color-coral) 38%, #15122e), color-mix(in srgb, var(--color-coral) 18%, #0f0b24));
+}
+.t31-sure {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-block: auto;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.t31-sure > :first-child {
+  flex-shrink: 0;
+}
+.t31-sure b {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--color-gold);
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+.t31-knock {
+  --btn-bg: color-mix(in srgb, var(--game) 22%, var(--color-ink));
+  justify-content: center;
+  min-height: 3.6rem;
+  margin-top: 0.5rem;
+  padding-block: 0.25rem;
+  box-shadow: 0 0.3rem 0 var(--btn-ledge), inset 0 0 0 2px var(--game);
+  font-size: 1.3rem;
+}
+.t31-left {
+  display: grid;
+  width: 100%;
+  margin-top: 1rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.t31-left li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding-block: 0.2rem;
+  border-top: 2px solid var(--color-line);
+}
+
+/* Short phones, and longer ones with the browser's bars in the way: everything a size smaller, so that nothing scrolls. */
+@media (max-height: 660px) {
+  .t31-phone .tp-turn {
+    min-height: 0;
+  }
+}
+@media (max-height: 620px) {
+  .t31-phone {
+    gap: 0.45rem;
+  }
+  .t31-phone .tb-hand {
+    --cw: 5.4rem !important;
+  }
+  .t31-count p {
+    min-height: 3.1rem;
+  }
+  .t31-count b,
+  .t31-count [data-long] b {
+    font-size: 3.6rem;
+  }
+  .t31-sources,
+  .t31-sources[data-roomy] {
+    font-size: 2.7rem;
+  }
+  .t31-sources button {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.4rem;
+    text-align: left;
+  }
+  .t31-sources button > span {
+    font-size: 1rem;
+  }
+  .t31-sure {
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+  .t31-throw {
+    min-height: 3.8rem;
+  }
+}

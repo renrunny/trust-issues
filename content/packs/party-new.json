@@ -1,0 +1,458 @@
+{
+  "pack": {
+    "id": "party-prompts-c",
+    "name": "Party prompts, third helping",
+    "description": "More pairs for Wrong Memo, setups for Straight Face, and votes and ratings for Read the Room.",
+    "ages": "teens"
+  },
+  "memos": [
+    {
+      "id": "pn-memo-lobster-getaway-car",
+      "a": "What you'd name a pet lobster",
+      "b": "What you'd name a getaway car"
+    },
+    {
+      "id": "pn-memo-car-toddler-shoes",
+      "a": "What you'd say to a car that won't start",
+      "b": "What you'd say to a toddler who won't put on shoes"
+    },
+    {
+      "id": "pn-memo-degrees",
+      "a": "The perfect temperature for a living room, in degrees",
+      "b": "The perfect temperature for a swimming pool, in degrees"
+    },
+    {
+      "id": "pn-memo-golf-cart-candles",
+      "a": "How many miles an hour is too fast for a golf cart?",
+      "b": "How many candles is too many for a birthday cake?"
+    },
+    {
+      "id": "pn-memo-cake-singing",
+      "a": "What you'd politely say about a cake that went very wrong",
+      "b": "What you'd politely say about a friend's terrible singing"
+    },
+    {
+      "id": "pn-memo-cat-grandfather",
+      "a": "What makes a cat furious",
+      "b": "What makes a grandfather furious"
+    },
+    {
+      "id": "pn-memo-walked-into-apologized",
+      "a": "Something you've walked straight into",
+      "b": "Something you've apologized to that wasn't a person"
+    },
+    {
+      "id": "pn-memo-castle-cruise-job",
+      "a": "The worst job in a medieval castle",
+      "b": "The worst job on a cruise ship"
+    },
+    {
+      "id": "pn-memo-elevator-red-carpet",
+      "a": "Something you'd do alone in an elevator",
+      "b": "Something you'd do on a red carpet"
+    },
+    {
+      "id": "pn-memo-grandmother-submarine",
+      "a": "A rule at your grandmother's house",
+      "b": "A rule on board a submarine"
+    },
+    {
+      "id": "pn-memo-airport-food-school-photo",
+      "a": "One word for airport food",
+      "b": "One word for your worst school photo"
+    },
+    {
+      "id": "pn-memo-wifi-weather",
+      "a": "Something you'd blame on the Wi-Fi",
+      "b": "Something you'd blame on the weather"
+    },
+    {
+      "id": "pn-memo-mute-fast-forward",
+      "a": "Something in life that needs a mute button",
+      "b": "Something in life that needs a fast-forward button"
+    },
+    {
+      "id": "pn-memo-closet-one-day",
+      "a": "Something at the very back of your closet",
+      "b": "Something you keep saying you'll use one day"
+    },
+    {
+      "id": "pn-memo-dentist-forest",
+      "a": "A sound you'd hear in a dentist's waiting room",
+      "b": "A sound you'd hear in a haunted forest"
+    },
+    {
+      "id": "pn-memo-pull-over-party",
+      "a": "A reason to pull over on the highway",
+      "b": "A reason to leave a party early"
+    },
+    {
+      "id": "pn-memo-mirror-pie",
+      "a": "What you'd say to the mirror on a very good day",
+      "b": "What you'd say to a pie fresh out of the oven"
+    },
+    {
+      "id": "pn-memo-bad-food-bad-music",
+      "a": "A place with terrible food",
+      "b": "A place with terrible music"
+    },
+    {
+      "id": "pn-memo-treehouse-office",
+      "a": "Something every good treehouse needs",
+      "b": "Something every good office needs"
+    },
+    {
+      "id": "pn-memo-bad-idea-long-story",
+      "a": "What people say right before a bad idea",
+      "b": "What people say right before a very long story"
+    },
+    {
+      "id": "pn-memo-junk-drawer-spaceship",
+      "a": "Something in a kitchen junk drawer",
+      "b": "Something you'd use to repair a spaceship"
+    },
+    {
+      "id": "pn-memo-teenager-bear",
+      "a": "What gets a teenager out of bed on a Saturday",
+      "b": "What gets a bear out of its cave in the spring"
+    },
+    {
+      "id": "pn-memo-red-light-opera",
+      "a": "Something you'd do at a very long red light",
+      "b": "Something you'd do at the opera"
+    },
+    {
+      "id": "pn-memo-lose-phone-old-teacher",
+      "a": "The worst place to lose your phone",
+      "b": "The worst place to run into your old teacher"
+    },
+    {
+      "id": "pn-memo-cheer-up-embarrass",
+      "a": "A good way to cheer yourself up",
+      "b": "A good way to embarrass a teenager"
+    },
+    {
+      "id": "pn-memo-tree-janitor",
+      "a": "Something a three-hundred-year-old tree has seen",
+      "b": "Something a school janitor has seen"
+    }
+  ],
+  "faces": [
+    {
+      "id": "pn-face-mona-lisa",
+      "prompt": "What the Mona Lisa is actually smiling about"
+    },
+    {
+      "id": "pn-face-spy-diary",
+      "prompt": "The most boring entry in a spy's diary"
+    },
+    {
+      "id": "pn-face-borrowed-car",
+      "prompt": "The worst thing to say as you hand back a borrowed car"
+    },
+    {
+      "id": "pn-face-paint-color",
+      "prompt": "The name of a paint color that nobody has ever picked"
+    },
+    {
+      "id": "pn-face-photographer",
+      "prompt": "What the wedding photographer mutters all afternoon"
+    },
+    {
+      "id": "pn-face-candle",
+      "prompt": "What a candle called Family Road Trip actually smells like"
+    },
+    {
+      "id": "pn-face-support-group",
+      "prompt": "A support group with exactly one member"
+    },
+    {
+      "id": "pn-face-grandmother-review",
+      "prompt": "A grandmother's very first online review"
+    },
+    {
+      "id": "pn-face-substitute",
+      "prompt": "An alarming first sentence from a substitute teacher"
+    },
+    {
+      "id": "pn-face-cheese-fine-print",
+      "prompt": "The fine print on a lifetime supply of cheese"
+    },
+    {
+      "id": "pn-face-sir-gary",
+      "prompt": "Why Sir Gary is no longer welcome at the Round Table"
+    },
+    {
+      "id": "pn-face-pharaoh",
+      "prompt": "The pharaoh's only complaint about his new pyramid"
+    },
+    {
+      "id": "pn-face-refrigerator",
+      "prompt": "A message your refrigerator sends you at midnight"
+    },
+    {
+      "id": "pn-face-suitcase-postcard",
+      "prompt": "A postcard from your lost suitcase"
+    },
+    {
+      "id": "pn-face-slow-news",
+      "prompt": "The headline on the slowest news day in history"
+    },
+    {
+      "id": "pn-face-two-for-one",
+      "prompt": "A two-for-one deal that nobody wants"
+    },
+    {
+      "id": "pn-face-neighbor-garage",
+      "prompt": "What the neighbor is building in the garage at two in the morning"
+    },
+    {
+      "id": "pn-face-not-on-mute",
+      "prompt": "What you said right before you noticed you weren't on mute"
+    },
+    {
+      "id": "pn-face-merit-badge",
+      "prompt": "The strangest merit badge a scout ever earned"
+    },
+    {
+      "id": "pn-face-suggestion-box",
+      "prompt": "A note in the pirates' suggestion box"
+    },
+    {
+      "id": "pn-face-rented-tuxedo",
+      "prompt": "A note that somebody left in the pocket of a rented tuxedo"
+    },
+    {
+      "id": "pn-face-nature-documentary",
+      "prompt": "What a nature documentary would say about this family at dinner"
+    },
+    {
+      "id": "pn-face-ballad",
+      "prompt": "The title of a heartbreaking ballad about a very small problem"
+    },
+    {
+      "id": "pn-face-slow-clap",
+      "prompt": "The worst moment to start a slow clap"
+    },
+    {
+      "id": "pn-face-food-taster",
+      "prompt": "What the king's food taster says after a very long pause"
+    },
+    {
+      "id": "pn-face-bank-loot",
+      "prompt": "The loot from the world's least ambitious bank robbery"
+    },
+    {
+      "id": "pn-face-recipe-step-four",
+      "prompt": "Step four of a recipe you should have stopped following"
+    },
+    {
+      "id": "pn-face-chased-out",
+      "prompt": "The silliest reason anybody was ever chased out of a village"
+    }
+  ],
+  "polls": [
+    {
+      "id": "pn-poll-small-miracle",
+      "prompt": "You can have one very small miracle, for life. Which?",
+      "options": ["Every traffic light turns green", "I always pick the fastest line", "My phone battery never dies", "I never stub a toe"]
+    },
+    {
+      "id": "pn-poll-family-band",
+      "prompt": "This family is starting a band. What do you do in it?",
+      "options": ["Sing lead, obviously", "Drums, loudly", "Tambourine, badly", "Manage it from the couch"]
+    },
+    {
+      "id": "pn-poll-best-smell",
+      "prompt": "What is the best smell in the world?",
+      "options": ["Bread in the oven", "Coffee I didn't have to make", "Rain on a hot street", "Gasoline, and I'm sorry"]
+    },
+    {
+      "id": "pn-poll-bring-back",
+      "prompt": "You can bring one of these back from the past. Which?",
+      "options": ["Drive-in movies", "Phones you can slam", "Handwritten letters", "Saturday morning cartoons"]
+    },
+    {
+      "id": "pn-poll-bookshelf",
+      "prompt": "The new bookshelf arrives in forty pieces. What are you doing?",
+      "options": ["Reading the instructions", "Ignoring the instructions", "Holding the flashlight", "Making everybody sandwiches"]
+    },
+    {
+      "id": "pn-poll-cold-pool",
+      "prompt": "How do you get into a cold swimming pool?",
+      "options": ["Jump in", "One toe at a time", "Somebody has to push me", "I don't. I guard the towels."]
+    },
+    {
+      "id": "pn-poll-old-joke",
+      "prompt": "Somebody starts a joke you've heard a hundred times. What do you do?",
+      "options": ["Laugh anyway", "Say the punch line first", "Groan loudly", "Fix the way they tell it"]
+    },
+    {
+      "id": "pn-poll-real-life-extras",
+      "prompt": "Which of these should real life have?",
+      "options": ["Theme music", "A narrator", "Training montages", "A blooper reel"]
+    },
+    {
+      "id": "pn-poll-famous-chef",
+      "prompt": "A famous chef is coming over for dinner. What do you serve?",
+      "options": ["My best dish, nervously", "Takeout on nice plates", "Grilled cheese, no apologies", "Nothing. The chef can cook."]
+    },
+    {
+      "id": "pn-poll-live-for-a-year",
+      "prompt": "You have to live in one of these for a year. Which?",
+      "options": ["A lighthouse", "A houseboat", "A treehouse", "A castle with no heating"]
+    },
+    {
+      "id": "pn-poll-small-victory",
+      "prompt": "What is the most satisfying small victory?",
+      "options": ["Peeling a sticker off in one piece", "Catching something you dropped", "Finding money in an old coat", "Getting the last parking spot"]
+    },
+    {
+      "id": "pn-poll-fries-illegal",
+      "prompt": "Fries are now illegal. What do you do with your potatoes?",
+      "options": ["Mash them", "Bake them", "Turn them into chips", "Keep frying, with the curtains shut"]
+    },
+    {
+      "id": "pn-poll-goat",
+      "prompt": "Somebody gives you a goat. What happens next?",
+      "options": ["It lives with me now", "I find it a nice farm", "I name it, then I panic", "The neighbor gets a goat"]
+    },
+    {
+      "id": "pn-poll-birthday-cards",
+      "prompt": "What happens to your birthday cards after your birthday?",
+      "options": ["Kept forever in a box", "Only the funny ones survive", "On display for months", "Checked for cash, then gone"]
+    }
+  ],
+  "who": [
+    {
+      "id": "pn-who-store",
+      "prompt": "Who here comes home from the store with everything except what they went for?"
+    },
+    {
+      "id": "pn-who-landmarks",
+      "prompt": "Who here gives directions by buildings that aren't there anymore?"
+    },
+    {
+      "id": "pn-who-dishwasher",
+      "prompt": "Who here reloads the dishwasher after somebody else has loaded it?"
+    },
+    {
+      "id": "pn-who-cut-hair",
+      "prompt": "Who here would you trust to cut your hair tonight?"
+    },
+    {
+      "id": "pn-who-auction",
+      "prompt": "Who here would wave to a friend at an auction and come home with a piano?"
+    },
+    {
+      "id": "pn-who-twine",
+      "prompt": "Who here would drive two hours out of the way to see the world's largest ball of twine?"
+    },
+    {
+      "id": "pn-who-not-hungry",
+      "prompt": "Who here says they're not hungry and then eats half of yours?"
+    },
+    {
+      "id": "pn-who-good-box",
+      "prompt": "Who here is keeping a box because it's a really good box?"
+    },
+    {
+      "id": "pn-who-lifeboat",
+      "prompt": "The ship is sinking. Who here is already in the lifeboat with a sandwich?"
+    },
+    {
+      "id": "pn-who-solitaire",
+      "prompt": "Who here would cheat at solitaire?"
+    },
+    {
+      "id": "pn-who-hated-song",
+      "prompt": "Who here knows every word of a song they claim to hate?"
+    },
+    {
+      "id": "pn-who-menu",
+      "prompt": "Who here could read a menu out loud and make it sound like Shakespeare?"
+    },
+    {
+      "id": "pn-who-unread",
+      "prompt": "Who here has the most unread emails right now?"
+    },
+    {
+      "id": "pn-who-faucet",
+      "prompt": "Who here starts by fixing a faucet and ends up rebuilding the bathroom?"
+    }
+  ],
+  "scales": [
+    {
+      "id": "pn-scale-fitted-sheet",
+      "prompt": "How good are you at folding a fitted sheet?",
+      "low": "I roll it into a ball",
+      "high": "Flat as an envelope"
+    },
+    {
+      "id": "pn-scale-spelling-bee",
+      "prompt": "How far would you get in a spelling bee?",
+      "low": "Out on 'banana'",
+      "high": "Home with the trophy"
+    },
+    {
+      "id": "pn-scale-bedroom",
+      "prompt": "How tidy is your bedroom right now?",
+      "low": "Bring a shovel",
+      "high": "Open for tours"
+    },
+    {
+      "id": "pn-scale-licorice",
+      "prompt": "How good is black licorice?",
+      "low": "Chewy old tire",
+      "high": "Hand me the bag"
+    },
+    {
+      "id": "pn-scale-next-door",
+      "prompt": "How much would you like living next door to this family?",
+      "low": "Moving out by Friday",
+      "high": "Best street in town"
+    },
+    {
+      "id": "pn-scale-fake-thrilled",
+      "prompt": "How well can you pretend to love a gift?",
+      "low": "My face tells all",
+      "high": "I deserve an award"
+    },
+    {
+      "id": "pn-scale-crooked-picture",
+      "prompt": "How much does a crooked picture on the wall bother you?",
+      "low": "What picture?",
+      "high": "I'm already up fixing it"
+    },
+    {
+      "id": "pn-scale-names",
+      "prompt": "How good are you at remembering names?",
+      "low": "Hello, you",
+      "high": "Names, birthdays, pets"
+    },
+    {
+      "id": "pn-scale-leftovers",
+      "prompt": "How brave are you with old leftovers?",
+      "low": "One day and it's out",
+      "high": "I scrape off the fuzz"
+    },
+    {
+      "id": "pn-scale-raisin-cookie",
+      "prompt": "How do you feel about raisins in a cookie?",
+      "low": "I've been betrayed",
+      "high": "That's the best part"
+    },
+    {
+      "id": "pn-scale-free-samples",
+      "prompt": "How excited do you get about free samples?",
+      "low": "No, thank you",
+      "high": "I go back in disguise"
+    },
+    {
+      "id": "pn-scale-all-day",
+      "prompt": "How well could you explain what everybody here does all day?",
+      "low": "Something with computers",
+      "high": "I could fill in for them"
+    }
+  ]
+}

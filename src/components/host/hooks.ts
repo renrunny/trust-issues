@@ -10,6 +10,7 @@ import { isInputStep } from "@/game/pacing";
 import { patchSettings } from "@/game/settings";
 import type { Beat, ClientView, Settings } from "@/game/types";
 import { Outbox } from "./outbox";
+import { BEAT_TIMING } from "../timing";
 
 /* ------------------------------------------------------------------ */
 /* Page                                                                */
@@ -206,36 +207,6 @@ export function finishedIds(view: ClientView): string[] {
 /* Sound                                                               */
 /* ------------------------------------------------------------------ */
 
-/**
- * When each staged reveal lands, in seconds after the beat appears. The
- * scenes use the same numbers for their animation delays, so picture and
- * sound stay together.
- */
-export const BEAT_TIMING = {
-  liePickers: 0.7,
-  lieStamp: 1.5,
-  lieAuthor: 2.1,
-  truthStamp: 0.9,
-  trustAnswer: 0.9,
-  doomStamp: 1.0,
-  ratName: 1.2,
-  ratStamp: 2.0,
-  memoName: 1.5,
-  memoStamp: 2.4,
-  faceName: 1.4,
-  faceStamp: 2.3,
-  doorRoll: 0.8,
-  doorResult: 2.5,
-  drumRoll: 1.05,
-  verdicts: 2.6,
-  boomStamp: 0.35,
-  boomBill: 1.1,
-  hideOpen: 1.5,
-  giftFirst: 1.1,
-  /** Boxes open one after another. */
-  giftEach: 0.9,
-} as const;
-
 interface Snapshot {
   seq: number;
   stage: ClientView["stage"];
@@ -286,10 +257,10 @@ function cuesFor(view: ClientView): Array<[Cue, number]> {
     case "memoReveal":
       return [
         ["drum", 0],
-        [beat.fooled.length > beat.spotted.length ? "lie" : "truth", T.memoStamp],
+        [beat.oddId && (beat.fooled.length > beat.spotted.length || !beat.spotted.length) ? "lie" : "truth", T.memoStamp],
       ];
     case "faceTop":
-      return [["laugh", 0.6]];
+      return [[beat.voters.length ? "laugh" : "crickets", 0.6]];
     case "faceUnmask":
       return [
         ["drum", 0],
@@ -320,14 +291,33 @@ function cuesFor(view: ClientView): Array<[Cue, number]> {
     case "giftBest":
       return [
         ["reveal", 0],
-        ["laugh", 2.3],
+        ["laugh", T.giftStamp],
       ];
-    case "sortResult":
-      return [["score", 0.3]];
+    case "dilemmaChoices":
+      return [
+        ["drum", 0],
+        ["reveal", T.dilemmaFlip],
+      ];
     case "dilemmaOutcome":
-      return [[beat.losers.length ? "ouch" : "reveal", 0]];
+      return [[beat.losers.length ? "ouch" : "reveal", T.dilemmaFallout]];
+    case "sortResult":
+      return [["score", T.sortMark]];
     case "scores":
       return [["score", 0]];
+    case "detectorResult":
+      return [
+        ["drum", 0],
+        [beat.truth ? "truth" : "lie", T.verdict],
+      ];
+    case "sealed":
+      return [["reveal", 0]];
+    case "quote":
+      return [
+        ["reveal", 0],
+        ["laugh", 2.4],
+      ];
+    case "bonds":
+      return [["reveal", 0]];
     case "doomed":
       return beat.doomed.length
         ? [

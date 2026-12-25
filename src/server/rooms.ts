@@ -1,5 +1,5 @@
 import "server-only";
-import { PRESENCE_MS, ROOM_TTL_SECONDS } from "@/game/constants";
+import { PRESENCE_MS, ROOM_TTL_SECONDS, SHOW_EDITION } from "@/game/constants";
 import { reduce } from "@/game/engine";
 import { shownIds } from "@/game/playlist";
 import { cryptoRng } from "@/game/rng";
@@ -318,6 +318,9 @@ export async function act(code: string, token: string | null, action: Action, ip
   const seen = action.type === "start" ? await playedBefore(getStore()) : undefined;
   return change(code, token, ip, (room, actor, ctx) => {
     if (room.stage !== "show" || !room.show) return { ok: false, code: "stale", message: "Trust Issues isn't on right now." };
+    if (action.type === "start" && actor.kind === "host" && action.tv !== SHOW_EDITION) {
+      return { ok: false, code: "old_screen", message: "The show has been updated. Reload this page, then start it again. Everybody keeps their seat." };
+    }
     const before = room.show;
     const res = reduce(before, actor, action, {
       now: ctx.now,

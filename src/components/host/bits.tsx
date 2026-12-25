@@ -19,6 +19,8 @@ import type { Countdown } from "@/client/useRoom";
 import type { ClientView, PlayerId, PublicPlayer } from "@/game/types";
 import { Character, memberOf, type Mood } from "@/components/cast/Character";
 import { Avatar, cx } from "@/components/ui";
+import { PhoneMark, SkullMark } from "./marks";
+import "./stage.css";
 
 /* ------------------------------------------------------------------ */
 /* Context                                                             */
@@ -57,13 +59,14 @@ export function useClock(): TvClock {
   return useContext(ClockContext);
 }
 
-export function makeWho(players: readonly PublicPlayer[]): (id: PlayerId) => PublicPlayer {
+export function makeWho({ players, left }: Pick<ClientView, "players" | "left">): (id: PlayerId) => PublicPlayer {
   const byId = new Map(players.map((p) => [p.id, p]));
   return (id) =>
     byId.get(id) ?? {
       id,
       name: "Someone",
       avatar: 15,
+      ...left?.find((p) => p.id === id),
       score: 0,
       rank: 0,
       role: "player",
@@ -72,7 +75,29 @@ export function makeWho(players: readonly PublicPlayer[]): (id: PlayerId) => Pub
       doomed: false,
       waiting: false,
       howto: false,
+      wins: 0,
+      champion: false,
+      streak: 0,
+      secrets: 0,
     };
+}
+
+/* ------------------------------------------------------------------ */
+/* What the scores were a moment ago                                   */
+/* ------------------------------------------------------------------ */
+
+let lastSeen: { show: string; scores: ReadonlyMap<PlayerId, number> } | null = null;
+
+const showOf = (view: ClientView) => `${view.code}:${view.gameNo}`;
+
+/** Keeps the scores on screen in mind. Called after every view has been shown. */
+export function rememberScores(view: ClientView): void {
+  lastSeen = { show: showOf(view), scores: new Map(view.players.map((p) => [p.id, p.score])) };
+}
+
+/** The scores as they were before the view that is just now coming in. Nothing after a refresh. */
+export function recallScores(view: ClientView): ReadonlyMap<PlayerId, number> | undefined {
+  return lastSeen?.show === showOf(view) ? lastSeen.scores : undefined;
 }
 
 /* ------------------------------------------------------------------ */
@@ -121,16 +146,27 @@ export function sizeFor(length: number, steps: ReadonlyArray<readonly [number, n
   return `${smallest}rem`;
 }
 
+/**
+ * About how wide a line of heavy type is, in em. Good enough to give "Will" and
+ * "Wilhelmina" each the biggest letters that fit, without measuring the page.
+ */
+export function ems(text: string): number {
+  let sum = 0;
+  for (const c of text) sum += /[MWmw@%]/.test(c) ? 0.97 : /[ilIjtfr1.,:;'’!|() -]/.test(c) ? 0.4 : /[A-Z0-9&]/.test(c) ? 0.72 : 0.62;
+  return Math.max(0.5, sum);
+}
+
+/** The biggest size (rem) at which every one of these lines fits in `width` rem, between `least` and `most`. */
+export function fitLines(lines: readonly string[], width: number, most: number, least = 1.15): number {
+  return Math.max(least, Math.min(most, width / Math.max(...lines.map(ems))));
+}
+
 /* ------------------------------------------------------------------ */
 /* Players                                                             */
 /* ------------------------------------------------------------------ */
 
 export function DoomMark() {
-  return (
-    <span role="img" aria-label="doomed" title="Doomed by the prophecy" className="ml-[0.25em] inline-block">
-      💀
-    </span>
-  );
+  return <SkullMark label="doomed" className="ml-[0.3em]" style={{ height: "0.92em", width: "0.92em", verticalAlign: "-0.08em" }} />;
 }
 
 /** A player's name, with the doomed badge when they wear it. */
@@ -154,6 +190,50 @@ export function Names({ ids, className }: { ids: readonly PlayerId[]; className?
           {i > 0 && (i === ids.length - 1 ? " and " : ", ")}
           <Name id={id} />
         </Fragment>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * A name as large as it will go in `width` rem, in as many lines as suit it:
+ * "Grandma Jo" would rather be two short lines than one that is cut off.
+ */
+export function FitName({
+  name,
+  width,
+  most,
+  least = 1.1,
+  lines = 2,
+  split = 1.2,
+  className,
+}: {
+  name: string;
+  /** Rem. */
+  width: number;
+  /** Biggest and smallest type, in rem. Past the smallest it is cut off with dots. */
+  most: number;
+  least?: number;
+  lines?: 1 | 2;
+  /** Biggest type once there are two lines of it. They take 2.1 times this. */
+  split?: number;
+  className?: string;
+}) {
+  let rows = [name];
+  const gaps = [...name].flatMap((c, i) => (c === " " ? [i] : []));
+  if (lines === 2 && gaps.length > 0 && fitLines(rows, width, most, 0) < Math.min(most, 1.4)) {
+    const cut = gaps.reduce((best, i) => (Math.abs(i - name.length / 2) < Math.abs(best - name.length / 2) ? i : best));
+    rows = [name.slice(0, cut), name.slice(cut + 1)];
+  }
+  const size = fitLines(rows, width, rows.length > 1 ? Math.min(most, split) : most, least);
+  return (
+    <span className={cx("block max-w-full min-w-0 leading-[1.05]", className)} style={{ fontSize: `${size}rem` }}>
+      {/* The padding keeps the tails of g, p and y from being cut off with the rest. */}
+      {rows.map((row, i) => (
+        <span key={i} className="-mb-[0.12em] block truncate pb-[0.12em]">
+          {row}
+          {i < rows.length - 1 && " "}
+        </span>
       ))}
     </span>
   );
@@ -334,7 +414,7 @@ export function Stamp({
 export function PhoneCue({ children, className, size = 1.9 }: { children: ReactNode; className?: string; size?: number }) {
   return (
     <p className={cx("tv-cue", className)} style={{ fontSize: `${size}rem` }}>
-      <span aria-hidden>📱</span>
+      <PhoneMark style={{ height: "1.15em", width: "0.76em" }} />
       <span>{children}</span>
     </p>
   );
@@ -349,18 +429,34 @@ export function Letter({ i }: { i: number }) {
   );
 }
 
+/** "Waiting for Rob", or for his phone: a line to shout at. One name, or a word, to a row. */
+export function waitingText(late: readonly PublicPlayer[]): { lead: string; rows: string[] } {
+  const lead = late.every((p) => !p.connected) ? "Wake up," : "Waiting for";
+  if (late.length > 2) return { lead, rows: [`${late.length} phones`] };
+  const rows = late.map((p, i) => (i > 0 ? `& ${p.name}` : p.name));
+  // Grandma Jo gets two lines rather than small print.
+  return { lead, rows: late.length === 1 && rows[0].length > 9 ? rows[0].split(" ") : rows };
+}
+
 /**
  * The countdown ring. Gold while there is time, coral and pulsing for the
  * last five seconds, grey with a label when the host has paused the game.
+ *
+ * When the room is only waiting for one or two people and the clock has been
+ * cut short, their face is in the clock, with their name across it.
  */
 export function Clock({ size = 7.5, className }: { size?: number; className?: string }) {
   const clock = useClock();
+  const { view, who } = useTv();
   if (clock.seconds === null) return null;
+  const late = (view.waitingFor ?? []).map(who);
+  const wanted = late.length > 0 && !clock.paused;
   const urgent = !clock.paused && clock.seconds <= 5;
   const fraction = clock.total ? Math.min(1, Math.max(0, (clock.ms ?? 0) / (clock.total * 1000))) : 1;
   const r = 43;
   const circumference = 2 * Math.PI * r;
-  const stroke = clock.paused ? "var(--color-mute)" : urgent ? "var(--color-coral)" : "var(--color-gold)";
+  const stroke = clock.paused ? "var(--color-mute)" : urgent || wanted ? "var(--color-coral)" : "var(--color-gold)";
+  const call = waitingText(late);
   return (
     <div
       role="timer"
@@ -368,7 +464,7 @@ export function Clock({ size = 7.5, className }: { size?: number; className?: st
       className={cx("tv-clock relative flex shrink-0 flex-col items-center", className)}
       style={{ width: `${size}rem` }}
     >
-      <div className={cx("relative", urgent && "animate-pulse-soft")} style={{ width: `${size}rem`, height: `${size}rem` }}>
+      <div className={cx("relative", urgent && !wanted && "animate-pulse-soft")} style={{ width: `${size}rem`, height: `${size}rem` }}>
         <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden>
           <circle cx="50" cy="50" r={r} fill="var(--color-ink-2)" stroke="#ffffff1f" strokeWidth="9" />
           <circle
@@ -383,19 +479,52 @@ export function Clock({ size = 7.5, className }: { size?: number; className?: st
             strokeDashoffset={circumference * (1 - fraction)}
           />
         </svg>
-        <span
-          className={cx(
-            "font-display tabular absolute inset-0 flex items-center justify-center font-extrabold",
-            urgent ? "text-coral" : clock.paused ? "text-mute" : "text-paper",
-          )}
-          style={{ fontSize: `${size * (clock.seconds > 99 ? 0.34 : 0.44)}rem` }}
-        >
-          {clock.seconds}
-        </span>
+        {wanted ? (
+          <span className="absolute inset-0 flex items-center justify-center">
+            <span className="tv-wanted-face animate-pop flex" aria-hidden>
+              {late.slice(0, 2).map((p, i) => (
+                <Avatar
+                  key={p.id}
+                  index={p.avatar}
+                  mood={p.connected ? "shock" : "asleep"}
+                  style={{ fontSize: `${(size * (late.length > 1 ? 0.52 : 0.8)) / 1.8}rem`, boxShadow: "none", marginLeft: i ? `${size * -0.12}rem` : undefined }}
+                />
+              ))}
+            </span>
+            <span className="tv-wanted-secs font-display tabular" style={{ fontSize: `${size * 0.24}rem` }}>
+              {clock.seconds}
+            </span>
+          </span>
+        ) : (
+          <span
+            className={cx(
+              "font-display tabular absolute inset-0 flex items-center justify-center font-extrabold",
+              urgent ? "text-coral" : clock.paused ? "text-mute" : "text-paper",
+            )}
+            style={{ fontSize: `${size * (clock.seconds > 99 ? 0.34 : 0.44)}rem` }}
+          >
+            {clock.seconds}
+          </span>
+        )}
       </div>
+      {wanted && (
+        <p className="tv-wanted animate-stamp" role="status" style={{ top: `${size * 0.72}rem`, ...vars({ "--stamp-tilt": "-3deg" }) }}>
+          <span className="tv-wanted-lead">{call.lead}</span>
+          <span className="tv-wanted-name font-display" style={{ fontSize: `${fitLines(call.rows, size * 1.2, 2.1)}rem` }}>
+            {call.rows.map((row, i) => (
+              <span key={i} className="block">
+                {row}{" "}
+              </span>
+            ))}
+          </span>
+        </p>
+      )}
       {clock.paused && (
         <span className="pill tv-paper relative -mt-3 text-[1.25rem]">
-          <span aria-hidden>⏸</span> Paused
+          <svg viewBox="0 0 10 10" className="size-[0.8em]" aria-hidden>
+            <path d="M2 1h2v8H2zM6 1h2v8H6z" fill="currentColor" />
+          </svg>
+          Paused
         </span>
       )}
     </div>
@@ -495,6 +624,9 @@ export function useLater(seconds: number): boolean {
   }, [seconds]);
   return calm || passed;
 }
+
+/** When the scoreboard counts, in milliseconds after it comes up. The strip below it keeps the same time. */
+export const COUNT_UP = { delay: 1100, duration: 800 } as const;
 
 /**
  * Counts from one number to another. With reduced motion it simply shows the

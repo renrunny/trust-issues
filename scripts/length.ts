@@ -101,5 +101,5 @@ const all: Partial<Record<RoundKind, number[]>> = {};
 for (let seed = 1; seed <= GAMES * 2; seed++) {
   for (const [kind, secs] of Object.entries(play(4, { length: "full" }, 0.65, seed).spent)) (all[kind as RoundKind] ??= []).push(...secs);
 }
-console.log(ALL_STYLES.map((k) => `  ${k}: ${Math.round(mean(all[k] ?? [0]))}`).join("\n"));
+console.log([...ALL_STYLES, "detector" as const].map((k) => `  ${k}: ${Math.round(mean(all[k] ?? [0]))}`).join("\n"));
 console.log(`  around the games: ${Math.round(mean(Array.from({ length: GAMES }, (_, i) => play(4, { length: "full" }, 0.65, i + 1).around)))}`);

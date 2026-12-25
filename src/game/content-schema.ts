@@ -94,6 +94,8 @@ export const PackSchema = z.object({
     description: z.string().optional(),
     /** Who may be asked these. Left out, it means "teens". */
     ages: z.enum(["kids", "teens", "all"]).optional(),
+    /** Only comes out at this time of year (see SEASONS in constants.ts). */
+    season: z.enum(["christmas", "new-year", "halloween"]).optional(),
   }),
   fib: z.array(FibSchema).optional(),
   polls: z.array(PollSchema).optional(),
@@ -108,3 +110,36 @@ export const PackSchema = z.object({
 });
 
 export type Pack = z.infer<typeof PackSchema>;
+
+/* ------------------------------------------------------------------ */
+/* Secrets: quick questions about yourself, asked in the lobby         */
+/* ------------------------------------------------------------------ */
+
+const named = (max: number) => short(max).refine((t) => t.split("{name}").length === 2, "say {name} exactly once");
+const secretBase = { id, ages: z.enum(["kids", "teens", "all"]), ask: short(90) };
+
+/**
+ * A question that a phone asks its owner before the show. The Lie Detector
+ * turns the answer into a statement about them, or into the opposite of one.
+ */
+export const SecretSchema = z.discriminatedUnion("kind", [
+  /** Yes or no, with a sentence for each. */
+  z.object({ ...secretBase, kind: z.literal("yesno"), yes: named(110), no: named(110) }),
+  /** How many. `{n}` is where the number goes. */
+  z
+    .object({ ...secretBase, kind: z.literal("count"), say: named(110), max: z.number().int().min(5).max(200) })
+    .refine((q) => q.say.split("{n}").length === 2, "say {n} exactly once"),
+  /** One of a few. `{x}` is where the answer goes. */
+  z
+    .object({ ...secretBase, kind: z.literal("pick"), say: named(100), options: z.array(short(26)).min(3).max(4) })
+    .refine((q) => q.say.split("{x}").length === 2, "say {x} exactly once"),
+]);
+
+export const SecretsSchema = z.array(SecretSchema).min(1).superRefine((all, ctx) => {
+  const seen = new Set<string>();
+  for (const q of all) {
+    if (seen.has(q.id)) ctx.addIssue({ code: "custom", message: `id "${q.id}" is used twice` });
+    seen.add(q.id);
+    if (q.kind === "pick" && new Set(q.options.map((o) => o.toLowerCase())).size !== q.options.length) ctx.addIssue({ code: "custom", message: `${q.id}: duplicate options` });
+  }
+});
