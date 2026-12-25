@@ -738,9 +738,9 @@ describe("secrets", () => {
     expect(viewOf(t, "p1").me!.hand.map(suitOf).join("")).toBe("SSHHCD");
   });
 
-  it("gives somebody who only watches the TV's view", () => {
+  it("gives nothing to somebody who only watches, and no hand to the TV", () => {
     const t = sit();
-    expect(viewOf(t, "p9")).toEqual(viewOf(t));
+    expect(viewOf(t, "p9")).toBeNull();
     expect(viewOf(t).me).toBeUndefined();
   });
 });

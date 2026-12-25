@@ -741,7 +741,7 @@ describe("time", () => {
       t.move("p1", { type: "bid", n: 3, grudge: "p2" });
       t.leave("p1");
       expect(viewOf(t)).toMatchObject({ phase: "bid", answered: ["p1"] });
-      expect(viewOf(t, "p1").mine).toBeUndefined();
+      expect(viewOf(t, "p1")).toBeNull();
       t.move("p2", { type: "bid", n: 5, grudge: "p1" });
       // The host may press Skip in the middle of it. That speaks for everybody who is late.
       if (skip) t.skip();
