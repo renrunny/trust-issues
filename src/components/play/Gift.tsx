@@ -10,6 +10,7 @@ import { memberOf } from "@/components/cast/Character";
 import { BoxArt } from "@/components/props";
 import { cx, fmt } from "@/components/ui";
 import { Choice, Chose, ErrorNote, Locked, participantsOf, playerById, progressLine, roundKicker, StepHead, useSender, type ScreenProps } from "./parts";
+import { mid } from "./aside";
 import { SaidChoice, SaidList, Took, WriteBox } from "./words";
 
 type Gift = Extract<RoundView, { kind: "gift" }>;
@@ -91,7 +92,7 @@ export function GiftScreen({ room, view, me }: ScreenProps) {
         <Took view={view} />
         <Chose label="You said">“{my.pitch}”</Chose>
         <p className="text-mute">
-          It&apos;s really {my.gift.name.toLowerCase()} <span aria-hidden>{my.gift.emoji}</span>
+          It&apos;s really {mid(my.gift.name)} <span aria-hidden>{my.gift.emoji}</span>
         </p>
       </Locked>
     );

@@ -126,6 +126,33 @@
 /* The Rat's or the author's or the odd one out's private business, in separate lines. */
 .wp-note { display: flex; flex-direction: column; gap: 0.3rem; }
 
+/* Everybody's answers. In two columns the words run around their letter. */
+.wp-answers { display: grid; gap: 0.625rem; }
+.wp-answers[data-two="true"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.wp-answers[data-two="true"] > .btn.choice {
+  display: block;
+  min-height: 3.25rem;
+  padding: 0.4rem 0.55rem;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+.wp-answers[data-two="true"] > .btn.choice-center { grid-column: 1 / -1; text-align: center; }
+.wp-answers[data-two="true"] .choice-key,
+.wp-answers[data-two="true"] .wp-heart {
+  float: left;
+  /* No taller than its line, so that the next one starts at the edge. */
+  width: 1.4rem;
+  height: 1.2rem;
+  margin: 0 0.4rem 0 0;
+  border-radius: 0.4rem;
+  font-size: 0.9rem;
+}
+.wp-answers[data-two="true"] .wp-heart { width: auto; font-size: 1.1rem; }
+.wp-answers[data-two="true"] .choice-tag { display: inline-block; margin-left: 0.4rem; }
+
+/* A name on one line. */
+.wp-who .choice-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* Somebody to choose, and what they said. One column while there is room, two for a crowd. */
 .wp-people { display: grid; gap: 0.6rem; }
 .btn.choice.wp-person {
@@ -160,5 +187,5 @@
   padding: 0.4rem 0.55rem 0.5rem;
   font-size: 1rem;
 }
-.wp-people[data-two="true"] .wp-said { font-size: 1rem; line-height: 1.2; -webkit-line-clamp: 2; }
+.wp-people[data-two="true"] .wp-said { font-size: 1rem; line-height: 1.2; -webkit-line-clamp: var(--lines, 2); }
 .wp-people[data-two="true"] .wp-lead { font-size: 0.85rem; }

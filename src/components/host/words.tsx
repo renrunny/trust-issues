@@ -11,7 +11,7 @@ import type { PlayerId } from "@/game/types";
 import { Character, Glove, Leg, memberOf, type Mood } from "@/components/cast/Character";
 import { INK } from "@/components/cast/members";
 import { cx } from "@/components/ui";
-import { LETTERS, Mini, Name, useTv, vars } from "./bits";
+import { FitName, LETTERS, Mini, useTv, vars } from "./bits";
 import "./words.css";
 
 const line = { stroke: INK, strokeWidth: 5, strokeLinejoin: "round", strokeLinecap: "round" } as const;
@@ -142,7 +142,23 @@ export function cellFor(n: number, widest = 17): number {
   return Math.min(widest, 74 / Math.max(1, n));
 }
 
-const plateSize = (width: number) => Math.max(1.25, Math.min(2, width * 0.135));
+/** Biggest type for a name when its owner has `width` rem of the floor. */
+const plateSize = (width: number) => Math.max(1.25, Math.min(2, width * 0.15));
+
+/**
+ * The name at somebody's feet, all of it: it gets smaller before it gets cut.
+ * Who is doomed is on the strip below, all night long.
+ */
+export function Plate({ id, room, most, tone, className, style }: { id: PlayerId; /** Rem. */ room: number; most?: number; tone?: string; className?: string; style?: CSSProperties }) {
+  const { who } = useTv();
+  const { name } = who(id);
+  const size = Math.max(1.05, Math.min(most ?? plateSize(room), (room - 0.4) / (width(name) * 1.04 + 0.76)));
+  return (
+    <span className={cx("w-plate", className)} data-tone={tone} style={{ fontSize: `${size.toFixed(2)}rem`, maxWidth: `${room}rem`, ...style }}>
+      {name}
+    </span>
+  );
+}
 
 /** Somebody on the floor, name plate and all. `width` is their share of it. */
 export function Person({
@@ -189,9 +205,7 @@ export function Person({
       {bare ? (
         <span className="sr-only">{p.name}</span>
       ) : (
-        <span className={cx("w-plate", shade && "w-shade", covered && "opacity-0")} data-tone={tone} style={{ fontSize: `${plateSize(room)}rem`, marginTop: `${-0.24 * size}rem` }}>
-          <Name id={id} />
-        </span>
+        <Plate id={id} room={room} tone={tone} className={cx(shade && "w-shade", covered && "opacity-0")} style={{ marginTop: `${-0.24 * size}rem` }} />
       )}
     </span>
   );
@@ -222,19 +236,25 @@ export function Crowd({
   const n = ids.length;
   const plates = named && n <= 4;
   const rows = n <= 4 ? [ids] : [ids.slice(Math.ceil(n / 2)), ids.slice(0, Math.ceil(n / 2))];
-  const across = Math.max(...rows.map((r) => r.length));
-  const size = Math.min(max, (width / across) * (plates ? 1.05 : 1.2), n <= 4 ? Infinity : max * 0.8);
+  // Two rows of the same length stand half a step apart, or the back row would be all ears.
+  const level = rows.length > 1 && rows[0].length === rows[1].length;
+  const across = Math.max(...rows.map((r) => r.length)) + (level ? 0.5 : 0);
+  // They stand closer together than they are wide, and the ones at the ends still have to fit.
+  const step = plates ? 0.95 : 0.84;
+  const size = Math.min(max, width / ((across - 1) * step + 1.24), n <= 4 ? Infinity : max * 0.8);
+  const aside = level ? size * 0.21 : 0;
+  const cell = plates ? Math.min(size * 1.3, across > 1 ? (width - 1.24 * size) / (across - 1) : width) : size * 0.84;
   return (
     <ul className={cx("flex flex-col items-center", className)}>
       {rows.map((row, k) => (
-        <li key={k} style={rows.length > 1 && k === 0 ? { marginBottom: `${-0.72 * size}rem` } : undefined}>
+        <li key={k} className="relative" style={rows.length > 1 ? { marginBottom: k === 0 ? `${-0.72 * size}rem` : undefined, left: `${k === 0 ? -aside : aside}rem` } : undefined}>
           <ul className="flex items-end justify-center">
             {row.map((id) => {
               const i = ids.indexOf(id);
               const how = enter?.(i);
               return (
                 <li key={id} className={how?.className} style={how?.style}>
-                  <Person id={id} mood={mood(id, i)} size={size} width={plates ? Math.min(size * 1.3, width / across) : size * 0.84} bare={!plates} flip={i % 2 === 1} />
+                  <Person id={id} mood={mood(id, i)} size={size} width={cell} bare={!plates} flip={i % 2 === 1} />
                 </li>
               );
             })}
@@ -388,9 +408,7 @@ export function Desks({
             <span className="w-desk-top" style={{ width: "94%" }} />
             <span className="w-desk-front gap-[0.45rem]">
               {card ? card(id, i, sheet) : <NoteArt done={isDone} busy={busy === id} style={{ fontSize: `${sheet}rem` }} />}
-              <span className="w-plate" style={{ fontSize: `${plateSize(cell) * 0.9}rem` }}>
-                <Name id={id} />
-              </span>
+              <Plate id={id} room={cell * 0.9 - 1.1} most={plateSize(cell) * 0.9} />
               <span className="sr-only">{isDone ? "done" : "still writing"}</span>
             </span>
           </li>
@@ -444,9 +462,7 @@ export function Statements({ ids, texts, height, silent, prop, note, mood = "idl
         <li key={id} className="w-paper animate-pop stagger col-span-2 flex items-center" style={{ height: `${high}rem`, gridColumn: n % 2 && i === n - 1 ? "2 / span 2" : undefined, ...vars({ "--i": i, "--step": "110ms", "--tone": memberOf(who(id).avatar).color }) }}>
           <span className="w-key" style={{ width: "13rem", justifyContent: "flex-start", gap: "0.5rem", padding: "0 0.6rem", fontFamily: "inherit", fontSize: "1.5rem" }}>
             <Mini id={id} size={Math.min(1.75, high * 0.42)} mood={texts[id] ? mood : "deadpan"} />
-            <span className="min-w-0 truncate">
-              <Name id={id} />
-            </span>
+            <FitName name={who(id).name} width={8.1} most={1.6} least={1.15} split={Math.min(1.35, high * 0.32)} />
           </span>
           <span className={cx("min-w-0 flex-1 px-3 text-balance", !texts[id] && "italic")} style={{ fontSize: sizes[i] }}>
             {all[i]}

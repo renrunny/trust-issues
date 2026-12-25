@@ -108,7 +108,7 @@
   display: block;
   max-width: 100%;
   overflow: hidden;
-  padding: 0.12em 0.6em 0.18em;
+  padding: 0.12em 0.36em 0.18em;
   border: 0.18rem solid #150c2c;
   border-radius: 0.5rem;
   background: var(--color-paper);

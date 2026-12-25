@@ -10,10 +10,10 @@ import type { Beat, GiftView, PlayerId, RoundView } from "@/game/types";
 import { Character, memberOf } from "@/components/cast/Character";
 import { BoxArt } from "@/components/props";
 import { cx, fmt } from "@/components/ui";
-import { after, Mini, Name, PhoneCue, Stamp, TimedHead, useLater, useTv } from "./bits";
+import { after, Mini, PhoneCue, Stamp, TimedHead, useLater, useTv } from "./bits";
 import { BEAT_TIMING } from "../timing";
 import { Scores } from "./Scores";
-import { cellFor, Crowd, fill, Person, snug, Statements, useTurns } from "./words";
+import { cellFor, Crowd, fill, Person, Plate, snug, Statements, useTurns } from "./words";
 
 type GiftRoundView = RoundView & GiftView;
 type BeatOf<T extends Beat["t"]> = Extract<Beat, { t: T }>;
@@ -35,6 +35,7 @@ function PitchStep({ round }: { round: GiftRoundView }) {
   const cell = cellFor(ids.length, 18);
   const size = Math.min(8.8, cell);
   const box = Math.min(6.5, cell * 0.78);
+  const crowded = ids.length > 6;
   return (
     <div className="flex flex-1 flex-col">
       <TimedHead>
@@ -52,7 +53,7 @@ function PitchStep({ round }: { round: GiftRoundView }) {
             <li key={id} className="w-up relative flex flex-col items-center" style={{ width: `${cell}rem`, ...after(0.1 + i * 0.07) }}>
               {/* They have said it. It just can't be heard yet. */}
               {ready && (
-                <span className={cx("w-say animate-pop z-1 px-3 py-2", ids.length > 6 ? "mb-[0.7rem]" : "absolute top-[1.2rem] left-[66%]")} data-tail={ids.length > 6 ? "down" : "side"}>
+                <span className="w-say animate-pop z-1 px-3 py-2" data-tail={crowded ? "down" : "side"} style={crowded ? { marginBottom: "0.7rem" } : { position: "absolute", top: "-1rem", left: "68%" }}>
                   <svg viewBox="0 0 70 26" aria-hidden style={{ width: `${Math.min(4.6, cell * 0.42)}rem` }}>
                     <path d="M4 8q5-6 10 0t10 0 10 0 10 0 10 0 10 0M4 20q5-6 10 0t10 0 10 0 10 0" fill="none" stroke="#6a5a92" strokeWidth={4.5} strokeLinecap="round" />
                   </svg>
@@ -62,9 +63,7 @@ function PitchStep({ round }: { round: GiftRoundView }) {
               <span className={cx("relative", busy === id && "w-rattle")}>
                 <BoxArt color={wrap(id)} style={{ fontSize: `${box}rem` }} />
               </span>
-              <span className="w-plate" style={{ fontSize: `${Math.max(1.3, Math.min(2, cell * 0.135))}rem`, marginTop: "-1.2rem" }}>
-                <Name id={id} />
-              </span>
+              <Plate id={id} room={cell} style={{ marginTop: "-1.2rem" }} />
               <span className="sr-only">{ready ? "done" : "still thinking"}</span>
             </li>
           );
@@ -102,13 +101,24 @@ function TakeStep({ round }: { round: GiftRoundView }) {
 
 const worthOf = (good: boolean, mult: number) => (good ? `+${fmt(POINTS.giftGood * mult)}` : `\u2212${fmt(POINTS.giftJunk * mult)}`);
 
-/** A box, and what jumps out of it. */
-function Surprise({ color, open, emoji, size, className }: { color: string; open: boolean; emoji: string; size: number; className?: string }) {
+const STAR = Array.from({ length: 24 }, (_, i) => {
+  const r = i % 2 ? 37 : 48;
+  const a = (i * Math.PI) / 12;
+  return `${(50 + r * Math.sin(a)).toFixed(1)},${(50 - r * Math.cos(a)).toFixed(1)}`;
+}).join(" ");
+
+/** A box, and what jumps out of it: on gold if it was worth having, on grey if it wasn't. Keeps the room above it that the jump takes. */
+function Surprise({ color, open, emoji, good, size, className }: { color: string; open: boolean; emoji: string; good: boolean; size: number; className?: string }) {
   return (
-    <span className={cx("relative isolate block", className)} style={{ fontSize: `${size}rem`, width: "1em", height: "1.07em" }}>
+    <span className={cx("relative isolate block", className)} style={{ fontSize: `${size}rem`, width: "1em", height: "1.07em", marginTop: "0.27em" }}>
       {open && (
-        <span aria-hidden className="w-jump-out absolute inset-x-0 -z-1 block text-center leading-none" style={{ top: "-0.2em" }}>
-          <span style={{ fontSize: "0.62em" }}>{emoji}</span>
+        <span aria-hidden className="w-jump-out absolute left-0 -z-1 flex justify-center leading-none" style={{ top: "-0.12em", right: "0.14em" }}>
+          <svg viewBox="0 0 100 100" className="absolute" style={{ width: "0.86em", height: "0.86em", top: "-0.17em", overflow: "visible" }}>
+            <polygon points={STAR} fill={good ? "#ffcc3d" : "#8d86a8"} stroke="#150c2c" strokeWidth={3.4} strokeLinejoin="round" />
+          </svg>
+          <span className="relative" style={{ fontSize: "0.52em" }}>
+            {emoji}
+          </span>
         </span>
       )}
       <BoxArt color={color} open={open} />
@@ -116,23 +126,26 @@ function Surprise({ color, open, emoji, size, className }: { color: string; open
   );
 }
 
-function OpenBox({ round, gift, i, width, packed }: { round: GiftRoundView; gift: BeatOf<"giftOpen">["gifts"][number]; i: number; width: number; packed: boolean }) {
+function OpenBox({ round, gift, i, width, packed, kept }: { round: GiftRoundView; gift: BeatOf<"giftOpen">["gifts"][number]; i: number; width: number; packed: boolean; /** Nobody took it, and that counts for its owner. */ kept: boolean }) {
   const T = BEAT_TIMING;
   const wrap = useWrap();
   const next = useLater(i === 0 ? 0.3 : T.giftFirst + (i - 1) * T.giftEach + 0.15);
   const opened = useLater(T.giftFirst + i * T.giftEach);
-  const { takers, good } = gift;
-  const box = packed ? 5.2 : Math.min(8.6, width * 0.6);
+  const { from, takers, good } = gift;
+  const box = packed ? 4.5 : Math.min(7, width * 0.6);
   const mood = !opened ? "happy" : good ? "win" : "sad";
-  const result = opened && takers.length > 0 && (
-    <span className={cx("animate-pop font-display tabular leading-none font-extrabold", good ? "text-mint" : "text-coral")} style={{ fontSize: packed ? "2rem" : "2.9rem" }}>
+  const result = opened && (takers.length > 0 || kept) && (
+    <span className={cx("animate-pop font-display tabular leading-none font-extrabold", good ? "text-mint" : "text-coral")} style={{ fontSize: packed ? (takers.length ? "2rem" : "1.7rem") : "2.9rem" }}>
       {worthOf(good, round.mult)}
     </span>
   );
+  const unwanted = !takers.length && (!opened || !kept ? "No takers" : good ? "Kept it" : "Stuck with it");
+  // Up to four faces, or three and a number.
+  const faces = takers.length > 4 ? takers.slice(0, 3) : takers;
   const words = (
-    <span className="flex w-full flex-col items-center justify-end gap-1 text-center" style={{ height: packed ? "3.3rem" : "4.6rem" }}>
+    <span className="flex w-full flex-col items-center justify-end gap-1 text-center" style={{ height: packed ? "4.2rem" : "4.6rem" }}>
       {opened && (
-        <span className="animate-rise font-extrabold text-balance" style={{ fontSize: fill(gift.name, width - 1, packed ? 3.3 : 4.5, packed ? 1.8 : 2.2, 1.35), lineHeight: 1.1 }}>
+        <span className="animate-rise font-extrabold text-balance" style={{ fontSize: fill(gift.name, width - 1, packed ? 4.1 : 4.5, packed ? 1.8 : 2.2, 1.35), lineHeight: 1.1 }}>
           {gift.name}
         </span>
       )}
@@ -140,10 +153,8 @@ function OpenBox({ round, gift, i, width, packed }: { round: GiftRoundView; gift
   );
   const boxed = (
     <span className="flex flex-col items-center">
-      <Surprise color={wrap(gift.from)} open={opened} emoji={gift.emoji} size={box} className={cx(next && !opened && "w-rattle")} />
-      <span className="w-plate" style={{ fontSize: packed ? "1.5rem" : "1.7rem", marginTop: "-0.9rem", maxWidth: `${width - 0.6}rem` }}>
-        <Name id={gift.from} />
-      </span>
+      <Surprise color={wrap(from)} open={opened} emoji={gift.emoji} good={good} size={box} className={cx(next && !opened && "w-rattle")} />
+      <Plate id={from} room={width - 0.6} most={packed ? 1.5 : 1.7} style={{ marginTop: "-0.9rem" }} />
     </span>
   );
   if (packed) {
@@ -151,12 +162,13 @@ function OpenBox({ round, gift, i, width, packed }: { round: GiftRoundView; gift
       <li className="flex flex-col items-center gap-[0.3rem]" style={{ width: `${width}rem` }}>
         {words}
         {boxed}
-        <span className="flex h-[2.6rem] items-center justify-center gap-2 whitespace-nowrap">
-          {takers.length === 0 && <span className="text-mute text-[1.5rem] font-bold">no takers</span>}
-          <span className="flex">
-            {takers.map((id, k) => (
-              <Mini key={id} id={id} size={1.45} mood={mood} style={{ marginLeft: k && takers.length > 3 ? "-0.9rem" : undefined }} />
+        <span className="flex h-[2.4rem] items-center justify-center gap-2 whitespace-nowrap">
+          {unwanted && <span className="text-mute text-[1.5rem] font-bold">{unwanted}</span>}
+          <span className="flex items-center">
+            {faces.map((id, k) => (
+              <Mini key={id} id={id} size={1.45} mood={mood} style={{ marginLeft: k && takers.length > 2 ? "-0.9rem" : undefined }} />
             ))}
+            {faces.length < takers.length && <span className="ml-1 text-[1.5rem] font-extrabold">+{takers.length - faces.length}</span>}
           </span>
           {result}
         </span>
@@ -168,8 +180,8 @@ function OpenBox({ round, gift, i, width, packed }: { round: GiftRoundView; gift
       {words}
       {boxed}
       <span className="mt-1 flex h-[2.6rem] items-center">{result}</span>
-      <span className="flex h-[7rem] items-end justify-center">
-        {takers.length ? <Crowd ids={takers} width={width} max={6} plates={false} mood={() => mood} /> : <span className="text-mute pb-6 text-[1.7rem] font-bold">No takers</span>}
+      <span className="flex h-[6rem] items-end justify-center">
+        {takers.length ? <Crowd ids={takers} width={width} max={4.7} plates={false} mood={() => mood} /> : <span className="text-mute pb-6 text-[1.7rem] font-bold">{unwanted}</span>}
       </span>
     </li>
   );
@@ -178,14 +190,16 @@ function OpenBox({ round, gift, i, width, packed }: { round: GiftRoundView; gift
 function OpenBeat({ round, beat }: { round: GiftRoundView; beat: BeatOf<"giftOpen"> }) {
   const n = beat.gifts.length;
   const packed = n > 6;
+  const took = new Set(beat.gifts.flatMap((g) => g.takers));
   const cols = packed ? Math.ceil(n / 2) : n;
   const width = Math.min(19, 75 / cols - 1);
   return (
     <div className="flex flex-1 flex-col">
-      <h1 className={cx("font-display animate-drop leading-none font-extrabold", packed ? "text-[3rem]" : "text-center text-[4rem]")}>Open them up.</h1>
+      <h1 className={cx("font-display animate-drop leading-none font-extrabold", packed ? "sr-only" : "text-center text-[3.4rem]")}>Open them up.</h1>
       <ul className="mt-auto flex flex-wrap items-end justify-center gap-x-4 gap-y-1" aria-label="What was in the boxes">
         {beat.gifts.map((g, i) => (
-          <OpenBox key={g.from} round={round} gift={g} i={i} packed={packed} width={width} />
+          // Junk that nobody wanted costs its owner. Treasure is theirs to keep, if they took a box as well.
+          <OpenBox key={g.from} round={round} gift={g} i={i} packed={packed} width={width} kept={g.takers.length === 0 && (!g.good || took.has(g.from))} />
         ))}
       </ul>
     </div>
@@ -197,38 +211,41 @@ function BestBeat({ round, beat }: { round: GiftRoundView; beat: BeatOf<"giftBes
   const sold = Math.min(beat.takers.length, POINTS.giftSoldMax);
   const open = useLater(1.6);
   const stamped = useLater(2.4);
-  const pitch = beat.pitch ? `“${beat.pitch}”` : "Didn't even say a word about it";
+  const pitch = beat.pitch ? `“${beat.pitch}”` : "…";
   return (
     <div className="flex flex-1 flex-col">
-      <h1 className="font-display animate-drop text-[4rem] leading-none font-extrabold">Sale of the night</h1>
-      <div className="mt-4 ml-[5rem] flex">
-        <p className="w-say animate-pop px-3 py-3 text-center" data-tail="seller" style={{ ...snug(pitch, 56, 5.2, 3.8, 2), boxSizing: "content-box", ...after(0.4) }}>
+      <div className="flex items-baseline gap-6">
+        <h1 className="font-display animate-drop text-[4rem] leading-none font-extrabold">Sale of the night</h1>
+        {!beat.pitch && <p className="text-mute text-[2.2rem] font-bold">Without saying a word.</p>}
+      </div>
+      <div className="mt-3 ml-[5rem] flex">
+        <p className="w-say animate-pop px-3 py-3 text-center" data-tail="seller" style={{ ...snug(pitch, 56, 4.6, 3.6, 2), boxSizing: "content-box", ...after(0.4) }}>
           {pitch}
         </p>
       </div>
-      <div className="w-floor mt-auto grid grid-cols-[20rem_minmax(0,1fr)_28rem] items-end gap-2">
+      <div className="w-floor mt-auto grid grid-cols-[18rem_minmax(0,1fr)_33rem] items-end gap-2">
         <Person
           id={beat.from}
-          size={13}
-          width={20}
+          size={12.6}
+          width={18}
           tone="gold"
           mood={stamped ? "win" : "sly"}
           over={
-            <span className="font-display text-mint animate-pop absolute top-[2.4rem] left-[17.4rem] text-[3.2rem] leading-none font-extrabold" style={after(2.9)}>
+            <span className="font-display text-mint animate-pop absolute top-[2.4rem] left-[16rem] text-[3.2rem] leading-none font-extrabold" style={after(2.9)}>
               +{fmt(POINTS.giftSold * sold * round.mult)}
             </span>
           }
         />
         <div className="relative flex flex-col items-center">
-          <Surprise color={wrap(beat.from)} open={open} emoji={beat.emoji} size={11.5} className={cx(!open && "w-rattle")} />
-          <span className="absolute top-[6.2rem] left-1/2 z-1">
+          <Surprise color={wrap(beat.from)} open={open} emoji={beat.emoji} good={false} size={9.8} className={cx(!open && "w-rattle")} />
+          <span className="absolute top-[7.6rem] left-1/2 z-1">
             <Stamp tone="coral" at={2.3} size={3.4} tilt="9deg">
               Junk
             </Stamp>
           </span>
           <span className="flex h-[4.6rem] items-end">
             {open && (
-              <span className="w-paper animate-rise px-4 py-1 text-center text-balance" style={{ fontSize: fill(beat.name, 23, 3.9, 2.4, 1.5) }}>
+              <span className="w-paper animate-rise px-4 py-1 text-center text-balance" style={{ fontSize: fill(beat.name, 20, 3.9, 2.4, 1.5) }}>
                 {beat.name}
               </span>
             )}
@@ -238,7 +255,7 @@ function BestBeat({ round, beat }: { round: GiftRoundView; beat: BeatOf<"giftBes
           <p className="text-coral animate-pop mb-1 text-[2.2rem] leading-tight font-extrabold" style={after(2.9)}>
             {beat.takers.length === 1 ? "Believed it" : `${beat.takers.length} believed it`}
           </p>
-          <Crowd ids={beat.takers} width={26} max={10} mood={() => (stamped ? "sad" : "happy")} enter={(i) => ({ className: "w-up", style: after(0.9 + i * 0.1) })} />
+          <Crowd ids={beat.takers} width={33} max={10} mood={() => (stamped ? "sad" : "happy")} enter={(i) => ({ className: "w-up", style: after(0.9 + i * 0.1) })} />
         </div>
       </div>
     </div>

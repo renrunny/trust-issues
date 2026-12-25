@@ -25,7 +25,7 @@ import {
   type ScreenProps,
   type Sender,
 } from "./parts";
-import { Took, WriteBox } from "./words";
+import { Answers, Took, WriteBox } from "./words";
 
 type Fib = Extract<RoundView, { kind: "fib" }>;
 type My = NonNullable<FibView["my"]>;
@@ -136,7 +136,6 @@ function Pick({ room, view, r, my }: { room: RoomHandle; view: ClientView; r: Fi
   const s = useSender(room.send);
   const options = r.options ?? [];
   const busy = s.busy !== null;
-  const tight = options.length > 6 ? "choice-tight" : undefined;
   const textOf = (id: string | undefined) => options.find((o) => o.id === id)?.text;
   // The heart question replaces the pick list in place: bring its heading into view.
   useScrollTop(my.pick !== undefined);
@@ -162,12 +161,12 @@ function Pick({ room, view, r, my }: { room: RoomHandle; view: ClientView; r: Fi
               <span className="text-paper block font-bold [overflow-wrap:anywhere]">
                 <BlankPrompt prompt={r.prompt} />
               </span>
-              <span className="mt-1 block">One tap locks it in. No take-backs.</span>
+              {options.length <= 6 && <span className="mt-1 block">One tap locks it in. No take-backs.</span>}
             </>
           }
         />
         {my.rat && <RatNote truth={my.truth}>Pick any answer as your cover. It scores nothing. Act natural.</RatNote>}
-        <div className="flex flex-col gap-2.5">
+        <Answers texts={options.map((o) => o.text)}>
           {options.map((o, i) => (
             <Choice
               key={o.id}
@@ -177,7 +176,7 @@ function Pick({ room, view, r, my }: { room: RoomHandle; view: ClientView; r: Fi
                   {LETTERS[i]}
                 </span>
               }
-              className={cx(tight, o.mine && "is-mine")}
+              className={o.mine ? "is-mine" : undefined}
               busy={s.busy === `pick:${o.id}`}
               disabled={busy || !!o.mine}
               tag={o.mine ? <span className="choice-tag">your lie</span> : undefined}
@@ -186,7 +185,7 @@ function Pick({ room, view, r, my }: { room: RoomHandle; view: ClientView; r: Fi
               {o.text}
             </Choice>
           ))}
-        </div>
+        </Answers>
         {s.error && <ErrorNote>{s.error.message}</ErrorNote>}
       </>
     );
@@ -204,14 +203,13 @@ function Pick({ room, view, r, my }: { room: RoomHandle; view: ClientView; r: Fi
         }
         sub="Funniest, boldest, most shameless. Your call."
       />
-      <div className="flex flex-col gap-2.5">
+      <Answers texts={options.map((o) => o.text)}>
         {others.map((o) => (
           <Choice
             key={o.id}
             testId={`heart-${o.id}`}
-            className={tight}
             lead={
-              <span aria-hidden className="text-coral text-xl leading-none">
+              <span aria-hidden className="wp-heart text-coral text-xl leading-none">
                 ♥
               </span>
             }
@@ -225,14 +223,14 @@ function Pick({ room, view, r, my }: { room: RoomHandle; view: ClientView; r: Fi
         ))}
         <Choice
           testId="heart-skip"
-          className={cx("btn-ghost choice-center", tight)}
+          className="btn-ghost choice-center"
           busy={s.busy === "heart:"}
           disabled={busy}
           onClick={() => void s.run("heart:", { type: "like", option: "" })}
         >
           No heart this time
         </Choice>
-      </div>
+      </Answers>
       {s.error && <ErrorNote>{s.error.message}</ErrorNote>}
     </>
   );
@@ -262,7 +260,7 @@ function RatVote({ room, view, r, my, me }: { room: RoomHandle; view: ClientView
             key={p.id}
             testId={`rat-${p.id}`}
             player={p}
-            className={suspects.length > 4 ? "choice-tight" : undefined}
+            className={cx("wp-who", suspects.length > 4 && "choice-tight")}
             busy={s.busy === p.id}
             disabled={busy}
             onClick={() => void s.run(p.id, { type: "ratVote", target: p.id })}

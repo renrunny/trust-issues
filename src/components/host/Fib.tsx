@@ -12,10 +12,10 @@ import type { Beat, FibView, PlayerId, RoundView } from "@/game/types";
 import { BlankPrompt, cx, fmt } from "@/components/ui";
 import { Rat } from "@/components/cast/Rat";
 import { Polly } from "@/components/cast/Polly";
-import { after, Mini, Name, PhoneCue, plural, Stamp, TimedHead, useLater, useTv, vars } from "./bits";
+import { after, FitName, Mini, PhoneCue, plural, Stamp, TimedHead, useLater, useTv, vars } from "./bits";
 import { BEAT_TIMING } from "../timing";
 import { Scores } from "./Scores";
-import { askHeight, Blame, cellFor, Crowd, Desks, fill, fillEach, Papers, Person, Spot } from "./words";
+import { askHeight, Blame, cellFor, Crowd, Desks, fill, fillEach, Papers, Person, snug, Spot } from "./words";
 
 type FibRoundView = RoundView & FibView;
 type BeatOf<T extends Beat["t"]> = Extract<Beat, { t: T }>;
@@ -76,7 +76,7 @@ function RatVote({ round }: { round: FibRoundView }) {
         <div className="mt-2 flex items-center gap-5 text-[1.8rem] font-bold">
           <PhoneCue size={1.8}>Accuse someone.</PhoneCue>
           <span>
-            Catch them: <strong className="text-mint font-display">+{fmt(POINTS.ratCatch * round.mult)}</strong>. Miss, and they keep{" "}
+            Catch them: <strong className="text-mint font-display">+{fmt(POINTS.ratCatch * round.mult)}</strong>. Miss, and they get{" "}
             <strong className="text-coral font-display">{fmt(POINTS.ratEscape * round.mult)}</strong>.
           </span>
         </div>
@@ -132,25 +132,27 @@ function LieBeat({ beat, round }: { beat: BeatOf<"fibLie">; round: FibRoundView 
   const many = n > 4;
   const pay = (id: PlayerId) => (POINTS.fibFool * (beat.borrowed?.includes(id) ? POINTS.borrowedShare : 1) * n + POINTS.fibLike * beat.likes) * round.mult;
   const authors = beat.authors;
+  // Two people with the same lie get the same money, unless one of them borrowed it.
+  const alike = authors.every((id) => pay(id) === pay(authors[0]));
   return (
     <div className="flex flex-1 flex-col gap-2">
       <div className="flex flex-1 items-center">
         <Pasted prompt={round.prompt} text={beat.text} tone="lie" at={T.lieStamp} />
       </div>
-      <div className="w-floor grid items-end gap-3" style={{ gridTemplateColumns: many ? "minmax(0,1.5fr) auto minmax(0,1fr)" : "minmax(0,1fr) auto minmax(0,1fr)" }}>
+      <div className="w-floor grid items-end gap-3" style={{ gridTemplateColumns: `minmax(0,${n > 2 ? 1.5 : 1}fr) auto minmax(0,1fr)` }}>
         <div>
           <Caption at={T.lieStamp + 0.25} tone="text-coral">
             {n === 1 ? "Fell for it" : `${n} fell for it`}
           </Caption>
           <Crowd
             ids={beat.pickers}
-            width={many ? 34 : 26}
+            width={n > 2 ? 34 : 26}
             max={many ? 11 : 13}
             mood={(_, i) => (exposed ? (i % 3 === 1 ? "sad" : "shock") : "happy")}
             enter={(i) => ({ className: "w-walk", style: after(T.liePickers + i * 0.09) })}
           />
         </div>
-        <Stamp tone="coral" at={T.lieStamp} size={many ? 5.4 : 7} tilt="-7deg" className="mb-[5rem]">
+        <Stamp tone="coral" at={T.lieStamp} size={many ? 5.4 : n > 2 ? 6 : 7} tilt="-7deg" className="mb-[5rem]">
           Lie!
         </Stamp>
         <div>
@@ -159,16 +161,16 @@ function LieBeat({ beat, round }: { beat: BeatOf<"fibLie">; round: FibRoundView 
               "One of mine"
             ) : (
               <>
-                {authors.length > 1 ? "Same lie, twice" : beat.borrowed?.length ? "Borrowed it" : "Wrote it"}{" "}
-                <span className="font-display text-mint text-[2.7rem]">+{fmt(pay(authors[0]))}</span>
+                {authors.length > 2 ? `All ${authors.length} wrote it` : authors.length > 1 ? "Both wrote it" : beat.borrowed?.length ? "Borrowed it" : "Wrote it"}{" "}
+                {alike && <span className="font-display text-mint text-[2.7rem]">+{fmt(pay(authors[0]))}</span>}
               </>
             )}
           </Caption>
           <div className="w-up flex items-end justify-center" style={after(T.lieAuthor)}>
             {beat.house ? (
               <span className="w-cast">
-                <Polly mood="win" reading="lie" style={{ fontSize: "12.5rem" }} />
-                <span className="w-plate text-[1.6rem]" style={{ marginTop: "-1.6rem" }}>
+                <Polly mood="win" reading="lie" style={{ fontSize: "10.5rem" }} />
+                <span className="w-plate text-[1.6rem]" style={{ marginTop: "-1.4rem" }}>
                   Nobody gets paid
                 </span>
               </span>
@@ -180,14 +182,21 @@ function LieBeat({ beat, round }: { beat: BeatOf<"fibLie">; round: FibRoundView 
                   mood="point"
                   flip
                   tone="gold"
-                  size={Math.min(13, 23 / authors.length)}
+                  size={Math.min(13, 22 / (authors.length + 0.24))}
                   width={Math.min(15.5, 23 / authors.length)}
                   over={
-                    beat.likes > 0 && id === authors[0] ? (
-                      <span className="pill tv-coral animate-pop absolute right-[-1.5rem] bottom-[4rem] z-2 text-[1.6rem]" style={after(T.lieAuthor + 0.6)} aria-label={plural(beat.likes, "heart")}>
-                        ♥ {beat.likes}
-                      </span>
-                    ) : null
+                    <>
+                      {!alike && (
+                        <span className="font-display text-mint animate-pop text-[2.4rem] leading-none font-extrabold" style={after(T.lieAuthor + 0.35)}>
+                          +{fmt(pay(id))}
+                        </span>
+                      )}
+                      {beat.likes > 0 && id === authors[0] && (
+                        <span className="pill tv-coral animate-pop absolute right-[-1.5rem] bottom-[4rem] z-2 text-[1.6rem]" style={after(T.lieAuthor + 0.6)} aria-label={plural(beat.likes, "heart")}>
+                          ♥ {beat.likes}
+                        </span>
+                      )}
+                    </>
                   }
                 />
               ))
@@ -204,13 +213,15 @@ function TruthBeat({ beat, round }: { beat: BeatOf<"fibTruth">; round: FibRoundV
   const n = beat.pickers.length;
   const out = useLater(T.truthStamp + 0.2);
   const missed = round.participants.filter((id) => !beat.pickers.includes(id));
+  // Without a word from Polly there is that much more floor to stand on.
+  const room = beat.note ? 36 : 46;
   return (
     <div className="flex flex-1 flex-col gap-2">
       <div className="flex flex-1 items-center">
         <Pasted prompt={round.prompt} text={beat.text} tone="truth" at={T.truthStamp - 0.12} />
       </div>
-      <div className="w-floor grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-end gap-6">
-        <div>
+      <div className="w-floor flex items-end justify-center gap-8">
+        <div style={{ width: `${room}rem` }}>
           <Caption at={T.truthStamp + 0.5} tone={n ? "text-mint" : "text-coral"}>
             {n ? (
               <>
@@ -222,16 +233,16 @@ function TruthBeat({ beat, round }: { beat: BeatOf<"fibTruth">; round: FibRoundV
           </Caption>
           <Crowd
             ids={n ? beat.pickers : missed}
-            width={35}
-            max={n > 4 ? 10 : n ? 12 : missed.length > 4 ? 10.2 : 11}
+            width={room}
+            max={n > 4 ? 9.8 : n ? 11.6 : missed.length > 4 ? 9.6 : 10.8}
             mood={(_, i) => (n ? "win" : !out ? "think" : i % 2 ? "sad" : "shock")}
             enter={(i) => ({ className: "w-up", style: after((n ? T.truthStamp + 0.25 : 0.1) + i * 0.08) })}
           />
         </div>
         {/* The one who checked. */}
-        <div className="flex items-end justify-end gap-6">
+        <div className="flex shrink-0 items-end gap-6">
           {beat.note && (
-            <p className="w-say animate-pop mb-[4.5rem] min-w-0 flex-1 px-6 py-4" data-tail="right" style={{ fontSize: fill(beat.note, 19, 9.6, 2.3, 1.5), ...after(T.truthStamp + 0.9) }}>
+            <p className="w-say animate-pop mb-[4.5rem] py-4 text-center" data-tail="right" style={{ ...snug(beat.note, 18, 9.6, 2.4, 1.5), ...after(T.truthStamp + 0.9) }}>
               {beat.note}
             </p>
           )}
@@ -245,6 +256,7 @@ function TruthBeat({ beat, round }: { beat: BeatOf<"fibTruth">; round: FibRoundV
 }
 
 function LeftBeat({ beat, round }: { beat: BeatOf<"fibLeft">; round: FibRoundView }) {
+  const { who } = useTv();
   const n = beat.items.length;
   // One row of big stones with the bereaved in front, or a whole graveyard with the names carved in.
   const small = n > 5;
@@ -252,8 +264,8 @@ function LeftBeat({ beat, round }: { beat: BeatOf<"fibLeft">; round: FibRoundVie
   const width = Math.min(23, 75 / cols - 1);
   const sizes = fillEach(
     beat.items.map((i) => i.text),
-    width - 3.2,
-    small ? 5.2 : 6.4,
+    width - (small ? 3.4 : 3),
+    small ? 5 : 6.4,
     small ? 2.2 : 3,
     1.35,
   );
@@ -270,16 +282,14 @@ function LeftBeat({ beat, round }: { beat: BeatOf<"fibLeft">; round: FibRoundVie
       <ul className="w-floor flex flex-wrap items-end justify-center gap-x-4" style={{ rowGap: "0.6rem" }}>
         {beat.items.map((item, i) => (
           <li key={i} className="w-up relative" style={{ width: `${width}rem`, ...after(0.25 + i * (small ? 0.15 : 0.35)) }}>
-            <div className="w-grave" style={{ height: small ? "9.8rem" : "18.5rem", fontSize: sizes[i] }}>
+            <div className="w-grave" style={{ height: small ? "9.8rem" : "19rem", padding: small ? undefined : "1.9rem 1.1rem 0.8rem", fontSize: sizes[i] }}>
               <span className="flex flex-1 items-center">{item.text}</span>
               {small ? (
                 <span className="flex w-full items-center justify-center gap-3 text-[1.5rem]">
                   {item.authors.slice(0, 2).map((id) => (
                     <span key={id} className="flex min-w-0 items-center gap-[0.35em] whitespace-nowrap">
                       <Mini id={id} size={1.45} mood="sad" />
-                      <span className="min-w-0 truncate">
-                        <Name id={id} />
-                      </span>
+                      <FitName name={who(id).name} width={(width - 3) / Math.min(2, item.authors.length) - 3} most={1.5} least={1.1} split={1.15} />
                     </span>
                   ))}
                 </span>
@@ -295,8 +305,10 @@ function LeftBeat({ beat, round }: { beat: BeatOf<"fibLeft">; round: FibRoundVie
               </div>
             )}
             {item.likes > 0 && (
-              <span className="pill tv-coral animate-pop absolute -top-2 -right-2 text-[1.5rem]" style={after(0.8 + i * 0.35)} aria-label={plural(item.likes, "heart")}>
-                ♥ {item.likes}
+              <span className="absolute inset-x-0 -top-[1.1rem] flex justify-center">
+                <span className="pill tv-coral animate-pop text-[1.5rem]" style={after(0.8 + i * 0.35)} aria-label={plural(item.likes, "heart")}>
+                  ♥ {item.likes}
+                </span>
               </span>
             )}
           </li>
@@ -333,6 +345,8 @@ function RatRevealBeat({ beat, round }: { beat: BeatOf<"ratReveal">; round: FibR
   const out = useLater(T.ratName);
   const stamped = useLater(T.ratStamp + 0.1);
   const fooled = Object.keys(beat.votes).filter((id) => !beat.accusers.includes(id));
+  // Nobody gets paid for getting away with nothing.
+  const wrote = round.beats.some((b) => (b.t === "fibLie" && b.authors.includes(beat.ratId)) || (b.t === "fibLeft" && b.items.some((i) => i.authors.includes(beat.ratId))));
   return (
     <div className="grid flex-1 grid-cols-[29rem_minmax(0,1fr)] gap-8">
       <div className="flex flex-col items-center">
@@ -355,8 +369,8 @@ function RatRevealBeat({ beat, round }: { beat: BeatOf<"ratReveal">; round: FibR
             {beat.caught ? "Caught" : "Escaped"}
           </Stamp>
           {!beat.caught && (
-            <span className="font-display text-mint animate-pop text-[4rem] font-extrabold" style={after(T.ratStamp + 0.3)}>
-              +{fmt(POINTS.ratEscape * round.mult)}
+            <span className={cx("font-display animate-pop leading-none font-extrabold", wrote ? "text-mint text-[4rem]" : "text-[2.4rem]")} style={after(T.ratStamp + 0.3)}>
+              {wrote ? `+${fmt(POINTS.ratEscape * round.mult)}` : "No lie, no money."}
             </span>
           )}
         </div>
