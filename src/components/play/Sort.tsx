@@ -53,6 +53,8 @@ export function SortScreen({ room, view, me }: ScreenProps) {
   const tradingNow = useRef(false);
   const sent = useRef(answers.length);
   const lastCall = useRef(false);
+  // A phone may only buzz once somebody has touched it.
+  const tapped = useRef(false);
   const touched = useRef<Record<Side, number>>({ 0: -1e9, 1: -1e9 });
   const { send, serverNow } = room;
   const paused = view.pausedLeft !== null;
@@ -74,6 +76,7 @@ export function SortScreen({ room, view, me }: ScreenProps) {
     if (paused || tradingNow.current || all.current.length >= count) return;
     const next = [...all.current, pileAt(side, all.current.length, count, swap)];
     all.current = next;
+    tapped.current = true;
     setAnswers(next);
     if (next.length === count || next.length - sent.current >= SORT_LAP || lastCall.current) flush(next);
     if (tradesAt(next.length, count, swap)) {
@@ -98,7 +101,7 @@ export function SortScreen({ room, view, me }: ScreenProps) {
   const wrong = marks.filter((m) => !m).length;
   const wrongBefore = useRef(wrong);
   useEffect(() => {
-    if (wrong > wrongBefore.current) buzz(40);
+    if (wrong > wrongBefore.current && tapped.current) buzz(40);
     wrongBefore.current = wrong;
   }, [wrong]);
 
