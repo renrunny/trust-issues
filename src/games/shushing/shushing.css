@@ -360,8 +360,8 @@
 
 /* Nothing here ever changes places: the line on top, its button below, the second button at the bottom. */
 .shushing-phone { display: flex; flex: 1; flex-direction: column; gap: 0.8rem; }
-/* While she sleeps the hub shows no countdown. Its room at the top stays free, or everything would jump just when it opens. */
-.shushing-phone[data-live] { padding-top: 1.45rem; }
+/* While she sleeps the hub shows no countdown. Its room at the top stays free, or everything would jump just when it opens. Often the hub keeps that room itself. */
+.phone-top:not(:has(.cd)) ~ .phone-main .shushing-phone[data-live] { padding-top: 1.45rem; }
 .shushing-lead { display: block; margin-bottom: 0.3rem; font-family: var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-size: 1.2rem; font-weight: 700; }
 .shushing-slip {
   position: relative;
