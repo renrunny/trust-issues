@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useRef, type ReactNode, type Ref } from "react";
+import { useMemo, useRef } from "react";
 import { INK } from "@/components/cast/ink";
 import { Glove, type Mood } from "@/components/cast/Character";
 import type { PlayerId, TableView, TvProps } from "@/hub/contract";
 import { cx, ems } from "@/hub/kit";
-import { bell, easeInOut, easeOut, fx, Gain, lerp, limbColour, Line, NameTag, place, Puppet, ramp, Rounds, SCENE, Scene, shoulder, useDrone, useFrames, type Arm } from "@/party";
-import { Cut, FurArm, Toy } from "./Bear";
+import { bell, crown, easeInOut, easeOut, fx, Gain, lerp, limbColour, Line, NameTag, place, Puppet, ramp, Rounds, SCENE, Scene, shoulder, useDrone, useFrames, type Arm } from "@/party";
+import { Cut, FurArm, rem, Toy } from "./Bear";
 import { Clearing } from "./Clearing";
 import { useCrew, useHanded, useLanded, useMoments, useNow, useSteady } from "./clock";
 import { AWAKE, GRAB, showTimes, STIR_SECONDS, type ShowTimes } from "./engine";
@@ -15,10 +15,9 @@ import { Ranger, RANGER_SHOULDER, UNIFORM } from "./Ranger";
 import type { View } from "./rules";
 import { CHEST, Sleeper, Zeds, type Pose } from "./Sleeper";
 import { night } from "./sounds";
-import { floating, heaved, hideout, leftover, LIFTED, liftOf, onRaft, RAFT, raised, SULK, tagsFor, type Spot } from "./stage";
+import { acrossBelly, floating, heaved, hideout, leftover, LIFTED, liftOf, onHead, onRaft, pawOn, RAFT, raised, SULK, tagsFor, type Spot } from "./stage";
 import { Strip } from "./Strip";
 
-const rem = (n: number) => `${n / 16}rem`;
 /** After this the picture of an announcement is finished for good. */
 const DONE = 99;
 
@@ -86,7 +85,7 @@ function cuesFor(view: View, table: TableView, times: ShowTimes | null, arriving
       if (last > 1 && i < last) add(Math.max(ticks[1], ticks[i]) + 0.12 + i * 0.15, `turn${i}`);
     });
     if (result.gap !== null && result.gap > 0.4) for (let at = ticks[0] + 0.2; at < ticks[last] - 0.2; at += 0.22) add(at, "groan", () => night.groan((at - ticks[0]) / (ticks[last] - ticks[0])));
-    add(times.line, "line", ["late", "early"].includes(result.verdict.kind) ? night.verdict : undefined);
+    add(times.line, "line", ["late", "early", "split"].includes(result.verdict.kind) ? night.verdict : undefined);
     add(times.line + 0.85, "behind");
     const steps = result.watched || result.awake ? 0 : result.to - result.from;
     add(times.bear, "bear", () => {
@@ -125,6 +124,9 @@ interface Body {
 /** Whoever is being hugged: where, how big, and how crooked. */
 const HELD = { x: RAFT.x + CHEST.x, y: RAFT.y + CHEST.y, size: 140, lean: -5 } as const;
 
+/** Whoever is on their knees is that much lower. */
+const kneeling = (spot: Spot): number => (spot.row === "knees" ? spot.size * 0.13 : 0);
+
 /** From figure units (200 wide, feet at 222) to the scene. */
 function onScene(b: Body, size: number, down: number, p: { x: number; y: number }): { x: number; y: number } {
   const k = size / 200;
@@ -132,6 +134,14 @@ function onScene(b: Body, size: number, down: number, p: { x: number; y: number 
   const dy = (p.y - 222) * k * b.tall + down;
   const a = (b.lean * Math.PI) / 180;
   return { x: b.x + dx * Math.cos(a) - dy * Math.sin(a), y: b.y + dx * Math.sin(a) + dy * Math.cos(a) };
+}
+
+/** Writes an arm into the page, the players' or his: its path, and the hand at the end of it. `el` is whatever is around it. */
+function putArm(el: SVGElement | HTMLElement, d: string, hand: string): void {
+  if (el.dataset.d === d) return;
+  el.dataset.d = d;
+  for (const p of el.querySelectorAll("path[data-arm]")) p.setAttribute("d", d);
+  el.querySelector("[data-hand]")?.setAttribute("transform", hand);
 }
 
 function bendArm(g: SVGGElement | null, from: { x: number; y: number } | null, to: { x: number; y: number }, slack: number, k: number): void {
@@ -142,11 +152,8 @@ function bendArm(g: SVGGElement | null, from: { x: number; y: number } | null, t
   const mx = (from.x + to.x) / 2;
   const my = (from.y + to.y) / 2 + slack;
   const d = `M${from.x.toFixed(1)} ${from.y.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${to.x.toFixed(1)} ${to.y.toFixed(1)}`;
-  if (g.dataset.d === d) return;
-  g.dataset.d = d;
-  for (const p of g.querySelectorAll("path[data-arm]")) p.setAttribute("d", d);
   const turn = (Math.atan2(to.y - my, to.x - mx) * 180) / Math.PI + 90;
-  g.querySelector("[data-hand]")?.setAttribute("transform", `translate(${to.x.toFixed(1)} ${to.y.toFixed(1)}) rotate(${turn.toFixed(1)}) scale(${k})`);
+  putArm(g, d, `translate(${to.x.toFixed(1)} ${to.y.toFixed(1)}) rotate(${turn.toFixed(1)}) scale(${k})`);
 }
 
 function Limb({ colour, size, ref }: { colour: string; size: number; ref: (el: SVGGElement | null) => void }) {
@@ -284,6 +291,12 @@ function Carry({ view, table }: TvProps<View>) {
   const empty = (id: PlayerId): boolean => !joined(id) || (phase === "grab" && !landed.has(id)) || running(id);
   /** His paw is on this one. While they change places he has to do without. */
   const reached = target && !hugged && !running(target) ? target : null;
+  const reach = reached && {
+    to: onHead({ ...spots[reached], y: spots[reached].y + kneeling(spots[reached]) }, crown(table.who(reached).avatar).y),
+    front: spots[reached].row === "front",
+  };
+  /** Then there is only this one long arm: the other one and the toy would stick out from behind it. */
+  const across = reach && acrossBelly(reach.to);
   const ducking = awake;
   /** He has taken his mattress to the other end of the room. */
   const left = awake && bear.wakes === 0 && past("leaves");
@@ -337,8 +350,9 @@ function Carry({ view, table }: TvProps<View>) {
     return i >= 0 && i < hung ? "idle" : "think";
   }
 
-  /** Whoever leaves a corner to a ranger steps out of the way: to the middle if nobody is kneeling there, or to the side. */
-  const aside = (spot: Spot): number => (spot.row === "front" && ids.length <= 4 ? spot.x + spot.way * 172 : Math.max(62, Math.min(SCENE.w - 62, spot.x - spot.way * 62)));
+  /** Whoever leaves a corner to a ranger steps out of the way: in front of the mattress if nobody is kneeling there, or back to the side. */
+  const inFront = (spot: Spot): boolean => spot.row === "front" && ids.length <= 4;
+  const aside = (spot: Spot): number => (inFront(spot) ? spot.x + spot.way * 172 : Math.max(62, Math.min(SCENE.w - 62, spot.x - spot.way * 62)));
 
   const facesLeft = Object.fromEntries(
     ids.map((id) => {
@@ -357,6 +371,7 @@ function Carry({ view, table }: TvProps<View>) {
   const raft = useRef<HTMLDivElement>(null);
   /** What lies on top of the people, but moves with him. */
   const over = useRef<Record<string, HTMLDivElement | null>>({});
+  /** He rolls toward whichever corner is still down. */
   const roll = useRef<HTMLDivElement>(null);
   const bellyRef = useRef<SVGSVGElement>(null);
   const chest = useRef<SVGSVGElement>(null);
@@ -378,6 +393,8 @@ function Carry({ view, table }: TvProps<View>) {
     /* The mattress */
     let x = 0;
     let lift = 0;
+    /** How far he is above their hands. */
+    let afloat = 0;
     let turn = 0;
     let shake = 0;
     let breath = 0;
@@ -398,7 +415,9 @@ function Carry({ view, table }: TvProps<View>) {
       }
     } else if (showing && times) {
       const h = heaved(t, ids, spots, result, times);
-      lift = watching ? h.up * 0.55 : h.up;
+      const low = watching ? 0.55 : 1;
+      lift = h.up * low;
+      afloat = (h.up - h.hands) * low;
       turn = calm ? h.turn * 0.6 : h.turn;
       breath = watching ? 0 : 1;
       shake = !calm && t < (times.ticks[0] ?? times.strain) ? Math.sin(t * 61) * 1.3 : 0;
@@ -413,10 +432,14 @@ function Carry({ view, table }: TvProps<View>) {
       }
     }
     const waddle = pose.as === "stand" && !calm ? Math.sin(t * 13) * 3.5 : 0;
-    const at = { x: RAFT.x + x, up: lift, turn };
+    const at = { x: RAFT.x + x, up: lift - afloat, turn };
     const where = `translate(${rem(x + shake)}, ${rem(-lift)}) rotate(${turn + waddle}deg)`;
     if (raft.current) raft.current.style.transform = where;
     for (const el of Object.values(over.current)) if (el) el.style.transform = where;
+    if (reach) {
+      const paw = pawOn(reach.to, { ...at, up: lift });
+      for (const el of [over.current.arm, over.current.paw]) if (el) putArm(el, paw.d, `translate(${paw.x.toFixed(1)} ${paw.y.toFixed(1)}) rotate(${paw.turn})`);
+    }
     // It stays on the ground: that is how high he is.
     if (shadow.current) shadow.current.style.transform = `translate(${rem(x)}, 0) scale(${pose.as === "stand" ? 0.5 : 1 - lift * 0.0012})`;
     if (roll.current) roll.current.style.transform = `translate(${rem(turn * 2.2)}, 0) rotate(${turn * 0.35}deg)`;
@@ -507,15 +530,15 @@ function Carry({ view, table }: TvProps<View>) {
         figure.style.transform = place(b.x, b.y);
         figure.style.opacity = String(seen);
       }
-      const down = spot.row === "knees" && !(ducking && showing) && !(from && t < RUN.to) ? spot.size * 0.13 : 0;
+      const down = (ducking && showing) || (from && t < RUN.to) ? 0 : kneeling(spot);
       const body = bodies.current[id];
       if (body) body.style.transform = `translateY(${rem(down)}) rotate(${b.lean}deg) scale(${grown}, ${grown * b.tall})`;
       const tag = tagRefs.current[id];
       if (tag) tag.style.transform = place(tags[id].x + b.x - spot.x, tags[id].y);
       const plate = brassRefs.current[id];
-      if (plate) plate.style.transform = place(b.x - spot.way * spot.size * 0.27, b.y - spot.size * 0.47 - 24);
+      if (plate) plate.style.transform = place(b.x - spot.way * (spot.size * 0.27 + 12), b.y - spot.size * 0.47 - 24);
 
-      /* Their hands stay on the mattress, whatever it does. */
+      /* Their hands stay on the mattress, whatever it does. Unless it floats: then they stay where they are, open. */
       const inHug = id === hugged;
       const ranger = absent || missing.has(id);
       const free = empty(id) || ducking || (inHug && id !== holder);
@@ -613,12 +636,13 @@ function Carry({ view, table }: TvProps<View>) {
         </Cut>
       </div>
       <div ref={raft} className="heavy-origin" style={{ zIndex: 20 }}>
-        <Roll pose={pose} rollRef={roll}>
+        <div ref={roll} className="heavy-roll">
           <Sleeper
             pose={pose}
             calm={calm}
             moving={{ belly: bellyRef, chest, head }}
-            paws={reached ? 1 : 2}
+            paws={!reach ? 2 : across ? 0 : 1}
+            toy={across ? false : undefined}
             held={
               hugged && (
                 <Puppet
@@ -632,10 +656,10 @@ function Carry({ view, table }: TvProps<View>) {
               )
             }
           />
-        </Roll>
-        {pose.as === "lie" && <Zeds left={showing && !moved ? 0 : 5 - stir} calm={calm} />}
+        </div>
+        {pose.as === "lie" && <Zeds left={showing && !past(result.tier === "perfect" ? "relief" : "bear") ? 0 : 5 - stir} calm={calm} />}
       </div>
-      {reached && <Paw spot={spots[reached]} place={(k, el) => void (over.current[k] = el)} />}
+      {reach && <Paw {...reach} place={(k, el) => void (over.current[k] = el)} />}
       {hugged && (
         <>
           <svg className="party-paint" viewBox={`0 0 ${SCENE.w} ${SCENE.h}`} style={{ zIndex: 24 }} aria-hidden>
@@ -660,7 +684,7 @@ function Carry({ view, table }: TvProps<View>) {
         const idle = missing.has(id) || ducking;
         const arm: Arm = idle ? (ducking ? "hang" : result?.strays.includes(id) && !told ? "up" : "hip") : empty(id) ? "hang" : "none";
         return (
-          <div key={id} ref={(el) => void (figures.current[id] = el)} className="heavy-figure" style={{ zIndex: !missing.has(id) || ducking ? layer(id) : aside(spot) === spot.x + spot.way * 172 ? 29 : 9 }}>
+          <div key={id} ref={(el) => void (figures.current[id] = el)} className="heavy-figure" style={{ zIndex: !missing.has(id) || ducking ? layer(id) : inFront(spot) ? 29 : 9 }}>
             <div className="heavy-enter" data-in={phase === "grab" ? "" : undefined} data-from={spot.x > RAFT.x ? "right" : "left"} data-calm={calm ? "" : undefined}>
               <div ref={(el) => void (bodies.current[id] = el)} className="heavy-body" style={{ fontSize: rem(spot.size) }}>
                 <Puppet index={table.who(id).avatar} mood={moodOf(id)} flip={facesLeft[id]} l={arm} r={arm} legs={spot.row !== "knees" || ducking || running(id)} still={calm || heaving} />
@@ -679,19 +703,20 @@ function Carry({ view, table }: TvProps<View>) {
       </svg>
       {ids.map((id) => {
         if (id === hugged || away.has(id) || ducking || !joined(id) || (empty(id) && !missing.has(id))) return null;
-        const comes = phase === "grab" || (phase === "set" && (id in origin || arriving));
         return [
           <div key={id} ref={(el) => void (tagRefs.current[id] = el)} className="heavy-tag">
             <div>
-              <div className={cx(comes && id in origin && "animate-rise")}>
+              <div className={cx(id in origin && "animate-rise")}>
                 <NameTag table={table} id={id} width={nameWidth(table.who(id).name, ids.length) + 1} size={nameSize(ids.length)} />
               </div>
             </div>
           </div>,
           plated(id) && !missing.has(id) && (past("ran") || !arriving) && (
             <div key={`${id}:brass`} ref={(el) => void (brassRefs.current[id] = el)} className="heavy-tag">
-              <div className={cx(arriving && !calm && "animate-pop")}>
-                <Brass n={view.times} />
+              <div>
+                <div className={cx(heaving && !calm && "animate-pop")}>
+                  <Brass n={view.times} />
+                </div>
               </div>
             </div>
           ),
@@ -717,31 +742,18 @@ function Carry({ view, table }: TvProps<View>) {
   );
 }
 
-/** He rolls toward whichever corner is still down. */
-function Roll({ pose, rollRef, children }: { pose: Pose; rollRef: Ref<HTMLDivElement>; children: ReactNode }) {
-  return (
-    <div ref={rollRef} className="heavy-roll" data-pose={pose.as}>
-      {children}
-    </div>
-  );
-}
-
-/** One long arm, and a paw on somebody's head. It comes from above, so that nobody's face is behind it. */
-function Paw({ spot, place: at }: { spot: Spot; place: (key: string, el: HTMLDivElement | null) => void }) {
-  const x = spot.x - RAFT.x;
-  const y = spot.y - RAFT.y - spot.size * (spot.row === "knees" ? 0.72 : 0.94);
-  // Whoever is at his head he can reach past his ear, everybody else over his belly.
-  const near = x < -200;
-  const d = near ? `M-170 -120Q${x * 0.75} ${y - 84} ${x + 14} ${y - 8}` : `M-108 -122C${x * 0.2 - 60} -320 ${x * 0.8} ${y - 120} ${x - 6} ${y - 10}`;
+/** One long arm, and a paw on somebody's head. */
+function Paw({ to, front, place: at }: { to: { x: number; y: number }; /** They stand in front of him. */ front: boolean; place: (key: string, el: HTMLDivElement | null) => void }) {
+  const near = !acrossBelly(to);
   const layer = (key: string, z: number, clip?: string) => (
     <div key={key} ref={(el) => at(key, el)} className="heavy-origin" style={{ zIndex: z }}>
       <Cut x={-330} y={-340} w={660} h={360} style={{ clipPath: clip }}>
-        <FurArm d={d} x={near ? x + 6 : x} y={y} turn={near ? 130 : 70} root={near ? undefined : [-108, -122]} />
+        <FurArm {...pawOn(to, { x: RAFT.x, up: 0, turn: 0 })} root={near ? undefined : [-108, -122]} />
       </Cut>
     </div>
   );
   // Behind his own head, but in front of whoever stands next to it.
-  return near ? [layer("arm", 19), spot.row === "front" && layer("paw", 36, `inset(-40rem ${rem(330 - 280 + 280 * 2)} -40rem -40rem)`)] : layer("arm", 36);
+  return near ? [layer("arm", 19), front && layer("paw", 36, `inset(-40rem ${rem(610)} -40rem -40rem)`)] : layer("arm", 36);
 }
 
 /** What the heavy end is worth. */

@@ -6,18 +6,17 @@ import { useCallback, useMemo, useRef, type Ref } from "react";
 import { INK } from "@/components/cast/ink";
 import type { PlayerId, TvProps } from "@/hub/contract";
 import { cx, ems } from "@/hub/kit";
-import { easeInOut, easeOut, fx, Gain, lerp, Line, NameTag, place, Puppet, ramp, SCENE, Scene, useDrone, useFrames } from "@/party";
-import { Cut, FUR, FurArm, Mattress } from "./Bear";
+import { crown, easeInOut, easeOut, fx, Gain, lerp, Line, NameTag, place, Puppet, ramp, SCENE, Scene, useDrone, useFrames } from "@/party";
+import { Cut, FUR, FurArm, Mattress, rem } from "./Bear";
 import { useMoments, useNow } from "./clock";
 import { METRONOME_BONUS, signTimes } from "./engine";
 import type { View } from "./rules";
-import { Lying, Sleeper, Zeds, type Pose } from "./Sleeper";
+import { Lying, Upright, Zeds, type Pose } from "./Sleeper";
 import { night } from "./sounds";
-import { RAFT } from "./stage";
+import { onHead, RAFT } from "./stage";
 import { SIGN, signNote } from "./words";
 import { HOME } from "./world";
 
-const rem = (n: number) => `${n / 16}rem`;
 type Sign = NonNullable<View["signs"]>[number];
 
 interface Row {
@@ -30,8 +29,8 @@ interface Row {
   bear: { x: number; y: number; k: number };
 }
 
-/** Once everybody else is on their way home, there is only him and his pillow, in the middle and larger. */
-const LAST = { x: 716, y: 404, k: 1.14 } as const;
+/** Once everybody else is on their way home, there is only him and his pillow, in the middle and larger. With several pillows he lies further to the right, so that none of them is in front of the window. */
+const LAST = { x: 716, crowd: 790, y: 404, k: 1.14 } as const;
 
 /** Somebody walks past the window at home, long after the last one has left here. */
 const EARS = { from: 7.5, to: 11, way: 74 } as const;
@@ -140,7 +139,7 @@ export function Clearing({ view, table }: TvProps<View>) {
     if (home.current) {
       const k = over ? (calm ? 1 : easeInOut(ramp(t, 1.4, 3.4))) : 0;
       const { x, y, k: size } = plan.bear;
-      home.current.style.transform = `translate(${rem(lerp(x, LAST.x, k) - RAFT.x)}, ${rem(lerp(y, LAST.y, k) - RAFT.y)}) scale(${lerp(size, LAST.k, k)})`;
+      home.current.style.transform = `translate(${rem(lerp(x, pillows.length > 1 ? LAST.crowd : LAST.x, k) - RAFT.x)}, ${rem(lerp(y, LAST.y, k) - RAFT.y)}) scale(${lerp(size, LAST.k, k)})`;
     }
     ids.forEach((id, i) => {
       const { x, y } = plan.at[i];
@@ -184,13 +183,14 @@ export function Clearing({ view, table }: TvProps<View>) {
 
         {/* ---- the bear, home ---- */}
         <div ref={home} className="heavy-origin" style={{ zIndex: 10 }}>
-          <div style={{ position: "absolute", transform: "translate(-15.6rem, -0.6rem) scale(0.86)" }}>
+          {/* He has rolled off it into his dent. Three people need more of it than two. */}
+          <div style={{ position: "absolute", transform: `translate(${pillows.length > 2 ? -18.2 : -15.6}rem, -0.6rem) scale(0.86)` }}>
             <Cut x={-330} y={-340} w={660} h={360}>
               <Mattress pillow={!pillows.length} />
             </Cut>
           </div>
           {pillows.map((id, i) => (
-            <div key={id} style={{ position: "absolute", zIndex: 1, left: rem(-344 - i * (pillows.length === 2 ? 150 : Math.min(92, 250 / pillows.length))), top: rem(-46), fontSize: rem(pillows.length > 4 ? 132 : 196) }}>
+            <div key={id} style={{ position: "absolute", zIndex: 1, left: rem(-344 - i * Math.min(104, 160 / Math.max(1, pillows.length - 1))), top: rem(-46), fontSize: rem(pillows.length > 4 ? 132 : 196) }}>
               <div style={{ position: "absolute", left: "-0.5em", bottom: 0 }}>
                 <Puppet index={table.who(id).avatar} mood="happy" l="hang" r="hang" legs={false} still={calm} />
               </div>
@@ -204,7 +204,7 @@ export function Clearing({ view, table }: TvProps<View>) {
           <div style={{ position: "absolute", zIndex: 2, transform: "translateY(3rem)" }}>
             {bear.watching ? (
               <div style={{ transform: "translateX(2rem)" }}>
-                <Sleeper pose={pose} calm={calm} bare />
+                <Upright pose={pose} />
               </div>
             ) : (
               <>
@@ -227,14 +227,11 @@ export function Clearing({ view, table }: TvProps<View>) {
               <div className={cx("heavy-body", !calm && !over && has && (proud ? "heavy-nod" : "heavy-protest"))} style={{ fontSize: rem(plan.size) }}>
                 <Puppet index={table.who(id).avatar} mood={over ? "sly" : has ? (proud ? "happy" : "shock") : "idle"} l={over ? "out" : has && !proud ? "up" : "hang"} r={over ? "out" : has && !proud ? "up" : "hang"} flip={over} still={calm} />
               </div>
-              <div ref={(el) => void (drops.current[id] = el)} className="absolute" style={{ left: 0, bottom: rem(ids.length > 6 ? -26 : -14), opacity: 0, transformOrigin: `50% ${rem(-60)}` }}>
-                <svg viewBox="-60 -44 120 46" style={{ position: "absolute", left: "50%", bottom: "100%", width: rem(120), height: rem(46), marginLeft: rem(-60) }} aria-hidden>
-                  <path d="M-46 2L-26 -40M46 2L26 -40" stroke={INK} strokeWidth="5" strokeLinecap="round" />
-                </svg>
+              <div ref={(el) => void (drops.current[id] = el)} className="absolute" style={{ left: 0, bottom: rem(ids.length > 6 ? -26 : -28), opacity: 0, transformOrigin: `50% ${rem(-60)}` }}>
                 <Board sign={sign} i={k} width={plan.board} notes={plan.notes} name={ids.length > 6 ? table.who(id).name : undefined} />
               </div>
               {!over && (ids.length <= 6 || (!has && plan.at[i].y > 400)) && (
-                <div className="heavy-name" style={{ top: rem(ids.length > 6 ? 4 : 20) }}>
+                <div className="heavy-name" style={{ top: rem(ids.length > 6 ? 4 : 34) }}>
                   <NameTag table={table} id={id} width={Math.min(200, plan.board)} size={1.5} />
                 </div>
               )}
@@ -246,7 +243,7 @@ export function Clearing({ view, table }: TvProps<View>) {
             </div>
           );
         })}
-        {poked && <Embrace from={plan.bear} to={plan.at[ids.indexOf(poked)]} size={plan.size} both={bear.stir === 5} />}
+        {poked && <Hold from={plan.bear} to={onHead({ ...plan.at[ids.indexOf(poked)], size: plan.size }, crown(table.who(poked).avatar).y)} />}
 
         {/* Once it is over the hub says the same under the picture. */}
         {!over && (
@@ -261,18 +258,14 @@ export function Clearing({ view, table }: TvProps<View>) {
   );
 }
 
-/** He has let go of the toy, but not of them. */
-function Embrace({ from, to, size, both }: { from: Row["bear"]; to: { x: number; y: number }; size: number; both: boolean }) {
+/** One arm, and a paw on somebody's head: they know it from the heaves. He has let go of the mattress, but not of them. */
+function Hold({ from, to }: { from: Row["bear"]; to: { x: number; y: number } }) {
   const s = shoulderOf(from);
-  const y = to.y - size * 0.52;
-  const arm = (side: -1 | 1) => {
-    const x = to.x + side * size * 0.26;
-    return <FurArm key={side} d={`M${s.x} ${s.y}Q${(s.x + x) / 2 + side * 30} ${Math.min(s.y, y) - 34} ${x} ${y}`} x={x} y={y + 6} turn={side < 0 ? 60 : 120} width={34} />;
-  };
+  const x = to.x - 6;
+  const { y } = to;
   return (
-    <svg className="heavy-cover" viewBox={`0 0 ${SCENE.w} ${SCENE.h}`} style={{ zIndex: 20 }} aria-hidden>
-      {both && arm(-1)}
-      {arm(1)}
+    <svg className="heavy-cover" viewBox={`0 0 ${SCENE.w} ${SCENE.h}`} style={{ zIndex: 45 }} aria-hidden>
+      <FurArm d={`M${s.x} ${s.y}Q${(s.x + x) / 2} ${Math.min(s.y, y) - 56} ${x} ${y - 8}`} x={x} y={y} turn={70} width={34} root={[s.x, s.y]} />
     </svg>
   );
 }

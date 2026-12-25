@@ -28,7 +28,7 @@ export const storyOf = (encore: boolean): readonly string[] => (encore ? STORY_A
 /* Before a heave                                                      */
 /* ------------------------------------------------------------------ */
 
-export interface Announcement {
+interface Announcement {
   kind: Kind;
   caller: string;
   /** Who handed the call to them, if anybody did. */

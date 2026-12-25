@@ -23,7 +23,8 @@ const BLANKET_LIGHT = "#8fb7ff";
 
 const ink = { stroke: INK, strokeWidth: 5, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
-const rem = (n: number) => `${n / 16}rem`;
+/** Scene units for a stylesheet. */
+export const rem = (units: number): string => `${units / 16}rem`;
 
 /** One cut-out: an SVG over the box (x, y, w, h) that turns and stretches around `pin`. */
 export function Cut({ x, y, w, h, pin, z, children, ref, className, style }: { x: number; y: number; w: number; h: number; pin?: [number, number]; z?: number; children: ReactNode; ref?: Ref<SVGSVGElement>; className?: string; style?: CSSProperties }) {
@@ -43,9 +44,6 @@ export function Cut({ x, y, w, h, pin, z, children, ref, className, style }: { x
 /* ------------------------------------------------------------------ */
 /* What he lies on                                                     */
 /* ------------------------------------------------------------------ */
-
-/** Half the length of the mattress, and how high its near and far top edges are. */
-export const MATTRESS = { half: 300, near: -42, far: -88 } as const;
 
 export function Mattress({ pillow = true }: { pillow?: boolean }) {
   const stripes = Array.from({ length: 13 }, (_, i) => -264 + i * 44);
@@ -216,10 +214,10 @@ export function Blanket() {
 export function FurArm({ d, x, y, turn = 0, width = 46, root }: { d: string; x: number; y: number; turn?: number; width?: number; root?: readonly [number, number] }) {
   return (
     <>
-      <path d={d} fill="none" stroke={INK} strokeWidth={width + 10} strokeLinecap="round" />
-      <path d={d} fill="none" stroke={FUR} strokeWidth={width} strokeLinecap="round" />
+      <path data-arm="" d={d} fill="none" stroke={INK} strokeWidth={width + 10} strokeLinecap="round" />
+      <path data-arm="" d={d} fill="none" stroke={FUR} strokeWidth={width} strokeLinecap="round" />
       {root && <circle cx={root[0]} cy={root[1]} r={width / 2 + 6} fill={FUR} />}
-      <g transform={`translate(${x} ${y}) rotate(${turn})`}>
+      <g data-hand="" transform={`translate(${x} ${y}) rotate(${turn})`}>
         <path d="M-20 -26C6 -36 34 -22 34 0 34 22 6 36 -20 26" fill={FUR} {...ink} />
         <path d="M31 -11q-9 2 -14 0M34 1q-10 2 -16 0M30 13q-8 1 -13 -1" fill="none" {...ink} strokeWidth="4" />
       </g>
@@ -236,10 +234,10 @@ export function Seat({ legs }: { legs: "sit" | "stand" }) {
   return (
     <>
       {legs === "stand" && (
-        <g data-legs="">
+        <>
           <path d="M-52 -84V-10M52 -84V-10" stroke={INK} strokeWidth="74" strokeLinecap="round" fill="none" />
           <path d="M-52 -84V-10M52 -84V-10" stroke={FUR} strokeWidth="64" strokeLinecap="round" fill="none" />
-        </g>
+        </>
       )}
       <path d="M-124 -70C-150 -128 -118 -208 0 -208 118 -208 150 -128 124 -70 96 -54 -96 -54 -124 -70z" fill={FUR} {...ink} />
       <path d="M-74 -74C-86 -120 -58 -164 0 -164 58 -164 86 -120 74 -74 44 -66 -44 -66 -74 -74z" fill={BELLY} />

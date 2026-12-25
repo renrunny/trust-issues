@@ -6,7 +6,7 @@ import { CALLS, callOf, COUNT, drawCalls, drawTwist, kindsFor, TWISTS } from "@/
 import * as E from "@/games/heavy-sleeper/engine";
 import meta from "@/games/heavy-sleeper/meta";
 import rules, { type State, type View } from "@/games/heavy-sleeper/rules";
-import { crew, floating, heaved, hideout, leftover, onRaft, pegs, RAFT, TAG, tagsFor, type Spot } from "@/games/heavy-sleeper/stage";
+import { crew, floating, heaved, hideout, leftover, LIFTED, onHead, onRaft, pawOn, pegs, RAFT, TAG, tagsFor, type Spot } from "@/games/heavy-sleeper/stage";
 import * as W from "@/games/heavy-sleeper/words";
 import { pauseTable, resumeTable, returnTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
@@ -1044,7 +1044,11 @@ describe("the picture on the TV", () => {
     const high = good.at(good.times.bear - 0.2);
     expect(high.turn).toBeCloseTo(0);
     const bad = look([0, 0.1, 0.5, 0.2]);
-    expect(high.up).toBeGreaterThan(bad.at(bad.times.bear - 0.2).up * 1.7);
+    // Well above the hands that have let go of him. Otherwise he is always in them.
+    expect(high.up).toBeGreaterThan(high.hands + 40);
+    expect(high.hands).toBeCloseTo(LIFTED);
+    const low = bad.at(bad.times.bear - 0.2);
+    expect(low.up).toBe(low.hands);
     expect(floating(bad.times.bear, bad.h, bad.times)).toBe(0);
     // Back in their hands before anybody is paid.
     expect(floating(good.times.end, good.h, good.times)).toBe(0);
@@ -1101,6 +1105,17 @@ describe("the picture on the TV", () => {
           expect(tags[a].x + wide / 2, `${a} of ${n}`).toBeLessThan(2 * RAFT.x + 32);
           for (const b of all) if (a < b && Math.abs(tags[a].y - tags[b].y) < TAG - 1) expect(Math.abs(tags[a].x - tags[b].x), `${a} and ${b} of ${n}, heavy ${heavy.join()}`).toBeGreaterThanOrEqual(wide);
         }
+      }
+    }
+  });
+
+  it("leaves the paw on somebody's head, however high he goes", () => {
+    for (const spot of Object.values(crew(people(10), []))) {
+      const head = onHead(spot, 30);
+      for (const raft of [{ x: RAFT.x, up: LIFTED, turn: -8 }, { x: RAFT.x, up: 104, turn: 0 }]) {
+        const paw = pawOn(head, raft);
+        const now = onRaft([paw.x, paw.y], raft);
+        expect(Math.hypot(now.x - head.x, now.y - head.y)).toBeLessThan(7);
       }
     }
   });

@@ -6,9 +6,9 @@
  * What moves by itself, breath and a nodding head, goes through refs.
  */
 
-import type { CSSProperties, ReactNode, RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { cx } from "@/hub/kit";
-import { Back, Belly, Blanket, Cut, Feet, Folded, FurArm, Head, Mattress, Seat, Toy, Zed, type Look } from "./Bear";
+import { Back, Belly, Blanket, Cut, Feet, Folded, FurArm, Head, Mattress, rem, Seat, Toy, Zed, type Look } from "./Bear";
 
 export interface Pose {
   /** On his back, sitting on the mattress, on his feet with the mattress under his arm, or with his back to everybody. */
@@ -24,7 +24,7 @@ export interface Pose {
 }
 
 /** The parts that breathe and nod. */
-export interface Moving {
+interface Moving {
   belly: RefObject<SVGSVGElement | null>;
   chest: RefObject<SVGSVGElement | null>;
   head: RefObject<SVGSVGElement | null>;
@@ -53,7 +53,7 @@ function faceOf({ stir, twitch }: Pose): Look {
   };
 }
 
-/** Lying in the moss, or on the mattress. `held` is whoever he is hugging; `paw` false when an arm of his is somewhere else. */
+/** Lying in the moss, or on the mattress. `held` is whoever he is hugging. `paws`: how many of his arms are where they belong, on his chest. */
 export function Lying({ pose, held, paws = 2, moving, calm, toy = pose.stir < 5 }: { pose: Pose; held?: ReactNode; paws?: 0 | 1 | 2; moving?: Partial<Moving>; calm?: boolean; toy?: boolean }) {
   const { stir } = pose;
   const [hx, hy, turn] = PILLOW[stir];
@@ -92,7 +92,8 @@ export function Lying({ pose, held, paws = 2, moving, calm, toy = pose.stir < 5 
   );
 }
 
-function Upright({ pose, moving }: { pose: Pose; moving?: Partial<Moving> }) {
+/** Sitting on whatever there is, or on his feet. */
+export function Upright({ pose, moving }: { pose: Pose; moving?: Partial<Moving> }) {
   const stand = pose.as === "stand";
   return (
     <div className={cx("heavy-upright", stand && "heavy-waddle", pose.size && `heavy-${pose.size}`)}>
@@ -110,17 +111,15 @@ function Upright({ pose, moving }: { pose: Pose; moving?: Partial<Moving> }) {
 }
 
 /** Him and his mattress. */
-export function Sleeper({ pose, held, paws, moving, calm, bare }: { pose: Pose; held?: ReactNode; paws?: 0 | 1 | 2; moving?: Partial<Moving>; calm?: boolean; /** Without the mattress. */ bare?: boolean }) {
+export function Sleeper({ pose, held, paws, toy, moving, calm }: { pose: Pose; held?: ReactNode; paws?: 0 | 1 | 2; toy?: boolean; moving?: Partial<Moving>; calm?: boolean }) {
   const carried = pose.as === "stand";
   return (
     <>
-      {!bare && (
-        <Cut {...SHEET} z={carried ? 8 : 1} className="heavy-mattress" style={carried ? { transform: "translate(1rem, -5.4rem) rotate(-7deg)" } : undefined}>
-          <Mattress />
-        </Cut>
-      )}
+      <Cut {...SHEET} z={carried ? 8 : 1} className="heavy-mattress" style={carried ? { transform: "translate(1rem, -5.4rem) rotate(-7deg)" } : undefined}>
+        <Mattress />
+      </Cut>
       {pose.as === "lie" ? (
-        <Lying pose={pose} held={held} paws={paws} moving={moving} calm={calm} />
+        <Lying pose={pose} held={held} paws={paws} toy={toy} moving={moving} calm={calm} />
       ) : pose.as === "sulk" ? (
         <Cut {...SHEET} z={3} pin={[0, -66]} ref={moving?.belly} className="heavy-moves">
           <Back />
@@ -150,7 +149,7 @@ export function Zeds({ left, calm }: { left: number; calm: boolean }) {
   return (
     <>
       {ZEDS.map((z, i) => (
-        <span key={i} className="heavy-zed" data-gone={i >= left ? "" : undefined} data-calm={calm ? "" : undefined} style={{ left: `${z.x / 16}rem`, top: `${z.y / 16}rem` } as CSSProperties}>
+        <span key={i} className="heavy-zed" data-gone={i >= left ? "" : undefined} data-calm={calm ? "" : undefined} style={{ left: rem(z.x), top: rem(z.y) }}>
           <Zed size={z.size} />
         </span>
       ))}

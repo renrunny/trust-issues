@@ -6,6 +6,7 @@
 
 import type { PlayerId } from "@/hub/contract";
 import { clamp } from "@/party/rules";
+import { easeBack, ramp } from "@/party/time";
 import type { Heave, ShowTimes } from "./engine";
 
 /* ------------------------------------------------------------------ */
@@ -21,7 +22,6 @@ export const CLEARING = 9;
 /** Where the steps are, counted in places. */
 const STEPS = [3.5, 3.58, 3.66] as const;
 
-const ramp = (t: number, from: number, to: number): number => clamp((t - from) / (to - from), 0, 1);
 const smooth = (k: number): number => k * k * (3 - 2 * k);
 
 /** What the camera looks at when they are at `place` (1 to 9, halves allowed). */
@@ -37,8 +37,8 @@ export function camera(place: number): { x: number; y: number } {
 export const RAFT = { x: 608, y: 468 } as const;
 /** How high they lift it. */
 export const LIFTED = 46;
-/** How high he floats when everybody lifted at once. */
-export const FLOAT = 86;
+/** How high he floats when everybody lifted at once: far enough above their hands to be seen from the couch. */
+const FLOAT = 104;
 
 export interface Spot {
   /** Feet. */
@@ -152,10 +152,39 @@ export function tagsFor(ids: readonly PlayerId[], spots: Readonly<Crew>, width: 
   return out;
 }
 
-/** Where a spot in raft units is in the scene, while the mattress is `up` units high and turned by `turn` degrees. */
-export function onRaft(p: readonly [number, number], raft: { x: number; up: number; turn: number }): { x: number; y: number } {
+/** The mattress right now: `up` units high and turned by `turn` degrees. */
+interface Raft {
+  x: number;
+  up: number;
+  turn: number;
+}
+/** Where a spot in raft units is in the scene. */
+export function onRaft(p: readonly [number, number], raft: Raft): { x: number; y: number } {
   const a = (raft.turn * Math.PI) / 180;
   return { x: raft.x + p[0] * Math.cos(a) - p[1] * Math.sin(a), y: RAFT.y - raft.up + p[0] * Math.sin(a) + p[1] * Math.cos(a) };
+}
+
+/** Where a paw lies on somebody with feet at (x, y): low enough to touch their head, high enough to leave their eyes free. `crown` is the top of it, in figure units. */
+export const onHead = (at: { x: number; y: number; size: number }, crown: number): { x: number; y: number } => ({ x: at.x, y: at.y - ((222 - crown) / 200) * at.size * 0.96 - 22 });
+
+/** Whoever is at his own head he can reach past his ear, everybody else only right across his belly. */
+export const acrossBelly = (to: { x: number }): boolean => to.x >= RAFT.x - 200;
+
+/**
+ * His arm to this place in the scene, in raft units: the path, and where the
+ * paw is. It comes from above, so that nobody's face is behind it. The paw
+ * stays where it is while he goes up and down: then the arm gets longer.
+ */
+export function pawOn(to: { x: number; y: number }, raft: Raft): { d: string; x: number; y: number; turn: number } {
+  const a = (-raft.turn * Math.PI) / 180;
+  const dx = to.x - raft.x;
+  const dy = to.y - (RAFT.y - raft.up);
+  const x = dx * Math.cos(a) - dy * Math.sin(a);
+  const y = dx * Math.sin(a) + dy * Math.cos(a);
+  const path = (...at: number[]) => at.map((n) => n.toFixed(1)).join(" ");
+  return acrossBelly(to)
+    ? { d: `M-108 -122C${path(x * 0.2 - 60, -320, x * 0.8, y - 120, x - 6, y - 10)}`, x, y, turn: 70 }
+    : { d: `M-170 -120Q${path(x * 0.75, y - 84, x + 14, y - 8)}`, x: x + 6, y, turn: 130 };
 }
 
 /* ------------------------------------------------------------------ */
@@ -164,7 +193,6 @@ export function onRaft(p: readonly [number, number], raft: { x: number; up: numb
 
 /** A corner goes up this fast, and a little too far. */
 const JERK = 0.2;
-const back = (k: number): number => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
 
 /** When each corner goes up: at their tick, or with the rangers, who are smooth. */
 export function liftOf(id: PlayerId, r: Heave, times: ShowTimes): { at: number; ranger: boolean } {
@@ -175,7 +203,7 @@ export function liftOf(id: PlayerId, r: Heave, times: ShowTimes): { at: number; 
 
 /** How far up a corner is at `t`: 0 on the ground, 1 all the way. */
 export function raised(t: number, lift: { at: number; ranger: boolean }): number {
-  return lift.ranger ? smooth(ramp(t, lift.at, lift.at + 0.9)) : back(ramp(t, lift.at, lift.at + JERK));
+  return lift.ranger ? smooth(ramp(t, lift.at, lift.at + 0.9)) : easeBack(ramp(t, lift.at, lift.at + JERK));
 }
 
 /** After a perfect heave he goes on rising, perfectly level, hangs there, and sinks back into their hands with the next snore. 0 to 1. */
@@ -183,8 +211,12 @@ export function floating(t: number, r: Heave, times: ShowTimes): number {
   return r.tier === "perfect" ? smooth(ramp(t, times.line - 0.1, times.line + 0.75)) * (1 - smooth(ramp(t, times.bear + 0.15, times.bear + 1.35))) : 0;
 }
 
-/** The whole mattress at `t` of the show: up on the side where they have lifted, down where they are still thinking about it. */
-export function heaved(t: number, ids: readonly PlayerId[], spots: Readonly<Crew>, r: Heave, times: ShowTimes): { up: number; turn: number } {
+/**
+ * The whole mattress at `t` of the show: up on the side where they have
+ * lifted, down where they are still thinking about it. `hands` is how high they
+ * hold it. After a perfect heave it goes on without them, and is `up` higher.
+ */
+export function heaved(t: number, ids: readonly PlayerId[], spots: Readonly<Crew>, r: Heave, times: ShowTimes): { up: number; hands: number; turn: number } {
   let left = 0;
   let right = 0;
   let onLeft = 0;
@@ -203,8 +235,8 @@ export function heaved(t: number, ids: readonly PlayerId[], spots: Readonly<Crew
   const last = times.ticks[times.ticks.length - 1] ?? times.strain;
   const since = t - last - JERK;
   const sway = since > 0 && r.gap ? Math.min(3.4, r.gap * 4) * Math.exp(-since * 2.1) * Math.sin(since * 8) : 0;
-  if (r.tier !== "perfect") return { up: (LIFTED * (l + rr)) / 2, turn: (l - rr) * 8.5 + sway };
-  return { up: (LIFTED * (l + rr)) / 2 + (FLOAT - LIFTED) * floating(t, r, times), turn: (l - rr) * 8.5 };
+  const hands = (LIFTED * (l + rr)) / 2;
+  return { up: hands + (FLOAT - LIFTED) * floating(t, r, times), hands, turn: (l - rr) * 8.5 + (r.tier === "perfect" ? 0 : sway) };
 }
 
 /** Where they duck when he sits up: behind the ends of the mattress, so that only their eyes show. */
@@ -240,7 +272,7 @@ const REACH = 470;
 /** The line sags a little. */
 export const ropeAt = (x: number): number => 97 + 9 * (1 - ((x - RAFT.x) / (RAFT.x + 40)) ** 2);
 
-export interface Pegs {
+interface Pegs {
   size: number;
   /** `x`: the moment, where the peg is. `to`: where the portrait hangs, next to the others and not on top of them. Both are middles. `drop`: from the line to its top. */
   at: { id: string; x: number; to: number; drop: number }[];

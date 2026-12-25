@@ -20,8 +20,8 @@ export default function Tile() {
   const toast = memberOf(2);
   return (
     <svg viewBox="0 0 400 300" className="size-full" preserveAspectRatio="xMidYMid slice" aria-hidden>
-      <rect width="400" height="300" fill="#1b2447" />
-      <rect y="244" width="400" height="56" fill="#131933" />
+      <rect width="400" height="300" fill="#34458c" />
+      <rect y="244" width="400" height="56" fill="#232f66" />
       <g transform="translate(221 194) rotate(-12) scale(.585)">
         <Mattress />
         <Feet />

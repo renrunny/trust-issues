@@ -13,12 +13,12 @@ import { INK } from "@/components/cast/ink";
 import type { TableView } from "@/hub/contract";
 import { Avatar } from "@/hub/kit";
 import { SCENE } from "@/party";
+import { rem } from "./Bear";
 import { ZONES, type Heave } from "./engine";
 import { pegs, ropeAt } from "./stage";
 import { gapText } from "./words";
 
 const MIDDLE = SCENE.w / 2;
-const rem = (n: number) => `${n / 16}rem`;
 
 /** A piece of the line, a little past the edges of the scene if need be. */
 function piece(from: number, to: number): string {

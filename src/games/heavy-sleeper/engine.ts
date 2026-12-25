@@ -43,7 +43,7 @@ export function windowsFor(people: number): { perfect: number; close: number; lo
  * A perfect one pays gold to everybody in it.
  */
 export const ZONES = { gold: { within: 0.1, points: 3 }, near: { within: 0.3, points: 1 } } as const;
-export const pointsFor = (at: number): number => (Math.abs(at) <= ZONES.gold.within ? ZONES.gold.points : Math.abs(at) <= ZONES.near.within ? ZONES.near.points : 0);
+const pointsFor = (at: number): number => (Math.abs(at) <= ZONES.gold.within ? ZONES.gold.points : Math.abs(at) <= ZONES.near.within ? ZONES.near.points : 0);
 
 /** For whoever called a perfect one. */
 export const CALLER_BONUS = 2;
@@ -60,7 +60,7 @@ export const METRONOME_BONUS = 1;
 export const NAME_FROM = 0.12;
 
 /** Nor is a heave the tightest one yet for less than this. */
-export const RECORD_BY = 0.05;
+const RECORD_BY = 0.05;
 
 /** A heave is over this long after the first hand of the pack. Anybody further away wasn't part of it. */
 export const PACK_SECONDS = 1.6;
@@ -71,7 +71,6 @@ export const PACK_SECONDS = 1.6;
 
 /** What he does as he comes closer to waking up. 0 is fast asleep; after the hug he is awake. */
 export const STIRS = ["asleep", "ear", "grunt", "eye", "paw", "hug"] as const;
-export type Stir = (typeof STIRS)[number];
 
 /** How much closer to waking a heave brings him. Nothing ever calms him down again: the best you can do is not to make it worse. */
 const STIR_BY: Record<Tier, number> = { nobody: 0, perfect: 0, close: 1, loose: 2, bad: 3, few: 2 };
@@ -370,7 +369,7 @@ export function openings(order: readonly PlayerId[], caller: PlayerId | null): R
  * How long a pad has to be left alone before a tap on it counts. Everybody
  * drumming away would otherwise lift together at LIVE, every time.
  */
-export const CALM = 0.8;
+const CALM = 0.8;
 
 /**
  * For the phone: what a finger that lands `at` this second of the lift does.

@@ -26,11 +26,12 @@
 .heavy-figure { position: absolute; left: 0; top: 0; will-change: transform; }
 .heavy-body { position: absolute; bottom: 0; left: -0.5em; transform-origin: 50% 100%; will-change: transform; }
 .heavy-name { position: absolute; top: 0.15rem; left: 0; transform: translateX(-50%); white-space: nowrap; }
-/* Names and the brass tag hang in a layer of their own, above everybody's arms. */
+/* Names and the brass tag hang in a layer of their own, above everybody's arms.
+   The first child is what centers them: animate its child, or the tag jumps when the animation goes. */
 .heavy-tag { position: absolute; left: 0; top: 0; z-index: 38; will-change: transform; }
 .heavy-tag > * { position: absolute; transform: translateX(-50%); white-space: nowrap; }
-@keyframes heavy-in-l { from { transform: translateX(-30rem); } 100% { transform: none; } }
-@keyframes heavy-in-r { from { transform: translateX(30rem); } 100% { transform: none; } }
+@keyframes heavy-in-l { from { transform: translateX(-30rem); } }
+@keyframes heavy-in-r { from { transform: translateX(30rem); } }
 @keyframes heavy-in { from { opacity: 0; } }
 .heavy-enter { position: absolute; left: 0; bottom: 0; }
 /* Only at the very beginning. Afterwards they are there, also on a TV that is switched on later. */
@@ -111,7 +112,7 @@
 
 /* The phone's one button. */
 .heavy-pad { min-height: 11rem; transition: transform 70ms ease-out, box-shadow 70ms ease-out; }
-.heavy-pad[class*="heavy-down"] { transform: translateY(0.45rem); box-shadow: 0 0.15rem 0 #00000055, inset 0 0 0 3px #ffffff40; }
+.heavy-pad.heavy-down { transform: translateY(0.45rem); box-shadow: 0 0.15rem 0 #00000055, inset 0 0 0 3px #ffffff40; }
 .heavy-call {
   border: 3px solid #22143f;
   border-radius: 0.9rem;
