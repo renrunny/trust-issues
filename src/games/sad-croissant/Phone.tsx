@@ -115,7 +115,7 @@ function Hand({ view, table, me, send, hand }: Props & { hand: BlobId[] }) {
     old.current = struck.current;
   }, [at]);
 
-  /** When a finger came down on each of the six. Phones are held to the chest with both hands, and those lie on them too. */
+  /** When a finger came down on each of the six. Phones are held to the chest with both hands, and those lie on them too: beside a thumb that has rolled, only touches are heard of, and no pointers. */
   const landed = useRef<Record<number, number>>({});
   const land = (n: number, now: number) => {
     landed.current[n] = now;
@@ -158,7 +158,7 @@ function Hand({ view, table, me, send, hand }: Props & { hand: BlobId[] }) {
         {hand.map((blob, i) => {
           const on = pick.n === i;
           return (
-            <button key={blob} type="button" data-testid={`pick-${i}`} className="sad-tile" aria-pressed={on} aria-disabled={closed || (stuck && !on)} data-bad={bad && on ? "" : undefined} style={{ "--i": i } as CSSProperties} onPointerDown={() => land(i, performance.now())} onClick={() => tap(i, performance.now())}>
+            <button key={blob} type="button" data-testid={`pick-${i}`} className="sad-tile" aria-pressed={on} aria-disabled={closed || (stuck && !on)} data-bad={bad && on ? "" : undefined} style={{ "--i": i } as CSSProperties} onPointerDown={() => land(i, performance.now())} onTouchStart={() => land(i, performance.now())} onClick={() => tap(i, performance.now())}>
               <Blob id={blob} title={names.get(blob) ?? "A creature"} />
               {names.has(blob) && (
                 <span className="sad-tile-name">

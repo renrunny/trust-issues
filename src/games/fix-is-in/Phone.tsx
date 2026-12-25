@@ -218,7 +218,12 @@ function Race({ view, table, me, send }: Props) {
   /** How much of the screen the question above it needs. */
   const above = !asking ? (sure ? "one" : undefined) : suspects.length < 4 ? "row" : "rows";
   return (
-    <section className="fix-race flex flex-1 flex-col gap-4 text-center" onPointerDownCapture={(e) => thumbs.land(buttonAt(e.target), e.clientX, e.clientY, e.timeStamp)}>
+    <section
+      className="fix-race flex flex-1 flex-col gap-4 text-center"
+      // Touches and not pointers, like the pad: see there.
+      onTouchStartCapture={(e) => Array.from(e.changedTouches, (t) => thumbs.land(buttonAt(t.target), t.clientX, t.clientY, e.timeStamp))}
+      onPointerDownCapture={(e) => e.pointerType !== "touch" && thumbs.land(buttonAt(e.target), e.clientX, e.clientY, e.timeStamp)}
+    >
       {asking && (
         <>
           {/* One row either way, or all the faces would move under the thumb that has just picked one. */}

@@ -147,6 +147,7 @@ export function Stepper({ value, min, max, step = 1, onChange, children, testid 
     now.current = value;
   }, [value]);
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const pointed = useRef(0);
   const stop = () => clearTimeout(hold.current);
   useEffect(() => stop, []);
   const go = (by: number) => {
@@ -155,6 +156,8 @@ export function Stepper({ value, min, max, step = 1, onChange, children, testid 
     onChange(next);
   };
   const start = (by: number) => {
+    // A second finger on it.
+    stop();
     go(by);
     let wait = 420;
     const again = () => {
@@ -173,8 +176,13 @@ export function Stepper({ value, min, max, step = 1, onChange, children, testid 
       disabled={off}
       onPointerDown={(e) => {
         e.preventDefault();
+        pointed.current = performance.now();
         start(by);
       }}
+      // Beside a resting thumb that has rolled a little, a finger makes no pointer events. Otherwise they come first.
+      onTouchStart={() => performance.now() - pointed.current > 50 && start(by)}
+      onTouchEnd={stop}
+      onTouchCancel={stop}
       onPointerUp={stop}
       onPointerLeave={stop}
       onPointerCancel={stop}

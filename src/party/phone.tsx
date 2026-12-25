@@ -66,7 +66,8 @@ export function Ask({ title, hint, children, className }: { title: ReactNode; hi
 export function LookUp({ me, title = "Eyes on the TV", children, mood = "idle" }: { me: SeatView; title?: ReactNode; children?: ReactNode; mood?: Mood }) {
   return (
     <section className="flex flex-1 flex-col items-center justify-center gap-3 text-center" role="status">
-      <Character index={me.avatar} mood={mood} style={{ fontSize: "9.5rem" }} />
+      {/* Smaller on a phone held sideways, so that what is written below it stays on the screen. */}
+      <Character index={me.avatar} mood={mood} style={{ fontSize: "min(9.5rem, 24vh)" }} />
       <h1 className="font-display text-[1.9rem] font-extrabold text-balance">{title}</h1>
       {children && <div className="text-mute text-lg leading-snug text-balance">{children}</div>}
     </section>
@@ -125,8 +126,8 @@ export function PickSomeone({ table, among, chosen, onPick, disabled, not, note 
   );
 }
 
-/** Stands for a held key. No finger has this number. */
-const KEY = -1;
+/** What holds a pad down: a finger, by its number, or one of these. */
+type Presser = number | "key" | "mouse";
 
 /**
  * A pad to press, or to press and hold. `onDown` fires the instant the first
@@ -135,15 +136,19 @@ const KEY = -1;
  * fingers away by itself too: for a call, the lock button, a message pulled
  * down. Then `onUp` gets `true`, for games in which letting go says something.
  * With `drum`, every finger that lands counts, also while another is down.
+ *
+ * It follows touches and not pointers, like the hub: when a thumb that rests
+ * beside it rolls a little, the page thinks it is being scrolled, and from then
+ * on no finger makes pointer events, not even one that is already down here.
  */
 export function Pad({ onDown, onUp, disabled, drum, children, testid, className, style, label }: { onDown?: () => void; onUp?: (taken: boolean) => void; disabled?: boolean; drum?: boolean; children?: ReactNode; testid?: string; className?: string; style?: CSSProperties; /** For screen readers. */ label?: string }) {
   const [down, setDown] = useState(false);
-  const fingers = useRef(new Set<number>());
+  const fingers = useRef(new Set<Presser>());
   const calls = useRef({ onDown, onUp });
   useEffect(() => {
     calls.current = { onDown, onUp };
   });
-  const press = useCallback((finger: number, each = false) => {
+  const press = useCallback((finger: Presser, each = false) => {
     const others = fingers.current.size > 0;
     fingers.current.add(finger);
     if (others && !each) return;
@@ -151,7 +156,7 @@ export function Pad({ onDown, onUp, disabled, drum, children, testid, className,
     calls.current.onDown?.();
   }, []);
   /** Without a finger: all of them. */
-  const release = useCallback((taken: boolean, finger?: number) => {
+  const release = useCallback((taken: boolean, finger?: Presser) => {
     const all = fingers.current;
     if (!all.size || (finger !== undefined && !all.delete(finger))) return;
     if (finger === undefined) all.clear();
@@ -182,21 +187,29 @@ export function Pad({ onDown, onUp, disabled, drum, children, testid, className,
       data-off={disabled ? "" : undefined}
       aria-disabled={disabled}
       style={style}
-      onPointerDown={(e) => {
-        if (disabled || e.button > 0) return;
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-        press(e.pointerId, drum);
+      onTouchStart={(e) => {
+        // Some phones forget to say that a finger has gone.
+        const there = new Set(Array.from(e.touches, (t) => t.identifier));
+        for (const finger of [...fingers.current]) if (typeof finger === "number" && !there.has(finger)) release(true, finger);
+        if (!disabled) for (const t of Array.from(e.changedTouches)) press(t.identifier, drum);
       }}
-      onPointerUp={(e) => release(false, e.pointerId)}
-      onPointerCancel={(e) => release(true, e.pointerId)}
-      onLostPointerCapture={(e) => release(true, e.pointerId)}
+      onTouchEnd={(e) => Array.from(e.changedTouches, (t) => release(false, t.identifier))}
+      onTouchCancel={(e) => Array.from(e.changedTouches, (t) => release(true, t.identifier))}
+      onPointerDown={(e) => {
+        if (disabled || e.pointerType === "touch" || e.button > 0) return;
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        press("mouse", drum);
+      }}
+      onPointerUp={(e) => e.pointerType !== "touch" && release(false, "mouse")}
+      onPointerCancel={(e) => e.pointerType !== "touch" && release(true, "mouse")}
+      onLostPointerCapture={(e) => e.pointerType !== "touch" && release(true, "mouse")}
       onKeyDown={(e) => {
         if (disabled || e.repeat || (e.key !== " " && e.key !== "Enter")) return;
         e.preventDefault();
-        press(KEY);
+        press("key");
       }}
       onKeyUp={(e) => {
-        if (e.key === " " || e.key === "Enter") release(false, KEY);
+        if (e.key === " " || e.key === "Enter") release(false, "key");
       }}
       onContextMenu={(e) => e.preventDefault()}
     >
