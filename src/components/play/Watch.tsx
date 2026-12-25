@@ -150,19 +150,21 @@ function Board({ view, me }: { view: ClientView; me: PublicPlayer }) {
 function Done({ view, me }: { view: ClientView; me: PublicPlayer }) {
   const mine = revealedPlace(view, me.id);
   const won = mine?.place === 1;
-  return (
-    <>
-      <EyesUp
-        title={!mine ? "That's the show." : won ? "You won!" : `You finished ${ordinal(mine.place)}.`}
-        sub={won ? "Same again? Somebody will want revenge." : "Same again? You'll want revenge."}
-        player={me}
-        mood={won ? "win" : "wave"}
-        crowned={won}
-        sticker={mine ? { text: fmt(mine.score), tone: "good" } : undefined}
-      />
-      <ReportCard view={view} me={me} />
-    </>
-  );
+  const title = !mine ? "That's the show." : won ? "You won!" : `You finished ${ordinal(mine.place)}.`;
+  const sub = won ? "Same again? Somebody will want revenge." : "Same again? You'll want revenge.";
+  // The card has the picture, the place and the points on it already.
+  if (view.me.report) {
+    return (
+      <>
+        <header className="flex flex-col gap-0.5 text-center">
+          <h1 className="font-display animate-rise text-[2rem] leading-none font-extrabold">{title}</h1>
+          <p className="text-mute text-base">{sub}</p>
+        </header>
+        <ReportCard view={view} me={me} />
+      </>
+    );
+  }
+  return <EyesUp title={title} sub={sub} player={me} mood={won ? "win" : "wave"} crowned={won} sticker={mine ? { text: fmt(mine.score), tone: "good" } : undefined} />;
 }
 
 export function Watch(props: ScreenProps) {

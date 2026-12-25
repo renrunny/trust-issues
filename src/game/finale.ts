@@ -73,7 +73,7 @@ const AWARDS: AwardDef[] = [
   { id: "favorite", emoji: "❤️", title: "Crowd Favorite", stat: "likes", blurb: (n) => `Collected ${n} ${n === 1 ? "heart" : "hearts"} for their beautiful nonsense.` },
   { id: "chameleon", emoji: "🦎", title: "Blended Right In", stat: "blended", blurb: (n) => `Had the wrong memo and fooled ${n} ${n === 1 ? "person" : "people"} anyway.` },
   { id: "reader", emoji: "🔮", title: "Mind Reader", stat: "reads", blurb: (n) => `Read the room ${times(n)}. Slightly unsettling.` },
-  { id: "hands", emoji: "⚡", title: "Fastest Thumbs", stat: "sorted", blurb: (n) => `Sorted ${n} things correctly under pressure.` },
+  { id: "hands", emoji: "🏎️", title: "Fastest Thumbs", stat: "sorted", blurb: (n) => `Sorted ${n} things correctly under pressure.` },
   { id: "pillar", emoji: "🤝", title: "Most Trusted", stat: "trustedBy", blurb: (n) => `The room bet on their brain ${times(n)}.` },
   { id: "knife", emoji: "🗡️", title: "Backstabber", stat: "betrayals", blurb: () => "Chose violence when it counted." },
   { id: "brain", emoji: "🧠", title: "Big Brain", stat: "trivia", blurb: (n) => `Got ${n} trivia ${n === 1 ? "answer" : "answers"} right.` },
