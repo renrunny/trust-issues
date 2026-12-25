@@ -77,6 +77,7 @@ export function Puppet({
   armsBehind,
   flip,
   still,
+  talking,
   shadow = false,
   hat,
   children,
@@ -93,6 +94,8 @@ export function Puppet({
   flip?: boolean;
   /** No blinking. */
   still?: boolean;
+  /** Their mouth moves. */
+  talking?: boolean;
   shadow?: boolean;
   /** Drawn on the top of the head, with (0, 0) at the crown. */
   hat?: ReactNode;
@@ -122,7 +125,7 @@ export function Puppet({
         )}
         {up && arms}
         {m.body}
-        <FaceArt member={m} mood={mood} lively={!still} />
+        <FaceArt member={m} mood={mood} lively={!still} talking={talking} />
         {m.over}
         {hat && <g transform={`translate(${m.crown.x} ${m.crown.y})`}>{hat}</g>}
         {!up && arms}
