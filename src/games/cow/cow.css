@@ -255,7 +255,7 @@
   -webkit-user-select: none;
 }
 .cow-keys > button:active { transform: translateY(0.12rem); }
-.cow-quiet { min-height: 3rem; padding: 0 0.6rem; color: var(--color-mute); font-size: 1.1rem; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.cow-quiet { min-height: 3rem; padding: 0 0.6rem; color: var(--color-mute); font-size: 1.1rem; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; }
 /* Safari with all its bars on a small phone: what you tap stays big, and everything else moves closer. */
 @media (max-height: 600px) {
   .cow-ask > header > p { min-height: 2.6rem; font-size: 1rem; line-height: 1.25; }

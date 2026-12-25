@@ -500,7 +500,7 @@ p.dm-ends {
   line-height: 0;
 }
 .dm-tiles button {
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.15s;
 }

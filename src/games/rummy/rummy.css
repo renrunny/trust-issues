@@ -217,7 +217,7 @@
   color: var(--color-mute);
   font-size: 1rem;
   font-weight: 700;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 
 /* The two piles. */
@@ -246,7 +246,7 @@
   line-height: 1.15;
   text-align: center;
   text-wrap: balance;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 .rummy-choice > svg {
   font-size: var(--card);
@@ -284,7 +284,7 @@ button.rummy-choice:active,
   line-height: 1.15;
   text-align: left;
   text-wrap: balance;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 .rummy-picture {
   display: grid;

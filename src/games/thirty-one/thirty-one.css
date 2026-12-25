@@ -567,7 +567,7 @@
   border-radius: 1.1rem;
   background: var(--color-card-2);
   box-shadow: 0 4px 0 #00000066, inset 0 0 0 2px #ffffff1f;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 .t31-sources button:active {
   transform: translateY(3px);

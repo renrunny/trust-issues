@@ -656,7 +656,7 @@
   border: 3px solid transparent;
   border-radius: 1.1rem;
   font-size: calc(var(--disc) / 1.8);
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
   transition: background-color 0.15s;
 }
 :is(.gf-faces, .gf-story)[data-n="4"] { min-height: 8.8rem; }
@@ -757,7 +757,7 @@ button.gf-face[aria-disabled] {
   padding: 0;
   border-radius: 0.12em;
   font-size: var(--w);
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
   transition: translate 0.14s cubic-bezier(0.2, 1.4, 0.4, 1), rotate 0.14s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 button.gf-rank {

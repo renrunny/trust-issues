@@ -263,14 +263,14 @@
 /* While somebody is still choosing there are words above it and below it. */
 .forty-secret > .forty-dial > b { font-size: min(46vw, var(--high) * 30); }
 .forty-secret > .forty-dial > button { height: min(14rem, var(--high) * 30); }
-.forty-dial > button { width: min(4rem, 20vw); height: min(14rem, 40svh); border-radius: 1.2rem; background: #ffffff12; color: var(--color-paper); font-size: 2.4rem; font-weight: 800; pointer-events: auto; touch-action: manipulation; }
+.forty-dial > button { width: min(4rem, 20vw); height: min(14rem, 40svh); border-radius: 1.2rem; background: #ffffff12; color: var(--color-paper); font-size: 2.4rem; font-weight: 800; pointer-events: auto; touch-action: pan-x pan-y; }
 
 .forty-report { --key: min(5.2rem, var(--high) * 10.8); gap: min(1rem, var(--high) * 2); }
 .forty-report > header h1 { font-size: min(1.9rem, var(--high) * 5.6); line-height: 1.2; }
 .forty-report > header p { font-size: min(1.125rem, var(--high) * 3.4); }
 .forty-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: min(0.55rem, var(--high) * 1.6); margin-top: auto; }
 .forty-key,
-.forty-same { border-radius: 1rem; background: var(--color-card-2); box-shadow: 0 0.25rem 0 #00000066, inset 0 0 0 2px #ffffff1f; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: transform 80ms ease-out; }
+.forty-same { border-radius: 1rem; background: var(--color-card-2); box-shadow: 0 0.25rem 0 #00000066, inset 0 0 0 2px #ffffff1f; cursor: pointer; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; transition: transform 80ms ease-out; }
 .forty-key { height: var(--key); min-height: min(3rem, 48px); font-size: min(2rem, 10vw); }
 .forty-key[data-wide] { grid-column: 1 / -1; height: calc(var(--key) * 0.8); }
 .forty-key:active:not(:disabled),

@@ -209,7 +209,7 @@ html[data-motion="reduced"] .eu-phone[data-turn="true"]::before { animation: non
   transform-origin: 50% 120%;
   transition: transform 0.18s cubic-bezier(0.2, 1.2, 0.4, 1);
   z-index: calc(var(--i) + 1);
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 .eu-fan-card:first-child { margin-left: 0; }
 .eu-fan-card[data-up] { transform: translateY(-1rem) rotate(calc(var(--off) * 1.2deg)); }

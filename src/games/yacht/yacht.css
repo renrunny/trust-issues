@@ -406,7 +406,7 @@
   place-items: center;
   border: 2px solid transparent;
   border-radius: 1rem;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 .yt-slot > svg {
   font-size: 3.4rem;
@@ -489,7 +489,7 @@
   font-weight: 700;
   line-height: 1.02;
   text-align: left;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 .yt-box > svg {
   flex: none;

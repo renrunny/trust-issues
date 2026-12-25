@@ -190,7 +190,7 @@ main:has(.one-black, .one-curtain):has(+ ul) { z-index: 1; }
 .one-ask[data-fresh] { animation: one-next 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 .one-ask[data-fresh] .party-choice:disabled { opacity: 1; }
 .one-doubt { display: grid; min-height: 3.2rem; place-items: center; color: var(--color-mute); font-size: 1.05rem; font-weight: 600; }
-.one-doubt > button { min-height: 3.2rem; padding: 0.7rem 1rem; color: inherit; touch-action: manipulation; animation: one-fade 0.5s both; font: inherit; text-decoration: underline; text-decoration-color: #ffffff40; text-underline-offset: 0.25em; }
+.one-doubt > button { min-height: 3.2rem; padding: 0.7rem 1rem; color: inherit; touch-action: pan-x pan-y; animation: one-fade 0.5s both; font: inherit; text-decoration: underline; text-decoration-color: #ffffff40; text-underline-offset: 0.25em; }
 @keyframes one-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .one-ask[data-fresh] { animation-name: one-fade; }
