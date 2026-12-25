@@ -4,6 +4,7 @@ import { cq, sentences } from "@/hub/kit/text";
 
 const script = createRequire(import.meta.url);
 const containerUnits = script("../../scripts/container-units.cjs") as (css: string) => string;
+const colorMix = script("../../scripts/color-mix.cjs") as (css: string) => string;
 const outlines = script("../../scripts/outlines.cjs") as (css: string) => string;
 
 describe("sentences()", () => {
@@ -49,5 +50,21 @@ describe("outlined letters in browsers that paint the outline on top", () => {
 
   it("are left alone where the outline is meant to be on top, or there is none", () => {
     for (const css of [".a { -webkit-text-stroke: 0.2rem gold; color: transparent }", ".a { paint-order: stroke; stroke-width: 3 }"]) expect(outlines(css)).toBe(css);
+  });
+});
+
+describe("mixed colors in browsers that can't mix", () => {
+  const twin = (css: string) => colorMix(css).split("@supports not (color: color-mix(in srgb, red, blue))")[1]?.replace(/\s+/g, " ");
+
+  it("are replaced by whatever there is more of", () => {
+    expect(twin(".a { color: red; background: radial-gradient(60% 70%, color-mix(in srgb, var(--game, #fff) 42%, #14102c), #0c091d 78%) }")).toBe(" {.a { background: radial-gradient(60% 70%, #14102c, #0c091d 78%) } }");
+    expect(twin(".a { --deep: color-mix(in srgb, var(--ink) 92%, transparent) }")).toContain("--deep: var(--ink)");
+    expect(twin(".a { color: color-mix(in srgb, red, blue 80%) }")).toContain("color: blue");
+    expect(twin(".a { color: color-mix(in srgb, color-mix(in srgb, red 10%, green) 60%, blue) }")).toContain("color: green");
+    expect(twin(".a { box-shadow: 0 0 0 1px color-mix(in srgb, red 80%, blue), 0 0 2px color-mix(in srgb, red 10%, #000) }")).toContain("box-shadow: 0 0 0 1px red, 0 0 2px #000");
+  });
+
+  it("are left alone in keyframes, and where somebody has asked already", () => {
+    for (const css of ["@keyframes a { 50% { color: color-mix(in srgb, red, blue) } }", "@supports (color: color-mix(in lab, red, red)) { .a { color: color-mix(in oklab, red 50%, transparent) } }", ".a { color: red }"]) expect(twin(css)).toBeUndefined();
   });
 });

@@ -140,24 +140,27 @@ function OverBar({ table, room, drives, busy, send }: { table: TableView; room: 
             {entry.places.map((p) => (
               <li key={p.id} className="flex min-w-0 items-center gap-2">
                 <Avatar index={p.avatar} mood={p.place === 1 ? "win" : "idle"} className="text-[1.15rem]" />
-                <span className="max-w-[9rem] truncate font-bold">{p.name}</span>
-                {p.crowns > (crowd ? 1 : 0) && (
-                  <span className="text-gold font-display inline-flex shrink-0 items-center gap-1 font-extrabold">
-                    +{p.crowns}
-                    <Crown />
-                  </span>
-                )}
+                {/* In a crowd the crowns go under the name, or there is no room for the name. */}
+                <span className={cx("min-w-0", crowd ? "flex flex-col text-[1.15rem] leading-[1.2]" : "contents")}>
+                  <span className="max-w-[9rem] truncate font-bold">{p.name}</span>
+                  {p.crowns > (crowd ? 1 : 0) && (
+                    <span className={cx("text-gold font-display inline-flex shrink-0 items-center gap-1 font-extrabold", crowd && "text-[1rem] leading-none")}>
+                      +{p.crowns}
+                      <Crown />
+                    </span>
+                  )}
+                </span>
               </li>
             ))}
           </ul>
         )}
       </div>
       {drives ? (
-        <div className="flex shrink-0 items-center gap-3">
-          <button type="button" data-testid="host-shelf" className="btn tv-big" style={{ fontSize: "1.5rem" }} disabled={busy.has("shelf")} onClick={() => send({ do: "shelf" })}>
+        <div className={cx("flex shrink-0 gap-3", crowd ? "hub-over-stack flex-col" : "items-center")}>
+          <button type="button" data-testid="host-shelf" className="btn tv-big" style={{ fontSize: crowd ? "1.3rem" : "1.5rem" }} disabled={busy.has("shelf")} onClick={() => send({ do: "shelf" })}>
             {wants.length ? `Something else (${wants.length} ${wants.length === 1 ? "vote" : "votes"})` : "Something else"}
           </button>
-          <button type="button" data-testid="host-again" data-main className="btn btn-gold tv-big" disabled={busy.has("again")} onClick={() => send({ do: "again" })}>
+          <button type="button" data-testid="host-again" data-main className="btn btn-gold tv-big" style={crowd ? { fontSize: "1.5rem" } : undefined} disabled={busy.has("again")} onClick={() => send({ do: "again" })}>
             Again
             <span className="text-[0.55em]">
               <Kbd>Space</Kbd>

@@ -257,6 +257,10 @@ button.hub-seat:hover { background: #ffffff24; }
   box-shadow: 0 -0.4rem 2rem #00000066;
 }
 
+/* With a crowd above eight the buttons stand on top of each other, so that ten names fit beside them. */
+.hub-over-stack { width: 14rem; margin-block: -0.3rem; }
+.hub-over-stack > .btn.tv-big { min-height: 3.3rem; padding-block: 0.2rem; }
+
 /* The game's logo pops up for a moment when its table opens. */
 @keyframes hub-splash {
   0% { opacity: 0; transform: scale(0.7) rotate(-4deg); }

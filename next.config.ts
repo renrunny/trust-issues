@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
     rules: {
       "*.css": {
         // The last one goes first.
-        loaders: ["./scripts/outlines.cjs", "./scripts/container-units.cjs", "@tailwindcss/turbopack"],
+        loaders: ["./scripts/color-mix.cjs", "./scripts/outlines.cjs", "./scripts/container-units.cjs", "@tailwindcss/turbopack"],
         as: "*.css",
       },
     },

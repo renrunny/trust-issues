@@ -67,8 +67,8 @@
   0%, 100% { transform: none; }
   45% { transform: translateY(-0.9rem) scale(0.97, 1.04); }
 }
-/* The first half stays, or it would pop up again when it has cheered enough. */
-.kevin-no-pop[data-cheers] { animation: kevin-no-pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1), kevin-no-cheers 0.46s ease-in-out var(--hops, infinite); }
+/* On the drawing inside, so that the dog doesn't pop up again when it has cheered enough. */
+.kevin-no-pop[data-cheers] > svg { transform-origin: 0 0; animation: kevin-no-cheers 0.46s ease-in-out var(--hops, infinite); }
 
 /* Who is out there? He looks one way, then the other. */
 .kevin-no-him .kevin-no-pupil, .kevin-no-him .kevin-no-head { transition: transform 0.16s ease-out; }
