@@ -6,7 +6,7 @@ import type { Beat, Bond, BondKind, PublicPlayer } from "@/game/types";
 import { Character, type Mood } from "@/components/cast/Character";
 import { ParcelArt } from "@/components/props";
 import { BlankPrompt, cx } from "@/components/ui";
-import { after, sizeFor, useLater, useTv, vars } from "./bits";
+import { after, ems, fitLines, sizeFor, useLater, useTv, vars } from "./bits";
 import { FINALE_TIMING } from "../timing";
 import { ChipArt, DaggerArt, Envelope, HeartArt, ScoreCard, TorchArt } from "./FinaleArt";
 import { Bubble, PollyNow } from "./host-voice";
@@ -109,6 +109,8 @@ export function QuoteBeat({ beat }: { beat: BeatOf<"quote"> }) {
   const signed = useLater(AUTHOR_AT);
   const crowd = beat.by.length;
   const by = listOf(beat.by.map((id) => who(id).name));
+  // Nobody wants to read MARSHMALL and then OWS.
+  const longest = beat.text.split(/\s+/).reduce((a, b) => (ems(b) > ems(a) ? b : a), "");
   return (
     <div className="grid flex-1 grid-cols-[minmax(0,1fr)_21rem] items-end gap-6">
       <div className="fin-hung animate-drop my-auto">
@@ -122,7 +124,7 @@ export function QuoteBeat({ beat }: { beat: BeatOf<"quote"> }) {
               className="font-display fin-slap font-extrabold text-balance [overflow-wrap:anywhere]"
               style={{
                 lineHeight: 1.04,
-                fontSize: sizeFor(
+                fontSize: `min(${sizeFor(
                   beat.text.length,
                   [
                     [14, 6.6],
@@ -131,7 +133,7 @@ export function QuoteBeat({ beat }: { beat: BeatOf<"quote"> }) {
                     [56, 3.6],
                   ],
                   3.2,
-                ),
+                )}, ${fitLines([`“${longest}”`], 43, 6.6, 1.6)}rem)`,
                 ...after(LINE_AT),
               }}
             >

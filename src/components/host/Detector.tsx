@@ -15,6 +15,7 @@ import { cx, fmt } from "@/components/ui";
 import { after, Clock, PhoneCue, sizeFor, Stamp, useCountUp, useLater, useTv, vars } from "./bits";
 import { BEAT_TIMING } from "../timing";
 import { Scores } from "./Scores";
+import { fill } from "./words";
 import "./detector.css";
 
 type View = Extract<RoundView, { kind: "detector" }>;
@@ -86,7 +87,7 @@ function correct(result: Result): { fix: ReturnType<typeof correction>; swap: bo
 /**
  * The statement once it's settled. If it was a lie, the words that were wrong
  * are struck out as the stamp lands and leave a blank, and what was really the
- * case fills it in at the very end.
+ * case fills it in before anybody gets to look at the points.
  */
 function Settled({ result, landed, told }: { result: Result; landed: boolean; told: boolean }) {
   const { fix, swap, length } = correct(result);
@@ -152,7 +153,7 @@ function Side({
   if (!ids.length) {
     if (!head) return null;
     return (
-      <p className="det-side det-nobody font-display animate-fade text-balance" data-side={side} style={after(0.4)}>
+      <p className="det-side det-nobody font-display animate-fade text-balance" data-side={side} style={{ fontSize: fill(head, 18.6, 5.8, 2.6, 1.6, 1.08), ...after(0.4) }}>
         {head}
       </p>
     );
@@ -187,13 +188,15 @@ function Side({
 }
 
 /** What it says over a side: what it was worth, what became of them, or, where nobody stands, the story of the round. */
-function headline(result: Result, call: boolean, ids: PlayerId[]): string {
+export function headline(result: Omit<Result, "t">, call: boolean, ids: readonly PlayerId[], sitter: string): string {
   const { truth, swore, right, wrong, worth } = result;
   const honest = swore === truth;
+  // Somebody honest who swore that it's a lie is believed by those who doubt what it says. So this is about them, and never about "it".
+  const them = /[.!?]$/.test(sitter) ? sitter : `${sitter}.`;
   if (ids.length) return call === truth ? `+${fmt(worth)}${ids.length > 1 ? " each" : ""}` : swore === null ? "Wrong" : honest ? "Too suspicious" : "Fooled";
   if (!right.length && !wrong.length) return call === truth ? "Nobody said a word." : "";
-  if (call === truth) return honest ? "Nobody believed it." : "Nobody saw through it.";
-  return swore === null ? "No oath, no victims." : honest ? "Nobody doubted it." : "Nobody bought it.";
+  if (call === truth) return swore === null ? "Nobody got it." : honest ? `Nobody believed ${them}` : "Nobody saw through it.";
+  return swore === null ? "No oath, no victims." : honest ? `Nobody doubted ${them}` : "Nobody bought it.";
 }
 
 /* ------------------------------------------------------------------ */
@@ -210,8 +213,9 @@ function sitterMood(o: { swore?: boolean | null; fresh: boolean; sworn: boolean;
 }
 
 function StatementScene({ round, result }: { round: View; result: Result | null }) {
-  const { who } = useTv();
+  const { view, who } = useTv();
   const p = who(round.who);
+  const gone = !view.players.some((x) => x.id === round.who);
   const settling = result !== null;
   const landed = useSince(settling, T.verdict);
   const sides = useSince(settling, T.verdictSides);
@@ -313,7 +317,9 @@ function StatementScene({ round, result }: { round: View; result: Result | null 
         <div className="det-verdict animate-fade" data-crowd={small || undefined} data-long={wordy || undefined} role="status">
           <p className="tv-eyebrow text-center" style={{ fontSize: "1.6rem" }}>
             {result.swore === null ? (
-              <>{p.name} swore to nothing</>
+              <>
+                {p.name} {gone ? "has left the building" : "swore to nothing"}
+              </>
             ) : (
               <>
                 {p.name} swore it&apos;s {result.swore ? "TRUE" : "a LIE"}
@@ -327,7 +333,7 @@ function StatementScene({ round, result }: { round: View; result: Result | null 
 
       <div className="det-chair" style={vars({ "--chair-sweep": `${T.verdict}s` })}>
         <HotSeat
-          sitter={p.avatar}
+          sitter={gone ? undefined : p.avatar}
           mood={p.connected || settling ? sitterMood({ swore: round.swore, fresh, sworn, result, landed, paid }) : "asleep"}
           needle={needle}
           lift={lift as -1 | 0 | 1}
@@ -355,8 +361,8 @@ function StatementScene({ round, result }: { round: View; result: Result | null 
 
       {sides && result && (
         <>
-          <Side call={false} result={result} ids={liars} head={headline(result, false, liars)} each={each} />
-          <Side call result={result} ids={believers} head={headline(result, true, believers)} each={each} />
+          <Side call={false} result={result} ids={liars} head={headline(result, false, liars, p.name)} each={each} />
+          <Side call result={result} ids={believers} head={headline(result, true, believers, p.name)} each={each} />
         </>
       )}
     </div>
