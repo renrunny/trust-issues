@@ -6,7 +6,7 @@
  */
 
 import { useState, type ReactNode } from "react";
-import { rankLabel, rankOf } from "@/cards/cards";
+import { rankLabel, rankOf, type Card, type Rank } from "@/cards/cards";
 import { plain } from "@/games/_shared/news";
 import { cap, some } from "@/games/_shared/play";
 import { PhoneScreen, Rest, Turn, useWhy, waitingFor, Why } from "@/games/_shared/Phone";
@@ -73,7 +73,7 @@ function Outlook({ view, mine }: { view: View; mine: Mine }) {
       </div>
       {coming.length > 0 && (
         <div>
-          <dt>{mine.canPlay ? "Your turns after this" : "Your next turns"}</dt>
+          <dt>{coming.length === 1 ? "Your next turn" : mine.canPlay ? "Your turns after this" : "Your next turns"}</dt>
           <dd>
             {coming.map((rank) => {
               const n = mine.cards.filter((c) => rankOf(c) === rank).length;
@@ -114,13 +114,13 @@ function Judge({ view, table, mine, send, busy }: Seated) {
         {spoken(words)}
       </Speaker>
       <div className="cht-known" data-sure={sure ? "" : undefined}>
-        <span>
+        <span style={{ fontSize: most > 4 ? "2.3rem" : undefined }}>
           {Array.from({ length: most }, (_, i) => {
             const card = [...mine.inPile.filter((c) => rankOf(c) === view.rank), ...mine.matching][i];
             return card ? <CardFace key={i} card={card} /> : <CardBack key={i} />;
           })}
         </span>
-        <p>{mine.hint}</p>
+        <p>{sure ? `${mine.hint} So this is a lie!` : mine.hint}</p>
       </div>
       <div className="cht-answers" data-said={mine.answer ?? undefined}>
         <button type="button" className="btn btn-coral" data-testid="cheat" aria-pressed={mine.answer === "cheat"} onClick={() => say("cheat")}>
@@ -158,6 +158,17 @@ function Chosen() {
   );
 }
 
+/** The cards of a claim, face up: mint for what they were said to be, coral for the others. */
+function Shown({ cards, rank }: { cards: readonly Card[]; rank: Rank }) {
+  return (
+    <span className="cht-shown" style={{ fontSize: `${Math.min(3.8, 19 / cards.length)}rem` }}>
+      {cards.map((c) => (
+        <CardFace key={c} card={c} ring={rankOf(c) === rank ? "var(--color-mint)" : "var(--color-coral)"} />
+      ))}
+    </span>
+  );
+}
+
 /** My own cards are down, and everybody is looking at me. */
 function LookInnocent({ view, table, mine, me }: Seated) {
   const { cards, honest } = mine.putDown!;
@@ -168,11 +179,7 @@ function LookInnocent({ view, table, mine, me }: Seated) {
       </div>
       <p className="cht-speech-small">{spoken(view.claim!.words)}</p>
       <Character index={me.avatar} mood={honest ? "happy" : "deadpan"} className="text-[9.5rem]" />
-      <span className="cht-mine" style={{ fontSize: cards.length > 4 ? "2.7rem" : undefined }}>
-        {cards.map((c) => (
-          <CardFace key={c} card={c} ring={rankOf(c) === view.rank ? "var(--color-mint)" : "var(--color-coral)"} />
-        ))}
-      </span>
+      <Shown cards={cards} rank={view.rank} />
       <p className="text-mute text-[1.1rem] font-bold">{waitingFor(table, me.id)}</p>
     </PhoneScreen>
   );
@@ -196,7 +203,7 @@ function Scene({ title, sub, tone, mood, me, children }: Pick<Props, "me"> & { t
 }
 
 function Verdict({ view, table, mine, me }: Seated) {
-  const { cards, wrong, honest, who, callers, shares } = view.reveal!;
+  const { cards, honest, who, callers, shares } = view.reveal!;
   const told = useBeat(table.step, table.calm ? 0 : allTurned(cards.length));
   const accused = me.id === who;
   const caller = callers.includes(me.id);
@@ -213,11 +220,7 @@ function Verdict({ view, table, mine, me }: Seated) {
   const sub = plain(mine.ask, table).replace(/^(You were (caught|right)|It was the truth|You told the truth)\. /, "");
   return (
     <Scene me={me} title={title} sub={sub} tone={right === null ? undefined : right ? "mint" : "coral"} mood={right === null ? "happy" : right ? "win" : takes ? "shock" : "sad"}>
-      <span className="cht-mine" style={{ fontSize: cards.length > 4 ? "2.7rem" : undefined }}>
-        {cards.map((c) => (
-          <CardFace key={c} card={c} ring={wrong.includes(c) ? "var(--color-coral)" : "var(--color-mint)"} />
-        ))}
-      </span>
+      <Shown cards={cards} rank={view.rank} />
     </Scene>
   );
 }

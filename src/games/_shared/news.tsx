@@ -21,19 +21,22 @@ const CUES: Record<Sound, Cue> = {
   reveal: "reveal",
 };
 
+/** "Go fish, says {p2}." and Bartholomew K.: one full stop is enough. */
+const oneStop = (name: string, next: string | undefined) => (name.endsWith(".") && next?.startsWith(".") ? name.slice(0, -1) : name);
+
 /** A line with the names filled in, as plain text. */
 export function plain(text: string, table: Pick<TableView, "who">): string {
-  return text.replace(/\{([^}]+)\}/g, (_, id: string) => table.who(id).name);
+  return text.replace(/\{([^}]+)\}(\.?)/g, (_, id: string, dot: string) => oneStop(table.who(id).name, dot) + dot);
 }
 
 /** A line with the names filled in and standing out. */
 export function Line({ text, table }: { text: string; table: Pick<TableView, "who"> }) {
   return (
     <>
-      {text.split(/(\{[^}]+\})/g).map((part, i) =>
+      {text.split(/(\{[^}]+\})/g).map((part, i, all) =>
         part.startsWith("{") ? (
           <b key={i} className="text-paper font-extrabold">
-            {table.who(part.slice(1, -1)).name}
+            {oneStop(table.who(part.slice(1, -1)).name, all[i + 1])}
           </b>
         ) : (
           <Fragment key={i}>{part}</Fragment>

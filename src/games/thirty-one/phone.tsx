@@ -87,6 +87,9 @@ function suspense({ view, table }: Pick<Props, "view" | "table">): string {
   return winners.length ? `${listNames(winners.map((id) => table.who(id).name))} ${winners.length > 1 ? "have" : "has"} 31!` : "All hands up! Look at the TV.";
 }
 
+/** The candles that are about to go out still burn for as long as that. */
+const burning = (view: View, id: string): number => view.summary?.rows.find((r) => r.id === id)?.lost ?? 0;
+
 /** How the hand ended for you. What it cost is in the line below and in the candles. */
 function Verdict({ view, table, me, row }: Pick<Props, "view" | "table" | "me"> & { row: SummaryRow }) {
   const won = view.summary!.winners.includes(row.id);
@@ -100,18 +103,19 @@ function Verdict({ view, table, me, row }: Pick<Props, "view" | "table" | "me"> 
 }
 
 /** Out of lives, but the others play on. */
-function Watching({ view, table, me, line }: Pick<Props, "view" | "table" | "me"> & { line: string }) {
+function Watching({ view, table, me, line, shown }: Pick<Props, "view" | "table" | "me"> & { line: string; shown: boolean }) {
+  const lives = (id: string) => view.players[id].lives + (shown ? 0 : burning(view, id));
   return (
     <Rest title="You are out" sub={line}>
       <Character index={me.avatar} mood="sad" className="text-[5.4rem]" />
       <ul className="t31-left" aria-label="Still in">
         {table.seats
-          .filter((s) => !view.players[s.id].out)
+          .filter((s) => lives(s.id))
           .map((s) => (
             <li key={s.id}>
               <Avatar index={s.avatar} className="text-[1.3rem]" />
               {s.name}
-              <Lives left={view.players[s.id].lives} of={view.maxLives} className="ml-auto text-[2.2rem]" />
+              <Lives left={lives(s.id)} of={view.maxLives} className="ml-auto text-[2.2rem]" />
             </li>
           ))}
       </ul>
@@ -129,15 +133,14 @@ export function ThirtyOnePhone({ view, table, me, send, busy }: Props) {
   const line = summary && !shown ? suspense({ view, table }) : plain(view.prompt, table);
 
   if (row && shown) return <Verdict view={view} table={table} me={me} row={row} />;
-  if (!mine) return <Watching view={view} table={table} me={me} line={line} />;
+  if (!mine) return <Watching view={view} table={table} me={me} line={line} shown={shown} />;
 
   const now = tapped?.step === table.step ? tapped.what : null;
   const tap = (what: Card | "knock") => setTapped(now === what ? null : { step: table.step, what });
   const throwing = mine.legal !== null;
   const card = mine.legal?.find((c) => c === now);
   const sure = mine.canKnock && now === "knock";
-  // The candle that is about to go out still burns while the hands go up.
-  const lives = view.players[me.id].lives + (row?.lost ?? 0);
+  const lives = view.players[me.id].lives + burning(view, me.id);
   return (
     <PhoneScreen
       className={cx("t31-phone", throwing && "t31-throwing")}

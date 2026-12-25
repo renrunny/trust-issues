@@ -112,12 +112,15 @@ export function Playing({ view, table, me, mine, send, busy }: Props) {
   const up = pick?.trick === view.trickNo && mine.legal.includes(pick.card) ? pick.card : mine.only;
   const card = turn ? up : null;
   const onNil = view.seats.find((s) => s.id === me.id)!.nil === "alive";
+  // Two rows of cards leave no room for the row of tricks as well as the longer story of a nil.
+  const tight = mine.hand.length > 8;
+  const tally = !onNil && !(tight && view.seats.some((s) => s.side === mine.side && s.nil));
   const last = view.lastTrick;
   const taker = last && (last.winner === me.id ? "You" : table.who(last.winner).name);
   const rivals = rivalsOf(view, mine);
   return (
     <PhoneScreen
-      className={cx(mine.hand.length > 8 && "sp-tight")}
+      className={cx(tight && "sp-tight")}
       actions={
         turn ? (
           <button
@@ -146,7 +149,7 @@ export function Playing({ view, table, me, mine, send, busy }: Props) {
       {/* How your side stands. A card that can't be played says why in the same place. */}
       <div className="sp-goal" style={inSide(mine.side)}>
         {/* On a nil of your own there is nothing to count. */}
-        {!onNil && <Tally side={view.sides[mine.side]} open={stillOpen(view)} />}
+        {tally && <Tally side={view.sides[mine.side]} open={stillOpen(view)} />}
         <Why why={turn && blockedIn === view.trickNo ? why : null}>
           {mine.goal && <Line text={mine.goal} table={table} />}
           {rivals && (

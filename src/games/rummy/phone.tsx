@@ -131,11 +131,14 @@ function Draw({ view, table, mine, send, busy, hand }: Props & { mine: Mine; han
           <p className="rummy-choice text-mute">Nothing thrown away yet</p>
         )}
       </div>
-      {mine.pileHelps && <p className="rummy-hint text-mint text-center leading-snug font-bold text-balance">{plain(mine.pileHelps.replace(`The ${cardName(top!)}`, "It"), table)}</p>}
-      {mine.hand.length <= 8 && (
-        <div className="rummy-offers rummy-spare">
-          <OnTheTable view={view} table={table} room={mine.pileHelps ? 3.6 : 5.4} />
-        </div>
+      {mine.pileHelps ? (
+        <p className="text-mint text-center leading-snug font-bold text-balance">{plain(mine.pileHelps.replace(`The ${cardName(top!)}`, "It"), table)}</p>
+      ) : (
+        mine.hand.length <= 8 && (
+          <div className="rummy-offers rummy-spare">
+            <OnTheTable view={view} table={table} room={5.2} />
+          </div>
+        )
       )}
       {hand}
     </PhoneScreen>
@@ -189,16 +192,16 @@ function whyNotTogether(a: Card, b: Card): string | null {
  * Cards that are pulled up always belong together: a tap on one that can't go
  * with the others puts those back, so nobody has to clear up a wrong pick.
  */
-function usePick(mine: Mine, tellWhy: (why: string) => void): [Card[], (card: Card) => void] {
+function usePick(mine: Mine, tellWhy: (why: string | null) => void): [Card[], (card: Card) => void] {
   const [cards, setCards] = useState<Card[]>([]);
   const picked = mine.hand.length === 1 ? mine.hand : cards.filter((c) => mine.hand.includes(c));
   const tap = (card: Card) => {
+    tellWhy(null);
     if (picked.includes(card)) return setCards(picked.filter((c) => c !== card));
     const all = [...picked, card];
     if (!picked.length || mine.melds.some((g) => all.every((c) => g.cards.includes(c)))) return setCards(all);
     setCards([card]);
-    const why = whyNotTogether(picked.at(-1)!, card);
-    if (why) tellWhy(why);
+    tellWhy(whyNotTogether(picked.at(-1)!, card));
   };
   return [picked, tap];
 }

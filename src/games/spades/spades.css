@@ -568,19 +568,25 @@
 
 /* Two rows of cards leave less room for everything else: 571 px in all, and nothing may scroll. */
 .sp-tight {
-  gap: 0.45rem;
+  gap: 0.4rem;
 }
 .tp:has(.sp-tight) {
   gap: 0.3rem;
 }
 .sp-tight .tb-hand {
-  --cw: 4.45rem;
+  --cw: 4.4rem;
 }
 .tp:has(.sp-tight) .btn-lg {
   min-height: 3.6rem;
 }
 .sp-tight .tp-trick {
-  font-size: 3.3rem;
+  font-size: 3.2rem;
+}
+.tp-body:not(.sp-tight):has(.sp-goal) {
+  gap: 0.6rem;
+}
+.tp-body:not(.sp-tight):has(.sp-goal) .tp-trick {
+  font-size: 3.5rem;
 }
 .sp-tight .tp-trick li {
   width: 5.2rem;

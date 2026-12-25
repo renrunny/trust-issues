@@ -66,8 +66,13 @@
   margin-top: 0.6rem;
   font-size: 5rem;
 }
+/* Two or three yachts at once: smaller dice, or they fall off the table. */
+.yt-five:has(+ .yt-five),
 .yt-five + .yt-five {
-  margin-top: 0;
+  font-size: 3.7rem;
+}
+.yt-five + .yt-five {
+  margin-top: -0.2rem;
 }
 /* A big moment has the screen to itself: white paper would shine through it. */
 .yt-card,

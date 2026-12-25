@@ -248,10 +248,25 @@
   animation-delay: calc(var(--k) * 0.36s + var(--seat) * 0.09s);
 }
 
-/* All hands up. */
+/* All hands up: they grow out from the plate, and then turn over. */
+@keyframes t31-grow {
+  0% { transform: scale(0.65); }
+  100% { transform: none; }
+}
 .t31-shown {
   position: relative;
   display: flex;
+  transform-origin: 50% 0;
+  animation: t31-grow 0.25s ease-out;
+}
+.t31-hand[data-side="above"] .t31-shown {
+  transform-origin: 50% 100%;
+}
+.t31-hand[data-side="right"] .t31-shown {
+  transform-origin: 0 50%;
+}
+.t31-hand[data-side="left"] .t31-shown {
+  transform-origin: 100% 50%;
 }
 .t31-shown .t31-card {
   animation: none;

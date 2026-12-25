@@ -338,6 +338,16 @@ button.rummy-choice:active,
   .rummy-choices[data-roomy] {
     --card: 5.2rem;
   }
+  .rummy-offers {
+    gap: 0.5rem;
+  }
+  .rummy-offer {
+    min-height: 3.2rem;
+    font-size: 1rem;
+  }
+  .rummy-main {
+    min-height: 3.6rem;
+  }
 }
 /* The smallest ones, and phones set to large letters: what can be read elsewhere goes, so that the hand never hides under the button. */
 @media (max-height: 600px) {
@@ -373,7 +383,6 @@ button.rummy-choice:active,
   }
   .rummy-offer {
     min-height: 3rem;
-    font-size: 1rem;
   }
   .rummy-picture {
     font-size: 1.75rem;
