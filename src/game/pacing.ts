@@ -96,7 +96,8 @@ export function beatSeconds(beat: Beat): number {
     case "hideSafe":
       return clamp(4 + beat.safe.length * 0.9 + (beat.honest.length ? 1.5 : 0), 5, 10);
     case "giftOpen":
-      return clamp(4.5 + beat.gifts.length * 1.1, 7, 14);
+      // With every box goes what was said about it, and who fell for that.
+      return clamp(5.7 + beat.gifts.length * 1.1, 8, 15);
     case "giftBest":
       return clamp(5 + reading(beat.name, beat.pitch), 7, 10);
     case "detectorResult":
