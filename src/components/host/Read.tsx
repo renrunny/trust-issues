@@ -13,7 +13,7 @@ import type { Beat, PlayerId, ReadView, RoundView } from "@/game/types";
 import { memberOf, type Mood } from "@/components/cast/Character";
 import { PointArt } from "@/components/quick-art";
 import { Avatar, cx, fmt } from "@/components/ui";
-import { after, Mini, Name, PhoneCue, sizeFor, TimedHead, useLater, useTv, vars } from "./bits";
+import { after, FitName, Mini, Name, PhoneCue, sizeFor, TimedHead, useLater, useTv, vars } from "./bits";
 import { BEAT_TIMING } from "../timing";
 import { Huddle, Lineup, lineupCell, lineupSize, Listed, numberWord, packCrowd, Plate, STAGE } from "./quick";
 import { Scores } from "./Scores";
@@ -171,7 +171,8 @@ function verdict(round: ReadRoundView, counts: readonly PlayerId[][], top: reado
       if (!counts[i].includes(id)) return `It's ${ending(name(id))} The room has spoken.`;
       return name(id).length <= 10 ? `It's ${ending(name(id))} Even ${name(id)} says so.` : `It's ${ending(name(id))} No argument there.`;
     }
-    const line = `${label(i).replace(/\.$/, "")} wins with ${few(most)} votes.`;
+    // Works for "Pancakes" and for "Nothing. I panic." as well.
+    const line = `${numberWord(most)} votes for “${ending(label(i))}”`;
     return line.length <= 44 ? line : `${numberWord(most)} of ${few(votes)}. The room has spoken.`;
   }
   if (most === 1) return round.sub === "who" ? `${numberWord(votes)} votes, ${few(votes)} suspects. Nobody's safe.` : `${numberWord(votes)} people, ${few(votes)} answers. No help at all.`;
@@ -388,7 +389,7 @@ function Points({ pts, or = [], size = 1.7, each }: { pts: number; /** Not every
 }
 
 /** "Maya read the room", or whatever comes closest to it. */
-function WinnerLine({ best, close, total }: { best: readonly PlayerId[]; close: readonly PlayerId[]; total: number }) {
+function WinnerLine({ best, close, total, near = "came closest." }: { best: readonly PlayerId[]; close: readonly PlayerId[]; total: number; near?: string }) {
   if (best.length > 0 && best.length === total && total > 2) return "Everybody read the room. Suspicious.";
   if (best.length > 3) return `${numberWord(best.length)} of you read the room.`;
   if (best.length)
@@ -404,7 +405,7 @@ function WinnerLine({ best, close, total }: { best: readonly PlayerId[]; close: 
   if (close.length > 2) return "Nobody nailed it. Some came close.";
   return (
     <>
-      <Listed ids={close} /> came closest.
+      <Listed ids={close} /> {near}
     </>
   );
 }
@@ -489,6 +490,16 @@ function Line({ low, high, children }: { low?: string; high?: string; children?:
   );
 }
 
+/** The name of somebody with a neighbor on the next number: rather two short lines than one that is cut off. */
+function Tight({ id, tone }: { id: PlayerId; tone?: "mint" | "coral" }) {
+  const { who } = useTv();
+  return (
+    <span className="tv-placard quick-plate absolute! bottom-[0.1rem] w-max font-extrabold" data-tone={tone} style={{ minWidth: 0, maxWidth: `${CELL - 0.1}rem` }}>
+      <FitName name={who(id).name} width={CELL - 1.2} most={1.4} least={1.05} split={1.25} />
+    </span>
+  );
+}
+
 /** People standing on their number, in rows if there are more of them. */
 function Standing({
   ids,
@@ -530,7 +541,7 @@ function Standing({
                 mood: p.mood,
                 className: "quick-land",
                 style: after(p.delay),
-                under: named && <Plate id={id} width={free ? CELL * 1.6 : CELL - 0.2} most={free ? 1.7 : 1.4} tone={p.tone} className="absolute! bottom-[0.1rem] w-max" style={{ minWidth: 0 }} />,
+                under: named && (free ? <Plate id={id} width={CELL * 1.6} most={1.7} tone={p.tone} className="absolute! bottom-[0.1rem] w-max" style={{ minWidth: 0 }} /> : <Tight id={id} tone={p.tone} />),
               };
             }}
           />
@@ -624,15 +635,15 @@ function ScaleGuesses({ beat, round }: { beat: BeatOf<"scaleGuesses">; round: Re
   const pts = (id: PlayerId) => scalePoints(beat.off[id]);
   const full = POINTS.scaleBands[0][1];
   const best = ids.filter((id) => pts(id) === full);
-  const nearest = Math.min(99, ...ids.map((id) => beat.off[id] ?? 99));
-  const close = ids.filter((id) => pts(id) > 0 && beat.off[id] === nearest);
+  // Everybody who is paid. Nobody was "closest": without their own answer, each of them was after another number than the one on the flag.
+  const close = ids.filter((id) => pts(id) > 0);
   // Going by the flag alone, somebody would have been paid differently.
   const odd = ids.some((id) => scalePoints(Math.abs(beat.guesses[id] - beat.avg)) > pts(id));
   return (
     <>
       <Head
         round={round}
-        line={known ? <WinnerLine key="won" best={best} close={close} total={ids.length} /> : "And what did you all guess?"}
+        line={known ? <WinnerLine key="won" best={best} close={close} total={ids.length} near="came close." /> : "And what did you all guess?"}
         chars={winnerChars((best.length ? best : close).map((id) => who(id).name))}
         aside={known && odd && <Aside first="Your own answer" second="doesn't count." />}
       />
