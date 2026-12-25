@@ -213,6 +213,8 @@ Two consequences shape the writing. She cannot say the names people type, so she
 
 **Presence** is a table of last-seen times written by the polling. A player silent for 12 seconds is shown as away on the TV. The round does not wait for them beyond its clock, and the host can press S to skip sooner, so a dead phone never stalls the game for longer than one timer. After 20 seconds of silence the seat can be taken back by name from another phone.
 
+**Thumbs and bad Wi-Fi.** A new screen on a phone ignores taps for its first half second, so a tap meant for the question before never answers this one. An answer that can't be delivered is tried again for up to 20 seconds, as long as its question is still open, and the phone says so if it was lost.
+
 **Clocks.** Deadlines are server times. Phones measure their offset from the server and count down against that. When a deadline passes, whichever screen notices first sends a "time's up" that the server checks against its own clock.
 
 **Cleanup.** Rooms expire four hours after the last move. A Vercel cron job deletes expired rooms (their presence rows go with them) and stale rate-limit counters twice a day. Those calls are also what keeps a free Supabase project from being paused for inactivity.
