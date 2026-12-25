@@ -8,7 +8,7 @@ import { Character } from "@/components/cast/Character";
 import { Avatar, cx, listNames } from "@/components/ui";
 import { Kbd } from "@/components/host/Frame";
 import type { GameMeta, OptionSpec, OptionValue, PlayerId } from "@/hub/contract";
-import { agesLine, bestLine, minutesLine, playersLine } from "@/hub/facts";
+import { agesLine, minutesLine, peopleLine } from "@/hub/facts";
 import { BoxArt } from "@/hub/art";
 import { useWanted } from "@/hub/client/useAsk";
 import type { SendResult } from "@/hub/client/useHub";
@@ -230,7 +230,7 @@ export function BoxTv({
             </h1>
             <p className="text-[1.3rem] leading-snug font-bold">{meta.tagline}</p>
             <p className="text-mute mt-auto text-[1.15rem] leading-snug font-bold">
-              {[playersLine(meta), bestLine(meta), `${minutesLine(meta)} · ${agesLine(meta)}`].filter(Boolean).map((t) => (
+              {[peopleLine(meta), `${minutesLine(meta)} · ${agesLine(meta)}`].map((t) => (
                 <span key={t} className="block">
                   {t}
                 </span>

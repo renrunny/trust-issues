@@ -16,6 +16,12 @@ export function bestLine(meta: GameMeta): string | null {
   return meta.players.best ? `Best with ${meta.players.best}` : null;
 }
 
+/** Both in one line, where there is little room: "For 2 to 10, best with 4". */
+export function peopleLine(meta: GameMeta): string {
+  const { min, max, best } = meta.players;
+  return best && min !== max ? `For ${min} to ${max}, best with ${best}` : playersLine(meta);
+}
+
 export const minutesLine = (meta: GameMeta) => `About ${meta.minutes} min`;
 export const agesLine = (meta: GameMeta) => `${meta.ages} and up`;
 
