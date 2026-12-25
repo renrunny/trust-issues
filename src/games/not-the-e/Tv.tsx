@@ -286,7 +286,7 @@ export function Tv({ view, table }: TvProps<View>) {
                 <NameTag table={table} id={id} width={writers.length > 1 ? 180 : 210} size={1.7} />
               </span>
               {paid && (
-                <span className="absolute" style={{ left: "5.1rem", top: "0.9rem" }}>
+                <span className="absolute" style={{ left: "5.2rem", top: "1.25rem" }}>
                   <Gain key={`${round}:${reading.n}`} n={answer!.points[id] ?? 0} size={3.2} />
                 </span>
               )}

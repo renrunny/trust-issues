@@ -24,7 +24,7 @@ export const sheetAt = (i: number): { x: number; y: number } => ({ x: COLUMNS[i 
 export const LINE_Y = 208;
 
 /** The writer's name, over the head and under the wall. */
-export const NAME_Y = 227;
+export const NAME_Y = 230;
 
 /** The clue: big blocks standing on a rail that its writer holds up. */
 export const RAIL_Y = 384;
@@ -89,7 +89,7 @@ export function blocksOf(clues: readonly Written[]): Block[] {
   // Two clues share the room between their writers, and must never look like one word.
   const [from, to, apart] = [194, 952, 62];
   const letters = clues.reduce((n, c) => n + c.text.length, 0);
-  const size = one ? 112 : Math.min(58, (to - from - apart) / letters - gap);
+  const size = one ? 112 : Math.min(84, (to - from - apart) / letters - gap);
   const spare = (to - from - apart - letters * (size + gap)) * 0.3;
   return clues.flatMap(({ by, text }, clue) => {
     const half = (text.length * (size + gap)) / 2;

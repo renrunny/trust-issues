@@ -5,7 +5,7 @@ import type { PhoneProps, SendResult, TableView } from "@/hub/contract";
 import { cx } from "@/hub/kit";
 import { Ask, Choice, ems, fx, LookUp, marimba, tapSound, useBeats, usePhoneSound, useWish, Won } from "@/party";
 import { KillerFace } from "./Case";
-import { ALPHABET, clash, culprits, lockedKey, MAX_CLUE, MIN_CLUE, trouble, TROUBLE } from "./engine";
+import { clash, culprits, lockedKey, MAX_CLUE, MIN_CLUE, trouble, TROUBLE } from "./engine";
 import { Keyboard, SmallKeyboard } from "./Keyboard";
 import { sentLine, writeHint } from "./lines";
 import "./not-the-e.css";
@@ -362,23 +362,6 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
       </LookUp>
     );
   }
-  if (phase === "over") {
-    const points = view.scores[me.id] ?? 0;
-    const killed = [...ALPHABET].filter((letter) => view.blame[letter]?.includes(me.id));
-    return (
-      <LookUp me={me} mood="happy" title={points === 1 ? "1 point" : `${points} points`}>
-        <span className="text-xl leading-snug">
-          {killed.length ? (
-            <>
-              Letters you killed:
-              <b className="font-display text-coral mt-1 block text-3xl tracking-widest">{killed.join(" ")}</b>
-            </>
-          ) : (
-            "You killed nothing. We're watching you."
-          )}
-        </span>
-      </LookUp>
-    );
-  }
+  // When the game is over the hub's own screen takes the place of this one.
   return <LookUp me={me} mood="think" />;
 }

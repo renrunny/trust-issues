@@ -162,7 +162,7 @@ export interface Stretch {
 
 /** The plaque with a team's names and their catch, above their frames. */
 export const PLAQUE = { top: 64 } as const;
-export const plaqueHigh = (teams: number): number => (teams <= 2 ? 122 : teams === 3 ? 130 : 194);
+export const plaqueHigh = (teams: number): number => (teams <= 2 ? 122 : teams === 3 ? 130 : teams === 4 ? 194 : 216);
 
 /** One long wall, one stretch of it for each team. The right end belongs to the thermostat. */
 export function stretches(letters: readonly number[]): Stretch[] {

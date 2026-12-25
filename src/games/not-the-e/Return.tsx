@@ -20,6 +20,8 @@ const flight = (i: number) => ({ from: BACK.votes + i * 0.07, to: BACK.votes + i
 export const voteLands = (i: number): number => flight(i).to;
 
 const SIZE = 0.6;
+/** What fits through the mouth of the pail. */
+const NARROW = 0.36;
 const SMALL = CASE.tile / 194;
 /** Where it lands on the counter. */
 const FEET = COUNTER + 7;
@@ -51,7 +53,7 @@ export function Return({ table, letter, votes, killers, spots, home }: { table: 
     if (hand.current) {
       const k = easeOut(ramp(s, 0, 0.16)) * (1 - ramp(s, WALK.up + 0.1, WALK.hop));
       hand.current.style.opacity = !calm && s > 0 && s < WALK.hop ? "1" : "0";
-      hand.current.style.transform = place(BUCKET.x - 34, BUCKET.rim + 62 - 62 * k);
+      hand.current.style.transform = place(BUCKET.x - 26, BUCKET.rim + 56 - 60 * k);
     }
     if (body.current) {
       const climb = easeOut(ramp(s, WALK.up, WALK.hop));
@@ -65,7 +67,7 @@ export function Return({ table, letter, votes, killers, spots, home }: { table: 
       const y = jump > 0 ? lerp(FEET, CASE.floor, jump) - Math.sin(jump * Math.PI) * 58 : lerp(BUCKET.y + 26, BUCKET.rim + 26, climb) + (FEET - BUCKET.rim - 26) * hop - Math.sin(hop * Math.PI) * 46 - Math.abs(Math.sin(stride)) * 13;
       const lean = run > 0 && run < 1 ? -9 : 0;
       body.current.style.opacity = calm ? (s > 0 && !home ? "1" : "0") : s > WALK.up && t < HOME ? "1" : "0";
-      body.current.style.transform = calm ? place(BUCKET.x - 82, FEET, `scale(${SIZE})`) : place(x, y, `rotate(${lean}deg) scale(${lerp(SIZE, SMALL, jump)})`);
+      body.current.style.transform = calm ? place(BUCKET.x - 82, FEET, `scale(${SIZE})`) : place(x, y, `rotate(${lean}deg) scale(${lerp(lerp(NARROW, SIZE, hop), SMALL, jump)})`);
       if (left.current) left.current.style.transform = `translate(-38px, -52px) rotate(${Math.sin(stride) * 42}deg)`;
       if (right.current) right.current.style.transform = `translate(38px, -52px) rotate(${-Math.sin(stride) * 42}deg)`;
     }
@@ -84,13 +86,16 @@ export function Return({ table, letter, votes, killers, spots, home }: { table: 
           <Wooden letter={votes[id]} size={46} />
         </div>
       ))}
-      <div ref={hand} className="party-at" style={{ zIndex: 26, opacity: 0 }}>
-        <svg viewBox="0 0 80 80" style={{ position: "absolute", left: "-2.5rem", top: "-2.4rem", width: "5rem", overflow: "visible" }} aria-hidden>
-          <g transform="translate(40 40) scale(1.5)">
-            <Hose colour="#c99656" d="M4 46Q8 24 0 6" />
-            <Glove x={0} y={2} turn={8} />
-          </g>
-        </svg>
+      {/* It comes up inside the pail and holds on to the rim. */}
+      <div style={{ position: "absolute", left: 0, top: 0, width: "90rem", height: `${(BUCKET.rim + 11) / 16}rem`, overflow: "hidden", zIndex: 28 }}>
+        <div ref={hand} className="party-at" style={{ opacity: 0 }}>
+          <svg viewBox="0 0 80 80" style={{ position: "absolute", left: "-2.5rem", top: "-2.4rem", width: "5rem", overflow: "visible" }} aria-hidden>
+            <g transform="translate(40 40) scale(1.5)">
+              <Hose colour="#c99656" d="M4 46Q8 24 0 6" />
+              <Glove x={0} y={2} turn={8} />
+            </g>
+          </svg>
+        </div>
       </div>
       <div ref={body} style={{ position: "absolute", left: 0, top: 0, zIndex: 24, opacity: 0 }}>
         <svg viewBox="-130 -310 260 320" style={{ position: "absolute", left: "-8.125rem", top: "-19.375rem", width: "16.25rem", overflow: "visible" }} aria-hidden>

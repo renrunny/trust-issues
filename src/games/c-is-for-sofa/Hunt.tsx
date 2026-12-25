@@ -123,7 +123,7 @@ export function Hunt({ view, table }: TvProps<View>) {
 
       {teams.map((team, i) => (
         <section key={i} data-testid={`team-${i}`}>
-          <Plaque names={listNames(team.who.map((id) => table.who(id).name))} limit={team.limit} stretch={wall[i]} teams={teams.length} dark={dark} />
+          <Plaque names={listNames(team.who.map((id) => whole(table.who(id).name)))} limit={team.limit} stretch={wall[i]} teams={teams.length} dark={dark} />
           {wall[i].spots.map((spot, slot) => {
             const lamp = lamps++;
             const here = team.filled[slot] && (dark || !busy(i, slot));
@@ -209,9 +209,13 @@ function Covered() {
   );
 }
 
+/** "Grandma Jo" stays on one line. */
+const whole = (name: string) => name.replace(/ /g, "\u00a0");
+
 /** Names and the catch, in the largest type that fits the team's stretch of wall. */
 function Plaque({ names, limit, stretch, teams, dark }: { names: string; limit: string; stretch: Stretch; teams: number; dark: boolean }) {
-  const inner = stretch.w / 16 - 1.5;
+  // Border and padding, and a little for what an estimate gets wrong.
+  const inner = (stretch.w / 16 - 1.8) * 0.96;
   const high = plaqueHigh(teams) / 16;
   const room = high - 1.1;
   // The names stay small, the catch gets whatever room is left.

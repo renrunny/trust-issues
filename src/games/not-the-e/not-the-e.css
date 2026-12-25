@@ -63,6 +63,7 @@
   animation: not-the-e-bump 0.22s ease-out both;
 }
 .not-the-e-count[data-hot] { color: #ff7a5c; }
+.not-the-e-share { color: #ff7a5c; font-family: var(--font-display); font-size: 2rem; font-weight: 800; line-height: 1; paint-order: stroke; -webkit-text-stroke: 0.36rem #1b2036; }
 @keyframes not-the-e-bump { from { transform: scale(1.7); } }
 
 .not-the-e-ash { position: absolute; bottom: 0; left: 0.12rem; width: 2.5rem; }

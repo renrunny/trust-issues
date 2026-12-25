@@ -176,10 +176,11 @@ function Share({ table, id, letter, n, spot, width, late }: { table: TableView; 
             </span>
           ))}
         </span>
-        <NameTag table={table} id={id} width={width} size={1.7}>
-          {" "}
-          <span className="text-coral">{n}</span>
-        </NameTag>
+        {/* The tag cuts off what doesn't fit, so the number stands beside it. */}
+        <span className="flex items-center gap-1.5">
+          <NameTag table={table} id={id} width={width - 34} size={1.7} />
+          <b className="not-the-e-share">{n}</b>
+        </span>
       </div>
     </div>
   );
