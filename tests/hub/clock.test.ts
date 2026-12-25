@@ -7,7 +7,7 @@ import { seededRng } from "@/game/rng";
 import { extendTable, leaveTable, moveAt, pauseTable, resumeTable, startTable, tickAt, viewTable, type TableCtx } from "@/hub/table";
 
 interface State {
-  opts: { hidden?: boolean; steady?: boolean };
+  opts: { hidden?: boolean; steady?: boolean; quiet?: boolean };
   heard: (ClockInfo | null)[];
 }
 
@@ -71,6 +71,14 @@ describe("the clock in the rules", () => {
     expect(steady.clock?.total).toBe(40_000);
     expect(extendTable(steady, 15)).toBe(steady);
     expect(viewTable(steady, rules({ steady: true }), meta, "p1", at(2000)).clock).toEqual({ deadline: 41_000, total: 40_000, steady: true });
+  });
+
+  it("tells the TV not to tick aloud while the room listens, also with extra time on it", () => {
+    const on = (t: Parameters<typeof viewTable>[0]) => viewTable(t, rules({ quiet: true }), meta, null, at(2000)).clock;
+    const listening = open({ quiet: true });
+    expect(on(listening)).toEqual({ deadline: 41_000, total: 40_000, quiet: true });
+    expect(on(extendTable(listening, 15))).toEqual({ deadline: 56_000, total: 55_000, quiet: true });
+    expect(on(open({}))).not.toHaveProperty("quiet");
   });
 
   it("gives no extra time to a breath after the last answer, however slow the room likes it", () => {

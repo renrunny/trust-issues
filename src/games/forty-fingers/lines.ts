@@ -78,6 +78,10 @@ export const TV = {
   gong: "Freeze",
   gongTeams: "Freeze. Turn around and look at theirs.",
   report: "Hands down. Tell your phone what you held up.",
+  /** A TV that was reloaded is silent until somebody touches it, and nobody would hear the gong. */
+  silent: "This TV has no sound yet. Click anywhere.",
+  /** Switched off on purpose. That works, except with your eyes shut. */
+  muted: "The sound is off, so there is no bell. Press M.",
   shrug: "Nobody counted. The plates pretend it never happened.",
   /** Under our total, while somebody is counting the real thing. */
   said: "We said",
@@ -121,9 +125,14 @@ export function asideLine(a: Aside, name: NameOf): string {
   }
 }
 
+/** Couldn't move, and did anyway. Everybody has just heard their names, so no line after that may say that nobody else did. */
+export const slippedOf = (side: Pick<SideResult, "asides">): PlayerId[] => side.asides.flatMap((a) => (a.kind === "slipped" ? a.who : []));
+
 /** What happened, when the answer has landed. The loudest line of the question. */
-export function verdict(side: Pick<SideResult, "off" | "story" | "goal">, truth: number | null, q: number, name: NameOf): string {
+export function verdict(side: Pick<SideResult, "off" | "story" | "goal" | "asides">, truth: number | null, q: number, name: NameOf): string {
   const { off, story, goal } = side;
+  const slipped = slippedOf(side);
+  const tried = slipped.length ? list(slipped, name) : null;
   const beyond = truth !== null && goal !== null && goal < truth;
   const some = <T,>(all: readonly T[]) => all[q % all.length];
   if (beyond && off === 0) return "That's more than you have fingers. All of them was the right answer.";
@@ -134,9 +143,9 @@ export function verdict(side: Pick<SideResult, "off" | "story" | "goal">, truth:
     case "silent":
       return "Nobody said a number. The plates assume the worst.";
     case "still":
-      return some(["Exactly. And nobody moved a finger.", "Exactly, first time. Who are you people?"]);
+      return tried ? `Exactly, without ${tried}'s help.` : some(["Exactly. And nobody moved a finger.", "Exactly, first time. Who are you people?"]);
     case "solo":
-      return some([`${name(story.who)} moved. Nobody else did. Exactly.`, `One of you moved, and one was enough. Exactly. Thank ${name(story.who)}.`]);
+      return tried ? `Exactly. Thank ${name(story.who)}, not ${tried}.` : some([`${name(story.who)} moved. Nobody else did. Exactly.`, `One of you moved, and one was enough. Exactly. Thank ${name(story.who)}.`]);
     case "exact":
       return some([`Exactly. It only took ${words(story.n)} of you.`, "Exactly. Nobody touch anything."]);
     case "had":
@@ -146,7 +155,7 @@ export function verdict(side: Pick<SideResult, "off" | "story" | "goal">, truth:
     case "until":
       return `Exactly right, until ${name(story.who)} helped.`;
     case "stared":
-      return `Everybody saw it. Nobody moved.${story.who ? ` ${name(story.who)} couldn't.` : ""}`;
+      return tried ? `Everybody saw it. Only ${tried} tried.` : `Everybody saw it. Nobody moved.${story.who ? ` ${name(story.who)} couldn't.` : ""}`;
     case "worse":
       return story.who ? `It was closer before ${name(story.who)} helped.` : "It was closer before the help arrived.";
     case "close":
@@ -200,7 +209,8 @@ export const RUN = {
 
 export const PHONE = {
   ask: { title: "Put me down", line: "You'll need both hands." },
-  askTeams: { title: "Put me down", line: "Stand back to back with the other team." },
+  /** The team stands on every question. If somebody leaves, the last one on the bigger side goes over, and nobody else would tell them. */
+  askTeams: { title: "Put me down", line: "Stand back to back with the other team.", team: (team: string): string => `You're ${team}.` },
   /** On every question with glue, everybody gets one of these two, so that nobody stands out by reading. */
   free: { title: "Your hands are free", line: "You may change once. Tell nobody. Put me down." },
   glued: { title: "You got glue on your hands", line: "What goes up stays up. Tell nobody. Put me down." },

@@ -4,6 +4,7 @@ import type { PlayerId } from "@/hub/contract";
 import type { Aside, Rule, SideResult } from "./engine";
 import type { ArmLook, Look } from "./people";
 import type { View } from "./rules";
+import { lostOf } from "./show";
 import { introNumber, onHands, share, starsOf, type Room, type Spot } from "./stage";
 
 /** The first picture of the night: one finger too many, until too many people help. */
@@ -136,8 +137,9 @@ export function lookOf(s: Spot, i: number, now: Now): Look {
     case "report":
     case "fill":
     case "lock": {
-      const [lost] = view.missing;
-      if (view.missing.includes(id)) return { mood: "think", face: i % 2 ? -1 : 1, ...both("down") };
+      const missing = lostOf(view);
+      const [lost] = missing;
+      if (missing.includes(id)) return { mood: "think", face: i % 2 ? -1 : 1, ...both("down") };
       return { mood: lost ? "sly" : view.in.includes(id) ? "happy" : "idle", face: lost ? toward(lost) : ahead, ...both("down") };
     }
     case "tally": {

@@ -71,7 +71,7 @@ export function resultLine(t: Talk, o: Outcome, c: Pick<Contest, "silly">, giver
   if (o.kind === "void") return "Fewer than two of you voted. The museum moves on.";
   if (o.kind === "tie") return `Too close to call. ${who} ${one ? "goes" : "go"} again.`;
   if (o.kind === "split") return "Tied, on points as well. They split the points and keep their objects.";
-  if (o.asleep.length && o.asleep.length === members(t, o.top).length) return `${who} ${wins}, without one tap on the phone. Name it to claim the points.`;
+  if (o.asleep.length) return `${who} ${wins}, without one tap on the phone. Name it to claim the points.`;
   if (o.behind) return `It's a tie, so the museum sides with whoever is behind: ${who}.`;
   // The TV turns the whole room round to the favorite, so that is what the line is about.
   if (o.flop && o.favorite) {

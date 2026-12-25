@@ -21,6 +21,8 @@ interface Landing {
   said: string;
   /** The step that was on, the time and the place. */
   step: string;
+  /** Every button there was. */
+  buttons: Set<Element>;
   at: number;
   x: number;
   y: number;
@@ -69,7 +71,7 @@ export function useFingers(): void {
 
     const land = (node: Element | null, x: number, y: number, touch: boolean): Landing => {
       const target = tappableAt(node);
-      const landing = { target, said: meaning(target), step: stepNow(), at: performance.now(), x, y, crowded: false, lifted: !touch, spent: false };
+      const landing = { target, said: meaning(target), step: stepNow(), buttons: new Set(document.querySelectorAll(BUTTON)), at: performance.now(), x, y, crowded: false, lifted: !touch, spent: false };
       recent = [...recent.slice(-7), landing];
       lastWasTouch = touch;
       return landing;
@@ -164,7 +166,14 @@ function drop(e: Event): void {
 /**
  * The page has turned under the finger, and what is there now isn't what it
  * came down on. A tap on a button that looks the same as before was meant.
+ *
+ * Within one step a game may swap its buttons at every tap, so there only a
+ * finger that has lain there for a while counts, and only for a button that
+ * came later.
  */
 function elsewhere(landing: Landing, target: HTMLElement): boolean {
-  return landing.step !== stepNow() && (landing.target !== target || landing.said !== meaning(target) || performance.now() - landing.at > SLOW_MS);
+  const other = landing.target !== target || landing.said !== meaning(target);
+  const age = performance.now() - landing.at;
+  if (landing.step !== stepNow()) return other || age > SLOW_MS;
+  return other && age > TAP_MS && !landing.buttons.has(target);
 }

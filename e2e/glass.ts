@@ -28,6 +28,8 @@ interface Hand {
   tap(id: number, at: Place, ms?: number): Promise<void>;
   /** The game goes on to another step. With `words`, X means something else from now on. */
   turn(words?: string): Promise<void>;
+  /** In the middle of a step, another button takes the place of X. */
+  swap(): Promise<void>;
 }
 
 interface Case {
@@ -228,6 +230,28 @@ const CASES: Case[] = [
       await h.up(1);
     },
   },
+  {
+    name: "a thumb that lies where a new button turns up in the middle of a step",
+    counts: [],
+    hand: async (h) => {
+      await h.down(1, X);
+      await sleep(200);
+      await h.swap();
+      await sleep(900);
+      await h.up(1);
+    },
+  },
+  {
+    name: "a quick tap on a button that has just been drawn anew",
+    counts: ["new"],
+    hand: async (h) => {
+      await h.down(1, X);
+      await sleep(40);
+      await h.swap();
+      await sleep(40);
+      await h.up(1);
+    },
+  },
 ];
 
 const page = (script: string) => `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -289,6 +313,14 @@ export async function glass(browser: Browser, check: (name: string, ok: boolean,
           document.querySelector<HTMLElement>("[data-testid=phone]")!.dataset.step += "'";
           if (text) document.querySelector("[data-testid=x]")!.textContent = text;
         }, words),
+      swap: () =>
+        p.evaluate(() => {
+          const old = document.querySelector("[data-testid=x]")!;
+          const fresh = old.cloneNode() as HTMLElement;
+          fresh.dataset.testid = "new";
+          fresh.textContent = "New";
+          old.replaceWith(fresh);
+        }),
     };
     await sleep(100);
     await hand(h);

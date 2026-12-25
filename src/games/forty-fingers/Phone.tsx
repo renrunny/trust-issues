@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { PhoneProps, PlayerId, SeatView } from "@/hub/contract";
 import { Avatar, Character, cx, type Mood } from "@/hub/kit";
-import { Ask, LookUp, Pad, useBeats, useWish } from "@/party";
+import { Ask, LookUp, Pad, useBeats, usePlayhead, useWish } from "@/party";
 import { askTimes, stareTimes, truthTimes, type SideResult } from "./engine";
 import "./forty-fingers.css";
-import { askFor, PHONE, RUN, verdict } from "./lines";
+import { askFor, PHONE, RUN, TEAMS, verdict } from "./lines";
 import { unbroken } from "./pieces";
 import type { Move, View } from "./rules";
 import { signFor, timesOf } from "./show";
@@ -26,24 +26,27 @@ interface Card {
   done?: boolean;
 }
 
-/** Whoever uses this can't hold up their hands instead, so a page that reloads in the middle must show the same number again. */
-function useCard(slot: string): [Card, (c: Card) => void] {
-  const [card, setCard] = useState<Card>(() => {
+/** State that is still there when the page reloads in the middle. */
+function useKept<T extends object>(slot: string, start: T): [T, Dispatch<SetStateAction<T>>] {
+  const [kept, setKept] = useState<T>(() => {
     try {
-      return { on: false, key: "", n: 5, ...(JSON.parse(sessionStorage.getItem(slot) ?? "{}") as Partial<Card>) };
+      return { ...start, ...(JSON.parse(sessionStorage.getItem(slot) ?? "{}") as Partial<T>) };
     } catch {
-      return { on: false, key: "", n: 5 };
+      return start;
     }
   });
   useEffect(() => {
     try {
-      sessionStorage.setItem(slot, JSON.stringify(card));
+      sessionStorage.setItem(slot, JSON.stringify(kept));
     } catch {
       // A private window without storage: then it lasts as long as the page does.
     }
-  }, [slot, card]);
-  return [card, setCard];
+  }, [slot, kept]);
+  return [kept, setKept];
 }
+
+/** Which of the two teams somebody is on. Null for one family, and for somebody who has just arrived. */
+const teamOf = (view: View, me: SeatView): string | null => (view.sides.length > 1 ? (TEAMS[view.sides.findIndex((s) => s.ids.includes(me.id))] ?? null) : null);
 
 export function Phone(props: Props) {
   const { view, table, me } = props;
@@ -51,11 +54,12 @@ export function Phone(props: Props) {
   // Until the gong the steps go "stare:4:0"; the rest of that is the question, also if it had to be asked again.
   const [, key, again] = table.step.split(":");
   const before = phase === "ask" || phase === "stare" || phase === "fuse" || phase === "gong";
-  const [card, setCard] = useCard(`forty:${table.code}:${table.gameNo}:${me.id}`);
+  // Whoever uses this can't hold up their hands instead, so it has to show the same number again.
+  const [card, setCard] = useKept<Card>(`forty:${table.code}:${table.gameNo}:${me.id}`, { on: false, key: "", n: 5 });
   const mine = `${key}:${again ?? ""}`;
   if (before && card.key !== mine) setCard({ on: card.on, key: mine, n: 5 });
 
-  if (phase === "intro") return <PutDown me={me} teams={view.sides.length > 1} />;
+  if (phase === "intro") return <PutDown me={me} team={teamOf(view, me)} />;
   if (phase === "over") return <LookUp me={me} mood="happy" title={PHONE.count.title} />;
   if (before && view.playing === false) return <Arrived me={me} />;
   if (phase === "ask") return <Asked {...props} card={card} setCard={setCard} />;
@@ -69,11 +73,11 @@ export function Phone(props: Props) {
 /* Before the hands go up                                              */
 /* ------------------------------------------------------------------ */
 
-const PutDown = ({ me, teams }: { me: SeatView; teams: boolean }) => {
-  const { title, line } = teams ? PHONE.askTeams : PHONE.ask;
+const PutDown = ({ me, team }: { me: SeatView; team: string | null }) => {
+  const { title, line } = team ? PHONE.askTeams : PHONE.ask;
   return (
     <LookUp me={me} title={title} mood="happy">
-      {line}
+      {team && PHONE.askTeams.team(team)} {line}
     </LookUp>
   );
 };
@@ -87,10 +91,13 @@ function Asked({ view, table, me, card, setCard }: Props & { card: Card; setCard
   const q = view.question!;
   const asked = useBeats(table, [askTimes(view.q, signFor(view) !== null).question], undefined, table.step) > 0;
   // With glue in play every phone shows one of two screens that look the same from the next cushion.
-  const words = q.glue ? (view.glued ? PHONE.glued : PHONE.free) : view.sides.length > 1 ? PHONE.askTeams : PHONE.ask;
+  const team = teamOf(view, me);
+  const words = q.glue ? (view.glued ? PHONE.glued : PHONE.free) : team ? PHONE.askTeams : PHONE.ask;
+  const side = team && <p className="forty-team">{PHONE.askTeams.team(team)}</p>;
   if (card.on) {
     return (
       <section className="forty-secret">
+        {side}
         <p>{q.glue && view.glued ? PHONE.card.glued : PHONE.card.line}</p>
         <Number n={card.n} choices={q.choices} onChange={(n) => setCard({ ...card, n })} />
         <p className="forty-again">{asked ? unbroken(q.text) : ""}</p>
@@ -102,7 +109,8 @@ function Asked({ view, table, me, card, setCard }: Props & { card: Card; setCard
   }
   return (
     <section className="forty-secret">
-      <Character index={me.avatar} mood="deadpan" style={{ fontSize: "min(8.5rem, 18svh)" }} />
+      <Character index={me.avatar} mood="deadpan" style={{ fontSize: "clamp(3rem, var(--high) * 30 - 80px, 8.5rem)" }} />
+      {side}
       <h1 className="font-display">{words.title}</h1>
       <p>{words.line}</p>
       <p className="forty-again">{asked ? unbroken(q.text) : ""}</p>
@@ -149,14 +157,21 @@ function Number({ n, choices, onChange }: { n: number; choices: readonly number[
 function CardUp({ view, table, card, setCard }: Props & { card: Card; setCard: (c: Card) => void }) {
   const q = view.question!;
   const { phase } = view;
-  const up = useBeats(table, phase === "stare" ? [stareTimes({ rule: q.rule, secret: q.secret, teams: view.sides.length > 1 }).up] : [], undefined, table.step) > 0 || phase !== "stare";
+  const at = stareTimes({ rule: q.rule, secret: q.secret, teams: view.sides.length > 1 });
+  const been = useBeats(table, phase === "stare" ? [at.up, ...(at.gong === null ? [] : [at.gong])] : [], undefined, table.step);
+  const up = been > 0 || phase !== "stare";
+  const gonged = been > 1 || phase === "gong";
+  const playhead = usePlayhead(table);
   const latest = useRef(card);
   useEffect(() => {
     latest.current = card;
   });
   useEffect(() => {
-    if (up && latest.current.first === undefined) setCard({ ...latest.current, first: latest.current.n });
-  }, [up, setCard]);
+    const { first, done, ...now } = latest.current;
+    if (up && first === undefined) setCard({ ...now, first: now.n });
+    // After a pause the hands go up all over again. A page that has only just been opened doesn't know yet whether they are up, so this asks the clock.
+    if (!up && (first !== undefined || done) && playhead() < at.up) setCard(now);
+  }, [up, at.up, playhead, setCard]);
   // One change may take a few taps. A second after the last of them it is made.
   const { n, first, done } = card;
   useEffect(() => {
@@ -166,7 +181,7 @@ function CardUp({ view, table, card, setCard }: Props & { card: Card; setCard: (
   }, [up, done, first, n, setCard]);
   return (
     <section className="forty-shh" data-paused={table.paused ? "" : undefined}>
-      <Number n={n} choices={q.choices} onChange={(to) => !done && phase !== "gong" && !(up && view.glued) && setCard({ ...card, n: to })} />
+      <Number n={n} choices={q.choices} onChange={(to) => !done && !gonged && !table.paused && !(up && view.glued) && setCard({ ...card, n: to })} />
     </section>
   );
 }
@@ -175,13 +190,22 @@ function CardUp({ view, table, card, setCard }: Props & { card: Card; setCard: (
 /* What did you hold up?                                               */
 /* ------------------------------------------------------------------ */
 
-/** Ignores a thumb that was still on its way from the last question. */
-function useFresh(key: string): () => boolean {
+/**
+ * Ignores a thumb that was still on its way from the last question. And for
+ * longer on the number it has just tapped: that is in the same place on every
+ * screen, and whoever isn't sure that a tap has worked taps again, slowly.
+ */
+function useFresh(key: string): (n?: number) => boolean {
   const since = useRef(0);
+  const last = useRef<number | undefined>(undefined);
   useEffect(() => {
     since.current = performance.now();
   }, [key]);
-  return () => performance.now() - since.current > 350;
+  return (n) => {
+    if (performance.now() - since.current <= (n !== undefined && n === last.current ? 1000 : 350)) return false;
+    last.current = n;
+    return true;
+  };
 }
 
 /** Every number a pair of hands can show. */
@@ -237,7 +261,7 @@ function Report({ view, table, me, send, card }: Props & { card: Card | null }) 
   const who = lost.length ? lost[Math.max(0, me.index) % lost.length] : null;
   const screen = !playing || reported || answered ? (who ? `for:${who}` : reported ? "done" : "told") : mine?.n === undefined ? "first" : "second";
   const fresh = useFresh(screen);
-  const tap = (go: () => void) => () => fresh() && go();
+  const tap = (go: () => void, n?: number) => fresh(n) && go();
 
   if (who && (reported || answered || !playing)) {
     const { name, avatar } = table.who(who);
@@ -246,7 +270,7 @@ function Report({ view, table, me, send, card }: Props & { card: Card | null }) 
         <div className="forty-who">
           <Avatar index={avatar} mood="sly" />
         </div>
-        <Grid key={who} choices={choices} testid="for" onPick={(n) => tap(() => void help(who, n))()} />
+        <Grid key={who} choices={choices} testid="for" onPick={(n) => tap(() => void help(who, n), n)} />
         <Foot />
       </Ask>
     );
@@ -256,11 +280,11 @@ function Report({ view, table, me, send, card }: Props & { card: Card | null }) 
     const n = mine!.n!;
     return (
       <Ask title={PHONE.change.title} className="forty-report">
-        <button type="button" data-testid="same" className="forty-same" onClick={tap(() => want({ n, from: n }))}>
+        <button type="button" data-testid="same" className="forty-same" onClick={() => tap(() => want({ n, from: n }))}>
           {PHONE.change.no(n)}
         </button>
         <p className="forty-or">{PHONE.change.yes}</p>
-        <Grid key="from" choices={choices} testid="from" off={n} onPick={(from) => tap(() => want({ n, from }))()} />
+        <Grid key="from" choices={choices} testid="from" off={n} onPick={(from) => tap(() => want({ n, from }), from)} />
         <Foot />
       </Ask>
     );
@@ -270,11 +294,11 @@ function Report({ view, table, me, send, card }: Props & { card: Card | null }) 
   return (
     <Ask title={title} hint={hint} className="forty-report">
       {screen === "first" && card && (
-        <button type="button" data-testid="confirm" className="forty-same" onClick={tap(() => want({ n: card.n, from: card.first ?? card.n }))}>
+        <button type="button" data-testid="confirm" className="forty-same" onClick={() => tap(() => want({ n: card.n, from: card.first ?? card.n }))}>
           {PHONE.card.confirm(card.n, card.first ?? card.n)}
         </button>
       )}
-      <Grid key="held" choices={choices} testid="held" on={mine?.n} onPick={(n) => tap(() => n !== mine?.n && want({ n }))()} />
+      <Grid key="held" choices={choices} testid="held" on={mine?.n} onPick={(n) => tap(() => n !== mine?.n && want({ n }), n)} />
       <Foot>{screen === "done" && view.in.length < everybody && PHONE.waitFor}</Foot>
     </Ask>
   );
@@ -349,14 +373,16 @@ function Tally(props: Props) {
     );
   }
   const words = again ? PHONE.again : running ? PHONE.run : PHONE.late;
-  return <Counter key={table.step} title={words.title} line={words.line} send={words.send} from={again ? (run.counted?.n ?? 0) : 0} busy={busy} onSend={(n) => send({ type: "counted", n })} />;
+  const slot = `forty:${table.code}:${table.gameNo}:${me.id}:${table.step}`;
+  return <Counter key={slot} slot={slot} title={words.title} line={words.line} send={words.send} from={again ? (run.counted?.n ?? 0) : 0} busy={busy} onSend={(n) => send({ type: "counted", n })} />;
 }
 
 /** For somebody who is walking around the house and counting spoons. Hold a side and it runs. */
-function Counter({ title, line, send, from, busy, onSend }: { title: string; line: string; send: string; from: number; busy: boolean; onSend: (n: number) => void }) {
-  const [n, setN] = useState(from);
+function Counter({ slot, title, line, send, from, busy, onSend }: { slot: string; title: string; line: string; send: string; from: number; busy: boolean; onSend: (n: number) => void }) {
+  // They walk around with it and look at other things in between, and then a phone may load the page again.
+  const [{ n }, setN] = useKept(slot, { n: from });
   // Nobody has counted anything in the first moment. A real zero takes five seconds to find.
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(n !== from);
   useEffect(() => {
     const wait = setTimeout(() => setReady(true), 5000);
     return () => clearTimeout(wait);
@@ -370,7 +396,7 @@ function Counter({ title, line, send, from, busy, onSend }: { title: string; lin
   const step = (by: number) => {
     let wait = 420;
     const go = () => {
-      setN((x) => Math.min(199, Math.max(0, x + by)));
+      setN((x) => ({ n: Math.min(199, Math.max(0, x.n + by)) }));
       timer.current = setTimeout(go, wait);
       wait = Math.max(60, wait * 0.72);
     };

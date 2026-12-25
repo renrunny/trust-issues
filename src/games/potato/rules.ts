@@ -28,7 +28,7 @@ import { drawContests } from "./draw";
 import {
   AGAIN_SECONDS, BACK_SECONDS, BRIEF, callTimes, DASH_SECONDS, doSeconds, judge, JUDGE_SECONDS, juryOf, KNOWN, LAST_VOTES_SECONDS, LOCK_SECONDS,
   makeSides, NAME_SECONDS, outsiders, PAIRS_FROM, PLAQUE, RAISE, RAISE_SWAP, resultTimes, REVEAL, ring, ROUNDS, SETTLE_SECONDS, sideOf,
-  SIT_SECONDS, SWAP, thinkSeconds, timesOf, voteAfter, type Outcome, type Side,
+  SIT_SECONDS, SWAP, thinkSeconds, timesOf, voteAfter, votesNeeded, type Outcome, type Side,
 } from "./engine";
 import { KINDS, NAME_MAX, pictureOf, type Kind, type Picture } from "./museum";
 import { againLine, ALL_IN_LINE, CALLING_LINE, dashLine, gossipLine, headline, LOCKED_LINE, nameLine, ownerLine, resultLine, thinkLine, whole, wonLine, type Talk } from "./words";
@@ -153,7 +153,7 @@ export interface View {
     picksFor: PlayerId | null;
     /** I have won, and the museum wants to know what this is. */
     naming: boolean;
-    /** Points I only get by naming it, because I haven't tapped anything else in this contest. Usually 0. */
+    /** Points my side only gets by naming it, because none of us has tapped anything else in this contest. Usually 0. */
     claim: number;
   };
 }
@@ -167,7 +167,7 @@ const secret = (s: State) => s.round === ROUNDS && (s.phase === "think" || s.pha
 const swapping = (s: State) => Object.keys(s.givers).length > 0;
 /** Somebody of this side is still here. */
 const inhabited = (s: State, id: PlayerId) => !!s.sides.find((x) => x.id === id)?.who.some((p) => s.here.includes(p));
-/** Points per side. Two who share a pile score alike, unless one of them slept through something. */
+/** Points per side. Two who share a pile win together, but each of them backs alone. */
 const standing = (s: State): Record<PlayerId, number> => Object.fromEntries(s.sides.map((x) => [x.id, Math.max(0, ...x.who.map((p) => s.scores[p] ?? 0))]));
 
 /** The sides this person may tap in the open question. */
@@ -220,12 +220,15 @@ function openRound(s: State, table: Table): State {
   return s;
 }
 
+/** Everybody is listening to an object, so the TV mustn't tick. */
+const hush = (s: State): boolean => s.phase === "do" && current(s).family === "sound";
+
 function ask(s: State, table: Table, what: Question, seconds: number): State {
   s.phase = what;
   s.playing = what === "do";
   s.settling = false;
   s.calling = false;
-  table.timer(seconds);
+  table.timer(seconds, { quiet: hush(s) });
   return s;
 }
 
@@ -246,7 +249,8 @@ function lock(s: State, table: Table): State {
 function settle(s: State, table: Table): State {
   s.phase = "result";
   s.outcome = judge({
-    sides: s.sides.filter((x) => s.lineup.includes(x.id)),
+    // Whoever has left wins nothing any more, whatever their partner still does.
+    sides: s.sides.filter((x) => s.lineup.includes(x.id)).map((x) => ({ ...x, who: x.who.filter((id) => s.here.includes(id)) })),
     among: s.among,
     jury: juryOf(s.here, s.sides, s.among, s.rematch),
     backs: s.backs,
@@ -268,7 +272,8 @@ function afterResult(s: State, table: Table): State {
   if (!o || o.kind === "void") return openRound(s, table);
   if (o.kind === "tie") {
     s.rematch = true;
-    s.among = s.lineup.filter((id) => o.top.includes(id) && inhabited(s, id));
+    s.lineup = s.lineup.filter((id) => inhabited(s, id));
+    s.among = s.lineup.filter((id) => o.top.includes(id));
     return perform(s, table);
   }
   // Taste can't be wrong, and neither can a vote that was level to the end.
@@ -323,7 +328,7 @@ function checkAll(s: State, table: Table): State {
   } else if ((s.phase === "do" || s.phase === "judge") && !s.calling && open * 2 < asked(s).length) {
     s.playing = false;
     s.calling = true;
-    table.timer(LAST_VOTES_SECONDS);
+    table.timer(LAST_VOTES_SECONDS, { quiet: hush(s) });
   }
   return s;
 }
@@ -378,7 +383,7 @@ export default defineRules<State, Move, View>({
     if (move.type === "name") {
       if (q !== "name" || !s.outcome || sideOf(s.sides, me)?.id !== s.outcome.top[0]) return refuse("The museum isn't asking you. Yet.");
       // They missed the questions but not the contest, and now they are here.
-      if (s.outcome.asleep.includes(me)) pay(s.scores, { [me]: s.outcome.claim });
+      pay(s.scores, Object.fromEntries(s.outcome.asleep.map((id) => [id, s.outcome!.claim])));
       return hang(s, table, move.kind, move.text ?? "");
     }
     if (move.type === "back" ? q !== "back" : q !== "do" && q !== "judge") return refuse("Not now. Eyes on the floor.");
@@ -419,7 +424,7 @@ export default defineRules<State, Move, View>({
       case "lock":
         if (s.from === "back") return perform(s, table);
         // Everybody was too busy to vote: ask once more, with nothing else going on.
-        if (s.from === "do" && Object.keys(s.votes).length < Math.min(2, asked(s).length)) return ask(s, table, "judge", JUDGE_SECONDS);
+        if (s.from === "do" && Object.keys(s.votes).length < Math.min(votesNeeded(s.rematch), asked(s).length)) return ask(s, table, "judge", JUDGE_SECONDS);
         if (s.from === "do" || s.from === "judge") return settle(s, table);
         return hang(s, table, "secret", "");
       case "result":
@@ -465,6 +470,9 @@ export default defineRules<State, Move, View>({
     if (s.phase === "name" && !missing(s).length) return hang(s, table, "secret", "");
     return checkAll(s, table);
   },
+
+  /** After a pause the count starts at three again: everybody has put their hands down. */
+  rewind: (s, { clock }) => (s.phase === "raise" && clock && clock.elapsed < RAISE.up ? clock.elapsed : 0),
 
   view(s, me, table) {
     const c = s.round > 0 && !secret(s) ? current(s) : null;

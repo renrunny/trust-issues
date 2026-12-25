@@ -130,12 +130,14 @@ export function verdictLine(view: View, show: Show): string {
   return load - already < 0.4 * (limit - already) ? "It held. It hardly noticed." : "It held.";
 }
 
-/** A moment after the snap. The same sentence every time. */
+/** A moment after the snap. The same sentence every time, unless they had different suitcases with the same number in them. */
 export function blameLine(view: View, show: Show, who: Who): string {
   const { blamed, walk } = show.trip;
   const n = blamed.length;
   const some = n > 3 ? big(n === walk.length ? (COUNT[n] ? `all ${COUNT[n]} of you` : "everybody") : `${COUNT[n] ?? n} people`) : list(blamed.map(who));
-  return `${some} brought ${called(view, walk[walk.length - 1].what, who)}.`;
+  const { what, weight } = walk[walk.length - 1];
+  const same = walk.every((w) => w.weight !== weight || w.what === what);
+  return `${some} brought ${same ? called(view, what, who) : `${weigh(view, weight)} each`}.`;
 }
 
 /** With the points. Null if it held: the numbers say it. */

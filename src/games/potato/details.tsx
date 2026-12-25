@@ -9,7 +9,7 @@ import type { PlayerId } from "@/hub/contract";
 import { limbColour, shoulder } from "@/party";
 import { rem } from "./bits";
 import { onStage } from "./People";
-import { FEET, type Group, type Spot } from "./stage";
+import { FEET, PLINTH, type Group, type Spot } from "./stage";
 
 export function Dust({ x, y, delay = 0 }: { x: number; y: number; delay?: number }) {
   return (
@@ -36,9 +36,9 @@ export function Beam({ x, y, wide }: { x: number; y: number; wide: number }) {
   );
 }
 
-/** Brass arrows: who picks for whom. The last one goes all the way back along the floor. */
+/** Brass arrows: who picks for whom. One of them goes behind the plinth, because there is something to read on its front. The last one goes all the way back along the floor. */
 export function Arrows({ groups, order }: { groups: Readonly<Record<PlayerId, Group>>; order: readonly PlayerId[] }) {
-  const ways = order.map((id, i) => {
+  const ways: { d: string; x: number; y: number; turn: number; behind?: boolean }[] = order.map((id, i) => {
     const from = groups[id];
     const to = groups[order[(i + 1) % order.length]];
     if (i < order.length - 1 && Object.keys(from.who).length > 1) {
@@ -51,21 +51,19 @@ export function Arrows({ groups, order }: { groups: Readonly<Record<PlayerId, Gr
     if (i < order.length - 1) {
       const y = FEET - 40;
       const gap = Math.min(from.size, 160) * 0.34;
-      return { d: `M${from.x + gap} ${y}Q${(from.x + to.x) / 2} ${y + 16} ${to.x - gap - 16} ${y + 2}`, x: to.x - gap - 2, y: y, turn: -8 };
+      return { d: `M${from.x + gap} ${y}Q${(from.x + to.x) / 2} ${y + 16} ${to.x - gap - 16} ${y + 2}`, x: to.x - gap - 2, y: y, turn: -8, behind: from.x < PLINTH.x && to.x > PLINTH.x };
     }
     return { d: `M${from.x + 24} ${FEET + 4}Q${from.x + 10} ${FEET + 17} ${from.x - 30} ${FEET + 17}H${to.x + 34}Q${to.x + 8} ${FEET + 17} ${to.x + 2} ${FEET + 13}`, x: to.x - 5, y: FEET + 1, turn: -118 };
   });
-  return (
-    <svg className="party-paint absolute inset-0" style={{ zIndex: 24 }} viewBox="0 0 1216 528" aria-hidden>
-      {ways.map((w, i) => (
-        <g key={i} fill="none" strokeLinecap="round" style={{ "--i": i } as CSSProperties}>
-          <path className="potato-arrow" pathLength="1" d={w.d} stroke={INK} strokeWidth="16" />
-          <path className="potato-arrow" pathLength="1" d={w.d} stroke="#ffcc3d" strokeWidth="7" />
-          <path className="potato-tip" d={`M0 0L-24 -15L-19 0L-24 15z`} transform={`translate(${w.x} ${w.y}) rotate(${w.turn})`} fill="#ffcc3d" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
-        </g>
-      ))}
+  return ways.map((w, i) => (
+    <svg key={i} className="party-paint absolute inset-0" style={{ zIndex: w.behind ? 3 : 24 }} viewBox="0 0 1216 528" aria-hidden>
+      <g fill="none" strokeLinecap="round" style={{ "--i": i } as CSSProperties}>
+        <path className="potato-arrow" pathLength="1" d={w.d} stroke={INK} strokeWidth="16" />
+        <path className="potato-arrow" pathLength="1" d={w.d} stroke="#ffcc3d" strokeWidth="7" />
+        <path className="potato-tip" d={`M0 0L-24 -15L-19 0L-24 15z`} transform={`translate(${w.x} ${w.y}) rotate(${w.turn})`} fill="#ffcc3d" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+      </g>
     </svg>
-  );
+  ));
 }
 
 /** They are level on everything. A long arm each, all the way across, and neither enjoys it. */

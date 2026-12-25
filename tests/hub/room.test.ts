@@ -6,6 +6,7 @@ import { seededRng } from "@/game/rng";
 import lowball from "@/games/lowball/rules";
 import { asRoom, buildRoomView, crownsFor, hubAsk, hubReduce, joinRoom, newRoom, playMove, present, settleShow, type AnyRules, type HubActor, type HubCtx, type Room } from "@/hub/room";
 import type { HubAction } from "@/hub/types";
+import type { Table } from "@/hub/contract";
 
 const T0 = 1_700_000_000_000;
 const HOST: HubActor = { kind: "host" };
@@ -504,5 +505,20 @@ describe("Trust Issues in the room", () => {
       ["Cy", 3],
     ]);
     expect(n.room.night[0].headline).toContain("Bo wins");
+  });
+
+  it("remembers the questions that come up because somebody joins or comes back", () => {
+    const n = night("Ana", "Bo", "Cy", "Dee");
+    n.ask(HOST, { do: "open", game: "lowball" });
+    n.ask(HOST, { do: "start" });
+    const asks = { ...(lowball as object), roster: (s: unknown, table: Table) => (table.markSeen(["q7"]), s) } as AnyRules;
+    const join = (name: string) => joinRoom(n.room, { name, tokenHash: `t:${name}` }, asks, n.ctx());
+    // This one takes nobody in the middle of a game, so nothing happens.
+    expect(join("Eli")).toMatchObject({ how: "joined", seen: [] });
+    n.ask("p2", { do: "leave" });
+    expect(join("Bo")).toMatchObject({ how: "reclaimed", seen: ["q7"] });
+    // One that does.
+    n.room.gameId = "forty-fingers";
+    expect(join("Eli")).toMatchObject({ how: "joined", seen: ["q7"] });
   });
 });

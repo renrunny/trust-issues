@@ -229,7 +229,9 @@
 .cow-list { display: grid; gap: min(0.6rem, 1.1svh); }
 .cow-list[data-two] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cow-list .party-choice { min-height: min(4.2rem, 9.6svh); padding-block: 0.2rem; font-size: 1.3rem; }
-.cow-list[data-two] .party-choice { padding-inline: 0.7rem; font-size: 1.1rem; }
+.cow-list[data-two] .party-choice { gap: 0.55rem; padding-inline: 0.55rem; font-size: 1.1rem; }
+/* What is left of the button beside the face: a name takes its size from this. */
+.cow-list[data-two] .cow-label { flex: 1; min-width: 0; container-type: inline-size; }
 .cow-list .party-choice > svg { flex: none; width: 3.3rem; height: min(3.5rem, 8.4svh); overflow: visible; }
 .cow-small { margin-top: auto; padding-top: 0.4rem; color: var(--color-mute); font-size: 1.05rem; line-height: 1.35; text-align: center; text-wrap: balance; }
 .cow-scale { display: flex; height: min(4.4rem, 9.4svh); align-items: baseline; justify-content: center; gap: 0.6rem; border-radius: 1.1rem; background: #0c0a1d99; font-family: var(--ff-display), sans-serif; font-weight: 800; }
@@ -247,7 +249,8 @@
   font-size: 1.7rem;
   font-weight: 800;
   cursor: pointer;
-  touch-action: manipulation;
+  /* As on every answer: scrolls, but two thumbs on the keys don't blow up the page. */
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
 }

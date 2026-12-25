@@ -36,7 +36,8 @@ const TALK_SECONDS = 12;
 const PACK_SECONDS = 25;
 /** Everybody is in: a last chance to change your mind, and to be talked out of it. */
 const SETTLE_SECONDS = 4;
-const PACK_SETTLE_SECONDS = 2;
+/** The last one to pack is the slowest one here, and may have to type it again. */
+const PACK_SETTLE_SECONDS = 5;
 const LOCK_SECONDS = 1;
 /** Before these crossings the TV may say what somebody keeps doing, if they have done it this often. */
 const GOSSIP: Record<number, number> = { 3: 2, 5: 2, 6: 3 };
@@ -231,7 +232,8 @@ function openPick(s: State, table: Table): State {
       s.luggage = true;
       s.pile = shuffle(owners, rng);
       s.limit = limit;
-      s.versus = [s.pile[0], s.pile[1]];
+      // Two that differ, or there would be no answer. Not the first two that do: the TV would show whose are the same.
+      s.versus = pickOne(owners.flatMap((a) => owners.filter((b) => s.bags[a] !== s.bags[b]).map((b): [string, string] => [a, b])), rng);
     } else s.noBags = true;
   }
   if (!s.luggage) {

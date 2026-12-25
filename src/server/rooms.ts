@@ -198,6 +198,7 @@ export async function joinRoom(
     const res = joinPeople(rec.room, { name, tokenHash, ...opts }, await rulesFor(rec.room), { now: rec.now, rng, presence: rec.presence });
     if (!res.ok) throw new ApiError(res.code === "here" ? 409 : 400, res.code, res.message);
     if (await store.cas(code, rec.version, res.room, ROOM_TTL_SECONDS)) {
+      await remember(store, res.seen);
       // Mark the new seat as present straight away, so the TV shows it connected.
       const fresh = await load(store, code, { who: res.playerId, tokenHash });
       const base = fresh ?? { ...rec, room: res.room, version: rec.version + 1 };

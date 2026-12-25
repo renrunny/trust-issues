@@ -63,6 +63,9 @@
 }
 .pbox-votes > * { margin-left: -0.35rem; }
 
+/* Pulling a page down that can't go further reloads it on Android, in the middle of a tap that slipped. */
+html:has(.phone) { overscroll-behavior-y: none; }
+
 /* A sheet that comes up from the bottom edge. */
 .sheet-scrim {
   position: fixed;

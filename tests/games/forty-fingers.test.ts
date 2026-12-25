@@ -40,8 +40,9 @@ import {
 import { asideLine, closerLine, COUNT, endLine, gluedAgain, introLines, nobodySaid, nobodyTold, offBy, offTag, PHONE, platesLine, remarkLine, RUN, signOf, standsLine, title, TV, verdict, words } from "@/games/forty-fingers/lines";
 import meta from "@/games/forty-fingers/meta";
 import rules, { type State, type View } from "@/games/forty-fingers/rules";
-import { momentsOf } from "@/games/forty-fingers/show";
+import { lostOf, momentsOf } from "@/games/forty-fingers/show";
 import { roomFor } from "@/games/forty-fingers/stage";
+import { extendTable, moveAt, returnTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
 
 /* ------------------------------------------------------------------ */
@@ -151,6 +152,16 @@ describe("glue", () => {
     expect(asideLine(s.asides[0], name)).toBe("Ana was glued and moved anyway. The 6 counts.");
   });
 
+  it("never says that nobody else moved after somebody glued has tried", () => {
+    const says = (row: Row, truth: number, glued = ["a"]) => [4, 5].map((q) => verdict(one(row, truth, { glued }), truth, q, name));
+    expect(says({ a: "6>9", b: 5, c: 8 }, 19)).toEqual(Array(2).fill("Exactly, without Ana's help."));
+    expect(says({ a: "6>9", b: "4>5", c: 8 }, 19)).toEqual(Array(2).fill("Exactly. Thank Bo, not Ana."));
+    expect(says({ a: "6>9", b: 5, c: 8 }, 20)).toEqual(Array(2).fill("Everybody saw it. Only Ana tried."));
+    expect(says({ a: "6>9", b: "5>6", c: 8 }, 19, ["a", "b"])[0]).toBe("Exactly, without Ana and Bo's help.");
+    // Glued and sat still: that is what the other lines are for.
+    expect(says({ a: 6, b: 5, c: 8 }, 20)[0]).toBe("Everybody saw it. Nobody moved. Ana couldn't.");
+  });
+
   it("is given away with the count, whatever they did", () => {
     const s = one({ a: 6, b: 5, c: "8>7", d: 1 }, 19, { glued: ["a", "b"] });
     expect(s.asides).toEqual([{ kind: "glued", who: ["a", "b"] }]);
@@ -226,6 +237,10 @@ describe("what the TV says about it", () => {
     expect(says({ a: 4, b: 4, c: 9 }, 18, 5, guess)).toEqual(["close", "One short. Not bad for a guess."]);
     expect(says({ a: 4, b: 4, c: 9 }, 15, 5, guess)).toEqual(["close", "Two too many. Not bad for a guess."]);
     expect(says({ a: 4, b: 4, c: 9 }, 24, 5, guess)[0]).toBe("off");
+    // Nor when somebody moved.
+    expect(says({ a: "3>4", b: 4, c: 9 }, 18, 5, guess)).toEqual(["close", "One short. Not bad for a guess."]);
+    expect(says({ a: "2>4", b: 4, c: 9 }, 16, 5, guess)).toEqual(["close", "One too many. Not bad for a guess."]);
+    expect(says({ a: "3>4", b: 4, c: 9 }, 18, 5)).toEqual(["off", "One short. It was right there."]);
     expect(says({ a: 4, b: 4, c: 9 }, 17, 5, guess)[0]).toBe("still");
   });
 
@@ -262,6 +277,18 @@ describe("what the TV says about it", () => {
     expect(one({ a: "4>8", b: 5, c: 9 }, 22).worth).toEqual({ a: 4 });
     expect(one({ a: "8>4", b: 5, c: 9 }, 22).worth).toEqual({ a: -4 });
     expect(entries(ask({ a: "4>8", b: 5, c: null }, 13))).toEqual({ a: { n: 8, moved: true, glued: false, saved: 4 }, b: { n: 5, moved: false, glued: false, saved: 0 }, c: null });
+  });
+
+  it("never says that somebody saved more plates than there were", () => {
+    const saved = (row: Row, truth: number, plates: number) => entries(ask(row, truth, { towers: [tower(plates)], times: LAST_TIMES })).a!.saved;
+    // On an endless tower it would be ten.
+    expect(saved({ a: "4>9", b: 5, c: 9 }, 24, 20)).toBe(10);
+    // All three would have gone, and one did, or two did.
+    expect(saved({ a: "4>9", b: 5, c: 9 }, 23, 3)).toBe(3);
+    expect(saved({ a: "4>9", b: 5, c: 9 }, 24, 3)).toBe(1);
+    // It made things better, and that counts as having worked, also when there is nothing left to save.
+    expect(saved({ a: "4>9", b: 5, c: 9 }, 24, 0)).toBe(1);
+    expect(saved({ a: "9>4", b: 5, c: 9 }, 24, 3)).toBeLessThan(0);
   });
 
   it("mentions a number that was changed on the phone", () => {
@@ -409,8 +436,8 @@ describe("the clock", () => {
       held(t, { p1: 5, p2: 5, p3: "4>5", p4: 5 });
       longest = Math.max(longest, secondsTo(t, () => until(t, "stare", q + 1)) + 3);
     }
-    // One second, the count, a sign with a question, three drums. Something happens in every one of them.
-    expect(longest).toBeLessThan(29);
+    // Three seconds to put a number right, the count, a sign with a question, three drums.
+    expect(longest).toBeLessThan(31);
   });
 });
 
@@ -771,6 +798,118 @@ describe("Forty Fingers at the table", () => {
     expect(state(t).round!.sides[0]).toMatchObject({ held: { p1: 5, p2: 5, p3: 8, p4: 10 }, asides: [] });
   });
 
+  it("doesn't let the second half of a double Skip take away the chance to answer for a silent phone", () => {
+    const t = table(4);
+    until(t, "report");
+    held(t, { p1: 5, p2: 5, p3: 5 });
+    t.skip();
+    expect(state(t).phase).toBe("fill");
+    t.now += 300;
+    t.skip();
+    expect(state(t).phase).toBe("fill");
+    t.move("p1", { type: "for", who: "p4", n: 9 });
+    until(t, "count");
+    expect(state(t).round!.sides[0].held.p4).toBe(9);
+
+    // Somebody who goes on pressing means it.
+    until(t, "report", 2);
+    held(t, { p1: 5, p2: 5, p3: 5 });
+    for (let i = 0; i < 3; i++) {
+      t.skip();
+      t.now += 300;
+    }
+    expect(state(t).phase).toBe("lock");
+  });
+
+  it("gives whoever is last the time to put a number right, as their phone says", () => {
+    const left = (t: TestTable) => secondsTo(t, () => until(t, "count"));
+    // Dee means six and hits nine, and there is no way back from the second question.
+    const t = table(4);
+    until(t, "report");
+    held(t, { p1: 5, p2: 5, p3: 5 });
+    t.move("p4", { type: "held", n: 9 });
+    t.now += 1500;
+    t.move("p4", { type: "held", n: 9, from: 9 });
+    expect(PHONE.reported.line).toContain("Wrong number?");
+    const { step } = t;
+    t.now += 2000;
+    t.move("p4", { type: "held", n: 6 }, { step });
+    t.move("p4", { type: "held", n: 6, from: 6 }, { step });
+    until(t, "count");
+    expect(state(t).round!.sides[0].held.p4).toBe(6);
+
+    // The same for somebody whom the others have just answered for.
+    const s = table(4);
+    until(s, "report");
+    held(s, { p1: 5, p2: 5, p3: 5 });
+    until(s, "fill");
+    s.move("p1", { type: "for", who: "p4", n: 9 });
+    expect(PHONE.toldFor.line(9)).toContain("If that's wrong");
+    expect(left(s)).toBeGreaterThan(2);
+
+    // When the time is up it is up.
+    const u = table(4);
+    until(u, "report");
+    held(u, { p1: 5, p2: 5, p3: 5 });
+    until(u, "lock");
+    expect(left(u)).toBeLessThanOrEqual(1);
+  });
+
+  it("waits as long as ever when every phone has gone to sleep, because then there is nobody else to ask", () => {
+    for (const people of [2, 4]) {
+      const t = table(people);
+      until(t, "stare");
+      for (const p of t.people) t.asleep.add(p.id);
+      t.now += 1;
+      while (state(t).phase === "stare") t.pass();
+      expect(state(t)).toMatchObject({ phase: "report", open: t.people.map((p) => p.id) });
+      // Eight seconds to pick it up, to unlock it and to wait for the page.
+      t.now += 8000;
+      t.asleep.clear();
+      t.move("p1", { type: "held", n: 7, from: 7 });
+      // From here on there is somebody who can answer for the others.
+      expect(state(t).phase).toBe("fill");
+      until(t, "count");
+      expect(state(t).round!.sides[0].held).toEqual({ p1: 7 });
+    }
+  });
+
+  it("points at nobody on the TV before everybody has had their turn", () => {
+    const t = table(4);
+    t.asleep.add("p1");
+    t.now += 60_000;
+    until(t, "report");
+    expect(view(t, "p2").missing).toEqual(["p1"]);
+    expect(lostOf(view(t, null))).toEqual([]);
+    held(t, { p2: 5, p3: 5, p4: 5 });
+    expect(state(t).phase).toBe("fill");
+    expect(lostOf(view(t, null))).toEqual(["p1"]);
+  });
+
+  it("counts the hands in again after a pause, unless the gong has been", () => {
+    const after = (q: number, seconds: number) => {
+      const t = table(4);
+      until(t, "stare", q);
+      t.now += seconds * 1000;
+      t.pause(120_000);
+      return secondsTo(t, () => {
+        while (state(t).phase === "stare") t.pass();
+      });
+    };
+    const { gong, end } = stareTimes({ rule: null, secret: false, teams: false });
+    for (const seconds of [1, 12, gong! - 0.1]) expect(after(2, seconds)).toBeCloseTo(end, 0);
+    expect(after(6, 8)).toBeCloseTo(end, 0);
+    // Then they know what they held up.
+    expect(after(2, gong! + 0.6)).toBeCloseTo(end - gong! - 0.6, 0);
+    expect(after(8, 5)).toBeCloseTo(3 + SECRET.least, 0);
+    // Nothing else is played twice.
+    const t = table(4);
+    until(t, "ask", 3);
+    t.now += 4000;
+    t.pause();
+    expect(secondsTo(t, () => until(t, "stare", 3))).toBeLessThan(6);
+  });
+
   it("doesn't wait the full time for one single phone", () => {
     const t = table(4);
     until(t, "report");
@@ -951,6 +1090,16 @@ describe("Forty Fingers at the table", () => {
     expect(view(t, null).round).toMatchObject({ truth: 19, sides: [{ off: -2, broke: 2 }] });
   });
 
+  it("sends the biggest hand that counted, and not somebody glued who held up more later", () => {
+    const t = table(4);
+    until(t, "report", 5);
+    state(t).glued = ["p1"];
+    held(t, { p1: "3>10", p2: 8, p3: 4, p4: 5 });
+    until(t, "tally", 5);
+    expect(view(t, null).round!.sides[0].held.p1).toBe(3);
+    expect(view(t, null).run!.runner).toBe("p2");
+  });
+
   it("lets anybody send the counter back, once, and then the number stands", () => {
     const t = running();
     t.move("p3", { type: "counted", n: 12 });
@@ -1013,6 +1162,14 @@ describe("Forty Fingers at the table", () => {
     t.move("p2", { type: "doubt" });
     t.leave("p1");
     expect(state(t)).toMatchObject({ phase: "truth", round: { truth: 13 } });
+
+    // Gone after the number: nobody can send them back.
+    const s = running();
+    s.move("p3", { type: "counted", n: 12 });
+    s.leave("p3");
+    expect(s.move("p1", { type: "doubt" }, { quiet: true })).toMatchObject({ ok: false, message: "They've left. That number stands." });
+    expect(secondsTo(s, () => until(s, "truth", 5))).toBeLessThan(6.5);
+    expect(state(s).round!.truth).toBe(12);
   });
 
   it("picks a new number when somebody leaves before the hands are down", () => {
@@ -1167,6 +1324,72 @@ describe("Forty Fingers at the table", () => {
 
 /* ------------------------------------------------------------------ */
 
+describe("a family that does what it likes", () => {
+  /** What a phone could send just now. Some of it is nonsense. */
+  const something = (v: View, everybody: string[], rng: Rng) => {
+    const n = randInt(rng, 16);
+    if (v.phase === "tally") return rng() < 0.3 ? { type: "doubt" } : { type: "counted", n: randInt(rng, 60) };
+    if (rng() < 0.25) return { type: "for", who: everybody[randInt(rng, everybody.length)], n };
+    return { type: "held", n, ...(rng() < 0.5 ? { from: rng() < 0.5 ? n : randInt(rng, 6) } : {}) };
+  };
+
+  /** One evening in which people leave, come back, turn up late, fall asleep, pause, skip twice and ask for more time. */
+  const evening = (seed: number) => {
+    const rng = seededRng(seed * 7919 + 3);
+    const t = table(2 + randInt(rng, 9), { rules: rng() < 0.85, hard: rng() < 0.4 }, seed);
+    const chaos = rng() * 0.12;
+    const here = () => t.people.filter((p) => !p.gone).map((p) => p.id);
+    const anybody = (ids: string[]) => ids[randInt(rng, ids.length)];
+    const seats = () => t.table.seats.map((s) => s.id);
+    let came = 0;
+    let step = t.step;
+
+    const chance = () => {
+      const x = rng();
+      const gone = seats().filter((id) => !here().includes(id));
+      if (x < 0.2 && here().length) return t.leave(anybody(here()));
+      if (x < 0.4 && gone.length) {
+        t.people.find((p) => p.id === gone[0])!.gone = false;
+        t.table = returnTable(t.table, rules, gone[0], t.ctx()).table;
+        return;
+      }
+      if (x < 0.5 && seats().length < meta.players.max) return t.arrive(`p${20 + ++came}`);
+      if (x < 0.65) return t.asleep.has(seats()[0]) ? t.asleep.clear() : void t.asleep.add(anybody(seats()));
+      if (x < 0.75) return t.pause(1000 + randInt(rng, 90_000));
+      if (x < 0.9) for (let i = randInt(rng, 2); i >= 0 && !t.over; i--) t.skip();
+      else t.table = extendTable(t.table, 15);
+    };
+
+    for (let i = 0; !t.over; i++) {
+      if (i > 3000) throw new Error(`seed ${seed} never ends, at ${t.step}`);
+      const at = `seed ${seed}, ${t.step} (${state(t).phase})`;
+      expect(t.table.clock, `${at}: no clock is running`).not.toBeNull();
+      for (const { plates, patched } of state(t).towers) expect(plates >= 0 && patched >= 0 && patched <= plates, `${at}: ${plates} plates, ${patched} patched`).toBe(true);
+      // Whoever the evening waits for is in the room, and there is something they can do.
+      for (const id of rules.waiting(state(t))) {
+        expect(here(), `${at}: waits for somebody who has left`).toContain(id);
+        const tries = [{ type: "held", n: 5, from: 5 }, { type: "counted", n: 5 }, ...view(t, id).missing.map((who) => ({ type: "for", who, n: 5 }))];
+        expect(tries.some((move) => moveAt(t.table, rules, id, { step: t.step, move }, t.ctx()).ok), `${at}: waits for ${id}, who can do nothing`).toBe(true);
+      }
+      if (rng() < chaos) chance();
+      else if (["report", "fill", "lock", "tally"].includes(state(t).phase) && here().length && rng() < 0.6) {
+        const me = anybody(here());
+        t.now += randInt(rng, 1500);
+        if (t.now >= t.table.clock!.at) t.pass();
+        else t.move(me, something(view(t, me), seats(), rng), { quiet: true, step: rng() < 0.08 ? step : undefined });
+      } else {
+        step = t.step;
+        t.pass();
+      }
+    }
+    expect(new Set(t.table.results!.places.map((p) => p.id)), `seed ${seed}`).toEqual(new Set(seats()));
+  };
+
+  it("never gets stuck, and never waits for somebody who has left", () => {
+    for (let seed = 1; seed <= 45; seed++) evening(seed);
+  }, LONG);
+});
+
 describe("the show", () => {
   /** A count with this row, as the TV gets it. */
   const counted = (row: Row, truth: number, q = 1): View => {
@@ -1226,6 +1449,9 @@ describe("the show", () => {
     const t = table(4);
     until(t, "stare", 8);
     for (const name of ["late", "sweat", "gong"]) expect(at(view(t, null), name)).toBeNull();
+    // Beats that a screen gets round to late are left out, and this one never may be. See Tv.tsx.
+    until(t, "gong", 8);
+    expect(at(view(t, null), "gong")).toBeNull();
   });
 });
 

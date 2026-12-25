@@ -231,15 +231,27 @@
 .forty-evening b[data-hit] { background: var(--color-mint); }
 .forty-evening svg { width: 1.5rem; }
 
-/* ---- Phones. Heights go by the phone, so nothing moves under a thumb. ---- */
-.forty-secret { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 0.7rem; text-align: center; }
-.forty-secret h1 { font-size: 1.9rem; font-weight: 800; line-height: 1.1; text-wrap: balance; }
-.forty-secret > p { font-size: 1.2rem; line-height: 1.35; text-wrap: balance; }
-.forty-secret > .forty-again { display: grid; min-height: 4.2rem; margin-top: 0.6rem; place-items: center; color: var(--color-mute); font-size: 1.1rem; }
-.forty-quiet { min-height: 3.1rem; padding: 0 1rem; color: var(--color-mute); font-size: 1rem; font-weight: 700; text-decoration: underline; text-decoration-color: #ffffff40; text-underline-offset: 0.3em; }
+/*
+ * ---- Phones. Heights go by the phone, so nothing moves under a thumb. ----
+ * So does the type: with large letters on a low phone the last numbers would
+ * be below the edge, and nobody has the time to look for them there. On an
+ * ordinary phone with ordinary letters the rem decides.
+ */
+.forty-secret,
+.forty-report { --high: 1vh; }
+@supports (height: 1svh) {
+  .forty-secret,
+  .forty-report { --high: 1svh; }
+}
+.forty-secret { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: min(0.7rem, var(--high) * 1.8); text-align: center; }
+.forty-secret h1 { font-size: min(1.9rem, var(--high) * 5.6); font-weight: 800; line-height: 1.1; text-wrap: balance; }
+.forty-secret > p { font-size: min(1.2rem, var(--high) * 3.5); line-height: 1.35; text-wrap: balance; }
+.forty-secret > .forty-team { color: #ff9d7a; font-weight: 800; }
+.forty-secret > .forty-again { display: grid; min-height: min(4.2rem, var(--high) * 11); margin-top: min(0.6rem, var(--high) * 1.5); place-items: center; color: var(--color-mute); font-size: min(1.1rem, var(--high) * 3.3); }
+.forty-quiet { min-height: min(3.1rem, 50px); padding: 0 1rem; color: var(--color-mute); font-size: min(1rem, 5vw); font-weight: 700; text-decoration: underline; text-decoration-color: #ffffff40; text-underline-offset: 0.3em; }
 
 /* A phone that lights up says something. */
-.forty-shh { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; background: #06050c; color: #6d6787; text-align: center; touch-action: none; }
+.forty-shh { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; background: #06050c; color: #6d6787; text-align: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* In a pause people look for the button that ends it. */
 .forty-shh[data-paused] { position: static; z-index: auto; flex: 1; background: none; }
 .forty-shh h1 { font-size: 3rem; font-weight: 800; }
@@ -248,25 +260,30 @@
 
 .forty-dial { display: flex; width: 100%; flex: 1; max-height: 30rem; align-items: center; justify-content: space-between; }
 .forty-dial > b { color: #fff; font-size: min(46vw, 40svh); line-height: 1; }
-.forty-dial > button { width: 4rem; height: min(14rem, 40svh); border-radius: 1.2rem; background: #ffffff12; color: var(--color-paper); font-size: 2.4rem; font-weight: 800; pointer-events: auto; touch-action: manipulation; }
+/* While somebody is still choosing there are words above it and below it. */
+.forty-secret > .forty-dial > b { font-size: min(46vw, var(--high) * 30); }
+.forty-secret > .forty-dial > button { height: min(14rem, var(--high) * 30); }
+.forty-dial > button { width: min(4rem, 20vw); height: min(14rem, 40svh); border-radius: 1.2rem; background: #ffffff12; color: var(--color-paper); font-size: 2.4rem; font-weight: 800; pointer-events: auto; touch-action: manipulation; }
 
-.forty-report { --key: min(5.2rem, 11.5svh); }
-.forty-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.55rem; margin-top: auto; }
+.forty-report { --key: min(5.2rem, var(--high) * 10.8); gap: min(1rem, var(--high) * 2); }
+.forty-report > header h1 { font-size: min(1.9rem, var(--high) * 5.6); line-height: 1.2; }
+.forty-report > header p { font-size: min(1.125rem, var(--high) * 3.4); }
+.forty-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: min(0.55rem, var(--high) * 1.6); margin-top: auto; }
 .forty-key,
 .forty-same { border-radius: 1rem; background: var(--color-card-2); box-shadow: 0 0.25rem 0 #00000066, inset 0 0 0 2px #ffffff1f; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: transform 80ms ease-out; }
-.forty-key { height: var(--key); min-height: 3rem; font-size: 2rem; }
+.forty-key { height: var(--key); min-height: min(3rem, 48px); font-size: min(2rem, 10vw); }
 .forty-key[data-wide] { grid-column: 1 / -1; height: calc(var(--key) * 0.8); }
 .forty-key:active:not(:disabled),
 .forty-same:active { transform: translateY(0.15rem); }
 .forty-key[aria-pressed="true"] { background: var(--color-mint); color: var(--color-mint-ink); }
 .forty-key:disabled { background: #ffffff0a; box-shadow: inset 0 0 0 2px #ffffff14; color: #ffffff47; cursor: default; }
-.forty-grid[data-tens] { display: flex; flex-direction: column; gap: 0.9rem; }
-.forty-grid[data-tens] p { margin-bottom: 0.35rem; color: var(--color-mute); font-size: 1.05rem; font-weight: 700; }
-.forty-grid[data-tens] div > div { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4rem; }
-.forty-grid[data-tens] .forty-key { font-size: 1.7rem; }
-.forty-same { min-height: min(5.4rem, 12svh); padding: 0.5rem 1rem; background: var(--color-gold); color: var(--color-gold-ink); font-size: 1.6rem; font-weight: 800; }
-.forty-or { min-height: 1.5rem; color: var(--color-mute); font-size: 1.1rem; text-align: center; }
-.forty-who { display: grid; place-items: center; font-size: min(5rem, 11svh); }
+.forty-grid[data-tens] { display: flex; flex-direction: column; gap: min(0.9rem, var(--high) * 2); }
+.forty-grid[data-tens] p { margin-bottom: min(0.35rem, var(--high) * 0.8); color: var(--color-mute); font-size: min(1.05rem, var(--high) * 3.2); line-height: 1.3; font-weight: 700; }
+.forty-grid[data-tens] div > div { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: min(0.4rem, 1.8vw); }
+.forty-grid[data-tens] .forty-key { font-size: min(1.7rem, 8.4vw); }
+.forty-same { min-height: min(5.4rem, var(--high) * 11); padding: min(0.5rem, var(--high) * 1) 1rem; background: var(--color-gold); color: var(--color-gold-ink); font-size: min(1.6rem, var(--high) * 4.8); line-height: 1.2; font-weight: 800; }
+.forty-or { min-height: min(1.5rem, var(--high) * 4.4); color: var(--color-mute); font-size: min(1.1rem, var(--high) * 3.3); line-height: 1.35; text-align: center; text-wrap: balance; }
+.forty-who { display: grid; place-items: center; font-size: clamp(28px, var(--high) * 22 - 72px, 5rem); }
 
 .forty-many { display: block; margin: auto; color: #ff9d7a; font-size: min(calc(20rem / var(--n)), 11rem, 26svh); line-height: 1; }
 .forty-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }

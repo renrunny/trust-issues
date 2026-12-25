@@ -10,7 +10,7 @@ import meta from "@/games/cow/meta";
 import { BIG, OCCUPIED, pile, PILES, PLAIN, STRING } from "@/games/cow/piles";
 import { mostOf, question, QUESTIONS, sureAbove } from "@/games/cow/questions";
 import rules, { type State, type View } from "@/games/cow/rules";
-import { direct, homes, linesOf, nameType, noteType, PAN, RIGHT, wetCows } from "@/games/cow/stage";
+import { direct, homes, lifts, linesOf, nameType, noteType, PAN, RIGHT, wetCows } from "@/games/cow/stage";
 import { kin, PASSENGERS, thing, THINGS } from "@/games/cow/things";
 import { TestTable, type AnyRules } from "../hub/harness";
 
@@ -459,6 +459,53 @@ describe("personal luggage", () => {
     expect(state(t).luggage).toBe(true);
   });
 
+  it("gives whoever packs last the time to take back a slip of the thumb", () => {
+    const t = table(3);
+    until(t, "pack", LUGGAGE_CROSSING);
+    for (const [i, id] of ["p1", "p2", "p3"].entries()) t.move(id, { type: "pack", n: i + 1 });
+    // "Change it", two digits, "That's it".
+    expect(left(t)).toBeCloseTo(5, 1);
+    t.now += 4500;
+    t.move("p3", { type: "pack", n: 12, sure: true });
+    until(t, "pick", LUGGAGE_CROSSING);
+    expect(state(t).bags).toEqual({ p1: 1, p2: 2, p3: 12 });
+  });
+
+  it("blames everybody with the heaviest number, whosever suitcase it is in", () => {
+    const t = packed([9, 9, 2, 1]);
+    for (const [id, what] of [["p1", "p2"], ["p2", "p1"], ["p3", "p1"], ["p4", "p3"]]) t.move(id, { type: "take", what });
+    // Mom has Dad's 9, Dad and Ella have Mom's, and all of that is too much.
+    t.table.state = { ...state(t), limit: 20 };
+    until(t, "show");
+    const v = view(t);
+    expect([...v.show!.trip.blamed].sort()).toEqual(["p1", "p2", "p3"]);
+    expect(lines.blameLine(v, v.show!, who)).toMatch(/^(Mom|Dad|Ella), (Mom|Dad|Ella) and (Mom|Dad|Ella) brought 9 photos each\.$/);
+  });
+
+  it("asks who typed more only about two different numbers, and plays fair with equal ones", () => {
+    // Small numbers, so that people often type the same.
+    const rng = seededRng(12);
+    let snaps = 0;
+    for (let seed = 1; seed <= 150; seed++) {
+      const people = 3 + (seed % 6);
+      const t = packed(Array.from({ length: people }, () => Math.floor(rng() * 5)), seed);
+      if (!state(t).luggage) continue;
+      const { bags, versus } = state(t);
+      expect(bags[versus![0]], `seed ${seed}: ${versus}`).not.toBe(bags[versus![1]]);
+      for (const p of t.people) t.move(p.id, { type: "take", what: pickOne(view(t, p.id).pile, rng).id });
+      until(t, "show");
+      const v = view(t);
+      const { snapped, blamed, walk } = v.show!.trip;
+      const most = Math.max(...walk.map((w) => w.weight));
+      expect(blamed, `seed ${seed}`).toEqual(snapped ? walk.filter((w) => w.weight === most).map((w) => w.id) : []);
+      if (!snapped) continue;
+      snaps++;
+      const same = new Set(walk.filter((w) => w.weight === most).map((w) => w.what)).size === 1;
+      expect(lines.blameLine(v, v.show!, who)).toMatch(same ? /^.+ brought .+'s suitcase\.$/ : /^.+ brought \d+ photos? each\.$/);
+    }
+    expect(snaps).toBeGreaterThan(30);
+  });
+
   it("lets people without a suitcase carry anybody's", () => {
     const t = packed([5, 12, 30, null]);
     expect(view(t, "p4").pile.length).toBe(3);
@@ -713,6 +760,37 @@ describe("the board", () => {
         .sort((a, b) => a - b);
       for (let i = 1; i < n; i++) expect(at[i] - at[i - 1], `${n} people`).toBeGreaterThan(40);
     }
+  });
+
+  it("hangs the tags of a crowd so that no number covers the next one", () => {
+    const rng = seededRng(9);
+    const dents: number[] = [];
+    for (let game = 0; game < 120; game++) {
+      const n = 7 + (game % 4);
+      const all = Array.from({ length: n }, (_, i) => `p${i + 1}`);
+      const passenger = game % 3 === 0;
+      const t = trip(all.map((id) => ({ id, what: `${Math.floor(rng() * 5)}`, weight: 1000 + Math.floor(rng() * 40_000) })), 90_000, passenger ? 900 : 0);
+      const times = showTimes({ people: n, passenger, snapped: t.snapped, left: 1, luggage: false });
+      const { x, thing: crate } = direct({ trip: t, times, weights: {}, left: ["x"], fact: null }, all, passenger ? "g-horse" : null, Object.fromEntries(all.map((id) => [id, 0.9 + 0.2 * rng()])), false);
+      const when = [...times.on.slice(2), times.verdict].map((at) => at - 0.05);
+      // "38,000" on a tag, as wide as two people.
+      const labels = t.walk.map((_, i) => {
+        const boards = 20 + 10 * rng();
+        return { x: x[i], y: when.map((at) => (at >= (times.on[i + 1] ?? times.climb) ? crate(i, at, 0).y - boards : null)), wide: 110, high: 37 };
+      });
+      const up = lifts(labels);
+      expect(up).toHaveLength(n);
+      dents.push(Math.max(...up));
+      for (let i = 1; i < n; i++) {
+        const [a, b] = [labels[i - 1], labels[i]];
+        if (a.x - b.x < 98) a.y.forEach((y, k) => y !== null && b.y[k] !== null && expect(Math.abs(y - up[i - 1] - (b.y[k] - up[i])), `game ${game}, ${n} people, tag ${i}`).toBeGreaterThanOrEqual(37));
+        // Seven have room enough. Nothing moves.
+        if (n === 7 && !passenger) expect(up[i]).toBe(0);
+      }
+    }
+    expect(Math.max(...dents)).toBeGreaterThan(0);
+    // Not so far from the crate that nobody knows whose it is.
+    expect(Math.max(...dents)).toBeLessThanOrEqual(80);
   });
 
   it("puts the one crate that was saved down beside its owner, inside the picture", () => {
