@@ -6,6 +6,7 @@ import { CALLS, callOf, COUNT, drawCalls, drawTwist, kindsFor, TWISTS } from "@/
 import * as E from "@/games/heavy-sleeper/engine";
 import meta from "@/games/heavy-sleeper/meta";
 import rules, { type State, type View } from "@/games/heavy-sleeper/rules";
+import { crew, onRaft, pegs, RAFT } from "@/games/heavy-sleeper/stage";
 import * as W from "@/games/heavy-sleeper/words";
 import { pauseTable, resumeTable, returnTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
@@ -963,5 +964,68 @@ describe("a family of four", () => {
     for (let seed = 1; seed <= 40; seed++) copycat += family(["plain", "plain", "plain", "copycat"], seed).winners.includes("p4") ? 1 / 40 : 0;
     expect(copycat).toBeLessThan(0.45);
     for (let seed = 1; seed <= 15; seed++) expect(family(["light", "light", "light", "light"], seed).wakes).toBe(2);
+  });
+});
+
+describe("the paw", () => {
+  it("stays on the same shoulder until he wakes up, also for a TV that is switched on later", () => {
+    const t = table(4, 3);
+    toSet(t);
+    const [, , , dad] = ids(t);
+    // Two bad ones: from asleep to the grunt, and from there to the paw.
+    together(t, { [dad]: 0.6 });
+    expect(see(t).bear.near).toBeNull();
+    together(t, { [dad]: 0.6 });
+    expect(E.STIRS[lines(t).to]).toBe("paw");
+    expect(lines(t).near).toBe(dad);
+    // The bear in the view is the one from before the heave.
+    expect(see(t).bear.near).toBeNull();
+    until(t, "set");
+    expect(see(t).bear.near).toBe(dad);
+    // A good one doesn't move him.
+    together(t);
+    until(t, "set");
+    expect(see(t).bear.near).toBe(dad);
+    t.leave(dad);
+    expect(see(t).bear.near).toBeNull();
+    together(t, { [ids(t)[0]]: 0.8 });
+    expect(lines(t).awake || E.STIRS[lines(t).to] === "hug").toBe(true);
+  });
+});
+
+describe("the picture on the TV", () => {
+  const people = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
+
+  it("pegs everybody at their true moment, and nobody in front of a color that isn't theirs", () => {
+    const rng = seededRng(5);
+    for (let round = 0; round < 400; round++) {
+      const here = people(2 + (round % 9));
+      const spread = [0.1, 0.4, 1.5][round % 3];
+      const h = judge(Object.fromEntries(here.map((id) => [id, 4 + rng() * spread])), { here, playing: here.length, caller: null });
+      const { at, scale, size } = pegs(h);
+      h.strip.forEach((s, i) => {
+        expect(at[i].x).toBeCloseTo(RAFT.x + s.at * scale);
+        expect(at[i].x).toBeGreaterThan(size / 2);
+        expect(at[i].x).toBeLessThan(2 * RAFT.x - size / 2);
+        if (h.tier !== "perfect") expect(E.pointsFor((at[i].to - RAFT.x) / scale)).toBe(E.pointsFor(s.at));
+      });
+      // Nobody hangs squarely on top of somebody else.
+      for (const a of at) for (const b of at) if (a.id < b.id && a.row === b.row) expect(Math.abs(a.to - b.to)).toBeGreaterThan(size * 0.3);
+    }
+  });
+
+  it("puts the heavy end on the right, leaves nobody without a place, and hands on the mattress", () => {
+    for (let n = 2; n <= 10; n++) {
+      const all = people(n);
+      for (let k = 0; k < 2 ** Math.min(n, 5); k++) {
+        const heavy = all.filter((_, i) => i < 5 && k & (1 << i)).slice(0, Math.floor(n / 2));
+        const at = crew(all, heavy);
+        expect(new Set(all.map((id) => `${at[id].x},${at[id].y}`)).size).toBe(n);
+        if (heavy.length === 1) expect(at[heavy[0]].x).toBeGreaterThan(RAFT.x);
+        // Somebody always stays at his head.
+        if (n > 2) expect(all.some((id) => at[id].x < RAFT.x - 200)).toBe(true);
+        for (const id of all) for (const hand of at[id].grip) expect(Math.abs(onRaft(hand, { x: RAFT.x, up: 0, turn: 0 }).x - RAFT.x)).toBeLessThanOrEqual(310);
+      }
+    }
   });
 });

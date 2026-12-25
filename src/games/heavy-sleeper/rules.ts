@@ -69,6 +69,8 @@ export interface State {
   lifts: Record<PlayerId, number>;
   result: E.Heave | null;
   sleep: E.Sleep;
+  /** Whom he turned to when he last stirred. From the paw on, it lies on their shoulder. */
+  near: PlayerId | null;
   deck: Record<Called, string[]>;
   /** The seat that calls first. */
   opener: number;
@@ -123,8 +125,8 @@ export interface View {
   call: { who: PlayerId; say: string } | null;
   /** Who has the bear's heavy end, for 1 point extra. */
   heavy: PlayerId[];
-  /** `stir` is an index into STIRS. `watching`: he is awake for good. */
-  bear: { stir: number; wakes: number; watching: boolean };
+  /** `stir` is an index into STIRS. `near`: whom he has a paw or two around, if he does. `watching`: he is awake for good. All of it before `result`. */
+  bear: { stir: number; wakes: number; near: PlayerId | null; watching: boolean };
   /** The TV's line of text in "set", "lift", "signs" and "over". Empty otherwise. */
   line: string;
   /** Small, below `line` and the call. Only in the first heave, empty otherwise. */
@@ -286,6 +288,8 @@ function after(s: State, table: Table): State {
   for (const pool of [poolOf(h, { kind, caller: s.caller, turn: turnOf(s) }), bearPoolOf(h)]) if (pool) s.said[pool] = (s.said[pool] ?? 0) + 1;
   pay(s.scores, h.points);
   s.sleep = { stir: h.to, wakes: s.sleep.wakes + (h.awake ? 1 : 0) };
+  if (h.awake) s.near = null;
+  else if (!h.watched && h.to > h.from) s.near = h.near;
   // When nobody lifts, that's nobody's fault in particular: somebody pressed Skip, or the caller lost their nerve.
   if (h.tier !== "nobody") for (const id of here(s)) s.idle[id] = h.missing.includes(id) ? (s.idle[id] ?? 0) + 1 : 0;
   // A hand on its own is always exactly in the middle, so it proves nothing.
@@ -354,6 +358,7 @@ export default defineRules<State, Move, View>({
       lifts: {},
       result: null,
       sleep: { stir: E.stirAtStart(encore), wakes: 0 },
+      near: null,
       deck: drawCalls(table.rng, table.seen, 1 + E.WAKES),
       opener: randInt(table.rng, table.seats.length),
       calls: {},
@@ -484,7 +489,7 @@ export default defineRules<State, Move, View>({
       kind,
       call: said && s.caller && s.call ? { who: s.caller, say: callOf(kind, s.call).say } : null,
       heavy: s.heavy,
-      bear: { stir: s.sleep.stir, wakes, watching: E.watching(s.sleep) },
+      bear: { stir: s.sleep.stir, wakes, near: s.near && !s.gone.includes(s.near) && s.sleep.stir >= E.STIRS.indexOf("paw") ? s.near : null, watching: E.watching(s.sleep) },
       line: heaving ? setLine({ kind, caller, from: s.from && name(s.from), again: s.again, same: s.same, last: s.stretch === E.STRETCHES, encore: s.encore }) : over ? ending(s) : "",
       hint: heaving && s.heaves === 1 && s.caller ? hintLine(caller) : "",
       scores: s.scores,
