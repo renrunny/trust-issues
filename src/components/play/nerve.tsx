@@ -6,27 +6,45 @@
  * patience to let the TV go first.
  */
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { buzz } from "@/client/sound";
-import type { PublicPlayer } from "@/game/types";
+import type { RoomHandle } from "@/client/useRoom";
+import { stepSeconds } from "@/game/pacing";
+import type { ClientView, PublicPlayer } from "@/game/types";
 import { Character, type Mood } from "@/components/cast/Character";
 import "./nerve.css";
 
 /**
- * Seconds after a step opens before a phone may say how it went. The TV holds
- * its breath first (BEAT_TIMING), and a phone in somebody's hand must never
- * beat it, not even when the TV gets the news a little later.
+ * Seconds the TV may be behind a phone. Without live pings every screen asks
+ * for news now and then, and the TV may be the last to have asked.
  */
-export const TV_SHOWS = { doors: 3.7 } as const;
+const BEHIND = { live: 0.8, asking: 2.2 } as const;
 
-/** False until the TV has certainly shown it. Also with reduced motion: the phone can't know what the TV is set to. */
-export function useTvShown(after: number): boolean {
-  const [shown, setShown] = useState(false);
+/** How long the moment on the TV has been going. Without a clock running, it starts when this phone sees it. */
+function secondsIn(view: ClientView, now: number): number {
+  const total = stepSeconds(view);
+  const left = view.pausedLeft ?? (view.deadline === null ? null : view.deadline - now);
+  return total === null || left === null ? 0 : total - left / 1000;
+}
+
+/**
+ * False until the TV has certainly got `after` seconds into the moment that is
+ * on (see BEAT_TIMING): a phone in somebody's hand must never beat it. Goes by
+ * the room's clock, so a phone that joins halfway is on time as well.
+ */
+export function useTvShown(room: RoomHandle, view: ClientView, after: number): boolean {
+  const { serverNow } = room;
+  const step = `${view.gameNo}:${view.seq}`;
+  const at = after + (room.live ? BEHIND.live : BEHIND.asking);
+  const paused = view.pausedLeft !== null;
+  const [shown, setShown] = useState(() => (secondsIn(view, serverNow()) >= at ? step : null));
+  const left = useEffectEvent(() => Math.max(0, at - secondsIn(view, serverNow())));
   useEffect(() => {
-    const t = setTimeout(() => setShown(true), after * 1000);
+    if (paused) return;
+    const t = setTimeout(() => setShown(step), left() * 1000);
     return () => clearTimeout(t);
-  }, [after]);
-  return shown;
+  }, [step, at, paused]);
+  return shown === step;
 }
 
 /** The phone itself reacts, once, where the browser allows it. */
@@ -44,7 +62,7 @@ export function Flood({ tone }: { tone: "night" | "red" | "gold" | "hot" | "dark
 /** The player's own character, how they take it, and what they're carrying. */
 export function Onlooker({ player, mood, title, prop, children }: { player: PublicPlayer; mood: Mood; title: ReactNode; prop?: ReactNode; children?: ReactNode }) {
   return (
-    <section className="flex flex-1 flex-col items-center justify-center gap-4 py-4 text-center" role="status">
+    <section className="onlooker-screen flex flex-1 flex-col items-center justify-center text-center" role="status">
       <div className="onlooker">
         <Character key={mood} index={player.avatar} mood={mood} className="animate-pop" style={{ fontSize: "clamp(6.5rem, 23dvh, 12rem)" }} />
         {prop && <span className="onlooker-prop">{prop}</span>}

@@ -294,7 +294,7 @@ export function Watch({ room, view, me }: ScreenProps) {
           </EyesUp>
         );
       }
-      if (beat?.t === "doorsTurn") return <DoorsWatch view={view} me={me} beat={beat} />;
+      if (beat?.t === "doorsTurn") return <DoorsWatch room={room} view={view} me={me} beat={beat} />;
       const line = beat ? beatLine(view, me, beat) : null;
       return (
         <EyesUp player={me} mood={beatMood(view, me, beat)}>
