@@ -1,8 +1,12 @@
 /** Heavy Sleeper (src/games/heavy-sleeper): the gap, the bear, the awkward moments, the calls, and whether anybody can win. */
 
+import { createElement, useLayoutEffect, type FC } from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 import { seededRng, type Rng } from "@/game/rng";
 import { CALLS, callOf, COUNT, drawCalls, drawTwist, kindsFor, TWISTS } from "@/games/heavy-sleeper/calls";
+import { useMoments, useNow } from "@/games/heavy-sleeper/clock";
 import * as E from "@/games/heavy-sleeper/engine";
 import meta from "@/games/heavy-sleeper/meta";
 import rules, { type State, type View } from "@/games/heavy-sleeper/rules";
@@ -583,6 +587,19 @@ describe("Heavy Sleeper at the table", () => {
     expect(t.table.results!.places).toHaveLength(4);
   });
 
+  it("takes the hands off the mattress when somebody leaves during the story, and puts them back", () => {
+    const t = table();
+    const [a, b] = ids(t);
+    t.move(a, { type: "grab" });
+    t.move(b, { type: "grab" });
+    expect(see(t).grabbed).toEqual([a, b]);
+    t.leave(b);
+    expect(see(t).grabbed).toEqual([a]);
+    t.people.find((p) => p.id === b)!.gone = false;
+    t.table = returnTable(t.table, rules, b, t.ctx()).table;
+    expect(see(t).grabbed).toEqual([a, b]);
+  });
+
   it("finds a corner for somebody who arrives late", () => {
     const t = table(3);
     together(t);
@@ -1130,5 +1147,93 @@ describe("the picture on the TV", () => {
         expect(at[id].x).toBeLessThan(2 * RAFT.x - 40);
       }
     }
+  });
+});
+
+describe("time on the screens", () => {
+  /** A screen that draws nothing, in a browser that isn't there. Its frames come when the test says so. This stays the last describe(): React may still ask for the window a moment later. */
+  function open<P extends object>(screen: FC<P>) {
+    let frames: (() => void)[] = [];
+    vi.stubGlobal("window", { HTMLIFrameElement: class {} });
+    vi.stubGlobal("requestAnimationFrame", (f: () => void) => frames.push(f));
+    vi.stubGlobal("cancelAnimationFrame", (n: number) => void (frames[n - 1] = () => {}));
+    const node = { nodeType: 1, tagName: "DIV", nodeName: "DIV", addEventListener: () => {} };
+    const root = createRoot({ ...node, ownerDocument: { ...node, nodeType: 9 } } as unknown as HTMLElement);
+    return {
+      show: (props: P) => flushSync(() => root.render(createElement(screen, props))),
+      frame: () => {
+        const due = frames;
+        frames = [];
+        due.forEach((f) => f());
+      },
+    };
+  }
+
+  /** A reveal that this TV hears of `late` seconds after it began. `early`: a frame comes before React has tidied up after the last step. */
+  function reveal(late: number, early: boolean) {
+    const heard: string[] = [];
+    const moments = { lift: [], show: [0, 1, 1.2, 2.5] };
+    let t = 4;
+    const now = () => t;
+    const screen = open<{ step: keyof typeof moments }>(({ step }) => {
+      useMoments(now, moments[step], (i) => heard.push(`${step}${i}`), step, (i) => (i ? undefined : 0.9));
+      useLayoutEffect(() => {
+        if (early && step === "show") screen.frame();
+      }, [step]);
+      return null;
+    });
+    screen.show({ step: "lift" });
+    screen.frame();
+    t = late;
+    screen.show({ step: "show" });
+    for (; t < 4; t += 0.05) screen.frame();
+    return heard;
+  }
+
+  it("makes every sound of a reveal once, whenever the first frame comes", () => {
+    for (const early of [false, true]) {
+      expect(reveal(0.04, early), `${early}`).toEqual(["show0", "show1", "show2", "show3"]);
+      // The one that tells people with their eyes closed that it's over may come late.
+      expect(reveal(0.8, early), `${early}`).toEqual(["show0", "show1", "show2", "show3"]);
+      // Nobody needs the rest all at once.
+      expect(reveal(2, early), `${early}`).toEqual(["show3"]);
+    }
+  });
+
+  it("doesn't give a reveal away when the last one they waited for is sent home in a pause", () => {
+    const t = table();
+    let now = () => 0;
+    const serverNow = () => t.now;
+    const screen = open<{ wire: ReturnType<TestTable["view"]> }>(({ wire }) => {
+      const read = useNow(wire.view as View, { ...wire, serverNow });
+      useLayoutEffect(() => void (now = read));
+      return null;
+    });
+    const look = () => {
+      screen.show({ wire: t.view(null) });
+      return now();
+    };
+    const go = toLift(t);
+    const [a, b, c, d] = ids(t);
+    go.lift(a, 4);
+    go.lift(b, 4.1);
+    t.leave(c);
+    look();
+    t.now += 200;
+    expect(look()).toBeCloseTo(4.7);
+    t.table = pauseTable(t.table, t.now);
+    look();
+    t.now += 5000;
+    // Nothing moves in a pause, however slow the news is.
+    screen.show({ wire: { ...t.view(null), clock: { ...t.view(null).clock!, deadline: t.view(null).clock!.deadline - 700 } } });
+    expect(now()).toBeCloseTo(4.7);
+    t.leave(d);
+    expect(state(t).phase).toBe("show");
+    expect(look()).toBeCloseTo(0);
+    t.now += 5000;
+    expect(look()).toBeCloseTo(0);
+    t.table = resumeTable(t.table, t.now);
+    t.now += 300;
+    expect(look()).toBeCloseTo(0.3);
   });
 });

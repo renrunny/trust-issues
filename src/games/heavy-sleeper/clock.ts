@@ -14,33 +14,53 @@ import { crew, type Spot } from "./stage";
 
 type Clocked = Pick<TableView, "clock" | "serverNow" | "paused">;
 
-/** A function that tells the seconds of this step. Always the same function. */
+/**
+ * A function that tells the seconds of this step. Always the same function.
+ *
+ * In a pause it stays where it stopped, except when somebody is sent home
+ * meanwhile and the rules start another clock. That one stands at its
+ * beginning, so it is behind. The server's word is never early, only late.
+ */
 export function useNow(view: Pick<View, "base">, table: Clocked): () => number {
   const { base } = view;
+  const { clock, serverNow, paused } = table;
   const playhead = usePlayhead(table);
   const from = useRef(base);
+  const held = useRef<number | null>(null);
   useLayoutEffect(() => {
     from.current = base;
-  }, [base]);
-  return useCallback(() => from.current + playhead(), [playhead]);
+    if (!paused) {
+      held.current = null;
+      return;
+    }
+    const t = base + (clock ? Math.max(0, clock.total - (clock.deadline - serverNow())) / 1000 : 0);
+    if (held.current === null || t < held.current - 0.5) held.current = t;
+  }, [base, clock, serverNow, paused]);
+  return useCallback(() => held.current ?? from.current + playhead(), [playhead]);
 }
 
-/** Like useBeats, on the time of useNow: how many of `moments` are over, and a call for each as it passes. Late arrivals are counted, not called. */
-export function useMoments(now: () => number, moments: readonly number[], onBeat?: (i: number) => void, key = ""): number {
+/**
+ * Like useBeats, on the time of useNow: how many of `moments` are over, and a
+ * call for each as it passes. What was over more than half a second before this
+ * screen heard of it is counted, not called. `grace` can give it longer.
+ */
+export function useMoments(now: () => number, moments: readonly number[], onBeat?: (i: number) => void, key = "", grace?: (i: number) => number | undefined): number {
   const [seen, setSeen] = useState({ key, n: 0 });
-  const latest = useRef({ moments, onBeat });
+  const latest = useRef({ key, moments, onBeat, grace });
   useLayoutEffect(() => {
-    latest.current = { moments, onBeat };
+    latest.current = { key, moments, onBeat, grace };
   });
   useEffect(() => {
     let frame = 0;
     let n = -1;
     const loop = () => {
+      const { key: current, moments: list, onBeat: call, grace: extra } = latest.current;
+      // The next step can be on the screen a frame before this loop is stopped. Its moments belong to the next loop.
+      if (current !== key) return;
       const t = now();
-      const { moments: list, onBeat: call } = latest.current;
       const over = list.filter((m) => m <= t).length;
       if (over !== n) {
-        for (let i = n < 0 ? 0 : n; i < over; i++) if (n >= 0 || t - list[i] < 0.5) call?.(i);
+        for (let i = n < 0 ? 0 : n; i < over; i++) if (n >= 0 || t - list[i] < (extra?.(i) ?? 0.5)) call?.(i);
         n = over;
         setSeen({ key, n });
       }

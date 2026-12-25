@@ -51,12 +51,14 @@ interface Cue {
   at: number;
   /** What it sounds like. */
   run?: () => void;
+  /** Still worth hearing this many seconds late. */
+  grace?: number;
 }
 
 /** Everything that happens in this step, in order. */
 function cuesFor(view: View, table: TableView, times: ShowTimes | null, arriving: boolean): Cue[] {
   const list: Cue[] = [];
-  const add = (at: number, id: string, run?: () => void) => void list.push({ at, id, run });
+  const add = (at: number, id: string, run?: () => void, grace?: number) => void list.push({ at, id, run, grace });
   const { phase, bear, result } = view;
   if (phase === "grab") {
     view.story.forEach((_, i) => add(GRAB.story[i], `story${i}`));
@@ -78,7 +80,8 @@ function cuesFor(view: View, table: TableView, times: ShowTimes | null, arriving
   } else if (phase === "show" && result && times) {
     const { ticks } = times;
     const last = ticks.length - 1;
-    add(0, "strain", night.strain);
+    // Some of them have their eyes closed and are waiting for this, also on slow Wi-Fi. It has to come before the first corner goes up.
+    add(0, "strain", night.strain, times.strain - 0.1);
     result.strip.forEach((s, i) => {
       add(ticks[i], `tick${i}`, () => (result.tier === "perfect" && i === last ? night.chord(result.strip.length) : night.hup(table.who(s.id).index)));
       // From the second one on, everybody who is up looks at whoever isn't, one after the other.
@@ -245,6 +248,7 @@ function Carry({ view, table }: TvProps<View>) {
     cues.map((c) => c.at),
     (i) => cues[i]?.run?.(),
     `${step}:${phase}:${handed}`,
+    (i) => cues[i]?.grace,
   );
   const past = (id: string): boolean => still || (cues.findIndex((c) => c.id === id) >= 0 && cues.findIndex((c) => c.id === id) < n);
   const hung = showing ? result.strip.filter((_, i) => past(`tick${i}`)).length : 0;
@@ -732,7 +736,7 @@ function Carry({ view, table }: TvProps<View>) {
             const [x, y] = id === hugged ? [HELD.x, RAFT.y - 280] : [spot.x, spot.y - spot.size * (spot.row === "knees" ? 0.9 : 1.12)];
             return (
               <div key={id} className="party-at" style={{ transform: place(x, y), zIndex: 60 }}>
-                <span className="absolute -translate-x-1/2 -translate-y-full whitespace-nowrap">
+                <span className="heavy-gain absolute -translate-x-1/2 -translate-y-full whitespace-nowrap">
                   <Gain n={result.points[id]} size={3} />
                 </span>
               </div>

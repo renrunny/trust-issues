@@ -117,7 +117,7 @@ export interface View {
   base: number;
   /** Everybody the bear is carried by. Whoever has left is not in here. */
   here: PlayerId[];
-  /** Grab: who has a corner. */
+  /** Grab: who has a corner. Whoever has left lets go of it. */
   grabbed: PlayerId[];
   kind: E.Kind;
   /** Who calls it and how. Null for a silent heave, and before the first. */
@@ -482,7 +482,7 @@ export default defineRules<State, Move, View>({
       times: E.timesOf(s.stretch),
       base: s.base,
       here: here(s),
-      grabbed: s.phase === "grab" ? s.grabbed : [],
+      grabbed: s.phase === "grab" ? s.grabbed.filter((id) => !s.gone.includes(id)) : [],
       kind,
       call: said && s.caller && s.call ? { who: s.caller, say: callOf(kind, s.call).say } : null,
       heavy: s.heavy,
