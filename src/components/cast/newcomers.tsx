@@ -360,7 +360,7 @@ export const NEWCOMERS: readonly Member[] = [
   },
   {
     name: "Cold Shoulder",
-    what: "ice lolly",
+    what: "popsicle",
     color: "#ffb59a",
     face: { x: 98, y: 92, s: 1.02 },
     arms: { y: 134, l: 58, r: 142 },
