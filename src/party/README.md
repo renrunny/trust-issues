@@ -67,7 +67,8 @@ An art director and a tester took Hang On To Me apart. What they found is worth 
 **The rest**
 - Names: "Grandma Jo", "Christopher" and "Aunt Theresa" at a table of four must be readable in full, on the TV and on the phone.
 - Use the room there is. At four people the characters are big; at ten they are in two rows and still have names.
-- Calm mode shows still pictures that fade into each other. Nothing travels across the screen.
+- Calm mode shows still pictures that fade into each other. Nothing travels across the screen. CSS transitions are off in it and CSS animations jump to their end, so everything rests in its base style: a real fade has to come from `useFrames` or `element.animate`.
+- Whatever a reveal shows is already on the page before the hit, and `useFrames` switches it on by the clock. When React or a CSS transition does it, a slow laptop lifts the lid over an empty plate.
 - Scenery must not jump, run backwards or show its seams between two steps. Between scenes: a short wipe or fade.
 - The hub's bar already says who won. The last screen shows them enjoying it in the game's own world, with everybody else around them.
 - Somebody can leave at any moment: `waiting()` and "everybody is in" must not count them.

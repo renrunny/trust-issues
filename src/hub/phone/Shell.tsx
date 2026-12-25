@@ -312,6 +312,7 @@ export function PhoneShell({
   const [asked, setAsked] = useState<string | null>(null);
   if (table && seat?.waiting && asked !== table.step) setAsked(table.step);
   const playing = !!table && !table.over;
+  const ticking = !!table && (table.paused || (!!seat?.waiting && !table.clock?.steady));
   const sub = me.sitOut ? "Sitting out" : me.lead ? "You're in charge" : room.house && me.kept ? room.house : null;
   return (
     <PhoneFrame room={room} me={me.id} step={table?.step} over={table?.over}>
@@ -333,8 +334,8 @@ export function PhoneShell({
             )}
             <Menu hub={hub} room={room} me={me} onLeave={onLeave} />
           </div>
-          {table && !table.over && seat && (table.paused || (!table.clock?.steady && (seat.waiting || asked === table.step))) && (
-            <div className={seat.waiting || table.paused ? undefined : "invisible"}>
+          {table && !table.over && seat && (ticking || asked === table.step) && (
+            <div className={ticking ? undefined : "invisible"}>
               <CountdownBar table={table} />
             </div>
           )}
