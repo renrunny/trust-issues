@@ -100,7 +100,7 @@ function introLine(view: ClientView, intro: IntroView): string {
   return pick(view, intro.first ? `intro.${intro.kind}.first` : `intro.${intro.kind}`);
 }
 
-/** When the staged part of each reveal lands. The scenes use the same numbers (see BEAT_TIMING in hooks.ts). */
+/** When the staged part of each reveal lands. The scenes use the same numbers (see BEAT_TIMING in src/components/timing.ts). */
 export interface Landings {
   lieStamp: number;
   truthStamp: number;
@@ -165,7 +165,8 @@ function beatLine(view: ClientView, beat: Beat, T: Landings): HostLine | null {
     case "faceSilence":
       return { text: pick(view, "faceSilence"), at: 1, mood: "deadpan" };
     case "doorsTurn":
-      if (beat.stayed.length === 0) return { text: pick(view, "doors.empty"), at: 0.5 };
+      // "You all ran" takes more than one, and somebody who froze didn't run.
+      if (beat.stayed.length === 0) return { text: pick(view, beat.ran.length > 1 && !beat.froze.length ? "doors.empty" : "doors.alone"), at: 0.5 };
       if (beat.alarm) return { text: pick(view, "doors.alarm", view.seq), at: T.doorResult + 0.3, mood: "shock", reading: "lie" };
       return { text: pick(view, beat.over ? "doors.last" : "doors.clear", view.seq), at: T.doorResult + 0.2, mood: "happy", reading: "truth" };
     case "hotBoom":
@@ -173,6 +174,8 @@ function beatLine(view: ClientView, beat: Beat, T: Landings): HostLine | null {
     case "hideSearch":
       return { text: pick(view, beat.found.length ? "hide.found" : "hide.empty", beat.no), at: T.hideOpen + 0.3, mood: beat.found.length ? "point" : "sly", reading: beat.found.length ? "truth" : "lie" };
     case "hideSafe":
+      // Not everybody was found if somebody never hid. The TV has a better line for that.
+      if (!beat.safe.length && beat.exposed.length) return null;
       return { text: pick(view, beat.safe.length ? "hide.safe" : "hide.none"), at: 0.3, mood: beat.safe.length ? "happy" : "sad" };
     case "giftOpen":
       return { text: pick(view, "gift.open"), at: 0.2, mood: "sly" };

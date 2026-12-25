@@ -80,8 +80,8 @@ function crowded(n: number, width: number): boolean {
   return n > 1 && width / n < 11;
 }
 
-/** A crowd keeps a little room at both ends, for the names. */
-function lineupCell(n: number, width: number, most: number): number {
+/** How wide everybody's place is. A crowd keeps a little room at both ends, for the names. */
+export function lineupCell(n: number, width: number, most: number): number {
   return Math.min(Math.max(most * 1.32, 14.6), (width - (crowded(n, width) ? 3 : 0)) / Math.max(1, n));
 }
 

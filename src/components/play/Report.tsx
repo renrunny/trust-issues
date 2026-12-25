@@ -21,9 +21,6 @@ function verdict(place: number, of: number): string {
   return "Knows more than they admit.";
 }
 
-/** "1 lie believed", not "1 lies believed". */
-const counted = (label: string, n: number) => (n === 1 ? label.replace(/^people/, "person").replace(/(\w)s\b/, "$1") : label);
-
 function howItWent(q: Quote): string {
   if (q.kind === "joke") return `Won over ${q.n} of ${q.of}`;
   if (q.kind === "pitch") return `Sold it to ${q.n} of ${q.of}`;
@@ -117,7 +114,7 @@ export function ReportCard({ view, me }: Pick<ScreenProps, "view" | "me">) {
               {facts.map((f) => (
                 <li key={f.label}>
                   <span className="font-display tabular text-[2rem] leading-none font-extrabold">{f.n}</span>
-                  <span className="leading-[1.1] font-bold">{counted(f.label, f.n)}</span>
+                  <span className="leading-[1.1] font-bold">{f.label}</span>
                 </li>
               ))}
             </ul>

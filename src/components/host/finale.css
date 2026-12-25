@@ -78,6 +78,7 @@
   background-color: #ffcc3d4d;
   color: transparent;
 }
+:root:has([data-scores-sealed]) .tv-seat-score > * { visibility: hidden; }
 
 /* Closing: the cards go down, the flap comes over, and the wax goes on. */
 @keyframes env-post {

@@ -14,7 +14,8 @@ import { memberOf, type Mood } from "@/components/cast/Character";
 import { PointArt } from "@/components/quick-art";
 import { Avatar, cx, fmt } from "@/components/ui";
 import { after, Mini, Name, PhoneCue, sizeFor, TimedHead, useLater, useTv, vars } from "./bits";
-import { Huddle, Lineup, lineupSize, Listed, numberWord, packCrowd, Plate, STAGE } from "./quick";
+import { BEAT_TIMING } from "../timing";
+import { Huddle, Lineup, lineupCell, lineupSize, Listed, numberWord, packCrowd, Plate, STAGE } from "./quick";
 import { Scores } from "./Scores";
 
 type ReadRoundView = RoundView & ReadView;
@@ -25,19 +26,19 @@ export const READ_TIMING = {
   /** The blocks start to rise. */
   rise: 1.3,
   /** The answer turns gold, and somebody reacts. */
-  verdict: 2.3,
+  verdict: BEAT_TIMING.readVerdict,
   /** The flag hits the line. */
   flag: 1.7,
   /** The points go up over the people who earned them. */
-  points: 1.9,
+  points: BEAT_TIMING.readPoints,
 } as const;
 
 function Question({ round, big }: { round: ReadRoundView; big?: boolean }) {
   const n = round.prompt.length;
   return (
     <h1
-      className={cx("font-display font-extrabold", big ? "text-balance" : "text-mute truncate")}
-      style={{ fontSize: big ? sizeFor(n, [[45, 4], [62, 3.5]], 3.1) : sizeFor(n, [[60, 2.3]], 2.05), lineHeight: big ? 1.1 : 1.2 }}
+      className={cx("font-display font-extrabold", big ? "text-balance" : n > 90 ? "text-mute line-clamp-2 text-balance" : "text-mute truncate")}
+      style={{ fontSize: big ? sizeFor(n, [[45, 4], [62, 3.5]], 3.1) : sizeFor(n, [[60, 2.3], [68, 2.05], [77, 1.8]], 1.55), lineHeight: big ? 1.1 : 1.2 }}
     >
       {round.prompt}
     </h1>
@@ -52,9 +53,32 @@ function Head({ round, line, chars, aside, shown = true }: { round: ReadRoundVie
       <Question round={round} />
       <p className="font-display flex min-h-[3.9rem] items-center gap-5 leading-none font-extrabold whitespace-nowrap" style={{ fontSize: sizeFor(length, [[40, 3.2], [48, 2.8]], 2.3) }} role="status">
         {shown && <span className="animate-pop min-w-0 truncate py-[0.1em]" style={{ transformOrigin: "0 50%" }}>{line}</span>}
-        {length <= 34 && aside}
+        {length <= 44 && aside}
       </p>
     </div>
+  );
+}
+
+/** Why somebody on the right answer didn't get the points for it. In two short lines, so that it fits next to a long name. */
+function Aside({ first, second }: { first: string; second: string }) {
+  return (
+    <span className="text-mute animate-fade flex-none font-sans text-[1.5rem] leading-tight font-bold">
+      {first}
+      <br />
+      {second}
+    </span>
+  );
+}
+
+/** Nobody touched their phone, so there is nothing to look at but the culprits. */
+function Silence({ round, line }: { round: ReadRoundView; line: string }) {
+  return (
+    <>
+      <Head round={round} line={line} />
+      <div className="quick-stage flex flex-1 flex-col justify-end">
+        <Lineup ids={round.participants} most={12.6} part={() => ({ mood: "deadpan" })} />
+      </div>
+    </>
   );
 }
 
@@ -119,8 +143,9 @@ function Answer({ round }: { round: ReadRoundView }) {
         )}
         {round.sub === "scale" && (
           <>
-            <Huddle ids={ids} pack={packCrowd(n, 52, 12, 10)} part={(id) => ({ mood: mood(id) })} className="z-0 mb-[-1.3rem]" />
+            {/* They look up at the numbers. Standing on them comes later, and means something. */}
             <Line low={round.low} high={round.high} />
+            <Huddle ids={ids} pack={packCrowd(n, 52, 12, 10)} part={(id) => ({ mood: mood(id) })} />
           </>
         )}
       </div>
@@ -137,25 +162,29 @@ function verdict(round: ReadRoundView, counts: readonly PlayerId[][], top: reado
   const votes = counts.reduce((sum, c) => sum + c.length, 0);
   const most = Math.max(0, ...counts.map((c) => c.length));
   const label = (i: number) => (round.sub === "who" ? name(round.options[i]) : round.options[i]);
-  if (votes === 0) return "Nobody said a word.";
   if (votes === 1) return "One answer. Bold turnout.";
   if (top.length === 1) {
     const i = top[0];
     const id = round.options[i];
-    if (most === votes) return round.sub === "who" ? `Unanimous. Sorry, ${name(id)}.` : "Unanimous. You people never agree.";
+    if (most === votes) return round.sub === "who" ? `Unanimous. Sorry, ${ending(name(id))}` : "Unanimous. You people never agree.";
     if (round.sub === "who") {
-      if (!counts[i].includes(id)) return `It's ${name(id)}. The room has spoken.`;
-      return name(id).length <= 10 ? `It's ${name(id)}. Even ${name(id)} says so.` : `It's ${name(id)}. No argument there.`;
+      if (!counts[i].includes(id)) return `It's ${ending(name(id))} The room has spoken.`;
+      return name(id).length <= 10 ? `It's ${ending(name(id))} Even ${name(id)} says so.` : `It's ${ending(name(id))} No argument there.`;
     }
-    const line = `${label(i)} wins with ${few(most)} votes.`;
+    const line = `${label(i).replace(/\.$/, "")} wins with ${few(most)} votes.`;
     return line.length <= 44 ? line : `${numberWord(most)} of ${few(votes)}. The room has spoken.`;
   }
   if (most === 1) return round.sub === "who" ? `${numberWord(votes)} votes, ${few(votes)} suspects. Nobody's safe.` : `${numberWord(votes)} people, ${few(votes)} answers. No help at all.`;
   if (top.length === 2) {
-    const line = `Dead heat: ${label(top[0])} and ${label(top[1])}.`;
+    const line = `Dead heat: ${label(top[0])} and ${ending(label(top[1]))}`;
     return line.length <= 42 ? line : "Dead heat. The room can't decide.";
   }
   return `A ${top.length}-way tie. Very helpful.`;
+}
+
+/** Ends a sentence with something people made up, which may have ended itself: "Nowhere. Stay home." or "Martin Jr." */
+function ending(text: string): string {
+  return /[.!?]$/.test(text) ? text : `${text}.`;
 }
 
 function few(n: number): string {
@@ -181,8 +210,8 @@ function Blocks({
   standing: readonly PlayerId[][];
   rising?: boolean;
   part: (id: PlayerId, i: number) => { mood: Mood; over?: ReactNode; delay: number };
-  /** Over everybody on one block together. */
-  tag?: (i: number) => ReactNode;
+  /** Over everybody on one block together. `narrow` is a block with room for a number and nothing else. */
+  tag?: (i: number, narrow: boolean) => ReactNode;
 }) {
   const { who } = useTv();
   const people = round.sub === "who";
@@ -202,7 +231,7 @@ function Blocks({
         return (
           <li key={i} style={{ width: `${width}rem` }}>
             <div className={cx("relative", rising && "read-lift")} style={{ ...vars({ "--rise": `${lift}rem` }), ...after(READ_TIMING.rise) }}>
-              <div className="relative z-[5] flex h-0 justify-center">{tag?.(i)}</div>
+              <div className="relative z-[5] flex h-0 justify-center">{tag?.(i, width < 10)}</div>
               <Huddle
                 ids={standing[i]}
                 pack={pack}
@@ -272,8 +301,8 @@ function PollTally({ beat, round }: { beat: BeatOf<"readTally">; round: ReadRoun
 /* Who here: everybody points                                          */
 /* ------------------------------------------------------------------ */
 
-/** Hands around one head, fanned out like spokes. `size` is the figure's. */
-function Votes({ from, size, at }: { from: readonly PlayerId[]; size: number; at: (id: PlayerId) => number }) {
+/** Hands around one head, fanned out like spokes. `size` is the figure's, `left` and `right` how far it is to the edges of the stage. */
+function Votes({ from, size, left, right, at }: { from: readonly PlayerId[]; size: number; left: number; right: number; at: (id: PlayerId) => number }) {
   const { who } = useTv();
   const k = from.length;
   const roomy = size > 9 ? 3.5 : 2.4;
@@ -282,12 +311,16 @@ function Votes({ from, size, at }: { from: readonly PlayerId[]; size: number; at
   const wide = ((roomy * 1.06) / (reach + roomy * 1.7)) * (180 / Math.PI);
   const step = k > 1 ? Math.min(wide, 112 / (k - 1)) : 0;
   const w = roomy * Math.min(1, k > 1 ? Math.max(0.62, step / wide) : 1);
+  // Somebody at the end of the row gets the whole fan from the other side, instead of half of it from off stage.
+  const half = ((k - 1) / 2) * step;
+  const room = (side: number) => (Math.asin(Math.max(0, Math.min(1, (side - w / 2) / (reach + w * 1.9)))) * 180) / Math.PI;
+  const lean = Math.max(0, half - room(left)) - Math.max(0, half - room(right));
   return (
     <span className="read-votes" style={{ marginBottom: `${-size * 0.1}rem` }}>
       {from.map((id, i) => {
         const p = who(id);
         return (
-          <span key={id} style={{ width: `${w}rem`, marginLeft: `${-w / 2}rem`, transformOrigin: `50% calc(100% + ${reach}rem)`, transform: `rotate(${(i - (k - 1) / 2) * step}deg)` }}>
+          <span key={id} style={{ width: `${w}rem`, marginLeft: `${-w / 2}rem`, transformOrigin: `50% calc(100% + ${reach}rem)`, transform: `rotate(${i * step - half + lean}deg)` }}>
             <span className="read-poke" style={after(at(id))}>
               <Mini id={id} size={(w * 0.9) / 1.8} />
               <PointArt color={memberOf(p.avatar).limb} style={{ fontSize: `${w * 0.96}rem`, marginTop: `${w * 0.02}rem` }} />
@@ -307,6 +340,7 @@ function WhoTally({ beat, round }: { beat: BeatOf<"readTally">; round: ReadRound
   const n = round.options.length;
   const figure = 12;
   const size = lineupSize(n, STAGE, figure);
+  const cell = lineupCell(n, STAGE, figure);
   // One finger at a time round the room, and the ones that decide it come last.
   const queue: PlayerId[] = [];
   for (let k = 0; k < most; k++) beat.counts.forEach((c, i) => c[k] !== undefined && !(beat.top.includes(i) && k === most - 1) && queue.push(c[k]));
@@ -330,7 +364,7 @@ function WhoTally({ beat, round }: { beat: BeatOf<"readTally">; round: ReadRound
               mood: !known ? "deadpan" : top ? "shock" : votes.length ? "sad" : "happy",
               tone: top && clear ? "gold" : undefined,
               className: top ? "animate-shake" : undefined,
-              over: <Votes from={votes} size={size} at={at} />,
+              over: <Votes from={votes} size={size} left={(STAGE - n * cell) / 2 + (i + 0.5) * cell} right={(STAGE - n * cell) / 2 + (n - i - 0.5) * cell} at={at} />,
             };
           }}
         />
@@ -391,21 +425,21 @@ function Guesses({ beat, round }: { beat: BeatOf<"readGuesses">; round: ReadRoun
   const standing = round.options.map((_, i) => ids.filter((id) => beat.guesses[id] === i));
   const best = ids.filter((id) => beat.result[id] === "top");
   const close = ids.filter((id) => beat.result[id] === "near");
-  // Someone stands on gold and still didn't get the full points: only their own vote made it gold.
-  const robbed = clear && ids.some((id) => top.includes(beat.guesses[id]) && beat.result[id] !== "top");
+  // Somebody stands on gold without the full points, or got them somewhere else: that is their own vote, which doesn't count.
+  const odd = clear && ids.some((id) => top.includes(beat.guesses[id]) !== (beat.result[id] === "top"));
   const pts = (id: PlayerId) => (beat.result[id] === "top" ? POINTS.readTop : beat.result[id] === "near" ? POINTS.readNear : 0) * round.mult;
   const order = standing.flat();
   // A whole block that earned the same gets it said once.
   // In a big room they stand behind each other, and then every block has one tag for all of them.
   const earned = standing.map((here) => [...new Set(here.map(pts).filter((p) => p > 0))].sort((a, b) => b - a));
-  const shared = standing.map((here) => (ids.length > 6 && here.length > 1) || (here.length > 2 && here.every((id) => pts(id) === pts(here[0]))));
+  const shared = standing.map((here) => (ids.length > 6 && here.length > 1) || (here.length > 1 && here.every((id) => pts(id) === pts(here[0]))));
   return (
     <>
       <Head
         round={round}
         line={known ? <WinnerLine key="won" best={best} close={close} total={ids.length} /> : "And what did you all guess?"}
         chars={winnerChars((best.length ? best : close).map((id) => who(id).name))}
-        aside={known && robbed && <span className="text-mute animate-fade min-w-0 truncate font-sans text-[1.5rem] leading-tight font-bold">Your own vote doesn&apos;t count.</span>}
+        aside={known && odd && <Aside first="Your own vote" second="doesn't count." />}
       />
       <div className="quick-stage flex flex-1 flex-col justify-end">
         <Blocks
@@ -415,10 +449,10 @@ function Guesses({ beat, round }: { beat: BeatOf<"readGuesses">; round: ReadRoun
           standing={standing}
           part={(id) => ({
             mood: !known ? "idle" : beat.result[id] === "top" ? "win" : beat.result[id] === "near" ? "happy" : "sad",
-            over: known && pts(id) > 0 && !shared[beat.guesses[id]] && <Points pts={pts(id)} size={ids.length > 6 ? 1.35 : 1.8} />,
+            over: known && pts(id) > 0 && !shared[beat.guesses[id]] && <Points pts={pts(id)} size={ids.length > 6 ? 1.35 : round.mult > 1 && standing[beat.guesses[id]].filter((x) => pts(x) > 0).length > 1 ? 1.45 : 1.8} />,
             delay: 0.2 + (order.indexOf(id) / Math.max(1, order.length)) * 0.9,
           })}
-          tag={(i) => known && shared[i] && earned[i].length > 0 && <Points pts={earned[i][0]} or={earned[i].slice(1)} size={ids.length > 6 ? 1.5 : 2} each={standing[i].every((id) => pts(id) === earned[i][0])} />}
+          tag={(i, narrow) => known && shared[i] && earned[i].length > 0 && <Points pts={earned[i][0]} or={earned[i].slice(1)} size={ids.length > 6 ? 1.5 : 2} each={!narrow && standing[i].every((id) => pts(id) === earned[i][0])} />}
         />
       </div>
     </>
@@ -476,9 +510,9 @@ function Standing({
   const cols = Array.from({ length: 10 }, (_, i) => ids.filter((id) => at(id) === i + 1));
   const tallest = Math.max(1, ...cols.map((c) => c.length));
   const flag = flagSide(avg, ids.map(at));
-  // Nobody stands in front of the flag, so whoever is under it sets the size for everybody.
-  const room = packCrowd(tallest, CELL + 1.6, height, 8);
-  const pack = flag.under ? packCrowd(tallest, CELL + 1.6, height, Math.min(room.size, packCrowd(flag.under, CELL + 1.6, height - 3, 8).size)) : room;
+  // Nobody stands in front of the flag, so the ones under it have less room, and everybody is as big as the most cramped of them.
+  const pack = (count: number, under: boolean, most: number) => packCrowd(count, CELL + 1.6, under ? height - 3 : height, most);
+  const size = Math.min(pack(tallest, false, 8).size, flag.under ? pack(flag.under, true, 8).size : 8);
   return (
     <div className="absolute inset-x-0 bottom-0 z-[1] flex items-end">
       {cols.map((col, i) => (
@@ -486,7 +520,7 @@ function Standing({
           <div className="relative z-[5] flex h-0 justify-center">{tag?.(col)}</div>
           <Huddle
             ids={col}
-            pack={pack}
+            pack={pack(Math.max(1, col.length), flag.covers(i + 1), size)}
             part={(id) => {
               const p = part(id);
               // Names while everybody has a number of their own, and for whoever is being talked about.
@@ -507,12 +541,13 @@ function Standing({
 }
 
 /** Which way the flag blows: over the shorter crowd. `under` is how many people are standing below it. */
-function flagSide(avg: number, at: readonly number[]): { left: boolean; under: number } {
-  const tallest = (from: number, to: number) => Math.max(0, ...at.filter((v) => v > from && v < to).map((v) => at.filter((x) => x === v).length));
-  const right = tallest(avg - 0.45, avg + 1.45);
-  const left = tallest(avg - 1.45, avg + 0.45);
-  const goLeft = avg > 9 || (avg > 2 && left < right);
-  return { left: goLeft, under: goLeft ? left : right };
+function flagSide(avg: number, at: readonly number[]): { left: boolean; under: number; covers: (n: number) => boolean } {
+  const overRight = (n: number) => n > avg - 0.45 && n < avg + 1.45;
+  const overLeft = (n: number) => n > avg - 1.45 && n < avg + 0.45;
+  const tallest = (covers: (n: number) => boolean) => Math.max(0, ...at.filter(covers).map((v) => at.filter((x) => x === v).length));
+  const goLeft = avg > 9 || (avg > 2 && tallest(overLeft) < tallest(overRight));
+  const covers = goLeft ? overLeft : overRight;
+  return { left: goLeft, under: tallest(covers), covers };
 }
 
 function Flag({ avg, at, planted, height }: { avg: number; at: readonly number[]; planted?: boolean; height: number }) {
@@ -537,7 +572,6 @@ function outlier(values: Record<PlayerId, number>): PlayerId | null {
 
 function scaleVerdict(values: Record<PlayerId, number>, odd: string | null): string {
   const all = Object.values(values);
-  if (all.length === 0) return "Nobody said a word.";
   if (all.length === 1) return "One opinion. Not much of a room.";
   const low = Math.min(...all);
   const high = Math.max(...all);
@@ -563,7 +597,7 @@ function ScaleTally({ beat, round }: { beat: BeatOf<"scaleTally">; round: ReadRo
       <div className="quick-stage flex flex-1 flex-col justify-end">
         <Line low={round.low} high={round.high}>
           <div className="relative" style={{ height: `${HEADROOM}rem` }}>
-            {ids.length > 0 && <Flag avg={beat.avg} at={Object.values(beat.values)} height={HEADROOM + 1.4} />}
+            <Flag avg={beat.avg} at={Object.values(beat.values)} height={HEADROOM + 1.4} />
             <Standing
               ids={ids}
               at={(id) => beat.values[id]}
@@ -592,10 +626,16 @@ function ScaleGuesses({ beat, round }: { beat: BeatOf<"scaleGuesses">; round: Re
   const best = ids.filter((id) => pts(id) === full);
   const nearest = Math.min(99, ...ids.map((id) => beat.off[id] ?? 99));
   const close = ids.filter((id) => pts(id) > 0 && beat.off[id] === nearest);
+  // Going by the flag alone, somebody would have been paid differently.
+  const odd = ids.some((id) => scalePoints(Math.abs(beat.guesses[id] - beat.avg)) > pts(id));
   return (
     <>
-      <Head round={round} line={known ? <WinnerLine key="won" best={best} close={close} total={ids.length} /> : "And what did you all guess?"}
-        chars={winnerChars((best.length ? best : close).map((id) => who(id).name))} />
+      <Head
+        round={round}
+        line={known ? <WinnerLine key="won" best={best} close={close} total={ids.length} /> : "And what did you all guess?"}
+        chars={winnerChars((best.length ? best : close).map((id) => who(id).name))}
+        aside={known && odd && <Aside first="Your own answer" second="doesn't count." />}
+      />
       <div className="quick-stage flex flex-1 flex-col justify-end">
         <Line low={round.low} high={round.high}>
           <div className="relative" style={{ height: `${HEADROOM}rem` }}>
@@ -630,6 +670,11 @@ export function ReadRound({ round }: { round: ReadRoundView }) {
   const beat = round.beats.at(-1);
   if (!beat) return null;
   if (beat.t === "scores") return <Scores key={view.seq} deltas={beat.deltas} />;
+  const silent =
+    (beat.t === "readTally" && beat.counts.every((c) => c.length === 0)) ||
+    (beat.t === "scaleTally" && Object.keys(beat.values).length === 0) ||
+    ((beat.t === "readGuesses" || beat.t === "scaleGuesses") && Object.keys(beat.guesses).length === 0);
+  if (silent) return <Silence key={view.seq} round={round} line={beat.t === "readTally" || beat.t === "scaleTally" ? "Nobody said a word." : "So nobody read the room, either."} />;
   return (
     <div key={view.seq} className="flex flex-1 flex-col">
       {beat.t === "readTally" && (round.sub === "who" ? <WhoTally beat={beat} round={round} /> : <PollTally beat={beat} round={round} />)}

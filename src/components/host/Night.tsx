@@ -7,7 +7,7 @@ import { Character, type Mood } from "@/components/cast/Character";
 import { ParcelArt } from "@/components/props";
 import { BlankPrompt, cx } from "@/components/ui";
 import { after, sizeFor, useLater, useTv, vars } from "./bits";
-import { FINALE_TIMING } from "./finale-timing";
+import { FINALE_TIMING } from "../timing";
 import { ChipArt, DaggerArt, Envelope, HeartArt, ScoreCard, TorchArt } from "./FinaleArt";
 import { Bubble, PollyNow } from "./host-voice";
 import "./finale.css";

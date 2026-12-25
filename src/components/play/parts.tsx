@@ -67,7 +67,10 @@ export function needsInput(view: ClientView): boolean {
 export function turnout(view: ClientView): { all: PublicPlayer[]; done: ReadonlySet<PlayerId> } | null {
   if (view.stage === "prophecy" && view.prophecy) return { all: seatedPlayers(view), done: new Set(view.prophecy.voted) };
   const r = view.round;
-  return view.stage === "play" && r && r.step !== "reveal" ? { all: participantsOf(view), done: new Set(r.done) } : null;
+  if (view.stage !== "play" || !r || r.step === "reveal") return null;
+  // In the vault only the ones still inside have anything to decide.
+  const all = r.kind === "doors" ? participantsOf(view).filter((p) => r.inside.includes(p.id)) : participantsOf(view);
+  return { all, done: new Set(r.done) };
 }
 
 /** Who the room is still waiting for: by name when it is only one or two, as a count before that. */

@@ -14,6 +14,7 @@ import { BangArt } from "@/components/props";
 import { BellArt, CoinArt, HouseArt, LootArt, masked, PotArt, ShareArt, SnatchArt, wolfish } from "@/components/quick-art";
 import { Avatar, cx, signed } from "@/components/ui";
 import { after, PhoneCue, sizeFor, TimedHead, useLater, useTv, vars } from "./bits";
+import { BEAT_TIMING } from "../timing";
 import { Huddle, Lineup, numberWord, packCrowd, packRows, Plate, plateType, STAGE, type Dress, type Part } from "./quick";
 import { Scores } from "./Scores";
 
@@ -24,9 +25,9 @@ type Choices = Record<PlayerId, string | null>;
 /** Seconds into each beat. */
 export const DILEMMA_TIMING = {
   /** Every card turns over. */
-  flip: 1.5,
+  flip: BEAT_TIMING.dilemmaFlip,
   /** The consequence. */
-  fallout: 1.3,
+  fallout: BEAT_TIMING.dilemmaFallout,
 } as const;
 
 const TITLES: Record<DilemmaKind, { name: string; pitch: string }> = {
@@ -57,7 +58,7 @@ function rules(round: DilemmaRoundView): Array<{ art: ReactNode; when: string; t
     return [
       { art: <ShareArt />, when: "Everybody shares", then: <><Num n={P.everyoneShares * m} /> each</> },
       { art: <SnatchArt />, when: n === 1 ? "One snatches" : `Up to ${lower(n)} snatch`, then: <><Num n={P.snatch * m} />, others <Num n={P.sucker * m} /></> },
-      { art: <PotArt state="smashed" style={{ fontSize: "4.2rem" }} />, when: `${numberWord(n + 1)} or more snatch`, then: <><Num n={P.collapse * m} />, others <Num n={P.loyal * m} /></> },
+      { art: <PotArt state="smashed" style={{ fontSize: "4.2rem" }} />, when: `${numberWord(n + 1)} or more`, then: <><Num n={P.collapse * m} />, others <Num n={P.loyal * m} /></> },
     ];
   }
   if (round.sub === "unique") {
@@ -138,7 +139,7 @@ function Choose({ round }: { round: DilemmaRoundView }) {
 /* Everybody turns over                                                */
 /* ------------------------------------------------------------------ */
 
-function CardFace({ sub, choice, size, width }: { sub: DilemmaKind; choice: string | null; size: number; width: number }) {
+function CardFace({ sub, choice, size, width, low }: { sub: DilemmaKind; choice: string | null; size: number; width: number; /** A card that is wider than it is tall. */ low?: boolean }) {
   const { who } = useTv();
   const word = (text: string) => (
     <span className="max-w-full truncate leading-none font-extrabold" style={{ fontSize: `${plateType(text.length * 1.12, width, Math.max(1.3, size * 0.19))}rem` }}>
@@ -172,6 +173,17 @@ function CardFace({ sub, choice, size, width }: { sub: DilemmaKind; choice: stri
       <span className="dilemma-face" data-tone="good">
         <HouseArt style={{ fontSize: `${size * 0.6}rem` }} />
         {word("Home")}
+      </span>
+    );
+  if (low)
+    return (
+      <span className="dilemma-face" data-tone="bad">
+        <span className="flex items-center gap-[0.4rem]">
+          <span className="sr-only">Robs</span>
+          <LootArt style={{ fontSize: `${size * 0.4}rem` }} />
+          <Avatar index={who(choice).avatar} style={{ fontSize: `${size * 0.27}rem` }} />
+        </span>
+        {word(who(choice).name)}
       </span>
     );
   return (
@@ -215,7 +227,7 @@ function ChoicesBeat({ round, beat }: { round: DilemmaRoundView; beat: BeatOf<"d
   const cell = Math.min(rows.length > 1 ? 15 : 19, STAGE / rows[0].length);
   const deep = rows.length > 1;
   const card = deep ? 8.4 : Math.min(11.4, cell * 0.68);
-  const tall = deep ? 5.9 : card * 1.04;
+  const tall = deep ? 5.8 : card * 1.04;
   const figure = deep ? 6 : card * 1.1;
   return (
     <div className="flex flex-1 flex-col">
@@ -239,7 +251,7 @@ function ChoicesBeat({ round, beat }: { round: DilemmaRoundView; beat: BeatOf<"d
                     <span className="dilemma-face dilemma-back" aria-hidden>
                       <span className="font-display font-extrabold" style={{ fontSize: `${tall * 0.6}rem` }}>?</span>
                     </span>
-                    <CardFace sub={round.sub} choice={choice} size={deep ? 6.2 : card} width={card} />
+                    <CardFace sub={round.sub} choice={choice} size={deep ? 5.6 : card} width={card} low={deep} />
                   </span>
                   <Plate id={id} width={cell - 0.4} most={deep ? 1.4 : 1.9} style={{ marginTop: "-0.3rem" }} />
                 </li>
@@ -354,19 +366,22 @@ function WolfOutcome({ round, choices, known }: { round: DilemmaRoundView; choic
   const cols = Array.from({ length: round.param }, (_, i) => Object.keys(choices).filter((id) => choices[id] === String(i + 1)));
   const froze = Object.keys(choices).filter((id) => choices[id] === null);
   const top = cols.reduce((best, c, i) => (c.length === 1 ? i : best), -1);
-  const cell = Math.min(14, (STAGE - (froze.length ? 9 : 0)) / round.param);
+  // The moon behind the winner is wider than a rock, and has to stay on the stage.
+  const cell = Math.min(14, (STAGE - 3.4 - (froze.length ? 9 : 0)) / round.param);
+  const listed = froze.length > 3 ? froze.slice(0, 2) : froze;
   const most = Math.max(1, ...cols.map((c) => c.length));
   const rise = 8.6 / round.param;
   return (
     <div className="flex items-end justify-center">
       {froze.length > 0 && (
         <ul className="mr-3 flex w-[8rem] flex-col items-center gap-1" aria-label="Froze">
-          {froze.slice(0, 3).map((id) => (
+          {listed.map((id) => (
             <li key={id} className="flex flex-col items-center">
               <Character index={who(id).avatar} mood="asleep" style={{ fontSize: froze.length > 1 ? "4rem" : "6rem" }} />
               <Plate id={id} width={8} most={1.3} />
             </li>
           ))}
+          {froze.length > listed.length && <li className="text-center text-[1.4rem] leading-tight font-bold">and {lower(froze.length - listed.length)} more</li>}
         </ul>
       )}
       {cols.map((here, i) => {
@@ -378,7 +393,7 @@ function WolfOutcome({ round, choices, known }: { round: DilemmaRoundView; choic
         return (
           <div key={i} className="relative flex flex-col items-center" style={{ width: `${cell}rem`, zIndex: i === top ? 2 : 1 }}>
             {howls && <span className="dilemma-moon animate-rise" aria-hidden style={{ width: "13rem", height: "13rem" }} />}
-            <span className="relative flex justify-center" style={{ height: `${size * 1.18}rem` }}>
+            <span className="relative z-[1] flex justify-center" style={{ height: `${size * 1.18}rem` }}>
               {here.map((id, k) => (
                 <span
                   key={id}
@@ -442,7 +457,7 @@ function jobsOf(choices: Choices): Job[] {
   jobs.sort((a, b) => Number(b.kind === "alarm") - Number(a.kind === "alarm"));
   const home = ids.filter((id) => choices[id] === "home" && !ids.some((r) => choices[r] === id));
   const froze = ids.filter((id) => choices[id] === null && !ids.some((r) => choices[r] === id));
-  if (home.length) jobs.push({ kind: "home", ids: home, width: Math.max(1.5, 0.5 + home.length * 0.8) });
+  if (home.length) jobs.push({ kind: "home", ids: home, width: Math.max(1.9, 0.5 + home.length * 0.8) });
   if (froze.length) jobs.push({ kind: "froze", ids: froze, width: Math.max(1.3, 0.5 + froze.length * 0.8) });
   return jobs;
 }
@@ -477,7 +492,8 @@ function RobOutcome({ round, choices, known, height }: { round: DilemmaRoundView
       const [r] = job.robbers;
       const paid = P.steal * m;
       tone = undefined;
-      lines = [`${name(r)} robbed`, name(job.victim)];
+      // Two lines that are about as long as each other.
+      lines = name(r).length > name(job.victim).length ? [name(r), `robbed ${name(job.victim)}`] : [`${name(r)} robbed`, name(job.victim)];
       picture = (
         <>
           {figure(job.victim, 1.68, known ? "sad" : choices[job.victim] === null ? "asleep" : "idle", { z: 1 })}
@@ -510,8 +526,10 @@ function RobOutcome({ round, choices, known, height }: { round: DilemmaRoundView
       );
       if (home) tags.push({ x: job.width / 2, pts: P.home * m, each: job.ids.length > 1 });
     }
+    // Who gets away with it is not said before it is shown.
+    const told = known ? lines : lines.map((line) => line.replace("got caught at", "broke in at").replace("robbed", "robs"));
     const longest = Math.max(lines[0].length, lines[1].length);
-    const type = Math.max(1.25, Math.min(1.7, (job.width * size - 1.3) / (longest * 0.58)));
+    const type = Math.max(1.25, Math.min(1.7, (job.width * size - 1.5) / (longest * 0.64)));
     return (
       <li key={key} className="trust-group" style={{ width: `${job.width}em` }}>
         <span className="trust-floor">
@@ -528,8 +546,8 @@ function RobOutcome({ round, choices, known, height }: { round: DilemmaRoundView
         </span>
         <span className="trust-caption">
           <span className="tv-placard quick-plate" data-tone={known ? tone : undefined} style={{ fontSize: `${type}rem` }}>
-            <span className="block truncate">{lines[0]}</span>
-            <span className="block truncate">{lines[1]}</span>
+            <span className="block truncate">{told[0]}</span>
+            <span className="block truncate">{told[1]}</span>
           </span>
         </span>
       </li>
@@ -546,11 +564,19 @@ function RobOutcome({ round, choices, known, height }: { round: DilemmaRoundView
   );
 }
 
+/** "2 clean getaways, 1 alarm." with the numbers as words. */
+function spelled(text: string): string {
+  return text.replace(/\d+/g, (n, at: number) => (at === 0 ? numberWord(Number(n)) : lower(Number(n))));
+}
+
 function OutcomeBeat({ round, beat }: { round: DilemmaRoundView; beat: BeatOf<"dilemmaOutcome"> }) {
   const known = useLater(DILEMMA_TIMING.fallout);
   const told = useLater(DILEMMA_TIMING.fallout + (round.sub === "unique" ? 0.8 : 0.3));
   const choices = round.beats.find((b): b is BeatOf<"dilemmaChoices"> => b.t === "dilemmaChoices")?.choices ?? {};
-  const len = beat.headline.length;
+  const nobody = Object.values(choices).every((c) => c === null);
+  // Nobody's number crashed if nobody had one. And small numbers read better as words, except the ones on the rocks.
+  const headline = round.sub === "unique" ? (nobody ? "Not one number between you." : beat.headline) : round.sub === "rob" ? spelled(beat.headline) : beat.headline;
+  const len = headline.length;
   // The scene says who did what to whom. Only The Pot has something to add.
   const aside = round.sub === "pot" ? beat.lines[0] : undefined;
   return (
@@ -559,10 +585,10 @@ function OutcomeBeat({ round, beat }: { round: DilemmaRoundView; beat: BeatOf<"d
         {told && (
           <>
             <h1 className="font-display animate-pop leading-[1.08] font-extrabold text-balance" style={{ fontSize: sizeFor(len, [[36, 4], [48, 3.4]], 2.7) }}>
-              {beat.headline}
+              {headline}
             </h1>
-            {aside && len <= 60 && (
-              <p className="text-paper/85 animate-fade truncate text-[1.8rem] leading-tight font-bold" style={after(0.5)}>
+            {aside && len <= 60 && aside.length <= 90 && (
+              <p className="text-paper/85 animate-fade truncate leading-tight font-bold" style={{ fontSize: sizeFor(aside.length, [[76, 1.8]], 1.5), ...after(0.5) }}>
                 {aside}
               </p>
             )}
@@ -571,7 +597,7 @@ function OutcomeBeat({ round, beat }: { round: DilemmaRoundView; beat: BeatOf<"d
       </div>
       <div className="quick-stage flex flex-1 flex-col justify-end">
         {round.sub === "pot" && <PotOutcome round={round} choices={choices} known={known} />}
-        {round.sub === "unique" && <WolfOutcome round={round} choices={choices} known={known} />}
+        {round.sub === "unique" && (nobody ? <Lineup ids={Object.keys(choices)} most={12} part={() => ({ mood: "asleep", dress: wolfish })} /> : <WolfOutcome round={round} choices={choices} known={known} />)}
         {round.sub === "rob" && <RobOutcome round={round} choices={choices} known={known} height={Object.keys(choices).length > 6 ? 21.6 : 23.2} />}
       </div>
     </div>

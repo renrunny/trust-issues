@@ -36,7 +36,7 @@ interface Spot {
 
 /** Where the others stand, for one, two, and more of them. */
 const SPOTS: Record<1 | 2 | 3 | 4, readonly Spot[]> = {
-  1: [{ x: 79 }],
+  1: [{ x: 76 }],
   2: [{ x: 15 }, { x: 85 }],
   3: [{ x: 63 }, { x: 86 }, { x: 75, up: true }],
   4: [{ x: 63 }, { x: 86 }, { x: 63, up: true }, { x: 86, up: true }],
@@ -87,7 +87,7 @@ export function Poster({
         </span>
       )}
       <span className="poster-me">
-        {player ? <Character key={mood} index={player.avatar} mood={mood} crowned={crowned} className="animate-pop" /> : <Polly mood={mood} />}
+        {player ? <Character key={mood} index={player.avatar} mood={mood} crowned={crowned} className="poster-take" /> : <Polly mood={mood} />}
       </span>
       {tag && <span className="poster-tag">{tag}</span>}
       {sticker && (

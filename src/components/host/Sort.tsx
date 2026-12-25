@@ -12,6 +12,7 @@ import type { Beat, PlayerId, RoundView, SortView } from "@/game/types";
 import { Character, type Mood } from "@/components/cast/Character";
 import { cx, fmt } from "@/components/ui";
 import { after, PhoneCue, sizeFor, TimedHead, useLater, useTv, vars } from "./bits";
+import { BEAT_TIMING } from "../timing";
 import { Listed, numberWord, Plate, STAGE } from "./quick";
 import { Scores } from "./Scores";
 
@@ -21,8 +22,8 @@ type BeatOf<T extends Beat["t"]> = Extract<Beat, { t: T }>;
 /** Seconds into each beat. */
 export const SORT_TIMING = {
   /** The wrong ones go, and everybody drops. */
-  mark: 1.7,
-  verdict: 2.5,
+  mark: BEAT_TIMING.sortMark,
+  verdict: BEAT_TIMING.sortVerdict,
   /** From one of the tricky ones to the next. */
   tricky: 1.1,
 } as const;
@@ -106,19 +107,22 @@ function Race({ round }: { round: SortRoundView }) {
   const lead = Math.max(...round.participants.map(at));
   const swapped = swaps ? round.participants.filter((id) => at(id) >= half) : [];
   const slab = 0.55;
+  const { who } = useTv();
+  // By name while there is room for it on one line.
+  const named = swapped.length <= 3 && swapped.map((id) => who(id).name).join(", ").length <= 28;
   return (
     <div className="flex flex-1 flex-col">
       <TimedHead>
-        <h1 className="font-display animate-drop leading-[1.05] font-extrabold whitespace-nowrap" style={{ fontSize: sizeFor(round.title.length, [[28, 4], [33, 3.7]], 3.3) }}>
+        <h1 className="font-display animate-drop leading-[1.05] font-extrabold whitespace-nowrap" style={{ fontSize: sizeFor(round.title.length, [[33, 3.7]], 3.3) }}>
           {round.title}
         </h1>
-        <p className="mt-3 flex items-center gap-4">
+        <p className="mt-2 flex items-center gap-4">
           <Sign side={0} {...round.left} />
           <span className="text-mute text-[1.7rem] font-extrabold">or</span>
           <Sign side={1} {...round.right} />
         </p>
       </TimedHead>
-      <div className="quick-stage mt-2 h-[2.9rem]" role="status">
+      <div className="quick-stage mt-1 h-[2.9rem]" role="status">
         {swapped.length > 0 ? (
           <p key="swapped" className="sort-switch animate-stamp">
             Switcheroo!{" "}
@@ -126,7 +130,7 @@ function Race({ round }: { round: SortRoundView }) {
               "Everybody's piles have swapped."
             ) : (
               <>
-                {swapped.length > 3 ? `${numberWord(swapped.length)} of you have` : <><Listed ids={swapped} /> {swapped.length === 1 ? "has" : "have"}</>} the piles the other way around.
+                {!named ? `${numberWord(swapped.length)} of you have` : <><Listed ids={swapped} /> {swapped.length === 1 ? "has" : "have"}</>} the piles the other way around.
               </>
             )}
           </p>
@@ -175,30 +179,35 @@ function Race({ round }: { round: SortRoundView }) {
 /* ------------------------------------------------------------------ */
 
 function ResultBeat({ round, beat }: { round: SortRoundView; beat: BeatOf<"sortResult"> }) {
+  const { who } = useTv();
   const marked = useLater(SORT_TIMING.mark);
   const told = useLater(SORT_TIMING.verdict);
   const ids = round.participants;
   const net = (id: PlayerId) => Math.max(0, (beat.right[id] ?? 0) - (beat.wrong[id] ?? 0));
   const best = Math.max(0, ...ids.map(net));
   const winners = ids.filter((id) => best > 0 && net(id) === best);
+  // Long names make for a long line, so the type gives way before the names do.
+  const length = winners.length > 3 ? 0 : winners.map((id) => who(id).name).join(" and ").length + 15;
+  const slips = ids.some((id) => (beat.wrong[id] ?? 0) > 0);
   const verdict =
-    winners.length === 0 ? "Nobody sorted anything out." : winners.length > 3 ? "You're all equally organized." : (
+    winners.length === 0 ? "Nobody sorted anything out." : winners.length === ids.length && winners.length > 2 ? "You're all equally organized." : winners.length > 3 ? `${numberWord(winners.length)} of you sorted it out.` : (
       <>
         <span className="text-mint"><Listed ids={winners} /></span> sorted it out.
       </>
     );
   return (
     <div className="flex flex-1 flex-col">
-      <h1 className="font-display h-[4.4rem] text-[3.8rem] leading-none font-extrabold whitespace-nowrap" role="status">
-        <span key={String(told)} className="animate-pop block truncate py-[0.08em]" style={{ transformOrigin: "0 50%" }}>
+      <h1 className="font-display flex h-[4.4rem] items-center leading-none font-extrabold whitespace-nowrap" style={{ fontSize: sizeFor(told ? length : 0, [[34, 3.8], [44, 3]], 2.3) }} role="status">
+        <span key={String(told)} className="animate-pop block min-w-0 truncate py-[0.08em]" style={{ transformOrigin: "0 50%" }}>
           {told ? verdict : "Hands off. Let's mark it."}
         </span>
       </h1>
-      <p className="text-mute text-[1.7rem] font-bold">Every wrong one takes a right one down with it.</p>
+      <p className="text-mute text-[1.7rem] leading-tight font-bold">{slips && "Every wrong one takes a right one down with it."}</p>
       <div className="mt-auto">
         <Towers
           label="How everybody sorted"
-          slab={0.72}
+          // Somebody with everything right still has to fit under the headline, points and all.
+          slab={9.6 / round.count}
           total={round.count}
           towers={ids.map((id) => {
             const right = beat.right[id] ?? 0;
@@ -236,7 +245,7 @@ function TrickyBeat({ round, beat }: { round: SortRoundView; beat: BeatOf<"sortT
   const big = beat.items.length < 3;
   return (
     <div className="flex flex-1 flex-col">
-      <h1 className="font-display animate-drop text-[3.4rem] leading-none font-extrabold">{beat.items.length === 1 ? "The one that got you" : "The ones that got you"}</h1>
+      <h1 className="font-display animate-drop text-[3rem] leading-none font-extrabold">{beat.items.length === 1 ? "The one that got you" : "The ones that got you"}</h1>
       <div className="mt-3 flex items-center justify-between">
         <Sign side={0} {...sides[0]} />
         <Sign side={1} {...sides[1]} />
@@ -246,7 +255,7 @@ function TrickyBeat({ round, beat }: { round: SortRoundView; beat: BeatOf<"sortT
           <li key={item.text} className="flex" style={{ justifyContent: item.side === 0 ? "flex-start" : "flex-end" }}>
             <span className="sort-found" data-side={item.side} data-big={big || undefined} style={{ ...vars({ "--way": item.side === 0 ? 1 : -1 }), ...after(0.3 + i * SORT_TIMING.tricky) }}>
               <span className="min-w-0 flex-1">
-                <span className="font-display block leading-[1.15] font-extrabold" style={{ fontSize: `${(item.text.length > 20 ? 2.3 : 2.8) * (big ? 1.4 : 1)}rem` }}>
+                <span className="font-display block leading-[1.15] font-extrabold" style={{ fontSize: `${(item.text.length > 20 ? 2.2 : 2.4) * (big ? 1.5 : 1)}rem` }}>
                   {item.text}
                 </span>
                 {item.note && <span className="block leading-[1.22] font-bold text-pretty" style={{ fontSize: big ? "1.85rem" : "1.5rem" }}>{item.note}</span>}

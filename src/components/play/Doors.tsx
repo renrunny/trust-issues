@@ -9,12 +9,12 @@
 import { DOORS } from "@/game/constants";
 import { doorRisk } from "@/game/scoring";
 import { doorLoot, doorStart } from "@/game/twists";
-import type { Beat, ClientView, PublicPlayer } from "@/game/types";
+import type { Beat, ClientView, PlayerId, PublicPlayer, RoundView } from "@/game/types";
 import { AlarmArt, BagArt, sleepFor, VaultLeaf, WayOutArt } from "@/components/props";
 import { Avatar, cx, fmt } from "@/components/ui";
-import { BEAT_TIMING } from "../host/hooks";
+import { BEAT_TIMING } from "../timing";
 import { Flood, Onlooker, useJolt } from "./nerve";
-import { ErrorNote, Locked, playerById, progressLine, roundKicker, Spinner, StepHead, useSender, type ScreenProps } from "./parts";
+import { ErrorNote, Locked, playerById, roundKicker, Spinner, StepHead, useSender, type ScreenProps } from "./parts";
 import { useShown } from "./useShown";
 
 /** A sack with what is in it printed on the side. `size` is any CSS length. */
@@ -40,24 +40,37 @@ function carried(door: number, twist: Parameters<typeof doorLoot>[1]): number {
   return bag;
 }
 
+type Doors = Extract<RoundView, { kind: "doors" }>;
+
+/** What a point in the bag is worth in the end: the round, and double for an underdog. */
+const worth = (r: Doors, id: PlayerId) => r.mult * (r.underdogs?.includes(id) ? 2 : 1);
+
+/** Only the ones still inside have anything to decide. */
+function waiting(view: ClientView, r: Doors): string {
+  const left = r.inside.filter((id) => !r.done.includes(id));
+  if (left.length === 0) return "Everyone is in.";
+  return `Waiting for ${left.length === 1 ? (playerById(view, left[0])?.name ?? "one more") : `${left.length} more`}.`;
+}
+
 export function DoorsScreen({ room, view, me }: ScreenProps) {
   const s = useSender(room.send);
   const r = view.round;
   if (!r || r.kind !== "doors" || !r.my) return null;
-  const bag = (r.bags[me.id] ?? 0) * r.mult;
+  const mult = worth(r, me.id);
+  const bag = (r.bags[me.id] ?? 0) * mult;
   if (!r.my.inside) return <Outside view={view} me={me} bag={bag} />;
 
   if (r.my.choice !== undefined) {
     return (
-      <Locked wait={progressLine(view)}>
+      <Locked wait={waiting(view, r)}>
         <Sack amount={bag} size="7rem" className="mx-auto" />
-        <p>{r.my.choice === "run" ? "You're running, and this comes with you." : "You're staying. So does this, for now."}</p>
+        <p>{r.my.choice === "run" ? "You're running. So is this." : "You're staying. So is this."}</p>
       </Locked>
     );
   }
 
   const busy = s.busy !== null;
-  const loot = doorLoot(r.door, r.twist) * r.mult;
+  const loot = doorLoot(r.door, r.twist) * mult;
   const crowd = r.inside.length;
   const risk = doorRisk(r.door, crowd, r.crew, r.twist);
   const alone = doorRisk(r.door, 1, r.crew, r.twist);
@@ -111,11 +124,13 @@ export function DoorsScreen({ room, view, me }: ScreenProps) {
             <VaultLeaf door={r.door} />
           </span>
           <span className="way-word">{s.busy === "stay" ? <Spinner /> : "Stay"}</span>
-          <span className="way-sub">+{fmt(loot)} or nothing</span>
+          <span className="way-sub">
+            +{fmt(loot)} or {loot < 1000 ? "nothing" : "zero"}
+          </span>
         </button>
       </div>
       {s.error ? <ErrorNote>{s.error.message}</ErrorNote> : (
-        <p className="text-mute text-center text-base">{r.underdogs?.includes(me.id) ? "You're the underdog: whatever you get out counts double." : "Freeze, and you leave with nothing."}</p>
+        <p className="text-mute text-center text-base">{r.underdogs?.includes(me.id) ? "Underdog: that's doubled already." : "Freeze, and you leave with nothing."}</p>
       )}
     </>
   );
@@ -125,7 +140,10 @@ export function DoorsScreen({ room, view, me }: ScreenProps) {
 function Outside({ view, me, bag }: { view: ClientView; me: PublicPlayer; bag: number }) {
   const r = view.round;
   if (r?.kind !== "doors") return null;
-  const theirs = carried(r.door, r.twist) * r.mult;
+  const each = carried(r.door, r.twist);
+  const theirs = r.inside.map((id) => each * worth(r, id));
+  const least = Math.min(...theirs);
+  const could = each * worth(r, me.id);
   const inside = r.inside.map((id) => playerById(view, id)).filter((p): p is PublicPlayer => p !== undefined);
   return (
     <>
@@ -140,10 +158,11 @@ function Outside({ view, me, bag }: { view: ClientView; me: PublicPlayer; bag: n
           </p>
           <p className="text-lg leading-snug">
             <strong>{inside.length === 1 ? `${inside[0].name} is still in there` : `${inside.length} of them are still in there`}</strong>, with{" "}
-            <strong className="text-gold tabular">{fmt(theirs)}</strong>
+            {theirs.some((t) => t !== least) && "at least "}
+            <strong className="text-gold tabular">{fmt(least)}</strong>
             {inside.length === 1 ? "." : " each."}
           </p>
-          <p className="text-mute text-base">{bag >= theirs ? "Same as you. Only you get to keep it." : `That could have been you. ${fmt(theirs - bag)} more. Not that anybody's counting.`}</p>
+          <p className="text-mute text-base">{bag >= could ? "But yours is safe." : `${could === least ? `${fmt(could - bag)} more than you.` : `You'd have ${fmt(could)}.`} Not that anybody's counting.`}</p>
         </div>
       </Onlooker>
     </>
@@ -152,14 +171,16 @@ function Outside({ view, me, bag }: { view: ClientView; me: PublicPlayer; bag: n
 
 /** While the door on the TV creaks open, and after. The alarm is the TV's to announce: nothing here gives it away early. */
 export function DoorsWatch({ room, view, me, beat }: ScreenProps & { beat: Extract<Beat, { t: "doorsTurn" }> }) {
-  const shown = useShown(room, view, [0, BEAT_TIMING.doorResult + 0.5]) > 1;
+  const nobody = beat.stayed.length === 0;
+  // With nobody left inside there is no door to wait for, only the dash for the exit.
+  const shown = useShown(room, view, [0, (nobody ? BEAT_TIMING.doorRoll : BEAT_TIMING.doorResult) + 0.5]) > 1;
   useJolt(shown && beat.alarm && beat.stayed.includes(me.id));
   const r = view.round;
   if (r?.kind !== "doors") return null;
-  const mine = (beat.bags[me.id] ?? 0) * r.mult;
-  const before = carried(beat.door, r.twist) * r.mult;
-  const loot = doorLoot(beat.door, r.twist) * r.mult;
-  const nobody = beat.stayed.length === 0;
+  const mult = worth(r, me.id);
+  const mine = (beat.bags[me.id] ?? 0) * mult;
+  const before = carried(beat.door, r.twist) * mult;
+  const loot = doorLoot(beat.door, r.twist) * mult;
 
   if (beat.froze.includes(me.id)) {
     return (
@@ -208,29 +229,33 @@ export function DoorsWatch({ room, view, me, beat }: ScreenProps & { beat: Extra
   const last = nobody && beat.ran.length + beat.froze.length === 1 ? view.players.find((p) => p.id === (beat.ran[0] ?? beat.froze[0])) : undefined;
   const prop = mine > 0 && <Sack amount={mine} size="6.4rem" />;
   if (nobody || !shown) {
+    // Until the TV has shown who came running, nobody hears about it here.
+    const empty = nobody && shown;
     return (
       <>
         <Flood tone="night" />
         <Onlooker
           player={me}
           mood={ran ? "happy" : mine > 0 ? "think" : "sad"}
-          title={ran ? "You ran" : last ? (beat.ran.length ? `${last.name} ran` : `${last.name} froze`) : nobody ? (beat.ran.length ? "They all ran" : "They all froze") : "Listen…"}
+          title={ran ? "You ran" : !empty ? "Listen…" : last ? (beat.ran.length ? `${last.name} ran` : `${last.name} froze`) : !beat.froze.length ? "They all ran" : beat.ran.length ? "Nobody's left" : "They all froze"}
           prop={prop}
         >
           <p className="text-mute max-w-xs text-lg text-balance">
             {ran
-              ? last
-                ? "Last one out. That took some nerve."
-                : nobody
-                  ? "So did everybody else. Very brave, all of you."
-                  : `${fmt(mine)}, and nobody can take it off you.`
-              : last
-                ? beat.ran.length
-                  ? `Out with ${fmt((beat.bags[last.id] ?? 0) * r.mult)}. Try not to look at it.`
-                  : "And left the bag in there."
-                : nobody
-                  ? "It's getting crowded out here."
-                  : "You're out here. They're in there."}
+              ? !empty
+                ? `${fmt(mine)}, and nobody can take it off you.`
+                : last
+                  ? "Last one out. That took some nerve."
+                  : beat.froze.length
+                    ? "And nobody stayed. Very brave, all of you."
+                    : "So did everybody else. Very brave, all of you."
+              : !empty
+                ? "You're out here. They're in there."
+                : last
+                  ? beat.ran.length
+                    ? `Out with ${fmt((beat.bags[last.id] ?? 0) * worth(r, last.id))}. Try not to look at it.`
+                    : "And left the bag in there."
+                  : "It's getting crowded out here."}
           </p>
         </Onlooker>
       </>

@@ -13,7 +13,7 @@ import { BlankPrompt, cx, fmt } from "@/components/ui";
 import { Rat } from "@/components/cast/Rat";
 import { Polly } from "@/components/cast/Polly";
 import { after, FitName, Mini, PhoneCue, plural, Stamp, TimedHead, useLater, useTv, vars } from "./bits";
-import { BEAT_TIMING } from "./hooks";
+import { BEAT_TIMING } from "../timing";
 import { Scores } from "./Scores";
 import { askHeight, Blame, cellFor, Crowd, Desks, fill, fillEach, Papers, Person, snug, Spot } from "./words";
 

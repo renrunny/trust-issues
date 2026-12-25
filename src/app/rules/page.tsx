@@ -106,7 +106,7 @@ export default function RulesPage() {
         </Round>
 
         <Round art={badge("read")} name="Read the Room" strip="read" pitch="Say what you think. Then guess what the room thinks.">
-          <li>Three flavours: a poll, a &quot;who here…&quot; vote about the players, and a 1 to 10 rating.</li>
+          <li>Three flavors: a poll, a &quot;who here…&quot; vote about the players, and a 1 to 10 rating.</li>
           <li>
             Guess the room&apos;s top answer: <strong className="text-paper">{fmt(P.readTop)}</strong>. Guess the runner-up:{" "}
             <strong className="text-paper">{fmt(P.readNear)}</strong>.

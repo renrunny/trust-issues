@@ -421,7 +421,7 @@ const STRIPS: Record<GameKey, (param: number) => [Panel, Panel, Panel]> = {
           <Note x={67.5} y={38} size={5.2} turn={-2}>
             The worst thing to
             <br />
-            whisper in a lift: <i className="howto-hole" />
+            whisper in an elevator: <i className="howto-hole" />
           </Note>
         </>
       ),

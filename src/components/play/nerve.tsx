@@ -26,7 +26,7 @@ export function Flood({ tone }: { tone: "night" | "red" | "gold" | "hot" | "dark
 /** The player's own character, how they take it, and what they're carrying. */
 export function Onlooker({ player, mood, title, prop, children }: { player: PublicPlayer; mood: Mood; title: ReactNode; prop?: ReactNode; children?: ReactNode }) {
   return (
-    <section className="flex flex-1 flex-col items-center justify-center gap-4 py-4 text-center" role="status">
+    <section className="onlooker-screen flex flex-1 flex-col items-center justify-center text-center" role="status">
       <div className="onlooker">
         <Character key={mood} index={player.avatar} mood={mood} className="animate-pop" style={{ fontSize: "clamp(6.5rem, 23dvh, 12rem)" }} />
         {prop && <span className="onlooker-prop">{prop}</span>}

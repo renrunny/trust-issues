@@ -13,7 +13,7 @@ import { Character, type Mood } from "@/components/cast/Character";
 import { chairTakes, HotSeat, type Needle } from "@/components/chair";
 import { cx, fmt } from "@/components/ui";
 import { after, Clock, PhoneCue, sizeFor, Stamp, useCountUp, useLater, useTv, vars } from "./bits";
-import { BEAT_TIMING } from "./hooks";
+import { BEAT_TIMING } from "../timing";
 import { Scores } from "./Scores";
 import "./detector.css";
 
@@ -234,7 +234,7 @@ function StatementScene({ round, result }: { round: View; result: Result | null 
   }, [announcing]);
 
   const callers = result ? result.right.length + result.wrong.length : 0;
-  const bill = result !== null && result.swore !== null ? chairTakes(round, result.wrong.length) : 0;
+  const bill = result === null || result.swore === null ? 0 : (result.took ?? chairTakes(round, result.wrong.length));
   const each = bill && Math.round(bill / result!.wrong.length);
   const needle: Needle = !result ? "doubt" : !landed ? "sweep" : result.truth ? "truth" : "lie";
   const lift = !paid || !callers ? 0 : bill > 0 && !result!.right.length ? 1 : result!.wrong.length === 0 ? -1 : 0;

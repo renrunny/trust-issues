@@ -10,7 +10,7 @@ import { PACKS } from "../content/packs.generated";
 import { aloud, caption, hurryLine, joinLine, lineFor, speechClip, welcomeLine } from "@/audio/host";
 import { audioJobs } from "@/audio/jobs";
 import { MEMBERS } from "@/components/cast/members";
-import { BEAT_TIMING } from "@/components/host/hooks";
+import { BEAT_TIMING } from "@/components/timing";
 import { AVATAR_COUNT } from "@/game/constants";
 import { mergePacks } from "@/game/content-merge";
 import { ALL_STYLES } from "@/game/pacing";

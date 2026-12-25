@@ -18,7 +18,7 @@ import { Carrier, reachOf } from "@/components/carrier";
 import { BangArt, ParcelArt } from "@/components/props";
 import { Avatar, cx, fmt } from "@/components/ui";
 import { after, Name, PhoneCue, sizeFor, useLater, useTv, vars } from "./bits";
-import { BEAT_TIMING } from "./hooks";
+import { BEAT_TIMING } from "../timing";
 import { Behind, InFront, plates } from "./layers";
 import { Scores } from "./Scores";
 import "./hot.css";
@@ -252,10 +252,8 @@ function BoomBeat({ round, beat }: { round: HotRoundView; beat: Boom }) {
         <p className="hot-by">
           {beat.by ? (
             <>
-              <Avatar index={who(beat.by).avatar} className="text-[2.6rem]" />
-              <span className="min-w-0">
-                Delivered by <Name id={beat.by} />.
-              </span>
+              <Avatar index={who(beat.by).avatar} className="text-[2.1rem]" />
+              <span className="min-w-0">Delivered by {who(beat.by).name.replace(/\.$/, "")}.</span>
             </>
           ) : beat.passes === 0 ? (
             <span>Nobody else ever touched it.</span>

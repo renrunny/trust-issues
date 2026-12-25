@@ -70,10 +70,10 @@ function Places({
               {people.length > 0 && (
                 <span className="spot-faces">
                   <span className="sr-only">{people.map((p) => p.name).join(", ")}</span>
-                  {people.slice(0, 5).map((p) => (
+                  {people.slice(0, people.length > 4 ? 3 : 4).map((p) => (
                     <Avatar key={p.id} index={p.avatar} />
                   ))}
-                  {people.length > 5 && <b aria-hidden>+{people.length - 5}</b>}
+                  {people.length > 4 && <b aria-hidden>+{people.length - 3}</b>}
                 </span>
               )}
             </span>
@@ -196,7 +196,7 @@ export function HideScreen({ room, view, me }: ScreenProps) {
       <StepHead
         kicker={roundKicker("Hide and Sneak", r)}
         title="Where will you look?"
-        sub={`The faces say they're there. The ${r.searches} most suspected places get opened.`}
+        sub={`${others.some((p) => says[p.id] !== undefined) ? "The faces say they're there." : "Nobody told a story."} The ${r.searches} most suspected places get opened.`}
       />
       <Places
         ages={ages}

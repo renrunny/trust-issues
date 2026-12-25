@@ -6,16 +6,20 @@ import { isInputStep } from "@/game/pacing";
 import type { Beat, ClientView, PlayerId } from "@/game/types";
 import type { Mood } from "@/components/cast/Character";
 import { Avatar, fmt } from "@/components/ui";
+import { rankIn, scoresBefore } from "./aside";
+import { HOLD } from "../timing";
 import { EyesUp, ordinal, playerById, seatedPlayers, type ScreenProps } from "./parts";
+import { useShown } from "./useShown";
 
 interface Row {
   id: PlayerId;
   place: number;
-  score: number;
+  /** Null if nobody can say: they lost all they had. */
+  score: number | null;
 }
 
-/** Standings the audience may see right now. Null while the TV is still unveiling the ending. */
-function rowsFor(view: ClientView): Row[] | null {
+/** Standings the audience may see right now. Null while the TV is still unveiling the ending. `counted` says whether it has added up the round. */
+function rowsFor(view: ClientView, counted: boolean): Row[] | null {
   if (view.stage === "finale") return null;
   if (view.stage === "done") {
     const rows: Row[] = [];
@@ -24,8 +28,10 @@ function rowsFor(view: ClientView): Row[] | null {
     }
     if (rows.length) return rows.sort((a, b) => a.place - b.place);
   }
+  const beat = view.stage === "play" ? view.round?.beats.at(-1) : undefined;
+  const old = beat?.t === "scores" && !counted ? scoresBefore(view, beat) : null;
   return seatedPlayers(view)
-    .map((p) => ({ id: p.id, place: p.rank, score: p.score }))
+    .map((p) => (old ? { id: p.id, place: rankIn(old, p.id), score: old.get(p.id) ?? null } : { id: p.id, place: p.rank, score: p.score }))
     .sort((a, b) => a.place - b.place);
 }
 
@@ -38,10 +44,14 @@ function moodOf(view: ClientView): Mood {
   return view.stage === "finale" ? "happy" : "sly";
 }
 
-export function Audience({ view, me }: ScreenProps) {
-  const rows = rowsFor(view);
+export function Audience({ room, view, me }: ScreenProps) {
+  const counted = useShown(room, view, [0, HOLD.scores]) > 1;
+  const rows = rowsFor(view, counted);
   const started = view.stage !== "lobby";
-  const heading = view.stage === "done" ? "Final scores" : started ? "Scores so far" : "Players";
+  // Before anyone has scored, everybody is "1st": not worth a list of them.
+  const ranked = started && !!rows?.some((row) => row.score) && rows.every((row) => row.score !== null);
+  // The Lie Detector keeps its own count, on the TV.
+  const heading = view.stage === "done" ? "Final scores" : !started ? "Players" : view.round?.kind === "detector" ? "Before The Lie Detector" : "Scores so far";
 
   return (
     <>
@@ -65,10 +75,10 @@ export function Audience({ view, me }: ScreenProps) {
                 if (!p) return null;
                 return (
                   <li key={row.id} className="flex items-center gap-3 text-lg">
-                    {started && <span className="text-mute tabular w-9 shrink-0 text-base font-bold">{ordinal(row.place)}</span>}
+                    {ranked && <span className="text-mute tabular w-9 shrink-0 text-base font-bold">{ordinal(row.place)}</span>}
                     <Avatar index={p.avatar} className="text-[0.95em]" />
                     <span className="min-w-0 flex-1 truncate font-bold">{p.name}</span>
-                    {started && <span className="text-gold tabular font-extrabold">{fmt(row.score)}</span>}
+                    {started && <span className="text-gold tabular font-extrabold">{row.score === null ? "?" : fmt(row.score)}</span>}
                   </li>
                 );
               })}

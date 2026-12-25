@@ -359,7 +359,7 @@ export function scoreDilemma(input: {
     if (lone.length) {
       headline = `${nameOf(lone[0][1][0])} is the lone wolf with ${lone[0][0]}!`;
     } else {
-      headline = "Every number crashed. Nobody scores.";
+      headline = chose.length ? "Every number crashed. Nobody scores." : "Not one number between you. Nobody scores.";
     }
   } else {
     const P = POINTS.rob;

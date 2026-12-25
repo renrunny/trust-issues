@@ -79,7 +79,7 @@ export function HotScreen({ room, view, me }: ScreenProps) {
           </p>
         </div>
       </div>
-      <div className="hot-throws" data-many={many || undefined} style={{ "--rows": many ? Math.ceil(others.length / 2) : others.length } as CSSProperties}>
+      <div className="hot-throws" data-many={others.length > 8 ? "full" : many || undefined} style={{ "--rows": many ? Math.ceil(others.length / 2) : others.length } as CSSProperties}>
         {others.map((p) => {
           const open = r.my!.targets.includes(p.id);
           const busy = s.busy === p.id;
@@ -88,7 +88,7 @@ export function HotScreen({ room, view, me }: ScreenProps) {
               key={p.id}
               type="button"
               data-testid={`throw-${p.id}`}
-              className={cx("btn hot-throw", open && "btn-gold")}
+              className={cx("btn hot-throw", open ? "btn-gold" : "is-shut")}
               disabled={!busy && (s.busy !== null || !open || paused)}
               aria-busy={busy || undefined}
               aria-label={open ? `Throw it at ${p.name}` : undefined}
@@ -96,10 +96,12 @@ export function HotScreen({ room, view, me }: ScreenProps) {
             >
               <Avatar index={p.avatar} className="hot-throw-face" />
               <span className="min-w-0 flex-1 text-left">
-                <span className="hot-throw-name">{p.name}</span>
+                <span className="hot-throw-name" style={{ "--letters": p.name.length } as CSSProperties}>
+                  {p.name}
+                </span>
                 {!open && <span className="hot-throw-why">{p.id !== r.from ? "gone quiet" : many ? "threw it" : "threw it to you"}</span>}
               </span>
-              {busy && <Spinner />}
+              {busy && <Spinner className="hot-throw-spin" />}
             </button>
           );
         })}

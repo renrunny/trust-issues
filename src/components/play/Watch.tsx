@@ -13,7 +13,8 @@ import { TWISTS } from "@/game/twists";
 import { GameBadge, GAMES } from "@/components/games";
 import { TwistTag } from "@/components/twists";
 import { fmt } from "@/components/ui";
-import { asidesFor, gapLine, HOLD, points, roundStory } from "./aside";
+import { asidesFor, gapLine, points, roundStory, scoresBefore } from "./aside";
+import { HOLD } from "../timing";
 import { ErrorNote, EyesUp, HowtoSwitch, ordinal, playerById, revealedPlace, seatedPlayers, Spinner, Tick, useSender, type ScreenProps } from "./parts";
 import { DoorsWatch } from "./Doors";
 import { ReportCard } from "./Report";
@@ -49,7 +50,8 @@ function BeatAside({ room, view, me, beat, children }: ScreenProps & { beat: Bea
 
 /** Your round: how it went, what paid, and where that leaves you. */
 function RoundScores({ room, view, me, beat }: ScreenProps & { beat: Extract<Beat, { t: "scores" }> }) {
-  const added = useShown(room, view, [0, HOLD.scores]) > 1;
+  const seen = useShown(room, view, [0, HOLD.gains, HOLD.scores]);
+  const added = seen > 2;
   const delta = beat.deltas[me.id];
   if (!delta) return <EyesUp player={me} mood="wave" title="You sat this one out." sub="Next one's yours." />;
   const story = roundStory(view, me, beat);
@@ -59,8 +61,13 @@ function RoundScores({ room, view, me, beat }: ScreenProps & { beat: Extract<Bea
       // The TV is still counting: the first line takes the place of the second, so that nothing moves.
       {...(added ? { title: story.title, sub: story.sub, mood: story.mood, crowned: story.to === 1 && story.from > 1, sticker: points(delta.total) } : { title: "And that makes…", sub: "\u00a0", mood: "think" as const })}
     >
-      {delta.parts.length > 0 && <Receipt delta={delta} />}
-      <Ladder view={view} me={me} from={story.from} />
+      {/* The room as it was, then what paid, and then where that leaves everybody: in the order of the TV, and never moving the picture. */}
+      {delta.parts.length > 0 && (
+        <div key={seen > 1 ? "paid" : "wait"} className={seen > 1 ? undefined : "invisible"} aria-hidden={seen > 1 ? undefined : true}>
+          <Receipt delta={delta} />
+        </div>
+      )}
+      <Ladder key={added ? "now" : "was"} view={view} me={me} {...(added ? { from: story.from } : { was: scoresBefore(view, beat) })} />
     </EyesUp>
   );
 }
@@ -144,19 +151,21 @@ function Board({ view, me }: { view: ClientView; me: PublicPlayer }) {
 function Done({ view, me }: { view: ClientView; me: PublicPlayer }) {
   const mine = revealedPlace(view, me.id);
   const won = mine?.place === 1;
-  return (
-    <>
-      <EyesUp
-        title={!mine ? "That's the show." : won ? "You won!" : `You finished ${ordinal(mine.place)}.`}
-        sub={won ? "Same again? Somebody will want revenge." : "Same again? You'll want revenge."}
-        player={me}
-        mood={won ? "win" : "wave"}
-        crowned={won}
-        sticker={mine ? { text: fmt(mine.score), tone: "good" } : undefined}
-      />
-      <ReportCard view={view} me={me} />
-    </>
-  );
+  const title = !mine ? "That's the show." : won ? "You won!" : `You finished ${ordinal(mine.place)}.`;
+  const sub = won ? "Same again? Somebody will want revenge." : "Same again? You'll want revenge.";
+  // The card has the picture, the place and the points on it already.
+  if (view.me.report) {
+    return (
+      <>
+        <header className="flex flex-col gap-0.5 text-center">
+          <h1 className="font-display animate-rise text-[2rem] leading-none font-extrabold">{title}</h1>
+          <p className="text-mute text-base">{sub}</p>
+        </header>
+        <ReportCard view={view} me={me} />
+      </>
+    );
+  }
+  return <EyesUp title={title} sub={sub} player={me} mood={won ? "win" : "wave"} crowned={won} sticker={mine ? { text: fmt(mine.score), tone: "good" } : undefined} />;
 }
 
 export function Watch(props: ScreenProps) {

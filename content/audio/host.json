@@ -245,7 +245,7 @@
     ],
     "memoReveal.gone": ["The odd one out has fled. Say no more."],
     "memoReveal.clean": ["There was no wrong memo. [deadpan] You did this to each other."],
-    "faceTop": ["The room has a favourite.", "This is the one that got you."],
+    "faceTop": ["The room has a favorite.", "This is the one that got you."],
     "faceUnmask.many": [
       "Two minds, one joke. [deadpan] Worrying.",
       "Great minds. [deadpan] Or the other kind."
@@ -266,6 +266,7 @@
       "You all ran. Cowards. [deadpan] Sensible cowards.",
       "And the vault is empty. [sighs] You've all grown up. How sad."
     ],
+    "doors.alone": ["And then there was nobody. [deadpan] Lights off, please."],
     "hot.boom": ["[deadpan] And there it goes.", "Oh dear. [laughs] Was that yours?", "That's going to leave a mark."],
     "hide.found": ["[excited] There you are!", "Found you. [deadpan] Shocking hiding."],
     "hide.empty": ["Nobody. [mischievously] Somebody sold you that one.", "Empty. You were so sure."],

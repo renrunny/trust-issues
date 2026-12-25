@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useCalm } from "@/client/storage";
 import type { ClientView, Delta, PlayerId, PublicPlayer } from "@/game/types";
 import { Avatar, cx, fmt, signed } from "@/components/ui";
+import { rankIn } from "./aside";
 import { ordinal, seatedPlayers } from "./parts";
 
 /** Counts up (or down) to a number, once, whenever it changes. */
@@ -44,16 +45,20 @@ export function Receipt({ delta }: { delta: Delta }) {
 }
 
 /**
- * The player, the one above and the one below. If they have just moved, they
- * climb (or slide) into place.
+ * The player, the one above and the one below. With `was` it is the picture
+ * from before the round. With `from` they have just moved, and climb (or slide)
+ * into place.
  */
-export function Ladder({ view, me, from }: { view: ClientView; me: PublicPlayer; from?: number }) {
+export function Ladder({ view, me, was, from }: { view: ClientView; me: PublicPlayer; was?: ReadonlyMap<PlayerId, number>; from?: number }) {
   const rows = seatedPlayers(view)
     .filter((p) => !p.waiting)
+    .map((p) => ({ ...p, score: was ? (was.get(p.id) ?? 0) : p.score, unknown: !!was && !was.has(p.id), rank: was ? rankIn(was, p.id) : p.rank }))
     // Whoever is level with this player comes after them: nobody likes to read that they are second at first place.
     .sort((a, b) => b.score - a.score || Number(b.id === me.id) - Number(a.id === me.id));
   const at = rows.findIndex((p) => p.id === me.id);
   if (at < 0) return null;
+  // Places say something only once somebody has points, and everybody's are known.
+  const ranked = rows.some((p) => p.score > 0) && !rows.some((p) => p.unknown);
   const first = Math.max(0, Math.min(at - 1, rows.length - 3));
   const shown = rows.slice(first, first + 3);
   const mine = at - first;
@@ -66,10 +71,10 @@ export function Ladder({ view, me, from }: { view: ClientView; me: PublicPlayer;
     <ol className="ladder" aria-label="Around you">
       {shown.map((p, i) => (
         <li key={p.id} data-me={p.id === me.id || undefined} data-move={move(i, p.id)}>
-          <span className="font-display tabular w-[2.3em] shrink-0 font-extrabold">{ordinal(p.rank)}</span>
+          {ranked && <span className="font-display tabular w-[2.3em] shrink-0 font-extrabold">{ordinal(p.rank)}</span>}
           <Avatar index={p.avatar} mood={p.id === me.id ? "happy" : "idle"} className="text-[0.95em]" />
           <span className="min-w-0 flex-1 truncate text-left font-bold">{p.id === me.id ? "You" : p.name}</span>
-          <span className="tabular font-display font-extrabold">{fmt(p.score)}</span>
+          <span className="tabular font-display font-extrabold">{p.unknown ? "?" : fmt(p.score)}</span>
         </li>
       ))}
     </ol>

@@ -9,7 +9,7 @@ import { Character } from "@/components/cast/Character";
 import { GameBadge, GAMES } from "@/components/games";
 import { cx } from "@/components/ui";
 import { after, aliasOf, FitName, PhoneCue, Stamp, TimedHead, useLater, useTv, vars } from "./bits";
-import { BEAT_TIMING } from "./hooks";
+import { BEAT_TIMING } from "../timing";
 import { PollyNow } from "./host-voice";
 import { Marquee } from "./Intro";
 import { HushMark, PhoneMark, RisingMark, ScrollMark, SkullMark } from "./marks";

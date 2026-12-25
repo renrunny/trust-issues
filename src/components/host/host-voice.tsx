@@ -17,7 +17,8 @@ import type { ClientView } from "@/game/types";
 import { Polly } from "@/components/cast/Polly";
 import { cx } from "@/components/ui";
 import { useClock, useTv } from "./bits";
-import { BEAT_TIMING, finishedIds } from "./hooks";
+import { finishedIds } from "./hooks";
+import { BEAT_TIMING } from "../timing";
 
 interface Speech {
   line: HostLine;
@@ -136,11 +137,10 @@ export function HostProvider({
   const onMoment = useEffectEvent(() => {
     queue.current = [];
     const line = view.stage === "lobby" ? null : lineFor(view, BEAT_TIMING);
+    // What she was saying was about the last moment.
+    setSpeech(null);
     if (line) say(line);
-    else {
-      clear();
-      setSpeech(null);
-    }
+    else clear();
   });
   useEffect(() => {
     const timer = setTimeout(() => onMoment(), 0);

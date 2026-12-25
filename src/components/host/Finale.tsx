@@ -14,8 +14,9 @@ import { Character, memberOf, type Mood } from "@/components/cast/Character";
 import { Avatar, cx, fmt } from "@/components/ui";
 import { after, ordinal, sizeFor, Stamp, useCountUp, useLater, useTv, vars } from "./bits";
 import { BurstArt, CrownArt, CushionArt, Envelope, ScoreCard, TrophyArt } from "./FinaleArt";
-import { placeAt } from "./finale-timing";
-import { BEAT_TIMING, type HostActions } from "./hooks";
+import { placeAt } from "../timing";
+import { type HostActions } from "./hooks";
+import { BEAT_TIMING } from "../timing";
 import { BondsBeat, fan, listOf, QuoteBeat, SealedStrip } from "./Night";
 import "./finale.css";
 

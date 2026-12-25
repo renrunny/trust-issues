@@ -238,7 +238,7 @@ function TopBar({ room, view, me, onLeave }: { room: RoomHandle; view: ClientVie
   const place = useSteady(ending ? revealedPlace(view, me.id)?.place : placeNow(view, me.id), hold);
   const doomed = useSteady(me.doomed, hold);
   // Before anyone has scored, everybody is "1st": not worth a badge.
-  const scored = ending || view.players.some((p) => p.role === "player" && p.score > 0) || score > 0;
+  const scored = useSteady(ending || view.players.some((p) => p.role === "player" && p.score > 0) || score > 0, hold);
   const showRank = isPlayer && view.stage !== "lobby" && scored && !!place;
   return (
     <div className="relative flex items-center gap-3 px-4 py-2">
