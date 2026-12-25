@@ -7,7 +7,9 @@
  */
 
 import { useEffect, useState, type ReactNode } from "react";
-import type { PublicPlayer, RoundView } from "@/game/types";
+import type { RoomHandle } from "@/client/useRoom";
+import { stepSeconds } from "@/game/pacing";
+import type { ClientView, PublicPlayer, RoundView } from "@/game/types";
 import { chairTakes, HotSeat } from "@/components/chair";
 import { fmt } from "@/components/ui";
 import { Chose, ErrorNote, EyesUp, Locked, playerById, Spinner, useSender, type ScreenProps, type Sender } from "./parts";
@@ -30,14 +32,31 @@ function useWait(seconds: number): boolean {
   return over;
 }
 
+/**
+ * True once half of this step's clock is gone. Kept as it is from then on: a
+ * button that has come alive never goes dead again.
+ */
+function useHalfGone(room: RoomHandle, view: ClientView): boolean {
+  const { serverNow } = room;
+  const { deadline } = view;
+  const half = (stepSeconds(view) ?? 0) * 500;
+  const [gone, setGone] = useState(() => deadline !== null && deadline - serverNow() <= half);
+  useEffect(() => {
+    if (deadline === null) return;
+    const timer = setTimeout(() => setGone(true), Math.max(0, deadline - half - serverNow()));
+    return () => clearTimeout(timer);
+  }, [deadline, half, serverNow]);
+  return gone;
+}
+
 const says = (truth: boolean) => (truth ? "TRUE" : "a LIE");
 
 /* ------------------------------------------------------------------ */
 /* Two buttons                                                         */
 /* ------------------------------------------------------------------ */
 
-/** The dial, as two buttons, in reach of a thumb. */
-function LieOrTrue({ s, ask, sub, lie, truth, pick }: { s: Sender; ask: string; sub: ReactNode; lie: [string, string?]; truth: [string, string?]; pick: (truth: boolean) => void }) {
+/** The dial, as two buttons, in reach of a thumb. While there is an oath to `wait` for they can't be pressed. */
+function LieOrTrue({ s, ask, sub, wait, lie, truth, pick }: { s: Sender; ask: string; sub: ReactNode; wait?: boolean; lie: [string, string?]; truth: [string, string?]; pick: (truth: boolean) => void }) {
   const button = (says: boolean, [label, small]: [string, string?]) => {
     const key = String(says);
     const busy = s.busy === key;
@@ -46,7 +65,7 @@ function LieOrTrue({ s, ask, sub, lie, truth, pick }: { s: Sender; ask: string; 
         type="button"
         data-testid={says ? "say-true" : "say-lie"}
         className={`btn stake det-say ${says ? "btn-mint" : "btn-coral"}`}
-        disabled={s.busy !== null && !busy}
+        disabled={wait || (s.busy !== null && !busy)}
         aria-busy={busy || undefined}
         onClick={() => s.busy === null && pick(says)}
       >
@@ -59,7 +78,15 @@ function LieOrTrue({ s, ask, sub, lie, truth, pick }: { s: Sender; ask: string; 
     <Footer>
       <div className="flex flex-col gap-1 text-center">
         <h2 className="font-display text-2xl leading-tight font-extrabold">{ask}</h2>
-        <p className="text-mute text-base leading-snug text-balance">{sub}</p>
+        {/* Both lines keep their place, so that nothing moves when one takes over from the other. */}
+        <div className="det-sub text-base leading-snug text-balance">
+          <p className={`text-mute ${wait ? "invisible" : ""}`}>{sub}</p>
+          {wait !== undefined && (
+            <p className={`text-gold font-bold ${wait ? "" : "invisible"}`} role="status">
+              Wait for the oath. Watch their face.
+            </p>
+          )}
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-3 pt-1 pb-1.5">
         {button(false, lie)}
@@ -145,8 +172,12 @@ function Chair({ r, me, s, callers }: { r: View; me: PublicPlayer; s: Sender; ca
 /* On the couch                                                        */
 /* ------------------------------------------------------------------ */
 
-function Caller({ r, chair, s, callers }: { r: View; chair: PublicPlayer; s: Sender; callers: number }) {
+function Caller({ room, view, r, chair, s, callers }: { room: RoomHandle; view: ClientView; r: View; chair: PublicPlayer; s: Sender; callers: number }) {
   const { call } = r.my!;
+  // A call can't be taken back, so it waits for the oath, which is the thing to call. But nobody waits for a sleeping chair, or for ever.
+  const late = useHalfGone(room, view);
+  const [open, setOpen] = useState(false);
+  if (!open && (r.swore !== undefined || !chair.connected || late)) setOpen(true);
   const sworn = r.swore === undefined ? null : <strong>{says(r.swore)}</strong>;
 
   if (call !== undefined) {
@@ -198,6 +229,7 @@ function Caller({ r, chair, s, callers }: { r: View; chair: PublicPlayer; s: Sen
             Get it right for <strong className="text-gold tabular whitespace-nowrap">+{fmt(r.worth)}</strong>. Get it wrong and {chair.name} cashes in.
           </>
         }
+        wait={!open}
         lie={["A lie"]}
         truth={["True"]}
         pick={(yes) => void s.run(String(yes), { type: "call", truth: yes })}
@@ -213,7 +245,9 @@ export function DetectorScreen({ room, view, me }: ScreenProps) {
   const [out] = useState(() => !!r?.dark && !r.done.length && !r.beats.some((b) => b.t === "detectorResult" && !b.totals));
   const lit = useWait(out ? LIGHTS_OUT : 0);
   const chair = playerById(view, r?.who);
-  if (!r?.my || !chair) return null;
+  if (!r?.my) return null;
+  // They left, and the verdict is on its way.
+  if (!chair) return <EyesUp title="The chair is empty." sub="Eyes on the TV." player={me} mood="shock" />;
   if (!lit) {
     return (
       <EyesUp title="Lights out" player={me} mood="shock">
@@ -222,5 +256,5 @@ export function DetectorScreen({ room, view, me }: ScreenProps) {
     );
   }
   const callers = r.participants.filter((id) => id !== r.who).length;
-  return r.my.chair ? <Chair r={r} me={me} s={s} callers={callers} /> : <Caller r={r} chair={chair} s={s} callers={callers} />;
+  return r.my.chair ? <Chair r={r} me={me} s={s} callers={callers} /> : <Caller room={room} view={view} r={r} chair={chair} s={s} callers={callers} />;
 }

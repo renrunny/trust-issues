@@ -59,6 +59,10 @@
   translate: 0 -50%;
 }
 
+/* Two lines in one place. */
+.det-sub { display: grid; }
+.det-sub > * { grid-area: 1 / 1; }
+
 .btn.stake.det-say {
   gap: 0.1rem;
   min-height: 6.5rem;
@@ -78,4 +82,9 @@
   .phone:has(aside) .det-room { flex: none; height: auto; min-height: 0; container-type: normal; }
   .phone:has(aside) .det-text { font-size: 1.25rem; }
   .phone:has(aside) .det-selling { font-size: 5rem; }
+}
+/* A phone on its side: the words come first, and the buttons follow them instead of lying on top. */
+@media (max-height: 34rem) {
+  .phone-foot:has(.det-say) { position: static; }
+  .det-room { display: none; }
 }
