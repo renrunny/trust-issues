@@ -586,6 +586,7 @@
   letter-spacing: -0.04em;
   line-height: 1;
   text-align: right;
+  transform-origin: 100% 50%;
   animation: ld-count 0.28s ease-out;
 }
 .ld-places-side > p {

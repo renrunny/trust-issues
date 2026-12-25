@@ -59,7 +59,8 @@ table is on the TV. Anything you would hold close to your chest is on your phone
 - Last card: whoever goes down to one card must have pressed "Last card!" by then. Until the next player moves, anyone
   can catch them, and it costs two cards. (Option, default on.)
 - Out first takes the points left in everyone else's hand: eights 50, court cards 10, aces 1, the rest face value.
-  A match is 5 hands by default (or 1, or 3). Most points wins.
+  A match is 4 hands by default (or 1, 3 or 5). Most points wins. A hand that is still going after 40 rounds is stopped,
+  and the lowest hand wins it.
 
 ### Rummy (2 to 6)
 - 10 cards each with 2 players, 7 with 3 or 4, 6 with 5 or 6.

@@ -29,8 +29,8 @@ function usePick(mine: MyView) {
   return {
     target,
     rank,
-    pickTarget: (id: PlayerId) => setPick({ target: id, rank }),
-    pickRank: (r: Rank) => setPick({ target, rank: r }),
+    pickTarget: (id: PlayerId) => setPick((p) => ({ ...p, target: id })),
+    pickRank: (r: Rank) => setPick((p) => ({ ...p, rank: r })),
     /** Just asked: still after the same rank, but from somebody else. With nobody else to ask, after something else. */
     asked: () => setPick({ target: null, rank: only ? null : rank }),
   };
@@ -119,7 +119,7 @@ export default defineClient<View, Move>({
         }
       >
         {/* What to do next is on the button, and that somebody else would be better goes without saying. */}
-        <Prompt view={view} table={table} mine instead={why && why.replace(/ [^.]+\.$/, "")} />
+        <Prompt view={view} table={table} mine instead={why && plain(why.replace(/ [^.]+\.$/, ""), table)} />
         <Faces targets={mine.targets} table={table} picked={target} onPick={pick.pickTarget} onBlocked={(x) => tellWhy(x.why!)} />
         <Ranks mine={mine} picked={rank} onPick={pick.pickRank} />
       </PhoneScreen>
