@@ -33,7 +33,7 @@ const meta: GameMeta = {
     "Extra tricks are bags: 1 point each, but every tenth one costs 100.",
     "Or bid nil: win no trick at all for 100 points. Win one and you lose 100.",
   ],
-  status: "draft",
+  status: "ready",
   order: 21,
   color: "#9d8cff",
   seating: "own",

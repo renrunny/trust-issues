@@ -67,12 +67,14 @@ export function shelfOf(s: Spot, { at }: Layout["jetty"], n: number): Point {
 }
 
 /** Their rod, and where its line meets the water. Whoever stands behind the pond holds it out to the other side of their jetty. */
-export function rodOf(s: Spot, pond: Pool): { butt: Point; tip: Point; float: Point } {
+export function rodOf(s: Spot, { pond, jetty }: Layout): { butt: Point; tip: Point; float: Point } {
   const way = s.side === -1 ? 1 : -1;
+  // Never on somebody's own planks.
+  const clear = jetty.at === "beside" ? s.size * 0.34 + jetty.width + 14 : 0;
   return {
     butt: { x: s.x + way * s.size * 0.1, y: s.y - s.size * 0.32 },
     tip: { x: s.x + way * s.size * (s.side ? 1.18 : 1.4), y: s.y - s.size * 1.06 },
-    float: s.side ? { x: s.x + (pond.x - s.x) * 0.56, y: s.y + (pond.y - s.y) * 0.4 } : { x: s.x - 52, y: pond.y - pond.ry * 0.5 },
+    float: s.side ? { x: s.x + way * Math.max(clear, Math.abs(pond.x - s.x) * 0.56), y: s.y + (pond.y - s.y) * 0.4 } : { x: s.x - 52, y: pond.y - pond.ry * 0.5 },
   };
 }
 

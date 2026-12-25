@@ -55,7 +55,7 @@ function plate(seat: SeatView, p: SeatInfo, view: View) {
 
 function Sheet({ view, table, moon }: { view: View; table: TableView; moon: boolean }) {
   if (view.phase === "over") return <Final view={view} table={table} />;
-  return moon ? <MoonShot who={view.summary!.moon!} table={table} /> : <HandScores view={view} table={table} />;
+  return moon ? <MoonShot summary={view.summary!} table={table} /> : <HandScores view={view} table={table} />;
 }
 
 export default defineClient<View, Move>({

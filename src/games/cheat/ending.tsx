@@ -45,10 +45,10 @@ export function Ending({ view, table }: { view: View; table: TableView }) {
         table={table}
         title={table.results?.headline ?? <Line text={s.last ? won : truth} table={table} />}
         sub={match ? `Hand ${view.hand} of ${view.hands}. A point for every player you beat.` : undefined}
-        columns={["Lies told", "Caught", "Right calls", ...(match ? ["Cards left"] : [])]}
+        columns={["Lies told", "Caught", "Right calls"]}
         rows={s.rows.map((r) => ({
           who: r.id,
-          cells: [r.lies || "none", r.caught || "never", r.calls ? `${r.right} of ${r.calls}` : "none", ...(match ? [r.cards] : [])],
+          cells: [r.lies || "none", r.caught || "never", r.calls ? `${r.right} of ${r.calls}` : "none"],
           change: match ? r.gained : undefined,
           total: match ? r.points : r.cards,
           mark: winners.includes(r.id) ? "good" : undefined,

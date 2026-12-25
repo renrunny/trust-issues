@@ -95,7 +95,7 @@ function asks({ choice, players }: View, name: (id: PlayerId) => string): string
     case "sevens":
       return "Swap with somebody?";
     case "tens":
-      return "Everybody passes one on";
+      return "Pass a card on!";
     case "kings":
       return `${name(waiting[0] ?? by)} tidies up`;
   }

@@ -58,6 +58,10 @@ function OnTable({ view, table, children }: { view: View; table: TableView; chil
   );
 }
 
+/** Card sizes: for two rows, and for more than anybody hopes to hold. */
+const SMALLER = "min(19.5vw, 5.6rem)";
+const SMALLEST = "3.7rem";
+
 /** My cards, at the size that fits the longest hand somebody can end up with. */
 function MyHand({ view, small, picked, playable, onTap, onBlocked, labels }: { view: View; small?: boolean; picked: readonly Card[]; playable?: readonly Card[]; onTap?: (c: Card) => void; onBlocked?: (c: Card) => void; labels?: Partial<Record<Card, string>> }) {
   const { hand, fresh } = view.mine!;
@@ -72,8 +76,8 @@ function MyHand({ view, small, picked, playable, onTap, onBlocked, labels }: { v
       fresh={fresh}
       labels={{ ...Object.fromEntries(fresh.map((c) => [c, "New"])), ...labels }}
       perRow={many ? 10 : 8}
-      size={many ? "3.7rem" : undefined}
-      className="mt-auto"
+      size={many ? SMALLEST : hand.length > 8 ? SMALLER : undefined}
+      className="ce8p-hand mt-auto"
     />
   );
 }
@@ -197,7 +201,7 @@ export function MyTurn({ view, table, send, busy, up: [picked, tap, drop] }: Pro
 /** Short lines are titles. The list of what fits goes under one. */
 function MyTitle({ view, table, wild }: { view: View; table: TableView; wild: boolean }) {
   const { drawn, play, hint } = view.mine!;
-  if (wild) return <Turn mine title="Which suit comes next?" sub={drawn ? "You drew an eight. Play it, or keep it and pass." : undefined} />;
+  if (wild) return <Turn mine title="Which suit comes next?" sub={drawn ? "You may also keep the eight." : undefined} />;
   if (drawn) return <Turn mine title="It fits!" sub="Play the new card, or keep it and pass." />;
   if (view.pending || !play.length) return <Turn mine title={plain(hint, table)} />;
   return <Turn mine title="Your turn" sub={`Play ${view.wanted}.`} />;
@@ -251,7 +255,8 @@ export function ChoosePerson({ view, table, send, busy }: Props) {
           );
         })}
       </div>
-      <MyHand view={view} small={many && (mine.hand.length > 8 || mine.shout !== null)} picked={[]} />
+      {/* With one card left there is room for either the shout or the card, and everybody remembers one card. */}
+      {!(many && slipping(view)) && <MyHand view={view} small={many && (mine.hand.length > 8 || mine.shout !== null)} picked={[]} />}
     </PhoneScreen>
   );
 }

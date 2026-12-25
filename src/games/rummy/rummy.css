@@ -394,6 +394,10 @@ button.rummy-choice:active,
     font-size: 0.95rem;
     line-height: 1.2;
   }
+  .rummy-sort {
+    padding-inline: 0.55rem;
+    font-size: 0.9rem;
+  }
   .rummy-main {
     min-height: 3.2rem;
     font-size: 1.15rem;

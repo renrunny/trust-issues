@@ -126,14 +126,15 @@
 
 /* ---- The people ---- */
 
+/* From back to front: jetties, the rod, bodies, name plates. So a player is no layer of its own. */
 .gf-player {
   position: absolute;
-  z-index: 3;
   width: 0;
   height: 0;
 }
 .gf-body {
   position: absolute;
+  z-index: 3;
   left: 0;
   bottom: 0;
   font-size: var(--size);
@@ -145,8 +146,7 @@
 .gf-plate {
   position: absolute;
   top: -0.15rem;
-  /* Over their feet, and so over the jetty as well. */
-  z-index: 1;
+  z-index: 4;
   display: flex;
   align-items: center;
   gap: 0.8rem;
@@ -208,6 +208,7 @@
 /* Their jetty, and on it what they have caught so far. The more books, the smaller, and in the end in two rows: see bookSize(). */
 .gf-jetty {
   position: absolute;
+  z-index: 1;
   bottom: 0.7rem;
   display: flex;
   flex-wrap: wrap;
@@ -613,6 +614,12 @@
   display: grid;
   min-height: 4.6rem;
   align-content: center;
+}
+
+/* One line even with a long name, so that nothing below it moves. */
+.gf-head > .tp-turn > p {
+  font-size: 0.94rem;
+  text-wrap: balance;
 }
 
 /* ---- Who ---- */

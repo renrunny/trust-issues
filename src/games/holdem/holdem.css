@@ -17,8 +17,12 @@
   font-size: 1.5rem;
 }
 /* The cards come first, then who wins, and only then the small print. */
-.he-news[data-late] {
-  animation-delay: 2.6s;
+.he-news[data-late="wins"] {
+  animation-delay: 2.9s;
+}
+/* A card that takes its time isn't named before it can be seen. */
+.he-news[data-late="card"] {
+  animation-delay: 1.2s;
 }
 .he-table {
   /* A card in the middle, and one that is turned up in front of its owner. */
@@ -94,8 +98,23 @@
   height: 4.4rem;
   flex-direction: column;
   align-items: center;
+  position: relative;
   margin-top: 0.7rem;
   text-align: center;
+}
+/* What was there before, until the cards have been looked at. Without animations it is gone at once. */
+@keyframes he-until {
+  0%, 99% { visibility: visible; }
+  100% { visibility: hidden; }
+}
+.he-until {
+  position: absolute;
+  top: 0;
+  visibility: hidden;
+  animation: he-until 1.9s linear both;
+}
+.he-until .he-pot {
+  animation: none;
 }
 
 /* ------------------------------------------------------------------ */
@@ -149,6 +168,15 @@
 }
 .he-dull {
   animation: he-dull 0.4s 1.6s ease-out both;
+}
+/* The cards a hand is called after: the two nines of "a pair of nines". */
+.he-turned[data-ring]::after {
+  content: "";
+  position: absolute;
+  inset: -0.045em;
+  border: 0.055em solid var(--color-gold);
+  border-radius: 0.14em;
+  animation: ts-moment 0.3s 1.6s ease-out both;
 }
 
 /* ------------------------------------------------------------------ */
@@ -226,11 +254,11 @@
 .he-verdict {
   display: flex;
   flex-direction: column;
-  animation: pop 0.4s 1.9s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  animation: pop 0.4s 2.3s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 /* No cards to wait for. */
 .he-verdict[data-by="folds"] {
-  animation-delay: 0.3s;
+  animation-delay: 0.6s;
 }
 .he-verdict b {
   display: block;
@@ -282,13 +310,16 @@
   flex-direction: column-reverse;
 }
 .he-plate {
-  /* Above the open cards, because of the crown. */
-  z-index: 4;
+  z-index: 2;
   width: 100%;
   min-width: 0;
   height: 5rem;
   padding: 0 1rem 0 0.35rem;
   gap: 0.6rem;
+}
+/* Above the open cards, because of the crown. */
+.he-seat[data-side="bottom"] .he-plate {
+  z-index: 4;
 }
 /* Out of this hand: darker, but still solid. */
 .he-plate[data-dim] {
@@ -308,15 +339,11 @@
   flex: none;
   font-size: 2.35rem;
 }
-@keyframes he-face-before {
-  0%, 99% { visibility: visible; }
-  100% { visibility: hidden; }
-}
 .he-face-before {
   position: absolute;
   inset: 0;
   visibility: hidden;
-  animation: he-face-before 1.8s linear both;
+  animation: he-until 1.8s linear both;
 }
 .he-name {
   font-size: 1.5rem;
@@ -483,6 +510,8 @@
   margin-left: -0.22em;
 }
 .he-seat[data-side="top"] .he-open {
+  /* Away from the plate. */
+  --lift: 0.06em;
   margin-top: 0.1rem;
 }
 .he-seat[data-side="bottom"] .he-open {
@@ -576,10 +605,11 @@
   animation: he-win 0.7s 0.2s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 .he-seat[data-late] .he-won {
-  animation-delay: 2.4s;
+  animation-delay: 1.85s;
 }
 /* What a hand is worth, and how likely it is to win, only once the cards have turned over. */
 .he-hand {
+  white-space: nowrap;
   font-size: 1.3rem;
   font-weight: 800;
   line-height: 1.15;
@@ -587,14 +617,28 @@
 }
 .he-chance small {
   font-family: var(--ff-body), ui-sans-serif, sans-serif;
-  font-size: 1.3rem;
+  font-size: 1.2rem;
+}
+/* Less room, so the words may take two lines, and what the numbers mean is said in the middle. */
+:is(.he-table[data-tight], .he-seat[data-beside]) .he-hand {
+  white-space: normal;
+}
+.he-table[data-tight] .he-chance small {
+  display: none;
+}
+.he-table[data-tight] .he-chance {
+  font-size: 2rem;
+}
+.he-seat[data-side="top"] .he-word:has(> .he-chance) {
+  gap: 0.2rem;
+  padding-top: 0.2rem;
 }
 .he-chance[data-best] {
   color: var(--color-gold);
 }
 .he-chance {
   font-family: var(--ff-display), ui-sans-serif, sans-serif;
-  font-size: 2.5rem;
+  font-size: 2.3rem;
   font-weight: 800;
   line-height: 1;
   white-space: nowrap;
@@ -733,11 +777,7 @@
   100% { opacity: 1; }
 }
 .he-after[data-by="showdown"] > :first-child {
-  animation: he-after 0.3s 2s ease-out both;
-}
-@keyframes he-look-up {
-  0%, 99% { visibility: visible; }
-  100% { visibility: hidden; }
+  animation: he-after 0.3s 2.3s ease-out both;
 }
 .he-look-up {
   position: absolute;
@@ -751,7 +791,7 @@
   line-height: 1.15;
   text-align: center;
   text-wrap: balance;
-  animation: he-look-up 2s linear both;
+  animation: he-until 2.3s linear both;
 }
 /* My cards take whatever room is left, so that nothing ever scrolls. */
 .he-mine {
@@ -908,7 +948,7 @@
 .he-example {
   display: flex;
   flex: none;
-  font-size: 2.05rem;
+  font-size: 2rem;
 }
 .he-example svg + svg {
   margin-left: -0.28em;

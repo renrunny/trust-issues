@@ -7,7 +7,7 @@ import { Fact, ScoreSheet, Stage } from "@/games/_shared/Tv";
 import type { TableView, TvProps } from "@/hub/contract";
 import { Avatar, fmt, listNames } from "@/hub/kit";
 import { Pile } from "./chips";
-import type { HandResult, View } from "./rules";
+import type { HandResult, Pot, View } from "./rules";
 import { AllIn, SharkVisit } from "./scenes";
 import { PokerSeat, spotsFor, Turned } from "./seats";
 import { coreOf, sharesOf, short, unbroken, winOrShare } from "./words";
@@ -30,7 +30,7 @@ function Board({ view }: { view: View }) {
         const card = view.board[i];
         return (
           <li key={i}>
-            <span className="he-slot">{(i === 1 || i > 2) && street}</span>
+            {!card && <span className="he-slot">{(i === 1 || i > 2) && street}</span>}
             {card && <Turned key={card} card={card} i={i < 3 ? i : 0} slow={view.phase === "runout" && i > 2} ring={core.includes(card)} className={compare ? (counts(card) ? "he-lift" : "he-dull") : undefined} />}
           </li>
         );
@@ -39,16 +39,16 @@ function Board({ view }: { view: View }) {
   );
 }
 
-/** One pile in the middle, or one for every pot once somebody is all in and the others go on without them. */
-function Pots({ view, table }: { view: View; table: TableView }) {
-  if (view.pots.length > 1)
+/** One pile in the middle, or one for every pot once somebody is all in and the others go on without them. `total` also counts the bets that still lie in front of players. */
+function Pots({ pots, total, table }: { pots: readonly Pot[]; total: number; table: TableView }) {
+  if (pots.length > 1)
     return (
       <div className="he-pots">
-        {view.pots.map((pot, i) => (
+        {pots.map((pot, i) => (
           <div key={i} className="he-pot">
             <Pile amount={pot.amount} />
             <p>
-              <small>{i ? `Side pot${view.pots.length > 2 ? ` ${i}` : ""}` : "Main pot"}</small>
+              <small>{i ? `Side pot${pots.length > 2 ? ` ${i}` : ""}` : "Main pot"}</small>
               <b>{fmt(pot.amount)}</b>
             </p>
             <span className="he-for" aria-label={`For ${listNames(pot.who.map((id) => table.who(id).name))}`}>
@@ -61,11 +61,11 @@ function Pots({ view, table }: { view: View; table: TableView }) {
       </div>
     );
   return (
-    <div className="he-pot" key={view.pots[0]?.amount ?? 0}>
-      {view.pots[0] && <Pile amount={view.pots[0].amount} />}
+    <div className="he-pot" key={pots[0]?.amount ?? 0}>
+      {pots[0] && <Pile amount={pots[0].amount} />}
       <p>
         <small>Pot</small>
-        <b>{fmt(view.pot)}</b>
+        <b>{fmt(total)}</b>
       </p>
     </div>
   );
@@ -94,15 +94,29 @@ function Verdict({ view, table }: { view: View; table: TableView }) {
 }
 
 function Foot({ view, table }: { view: View; table: TableView }) {
-  if (view.result) return <Verdict view={view} table={table} />;
+  if (view.result) {
+    const { pots, by } = view.result;
+    return (
+      <>
+        {by === "showdown" && (
+          <div className="he-until">
+            <Pots pots={pots} total={pots.reduce((sum, pot) => sum + pot.amount, 0)} table={table} />
+          </div>
+        )}
+        <Verdict view={view} table={table} />
+      </>
+    );
+  }
   return (
     <>
-      <Pots view={view} table={table} />
+      <Pots pots={view.pots} total={view.pot} table={table} />
       {view.turn && (
         <p className="he-prompt">
           <Line text={view.prompt} table={table} />
         </p>
       )}
+      {/* With more room every hand says so itself. */}
+      {view.phase === "runout" && table.seats.length > 6 && <p className="he-prompt">The numbers are their chances to win.</p>}
     </>
   );
 }
@@ -152,9 +166,10 @@ function smallPrint({ note, pots }: HandResult): string {
 /** The line at the top. Once a hand is decided the middle says who wins, and the strip has the small print. */
 function Headline({ view, table }: { view: View; table: TableView }) {
   const line = view.news.at(-1);
+  const turning = view.phase === "runout" && line?.sound === "card";
   const text = view.result ? smallPrint(view.result) : (line?.text ?? "");
   return (
-    <span key={line?.n} className="he-news" data-late={view.phase === "showdown" ? "" : undefined} data-long={plain(text, table).length > 38 ? "" : undefined}>
+    <span key={line?.n} className="he-news" data-late={view.phase === "showdown" ? "wins" : turning ? "card" : undefined} data-long={plain(text, table).length > 38 ? "" : undefined}>
       <Line text={text} table={table} />
     </span>
   );

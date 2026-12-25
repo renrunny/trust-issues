@@ -5,7 +5,7 @@ import { CardFace, SuitSign } from "@/components/cards/CardFace";
 import { Moment } from "@/games/_shared/Tv";
 import type { PlayerId, TableView } from "@/hub/contract";
 import { Avatar, Character, Confetti, cx } from "@/hub/kit";
-import type { View } from "./rules";
+import type { Summary, View } from "./rules";
 import { cost, QUEEN } from "./words";
 
 /** Somebody who has every point so far, and a few of them, may well have wanted her. */
@@ -31,9 +31,11 @@ export function QueenLands({ view, table }: { view: View; table: TableView }) {
 /** Where the hearts come down, in percent, and when. */
 const RAIN = [6, 15, 24, 33, 42, 51, 60, 69, 78, 87, 95, 38, 72];
 
-export function MoonShot({ who, table }: { who: PlayerId; table: TableView }) {
-  const hero = table.who(who);
-  const others = table.seats.filter((s) => s.id !== who);
+export function MoonShot({ summary, table }: { summary: Summary; table: TableView }) {
+  const hero = table.who(summary.moon!);
+  const others = table.seats.filter((s) => s.id !== hero.id);
+  // 26 for everybody, but whoever caught the jack still gets ten off.
+  const pays = (id: PlayerId) => summary.rows.find((r) => r.id === id)!.points;
   return (
     <div className="hrt-moon" role="status">
       {!table.calm && <Confetti />}
@@ -48,7 +50,7 @@ export function MoonShot({ who, table }: { who: PlayerId; table: TableView }) {
         {others.map((s) => (
           <li key={s.id}>
             <Avatar index={s.avatar} mood="shock" className="text-[2.9rem]" />
-            <b className="hrt-cost">+26</b>
+            <b className="hrt-cost">{cost(pays(s.id))}</b>
             <span>{s.name}</span>
           </li>
         ))}

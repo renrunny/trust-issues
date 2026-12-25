@@ -67,8 +67,8 @@ function toPot({ side, x, y }: Spot): CSSProperties {
 /** Turns over in place. Without animations it simply lies there, face up. */
 export function Turned({ card, i = 0, className, ring, slow }: { card: Card; i?: number; className?: string; ring?: boolean; slow?: boolean }) {
   return (
-    <span className={cx("he-turned", className)} data-slow={slow ? "" : undefined} style={{ "--i": i } as CSSProperties}>
-      <CardFace card={card} ring={ring ? "var(--color-gold)" : undefined} />
+    <span className={cx("he-turned", className)} data-slow={slow ? "" : undefined} data-ring={ring ? "" : undefined} style={{ "--i": i } as CSSProperties}>
+      <CardFace card={card} />
       <CardBack className="he-back" />
     </span>
   );
@@ -120,7 +120,7 @@ function Money({ view, p, won, calm }: { view: View; p: PlayerView; won: number;
   if (p.status === "allin") return <b className="he-allin">All in</b>;
   return (
     <>
-      <b className="he-stack">{won ? <Count from={p.chips - won} to={p.chips} calm={calm} delay={view.phase === "won" ? 900 : 3000} /> : fmt(p.chips)}</b>
+      <b className="he-stack">{won ? <Count from={p.chips - won} to={p.chips} calm={calm} delay={view.phase === "won" ? 900 : 2600} /> : fmt(p.chips)}</b>
       {p.debt > 0 && <span>owes {fmt(p.debt)}</span>}
     </>
   );

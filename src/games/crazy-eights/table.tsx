@@ -218,10 +218,11 @@ function Demand({ view }: { view: View }) {
       </div>
     );
   }
+  const fits = fitting(view);
   return (
-    <ul className="ce8-demand ce8-fits" aria-label={`What fits: ${view.wanted}`}>
+    <ul className="ce8-demand ce8-fits" data-many={fits.length > 3 ? "" : undefined} aria-label={`What fits: ${view.wanted}`}>
       <li>What fits</li>
-      {fitting(view).map((what, i) => (
+      {fits.map((what, i) => (
         <Fits key={i} what={what} />
       ))}
     </ul>
@@ -288,7 +289,7 @@ export function Playing({ view, table }: { view: View; table: TableView }) {
             const at = seatAt(i, n);
             return (
               <div key={seat.id} className="tt-seat" style={{ left: `${at.x}%`, top: `${at.y}%`, transform: `translate(${-at.x}%, ${-at.y}%)` }}>
-                <Plate seat={seat} p={view.players[i]} view={view} tall={Math.abs(at.x - 50) > 1} below={at.y < 30} />
+                <Plate seat={seat} p={view.players[i]} view={view} tall={Math.abs(at.x - 50) > 1} below={at.y < 45} />
               </div>
             );
           })}

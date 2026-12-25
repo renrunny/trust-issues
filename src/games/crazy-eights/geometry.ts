@@ -29,6 +29,9 @@ export function plateAt(i: number, n: number, width: number): Spot {
   return { x: ((at.x - 50) / 100) * (width - PLATE.width), y: ((at.y - 50) / 100) * (FLOOR.height - PLATE.height) };
 }
 
+/** With seven, the plates in the upper corners leave no room on the rim, so the arrows there come this much closer. */
+const CORNER = 0.89;
+
 /** From `from` to `to`, shortened to a step of one. */
 function unit(x: number, y: number): Spot {
   const length = Math.hypot(x, y) || 1;
@@ -58,5 +61,6 @@ export function betweenSeats(i: number, n: number, width: number): Spot & { turn
   const { x, y } = outside(near);
   // Straight out from the rim, and then a quarter turn to the right.
   const out = { x: x * Math.sign(way.x), y: y * Math.sign(way.y) };
-  return { x: way.x * near, y: way.y * near, turn: (Math.atan2(out.x, -out.y) * 180) / Math.PI };
+  const reach = near * (n > 6 && (i === 2 || i === 4) ? CORNER : 1);
+  return { x: way.x * reach, y: way.y * reach, turn: (Math.atan2(out.x, -out.y) * 180) / Math.PI };
 }

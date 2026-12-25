@@ -127,6 +127,10 @@
 .ce8-says {
   font-size: 1.8rem;
 }
+/* What somebody says lies over their neighbour's plate, not under it. */
+.ce8-table .tt-seat:has(.ce8-says) {
+  z-index: 6;
+}
 .ce8-says[data-loud] {
   background: var(--color-coral);
   color: #fff;
@@ -301,9 +305,18 @@
   font-size: 1.7rem;
 }
 .ce8-fits {
-  gap: 0.5rem;
+  top: -1.2rem;
+  left: 9.8rem;
+  gap: 0.4rem;
   width: 7rem;
-  left: 9.6rem;
+}
+.ce8-fits[data-many] {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+}
+.ce8-fits[data-many] li:first-child {
+  grid-column: 1 / -1;
 }
 .ce8-fits li:first-child {
   display: block;
@@ -317,8 +330,8 @@
 }
 .ce8-fits li {
   display: grid;
-  width: 3.5rem;
-  height: 3.5rem;
+  width: 3.3rem;
+  height: 3.3rem;
   place-items: center;
   border-radius: 1rem;
   background: #ffffff1c;
@@ -385,8 +398,7 @@
   font-size: 8.2rem;
 }
 .ce8-table[data-crowd] .ce8-fits {
-  left: 8.2rem;
-  gap: 0.4rem;
+  left: 8.4rem;
 }
 .ce8-table[data-crowd] .ce8-fits li:not(:first-child) {
   width: 3.1rem;
@@ -833,6 +845,18 @@
   color: var(--color-gold);
 }
 
+/* Only the left edge of most cards can be seen, so the tag sits on top of that, where the next card can't hide it. */
+.ce8p-hand .tb-slot:is([aria-label$=", New"], [aria-label$=", Going"]) > svg > g:last-child {
+  transform: translate(-80px, -40px);
+}
+.ce8p-hand .tb-slot:is([aria-label$=", New"], [aria-label$=", Going"]) > svg > g:last-child rect {
+  width: 98px;
+}
+.ce8p-hand .tb-slot:is([aria-label$=", New"], [aria-label$=", Going"]) > svg > g:last-child text {
+  font-size: 31px;
+  transform: translate(-14px, 3px);
+}
+
 .ce8p-actions {
   display: flex;
   flex-direction: column;
@@ -853,7 +877,7 @@
 
 .ce8p-switch {
   display: flex;
-  min-height: 3.6rem;
+  min-height: 3.4rem;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;

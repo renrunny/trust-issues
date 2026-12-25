@@ -334,7 +334,11 @@ export function RummyPhone({ send: sendNow, ...rest }: Props) {
   const steady = useSteady(table.step);
   const props: Props = { ...rest, send: async (move) => (steady() ? sendNow(move) : { ok: false, message: "" }) };
   const [ranked, sort] = useState(false);
-  const hand = <Holding mine={mine} ranked={ranked} sort={sort} />;
+  const hand = (
+    <Holding mine={mine} ranked={ranked} sort={sort}>
+      {view.phase === "stop" && `${cap(some(mine.points, "point"))} left in your hand`}
+    </Holding>
+  );
   if (view.summary) return <Counted {...props} />;
   if (view.phase === "stop") {
     const out = view.seats.find((s) => !s.cards);

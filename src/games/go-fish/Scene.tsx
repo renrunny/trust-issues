@@ -21,7 +21,8 @@ const percent = (p: Point): CSSProperties => ({ left: `${(p.x / WIDTH) * 100}%`,
 const way = (from: Point, to: Point) => ({ x: `${(from.x - to.x) / 10}rem`, y: `${(from.y - to.y) / 10}rem` });
 
 export function Scene({ view, table }: { view: View; table: TableView }) {
-  const { pond, spots, jetty } = layoutFor(table.seats.length);
+  const layout = layoutFor(table.seats.length);
+  const { pond, spots, jetty } = layout;
   const spotOf = (id: PlayerId) => spots[table.seats.findIndex((s) => s.id === id)];
   const q = view.request;
   const fishing = view.phase === "answered" && !!q && q.got === 0 && q.drew !== "none";
@@ -31,7 +32,7 @@ export function Scene({ view, table }: { view: View; table: TableView }) {
     <div className="gf-scene" data-calm={table.calm ? "" : undefined}>
       <Pond pond={pond} />
       <Shoal n={view.pond} most={52 - dealt * table.seats.length} pond={pond} arriving={view.phase === "deal"} />
-      {rod && <Rod key={rod} spot={spotOf(rod)} pond={pond} bite={fishing} />}
+      {rod && <Rod key={rod} at={rodOf(spotOf(rod), layout)} bite={fishing} />}
       {table.seats.map((seat, i) => (
         <Player key={seat.id} seat={seat} table={table} spot={spots[i]} view={view} jetty={jetty} />
       ))}
@@ -60,11 +61,11 @@ export function Scene({ view, table }: { view: View; table: TableView }) {
       {view.phase === "answered" && (
         <div key={q!.n}>
           {q!.got! > 0 && <HandOver cards={q!.cards} from={spotOf(q!.target)} to={spotOf(q!.asker)} pond={pond} />}
-          {fishing && (q!.drew === "match" ? <Lucky card={q!.cards[0]} spot={spotOf(q!.asker)} pond={pond} /> : <Catch spot={spotOf(q!.asker)} pond={pond} />)}
+          {fishing && (q!.drew === "match" ? <Lucky card={q!.cards[0]} from={rodOf(spotOf(q!.asker), layout).float} pond={pond} /> : <Catch spot={spotOf(q!.asker)} at={rodOf(spotOf(q!.asker), layout)} />)}
         </div>
       )}
-      {view.phase === "book" && <NewBooks view={view} spotOf={spotOf} pond={pond} jetty={jetty} />}
-      {view.phase === "turn" && !table.calm && q?.refills.map((id) => <NewCard key={`${q.n}${id}`} spot={spotOf(id)} pond={pond} />)}
+      {view.phase === "book" && <NewBooks view={view} spotOf={spotOf} layout={layout} />}
+      {view.phase === "turn" && !table.calm && q?.refills.map((id) => <NewCard key={`${q.n}${id}`} spot={spotOf(id)} from={rodOf(spotOf(id), layout).float} />)}
     </div>
   );
 }
@@ -132,8 +133,7 @@ function Tag({ view, person }: { view: View; person: boolean }) {
 }
 
 /** Whoever holds the rod has the turn. When there is a bite, the line pulls tight. */
-function Rod({ spot, pond, bite }: { spot: Spot; pond: Pool; bite: boolean }) {
-  const { butt, tip, float } = rodOf(spot, pond);
+function Rod({ at: { butt, tip, float }, bite }: { at: ReturnType<typeof rodOf>; bite: boolean }) {
   const bend = { x: (butt.x + tip.x) / 2, y: (butt.y + tip.y) / 2 - 7 };
   const rod = `M${butt.x} ${butt.y}Q${bend.x} ${bend.y} ${tip.x} ${tip.y}`;
   return (
@@ -212,8 +212,7 @@ function Splash() {
 }
 
 /** Not what they wanted, so nobody else sees what it is. */
-function Catch({ spot, pond }: { spot: Spot; pond: Pool }) {
-  const { tip, float } = rodOf(spot, pond);
+function Catch({ spot, at: { tip, float } }: { spot: Spot; at: ReturnType<typeof rodOf> }) {
   const a = way(tip, float);
   const b = way(handOf(spot), float);
   return (
@@ -225,8 +224,8 @@ function Catch({ spot, pond }: { spot: Spot; pond: Pool }) {
 }
 
 /** The very card they asked for, straight from the pond. */
-function Lucky({ card, spot, pond }: { card: string; spot: Spot; pond: Pool }) {
-  const a = way(rodOf(spot, pond).float, pond);
+function Lucky({ card, from, pond }: { card: string; from: Point; pond: Pool }) {
+  const a = way(from, pond);
   return (
     <div className="gf-lucky" style={{ ...percent(pond), "--ax": a.x, "--ay": a.y } as CSSProperties}>
       <Rays />
@@ -239,11 +238,10 @@ function Lucky({ card, spot, pond }: { card: string; spot: Spot; pond: Pool }) {
 }
 
 /** A new card for an empty hand, straight out of the water. */
-function NewCard({ spot, pond }: { spot: Spot; pond: Pool }) {
-  const { float } = rodOf(spot, pond);
-  const b = way(handOf(spot), float);
+function NewCard({ spot, from }: { spot: Spot; from: Point }) {
+  const b = way(handOf(spot), from);
   return (
-    <div className="gf-catch" style={{ ...percent(float), "--bx": b.x, "--by": b.y } as CSSProperties}>
+    <div className="gf-catch" style={{ ...percent(from), "--bx": b.x, "--by": b.y } as CSSProperties}>
       <Splash />
       <FishCard className="gf-newcard" />
     </div>
@@ -251,7 +249,7 @@ function NewCard({ spot, pond }: { spot: Spot; pond: Pool }) {
 }
 
 /** Four of a kind come together in the middle, and then they go where the others are. */
-function NewBooks({ view, spotOf, pond, jetty }: { view: View; spotOf: (id: PlayerId) => Spot; pond: Pool; jetty: Layout["jetty"] }) {
+function NewBooks({ view, spotOf, layout: { pond, jetty } }: { view: View; spotOf: (id: PlayerId) => Spot; layout: Layout }) {
   return (
     <div className={cx("gf-newbooks", view.laid.length > 1 && "gf-several")} style={percent(pond)}>
       <Rays />
