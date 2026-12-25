@@ -16,9 +16,10 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { fetchRoom, sendToRoom, type RealtimeConfig, type RoomAsk, type Screen, type Session } from "@/client/api";
+import { fetchNow, fetchRoom, sendToRoom, type RealtimeConfig, type RoomAsk, type Screen, type Session } from "@/client/api";
 import type { ClientView } from "@/game/types";
 import { gameMeta } from "@/games/registry";
+import { ServerClock } from "@/hub/client/serverClock";
 import type { HubAction, RoomView } from "@/hub/types";
 
 export type SendResult = { ok: true; changed: boolean } | { ok: false; code: string; message: string };
@@ -64,6 +65,8 @@ const POLL_FASTEST_MS = 400;
 const POLL_HIDDEN_MS = 8000;
 /** A question to the server that has been out this long when a phone wakes up probably died with its connection. */
 const STUCK_MS = 1200;
+/** How often a screen asks for just the time when a game starts, so that all of them agree on it closely. */
+const CLOCK_ASKS = 6;
 /** How many changes the slow poll may discover before pings are judged unreliable. */
 const MISSED_PINGS_LIMIT = 2;
 /**
@@ -86,8 +89,7 @@ export function useHub(code: string, session: Session | null): Hub {
 
   const screenRef = useRef<Screen | null>(null);
   const sessionRef = useRef<Session | null>(session);
-  const skewRef = useRef(0);
-  const bestRttRef = useRef(Number.POSITIVE_INFINITY);
+  const [clock] = useState(() => new ServerClock());
   const epochRef = useRef(0);
   const inFlightRef = useRef(false);
   /** Counts the fetches, so that one that was given up on can't answer for a newer one. */
@@ -105,21 +107,16 @@ export function useHub(code: string, session: Session | null): Hub {
   const missedRef = useRef(0);
   const refreshRef = useRef<() => void>(() => {});
 
-  const serverNow = useCallback(() => Date.now() + skewRef.current, []);
+  const serverNow = useCallback(() => clock.now(), [clock]);
 
   /** Takes in a screen from the server, unless a newer one is already up. */
   const accept = useCallback((next: Screen, sentAt: number, receivedAt: number) => {
     const current = screenRef.current;
     if (current && next.room.v < current.room.v) return;
-    // Estimate the server clock from the quickest round trip seen so far.
-    const rtt = receivedAt - sentAt;
-    if (rtt <= bestRttRef.current + 150) {
-      bestRttRef.current = Math.min(bestRttRef.current, rtt);
-      skewRef.current = next.room.now - (sentAt + receivedAt) / 2;
-    }
+    clock.take(sentAt, receivedAt, next.room.now);
     screenRef.current = next;
     setScreen(next);
-  }, []);
+  }, [clock]);
 
   /** Pings count as healthy while subscribed and not caught sleeping. */
   const pingsHealthy = useCallback(() => liveRef.current && missedRef.current < MISSED_PINGS_LIMIT, []);
@@ -189,6 +186,25 @@ export function useHub(code: string, session: Session | null): Hub {
     queuedRef.current = false;
     refresh();
   }, [session?.who, session?.token, refresh]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Some games judge tenths of a second, so each one begins by setting the clock.
+  const table = screen?.room.stage === "table" ? screen.room.moment : null;
+  useEffect(() => {
+    if (table === null) return;
+    let stopped = false;
+    void (async () => {
+      for (let i = 0; i < CLOCK_ASKS && !stopped; i++) {
+        const sentAt = Date.now();
+        const res = await fetchNow();
+        if (!res.ok || stopped) return;
+        clock.take(sentAt, Date.now(), res.now);
+        await sleep(120);
+      }
+    })();
+    return () => {
+      stopped = true;
+    };
+  }, [table, clock]);
 
   // Background polling: the safety net, and the presence heartbeat.
   useEffect(() => {

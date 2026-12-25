@@ -99,6 +99,11 @@ export function fetchRoom(code: string, session: Session | null): Promise<ApiRes
   return call(`/api/rooms/${code}`, { method: "GET" }, session);
 }
 
+/** The server's clock, as quickly as it can be had. */
+export function fetchNow(): Promise<ApiResult<{ now: number }>> {
+  return call("/api/now", { method: "GET" }, null);
+}
+
 /** The three things a screen can send: a Trust Issues action, a request to the hub, a move in the game that is on. */
 export type RoomAsk = { action: Action } | { hub: HubAction; at?: number; tag?: string } | { move: unknown; step: string; tag: string };
 
