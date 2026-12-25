@@ -8,6 +8,7 @@ import { SCREENS } from "@/games/client.generated";
 import { Avatar, cx, fmt } from "@/components/ui";
 import { Kbd } from "@/components/host/Frame";
 import type { GameMeta, TableView } from "@/hub/contract";
+import { Guard } from "@/hub/client/Guard";
 import { useClock } from "@/hub/kit/clock";
 import { ems } from "@/hub/kit/text";
 import { BoxArt, Crown } from "@/hub/art";
@@ -127,20 +128,21 @@ function PlayerRow({ table, meta }: { table: TableView; meta: GameMeta }) {
 function OverBar({ table, room, drives, busy, send }: { table: TableView; room: RoomView; drives: boolean; busy: ReadonlySet<string>; send: (a: HubAction, key?: string) => void }) {
   const entry = room.night[0];
   const wants = room.people.filter((p) => p.wants);
+  const crowd = (entry?.places.length ?? 0) > 8;
   return (
-    <div className="hub-over animate-rise shrink-0" data-testid="over">
+    <div className="hub-over animate-rise shrink-0" data-testid="over" style={{ animationDelay: `${table.results?.after ?? 0}s` }}>
       <div className="min-w-0 flex-1">
         <p className="font-display line-clamp-2 leading-tight font-extrabold text-balance" style={{ fontSize: (table.results?.headline.length ?? 0) > 36 ? "1.6rem" : "2rem" }}>
           {table.results?.headline}
         </p>
         {entry && (
-          <ul className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[1.3rem]">
-            {entry.places.slice(0, 8).map((p) => (
-              <li key={p.id} className="flex items-center gap-2">
+          <ul className={cx("mt-1.5 items-center gap-y-1 text-[1.3rem]", crowd ? "grid grid-cols-[repeat(5,minmax(0,auto))] justify-start gap-x-5" : "flex flex-wrap gap-x-5")}>
+            {entry.places.map((p) => (
+              <li key={p.id} className="flex min-w-0 items-center gap-2">
                 <Avatar index={p.avatar} mood={p.place === 1 ? "win" : "idle"} className="text-[1.15rem]" />
                 <span className="max-w-[9rem] truncate font-bold">{p.name}</span>
-                {p.crowns > 0 && (
-                  <span className="text-gold font-display inline-flex items-center gap-1 font-extrabold">
+                {p.crowns > (crowd ? 1 : 0) && (
+                  <span className="text-gold font-display inline-flex shrink-0 items-center gap-1 font-extrabold">
                     +{p.crowns}
                     <Crown />
                   </span>
@@ -242,7 +244,9 @@ export function TableTv({
 
       <main className="flex min-h-0 flex-1 flex-col">
         <GameStage height={own ? STAGE.own : STAGE.height}>
-          <Screens.Tv view={wire.view} table={table} />
+          <Guard at={table.step} fallback={<Stumbled />}>
+            <Screens.Tv view={wire.view} table={table} />
+          </Guard>
         </GameStage>
       </main>
 
@@ -274,12 +278,24 @@ function Splash({ meta }: { meta: GameMeta }) {
   );
 }
 
+/** Instead of a game's picture that couldn't be drawn. The game itself goes on, on the phones and in the room. */
+function Stumbled() {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-3 text-center" data-testid="stumbled">
+      <p className="font-display text-[3rem] font-extrabold">The picture tripped over something.</p>
+      <p className="text-mute text-[1.6rem] font-bold">Give it a moment. If it doesn&apos;t get up, press Skip.</p>
+    </div>
+  );
+}
+
 /** The painted room behind everything, if the game brings one. */
 export function TableBackdrop({ meta, table, view }: { meta: GameMeta; table: TableView; view: unknown }) {
   const Backdrop = SCREENS[meta.id]?.Backdrop;
   return Backdrop ? (
     <div className="absolute inset-0 overflow-hidden" aria-hidden>
-      <Backdrop view={view} table={table} />
+      <Guard at={table.step} fallback={null}>
+        <Backdrop view={view} table={table} />
+      </Guard>
     </div>
   ) : null;
 }

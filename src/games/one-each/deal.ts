@@ -10,7 +10,7 @@ import type { FamilyCard, ListCard } from "./content/types";
  * bigger: more names than people. "Any four of the seven."
  * The last set isn't drawn: it is the biggest crash of the night, once more.
  */
-export type Slot = "exact" | "bigger" | "people" | "open";
+type Slot = "exact" | "bigger" | "people" | "open";
 
 /** Clean sets first. From the middle on, every other set is about the family. */
 const SMALL_ROOM: Slot[] = ["exact", "exact", "exact", "bigger", "people", "exact", "open", "bigger", "people"];
@@ -44,7 +44,7 @@ export function isChristmas(now: number): boolean {
   return day >= 1120 || day <= 106;
 }
 
-export interface Draw {
+interface Draw {
   people: number;
   gameNo: number;
   kids: boolean;

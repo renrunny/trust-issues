@@ -64,6 +64,7 @@ What to rely on:
 - **Chance.** `table.rng()` only. Helpers: `shuffle`, `pickOne`, `randInt` in `@/game/rng`.
 - **No repeats.** Draw questions in `start()` using `table.seen` (id to last played), and call `table.markSeen([...])` as each one goes up. Ids are per game, so they can't clash.
 - **Everybody against the game.** Give everyone the same place and add `together: "won"` or `together: "lost"` to the results. Losing together pays one crown each and counts as nobody's win.
+- **A last surprise.** If your last picture opens a curtain on the winner, add `after: 1.5` (seconds) to the results. The hub says who won only then, on the TV and on the phones.
 - **House rule.** A phone that does nothing never comes out ahead for it. A game that nobody made a single move in is worth no crowns, whatever `results()` says.
 
 ### The screens

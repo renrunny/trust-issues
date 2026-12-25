@@ -17,7 +17,7 @@ const meta: GameMeta = {
     "If everybody is alone, every chair is taken and everybody gets 3 more.",
     "A late shout is a noise. Heard a fib? Say so on your phone. The last set is triple.",
   ],
-  status: "draft",
+  status: "ready",
   color: "#f7c548",
 };
 

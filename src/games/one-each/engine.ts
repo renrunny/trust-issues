@@ -45,7 +45,7 @@ export interface Beat {
    * sit: one person alone on a name takes a chair.
    * noise: somebody only made a noise, and stays standing.
    * crash: everybody who shouted the same name runs for the same chair.
-   * empty: the light finds the chairs nobody took.
+   * empty: the light finds the chairs nobody took. All of them are in `chairs`, but no more than SIGNS have a name.
    * full: every chair is taken.
    */
   kind: "sit" | "noise" | "crash" | "empty" | "full";
@@ -70,6 +70,9 @@ export interface Result {
   points: Record<PlayerId, number>;
   full: boolean;
 }
+
+/** This many empty chairs say what they were for. More would be a list, and nobody shouts a list at a TV. */
+const SIGNS = 3;
 
 /** The position a report points at, or null for a noise and the answers to an open set. */
 export function spot(d: Dealt, say: string | undefined): number | null {
@@ -140,22 +143,30 @@ export function settle(d: Dealt, says: Readonly<Record<PlayerId, string>>, here:
   const noises = all.filter((id) => says[id] === NOISE && !heard.includes(id));
 
   const chairs = all.length;
-  const order = shuffle(Array.from({ length: chairs }, (_, i) => i), rng);
   const late = (g: { gold: boolean; rare: boolean }) => (g.gold ? 2 : g.rare ? 1 : 0);
   const mixed = shuffle(taken, rng);
   const sits = mixed.filter((g) => g.who.length === 1).sort((a, b) => late(a) - late(b));
   const crashes = mixed.filter((g) => g.who.length > 1).sort((a, b) => a.who.length - b.who.length || late(a) - late(b));
   const full = chairs > 1 && sits.length === chairs;
+  let order = shuffle(Array.from({ length: chairs }, (_, i) => i), rng);
+  if (chairs === 4 && crashes.length === 2) {
+    // Two pairs at a table of four: one heap at each end, or they would be a single one. The first
+    // doesn't land on whoever still waits right beside the row: that is the second person or the third.
+    const waits = (i: number) => crashes[1].who.includes(all[i]);
+    const ends = waits(1) === waits(2) ? shuffle([0, 3], rng) : waits(1) ? [3, 0] : [0, 3];
+    order = [...ends, ...shuffle([1, 2], rng)];
+  }
 
   const beats: Beat[] = sits.map((g) => ({ kind: "sit", ...g, chairs: order.splice(0, 1) }));
   if (noises.length) beats.push({ kind: "noise", who: noises, chairs: [], names: [], gold: false, rare: false });
   beats.push(...crashes.map((g): Beat => ({ kind: "crash", ...g, chairs: order.splice(0, 1) })));
   if (full) beats.push({ kind: "full", who: all, chairs: [], names: [], gold: false, rare: false });
   else if (order.length) {
-    // The one that was on the TV all along makes the best empty chair, then the most forgotten.
+    // The one that was on the TV all along makes the best empty chair, then the most forgotten. That one comes last.
     const unsaid = d.names.map((_, i) => i).filter((i) => !taken.some((g) => g.names[0] === d.names[i]));
     if (d.kind === "list") unsaid.sort((a, b) => Number(gold(b)) - Number(gold(a)) || d.rank[b] - d.rank[a]);
-    const shown = unsaid.slice(0, order.length);
+    const shown = unsaid.slice(0, Math.min(SIGNS, order.length));
+    if (d.kind === "list") shown.sort((a, b) => Number(gold(b)) - Number(gold(a)) || d.rank[a] - d.rank[b]);
     beats.push({ kind: "empty", who: [], chairs: order, names: shown.map((i) => d.names[i]), gold: shown.some(gold), rare: shown.some(rare) });
   }
 
@@ -169,7 +180,7 @@ export function settle(d: Dealt, says: Readonly<Record<PlayerId, string>>, here:
 /* ------------------------------------------------------------------ */
 
 /** Between two drum beats, in seconds. */
-export const BEAT = 0.75;
+const BEAT = 0.75;
 
 /** The warm-up and every shout: quiet, drum, drum, drum, SHOUT, then black until `light`, then on. */
 export interface ShoutTimes {
@@ -180,29 +191,54 @@ export interface ShoutTimes {
 }
 
 export function shoutTimes(moment: "warmup" | "first" | "set" | "last"): ShoutTimes {
-  const quiet = { warmup: 5, first: 6.5, set: 5, last: 6.5 }[moment];
+  // The warm-up begins behind the box art, which the hub shows for two seconds.
+  const quiet = { warmup: 6.5, first: 6.5, set: 5, last: 6.5 }[moment];
   const shout = quiet + 3 * BEAT;
   const light = shout + 1.1;
   return { drums: [quiet, quiet + BEAT, quiet + 2 * BEAT], shout, light, end: light + (moment === "warmup" ? 3 : 0.5) };
 }
 
-/** How long each kind of beat takes in the show. A crowd goes faster. */
-const LENGTH = {
-  sit: (n: number) => Math.min(0.75, 3.6 / n),
-  noise: () => 1.1,
-  crash: (n: number) => Math.min(1.6, 4.2 / n),
-  empty: () => 1.8,
-  full: () => 1.9,
-} as const;
 const SHOW_START = 0.5;
-const POINTS_SECONDS = 1.5;
+const POINTS_SECONDS = 1.7;
+/** Between one empty chair giving its name away and the next. */
+export const UNROLL = 0.45;
+
+/** What the clock has to know about a beat. The TV calls its names labels. */
+type Timed = Pick<Beat, "kind" | "who" | "gold"> & { names?: readonly string[]; labels?: readonly string[] };
+
+/**
+ * The last one to sit, if it matters: they are on the name everybody wanted, or
+ * they can still fill every chair. Then the whole stage holds its breath first.
+ */
+export const decides = (beats: readonly Pick<Beat, "kind" | "gold">[], i: number): boolean => beats[i].kind === "sit" && (beats[i].gold || beats[i + 1]?.kind === "full");
+
+/** How long a beat takes. A crowd goes faster, but the best jokes keep their time. */
+function lengthOf(beats: readonly Timed[], i: number): number {
+  const b = beats[i];
+  const alike = beats.filter((x) => x.kind === b.kind).length;
+  switch (b.kind) {
+    case "sit":
+      return decides(beats, i) ? 2.6 : Math.min(0.9, 4.4 / alike);
+    case "noise":
+      return 1.7;
+    case "crash":
+      // Three or more on one chair: the last one lands after a second and a half, and then they look at each other.
+      if (b.who.length > 2) return alike > 2 ? 2.6 : 3.2;
+      return Math.min(2, 5 / alike);
+    case "empty":
+      // Dark, a lamp, a second in which the room yells the name, and only then the name.
+      return 2.4 + UNROLL * Math.max(0, (b.names ?? b.labels ?? []).length - 1);
+    case "full":
+      return 2.1;
+  }
+}
 
 /** When each beat of the show begins, when the points go up, and when it is over. */
-export function showTimes(beats: readonly Pick<Beat, "kind">[]): { at: number[]; points: number; end: number } {
+export function showTimes(beats: readonly Timed[]): { at: number[]; points: number; end: number } {
   let t = SHOW_START;
-  const at = beats.map((b) => {
+  const at = beats.map((_, i) => {
     const now = t;
-    t += LENGTH[b.kind](beats.filter((x) => x.kind === b.kind).length);
+    t += lengthOf(beats, i);
     return now;
   });
   return { at, points: t, end: t + POINTS_SECONDS };

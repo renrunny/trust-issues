@@ -520,7 +520,7 @@ export default defineRules<State, Move, View>({
     const table = standings(s.scores, seats);
     const top = table.places.filter((p) => p.place === 1);
     const best = top[0]?.score ?? 0;
-    return { places: table.places, headline: best > 0 ? `${ending(s)} ${names(top.map((p) => p.id), seats)} lifted best, with ${best}.` : `${ending(s)} Nobody scored a thing.` };
+    return { ...table, headline: best > 0 ? `${ending(s)} ${names(top.map((p) => p.id), seats)} lifted best, with ${best}.` : `${ending(s)} Nobody scored a thing.` };
   },
 
   /**

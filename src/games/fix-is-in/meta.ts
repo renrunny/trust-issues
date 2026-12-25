@@ -16,7 +16,7 @@ const meta: GameMeta = {
     "The ribbon marks the favorite, a little quicker than the rest.",
     "After every race the replay shows who did it.",
   ],
-  status: "draft",
+  status: "ready",
   order: 30,
   color: "#f2d14b",
 };

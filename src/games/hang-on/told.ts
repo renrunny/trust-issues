@@ -25,12 +25,6 @@ function people(ids: readonly PlayerId[], name: Tale["name"], what: string): str
   return all.length <= 3 && ems(`${list} ${what}`) <= ONE_LINE ? `${list} ${what}` : `${COUNT[all.length]} people ${what}`;
 }
 
-/** "Grandma" for Grandma Jo, unless somebody else's name starts the same way. */
-export function firstName(name: string, everybody: readonly string[]): string {
-  const first = name.split(" ")[0];
-  return first.length > 1 && everybody.filter((n) => n.split(" ")[0] === first).length === 1 ? first : name;
-}
-
 /** One arm, as it lands. */
 export function armLine(id: PlayerId, on: Hold, name: Tale["name"]): string {
   return `${name(id)} grabs ${isBoat(on) ? "the boat" : name(on)}.`;

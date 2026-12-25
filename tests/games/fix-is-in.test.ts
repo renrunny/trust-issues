@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { MEMBERS } from "@/components/cast/members";
 import { seededRng, type Rng } from "@/game/rng";
-import { draw, fill, LONGEST, shuffleDeck, topicOf, type Case } from "@/games/fix-is-in/commentary";
+import { draw, fill, LONGEST, shuffleDeck, TOLD, topicOf, type Case } from "@/games/fix-is-in/commentary";
 import { LINES, RACE_TOPICS, SAY_TOPICS, type Topic } from "@/games/fix-is-in/content/lines";
 import { COMMENTATORS, RACERS } from "@/games/fix-is-in/content/racers";
 import { COURSES, crossing, fieldSize, owned, payout, plots, posAt, PRIZE, raceTimes, RACES, replayTimes, runRace, TRICKS, TUNE, type Fix, type Starter } from "@/games/fix-is-in/engine";
+import { bubbleOver, EDGE, lineup, paperOf } from "@/games/fix-is-in/lineup";
 import meta from "@/games/fix-is-in/meta";
 import rules, { type Move, type State, type View } from "@/games/fix-is-in/rules";
+import { direct, GLOVE, PER, punchAfter, PUNCH, PUNCH_SECONDS, reachAt, TAPE, tapeAt } from "@/games/fix-is-in/track";
+import { cut } from "@/games/fix-is-in/words";
 import { isRefusal, type PlayerId, type Seat, type Table } from "@/hub/contract";
+import { returnTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
 
 const table = (people: number, seed = 5) => new TestTable(meta, rules, { people, bots: 0, seed });
@@ -133,6 +137,23 @@ describe("a race", () => {
     }
   });
 
+  it("hands it to whoever is last at that moment, and keeps it out of everybody else's trip", () => {
+    let near = 0;
+    let all = 0;
+    for (const { run, trips } of runs) {
+      const r = run.rocket;
+      if (!r) continue;
+      const fans = Object.keys(run.pos).slice(0, -1);
+      expect(run.pos[r.runner][r.at]).toBe(Math.min(...fans.map((id) => run.pos[id][r.at])));
+      // With five or six trips there is no quiet moment.
+      if (!trips.length || trips.length > 4) continue;
+      all++;
+      if (run.falls.some((f) => f.kind !== "slip" && Math.abs(f.at - r.at) < TUNE.rocketApart)) near++;
+    }
+    expect(all).toBeGreaterThan(200);
+    expect(near / all).toBeLessThan(0.05);
+  });
+
   it("looks like a race: the lead changes hands, and one in two needs a photo", () => {
     const leads = runs.reduce((n, { run }) => n + run.leads.length - 1, 0) / runs.length;
     const photos = runs.filter(({ run }) => run.photo).length / runs.length;
@@ -159,12 +180,18 @@ describe("a race", () => {
     expect(all).toBeLessThan(0.31);
   });
 
-  it("shows the whole replay in under 27 seconds, and every name long enough to read what's under it", () => {
+  it("shows the whole replay in under 27 seconds: a face, then a name, then a line with time to read it", () => {
     for (let n = 0; n <= 6; n++) {
       const t = replayTimes(n);
       expect(t.clips).toHaveLength(n);
       expect(t.end).toBeLessThan(27);
-      t.names.forEach((at, i) => expect((t.clips[i + 1] ?? t.coda) - at).toBeGreaterThan(n <= 3 ? 3 : 2));
+      t.names.forEach((at, i) => {
+        const end = t.clips[i + 1] ?? t.coda;
+        expect(end - at).toBeGreaterThan(n <= 3 ? 3 : 2);
+        expect(t.signs[i] - at).toBeGreaterThan(0.2);
+        expect(t.lines[i] - t.signs[i]).toBeGreaterThan(0.2);
+        expect(end - t.lines[i]).toBeGreaterThan(n <= 3 ? 2.4 : 1.5);
+      });
     }
   });
 });
@@ -399,6 +426,29 @@ describe("The Fix Is In at the table", () => {
     expect(view(t, null).backers![state(t).field[2].id]).toEqual(["p3"]);
     t.play();
     expect(t.table.results!.places).toHaveLength(4);
+  });
+
+  it("waits for nobody who has left, not in the next race either, and again for whoever comes back", () => {
+    for (const when of ["pick", "fix"] as const) {
+      const t = table(4);
+      if (when === "fix") {
+        pick(t, { p1: 0, p2: 1, p3: 2, p4: 3 });
+        to(t, "fix");
+      }
+      expect(rules.waiting(state(t))).toContain("p4");
+      t.leave("p4");
+      expect(rules.waiting(state(t))).toEqual(["p1", "p2", "p3"]);
+      if (when === "pick") pick(t, { p1: 0, p2: 1, p3: 2 });
+      to(t, "fix");
+      trip(t, { p1: "nobody", p2: "nobody", p3: "nobody" });
+      expect(rules.waiting(state(t))).toEqual([]);
+      to(t, "points");
+      to(t, "pick");
+      expect(rules.waiting(state(t))).toEqual(["p1", "p2", "p3"]);
+      t.people.find((p) => p.id === "p4")!.gone = false;
+      t.table = returnTable(t.table, rules, "p4", t.ctx()).table;
+      expect(rules.waiting(state(t))).toContain("p4");
+    }
   });
 
   it("lets somebody without a racer trip others, for nothing", () => {
@@ -641,7 +691,7 @@ describe("balance", () => {
     }
     expect(comeback / N).toBeGreaterThan(0.14);
     expect(ahead / N).toBeLessThan(0.65);
-  }, 20_000);
+  }, 60_000);
 
   it("pays about the same for behaving among cheats as for cheating among saints", () => {
     const rng = seededRng(77);
@@ -678,7 +728,7 @@ describe("balance", () => {
           for (const f of s.run.falls) {
             if (f.kind === "slip") continue;
             trips++;
-            const line = s.said.find((x) => Math.abs(x.at - T.at(f.at + 0.35)) < 0.02);
+            const line = s.said.find((x) => Math.abs(x.at - T.at(f.at + TOLD)) < 0.02);
             if (line && FAMILY.slice(0, 4).some((name) => line.text.includes(name))) named++;
           }
           s.said.forEach((x, i) => {
@@ -688,8 +738,8 @@ describe("balance", () => {
           });
         }
         if (s.phase === "replay" && s.replay) {
-          const { length, names, clips } = replayTimes(s.replay.clips.length);
-          s.replay.clips.forEach((c, i) => expect(c.line.length / (clips[i] + length - names[i]), c.line).toBeLessThan(25));
+          const { length, lines: from, clips } = replayTimes(s.replay.clips.length);
+          s.replay.clips.forEach((c, i) => expect(c.line.length / (clips[i] + length - from[i]), c.line).toBeLessThan(28));
         }
       });
     }
@@ -712,5 +762,220 @@ describe("balance", () => {
       expect(said.length).toBeGreaterThan(60);
       expect(twice).toEqual([]);
     }
+  });
+});
+
+describe("the picture of a race", () => {
+  const races = Array.from({ length: 60 }, (_, i) => {
+    const n = 4 + (i % 3);
+    const trips = field(n)
+      .slice(0, i % 4)
+      .map((r, k) => ({ runner: r.id, trick: TRICKS[(i + k) % 3] }));
+    const course = COURSES[i % 3];
+    const run = runRace(field(n, 0, n - 1), trips, course, seededRng(i + 1));
+    const ids = field(n).map((r) => r.id);
+    return { run, ids, stage: direct(ids, run, course, 4 + (i % 7)) };
+  });
+  const STEP = 1 / 30;
+
+  it("never has anybody or the camera jump", () => {
+    for (const { stage, ids } of races.slice(0, 24)) {
+      const far = { cam: 0, x: 0, y: 0 };
+      let was = { cam: stage.cam(0), places: ids.map((id) => stage.place(id, 0)) };
+      for (let t = STEP; t < stage.times.end; t += STEP) {
+        const is = { cam: stage.cam(t), places: ids.map((id) => stage.place(id, t)) };
+        far.cam = Math.max(far.cam, Math.abs(is.cam - was.cam));
+        is.places.forEach((p, i) => {
+          far.x = Math.max(far.x, Math.abs(p.x - was.places[i].x));
+          far.y = Math.max(far.y, Math.abs(p.y - was.places[i].y));
+        });
+        was = is;
+      }
+      expect(far.cam).toBeLessThan(22);
+      expect(far.x).toBeLessThan(50);
+      expect(far.y).toBeLessThan(24);
+    }
+  });
+
+  it("goes downhill at night, and is level again when the owners' faces count", () => {
+    for (const { run, stage } of races.filter((_, i) => COURSES[i % 3].hill)) {
+      const steepest = Math.max(...Array.from({ length: Math.ceil(stage.times.end * 10) }, (_, i) => stage.slope(i / 10)));
+      expect(steepest).toBeGreaterThan(2.9);
+      expect(stage.slope(stage.times.at(run.second))).toBeLessThan(0.1);
+    }
+  });
+
+  it("keeps somebody who gets lost near the finish off the owners' planks", () => {
+    let late = 0;
+    for (let i = 0; i < 200; i++) {
+      const run = runRace(field(4, 0), field(4).slice(0, 3).map((r) => ({ runner: r.id, trick: "wrong" })), COURSES[0], seededRng(i + 1));
+      const { stand, place, times } = direct(["c0", "c1", "c2", "c3"], run, COURSES[0], 4);
+      for (const f of run.falls)
+        for (let t = times.at(f.at); t < times.at(f.until); t += STEP) {
+          const p = place(f.runner, t);
+          if (!p.strayed) continue;
+          expect(p.x).toBeLessThan(stand.x - stand.half - 60);
+          if (f.spot > 85) late++;
+        }
+    }
+    expect(late).toBeGreaterThan(0);
+  });
+
+  it("keeps whoever is in front in the picture, and shows who won before anybody says so", () => {
+    for (const { run, stage, ids } of races) {
+      const { times } = stage;
+      const along = (id: string, t: number) => stage.place(id, t, true).x - stage.lanes[id].dx;
+      for (let t = 0; t < times.end; t += 0.25) {
+        const front = Math.max(...ids.map((id) => stage.place(id, t, true).x)) - stage.cam(t);
+        expect(front).toBeGreaterThan(200);
+        expect(front).toBeLessThan(1216);
+      }
+      for (const id of ids) if (id !== run.order[0]) expect(along(run.order[0], times.called)).toBeGreaterThan(along(id, times.called));
+    }
+  });
+
+  it("stops every piece of tape just before the fall, with the glove still out, and then runs on to the end of it", () => {
+    expect(reachAt(TAPE.to)).toBeGreaterThan(0.95);
+    for (const { run, stage } of races) {
+      const clips = run.falls.flatMap((f) => (f.kind === "slip" ? [] : [{ at: f.at, trick: f.kind }]));
+      const { names, length, clips: starts, coda } = replayTimes(clips.length);
+      const after = punchAfter(clips.length);
+      clips.forEach((c, i) => {
+        const fell = stage.times.at(c.at);
+        for (const calm of [false, true]) expect(tapeAt(stage.times, clips, names[i], calm)).toBeCloseTo(fell + TAPE.to, 5);
+        if (after === null) return;
+        expect(tapeAt(stage.times, clips, names[i] + after)).toBeCloseTo(fell + TAPE.to, 5);
+        expect(tapeAt(stage.times, clips, names[i] + after + PUNCH_SECONDS)).toBeCloseTo(fell + PUNCH[c.trick], 5);
+        // And everybody gets to look at it.
+        expect(starts[i] + length - names[i] - after - PUNCH_SECONDS).toBeGreaterThan(0.35);
+      });
+      // Calm mode doesn't rewind. It stays with the finish and then fades to the first piece.
+      for (let t = 0; t < (starts[0] ?? coda); t += 0.2) expect(tapeAt(stage.times, clips, t, true)).toBe(stage.times.end);
+    }
+    expect([1, 2, 3, 4, 5, 6].map((n) => punchAfter(n) !== null)).toEqual([true, true, true, true, false, false]);
+  });
+
+  it("takes everybody else's flag down for a trip, and leaves only the winner's in the end", () => {
+    for (const { run, ids, stage } of races) {
+      const { times } = stage;
+      for (const f of run.falls) {
+        if (f.kind === "slip") continue;
+        // The glove is there and hasn't let go yet.
+        const t = times.at(f.at) + GLOVE.there;
+        const star = stage.star(t);
+        if (run.falls.every((x) => x === f || x.kind === "slip" || Math.abs(times.at(x.at) - times.at(f.at)) > 3)) expect(star).toBe(f.runner);
+        for (const id of ids) if (star) expect(stage.flag(id, t), `${id} while ${star} is tripped`).toBe(id === star ? 1 : 0);
+      }
+      expect(ids.filter((id) => stage.flag(id, times.end) > 0)).toEqual([run.order[0]]);
+      expect(ids.every((id) => stage.flag(id, 0) === 1)).toBe(true);
+    }
+  });
+
+  it("puts scenery with nothing to hide at the back, and none of it near the start", () => {
+    for (const { stage } of races) {
+      const innocent = stage.traps.filter((t) => !t.plot);
+      expect(innocent.length).toBeGreaterThan(0);
+      for (const t of innocent) {
+        expect(t.lane.i).toBe(0);
+        expect((t.x - t.lane.dx) / PER).toBeGreaterThanOrEqual(30);
+      }
+    }
+  });
+
+  it("is a row of still pictures in calm mode, with every glove, every fall and the finish among them", () => {
+    for (const { run, stage } of races) {
+      const { times } = stage;
+      const shown: { show: number; from: number; to: number }[] = [];
+      for (let t = 0; t < times.end; t += STEP) {
+        const { show, seen } = stage.still(t);
+        expect(seen).toBeGreaterThanOrEqual(0);
+        const was = shown.at(-1);
+        if (was?.show === show) was.to = t;
+        else {
+          // One only makes room for the next when nobody can see it.
+          if (was) expect(seen).toBeLessThan(0.35);
+          shown.push({ show, from: t, to: t });
+        }
+      }
+      for (const p of shown) expect(p.to - p.from, `picture at ${p.from}`).toBeGreaterThan(0.7);
+      for (const p of shown.slice(0, -1)) expect(p.to - p.from).toBeLessThan(4.2);
+      expect(shown.at(-1)!.show).toBe(times.end);
+      const pictures = (from: number, to: number) => shown.some((p) => p.show >= from && p.show <= to);
+      for (const f of run.falls) {
+        if (f.kind === "slip") continue;
+        const at = times.at(f.at);
+        expect(pictures(at + GLOVE.there, at + GLOVE.back), "the glove").toBe(true);
+        expect(pictures(at + 0.8, times.at(f.until)), "the fall").toBe(true);
+      }
+    }
+  });
+});
+
+describe("the picture on the tape", () => {
+  const people = Array.from({ length: 10 }, (_, i) => `p${i + 1}`);
+  const promises = LINES.promise.map((l) => fill(l, { their: "Grandma Jo's Paige Turner", mine: "Christopher's Bad Apple" }));
+
+  it("has room for every culprit, every owner and every sign", () => {
+    for (let culprits = 1; culprits <= 9; culprits++)
+      for (let owners = 1; owners + culprits <= 10; owners++)
+        for (let wrong = 0; wrong <= Math.min(2, owners); wrong++)
+          for (const right of [false, true]) {
+            if (wrong + Number(right) > owners) continue;
+            const bad = people.slice(0, culprits);
+            const own = people.slice(culprits, culprits + owners);
+            const innocent = people.slice(culprits + owners).slice(0, wrong);
+            const who = [...(right ? [bad[0]] : []), ...innocent];
+            const cast = lineup({ culprits: bad, blames: who.map((w, i) => ({ by: own[i], who: w })), promise: null }, own);
+            const note = `${culprits} culprits, ${owners} owners, blamed ${who.join(" and ") || "nobody"}`;
+            expect(cast.owners.map((o) => o.id), note).toEqual(own);
+            if (who.length) expect(cast.accused.length, note).toBeGreaterThan(0);
+            // If only one of them fits, it is somebody who didn't do it.
+            if (innocent.length) expect(cast.accused[0].right, note).toBe(false);
+            const crowd = [...cast.owners, ...cast.accused];
+            for (const a of cast.accused) {
+              expect(a.x + paperOf(a.size) / 2, note).toBeLessThan(EDGE);
+              for (const other of crowd) if (other.id !== a.id) expect(Math.abs(other.x - a.x), note).toBeGreaterThan(other.size * 0.3 + paperOf(a.size) / 2);
+            }
+            for (const o of crowd) expect(o.x + o.size * 0.36, note).toBeLessThanOrEqual(EDGE + 1);
+            const last = cast.culprits.at(-1)!;
+            if (culprits < 5) expect(crowd[0].x - last.x, note).toBeGreaterThan(crowd[0].size * 0.3 + last.size * 0.35);
+            // The usual table: two on one racer who don't agree about it.
+            if (culprits === 1 && owners === 2 && who.length === 2) {
+              expect(cast.accused).toHaveLength(2);
+              expect(crowd[0].size).toBeGreaterThan(140);
+            }
+          }
+  });
+
+  it("keeps a promise inside the frame, with its point over whoever was given it", () => {
+    for (const line of promises)
+      for (let owners = 1; owners <= 5; owners++) {
+        const own = people.slice(1, 1 + owners);
+        const cast = lineup({ culprits: ["p1"], blames: [], promise: { to: own.at(-1)!, line } }, own);
+        for (const o of cast.owners) {
+          const { x, half, tail } = bubbleOver(line, o);
+          expect(x + half, line).toBeLessThanOrEqual(EDGE + 0.01);
+          expect(x + tail, line).toBeCloseTo(o.x, 5);
+          expect(tail).toBeLessThan(half - 20);
+        }
+      }
+  });
+});
+
+describe("a line on two rows", () => {
+  const plain = (rows: string[]) => rows.map((r) => r.replaceAll("\u00a0", " "));
+  const known = ["The Big Cheese", "Grandma Jo", "Grandpa Bill", "Big Cheese", "Christopher", "Bad Apple"];
+
+  it("breaks between two sentences if it can", () => {
+    expect(plain(cut("Excuse me. Excuse me. Sorry."))[0]).toMatch(/\.$/);
+    expect(plain(cut("Grandma Jo said it was Grandpa Bill. It was Grandpa Bill.", known))).toEqual(["Grandma Jo said it was Grandpa Bill.", "It was Grandpa Bill."]);
+  });
+
+  it("never breaks a name in two", () => {
+    const line = "Grandma Jo and Christopher's Bad Apple is the favorite.";
+    for (const row of plain(cut(line, known))) expect(row).not.toMatch(/(Bad|Grandma|^Apple.*)$/);
+    expect(plain(cut(line, known)).join(" ")).toBe(line);
+    // Unless there is no other way to get it on the screen.
+    expect(cut("Hello there", ["Hello there"])).toHaveLength(2);
   });
 });

@@ -40,6 +40,16 @@ export function names(ids: readonly PlayerId[], seats: readonly Pick<Seat, "id" 
   return all.length <= 1 ? (all[0] ?? "Nobody") : `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}`;
 }
 
+/** Words that say nothing about who it is. */
+const TITLES = /^(aunt|auntie|aunty|uncle|cousin|mr|mrs|ms|miss|dr|big|little|lil|old|the)\.?$/i;
+
+/** One word instead of a whole name, for where there is no room: "Grandma" for Grandma Jo, but "Theresa" for Aunt Theresa. The whole name if somebody else would answer to that word too. */
+export function shortName(name: string, everybody: readonly string[]): string {
+  const words = name.split(" ");
+  const word = words.length > 1 && TITLES.test(words[0]) ? words[1] : words[0];
+  return word.length > 1 && everybody.filter((n) => n.split(" ").includes(word)).length === 1 ? word : name;
+}
+
 /**
  * The final standings by points. Equal points share a place. Nobody scored at
  * all? Then it is lost together: a table of zeros is no shared win with three

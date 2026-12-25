@@ -76,8 +76,6 @@ export interface State {
   /** Who has used up their doubt. One a game. */
   doubted: PlayerId[];
   past: Past[];
-  /** Sets so far in which every chair was taken. */
-  full: number;
   scores: Scores;
 }
 
@@ -97,8 +95,6 @@ export interface View {
   times: number;
   /** One for everybody here. */
   chairs: number;
-  /** Sets so far in which every chair was taken. */
-  full: number;
   scores: Scores;
   /** On the TV: the one line to print while no beat of the show is running. */
   line?: string;
@@ -116,8 +112,9 @@ export interface View {
     about?: PlayerId;
     /** A set from earlier, once more. */
     encore: boolean;
-    /** On the TV only, for an encore: what happened last time. */
+    /** On the TV only, for an encore: what happened last time, and a chair that has stood empty ever since. */
     recap?: string;
+    cobweb?: number;
   } | null;
   /** Whose shout has been reported. */
   in: PlayerId[];
@@ -139,8 +136,6 @@ export interface View {
     chairs: number;
     beats: (Omit<Beat, "names"> & { labels: string[]; /** For a set about the people here: whose name it is. */ faces: PlayerId[]; line: string })[];
     silent: PlayerId[];
-    /** Who had somebody else tap for them, and who that was. */
-    helped: Record<PlayerId, PlayerId>;
     points: Record<PlayerId, number>;
     full: boolean;
   };
@@ -252,12 +247,15 @@ function show(s: State, table: Table): State {
   if (set.kind === "list" && !set.encore && Object.keys(s.says).length) {
     const crashes = r.beats.filter((b) => b.kind === "crash");
     const biggest = crashes.at(-1);
+    const empty = r.beats.find((b) => b.kind === "empty");
     s.past.push({
       id: set.id,
       crash: biggest ? { who: biggest.who, name: biggest.names[0] } : null,
       crashed: crashes.reduce((sum, b) => sum + b.who.length, 0),
       noises: r.beats.find((b) => b.kind === "noise")?.who.length ?? 0,
-      missing: r.beats.find((b) => b.kind === "empty")?.names[0] ?? null,
+      missing: (empty?.gold ? empty.names[0] : empty?.names.at(-1)) ?? null,
+      empty: empty?.chairs ?? [],
+      told: !r.silent.length,
       named: r.beats.some((b) => b.kind === "sit" || b.kind === "crash"),
       full: r.full,
     });
@@ -269,7 +267,6 @@ function show(s: State, table: Table): State {
 /** The set is over. Only now are the points paid out, or the numbers in the frame would give the ending away. */
 function finish(s: State, table: Table): State {
   pay(s.scores, s.result?.points ?? {});
-  if (s.result?.full && s.trial?.kept !== false) s.full++;
   return next(s, table);
 }
 
@@ -361,11 +358,11 @@ function lineOf(s: State, seats: readonly Seat[]): string | undefined {
     case "report":
     case "fill":
       if (s.settling) return LINES.settling;
-      return s.phase === "fill" ? fillLine(missing(s), seats) : s.set?.kind === "open" ? LINES.reportOpen : LINES.report;
+      return s.phase === "fill" ? fillLine(missing(s), s.here.length, seats) : s.set?.kind === "open" ? LINES.reportOpen : LINES.report;
     case "lock":
       return LINES.lock;
     case "room":
-      return caseLine(caseOf(s, seats));
+      return caseLine(caseOf(s, seats), !s.settling);
     case "verdict":
       return verdictLine(caseOf(s, seats), s.trial!.kept!, Object.keys(s.trial!.votes).length > 0);
     default:
@@ -395,7 +392,6 @@ export default defineRules<State, Move, View>({
       trial: null,
       doubted: [],
       past: [],
-      full: 0,
       scores: zeros(table.seats),
     };
   },
@@ -472,7 +468,6 @@ export default defineRules<State, Move, View>({
       of: SETS,
       times,
       chairs: s.here.length,
-      full: s.full,
       scores: s.scores,
       ...(line ? { line } : {}),
       card: null,
@@ -494,6 +489,7 @@ export default defineRules<State, Move, View>({
       ...(given ? { given: { name: given, pays: GIVEN * times, line: givenLine(given, times) } } : {}),
       ...(set.about ? { about: set.about } : {}),
       ...(past ? { recap: recapLine(past, table.seats) } : {}),
+      ...(past && past.empty[0] < s.here.length ? { cobweb: past.empty[0] } : {}),
     };
 
     if (me !== null && (s.phase === "report" || s.phase === "fill" || s.phase === "lock")) {
@@ -509,15 +505,16 @@ export default defineRules<State, Move, View>({
     }
 
     if (result && me === null) {
-      const telling = { kind: set.kind, verb: verbOf(set), chairs: result.chairs, size: set.names.length, times, turn: s.n, seats: table.seats };
+      const telling = { kind: set.kind, verb: verbOf(set), chairs: result.chairs, size: set.names.length, times, silent: result.silent.length, turn: s.n, seats: table.seats };
       v.show = {
         chairs: result.chairs,
         beats: result.beats.map(({ names, ...b }) => {
           const labels = set.kind === "people" ? names.map((id) => listNames([id], table.seats)) : names;
-          return { ...b, labels, faces: set.kind === "people" ? names : [], line: beatLine({ ...b, names }, { ...telling, labels }) };
+          const [one] = b.who;
+          const helper = b.kind === "sit" && (s.by[one] ?? one) !== one ? listNames([s.by[one]], table.seats) : undefined;
+          return { ...b, labels, faces: set.kind === "people" ? names : [], line: beatLine({ ...b, names }, { ...telling, labels, helper }) };
         }),
         silent: result.silent,
-        helped: Object.fromEntries(Object.entries(s.by).filter(([id, by]) => id !== by)),
         points: result.points,
         full: result.full,
       };
@@ -554,8 +551,7 @@ export default defineRules<State, Move, View>({
 
   results(s, seats) {
     if (s.phase !== "over") return null;
-    const r = standings(s.scores, seats);
-    return s.full ? { ...r, headline: `${r.headline}. Every chair taken ${s.full === 1 ? "once" : s.full === 2 ? "twice" : `${s.full} times`}` } : r;
+    return standings(s.scores, seats);
   },
 
   /**

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { shelf } from "@/games/registry";
 import { Avatar, cx } from "@/components/ui";
 import type { GameMeta } from "@/hub/contract";
+import { ems } from "@/hub/kit/text";
 import { fits, SHELVES, shortPlayers } from "@/hub/facts";
 import { BoxArt, Crowns, PersonIcon } from "@/hub/art";
 import type { PersonView, RoomView } from "@/hub/types";
@@ -13,9 +14,12 @@ import { JoinCard, PeopleList, vars } from "./bits";
 
 /** Long names get smaller print, so that a box never says "Crazy Eig…". */
 const titleSize = (title: string) => (title.length <= 9 ? "1.45rem" : title.length <= 12 ? "1.25rem" : "1.1rem");
+/** The longest go on two lines, half a line up into the picture, so that all boxes stay equally high. */
+const twoLines = (title: string, cols: number) => ems(title) * 1.1 > (cols > 4 ? 9.2 : 11.8);
 
-function Box({ meta, people, votes, disabled, onOpen }: { meta: GameMeta; people: number; votes: PersonView[]; disabled: boolean; onOpen: () => void }) {
+function Box({ meta, cols, people, votes, disabled, onOpen }: { meta: GameMeta; cols: number; people: number; votes: PersonView[]; disabled: boolean; onOpen: () => void }) {
   const fit = fits(meta, people);
+  const two = twoLines(meta.title, cols);
   return (
     <button
       type="button"
@@ -31,7 +35,10 @@ function Box({ meta, people, votes, disabled, onOpen }: { meta: GameMeta; people
         <BoxArt game={meta.id} />
       </span>
       <span className="hub-box-label">
-        <span className="font-display truncate font-extrabold" style={{ fontSize: titleSize(meta.title), lineHeight: "1.67rem" }}>
+        <span
+          className={cx("font-display font-extrabold", two ? "line-clamp-2 text-balance" : "truncate")}
+          style={{ fontSize: titleSize(meta.title), lineHeight: two ? "1.1rem" : "1.67rem", marginTop: two ? "-0.53rem" : undefined }}
+        >
           {meta.title}
         </span>
         <span className="truncate text-[1.1rem] leading-tight font-bold opacity-85">
@@ -126,6 +133,7 @@ export function ShelfTv({
                 <Box
                   key={meta.id}
                   meta={meta}
+                  cols={cols}
                   people={here}
                   votes={room.people.filter((p) => p.wants === meta.id)}
                   disabled={!drives || busy}

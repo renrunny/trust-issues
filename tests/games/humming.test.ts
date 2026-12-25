@@ -5,8 +5,12 @@ import { seededRng, type Rng } from "@/game/rng";
 import { ALL, question } from "@/games/humming/content";
 import { drawDeck, LEVELS } from "@/games/humming/deck";
 import * as E from "@/games/humming/engine";
+import { crownAt } from "@/games/humming/figure";
 import meta from "@/games/humming/meta";
+import { LAST_CALL, news, type Phone } from "@/games/humming/news";
 import rules, { type State, type View } from "@/games/humming/rules";
+import { beside, finale, FLOOR, seating } from "@/games/humming/stage";
+import { THINGS } from "@/games/humming/things";
 import { RING, RULE, underCounter, verdict, voiceOf, waitingFor } from "@/games/humming/words";
 import { CONNECTED_MS, pauseTable, resumeTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
@@ -49,6 +53,8 @@ function toClimb(t: TestTable, who = ids(t)) {
     second: () => (t.now - start) / 1000,
   };
 }
+
+const people = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
 
 function toQuestion(t: TestTable, n: number) {
   while (state(t).n < n || state(t).phase !== "ready") {
@@ -142,7 +148,7 @@ describe("what it is worth", () => {
     const o = E.outcome({ ...eiffel, stops: { grandpa: 4, ella: 5, mum: 6.5, dad: 9.6 } });
     expect(o.gained.dad).toBe(Math.floor((10 * E.stoppedAt(eiffel.scale, 16, 9.6)) / 1665) + 9 + 2);
     expect(o.rows.filter((r) => r.id !== "dad").every((r) => r.alone === 0)).toBe(true);
-    expect(verdict(o, 1, (id) => id)).toBe("dad hummed alone for 3 seconds and got away with it.");
+    expect(verdict(o, 1, (id) => id)).toBe("dad got away with it.");
   });
 
   it("knows who is alone", () => {
@@ -166,7 +172,7 @@ describe("what it is worth", () => {
     expect(E.timesOf(6)).toBe(1);
     const word = { 1: "", 2: "double", 3: "triple" }[E.LAST_TIMES];
     expect(meta.howto.at(-1)).toContain(`counts ${word}`);
-    expect(underCounter({ phase: "ready", n: 7, dark: false, times: E.timesOf(7), go: false, again: false }, [], 1)).toEqual([`Last one. It counts ${word}.`]);
+    expect(underCounter({ phase: "ready", n: 7, dark: false, times: E.timesOf(7), go: false, again: false, from: 0 }, [], 1)).toBe(`Last one. It counts ${word}.`);
     expect(meta.howto[1]).toContain(`${E.BEST_BONUS} extra`);
     expect(meta.howto[2]).toContain(`${E.ALONE_POINTS} more`);
     expect(meta.howto[3]).toContain(`worth ${E.GUESS_POINTS}`);
@@ -190,45 +196,169 @@ describe("what it is worth", () => {
     expect(early.rows.some((r) => r.best)).toBe(false);
   });
 
+  it("never takes a point back from the card of the last one humming", () => {
+    for (const since of [2, 5.03, 9.4])
+      for (const alone of [0.3, 1.2, 2.6, 4.9, 9]) {
+        const until = since + alone;
+        const bangAt = 14;
+        const paid = E.aloneSeconds(since, Math.min(until, bangAt));
+        // The TV hears `late` seconds afterwards that they have let go. If they never do, the clock runs on after the bang.
+        for (let late = 0; late <= E.NEWS_LAG; late += 0.05) {
+          let last = 0;
+          for (let t = since; t < bangAt + E.PATIENCE; t += 0.05) {
+            const shown = E.cardSeconds({ id: "a", since, until: until < bangAt && t >= until + late ? until : null }, t, bangAt);
+            expect(shown).toBeGreaterThanOrEqual(last);
+            last = shown;
+          }
+          expect(last).toBe(paid);
+        }
+      }
+  });
+
+  /** The first `blown` of them hold through the bang, `out` never got on, and the others let go one by one. */
+  const show = (n: number, blown: number, out = 0) => {
+    const all = people(n);
+    const stops = Object.fromEntries(all.slice(blown, n - out).map((id, i) => [id, 3 + i]));
+    const guesses = blown && n - out > blown ? { [`p${blown}`]: "p0" } : {};
+    const o = E.outcome({ ...eiffel, ids: all, on: all.slice(0, n - out), stops, guesses });
+    return { o, s: E.showTimes(o, true) };
+  };
+
   it("keeps every result show in order and under ten seconds", () => {
-    for (const people of [1, 2, 4, 10])
-      for (const last of [undefined, 15.5]) {
-        const all = Array.from({ length: people }, (_, i) => `p${i}`);
-        const held = Object.fromEntries(all.slice(1).map((id, i) => [id, 3 + i]));
-        const o = E.outcome({ ...eiffel, ids: all, on: all, stops: last ? { ...held, p0: last } : held, guesses: people > 1 ? { p1: "p0" } : {} });
+    for (let n = 1; n <= 10; n++)
+      for (let blown = 0; blown <= n; blown++)
+        for (const out of new Set([0, n - blown])) {
+          const { s } = show(n, blown, out);
+          const order = [s.truth, ...s.pops, s.laugh, ...s.rows, s.solo, s.best, s.guess, s.note, s.end];
+          expect(s.line).toBeGreaterThanOrEqual(s.rows[0]);
+          if (out < n) expect(s.note - s.line).toBeGreaterThan(1.49);
+          const sorted = order.slice().sort((a, b) => a - b);
+          // With no bang nobody waits for the laugh.
+          expect(s.pops.length ? order : order.slice(1)).toEqual(s.pops.length ? sorted : sorted.slice(1));
+          expect(s.pops).toHaveLength(blown);
+          expect(s.end, `${n} people, ${blown} blown`).toBeLessThan(10);
+          expect(s.end - s.note).toBeGreaterThanOrEqual(2.5);
+        }
+  });
+
+  it("makes a show of somebody who hummed alone and got away with it", () => {
+    for (let n = 1; n <= 10; n++)
+      for (const until of [15.5, 16 - 1e-7]) {
+        const all = people(n);
+        const o = E.outcome({ ...eiffel, ids: all, on: all, stops: { ...Object.fromEntries(all.map((id, i) => [id, 3 + i])), p0: until } });
         const s = E.showTimes(o, true);
-        const order = [s.truth, s.bang, ...s.rows, s.solo, s.best, s.guess, s.note, s.end];
-        expect(order).toEqual(order.slice().sort((a, b) => a - b));
-        expect(s.solo > s.rows.at(-1)!).toBe(last !== undefined);
-        expect(s.end).toBeLessThan(10);
+        // The room looks at the number and at them, for more than a second. Then the points, and what they dared for comes last.
+        expect(s.rows[0] - s.truth).toBeGreaterThan(1.5);
+        expect(s.solo).toBeGreaterThan(s.rows.at(-1)!);
+        expect(s.best).toBeGreaterThan(s.solo);
+        // The words come with the cheer. When they are about the number, with the wreath.
+        expect(s.line).toBe(until > 15.9 ? s.best : s.solo);
+        expect(s.note).toBeGreaterThan(s.best + 1.2);
+        expect(s.end, `${n} people`).toBeLessThan(10);
+      }
+  });
+
+  it("lets everybody look at whoever blew a fuse for two seconds before anything else happens", () => {
+    for (let n = 1; n <= 10; n++)
+      for (let blown = 1; blown <= n; blown++) {
+        const { o, s } = show(n, blown);
+        // The number has landed by 0.47. Time to read it, and to see who is in trouble.
+        expect(s.pops[0]).toBeGreaterThan(1.1);
+        expect(s.pops.at(-1)! - s.pops[0]).toBeLessThan(0.91);
+        expect(s.laugh - s.pops.at(-1)!).toBeCloseTo(2);
+        expect(s.rows[0]).toBeGreaterThan(s.laugh);
+        // Nothing to say about a blown fuse once the points are up: they come with the last of the others.
+        const safe = o.rows.filter((r) => r.n !== null).length;
+        expect(new Set(s.rows).size).toBe(Math.max(1, safe));
       }
   });
 });
 
-describe("what the TV says", () => {
-  const plain = { phase: "ready", n: 2, dark: false, times: 1 as const, go: false, again: false };
+describe("where everybody sits", () => {
+  it("keeps people above their names when the hub breaks them into two rows", () => {
+    // The hub's grid: ceil(n / 2) columns, at most 19 rem and half a rem apart, in the middle.
+    for (const n of [5, 6, 7, 8, 9, 10]) {
+      const columns = Math.ceil(n / 2);
+      const pitch = Math.min(312, 1224 / columns);
+      const spots = seating(n, true);
+      spots.forEach((spot, i) => {
+        const column = 608 + ((i % columns) - (columns - 1) / 2) * pitch;
+        expect(spot.back).toBe(i < columns);
+        expect(Math.abs(spot.x - column)).toBeLessThanOrEqual(pitch / 4 + 12.01);
+      });
+      // Front and back take turns, so nobody hides behind anybody.
+      const xs = spots.map((x) => x.x).sort((a, b) => a - b);
+      xs.slice(1).forEach((x, i) => expect(x - xs[i]).toBeGreaterThanOrEqual(pitch / 2 - 0.01));
+    }
+  });
 
-  it("explains the game on question 1, until second 4 of the climb", () => {
-    expect(underCounter({ ...plain, n: 1 }, ["Bo"], 1)).toEqual([...RULE]);
-    expect(underCounter({ ...plain, n: 1 }, ["Bo"], 7)).toEqual(["Waiting for Bo's thumb.", RULE[1]]);
-    expect(underCounter({ ...plain, n: 1, phase: "climb" }, [], 3.9)).toEqual([...RULE]);
-    expect(underCounter({ ...plain, n: 1, phase: "climb" }, [], 4)).toEqual([]);
-    expect(underCounter({ ...plain, phase: "climb" }, [], 1)).toEqual([]);
+  it("has room for everybody at the end", () => {
+    // The stage is 1216 wide, and the picture goes on for another 32 on both sides.
+    for (let n = 2; n <= 10; n++)
+      for (const first of [1, 2]) {
+        const ids = people(n);
+        const { spots, winners } = finale(ids, Object.fromEntries(ids.map((id, i) => [id, i < first ? 50 : 40 - i])));
+        expect(winners).toEqual(ids.slice(0, first));
+        for (const id of ids) {
+          expect(spots[id].x - spots[id].room / 2).toBeGreaterThanOrEqual(-10);
+          expect(spots[id].x + spots[id].room / 2).toBeLessThanOrEqual(1226);
+        }
+        if (first === 1) expect(spots.p0).toMatchObject({ x: 608, y: FLOOR });
+      }
+  });
+
+  it("puts nobody's points across their face or off the screen", () => {
+    // "+44" is the widest anybody can get: 1.83 em, and the outline.
+    const wide = (size: number) => 1.95 * size * 16;
+    for (let n = 2; n <= 10; n++)
+      for (const two of n < 5 ? [false] : n > 8 ? [true] : [false, true])
+        for (const { seat } of Object.values(THINGS))
+          for (let avatar = 0; avatar < 32; avatar++)
+            for (const spot of seating(n, two)) {
+              const size = two || n > 5 ? 2.3 : 3;
+              const crown = crownAt(avatar, seat);
+              const [calm, cheers] = [false, true].map((up) => beside(spot, crown, up, size));
+              // It never changes sides, and makes room for a glove.
+              expect(cheers.side).toBe(calm.side);
+              expect(Math.abs(cheers.x - calm.x)).toBeCloseTo(22 * spot.k);
+              for (const { x, side } of [calm, cheers]) {
+                expect(Math.abs(x - spot.x - crown.x * spot.k)).toBeGreaterThanOrEqual(56 * spot.k - 0.01);
+                expect(side === "l" ? x - wide(size) : x).toBeGreaterThanOrEqual(-31);
+                expect(side === "l" ? x : x + wide(size)).toBeLessThanOrEqual(1247);
+              }
+            }
+  });
+});
+
+describe("what the TV says", () => {
+  const plain = { phase: "ready", n: 2, dark: false, times: 1 as const, go: false, again: false, from: 0 };
+
+  it("explains the game on question 1, one line at a time, until second 4 of the climb", () => {
+    expect(underCounter({ ...plain, n: 1 }, ["Bo"], 1)).toBe(RULE[0]);
+    expect(underCounter({ ...plain, n: 1 }, ["Bo"], 7)).toBe("Waiting for Bo's thumb.");
+    expect(underCounter({ ...plain, n: 1, again: true }, ["Bo"], 1)).toBe("False start. Everybody hold again.");
+    // All thumbs are down: now it matters when to let go.
+    expect(underCounter({ ...plain, n: 1, go: true }, [], 7)).toBe(RULE[1]);
+    expect(underCounter({ ...plain, n: 1, phase: "climb" }, [], 3.9)).toBe(RULE[1]);
+    expect(underCounter({ ...plain, n: 1, phase: "climb" }, [], 4)).toBeNull();
+    expect(underCounter({ ...plain, phase: "climb" }, [], 1)).toBeNull();
+    // In the held breath the clock has only just started, and the climb is long since over.
+    expect(underCounter({ ...plain, n: 1, phase: "climb", from: 13 }, [], 0.5)).toBeNull();
   });
 
   it("names whose thumb is missing", () => {
     expect(waitingFor(["Grandpa"])).toBe("Waiting for Grandpa's thumb.");
     expect(waitingFor(["Bo", "Grandpa"])).toBe("Waiting for Bo's and Grandpa's thumbs.");
     expect(waitingFor(["Bo", "Cy", "Dee"])).toBe("Waiting for 3 thumbs.");
-    expect(underCounter(plain, ["Bo"], 5.9)).toEqual([]);
-    expect(underCounter(plain, ["Bo"], 6)).toEqual(["Waiting for Bo's thumb."]);
-    expect(underCounter({ ...plain, go: true }, ["Bo"], 6)).toEqual([]);
+    expect(underCounter(plain, ["Bo"], 5.9)).toBeNull();
+    expect(underCounter(plain, ["Bo"], 6)).toBe("Waiting for Bo's thumb.");
+    expect(underCounter({ ...plain, go: true }, ["Bo"], 6)).toBeNull();
   });
 
   it("announces the dark, the false start and the end", () => {
-    expect(underCounter({ ...plain, dark: true }, [], 0)).toEqual(["This time the counter goes dark. Count in your head."]);
-    expect(underCounter({ ...plain, again: true }, ["Bo"], 0)).toEqual(["False start. Everybody hold again."]);
-    expect(underCounter({ ...plain, phase: "coast" }, [], 0)).toEqual(["Everybody let go. How far was it?"]);
+    expect(underCounter({ ...plain, dark: true }, [], 0)).toBe("This time the counter goes dark. Count in your head.");
+    expect(underCounter({ ...plain, again: true }, ["Bo"], 0)).toBe("False start. Everybody hold again.");
+    expect(underCounter({ ...plain, phase: "coast" }, [], 0)).toBe("Everybody let go. How far was it?");
   });
 
   it("only says everybody when it was everybody", () => {
@@ -241,7 +371,7 @@ describe("what the TV says", () => {
     expect(say(on({ Ana: 0, Bo: 0 }, ["Ana", "Bo"]))).toBe("Everybody let go at zero.");
     expect(say(on({ Ana: 5, Bo: 6, Cy: 6.5, Dee: 6.9 }, ["Ana", "Bo", "Cy", "Dee"]))).toBe("All safe. Dee got closest.");
     expect(say(on({ Ana: 3, Bo: 3 }, ["Ana", "Bo", "Cy", "Dee"]))).toBe("Cy and Dee blew a fuse.");
-    expect(say(on({ Ana: 3, Bo: 3, Cy: 3, Dee: 9 }, ["Ana", "Bo", "Cy", "Dee"]))).toBe("Dee hummed alone for ages and got away with it.");
+    expect(say(on({ Ana: 3, Bo: 3, Cy: 3, Dee: 9 }, ["Ana", "Bo", "Cy", "Dee"]))).toBe("Dee got away with it.");
   });
 });
 
@@ -577,6 +707,30 @@ describe("awkward moments", () => {
     expect(see(t).result!.rows.every((r) => !r.bang && r.n !== null)).toBe(true);
   });
 
+  it("doesn't lose a question to somebody who presses Skip twice", () => {
+    const t = table(4);
+    const climb = toClimb(t);
+    climb.at(0.35);
+    t.skip();
+    expect(see(t)).toMatchObject({ phase: "climb", n: 1, holding: ["p1", "p2", "p3", "p4"] });
+    expect(see(t).from).toBeCloseTo(0.35);
+    // The climb goes on by the same seconds, and the bang hasn't moved.
+    climb.go("p1", 5);
+    expect(state(t).stops.p1).toBeCloseTo(5);
+    climb.bang("p2");
+    expect(state(t).banged).toEqual(["p2"]);
+  });
+
+  it("lets a third Skip through", () => {
+    const t = table(3);
+    const climb = toClimb(t);
+    climb.at(0.3);
+    t.skip();
+    climb.at(0.6);
+    t.skip();
+    expect(state(t).phase).toBe("result");
+  });
+
   it("doesn't buzz anybody's phone when the climb begins", () => {
     const t = table(3);
     toClimb(t, ["p1", "p2"]);
@@ -609,6 +763,46 @@ describe("awkward moments", () => {
     const ten = Array.from({ length: 10 }, (_, i) => voiceOf(i, 1));
     expect(new Set(ten.map((v) => `${v.voice}${v.key}`)).size).toBe(10);
     expect(RING).toHaveLength(8);
+  });
+});
+
+describe("what a phone tells the server", () => {
+  const mine = { holding: false, bang: false, number: null, guess: null, heard: null };
+  const climb = { phase: "climb" as const, mine, deaf: [] as string[] };
+  const phone: Phone = { me: "p1", thumb: "down", t: 1, liftedAt: null, sound: true, helped: false };
+  const holding = { ...climb, mine: { ...mine, holding: true } };
+
+  it("says what the thumb does, once", () => {
+    expect(news({ ...climb, phase: "ready" }, { ...phone, t: 0 })).toEqual({ type: "hold" });
+    expect(news(climb, phone)).toEqual({ type: "hold" });
+    expect(news(holding, phone)).toBeNull();
+    expect(news(holding, { ...phone, thumb: "off", t: 7, liftedAt: 6.5 })).toEqual({ type: "letgo", at: 6.5 });
+    expect(news(climb, { ...phone, thumb: "off", t: 7, liftedAt: 6.5 })).toBeNull();
+    expect(news(holding, { ...phone, thumb: "blown", t: 14 })).toEqual({ type: "bang" });
+    expect(news({ ...climb, phase: "result" }, phone)).toBeNull();
+  });
+
+  it("doesn't hum on for nobody when its thumb reached the server too late", () => {
+    const t = table(3);
+    const climbing = toClimb(t, ["p1", "p2"]);
+    // p3's thumb lands at 1.6, and the message takes 2.2 seconds.
+    climbing.at(3.8);
+    expect(t.move("p3", { type: "hold" }, { quiet: true }).ok).toBe(false);
+    const view = see(t, "p3");
+    expect(view.mine!.holding).toBe(false);
+    expect(news(view, { ...phone, me: "p3", t: 3.8 })).toBe("drop");
+    expect(news(view, { ...phone, me: "p3", t: LAST_CALL - 0.1 })).toEqual({ type: "hold" });
+  });
+
+  it("asks the TV to hum for it while it has no sound, and takes over again", () => {
+    expect(news(holding, { ...phone, sound: false })).toEqual({ type: "heard", ok: false });
+    // Not before the climb: one tap may still wake it.
+    expect(news({ ...holding, phase: "ready" }, { ...phone, sound: false })).toBeNull();
+    const deaf = { ...holding, deaf: ["p1"] };
+    expect(news(deaf, { ...phone, sound: false, helped: true })).toBeNull();
+    expect(news(deaf, { ...phone, helped: true })).toEqual({ type: "heard", ok: true });
+    // Whoever said in the sound check that they can't hear it knows better than the phone.
+    expect(news(deaf, phone)).toBeNull();
   });
 });
 
@@ -865,7 +1059,8 @@ describe("balance", () => {
     }
     // Knowing things has to help.
     expect(won.honest / played.honest).toBeGreaterThan(won.random / played.random);
-  });
+    // Fifteen hundred games on paper: one second on a quiet machine, five on a busy one.
+  }, 30_000);
 
   it("doesn't pay to be first out, or to sit there until everybody else has gone", () => {
     const rng = seededRng(7);

@@ -103,6 +103,8 @@ export interface State {
   grudges: Grudge[];
   deck: Deck;
   scores: Scores;
+  /** Who has left. Nobody waits for them. */
+  gone: PlayerId[];
 }
 
 export type Move = { type: "pick"; racer: string } | { type: "trip"; racer: string } | { type: "blame"; who: string };
@@ -191,6 +193,7 @@ const suspectsOf = (s: Pick<State, "picks" | "fixes">, runner: RunnerId): Player
 function openPick(s: State, table: Table): State {
   s.phase = "pick";
   s.from = "pick";
+  s.gone = table.seats.filter((x) => x.gone).map((x) => x.id);
   s.picks = {};
   s.fixes = {};
   s.tricks = {};
@@ -330,7 +333,7 @@ function openReplay(s: State, table: Table): State {
   const heat = (p: Plot) => (backers[p.runner].length ? 10 : 0) + p.culprits.length * 5 - run.order.indexOf(p.runner) + (p.runner === s.favorite ? 1 : 0);
   const clips = [...s.deeds]
     .sort((p, q) => heat(p) - heat(q))
-    .map((plot): Clip => {
+    .map((plot, i): Clip => {
       const { at, until, hideout } = tripOf(run, plot.runner)!;
       const owners = backers[plot.runner];
       const hidden = hideout ?? "hedge";
@@ -355,7 +358,7 @@ function openReplay(s: State, table: Table): State {
         s.deck,
         rng,
         used,
-        room(times.length * (1 - SHOW.name)),
+        room(times.clips[i] + times.length - times.lines[i]),
       );
       return { runner: plot.runner, trick: plot.trick, hideout: hidden, at, until, culprits: plot.culprits, blames, promise: topic === "broke" ? broken : null, line };
     });
@@ -436,6 +439,7 @@ export default defineRules<State, Move, View>({
         grudges: [],
         deck: shuffleDeck(seen, rng),
         scores: zeros(table.seats),
+        gone: [],
       },
       table,
     );
@@ -499,7 +503,10 @@ export default defineRules<State, Move, View>({
   },
 
   // Somebody left, and everybody else may have been waiting for just them.
-  roster: settle,
+  roster(s, table) {
+    s.gone = table.seats.filter((x) => x.gone).map((x) => x.id);
+    return settle(s, table);
+  },
 
   view(s, me) {
     const { phase } = s;
@@ -547,7 +554,7 @@ export default defineRules<State, Move, View>({
   step: (s) => (s.phase === "lock" ? `${s.from}:${s.race}` : `${s.phase}:${s.race}`),
 
   waiting(s) {
-    const ids = Object.keys(s.scores);
+    const ids = Object.keys(s.scores).filter((id) => !s.gone.includes(id));
     if (s.phase === "pick") return ids.filter((id) => s.picks[id] === undefined);
     if (s.phase === "fix") return ids.filter((id) => s.fixes[id] === undefined);
     return [];
