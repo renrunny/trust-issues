@@ -18,7 +18,7 @@ const meta: GameMeta = {
     "Within 3 seconds pays 5, within 7 pays 3, else 2 for the closest. Misses pay the talker.",
     "Talking pays 1 per 10 seconds, but after 35 a hook may take that. The last talk is double.",
   ],
-  status: "draft",
+  status: "ready",
   color: "#5fd0c5",
 };
 
