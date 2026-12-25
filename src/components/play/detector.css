@@ -59,6 +59,10 @@
   translate: 0 -50%;
 }
 
+/* Two lines in one place. */
+.det-sub { display: grid; }
+.det-sub > * { grid-area: 1 / 1; }
+
 .btn.stake.det-say {
   gap: 0.1rem;
   min-height: 6.5rem;
@@ -78,4 +82,20 @@
   .phone:has(aside) .det-room { flex: none; height: auto; min-height: 0; container-type: normal; }
   .phone:has(aside) .det-text { font-size: 1.25rem; }
   .phone:has(aside) .det-selling { font-size: 5rem; }
+}
+/* Every word of the statement and the slip counts, so on a short screen the air around them goes first. */
+@media (max-height: 36rem) {
+  .phone-main:has(.det-text) { padding-block: 0.4rem 0.5rem; }
+  .phone-main:has(.det-note) > div { gap: 0.5rem; }
+}
+/* On its side: the words first, with the slip beside them, and the buttons after them instead of on top. */
+@media (max-height: 34rem) {
+  .phone-foot:has(.det-say) { position: static; }
+  .det-room { display: none; }
+  .btn.stake.det-say { min-height: 3.5rem; }
+}
+@media (max-height: 34rem) and (min-width: 40rem) {
+  .phone-col:has(.det-say) { max-width: 44rem; }
+  .phone-main:has(.det-note) > div { flex-direction: row; }
+  .det-note { flex: none; max-width: 50%; }
 }

@@ -8,6 +8,7 @@
  * out on a half-finished masterpiece, it is handed in as it is: a second and a
  * half before the deadline by the server's clock, and once more just before
  * the end if the first try didn't get through. Nothing typed, nothing sent.
+ * Answers that are put together from a few taps are handed in the same way.
  *
  * Each seat has one slot per room, stamped with the step it belongs to, so the
  * next question always starts empty and nothing piles up.
@@ -33,7 +34,7 @@ const KEEP_MS = 4 * 60 * 60 * 1000;
 /** How long before the deadline we hand it in, and when we try again. */
 const HAND_IN_MS = [1500, 600];
 /** A phone that goes dark this close to the end isn't coming back in time. */
-const LAST_LOOK_MS = 5000;
+const LAST_LOOK_MS = 10_000;
 /** The next question has to be there within this time to say so as well. */
 const NOTE_MS = 8000;
 
@@ -65,6 +66,28 @@ function sweep(keep: string): void {
   } catch {
     // No storage, nothing to sweep.
   }
+}
+
+/** Calls `handIn` just before the clock runs out, and when the phone goes dark close to the end. */
+function useLastCall(room: RoomHandle, view: ClientView, handIn: () => void): void {
+  const { serverNow, online } = room;
+  // Null while the host has paused the clock, and moved along when they add time.
+  const deadline = view.pausedLeft === null ? view.deadline : null;
+  const now = useEffectEvent(handIn);
+  useEffect(() => {
+    if (deadline === null) return;
+    const left = deadline - serverNow();
+    const timers = HAND_IN_MS.map((early) => setTimeout(() => now(), Math.max(0, left - early)));
+    const onHide = () => {
+      if (document.visibilityState === "hidden" && deadline - serverNow() < LAST_LOOK_MS) now();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => {
+      timers.forEach(clearTimeout);
+      document.removeEventListener("visibilitychange", onHide);
+    };
+    // Back online: if the time is nearly up, the timers above fire at once.
+  }, [deadline, serverNow, online]);
 }
 
 export interface DraftHandle {
@@ -106,7 +129,7 @@ export function useDraft({
   // What the server has already turned down. Asking again won't change its mind.
   const refused = useRef<string | null>(null);
 
-  const handIn = useEffectEvent(async () => {
+  useLastCall(room, view, async () => {
     const typed = text.trim();
     if (!typed || busy || draft?.took || typed === refused.current || !ready(typed)) return;
     const res = await submit(typed);
@@ -118,41 +141,44 @@ export function useDraft({
     }
   });
 
-  const { serverNow, online } = room;
-  // Null while the host has paused the clock, and moved along when they add time.
-  const deadline = view.pausedLeft === null ? view.deadline : null;
-  useEffect(() => {
-    if (deadline === null) return;
-    const left = deadline - serverNow();
-    const timers = HAND_IN_MS.map((early) => setTimeout(() => void handIn(), Math.max(0, left - early)));
-    const onHide = () => {
-      if (document.visibilityState === "hidden" && deadline - serverNow() < LAST_LOOK_MS) void handIn();
-    };
-    document.addEventListener("visibilitychange", onHide);
-    return () => {
-      timers.forEach(clearTimeout);
-      document.removeEventListener("visibilitychange", onHide);
-    };
-    // Back online: if the time is nearly up, the timers above fire at once.
-  }, [deadline, serverNow, online]);
-
   return { text, setText, clear };
 }
 
 /**
- * True when this phone's answer was handed in by the clock rather than by a
+ * The same for an answer of a few taps and a button: once every part of it is
+ * chosen (`ready`), running out of time presses the button. A phone on which
+ * nothing was chosen still says nothing.
+ */
+export function useHandIn({ room, view, busy, ready, submit }: { room: RoomHandle; view: ClientView; busy: boolean; ready: boolean; submit: () => Promise<SendResult> }): void {
+  const slot = slotOf(view);
+  const step = stepOf(view);
+  const settled = useRef(false);
+  useLastCall(room, view, async () => {
+    if (!ready || busy || settled.current) return;
+    const res = await submit();
+    settled.current = res.ok || res.code !== "offline";
+    if (res.ok && res.changed) writeRaw(slot, JSON.stringify({ step, text: "", at: Date.now(), took: true } satisfies Draft));
+  });
+}
+
+/**
+ * "took" when this phone's answer was handed in by the clock rather than by a
  * thumb: for the rest of that step, and all through the next one if that came
- * right after. It never goes away by itself, because everything below it would
- * jump, and some of that can only be tapped once.
+ * right after. "lost" all through the next step when something was still being
+ * written and never got in, because the phone was asleep. It never goes away
+ * by itself, because everything below it would jump, and some of that can only
+ * be tapped once.
  *
  * Screens are mounted anew for every step, which is when "right after" is decided.
  */
-export function useTook(view: ClientView): boolean {
+export function useTook(view: ClientView): "took" | "lost" | null {
   const slot = slotOf(view);
   const draft = parse(useStoredRaw(slot));
-  const [justNow] = useState(() => {
-    const before = parse(readRaw(slot));
-    return before?.took === true && Date.now() - before.at < NOTE_MS;
+  const [before] = useState(() => {
+    const was = parse(readRaw(slot));
+    if (was?.took) return Date.now() - was.at < NOTE_MS ? "took" : null;
+    return was?.text.trim() && was.step === `${view.gameNo}:${view.seq - 1}` ? "lost" : null;
   });
-  return draft?.took === true && (justNow || draft.step === stepOf(view));
+  if (draft?.took) return before === "took" || draft.step === stepOf(view) ? "took" : null;
+  return before === "lost" ? "lost" : null;
 }

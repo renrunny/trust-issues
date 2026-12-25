@@ -10,13 +10,29 @@ import { Avatar, cx } from "@/components/ui";
 import { ErrorNote, Spinner, type Sender } from "./parts";
 import "./words.css";
 
-/** "Time! We took what you had." Only when the clock handed the answer in. */
+/** What this player wrote in the round that is on, if it got in. It may have been borrowed, or one of the lines on offer. */
+function written(view: ClientView): string | undefined {
+  const r = view.round;
+  switch (r?.kind) {
+    case "fib":
+      return r.my?.lie;
+    case "memo":
+      return r.my?.answer;
+    case "face":
+      return r.my?.joke;
+    case "gift":
+      return r.my?.pitch;
+  }
+}
+
+/** "Time! We took what you had." Only when the clock handed the answer in, or when a sleeping phone couldn't. */
 export function Took({ view }: { view: ClientView }) {
-  const took = useTook(view);
+  const how = useTook(view);
+  const took = how === "took" || (how === "lost" && written(view) === undefined);
   // The status region is there before the words are, so that they get read out.
   return (
     <div role="status" className={took ? undefined : "contents"}>
-      {took && <p className="wp-took animate-pop">Time! We took what you had.</p>}
+      {took && <p className="wp-took animate-pop">{how === "took" ? "Time! We took what you had." : "Time! What you were writing didn't make it."}</p>}
     </div>
   );
 }

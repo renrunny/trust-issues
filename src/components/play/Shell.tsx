@@ -7,7 +7,7 @@
  */
 
 import Link from "next/link";
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { buzz } from "@/client/sound";
 import { setCalm, useCalm } from "@/client/storage";
@@ -17,7 +17,7 @@ import type { ClientView, PublicPlayer } from "@/game/types";
 import { Avatar, cx, fmt } from "@/components/ui";
 import { heldBack, placeNow } from "./aside";
 import { CheerBar } from "./Cheers";
-import { ErrorNote, needsInput, ordinal, PhoneContext, playerById, revealedPlace, Spinner, useSender } from "./parts";
+import { askKey, ErrorNote, needsInput, ordinal, PhoneContext, playerById, revealedPlace, Spinner, useSender } from "./parts";
 import { useBackGuard, useDrafts, useTrouble } from "./robust";
 import { useCount } from "./Story";
 import { useShown } from "./useShown";
@@ -372,6 +372,39 @@ function RemoteBar({ room, view }: { room: RoomHandle; view: ClientView }) {
 /* Shell                                                               */
 /* ------------------------------------------------------------------ */
 
+/** Nobody has read a new question and chosen an answer in less than this. */
+const SETTLE_MS = 500;
+
+/**
+ * Phones invite people to tap reactions right up to the moment a question
+ * comes up in the same place, and most answers are for good. So the first taps
+ * on a new question are ignored: they were meant for the screen before. `asked`
+ * changes with every question. Typing, keyboards and screen readers are left
+ * alone.
+ */
+function useSettle(asked: string | null) {
+  const since = useRef(Number.NEGATIVE_INFINITY);
+  /** This touch began too early, so whatever it does when it lifts off doesn't count either. */
+  const early = useRef(false);
+  useLayoutEffect(() => {
+    if (asked !== null) since.current = performance.now();
+  }, [asked]);
+  return useMemo(() => {
+    const soon = (target: EventTarget) => performance.now() - since.current < SETTLE_MS && !(target as Element).closest("input, textarea, label");
+    return {
+      onPointerDownCapture: (e: PointerEvent) => {
+        early.current = soon(e.target);
+        if (early.current) e.stopPropagation();
+      },
+      onClickCapture: (e: MouseEvent) => {
+        if (e.detail === 0 || !(early.current || soon(e.target))) return;
+        e.preventDefault();
+        e.stopPropagation();
+      },
+    };
+  }, []);
+}
+
 export interface Notice {
   tone: "good" | "calm";
   text: string;
@@ -406,6 +439,7 @@ export function Shell({
   const main = useRef<HTMLElement>(null);
   const trouble = useTrouble(room.online);
   const leaving = useBackGuard();
+  const settle = useSettle(askKey(view));
   useDrafts(main, `${view.code}:${me.id}`, `${view.gameNo}:${view.seq}`);
   const phone = useMemo(() => ({ room, view, me }), [room, view, me]);
 
@@ -425,7 +459,7 @@ export function Shell({
             {trouble ? (
               <p className="animate-drop">
                 <Spinner className="text-sky" />
-                Reconnecting. Your answers are safe.
+                {yourTurn ? "Reconnecting. We'll send it as soon as you're back." : "Reconnecting. Your answers are safe."}
               </p>
             ) : leaving ? (
               <p className="animate-drop">Still in. Go back again to leave.</p>
@@ -442,7 +476,7 @@ export function Shell({
           </div>
         )}
 
-        <main ref={main} className="phone-main flex flex-1 flex-col gap-4">
+        <main ref={main} className="phone-main flex flex-1 flex-col gap-4" {...settle}>
           <PhoneContext.Provider value={phone}>
             <FooterSlot.Provider value={footerSlot}>{children}</FooterSlot.Provider>
           </PhoneContext.Provider>
@@ -451,7 +485,7 @@ export function Shell({
           {yourTurn ? "Your turn. Look at your phone." : ""}
         </p>
 
-        <div className="phone-foot">
+        <div className="phone-foot" {...settle}>
           <div ref={setFooterSlot} />
           {/* The server takes no reactions while phones have something to answer. One bar for the whole show, so a tap never gets lost between two moments. */}
           {!asking && <CheerBar room={room} view={view} />}

@@ -2,7 +2,7 @@
 
 /** While everyone is still arriving: a few quick questions about yourself, which The Lie Detector will use against you. */
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Polly } from "@/components/cast/Polly";
 import { SECRETS_MAX } from "@/game/constants";
 import { secretsFor } from "@/game/detector";
@@ -98,25 +98,33 @@ function Ask({ q, busy, onAnswer }: { q: SecretQ; busy: string | null; onAnswer:
   );
 }
 
+/**
+ * What Polly can still ask this phone, in its own order. Answers that have been
+ * on the TV are used up: the whole room knows them. Those questions come back
+ * only when there is nothing else left.
+ */
+export function openQuestions(view: ClientView): SecretQ[] {
+  const { id = "", secrets: told = [], asked = [] } = view.me;
+  const open = secretsFor(view.settings.ages).filter((q) => !told.includes(q.id));
+  const fresh = open.filter((q) => !asked.includes(q.id));
+  return (fresh.length ? fresh : open).sort((a, b) => hash(id + a.id) - hash(id + b.id));
+}
+
 /** Whether Polly still has something to ask this phone. Only The Lie Detector has any use for the answers. */
 export function stillAsking(view: ClientView): boolean {
-  if (view.settings.ending !== "detector") return false;
-  const told = view.me.secrets ?? [];
-  return told.length < SECRETS_MAX && secretsFor(view.settings.ages).some((q) => !told.includes(q.id));
+  return view.settings.ending === "detector" && (view.me.secrets?.length ?? 0) < SECRETS_MAX && openQuestions(view).length > 0;
 }
 
 /** Rendered for as long as there is something to ask (see stillAsking). */
-export function Secrets({ room, view, me }: ScreenProps) {
+export function Secrets({ room, view }: ScreenProps) {
   const s = useSender(room.send);
-  const told = useMemo(() => view.me.secrets ?? [], [view.me.secrets]);
+  const told = view.me.secrets ?? [];
   /** Ones they would rather not go into. They come back when there is nothing else left to ask. */
   const [passed, setPassed] = useState<string[]>([]);
   const [heard, setHeard] = useState<string | null>(null);
-  const ages = view.settings.ages;
-  const all = useMemo(() => secretsFor(ages).slice().sort((a, b) => hash(me.id + a.id) - hash(me.id + b.id)), [ages, me.id]);
-  const open = all.filter((q) => !told.includes(q.id));
+  const open = openQuestions(view);
   const q = open.find((x) => !passed.includes(x.id)) ?? open.toSorted((a, b) => passed.lastIndexOf(a.id) - passed.lastIndexOf(b.id))[0];
-  const most = Math.min(SECRETS_MAX, all.length);
+  const most = Math.min(SECRETS_MAX, secretsFor(view.settings.ages).length);
 
   useEffect(() => {
     if (!heard) return;

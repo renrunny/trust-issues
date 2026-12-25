@@ -7,12 +7,14 @@
  */
 
 import { useState } from "react";
+import { useHandIn } from "@/client/useDraft";
 import type { RoomHandle } from "@/client/useRoom";
 import type { ClientView, RoundView } from "@/game/types";
 import { cx } from "@/components/ui";
 import { People, Person } from "./quick";
 import { Footer } from "./Shell";
 import { Choice, Chose, ErrorNote, Locked, playerById, progressLine, roundKicker, Spinner, Tick, useScrollTop, useSender, type ScreenProps } from "./parts";
+import { Took } from "./words";
 
 type Read = Extract<RoundView, { kind: "read" }>;
 type Step = "own" | "guess";
@@ -88,10 +90,8 @@ function Form({ room, view, r }: { room: RoomHandle; view: ClientView; r: Read }
   const ready = own !== null && guess !== null;
   useScrollTop(step);
 
-  function submit() {
-    if (own === null || guess === null || busy) return;
-    void s.run("read", { type: "read", own, guess });
-  }
+  const submit = () => s.run("read", { type: "read", own: own!, guess: guess! });
+  useHandIn({ room, view, busy, ready, submit });
 
   return (
     <>
@@ -134,7 +134,7 @@ function Form({ room, view, r }: { room: RoomHandle; view: ClientView; r: Read }
             <strong>{guess === null ? "?" : answerLabel(view, r, guess, "Me")}</strong>
           </button>
         </div>
-        <button type="button" data-testid="read-submit" className="btn btn-gold btn-lg btn-block" disabled={!ready || busy} aria-busy={busy || undefined} onClick={submit}>
+        <button type="button" data-testid="read-submit" className="btn btn-gold btn-lg btn-block" disabled={!ready || busy} aria-busy={busy || undefined} onClick={() => ready && !busy && void submit()}>
           {busy && <Spinner />}
           Lock it in
         </button>
@@ -151,6 +151,7 @@ export function ReadScreen({ room, view }: ScreenProps) {
   if (my.own !== undefined) {
     return (
       <Locked wait={progressLine(view)}>
+        <Took view={view} />
         <Chose label={r.sub === "who" ? "You think:" : r.sub === "scale" ? "Your rating:" : "Your answer:"}>{answerLabel(view, r, my.own, "yourself")}</Chose>
         <Chose label="Your guess for the room:">{answerLabel(view, r, my.guess)}</Chose>
       </Locked>
