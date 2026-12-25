@@ -257,7 +257,7 @@ function cuesFor(view: ClientView): Array<[Cue, number]> {
     case "memoReveal":
       return [
         ["drum", 0],
-        [beat.oddId && beat.fooled.length >= beat.spotted.length ? "lie" : "truth", T.memoStamp],
+        [beat.oddId && (beat.fooled.length > beat.spotted.length || !beat.spotted.length) ? "lie" : "truth", T.memoStamp],
       ];
     case "faceTop":
       return [[beat.voters.length ? "laugh" : "crickets", 0.6]];
