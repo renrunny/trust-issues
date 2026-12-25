@@ -20,6 +20,7 @@ import type { HostActions } from "./hooks";
 import { CrownMark, RemoteMark, SecretMark } from "./marks";
 import { Qr } from "./Qr";
 import { settingsSummary } from "./Settings";
+import { fill } from "./words";
 
 /** Polly asks for this many (see the phones' lobby). */
 const SECRETS = 3;
@@ -94,7 +95,8 @@ function PollyBox({ settings, players }: { settings: Settings; players: readonly
   const words = speech && !speech.line.onScreen ? caption(speech.line.text) : talk;
   return (
     <div className="tv-loge">
-      <p key={words} className="tv-bubble animate-pop" data-tail="down" role="status" style={{ fontSize: `${words.length > 70 ? 1.4 : 1.6}rem` }}>
+      {/* As big as it goes without climbing up behind the buttons. */}
+      <p key={words} className="tv-bubble animate-pop" data-tail="down" role="status" style={{ fontSize: fill(words, 16, 6.7, 1.6, 1.05, 1.2) }}>
         {words}
       </p>
       <PollyNow className="shrink-0" style={{ fontSize: "7.4rem" }} />

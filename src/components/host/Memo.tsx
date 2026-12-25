@@ -231,7 +231,6 @@ function RevealBeat({ round, beat, oddId }: { round: MemoRoundView; beat: BeatOf
                 width={cell}
                 shade={!here && !judged}
                 tone={found && id === oddId ? "coral" : undefined}
-                covered={judged && id === oddId}
                 over={
                   money > 0 ? (
                     <span className="font-display text-mint animate-pop absolute -top-[2.4rem] z-2 leading-none font-extrabold whitespace-nowrap" style={{ fontSize: `${Math.min(2.6, cell * 0.24)}rem`, ...after(T.memoStamp + 0.9) }}>
@@ -241,8 +240,8 @@ function RevealBeat({ round, beat, oddId }: { round: MemoRoundView; beat: BeatOf
                 }
               />
               {id === oddId && (
-                <span className="absolute inset-x-0 bottom-[0.5rem] z-3 flex justify-center">
-                  <Stamp tone={away ? "coral" : "mint"} at={T.memoStamp} size={Math.min(3, Math.max(1.9, cell * 0.19))} tilt="-7deg" className="whitespace-nowrap">
+                <span className="absolute inset-x-0 bottom-[3rem] z-3 flex justify-center">
+                  <Stamp tone={away ? "coral" : "mint"} at={T.memoStamp} size={Math.min(2.3, Math.max(1.5, cell * 0.17))} tilt="-7deg" className="whitespace-nowrap">
                     {away ? "Got away" : "Busted"}
                   </Stamp>
                 </span>
