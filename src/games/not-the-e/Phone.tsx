@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { PhoneProps, SendResult, TableView } from "@/hub/contract";
 import { cx } from "@/hub/kit";
-import { Ask, Choice, ems, fx, LookUp, marimba, tapSound, useBeats, usePhoneSound, useWish, Won } from "@/party";
+import { Ask, Choice, ems, fx, hiss, LookUp, marimba, tapSound, tone, useBeats, usePhoneSound, useWish, Won } from "@/party";
+import { useAwake } from "./awake";
 import { KillerFace } from "./Case";
 import { clash, culprits, lockedKey, MAX_CLUE, MIN_CLUE, trouble, TROUBLE } from "./engine";
 import { Keyboard, SmallKeyboard } from "./Keyboard";
-import { sentLine, writeHint } from "./lines";
+import { gotLine, sentLine, writeHint } from "./lines";
 import "./not-the-e.css";
 import { homeAt } from "./Return";
 import type { Move, View } from "./rules";
@@ -88,6 +89,12 @@ function useClueLine(send: Send, first: number, refused: (message: string) => vo
   }, []);
 }
 
+/** A key that does nothing: a dry knock, as low as a phone's speaker can still play it. */
+function dud(): void {
+  tone({ f: 620, len: 0.05, gain: 0.13, to: 430, attack: 0.002 });
+  hiss({ len: 0.04, f: 700, gain: 0.12 });
+}
+
 function Write({ view, table, mine, send }: { view: View; table: TableView; mine: Mine; send: Send }) {
   const [text, setText] = useState(mine.clue ?? "");
   const [open, setOpen] = useState(!mine.sent);
@@ -98,7 +105,8 @@ function Write({ view, table, mine, send }: { view: View; table: TableView; mine
   const [tries, setTries] = useState(0);
   const wrong = trouble(text, mine.thing, view.alive);
   const bell = view.locked === "bell";
-  const { paused } = table;
+  const { paused, clock, serverNow } = table;
+  const end = clock?.deadline ?? null;
   // "The game is paused." stops being true when it isn't.
   const [held, setHeld] = useState(paused);
   if (held !== paused) {
@@ -124,18 +132,26 @@ function Write({ view, table, mine, send }: { view: View; table: TableView; mine
       ),
   );
 
-  // A draft goes out when the thumbs rest, and at once when the bell rings.
+  // A draft goes out 0.4 s after the first letter that the server doesn't have, whether the thumbs rest by then or not. On a bad line
+  // the news of the bell comes late. So by the phone's own clock too, every letter of the last second goes out at once.
+  // Whoever wipes a clue is on the way to another one: until the thumbs rest, the whole old one is worth more than a stump of it.
+  const due = useRef<number | null>(null);
   useEffect(() => {
     if (!open || paused || wrong || text === handed.current) return;
+    const less = !!handed.current?.startsWith(text);
+    if (less) due.current = null;
+    due.current ??= Date.now() + 400;
+    const last = bell || (!less && end !== null && end - serverNow() < 1000);
     const timer = setTimeout(
       () => {
+        due.current = null;
         handed.current = text;
         hand(text, false);
       },
-      bell ? 0 : 400,
+      last ? 0 : due.current - Date.now(),
     );
     return () => clearTimeout(timer);
-  }, [text, open, paused, wrong, bell, tries, hand]);
+  }, [text, open, paused, wrong, bell, tries, hand, end, serverNow]);
 
   const type = (letter: string) => {
     fx.knock(0, 0.22);
@@ -149,7 +165,7 @@ function Write({ view, table, mine, send }: { view: View; table: TableView; mine
     setText((now) => now.slice(0, -1));
   };
   const stump = (letter: string) => {
-    fx.thud(0, 0.16);
+    dud();
     setNote(letter === lockedKey(mine.thing) && view.alive.includes(letter) ? TROUBLE.locked : TROUBLE.burnt);
   };
   const done = () => {
@@ -256,7 +272,29 @@ function Write({ view, table, mine, send }: { view: View; table: TableView; mine
 /* Everything else                                                     */
 /* ------------------------------------------------------------------ */
 
-const CHANGE = "Tap another to change your mind.";
+const CHANGE = "Tap another to change.";
+
+/** The wall, to tap on. `off`: nothing can be picked any more. */
+function Things({ wall, gone, own, pick, off, onPick }: { wall: readonly string[]; gone: readonly number[]; own: number | null; pick: number | null; off: boolean; onPick: (at: number) => void }) {
+  // The first one stands where the keyboard was, and somebody may still be typing.
+  const awake = useAwake(600);
+  return (
+    <div className="mt-auto grid grid-cols-2 gap-2.5">
+      {wall.map((thing, i) => {
+        const done = gone.includes(i);
+        const mine = own === i;
+        return (
+          <Choice key={thing} testid={`thing-${i}`} on={pick === i} disabled={off || done || mine} onPick={() => awake.current && onPick(i)} className="not-the-e-thing">
+            <span style={{ fontSize: `${Math.min(1.25, 8.6 / (ems(thing) * 1.08))}rem` }} className={done || mine ? "line-through" : undefined}>
+              {thing}
+            </span>
+            {(done || mine) && <span className="not-the-e-why">{mine ? "yours" : "done"}</span>}
+          </Choice>
+        );
+      })}
+    </div>
+  );
+}
 
 export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
   usePhoneSound();
@@ -285,15 +323,15 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
       const n = answer.points[me.id] ?? 0;
       const thing = wall[answer.at];
       if (my?.writer) {
-        const { asked } = answer;
-        const right = answer.right.length;
         if (!own) return <LookUp me={me} title={`It was ${thing}.`}>{"Yours. You wrote nothing."}</LookUp>;
         return (
-          <Won me={me} n={n} title={!asked ? `It was ${thing}.` : right ? `${right} of ${asked} got it.` : "Nobody got it."}>
+          <Won me={me} n={n} title={gotLine(thing, answer.right.length, answer.asked.length)}>
             {n > 0 ? null : "It was a lovely clue."}
           </Won>
         );
       }
+      // Whoever has just walked in hasn't been asked.
+      if (!answer.asked.includes(me.id)) return <LookUp me={me} title={`It was ${thing}.`} />;
       const mine = answer.picks[me.id];
       if (n > 0) return <Won me={me} n={n} title={`${thing}. Yes.`} />;
       return (
@@ -311,28 +349,14 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
       );
     }
     const over = phase === "answer";
-    const gone = view.solved.map((s) => s.at);
     return (
-      <Ask title={over ? "Eyes on the TV" : pick === null ? "Which one is it?" : "Now you may shout."} hint={<span className="block h-7">{over ? null : bell ? "Time's up." : pick === null ? "Tap first, then shout." : CHANGE}</span>}>
+      <Ask title={over ? "Eyes on the TV" : pick === null ? "Which one is it?" : "You may shout."} hint={<span className="block h-7">{over ? null : bell ? "Time's up." : pick === null ? "Tap first, then shout." : CHANGE}</span>}>
         <div className="flex flex-col gap-1.5">
           {clues.map((c, i) => (
             <Blocks key={i} text={c} size={clues.length > 1 ? 2.6 : 3.35} />
           ))}
         </div>
-        <div className="mt-auto grid grid-cols-2 gap-2.5">
-          {wall.map((thing, i) => {
-            const done = gone.includes(i);
-            const own = my?.own === i;
-            return (
-              <Choice key={thing} testid={`thing-${i}`} on={pick === i} disabled={over || bell || done || own} onPick={() => (tapSound(), choose(i))} className="not-the-e-thing">
-                <span style={{ fontSize: `${Math.min(1.25, 8.6 / (ems(thing) * 1.08))}rem` }} className={done || own ? "line-through" : undefined}>
-                  {thing}
-                </span>
-                {(done || own) && <span className="not-the-e-why">{own ? "yours" : "done"}</span>}
-              </Choice>
-            );
-          })}
-        </div>
+        <Things wall={wall} gone={view.solved.map((s) => s.at)} own={my?.own ?? null} pick={pick} off={over || bell} onPick={(at) => (tapSound(), choose(at))} />
       </Ask>
     );
   }

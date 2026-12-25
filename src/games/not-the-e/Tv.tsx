@@ -227,12 +227,12 @@ export function Tv({ view, table }: TvProps<View>) {
   const blocks = blocksOf(reading?.clues ?? [], sides[0]);
   const paid = passed("points");
   const told = passed("told");
-  const asked = answer?.asked ?? 0;
+  const asked = answer?.asked.length ?? 0;
   const right = answer?.right.length ?? 0;
   const doomed = ash[last];
   const guilty = doomed ? culprits(doomed) : [];
   const blame = doomed ? blameLine(doomed, guilty, seats) : "";
-  const relief = fire ? reliefLine(view.alive) : null;
+  const relief = fire ? reliefLine(view.alive, round) : null;
   const seen = fire ? witnesses(table, doomed?.who.map((w) => w.by) ?? []) : {};
   // Nobody argues with somebody who has gone home.
   const here = seats.filter((s) => !s.gone);
@@ -290,7 +290,7 @@ export function Tv({ view, table }: TvProps<View>) {
             ? "One letter comes back. Argue."
             : phase === "back"
               ? passed("line")
-                ? backLine(back!.letter, view.blame, seats)
+                ? backLine(back!, view.blame, seats)
                 : Object.keys(back!.votes).length
                   ? "The votes are in."
                   : "Nobody voted. The bucket decides."

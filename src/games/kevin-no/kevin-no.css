@@ -342,8 +342,9 @@
   .kevin-no-ask { gap: 0.35rem; }
   .kevin-no-ask h1 { font-size: 1.3rem; }
   .kevin-no-hint { min-height: 0; margin-top: 0.15rem; font-size: 0.98rem; }
-  .kevin-no-map { width: min(100%, calc((100dvh - 20rem) * 1.5)); margin-inline: auto; }
-  .kevin-no-ask[data-first] .kevin-no-map { width: min(100%, calc((100dvh - 21.6rem) * 1.5)); }
+  /* Never smaller than a thumb can aim at, even on a phone held sideways: then the page scrolls for the words below. */
+  .kevin-no-map { width: min(100%, max(13rem, calc((100dvh - 20rem) * 1.5))); margin-inline: auto; }
+  .kevin-no-ask[data-first] .kevin-no-map { width: min(100%, max(13rem, calc((100dvh - 21.6rem) * 1.5))); }
   .kevin-no-shout { min-height: 5.2rem; }
   .kevin-no-shout strong { font-size: 1.15rem; }
   .kevin-no-shout span { margin-top: 0.1rem; font-size: 0.95rem; line-height: 1.25; }

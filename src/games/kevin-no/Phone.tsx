@@ -150,14 +150,30 @@ function MapOf({ view, dog, seat, off, held, children, ...events }: { view: View
 
 /** While it is dragged, the dog runs ahead of the thumb. */
 const LIFT = 28;
+/** A thumb rolls a little when it taps. Up to this far it is still a tap, as on the hub's buttons. */
+const ROLLS = 15;
+/** Whoever wants the dog that another finger has gets that far in this many milliseconds. A thumb that only lies there creeps. */
+const SETS_OUT = 400;
+
+/** Where a finger came down and when, and where it was when it was last seen moving. */
+interface Grip {
+  x: number;
+  y: number;
+  at: number;
+  dragged: boolean;
+  still: [x: number, y: number];
+}
+const gripOf = ({ clientX: x, clientY: y, timeStamp: at }: PointerEvent): Grip => ({ x, y, at, dragged: false, still: [x, y] });
 
 /** What a finger does is in finger.ts. This tells it where it is on the map, and when to let go. */
 function useFinger({ open, paused, deadline, serverNow, mine, put }: { open: boolean; paused: boolean; deadline: number | null; serverNow: () => number; mine: Spot | null; put: (at: Spot) => void }) {
   const [held, setHeld] = useState<Spot | null>(null);
   const [finger] = useState(() => new Finger(put, setHeld));
   useEffect(() => finger.sendsTo(put));
-  /** Where it came down, and where it was when it was last seen moving. */
-  const from = useRef({ x: 0, y: 0, dragged: false, still: [0, 0] });
+  /** Whoever gets the dog is alone in here: the others have to set out again if they want it back. */
+  const grips = useRef(new Map<number, Grip>());
+  /** The last one that dragged him. If a palm or a pause has taken him from it and it goes on, it has him again. */
+  const drags = useRef<number | null>(null);
 
   useEffect(() => finger.pause(paused, mine), [finger, paused, mine]);
   // Time is up, by the clock or because the game says so.
@@ -189,19 +205,29 @@ function useFinger({ open, paused, deadline, serverNow, mine, put }: { open: boo
     onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
       if (!open || paused || e.button > 0) return;
       // The thumb that holds the phone often lies on the map as well. It keeps the dog only while it is dragging him.
-      if (!e.isPrimary && finger.busy && from.current.dragged) return;
+      if (!e.isPrimary && finger.moving) return;
       e.currentTarget.setPointerCapture?.(e.pointerId);
-      from.current = { x: e.clientX, y: e.clientY, dragged: false, still: [e.clientX, e.clientY] };
+      grips.current = new Map([[e.pointerId, gripOf(e)]]);
       finger.press(e.pointerId, spotOf(e, 0));
     },
     onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
-      if (!finger.holds(e.pointerId)) return;
-      const f = from.current;
-      if (!f.dragged && Math.hypot(e.clientX - f.x, e.clientY - f.y) < 8) return;
+      const has = finger.holds(e.pointerId);
+      if (!finger.busy && !(open && !paused && e.buttons && drags.current === e.pointerId)) return;
+      let f = grips.current.get(e.pointerId);
+      if (!f || (!has && e.timeStamp - f.at > SETS_OUT)) grips.current.set(e.pointerId, (f = gripOf(e)));
+      if (!f.dragged && Math.hypot(e.clientX - f.x, e.clientY - f.y) < ROLLS) return;
+      const spot = spotOf(e, e.pointerType === "mouse" ? 0 : LIFT);
+      if (!has) {
+        // Another one has come down since, or this one was too late. The dog goes to whoever drags.
+        if (finger.moving) return;
+        grips.current = new Map([[e.pointerId, f]]);
+        finger.press(e.pointerId, spot);
+      }
       f.dragged = true;
+      drags.current = e.pointerId;
       const far = Math.hypot(e.clientX - f.still[0], e.clientY - f.still[1]) > 4;
       if (far) f.still = [e.clientX, e.clientY];
-      finger.drag(e.pointerId, spotOf(e, e.pointerType === "mouse" ? 0 : LIFT), far);
+      finger.drag(e.pointerId, spot, far);
     },
     onPointerUp: gone,
     onPointerCancel: gone,

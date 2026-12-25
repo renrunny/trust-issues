@@ -12,7 +12,7 @@ import { isInPen, whereIs, type Spot } from "./field";
 import { echo, reach, tooClose, type Lookout } from "./flock";
 import type { View } from "./rules";
 
-type Seen = Pick<View, "phase" | "field" | "bark" | "barks" | "last" | "sheep" | "penned" | "dressed" | "kevin" | "pack" | "mine" | "deed">;
+type Seen = Pick<View, "phase" | "field" | "bark" | "barks" | "last" | "sheep" | "penned" | "dressed" | "kevin" | "pack" | "settling" | "mine" | "deed">;
 
 const lookout = (v: Seen): Lookout => ({ map: v.field.map, sheep: v.sheep, penned: v.penned, kevin: v.kevin, pack: v.pack, last: v.last });
 const kevinIsIn = (v: Seen) => v.kevin !== null && v.penned.includes(v.kevin);
@@ -41,7 +41,8 @@ export function underMap(v: Seen, at: Spot | null): { say: string; note: string 
   const say = `Say it out loud: ${whereIs(map, at)}.`;
   if (tooClose(lookout(v), at)) return { say, note: "Too close. Kevin says hi and runs to somebody else." };
   if (!v.last && !kevinIsIn(v) && echo(v.pack) < 1 && isInPen(map, at[0], at[1])) return { say, note: "There's an echo in here. Kevin hears you better." };
-  return { say, note: v.phase === "place" ? "You can still move it." : "" };
+  if (v.phase === "lock") return { say, note: "" };
+  return { say, note: v.settling ? "Last chance to move it." : "You can still move it." };
 }
 
 const some = (n: number, one: string, many: string) => (n === 1 ? one : many.replace("{n}", String(n)));

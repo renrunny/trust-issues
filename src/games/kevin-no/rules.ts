@@ -31,9 +31,18 @@ const NEW_FIELD_SECONDS = 15;
 const FIRST_SECONDS = 22;
 /** The last bark: five dogs in a row take some shouting. */
 const LAST_SECONDS = 20;
-/** Everybody's dog is out there: a last chance to move it. */
+/** Everybody's dog is out there: a last chance to move it. Whoever does gives the others as long to hear of it. */
 const SETTLE_SECONDS = 2.5;
+/**
+ * But nobody barks before this much of the clock has gone, however quick the thumbs are: people have to tell each other
+ * where they stand. At a relaxed pace it is more, because the hub stretches what is left once again.
+ */
+const TALK = 0.5;
+/** What arrives this close to the end was in somebody's hand until the time was up, and asks for no more of it. */
+const TOO_LATE = 0.3;
 const LOCK_SECONDS = 1;
+/** A Skip this soon after the ears have gone up was meant for the dogs before that, or is the same one pressed twice. */
+const STRAY_SECONDS = 0.5;
 /** "Tonight" for the best of the night. */
 const NIGHT_MS = 12 * 60 * 60 * 1000;
 
@@ -78,7 +87,12 @@ export interface State {
   /** For each sheep, the dogs that have brought it closer to the gate in this field. */
   helpers: PlayerId[][];
   dogs: Record<PlayerId, Spot>;
+  /** Everybody's dog is out there, and a shorter clock is running. */
   settling: boolean;
+  /** What was left of the bark's own clock when that one began, in seconds. Whoever still moves a dog gets some of it back. */
+  rest: number;
+  /** A stray Skip has come while the ears were up. The next one counts. */
+  hasty: boolean;
   /** The bark on the TV: where everybody stood before it, and what came of it. The path is not stored: view() works it out again. */
   shown: ({ before: { sheep: Spot[]; penned: number[]; dressed: number[]; helpers: PlayerId[][] }; line: string; runs: number } & Pick<Outcome, "by" | "deeds" | "family" | "did" | "who" | "n" | "thing">) | null;
   /** Kevin's verdict on this field, or on the night: an id. */
@@ -126,6 +140,8 @@ export interface View {
   pack: number;
   /** Whose dog is in the field. Never where. */
   in: PlayerId[];
+  /** All of them are, and it won't be long now. */
+  settling: boolean;
   /** Index into VOICES, for every dog. */
   voices: Record<PlayerId, number>;
   /** Out of `perfect`. Changes when the TV has shown it. */
@@ -216,6 +232,8 @@ function openBark(s: State, table: Table): State {
   s.pack = Math.max(1, present(table.seats).length);
   s.dogs = {};
   s.settling = false;
+  s.rest = 0;
+  s.hasty = false;
   s.shown = null;
   s.verdict = null;
   const last = isLast(s.field, s.bark);
@@ -344,7 +362,20 @@ function headline(s: State): string {
 function settleIn(s: State, table: Table): void {
   if (s.phase !== "place" || s.settling || !allIn(table.seats, s.dogs)) return;
   s.settling = true;
-  table.timer(SETTLE_SECONDS);
+  const { elapsed, total } = table.clock ?? { elapsed: 0, total: 0 };
+  s.rest = total - elapsed;
+  table.timer(Math.max(SETTLE_SECONDS, total * TALK - elapsed));
+}
+
+/** Somebody has moved a dog at the last moment: the others get to hear of it, but nobody waits longer than the bark's own clock would have. */
+function hearOut(s: State, table: Table): void {
+  if (s.phase !== "place" || !s.settling || !table.clock) return;
+  const { elapsed, total } = table.clock;
+  const left = total - elapsed;
+  const wait = Math.min(SETTLE_SECONDS, s.rest - elapsed);
+  if (left < TOO_LATE || wait <= left) return;
+  s.rest -= elapsed;
+  table.timer(wait);
 }
 
 export default defineRules<State, Move, View>({
@@ -373,6 +404,8 @@ export default defineRules<State, Move, View>({
       helpers: [],
       dogs: {},
       settling: false,
+      rest: 0,
+      hasty: false,
       shown: null,
       verdict: null,
       haul: [],
@@ -389,6 +422,7 @@ export default defineRules<State, Move, View>({
   move(s, me, move, table) {
     if (s.phase !== "place" && s.phase !== "lock") return refuse("Too late, they've already barked.");
     s.dogs[me] = onMap([move.x, move.y]);
+    hearOut(s, table);
     settleIn(s, table);
     return s;
   },
@@ -397,8 +431,14 @@ export default defineRules<State, Move, View>({
     if (s.phase === "place") {
       s.phase = "lock";
       table.timer(LOCK_SECONDS, { steady: true });
-    } else if (s.phase === "lock") woof(s, table);
-    else if (s.phase === "bark") settle(s, table);
+    } else if (s.phase === "lock") {
+      const elapsed = table.clock?.elapsed ?? LOCK_SECONDS;
+      // "place" and "lock" share a step(), so the hub lets it through. The dogs on their way still get their second.
+      if (!s.hasty && elapsed < STRAY_SECONDS) {
+        s.hasty = true;
+        table.timer(LOCK_SECONDS - elapsed, { steady: true });
+      } else woof(s, table);
+    } else if (s.phase === "bark") settle(s, table);
     else if (s.phase === "tally") {
       if (s.field < FIELDS_A_GAME) {
         s.field++;
@@ -413,6 +453,9 @@ export default defineRules<State, Move, View>({
     }
     return s;
   },
+
+  /** A dog that arrives during a pause is turned away, and its phone sends it again afterwards. That takes the whole second too. */
+  rewind: (s) => (s.phase === "lock" ? LOCK_SECONDS : 0),
 
   /** Somebody left, came back or arrived. A new dog joins at the next bark, or at this one if they are quick. */
   roster(s, table) {
@@ -470,6 +513,7 @@ export default defineRules<State, Move, View>({
       reach: reach(s.pack),
       pack: s.pack,
       in: Object.keys(s.dogs),
+      settling: s.settling,
       voices: s.voices,
       family: s.family,
       perfect: PERFECT,

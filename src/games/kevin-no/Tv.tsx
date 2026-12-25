@@ -29,7 +29,7 @@ const SHEET = 1.3;
 const ALSO = 7;
 
 /** A field that has only just begun opens with its name. A TV that is switched on in the middle of it goes straight to the sheep. */
-const justBegan = ({ phase, bark }: View, { clock, serverNow }: TableView): boolean => phase === "place" && bark === 1 && !!clock && clock.total >= 8000 && clock.total - (clock.deadline - serverNow()) < 1600;
+const justBegan = ({ phase, bark, settling }: View, { clock, serverNow }: TableView): boolean => phase === "place" && bark === 1 && !settling && !!clock && clock.total - (clock.deadline - serverNow()) < 1600;
 
 export function Tv(props: TvProps<View>) {
   const { view, table, scene, changed } = useShown(props.view, props.table);
@@ -46,8 +46,8 @@ export function Tv(props: TvProps<View>) {
 
 /** One field, from its name to Kevin's verdict on it. */
 function Field({ view, table, early }: { view: View; table: TableView; early: boolean }) {
-  const { phase, bark, field, last, tally, show, kevin } = view;
-  const { calm, clock } = table;
+  const { phase, bark, field, last, tally, show, kevin, settling } = view;
+  const { calm } = table;
   const placing = phase === "place" || phase === "lock";
 
   // The first bark of a field begins without sheep: they come in while its name is leaving.
@@ -62,7 +62,6 @@ function Field({ view, table, early }: { view: View; table: TableView; early: bo
     return () => clearTimeout(timer);
   }, [intro]);
 
-  const total = clock?.total ?? 0;
   const moments = useMemo((): Moment[] => {
     if (phase === "bark") {
       const list = barkMoments(view);
@@ -77,12 +76,12 @@ function Field({ view, table, early }: { view: View; table: TableView; early: bo
       return list.sort((a, b) => a.at - b.at);
     }
     const at = (list: readonly (readonly [string, number])[]): Moment[] => list.map(([name, t]) => ({ name, at: t }));
-    if (phase === "place" && last) return at([["also", total < 8000 ? 0 : ALSO]]);
+    if (phase === "place" && last) return at([["also", settling ? 0 : ALSO]]);
     if (phase === "tally" && field.no === field.of) return at([["count", COUNT.count], ["hat", COUNT.count + 0.62], ["family", COUNT.family]]);
     if (phase === "tally") return at([["count", TALLY.count], ["shut", TALLY.count + 0.35], ["hat", TALLY.count + 0.45], ["family", TALLY.family], ["kevin", TALLY.kevin], ["turn", TALLY.kevin + 0.25], ["chew", TALLY.kevin + 0.75], ["chew", TALLY.kevin + 1.1], ["says", TALLY_SAYS]]);
     if (phase === "verdict") return at([["turn", VERDICT.kevin + 0.25], ["chew", VERDICT.kevin + 0.85], ["says", VERDICT_SAYS]]);
     return [];
-  }, [phase, view, last, field, bark, total]);
+  }, [phase, view, last, field, bark, settling]);
   const heard = useMoments(table, moments, `${table.step}:${phase}`, (what, of) => {
     if (what === "hat" && !tally?.kevin && field.no < field.of) return;
     noise(view, what, of, calm);
@@ -114,12 +113,15 @@ function Field({ view, table, early }: { view: View; table: TableView; early: bo
   const verdict = phase === "verdict";
   const large = verdict || (phase === "tally" && field.no < field.of && past("kevin"));
   const veil = kevin !== null && (view.dressed.includes(kevin) || !!show?.dressed.includes(kevin));
+  // A TV that is switched on during a pause comes in on the first picture of every entrance, and has to get past those before it can hold still.
+  const [ran, setRan] = useState(!table.paused);
+  if (!ran && !table.paused) setRan(true);
   // While there is nothing to say there is no plank either. The last words stay on it until it has faded.
   const [said, setSaid] = useState(line);
   if (line && line !== said) setSaid(line);
 
   return (
-    <div className="kevin-no-tv" data-calm={calm ? "" : undefined} data-paused={table.paused ? "" : undefined}>
+    <div className="kevin-no-tv" data-calm={calm ? "" : undefined} data-paused={table.paused && ran ? "" : undefined}>
       <Column view={view} table={table} past={past} />
       <Farm view={view} table={table} past={past} intro={intro} sign={phase === "tally" && !large && tally && past("count") && <Count view={view} calm={calm} hat={past("hat")} />}>
         {large && <Closeup scene={field.scene} where={verdict ? (view.home ? "bed" : "hill") : tally?.kevin ? "in" : "out"} table={table} veil={veil} at={verdict ? VERDICT.kevin : TALLY.kevin} line={past("says")} />}

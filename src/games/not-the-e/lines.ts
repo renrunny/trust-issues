@@ -6,7 +6,7 @@
 
 import type { PlayerId, Seat } from "@/hub/contract";
 import { names, present } from "@/party/rules";
-import { BURN, LATE_FROM, type Ash } from "./engine";
+import { BURN, LATE_FROM, ROUNDS, tied, type Ash } from "./engine";
 
 type People = readonly Seat[];
 const NUMBERS = ["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
@@ -71,6 +71,13 @@ export function answerLine(thing: string, right: number, asked: number): string 
   return asked === 1 ? `Yes. ${thing}.` : "Everybody got it.";
 }
 
+/** The same for whoever wrote the clue, on their own phone. */
+export function gotLine(thing: string, right: number, asked: number): string {
+  if (!asked) return `It was ${thing}.`;
+  if (asked === 1) return right ? "They got it." : "They didn't get it.";
+  return right ? `${right} of ${asked} got it.` : "Nobody got it.";
+}
+
 /** Said once, when the letters of the first clue have been counted and everybody has just seen it happen. */
 export const COUNT_LINE = `Every letter counts. The ${BURN} most used burn.`;
 
@@ -97,10 +104,12 @@ export function blameLine(ash: Ash, who: readonly PlayerId[], seats: People): st
   return killers ? `${killers} killed the ${ash.letter}.` : "Nobody wrote a thing. The fire helped itself.";
 }
 
-/** Under it, small, if there is still an E. */
-export const reliefLine = (alive: string): string | null => (alive.includes("E") ? "The E made it. For now." : null);
+/** Under it, small, if there is still an E. After the last fire it is safe for good. */
+export const reliefLine = (alive: string, round: number): string | null => (alive.includes("E") ? `The E made it.${round < ROUNDS - 1 ? " For now." : ""}` : null);
 
-export function backLine(letter: string, blame: Readonly<Record<string, PlayerId[]>>, seats: People): string {
+/** Everybody can count the votes, so a tie needs to be explained. */
+export function backLine({ letter, votes }: { letter: string; votes: Readonly<Record<PlayerId, string>> }, blame: Readonly<Record<string, PlayerId[]>>, seats: People): string {
+  if (tied(votes, letter)) return `It's a tie. The ${letter} burned first, so it's back.`;
   const who = blame[letter] ?? [];
   return `The ${letter} is back.${letter === "E" && who.length === 1 ? ` ${names(who, seats)} has been forgiven.` : ""}`;
 }

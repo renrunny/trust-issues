@@ -66,7 +66,8 @@ export function Fire({
       const night = ramp(t, times.dark, times.dark + (calm ? 0.5 : 0.22));
       // The blaze lights up the room, but for the rest of the light it has to get out of the way.
       const light = calm ? ramp(t, blaze + 0.5, blaze + 0.8) : 0.72 * ramp(t, blaze, blaze + 0.12) + 0.28 * ramp(t, blaze + 0.55, blaze + 0.8);
-      dark.current.style.opacity = String(0.93 * Math.min(night, 1 - light));
+      // If the doorbell rings in the dark, everybody must still find "Paused" and the way back.
+      dark.current.style.opacity = String(Math.min(table.paused ? 0.55 : 1, 0.93 * Math.min(night, 1 - light)));
     }
     if (hero.current && doomed) {
       const since = t - times.dark;

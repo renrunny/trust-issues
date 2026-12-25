@@ -4,8 +4,8 @@ import type { PlayerId, Table } from "@/hub/contract";
 import { CLUES, EARLY_WALLS, LATE_WALLS_LIST, typable } from "@/games/not-the-e/content";
 import { blocked } from "@/games/not-the-e/content/blocked";
 import { ease } from "@/games/not-the-e/deck";
-import { ALPHABET, BURN, burn, clash, culprits, inDanger, letters, lockedKey, ROUNDS, saved, tally, trouble } from "@/games/not-the-e/engine";
-import { answerLine, backLine, blameLine, culpritNames, sentLine, verdict, writeHint, writeLine } from "@/games/not-the-e/lines";
+import { ALPHABET, BURN, burn, clash, culprits, inDanger, letters, lockedKey, ROUNDS, saved, tally, tied, trouble } from "@/games/not-the-e/engine";
+import { answerLine, backLine, blameLine, culpritNames, gotLine, reliefLine, sentLine, verdict, writeHint, writeLine } from "@/games/not-the-e/lines";
 import meta from "@/games/not-the-e/meta";
 import rules, { slots, WORTH, type Move, type State, type View } from "@/games/not-the-e/rules";
 import { answerTimes, backTimes, explains, fireTimes, FLIGHT, landings } from "@/games/not-the-e/show";
@@ -71,6 +71,13 @@ describe("a clue", () => {
     ["TREE", "SQUIRREL"],
     ["COLD", "POPSICLE"],
     ["EYES", "GLASSES"],
+    ["OVEN", "MICROWAVE"],
+    ["RED", "LIFEGUARD"],
+    ["ICE", "POPSICLE"],
+    ["FLOOR", "ELEVATOR"],
+    ["DRESS", "PRINCESS"],
+    ["SINK", "QUICKSAND"],
+    ["WATER", "DISHWASHER"],
   ])("may be %s for %s", (text, thing) => expect(trouble(text, thing, ALPHABET)).toBeNull());
 
   it.each([
@@ -86,6 +93,12 @@ describe("a clue", () => {
     ["FONE", "PHONE", "close"],
     ["XARK", "SHARK", "close"],
     ["OCKX", "HOCKEY", "close"],
+    // Honest words too, if they are a piece of it, or half of it.
+    ["HORN", "UNICORN", "close"],
+    ["RING", "BOXING", "close"],
+    ["WASH", "DISHWASHER", "close"],
+    ["HAIR", "SHARK", "close"],
+    ["NOSE", "HORSE", "close"],
     // A few letters of the word and nothing else.
     ["ENENEN", "DENTIST", "close"],
     ["NAMWON", "SNOWMAN", "close"],
@@ -177,6 +190,9 @@ describe("the fire", () => {
     expect(saved({ p1: "O", p2: "O", p3: "E" }, "IRTEOZ")).toBe("O");
     expect(saved({ p1: "O", p2: "E" }, "IRTEOZ")).toBe("E");
     expect(saved({}, "IRTEOZ")).toBe("I");
+    expect(tied({ p1: "O", p2: "O", p3: "E" }, "O")).toBe(false);
+    expect(tied({ p1: "O", p2: "E" }, "E")).toBe(true);
+    expect(tied({}, "I")).toBe(false);
   });
 
   it("goes straight to the drum, names the culprit and is over in twelve seconds", () => {
@@ -255,6 +271,14 @@ describe("the lines", () => {
       "No. SHARK, of course.",
       "It was SHARK.",
     ]);
+    expect([gotLine("SHARK", 0, 3), gotLine("SHARK", 1, 3), gotLine("SHARK", 3, 3), gotLine("SHARK", 1, 1), gotLine("SHARK", 0, 1), gotLine("SHARK", 0, 0)]).toEqual([
+      "Nobody got it.",
+      "1 of 3 got it.",
+      "3 of 3 got it.",
+      "They got it.",
+      "They didn't get it.",
+      "It was SHARK.",
+    ]);
     const who = (n: number, of = 6) => culpritNames(seats.slice(0, n).map((x) => x.id), seats.slice(0, of));
     expect([who(0), who(1), who(2), who(3), who(4), who(5), who(6)]).toEqual([null, "Dad", "Dad and Mom", "Dad, Mom and Ana", "Four of you", "Five of you", "You all"]);
     expect([who(2, 2), who(3, 3)]).toEqual(["Dad and Mom", "You all"]);
@@ -263,9 +287,13 @@ describe("the lines", () => {
     const e = { letter: "E", uses: 3, who: [] };
     expect(blameLine(e, ["p1"], seats)).toBe("Dad killed the E.");
     expect(blameLine(e, [], seats)).toBe("Nobody wrote a thing. The fire helped itself.");
-    expect(backLine("E", { E: ["p1"] }, seats)).toBe("The E is back. Dad has been forgiven.");
-    expect(backLine("E", { E: ["p1", "p2"] }, seats)).toBe("The E is back.");
-    expect(backLine("O", { O: ["p1"] }, seats)).toBe("The O is back.");
+    // Nothing burns after the last fire.
+    expect([1, ROUNDS - 1].map((r) => reliefLine("AEX", r))).toEqual(["The E made it. For now.", "The E made it."]);
+    expect(reliefLine("AX", 1)).toBeNull();
+    expect(backLine({ letter: "E", votes: { p1: "E" } }, { E: ["p1"] }, seats)).toBe("The E is back. Dad has been forgiven.");
+    expect(backLine({ letter: "E", votes: { p1: "E", p2: "E", p3: "O" } }, { E: ["p1", "p2"] }, seats)).toBe("The E is back.");
+    expect(backLine({ letter: "O", votes: {} }, { O: ["p1"] }, seats)).toBe("The O is back.");
+    expect(backLine({ letter: "T", votes: { p1: "E", p2: "T" } }, {}, seats)).toBe("It's a tie. The T burned first, so it's back.");
     expect(verdict("AEX", {}, seats)).toBe("The E made it.");
     expect(verdict("AEX", { E: ["p1"] }, seats)).toBe("The E came back. Dad did it anyway.");
     expect(verdict("AX", { E: ["p1", "p2"] }, seats)).toBe("Dad and Mom killed the E.");
@@ -325,6 +353,29 @@ describe("a round", () => {
     expect(state(t).phase).toBe("guess");
     expect(state(t).queue).toHaveLength(2);
     expect(t.move("p3", clue(t, "p3", "ZZZZZZ"), { quiet: true, step }).ok).toBe(false);
+  });
+
+  it("still counts what is on its way when Skip is pressed twice", () => {
+    for (const at of [0, 350]) {
+      const t = table(4);
+      deal(t, ["SHARK", "TIGER", "BEE", "COW"]);
+      const step = t.step;
+      send(t, { p1: "TEETH", p2: "CLAWS", p3: "HONEY" });
+      t.now += 5000;
+      t.skip();
+      const bell = t.now;
+      t.now += at;
+      t.skip();
+      t.now = bell + 450;
+      expect(t.move("p4", clue(t, "p4", "MILK", false), { step }).ok).toBe(true);
+      t.pass();
+      expect(t.now - bell).toBe(1000);
+      expect(state(t).queue).toHaveLength(4);
+    }
+    // Whoever goes on pressing gets what they want.
+    const t = table(4);
+    for (let i = 0; i < 3; i++) t.skip();
+    expect(state(t).phase).toBe("burn");
   });
 
   it("isn't fooled by a slow draft that arrives after Send", () => {
@@ -412,11 +463,12 @@ describe("a round", () => {
     t.leave(d);
     t.move(c, { type: "guess", at: at(t, "GHOST") });
     until(t, "answer");
-    expect(state(t).answer).toMatchObject({ asked: 3, points: { [writer]: 2 } });
+    expect(state(t).answer).toMatchObject({ points: { [writer]: 2 } });
     expect(state(t).answer!.right.sort()).toEqual([a, b].sort());
     t.leave(c);
+    // Nor is somebody who only walks in on the answer.
     t.arrive("p9");
-    expect(see(t, null).answer!.asked).toBe(3);
+    expect(see(t, "p9").answer!.asked.sort()).toEqual([a, b, c].sort());
   });
 
   it("gives somebody who comes late a thing in the next round", () => {
@@ -442,9 +494,81 @@ describe("a round", () => {
     expect(t.over).toBe(true);
   });
 
+  it("lets people growl in peace: no ticking over the noises", () => {
+    const t = table(4);
+    const quiet: Record<number, boolean> = {};
+    while (!t.over) {
+      if (state(t).phase === "guess" && !state(t).locked) quiet[state(t).round] = !!t.table.clock!.quiet;
+      if (t.answer() === 0) t.pass();
+    }
+    expect(quiet).toEqual({ 1: false, 2: false, 3: true, 4: true, 5: true });
+  });
+
   it("never has more than five clues to guess", () => {
     expect([2, 3, 4, 5, 6, 7, 8, 9, 10].map(slots)).toEqual([2, 3, 4, 5, 3, 4, 4, 5, 5]);
     for (const n of [2, 5, 7, 10]) expect(new Set(Object.values(state(table(n)).dealt)).size).toBe(slots(n));
+  });
+});
+
+describe("the vote", () => {
+  /** Everybody taps within six seconds. */
+  const vote = (letters: string) => {
+    const t = table(letters.length);
+    until(t, "vote");
+    const from = t.now;
+    [...letters].forEach((letter, i) => {
+      t.now = from + 3000 + i * 1000;
+      t.move(`p${i + 1}`, { type: "save", letter });
+    });
+    return { t, last: t.now };
+  };
+
+  it("leaves time to talk somebody round once everybody has tapped", () => {
+    const { t, last } = vote("EETT");
+    expect(state(t)).toMatchObject({ phase: "vote", locked: "settle" });
+    // Changing sides, or tapping the same letter again, doesn't start it all over.
+    t.now = last + 3000;
+    t.move("p1", { type: "save", letter: "O" });
+    t.move("p1", { type: "save", letter: "O" });
+    t.pass();
+    expect(t.now - last).toBe(5000);
+    expect(state(t)).toMatchObject({ phase: "vote", locked: "bell" });
+    // Somebody has changed sides just then, and it still counts.
+    t.now += 400;
+    t.move("p2", { type: "save", letter: "O" });
+    t.move("p3", { type: "save", letter: "O" });
+    t.pass();
+    expect(state(t)).toMatchObject({ phase: "back", back: "O" });
+    expect(t.now - last).toBe(6000);
+  });
+
+  it("doesn't wait for somebody who has gone home to change their mind", () => {
+    const { t, last } = vote("EEET");
+    t.now = last + 1000;
+    t.leave("p4");
+    t.pass();
+    expect(state(t)).toMatchObject({ phase: "back", back: "E" });
+    expect(t.now - last).toBe(2500);
+  });
+
+  it("is over as soon as everybody wants the same letter", () => {
+    const { t, last } = vote("EEET");
+    t.now = last + 2000;
+    t.move("p4", { type: "save", letter: "E" });
+    t.pass();
+    expect(state(t)).toMatchObject({ phase: "back", back: "E" });
+    expect(t.now - last).toBe(3500);
+    const same = vote("EEEE");
+    same.t.pass();
+    expect(same.t.now - same.last).toBe(1500);
+  });
+
+  it("ends with the argument, however little of it is left when they agree", () => {
+    const { t, last } = vote("EEET");
+    t.now = last + 4500;
+    t.move("p4", { type: "save", letter: "E" });
+    until(t, "back");
+    expect(t.now - last).toBe(6000);
   });
 });
 

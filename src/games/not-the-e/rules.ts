@@ -31,8 +31,12 @@ const guessSeconds = (round: number, turn: number): number => (round === 1 && tu
 const VOTE_SECONDS = 15;
 /** After a bell, for taps that are still on their way. */
 const LOCK_SECONDS = 1;
+/** A Skip this soon after the bell is a second press of the same one, or was meant for the clock that has just run out. */
+const STRAY_SECONDS = 0.55;
 /** Everybody has tapped: long enough for the last one to notice a slip and fix it. */
 const SETTLE_SECONDS = 1.5;
+/** Everybody has voted, but not for the same letter: long enough to talk somebody round. Then the bell. */
+const ARGUE_SECONDS = 5;
 /** Everybody has pressed Send: a blink, then on. */
 const SENT_SECONDS = 0.6;
 
@@ -47,8 +51,8 @@ export interface Answer {
   at: number;
   picks: Record<PlayerId, number>;
   right: PlayerId[];
-  /** How many people could have got it. Counted once: somebody may leave while the TV is still saying so. */
-  asked: number;
+  /** Who could have got it. Written down once: people may come and go while the TV is still saying so. */
+  asked: PlayerId[];
   points: Scores;
 }
 
@@ -56,6 +60,8 @@ export interface State {
   phase: "write" | "guess" | "answer" | "burn" | "vote" | "back" | "over";
   /** write, guess and vote are about to end. "bell": hands off. "settle": everybody is in, but taps may still be changed. */
   locked: false | "settle" | "bell";
+  /** A stray Skip has been let go already since the bell. */
+  hasty: boolean;
   round: number;
   /** Walls still in the box, the freshest first. */
   box: { early: string[]; late: string[] };
@@ -97,7 +103,7 @@ export type Move = { type: "clue"; text: string; done: boolean; n: number } | { 
 
 export interface View {
   phase: State["phase"];
-  /** "bell": time is up, buttons are dead. "settle": everybody is in, buttons stay alive for the last second and a half. */
+  /** "bell": time is up, buttons are dead. "settle": everybody is in, buttons stay alive for the last moment. */
   locked: State["locked"];
   round: number;
   rounds: number;
@@ -186,6 +192,7 @@ function round(s: State, table: Table): State {
 
 function lock(s: State, table: Table, how: "settle" | "bell", seconds: number): State {
   s.locked = how;
+  s.hasty = false;
   table.timer(seconds, { steady: true });
   return s;
 }
@@ -198,8 +205,13 @@ function ready(s: State): boolean {
 }
 
 function settle(s: State, table: Table): State {
-  if (s.locked || !ready(s)) return s;
-  return s.phase === "write" ? lock(s, table, "bell", SENT_SECONDS) : lock(s, table, "settle", SETTLE_SECONDS);
+  if (s.locked === "bell" || !ready(s)) return s;
+  if (s.phase === "write") return lock(s, table, "bell", SENT_SECONDS);
+  // The argument starts when everybody has a letter, and is over as soon as they all want the same one.
+  // Nobody can talk round somebody who has gone home.
+  const seconds = s.phase === "vote" && new Set(here(s).map((id) => s.votes[id])).size > 1 ? ARGUE_SECONDS : SETTLE_SECONDS;
+  const left = s.locked && table.clock ? table.clock.total - table.clock.elapsed : Infinity;
+  return seconds < left ? lock(s, table, "settle", seconds) : s;
 }
 
 /** The wall changes places so that nobody can agree on "AAA is the first one", and the reading starts. */
@@ -222,7 +234,8 @@ function next(s: State, table: Table): State {
   s.answer = null;
   if (s.turn >= s.queue.length) return s.round >= ROUNDS ? finish(s) : ignite(s, table);
   s.phase = "guess";
-  table.timer(guessSeconds(s.round, s.turn));
+  // Once only noises are left people growl the clue at each other. Nothing ticks through that.
+  table.timer(guessSeconds(s.round, s.turn), { quiet: s.round >= LATE_FROM });
   return settle(s, table);
 }
 
@@ -237,7 +250,7 @@ function answer(s: State, table: Table): State {
   for (const id of right) points[id] = each;
   for (const c of clues) points[c.by] = right.length * each;
   s.phase = "answer";
-  s.answer = { at, picks: s.picks, right, asked: by.length, points };
+  s.answer = { at, picks: s.picks, right, asked: by, points };
   s.asked += by.length;
   s.hits += right.length;
   if (by.length && (right.length === by.length || !right.length)) {
@@ -304,6 +317,7 @@ export default defineRules<State, Move, View>({
       {
         phase: "write",
         locked: false,
+        hasty: false,
         round: 0,
         box: { early: freshest(EARLY_WALLS, table.seen, table.rng).slice(0, 8), late: freshest(LATE_WALLS_LIST, table.seen, table.rng) },
         wall: [],
@@ -362,7 +376,16 @@ export default defineRules<State, Move, View>({
 
   timeout(s, table) {
     const open = s.phase === "write" || s.phase === "guess" || s.phase === "vote";
-    if (open && !s.locked) return lock(s, table, "bell", LOCK_SECONDS);
+    // Unlike a moment to fix a slip, an argument has people changing sides until it ends.
+    const argued = s.phase === "vote" && s.locked === "settle" && (table.clock?.total ?? 0) > SETTLE_SECONDS;
+    if (open && (!s.locked || argued)) return lock(s, table, "bell", LOCK_SECONDS);
+    // The hub can't tell this second from the step it belongs to, so a stray Skip has to be caught here: what is on its way still counts.
+    const { elapsed, total } = table.clock ?? { elapsed: 0, total: 0 };
+    if (s.locked === "bell" && !s.hasty && total >= LOCK_SECONDS && elapsed < STRAY_SECONDS) {
+      s.hasty = true;
+      table.timer(total - elapsed, { steady: true });
+      return s;
+    }
     s.locked = false;
     if (s.phase === "write") return read(s, table);
     if (s.phase === "guess") return answer(s, table);
