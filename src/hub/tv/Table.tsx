@@ -9,6 +9,7 @@ import { Avatar, cx, fmt } from "@/components/ui";
 import { Kbd } from "@/components/host/Frame";
 import type { GameMeta, TableView } from "@/hub/contract";
 import { useClock } from "@/hub/kit/clock";
+import { ems } from "@/hub/kit/text";
 import { BoxArt, Crown } from "@/hub/art";
 import type { HubAction, RoomView } from "@/hub/types";
 import { JoinLine, TEAM_COLORS, vars } from "./bits";
@@ -86,21 +87,33 @@ export function TvClock({ table }: { table: TableView }) {
   );
 }
 
+/** The smallest type on the TV, in rem. */
+const SMALLEST = 1.15;
+
 function PlayerRow({ table, meta }: { table: TableView; meta: GameMeta }) {
   const n = table.seats.length;
   const size = n <= 4 ? 1.7 : n <= 6 ? 1.5 : 1.3;
-  const two = n > 8;
+  /** The type a name would need to fit: whatever the face, the gaps and a score of three digits leave over. */
+  const fits = (name: string, width: number, type: number) => (width - type * 5.6) / (ems(name) * 1.06);
+  const one = Math.min(18.4, 76 / n - 0.5);
+  // A long name gets smaller type before it is cut, and from five people on the row becomes two before that.
+  const two = n > 8 || (n > 4 && table.seats.some((s) => fits(s.name, one, size) < SMALLEST));
+  const width = two ? Math.min(19, 76 / Math.ceil(n / 2) - 0.5) : one;
+  const type = two ? SMALLEST : size;
+  const nameSize = (name: string) => Math.max(SMALLEST, Math.min(type, fits(name, width, type)));
   return (
     <ul
       aria-label="Players"
       className="grid shrink-0 items-center justify-center gap-x-2 gap-y-1"
-      style={{ height: "5.25rem", gridTemplateColumns: `repeat(${two ? Math.ceil(n / 2) : n}, minmax(0, ${n <= 4 ? "17rem" : "1fr"}))` }}
+      style={{ height: "5.25rem", gridTemplateColumns: `repeat(${two ? Math.ceil(n / 2) : n}, minmax(0, ${width}rem))` }}
     >
       {table.seats.map((s) => (
-        <li key={s.id} data-testid={`player-${s.id}`} className="hub-player" data-turn={s.waiting && !table.over ? "" : undefined} style={{ fontSize: `${two ? 1.15 : size}rem` }}>
+        <li key={s.id} data-testid={`player-${s.id}`} className="hub-player" data-turn={s.waiting && !table.over ? "" : undefined} style={{ fontSize: `${type}rem` }}>
           <Avatar index={s.avatar} dim={s.gone || !s.connected} ring={s.team !== null && meta.teams ? TEAM_COLORS[s.team % TEAM_COLORS.length] : undefined} />
           <span className="flex min-w-0 flex-col">
-            <span className={cx("truncate font-bold", s.gone && "text-mute line-through")}>{s.name}</span>
+            <span className={cx("truncate font-bold", s.gone && "text-mute line-through")} style={{ fontSize: `${nameSize(s.name)}rem` }}>
+              {s.name}
+            </span>
             {(s.bot || s.gone || !s.connected) && <span className="text-mute text-[0.7em] font-bold">{s.gone ? "left" : s.bot ? "computer" : "phone asleep"}</span>}
           </span>
           {s.score !== null && <span className="font-display text-gold tabular ml-auto pl-1 font-extrabold">{fmt(s.score)}</span>}
@@ -117,7 +130,9 @@ function OverBar({ table, room, drives, busy, send }: { table: TableView; room: 
   return (
     <div className="hub-over animate-rise shrink-0" data-testid="over">
       <div className="min-w-0 flex-1">
-        <p className="font-display truncate text-[2rem] font-extrabold">{table.results?.headline}</p>
+        <p className="font-display line-clamp-2 leading-tight font-extrabold text-balance" style={{ fontSize: (table.results?.headline.length ?? 0) > 36 ? "1.6rem" : "2rem" }}>
+          {table.results?.headline}
+        </p>
         {entry && (
           <ul className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[1.3rem]">
             {entry.places.slice(0, 8).map((p) => (
@@ -187,7 +202,7 @@ export function TableTv({
       <header className="hub-table-top">
         <h1 className="font-display truncate text-[1.9rem] font-extrabold">{meta.title}</h1>
         {!table.over && (!table.clock?.steady || table.paused) && <TvClock table={table} />}
-        {!table.over && table.fuse && <span className="pill text-[1.2rem]">Something&apos;s ticking</span>}
+        {!table.over && table.fuse && meta.ticking !== false && <span className="pill text-[1.2rem]">Something&apos;s ticking</span>}
         <span className="ml-auto" />
         <JoinLine code={room.code} host={host} />
         {link}

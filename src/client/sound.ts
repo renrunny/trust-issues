@@ -327,6 +327,8 @@ export function play(cue: Cue): void {
 
 /** Gentle buzz on phones that support it, to say "your turn" without a sound. */
 export function buzz(pattern: number | number[] = 40): void {
+  // Chrome logs an error if a page buzzes before anybody has touched it, after a refresh for example.
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
   try {
     navigator.vibrate?.(pattern);
   } catch {

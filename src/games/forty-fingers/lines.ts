@@ -1,0 +1,251 @@
+/** Every word the TV and the phones say, apart from the questions. Pure, and safe on any screen. */
+
+import type { PlayerId } from "@/hub/contract";
+import { GLUE_FROM, MOST_BROKEN, PLATES_EACH, TAKEN, type Aside, type Kind, type Remark, type Rule, type SideResult } from "./engine";
+
+const UPTO = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+
+/** 36 is "thirty-six". Above 99 it stays a number. */
+export function words(n: number): string {
+  if (n < 20) return UPTO[n] ?? String(n);
+  if (n > 99) return n === 100 ? "a hundred" : String(n);
+  return TENS[Math.floor(n / 10)] + (n % 10 ? `-${UPTO[n % 10]}` : "");
+}
+const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const plates = (n: number) => `${words(n)} ${n === 1 ? "plate" : "plates"}`;
+const often = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${words(n)} times`);
+
+type NameOf = (id: PlayerId) => string;
+const list = (ids: readonly PlayerId[], name: NameOf) => ids.map(name).join(" and ");
+
+/** The two sides, from six people on. */
+export const TEAMS = ["Salt", "Pepper"] as const;
+
+/** The name over the door: it goes with the hands in the room. */
+export const title = (fingers: number): string => (fingers === 100 ? "ONE HUNDRED FINGERS" : `${words(fingers).toUpperCase()} FINGERS`);
+
+/** The first picture, one line at a time. See INTRO in ./engine for when. */
+export function introLines(people: number, teams: boolean): { hands: string; number: string; plates: string } {
+  return {
+    hands: teams ? "Two teams, back to back. Same question for both." : `${upper(words(people))} of you, ${words(people * 10)} fingers. Sit so that you can see every hand.`,
+    number: "Every answer is a number. Show it together, all fingers added up.",
+    plates: `${upper(words(PLATES_EACH))} plates each. Every finger off breaks one. And nobody says a word.`,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Before the hands go up                                              */
+/* ------------------------------------------------------------------ */
+
+export interface Sign {
+  title: string;
+  line: string;
+}
+
+/** The sign that swings in before the question. One at a time. Null for a plain question. */
+export function signOf(x: { kind: Kind; rule: Rule | null; glue: number; times: number; secret: boolean }, q: number, teams: boolean): Sign | null {
+  if (x.times > 1) {
+    const glue = x.glue ? `${teams ? "One on each team is" : x.glue === 2 ? "Two of you are" : "One of you is"} glued. ` : "";
+    const last = teams ? `Plates count double, and the closer team takes ${words(TAKEN.last)}.` : "Plates count double.";
+    return { title: "Last one", line: `${glue}${x.secret ? "Nobody knows when the gong comes. " : ""}${last}` };
+  }
+  if (x.kind === "room") return { title: "Biggest hand runs", line: "Nobody knows this one. Guess together. Then the biggest hand gets up and counts." };
+  switch (x.rule) {
+    case "zero":
+      return { title: teams ? "One on each team holds up none" : "One of you holds up none", line: "If nobody does, the biggest hand counts for nothing." };
+    case "eyes":
+      return { title: "Eyes shut", line: "Hands up without looking. Open them when the bell rings." };
+    case "tens":
+      return { title: "Left hand is ten", line: "Open counts ten, a fist counts nothing. Right hand as usual." };
+  }
+  if (x.glue && q === GLUE_FROM) return { title: teams ? "One on each team is glued" : x.glue === 2 ? "Two of you are glued" : "Somebody is glued", line: "They can't change. Only their phone tells them, and they can't tell you." };
+  return null;
+}
+/** Small, under the sign, on every later question with glue. It's true, too. */
+export const glueTag = (glue: number, teams: boolean): string => `${teams ? "One on each team is" : glue === 2 ? "Two of you are" : "Somebody is"} glued. Glue likes busy hands.`;
+
+export const TV = {
+  /** Under a question. The first time the long one. */
+  hands: ["Hands behind your backs. Not a word.", "Hands behind your backs."],
+  /** While the first sign with glue hangs there. */
+  phones: "Look at your phone. Keep a straight face. Put it down.",
+  up: "Hands up",
+  stare: "One change each",
+  shut: "Eyes shut",
+  look: "Look",
+  gong: "Freeze",
+  gongTeams: "Freeze. Turn around and look at theirs.",
+  report: "Hands down. Tell your phone what you held up.",
+  shrug: "Nobody counted. The plates pretend it never happened.",
+  flamingo: "Whoever saw the flamingo had their eyes open.",
+} as const;
+
+/** On the TV, while phones ask about somebody. */
+export const nobodyTold = (names: string): string => `Nobody told us about ${names}. Anybody can answer.`;
+
+/* ------------------------------------------------------------------ */
+/* The count                                                           */
+/* ------------------------------------------------------------------ */
+
+export const COUNT = {
+  start: (n: number): string => `Hands up: ${n}.`,
+  /** Then one by one, each with the new total. */
+  moved: (name: string, total: number): string => `${name} moved. ${total}.`,
+  nobody: "Then nobody moved.",
+} as const;
+
+export function asideLine(a: Aside, name: NameOf): string {
+  const who = list(a.who, name);
+  switch (a.kind) {
+    case "glued":
+      return `${who} ${a.who.length === 1 ? "was" : "were"} glued.`;
+    case "slipped":
+      return `${who} was glued. ${who} moved anyway. We're counting the ${a.n} from before.`;
+    case "said":
+      return `${who} said ${a.was}. Now ${who} says ${a.n}.`;
+    case "dropped":
+      return `Nobody held up none. ${who}'s ${a.n} ${a.n === 1 ? "counts" : "count"} for nothing.`;
+  }
+}
+
+/** What happened, when the answer has landed. The loudest line of the question. */
+export function verdict(side: Pick<SideResult, "off" | "story" | "goal">, truth: number | null, q: number, name: NameOf): string {
+  const { off, story, goal } = side;
+  const beyond = truth !== null && goal !== null && goal < truth;
+  const some = <T,>(all: readonly T[]) => all[q % all.length];
+  if (beyond && off === 0) return "That's more than you have fingers. All of them was the right answer.";
+  if (beyond && story.kind !== "silent") return "That's more than you have fingers. All hands up would have done it.";
+  switch (story.kind) {
+    case "shrug":
+      return TV.shrug;
+    case "silent":
+      return "Nobody said a number. The plates assume the worst.";
+    case "still":
+      return some(["Exactly. And nobody moved a finger.", "Exactly, first time. Who are you people?"]);
+    case "solo":
+      return some([`${name(story.who)} moved. Nobody else did. Exactly.`, `One of you moved, and one was enough. Exactly. Thank ${name(story.who)}.`]);
+    case "exact":
+      return some([`Exactly. It only took ${words(story.n)} of you.`, "Exactly. Nobody touch anything."]);
+    case "had":
+      return story.who ? `You had it. Then ${name(story.who)} fixed it.` : `You had it. Then ${words(story.n)} of you fixed it.`;
+    case "both":
+      return `${name(story.who[0])} fixed it. So did ${name(story.who[1])}.`;
+    case "until":
+      return `Exactly right, until ${name(story.who)} helped.`;
+    case "stared":
+      return `Everybody saw it. Nobody moved.${story.who ? ` ${name(story.who)} couldn't.` : ""}`;
+    case "worse":
+      return story.who ? `It was closer before ${name(story.who)} helped.` : "It was closer before the help arrived.";
+    case "off": {
+      const n = Math.abs(off ?? 0);
+      if (n === 1) return (off ?? 0) > 0 ? some(["One too many. One.", "One too many. We all saw who."]) : some(["One short. One.", "One short. It was right there."]);
+      return `${upper(words(n))} ${(off ?? 0) > 0 ? "too many" : "short"}.`;
+    }
+  }
+}
+
+/** The small number next to the big ones: "3 too many". Always there, whatever the words say. */
+export const offTag = (off: number): string => (off === 0 ? "exactly" : `${Math.abs(off)} ${off > 0 ? "too many" : "short"}`);
+
+/** And what that did to the tower. */
+export function platesLine(side: Pick<SideResult, "off" | "broke" | "mended" | "before">, times: number): string {
+  if (side.off === null) return "";
+  if (side.mended) return side.before.plates === 0 ? `${upper(plates(side.mended))}, back from the dead.` : `${upper(plates(side.mended))} back on. The glue shows.`;
+  if (side.before.plates === 0) return "Nothing left to break.";
+  if (side.before.plates === side.broke) return side.broke === 1 ? "That was the last plate." : `${upper(plates(side.broke))} gone. Those were the last ones.`;
+  if (Math.abs(side.off) > MOST_BROKEN && side.broke === MOST_BROKEN * times) return `${upper(plates(side.broke))} gone. We stopped counting there.`;
+  return `${upper(plates(side.broke))} gone.`;
+}
+
+/** With two teams: who was closer. */
+export const closerLine = (closer: 0 | 1 | null, took: number): string =>
+  closer === null ? "Just as close. Nobody takes anything." : `${TEAMS[closer]} was closer${took ? ` and takes ${took === 1 ? "a plate" : plates(took)}` : ""}.`;
+
+/* ------------------------------------------------------------------ */
+/* Counting the real thing                                             */
+/* ------------------------------------------------------------------ */
+
+export const RUN = {
+  /** Nobody runs unless somebody is named. */
+  go: (name: string): string => `Biggest hand runs. That's ${name}.`,
+  /** The runner takes too long, or there is nobody to send. */
+  late: "Last call. Whoever knows the number, type it in.",
+  says: (name: string, n: number): string => `${name} says ${n}. Anybody disagree?`,
+  again: (name: string, doubter: string): string => (name === doubter ? `${name} isn't sure. ${name} counts again.` : `${doubter} doesn't believe it. ${name} counts again.`),
+  /** Above the answer, when it was counted a second time. */
+  twice: (name: string, n: number): string => `${name} counted twice. ${n}.`,
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* Phones                                                              */
+/* ------------------------------------------------------------------ */
+
+export const PHONE = {
+  ask: { title: "Put me down", line: "You'll need both hands." },
+  askTeams: { title: "Put me down", line: "Stand back to back with the other team." },
+  /** On every question with glue, everybody gets one of these two, so that nobody stands out by reading. */
+  free: { title: "Your hands are free", line: "You may change once. Tell nobody. Put me down." },
+  glued: { title: "You got glue on your hands", line: "What goes up stays up. Tell nobody. Put me down." },
+  stare: { title: "Shh", line: "Look at their hands, not at me." },
+  /** First tap. */
+  gong: { title: "How many at the gong?", line: "Everybody saw it. Be honest." },
+  /** Second tap: one big button, and the numbers under it. */
+  change: { title: "Did you change?", no: (n: number): string => (n === 0 ? "No, none all along" : `No, ${n} all along`), yes: "Yes. When the hands went up I had" },
+  /** Above the two rows of buttons when the left hand is worth ten. */
+  rows: ["Left fist", "Left hand open"],
+  reported: { title: "Got it", line: "Wrong number? Tap the right one. The TV will mention it." },
+  /** Somebody else has answered for this phone. The buttons are still there. */
+  toldFor: { title: "Somebody answered for you", line: (n: number): string => `They said ${n}. If that's wrong, tap the right one.` },
+  waitFor: "Waiting for the others.",
+  count: { title: "Eyes on the TV" },
+  run: { title: "Take me with you", line: "Or hand me to somebody faster. How many?", send: "That many" },
+  point: { title: "Point", line: "Point harder." },
+  late: { title: "Nobody has counted", line: "Do you know how many?", send: "That many" },
+  doubt: { button: "Never. Count again.", mine: "That's what you said. Look them in the eye." },
+  again: { title: "Count again", line: "This one stands.", send: "That many" },
+  /** Arrived in the middle of a question. */
+  arrived: { title: "You're in from the next question on", line: "Watch their faces." },
+  /** For anybody who would rather not hold up fingers: the phone shows a big number instead. */
+  card: { offer: "Use my phone as my fingers", line: "Hold me up. You may change this once.", glued: "Hold me up. This one is glued." },
+} as const;
+
+/** "How many did Grandma hold up?" */
+export const askFor = (name: string): string => `How many did ${name} hold up?`;
+
+/* ------------------------------------------------------------------ */
+/* The end                                                             */
+/* ------------------------------------------------------------------ */
+
+/** Something true about somebody. */
+export function remarkLine(r: Remark, name: NameOf): string {
+  const who = list(r.who, name);
+  switch (r.kind) {
+    case "helped":
+      return `${who} helped ${often(r.n)}. It ${r.worked === 0 ? "never worked" : `worked ${often(r.worked)}`}.`;
+    case "still":
+      return `${who} never moved. Not once in ${words(r.of)}.`;
+    case "saved":
+      return `${who} moved in question ${r.q}. That saved ${plates(r.n)}.`;
+    case "glued":
+      return `${who} was glued ${often(r.n)}, and suffered in silence.`;
+    case "pair":
+      return `${who} held up the same number ${often(r.n)}. Nobody told them to.`;
+  }
+}
+
+/** The last line, for the hub. */
+export function endLine(towers: readonly number[], winners: string | null, one: boolean): string {
+  if (towers.length > 1) {
+    const [high, low] = [Math.max(...towers), Math.min(...towers)];
+    const each = high === 0 ? "with no plates at all" : `${high} ${high === 1 ? "plate" : "plates"} each`;
+    if (winners && high === low) return `${winners} ${one ? "wins" : "win"} on the last question, ${each}`;
+    if (winners) return `${winners} ${one ? "wins" : "win"}, ${high} ${high === 1 ? "plate" : "plates"} to ${low}`;
+    return `A tie, ${each}`;
+  }
+  const n = towers[0];
+  // The hub hands out crowns for this too.
+  if (n === 0) return "Not one plate left. The crowns are out of pity";
+  return `The tower stands: ${n} ${n === 1 ? "plate" : "plates"}`;
+}
+export const nobodySaid = (): string => "Nobody told a phone anything. The plates took it badly";

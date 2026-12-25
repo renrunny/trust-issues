@@ -1,0 +1,24 @@
+import type { GameMeta } from "@/hub/contract";
+
+const meta: GameMeta = {
+  id: "sad-croissant",
+  title: "Sad Croissant",
+  tagline: "Describe your odd creatures out loud and find the one everybody has.",
+  kind: "party",
+  players: { min: 2, max: 10, best: 4 },
+  minutes: 5,
+  ages: 6,
+  lateJoin: true,
+  standIn: false,
+  howto: [
+    "You get six odd creatures. Exactly one of them is on everybody's phone.",
+    "Phones to your chest. Say what you see, listen, and tap that one.",
+    "Everybody right: 100 points each, and 1 more for every second you had left.",
+    "Whoever names it gets 20 more: the quickest of those with the fewest turns so far.",
+    "All but one right: 60 for those. Half the room: 40. A change of mind costs 10.",
+  ],
+  status: "draft",
+  color: "#ffb36b",
+};
+
+export default meta;

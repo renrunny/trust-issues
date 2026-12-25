@@ -59,6 +59,8 @@ async function call<T>(path: string, init: RequestInit, session: Session | null)
       message: err?.message ?? "Something went wrong. Try again.",
     };
   }
+  // The answer was cut off on the way. Every answer has a body, so this is a bad connection.
+  if (body === null) return { ok: false, status: 0, code: "offline", message: "Can't reach the game. Check your connection." };
   return { ok: true, ...(body as T) };
 }
 
@@ -101,6 +103,11 @@ export function joinRoom(code: string, ask: JoinAsk): Promise<ApiResult<Joined>>
 
 export function fetchRoom(code: string, session: Session | null): Promise<ApiResult<Screen & { rt: RealtimeConfig | null; site?: string | null }>> {
   return call(`/api/rooms/${code}`, { method: "GET" }, session);
+}
+
+/** The server's clock, as quickly as it can be had. */
+export function fetchNow(): Promise<ApiResult<{ now: number }>> {
+  return call("/api/now", { method: "GET" }, null);
 }
 
 /** The three things a screen can send: a Trust Issues action, a request to the hub, a move in the game that is on. */

@@ -1,0 +1,171 @@
+/**
+ * One whole game from the shelf in real browsers: a TV and a few phones, each
+ * with a browser of its own, from the front page to the final scores and back.
+ *
+ *   npm run build && npx tsx e2e/table.ts --game hang-on
+ *
+ * The phones tap whatever they are offered, at random and at a human pace, so
+ * this says nothing about how good a game is. It says that a game runs from
+ * start to finish, that nothing crashes, and that a phone or TV that is
+ * reloaded halfway finds its way back.
+ *
+ * Options
+ *   --game     which game (required); drafts work too
+ *   --players  how many phones (default 4)
+ *   --minutes  give up after this long (default 15)
+ *   --base     a running server to test (default: start one from the build)
+ *   --shots    folder for a picture of every screen each few seconds
+ *   --size     the TV's size (default 1280x720)
+ */
+
+import { mkdirSync } from "node:fs";
+import { chromium, type Browser, type BrowserContextOptions, type Page } from "playwright";
+import { args, Client, startServer, freePort } from "./lib";
+
+const NAMES = ["Ana", "Bo", "Cy", "Dee", "Eli", "Flo", "Gus", "Hal", "Ida", "Jo", "Kit", "Lou"];
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+let failed = 0;
+function check(name: string, ok: boolean, note = ""): void {
+  if (!ok) failed++;
+  console.log(`  ${ok ? "PASS" : "FAIL"}  ${name}${note ? `  (${note})` : ""}`);
+}
+
+const trouble = new Set<string>();
+async function open(browser: Browser, label: string, options: BrowserContextOptions): Promise<Page> {
+  const ctx = await browser.newContext(options);
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => trouble.add(`${label} crashed: ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) trouble.add(`${label} logged: ${m.text().slice(0, 300)}`);
+  });
+  page.on("response", (res) => {
+    if (res.url().includes("/api/") && res.status() >= 500) trouble.add(`${label}: ${new URL(res.url()).pathname} answered ${res.status()}`);
+  });
+  return page;
+}
+
+const stage = (page: Page, id: "tv" | "phone", name: string) => page.locator(`[data-testid="${id}"][data-stage="${name}"]`).first().waitFor({ timeout: 60_000 });
+const over = (tv: Page) => tv.locator('[data-testid="tv"][data-over]').count();
+
+/** Taps like a person who hasn't read the rules, until told to stop. */
+async function thumbs(page: Page, going: () => boolean): Promise<void> {
+  let last = "";
+  let same = 0;
+  while (going()) {
+    try {
+      const area = page.locator(".game-area").first();
+      const text = await area.innerText({ timeout: 1500 }).catch(() => "");
+      same = text === last ? same + 1 : 0;
+      last = text;
+      if (same < 4) {
+        const buttons = area.locator('[data-testid]:not([disabled]):not([aria-disabled="true"])');
+        const n = await buttons.count();
+        // Some buttons are meant to be held, so now and then a thumb stays down.
+        if (n) await buttons.nth(Math.floor(Math.random() * n)).click({ timeout: 800, delay: Math.random() < 0.2 ? 1200 : 40 });
+      }
+    } catch {
+      // The screen changed under the thumb. Look again next time round.
+    }
+    await sleep(900 + Math.random() * 1200);
+  }
+}
+
+async function main() {
+  const a = args();
+  if (!a.game) throw new Error("Which game? For example --game hang-on");
+  const players = Number(a.players ?? 4);
+  const [width, height] = (a.size ?? "1280x720").split("x").map(Number);
+  if (a.shots) mkdirSync(a.shots, { recursive: true });
+  const server = a.base ? { base: a.base.replace(/\/+$/, ""), stop: () => {} } : await startServer(await freePort());
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
+  const api = new Client(server.base);
+  try {
+    console.log(`\n${a.game}, ${players} phones`);
+    const tv = await open(browser, "TV", { viewport: { width, height } });
+    await tv.goto(server.base, { waitUntil: "networkidle" });
+    await tv.getByTestId("host-create").click();
+    await tv.waitForURL(/\/host\/[A-Z]{4}/, { timeout: 60_000 });
+    const code = new URL(tv.url()).pathname.split("/").pop()!;
+    await stage(tv, "tv", "shelf");
+    const token = (await tv.evaluate((c) => localStorage.getItem(`ti:host:${c}`), code)) ?? "";
+    const host = { who: "host", token };
+
+    const phones: Page[] = [];
+    for (let i = 0; i < players; i++) {
+      const page = await open(browser, `${NAMES[i]}'s phone`, { viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+      await page.goto(`${server.base}/play/${code}`, { waitUntil: "networkidle" });
+      await page.getByTestId("name-input").fill(NAMES[i]);
+      await page.getByTestId("join-submit").click();
+      await page.waitForFunction(() => !!document.querySelector('[data-testid="phone"]')?.getAttribute("data-me"), undefined, { timeout: 60_000 });
+      phones.push(page);
+    }
+    check("everybody joined with a phone of their own", (await api.room(code, host)).people.length === players);
+
+    // From the shelf where it is on it; a draft is asked for directly.
+    const box = phones[0].getByTestId(`box-${a.game}`);
+    if (await box.count()) {
+      await box.click();
+      await phones[0].getByTestId("open-box").click();
+      check("the game is on the shelf, and its box opens from a phone", true);
+    } else await api.hub(code, host, { do: "open", game: a.game });
+    for (const p of phones) await stage(p, "phone", "box");
+    await phones[0].getByTestId("phone-start").click({ timeout: 60_000 });
+    await stage(tv, "tv", "table");
+    for (const p of phones) await stage(p, "phone", "table");
+
+    const began = Date.now();
+    const limit = Number(a.minutes ?? 15) * 60_000;
+    let going = true;
+    const all = phones.map((p) => thumbs(p, () => going));
+    const reloads = [
+      { at: 25_000, who: phones[phones.length - 1], id: "phone" as const, name: "a phone that is reloaded is straight back in the game" },
+      { at: 50_000, who: tv, id: "tv" as const, name: "a TV that is reloaded is straight back in the game" },
+    ];
+    let shot = 0;
+    while (!(await over(tv)) && Date.now() - began < limit) {
+      const due = reloads[0];
+      if (due && Date.now() - began > due.at) {
+        reloads.shift();
+        await due.who.reload({ waitUntil: "domcontentloaded" });
+        await stage(due.who, due.id, "table");
+        check(due.name, true);
+      }
+      if (a.shots && Date.now() - began > shot * 5000) {
+        const at = String(Math.round((Date.now() - began) / 1000)).padStart(4, "0");
+        shot++;
+        await tv.screenshot({ path: `${a.shots}/tv-${at}.png` });
+        await phones[shot % players].screenshot({ path: `${a.shots}/phone-${at}.png` });
+      }
+      await sleep(500);
+    }
+    going = false;
+    await Promise.all(all);
+    const seconds = Math.round((Date.now() - began) / 1000);
+    check("the game was played to the end", (await over(tv)) > 0, `${seconds} s`);
+    for (const p of phones) await p.getByTestId("over").first().waitFor({ timeout: 60_000 });
+    check("every phone shows the result", true);
+    await sleep(3000);
+    if (a.shots) {
+      await tv.screenshot({ path: `${a.shots}/tv-over.png` });
+      await phones[0].screenshot({ path: `${a.shots}/phone-over.png` });
+    }
+    const night = (await api.room(code, host)).night;
+    check("it counts for the night", night.length === 1, night[0] ? JSON.stringify(night[0]).slice(0, 160) : "");
+    await phones[0].getByTestId("phone-shelf").first().click();
+    await stage(tv, "tv", "shelf");
+    check("and everybody is back at the shelf", (await api.room(code, host)).people.length === players);
+    check("no page crashed, logged an error, or got a server error", trouble.size === 0, [...trouble].join(" | ").slice(0, 900));
+  } finally {
+    await browser.close();
+    server.stop();
+  }
+  console.log(failed ? `\n${failed} failed` : "\nAll good");
+  process.exit(failed ? 1 : 0);
+}
+
+main().catch((e) => {
+  console.error(e);
+  if (trouble.size) console.error([...trouble].join("\n"));
+  process.exit(1);
+});

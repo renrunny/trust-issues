@@ -1,0 +1,125 @@
+/* Hang On To Me. */
+
+/* ---- People, up to their chests in water and cut off there by their own little tank ---- */
+.hang-tank {
+  position: absolute;
+  bottom: 0;
+  left: -0.9em;
+  width: 1.8em;
+  height: 2.4em;
+  pointer-events: none;
+}
+.hang-tank[data-wet="yes"] { overflow: hidden; }
+.hang-body {
+  position: absolute;
+  bottom: 0;
+  left: 0.4em;
+  /* Their feet, at 222 of 228. */
+  transform-origin: 50% 97.4%;
+}
+.hang-ripple {
+  position: absolute;
+  left: -0.52em;
+  bottom: -0.13em;
+  width: 1.04em;
+  height: 0.26em;
+  overflow: visible;
+}
+/* In the air: no ring on the water any more, only their shadow. */
+[data-air="yes"] > .hang-ripple > :first-child,
+[data-air="yes"] .hang-spray { visibility: hidden; }
+
+.hang-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  padding: 0.05em 0.5em 0.1em;
+  border-radius: 0.5em;
+  background: #0c0a1dc4;
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.hang-tag > b { margin-left: 0.35em; color: var(--color-gold); }
+
+/* A boat, a bridge or a rope's end: drawn in scene units around its own (0, 0). */
+.hang-prop { position: absolute; top: 0; left: 0; width: 1rem; height: 1rem; overflow: visible; }
+
+@keyframes hang-spray {
+  from { transform: scale(0.8); opacity: 0.9; }
+  to { transform: scale(1.15) translateY(-6%); opacity: 0.55; }
+}
+.hang-spray { position: absolute; right: 0.1em; bottom: -0.08em; width: 0.75em; overflow: visible; animation: hang-spray 0.16s linear infinite alternate; transform-origin: 80% 100%; }
+
+/* ---- The wave between two pictures. Wide enough to cover the TV for a fifth of a second. ---- */
+.hang-wave {
+  position: absolute;
+  top: -6rem;
+  left: 0;
+  z-index: 70;
+  width: 190rem;
+  height: 64rem;
+  background: #3a97b1;
+  pointer-events: none;
+  will-change: transform;
+  animation: hang-wave 0.5s linear both;
+}
+.hang-wave > svg { position: absolute; top: 0; right: calc(100% - 0.1rem); width: 10rem; height: 100%; }
+.hang-wave > svg[data-side="back"] { right: auto; left: calc(100% - 0.1rem); transform: scaleX(-1); }
+@keyframes hang-wave {
+  from { transform: translateX(88rem); }
+  99% { visibility: visible; }
+  to { transform: translateX(-202rem); visibility: hidden; }
+}
+
+/* ---- Phones: one screen, never a scroll. Heights go by the phone, not by what happens to be on it, so nothing moves under a thumb. ---- */
+.hang-ask { --boat: min(5.6rem, 13.4svh); --high: min(12rem, 24svh); --face: min(3.1rem, 6.2svh); display: flex; flex: 1; flex-direction: column; gap: 0.7rem; }
+.hang-ask:has([data-many]) { --high: min(9rem, 19svh); --face: min(2.2rem, 4.4svh); }
+.hang-ask[data-crowd] { --high: min(6.6rem, 13.6svh); --face: min(1.7rem, 3.1svh); gap: 0.55rem; }
+.hang-ask > header { display: flex; min-height: 5.6rem; margin-bottom: auto; flex-direction: column; align-items: center; gap: 0.1rem; text-align: center; }
+.hang-ask h1 { display: flex; height: 2.5rem; align-items: center; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+.hang-ask header > div { display: flex; min-height: 3rem; align-items: center; color: var(--color-mute); font-size: 1.1rem; line-height: 1.3; text-wrap: balance; }
+.hang-boats { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 0.6rem; font-size: 1.05rem; }
+.hang-faces { display: grid; gap: 0.55rem; }
+.hang-grip {
+  display: flex;
+  min-width: 0;
+  height: var(--high);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.3rem;
+  border-radius: 1.1rem;
+  background: var(--color-card-2);
+  box-shadow: 0 0.28rem 0 #00000066, inset 0 0 0 2px #ffffff1f;
+  font-size: inherit;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 80ms ease-out;
+}
+.hang-grip:active:not(:disabled) { transform: translateY(0.15rem); }
+.hang-grip[aria-pressed="true"] { background: var(--color-mint); color: var(--color-mint-ink); }
+.hang-grip > span { max-width: 100%; }
+.hang-grip > :first-child { flex: none; font-size: var(--face); }
+.hang-grip small { display: block; margin-top: 0.15em; font-size: 1rem; font-weight: 700; line-height: 1.1; }
+.hang-boats > .hang-grip { height: var(--boat); }
+.hang-boats svg { height: 52%; }
+.hang-boats > .hang-grip[data-wide] { flex-direction: row; gap: 1rem; font-size: 1.25rem; text-align: left; }
+.hang-boats > .hang-grip[data-wide] svg { height: 78%; }
+/* What you had when the captain counted. Tapping it is staying. */
+.hang-grip[data-had] { box-shadow: 0 0.28rem 0 #00000066, inset 0 0 0 3px var(--color-gold); }
+.hang-grip[data-had] small { color: var(--color-gold); }
+/* The reason stays readable; only the picture steps back. */
+.hang-grip:disabled { background: #ffffff0d; box-shadow: inset 0 0 0 2px #ffffff14; cursor: default; }
+.hang-grip:disabled > :first-child { opacity: 0.35; }

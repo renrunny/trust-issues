@@ -13,5 +13,6 @@ export { buzz } from "@/client/sound";
 export { useCalm } from "@/client/storage";
 export { useClock, type Clock } from "./clock";
 export { Fit } from "./Fit";
+export { ems } from "./text";
 export { Confetti } from "./Confetti";
 export { CardBack, CardFace, SuitSign, type CardFaceProps } from "@/components/cards/CardFace";

@@ -62,6 +62,8 @@ export interface NightEntry {
   gameId: string;
   at: number;
   headline: string;
+  /** Everybody was on the same side, and this is how it went. */
+  together?: "won" | "lost";
   /** People only, best first. */
   places: { id: PlayerId; name: string; avatar: number; place: number; score?: number; crowns: number }[];
 }
