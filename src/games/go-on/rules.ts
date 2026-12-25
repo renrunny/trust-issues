@@ -510,7 +510,8 @@ export default defineRules<State, Move, View>({
       if (t >= s.hook) return finish(s, table, s.hook, "hook");
       // With time left on the clock, this is the host pressing Skip.
       const ranOut = !table.clock || table.clock.total - table.clock.elapsed < 0.5;
-      if (!ranOut) return finish(s, table, t, "skip");
+      // Pressed in the first second, it was meant for the waiting that is just over. Nobody loses their turn to that.
+      if (!ranOut) return t < 1 ? goOn(s, table) : finish(s, table, t, "skip");
       // A phone may have gone quiet since the last of them said that it's over, and then it takes fewer.
       return count(s, table).phase === "talk" ? goOn(s, table) : s;
     }

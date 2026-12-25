@@ -23,6 +23,7 @@
 import { mkdirSync } from "node:fs";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import type { ClientView } from "../src/game/types";
+import { glass } from "./glass";
 import { makeOld } from "./old";
 import { args, Client, drive, freePort, hostOf, setupRoom, startServer, type Room } from "./lib";
 
@@ -569,6 +570,7 @@ async function clumsy(browser: Browser, base: string): Promise<void> {
 /* ------------------------------------------------------------------ */
 
 async function hands(browser: Browser, base: string): Promise<void> {
+  await glass(browser, check);
   const api = new Client(base);
   const party = await setupRoom(api, ["Bo"]);
   const { code } = party;
@@ -618,7 +620,7 @@ async function hands(browser: Browser, base: string): Promise<void> {
   await skip();
   await p.waitForFunction(() => document.querySelector("[data-testid=phone]")?.getAttribute("data-step") === "pick:2");
   await p.getByTestId("pick-3").waitFor();
-  await sleep(200);
+  await sleep(1200);
   await up();
   check("a thumb left over from the last page doesn't answer this one", (await mine()) === null, `picked ${await mine()}`);
   await p.getByTestId("pick-3").tap();
@@ -629,26 +631,54 @@ async function hands(browser: Browser, base: string): Promise<void> {
   await p.getByText("Reconnecting").waitFor({ timeout: 20_000 });
   const during = await middle("pick-3");
   check("losing the Wi-Fi moves no button", before.y === during.y, `${before.y} and ${during.y}`);
+  /** Whether the middle of the question is what somebody sees there. */
+  const readable = () =>
+    p.evaluate(() => {
+      const h1 = document.querySelector(".phone-main h1")!;
+      const { left, top, width, height } = h1.getBoundingClientRect();
+      return h1.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+    });
+  check("and leaves the question readable", await readable());
   await phone.ctx.setOffline(false);
   await p.getByText("Reconnecting").waitFor({ state: "detached", timeout: 20_000 });
 
+  await api.hub(code, host, { do: "pause" });
+  await sleep(1500);
+  const paused = await middle("pick-3");
+  await p.getByTestId("pick-4").tap();
+  const note = p.locator(".game-refused");
+  await note.waitFor({ timeout: 5000 });
+  const header = (await p.locator(".phone-top").boundingBox())!;
+  const said = (await note.boundingBox())!;
+  check("the reason for a refused tap hangs just below the header", said.y >= header.y + header.height && said.y < header.y + header.height + 20, `${said.y} under ${header.y + header.height}`);
+  const after = await middle("pick-3");
+  // A chosen answer lies a little deeper than the others.
+  check("and moves no button either", before.y === paused.y && Math.abs(paused.y - after.y) < 4, `${before.y}, ${paused.y} and ${after.y}`);
+  await api.hub(code, host, { do: "resume" });
+  await note.waitFor({ state: "detached", timeout: 5000 });
+
   // A TV that comes in on a running game, with its sound on.
-  const tv = await openTv(browser, "tv:hands", false, true);
+  const loudTv = async (label: string, room: string, token: string) => {
+    const it = await openTv(browser, label, false, true);
+    await it.page.addInitScript(() => {
+      const look = setInterval(() => {
+        if (!document.querySelector("[data-testid=sound-hint]")) return;
+        document.documentElement.dataset.hinted = "";
+        clearInterval(look);
+      }, 20);
+    });
+    await it.page.addInitScript(([c, key]) => localStorage.setItem(`ti:host:${c}`, key), [room, token]);
+    return it;
+  };
+  const hinted = (page: Page) => page.waitForFunction(() => document.documentElement.dataset.hinted === "", undefined, { timeout: 5000 }).then(() => true, () => false);
+  const tv = await loudTv("tv:hands", code, host.token);
   const t = tv.page;
-  await t.addInitScript(() => {
-    const look = setInterval(() => {
-      if (!document.querySelector("[data-testid=sound-hint]")) return;
-      document.documentElement.dataset.hinted = "";
-      clearInterval(look);
-    }, 20);
-  });
-  await t.addInitScript(([c, token]) => localStorage.setItem(`ti:host:${c}`, token), [code, host.token]);
   await t.goto(`${base}/host/${code}`, { waitUntil: "domcontentloaded" });
   // Hands off for a moment. To Chrome, every question from this test is as good as a click.
   await sleep(3000);
   await stageOf(t, "tv", "table");
   check("a reloaded TV shows the game at once, and not its box", (await t.locator(".hub-splash").count()) === 0);
-  check("it says that it needs a click before it can be heard", await t.waitForFunction(() => document.documentElement.dataset.hinted === "", undefined, { timeout: 5000 }).then(() => true, () => false));
+  check("it says that it needs a click before it can be heard", await hinted(t));
   await t.mouse.click(640, 400);
   check("and is quiet about it after that", await t.getByTestId("sound-hint").waitFor({ state: "detached", timeout: 5000 }).then(() => true, () => false));
 
@@ -666,7 +696,14 @@ async function hands(browser: Browser, base: string): Promise<void> {
   check("and a moment later it skips again", (await step()) !== next);
   check("the phone still belongs to the same person", (await p.getByTestId("phone").getAttribute("data-me")) === me);
   clearInterval(awake);
-  for (const s of [tv, phone]) await s.ctx.close();
+
+  // Trust Issues has headers of its own.
+  const other = await setupRoom(api, ["Bo"]);
+  const show = await loudTv("tv:show", other.code, hostOf(other).token);
+  await show.page.goto(`${base}/host/${other.code}`, { waitUntil: "domcontentloaded" });
+  await sleep(2000);
+  check("Trust Issues says so too", await hinted(show.page));
+  for (const s of [tv, show, phone]) await s.ctx.close();
 }
 
 /* ------------------------------------------------------------------ */

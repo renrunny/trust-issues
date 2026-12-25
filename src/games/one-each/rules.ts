@@ -48,6 +48,8 @@ const FILL_SECONDS = 6;
 /** Everybody is in: a last chance to change your mind, or what somebody else said for you. */
 const SETTLE_SECONDS = 2;
 const LOCK_SECONDS = 1;
+/** A Skip this soon after the last one is the same Skip, pressed twice. */
+const STRAY_SECONDS = 0.7;
 const ROOM_SECONDS = 6;
 const VERDICT_SECONDS = 2.8;
 /** One to be doubted, one who doubts, and somebody to settle it. */
@@ -70,6 +72,8 @@ export interface State {
   by: Record<PlayerId, PlayerId>;
   /** Everybody is in, and the short last clock is running. */
   settling: boolean;
+  /** A stray Skip has been let go already in this set. */
+  hasty?: boolean;
   result: Result | null;
   /** Somebody heard something else. `votes`: is the report what the others heard? */
   trial: { who: PlayerId; by: PlayerId; votes: Record<PlayerId, boolean>; kept: boolean | null } | null;
@@ -189,6 +193,7 @@ function open(s: State, table: Table): State {
   s.says = {};
   s.by = {};
   s.settling = false;
+  s.hasty = false;
   s.result = null;
   s.trial = null;
   s.here = present(table.seats);
@@ -441,6 +446,10 @@ export default defineRules<State, Move, View>({
         return s.settling ? show(s, table) : fill(s, table);
       case "fill":
         if (s.settling) return show(s, table);
+        if (!s.hasty && (table.clock?.elapsed ?? 0) < STRAY_SECONDS) {
+          s.hasty = true;
+          return fill(s, table);
+        }
         s.phase = "lock";
         table.timer(LOCK_SECONDS, { steady: true });
         return s;

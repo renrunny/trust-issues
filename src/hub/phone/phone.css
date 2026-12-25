@@ -128,17 +128,26 @@
   flex: 1;
   flex-direction: column;
 }
-/* Why a tap was turned away. It hangs over the top of the game, so that nothing moves under a thumb and no answer is covered. */
-.game-refused {
+/* Notes hang from the header over the top of the game, so that nothing moves under a thumb. Taps go through them. */
+.phone-notes {
   position: absolute;
-  top: -0.4rem;
+  top: 100%;
   right: 0;
   left: 0;
-  z-index: 10;
+  pointer-events: none;
+}
+.phone-notes .banner {
+  width: calc(100% - 2rem);
+  box-shadow: 0 0.4rem 1.2rem #00000080;
+  text-align: left;
+  pointer-events: auto;
+}
+/* Why a tap was turned away. */
+.game-refused {
   display: flex;
   justify-content: center;
+  margin: 0.4rem 1rem 0;
   text-align: center;
-  pointer-events: none;
 }
 .game-refused > p {
   max-width: 100%;

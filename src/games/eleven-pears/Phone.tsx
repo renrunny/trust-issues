@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import type { PhoneProps, PlayerId, TableView } from "@/hub/contract";
-import { Avatar, buzz } from "@/hub/kit";
+import { Avatar, buzz, cx } from "@/hub/kit";
 import { ems, LookUp, Pad, tapSound, useBeats, useWish, Won } from "@/party";
 import { Dish } from "./dishes";
 import "./eleven-pears.css";
@@ -19,6 +19,9 @@ const rumble = (ms: number): void => {
 };
 
 type Mine = NonNullable<View["mine"]>;
+
+/** So many rem on a phone of the usual width (375). On a narrower one, or with large type, it shrinks with the screen. */
+const fitted = (rem: number): string => `min(${rem.toFixed(3)}rem, ${((rem * 1600) / 375).toFixed(2)}vw)`;
 
 /** Two words, as large as the phone is wide. Without them it is the same card, blank. */
 function Order({ food }: { food: FoodView | null }) {
@@ -41,19 +44,22 @@ function Who({ table, id, verb, size, testid, children }: { table: TableView; id
       <Avatar index={s.avatar} mood={size === "strip" ? "wave" : "idle"} className="eleven-pears-face" />
       <div>
         <small>{verb}</small>
-        <b style={{ fontSize: `${Math.min(most, room / (ems(s.name.toUpperCase()) * 1.05))}rem` }}>{s.name}</b>
+        <b style={{ fontSize: fitted(Math.min(most, room / (ems(s.name.toUpperCase()) * 1.05))) }}>{s.name}</b>
       </div>
       {children}
     </div>
   );
 }
 
-/** The order is under here now. It comes back for as long as a thumb is on it. */
-function Peek({ food }: { food: FoodView }) {
-  const [open, setOpen] = useState(false);
+/**
+ * The order. Once it is `hidden` it comes back for as long as a thumb is on it. It is a pad before that already, because
+ * people press on the card while they read, and the thumb that is there when the drum comes has to count.
+ */
+function Peek({ food, hidden }: { food: FoodView | null; hidden: boolean }) {
+  const [held, setHeld] = useState(false);
   return (
-    <Pad testid="peek" className="eleven-pears-peek" onDown={() => setOpen(true)} onUp={() => setOpen(false)}>
-      {open ? (
+    <Pad testid={hidden ? "peek" : undefined} className={cx("eleven-pears-peek", !hidden && "eleven-pears-open")} onDown={() => setHeld(true)} onUp={() => setHeld(false)}>
+      {held || !hidden ? (
         <Order food={food} />
       ) : (
         <>
@@ -115,7 +121,7 @@ function Call({ view, table, me, mine }: { view: View; table: TableView; me: Pho
         {say !== null && (
           <div className="eleven-pears-say">
             <Who table={table} id={mine.to} verb={mine.verb} size="mid" testid="to" />
-            <Order food={order} />
+            <Peek key={0} food={order} hidden={false} />
           </div>
         )}
         {hear !== null && (
@@ -138,7 +144,7 @@ function Call({ view, table, me, mine }: { view: View; table: TableView; me: Pho
         {speaking && (
           <div className="eleven-pears-say">
             <Who table={table} id={mine.to} verb={mine.verb} size="big" testid="to" />
-            <Peek key={turn} food={mine.order} />
+            <Peek key={turn} food={mine.order} hidden />
           </div>
         )}
         {hearing && (
@@ -181,7 +187,7 @@ function PlateButton({ i, food, on, dim, disabled, onPick }: { i: number; food: 
         <Plate />
         <Dish id={food.dish.id} />
       </svg>
-      <span style={{ fontSize: `${Math.min(1.45, 9.3 / (longest * 1.02))}rem` }}>
+      <span style={{ fontSize: fitted(Math.min(1.45, 9.3 / (longest * 1.02))) }}>
         {food.number.word}
         <br />
         {food.dish.word}
@@ -202,7 +208,7 @@ function Pick({ view, table, mine, send }: { view: View; table: TableView; mine:
       <header>
         <Avatar index={avatar} mood="wave" style={{ fontSize: "2.7rem" }} />
         <div>
-          <h1 style={{ fontSize: `${Math.min(1.9, 28 / (ems(name.toUpperCase()) + 8.2))}rem` }}>
+          <h1 style={{ fontSize: fitted(Math.min(1.9, 28 / (ems(name.toUpperCase()) + 8.2))) }}>
             What did <b>{name}</b> order?
           </h1>
           <p>{locked && !settled ? "Lids on. Too late for this one." : helping === 2 ? `Last chance: ${points}` : `Perfect plate: ${points}`}</p>
@@ -236,7 +242,7 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
   if (phase === "over") return <Won me={me} n={view.scores[me.id] ?? 0} title="The kitchen is closed" mood="happy" />;
   if (phase === "show" ? !won : !mine)
     return (
-      <LookUp me={me} mood="asleep" title="You're in from the next order on.">
+      <LookUp me={me} mood="asleep" title={view.n < view.of ? "You're in from the next order on." : "Last order. Enjoy the show."}>
         {null}
       </LookUp>
     );

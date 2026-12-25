@@ -112,8 +112,10 @@ function Points({ n, spot, index, crowd }: { n: number; spot: Spot; index: numbe
   const over = spot.x + (top.x - 100) * unit;
   const beside = crowd ? 102 : 124;
   const x = y < 176 ? (Math.abs(over - LAMP.x) < beside - 14 ? LAMP.x + (over < LAMP.x - 4 ? -beside : beside) : Math.max(SLATE.x + SLATE.w + 38, over)) : over;
+  // Whoever sits right under the lamp has theirs next to their face: beside the lamp it would look like the neighbor's.
+  const under = y < 176 && spot.x === LAMP.x;
   return (
-    <At x={x} y={y} z={50}>
+    <At x={under ? LAMP.x + 0.38 * spot.size : x} y={under ? LAMP.y + (crowd ? 62 : 78) : y} z={50}>
       <Gain n={n} size={crowd ? 2.2 : 3} />
     </At>
   );

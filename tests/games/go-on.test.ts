@@ -973,6 +973,17 @@ describe("the couch's button", () => {
     expect(state(t).result).toMatchObject({ seconds: 19, end: "skip", fooled: 2 });
   });
 
+  it("doesn't take a turn away with a Skip that was meant for the waiting before it", () => {
+    const t = begin();
+    t.now += 300;
+    t.skip();
+    expect(state(t)).toMatchObject({ phase: "talk", result: null });
+    t.now += 900;
+    expect(view(t, null).stopped).toBeTruthy();
+    t.skip();
+    expect(state(t).result).toMatchObject({ end: "skip" });
+  });
+
   it("takes everybody on a small couch, all but one on a big one, and half when the line is gone", () => {
     expect([1, 2, 3, 4, 5, 9].map((n) => E.couchNeeds(n))).toEqual([1, 2, 3, 3, 4, 8]);
     expect([1, 2, 3, 4, 5, 9].map((n) => E.couchNeeds(n, false))).toEqual([1, 2, 2, 3, 3, 5]);

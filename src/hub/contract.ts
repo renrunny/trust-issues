@@ -153,13 +153,6 @@ export interface Table {
   readonly clock: ClockInfo | null;
 }
 
-/**
- * A clock this short is no time to think, only a breath after the last answer.
- * It gets no extra time: that would arrive a moment too late, and everybody
- * would wait for nobody.
- */
-export const BREATH_MS = 4000;
-
 /** In seconds. `total` includes what the pace and extra time have added. */
 export interface ClockInfo {
   elapsed: number;
@@ -330,7 +323,7 @@ export interface TableView {
   over: boolean;
   results: Results | null;
   /** The running clock, or null. For seconds that tick, use useClock() from "@/hub/kit". */
-  clock: { deadline: number; total: number; steady?: true } | null;
+  clock: { deadline: number; total: number; steady?: true; breath?: true } | null;
   /** A hidden clock is burning. */
   fuse: boolean;
   /** The server's clock as best this device can tell (epoch ms). */

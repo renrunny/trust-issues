@@ -357,6 +357,22 @@ describe("the evening", () => {
     expect(asked()).toEqual(["p6", "p6", "p6"]);
   });
 
+  it("lets the others answer for somebody although Skip was pressed twice", () => {
+    const t = table();
+    toQuestion(t, 1);
+    for (const id of ["p1", "p2", "p3"]) say(t, id, "0");
+    t.skip();
+    expect(state(t).phase).toBe("fill");
+    t.now += 350;
+    t.skip();
+    expect(state(t).phase).toBe("fill");
+    expect(t.info().clock!.elapsed).toBe(0);
+    // But it can't be waited out for ever.
+    t.now += 350;
+    t.skip();
+    expect(state(t).phase).toBe("lock");
+  });
+
   it("doesn't wait for a phone that is known to be asleep", () => {
     const t = table();
     t.asleep.add("p4");

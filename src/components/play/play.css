@@ -308,14 +308,6 @@
   font-size: 1rem;
   line-height: 1.3;
 }
-.banner-over {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  left: 0;
-  box-shadow: 0 0.4rem 1.2rem #00000080;
-  pointer-events: none;
-}
 .join-col .banner {
   margin: 0;
 }

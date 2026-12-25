@@ -10,12 +10,13 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { tidyCode, type HouseAsk, type Session } from "@/client/api";
 import { cue } from "@/client/show-audio";
-import { enableSound, setSoundMuted, soundState } from "@/client/sound";
+import { enableSound, setSoundMuted } from "@/client/sound";
 import { identQueued, identShown, saveHostToken, setMuted, useCalm, useHostToken, useMuted } from "@/client/storage";
 import { LinkDot, Reconnecting, Toast } from "@/components/host/Frame";
+import { SoundHint } from "@/components/host/SoundHint";
 import { useFullscreen, useOrigin, useTvPage, useWakeLock } from "@/components/host/hooks";
 import { Ident } from "@/components/host/Ident";
 import { gameMeta } from "@/games/registry";
@@ -23,7 +24,6 @@ import { useAsk } from "@/hub/client/useAsk";
 import { useHouse } from "@/hub/client/useHouse";
 import { useHub, type Hub } from "@/hub/client/useHub";
 import { useTableView } from "@/hub/client/tableView";
-import { BREATH_MS } from "@/hub/contract";
 import type { HubAction, RoomView } from "@/hub/types";
 import { HubSplash } from "../art";
 import { Wordmark } from "../brand";
@@ -164,7 +164,6 @@ function TvScreen({ hub, room, token }: { hub: Hub; room: RoomView; token: strin
     };
   }, []);
   useEffect(() => setSoundMuted(muted), [muted]);
-  const heard = useSyncExternalStore(soundState.subscribe, soundState.running, () => true);
   useRoomSounds(room);
 
   /* ---- keyboard ---- */
@@ -204,7 +203,7 @@ function TvScreen({ hub, room, token }: { hub: Hub; room: RoomView; token: strin
     } else if (table && !table.over) {
       if (key === "s" && !table.paused) void send({ do: "skip", step: table.step });
       else if (key === "p") void send({ do: table.paused ? "resume" : "pause" }, "pause");
-      else if (key === "t" && table.clock && !table.clock.steady && table.clock.total > BREATH_MS && !table.paused) void send({ do: "extend", step: table.step });
+      else if (key === "t" && table.clock && !table.clock.steady && !table.clock.breath && !table.paused) void send({ do: "extend", step: table.step });
     }
   });
   useEffect(() => {
@@ -224,12 +223,7 @@ function TvScreen({ hub, room, token }: { hub: Hub; room: RoomView; token: strin
     );
   }
 
-  const link = (
-    <>
-      {!heard && !muted && <SoundHint />}
-      <LinkDot live={hub.live} />
-    </>
-  );
+  const link = <LinkDot live={hub.live} />;
   const openMenu = (page: MenuPage = "menu", focus: string | null = null) => drives && setMenu({ page, focus });
 
   return (
@@ -273,12 +267,14 @@ function TvScreen({ hub, room, token }: { hub: Hub; room: RoomView; token: strin
                     <Wordmark className="text-[1.6rem]" />
                   )}
                   <span className="ml-auto" />
+                  <SoundHint />
                   <JoinLine code={room.code} host={host} />
                 </>
               ) : (
                 <>
                   <Wordmark className="text-[2rem]" />
                   <span className="ml-auto" />
+                  <SoundHint />
                   {room.house ? (
                     <button type="button" className="pill cursor-pointer text-[1.25rem]" onClick={() => openMenu("house")} disabled={!drives}>
                       {room.house}
@@ -337,15 +333,6 @@ function TvScreen({ hub, room, token }: { hub: Hub; room: RoomView; token: strin
         />
       )}
     </div>
-  );
-}
-
-/** After a reload the TV has lost its voice until somebody touches it, and without this nobody would know why. */
-function SoundHint() {
-  return (
-    <button type="button" className="pill cursor-pointer text-[1.05rem] whitespace-nowrap" data-testid="sound-hint" onClick={enableSound}>
-      Click for sound
-    </button>
   );
 }
 
