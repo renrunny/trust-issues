@@ -16,18 +16,20 @@ export const ABOVE = 7;
 /** It is over once it drops this much below that. */
 const SLACK = 2.5;
 /** Shorter than this is a cup, a couch or a thumb. */
-export const SHORT = 0.15;
+const SHORT = 0.15;
 /** Quiet for this long ends it. */
-export const HELD = 0.15;
+const HELD = 0.15;
 /** Goes on for longer than this without a gap: that's a dishwasher, not a person. */
 const MACHINE = 7;
+/** Nothing measured for this long: a call came in. Whatever was going on before that is over. */
+const GAP = 1;
 /** If a voice isn't this much louder than the hush, the phone can't tell them apart. */
-export const CLEAR = 10;
+const CLEAR = 10;
 /** Most often, and least often, that it reports (seconds). */
 const OFTEN = 0.5;
 const SELDOM = 1;
 /** Every report repeats this many seconds, so that a lost one does no harm. */
-export const WINDOW = 5;
+const WINDOW = 5;
 
 export interface Ear {
   /** The room at rest, in dB. */
@@ -45,12 +47,14 @@ export interface Ear {
   /** The quietest it has been since the sound began. */
   floor: number;
   spans: Span[];
+  /** Its first measurement in this stretch, or null before that. */
+  begun: number | null;
   t: number;
   sent: { t: number; edges: number };
   edges: number;
 }
 
-export interface Report {
+interface Report {
   type: "heard";
   /** Replaces everything from here on. */
   since: number;
@@ -60,15 +64,29 @@ export interface Report {
   spans: Span[];
 }
 
+/** What digital silence counts as. */
+const NOTHING = -90;
+
+/** How loud a stretch of samples is (each from -1 to 1), in decibels. 0 is as loud as it gets, a quiet room is about -55. */
+export function decibels(samples: ArrayLike<number>): number {
+  let sum = 0;
+  for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
+  return Math.max(NOTHING, 10 * Math.log10(sum / Math.max(1, samples.length) + 1e-12));
+}
+
+/** Nobody has said anything yet. */
+const MUTE = -100;
+
 export const newEar = (): Ear => ({
   hush: -50,
   samples: [],
-  voice: -100,
+  voice: MUTE,
   open: null,
   maybe: null,
   fading: null,
   floor: 0,
   spans: [],
+  begun: null,
   t: 0,
   sent: { t: -10, edges: 0 },
   edges: 0,
@@ -90,8 +108,10 @@ export function hushed(ear: Ear, db: number): void {
 
 /** One measurement: seconds on the playhead, and how loud it is. */
 export function hear(ear: Ear, t: number, db: number): void {
+  if (t - ear.t > GAP && ear.begun !== null) close(ear, ear.t);
   const dt = Math.max(0, Math.min(0.5, t - ear.t));
   ear.t = t;
+  ear.begun ??= t;
   const loud = db >= ear.hush + ABOVE - (ear.open !== null || ear.maybe !== null ? SLACK : 0);
   if (loud) {
     ear.fading = null;
@@ -129,15 +149,20 @@ export function hear(ear: Ear, t: number, db: number): void {
 }
 
 function close(ear: Ear, at: number): void {
-  if (ear.open !== null && at > ear.open) ear.spans.push([ear.open, at]);
+  if (ear.open !== null) {
+    if (at > ear.open) ear.spans.push([ear.open, at]);
+    ear.edges++;
+  }
   ear.open = null;
   ear.maybe = null;
   ear.fading = null;
-  ear.edges++;
 }
 
 /** Can this phone tell a voice from the room? Ask after everybody has said good night. */
 export const clear = (ear: Ear): boolean => ear.voice - ear.hush >= CLEAR;
+
+/** It has heard them, but hardly louder than the room. If it has heard nothing at all, moving it won't help. */
+export const faint = (ear: Ear): boolean => ear.voice > MUTE && !clear(ear);
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -148,7 +173,8 @@ export function report(ear: Ear): Report | null {
   const news = ear.edges !== ear.sent.edges || ear.open !== null;
   if (since < (news ? OFTEN : SELDOM)) return null;
   ear.sent = { t, edges: ear.edges };
-  const from = Math.max(0, t - WINDOW);
+  // A phone that was reloaded in the middle has nothing to say about the time before that, or a laugh could be wiped out with one tap.
+  const from = Math.max(ear.begun ?? t, t - WINDOW);
   const spans = [...ear.spans, ...(ear.open !== null ? [[ear.open, ear.fading ?? t] as Span] : [])]
     .filter((s) => s[1] > from)
     .map(([a, b]): Span => [round(Math.max(a, from)), round(b)])

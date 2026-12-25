@@ -8,7 +8,7 @@
  * nothing.
  */
 
-export interface Pose {
+interface Pose {
   heads: readonly (readonly [x: number, y: number])[];
   limbs: readonly (readonly (readonly [x: number, y: number])[])[];
 }

@@ -56,8 +56,12 @@ import { fill, template } from "./lines";
 import { agreed, merge, soundIn, wakesAt, without, type Sleeper, type Span } from "./sleep";
 
 const EAR_SECONDS = 22;
+/** Nobody has to be asked for a phone: everybody still needs this long to tiptoe in before they practice. */
+const ENTER_SECONDS = 3.5;
 /** Time to read your line, not out loud. More when a night begins, because the TV has something to say too. */
 const READ_SECONDS = { first: 9, night: 7, again: 5.5 };
+/** Before the first line there is also this to be said: the phone on the table is no use. */
+const GAVE_UP_SECONDS = 2;
 const BLAME_SECONDS = 8;
 /** Every finger is up: a last chance to point somewhere else. */
 const SETTLE_SECONDS = 1.2;
@@ -83,8 +87,7 @@ const TAPPED = { before: 4, after: 3 };
 /** Nobody touched their phone for this many stretches: no more lines for them until they do. */
 const DOZED = 2;
 
-export type Phase = "ear" | "practice" | "read" | "stretch" | "calm" | "awake" | "blame" | "lock" | "fine" | "over";
-export type { Again } from "./engine";
+type Phase = "ear" | "practice" | "read" | "stretch" | "calm" | "awake" | "blame" | "lock" | "fine" | "over";
 
 interface Pad extends Hold {
   /** The thumb is still down, as far as we know. */
@@ -108,9 +111,11 @@ export interface State {
   strikes: number;
   /** How often "Good night, Mrs. Pellet" has been practiced. */
   tries: number;
+  /** Whose phone lay on the table and heard nothing, twice. Forgotten after the first stretch. */
+  gaveUp: PlayerId | null;
   nerves: number;
   cup: Cup;
-  /** Stretch seconds that had passed when the running clock was started. */
+  /** Stretch seconds that had passed when the running clock was started. Below 0 if it only begins in a moment. */
   base: number;
   /** No line may begin after this. The clock on the wall shows it. */
   lastCall: number;
@@ -133,6 +138,8 @@ export interface State {
   turned: PlayerId[];
   /** Buttons held because somebody else made a sound. Whose they were is nobody's business. */
   tells: (Pad & { who: PlayerId })[];
+  /** How many of them it takes. Settled when the clock starts, so that nobody changes the past by leaving. */
+  tellers: number;
   /** What the ear has heard, up to when, and whether it was still loud then. */
   heard: Span[];
   upTo: number;
@@ -182,7 +189,7 @@ const moves = z.discriminatedUnion("type", [
 export type Move = z.infer<typeof moves>;
 
 /** A line somebody has begun to say. */
-export interface Bubble extends LinePad {
+interface Bubble extends LinePad {
   id: PlayerId;
   /** Null until they have finished and it counts: nobody should read a joke before they hear it, or one that has to be said again. */
   text: string | null;
@@ -202,6 +209,8 @@ export interface View {
   tellers: number;
   /** 1, or 2 when "Good night" has to be said again, louder. */
   tries: number;
+  /** In the first stretch: whose phone was going to listen, but couldn't hear them. Buttons count instead. */
+  gaveUp: PlayerId | null;
   cup: Cup;
   her: Sleeper;
   /** Stretch time = base + playhead. */
@@ -248,6 +257,8 @@ export interface View {
     missed: Span | null;
   };
   vote?: PlayerId;
+  /** On my own phone: nobody has touched it all evening, so I get nothing for being here. */
+  untouched?: true;
 
   /** Once the stretch is over. */
   outcome?: Outcome;
@@ -273,14 +284,13 @@ const allSaid = (s: State): boolean => speakers(s).length > 0 && speakers(s).eve
 const here = (s: State): PlayerId[] => Object.keys(s.scores).filter((id) => !s.gone.includes(id));
 /** Has touched their phone tonight, and not too long ago. Whoever hasn't gets nothing for being in the room. */
 const awake = (s: State): PlayerId[] => here(s).filter((id) => s.played.includes(id) && (s.idle[id] ?? 0) < DOZED);
-const tellers = (s: State): number => (here(s).length >= TELLERS_FROM ? 2 : 1);
 const span = (x: Hold): Span => [x.from, x.to];
 
 /** From when to when there was sound: what the ear says, and what the buttons say for as long as it wasn't listening. */
 function soundOf(s: State): Span[] {
   if (listening(s)) return merge(s.heard);
   const since = (x: Hold): Span => [Math.max(x.from, s.upTo), x.to];
-  return merge([...s.heard, ...[...Object.values(s.lines), ...s.spent].map(since), ...agreed(s.tells, tellers(s)).map(([from, to]) => since({ from, to }))]);
+  return merge([...s.heard, ...[...Object.values(s.lines), ...s.spent].map(since), ...agreed(s.tells, s.tellers).map(([from, to]) => since({ from, to }))]);
 }
 
 const textOf = (s: State, id: PlayerId, { seats }: Seated): string => {
@@ -323,6 +333,7 @@ function clear(s: State): void {
   s.opens = {};
   s.turned = [];
   s.tells = [];
+  s.tellers = here(s).length >= TELLERS_FROM ? 2 : 1;
   s.heard = [];
   s.upTo = 0;
   s.on = false;
@@ -330,13 +341,15 @@ function clear(s: State): void {
   s.early = false;
 }
 
-function practice(s: State, table: Table): State {
+/** `lead`: seconds before it begins. */
+function practice(s: State, table: Table, lead = 0): State {
   s.phase = "practice";
   s.tries++;
   clear(s);
+  s.base = -lead;
   s.closing = s.lastCall = PRACTICE.end;
   s.her = sleeper(4, 8, 4, 1);
-  table.timer(PRACTICE.end, { steady: true });
+  table.timer(lead + PRACTICE.end, { steady: true });
   return s;
 }
 
@@ -354,6 +367,7 @@ function read(s: State, table: Table): State {
   clear(s);
   s.deaf = s.strikes >= STRIKES;
   s.touched = [];
+  if (s.stretch > 1) s.gaveUp = null;
   s.votes = {};
   s.settling = false;
   s.outcome = null;
@@ -373,7 +387,7 @@ function read(s: State, table: Table): State {
   s.her = sleeper(s.order.length, talk, Math.max(s.order.length, up.length), s.nerves);
   s.cup = cupOf(s.nerves);
   table.markSeen(used);
-  table.timer(s.stretch === 1 ? READ_SECONDS.first : s.stretch % 2 ? READ_SECONDS.night : READ_SECONDS.again);
+  table.timer(s.stretch === 1 ? READ_SECONDS.first + (s.gaveUp ? GAVE_UP_SECONDS : 0) : s.stretch % 2 ? READ_SECONDS.night : READ_SECONDS.again);
   return s;
 }
 
@@ -528,7 +542,8 @@ function tell(s: State, me: PlayerId, move: Extract<Move, { type: "pad" }>, tabl
   const from = fairTime(move.from, t, { behind: 60 });
   const to = Math.max(from, Math.min(move.to, t + 0.15));
   const mine = s.tells.find((p) => p.who === me && Math.abs(p.from - from) < 0.06);
-  if (mine) Object.assign(mine, { to: Math.max(mine.to, to), on: move.on });
+  // Once let go, it stays so: the last "still holding" may have taken a detour.
+  if (mine) Object.assign(mine, { to: Math.max(mine.to, to), on: mine.on && move.on });
   else s.tells.push({ who: me, from, to, on: move.on });
   if (s.tells.length > 80) s.tells.shift();
   return s.phase === "stretch" ? follow(s, table) : s;
@@ -626,14 +641,21 @@ function winners(s: State, seats: readonly Seat[]): { best: number; level: Playe
   return { best, level, won: level.filter((id) => (s.fingers[id] ?? 0) === fewest) };
 }
 
+const NUMBERS = ["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+const inWords = (n: number): string => NUMBERS[n] ?? String(n);
+
+/** The hub has two lines for it, about eighty letters. The last thing it says is why somebody won, so more than two names become a number. */
 function finish(s: State, seats: readonly Seat[]): Results {
   const { best, level, won } = winners(s, seats);
   const times = s.woken === 1 ? "once" : s.woken === 2 ? "twice" : `${s.woken} times`;
-  const her = s.woken === 0 ? "Mrs. Pellet slept through all of it." : `Mrs. Pellet woke up ${times}.`;
+  const her = s.woken === 0 ? "Mrs. Pellet never noticed." : `Mrs. Pellet woke up ${times}.`;
   if (!won.length) return standings(s.scores, seats, s.woken ? `Nobody scored. ${her}` : "Not one line got out. Mrs. Pellet has never slept better.");
-  if (won.length === level.length) return standings(s.scores, seats, `${names(won, seats)} ${won.length === 1 ? "wins" : "share it"} with ${best}. ${her}`);
-  const two = level.length === 2;
-  const { places, headline } = standings(s.scores, seats, `${names(level, seats)} ${two ? "both" : "all"} have ${best}, but ${two ? "fewer" : "the fewest"} fingers pointed at ${names(won, seats)}.`);
+  if (won.length === level.length) {
+    const who = won.length <= 2 ? names(won, seats) : won.length === seats.length ? "Everybody" : inWords(won.length);
+    return standings(s.scores, seats, `${who} ${won.length === 1 ? "wins" : who === "Everybody" ? "shares it" : "share it"} with ${best}. ${her}`);
+  }
+  const tie = level.length === 2 ? `${names(level, seats)} tie on ${best}. Fewer` : `${level.length === seats.length ? "All" : inWords(level.length)} tied on ${best}. Fewest`;
+  const { places, headline } = standings(s.scores, seats, `${tie} fingers pointed at ${won.length <= 2 ? names(won, seats) : `${inWords(won.length).toLowerCase()} of them`}.`);
   for (const p of places) if (level.includes(p.id) && !won.includes(p.id)) p.place = 1 + won.length;
   return { places: places.sort((a, b) => a.place - b.place), headline };
 }
@@ -649,6 +671,7 @@ export default defineRules<State, Move, View>({
       deaf: false,
       strikes: 0,
       tries: 0,
+      gaveUp: null,
       nerves: NERVES.first,
       cup: "milk",
       base: 0,
@@ -664,6 +687,7 @@ export default defineRules<State, Move, View>({
       opens: {},
       turned: [],
       tells: [],
+      tellers: 1,
       heard: [],
       upTo: 0,
       on: false,
@@ -683,7 +707,7 @@ export default defineRules<State, Move, View>({
       played: [],
       gone: table.seats.filter((x) => x.gone).map((x) => x.id),
     };
-    if (table.options.listen === false) return practice(s, table);
+    if (table.options.listen === false) return practice(s, table, ENTER_SECONDS);
     table.timer(EAR_SECONDS);
     return s;
   },
@@ -698,7 +722,13 @@ export default defineRules<State, Move, View>({
       case "here":
         return s;
       case "ear":
-        if (s.ear !== null) return s.ear === me ? s : refuse("Another phone is already listening.");
+        if (s.ear === me) {
+          // It had nodded off and somebody has seen to it. The slate is clean, but this stretch goes on with buttons.
+          s.strikes = 0;
+          if (s.phase === "read") s.deaf = false;
+          return s;
+        }
+        if (s.ear !== null) return refuse("Another phone is already listening.");
         // Phones ask for permission first, and that can take its owner a while.
         if (s.phase !== "ear" && s.phase !== "practice") return refuse("Too late for that. Hold the button instead.");
         s.ear = me;
@@ -734,12 +764,19 @@ export default defineRules<State, Move, View>({
         // The phone couldn't hear them. Once more, louder, and then it's buttons for everybody. Not if the host skipped it.
         if (s.ear !== null && clock(s, table) >= PRACTICE.end - 1 && soundIn(s.heard, PRACTICE.say, PRACTICE.end) < GOOD_NIGHT) {
           if (s.tries < 2) return practice(s, table);
+          s.gaveUp = s.ear;
           s.ear = null;
         }
         return read(s, table);
       case "read":
         return open(s, table);
       case "stretch":
+        // A Skip that was meant for the reading and came a moment late: the stretch just goes on. The next one counts.
+        if (s.base === 0 && clock(s, table) < OPENS) {
+          s.base = Math.max(0.01, clock(s, table));
+          table.timer(s.closing + LAG - s.base, { steady: true });
+          return s;
+        }
         nod(s, clock(s, table));
         return over(s, table);
       case "calm":
@@ -811,8 +848,9 @@ export default defineRules<State, Move, View>({
       times: timesOf(Math.max(1, s.stretch)),
       ear: s.ear,
       deaf: s.deaf,
-      tellers: tellers(s),
+      tellers: s.tellers,
       tries: s.tries,
+      gaveUp: s.gaveUp ?? null,
       cup: s.cup,
       her: s.her,
       base: s.base,
@@ -821,7 +859,7 @@ export default defineRules<State, Move, View>({
       early: s.early,
       sound: soundOf(s),
       upTo: heard ? s.upTo : t,
-      on: heard ? s.on : Object.values(s.lines).some((p) => p.on) || new Set(s.tells.filter((p) => p.on).map((p) => p.who)).size >= tellers(s),
+      on: heard ? s.on : Object.values(s.lines).some((p) => p.on) || new Set(s.tells.filter((p) => p.on).map((p) => p.who)).size >= s.tellers,
       speakers: speakers(s),
       bubbles: speakers(s).flatMap(bubble),
       again: s.again,
@@ -833,6 +871,7 @@ export default defineRules<State, Move, View>({
       ...(s.phase === "over" ? { winners: winners(s, table.seats).won } : {}),
       ...(me && part && (s.phase === "read" || s.phase === "stretch") ? { line: line(me, part.cue) } : {}),
       ...(me && s.votes[me] ? { vote: s.votes[me] } : {}),
+      ...(me && !s.played.includes(me) ? { untouched: true as const } : {}),
       ...(s.outcome
         ? {
             outcome: s.outcome,
