@@ -9,6 +9,10 @@
 .phone:has(.flood[data-tone="hot"]) { background: #7a1c07; }
 .phone:has(.flood[data-tone="dark"]) { background: #05030f; }
 
+.onlooker-screen { gap: 1rem; padding-block: 1rem; }
+@media (max-height: 40rem) {
+  .onlooker-screen { gap: 0.5rem; padding-block: 0; }
+}
 .onlooker {
   position: relative;
   display: inline-flex;
@@ -155,12 +159,34 @@
   font-weight: 700;
   letter-spacing: 0;
 }
+/* Two columns: the name gets the whole width, under the face. */
 [data-many] > .btn.hot-throw {
-  gap: 0.5rem;
-  padding: 0.35rem 0.55rem;
-  font-size: clamp(1.05rem, 5vw, 1.3rem);
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  gap: 0.15rem;
+  padding: 0.3rem 0.45rem;
+  container-type: inline-size;
 }
-[data-many] .hot-throw-face { font-size: clamp(1.1rem, 3dvh, 1.7rem); }
+[data-many] .hot-throw-spin {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  font-size: 1rem;
+}
+[data-many] .hot-throw-name { font-size: clamp(1rem, 155cqw / var(--letters), 1.35rem); }
+[data-many] > .btn.hot-throw > span:not(.hot-throw-face) {
+  flex: none;
+  max-width: 100%;
+  text-align: center;
+}
+[data-many] .hot-throw-face { font-size: clamp(1.3rem, 4dvh, 2.2rem); }
+/* Nine names and the parcel, all on one screen: nobody scrolls with a bomb in their hands. */
+.hot-throws[data-many="full"] { gap: 0.4rem; }
+[data-many="full"] .hot-throw-face { font-size: clamp(1rem, 3.1dvh, 2rem); }
+@media (max-height: 45rem) {
+  [data-many="full"] > .is-shut .hot-throw-face { display: none; }
+}
 [data-many] .hot-throw-name,
 [data-many] .hot-throw-why {
   overflow: hidden;
@@ -207,10 +233,11 @@
   flex-basis: 100%;
   align-items: center;
   justify-content: center;
-  font-size: 1.05rem;
+  font-size: 1.35rem;
 }
 .spots[data-crowd] .spot-art { font-size: clamp(2.2rem, 13dvh - 3rem, 4.6rem); }
 .spot-faces > * + * { margin-left: -0.4rem; }
+.spot-faces > .sr-only + * { margin-left: 0; }
 .spot-faces > b { margin-left: 0.25rem; font-size: 1rem; }
 .spot-tick {
   position: absolute;
@@ -271,7 +298,9 @@
   .spot-art,
   .spots[data-crowd] .spot-art,
   .spots[data-flat] .spot-art { font-size: 2.4rem; }
-  .spot-faces { font-size: 0.85rem; }
+  .spot-faces { font-size: 1.05rem; }
+  .spot-faces > :not(.sr-only) + * { margin-left: -0.8rem; }
+  .spot-faces > :not(.sr-only) + b { margin-left: 0.1rem; }
   .spots { grid-auto-rows: minmax(4.3rem, 1fr); }
   .spot-who { display: none; }
   .spot-says { padding: 0.25rem 0.8rem 0.35rem; font-size: 1.1rem; }

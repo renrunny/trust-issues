@@ -174,7 +174,7 @@
   top: 0;
   right: 1rem;
   width: 38rem;
-  padding: 0.7rem 1.7rem 1.4rem;
+  padding: 0.6rem 1.7rem 1.2rem;
   background: #fff8ec;
   color: #22143f;
   font-size: 1.9rem;
@@ -200,7 +200,7 @@
 .hot-bill > .hot-by {
   align-items: center;
   justify-content: flex-start;
-  padding: 0.45rem 0 0.2rem;
+  padding: 0.4rem 0 0.1rem;
   border: 0;
 }
 .hot-rest {
