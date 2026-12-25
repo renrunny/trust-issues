@@ -320,7 +320,7 @@
 }
 .he-dealer {
   position: absolute;
-  top: -1.25rem;
+  top: max(-1.25rem, -1 * var(--y));
   right: -0.7rem;
   padding: 0.25rem 0.65rem 0.3rem;
   border: 0.18rem solid #22143f;
@@ -555,6 +555,10 @@
   animation: he-shove 0.5s 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
+/* The table is his for a moment. */
+.he-table[data-empty] :is(.he-seat, .he-middle) {
+  visibility: hidden;
+}
 .he-shark {
   position: absolute;
   inset: 0 -2rem;
@@ -562,9 +566,8 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 1.6rem;
-  padding-bottom: 5.5rem;
-  background: radial-gradient(62% 66% at 50% 52%, #0c0a1df5 55%, #0c0a1d00);
+  gap: 2rem;
+  padding-bottom: 4rem;
   animation: ts-moment 0.2s ease-out both;
 }
 @keyframes he-walk-in {
@@ -581,8 +584,8 @@
 }
 .he-case {
   flex: none;
-  margin-bottom: 0.6rem;
-  font-size: 17rem;
+  margin-bottom: 0.4rem;
+  font-size: 19rem;
   animation: he-case 0.45s 0.95s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 .he-lender-says {
@@ -620,22 +623,36 @@
   border: 2px dashed var(--color-line);
   border-radius: 0.1em;
 }
+.he-last {
+  color: var(--color-mute);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+/* My cards take whatever room is left, so that nothing ever scrolls. */
 .he-mine {
   display: flex;
+  min-height: 9.5rem;
+  flex: 1 1 9.5rem;
   flex-direction: column;
   align-items: center;
   gap: 0.6rem;
-  margin-top: auto;
+}
+.he-both {
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
 }
 .he-hand-of-two {
   display: flex;
   justify-content: center;
   gap: 0.05em;
-  font-size: 8.3rem;
-  transition: font-size 0.2s;
-}
-.he-mine[data-small] .he-hand-of-two {
-  font-size: 6.4rem;
+  font-size: min(8.8rem, 46cqw, 66cqh);
 }
 .he-hand-of-two > :first-child {
   transform: rotate(-3deg);

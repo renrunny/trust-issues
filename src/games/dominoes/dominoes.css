@@ -408,6 +408,7 @@ p.dm-ends {
   grid-column: 1 / -1;
   color: var(--color-mute);
   font-size: 0.8rem;
+  letter-spacing: -0.02em;
   text-align: center;
   text-overflow: ellipsis;
 }

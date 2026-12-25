@@ -49,15 +49,16 @@ export function waitingFor(table: Pick<TableView, "seats">, me?: string): string
  * Why a card or a button can't be used right now. Shown for a few seconds in
  * place of nothing: `const [why, tellWhy] = useWhy()`, then `<Why>{why}</Why>`
  * just above the hand and `onBlocked={() => tellWhy("You have to follow hearts.")}`.
+ * `tellWhy(null)` takes it away early, when a card that can be played is tapped.
  */
-export function useWhy(): [string | null, (reason: string) => void] {
+export function useWhy(): [string | null, (reason: string | null) => void] {
   const [why, setWhy] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const tell = useCallback((reason: string) => {
+  const tell = useCallback((reason: string | null) => {
     clearTimeout(timer.current);
     setWhy(reason);
-    timer.current = setTimeout(() => setWhy(null), 3200);
+    if (reason) timer.current = setTimeout(() => setWhy(null), 3200);
   }, []);
   return [why, tell];
 }

@@ -84,7 +84,7 @@ export function SeatPlate({ seat, below }: { seat: TableSeat; /** Put the speech
       {seat.badge && <span className="tt-badge">{seat.badge}</span>}
       {seat.cards !== undefined && seat.cards > 0 && <Backs n={seat.cards} />}
       {seat.says && (
-        <span key={String(seat.says)} className="tt-says" data-below={below ? "" : undefined}>
+        <span key={typeof seat.says === "string" ? seat.says : "says"} className="tt-says" data-below={below ? "" : undefined}>
           {seat.says}
         </span>
       )}

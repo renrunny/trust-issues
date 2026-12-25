@@ -92,7 +92,7 @@ function Customer({ id, view, table, lent, small }: { id: string; view: View; ta
   const who = table.who(id);
   return (
     <div className="flex flex-col items-center text-center">
-      <Character index={who.avatar} mood={lent ? "sad" : "shock"} className={small ? "text-[8rem]" : "text-[12rem]"} />
+      <Character index={who.avatar} mood={lent ? "sad" : "shock"} className={small ? "text-[9rem]" : "text-[13.5rem]"} />
       <p className={cx("font-extrabold whitespace-nowrap", small ? "text-[1.5rem]" : "text-[1.8rem]")}>{who.name}</p>
       <p className={cx("font-extrabold whitespace-nowrap", small ? "text-[1.3rem]" : "text-[1.5rem]", lent ? "text-coral" : "text-mute")}>{lent ? `owes ${fmt(view.players[id].debt)}` : "is out"}</p>
     </div>
@@ -115,7 +115,7 @@ export function SharkVisit({ view, table }: { view: View; table: TableView }) {
       <Briefcase shut={!lent.length} className="he-case" />
       <div className="he-lender">
         <p className="he-lender-says">{says}</p>
-        <Character index={SHARK} mood={lent.length ? "sly" : "deadpan"} flip className="text-[17rem]" />
+        <Character index={SHARK} mood={lent.length ? "sly" : "deadpan"} flip className="text-[18.5rem]" />
       </div>
     </div>
   );

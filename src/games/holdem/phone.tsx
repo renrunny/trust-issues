@@ -65,26 +65,34 @@ function Ladder({ mine, onClose }: { mine: Kind | undefined; onClose: () => void
 }
 
 /** My two cards, and the best I can make of them. Tapping the words opens the ladder. */
-function MyCards({ view, folded, small, onAsk }: { view: View; folded: boolean; small: boolean; onAsk: () => void }) {
+function MyCards({ view, folded, onAsk }: { view: View; folded: boolean; /** Not while a panel is open: then it is about the chips. */ onAsk?: () => void }) {
   const { cards, best } = view.mine!;
   const core = best && !folded ? coreOf(best) : [];
   return (
-    <div className="he-mine" data-small={small ? "" : undefined}>
-      <div className="he-hand-of-two" key={view.handNo} data-fresh={view.phase === "deal" ? "" : undefined}>
-        {cards.map((card) => (
-          <span key={card} data-card={card}>
-            <CardFace card={card} dim={folded} ring={core.includes(card) ? GOLD : undefined} />
-          </span>
-        ))}
+    <div className="he-mine">
+      <div className="he-both">
+        <div className="he-hand-of-two" key={view.handNo} data-fresh={view.phase === "deal" ? "" : undefined}>
+          {cards.map((card) => (
+            <span key={card} data-card={card}>
+              <CardFace card={card} dim={folded} ring={core.includes(card) ? GOLD : undefined} />
+            </span>
+          ))}
+        </div>
       </div>
-      {best && !small && (
+      {best && onAsk && (
         <button type="button" className="he-best" data-testid="ladder" onClick={onAsk}>
-          <b>{folded ? `It would be ${best.name}` : cap(best.name)}</b>
+          <b>{folded ? `You would have ${best.name}` : cap(best.name)}</b>
           <span>What beats what?</span>
         </button>
       )}
     </div>
   );
+}
+
+/** What just happened, as on the TV. Long lines stay up there. */
+function LastLine({ view, table }: { view: View; table: TableView }) {
+  const text = plain(view.news.at(-1)?.text ?? "", table);
+  return text.length > 44 ? null : <p className="he-last">{text}</p>;
 }
 
 /* ------------------------------------------------------------------ */
@@ -148,6 +156,7 @@ function Sure({ chips }: { chips: number }) {
 function titleOf({ view, table }: Props, choices: ChoicesView | null, panel: Panel | null): string {
   if (panel?.mode === "sure") return "All in?";
   if (panel) return choices?.raise?.word === "bet" ? "How much do you bet?" : "Raise to how much?";
+  if (view.phase === "close") return "The bets go in";
   if (choices?.call && !choices.callAllIn) return `${fmt(choices.call)} to stay in`;
   return plain(view.prompt, table);
 }
@@ -210,9 +219,10 @@ function Playing(props: Props & { onAsk: () => void }) {
             ]}
           />
           <MiniBoard board={view.board} core={mine.best && !folded ? coreOf(mine.best) : []} />
+          <LastLine view={view} table={table} />
         </>
       )}
-      <MyCards view={view} folded={folded} small={!!panel} onAsk={onAsk} />
+      <MyCards view={view} folded={folded} onAsk={panel ? undefined : onAsk} />
     </PhoneScreen>
   );
 }
@@ -220,6 +230,9 @@ function Playing(props: Props & { onAsk: () => void }) {
 /* ------------------------------------------------------------------ */
 /* Not my turn for a while                                             */
 /* ------------------------------------------------------------------ */
+
+/** "Grandma Jo and Sam". A name never breaks in two. */
+const names = (ids: readonly string[], table: TableView) => listNames(ids.map((id) => table.who(id).name.replaceAll(" ", "\u00a0")));
 
 /** The pot has gone to somebody. */
 function Outcome({ view, table, me }: Props) {
@@ -235,7 +248,7 @@ function Outcome({ view, table, me }: Props) {
   const had = !won && view.shown[me.id];
   return (
     <Rest title={table.results ? table.results.headline : title} sub={had ? `${how} You had ${had.name}.` : how}>
-      <Character index={me.avatar} mood={won ? "win" : mine < 0 ? "sad" : "idle"} className="text-[9rem]" />
+      <Character index={me.avatar} mood={won ? "win" : had ? "sad" : "idle"} className="text-[9rem]" />
       <Facts
         items={[
           { label: "This hand", value: signed(mine), tone: mine > 0 ? "mint" : mine < 0 ? "coral" : undefined },
@@ -247,7 +260,7 @@ function Outcome({ view, table, me }: Props) {
   );
 }
 
-const names = (ids: readonly string[], table: TableView) => listNames(ids.map((id) => table.who(id).name));
+
 
 function AtTheShark({ view, table, me }: Props) {
   const { lent, out } = view.shark!;

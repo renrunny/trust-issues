@@ -38,10 +38,11 @@ export function Board({ view, table }: { view: View; table: TableView }) {
   const places = PLACES[table.seats.length];
   const placeOf = (id: string) => places[Math.max(0, table.seats.findIndex((s) => s.id === id))];
   const yard = yardAt(table.seats.length);
+  const spoken = table.seats.some((s, i) => places[i].top && saysOf(view, s.id));
   return (
     <div className="tt dm-table">
       <div className="tt-felt dm-felt" aria-hidden />
-      <Boneyard view={view} x={yard} />
+      <Boneyard view={view} x={yard} quiet={spoken} />
       <Chain view={view} from={(who) => reachTo(placeOf(who))} />
       {table.seats.map((seat, i) => (
         <Seat key={seat.id} view={view} seat={seat} place={places[i]} yard={yard} />
@@ -129,7 +130,7 @@ function lies(i: number): CSSProperties {
   return { left: `${50 + Math.cos(angle) * far * 50}%`, top: `${50 + Math.sin(angle) * far * 50}%`, rotate: `${(i * 67) % 180}deg`, "--i": i } as CSSProperties;
 }
 
-function Boneyard({ view, x }: { view: View; x: number }) {
+function Boneyard({ view, x, quiet }: { view: View; x: number; /** Somebody's bubble needs the room. */ quiet: boolean }) {
   const mixing = view.phase === "deal";
   const n = view.boneyard;
   return (
@@ -145,8 +146,8 @@ function Boneyard({ view, x }: { view: View; x: number }) {
         </span>
       )}
       {mixing && <p className="dm-first">{view.prompt}</p>}
-      {!mixing && !n && <p className="dm-none">Nothing left to draw</p>}
-      {!mixing && !view.drawing && <p className="dm-none">Not in this hand</p>}
+      {!mixing && !quiet && !n && <p className="dm-none">Nothing left to draw</p>}
+      {!mixing && !quiet && !view.drawing && <p className="dm-none">Not in this hand</p>}
     </div>
   );
 }

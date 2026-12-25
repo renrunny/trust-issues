@@ -74,7 +74,9 @@ function Inauguration({ who, table }: { who: string; table: TableView }) {
     <div className="ts-moment prs-moment" data-tone="gold" role="status">
       {!table.calm && <Confetti delay={0.5} />}
       <Enthroned index={avatar} />
-      <p className="ts-moment-title">President {name}!</p>
+      <p className="ts-moment-title" data-long={name.length > 9 ? "" : undefined}>
+        President {name}!
+      </p>
     </div>
   );
 }
