@@ -574,6 +574,13 @@ describe("the showdown", () => {
     expect(v.biggest).toEqual({ handNo: 2, amount: 60, winners: ["p1"], hand: "two pairs, kings and fours" });
   });
 
+  it("keeps the running points as they were until the showdown has been told", () => {
+    const t = quiet(["KH 4D", "QS QD", "AS 8D"], "KC 4S 9H JC 2S");
+    expect(rules.scores!(stateOf(t))).toEqual({ p1: 1000, p2: 1000, p3: 1000, p4: 1000 });
+    until(t, "deal");
+    expect(rules.scores!(stateOf(t))).toMatchObject({ p1: 1040, p2: 980, p3: 980, p4: 1000 });
+  });
+
   it("explains it when two hands sound the same", () => {
     const t = quiet(["KH QD", "KS TD", "7S 5D"], "KC 4S 9H 3D 2S");
     expect(viewOf(t).result).toMatchObject({ line: "{p1} wins the pot of 60 with a pair of kings.", note: "{p1} and {p2} both have a pair of kings, so the next card decides: queen over ten." });

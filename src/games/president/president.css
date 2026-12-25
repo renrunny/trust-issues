@@ -11,10 +11,6 @@
 .prs .ts-strip {
   min-height: 4.4rem;
 }
-/* A name stays in one piece where the line breaks. */
-.prs .ts-news b {
-  white-space: nowrap;
-}
 /* Room above the plates for a title and a crown. */
 .prs .tt {
   height: calc(100% - 1.8rem);

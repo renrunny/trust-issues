@@ -15,9 +15,6 @@
 .yt-tv[data-show] .ts-news {
   animation-delay: 0.7s;
 }
-.yt-tv .ts-news b {
-  white-space: nowrap;
-}
 .yt-opening {
   display: block;
   animation: ts-line 0.28s ease-out both;

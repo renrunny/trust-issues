@@ -104,7 +104,12 @@ export default defineRules<State, Move, View>({
 
   waiting: (s) => (s.phase === "bet" ? [s.turn] : []),
 
-  scores: scoresOf,
+  // The hub shows these on every phone at once, so they wait until the TV has told the showdown.
+  scores: (s) => {
+    const now = scoresOf(s);
+    const change = s.phase === "showdown" ? s.result!.change : {};
+    return Object.fromEntries(s.order.map((id) => [id, now[id] - (change[id] ?? 0)]));
+  },
 
   results,
 

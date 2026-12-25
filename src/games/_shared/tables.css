@@ -313,6 +313,10 @@
   text-wrap: balance;
   animation: ts-line 0.28s ease-out both;
 }
+/* A name stays in one piece where the line breaks. */
+.ts-news b {
+  white-space: nowrap;
+}
 .ts-fact {
   display: inline-flex;
   flex-direction: column;
@@ -483,8 +487,8 @@
   gap: 0.6rem;
   padding: 0.5rem 0 0.35rem;
 }
-/* On a short phone cards can slide by underneath. */
-@media (max-height: 44rem) {
+/* On a very short phone the hand scrolls, and cards slide by underneath. */
+@media (max-height: 38rem) {
   .tp-actions {
     background: linear-gradient(to top, var(--color-ink) 78%, transparent);
   }
