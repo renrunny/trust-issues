@@ -16,8 +16,17 @@ export type PlayerId = string;
 /* Content                                                             */
 /* ------------------------------------------------------------------ */
 
-export interface FibQ {
+/** A time of year with questions of its own. When each one falls is in constants.ts. */
+export type SeasonId = "christmas" | "new-year" | "halloween";
+
+/** What every piece of content has in common. */
+interface ContentBase {
   id: string;
+  /** Set for questions that only come out at one time of year. */
+  season?: SeasonId;
+}
+
+export interface FibQ extends ContentBase {
   category: string;
   /** Sentence containing "____" where the answer goes. */
   prompt: string;
@@ -31,20 +40,17 @@ export interface FibQ {
   source?: string;
 }
 
-export interface PollQ {
-  id: string;
+export interface PollQ extends ContentBase {
   prompt: string;
   options: string[];
 }
 
-export interface WhoQ {
-  id: string;
+export interface WhoQ extends ContentBase {
   /** "Who here ..." question; the players are the options. */
   prompt: string;
 }
 
-export interface ScaleQ {
-  id: string;
+export interface ScaleQ extends ContentBase {
   prompt: string;
   /** Label for 1. */
   low: string;
@@ -52,8 +58,7 @@ export interface ScaleQ {
   high: string;
 }
 
-export interface TriviaQ {
-  id: string;
+export interface TriviaQ extends ContentBase {
   category: string;
   question: string;
   options: string[];
@@ -64,15 +69,13 @@ export interface TriviaQ {
 }
 
 /** Wrong Memo: two questions whose answers could pass for each other. Either can be the real one. */
-export interface MemoQ {
-  id: string;
+export interface MemoQ extends ContentBase {
   a: string;
   b: string;
 }
 
 /** Straight Face: a setup that everyone writes a punchline for. */
-export interface FaceQ {
-  id: string;
+export interface FaceQ extends ContentBase {
   prompt: string;
 }
 
@@ -85,8 +88,7 @@ export interface SortItem {
 }
 
 /** Sort Yourself Out: two piles and the things that belong in them. */
-export interface SortQ {
-  id: string;
+export interface SortQ extends ContentBase {
   /** Shown on the title card, e.g. "Dog breed or cheese?" */
   title: string;
   left: { label: string; emoji: string };
@@ -95,13 +97,19 @@ export interface SortQ {
 }
 
 /** White Lie Elephant: something that might be in a box. */
-export interface GiftQ {
-  id: string;
+export interface GiftQ extends ContentBase {
   name: string;
   emoji: string;
   /** Treasure if true, junk if not. */
   good: boolean;
 }
+
+/** A quick question that a phone asks its owner in the lobby (content/secrets.json). */
+export type SecretQ = { id: string; ages: Ages | "all"; ask: string } & (
+  | { kind: "yesno"; yes: string; no: string }
+  | { kind: "count"; say: string; max: number }
+  | { kind: "pick"; say: string; options: string[] }
+);
 
 export interface ContentLibrary {
   fib: FibQ[];
@@ -147,6 +155,12 @@ export interface Settings {
   styles: RoundKind[];
   /** Explain a game before its first round to anyone who hasn't seen it. */
   howto: boolean;
+  /** How the show ends: with The Lie Detector, or with the last game drawn (a Fib, if Fib is in). */
+  ending: "detector" | "last";
+  /** Now and then a round has a rule of its own. Never for a game that somebody is still learning. */
+  twists: boolean;
+  /** Bring out the questions that belong to the time of year. */
+  festive: boolean;
   /** Which of the settings that come with the ages the host has set to something else. Those stay put when the ages change. */
   byHand: AgeKey[];
 }
@@ -199,6 +213,8 @@ export interface PlayerStats {
   hidden: number;
   /** People who took my junk in White Lie Elephant. */
   conned: number;
+  /** Statements I called right in The Lie Detector. */
+  calls: number;
 }
 
 export interface Player {
@@ -220,6 +236,10 @@ export interface Player {
   howto?: boolean;
   /** What this player's phone says they have already had explained. */
   knows?: HowtoKey[];
+  /** What they told their phone about themselves in the lobby. The Lie Detector uses them up. */
+  secrets?: { id: string; value: number }[];
+  /** Secrets that have been on the TV. The room knows those, so the phone never asks again. */
+  asked?: string[];
   stats: PlayerStats;
 }
 
@@ -235,7 +255,12 @@ interface ItemBase {
   act: number;
   /** Point multiplier. */
   mult: number;
+  /** This round may get a rule of its own, if everybody knows the game by then. */
+  shake?: boolean;
 }
+
+/** A rule of its own for one round. See twists.ts. */
+export type TwistId = "golden" | "underdog" | "noself" | "three" | "clean" | "vault" | "fuses" | "swap";
 
 export type PlaylistItem =
   | (ItemBase & { kind: "fib"; q: FibQ; rat: boolean; final: boolean })
@@ -254,9 +279,11 @@ export type PlaylistItem =
   | (ItemBase & { kind: "hide" })
   /** More gifts than anyone needs: how many get dealt depends on who is in the room by then. */
   | (ItemBase & { kind: "gift"; gifts: GiftQ[]; lines: string[] })
+  /** `facts` are for anyone the show knows too little about. */
+  | (ItemBase & { kind: "detector"; facts: FibQ[] })
   | (ItemBase & { kind: "board"; title: string });
 
-export type RoundKind = "fib" | "read" | "trust" | "dilemma" | "memo" | "face" | "doors" | "sort" | "hot" | "hide" | "gift";
+export type RoundKind = "fib" | "read" | "trust" | "dilemma" | "memo" | "face" | "doors" | "sort" | "hot" | "hide" | "gift" | "detector";
 
 /* ------------------------------------------------------------------ */
 /* Scoring                                                             */
@@ -284,6 +311,8 @@ export interface StandingRow {
   id: PlayerId;
   place: number;
   score: number;
+  /** In the finale: the place they were in when the room last saw the scores. */
+  was?: number;
 }
 
 export interface ProphecyVerdict {
@@ -313,17 +342,19 @@ export type Beat =
   | { t: "memoVotes"; votes: Record<PlayerId, PlayerId> }
   | {
       t: "memoReveal";
-      /** Null if the odd one out left the room before the end. */
+      /** Null if the odd one out left the room before the end, or if there never was one. */
       oddId: PlayerId | null;
+      /** There never was one: everybody got the same question. */
+      clean?: boolean;
       /** The question they were given. */
       question: string;
       spotted: PlayerId[];
       fooled: PlayerId[];
     }
   // Straight Face. The winning joke appears first, unsigned, so the room can guess.
-  | { t: "faceTop"; text: string; voters: PlayerId[] }
+  | { t: "faceTop"; text: string; voters: PlayerId[]; /** Other jokes got just as many votes. */ tied?: boolean }
   | { t: "faceUnmask"; text: string; authors: PlayerId[]; guesses: Record<PlayerId, PlayerId>; right: PlayerId[] }
-  | { t: "faceRest"; items: { text: string; authors: PlayerId[]; votes: number }[] }
+  | { t: "faceRest"; items: { text: string; authors: PlayerId[]; votes: number; /** Got as many votes as the one that went first, and is paid the same. */ tied?: boolean }[] }
   | { t: "faceSilence" }
   // One More Door
   | {
@@ -348,6 +379,8 @@ export type Beat =
       t: "hotBoom";
       lot: number;
       victim: PlayerId;
+      /** Who had thrown it to them. */
+      by?: PlayerId;
       /** What the victim had made from this parcel, now gone. */
       lost: number;
       /** What everyone has so far, before the multiplier. */
@@ -370,17 +403,122 @@ export type Beat =
   // White Lie Elephant
   | { t: "giftOpen"; gifts: { from: PlayerId; name: string; emoji: string; good: boolean; takers: PlayerId[] }[] }
   | { t: "giftBest"; from: PlayerId; name: string; emoji: string; pitch: string; takers: PlayerId[] }
+  // The Lie Detector
+  | {
+      t: "detectorResult";
+      /** Which statement this was, counting from 1. */
+      no: number;
+      of: number;
+      who: PlayerId;
+      text: string;
+      truth: boolean;
+      /** What is true instead, if the statement wasn't. */
+      really?: string;
+      /** What the person in the chair swore, or null if they said nothing. */
+      swore: boolean | null;
+      right: PlayerId[];
+      wrong: PlayerId[];
+      /** What every call was worth, multiplier included. */
+      worth: number;
+      /** What the wrong calls paid the chair, multiplier included. */
+      took?: number;
+      /** Everyone's score after this statement. Left out once the lights are off. */
+      totals?: Record<PlayerId, number>;
+      over: boolean;
+    }
   // Any round
-  | { t: "scores"; deltas: Deltas }
+  | {
+      t: "scores";
+      deltas: Deltas;
+      /** What everybody had when the round ended, because a loss that stops at zero can't be worked back. */
+      before?: Record<PlayerId, number>;
+    }
+  /** The last round of the show: what it did to the scores stays in the envelope until the finale. */
+  | { t: "sealed" }
   // Opening
   | { t: "doomed"; doomed: PlayerId[] }
   | { t: "howto" }
   // Finale
+  | ({ t: "quote" } & Quote)
+  | { t: "bonds"; lines: Bond[] }
   | { t: "award"; id: string; emoji: string; title: string; blurb: string; winners: PlayerId[]; value: number }
   | { t: "prophecyVotes"; votes: Record<PlayerId, PlayerId>; doomed: PlayerId[] }
   | { t: "places"; rows: StandingRow[] }
   | { t: "podium"; place: number; rows: StandingRow[] }
   | { t: "winner"; rows: StandingRow[]; verdicts: ProphecyVerdict[] };
+
+/* ------------------------------------------------------------------ */
+/* What the night will be remembered for                               */
+/* ------------------------------------------------------------------ */
+
+/** Something a player wrote that landed. */
+export interface Quote {
+  kind: "lie" | "joke" | "pitch";
+  text: string;
+  /** What it was the answer to. */
+  prompt: string;
+  by: PlayerId[];
+  /** How many people it worked on, and out of how many. */
+  n: number;
+  of: number;
+}
+
+/** What one player did to another, all night long. */
+export interface Bond {
+  kind: BondKind;
+  from: PlayerId;
+  to: PlayerId;
+  n: number;
+}
+
+export type BondKind =
+  /** Lied to them, successfully. */
+  | "fooled"
+  /** Bet on their brain. */
+  | "backed"
+  /** Robbed them, or left them holding the parcel. */
+  | "stabbed"
+  /** Saw through them. */
+  | "caught"
+  /** Gave them a heart or a laugh. */
+  | "loved";
+
+/** Something about a player that the whole room has seen, and a version of it that isn't true. */
+export interface Claim {
+  who: PlayerId;
+  game: RoundKind;
+  yes: string;
+  no: string;
+  /** Claims with a key only make sense if the thing happened once. */
+  key?: string;
+}
+
+export interface Night {
+  claims: Claim[];
+  /** Counts under "fooled:p1>p2". */
+  bonds: Record<string, number>;
+  /** The best of each kind for every player. */
+  quotes: Quote[];
+  /** Keys of claims that stopped making sense, as "p1:hide". */
+  spent: string[];
+  /** Everything anybody did, as short stand-ins, so that no lie about them is ever true by accident. */
+  done: string[];
+}
+
+/** What one player takes home. Shown on their own phone when the show is over. */
+export interface Report {
+  place: number;
+  of: number;
+  score: number;
+  awards: { emoji: string; title: string }[];
+  /** A few numbers to be proud of, or not. */
+  facts: { label: string; n: number }[];
+  /** Who I fooled most, and who fooled me most. */
+  victim?: { id: PlayerId; n: number };
+  nemesis?: { id: PlayerId; n: number };
+  fan?: { id: PlayerId; n: number };
+  quote?: Quote;
+}
 
 /* ------------------------------------------------------------------ */
 /* Round state (server only)                                           */
@@ -397,6 +535,10 @@ interface RoundBase {
   statAdds: StatAdds | null;
   /** True once `deltas` have been added to player scores. */
   applied: boolean;
+  /** This round's own rule, if it has one. */
+  twist?: TwistId;
+  /** Who was last when an "underdog" round began. */
+  underdogs?: PlayerId[];
 }
 
 export interface FibOption {
@@ -416,6 +558,8 @@ export interface FibRound extends RoundBase {
   lies: Record<PlayerId, string>;
   /** Players whose lie came from the house because they were stuck (it earns less). */
   borrowed?: Record<PlayerId, true>;
+  /** Ready-made lies that stuck players have been shown to choose from. */
+  offers?: Record<PlayerId, string[]>;
   options: FibOption[];
   picks: Record<PlayerId, string>;
   /** Option id, or "" for "skip". Present once the player has finished the pick step. */
@@ -457,8 +601,11 @@ export interface MemoRound extends RoundBase {
   /** The question the odd one out gets. */
   oddQuestion: string;
   oddId: PlayerId | null;
+  /** Everybody got the same question. Only ever with the "clean" twist. */
+  clean?: boolean;
   step: "write" | "vote" | "reveal";
   answers: Record<PlayerId, string>;
+  /** Who each player accuses. With the "clean" twist that can be NOBODY. */
   votes: Record<PlayerId, PlayerId>;
 }
 
@@ -527,6 +674,8 @@ export interface HotRound extends RoundBase {
   /** Made from earlier parcels, blasts included. */
   banked: Record<PlayerId, number>;
   victims: PlayerId[];
+  /** For every parcel that went off after a throw: who threw it, and at whom. */
+  blame?: { by: PlayerId; to: PlayerId }[];
 }
 
 export interface HideRound extends RoundBase {
@@ -551,6 +700,47 @@ export interface GiftRound extends RoundBase {
   takes: Record<PlayerId, PlayerId>;
 }
 
+/** One thing said about the person in the chair. */
+export interface Statement {
+  who: PlayerId;
+  text: string;
+  truth: boolean;
+  /** Something from tonight, something they told their phone, or a strange fact they have to sell. */
+  from: "tonight" | "secret" | "fact";
+  /** What is true instead, if this isn't. */
+  really?: string;
+  /** Counts double. */
+  double: boolean;
+  /** What a call is worth, before the multiplier. */
+  pts: number;
+  /** The Fib it was made from, so that it isn't asked again soon. */
+  factId?: string;
+}
+
+/**
+ * The Lie Detector, which closes the show. Everybody takes a turn in the chair
+ * while the TV says something about them. They swear that it is true, or that
+ * it is a lie. Everyone else calls it: right, and the points are theirs;
+ * wrong, and the points go to the chair.
+ */
+export interface DetectorRound extends RoundBase {
+  kind: "detector";
+  step: "call" | "reveal";
+  statements: Statement[];
+  /** 0-based statement. */
+  no: number;
+  /** What the person in the chair has sworn. */
+  swear: boolean | null;
+  /** When they swore it. The room gets a moment to take it in. */
+  sworeAt?: number;
+  calls: Record<PlayerId, boolean>;
+  /** Won so far, before the multiplier. */
+  banked: Record<PlayerId, number>;
+  /** Statements called right, and people fooled from the chair. */
+  hits: Record<PlayerId, number>;
+  fooled: Record<PlayerId, number>;
+}
+
 export type Round =
   | FibRound
   | ReadRound
@@ -562,7 +752,8 @@ export type Round =
   | SortRound
   | HotRound
   | HideRound
-  | GiftRound;
+  | GiftRound
+  | DetectorRound;
 
 /* ------------------------------------------------------------------ */
 /* Game state (server only)                                            */
@@ -628,6 +819,35 @@ export interface GameState {
 
   /** Content ids already used in this room, so "play again" brings fresh questions. */
   used: string[];
+
+  /** Everything worth bringing up again before the night is over. */
+  night?: Night;
+  /** Scores as they were before the last round, which is all anyone gets to see until the finale. */
+  sealed?: Record<PlayerId, number>;
+  /** Shows won in this room, and who won the last one. */
+  wins?: Record<PlayerId, number>;
+  champions?: PlayerId[];
+  /** How many shows in a row the champions have won. */
+  streaks?: Record<PlayerId, number>;
+  /** Final places, settled as the finale starts. Whoever goes home after that changes nothing. */
+  final?: StandingRow[];
+  /** Reactions from the phones, newest last. Never worth anything. */
+  cheers?: Cheer[];
+  /** Twists this show has already had. */
+  twisted?: TwistId[];
+  /** The clock was cut short because the room is only waiting for the last one or two. */
+  hurry?: boolean;
+  /** The host gave the room more time for this step, so nobody else's answer takes it away. */
+  stretched?: boolean;
+}
+
+export interface Cheer {
+  /** Counts up for as long as the room exists. */
+  no: number;
+  id: PlayerId;
+  /** Index into CHEERS. */
+  e: number;
+  at: number;
 }
 
 /* ------------------------------------------------------------------ */
@@ -636,7 +856,8 @@ export interface GameState {
 
 export type HostAction =
   | { type: "settings"; patch: Partial<Settings> }
-  | { type: "start" }
+  /** `tv` says which version of the show this screen can draw, so that a tab from last week isn't given one it can't. */
+  | { type: "start"; tv?: number }
   | { type: "next"; seq: number }
   | { type: "skip"; seq: number }
   | { type: "extend"; seq: number }
@@ -664,8 +885,8 @@ export type PlayerAction =
   | { type: "trust"; seq: number; target: PlayerId }
   | { type: "answer"; seq: number; choice: number }
   | { type: "dilemma"; seq: number; choice: string }
-  /** Fib: take a ready-made lie when stuck. */
-  | { type: "borrow"; seq: number }
+  /** Fib: ask for ready-made lies when stuck, then take one of them. */
+  | { type: "borrow"; seq: number; choice?: number }
   | { type: "memo"; seq: number; text: string }
   | { type: "memoVote"; seq: number; target: PlayerId }
   | { type: "joke"; seq: number; text: string }
@@ -679,7 +900,15 @@ export type PlayerAction =
   | { type: "hide"; seq: number; at: number; say: number }
   | { type: "seek"; seq: number; spot: number }
   | { type: "pitch"; seq: number; text: string }
-  | { type: "take"; seq: number; target: PlayerId };
+  | { type: "take"; seq: number; target: PlayerId }
+  /** The Lie Detector: what the person in the chair swears. */
+  | { type: "swear"; seq: number; truth: boolean }
+  /** The Lie Detector: what everyone else thinks. */
+  | { type: "call"; seq: number; truth: boolean }
+  /** A reaction. Worth nothing, and shown on the TV. */
+  | { type: "cheer"; e: number }
+  /** The answer to one of the questions in content/secrets.json. */
+  | { type: "secret"; id: string; value: number };
 
 /** Sent by any signed-in screen when the clock it sees has run out. */
 export type SharedAction = { type: "tick"; seq: number };
@@ -720,6 +949,13 @@ export interface PublicPlayer {
   waiting: boolean;
   /** Wants new games explained. */
   howto: boolean;
+  /** Shows won in this room, and whether that includes the last one. */
+  wins: number;
+  champion: boolean;
+  /** Shows won in a row, for a champion. */
+  streak: number;
+  /** How many questions about themselves they have answered in the lobby. */
+  secrets: number;
 }
 
 export interface FibView {
@@ -739,6 +975,8 @@ export interface FibView {
     truth?: string;
     lie?: string;
     borrowed?: boolean;
+    /** Ready-made lies to choose from, once asked for. */
+    offers?: string[];
     pick?: string;
     liked?: string;
     ratVote?: PlayerId;
@@ -880,6 +1118,39 @@ export interface GiftView {
   };
 }
 
+export interface DetectorView {
+  kind: "detector";
+  step: DetectorRound["step"];
+  /** Which statement this is, counting from 1. */
+  no: number;
+  of: number;
+  /** Who is in the chair. */
+  who: PlayerId;
+  text: string;
+  from: Statement["from"];
+  /** What a call is worth, multiplier included. */
+  worth: number;
+  /** Counts double. */
+  double: boolean;
+  /** Scores are no longer shown. */
+  dark: boolean;
+  /** The person in the chair has sat there before. */
+  again: boolean;
+  /** What the person in the chair has sworn so far. Everyone may know. */
+  swore?: boolean;
+  /** Everyone's score as far as the room may know. */
+  totals: Record<PlayerId, number>;
+  my?: {
+    chair: boolean;
+    /** Whether the statement is true. Sent only to the person in the chair. */
+    truth?: boolean;
+    /** And what is true instead, so that they know what they are hiding. */
+    really?: string;
+    swear?: boolean;
+    call?: boolean;
+  };
+}
+
 export type RoundView = (
   | FibView
   | ReadView
@@ -892,8 +1163,12 @@ export type RoundView = (
   | HotView
   | HideView
   | GiftView
+  | DetectorView
 ) & {
   mult: number;
+  /** This round's own rule, if it has one, and who it is kind to. */
+  twist?: TwistId;
+  underdogs?: PlayerId[];
   participants: PlayerId[];
   /** Participants who have finished the current input step. */
   done: PlayerId[];
@@ -922,6 +1197,9 @@ export interface IntroView {
   topic?: string;
   /** Set when the same game comes up several times in a row. */
   run?: { no: number; of: number };
+  /** This round's own rule, if it has one, and who it is kind to. */
+  twist?: TwistId;
+  underdogs?: PlayerId[];
 }
 
 export interface ClientView {
@@ -936,8 +1214,22 @@ export interface ClientView {
   pausedLeft: number | null;
   /** A clock is running and nobody may know how long is left (Hot Goods). */
   fuse?: boolean;
+  /** The clock was cut short because the room is only waiting for these players. */
+  waitingFor?: PlayerId[];
+  /** The TV hasn't been heard of for a while, so phones keep the next surprise to themselves. */
+  tvAway?: boolean;
+  /** Who the step on screen wants something from. Usually everyone, but not always. */
+  due?: PlayerId[];
+  /** The scores are in the envelope: what `players` says is how things stood before the last round. */
+  sealed?: boolean;
+  /** Reactions from the last few seconds. Sent to the TV only. */
+  cheers?: Cheer[];
+  /** The time of year, if there are questions for it and they are switched on. */
+  season?: SeasonId;
   settings: Settings;
   players: PublicPlayer[];
+  /** Those who went home during the show. What they did tonight may still come up. */
+  left?: { id: PlayerId; name: string; avatar: number }[];
   /** Position in the show, counting only games (not the standings breaks). */
   progress: {
     question: number;
@@ -966,6 +1258,12 @@ export interface ClientView {
     canDrive: boolean;
     /** What the server thinks this phone has had explained. */
     knows?: HowtoKey[];
+    /** Ids of the questions about themselves this player has answered. */
+    secrets?: string[];
+    /** Ids of those that have been on the TV already. */
+    asked?: string[];
+    /** What this player takes home, once the winner is known. */
+    report?: Report;
   };
   gameNo: number;
 }

@@ -10,7 +10,9 @@
 .cast-breathe { animation: cast-breathe 2.4s ease-in-out infinite; animation-delay: var(--cast-delay, 0s); }
 .cast-jump { animation: cast-jump 0.86s cubic-bezier(0.3, 0, 0.6, 1) infinite; animation-delay: var(--cast-delay, 0s); }
 .cast-shadow-jump { animation: cast-shadow-jump 0.86s cubic-bezier(0.3, 0, 0.6, 1) infinite; animation-delay: var(--cast-delay, 0s); transform-origin: 100px 228px; }
-.cast-jolt { animation: cast-jolt 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both, cast-tremble 0.18s linear 0.5s infinite; }
+.cast-jolt { animation: cast-jolt 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+/* On a group of its own: two movements on one element can't be left to the graphics chip. */
+.cast-tremble { animation: cast-tremble 0.18s linear 0.5s infinite; }
 .cast-slump { animation: cast-slump 3.2s ease-in-out infinite; animation-delay: var(--cast-delay, 0s); }
 .cast-snooze { animation: cast-snooze 3.6s ease-in-out infinite; animation-delay: var(--cast-delay, 0s); }
 .cast-lean { animation: cast-lean 2.8s ease-in-out infinite; animation-delay: var(--cast-delay, 0s); }
@@ -108,7 +110,8 @@
 /* ---- Polly, the host ---- */
 
 .polly-gab { animation: polly-gab 0.62s ease-in-out infinite alternate; }
-.polly-bulb { animation: polly-bulb 1.1s steps(1, end) infinite; }
+/* The lit bulb lies on top of the dark one and comes and goes: a changing fill would draw the page 60 times a second. */
+.polly-bulb { opacity: 0; animation: polly-bulb 1.1s steps(1, end) infinite; }
 .polly-needle { transition: transform 0.7s cubic-bezier(0.2, 2.1, 0.4, 1); }
 .polly-needle-unsure { animation: polly-unsure 1.5s ease-in-out infinite alternate; }
 .polly-needle-lie { animation: polly-lie 0.16s linear infinite alternate; }
@@ -119,8 +122,8 @@
   100% { transform: rotate(1.8deg) scale(0.99, 1.02); }
 }
 @keyframes polly-bulb {
-  0%, 100% { fill: #ff5470; }
-  50% { fill: #ffd9de; }
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
 }
 @keyframes polly-unsure {
   0% { transform: rotate(-26deg); }

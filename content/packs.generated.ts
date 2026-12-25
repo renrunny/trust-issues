@@ -9,17 +9,27 @@ import pack6 from "./packs/facts-c.json";
 import pack7 from "./packs/facts-d.json";
 import pack8 from "./packs/kids-facts-a.json";
 import pack9 from "./packs/kids-facts-b.json";
-import pack10 from "./packs/kids-piles-and-boxes.json";
-import pack11 from "./packs/kids-prompts.json";
-import pack12 from "./packs/kids-trivia.json";
-import pack13 from "./packs/party-prompts-b.json";
-import pack14 from "./packs/party-prompts.json";
-import pack15 from "./packs/read-b.json";
-import pack16 from "./packs/sorting-b.json";
-import pack17 from "./packs/sorting.json";
-import pack18 from "./packs/trivia-a.json";
-import pack19 from "./packs/trivia-b.json";
-import pack20 from "./packs/trivia-c.json";
+import pack10 from "./packs/kids-more.json";
+import pack11 from "./packs/kids-piles-and-boxes.json";
+import pack12 from "./packs/kids-prompts.json";
+import pack13 from "./packs/kids-trivia.json";
+import pack14 from "./packs/new-year.json";
+import pack15 from "./packs/odd-fibs.json";
+import pack16 from "./packs/party-new.json";
+import pack17 from "./packs/party-prompts-b.json";
+import pack18 from "./packs/party-prompts.json";
+import pack19 from "./packs/piles-boxes.json";
+import pack20 from "./packs/pop-fibs.json";
+import pack21 from "./packs/read-b.json";
+import pack22 from "./packs/sorting-b.json";
+import pack23 from "./packs/sorting.json";
+import pack24 from "./packs/trivia-a.json";
+import pack25 from "./packs/trivia-b.json";
+import pack26 from "./packs/trivia-c.json";
+import pack27 from "./packs/trivia-pop.json";
+import pack28 from "./packs/xmas-facts.json";
+import pack29 from "./packs/xmas-kids.json";
+import pack30 from "./packs/xmas-party.json";
 
 export const PACKS: { file: string; data: unknown }[] = [
   { file: "boxes.json", data: pack0 },
@@ -32,15 +42,25 @@ export const PACKS: { file: string; data: unknown }[] = [
   { file: "facts-d.json", data: pack7 },
   { file: "kids-facts-a.json", data: pack8 },
   { file: "kids-facts-b.json", data: pack9 },
-  { file: "kids-piles-and-boxes.json", data: pack10 },
-  { file: "kids-prompts.json", data: pack11 },
-  { file: "kids-trivia.json", data: pack12 },
-  { file: "party-prompts-b.json", data: pack13 },
-  { file: "party-prompts.json", data: pack14 },
-  { file: "read-b.json", data: pack15 },
-  { file: "sorting-b.json", data: pack16 },
-  { file: "sorting.json", data: pack17 },
-  { file: "trivia-a.json", data: pack18 },
-  { file: "trivia-b.json", data: pack19 },
-  { file: "trivia-c.json", data: pack20 },
+  { file: "kids-more.json", data: pack10 },
+  { file: "kids-piles-and-boxes.json", data: pack11 },
+  { file: "kids-prompts.json", data: pack12 },
+  { file: "kids-trivia.json", data: pack13 },
+  { file: "new-year.json", data: pack14 },
+  { file: "odd-fibs.json", data: pack15 },
+  { file: "party-new.json", data: pack16 },
+  { file: "party-prompts-b.json", data: pack17 },
+  { file: "party-prompts.json", data: pack18 },
+  { file: "piles-boxes.json", data: pack19 },
+  { file: "pop-fibs.json", data: pack20 },
+  { file: "read-b.json", data: pack21 },
+  { file: "sorting-b.json", data: pack22 },
+  { file: "sorting.json", data: pack23 },
+  { file: "trivia-a.json", data: pack24 },
+  { file: "trivia-b.json", data: pack25 },
+  { file: "trivia-c.json", data: pack26 },
+  { file: "trivia-pop.json", data: pack27 },
+  { file: "xmas-facts.json", data: pack28 },
+  { file: "xmas-kids.json", data: pack29 },
+  { file: "xmas-party.json", data: pack30 },
 ];

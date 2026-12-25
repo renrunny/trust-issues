@@ -22,6 +22,7 @@
 
 import { RealtimeClient } from "@supabase/realtime-js";
 import type { ClientView } from "../src/game/types";
+import { SHOW_EDITION } from "../src/game/constants";
 import { args, Client, drive, hostOf, sessionOf, setupRoom } from "./lib";
 
 const results: { name: string; ok: boolean; note: string }[] = [];
@@ -85,11 +86,11 @@ async function main() {
   check("a player can leave", leave.status === 200);
 
   /* Who may do what */
-  const stranger = await client.req("POST", `/api/rooms/${room.code}/action`, { action: { type: "start" } });
+  const stranger = await client.req("POST", `/api/rooms/${room.code}/action`, { action: { type: "start", tv: SHOW_EDITION } });
   check("a stranger cannot start the game", stranger.status === 403, `HTTP ${stranger.status}`);
-  const cheeky = await client.act(room.code, sessionOf(room.seats[0]), { type: "start" });
+  const cheeky = await client.act(room.code, sessionOf(room.seats[0]), { type: "start", tv: SHOW_EDITION });
   check("a player cannot start the game", cheeky.status === 403 || cheeky.status === 400, `HTTP ${cheeky.status}`);
-  const forged = await client.act(room.code, { who: "host", token: room.seats[0].token }, { type: "start" });
+  const forged = await client.act(room.code, { who: "host", token: room.seats[0].token }, { type: "start", tv: SHOW_EDITION });
   check("a player's token is not a host token", forged.status === 403 || forged.status === 400, `HTTP ${forged.status}`);
   const wrong = await client.req("GET", "/api/rooms/ZZZZ");
   check("an unknown room code is a clean 404", wrong.status === 404, `HTTP ${wrong.status}`);
@@ -125,9 +126,9 @@ async function main() {
   }
 
   /* Idempotent retries */
-  const start = await client.act(room.code, host, { type: "start" });
+  const start = await client.act(room.code, host, { type: "start", tv: SHOW_EDITION });
   check("the host can start the game", start.status === 200 && start.body?.changed === true, `HTTP ${start.status}`);
-  const again = await client.act(room.code, host, { type: "start" });
+  const again = await client.act(room.code, host, { type: "start", tv: SHOW_EDITION });
   check("pressing start twice starts one game", again.status !== 200 || again.body?.changed === false, `second press: HTTP ${again.status}, changed ${again.body?.changed}`);
   const seqBefore: number = start.body.view.seq;
   const [n1, n2, n3] = await Promise.all([1, 2, 3].map(() => client.act(room.code, host, { type: "next", seq: seqBefore })));

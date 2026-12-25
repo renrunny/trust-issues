@@ -1,0 +1,1017 @@
+/*
+ * Hold'em. The TV first: 1rem is 1/80 of the screen width, and the table is
+ * 76rem wide and about 36rem high. Then the phones.
+ *
+ * The felt and the plates also carry a class of tables.css. Their rules here
+ * name two classes, so that it doesn't matter which file is loaded last.
+ */
+
+/* ------------------------------------------------------------------ */
+/* The table                                                           */
+/* ------------------------------------------------------------------ */
+
+.he-news {
+  display: block;
+  animation: ts-line 0.28s ease-out both;
+}
+/* Two lines of this are no higher than the strip, so that the table never jumps. */
+.he-news[data-long] {
+  max-width: 39rem;
+  font-size: 1.5rem;
+}
+/* The cards come first, then who wins, and only then the small print. */
+.he-news[data-late="wins"] {
+  animation-delay: 2.9s;
+}
+/* A card that takes its time isn't named before it can be seen. */
+.he-news[data-late="card"] {
+  animation-delay: 1.2s;
+}
+.he-table {
+  /* A card in the middle, and one that is turned up in front of its owner. */
+  --board: 7.3rem;
+  --hole: 4.8rem;
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+/* Seven or eight: some sit right above and below the cards in the middle. */
+.he-table[data-tight] {
+  --board: 6.1rem;
+  --hole: 3.6rem;
+  --lift: -0.03em;
+}
+.he-table[data-tight] .he-foot {
+  margin-top: 0.4rem;
+}
+.he-table .he-felt {
+  --rail: #6d3f2c;
+  inset: 2.6rem 5rem;
+  border-radius: 14rem;
+  background: radial-gradient(62% 75% at 50% 42%, color-mix(in srgb, var(--felt) 58%, #10202c), color-mix(in srgb, var(--felt) 24%, #0c1524));
+  box-shadow:
+    0 0 0 0.35rem color-mix(in srgb, var(--rail) 60%, #000),
+    0 0 0 1.25rem var(--rail),
+    0 0 0 1.4rem color-mix(in srgb, var(--rail) 60%, #fff),
+    0 0 0 1.85rem #22143f,
+    0 2.4rem 0 1.1rem #00000055,
+    inset 0 0.6rem 0 0 #0000003d;
+}
+/* The line that bets go across. */
+.he-table .he-felt::after {
+  content: "";
+  position: absolute;
+  inset: 2rem 2.6rem;
+  border: 0.14rem solid color-mix(in srgb, var(--felt) 38%, transparent);
+  border-radius: 11.5rem;
+}
+.he-middle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  width: 46rem;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -50%);
+}
+.he-board {
+  display: flex;
+  gap: 0.09em;
+  font-size: var(--board);
+}
+.he-board li {
+  position: relative;
+  width: 1em;
+  height: 1.4em;
+}
+.he-slot {
+  position: absolute;
+  inset: 0.2rem;
+  display: grid;
+  place-items: center;
+  border: 0.16rem dashed #ffffff33;
+  border-radius: 0.8rem;
+  color: #ffffff80;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.he-foot {
+  display: flex;
+  height: 4.4rem;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  margin-top: 0.7rem;
+  text-align: center;
+}
+/* What was there before, until the cards have been looked at. Without animations it is gone at once. */
+@keyframes he-until {
+  0%, 99% { visibility: visible; }
+  100% { visibility: hidden; }
+}
+.he-until {
+  position: absolute;
+  top: 0;
+  visibility: hidden;
+  animation: he-until 1.9s linear both;
+}
+.he-until .he-pot {
+  animation: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Cards that turn over                                                */
+/* ------------------------------------------------------------------ */
+
+.he-turned {
+  position: relative;
+  display: block;
+  width: 1em;
+  height: 1.4em;
+}
+.he-back {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+@keyframes he-face-up {
+  0%, 50% { transform: scaleX(0); }
+  100% { transform: none; }
+}
+@keyframes he-back-away {
+  0% { transform: none; visibility: visible; }
+  50%, 100% { transform: scaleX(0); visibility: visible; }
+}
+.he-turned > svg:first-child {
+  animation: he-face-up 0.5s calc(var(--i, 0) * 0.22s + 0.1s) ease-in-out both;
+}
+.he-turned > .he-back {
+  animation: he-back-away 0.5s calc(var(--i, 0) * 0.22s + 0.1s) ease-in-out both;
+}
+/* With everything in the middle, the last cards take their time. */
+.he-turned[data-slow] > svg {
+  animation-duration: 0.9s;
+  animation-delay: 0.6s;
+}
+
+/* The hands are compared: the five that win stand out, the rest steps back. */
+@keyframes he-lift {
+  0% { transform: none; }
+  60% { transform: translateY(calc(var(--lift, -0.1em) * 1.8)) scale(1.06); }
+  100% { transform: translateY(var(--lift, -0.1em)) scale(1.02); }
+}
+@keyframes he-dull {
+  0% { filter: none; }
+  100% { filter: brightness(0.5) saturate(0.7); }
+}
+.he-lift {
+  z-index: 2;
+  animation: he-lift 0.5s 1.6s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+.he-dull {
+  animation: he-dull 0.4s 1.6s ease-out both;
+}
+/* The cards a hand is called after: the two nines of "a pair of nines". */
+.he-turned[data-ring]::after {
+  content: "";
+  position: absolute;
+  inset: -0.045em;
+  border: 0.055em solid var(--color-gold);
+  border-radius: 0.14em;
+  animation: ts-moment 0.3s 1.6s ease-out both;
+}
+
+/* ------------------------------------------------------------------ */
+/* The pot, and who won it                                             */
+/* ------------------------------------------------------------------ */
+
+.he-pots {
+  display: flex;
+  gap: 2.4rem;
+}
+.he-for {
+  display: flex;
+}
+/* With more than two there is no room for the faces. */
+.he-pots:has(> :nth-child(3)) .he-for {
+  display: none;
+}
+.he-pot {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font-size: 1.9rem;
+  animation: he-land 0.3s ease-out both;
+}
+@keyframes he-land {
+  0% { transform: scale(1.12); }
+  100% { transform: none; }
+}
+.he-pot p {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.he-pot small {
+  color: var(--color-mute);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.he-pot b {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 2.3rem;
+  font-weight: 800;
+  line-height: 1;
+}
+/* Several pots: the name on top of the number, to save room. */
+.he-pots .he-pot {
+  gap: 0.6rem;
+}
+.he-pots .he-pot p {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.he-pots:has(> :nth-child(3)) {
+  gap: 1.5rem;
+}
+.he-pots .he-pot small {
+  white-space: nowrap;
+  font-size: 1.2rem;
+  line-height: 1.1;
+}
+.he-pots .he-pot b {
+  font-size: 1.6rem;
+}
+.he-prompt {
+  margin-top: 0.5rem;
+  color: var(--color-mute);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.he-prompt b {
+  color: var(--color-gold);
+}
+.he-table[data-tight] .he-prompt {
+  margin-top: 0.2rem;
+  font-size: 1.7rem;
+}
+.he-verdict {
+  display: flex;
+  flex-direction: column;
+  animation: pop 0.4s 2.3s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+/* No cards to wait for. */
+.he-verdict[data-by="folds"] {
+  animation-delay: 0.6s;
+}
+.he-verdict b {
+  display: block;
+  color: var(--color-gold);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 2.6rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+.he-verdict span {
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.he-verdict p[data-long] b {
+  font-size: 1.95rem;
+  line-height: 1.25;
+}
+.he-verdict[data-many] {
+  gap: 0.35rem;
+  font-size: 1.6rem;
+}
+.he-verdict[data-many="3"] {
+  gap: 0.1rem;
+  font-size: 1.4rem;
+}
+/* So many winners at once: who gets how much is enough. */
+.he-verdict[data-many="4"] {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.2rem 2rem;
+  font-size: 1.4rem;
+}
+.he-verdict[data-many="4"] p > span {
+  display: none;
+}
+.he-verdict[data-many] p {
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.he-verdict[data-many] :is(b, span) {
+  display: inline;
+  font-size: 1em;
+}
+
+/* ------------------------------------------------------------------ */
+/* A seat                                                              */
+/* ------------------------------------------------------------------ */
+
+.he-seat {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  width: 18rem;
+  flex-direction: column;
+}
+.he-seat[data-side="bottom"] {
+  flex-direction: column-reverse;
+}
+.he-seat .he-plate {
+  z-index: 2;
+  width: 100%;
+  min-width: 0;
+  height: 5rem;
+  padding: 0 1rem 0 0.35rem;
+  gap: 0.6rem;
+}
+/* Above the open cards, because of the crown. */
+.he-seat[data-side="bottom"] .he-plate {
+  z-index: 4;
+}
+/* Out of this hand: darker, but still solid. */
+.he-seat .he-plate[data-dim] {
+  opacity: 1;
+  filter: brightness(0.55) saturate(0.7);
+}
+.he-seat .he-plate[data-allin] {
+  border-color: var(--color-coral);
+}
+/* Nothing about a plate gives away who wins before the cards have been looked at: not its edge, and not the face on it. */
+.he-seat[data-late] .he-plate[data-won] {
+  transition-delay: 1.8s;
+}
+.he-face {
+  position: relative;
+  display: flex;
+  flex: none;
+  font-size: 2.35rem;
+}
+.he-face-before {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  animation: he-until 1.8s linear both;
+}
+.he-name {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.he-money {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  color: var(--color-mute);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.he-stack {
+  color: var(--color-gold);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.6rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.he-allin {
+  color: var(--color-coral);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.he-crown {
+  position: absolute;
+  top: -0.95rem;
+  left: 0.2rem;
+  width: 2.4rem;
+  height: 1.7rem;
+  overflow: visible;
+  transform: rotate(-16deg);
+}
+.he-crown[data-moves] {
+  --when: 0.8s;
+}
+.he-seat[data-late] .he-crown[data-moves] {
+  --when: 2.6s;
+}
+.he-crown[data-moves="in"] {
+  animation: ts-moment 0.3s var(--when) ease-out both;
+}
+.he-crown[data-moves="out"] {
+  visibility: hidden;
+  animation: he-until var(--when) linear both;
+}
+.he-dealer {
+  position: absolute;
+  /* Above the name, and no further up than the line of news allows. */
+  top: max(-1.25rem, -0.6rem - var(--y));
+  right: -0.7rem;
+  padding: 0.25rem 0.65rem 0.3rem;
+  border: 0.18rem solid #22143f;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0.2rem 0 #00000066;
+  color: #22143f;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.he-seat[data-side="bottom"] .he-dealer {
+  top: auto;
+  bottom: -0.8rem;
+}
+
+/* The seat in the middle has room beside it. */
+.he-seat[data-beside][data-side="top"] .he-dealer {
+  top: 0;
+  right: -4.6rem;
+}
+/* With four in a row the one on the left has its name, the news and the next plate all round it, but its cards lie to the left. */
+.he-seat[data-inner][data-side="top"] .he-dealer {
+  top: auto;
+  right: -1rem;
+  bottom: -0.8rem;
+}
+
+/* What lies in front of a player: their cards on the left, everything else on the right. */
+.he-front {
+  position: relative;
+  display: flex;
+  height: 5.4rem;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0 0.4rem;
+}
+.he-seat[data-right] .he-front {
+  flex-direction: row-reverse;
+}
+.he-seat[data-right] .he-word {
+  align-items: flex-end;
+  text-align: right;
+}
+.he-seat[data-side="bottom"] .he-front {
+  align-items: flex-end;
+}
+/* In the middle of a side there is room next to the plate. */
+.he-seat[data-beside] .he-front {
+  position: static;
+  height: 0;
+  padding: 0;
+}
+.he-seat[data-beside] :is(.he-held, .he-open, .he-word) {
+  position: absolute;
+  margin: 0;
+}
+.he-seat[data-beside] :is(.he-held, .he-open) {
+  right: calc(100% + 0.9rem);
+}
+.he-seat[data-beside] .he-word {
+  left: calc(100% + 0.9rem);
+  width: 10rem;
+}
+.he-seat[data-beside][data-side="top"] :is(.he-held, .he-word) {
+  top: 2.4rem;
+}
+/* High enough to stay clear of the cards in the middle when those are lifted. */
+.he-seat[data-beside][data-side="top"] .he-open {
+  top: 1.2rem;
+}
+.he-seat[data-beside][data-side="bottom"] :is(.he-held, .he-open, .he-word) {
+  bottom: 2.4rem;
+}
+.he-held {
+  position: relative;
+  display: flex;
+  flex: none;
+  font-size: 3.1rem;
+  transition: opacity 0.3s;
+}
+.he-held > svg:first-child {
+  transform: rotate(-6deg);
+}
+.he-held > svg:last-child {
+  margin-left: -0.5em;
+  transform: rotate(7deg);
+}
+.he-seat[data-side="top"] .he-held {
+  margin-top: -1rem;
+}
+.he-seat[data-side="bottom"] .he-held {
+  margin-bottom: -1rem;
+}
+@keyframes he-dealt {
+  0% { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(-160deg); }
+  30% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+.he-held {
+  animation: he-dealt 0.45s calc(var(--i, 0) * 0.13s) cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes he-muck {
+  0% { opacity: 1; transform: none; visibility: visible; }
+  100% { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(70deg) scale(0.7); visibility: hidden; }
+}
+.he-held[data-folded] {
+  visibility: hidden;
+  animation: he-muck 0.5s ease-in both;
+}
+.he-open {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex: none;
+  font-size: var(--hole);
+}
+.he-open > :last-child {
+  /* On top also when only the first one is lifted: its number is at the edge that overlaps. */
+  z-index: 3;
+  margin-left: -0.22em;
+}
+.he-seat[data-side="top"] .he-open {
+  /* Away from the plate. */
+  --lift: 0.06em;
+  margin-top: 0.1rem;
+}
+.he-seat[data-side="bottom"] .he-open {
+  margin-bottom: 0.1rem;
+}
+
+/* The words and the chips next to the cards. */
+.he-word {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 0.5rem 0;
+}
+.he-seat[data-side="bottom"] .he-word {
+  flex-direction: column-reverse;
+}
+/* It is shouted first and then stays there as a small tag. */
+@keyframes he-say {
+  0% { opacity: 0; transform: scale(0.4); }
+  12% { opacity: 1; transform: scale(1.32); }
+  70% { transform: scale(1.2); }
+  100% { opacity: 1; transform: none; }
+}
+.he-did {
+  position: relative;
+  z-index: 6;
+  padding: 0.1rem 0.75rem 0.2rem;
+  border: 0.16rem solid #22143f;
+  border-radius: 1rem;
+  background: #fff;
+  color: #22143f;
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform-origin: 0 0;
+  animation: he-say 1.8s cubic-bezier(0.3, 0.9, 0.4, 1) both;
+}
+.he-seat[data-side="bottom"] .he-did {
+  transform-origin: 0 100%;
+}
+.he-seat[data-right] .he-did {
+  transform-origin: 100% 0;
+}
+.he-seat[data-right][data-side="bottom"] .he-did {
+  transform-origin: 100% 100%;
+}
+.he-did[data-stale] {
+  visibility: hidden;
+}
+.he-did[data-what="allin"] {
+  background: var(--color-coral);
+  color: #fff;
+}
+.he-did[data-what="fold"] {
+  background: #b9b3d6;
+}
+.he-chips {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 0.45rem;
+  font-size: 2rem;
+}
+.he-chips b {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.05;
+  text-shadow: 0 0.14rem 0 #00000080;
+}
+/* The round is over, and the bets go into the pot. */
+@keyframes he-sweep {
+  0% { opacity: 1; transform: none; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.7); }
+}
+.he-word[data-sweep] .he-chips {
+  animation: he-sweep 0.55s 0.75s cubic-bezier(0.5, 0, 0.6, 1) both;
+}
+/* The pot comes to whoever won it. */
+@keyframes he-win {
+  0% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.25); }
+  15% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+.he-won {
+  color: var(--color-gold);
+  animation: he-win 0.7s 0.2s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+.he-seat[data-late] .he-won {
+  animation-delay: 1.85s;
+}
+/* What a hand is worth, and how likely it is to win, only once the cards have turned over. */
+.he-hand {
+  white-space: nowrap;
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.15;
+  animation: pop 0.3s 1.3s ease-out both;
+}
+.he-chance small {
+  font-family: var(--ff-body), ui-sans-serif, sans-serif;
+  font-size: 1.2rem;
+}
+/* Less room, so the words may take two lines, and what the numbers mean is said in the middle. */
+:is(.he-table[data-tight], .he-seat[data-beside]) .he-hand {
+  white-space: normal;
+}
+:is(.he-table[data-tight] .he-seat, .he-seat[data-low]) .he-chance small {
+  display: none;
+}
+.he-table[data-tight] .he-chance {
+  font-size: 2rem;
+}
+.he-seat[data-side="top"] .he-word:has(> .he-chance) {
+  gap: 0.2rem;
+  padding-top: 0.2rem;
+}
+.he-chance[data-best] {
+  color: var(--color-gold);
+}
+.he-chance {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 2.3rem;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  animation: pop 0.4s 1.3s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+/* ------------------------------------------------------------------ */
+/* All in, and the Loan Shark                                          */
+/* ------------------------------------------------------------------ */
+
+/* Fades by itself. Without animations it isn't there at all: the plate and the strip say it, too. */
+@keyframes he-flash {
+  0%, 86% { opacity: 1; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}
+.he-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  visibility: hidden;
+  animation: he-flash 2.9s linear both;
+}
+@keyframes he-shove {
+  0% { opacity: 0; transform: translateX(-9rem); }
+  100% { opacity: 1; transform: none; }
+}
+.he-shove {
+  animation: he-shove 0.5s 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+/* The table is his for a moment. */
+.he-table[data-empty] :is(.he-seat, .he-middle) {
+  visibility: hidden;
+}
+.he-shark {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2rem;
+  padding-bottom: 4rem;
+  animation: ts-moment 0.2s ease-out both;
+}
+.he-customers {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1.5rem;
+}
+.he-customers:is([data-n="2"], [data-n="3"]) {
+  gap: 0.8rem;
+}
+/* Two by two. */
+.he-customers:is([data-n="4"], [data-n="crowd"]) {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.6rem 1rem;
+}
+.he-customers[data-n="crowd"] {
+  align-self: center;
+  gap: 0.9rem 1.5rem;
+}
+.he-customers[data-n="crowd"] .he-owes {
+  margin: 0.1rem 0 0;
+}
+@keyframes he-walk-in {
+  0% { transform: translateX(26rem); }
+  100% { transform: none; }
+}
+.he-lender {
+  position: relative;
+  animation: he-walk-in 0.7s 0.2s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes he-case {
+  0% { opacity: 0; transform: translateX(8rem) scale(0.4); }
+  100% { opacity: 1; transform: none; }
+}
+.he-case {
+  flex: none;
+  margin-bottom: 0.4rem;
+  font-size: 19rem;
+  animation: he-case 0.45s 0.95s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.he-customers:not([data-n="1"]) ~ .he-case {
+  font-size: 15rem;
+}
+.he-owes {
+  width: max-content;
+  margin: 0.3rem auto 0;
+  padding: 0.05rem 0.9rem 0.15rem;
+  border-radius: 9rem;
+  background: #150d2b;
+  font-size: 1.35rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.he-lender-says {
+  position: absolute;
+  right: 80%;
+  bottom: 78%;
+  width: max-content;
+  max-width: 27rem;
+  padding: 0.6rem 1.4rem 0.8rem;
+  border: 0.22rem solid #22143f;
+  border-radius: 1.6rem 1.6rem 0.2rem;
+  background: #fff;
+  color: #22143f;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  animation: pop 0.35s 1.2s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+/* The upper row of customers stands as high as his words. */
+.he-customers:is([data-n="4"], [data-n="crowd"]) ~ .he-lender .he-lender-says {
+  max-width: 21.5rem;
+  font-size: 1.6rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* On the phone                                                        */
+/* ------------------------------------------------------------------ */
+
+.he-mini {
+  display: flex;
+  justify-content: center;
+  gap: 0.09em;
+  font-size: 3.55rem;
+}
+.he-mini > span {
+  width: 1em;
+  height: 1.4em;
+  border: 2px dashed var(--color-line);
+  border-radius: 0.1em;
+}
+.he-last {
+  color: var(--color-mute);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+/* As high as a big button. */
+.he-idle {
+  display: grid;
+  min-height: 4rem;
+  place-items: center;
+  color: var(--color-mute);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+/* First the TV turns the cards over and says who wins, then the phone. */
+.he-after {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+@keyframes he-after {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+.he-after[data-by="showdown"] > :first-child {
+  animation: he-after 0.3s 2.3s ease-out both;
+}
+.he-look-up {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  visibility: hidden;
+  place-items: center;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  animation: he-until 2.3s linear both;
+}
+/* My cards take whatever room is left, so that nothing ever scrolls. */
+.he-mine {
+  display: flex;
+  min-height: 9.5rem;
+  flex: 1 1 9.5rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+.he-both {
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
+}
+.he-hand-of-two {
+  display: flex;
+  justify-content: center;
+  gap: 0.05em;
+  font-size: min(8.8rem, 46cqw, 66cqh);
+}
+.he-hand-of-two > :first-child {
+  transform: rotate(-3deg);
+}
+.he-hand-of-two > :last-child {
+  transform: rotate(3deg);
+}
+@keyframes he-in-hand {
+  0% { opacity: 0; transform: translateY(-14rem) rotate(-40deg); }
+}
+.he-hand-of-two[data-fresh] > span {
+  animation: he-in-hand 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+.he-hand-of-two[data-fresh] > :last-child {
+  animation-delay: 0.25s;
+}
+.he-best {
+  min-height: 3rem;
+  text-align: center;
+}
+.he-best b {
+  display: block;
+  text-wrap: balance;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.he-best span {
+  color: var(--color-mute);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.he-acts {
+  display: grid;
+  gap: 0.6rem;
+}
+.he-acts[data-n="2"] {
+  grid-template-columns: 2fr 3fr;
+}
+.he-acts[data-n="3"] {
+  grid-template-columns: 4fr 5fr 4.4fr;
+}
+.he-raise {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.he-keep {
+  color: var(--color-mute);
+  font-weight: 700;
+  text-align: center;
+}
+.he-picks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.he-picks button {
+  display: flex;
+  min-height: 3.2rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.9rem;
+  border: 2px solid var(--color-line);
+  border-radius: 0.9rem;
+  background: var(--color-card);
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: left;
+}
+.he-picks b {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+.he-picks button[aria-pressed="true"] {
+  border-color: var(--color-gold);
+  color: var(--color-gold);
+}
+.he-picks button[data-all] {
+  border-color: var(--color-coral);
+  color: var(--color-coral);
+}
+.he-sure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  text-align: center;
+}
+.he-sure p {
+  font-weight: 700;
+}
+.he-sure p:first-of-type {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.he-sure p:last-of-type {
+  color: var(--color-mute);
+}
+.he-ladder {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.he-ladder li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.12rem 0.6rem;
+  border-radius: 0.8rem;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.he-ladder li[data-mine] {
+  background: color-mix(in srgb, var(--game) 30%, transparent);
+  box-shadow: inset 0 0 0 2px var(--game);
+}
+.he-ladder small {
+  display: block;
+  color: var(--color-mint);
+  font-size: 0.85rem;
+}
+.he-example {
+  display: flex;
+  flex: none;
+  font-size: 2rem;
+}
+.he-example svg + svg {
+  margin-left: -0.28em;
+}

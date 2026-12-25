@@ -21,6 +21,7 @@
 
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
+import { createServer } from "node:net";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import type { ClientView } from "../src/game/types";
 import { args, Client, drive, hostOf, setupRoom, type Room } from "./lib";
@@ -921,7 +922,7 @@ async function chosen(browser: Browser, base: string, shots?: string): Promise<v
   await sheet.getByTestId("less-sort").click();
   await press("2");
   await press(/i press next/i);
-  check("the count and the total keep up with the taps", (await sheet.getByTestId("count-sort").innerText()) === "4" && /8 rounds/.test(await sheet.getByTestId("show-total").innerText()));
+  check("the count and the total keep up with the taps", (await sheet.getByTestId("count-sort").innerText()) === "4" && /9 rounds/.test(await sheet.getByTestId("show-total").innerText()));
   await shot(tv.page, shots, "chosen-picks");
   await tv.page.keyboard.press("Escape");
   await tv.page.keyboard.press("Enter");
@@ -956,8 +957,9 @@ async function chosen(browser: Browser, base: string, shots?: string): Promise<v
     },
   });
   const count = (kind: string) => order.filter((k) => k === kind).length;
+  const ending = order.pop();
   const pairs = order.filter((_, i) => i % 2 === 0).every((k, i) => order[i * 2 + 1] === k);
-  check("the show plays what was picked, two in a row, and nothing else", order.length === 8 && count("sort") === 4 && count("read") === 4 && pairs, order.join(", "));
+  check("the show plays what was picked, two in a row, and then the closing act", ending === "detector" && order.length === 8 && count("sort") === 4 && count("read") === 4 && pairs, [...order, ending].join(", "));
   check("the TV and the phones say which round of the run it is", says.row && says.second && says.phone, JSON.stringify(says));
   for (const s of [tv, phone]) await s.ctx.close().catch(() => {});
 }
@@ -1110,6 +1112,17 @@ async function wrongTurns(browser: Browser, base: string, shots?: string): Promi
 /* Runner                                                              */
 /* ------------------------------------------------------------------ */
 
+/** A port of its own, so that two runs at once don't share a server that the first to finish shuts down. */
+const freePort = () =>
+  new Promise<number>((resolve, reject) => {
+    const probe = createServer();
+    probe.once("error", reject);
+    probe.listen(0, () => {
+      const at = probe.address();
+      probe.close(() => (at && typeof at === "object" ? resolve(at.port) : reject(new Error("No free port."))));
+    });
+  });
+
 async function startServer(port: number): Promise<{ base: string; stop: () => void }> {
   if (!existsSync(".next/BUILD_ID")) throw new Error("No production build found. Run `npm run build` first, or pass --base.");
   const child: ChildProcess = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], {
@@ -1136,7 +1149,7 @@ async function startServer(port: number): Promise<{ base: string; stop: () => vo
 
 async function main() {
   const a = args();
-  const server = a.base ? { base: a.base.replace(/\/+$/, ""), stop: () => {} } : await startServer(Number(a.port ?? 3217));
+  const server = a.base ? { base: a.base.replace(/\/+$/, ""), stop: () => {} } : await startServer(a.port ? Number(a.port) : await freePort());
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, headless: !a.headed, args: ["--no-sandbox"] });
   const scenarios: Record<string, [string, (b: Browser, base: string, shots?: string) => Promise<void>]> = {
     night: ["A night of several games in one room", night],

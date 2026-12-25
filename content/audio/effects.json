@@ -21,6 +21,11 @@
     "toss": { "prompt": "Quick cartoon whoosh of a parcel being thrown, ending in a soft catch, very short, clean", "seconds": 0.6, "gain": 0.45 },
     "pop": { "prompt": "Single bubbly cartoon pop with a tiny sparkle, very short, clean", "seconds": 0.5, "gain": 0.4 },
     "ident": { "prompt": "Short friendly studio logo sound: two springy bouncing boings, then a warm marimba chord with a bright ding, clean, no voice", "seconds": 2.6, "gain": 0.7 },
-    "alarm": { "prompt": "Loud vintage burglar alarm bell ringing, urgent, cartoon heist", "seconds": 3, "gain": 0.6 }
+    "alarm": { "prompt": "Loud vintage burglar alarm bell ringing, urgent, cartoon heist", "seconds": 3, "gain": 0.6 },
+    "card": { "prompt": "Single playing card snapped down onto a felt table, crisp, close, dry, very short", "seconds": 0.5, "gain": 0.55 },
+    "shuffle": { "prompt": "Deck of playing cards riffle shuffled once and bridged, then tapped square on a table, close and dry", "seconds": 1.6, "gain": 0.5 },
+    "dice": { "prompt": "Five wooden dice tumbling from a leather cup onto a felt table, short, close, dry", "seconds": 1.1, "gain": 0.55 },
+    "chips": { "prompt": "Small stack of clay poker chips tossed into a pot, light clinks, short, close", "seconds": 0.8, "gain": 0.5 },
+    "knock": { "prompt": "Two quick knuckle knocks on a wooden table, dry, close, very short", "seconds": 0.5, "gain": 0.5 }
   }
 }

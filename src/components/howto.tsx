@@ -12,6 +12,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { DOORS, HOT, POINTS as P } from "@/game/constants";
 import type { HowtoKey } from "@/game/types";
 import { Character, memberOf, type Mood } from "./cast/Character";
+import { HotSeat } from "./chair";
 import { BangArt, BoxArt, ParcelArt, SpotArt } from "./props";
 import { Avatar, cx, fmt } from "./ui";
 
@@ -76,7 +77,7 @@ interface Panel {
 /* The strips                                                          */
 /* ------------------------------------------------------------------ */
 
-/** `param` is the number a Dilemma turns on (see DilemmaRound in game/types.ts). */
+/** `param` is the number a Dilemma turns on (see DilemmaRound in game/types.ts), or what a call is worth in The Lie Detector. */
 const STRIPS: Record<GameKey, (param: number) => [Panel, Panel, Panel]> = {
   fib: () => [
     {
@@ -420,7 +421,7 @@ const STRIPS: Record<GameKey, (param: number) => [Panel, Panel, Panel]> = {
           <Note x={67.5} y={38} size={5.2} turn={-2}>
             The worst thing to
             <br />
-            whisper in a lift: <i className="howto-hole" />
+            whisper in an elevator: <i className="howto-hole" />
           </Note>
         </>
       ),
@@ -680,6 +681,59 @@ const STRIPS: Record<GameKey, (param: number) => [Panel, Panel, Panel]> = {
             <BoxArt color={color(0)} open inside="🧦" />
           </At>
           {who(0, 86, "win", { size: 21 })}
+        </>
+      ),
+    },
+  ],
+  detector: (worth) => [
+    {
+      caption: <>Take the chair. The TV says something about you, and your phone tells you if it&apos;s true.</>,
+      art: (_who, _color, avatar) => (
+        <>
+          <At x={30} y={2} size={48}>
+            <HotSeat sitter={avatar(0)} mood="shock" wired />
+          </At>
+          <Note x={77} y={34} size={7} turn={4}>
+            You once
+            <br />
+            ate glue.
+          </Note>
+        </>
+      ),
+    },
+    {
+      caption: <>Swear that it&apos;s true, or swear that it&apos;s a lie. Say it out loud. Keep a straight face.</>,
+      art: (_who, _color, avatar) => (
+        <>
+          <At x={30} y={2} size={48}>
+            <HotSeat sitter={avatar(0)} mood="deadpan" needle="doubt" wired />
+          </At>
+          <Say x={76} y={42} size={7.4}>
+            It&apos;s true.
+            <br />I swear.
+          </Say>
+        </>
+      ),
+    },
+    {
+      caption: (
+        <>
+          Everyone else calls it. Right{worth > 0 && <>: <V n={worth} /></>}. Wrong, and the chair gets paid instead.
+        </>
+      ),
+      art: (who, _color, avatar) => (
+        <>
+          <At x={50} y={2} size={42}>
+            <HotSeat sitter={avatar(0)} mood="sly" />
+          </At>
+          {who(1, 14, "point", { size: 21 })}
+          {who(2, 86, "point", { size: 21, flip: true })}
+          <Note x={14} y={56} size={6.4} turn={-4} tone="lie">
+            LIE
+          </Note>
+          <Note x={86} y={56} size={6.4} turn={4} tone="truth">
+            TRUE
+          </Note>
         </>
       ),
     },

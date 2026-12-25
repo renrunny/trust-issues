@@ -8,7 +8,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Track } from "@/audio/clips";
-import { caption, hurryLine, joinLine, lineFor, welcomeLine, type HostLine } from "@/audio/host";
+import { caption, hurryLine, joinLine, lineFor, waitingLine, welcomeLine, type HostLine } from "@/audio/host";
 import { hush, preloadEffects, setMusic, speak } from "@/client/show-audio";
 import { onSoundReady } from "@/client/sound";
 import { useMusicOn, useVoiceOn } from "@/client/storage";
@@ -16,8 +16,9 @@ import { isInputStep } from "@/game/pacing";
 import type { ClientView } from "@/game/types";
 import { Polly } from "@/components/cast/Polly";
 import { cx } from "@/components/ui";
-import { useClock } from "./bits";
-import { BEAT_TIMING, finishedIds } from "./hooks";
+import { useClock, useTv } from "./bits";
+import { finishedIds } from "./hooks";
+import { BEAT_TIMING } from "../timing";
 
 interface Speech {
   line: HostLine;
@@ -50,6 +51,7 @@ export function trackFor(view: ClientView): Track {
       const r = view.round;
       if (!r) return "show";
       if (r.kind === "doors") return r.beats.at(-1)?.t === "scores" ? "show" : "heist";
+      if (r.kind === "detector") return r.beats.at(-1)?.t === "sealed" ? "show" : "tension";
       if (r.step === "reveal") return "show";
       if (r.kind === "sort") return "race";
       if (r.kind === "hot") return "fuse";
@@ -135,11 +137,10 @@ export function HostProvider({
   const onMoment = useEffectEvent(() => {
     queue.current = [];
     const line = view.stage === "lobby" ? null : lineFor(view, BEAT_TIMING);
+    // What she was saying was about the last moment.
+    setSpeech(null);
     if (line) say(line);
-    else {
-      clear();
-      setSpeech(null);
-    }
+    else clear();
   });
   useEffect(() => {
     const timer = setTimeout(() => onMoment(), 0);
@@ -205,6 +206,15 @@ export function HostProvider({
     if (hurry) onHurry();
   }, [hurry]);
 
+  // Everybody but one is done, and the clock has just been cut short.
+  const waiting = !!view.waitingFor?.length;
+  const onWaiting = useEffectEvent(() => {
+    if (!busy.current) say(waitingLine(view));
+  });
+  useEffect(() => {
+    if (waiting) onWaiting();
+  }, [waiting, view.seq]);
+
   /* ---- music ---- */
 
   const track = trackFor(view);
@@ -223,8 +233,10 @@ export function HostProvider({
 /** Polly, acting out the current line. Sizes with the font. */
 export function PollyNow({ className, style }: { className?: string; style?: CSSProperties }) {
   const speech = useSpeech();
+  const { view } = useTv();
   return (
     <Polly
+      hat={view.season}
       mood={speech?.line.mood ?? "idle"}
       reading={speech?.line.reading ?? "unsure"}
       talking={speech?.talking}

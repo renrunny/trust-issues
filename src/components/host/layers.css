@@ -1,0 +1,49 @@
+/* What the scenes of the nerve games share: the layers outside a scene's own box (layers.tsx), and shouting. */
+
+.tv-behind {
+  position: absolute;
+  inset: 0;
+}
+/* Everything is measured from the bottom, where the players' strip begins, and from the middle. */
+.tv-floor {
+  position: absolute;
+  bottom: 8.5rem;
+  left: 50%;
+  width: 80rem;
+  height: 31rem;
+  margin-left: -40rem;
+}
+/* A wash of colour that covers the set from edge to edge. */
+.tv-wash {
+  position: absolute;
+  inset: -40rem -80rem;
+}
+.tv-front {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* One word, slammed onto the screen. */
+.tv-shout {
+  display: inline-block;
+  margin-top: 0.4rem;
+  padding: 0.02em 0.28em 0.1em;
+  border: 0.5rem solid var(--color-ink);
+  border-radius: 1.4rem;
+  background: var(--color-paper);
+  color: #d81b42;
+  font-family: var(--ff-display), sans-serif;
+  font-size: 8.8rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  line-height: 1;
+  text-transform: uppercase;
+  --stamp-tilt: -4deg;
+}
+
+/* A name under somebody's feet: as tight as it can be and still be read from the couch. See plates(). */
+.plate { letter-spacing: -0.02em; }

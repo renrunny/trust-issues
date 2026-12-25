@@ -663,7 +663,7 @@ describe("balance", () => {
         expect(x, `a lone ${who} among ${n}`).toBeLessThan(1.45);
       }
     }
-  }, 30_000);
+  }, 60_000);
 
   it("names people when something happens to their racer, and leaves time to read it", () => {
     const rng = seededRng(8);

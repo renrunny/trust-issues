@@ -9,7 +9,7 @@
 
 import { cryptoRng, type Rng } from "@/game/rng";
 import { MAX_PLAYERS, PRESENCE_MS } from "@/game/constants";
-import { standings } from "@/game/finale";
+import { finalStandings } from "@/game/finale";
 import { joinRoom as joinGame, newGame, reduce, type Ctx } from "@/game/engine";
 import type { Action, GameState } from "@/game/types";
 import type { PlayerId, Results } from "./contract";
@@ -128,8 +128,8 @@ export function readShow(room: Room, before?: GameState): void {
 export function showResults(show: GameState): Results | null {
   const crowned = show.stage === "done" || (show.stage === "finale" && show.stageBeats[show.beat]?.t === "winner");
   if (!crowned) return null;
-  // The same order the TV shows, which settles a tie on points by who fooled more people.
-  const rows = standings(show);
+  // The order the TV read out, with a tie on points settled by who fooled more people. Whoever left since keeps their place.
+  const rows = finalStandings(show);
   if (!rows.length) return null;
   const places = rows.map((r) => ({ id: r.id, place: r.place, score: r.score }));
   const top = rows.filter((r) => r.place === 1);

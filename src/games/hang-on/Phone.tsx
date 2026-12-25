@@ -1,103 +1,140 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { PhoneProps, PlayerId } from "@/hub/contract";
-import { Avatar, cx } from "@/hub/kit";
-import { Ask, Choice, LookUp, PickSomeone, tapSound, useBeats, usePhoneSound, Won } from "@/party";
-import { isBoat, showTimes, type Hold } from "./engine";
+import { Avatar } from "@/hub/kit";
+import { ems, LookUp, tapSound, useBeats, useWish, Won } from "@/party";
+import { isBoat, RAMP_BONUS, showTimes, type Hold } from "./engine";
+import "./hang-on.css";
 import type { Move, View } from "./rules";
+import { firstName, hands } from "./told";
 import { Boat, SignBoard } from "./world";
 
-function RopeButton({ which, two, on, wet, onPick }: { which: "boat" | "boat2"; two: boolean; on: boolean; wet: boolean; onPick: () => void }) {
+const PLACES = ["", "first", "second", "third", "fourth", "fifth"];
+
+/** Something to hold on to: a boat's rope or a face. Always there, always in the same place, whatever has been picked. */
+function Grip({ testid, on, had, why, onPick, wide, picture, children }: { testid: string; on: boolean; had: boolean; why: string | null; onPick: () => void; /** The words go beside the picture. */ wide?: boolean; picture: ReactNode; children: ReactNode }) {
+  const note = why ?? (had ? "Tap to stay" : null);
   return (
-    <Choice testid={`grab-${which}`} on={on} disabled={wet} onPick={onPick} className="min-h-[5.4rem]!">
-      <svg viewBox="-70 -140 390 160" className="h-[4.2rem] w-[8.5rem] shrink-0" aria-hidden>
-        <Boat which={which} />
-      </svg>
-      <span className="flex flex-col">
-        <span>{two ? (which === "boat" ? "The red boat" : "The blue boat") : "The boat's rope"}</span>
-        {wet && <span className="text-mute text-sm">Wet hands. You had it alone last time.</span>}
+    <button
+      type="button"
+      data-testid={testid}
+      data-had={had ? "" : undefined}
+      data-wide={wide ? "" : undefined}
+      aria-pressed={on}
+      disabled={why !== null}
+      className="hang-grip"
+      onClick={() => {
+        tapSound();
+        onPick();
+      }}
+    >
+      {picture}
+      <span>
+        {children}
+        {note && <small>{note}</small>}
       </span>
-    </Choice>
+    </button>
   );
 }
 
 export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
-  usePhoneSound();
-  const { phase, mine } = view;
+  const { phase } = view;
+  // Grabbing what you already have is staying: once the captain has called, that has to be said too.
+  const [{ on: mine, sure }, want] = useWish<{ on?: Hold; sure: boolean }>(table, { on: view.mine, sure: !!view.sure }, ({ on }) => send({ type: "grab", on: on! }));
   // Points only once the TV has them on screen, so that nobody reads the end on their phone.
-  const paid = useBeats(table, view.show && phase === "show" ? [showTimes(view.show.result.order.length).points] : [], undefined, `${view.ride}:${phase}`) > 0;
-  const others = table.seats.filter((s) => s.id !== me.id && !s.gone).map((s) => s.id);
+  const paid = useBeats(table, view.show && phase === "show" ? [showTimes(view.show.result, view.sign).points] : [], undefined, `${view.ride}:${phase}`) > 0;
   const nameOf = (h: Hold | undefined) => (h === undefined ? "nothing" : h === "boat" ? (view.boats === 2 ? "the red boat" : "the boat") : h === "boat2" ? "the blue boat" : table.who(h).name);
-  const grab = (on: Hold) => {
-    tapSound();
-    void send({ type: "grab", on });
-  };
 
-  if (phase === "grab") {
+  if (phase === "grab" || phase === "call") {
+    const calling = phase === "call";
+    const settled = mine !== undefined && (!calling || sure);
+    const others = table.seats.filter((s) => s.id !== me.id && (!s.gone || s.id === view.mine));
+    const nobody = calling && (view.counted?.boat ?? 0) + (view.counted?.boat2 ?? 0) === 0;
+    const title = settled ? `Hanging on to ${nameOf(mine)}` : calling ? (mine === undefined ? "Grab something, quick." : nobody ? "Nobody has the boat." : "Stay or switch?") : "What do you grab?";
+    const two = view.boats === 2;
+    const many = others.length > 3;
+    const everybody = table.seats.map((s) => s.name);
+    const grip = (on: Hold) => ({
+      on: settled && mine === on,
+      had: !settled && mine === on,
+      why: view.barred !== on ? null : isBoat(on) ? (two ? "Wet hands" : "Wet hands. You had it alone last time.") : many ? "Not twice" : "Not twice in a row",
+      onPick: () => want({ on, sure: true }),
+    });
+    /** What fits on a face button: the whole name on two lines, or the first half of it and a note. */
+    const label = (id: PlayerId) => (others.length > 6 || view.barred === id || (!settled && mine === id) ? firstName(nameOf(id), everybody) : nameOf(id));
+    const longest = Math.max(...others.flatMap((s) => label(s.id).split(" ")).map(ems));
     return (
-      <Ask
-        title={mine ? `Hanging on to ${nameOf(mine)}` : "What do you grab?"}
-        hint={
-          mine ? (
-            "You can still change your mind."
-          ) : view.sign ? (
-            <span className="flex items-center justify-center gap-2 text-left">
-              <SignBoard sign={view.sign} className="w-8 shrink-0" />
-              {view.sign === "bridge" ? "Third or further back gets knocked off." : "Second in line gets 3 extra."}
-            </span>
-          ) : (
-            "The further from the boat, the more it pays. If there is a boat."
-          )
-        }
-      >
-        <div className="flex flex-col gap-3">
-          <RopeButton which="boat" two={view.boats === 2} on={mine === "boat"} wet={view.barred === "boat"} onPick={() => grab("boat")} />
-          {view.boats === 2 && <RopeButton which="boat2" two on={mine === "boat2"} wet={view.barred === "boat2"} onPick={() => grab("boat2")} />}
-          <PickSomeone table={table} among={others} chosen={isBoat(mine) ? null : mine} onPick={grab} not={view.barred && !isBoat(view.barred) ? { [view.barred]: "Not twice in a row" } : undefined} />
+      <section className="hang-ask" data-crowd={others.length > 6 ? "" : undefined}>
+        <header>
+          <h1 style={{ fontSize: title.length > 19 ? "1.5rem" : "1.9rem" }}>{title}</h1>
+          <div>
+            {view.sign ? (
+              <span className="flex items-center gap-2 text-base whitespace-nowrap">
+                <SignBoard sign={view.sign} className="w-9 shrink-0" />
+                {view.sign === "bridge" ? "Third or further back gets knocked off." : "Second in line gets 3 extra."}
+              </span>
+            ) : settled ? (
+              "You can still change your mind."
+            ) : calling ? (
+              two ? `Red has ${view.counted?.boat ?? 0}, blue has ${view.counted?.boat2 ?? 0}.` : nobody ? "Somebody do something." : `${hands(view.counted?.boat ?? 0)} on the rope.`
+            ) : (
+              "The further from the boat, the more it pays. If there is a boat."
+            )}
+          </div>
+        </header>
+        <div className="hang-boats">
+          {(two ? (["boat", "boat2"] as const) : (["boat"] as const)).map((which) => (
+            <Grip
+              key={which}
+              testid={`grab-${which}`}
+              {...grip(which)}
+              wide={!two}
+              picture={
+                <svg viewBox="-70 -160 390 180" aria-hidden>
+                  <Boat which={which} />
+                </svg>
+              }
+            >
+              {two ? (which === "boat" ? "Red boat" : "Blue boat") : "The boat's rope"}
+            </Grip>
+          ))}
         </div>
-      </Ask>
-    );
-  }
-
-  if (phase === "call") {
-    const nobody = (view.counted?.boat ?? 0) + (view.counted?.boat2 ?? 0) === 0;
-    const holding = (
-      <span className="inline-flex items-center gap-2">
-        You have {mine && !isBoat(mine) ? <Avatar index={table.who(mine as PlayerId).avatar} className="text-base" /> : null}
-        <strong className="text-paper">{nameOf(mine)}</strong>
-      </span>
-    );
-    return (
-      <Ask title={view.sure ? `Hanging on to ${nameOf(mine)}` : nobody ? "Nobody has the boat!" : "Stay or switch?"} hint={view.sure ? "You can still change your mind." : holding}>
-        <div className="flex flex-col gap-3">
-          {mine !== undefined && (
-            <button type="button" data-testid="stay" className={cx("btn btn-lg btn-block", view.sure ? "btn-mint" : "btn-gold")} onClick={() => (tapSound(), void send({ type: "stay" }))}>
-              {view.sure ? "Holding tight" : `Stay on ${nameOf(mine)}`}
-            </button>
-          )}
-          {mine !== "boat" && <RopeButton which="boat" two={view.boats === 2} on={false} wet={view.barred === "boat"} onPick={() => grab("boat")} />}
-          {view.boats === 2 && mine !== "boat2" && <RopeButton which="boat2" two on={false} wet={view.barred === "boat2"} onPick={() => grab("boat2")} />}
-          <PickSomeone table={table} among={others.filter((id) => id !== mine)} onPick={grab} not={view.barred && !isBoat(view.barred) ? { [view.barred]: "Not twice in a row" } : undefined} />
+        <div className="hang-faces" data-many={many ? "" : undefined} style={{ gridTemplateColumns: `repeat(${Math.min(3, Math.max(1, others.length))}, minmax(0, 1fr))`, fontSize: `${Math.min(1.05, 5.7 / longest)}rem` }}>
+          {others.map((s) => (
+            <Grip key={s.id} testid={`pick-${s.id}`} {...grip(s.id)} picture={<Avatar index={s.avatar} mood={settled && mine === s.id ? "happy" : "idle"} />}>
+              {label(s.id)}
+            </Grip>
+          ))}
         </div>
-      </Ask>
+      </section>
     );
   }
 
   const result = view.show?.result;
-  if (phase === "over") {
-    return <Won me={me} n={view.scores[me.id] ?? 0} title="Back on dry land" mood="happy" />;
-  }
-  if (paid && result) {
-    const n = result.points[me.id] ?? 0;
-    return (
-      <Won me={me} n={n} title={n > 0 ? (result.depth[me.id] === 1 ? "You had the boat" : `You were ${["", "first", "second", "third", "fourth", "fifth"][result.depth[me.id]] ?? "way back"} in line`) : result.bonked.includes(me.id) ? "That was a bridge" : mine === undefined ? "You floated" : "Still in the lake"}>
-        {n > 0 && result.hangers[me.id] > 0 ? `${result.hangers[me.id]} of that for whoever hung on you.` : null}
-      </Won>
-    );
-  }
+  if (phase === "over") return <Won me={me} n={view.scores[me.id] ?? 0} title="Back on dry land" mood="happy" />;
+  if (paid && result) return <Paid view={view} me={me} />;
+  const adrift = mine === undefined;
   return (
-    <LookUp me={me} mood={mine === undefined ? "asleep" : "sly"} title={mine === undefined ? "You brought your own" : `Hanging on to ${nameOf(mine)}`}>
-      {mine === undefined ? "You didn't grab anything, so you float." : phase === "lock" || !result ? "Too late to change it now." : "Eyes on the TV."}
+    <LookUp me={me} mood={adrift ? "asleep" : "sly"} title={adrift ? "You're in the rubber ring" : `Hanging on to ${nameOf(mine)}`}>
+      {view.counting ? "The captain is counting hands." : adrift ? "You didn't grab anything, so you float." : phase === "lock" ? "Too late to change it now." : "Eyes on the TV."}
     </LookUp>
+  );
+}
+
+function Paid({ view, me }: { view: View; me: PhoneProps<View, Move>["me"] }) {
+  const result = view.show!.result;
+  const id: PlayerId = me.id;
+  const n = result.points[id] ?? 0;
+  const depth = result.depth[id];
+  const extra = [
+    result.hangers[id] > 0 ? `${result.hangers[id] * view.times} of that for whoever hung on you.` : null,
+    result.flew.includes(id) ? `${RAMP_BONUS * view.times} of that for the ramp.` : null,
+  ].filter((x) => x !== null);
+  const title = n > 0 ? (depth === 1 ? "You had the boat" : `You were ${PLACES[depth] ?? "way back"} in line`) : result.bonked.includes(id) ? "That was a bridge" : view.mine === undefined ? "You floated" : "Still in the lake";
+  return (
+    <Won me={me} n={n} title={title}>
+      {n > 0 && extra.map((line) => <p key={line}>{line}</p>)}
+    </Won>
   );
 }

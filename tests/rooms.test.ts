@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { PRESENCE_MS, RECLAIM_MS, ROOM_TTL_SECONDS } from "@/game/constants";
+import { PRESENCE_MS, RECLAIM_MS, ROOM_TTL_SECONDS, SHOW_EDITION } from "@/game/constants";
 import type { ClientView } from "@/game/types";
 import type { Action } from "@/game/types";
 import * as service from "@/server/rooms";
@@ -55,7 +55,7 @@ async function failure(p: Promise<unknown>): Promise<ApiError> {
 /** Gets a started game to its first writing step. */
 async function toFirstWrite(code: string, hostToken: string, seats: Seat[]): Promise<ClientView> {
   await act(code, hostToken, { type: "settings", patch: { prophecy: false, styles: ["fib"] } });
-  let view = (await act(code, hostToken, { type: "start" })).view;
+  let view = (await act(code, hostToken, { type: "start", tv: SHOW_EDITION })).view;
   while (!(view.stage === "play" && view.round?.kind === "fib" && view.round.step === "write")) {
     view = (await act(code, hostToken, { type: "next", seq: view.seq })).view;
   }
@@ -68,7 +68,7 @@ describe("the memory of what has been played", () => {
   async function show(items: number): Promise<{ code: string; hostToken: string }> {
     const { code, hostToken, seats } = await room(4);
     await act(code, hostToken, { type: "settings", patch: { prophecy: false, length: "short" } });
-    let view = (await act(code, hostToken, { type: "start" })).view;
+    let view = (await act(code, hostToken, { type: "start", tv: SHOW_EDITION })).view;
     let guard = 0;
     while ((view.progress.question - 1 < items || view.stage === "opening") && view.stage !== "done") {
       if (guard++ > 400) throw new Error("stuck");
@@ -133,7 +133,7 @@ describe("rooms and seats", () => {
     const { code, hostToken } = await room(3);
     expect((await getView(code, null, null)).me.kind).toBe("guest");
     expect((await getView(code, "host", "x".repeat(32))).me.kind).toBe("guest");
-    const err = await failure(act(code, "x".repeat(32), { type: "start" }));
+    const err = await failure(act(code, "x".repeat(32), { type: "start", tv: SHOW_EDITION }));
     expect(err.status).toBe(403);
     // The real host token still works afterwards.
     expect((await getView(code, "host", hostToken)).me.kind).toBe("host");
@@ -141,7 +141,7 @@ describe("rooms and seats", () => {
 
   it("stops a player from pressing host buttons", async () => {
     const { code, seats } = await room(3);
-    const err = await failure(act(code, seats[0].token, { type: "start" }));
+    const err = await failure(act(code, seats[0].token, { type: "start", tv: SHOW_EDITION }));
     expect(err.status).toBe(403);
     expect(err.code).toBe("forbidden");
   });
@@ -269,7 +269,7 @@ describe("concurrency and retries", () => {
     useStore(3);
     const { code, hostToken } = await room(3);
     await act(code, hostToken, { type: "settings", patch: { prophecy: false } });
-    const started = (await act(code, hostToken, { type: "start" })).view;
+    const started = (await act(code, hostToken, { type: "start", tv: SHOW_EDITION })).view;
     expect(started.stage).toBe("opening");
     const [a, b, c] = await Promise.all([
       act(code, hostToken, { type: "next", seq: started.seq }),
@@ -322,7 +322,13 @@ describe("whole games through the service", () => {
         // Everyone with something to do answers at the same moment.
         const views = await Promise.all(seats.map((s) => getView(code, s.id, s.token)));
         const moves = views.map((v, i) => ({ seat: seats[i], move: playerMove(v, pick) })).filter((m) => m.move);
-        if (moves.length === 0) throw new Error("room is waiting on players but no bot has a move");
+        if (moves.length === 0) {
+          // Only the oath in the Lie Detector is left standing for a moment after the last answer.
+          if (hostView.round?.kind !== "detector" || hostView.deadline === null) throw new Error("room is waiting on players but no bot has a move");
+          clock.now = hostView.deadline + 1;
+          hostView = (await act(code, hostToken, { type: "tick", seq: hostView.seq })).view;
+          continue;
+        }
         await Promise.allSettled(moves.map((m) => act(code, m.seat.token, m.move!)));
         hostView = await getView(code, "host", hostToken);
       }
@@ -332,4 +338,14 @@ describe("whole games through the service", () => {
       expect(hostView.players.some((p) => p.score > 0)).toBe(true);
     });
   }
+});
+
+describe("a screen from before an update", () => {
+  it("is asked to reload instead of being given a show it can't draw", async () => {
+    useStore();
+    const { code, hostToken } = await room(3);
+    const err = await failure(act(code, hostToken, { type: "start" }));
+    expect(err.message).toContain("Reload this page");
+    expect((await act(code, hostToken, { type: "start", tv: SHOW_EDITION })).view.stage).not.toBe("lobby");
+  });
 });
