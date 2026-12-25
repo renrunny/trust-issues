@@ -1,6 +1,7 @@
 /** The TV between hands and at the end: who is who now, and who has the most points. */
 
 import type { TableView } from "@/hub/contract";
+import { listNames } from "@/hub/kit";
 import { Line } from "@/games/_shared/news";
 import { ScoreSheet } from "@/games/_shared/Tv";
 import { BroomSign, CrownSign, Enthroned, Sweeping, TitleTag } from "./art";
@@ -32,6 +33,13 @@ function owes(view: View): string | undefined {
   return next && `That will cost the Sweeper ${next.count === 1 ? "their best card" : "their two best cards"}.`;
 }
 
+/** The end, in this game's own words: the bar below the sheet says who won and with how many points. */
+function lastLine(champions: readonly SummaryRow[], table: TableView): string {
+  const names = champions.map((r) => table.who(r.id).name);
+  if (names.length === 1) return `${names[0]} takes the throne`;
+  return names.length < 4 ? `${listNames(names)} share the throne` : `${names.length} people share the throne`;
+}
+
 export function Scores({ view, table }: { view: View; table: TableView }) {
   const { line, rows } = view.summary!;
   const over = view.phase === "over";
@@ -39,7 +47,7 @@ export function Scores({ view, table }: { view: View; table: TableView }) {
   const onThrone = over ? champions[0].id : view.sheet.at(-1)!.ranking[0];
   const cleaner = lastSweeper(view)!;
   const mood = !over ? "sad" : view.players[cleaner].place === 1 ? "happy" : "deadpan";
-  const sub = !over ? owes(view) : champions.length > 2 ? "They will have to take turns on the throne." : undefined;
+  const sub = !over ? owes(view) : champions.length > 2 ? "They will have to take turns." : undefined;
   return (
     <div className="prs-scores" data-crowd={rows.length > 5 ? "" : undefined}>
       <ScoreSheet
@@ -48,7 +56,7 @@ export function Scores({ view, table }: { view: View; table: TableView }) {
           <>
             <Enthroned index={table.who(onThrone).avatar} />
             <span className="prs-headline" data-alone={sub ? undefined : ""}>
-              <span>{table.results?.headline ?? <Line text={line} table={table} />}</span>
+              <span>{over ? lastLine(champions, table) : <Line text={line} table={table} />}</span>
             </span>
             {over && champions.length === 2 ? <Enthroned index={table.who(champions[1].id).avatar} /> : <Sweeping index={table.who(cleaner).avatar} mood={mood} />}
           </>

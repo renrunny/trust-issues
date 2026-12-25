@@ -181,7 +181,6 @@ export function Tv({ view, table: seated }: TvProps<View>) {
   const table = unbroken(seated);
   const n = table.seats.length;
   const spots = spotsFor(n);
-  const leaders = table.seats.filter((s) => view.players[s.id].place === 1);
   const dealt = [...table.seats.slice(1 + table.who(view.dealer).index), ...table.seats].map((s) => s.id);
   return (
     <Stage
@@ -210,7 +209,7 @@ export function Tv({ view, table: seated }: TvProps<View>) {
           </div>
         </div>
         {table.seats.map((seat, i) => (
-          <PokerSeat key={seat.id} seat={seat} spot={spots[i]} view={view} table={table} i={dealt.indexOf(seat.id)} leads={leaders.length === 1 && leaders[0] === seat} />
+          <PokerSeat key={seat.id} seat={seat} spot={spots[i]} view={view} table={table} i={dealt.indexOf(seat.id)} />
         ))}
         <AllIn view={view} table={table} />
         {view.phase === "shark" && <SharkVisit view={view} table={table} />}

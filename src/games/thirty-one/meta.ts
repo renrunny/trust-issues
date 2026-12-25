@@ -30,7 +30,7 @@ const meta: GameMeta = {
     "After a knock everybody else gets one more turn. Lowest hand loses a life.",
     "Knocked and still lowest? That costs two.",
   ],
-  status: "draft",
+  status: "ready",
   order: 18,
   color: "#b8a1ff",
   seating: "own",

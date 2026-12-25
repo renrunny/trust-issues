@@ -120,7 +120,7 @@ export interface State extends Talk {
   said: PlayerId[];
   /** Who is down to one card without having said so, and can still be caught. */
   slip: PlayerId | null;
-  /** The next player is a computer and is giving everyone time to notice the slip. */
+  /** A computer is next, and gives everyone time to notice a slip, to see what the last card did, or to read the rules on offer. */
   hold: boolean;
 
   scores: Record<PlayerId, number>;
@@ -213,7 +213,7 @@ export const choosing = (s: State, me: PlayerId): boolean => s.phase === "choice
 export function waitingFor(s: State): PlayerId[] {
   if (s.phase === "turn") return s.hold ? [] : [s.turn];
   if (s.phase === "choice") return s.choice!.who.filter((id) => !s.choice!.cards[id]);
-  return s.phase === "pick" ? [s.history.at(-1)!.winner] : [];
+  return s.phase === "pick" && !s.hold ? [s.history.at(-1)!.winner] : [];
 }
 
 /** The cards this player may put down now. After drawing, that is only the new one. */

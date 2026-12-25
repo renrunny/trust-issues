@@ -242,7 +242,7 @@
   z-index: 1;
   outline: 0.09em solid var(--color-gold);
   outline-offset: 0.03em;
-  animation: gf-book-new 2.6s ease-out both;
+  animation: gf-book-new 2.25s ease-out both;
 }
 
 /* ---- The rod ---- */
@@ -482,12 +482,12 @@
   0% { opacity: 0; transform: translate(var(--ax), calc(var(--ay) + 2.8rem)) scale(0.2); }
   9% { opacity: 1; }
   15% { transform: scale(1.12); }
-  20%, 68% { opacity: 1; transform: none; }
+  20%, 65% { opacity: 1; transform: none; }
   84% { opacity: 1; transform: translate(var(--bx), calc(var(--by) + 2.8rem)) scale(0.22); }
   86%, 100% { opacity: 0; transform: translate(var(--bx), calc(var(--by) + 2.8rem)) scale(0.22); }
 }
 .gf-four > .gf-fan {
-  animation: gf-gather 2.6s cubic-bezier(0.3, 0, 0.3, 1) both;
+  animation: gf-gather 2.2s cubic-bezier(0.3, 0, 0.3, 1) both;
 }
 
 /* When the cards leave for the jetty, so does the light. */
@@ -495,7 +495,7 @@
   100% { opacity: 0; }
 }
 .gf-newbooks > .gf-rays {
-  animation: gf-rays-in 0.5s 0.35s ease-out both, gf-rays-out 0.4s 1.9s ease-in forwards;
+  animation: gf-rays-in 0.5s 0.35s ease-out both, gf-rays-out 0.35s 1.6s ease-in forwards;
 }
 
 /* Without movement, the cards lie where everybody can see them from the start. */

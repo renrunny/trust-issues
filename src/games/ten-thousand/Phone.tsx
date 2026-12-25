@@ -7,13 +7,14 @@ import { Avatar, cx, fmt, memberOf } from "@/hub/kit";
 import type { PhoneProps, TableView } from "@/hub/contract";
 import { Die } from "@/games/_shared/Die";
 import { plain } from "@/games/_shared/news";
+import { cap } from "@/games/_shared/play";
 import { Moment } from "@/games/_shared/Tv";
 import { PhoneScreen, Rest, Turn, useWhy, Why } from "@/games/_shared/Phone";
 import { Cup, Flame } from "./art";
 import { lie, looseOf, Shelf, Tray, Tumbler } from "./DiceTray";
 import type { Move } from "./rules";
 import { choiceFor, CRIB, tapped } from "./screens";
-import type { View } from "./view";
+import type { Choice, View } from "./view";
 import { bankLine, diceCount, oneIn, riskLine, rollNo, standing, twoLines, watching } from "./words";
 
 export function Phone({ view, table, me, send, busy }: PhoneProps<View, Move>) {
@@ -54,8 +55,8 @@ export function Phone({ view, table, me, send, busy }: PhoneProps<View, Move>) {
   const choice = choiceFor(view, picked);
   const tap = (i: number) => {
     const { why: no } = view.dice[i];
-    if (no) tellWhy(no);
-    else setPick({ step: table.step, dice: tapped(view.dice, picked, i) });
+    tellWhy(no);
+    if (!no) setPick({ step: table.step, dice: tapped(view.dice, picked, i) });
   };
   return (
     <PhoneScreen
@@ -91,7 +92,7 @@ const needsLine = (view: View): string | undefined => (view.chase ? `You need ${
 /* ------------------------------------------------------------------ */
 
 /** The points of this turn, with the dice that are picked already counted. */
-function Sum({ view, me, nameOf, picked }: { view: View; me: string; nameOf: (id: string) => string; picked: ReturnType<typeof choiceFor> }) {
+function Sum({ view, me, nameOf, picked }: { view: View; me: string; nameOf: (id: string) => string; picked: Choice | null }) {
   if (view.phase === "ready" && !view.offer) {
     const [place, gap] = standing(view, me, nameOf);
     return <Figure big={place} small={gap} quiet />;
@@ -99,8 +100,14 @@ function Sum({ view, me, nameOf, picked }: { view: View; me: string; nameOf: (id
   if (view.phase === "ready") return <Figure big={fmt(view.offer!.points)} small={`left on the table by ${nameOf(view.offer!.from)}`} />;
   if (view.outcome) return <Figure big={fmt(view.stake)} small={view.outcome.kind === "bank" ? "safe in the bank" : "gone"} gone={view.outcome.kind === "bust"} />;
   const hot = view.laps > 0;
-  if (picked) return <Figure big={fmt(picked.stake)} small={view.stake ? `+${fmt(picked.points)} for ${picked.label}` : `for ${picked.label}`} hot={hot} />;
+  if (picked) return <Figure big={fmt(picked.stake)} small={forWhat(view, picked)} hot={hot} />;
   return <Figure big={fmt(view.stake)} small={needsLine(view) ?? (view.took ? `${fmt(view.took.points)} of it from ${nameOf(view.took.from)}` : "at stake")} quiet={!view.stake} hot={hot} />;
+}
+
+/** "+350 for three threes and a five", or without the names when that gets too long for its line. */
+function forWhat(view: View, picked: Choice): string {
+  const plus = view.stake ? `+${fmt(picked.points)} for ` : "for ";
+  return plus.length + picked.label.length <= 35 ? plus + picked.label : `${plus}${picked.dice.length === 6 ? "all six dice" : `these ${diceCount(picked.dice.length)}`}`;
 }
 
 function Figure({ big, small, quiet, gone, hot }: { big: string; small: string; quiet?: boolean; gone?: boolean; /** All six dice have scored in this turn. */ hot?: boolean }) {
@@ -171,7 +178,7 @@ interface ButtonsProps {
   nameOf: (id: string) => string;
   busy: boolean;
   send: (move: Move) => unknown;
-  tellWhy: (why: string) => void;
+  tellWhy: (why: string | null) => void;
 }
 
 function Buttons({ view, picked, nameOf, busy, send, tellWhy }: ButtonsProps) {
@@ -180,8 +187,8 @@ function Buttons({ view, picked, nameOf, busy, send, tellWhy }: ButtonsProps) {
   if (phase === "ready" && offer) {
     return (
       <>
-        <Act id="leftovers" tone="btn-gold" big={`Play on with ${diceCount(offer.dice)}`} small={chase?.either ? chanceLine(chase.either.leftovers) : riskLine(offer.bust)} disabled={busy} onClick={() => send({ type: "leftovers" })} />
-        <Act id="roll" tone="tenk-white" big="Six fresh dice" small={chase?.either ? chanceLine(chase.either.fresh) : "From zero"} disabled={busy} onClick={() => send({ type: "roll" })} />
+        <Act id="leftovers" tone="btn-gold" big="Play on" small={`${cap(diceCount(offer.dice))}, ${chase?.either ? chanceLine(chase.either.leftovers) : riskLine(offer.bust)}`} disabled={busy} onClick={() => send({ type: "leftovers" })} />
+        <Act id="roll" tone="tenk-white" big="Start fresh" small={`All six, ${chase?.either ? chanceLine(chase.either.fresh) : "from zero"}`} disabled={busy} onClick={() => send({ type: "roll" })} />
       </>
     );
   }
@@ -191,13 +198,14 @@ function Buttons({ view, picked, nameOf, busy, send, tellWhy }: ButtonsProps) {
   const done = phase === "decide" && view.ifBanked ? { left: view.roll!.dice, bust: view.roll!.bust, stake: view.stake, ...view.ifBanked } : null;
   const next = choice ?? done;
   const go = (then: "roll" | "bank") => {
+    if (next) tellWhy(null);
     if (choice) void send({ type: "keep", dice: choice.dice, then });
     else if (done) void send({ type: then });
     else if (phase === "pick") tellWhy("Tap at least one die that scores.");
   };
   return (
     <>
-      <Act id="roll" tone="tenk-white" big={next ? `Roll ${diceCount(next.left)}` : "Roll again"} small={next ? riskLine(next.bust) : "with the rest"} blocked={!next} disabled={busy} onClick={() => go("roll")} />
+      <Act id="roll" tone="tenk-white" big={next ? `Roll ${diceCount(next.left)}` : "Roll again"} small={next ? cap(riskLine(next.bust)) : "with the rest"} blocked={!next} disabled={busy} onClick={() => go("roll")} />
       <Act
         id="bank"
         tone={next?.means === "short" ? "" : "btn-gold"}

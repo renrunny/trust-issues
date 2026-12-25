@@ -73,6 +73,12 @@ export function Room({ view, table, told, going }: { view: View; table: TableVie
         </div>
       )}
       {view.pile > 0 && !reveal && !summary && <PileLabel view={view} table={table} />}
+      {view.turn === 1 && phase === "play" && (
+        <p className="cht-opening">
+          Put cards face down. Say what they are.
+          <small>The truth is optional.</small>
+        </p>
+      )}
       <ul className="contents">
         {table.seats.map((s, i) => (
           <Plate key={s.id} seat={s} view={view} told={told} chair={chairOf(i, n)} />

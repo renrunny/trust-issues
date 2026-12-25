@@ -129,15 +129,27 @@ function Money({ view, p, won, calm }: { view: View; p: PlayerView; won: number;
 /** For attributes that are there or not. */
 const on = (yes: boolean): "" | undefined => (yes ? "" : undefined);
 
-function Crown() {
+/** Who is in the lead, or was before this hand was decided. Nobody if it is shared. */
+function leaderOf(view: View, before: boolean): string | null {
+  const scores = Object.entries(view.players).map(([id, p]) => ({ id, score: p.score - ((before && view.result?.change[id]) || 0) }));
+  const best = Math.max(...scores.map((x) => x.score));
+  const first = scores.filter((x) => x.score === best);
+  return first.length === 1 ? first[0].id : null;
+}
+
+/** On whoever is in the lead. When a hand puts somebody else there, it changes heads together with the chips. */
+function Crown({ view, id }: { view: View; id: string }) {
+  const now = leaderOf(view, false) === id;
+  const before = leaderOf(view, true) === id;
+  if (!now && !before) return null;
   return (
-    <svg viewBox="-46 -54 92 64" aria-label="In the lead" role="img" className="he-crown">
+    <svg viewBox="-46 -54 92 64" aria-label="In the lead" role="img" className="he-crown" data-moves={now && before ? undefined : now ? "in" : "out"}>
       <path d="M-34 0L-40-38-20-22 0-46 20-22 40-38 34 0Q0 9-34 0Z" fill="#ffcc3d" stroke="#22143f" strokeWidth="7" strokeLinejoin="round" />
     </svg>
   );
 }
 
-export function PokerSeat({ seat, spot, view, table, i, leads }: { seat: SeatView; spot: Spot; view: View; table: TableView; /** Place in the row for things that happen one after another. */ i: number; leads: boolean }) {
+export function PokerSeat({ seat, spot, view, table, i }: { seat: SeatView; spot: Spot; view: View; table: TableView; /** Place in the row for things that happen one after another. */ i: number }) {
   const p = view.players[seat.id];
   const hand = view.shown[seat.id];
   const won = wonBy(view, seat.id);
@@ -158,7 +170,7 @@ export function PokerSeat({ seat, spot, view, table, i, leads }: { seat: SeatVie
     );
   else if (p.bet > 0) front = <Chips amount={p.bet} />;
   const right = !spot.beside && spot.x + PLATE.w / 2 > TABLE.w / 2;
-  const flags = { "data-side": spot.side, "data-beside": on(spot.beside), "data-right": on(right), "data-inner": on(!spot.beside && !right && spot.x > 0), "data-late": on(view.phase !== "won") };
+  const flags = { "data-side": spot.side, "data-beside": on(spot.beside), "data-right": on(right), "data-inner": on(!spot.beside && !right && spot.x > 0), "data-low": on(spot.side === "top" && spot.y > 2), "data-late": on(view.phase !== "won") };
   return (
     <div className="he-seat" {...flags} style={{ left: `${spot.x}rem`, [spot.side]: `${spot.y}rem`, "--y": `${spot.y}rem`, ...toPot(spot) } as CSSProperties}>
       <div className="tt-plate he-plate" data-active={view.turn === seat.id || won ? "" : undefined} data-won={on(won > 0)} data-dim={folded || away ? "" : undefined} data-allin={p.status === "allin" ? "" : undefined}>
@@ -166,7 +178,7 @@ export function PokerSeat({ seat, spot, view, table, i, leads }: { seat: SeatVie
           <Avatar index={seat.avatar} mood={moodOf(view, seat.id, p, won)} dim={away} />
           {hand && view.result && <Avatar index={seat.avatar} mood="think" className="he-face-before" />}
         </span>
-        {leads && <Crown />}
+        <Crown view={view} id={seat.id} />
         <div className="min-w-0">
           <p className="he-name">{seat.name}</p>
           <p className="he-money">

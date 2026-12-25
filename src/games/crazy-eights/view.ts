@@ -106,7 +106,8 @@ export interface View {
   }[];
   /**
    * Who can be caught right now, or null. Never more than one person. If a computer is next, it holds
-   * back for a few seconds meanwhile: the clock runs, and nobody is marked as being waited for.
+   * back for a few seconds meanwhile: the clock runs, and nobody is marked as being waited for. It does
+   * the same after a card that did something, and before it chooses a new rule.
    */
   slip: PlayerId | null;
 

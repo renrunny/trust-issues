@@ -32,7 +32,7 @@ export function Ending({ view, table }: { view: View; table: TableView }) {
         {last && (
           <>
             <p className="cht-quote">{spoken(last.claim)}</p>
-            <span className="cht-last" style={{ fontSize: last.cards.length > 4 ? "2.4rem" : undefined }}>
+            <span className="cht-last" style={{ fontSize: `${Math.min(4.6, 15 / last.cards.length)}rem` }}>
               {last.cards.map((c) => (
                 <CardFace key={c} card={c} ring={rankOf(c) === view.rank ? "var(--color-mint)" : "var(--color-coral)"} />
               ))}

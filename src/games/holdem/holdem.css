@@ -382,6 +382,19 @@
   overflow: visible;
   transform: rotate(-16deg);
 }
+.he-crown[data-moves] {
+  --when: 0.8s;
+}
+.he-seat[data-late] .he-crown[data-moves] {
+  --when: 2.6s;
+}
+.he-crown[data-moves="in"] {
+  animation: ts-moment 0.3s var(--when) ease-out both;
+}
+.he-crown[data-moves="out"] {
+  visibility: hidden;
+  animation: he-until var(--when) linear both;
+}
 .he-dealer {
   position: absolute;
   /* Above the name, and no further up than the line of news allows. */
@@ -406,7 +419,7 @@
 /* The seat in the middle has room beside it. */
 .he-seat[data-beside][data-side="top"] .he-dealer {
   top: 0;
-  right: -4.2rem;
+  right: -4.6rem;
 }
 /* With four in a row the one on the left has its name, the news and the next plate all round it, but its cards lie to the left. */
 .he-seat[data-inner][data-side="top"] .he-dealer {
@@ -623,7 +636,7 @@
 :is(.he-table[data-tight], .he-seat[data-beside]) .he-hand {
   white-space: normal;
 }
-.he-table[data-tight] .he-chance small {
+:is(.he-table[data-tight] .he-seat, .he-seat[data-low]) .he-chance small {
   display: none;
 }
 .he-table[data-tight] .he-chance {

@@ -19,11 +19,11 @@ import { countOf, manyOf, oneOf } from "./words";
 /** The cards go round. */
 const DEAL_SECONDS = 2.5;
 /** "Got any sevens?" */
-const ASKED_SECONDS = 2.1;
+const ASKED_SECONDS = 1.8;
 /** "Go fish!", or the cards are handed over. */
-const ANSWERED_SECONDS = 2.8;
+const ANSWERED_SECONDS = 2.6;
 /** Four of a kind are laid on the table. */
-const BOOK_SECONDS = 3;
+const BOOK_SECONDS = 2.4;
 /** A question with nothing to choose about it, before it asks itself. */
 const FORCED_SECONDS = 1.6;
 

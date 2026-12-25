@@ -16,6 +16,8 @@ export const OUT_SECONDS = 3;
 export const SHOW_SECONDS = 10;
 /** The winner chooses a new rule, if the host chose no turn clock. */
 export const PICK_SECONDS = 25;
+/** A computer that has won the hand leaves the three rules up for this long, so that everybody can read them and have an opinion. */
+export const BROWSE_SECONDS = 8;
 /** Everybody reads the new rule. */
 export const ADDED_SECONDS = 6;
 /**
@@ -26,6 +28,8 @@ export const ADDED_SECONDS = 6;
 export const SLIP_SECONDS = 4;
 /** After a catch or a late "Last card!" it only waits this long, so that everyone can read what happened. */
 export const SETTLED_SECONDS = 2;
+/** After a card that did something, it waits this long, because a skipped turn or a swap is over in a blink otherwise. */
+export const EFFECT_SECONDS = 2.5;
 
 /** What a forgotten "Last card!" costs, and what each two costs the next player. */
 export const PENALTY = 2;
@@ -131,16 +135,18 @@ export function begin(s: State, who: PlayerId, table: Table): State {
   s.turn = who;
   s.drawn = null;
   s.moment++;
-  s.hold = s.slip !== null && playsItself(table, who);
-  if (s.hold) table.timer(SLIP_SECONDS);
+  const news = s.slip !== null || (s.last.effect !== undefined && s.last.effect !== "keep");
+  s.hold = news && playsItself(table, who);
+  if (s.hold) table.timer(s.slip ? SLIP_SECONDS : EFFECT_SECONDS);
   else turnClock(table);
   return s;
 }
 
-/** Everybody has had time to notice the slip: the computer may play. */
+/** Everybody has had time to look: the computer may go on. If a person has come back to that seat, they get their time as usual. */
 export function release(s: State, table: Table): State {
   s.hold = false;
-  turnClock(table);
+  if (s.phase !== "pick") turnClock(table);
+  else if (!playsItself(table, s.history.at(-1)!.winner)) pickClock(table);
   return s;
 }
 
@@ -303,15 +309,22 @@ export function offerRules(s: State, table: Table): State {
   s.moment++;
   s.offer = drawOffer(s.rules.map((r) => r.id), s.order.length, table.rng);
   tell(s, `${by(winner)} won the hand and may add a rule to the game.`, { sound: "reveal", who: winner });
+  s.hold = playsItself(table, winner);
+  if (s.hold) table.timer(BROWSE_SECONDS);
+  else pickClock(table);
+  return s;
+}
+
+function pickClock(table: Table): void {
   if (Number(table.options.clock)) turnClock(table);
   else table.timer(PICK_SECONDS);
-  return s;
 }
 
 /** Puts a rule in force, from the next hand to the end of the match. */
 export function addRule(s: State, me: PlayerId, id: RuleId, table: Table): State {
   s.phase = "added";
   s.moment++;
+  s.hold = false;
   s.rules.push({ id, by: me });
   s.offer = [];
   const { name } = houseRule(id, s.order.length);

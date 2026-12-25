@@ -3,8 +3,10 @@
 import { fmt } from "@/components/ui";
 import type { Meaning, View } from "./view";
 
-/** 28 becomes "1 in 4", 67 "2 in 3". Close enough to feel, and easier than a percentage. */
-export function oneIn(percent: number): string {
+/** 28 becomes "1 in 4", 67 "2 in 3". Close enough to feel, and easier than a percentage. Never broken over two lines. */
+export const oneIn = (percent: number): string => odds(percent).replaceAll(" ", "\u00a0");
+
+function odds(percent: number): string {
   if (percent < 34) return `1 in ${Math.round(100 / Math.max(1, percent))}`;
   const named = [
     { at: 44, say: "nearly 1 in 2" },
@@ -20,12 +22,8 @@ export function oneIn(percent: number): string {
 /** With all six dice a bust is so rare that a number would only worry people. */
 export const RARE = 5;
 
-/** What the roll button says about the danger. */
-export function riskLine(bust: number): string {
-  if (bust <= RARE) return "Hardly any risk";
-  const odds = oneIn(bust);
-  return `${odds.charAt(0).toUpperCase()}${odds.slice(1)} that you bust`;
-}
+/** What the buttons say about the danger. */
+export const riskLine = (bust: number): string => (bust <= RARE ? "hardly any risk" : `${oneIn(bust)} that you bust`);
 
 /** "3 dice", "1 die", "all six" */
 export const diceCount = (n: number): string => (n === 6 ? "all six" : n === 1 ? "1 die" : `${n} dice`);
