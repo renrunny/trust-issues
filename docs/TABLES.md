@@ -225,3 +225,14 @@ What a good screen does here:
 4. **Buttons say what they do**: "Play the queen of spades", "Draw a card", "Call it!".
 5. **Long names, eight players and two players all look right.** So does somebody who has just come back to their phone.
 6. **Box art is one joke**, told with the cast and the cards, that reads at 130 pixels wide.
+
+What goes wrong in the real room, though the screen looked right on its own:
+
+- **The shared styles are in a css layer** (`tables` in `tables.css`), so a game's own css always wins, whichever of the
+  two loaded last. Styles for the hub's `.btn` can't go in there.
+- **The hub's phone column only has a minimum height.** `height: 100%` and `cqh` don't resolve in it, and the clock takes
+  another 29 pixels. Check a phone in a real room, 375 pixels wide and 638 high.
+- **`scores()` goes to every phone at once.** If the TV is still telling who won, leave the new points out until it has
+  (see Trapdoor and Hold'em).
+- **A loop that never ends may only move or fade**, alone on its element. `tests/motion.test.ts` checks it.
+- **Nothing that matters starts invisible.** A phone that wakes up halfway through an animation may not paint it.

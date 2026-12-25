@@ -11,9 +11,9 @@ import type { PlayerId, Table } from "@/hub/contract";
 /** How long the others have to say whether they believe it. This clock always runs, whatever the host chose for turns. */
 export const WINDOW_SECONDS = 8;
 /** Turning the cards over, and a moment to enjoy it. */
-export const REVEAL_SECONDS = 5;
+export const REVEAL_SECONDS = 6;
 /** Who won the hand, who holds what, and who has been lying all along. */
-export const SUMMARY_SECONDS = 9;
+export const SUMMARY_SECONDS = 11;
 /** A hand that drags on ends after this many rounds of the table, and the fewest cards wins. With four people that is about eight minutes. */
 export const ROUNDS = 10;
 /** The screens count the rounds down once there are only this many left. */
