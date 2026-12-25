@@ -228,8 +228,9 @@ export function FitName({
   const size = fitLines(rows, width, rows.length > 1 ? Math.min(most, split) : most, least);
   return (
     <span className={cx("block max-w-full min-w-0 leading-[1.05]", className)} style={{ fontSize: `${size}rem` }}>
+      {/* The padding keeps the tails of g, p and y from being cut off with the rest. */}
       {rows.map((row, i) => (
-        <span key={i} className="block truncate">
+        <span key={i} className="-mb-[0.12em] block truncate pb-[0.12em]">
           {row}
           {i < rows.length - 1 && " "}
         </span>
