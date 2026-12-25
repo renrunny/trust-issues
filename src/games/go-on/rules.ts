@@ -144,12 +144,8 @@ export interface View {
   /** Too late to change anything, the TV is about to move on. */
   locked: boolean;
   turn: number;
-  round: 1 | 2;
-  rounds: 1 | 2;
   /** The second half of the evening: subjects about each other, one more line on the sign. */
   later: boolean;
-  /** How many more people talk this round, after this one. */
-  next: number;
   /** The last word. Everything counts double. */
   last: boolean;
   talker: PlayerId;
@@ -557,10 +553,7 @@ export default defineRules<State, Move, View>({
       phase: s.phase,
       locked: s.locked,
       turn: s.turn,
-      round: s.round,
-      rounds: s.rounds,
       later: later(s),
-      next: s.queue.length,
       last: s.last,
       talker: s.talker,
       line: lines[s.phase](),

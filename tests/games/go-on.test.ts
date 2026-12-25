@@ -1055,6 +1055,23 @@ describe("the subjects", () => {
     expect(hooked({ p1: 41 })).toMatch(/for nothing/);
     expect(hooked({ p1: 12 })).not.toMatch(/nothing/);
   });
+
+  it("don't say anything that the flags beside them contradict", () => {
+    const seats = ["Dad", "Ana", "Bo", "Cy", "Dee"].map((name, i) => ({ id: `p${i}`, name }));
+    const all = (seconds: number, bets: Record<string, number>) => Array.from({ length: 12 }, (_, n) => verdictLine(E.outcome({ talker: "p0", seconds, end: "lift", bets, couch: 4 }), seats, n));
+    for (let off = -E.NEAR; off <= E.NEAR; off++)
+      for (const bets of [{ p1: 9 - off }, { p1: 9 - off, p2: 9 - off, p3: 40 }, { p1: 9 - off, p2: 40 }] as Record<string, number>[]) {
+        const lines = all(9, bets).join(" ");
+        expect(/saw it coming|about right/.test(lines), `${off}`).toBe(off !== 0 && Math.abs(off) <= E.CLOSE);
+        expect(/close enough|got away with it/.test(lines), `${off}`).toBe(Math.abs(off) > E.CLOSE);
+        expect(/^Exactly 9 seconds\. Ana/.test(lines), `${off}`).toBe(off === 0);
+      }
+    // Not the same sentence for every good bet of the evening.
+    expect(new Set(all(9, { p1: 8, p2: 40 })).size).toBeGreaterThan(1);
+    expect(new Set(all(9, { p1: 15, p2: 40 })).size).toBeGreaterThan(1);
+    // Two of four have bet: that isn't everybody.
+    for (const line of [...all(30, { p1: 20, p2: 40 }), ...all(30, { p1: 29, p2: 31 })]) expect(line).not.toMatch(/everybody|\ball\b/i);
+  });
 });
 
 describe("balance", () => {

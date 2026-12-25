@@ -10,7 +10,7 @@ import type { View } from "./rules";
 /**
  * How many seconds the talker has been going. The clock of a talk is started
  * again every few seconds, so this is always the playhead plus what was on the
- * clock before.
+ * clock before. In every other phase it is the playhead and nothing else.
  */
 export function useSpoken(table: TableView, view: View): () => number {
   const now = usePlayhead(table);

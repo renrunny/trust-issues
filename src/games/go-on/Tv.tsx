@@ -4,18 +4,15 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { PlayerId, TableView, TvProps } from "@/hub/contract";
 import { Avatar, cx, ems, memberOf } from "@/hub/kit";
 import { At, bounce, easeInOut, easeOut, fx, Gain, lerp, Line, place, ramp, ranked, Say, SCENE, useBeats, useFrames, useMusic } from "@/party";
-import { BREAK, HOOK_LEAD, HOOKED, revealTimes } from "./engine";
+import { BREAK, CLOSE, HOOK_LEAD, HOOKED, NEAR, revealTimes } from "./engine";
 import { Evening } from "./Evening";
 import "./go-on.css";
 import { useSpoken, useWhen } from "./live";
 import { AT_COUCH, AT_TALKER, Beside, folded, gesture, holding, onLap, onPhone, Person, Tag, type Pose } from "./people";
 import type { View } from "./rules";
 import { play, script, type Moment } from "./show";
-import { at, CARD, couch, creep, creepCalm, fit, flagSize, GLANCE, HOOK, isCrowd, LECTERN, LINE, over, PAPER, plant, SOFA, speaker, takenOff, UNDER, type Seated } from "./stage";
+import { at, CARD, couch, creep, creepCalm, fit, flagSize, GLANCE, HOOK, isCrowd, LECTERN, LINE, LONG, over, PAPER, plant, rem, SOFA, speaker, takenOff, UNDER, type Seated } from "./stage";
 import { Coin, Crook, Flag, girth, Glass, GLASS, Hung, Lectern, Roll, Scissors, Sign, Slide, Sofa, Strip, Tip, TIP, Torn } from "./world";
-
-const LONG = 60 * PAPER.second;
-const rem = (units: number) => `${units / 16}rem`;
 
 /* ------------------------------------------------------------------ */
 /* What is on the stage                                                */
@@ -124,10 +121,11 @@ function Stage({ view, table }: TvProps<View>) {
     const n = Math.floor((t - 1.1) / 0.5);
     return n >= 0 && n < row.length ? n : -1;
   }, -1);
-  /** After the hook: gone, and then back on foot. After a thumb that went up just in time: whether the hook has left. */
-  const pulled = useWhen(() => revealing && result.end === "hook" && spoken() >= HOOKED.gone, false);
+  /** After the hook: dragged off, nowhere to be seen, and back on foot. */
+  const pulled = useWhen(() => (revealing && result.end === "hook" ? (spoken() < HOOKED.gone ? "off" : spoken() < HOOKED.back ? "gone" : "back") : null), null);
+  /** After a thumb that went up just in time: whether the hook has left. */
   const escaped = useWhen(() => (revealing && result.end === "lift" && was.current.struck ? (spoken() < 0.8 ? "just" : "safe") : null), null);
-  /** The shock lasts until the first flag gives them something else to think about. */
+  /** The number stays hot until the first flag gives them something else to think about. */
   const hooked = revealing && result.end === "hook" && landed === 0 && !judged;
   const hot = hooked || (speaking && hook !== null && seconds >= hook - 5);
 
@@ -346,7 +344,8 @@ function Stage({ view, table }: TvProps<View>) {
     if (revealing) {
       const n = flags.findIndex((f) => f.id === id);
       const mine = flags[n];
-      if (hooked) return { mood: "shock", gaze: [-5, 0], ...onLap(a) };
+      // Shocked until they come back in on foot. Then somebody is allowed to laugh.
+      if (hooked) return { mood: pulled === "back" ? "happy" : "shock", gaze: [-5, 0], ...onLap(a) };
       if (silent) return { mood: "deadpan", gaze: AT_TALKER, ...onLap(a) };
       // Nobody has to say whose flag is missing.
       const gaze = awaited && awaited !== id ? ([spot[awaited].x > spot[id].x ? 5 : -5, 0] as const) : undefined;
@@ -372,7 +371,7 @@ function Stage({ view, table }: TvProps<View>) {
     if (phase === "stage") return { mood: "idle", gaze: AT_COUCH, ...hold };
     if (speaking) return { mood: lost ? "think" : "happy", gaze: glancing ? [-5, 0] : AT_COUCH, talking: !lost && !table.paused, move: calm ? undefined : "nod", ...gesture(avatar, hands) };
     if (!revealing) return { mood: "idle" };
-    if (hooked) return pulled ? { mood: "deadpan", gaze: AT_COUCH, l: "hang", r: "hang" } : { mood: "shock", l: "up", r: "up" };
+    if (hooked) return pulled === "gone" || pulled === "back" ? { mood: "deadpan", gaze: AT_COUCH, l: "hang", r: "hang" } : { mood: "shock", l: "up", r: "up" };
     if (silent) return { mood: "sad", l: "hang", r: "hang" };
     if (paid) return allPaid && (result.points[talker] ?? 0) > 0 ? { mood: "happy", gaze: AT_COUCH, ...hold } : { mood: result.end === "hook" || (allPaid && F > 0) ? "sad" : "idle", gaze: result.end === "hook" ? [-5, 4] : AT_COUCH, ...hold };
     if (awaited) return { mood: "sly", gaze: AT_COUCH, move: "lean", ...hold };
@@ -649,13 +648,13 @@ function Subject({ view, table, down }: { view: View; table: TableView; down: bo
   );
 }
 
-/** What would have been a good bet: seven seconds on either side of the end, and three. */
+/** What would have been a good bet, on either side of the end, and what a very good one. */
 function Window({ seconds }: { seconds: number }) {
   return (
     <>
-      {[7, 3].map((n) => {
+      {[NEAR, CLOSE].map((n) => {
         const from = at(Math.max(0, seconds - n));
-        return <div key={n} className={cx("goon-lit", n === 3 && "goon-lit-close")} style={{ left: rem(from), width: rem(at(seconds + n) - from), top: rem(PAPER.y - 12), height: rem(PAPER.h + 24) }} />;
+        return <div key={n} className={cx("goon-lit", n === CLOSE && "goon-lit-close")} style={{ left: rem(from), width: rem(at(seconds + n) - from), top: rem(PAPER.y - 12), height: rem(PAPER.h + 24) }} />;
       })}
     </>
   );

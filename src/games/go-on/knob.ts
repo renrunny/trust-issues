@@ -9,7 +9,7 @@ import { LIMIT } from "./engine";
 const HUB = 0.13;
 const RING = 0.24;
 
-export interface Knob {
+interface Knob {
   /** A thumb lands on a dial that shows `value`. */
   press(x: number, y: number, value: number | null): number | null;
   /** It slides. (0, 0) is the middle, y goes down. */

@@ -8,7 +8,7 @@ import type { TvProps } from "@/hub/contract";
 import { Avatar, memberOf } from "@/hub/kit";
 import { Paint, Place } from "@/party";
 import type { View } from "./rules";
-import { couch, FLIES, FLOOR, LECTERN, PAPER, SIGN, TALKER, WINGS, type FlagSize, type Planted, type Row } from "./stage";
+import { couch, FLIES, FLOOR, LECTERN, LONG, PAPER, rem, SIGN, TALKER, WINGS, type FlagSize, type Planted, type Row } from "./stage";
 import { RULE } from "./words";
 
 const ink = { stroke: INK, strokeWidth: 5, strokeLinejoin: "round", strokeLinecap: "round" } as const;
@@ -67,7 +67,7 @@ export function TownHall({ view, table }: TvProps<View>) {
       <Paint moves style={{ opacity: down, transition: "opacity 0.9s ease-in-out" }}>
         <rect x="-900" y={FLIES} width="3000" height={536 - FLIES} fill="#071a1d" />
       </Paint>
-      <Paint moves style={{ transform: `translateX(${light.x / 16}rem) scaleX(${light.k})`, transformOrigin: "0 0", opacity: view.phase === "break" ? 0 : 1, transition: "transform 0.7s cubic-bezier(0.5, 0, 0.2, 1), opacity 0.7s" }}>
+      <Paint moves style={{ transform: `translateX(${rem(light.x)}) scaleX(${light.k})`, transformOrigin: "0 0", opacity: view.phase === "break" ? 0 : 1, transition: "transform 0.7s cubic-bezier(0.5, 0, 0.2, 1), opacity 0.7s" }}>
         <path d={`M-40 ${FLIES}H40L176 436H-176z`} fill="#ffe7b0" opacity="0.17" />
         <ellipse cy="438" rx="180" ry="25" fill="#ffe7b0" opacity="0.32" />
       </Paint>
@@ -170,8 +170,6 @@ export function Crook({ part, reach = 54 }: { part: "sneaking" | "behind" | "fro
 /* Paper                                                               */
 /* ------------------------------------------------------------------ */
 
-const LONG = 60 * PAPER.second;
-
 /** The slot in the lectern. */
 const SLOT = 425;
 
@@ -192,7 +190,7 @@ export function Slide() {
 export const TIP = 26;
 export function Tip({ paper }: { paper: Ref<HTMLDivElement> }) {
   return (
-    <div className="goon-tip" style={{ left: `${(LECTERN.x + 1) / 16}rem`, top: `${(SLOT + 4) / 16}rem`, width: `${44 / 16}rem`, height: `${TIP / 16}rem` }}>
+    <div className="goon-tip" style={{ left: rem(LECTERN.x + 1), top: rem(SLOT + 4), width: rem(44), height: rem(TIP) }}>
       <div ref={paper}>
         <svg viewBox={`0 0 44 ${TIP}`} aria-hidden>
           <path d="M3 -8H41V17l-6 5 -7 -6 -7 6 -7 -6 -6 6 -5 -5z" fill={SHEET} {...ink} strokeWidth="4" />
@@ -206,7 +204,7 @@ export function Tip({ paper }: { paper: Ref<HTMLDivElement> }) {
 export const Strip = memo(function Strip({ tens }: { tens: number }) {
   const { h, second } = PAPER;
   return (
-    <svg viewBox={`0 0 ${LONG} ${h}`} style={{ display: "block", width: `${LONG / 16}rem`, height: `${h / 16}rem` }} aria-hidden>
+    <svg viewBox={`0 0 ${LONG} ${h}`} style={{ display: "block", width: rem(LONG), height: rem(h) }} aria-hidden>
       <rect width={LONG} height={h} fill={SHEET} />
       {Array.from({ length: 60 }, (_, i) => i + 1).map((s) => (
         <path key={s} d={`M${s * second} ${h - 2}v-${s % 10 === 0 ? h - 4 : s % 5 === 0 ? 14 : 7}`} stroke={INK} strokeOpacity={s % 10 === 0 ? 0.75 : 0.35} strokeWidth={s % 10 === 0 ? 4 : 3} />
@@ -239,7 +237,7 @@ export function Roll({ spin }: { spin: Ref<SVGGElement> }) {
 /** The torn end of a speech. */
 export function Torn() {
   return (
-    <svg viewBox={`-6 0 22 ${PAPER.h}`} style={{ position: "absolute", left: "-0.375rem", top: 0, width: "1.375rem", height: `${PAPER.h / 16}rem`, overflow: "visible" }} aria-hidden>
+    <svg viewBox={`-6 0 22 ${PAPER.h}`} style={{ position: "absolute", left: "-0.375rem", top: 0, width: "1.375rem", height: rem(PAPER.h), overflow: "visible" }} aria-hidden>
       <path d={`M-6 2H3l7 6 -8 6 8 7 -8 6 7 5 -4 4H-6z`} fill={SHEET} />
       <path d={`M-6 2H3l7 6 -8 6 8 7 -8 6 7 5 -4 4H-6`} fill="none" {...ink} strokeWidth="4" />
     </svg>
@@ -250,7 +248,7 @@ export function Scissors({ blade }: { blade: Ref<SVGGElement> }) {
   return (
     <svg viewBox="-60 -150 120 160" style={{ position: "absolute", left: "-3.75rem", bottom: "-0.6rem", width: "7.5rem", height: "10rem", overflow: "visible" }} aria-hidden>
       {([1, -1] as const).map((side) => (
-        <g key={side} ref={side === 1 ? blade : undefined} data-side={side} className={side === 1 ? undefined : "goon-blade"} style={{ transformOrigin: "0 -66px", transform: `rotate(${side * 14}deg)` }}>
+        <g key={side} ref={side === 1 ? blade : undefined} className={side === 1 ? undefined : "goon-blade"} style={{ transformOrigin: "0 -66px", transform: `rotate(${side * 14}deg)` }}>
           <path d={`M${side * -7} -62L${side * 4} 0L${side * 8} -62z`} fill="#dfe6f2" {...ink} strokeWidth="4" />
           <path d={`M0 -66L${side * 15} -96`} stroke={INK} strokeWidth="13" strokeLinecap="round" />
           <circle cx={side * 22} cy="-114" r="19" fill="none" stroke={INK} strokeWidth="17" />
@@ -267,7 +265,7 @@ export function Flag({ flag, avatar, size: { w, h, pole }, small }: { flag: Plan
   const high = (pole + flag.level * (h - 4)) / 16;
   return (
     <div className="goon-flag" data-way={flag.way < 0 ? "left" : undefined} style={{ height: `${high}rem` }}>
-      <span className="goon-pennant" data-small={small ? "" : undefined} style={{ width: `${w / 16}rem`, height: `${h / 16}rem`, fontSize: `${h / 29}rem` }}>
+      <span className="goon-pennant" data-small={small ? "" : undefined} style={{ width: rem(w), height: rem(h), fontSize: `${h / 29}rem` }}>
         <Avatar index={avatar} mood={flag.how === "close" ? "happy" : "idle"} style={{ boxShadow: "none", fontSize: small ? "0.86em" : "0.8em" }} />
         {!small && <span>{flag.bet}</span>}
       </span>
@@ -278,7 +276,7 @@ export function Flag({ flag, avatar, size: { w, h, pole }, small }: { flag: Plan
 /** Something written on paper and hung over the stage on two strings. */
 export function Hung({ down, z, x, width, children, className, style }: { down: boolean; z: number; x: number; width: number; children: ReactNode; className?: string; style?: CSSProperties }) {
   return (
-    <div className="goon-hung" data-down={down ? "" : undefined} style={{ zIndex: z, left: `${x / 16}rem`, width: `${width / 16}rem` }}>
+    <div className="goon-hung" data-down={down ? "" : undefined} style={{ zIndex: z, left: rem(x), width: rem(width) }}>
       <div className={className} style={style}>
         {children}
       </div>

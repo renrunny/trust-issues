@@ -5,7 +5,10 @@
 
 import { memberOf } from "@/hub/kit";
 import { easeInOut, easeOut, lerp, ramp } from "@/party";
-import { HOOK_LEAD, HOOKED, type Bet } from "./engine";
+import { HOOK_LEAD, HOOKED, LIMIT, type Bet } from "./engine";
+
+/** Scene units as a CSS length. */
+export const rem = (units: number): string => `${units / 16}rem`;
 
 /** Feet on the boards, and how wide the figure is. */
 export interface Spot {
@@ -27,6 +30,8 @@ export const LECTERN = { x: 226, top: 340, foot: 454, half: 82 } as const;
 export const PAPER = { from: 300, y: 478, h: 38, second: 14 } as const;
 /** Where a second is on the ruler. */
 export const at = (seconds: number): number => PAPER.from + seconds * PAPER.second;
+/** All of it: a whole minute. */
+export const LONG = LIMIT * PAPER.second;
 
 /* ------------------------------------------------------------------ */
 /* People                                                              */
@@ -194,8 +199,8 @@ export interface FlagSize {
 }
 /** So high that they fly over the names in front of the sofa. */
 const FLAG: FlagSize = { w: 92, h: 48, pole: 114 };
-/** With this many bets a flag is only a face, or they would hide the people. The ruler has the numbers. */
-const SMALL: FlagSize = { w: 46, h: 40, pole: 44 };
+/** With this many bets a flag is only a face, or they would hide the people. The ruler has the numbers, so they fly just above it. */
+const SMALL: FlagSize = { w: 46, h: 40, pole: 62 };
 /** More than this many on the sofa, and there are two sofas. */
 const ONE_ROW = 5;
 

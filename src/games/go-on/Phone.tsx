@@ -6,16 +6,17 @@ import { cx } from "@/hub/kit";
 import { Ask, Choice, LookUp, Pad, useBeats, usePlayhead, useWish, Won } from "@/party";
 import { cue } from "./cues";
 import { Dial } from "./Dial";
-import { CARD_FROM, COUCH_AFTER, revealTimes, standing } from "./engine";
+import { CARD_FROM, CLOSE, CLOSE_PAYS, COUCH_AFTER, LEAST_PAYS, NEAR, NEAR_PAYS, revealTimes, standing } from "./engine";
 import "./go-on.css";
 import { useSpoken, useWhen } from "./live";
 import type { Move, View } from "./rules";
 import { createThumb, type Thumb, type ThumbIs } from "./thumb";
-import { RULE } from "./words";
+import { number, RULE, secondsOf } from "./words";
 
 type Props = PhoneProps<View, Move>;
 
-const secondsOf = (n: number) => (n === 1 ? "1 second" : `${n} seconds`);
+/** A subject this long is set smaller, so that it takes two lines and not three. */
+const isLong = (subject: string) => subject.length > 56;
 
 export function Phone(props: Props) {
   const { view, table, me } = props;
@@ -36,7 +37,7 @@ export function Phone(props: Props) {
       </LookUp>
     );
   }
-  return <Won me={me} n={view.scores[me.id] ?? 0} title="That's all, folks" mood="happy" />;
+  return <Won me={me} n={view.scores[me.id] ?? 0} title="That was the evening" mood="happy" />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -116,7 +117,7 @@ function Talking({ view, table, send }: Props) {
   const subject = view.subject?.text ?? "";
   const held = is === "holding";
   // They have their back to the TV: this is the only place where they can read what it is about.
-  const long = subject.length > 56;
+  const long = isLong(subject);
   return (
     <section className="flex flex-1 flex-col gap-3">
       {/* Always the same height, so that the pad never moves under the thumb. */}
@@ -198,13 +199,20 @@ function Betting({ view, table, me, send, name }: Props & { name: string }) {
         Be a good audience.
       </LookUp>
     );
+  const times = view.last ? 2 : 1;
   return (
-    <Ask title={`How long will ${name} talk?`} hint={view.subject?.about === me.id ? "This one is about you." : undefined}>
+    <Ask title={`How long will ${name} talk?`} hint={view.subject?.about === me.id ? "This one is about you." : view.last ? "The last word counts double." : undefined}>
       <Dial value={n} onChange={setN} />
       <button type="button" data-testid="bet" className="btn btn-gold btn-lg btn-block" disabled={n === null || locked} onClick={() => (place(n!), setAgain(false))}>
         {n === null ? "Bet" : `Bet ${secondsOf(n)}`}
       </button>
-      <p className="text-mute text-center text-base leading-snug text-balance">Within 3 seconds pays 5, within 7 pays 3. Nobody close? The closest gets 2.</p>
+      {/* Two sentences on two lines, and no number on a line without what it is for. */}
+      <p className="goon-fine text-mute text-center leading-snug text-balance">
+        <span className="block">
+          Within {CLOSE} seconds pays&nbsp;{CLOSE_PAYS * times}, within {NEAR} pays&nbsp;{NEAR_PAYS * times}.
+        </span>
+        <span className="block">Nobody close? The closest gets&nbsp;{LEAST_PAYS * times}.</span>
+      </p>
     </Ask>
   );
 }
@@ -243,14 +251,24 @@ function Listening({ view, table, me, send, busy, name }: Props & { name: string
   const inside = where === "close" || where === "near";
   const lost = view.line !== "";
   const more = Math.max(1, (view.stopped?.need ?? 1) - (view.stopped?.who.length ?? 0));
+  /** What it is about, for as long as there is nothing else to say: the couch is supposed to ask questions, and the TV doesn't have it any more. */
+  const subject = view.subject?.text ?? "";
+  const news =
+    bet === null
+      ? "Be a good audience."
+      : inside
+        ? "Now would be good."
+        : where === "gone"
+          ? "Too late for your bet. Help somebody else, or help the hook."
+          : view.subject?.about === me.id
+            ? "This one is about you. Stay calm."
+            : null;
 
   return (
     <section className="flex flex-1 flex-col items-center gap-2 text-center">
       <div className="goon-dark" data-in={inside ? where : undefined} />
       <h1 className="font-display text-[2.4rem] leading-tight font-extrabold">{bet === null ? "You didn't bet." : `You bet ${bet}`}</h1>
-      <p className={cx("min-h-[3rem] text-lg leading-snug text-balance", inside ? "text-mint font-bold" : "text-mute")}>
-        {bet === null ? "Be a good audience." : inside ? "Now would be good." : where === "gone" ? "Too late for your bet. Help somebody else, or help the hook." : view.subject?.about === me.id ? "This one is about you. Stay calm." : ""}
-      </p>
+      <p className={cx("min-h-[3.1rem] leading-snug text-balance", inside ? "text-mint font-bold" : "text-mute", !news && isLong(subject) ? "goon-fine" : "text-lg")}>{news ?? subject}</p>
       <div className="flex w-full flex-1 flex-col items-center justify-center gap-3">
         {card ? (
           <>
@@ -278,7 +296,7 @@ function Listening({ view, table, me, send, busy, name }: Props & { name: string
             </button>
           </>
         ) : (
-          <p className="font-display text-2xl font-extrabold">Let {name} get going.</p>
+          <p className="font-display text-2xl font-extrabold text-balance">Let {name} get going.</p>
         )}
       </div>
       <div className={cx("flex min-h-[4.8rem] flex-col items-center gap-1", !mayEnd && !lost && "invisible")}>
@@ -304,13 +322,13 @@ function talkerSays(view: View): string {
   if (o.end === "silent") return "Nothing ventured.";
   const missed = o.bets.filter((b) => b.how === "miss").length;
   const open = o.bets.some((b) => b.how === "void") ? " Open bets don't count." : "";
-  const bets = missed === 0 ? "" : missed === 1 ? "one bet that missed" : `${["", "", "two", "three", "four", "five", "six", "seven", "eight", "nine"][missed]} bets that missed`;
+  const bets = missed === 0 ? "" : missed === 1 ? "one bet that missed" : `${number(missed)} bets that missed`;
   if (o.end === "hook") return `The hook took your points for the time.${bets ? ` ${o.fooled} for ${bets}.` : ""}`;
   if (open && !bets) return `${o.time ? `${o.time} for the time.` : "Cut short."}${open}`;
   if (o.time && bets) return `${o.time} for the time, ${o.fooled} for ${bets}.`;
   if (bets) return `${bets[0].toUpperCase()}${bets.slice(1)}.`;
   // No bet missed, and none was let go: they were all good.
-  return o.time ? `${o.time} for the time.` : o.bets.length ? "Everybody saw that coming." : "Nobody had a bet on it.";
+  return o.time ? `${o.time} for the time.` : o.bets.length ? "Every bet was a good one." : "Nobody had a bet on it.";
 }
 
 function couchSays(view: View, me: SeatView, name: string): string {

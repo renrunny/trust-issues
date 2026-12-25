@@ -8,7 +8,7 @@ import { INK } from "@/components/cast/ink";
 import type { PlayerId, SeatView, TableView } from "@/hub/contract";
 import { cx, memberOf, type Mood } from "@/hub/kit";
 import { At, easeInOut, ems, lerp, limbColour, NameTag, place, Puppet, ramp, usePlayhead, type Arm } from "@/party";
-import { edge, LECTERN, SOFA, speaker, TALKER, type Seated, type Spot } from "./stage";
+import { edge, LECTERN, rem, SOFA, speaker, TALKER, type Seated, type Spot } from "./stage";
 
 const ink = { stroke: INK, strokeWidth: 5, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
@@ -176,7 +176,6 @@ export function Person({
   pose,
   enter,
   gag,
-  children,
 }: {
   seat: SeatView;
   table: TableView;
@@ -189,8 +188,6 @@ export function Person({
   enter?: number;
   /** For whatever else may happen to them. Moved by the scene, frame by frame. */
   gag?: Ref<HTMLDivElement>;
-  /** In front of them, in the units of the scene, from the middle of their feet. */
-  children?: ReactNode;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const last = useRef<Spot | null>(null);
@@ -245,7 +242,7 @@ export function Person({
   return (
     <div ref={el} className={cx("party-at goon-person", seat.gone && "goon-gone")} data-up={up ? "" : undefined} data-gaze={pose.gaze ? "" : undefined} style={{ zIndex: z, ...look } as CSSProperties}>
       <div ref={gag} className="goon-gag">
-        <div className="goon-body" data-move={pose.move} style={{ fontSize: `${size / 16}rem` }}>
+        <div className="goon-body" data-move={pose.move} style={{ fontSize: rem(size) }}>
           <Puppet index={avatar} mood={pose.mood} l={pose.l ?? "hang"} r={pose.r ?? "hang"} legs={false} talking={pose.talking}>
             <g className="goon-stand">
               <Standing avatar={avatar} />
@@ -257,7 +254,6 @@ export function Person({
           </Puppet>
         </div>
       </div>
-      {children}
     </div>
   );
 }

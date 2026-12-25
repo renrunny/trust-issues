@@ -142,7 +142,7 @@ export const firstStretch = (hook: number): number => HOOK_FROM + ((hook - HOOK_
 export const roundsFor = (people: number): 1 | 2 => (people >= 8 ? 1 : 2);
 
 /** A game should be over after nine minutes. */
-export const BUDGET = 540;
+const BUDGET = 540;
 /** Everything around a talk: choosing, betting, getting up, the flags. */
 export const AROUND = 32;
 const TYPICAL = 30;
@@ -205,7 +205,7 @@ export const BACK_SECONDS = 4;
 /** The hook has a show of its own: it tightens until `pull`, they are out of sight at `gone`, and come back in on foot. */
 export const HOOKED = { pull: 0.5, gone: 1.2, back: 2.2, home: 3 } as const;
 
-export interface RevealTimes {
+interface RevealTimes {
   /** The clock stops. If the TV has run on too far, the paper springs back now, like a tape measure. Or the hook pulls. */
   stop: number;
   /** The paper is torn off or cut, and the number is the true one. */

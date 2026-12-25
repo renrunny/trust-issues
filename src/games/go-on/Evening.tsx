@@ -9,7 +9,7 @@ import { Avatar, ems, memberOf } from "@/hub/kit";
 import { At, fx, SCENE, useMusic } from "@/party";
 import { AT_COUCH, AT_TALKER, Beside, holding, onLap, Person, Tag, type Pose } from "./people";
 import type { View } from "./rules";
-import { couch, fit, isCrowd, over, PAPER, speaker } from "./stage";
+import { couch, fit, isCrowd, over, PAPER, rem, speaker } from "./stage";
 import { Glass, GLASS, Lectern, SHEET, Sofa } from "./world";
 
 type Talk = View["log"][number];
@@ -192,8 +192,6 @@ export function Evening({ view, table }: TvProps<View>) {
     </div>
   );
 }
-
-const rem = (units: number) => `${units / 16}rem`;
 
 /** One speech on the line, `long` units long. It is hung up `after` seconds. Only the longest one still says what it was about. */
 function Dry({ talk, avatar, name, after, long }: { talk: Hanging; avatar: number; name: string; after: number; long: number }) {

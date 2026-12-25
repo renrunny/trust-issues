@@ -26,7 +26,7 @@ export type Moment =
   | "time"
   | "miss";
 
-export interface Act {
+interface Act {
   at: number;
   what: Moment;
 }
@@ -43,7 +43,7 @@ export function script(o: Outcome): Act[] {
 
 const STEPS = [60, 62, 64, 65, 67, 69, 71, 72, 74];
 
-export interface Heard {
+interface Heard {
   /** How many of these there have been, this one not counted. */
   n: number;
   /** Seconds the TV had run on too far. */

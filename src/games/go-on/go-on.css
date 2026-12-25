@@ -153,10 +153,11 @@
 .goon-only { margin-top: 0.15rem; font-size: 1.45rem; opacity: 0.72; }
 
 /* It ends above the tallest head on the sofa. */
-.goon-hung > .goon-card { margin-top: 4.8rem; padding: 0.4rem 1.6rem 0.5rem; }
+.goon-hung > .goon-card { margin-top: 4.8rem; padding: 0.4rem 1.6rem 0.6rem; }
+/* Only just on the card: a "g" above it needs the room. */
 .goon-blame {
   position: absolute;
-  bottom: -2.9rem;
+  bottom: -3.2rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -349,6 +350,8 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+/* A line more above it, so a line less for the dial. */
+.party-ask:has(header > p) > .goon-dial { width: min(100%, 19rem, 100dvh - 24rem); }
 .goon-dial > svg { display: block; width: 100%; }
 .goon-dial-number {
   position: absolute;
@@ -364,6 +367,8 @@
 }
 .goon-dial-seconds { font-size: 31.5cqw; font-variant-numeric: tabular-nums; line-height: 0.85; }
 .goon-dial-word { color: var(--color-mute); font-size: max(1.1rem, 6.6cqw); line-height: 1.1; }
+/* Small print that has to keep to its lines on the narrowest phone too. */
+.goon-fine { font-size: min(1rem, 4.5vw); }
 /* The whole phone goes dark, so that it gives nobody away. The frame says that the clock is where you want it. */
 .goon-dark {
   position: fixed;
@@ -373,10 +378,11 @@
   pointer-events: none;
 }
 .goon-dark ~ * { position: relative; z-index: 1; }
+/* All four sides of it: the first 4rem are under the hub's bar. */
 .goon-dark::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: calc(4rem + env(safe-area-inset-top)) 0 0;
   border: 0 solid var(--color-mint);
 }
 .goon-dark[data-in="near"]::after { border-width: 5px; }
