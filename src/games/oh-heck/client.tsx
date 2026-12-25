@@ -223,6 +223,7 @@ export default defineClient<View, Move>({
   Tv({ view, table }) {
     const adding = view.phase === "score" || view.phase === "over";
     return (
+      <div className="oh-tv">
       <Stage
         table={table}
         news={view.news}
@@ -270,7 +271,7 @@ export default defineClient<View, Move>({
           ) : (
             <div className={cx("flex items-center", table.seats.length > 5 ? "gap-5" : "gap-8")}>
               <CardFace card={view.upcard} className={cx("tt-land", table.seats.length > 5 ? "text-[5.6rem]" : "text-[7.5rem]")} />
-              <div className={cx("text-left", table.seats.length > 5 ? "max-w-[15rem]" : "max-w-[20rem]")}>
+              <div className={cx("text-left", table.seats.length > 5 ? "max-w-[15rem]" : "max-w-[16rem]")}>
                 <p className="font-display text-[2.4rem] leading-none font-extrabold">{cap(SUIT_NAMES[view.trumps])} are trumps</p>
                 <p className="text-mute mt-3 text-[1.6rem] leading-snug font-bold text-balance">
                   {view.phase === "bid" && view.turn === null ? "Everybody picks a number in secret." : view.phase === "grudge" ? "Who will get it wrong? Bet in secret." : wantedLine(view)}
@@ -280,6 +281,7 @@ export default defineClient<View, Move>({
           )}
         </RoundTable>
       </Stage>
+      </div>
     );
   },
 

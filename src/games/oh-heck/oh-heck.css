@@ -1,5 +1,17 @@
 /* Oh Heck: the sum of the bids on the TV, and grudge bets on the phone. */
 
+.oh-tv {
+  display: contents;
+}
+/* Always room for two lines, and for the dealer's badge below them, so that the table never moves. */
+.oh-tv .ts-strip {
+  min-height: 4.6rem;
+}
+.oh-tv .ts-floor {
+  padding-top: 1.1rem;
+}
+
+
 @keyframes oh-sum {
   0% { opacity: 0; transform: scale(0.6); }
   100% { opacity: 1; transform: none; }
