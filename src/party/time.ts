@@ -52,8 +52,9 @@ export function useFrames(table: Clocked, draw: (t: number) => void, on = true):
     if (!on) return;
     let frame = 0;
     const loop = () => {
-      latest.current(playhead());
+      // Asked for first, so that one drawing that fails doesn't stop all the later ones.
       frame = requestAnimationFrame(loop);
+      latest.current(playhead());
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);

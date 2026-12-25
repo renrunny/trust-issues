@@ -48,8 +48,9 @@ async function open(browser: Browser, label: string, options: BrowserContextOpti
 const stage = (page: Page, id: "tv" | "phone", name: string) => page.locator(`[data-testid="${id}"][data-stage="${name}"]`).first().waitFor({ timeout: 60_000 });
 const over = (tv: Page) => tv.locator('[data-testid="tv"][data-over]').count();
 
-/** Taps like a person who hasn't read the rules, until told to stop. */
-async function thumbs(page: Page, going: () => boolean): Promise<void> {
+/** Taps like a person who hasn't read the rules, until told to stop. Returns how many taps landed. */
+async function thumbs(page: Page, going: () => boolean, patience: number): Promise<number> {
+  let landed = 0;
   let last = "";
   let same = 0;
   while (going()) {
@@ -62,13 +63,14 @@ async function thumbs(page: Page, going: () => boolean): Promise<void> {
         const buttons = area.locator('[data-testid]:not([disabled]):not([aria-disabled="true"])');
         const n = await buttons.count();
         // Some buttons are meant to be held, so now and then a thumb stays down.
-        if (n) await buttons.nth(Math.floor(Math.random() * n)).click({ timeout: 800, delay: Math.random() < 0.2 ? 1200 : 40 });
+        if (n) await buttons.nth(Math.floor(Math.random() * n)).click({ timeout: patience, delay: Math.random() < 0.2 ? 1200 : 40 }).then(() => landed++);
       }
     } catch {
       // The screen changed under the thumb. Look again next time round.
     }
     await sleep(900 + Math.random() * 1200);
   }
+  return landed;
 }
 
 async function main() {
@@ -117,7 +119,8 @@ async function main() {
     const began = Date.now();
     const limit = Number(a.minutes ?? 15) * 60_000;
     let going = true;
-    const all = phones.map((p) => thumbs(p, () => going));
+    // Many phones on one machine are slow to hold still, and a tap that gives up too soon looks like a game nobody plays.
+    const all = phones.map((p) => thumbs(p, () => going, players > 5 ? 4000 : 1500));
     const reloads = [
       { at: 25_000, who: phones[phones.length - 1], id: "phone" as const, name: "a phone that is reloaded is straight back in the game" },
       { at: 50_000, who: tv, id: "tv" as const, name: "a TV that is reloaded is straight back in the game" },
@@ -140,9 +143,10 @@ async function main() {
       await sleep(500);
     }
     going = false;
-    await Promise.all(all);
+    const taps = await Promise.all(all);
     const seconds = Math.round((Date.now() - began) / 1000);
     check("the game was played to the end", (await over(tv)) > 0, `${seconds} s`);
+    check("every phone could tap", taps.every((n) => n > 0), taps.join(", "));
     for (const p of phones) await p.getByTestId("over").first().waitFor({ timeout: 60_000 });
     check("every phone shows the result", true);
     await sleep(3000);

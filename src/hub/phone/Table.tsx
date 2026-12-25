@@ -8,6 +8,7 @@ import { Character } from "@/components/cast/Character";
 import { ErrorNote, ordinal, Spinner } from "@/components/play/parts";
 import { Avatar, listNames } from "@/components/ui";
 import type { GameMeta, SeatView, SendResult, TableView } from "@/hub/contract";
+import { Guard } from "@/hub/client/Guard";
 import { useAsk } from "@/hub/client/useAsk";
 import type { Hub } from "@/hub/client/useHub";
 import type { PersonView, RoomView } from "@/hub/types";
@@ -39,7 +40,9 @@ export function GamePhone({ hub, meta, table, view, seat }: { hub: Hub; meta: Ga
   if (!Phone) return null;
   return (
     <div className="game-area" style={vars({ "--game": meta.color })} data-waiting={seat.waiting ? "" : undefined}>
-      <Phone view={view} table={table} me={seat} send={send} busy={sending > 0} />
+      <Guard at={step} fallback={<p className="text-mute m-auto max-w-[16rem] text-center text-lg font-bold">This screen tripped over something. One moment.</p>}>
+        <Phone view={view} table={table} me={seat} send={send} busy={sending > 0} />
+      </Guard>
       {refused && refused.step === step && refused.paused === paused && (
         <div className="pt-3">
           <ErrorNote>{refused.message}</ErrorNote>
