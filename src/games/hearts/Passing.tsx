@@ -124,7 +124,7 @@ export function Passing({ view, table }: { view: View; table: TableView }) {
       {moved ? (
         <Words title="Three new cards each" late>{`Whoever has ${opening(view)} starts`}</Words>
       ) : (
-        <Words title={`Pass three ${WAY[view.direction]}`}>{late.length > 2 ? "Pick them on your phone" : `Waiting for ${listNames(late)}`}</Words>
+        <Words title={`Pass three ${WAY[view.direction]}`}>{late.length > 2 ? "Pick them on your phone" : `Waiting for ${listNames(late.map((name) => name.replaceAll(" ", "\u00a0")))}`}</Words>
       )}
     </>
   );

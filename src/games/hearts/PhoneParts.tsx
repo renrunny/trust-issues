@@ -141,7 +141,7 @@ function LastTrick({ last, table, me }: { last: NonNullable<View["last"]> | null
 
 /** Nothing on the table yet: a good moment to count what is left. */
 const Untouched = ({ view }: { view: View }) => (
-  <span>
+  <span className="px-2 text-balance">
     <Pips left={view.heartsLeft} />
     {stillToCome(view)}
   </span>

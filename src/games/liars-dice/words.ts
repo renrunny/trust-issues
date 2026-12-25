@@ -1,6 +1,6 @@
 /** How bids are said out loud. No secrets and no rules, so the screens may import it too. */
 
-import { some } from "@/games/_shared/play";
+import { cap, some } from "@/games/_shared/play";
 
 const FACE_NAMES = ["", "one", "two", "three", "four", "five", "six"];
 
@@ -33,6 +33,11 @@ export function holdWords(count: number, ones: number, face: number): string {
 /** "one die", "9 dice" */
 export function diceWords(n: number): string {
   return some(n, "die", "dice");
+}
+
+/** "9 dice are hidden." */
+export function hiddenWords(n: number): string {
+  return cap(`${diceWords(n)} ${n === 1 ? "is" : "are"} hidden.`);
 }
 
 /** "Ana", "Ana and Bo", "Ana, Bo and Cy" */

@@ -102,8 +102,9 @@ function rivalsOf(view: View, mine: Mine): string | null {
 
 /** From the first trick to the last. */
 export function Playing({ view, table, me, mine, send, busy }: Props) {
-  // A card that was up when the table played for its owner must not be up again in the next trick.
+  // Both belong to one trick: a card that was up when the table played for its owner must not be up again in the next.
   const [pick, setPick] = useState<{ card: Card; trick: number } | null>(null);
+  const [blockedIn, setBlockedIn] = useState(0);
   const [why, tellWhy] = useWhy();
   const turn = view.phase === "play" && view.turn === me.id;
   // With one card to choose from, it is already up.
@@ -145,7 +146,7 @@ export function Playing({ view, table, me, mine, send, busy }: Props) {
       <div className="sp-goal" style={inSide(mine.side)}>
         {/* On a nil of your own there is nothing to count. */}
         {!onNil && <Tally side={view.sides[mine.side]} open={stillOpen(view)} />}
-        <Why why={turn ? why : null}>
+        <Why why={turn && blockedIn === view.trickNo ? why : null}>
           {mine.goal && <Line text={mine.goal} table={table} />}
           {rivals && (
             <span className="sp-rivals">
@@ -154,7 +155,17 @@ export function Playing({ view, table, me, mine, send, busy }: Props) {
           )}
         </Why>
       </div>
-      <Hand cards={mine.hand} picked={card ? [card] : []} playable={turn ? mine.legal : null} onTap={(c) => setPick(c === card ? null : { card: c, trick: view.trickNo })} onBlocked={(c) => tellWhy(mine.why[c] ?? "Not that one.")} className="mt-auto" />
+      <Hand
+        cards={mine.hand}
+        picked={card ? [card] : []}
+        playable={turn ? mine.legal : null}
+        onTap={(c) => setPick(c === card ? null : { card: c, trick: view.trickNo })}
+        onBlocked={(c) => {
+          setBlockedIn(view.trickNo);
+          tellWhy(mine.why[c] ?? "Not that one.");
+        }}
+        className="mt-auto"
+      />
     </PhoneScreen>
   );
 }

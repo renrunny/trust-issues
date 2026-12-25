@@ -39,7 +39,7 @@ function beforePlay(view: View, table: TableView): string {
   return view.hand === 1 ? "Every heart costs a point, the queen of spades 13. Fewest points wins." : `${aheadLine(view, table)}.`;
 }
 
-function plate(seat: SeatView, p: SeatInfo, view: View, below: boolean) {
+function plate(seat: SeatView, p: SeatInfo, view: View) {
   const passing = view.phase === "pass";
   // Until the first card is played everybody holds the same number, and the table is busy enough.
   const dealt = passing || view.phase === "passed";
@@ -48,7 +48,7 @@ function plate(seat: SeatView, p: SeatInfo, view: View, below: boolean) {
   return {
     sub: passing ? p.ready ? <span className="text-mint">Ready</span> : "Choosing" : <Total p={p} view={view} />,
     cards: dealt ? undefined : p.cards,
-    badge: p.caught.length > 0 && <Caught p={p} view={view} below={below} />,
+    badge: p.caught.length > 0 && <Caught p={p} view={view} at={seatSpot(seat.index, view.seats.length)} />,
     mood: seat.waiting ? undefined : mood,
   };
 }
@@ -84,7 +84,7 @@ export default defineClient<View, Move>({
             </Fact>
           }
         >
-          <RoundTable table={table} about={(seat) => plate(seat, view.seats[seat.index], view, seatSpot(seat.index, view.seats.length).y < 30)}>
+          <RoundTable table={table} about={(seat) => plate(seat, view.seats[seat.index], view)}>
             {view.trick.length ? (
               <Trick view={view} table={table} />
             ) : view.phase === "pass" || view.phase === "passed" ? (

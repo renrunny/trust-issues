@@ -202,7 +202,7 @@ function Verdict({ view, table, mine, me }: Seated) {
   const caller = callers.includes(me.id);
   if (!told) {
     const others = callers.length - (caller ? 1 : 0);
-    const sub = accused ? "Your cards are being turned over." : caller && others ? `${some(others, "other")} said so too. Look up!` : "Look up, the cards are being turned over.";
+    const sub = accused ? "Your cards are being turned over." : caller && others ? `${cap(some(others, "other"))} said so too. Look up!` : "Look up, the cards are being turned over.";
     const title = caller ? "Cheat!" : accused ? "You've been called" : `${callers.length === 1 ? table.who(callers[0]).name : `${callers.length} of them`} called it`;
     return <Scene me={me} title={title} sub={sub} mood={accused ? "deadpan" : caller ? "point" : "think"} />;
   }
@@ -248,6 +248,8 @@ function Waiting({ view, table, mine, me }: Seated) {
 
 const PLACES = ["", "You win the hand!", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth"];
 
+const rightly = (right: number, calls: number) => (!right ? "wrong" : right < calls ? `right ${times(right)}` : calls > 1 ? "always right" : "right");
+
 function HandOver({ view, mine, me }: Seated) {
   const s = view.summary!;
   const row = s.rows.find((r) => r.id === me.id)!;
@@ -257,13 +259,13 @@ function HandOver({ view, mine, me }: Seated) {
       <Character index={me.avatar} mood={row.place === 1 ? "win" : "sad"} className="text-[10rem]" />
       {view.hands > 1 && (
         <p className="text-gold text-[1.5rem] font-extrabold">
-          {row.gained ? `+${row.gained}` : "No points"}
-          <span className="text-mute">, {some(row.points, "point")} in all</span>
+          {row.gained ? `+${row.gained} ${row.gained === 1 ? "point" : "points"}` : "No points"}
+          <span className="text-mute">, {row.points} in all</span>
         </p>
       )}
       <p className="text-mute text-[1.1rem] leading-snug font-semibold text-balance">
         {row.lies ? `You told ${some(row.lies, "lie")} and were ${row.caught ? `caught ${times(row.caught)}` : "never caught"}.` : "You never told a lie."}{" "}
-        {row.calls > 0 && `You called cheat ${times(row.calls)}, and were right ${row.right === row.calls ? "every time" : times(row.right)}.`}
+        {row.calls > 0 && `You called cheat ${times(row.calls)} and were ${rightly(row.right, row.calls)}.`}
       </p>
       {!s.final && <p className="text-[1.1rem] font-bold">The next hand is coming.</p>}
     </Rest>

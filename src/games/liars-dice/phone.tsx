@@ -2,7 +2,7 @@
 
 /** The phone: your own dice, and then either a bid to make, a bid to doubt, or something to watch on the TV. */
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { Die } from "@/games/_shared/Die";
 import { plain } from "@/games/_shared/news";
 import { PhoneScreen, Stepper, Turn, useWhy, Why } from "@/games/_shared/Phone";
@@ -11,7 +11,7 @@ import { Avatar, Character, cx, type Mood } from "@/hub/kit";
 import { BidFace, DiceLeft, Returning } from "./art";
 import { verdictAt } from "./pace";
 import type { Mine, Move, Raise, View } from "./rules";
-import { bidWords, faceName, holdWords } from "./words";
+import { bidWords, diceWords, faceName, hiddenWords, holdWords } from "./words";
 
 type Props = PhoneProps<View, Move>;
 
@@ -60,12 +60,12 @@ function Claimed({ view, children }: { view: View; children?: ReactNode }) {
 }
 
 /**
- * What is under your own cup. The ones that count towards the bid on the table have a gold edge. Whoever starts the round has no
- * bid to look at yet, so for them it is about the number they are picking. The dice tumble when they are new, and never again
- * after the first bid: that would look like another roll.
+ * What is under your own cup. The ones that count towards the bid on the table have a gold edge, or those that count towards
+ * `picking`, the number somebody is about to bid on. The dice tumble when they are new, and never again after the first bid:
+ * that would look like another roll.
  */
 function MyDice({ view, mine, picking }: { view: View; mine: Mine; picking?: number }) {
-  const face = view.bid?.face ?? picking;
+  const face = picking ?? view.bid?.face;
   const counts = (die: number) => face !== undefined && (die === face || (view.wild && die === 1));
   const ones = view.wild ? mine.dice.filter((die) => die === 1).length : 0;
   return (
@@ -75,7 +75,7 @@ function MyDice({ view, mine, picking }: { view: View; mine: Mine; picking?: num
           <Die key={i} value={die} rolling={!view.bid} style={{ "--i": i } as CSSProperties} ring={counts(die) ? "var(--color-gold)" : undefined} />
         ))}
       </div>
-      {mine.help && <Help text={view.bid || !picking ? mine.help : `${holdWords(mine.holds[picking], ones, picking)} ${mine.help}`} />}
+      {mine.help && <Help text={picking ? `${holdWords(mine.holds[picking], ones, picking)} ${hiddenWords(mine.hidden)}` : mine.help} />}
     </div>
   );
 }
@@ -119,17 +119,39 @@ function Watch({ avatar, mood, pale, title, sub, tone, children }: { avatar: num
 /* Your turn                                                           */
 /* ------------------------------------------------------------------ */
 
-/** How many, and of what. Starts on a bid that is allowed, and never leaves those. */
+/**
+ * How many, and of what. Starts on a bid that is allowed, and never leaves those: a number that needs more dice gets them, and
+ * gives them back when another number is picked.
+ */
 function useBid(raise: Raise) {
-  const [picked, setPicked] = useState(raise.suggest);
-  const from = raise.faces.find((f) => f.face === picked.face)!.from!;
-  const count = Math.min(raise.max, Math.max(from, picked.count));
-  return { count, face: picked.face, from, setCount: (n: number) => setPicked({ ...picked, count: n }), setFace: (face: number) => setPicked({ count, face }) };
+  const [wanted, setWanted] = useState(raise.suggest);
+  /** A number has been tapped, so from now on it is about that one, and not about the bid on the table. */
+  const [chosen, setChosen] = useState(false);
+  const from = raise.faces.find((f) => f.face === wanted.face)!.from!;
+  return {
+    count: Math.min(raise.max, Math.max(from, wanted.count)),
+    face: wanted.face,
+    from,
+    chosen,
+    setCount: (count: number) => setWanted({ ...wanted, count }),
+    setFace: (face: number) => {
+      setWanted({ ...wanted, face });
+      setChosen(true);
+    },
+  };
 }
 
 function Raising({ view, table, raise, mine, send, busy }: Pick<Props, "view" | "table" | "send" | "busy"> & { raise: Raise; mine: Mine }) {
   const bid = useBid(raise);
   const [why, tellWhy] = useWhy();
+  /** Minus and plus are off at the ends. Tapping one all the same gets an answer. */
+  const tapped = (e: PointerEvent<HTMLDivElement>) => {
+    if ((e.target as Element).closest("button")) return tellWhy(null);
+    const { left, width } = e.currentTarget.getBoundingClientRect();
+    const at = (e.clientX - left) / width;
+    if (at < 0.2 && bid.count <= bid.from) tellWhy(view.bid ? `You need at least ${bidWords({ count: bid.from, face: bid.face })} to beat ${bidWords(view.bid)}.` : "You have to say at least one.");
+    if (at > 0.8 && bid.count >= raise.max) tellWhy(`There are only ${diceWords(raise.max)} under all the cups.`);
+  };
   return (
     <PhoneScreen
       actions={
@@ -142,11 +164,13 @@ function Raising({ view, table, raise, mine, send, busy }: Pick<Props, "view" | 
       }
     >
       <Turn mine {...split(mine.note, table)} />
-      <MyDice view={view} mine={mine} picking={bid.face} />
+      <MyDice view={view} mine={mine} picking={bid.chosen || !view.bid ? bid.face : undefined} />
       <div className="ld-pick">
-        <Stepper label="how many" testid="count" value={bid.count} min={bid.from} max={raise.max} onChange={bid.setCount}>
-          <BidFace count={bid.count} face={bid.face} />
-        </Stepper>
+        <div onPointerDown={tapped}>
+          <Stepper label="how many" testid="count" value={bid.count} min={bid.from} max={raise.max} onChange={bid.setCount}>
+            <BidFace count={bid.count} face={bid.face} />
+          </Stepper>
+        </div>
         <div className="ld-faces" role="group" aria-label="Which number">
           {raise.faces.map((f) => (
             <button
@@ -156,7 +180,10 @@ function Raising({ view, table, raise, mine, send, busy }: Pick<Props, "view" | 
               aria-label={faceName(f.face, 2)}
               aria-pressed={f.face === bid.face}
               aria-disabled={f.why ? true : undefined}
-              onClick={() => (f.why ? tellWhy(f.why) : bid.setFace(f.face))}
+              onClick={() => {
+                tellWhy(f.why);
+                if (!f.why) bid.setFace(f.face);
+              }}
             >
               <Die decorative value={f.face} />
             </button>

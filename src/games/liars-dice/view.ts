@@ -1,11 +1,11 @@
 /** What each screen sees, put into words so that no screen has to know a rule. */
 
-import { by, cap, idsOf, nextWho } from "@/games/_shared/play";
+import { by, idsOf, nextWho } from "@/games/_shared/play";
 import type { PlayerId, TableInfo } from "@/hub/contract";
 import { raiseFor } from "./bids";
 import { bidOnTable, countsAs, diceInPlay, guessesNeeded, houseRules, playersIn, statusOf, winnerOf, type Bid, type Call, type House, type Lift, type State } from "./engine";
 import type { Ghost, Mine, SeatInfo, View } from "./rules";
-import { bidWords, diceWords, holdWords } from "./words";
+import { bidWords, diceWords, hiddenWords, holdWords } from "./words";
 
 export function viewFor(s: State, me: PlayerId | null, table: Pick<TableInfo, "seats" | "options">): View {
   const house = houseRules(table);
@@ -72,7 +72,7 @@ function mineFor(s: State, me: PlayerId, house: House, order: PlayerId[]): Mine 
 
 /** "You hold 2 fours, ones included. 9 dice are hidden." A ghost holds nothing, so it only hears how many are hidden. */
 function helpLine(dice: number[], hidden: number, bid: Bid | null, house: House): string {
-  const others = cap(`${diceWords(hidden)} ${hidden === 1 ? "is" : "are"} hidden.`);
+  const others = hiddenWords(hidden);
   return bid && dice.length ? `${holdLine(dice, bid.face, house)} ${others}` : others;
 }
 

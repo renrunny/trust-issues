@@ -339,6 +339,12 @@
   bottom: -0.8rem;
 }
 
+/* The seat in the middle has room beside it. */
+.he-seat[data-beside][data-side="top"] .he-dealer {
+  top: 0;
+  right: -3.6rem;
+}
+
 /* What lies in front of a player: their cards on the left, everything else on the right. */
 .he-front {
   position: relative;

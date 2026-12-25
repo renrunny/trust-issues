@@ -52,6 +52,9 @@
   bottom: auto;
   align-items: flex-start;
 }
+.hrt-caught[data-aside] {
+  left: -0.7rem;
+}
 .hrt-pinned {
   flex: none;
   transform: rotate(-9deg);
@@ -215,6 +218,14 @@
 }
 .hrt-between-words {
   max-width: 17rem;
+  font-size: 2.4rem;
+}
+.hrt-between-rest {
+  color: var(--color-mute);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.375;
+  text-wrap: balance;
 }
 .hrt-between b {
   white-space: nowrap;
@@ -240,12 +251,25 @@
   font-size: 1.8rem;
   animation: none;
 }
-/* Six long names leave a narrow table. */
+.hrt-out:not(:last-child) > .hrt-cost {
+  bottom: 0;
+  left: -1.7rem;
+}
+/* Six long names leave a narrow table, and with the cards there the drawing says it all. */
 .hrt-between[data-crowd] {
-  gap: 1.4rem;
+  gap: 1.6rem;
 }
 .hrt-between[data-crowd] .hrt-out {
-  font-size: 5.4rem;
+  font-size: 5.6rem;
+}
+.hrt-between[data-crowd] .hrt-between-words {
+  font-size: 2.1rem;
+}
+.hrt-between[data-crowd]:not([data-plain]) .hrt-between-rest {
+  display: none;
+}
+.hrt-between[data-crowd]:not([data-plain]) .hrt-pips {
+  margin-bottom: 0;
 }
 .hrt-pips {
   display: grid;
@@ -438,6 +462,7 @@
 }
 .hrt-play .hrt-pips {
   grid-template-columns: repeat(13, 1em);
+  justify-content: center;
   margin: 0 0 0.5rem;
   font-size: 1.15rem;
 }

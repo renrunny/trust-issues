@@ -25,7 +25,7 @@ export function Finale({ view, table }: TvProps<View>) {
             <DiceLeft left={view.seats.find((s) => s.id === first.id)!.dice} of={view.diceEach} />
           </figcaption>
         </figure>
-        <div className="ld-seen-off" data-rows={rows} style={{ "--columns": Math.ceil(rest.length / rows) } as CSSProperties}>
+        <div className="ld-seen-off" data-rows={rows} data-few={rest.length < 4 ? "" : undefined} style={{ "--columns": Math.ceil(rest.length / rows) } as CSSProperties}>
           {rest.map((p, i) => {
             const who = table.who(p.id);
             return (

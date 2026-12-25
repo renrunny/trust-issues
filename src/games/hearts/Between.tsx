@@ -51,15 +51,15 @@ export function Between({ view, table }: { view: View; table: TableView }) {
       {(queen || jack) && (
         <span className="flex">
           {jack && <Out card={JACK} points={-10} className="-rotate-12" />}
-          {queen && <Out card={QUEEN} points={13} className={jack ? "rotate-3" : "-rotate-6"} />}
+          {queen && <Out card={QUEEN} points={13} className={jack ? "z-1 rotate-3" : "-rotate-6"} />}
         </span>
       )}
       <div className="hrt-between-words">
-        <p className="font-display text-[2.4rem] leading-none font-extrabold">
+        <p className="font-display leading-none font-extrabold">
           <Line text={`{${leader.id}} leads`} table={table} />
         </p>
         <Pips left={view.heartsLeft} />
-        <p className="text-mute text-[1.5rem] leading-snug font-bold text-balance">{stillToCome(view)}</p>
+        <p className="hrt-between-rest">{stillToCome(view)}</p>
       </div>
     </div>
   );

@@ -378,6 +378,9 @@ button.rummy-choice:active,
   .rummy-picture {
     font-size: 1.75rem;
   }
+  .rummy-table {
+    row-gap: 0.12em;
+  }
   .rummy-line .tp-why {
     font-size: 0.95rem;
     line-height: 1.2;

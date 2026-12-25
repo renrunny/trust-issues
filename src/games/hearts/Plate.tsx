@@ -5,10 +5,11 @@ import type { SeatInfo, View } from "./rules";
 import { CrownSign, MoonSign } from "./art";
 import { cost, JACK, points, QUEEN } from "./words";
 
-export function Caught({ p, view, below }: { p: SeatInfo; view: View; /** For the plate at the top, where there is no room above it. */ below: boolean }) {
+export function Caught({ p, view, at }: { p: SeatInfo; view: View; /** Where their plate is (see seatSpot). */ at: { x: number; y: number } }) {
   const cards = [view.queenWith === p.id && QUEEN, view.jackWith === p.id && JACK].filter((c) => c !== false);
   return (
-    <span className="hrt-caught" data-below={below ? "" : undefined}>
+    // Under the plates at the top, and beside the middle, where their own card of the trick lies.
+    <span className="hrt-caught" data-below={at.y < 30 ? "" : undefined} data-aside={Math.abs(at.x - 50) < 1 ? "" : undefined}>
       {cards.map((c) => (
         <CardFace key={c} card={c} className="hrt-pinned" />
       ))}
