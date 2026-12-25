@@ -1,7 +1,7 @@
 /** The big moments: somebody pushes everything in, and a visit from the Loan Shark. */
 
 import { INK } from "@/components/cast/ink";
-import { Character, cx, fmt } from "@/hub/kit";
+import { Avatar, Character, cx, fmt } from "@/hub/kit";
 import { Moment } from "@/games/_shared/Tv";
 import type { TableView } from "@/hub/contract";
 import { FlatChip, Pile } from "./chips";
@@ -88,13 +88,19 @@ export function Briefcase({ shut, className }: { shut?: boolean; className?: str
   );
 }
 
+/** More than this many people at once don't fit with arms and legs. */
+const CROWD = 4;
+
 function Customer({ id, view, table, lent, of }: { id: string; view: View; table: TableView; lent: boolean; of: number }) {
   const who = table.who(id);
+  const mood = lent ? "sad" : "shock";
   return (
-    <div className="flex flex-col items-center text-center">
-      <Character index={who.avatar} mood={lent ? "sad" : "shock"} className={of > 2 ? "text-[8.5rem]" : of > 1 ? "text-[11rem]" : "text-[13.5rem]"} />
-      <p className={cx("font-extrabold whitespace-nowrap", of > 2 ? "text-[1.4rem]" : "text-[1.8rem]")}>{who.name}</p>
-      <p className={cx("he-owes", lent ? "text-coral" : "text-mute")}>{lent ? `owes ${fmt(view.players[id].debt)}` : "is out"}</p>
+    <div className={of > CROWD ? "flex items-center gap-3" : "flex flex-col items-center text-center"}>
+      {of > CROWD ? <Avatar index={who.avatar} mood={mood} className="text-[2.4rem]" /> : <Character index={who.avatar} mood={mood} className={of > 2 ? "text-[8.5rem]" : of > 1 ? "text-[11rem]" : "text-[13.5rem]"} />}
+      <div>
+        <p className={cx("font-extrabold whitespace-nowrap", of > 2 ? "text-[1.4rem]" : "text-[1.8rem]")}>{who.name}</p>
+        <p className={cx("he-owes", lent ? "text-coral" : "text-mute")}>{lent ? `owes ${fmt(view.players[id].debt)}` : "is out"}</p>
+      </div>
     </div>
   );
 }
@@ -104,10 +110,10 @@ export function SharkVisit({ view, table }: { view: View; table: TableView }) {
   const { lent, out } = view.shark!;
   const last = lent.every((id) => view.players[id].debt >= 1000);
   const customers = [...lent, ...out];
-  const says = !lent.length ? "No more credit, my friend." : last ? "Another 500. That\u2019s the last of it." : lent.length > 1 ? "500 for each of my friends. Pay me back at the end." : "500 chips, for a friend. Pay me back at the end.";
+  const says = !lent.length ? "No more credit, my friend." : last ? "Another 500. That\u2019s the last of it." : lent.length > 1 ? "500 each, my friends. Pay me back at the end." : "500 chips, for a friend. Pay me back at the end.";
   return (
     <div className="he-shark" role="status">
-      <div className={cx("flex max-w-[30rem] flex-wrap items-end justify-center", customers.length > 2 ? "gap-2" : "gap-6")}>
+      <div className="he-customers" data-n={customers.length > CROWD ? "crowd" : customers.length}>
         {customers.map((id) => (
           <Customer key={id} id={id} view={view} table={table} lent={lent.includes(id)} of={customers.length} />
         ))}

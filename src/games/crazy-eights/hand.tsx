@@ -164,7 +164,7 @@ export function MyTurn({ view, table, send, busy, up: [picked, tap, drop] }: Pro
     </button>
   );
   const pass = mine.pass && (
-    <button type="button" className={cx("btn btn-lg", !mine.play.length && "btn-gold")} data-testid="pass" disabled={busy} onClick={() => void send({ type: "pass" })}>
+    <button type="button" className={cx("btn btn-lg", mine.drawn ? "ce8p-wait" : "btn-gold")} data-testid="pass" disabled={busy} onClick={() => void send({ type: "pass" })}>
       {mine.drawn ? "Keep it" : "Pass"}
     </button>
   );

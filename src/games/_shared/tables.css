@@ -612,6 +612,9 @@
   .tp-number {
     min-height: 3rem;
   }
+  .tb-row + .tb-row {
+    margin-top: calc(var(--cw) * -0.54);
+  }
 }
 .tp-step {
   display: grid;

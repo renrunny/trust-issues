@@ -3,7 +3,7 @@
 /** The table on the TV while a hand is being played: everybody round it, and the piles in the middle. */
 
 import { useEffect, useState, type CSSProperties } from "react";
-import { SUIT_NAMES } from "@/cards/cards";
+import { SUIT_NAMES, type Card } from "@/cards/cards";
 import { CardBack, CardFace, SUIT_COLOURS, SuitSign } from "@/components/cards/CardFace";
 import { cap } from "@/games/_shared/play";
 import { Backs, Stack } from "@/games/_shared/Table";
@@ -173,18 +173,21 @@ function Flights({ view, width }: { view: View; width: number }) {
 /* The middle                                                          */
 /* ------------------------------------------------------------------ */
 
-/** An untidy heap: every card keeps the tilt it landed with. */
+/** A number that belongs to a card, to lay it down untidily: it has to lie the same way as long as it is there. */
+const untidy = (card: Card): number => [...card].reduce((n, c) => n * 31 + c.charCodeAt(0), 7);
+
+/** An untidy heap: every card keeps the tilt it landed with, also when the ones below it go back into the stock. */
 function Heap({ view, width }: { view: View; width: number }) {
-  const { last, recent, discards, players } = view;
+  const { last, recent, players } = view;
   const by = last.kind === "play" ? plateAt(players.findIndex((p) => p.id === last.who), players.length, width) : stockAt(view);
   return (
     <div className="ce8-heap">
       {recent.map((card, i) => {
-        const n = discards - recent.length + i;
+        const n = untidy(card);
         const top = i === recent.length - 1;
         // The top card lies nearly straight, because everybody has to read it.
         return (
-          <span key={n} style={css({ "--tilt": `${((n * 47) % 13) - 6}deg`, "--dx": `${((n * 31) % 7) * 0.05 - 0.15}em`, "--dy": `${((n * 17) % 5) * 0.035 - 0.07}em`, "--fx": `${by.x}rem`, "--fy": `${by.y}rem` })}>
+          <span key={card} style={css({ "--tilt": `${((n * 47) % 13) - 6}deg`, "--dx": `${((n * 31) % 7) * 0.05 - 0.15}em`, "--dy": `${((n * 17) % 5) * 0.035 - 0.07}em`, "--fx": `${by.x}rem`, "--fy": `${by.y}rem` })}>
             <CardFace card={card} decorative={!top} />
           </span>
         );

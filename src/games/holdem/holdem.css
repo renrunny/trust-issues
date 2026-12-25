@@ -230,7 +230,11 @@
   align-items: flex-start;
   gap: 0;
 }
+.he-pots:has(> :nth-child(3)) {
+  gap: 1.5rem;
+}
 .he-pots .he-pot small {
+  white-space: nowrap;
   font-size: 1.2rem;
   line-height: 1.1;
 }
@@ -274,6 +278,10 @@
   font-weight: 700;
   line-height: 1.2;
 }
+.he-verdict p[data-long] b {
+  font-size: 1.95rem;
+  line-height: 1.25;
+}
 .he-verdict[data-many] {
   gap: 0.35rem;
   font-size: 1.6rem;
@@ -282,9 +290,15 @@
   gap: 0.1rem;
   font-size: 1.4rem;
 }
+/* So many winners at once: who gets how much is enough. */
 .he-verdict[data-many="4"] {
-  gap: 0;
-  font-size: 1.2rem;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.2rem 2rem;
+  font-size: 1.4rem;
+}
+.he-verdict[data-many="4"] span {
+  display: none;
 }
 .he-verdict[data-many] p {
   line-height: 1.2;
@@ -696,6 +710,29 @@
   gap: 2rem;
   padding-bottom: 4rem;
   animation: ts-moment 0.2s ease-out both;
+}
+.he-customers {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1.5rem;
+}
+.he-customers[data-n="3"] {
+  gap: 0.8rem;
+}
+/* Two by two. */
+.he-customers:is([data-n="4"], [data-n="crowd"]) {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.6rem 1rem;
+}
+.he-customers[data-n="crowd"] {
+  align-self: center;
+  gap: 0.9rem 1.5rem;
+}
+.he-customers[data-n="crowd"] .he-owes {
+  margin-top: 0.1rem;
+  text-align: center;
 }
 @keyframes he-walk-in {
   0% { transform: translateX(26rem); }

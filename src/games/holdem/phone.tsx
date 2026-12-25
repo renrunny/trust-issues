@@ -239,7 +239,7 @@ function Playing(props: Props & { onAsk: () => void }) {
           <Facts
             items={[
               { label: "Pot", value: fmt(view.pot) },
-              ...(!choices && mine.price !== null ? [{ label: "To stay in", value: mine.price ? fmt(mine.price) : "Free" }] : []),
+              ...(!choices && mine.price !== null && my.status === "in" ? [{ label: "To stay in", value: mine.price ? fmt(mine.price) : "Free" }] : []),
               { label: "Your chips", value: my.status === "allin" ? "All in" : fmt(my.chips), tone: my.status === "allin" ? "coral" : "gold" },
               ...(my.debt ? [{ label: "You owe", value: fmt(my.debt) }] : []),
             ]}

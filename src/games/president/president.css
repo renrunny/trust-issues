@@ -502,7 +502,7 @@
   transition: left 0.8s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .prs-lane[data-way="up"] .prs-travel {
-  animation: prs-hand-over 0.9s 0.5s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+  animation: prs-hand-over 0.8s 0.2s cubic-bezier(0.4, 0, 0.2, 1) backwards;
 }
 .prs-travel i {
   display: block;

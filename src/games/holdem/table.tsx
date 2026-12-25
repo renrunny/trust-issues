@@ -10,7 +10,7 @@ import { Pile } from "./chips";
 import type { HandResult, Pot, View } from "./rules";
 import { AllIn, SharkVisit } from "./scenes";
 import { PokerSeat, spotsFor, Turned } from "./seats";
-import { coreOf, sharesOf, short, unbroken, winOrShare } from "./words";
+import { coreOf, sharesOf, short, unbroken, winOrShare, type Share } from "./words";
 
 const STREETS = ["Flop", "Flop", "Flop", "Turn", "River"];
 
@@ -79,14 +79,16 @@ function Verdict({ view, table }: { view: View; table: TableView }) {
     if (by === "folds") return Object.keys(change).length > 2 ? "Everybody else folded" : "without showing a card";
     return hand ? `with ${shares.length > 1 ? short(hand) : hand}` : "that nobody else could win";
   };
+  const line = ({ who, amount }: Share) => {
+    // The plates of the winners are lit, so with more than two of them nobody has to read all the names.
+    const people = who.length > 2 ? `${who.length} players` : listNames(who.map((id) => table.who(id).name));
+    return `${people} ${winOrShare(who)} ${fmt(amount)}`;
+  };
   return (
     <div className="he-verdict" data-by={by} data-many={shares.length > 1 ? Math.min(shares.length, 4) : undefined}>
-      {shares.map(({ who, amount, hand }) => (
-        <p key={who.join()}>
-          <b>
-            {listNames(who.map((id) => table.who(id).name))} {winOrShare(who)} {fmt(amount)}
-          </b>{" "}
-          <span>{why(hand)}</span>
+      {shares.map((share) => (
+        <p key={share.who.join()} data-long={line(share).length > 30 ? "" : undefined}>
+          <b>{line(share)}</b> <span>{why(share.hand)}</span>
         </p>
       ))}
     </div>

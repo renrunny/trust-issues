@@ -634,6 +634,11 @@
   min-height: 3.2rem;
   font-size: 1.35rem;
 }
+@media (max-height: 44rem) {
+  .sp-numbers .tp-number {
+    min-height: 2.9rem;
+  }
+}
 .sp-goal {
   display: flex;
   flex-direction: column;

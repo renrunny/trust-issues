@@ -917,6 +917,14 @@
   font-family: var(--ff-body), ui-sans-serif, sans-serif;
   font-size: 1rem;
   font-weight: 700;
+  white-space: nowrap;
+}
+/* Two of them side by side: "fewer than 10 threes" still has to fit. */
+.ld-calls .btn:not(:only-child) {
+  padding-inline: 0.3rem;
+}
+.ld-calls .btn:not(:only-child) small {
+  font-size: 0.95rem;
 }
 
 /* Everybody else, while you wait. */

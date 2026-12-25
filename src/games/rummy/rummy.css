@@ -327,16 +327,10 @@ button.rummy-choice:active,
   opacity: 1;
 }
 
-/* Small phones, and those whose browser takes a lot of room. */
-@media (max-height: 650px) {
-  .tb-hand.rummy-hand {
-    --cw: 4.4rem;
-  }
-  .rummy-choices {
-    --card: 4rem;
-  }
+/* Short phones: with a turn clock the hub takes another strip off them. */
+@media (max-height: 44rem) {
   .rummy-choices[data-roomy] {
-    --card: 5.2rem;
+    --card: 6rem;
   }
   .rummy-offers {
     gap: 0.5rem;
@@ -347,6 +341,18 @@ button.rummy-choice:active,
   }
   .rummy-main {
     min-height: 3.6rem;
+  }
+}
+/* Small phones, and those whose browser takes a lot of room. */
+@media (max-height: 650px) {
+  .tb-hand.rummy-hand {
+    --cw: 4.4rem;
+  }
+  .rummy-choices {
+    --card: 3.9rem;
+  }
+  .rummy-choices[data-roomy] {
+    --card: 4.8rem;
   }
 }
 /* The smallest ones, and phones set to large letters: what can be read elsewhere goes, so that the hand never hides under the button. */
