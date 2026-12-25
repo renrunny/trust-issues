@@ -30,7 +30,7 @@ const meta: GameMeta = {
     "First out is President. Last out is Sweeper, and gives them their two best cards.",
     "One point for every player you beat in each hand.",
   ],
-  status: "draft",
+  status: "ready",
   order: 23,
   color: "#ff7ac6",
   seating: "own",

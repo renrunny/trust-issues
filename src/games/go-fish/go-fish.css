@@ -908,7 +908,7 @@ button.gf-rank[aria-pressed="true"] {
   font-size: 1.12rem;
 }
 /* It says what is still missing, so it has to be readable before it can be pressed. */
-.gf-ask[data-todo] {
+.gf-ask[data-todo]:disabled {
   --btn-bg: var(--color-card);
   --btn-fg: var(--color-paper);
   box-shadow: inset 0 0 0 2px var(--color-line);
