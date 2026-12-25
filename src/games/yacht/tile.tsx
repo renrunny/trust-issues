@@ -34,7 +34,7 @@ export default function Tile() {
     <div className="relative size-full overflow-hidden" style={{ containerType: "inline-size", background: "linear-gradient(#0d8f9c, #5fe3d0 72%)" }}>
       <Sheet>
         <circle cx="354" cy="58" r="30" fill="#ffcc3d" {...line} />
-        <path d="M0 232Q50 208 100 232T200 232T300 232T400 232V300H0z" fill="#12a5a5" {...line} />
+        <path d="M-100 232Q-50 208 0 232T100 232T200 232T300 232T400 232T500 232V310H-100z" fill="#12a5a5" {...line} />
       </Sheet>
       <div className="absolute inset-0" style={{ transform: "rotate(-5deg)", transformOrigin: "48% 80%" }}>
         <Sheet>

@@ -17,6 +17,8 @@ import { short } from "./words";
 /** The table on the TV and a plate, in rem. */
 const TABLE = { w: 76, h: 35.8 };
 const PLATE = { w: 18, h: 5 };
+/** How far down the table the pot lies. */
+const POT = 22;
 
 export interface Spot {
   /** On which long side of the table. */
@@ -51,11 +53,11 @@ export function spotsFor(n: number): Spot[] {
   return [...ring.slice(first), ...ring.slice(0, first)];
 }
 
-/** From in front of a player to the middle of the table, for chips and cards that travel. */
-function toMiddle({ side, x, y }: Spot): CSSProperties {
+/** From in front of a player to the pot, just below the five cards, for chips and cards that travel. */
+function toPot({ side, x, y }: Spot): CSSProperties {
   const front = y + PLATE.h + 2.5;
-  const dy = TABLE.h / 2 - front;
-  return { "--tx": `${TABLE.w / 2 - x - PLATE.w / 2}rem`, "--ty": `${side === "top" ? dy : -dy}rem` } as CSSProperties;
+  const down = side === "top" ? POT - front : POT - (TABLE.h - front);
+  return { "--tx": `${TABLE.w / 2 - x - PLATE.w / 2}rem`, "--ty": `${down}rem` } as CSSProperties;
 }
 
 /* ------------------------------------------------------------------ */
@@ -145,7 +147,7 @@ export function PokerSeat({ seat, spot, view, table, i, leads }: { seat: SeatVie
   else if (hand?.chance != null) front = <b key={hand.chance} className="he-chance">{hand.chance}%</b>;
   else if (p.bet > 0) front = <Chips amount={p.bet} />;
   return (
-    <div className="he-seat" data-side={spot.side} data-beside={spot.beside ? "" : undefined} data-right={!spot.beside && spot.x + PLATE.w / 2 > TABLE.w / 2 ? "" : undefined} data-late={view.phase === "won" ? undefined : ""} style={{ left: `${spot.x}rem`, [spot.side]: `${spot.y}rem`, "--y": `${spot.y}rem`, ...toMiddle(spot) } as CSSProperties}>
+    <div className="he-seat" data-side={spot.side} data-beside={spot.beside ? "" : undefined} data-right={!spot.beside && spot.x + PLATE.w / 2 > TABLE.w / 2 ? "" : undefined} data-late={view.phase === "won" ? undefined : ""} style={{ left: `${spot.x}rem`, [spot.side]: `${spot.y}rem`, "--y": `${spot.y}rem`, ...toPot(spot) } as CSSProperties}>
       <div className="tt-plate he-plate" data-active={view.turn === seat.id || won ? "" : undefined} data-dim={folded || away ? "" : undefined} data-allin={p.status === "allin" ? "" : undefined}>
         <Avatar index={seat.avatar} mood={moodOf(view, seat.id, p, won)} dim={away} className="text-[2.35rem]" />
         {leads && <Crown />}

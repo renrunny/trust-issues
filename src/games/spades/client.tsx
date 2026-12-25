@@ -18,18 +18,23 @@ import { twoParts } from "./sides";
  */
 function headlines(view: View): View["news"] {
   const last = view.news.at(-1);
-  if (!last || (view.phase !== "ready" && view.phase !== "trick")) return view.news;
-  const [first] = twoParts(last.text);
-  const text = view.highlight?.kind === "nilBroken" ? first.split(", ")[0] : first;
-  return [...view.news.slice(0, -1), { ...last, text }];
+  const bidding = view.phase === "deal" || view.phase === "bid";
+  // While cards are going down, a second sentence is news: "Spades are open now."
+  const underway = view.phase !== "trick" && view.trick.length > 0;
+  if (!last || bidding || underway) return view.news;
+  return [...view.news.slice(0, -1), { ...last, text: twoParts(last.text)[0].replace(", and there goes the nil", "") }];
 }
 
-const isLong = (view: View, table: TableView): boolean => plain(headlines(view).at(-1)?.text ?? "", table).length > 36;
+/** Smaller letters for a long line, and "two" for one that won't fit on one. */
+function lengthOf(view: View, table: TableView): "one" | "two" | undefined {
+  const n = plain(headlines(view).at(-1)?.text ?? "", table).length;
+  return n > 43 ? "two" : n > 36 ? "one" : undefined;
+}
 
 export default defineClient<View, Move>({
   Tv({ view, table }) {
     return (
-      <div className="sp" data-long={isLong(view, table) ? "" : undefined}>
+      <div className="sp" data-long={lengthOf(view, table)}>
         <Stage table={table} news={headlines(view)} sheet={view.summary && <ScorePad view={view} table={table} />}>
           <Scene view={view} table={table} />
         </Stage>

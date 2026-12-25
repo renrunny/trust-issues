@@ -449,8 +449,8 @@
 /* It is shouted first and then stays there as a small tag. */
 @keyframes he-say {
   0% { opacity: 0; transform: scale(0.4); }
-  12% { opacity: 1; transform: scale(1.5); }
-  70% { transform: scale(1.4); }
+  12% { opacity: 1; transform: scale(1.32); }
+  70% { transform: scale(1.2); }
   100% { opacity: 1; transform: none; }
 }
 .he-did {
@@ -508,8 +508,9 @@
 }
 /* The pot comes to whoever won it. */
 @keyframes he-win {
-  0% { transform: translate(var(--tx), var(--ty)) scale(1.25); }
-  100% { transform: none; }
+  0% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.25); }
+  15% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
 }
 .he-won {
   color: var(--color-gold);

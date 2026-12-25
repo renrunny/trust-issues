@@ -55,6 +55,20 @@ export function Briefly({ seconds, children }: { seconds: number; children: Reac
   return on ? children : null;
 }
 
+/**
+ * False at first, true so many seconds after `moment` began: the couch looks at the dice before the screen says how it
+ * went. At once when there is nothing to wait for.
+ */
+export function useBeat(moment: string, seconds: number): boolean {
+  const [past, setPast] = useState("");
+  useEffect(() => {
+    if (!seconds) return;
+    const timer = setTimeout(() => setPast(moment), seconds * 1000);
+    return () => clearTimeout(timer);
+  }, [moment, seconds]);
+  return !seconds || past === moment;
+}
+
 /** Five of a kind in the yacht box, by one player or, once in a lifetime, by several. */
 export function YachtMoment({ yachts, table }: { yachts: readonly Shown[]; table: TableView }) {
   const [first, second] = yachts;
@@ -65,7 +79,7 @@ export function YachtMoment({ yachts, table }: { yachts: readonly Shown[]; table
       confetti
       who={second ? null : first.id}
       title={second ? `${yachts.length} yachts!` : "Yacht!"}
-      sub={second ? `50 points each for ${names}` : `Five ${many(first.dice[0].face)} for ${names}. 50 points!`}
+      sub={second ? `50 points each for ${names}` : `Five ${many(first.dice[0].face)}. That's 50 points for ${names}`}
     >
       {yachts.slice(0, 3).map((s) => (
         <span key={s.id} className="yt-five">

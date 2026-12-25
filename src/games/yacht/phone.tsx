@@ -2,7 +2,7 @@
 
 /** The phone: five dice to keep or throw, and your own card to write in. */
 
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { Die } from "@/games/_shared/Die";
 import { PhoneScreen, Rest, Turn, useWhy, waitingFor, Why } from "@/games/_shared/Phone";
 import { cap, some } from "@/games/_shared/play";
@@ -20,11 +20,15 @@ interface Taps {
   box: Box | null;
 }
 
+/** After a throw the button waits this long, in milliseconds, so that a double tap doesn't throw the dice twice. */
+const ONE_THROW = 700;
+
 export function YachtPhone({ view, table, me, send, busy }: PhoneProps<View, Move>) {
   const mine = view.mine!;
   const [why, tellWhy] = useWhy();
   const roll = `${view.round}:${mine.rolls}`;
   const [taps, setTaps] = useState<Taps | null>(null);
+  const thrown = useRef(0);
   // Dice I kept last time stay kept until I let them go, and nobody should throw a yacht away by accident.
   const { keep, box } = taps?.roll === roll ? taps : { keep: mine.kept.flatMap((kept, i) => (kept ? [i] : [])), box: hasYacht(mine) ? ("yacht" as const) : null };
 
@@ -35,7 +39,11 @@ export function YachtPhone({ view, table, me, send, busy }: PhoneProps<View, Mov
   const did = view.shown?.find((s) => s.id === me.id);
   const row = box ? mine.rows.find((r) => r.box === box)! : (mine.rows.find((r) => r.fresh) ?? null);
 
-  const throwDice = () => void (busy || send({ type: "roll", roll: mine.nextRoll!, keep }));
+  const throwDice = () => {
+    if (busy || Date.now() - thrown.current < ONE_THROW) return;
+    thrown.current = Date.now();
+    void send({ type: "roll", roll: mine.nextRoll!, keep });
+  };
   const tapDie = (i: number) => {
     if (!open) return;
     if (mine.nextRoll === null) return tellWhy(mine.whyNoRoll!);
@@ -59,7 +67,8 @@ export function YachtPhone({ view, table, me, send, busy }: PhoneProps<View, Mov
             {mine.nextRoll !== null && (
               <button
                 type="button"
-                className={box ? "btn" : "btn btn-gold"}
+                // Not gold while no die is kept: that would throw a good roll away.
+                className={!box && (mine.rolls === 0 || (keep.length > 0 && keep.length < DICE)) ? "btn btn-gold" : "btn"}
                 data-testid="roll"
                 disabled={busy}
                 aria-disabled={keep.length === DICE || undefined}
@@ -77,9 +86,9 @@ export function YachtPhone({ view, table, me, send, busy }: PhoneProps<View, Mov
         )
       }
     >
-      <Header view={view} mine={mine} did={did} />
+      <Header view={view} mine={mine} did={did} keep={keep.length} box={box} />
       <Dice mine={mine} keep={keep} counts={row && (row.counts ?? counting(row.box, mine.dice))} throwing={busy && !box} live={open} onTap={tapDie} round={view.round} />
-      <Why why={why}>{open ? (row?.hint ?? hintFor(mine)) : did?.late && "Time was up, so this was filled in for you."}</Why>
+      <Why why={why}>{open ? (row?.hint ?? hintFor(mine, keep.length)) : filledItself(mine, did)}</Why>
       <ul className="yt-boxes" aria-label="Your card">
         {mine.rows.map((r) => (
           <li key={r.box}>
@@ -97,24 +106,44 @@ const hasYacht = (mine: Mine) => mine.rows.some((r) => r.box === "yacht" && !!r.
 function rollWords(mine: Mine, kept: number): string {
   if (mine.rolls === 0) return "Roll all five dice";
   if (kept === DICE) return "All five are kept";
-  return `Roll ${kept === 0 ? "all five" : some(DICE - kept, "die", "dice")} (${mine.rollsLeft} left)`;
+  return `Roll ${kept === 0 ? "all five again" : some(DICE - kept, "die", "dice")} (${mine.rollsLeft} left)`;
 }
 
-function hintFor(mine: Mine): string {
+function hintFor(mine: Mine, kept: number): string {
   if (mine.rolls === 0) return "Three rolls, then fill one box.";
-  return mine.nextRoll === null ? "Tap a box to see what counts." : "Tap the dice you want to keep.";
+  if (mine.nextRoll === null) return "Tap a box to see what counts.";
+  if (kept === DICE) return "Or let one go and roll it again.";
+  return kept ? "Tap a kept die to let it go." : "Then roll the others, or fill a box.";
+}
+
+/** Why there is something on my card that I didn't write there. */
+function filledItself(mine: Mine, did?: Shown): string | null {
+  if (did?.late) return "Time was up, so this was filled in for you.";
+  return mine.done && mine.rows.every((r) => r.filled !== null) ? "One box was left, so it filled itself." : null;
+}
+
+interface HeaderProps {
+  view: View;
+  mine: Mine;
+  did?: Shown;
+  /** How many dice are kept, and which box is picked. */
+  keep: number;
+  box: Box | null;
 }
 
 /** One line, in every state, so that the dice and the card below never move. */
-function Header({ view, mine, did }: { view: View; mine: Mine; did?: Shown }) {
+function Header({ view, mine, did, keep, box }: HeaderProps) {
   if (did) return <Turn mine={did.best} title={did.best ? "Best of the round!" : did.line} />;
   if (mine.done) {
-    const { box, filled } = mine.rows.find((r) => r.fresh)!;
-    return <Turn mine={false} title={cap(entryWords(box, filled!))} />;
+    const { box: written, filled } = mine.rows.find((r) => r.fresh)!;
+    return <Turn mine={false} title={cap(entryWords(written, filled!))} />;
   }
   if (mine.rolls === 0) return <Turn mine title={view.round === view.rounds ? "The last round. Roll!" : `Round ${view.round}. Roll the dice!`} />;
   if (allSame(mine.dice)) return <Turn mine title={hasYacht(mine) ? "Five the same: a yacht!" : "Five the same!"} />;
-  return <Turn mine title={mine.nextRoll === null ? "Now fill a box" : "Roll again, or fill a box"} />;
+  if (mine.nextRoll === null) return <Turn mine title="Now fill a box" />;
+  if (box) return <Turn mine title="Write it down, or roll again" />;
+  if (keep === DICE) return <Turn mine title="Now fill a box" />;
+  return <Turn mine title={keep ? "Roll the rest, or fill a box" : "Tap the dice you keep"} />;
 }
 
 /** "You have 96 points. Maya is 14 ahead." */

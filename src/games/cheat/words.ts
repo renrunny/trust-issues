@@ -6,8 +6,10 @@ import type { View } from "./rules";
 
 const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
 
+export const inWords = (n: number): string => NUMBERS[n] ?? String(n);
+
 /** "two eights", for cards that haven't been put down yet. */
-export const claimed = (n: number, { rankName, rankNames }: Pick<View, "rankName" | "rankNames">): string => `${NUMBERS[n] ?? n} ${n === 1 ? rankName : rankNames}`;
+export const claimed = (n: number, { rankName, rankNames }: Pick<View, "rankName" | "rankNames">): string => `${inWords(n)} ${n === 1 ? rankName : rankNames}`;
 
 /** "Three sevens!", the way it is said out loud. */
 export const spoken = (words: string): string => `${cap(words)}!`;

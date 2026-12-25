@@ -5,10 +5,11 @@
 import { useState } from "react";
 import { cardName, type Card } from "@/cards/cards";
 import { Hand } from "@/games/_shared/Hand";
-import { plain } from "@/games/_shared/news";
+import { Line, plain } from "@/games/_shared/news";
+import { by } from "@/games/_shared/play";
 import { MiniTrick, NumberPicker, PhoneScreen, Turn, useWhy, Why } from "@/games/_shared/Phone";
 import type { PhoneProps, TableView } from "@/hub/contract";
-import { cx, listNames, signed } from "@/hub/kit";
+import { cx, signed } from "@/hub/kit";
 import type { Mine, Move, SeatLine, View } from "./rules";
 import { BagShelf, Road, Sum, verdict } from "./ScorePad";
 import { inSide, stillOpen, Tally, twoParts } from "./sides";
@@ -88,11 +89,11 @@ export function Bidding({ view, table, me, mine, send, busy }: Props) {
 }
 
 /** What the other side is up to, for whoever would like to spoil it. */
-function rivalsOf(view: View, table: TableView, mine: Mine): string | null {
+function rivalsOf(view: View, mine: Mine): string | null {
   const them = view.sides[mine.side === 0 ? 1 : 0];
   if (!stillOpen(view)) return null;
-  const nils = view.seats.filter((s) => s.side !== mine.side && s.nil === "alive").map((s) => table.who(s.id).name);
-  const nil = nils.length ? `${listNames(nils)} must win none.` : "";
+  const nils = view.seats.filter((s) => s.side !== mine.side && s.nil === "alive").map((s) => by(s.id));
+  const nil = nils.length ? `${nils.join(" and ")} must win none.` : "";
   if (them.state === "made") return `They have their ${them.bid}. ${nil}`;
   if (them.state === "lost") return `They can't make their ${them.bid} now. ${nil}`;
   if (them.state === "open") return `They need ${them.need}${them.won ? " more" : ""}. ${nil}`;
@@ -111,7 +112,7 @@ export function Playing({ view, table, me, mine, send, busy }: Props) {
   const onNil = view.seats.find((s) => s.id === me.id)!.nil === "alive";
   const last = view.lastTrick;
   const taker = last && (last.winner === me.id ? "You" : table.who(last.winner).name);
-  const rivals = rivalsOf(view, table, mine);
+  const rivals = rivalsOf(view, mine);
   return (
     <PhoneScreen
       className={cx(mine.hand.length > 8 && "sp-tight")}
@@ -145,8 +146,12 @@ export function Playing({ view, table, me, mine, send, busy }: Props) {
         {/* On a nil of your own there is nothing to count. */}
         {!onNil && <Tally side={view.sides[mine.side]} open={stillOpen(view)} />}
         <Why why={why}>
-          {mine.goal && plain(mine.goal, table)}
-          {rivals && <span className="sp-rivals">{rivals}</span>}
+          {mine.goal && <Line text={mine.goal} table={table} />}
+          {rivals && (
+            <span className="sp-rivals">
+              <Line text={rivals} table={table} />
+            </span>
+          )}
         </Why>
       </div>
       <Hand cards={mine.hand} picked={card ? [card] : []} playable={turn ? mine.legal : null} onTap={(c) => setPick(c === card ? null : { card: c, trick: view.trickNo })} onBlocked={(c) => tellWhy(mine.why[c] ?? "Not that one.")} className="mt-auto" />
@@ -160,7 +165,7 @@ export function Added({ view, table, mine }: Pick<Props, "view" | "table" | "min
   const word = verdict(sum);
   return (
     <div className="sp-added" style={inSide(mine.side)}>
-      <p className="font-display text-[1.3rem] font-extrabold">{word?.yours ?? "Two nils"}</p>
+      <p className="font-display text-[1.3rem] font-extrabold">{word.yours}</p>
       <h1 className={cx("font-display text-[3.6rem] leading-none font-extrabold", sum.total < 0 ? "text-coral" : "text-mint")}>{signed(sum.total)}</h1>
       <Sum sum={sum} table={table} started={view.hand > 1} />
       {view.target !== null && <Road sum={sum} target={view.target} />}

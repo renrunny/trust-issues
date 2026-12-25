@@ -15,6 +15,17 @@
 .yt-tv[data-show] .ts-news {
   animation-delay: 0.7s;
 }
+.yt-tv .ts-news b {
+  white-space: nowrap;
+}
+.yt-opening {
+  display: block;
+  animation: ts-line 0.28s ease-out both;
+}
+/* A new name comes in as news does. */
+.yt-front {
+  animation: ts-line 0.35s ease-out both;
+}
 @keyframes yt-call {
   0% { opacity: 0; transform: rotate(-7deg) scale(1.7); }
   60% { opacity: 1; transform: rotate(-1deg) scale(0.95); }
@@ -63,7 +74,7 @@
   transition: opacity 0.35s;
 }
 .yt-tv:has(.ts-moment) :is(.yt-card, .yt-stand) {
-  opacity: 0.13;
+  opacity: 0.07;
 }
 .yt-tv:has(.ts-moment) .ts-news {
   visibility: hidden;
@@ -127,6 +138,7 @@
 }
 .yt-who > b {
   min-width: 0;
+  font-size: var(--names);
   line-height: 1.12;
 }
 .yt-who > b > span {
@@ -135,6 +147,10 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+/* In a crowd the names nearly touch, so the lines of the card go on between them. */
+.yt-card[data-crowd] .yt-head + .yt-head {
+  border-left: 0.12rem solid #ffffff24;
 }
 .yt-card[data-crowd] .yt-who {
   flex: 1 1 auto;
@@ -162,11 +178,17 @@
   left: 0.05em;
   font-size: 1.7rem;
   transform: rotate(-14deg);
+  animation: yt-crown 0.45s cubic-bezier(0.3, 0.9, 0.4, 1) both;
+}
+@keyframes yt-crown {
+  0% { opacity: 0; transform: translateY(-1.1em) rotate(16deg); }
+  60% { opacity: 1; transform: translateY(0.1em) rotate(-18deg); }
+  100% { opacity: 1; transform: rotate(-14deg); }
 }
 .yt-dice {
   display: flex;
   gap: 0.15em;
-  font-size: min(2.1rem, (var(--col) - 1rem) / 5.6);
+  font-size: min(2.1rem, (var(--col) - 0.7rem) / 5.6);
 }
 .yt-dice,
 .yt-state {
@@ -258,6 +280,7 @@
   position: relative;
   display: grid;
   place-items: center;
+  transition: background-color 0.3s;
 }
 .yt-cell + .yt-cell {
   border-left: 0.12rem solid #22143f1f;
@@ -334,6 +357,7 @@
   font-variant-numeric: tabular-nums;
   line-height: 1;
   text-align: center;
+  transition: color 0.3s;
 }
 .yt-totals > b[data-leading] {
   color: var(--color-gold);

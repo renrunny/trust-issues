@@ -104,7 +104,11 @@ function Judge({ view, table, mine, send, busy }: Seated) {
   const sure = count > most - mine.known;
   return (
     <PhoneScreen className="justify-between">
-      <Turn mine={!mine.answer} title={mine.ask} />
+      <Turn
+        mine={!mine.answer}
+        title={!mine.answer ? "Do you believe it?" : mine.answer === "cheat" ? "You call that a lie" : "You believe it"}
+        sub={mine.answer ? "You can still change your mind." : undefined}
+      />
       <div className="cht-claim" key={view.turn}>
         <Avatar index={p.avatar} mood="sly" className="text-[2.6rem]" />
         <div>

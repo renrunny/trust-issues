@@ -24,6 +24,10 @@
 .sp[data-long] .ts-news {
   font-size: 1.75rem;
 }
+/* Two lines keep clear of the badge on the plate below them. */
+.sp[data-long="two"] .ts-strip {
+  align-items: start;
+}
 
 /* Whoever is on turn keeps the colour of their side, with the gold around it. */
 .sp .tt-plate {
@@ -618,6 +622,11 @@
 }
 .sp-goal .tp-why:not([data-on]) {
   color: var(--color-paper);
+}
+/* A name stays in one piece. */
+.sp-goal b {
+  color: inherit;
+  white-space: nowrap;
 }
 .sp-rivals {
   display: block;

@@ -18,16 +18,18 @@ const TAGS: Partial<Record<Box, string>> = {
   yacht: "5 the same",
 };
 
+/** Roughly how wide a name is, in em. */
+const widthOf = (name: string) => [...name].reduce((sum, c) => sum + (/[mwMW]/.test(c) ? 0.94 : /[ijlIí.,' ]/.test(c) ? 0.27 : /[frt]/.test(c) ? 0.42 : /[A-Z]/.test(c) ? 0.7 : 0.61), 0);
+
 /**
- * Names stay on one line for as long as they can be read: smaller type for long ones, and in a crowd a second line.
- * The widths, in rem, are those of yacht.css.
+ * One size for everybody's name, in rem: as large as the longest one allows, on one line or, if that is larger, on two.
+ * The widths are those of yacht.css.
  */
-function nameStyle(name: string, players: number): CSSProperties {
-  const fit = (room: number, letters: number, most: number, least: number) => `${Math.min(most, Math.max(least, room / (letters * 0.62)))}rem`;
-  if (players <= 4) return { fontSize: fit(Math.min(19, 57.4 / players) - 4.3, name.length, 1.7, 1.25), whiteSpace: "nowrap" };
-  const room = 61.8 / players - 0.1;
-  if (room / (name.length * 0.62) >= 1.2) return { fontSize: fit(room, name.length, 1.5, 1.2), whiteSpace: "nowrap" };
-  return { fontSize: fit(room, Math.max(...name.split(" ").map((word) => word.length)), 1.4, 1.2) };
+function nameSize(names: readonly string[]): number {
+  const n = names.length;
+  const [room, one, two] = n <= 4 ? [Math.min(19, 57.4 / n) - 4.4, 1.7, 1.5] : [61.8 / n - 0.3, 1.5, 1.4];
+  const fits = names.map((name) => Math.max(Math.min(one, room / widthOf(name)), Math.min(two, room / Math.max(...name.split(" ").map(widthOf)))));
+  return Math.max(1.2, Math.min(...fits));
 }
 
 const PLACES = ["1st", "2nd", "3rd"];
@@ -38,20 +40,44 @@ interface Column {
   seat: SeatInfo;
   /** What they did this round, while everybody is looking at it. */
   did: Shown | null;
-  won: boolean;
+  /** A gold column: the best of the round, once everybody has seen the dice, or the winner. */
+  gold: boolean;
+  /** Wears the crown. It stays where it was until the new totals are in. */
+  leading: boolean;
+  mood: Mood;
 }
 
-/** `wait` is how long the reveal holds back, in seconds, because something bigger is on top of it. */
-export function ScoreCard({ view, table, wait = 0 }: { view: View; table: TableView; wait?: number }) {
+/** When the round is shown, in seconds: the numbers land on the card, and the totals have been counted. */
+export const TOLD_AT = 0.95;
+export const COUNTED_AT = 2.4;
+
+interface CardProps {
+  view: View;
+  table: TableView;
+  /** How long the reveal holds back, in seconds, because something bigger is on top of it. */
+  wait: number;
+  /** While a round is shown: TOLD_AT and COUNTED_AT have gone by. */
+  told: boolean;
+  counted: boolean;
+}
+
+export function ScoreCard({ view, table, wait, told, counted }: CardProps) {
   const over = view.phase === "over";
-  const columns: Column[] = view.seats.map((seat, i) => ({ seat, did: over ? null : (view.shown?.[i] ?? null), won: over && seat.place === 1 }));
-  const n = columns.length;
+  const n = view.seats.length;
+  const columns = view.seats.map((seat, i): Column => {
+    const did = over ? null : (view.shown?.[i] ?? null);
+    const gold = over ? seat.place === 1 : told && !!did?.best;
+    const leading = did && !counted ? n > 1 && did.placeBefore === 1 && did.totalBefore > 0 : seat.leading;
+    const mood = gold ? "win" : did && told && !did.points ? "sad" : over || did || seat.done ? "happy" : "idle";
+    return { seat, did, gold, leading, mood };
+  });
+  const names = nameSize(view.seats.map((seat) => table.who(seat.id).name));
   const card = (
-    <div className="yt-card" data-crowd={n > 6 ? "many" : n > 4 ? "some" : undefined} style={{ "--n": n, "--wait": `${wait}s` } as CSSProperties}>
+    <div className="yt-card" data-crowd={n > 6 ? "many" : n > 4 ? "some" : undefined} style={{ "--n": n, "--wait": `${wait}s`, "--names": `${names}rem` } as CSSProperties}>
       <div className="yt-line yt-heads">
         <span />
         {columns.map((c, i) => (
-          <Head key={c.seat.id} column={c} table={table} over={over} at={i} players={n} />
+          <Head key={c.seat.id} column={c} table={table} over={over} at={i} />
         ))}
       </div>
       <div className="yt-paper">
@@ -70,8 +96,8 @@ export function ScoreCard({ view, table, wait = 0 }: { view: View; table: TableV
       </div>
       <div className="yt-line yt-totals">
         <span className="yt-name">Total</span>
-        {columns.map(({ seat, did }) => (
-          <b key={seat.id} data-leading={seat.leading ? "" : undefined}>
+        {columns.map(({ seat, did, leading }) => (
+          <b key={seat.id} data-leading={leading ? "" : undefined}>
             {/* Only while it counts up: <Count> would stay where it was when somebody presses Skip halfway. */}
             {did ? <Count from={did.totalBefore} to={did.total} calm={table.calm} delay={(wait + 1.5) * 1000} /> : seat.total}
           </b>
@@ -81,7 +107,7 @@ export function ScoreCard({ view, table, wait = 0 }: { view: View; table: TableV
   );
   if (n > 2) return card;
   // Two columns leave room for the players themselves.
-  const stand = (c: Column) => <Character index={table.who(c.seat.id).avatar} mood={moodOf(c, over)} crowned={c.seat.leading} className="yt-stand" />;
+  const stand = (c: Column) => <Character index={table.who(c.seat.id).avatar} mood={c.mood} crowned={c.leading} className="yt-stand" />;
   return (
     <div className="yt-duel">
       {columns[1] ? stand(columns[0]) : <span />}
@@ -91,28 +117,21 @@ export function ScoreCard({ view, table, wait = 0 }: { view: View; table: TableV
   );
 }
 
-function moodOf({ seat, did, won }: Column, over: boolean): Mood {
-  if (over) return won ? "win" : "happy";
-  if (did) return did.best ? "win" : did.points === 0 ? "sad" : "happy";
-  return seat.done ? "happy" : "idle";
-}
-
-function Head({ column, table, over, at, players }: { column: Column; table: TableView; over: boolean; at: number; players: number }) {
-  const { seat, did } = column;
+function Head({ column: { seat, did, gold, leading, mood }, table, over, at }: { column: Column; table: TableView; over: boolean; at: number }) {
   const who = table.who(seat.id);
   return (
     <div className="yt-head" style={{ "--at": at } as CSSProperties}>
       <div className="yt-who">
         <span className="yt-face">
-          <Avatar index={who.avatar} mood={moodOf(column, over)} dim={who.gone || !who.connected} ring={column.won || did?.best ? "var(--color-gold)" : undefined} />
-          {seat.leading && <Crown className="yt-crown" />}
+          <Avatar index={who.avatar} mood={mood} dim={who.gone || !who.connected} ring={gold ? "var(--color-gold)" : undefined} />
+          {leading && <Crown className="yt-crown" />}
         </span>
-        <b style={nameStyle(who.name, players)}>
+        <b>
           <span>{who.name}</span>
         </b>
       </div>
       {over ? (
-        <span className="yt-state" data-won={column.won ? "" : undefined}>
+        <span className="yt-state" data-won={gold ? "" : undefined}>
           {ordinal(seat.place)}
         </span>
       ) : did ? (
@@ -147,11 +166,11 @@ function Burst({ at }: { at: number }) {
   );
 }
 
-function Cell({ column: { seat, did, won }, box, at }: { column: Column; box: Box; at: number }) {
+function Cell({ column: { seat, did, gold }, box, at }: { column: Column; box: Box; at: number }) {
   const points = seat.card[box];
   const fresh = did?.box === box;
   return (
-    <span className="yt-cell" data-empty={points === null ? "" : undefined} data-zero={points === 0 ? "" : undefined} data-lit={won || did?.best ? "" : undefined}>
+    <span className="yt-cell" data-empty={points === null ? "" : undefined} data-zero={points === 0 ? "" : undefined} data-lit={gold ? "" : undefined}>
       <b data-fresh={fresh ? (did.best ? "best" : "") : undefined} style={fresh ? ({ "--at": at } as CSSProperties) : undefined}>
         {points}
       </b>

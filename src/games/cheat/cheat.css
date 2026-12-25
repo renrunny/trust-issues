@@ -66,7 +66,7 @@
 }
 .cht-sitter > svg {
   position: absolute;
-  bottom: -0.325em;
+  bottom: calc(-0.325em - var(--deep));
   left: -0.62em;
 }
 .cht-sitter[data-shade],
@@ -196,7 +196,7 @@
 }
 .cht-speech {
   position: absolute;
-  top: 0.5rem;
+  top: 0.3rem;
   left: calc(50% + var(--at));
   z-index: 6;
   transform: translateX(-50%);
@@ -348,8 +348,8 @@
 }
 .cht-count {
   position: absolute;
-  bottom: 1.5rem;
-  left: calc(50% + 14.5rem);
+  bottom: 5.6rem;
+  left: calc(50% + 17.5rem);
   z-index: 3;
   padding: 0.1rem 1.2rem 0.2rem;
   border: 0.2rem solid #22143f;
@@ -360,6 +360,10 @@
   font-weight: 800;
   white-space: nowrap;
   transform: translateX(-50%);
+}
+@keyframes cht-stake {
+  0% { opacity: 0; transform: translateX(-50%) scale(0.4); }
+  100% { opacity: 1; transform: translateX(-50%); }
 }
 .cht-stake {
   position: absolute;
@@ -375,7 +379,7 @@
   font-weight: 800;
   white-space: nowrap;
   transform: translateX(-50%);
-  animation: cht-pop 0.4s 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  animation: cht-stake 0.4s 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
 }
 
 /* ------------------------------------------------------------------ */
@@ -384,8 +388,8 @@
 
 .cht-dark {
   position: absolute;
-  inset: calc(var(--edge) + 1rem) 0 -4rem;
-  background: radial-gradient(44rem 15rem at 50% 45%, #150c2ce6 40%, #150c2c00);
+  inset: calc(var(--edge) + 0.6rem) 0 -4rem;
+  background: radial-gradient(46rem 11.6rem at 50% 12rem, #150c2ceb 45%, #150c2c00);
   animation: fade 0.3s ease-out both;
 }
 .cht-share {
@@ -405,12 +409,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 2.4rem;
+  gap: 2rem;
+}
+@keyframes cht-rise {
+  0% { transform: translateY(1.2rem) scaleY(0.62); }
+  100% { transform: none; }
 }
 .cht-cards {
   display: flex;
-  font-size: 6.2rem;
+  font-size: 5.9rem;
   perspective: 60rem;
+  animation: cht-rise 0.35s cubic-bezier(0.2, 1.2, 0.4, 1) both;
 }
 .cht-flip {
   position: relative;
@@ -440,7 +449,7 @@
 }
 .cht-verdict {
   display: flex;
-  max-width: 27rem;
+  width: 22.5rem;
   flex-direction: column;
   align-items: center;
   gap: 1rem;
@@ -650,7 +659,7 @@
 .cht-known > span {
   display: flex;
   gap: 0.12em;
-  font-size: 2.2rem;
+  font-size: 2.5rem;
 }
 .cht-known[data-sure] p {
   color: var(--color-coral);

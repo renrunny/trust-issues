@@ -108,7 +108,7 @@ export function FishCard({ className, style }: { className?: string; style?: CSS
     <span aria-hidden className={cx("gf-fishcard", className)} style={style}>
       <svg viewBox="0 0 200 340" className="absolute inset-0 overflow-visible" style={{ width: "1em", height: "1.7em" }}>
         <g fill="#ff9d3c" stroke={INK} strokeWidth="9" strokeLinejoin="round">
-          <path className="gf-tail" d="M100 262C120 290 150 296 170 346 140 344 118 336 100 316 82 336 60 344 30 346 50 296 80 290 100 262Z" />
+          <path d="M100 262C120 290 150 296 170 346 140 344 118 336 100 316 82 336 60 344 30 346 50 296 80 290 100 262Z" />
           <path d="M192 120C224 128 240 150 240 182 220 176 204 172 192 172Z" />
           <path d="M8 120C-24 128-40 150-40 182-20 176-4 172 8 172Z" />
         </g>

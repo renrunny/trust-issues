@@ -60,11 +60,12 @@ export function BagShelf({ sum }: { sum: SideScore }) {
   );
 }
 
-/** How the hand went for a side, on the pad and in its own two phones. Nothing for one that bid nil twice. */
-export function verdict(sum: SideScore): { good: boolean; text: string; yours: string } | null {
-  // The tenth bag costs more than making the bid brought in.
+/** How the hand went for a side, on the pad and on its own two phones. */
+export function verdict(sum: SideScore): { good: boolean; text: string; yours: string } {
+  // The tenth bag costs more than making the bid brought in, and so does a nil that broke.
   if (sum.fine) return { good: false, text: "Too many bags", yours: "Too many bags" };
-  if (!sum.bid) return null;
+  if (sum.made && sum.nils.some((nil) => !nil.made)) return { good: false, text: "Nil broken", yours: "The nil was broken" };
+  if (!sum.bid) return { good: true, text: "Nil kept!", yours: "You both kept your nil!" };
   if (sum.made) return { good: true, text: "Made it!", yours: "You made it!" };
   const missing = sum.bid - sum.won;
   const text = `${missing} ${missing === 1 ? "trick" : "tricks"} short`;
@@ -84,7 +85,7 @@ function Column({ view, side, table, won }: { view: View; side: Side; table: Tab
           {first} <span className="whitespace-nowrap">and {second}</span>
         </h3>
       </header>
-      {word && <Stamp good={word.good}>{word.text}</Stamp>}
+      <Stamp good={word.good}>{word.text}</Stamp>
       <Sum sum={sum} table={table} started={view.hand > 1} />
       {view.target !== null && <Road sum={sum} target={view.target} />}
       <p className="sp-total">
