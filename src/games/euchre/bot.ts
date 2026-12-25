@@ -15,7 +15,7 @@
  */
 
 import { pickOne, seededRng, type Rng } from "@/game/rng";
-import { cardName, DECK, isLeft, isTrump, power, printedSuit, rankOf, SUIT_NAMES, SUITS, suitIn, twin, type Card, type Suit } from "./cards";
+import { cardName, DECK, isLeft, isRight, isTrump, power, printedSuit, rankOf, SUIT_NAMES, SUITS, suitIn, twin, type Card, type Suit } from "./cards";
 import { leftOf, partnerOf, teamOf, type Move, type Seat } from "./engine";
 import {
   ALL,
@@ -288,7 +288,8 @@ function thumbLead(g: Glance): number {
     const bit = topBit(rest & -rest);
     if (!isBoss(bit, g.gone)) continue;
     const others = count(SAME_SUIT[bit] & ~g.gone) - (g.led & SAME_SUIT[bit] ? 3 : 0);
-    if (others > most) {
+    // From ace and king both, the ace: a partner might trump the king.
+    if (others >= most) {
       most = others;
       best = bit;
     }
@@ -465,6 +466,14 @@ function chanceAfter({ view, me, dealer }: Known, seat: number, points: number):
   return chance(view.score[team] + (ours ? points : 0), view.score[1 - team] + (ours ? 0 : points), view.rules.target, teamOf(leftOf(dealer)) === team);
 }
 
+/**
+ * How much this hand can change, next to the first hand of a game to ten: 1
+ * there, 2.3 at nine all, and hardly anything when one side is as good as home.
+ * The margins below are meant for that first hand, and have to shrink with this.
+ * Otherwise a player who is miles ahead passes hands that can't lose.
+ */
+const stakes = (known: Known): number => (chanceAfter(known, known.me, 4) - chanceAfter(known, known.me ^ 1, 2)) / 0.43;
+
 /* ------------------------------------------------------------------ */
 /* Sharp: dealing the cards it can't see                               */
 /* ------------------------------------------------------------------ */
@@ -476,7 +485,7 @@ interface Effort {
   keep: number;
   /** Stop after this much work in the solver, whatever else. There is no clock to look at in here. */
   limit: number;
-  /** How much better than the rule of thumb another card has to look. Less than that is luck, and would only look odd. */
+  /** How much better than the rule of thumb another card has to look. Less than that is luck, and would only look odd. It shrinks with `stakes`. */
   edge: number;
 }
 
@@ -598,7 +607,7 @@ interface Option {
   worth: (sets: Int32Array, at: number) => number;
 }
 
-/** After this many deals, moves that are this far behind are dropped. They won't catch up. */
+/** After this many deals, moves that are this far behind (times `stakes`) are dropped. They won't catch up. */
 const DROP = { after: 40, behind: 0.06 };
 
 /** The best move over many made-up deals. Null if it couldn't make up any. */
@@ -607,7 +616,7 @@ function imagine(known: Known, rng: Rng, effort: Effort): Move | null {
   if (!weighed) return null;
   const [first] = weighed;
   const best = weighed.reduce((a, b) => (b.worth > a.worth ? b : a));
-  return known.trump >= 0 && best.worth < first.worth + effort.edge ? first.move : best.move;
+  return known.trump >= 0 && best.worth < first.worth + effort.edge * Math.min(1, stakes(known)) ? first.move : best.move;
 }
 
 /** Every option with what it is worth on average, or -1 if it was dropped. */
@@ -619,6 +628,7 @@ function weigh(known: Known, rng: Rng, effort: Effort): { move: Move; worth: num
   if (!deals) return null;
   const sums = options.map(() => 0);
   const dropped = options.map(() => false);
+  const behind = DROP.behind * DROP.after * stakes(known);
   let work = 0;
   let n = 0;
   spent();
@@ -628,7 +638,7 @@ function weigh(known: Known, rng: Rng, effort: Effort): { move: Move; worth: num
     work += spent();
     if (n !== DROP.after) continue;
     const most = Math.max(...sums);
-    for (let o = 0; o < options.length; o++) dropped[o] = sums[o] < most - DROP.behind * n;
+    for (let o = 0; o < options.length; o++) dropped[o] = sums[o] < most - behind;
     if (dropped.filter((d) => !d).length === 1) break;
   }
   return options.map(({ move }, o) => ({ move, worth: dropped[o] ? -1 : sums[o] / n }));
@@ -663,6 +673,22 @@ function optionsFor(known: Known): Option[] {
   return callOptions(known);
 }
 
+/**
+ * The cards worth weighing up, best guess first. Cards with nothing between
+ * them that anybody else could have are as good as each other, so one of them
+ * will do: the guess, or else the highest to lead and the lowest to follow
+ * with. It makes no difference to the trick, but throwing away the ace when the
+ * queen would do looks like a mistake.
+ */
+function different(first: number, bits: readonly number[], { gone, trick }: Glance): number[] {
+  const abroad = ~gone | trick.cards;
+  const between = (a: number, b: number) => (a === b ? 0 : (1 << Math.max(a, b)) - (2 << Math.min(a, b)));
+  const asGood = (a: number, b: number) => (SAME_SUIT[a] & (1 << b)) !== 0 && !(abroad & between(a, b));
+  const out = [first];
+  for (const bit of bits.slice().sort((a, b) => (trick.suit ? a - b : b - a))) if (!out.some((other) => asGood(bit, other))) out.push(bit);
+  return out;
+}
+
 function playOptions(known: Known, cards: readonly Card[]): Option[] {
   const { view, me, trump, out } = known;
   const now = glance(known, false);
@@ -673,8 +699,7 @@ function playOptions(known: Known, cards: readonly Card[]): Option[] {
   // What everybody has seen. This seat knows more, but the others don't.
   let gone = known.played.reduce((set, cards) => set | ranked(cards, trump), 0);
   if (view.upState !== "taken") gone |= 1 << rankedBit(view.up!, trump);
-  const first = thumbPlay(now);
-  const bits = [first, ...cards.map((c) => rankedBit(c, trump)).filter((bit) => bit !== first)];
+  const bits = different(thumbPlay(now), cards.map((c) => rankedBit(c, trump)), now);
   const hands = [0, 0, 0, 0];
   let laid = -1;
   return bits.map((bit) => ({
@@ -695,11 +720,13 @@ function playOptions(known: Known, cards: readonly Card[]): Option[] {
 
 /**
  * Left to itself, a computer calls and goes alone on the smallest edge, far
- * more often than anybody at a kitchen table. So calling has to beat passing by
- * this much, and going alone has to beat playing together by the other, in
- * chances to win the game. It costs next to nothing: those hands are toss-ups.
+ * more often than anybody at a kitchen table. So it is made to mind failure
+ * more than it should: a call that gets euchred counts for this much less, and
+ * so does a loner that doesn't take all five, in chances to win the game. That
+ * costs next to nothing, because the hands it changes are toss-ups. A hand that
+ * can't fail is always called. The number shrinks with `stakes`, but never grows.
  */
-const SHY = { call: 0.01, alone: 0.02 };
+const SHY = 0.03;
 
 /** Calling: every suit that can be made trump, together or alone, against passing. */
 function callOptions(known: Known): Option[] {
@@ -707,16 +734,24 @@ function callOptions(known: Known): Option[] {
   const can = view.me!.can!;
   const options: Option[] = [];
   const turn = placeOf(me, dealer) + (view.phase === "order" ? 0 : 4);
-  if (can.pass) options.push({ move: { t: "pass" }, worth: (sets, at) => callOn(known, sets, at, turn + 1) });
+  const shy = SHY * Math.min(1, stakes(known));
   const call = (move: Move, suit: number, alone: boolean) => {
-    const less = alone ? SHY.call + SHY.alone : SHY.call;
-    options.push({ move, worth: (sets, at) => afterCall(known, sets, at, me, suit, alone) - less });
+    const goal = prizes(known, me, alone)[alone ? ALL_FIVE : MADE];
+    options.push({
+      move,
+      worth: (sets, at) => {
+        const worth = afterCall(known, sets, at, me, suit, alone);
+        return worth < goal ? worth - shy : worth;
+      },
+    });
   };
+  // With one point to go, a loner has nothing extra to win.
+  const loners = view.score[teamOf(me)] + 1 < view.rules.target;
   if (can.order && !can.order.mustBeAlone) call({ t: "order", alone: false }, upSuit, false);
-  if (can.order) call({ t: "order", alone: true }, upSuit, true);
+  if (can.order && (loners || can.order.mustBeAlone)) call({ t: "order", alone: true }, upSuit, true);
   for (const suit of can.name ?? []) {
     call({ t: "name", suit, alone: false }, SUITS.indexOf(suit), false);
-    call({ t: "name", suit, alone: true }, SUITS.indexOf(suit), true);
+    if (loners) call({ t: "name", suit, alone: true }, SUITS.indexOf(suit), true);
   }
   if (can.farmer) {
     const low = setOf(can.farmer);
@@ -730,6 +765,8 @@ function callOptions(known: Known): Option[] {
       },
     });
   }
+  // Last, so that a hand that wins either way is called.
+  if (can.pass) options.push({ move: { t: "pass" }, worth: (sets, at) => callOn(known, sets, at, turn + 1) });
   return options;
 }
 
@@ -780,9 +817,9 @@ const eye: Glance = { seat: 0, hand: 0, gone: 0, trick, maker: 0, led: 0 };
  * How a deal ends if everybody plays by rule of thumb, looking at nothing but
  * their own cards. `first` is the card `seat` starts with, or -1 to let it choose.
  *
- * The solver is too clever: in its world everybody sees all the cards. People
- * are not that clever, and these players are a little dull. Half of each comes
- * closest to what happens at a real table.
+ * The solver is too clever: in its world everybody sees all the cards. These
+ * players are a little dull. Real ones are in between, and half of each did
+ * slightly better than the solver by itself.
  */
 function playOut(
   hands: readonly Cards[],
@@ -875,10 +912,14 @@ const NUMBERS = ["no", "one", "two", "three", "four", "five", "six"];
 const capital = (text: string): string => text[0].toUpperCase() + text.slice(1);
 /** The word for a single card of a suit: "club". */
 const oneOf = (suit: Suit): string => SUIT_NAMES[suit].slice(0, -1);
+/** Whether this hand has the left bower, and it has this suit printed on it. Somebody new will count it as one of the suit. */
+const hasStray = (hand: readonly Card[], suit: Suit, trump: Suit | null): boolean => hand.some((c) => isLeft(c, trump) && printedSuit(c) === suit);
+const onlyOne = (hand: readonly Card[], suit: Suit, trump: Suit | null): string =>
+  `It's your only ${oneOf(suit)}${hasStray(hand, suit, trump) ? " besides the jack, which is a trump" : ""}.`;
 
 function whyPass({ me, up, phase, dealer }: TableView): string {
   const suit = printedSuit(up!);
-  if (phase === "name") return "No suit here looks good for three tricks, so pass.";
+  if (phase === "name") return "You can't count on three tricks with any of these suits, so pass.";
   const n = trumpsIn(me!.hand, suit);
   if (me!.seat === dealer) return `Even with the ${cardName(up!)} this hand is too weak for three tricks, so turn it down.`;
   if (n === 0) return `You have no ${SUIT_NAMES[suit]} at all, so pass.`;
@@ -897,12 +938,14 @@ function whyCall(view: TableView, move: Move & { t: "order" | "name" }): string 
     if (move.t === "order" && me!.can!.order!.mustBeAlone) return `You have to play this one alone, and ${trumps} should be enough.`;
     return "This hand can take all five tricks by itself, and that is worth 4 points if you play alone.";
   }
+  if (move.t === "order" && n < 2 && partnerOf(me!.seat) !== dealer) return "It's a gamble, but it keeps the other team from choosing trump.";
   const left = me!.hand.some((c) => isLeft(c, suit)) ? `, because the ${cardName(`J${twin(suit)}`)} counts too` : "";
   if (move.t === "name") {
     if (stuck) return `You have to name something, and ${SUIT_NAMES[suit]} is the best you have.`;
     if (n >= 3 || (n === 2 && left)) return `${capital(SUIT_NAMES[suit])} gives you ${trumps}${left}.`;
-    if (suit === twin(printedSuit(up!)) && calls.filter((c) => c.round === 2).length === 0) {
-      const jacks = isRed(suit) ? "red jacks" : "black jacks";
+    if (suit === twin(printedSuit(up!)) && rankOf(up!) !== "J" && calls.filter((c) => c.round === 2).length === 0) {
+      const colour = isRed(suit) ? "red" : "black";
+      const jacks = me!.hand.some((c) => isLeft(c, suit) || isRight(c, suit)) ? `other ${colour} jack` : `${colour} jacks`;
       return `Everyone passed on ${SUIT_NAMES[twin(suit)]}, so nobody seems to hold the ${jacks}. That makes ${SUIT_NAMES[suit]} a good bet.`;
     }
     return `${capital(SUIT_NAMES[suit])} gives you the best chance at three tricks.`;
@@ -917,21 +960,28 @@ const isRed = (suit: Suit): boolean => suit === "D" || suit === "H";
 function whyBury({ me, trump }: TableView, card: Card): string {
   const suit = suitIn(card, trump);
   if (isTrump(card, trump)) return "You only have trumps, so bury the lowest.";
-  if (me!.hand.filter((c) => suitIn(c, trump) === suit).length === 1) return `It's your only ${oneOf(suit)}. Without it, you can trump when ${SUIT_NAMES[suit]} are led.`;
-  return "Keep your trumps and your high cards, and bury one that won't win anything.";
+  const sameSuit = me!.hand.filter((c) => suitIn(c, trump) === suit);
+  if (sameSuit.length === 1) return `${onlyOne(me!.hand, suit, trump)} Without it, you can trump when ${SUIT_NAMES[suit]} are led.`;
+  return "Keep your trumps and your best cards, and bury one you can do without.";
 }
 
-/** Whether every card that could beat this one in its own suit has been seen. */
+/** Whether nobody else can still have a higher card of the same suit. This seat may have one itself. */
 function isHighest(view: TableView, card: Card): boolean {
-  const { trump } = view;
   const known = readTable(view)!;
-  return isBoss(rankedBit(card, SUITS.indexOf(trump!)), ranked(ALL & ~known.loose, SUITS.indexOf(trump!)));
+  return isBoss(rankedBit(card, known.trump), ranked(ALL & ~known.loose, known.trump));
 }
+
+/** Whether nobody else can have a trump any more. */
+const trumpsAreGone = (view: TableView): boolean => {
+  const { loose, trump } = readTable(view)!;
+  return !(ranked(loose, trump) & TRUMP);
+};
 
 function whyLead(view: TableView, card: Card): string {
   const { me, trump, maker } = view;
   const suit = suitIn(card, trump);
   const others = me!.hand.filter((c) => c !== card);
+  if (trumpsAreGone(view) && isHighest(view, card)) return "Nobody else has a trump left, or anything that beats this card. It's a sure trick.";
   if (isTrump(card, trump)) {
     if (maker === me!.seat) return "Lead trump, so that the others run out and can't trump your good cards later.";
     if (maker === partnerOf(me!.seat)) return "Your partner made trump, so lead trump to help pull it out of the other team's hands.";
@@ -939,11 +989,12 @@ function whyLead(view: TableView, card: Card): string {
   }
   if (isHighest(view, card)) {
     if (rankOf(card) === "A") return "An ace is the highest card of its suit, so it wins unless somebody trumps it.";
-    return `No higher ${oneOf(suit)} is left, so this one wins unless somebody trumps it.`;
+    return `Nobody else can have a higher ${oneOf(suit)} now, so this one wins unless somebody trumps it.`;
   }
   if (others.some((c) => isTrump(c, trump)) && !others.some((c) => suitIn(c, trump) === suit)) {
-    return `It's your only ${oneOf(suit)}. Once it's gone, you can trump when ${SUIT_NAMES[suit]} are led.`;
+    return `${onlyOne(me!.hand, suit, trump)} Once it's gone, you can trump when ${SUIT_NAMES[suit]} are led.`;
   }
+  if (others.some((c) => isHighest(view, c))) return "Keep your best cards for later, and lead one you can do without.";
   return "You have no sure winner to lead, so play one you can do without.";
 }
 
@@ -957,17 +1008,26 @@ function whyFollow(view: TableView, card: Card): string {
   const legal = me!.can!.play!;
   if (!wins) {
     if (partners) return "Your partner is already winning, so throw a card you won't miss.";
-    if (!legal.some((c) => strengthIn(view, c) > strengthIn(view, best.card))) return "You can't win this trick, so throw a card you won't miss.";
+    const winners = legal.filter((c) => strengthIn(view, c) > strengthIn(view, best.card));
+    if (!winners.length) return "You can't win this trick, so throw a card you won't miss.";
+    if (led !== trump && winners.every((c) => isTrump(c, trump))) return "You could trump this, but save it for later, and throw a card you won't miss.";
     return "Winning this trick would cost you too good a card. Save it for later.";
   }
   if (partners) {
     if (!legal.some((c) => strengthIn(view, c) < strengthIn(view, best.card))) return "Every card you may play beats your partner's, so use the one you'll miss least.";
-    return last ? "Take this trick yourself, so that you can lead the next one." : "Your partner is ahead, but not safely, so play over it.";
+    // The partner's card is as safe as this one if nobody else can have anything higher.
+    const alike = last || (suitIn(card, trump) === suitIn(best.card, trump) && isHighest(view, best.card));
+    return alike ? "Take this trick yourself, so that you can lead the next one." : "Your partner is ahead, but not safely, so play over it.";
   }
   const mine = tookBy[teamOf(me!.seat)];
   const making = teamOf(maker!) === teamOf(me!.seat);
   if (mine === 2 && last) return making ? "This is the third trick you need, so take it." : "This trick is the third one for your team, and that euchres them.";
-  if (isTrump(card, trump) && led !== trump) return `You have no ${SUIT_NAMES[led]}, so you can win this with a trump.`;
+  if (isTrump(card, trump) && led !== trump) {
+    if (hasStray(me!.hand, led, trump)) return `Your jack of ${SUIT_NAMES[led]} is a trump, so you have no ${SUIT_NAMES[led]} and can trump this trick.`;
+    return `You have no ${SUIT_NAMES[led]}, so you can win this with a trump.`;
+  }
   if (last) return "You play last, and this card is enough to win the trick.";
-  return isHighest(view, card) ? "Nothing that's left can beat this card, so take the trick." : "This card beats what's on the table, so make the others work for it.";
+  if (!isHighest(view, card)) return "This card beats what's on the table, so make the others work for it.";
+  if (isTrump(card, trump)) return "Nobody can beat this card any more, so take the trick.";
+  return `Nobody else can have a higher ${oneOf(led)}, so this one wins unless somebody trumps it.`;
 }
