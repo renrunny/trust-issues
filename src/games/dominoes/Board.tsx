@@ -4,7 +4,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { SeatView, TableView } from "@/hub/contract";
-import type { Mood } from "@/hub/kit";
+import { cq, type Mood } from "@/hub/kit";
 import { DominoBack } from "@/games/_shared/Die";
 import { some } from "@/games/_shared/play";
 import { SeatPlate } from "@/games/_shared/Table";
@@ -117,7 +117,7 @@ function Seat({ view, seat, place, yard }: { view: View; seat: SeatView; place: 
 /** Somebody's tiles, standing up with their backs to the room. */
 function Rack({ n, drew, dealt, from }: { n: number; drew: boolean; dealt: boolean; from: { x: number; y: number } }) {
   return (
-    <span className="dm-rack" role="img" aria-label={some(n, "tile")} data-last={n === 1 ? "" : undefined} style={{ "--n": n, "--fx": `${from.x}cqw`, "--fy": `${from.y}cqh` } as CSSProperties}>
+    <span className="dm-rack" role="img" aria-label={some(n, "tile")} data-last={n === 1 ? "" : undefined} style={{ "--n": n, "--fx": cq(`${from.x}cqw`), "--fy": cq(`${from.y}cqh`) } as CSSProperties}>
       {Array.from({ length: n }, (_, i) => (
         <span key={i} data-fresh={dealt || (drew && i === n - 1) ? "" : undefined} style={{ "--i": dealt ? i : 0 } as CSSProperties}>
           <DominoBack />

@@ -12,6 +12,7 @@ import { doorLoot, doorStart } from "@/game/twists";
 import type { Beat, ClientView, PlayerId, PublicPlayer, RoundView } from "@/game/types";
 import { AlarmArt, BagArt, sleepFor, VaultLeaf, WayOutArt } from "@/components/props";
 import { Avatar, cx, fmt } from "@/components/ui";
+import { cq } from "@/hub/kit/text";
 import { BEAT_TIMING } from "../timing";
 import { Flood, Onlooker, useJolt } from "./nerve";
 import { ErrorNote, Locked, playerById, roundKicker, Spinner, StepHead, useSender, type ScreenProps } from "./parts";
@@ -83,7 +84,7 @@ export function DoorsScreen({ room, view, me }: ScreenProps) {
         <div className="way-bag">
           <p className="sr-only">In your bag: {fmt(bag)}</p>
           <span aria-hidden>
-            <Sack amount={bag} size="clamp(5rem, 100cqh, 12rem)" />
+            <Sack amount={bag} size={cq("clamp(5rem, 100cqh, 12rem)")} />
           </span>
         </div>
         <div className="way-risk">

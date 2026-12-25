@@ -10,6 +10,7 @@
     "dev": "next dev",
     "prebuild": "tsx scripts/content.ts && tsx scripts/games.ts && tsx scripts/audio.ts",
     "build": "next build",
+    "postbuild": "tsx scripts/old-phones.ts",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsx scripts/content.ts --quiet && tsx scripts/games.ts --quiet && next typegen && tsc --noEmit",
@@ -41,10 +42,18 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "playwright": "^1.66.1",
+    "postcss": "^8.5.23",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.1.2"
   },
-  "description": "Trust Issues: a phone-and-TV party game about lying to people you love."
+  "description": "Trust Issues: a phone-and-TV party game about lying to people you love.",
+  "browserslist": [
+    "chrome 109",
+    "edge 109",
+    "firefox 115",
+    "safari 15.4",
+    "ios_saf 15.4"
+  ]
 }

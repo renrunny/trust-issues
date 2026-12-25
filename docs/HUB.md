@@ -96,6 +96,7 @@ Rules for screens:
 - Motion that never stops uses `transform` and `opacity` only. `onAnimationIteration` never fires here (see `src/instrumentation-client.ts`), so count turns with a timer.
 - Everything a sound or an animation says must also be readable. `table.calm` is true when someone asked for less motion.
 - Text on the TV is at least 1.4rem.
+- Old iPhones play too: a 6s, a 7 or a first SE stays on iOS 15 for ever. The build and the linter turn away what those can't read. In a style attribute, container units go through `cq("22cqw")` from `@/hub/kit`; everywhere else they work as they are. Colours made with `color-mix()` are skipped there, so nothing may depend on one to be readable. `npm run e2e -- --old`, or `e2e/table.ts --game <id> --old`, plays with everything taken away that they lack.
 - Give the main controls a `data-testid`, so that the browser tests can find them.
 
 ### Checks

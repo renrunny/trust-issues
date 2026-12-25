@@ -16,11 +16,13 @@
  *   --base     a running server to test (default: start one from the build)
  *   --shots    folder for a picture of every screen each few seconds
  *   --size     the TV's size (default 1280x720)
+ *   --old      take away what the Safari of an old iPhone lacks (see old.ts)
  */
 
 import { mkdirSync } from "node:fs";
 import { chromium, type Browser, type BrowserContextOptions, type Page } from "playwright";
 import { args, Client, startServer, freePort } from "./lib";
+import { makeOld } from "./old";
 
 const NAMES = ["Ana", "Bo", "Cy", "Dee", "Eli", "Flo", "Gus", "Hal", "Ida", "Jo", "Kit", "Lou"];
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -34,6 +36,7 @@ function check(name: string, ok: boolean, note = ""): void {
 const trouble = new Set<string>();
 async function open(browser: Browser, label: string, options: BrowserContextOptions): Promise<Page> {
   const ctx = await browser.newContext(options);
+  if ("old" in args()) await makeOld(ctx);
   const page = await ctx.newPage();
   page.on("pageerror", (e) => trouble.add(`${label} crashed: ${e.message}`));
   page.on("console", (m) => {

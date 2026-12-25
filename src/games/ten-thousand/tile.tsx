@@ -1,6 +1,7 @@
 import { Character } from "@/components/cast/Character";
 import { INK } from "@/components/cast/ink";
 import { Die } from "@/games/_shared/Die";
+import { cq } from "@/hub/kit/text";
 import { Flame } from "./art";
 
 /** Bottom row first. All ones and fives: that is what makes them so hot. */
@@ -32,7 +33,7 @@ export default function Tile() {
         <path d="M262 281c10-4 26-5 40-5" fill="none" stroke="#fff" strokeOpacity="0.8" strokeWidth="5" strokeLinecap="round" />
       </svg>
       {FIRE.map((f, i) => (
-        <span key={i} className="absolute leading-none" style={{ left: `${f.left}%`, bottom: `${f.bottom}%`, fontSize: `${f.size}cqw`, transform: `rotate(${f.turn}deg)` }}>
+        <span key={i} className="absolute leading-none" style={{ left: `${f.left}%`, bottom: `${f.bottom}%`, fontSize: cq(`${f.size}cqw`), transform: `rotate(${f.turn}deg)` }}>
           <Flame style={{ display: "block" }} />
         </span>
       ))}

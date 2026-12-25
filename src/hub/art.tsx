@@ -11,7 +11,7 @@ import { Wordmark } from "./brand";
 export function BoxArt({ game, className }: { game: string; className?: string }) {
   const Tile = TILES[game];
   return (
-    <span aria-hidden className={cx("block size-full overflow-hidden", className)}>
+    <span aria-hidden className={cx("cq-box block size-full overflow-hidden", className)}>
       {Tile && <Tile />}
     </span>
   );
