@@ -917,12 +917,12 @@ describe("secrets", () => {
     expect(moments).toBeGreaterThan(5000);
   });
 
-  it("are not in the view of somebody who only watches", () => {
+  it("are not in the TV's view, and somebody who only watches gets none", () => {
     const t = sit(4);
     settle(t);
-    expect(viewOf(t, "p9").mine).toBeUndefined();
+    expect(viewOf(t, null).mine).toBeUndefined();
     expect(cardsIn(viewOf(t, null))).toEqual([]);
-    expect(cardsIn(viewOf(t, "p9"))).toEqual([]);
+    expect(viewOf(t, "p9")).toBeNull();
   });
 
   it("don't slip out when one of two has chosen", () => {
