@@ -142,7 +142,7 @@ function Choose({ round }: { round: DilemmaRoundView }) {
 function CardFace({ sub, choice, size, width, low }: { sub: DilemmaKind; choice: string | null; size: number; width: number; /** A card that is wider than it is tall. */ low?: boolean }) {
   const { who } = useTv();
   const word = (text: string) => (
-    <span className="max-w-full truncate leading-none font-extrabold" style={{ fontSize: `${plateType(text.length * 1.12, width, Math.max(1.3, size * 0.19))}rem` }}>
+    <span className="-mb-[0.14em] max-w-full truncate pb-[0.14em] leading-none font-extrabold" style={{ fontSize: `${plateType(text.length * 1.12, width, Math.max(1.3, size * 0.19))}rem` }}>
       {text}
     </span>
   );

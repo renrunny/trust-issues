@@ -161,7 +161,7 @@ function ProphecyBeat({ beat }: { beat: BeatOf<"prophecyVotes"> }) {
           {accusers.map((id, i) => (
             <li key={id} className="fin-enter flex flex-col items-center text-center" style={{ width: `${each}rem`, ...after(0.9 + i * 0.12), ...vars({ "--from": "-10rem", "--lean": "-7deg" }) }}>
               <Character index={who(id).avatar} mood="point" style={{ fontSize: `${size}rem` }} />
-              <span className="line-clamp-2 leading-[1.05] font-bold [overflow-wrap:anywhere]" style={{ fontSize: `${nameSize(who(id).name, n > 3 ? 1.4 : 1.7, each - 0.3)}rem` }}>
+              <span className="-mb-[0.12em] line-clamp-2 pb-[0.12em] leading-[1.05] font-bold [overflow-wrap:anywhere]" style={{ fontSize: `${nameSize(who(id).name, n > 3 ? 1.4 : 1.7, each - 0.3)}rem` }}>
                 {who(id).name}
               </span>
               {two && (
@@ -261,7 +261,7 @@ function StepFront({ row, at, big, wide, brief }: { row: StandingRow; at: number
   const p = who(row.id);
   return (
     <span className="animate-fade flex w-full min-w-0 flex-col items-center px-[0.2rem] text-center leading-none" style={after(at)}>
-      <span className="line-clamp-2 max-w-full leading-[1.05] font-extrabold [overflow-wrap:anywhere]" style={{ fontSize: `${stepName(p.name, big, wide).size}rem` }}>
+      <span className="-mb-[0.12em] line-clamp-2 max-w-full pb-[0.12em] leading-[1.05] font-extrabold [overflow-wrap:anywhere]" style={{ fontSize: `${stepName(p.name, big, wide).size}rem` }}>
         {p.name}
       </span>
       <span className="font-display text-gold tabular mt-[0.25em] font-extrabold" style={{ fontSize: `${big * 1.05}rem` }}>
@@ -763,7 +763,7 @@ function LineUp({ rows, podium }: { rows: StandingRow[]; podium?: boolean }) {
                 </span>
                 <Wins p={p} small={step < 9} />
               </span>
-              <span className="line-clamp-2 w-full shrink-0 px-[0.2rem] text-center leading-[1.05] font-extrabold [overflow-wrap:anywhere]" style={{ fontSize: `${name}rem` }}>
+              <span className="-mb-[0.12em] line-clamp-2 w-full shrink-0 px-[0.2rem] pb-[0.12em] text-center leading-[1.05] font-extrabold [overflow-wrap:anywhere]" style={{ fontSize: `${name}rem` }}>
                 {p.name}
               </span>
               <span className={cx("font-display tabular leading-none font-extrabold", !first && "text-gold")} style={{ fontSize: "1.8rem" }}>
@@ -885,8 +885,8 @@ export function Done({ actions, onShelf }: { actions: HostActions; onShelf?: () 
                       {a.emoji}
                     </span>
                     <span className="min-w-0 leading-[1.12]">
-                      <span className="block truncate text-[1.45rem] font-extrabold">{a.title}</span>
-                      <span className="block truncate text-[1.4rem] font-medium">{listOf(a.winners.map((id) => who(id).name))}</span>
+                      <span className="-mb-[0.1em] block truncate pb-[0.1em] text-[1.45rem] font-extrabold">{a.title}</span>
+                      <span className="-mb-[0.1em] block truncate pb-[0.1em] text-[1.4rem] font-medium">{listOf(a.winners.map((id) => who(id).name))}</span>
                     </span>
                   </li>
                 ))}

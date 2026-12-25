@@ -177,7 +177,7 @@ export function Plate({ id, room, most, tone, className, style }: { id: PlayerId
       style={{ fontSize: `${size.toFixed(2)}rem`, maxWidth: `${room}rem`, ...style, ...(two ? { lineHeight: 1, marginTop: `calc(${style?.marginTop ?? "0rem"} - 0.85em)` } : {}) }}
     >
       {rows.map((row, i) => (
-        <span key={i} className="block truncate">
+        <span key={i} className="-mb-[0.12em] block truncate pb-[0.12em]">
           {row}
           {i < rows.length - 1 && " "}
         </span>
