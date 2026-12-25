@@ -96,7 +96,7 @@ function HideForm({ room, r, ages, me }: { room: RoomHandle; r: Hide; ages: Ages
   if (at === null) {
     return (
       <>
-        <StepHead kicker={roundKicker("Step 1 of 2", r.mult)} title="Where are you hiding?" sub="Really. Nobody else sees this." />
+        <StepHead kicker={roundKicker("Step 1 of 2", r)} title="Where are you hiding?" sub="Really. Nobody else sees this." />
         <Places ages={ages} prefix="hide" disabled={false} onPick={setAt} />
         <Footer>
           <button type="button" data-testid="hide-submit" className="btn btn-gold btn-lg btn-block" disabled>
@@ -109,7 +109,7 @@ function HideForm({ room, r, ages, me }: { room: RoomHandle; r: Hide; ages: Ages
 
   return (
     <>
-      <StepHead kicker={roundKicker("Step 2 of 2", r.mult)} title="What's your story?" />
+      <StepHead kicker={roundKicker("Step 2 of 2", r)} title="What's your story?" />
       <div className="flex items-center gap-3">
         <Avatar index={me.avatar} className="spot-who shrink-0 text-[1.7rem]" />
         <p className="spot-says" aria-live="polite">
@@ -194,7 +194,7 @@ export function HideScreen({ room, view, me }: ScreenProps) {
   return (
     <>
       <StepHead
-        kicker={roundKicker("Hide and Sneak", r.mult)}
+        kicker={roundKicker("Hide and Sneak", r)}
         title="Where will you look?"
         sub={`The faces say they're there. The ${r.searches} most suspected places get opened.`}
       />

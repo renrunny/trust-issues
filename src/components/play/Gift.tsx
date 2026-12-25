@@ -49,7 +49,7 @@ function Pitch({ room, view, r, my }: { room: RoomHandle; view: ClientView; r: G
   const linesId = useId();
   return (
     <div className="flex flex-col gap-3.5">
-      <p className="text-gold text-sm font-extrabold tracking-[0.14em] uppercase">{roundKicker("White Lie Elephant", r.mult)}</p>
+      <p className="text-gold text-sm font-extrabold tracking-[0.14em] uppercase">{roundKicker("White Lie Elephant", r)}</p>
       <MyBox my={my} mult={r.mult} />
       <WriteBox
         room={room}
@@ -111,7 +111,7 @@ export function GiftScreen({ room, view, me }: ScreenProps) {
   return (
     <>
       <Took view={view} />
-      <StepHead kicker={roundKicker("White Lie Elephant", r.mult)} title="Whose box will you take?" sub="Question them first. One tap, no returns." />
+      <StepHead kicker={roundKicker("White Lie Elephant", r)} title="Whose box will you take?" sub="Question them first. One tap, no returns." />
       <SaidList count={others.length}>
         {others.map((p) => (
           <SaidChoice

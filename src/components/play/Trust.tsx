@@ -46,7 +46,7 @@ export function TrustScreen({ room, view, me }: ScreenProps) {
     return (
       <>
         <header>
-          <p className="text-gold text-sm font-extrabold tracking-[0.14em] uppercase">{roundKicker("Trust Fall", r.mult)}</p>
+          <p className="text-gold text-sm font-extrabold tracking-[0.14em] uppercase">{roundKicker("Trust Fall", r)}</p>
           <p className="short-hide mt-1 text-lg leading-tight font-bold">The question is about</p>
           <p className="font-display text-gold leading-[1.02] font-extrabold text-balance" style={{ fontSize: r.category.length > 14 ? "2.1rem" : "2.8rem" }}>
             {r.category}
@@ -84,7 +84,7 @@ export function TrustScreen({ room, view, me }: ScreenProps) {
     }
     return (
       <>
-        <StepHead kicker={`${roundKicker("Trust Fall", r.mult)} · ${r.category}`} title={r.question ?? "Answer the question on the TV"} />
+        <StepHead kicker={`${roundKicker("Trust Fall", r)} · ${r.category}`} title={r.question ?? "Answer the question on the TV"} />
         <div className="read-options mt-auto">
           {options.map((label, i) => (
             <Choice

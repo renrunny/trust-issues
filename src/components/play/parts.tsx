@@ -9,7 +9,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useHowtoChoice } from "@/client/useHowtos";
 import type { Outgoing, RoomHandle, SendResult } from "@/client/useRoom";
-import type { ClientView, PlayerId, PublicPlayer } from "@/game/types";
+import { TWISTS } from "@/game/twists";
+import type { ClientView, PlayerId, PublicPlayer, TwistId } from "@/game/types";
 import type { Mood } from "@/components/cast/Character";
 import { Avatar, cx, listNames } from "@/components/ui";
 import type { Sticker } from "./aside";
@@ -190,9 +191,10 @@ export function StepHead({ kicker, title, sub }: { kicker?: ReactNode; title: Re
   );
 }
 
-/** "Fib · points ×2" style kicker for a round. */
-export function roundKicker(name: string, mult: number): string {
-  return mult > 1 ? `${name} · points ×${mult}` : name;
+/** "Fib · points ×2" style kicker for a round, with the name of its twist, because a phone comes back to a round halfway. */
+export function roundKicker(name: string, r: { mult: number; twist?: TwistId }): string {
+  // A golden round is what its points already say.
+  return [name, r.twist && r.twist !== "golden" && TWISTS[r.twist].name, r.mult > 1 && `points ×${r.mult}`].filter(Boolean).join(" · ");
 }
 
 /* ------------------------------------------------------------------ */

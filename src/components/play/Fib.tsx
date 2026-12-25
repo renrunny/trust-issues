@@ -95,7 +95,7 @@ function Write({ room, view, r, my }: { room: RoomHandle; view: ClientView; r: F
 
   return (
     <div className="flex flex-col gap-3.5">
-      <p className="text-gold text-sm font-extrabold tracking-[0.14em] uppercase">{roundKicker(`${r.final ? "The Final Fib" : "Fib"} · ${r.category}`, r.mult)}</p>
+      <p className="text-gold text-sm font-extrabold tracking-[0.14em] uppercase">{roundKicker(`${r.final ? "The Final Fib" : "Fib"} · ${r.category}`, r)}</p>
       {my.rat && <RatNote truth={my.truth}>Write a lie anyway. Nobody knows… yet.</RatNote>}
       <WriteBox
         room={room}
@@ -155,7 +155,7 @@ function Pick({ room, view, r, my }: { room: RoomHandle; view: ClientView; r: Fi
       <>
         <Took view={view} />
         <StepHead
-          kicker={roundKicker(r.final ? "The Final Fib" : "Fib", r.mult)}
+          kicker={roundKicker(r.final ? "The Final Fib" : "Fib", r)}
           title="Which one is true?"
           sub={
             <>

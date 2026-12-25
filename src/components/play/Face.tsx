@@ -62,7 +62,7 @@ function Write({ room, view, r }: { room: RoomHandle; view: ClientView; r: FaceR
   const limit = wordLimit(r.twist);
   return (
     <div className="flex flex-col gap-3.5">
-      <StepHead kicker={roundKicker("Straight Face", r.mult)} title={r.prompt} sub={limit ? <strong className="text-paper">{COUNT[limit]} words. Not one more.</strong> : undefined} />
+      <StepHead kicker={roundKicker("Straight Face", r)} title={r.prompt} sub={limit ? <strong className="text-paper">{COUNT[limit]} words. Not one more.</strong> : undefined} />
       <WriteBox
         room={room}
         view={view}
@@ -100,7 +100,7 @@ function Vote({ room, view, r, my }: { room: RoomHandle; view: ClientView; r: Fa
   return (
     <>
       <Took view={view} />
-      <StepHead kicker={roundKicker("Straight Face", r.mult)} title="Which one got you?" sub={r.prompt} />
+      <StepHead kicker={roundKicker("Straight Face", r)} title="Which one got you?" sub={r.prompt} />
       <div className="flex flex-col gap-2.5">
         {options.map((o, i) => (
           <Choice
@@ -138,7 +138,7 @@ function Guess({ room, view, r, my, me }: { room: RoomHandle; view: ClientView; 
   const others = participantsOf(view).filter((p) => p.id !== me.id);
   return (
     <>
-      <StepHead kicker={roundKicker("Straight Face", r.mult)} title="Who wrote the winner?" sub="Study their faces. One tap, no take-backs." />
+      <StepHead kicker={roundKicker("Straight Face", r)} title="Who wrote the winner?" sub="Study their faces. One tap, no take-backs." />
       {my.author && (
         <div className="rat-note wp-note">
           <strong>It was you.</strong>

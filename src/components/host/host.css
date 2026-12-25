@@ -66,7 +66,6 @@
 }
 .set-spin { animation: set-spin 40s linear infinite; }
 .set-spin-back { animation: set-spin 40s linear infinite reverse; }
-.set-rays { animation: set-spin 90s linear infinite; }
 @keyframes set-glow {
   from { opacity: 0.65; }
   to { opacity: 1; }

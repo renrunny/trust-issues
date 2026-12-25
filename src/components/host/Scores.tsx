@@ -7,7 +7,7 @@
  */
 
 import { Fragment, useState } from "react";
-import type { Deltas, PlayerId, PublicPlayer } from "@/game/types";
+import type { Deltas, PublicPlayer } from "@/game/types";
 import { Character, type Mood } from "@/components/cast/Character";
 import { Avatar, cx, fmt, signed } from "@/components/ui";
 import { after, COUNT_UP, DoomMark, ems, FitName, fitLines, recallScores, useCountUp, useLater, useTv, vars } from "./bits";

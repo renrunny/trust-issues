@@ -3,9 +3,11 @@
 /** Wrong Memo: answer the question on this phone (which may not be everyone's), then find the odd one out. */
 
 import type { RoomHandle } from "@/client/useRoom";
-import { MEMO_MAX } from "@/game/constants";
+import { MEMO_MAX, NOBODY } from "@/game/constants";
 import type { ClientView, MemoView, RoundView } from "@/game/types";
+import { TwistBadge } from "@/components/twists";
 import {
+  Choice,
   Chose,
   ErrorNote,
   Locked,
@@ -26,7 +28,7 @@ function Write({ room, view, r, my }: { room: RoomHandle; view: ClientView; r: M
   return (
     <div className="flex flex-col gap-3.5">
       {/* Nothing here may hint that another question exists on another phone, beyond the rules everybody knows. */}
-      <StepHead kicker={roundKicker("Wrong Memo", r.mult)} title={my.question} sub="Answer honestly. Read nothing out." />
+      <StepHead kicker={roundKicker("Wrong Memo", r)} title={my.question} sub="Answer honestly. Read nothing out." />
       <WriteBox
         room={room}
         view={view}
@@ -63,16 +65,17 @@ export function MemoScreen({ room, view, me }: ScreenProps) {
   if (my.vote !== undefined) {
     return (
       <Locked wait={progressLine(view)}>
-        <Chose label="You accused">{playerById(view, my.vote)?.name ?? "someone"}.</Chose>
+        <Chose label="You accused">{my.vote === NOBODY ? "nobody" : (playerById(view, my.vote)?.name ?? "someone")}.</Chose>
       </Locked>
     );
   }
 
+  const maybe = r.twist === "clean";
   const others = participantsOf(view).filter((p) => p.id !== me.id);
   return (
     <>
       <Took view={view} />
-      <StepHead kicker={roundKicker("Wrong Memo", r.mult)} title="Who got the wrong memo?" sub="Talk it out first. One tap, no take-backs." />
+      <StepHead kicker={roundKicker("Wrong Memo", r)} title="Who got the wrong memo?" sub={maybe ? "Somebody. Or nobody at all. One tap, no take-backs." : "Talk it out first. One tap, no take-backs."} />
       {my.odd && (
         <div className="rat-note wp-note" data-testid="memo-odd">
           <strong>Awkward. It was you. Your question was:</strong>
@@ -94,6 +97,11 @@ export function MemoScreen({ room, view, me }: ScreenProps) {
           />
         ))}
       </SaidList>
+      {maybe && (
+        <Choice testId="memo-nobody" lead={<TwistBadge id="clean" className="text-[1.3em]" />} busy={s.busy === NOBODY} disabled={s.busy !== null} onClick={() => void s.run(NOBODY, { type: "memoVote", target: NOBODY })}>
+          Nobody. It&apos;s a clean slate.
+        </Choice>
+      )}
       {s.error && <ErrorNote>{s.error.message}</ErrorNote>}
     </>
   );

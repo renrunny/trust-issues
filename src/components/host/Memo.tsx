@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { POINTS } from "@/game/constants";
+import { NOBODY, POINTS } from "@/game/constants";
 import type { Beat, MemoView, PlayerId, RoundView } from "@/game/types";
 import { fmt } from "@/components/ui";
 import type { Mood } from "@/components/cast/Character";
@@ -48,7 +48,7 @@ function Write({ round }: { round: MemoRoundView }) {
         <PhoneCue size={1.6}>Answer it. Read nothing out.</PhoneCue>
         <h1 className="font-display animate-drop mt-4 text-[5.8rem] leading-none font-extrabold">Check your phone.</h1>
         <p className="font-display animate-rise mt-3 text-[2.6rem] leading-[1.1] font-extrabold" style={after(0.4)}>
-          You all got the same question. <span className="text-coral">Except one of you.</span>
+          You all got the same question. <span className="text-coral">{round.twist === "clean" ? "Except one of you. Maybe." : "Except one of you."}</span>
         </p>
       </TimedHead>
       <Desks
@@ -67,7 +67,7 @@ function Vote({ round }: { round: MemoRoundView }) {
   return (
     <div className="flex flex-1 flex-col gap-3">
       <TimedHead clock={6.4}>
-        <PhoneCue size={1.6}>One of you answered something else. Argue. Then accuse.</PhoneCue>
+        <PhoneCue size={1.6}>{round.twist === "clean" ? "Did somebody answer something else? Or did nobody? Argue. Then accuse." : "One of you answered something else. Argue. Then accuse."}</PhoneCue>
         <h1 className="font-display animate-rise mt-3 font-extrabold text-balance" style={{ fontSize: fill(question, 66, 4.6, 4.2, 2.6, 1.08), lineHeight: 1.08 }}>
           {question}
         </h1>
@@ -77,7 +77,7 @@ function Vote({ round }: { round: MemoRoundView }) {
   );
 }
 
-/** Somebody waiting for a finger. */
+/** Somebody waiting for a finger. With a clean slate the stack of memos is there too, and pointing at it says it was nobody. */
 function Accused({ id, hits, hot, last, cell, size, hand }: { id: PlayerId; hits: { by: PlayerId; at: number }[]; hot: boolean; last: number; cell: number; size: number; hand: number }) {
   const hit = useLater(hits.length ? hits[0].at + 0.3 : last);
   const over = useLater(last);
@@ -95,7 +95,16 @@ function Accused({ id, hits, hot, last, cell, size, hand }: { id: PlayerId; hits
           </span>
         ))}
       </span>
-      <Person id={id} mood={mood} size={size} width={cell} tone={hot && over ? "coral" : undefined} />
+      {id === NOBODY ? (
+        <span className="w-cast" style={{ width: `${cell}rem` }}>
+          <MemoArt style={{ fontSize: `${size * 0.8}rem`, marginBottom: "0.5rem" }} />
+          <span className="w-plate" data-tone={hot && over ? "coral" : undefined} style={{ fontSize: `${Math.max(1.25, Math.min(2, cell * 0.135))}rem` }}>
+            Nobody
+          </span>
+        </span>
+      ) : (
+        <Person id={id} mood={mood} size={size} width={cell} tone={hot && over ? "coral" : undefined} />
+      )}
       <span className="sr-only">{hits.length === 0 ? "nobody accused them" : hits.length === 1 ? "accused by one" : `accused by ${hits.length}`}</span>
     </li>
   );
@@ -103,7 +112,7 @@ function Accused({ id, hits, hot, last, cell, size, hand }: { id: PlayerId; hits
 
 /** Hands come down out of nowhere and point. */
 function VotesBeat({ round, beat }: { round: MemoRoundView; beat: BeatOf<"memoVotes"> }) {
-  const ids = round.participants;
+  const ids = round.twist === "clean" ? [...round.participants, NOBODY] : round.participants;
   const against = new Map<PlayerId, { by: PlayerId; at: number }[]>();
   Object.entries(beat.votes).forEach(([by, target], k) => against.set(target, [...(against.get(target) ?? []), { by, at: 0.5 + k * 0.16 }]));
   const count = Object.keys(beat.votes).length;
@@ -114,7 +123,7 @@ function VotesBeat({ round, beat }: { round: MemoRoundView; beat: BeatOf<"memoVo
   const hand = Math.min(5.4, cell * 0.34, (25.6 - size * 1.03 - 2.4) / (2.3 + Math.max(0, rows - 1) * 0.95));
   return (
     <div className="flex flex-1 flex-col">
-      <h1 className="font-display animate-drop text-center text-[4.4rem] leading-none font-extrabold">{most === 0 ? "Nobody accused anybody." : "The fingers point at…"}</h1>
+      <h1 className="font-display animate-drop text-center text-[4.4rem] leading-none font-extrabold">{most === 0 ? "Not one finger went up." : "The fingers point at…"}</h1>
       <ul className="w-floor mt-auto flex items-end justify-center" aria-label="Who was accused">
         {ids.map((id) => {
           const hits = against.get(id) ?? [];
@@ -224,6 +233,59 @@ function RevealBeat({ round, beat, oddId }: { round: MemoRoundView; beat: BeatOf
   );
 }
 
+/** The light looks for somebody, and there is nobody to find. */
+function CleanBeat({ round, beat }: { round: MemoRoundView; beat: BeatOf<"memoReveal"> }) {
+  const T = BEAT_TIMING;
+  const ids = round.participants;
+  const { spotted, fooled } = beat;
+  const found = useLater(T.memoName);
+  const judged = useLater(T.memoStamp + 0.1);
+  const lit = useWandering(ids, 190, !found);
+  const cell = cellFor(ids.length, 16);
+  const size = Math.min(10.4, cell * 0.98);
+  const spot = POINTS.memoSpot * round.mult;
+  const line = !spotted.length ? "And all of you pointed at somebody." : fooled.length ? "Some of you accused the innocent." : "And every one of you saw it.";
+  return (
+    <div className="flex flex-1 flex-col">
+      <h1 className="font-display animate-drop flex h-[6rem] items-center justify-center gap-4 text-[3.4rem] leading-none font-extrabold whitespace-nowrap">
+        The wrong memo went to{found ? <span className="animate-pop text-mint text-[4.6rem]">nobody.</span> : "…"}
+      </h1>
+      <section className="w-paper animate-rise mx-auto my-auto px-8 py-4 text-center" style={{ maxWidth: "48rem", ...after(T.memoStamp) }}>
+        <h2 className="w-paper-head">You were all asked</h2>
+        <p className="mt-1 text-balance" style={{ fontSize: fill(beat.question, 42, 7, 3.4, 2) }}>
+          {beat.question}
+        </p>
+        <p className="mt-2 text-[1.9rem] font-bold">{line}</p>
+      </section>
+      <ul className="w-floor mt-[2.6rem] flex items-end justify-center" aria-label="Who saw it">
+        {ids.map((id) => {
+          const right = spotted.includes(id);
+          const mood: Mood = !found ? (id === lit ? "shock" : "think") : !judged ? "shock" : right ? "win" : fooled.includes(id) ? "sad" : "deadpan";
+          return (
+            <li key={id} className="relative">
+              {id === lit && !found && <Spot width={cell * 1.25} />}
+              <Person
+                id={id}
+                mood={mood}
+                size={size}
+                width={cell}
+                shade={!found && id !== lit}
+                over={
+                  judged && right ? (
+                    <span className="font-display text-mint animate-pop absolute -top-[2.4rem] z-2 leading-none font-extrabold whitespace-nowrap" style={{ fontSize: `${Math.min(2.6, cell * 0.24)}rem`, ...after(0.8) }}>
+                      +{fmt(spot)}
+                    </span>
+                  ) : null
+                }
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function GoneBeat({ ids }: { ids: readonly PlayerId[] }) {
   const cell = cellFor(ids.length, 17);
   return (
@@ -253,6 +315,7 @@ export function MemoRound({ round }: { round: MemoRoundView }) {
   if (!beat) return null;
   if (beat.t === "scores") return <Scores key={view.seq} deltas={beat.deltas} />;
   if (beat.t === "memoVotes") return <VotesBeat key={view.seq} round={round} beat={beat} />;
+  if (beat.t === "memoReveal" && beat.clean) return <CleanBeat key={view.seq} round={round} beat={beat} />;
   if (beat.t === "memoReveal") return beat.oddId === null ? <GoneBeat key={view.seq} ids={round.participants} /> : <RevealBeat key={view.seq} round={round} beat={beat} oddId={beat.oddId} />;
   return null;
 }

@@ -64,7 +64,7 @@ export function DoorsScreen({ room, view, me }: ScreenProps) {
   const last = r.door === DOORS.loot.length - 1;
   return (
     <>
-      <StepHead kicker={roundKicker("One More Door", r.mult)} title={last ? "The last door" : `Door ${r.door + 1} of ${DOORS.loot.length}`} />
+      <StepHead kicker={roundKicker("One More Door", r)} title={last ? "The last door" : `Door ${r.door + 1} of ${DOORS.loot.length}`} />
 
       <div className="way-mid">
         <div className="way-bag">

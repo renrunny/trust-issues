@@ -524,6 +524,11 @@ function memoReveal(view: ClientView, me: PublicPlayer, r: RoundOf<"memo">, beat
   const wait: Aside = { at: 0, title: "And the odd one out is…", mood: "think" };
   const at = T.memoStamp + 0.3;
   const votes = earlier(r, "memoVotes")?.votes ?? {};
+  if (beat.clean) {
+    if (beat.spotted.includes(me.id)) return [wait, { at, title: "You said so.", sub: beat.spotted.length === 1 ? "Nobody else did." : "No wrong memo. None at all.", mood: "win", sticker: points(POINTS.memoSpot * r.mult) }];
+    const innocent = votes[me.id];
+    return [wait, { at, title: innocent ? `${name(innocent)} was innocent.` : "It was nobody.", sub: innocent ? "So was everybody. You owe someone an apology." : "You were all asked the same thing.", mood: innocent ? "shock" : "deadpan", with: innocent ? { ids: [innocent], mood: "sad" } : undefined }];
+  }
   if (beat.oddId === null) return [wait, { at, title: "Gone.", sub: "The odd one out has left the building.", mood: "deadpan" }];
   if (beat.oddId === me.id) {
     const answered = r.my?.answer !== undefined;
