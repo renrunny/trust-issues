@@ -42,7 +42,7 @@ export default defineRules<State, Move, View>({
   move(state, me, move, table) { ... return state; }, // or: return refuse("You have to follow suit.")
   timeout(state, table) { ... return state; },      // time is up, or the host pressed Skip
   roster(state, table) { ... return state; },       // optional: someone left, or joined late
-  view(state, me, table) { ... },                   // me is null for the TV and for people who only watch
+  view(state, me, table) { ... },                   // me is null for the TV, and for a second screen that watches along
   step(state) { return "trick:3:2"; },              // changes when old answers stop counting
   waiting(state) { return ["p2"]; },                // whose turn it is; [] during reveals
   results(state, seats) { return null; },           // or { places: [{ id, place, score }], headline }

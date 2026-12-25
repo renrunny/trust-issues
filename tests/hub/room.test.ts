@@ -269,6 +269,19 @@ describe("coming and going", () => {
     expect(n.view().people.find((p) => p.name === "Ana")?.crowns).toBe(3);
   });
 
+  it("sends the game to the TV and to whoever plays, and not to the phones of those who watch", () => {
+    const n = night(...Array.from({ length: 11 }, (_, i) => `P${i + 1}`));
+    n.ask(HOST, { do: "open", game: "lowball" });
+    n.ask(HOST, { do: "start" });
+    const view = (actor: HubActor | null) => n.view(actor).table!.view;
+    expect(view(HOST)).not.toBeNull();
+    expect(view({ kind: "player", id: "p1" })).not.toBeNull();
+    // A second screen that opens the TV's page is nobody in the room.
+    expect(view(null)).toEqual(view(HOST));
+    expect(n.view({ kind: "player", id: "p11" }).table!.seats).toHaveLength(10);
+    expect(view({ kind: "player", id: "p11" })).toBeNull();
+  });
+
   it("seats whoever watched the last game first in the next one", () => {
     const n = night(...Array.from({ length: 12 }, (_, i) => `P${i + 1}`));
     n.ask(HOST, { do: "open", game: "lowball" });

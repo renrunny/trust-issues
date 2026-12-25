@@ -394,6 +394,7 @@ export interface TableWire {
   /** When to ask the server to move things along (see wakeAt). */
   wake: number | null;
   results: Results | null;
+  /** Null for somebody in the room who has no seat: their phone says who is playing, and nothing it could draw. */
   view: unknown;
 }
 
@@ -417,6 +418,6 @@ export function viewTable(t: TableState, rules: Rules, meta: GameMeta, me: Playe
     paused: t.pausedAt !== null,
     wake: wakeAt(t, rules, meta, ctx),
     results: t.results,
-    view: rules.view(structuredClone(t.state), seated ? me : null, info),
+    view: me === null || seated ? rules.view(structuredClone(t.state), me, info) : null,
   };
 }
