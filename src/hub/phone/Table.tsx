@@ -29,7 +29,8 @@ export function GamePhone({ hub, meta, table, view, seat }: { hub: Hub; meta: Ga
       setSending((n) => n - 1);
       if (res.ok) return { ok: true };
       // "Too late" needs no telling off: the new screen says so by itself.
-      if (res.code !== "stale") setRefused({ step, paused, message: res.message });
+      // And "paused" goes away with the pause, also when this phone hears of the pause only afterwards.
+      if (res.code !== "stale") setRefused({ step, paused: paused || res.code === "not_now", message: res.message });
       return { ok: false, code: res.code, message: res.message };
     },
     [move, step, paused],
