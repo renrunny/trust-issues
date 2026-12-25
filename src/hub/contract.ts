@@ -86,6 +86,8 @@ export interface GameMeta {
    * table, so the TV leaves out its row of players and gives Tv 76rem x 40rem.
    */
   seating?: "own";
+  /** While a hidden clock runs, the TV says "Something's ticking". Set to false where even that gives something away. */
+  ticking?: false;
   /**
    * How often screens check for news while live pings are down, in ms. The
    * default (1500) suits taking turns; a fast game can ask for as little as 400.
