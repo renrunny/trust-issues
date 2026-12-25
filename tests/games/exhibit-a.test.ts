@@ -26,7 +26,8 @@ import meta from "@/games/exhibit-a/meta";
 import rules, { type Move, type State, type View } from "@/games/exhibit-a/rules";
 import { cardBox, caseNow, decoyOf, DROP, faceSpots, lineSpots, linesOf, shadowAt, shadowFrom, stampAt, stampBeats, stampFalls, verdictBeats, verdictFalls, wayIn, type Box } from "@/games/exhibit-a/stage";
 import { isRefusal, type Table } from "@/hub/contract";
-import { extendTable, startTable, type TableCtx } from "@/hub/table";
+import { extendTable, returnTable, startTable, type TableCtx } from "@/hub/table";
+import { present } from "@/party/rules";
 import { TestTable } from "../hub/harness";
 
 /** A table whose host has picked the relaxed pace: the hub stretches every clock by half. */
@@ -551,6 +552,35 @@ describe("late evidence", () => {
     expect(left(t)).toBeLessThanOrEqual(SECONDS.sleepers);
   });
 
+  it("gives whoever says that they have nothing as long to judge as everybody else", () => {
+    const t = late(4, "p4");
+    t.move("p4", { type: "judge" });
+    expect(seen(t, null).out).toEqual([]);
+    const [up] = upNow(t);
+    t.now += 4000;
+    const before = left(t);
+    for (const id of others(t, up, "p4")) t.move(id, { type: "match", of: up, order: state(t).orders[up] });
+    expect(rules.waiting(state(t))).toEqual(["p4"]);
+    expect(left(t)).toBeCloseTo(before, 1);
+    // And if they find something after all, it still counts.
+    expect(seen(t, "p4").mine!.canReturn).toBe(true);
+    t.move("p4", { type: "back" });
+    expect(seen(t, null).exhibits.at(-1)).toMatchObject({ id: "p4", late: true });
+  });
+
+  it("does the same for somebody whose own board is done, because there is nothing left to run for", () => {
+    const t = table(5);
+    const [[me]] = state(t).sittings;
+    back(t, ...others(t, me));
+    until(t, "look");
+    while (state(t).line[state(t).turn].board === 0 || state(t).phase !== "look") t.pass();
+    expect(seen(t, me).mine).toMatchObject({ canReturn: false, ask: upNow(t)[0] });
+    t.now += 4000;
+    for (const id of others(t, upNow(t)[0], me)) t.move(id, { type: "match", of: upNow(t)[0], order: state(t).orders[upNow(t)[0]] });
+    expect(rules.waiting(state(t))).toEqual([me]);
+    expect(left(t)).toBeGreaterThan(SECONDS.sleepers);
+  });
+
   it("saves a round in which nobody was back in time", () => {
     const t = table(4);
     until(t, "docket");
@@ -787,6 +817,27 @@ describe("objections", () => {
     t.move(speaker, { type: "rest" });
     expect(state(t).phase).toBe("look");
   });
+
+  it("doesn't let the speaker walk away from a question that their phone hasn't heard of yet", () => {
+    const { t, speaker, jurors } = trial();
+    t.move(jurors[0], { type: "object" });
+    expect(refused(t, speaker, { type: "rest", answered: false })).toBe(true);
+    expect(state(t).phase).toBe("defend");
+    t.move(speaker, { type: "rest", answered: true });
+    expect(state(t).phase).toBe("look");
+  });
+
+  it("doesn't tick while somebody is talking, and lets the host give them more time", () => {
+    const { t, speaker, jurors } = trial();
+    expect(rules.waiting(state(t))).toEqual([speaker]);
+    expect(t.view(null).clock?.quiet).toBe(true);
+    // Nor in the time that a question adds.
+    t.move(jurors[0], { type: "object" });
+    expect(t.view(null).clock?.quiet).toBe(true);
+    const before = left(t);
+    t.table = extendTable(t.table, 15);
+    expect(left(t)).toBeCloseTo(before + 15, 1);
+  });
 });
 
 describe("the vote", () => {
@@ -856,6 +907,86 @@ describe("the vote", () => {
     expect(v.kept).toEqual([]);
     t.pass();
     expect(state(t).round).toBe(2);
+  });
+
+  it("starts every sentence with a capital, whoever it is about", () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const t = session(8, seed);
+      toVote(t);
+      for (const id of ["p1", "p2"]) t.move(id, { type: "vote", for: others(t, id)[2] });
+      t.pass();
+      expect(seen(t, null).called).toHaveLength(6);
+      expect(seen(t, null).says).toMatch(/some of you/i);
+      expect(seen(t, null).says).not.toMatch(/(^|[.?] )[a-z]/);
+    }
+  });
+
+  it("is only about things whose owners are still here", () => {
+    const t = session(5);
+    const [first] = upNow(t);
+    t.leave(first);
+    toVote(t);
+    const juror = others(t, first)[0];
+    expect(seen(t, juror).lineup!.map((x) => x.id)).not.toContain(first);
+    expect(seen(t, null).exhibits).toHaveLength(4);
+    expect(refused(t, juror, { type: "vote", for: first })).toBe(true);
+  });
+
+  it("gives the votes back when somebody leaves in the middle of it, and blames nobody who isn't there", () => {
+    const t = session(4);
+    toVote(t);
+    t.move("p1", { type: "vote", for: "p4" });
+    t.move("p2", { type: "vote", for: "p4" });
+    t.move("p3", { type: "vote", for: "p1" });
+    t.leave("p4");
+    // The TV has four sheets up, and they stay where they are.
+    expect(seen(t, null).exhibits).toHaveLength(4);
+    expect(seen(t, "p1").mine!.vote).toBeNull();
+    expect(rules.waiting(state(t)).sort()).toEqual(["p1", "p2"]);
+    expect(refused(t, "p1", { type: "vote", for: "p4" })).toBe(true);
+    t.move("p1", { type: "vote", for: "p3" });
+    until(t, "verdict");
+    expect(seen(t, null).verdict!.winners.sort()).toEqual(["p1", "p3"]);
+    expect(seen(t, null).verdict!.silent).toEqual([]);
+    expect(seen(t, null).says).not.toMatch(/Dee/);
+  });
+
+  it("never says of somebody who voted that they didn't, however late the one they voted for leaves", () => {
+    const voted = () => {
+      const t = session(4);
+      toVote(t);
+      t.move("p1", { type: "vote", for: "p4" });
+      t.move("p2", { type: "vote", for: "p1" });
+      t.move("p3", { type: "vote", for: "p1" });
+      t.move("p4", { type: "vote", for: "p2" });
+      expect(left(t)).toBe(SECONDS.settle);
+      return t;
+    };
+    // With a second to go they get time for another vote, and are asked for it by name.
+    const before = voted();
+    before.now += 500;
+    before.leave("p4");
+    expect(rules.waiting(state(before))).toEqual(["p1"]);
+    expect(seen(before, null).called).toEqual(["p1"]);
+    expect(left(before)).toBe(SECONDS.chase);
+    before.move("p1", { type: "vote", for: "p3" });
+    until(before, "verdict");
+    expect(seen(before, null).verdict!.winners).toEqual(["p1"]);
+    // With hands off nobody can vote again, so the vote they gave counts as given.
+    const after = voted();
+    until(after, "lock");
+    after.leave("p4");
+    until(after, "verdict");
+    expect(seen(after, null).verdict).toMatchObject({ winners: ["p1"], silent: [] });
+  });
+
+  it("asks nobody who has nobody left to vote for", () => {
+    const t = session(3);
+    toVote(t);
+    t.leave("p2");
+    t.leave("p3");
+    expect(rules.waiting(state(t))).toEqual([]);
+    t.play();
   });
 
   it("isn't for the same person twice in a row", () => {
@@ -952,6 +1083,19 @@ describe("two people and ten people", () => {
     expect(state(t).scores.p1).toBe(state(t).scores.p2);
     expect(t.table.results!.places.map((p) => p.place)).toEqual([1, 1]);
     expect(t.table.results!.headline).toBe("Ana and Bo got 4 of 4 right. Case closed.");
+  });
+
+  it("doesn't call one juror everybody", () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const t = session(2, seed);
+      match(t, everyone(t));
+      until(t, "stamp");
+      expect(JUDGE.onlyJuror).toContain(seen(t, null).says);
+    }
+    const three = session(3);
+    match(three, everyone(three));
+    until(three, "stamp");
+    expect(JUDGE.everybody).toContain(seen(three, null).says);
   });
 
   it("lets two people get their own name in the last round, and doesn't claim otherwise", () => {
@@ -1170,6 +1314,62 @@ describe("the end", () => {
     expect(three.places.map((p) => p.place)).toEqual([1, 1, 3, 4]);
     expect(end({ p1: 9, p2: 8, p3: 9, p4: 2 }, { p3: 1 }).headline).toBe("Ana and Cy have 9 each. The jury liked Cy more.");
     expect(end({ p1: 9, p2: 8, p3: 3, p4: 2 }, {}).headline).toBe("Ana wins the case with 9");
+  });
+});
+
+/* ------------------------------------------------------------------ */
+
+/** Everything that somebody's phone lets them tap right now. */
+function offers(t: TestTable, id: string): Move[] {
+  const v = seen(t, id);
+  const mine = v.mine!;
+  const out: Move[] = [];
+  if (v.phase === "fetch" && mine.order && !mine.back) out.push({ type: "back" }, ...(mine.canSwap ? [{ type: "swap" } as const] : []));
+  if (mine.knocks) out.push({ type: "knock" });
+  if (mine.canReturn) out.push({ type: "back" }, ...(v.out.includes(id) ? [{ type: "judge" } as const] : []));
+  if (v.phase === "look" && (mine.ask || Object.keys(mine.picks).length))
+    for (const of of v.stand.filter((x) => x !== id)) for (const o of v.board) if (!o.by && o.id !== mine.own) out.push({ type: "match", of, order: o.id });
+  if (v.phase === "defend" && v.speaker === id) out.push({ type: "rest", answered: v.objections.length > 0 });
+  else if (v.phase === "defend" && mine.canObject) out.push({ type: "object" });
+  if (v.phase === "vote") for (const x of v.lineup!) if (x.id !== id && x.id !== mine.barred && !t.people.find((p) => p.id === x.id)!.gone) out.push({ type: "vote", for: x.id });
+  return out;
+}
+
+describe("an evening that nobody planned", { timeout: 60_000 }, () => {
+  it("never gets stuck, waits for nobody who can't answer, and refuses nothing that a phone offers", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const rng = seededRng(seed * 7919);
+      const t = table(2 + (seed % 9), seed, { rounds: 2 + (seed % 2) });
+      const at = () => `seed ${seed}, ${t.step}`;
+      let before = "";
+      for (let i = 0; !t.over; i++) {
+        expect(i, at()).toBeLessThan(3000);
+        const here = t.people.filter((p) => !p.gone);
+        const away = t.people.filter((p) => p.gone);
+        const r = rng();
+        if (r < 0.008 && here.length) t.leave(pickOne(here, rng).id);
+        else if (r < 0.014 && away.length) {
+          const p = pickOne(away, rng);
+          p.gone = false;
+          t.table = returnTable(t.table, rules as never, p.id, t.ctx()).table;
+        } else if (r < 0.03) t.skip();
+        else if (r < 0.035) t.pause();
+        else if (r < 0.6 && here.length) {
+          const p = pickOne(here, rng);
+          const can = offers(t, p.id);
+          if (can.length) t.move(p.id, pickOne(can, rng));
+        } else if (r < 0.85 && t.table.clock) t.now = Math.max(t.now, Math.min(t.now + 700, t.table.clock.at - 401));
+        else expect(t.pass(), at()).toBe(true);
+        if (t.over) break;
+
+        const tv = seen(t, null);
+        expect(tv.says, at()).not.toMatch(/(^|[.?] )[a-z]|[{}]|undefined/);
+        for (const id of rules.waiting(state(t))) expect(offers(t, id).length, `${at()}, waiting for ${id}`).toBeGreaterThan(0);
+        if (tv.phase === "vote" && before !== "vote") expect(tv.exhibits.filter((x) => !present(t.info().seats).includes(x.id)), at()).toEqual([]);
+        before = tv.phase;
+      }
+      expect(t.table.results!.places, at()).toHaveLength(t.people.length);
+    }
   });
 });
 

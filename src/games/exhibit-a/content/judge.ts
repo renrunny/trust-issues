@@ -105,7 +105,7 @@ export const JUDGE = {
     "Overruled. Everybody saw that.",
     "The court agrees. Overruled.",
   ],
-  /** On the stamp: everybody had it, some did, nobody did. */
+  /** On the stamp: everybody had it, the only juror did, some did, nobody did. */
   everybody: [
     "Everybody got it. The court is suspicious.",
     "A perfect match. That never happens here.",
@@ -113,6 +113,15 @@ export const JUDGE = {
     "The whole jury agrees. It feels strange.",
     "No doubt at all. The court is a little moved.",
     "All of you. No questions. Next.",
+  ],
+  /** With two people there is only one juror, and they had it. */
+  onlyJuror: [
+    "Correct. You two have met before.",
+    "A match. The whole jury of one agrees.",
+    "Correct. The court is starting to believe in you two.",
+    "That is a match. The court suspects a rehearsal.",
+    "Correct. Nobody was there to disagree.",
+    "A match. It feels almost legal.",
   ],
   some: [
     "The jury is split. So is the judge.",
