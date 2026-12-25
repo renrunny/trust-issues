@@ -3,10 +3,52 @@
 /** Pieces for the phone half of the party games. One question at a time, big enough for thumbs. */
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import type { PlayerId, SeatView, TableView } from "@/hub/contract";
+import type { PlayerId, SeatView, SendResult, TableView } from "@/hub/contract";
 import { Avatar, Character, cx, fmt, type Mood } from "@/hub/kit";
 import { fx, marimba, usePhoneSound, wakePhoneSound } from "./audio";
+import { ems } from "./text";
 import "./party.css";
+
+/**
+ * An answer that can still be changed. Shows what was tapped at once instead
+ * of after the round trip, and however fast the taps come, the last one is
+ * what the game ends up with: one request is out at a time, and only the
+ * newest wish waits for its turn. A wish ends with the step it was made in.
+ *
+ *   const [pick, choose] = useWish(table, view.mine, (to) => send({ type: "pick", to }));
+ */
+export function useWish<T>(table: Pick<TableView, "step">, actual: T, send: (value: T) => Promise<SendResult>): [T, (value: T) => void] {
+  const { step } = table;
+  const [shown, setShown] = useState<{ value: T; step: string } | null>(null);
+  const newest = useRef<{ value: T; step: string } | null>(null);
+  const latest = useRef({ send, step });
+  useEffect(() => {
+    latest.current = { send, step };
+  });
+
+  const wish = useCallback((value: T) => {
+    const busy = newest.current?.step === latest.current.step;
+    const mine = { value, step: latest.current.step };
+    newest.current = mine;
+    setShown(mine);
+    if (busy) return;
+    void (async () => {
+      let sent: { value: T; step: string } | null = null;
+      while (newest.current && newest.current !== sent && newest.current.step === mine.step && latest.current.step === mine.step) {
+        sent = newest.current;
+        const res = await latest.current.send(sent.value);
+        // Turned away: show what the game really has. A newer wish still gets its try.
+        if (!res.ok && newest.current === sent) break;
+      }
+      if (newest.current?.step === mine.step) {
+        newest.current = null;
+        setShown(null);
+      }
+    })();
+  }, []);
+
+  return [shown && shown.step === step ? shown.value : actual, wish];
+}
 
 /** A question with its answers below. Children may use `flex-1` to fill the phone. */
 export function Ask({ title, hint, children, className }: { title: ReactNode; hint?: ReactNode; children?: ReactNode; className?: string }) {
@@ -51,18 +93,30 @@ export function Choice({ children, on, onPick, disabled, tall, testid, className
   );
 }
 
-/** Tap a face. For "who?" questions of every kind. */
-export function PickSomeone({ table, among, chosen, onPick, disabled, not, note }: { table: TableView; among: readonly PlayerId[]; chosen?: PlayerId | null; onPick: (id: PlayerId) => void; disabled?: boolean; /** Greyed out, with why. */ not?: Readonly<Record<PlayerId, string>>; note?: (id: PlayerId) => ReactNode }) {
+/**
+ * Tap a face. For "who?" questions of every kind. Faces are big when there are
+ * few and small when there are many, so ten fit on a phone without scrolling.
+ * Keep showing the same people in the same order for as long as a thumb may be
+ * on its way: somebody who can't be picked goes in `not`, with the reason.
+ */
+export function PickSomeone({ table, among, chosen, onPick, disabled, not, note }: { table: TableView; among: readonly PlayerId[]; chosen?: PlayerId | null; onPick: (id: PlayerId) => void; disabled?: boolean; /** Can't be picked, and why, in two or three words. */ not?: Readonly<Record<PlayerId, string>>; note?: (id: PlayerId) => ReactNode }) {
+  const n = among.length;
+  const columns = n === 3 || n > 4 ? 3 : 2;
+  // A name may take two lines, but no word may break in the middle.
+  const size = (name: string) => Math.min(n <= 4 ? 1.1 : n <= 6 ? 1.05 : 0.95, (columns === 3 ? 5.7 : 9) / Math.max(...name.split(" ").map(ems)));
   return (
-    <div className={cx("grid gap-3", among.length === 3 || among.length > 4 ? "grid-cols-3" : "grid-cols-2")}>
+    <div className="party-faces" data-size={n <= 4 ? "big" : n <= 6 ? undefined : "small"} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
       {among.map((id) => {
         const s = table.who(id);
         const why = not?.[id];
+        const more = why ?? note?.(id);
         return (
           <Choice key={id} tall testid={`pick-${id}`} on={chosen === id} disabled={disabled || !!why} onPick={() => onPick(id)}>
-            <Avatar index={s.avatar} mood={chosen === id ? "happy" : "idle"} className="text-[1.7rem]" />
-            <span className="w-full truncate">{s.name}</span>
-            {(why ?? note?.(id)) && <span className="text-mute text-sm font-bold">{why ?? note?.(id)}</span>}
+            <Avatar index={s.avatar} mood={chosen === id ? "happy" : "idle"} dim={!!why} className="party-face" />
+            <span className="party-face-name" style={{ fontSize: `${size(s.name)}rem` }}>
+              {s.name}
+            </span>
+            {more && <span className="party-face-note">{more}</span>}
           </Choice>
         );
       })}
@@ -170,5 +224,5 @@ export function SoundCheck({ play, onDone, busy, done }: { play?: () => void; on
   );
 }
 
-/** A short click under the thumb that you can also hear. */
+/** A short click under the thumb. Silent unless the screen has asked for sound with usePhoneSound(). */
 export const tapSound = (): void => fx.pop(0, 0.14);

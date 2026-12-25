@@ -25,17 +25,49 @@
 
 Flat shapes with thick dark outlines (`INK`, #22143f), few colours, big silhouettes, one joke at a time. The characters are the stars; the scenery is quiet. No glitter, no gradients on every surface, no emoji, no decorative stickers. Every scene must be readable from four metres: one `<Line>` of text says what is going on, nothing under 1.4rem.
 
-- `Backdrop` (a full export of the client) paints the whole TV behind the hub's frame. The hub's title, code and player row sit on top of it, so keep the top 5rem and the bottom 7rem calm and dark enough for white text.
+- `Backdrop` (a full export of the client) paints the whole TV behind the hub's frame. Build it from `<Place>` and `<Paint>`: they use the scene's coordinates and stay under the scene whatever the shape of the window, so nobody ends up standing in the trees on a 16:10 laptop. The hub's title, code and player row sit on top of it, so keep the top 5rem and the bottom 7rem calm and dark enough for white text.
 - `<Scene>` is the game's part of the TV with its own coordinates, 1216 x 528. `<At x y>` stands somebody on it. Move things with `useFrames` and refs (`place(x, y)`), not with state.
-- `<Line>`, `<Say>`, `<Gain>`, `<Board>`, `<Rounds>`, `<CountUp>` for words and numbers.
+- Everything that moves gets its own layer (`<Paint moves>`, `<At>`) and is moved with `style.transform` only. Changing a font size, a path or an attribute of a big drawing on every frame repaints the whole TV and an old laptop drops to ten frames a second. Size with `scale()`.
+- `<Line>`, `<Say>`, `<Gain>`, `<Board>`, `<Rounds>`, `<CountUp>` for words and numbers, `<NameTag>` for names: it finds the size at which "Christopher" fits.
 - On phones: `<Ask>` for a question, `<Choice>` and `<PickSomeone>` for answers, `<Pad>` to press or hold, `<LookUp>` when the show is on the TV, `<Won>` afterwards. 48 points at least for anything you tap.
+- An answer that can be changed goes through `useWish`: it shows the tap at once and makes sure that the last tap wins, also on bad Wi-Fi. Never send such a move directly.
 - When the game is over, `view` keeps being drawn above the hub's results bar: show the winner enjoying it, or the standings with `<Board>`.
 - Calm mode (`table.calm`): fades instead of movement, no shaking, no flashing.
 
 ## Sound
 
-`tone`, `hiss`, the instruments (`bell`, `marimba`, `tuba`, `brass`, `pluck`), `tune`, `drone` and the ready-made `fx` are made with Web Audio, so there is nothing to download. All take `at`, seconds from now. On the TV they go through the hub's mute button. A phone screen that makes noise calls `usePhoneSound()`, and a game that *depends* on phone sound starts with `<SoundCheck>`. A phone that can't be heard must still be able to play: say on its screen what the others hear.
+`tone`, `hiss`, the instruments (`bell`, `marimba`, `tuba`, `brass`, `pluck`), `tune`, `drone` and the ready-made `fx` are made with Web Audio, so there is nothing to download. All take `at`, seconds from now; use it for the notes of a tune, not for things seconds ahead: a pause can't call them back, a beat of `useBeats` can wait. A sound that goes on (an engine, a crowd) is `useDrone`, which stops by itself when the game is paused. On the TV they go through the hub's mute button. A phone screen that makes noise calls `usePhoneSound()` (only those: on an iPhone it stops whatever music that phone was playing), and a game that *depends* on phone sound starts with `<SoundCheck>`. A phone that can't be heard must still be able to play: say on its screen what the others hear.
 
 Background music comes from a small band in `music.ts`: `useMusic(table, "lake", mood)` in the TV component. Songs: lake (surf), bossa, tiptoe (sneaky), kitchen (funky), oompah (small town parade), toytown (wind-up shop), walk (jazz), tango, night (almost nothing). Moods: `easy`, `tense` (muffled bass and a clock, for the seconds before a reveal), `soft` (for reading). Give your game one song, switch to `tense` when hands are off, and pass `null` where silence is funnier or people have to listen.
 
 Everything a sound says must also be visible.
+
+## What the first review taught us
+
+An art director and a tester took Hang On To Me apart. What they found is worth checking in every game.
+
+**The big moment**
+- It is a scene with shots, not one pile of movement: anticipation, the hit, a held beat of about two seconds in which only the reactions move, then the points.
+- Reveal in the order that builds. The piece that decides everything comes last, after an extra half second with the music gone.
+- Words must not give away the picture. The line that tells what happened comes after it has happened.
+- The thing that hits somebody has to touch them on screen, and nobody may react before it does.
+- The disaster is the funniest result, so it gets a show of its own. A screen on which nothing changes for five seconds is broken.
+- A success needs an event too, not five seconds of the same bobbing.
+
+**True at a glance**
+- Every sentence has to be true in every case: with nobody, with one, with everybody, with ties, with somebody who tapped nothing. Say "everybody" only when it was everybody. Never write out a number that a clock beside it contradicts.
+- A special rule that matters now is said again now, on the phone, where the decision is made.
+- Somebody who tapped nothing is still on screen and still looks good.
+
+**Phones**
+- Buttons stay where they are for as long as a thumb may be on its way: same buttons, same order, pressed instead of gone, a hint that keeps its height.
+- A reason why something can't be tapped has to be readable. Grey out the picture, not the words.
+- A tap in the last moment is either counted or answered, in every round, also in the late ones with extra rules.
+
+**The rest**
+- Names: "Grandma Jo", "Christopher" and "Aunt Theresa" at a table of four must be readable in full, on the TV and on the phone.
+- Use the room there is. At four people the characters are big; at ten they are in two rows and still have names.
+- Calm mode shows still pictures that fade into each other. Nothing travels across the screen.
+- Scenery must not jump, run backwards or show its seams between two steps. Between scenes: a short wipe or fade.
+- The hub's bar already says who won. The last screen shows them enjoying it in the game's own world, with everybody else around them.
+- Somebody can leave at any moment: `waiting()` and "everybody is in" must not count them.

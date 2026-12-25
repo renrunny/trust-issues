@@ -8,25 +8,35 @@
  * holds it still.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { TableView } from "@/hub/contract";
 
 type Clocked = Pick<TableView, "clock" | "serverNow" | "paused">;
 
-/** A function that tells the seconds since the running clock started. 0 when no clock runs. */
+/**
+ * A function that tells the seconds since the running clock started. 0 when no
+ * clock runs. It is the same function for as long as the component lives: news
+ * from the server, a pause or an extra fifteen seconds never restart anything
+ * that is running on it.
+ */
 export function usePlayhead(table: Clocked): () => number {
   const { clock, serverNow, paused } = table;
   const deadline = clock?.deadline ?? null;
   const total = clock?.total ?? 0;
-  const held = useRef<number | null>(null);
-  const read = useCallback(() => (deadline === null ? 0 : Math.max(0, (total - (deadline - serverNow())) / 1000)), [deadline, total, serverNow]);
+  const now = useRef({ deadline, total, serverNow, held: null as number | null });
+  const read = useCallback(() => {
+    const { deadline: end, total: long, serverNow: server, held } = now.current;
+    return held ?? (end === null ? 0 : Math.max(0, (long - (end - server())) / 1000));
+  }, []);
 
-  useEffect(() => {
-    if (!paused) held.current = null;
-    else if (held.current === null) held.current = read();
-  }, [paused, read]);
+  useLayoutEffect(() => {
+    const { held } = now.current;
+    now.current = { deadline, total, serverNow, held: null };
+    // The server moves the deadline along while a pause lasts; we stay where we stopped.
+    if (paused) now.current.held = held ?? read();
+  }, [deadline, total, serverNow, paused, read]);
 
-  return useCallback(() => held.current ?? read(), [read]);
+  return read;
 }
 
 /** Calls `draw` before every repaint with the playhead, for as long as `on`. Move things with refs in here, not with state. */
@@ -75,6 +85,8 @@ export function useT(table: Clocked, perSecond = 30, on = true): number {
  * seconds on the playhead. Returns how many have happened, and calls `onBeat`
  * for each as it passes. Beats that were already over when the screen opened
  * are counted but not called, so a reloaded TV doesn't play them all at once.
+ * Nothing is called twice or during a pause. Pass a `key` that changes with
+ * every new show (`table.step` will do).
  */
 export function useBeats(table: Clocked, moments: readonly number[], onBeat?: (i: number) => void, key: string | number = ""): number {
   const playhead = usePlayhead(table);
@@ -92,8 +104,8 @@ export function useBeats(table: Clocked, moments: readonly number[], onBeat?: (i
       const t = playhead();
       const now = list.current.filter((m) => m <= t).length;
       if (now !== n) {
-        if (n === -1) {
-          // Beats from the last half second still count as "now".
+        // Just opened, or a new clock has started: beats from the last half second still count as "now".
+        if (now < n || n === -1) {
           for (let i = 0; i < now; i++) if (t - list.current[i] < 0.5) call.current?.(i);
         } else for (let i = n; i < now; i++) call.current?.(i);
         n = now;

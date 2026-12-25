@@ -24,6 +24,32 @@
   will-change: transform;
 }
 
+/* The painted place behind the whole TV. Its stage lies exactly under the game's scene. */
+.party-place { position: absolute; inset: 0; overflow: hidden; }
+.party-place-stage {
+  position: absolute;
+  top: 4.7rem;
+  left: 50%;
+  width: 76rem;
+  height: 33rem;
+  margin-left: -38rem;
+  transform-origin: 50% 0;
+}
+.party-place-stage > svg.party-paint { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.party-place-stage > svg.party-paint[data-moves] { will-change: transform; }
+
+/* A name under or above somebody. */
+.party-tag {
+  display: inline-block;
+  padding: 0.12em 0.4em 0.2em;
+  border-radius: 0.45em;
+  background: #0c0a1dd9;
+  color: var(--color-paper);
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
 /* The one line that says what is going on. Always the same place, always readable. */
 .party-line {
   display: inline-flex;
@@ -165,6 +191,20 @@
 .party-choice:disabled { cursor: default; }
 .party-choice:disabled:not([aria-pressed="true"]) { opacity: 0.4; }
 .party-choice[data-tall] { min-height: 7rem; flex-direction: column; justify-content: center; gap: 0.4rem; text-align: center; }
+
+/* Faces to tap. The type is as large as the longest names allow: two lines, never cut. */
+.party-faces { display: grid; gap: 0.7rem; }
+.party-faces .party-choice { min-height: 7rem; padding: 0.55rem 0.35rem; font-size: 1.05rem; line-height: 1.1; }
+.party-faces .party-face { font-size: 1.7rem; }
+.party-faces[data-size="big"] .party-choice { min-height: 9rem; font-size: 1.1rem; }
+.party-faces[data-size="big"] .party-face { font-size: 2.3rem; }
+.party-faces[data-size="small"] { gap: 0.5rem; }
+.party-faces[data-size="small"] .party-choice { min-height: 5.4rem; gap: 0.25rem; padding-block: 0.35rem; font-size: 0.95rem; }
+.party-faces[data-size="small"] .party-face { font-size: 1.25rem; }
+.party-face-name { max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; }
+.party-face-note { font-size: 0.95rem; font-weight: 700; opacity: 0.8; }
+/* Why not: that has to be read, so only the face goes dim. */
+.party-faces .party-choice:disabled:not([aria-pressed="true"]) { opacity: 1; background: transparent; box-shadow: inset 0 0 0 2px #ffffff1f; }
 
 @media (prefers-reduced-motion: reduce) {
   .party-gain { animation-duration: 0.01s; }

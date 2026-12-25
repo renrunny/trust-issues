@@ -10,5 +10,6 @@ export * from "./clips";
 export { useMusic, type Mood, type Song } from "./music";
 export * from "./phone";
 export * from "./Puppet";
+export { ems } from "./text";
 export * from "./time";
 export * from "./tv";

@@ -2,9 +2,10 @@
 
 /** Pieces for the TV half of the party games: a stage to put characters on, one line of text, points and standings. */
 
-import { useEffect, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import type { PlayerId, SeatView, TableView } from "@/hub/contract";
 import { Avatar, cx, fmt } from "@/hub/kit";
+import { ems } from "./text";
 import "./party.css";
 
 /** Scene units are 1/16 rem: the game's part of the TV is 1216 wide and 528 high. */
@@ -25,6 +26,82 @@ export function Scene({ paint, children, className, style }: { paint?: ReactNode
       )}
       {children}
     </div>
+  );
+}
+
+/**
+ * The painted place behind the whole TV, for a game's `Backdrop`. Paint in
+ * scene units (0,0 is the top left corner of the <Scene>), so that the ground
+ * you paint is the ground people stand on whatever the shape of the window,
+ * also when the results bar makes the stage smaller. The scene ends at 1216 x
+ * 528, but the TV does not: paint from x = -700 to 1900 and y = -80 to 900.
+ * `sky` and `ground` are the plain colours above and below all that.
+ *
+ *   <Place sky="#1b1547" ground="#0c2547">
+ *     <Paint>…hills…</Paint>
+ *     <Paint ref={trees} moves>…</Paint>      moved with trees.current.style.transform = place(x, 0)
+ *   </Place>
+ */
+export function Place({ sky, ground, children }: { sky: string; ground: string; children: ReactNode }) {
+  const stage = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const real = document.querySelector<HTMLElement>('[data-testid="game-stage"]');
+    const box = real?.parentElement;
+    if (!real || !box) return;
+    const follow = () => {
+      const width = real.offsetWidth;
+      if (stage.current && width) stage.current.style.transform = `scale(${real.getBoundingClientRect().width / width})`;
+    };
+    const size = new ResizeObserver(() => requestAnimationFrame(follow));
+    size.observe(box);
+    const style = new MutationObserver(follow);
+    style.observe(real, { attributes: true, attributeFilter: ["style"] });
+    follow();
+    return () => {
+      size.disconnect();
+      style.disconnect();
+    };
+  }, []);
+  return (
+    <div className="party-place" style={{ background: `linear-gradient(${sky} 50%, ${ground} 50%)` }}>
+      <div ref={stage} className="party-place-stage">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * One layer of paint in scene units. Give everything that moves its own layer
+ * with `moves` and slide that with style.transform: then it is painted once
+ * and an old laptop only has to push it around.
+ */
+export function Paint({ children, moves, ref, style }: { children: ReactNode; moves?: boolean; ref?: Ref<SVGSVGElement>; style?: CSSProperties }) {
+  return (
+    <svg ref={ref} className="party-paint" viewBox={`0 0 ${SCENE.w} ${SCENE.h}`} data-moves={moves ? "" : undefined} style={style} aria-hidden>
+      {children}
+    </svg>
+  );
+}
+
+/**
+ * Somebody's name in a box no wider than `width` scene units. Long names get
+ * smaller type first (never under 1.15rem), then lose what comes after the
+ * first word if nobody else starts with that word, and are cut only as a last
+ * resort.
+ */
+export function NameTag({ table, id, width, size = 1.6, className, children }: { table: Pick<TableView, "seats" | "who">; id: PlayerId; width: number; size?: number; className?: string; /** After the name, such as a score. */ children?: ReactNode }) {
+  const { name } = table.who(id);
+  const room = width / 16;
+  const fits = (text: string) => room / (ems(text) * 1.08 + 0.95);
+  const first = name.split(" ")[0];
+  const alone = first !== name && first.length > 1 && !table.seats.some((s) => s.id !== id && s.name.split(" ")[0] === first);
+  const text = fits(name) >= 1.3 || !alone ? name : first;
+  return (
+    <span className={cx("party-tag", className)} style={{ fontSize: `${Math.max(1.15, Math.min(size, fits(text)))}rem`, maxWidth: `${room}rem`, overflow: "hidden", textOverflow: "ellipsis" }}>
+      {text}
+      {children}
+    </span>
   );
 }
 

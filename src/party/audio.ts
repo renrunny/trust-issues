@@ -10,8 +10,9 @@
  * laid out ahead of time and land exactly on its beat.
  */
 
-import { useEffect } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { desk, enableSound, soundMuted } from "@/client/sound";
+import type { TableView } from "@/hub/contract";
 
 export interface Tone {
   /** Frequency in Hz. */
@@ -410,3 +411,23 @@ export function usePhoneSound(): void {
 
 /** Whether this device can be heard right now. */
 export const canSound = (): boolean => desk() !== null && !soundMuted();
+
+/**
+ * A sound that goes on for as long as `on` (an engine, a crowd). It stops by
+ * itself when the game is paused or the screen goes away. Change it while it
+ * runs through the ref: `hum.current?.set(...)`.
+ */
+export function useDrone(table: Pick<TableView, "paused">, on: boolean, voice: Voice, f: number, level = 0.5): RefObject<Drone | null> {
+  const running = useRef<Drone | null>(null);
+  const audible = on && !table.paused;
+  useEffect(() => {
+    if (!audible) return;
+    const d = drone(voice, f, level);
+    running.current = d;
+    return () => {
+      running.current = null;
+      d.stop();
+    };
+  }, [audible, voice, f, level]);
+  return running;
+}

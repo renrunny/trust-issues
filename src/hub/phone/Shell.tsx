@@ -307,6 +307,10 @@ export function PhoneShell({
   children: ReactNode;
 }) {
   const seat = table?.seats.find((s) => s.id === me.id);
+  // Once somebody has answered their clock goes, but its place stays until the step is over:
+  // otherwise all the buttons jump up under a thumb that is about to change the answer.
+  const [asked, setAsked] = useState<string | null>(null);
+  if (table && seat?.waiting && asked !== table.step) setAsked(table.step);
   const playing = !!table && !table.over;
   const sub = me.sitOut ? "Sitting out" : me.lead ? "You're in charge" : room.house && me.kept ? room.house : null;
   return (
@@ -329,7 +333,11 @@ export function PhoneShell({
             )}
             <Menu hub={hub} room={room} me={me} onLeave={onLeave} />
           </div>
-          {table && !table.over && seat && ((seat.waiting && !table.clock?.steady) || table.paused) && <CountdownBar table={table} />}
+          {table && !table.over && seat && (table.paused || (!table.clock?.steady && (seat.waiting || asked === table.step))) && (
+            <div className={seat.waiting || table.paused ? undefined : "invisible"}>
+              <CountdownBar table={table} />
+            </div>
+          )}
         </header>
 
         {!hub.online && <Reconnecting />}
