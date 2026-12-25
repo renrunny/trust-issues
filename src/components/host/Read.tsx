@@ -432,7 +432,7 @@ function Guesses({ beat, round }: { beat: BeatOf<"readGuesses">; round: ReadRoun
   // A whole block that earned the same gets it said once.
   // In a big room they stand behind each other, and then every block has one tag for all of them.
   const earned = standing.map((here) => [...new Set(here.map(pts).filter((p) => p > 0))].sort((a, b) => b - a));
-  const shared = standing.map((here) => (ids.length > 6 && here.length > 1) || (here.length > 2 && here.every((id) => pts(id) === pts(here[0]))));
+  const shared = standing.map((here) => (ids.length > 6 && here.length > 1) || (here.length > 1 && here.every((id) => pts(id) === pts(here[0]))));
   return (
     <>
       <Head
@@ -449,7 +449,7 @@ function Guesses({ beat, round }: { beat: BeatOf<"readGuesses">; round: ReadRoun
           standing={standing}
           part={(id) => ({
             mood: !known ? "idle" : beat.result[id] === "top" ? "win" : beat.result[id] === "near" ? "happy" : "sad",
-            over: known && pts(id) > 0 && !shared[beat.guesses[id]] && <Points pts={pts(id)} size={ids.length > 6 ? 1.35 : 1.8} />,
+            over: known && pts(id) > 0 && !shared[beat.guesses[id]] && <Points pts={pts(id)} size={ids.length > 6 ? 1.35 : round.mult > 1 && standing[beat.guesses[id]].filter((x) => pts(x) > 0).length > 1 ? 1.45 : 1.8} />,
             delay: 0.2 + (order.indexOf(id) / Math.max(1, order.length)) * 0.9,
           })}
           tag={(i, narrow) => known && shared[i] && earned[i].length > 0 && <Points pts={earned[i][0]} or={earned[i].slice(1)} size={ids.length > 6 ? 1.5 : 2} each={!narrow && standing[i].every((id) => pts(id) === earned[i][0])} />}
