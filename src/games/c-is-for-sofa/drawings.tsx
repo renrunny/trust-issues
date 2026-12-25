@@ -9,14 +9,14 @@
  * three or four flat colors, no letters.
  */
 
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { INK } from "@/components/cast/ink";
 import { cx } from "@/hub/kit";
 import type { ArtId } from "./content/things";
 import { POSE_BOX, POSES } from "./poses";
 
 /** What everything is drawn on, on the wall and on the phones. */
-export const PAPER = "#fdf5e3";
+const PAPER = "#fdf5e3";
 
 const red = "#e4573d";
 const wine = "#b93a3f";
@@ -873,9 +873,9 @@ function Figure({ id }: { id: string }) {
 }
 
 /** Whatever hangs in a frame without a camera. Fills its parent. */
-export function Drawing({ art, className, style }: { art: string; className?: string; style?: CSSProperties }) {
+export function Drawing({ art, className }: { art: string; className?: string }) {
   return (
-    <span className={cx("block", className)} style={{ background: PAPER, ...style }}>
+    <span className={cx("block", className)} style={{ background: PAPER }}>
       {POSES[art] ? (
         <Figure id={art} />
       ) : (

@@ -286,11 +286,12 @@ export function Reading({ view, table }: TvProps<View>) {
         const hush = making && !down && (opening > 0 || !reading);
         const side = camp(id);
         const beside = side ? camps![side].length : 0;
-        /** In a crowd of two rows the points would hide the faces behind. */
-        const low = asking && beside > 4;
+        /** More than four stand in two rows. Points above the heads in front would hide the faces behind. */
+        const crowded = asking && beside > 4;
+        const behind = asking && to.y < 500;
         const flip = asking && !paid ? side === "right" : !showing && !making ? i % 2 === 1 && id !== idler : false;
         return (
-          <Walker key={id} table={table} to={to} fade={fade} from={!showing && view.ran < 1 ? outside(to) : undefined} z={asking && to.y < 500 ? 28 : 30 + (making ? 6 : 0)}>
+          <Walker key={id} table={table} to={to} fade={fade} from={!showing && view.ran < 1 ? outside(to) : undefined} z={behind ? 28 : 30 + (making ? 6 : 0)}>
             {hush ? (
               <div className={cx(!calm && inside > 0 && !showing && "c-is-for-sofa-shake")} style={{ "--shake": `${Math.min(4, inside) * 0.006}em` } as CSSProperties}>
                 <Hush index={avatar} wide={held} still={calm} />
@@ -307,9 +308,9 @@ export function Reading({ view, table }: TvProps<View>) {
               </span>
             )}
             {paid && show && (
-              <span className="c-is-for-sofa-gain" data-low={low ? "" : undefined}>
+              <span className="c-is-for-sofa-gain" data-low={crowded && !behind ? "" : undefined}>
                 {show.reading.first.includes(id) && <b className="animate-pop">First.</b>}
-                <Gain n={points(id)} size={points(id) > 0 ? (low ? 2.3 : 3) : 2} />
+                <Gain n={points(id)} size={points(id) > 0 ? (crowded ? 2.3 : 3) : 2} />
               </span>
             )}
           </Walker>

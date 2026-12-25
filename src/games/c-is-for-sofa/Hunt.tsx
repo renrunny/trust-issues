@@ -4,7 +4,8 @@
  * The wall between two readings: teams find each other in front of it, run off
  * and come back with covered frames, and then the lights go out while the last
  * photos develop. While people are out hunting, one of every team keeps an eye
- * on the nails, and swaps with whoever comes in to hang something up.
+ * on the nails, steps aside for whoever comes in to hang something up, and then
+ * swaps with them.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

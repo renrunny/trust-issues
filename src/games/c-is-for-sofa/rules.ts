@@ -59,12 +59,10 @@ export interface Team {
 }
 
 /** One reading that is over. */
-export interface Hung {
+interface Hung {
   round: number;
   who: PlayerId[];
   word: string;
-  /** The catch as it was printed. */
-  limit: string;
   photos: (Photo | null)[];
   words: Record<PlayerId, string>;
   asked: number;
@@ -172,12 +170,12 @@ export interface View {
   star?: { hung: number; slot: number; line: string } | null;
 }
 
-export type Exhibit = Pick<Hung, "round" | "who" | "word" | "limit" | "photos"> & {
+type Exhibit = Pick<Hung, "word" | "photos"> & {
   /** Per frame: somebody misread it, so it hangs crooked. */
   crooked: boolean[];
 };
 
-export interface Card {
+interface Card {
   /** Index into teams, or -1 for the warm-up. */
   team: number;
   who: PlayerId[];
@@ -467,7 +465,7 @@ export default defineRules<State, Move, View>({
       if (s.up >= 0) {
         const t = s.teams[s.up];
         const { words, asked, verdict } = s.reading;
-        s.wall.push({ round: s.round, who: t.who, word: t.word, limit: catchOf(s, t), photos: t.frames, words, asked, verdict });
+        s.wall.push({ round: s.round, who: t.who, word: t.word, photos: t.frames, words, asked, verdict });
       }
       return onwards(s, table);
     }
@@ -516,7 +514,7 @@ export default defineRules<State, Move, View>({
       ...(me === null && (s.phase === "develop" || (s.phase === "hunt" && s.settling)) ? { preload: s.teams.flatMap((x) => x.frames.flatMap((f) => f?.clip ?? [])).sort() } : {}),
       ...(s.phase === "over"
         ? {
-            wall: s.wall.map(({ round, who, word, limit, photos, words }) => ({ round, who, word, limit, photos, crooked: photos.map((p, i) => !!p && Object.values(words).some((w) => w[i] !== word[i])) })),
+            wall: s.wall.map(({ word, photos, words }) => ({ word, photos, crooked: photos.map((p, i) => !!p && Object.values(words).some((w) => w[i] !== word[i])) })),
             star: starOf(s, table.seats),
           }
         : {}),

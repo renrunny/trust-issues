@@ -10,9 +10,9 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ems } from "@/hub/kit";
 import { shrinkPhoto, uploadClip } from "@/party";
 
-export type CameraState = "off" | "asking" | "on" | "refused";
+type CameraState = "off" | "asking" | "on" | "refused";
 /** How a request for the camera ended. "stale": it was no longer wanted by the time it was answered, which says nothing about a no. */
-export type Opened = "on" | "refused" | "stale";
+type Opened = "on" | "refused" | "stale";
 
 export interface Camera {
   state: CameraState;

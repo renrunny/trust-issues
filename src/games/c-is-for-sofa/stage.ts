@@ -250,7 +250,7 @@ export function carrying(frame: number, size: number, face: { y: number; s: numb
 /* The last wall                                                       */
 /* ------------------------------------------------------------------ */
 
-export interface Hanging {
+interface Hanging {
   /** Width of each small frame. */
   frame: number;
   /** Per word: the middle and top of its row of frames. */

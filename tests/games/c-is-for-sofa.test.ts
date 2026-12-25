@@ -797,7 +797,7 @@ describe("C Is for Sofa at the table", () => {
     }
     const v = view(t, null);
     expect(v.wall).toHaveLength(6);
-    expect(v.wall!.every((h) => h.photos.every((p) => p?.clip) && h.limit.length > 5)).toBe(true);
+    expect(v.wall!.every((h) => h.photos.every((p) => p?.clip))).toBe(true);
     expect(v.wall!.every((h) => h.crooked.join() === [...h.word].map((_, i) => i === 1).join())).toBe(true);
     expect(v.star!.slot).toBe(1);
     expect(v.star!.line).toMatch(/^Photo of the evening: .+'s [A-Z]\. .+ and .+ still say [AE]\.$/);

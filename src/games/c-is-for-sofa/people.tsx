@@ -75,10 +75,10 @@ export function Guest(props: { index: number; mood?: Mood; flip?: boolean; still
 }
 
 /** Both hands over the mouth. `wide` is the last second before the plate turns. */
-export function Hush({ index, wide, still, className, style }: { index: number; wide?: boolean; still?: boolean; className?: string; style?: CSSProperties }) {
+export function Hush({ index, wide, still }: { index: number; wide?: boolean; still?: boolean }) {
   const { x, y, s } = memberOf(index).face;
   const at = y + 27 * s;
-  return <Puppet index={index} mood={wide ? "shock" : "deadpan"} l={{ x: x - 8 * s, y: at, bend: -30 }} r={{ x: x + 9 * s, y: at + 2, bend: 30 }} armsBehind={false} still={still} shadow className={cx("c-is-for-sofa-puppet", className)} style={style} />;
+  return <Puppet index={index} mood={wide ? "shock" : "deadpan"} l={{ x: x - 8 * s, y: at, bend: -30 }} r={{ x: x + 9 * s, y: at + 2, bend: 30 }} armsBehind={false} still={still} shadow className="c-is-for-sofa-puppet" />;
 }
 
 /**

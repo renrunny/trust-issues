@@ -27,17 +27,6 @@ const FLOOR = "#4d3020";
 /* The room                                                            */
 /* ------------------------------------------------------------------ */
 
-/** A picture lamp on its bent arm. (0, 0) is where it touches the frame. */
-export function LampArt({ w = 78 }: { w?: number }) {
-  return (
-    <g>
-      <path d="M0 6V-9" {...ink} strokeWidth={9} />
-      <path d="M0 6V-9" stroke={BRASS} strokeWidth="3.5" />
-      <rect x={-w / 2} y="-19" width={w} height="13" rx="6.5" fill={BRASS} {...ink} strokeWidth={4.5} />
-    </g>
-  );
-}
-
 function Thermostat({ plaque, sold }: { plaque: boolean; sold: boolean }) {
   return (
     <g transform={`translate(${THERMOSTAT.x} ${THERMOSTAT.y})`}>
@@ -187,9 +176,9 @@ function Snapshot({ url, onLoad }: { url: string; onLoad?: () => void }) {
 }
 
 /** The gray cloth over a photo nobody may see yet. Lies over a <Frame>, inside it. */
-export function Cloth({ ref, className }: { ref?: Ref<HTMLSpanElement>; className?: string }) {
+export function Cloth({ ref }: { ref?: Ref<HTMLSpanElement> }) {
   return (
-    <span ref={ref} className={cx("c-is-for-sofa-cloth", className)}>
+    <span ref={ref} className="c-is-for-sofa-cloth">
       <svg viewBox="0 0 216 270" aria-hidden>
         <path d="M-7 -6Q108 -19 223 -6L228 262q-20 18 -40 4 -22 20 -46 4 -26 18 -52 0 -24 18 -48 0 -26 16 -54 -8z" fill="#a9b0c4" {...ink} />
         <path d="M38 -8Q28 130 42 262M106 -10Q118 130 104 262M172 -8Q188 130 172 258" fill="none" stroke="#8188a0" strokeWidth="6" strokeLinecap="round" />
@@ -208,7 +197,9 @@ export function Lamp({ w, spread }: { w: number; spread: number }) {
         <path d={`M70 -8H146L${216 + spread / k} 278Q108 306 ${-spread / k} 278z`} fill="#ffe9b0" />
       </svg>
       <svg viewBox="-45 -30 90 40" className="c-is-for-sofa-lamp" style={{ width: `${(90 * k) / 16}rem`, left: `${(-45 * k) / 16}rem`, top: `${(-30 * k) / 16}rem` }} aria-hidden>
-        <LampArt />
+        <path d="M0 6V-9" {...ink} strokeWidth={9} />
+        <path d="M0 6V-9" stroke={BRASS} strokeWidth="3.5" />
+        <rect x="-39" y="-19" width="78" height="13" rx="6.5" fill={BRASS} {...ink} strokeWidth={4.5} />
       </svg>
     </>
   );

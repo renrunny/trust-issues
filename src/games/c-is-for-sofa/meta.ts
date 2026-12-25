@@ -20,7 +20,7 @@ const meta: GameMeta = {
     "Whole word right: 1 more, or 2 if you had it first.",
     "New partner every round. In the last one your bodies are the letters. Triple points.",
   ],
-  status: "draft",
+  status: "ready",
   order: 36,
   color: "#5aa9e6",
 };

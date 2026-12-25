@@ -111,10 +111,10 @@
   background: #fbf3e2;
   color: #22143f;
   font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.8em;
   font-weight: 800;
   line-height: 1;
 }
-.c-is-for-sofa-letter { font-size: 0.8em; }
 .c-is-for-sofa-letter > i { width: 0.36em; height: 0.1em; border-radius: 1em; background: #22143f; }
 .c-is-for-sofa-face { border: 0.13em solid #22143f; }
 .c-is-for-sofa-group[data-good] { animation: c-is-for-sofa-hop 0.5s cubic-bezier(0.3, 0, 0.5, 1) both; }
@@ -281,10 +281,10 @@
   place-items: center;
   color: #f4e7cc;
   font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.62em;
   font-weight: 800;
   line-height: 1;
 }
-.c-is-for-sofa-big { font-size: 0.62em; }
 .c-is-for-sofa-big[data-lost] { color: var(--color-coral); }
 .c-is-for-sofa-corner {
   position: absolute;
@@ -352,7 +352,6 @@
 .c-is-for-sofa-controls { display: grid; width: 100%; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; gap: 0.5rem; margin-top: auto; }
 .c-is-for-sofa-shutter { width: 4.7rem; height: 4.7rem; border: 0.4rem solid #fff; border-radius: 50%; background: radial-gradient(circle, var(--color-coral) 61%, #0b0a16 63%); cursor: pointer; touch-action: manipulation; }
 .c-is-for-sofa-shutter:active { transform: scale(0.93); }
-
 .c-is-for-sofa-shutter[aria-disabled="true"] { opacity: 0.35; }
 /* Over the lower edge of the picture, so that no button moves. */
 .c-is-for-sofa-finder .c-is-for-sofa-lost { position: absolute; right: 0; bottom: 0; left: 0; padding: 0.5rem 0.7rem; background: #0b0a16e6; font-size: 1.05rem; line-height: 1.2; }

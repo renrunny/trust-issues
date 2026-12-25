@@ -17,7 +17,7 @@ const PAUSE_MS = 1000;
 const written = (boxes: readonly string[]) => boxes.map((b) => b || ".").join("");
 
 /** Boxes with letters in them. */
-export function Boxes({ boxes, at, onPick, tone }: { boxes: readonly string[]; at?: number | null; onPick?: (i: number) => void; tone?: "locked" }) {
+function Boxes({ boxes, at, onPick, tone }: { boxes: readonly string[]; at?: number | null; onPick?: (i: number) => void; tone?: "locked" }) {
   return (
     <div className="c-is-for-sofa-boxes" data-tone={tone}>
       {boxes.map((b, i) => (
