@@ -543,6 +543,46 @@ describe("C Is for Sofa at the table", () => {
     expect(state(t).reading!.worth).toEqual([2, 2, 0]);
   });
 
+  it("counts from the last key, not from the button", () => {
+    const t = table(4);
+    hunting(t);
+    shootAll(t);
+    until(t, "read");
+    const word = wordUp(t);
+    const [sure, unsure] = readers(t);
+    const start = t.now;
+    const at = (seconds: number) => (t.now = start + seconds * 1000);
+    at(6);
+    t.move(unsure, { type: "read", word, at: 5, done: false });
+    at(8);
+    t.move(sure, { type: "read", word, at: 7.8, done: true });
+    at(11);
+    t.move(unsure, { type: "read", word, at: 5, done: true });
+    expect(state(t).guesses[unsure].at).toBe(5);
+    until(t, "show");
+    expect(state(t).reading!.first).toEqual([unsure]);
+  });
+
+  it("isn't confused by boxes that were held up on the way", () => {
+    const t = table(4);
+    hunting(t);
+    shootAll(t);
+    until(t, "read");
+    const word = wordUp(t);
+    const [me] = readers(t);
+    t.now += 9000;
+    t.move(me, { type: "read", word, at: 6, done: false });
+    t.move(me, { type: "read", word: `${word.slice(0, 1)}..`, at: 4, done: false });
+    expect(state(t).guesses[me].word).toBe(word);
+    // Thought better of it: newer, so it counts.
+    t.move(me, { type: "read", word: `${word.slice(0, 2)}.`, at: 8, done: false });
+    expect(state(t).guesses[me].word).toBe(`${word.slice(0, 2)}.`);
+    t.move(me, { type: "read", word, at: 8.5, done: true });
+    // The button was quicker than the draft before it. Nobody is told off for that.
+    expect(t.move(me, { type: "read", word: `${word.slice(0, 2)}.`, at: 8, done: false }).ok).toBe(true);
+    expect(state(t).guesses[me]).toMatchObject({ word, done: true });
+  });
+
   it("lets nobody read their own, change a locked word or be funny on television", () => {
     const t = table(4);
     hunting(t);

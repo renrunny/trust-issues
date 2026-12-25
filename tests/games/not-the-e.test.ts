@@ -397,6 +397,28 @@ describe("a round", () => {
     expect(t.over).toBe(true);
   });
 
+  it("still pays for a right guess by somebody who then leaves, and doesn't recount while the answer is up", () => {
+    const t = table(5);
+    deal(t, ["SHARK", "TIGER", "BEE", "COW", "LION"]);
+    send(t, { p1: "VVVVVV", p2: "GRRRRR", p3: "ZZZZZZ", p4: "MOOOO", p5: "ROAR" });
+    until(t, "guess");
+    const thing = reading(t);
+    const writer = `p${["SHARK", "TIGER", "BEE", "COW", "LION"].indexOf(thing) + 1}`;
+    const [a, b, c, d] = ids(5).filter((x) => x !== writer);
+    t.move(a, { type: "guess", at: at(t, thing) });
+    t.move(b, { type: "guess", at: at(t, thing) });
+    t.leave(b);
+    // Gone without a word: nobody waits for them, and they aren't counted.
+    t.leave(d);
+    t.move(c, { type: "guess", at: at(t, "GHOST") });
+    until(t, "answer");
+    expect(state(t).answer).toMatchObject({ asked: 3, points: { [writer]: 2 } });
+    expect(state(t).answer!.right.sort()).toEqual([a, b].sort());
+    t.leave(c);
+    t.arrive("p9");
+    expect(see(t, null).answer!.asked).toBe(3);
+  });
+
   it("gives somebody who comes late a thing in the next round", () => {
     const t = table(3);
     t.arrive("p9");

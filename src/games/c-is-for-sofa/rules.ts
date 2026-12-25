@@ -92,7 +92,7 @@ export interface State {
   bare: boolean;
   /** Whose photos are up: an index into teams, or -1 for the warm-up. */
   up: number;
-  guesses: Record<PlayerId, Guess & { done: boolean }>;
+  guesses: Record<PlayerId, Guess & { /** `at` as the phone put it, to tell which of two is the newer one. */ said: number; done: boolean }>;
   /** How long the photos had been up when the running clock was started. */
   ran: number;
   reading: Reading | null;
@@ -405,13 +405,18 @@ export default defineRules<State, Move, View>({
     if (move.type === "read") {
       if (s.phase !== "read" && s.phase !== "lock") return refuse("Too late, the frames are turning.");
       if (s.up >= 0 && team === s.teams[s.up]) return refuse("Those are yours. Say nothing.");
-      if (s.guesses[me]?.done) return refuse("You have locked it in.");
+      const was = s.guesses[me];
+      // Boxes that were held up on the way, and arrive after the button or after newer ones, change nothing.
+      if (was?.done) return move.done ? refuse("You have locked it in.") : s;
+      if (was && !move.done && move.at < was.said) return s;
       const letters = wordUp(s).length;
       if (move.word.length !== letters) return refuse(`This one has ${letters === 3 ? "three" : "four"} letters.`);
       if (move.done && move.word.includes(".")) return refuse("There is still an empty box. Guess.");
       // Half a word that is only passing through isn't worth a scolding. It just isn't kept.
       if (isRude(move.word)) return move.done ? refuse("Not on this TV.") : s;
-      s.guesses[me] = { word: move.word, at: fairTime(move.at, s.ran + (table.clock?.elapsed ?? 0)), done: move.done };
+      const at = fairTime(move.at, s.ran + (table.clock?.elapsed ?? 0));
+      // The button pressed late doesn't make a word later that has been here for a while.
+      s.guesses[me] = { word: move.word, at: was?.word === move.word ? Math.min(was.at, at) : at, said: move.at, done: move.done };
       // A phone sends its boxes by itself when time runs out. Empty ones are nobody's doing.
       if (/[A-Z]/.test(move.word)) s.awake[me] = s.round;
       return s.phase === "read" ? check(s, table) : s;

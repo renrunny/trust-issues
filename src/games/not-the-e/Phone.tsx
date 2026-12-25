@@ -99,6 +99,12 @@ function Write({ view, table, mine, send }: { view: View; table: TableView; mine
   const wrong = trouble(text, mine.thing, view.alive);
   const bell = view.locked === "bell";
   const { paused } = table;
+  // "The game is paused." stops being true when it isn't.
+  const [held, setHeld] = useState(paused);
+  if (held !== paused) {
+    setHeld(paused);
+    if (!paused) setNote(null);
+  }
   const hand = useClueLine(
     send,
     mine.n,
@@ -279,7 +285,7 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
       const n = answer.points[me.id] ?? 0;
       const thing = wall[answer.at];
       if (my?.writer) {
-        const asked = table.seats.filter((s) => !s.gone && !reading.by.includes(s.id)).length;
+        const { asked } = answer;
         const right = answer.right.length;
         if (!own) return <LookUp me={me} title={`It was ${thing}.`}>{"Yours. You wrote nothing."}</LookUp>;
         return (

@@ -380,3 +380,6 @@
   .not-the-e-graves { gap: 0.4rem; }
   .not-the-e-graves > button { height: 3.5rem; }
 }
+
+/* Write says itself why a clue came back. The hub's copy below it would push the keys up under a thumb. */
+.not-the-e-write + * { display: none; }

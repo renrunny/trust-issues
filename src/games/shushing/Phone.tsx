@@ -308,7 +308,10 @@ function Night({ view, table, me, send, ear }: Part & { ear: Listening }) {
             className="shushing-here"
             onDown={() => {
               setHere(true);
-              void send({ type: "here" });
+              // Turned down, by a pause for one: then it is still to do.
+              void send({ type: "here" }).then((res) => {
+                if (!res.ok) setHere(false);
+              });
             }}
           >
             I&apos;m here
@@ -369,9 +372,11 @@ function Slept({ view, table, me }: Part) {
   const unsaid = view.unsaid?.find((u) => u.id === me.id);
   // Never before the TV has shown it.
   if (!outcome || t < (bonus ?? gains[gains.length - 1] ?? 0.6) + 0.5) return <LookUp me={me} mood="idle" />;
+  // Said out loud, but turned down with no time left to say it again.
+  const again = view.again[me.id];
   if (unsaid)
     return (
-      <LookUp me={me} mood="sly" title="You kept that one to yourself.">
+      <LookUp me={me} mood="sly" title={again === "together" ? "Somebody was talking already." : again === "unheard" ? "Too quiet to count." : "You kept that one to yourself."}>
         “{unsaid.text}”
       </LookUp>
     );

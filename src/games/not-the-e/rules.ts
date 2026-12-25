@@ -47,6 +47,8 @@ export interface Answer {
   at: number;
   picks: Record<PlayerId, number>;
   right: PlayerId[];
+  /** How many people could have got it. Counted once: somebody may leave while the TV is still saying so. */
+  asked: number;
   points: Scores;
 }
 
@@ -226,7 +228,8 @@ function next(s: State, table: Table): State {
 
 function answer(s: State, table: Table): State {
   const at = s.queue[s.turn];
-  const by = guessers(s);
+  // Whoever tapped and then left still counts: their face is on the wall.
+  const by = Object.keys(s.scores).filter((id) => s.dealt[id] !== at && (!s.gone.includes(id) || s.picks[id] !== undefined));
   const right = by.filter((id) => s.picks[id] === at);
   const clues = cluesFor(s, at);
   const each = worth(s.round);
@@ -234,7 +237,7 @@ function answer(s: State, table: Table): State {
   for (const id of right) points[id] = each;
   for (const c of clues) points[c.by] = right.length * each;
   s.phase = "answer";
-  s.answer = { at, picks: s.picks, right, points };
+  s.answer = { at, picks: s.picks, right, asked: by.length, points };
   s.asked += by.length;
   s.hits += right.length;
   if (by.length && (right.length === by.length || !right.length)) {

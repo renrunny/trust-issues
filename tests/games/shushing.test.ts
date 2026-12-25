@@ -548,6 +548,17 @@ describe("who says what", () => {
     expect(ids(n).map((id) => spoken[id])).toEqual(ids(n).map(() => 3));
   });
 
+  it.each([7, 8, 9, 10])("never leaves a second stretch to the one or two of %i people who were away for the first", (n) => {
+    for (let away = 1; away <= n - 3; away++) {
+      const first = speakersFor(1, ids(n).slice(away), {}, [], seededRng(away));
+      const now = speakersFor(2, ids(n), Object.fromEntries(first.map((id) => [id, 1])), first, seededRng(away));
+      expect(now.length).toBeGreaterThanOrEqual(3);
+      expect(now.length).toBeLessThanOrEqual(6);
+      // Whoever was away comes first.
+      expect(ids(away).filter((id) => now.includes(id)).length).toBe(Math.min(away, now.length));
+    }
+  });
+
   it("brings nothing back that this house has heard, as long as there is something new", () => {
     const seen: Record<string, number> = {};
     for (let game = 1; game <= 12; game++) {
@@ -695,6 +706,40 @@ describe("a stretch", () => {
     goTo(t, OPENS + 2.5);
     send(t, "p1", { type: "pad", what: "line", from: OPENS, to: OPENS + 1.8, on: false });
     expect(state(t).lines.p1).toMatchObject({ from: OPENS, ok: true });
+  });
+
+  it("isn't over before it began because somebody skipped the reading a moment late", () => {
+    const t = table(3);
+    until(t, "stretch", 1);
+    const { lastCall } = state(t);
+    goTo(t, 0.3);
+    t.skip();
+    expect(state(t)).toMatchObject({ phase: "stretch", lastCall });
+    expect(state(t).base + t.info().clock!.elapsed).toBeCloseTo(0.3, 1);
+    converse(t, ["p1"]);
+    expect(state(t).lines.p1.ok).toBe(true);
+    // The next one means it.
+    t.skip();
+    expect(state(t).phase).toBe("calm");
+    until(t, "stretch", 2);
+    goTo(t, 0.3);
+    t.skip();
+    t.skip();
+    expect(state(t).phase).toBe("calm");
+  });
+
+  it("tells somebody whose try was turned down at closing time why, and not that they kept quiet", () => {
+    const t = table(3);
+    until(t, "stretch", 1);
+    const end = state(t).lastCall;
+    goTo(t, end + 1);
+    send(t, "p1", { type: "pad", what: "line", from: end - 1.2, to: end + 0.8, on: false });
+    send(t, "p2", { type: "pad", what: "line", from: end - 0.9, to: end + 0.9, on: false }, true);
+    const v = view(t, "p2");
+    expect(v.again).toEqual({ p2: "together" });
+    expect(hintFor(v, "p2", end + 1, "closed")).toBe("Somebody was talking already. Too late to say it again.");
+    until(t, "calm");
+    expect(view(t, "p2")).toMatchObject({ again: { p2: "together" }, unsaid: [{ id: "p2" }, { id: "p3" }] });
   });
 
   it("keeps a line secret, and off the TV until it has been said", () => {
@@ -900,6 +945,34 @@ describe("a stretch", () => {
     expect(view(t, "p4").fine).toBeUndefined();
     until(t, "fine");
     expect(view(t).fine).toMatchObject({ who: "p2", to: [], gets: 0 });
+  });
+
+  it("doesn't change what has been heard when somebody leaves or joins", () => {
+    const four = table(4);
+    until(four, "stretch", 1);
+    say(four, "p2", 2.5, 9, "noise");
+    four.leave("p4");
+    expect(view(four)).toMatchObject({ phase: "stretch", tellers: 2, sound: [] });
+    until(four, "read", 2);
+    expect(view(four).tellers).toBe(1);
+
+    const three = table(3);
+    until(three, "stretch", 1);
+    say(three, "p2", 2.5, 4, "noise");
+    const { sound } = view(three);
+    expect(sound).toEqual([[2.5, 4]]);
+    three.arrive("p9");
+    expect(view(three).sound).toEqual(sound);
+  });
+
+  it("keeps a noise button up once it has been let go, whatever arrives later", () => {
+    const t = table(3);
+    until(t, "stretch", 1);
+    say(t, "p2", 3, 3.85, "noise");
+    expect(view(t).on).toBe(false);
+    send(t, "p2", { type: "pad", what: "noise", from: 3, to: 3.8, on: true });
+    expect(view(t).on).toBe(false);
+    expect(view(t).sound).toEqual([[3, 3.85]]);
   });
 
   it("fines the one most fingers point at, and hands the last fine to whoever has least", () => {

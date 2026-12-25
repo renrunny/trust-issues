@@ -227,7 +227,7 @@ export function Tv({ view, table }: TvProps<View>) {
   const blocks = blocksOf(reading?.clues ?? [], sides[0]);
   const paid = passed("points");
   const told = passed("told");
-  const asked = answer ? seats.filter((s) => !s.gone && !reading?.by.includes(s.id)).length : 0;
+  const asked = answer?.asked ?? 0;
   const right = answer?.right.length ?? 0;
   const doomed = ash[last];
   const guilty = doomed ? culprits(doomed) : [];

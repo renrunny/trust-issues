@@ -45,9 +45,13 @@ async function openMic(onLost: () => void): Promise<Mic> {
   // Turned down if nobody has tapped yet, and once more when it is closed while still waiting.
   const resume = () => void sound.resume().catch(() => {});
   resume();
+  let release = () => {};
   try {
     // Phones like to clean up a voice and turn silence down. Here the room itself is what counts.
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    release = () => {
+      for (const one of stream.getTracks()) one.stop();
+    };
     const cut = new BiquadFilterNode(sound, { type: "highpass", frequency: MIC.low });
     const meter = new AnalyserNode(sound, { fftSize: MIC.window });
     sound.createMediaStreamSource(stream).connect(cut).connect(meter);
@@ -72,11 +76,12 @@ async function openMic(onLost: () => void): Promise<Mic> {
         document.removeEventListener("visibilitychange", wake);
         sound.removeEventListener("statechange", wake);
         track.removeEventListener("ended", onLost);
-        for (const one of stream.getTracks()) one.stop();
+        release();
         void sound.close();
       },
     };
   } catch (error) {
+    release();
     void sound.close();
     throw error;
   }

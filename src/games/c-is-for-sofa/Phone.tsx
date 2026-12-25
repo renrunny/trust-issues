@@ -94,6 +94,7 @@ function Team({ view, table, me, send, mine, camera }: Props & { mine: Mine; cam
     });
   };
   const without = () => {
+    camera.close();
     setAsked(false);
     void send({ type: "ready", camera: false });
   };
@@ -353,9 +354,9 @@ function DrawingBox({ mine, word, mate, paused, send, onCamera }: { mine: Mine; 
     setSlot(null);
     setJust(to);
     timer.current = window.setTimeout(() => setJust(null), DOUBLE_MS);
-    const res = await send({ type: "draw", slot: to, art });
-    // Turned away: the frame is empty again, and its three drawings come back.
-    if (!res.ok) setChosen((was) => (was[to] === art ? Object.fromEntries(Object.entries(was).filter(([k]) => +k !== to)) : was));
+    await send({ type: "draw", slot: to, art });
+    // From here on the game knows better: it was turned away, or my partner may hang another one.
+    setChosen((was) => (was[to] === art ? Object.fromEntries(Object.entries(was).filter(([k]) => +k !== to)) : was));
   };
   return (
     <section className="party-ask">

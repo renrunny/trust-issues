@@ -18,6 +18,8 @@ export interface Camera {
   state: CameraState;
   /** Asks for the camera, or does nothing if it is running. Call it straight from a tap. A second tap waits for the same answer. */
   open: () => Promise<Opened>;
+  /** Lets go of it, also if the question is still open. */
+  close: () => void;
   /** From the camera on the back to the one on the front, and back again. */
   flip: () => void;
   /** Goes on the <video>. */
@@ -104,15 +106,13 @@ export function useCamera(wanted: boolean): Camera {
 
   const take = useCallback(async () => (screen.current && stream.current ? shrinkPhoto(screen.current) : null), []);
 
-  useEffect(() => {
-    if (!wanted) return;
-    return () => {
-      letGo();
-      setState((was) => (was === "refused" ? was : "off"));
-    };
-  }, [wanted, letGo]);
+  const close = useCallback(() => {
+    letGo();
+    setState((was) => (was === "refused" ? was : "off"));
+  }, [letGo]);
+  useEffect(() => (wanted ? close : undefined), [wanted, close]);
 
-  return { state, open, flip, video, take };
+  return { state, open, close, flip, video, take };
 }
 
 /* ------------------------------------------------------------------ */

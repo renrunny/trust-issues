@@ -36,7 +36,11 @@ export function hintFor(view: View, me: PlayerId, t: number, where: Where): stri
   if (view.phase === "read") return view.gaveUp === me ? "Buttons it is. Read it. Not out loud." : "Read it. Not out loud.";
   if (where === "held") return "";
   if (where === "said") return view.early ? "All said. Now just be quiet." : "Said. Now not a sound.";
-  if (where === "closed") return "The library is closed.";
+  if (where === "closed") {
+    if (view.again[me] === "together") return "Somebody was talking already. Too late to say it again.";
+    if (view.again[me] === "unheard") return "Too quiet to count. Too late to say it again.";
+    return "The library is closed.";
+  }
   if (where === "tapped") return "Just a tap. If you haven't said it yet, say it now.";
   if (view.again[me] === "unheard") return "Too quiet to count. A whisper can't wake her. Once more, out loud.";
   if (view.again[me] === "together") return "Somebody was talking already. Say it again.";
