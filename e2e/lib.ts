@@ -2,10 +2,14 @@
  * Helpers for driving a running Trust Issues server from the outside: an HTTP
  * client, rooms full of bots, and "play until the game reaches this moment".
  *
- * Used by e2e/play.ts (the end-to-end test), e2e/shot.ts (screenshots of any
+ * Used by e2e/play.ts (the end-to-end test), e2e/table.ts (one whole game from
+ * the shelf, with phones and a TV), e2e/shot.ts (screenshots of any
  * moment in the game) and e2e/live.ts (smoke test of a deployed site).
  */
 
+import { spawn, type ChildProcess } from "node:child_process";
+import { existsSync } from "node:fs";
+import { createServer } from "node:net";
 import type { HubAction, RoomView } from "../src/hub/types";
 import type { Action, ClientView, Settings } from "../src/game/types";
 import { hostMove, makePick, playerMove } from "../tests/bot";
@@ -231,4 +235,39 @@ export function args(argv = process.argv.slice(2)): Record<string, string> {
     }
   }
   return out;
+}
+
+/** A port of its own, so that two runs at once don't share a server that the first to finish shuts down. */
+export const freePort = () =>
+  new Promise<number>((resolve, reject) => {
+    const probe = createServer();
+    probe.once("error", reject);
+    probe.listen(0, () => {
+      const at = probe.address();
+      probe.close(() => (at && typeof at === "object" ? resolve(at.port) : reject(new Error("No free port."))));
+    });
+  });
+
+export async function startServer(port: number): Promise<{ base: string; stop: () => void }> {
+  if (!existsSync(".next/BUILD_ID")) throw new Error("No production build found. Run `npm run build` first, or pass --base.");
+  const child: ChildProcess = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], {
+    env: { ...process.env, TI_ALLOW_MEMORY_STORE: "1", TI_ALLOW_DRAFTS: "1", SUPABASE_URL: "", SUPABASE_SECRET_KEY: "", NEXT_PUBLIC_SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "" },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let log = "";
+  child.stdout?.on("data", (d) => (log += d));
+  child.stderr?.on("data", (d) => (log += d));
+  const base = `http://localhost:${port}`;
+  for (let i = 0; i < 60; i++) {
+    try {
+      const res = await fetch(`${base}/api/health`);
+      if (res.ok) return { base, stop: () => child.kill() };
+    } catch {
+      // not up yet
+    }
+    if (child.exitCode !== null) throw new Error(`The server stopped while starting:\n${log}`);
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  child.kill();
+  throw new Error(`The server did not come up:\n${log}`);
 }
