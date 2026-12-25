@@ -16,7 +16,7 @@ import { LetterArt } from "./world";
 const WALK = { up: 0.3, hop: 0.62, run: 0.82, jump: 1.5, home: 1.72 } as const;
 export const HOME = BACK.rise + WALK.home;
 /** The votes leave one after the other. */
-const flight = (i: number) => ({ from: BACK.votes + i * 0.07, to: BACK.votes + i * 0.07 + 0.6 });
+const flight = (i: number) => ({ from: BACK.votes + i * 0.07, to: BACK.votes + i * 0.07 + 0.65 });
 export const voteLands = (i: number): number => flight(i).to;
 
 const SIZE = 0.6;
@@ -42,9 +42,10 @@ export function Return({ table, letter, votes, killers, spots, home }: { table: 
       const { from, to } = flight(i);
       const k = ramp(t, from, to);
       const spot = spots[id];
-      const [x, y] = [spot.x, spot.y - spot.size * 1.12];
+      // Where their folded note stood a moment ago.
+      const [x, y] = [spot.x, Math.min(COUNTER, spot.y) - 26];
       el.style.opacity = calm ? (t < BACK.rise ? "1" : "0") : k < 1 ? "1" : "0";
-      el.style.transform = calm ? place(x, y) : place(lerp(x, BUCKET.x, k), lerp(y, BUCKET.rim, k * k) - Math.sin(k * Math.PI) * 70, `rotate(${k * 300}deg) scale(${easeOut(ramp(t, from - 0.25, from)) * (1 - k * 0.2)})`);
+      el.style.transform = calm ? place(x, y) : place(lerp(x, BUCKET.x, k), lerp(y, BUCKET.rim, k * k) - Math.sin(k * Math.PI) * 100, `rotate(${k * 300}deg) scale(${easeOut(ramp(t, from - 0.25, from)) * (1 - k * 0.2)})`);
     });
     const s = t - BACK.rise;
     if (hand.current) {

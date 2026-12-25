@@ -11,6 +11,7 @@ import { foundLine, LINES } from "./lines";
 import { Boxes, Reader } from "./Reader";
 import type { Move, View } from "./rules";
 import { LAND, timesOf } from "./stage";
+import { linesOf } from "./words";
 import { Frame } from "./world";
 
 type Props = PhoneProps<View, Move>;
@@ -110,13 +111,14 @@ function Team({ view, table, me, send, mine, camera }: Props & { mine: Mine; cam
 
   if (phase === "pairs") {
     const tapped = view.found.includes(me.id);
+    const title = alone ? LINES.pairsAlone : `You're with ${listNames(names)}.`;
     const known = mine.camera !== null && !(tapped && !asked && view.round === 1);
     return (
       <section className="party-ask">
-        <h1 className="font-display text-center text-[1.9rem] font-extrabold text-balance">{alone ? LINES.pairsAlone : `You're with ${listNames(names)}.`}</h1>
+        <h1 className="font-display text-center text-[1.9rem] font-extrabold text-balance">{title}</h1>
         <div className="c-is-for-sofa-mates">
           {(alone ? [me] : partners).map((s) => (
-            <Character key={s.id} index={s.avatar} mood={tapped ? "happy" : alone ? "sly" : "wave"} still={table.calm} style={{ fontSize: alone ? "min(8rem, 100dvh - 35.6rem)" : partners.length > 1 ? "min(8rem, 100dvh - 33.7rem)" : "min(10rem, 100dvh - 31.6rem)" }} />
+            <Character key={s.id} index={s.avatar} mood={tapped ? "happy" : alone ? "sly" : "wave"} still={table.calm} style={{ fontSize: `clamp(5rem, 100dvh - ${29.6 + linesOf(title, 1.95, 20.5) * 2}rem, ${partners.length > 1 ? 8 : 10}rem)` }} />
           ))}
         </div>
         <Catch big>{mine.limit}</Catch>

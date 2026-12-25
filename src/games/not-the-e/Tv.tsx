@@ -198,6 +198,7 @@ export function Tv({ view, table }: TvProps<View>) {
   const right = answer?.right.length ?? 0;
   const doomed = ash[last];
   const guilty = doomed ? culprits(doomed) : [];
+  const relief = fire ? reliefLine(view.alive) : null;
   const seen = fire ? witnesses(table, doomed?.who.map((w) => w.by) ?? []) : {};
   const row = rowOf(seats.length);
   const spotOf = Object.fromEntries(seats.map((s, i) => [s.id, row[i]]));
@@ -209,7 +210,7 @@ export function Tv({ view, table }: TvProps<View>) {
     if (phase === "write") return { ...home, up: true, mood: view.in.includes(s.id) ? "sly" : "think" };
     if (phase === "vote") {
       // They argue in pairs, until they have voted.
-      return { ...home, up: true, mood: view.in.includes(s.id) ? "sly" : "point", flip: !view.in.includes(s.id) && i % 2 === 1 };
+      return { ...home, up: true, mood: view.in.includes(s.id) ? "sly" : "point", flip: !view.in.includes(s.id) && (i % 2 === 1 || i === seats.length - 1) };
     }
     if (phase === "back") return { ...home, up: true, mood: passed("home") ? "win" : passed("rise") ? "shock" : "think" };
     if (phase === "over") return { ...home, spot: podium[s.id], up: true, ...ending(view, s.id, best) };
@@ -298,9 +299,9 @@ export function Tv({ view, table }: TvProps<View>) {
           <Fire table={table} times={fireTimes(ash.length, fire.clues.length > 0)} ash={ash} sky={sky} passed={passed} />
           {passed("blame") && doomed && (
             <>
-              <div className="not-the-e-verdict not-the-e-pop absolute inset-x-0 top-[0.6rem] flex flex-col items-center gap-2" style={{ zIndex: 70 }}>
-                <Line size={guilty.length ? 3.4 : 2.6}>{blameLine(doomed, guilty, seats)}</Line>
-                {reliefLine(view.alive) && <Line size={1.6}>{reliefLine(view.alive)}</Line>}
+              <div className="not-the-e-verdict not-the-e-pop absolute inset-x-0 top-[0.6rem] flex flex-col items-center gap-1" style={{ zIndex: 70 }}>
+                <Line size={!guilty.length ? 2.6 : relief ? 2.8 : 3.4}>{blameLine(doomed, guilty, seats)}</Line>
+                {relief && <Line size={1.5}>{relief}</Line>}
               </div>
               <Blame table={table} ash={doomed} spots={seen} times={fireTimes(ash.length, fire.clues.length > 0)} marked={passed("mark")} />
             </>
@@ -310,7 +311,7 @@ export function Tv({ view, table }: TvProps<View>) {
       {back && <Return table={table} letter={back.letter} votes={back.votes} killers={view.blame[back.letter] ?? []} spots={spotOf} home={passed("home")} />}
 
       {line && (
-        <div className="absolute inset-x-0 flex items-center justify-center" style={{ top: `${(phase !== "over" ? LINE_Y : view.best?.gem || view.best?.dud ? 141 : 90) / 16}rem`, zIndex: 34 }}>
+        <div className="absolute inset-x-0 flex items-center justify-center" style={{ top: `${(phase !== "over" ? LINE_Y : view.best?.gem || view.best?.dud ? 141 : 116) / 16}rem`, zIndex: 34 }}>
           <Line key={line} size={1.9} className="not-the-e-pop" tone={turned && right > 0 && right === asked ? "mint" : undefined}>
             {line}
           </Line>

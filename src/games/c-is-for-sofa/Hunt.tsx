@@ -115,8 +115,8 @@ export function Hunt({ view, table }: TvProps<View>) {
       <Headline key={line} calm={calm} tone={ending && hunting && !view.settling ? "gold" : undefined} extra={phase === "pairs" ? <span className="c-is-for-sofa-round">{`Round ${view.round} of ${view.rounds}`}</span> : null}>
         {line}
       </Headline>
-      {view.times > 1 && (
-        <span className={cx("c-is-for-sofa-triple", calm ? "animate-fade" : "animate-stamp")} data-dark={dark ? "" : undefined} aria-label="Triple points">
+      {view.times > 1 && !dark && (
+        <span className={cx("c-is-for-sofa-triple", calm ? "animate-fade" : "animate-stamp")} aria-label="Triple points">
           x{view.times}
         </span>
       )}

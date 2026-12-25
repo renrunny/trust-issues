@@ -9,6 +9,7 @@ import { answerLine, backLine, blameLine, culpritNames, sentLine, verdict, write
 import meta from "@/games/not-the-e/meta";
 import rules, { ROUNDS, slots, WORTH, type Move, type State, type View } from "@/games/not-the-e/rules";
 import { answerTimes, fireTimes, landings } from "@/games/not-the-e/show";
+import { blocksOf, BUCKET, COUNTER, onTheRight, railOf, rowOf, sheetAt, SHEET, skyline, slotX, writerSpot } from "@/games/not-the-e/stage";
 import { NOISES, PLAIN_WORDS } from "@/games/not-the-e/words";
 import { TestTable } from "../hub/harness";
 
@@ -607,4 +608,54 @@ it("keeps the numbers the screens are drawn to", () => {
   // The rounds of noises get the most time to be laughed at.
   expect(answerTimes(ROUNDS).end).toBeGreaterThan(answerTimes(1).end);
   for (const r of [1, ROUNDS]) expect(answerTimes(r).points).toBeLessThan(answerTimes(r).end);
+});
+
+describe("the stage", () => {
+  const clues = (...texts: string[]) => texts.map((text, i) => ({ by: `p${i + 1}`, text }));
+
+  it("has room for every clue, and for two at once", () => {
+    for (const texts of [["ZZZ"], ["MMMMMM"], ["ZZZ", "ZZZ"], ["MMMMMM", "WWWWWW"], ["ZZZ", "WWWWWW"]]) {
+      const blocks = blocksOf(clues(...texts));
+      const edges = blocks.map((b) => [b.x - b.size / 2, b.x + b.size / 2]);
+      for (let i = 1; i < blocks.length; i++) {
+        // Two clues side by side must not read as one word.
+        expect(edges[i][0] - edges[i - 1][1], texts.join()).toBeGreaterThan(blocks[i].clue === blocks[i - 1].clue ? 0 : 50);
+      }
+      texts.forEach((_, i) => {
+        const rail = railOf(blocks, i, texts.length);
+        const mine = edges.filter((__, k) => blocks[k].clue === i);
+        expect(rail.from).toBeLessThan(mine[0][0]);
+        expect(rail.to).toBeGreaterThan(mine[mine.length - 1][1]);
+        // The hand is at the writer's end of it.
+        const writer = writerSpot(i, texts.length);
+        expect(Math.sign(writer.x - rail.hand)).toBe(onTheRight(i, texts.length) ? 1 : -1);
+      });
+    }
+  });
+
+  it("keeps the tallest tile out of the clue and off the ceiling", () => {
+    for (const uses of [1, 6, 24, 60]) {
+      const all = Array.from({ length: Math.ceil(uses / 6) }, () => ({ by: "p1", text: "E".repeat(Math.min(6, uses)) }));
+      const reading = skyline(all, "reading");
+      const fire = skyline(all, "fire");
+      expect(reading.uses.E * reading.per).toBeLessThanOrEqual(40);
+      expect(fire.uses.E * fire.per).toBeLessThanOrEqual(230);
+    }
+    expect(skyline([], "fire").uses).toEqual({});
+  });
+
+  it("puts everybody between the walls and in front of nobody", () => {
+    for (let n = 2; n <= 10; n++) {
+      const row = rowOf(n);
+      expect(row).toHaveLength(n);
+      for (const [i, s] of row.entries()) {
+        expect(s.x - s.size / 2).toBeGreaterThan(-32);
+        expect(s.x).toBeLessThan(BUCKET.x - 60);
+        expect(s.y).toBeGreaterThan(COUNTER - 30);
+        if (i) expect(s.x).toBeGreaterThan(row[i - 1].x);
+      }
+    }
+    expect(sheetAt(7).x + SHEET.w / 2).toBeLessThan(1248);
+    expect(slotX("Z")).toBeLessThan(BUCKET.x - 46);
+  });
 });
