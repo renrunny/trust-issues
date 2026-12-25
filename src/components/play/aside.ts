@@ -38,28 +38,41 @@ export interface Aside {
 
 /**
  * Seconds into the beat for the reveals that BEAT_TIMING has no name for.
- * On the late side on purpose: a phone that is behind is fine, one that is
- * ahead is a spoiler.
+ * Each one is a little after the moment the scene on the TV gives it away. On
+ * the late side on purpose: a phone that is behind is fine, one that is ahead
+ * is a spoiler.
  */
 export const HOLD = {
-  /** The totals on the TV have counted up, and everybody stands where they belong. */
-  scores: 0.9,
-  tally: 1.6,
-  guesses: 0.8,
-  scale: 1.3,
-  choices: 1.6,
-  outcome: 0.9,
-  votes: 1.7,
-  sorted: 1.6,
-  left: 0.8,
-  hideSafe: 0.8,
+  /** What everybody made in the round is up. */
+  gains: 0.6,
+  /** The totals have counted up, and everybody stands where they belong. */
+  scores: 2.4,
+  tally: 2.4,
+  guesses: 2,
+  scale: 1.9,
+  /** Everybody has let go, and was caught or wasn't. */
+  fall: 3,
+  choices: 1.7,
+  outcome: 1.5,
+  votes: 2.2,
+  sorted: 2.6,
+  left: 0.7,
+  leftEach: 0.35,
+  hideSafe: 1.2,
   hideSafeEach: 0.35,
   giftBest: 2.9,
-  quote: 3.2,
+  /** A statement in The Lie Detector has been paid out. */
+  paid: 3.9,
+  quote: 4.4,
+  bondFirst: 1.4,
   bondEach: 2.2,
-  prophecy: 1.4,
-  place: 0.7,
-  placeEach: 0.35,
+  prophecy: 2,
+  /** Last place is up, and then the ones above it, closer together the more of them there are. */
+  place: 1.4,
+  placeEach: 0.7,
+  placesFor: 3,
+  /** The champion's points have counted up. */
+  champion: 2.7,
 } as const;
 
 type BeatOf<K extends Beat["t"]> = Extract<Beat, { t: K }>;
@@ -76,9 +89,12 @@ export function points(pts: number | undefined): Sticker | undefined {
   return pts ? { text: signed(pts), tone: pts > 0 ? "good" : "bad" } : undefined;
 }
 
+/** A name stays on one line: "Grandma Jo" is one person, not a Grandma and a Jo. */
+const whole = (name: string) => name.replaceAll(" ", "\u00a0");
+
 /** The names a line needs, for one phone. */
 function speaker(view: ClientView, me: PublicPlayer) {
-  const name = (id: PlayerId) => (id === me.id ? "you" : (view.players.find((p) => p.id === id)?.name ?? "Somebody"));
+  const name = (id: PlayerId) => (id === me.id ? "you" : whole(view.players.find((p) => p.id === id)?.name ?? "Somebody"));
   /** "Maya", "Maya and Sam", "Maya, Sam and 2 others" */
   const names = (ids: readonly PlayerId[], most = 3) => {
     if (ids.length <= most) return listNames(ids.map(name));
@@ -128,9 +144,9 @@ export function gapLine(view: ClientView, me: PublicPlayer): string | null {
   const level = others.filter((p) => p.score === mine);
   const up = others.filter((p) => p.score > mine).sort((a, b) => a.score - b.score)[0];
   const down = others.filter((p) => p.score < mine).sort((a, b) => b.score - a.score)[0];
-  if (up) return `${fmt(up.score - mine)} behind ${up.name}.`;
-  if (level.length) return `Neck and neck with ${listNames(level.slice(0, 2).map((p) => p.name))}.`;
-  if (down) return `${fmt(mine - down.score)} ahead of ${down.name}.`;
+  if (up) return `${fmt(up.score - mine)} behind ${whole(up.name)}.`;
+  if (level.length) return `Neck and neck with ${listNames(level.slice(0, 2).map((p) => whole(p.name)))}.`;
+  if (down) return `${fmt(mine - down.score)} ahead of ${whole(down.name)}.`;
   return null;
 }
 
@@ -147,21 +163,39 @@ export interface RoundStory {
   to: number;
 }
 
-const rankIn = (scores: ReadonlyMap<PlayerId, number>, id: PlayerId) => 1 + [...scores.values()].filter((x) => x > (scores.get(id) ?? 0)).length;
+export const rankIn = (scores: ReadonlyMap<PlayerId, number>, id: PlayerId) => 1 + [...scores.values()].filter((x) => x > (scores.get(id) ?? 0)).length;
+
+/**
+ * Everybody's points before the round. Nobody goes below zero, so after a loss
+ * somebody at zero may have had anything up to that: they are left out, except
+ * in the first round, which they started with nothing.
+ */
+export function scoresBefore(view: ClientView, beat: BeatOf<"scores">): Map<PlayerId, number> {
+  const old = new Map<PlayerId, number>();
+  for (const p of playersOf(view)) {
+    const total = beat.deltas[p.id]?.total ?? 0;
+    if (p.score > 0 || total >= 0) old.set(p.id, Math.max(0, p.score - total));
+    else if (view.progress.question <= 1) old.set(p.id, 0);
+  }
+  return old;
+}
 
 export function roundStory(view: ClientView, me: PublicPlayer, beat: BeatOf<"scores">): RoundStory {
   const { names } = speaker(view, me);
   const seats = playersOf(view);
   const mine: Delta | undefined = beat.deltas[me.id];
   const total = mine?.total ?? 0;
-  const old = new Map(seats.map((p) => [p.id, Math.max(0, p.score - (beat.deltas[p.id]?.total ?? 0))]));
+  const old = scoresBefore(view, beat);
   const now = new Map(seats.map((p) => [p.id, p.score]));
   const from = rankIn(old, me.id);
   const to = rankIn(now, me.id);
-  const before = old.get(me.id) ?? 0;
-  const first = [...old.values()].every((x) => x === 0);
-  const passed = seats.filter((p) => p.id !== me.id && old.get(p.id)! >= before && old.get(p.id)! > 0 && now.get(p.id)! < me.score).map((p) => p.id);
-  const passedBy = seats.filter((p) => p.id !== me.id && old.get(p.id)! <= before && now.get(p.id)! > me.score).map((p) => p.id);
+  const had = (id: PlayerId) => old.get(id) ?? 0;
+  const before = had(me.id);
+  // Somebody lost all they had, and it may have been more than this player's: then nothing about who was in front.
+  const unsure = seats.some((p) => !old.has(p.id) && (p.id === me.id || -(beat.deltas[p.id]?.total ?? 0) > before));
+  const first = old.size === seats.length && [...old.values()].every((x) => x === 0);
+  const passed = seats.filter((p) => p.id !== me.id && had(p.id) >= before && had(p.id) > 0 && now.get(p.id)! < me.score).map((p) => p.id);
+  const passedBy = seats.filter((p) => p.id !== me.id && had(p.id) <= before && now.get(p.id)! > me.score).map((p) => p.id);
   const most = Math.max(...Object.values(beat.deltas).map((d) => d.total));
   const best = total > 0 && total === most;
   const alone = [...now.values()].filter((x) => x === me.score).length === 1;
@@ -169,17 +203,22 @@ export function roundStory(view: ClientView, me: PublicPlayer, beat: BeatOf<"sco
   const story = { from, to };
 
   if (first) {
-    if (!total) return { ...story, title: "Nothing yet.", sub: "It's a long show.", mood: "deadpan" };
+    if (!total) {
+      const { question, of } = view.progress;
+      if (seats.every((p) => p.score === 0)) return { ...story, title: "Nothing for anybody.", sub: "At least it's fair.", mood: "deadpan" };
+      return { ...story, title: "Nothing yet.", sub: question * 2 <= of ? "It's a long show." : gap, mood: "deadpan" };
+    }
+    if (total < 0) return { ...story, title: "Saved by the zero.", sub: "You can't go any lower than that.", mood: "shock" };
     return to === 1 && alone
       ? { ...story, title: "First blood.", sub: gap, mood: "win" }
       : { ...story, title: best ? "Joint best start." : "You're off the mark.", sub: gap, mood: "happy" };
   }
   if (to === 1 && from > 1) return { ...story, title: alone ? "You took the lead." : "Level at the top.", sub: passed.length ? `You went past ${names(passed)}.` : gap, mood: "win" };
   if (to < from) return { ...story, title: `Up to ${ordinal(to)}.`, sub: passed.length ? `You went past ${names(passed)}.` : gap, mood: best ? "win" : "happy" };
-  if (to > from) return { ...story, title: from === 1 ? "There goes the lead." : `Down to ${ordinal(to)}.`, sub: passedBy.length ? `${names(passedBy)} went past you.` : gap, mood: total < 0 ? "shock" : "sad" };
+  if (to > from) return { ...story, title: from === 1 && !unsure ? "There goes the lead." : `Down to ${ordinal(to)}.`, sub: passedBy.length ? `${names(passedBy)} went past you.` : gap, mood: total < 0 ? "shock" : "sad" };
   if (total < 0) return { ...story, title: "That one cost you.", sub: gap, mood: "shock" };
-  if (!total) return { ...story, title: to === 1 ? "Nothing. Still first." : "Nothing this time.", sub: gap, mood: to === 1 ? "sly" : "sad" };
-  if (to === 1) return { ...story, title: "Still in front.", sub: gap, mood: "win" };
+  if (!total) return { ...story, title: to > 1 ? "Nothing this time." : unsure ? "Nothing, and yet: first." : "Nothing. Still first.", sub: gap, mood: to === 1 ? "sly" : "sad" };
+  if (to === 1) return { ...story, title: unsure ? "Look who's in front." : "Still in front.", sub: gap, mood: "win" };
   const good = total * 2 >= most;
   return { ...story, title: best ? "Best of the round." : good ? "Not a bad round." : "Every bit helps.", sub: gap, mood: best ? "win" : "happy" };
 }
@@ -231,6 +270,7 @@ function fibLie(view: ClientView, me: PublicPlayer, beat: BeatOf<"fibLie">): Asi
     return [wait, { at, title: `${names(beat.authors)} got you.`, sub: `${vary(turn, "You believed it.", "You swallowed it whole.", "Hook, line and sinker.")} ${too}`, mood: "shock", with: { ids: beat.authors, mood: "sly" } }];
   }
   const by = beat.house ? "The house" : names(beat.authors);
+  if (view.round?.kind === "fib" && !view.round.my?.pick) return [wait, { at, title: `${by} fooled ${names(victims, 2)}.`, sub: "You never picked one. That's one way to be safe.", mood: "deadpan", with: { ids: victims, mood: "shock" } }];
   return [
     wait,
     {
@@ -247,7 +287,8 @@ function fibLie(view: ClientView, me: PublicPlayer, beat: BeatOf<"fibLie">): Asi
 function bought(view: ClientView, me: PublicPlayer, r: RoundOf<"fib">): Aside[] {
   const { names, others } = speaker(view, me);
   const victims = r.beats.flatMap((b) => (b.t === "fibLie" && b.authors.includes(me.id) ? others(b.pickers) : []));
-  return victims.length ? [{ at: HOLD.left, title: "Yours isn't up there.", sub: `Because ${names(victims)} bought it.`, mood: "sly", with: { ids: victims, mood: "deadpan" } }] : [];
+  const all = earlier(r, "fibLeft")?.items.length ?? 0;
+  return victims.length ? [{ at: HOLD.left + all * HOLD.leftEach, title: "Yours isn't up there.", sub: `Because ${names(victims)} bought it.`, mood: "sly", with: { ids: victims, mood: "deadpan" } }] : [];
 }
 
 function fibTruth(view: ClientView, me: PublicPlayer, r: RoundOf<"fib">, beat: BeatOf<"fibTruth">): Aside[] {
@@ -261,7 +302,7 @@ function fibTruth(view: ClientView, me: PublicPlayer, r: RoundOf<"fib">, beat: B
       {
         at,
         title: right.length ? "You found the truth." : "Only you found it.",
-        sub: right.length ? `So did ${names(right)}.` : "Everybody else believed somebody.",
+        sub: right.length ? `So did ${names(right)}.` : "Everybody else walked right past it.",
         mood: "win",
         with: { ids: right, mood: "happy" },
         // The Rat knew all along, and isn't paid for it.
@@ -277,7 +318,7 @@ function fibTruth(view: ClientView, me: PublicPlayer, r: RoundOf<"fib">, beat: B
     wait,
     {
       at,
-      title: authors.length ? `You believed ${names(authors, 2)}.` : "You believed the other one.",
+      title: authors.length ? `You believed ${names(authors, 2)}.` : "You believed the house.",
       sub,
       mood: "sad",
       with: right.length ? { ids: right, mood: "win" } : undefined,
@@ -367,9 +408,12 @@ function readGuesses(view: ClientView, me: PublicPlayer, r: RoundOf<"read">, bea
     const also = others(Object.keys(beat.result).filter((id) => beat.result[id] === "top"));
     return [
       wait,
-      { at, title: also.length ? "You read the room." : "Only you read the room.", sub: also.length ? `So did ${names(also)}.` : "Everybody else misread everybody else.", mood: "win", with: { ids: also, mood: "happy" }, sticker: points(POINTS.readTop * r.mult) },
+      { at, title: also.length ? "You read the room." : "Only you read the room.", sub: also.length ? `So did ${names(also)}.` : "Nobody else got it quite right.", mood: "win", with: { ids: also, mood: "happy" }, sticker: points(POINTS.readTop * r.mult) },
     ];
   }
+  // With no two of the others agreeing there is no top answer, and any answer that somebody gave is close enough.
+  const theirs = earlier(r, "readTally")?.counts.map((ids) => others(ids).length) ?? [];
+  if (result === "near" && Math.max(0, ...theirs) === 1) return [wait, { at, title: "Close enough.", sub: "No two of them agreed on anything.", mood: "happy", sticker: points(POINTS.readNear * r.mult) }];
   if (result === "near") return [wait, { at, title: "Close.", sub: label ? `${r.sub === "who" ? label.replace(/^y/, "Y") : `“${label}”`} ${label === "you" ? "were" : "was"} only the runner-up.` : "That was only the runner-up.", mood: "happy", sticker: points(POINTS.readNear * r.mult) }];
   return [wait, { at, title: "You misread them.", sub: label ? (r.sub === "who" ? `You thought they'd pick ${label}.` : `You thought they'd say “${label}”.`) : "How long have you known these people?", mood: "sad" }];
 }
@@ -408,37 +452,42 @@ function scaleGuesses(me: PublicPlayer, r: RoundOf<"read">, beat: BeatOf<"scaleG
 
 function trustAnswer(view: ClientView, me: PublicPlayer, r: RoundOf<"trust">, beat: BeatOf<"trustAnswer">): Aside[] {
   const { names, name } = speaker(view, me);
-  const wait: Aside = { at: 0, title: "And the answer is…", mood: "think" };
-  const at = T.trustAnswer + 0.5;
+  // First the answer, then who falls and who gets caught.
+  const wait: Aside[] = [
+    { at: 0, title: "And the answer is…", mood: "think" },
+    { at: T.trustAnswer + 0.4, title: "And now the bets.", mood: "think" },
+  ];
+  const at = HOLD.fall;
   const trusts = r.trusts ?? {};
   const answers = Object.fromEntries(Object.entries(beat.answers).filter((e): e is [string, number] => e[1] !== null));
   const bet = trusts[me.id] ?? me.id;
   const alone = bet === me.id;
   const backers = r.participants.filter((p) => p !== me.id && trusts[p] === me.id);
+  const answered = answers[me.id] !== undefined;
   const right = answers[me.id] === beat.correct;
   const betRight = answers[bet] === beat.correct;
   const made = scoreTrust({ mult: r.mult, participants: r.participants, trusts, answers, correct: beat.correct, nameOf: name, noSelf: r.twist === "noself" }).deltas[me.id]?.total;
   const sticker = points(made);
 
   if (right && backers.length) {
-    return [wait, { at, title: `${names(backers, 2)} bet on you.`, sub: `You were right. ${backers.length === 1 ? "They owe" : "They all owe"} you one.`, mood: "win", with: { ids: backers, mood: "win" }, sticker }];
+    return [...wait, { at, title: `${names(backers, 2)} bet on you.`, sub: `You were right. ${backers.length === 1 ? "They owe" : backers.length === 2 ? "They both owe" : "They all owe"} you one.`, mood: "win", with: { ids: backers, mood: "win" }, sticker }];
   }
   if (right && !alone) {
     return [
-      wait,
+      ...wait,
       betRight
         ? { at, title: "You were both right.", sub: `Betting on ${name(bet)} paid off too.`, mood: "win", with: { ids: [bet], mood: "win" }, sticker }
         : { at, title: "You were right.", sub: `Shame you bet on ${name(bet)}.`, mood: "happy", with: { ids: [bet], mood: "sad" }, sticker },
     ];
   }
-  if (right) return [wait, { at, title: "You knew it.", sub: "Nobody bet on you. Their loss.", mood: "win", sticker }];
+  if (right) return [...wait, { at, title: "You knew it.", sub: "Nobody bet on you. Their loss.", mood: "win", sticker }];
   if (backers.length) {
-    return [wait, { at, title: `${names(backers, 2)} trusted you.`, sub: answers[me.id] === undefined ? "You said nothing at all." : "You were wrong. Avoid eye contact.", mood: "shock", with: { ids: backers, mood: "sad" }, sticker }];
+    return [...wait, { at, title: `${names(backers, 2)} trusted you.`, sub: !alone && betRight ? `Bad idea. Betting on ${name(bet)} was a better one.` : !answered ? "You said nothing at all." : "You were wrong. Avoid eye contact.", mood: "shock", with: { ids: backers, mood: "sad" }, sticker }];
   }
-  if (!alone && betRight) return [wait, { at, title: `${name(bet)} saved you.`, sub: "You were wrong. Good thing you bet on somebody else.", mood: "happy", with: { ids: [bet], mood: "win" }, sticker }];
-  if (!alone) return [wait, { at, title: `${name(bet)} let you down.`, sub: "To be fair, you were wrong too.", mood: "sad", with: { ids: [bet], mood: "shock" } }];
-  if (answers[me.id] === undefined) return [wait, { at, title: "You didn't answer.", sub: "Nobody has to know. Everybody knows.", mood: "deadpan" }];
-  return [wait, { at, title: "Not this time.", sub: r.twist === "noself" ? "You were wrong." : "You bet on yourself, and you were wrong.", mood: "sad" }];
+  if (!alone && betRight) return [...wait, { at, title: `${name(bet)} saved you.`, sub: `You ${answered ? "were wrong" : "said nothing"}. Good thing you bet on somebody else.`, mood: "happy", with: { ids: [bet], mood: "win" }, sticker }];
+  if (!alone) return [...wait, { at, title: `${name(bet)} let you down.`, sub: answered ? "To be fair, you were wrong too." : "To be fair, you didn't answer either way.", mood: "sad", with: { ids: [bet], mood: "shock" } }];
+  if (!answered) return [...wait, { at, title: "You didn't answer.", sub: "Nobody has to know. Everybody knows.", mood: "deadpan" }];
+  return [...wait, { at, title: "Not this time.", sub: r.twist === "noself" ? "You were wrong." : "You bet on yourself, and you were wrong.", mood: "sad" }];
 }
 
 function dilemmaChoices(view: ClientView, me: PublicPlayer, r: RoundOf<"dilemma">, beat: BeatOf<"dilemmaChoices">): Aside[] {
@@ -451,9 +500,9 @@ function dilemmaChoices(view: ClientView, me: PublicPlayer, r: RoundOf<"dilemma"
   if (r.sub === "pot") {
     const thieves = chose("snatch");
     if (mine === "snatch") {
-      return [wait, thieves.length ? { at, title: "You weren't the only one.", sub: `${names(thieves)} went for it too.`, mood: "shock", with: { ids: thieves, mood: "shock" } } : { at, title: "Only you snatched.", sub: "Everybody else shared. Look at their faces.", mood: "sly", with: { ids: chose("share"), mood: "shock" } }];
+      return [wait, thieves.length ? { at, title: "You weren't the only one.", sub: `${names(thieves)} went for it too.`, mood: "shock", with: { ids: thieves, mood: "shock" } } : { at, title: "Only you snatched.", sub: chose("share").length ? `${names(chose("share"))} shared. Look at ${chose("share").length === 1 ? "that face" : "those faces"}.` : "Nobody else touched it.", mood: "sly", with: { ids: chose("share"), mood: "shock" } }];
     }
-    return [wait, thieves.length ? { at, title: "You shared.", sub: `${names(thieves)} did not.`, mood: "shock", with: { ids: thieves, mood: "sly" } } : { at, title: "You all shared.", sub: "Nobody saw that coming.", mood: "happy", with: { ids: chose("share"), mood: "happy" } }];
+    return [wait, thieves.length ? { at, title: "You shared.", sub: `${names(thieves)} did not.`, mood: "shock", with: { ids: thieves, mood: "sly" } } : { at, title: chose("share").length ? "Nobody snatched." : "Only you shared.", sub: chose("share").length ? "Not one of you. Nobody saw that coming." : "Lonely, but nice.", mood: "happy", with: { ids: chose("share"), mood: "happy" } }];
   }
   if (r.sub === "unique") {
     const same = chose(mine);
@@ -593,14 +642,16 @@ function doorsTurn(view: ClientView, me: PublicPlayer, r: RoundOf<"doors">, beat
   if (beat.stayed.includes(me.id)) {
     const before = r.beats.filter((b): b is BeatOf<"doorsTurn"> => b.t === "doorsTurn").at(-2)?.bags[me.id];
     if (beat.alarm) return [wait, { at, title: "The alarm got you.", sub: before ? `There goes ${fmt(before * r.mult)}.` : "Empty-handed.", mood: "shock", with: { ids: inside, mood: "shock" }, sticker: { text: "Caught", tone: "bad" } }];
-    return [wait, { at, title: "Not a sound.", sub: beat.ran.length ? `${names(beat.ran)} ran for nothing.` : "You're all still in there.", mood: "win", with: beat.ran.length ? { ids: beat.ran, mood: "sad" } : { ids: inside, mood: "happy" }, sticker: { text: fmt(bag), tone: "good" } }];
+    if (beat.over) return [wait, { at, title: "You got all of it.", sub: "Every door, and not a sound.", mood: "win", with: { ids: inside, mood: "win" }, sticker: { text: fmt(bag), tone: "good" } }];
+    return [wait, { at, title: "Not a sound.", sub: beat.ran.length ? `${names(beat.ran)} ran for nothing.` : inside.length ? `You're still in there. So ${inside.length === 1 ? "is" : "are"} ${names(inside)}.` : "Just you in there now.", mood: "win", with: beat.ran.length ? { ids: beat.ran, mood: "sad" } : { ids: inside, mood: "happy" }, sticker: { text: fmt(bag), tone: "good" } }];
   }
   if (beat.ran.includes(me.id)) {
     if (beat.alarm) return [wait, { at, title: "Just in time.", sub: `${names(inside)} didn't make it.`, mood: "win", with: { ids: inside, mood: "shock" }, sticker: { text: fmt(bag), tone: "good" } }];
-    return [wait, { at, title: `Out, with ${fmt(bag)}.`, sub: inside.length ? `${names(inside)} got more. For now.` : "And nobody left inside.", mood: inside.length ? "deadpan" : "happy", with: { ids: inside, mood: "sly" } }];
+    return [wait, { at, title: `Out, with ${fmt(bag)}.`, sub: inside.length ? `${names(inside)} got more.${beat.over ? "" : " For now."}` : "And nobody left inside.", mood: inside.length ? "deadpan" : "happy", with: { ids: inside, mood: "sly" } }];
   }
   if (beat.froze.includes(me.id)) return [wait, { at, title: "You froze.", sub: "So you left with nothing. Decide faster next time.", mood: "sad" }];
   if (beat.alarm) return [wait, { at, title: `${names(inside)} got caught.`, sub: bag > 0 ? `You're on the couch with ${fmt(bag)}.` : "You know the feeling.", mood: bag > 0 ? "sly" : "happy", with: { ids: inside, mood: "shock" } }];
+  if (beat.over) return [wait, { at, title: inside.length ? `${names(inside, 2)} got all of it.` : "Everybody's out.", sub: bag > 0 ? `You have ${fmt(bag)}. Also nice.` : "Lucky them.", mood: "deadpan", with: { ids: inside, mood: "win" } }];
   return [wait, { at, title: "Still quiet in there.", sub: bag > 0 ? `Should you have stayed? You have ${fmt(bag)}.` : "Lucky them.", mood: "deadpan", with: { ids: inside, mood: "sly" } }];
 }
 
@@ -618,7 +669,7 @@ function sortResult(view: ClientView, me: PublicPlayer, r: RoundOf<"sort">, beat
   const sticker = points(net(me.id) * r.mult);
   const tally = wrong ? `${right} right, ${wrong} wrong.` : `${right} right. None wrong.`;
   if (!ahead.length && net(me.id) > 0) return [wait, { at, title: level.length ? `Level with ${names(level, 2)}.` : "Tidiest in the room.", sub: tally, mood: "win", with: { ids: level, mood: "win" }, sticker }];
-  if (wrong > right) return [wait, { at, title: "Fast. Not good, but fast.", sub: tally, mood: "sad", sticker }];
+  if (wrong > right) return [wait, { at, title: "More wrong than right.", sub: tally, mood: "sad", sticker }];
   const best = ahead.sort((a, b) => net(b) - net(a))[0];
   return [wait, { at, title: wrong ? "A decent mess." : "Neat and tidy.", sub: best ? `${tally} ${names([best])} did better.` : tally, mood: "happy", with: best ? { ids: [best], mood: "sly" } : undefined, sticker }];
 }
@@ -665,7 +716,7 @@ function hideSafe(view: ClientView, me: PublicPlayer, r: RoundOf<"hide">, beat: 
   const honest = beat.honest.includes(me.id);
   const made = (spot >= 0 ? POINTS.hideSafe : 0) + (honest ? POINTS.hideHonest : 0) + POINTS.hideDecoy * Math.min(sent.length, POINTS.hideDecoyMax);
   const sticker = points(made * r.mult);
-  if (honest) return [wait, { at, title: "You told them where you were.", sub: "And nobody believed you. Magnificent.", mood: "win", sticker }];
+  if (honest) return [wait, { at, title: "You told them where you were.", sub: "And they still didn't look. Magnificent.", mood: "win", sticker }];
   if (spot >= 0) return [wait, { at, title: "They never found you.", sub: sent.length ? `You sent ${names(sent)} the wrong way.` : place ? `You were ${place.in} the whole time.` : undefined, mood: "win", with: { ids: sent, mood: "shock" }, sticker }];
   if (sent.length) return [wait, { at, title: "They found you, but…", sub: `You sent ${names(sent)} the wrong way.`, mood: "sly", with: { ids: sent, mood: "shock" }, sticker }];
   if (beat.exposed.includes(me.id)) return [wait, { at, title: "You never hid.", sub: "You just stood there.", mood: "deadpan" }];
@@ -681,7 +732,7 @@ function giftOpen(view: ClientView, me: PublicPlayer, r: RoundOf<"gift">, beat: 
     if (g.takers.includes(me.id)) {
       out.push(
         g.good
-          ? { at, title: stop(`You got ${mid(g.name)}`), sub: `${name(g.from)} was telling the truth.`, mood: "win", with: { ids: [g.from], mood: "sad" }, sticker: points(POINTS.giftGood * r.mult) }
+          ? { at, title: stop(`You got ${mid(g.name)}`), sub: `Say thank you to ${name(g.from)}.`, mood: "win", with: { ids: [g.from], mood: "sad" }, sticker: points(POINTS.giftGood * r.mult) }
           : { at, title: stop(`You got ${mid(g.name)}`), sub: `${name(g.from)} sold you that with a straight face.`, mood: "shock", with: { ids: [g.from], mood: "sly" }, sticker: points(-POINTS.giftJunk * r.mult) },
       );
     } else if (g.from === me.id) {
@@ -745,7 +796,7 @@ function bonds(view: ClientView, me: PublicPlayer, beat: BeatOf<"bonds">): Aside
   const out: Aside[] = [{ at: 0, title: "Who did what to whom.", mood: "sly" }];
   const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
   beat.lines.forEach((b, i) => {
-    const at = 0.8 + i * HOLD.bondEach + 0.4;
+    const at = HOLD.bondFirst + i * HOLD.bondEach;
     if (b.from === me.id) {
       const said = {
         fooled: [`You fooled ${name(b.to)}.`, "sly", "sad"],
@@ -796,7 +847,8 @@ function prophecyVotes(view: ClientView, me: PublicPlayer, beat: BeatOf<"prophec
   if (beat.doomed.includes(me.id)) return [wait, { at, title: "They said you'd come last.", sub: against.length ? `${names(against)} did, to be exact.` : "Everybody did.", mood: "deadpan", with: { ids: against, mood: "point" } }];
   if (against.length) return [wait, { at, title: `${names(against, 2)} bet against you.`, sub: "Remember that at the end.", mood: "deadpan", with: { ids: against, mood: "point" } }];
   const mine = beat.votes[me.id];
-  if (mine && mine !== me.id) return [wait, { at, title: `You doomed ${name(mine)}.`, sub: "Let's see how that went.", mood: "sly", with: { ids: [mine], mood: "deadpan" } }];
+  if (mine === me.id) return [wait, { at, title: "You doomed yourself.", sub: "Low expectations. Very wise.", mood: "sly" }];
+  if (mine) return [wait, { at, title: `You doomed ${name(mine)}.`, sub: "Let's see how that went.", mood: "sly", with: { ids: [mine], mood: "deadpan" } }];
   return [wait];
 }
 
@@ -818,8 +870,9 @@ function unveiling(view: ClientView, me: PublicPlayer, beat: Unveiling): Aside[]
       const verdict = beat.verdicts.find((v) => v.id === me.id);
       return [
         { at: 0, title: "Here it comes…", mood: "think" },
-        { at, title: level.length ? "You won. Together." : "You won!", sub: level.length ? `${withYou(level)}. ${fmt(mine.score)} points each.` : `${fmt(mine.score)} points. Trust nobody who says it was luck.`, mood: "win", crowned: true, with: { ids: level, mood: "win" } },
-        ...(verdict ? [{ at: T.verdicts + 0.6, title: "Doomed, they said.", sub: "And you won the whole thing.", mood: "win", crowned: true } as const] : []),
+        { at, title: level.length ? "You won. Together." : "You won!", mood: "win", crowned: true, with: { ids: level, mood: "win" } },
+        { at: HOLD.champion, title: level.length ? "You won. Together." : "You won!", sub: level.length ? `${withYou(level)}. ${fmt(mine.score)} points each.` : `${fmt(mine.score)} points. Trust nobody who says it was luck.`, mood: "win", crowned: true, with: { ids: level, mood: "win" } },
+        ...(verdict ? [{ at: verdictAt(beat, me.id), title: "Doomed, they said.", sub: "And you won the whole thing.", mood: "win", crowned: true } as const] : []),
       ];
     }
     const sub = mine.place === last && last > 1 ? "Somebody has to hold everybody else up." : beat.t === "places" ? "Off the podium. Still the best-looking one in the room." : mine.place === 2 ? "So close it hurts." : "On the podium. Nobody can take that away.";
@@ -835,14 +888,16 @@ function unveiling(view: ClientView, me: PublicPlayer, beat: Unveiling): Aside[]
     if (beat.t !== "winner") return [{ at: 0, title: done, sub: "Now watch the others sweat.", mood: "sly", sticker }];
     const verdict = beat.verdicts.find((v) => v.id === me.id);
     const winners = beat.rows.map((row) => row.id);
+    const won = { title: `${names(winners, 2)} won.`, mood: "happy", with: { ids: winners, mood: "win" } } as const;
     return [
       { at: 0, title: done, sub: "One name left in the envelope.", mood: "think", sticker },
-      { at: T.drumRoll + 0.25, title: `${names(winners)} won.`, sub: beat.rows[0].score > mine.score ? `You were ${fmt(beat.rows[0].score - mine.score)} away.` : "Level on points, too. The tie-break is cruel.", mood: "happy", with: { ids: winners, mood: "win" } },
+      { ...won, at: T.drumRoll + 0.25 },
+      { ...won, at: HOLD.champion, sub: beat.rows[0].score > mine.score ? `You were ${fmt(beat.rows[0].score - mine.score)} away.` : "Level on points, too. The tie-break is cruel." },
       ...(verdict
         ? [
             verdict.outcome === "fulfilled"
-              ? ({ at: T.verdicts + 0.6, title: "The prophecy came true.", sub: "Last, just as they said. Take a bow.", mood: "sad" } as const)
-              : ({ at: T.verdicts + 0.6, title: "So much for the prophecy.", sub: `They said last. You finished ${ordinal(mine.place)}.`, mood: "sly" } as const),
+              ? ({ at: verdictAt(beat, me.id), title: "The prophecy came true.", sub: "Last, just as they said. Take a bow.", mood: "sad" } as const)
+              : ({ at: verdictAt(beat, me.id), title: "So much for the prophecy.", sub: `They said last. You finished ${ordinal(mine.place)}.`, mood: "sly" } as const),
           ]
         : []),
     ];
@@ -851,7 +906,7 @@ function unveiling(view: ClientView, me: PublicPlayer, beat: Unveiling): Aside[]
   if (beat.t === "places") {
     return [
       { at: 0, title: "From the bottom up…", mood: "think" },
-      { at: HOLD.place + beat.rows.length * HOLD.placeEach, title: "You're not on that list.", sub: "So you're on the podium.", mood: "shock" },
+      { at: Math.max(...beat.rows.map((row) => rowShownAt(beat, row.id))) + 0.3, title: "You're not on that list.", sub: "So you're on the podium.", mood: "shock" },
     ];
   }
   if (beat.t === "podium") {
@@ -869,11 +924,15 @@ function unveiling(view: ClientView, me: PublicPlayer, beat: Unveiling): Aside[]
 /** Seconds into a beat at which the TV has put this row on the wall. */
 export function rowShownAt(beat: Beat, id: PlayerId): number {
   if (beat.t === "places") {
+    const n = beat.rows.length;
     const i = beat.rows.findIndex((r) => r.id === id);
-    return HOLD.place + (beat.rows.length - 1 - Math.max(0, i)) * HOLD.placeEach;
+    return HOLD.place + (n - 1 - Math.max(0, i)) * Math.min(HOLD.placeEach, HOLD.placesFor / n);
   }
   return T.drumRoll + 0.25;
 }
+
+/** What became of the doomed comes after the winner, one after the other. */
+const verdictAt = (beat: BeatOf<"winner">, id: PlayerId) => T.verdicts + 0.9 + 0.5 * beat.verdicts.findIndex((v) => v.id === id);
 
 /**
  * How long, in seconds, the TV keeps to itself something that the view already
@@ -883,9 +942,10 @@ export function heldBack(view: ClientView, me: PublicPlayer): number {
   const beat = view.stage === "play" ? view.round?.beats.at(-1) : view.stage === "opening" || view.stage === "finale" ? view.beats.at(-1) : undefined;
   if (!beat) return 0;
   if (beat.t === "doomed") return T.doomStamp + 0.3;
-  if (beat.t === "detectorResult") return T.verdict + 0.3;
+  if (beat.t === "detectorResult") return HOLD.paid;
   if (beat.t === "scores") return HOLD.scores;
-  return unveils(beat) && beat.rows.some((row) => row.id === me.id) ? rowShownAt(beat, me.id) : 0;
+  if (!unveils(beat) || !beat.rows.some((row) => row.id === me.id)) return 0;
+  return beat.t === "winner" ? HOLD.champion : rowShownAt(beat, me.id);
 }
 
 /** The frames for the beat on the TV, in order. The first is always for at once. */
@@ -911,14 +971,16 @@ export function asidesFor(view: ClientView, me: PublicPlayer, beat: Beat): Aside
       return unveiling(view, me, beat);
     case "sealed": {
       const gap = gapLine(view, me);
+      if (playersOf(view).every((p) => p.score === 0)) return plain("The envelope is sealed.", "Last we saw, nobody had a point.", "deadpan");
       return plain("The envelope is sealed.", `Last we saw, you were ${ordinal(placeNow(view, me.id))}. ${gap ?? ""}`.trim(), "deadpan");
     }
     case "fibLie":
       return fibLie(view, me, beat);
     case "fibLeft": {
-      const mine = beat.items.find((x) => x.authors.includes(me.id));
+      const spot = beat.items.findIndex((x) => x.authors.includes(me.id));
+      const mine = beat.items[spot];
       const wait: Aside = { at: 0, title: "The ones nobody picked…", mood: "deadpan" };
-      return mine ? [wait, { at: HOLD.left, title: "Nobody fell for yours.", sub: mine.likes ? `${mine.likes === 1 ? "Somebody liked" : `${mine.likes} people liked`} it, though.` : "A fine lie, for some other room.", mood: "sad" }] : [wait, ...(view.round?.kind === "fib" ? bought(view, me, view.round) : [])];
+      return mine ? [wait, { at: HOLD.left + spot * HOLD.leftEach, title: "Nobody fell for yours.", sub: mine.likes ? `${mine.likes === 1 ? "Somebody liked" : `${mine.likes} people liked`} it, though.` : "A fine lie, for some other room.", mood: "sad" }] : [wait, ...(view.round?.kind === "fib" ? bought(view, me, view.round) : [])];
     }
     // The same on every phone, the Rat's included.
     case "ratAlert":
@@ -969,6 +1031,9 @@ export function asidesFor(view: ClientView, me: PublicPlayer, beat: Beat): Aside
       if (beat.t === "sortResult") return sortResult(view, me, r, beat);
       if (beat.t === "sortTricky") {
         const wrong = earlier(r, "sortResult")?.wrong[me.id] ?? 0;
+        // The view doesn't say who missed what, unless everybody missed it.
+        const all = beat.items.filter((x) => x.wrong === x.of && x.of === r.participants.length);
+        if (all.length) return plain(all.length === 1 ? "One of these got everybody." : "Some of these got everybody.", "Yes, you too.", "shock");
         return plain("These caught people out.", wrong ? `You got ${wrong} wrong. Any of yours up there?` : "Not you, though. You got none wrong.", wrong ? "think" : "sly");
       }
       break;

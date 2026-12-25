@@ -13,7 +13,7 @@ import { TWISTS } from "@/game/twists";
 import { GameBadge, GAMES } from "@/components/games";
 import { TwistTag } from "@/components/twists";
 import { fmt } from "@/components/ui";
-import { asidesFor, gapLine, HOLD, points, roundStory } from "./aside";
+import { asidesFor, gapLine, HOLD, points, roundStory, scoresBefore } from "./aside";
 import { ErrorNote, EyesUp, HowtoSwitch, ordinal, playerById, revealedPlace, seatedPlayers, Spinner, Tick, useSender, type ScreenProps } from "./parts";
 import { DoorsWatch } from "./Doors";
 import { ReportCard } from "./Report";
@@ -49,7 +49,8 @@ function BeatAside({ room, view, me, beat, children }: ScreenProps & { beat: Bea
 
 /** Your round: how it went, what paid, and where that leaves you. */
 function RoundScores({ room, view, me, beat }: ScreenProps & { beat: Extract<Beat, { t: "scores" }> }) {
-  const added = useShown(room, view, [0, HOLD.scores]) > 1;
+  const seen = useShown(room, view, [0, HOLD.gains, HOLD.scores]);
+  const added = seen > 2;
   const delta = beat.deltas[me.id];
   if (!delta) return <EyesUp player={me} mood="wave" title="You sat this one out." sub="Next one's yours." />;
   const story = roundStory(view, me, beat);
@@ -59,8 +60,13 @@ function RoundScores({ room, view, me, beat }: ScreenProps & { beat: Extract<Bea
       // The TV is still counting: the first line takes the place of the second, so that nothing moves.
       {...(added ? { title: story.title, sub: story.sub, mood: story.mood, crowned: story.to === 1 && story.from > 1, sticker: points(delta.total) } : { title: "And that makes…", sub: "\u00a0", mood: "think" as const })}
     >
-      {delta.parts.length > 0 && <Receipt delta={delta} />}
-      <Ladder view={view} me={me} from={story.from} />
+      {/* The room as it was, then what paid, and then where that leaves everybody: in the order of the TV, and never moving the picture. */}
+      {delta.parts.length > 0 && (
+        <div key={seen > 1 ? "paid" : "wait"} className={seen > 1 ? undefined : "invisible"} aria-hidden={seen > 1 ? undefined : true}>
+          <Receipt delta={delta} />
+        </div>
+      )}
+      <Ladder key={added ? "now" : "was"} view={view} me={me} {...(added ? { from: story.from } : { was: scoresBefore(view, beat) })} />
     </EyesUp>
   );
 }

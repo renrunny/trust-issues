@@ -54,7 +54,7 @@ function Wardrobe({ me, players, busy, onPick }: { me: PublicPlayer; players: Pu
               }}
             >
               <Avatar index={i} mood={mine ? "happy" : "idle"} dim={taken} ring={mine ? "var(--color-gold)" : undefined} />
-              <span className="wardrobe-name">{taken ? owner.name : name}</span>
+              <span className={cx("wardrobe-name", taken && "truncate")}>{taken ? owner.name : name}</span>
             </button>
           );
         })}
@@ -71,6 +71,8 @@ export function Lobby({ room, view, me }: ScreenProps) {
   const missing = Math.max(0, MIN_PLAYERS - players.length);
   const asking = stillAsking(view);
   const told = view.me.secrets?.length ?? 0;
+  // A name in one piece is worth more than a big one.
+  const longest = Math.max(...me.name.split(" ").map((word) => word.length));
 
   const pick = async (index: number) => {
     const res = await s.run(`avatar-${index}`, { type: "avatar", index });
@@ -86,11 +88,13 @@ export function Lobby({ room, view, me }: ScreenProps) {
       ) : (
         <section className="hello animate-rise" style={{ "--tone": memberOf(me.avatar).color } as CSSProperties}>
           {/* Keyed on the character so a new one pops in. */}
-          <span key={me.avatar} className="animate-pop shrink-0" style={{ fontSize: "5.6rem", lineHeight: 0 }}>
+          <span key={me.avatar} className="hello-face animate-pop shrink-0">
             <Character index={me.avatar} mood="wave" />
           </span>
           <div className="min-w-0 self-center pb-3">
-            <h1 className="font-display text-[1.6rem] leading-[1.05] font-extrabold [overflow-wrap:anywhere]">You&apos;re in, {me.name}.</h1>
+            <h1 className="font-display leading-[1.05] font-extrabold [overflow-wrap:anywhere]" style={{ fontSize: longest <= 9 ? "1.6rem" : longest <= 12 ? "1.35rem" : "1.15rem" }}>
+              You&apos;re in, {me.name}.
+            </h1>
             {told > 0 ? (
               <p className="mt-1.5 text-base leading-snug font-bold" data-testid="secrets-done">
                 {told === 1 ? "Polly wrote that down." : `Polly wrote down all ${told}.`} Try to look innocent.

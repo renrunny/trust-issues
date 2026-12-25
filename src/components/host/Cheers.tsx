@@ -51,7 +51,9 @@ function anchorFor(layer: HTMLElement, id: PlayerId, slot: number): { x: number;
     if (r.height > box.height * 0.12) return { x: left + r.width * (slot === 1 ? 0.12 : 0.9), y: top + r.height * (slot === 2 ? 0.74 : 0.36), guest: false };
     // With two rows of players, whoever is in the second one covers their own face, not somebody else's.
     const below = strip && r.top > strip.top + r.height ? r.height * 0.6 : 0;
-    return { x: left + r.width / 2 + beside, y: top + below, guest: false };
+    // The first letters of their name start right beside that face, so a second one hangs a little higher.
+    const lift = slot > 0 ? box.width * 0.0075 : 0;
+    return { x: left + r.width / 2 + beside, y: top + below - lift, guest: false };
   }
   return strip ? { x: strip.right - box.left - box.width * 0.03 - beside, y: strip.top - box.top, guest: true } : { x: box.width / 2 + beside, y: box.height * 0.88, guest: true };
 }
