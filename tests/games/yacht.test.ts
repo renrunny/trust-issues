@@ -15,7 +15,8 @@ vi.setConfig({ testTimeout: 30_000 });
 /* Setting up a position                                               */
 /* ------------------------------------------------------------------ */
 
-const table = (people: number, options: Options = {}, seed = 1) => new TestTable(meta, rules, { people, options, seed });
+/** Only these people: the hub itself would give somebody on their own a computer to beat. */
+const table = (people: number, options: Options = {}, seed = 1) => new TestTable(meta, rules, { people, bots: 0, options, seed });
 const state = (t: TestTable) => t.table.state as State;
 const see = (t: TestTable, me: PlayerId | null = null) => t.view(me).view as View;
 const mine = (t: TestTable, me: PlayerId) => see(t, me).mine as Mine;
@@ -652,8 +653,8 @@ describe("the computer player", () => {
     expect(time / moves).toBeLessThan(5);
   });
 
-  it("can take a seat, though nobody has to play against it", () => {
-    expect(table(1).table.seats.map((s) => s.id)).toEqual(["p1"]);
+  it("takes a seat against somebody on their own, and as many more as there are", () => {
+    expect(new TestTable(meta, rules, { people: 1 }).table.seats.map((s) => s.id)).toEqual(["p1", "b1"]);
     const t = new TestTable(meta, rules, { people: 1, bots: 7, seed: 3, options: { rounds: 6 } }).play();
     for (const { filled } of see(t).seats) expect(filled).toBe(6);
   });

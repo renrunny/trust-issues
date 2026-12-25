@@ -281,7 +281,8 @@
 .ts-strip {
   display: grid;
   flex: none;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* The facts keep their width; a long news line wraps between them. */
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
   gap: 2rem;
   min-height: 3.6rem;
@@ -480,8 +481,12 @@
   grid-auto-flow: column;
   gap: 0.6rem;
   padding: 0.5rem 0 0.35rem;
-  /* Only seen on a short phone, where cards slide by underneath. */
-  background: linear-gradient(to top, var(--color-ink) 78%, transparent);
+}
+/* On a short phone cards can slide by underneath. */
+@media (max-height: 44rem) {
+  .tp-actions {
+    background: linear-gradient(to top, var(--color-ink) 78%, transparent);
+  }
 }
 .tp-actions .btn {
   padding-inline: 0.5em;

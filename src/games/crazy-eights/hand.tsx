@@ -34,9 +34,9 @@ function ruleLine(view: View, card: Card | undefined): string | null {
 
 /** What I have to answer, and how my cards got here. Small, because the table is on the TV. */
 function OnTable({ view, table, children }: { view: View; table: TableView; children?: ReactNode }) {
-  const { got, hand } = view.mine!;
+  const { got, hand, shout } = view.mine!;
   return (
-    <div className="ce8p-table" data-roomy={hand.length <= 8 ? "" : undefined}>
+    <div className="ce8p-table" data-roomy={hand.length <= 8 && !shout ? "" : undefined}>
       <CardFace card={view.top} className="shrink-0" />
       <div>
         {children ?? (
@@ -59,9 +59,9 @@ function OnTable({ view, table, children }: { view: View; table: TableView; chil
 }
 
 /** My cards, at the size that fits the longest hand somebody can end up with. */
-function MyHand({ view, picked, playable, onTap, onBlocked, labels }: { view: View; picked: readonly Card[]; playable?: readonly Card[]; onTap?: (c: Card) => void; onBlocked?: (c: Card) => void; labels?: Partial<Record<Card, string>> }) {
+function MyHand({ view, small, picked, playable, onTap, onBlocked, labels }: { view: View; small?: boolean; picked: readonly Card[]; playable?: readonly Card[]; onTap?: (c: Card) => void; onBlocked?: (c: Card) => void; labels?: Partial<Record<Card, string>> }) {
   const { hand, fresh } = view.mine!;
-  const many = hand.length > 16;
+  const many = small || hand.length > 16;
   return (
     <Hand
       cards={hand}
@@ -199,7 +199,7 @@ function MyTitle({ view, table, wild }: { view: View; table: TableView; wild: bo
   if (wild) return <Turn mine title="Which suit comes next?" />;
   if (drawn) return <Turn mine title="It fits!" sub="Play the new card, or keep it and pass." />;
   if (view.pending || !play.length) return <Turn mine title={plain(hint, table)} />;
-  return <Turn mine title="Your turn" sub={hint} />;
+  return <Turn mine title="Your turn" sub={`Play ${view.wanted}.`} />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -232,14 +232,14 @@ export function ChoosePerson({ view, table, send, busy }: Props) {
         </Buttons>
       }
     >
-      <Turn mine title={swap ? "Swap hands with somebody?" : "Who has to draw a card?"} />
-      <div className="ce8p-people" role="group" aria-label="Choose somebody">
+      <Turn mine title={swap ? "Swap hands?" : "Who has to draw a card?"} />
+      <div className="ce8p-people" data-few={mine.choose.length < 4 ? "" : undefined} role="group" aria-label="Choose somebody">
         {mine.choose.map((id) => {
           const p = table.who(id);
           const n = held(id);
           return (
             <button key={id} type="button" data-testid={`who-${id}`} aria-pressed={who === id} onClick={() => setWho(id)}>
-              <Avatar index={p.avatar} mood={who === id ? "shock" : "idle"} className="text-[1.55rem]" />
+              <Avatar index={p.avatar} mood={who === id ? "shock" : "idle"} />
               <span>
                 <b>{p.name}</b>
                 <small className={cx(n === 1 && "text-coral")}>{cards(n)}</small>
@@ -248,7 +248,7 @@ export function ChoosePerson({ view, table, send, busy }: Props) {
           );
         })}
       </div>
-      <MyHand view={view} picked={[]} />
+      <MyHand view={view} small={mine.choose.length > 3} picked={[]} />
     </PhoneScreen>
   );
 }

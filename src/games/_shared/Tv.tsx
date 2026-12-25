@@ -154,7 +154,7 @@ export function Count({ from, to, calm, delay = 700 }: { from: number; to: numbe
     frame = requestAnimationFrame(run);
     return () => cancelAnimationFrame(frame);
   }, [from, to, calm, delay]);
-  return <>{fmt(calm ? to : n).replace("-", "\u2212")}</>;
+  return <>{fmt(calm || from === to ? to : n).replace("-", "\u2212")}</>;
 }
 
 /**

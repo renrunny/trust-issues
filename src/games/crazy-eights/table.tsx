@@ -196,7 +196,7 @@ function Demand({ view }: { view: View }) {
     return (
       <div key={`two${view.pending}`} className="ce8-demand ce8-pending" role="status">
         <b>+{view.pending}</b>
-        <span>or play a two</span>
+        <span>or a two</span>
       </div>
     );
   }
