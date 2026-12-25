@@ -371,7 +371,8 @@ function Heading({ round, search, safe, open }: { round: HideRoundView; search: 
         )}
         {honest.length > 0 ? (
           <p className="animate-rise mt-0.5 text-[1.8rem] leading-tight font-bold" style={line}>
-            <Names ids={honest} className="text-gold" /> told you exactly where to look. <span className="text-gold">Double points.</span>
+            {/* Their "Told you!" says who, if the names don't fit. */}
+            {honest.length > 2 && round.participants.length > 6 ? <span className="text-gold">{plural(honest.length, "of you", "of you")}</span> : <Names ids={honest} className="text-gold" />} told you exactly where to look. <span className="text-gold">Double points.</span>
           </p>
         ) : nobody ? (
           <p className="animate-rise text-mute mt-1 text-[1.8rem] leading-tight font-bold" style={line}>
