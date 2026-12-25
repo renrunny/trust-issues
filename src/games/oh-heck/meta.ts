@@ -43,7 +43,7 @@ const meta: GameMeta = {
     "Spot on: 10 points plus your tricks. One off, up or down: nothing.",
     "Hold a grudge: name a rival who'll miss. 5 points if they do, 5 off if they don't.",
   ],
-  status: "draft",
+  status: "ready",
   order: 22,
   color: "#7ee787",
   seating: "own",

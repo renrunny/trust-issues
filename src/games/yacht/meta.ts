@@ -29,7 +29,7 @@ const meta: GameMeta = {
     "A yacht is five of a kind: 50 points.",
     "Highest total wins.",
   ],
-  status: "draft",
+  status: "ready",
   order: 15,
   color: "#2dd4bf",
   seating: "own",

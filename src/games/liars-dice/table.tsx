@@ -172,8 +172,9 @@ function Question({ view, table }: Props) {
   return (
     <span key={view.bids.length} className="ld-line">
       <Line text={`{${bid.who}} says ${bidWords(bid)}. `} table={table} />
+      {!highest && (view.spot ? "Higher, liar or spot on, " : "Higher or liar, ")}
       <b className="text-gold">{table.who(view.turn!).name}</b>
-      {highest ? " can't go any higher." : view.spot ? ", higher, liar or spot on?" : ", higher or liar?"}
+      {highest ? " can't go any higher." : "?"}
     </span>
   );
 }

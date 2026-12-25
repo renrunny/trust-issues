@@ -31,10 +31,16 @@ function usePicks(step: string): [Card[], (cards: Card[]) => void] {
   return [picks.step === step ? picks.cards : [], (cards) => setPicks({ step, cards })];
 }
 
-/** The line the rules write to me. A long one is set smaller, so that the hand below stays where it is. */
+/**
+ * What the rules tell me: the first sentence large, the rest underneath. It is
+ * cut before the names are filled in, because a name may have a full stop too.
+ * A long one is set smaller, so that the hand below stays where it is.
+ */
 function Prompt({ view, table, mine }: Pick<Props, "view" | "table"> & { mine: boolean }) {
-  const text = plain(view.prompt, table);
-  return <Turn mine={mine} title={text.length > 46 ? <span className="block text-[1.22rem] leading-[1.15]">{text}</span> : text} />;
+  const cut = view.prompt.indexOf(". ") + 1;
+  const title = plain(cut ? view.prompt.slice(0, cut) : view.prompt, table);
+  const sub = cut ? plain(view.prompt.slice(cut + 1), table) : undefined;
+  return <Turn mine={mine} title={title.length > 34 ? <span className="block text-[1.22rem] leading-[1.15]">{title}</span> : title} sub={sub} />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -84,9 +90,12 @@ function PlayPhone({ view, table, me, send, busy }: Props) {
   const choice = mine.choices.find((c) => picked.length > 0 && c.cards.includes(picked[0]));
   const play = choice?.plays.find((p) => p.count === picked.length);
   const { title } = view.players[me.id];
+  // As soon as the first one is out, last hand's title is history and there is only the broom left to run from.
+  const racing = Object.values(view.players).some((p) => p.out);
 
   /** One tap brings the equals along: as many as the pile takes or, for a lead, all of them. After that each can be taken back. */
   const tap = (card: Card) => {
+    tellWhy(null);
     const { cards, plays } = mine.choices.find((c) => c.cards.includes(card))!;
     if (choice?.cards !== cards) pick([card, ...cards.filter((c) => c !== card)].slice(0, plays.at(-1)!.count));
     else if (picked.includes(card)) pick(view.top ? [] : picked.filter((c) => c !== card));
@@ -108,7 +117,7 @@ function PlayPhone({ view, table, me, send, busy }: Props) {
             </button>
           </div>
         ) : (
-          <Meanwhile>{title ? <TitleTag title={title} /> : "First out is President"}</Meanwhile>
+          <Meanwhile>{racing ? "The last one gets the broom" : title ? <TitleTag title={title} /> : "First out is President"}</Meanwhile>
         )
       }
     >
@@ -181,7 +190,7 @@ function SwapPhone({ view, table, me, send, busy }: Props) {
     >
       <Prompt view={view} table={table} mine={swap.choosing} />
       <Traded swap={swap} picked={picked} table={table} />
-      <Why why={null}>{swap.choosing ? "Any you like. Most people keep the best." : undefined}</Why>
+      <Why why={null}>{swap.choosing ? "Most people give their lowest" : undefined}</Why>
       <RankHand cards={hand} legal={mine.legal} picked={swap.choosing ? picked : []} marked={swap.got} onTap={tap} />
     </PhoneScreen>
   );

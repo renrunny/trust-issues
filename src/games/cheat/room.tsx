@@ -184,7 +184,7 @@ function Speech({ text, chair, thought }: { text: string; chair: Chair; thought?
   // It comes from beside their head, on the side of the middle, so that it never cuts through a crown.
   const reach = chair.x - middle + (chair.x > 0 ? -1 : 1) * chair.size * 0.3;
   const lean = Math.max(3 - half, Math.min(half - 3, reach * 0.8));
-  const drop = 13.4 + chair.y - chair.size * 0.75;
+  const drop = (thought ? 12.3 : 13.4) + chair.y - chair.size * 0.75;
   return (
     <p className="cht-speech" data-thought={thought ? "" : undefined} style={{ "--at": `${middle.toFixed(2)}rem`, "--lean": `${reach.toFixed(2)}rem` } as CSSProperties}>
       <svg className="cht-tail" viewBox={`-20 0 40 ${drop + 1}`} style={{ width: "40rem", height: `${drop + 1}rem` }} aria-hidden>

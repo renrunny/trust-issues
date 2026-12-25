@@ -164,8 +164,10 @@
 .hrt .tt-trick[data-sweep] {
   animation-delay: 1.65s;
 }
+/* One layer below the plates: cards and points slide out from under them and back again. */
 .hrt-trick {
   position: relative;
+  z-index: 4;
 }
 /* With five or six the cards keep clear of the plates, also of the ones with long names. */
 .hrt-trick[data-crowd] .tt-trick {
@@ -472,6 +474,13 @@
 /* Keeps the gold rim of the outer cards inside the screen. */
 .hrt-hand {
   padding-inline: 4px;
+}
+/* The new cards drop in without fading: whatever happens to the animation, they are never missing from the hand. */
+@keyframes hrt-fresh {
+  0% { transform: translateY(-0.9em) scale(1.06); }
+}
+.hrt-hand .tb-slot[data-fresh] {
+  animation: hrt-fresh 0.5s cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
 }
 /* Three facts side by side, each in its own place whatever it says. */
 .hrt-play .tp-facts {

@@ -15,8 +15,9 @@ import type { Move, View } from "./rules";
 import { Scores } from "./Scores";
 import "./president.css";
 
-/** Seconds into the sweep, and into somebody going out, before the broom comes. */
+/** Seconds before the broom comes: into a sweep, into one by twos that have only just been played, and into somebody going out. */
 const LOOK = 0.45;
+const TWOS = 1.05;
 const CHEER = 1.25;
 
 /** The title from the hand before fades as soon as new ones are handed out, and the crown goes to the new President. */
@@ -85,7 +86,7 @@ function Inauguration({ who, table }: { who: string; table: TableView }) {
 function Middle({ view, table }: { view: View; table: TableView }) {
   if (view.phase === "deal") return <Dealing view={view} table={table} />;
   if (view.swaps.length) return <Ceremony view={view} table={table} />;
-  const broom = view.phase === "sweep" ? LOOK : view.sweeping ? CHEER : null;
+  const broom = view.phase === "sweep" ? (view.top?.needs ? LOOK : TWOS) : view.sweeping ? CHEER : null;
   const sweep = table.calm ? null : broom;
   return (
     <div className="prs-middle">

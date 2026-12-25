@@ -96,7 +96,7 @@ function Verdict({ view, table, me, row }: Pick<Props, "view" | "table" | "me"> 
   const title = won ? "31!" : !row.lost ? "Phew!" : row.out ? "Lights out!" : row.lost === 2 ? "Double ouch!" : "Ouch!";
   return (
     <Rest title={<span className={cx(won ? "text-gold text-[4rem]" : row.lost ? "text-coral" : "text-mint")}>{title}</span>} sub={plain(view.prompt, table)}>
-      <Lives left={row.lives} of={view.maxLives} lost={row.lost} className="mt-1 text-[4rem]" />
+      <Lives left={row.lives} of={view.maxLives} lost={row.lost} className="mt-6 text-[4rem]" />
       <Character index={me.avatar} mood={won ? "win" : row.lost ? "shock" : "happy"} className="mt-3 text-[9rem]" />
     </Rest>
   );

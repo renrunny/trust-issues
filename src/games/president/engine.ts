@@ -21,10 +21,14 @@ export const PASS_SECONDS = 0.9;
 export const PASS_ON_SECONDS = 0.5;
 /** A last card that has to be led plays itself. */
 export const FORCED_SECONDS = 1.2;
-/** Somebody is out: time for a cheer and a title. */
-export const OUT_SECONDS = 2.4;
+/** Somebody is out first: the TV crowns the new President, and that wants to be read. */
+export const OUT_SECONDS = 3.4;
+/** Somebody else is out: time for a cheer and a title. */
+export const NEXT_OUT_SECONDS = 2.4;
 /** The finished pile stays on the table before it is swept up. */
 export const SWEEP_SECONDS = 1.6;
+/** Twos sweep as soon as they are played, so nobody has seen them yet. */
+export const TWOS_SECONDS = 2.2;
 /** The hand is added up. */
 export const SCORE_SECONDS = 7;
 
@@ -323,7 +327,7 @@ function sweep(s: State, table: Table): State {
   s.phase = "sweep";
   s.turn = leaderAfter(s);
   s.beat++;
-  table.timer(SWEEP_SECONDS);
+  table.timer(sweepsAtOnce(topOf(s)!) ? TWOS_SECONDS : SWEEP_SECONDS);
   return s;
 }
 
@@ -365,7 +369,7 @@ function goOut(s: State, who: PlayerId, table: Table): State {
   tell(s, outLine(s, who), { sound: s.out.length === 1 ? "big" : "good", who });
   s.phase = "out";
   s.beat++;
-  table.timer(OUT_SECONDS);
+  table.timer(s.out.length === 1 ? OUT_SECONDS : NEXT_OUT_SECONDS);
   return s;
 }
 

@@ -78,7 +78,7 @@
 }
 .ld-back circle {
   fill: #0c0a1d66;
-  stroke: #ffffff77;
+  stroke: #ffffffb0;
   stroke-width: 4;
   stroke-dasharray: 7 5.6;
 }
@@ -424,13 +424,13 @@
   background: var(--color-mint);
   color: var(--color-mint-ink);
 }
-.ld-place .ld-plate[data-tone] b {
+.ld-place .ld-plate[data-tone] :is(b, small) {
   color: inherit;
 }
 .ld-plate[data-tone="mint"] .ld-left > span::before {
   border-color: #04291d77;
 }
-.ld-plate[data-tone] .ld-back circle {
+.ld-plate[data-tone="mint"] .ld-back circle {
   stroke: #22143f;
 }
 
@@ -811,6 +811,9 @@
 /* The phone                                                           */
 /* ------------------------------------------------------------------ */
 
+.ld-phone .tp-turn p {
+  text-wrap: balance;
+}
 /* A corner of the same table. */
 .ld-pick output .ld-bid {
   font-size: 3.3rem;
@@ -820,7 +823,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.24em;
-  min-height: 6.4rem;
+  min-height: 6rem;
   padding: 0.6rem;
   border: 3px solid #22143f;
   border-radius: 1.2rem;
@@ -932,8 +935,13 @@
   border-radius: 1.6rem;
   background: var(--color-card);
 }
-.ld-others[data-many] li {
-  min-height: 2.5rem;
+.ld-others li:first-child:nth-last-child(n + 4),
+.ld-others li:first-child:nth-last-child(n + 4) ~ li {
+  min-height: 2.6rem;
+}
+.ld-others[data-many] li:nth-child(n) {
+  min-height: 2.25rem;
+  padding-block: 0;
 }
 .ld-others li[data-turn] {
   border-color: var(--color-gold);
@@ -1062,7 +1070,7 @@
 }
 /* While waiting it shares the screen with everybody else. */
 .ld-mine ~ .ld-claimed .ld-bid {
-  font-size: 3.3rem;
+  font-size: 3.1rem;
 }
 .ld-claimed p {
   color: var(--color-mute);

@@ -12,7 +12,7 @@
 /* A life goes: the candle swells, the flame goes out, a puff of smoke, and it ends dark, also where nothing moves. */
 @keyframes t31-last {
   0%, 100% { transform: none; }
-  15%, 60% { transform: scale(1.7); }
+  15%, 60% { transform: scale(1.5); }
 }
 .t31-last {
   --when: calc(var(--puff, 0.6s) + var(--nth) * 0.6s);

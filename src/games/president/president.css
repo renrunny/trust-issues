@@ -11,6 +11,10 @@
 .prs .ts-strip {
   min-height: 4.4rem;
 }
+/* A name stays in one piece where the line breaks. */
+.prs .ts-news b {
+  white-space: nowrap;
+}
 /* Room above the plates for a title and a crown. */
 .prs .tt {
   height: calc(100% - 1.8rem);
@@ -92,6 +96,10 @@
 }
 .prs .tt-plate:not(:has(.tt-backs)) {
   min-width: 16.5rem;
+}
+/* Air between a long name and the cards. */
+.prs .tt-backs {
+  padding-left: 0.4em;
 }
 /* "Pass" sticks to the corner of the plate, so that a whole round of them never covers the pile. */
 @keyframes prs-say {
@@ -671,10 +679,16 @@
 .prs-move[data-way="down"] {
   border-top: 0.85rem solid var(--color-coral);
 }
+/* The crown and the broom hang beside the number, so that the numbers stay in a column. */
 .prs-hand-points {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
+  position: relative;
+  display: inline-block;
+}
+.prs-hand-points > svg {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 0.35rem);
+  translate: 0 -50%;
 }
 
 /* ------------------------------------------------------------------ */

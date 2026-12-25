@@ -15,11 +15,13 @@ import { bidWords, diceWords, faceName, hiddenWords, holdWords } from "./words";
 
 type Props = PhoneProps<View, Move>;
 
-/** Notes are a headline and an explanation: "You start. How many of one number are there?" */
+/**
+ * Notes are a headline and an explanation: "You start. How many of one number are there?" They are split before the names are
+ * filled in, because "Sam B. is thinking" is one sentence.
+ */
 function split(note: string, table: TableView): { title: string; sub?: string } {
-  const text = plain(note, table);
-  const at = text.search(/[.?!] /);
-  return at < 0 ? { title: text.replace(/\.$/, "") } : { title: text.slice(0, at + 1).replace(/\.$/, ""), sub: text.slice(at + 2) };
+  const [title, ...rest] = note.split(/(?<=[.?!]) /);
+  return { title: plain(title.replace(/\.$/, ""), table), sub: rest.length ? plain(rest.join(" "), table) : undefined };
 }
 
 /** False until the TV has finished counting, so that nobody's phone gives the end away. */
@@ -70,7 +72,7 @@ function MyDice({ view, mine, picking }: { view: View; mine: Mine; picking?: num
   const ones = view.wild ? mine.dice.filter((die) => die === 1).length : 0;
   return (
     <div className="ld-mine">
-      <div className="ld-tray" key={view.round} style={{ fontSize: mine.dice.length > 3 ? "3.2rem" : "4.9rem" }} data-testid="my-dice">
+      <div className="ld-tray" key={view.round} style={{ fontSize: mine.dice.length > 3 ? "3.2rem" : "4.5rem" }} data-testid="my-dice">
         {mine.dice.map((die, i) => (
           <Die key={i} value={die} rolling={!view.bid} style={{ "--i": i } as CSSProperties} ring={counts(die) ? "var(--color-gold)" : undefined} />
         ))}
@@ -154,6 +156,7 @@ function Raising({ view, table, raise, mine, send, busy }: Pick<Props, "view" | 
   };
   return (
     <PhoneScreen
+      className="ld-phone"
       actions={
         <div className="ld-buttons">
           <button type="button" className="btn btn-gold btn-lg" data-testid="bid" disabled={busy} onClick={() => void send({ type: "bid", count: bid.count, face: bid.face })}>
@@ -237,6 +240,7 @@ function Haunting({ view, table, me, mine, send }: Pick<Props, "view" | "table" 
   );
   return (
     <PhoneScreen
+      className="ld-phone"
       actions={
         ghost.canGuess ? (
           <div className="ld-choices">
@@ -302,7 +306,7 @@ export function LiarsDicePhone({ view, table, me, send, busy }: Props) {
   if (mine.raise) return <Raising key={table.step} view={view} table={table} raise={mine.raise} mine={mine} send={send} busy={busy} />;
   if (mine.status === "out") {
     return (
-      <PhoneScreen>
+      <PhoneScreen className="ld-phone">
         <Turn mine={false} {...split(mine.note, table)} />
         <span className="ld-face ld-resting ld-pale">
           <Character index={me.avatar} mood="deadpan" />
@@ -313,6 +317,7 @@ export function LiarsDicePhone({ view, table, me, send, busy }: Props) {
   }
   return (
     <PhoneScreen
+      className="ld-phone"
       actions={
         mine.canCall ? (
           <div className="ld-buttons">
