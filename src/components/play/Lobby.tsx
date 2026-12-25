@@ -2,12 +2,13 @@
 
 /** Lobby and prophecy: the two screens before the show starts. */
 
+import type { CSSProperties } from "react";
 import { saveAvatar } from "@/client/storage";
 import { AVATAR_COUNT, MIN_PLAYERS } from "@/game/constants";
 import type { PublicPlayer } from "@/game/types";
 import { Character, memberOf } from "@/components/cast/Character";
 import { Avatar, cx, PlayerTag } from "@/components/ui";
-import { Secrets } from "./Secrets";
+import { Secrets, stillAsking } from "./Secrets";
 import {
   ChoiceGrid,
   Chose,
@@ -68,6 +69,8 @@ export function Lobby({ room, view, me }: ScreenProps) {
   const others = players.filter((p) => p.id !== me.id);
   const watchers = view.players.length - players.length;
   const missing = Math.max(0, MIN_PLAYERS - players.length);
+  const asking = stillAsking(view);
+  const told = view.me.secrets?.length ?? 0;
 
   const pick = async (index: number) => {
     const res = await s.run(`avatar-${index}`, { type: "avatar", index });
@@ -77,23 +80,27 @@ export function Lobby({ room, view, me }: ScreenProps) {
 
   return (
     <>
-      <section className="animate-rise flex flex-col items-center gap-1 pt-1 text-center">
-        <h1 className="font-display text-4xl font-extrabold [overflow-wrap:anywhere]">You&apos;re in, {me.name}.</h1>
-        {/* Keyed on the character so a new one pops in. */}
-        <div key={me.avatar} className="animate-pop flex flex-col items-center">
-          <Character index={me.avatar} mood="wave" style={{ fontSize: "9rem" }} />
-          <p className="text-mute text-lg">
-            Tonight you are <strong className="font-display text-gold text-xl font-extrabold">{memberOf(me.avatar).name}</strong>.
-          </p>
-        </div>
-      </section>
-
-      <p className="card animate-rise px-4 py-3.5 text-center text-lg">
-        <span aria-hidden>👀 </span>
-        <strong>Watch the TV.</strong> The host starts the game when everyone is in.
-      </p>
-
-      <Secrets room={room} view={view} me={me} />
+      {/* One thing at a time: Polly says hello herself for as long as she has questions. */}
+      {asking ? (
+        <Secrets room={room} view={view} me={me} />
+      ) : (
+        <section className="hello animate-rise" style={{ "--tone": memberOf(me.avatar).color } as CSSProperties}>
+          {/* Keyed on the character so a new one pops in. */}
+          <span key={me.avatar} className="animate-pop shrink-0" style={{ fontSize: "5.6rem", lineHeight: 0 }}>
+            <Character index={me.avatar} mood="wave" />
+          </span>
+          <div className="min-w-0 self-center pb-3">
+            <h1 className="font-display text-[1.6rem] leading-[1.05] font-extrabold [overflow-wrap:anywhere]">You&apos;re in, {me.name}.</h1>
+            {told > 0 ? (
+              <p className="mt-1.5 text-base leading-snug font-bold" data-testid="secrets-done">
+                {told === 1 ? "Polly wrote that down." : `Polly wrote down all ${told}.`} Try to look innocent.
+              </p>
+            ) : (
+              <p className="mt-1.5 text-base leading-snug font-bold">Tonight you&apos;re {memberOf(me.avatar).name}.</p>
+            )}
+          </div>
+        </section>
+      )}
       <Wardrobe me={me} players={players} busy={s.busy} onPick={(i) => void pick(i)} />
       {s.error && <ErrorNote>{s.error.message}</ErrorNote>}
       <HowtoSwitch room={room} me={me} />
@@ -113,11 +120,10 @@ export function Lobby({ room, view, me }: ScreenProps) {
             ))}
           </ul>
         )}
-        {missing > 0 && (
-          <p className="text-mute text-base">
-            The game needs {MIN_PLAYERS} players. {missing === 1 ? "One more to go." : `${missing} more to go.`}
-          </p>
-        )}
+        <p className="text-mute text-base">
+          {missing > 0 ? (missing === 1 ? "One more player, and the show can start." : `${missing} more players, and the show can start.`) : "The show starts on the TV, when everybody is here."}
+        </p>
+        {view.me.canDrive && <p className="text-mute text-base">You have the remote. The TV starts the show, and after that you drive.</p>}
         {watchers > 0 && (
           <p className="text-mute text-base">{watchers === 1 ? "1 person is watching from the audience." : `${watchers} people are watching from the audience.`}</p>
         )}

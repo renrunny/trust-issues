@@ -1,0 +1,98 @@
+/**
+ * What phones say while the room watches the TV, over whole shows played by
+ * bots: it always says something, it is made of real names and numbers, and
+ * the first thing it says never gives away what the TV is about to show.
+ */
+
+import { appendFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { asidesFor, gapLine, roundStory } from "@/components/play/aside";
+import { ALL_STYLES } from "@/game/pacing";
+import { seededRng } from "@/game/rng";
+import type { ClientView, PlayerId, Settings } from "@/game/types";
+import { buildView } from "@/game/view";
+import { getLibrary } from "@/server/content";
+import { hostMove, makePick, playerMove } from "./bot";
+import { as, HOST, Sim } from "./sim";
+
+const NAMES = ["Ethan", "Maya", "Grandma Jo", "Rob", "Priya", "Sam", "Lu", "Dev", "Noor", "Tony"];
+/** Set to a file to read all of it. */
+const DUMP = process.env.ASIDE_DUMP;
+
+function viewOf(sim: Sim, id: PlayerId | null): ClientView {
+  return buildView(sim.state, id ? { kind: "player", id } : { kind: "host" }, { version: 1, now: sim.now, presence: sim.allPresent() });
+}
+
+function show(players: number, seed: number, settings: Partial<Settings>, look: (views: ClientView[]) => void): void {
+  const sim = new Sim(NAMES.slice(0, players), { seed, settings, library: getLibrary() });
+  const pick = makePick(seededRng(seed * 7 + 1));
+  for (let i = 0; i < 2000 && sim.state.stage !== "done"; i++) {
+    look(sim.ids().map((id) => viewOf(sim, id)));
+    const go = hostMove(viewOf(sim, null));
+    if (go) {
+      sim.do(HOST, go);
+      continue;
+    }
+    const seq = sim.state.seq;
+    if (sim.state.round?.kind === "hot") {
+      sim.burn();
+      continue;
+    }
+    for (const id of sim.ids()) {
+      for (let k = 0; k < 3 && sim.state.seq === seq; k++) {
+        const move = playerMove(viewOf(sim, id), pick);
+        if (!move || !sim.try(as(id), move).ok) break;
+      }
+    }
+    if (sim.state.seq === seq) sim.timeout();
+  }
+  look(sim.ids().map((id) => viewOf(sim, id)));
+  expect(sim.state.stage).toBe("done");
+}
+
+const BROKEN = /undefined|NaN|Infinity|null|\[object| {2}|\.\.(?!\.)|—|–|\byou is\b|\byou has\b|\byou was\b|\byou does\b|\bYou is\b/;
+
+function check(views: ClientView[]): void {
+  const firsts = new Set<string>();
+  let at = "";
+  for (const view of views) {
+    const me = view.players.find((p) => p.id === view.me.id)!;
+    const beat = view.stage === "play" ? view.round?.beats.at(-1) : view.beats.at(-1);
+    if (!beat || (view.stage === "play" && view.round?.step !== "reveal")) return;
+    at = `${view.round?.kind ?? view.stage}:${beat.t}`;
+    if (beat.t === "scores") {
+      const story = roundStory(view, me, beat);
+      const words = JSON.stringify(story);
+      expect(words, at).not.toMatch(/undefined|NaN|Infinity/);
+      if (DUMP) appendFileSync(DUMP, `${at}\t${me.name}\t${words}\t${gapLine(view, me)}\n`);
+      continue;
+    }
+    const frames = asidesFor(view, me, beat);
+    expect(frames.length, at).toBeGreaterThan(0);
+    expect(frames[0].at, at).toBe(0);
+    frames.forEach((f, i) => {
+      const words = [f.title, f.sub, f.sticker?.text].filter((x) => x !== undefined).join(" | ");
+      expect(f.title.trim(), at).not.toBe("");
+      expect(words, `${at} ${JSON.stringify(f)}`).not.toMatch(BROKEN);
+      if (i) expect(f.at, at).toBeGreaterThanOrEqual(frames[i - 1].at);
+      if (DUMP) appendFileSync(DUMP, `${at}\t${me.name}\t${i}@${f.at.toFixed(1)}\t${f.mood}\t${words}\t${f.with ? `with ${f.with.ids.map((id) => view.players.find((p) => p.id === id)?.name)} ${f.with.mood}` : ""}\n`);
+    });
+    // In the finale, whoever is on the wall already may say so.
+    if (frames.length > 1 && beat.t !== "podium" && beat.t !== "winner") firsts.add([at, frames[0].title, frames[0].sub, frames[0].mood, frames[0].sticker?.text].join("|"));
+  }
+  // Phones lie face up on the couch: until the TV has said it, they all look alike.
+  expect(firsts.size, [...firsts].join("\n")).toBeLessThanOrEqual(1);
+}
+
+describe("what phones say on the side", () => {
+  for (const kind of ALL_STYLES) {
+    it(`${kind}: always something, never ahead of the TV`, () => {
+      for (const [players, seed] of [[3, 1], [4, 2], [5, 3], [7, 4], [10, 5]] as const) {
+        show(players, seed, { mode: "pick", amounts: { [kind]: 3 }, ending: seed % 2 ? "last" : "detector" }, check);
+      }
+    });
+  }
+  it("a long show for children", () => {
+    show(5, 9, { ages: "kids", length: "long" }, check);
+  });
+});

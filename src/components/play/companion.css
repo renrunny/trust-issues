@@ -1,0 +1,606 @@
+/*
+ * The phone while the TV has the floor: the picture of your character, what it
+ * has to say, reactions, the questions in the lobby, and being waited for.
+ *
+ * The same materials as the cast: flat colour, one thick ink outline.
+ */
+
+.phone-show {
+  --ink-line: #22143f;
+}
+
+/* ------------------------------------------------------------------ */
+/* The picture                                                         */
+/* ------------------------------------------------------------------ */
+
+.eyes {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.9rem;
+  text-align: center;
+}
+.poster {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 11rem;
+  max-height: 30rem;
+  overflow: hidden;
+  container-type: size;
+  border: 0.22rem solid var(--ink-line);
+  border-radius: 1.6rem;
+  background: color-mix(in srgb, var(--tone) 74%, var(--ink-line));
+  box-shadow: 0 0.35rem 0 #00000055;
+  --me: min(74cqw, 66cqh);
+  --other: 0px;
+}
+.poster[data-with="1"],
+.poster[data-with="prop"] {
+  --me: min(58cqw, 64cqh);
+  --other: min(42cqw, 50cqh);
+}
+.poster[data-with="2"] {
+  --me: min(56cqw, 60cqh);
+  --other: min(35cqw, 44cqh);
+}
+.poster[data-with="3"],
+.poster[data-with="4"] {
+  --me: min(53cqw, 62cqh);
+  --other: min(31cqw, 31cqh);
+}
+/* Room for the crown. */
+.poster[data-crowned] {
+  --me: min(62cqw, 51cqh);
+}
+/* One flat spotlight on the wall, behind whoever it is about. */
+.poster-spot {
+  position: absolute;
+  left: 50%;
+  bottom: 9cqh;
+  width: min(104cqw, 100cqh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--tone);
+  transform: translateX(-50%);
+}
+.poster[data-with="1"] .poster-spot,
+.poster[data-with="prop"] .poster-spot { left: 34%; }
+.poster[data-with="3"] .poster-spot,
+.poster[data-with="4"] .poster-spot { left: 27%; }
+.poster-floor {
+  position: absolute;
+  inset: auto 0 0;
+  height: 15cqh;
+  border-top: 0.2rem solid var(--ink-line);
+  background: color-mix(in srgb, var(--tone) 42%, var(--ink-line));
+}
+.poster-step {
+  position: absolute;
+  right: -0.3rem;
+  bottom: 13cqh;
+  width: 51cqw;
+  height: 24cqh;
+  border: 0.2rem solid var(--ink-line);
+  border-radius: 0.7rem 0 0 0;
+  background: color-mix(in srgb, var(--tone) 55%, var(--ink-line));
+}
+.poster-me,
+.poster-other,
+.poster-prop {
+  position: absolute;
+  bottom: 3cqh;
+  display: flex;
+  line-height: 0;
+  transform: translateX(-50%);
+}
+.poster-me {
+  left: 50%;
+  font-size: var(--me);
+}
+.poster[data-with="1"] .poster-me,
+.poster[data-with="prop"] .poster-me { left: 34%; }
+.poster[data-with="3"] .poster-me,
+.poster[data-with="4"] .poster-me { left: 27%; }
+.poster-other {
+  bottom: 5cqh;
+  font-size: var(--other);
+}
+.poster-other[data-up] { bottom: 34cqh; }
+.poster-prop {
+  left: 78%;
+  bottom: 6cqh;
+  font-size: min(42cqw, 50cqh);
+}
+/* A tall picture is mostly wall: everybody steps back from the edge, up into the middle of it. */
+@container (aspect-ratio < 0.95) {
+  .poster-floor { height: 24cqh; }
+  .poster-spot { bottom: 17cqh; }
+  .poster-me { bottom: 9cqh; }
+  .poster-other { bottom: 12cqh; }
+  .poster-prop { bottom: 13cqh; }
+  .poster-step { bottom: 22cqh; height: 21cqh; }
+  .poster-other[data-up] { bottom: 40cqh; }
+}
+/* A low, wide one: they move over for the small print. */
+@container (aspect-ratio > 2.1) {
+  .poster[data-with="0"] :is(.poster-me, .poster-spot) { left: 74%; }
+  .poster:not([data-with="0"]) .poster-tag > span { display: none; }
+  .poster:not([data-with="0"]) .poster-tag { padding-inline: 0.5em; }
+}
+@container (max-width: 19rem) {
+  .poster-tag:has(~ .poster-sticker) > span { display: none; }
+  .poster-tag:has(~ .poster-sticker) { padding-inline: 0.5em; }
+}
+.poster-tag {
+  position: absolute;
+  top: 0.65rem;
+  left: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  max-width: calc(100% - 1.3rem);
+  padding: 0.28em 0.75em 0.3em 0.55em;
+  border-radius: 999px;
+  background: var(--ink-line);
+  color: var(--color-paper);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.poster-sticker {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.6rem;
+  padding: 0.16em 0.45em 0.2em;
+  border: 0.2rem solid var(--ink-line);
+  border-radius: 0.8rem;
+  background: var(--color-paper);
+  color: var(--ink-line);
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.05;
+  --stamp-tilt: 5deg;
+}
+.poster-sticker[data-tone="good"] { background: var(--color-gold); }
+.poster-sticker[data-tone="bad"] { background: var(--color-coral); }
+.poster-sticker[data-tone="mint"] { background: var(--color-mint); }
+@container (aspect-ratio < 0.95) {
+  /* All that wall is for the number. */
+  .poster-sticker {
+    top: 3.4rem;
+    right: 0.9rem;
+    font-size: 2.7rem;
+    --stamp-tilt: 7deg;
+  }
+  /* Unless somebody is standing up there, or wearing a crown. */
+  .poster[data-crowned] .poster-sticker,
+  .poster-other[data-up] ~ .poster-sticker {
+    top: 0.55rem;
+    right: 0.6rem;
+    font-size: 1.9rem;
+  }
+}
+
+/* What it says underneath. Always as tall, so that the picture never jumps when a longer line comes in. */
+.eyes-say {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 6.1rem;
+}
+/* On the scores everything arrives at once: nothing to keep room for. */
+.eyes-say:has(~ .ladder) { min-height: 0; }
+/* The button has to be there without scrolling. */
+@media (max-height: 620px) {
+  .eyes:has(> .btn) .poster { min-height: 6.6rem; }
+  .eyes:has(> .btn) .eyes-say { min-height: 0; }
+}
+.eyes-title {
+  font-weight: 800;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.eyes-sub {
+  max-width: 22rem;
+  color: var(--color-mute);
+  font-size: 1.125rem;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+/* Who has answered: a row of faces, ticked off one by one. */
+.turnout {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 0.55rem;
+  font-size: 1.55rem;
+}
+.turnout[data-many] { font-size: 1.2rem; }
+.turnout > li { position: relative; line-height: 0; }
+.turnout > li[data-done="false"] > :first-child { opacity: 0.6; }
+.turnout-tick {
+  position: absolute;
+  right: -0.25rem;
+  bottom: -0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border: 0.14rem solid var(--ink-line);
+  border-radius: 50%;
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+  font-size: 0.85rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Scores                                                              */
+/* ------------------------------------------------------------------ */
+
+.receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0 0.35rem;
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+.receipt > li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  text-align: left;
+}
+.receipt > li > :first-child { min-width: 0; overflow-wrap: anywhere; }
+/* A line of dots from what it was to what it paid. */
+.receipt > li::before {
+  content: "";
+  order: 1;
+  flex: 1 1 1rem;
+  border-bottom: 0.14rem dotted #ffffff40;
+}
+.receipt > li > :last-child { order: 2; font-size: 1.2rem; }
+
+.ladder {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 1.1rem;
+}
+.ladder > li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.8rem 0.3rem 0.75rem;
+  border-radius: 0.9rem;
+  background: var(--color-card);
+}
+.ladder > li[data-me] {
+  position: relative;
+  z-index: 1;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+}
+.ladder > li[data-move="up"] { animation: ladder-up 0.7s 0.9s cubic-bezier(0.3, 1.35, 0.5, 1) both; }
+.ladder > li[data-move="down"] { animation: ladder-down 0.7s 0.9s cubic-bezier(0.3, 1.35, 0.5, 1) both; }
+/* A short phone has no room for whoever is behind you. */
+@media (max-height: 620px) {
+  .poster:has(~ .ladder) { min-height: 6.6rem; }
+  .ladder > li:nth-child(3):not([data-me]),
+  .ladder:has(> li:nth-child(3)[data-me]) > li:first-child { display: none; }
+}
+@keyframes ladder-up { from { transform: translateY(calc(100% + 0.4rem)); } }
+@keyframes ladder-down { from { transform: translateY(calc(-100% - 0.4rem)); } }
+
+/* The audience gets the whole table, in one look if at all possible. */
+.audience-list ol { gap: 0.5rem; }
+.audience-list[data-many] ol { gap: 0.2rem; }
+.eyes:has(+ .audience-list) .eyes-say { min-height: 0; }
+.eyes:has(+ .audience-list[data-many]) .poster { min-height: 7rem; }
+
+/* ------------------------------------------------------------------ */
+/* Reactions                                                           */
+/* ------------------------------------------------------------------ */
+
+.cheers { padding-block: 0.55rem 0.65rem; }
+.cheers-hint {
+  padding-bottom: 0.45rem;
+  color: var(--color-mute);
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+}
+.cheers-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.cheer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.35rem;
+  border-radius: 1rem;
+  background: var(--color-card-2);
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: opacity 160ms ease-out;
+}
+.cheer-face { transition: transform 220ms cubic-bezier(0.2, 2.2, 0.4, 1); }
+.cheer:active .cheer-face { transform: scale(0.72); transition-duration: 40ms; }
+/* Three in a row is plenty: they sit back for a moment. */
+.cheers[data-spent] .cheer { opacity: 0.4; cursor: default; }
+.cheers[data-spent] .cheer:active .cheer-face { transform: none; }
+.cheer-fly {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  animation: cheer-fly 0.75s cubic-bezier(0.2, 0.7, 0.4, 1) both;
+}
+.cheer-fly[data-calm] {
+  animation: none;
+  transform: translateY(-3.4rem);
+}
+@keyframes cheer-fly {
+  0% { transform: scale(0.8); opacity: 1; }
+  30% { transform: translateY(-2.6rem) scale(1.45); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translateY(-5.4rem) scale(1.25); opacity: 0; }
+}
+
+/* ------------------------------------------------------------------ */
+/* Being waited for, and notices                                       */
+/* ------------------------------------------------------------------ */
+
+.nudge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  /* Exactly as tall as the bar it replaces. */
+  height: 4rem;
+  padding: 0 1rem;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+}
+.nudge + .cd { height: 1.45rem; padding-top: 0.6rem; }
+/* The big one says it. */
+.nudge + .cd .cd-num { display: none; }
+.nudge-faces { display: flex; flex: none; font-size: 1.35rem; }
+.nudge-faces > * + * { margin-left: -0.75rem; }
+.nudge-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+@media (max-width: 359px) {
+  .nudge-faces > :nth-child(n + 2) { display: none; }
+  .nudge-text { font-size: 1rem; }
+}
+.nudge-clock {
+  flex: none;
+  min-width: 1.2em;
+  font-size: 2.1rem;
+  font-weight: 800;
+  line-height: 1;
+  text-align: right;
+}
+.nudge .btn-ghost {
+  --btn-fg: var(--color-gold-ink);
+  box-shadow: inset 0 0 0 2px #2e200040;
+}
+/* On a gold bar the menu itself stays dark. */
+.nudge .menu-panel { color: var(--color-paper); }
+.nudge .menu-panel .btn { --btn-fg: var(--color-paper); }
+
+.phone-toast {
+  position: absolute;
+  inset: calc(100% + 0.5rem) 1rem auto;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.phone-toast > p {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 1rem;
+  border: 2px solid var(--color-sky);
+  border-radius: 999px;
+  background: var(--color-ink);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ */
+/* A game, not a web page                                              */
+/* ------------------------------------------------------------------ */
+
+/* No pulling down to reload, no rubber band, no sliding off to the previous page where that can be helped. */
+html:has(.phone-show),
+html:has(.phone-show) body {
+  overscroll-behavior: none;
+}
+/* Thumbs that rest on the screen don't select words or call up menus, and two quick taps are two taps. */
+.phone-show {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+.phone-show :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ------------------------------------------------------------------ */
+/* The lobby                                                           */
+/* ------------------------------------------------------------------ */
+
+/* Who you are tonight, small enough to leave room for something to do. */
+.hello {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.9rem;
+  min-height: 7rem;
+  overflow: hidden;
+  padding: 0.6rem 1rem 0;
+  border: 0.22rem solid var(--ink-line);
+  border-radius: 1.6rem;
+  background: color-mix(in srgb, var(--tone) 60%, var(--ink-line));
+  box-shadow: 0 0.35rem 0 #00000055;
+}
+
+/* Polly's questions: she stands behind the card, reading them out. */
+.secrets-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.3rem;
+}
+.secrets-host {
+  flex: none;
+  margin: 0 0.9rem -1.7rem 0;
+  font-size: 6.6rem;
+  line-height: 0;
+}
+.secrets-say {
+  position: relative;
+  align-self: center;
+  margin-block: 0.2rem 0.75rem;
+  padding: 0.6rem 0.85rem 0.65rem;
+  border: 0.18rem solid var(--ink-line);
+  border-radius: 1.1rem;
+  background: var(--color-paper);
+  color: var(--ink-line);
+  font-size: 1.02rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.secrets-say::after {
+  content: "";
+  position: absolute;
+  right: -0.52rem;
+  bottom: 1.1rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: solid var(--ink-line);
+  border-width: 0.18rem 0.18rem 0 0;
+  background: var(--color-paper);
+  transform: rotate(45deg) skew(12deg, 12deg);
+}
+.secrets-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 0.22rem solid var(--ink-line);
+  border-radius: 1.5rem;
+  background: var(--color-card-2);
+  box-shadow: 0 0.35rem 0 #00000055;
+}
+.secrets-dots { display: flex; gap: 0.35rem; }
+.secrets-dots > i {
+  width: clamp(0.5rem, 9vw - 1.3rem, 1.4rem);
+  height: 0.5rem;
+  border-radius: 999px;
+  background: #ffffff2b;
+}
+.secrets-dots > i[data-on="true"] { background: var(--color-gold); }
+/* While she is asking, the reactions keep quiet; on a short phone they wait until she is done. */
+.phone:has(.secrets) .cheers-hint { display: none; }
+@media (max-height: 660px) {
+  .phone:has(.secrets) .cheers { display: none; }
+  .secrets-host { font-size: 5.6rem; }
+  .secrets-card { gap: 0.6rem; padding: 0.8rem; }
+}
+.stepper {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr) 4rem;
+  align-items: center;
+  gap: 0.6rem;
+}
+.stepper .btn {
+  min-height: 4rem;
+  padding: 0;
+  font-size: 2.2rem;
+  line-height: 1;
+}
+.stepper output {
+  font-size: 3.6rem;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+}
+.slide {
+  width: 100%;
+  height: 2.5rem;
+  margin: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.slide::-webkit-slider-runnable-track {
+  height: 0.8rem;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-gold) var(--at, 0%), #0000004d var(--at, 0%));
+}
+.slide::-moz-range-track {
+  height: 0.8rem;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-gold) var(--at, 0%), #0000004d var(--at, 0%));
+}
+.slide::-webkit-slider-thumb {
+  width: 2.1rem;
+  height: 2.1rem;
+  margin-top: -0.65rem;
+  border: 0.2rem solid var(--ink-line);
+  border-radius: 50%;
+  background: var(--color-paper);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.slide::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 0.2rem solid var(--ink-line);
+  border-radius: 50%;
+  background: var(--color-paper);
+}
+.secrets-skip {
+  align-self: center;
+  min-height: 2.75rem;
+  margin-bottom: -0.35rem;
+  padding: 0 1rem;
+  color: var(--color-mute);
+  font-size: 1.02rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
