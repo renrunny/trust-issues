@@ -287,9 +287,11 @@ button.rummy-choice:active,
   padding-block: 0.3rem;
   font-size: 1.3rem;
 }
-/* Resting, but solid: on a small phone it can lie over the cards. */
+/* While there is nothing to press it only says what to do. Solid: on a small phone it can lie over the cards. */
 .rummy-main[aria-disabled="true"] {
-  --btn-bg: color-mix(in srgb, var(--color-gold) 38%, var(--color-ink));
+  --btn-bg: color-mix(in srgb, var(--color-gold) 20%, var(--color-ink-2));
+  --btn-fg: color-mix(in srgb, var(--color-gold) 60%, var(--color-paper));
+  --btn-ledge: #00000066;
   opacity: 1;
 }
 

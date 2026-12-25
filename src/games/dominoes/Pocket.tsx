@@ -50,11 +50,11 @@ function Others({ view, table, me }: { view: View; table: TableView; me: SeatVie
         return (
           <li key={s.id} data-turn={view.turn === s.id ? "" : undefined} data-last={p.tiles === 1 ? "" : undefined}>
             <Avatar index={s.avatar} className="text-[1.4rem]" />
-            <p className="dm-holds">
-              {some(p.tiles, "tile")}
-              {p.lacks.length > 0 && <small>no {p.lacks.join(", ")}</small>}
-            </p>
-            <p className="dm-name">{s.name}</p>
+            <b aria-label={some(p.tiles, "tile")}>
+              <DominoBack /> {p.tiles}
+            </b>
+            <p>{s.name}</p>
+            {p.lacks.length > 0 && <p>no {p.lacks.join(", ")}</p>}
           </li>
         );
       })}
@@ -65,14 +65,14 @@ function Others({ view, table, me }: { view: View; table: TableView; me: SeatVie
 /* ------------------------------------------------------------------ */
 
 /** Up to this many tiles leave room for the others as well. */
-const FEW = 6;
+const FEW = 5;
 /** From here on the tiles need all the room there is. */
 const MANY = 11;
 
 /** As many tiles in a row as makes them biggest, in about the room that a phone leaves for them. In rem. */
 function columnsFor(n: number): number {
   const high = n <= FEW ? 12 : n < MANY ? 15 : 17;
-  const width = (cols: number) => Math.min(21 / cols, high / Math.ceil(n / cols) / 2, 5.2);
+  const width = (cols: number) => Math.min(21.4 / cols, high / Math.ceil(n / cols) / 2 + 0.3, 5.2);
   return [3, 4, 5, 6, 7, 8].filter((cols) => cols <= Math.max(3, n)).reduce((best, cols) => (width(cols) > width(best) ? cols : best));
 }
 
@@ -88,7 +88,7 @@ interface TilesProps {
 function Tiles({ mine, picked, live, onTap, onBlocked }: TilesProps) {
   const n = mine.hand.length;
   const cols = Math.min(n, columnsFor(n));
-  const ring = (t: MyTile) => (picked === t.tile ? "var(--color-gold)" : mine.drawn === t.tile && t.playable ? "var(--color-mint)" : undefined);
+  const ring = (t: MyTile) => (picked === t.tile ? "var(--color-gold)" : mine.drawn === t.tile ? (t.playable ? "var(--color-mint)" : "var(--color-coral)") : undefined);
   return (
     <div className="dm-hand">
       <div className="dm-tiles" data-many={n >= MANY ? "" : undefined} role="group" aria-label="Your tiles" style={{ "--cols": cols, "--rows": Math.ceil(n / cols) } as CSSProperties}>
@@ -115,16 +115,21 @@ function Tiles({ mine, picked, live, onTap, onBlocked }: TilesProps) {
 
 /* ------------------------------------------------------------------ */
 
+/** "All fives": what this would score, on the corner of the button. */
+function Pays({ points }: { points: number }) {
+  return points > 0 && <span className="dm-pays">+{points}</span>;
+}
+
 function EndButton({ view, fit, busy, onPlay }: { view: View; fit: Fit; busy: boolean; onPlay: () => void }) {
   const { number, double } = view.ends![fit.end];
   return (
-    <button type="button" className="btn btn-gold btn-lg dm-on" data-testid={`play-${fit.end}`} disabled={busy} onClick={onPlay}>
+    <button type="button" className="btn btn-gold btn-lg dm-btn" data-testid={`play-${fit.end}`} disabled={busy} onClick={onPlay}>
       <EndTile view={view} end={fit.end} />
       <span>
         On the {double ? "double " : ""}
         {number}
-        {fit.scores > 0 && <small>+{fit.scores}</small>}
       </span>
+      <Pays points={fit.scores} />
     </button>
   );
 }
@@ -132,7 +137,7 @@ function EndButton({ view, fit, busy, onPlay }: { view: View; fit: Fit; busy: bo
 function Buttons({ view, mine, picked, busy, send, done }: Pick<Props, "view" | "busy" | "send"> & { mine: MyView; picked: MyTile | undefined; done: () => void }) {
   if (mine.draw) {
     return (
-      <button type="button" className="btn btn-gold btn-lg" data-testid="draw" disabled={busy} onClick={() => void send({ type: "draw" })}>
+      <button type="button" className="btn btn-gold btn-lg dm-btn" data-testid="draw" disabled={busy} onClick={() => void send({ type: "draw" })}>
         <DominoBack className="dm-draw" />
         {view.players[view.turn!].drew ? "Draw another tile" : "Draw a tile"}
       </button>
@@ -143,10 +148,10 @@ function Buttons({ view, mine, picked, busy, send, done }: Pick<Props, "view" | 
     void send({ type: "play", tile: picked!.tile, end });
   };
   if (picked?.choose) return picked.fits.map((fit) => <EndButton key={fit.end} view={view} fit={fit} busy={busy} onPlay={() => play(fit.end)} />);
-  const pays = picked?.fits[0].scores;
   return (
-    <button type="button" className="btn btn-gold btn-lg" data-testid="play" disabled={busy || !picked} onClick={() => play()}>
-      {picked ? `Play the ${picked.name}${pays ? ` for ${pays}` : ""}` : "Pick a tile"}
+    <button type="button" className="btn btn-gold btn-lg dm-btn" data-testid="play" disabled={busy || !picked} onClick={() => play()}>
+      {picked ? `Play the ${picked.name}` : "Pick a tile"}
+      <Pays points={picked?.fits[0].scores ?? 0} />
     </button>
   );
 }

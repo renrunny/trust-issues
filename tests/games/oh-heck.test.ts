@@ -6,7 +6,7 @@ import { sizesFor } from "@/games/oh-heck/engine";
 import meta from "@/games/oh-heck/meta";
 import rules, { type HandRecord, type Move, type State, type View } from "@/games/oh-heck/rules";
 import { pointsFor, scoreLine } from "@/games/oh-heck/scoring";
-import type { Options, PlayerId } from "@/hub/contract";
+import { isRefusal, type Options, type PlayerId } from "@/hub/contract";
 import { TestTable } from "../hub/harness";
 
 // Whole matches take a while on a busy machine.
@@ -209,7 +209,11 @@ describe("bidding at once", () => {
     expect(viewOf(t, "p4")).toMatchObject({ forbidden: null, mine: { bids: [0, 1, 2] } });
     t.move("p4", { type: "bid", n: 1 });
     expect(viewOf(t)).toMatchObject({ wanted: 2, surplus: 0, forbidden: null });
-    expect(lines(t).at(-1)).toBe("The numbers are out. That makes 2 wanted, with exactly 2 to win. Everybody could be right, on paper.");
+    expect(lines(t).at(-1)).toBe("The numbers are out. That makes 2 wanted, with exactly 2 to win.");
+    // In a big hand that is worth a word.
+    const big = settle(table());
+    for (const [i, id] of PEOPLE.entries()) big.move(id, { type: "bid", n: [1, 2, 3, 1][i] });
+    expect(lines(big).at(-1)).toBe("The numbers are out. That makes 7 wanted, with exactly 7 to win. Everybody could be right, on paper.");
   });
 
   it("never plays anybody's number for them because there is one left", () => {
@@ -236,6 +240,7 @@ describe("bidding in turn", () => {
     expect(waitingFor(t)).toEqual(["p2"]);
     expect(refusal(t, "p3", { type: "bid", n: 1 })).toBe("It isn't your turn to bid yet.");
     say(t, 2, 0, 3);
+    expect(refusal(t, "p2", { type: "bid", n: 1 })).toBe("You have already said your number.");
     const v = viewOf(t);
     expect(v.turn).toBe("p1");
     expect([v.players.p2.bid, v.players.p3.bid, v.players.p4.bid, v.players.p1.bid]).toEqual([2, 0, 3, null]);
@@ -346,6 +351,9 @@ describe("grudge bets", () => {
     const t = position(TWO);
     expect(refusal(t, "p1", { type: "bid", n: 1, grudge: "p1" })).toBe("You can't bet on yourself. Pick somebody else, or nobody.");
     expect(refusal(t, "p1", { type: "bid", n: 1, grudge: "p9" })).toBe("Pick somebody at this table, or nobody.");
+    // Nobody is null, and nothing else.
+    expect(refusal(t, "p1", { type: "bid", n: 1, grudge: "" })).toMatch(/didn't make sense/);
+    expect(refusal(t, "p1", { type: "grudge", on: "" })).toMatch(/didn't make sense/);
     const off = position(TWO, { grudge: false });
     expect(mineOf(off, "p1").rivals).toBeNull();
     expect(refusal(off, "p1", { type: "bid", n: 1, grudge: "p2" })).toBe("There are no grudge bets in this game.");
@@ -726,6 +734,25 @@ describe("time", () => {
     expect(stateOf(t).grudges).toEqual({ p1: "p2", p2: null, p3: null, p4: null });
   });
 
+  it("keeps what somebody has said when they leave, and speaks for whoever left before that", () => {
+    for (const skip of [true, false]) {
+      const t = settle(table());
+      t.leave("p3");
+      t.move("p1", { type: "bid", n: 3, grudge: "p2" });
+      t.leave("p1");
+      expect(viewOf(t)).toMatchObject({ phase: "bid", answered: ["p1"] });
+      expect(viewOf(t, "p1").mine).toBeUndefined();
+      t.move("p2", { type: "bid", n: 5, grudge: "p1" });
+      // The host may press Skip in the middle of it. That speaks for everybody who is late.
+      if (skip) t.skip();
+      else t.move("p4", { type: "bid", n: 0 });
+      while (viewOf(t).phase === "bid") t.pass();
+      expect(viewOf(t)).toMatchObject({ phase: "reveal", players: { p1: { bid: 3 }, p2: { bid: 5 } } });
+      expect(stateOf(t).grudges).toEqual({ p1: "p2", p2: "p1", p3: null, p4: null });
+      t.play();
+    }
+  });
+
   it("stands in for a phone that has gone to sleep, but holds no grudges for it", () => {
     for (const bids of ["together", "turns"]) {
       let held = 0;
@@ -881,6 +908,21 @@ describe("the computer player", () => {
     expect(thinks(t, "p2")).toEqual({ type: "play", card: "AD" });
   });
 
+  it("spoils somebody else's number once its own is gone", () => {
+    const hands = [["5S", "4D", "6D"], ["AS", "AH", "2C"], ["6S", "KD", "7C"], ["7S", "QD", "8C"]];
+    /** p2 wants none, has to take the first trick, and leads to the second. */
+    const leads = (...bids: [number, number, number, number]) => {
+      const t = bet(position({ upcard: "9H", hands }), ...bids.map((n): [number, null] => [n, null]));
+      lay(t, "5S", "AS", "6S", "7S").pass();
+      expect(viewOf(t).players.p2.mark).toBe("missed");
+      return thinks(t, "p2");
+    };
+    // The bids add up, so the others now want three tricks of the two that are left.
+    expect(leads(1, 0, 1, 1)).toEqual({ type: "play", card: "AH" });
+    // They want one of the two, so one of them has to take a trick too many.
+    expect(leads(1, 0, 0, 0)).toEqual({ type: "play", card: "2C" });
+  });
+
   it("is right about as often as a decent player, in good time", () => {
     let right = 0;
     let bids = 0;
@@ -970,6 +1012,28 @@ describe("whole matches", () => {
         if (t.answer() === 0) t.pass();
       }
     }
+  });
+
+  it("offers a phone exactly what the rules allow, whatever anybody tries", () => {
+    let tried = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const options = { length: "quick", bids: seed % 2 ? "together" : "turns", grudge: seed % 3 > 0 };
+      const t = table({ people: 3 + (seed % 5), seed, options });
+      while (!t.over) {
+        const s = stateOf(t);
+        for (const me of s.order) {
+          const { hand, bids, legal, rivals } = mineOf(t, me);
+          const allowed = (move: Move) => !isRefusal(rules.move(structuredClone(s), me, move, { ...t.info(), rng: t.rng, seen: {}, markSeen: () => {}, timer: () => {} }));
+          expect(hand.filter((card) => allowed({ type: "play", card }))).toEqual(legal ?? []);
+          expect([0, 1, 2, 3, 4, 5, 6, 7].filter((n) => allowed({ type: "bid", n }))).toEqual(bids ?? []);
+          const bettable = fromSeat(s.order, me).filter((on) => allowed(s.atOnce ? { type: "bid", n: 0, grudge: on } : { type: "grudge", on }));
+          expect(bettable).toEqual(rivals ?? []);
+          tried++;
+        }
+        if (t.answer() === 0) t.pass();
+      }
+    }
+    expect(tried).toBeGreaterThan(500);
   });
 
   it("shows exactly the same when the hidden cards are swapped round", () => {

@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { CardFace, SuitSign } from "@/components/cards/CardFace";
 import { ScoreSheet } from "@/games/_shared/Tv";
 import type { TableView } from "@/hub/contract";
-import { Character, listNames } from "@/hub/kit";
+import { Character, fmt, listNames } from "@/hub/kit";
 import { MoonSign } from "./art";
 import type { SummaryRow, View } from "./rules";
 import { JACK, points, QUEEN, WAY } from "./words";
@@ -60,12 +60,22 @@ export function HandScores({ view, table }: { view: View; table: TableView }) {
   );
 }
 
+/** What one hand came to. A moon is worth nothing by itself, but its owner may have caught the jack as well. */
+function cell(id: string, { moon, points: got }: View["history"][number]): ReactNode {
+  if (moon !== id) return got[id] || <Nothing />;
+  return (
+    <span className="inline-flex items-center gap-[0.3em] align-middle">
+      <MoonSign className="text-[1.3em]" />
+      {got[id] !== 0 && fmt(got[id])}
+    </span>
+  );
+}
+
 /** Every hand of the match side by side. In a very long one the first hands are added up. */
 export function Final({ view, table }: { view: View; table: TableView }) {
   const winners = view.summary!.rows.filter((r) => r.place === 1);
   const shown = view.history.slice(-HANDS_SHOWN);
   const early = view.history.length - shown.length;
-  const cell = (id: string, hand: View["history"][number]): ReactNode => (hand.moon === id ? <MoonSign className="text-[1.3em]" /> : hand.points[id] || <Nothing />);
   // With many hands there is only room for the word once.
   const label = (i: number) => (shown.length > 4 && i > 0 ? String(early + i + 1) : `Hand ${early + i + 1}`);
   return (

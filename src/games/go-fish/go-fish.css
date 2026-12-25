@@ -594,10 +594,11 @@
 
 /* ---- Who ---- */
 
+/* Always the same height, faces or a story, so that the cards below stay as they are. */
 .gf-faces,
 .gf-story {
   display: flex;
-  min-height: 7.6rem;
+  min-height: 9.8rem;
   align-items: flex-start;
   justify-content: center;
   gap: 0.4rem;
@@ -618,11 +619,13 @@
   touch-action: manipulation;
   transition: background-color 0.15s;
 }
-/* The more faces, the closer together: their names need the room. */
+:is(.gf-faces, .gf-story)[data-n="4"] { min-height: 8.8rem; }
+:is(.gf-faces, .gf-story)[data-n="5"] { min-height: 12.2rem; }
+/* Four in a row stand closer together, because their names need the room. Five go in two rows. */
 .gf-faces[data-n="4"] { gap: 0.3rem; }
 .gf-faces[data-n="4"] .gf-face { --disc: 4rem; padding-inline: 0; }
-.gf-faces[data-n="5"] { gap: 0.2rem; }
-.gf-faces[data-n="5"] .gf-face { --disc: 3.5rem; padding-inline: 0; }
+.gf-faces[data-n="5"] { flex-wrap: wrap; }
+.gf-faces[data-n="5"] .gf-face { --disc: 3.6rem; flex: 0 0 calc((100% - 0.8rem) / 3); padding: 0.35rem 0 0.25rem; }
 .gf-name {
   width: 100%;
   font-size: 1rem;
@@ -679,7 +682,7 @@ button.gf-face[aria-disabled] {
 .gf-ranks {
   --gap: 0.6rem;
   display: flex;
-  min-height: 7rem;
+  min-height: 5.6rem;
   flex: 1 1 0;
   align-items: flex-end;
   justify-content: center;

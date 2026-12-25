@@ -175,8 +175,10 @@ function chooseCard(view: View, me: PlayerId): Card {
   // Low cards first, so that a tie is settled by keeping the better card.
   const cards = [...legal!].sort((a, b) => rankValue(a) - rankValue(b));
   if (mark === "missed") {
-    // Nothing left to win, so be a nuisance: grab tricks when they are wanted, and duck them when they aren't.
-    const greed = view.surplus! > 0 ? 1 : -1;
+    // Nothing left to win, so be a nuisance. What the others still want, less the tricks that are left,
+    // comes to surplus - needs. From 0 up, grabbing a trick leaves somebody short. Below 0 it is better
+    // to duck, and let them have too many.
+    const greed = view.surplus! >= needs! ? 1 : -1;
     return bestOf(cards, (card) => greed * chanceNow(card, view.trick, r));
   }
   return bestOf(cards, (card) => {

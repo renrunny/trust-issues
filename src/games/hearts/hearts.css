@@ -362,7 +362,7 @@
 }
 /* Keeps the gold rim of the outer cards inside the screen. */
 .hrt-hand {
-  padding-inline: 3px;
+  padding-inline: 4px;
 }
 /* Three facts side by side, each in its own place whatever it says. */
 .hrt-play .tp-facts {
@@ -408,6 +408,10 @@
   font-size: 1rem;
   font-weight: 700;
   line-height: 1.2;
+}
+/* Nothing to press, so nothing slides by underneath. */
+.tp-actions:has(> .hrt-last) {
+  background: none;
 }
 .hrt-last > span:last-child {
   min-width: 0;

@@ -8,6 +8,7 @@
 }
 /* Always room for two lines, so that the card never jumps when the news is long. */
 .yt-tv .ts-strip {
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   height: 4.7rem;
 }
 /* First the dice land, then the words. */
@@ -360,6 +361,12 @@
 .tp:has(> .yt-phone) {
   gap: 0.5rem;
 }
+/* Nothing slides by under the buttons on a phone this tall, so they need no ground of their own. */
+@media (min-height: 40rem) {
+  .yt-phone + .tp-actions {
+    background: none;
+  }
+}
 .yt-tray {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -487,7 +494,7 @@
 }
 /* Not yet, or not any more. */
 .yt-box[data-state="waiting"] {
-  opacity: 0.62;
+  opacity: 0.8;
 }
 /* Written down: part of the card, no longer a button. */
 .yt-box[data-state="used"] {

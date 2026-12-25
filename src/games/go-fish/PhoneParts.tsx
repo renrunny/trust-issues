@@ -17,11 +17,14 @@ const halves = (name: string): string[][] => [...name.matchAll(/ |(?<=-)/g)].map
 
 const longest = (lines: string[]): number => Math.max(...lines.map((x) => x.length));
 
+/** The smallest a name may get, in rem. */
+const LEAST = 0.82;
+
 /** A name under a face: on two lines if it is too long for one, and a little smaller if that isn't enough. `room` is in letters. */
-function Name({ of, room }: { of: string; room: number }) {
+function Name({ of, room, flat }: { of: string; room: number; /** There is little height, so smaller first and then two lines. */ flat?: boolean }) {
   const two = halves(of);
-  const lines = of.length <= room ? [of] : (two.findLast((x) => longest(x) <= room) ?? two.reduce((best, x) => (longest(x) < longest(best) ? x : best), [of]));
-  const size = Math.max(0.82, Math.min(1, room / longest(lines)));
+  const lines = of.length <= (flat ? room / LEAST : room) ? [of] : (two.findLast((x) => longest(x) <= room) ?? two.reduce((best, x) => (longest(x) < longest(best) ? x : best), [of]));
+  const size = Math.max(LEAST, Math.min(1, room / longest(lines)));
   return (
     <b className="gf-name" style={{ fontSize: `${size}rem`, letterSpacing: size < 1 ? "-0.03em" : undefined }}>
       {lines.map((x) => (
@@ -35,10 +38,7 @@ function Name({ of, room }: { of: string; room: number }) {
 /* Who                                                                 */
 /* ------------------------------------------------------------------ */
 
-/** How many letters fit under a face, with so many of them in a row. */
-const ROOM: Record<number, number> = { 4: 8.4, 5: 6.8 };
-
-/** Everybody else, as big faces. Without `onPick` they are only there to look at. */
+/** Everybody else, as big faces: all in a row, or three and two. Without `onPick` they are only there to look at. */
 export function Faces({ targets, table, picked, busy, onPick, onBlocked }: {
   targets: readonly TargetChoice[];
   table: TableView;
@@ -60,7 +60,7 @@ export function Faces({ targets, table, picked, busy, onPick, onBlocked }: {
               <Avatar index={seat.avatar} mood={mood} dim={!x.ok} />
               {x.ok && <span className="gf-held">{x.cards}</span>}
             </span>
-            <Name of={seat.name} room={ROOM[targets.length] ?? 12} />
+            <Name of={seat.name} room={targets.length === 4 ? 8.4 : 12} flat={targets.length === 5} />
           </>
         );
         const label = x.ok ? `${seat.name}, ${x.cards === 1 ? "one card" : `${x.cards} cards`}` : `${seat.name}, no cards`;
@@ -82,14 +82,14 @@ export function Faces({ targets, table, picked, busy, onPick, onBlocked }: {
 /* What                                                                */
 /* ------------------------------------------------------------------ */
 
-/** Cards in a row, for so many different ranks. */
-const columnsFor = (n: number): number => (n <= 4 ? Math.max(3, n) : n <= 6 ? 3 : n <= 8 ? 4 : 5);
+/** Cards in a row, for so many different ranks. Below two rows of faces there is only height for one of cards. */
+const columnsFor = (n: number, faces: number): number => (n <= 4 || (faces === 5 && n <= 6) ? Math.max(3, n) : n <= 6 ? 3 : n <= 8 ? 4 : 5);
 
 /** One big card for each rank I hold. */
 export function Ranks({ mine, picked, onPick }: { mine: MyView; picked?: Rank | null; onPick?: (rank: Rank) => void }) {
   const n = mine.ranks.length;
   if (!n) return <p className="gf-empty">No cards left. You get a new one.</p>;
-  const cols = columnsFor(n);
+  const cols = columnsFor(n, mine.targets.length);
   const rows = Math.ceil(n / cols);
   const giving = mine.giving?.length ? mine.giving : null;
   const label = (x: RankChoice) => `${x.name}, you have ${x.cards.length}`;
@@ -130,7 +130,7 @@ export function Story({ view, table, me }: { view: View; table: TableView; me: P
   );
   const worked = q.worked === true;
   return (
-    <div className="gf-story" key={`${q.n}${view.phase}`}>
+    <div className="gf-story" data-n={table.seats.length - 1} key={`${q.n}${view.phase}`}>
       {face(q.asker, !answered ? "point" : worked ? "win" : "think")}
       <span className="gf-between">{answered ? <Answer view={view} me={me} /> : <Said to="left"><RankCard rank={q.rank} className="text-[2.7rem]" />?</Said>}</span>
       {face(q.target, !answered ? "shock" : q.got ? "sad" : "wave")}
@@ -170,12 +170,14 @@ function CardRow({ cards, className }: { cards: readonly string[]; className?: s
 export function Laid({ view, table, me }: { view: View; table: TableView; me: PlayerId }) {
   const { who, rank } = view.laid.find((b) => b.who === me) ?? view.laid[0];
   return (
-    <div className="gf-story" key={rank}>
+    <div className="gf-story" data-n={table.seats.length - 1} key={rank}>
       <span className="gf-actor">
         <Avatar index={table.who(who).avatar} mood="win" />
         <Name of={who === me ? "You" : table.who(who).name} room={9} />
       </span>
-      <CardRow cards={SUITS.map((s) => rank + s)} className="gf-up" />
+      <span className="gf-between">
+        <CardRow cards={SUITS.map((s) => rank + s)} className="gf-up" />
+      </span>
     </div>
   );
 }

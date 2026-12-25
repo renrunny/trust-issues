@@ -17,8 +17,13 @@ const SLIP = { small: 0.12, big: 0.03 };
 const LIE_WITH = { two: 0.15, three: 0.04 };
 /** How often the last two or three cards go down in one brave lie. */
 const BRAVE_FINISH = 0.15;
-/** From this turn on, computer players slowly lose their appetite for calling. */
-const TIRED_AFTER = 45;
+/** On their last turn, if only a lie would leave them with the fewest cards: how often they risk it, and with how many cards at most. */
+const LAST_CHANCE = { often: 0.5, cards: 4 };
+
+/** The fewest cards that anybody but this player holds. */
+function fewestBesides(view: View, who: PlayerId): number {
+  return Math.min(...Object.keys(view.seats).filter((id) => id !== who).map((id) => view.seats[id].cards));
+}
 
 /* ------------------------------------------------------------------ */
 /* Putting cards down                                                  */
@@ -26,7 +31,11 @@ const TIRED_AFTER = 45;
 
 /** Cards that aren't of this rank, the ones that will be of no use for longest first. */
 function leastUseful(me: Mine, rank: Rank): Card[] {
-  const wait = (c: Card) => me.coming.indexOf(rankOf(c));
+  const wait = (c: Card) => {
+    const turns = me.coming.indexOf(rankOf(c));
+    // It doesn't come round again before the hand ends.
+    return turns < 0 ? me.coming.length : turns;
+  };
   return me.cards.filter((c) => rankOf(c) !== rank).sort((a, b) => wait(b) - wait(a) || (a < b ? -1 : 1));
 }
 
@@ -34,6 +43,12 @@ export function chooseCards(view: View, rng: Rng): Card[] {
   const me = view.me!;
   const honest = me.matching;
   const rest = leastUseful(me, view.rank);
+  if (view.countdown?.rounds === 1) {
+    const needed = me.cards.length - fewestBesides(view, view.current) + 1;
+    const brave = needed <= LAST_CHANCE.cards && rng() < LAST_CHANCE.often;
+    return [...honest, ...rest].slice(0, Math.max(1, honest.length, brave ? needed : 0));
+  }
+
   const small = view.pile < SMALL_PILE;
   if (rest.length && me.cards.length > 1 && me.cards.length <= 3 && rng() < BRAVE_FINISH) return me.cards;
 
@@ -105,7 +120,7 @@ export function doubt(view: View): number {
 }
 
 /**
- * Whether this player lets the claim go.
+ * Whether this player believes the claim, or at least says so.
  *
  * Works out how likely the table as a whole should be to call, and leaves each
  * player their share of that. Otherwise a table of eight would call everything.
@@ -120,14 +135,14 @@ export function believes(view: View, me: PlayerId, rng: Rng): boolean {
 
 /** How likely it should be that anybody calls this claim, from 0 to 1. */
 function tableCalls(view: View, lie: number): number {
-  const left = view.seats[view.claim!.who].cards;
-  // After a good while nobody is as fussy any more. It also keeps a hand from going on all evening.
-  const tired = Math.min(0.25, Math.max(0, view.turn - TIRED_AFTER) * 0.005);
-  // Their last cards: if nobody says anything now, it is over. Even so, a brave lie gets by now and then.
-  if (left === 0) return 0.3 + 0.5 * lie - tired;
+  const { who } = view.claim!;
+  const left = view.seats[who].cards;
+  const ahead = view.countdown?.rounds === 1 && left < fewestBesides(view, who);
+  // If nobody says anything now, they are as good as home. Even so, a brave lie gets by now and then.
+  if (left === 0 || ahead) return 0.3 + 0.5 * lie;
   // How sure they want to be. A big pile makes people careful, and so does being nearly out themselves.
   // Somebody else who is nearly out makes them brave.
   const few = (cards: number) => Math.max(0, 1 - cards / 8);
-  const nerve = 0.45 + Math.min(view.pile, 20) * 0.01 + 0.3 * few(view.me!.cards.length) - 0.3 * few(left) + tired;
+  const nerve = 0.55 + Math.min(view.pile, 20) * 0.01 + 0.3 * few(view.me!.cards.length) - 0.3 * few(left);
   return Math.min(0.8, 0.03 + Math.max(0, lie - nerve));
 }

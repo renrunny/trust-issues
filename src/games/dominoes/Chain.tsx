@@ -20,7 +20,7 @@ export function OpenSlot({ number, className, style }: { number: number; classNa
   );
 }
 
-/** `from`: where on the screen the newest tile comes from, in percent of the table, seen from its middle. */
+/** `from`: where somebody's tiles stand, seen from the middle of the table, in percent of its size. A new tile comes from there. */
 export function Chain({ view, from }: { view: View; from: (who: string) => { x: number; y: number } }) {
   if (!view.ends) return null;
   const { spots, marks, beside, x, y, w, h } = layOut(view.line, view.first);
@@ -37,7 +37,7 @@ export function Chain({ view, from }: { view: View; from: (who: string) => { x: 
               key={s.placed.n}
               className="dm-tile"
               data-fresh={fresh ? "" : undefined}
-              style={{ left: `${s.x}em`, top: `${s.y}em`, "--fx": `${at.x}cqw`, "--fy": `${at.y}cqh` } as CSSProperties}
+              style={{ left: `${s.x}em`, top: `${s.y}em`, "--fx": `calc(${at.x}cqw - ${s.x - x}em)`, "--fy": `calc(${at.y}cqh - ${s.y - y}em)` } as CSSProperties}
             >
               <Domino a={s.a} b={s.b} lying={s.lying} className="dm-bone" />
             </span>

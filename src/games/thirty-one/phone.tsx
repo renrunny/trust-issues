@@ -21,8 +21,12 @@ function Count({ worth, note, children }: { worth: Worth; note?: string; childre
     <div className="t31-count">
       <div>
         {note && <small>{note}</small>}
-        <p>
-          <b className="font-display">{worth.short}</b> {worth.text.slice(worth.short.length + 1)} {worth.suit && <SuitSign suit={worth.suit} className="text-[1.6rem]" />}
+        <p data-long={worth.suit ? undefined : ""}>
+          <b className="font-display">{worth.short}</b>
+          <span>
+            {worth.suit && <SuitSign suit={worth.suit} className="text-[1.6rem]" />}
+            {worth.text.slice(worth.short.length + 1)}
+          </span>
         </p>
       </div>
       {children}

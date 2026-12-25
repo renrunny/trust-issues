@@ -10,14 +10,12 @@ import type { TableView } from "@/hub/contract";
 import type { SummaryRow, View } from "./rules";
 import "./dominoes.css";
 
-export function Leftovers({ row, out }: { row: SummaryRow; out: string }) {
-  if (!row.tiles.length) return <span className="text-mint font-extrabold">{out}</span>;
+function Leftovers({ row }: { row: SummaryRow }) {
+  if (!row.tiles.length) return <span className="text-mint font-extrabold">Out!</span>;
   return (
-    <span className="dm-leftovers" style={{ "--n": row.tiles.length } as React.CSSProperties}>
+    <span className="dm-leftovers">
       {row.tiles.map((tile) => (
-        <span key={tile}>
-          <Domino a={Number(tile[0])} b={Number(tile[1])} />
-        </span>
+        <Domino key={tile} a={Number(tile[0])} b={Number(tile[1])} />
       ))}
     </span>
   );
@@ -41,10 +39,10 @@ export function HandSheet({ view, table }: { view: View; table: TableView }) {
       table={table}
       title={table.results?.headline ?? <Line text={s.line} table={table} />}
       sub={table.over ? undefined : raceLine(view, table)}
-      columns={["Left over", "Dots", ...(stuck ? ["More than the lightest"] : []), ...(view.fives ? ["All fives"] : [])]}
+      columns={["Left over", "Dots", ...(stuck ? ["Pays"] : []), ...(view.fives ? ["All fives"] : [])]}
       rows={s.rows.map((r) => ({
         who: r.id,
-        cells: [<Leftovers key="tiles" row={r} out="Out!" />, r.pips, ...(stuck ? [r.pays] : []), ...(view.fives ? [r.fives] : [])],
+        cells: [<Leftovers key="tiles" row={r} />, r.pips, ...(stuck ? [r.pays] : []), ...(view.fives ? [r.fives] : [])],
         change: r.points || null,
         total: r.total,
         mark: r.won ? "good" : undefined,

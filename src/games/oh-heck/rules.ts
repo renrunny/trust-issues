@@ -28,7 +28,7 @@ export type Move =
 function tryBid(s: State, me: PlayerId, n: number, grudge: PlayerId | null, table: Table): State | Refusal {
   if (s.phase === "deal") return refuse("The cards are still going round. One moment.");
   if (s.phase !== "bid") return refuse("The bidding is over for this hand.");
-  if (!s.atOnce && s.turn !== me) return refuse("It isn't your turn to bid yet.");
+  if (!s.atOnce && s.turn !== me) return refuse(s.bids[me] === undefined ? "It isn't your turn to bid yet." : "You have already said your number.");
   const size = game.sizeOf(s);
   if (n > size) return refuse(size === 1 ? "There is only one trick. Say 0 or 1." : `There are only ${size} tricks. Say a number from 0 to ${size}.`);
   if (!game.openBids(s).includes(n)) return refuse(`${whyForbidden(s, n)} Say another number.`);
@@ -103,8 +103,8 @@ function results(s: State, seats: readonly Seat[]): Results | null {
 
 export default defineRules<State, Move, View>({
   moves: z.discriminatedUnion("type", [
-    z.object({ type: z.literal("bid"), n: z.number().int().min(0).max(7), grudge: z.string().nullish() }),
-    z.object({ type: z.literal("grudge"), on: z.string().nullable() }),
+    z.object({ type: z.literal("bid"), n: z.number().int().min(0).max(7), grudge: z.string().min(1).nullish() }),
+    z.object({ type: z.literal("grudge"), on: z.string().min(1).nullable() }),
     z.object({ type: z.literal("play"), card: z.string().length(2) }),
   ]),
 

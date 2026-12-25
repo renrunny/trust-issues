@@ -1,6 +1,6 @@
 /**
  * Cheat: what happens on the table. Dealing, putting cards down, calling, and
- * who ends up with the pile. Who may see what is decided in rules.ts.
+ * who ends up with the pile. Who may see what is decided in view.ts.
  */
 
 import { dealAll, pack, rankName, rankOf, shuffled, without, type Card, type Rank } from "@/cards/cards";
@@ -8,12 +8,16 @@ import { fromSeat, nextSeat } from "@/cards/tricks";
 import { by, cap, firstDealer, idsOf, some, tell, turnClock, type Talk } from "@/games/_shared/play";
 import type { PlayerId, Table } from "@/hub/contract";
 
-/** How long the others have to call. This clock always runs, whatever the host chose for turns. */
-export const WINDOW_SECONDS = 7;
+/** How long the others have to say whether they believe it. This clock always runs, whatever the host chose for turns. */
+export const WINDOW_SECONDS = 8;
 /** Turning the cards over, and a moment to enjoy it. */
 export const REVEAL_SECONDS = 5;
 /** Who won the hand, who holds what, and who has been lying all along. */
 export const SUMMARY_SECONDS = 9;
+/** A hand that drags on ends after this many rounds of the table, and the fewest cards wins. With four people that is about eight minutes. */
+export const ROUNDS = 10;
+/** The screens count the rounds down once there are only this many left. */
+const COUNTDOWN_FROM = 3;
 /** From this many players on, one pack is spread too thin. */
 const TWO_PACKS_FROM = 6;
 
@@ -26,6 +30,9 @@ export interface Put {
   rank: Rank;
   cards: Card[];
 }
+
+/** What somebody says to a claim. */
+export type Answer = "believe" | "cheat";
 
 /** What somebody got up to in one hand. */
 export interface Deeds {
@@ -49,8 +56,6 @@ export interface State extends Talk {
   packs: 1 | 2;
   /** Everyone, in seat order. */
   order: PlayerId[];
-  /** Seats the hub answers for: computer players, and people who have left. */
-  computers: PlayerId[];
   dealer: PlayerId;
   /** Counts the turns of this hand, from 1. The rank follows from it. */
   turn: number;
@@ -60,10 +65,10 @@ export interface State extends Talk {
   holding: Record<PlayerId, Card[]>;
   /** The face-down pile, oldest first. Secret. */
   pile: Put[];
-  /** Who has decided not to call this time. Secret. */
-  letGo: PlayerId[];
-  /** Who called, while the cards are being turned over. */
-  caller: PlayerId | null;
+  /** Who has said what about the cards just put down. What they said is secret until the window closes. */
+  answers: Record<PlayerId, Answer>;
+  /** Everybody who called, while the cards are being turned over. The one nearest after the player comes first. */
+  callers: PlayerId[];
   /** The cards somebody picked up last, until they play again. Secret. */
   fresh: Record<PlayerId, Card[]>;
   deeds: Record<PlayerId, Deeds>;
@@ -71,8 +76,8 @@ export interface State extends Talk {
   points: Record<PlayerId, number>;
   /** Cards left over in all hands together. Settles a tie on points. */
   left: Record<PlayerId, number>;
-  /** How the hand ended: the winner's last cards, and whether anybody called them. */
-  ending: { put: Put; called: boolean } | null;
+  /** The last cards of whoever got rid of all theirs, and whether anybody called them. Stays null in a hand that ran out of rounds. */
+  out: { put: Put; called: boolean } | null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -102,6 +107,9 @@ export const claimWords = (rank: Rank, n: number): string => `${inWords(n)} ${ra
 /** "the whole pile, 14 cards" */
 export const pileWords = (n: number): string => (n === 1 ? "that one card" : `the whole pile, ${n} cards`);
 
+/** "{p2}, {p3} and {p4}" */
+export const byAll = (ids: readonly PlayerId[]): string => (ids.length < 2 ? ids.map(by).join() : `${ids.slice(0, -1).map(by).join(", ")} and ${by(ids.at(-1)!)}`);
+
 /** What the cards turned out to be: "That is a seven, not a queen.", "They really are queens." */
 export function verdictWords({ rank, cards }: Put): string {
   const wrong = wrongOnes({ rank, cards });
@@ -129,9 +137,41 @@ export const isHonest = (put: Put): boolean => !wrongOnes(put).length;
 
 export const pileSize = (s: Pick<State, "pile">): number => s.pile.reduce((n, p) => n + p.cards.length, 0);
 
-/** Who takes the pile once the cards have been turned over. */
-export function takerOf(put: Put, caller: PlayerId): PlayerId {
-  return isHonest(put) ? caller : put.who;
+/** Everybody but the one whose cards they are, going round the table from there. */
+export const others = (s: Pick<State, "order" | "current">): PlayerId[] => fromSeat(s.order, s.current).slice(1);
+
+/** Everybody who hasn't said yet whether they believe it. */
+export const stillToAnswer = (s: Pick<State, "order" | "current" | "answers">): PlayerId[] => others(s).filter((id) => !s.answers[id]);
+
+/**
+ * Who takes how many cards once they have been turned over: the liar all of
+ * them, or else everybody who called as fair a share as possible. The odd cards
+ * go to those nearest after the player, and a very small pile may not get as
+ * far as the last of them.
+ */
+export function sharesOf(s: Pick<State, "pile" | "callers">): { who: PlayerId; cards: number }[] {
+  const put = s.pile.at(-1)!;
+  const size = pileSize(s);
+  const takers = isHonest(put) ? s.callers.slice(0, size) : [put.who];
+  return takers.map((who, i) => ({ who, cards: Math.ceil((size - i) / takers.length) }));
+}
+
+/** The last turn a hand can have. */
+export const lastTurn = (s: Pick<State, "order">): number => ROUNDS * s.order.length;
+
+/** How many rounds are left, the one being played included, or null as long as nobody needs to know. */
+export function countdown(s: Pick<State, "order" | "turn">): number | null {
+  const left = Math.ceil((lastTurn(s) - s.turn + 1) / s.order.length);
+  return left <= COUNTDOWN_FROM ? left : null;
+}
+
+/** "Two rounds left", "Last round" */
+export const countdownWords = (rounds: number): string => (rounds === 1 ? "Last round" : `${cap(inWords(rounds))} rounds left`);
+
+/** Whoever holds the fewest cards: the one who is out, or several if the rounds ran out and they are level. */
+export function fewest(s: Pick<State, "order" | "holding">): PlayerId[] {
+  const least = Math.min(...s.order.map((id) => s.holding[id].length));
+  return s.order.filter((id) => s.holding[id].length === least);
 }
 
 /* ------------------------------------------------------------------ */
@@ -149,28 +189,21 @@ export function newMatch(table: Table): State {
     hands: Number(table.options.hands ?? 1),
     packs: order.length >= TWO_PACKS_FROM ? 2 : 1,
     order,
-    computers: [],
     dealer,
     turn: 1,
     current: dealer,
     holding: {},
     pile: [],
-    letGo: [],
-    caller: null,
+    answers: {},
+    callers: [],
     fresh: {},
     deeds: {},
     points: each(order, () => 0),
     left: each(order, () => 0),
-    ending: null,
+    out: null,
     news: [],
   };
-  noteComputers(s, table);
   return deal(s, table);
-}
-
-/** Remembers which seats the hub answers for (see waiting() in rules.ts). */
-export function noteComputers(s: State, table: Pick<Table, "seats">): void {
-  s.computers = table.seats.filter((x) => x.bot || x.gone).map((x) => x.id);
 }
 
 function deal(s: State, table: Table): State {
@@ -181,7 +214,7 @@ function deal(s: State, table: Table): State {
   s.fresh = each(s.order, () => []);
   s.deeds = each(s.order, () => ({ lies: 0, doubted: 0, caught: 0, calls: 0, right: 0 }));
   s.pile = [];
-  s.ending = null;
+  s.out = null;
   const which = s.hands > 1 ? `Hand ${s.hand} of ${s.hands}. ` : "";
   const packs = s.packs === 2 ? "Two packs" : "The whole pack";
   tell(s, `${which}${packs}, dealt to the last card. ${by(round[0])} starts, with aces.`, { sound: "shuffle", who: s.dealer });
@@ -192,13 +225,19 @@ function openTurn(s: State, turn: number, who: PlayerId, table: Table): State {
   s.phase = "play";
   s.turn = turn;
   s.current = who;
-  s.letGo = [];
-  s.caller = null;
+  s.answers = {};
+  s.callers = [];
+  const rounds = countdown(s);
+  const startsRound = (turn - 1) % s.order.length === 0;
+  if (rounds && startsRound) {
+    const last = rounds === 1;
+    tell(s, `${countdownWords(rounds)}. ${last ? "Whoever has the fewest cards after it wins." : "After that, the fewest cards wins."}`, last ? { sound: "big" } : {});
+  }
   turnClock(table);
   return s;
 }
 
-/** The cards go down, and everybody else gets a few seconds to say something. */
+/** The cards go down, and everybody else gets a few seconds to say whether they believe it. */
 export function putDown(s: State, cards: Card[], table: Table): State {
   const who = s.current;
   const put: Put = { who, rank: rankAt(s.turn), cards };
@@ -220,77 +259,86 @@ export function putDown(s: State, cards: Card[], table: Table): State {
   return s;
 }
 
-/** One player decides not to call. Once they all have, there is nothing left to wait for. */
-export function letItGo(s: State, me: PlayerId, table: Table): State {
-  if (!s.letGo.includes(me)) s.letGo.push(me);
+/** Somebody says whether they believe it, or thinks again. Once everybody has, there is nothing left to wait for. */
+export function answer(s: State, me: PlayerId, says: Answer, table: Table): State {
+  s.answers[me] = says;
   return stillToAnswer(s).length ? s : closeWindow(s, table);
 }
 
-/** Everybody who could call and hasn't let it go yet, going round the table. */
-export function stillToAnswer(s: Pick<State, "order" | "current" | "letGo">): PlayerId[] {
-  return fromSeat(s.order, nextSeat(s.order, s.current)).filter((id) => id !== s.current && !s.letGo.includes(id));
-}
-
 /**
- * Who is asked whether they believe it.
- *
- * People first. A computer knows its answer at once, so it would win every
- * race; it only speaks up when no person is still thinking. Everybody who is
- * asked stays on the list after letting it go, because the screens mark
- * whoever is on it, and nobody may see who has made up their mind.
+ * Everybody has answered, or time is up, and then whoever hasn't answered
+ * believes it. All calls count alike, however late they came: phones aren't
+ * equally fast.
  */
-export function asked(s: Pick<State, "order" | "current" | "letGo" | "computers">): PlayerId[] {
-  const open = stillToAnswer(s);
-  const isPerson = (id: PlayerId) => !s.computers.includes(id);
-  return open.some(isPerson) ? s.order.filter((id) => id !== s.current && isPerson(id)) : open;
-}
-
-/** Nobody called in time. */
 export function closeWindow(s: State, table: Table): State {
-  if (!s.holding[s.current].length) return endHand(s, false, table);
-  // Most plays go by without a word, and then the commentary keeps quiet as well.
-  const count = s.pile.at(-1)!.cards.length;
-  const size = pileSize(s);
-  if (count > 3) tell(s, `${cap(claimWords(rankAt(s.turn), count))}, and nobody says a word.`);
-  else if (Math.floor(size / 10) > Math.floor((size - count) / 10)) tell(s, `Nobody says a word, and the pile is up to ${size} cards.`);
-  return openTurn(s, s.turn + 1, nextSeat(s.order, s.current), table);
+  s.callers = others(s).filter((id) => s.answers[id] === "cheat");
+  if (s.callers.length) return turnOver(s, table);
+  const put = s.pile.at(-1)!;
+  if (s.holding[put.who].length) {
+    // Most plays go by without a word, and then the commentary keeps quiet as well.
+    const count = put.cards.length;
+    const size = pileSize(s);
+    if (count > 3) tell(s, `${cap(claimWords(put.rank, count))}, and nobody says a word.`);
+    else if (Math.floor(size / 10) > Math.floor((size - count) / 10)) tell(s, `Nobody says a word, and the pile is up to ${size} cards.`);
+  }
+  return moveOn(s, put, table);
 }
 
-/** Somebody was first to call. The cards are turned over; the pile stays put until everyone has seen them. */
-export function call(s: State, me: PlayerId, table: Table): State {
+/** Somebody called. The cards are turned over; the pile stays put until everyone has seen them. */
+function turnOver(s: State, table: Table): State {
   const put = s.pile.at(-1)!;
-  s.caller = me;
-  s.deeds[me].calls++;
+  const lie = !isHonest(put);
   s.deeds[put.who].doubted++;
-  if (!isHonest(put)) {
-    s.deeds[me].right++;
-    s.deeds[put.who].caught++;
+  if (lie) s.deeds[put.who].caught++;
+  for (const id of s.callers) {
+    s.deeds[id].calls++;
+    if (lie) s.deeds[id].right++;
   }
   s.phase = "reveal";
-  tell(s, `${by(me)} doesn't believe ${by(put.who)} and calls "Cheat!"`, { sound: "reveal", who: me });
+  tell(s, callWords(s, put), { sound: "reveal", ...(s.callers.length === 1 ? { who: s.callers[0] } : {}) });
   table.timer(REVEAL_SECONDS);
   return s;
 }
 
-/** "That is a seven, not a queen. {p2} takes the whole pile, 14 cards." */
-export function revealWords(s: Pick<State, "pile" | "caller">): string {
-  const put = s.pile.at(-1)!;
-  return `${verdictWords(put)} ${by(takerOf(put, s.caller!))} takes ${pileWords(pileSize(s))}.`;
+/** Who called whom. */
+function callWords(s: State, put: Put): string {
+  if (s.callers.length === 1) return `${by(s.callers[0])} doesn't believe ${by(put.who)} and calls "Cheat!"`;
+  if (s.callers.length > 2 && s.callers.length === s.order.length - 1) return `Nobody believes ${by(put.who)}. "Cheat!" from all sides.`;
+  return `${byAll(s.callers)} don't believe ${by(put.who)} and call "Cheat!"`;
 }
 
-/** After the reveal: the pile goes to whoever was wrong, and play goes on, unless that was the last card. */
+/** "{p2} takes the whole pile, 14 cards.", "{p2} and {p3} share the whole pile, 14 cards." */
+export function takersWords(s: Pick<State, "pile" | "callers">): string {
+  const takers = sharesOf(s).map((x) => x.who);
+  return `${byAll(takers)} ${takers.length === 1 ? "takes" : "share"} ${pileWords(pileSize(s))}.`;
+}
+
+/** "That is a seven, not a queen. {p2} takes the whole pile, 14 cards." */
+export const revealWords = (s: Pick<State, "pile" | "callers">): string => `${verdictWords(s.pile.at(-1)!)} ${takersWords(s)}`;
+
+/** After the reveal: the pile goes to the liar, or to everybody who was wrong to call, and play goes on. */
 export function takePile(s: State, table: Table): State {
   const put = s.pile.at(-1)!;
-  const taker = takerOf(put, s.caller!);
-  const cards = s.pile.flatMap((p) => p.cards);
-  const soClose = !s.holding[put.who].length && taker === put.who;
-  const comment = soClose ? " So close." : cards.length >= 20 ? " They will need a bigger hand." : "";
-  tell(s, `${revealWords(s)}${comment}`, { sound: cards.length > 4 ? "bad" : "draw", who: taker });
+  const takers = sharesOf(s).map((x) => x.who);
+  const size = pileSize(s);
+  const soClose = !s.holding[put.who].length && takers[0] === put.who;
+  const comment = soClose ? " So close." : takers.length === 1 && size >= 20 ? " They will need a bigger hand." : "";
+  tell(s, `${revealWords(s)}${comment}`, { sound: size > 4 ? "bad" : "draw", ...(takers.length === 1 ? { who: takers[0] } : {}) });
 
-  s.holding[taker] = [...s.holding[taker], ...cards];
-  s.fresh[taker] = cards;
+  // Shuffled first, so that nobody can tell from their share who had put down what.
+  const piles = dealAll(shuffled(s.pile.flatMap((p) => p.cards), table.rng), takers.length);
+  takers.forEach((id, i) => {
+    s.holding[id] = [...s.holding[id], ...piles[i]];
+    s.fresh[id] = piles[i];
+  });
   s.pile = [];
-  if (!s.holding[s.current].length) return endHand(s, true, table, put);
+  return moveOn(s, put, table);
+}
+
+/** A play is settled. Either that was the end of the hand, or it is the next player's turn. */
+function moveOn(s: State, put: Put, table: Table): State {
+  if (!s.holding[put.who].length) s.out = { put, called: s.callers.length > 0 };
+  if (s.out || s.turn === lastTurn(s)) return endHand(s, table);
   return openTurn(s, s.turn + 1, nextSeat(s.order, s.current), table);
 }
 
@@ -299,28 +347,33 @@ export function beaten(s: Pick<State, "order" | "holding">, id: PlayerId): numbe
   return s.order.filter((other) => s.holding[other].length > s.holding[id].length).length;
 }
 
-function endHand(s: State, called: boolean, table: Table, put: Put = s.pile.at(-1)!): State {
-  s.ending = { put, called };
+function endHand(s: State, table: Table): State {
   for (const id of s.order) {
     s.points[id] += beaten(s, id);
     s.left[id] += s.holding[id].length;
   }
-  tell(s, endingWords(s), { sound: "win", who: put.who });
-  s.caller = null;
-  s.letGo = [];
+  const winners = fewest(s);
+  tell(s, endingWords(s), { sound: "win", ...(winners.length === 1 ? { who: winners[0] } : {}) });
+  s.answers = {};
+  s.callers = [];
   s.phase = "summary";
   table.timer(SUMMARY_SECONDS);
   return s;
 }
 
-/** The winner, and what those last cards really were. By now it can't be helped any more. */
-export function endingWords(s: Pick<State, "ending">): string {
-  const { put, called } = s.ending!;
-  const out = `${by(put.who)} has no cards left and wins the hand.`;
-  if (isHonest(put)) return called ? `${out} The last call came to nothing.` : out;
-  const [only] = put.cards;
-  if (put.cards.length === 1) return `${out} That last card was ${aRank(rankOf(only))}, by the way, not ${aRank(put.rank)}.`;
-  return `${out} Those last cards were not all ${rankWord(put.rank, 2)}, by the way.`;
+/** Who won, and what the last cards really were. By now it can't be helped any more. */
+export function endingWords(s: Pick<State, "order" | "holding" | "out">): string {
+  if (!s.out) {
+    const winners = fewest(s);
+    const left = inWords(s.holding[winners[0]].length);
+    const how = winners.length === 1 ? `is left with the fewest cards, ${left}, and wins the hand` : `are left with the fewest cards, ${left} each, and share the win`;
+    return `The last round is over. ${byAll(winners)} ${how}.`;
+  }
+  const { put, called } = s.out;
+  const won = `${by(put.who)} has no cards left and wins the hand.`;
+  if (isHonest(put)) return called ? `${won} The last call came to nothing.` : won;
+  if (put.cards.length === 1) return `${won} That last card was ${aRank(rankOf(put.cards[0]))}, by the way, not ${aRank(put.rank)}.`;
+  return `${won} Those last cards were not all ${rankWord(put.rank, 2)}, by the way.`;
 }
 
 /** After the summary: another hand, or the end of the match. */

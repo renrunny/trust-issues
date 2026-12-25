@@ -233,7 +233,7 @@ function bidLine(s: State, n: number): string {
 
 /** What all the bids come to: what this hand is going to be about. */
 function totalLine(wanted: number, size: number): string {
-  if (wanted === size) return `That makes ${wanted} wanted, with exactly ${size} to win. Everybody could be right, on paper.`;
+  if (wanted === size) return `That makes ${wanted} wanted, with exactly ${size} to win.${size > 3 ? " Everybody could be right, on paper." : ""}`;
   if (wanted === 0) return size === 1 ? "Nobody wants the trick, but somebody has to take it." : `Nobody wants any of the ${size} tricks, but somebody has to take them.`;
   if (wanted > size) return `That makes ${wanted} wanted, with only ${size} to win.${wanted - size > 2 ? " Good luck, everybody." : ""}`;
   return `That makes ${wanted} wanted, with ${size} to win.${size - wanted > 2 ? " Somebody is getting presents they didn't ask for." : ""}`;

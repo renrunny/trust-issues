@@ -1,6 +1,65 @@
 "use client";
 
-import { defineClient } from "@/hub/contract";
+/** Crazy Eights on the TV (table.tsx, signs.tsx, scores.tsx) and on the phones (phone.tsx). */
 
-// Not written yet.
-export default defineClient<unknown, unknown>({ Tv: () => null, Phone: () => null });
+import { Line, plain } from "@/games/_shared/news";
+import { Fact, Stage } from "@/games/_shared/Tv";
+import { defineClient, type TableView } from "@/hub/contract";
+import { CrazyEightsPhone } from "./phone";
+import type { Move, View } from "./rules";
+import { Counted, Final } from "./scores";
+import { Added, Pick } from "./signs";
+import { Playing } from "./table";
+import "./crazy-eights.css";
+
+/** Between hands one thing fills the screen. */
+function between(view: View, table: TableView) {
+  switch (view.phase) {
+    case "show":
+      return <Counted view={view} table={table} />;
+    case "pick":
+      return <Pick view={view} table={table} />;
+    case "added":
+      return <Added view={view} table={table} />;
+    case "over":
+      return <Final view={view} table={table} />;
+    default:
+      return undefined;
+  }
+}
+
+/** The newest line. One that has a lot to tell gets smaller letters, so that the table never moves. */
+function Newest({ view, table }: { view: View; table: TableView }) {
+  const line = view.news.at(-1);
+  if (!line) return null;
+  const length = plain(line.text, table).length;
+  return (
+    <span key={line.n} className="ce8-line" data-long={length > 140 ? "2" : length > 88 ? "1" : undefined}>
+      <Line text={line.text} table={table} />
+    </span>
+  );
+}
+
+export default defineClient<View, Move>({
+  Tv({ view, table }) {
+    return (
+      <div className="ce8">
+        <Stage
+          table={table}
+          news={view.news}
+          sheet={between(view, table)}
+          headline={<Newest view={view} table={table} />}
+          left={
+            <Fact label="Hand">
+              {view.round} of {view.rounds}
+            </Fact>
+          }
+        >
+          <Playing view={view} table={table} />
+        </Stage>
+      </div>
+    );
+  },
+
+  Phone: CrazyEightsPhone,
+});

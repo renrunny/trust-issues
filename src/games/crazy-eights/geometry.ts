@@ -1,0 +1,56 @@
+/** Where things are on the felt. Everything is in rem, counted from the middle of the table. */
+
+import { seatSpot } from "@/games/_shared/Table";
+
+export interface Spot {
+  x: number;
+  y: number;
+}
+
+/** The floor below the strip, and how much of its width is left beside the wall of house rules. */
+export const FLOOR = { width: 76, besideWall: 59.5, height: 35.2 } as const;
+
+/** The felt in tables.css: how far it is from the edge of its box, and how round its corners are. */
+const FELT = { x: 0.115, y: 0.11, corner: 12 } as const;
+/** Arrows run a little inside the rim. */
+const RIM = 2.7;
+/** A plate hangs by its own percentage, so its middle never quite gets to the edge. */
+const PLATE = { width: 12.5, height: 8.6 } as const;
+
+/** Roughly the middle of a player's plate. */
+export function plateAt(i: number, n: number, width: number): Spot {
+  const at = seatSpot(i, n);
+  return { x: ((at.x - 50) / 100) * (width - PLATE.width), y: ((at.y - 50) / 100) * (FLOOR.height - PLATE.height) };
+}
+
+/** From `from` to `to`, shortened to a step of one. */
+function unit(x: number, y: number): Spot {
+  const length = Math.hypot(x, y) || 1;
+  return { x: x / length, y: y / length };
+}
+
+/**
+ * The spot on the rim between two neighbours, and which way is clockwise there, in degrees.
+ * Found by walking out from the middle until the rim is reached: it is a rectangle with round corners.
+ */
+export function betweenSeats(i: number, n: number, width: number): Spot & { turn: number } {
+  const a = plateAt(i, n, width);
+  const b = plateAt((i + 1) % n, n, width);
+  const way = unit(a.x + b.x, a.y + b.y);
+  const r = FELT.corner - RIM;
+  // Half of the straight parts.
+  const flat = { x: width * (0.5 - FELT.x) - RIM - r, y: FLOOR.height * (0.5 - FELT.y) - RIM - r };
+  const outside = (t: number): Spot => ({ x: Math.max(0, Math.abs(way.x * t) - flat.x), y: Math.max(0, Math.abs(way.y * t) - flat.y) });
+  let near = 0;
+  let far = width;
+  for (let step = 0; step < 24; step++) {
+    const t = (near + far) / 2;
+    const { x, y } = outside(t);
+    if (Math.hypot(x, y) < r) near = t;
+    else far = t;
+  }
+  const { x, y } = outside(near);
+  // Straight out from the rim, and then a quarter turn to the right.
+  const out = { x: x * Math.sign(way.x), y: y * Math.sign(way.y) };
+  return { x: way.x * near, y: way.y * near, turn: (Math.atan2(out.x, -out.y) * 180) / Math.PI };
+}

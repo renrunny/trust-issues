@@ -18,10 +18,12 @@ function Final({ view, table }: { view: View; table: TableView }) {
   const lies = (id: PlayerId) => view.seats[id].tally.gotAway ?? 0;
   const most = Math.max(...table.seats.map((s) => lies(s.id)));
   const liars = table.seats.filter((s) => lies(s.id) === most).map((s) => s.name);
+  // One winner stands beside the sheet, two on either side of it. A crowd has to make do with the first line.
   const winners = table.results?.places.filter((p) => p.place === 1) ?? [];
+  const [left, right] = winners.length < 3 ? winners.map((w) => <Character key={w.id} index={table.who(w.id).avatar} mood="win" crowned />) : [];
   return (
-    <div className="trap-final">
-      {winners.length === 1 && <Character index={table.who(winners[0].id).avatar} mood="win" crowned className="text-[10rem]" />}
+    <div className="trap-final" data-two={right ? "" : undefined}>
+      {left}
       <ScoreSheet
         table={table}
         title={table.results?.headline ?? "That was the last round"}
@@ -33,6 +35,7 @@ function Final({ view, table }: { view: View; table: TableView }) {
         }))}
         foot={most > 1 && liars.length < 3 ? `${listNames(liars)} told the most lies that nobody caught.` : undefined}
       />
+      {right}
     </div>
   );
 }

@@ -80,7 +80,7 @@ function labelOf(view: View, table: TableView): string {
 function Sign({ view }: { view: View }) {
   if (view.outcome) return null;
   if (view.chase) return <Pill key="chance" tone="gold" big={oneIn(view.chase.chance)} small="chance" />;
-  if (view.phase === "pick") return <Pill key="more" tone="gold" big={`+${fmt(view.scoring.reduce((sum, g) => sum + g.points, 0))}`} small="on the table" />;
+  if (view.phase === "pick") return <Pill key="more" tone="gold" big={`+${fmt(view.scoring.reduce((sum, g) => sum + g.points, 0))}`} small="to take" />;
   const next = view.phase === "ready" ? view.offer : view.roll;
   return next && next.bust > RARE ? <Pill key="risk" tone="coral" big={oneIn(next.bust)} small="is a bust" /> : null;
 }

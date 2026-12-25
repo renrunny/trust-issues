@@ -67,7 +67,14 @@ export function Bidding({ view, table, me, mine, send, busy }: Props) {
         </div>
       )}
       <Why why={n === 0 && turn ? "Not one trick: 100 points. Win any: 100 off." : null}>
-        {mine.guess === null ? mine.goal && plain(mine.goal, table) : `Your hand looks good for about ${mine.guess}${turn ? "" : `: ${mine.strength}`}`}
+        {mine.guess === null ? (
+          mine.goal && plain(mine.goal, table)
+        ) : (
+          <>
+            Your hand looks good for about {mine.guess}
+            {!turn && <span className="block">You have {mine.strength}</span>}
+          </>
+        )}
       </Why>
       <Hand cards={mine.hand} className="mt-auto" />
     </PhoneScreen>

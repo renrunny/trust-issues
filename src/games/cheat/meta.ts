@@ -7,7 +7,7 @@ const meta: GameMeta = {
   tagline: "Put cards face down and say what they are. Be believed.",
   kind: "cards",
   players: { min: 1, max: 8, best: 4, fillTo: 4 },
-  minutes: 10,
+  minutes: 8,
   ages: 7,
   options: [
     {
@@ -26,9 +26,9 @@ const meta: GameMeta = {
   howto: [
     "Aces first, then twos, then threes, going round the table.",
     "Put down one to four cards face down and say they are that number.",
-    "Think they're lying? Press \"Cheat!\" before anyone else does.",
-    "Caught lying, you take the whole pile. Wrong about it, and you take it.",
-    "First with no cards left wins.",
+    "The others say in secret \"I believe it\" or \"Cheat!\". Being quick doesn't help.",
+    "Caught lying, you take the whole pile. If it was true, all who called share it.",
+    "First with no cards left wins. If it drags on, the fewest cards wins.",
   ],
   status: "draft",
   order: 11,

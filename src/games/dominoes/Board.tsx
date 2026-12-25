@@ -89,7 +89,7 @@ function Seat({ view, seat, place, yard }: { view: View; seat: SeatView; place: 
           active: view.turn === seat.id,
           dim: seat.gone,
           sub: view.target || view.fives ? some(p.score, "point") : undefined,
-          badge: leads ? "In the lead" : undefined,
+          badge: leads ? "Leads" : undefined,
           mood: moodOf(view, seat.id),
           says: saysOf(view, seat.id),
         }}
@@ -129,14 +129,16 @@ function Boneyard({ view, x }: { view: View; x: number }) {
   const n = view.boneyard;
   return (
     <div className="dm-yard" data-mixing={mixing ? "" : undefined} data-out={view.drawing ? undefined : ""} style={{ "--x": `${x}%` } as CSSProperties}>
-      <span className="dm-heap" role="img" aria-label={`${some(n, "tile")} in the boneyard`}>
-        {Array.from({ length: mixing ? HEAP : Math.min(n, HEAP) }, (_, i) => (
-          <span key={i} style={lies(i)} data-dealt={i >= n ? "" : undefined}>
-            <DominoBack />
-          </span>
-        ))}
-        {!mixing && view.drawing && n > 0 && <b className="dm-count">{n}</b>}
-      </span>
+      {(mixing || n > 0) && (
+        <span className="dm-heap" role="img" aria-label={`${some(n, "tile")} in the boneyard`}>
+          {Array.from({ length: mixing ? HEAP : Math.min(n, HEAP) }, (_, i) => (
+            <span key={i} style={lies(i)} data-dealt={i >= n ? "" : undefined}>
+              <DominoBack />
+            </span>
+          ))}
+          {!mixing && view.drawing && <b className="dm-count">{n}</b>}
+        </span>
+      )}
       {mixing && <p className="dm-first">{view.prompt}</p>}
       {!mixing && !n && <p className="dm-none">Nothing left to draw</p>}
       {!mixing && !view.drawing && <p className="dm-none">Not in this hand</p>}

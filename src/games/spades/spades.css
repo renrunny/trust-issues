@@ -470,6 +470,7 @@
   font-weight: 700;
 }
 .sp-column .sp-sum {
+  margin-bottom: 0.5rem;
   font-size: 1.7rem;
 }
 .sp-column .sp-total {

@@ -943,6 +943,14 @@
   filter: grayscale(1) sepia(1) hue-rotate(205deg) saturate(1.3) contrast(0.72) brightness(1.4) drop-shadow(0 0 0.06em #cfd8ffaa);
   animation: ld-hover 3.4s ease-in-out infinite;
 }
+/* Out of it for good, and watching the others. */
+.ld-resting {
+  align-self: center;
+  font-size: 7.5rem;
+}
+.ld-resting:has(+ .ld-others[data-many]) {
+  font-size: 4.2rem;
+}
 .ld-haunt {
   display: flex;
   align-items: center;

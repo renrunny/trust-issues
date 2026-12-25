@@ -2,7 +2,7 @@
 
 import { byRank, lowValue, rankName, rankOf, type Card, type Rank } from "@/cards/cards";
 import { nextSeat } from "@/cards/tricks";
-import { by, cap, placesBy, type News } from "@/games/_shared/play";
+import { by, cap, placesBy, some, type News } from "@/games/_shared/play";
 import type { PlayerId } from "@/hub/contract";
 import {
   aRank,
@@ -10,17 +10,23 @@ import {
   bestLiar,
   CALLED,
   claimWords,
+  countdown,
+  countdownWords,
   endingWords,
+  fewest,
   inWords,
   isHonest,
+  lastTurn,
   mostOf,
   pileSize,
   pileWords,
   rankAt,
   rankWord,
   revealWords,
-  takerOf,
+  sharesOf,
+  takersWords,
   wrongOnes,
+  type Answer,
   type Deeds,
   type Put,
   type State,
@@ -32,8 +38,10 @@ import {
  */
 export interface View {
   /**
-   * play: somebody chooses cards. window: the others may call. reveal: the
-   * cards are turned over. summary: the hand is over. over: so is the match.
+   * play: somebody chooses cards. window: everybody else says in secret
+   * whether they believe it, until all have or the clock runs out. reveal:
+   * somebody called, and the cards are turned over. summary: the hand is over.
+   * over: so is the match.
    */
   phase: State["phase"];
   /** Which hand of the match this is, from 1. */
@@ -48,7 +56,14 @@ export interface View {
   turn: number;
   /** Whose turn it is; until the next turn starts, the one whose cards lie on top. */
   current: PlayerId;
-  /** Who comes after them, and with which rank. Null once the hand is over. */
+  /** The hand is about to end, whether anybody is out or not. Null until there are only three rounds left, and once it is over. */
+  countdown: {
+    /** Rounds left, the one being played included: 1 means this is the last. */
+    rounds: number;
+    /** "Two rounds left", "Last round" */
+    words: string;
+  } | null;
+  /** Who comes after them, and with which rank. Null on the very last turn of a hand, and once it is over. */
   next: { who: PlayerId; rank: Rank; name: string } | null;
   /** The rank of this turn: what the cards have to be called. */
   rank: Rank;
@@ -61,7 +76,7 @@ export interface View {
   pile: number;
   /** What everybody said about the cards in the pile, oldest first. Not necessarily true. */
   said: Claim[];
-  /** The claim on the table that can be called or is being turned over. Null in the other phases. */
+  /** The claim on the table, while it is being judged or turned over. Null in the other phases. */
   claim: Claim | null;
   /** What everybody knows about each player. */
   seats: Record<PlayerId, Standing>;
@@ -83,6 +98,8 @@ export interface Standing {
   /** Times their cards were turned over in this hand, and how many of those were lies. Their reputation, so to speak. */
   doubted: number;
   caught: number;
+  /** While phase is "window": has said whether they believe it. Not what they said, which nobody may know yet. */
+  answered: boolean;
 }
 
 export interface Claim {
@@ -94,8 +111,8 @@ export interface Claim {
 }
 
 export interface Reveal {
-  /** Who called. */
-  caller: PlayerId;
+  /** Everybody who called, the one nearest after the player first. */
+  callers: PlayerId[];
   /** Whose cards they are. */
   who: PlayerId;
   /** The cards themselves, sorted. */
@@ -103,18 +120,23 @@ export interface Reveal {
   /** The ones among them that are not what was said. Empty if it was the truth. */
   wrong: Card[];
   honest: boolean;
-  /** Who was wrong, and takes the pile when this phase ends. */
-  taker: PlayerId;
-  /** How many cards that is. */
+  /**
+   * Who takes how many cards when this phase ends: the liar the whole pile, or
+   * the callers their shares of it, in the same order as above. When a pile is
+   * too small to go round, those who get nothing are left out.
+   */
+  shares: { who: PlayerId; cards: number }[];
+  /** Cards in the pile, all shares together. */
   pile: number;
-  /** "That is a seven, not a queen. {p2} takes the whole pile, 14 cards." Give people a second to look at the cards first. `me.ask` tells it to the two it is about. */
+  /** "That is a seven, not a queen. {p2} takes the whole pile, 14 cards." Give people a second to look at the cards first. `me.ask` tells it to those it is about. */
   line: string;
 }
 
 export interface Summary {
-  winner: PlayerId;
-  /** The winner's last cards, now face up for everyone, and what they were called. */
-  last: { cards: Card[]; claim: string; honest: boolean; /** Somebody called them. */ called: boolean };
+  /** Whoever got rid of all their cards. If the rounds ran out, whoever has the fewest, and that can be several. */
+  winners: PlayerId[];
+  /** The winner's last cards, now face up for everyone, and what they were called. Null if the rounds ran out: then nobody is out, and the pile stays face down. */
+  last: { cards: Card[]; claim: string; honest: boolean; /** Somebody called them. */ called: boolean } | null;
   /** Everyone, best first. */
   rows: ({
     id: PlayerId;
@@ -127,7 +149,7 @@ export interface Summary {
     /** Points in the match, this hand included. */
     points: number;
   } & Deeds)[];
-  /** "{p2} has no cards left and wins the hand.", with the truth about those last cards. */
+  /** "{p2} has no cards left and wins the hand.", with the truth about those last cards. Or who has the fewest, after the last round. */
   line: string;
   /** "{p3} told 7 lies and was caught twice.", about whoever got away with the most. Null if there were no lies. */
   liar: string | null;
@@ -144,16 +166,14 @@ export interface Mine {
   fresh: Card[];
   /** My own cards in the pile. I put them there, so I may remember them. */
   inPile: Card[];
-  /** The ranks I'll have to call on my next turns, soonest first. All thirteen; show two or three. */
+  /** The ranks I'll have to call on my next turns, soonest first, as far as the rounds go. Show two or three; near the end there may be none. */
   coming: Rank[];
   /** My turn: any one to `most` cards may go down. Every card is legal, a wrong one is just a lie. */
   canPlay: boolean;
-  /** I may call "Cheat!" now. Still true after letting it go, as long as the window is open. */
-  canCall: boolean;
-  /** I may let it go, and haven't yet. */
-  canPass: boolean;
-  /** I have let it go. Nobody else is told. */
-  letGo: boolean;
+  /** I may say whether I believe it. Still true once I have: until the window closes I can change my mind. */
+  canAnswer: boolean;
+  /** What I have said so far. Null if nothing yet, and nothing by the end means I believe it. Nobody else is told. */
+  answer: Answer | null;
   /** My own cards while they are on the table to be called, and whether I told the truth. */
   putDown: { cards: Card[]; honest: boolean } | null;
   /** What to say to somebody who tries to pick more than `most` cards. */
@@ -180,28 +200,44 @@ const standingOf = (s: State, id: PlayerId): Standing => ({
   points: s.points[id],
   doubted: s.deeds[id].doubted,
   caught: s.deeds[id].caught,
+  answered: s.phase === "window" && !!s.answers[id],
 });
 
 export const handOver = (s: State): boolean => s.phase === "summary" || s.phase === "over";
+
+function countdownOf(s: State): View["countdown"] {
+  const rounds = handOver(s) ? null : countdown(s);
+  return rounds === null ? null : { rounds, words: countdownWords(rounds) };
+}
+
+function nextOf(s: State): View["next"] {
+  if (handOver(s) || s.turn === lastTurn(s)) return null;
+  const rank = rankAt(s.turn + 1);
+  return { who: nextSeat(s.order, s.current), rank, name: rankWord(rank, 2) };
+}
 
 function revealOf(s: State): Reveal | null {
   if (s.phase !== "reveal") return null;
   const put = s.pile.at(-1)!;
   return {
-    caller: s.caller!,
+    callers: s.callers,
     who: put.who,
     cards: byRank(put.cards, lowValue),
     wrong: byRank(wrongOnes(put), lowValue),
     honest: isHonest(put),
-    taker: takerOf(put, s.caller!),
+    shares: sharesOf(s),
     pile: pileSize(s),
     line: revealWords(s),
   };
 }
 
+/** The cards somebody went out with, for everyone to see. */
+function lastOf({ put, called }: NonNullable<State["out"]>): Summary["last"] {
+  return { cards: byRank(put.cards, lowValue), claim: claimWords(put.rank, put.cards.length), honest: isHonest(put), called };
+}
+
 function summaryOf(s: State): Summary | null {
-  if (!handOver(s) || !s.ending) return null;
-  const { put, called } = s.ending;
+  if (!handOver(s)) return null;
   const rows = placesBy(Object.fromEntries(s.order.map((id) => [id, s.holding[id].length])), "low").map(({ id, place, score }) => ({
     id,
     place,
@@ -211,8 +247,8 @@ function summaryOf(s: State): Summary | null {
     ...s.deeds[id],
   }));
   return {
-    winner: put.who,
-    last: { cards: byRank(put.cards, lowValue), claim: claimWords(put.rank, put.cards.length), honest: isHonest(put), called },
+    winners: fewest(s),
+    last: s.out && lastOf(s.out),
     rows,
     line: endingWords(s),
     liar: bestLiar(s)?.line ?? null,
@@ -230,13 +266,14 @@ function lineOf(s: State): string {
 /* What only I may see                                                 */
 /* ------------------------------------------------------------------ */
 
-/** The thirteen ranks in the order in which they come round to this player, their turn right now not included. */
+/** The ranks in the order in which they come round to this player, their turn right now not included. */
 function comingUp(s: State, me: PlayerId): Rank[] {
   if (handOver(s)) return [];
   const n = s.order.length;
   const away = (s.order.indexOf(me) - s.order.indexOf(s.current) + n) % n || n;
   // Thirteen is a prime number, so whatever the number of seats, every rank comes by before one comes back.
-  return CALLED.map((_, i) => rankAt(s.turn + away + i * n));
+  const turns = CALLED.map((_, i) => s.turn + away + i * n);
+  return turns.filter((turn) => turn <= lastTurn(s)).map(rankAt);
 }
 
 function askOf(s: State, me: PlayerId): string {
@@ -246,20 +283,26 @@ function askOf(s: State, me: PlayerId): string {
   if (s.phase === "window") {
     const put = s.pile.at(-1)!;
     if (mine) return isHonest(put) ? "You told the truth. Let them wonder." : "You lied. Look innocent.";
-    if (s.letGo.includes(me)) return "You let it go. You can still change your mind.";
+    if (s.answers[me]) return `${s.answers[me] === "cheat" ? "You call that a lie." : "You believe it."} You can still change your mind.`;
     return put.cards.length === 1 ? `Is that really ${aRank(put.rank)}?` : `Are those really ${claimWords(put.rank, put.cards.length)}?`;
   }
   if (s.phase === "reveal") return verdictFor(s, me);
   const left = s.holding[me].length;
-  return left === 0 ? "You got rid of every card. The hand is yours." : `You were left with ${left === 1 ? "one card" : `${left} cards`}.`;
+  if (left === 0) return "You got rid of every card. The hand is yours.";
+  const winners = fewest(s);
+  if (!winners.includes(me)) return `You were left with ${some(left, "card")}.`;
+  return winners.length === 1 ? "You have the fewest cards. The hand is yours." : "Nobody has fewer cards than you. You share the win.";
 }
 
 /** The reveal, as it looks from my chair. */
 function verdictFor(s: State, me: PlayerId): string {
-  const { caller, who, honest, taker, pile } = revealOf(s)!;
-  if (me !== caller && me !== who) return revealWords(s);
-  const verdict = me === who ? (honest ? "You told the truth." : "You were caught.") : honest ? "It was the truth." : "You were right.";
-  return taker === me ? `${verdict} You take ${pileWords(pile)}.` : `${verdict} ${by(taker)} takes ${pileWords(pile)}.`;
+  const { callers, who, honest, shares, pile } = revealOf(s)!;
+  if (me === who) return honest ? `You told the truth. ${takersWords(s)}` : `You were caught. You take ${pileWords(pile)}.`;
+  if (!callers.includes(me)) return revealWords(s);
+  if (!honest) return `You were right. ${takersWords(s)}`;
+  const mine = shares.find((x) => x.who === me)?.cards;
+  if (!mine) return "It was the truth, but the pile is so small that you get none of it.";
+  return `It was the truth. You take ${mine === pile ? pileWords(pile) : `${mine === 1 ? "one" : mine} of the ${pile} cards`}.`;
 }
 
 /** Why there is a limit to how many cards go down. */
@@ -292,9 +335,8 @@ function mineOf(s: State, me: PlayerId): Mine {
     inPile,
     coming: comingUp(s, me),
     canPlay: s.phase === "play" && s.current === me,
-    canCall: answering,
-    canPass: answering && !s.letGo.includes(me),
-    letGo: answering && s.letGo.includes(me),
+    canAnswer: answering,
+    answer: answering ? (s.answers[me] ?? null) : null,
     putDown: put?.who === me ? { cards: byRank(put.cards, lowValue), honest: isHonest(put) } : null,
     limit: limitWords(s),
     known: matching.length + buried,
@@ -305,7 +347,6 @@ function mineOf(s: State, me: PlayerId): Mine {
 
 export function view(s: State, me: PlayerId | null): View {
   const rank = rankAt(s.turn);
-  const nextRank = rankAt(s.turn + 1);
   const claims = s.pile.map(claimOf);
   return {
     phase: s.phase,
@@ -315,7 +356,8 @@ export function view(s: State, me: PlayerId | null): View {
     most: mostOf(s),
     turn: s.turn,
     current: s.current,
-    next: handOver(s) ? null : { who: nextSeat(s.order, s.current), rank: nextRank, name: rankWord(nextRank, 2) },
+    countdown: countdownOf(s),
+    next: nextOf(s),
     rank,
     rankName: rankName(rank),
     rankNames: rankWord(rank, 2),

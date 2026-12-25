@@ -61,7 +61,8 @@ function Claimed({ view, children }: { view: View; children?: ReactNode }) {
 
 /**
  * What is under your own cup. The ones that count towards the bid on the table have a gold edge. Whoever starts the round has no
- * bid to look at yet, so for them it is about the number they are picking.
+ * bid to look at yet, so for them it is about the number they are picking. The dice tumble when they are new, and never again
+ * after the first bid: that would look like another roll.
  */
 function MyDice({ view, mine, picking }: { view: View; mine: Mine; picking?: number }) {
   const face = view.bid?.face ?? picking;
@@ -71,7 +72,7 @@ function MyDice({ view, mine, picking }: { view: View; mine: Mine; picking?: num
     <div className="ld-mine">
       <div className="ld-tray" key={view.round} style={{ fontSize: mine.dice.length > 3 ? "3.2rem" : "4.9rem" }} data-testid="my-dice">
         {mine.dice.map((die, i) => (
-          <Die key={i} value={die} rolling style={{ "--i": i } as CSSProperties} ring={counts(die) ? "var(--color-gold)" : undefined} />
+          <Die key={i} value={die} rolling={!view.bid} style={{ "--i": i } as CSSProperties} ring={counts(die) ? "var(--color-gold)" : undefined} />
         ))}
       </div>
       {mine.help && <Help text={view.bid || !picking ? mine.help : `${holdWords(mine.holds[picking], ones, picking)} ${mine.help}`} />}
@@ -271,7 +272,10 @@ export function LiarsDicePhone({ view, table, me, send, busy }: Props) {
   if (mine.status === "out") {
     return (
       <PhoneScreen>
-        <Watch avatar={me.avatar} pale mood="deadpan" {...split(mine.note, table)} />
+        <Turn mine={false} {...split(mine.note, table)} />
+        <span className="ld-face ld-resting ld-pale">
+          <Character index={me.avatar} mood="deadpan" />
+        </span>
         <Others view={view} table={table} me={me.id} />
       </PhoneScreen>
     );

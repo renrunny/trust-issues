@@ -7,7 +7,7 @@ import { cardName, lowValue, rankLabel, rankName, rankOf, SUIT_NAMES, suitOf, ty
 import { CardBack, CardFace } from "@/components/cards/CardFace";
 import { Hand } from "@/games/_shared/Hand";
 import { plain } from "@/games/_shared/news";
-import { some } from "@/games/_shared/play";
+import { cap, some } from "@/games/_shared/play";
 import { PhoneScreen, Rest, Turn, useWhy, Why } from "@/games/_shared/Phone";
 import type { PhoneProps, TableView } from "@/hub/contract";
 import { Character, listNames, type Mood } from "@/hub/kit";
@@ -55,7 +55,7 @@ function Holding({ mine, ranked, sort, why, children, picked, playable, onTap, o
     <div className="mt-auto">
       <div className="flex items-center gap-3">
         <div className="rummy-line">
-          <Why why={why ?? null}>{children ?? `${some(mine.points, "point")} in your hand`}</Why>
+          <Why why={why ?? null}>{children || `${cap(some(mine.points, "point"))} in your hand`}</Why>
         </div>
         <button type="button" className="rummy-sort" data-testid="sort" onClick={() => sort(!ranked)}>
           Sort by {ranked ? "suit" : "number"}
@@ -263,7 +263,7 @@ function Wait({ view, table, title, hand }: Props & { title: string; hand: React
     <PhoneScreen>
       <Turn mine={false} title={title} />
       <div className="rummy-offers">
-        {view.melds.length ? <OnTheTable view={view} table={table} room={view.mine!.hand.length > 8 ? 11 : 16} /> : <Note>Nothing has been laid down yet.</Note>}
+        {view.melds.length ? <OnTheTable view={view} table={table} room={view.mine!.hand.length > 8 ? 11 : 16} /> : <Note>Collect three of a kind, or three in a row of one suit.</Note>}
       </div>
       {hand}
     </PhoneScreen>
