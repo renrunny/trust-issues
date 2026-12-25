@@ -599,7 +599,7 @@ describe("that is not what I heard", () => {
         const left = t.people.filter((p) => !p.gone).length;
         if (s.phase === "show" && rng() < 0.6) doubt(t, me, `p${1 + Math.floor(rng() * t.people.length)}`);
         if (s.phase === "room" && rng() < 0.7) vote(t, me, rng() < 0.5);
-        if (s.phase === "fill" && view(t, me).ask) {
+        if (s.phase === "fill" && view(t, me)?.ask) {
           const ask = view(t, me).ask!;
           say(t, me, pickOne(ask.choices, rng).say, ask.seat);
         }
