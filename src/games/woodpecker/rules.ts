@@ -83,7 +83,7 @@ interface Done {
 export interface State {
   phase: Phase;
   locked: boolean;
-  /** Everyone is in and the short clock has started. Only for the two choices before the first turn. */
+  /** Everyone is in and the short clock has started. Whatever was being played has broken off, and answers can still be changed. */
   settling: boolean;
   /** 1: knocks. 2: notes. */
   pass: 1 | 2;
@@ -195,6 +195,7 @@ export interface Me {
 
 export interface View {
   phase: Phase;
+  /** Hands off. On the TV also in the moment before, when the last answer has just come in and phones can still change theirs. */
   locked: boolean;
   pass: 1 | 2;
   /** Which performance this is, from 1, and how many there are. `first`: explain the game. Null once the last round has begun. */
@@ -275,7 +276,8 @@ function waiting(s: State): PlayerId[] {
 
 /** What is played in this phase, if anything. The clock of the phase is set by the same thing. */
 function playOf(s: State): Play | null {
-  if (!s.taps || (s.phase !== "replay" && s.phase !== "relay" && s.phase !== "tail")) return null;
+  // When the clock starts again at 0, whatever was playing must not.
+  if (!s.taps || s.locked || s.settling || (s.phase !== "replay" && s.phase !== "relay" && s.phase !== "tail")) return null;
   const tune = tuneOf(s);
   const notes = s.pass === 2;
   const parts = isLast(s) ? { parts: s.parts } : {};
@@ -335,19 +337,25 @@ const blank = () => ({ pass: 1 as const, begun: false, taps: null, knocks: null,
 function deal(s: State, table: Table): void {
   const tune = tuneOf(s);
   const theirs = [...s.order.map((id) => s.songs[id] ?? s.offers[id][0]), ...s.last];
-  s.board = board(tune, { carols: !!table.options.carols, tonight: new Set(theirs.filter((id) => id !== tune.id)), rather: new Set(Object.values(s.offers).flat()) }, table.rng);
+  // A song that is still to come may hang here as a wrong title. If none ever did, every title that has hung before would be wrong for the rest of the evening.
+  s.board = board(tune, { carols: !!table.options.carols, played: new Set(theirs.slice(0, s.turn)), rather: new Set(Object.values(s.offers).flat().filter((id) => !theirs.includes(id))) }, table.rng);
   table.markSeen([tune.id]);
 }
 
-/** The performer's turn at the pad. A phone that is asleep or gone isn't waited for: the woodpecker starts at once. */
+/**
+ * The performer's turn at the pad. Somebody who has left isn't waited for: the
+ * woodpecker starts at once. A phone that is asleep gets the time to pick it
+ * up, but not a second time if nobody did.
+ */
 function live(s: State, table: Table): State {
   const by = performerOf(s)!;
   to(s, "live");
   s.opened = true;
   s.begun = false;
   s.taps = null;
-  if (s.away.includes(by) || !table.seats.some((x) => x.id === by && x.connected)) return tapped(s, table);
-  table.timer(SECONDS.begin);
+  const awake = table.seats.some((x) => x.id === by && x.connected);
+  if (s.away.includes(by) || (!awake && s.pass === 2 && !s.own[0])) return tapped(s, table);
+  table.timer(awake ? SECONDS.begin : SECONDS.pickUp);
   return s;
 }
 
@@ -479,17 +487,17 @@ function onward(s: State, table: Table): State {
   }
 }
 
-/** Has everybody answered? Then don't make them wait. */
+/** Has everybody answered? Then don't make them wait, but leave the last one time to notice that it was the wrong button. */
 function hurry(s: State, table: Table): State {
-  if (s.locked || waiting(s).length > 0) return s;
+  if (s.locked || s.settling || waiting(s).length > 0) return s;
   if (s.phase === "voice" || s.phase === "song") {
-    if (s.settling) return s;
     s.settling = true;
     table.timer(SECONDS.settle);
   } else if (s.phase === "tail" || (s.phase === "replay" && s.pass === 2)) {
     // Whatever was being played breaks off here.
     s.proper = false;
-    lock(s, table);
+    s.settling = true;
+    table.timer(SECONDS.rethink, { steady: true });
   }
   return s;
 }
@@ -710,15 +718,15 @@ export default defineRules<State, Move, View>({
     if (!asks || s.locked) return onward(s, table);
     if ((s.phase === "replay" || s.phase === "relay") && late(s).length > 0) {
       to(s, "tail");
-      // Steady, because the hub ticks through the end of any other clock, and here that is the song.
-      table.timer(SECONDS.tail, { steady: true });
+      // Quiet, because there is a song to listen to. But whoever is still reading twelve titles gets to see the clock, and more time from the host.
+      table.timer(SECONDS.tail, { quiet: true });
       return s;
     }
     return lock(s, table);
   },
 
   /** Half a song tells nobody anything, so after a pause it is played from the top. */
-  rewind: (s, { clock }) => (!s.locked && (s.phase === "replay" || s.phase === "relay") ? (clock?.elapsed ?? 0) : 0),
+  rewind: (s, { clock }) => (playOf(s) ? (clock?.elapsed ?? 0) : 0),
 
   roster(s, table) {
     s.away = table.seats.filter((x) => x.gone).map((x) => x.id);
@@ -741,13 +749,12 @@ export default defineRules<State, Move, View>({
     const asking = s.phase === "live" || s.phase === "replay" || s.phase === "relay" || s.phase === "tail";
     // The performer never sees the board, and the TV only shows it once nothing can be tapped to it any more.
     const seesBoard = (by === null || me !== by) && (s.phase === "count" || (asking && (me !== null || s.phase !== "live" || s.pass === 2)) || (me === null && s.phase === "reveal"));
-    // In the locked second the clock starts again at 0, and whatever was playing must not.
-    const play = s.locked ? null : playOf(s);
+    const play = playOf(s);
     const all = Object.keys(s.scores);
     const times = timesOf(s);
     return {
       phase: s.phase,
-      locked: s.locked,
+      locked: s.locked || (me === null && s.settling),
       pass: s.pass,
       turn: s.turn >= 0 && !isLast(s) ? { n: s.turn + 1, of: s.order.length, first: !s.opened } : null,
       times,
@@ -784,7 +791,7 @@ export default defineRules<State, Move, View>({
     const r = standings(s.scores, seats);
     const top = r.places.filter((p) => p.place === 1).map((p) => p.id);
     const best = r.places[0]?.score ?? 0;
-    return best > 0 && top.length === 1 ? { ...r, headline: `${names(top, seats)} can hear it. ${best} points` } : r;
+    return best > 0 && top.length === 1 ? { ...r, headline: `${names(top, seats)} can hear it. ${best} ${best === 1 ? "point" : "points"}` } : r;
   },
 
   bot: (view, _me, rng) => bot(view, rng),

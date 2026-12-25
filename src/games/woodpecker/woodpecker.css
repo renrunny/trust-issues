@@ -248,11 +248,11 @@
 }
 .woodpecker-hop { animation: woodpecker-hop 0.42s ease-out both; }
 
-/* The end of a log. */
+/* The end of a log. It fills what is left of the screen, and gives way before the page starts to scroll under a hand that holds the phone. */
 .woodpecker-pad {
   position: relative;
   display: flex;
-  min-height: 14rem;
+  min-height: 8rem;
   flex: 1;
   align-items: center;
   justify-content: center;
@@ -289,6 +289,12 @@
   100% { transform: none; }
 }
 .woodpecker-pops { position: relative; font-size: 13rem; animation: woodpecker-pops 0.22s ease-out both; }
+@media (max-height: 34em) {
+  .woodpecker-pops { font-size: 7.5rem; }
+}
+@media (max-height: 28em) {
+  .woodpecker-lips { display: none; }
+}
 
 .woodpecker-lyrics {
   display: flex;
@@ -320,14 +326,27 @@
 .party-choice.woodpecker-present { min-height: 4.2rem; gap: 0.45rem; padding: 0.3rem 0.4rem 0.3rem 0.3rem; }
 .woodpecker-picture { flex: none; font-size: 2.9rem; }
 .woodpecker-picture[data-taken] { opacity: 0.35; }
+@media (max-width: 18.5em) {
+  .woodpecker-picture { font-size: 2.1rem; }
+}
 
 /* Down the columns, as on the TV. */
+.party-ask.woodpecker-ask { gap: 0.625rem; }
+.woodpecker-name { width: 100%; font-size: var(--type); }
+.woodpecker-also { display: block; font-size: 0.86rem; font-weight: 600; line-height: 1.25; opacity: 0.8; }
 .woodpecker-titles { display: grid; max-height: 34rem; flex: 1; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; grid-template-rows: repeat(6, minmax(3rem, 1fr)); gap: 0.45rem; }
 .woodpecker-titles > .party-choice { min-height: 0; height: 100%; padding: 0.2rem 0.6rem; line-height: 1.05; }
-/* A small phone with the browser's bars: all twelve without scrolling. */
-@media (max-height: 600px) {
+/* A small phone with the browser's bars, or large type on any phone: all twelve without scrolling, or somebody looks for a song that is below the edge. */
+@media (max-height: 37.5em) {
   .woodpecker-titles { gap: 0.3rem; }
   .woodpecker-titles > .party-choice { padding-block: 0; }
+}
+@media (max-height: 34em), (max-width: 22.6em) and (max-height: 40em) {
+  .woodpecker-titles { grid-template-rows: repeat(6, minmax(2.5rem, auto)); }
+  .woodpecker-titles > .party-choice { padding-inline: 0.45rem; }
+  .woodpecker-name { font-size: calc(var(--type) * 0.92); }
+  .woodpecker-also { display: none; }
+  .woodpecker-ask h1 { font-size: 1.45rem; }
 }
 
 .woodpecker-gave {

@@ -14,7 +14,7 @@ import * as T from "@/games/woodpecker/timing";
 import { TUNE, TUNES } from "@/games/woodpecker/tunes";
 import { isRefusal, type Table } from "@/hub/contract";
 import { ems } from "@/hub/kit";
-import { returnTable } from "@/hub/table";
+import { extendTable, returnTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
 
 const table = (people = 4, seed = 1, options = {}) => new TestTable(meta, rules, { people, seed, options });
@@ -264,8 +264,8 @@ describe("what each screen may know", () => {
   });
 
   it("never has the TV tick while there is something to listen to", () => {
-    // The hub ticks through the last five seconds of a clock that isn't steady, for as long as anybody is waited for.
-    const ticks = () => !t.table.clock!.steady && rules.waiting(state(t)).length > 0;
+    // The hub ticks through the last five seconds of a clock that isn't steady or quiet, for as long as anybody is waited for.
+    const ticks = () => !t.table.clock!.steady && !t.table.clock!.quiet && rules.waiting(state(t)).length > 0;
     const t = table(4);
     toLive(t);
     const heard = new Set<string>();
@@ -471,12 +471,71 @@ describe("when people are late, gone or not in the mood", () => {
     expect(t.info().clock!.elapsed).toBe(0);
     expect(state(t)).toMatchObject({ phase: "replay", locked: false });
     expect(state(t).first[a]).toBe(truth(t));
-    // Anywhere else it goes on where it was.
+    // The same when it is played once more.
     t.pass();
     expect(state(t).phase).toBe("tail");
+    t.now += 3000;
+    t.pause();
+    expect(t.info().clock).toMatchObject({ elapsed: 0, total: T.SECONDS.tail });
+    // Anywhere else it goes on where it was.
+    for (const id of others(t)) guess(t, id);
+    expect(see(t).play).toBeUndefined();
     t.now += 1000;
     t.pause();
     expect(t.info().clock!.elapsed).toBe(1);
+  });
+
+  it("shows whoever is still thinking how long they have, and lets the host give them more", () => {
+    for (const last of [false, true]) {
+      const t = table(4);
+      toLive(t);
+      if (last) until(t, "relay", 1);
+      until(t, "tail");
+      expect(rules.waiting(state(t)).length).toBeGreaterThan(2);
+      // Quiet, not steady: the screens draw a countdown, and nothing ticks into the song.
+      const { clock } = t.table;
+      expect(clock).toMatchObject({ quiet: true });
+      expect(clock!.steady).toBeUndefined();
+      t.now += 2000;
+      t.table = extendTable(t.table, 15);
+      expect(t.table.clock!.at).toBe(clock!.at + 15_000);
+      // What is playing goes on where it was.
+      expect(t.info().clock!.elapsed).toBe(2);
+    }
+    // At a relaxed table they have half as long again.
+    const slow = table(4);
+    const ctx = slow.ctx.bind(slow);
+    slow.ctx = () => ({ ...ctx(), pace: 1.5 });
+    until(slow, "tail");
+    expect(slow.table.clock!.total).toBe(T.SECONDS.tail * 1500);
+  });
+
+  it("lets the last one to answer notice that it was the wrong button", () => {
+    for (const phase of ["replay", "tail"] as const) {
+      const t = table(3);
+      toLive(t);
+      tap(t);
+      const [a, b] = others(t);
+      guess(t, a);
+      guess(t, b, false);
+      until(t, "live", 2);
+      tap(t);
+      until(t, phase, 2);
+      const third = state(t).board.find((id) => id !== truth(t) && id !== state(t).first[b])!;
+      t.move(b, { type: "guess", title: third });
+      // The TV has stopped playing, and the phone still takes another answer.
+      expect(see(t)).toMatchObject({ phase, locked: true });
+      expect(see(t).play).toBeUndefined();
+      expect(see(t, b)).toMatchObject({ phase, locked: false });
+      const due = t.table.clock!.at;
+      t.now += 1000;
+      guess(t, b);
+      expect(t.table.clock!.at, "changing it doesn't start the wait again").toBe(due);
+      t.pass();
+      expect(see(t, b).locked).toBe(true);
+      t.pass();
+      expect(see(t).reveal!.needed, phase).toEqual([b]);
+    }
   });
 
   it("still counts taps and answers that arrive in the locked second, and doesn't wait for the performer's number", () => {
@@ -554,8 +613,9 @@ describe("when people are late, gone or not in the mood", () => {
     tap(t);
     expect(state(t)).toMatchObject({ phase: "replay", pass: 2, locked: false });
     guess(t, b);
-    expect(state(t)).toMatchObject({ phase: "replay", locked: true });
-    t.pass();
+    expect(state(t)).toMatchObject({ phase: "replay", settling: true });
+    expect(see(t).play).toBeUndefined();
+    until(t, "reveal");
     // Everybody has just heard it, and it was knocked well: no need for the tune again.
     expect(see(t).reveal).toMatchObject({ needed: [b], play: null });
   });
@@ -723,7 +783,7 @@ describe("when people are late, gone or not in the mood", () => {
     expect(again.ok ? "" : again.message).toBe("Your taps are in. Look innocent.");
     // Sixteen very slow ones are the same song, a little faster.
     const slow = E.tidy(Array.from({ length: 16 }, (_, i) => i * 1700), 16);
-    expect(T.playTimes({ taps: slow, lead: T.LEAD.replay }).end).toBeCloseTo(10.7);
+    expect(T.playTimes({ taps: slow, lead: T.LEAD.replay }).end).toBeCloseTo(T.LEAD.replay + 9 + T.RING);
     expect(E.rhythmGap(E.gapsIn(slow), Array.from({ length: 15 }, () => 1))).toBeLessThan(0.001);
   });
 
@@ -760,15 +820,18 @@ describe("when people are late, gone or not in the mood", () => {
     }
   });
 
-  it("doesn't wait for a phone that is asleep, and gives it a second chance", () => {
-    const t = table(4);
-    until(t, "curtain");
-    const by = performer(t);
-    t.asleep.add(by);
-    t.presence[by] = 0;
-    const from = t.now;
+  it("gives a phone that is asleep the time to pick it up, and a second chance", () => {
+    const sleeper = () => {
+      const t = table(4);
+      until(t, "curtain");
+      const by = performer(t);
+      t.asleep.add(by);
+      t.presence[by] = 0;
+      return { t, by, from: t.now };
+    };
+    const { t, by, from } = sleeper();
     until(t, "replay", 1);
-    expect((t.now - from) / 1000).toBeLessThanOrEqual(T.SECONDS.firstCurtain);
+    expect((t.now - from) / 1000).toBeLessThanOrEqual(T.SECONDS.firstCurtain + T.SECONDS.pickUp + T.SECONDS.lock);
     expect(see(t).play!.stand).toBe(true);
     until(t, "count");
     t.asleep.delete(by);
@@ -776,6 +839,26 @@ describe("when people are late, gone or not in the mood", () => {
     expect(state(t)).toMatchObject({ phase: "live", pass: 2 });
     tap(t);
     expect(state(t).own).toEqual([false, true]);
+    // Awake five seconds after the curtain. The first tap gives them as long as everybody else.
+    const u = sleeper();
+    until(u.t, "live", 1);
+    u.t.now += 5000;
+    u.t.asleep.delete(u.by);
+    u.t.move(u.by, { type: "begin" });
+    expect(u.t.table.clock!.total).toBe(T.SECONDS.live * 1000);
+    u.t.now += 7000;
+    tap(u.t);
+    expect(state(u.t).own).toEqual([true, false]);
+    // They have shown that they are there, so they are waited for a second time. Somebody who never came isn't.
+    until(u.t, "count");
+    u.t.asleep.add(u.by);
+    u.t.presence[u.by] = 0;
+    u.t.pass();
+    expect(state(u.t)).toMatchObject({ phase: "live", pass: 2 });
+    const v = sleeper();
+    until(v.t, "count");
+    v.t.pass();
+    expect(state(v.t)).toMatchObject({ phase: "replay", pass: 2 });
   });
 
   it("leaves no hole in the last round when a phone goes quiet, to sleep or home between the passes", () => {
@@ -834,8 +917,8 @@ describe("when people are late, gone or not in the mood", () => {
     t.move(performer(t), { type: "say", n: 1 });
     until(t, "tail");
     t.leave(c);
-    expect(state(t).locked).toBe(true);
-    t.pass();
+    expect(state(t).settling).toBe(true);
+    until(t, "count");
     expect(see(t).count).toEqual({ heard: [a, b], of: 2, said: 1, stand: false });
     t.play();
   });
@@ -846,11 +929,69 @@ describe("when people are late, gone or not in the mood", () => {
     while (!t.over) if (!t.pass()) throw new Error(`stuck at ${t.step}`);
     expect(Object.values(state(t).scores)).toEqual([0, 0, 0, 0]);
     expect(t.table.results!.headline).not.toContain("can hear it");
+    expect(rules.results({ ...state(t), scores: { p1: 1, p2: 0, p3: 0, p4: 0 } }, t.info().seats)!.headline).toBe("Ana can hear it. 1 point");
     expect(see(t).awards).toEqual({ best: { by: null, inTime: 100 }, least: null });
     expect(see(t).encore).toHaveLength(1);
     expect(see(t).encore![0].title).toBe(TUNE[state(t).last[1]].title);
     expect((t.now - from) / 60_000).toBeLessThan(7);
   });
+
+  it("holds together when people come, go, sleep and tap whatever they like", () => {
+    for (let seed = 1; seed <= 36; seed++) {
+      const t = table(2 + (seed % 9), seed);
+      const { rng } = t;
+      const lazy = rng() * 0.9;
+      const steps = new Set<string>();
+      let before = "";
+      let owed: Record<string, number> | null = null;
+      let paid = { ...state(t).scores };
+      for (let i = 0; !t.over; i++) {
+        if (i > 1500) throw new Error(`no end, seed ${seed}`);
+        const s = state(t);
+        const people = ids(t).filter((id) => !t.asleep.has(id));
+        const who = people.length ? pickOne(people, rng) : null;
+        const luck = rng();
+        if (luck < 0.02 && people.length > 1) t.leave(who!);
+        else if (luck < 0.04) {
+          const back = t.people.find((p) => p.gone);
+          if (back) {
+            back.gone = false;
+            t.table = returnTable(t.table, rules, back.id, t.ctx()).table;
+          }
+        } else if (luck < 0.06 && who) t.asleep.add(who);
+        else if (luck < 0.08) t.asleep.clear();
+        else if (luck < 0.1) t.pause(7000);
+        else if (luck < 0.12) t.skip();
+        else if (luck < 0.14) t.table = extendTable(t.table, 15);
+        else if (luck < 0.7 && who && rng() > lazy) {
+          const m = see(t, who).me!;
+          const taps = m.act?.at.map((x) => x * (0.7 + rng() * 0.8)).sort((x, y) => x - y);
+          const wild: Move[] = [{ type: "begin", again: true }, { type: "quiet", quiet: rng() < 0.5 }, { type: "voice", voice: pickOne(VOICE_IDS, rng) }, { type: "song", song: m.offers?.[0].id ?? "ode" }, { type: "say", n: 3 }, { type: "taps", at: taps ?? [0] }];
+          if (s.board.length) wild.push({ type: "guess", title: rng() < 0.4 ? truth(t) : pickOne(s.board, rng) }, { type: "guess", title: pickOne(s.board, rng) });
+          t.now += Math.round(rng() * 900);
+          t.move(who, pickOne(wild, rng), { quiet: true });
+        } else t.pass();
+
+        const now = state(t);
+        const at = `seed ${seed} at ${t.step} ${now.phase}`;
+        // Always a clock, nobody who has left is waited for, and no step comes twice.
+        expect(t.over || t.table.clock !== null, at).toBe(true);
+        for (const id of rules.waiting(now)) expect(ids(t), at).toContain(id);
+        if (t.step !== before) {
+          expect(steps.has(t.step), at).toBe(false);
+          steps.add((before = t.step));
+        }
+        // Everybody gets what was shown, once.
+        if (now.phase === "reveal") owed = now.reveal!.points;
+        else if (owed) {
+          for (const id of Object.keys(paid)) expect(now.scores[id], at).toBe(paid[id] + owed[id]);
+          paid = { ...now.scores };
+          owed = null;
+        }
+      }
+      expect(t.table.results!.headline).not.toMatch(/\b1 points|undefined|NaN/);
+    }
+  }, 30_000);
 
   it("works for two and for ten, and lets everybody's instrument be heard in the last round", () => {
     for (const [people, minutes] of [
@@ -1040,19 +1181,47 @@ describe("the songbook", () => {
   it("puts twelve titles up, at least four of them with the right number of knocks and never the same tune twice", () => {
     for (const carols of [true, false])
       for (const t of TUNES.filter((x) => x.fame < 3 && (carols || !x.carol))) {
-        const ids = E.board(t, { carols, tonight: new Set(), rather: new Set() }, seededRng(t.id.length + 7));
+        const ids = E.board(t, { carols, played: new Set(), rather: new Set() }, seededRng(t.id.length + 7));
         expect(new Set(ids).size, t.id).toBe(E.BOARD);
         expect(ids).toContain(t.id);
         expect(ids.filter((id) => E.countOf(TUNE[id]) === E.countOf(t)).length, `${t.id}, carols ${carols}`).toBeGreaterThanOrEqual(E.countOf(t) === 16 ? 4 : 5);
         const tunes = ids.map((id) => TUNE[id].sameTuneAs).filter(Boolean);
         expect(new Set(tunes).size, t.id).toBe(tunes.length);
         if (!carols) expect(ids.some((id) => TUNE[id].carol)).toBe(false);
-        // Even when everything of that length is somebody's song tonight, counting isn't enough.
-        const tonight = new Set(TUNES.filter((x) => x.id !== t.id && E.countOf(x) === E.countOf(t)).map((x) => x.id));
-        const crowded = E.board(t, { carols, tonight, rather: new Set() }, seededRng(3));
+        // Even when everything of that length has been up tonight, counting isn't enough.
+        const played = new Set(TUNES.filter((x) => x.id !== t.id && E.countOf(x) === E.countOf(t)).map((x) => x.id));
+        const crowded = E.board(t, { carols, played, rather: new Set() }, seededRng(3));
         expect(crowded).toHaveLength(E.BOARD);
         expect(crowded.filter((id) => E.countOf(TUNE[id]) === E.countOf(t)), t.id).toHaveLength(4);
       }
+  });
+
+  it("doesn't give the song away to somebody who remembers the boards before it", () => {
+    let right = 0;
+    let others = 0;
+    let songs = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const t = table(4, seed);
+      const hung = new Set<string>();
+      let turn = -1;
+      while (!t.over) {
+        const s = state(t);
+        if (s.board.length && s.turn !== turn) {
+          turn = s.turn;
+          const by = s.order[turn];
+          const song = by ? (s.songs[by] ?? s.offers[by][0]) : s.last[turn - s.order.length];
+          if (turn >= 3) {
+            songs++;
+            right += Number(hung.has(song));
+            others += s.board.filter((id) => id !== song && hung.has(id)).length / (E.BOARD - 1);
+          }
+          for (const id of s.board) hung.add(id);
+        }
+        t.pass();
+      }
+    }
+    // By the fourth song most of the wrong titles are old friends. If the right one never were, nobody would have to listen.
+    expect(right / songs).toBeGreaterThan((others / songs) * 0.5);
   });
 
   it("splits a tune over the phones without dropping a note", () => {
@@ -1139,6 +1308,7 @@ describe("what the screens say, and when", () => {
     expect(L.saidLine("Dad", 1, 1, false)).toBe("Dad said yes.");
     expect(L.thanksLine("Dad", "goose", "Mom")).toEqual(["Dad is on goose.", "Thank Mom."]);
     expect(L.thanksLine("Dad", "cat", "Mom")).toEqual(["Dad is on cat at 5 a.m.", "Thank Mom."]);
+    expect(L.PHONE.voiceTaken("Dad", "cat")).toBe("Taken. Dad is on cat at 5 a.m., unless you pick again.");
     const o = { performer: "Dad", said: 3, knocks: 0, notes: 3, of: 3, inTime: 96, twin: null, took: false };
     expect(L.outcomeLines(o)).toEqual({ line: "Dad said 3. It was 0.", note: "The knocking was 96% right. It wasn't the knocking." });
     // Nobody gets a bad mark on television.
@@ -1200,6 +1370,8 @@ describe("what the screens say, and when", () => {
       expect(r.end).toBeLessThan(12);
     }
     for (const t of TUNES) expect(T.revealTimes(at(E.perfect(t))).end, t.id).toBeLessThan(10.5);
+    // A TV that hears of a song half a second late still has its first knock.
+    expect(Math.min(T.LEAD.replay, T.LEAD.again, T.LEAD.reveal)).toBeGreaterThan(0.5);
     // A second note after the last tap is waited for.
     const taps = E.perfect(TUNE.brahms);
     const tune = E.sing(TUNE.brahms, taps);

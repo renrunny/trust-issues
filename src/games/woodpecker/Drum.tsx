@@ -22,6 +22,10 @@ const AFTER = 300;
 const SPARE = 600;
 /** Whatever lands beside the pad this soon after a tap (ms) was meant for the pad. */
 const SLIP = 250;
+/** Two fingertips or a child's flat hand are one knock: that is what lands this soon after another finger (ms). No song has two syllables so close together. */
+const TOGETHER = 60;
+/** One tap or two, and then nothing for so long (ms): they wanted to know what it does. No song waits half as long after its first two notes. */
+const TRIAL = { taps: 2, over: 2200 } as const;
 
 /** How large the next syllable is, how much smaller the others, and what a second of music is worth, in rem. */
 const BIG = 2.6;
@@ -71,16 +75,24 @@ const landed = (e: { timeStamp: number }): number => {
   return e.timeStamp <= now && now - e.timeStamp < 1000 ? e.timeStamp : now;
 };
 
-/** Every finger counts: people drum with two thumbs, and the second comes down before the first has left. */
+/**
+ * Every finger counts: people drum with two thumbs, and the second comes down before the first has left.
+ * It listens to touches and not to pointers, like the hub: once a thumb that rests on the glass has rolled a little, no finger makes pointer events any more.
+ */
 function TapPad({ onTap, off, children }: { onTap: (at: number) => void; off: boolean; children: React.ReactNode }) {
   const pad = useRef<HTMLButtonElement>(null);
   const tap = useRef(onTap);
+  const before = useRef(-TOGETHER);
   useLayoutEffect(() => {
     tap.current = onTap;
   });
   const hit = (e: { timeStamp: number }) => {
     if (off) return;
-    tap.current(landed(e));
+    const at = landed(e);
+    const same = Math.abs(at - before.current) < TOGETHER;
+    before.current = at;
+    if (same) return;
+    tap.current(at);
     pad.current?.animate([{ transform: "translateY(0.4rem)" }, { transform: "none" }], { duration: 130, easing: "ease-out" });
   };
   return (
@@ -92,8 +104,9 @@ function TapPad({ onTap, off, children }: { onTap: (at: number) => void; off: bo
       aria-disabled={off}
       data-off={off ? "" : undefined}
       className="woodpecker-pad"
+      onTouchStart={hit}
       onPointerDown={(e) => {
-        if (e.button === 0) hit(e);
+        if (e.pointerType !== "touch" && e.button === 0) hit(e);
       }}
       onKeyDown={(e) => {
         if (e.repeat || (e.key !== " " && e.key !== "Enter")) return;
@@ -129,8 +142,8 @@ export function Drum({ view, table, me, send, quietButton }: Omit<PhoneProps<Vie
   const [next, setNext] = useState(0);
   const [sent, setSent] = useState(false);
   const [open, setOpen] = useState(false);
-  const tape = useRef({ first: 0, at: [] as number[], sent: false, tries: 0, last: 0 });
-  const timers = useRef<{ second?: ReturnType<typeof setTimeout>; shut?: ReturnType<typeof setTimeout> }>({});
+  const tape = useRef({ first: 0, at: [] as number[], sent: false, tries: 0, last: 0, tried: false });
+  const timers = useRef<{ second?: ReturnType<typeof setTimeout>; shut?: ReturnType<typeof setTimeout>; trial?: ReturnType<typeof setTimeout> }>({});
   const hush = useRef(() => {});
 
   /* Nobody can stop in the middle of a song and still be in time. Whoever was interrupted starts over. */
@@ -146,10 +159,25 @@ export function Drum({ view, table, me, send, quietButton }: Omit<PhoneProps<Vie
     t.tries = 0;
     if (!t.sent && t.at.length < all) t.at = [];
   }, [paused, all, sent]);
-  // Everybody knows that it has begun, and there is nothing here: after such a pause, or a reload. They get the whole time again, not what was left.
-  useEffect(() => {
+  /** Back to the first syllable, where they can see it. The next tap is the first one, and gets the whole time again. */
+  const rewind = useCallback(() => {
+    const t = tape.current;
+    if (t.sent || !t.at.length || t.at.length >= all) return;
+    t.at = [];
+    setNext(0);
+    hold((was) => ({ ...was, again: true }));
+  }, [all]);
+  // Everybody knows that it has begun, and there is nothing here: after such a pause, a call or a reload. They get the whole time again, not what was left.
+  const afresh = useCallback(() => {
     if (begun && !locked && !paused && !tape.current.at.length) void send({ type: "begin", again: true });
   }, [begun, locked, paused, send]);
+  useEffect(afresh, [afresh]);
+  // A call, the lock button, another app: that is an interruption too.
+  useEffect(() => {
+    const turned = () => (document.hidden ? rewind() : afresh());
+    document.addEventListener("visibilitychange", turned);
+    return () => document.removeEventListener("visibilitychange", turned);
+  }, [rewind, afresh]);
 
   const finish = useCallback(async () => {
     const t = tape.current;
@@ -173,6 +201,7 @@ export function Drum({ view, table, me, send, quietButton }: Omit<PhoneProps<Vie
     const t = tape.current;
     return () => {
       clearTimeout(running.shut);
+      clearTimeout(running.trial);
       // A lullaby ends on two notes, and the second is due when this screen has gone already.
       if (t.at.length < all) clearTimeout(running.second);
       hush.current();
@@ -219,7 +248,14 @@ export function Drum({ view, table, me, send, quietButton }: Omit<PhoneProps<Vie
     t.last = performance.now();
     if (t.sent || i >= all) return;
     clearTimeout(timers.current.second);
+    clearTimeout(timers.current.trial);
     sound(i);
+    // Only once, or somebody who takes their time over every syllable never gets anywhere.
+    if (i < TRIAL.taps && !t.tried)
+      timers.current.trial = setTimeout(() => {
+        t.tried = true;
+        rewind();
+      }, TRIAL.over);
     if (i === 0) {
       t.first = at;
       void send({ type: "begin", ...(held.again || begun ? { again: true } : {}) });
@@ -238,7 +274,7 @@ export function Drum({ view, table, me, send, quietButton }: Omit<PhoneProps<Vie
   const words = paused ? (next === all ? PHONE.pausedDone : held.again ? PHONE.pausedAgain : PHONE.paused) : mine.quiet ? PHONE.quietOn : next === 0 && (pass === 1 ? PHONE.onHint : mine.tapped ? PHONE.again : PHONE.shown);
   return (
     <section className="woodpecker-drum">
-      {pass === 1 && <p className="text-mute text-center text-lg font-bold">{PHONE.lips}</p>}
+      {pass === 1 && <p className="woodpecker-lips text-mute text-center text-lg font-bold">{PHONE.lips}</p>}
       <Ticker act={act} next={next} notes={pass === 2} />
       <TapPad onTap={tap} off={paused}>
         <Rings heart={!words && !voice} />

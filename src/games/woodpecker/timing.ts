@@ -19,11 +19,15 @@ export const SECONDS = {
   song: 16,
   /** Everyone is in: a last chance to change your mind. */
   settle: 2.5,
+  /** The same in the middle of a song, where the whole room is waiting for the end of it. */
+  rethink: 1.5,
   /** "Ana knocks." The first one also has to explain the game. */
   curtain: 3.2,
   firstCurtain: 5.5,
   /** From "go" to the performer's first tap. */
   begin: 10,
+  /** The same for somebody whose phone is asleep: long enough to pick it up. */
+  pickUp: 8,
   /** This long without a tap, and the TV asks for one by name. */
   nudge: 4,
   /** From the first tap to the last. */
@@ -38,10 +42,10 @@ export const SECONDS = {
 
 /** How long after the start of its phase the first tap of a playback sounds. */
 export const LEAD = {
-  /** The TV plays back what was tapped. */
-  replay: 0.8,
+  /** The TV plays back what was tapped. A TV on slow Wi-Fi hears of it half a second late, and a song without its first knock is another song. */
+  replay: 1,
   /** Once more, in the tail. */
-  again: 0.3,
+  again: 0.6,
   /** In the last round every phone needs its part before the music starts. */
   relayKnocks: 2,
   /** This lead also carries the count, so there is no separate count step in the last round. */
