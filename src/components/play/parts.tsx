@@ -9,6 +9,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useHowtoChoice } from "@/client/useHowtos";
 import type { Outgoing, RoomHandle, SendResult } from "@/client/useRoom";
+import { isInputStep } from "@/game/pacing";
 import { TWISTS } from "@/game/twists";
 import type { ClientView, PlayerId, PublicPlayer, TwistId } from "@/game/types";
 import type { Mood } from "@/components/cast/Character";
@@ -61,6 +62,14 @@ export function needsInput(view: ClientView): boolean {
   if (view.stage !== "play" || !r || r.step === "reveal") return false;
   if (r.kind === "hot") return r.holder === id;
   return r.participants.includes(id) && !r.done.includes(id);
+}
+
+/** Changes with every new thing a phone is asked, and with nothing else. Null while there is nothing to answer, or when speed is the whole game. */
+export function askKey(view: ClientView): string | null {
+  const r = view.stage === "play" ? view.round : null;
+  if (!isInputStep(view) || r?.kind === "hot") return null;
+  // The heart takes the place of the answers without a new step.
+  return `${view.gameNo}:${view.seq}${r?.kind === "fib" && r.step === "pick" && r.my?.pick !== undefined ? ":heart" : ""}`;
 }
 
 /** Who the step that is open right now is for, and who has finished it. Null when nothing is being asked. */
