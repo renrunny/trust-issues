@@ -17,7 +17,7 @@ const meta: GameMeta = {
     "A perfect heave pays everybody 3. If not, the middle gets 3, and close to it gets 1.",
     "Extras: 2 for calling a perfect one, 1 for the heavy end (last place), 1 for steady hands.",
   ],
-  status: "draft",
+  status: "ready",
   order: 10,
   color: "#8fb7ff",
   pollMs: 500,

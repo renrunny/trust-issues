@@ -15,7 +15,7 @@ import type { Kind, Twist } from "./engine";
 
 /** The kinds somebody calls, except for the count at the start. */
 export type Called = Exclude<Kind, "count" | "silent">;
-export interface Call {
+interface Call {
   id: string;
   say: string;
 }
