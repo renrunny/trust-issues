@@ -322,7 +322,13 @@ describe("whole games through the service", () => {
         // Everyone with something to do answers at the same moment.
         const views = await Promise.all(seats.map((s) => getView(code, s.id, s.token)));
         const moves = views.map((v, i) => ({ seat: seats[i], move: playerMove(v, pick) })).filter((m) => m.move);
-        if (moves.length === 0) throw new Error("room is waiting on players but no bot has a move");
+        if (moves.length === 0) {
+          // Only the oath in the Lie Detector is left standing for a moment after the last answer.
+          if (hostView.round?.kind !== "detector" || hostView.deadline === null) throw new Error("room is waiting on players but no bot has a move");
+          clock.now = hostView.deadline + 1;
+          hostView = (await act(code, hostToken, { type: "tick", seq: hostView.seq })).view;
+          continue;
+        }
         await Promise.allSettled(moves.map((m) => act(code, m.seat.token, m.move!)));
         hostView = await getView(code, "host", hostToken);
       }

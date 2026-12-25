@@ -355,7 +355,8 @@ function playCheckingEverything(sim: Sim): number {
         const { who } = r.statements[r.no];
         const caller = r.participants.find((p) => p !== who && r.calls[p] === undefined);
         if (r.swear === null) sim.do(as(who), { type: "swear", seq, truth: r.no % 2 === 0 });
-        else sim.do(as(caller!), { type: "call", seq, truth: Number(caller!.slice(1)) % 2 === 0 });
+        else if (caller) sim.do(as(caller), { type: "call", seq, truth: Number(caller.slice(1)) % 2 === 0 });
+        else sim.timeout();
       }
     } else {
       sim.next();

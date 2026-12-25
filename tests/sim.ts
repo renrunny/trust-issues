@@ -4,7 +4,7 @@
  * inspected in milliseconds.
  */
 
-import { hotTargets, joinRoom, newGame, reduce, type Ctx } from "@/game/engine";
+import { hotTargets, joinRoom, newGame, reduce, stillWaiting, type Ctx } from "@/game/engine";
 import { seededRng, type Rng } from "@/game/rng";
 import type {
   Action,
@@ -242,6 +242,8 @@ export class Sim {
         this.do(as(id), { type: st.who === id ? "swear" : "call", seq, truth });
       }
     });
+    // Everybody is in, but the room still gets a moment to hear the oath.
+    if (this.state.seq === startSeq && r.kind === "detector" && !stillWaiting(this.state).length) this.timeout();
   }
 
   /** Lets a parcel burn: a throw every couple of seconds until it goes off. */
@@ -263,9 +265,10 @@ export class Sim {
   playRound(): void {
     if (this.state.stage === "intro") this.next();
     while (this.state.stage === "play") {
-      const r = this.state.round!;
-      if (r.step === "reveal") this.next();
+      const { seq, round: r } = this.state;
+      if (r!.step === "reveal") this.next();
       else this.answerAll();
+      if (this.state.stage === "play" && this.state.seq === seq) throw new Error(`stuck in ${r!.kind} ${r!.step}`);
     }
   }
 

@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { CHEER_LIMIT, DETECTOR, DOORS, HOT, LAST_CALL, NOBODY, SECRETS_MAX, TIMERS } from "@/game/constants";
+import { CHEER_LIMIT, DETECTOR, DOORS, EXTEND_SECONDS, HOT, LAST_CALL, NOBODY, SECRETS_MAX, TIMERS } from "@/game/constants";
 import { drawStatements, isAnswer, SECRETS, secretsFor, secretText } from "@/game/detector";
 import { momentSeconds } from "@/game/engine";
 import { reportFor, showResult, standings } from "@/game/finale";
@@ -125,6 +125,47 @@ describe("The Lie Detector", () => {
     sim.do(as(r().statements[0].who), { type: "leave" });
     sim.playToEnd();
     expect(sim.state.stage).toBe("done");
+  });
+
+  it("goes on at once when the chair empties, with the calls that were made", () => {
+    const { sim, r } = atDetector();
+    const { who, truth } = r().statements[0];
+    const [first] = sim.ids().filter((id) => id !== who);
+    sim.do(as(first), { type: "call", seq: sim.state.seq, truth });
+    sim.do(as(who), { type: "leave" });
+    expect(r().step).toBe("reveal");
+    expect(r().beats[sim.state.beat]).toMatchObject({ t: "detectorResult", who, right: [first], wrong: [], swore: null });
+  });
+
+  it("lets the room hear the oath, even if everybody had made the call before it", () => {
+    const { sim, r } = atDetector();
+    const { who } = r().statements[0];
+    const { seq } = sim.state;
+    const callers = sim.ids().filter((id) => id !== who);
+    for (const id of callers) sim.do(as(id), { type: "call", seq, truth: true });
+    sim.wait(1000);
+    sim.do(as(who), { type: "swear", seq, truth: true });
+    expect(sim.state).toMatchObject({ seq, deadline: sim.now + LAST_CALL.oath * 1000 });
+    expect(view(sim).round).toMatchObject({ step: "call", swore: true });
+    sim.timeout();
+    expect(r().step).toBe("reveal");
+    // The other way round, nobody waits for anything.
+    sim.next();
+    const next = r().statements[r().no].who;
+    sim.do(as(next), { type: "swear", seq: sim.state.seq, truth: true });
+    sim.wait(LAST_CALL.oath * 1000);
+    for (const id of sim.ids().filter((id) => id !== next)) sim.do(as(id), { type: "call", seq: sim.state.seq, truth: true });
+    expect(r().step).toBe("reveal");
+  });
+
+  it("remembers which secrets the room has heard, so that no phone asks for one again", () => {
+    const { sim } = atDetector(4, 1);
+    const [q] = secretsFor("teens");
+    sim.state.players[0].secrets = [{ id: q.id, value: 1 }];
+    drawStatements(sim.state, sim.ids(), [], 4, seededRng(1));
+    expect(sim.state.players[0]).toMatchObject({ secrets: [], asked: [q.id] });
+    sim.host({ type: "abort" });
+    expect(view(sim, player(sim.state.players[0].id)).me).toMatchObject({ secrets: [], asked: [q.id] });
   });
 
   it("uses what people told their phones, once, and never says anything false that is true", () => {
@@ -698,6 +739,18 @@ describe("the last one to answer", () => {
     sim.asleep = new Set(["p3", "p4"]);
     for (const id of ["p1", "p2"]) sim.do(as(id), { type: "read", seq: sim.state.seq, own: 0, guess: 0 });
     expect(sim.state.deadline).toBe(sim.now + LAST_CALL.away * 1000);
+  });
+
+  it("keeps the time a host has given, whoever else answers", () => {
+    const sim = new Sim(4, { settings: { prophecy: false } });
+    sim.openOnly("read");
+    const { seq } = sim.state;
+    const full = sim.state.deadline!;
+    sim.host({ type: "extend", seq });
+    for (const id of ["p1", "p2", "p3"]) sim.do(as(id), { type: "read", seq, own: 0, guess: 0 });
+    expect(sim.state.deadline).toBe(full + EXTEND_SECONDS * 1000);
+    sim.timeout();
+    expect(sim.state.stretched).toBeUndefined();
   });
 
   it("leaves two players to take their time", () => {
