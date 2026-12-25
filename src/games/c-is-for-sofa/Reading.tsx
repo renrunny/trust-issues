@@ -12,7 +12,7 @@ import type { PlayerId, TableView, TvProps } from "@/hub/contract";
 import { Avatar, cue, cx, listNames, type Mood } from "@/hub/kit";
 import { easeInOut, easeOut, fx, Gain, lerp, marimba, place, pluck, ramp, Say, tone, useBeats, useFrames } from "@/party";
 import { arguable, readTimes, type Tally } from "./engine";
-import { LINES, readLine, ruleLine, wasLine } from "./lines";
+import { LINES, ON_THREE, readLine, ruleLine, wasLine } from "./lines";
 import { Guest, Hush, Stare, Walker } from "./people";
 import type { View } from "./rules";
 import { admirer, askew, backAt, DROP, flicker, FORWARD, FRAME, framesAt, LAND, lastPlate, makersAt, momentsOf, outside, plateAt, readersAt, readingAt, sideAt, sides, timesOf, type Moment, type Place } from "./stage";
@@ -40,7 +40,8 @@ export function Reading({ view, table }: TvProps<View>) {
 
   /* ---- the show, moment by moment ---- */
   const times = useMemo(() => (show ? timesOf(show) : null), [show]);
-  const moments = useMemo<Moment[]>(() => (times ? momentsOf(times) : []), [times]);
+  const counts = show?.ask === LINES.onThree;
+  const moments = useMemo<Moment[]>(() => (times ? momentsOf(times, counts) : []), [times, counts]);
   const kind = show?.reading.verdict.kind;
   const argued = !!kind && arguable(kind);
   const order = show?.reading.order ?? [];
@@ -70,6 +71,7 @@ export function Reading({ view, table }: TvProps<View>) {
       else if (kind === "silent") cue("crickets");
       else fx.boing(0, 0.2);
     }
+    if (m.what === "count") pluck([57, 60, 64][m.k], 0, 0.34);
     if (m.what === "points" && Object.values(reading.points).some((p) => p > 0)) cue("score");
   }
 
@@ -89,6 +91,9 @@ export function Reading({ view, table }: TvProps<View>) {
   const asking = did("ask");
   const paid = did("points");
   const pointing = past.filter((m) => m.what === "point").length - 1;
+  const counted = past.filter((m) => m.what === "count").length;
+  /** On three, both camps at once. */
+  const chorus = counted === ON_THREE.length && !paid;
   /** The letters under a frame get their colors with its plate. Under the last one only when it gives way. */
   const settled = (slot: number) => (order.indexOf(slot) === last ? did("drop") : did("land", order.indexOf(slot)));
 
@@ -181,7 +186,7 @@ export function Reading({ view, table }: TvProps<View>) {
   const camp = (id: PlayerId): "left" | "right" | null => (camps?.left.includes(id) ? "left" : camps?.right.includes(id) ? "right" : null);
   /** Nobody at the thermostat? Whoever is done first has time to look at it. */
   const idler = makers.length < 2 && !showing && phase !== "lock" ? view.in[0] : undefined;
-  const seatOf = (id: PlayerId, making: boolean): Place => (making ? makersAt(makers.length, n)[makers.indexOf(id)] : readersAt(readers.length, warm)[readers.indexOf(id)]);
+  const seatOf = (id: PlayerId, making: boolean): Place => (making ? makersAt(makers.length, n)[makers.indexOf(id)] : readersAt(readers.length, n, warm)[readers.indexOf(id)]);
   const placeOf = (id: PlayerId, making: boolean): { to: Place; /** Is suddenly over there, instead of walking through the picture. */ fade?: boolean } => {
     const seat = seatOf(id, making);
     if (!showing) return { to: id === idler ? admirer(seat.size) : seat };
@@ -216,7 +221,7 @@ export function Reading({ view, table }: TvProps<View>) {
     // Not a face before the last letter is there. The room reads those too.
     if (!out) return "think";
     if (paid) return stung(id) ? "deadpan" : points(id) === best ? "win" : points(id) > 0 ? (argued ? "idle" : "happy") : kind === "silent" && !making ? "asleep" : "sad";
-    if (asking) return pointer === id ? "point" : id === owner ? "shock" : "deadpan";
+    if (asking) return pointer === id || (chorus && camp(id)) ? "point" : id === owner ? "shock" : "deadpan";
     if (said) return kind === "clean" ? "win" : kind === "silent" ? (making ? "shock" : "asleep") : making && id === owner ? "shock" : "deadpan";
     return kind === "clean" ? "happy" : "shock";
   };
@@ -228,7 +233,7 @@ export function Reading({ view, table }: TvProps<View>) {
 
   /* ---- one line at a time ---- */
   const rule = warm ? null : ruleLine(listNames(card.who.map((id) => table.who(id).name)), card.limit);
-  const question = asking && !paid ? show!.ask : null;
+  const question = asking && !paid ? (ON_THREE[counted - 1] ?? show!.ask) : null;
   const headline = (): string | null => {
     if (phase === "lock") return LINES.handsOff;
     if (!showing) return warm ? LINES.warmup : opening > 1 ? rule : readLine(Math.max(1, makers.length));
@@ -280,8 +285,9 @@ export function Reading({ view, table }: TvProps<View>) {
         const { to, fade } = placeOf(id, making);
         const hush = making && !down && (opening > 0 || !reading);
         const side = camp(id);
+        const beside = side ? camps![side].length : 0;
         /** In a crowd of two rows the points would hide the faces behind. */
-        const low = asking && !!side && !!camps && camps[side].length > 4;
+        const low = asking && beside > 4;
         const flip = asking && !paid ? side === "right" : !showing && !making ? i % 2 === 1 && id !== idler : false;
         return (
           <Walker key={id} table={table} to={to} fade={fade} from={!showing && view.ran < 1 ? outside(to) : undefined} z={asking && to.y < 500 ? 28 : 30 + (making ? 6 : 0)}>
@@ -294,9 +300,10 @@ export function Reading({ view, table }: TvProps<View>) {
             ) : (
               <Guest index={avatar} mood={making && !showing ? "deadpan" : moodOf(id, making)} flip={flip} still={calm} />
             )}
-            {pointer === id && (
+            {(pointer === id || (chorus && side)) && (
               <span key={pointing} className="c-is-for-sofa-says">
-                <Say size={2.6}>{saw(id)}</Say>
+                {/* When they all speak at once, there has to be room for every bubble. */}
+                <Say size={!chorus || beside < 4 ? 2.6 : beside < 5 ? 2.2 : 1.7}>{saw(id)}</Say>
               </span>
             )}
             {paid && show && (

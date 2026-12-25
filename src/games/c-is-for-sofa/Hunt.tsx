@@ -15,9 +15,9 @@ import { easeInOut, easeOut, fx, lerp, place, Puppet, ramp, useBeats, useFrames,
 import { LINES } from "./lines";
 import { Guest, Holder, Walker } from "./people";
 import type { View } from "./rules";
-import { admirer, carrying, FLOOR, huntersAt, outside, PLAQUE, plaqueHigh, stretches, tall, type Place, type Stretch } from "./stage";
+import { admirer, besides, carrying, FLOOR, huntersAt, outside, PLAQUE, plaqueHigh, stretches, tall, type Place, type Stretch } from "./stage";
 import { Headline, linesOf } from "./words";
-import { Cloth, Frame } from "./world";
+import { Bare, Cloth, Frame } from "./world";
 
 /** A photo that has come in and isn't on its nail yet. */
 interface Errand {
@@ -89,7 +89,10 @@ export function Hunt({ view, table }: TvProps<View>) {
   const beat = useBeats(table, last ? [10, ...Array.from({ length: 10 }, (_, i) => total - 10 + i)] : [], (i) => i > 0 && i < 6 && cue("tick"), `${view.round}:${phase}:${view.settling}`);
   const ending = beat > 1;
   const from = view.bare ? BARE_LINE : 0;
-  const told = useBeats(table, phase === "pairs" ? [from, from + NEXT_LINE] : [], undefined, `${view.round}:${phase}`);
+  const reached = useBeats(table, phase === "pairs" ? [from, from + NEXT_LINE] : [], undefined, `${view.round}:${phase}`);
+  /** How far the headline has got. A new clock starts when the last one has tapped, and that must not send it back. */
+  const [told, setTold] = useState(0);
+  if (reached > told) setTold(reached);
   useEffect(() => {
     if (dark) cue("timeup");
   }, [dark]);
@@ -117,7 +120,7 @@ export function Hunt({ view, table }: TvProps<View>) {
           <Plaque names={listNames(team.who.map((id) => whole(table.who(id).name)))} limit={team.limit} stretch={wall[i]} teams={teams.length} />
           {wall[i].spots.map((spot, slot) => (
             <Spot key={slot} at={spot} frame={wall[i].frame} testid={`frame-${i}-${slot}`}>
-              <span className="c-is-for-sofa-spot">{!(team.filled[slot] && !pending(i, slot)) && <span className="c-is-for-sofa-nail" />}</span>
+              <Bare />
               {team.filled[slot] && !pending(i, slot) && (
                 <span className={cx("c-is-for-sofa-kept", calm && "animate-fade")}>
                   <Covered />
@@ -135,9 +138,10 @@ export function Hunt({ view, table }: TvProps<View>) {
         const alone = stands === brings;
         /** Stays, because with this frame the team is complete and everybody comes back anyway. */
         const complete = team.filled.every(Boolean) && errands.filter((e) => e.team === i).length <= 1;
+        const single = team.who.filter((id) => !table.who(id).gone).length < 2;
         return (
           <div key={i}>
-            {phase === "pairs" && !bodies && (
+            {phase === "pairs" && !bodies && !single && (
               <Walker table={table} z={32} to={between(spots)} from={outside(between(spots))}>
                 <span className="c-is-for-sofa-held" style={{ fontSize: "0.5em" }}>
                   <Frame photo={null} code={table.code} className="c-is-for-sofa-hollow" />
@@ -152,8 +156,10 @@ export function Hunt({ view, table }: TvProps<View>) {
               const home = id === idle ? admirer(teams.length > 2 ? 98 : spots[k].size) : spots[k];
               const leaves = !!errand && !calm && (alone || (hung.includes(errand.key) && !complete));
               const stays = phase === "pairs" || back(i) || (k === stands && !leaves);
+              // Out of the way of whoever comes in: over to the half of the wall where nothing is being hung.
+              const post = errand && !calm && !alone ? besides(home, wall[i], errand.slot) : home;
               return (
-                <Walker key={`${id}:${calm ? 0 : (came[id] ?? 0)}`} table={table} z={30 + k} to={stays ? home : outside(home)} from={phase === "pairs" ? outside(home) : came[id] ? spots[k] : undefined}>
+                <Walker key={`${id}:${calm ? 0 : (came[id] ?? 0)}`} table={table} z={30 + k} to={stays ? post : outside(home)} from={phase === "pairs" ? outside(home) : came[id] ? spots[k] : undefined}>
                   {phase !== "pairs" ? (
                     back(i) ? (
                       <Guest index={avatar} mood={id === idle ? "think" : k ? "deadpan" : "sly"} still={calm} />
@@ -162,10 +168,10 @@ export function Hunt({ view, table }: TvProps<View>) {
                     )
                   ) : bodies ? (
                     <Poser index={avatar} k={k} found={found} table={table} alone={team.who.length === 1} />
-                  ) : k === 2 ? (
-                    <Guest index={avatar} mood={found ? "happy" : "idle"} flip still={calm} />
+                  ) : single || k === 2 ? (
+                    <Guest index={avatar} mood={found ? "happy" : single ? "deadpan" : "idle"} flip={k === 2} still={calm} />
                   ) : (
-                    <Holder index={avatar} side={team.who.length === 1 ? "alone" : k ? "r" : "l"} mood={found ? "happy" : team.who.length === 1 ? "deadpan" : "idle"} still={calm} />
+                    <Holder index={avatar} side={k ? "r" : "l"} mood={found ? "happy" : "idle"} still={calm} />
                   )}
                 </Walker>
               );

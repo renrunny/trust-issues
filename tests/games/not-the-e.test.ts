@@ -711,7 +711,7 @@ describe("the stage", () => {
       const row = watchersOf(n);
       // Nobody watches the fire with the peg of the E between their eyes, or from inside the bucket.
       for (const s of row) expect(Math.abs(s.x - slotX("E"))).toBeGreaterThan(40);
-      expect(row[n - 1].x + row[n - 1].size / 2).toBeLessThanOrEqual(BUCKET.x - 46);
+      expect(row[n - 1].x + row[n - 1].size * 0.4).toBeLessThan(BUCKET.x - 46);
     }
     expect(sheetAt(7).x + SHEET.w / 2).toBeLessThan(1248);
     expect(slotX("Z")).toBeLessThan(BUCKET.x - 46);

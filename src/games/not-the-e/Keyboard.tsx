@@ -7,7 +7,6 @@
  */
 
 import { useState } from "react";
-import { cx } from "@/hub/kit";
 import { Padlock } from "./world";
 
 const ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"] as const;
@@ -83,7 +82,7 @@ export function SmallKeyboard({ alive, fresh }: { alive: string; fresh: readonly
       {ROWS.map((row) => (
         <div key={row}>
           {[...row].map((letter) => (
-            <span key={letter} className={cx("not-the-e-key")} data-state={alive.includes(letter) ? undefined : fresh.includes(letter) ? "fresh" : "burnt"}>
+            <span key={letter} className="not-the-e-key" data-state={alive.includes(letter) ? undefined : fresh.includes(letter) ? "fresh" : "burnt"}>
               <span>{alive.includes(letter) || fresh.includes(letter) ? letter : ""}</span>
             </span>
           ))}

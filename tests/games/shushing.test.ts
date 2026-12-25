@@ -1536,7 +1536,7 @@ describe("a fair night", () => {
   const mixed = (seed: number) => TEMPERS.map((_, i) => TEMPERS[(i + seed) % 5]).slice(0, 4);
 
   it("is won by every temper sometimes and by none most of the time", () => {
-    const r = run(75, 0.2, mixed);
+    const r = run(150, 0.2, mixed);
     for (const x of TEMPERS) {
       expect(r.rate(x), x).toBeGreaterThan(0.1);
       expect(r.rate(x), x).toBeLessThan(0.45);

@@ -54,7 +54,7 @@ export interface Ear {
   edges: number;
 }
 
-export interface Report {
+interface Report {
   type: "heard";
   /** Replaces everything from here on. */
   since: number;

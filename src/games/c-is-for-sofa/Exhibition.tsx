@@ -12,7 +12,7 @@ import { Guest, Walker } from "./people";
 import type { View } from "./rules";
 import { crowdAt, exhibition, outside, tall, type Place } from "./stage";
 import { Headline } from "./words";
-import { Frame } from "./world";
+import { Bare, Frame } from "./world";
 
 /** Everybody gets a look at the whole wall. After this many seconds the photo of the evening comes forward. */
 const COMES = 4;
@@ -94,10 +94,12 @@ export function Exhibition({ view, table }: TvProps<View>) {
           <div key={i}>
             {h.photos.map((photo, k) => {
               const s = spots[i][k];
+              /** It has come forward, so it isn't here any more. */
+              const taken = front && star?.hung === i && star.slot === k;
               return (
                 <div key={k} className="c-is-for-sofa-slot" style={{ transform: place(s.x, s.y) }}>
-                  <div className="absolute" style={{ fontSize: `${plan.frame / 16}rem`, left: "-0.5em", width: "1em", transformOrigin: k % 2 ? "94% 3%" : "6% 3%", transform: h.crooked[k] ? `rotate(${lean(i, k)}deg)` : undefined }}>
-                    <Frame photo={photo} code={table.code} />
+                  <div className="absolute" style={{ fontSize: `${plan.frame / 16}rem`, left: "-0.5em", width: "1em", transformOrigin: k % 2 ? "94% 3%" : "6% 3%", transform: h.crooked[k] && !taken ? `rotate(${lean(i, k)}deg)` : undefined }}>
+                    {taken ? <Bare /> : <Frame photo={photo} code={table.code} />}
                   </div>
                 </div>
               );

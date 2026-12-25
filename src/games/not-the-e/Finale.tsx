@@ -5,12 +5,10 @@
 import type { TableView } from "@/hub/contract";
 import { Avatar, cx } from "@/hub/kit";
 import { WoodenWord } from "./Press";
-import type { View } from "./rules";
+import type { Keepsake, View } from "./rules";
 import { fitted } from "./Wall";
 
-type Keep = NonNullable<NonNullable<View["best"]>["gem"]>;
-
-function Trophy({ table, title, keep, wide, late }: { table: TableView; title: string; keep: Keep; wide: boolean; late: number }) {
+function Trophy({ table, title, keep, wide, late }: { table: TableView; title: string; keep: Keepsake; wide: boolean; late: number }) {
   const s = table.who(keep.by);
   const w = wide ? 640 : 515;
   return (

@@ -166,7 +166,7 @@ export function Tv({ view, table }: TvProps<View>) {
 
       /* Her face */
       const hushed = live && now < OPENS;
-      const puff = d.level < STAGES[1].from && !greeted && (phase === "ear" || phase === "read" || phase === "calm" || listening) ? (hushed || calm ? 0.55 : 0.5 + 0.42 * Math.sin(real * 1.7)) : 0;
+      const puff = d.level < STAGES[1].from && !greeted ? (hushed || calm ? 0.55 : 0.5 + 0.42 * Math.sin(real * 1.7)) : 0;
       if (phase === "awake") {
         const { turn, stare, void: end } = AWAKE_SHOW;
         const slow = calm ? 0.5 : 0.13;

@@ -5,7 +5,7 @@ import { NOISES, PLAIN_WORDS } from "./words";
 
 export const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 /** Most common in English first. Breaks ties in the fire, and feeds it when people used too few letters. */
-export const COMMON = "ETAOINSHRDLUCMWFGYPBVKJXQZ";
+const COMMON = "ETAOINSHRDLUCMWFGYPBVKJXQZ";
 
 export const MIN_CLUE = 3;
 export const MAX_CLUE = 6;
@@ -112,7 +112,7 @@ export function clash(clue: string, thing: string): number[] {
     .sort((a, b) => a - b);
 }
 
-export type Trouble = "short" | "long" | "burnt" | "locked" | "close";
+type Trouble = "short" | "long" | "burnt" | "locked" | "close";
 
 /** What is wrong with a clue, or null if it can be handed in. `alive` are the letters that haven't burned. */
 export function trouble(clue: string, thing: string, alive: string): Trouble | null {

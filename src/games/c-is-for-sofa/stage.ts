@@ -56,8 +56,12 @@ function row(n: number, from: number, to: number, y: number, most: number): Plac
   return Array.from({ length: n }, (_, i) => ({ x: mid + (i - (n - 1) / 2) * step, y, size }));
 }
 
-/** Everybody who reads, below the frames. In the warm-up nobody else is there, so they are bigger. */
-export const readersAt = (n: number, warm: boolean): Place[] => (warm ? row(n, 40, 1130, 542, 148) : row(n, 176, 1040, 542, 112));
+/**
+ * Everybody who reads, below the frames. In the warm-up nobody else is there,
+ * so they are bigger. Later two or three of them are as big as the photos leave
+ * room for: four frames end a little higher up than three.
+ */
+export const readersAt = (n: number, letters: number, warm: boolean): Place[] => (warm ? row(n, 40, 1130, 542, 148) : row(n, 176, 1040, 542, n > 3 ? 112 : letters >= 4 ? 136 : 126));
 
 /** The photographers, left and right of their work, or below its ends if it has four letters. */
 export function makersAt(n: number, letters: number): Place[] {
@@ -83,7 +87,8 @@ export function sideAt(n: number, side: -1 | 1): Place[] {
   if (n === 4) return spots(4, 130, 106, FLOOR, 240);
   const front = Math.ceil(n / 2);
   const step = Math.min(106, 320 / (front - 1));
-  return [...spots(front, 124, step, FLOOR, 240), ...spots(n - front, 110, step, FLOOR - 76, 282)];
+  // The second row starts further out, so it has less room before the edge of the picture.
+  return [...spots(front, 124, step, FLOOR, 240), ...spots(n - front, 110, Math.min(step, 265 / Math.max(1, n - front - 1)), FLOOR - 76, 282)];
 }
 
 /**
@@ -113,10 +118,12 @@ export const DROP = 0.05;
 const LAST_DROP = 0.25;
 /** And after that the hands come down. */
 const HANDS = 0.65;
-/** Somebody else points at the photo every so often. */
+/** Somebody else points at the photo every so often... */
 const POINTING = 0.8;
+/** ...unless the question was "on three". Then the TV counts, this long after the question. */
+const COUNTING = [1.6, 2.4, 3.2];
 
-export type Moment = { at: number; what: "typed" | "hold" | "drop" | "hands" | "verdict" | "ask" | "points" } | { at: number; what: "turn" | "land" | "point"; k: number };
+export type Moment = { at: number; what: "typed" | "hold" | "drop" | "hands" | "verdict" | "ask" | "points" } | { at: number; what: "turn" | "land" | "point" | "count"; k: number };
 
 /** The seconds around the last plate: everything holds its breath, the letter is there, the frame gives way, the hands come down. Then nothing until the verdict. */
 export function lastPlate({ flips }: ShowTimes): { hold: number; land: number; drop: number; hands: number } {
@@ -126,10 +133,12 @@ export function lastPlate({ flips }: ShowTimes): { hold: number; land: number; d
   return { hold, land: last + LAND, drop: last + LAND + LAST_DROP, hands: last + LAND + HANDS };
 }
 
-/** Everything that happens in a show, in order. */
-export function momentsOf(times: ShowTimes): Moment[] {
+/** Everything that happens in a show, in order. `counts`: the question to the room is one that is answered on three. */
+export function momentsOf(times: ShowTimes, counts = false): Moment[] {
   const { hold, drop, hands } = lastPlate(times);
-  const pointing = times.ask === null ? 0 : Math.floor((times.points - times.ask - 0.8) / POINTING);
+  const { ask, points } = times;
+  const argument = (from: number): Moment[] =>
+    counts ? COUNTING.map((after, k) => ({ at: from + after, what: "count", k })) : Array.from({ length: Math.floor((points - from) / POINTING) - 1 }, (_, k) => ({ at: from + (k + 1) * POINTING, what: "point", k }));
   const all: Moment[] = [
     { at: times.typed, what: "typed" },
     ...times.flips.flatMap((at, k): Moment[] => [{ at, what: "turn", k }, { at: at + LAND, what: "land", k }]),
@@ -137,8 +146,8 @@ export function momentsOf(times: ShowTimes): Moment[] {
     { at: drop, what: "drop" },
     { at: hands, what: "hands" },
     { at: times.verdict, what: "verdict" },
-    ...(times.ask === null ? [] : [{ at: times.ask, what: "ask" } as const, ...Array.from({ length: pointing }, (_, k): Moment => ({ at: times.ask! + 0.8 + k * POINTING, what: "point", k }))]),
-    { at: times.points, what: "points" },
+    ...(ask === null ? [] : [{ at: ask, what: "ask" } as const, ...argument(ask)]),
+    { at: points, what: "points" },
   ];
   return all.sort((a, b) => a.at - b.at);
 }
@@ -211,6 +220,9 @@ export function stretches(letters: readonly number[]): Stretch[] {
     return { x, w, frame, spots: Array.from({ length: count }, (_, k) => ({ x: x + (k - (count - 1) / 2) * (frame + gap), y: top })) };
   });
 }
+
+/** Where whoever keeps an eye on the nails stands while their partner hangs this one: on the other side of the stretch. */
+export const besides = (home: Place, stretch: Stretch, slot: number): Place => ({ ...home, x: stretch.x + (stretch.spots[slot].x < stretch.x ? 1 : -1) * home.size * 0.95 });
 
 /** How big people are on the wall, so that the largest team fits its stretch. */
 export function huntersAt(stretch: Stretch, n: number, most: number): Place[] {

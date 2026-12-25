@@ -64,8 +64,6 @@
 }
 .not-the-e-count[data-hot] { color: #ff7a5c; }
 .not-the-e-count[data-lead] { font-size: 2.6rem; }
-/* A gain ends up a little higher than it starts. */
-.not-the-e-face-gain b { transform: translateY(-0.55rem); }
 .not-the-e-share { color: #ff7a5c; font-family: var(--font-display); font-size: 2rem; font-weight: 800; line-height: 1; paint-order: stroke; -webkit-text-stroke: 0.36rem #1b2036; }
 @keyframes not-the-e-bump { from { transform: scale(1.7); } }
 
@@ -178,6 +176,8 @@
 .not-the-e-face-drop { display: block; animation: not-the-e-land 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
 @keyframes not-the-e-land { from { opacity: 0; transform: translateY(-3.4rem) scale(1.5); } }
 .not-the-e-face-gain { position: absolute; left: calc(100% + 0.1rem); top: 0; display: flex; height: 100%; align-items: center; gap: 0.35rem; color: var(--color-gold); font-size: 1.4rem; line-height: 1; white-space: nowrap; paint-order: stroke; -webkit-text-stroke: 0.36rem #22143f; }
+/* "each" comes and goes with its number (see .party-gain). */
+.not-the-e-face-gain b { animation: party-gain 1.6s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 
 /* ------------------------------------------------------------------ */
 /* People behind the counter                                           */
@@ -242,6 +242,7 @@
 .not-the-e-note-turn { animation: not-the-e-note-turn 0.11s ease-in both; }
 @keyframes not-the-e-note-turn { to { opacity: 0; transform: scaleX(0); } }
 
+/* Its own layer: it fades over the whole picture, which would be painted again for every frame. */
 .not-the-e-dark {
   position: absolute;
   left: -60rem;
@@ -251,6 +252,7 @@
   z-index: 60;
   background: #0b0b18;
   opacity: 0;
+  will-change: opacity;
   pointer-events: none;
 }
 .not-the-e-whoosh { transform-origin: 50% 92%; animation: not-the-e-whoosh 0.2s cubic-bezier(0.2, 1.4, 0.4, 1) both; }

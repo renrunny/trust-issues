@@ -108,15 +108,8 @@ export function Stare({ index, side, calm }: { index: number; side: "l" | "r"; c
   );
 }
 
-/**
- * Two people with an empty frame between them, or one who holds it alone. The
- * frame hangs at 0.41 em from the middle between two people who are 1.32 em apart.
- */
-export function Holder({ index, side, mood, still }: { index: number; side: "l" | "r" | "alone"; mood: Mood; still?: boolean }) {
+/** One of two people with an empty frame between them. They stand 1.32 em apart, and each has a hand on the frame. */
+export function Holder({ index, side, mood, still }: { index: number; side: "l" | "r"; mood: Mood; still?: boolean }) {
   const grip: Arm = { x: side === "l" ? 186 : 14, y: 142, bend: 0 };
-  return side === "alone" ? (
-    <Puppet index={index} mood={mood} l={{ x: 46, y: 158, bend: -22 }} r={{ x: 154, y: 158, bend: 22 }} still={still} shadow className="c-is-for-sofa-puppet" />
-  ) : (
-    <Puppet index={index} mood={mood} l={side === "l" ? "hip" : grip} r={side === "l" ? grip : "hip"} still={still} shadow className="c-is-for-sofa-puppet" />
-  );
+  return <Puppet index={index} mood={mood} l={side === "l" ? "hip" : grip} r={side === "l" ? grip : "hip"} still={still} shadow className="c-is-for-sofa-puppet" />;
 }

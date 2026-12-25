@@ -56,10 +56,15 @@ export const LINES = {
   handsOff: "Pencils down.",
   /** The very first time, when nobody knows yet what the plates are for. */
   typed: "Here is what everybody read.",
+  /** One of the questions to the room (verdicts.ts). After this one the TV counts. */
+  onThree: "On three, everybody says what it is.",
 
   over: "Tonight's exhibition.",
   overBare: "An empty wall. Do look at the thermostat.",
 } as const;
+
+/** What it counts. */
+export const ON_THREE = ["One.", "Two.", "Three."] as const;
 
 /** Over a team's photos. `makers`: how many people have to keep quiet. */
 export const readLine = (makers: number): string => `What does it spell? ${makers === 1 ? "Photographer, hands over your mouth." : "Photographers, hands over your mouths."}`;

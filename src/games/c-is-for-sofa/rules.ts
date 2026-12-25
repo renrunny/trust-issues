@@ -17,7 +17,7 @@ import { playBot } from "./bot";
 import { artOf, drawDeck, drawings, limitText, warmupId, warmupOf, wordId, type Deck } from "./content";
 import { initials } from "./content/things";
 import { isRude } from "./content/words";
-import { judge, pairUp, PAY, remember, ROUNDS, showTimes, squeezeIn, type Guess, type Met, type Photo, type Reading } from "./engine";
+import { isQuick, judge, pairUp, PAY, remember, ROUNDS, showTimes, squeezeIn, type Guess, type Met, type Photo, type Reading } from "./engine";
 import { LINES } from "./lines";
 import { choose, speak, starLine, type Case, type Choice } from "./verdicts";
 
@@ -37,7 +37,7 @@ const DEVELOP_FULL_SECONDS = 3;
 /** The warm-up comes with a keyboard nobody has seen before. */
 const FIRST_READ_SECONDS = 30;
 const READ_SECONDS = 21;
-/** With four or five teams there are up to fifteen readings. */
+/** With four or five teams, see isQuick(). */
 const QUICK_READ_SECONDS = 20;
 /** Half of the readers are done: the others get this much longer... */
 const HURRY_SECONDS = 8;
@@ -222,7 +222,7 @@ function hunting(s: State, id: PlayerId): boolean {
 /* ------------------------------------------------------------------ */
 
 /** The reading that is on show, as the sentences want it. */
-const caseUp = (s: State, r: Reading): Case => ({ word: wordUp(s), words: r.words, asked: r.asked, verdict: r.verdict, photo: photosUp(s)[r.verdict.slot], makers: s.up < 0 ? [] : s.teams[s.up].who, bodies: s.round === ROUNDS });
+const caseUp = (s: State, r: Reading): Case => ({ word: wordUp(s), words: r.words, asked: r.asked, verdict: r.verdict, photo: photosUp(s)[r.verdict.slot], makers: s.up < 0 ? [] : s.teams[s.up].who, bodies: s.round === ROUNDS, quick: isQuick(s.teams.length) });
 
 /** The warm-up has a line of its own for whoever fell into its trap. Everything else is put together. */
 function trapLine(s: State, r: Reading): string | null {
@@ -243,7 +243,7 @@ function starOf(s: State, seats: readonly Seat[]): View["star"] {
   if (!top) return null;
   const { h, hung } = top;
   const { slot } = h.verdict;
-  return { hung, slot, line: starLine({ word: h.word, words: h.words, asked: h.asked, verdict: h.verdict, photo: h.photos[slot], makers: h.who, bodies: h.round === ROUNDS }, seats) };
+  return { hung, slot, line: starLine({ word: h.word, words: h.words, asked: h.asked, verdict: h.verdict, photo: h.photos[slot], makers: h.who, bodies: h.round === ROUNDS, quick: false }, seats) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -258,7 +258,7 @@ function read(s: State, up: number, table: Table): State {
   s.reading = null;
   s.told = null;
   s.settling = false;
-  table.timer(up < 0 ? FIRST_READ_SECONDS : s.teams.length >= 4 ? QUICK_READ_SECONDS : READ_SECONDS);
+  table.timer(up < 0 ? FIRST_READ_SECONDS : isQuick(s.teams.length) ? QUICK_READ_SECONDS : READ_SECONDS);
   return s;
 }
 

@@ -241,6 +241,9 @@ export function nextFrame(frames: readonly unknown[], place: number): number | n
 /* The clock on the TV                                                 */
 /* ------------------------------------------------------------------ */
 
+/** With this many teams there is a lot to see, up to fifteen readings, so everything goes a little faster. */
+export const isQuick = (teams: number): boolean => teams >= 4;
+
 /**
  * When the cloths come off, in seconds from the start of a reading. Before that
  * the photographers walk in and the room catches its breath. The first ones of
@@ -267,11 +270,10 @@ export interface ShowTimes {
  * same for every reading, so that nobody can tell from the rhythm what is
  * coming. After it the room gets a second to gasp before anything is said. Then
  * a misread photo gets time for the argument, and a word that everybody could
- * read makes room for the next one. With four or more teams there is more to
- * see, so everything goes a little faster.
+ * read makes room for the next one.
  */
 export function showTimes(letters: number, teams: number, kind: Verdict["kind"]): ShowTimes {
-  const quick = teams >= 4;
+  const quick = isQuick(teams);
   const gap = quick ? 0.75 : 0.9;
   /** Before the last frame everything holds its breath. */
   const breath = quick ? 1.1 : 1.8;

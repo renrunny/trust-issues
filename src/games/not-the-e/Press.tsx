@@ -36,7 +36,7 @@ export function WoodenWord({ text, size }: { text: string; size: number }) {
   );
 }
 
-export interface Landing {
+interface Landing {
   /** Seconds on the playhead at which each block has become part of its tile. */
   at: readonly number[];
   /** What was already counted this round. */

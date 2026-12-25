@@ -162,6 +162,7 @@ function witnesses(table: TableView, who: readonly PlayerId[]): Record<PlayerId,
 export function Tv({ view, table }: TvProps<View>) {
   const { phase, round, rounds, reading, answer, fire, back, solved, locked } = view;
   const { seats, calm } = table;
+  const burning = fire && fireTimes(fire.ash.length, fire.clues.length > 0);
   const late = round >= LATE_FROM;
 
   const script = scriptOf(view);
@@ -337,9 +338,9 @@ export function Tv({ view, table }: TvProps<View>) {
           );
         })}
 
-      {fire && (
+      {burning && (
         <>
-          <Fire table={table} times={fireTimes(ash.length, fire.clues.length > 0)} ash={ash} sky={sky} passed={passed} />
+          <Fire table={table} times={burning} ash={ash} sky={sky} passed={passed} />
           {passed("verdict") && doomed && (
             <>
               <div className="not-the-e-verdict not-the-e-pop absolute inset-x-0 top-[0.6rem] flex flex-col items-center gap-1" style={{ zIndex: 70 }}>
@@ -347,7 +348,7 @@ export function Tv({ view, table }: TvProps<View>) {
                 <Line size={fitted(blame, 1120, !guilty.length ? 2.6 : relief ? 2.8 : 3.4)}>{blame}</Line>
                 {relief && <Line size={1.5}>{relief}</Line>}
               </div>
-              <Blame table={table} ash={doomed} spots={seen} times={fireTimes(ash.length, fire.clues.length > 0)} marked={passed("mark")} />
+              <Blame table={table} ash={doomed} spots={seen} times={burning} marked={passed("mark")} />
             </>
           )}
         </>

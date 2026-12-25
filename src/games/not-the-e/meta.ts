@@ -17,7 +17,7 @@ const meta: GameMeta = {
     "Then the five letters you all used most burn off every keyboard.",
     "Before the last round you vote one letter back. That round counts triple.",
   ],
-  status: "draft",
+  status: "ready",
   color: "#ff8a3d",
 };
 

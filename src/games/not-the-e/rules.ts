@@ -11,7 +11,7 @@
 
 import { z } from "zod";
 import { shuffle } from "@/game/rng";
-import { defineRules, refuse, type PlayerId, type Seat, type Table } from "@/hub/contract";
+import { defineRules, refuse, type PlayerId, type Table } from "@/hub/contract";
 import { names, pay, present, standings, zeros, type Scores } from "@/party/rules";
 import { guessThing, wishFor, writeClue } from "./bot";
 import { EARLY_WALLS, LATE_WALLS_LIST } from "./content";
@@ -23,7 +23,7 @@ import { answerTimes, backTimes, fireTimes } from "./show";
 /** What a right guess is worth in each round, to the guesser and to the writer. */
 export const WORTH = [1, 1, 1, 1, 3] as const;
 /** From this many people on, two of them share a thing, so that there are never more than five to guess. */
-export const TWINS_FROM = 6;
+const TWINS_FROM = 6;
 
 const WRITE_SECONDS = [26, 20, 22, 24, 24] as const;
 /** Seconds to guess one clue. The first needs reading, and noises need to be tried out loud. */
@@ -434,7 +434,8 @@ export default defineRules<State, Move, View>({
     if (s.phase !== "over") return null;
     // Two people always score the same, so for them it is a game against the fire.
     const pair = seats.length === 2 && s.hits > 0;
-    return standings(s.scores, seats, pair ? `${pairNames(seats)} got ${s.hits} out of ${s.asked}` : undefined);
+    const both = seats.map((x) => x.id);
+    return standings(s.scores, seats, pair ? `${names(both, seats)} got ${s.hits} out of ${s.asked}` : undefined);
   },
 
   bot(view, me, rng) {
@@ -453,9 +454,3 @@ export default defineRules<State, Move, View>({
     return null;
   },
 });
-
-const pairNames = (seats: readonly Seat[]): string =>
-  names(
-    seats.map((x) => x.id),
-    seats,
-  );

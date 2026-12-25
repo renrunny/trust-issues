@@ -12,9 +12,9 @@ import { BUCKET, COUNTER } from "./stage";
 
 const ink = { stroke: INK, strokeWidth: 5, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
-export const FIRE = "#ff6b4a";
+const FIRE = "#ff6b4a";
 export const PAPER = "#f6ead2";
-export const WOOD = "#e3b77c";
+const WOOD = "#e3b77c";
 const SOOT = "#1c1422";
 
 /* ------------------------------------------------------------------ */
@@ -105,21 +105,12 @@ export function Shop({ view, table }: TvProps<View>) {
 /* Things                                                              */
 /* ------------------------------------------------------------------ */
 
-/** A flame standing on (0, 0), 120 wide and 150 high. */
-export function FlameArt() {
+/** Stands on its bottom edge. `size` is its height in scene units. */
+export function Flame({ size, late = 0, style }: { size: number; late?: number; style?: CSSProperties }) {
   return (
-    <g>
+    <svg viewBox="-62 -150 124 162" aria-hidden className="not-the-e-flame" style={{ width: `${(size * 124) / 162 / 16}rem`, height: `${size / 16}rem`, animationDelay: `${-late}s`, ...style }}>
       <path d="M0 8C-40 8 -56 -16 -51 -46C-47 -66 -34 -74 -34 -98C-20 -89 -15 -77 -17 -64C-8 -84 -13 -114 6 -142C8 -113 30 -97 34 -73C39 -80 39 -88 37 -96C51 -79 55 -60 51 -36C46 -8 34 8 0 8z" fill={FIRE} stroke={INK} strokeWidth="7" strokeLinejoin="round" />
       <path d="M0 3C-24 3 -33 -12 -29 -32C-25 -46 -14 -50 -12 -67C2 -57 7 -45 10 -34C14 -40 16 -46 14 -53C27 -40 33 -28 29 -14C25 0 13 3 0 3z" fill="#ffcc3d" />
-    </g>
-  );
-}
-
-/** Stands on its bottom edge. `size` is its height in scene units. */
-export function Flame({ size, late = 0, className, style }: { size: number; late?: number; className?: string; style?: CSSProperties }) {
-  return (
-    <svg viewBox="-62 -150 124 162" aria-hidden className={`not-the-e-flame ${className ?? ""}`} style={{ width: `${(size * 124) / 162 / 16}rem`, height: `${size / 16}rem`, animationDelay: `${-late}s`, ...style }}>
-      <FlameArt />
     </svg>
   );
 }
@@ -188,18 +179,13 @@ export function Bucket({ part, full, hot }: { part: "back" | "front"; full: numb
 /* A letter that knows what is coming                                  */
 /* ------------------------------------------------------------------ */
 
-export interface LetterRefs {
-  /** Both pupils. Move them with translate(). */
-  gaze?: Ref<SVGGElement>;
-  legs?: [Ref<SVGGElement>, Ref<SVGGElement>];
-}
-
 /**
  * One big wooden letter with eyes on its top edge, 200 wide, standing on
  * (0, 0). `scared` is the last one in the fire, `burnt` what the fire makes of
- * it, `cross` the one that comes back with legs, soot and an opinion.
+ * it, `cross` the one that comes back with legs, soot and an opinion. `gaze`
+ * is both pupils: move them with translate().
  */
-export function LetterArt({ letter, look, shut, gaze, legs }: { letter: string; look: "scared" | "burnt" | "cross"; shut?: boolean } & LetterRefs) {
+export function LetterArt({ letter, look, shut, gaze, legs }: { letter: string; look: "scared" | "burnt" | "cross"; shut?: boolean; gaze?: Ref<SVGGElement>; legs?: [Ref<SVGGElement>, Ref<SVGGElement>] }) {
   const burnt = look === "burnt";
   const cross = look === "cross";
   const lid = burnt ? SOOT : "#c99656";

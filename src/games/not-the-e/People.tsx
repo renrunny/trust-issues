@@ -25,6 +25,9 @@ export interface Person {
   z?: number;
 }
 
+/** Where a figure stands, in its own units. */
+const FEET = 222;
+
 /** Somebody trying to look as if none of this was about them. */
 function Sweat() {
   return (
@@ -41,14 +44,11 @@ function Holding({ person, avatar, still }: { person: Person; avatar: number; st
   const x = 100 + ((hand!.x - spot.x) / k) * (flip ? -1 : 1);
   const y = FEET + (hand!.y - spot.y) / k;
   return (
-    <Puppet index={avatar} mood={mood} flip={flip} still={still} l="hip" r={{ x, y }} className="not-the-e-puppet">
+    <Puppet index={avatar} mood={mood} flip={flip} still={still} l="hip" r={{ x, y }}>
       <Sweat />
     </Puppet>
   );
 }
-
-/** Where a figure stands, in its own units. */
-const FEET = 222;
 
 /** How far down somebody has to go, in figure units, until the counter ends right below their eyes. Everybody wears theirs somewhere else. */
 function crouch(avatar: number, { y, size }: Spot): number {
@@ -56,6 +56,7 @@ function crouch(avatar: number, { y, size }: Spot): number {
   const edge = FEET - (y - COUNTER) / (size / 200);
   return Math.max(0, edge - (face.y + 20 * face.s));
 }
+
 /** Comes up where they are needed, and goes down where they stood. */
 function Figure({ table, person, still }: { table: TableView; person: Person; still: boolean }) {
   const { peek, spot, hand, mood, flip, crowned } = person;

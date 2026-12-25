@@ -2,7 +2,7 @@
 
 /** The type-case: twenty-six wooden letters that get fewer. The star of the show, on screen from the first second to the last. */
 
-import { memo, type CSSProperties } from "react";
+import { memo, type CSSProperties, type ReactNode } from "react";
 import type { PlayerId, TableView } from "@/hub/contract";
 import { Avatar } from "@/hub/kit";
 import { ALPHABET } from "./engine";
@@ -11,7 +11,7 @@ import { CASE, slotX } from "./stage";
 import { AshHeap, Smoke } from "./world";
 
 export interface Tile {
-  /** Still here; hot is in danger, charred has just caught fire. "out": taken out of its slot for a moment. "gap": burnt. */
+  /** "charred" has just caught fire. "out": taken out of its slot for a moment. "gap": burnt. */
   state: "here" | "charred" | "out" | "gap";
   uses: number;
   /** How far up its peg it is, in scene units. */
@@ -52,10 +52,13 @@ export const DOOMED = 1.6;
 interface SlotProps {
   letter: string;
   tile: Tile;
-  faces: React.ReactNode;
+  faces: ReactNode;
   /** What the faces look like, because people may change their character in the middle of the game. */
   looks: string;
 }
+
+/** `killers` is a new list every time, but `looks` changes with it. */
+const same = (a: SlotProps, b: SlotProps): boolean => a.looks === b.looks && (Object.keys(a.tile) as (keyof Tile)[]).every((k) => k === "killers" || a.tile[k] === b.tile[k]);
 
 const Slot = memo(function Slot({ letter, tile, faces }: SlotProps) {
   const { state, uses, rise, hot, smoke, lead, doomed, lean } = tile;
@@ -89,11 +92,6 @@ const Slot = memo(function Slot({ letter, tile, faces }: SlotProps) {
   );
 }, same);
 
-function same(a: SlotProps, b: SlotProps): boolean {
-  const [x, y] = [a.tile, b.tile];
-  return a.looks === b.looks && x.state === y.state && x.uses === y.uses && x.rise === y.rise && x.hot === y.hot && x.smoke === y.smoke && x.lead === y.lead && x.doomed === y.doomed && x.lean === y.lean;
-}
-
 export function Case({ table, tiles, glide }: { table: TableView; tiles: Readonly<Record<string, Tile>>; /** Pegs glide to their new height in this many seconds instead of snapping up. */ glide?: number }) {
   return (
     <div className="not-the-e-case" data-glide={glide ? "" : undefined} style={{ "--glide": `${glide ?? 0}s` } as CSSProperties}>
@@ -102,7 +100,7 @@ export function Case({ table, tiles, glide }: { table: TableView; tiles: Readonl
         const tile = tiles[letter];
         const killers = tile.killers.length <= 2 ? tile.killers : [];
         const looks = killers.map((id) => table.who(id).avatar).join();
-        return <Slot key={letter} letter={letter} tile={tile} looks={looks} faces={killers.length > 0 && <span className="not-the-e-killer">{<KillerFace table={table} ids={killers} size={33} />}</span>} />;
+        return <Slot key={letter} letter={letter} tile={tile} looks={looks} faces={killers.length > 0 && <span className="not-the-e-killer"><KillerFace table={table} ids={killers} size={33} /></span>} />;
       })}
     </div>
   );

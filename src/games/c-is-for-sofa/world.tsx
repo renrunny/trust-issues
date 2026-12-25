@@ -156,6 +156,13 @@ export function Frame({ photo, code, src, onLoad, className, style, children }: 
   );
 }
 
+/** A place on the wall with nothing but its nail. Size it like a <Frame>. */
+export const Bare = () => (
+  <span className="c-is-for-sofa-spot">
+    <span className="c-is-for-sofa-nail" />
+  </span>
+);
+
 /** Tries again a few times before it gives up: Wi-Fi in a living room is what it is. */
 function Snapshot({ url, onLoad }: { url: string; onLoad?: () => void }) {
   const tries = useRef(0);

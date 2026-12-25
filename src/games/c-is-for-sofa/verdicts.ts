@@ -9,7 +9,7 @@ import { pickOne, type Rng } from "@/game/rng";
 import type { PlayerId, Seat } from "@/hub/contract";
 import { names } from "@/party/rules";
 import { arguable, type Photo, type Verdict } from "./engine";
-import { aLetter } from "./lines";
+import { aLetter, LINES } from "./lines";
 
 type Named = readonly Pick<Seat, "id" | "name">[];
 
@@ -26,6 +26,8 @@ export interface Case {
   makers: readonly PlayerId[];
   /** The round in which people are the letters. */
   bodies: boolean;
+  /** There are so many teams that the argument gets half the time. */
+  quick: boolean;
 }
 
 /** The case in words, for the sentences below. */
@@ -58,6 +60,7 @@ interface Told {
   seen: string[];
   /** A photo of real people, who are in the room and can do it again. */
   live: boolean;
+  quick: boolean;
 }
 
 interface Wording {
@@ -124,11 +127,13 @@ const VERDICTS: Readonly<Record<Verdict["kind"], readonly Wording[]>> = {
 /** A little later, under the photo: hands the room something to shout. */
 const ASKS: readonly Wording[] = [
   { fits: (t) => !t.live, say: () => "What would you call that?" },
-  { fits: (t) => !t.live, say: () => "On three, everybody says what it is." },
+  // The TV counts for them, and that takes a while.
+  { fits: (t) => !t.live && !t.quick, say: () => LINES.onThree },
   { fits: (t) => !t.live, say: (t) => `Hands up. Who says ${t.letter}?` },
   { fits: (t) => t.live, say: () => "Do it again, so we can all see." },
   { fits: (t) => t.live, say: (t) => `Can anybody here do a better ${t.letter}?` },
   { fits: (t) => t.live, say: () => "Which letter is that, honestly?" },
+  { fits: (t) => !t.live && t.quick, say: () => "Everybody at once: what is it?" },
 ];
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -163,6 +168,7 @@ function tell(c: Case, seats: Named): Told {
     instead: wrongWords.length === 1 && !wrongWords[0].includes(".") ? wrongWords[0] : null,
     seen: [...tally].sort((a, b) => b[1] - a[1]).map(([l]) => l),
     live: c.bodies && !!c.photo?.clip,
+    quick: c.quick,
   };
 }
 

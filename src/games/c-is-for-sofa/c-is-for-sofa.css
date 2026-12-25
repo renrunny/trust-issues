@@ -143,8 +143,6 @@
 /* --k undoes the size of the figure: what people say and earn is as large for everybody. */
 .c-is-for-sofa-says { position: absolute; bottom: 1.2em; left: 50%; transform: translateX(-50%) scale(var(--k, 1)); transform-origin: 50% 100%; }
 .c-is-for-sofa-says > * { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; }
-/* The tail of the bubble starts inside its outline, not below it. */
-.c-is-for-sofa-says .party-say::after { bottom: -0.36em; }
 .c-is-for-sofa-gain { position: absolute; bottom: 1.14em; left: 50%; display: flex; flex-direction: column; align-items: center; white-space: nowrap; transform: translateX(-50%) scale(var(--k, 1)); transform-origin: 50% 100%; }
 .c-is-for-sofa-gain[data-low] { bottom: 0.16em; flex-direction: column-reverse; }
 .c-is-for-sofa-gain > b { margin-bottom: 0.7rem; padding: 0.05em 0.5em 0.1em; border-radius: 0.4em; background: #0c0a1dd9; color: var(--color-gold); font-size: 1.5rem; line-height: 1.2; }
@@ -268,6 +266,7 @@
   margin-block: auto;
   font-size: max(3.6rem, var(--two));
 }
+.c-is-for-sofa-pair[data-count="4"] { max-width: calc(2em + 0.95rem); margin-inline: auto; }
 /* Three also fit side by side, which is larger on a short phone. */
 .c-is-for-sofa-pair[data-count="3"] { font-size: max(3.6rem, var(--two), min((100vw - 3.95rem) / 3, (100dvh - var(--rest)) / 1.25)); }
 .c-is-for-sofa-cell { position: relative; display: block; width: 1em; cursor: pointer; touch-action: manipulation; }
@@ -390,7 +389,8 @@
   touch-action: manipulation;
 }
 .c-is-for-sofa-boxes > button[data-at] { box-shadow: 0 0 0 4px var(--color-gold); }
-.c-is-for-sofa-boxes[data-tone="locked"] > button { background: var(--color-mint); }
+/* Not mint: on the TV that means right, and nobody knows that yet. */
+.c-is-for-sofa-boxes[data-tone="locked"] > button { background: var(--game, #5aa9e6); }
 .c-is-for-sofa-keys { display: grid; flex: 1 1 auto; max-height: 24rem; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4rem; }
 .c-is-for-sofa-keys > button {
   min-height: 3.25rem;

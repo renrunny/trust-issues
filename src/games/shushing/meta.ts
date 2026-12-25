@@ -27,7 +27,7 @@ const meta: GameMeta = {
     "If she wakes, nothing counts. Point at whoever did it. Most fingers pays a fine.",
     "Night 1: first to speak gets 1 more. Every line out and she sleeps on: 1 more each.",
   ],
-  status: "draft",
+  status: "ready",
   color: "#d98cb3",
   // If live pings are down, a second and a half is a long time for a giggle.
   pollMs: 600,
