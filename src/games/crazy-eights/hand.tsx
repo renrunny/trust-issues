@@ -36,7 +36,7 @@ function ruleLine(view: View, card: Card | undefined): string | null {
 function OnTable({ view, table, children }: { view: View; table: TableView; children?: ReactNode }) {
   const { got, hand, shout } = view.mine!;
   return (
-    <div className="ce8p-table" data-roomy={hand.length <= 8 && !shout ? "" : undefined}>
+    <div className="ce8p-table" data-roomy={hand.length <= 8 && !shout ? "" : undefined} data-tight={hand.length > 8 ? "" : undefined}>
       <CardFace card={view.top} className="shrink-0" />
       <div>
         {children ?? (

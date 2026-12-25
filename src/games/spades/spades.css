@@ -58,6 +58,10 @@
   content: "";
   transform: rotate(45deg);
 }
+/* Long enough for everybody to see who took it, and gone just before the next one begins. */
+.sp .tt-trick[data-sweep] {
+  animation-delay: 1.65s;
+}
 /* The top and bottom seats speak to the side, because the middle of the table is taken. */
 @keyframes sp-say {
   0% { opacity: 0; transform: translate(-0.8rem, -50%) scale(0.7); }
@@ -339,10 +343,8 @@
   display: contents;
 }
 .sp-gasp .ts-moment {
-  /* Up behind the headline as well, or the dark would end in a straight line. */
-  top: -5.1rem;
-  padding-top: 5.1rem;
-  background: radial-gradient(64% 55% at 50% 57%, #0c0a1df5 42%, #0c0a1d00);
+  /* All the way across, or the players on the left and right would show through the words. */
+  background: linear-gradient(to bottom, #0c0a1d00 6rem, #0c0a1dfa 11rem 25.5rem, #0c0a1d00 31rem);
 }
 .sp-gasp .ts-moment-title {
   font-size: 4.6rem;
@@ -529,12 +531,13 @@
   gap: 1rem;
   margin-top: 0.8rem;
   color: var(--color-mute);
-  font-size: 1.5rem;
+  font-size: 1.4rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 .sp-shelf-row {
   display: flex;
-  gap: 0.25rem;
+  gap: 0.18em;
 }
 
 /* ------------------------------------------------------------------ */
@@ -612,6 +615,12 @@
 .sp-goal .tp-why:not([data-on]) {
   color: var(--color-paper);
 }
+.sp-rivals {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--color-mute);
+  font-size: 1rem;
+}
 .sp-goal .sp-tally {
   font-size: min(0.95rem, 20.5rem / (var(--n) * 1.2));
 }
@@ -644,5 +653,5 @@
 }
 .sp-added .sp-shelf {
   width: 100%;
-  font-size: 1.1rem;
+  font-size: 1rem;
 }

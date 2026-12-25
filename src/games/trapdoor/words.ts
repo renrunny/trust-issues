@@ -18,6 +18,9 @@ export const single = ({ rank, ranks }: Pick<View, "rank" | "ranks">): string =>
 /** "once", "3 times", "never" */
 export const times = (n: number): string => ["never", "once", "twice"][n] ?? `${n} times`;
 
+/** How long it takes to turn over the cards that were called, and to see what they are, in ms. */
+export const turning = (cards: number): number => 1000 + cards * 350;
+
 /**
  * False at first, true `ms` after `moment` began: a beat for the couch before
  * the screen says how it went. Straight away when `ms` is 0.

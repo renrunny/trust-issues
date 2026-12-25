@@ -88,13 +88,13 @@ export function Briefcase({ shut, className }: { shut?: boolean; className?: str
   );
 }
 
-function Customer({ id, view, table, lent, small }: { id: string; view: View; table: TableView; lent: boolean; small: boolean }) {
+function Customer({ id, view, table, lent, of }: { id: string; view: View; table: TableView; lent: boolean; of: number }) {
   const who = table.who(id);
   return (
     <div className="flex flex-col items-center text-center">
-      <Character index={who.avatar} mood={lent ? "sad" : "shock"} className={small ? "text-[9rem]" : "text-[13.5rem]"} />
-      <p className={cx("font-extrabold whitespace-nowrap", small ? "text-[1.5rem]" : "text-[1.8rem]")}>{who.name}</p>
-      <p className={cx("font-extrabold whitespace-nowrap", small ? "text-[1.3rem]" : "text-[1.5rem]", lent ? "text-coral" : "text-mute")}>{lent ? `owes ${fmt(view.players[id].debt)}` : "is out"}</p>
+      <Character index={who.avatar} mood={lent ? "sad" : "shock"} className={of > 2 ? "text-[8.5rem]" : of > 1 ? "text-[11rem]" : "text-[13.5rem]"} />
+      <p className={cx("font-extrabold whitespace-nowrap", of > 2 ? "text-[1.4rem]" : "text-[1.8rem]")}>{who.name}</p>
+      <p className={cx("he-owes", lent ? "text-coral" : "text-mute")}>{lent ? `owes ${fmt(view.players[id].debt)}` : "is out"}</p>
     </div>
   );
 }
@@ -102,14 +102,14 @@ function Customer({ id, view, table, lent, small }: { id: string; view: View; ta
 /** Between two hands: whoever has nothing left meets a gentleman with a briefcase. */
 export function SharkVisit({ view, table }: { view: View; table: TableView }) {
   const { lent, out } = view.shark!;
-  const last = lent.some((id) => view.players[id].debt >= 1000);
+  const last = lent.every((id) => view.players[id].debt >= 1000);
   const customers = [...lent, ...out];
   const says = !lent.length ? "No more credit, my friend." : last ? "Another 500. That\u2019s the last of it." : "500 chips, for a friend. Pay me back at the end.";
   return (
     <div className="he-shark" role="status">
-      <div className="flex items-end gap-6">
+      <div className={cx("flex max-w-[30rem] flex-wrap items-end justify-center", customers.length > 2 ? "gap-2" : "gap-6")}>
         {customers.map((id) => (
-          <Customer key={id} id={id} view={view} table={table} lent={lent.includes(id)} small={customers.length > 2} />
+          <Customer key={id} id={id} view={view} table={table} lent={lent.includes(id)} of={customers.length} />
         ))}
       </div>
       <Briefcase shut={!lent.length} className="he-case" />

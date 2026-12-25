@@ -33,7 +33,7 @@ function results(s: State, seats: readonly Seat[]): Results | null {
   }
   const places = ranked.map(({ id, place }) => ({ id, place, score: s.points[id] }));
   // Somebody else has as many points and still didn't win: say why.
-  const close = places[1].place === 2 && places[1].score === places[0].score ? " and fewer cards left over" : "";
+  const close = places.some((p) => p.place > 1 && p.score === places[0].score) ? " and fewer cards left over" : "";
   return { places, headline: `${winnersOf(places, seats)} ${wins(places)} with ${places[0].score} points${close}` };
 }
 

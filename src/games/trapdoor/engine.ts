@@ -254,7 +254,7 @@ export function putDown(s: State, me: PlayerId, cards: Card[], table: Table): St
 
 /** One line for a call. When only one player is left it is no accusation, so it sticks to the plain one. */
 function accusation(s: State, caller: string, accused: string): string {
-  const lines = [`${caller} calls ${accused} a liar.`, `${caller} doesn't believe a word ${accused} says.`, `"Lie!" says ${caller}, looking at ${accused}.`];
+  const lines = [`${caller} calls ${accused} a liar.`, `${caller} doesn't believe a word ${accused} says.`, `${caller} looks at ${accused} and says "Lie!"`];
   return lines[s.phase === "lastcall" ? 0 : (s.round - 1) % lines.length];
 }
 

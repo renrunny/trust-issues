@@ -6,12 +6,12 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { SUIT_NAMES } from "@/cards/cards";
 import { CardBack, CardFace, SUIT_COLOURS, SuitSign } from "@/components/cards/CardFace";
 import { cap } from "@/games/_shared/play";
-import { Backs, seatSpot, Stack } from "@/games/_shared/Table";
+import { Backs, Stack } from "@/games/_shared/Table";
 import { Moment } from "@/games/_shared/Tv";
 import type { PlayerId, SeatView, TableView } from "@/hub/contract";
 import { Avatar, cx, type Mood } from "@/hub/kit";
 import { CrownSign } from "./art";
-import { betweenSeats, FLOOR, plateAt, type Spot } from "./geometry";
+import { betweenSeats, FLOOR, plateAt, seatAt, type Spot } from "./geometry";
 import type { View } from "./rules";
 import { hasWall, Wall } from "./signs";
 import { fitting, points, sticker, type Fitting } from "./words";
@@ -20,8 +20,11 @@ type Player = View["players"][number];
 
 const css = (vars: Record<string, string | number>) => vars as CSSProperties;
 
+/** From five people on, the plates come so close that everything in the middle has to be smaller. */
+const crowded = (view: View): boolean => view.players.length > 4;
+
 /** The stock lies to the left of the discards, which are the middle of everything. */
-const STOCK: Spot = { x: -11.4, y: 0 };
+const stockAt = (view: View): Spot => ({ x: crowded(view) ? -9.3 : -11.4, y: 0 });
 const PILE: Spot = { x: 0, y: 0 };
 
 /** False at first, true `ms` after `moment` began. */
@@ -125,7 +128,7 @@ const ENOUGH = 5;
 function Flights({ view, width }: { view: View; width: number }) {
   const { last, players } = view;
   const spot = (id: PlayerId | "stock" | "pile" | "under"): Spot => {
-    if (id === "stock") return STOCK;
+    if (id === "stock") return stockAt(view);
     if (id === "pile" || id === "under") return PILE;
     return plateAt(players.findIndex((p) => p.id === id), players.length, width);
   };
@@ -168,7 +171,7 @@ function Flights({ view, width }: { view: View; width: number }) {
 /** An untidy heap: every card keeps the tilt it landed with. */
 function Heap({ view, width }: { view: View; width: number }) {
   const { last, recent, discards, players } = view;
-  const by = last.kind === "play" ? plateAt(players.findIndex((p) => p.id === last.who), players.length, width) : STOCK;
+  const by = last.kind === "play" ? plateAt(players.findIndex((p) => p.id === last.who), players.length, width) : stockAt(view);
   return (
     <div className="ce8-heap">
       {recent.map((card, i) => {
@@ -196,7 +199,7 @@ function Demand({ view }: { view: View }) {
     return (
       <div key={`two${view.pending}`} className="ce8-demand ce8-pending" role="status">
         <b>+{view.pending}</b>
-        <span>or a two</span>
+        <span>or play a two</span>
       </div>
     );
   }
@@ -223,8 +226,8 @@ function Demand({ view }: { view: View }) {
 function Middle({ view, table, width }: { view: View; table: TableView; width: number }) {
   const label = sticker(view, (id) => table.who(id).name);
   return (
-    <div className="ce8-middle" data-crowd={view.players.length > 5 ? "" : undefined}>
-      <div className="ce8-stock">
+    <div className="ce8-middle">
+      <div className="ce8-stock" style={{ left: `${stockAt(view).x}rem` }}>
         <Stack back count={view.stock} size="1em" label={view.stock ? `${view.stock} left` : "None left"} />
       </div>
       <Heap view={view} width={width} />
@@ -272,13 +275,13 @@ export function Playing({ view, table }: { view: View; table: TableView }) {
     <>
       <div className="ce8-floor">
         {wall && <Wall view={view} table={table} />}
-        <div className="tt ce8-table" style={css({ "--felt": "var(--game)" })}>
+        <div className="tt ce8-table" data-crowd={crowded(view) ? "" : undefined} style={css({ "--felt": "var(--game)" })}>
           <div className="tt-felt" aria-hidden />
           <Ring view={view} width={width} />
           <Middle view={view} table={table} width={width} />
           {!table.calm && <Flights key={view.last.n} view={view} width={width} />}
           {table.seats.map((seat, i) => {
-            const at = seatSpot(i, n);
+            const at = seatAt(i, n);
             return (
               <div key={seat.id} className="tt-seat" style={{ left: `${at.x}%`, top: `${at.y}%`, transform: `translate(${-at.x}%, ${-at.y}%)` }}>
                 <Plate seat={seat} p={view.players[i]} view={view} tall={Math.abs(at.x - 50) > 1} below={at.y < 30} />

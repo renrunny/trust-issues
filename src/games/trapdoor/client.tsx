@@ -11,7 +11,13 @@ import { Lineup } from "./lineup";
 import { PhoneGame } from "./phone";
 import type { Move, View } from "./rules";
 import { Walk } from "./walk";
-import { times, useBeat } from "./words";
+import { times, turning, useBeat } from "./words";
+
+/** Before the first card. The sign on the stage already names the rank, so this says what to do with it. */
+function opening(view: View): string {
+  if (view.phase === "deal" && view.round > 1) return `${view.round === view.rounds ? "Last round! " : ""}New cards for everybody.`;
+  return `One to three cards, face down. Real ${view.ranks} or not.`;
+}
 
 /** The last picture: who won, and what nobody noticed at the time. */
 function Final({ view, table }: { view: View; table: TableView }) {
@@ -44,13 +50,14 @@ export default defineClient<View, Move>({
   Tv({ view, table }) {
     const { call, walk } = view;
     // The cards turn over first. Until then nothing on the screen says how it went.
-    const told = useBeat(table.step, call && !table.calm ? 1000 + call.cards.length * 350 : 0);
+    const told = useBeat(table.step, call ? turning(call.cards.length) : 0);
     const accusation = view.news.at(-2);
+    const headline = call ? !told && accusation && <Line text={accusation.text} table={table} /> : !view.top && opening(view);
     return (
       <Stage
         table={table}
         news={view.news}
-        headline={view.phase === "reveal" && !told && accusation ? <Line text={accusation.text} table={table} /> : undefined}
+        headline={headline || undefined}
         sheet={view.phase === "over" ? <Final view={view} table={table} /> : walk && <Walk view={view} table={table} />}
         left={
           <Fact label="Round">

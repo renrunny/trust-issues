@@ -112,6 +112,10 @@
   position: relative;
   display: inline-block;
 }
+.prs-rank[data-old] .prs-title {
+  background: #37306f;
+  color: #a9a0d6;
+}
 .prs-worn {
   position: absolute;
   top: -1.05rem;

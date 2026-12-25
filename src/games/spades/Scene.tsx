@@ -10,7 +10,7 @@ import { Moment, RoundTable } from "@/games/_shared/Tv";
 import type { TableView } from "@/hub/contract";
 import { cx, listNames } from "@/hub/kit";
 import type { SeatLine, Side, SideLine, View } from "./rules";
-import { Bag, inSide, Mates, SIDE_COLOURS, stillOpen, Tally, twoParts } from "./sides";
+import { inSide, Mates, SIDE_COLOURS, stillOpen, Tally } from "./sides";
 
 const TRICKS = 13;
 
@@ -47,9 +47,7 @@ export function Board({ view, side, table }: { view: View; side: Side; table: Ta
       <div className="sp-board-top">
         <Mates side={line} table={table} />
         <b className={cx("sp-score", ahead && "text-gold")}>{`${line.score}`.replace("-", "\u2212")}</b>
-        <span className={cx("sp-bags", bags >= 8 && "text-coral")}>
-          <Bag /> {bags}
-        </span>
+        {bags > 0 && <span className={cx("sp-bags", bags >= 8 && "text-coral")}>{bags === 1 ? "1 bag" : `${bags} bags`}</span>}
       </div>
       {/* While the bids come in they are on the table, in the fan. */}
       {!isBidding(view) && (
@@ -68,10 +66,17 @@ export function Board({ view, side, table }: { view: View; side: Side; table: Ta
 /* The middle                                                          */
 /* ------------------------------------------------------------------ */
 
+/** What the four bids leave: read in three seconds, so no longer than this. */
+function leftOver(wanted: number): string {
+  const spare = TRICKS - wanted;
+  if (spare === TRICKS) return "Four nils! Somebody will have to win them.";
+  if (spare > 0) return `${spare} ${spare === 1 ? "trick" : "tricks"} nobody asked for`;
+  return spare ? `Only ${TRICKS} tricks. Somebody will be sorry!` : "Nothing to spare!";
+}
+
 /** Thirteen tricks in a fan. Each side claims its bid from its own end, and what both want is torn. */
 function Share({ view, table }: { view: View; table: TableView }) {
   const [a, b] = view.sides.map((s) => s.bid ?? 0);
-  const [, tale] = twoParts(view.news.at(-1)?.text ?? "");
   return (
     <div className="sp-share">
       <div className="sp-fan" aria-hidden>
@@ -87,7 +92,7 @@ function Share({ view, table }: { view: View; table: TableView }) {
       </div>
       <div className="sp-claims">
         <b style={{ color: SIDE_COLOURS[0] }}>{view.sides[0].bid ?? ""}</b>
-        <p>{view.phase === "ready" ? <Line text={tale} table={table} /> : "13 tricks to share out"}</p>
+        <p>{view.phase === "ready" ? leftOver(a + b) : view.turn ? <Line text={`How many tricks will {${view.turn}} win?`} table={table} /> : `${TRICKS} tricks to share out`}</p>
         <b style={{ color: SIDE_COLOURS[1] }}>{view.sides[1].bid ?? ""}</b>
       </div>
     </div>
@@ -96,11 +101,13 @@ function Share({ view, table }: { view: View; table: TableView }) {
 
 /** Nothing on the table yet: who leads, and whether spades are allowed. */
 function Lead({ view, table }: { view: View; table: TableView }) {
+  // With one card each nobody has anything to decide, so it doesn't matter any more either.
+  const last = view.phase === "last";
   return (
     <div className="sp-lead">
-      <svg viewBox="-60 -60 120 128" aria-hidden className="sp-emblem" data-open={view.broken ? "" : undefined}>
+      <svg viewBox="-60 -60 120 128" aria-hidden className="sp-emblem" data-open={view.broken || last ? "" : undefined}>
         <path d="M0-48C14-31 46-10 46 14 46 29 35 38 23 38 15 38 8 34 5 27 6 37 10 44 18 49H-18C-10 44-6 37-5 27-8 34-15 38-23 38-35 38-46 29-46 14-46-10-14-31 0-48Z" />
-        {!view.broken && (
+        {!view.broken && !last && (
           <g className="sp-lock">
             <path d="M-12 6v-9a12 12 0 0 1 24 0v9" />
             <rect x="-19" y="5" width="38" height="29" rx="6" />
@@ -112,7 +119,7 @@ function Lead({ view, table }: { view: View; table: TableView }) {
       <p className="font-display text-[2.4rem] leading-none font-extrabold">
         <Line text={view.say} table={table} />
       </p>
-      <p className="text-mute mt-2 text-[1.6rem] font-bold">{view.broken ? "Spades are open" : "Spades are still locked"}</p>
+      {!last && <p className="text-mute mt-2 text-[1.6rem] font-bold">{view.broken ? "Spades are open" : "Spades are still locked"}</p>}
     </div>
   );
 }
@@ -159,7 +166,7 @@ function about(view: View, seat: SeatLine, table: TableView): Partial<TableSeat>
 function Later({ children }: { children: ReactNode }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setOn(true), 1000);
+    const timer = setTimeout(() => setOn(true), 1300);
     return () => clearTimeout(timer);
   }, []);
   return on && <div className="sp-gasp">{children}</div>;
@@ -194,8 +201,13 @@ export function Scene({ view, table }: { view: View; table: TableView }) {
         <Middle view={view} table={table} />
       </RoundTable>
       <p className="sp-hand">
-        Hand <b>{view.hand}</b>
-        {view.target !== null && `, to ${view.target}`}
+        {view.target === null ? (
+          "One hand decides it"
+        ) : (
+          <>
+            Hand <b>{view.hand}</b>, first to <b>{view.target}</b>
+          </>
+        )}
       </p>
       <NilMoment view={view} table={table} />
     </>

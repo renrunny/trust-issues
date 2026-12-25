@@ -10,7 +10,7 @@ import { change } from "./words";
 /** Where the boards complain, and when. */
 const CREAKS = [
   { "--x": "13rem", "--y": "2.4rem", "--turn": "-8deg", "--when": "0.95s" },
-  { "--x": "-21.5rem", "--y": "1.2rem", "--turn": "6deg", "--when": "1.6s" },
+  { "--x": "-0.6rem", "--y": "-6.4rem", "--turn": "6deg", "--when": "1.6s" },
 ];
 
 /** What is left of their hand comes to rest on the stage: how far from the hole and at what angle. */

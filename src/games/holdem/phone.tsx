@@ -12,6 +12,7 @@ import { Pile } from "./chips";
 import { LADDER, type Kind } from "./hands";
 import type { ChoicesView, Hand, Move, RaiseView, View } from "./rules";
 import { Briefcase, SHARK } from "./scenes";
+import { sharesOf, short, winOrShare, type Share } from "./words";
 
 type Props = PhoneProps<View, Move>;
 
@@ -236,22 +237,23 @@ const names = (ids: readonly string[], table: TableView) => listNames(ids.map((i
 
 /** The pot has gone to somebody. */
 function Outcome({ view, table, me }: Props) {
-  const { pots, change, line } = view.result!;
+  const { pots, change, by } = view.result!;
   const my = view.players[me.id];
+  const shares = sharesOf(pots);
+  const mine = shares.filter((share) => share.who.includes(me.id));
   const won = pots.reduce((sum, pot) => sum + (pot.won[me.id] ?? 0), 0);
-  const winners = [...new Set(pots.flatMap((pot) => Object.keys(pot.won)))];
-  const mine = change[me.id] ?? 0;
-  const [pot] = pots;
-  const who = `${names(winners, table)} ${winners.length > 1 ? "share" : "wins"}`;
-  const title = won ? `You win ${fmt(won)}!` : pots.length > 1 ? "The pots are shared out" : `${who} ${fmt(pot.amount)}`;
-  const how = pots.length > 1 ? plain(line, table) : pot.hand ? `With ${pot.hand}.` : "Everybody else folded.";
+  const [first, ...rest] = mine.length ? [...mine, ...shares.filter((share) => !mine.includes(share))] : shares;
+  const says = ({ who, amount }: Share) => `${names(who, table)} ${winOrShare(who)} ${fmt(amount)}`;
+  const how = [by === "folds" ? "Everybody else folded." : first.hand ? `With ${first.hand}.` : "", ...rest.map((share) => `${says(share)}${share.hand ? ` with ${short(share.hand)}` : ""}.`)];
   const had = !won && view.shown[me.id];
+  if (had) how.push(`You had ${had.name}.`);
+  const plus = change[me.id] ?? 0;
   return (
-    <Rest title={table.results ? table.results.headline : title} sub={had ? `${how} You had ${had.name}.` : how}>
+    <Rest title={table.results?.headline ?? (won ? `You win ${fmt(won)}!` : says(first))} sub={how.join(" ")}>
       <Character index={me.avatar} mood={won ? "win" : had ? "sad" : "idle"} className="text-[9rem]" />
       <Facts
         items={[
-          { label: "This hand", value: signed(mine), tone: mine > 0 ? "mint" : mine < 0 ? "coral" : undefined },
+          { label: "This hand", value: signed(plus), tone: plus > 0 ? "mint" : plus < 0 ? "coral" : undefined },
           { label: "Your chips", value: fmt(my.chips), tone: "gold" },
           ...(my.debt ? [{ label: "You owe", value: fmt(my.debt) }] : []),
         ]}
@@ -260,8 +262,6 @@ function Outcome({ view, table, me }: Props) {
   );
 }
 
-
-
 function AtTheShark({ view, table, me }: Props) {
   const { lent, out } = view.shark!;
   if (!lent.includes(me.id)) return <Rest title={lent.length ? `${names(lent, table)} ${lent.length > 1 ? "need" : "needs"} a loan` : `${names(out, table)} ${out.length > 1 ? "are" : "is"} out`} sub="The next hand is coming." />;
@@ -269,7 +269,7 @@ function AtTheShark({ view, table, me }: Props) {
   return (
     <Rest title="500 chips for you" sub={`From the Loan Shark. You owe him ${fmt(debt)}, and he takes it off your chips at the end.${debt >= 1000 ? " He won\u2019t lend you any more." : ""}`}>
       <div className="flex items-end">
-        <Briefcase className="-mr-3 text-[7.5rem]" />
+        <Briefcase className="-mr-6 text-[8.5rem]" />
         <Character index={SHARK} mood="sly" flip className="text-[10rem]" />
       </div>
     </Rest>

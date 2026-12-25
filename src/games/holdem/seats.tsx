@@ -8,6 +8,7 @@ import type { SeatView, TableView } from "@/hub/contract";
 import { Avatar, cx, fmt, type Mood } from "@/hub/kit";
 import { Chips } from "./chips";
 import type { Deed, PlayerView, ShownHand, View } from "./rules";
+import { short } from "./words";
 
 /* ------------------------------------------------------------------ */
 /* Who sits where                                                      */
@@ -82,9 +83,6 @@ function Held({ folded, i }: { folded: boolean; i: number }) {
     </span>
   );
 }
-
-/** "a full house, three queens and two fours" is said in full once, in the middle. Here the first half will do. */
-export const short = (name: string): string => name.split(",")[0];
 
 /** Two cards for everybody to see. Once the hands are compared the best one stands out, and whoever won nothing steps back. */
 function Open({ hand, compare, won, i }: { hand: ShownHand; compare: boolean; won: boolean; i: number }) {

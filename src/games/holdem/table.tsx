@@ -7,9 +7,10 @@ import { Fact, ScoreSheet, Stage } from "@/games/_shared/Tv";
 import type { TableView, TvProps } from "@/hub/contract";
 import { Avatar, fmt, listNames } from "@/hub/kit";
 import { Pile } from "./chips";
-import type { HandResult, PotResult, View } from "./rules";
+import type { HandResult, View } from "./rules";
 import { AllIn, SharkVisit } from "./scenes";
-import { PokerSeat, short, spotsFor, Turned } from "./seats";
+import { PokerSeat, spotsFor, Turned } from "./seats";
+import { sharesOf, short, winOrShare } from "./words";
 
 const STREETS = ["Flop", "Flop", "Flop", "Turn", "River"];
 
@@ -69,17 +70,6 @@ function Pots({ view, table }: { view: View; table: TableView }) {
   );
 }
 
-/** Everybody who won something, the best hand first. Pots that went to the same people count as one. */
-function sharesOf(pots: readonly PotResult[]) {
-  const shares = new Map<string, { who: string[]; amount: number; hand: string | null }>();
-  for (const { won, amount, hand } of pots) {
-    const who = Object.keys(won);
-    const before = shares.get(who.join());
-    shares.set(who.join(), { who, amount: amount + (before?.amount ?? 0), hand: before?.hand ?? hand });
-  }
-  return [...shares.values()];
-}
-
 /** Whose hand was best and what it is called, said out loud under the cards. */
 function Verdict({ view, table }: { view: View; table: TableView }) {
   const shares = sharesOf(view.result!.pots);
@@ -88,7 +78,7 @@ function Verdict({ view, table }: { view: View; table: TableView }) {
       {shares.map(({ who, amount, hand }) => (
         <p key={who.join()}>
           <b>
-            {listNames(who.map((id) => table.who(id).name))} {who.length > 1 ? "share" : "wins"} {fmt(amount)}
+            {listNames(who.map((id) => table.who(id).name))} {winOrShare(who)} {fmt(amount)}
           </b>{" "}
           <span>{hand ? `with ${shares.length > 1 ? short(hand) : hand}` : "that nobody else could win"}</span>
         </p>

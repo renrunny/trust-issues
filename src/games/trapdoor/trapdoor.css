@@ -206,8 +206,16 @@
   height: 34rem;
   background:
     radial-gradient(50% 1.6rem at 50% calc(100% - 1.6rem), #ffe9a8aa, #ffe9a800),
-    linear-gradient(#ffe9a800, #ffe9a840);
+    linear-gradient(#ffe9a800 14%, #ffe9a840);
   clip-path: polygon(40% 0, 60% 0, 100% 96%, 88% 100%, 12% 100%, 0 96%);
+}
+
+/* Whoever leads wears a crown, and nothing may land on it. */
+.trap-player {
+  --hat: 0rem;
+}
+.trap-player[data-crowned] {
+  --hat: 1.1rem;
 }
 
 /* What they say. */
@@ -216,7 +224,7 @@
   100% { opacity: 1; transform: none; }
 }
 .trap-says {
-  bottom: calc(var(--heads) + 1.2rem);
+  bottom: calc(var(--heads) + 1.2rem + var(--hat, 0rem));
   z-index: 3;
   padding: 0.35rem 1.1rem 0.5rem;
   border: 0.22rem solid #22143f;
@@ -255,13 +263,21 @@
 .trap-band,
 .trap-turned {
   position: absolute;
-  inset: 0 0 calc(var(--heads) + 4.9rem);
+  /* Measured from the floor as well: the strip above grows and shrinks with its line. */
+  inset: auto 0 25.1rem;
   display: flex;
+  height: 10.8rem;
   align-items: center;
   justify-content: center;
 }
+/* The sign hangs where it hangs, whatever is put down beside it. */
 .trap-band {
-  gap: 4rem;
+  display: grid;
+  grid-template-columns: 36.4rem 1fr;
+  gap: 3.4rem;
+}
+.trap-band > .trap-sign {
+  justify-self: end;
 }
 @keyframes trap-lower {
   0% { transform: translateY(-16rem) rotate(-3deg); opacity: 0; }
@@ -315,7 +331,7 @@
   font-size: 6.4rem;
 }
 @keyframes trap-put {
-  0% { opacity: 0; transform: translate(calc(var(--from) * 72rem - 10rem), 18rem) rotate(-30deg) scale(0.35); }
+  0% { opacity: 0; transform: translate(calc(var(--from) * 73rem - 3rem), 18rem) rotate(-30deg) scale(0.35); }
   100% { opacity: 1; transform: rotate(var(--turn)); }
 }
 .trap-down > * {
@@ -336,9 +352,22 @@
 
 /* The cards that were called. */
 .trap-turned {
+  gap: 2rem;
+}
+.trap-called {
+  display: flex;
   gap: 1.2rem;
-  font-size: 7rem;
+  font-size: 6.7rem;
   perspective: 60rem;
+  transition: transform 0.35s cubic-bezier(0.3, 0.9, 0.4, 1);
+}
+/* In the middle, as long as there is nothing to say yet. */
+.trap-turned:not([data-told]) > .trap-called {
+  transform: translateX(calc((var(--room) + 2rem) / 2));
+}
+.trap-turned:not([data-told])::after {
+  content: "";
+  width: var(--room);
 }
 @keyframes trap-turn {
   0% { transform: rotateY(180deg); }
@@ -364,8 +393,8 @@
   100% { opacity: 1; transform: rotate(-6deg); }
 }
 .trap-verdict {
-  margin-left: 0.8rem;
-  padding: 0.1em 0.42em 0.16em;
+  width: var(--room);
+  padding: 0.1em 0 0.16em;
   border: 0.05em solid #22143f;
   border-radius: 0.26em;
   background: var(--color-mint);
@@ -375,6 +404,8 @@
   font-size: 5.4rem;
   font-weight: 800;
   line-height: 1.05;
+  text-align: center;
+  white-space: nowrap;
   transform: rotate(-6deg);
   animation: trap-slam 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
@@ -387,7 +418,7 @@
   100% { opacity: 1; transform: none; }
 }
 .trap-won {
-  bottom: calc(var(--heads) + 1.6rem);
+  bottom: calc(var(--heads) + 1.6rem + var(--hat));
   z-index: 4;
   color: var(--color-gold);
   font-family: var(--ff-display), ui-sans-serif, sans-serif;
@@ -769,6 +800,10 @@
   font-family: var(--ff-body), ui-sans-serif, sans-serif;
   font-size: 0.95rem;
   font-weight: 700;
+}
+.trap-later,
+.trap-say {
+  min-height: 4.8rem;
 }
 /* Not yet, but tapping it says what is missing. */
 .trap-answer[aria-disabled="true"] {

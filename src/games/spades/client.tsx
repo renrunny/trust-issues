@@ -13,12 +13,15 @@ import { twoParts } from "./sides";
 
 /**
  * The newest line, without what the table shows anyway: how the bids compare
- * is under the fan, and who has made it or can't is on the boards.
+ * is under the fan, who has made it or can't is on the boards, and a nil that
+ * breaks gets the whole screen.
  */
 function headlines(view: View): View["news"] {
   const last = view.news.at(-1);
   if (!last || (view.phase !== "ready" && view.phase !== "trick")) return view.news;
-  return [...view.news.slice(0, -1), { ...last, text: twoParts(last.text)[0] }];
+  const [first] = twoParts(last.text);
+  const text = view.highlight?.kind === "nilBroken" ? first.split(", ")[0] : first;
+  return [...view.news.slice(0, -1), { ...last, text }];
 }
 
 const isLong = (view: View, table: TableView): boolean => plain(headlines(view).at(-1)?.text ?? "", table).length > 36;

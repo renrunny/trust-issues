@@ -34,7 +34,7 @@ function Sum({ view }: { view: View }) {
 }
 
 /** "Six-four" is one word, and never broken over two lines. */
-const unbroken = (news: News[]): News[] => news.map((x) => ({ ...x, text: x.text.replace(/(?<=[a-z])-(?=[a-z])/g, "\u2060-\u2060") }));
+const unbroken = (news: News[]): News[] => news.map((x) => ({ ...x, text: x.text.replace(/([a-z])-([a-z])/g, "$1\u2060-\u2060$2") }));
 
 export default defineClient<View, Move>({
   Tv({ view, table }) {

@@ -19,12 +19,13 @@ import "./president.css";
 const LOOK = 0.45;
 const CHEER = 1.25;
 
-/** The title from the hand before or, once somebody is out, the new one. */
+/** The title from the hand before fades as soon as new ones are handed out, and the crown goes to the new President. */
 function Rank({ view, id }: { view: View; id: string }) {
   const { title, out } = view.players[id];
+  const old = !out && Object.values(view.players).some((p) => p.out);
   return (
-    <span className="prs-rank" data-new={out ? "" : undefined} key={`${title}${out}`}>
-      {title === "President" && <CrownSign className="prs-worn" />}
+    <span className="prs-rank" data-new={out ? "" : undefined} data-old={old ? "" : undefined} key={`${title}${out}`}>
+      {title === "President" && !old && <CrownSign className="prs-worn" />}
       <TitleTag title={title!} />
     </span>
   );

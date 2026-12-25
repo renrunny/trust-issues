@@ -21,7 +21,7 @@ function Leftovers({ row }: { row: SummaryRow }) {
   );
 }
 
-/** "Maya needs 36 more to win." */
+/** "Maya needs 36 points more to win." */
 function raceLine(view: View, table: TableView): string | undefined {
   const s = view.summary!;
   if (s.final || !view.target) return undefined;

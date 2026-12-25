@@ -3,7 +3,7 @@
  * trapdoor, with what is being collected and what was just put down above them.
  */
 
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import type { Mood } from "@/components/cast/Character";
 import { Backs } from "@/games/_shared/Table";
 import { cap } from "@/games/_shared/play";
@@ -27,7 +27,7 @@ export function Lineup({ view, table, told }: { view: View; table: TableView; /*
       <Curtain side="left" />
       <Curtain side="right" />
       <div className="trap-floor" aria-hidden />
-      {view.call ? <Turned view={view} told={told} /> : <Table view={view} table={table} />}
+      {view.call ? <Turned view={view} told={told} calm={table.calm} /> : <Table view={view} table={table} />}
       <ol className="trap-row">
         {table.seats.map((s) => (
           <Player key={s.id} seat={s} view={view} table={table} told={told} score={score(s.id)} crowned={best > 0 && score(s.id) === best} />
@@ -78,25 +78,42 @@ function Table({ view, table }: { view: View; table: TableView }) {
   );
 }
 
-/** Somebody was called: the cards turn over one by one, and then the verdict. */
-function Turned({ view, told }: { view: View; told: boolean }) {
-  const call = view.call!;
+const ringFor = (real: boolean): string => (real ? "var(--color-mint)" : "var(--color-coral)");
+
+/** The stamp, and the room it needs beside the cards. */
+const VERDICTS = { lie: ["A lie!", "17rem"], one: ["True!", "16rem"], all: ["All true!", "25rem"] } as const;
+
+/**
+ * Somebody was called: the cards turn over one by one in the middle, and then
+ * they make room for the verdict. The calm version turns them all at once.
+ */
+function Turned({ view, told, calm }: { view: View; told: boolean; calm: boolean }) {
+  const { cards, lie } = view.call!;
+  const [verdict, room] = VERDICTS[lie ? "lie" : cards.length > 1 ? "all" : "one"];
   return (
-    <div className="trap-turned">
-      {call.cards.map(({ card, real }, i) => (
-        <span key={card} className="trap-flip" data-real={real ? "" : undefined} style={{ "--i": i } as CSSProperties}>
-          <CardFace card={card} ring={told ? (real ? "var(--color-mint)" : "var(--color-coral)") : undefined} />
-          <CardBack />
-        </span>
-      ))}
+    <div className="trap-turned" data-told={told ? "" : undefined} style={{ "--room": room } as CSSProperties}>
+      <div className="trap-called">
+        {cards.map(({ card, real }, i) =>
+          calm ? (
+            <Fragment key={card}>{told ? <CardFace card={card} ring={ringFor(real)} /> : <CardBack />}</Fragment>
+          ) : (
+            <span key={card} className="trap-flip" style={{ "--i": i } as CSSProperties}>
+              <CardFace card={card} ring={told ? ringFor(real) : undefined} />
+              <CardBack />
+            </span>
+          ),
+        )}
+      </div>
       {told && (
-        <strong className="trap-verdict" data-tone={call.lie ? "coral" : "mint"}>
-          {call.lie ? "A lie!" : call.cards.length > 1 ? "All true!" : "True!"}
+        <strong className="trap-verdict" data-tone={lie ? "coral" : "mint"}>
+          {verdict}
         </strong>
       )}
     </div>
   );
 }
+
+
 
 /* ------------------------------------------------------------------ */
 /* On the stage                                                        */
@@ -136,7 +153,7 @@ function Player({ seat, view, table, told, score, crowned }: { seat: SeatView; v
   const won = view.call && told && view.call.winner === id ? view.call.points : 0;
   const doomed = !!view.call && told && view.call.loser === id;
   return (
-    <li className="trap-player" data-lit={lit ? "" : undefined} data-doomed={doomed ? "" : undefined} data-back={climbs(id, view) ? "" : undefined} data-gone={seat.gone ? "" : undefined}>
+    <li className="trap-player" data-lit={lit ? "" : undefined} data-doomed={doomed ? "" : undefined} data-back={climbs(id, view) ? "" : undefined} data-crowned={crowned ? "" : undefined} data-gone={seat.gone ? "" : undefined}>
       {lit && <span className="trap-light" aria-hidden />}
       <Trapdoor left={p.odds} className="trap-boards" />
       <span className="trap-figure" style={{ "--step": lastBoard(p.odds) } as CSSProperties}>

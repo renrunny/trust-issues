@@ -143,10 +143,8 @@ function Buttons({ view, mine, picked, busy, send, done }: Pick<Props, "view" | 
       </button>
     );
   }
-  const play = (end?: End) => {
-    done();
-    void send({ type: "play", tile: picked!.tile, end });
-  };
+  // It stays picked until the answer is in, so that nothing flickers on a slow line.
+  const play = (end?: End) => void send({ type: "play", tile: picked!.tile, end }).then(done);
   if (picked?.choose) return picked.fits.map((fit) => <EndButton key={fit.end} view={view} fit={fit} busy={busy} onPlay={() => play(fit.end)} />);
   return (
     <button type="button" className="btn btn-gold btn-lg dm-btn" data-testid="play" disabled={busy || !picked} onClick={() => play()}>

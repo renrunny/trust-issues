@@ -11,7 +11,7 @@ import type { PhoneProps, TableView } from "@/hub/contract";
 import { buzz, CardBack, CardFace, Character, cx, type Mood } from "@/hub/kit";
 import { Faller, lastBoard, Trapdoor } from "./art";
 import type { Mine, Move, View } from "./rules";
-import { change, claimed, single, useBeat } from "./words";
+import { change, claimed, single, turning, useBeat } from "./words";
 
 type Props = PhoneProps<View, Move>;
 
@@ -29,18 +29,19 @@ export function PhoneGame(props: Props) {
 
 function Cards({ view, table, me, send, busy }: Props) {
   const mine = view.mine!;
-  const [picked, tap, drop] = usePicked(mine.hand, 3);
+  const [picked, tap] = usePicked(mine.hand, 3);
   const [why, tellWhy] = useWhy();
   const { top } = view;
-  const play = () => {
-    drop();
-    void send({ type: "play", cards: picked });
-  };
+  // What has been put down leaves the hand, and then it isn't picked any more either.
+  const play = () => void send({ type: "play", cards: picked });
   const said = picked.length ? claimed(picked.length, view) : "";
   return (
     <PhoneScreen
       actions={
-        !mine.canPlay ? undefined : top ? (
+        !mine.canPlay ? (
+          // The buttons get their place beforehand. Otherwise the cards would jump up, and "Lie!" would land under a thumb.
+          <div className="trap-later" aria-hidden />
+        ) : top ? (
           <>
             <button type="button" className="btn btn-mint trap-answer" data-testid="believe" disabled={busy} aria-disabled={!picked.length} onClick={() => (picked.length ? play() : tellWhy("To play on, pick one to three cards first."))}>
               Believe it
@@ -48,11 +49,11 @@ function Cards({ view, table, me, send, busy }: Props) {
             </button>
             <button type="button" className="btn btn-coral trap-answer" data-testid="lie" disabled={busy} onClick={() => void send({ type: "call" })}>
               Lie!
-              <small>turn them over</small>
+              <small>turn theirs over</small>
             </button>
           </>
         ) : (
-          <button type="button" className="btn btn-gold btn-lg" data-testid="play" disabled={busy || !picked.length} onClick={play}>
+          <button type="button" className="btn btn-gold btn-lg trap-say" data-testid="play" disabled={busy || !picked.length} onClick={play}>
             {said ? `Say: ${said}` : "Pick one to three cards"}
           </button>
         )
@@ -65,7 +66,7 @@ function Cards({ view, table, me, send, busy }: Props) {
       </div>
       {mine.hand.length > 0 && (
         <div className="flex flex-col gap-2">
-          <Hand cards={mine.hand} picked={picked} playable={mine.canPlay ? mine.hand : undefined} onTap={tap} size="min(6rem, 25vw)" />
+          <Hand cards={mine.hand} picked={picked} playable={view.phase === "lastcall" ? undefined : mine.hand} onTap={tap} size="min(6rem, 25vw)" />
           <Why why={why}>{hint(view, table, mine, picked.length, picked.filter((c) => !mine.real.includes(c)).length)}</Why>
         </div>
       )}
@@ -108,8 +109,8 @@ function OnTheTable({ view, table, me }: { view: View; table: TableView; me: str
       <p className="text-[1.2rem] leading-tight font-extrabold">
         {own ? "You" : table.who(top.who).name} said <span className="whitespace-nowrap">{top.claim}</span>
       </p>
-      <p className={cx("text-mute text-[1rem] leading-snug font-semibold", !own && top.count > mine.elsewhere && "text-coral")}>
-        {own ? (honest ? "And it's the truth." : "And it's a lie.") : outThere(view, mine)}
+      <p className={cx("text-mute text-[1rem] leading-snug font-semibold", !own && view.claimed > view.possible && "text-coral")}>
+        {own ? (honest ? "And it's the truth." : "And it's a lie.") : counting(view, mine)}
       </p>
     </div>
   );
@@ -117,16 +118,15 @@ function OnTheTable({ view, table, me }: { view: View; table: TableView; me: str
 
 const passesFor = (card: string, view: View): boolean => card[0] === "X" || card[0] === view.rank;
 
-/** What a sharp player would count: how many there can be that you haven't had yourself. */
-function outThere(view: View, mine: Mine): string {
-  const had = view.possible - mine.elsewhere;
-  if (!had) return `There are ${view.possible} with the jokers, and you've had none of them.`;
-  return `There are ${view.possible} with the jokers. You've had ${had}, so ${mine.elsewhere} ${mine.elsewhere === 1 ? "is" : "are"} out there.`;
+/** What a sharp player would count: everybody's claims so far, and how many of the real ones have been in your own hand. */
+function counting({ claimed, possible }: View, mine: Mine): string {
+  if (claimed > possible) return `That makes ${claimed} claimed, and there are only ${possible}. Somebody's lying!`;
+  return `That makes ${claimed} claimed out of ${possible}. You've had ${possible - mine.elsewhere || "none"}.`;
 }
 
 /** One line under the cards: what you hold, or what you are about to do. */
 function hint(view: View, table: TableView, mine: Mine, picked: number, lies: number): ReactNode {
-  if (!mine.canPlay) return undefined;
+  if (!mine.canPlay) return picked ? "Ready for your turn." : undefined;
   if (picked) {
     const all = picked === mine.hand.length && mine.lastCardsGetCalled;
     const caller = all && table.seats.find((s) => s.id !== view.turn && view.seats[s.id].cards > 0);
@@ -177,7 +177,7 @@ function Scene({ title, sub, tone, mood = "idle", view, me, children }: Pick<Pro
 function Verdict(props: Props) {
   const { view, table, me } = props;
   const { caller, accused, lie, winner, loser, cards, points } = view.call!;
-  const told = useBeat(table.step, table.calm ? 0 : 1000 + cards.length * 350);
+  const told = useBeat(table.step, turning(cards.length));
   if (!told) {
     const title = me.id === caller ? "Lie!" : me.id === accused ? "You've been called" : `${table.who(caller).name} says it's a lie`;
     return <Scene {...props} title={title} sub="Look up. The cards are turning over." mood={me.id === caller ? "point" : me.id === accused ? "deadpan" : "think"} />;
@@ -217,7 +217,7 @@ function TheirWalk(props: Props) {
   const next = view.round < view.rounds ? "New cards are coming." : "That was the last round.";
   if (outcome === "held") return <Scene {...props} title="It holds" sub={`${name} is safe. ${next}`} mood="happy" />;
   if (outcome === "fell") return <Scene {...props} title={`Down goes ${name}!`} sub={next} mood="shock" />;
-  return <Scene {...props} title={`${name} is on the trapdoor`} sub={`The chance of falling is 1 in ${odds}. Look up!`} mood="think" />;
+  return <Scene {...props} title={`${name} is on the trapdoor`} sub={`${odds === 1 ? "Only the rotten board is left." : `The chance of falling is 1 in ${odds}.`} Look up!`} mood="think" />;
 }
 
 /** The whole phone is the trapdoor now, and you are on it. */
@@ -227,8 +227,10 @@ function MyWalk({ view, table, me }: Props) {
   const left = view.seats[me.id].odds;
   const last = view.round >= view.rounds;
   useEffect(() => {
-    if (fell) buzz([60, 60, 260]);
-  }, [fell]);
+    // Two creaks under your feet, along with the ones on the TV. Then the fall, if it comes to that.
+    if (!outcome) buzz([0, 950, 30, 600, 60]);
+    if (outcome === "fell") buzz([60, 60, 260]);
+  }, [outcome]);
   return (
     <div className="trap-mine" data-outcome={outcome ?? "wait"} data-calm={table.calm ? "" : undefined} data-testid="on-the-trapdoor">
       <div className="trap-floor" aria-hidden />

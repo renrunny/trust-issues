@@ -3,12 +3,12 @@
 /** The phone: bidding, playing, and what is left to read between the two. */
 
 import { useState } from "react";
-import { cardName } from "@/cards/cards";
+import { cardName, type Card } from "@/cards/cards";
 import { Hand } from "@/games/_shared/Hand";
 import { plain } from "@/games/_shared/news";
-import { MiniTrick, NumberPicker, PhoneScreen, Turn, usePicked, useWhy, Why } from "@/games/_shared/Phone";
+import { MiniTrick, NumberPicker, PhoneScreen, Turn, useWhy, Why } from "@/games/_shared/Phone";
 import type { PhoneProps, TableView } from "@/hub/contract";
-import { cx, signed } from "@/hub/kit";
+import { cx, listNames, signed } from "@/hub/kit";
 import type { Mine, Move, SeatLine, View } from "./rules";
 import { BagShelf, Road, Sum, verdict } from "./ScorePad";
 import { inSide, stillOpen, Tally, twoParts } from "./sides";
@@ -42,6 +42,12 @@ function OtherBids({ view, table, me }: { view: View; table: TableView; me: stri
 
 const NUMBERS = Array.from({ length: 14 }, (_, n) => n);
 
+/** What comes with the number that is picked, if it takes some courage. */
+function warning(n: number | null, partner: number): string | null {
+  if (n === 0) return "Not one trick: 100 points. Win any: 100 off.";
+  return n !== null && n + partner > 13 ? `${n + partner} between you, but there are only 13.` : null;
+}
+
 /** Before the first card. The number only counts once the button is pressed, because a nil by accident is a hundred points. */
 export function Bidding({ view, table, me, mine, send, busy }: Props) {
   const [n, setN] = useState<number | null>(null);
@@ -66,7 +72,7 @@ export function Bidding({ view, table, me, mine, send, busy }: Props) {
           <NumberPicker testid="bid" columns={7} numbers={NUMBERS} picked={n} name={(x) => x || "Nil"} onPick={setN} />
         </div>
       )}
-      <Why why={n === 0 && turn ? "Not one trick: 100 points. Win any: 100 off." : null}>
+      <Why why={turn ? warning(n, partner.bid ?? 0) : null}>
         {mine.guess === null ? (
           mine.goal && plain(mine.goal, table)
         ) : (
@@ -81,16 +87,31 @@ export function Bidding({ view, table, me, mine, send, busy }: Props) {
   );
 }
 
+/** What the other side is up to, for whoever would like to spoil it. */
+function rivalsOf(view: View, table: TableView, mine: Mine): string | null {
+  const them = view.sides[mine.side === 0 ? 1 : 0];
+  if (!stillOpen(view)) return null;
+  const nils = view.seats.filter((s) => s.side !== mine.side && s.nil === "alive").map((s) => table.who(s.id).name);
+  const nil = nils.length ? `${listNames(nils)} must win none.` : "";
+  if (them.state === "made") return `They have their ${them.bid}. ${nil}`;
+  if (them.state === "lost") return `They can't make their ${them.bid} now. ${nil}`;
+  if (them.state === "open") return `They need ${them.need}${them.won ? " more" : ""}. ${nil}`;
+  return nil || null;
+}
+
 /** From the first trick to the last. */
 export function Playing({ view, table, me, mine, send, busy }: Props) {
-  const [picked, tap, drop] = usePicked(mine.hand);
+  // A card that was up when the table played for its owner must not be up again in the next trick.
+  const [pick, setPick] = useState<{ card: Card; trick: number } | null>(null);
   const [why, tellWhy] = useWhy();
   const turn = view.phase === "play" && view.turn === me.id;
   // With one card to choose from, it is already up.
-  const card = turn ? (picked.find((c) => mine.legal.includes(c)) ?? mine.only) : undefined;
+  const up = pick?.trick === view.trickNo && mine.legal.includes(pick.card) ? pick.card : mine.only;
+  const card = turn ? up : null;
   const onNil = view.seats.find((s) => s.id === me.id)!.nil === "alive";
   const last = view.lastTrick;
   const taker = last && (last.winner === me.id ? "You" : table.who(last.winner).name);
+  const rivals = rivalsOf(view, table, mine);
   return (
     <PhoneScreen
       className={cx(mine.hand.length > 8 && "sp-tight")}
@@ -102,7 +123,7 @@ export function Playing({ view, table, me, mine, send, busy }: Props) {
             data-testid="play"
             disabled={busy || !card}
             onClick={() => {
-              drop();
+              setPick(null);
               void send({ type: "play", card: card! });
             }}
           >
@@ -123,9 +144,12 @@ export function Playing({ view, table, me, mine, send, busy }: Props) {
       <div className="sp-goal" style={inSide(mine.side)}>
         {/* On a nil of your own there is nothing to count. */}
         {!onNil && <Tally side={view.sides[mine.side]} open={stillOpen(view)} />}
-        <Why why={why}>{mine.goal && plain(mine.goal, table)}</Why>
+        <Why why={why}>
+          {mine.goal && plain(mine.goal, table)}
+          {rivals && <span className="sp-rivals">{rivals}</span>}
+        </Why>
       </div>
-      <Hand cards={mine.hand} picked={card ? [card] : []} playable={turn ? mine.legal : null} onTap={tap} onBlocked={(c) => tellWhy(mine.why[c] ?? "Not that one.")} className="mt-auto" />
+      <Hand cards={mine.hand} picked={card ? [card] : []} playable={turn ? mine.legal : null} onTap={(c) => setPick(c === card ? null : { card: c, trick: view.trickNo })} onBlocked={(c) => tellWhy(mine.why[c] ?? "Not that one.")} className="mt-auto" />
     </PhoneScreen>
   );
 }

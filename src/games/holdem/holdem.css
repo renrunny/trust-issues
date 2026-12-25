@@ -561,7 +561,7 @@
 }
 .he-shark {
   position: absolute;
-  inset: 0 -2rem;
+  inset: 0;
   z-index: 20;
   display: flex;
   align-items: flex-end;
@@ -587,6 +587,15 @@
   margin-bottom: 0.4rem;
   font-size: 19rem;
   animation: he-case 0.45s 0.95s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.he-owes {
+  margin-top: 0.3rem;
+  padding: 0.05rem 0.9rem 0.15rem;
+  border-radius: 9rem;
+  background: #150d2b;
+  font-size: 1.35rem;
+  font-weight: 800;
+  white-space: nowrap;
 }
 .he-lender-says {
   position: absolute;

@@ -883,6 +883,23 @@ describe("a match of three hands", () => {
     ]);
     expect(t.table.results!.headline).toBe("Ana and Bo share the win with 3 points");
   });
+
+  it("says why somebody with as many points doesn't share the win", () => {
+    const t = new Table({ people: 3, options: { hands: 3 } });
+    finish(t, "p1", { p2: 4, p3: 8 });
+    t.pass();
+    finish(t, "p2", { p1: 6, p3: 2 });
+    t.pass();
+    finish(t, "p3", { p1: 2, p2: 4 });
+    t.pass();
+    // p1 2+0+1, p2 1+2+0, p3 0+1+2, so three points each. p1 and p2 have eight cards left over, p3 has ten.
+    expect(t.table.results!.places).toEqual([
+      { id: "p1", place: 1, score: 3 },
+      { id: "p2", place: 1, score: 3 },
+      { id: "p3", place: 3, score: 3 },
+    ]);
+    expect(t.table.results!.headline).toBe("Ana and Bo share the win with 3 points and fewer cards left over");
+  });
 });
 
 describe("the clock", () => {
@@ -921,13 +938,31 @@ describe("what a phone says", () => {
       { p1: ["QS", "KH"], p2: ["QD", "2C"], p3: ["3C"], p4: ["4C"] },
       { turn: turnOf("Q"), pile: [{ who: "p3", rank: "J", cards: ["QC"] }] },
     );
-    expect(t.see("p1").me).toMatchObject({ matching: ["QS"], known: 1, canPlay: true, hint: "You have one queen.", ask: "Put down one to four cards and say they are queens." });
+    expect(t.see("p1").me).toMatchObject({ matching: ["QS"], known: 1, canPlay: true, hint: "You have one queen.", ask: "Put down one or two cards and say they are queens." });
     expect(t.see("p2").me).toMatchObject({ known: 1, canPlay: false, canAnswer: false, hint: "You hold one of the four queens." });
     expect(t.see("p3").me).toMatchObject({ known: 1, hint: "You put one of the four queens in the pile yourself." });
     expect(t.see("p4").me).toMatchObject({ known: 0, hint: "You hold none of the four queens." });
     t.move("p1", play("KH"));
     expect(t.see("p1").me).toMatchObject({ putDown: { cards: ["KH"], honest: false }, canAnswer: false, answer: null, ask: "You lied. Look innocent." });
     expect(t.see("p2").me).toMatchObject({ putDown: null, canAnswer: true, answer: null, ask: "Is that really a queen?" });
+  });
+
+  it("doesn't ask for more cards than you have", () => {
+    const ask = (...cards: Card[]) => rigged({ p1: cards }, { turn: turnOf("8") }).see("p1").me!.ask;
+    expect(ask("2S", "3S", "4S", "5S", "6S")).toBe("Put down one to four cards and say they are eights.");
+    expect(ask("2S", "3S", "4S")).toBe("Put down one to three cards and say they are eights.");
+    expect(ask("2S", "3S")).toBe("Put down one or two cards and say they are eights.");
+    expect(ask("2S")).toBe("Put down your last card and say it is an eight.");
+  });
+
+  it("says it plainly when you can account for every card of the rank", () => {
+    const queens = ["QS", "QH", "QD", "QC"];
+    const t = rigged({ p1: ["2S", "3S"], p2: queens, p3: ["4S"], p4: ["QS", "QH"] }, { turn: turnOf("Q"), pile: [{ who: "p3", rank: "J", cards: queens }, { who: "p4", rank: "J", cards: ["QD", "QC"] }] });
+    expect(["p2", "p3", "p4"].map((id) => t.see(id).me!.hint)).toEqual([
+      "You hold all four queens.",
+      "You put all four queens in the pile yourself.",
+      "You hold two of the four queens and put two in the pile.",
+    ]);
   });
 
   it("gives the reason for the limit before anybody runs into it", () => {

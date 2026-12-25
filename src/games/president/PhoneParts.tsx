@@ -31,6 +31,12 @@ function usePicks(step: string): [Card[], (cards: Card[]) => void] {
   return [picks.step === step ? picks.cards : [], (cards) => setPicks({ step, cards })];
 }
 
+/** The line the rules write to me. A long one is set smaller, so that the hand below stays where it is. */
+function Prompt({ view, table, mine }: Pick<Props, "view" | "table"> & { mine: boolean }) {
+  const text = plain(view.prompt, table);
+  return <Turn mine={mine} title={text.length > 46 ? <span className="block text-[1.22rem] leading-[1.15]">{text}</span> : text} />;
+}
+
 /* ------------------------------------------------------------------ */
 /* Playing                                                             */
 /* ------------------------------------------------------------------ */
@@ -106,7 +112,7 @@ function PlayPhone({ view, table, me, send, busy }: Props) {
         )
       }
     >
-      <Turn mine={myTurn} title={plain(view.prompt, table)} />
+      <Prompt view={view} table={table} mine={myTurn} />
       <OnTable view={view} table={table} me={me} />
       <Why why={why}>{myTurn && !view.top && picked.length > 1 ? "Tap one again to keep it back" : lastCards(view, table, me.id)}</Why>
       <RankHand cards={mine.hand} legal={myTurn ? mine.legal : null} picked={picked} fresh={view.phase === "deal"} onTap={tap} onBlocked={(card) => tellWhy(mine.blocked[card] ?? "Not that one.")} />
@@ -171,7 +177,7 @@ function SwapPhone({ view, table, me, send, busy }: Props) {
         )
       }
     >
-      <Turn mine={swap.choosing} title={plain(view.prompt, table)} />
+      <Prompt view={view} table={table} mine={swap.choosing} />
       <Traded swap={swap} picked={picked} table={table} />
       <Why why={null}>{swap.choosing ? "Any you like. Most people keep the best." : undefined}</Why>
       <RankHand cards={mine.hand} legal={mine.legal} picked={swap.choosing ? picked : []} marked={swap.got} onTap={tap} />

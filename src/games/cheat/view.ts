@@ -279,7 +279,12 @@ function comingUp(s: State, me: PlayerId): Rank[] {
 function askOf(s: State, me: PlayerId): string {
   const ranks = rankWord(rankAt(s.turn), 2);
   const mine = s.current === me;
-  if (s.phase === "play") return mine ? `Put down one to ${inWords(mostOf(s))} cards and say they are ${ranks}.` : `${by(s.current)} has to put down ${ranks}.`;
+  if (s.phase === "play") {
+    if (!mine) return `${by(s.current)} has to put down ${ranks}.`;
+    const most = Math.min(mostOf(s), s.holding[me].length);
+    if (most === 1) return `Put down your last card and say it is ${aRank(rankAt(s.turn))}.`;
+    return `Put down one ${most === 2 ? "or" : "to"} ${inWords(most)} cards and say they are ${ranks}.`;
+  }
   if (s.phase === "window") {
     const put = s.pile.at(-1)!;
     if (mine) return isHonest(put) ? "You told the truth. Let them wonder." : "You lied. Look innocent.";
@@ -311,13 +316,15 @@ export const limitWords = (s: State): string => `${cap(inWords(mostOf(s)))} card
 function hintOf(s: State, me: PlayerId, held: number, buried: number): string {
   if (s.phase !== "play" && s.phase !== "window") return "";
   const rank = rankAt(s.turn);
+  const ranks = rankWord(rank, 2);
   const mine = s.current === me;
   // Once their own cards are down, there is nothing left to work out.
   if (mine && s.phase === "window") return "";
-  if (mine) return held ? `You have ${claimWords(rank, held)}.` : `You have no ${rankWord(rank, 2)}, so this has to be a lie.`;
-  const all = `of the ${inWords(mostOf(s))} ${rankWord(rank, 2)}`;
-  if (!buried) return `You hold ${held ? inWords(held) : "none"} ${all}.`;
-  return held ? `You hold ${inWords(held)} ${all} and put ${inWords(buried)} in the pile.` : `You put ${inWords(buried)} ${all} in the pile yourself.`;
+  if (mine) return held ? `You have ${claimWords(rank, held)}.` : `You have no ${ranks}, so this has to be a lie.`;
+  const most = mostOf(s);
+  const share = (n: number) => (n === most ? `all ${inWords(n)} ${ranks}` : `${n ? inWords(n) : "none"} of the ${inWords(most)} ${ranks}`);
+  if (!buried) return `You hold ${share(held)}.`;
+  return held ? `You hold ${share(held)} and put ${inWords(buried)} in the pile.` : `You put ${share(buried)} in the pile yourself.`;
 }
 
 function mineOf(s: State, me: PlayerId): Mine {

@@ -80,18 +80,20 @@ export default function Tile() {
 
           {/* The other one, on his knees, with a brush. */}
           <path d="M-10 300Q10 262 80 268T196 300Z" fill="#b9e9ff" opacity="0.75" />
-          <g transform="translate(-6 112) scale(0.86) rotate(-14 100 186)">
-            {cleaner.body}
-            <FaceArt member={cleaner} mood="sad" lively={false} />
+          <g transform="translate(5 -9)">
+            <g transform="translate(-6 112) scale(0.86) rotate(-14 100 186)">
+              {cleaner.body}
+              <FaceArt member={cleaner} mood="sad" lively={false} />
+            </g>
+            <path d="M22 280h92v13h-92z" fill="#fff3c4" {...line} strokeWidth={4} />
+            <path d="M34 280v13M48 280v13M62 280v13M76 280v13M90 280v13M102 280v13" stroke="#c9a24a" strokeWidth="3" />
+            <path d="M14 270q54-14 108 0v13h-108z" fill="#ff9d5c" {...line} />
+            <Hose colour={cleaner.limb} d="M30 240Q10 262 44 266" />
+            <Glove x={48} y={264} turn={150} flip />
+            <Hose colour={cleaner.limb} d="M112 232Q136 254 98 264" />
+            <Glove x={92} y={262} turn={-160} />
+            <Suds at={[[8, 288, 10], [22, 297, 6], [126, 290, 11], [143, 297, 7], [140, 280, 5]]} />
           </g>
-          <path d="M22 280h92v13h-92z" fill="#fff3c4" {...line} strokeWidth={4} />
-          <path d="M34 280v13M48 280v13M62 280v13M76 280v13M90 280v13M102 280v13" stroke="#c9a24a" strokeWidth="3" />
-          <path d="M14 270q54-14 108 0v13h-108z" fill="#ff9d5c" {...line} />
-          <Hose colour={cleaner.limb} d="M30 240Q10 262 44 266" />
-          <Glove x={48} y={264} turn={150} flip />
-          <Hose colour={cleaner.limb} d="M112 232Q136 254 98 264" />
-          <Glove x={92} y={262} turn={-160} />
-          <Suds at={[[8, 288, 10], [22, 297, 6], [126, 290, 11], [143, 297, 7], [140, 280, 5]]} />
         </svg>
         <p className="font-display absolute text-center font-extrabold whitespace-nowrap text-[#22143f]" style={{ left: "3.5em", top: "3.5em" }}>
           <span className="block rounded-[0.42em] border-[0.09em] border-[#22143f] bg-white leading-[1.02]" style={{ fontSize: "10.5em", padding: "0.12em 0.4em 0.2em", transform: "rotate(-4deg)" }}>

@@ -5,7 +5,7 @@
 import { plain } from "@/games/_shared/news";
 import { Count } from "@/games/_shared/Tv";
 import type { TableView } from "@/hub/contract";
-import { Confetti, fmt, listNames, signed } from "@/hub/kit";
+import { Confetti, cx, fmt, listNames, signed } from "@/hub/kit";
 import type { Side, SideScore, View } from "./rules";
 import { Bag, inSide, Mates, Stamp } from "./sides";
 
@@ -45,7 +45,7 @@ export function Road({ sum, target }: { sum: SideScore; target: number }) {
   );
 }
 
-/** Ten hooks for ten bags. */
+/** Ten hooks for ten bags, and what happens when they are full. */
 export function BagShelf({ sum }: { sum: SideScore }) {
   return (
     <p className="sp-shelf">
@@ -54,7 +54,8 @@ export function BagShelf({ sum }: { sum: SideScore }) {
           <Bag key={i} empty={i >= sum.bagsAfter} />
         ))}
       </span>
-      <span>{sum.bagsAfter === 1 ? "1 bag" : sum.bagsAfter ? `${sum.bagsAfter} bags` : "No bags"}</span>
+      <span className="sr-only">{sum.bagsAfter} so far.</span>
+      <span className={cx(sum.bagsAfter >= 8 && "text-coral")}>{BAGS} bags cost 100</span>
     </p>
   );
 }
@@ -65,7 +66,8 @@ export function verdict(sum: SideScore): { good: boolean; text: string; yours: s
   if (sum.fine) return { good: false, text: "Too many bags", yours: "Too many bags" };
   if (!sum.bid) return null;
   if (sum.made) return { good: true, text: "Made it!", yours: "You made it!" };
-  const text = `${sum.bid - sum.won} short`;
+  const missing = sum.bid - sum.won;
+  const text = `${missing} ${missing === 1 ? "trick" : "tricks"} short`;
   return { good: false, text, yours: `${text} of your bid` };
 }
 
