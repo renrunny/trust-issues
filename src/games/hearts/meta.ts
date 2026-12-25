@@ -34,7 +34,7 @@ const meta: GameMeta = {
     "Four hands, one of them without passing. Fewest points at the end wins.",
   ],
   scoring: "low",
-  status: "draft",
+  status: "ready",
   order: 20,
   color: "#ff5470",
   seating: "own",

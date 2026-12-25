@@ -471,6 +471,10 @@
 .hrt-play:not(.hrt-roomy) {
   gap: 0.45rem;
 }
+/* The size of the hand goes by the width of the phone, see sizeOf in PhoneParts.tsx. */
+.tp-body:has(> .hrt-hand) {
+  container-type: inline-size;
+}
 /* Keeps the gold rim of the outer cards inside the screen. */
 .hrt-hand {
   padding-inline: 4px;
@@ -526,6 +530,21 @@
   font-size: 1rem;
   font-weight: 700;
   line-height: 1.2;
+}
+/* On a short phone the turn clock needs a strip as well. */
+@media (max-height: 44rem) {
+  .hrt-play .tp-turn {
+    padding-block: 0.4rem 0.45rem;
+  }
+  .hrt-play .tp-empty {
+    min-height: 4.8rem;
+  }
+  .hrt-play:not(.hrt-roomy) .tp-trick:not([style]) {
+    font-size: 3.2rem;
+  }
+  .tp:has(.hrt-play) .tp-actions {
+    padding-block: 0.35rem 0.25rem;
+  }
 }
 /* The hand fits, so nothing slides by underneath and the fade would only be a dark box. The smallest phones do scroll. */
 @media (min-height: 38rem) {

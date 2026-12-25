@@ -23,7 +23,7 @@ const THREE = [0, 1, 2];
 const ONE_ROW = 8;
 
 /** Two rows are a little smaller, and with three players, who hold seventeen cards, smaller still. They grow with the phone. */
-const sizeOf = (hand: readonly Card[]) => (hand.length > 13 ? "clamp(4.5rem, 19.2vw, 5.6rem)" : hand.length > ONE_ROW ? "clamp(4.8rem, 20.4vw, 6rem)" : undefined);
+const sizeOf = (hand: readonly Card[]) => (hand.length > 13 ? "clamp(4.5rem, 21cqw, 5.6rem)" : hand.length > ONE_ROW ? "clamp(4.8rem, 22.4cqw, 6rem)" : undefined);
 
 /** Three places for cards, and who they go to or came from. */
 function Tray({ cards, who, table, given, onBack }: { cards: readonly Card[]; who: PlayerId; table: TableView; /** They came from this player, and don't go to them. */ given?: boolean; onBack?: (card: Card) => void }) {
@@ -89,8 +89,8 @@ export function PassPhone({ view, table, send, busy }: Props) {
     >
       <Turn
         mine={!done}
-        title={done ? `Three for ${to}` : `Pick three cards for ${to}`}
-        sub={done ? "They go as soon as everybody is ready." : mine.ready ? "The old three count until you do." : undefined}
+        title={done ? `Three for ${to}` : mine.ready ? "Change your three" : `Pick three cards for ${to}`}
+        sub={done ? "They go as soon as everybody is ready." : mine.ready ? "The old ones count until you pass again." : undefined}
       />
       <div className="hrt-fill">
         <Tray cards={picked} who={mine.passTo!} table={table} onBack={done ? undefined : tap} />
@@ -192,7 +192,7 @@ export function PlayPhone({ view, table, me, send, busy }: Props) {
         ]}
       />
       <MiniTrick plays={view.trick} table={table} me={me.id} winner={view.winning} empty={<Untouched view={view} />} />
-      <Why why={why}>{view.phase === "play" && view.worth !== 0 && worthLine(view.worth)}</Why>
+      <Why why={myTurn ? why : null}>{view.phase === "play" && view.worth !== 0 && worthLine(view.worth)}</Why>
       <Hand
         cards={mine.hand}
         picked={card ? [card] : []}
