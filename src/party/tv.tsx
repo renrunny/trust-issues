@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import type { PlayerId, SeatView, TableView } from "@/hub/contract";
 import { Avatar, cx, ems, fmt } from "@/hub/kit";
+import { shortName } from "./rules";
 import "./party.css";
 
 /** Scene units are 1/16 rem: the game's part of the TV is 1216 wide and 528 high. */
@@ -85,9 +86,8 @@ export function Paint({ children, moves, ref, style }: { children: ReactNode; mo
 
 /**
  * Somebody's name in a box no wider than `width` scene units. Long names get
- * smaller type first (never under 1.15rem), then lose what comes after the
- * first word if nobody else starts with that word, and are cut only as a last
- * resort.
+ * smaller type first (never under 1.15rem), then become one word (see
+ * shortName), and are cut only as a last resort.
  */
 export function NameTag({ table, id, width, size = 1.6, className, children }: { table: Pick<TableView, "seats" | "who">; id: PlayerId; width: number; size?: number; className?: string; /** After the name, such as a score. */ children?: ReactNode }) {
   const { name } = table.who(id);
@@ -95,9 +95,7 @@ export function NameTag({ table, id, width, size = 1.6, className, children }: {
   // A score after the name takes room as well.
   const more = typeof children === "string" || typeof children === "number" ? ems(String(children)) : 0;
   const fits = (text: string) => room / ((ems(text) + more) * 1.08 + 0.95);
-  const first = name.split(" ")[0];
-  const alone = first !== name && first.length > 1 && !table.seats.some((s) => s.id !== id && s.name.split(" ")[0] === first);
-  const text = fits(name) >= 1.3 || !alone ? name : first;
+  const text = fits(name) >= 1.3 ? name : shortName(name, table.seats.map((s) => s.name));
   return (
     <span className={cx("party-tag", className)} style={{ fontSize: `${Math.max(1.15, Math.min(size, fits(text)))}rem`, maxWidth: `${room}rem`, overflow: "hidden", textOverflow: "ellipsis" }}>
       {text}

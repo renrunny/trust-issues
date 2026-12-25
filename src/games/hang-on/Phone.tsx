@@ -4,10 +4,11 @@ import type { ReactNode } from "react";
 import type { PhoneProps, PlayerId } from "@/hub/contract";
 import { Avatar } from "@/hub/kit";
 import { ems, LookUp, tapSound, useBeats, useWish, Won } from "@/party";
+import { shortName } from "@/party/rules";
 import { isBoat, RAMP_BONUS, showTimes, type Hold } from "./engine";
 import "./hang-on.css";
 import type { Move, View } from "./rules";
-import { firstName, hands } from "./told";
+import { hands } from "./told";
 import { Boat, SignBoard } from "./world";
 
 const PLACES = ["", "first", "second", "third", "fourth", "fifth"];
@@ -62,7 +63,7 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
       onPick: () => want({ on, sure: true }),
     });
     /** What fits on a face button: the whole name on two lines, or the first half of it and a note. */
-    const label = (id: PlayerId) => (others.length > 6 || view.barred === id || (!settled && mine === id) ? firstName(nameOf(id), everybody) : nameOf(id));
+    const label = (id: PlayerId) => (others.length > 6 || view.barred === id || (!settled && mine === id) ? shortName(nameOf(id), everybody) : nameOf(id));
     const longest = Math.max(...others.flatMap((s) => label(s.id).split(" ")).map(ems));
     return (
       <section className="hang-ask" data-crowd={others.length > 6 ? "" : undefined}>
