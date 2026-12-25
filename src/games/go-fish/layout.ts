@@ -51,6 +51,21 @@ export const inward = (s: Spot): 1 | -1 => (s.side === 1 ? -1 : 1);
 /** Where somebody holds their cards. */
 export const handOf = (s: Spot): Point => ({ x: s.x + inward(s) * s.size * 0.3, y: s.y - s.size * 0.4 });
 
+/** How big a book is, in rem, for all `n` of them to fit on somebody's jetty: in one row if they can still be read there, otherwise in two. */
+export function bookSize(n: number, { at, width }: Layout["jetty"]): number {
+  const room = width / 10 - (at === "below" ? 2 : 3.8);
+  const fit = (perRow: number) => room / (Math.max(1, perRow) * 1.2);
+  const [one, two] = [Math.min(2.6, fit(n)), Math.min(at === "below" ? 2.6 : 2.2, fit(Math.ceil(n / 2)))];
+  return at === "beside" && one >= 1.75 ? one : Math.max(one, two);
+}
+
+/** Where the newest of their `n` books goes, near enough to fly there. */
+export function shelfOf(s: Spot, { at }: Layout["jetty"], n: number): Point {
+  const along = (Math.min(n, 5) - 0.5) * 29;
+  if (!s.side) return { x: s.x + s.size * 1.6 + along, y: s.y + 14 };
+  return { x: s.x + inward(s) * (s.size * (at === "below" ? -0.55 : 0.55) + along), y: s.y + (at === "below" ? 60 : -29) };
+}
+
 /** Their rod, and where its line meets the water. Whoever stands behind the pond holds it out to the other side of their jetty. */
 export function rodOf(s: Spot, pond: Pool): { butt: Point; tip: Point; float: Point } {
   const way = s.side === -1 ? 1 : -1;

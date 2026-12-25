@@ -211,7 +211,7 @@ function OutPhone({ view, table, me }: Props) {
   const { title } = view.players[me.id];
   const still = table.seats.filter((s) => view.players[s.id].cards > 0);
   return (
-    <Rest title={`You are ${title}`} sub="No cards left. Sit back and watch.">
+    <Rest title={`You are ${title}`} sub="No cards left. Enjoy the show!">
       <Figure title={title!} avatar={me.avatar} />
       <ul className="prs-still" aria-label="Still playing">
         {still.map((s) => (
@@ -232,7 +232,7 @@ function ScorePhone({ view, table, me }: Props) {
   const gain = next?.find((x) => x.to === me.id);
   const best = (n: number) => (n === 1 ? "best card" : `${countWord(n)} best cards`);
   return (
-    <Rest title={table.results?.headline ?? `You are ${row.title}`} sub={`${row.points ? `${cap(some(row.points, "point"))} for this hand.` : "No points this time."} You have ${row.total}.`}>
+    <Rest title={table.results?.headline ?? `You are ${row.title}`} sub={row.points ? `${cap(some(row.points, "point"))} this time. You have ${row.total}.` : `No points this time. You have ${row.total}.`}>
       <Figure title={row.title} avatar={me.avatar} />
       {pay && <p className="prs-next">{`Next hand you owe ${table.who(pay.to).name} your ${best(pay.count)}.`}</p>}
       {gain && <p className="prs-next">{`Next hand ${table.who(gain.from).name} owes you their ${best(gain.count)}.`}</p>}

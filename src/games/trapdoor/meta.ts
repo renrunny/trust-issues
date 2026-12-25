@@ -30,7 +30,7 @@ const meta: GameMeta = {
     "One of its six boards is rotten, and every step makes it more likely.",
     "Fall and you lose 400. Survive and you're paid for your nerves.",
   ],
-  status: "draft",
+  status: "ready",
   order: 12,
   color: "#c77dff",
   seating: "own",

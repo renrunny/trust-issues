@@ -145,6 +145,8 @@
 .gf-plate {
   position: absolute;
   top: -0.15rem;
+  /* Over their feet, and so over the jetty as well. */
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 0.8rem;
@@ -162,7 +164,17 @@
 /* The scene is 76rem wide: the plates keep to its edges, however long the name. */
 .gf-player[data-side="left"] .gf-plate { left: calc(var(--size) * -0.62); }
 .gf-player[data-side="right"] .gf-plate { right: calc(var(--size) * -0.62); flex-direction: row-reverse; }
-.gf-player[data-side="behind"] .gf-plate { left: 0; transform: translateX(-50%); }
+/* Behind the pond the name and the jetty stand side by side, so that a short name leaves no gap. */
+.gf-place { display: contents; }
+.gf-player[data-side="behind"] .gf-place {
+  position: absolute;
+  bottom: -3.6rem;
+  left: calc(var(--size) * -0.62);
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+.gf-player[data-side="behind"] .gf-plate { position: relative; top: auto; flex: none; margin-bottom: 0.85rem; }
 .gf-plate[data-mine] {
   background: var(--color-gold);
   color: var(--color-gold-ink);
@@ -174,68 +186,62 @@
 .gf-plate .tt-backs {
   margin: 0;
 }
-.gf-again {
+.gf-tag {
   position: absolute;
-  top: -1.7rem;
+  top: -1.75rem;
   left: 0.8rem;
   padding: 0.12rem 0.8rem 0.16rem;
   border: 0.18rem solid #22143f;
   border-radius: 999px;
-  background: var(--color-mint);
-  color: var(--color-mint-ink);
+  background: #fffdf6;
+  color: #22143f;
   font-size: 1.5rem;
   font-weight: 800;
   animation: pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
-.gf-player[data-side="right"] .gf-again { right: 0.8rem; left: auto; }
+.gf-tag[data-again] {
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+}
+.gf-player[data-side="right"] .gf-tag { right: 0.8rem; left: auto; }
 
-/* Their jetty, and on it what they have caught so far. */
+/* Their jetty, and on it what they have caught so far. The more books, the smaller, and in the end in two rows: see bookSize(). */
 .gf-jetty {
   position: absolute;
   bottom: 0.7rem;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  align-content: center;
+  gap: 0.2em;
   width: var(--jetty);
   min-height: 4.4rem;
-  padding: 0 0.6rem;
+  padding: 0.3rem 0.6rem 0.4rem;
   border: 0.22rem solid #22143f;
   border-radius: 0.5rem;
   background: repeating-linear-gradient(90deg, #d39a5a 0 1.7rem, #b67c40 1.7rem 1.84rem);
   box-shadow: 0 0.42rem 0 -0.02rem #7d4d25, 0 0.42rem 0 0.2rem #22143f, 0 1.1rem 0 0 #0b3f7040;
-  /* The more books, the smaller. When they can't get any smaller they overlap. */
-  font-size: clamp(1.9rem, (var(--jetty) - 3.6rem) / max(1, var(--n) * 1.14), 2.6rem);
 }
 .gf-player[data-side="left"] .gf-jetty { left: calc(var(--size) * 0.34); padding-left: calc(var(--size) * 0.18 + 0.4rem); }
 .gf-player[data-side="right"] .gf-jetty { right: calc(var(--size) * 0.34); flex-direction: row-reverse; padding-right: calc(var(--size) * 0.18 + 0.4rem); }
-.gf-player[data-side="behind"] .gf-jetty { bottom: -3.6rem; left: 9.2rem; }
-.gf-jetty > * + * {
-  margin-left: min(0.2em, (var(--jetty) - 3.6rem - var(--n) * 1em) / max(1, var(--n) - 1));
-}
-.gf-player[data-side="right"] .gf-jetty > * + * {
-  margin-right: min(0.2em, (var(--jetty) - 3.6rem - var(--n) * 1em) / max(1, var(--n) - 1));
-  margin-left: 0;
-}
+.gf-player[data-side="behind"] .gf-jetty { position: relative; bottom: auto; flex: none; }
 .gf-player .gf-jetty[data-at="below"] {
   top: 3.5rem;
   bottom: auto;
-  flex-wrap: wrap;
-  gap: 0.6rem 0.42rem;
   padding: 0.4rem 0.7rem 0.6rem;
-  font-size: 2.6rem;
 }
-.gf-player .gf-jetty[data-at="below"] > * { margin: 0; }
 .gf-player[data-side="left"] .gf-jetty[data-at="below"] { left: calc(var(--size) * -0.62); }
 .gf-player[data-side="right"] .gf-jetty[data-at="below"] { right: calc(var(--size) * -0.62); }
 @keyframes gf-book-new {
-  0%, 60% { opacity: 0; transform: scale(0.3); }
-  82% { opacity: 1; transform: scale(1.35); }
+  0%, 78% { opacity: 0; transform: scale(0.3); }
+  90% { opacity: 1; transform: scale(1.4); }
   100% { opacity: 1; transform: none; }
 }
 .gf-book-new {
   z-index: 1;
   outline: 0.09em solid var(--color-gold);
   outline-offset: 0.03em;
-  animation: gf-book-new 2.2s ease-out both;
+  animation: gf-book-new 2.6s ease-out both;
 }
 
 /* ---- The rod ---- */
@@ -381,6 +387,20 @@
   animation: gf-catch 2.3s cubic-bezier(0.4, 0, 0.3, 1) both;
 }
 
+/* A new card for an empty hand. When it has arrived it is one of theirs. */
+@keyframes gf-newcard {
+  0%, 25% { opacity: 0; transform: translateY(1rem) scale(0.4); }
+  32% { opacity: 1; }
+  50% { transform: translateY(-3rem) rotate(8deg); }
+  88% { opacity: 1; transform: translate(var(--bx), var(--by)) rotate(-14deg) scale(0.6); }
+  100% { opacity: 0; transform: translate(var(--bx), var(--by)) rotate(-14deg) scale(0.5); }
+}
+.gf-newcard {
+  flex: none;
+  font-size: 4.6rem;
+  animation: gf-newcard 1.5s cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+
 .gf-lucky,
 .gf-four {
   flex-direction: column;
@@ -457,13 +477,15 @@
   font-size: 5.4rem;
 }
 @keyframes gf-gather {
-  0% { opacity: 0; transform: translate(var(--bx), var(--by)) scale(0.2); }
-  16% { opacity: 1; }
-  26% { transform: scale(1.12); }
-  34%, 100% { opacity: 1; transform: none; }
+  0% { opacity: 0; transform: translate(var(--ax), var(--ay)) scale(0.2); }
+  9% { opacity: 1; }
+  15% { transform: scale(1.12); }
+  20%, 68% { opacity: 1; transform: none; }
+  84% { opacity: 1; transform: translate(var(--bx), var(--by)) scale(0.22); }
+  86%, 100% { opacity: 0; transform: translate(var(--bx), var(--by)) scale(0.22); }
 }
 .gf-four > .gf-fan {
-  animation: gf-gather 1.4s cubic-bezier(0.3, 0, 0.3, 1) both;
+  animation: gf-gather 2.6s cubic-bezier(0.3, 0, 0.3, 1) both;
 }
 
 /* Without movement, the cards lie where everybody can see them from the start. */
@@ -685,7 +707,7 @@ button.gf-face[aria-disabled] {
   display: flex;
   min-height: 5.6rem;
   flex: 1 1 0;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
   container-type: size;
   margin-bottom: 0.2rem;
@@ -718,20 +740,22 @@ button.gf-face[aria-disabled] {
   border-radius: 0.12em;
   font-size: var(--w);
   touch-action: manipulation;
-  transition: transform 0.14s cubic-bezier(0.2, 1.4, 0.4, 1);
+  transition: translate 0.14s cubic-bezier(0.2, 1.4, 0.4, 1), rotate 0.14s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 button.gf-rank {
   box-shadow: 0 4px 0 #00000066;
 }
+/* Not with `transform`: that belongs to the arrival of a new card, which must not happen again when another one is picked. */
 button.gf-rank[aria-pressed="true"] {
-  transform: translateY(-5px) rotate(-2deg);
+  translate: 0 -5px;
+  rotate: -2deg;
   box-shadow: 0 0 0 5px var(--color-gold), 0 9px 0 4px #00000055;
 }
 @keyframes gf-rank-in {
   0% { transform: translateY(-1.2em) scale(1.1); }
   100% { transform: none; }
 }
-.gf-rank[data-fresh]:not([aria-pressed="true"]) {
+.gf-rank[data-fresh] {
   animation: gf-rank-in 0.5s cubic-bezier(0.2, 1.1, 0.4, 1) both;
 }
 @keyframes gf-going {

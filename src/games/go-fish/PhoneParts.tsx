@@ -85,10 +85,10 @@ export function Faces({ targets, table, picked, busy, onPick, onBlocked }: {
 /** Cards in a row, for so many different ranks. Very high or very low screens do it differently, see the css. */
 const columnsFor = (n: number): number => (n <= 4 ? Math.max(3, n) : n <= 6 ? 3 : n <= 8 ? 4 : 5);
 
-/** One big card for each rank I hold. */
-export function Ranks({ mine, picked, onPick }: { mine: MyView; picked?: Rank | null; onPick?: (rank: Rank) => void }) {
+/** One big card for each rank I hold, or what `empty` says. */
+export function Ranks({ mine, picked, empty, onPick }: { mine: MyView; picked?: Rank | null; empty?: string; onPick?: (rank: Rank) => void }) {
   const n = mine.ranks.length;
-  if (!n) return <p className="gf-empty">No cards left. You get a new one.</p>;
+  if (!n) return <p className="gf-empty">{empty}</p>;
   const cols = columnsFor(n);
   const rows = Math.ceil(n / cols);
   const giving = mine.giving?.length ? mine.giving : null;

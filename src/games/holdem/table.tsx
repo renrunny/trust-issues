@@ -10,7 +10,7 @@ import { Pile } from "./chips";
 import type { HandResult, View } from "./rules";
 import { AllIn, SharkVisit } from "./scenes";
 import { PokerSeat, spotsFor, Turned } from "./seats";
-import { sharesOf, short, winOrShare } from "./words";
+import { coreOf, sharesOf, short, unbroken, winOrShare } from "./words";
 
 const STREETS = ["Flop", "Flop", "Flop", "Turn", "River"];
 
@@ -23,6 +23,7 @@ function Board({ view }: { view: View }) {
   const best = Object.values(view.shown).filter((hand) => hand.best);
   const compare = !!view.result && best.length > 0;
   const counts = (card: Card) => best.some((hand) => hand.five.includes(card));
+  const core = compare ? best.flatMap((hand) => coreOf(hand.five)) : [];
   return (
     <ul className="he-board" aria-label="On the table">
       {STREETS.map((street, i) => {
@@ -30,7 +31,7 @@ function Board({ view }: { view: View }) {
         return (
           <li key={i}>
             <span className="he-slot">{(i === 1 || i > 2) && street}</span>
-            {card && <Turned key={card} card={card} i={i < 3 ? i : 0} slow={view.phase === "runout" && i > 2} ring={compare && counts(card)} className={compare ? (counts(card) ? "he-lift" : "he-dull") : undefined} />}
+            {card && <Turned key={card} card={card} i={i < 3 ? i : 0} slow={view.phase === "runout" && i > 2} ring={core.includes(card)} className={compare ? (counts(card) ? "he-lift" : "he-dull") : undefined} />}
           </li>
         );
       })}
@@ -70,17 +71,22 @@ function Pots({ view, table }: { view: View; table: TableView }) {
   );
 }
 
-/** Whose hand was best and what it is called, said out loud under the cards. */
+/** Who gets the pot, and what for, said out loud under the cards. */
 function Verdict({ view, table }: { view: View; table: TableView }) {
-  const shares = sharesOf(view.result!.pots);
+  const { pots, by, change } = view.result!;
+  const shares = sharesOf(pots);
+  const why = (hand: string | null) => {
+    if (by === "folds") return Object.keys(change).length > 2 ? "Everybody else folded" : "without showing a card";
+    return hand ? `with ${shares.length > 1 ? short(hand) : hand}` : "that nobody else could win";
+  };
   return (
-    <div className="he-verdict" data-many={shares.length > 1 ? Math.min(shares.length, 4) : undefined}>
+    <div className="he-verdict" data-by={by} data-many={shares.length > 1 ? Math.min(shares.length, 4) : undefined}>
       {shares.map(({ who, amount, hand }) => (
         <p key={who.join()}>
           <b>
             {listNames(who.map((id) => table.who(id).name))} {winOrShare(who)} {fmt(amount)}
           </b>{" "}
-          <span>{hand ? `with ${shares.length > 1 ? short(hand) : hand}` : "that nobody else could win"}</span>
+          <span>{why(hand)}</span>
         </p>
       ))}
     </div>
@@ -88,8 +94,7 @@ function Verdict({ view, table }: { view: View; table: TableView }) {
 }
 
 function Foot({ view, table }: { view: View; table: TableView }) {
-  if (view.phase === "showdown" || view.phase === "over") return <Verdict view={view} table={table} />;
-  if (view.result) return null;
+  if (view.result) return <Verdict view={view} table={table} />;
   return (
     <>
       <Pots view={view} table={table} />
@@ -144,12 +149,12 @@ function smallPrint({ note, pots }: HandResult): string {
   return note ?? (pots.length > 1 ? "More than one pot, because somebody was all in for less." : "");
 }
 
-/** The line at the top. While the hands are compared the middle says who wins, and the strip has the small print. */
+/** The line at the top. Once a hand is decided the middle says who wins, and the strip has the small print. */
 function Headline({ view, table }: { view: View; table: TableView }) {
   const line = view.news.at(-1);
-  const text = view.phase === "showdown" ? smallPrint(view.result!) : (line?.text ?? "");
+  const text = view.result ? smallPrint(view.result) : (line?.text ?? "");
   return (
-    <span key={line?.n} className="he-news" data-long={plain(text, table).length > 38 ? "" : undefined}>
+    <span key={line?.n} className="he-news" data-late={view.phase === "showdown" ? "" : undefined} data-long={plain(text, table).length > 38 ? "" : undefined}>
       <Line text={text} table={table} />
     </span>
   );
@@ -157,7 +162,8 @@ function Headline({ view, table }: { view: View; table: TableView }) {
 
 const both = ({ small, big }: View["blinds"]) => `${fmt(small)} / ${fmt(big)}`;
 
-export function Tv({ view, table }: TvProps<View>) {
+export function Tv({ view, table: seated }: TvProps<View>) {
+  const table = unbroken(seated);
   const n = table.seats.length;
   const spots = spotsFor(n);
   const leaders = table.seats.filter((s) => view.players[s.id].place === 1);

@@ -46,6 +46,12 @@ function Prompt({ view, table, mine, instead }: { view: View; table: TableView; 
   );
 }
 
+/** No cards and an empty pond. Giving away or laying down the last ones comes first: that is still being shown. */
+function isDone(view: View, me: PlayerId): boolean {
+  const busy = view.phase === "answered" ? view.request?.target === me : view.laid.some((b) => b.who === me);
+  return view.players[me].out && !busy;
+}
+
 function Doing({ view, table, me }: { view: View; table: TableView; me: SeatView }) {
   if (view.phase === "asked" || view.phase === "answered") return <Story view={view} table={table} me={me.id} />;
   if (view.phase === "book") return <Laid view={view} table={table} me={me.id} />;
@@ -87,7 +93,7 @@ export default defineClient<View, Move>({
         </Rest>
       );
     }
-    if (view.players[me.id].out) {
+    if (isDone(view, me.id)) {
       return (
         <Rest title="You're all done" sub="You have no cards left, and neither has the pond. Put your feet up.">
           <MyBooks books={books} />
@@ -99,7 +105,7 @@ export default defineClient<View, Move>({
         <PhoneScreen actions={<MyBooks books={books} />}>
           <Prompt view={view} table={table} mine={view.turn === me.id} />
           <Doing view={view} table={table} me={me} />
-          <Ranks mine={mine} />
+          <Ranks mine={mine} empty={view.pond ? "No cards left. You get a new one." : "Those were your last cards."} />
         </PhoneScreen>
       );
     }

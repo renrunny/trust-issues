@@ -104,7 +104,7 @@ export function SharkVisit({ view, table }: { view: View; table: TableView }) {
   const { lent, out } = view.shark!;
   const last = lent.every((id) => view.players[id].debt >= 1000);
   const customers = [...lent, ...out];
-  const says = !lent.length ? "No more credit, my friend." : last ? "Another 500. That\u2019s the last of it." : "500 chips, for a friend. Pay me back at the end.";
+  const says = !lent.length ? "No more credit, my friend." : last ? "Another 500. That\u2019s the last of it." : lent.length > 1 ? "500 for each of my friends. Pay me back at the end." : "500 chips, for a friend. Pay me back at the end.";
   return (
     <div className="he-shark" role="status">
       <div className={cx("flex max-w-[30rem] flex-wrap items-end justify-center", customers.length > 2 ? "gap-2" : "gap-6")}>

@@ -16,6 +16,10 @@
   max-width: 39rem;
   font-size: 1.5rem;
 }
+/* The cards come first, then who wins, and only then the small print. */
+.he-news[data-late] {
+  animation-delay: 2.6s;
+}
 .he-table {
   /* A card in the middle, and one that is turned up in front of its owner. */
   --board: 7.3rem;
@@ -27,7 +31,8 @@
 /* Seven or eight: some sit right above and below the cards in the middle. */
 .he-table[data-tight] {
   --board: 6.1rem;
-  --hole: 3.8rem;
+  --hole: 3.6rem;
+  --lift: -0.03em;
 }
 .he-table[data-tight] .he-foot {
   margin-top: 0.4rem;
@@ -131,8 +136,8 @@
 /* The hands are compared: the five that win stand out, the rest steps back. */
 @keyframes he-lift {
   0% { transform: none; }
-  60% { transform: translateY(-0.18em) scale(1.06); }
-  100% { transform: translateY(-0.1em) scale(1.02); }
+  60% { transform: translateY(calc(var(--lift, -0.1em) * 1.8)) scale(1.06); }
+  100% { transform: translateY(var(--lift, -0.1em)) scale(1.02); }
 }
 @keyframes he-dull {
   0% { filter: none; }
@@ -205,16 +210,27 @@
   font-size: 1.6rem;
 }
 .he-prompt {
-  margin-top: 0.3rem;
+  margin-top: 0.5rem;
   color: var(--color-mute);
-  font-size: 1.5rem;
+  font-size: 2rem;
   font-weight: 700;
   line-height: 1.2;
+}
+.he-prompt b {
+  color: var(--color-gold);
+}
+.he-table[data-tight] .he-prompt {
+  margin-top: 0.2rem;
+  font-size: 1.7rem;
 }
 .he-verdict {
   display: flex;
   flex-direction: column;
   animation: pop 0.4s 1.9s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+/* No cards to wait for. */
+.he-verdict[data-by="folds"] {
+  animation-delay: 0.3s;
 }
 .he-verdict b {
   display: block;
@@ -266,7 +282,8 @@
   flex-direction: column-reverse;
 }
 .he-plate {
-  z-index: 2;
+  /* Above the open cards, because of the crown. */
+  z-index: 4;
   width: 100%;
   min-width: 0;
   height: 5rem;
@@ -280,6 +297,26 @@
 }
 .he-plate[data-allin] {
   border-color: var(--color-coral);
+}
+/* Nothing about a plate gives away who wins before the cards have been looked at: not its edge, and not the face on it. */
+.he-seat[data-late] .he-plate[data-won] {
+  transition-delay: 1.8s;
+}
+.he-face {
+  position: relative;
+  display: flex;
+  flex: none;
+  font-size: 2.35rem;
+}
+@keyframes he-face-before {
+  0%, 99% { visibility: visible; }
+  100% { visibility: hidden; }
+}
+.he-face-before {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  animation: he-face-before 1.8s linear both;
 }
 .he-name {
   font-size: 1.5rem;
@@ -387,8 +424,12 @@
   left: calc(100% + 0.9rem);
   width: 10rem;
 }
-.he-seat[data-beside][data-side="top"] :is(.he-held, .he-open, .he-word) {
+.he-seat[data-beside][data-side="top"] :is(.he-held, .he-word) {
   top: 2.4rem;
+}
+/* High enough to stay clear of the cards in the middle when those are lifted. */
+.he-seat[data-beside][data-side="top"] .he-open {
+  top: 1.2rem;
 }
 .he-seat[data-beside][data-side="bottom"] :is(.he-held, .he-open, .he-word) {
   bottom: 2.4rem;
@@ -492,6 +533,9 @@
 .he-seat[data-right][data-side="bottom"] .he-did {
   transform-origin: 100% 100%;
 }
+.he-did[data-stale] {
+  visibility: hidden;
+}
 .he-did[data-what="allin"] {
   background: var(--color-coral);
   color: #fff;
@@ -534,17 +578,27 @@
 .he-seat[data-late] .he-won {
   animation-delay: 2.4s;
 }
+/* What a hand is worth, and how likely it is to win, only once the cards have turned over. */
 .he-hand {
   font-size: 1.3rem;
   font-weight: 800;
   line-height: 1.15;
+  animation: pop 0.3s 1.3s ease-out both;
+}
+.he-chance small {
+  font-family: var(--ff-body), ui-sans-serif, sans-serif;
+  font-size: 1.3rem;
+}
+.he-chance[data-best] {
+  color: var(--color-gold);
 }
 .he-chance {
   font-family: var(--ff-display), ui-sans-serif, sans-serif;
   font-size: 2.5rem;
   font-weight: 800;
   line-height: 1;
-  animation: pop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  white-space: nowrap;
+  animation: pop 0.4s 1.3s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
 /* ------------------------------------------------------------------ */
@@ -654,6 +708,50 @@
   font-weight: 600;
   line-height: 1.3;
   text-align: center;
+  text-wrap: balance;
+}
+/* As high as a big button. */
+.he-idle {
+  display: grid;
+  min-height: 4rem;
+  place-items: center;
+  color: var(--color-mute);
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+/* First the TV turns the cards over and says who wins, then the phone. */
+.he-after {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+@keyframes he-after {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+.he-after[data-by="showdown"] > :first-child {
+  animation: he-after 0.3s 2s ease-out both;
+}
+@keyframes he-look-up {
+  0%, 99% { visibility: visible; }
+  100% { visibility: hidden; }
+}
+.he-look-up {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  visibility: hidden;
+  place-items: center;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  animation: he-look-up 2s linear both;
 }
 /* My cards take whatever room is left, so that nothing ever scrolls. */
 .he-mine {

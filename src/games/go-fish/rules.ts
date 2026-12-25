@@ -287,7 +287,7 @@ function fishedPrompt(s: State, q: Asked, me: PlayerId | null): string {
   if (q.drew === "none") return "Go fish! But the pond is empty.";
   if (q.drew === "match") return `${mine ? "You fish" : `${by(q.asker)} fishes`} up ${oneOf(q.rank)}. Just what ${mine ? "you" : "they"} asked for.`;
   // Which card it was is for the asker's own phone.
-  return mine ? `Go fish! You pull out the ${cardName(s.fresh[me!][0])}.` : `Go fish! ${by(q.asker)} takes a card from the pond.`;
+  return mine ? `Go fish! You pull out the ${cardName(s.fresh[me!][0])}.` : `Go fish! ${by(q.asker)} takes a card.`;
 }
 
 function viewFor(s: State, me: PlayerId | null): View {

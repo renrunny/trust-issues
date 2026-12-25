@@ -1,7 +1,24 @@
-/** How the screens of Hold'em say who won what. */
+/** How the screens of Hold'em say who won what, and which cards did it. */
 
-import type { PlayerId } from "@/hub/contract";
+import type { Card } from "@/cards/cards";
+import type { PlayerId, TableView } from "@/hub/contract";
+import { bestHand, type Kind } from "./hands";
 import type { PotResult } from "./rules";
+
+/** The same table, with names that never break in two at the end of a line. */
+export const unbroken = (table: TableView): TableView => ({
+  ...table,
+  who: (id) => {
+    const seat = table.who(id);
+    return { ...seat, name: seat.name.replaceAll(" ", "\u00a0") };
+  },
+});
+
+/** How many of the five cards make a hand what it is. The others only break ties. */
+export const CORE: Record<Kind, number> = { high: 1, pair: 2, pairs: 4, three: 3, straight: 5, flush: 5, house: 5, four: 4, "straight-flush": 5 };
+
+/** Of the cards that count, the ones the hand is called after: the two nines of "a pair of nines". */
+export const coreOf = (five: readonly Card[]): Card[] => five.slice(0, CORE[bestHand(five).kind]);
 
 /** What the same people won together, out of one pot or several. */
 export interface Share {

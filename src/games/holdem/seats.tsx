@@ -8,7 +8,7 @@ import type { SeatView, TableView } from "@/hub/contract";
 import { Avatar, cx, fmt, type Mood } from "@/hub/kit";
 import { Chips } from "./chips";
 import type { Deed, PlayerView, ShownHand, View } from "./rules";
-import { short } from "./words";
+import { coreOf, short } from "./words";
 
 /* ------------------------------------------------------------------ */
 /* Who sits where                                                      */
@@ -88,11 +88,12 @@ function Held({ folded, i }: { folded: boolean; i: number }) {
 
 /** Two cards for everybody to see. Once the hands are compared the best one stands out, and whoever won nothing steps back. */
 function Open({ hand, compare, won, i }: { hand: ShownHand; compare: boolean; won: boolean; i: number }) {
+  const core = compare && hand.best ? coreOf(hand.five) : [];
   return (
     <span className="he-open">
       {hand.cards.map((card, k) => {
         const counts = compare && hand.best && hand.five.includes(card);
-        return <Turned key={card} card={card} i={i + k} className={counts ? "he-lift" : compare && (hand.best || !won) ? "he-dull" : undefined} ring={counts} />;
+        return <Turned key={card} card={card} i={i + k} className={counts ? "he-lift" : compare && (hand.best || !won) ? "he-dull" : undefined} ring={core.includes(card)} />;
       })}
     </span>
   );
@@ -145,16 +146,26 @@ export function PokerSeat({ seat, spot, view, table, i, leads }: { seat: SeatVie
   const justNow = view.news.at(-1)?.who === seat.id;
   // Who has folded says so once, and then nothing more.
   const did = p.did && !view.result && (!folded || justNow) ? p.did : null;
+  // Whoever has to speak now hasn't done so yet: what they said last time round is taken away, and only its place is kept.
+  const stale = view.turn === seat.id && did?.what !== "small" && did?.what !== "big";
   let front: ReactNode = null;
   if (won) front = <Chips plus amount={won} className="he-won" />;
-  else if (hand?.chance != null) front = <b key={hand.chance} className="he-chance">{hand.chance}%</b>;
+  else if (hand?.chance != null)
+    front = (
+      <b key={hand.chance} className="he-chance" data-best={on(hand.chance === Math.max(...Object.values(view.shown).map((x) => x.chance ?? 0)))}>
+        {hand.chance}% <small>to win</small>
+      </b>
+    );
   else if (p.bet > 0) front = <Chips amount={p.bet} />;
   const right = !spot.beside && spot.x + PLATE.w / 2 > TABLE.w / 2;
   const flags = { "data-side": spot.side, "data-beside": on(spot.beside), "data-right": on(right), "data-inner": on(!spot.beside && !right && spot.x > 0), "data-late": on(view.phase !== "won") };
   return (
     <div className="he-seat" {...flags} style={{ left: `${spot.x}rem`, [spot.side]: `${spot.y}rem`, "--y": `${spot.y}rem`, ...toPot(spot) } as CSSProperties}>
-      <div className="tt-plate he-plate" data-active={view.turn === seat.id || won ? "" : undefined} data-dim={folded || away ? "" : undefined} data-allin={p.status === "allin" ? "" : undefined}>
-        <Avatar index={seat.avatar} mood={moodOf(view, seat.id, p, won)} dim={away} className="text-[2.35rem]" />
+      <div className="tt-plate he-plate" data-active={view.turn === seat.id || won ? "" : undefined} data-won={on(won > 0)} data-dim={folded || away ? "" : undefined} data-allin={p.status === "allin" ? "" : undefined}>
+        <span className="he-face">
+          <Avatar index={seat.avatar} mood={moodOf(view, seat.id, p, won)} dim={away} />
+          {hand && view.result && <Avatar index={seat.avatar} mood="think" className="he-face-before" />}
+        </span>
         {leads && <Crown />}
         <div className="min-w-0">
           <p className="he-name">{seat.name}</p>
@@ -168,11 +179,15 @@ export function PokerSeat({ seat, spot, view, table, i, leads }: { seat: SeatVie
         {hand ? <Open hand={hand} compare={!!view.result} won={won > 0} i={i} /> : (p.cards > 0 || folded) && <Held key={view.handNo} folded={folded} i={i} />}
         <div className="he-word" data-sweep={view.phase === "close" && p.bet > 0 ? "" : undefined}>
           {did && (
-            <span key={did.what + did.text} className="he-did" data-what={did.what}>
+            <span key={did.what + did.text} className="he-did" data-what={did.what} data-stale={on(stale)}>
               {DEEDS[did.what]}
             </span>
           )}
-          {hand && !won && <span className="he-hand">{short(hand.name)}</span>}
+          {hand && !won && (
+            <span key={hand.name} className="he-hand">
+              {short(hand.name)}
+            </span>
+          )}
           {front}
         </div>
       </div>

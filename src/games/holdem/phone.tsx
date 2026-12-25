@@ -1,6 +1,6 @@
 /** Hold'em on the phones: your two cards, what they are worth, and what it costs to stay in. */
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Card } from "@/cards/cards";
 import { CardFace } from "@/components/cards/CardFace";
 import { plain } from "@/games/_shared/news";
@@ -10,17 +10,25 @@ import type { PhoneProps, TableView } from "@/hub/contract";
 import { Character, cx, fmt, listNames, signed } from "@/hub/kit";
 import { Pile } from "./chips";
 import { LADDER, type Kind } from "./hands";
-import type { ChoicesView, Hand, Move, RaiseView, View } from "./rules";
+import type { ChoicesView, Move, RaiseView, View } from "./rules";
 import { Briefcase, SHARK } from "./scenes";
-import { sharesOf, short, winOrShare, type Share } from "./words";
+import { CORE, coreOf, sharesOf, short, unbroken, winOrShare, type Share } from "./words";
 
 type Props = PhoneProps<View, Move>;
 
 const GOLD = "var(--color-gold)";
 
-/** How many of the five cards make a hand what it is. The others only break ties. */
-const CORE: Record<Kind, number> = { high: 1, pair: 2, pairs: 4, three: 3, straight: 5, flush: 5, house: 5, four: 4, "straight-flush": 5 };
-const coreOf = (hand: Pick<Hand, "kind" | "five">): Card[] => hand.five.slice(0, CORE[hand.kind]);
+/** Milliseconds. A tap this soon after the buttons changed was meant for the ones before: the second half of a double tap, or a thumb already on its way. */
+const TOO_SOON = 350;
+
+/** Are the buttons that belong to `what` old enough to be meant? For event handlers. */
+function useSettled(what: string): () => boolean {
+  const since = useRef(0);
+  useEffect(() => {
+    since.current = performance.now();
+  }, [what]);
+  return () => performance.now() - since.current > TOO_SOON;
+}
 
 /* ------------------------------------------------------------------ */
 /* Pieces                                                              */
@@ -36,12 +44,12 @@ function MiniBoard({ board, core }: { board: readonly Card[]; core: readonly Car
 }
 
 /** What beats what, with my own hand marked. For anybody who doesn't play this every week. */
-function Ladder({ mine, onClose }: { mine: Kind | undefined; onClose: () => void }) {
+function Ladder({ mine, myTurn, onClose }: { mine: Kind | undefined; /** It has become my turn while I was reading. */ myTurn: boolean; onClose: () => void }) {
   return (
     <PhoneScreen
       actions={
-        <button type="button" className="btn btn-lg" data-testid="ladder-close" onClick={onClose}>
-          Back to my cards
+        <button type="button" className={cx("btn btn-lg", myTurn && "btn-gold")} data-testid="ladder-close" onClick={onClose}>
+          {myTurn ? "It\u2019s your turn!" : "Back to my cards"}
         </button>
       }
     >
@@ -66,9 +74,8 @@ function Ladder({ mine, onClose }: { mine: Kind | undefined; onClose: () => void
 }
 
 /** My two cards, and the best I can make of them. Tapping the words opens the ladder. */
-function MyCards({ view, folded, onAsk }: { view: View; folded: boolean; /** Not while a panel is open: then it is about the chips. */ onAsk?: () => void }) {
+function MyCards({ view, folded, core, onAsk }: { view: View; folded: boolean; core: readonly Card[]; /** Not while a panel is open: then it is about the chips. */ onAsk?: () => void }) {
   const { cards, best } = view.mine!;
-  const core = best && !folded ? coreOf(best) : [];
   return (
     <div className="he-mine">
       <div className="he-both">
@@ -90,10 +97,20 @@ function MyCards({ view, folded, onAsk }: { view: View; folded: boolean; /** Not
   );
 }
 
-/** What just happened, as on the TV. Long lines stay up there. */
-function LastLine({ view, table }: { view: View; table: TableView }) {
-  const text = plain(view.news.at(-1)?.text ?? "", table);
-  return text.length > 44 ? null : <p className="he-last">{text}</p>;
+/** What just happened, as on the TV. Long lines stay up there, but their place is kept, so that nothing jumps. */
+function LastLine({ view, table, me }: Props) {
+  const { did, bet } = view.players[me.id];
+  const mine = view.mine!.choices;
+  let text = plain(view.news.at(-1)?.text ?? "", table);
+  if (view.phase === "deal" && bet > 0) text = `You start with ${fmt(bet)} in the pot, the ${did?.what === "small" ? "small" : "big"} blind.`;
+  else if (mine?.noRaise && !mine.callAllIn) text = mine.noRaise;
+  else if (text.length > 44) text = "\u00a0";
+  return <p className="he-last">{text}</p>;
+}
+
+/** Where the buttons will be when it is my turn, so that the cards stay where they are when they appear. */
+function NoButtons({ view, folded, allIn }: { view: View; folded: boolean; allIn: boolean }) {
+  return <p className="he-idle">{folded ? "You folded. You are back in with the next hand." : allIn && view.phase !== "runout" ? "You are all in. There is nothing left to decide." : null}</p>;
 }
 
 /* ------------------------------------------------------------------ */
@@ -154,12 +171,16 @@ function Sure({ chips }: { chips: number }) {
   );
 }
 
+/** Short enough for one line, whoever it is about. */
 function titleOf({ view, table }: Props, choices: ChoicesView | null, panel: Panel | null): string {
   if (panel?.mode === "sure") return "All in?";
   if (panel) return choices?.raise?.word === "bet" ? "How much do you bet?" : "Raise to how much?";
+  if (view.phase === "deal") return "Here are your cards";
   if (view.phase === "close") return "The bets go in";
-  if (choices?.call && !choices.callAllIn) return `${fmt(choices.call)} to stay in`;
-  return plain(view.prompt, table);
+  if (view.phase === "runout") return "No more bets. Look up!";
+  if (!choices) return `${table.who(view.turn!).name}\u2019s turn`;
+  if (choices.check) return choices.raise ? `Check for free, or ${choices.raise.word}` : "Check for free";
+  return `${choices.callAllIn ? "Your last " : ""}${fmt(choices.call)} to stay in`;
 }
 
 /** From the deal to the last bet. */
@@ -172,12 +193,15 @@ function Playing(props: Props & { onAsk: () => void }) {
   const [open, setOpen] = useState<Panel | null>(null);
   const panel = choices && open?.step === table.step ? open : null;
   const show = (mode: Panel["mode"], to: number) => setOpen({ step: table.step, mode, to });
-  const go = (move: Move) => void send(move);
+  const settled = useSettled(`${table.step} ${panel?.mode ?? ""}`);
+  const go = (move: Move) => {
+    if (settled()) void send(move);
+  };
   const folded = my.status === "folded";
   const raise = choices?.raise;
   const everything = my.chips + my.bet;
 
-  let actions: ReactNode = null;
+  let actions: ReactNode = <NoButtons view={view} folded={folded} allIn={my.status === "allin"} />;
   if (choices && panel?.mode === "sure") {
     const move: Move = choices.callAllIn ? { type: "call" } : { type: "raise", to: everything };
     actions = (
@@ -200,7 +224,9 @@ function Playing(props: Props & { onAsk: () => void }) {
     actions = <Buttons choices={choices} busy={busy} send={go} onRaise={(r) => show(r.min === r.max ? "sure" : "raise", r.min)} onAllIn={() => show("sure", everything)} />;
   }
 
-  const chance = view.shown[me.id]?.chance;
+  // While the last cards are turned over there is nothing to decide, and the phone doesn't tell before the TV does.
+  const watch = view.phase === "runout";
+  const core = mine.best && !folded && !watch ? coreOf(mine.best.five) : [];
   return (
     <PhoneScreen actions={actions}>
       <Turn mine={!!choices} title={titleOf(props, choices, panel)} />
@@ -214,16 +240,15 @@ function Playing(props: Props & { onAsk: () => void }) {
             items={[
               { label: "Pot", value: fmt(view.pot) },
               ...(!choices && mine.price !== null ? [{ label: "To stay in", value: mine.price ? fmt(mine.price) : "Free" }] : []),
-              ...(chance != null ? [{ label: "You win", value: `${chance}%`, tone: "mint" as const }] : []),
               { label: "Your chips", value: my.status === "allin" ? "All in" : fmt(my.chips), tone: my.status === "allin" ? "coral" : "gold" },
               ...(my.debt ? [{ label: "You owe", value: fmt(my.debt) }] : []),
             ]}
           />
-          <MiniBoard board={view.board} core={mine.best && !folded ? coreOf(mine.best) : []} />
-          <LastLine view={view} table={table} />
+          {!watch && <MiniBoard board={view.board} core={core} />}
+          {!watch && <LastLine {...props} />}
         </>
       )}
-      <MyCards view={view} folded={folded} onAsk={panel ? undefined : onAsk} />
+      <MyCards view={view} folded={folded} core={core} onAsk={panel || watch ? undefined : onAsk} />
     </PhoneScreen>
   );
 }
@@ -232,10 +257,10 @@ function Playing(props: Props & { onAsk: () => void }) {
 /* Not my turn for a while                                             */
 /* ------------------------------------------------------------------ */
 
-/** "Grandma Jo and Sam". A name never breaks in two. */
-const names = (ids: readonly string[], table: TableView) => listNames(ids.map((id) => table.who(id).name.replaceAll(" ", "\u00a0")));
+/** "Grandma Jo and Sam" */
+const names = (ids: readonly string[], table: TableView) => listNames(ids.map((id) => table.who(id).name));
 
-/** The pot has gone to somebody. */
+/** The pot has gone to somebody. If hands were compared the TV shows it first, and the phone keeps quiet for that long. */
 function Outcome({ view, table, me }: Props) {
   const { pots, change, by } = view.result!;
   const my = view.players[me.id];
@@ -247,18 +272,23 @@ function Outcome({ view, table, me }: Props) {
   const how = [by === "folds" ? "Everybody else folded." : first.hand ? `With ${first.hand}.` : "", ...rest.map((share) => `${says(share)}${share.hand ? ` with ${short(share.hand)}` : ""}.`)];
   const had = !won && view.shown[me.id];
   if (had) how.push(`You had ${had.name}.`);
-  const plus = change[me.id] ?? 0;
+  const plus = change[me.id];
   return (
-    <Rest title={table.results?.headline ?? (won ? `You win ${fmt(won)}!` : says(first))} sub={how.join(" ")}>
-      <Character index={me.avatar} mood={won ? "win" : had ? "sad" : "idle"} className="text-[9rem]" />
-      <Facts
-        items={[
-          { label: "This hand", value: signed(plus), tone: plus > 0 ? "mint" : plus < 0 ? "coral" : undefined },
-          { label: "Your chips", value: fmt(my.chips), tone: "gold" },
-          ...(my.debt ? [{ label: "You owe", value: fmt(my.debt) }] : []),
-        ]}
-      />
-    </Rest>
+    <div className="he-after" data-by={by}>
+      <Rest title={table.results?.headline ?? (won ? `You win ${fmt(won)}!` : says(first))} sub={how.join(" ")}>
+        <Character index={me.avatar} mood={won ? "win" : had ? "sad" : "idle"} className="text-[9rem]" />
+        {plus !== undefined && (
+          <Facts
+            items={[
+              { label: "This hand", value: signed(plus), tone: plus > 0 ? "mint" : plus < 0 ? "coral" : undefined },
+              { label: "Your chips", value: fmt(my.chips), tone: "gold" },
+              ...(my.debt ? [{ label: "You owe", value: fmt(my.debt) }] : []),
+            ]}
+          />
+        )}
+      </Rest>
+      {by === "showdown" && <p className="he-look-up">Cards on the table. Look up!</p>}
+    </div>
   );
 }
 
@@ -285,12 +315,14 @@ function Out({ view, table, me }: Props) {
   );
 }
 
-export function Phone(props: Props) {
+export function Phone(seated: Props) {
+  const props = { ...seated, table: unbroken(seated.table) };
   const { view, me } = props;
-  const [asking, setAsking] = useState(false);
+  /** The hand in which I asked what beats what. With the next one the list is gone by itself. */
+  const [asked, setAsked] = useState(0);
   if (view.shark && !view.shark.out.includes(me.id) && view.players[me.id].status !== "out") return <AtTheShark {...props} />;
   if (view.players[me.id].status === "out" && !view.result) return <Out {...props} />;
-  if (asking && view.mine?.best) return <Ladder mine={view.mine.best.kind} onClose={() => setAsking(false)} />;
   if (view.result) return <Outcome {...props} />;
-  return <Playing {...props} onAsk={() => setAsking(true)} />;
+  if (asked === view.handNo && view.mine?.best) return <Ladder mine={view.mine.best.kind} myTurn={!!view.mine.choices} onClose={() => setAsked(0)} />;
+  return <Playing {...props} onAsk={() => setAsked(view.handNo)} />;
 }

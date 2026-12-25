@@ -10,7 +10,7 @@ import { Ending } from "./ending";
 import { CheatPhone } from "./phone";
 import { Room } from "./room";
 import type { Move, View } from "./rules";
-import { allTurned, sentences, useBeat } from "./words";
+import { allTurned, inWords, sentences, useBeat } from "./words";
 import "./cheat.css";
 
 /** Seconds into a reveal at which the pile starts to move. The phase takes five. */
@@ -20,19 +20,25 @@ const CHEER = 4.4;
 
 /**
  * What the strip says. What was said is already in a bubble and who takes the
- * pile beside the cards, so it asks the couch, or tells the other half.
+ * pile beside the cards, so it asks the couch, or tells the other half. Null
+ * for the newest line of the commentary.
  */
 function headline(view: View, told: boolean): string | null {
   const { phase, claim, seats, reveal, summary, news } = view;
   if (phase === "window" && claim) {
     const { cards } = seats[claim.who];
-    return `${cards < 3 ? `${cards ? cap(some(cards, "card")) : "No cards"} left. ` : ""}Do you believe {${claim.who}}?`;
+    return cards < 3 ? `${cards ? cap(some(cards, "card")) : "No cards"} left. Do you believe it?` : `Do you believe {${claim.who}}?`;
   }
   if (reveal && told) return sentences(reveal.line)[0];
+  if (reveal) {
+    const { callers, who } = reveal;
+    const several = callers.length > 2 && callers.length < Object.keys(seats).length - 1;
+    return several ? `${cap(inWords(callers.length))} of you don't believe {${who}}.` : null;
+  }
   if (summary) return summary.last ? `{${summary.winners[0]}} wins${view.hands > 1 ? " the hand" : ""}!` : "That was the last round.";
-  // There is room for two sentences. If there are more, everybody has just seen the first one.
+  // Right after a call: how it came out has been on the screen already.
   const said = sentences(news.at(-1)?.text ?? "");
-  return phase === "play" && said.length > 2 ? said.slice(1).join(" ") : null;
+  return phase === "play" && view.turn > 1 && !view.pile && said.length > 1 ? said.slice(1).join(" ") : null;
 }
 
 export default defineClient<View, Move>({
