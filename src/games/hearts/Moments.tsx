@@ -43,6 +43,7 @@ export function MoonShot({ who, table }: { who: PlayerId; table: TableView }) {
       ))}
       <Character index={hero.avatar} mood="win" className="hrt-moon-hero" />
       <p className={cx("ts-moment-title hrt-moon-title", hero.name.length > 9 && "hrt-moon-long")}>{hero.name} shot the moon!</p>
+      <p className="hrt-moon-why">Took every heart and the queen, so everybody else pays.</p>
       <ul className="hrt-moon-rest">
         {others.map((s) => (
           <li key={s.id}>

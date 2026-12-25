@@ -145,7 +145,7 @@ export function Playing({ view, table, me, mine, send, busy }: Props) {
       <div className="sp-goal" style={inSide(mine.side)}>
         {/* On a nil of your own there is nothing to count. */}
         {!onNil && <Tally side={view.sides[mine.side]} open={stillOpen(view)} />}
-        <Why why={why}>
+        <Why why={turn ? why : null}>
           {mine.goal && <Line text={mine.goal} table={table} />}
           {rivals && (
             <span className="sp-rivals">

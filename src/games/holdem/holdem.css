@@ -320,7 +320,8 @@
 }
 .he-dealer {
   position: absolute;
-  top: max(-1.25rem, -1 * var(--y));
+  /* Above the name, and no further up than the line of news allows. */
+  top: max(-1.25rem, -0.6rem - var(--y));
   right: -0.7rem;
   padding: 0.25rem 0.65rem 0.3rem;
   border: 0.18rem solid #22143f;
@@ -424,6 +425,8 @@
   font-size: var(--hole);
 }
 .he-open > :last-child {
+  /* On top also when only the first one is lifted: its number is at the edge that overlaps. */
+  z-index: 3;
   margin-left: -0.22em;
 }
 .he-seat[data-side="top"] .he-open {

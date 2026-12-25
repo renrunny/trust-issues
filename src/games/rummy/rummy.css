@@ -28,15 +28,42 @@
   transform: translate(-50%, -50%);
 }
 
-.rummy-seat[data-last] .tt-badge {
+/* Whose turn it is has to be seen from the far end of a couch. */
+.rummy-seat .tt-plate {
+  transition: transform 0.25s ease-out, border-color 0.25s, box-shadow 0.25s, opacity 0.25s;
+}
+.rummy-seat .tt-plate[data-active] {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 0.4rem color-mix(in srgb, var(--color-gold) 45%, transparent), 0 0 2.6rem color-mix(in srgb, var(--color-gold) 45%, transparent);
+  transform: scale(1.05);
+}
+/* On the felt side of the plate, so that they never touch the headline. */
+.rummy-tags {
+  position: absolute;
+  top: -1.05rem;
+  left: 50%;
+  display: flex;
+  gap: 0.4rem;
+  transform: translateX(-50%);
+}
+.rummy-seat[data-top] .rummy-tags {
+  top: auto;
+  bottom: -1.05rem;
+}
+.rummy-tag {
+  padding: 0.05rem 0.7rem;
+  border: 0.16rem solid #22143f;
+  border-radius: 999px;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.rummy-tag-last {
   background: var(--color-coral);
   color: #fff;
-}
-
-/* On the felt side of the plate, so that it never touches the headline. */
-.rummy-seat[data-top] .tt-badge {
-  top: auto;
-  bottom: -0.95rem;
 }
 
 /* A group of cards, on the felt or on a phone. One em is the width of a card. */
@@ -139,8 +166,13 @@
   font-size: 1.4rem;
   font-weight: 700;
   line-height: 1.2;
+  text-align: center;
   white-space: nowrap;
   transform: translateX(-50%);
+}
+.rummy-left small {
+  display: block;
+  font-size: 1.25rem;
 }
 .rummy-left [data-low] {
   color: var(--color-coral);
@@ -305,5 +337,53 @@ button.rummy-choice:active,
   }
   .rummy-choices[data-roomy] {
     --card: 5.2rem;
+  }
+}
+/* The smallest ones, and phones set to large letters: what can be read elsewhere goes, so that the hand never hides under the button. */
+@media (max-height: 600px) {
+  .rummy-phone {
+    gap: 0.45rem;
+  }
+  .rummy-phone .tp-turn {
+    padding-block: 0.4rem;
+  }
+  .rummy-phone .tp-turn h1 {
+    font-size: 1.25rem;
+  }
+  .rummy-phone .tp-turn p,
+  .rummy-spare,
+  .rummy-offer:nth-child(n + 3) {
+    display: none;
+  }
+  .tb-hand.rummy-hand {
+    --cw: 3.8rem;
+    padding-top: 0.75rem;
+  }
+  .rummy-choices,
+  .rummy-choices[data-roomy] {
+    --card: 3.4rem;
+  }
+  .rummy-choice {
+    gap: 0.35rem;
+    padding-block: 0.5rem;
+    font-size: 1rem;
+  }
+  .rummy-offers {
+    gap: 0.45rem;
+  }
+  .rummy-offer {
+    min-height: 3rem;
+    font-size: 1rem;
+  }
+  .rummy-picture {
+    font-size: 1.75rem;
+  }
+  .rummy-line .tp-why {
+    font-size: 0.95rem;
+    line-height: 1.2;
+  }
+  .rummy-main {
+    min-height: 3.2rem;
+    font-size: 1.15rem;
   }
 }

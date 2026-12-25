@@ -38,10 +38,7 @@ function Cards({ view, table, me, send, busy }: Props) {
   return (
     <PhoneScreen
       actions={
-        !mine.canPlay ? (
-          // The buttons get their place beforehand. Otherwise the cards would jump up, and "Lie!" would land under a thumb.
-          <div className="trap-later" aria-hidden />
-        ) : top ? (
+        !mine.canPlay ? undefined : top ? (
           <>
             <button type="button" className="btn btn-mint trap-answer" data-testid="believe" disabled={busy} aria-disabled={!picked.length} onClick={() => (picked.length ? play() : tellWhy("To play on, pick one to three cards first."))}>
               Believe it
@@ -70,6 +67,8 @@ function Cards({ view, table, me, send, busy }: Props) {
           <Why why={why}>{hint(view, mine, picked.length, picked.filter((c) => !mine.real.includes(c)).length)}</Why>
         </div>
       )}
+      {/* The buttons have their place before they come. Otherwise the cards would jump up, and "Lie!" would land under a thumb. */}
+      {!mine.canPlay && <div className="trap-later" aria-hidden />}
     </PhoneScreen>
   );
 }
@@ -220,6 +219,11 @@ function TheirWalk(props: Props) {
   return <Scene {...props} title={`${name} is on the trapdoor`} sub={`${odds === 1 ? "Only the rotten board is left." : `The chance of falling is 1 in ${odds}.`} Look up!`} mood="think" />;
 }
 
+/** Browsers refuse to shake a phone that nobody has touched yet, and complain about it. */
+function rattle(pattern: number[]): void {
+  if ((navigator as { userActivation?: UserActivation }).userActivation?.hasBeenActive ?? true) buzz(pattern);
+}
+
 /** The whole phone is the trapdoor now, and you are on it. */
 function MyWalk({ view, table, me }: Props) {
   const { odds, outcome, points } = view.walk!;
@@ -228,8 +232,8 @@ function MyWalk({ view, table, me }: Props) {
   const last = view.round >= view.rounds;
   useEffect(() => {
     // Two creaks under your feet, along with the ones on the TV. Then the fall, if it comes to that.
-    if (!outcome) buzz([0, 950, 30, 600, 60]);
-    if (outcome === "fell") buzz([60, 60, 260]);
+    if (!outcome) rattle([0, 950, 30, 600, 60]);
+    if (outcome === "fell") rattle([60, 60, 260]);
   }, [outcome]);
   return (
     <div className="trap-mine" data-outcome={outcome ?? "wait"} data-calm={table.calm ? "" : undefined} data-testid="on-the-trapdoor">

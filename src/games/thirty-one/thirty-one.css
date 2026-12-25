@@ -72,6 +72,13 @@
 .t31 .ts-floor {
   padding-top: 0.9rem;
 }
+@keyframes t31-page {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+.t31-page {
+  animation: t31-page 0.35s ease-out;
+}
 
 .t31 .tt-badge {
   top: -1.05rem;
@@ -411,6 +418,10 @@
 .t31-finale .ts-sheet {
   max-width: 50rem;
 }
+/* Two or three winners take their room from the sheet. */
+.t31-finale[data-shared] .ts-sheet {
+  max-width: 45rem;
+}
 
 /* ------------------------------------------------------------------ */
 /* The phone                                                           */
@@ -614,4 +625,50 @@
   gap: 0.7rem;
   padding-block: 0.2rem;
   border-top: 2px solid var(--color-line);
+}
+
+/* Short phones, and longer ones with the browser's bars in the way: everything a size smaller, so that nothing scrolls. */
+@media (max-height: 660px) {
+  .t31-phone .tp-turn {
+    min-height: 0;
+  }
+}
+@media (max-height: 620px) {
+  .t31-phone {
+    gap: 0.45rem;
+  }
+  .t31-phone .tp-turn {
+    padding-block: 0.4rem 0.45rem;
+  }
+  .t31-phone .tb-hand {
+    --cw: 5.4rem !important;
+  }
+  .t31-count p {
+    min-height: 3.1rem;
+  }
+  .t31-count b,
+  .t31-count [data-long] b {
+    font-size: 3.6rem;
+  }
+  .t31-sources,
+  .t31-sources[data-roomy] {
+    font-size: 2.7rem;
+  }
+  .t31-sources button {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.4rem;
+    text-align: left;
+  }
+  .t31-sources button > span {
+    font-size: 1rem;
+  }
+  .t31-sure {
+    font-size: 1rem;
+    line-height: 1.25;
+  }
+  .t31-throw {
+    min-height: 3.8rem;
+  }
 }

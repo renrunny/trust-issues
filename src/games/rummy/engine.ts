@@ -9,8 +9,8 @@ import type { Meld, Move, State } from "./rules";
 
 /** Everybody finds their cards before somebody starts. */
 const DEAL_SECONDS = 3;
-/** The table stays as it is, so that the last move can be seen. */
-const STOP_SECONDS = 3;
+/** The table stays as it is, so that the last move can be seen and what is said over it can be read. */
+const STOP_SECONDS = 4;
 /** What everyone was left with, and who gets the points. */
 const COUNT_SECONDS = 12;
 

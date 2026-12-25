@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import type { Card } from "@/cards/cards";
-import { fmt } from "@/hub/kit";
+import { cap } from "@/games/_shared/play";
+import type { TableView } from "@/hub/contract";
+import { fmt, listNames } from "@/hub/kit";
 import type { Direction, View } from "./rules";
 
 export const QUEEN: Card = "QS";
@@ -26,11 +28,17 @@ export function opening(view: View): string {
   return `the ${name} of clubs`;
 }
 
-/** What nobody has caught yet: "9 hearts and the queen still to come". */
-export function stillToCome({ heartsLeft: n, queenWith }: View): string {
-  const hearts = n ? `${n} ${n === 1 ? "heart" : "hearts"}` : "";
-  const both = [hearts, queenWith ? "" : `${n ? "the" : "The"} queen`].filter(Boolean).join(" and ");
-  return both ? `${both} still to come` : "Nothing left to catch";
+/** What nobody has caught yet: "9 hearts and the queen still to come". The jack only counts when it is worth something. */
+export function stillToCome({ heartsLeft: n, queenWith, jack, jackWith }: View): string {
+  const out = [n ? `${n} ${n === 1 ? "heart" : "hearts"}` : "", queenWith ? "" : "the queen", jack && !jackWith ? "the jack" : ""].filter(Boolean);
+  return out.length ? `${cap(listNames(out))} still to come` : "Nothing left to catch";
+}
+
+/** Who has the fewest points: "Maya is ahead with 4 points". */
+export function aheadLine(view: View, table: Pick<TableView, "who">): string {
+  const first = view.seats.filter((s) => s.place === 1);
+  if (first.length === view.seats.length) return "All square";
+  return `${listNames(first.map((s) => table.who(s.id).name))} ${first.length === 1 ? "is" : "are"} ahead with ${points(first[0].total)}`;
 }
 
 /** Whether the queen is lying on the table right now. */

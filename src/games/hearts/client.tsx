@@ -4,18 +4,18 @@
 
 import type { ReactNode } from "react";
 import { Line } from "@/games/_shared/news";
-import { seatSpot, TrickPile } from "@/games/_shared/Table";
+import { seatSpot } from "@/games/_shared/Table";
 import { Fact, RoundTable, Stage } from "@/games/_shared/Tv";
 import { defineClient, type SeatView, type TableView } from "@/hub/contract";
 import { HeartSign } from "./art";
-import { Between } from "./Between";
+import { Between, Trick } from "./Between";
 import { MoonShot, QueenLands } from "./Moments";
 import { Passing } from "./Passing";
 import { LookPhone, PassPhone, PlayPhone, ScorePhone } from "./PhoneParts";
 import { Caught, Total } from "./Plate";
 import type { Move, SeatInfo, View } from "./rules";
 import { Final, HandScores } from "./Scores";
-import { points, queenDown, useBeat } from "./words";
+import { aheadLine, opening, points, queenDown, useBeat } from "./words";
 import "./hearts.css";
 
 /** How long the four cards lie there before the queen gets her moment, and how long the moon is up. */
@@ -24,20 +24,27 @@ const MOON_BEAT = 4600;
 
 /** Instead of the newest line, when there is something better to say. */
 function headline(view: View, table: TableView): ReactNode {
-  if (view.phase === "forced" && !view.trick.length) return <Line text={view.status} table={table} />;
-  if (view.phase !== "pass" && view.phase !== "passed") return undefined;
-  // Which way the cards go is in the middle of the table already.
+  if (view.phase === "pass" || view.phase === "passed") return beforePlay(view, table);
+  if (view.trickNo > 1) return view.phase === "forced" && !view.trick.length ? <Line text={view.status} table={table} /> : undefined;
+  // The first card plays itself, so whose it is gets said once, for as long as it lies there alone.
+  const first = view.trick[0]?.seat ?? view.turn;
+  return first && view.trick.length < 2 ? <Line text={`{${first}} has ${opening(view)} and starts.`} table={table} /> : undefined;
+}
+
+/** Which way the cards go is in the middle of the table, and who is ready is on the plates, so there is room for the rest. */
+function beforePlay(view: View, table: TableView): string {
+  if (view.phase === "pass" && view.direction === "across") return "Pass three straight across the table.";
   if (view.hand > 1 && view.hand === view.hands) return "This is the last hand. Fewest points wins.";
-  if (view.phase === "pass") return view.direction === "across" ? view.status : undefined;
-  return view.direction === "keep" ? "What you have is what you play." : "Have a look at what you got.";
+  if (view.phase === "passed") return view.direction === "keep" ? "What you have is what you play." : "Have a look at what you got.";
+  return view.hand === 1 ? "Every heart costs a point, the queen of spades 13. Fewest points wins." : `${aheadLine(view, table)}.`;
 }
 
 function plate(seat: SeatView, p: SeatInfo, view: View, below: boolean) {
   const passing = view.phase === "pass";
   // Until the first card is played everybody holds the same number, and the table is busy enough.
   const dealt = passing || view.phase === "passed";
-  const takes = view.phase === "trick" && view.winning === seat.id && view.worth > 0;
-  const mood = takes ? ("shock" as const) : view.chasing === seat.id ? ("sly" as const) : view.queenWith === seat.id ? ("sad" as const) : undefined;
+  const takes = view.phase === "trick" && view.winning === seat.id ? view.worth : 0;
+  const mood = takes > 0 ? ("shock" as const) : takes < 0 ? ("win" as const) : view.chasing === seat.id ? ("sly" as const) : view.queenWith === seat.id ? ("sad" as const) : undefined;
   return {
     sub: passing ? p.ready ? <span className="text-mint">Ready</span> : "Choosing" : <Total p={p} view={view} />,
     cards: dealt ? undefined : p.cards,
@@ -56,7 +63,6 @@ export default defineClient<View, Move>({
     const queen = view.phase === "trick" && queenDown(view);
     const shot = view.phase === "score" && !!view.summary?.moon;
     const past = useBeat(table.step, queen ? QUEEN_BEAT : shot ? MOON_BEAT : 0);
-    const order = view.seats.map((s) => s.id);
     return (
       <div className="hrt">
         <Stage
@@ -78,9 +84,9 @@ export default defineClient<View, Move>({
             </Fact>
           }
         >
-          <RoundTable table={table} about={(seat) => plate(seat, view.seats[seat.index], view, seatSpot(seat.index, order.length).y < 30)}>
+          <RoundTable table={table} about={(seat) => plate(seat, view.seats[seat.index], view, seatSpot(seat.index, view.seats.length).y < 30)}>
             {view.trick.length ? (
-              <TrickPile plays={view.trick} order={order} winner={view.phase === "trick" ? view.winning : null} sweep={view.phase === "trick"} size={order.length > 4 ? undefined : "7rem"} />
+              <Trick view={view} table={table} />
             ) : view.phase === "pass" || view.phase === "passed" ? (
               <Passing view={view} table={table} />
             ) : (
@@ -97,6 +103,7 @@ export default defineClient<View, Move>({
     if (props.view.summary) return <ScorePhone {...props} />;
     if (props.view.phase === "pass") return <PassPhone {...props} />;
     if (props.view.phase === "passed") return <LookPhone {...props} />;
-    return <PlayPhone {...props} />;
+    // A new trick starts with nothing picked, whatever became of the last one.
+    return <PlayPhone key={`${props.view.hand}:${props.view.trickNo}`} {...props} />;
   },
 });

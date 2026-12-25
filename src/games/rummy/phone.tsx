@@ -2,7 +2,7 @@
 
 /** The phone: draw one, lay down what you can, throw one away. One thing at a time. */
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cardName, lowValue, rankLabel, rankName, rankOf, SUIT_NAMES, suitOf, type Card } from "@/cards/cards";
 import { CardBack, CardFace } from "@/components/cards/CardFace";
 import { Hand } from "@/games/_shared/Hand";
@@ -39,6 +39,18 @@ function whose(meld: MeldInfo, table: TableView, me: string): string {
 /* Pieces                                                              */
 /* ------------------------------------------------------------------ */
 
+/**
+ * What a tap brings up often lies right where the finger still is, and the second tap of a double tap
+ * would play it. So nothing can be sent in the first moments of a new step.
+ */
+function useSteady(step: string): () => boolean {
+  const since = useRef(0);
+  useEffect(() => {
+    since.current = performance.now();
+  }, [step]);
+  return () => performance.now() - since.current > 350;
+}
+
 /** The hand, with a line above it for whatever has to be said, and the button that sorts it. */
 function Holding({ mine, ranked, sort, why, children, picked, playable, onTap, onBlocked }: {
   mine: Mine;
@@ -55,11 +67,13 @@ function Holding({ mine, ranked, sort, why, children, picked, playable, onTap, o
     <div className="mt-auto">
       <div className="flex items-center gap-3">
         <div className="rummy-line">
-          <Why why={why ?? null}>{children || `${cap(some(mine.points, "point"))} in your hand`}</Why>
+          <Why why={why ?? null}>{children || `${cap(some(mine.points, "point"))} to get rid of`}</Why>
         </div>
-        <button type="button" className="rummy-sort" data-testid="sort" onClick={() => sort(!ranked)}>
-          Sort by {ranked ? "suit" : "number"}
-        </button>
+        {mine.hand.length > 2 && (
+          <button type="button" className="rummy-sort" data-testid="sort" onClick={() => sort(!ranked)}>
+            Sort by {ranked ? "suit" : "number"}
+          </button>
+        )}
       </div>
       <Hand
         className="rummy-hand"
@@ -76,10 +90,14 @@ function Holding({ mine, ranked, sort, why, children, picked, playable, onTap, o
 
 const Note = ({ children }: { children: ReactNode }) => <p className="text-mute text-center text-[1.05rem] leading-snug font-semibold text-balance">{children}</p>;
 
-/** What lies on the table, small, with whose it is. `room` is how high it may get, in rem. */
+/** Any smaller than this, in rem, and nobody can read the corners. */
+const SMALLEST = 1.7;
+
+/** What lies on the table, small, with whose it is. `room` is how high it may get, in rem: if that isn't enough to read it, it is left to the TV. */
 function OnTheTable({ view, table, room }: { view: View; table: TableView; room: number }) {
   if (!view.melds.length) return null;
   const { size } = arrange(view.melds.map((m) => m.cards.length), { x: 0, y: 0, w: 20.5, h: room });
+  if (size < SMALLEST) return null;
   return (
     <div className="rummy-table" role="group" aria-label="On the table" style={{ fontSize: `${Math.min(3.2, size)}rem` }}>
       {view.melds.map((m) => (
@@ -97,7 +115,7 @@ function Draw({ view, table, mine, send, busy, hand }: Props & { mine: Mine; han
   const { top } = view.pile;
   const draw = (from: "stock" | "pile") => !busy && void send({ type: "draw", from });
   return (
-    <PhoneScreen>
+    <PhoneScreen className="rummy-phone">
       <Turn mine title="Your turn: draw a card" />
       <div className="rummy-choices" data-roomy={mine.hand.length <= 8 ? "" : undefined}>
         <button type="button" className="rummy-choice" data-testid="draw-stock" onClick={() => draw("stock")}>
@@ -113,7 +131,12 @@ function Draw({ view, table, mine, send, busy, hand }: Props & { mine: Mine; han
           <p className="rummy-choice text-mute">Nothing thrown away yet</p>
         )}
       </div>
-      {mine.pileHelps && <p className="text-mint text-center leading-snug font-bold text-balance">{plain(mine.pileHelps.replace(`The ${cardName(top!)}`, "It"), table)}</p>}
+      {mine.pileHelps && <p className="rummy-hint text-mint text-center leading-snug font-bold text-balance">{plain(mine.pileHelps.replace(`The ${cardName(top!)}`, "It"), table)}</p>}
+      {mine.hand.length <= 8 && (
+        <div className="rummy-offers rummy-spare">
+          <OnTheTable view={view} table={table} room={mine.pileHelps ? 3.6 : 5.4} />
+        </div>
+      )}
       {hand}
     </PhoneScreen>
   );
@@ -194,9 +217,9 @@ function mainAction(mine: Mine, picked: readonly Card[]): { text: string; move?:
   return { text: `Throw away the ${cardName(card)}${mine.hand.length === 1 ? " and go out" : ""}`, move: { type: "discard", card } };
 }
 
-/** In the place of offers: why there are none, and what lies on the table if there is room for both. */
-function Instead({ view, table, picked, full }: { view: View; table: TableView; picked: readonly Card[]; full: boolean }) {
-  const note = picked.length ? `Nothing goes with the ${cardName(picked[0])} yet.` : view.melds.length ? null : "Nothing to lay down yet. Keep cards that go together.";
+/** In the place of offers: why there are none, and what lies on the table if there is room for both. The last card needs no note. */
+function Instead({ view, table, picked, full, last }: { view: View; table: TableView; picked: readonly Card[]; full: boolean; last: boolean }) {
+  const note = last ? null : picked.length ? `Nothing goes with the ${cardName(picked[0])} yet.` : view.melds.length ? null : "Nothing to lay down yet. Keep cards that go together.";
   return (
     <>
       {note && <Note>{note}</Note>}
@@ -207,6 +230,7 @@ function Instead({ view, table, picked, full }: { view: View; table: TableView; 
 
 /** The line at the top. */
 function laying(mine: Mine, can: boolean): { title: string; sub?: string } {
+  if (mine.canGoOut && mine.hand.length === 1) return { title: "You can go out!", sub: "This is your last card" };
   if (mine.canGoOut) return { title: "You can go out!", sub: mine.double ? "All in one go counts double" : "Get rid of every card" };
   return can ? { title: "Lay down what you can", sub: "Then throw one card away" } : { title: "Throw one card away" };
 }
@@ -218,10 +242,13 @@ function Lay(props: Props & { mine: Mine; ranked: boolean; sort: (ranked: boolea
   const ideas = offersFor(props, mine, []);
   // What the button at the bottom says already isn't said again up here.
   const ready = pickedGroup(mine, picked)?.cards.join();
-  const offers = (ready ? ideas : offersFor(props, mine, picked)).filter((o) => o.key !== ready).slice(0, mine.hand.length > 8 ? 2 : 3);
+  // A card that goes with nothing leaves the ideas where they are, so that nobody throws it and forgets them.
+  const found = ready ? [] : offersFor(props, mine, picked);
+  const offers = (found.length ? found : ideas).filter((o) => o.key !== ready).slice(0, mine.hand.length > 8 ? 2 : 3);
   const main = mainAction(mine, picked);
   return (
     <PhoneScreen
+      className="rummy-phone"
       actions={
         <button
           type="button"
@@ -245,7 +272,7 @@ function Lay(props: Props & { mine: Mine; ranked: boolean; sort: (ranked: boolea
             <span>{o.text}</span>
           </button>
         ))}
-        {!offers.length && !ready && <Instead view={view} table={table} picked={picked} full={mine.hand.length > 8} />}
+        {!offers.length && !ready && <Instead view={view} table={table} picked={picked} full={mine.hand.length > 8} last={mine.hand.length === 1} />}
       </div>
       <Holding {...props} why={why} picked={picked} playable={mine.hand} onTap={tap}>
         {mine.drawn && `You ${mine.locked ? "took" : "drew"} the ${cardName(mine.drawn)}`}
@@ -260,7 +287,7 @@ function Lay(props: Props & { mine: Mine; ranked: boolean; sort: (ranked: boolea
 
 function Wait({ view, table, title, hand }: Props & { title: string; hand: ReactNode }) {
   return (
-    <PhoneScreen>
+    <PhoneScreen className="rummy-phone">
       <Turn mine={false} title={title} />
       <div className="rummy-offers">
         {view.melds.length ? <OnTheTable view={view} table={table} room={view.mine!.hand.length > 8 ? 11 : 16} /> : <Note>Collect three of a kind, or three in a row of one suit.</Note>}
@@ -298,9 +325,11 @@ function Counted(props: Props) {
   );
 }
 
-export function RummyPhone(props: Props) {
-  const { view, table } = props;
+export function RummyPhone({ send: sendNow, ...rest }: Props) {
+  const { view, table } = rest;
   const mine = view.mine!;
+  const steady = useSteady(table.step);
+  const props: Props = { ...rest, send: async (move) => (steady() ? sendNow(move) : { ok: false, message: "" }) };
   const [ranked, sort] = useState(false);
   const hand = <Holding mine={mine} ranked={ranked} sort={sort} />;
   if (view.summary) return <Counted {...props} />;

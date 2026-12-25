@@ -7,7 +7,7 @@ import type { Card } from "@/cards/cards";
 import { CardBack, CardFace } from "@/components/cards/CardFace";
 import { SeatPlate } from "@/games/_shared/Table";
 import type { PlayerId, TvProps } from "@/hub/contract";
-import { Avatar } from "@/hub/kit";
+import { Avatar, cx } from "@/hub/kit";
 import { arrange, fanWidth, pilesAt, seatAt, STEP, TABLE, type Spot } from "./layout";
 import type { Happened, View } from "./rules";
 import "./rummy.css";
@@ -69,11 +69,21 @@ function Pile({ at, size, count, label, children }: { at: Spot; size: number; co
   );
 }
 
+/** How many cards are left, and that it matters once there won't be another stock. */
+function StockLeft({ view }: { view: View }) {
+  return (
+    <span data-low={view.lastStock && view.stock <= 5 ? "" : undefined}>
+      {view.stock ? `${view.stock} left` : "Empty"}
+      {view.lastStock && view.stock > 0 && <small>then the hand ends</small>}
+    </span>
+  );
+}
+
 function Stock({ view, at, size, seat }: { view: View; at: Spot; size: number; seat: (id: PlayerId) => Spot }) {
   const { last, stock } = view;
   return (
-    <Pile at={at} size={size} count={stock} label={<span data-low={view.lastStock && stock <= 5 ? "" : undefined}>{stock} left</span>}>
-      {stock > 0 && <CardBack className="relative" />}
+    <Pile at={at} size={size} count={stock} label={<StockLeft view={view} />}>
+      {stock > 0 ? <CardBack className="relative" /> : <span className="rummy-none" />}
       {last.type === "draw" && last.from === "stock" && (
         <span key={`${last.who}${stock}`} className="rummy-goes" style={way(seat(last.who), at)}>
           <CardBack />
@@ -123,6 +133,52 @@ function Dealing({ view, from, size, seat }: { view: View; from: Spot; size: num
 }
 
 /* ------------------------------------------------------------------ */
+/* Everybody                                                           */
+/* ------------------------------------------------------------------ */
+
+const Crown = () => (
+  <svg viewBox="0 0 24 19" aria-hidden className="ml-[0.3em] inline-block w-[1em] align-[-0.06em]">
+    <path d="M2 5l5 4 5-7.5L17 9l5-4-2.4 12.5H4.4z" fill="var(--color-gold)" stroke="#22143f" strokeWidth={1.5} strokeLinejoin="round" />
+  </svg>
+);
+
+/** A plate, with tags on the side of the felt: whose turn it is, and who is nearly out. */
+function Seat({ view, table, i, leads }: Props & { i: number; /** Nobody has more points. */ leads: boolean }) {
+  const s = view.seats[i];
+  const at = seatAt(i, view.seats.length);
+  const who = table.who(s.id);
+  const active = view.turn === s.id;
+  const last = s.cards === 1 && view.phase !== "deal";
+  return (
+    <div className="rummy-seat" data-active={active ? "" : undefined} data-top={at.top ? "" : undefined} style={{ left: `${at.x}rem`, top: `${at.y}rem` }}>
+      <SeatPlate
+        below={at.top}
+        seat={{
+          id: s.id,
+          name: who.name,
+          avatar: who.avatar,
+          active,
+          dim: who.gone,
+          mood: view.phase === "stop" ? (s.cards ? "shock" : "win") : last && !active ? "sly" : undefined,
+          cards: s.cards,
+          tone: last ? "var(--color-coral)" : undefined,
+          sub: view.target ? (
+            <span className={cx("text-[1.4rem]", leads && "text-gold")}>
+              {s.score === 1 ? "1 point" : `${s.score} points`}
+              {leads && <Crown />}
+            </span>
+          ) : undefined,
+        }}
+      />
+      <span className="rummy-tags">
+        {active && <b className="rummy-tag">{who.bot ? "Playing" : "Your turn"}</b>}
+        {last && <b className="rummy-tag rummy-tag-last">One card left</b>}
+      </span>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* All of it                                                           */
 /* ------------------------------------------------------------------ */
 
@@ -138,30 +194,9 @@ export function Felt({ view, table }: Props) {
       <Discards view={view} at={piles.pile} size={piles.size} seat={seat} />
       <Melds view={view} table={table} seat={seat} />
       {view.phase === "deal" && <Dealing key={view.hand} view={view} from={piles.stock} size={piles.size} seat={seat} />}
-      {view.seats.map((s, i) => {
-        const at = seatAt(i, n);
-        const who = table.who(s.id);
-        const last = s.cards === 1 && view.phase !== "deal";
-        return (
-          <div key={s.id} className="rummy-seat" data-last={last ? "" : undefined} data-top={at.top ? "" : undefined} style={{ left: `${at.x}rem`, top: `${at.y}rem` }}>
-            <SeatPlate
-              below={at.top}
-              seat={{
-                id: s.id,
-                name: who.name,
-                avatar: who.avatar,
-                active: view.turn === s.id,
-                dim: who.gone,
-                mood: view.phase === "stop" ? (s.cards ? "shock" : "win") : last && view.turn !== s.id ? "sly" : undefined,
-                cards: s.cards,
-                badge: last ? "One card left" : undefined,
-                tone: last ? "var(--color-coral)" : undefined,
-                sub: view.target ? <span className={s.score === best && best > 0 ? "text-gold" : undefined}>{s.score === 1 ? "1 point" : `${s.score} points`}</span> : undefined,
-              }}
-            />
-          </div>
-        );
-      })}
+      {view.seats.map((s, i) => (
+        <Seat key={s.id} view={view} table={table} i={i} leads={s.score === best && best > 0} />
+      ))}
     </div>
   );
 }

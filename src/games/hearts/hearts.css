@@ -154,22 +154,98 @@
 }
 
 /* ------------------------------------------------------------------ */
+/* TV: the trick, and what it costs                                    */
+/* ------------------------------------------------------------------ */
+
+/* A finished trick lies there for as long as the rules allow, and is off the table just before the next one. */
+.hrt .tt-trick[data-sweep] {
+  animation-delay: 1.65s;
+}
+.hrt-trick {
+  position: relative;
+}
+/* With five or six the cards keep clear of the plates, also of the ones with long names. */
+.hrt-trick[data-crowd] .tt-trick {
+  --rx: 1.95em;
+}
+.hrt-trick[data-crowd="5"] .tt-trick {
+  --ry: 1.26em;
+}
+@keyframes hrt-stakes {
+  0% { transform: translate(-50%, -50%); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--sx) * 27rem), calc(-50% + var(--sy) * 13rem)); }
+}
+/* On top of the cards, but not on the corner of the nearest one. */
+.hrt-stakes {
+  position: absolute;
+  top: calc(50% - 0.7rem);
+  left: 50%;
+  z-index: 25;
+  font-size: 2.1rem;
+  transform: translate(-50%, -50%);
+}
+.hrt-stakes[data-sweep] {
+  animation: hrt-stakes 0.5s 1.65s cubic-bezier(0.5, 0, 0.8, 0.5) both;
+}
+.hrt-stakes > .hrt-cost {
+  font-size: 1em;
+}
+.hrt-trick[data-crowd] .hrt-stakes {
+  top: 50%;
+  font-size: 2.8rem;
+}
+/* Without animation the trick stays lying (see tables.css), and so does its price. */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .hrt-stakes[data-sweep] {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* TV: between two tricks                                              */
 /* ------------------------------------------------------------------ */
 
-/* Late, so that nothing flashes by when the next card comes at once. */
+/* Late enough for the last trick to be gone from the eye. */
 .hrt-between {
   display: flex;
   align-items: center;
   gap: 2rem;
-  animation: fade 0.35s 0.7s ease-out both;
+  animation: fade 0.3s 0.25s ease-out both;
+}
+.hrt-between-words {
+  max-width: 17rem;
+}
+.hrt-between b {
+  white-space: nowrap;
+}
+/* With both cards caught there is only text, and that stands in the middle. */
+.hrt-between[data-plain] {
+  text-align: center;
+}
+.hrt-between[data-plain] .hrt-pips {
+  justify-content: center;
 }
 .hrt-out {
-  display: flex;
+  position: relative;
   font-size: 7rem;
 }
-.hrt-out > * + * {
-  margin-left: -0.5em;
+.hrt-out + .hrt-out {
+  margin-left: -0.4em;
+}
+.hrt-out > .hrt-cost {
+  position: absolute;
+  bottom: -0.9rem;
+  left: 0.4rem;
+  font-size: 1.8rem;
+  animation: none;
+}
+/* Six long names leave a narrow table. */
+.hrt-between[data-crowd] {
+  gap: 1.4rem;
+}
+.hrt-between[data-crowd] .hrt-out {
+  font-size: 5.4rem;
 }
 .hrt-pips {
   display: grid;
@@ -258,7 +334,7 @@
   position: relative;
   z-index: 2;
   margin-top: 1.4rem;
-  font-size: 14rem;
+  font-size: 13rem;
 }
 .hrt-moon-title {
   --tone: var(--color-gold);
@@ -272,12 +348,20 @@
   margin-top: 0;
   font-size: 4.2rem;
 }
+.hrt-moon-why {
+  position: relative;
+  z-index: 3;
+  margin-top: 1.7rem;
+  font-size: 1.8rem;
+  font-weight: 800;
+  text-shadow: 0 0 0.6rem var(--color-ink), 0 0 0.6rem var(--color-ink), 0 0 1.2rem var(--color-ink);
+}
 .hrt-moon-rest {
   position: relative;
   z-index: 3;
   display: flex;
   gap: 3rem;
-  margin-top: 2.4rem;
+  margin-top: 1rem;
 }
 .hrt-moon-rest li {
   position: relative;
@@ -289,8 +373,8 @@
   align-items: center;
 }
 .hrt-moon-rest .hrt-cost {
-  margin: -0.9rem 0 0.3rem;
-  font-size: 1.9rem;
+  margin: -0.5rem 0 0.1rem;
+  font-size: 1.8rem;
 }
 @keyframes hrt-rain {
   0% { opacity: 0; transform: translateY(0) rotate(-20deg); }

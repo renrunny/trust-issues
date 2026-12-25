@@ -179,6 +179,13 @@
 /* The TV, left: whose turn it is and what is at stake                 */
 /* ------------------------------------------------------------------ */
 
+/* Only there to give the strip room for two lines, so that the table stays where it is when the news gets longer. */
+.tenk-tv {
+  display: contents;
+}
+.tenk-tv .ts-strip {
+  height: 4.3rem;
+}
 .tenk-stage {
   display: grid;
   width: 100%;
@@ -215,7 +222,7 @@
 }
 .tenk-hero {
   flex: none;
-  margin-top: 1.5rem;
+  margin: 1.5rem -1.2rem 0 0;
   font-size: 10rem;
   animation: tenk-hero 0.45s cubic-bezier(0.2, 1.2, 0.4, 1) both;
 }
@@ -226,6 +233,8 @@
   flex-direction: column;
 }
 .tenk-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 2.1rem;
   font-weight: 800;
   line-height: 1.2;
@@ -238,11 +247,11 @@
   align-items: center;
   color: var(--color-gold);
   font-family: var(--ff-display), ui-sans-serif, sans-serif;
-  font-size: 6.9rem;
+  font-size: 6.3rem;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
   letter-spacing: -0.03em;
-  line-height: 0.98;
+  line-height: 1.07;
   text-shadow: 0 0.05em 0 #00000066;
 }
 .tenk-stake[data-none] .tenk-number {
@@ -276,7 +285,6 @@
   --tone: var(--color-gold);
   flex: none;
   padding: 0.3rem 0.9rem 0.4rem;
-  margin-top: 0.4rem;
   border: 0.18rem solid var(--tone);
   border-radius: 1.2rem;
   background: color-mix(in srgb, var(--tone) 16%, var(--color-ink));
@@ -298,6 +306,11 @@
   font-weight: 800;
   line-height: 1.05;
 }
+/* "nearly 1 in 2" next to a long name and four figures. */
+.tenk-sign[data-long] b {
+  font-size: 1.5rem;
+  line-height: 1.47;
+}
 
 /* ------------------------------------------------------------------ */
 /* The TV, right: the race                                             */
@@ -307,11 +320,11 @@
   --name: 1.8rem;
   --score: 2.5rem;
   /* As big as the lane allows. An avatar is 1.8 times its font size. */
-  --face: min(3rem, calc((31rem / var(--n) - var(--name) * 1.2 - 1.2rem) / 1.8));
+  --face: min(3.4rem, calc((30.6rem / var(--n) - var(--name) * 1.2 - 1.2rem) / 1.8));
   --half: calc(var(--face) * 0.9);
   /* Room beside the track, for a name on the left and the score on the right. */
   --names: 0rem;
-  --scores: 7.4rem;
+  --scores: 8.1rem;
   --left: calc(var(--names) + var(--half) + 0.7rem);
   --right: calc(var(--scores) + var(--half) + 0.2rem);
   position: relative;
@@ -325,8 +338,15 @@
   --name: 1.4rem;
   --score: 1.8rem;
   --face: min(2rem, calc((31rem / var(--n) - 1rem) / 1.8));
-  --names: 11.5rem;
-  --scores: 6.1rem;
+  --names: 11.9rem;
+  --scores: 6.2rem;
+}
+/* 10,350 */
+.tenk-race[data-long] {
+  --scores: 9.7rem;
+}
+.tenk-race[data-crowd][data-long] {
+  --scores: 7.4rem;
 }
 .tenk-race-head {
   position: relative;
@@ -435,6 +455,12 @@
   line-height: 1.2;
   white-space: nowrap;
 }
+.tenk-crown-name {
+  margin-left: 0.3em;
+  font-size: 1.3em;
+  line-height: 0;
+  vertical-align: -0.02em;
+}
 /* In the last round there is a word about everybody: under the score, or under the name in a crowd. */
 .tenk-state {
   display: block;
@@ -539,7 +565,19 @@
   --wait: 1.1s;
 }
 .tenk-last-round .ts-moment {
-  background: linear-gradient(180deg, #0c0a1d00, #0c0a1df2 1.5rem);
+  background: none;
+}
+.tenk-last-round .ts-moment-title + p {
+  font-size: 2.8rem;
+}
+/* The table makes room for it. */
+@keyframes tenk-behind {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.tenk-stage[data-behind] {
+  opacity: 0;
+  animation: tenk-behind 0.25s 1.1s ease-out both;
 }
 .tenk-last-round .ts-moment > svg {
   animation: tenk-hero 0.4s 1.2s cubic-bezier(0.2, 1.2, 0.4, 1) both;
@@ -751,6 +789,16 @@
   font-weight: 700;
 }
 
+/* The line at the top is short or long, and what is under it stays where it is. */
+.tenk-watch .tp-turn {
+  display: flex;
+  min-height: 4.6rem;
+  flex-direction: column;
+  justify-content: center;
+}
+.tenk-watch-more .tp-turn {
+  min-height: 6.05rem;
+}
 .tenk-mini {
   display: flex;
   min-height: 5rem;
@@ -782,7 +830,7 @@
   font-size: 0.8em;
   vertical-align: -0.08em;
 }
-.tenk-figure span {
+.tenk-mini .tenk-figure span {
   color: #e9cfe0;
   font-size: 0.9rem;
 }
@@ -806,6 +854,9 @@
 }
 .tenk-standings li[data-me] {
   box-shadow: inset 0 0 0 2px var(--color-paper);
+}
+.tenk-standings li[data-turn] .tenk-standing-face {
+  outline: 0.18rem solid var(--color-gold);
 }
 .tenk-standings small {
   color: var(--color-mute);

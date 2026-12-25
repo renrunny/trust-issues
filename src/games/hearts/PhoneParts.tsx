@@ -87,7 +87,11 @@ export function PassPhone({ view, table, send, busy }: Props) {
         )
       }
     >
-      <Turn mine={!done} title={done ? `Your three go to ${to}` : `Pick three cards for ${to}`} sub={done ? "As soon as everybody is ready." : undefined} />
+      <Turn
+        mine={!done}
+        title={done ? `Three for ${to}` : `Pick three cards for ${to}`}
+        sub={done ? "They go as soon as everybody is ready." : mine.ready ? "Until you pass again, the old three count." : undefined}
+      />
       <div className="hrt-fill">
         <Tray cards={picked} who={mine.passTo!} table={table} onBack={done ? undefined : tap} />
       </div>
@@ -153,12 +157,11 @@ const worthLine = (n: number): string => (n < 0 ? `${points(-n)} off for whoever
 
 export function PlayPhone({ view, table, me, send, busy }: Props) {
   const mine: Mine = view.mine!;
-  const [picked, tap, drop] = usePicked(mine.hand);
+  const [picked, tap] = usePicked(mine.hand);
   const [why, tellWhy] = useWhy();
   const myTurn = view.phase === "play" && view.turn === me.id;
   // With one card that fits there is nothing to choose, so it is picked up already.
   const card = myTurn ? (picked[0] ?? mine.only) : null;
-  const can = !!card && mine.playable.includes(card);
   const caught = view.seats.find((s) => s.id === me.id)!.points;
   return (
     <PhoneScreen
@@ -169,13 +172,11 @@ export function PlayPhone({ view, table, me, send, busy }: Props) {
             type="button"
             className="btn btn-gold btn-lg hrt-go"
             data-testid="play"
-            disabled={busy || !can}
-            onClick={() => {
-              drop();
-              if (card) void send({ type: "play", card });
-            }}
+            disabled={busy || !card}
+            // The card stays up until it has left the hand, so that a slow line doesn't look like a no.
+            onClick={() => card && void send({ type: "play", card })}
           >
-            {can ? `Play the ${cardName(card)}` : "Pick a card"}
+            {card ? `Play the ${cardName(card)}` : "Pick a card"}
           </button>
         ) : (
           <LastTrick last={view.last} table={table} me={me.id} />
@@ -196,7 +197,10 @@ export function PlayPhone({ view, table, me, send, busy }: Props) {
         cards={mine.hand}
         picked={card ? [card] : []}
         playable={myTurn ? mine.playable : undefined}
-        onTap={tap}
+        onTap={(c) => {
+          tellWhy(null);
+          tap(c);
+        }}
         onBlocked={(c) => tellWhy(mine.blocked[c] ?? "Not that one.")}
         size={sizeOf(mine.hand)}
         perRow={mine.hand.length > 13 ? 9 : ONE_ROW}
@@ -211,18 +215,19 @@ export function ScorePhone({ view, table, me }: Props) {
   const s = view.summary!;
   const row = s.rows.find((r) => r.id === me.id)!;
   const best = s.rows.filter((r) => r.place === 1);
-  const ahead = row.place === 1 ? "Nobody has fewer." : `${listNames(best.map((r) => table.who(r.id).name))} ${best.length === 1 ? "is" : "are"} ahead with ${best[0].total}.`;
-  const good = table.over ? row.place === 1 : row.points <= 0;
+  const first = row.place === 1;
+  const won = best.length === 1 ? "You win!" : "You share the win!";
+  const ahead = first ? "Nobody has fewer." : `${listNames(best.map((r) => table.who(r.id).name))} ${best.length === 1 ? "is" : "are"} ahead with ${points(best[0].total)}.`;
+  const good = table.over ? first : row.points <= 0;
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 px-2 text-center">
       <Character index={me.avatar} mood={good ? "win" : row.points >= 13 ? "sad" : "idle"} className="text-[8.5rem]" />
       <h1 className="font-display text-[2rem] leading-[1.08] font-extrabold text-balance">
-        {s.moon === me.id && <MoonSign className="mr-2 align-[-0.1em]" />}
-        {plain(view.mine!.ask, table)}
+        {s.moon === me.id && !table.over && <MoonSign className="mr-2 align-[-0.1em]" />}
+        {table.over && first ? won : plain(view.mine!.ask, table)}
       </h1>
       <p className="text-mute text-[1.15rem] leading-snug font-semibold text-balance">
-        {s.hand > 1 && !table.over && `That makes ${points(row.total)}. `}
-        {ahead}
+        {table.over ? `You have ${points(row.total)}.` : `${s.hand > 1 ? `That makes ${points(row.total)}. ` : ""}${ahead}`}
       </p>
     </div>
   );

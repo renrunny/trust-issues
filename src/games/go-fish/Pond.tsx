@@ -25,15 +25,10 @@ export function Pond({ pond }: { pond: Pool }) {
           <stop offset="0" stopColor="#5fc87f" />
           <stop offset="1" stopColor="#2f8f5b" />
         </linearGradient>
-        <radialGradient id="gf-ground">
-          <stop offset="0.55" stopColor="#1f7a57" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#1f7a57" stopOpacity="0" />
-        </radialGradient>
         <clipPath id="gf-inside">
           <path d={shore(pond)} />
         </clipPath>
       </defs>
-      <ellipse cx={x} cy={y + 8} rx={rx * 1.75} ry={ry * 1.5} fill="url(#gf-ground)" />
       <path d={shore({ ...pond, y: y + 9 }, 19)} fill={INK} />
       <path d={shore(pond, 18)} fill="url(#gf-grass)" {...line} strokeWidth={5} />
       <path d={shore(pond, 6)} fill="#f0d9a2" {...line} />

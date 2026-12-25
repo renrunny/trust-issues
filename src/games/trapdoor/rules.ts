@@ -248,9 +248,6 @@ function viewOf(s: State, me: PlayerId | null): View {
   };
 }
 
-/** Everybody's points without the ones from this round. */
-const before = (s: State): Record<PlayerId, number> => Object.fromEntries(s.order.map((id) => [id, s.scores[id] - s.gained[id]]));
-
 /* ------------------------------------------------------------------ */
 /* The rules                                                           */
 /* ------------------------------------------------------------------ */
@@ -281,8 +278,7 @@ export default defineRules<State, Move, View>({
 
   waiting: (s) => (s.phase === "turn" ? [s.turn!] : []),
 
-  // Phones show these the moment they change, which would tell the caller how it went before the cards are over.
-  scores: (s) => (s.phase === "reveal" ? before(s) : s.scores),
+  scores: (s) => s.scores,
 
   results: (s, seats) => results(s, seats),
 

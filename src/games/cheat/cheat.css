@@ -474,6 +474,14 @@
   transform: rotate(-3deg);
   animation: cht-slam 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
+.cht-verdict[data-tone="gold"] {
+  width: auto;
+}
+.cht-verdict[data-tone="gold"] strong {
+  font-size: 4.2rem;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+}
 .cht-verdict[data-tone="coral"] strong {
   background: var(--color-coral);
   color: #fff;
@@ -499,6 +507,7 @@
 /* ------------------------------------------------------------------ */
 
 .cht-ending {
+  --sheet: 54rem;
   display: flex;
   align-items: center;
   gap: 2rem;
@@ -518,6 +527,9 @@
 .cht-winner > span:first-child {
   font-size: 12rem;
   line-height: 0;
+}
+.cht-winner > span[data-two] {
+  font-size: 8.4rem;
 }
 .cht-last {
   display: flex;

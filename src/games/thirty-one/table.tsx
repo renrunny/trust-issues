@@ -5,7 +5,7 @@
 import { useState, type CSSProperties } from "react";
 import type { Card } from "@/cards/cards";
 import { CardBack, CardFace, SUIT_COLOURS, SuitSign } from "@/components/cards/CardFace";
-import { Line } from "@/games/_shared/news";
+import { Line, plain } from "@/games/_shared/news";
 import { seatSpot, Stack, towards } from "@/games/_shared/Table";
 import { Fact, Moment, RoundTable, Stage } from "@/games/_shared/Tv";
 import type { PlayerId, TvProps } from "@/hub/contract";
@@ -135,23 +135,29 @@ function Knocking({ view, table }: Props) {
 
 function ThirtyOne({ view, table }: Props) {
   const { winners, dealt, rows } = view.summary!;
+  const alone = winners.length === 1;
   return (
     <Moment
       table={table}
       confetti
-      who={winners.length === 1 ? winners[0] : null}
-      title={<span className="t31-cheer">31!</span>}
+      who={alone ? winners[0] : null}
+      title={<span className={alone ? "t31-cheer" : undefined}>31!</span>}
       sub={`for ${winners.map((id) => table.who(id).name).join(" and ")}${dealt ? ", straight from the deal" : ""}`}
     >
-      {rows
-        .filter((r) => winners.includes(r.id))
-        .map((r) => (
-          <span key={r.id} className="flex gap-3 text-[7.5rem]">
-            {r.cards.map((card) => (
-              <CardFace key={card} card={card} />
-            ))}
-          </span>
-        ))}
+      <div className={cx("flex", alone ? "text-[7.5rem]" : "gap-10 text-[6rem]")}>
+        {rows
+          .filter((r) => winners.includes(r.id))
+          .map((r) => (
+            <span key={r.id} className="flex flex-col items-center gap-3">
+              {!alone && <Character index={table.who(r.id).avatar} mood="win" className="text-[9rem]" />}
+              <span className="flex gap-3">
+                {r.cards.map((card) => (
+                  <CardFace key={card} card={card} />
+                ))}
+              </span>
+            </span>
+          ))}
+      </div>
     </Moment>
   );
 }
@@ -169,11 +175,11 @@ function Finale({ view, table }: Props) {
   const best = places.filter((p) => p.place === 1);
   const long = view.end === "last";
   return (
-    <div className="t31-finale">
+    <div className="t31-finale" data-shared={best.length > 1 ? "" : undefined}>
       {!table.calm && <Confetti />}
       <div className="flex items-end justify-center">
         {best.slice(0, 3).map((p) => (
-          <Character key={p.id} index={table.who(p.id).avatar} mood="win" crowned className={best.length > 1 ? "text-[11rem]" : "text-[16rem]"} />
+          <Character key={p.id} index={table.who(p.id).avatar} mood="win" crowned className={best.length > 2 ? "text-[8rem]" : best.length > 1 ? "text-[10rem]" : "text-[16rem]"} />
         ))}
       </div>
       <div className="ts-sheet">
@@ -216,6 +222,20 @@ function Finale({ view, table }: Props) {
 /* All of it                                                           */
 /* ------------------------------------------------------------------ */
 
+/** What fits into the two lines of the strip. */
+const STRIP = 100;
+
+/**
+ * What the strip says while the hands are up, one thing after the other: how it
+ * ended, and then what is left of everybody. With long names the price gets a
+ * page of its own. (Cut before the names are in: "Ethan J." ends in a full stop too.)
+ */
+function pagesOf({ line, note, reason }: NonNullable<View["summary"]>, table: Props["table"]): string[] {
+  const how = plain(line, table).length > STRIP ? line.match(/[^.]+\./g)!.map((x) => x.trim()) : [line];
+  // First the cards speak. A 31 has said it all already.
+  return [...(reason === "31" ? [] : ["All hands up!"]), ...how, ...(note ? [note] : [])];
+}
+
 export function ThirtyOneTv({ view, table }: Props) {
   const { summary, knock, phase } = view;
   const n = table.seats.length;
@@ -223,7 +243,12 @@ export function ThirtyOneTv({ view, table }: Props) {
   const cheer = summary?.reason === "31" ? CHEER : 0;
   /** From here on everybody can see who pays. The candles go out right after it. */
   const up = allUp(summary);
-  const beat = useBeats(table.step, phase === "show" ? [up, up + 2.8] : view.turn ? [PONDER] : []);
+  const pages = summary ? pagesOf(summary, table) : [];
+  const each = pages.length > 3 ? 2.1 : 2.8;
+  const beat = useBeats(table.step, phase === "show" ? [up, up + each, up + 2 * each] : view.turn ? [PONDER] : []);
+
+  /** Instead of the newest line. */
+  const says = summary ? pages[Math.min(beat, pages.length - 1)] : beat ? view.prompt : undefined;
 
   if (table.over && summary) return <Stage table={table} news={view.news} sheet={<Finale view={view} table={table} />} />;
 
@@ -240,7 +265,13 @@ export function ThirtyOneTv({ view, table }: Props) {
       <Stage
         table={table}
         news={view.news}
-        headline={summary ? <Verdict key={beat} view={view} table={table} beat={beat} /> : beat ? <Line text={view.prompt} table={table} /> : undefined}
+        headline={
+          says && (
+            <span key={says} className="t31-page">
+              <Line text={says} table={table} />
+            </span>
+          )
+        }
         left={<Fact label="Hand">{view.handNo}</Fact>}
         right={
           view.mustKnock ? (
@@ -282,11 +313,4 @@ export function ThirtyOneTv({ view, table }: Props) {
       </Stage>
     </div>
   );
-}
-
-/** First the cards speak, then this says what it means, and then what is left of everybody. */
-function Verdict({ view, table, beat }: Props & { beat: number }) {
-  const { line, note, reason } = view.summary!;
-  const wait = beat === 0 && reason === "knock";
-  return <Line text={wait ? "All hands up!" : beat === 2 && note ? note : line} table={table} />;
 }

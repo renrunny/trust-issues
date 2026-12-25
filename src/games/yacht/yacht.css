@@ -411,25 +411,22 @@
 }
 .yt-slot > span {
   position: absolute;
-  bottom: -0.2rem;
+  bottom: 0.02rem;
   display: inline-flex;
   align-items: center;
   gap: 0.25em;
-  padding: 0.05em 0.6em 0.1em;
-  border-radius: 999px;
-  background: #22143f;
-  color: #fff;
-  font-size: 0.85rem;
+  color: #22143f;
+  font-size: 0.88rem;
   font-weight: 800;
-  line-height: 1.35;
+  line-height: 1.25;
 }
 .yt-slot[data-kept] {
   background: var(--game);
 }
 .yt-slot[data-kept] > svg {
   /* Not transform: that belongs to the throw. */
-  scale: 0.9;
-  translate: 0 -0.15em;
+  scale: 0.86;
+  translate: 0 -0.17em;
 }
 .yt-slot[data-tone="idle"] > svg {
   filter: brightness(0.5);

@@ -17,6 +17,12 @@ const TRICKS = 13;
 /** Not a card has been played yet. */
 const isBidding = (view: View): boolean => view.phase === "deal" || view.phase === "bid" || view.phase === "ready";
 
+/** Whether the finished trick on the table broke a nil, or was the last one a nil had to get through. */
+function settledNil(view: View): "nilBroken" | "nilMade" | null {
+  const what = view.phase === "trick" ? view.highlight?.kind : undefined;
+  return what === "nilBroken" || what === "nilMade" ? what : null;
+}
+
 /* ------------------------------------------------------------------ */
 /* A side's board                                                      */
 /* ------------------------------------------------------------------ */
@@ -47,7 +53,11 @@ export function Board({ view, side, table }: { view: View; side: Side; table: Ta
       <div className="sp-board-top">
         <Mates side={line} table={table} />
         <b className={cx("sp-score", ahead && "text-gold")}>{`${line.score}`.replace("-", "\u2212")}</b>
-        {bags > 0 && <span className={cx("sp-bags", bags >= 8 && "text-coral")}>{bags === 1 ? "1 bag" : `${bags} bags`}</span>}
+        {bags > 0 && (
+          <span className="sp-bags" data-full={bags >= 8 ? "" : undefined}>
+            {bags === 1 ? "1 bag" : `${bags} bags`}
+          </span>
+        )}
       </div>
       {/* While the bids come in they are on the table, in the fan. */}
       {!isBidding(view) && (
@@ -127,7 +137,8 @@ function Lead({ view, table }: { view: View; table: TableView }) {
 function Middle({ view, table }: { view: View; table: TableView }) {
   if (view.trick.length) {
     // Without motion a trick would be gone the moment it is complete, so there it simply stays until the next one.
-    const sweep = view.phase === "trick" && !table.calm;
+    // When a nil is settled it stays put as well, until the big moment covers it.
+    const sweep = view.phase === "trick" && !table.calm && !settledNil(view);
     return <TrickPile plays={view.trick} order={view.seats.map((s) => s.id)} winner={view.winning?.seat} sweep={sweep} size="7.2rem" />;
   }
   return view.phase === "play" || view.phase === "last" ? <Lead view={view} table={table} /> : <Share view={view} table={table} />;
@@ -174,8 +185,8 @@ function Later({ children }: { children: ReactNode }) {
 
 /** A nil is the one thing worth stopping the table for. */
 function NilMoment({ view, table }: { view: View; table: TableView }) {
-  const what = view.highlight?.kind;
-  if (view.phase !== "trick" || (what !== "nilBroken" && what !== "nilMade")) return null;
+  const what = settledNil(view);
+  if (!what) return null;
   const made = what === "nilMade";
   const who = made ? view.seats.filter((s) => s.nil === "made").map((s) => s.id) : [view.highlight!.who];
   const names = listNames(who.map((id) => table.who(id).name));

@@ -248,7 +248,7 @@ function Waiting({ view, table, mine, me }: Seated) {
 
 const PLACES = ["", "You win the hand!", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth"];
 
-function HandOver({ view, table, mine, me }: Seated) {
+function HandOver({ view, mine, me }: Seated) {
   const s = view.summary!;
   const row = s.rows.find((r) => r.id === me.id)!;
   const shared = s.winners.length > 1 && row.place === 1;
@@ -265,7 +265,7 @@ function HandOver({ view, table, mine, me }: Seated) {
         {row.lies ? `You told ${some(row.lies, "lie")} and were ${row.caught ? `caught ${times(row.caught)}` : "never caught"}.` : "You never told a lie."}{" "}
         {row.calls > 0 && `You called cheat ${times(row.calls)}, and were right ${row.right === row.calls ? "every time" : times(row.right)}.`}
       </p>
-      {!s.final && <p className="text-[1.1rem] font-bold">{cap(`the next hand is coming`)}.</p>}
+      {!s.final && <p className="text-[1.1rem] font-bold">The next hand is coming.</p>}
     </Rest>
   );
 }

@@ -7,7 +7,7 @@ import type { TableView } from "@/hub/contract";
 import { Character, fmt, listNames } from "@/hub/kit";
 import { MoonSign } from "./art";
 import type { SummaryRow, View } from "./rules";
-import { JACK, points, QUEEN, WAY } from "./words";
+import { aheadLine, JACK, QUEEN, WAY } from "./words";
 
 /** As many finished hands as fit on the last sheet. */
 const HANDS_SHOWN = 6;
@@ -25,17 +25,12 @@ function Hearts({ n }: { n: number }) {
 
 const Won = ({ card }: { card: string }) => <CardFace card={card} className="mx-auto my-[-0.6rem] text-[2.4rem]" />;
 
-function headline(view: View, table: TableView): string {
-  const first = view.summary!.rows.filter((r) => r.place === 1);
-  if (first.length === view.seats.length) return "All square";
-  return `${listNames(first.map((r) => table.who(r.id).name))} ${first.length === 1 ? "is" : "are"} ahead with ${points(first[0].total)}`;
-}
-
-/** What comes next, and what the last cards were about when nobody played them. */
-function next(view: View): string {
+/** What comes next, or why nothing does. */
+function next(view: View, table: TableView): string {
   const s = view.summary!;
-  if (s.last) return "That was the last hand.";
-  return s.next === "keep" ? "Next hand: nobody passes." : `Next hand: three cards go ${WAY[s.next!]}.`;
+  if (!s.last) return s.next === "keep" ? "Next hand: nobody passes." : `Next hand: three cards go ${WAY[s.next!]}.`;
+  const there = s.rows.filter((r) => view.limit !== null && r.total >= view.limit).map((r) => table.who(r.id).name);
+  return there.length ? `${listNames(there)} reached ${view.limit}, so that was the last hand.` : "That was the last hand.";
 }
 
 export function HandScores({ view, table }: { view: View; table: TableView }) {
@@ -45,8 +40,8 @@ export function HandScores({ view, table }: { view: View; table: TableView }) {
     <ScoreSheet
       table={table}
       best="low"
-      title={headline(view, table)}
-      sub={next(view)}
+      title={aheadLine(view, table)}
+      sub={next(view, table)}
       columns={["Hearts", "Queen", ...(view.jack ? ["Jack"] : [])]}
       rows={s.rows.map((r) => ({
         who: r.id,
@@ -80,7 +75,13 @@ export function Final({ view, table }: { view: View; table: TableView }) {
   const label = (i: number) => (shown.length > 4 && i > 0 ? String(early + i + 1) : `Hand ${early + i + 1}`);
   return (
     <div className="flex items-center gap-4" style={{ "--sheet": "61rem" } as CSSProperties}>
-      {winners.length === 1 && <Character index={table.who(winners[0].id).avatar} mood="win" crowned className="shrink-0 text-[10.5rem]" />}
+      {winners.length < 3 && (
+        <div className="flex shrink-0 flex-col items-center gap-3">
+          {winners.map((w) => (
+            <Character key={w.id} index={table.who(w.id).avatar} mood="win" crowned className={winners.length === 1 ? "text-[10.5rem]" : "text-[8.5rem]"} />
+          ))}
+        </div>
+      )}
       <ScoreSheet
         table={table}
         best="low"

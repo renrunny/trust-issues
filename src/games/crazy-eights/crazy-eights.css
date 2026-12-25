@@ -20,6 +20,7 @@
 .ce8 .ts-news {
   justify-self: center;
   max-width: 54rem;
+  margin-top: -0.5rem;
   animation: none;
 }
 .ce8-line {
@@ -739,6 +740,29 @@
   line-height: 1.1;
   transform: rotate(8deg);
   animation: ce8-stamp 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) 1.5s both;
+}
+
+/* With older rules underneath it, the poster makes some room. */
+.ce8-added:has(.ce8-row) {
+  gap: 2rem;
+}
+.ce8-added:has(.ce8-row) .ce8-hung {
+  margin-top: 1.2rem;
+}
+.ce8-added:has(.ce8-row) .ce8-poster {
+  width: 57rem;
+}
+.ce8-added:has(.ce8-row) .ce8-art {
+  width: 29.5rem;
+}
+.ce8-added:has(.ce8-row) .ce8-hung h3 {
+  font-size: 4.1rem;
+}
+.ce8-added:has(.ce8-row) .ce8-hung .ce8-print p:not(.ce8-thanks) {
+  font-size: 2rem;
+}
+.ce8-added:has(.ce8-row) .ce8-stamp {
+  top: -2rem;
 }
 
 /* A hand laid open on the score sheet. */

@@ -37,6 +37,7 @@ export function Phone({ view, table, me, send, busy }: PhoneProps<View, Move>) {
   if (view.turn !== me.id) {
     return (
       <PhoneScreen
+        className={cx("tenk-watch", sub && "tenk-watch-more")}
         actions={
           <button type="button" className="btn btn-ghost" data-testid="crib" onClick={() => setCrib(true)}>
             What are the dice worth?
@@ -71,9 +72,16 @@ export function Phone({ view, table, me, send, busy }: PhoneProps<View, Move>) {
       <Tray shelf={<Shelf view={view} />} className="tenk-tray-phone">
         <Felt view={view} table={table} picked={picked} tap={tap} roll={() => !busy && void send({ type: "roll" })} />
       </Tray>
-      <Why why={why}>{view.phase === "pick" && !choice && "Tap the bright dice to keep them."}</Why>
+      <Why why={why}>{view.phase === "pick" && hintFor(view, picked)}</Why>
     </PhoneScreen>
   );
+}
+
+/** What to do with the bright dice, and that there are more of them: easy to miss, and those points would be lost. */
+function hintFor(view: View, picked: readonly number[]): string | null {
+  if (!picked.length) return "Tap the bright dice to keep them.";
+  const more = view.dice.filter((die, i) => die.scores && !picked.includes(i)).length;
+  return more ? `The other bright ${more === 1 ? "die scores" : "dice score"} too.` : null;
 }
 
 const needsLine = (view: View): string | undefined => (view.chase ? `You need ${fmt(view.chase.needs)} to go in front.` : undefined);
@@ -91,7 +99,7 @@ function Sum({ view, me, nameOf, picked }: { view: View; me: string; nameOf: (id
   if (view.phase === "ready") return <Figure big={fmt(view.offer!.points)} small={`left on the table by ${nameOf(view.offer!.from)}`} />;
   if (view.outcome) return <Figure big={fmt(view.stake)} small={view.outcome.kind === "bank" ? "safe in the bank" : "gone"} gone={view.outcome.kind === "bust"} />;
   const hot = view.laps > 0;
-  if (picked) return <Figure big={fmt(picked.stake)} small={`${fmt(picked.points)} for ${picked.label}`} hot={hot} />;
+  if (picked) return <Figure big={fmt(picked.stake)} small={view.stake ? `with ${fmt(picked.points)} for ${picked.label}` : `for ${picked.label}`} hot={hot} />;
   return <Figure big={fmt(view.stake)} small={needsLine(view) ?? (view.took ? `at stake, ${fmt(view.took.points)} of it from ${nameOf(view.took.from)}` : "at stake")} quiet={!view.stake} hot={hot} />;
 }
 
@@ -248,10 +256,10 @@ function Standings({ view, table, me }: { view: View; table: TableView; me: stri
   return (
     <ol className="tenk-standings" aria-label="Scores" style={{ "--n": Math.max(rows.length, 4) } as CSSProperties}>
       {rows.map(({ seat, p }) => (
-        <li key={seat.id} data-me={seat.id === me ? "" : undefined} style={{ "--runner": memberOf(seat.avatar).color, "--far": `${(100 * p.score) / end}%` } as CSSProperties}>
+        <li key={seat.id} data-me={seat.id === me ? "" : undefined} data-turn={seat.id === view.turn ? "" : undefined} style={{ "--runner": memberOf(seat.avatar).color, "--far": `${(100 * p.score) / end}%` } as CSSProperties}>
           <Avatar index={seat.avatar} dim={seat.gone} className="tenk-standing-face" />
           <span className="min-w-0 flex-1 truncate">{seat.id === me ? "You" : seat.name}</span>
-          {p.last === "waiting" && <small>still to play</small>}
+          {p.last === "waiting" && <small>{seat.id === view.turn ? "last turn" : "still to play"}</small>}
           <b className={cx(p.place === 1 && p.score > 0 && "text-gold")}>{fmt(p.score)}</b>
         </li>
       ))}

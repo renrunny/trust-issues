@@ -7,13 +7,14 @@
  */
 
 import type { CSSProperties, ReactNode } from "react";
+import { rankOf, type Card } from "@/cards/cards";
 import type { PlayerId, SeatView, TableView } from "@/hub/contract";
-import { CardBack, CardFace, Character, memberOf, useClock, type Mood } from "@/hub/kit";
+import { CardBack, CardFace, Character, Confetti, listNames, memberOf, useClock, type Mood } from "@/hub/kit";
 import { Line } from "@/games/_shared/news";
 import { cap } from "@/games/_shared/play";
 import { BackArt, Fan, Pile } from "./pile";
 import type { View } from "./rules";
-import { inWords, spoken, times, turnsAt } from "./words";
+import { inWords, sentences, spoken, times, turnsAt } from "./words";
 
 /* ------------------------------------------------------------------ */
 /* Where everybody sits                                                */
@@ -47,12 +48,14 @@ const at = ({ x, y, size }: Chair): CSSProperties => ({ "--x": `${x}rem`, "--y":
 export function Room({ view, table, told, going }: { view: View; table: TableView; /** The cards have been turned over and seen. */ told: boolean; /** The pile is on its way to whoever has to take it. */ going: boolean }) {
   const n = table.seats.length;
   const chair = (id: PlayerId) => chairOf(table.who(id).index, n);
-  const { phase, reveal, claim, current } = view;
+  const { phase, reveal, claim, current, summary } = view;
   const counts = table.seats.map((s) => view.seats[s.id].cards);
   const least = Math.min(...counts);
   // Everybody starts with the same, and then there is nobody to crown. Whoever has to take the pile loses it at once.
-  const leads = (id: PlayerId) => view.seats[id].cards === least && least < Math.max(...counts) - 1 && !(told && reveal?.shares.some((x) => x.who === id));
+  const leads = (id: PlayerId) => (summary ? summary.winners.includes(id) : view.seats[id].cards === least && least < Math.max(...counts) - 1 && !(told && reveal?.shares.some((x) => x.who === id)));
   const put = claim?.count ?? 0;
+  // At the very end the last cards are lifted off the pile and turned over.
+  const turned = summary?.last && !summary.last.called ? summary.last.cards.length : 0;
   return (
     <div className="cht-room" data-phase={phase} data-crowd={n > 5 ? "" : undefined}>
       <BackArt />
@@ -66,10 +69,10 @@ export function Room({ view, table, told, going }: { view: View; table: TableVie
         <Shares view={view} chair={chair} going={going} />
       ) : (
         <div className="cht-share">
-          <Pile size={view.pile} fresh={phase === "window" ? put : 0} from={chair(current).x} />
+          <Pile size={view.pile - turned} fresh={phase === "window" ? put : 0} from={chair(current).x} />
         </div>
       )}
-      {view.pile > 0 && !reveal && <PileLabel view={view} table={table} />}
+      {view.pile > 0 && !reveal && !summary && <PileLabel view={view} table={table} />}
       <ul className="contents">
         {table.seats.map((s, i) => (
           <Plate key={s.id} seat={s} view={view} told={told} chair={chairOf(i, n)} />
@@ -77,14 +80,17 @@ export function Room({ view, table, told, going }: { view: View; table: TableVie
       </ul>
       {reveal ? (
         <>
-          <div className="cht-dark" aria-hidden />
           {[...reveal.callers, reveal.who].map((id) => (
             <Shout key={id} chair={chair(id)} loud={id !== reveal.who} crowned={leads(id)}>
               {id === reveal.who ? spoken(claim!.words) : "Cheat!"}
             </Shout>
           ))}
-          <Turned view={view} told={told} table={table} />
+          <Turned cards={reveal.cards} wrong={reveal.wrong} told={told}>
+            <Line text={takes(reveal)} table={table} />
+          </Turned>
         </>
+      ) : summary ? (
+        <Finale view={view} table={table} told={told} chair={chair} />
       ) : claim ? (
         <Speech key={view.turn} text={spoken(claim.words)} chair={chair(claim.who)} />
       ) : (
@@ -95,7 +101,11 @@ export function Room({ view, table, told, going }: { view: View; table: TableVie
 }
 
 function moodOf(id: PlayerId, view: View, told: boolean): Mood {
-  const { phase, reveal, current } = view;
+  const { phase, reveal, current, summary } = view;
+  if (summary) {
+    if (summary.winners.includes(id)) return "win";
+    return told && summary.last && !summary.last.honest ? "shock" : "happy";
+  }
   if (reveal) {
     const accused = id === reveal.who;
     const caller = reveal.callers.includes(id);
@@ -145,7 +155,7 @@ function Plate({ seat, view, told, chair }: { seat: SeatView; view: View; told: 
     <li className="cht-seat" style={at(chair)} data-shade={involved(seat.id, view) ? undefined : ""}>
       {p.cards > 0 && <Fan n={p.cards} />}
       {gets !== undefined && <span className="cht-gets">+{gets}</span>}
-      <span className="cht-plate" data-active={seat.id === view.current ? "" : undefined} data-gone={seat.gone ? "" : undefined}>
+      <span className="cht-plate" data-active={(view.summary?.winners ?? [view.current]).includes(seat.id) ? "" : undefined} data-gone={seat.gone ? "" : undefined}>
         <b>{seat.name}</b>
         {sub && <small>{sub}</small>}
         {p.answered && (
@@ -244,30 +254,38 @@ function Shares({ view, chair, going }: { view: View; chair: (id: PlayerId) => C
   });
 }
 
-/** The cards somebody called, turned over one by one, and then the verdict. */
-function Turned({ view, told, table }: { view: View; told: boolean; table: TableView }) {
-  const { cards, wrong, honest } = view.reveal!;
+/** Cards turned over one by one, and then the verdict on them. `children` is what comes of it. */
+function Turned({ cards, wrong, told, children }: { cards: readonly Card[]; wrong: readonly Card[]; told: boolean; children?: ReactNode }) {
   return (
-    <div className="cht-turned" role="status">
-      <span className="cht-cards" style={{ "--n": cards.length } as CSSProperties}>
-        {cards.map((card, i) => (
-          <span key={card} className="cht-flip" style={{ "--turn": `${turnsAt(i, cards.length)}s` } as CSSProperties}>
-            <CardFace card={card} ring={told ? (wrong.includes(card) ? "var(--color-coral)" : "var(--color-mint)") : undefined} />
-            <CardBack />
-          </span>
-        ))}
-      </span>
-      {told ? (
-        <span className="cht-verdict" data-tone={honest ? "mint" : "coral"}>
-          <strong>{!honest ? "A lie!" : cards.length === 1 ? "It's true!" : "All true!"}</strong>
-          <span>
-            <Line text={takes(view.reveal!)} table={table} />
-          </span>
+    <>
+      <div className="cht-dark" aria-hidden />
+      <div className="cht-turned" role="status">
+        <span className="cht-cards" style={{ "--n": cards.length } as CSSProperties}>
+          {cards.map((card, i) => (
+            <span key={card} className="cht-flip" style={{ "--turn": `${turnsAt(i, cards.length)}s` } as CSSProperties}>
+              <CardFace card={card} ring={told ? (wrong.includes(card) ? "var(--color-coral)" : "var(--color-mint)") : undefined} />
+              <CardBack />
+            </span>
+          ))}
         </span>
-      ) : (
-        <span className="cht-verdict">True or a lie?</span>
-      )}
-    </div>
+        {told ? (
+          <Stamp tone={wrong.length ? "coral" : "mint"} title={wrong.length ? "A lie!" : cards.length === 1 ? "It's true!" : "All true!"}>
+            {children}
+          </Stamp>
+        ) : (
+          <span className="cht-verdict">True or a lie?</span>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Stamp({ tone, title, children }: { tone: "mint" | "coral" | "gold"; title: string; children?: ReactNode }) {
+  return (
+    <span className="cht-verdict" data-tone={tone}>
+      <strong>{title}</strong>
+      <span>{children}</span>
+    </span>
   );
 }
 
@@ -276,4 +294,34 @@ function takes({ shares, pile }: NonNullable<View["reveal"]>): string {
   const [a, b] = shares.map((x) => `{${x.who}}`);
   if (shares.length === 1) return pile === 1 ? `${a} takes it back.` : `${a} takes all ${pile} cards.`;
   return `${shares.length === 2 ? `${a} and ${b}` : `All ${inWords(shares.length)}`} share the ${pile} cards.`;
+}
+
+/**
+ * The hand is over. Whoever got rid of their last cards without being called
+ * shows them now: by this time it can't be helped any more.
+ */
+function Finale({ view, table, told, chair }: { view: View; table: TableView; told: boolean; chair: (id: PlayerId) => Chair }) {
+  const { winners, last, line } = view.summary!;
+  const names = winners.map((id) => table.who(id).name);
+  return (
+    <>
+      {!table.calm && <Confetti />}
+      {last && <Speech text="No cards left!" chair={chair(winners[0])} />}
+      {last && !last.called ? (
+        <Turned cards={last.cards} wrong={last.cards.filter((c) => rankOf(c) !== view.rank)} told={told}>
+          {/* The first half of the line says who won. */}
+          <Line text={sentences(line)[1] ?? "And nobody dared to ask."} table={table} />
+        </Turned>
+      ) : (
+        <>
+          <div className="cht-dark" aria-hidden />
+          <div className="cht-turned" role="status">
+            <Stamp tone="gold" title={winners.length === 1 ? `${names[0]} wins!` : "A tie!"}>
+              {last ? "The last call came to nothing." : winners.length === 1 ? "Nobody has fewer cards." : `${listNames(names)} share the win.`}
+            </Stamp>
+          </div>
+        </>
+      )}
+    </>
+  );
 }

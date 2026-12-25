@@ -162,6 +162,8 @@ function SwapPhone({ view, table, me, send, busy }: Props) {
   const swap = mine.swap!;
   const [picked, pick] = usePicks(String(view.handNo));
   const missing = swap.count - picked.length;
+  // All the cards change hands at the same time, but what you gave should be gone as soon as you gave it.
+  const hand = view.phase === "swap" ? mine.hand.filter((c) => !swap.gave.includes(c)) : mine.hand;
   const tap = (card: Card) => pick(picked.includes(card) ? picked.filter((c) => c !== card) : [...picked, card].slice(-swap.count));
   return (
     <PhoneScreen
@@ -180,7 +182,7 @@ function SwapPhone({ view, table, me, send, busy }: Props) {
       <Prompt view={view} table={table} mine={swap.choosing} />
       <Traded swap={swap} picked={picked} table={table} />
       <Why why={null}>{swap.choosing ? "Any you like. Most people keep the best." : undefined}</Why>
-      <RankHand cards={mine.hand} legal={mine.legal} picked={swap.choosing ? picked : []} marked={swap.got} onTap={tap} />
+      <RankHand cards={hand} legal={mine.legal} picked={swap.choosing ? picked : []} marked={swap.got} onTap={tap} />
     </PhoneScreen>
   );
 }

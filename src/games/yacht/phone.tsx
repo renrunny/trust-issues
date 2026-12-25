@@ -145,7 +145,7 @@ function Header({ view, mine, did, keep, box }: HeaderProps) {
   if (mine.nextRoll === null) return <Turn mine title="Now fill a box" />;
   if (box) return <Turn mine title="Write it down, or roll again" />;
   if (keep === DICE) return <Turn mine title="Now fill a box" />;
-  return <Turn mine title={keep ? "Roll the rest, or fill a box" : "Tap the dice you want to keep"} />;
+  return <Turn mine title={keep ? "Roll the rest, or fill a box" : "Tap the dice to keep"} />;
 }
 
 /** "You have 96 points. Maya is 14 ahead." */

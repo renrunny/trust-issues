@@ -19,7 +19,7 @@
   height: 5.1rem;
 }
 .sp .ts-news {
-  max-width: 39rem;
+  max-width: 35rem;
 }
 .sp[data-long] .ts-news {
   font-size: 1.75rem;
@@ -199,6 +199,9 @@
   font-weight: 800;
   white-space: nowrap;
 }
+.sp-bags[data-full] {
+  color: var(--color-coral);
+}
 .sp-board .sp-tally {
   /* As large as the corner allows: two greedy partners can bid 26 between them. */
   font-size: min(1.5rem, 17.6rem / (var(--n) * 1.2));
@@ -349,6 +352,13 @@
 
 .sp-gasp {
   display: contents;
+}
+/* Or the top card would peep out over the words. */
+.sp .tt-trick {
+  transition: opacity 0.2s;
+}
+.sp:has(.sp-gasp) .tt-trick {
+  opacity: 0;
 }
 .sp-gasp .ts-moment {
   /* All the way across, or the players on the left and right would show through the words. */

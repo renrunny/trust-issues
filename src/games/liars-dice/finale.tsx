@@ -1,4 +1,4 @@
-/** The end: the last one with dice takes a bow, and everybody they saw off floats round them. */
+/** The end: the last one with dice takes a bow, and beside them everybody they saw off, best first. */
 
 import type { CSSProperties } from "react";
 import type { TvProps } from "@/hub/contract";
@@ -9,14 +9,15 @@ import type { View } from "./rules";
 const ORDINALS = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"];
 
 export function Finale({ view, table }: TvProps<View>) {
-  const places = [...table.results!.places].sort((a, b) => a.place - b.place);
-  const [first, ...rest] = places;
+  const [first, ...rest] = [...table.results!.places].sort((a, b) => a.place - b.place);
   const winner = table.who(first.id);
+  const rows = rest.length > 4 ? 2 : 1;
   return (
     <div className="ld-finale">
       {!table.calm && <Confetti />}
-      <h2 className="font-display">{table.results!.headline}</h2>
-      <div className="ld-bow" data-crowd={rest.length > 4 ? "" : undefined}>
+      {/* The hub's bar underneath has the headline, so this says it from the table's side. */}
+      <h2 className="font-display">{winner.name} is the last one with dice!</h2>
+      <div className="ld-bow">
         <figure className="ld-winner">
           <Character index={winner.avatar} mood="win" crowned />
           <figcaption>
@@ -24,23 +25,22 @@ export function Finale({ view, table }: TvProps<View>) {
             <DiceLeft left={view.seats.find((s) => s.id === first.id)!.dice} of={view.diceEach} />
           </figcaption>
         </figure>
-        {rest.map((p, i) => {
-          const who = table.who(p.id);
-          // Second on the left, third on the right, and so on outwards. A crowd needs a row above.
-          const out = Math.floor(i / 2);
-          const at = { "--side": i % 2 ? 1 : -1, "--out": out % 2, "--up": Math.floor(out / 2), "--i": i } as CSSProperties;
-          return (
-            <figure key={p.id} className="ld-seen-off" style={at}>
-              <span className="ld-spirit">
-                <Character index={who.avatar} mood={i ? "sad" : "deadpan"} />
-              </span>
-              <figcaption>
-                <small>{ORDINALS[p.place]}</small>
-                <b>{who.name}</b>
-              </figcaption>
-            </figure>
-          );
-        })}
+        <div className="ld-seen-off" data-rows={rows} style={{ "--columns": Math.ceil(rest.length / rows) } as CSSProperties}>
+          {rest.map((p, i) => {
+            const who = table.who(p.id);
+            return (
+              <figure key={p.id} style={{ "--i": i } as CSSProperties}>
+                <span className="ld-spirit">
+                  <Character index={who.avatar} mood={i ? "sad" : "deadpan"} />
+                </span>
+                <figcaption>
+                  <small>{ORDINALS[p.place]}</small>
+                  <b>{who.name}</b>
+                </figcaption>
+              </figure>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

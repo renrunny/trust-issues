@@ -113,6 +113,11 @@
 .ld .ts-strip {
   min-height: 4.6rem;
 }
+/* The strip only knows one headline, so each new line slides in by itself. */
+.ld-line {
+  display: block;
+  animation: ts-line 0.28s ease-out backwards;
+}
 .ld-wild {
   display: inline-flex;
   align-items: center;
@@ -233,7 +238,8 @@
 /* The cup, until it goes up and lands on its owner's head. */
 .ld-cup {
   position: absolute;
-  bottom: 5.6rem;
+  /* Low enough to leave the whole face of whoever is behind it. */
+  bottom: 5.2rem;
   left: 50%;
   z-index: 1;
   font-size: var(--cup);
@@ -480,6 +486,13 @@
   z-index: 3;
   animation: ld-say 0.38s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
+/* Moves over for the shout. */
+@keyframes ld-aside {
+  0% { transform: translateX(var(--from)); }
+}
+.ld-claim-aside {
+  animation: ld-aside 0.3s cubic-bezier(0.3, 0.7, 0.3, 1) backwards;
+}
 @keyframes ld-shout {
   0% { opacity: 0; transform: scale(0.2) rotate(-14deg); }
   45% { opacity: 1; transform: scale(1.16) rotate(2deg); }
@@ -550,8 +563,16 @@
   gap: 0.6rem;
   animation: rise 0.5s 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
-.ld-opening .ld-bid {
-  font-size: 7.4rem;
+.ld-opening .ld-hidden {
+  color: var(--color-paper);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 4.8rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.ld-hidden b {
+  font-size: 7.6rem;
 }
 .ld-opening p {
   color: var(--color-mute);
@@ -573,6 +594,12 @@
 }
 .ld-tally[data-verdict] {
   transform: none;
+}
+.ld-tally[data-many] {
+  gap: 1.6rem;
+}
+.ld-tally[data-many] .ld-verdict {
+  font-size: 4rem;
 }
 @keyframes ld-count {
   0% { transform: scale(1.35); }
@@ -620,6 +647,9 @@
 /* More than the claim: over the line. */
 .ld-places > [data-extra] {
   left: 0.3em;
+}
+.ld-places:has([data-extra]) {
+  margin-right: 0.3em;
 }
 .ld-places svg {
   position: relative;
@@ -687,25 +717,29 @@
 }
 .ld-bow {
   position: relative;
+  display: flex;
   flex: 1;
-  width: 100%;
-}
-.ld-bow::before {
-  position: absolute;
-  inset: 0 16rem;
-  background: radial-gradient(50% 50% at 50% 50%, #ffcc3d5c, #ffcc3d00);
-  content: "";
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1.4rem;
 }
 .ld-winner {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  z-index: 2;
+  position: relative;
   display: flex;
+  flex: none;
+  width: 22rem;
   flex-direction: column;
   align-items: center;
   font-size: 18rem;
-  transform: translateX(-50%);
+}
+.ld-winner::before {
+  position: absolute;
+  inset: -2rem -8rem 0;
+  background: radial-gradient(50% 50% at 50% 50%, #ffcc3d5c, #ffcc3d00);
+  content: "";
+}
+.ld-winner > * {
+  position: relative;
 }
 .ld-winner figcaption {
   display: flex;
@@ -726,22 +760,21 @@
 .ld-winner .ld-left > span::before {
   border-color: #2e200066;
 }
+/* In the order in which they held out: read from left to right, then the next row. */
 .ld-seen-off {
-  position: absolute;
-  bottom: 1.4rem;
-  left: 50%;
+  display: grid;
+  gap: 1rem 0.2rem;
+  grid-template-columns: repeat(var(--columns), 12.6rem);
+}
+.ld-seen-off figure {
   display: flex;
-  width: 13rem;
   flex-direction: column;
   align-items: center;
   font-size: 10rem;
-  transform: translateX(calc(-50% + var(--side) * (16.5rem + var(--out) * 14rem)));
-  animation: fade 0.6s calc(0.3s + var(--i) * 0.15s) both;
+  animation: fade 0.6s calc(0.3s + var(--i) * 0.15s) backwards;
 }
-.ld-bow[data-crowd] .ld-seen-off {
-  bottom: calc(0.4rem + var(--up) * 16.2rem);
+.ld-seen-off[data-rows="2"] figure {
   font-size: 8.4rem;
-  transform: translateX(calc(-50% + var(--side) * (16rem + var(--out) * 14.4rem - var(--up) * 1.2rem)));
 }
 .ld-spirit {
   opacity: 0.8;

@@ -3,8 +3,9 @@
 /** Ten Thousand on the TV: the player on turn and their dice on the left, the race on the right. */
 
 import { useEffect, useRef, useState } from "react";
+import { Line } from "@/games/_shared/news";
 import { Fact, Moment, ScoreSheet, Stage } from "@/games/_shared/Tv";
-import { Character, fmt, type Mood } from "@/hub/kit";
+import { Character, cx, fmt, listNames, type Mood } from "@/hub/kit";
 import type { TableView, TvProps } from "@/hub/contract";
 import { Cup, Flame } from "./art";
 import { lie, looseOf, Shelf, Tray, Tumbler } from "./DiceTray";
@@ -14,27 +15,42 @@ import { oneIn, RARE, rollNo } from "./words";
 
 export function Tv({ view, table }: TvProps<View>) {
   const round = view.players[view.turn].pad.length + (view.outcome ? 0 : 1);
+  const opens = view.phase === "banked" && view.lastRound?.by === view.turn && view.lastRound.toGo.length > 0;
+  const now = nowLine(view);
   return (
-    <Stage
-      table={table}
-      news={view.news}
-      sheet={view.summary && <TheEnd view={view} table={table} />}
-      left={<Fact label="Round">{round}</Fact>}
-      right={view.next && <Fact label="Next">{table.who(view.next).name}</Fact>}
-    >
-      <div className="tenk-stage">
-        <div className="tenk-play">
-          <TurnHead view={view} table={table} />
-          <Tray shelf={<Shelf view={view} />} className="tenk-tray-tv">
-            <Dice view={view} />
-            {view.phase === "bust" && <Bust table={table} />}
-          </Tray>
+    <div className="tenk-tv">
+      <Stage
+        table={table}
+        news={view.news}
+        headline={now && <Line text={now} table={table} />}
+        sheet={view.summary && <TheEnd view={view} table={table} />}
+        left={<Fact label="Round">{round}</Fact>}
+        right={view.next && <Fact label="Next">{table.who(view.next).name}</Fact>}
+      >
+        <div className="tenk-stage" data-behind={opens ? "" : undefined}>
+          <div className="tenk-play">
+            <TurnHead view={view} table={table} />
+            <Tray shelf={<Shelf view={view} />} className="tenk-tray-tv">
+              <Dice view={view} />
+              {view.phase === "bust" && <Bust table={table} />}
+            </Tray>
+          </div>
+          <Race view={view} table={table} />
         </div>
-        <Race view={view} table={table} />
-      </div>
-      {view.phase === "banked" && view.lastRound?.by === view.turn && view.lastRound.toGo.length > 0 && <LastRound view={view} table={table} />}
-    </Stage>
+        {opens && <LastRound view={view} table={table} />}
+      </Stage>
+    </div>
   );
+}
+
+/**
+ * What the strip says where "{p1} rolls." would be old news: what these dice are
+ * good for, or what the choice is. Null for the newest line.
+ */
+function nowLine(view: View): string | null {
+  if (view.phase === "ready" && view.offer) return view.status;
+  if (view.phase !== "pick" || view.stake || view.news.at(-1)?.sound === "big") return null;
+  return `{${view.turn}} can keep ${listNames(view.scoring.map((g) => g.label))}.`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -55,7 +71,7 @@ function TurnHead({ view, table }: { view: View; table: TableView }) {
         <p className="tenk-name">{who.name}</p>
         <div className="tenk-number">
           <p>
-            <Climb to={points} calm={table.calm} />
+            <Climb key={who.id} to={points} calm={table.calm} />
           </p>
           {view.laps > 0 && view.phase !== "bust" && <Flame className="tenk-flame" />}
         </div>
@@ -79,15 +95,16 @@ function labelOf(view: View, table: TableView): string {
 /** What this roll can add, or how dangerous the next one is. In the last round only winning counts. */
 function Sign({ view }: { view: View }) {
   if (view.outcome) return null;
-  if (view.chase) return <Pill key="chance" tone="gold" big={oneIn(view.chase.chance)} small="chance" />;
+  if (view.chase?.chance === 100) return <Pill key="enough" tone="gold" big="Enough" small="to go in front" />;
+  if (view.chase) return <Pill key="chance" tone="gold" big={oneIn(view.chase.chance)} small="to get there" />;
   if (view.phase === "pick") return <Pill key="more" tone="gold" big={`+${fmt(view.scoring.reduce((sum, g) => sum + g.points, 0))}`} small="to take" />;
   const next = view.phase === "ready" ? view.offer : view.roll;
-  return next && next.bust > RARE ? <Pill key="risk" tone="coral" big={oneIn(next.bust)} small="is a bust" /> : null;
+  return next && next.bust > RARE ? <Pill key="risk" tone="coral" big={oneIn(next.bust)} small="to go bust" /> : null;
 }
 
 function Pill({ tone, big, small }: { tone: "gold" | "coral"; big: string; small: string }) {
   return (
-    <p className="tenk-sign" data-tone={tone}>
+    <p className="tenk-sign" data-tone={tone} data-long={big.length > 8 ? "" : undefined}>
       <b>{big}</b> {small}
     </p>
   );
@@ -154,6 +171,7 @@ function LastRound({ view, table }: { view: View; table: TableView }) {
 
 function TheEnd({ view, table }: { view: View; table: TableView }) {
   const { bestTurn, mostLost } = view.summary!;
+  const top = (points: number, most: { points: number } | null, tone: string) => <span className={cx(points === most?.points && tone)}>{fmt(points)}</span>;
   const players = Object.values(view.players);
   const winners = players.filter((p) => p.place === 1).map((p) => <Character key={p.id} index={table.who(p.id).avatar} mood="win" crowned />);
   return (
@@ -162,14 +180,13 @@ function TheEnd({ view, table }: { view: View; table: TableView }) {
       <ScoreSheet
         table={table}
         title={table.results?.headline}
-        sub={
-          <span className="flex justify-center gap-8">
-            {bestTurn && <span>{`Best turn: ${table.who(bestTurn.who).name}, ${fmt(bestTurn.points)}`}</span>}
-            {mostLost && <span>{`Most lost: ${table.who(mostLost.who).name}, ${fmt(mostLost.points)}`}</span>}
-          </span>
-        }
-        columns={["Turns", "Busts", "Best turn"]}
-        rows={players.map((p) => ({ who: p.id, cells: [p.pad.length, p.busts, fmt(p.best)], total: p.score, mark: p.place === 1 ? "good" : undefined }))}
+        columns={["Best turn", "Busts", "Lost in busts"]}
+        rows={players.map((p) => ({
+          who: p.id,
+          cells: [top(p.best, bestTurn, "text-gold"), p.busts, top(p.lost, mostLost, "text-coral")],
+          total: p.score,
+          mark: p.place === 1 ? "good" : undefined,
+        }))}
       />
       {winners[1]}
     </div>

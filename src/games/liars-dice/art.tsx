@@ -81,6 +81,9 @@ export function Bubble({ x, w, top = 0.4, h, tip, fill, edgeColour = INK }: { x:
   const bottom = top + h;
   // The tail leaves the bubble on the side of the speaker, and bends a little on its way.
   const root = Math.min(x + w / 2 - 4, Math.max(x - w / 2 + 4, tip.x));
+  // From far away it only points at them, or it would run over everybody in between.
+  const reach = Math.abs(tip.x - root) > 6 ? 0.84 : 1;
+  tip = { x: root + (tip.x - root) * reach, y: bottom + (tip.y - bottom) * reach };
   const bend = { x: root + (tip.x - root) * 0.25, y: bottom + (tip.y - bottom) * 0.7 };
   const tail = `M${root - 1.7} ${bottom - 0.6}Q${bend.x - 0.9} ${bend.y} ${tip.x} ${tip.y}Q${bend.x + 0.9} ${bend.y} ${root + 1.7} ${bottom - 0.6}Z`;
   const body = <rect x={x - w / 2} y={top} width={w} height={h} rx={Math.min(3.4, h / 2)} />;

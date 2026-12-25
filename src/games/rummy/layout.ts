@@ -29,7 +29,7 @@ export function seatAt(i: number, n: number): Spot & { top: boolean } {
 }
 
 /** The free felt between the plates. */
-const FREE = { top: 7.3, bottom: 28 };
+const FREE = { top: 7.7, bottom: 27.6 };
 const MIDDLE = (FREE.top + FREE.bottom) / 2;
 
 /** Stock and discards: in the middle and large until something is laid down, then out of the way on the left. */

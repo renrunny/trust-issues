@@ -25,7 +25,7 @@ export function Out({ view, table }: Props) {
           sub={double ? `${table.who(out.id).name} is out, and it counts double` : `${table.who(out.id).name} has no cards left`}
         />
       ) : (
-        <Moment table={table} tone="coral" title="No more cards" sub="The stock is empty, so the lowest hand wins" />
+        <Moment table={table} tone="coral" title="No more cards" sub="Now the lowest hand wins" />
       )}
     </div>
   );

@@ -18,7 +18,7 @@ export function Race({ view, table }: { view: View; table: TableView }) {
   const at = (points: number) => `${(100 * points) / end}%`;
   const crowd = table.seats.length > 4;
   return (
-    <section className="tenk-race" data-crowd={crowd ? "" : undefined} style={{ "--n": table.seats.length, "--goal": at(view.target), "--lead": at(top) } as CSSProperties}>
+    <section className="tenk-race" data-crowd={crowd ? "" : undefined} data-long={end >= 10000 ? "" : undefined} style={{ "--n": table.seats.length, "--goal": at(view.target), "--lead": at(top) } as CSSProperties}>
       <RaceHead view={view} />
       <div className="tenk-field">
         <div className="tenk-course" aria-hidden>
@@ -60,6 +60,8 @@ function Lane({ view, seat, at, crowd, leads }: { view: View; seat: SeatView; at
     <li className="tenk-lane" data-turn={turn ? "" : undefined} style={{ "--runner": memberOf(seat.avatar).color } as CSSProperties}>
       <p className="tenk-who">
         {seat.name}
+        {/* In a crowd there is only room for it on the runner's head. */}
+        {!crowd && leads && <CrownMark className="tenk-crown-name" />}
         {crowd && state}
       </p>
       <b className={cx("tenk-score", leads && "text-gold")}>
@@ -70,7 +72,7 @@ function Lane({ view, seat, at, crowd, leads }: { view: View; seat: SeatView; at
         <Steps p={p} at={at} />
         <span className="tenk-hope" style={{ left: at(p.score), width: at(hopes) }} />
         <span className="tenk-runner" style={{ left: at(p.score) }}>
-          {leads && <CrownMark className="tenk-crown" />}
+          {crowd && leads && <CrownMark className="tenk-crown" />}
           <Avatar index={seat.avatar} dim={seat.gone} mood={!seat.connected ? "asleep" : moodOf(view, turn, leads)} />
         </span>
       </div>

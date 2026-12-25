@@ -125,10 +125,10 @@ function FinalCount({ view, table }: { view: View; table: TableView }) {
       }))}
       foot={
         top && (
-          <>
+          <span className="block text-balance">
             Biggest pot of the night: {fmt(top.amount)} for {listNames(top.winners.map((id) => table.who(id).name))}
-            {top.hand && ` with ${top.hand}`}, in hand {top.handNo}.
-          </>
+            {top.hand && ` with ${top.hand}`}, in hand&nbsp;{top.handNo}.
+          </span>
         )
       }
     />
