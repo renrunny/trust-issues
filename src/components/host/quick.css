@@ -543,8 +543,8 @@
 }
 /* From the middle of the room to the pile it should have been on. */
 @keyframes sort-found {
-  0% { opacity: 0; transform: translateX(calc(13rem * var(--way))) scale(0.9); }
-  25%, 45% { opacity: 1; transform: translateX(calc(13rem * var(--way))); }
+  0% { opacity: 0; transform: translateX(calc(8rem * var(--way))) scale(0.9); }
+  25%, 45% { opacity: 1; transform: translateX(calc(8rem * var(--way))); }
   85% { transform: translateX(calc(-0.8rem * var(--way))); }
   100% { opacity: 1; transform: none; }
 }
@@ -552,7 +552,7 @@
   display: flex;
   align-items: center;
   gap: 1.4rem;
-  width: 52rem;
+  width: 60rem;
   min-height: 5rem;
   padding: 0.3rem 0.9rem 0.45rem 1.4rem;
   border: 0.25rem solid #22143f;
@@ -562,7 +562,7 @@
   animation: sort-found 0.9s ease-in-out both;
 }
 .sort-found[data-side="1"] { background: var(--color-mint); }
-.sort-found[data-big] { width: 62rem; min-height: 8rem; padding: 0.6rem 1.4rem 0.8rem 2rem; }
+.sort-found[data-big] { width: 64rem; min-height: 8rem; padding: 0.6rem 1.4rem 0.8rem 2rem; }
 .sort-found[data-big] > .sort-fooled { padding: 0.5rem 1.1rem; font-size: 1.9rem; }
 .sort-fooled {
   flex: none;

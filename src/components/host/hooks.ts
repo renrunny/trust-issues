@@ -217,6 +217,19 @@ export const BEAT_TIMING = {
   lieAuthor: 2.1,
   truthStamp: 0.9,
   trustAnswer: 0.9,
+  /** Everybody lets go: from here on you see who gets caught. */
+  trustFall: 2.5,
+  /** What the room said, and who has to answer for it. */
+  readVerdict: 2.3,
+  /** Who saw it coming. */
+  readPoints: 1.9,
+  /** Every card turns over at once. */
+  dilemmaFlip: 1.5,
+  /** What they led to. */
+  dilemmaFallout: 1.3,
+  /** The wrong ones are knocked out, and then somebody has won. */
+  sortMark: 1.7,
+  sortVerdict: 2.5,
   doomStamp: 1.0,
   ratName: 1.2,
   ratStamp: 2.0,
@@ -330,10 +343,15 @@ function cuesFor(view: ClientView): Array<[Cue, number]> {
         ["reveal", 0],
         ["laugh", 2.3],
       ];
-    case "sortResult":
-      return [["score", 0.3]];
+    case "dilemmaChoices":
+      return [
+        ["drum", 0],
+        ["reveal", T.dilemmaFlip],
+      ];
     case "dilemmaOutcome":
-      return [[beat.losers.length ? "ouch" : "reveal", 0]];
+      return [[beat.losers.length ? "ouch" : "reveal", T.dilemmaFallout]];
+    case "sortResult":
+      return [["score", T.sortMark]];
     case "scores":
       return [["score", 0]];
     case "detectorResult":

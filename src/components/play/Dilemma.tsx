@@ -162,8 +162,8 @@ export function DilemmaScreen({ room, view }: ScreenProps) {
   return (
     <>
       <header>
-        <p className="text-gold text-sm font-extrabold tracking-[0.14em] uppercase">{roundKicker(TITLES[r.sub].name, r)}</p>
-        <h1 className="font-display mt-1 text-[1.75rem] leading-tight font-extrabold text-balance">{TITLES[r.sub].ask}</h1>
+        <p className={cx("text-gold text-sm font-extrabold tracking-[0.14em] uppercase", r.mult === 1 && !r.twist && "tiny-hide")}>{roundKicker(TITLES[r.sub].name, r)}</p>
+        <h1 className="dilemma-title font-display mt-1 text-[1.75rem] leading-tight font-extrabold text-balance">{TITLES[r.sub].ask}</h1>
       </header>
       {r.sub === "pot" && <Pot {...part} />}
       {r.sub === "unique" && <Unique {...part} />}

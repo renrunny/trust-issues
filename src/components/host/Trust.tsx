@@ -22,7 +22,7 @@ type BeatOf<T extends Beat["t"]> = Extract<Beat, { t: T }>;
 /** Seconds into the reveal. The answer itself is BEAT_TIMING.trustAnswer. */
 export const TRUST_TIMING = {
   /** Everybody lets go. */
-  fall: 2.5,
+  fall: BEAT_TIMING.trustFall,
   /** From one pair of arms to the next. */
   pace: 0.5,
 } as const;
@@ -58,6 +58,11 @@ function groupsOf(round: TrustRoundView): Group[] {
   return [...groups, ...alone.map((id): [PlayerId, PlayerId[]] => [id, []])].map(([id, list]) => {
     const left = list.filter((_, i) => i % 2 === 0);
     const right = list.filter((_, i) => i % 2 === 1);
+    if (!list.length) {
+      // On their own they need no arms, only room for their name. In a crowd there isn't any.
+      const half = round.participants.length > 6 ? side(0) : 0.86;
+      return { id, backers: list, left, right, before: half, width: half * 2 };
+    }
     return { id, backers: list, left, right, before: side(left.length), width: side(left.length) + side(right.length) };
   });
 }
@@ -103,7 +108,7 @@ function captions(g: Group, round: TrustRoundView, name: (id: PlayerId) => strin
   const silent = !!beat && (beat.answers[g.id] ?? null) === null;
   if (g.backers.length === 0)
     return {
-      before: [me, round.twist === "noself" ? "didn't pick" : `trusts ${me}`],
+      before: [me, round.twist === "noself" ? "didn't pick" : "trusts no one"],
       after: [me, right ? "knew it" : silent ? "never answered" : "didn't know"],
     };
   const all = g.backers.map(name);
@@ -122,6 +127,8 @@ function Fall({ g, round, beat, at = 0, split, type }: { g: Group; round: TrustR
   const right = !!beat && beat.answers[g.id] === beat.correct;
   const fate: Fate = !beat ? "lean" : right ? "caught" : "dropped";
   const alone = g.backers.length === 0;
+  // Backing yourself pays the same as being caught. In "No Egos" these are the ones who never picked anybody.
+  const paid = known && right && !(alone && round.twist === "noself");
   const lean = (id: PlayerId, k: number, way: 1 | -1) => (
     <Figure key={id} id={id} mood={!known || right ? "win" : "shock"} dress={falling} still x={g.before - way * (REACH + k * NEXT)} fate={fate} way={way} order={k} at={at + k * 0.09} />
   );
@@ -138,8 +145,8 @@ function Fall({ g, round, beat, at = 0, split, type }: { g: Group; round: TrustR
           dress={alone ? falling : right || !known ? catching : undefined}
           mood={!known ? (alone ? "sly" : "idle") : right ? "win" : "shock"}
         />
-        {known && right && !alone && (
-          <span className="trust-paid" style={{ left: `${g.before - REACH * 0.95}em` }}>
+        {paid && (
+          <span className="trust-paid" style={alone ? { left: `${g.before}em`, bottom: "1.16em" } : { left: `${g.before - REACH * 0.95}em` }}>
             <span className="quick-points tv-mint animate-pop" style={{ bottom: 0, fontSize: `${Math.min(1.9, type + 0.3)}rem` }}>
               +{fmt(POINTS.trustPaid * round.mult)}
             </span>
@@ -167,7 +174,7 @@ function Web({ round, height, most, beat }: { round: TrustRoundView; height: num
       1.9,
       ...groups.map((g, i) => {
         const longest = Math.max(...[texts[i].before, texts[i].after].map(([a, b]) => (split ? Math.max(a.length, b.length) : `${a} ${b}`.trim().length)));
-        return (g.width * size - 1.2) / (longest * 0.58);
+        return (g.width * size - 1.3) / (longest * 0.61);
       }),
     );
   const one = packRows(groups, height, 2.2, most);
@@ -227,7 +234,7 @@ function BetStep({ round }: { round: TrustRoundView }) {
 function Question({ round, small }: { round: TrustRoundView; small?: boolean }) {
   const q = round.question ?? "";
   return (
-    <h1 className={cx("font-display font-extrabold text-pretty", small && "text-mute")} style={{ fontSize: small ? sizeFor(q.length, [[70, 2.3]], 2) : sizeFor(q.length, [[60, 3.2], [85, 2.8]], 2.5), lineHeight: 1.12 }}>
+    <h1 className={cx("font-display font-extrabold text-pretty", small && "text-mute")} style={{ fontSize: small ? sizeFor(q.length, [[70, 2.3]], 2) : sizeFor(q.length, [[38, 3.2], [60, 2.8], [85, 2.7]], 2.5), lineHeight: 1.12 }}>
       {q}
     </h1>
   );
@@ -279,7 +286,7 @@ function AnswerStep({ round }: { round: TrustRoundView }) {
         <Options round={round} low={crowd} />
       </div>
       <div className="mt-auto">
-        <Web round={round} height={crowd ? 15.4 : 14.2} most={9} />
+        <Web round={round} height={crowd ? 15.4 : 13.4} most={9} />
       </div>
     </div>
   );
@@ -292,6 +299,7 @@ function Headline({ round, beat }: { round: TrustRoundView; beat: BeatOf<"trustA
   const bets = groups.filter((g) => g.backers.length > 0);
   const right = (id: PlayerId) => beat.answers[id] === beat.correct;
   const knew = round.participants.filter(right).length;
+  if (bets.length === 0 && round.twist === "noself") return "Nobody trusted anybody. Noted.";
   if (bets.length === 0) return knew === 0 ? "You all trusted yourselves. Oops." : knew === round.participants.length ? "You all trusted yourselves. Fair." : "You all trusted only yourselves.";
   const dropped = bets.filter((g) => !right(g.id));
   if (dropped.length === 0) return bets.length === 1 ? "Caught. Trust is alive." : "Nobody hit the floor. Beautiful.";
@@ -303,7 +311,7 @@ function Headline({ round, beat }: { round: TrustRoundView; beat: BeatOf<"trustA
     if (silent) return `${name} never even answered.`;
     return worst.backers.length === 1 ? `${name} had one job.` : `${name} let ${numberWord(worst.backers.length).toLowerCase()} people down.`;
   }
-  return knew === 0 ? "Nobody knew. Everybody fell." : `${numberWord(down)} people hit the floor.`;
+  return knew === 0 && bets.length === groups.length ? "Nobody knew. Everybody fell." : `${numberWord(down)} people hit the floor.`;
 }
 
 function AnswerBeat({ round, beat }: { round: TrustRoundView; beat: BeatOf<"trustAnswer"> }) {
