@@ -54,7 +54,7 @@ export function Shop({ view, table }: TvProps<View>) {
     const kick = since > 0 ? Math.sin(since * 5.2) * 15 * Math.exp(-since * 0.75) : 0;
     const turn = table.calm ? 0 : Math.sin(now * 0.75) * 0.9 + kick;
     // Down to the letters for the fire, up from the head of the last one, and out of the way of the line that says who did it.
-    const drop = !fire ? stage * 7 : t < fire.dark ? stage * 7 + 20 : t < fire.blame - 0.2 ? -20 : -104;
+    const drop = !fire ? stage * 7 : t < fire.dark ? stage * 7 + 20 : t < fire.verdict - 0.3 ? -20 : -104;
     const soon = table.calm ? 1 : 0.16;
     const lampAt = hang.current;
     lampAt.drop += (drop - lampAt.drop) * soon;

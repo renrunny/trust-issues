@@ -12,7 +12,7 @@ import type { View } from "./rules";
 import { CLOCK, DESK } from "./stage";
 
 const ink = { stroke: INK, strokeWidth: 5, strokeLinejoin: "round", strokeLinecap: "round" } as const;
-export const ROSE = "#d98cb3";
+const ROSE = "#d98cb3";
 
 /* ------------------------------------------------------------------ */
 /* The room                                                            */

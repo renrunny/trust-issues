@@ -9,7 +9,7 @@ import { answerLine, backLine, blameLine, culpritNames, sentLine, verdict, write
 import meta from "@/games/not-the-e/meta";
 import rules, { slots, WORTH, type Move, type State, type View } from "@/games/not-the-e/rules";
 import { answerTimes, backTimes, explains, fireTimes, FLIGHT, landings } from "@/games/not-the-e/show";
-import { blocksOf, BUCKET, COUNTER, doomedSpots, LINE_Y, railOf, rowOf, sheetAt, SHEET, sidesOf, skyline, slotX, writerSpot } from "@/games/not-the-e/stage";
+import { blocksOf, BUCKET, COUNTER, CROWD, doomedSpots, LINE_Y, railOf, rowOf, sheetAt, SHEET, sidesOf, skyline, slotX, watchersOf, writerSpot } from "@/games/not-the-e/stage";
 import { NOISES, PLAIN_WORDS } from "@/games/not-the-e/words";
 import { TestTable } from "../hub/harness";
 
@@ -179,16 +179,21 @@ describe("the fire", () => {
     expect(saved({}, "IRTEOZ")).toBe("I");
   });
 
-  it("goes straight to the drum, names the culprit and is over in eleven seconds", () => {
+  it("goes straight to the drum, names the culprit and is over in twelve seconds", () => {
     const f = fireTimes(BURN);
     expect(f.flames).toHaveLength(5);
-    expect(f.end).toBeLessThan(11);
-    expect(f.end - f.blame).toBeGreaterThanOrEqual(3);
-    const order = [f.peek, f.drum, ...f.flames.slice(0, 4), f.dark, f.flames[4], f.blame, f.end];
+    expect(f.end).toBeLessThan(12);
+    expect(f.end - f.verdict).toBeGreaterThanOrEqual(3);
+    const order = [f.peek, f.drum, ...f.flames.slice(0, 4), f.dark, f.flames[4], f.blame, f.verdict, f.end];
     expect(order).toEqual([...order].sort((a, b) => a - b));
     // The fourth has burned out before it gets dark, and the last one has time to look about.
     expect(f.dark - f.flames[3]).toBeGreaterThan(0.8);
     expect(f.flames[4] - f.dark).toBeGreaterThan(2);
+    // Half a second of faces between the flame and the first finger, and the fingers come before the words.
+    expect(f.blame - f.flames[4]).toBeGreaterThan(1.3);
+    expect(f.verdict - f.blame).toBeGreaterThan(0.3);
+    // If nobody did it there is nobody to point at.
+    expect(fireTimes(BURN, false).verdict).toBe(fireTimes(BURN, false).blame);
     // Time to shout.
     expect(f.flames[4] - f.drum).toBeGreaterThan(4);
     expect(fireTimes(BURN, false).end).toBeLessThan(f.end);
@@ -231,7 +236,8 @@ describe("the lines", () => {
     expect(writeLine(4, ROUNDS, "BCHQ")).toBe("No noise for it? Draw it. QQQQ is tadpoles.");
     expect(writeLine(4, ROUNDS, "BCH")).toBe("No noise for it? Draw it.");
     expect(writeLine(ROUNDS, ROUNDS, "BCHQXYZ")).toBe("Seven letters. Everything counts triple.");
-    expect([1, 2, 3, 4, 5].map((r) => writeHint(r) !== null)).toEqual([true, false, true, true, true]);
+    expect([1, 2, 3, 4, 5].map((r) => writeHint(r, "T") !== null)).toEqual([true, false, true, true, true]);
+    expect(writeHint(1, lockedKey("TORNADO"))).toBe("T is locked. Your thing starts with it.");
   });
 
   it("tell the writer first", () => {
@@ -674,7 +680,9 @@ describe("the stage", () => {
     expect(spots.C.lean).toBe(-8);
     expect(spots.D.lean).toBe(8);
     expect(spots.Z).toEqual({ rise: 46, lean: 0 });
-    expect(doomedSpots(skyline([], "fire"), ["B", "A"])).toMatchObject({ A: { lean: 0 }, B: { lean: 16 } });
+    // The A keeps clear of the edge of the screen, whether or not it has neighbors.
+    expect(doomedSpots(skyline([], "fire"), ["B", "A"])).toMatchObject({ A: { lean: 22 }, B: { lean: 38 } });
+    expect(doomedSpots(sky, ["A", "O"]).A.lean).toBe(22);
     // Five in a row stay near their slots.
     const row = Object.values(doomedSpots(skyline([], "fire"), [..."VWXYZ"]));
     expect(row.map((s) => s.lean)).toEqual([-20, -10, 0, 10, 20]);
@@ -698,6 +706,12 @@ describe("the stage", () => {
         expect(s.y).toBeGreaterThan(COUNTER - 30);
         if (i) expect(s.x).toBeGreaterThan(row[i - 1].x);
       }
+    }
+    for (let n = 2; n < CROWD; n++) {
+      const row = watchersOf(n);
+      // Nobody watches the fire with the peg of the E between their eyes, or from inside the bucket.
+      for (const s of row) expect(Math.abs(s.x - slotX("E"))).toBeGreaterThan(40);
+      expect(row[n - 1].x + row[n - 1].size / 2).toBeLessThanOrEqual(BUCKET.x - 46);
     }
     expect(sheetAt(7).x + SHEET.w / 2).toBeLessThan(1248);
     expect(slotX("Z")).toBeLessThan(BUCKET.x - 46);

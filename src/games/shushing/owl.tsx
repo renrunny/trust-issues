@@ -11,6 +11,7 @@
 
 import { useImperativeHandle, useRef, type ReactNode, type Ref } from "react";
 import { INK } from "@/components/cast/ink";
+import { ramp } from "@/party";
 import { STAGES } from "./engine";
 
 const line = { stroke: INK, strokeWidth: 6, strokeLinejoin: "round", strokeLinecap: "round" } as const;
@@ -34,10 +35,10 @@ export type OwlMode =
   | "awake"
   /** Glasses on, writing it down without looking. */
   | "write"
-  /** Leaning over to one side for the verdict. */
+  /** The library is open, there is coffee, and all is forgiven. */
   | "morning";
 
-export interface OwlPose {
+interface OwlPose {
   /** 0 to 100. */
   level: number;
   /** How far each eye is open, 0 to 1. Left out: her level says so. */
@@ -56,10 +57,8 @@ export interface OwlHandle {
   set(pose: OwlPose): void;
 }
 
-const ramp = (t: number, from: number, to: number) => Math.min(1, Math.max(0, (t - from) / (to - from)));
-
 /** From her level to her eyelids: shut, then a crack of yellow, then one of them says it won't be long. */
-export function lidsAt(level: number): readonly [number, number] {
+function lidsAt(level: number): readonly [number, number] {
   const [, frown, twitch] = STAGES;
   const crack = ramp(level, frown.from, twitch.from) * 0.15;
   return [crack + ramp(level, twitch.from, 100) * 0.42, crack + ramp(level, twitch.from, 100) * 0.12];

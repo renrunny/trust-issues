@@ -24,9 +24,9 @@ export interface Sleeper {
   sink: number;
 }
 
-export const AWAKE = 100;
+const AWAKE = 100;
 /** A breath between two words isn't silence. */
-export const BREATH = 0.15;
+const BREATH = 0.15;
 
 /** All spans as one list: in order, no overlaps, short gaps closed. */
 export function merge(spans: readonly Readonly<Span>[], gap = BREATH): Span[] {

@@ -60,6 +60,16 @@ export function rowOf(n: number, tall = 184): Spot[] {
   });
 }
 
+/**
+ * Everybody watching the fire, larger. Four people stand a little to the right
+ * of where they usually do: the peg of the E, which is up in nearly every game,
+ * would run down between the eyes of the first one.
+ */
+export function watchersOf(n: number): Spot[] {
+  const row = rowOf(n, 232);
+  return n === 4 ? row.map((s, i) => ({ ...s, x: 632 + (i - 1.5) * 262 })) : row;
+}
+
 export type Side = "left" | "right";
 
 /**
@@ -160,9 +170,9 @@ export function doomedSpots(sky: Skyline, letters: readonly string[]): Record<st
     while (to < spots.length && spots[to].at === spots[to - 1].at + 1 && Math.abs(spots[to].rise - spots[to - 1].rise) < 95) to++;
     const crowd = spots.slice(from, to);
     const step = Math.min(16, 40 / Math.max(1, crowd.length - 1));
-    // The A stands at the edge of the screen: it can't lean, the others do.
-    const still = crowd[0].at === 0 ? 0 : (crowd.length - 1) / 2;
-    crowd.forEach((spot, i) => (spot.lean = (i - still) * step));
+    // The A stands at the edge of the screen, where a TV may crop the picture: it leans in, and the others make room.
+    const first = crowd[0].at === 0 ? 22 : (-(crowd.length - 1) / 2) * step;
+    crowd.forEach((spot, i) => (spot.lean = first + i * step));
   }
   return Object.fromEntries(spots.map(({ letter, rise, lean }) => [letter, { rise, lean }]));
 }

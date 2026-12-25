@@ -56,8 +56,10 @@ export interface FireTimes {
   flames: number[];
   /** Music and lights go out, but for the last tile. This is where the couch shouts. */
   dark: number;
-  /** The TV says who killed the last letter. */
+  /** The counter has been empty for a moment. Now everybody turns to whoever did it. */
   blame: number;
+  /** And now the TV says it. */
+  verdict: number;
   end: number;
 }
 
@@ -67,6 +69,7 @@ export function fireTimes(tiles: number, written = true): FireTimes {
   // Long enough for the last of them to burn out, and then for a letter to look left, right and up.
   const dark = (small.at(-1) ?? 1) + 0.85;
   const last = dark + 2.2;
-  const blame = last + 0.8;
-  return { peek: 0.6, drum: 1, flames: [...small, last], dark, blame, end: blame + (written ? 3.4 : 1.8) };
+  // The flame is out after 0.8. The rest is for the faces, in full light and without a sound.
+  const blame = last + 1.35;
+  return { peek: 0.6, drum: 1, flames: [...small, last], dark, blame, verdict: blame + (written ? 0.4 : 0), end: blame + (written ? 3.6 : 1.8) };
 }

@@ -36,24 +36,22 @@ const SIDES: Record<number, { xs: number[]; size: number; room: number }> = {
   3: { xs: [72, 200, 328], size: 140, room: 126 },
 };
 
+/** Three on the right stand this much further out, off her desk: the clock leaves less room for words on that side. */
+const ASIDE = 20;
+
 /** Up to six on the floor, half on each side of her, from left to right. */
 function floor(ids: readonly PlayerId[]): Record<PlayerId, Spot> {
   const left = Math.ceil(ids.length / 2);
   const wide = SIDES[left];
+  const right = SIDES[ids.length - left].xs.map((x) => 1216 - x + (ids.length - left > 2 ? ASIDE : 0)).reverse();
   const spot = (x: number, side: -1 | 1): Spot => ({ x, y: FLOOR, size: wide.size, row: "front", room: wide.room, side });
-  return Object.fromEntries(
-    ids.map((id, i) => {
-      if (i < left) return [id, spot(wide.xs[i], -1)];
-      const right = SIDES[ids.length - left].xs;
-      return [id, spot(1216 - right[right.length - 1 - (i - left)], 1)];
-    }),
-  );
+  return Object.fromEntries(ids.map((id, i) => [id, i < left ? spot(wide.xs[i], -1) : spot(right[i - left], 1)]));
 }
 
 const ON_FLOOR = 6;
 const ON_RUG = 5;
 /** Where words may hang on each side: up to her ear on the left, up to the clock on the right. */
-const AIR = { left: [-16, 430], right: [852, 1232] } as const;
+const AIR = { left: [-16, 430], right: [846, 1232] } as const;
 /** Nothing hangs higher than this, or it would be in the way of the line at the top. */
 const CEILING = 74;
 
@@ -83,8 +81,9 @@ export function placesToPoint(ids: readonly PlayerId[]): Record<PlayerId, Spot> 
     const mine = i < left;
     const k = mine ? i : i - left;
     const n = mine ? left : back - left;
-    const x = n === 1 ? 136 : k ? 264 : 136;
-    places[id] = { x: mine ? x : 1216 - (n === 1 ? 136 : k ? 136 : 264), y: 374, size: 104, row: "ledge", room: 124, side: mine ? -1 : 1 };
+    // In the gaps between the three in front of them.
+    const x = mine ? [136, 264][k] : 1216 + ASIDE - [264, 136][k + 2 - n];
+    places[id] = { x, y: 374, size: 104, row: "ledge", room: 124, side: mine ? -1 : 1 };
   });
   return places;
 }
@@ -121,10 +120,14 @@ export function linesIn(text: string, width: number, type: number): number {
   return lines;
 }
 
-/** The biggest type, in rem, at which a text is no taller than `height` in a box this wide. */
+/** Smaller than anything else on the TV, but one word in a thousand is as long as "understanding". */
+const TINY = 1.1;
+
+/** The biggest type, in rem, at which a text is no taller than `height` in a box this wide. Below `least` only for a word that would stick out. */
 export function typeFor(text: string, width: number, height: number, most: number, least = 1.4): number {
   for (let type = most; type > least; type -= 0.05) if (linesIn(text, width, type) * type * 1.14 * 16 + type * 13 + 9 <= height) return type;
-  return least;
+  for (let type = least; type > TINY; type -= 0.05) if (linesIn(text, width, type) < Infinity) return type;
+  return TINY;
 }
 
 /** Where somebody's words hang. `answers`: a little lower than the question it belongs to. */
@@ -148,8 +151,8 @@ export function balloonFor(spot: Spot, places: Readonly<Record<PlayerId, Spot>>,
     return box(i ? middle + 5 : low, i ? high : middle - 5, top - 18 + (answers ? 10 : 0), 152, 2.1);
   }
   // Three on a side: the middle one hangs higher, and its tail comes down between the other two.
-  if (i === 1) return box(low + 20, high - 20, top - 144, 90, 1.9, 128);
-  return box(i ? row[1].x + 14 : low, i ? high : row[1].x - 14, top - 14, 124, 1.7);
+  if (i === 1) return box(low + 24, high - 20, top - 144, 90, 1.9, 128);
+  return box(i ? row[1].x + 12 : low, i ? high : row[1].x - 12, top - 14, 124, 1.7);
 }
 
 /* ------------------------------------------------------------------ */

@@ -198,7 +198,7 @@ function Write({ view, table, mine, send }: { view: View; table: TableView; mine
   }
 
   const close = wrong === "close";
-  const hint = writeHint(view.round);
+  const hint = writeHint(view.round, lockedKey(mine.thing));
   const saved = view.round === 1 && !wrong && mine.clue === text;
   const print = bell ? (
     "Time's up."
@@ -259,7 +259,7 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
   const [pick, choose] = useWish(table, my?.pick ?? null, (at) => (at === null ? Promise.resolve({ ok: true }) : send({ type: "guess", at })));
   const [vote, save] = useWish(table, view.vote ?? null, (letter) => (letter === null ? Promise.resolve({ ok: true }) : send({ type: "save", letter })));
   // Nobody reads the end on their phone before the TV has shown it.
-  const reveal = phase === "answer" ? answerTimes(view.round, reading?.n ?? 0).points : phase === "burn" && fire ? fireTimes(fire.ash.length, fire.clues.length > 0).blame + 0.6 : phase === "back" && back ? homeAt(backTimes(Object.keys(back.votes).length > 0)) : null;
+  const reveal = phase === "answer" ? answerTimes(view.round, reading?.n ?? 0).points : phase === "burn" && fire ? fireTimes(fire.ash.length, fire.clues.length > 0).verdict + 0.4 : phase === "back" && back ? homeAt(backTimes(Object.keys(back.votes).length > 0)) : null;
   const shown = useBeats(table, reveal === null ? [] : [reveal], undefined, table.step) > 0;
 
   if (phase === "write") {

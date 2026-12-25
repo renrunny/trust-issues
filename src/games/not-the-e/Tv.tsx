@@ -15,7 +15,7 @@ import { Press, Rails } from "./Press";
 import { footfalls, homeAt, Return, voteLands } from "./Return";
 import type { View } from "./rules";
 import { answerTimes, backTimes, explains, fireTimes, FLIGHT, landings } from "./show";
-import { blocksOf, COUNTER, CROWD, doomedSpots, LINE_Y, NAME_Y, RAIL_Y, railOf, rowOf, sidesOf, skyline, writerSpot, type Spot } from "./stage";
+import { blocksOf, COUNTER, CROWD, doomedSpots, LINE_Y, NAME_Y, RAIL_Y, railOf, rowOf, sidesOf, skyline, watchersOf, writerSpot, type Spot } from "./stage";
 import { fitted, Wall } from "./Wall";
 import { Bucket } from "./world";
 
@@ -27,7 +27,7 @@ interface Moment {
   at: number;
   what:
     | ("stamp" | "face" | "turn" | "told" | "points" | "land" | "bare" | "surge")
-    | ("start" | "peek" | "roll" | "drum" | "flame" | "fall" | "out" | "dark" | "wake" | "look" | "spark" | "blame" | "mark")
+    | ("start" | "peek" | "roll" | "drum" | "flame" | "fall" | "out" | "dark" | "wake" | "look" | "spark" | "blame" | "verdict" | "mark")
     | ("shown" | "vote" | "rise" | "line" | "step" | "home");
   n: number;
 }
@@ -78,7 +78,8 @@ function scriptOf(view: View): Moment[] {
     add(t.dark + ALONE.right, "look", 1);
     add(t.dark + ALONE.spark, "spark");
     add(t.blame, "blame");
-    add(t.blame + MARK.to, "mark");
+    add(t.verdict, "verdict");
+    add(t.verdict + MARK.to, "mark");
   }
   if (phase === "back" && back) {
     const votes = Object.keys(back.votes);
@@ -128,11 +129,10 @@ function play(m: Moment, view: View): void {
   else if (m.what === "out" && fire && m.n < fire.ash.length - 1) fx.knock(0.2, 0.2);
   else if (m.what === "look") fx.knock(0, 0.1);
   else if (m.what === "spark") hiss({ len: 0.25, f: 5200, gain: 0.12, q: 0.8 });
-  else if (m.what === "blame") {
-    if (fire?.clues.length) {
-      tuba(43, 0, 0.42);
-      tuba(38, 0.42, 0.45);
-    } else cue("crickets");
+  else if (m.what === "blame" && fire?.clues.length) tuba(43, 0, 0.42);
+  else if (m.what === "verdict") {
+    if (fire?.clues.length) tuba(38, 0, 0.45);
+    else cue("crickets");
   } else if (m.what === "mark") fx.pop(0, 0.2);
   else if (m.what === "shown") fx.slap(0.1, 0.25);
   else if (m.what === "vote") fx.pop(0, 0.18);
@@ -155,7 +155,7 @@ function witnesses(table: TableView, who: readonly PlayerId[]): Record<PlayerId,
   const all = table.seats.filter((s) => !s.gone || who.includes(s.id)).map((s) => s.id);
   const cast = all.length < CROWD ? all : [...who.slice(0, 4), ...all.filter((id) => !who.includes(id))].slice(0, 5);
   const inOrder = all.filter((id) => cast.includes(id));
-  const spots = rowOf(inOrder.length, 232);
+  const spots = watchersOf(inOrder.length);
   return Object.fromEntries(inOrder.map((id, i) => [id, spots[i]]));
 }
 
@@ -340,7 +340,7 @@ export function Tv({ view, table }: TvProps<View>) {
       {fire && (
         <>
           <Fire table={table} times={fireTimes(ash.length, fire.clues.length > 0)} ash={ash} sky={sky} passed={passed} />
-          {passed("blame") && doomed && (
+          {passed("verdict") && doomed && (
             <>
               <div className="not-the-e-verdict not-the-e-pop absolute inset-x-0 top-[0.6rem] flex flex-col items-center gap-1" style={{ zIndex: 70 }}>
                 {/* One line, or it would cover the evidence. */}

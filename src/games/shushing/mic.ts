@@ -17,7 +17,7 @@ import { clear, decibels, faint, fresh, hear, hushed, newEar, report } from "./e
 import { PRACTICE } from "./engine";
 import type { Move, View } from "./rules";
 
-export const MIC = {
+const MIC = {
   /** Milliseconds between two measurements. */
   every: 33,
   /** Samples in each: 43 ms at 48 kHz, so nothing falls between two of them. */

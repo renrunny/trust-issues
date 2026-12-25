@@ -75,7 +75,7 @@ function fairOrder(speakers: readonly PlayerId[], sooner: Readonly<Record<Player
   return best;
 }
 
-export interface Dealt {
+interface Dealt {
   script: Script;
   /** Pieces that are now used up. */
   used: string[];

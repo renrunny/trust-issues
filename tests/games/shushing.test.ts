@@ -50,8 +50,9 @@ import { fill, mentions, piecesOf, template, THINGS, wording } from "@/games/shu
 import meta from "@/games/shushing/meta";
 import rules, { type Move, type State, type View } from "@/games/shushing/rules";
 import { agreed, curve, levelAt, merge, sleepAt, wakesAt, without, type Span } from "@/games/shushing/sleep";
-import { balloonFor, buttonsCount, headOf, placesToPoint, placesToTalk, shownAt, soundBy } from "@/games/shushing/stage";
+import { balloonFor, buttonsCount, headOf, linesIn, placesToPoint, placesToTalk, shownAt, soundBy } from "@/games/shushing/stage";
 import { isRefusal, type PlayerId, type Seat, type Table } from "@/hub/contract";
+import { ems } from "@/hub/kit/text";
 import { TestTable, type AnyRules } from "../hub/harness";
 
 const her = { start: 25, lift: 10, sink: 5 };
@@ -175,7 +176,7 @@ describe("what a line is worth", () => {
   const holds = { a: { from: 3, to: 4 }, b: { from: 1, to: 2 } };
   const two = (over: Partial<Parameters<typeof settle>[0]>) => settle({ stretch: 1, sound, her: quietly, closing: 9, holds, speakers: ["a", "b"], ...over });
 
-  it("adds two for whoever breaks the silence, and one for everybody if every line is out", () => {
+  it("adds one for whoever breaks the silence, and one for everybody if every line is out", () => {
     const both = two({});
     expect(both.said.map((s) => [s.id, s.first])).toEqual([["b", true], ["a", false]]);
     expect(both).toMatchObject({ all: true, points: { a: 1 + ALL_OUT, b: 1 + FIRST + ALL_OUT } });
@@ -273,7 +274,7 @@ describe("what a line is worth", () => {
       expect(handed.gift).toBeGreaterThan(handed.verdict + 1);
       expect(handed.end).toBeLessThan(8);
     }
-    expect(AWAKE_SHOW.end).toBeLessThan(5);
+    expect(AWAKE_SHOW.end).toBeLessThan(6);
   });
 
   it("points at whoever pays last, and keeps everybody waiting for the last finger", () => {
@@ -424,6 +425,21 @@ describe("the screens", () => {
         expect(box.bottom).toBeLessThan(headOf(talk[id]) + 1);
         expect(box.type).toBeGreaterThanOrEqual(1.4);
       }
+    }
+  });
+
+  it("has room for every word of every line on every seat", () => {
+    const longest = { name: "Christopher", avatar: THINGS.indexOf([...THINGS].sort((a, b) => ems(b) - ems(a))[0]) };
+    const lines = [SOLOS, ASIDES, EXCHANGES, SCENES].flatMap((book) => Object.values<string | readonly string[]>(book).flat()).map((text) => fill(text, longest));
+    for (let n = 3; n <= 6; n++) {
+      const ids = six.slice(0, n);
+      const places = placesToTalk(ids, []);
+      for (const id of ids)
+        for (const text of lines)
+          for (const answers of [false, true]) {
+            const { w, type } = balloonFor(places[id], places, text, answers);
+            expect(linesIn(`“${text}”`, w, type), `${text} (${id} of ${n})`).toBeLessThan(Infinity);
+          }
     }
   });
 
@@ -970,6 +986,18 @@ describe("the ear", () => {
     until(t, "read", 2);
     expect(view(t).gaveUp).toBeNull();
     expect(PRACTICE.end).toBeLessThan(10);
+  });
+
+  it("lets everybody tiptoe in first if no phone is asked for", () => {
+    const t = table(4);
+    expect(state(t)).toMatchObject({ phase: "practice", ear: null });
+    expect(view(t).base).toBeLessThan(-3);
+    expect(t.table.clock!.total / 1000 + view(t).base).toBeCloseTo(PRACTICE.end);
+    say(t, "p1", 3.2, 4.8, "noise");
+    say(t, "p2", 3.4, 5, "noise");
+    expect(view(t).sound).toEqual([[3.4, 4.8]]);
+    until(t, "stretch", 1);
+    expect(view(t).base).toBe(0);
   });
 
   it("isn't sent away because somebody pressed Skip", () => {

@@ -56,6 +56,8 @@ import { fill, template } from "./lines";
 import { agreed, merge, soundIn, wakesAt, without, type Sleeper, type Span } from "./sleep";
 
 const EAR_SECONDS = 22;
+/** Nobody has to be asked for a phone: everybody still needs this long to tiptoe in before they practice. */
+const ENTER_SECONDS = 3.5;
 /** Time to read your line, not out loud. More when a night begins, because the TV has something to say too. */
 const READ_SECONDS = { first: 9, night: 7, again: 5.5 };
 /** Before the first line there is also this to be said: the phone on the table is no use. */
@@ -85,8 +87,7 @@ const TAPPED = { before: 4, after: 3 };
 /** Nobody touched their phone for this many stretches: no more lines for them until they do. */
 const DOZED = 2;
 
-export type Phase = "ear" | "practice" | "read" | "stretch" | "calm" | "awake" | "blame" | "lock" | "fine" | "over";
-export type { Again } from "./engine";
+type Phase = "ear" | "practice" | "read" | "stretch" | "calm" | "awake" | "blame" | "lock" | "fine" | "over";
 
 interface Pad extends Hold {
   /** The thumb is still down, as far as we know. */
@@ -114,7 +115,7 @@ export interface State {
   gaveUp: PlayerId | null;
   nerves: number;
   cup: Cup;
-  /** Stretch seconds that had passed when the running clock was started. */
+  /** Stretch seconds that had passed when the running clock was started. Below 0 if it only begins in a moment. */
   base: number;
   /** No line may begin after this. The clock on the wall shows it. */
   lastCall: number;
@@ -186,7 +187,7 @@ const moves = z.discriminatedUnion("type", [
 export type Move = z.infer<typeof moves>;
 
 /** A line somebody has begun to say. */
-export interface Bubble extends LinePad {
+interface Bubble extends LinePad {
   id: PlayerId;
   /** Null until they have finished and it counts: nobody should read a joke before they hear it, or one that has to be said again. */
   text: string | null;
@@ -338,13 +339,15 @@ function clear(s: State): void {
   s.early = false;
 }
 
-function practice(s: State, table: Table): State {
+/** `lead`: seconds before it begins. */
+function practice(s: State, table: Table, lead = 0): State {
   s.phase = "practice";
   s.tries++;
   clear(s);
+  s.base = -lead;
   s.closing = s.lastCall = PRACTICE.end;
   s.her = sleeper(4, 8, 4, 1);
-  table.timer(PRACTICE.end, { steady: true });
+  table.timer(lead + PRACTICE.end, { steady: true });
   return s;
 }
 
@@ -700,7 +703,7 @@ export default defineRules<State, Move, View>({
       played: [],
       gone: table.seats.filter((x) => x.gone).map((x) => x.id),
     };
-    if (table.options.listen === false) return practice(s, table);
+    if (table.options.listen === false) return practice(s, table, ENTER_SECONDS);
     table.timer(EAR_SECONDS);
     return s;
   },

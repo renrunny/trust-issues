@@ -43,9 +43,9 @@ export function writeLine(round: number, rounds: number, alive: string): string 
   return `No noise for it? Draw it.${shape ? ` ${shape[0].repeat(4)} is ${shape[1]}.` : ""}`;
 }
 
-/** The small print under the empty slots on the phone, until the first key. Null when there is nothing to say. */
-export function writeHint(round: number): string | null {
-  if (round === 1) return "Your thing starts with it, so it's locked.";
+/** The small print under the empty slots on the phone, until the first key. `locked` is the one key that is. Null when there is nothing to say. */
+export function writeHint(round: number, locked: string): string | null {
+  if (round === 1) return `${locked} is locked. Your thing starts with it.`;
   if (round < LATE_FROM) return null;
   return round === LATE_FROM ? "What does it sound like?" : "What does it look like?";
 }

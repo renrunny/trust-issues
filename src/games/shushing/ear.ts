@@ -16,20 +16,20 @@ export const ABOVE = 7;
 /** It is over once it drops this much below that. */
 const SLACK = 2.5;
 /** Shorter than this is a cup, a couch or a thumb. */
-export const SHORT = 0.15;
+const SHORT = 0.15;
 /** Quiet for this long ends it. */
-export const HELD = 0.15;
+const HELD = 0.15;
 /** Goes on for longer than this without a gap: that's a dishwasher, not a person. */
 const MACHINE = 7;
 /** Nothing measured for this long: a call came in. Whatever was going on before that is over. */
 const GAP = 1;
 /** If a voice isn't this much louder than the hush, the phone can't tell them apart. */
-export const CLEAR = 10;
+const CLEAR = 10;
 /** Most often, and least often, that it reports (seconds). */
 const OFTEN = 0.5;
 const SELDOM = 1;
 /** Every report repeats this many seconds, so that a lost one does no harm. */
-export const WINDOW = 5;
+const WINDOW = 5;
 
 export interface Ear {
   /** The room at rest, in dB. */

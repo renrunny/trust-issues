@@ -2,12 +2,11 @@
 
 /** What is said, what wasn't, and the paperwork that follows. */
 
-import type { CSSProperties, ReactNode } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import { INK } from "@/components/cast/ink";
 import type { PlayerId, TableView } from "@/hub/contract";
 import { Avatar, cx, memberOf } from "@/hub/kit";
-import { limbColour, place, ramp, shoulder, useFrames, easeOut } from "@/party";
-import { useRef } from "react";
+import { easeOut, limbColour, place, ramp, shoulder, useFrames } from "@/party";
 import type { Outcome } from "./engine";
 import { YELLOW } from "./owl";
 import { curve, type Sleeper, type Span } from "./sleep";
@@ -20,7 +19,7 @@ function at({ x, bottom, w, type, tail, reach }: Balloon): CSSProperties {
 }
 
 /** What becomes of somebody's words when she wakes up: they go dark with the room, they are gone while she looks, they come back worth nothing, and they lie on the floor. */
-export type Fate = "dark" | "gone" | "void" | "fell";
+type Fate = "dark" | "gone" | "void" | "fell";
 
 /** Over somebody's head: nothing yet (it's their turn), three dots (they are talking), or what they said. */
 export function Words({ box, owner, text, dots, fate, nth, calm, children }: { box: Balloon; owner: Spot; text: string | null; dots?: boolean; fate?: Fate; nth: number; calm: boolean; children?: ReactNode }) {
@@ -69,7 +68,8 @@ export function Unsaid({ box, text, nth }: { box: Balloon; text: string; nth: nu
 /* Evidence                                                            */
 /* ------------------------------------------------------------------ */
 
-const TAPE = { w: 440, h: 132, left: 28, right: 406, low: 110, high: 32 } as const;
+/** `faces` and `marks`: everybody sits low, on the bar in their color, and every question hangs high. So nobody can be hidden behind one. */
+const TAPE = { w: 440, h: 132, left: 28, right: 406, low: 110, high: 32, faces: 98, marks: 42 } as const;
 
 /** The stretch as she wrote it down: how it rose, who was talking when, and what nobody has owned up to. */
 export function Tape({ outcome, sound, her, table, calm }: { outcome: Outcome; sound: readonly Span[]; her: Sleeper; table: TableView; calm: boolean }) {
@@ -77,12 +77,6 @@ export function Tape({ outcome, sound, her, table, calm }: { outcome: Outcome; s
   const corners = curve(sound, her, end);
   const x = (t: number) => TAPE.left + ((TAPE.right - TAPE.left) * Math.min(t, end)) / end;
   const y = (level: number) => TAPE.low - ((TAPE.low - TAPE.high) * level) / 100;
-  const level = (t: number) => {
-    const i = corners.findIndex((c) => c[0] >= t);
-    if (i <= 0) return corners[i < 0 ? corners.length - 1 : 0][1];
-    const [a, b] = [corners[i - 1], corners[i]];
-    return a[1] + ((b[1] - a[1]) * (t - a[0])) / Math.max(0.001, b[0] - a[0]);
-  };
   // A whole fit of giggles is one question.
   const puzzles = outcome.mystery
     .map(([from, to]) => Math.min(x((from + Math.min(to, end)) / 2), TAPE.right - 50))
@@ -103,12 +97,12 @@ export function Tape({ outcome, sound, her, table, calm }: { outcome: Outcome; s
         </g>
       </svg>
       {outcome.said.map((s) => (
-        <span key={s.id} className="shushing-mark" style={{ left: `${Math.min(x((s.from + Math.min(s.to, end)) / 2), TAPE.right - 34) / 16}rem`, top: `${Math.min(y(level((s.from + s.to) / 2)) - 4, 74) / 16}rem` }}>
+        <span key={s.id} className="shushing-mark" style={{ left: `${Math.min(x((s.from + Math.min(s.to, end)) / 2), TAPE.right - 34) / 16}rem`, top: `${TAPE.faces / 16}rem` }}>
           <Avatar index={table.who(s.id).avatar} mood="deadpan" />
         </span>
       ))}
       {puzzles.map((left) => (
-        <span key={left} className="shushing-mark shushing-who-was-that" style={{ left: `${left / 16}rem`, top: `${Math.min(y(level(((left - TAPE.left) * end) / (TAPE.right - TAPE.left))) + 2, 70) / 16}rem` }}>
+        <span key={left} className="shushing-mark shushing-who-was-that" style={{ left: `${left / 16}rem`, top: `${TAPE.marks / 16}rem` }}>
           ?
         </span>
       ))}

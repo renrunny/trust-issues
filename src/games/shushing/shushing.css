@@ -29,11 +29,14 @@
 .shushing-owl[data-mode="morning"] .shushing-tuft { transform: rotate(-6deg); }
 
 /* Brows sit high while she dreams, and come down when somebody speaks. */
-.shushing-brow { transition: transform 0.35s ease-out; transform: translateY(-5px); }
+.shushing-brow { transform-box: fill-box; transform-origin: 50% 50%; transition: transform 0.35s ease-out; transform: translateY(-5px); }
 .shushing-owl[data-stage="1"] .shushing-brow { transform: translateY(13px); }
 .shushing-owl[data-stage="2"] .shushing-brow { transform: translateY(19px); }
 .shushing-owl[data-stage="3"] .shushing-brow { transform: translateY(2px); }
 .shushing-owl[data-mode="write"] .shushing-brow { transform: translateY(14px); }
+/* In the morning all is forgiven. */
+.shushing-owl[data-mode="morning"] .shushing-brow[data-side="l"] { transform: translateY(-12px) rotate(-22deg); }
+.shushing-owl[data-mode="morning"] .shushing-brow[data-side="r"] { transform: translateY(-12px) rotate(22deg); }
 
 @keyframes shushing-chew {
   0%, 100% { transform: translate(0, 0); }
@@ -88,14 +91,15 @@
   transition: opacity 0.4s ease-out;
 }
 .shushing-dusk[data-on] { opacity: 0.66; transition-duration: 0.12s; }
+/* Calm mode: what the rings are for everybody else. */
 .shushing-lighter {
   position: absolute;
   inset: -12rem -30rem;
   z-index: 1;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.4s;
-  background: rgb(255 217 163 / 0.09);
+  transition: opacity 1.2s;
+  background: rgb(255 217 163 / 0.05);
 }
 
 .shushing-clock { position: absolute; z-index: 5; }
@@ -192,6 +196,10 @@
 .shushing-name { position: absolute; left: 0; top: 0.35rem; transform: translateX(-50%); transition: opacity 0.12s; }
 .shushing-two { line-height: 1.02; text-align: center; }
 .shushing-name[data-up] { transform: translate(-50%, -100%); }
+/* They walk behind her desk, but names are in front of it. So a name is back once its owner has arrived. */
+.shushing-arrives { animation: shushing-fades 0.2s ease-out 0.85s both; }
+/* In calm mode nobody walks. They are somewhere else, and fade in there. */
+.shushing-who[data-calm] .shushing-arrives { animation: shushing-fades 0.4s ease-out both; }
 
 /* Words ----------------------------------------------------------------- */
 
@@ -404,7 +412,7 @@
 .shushing-down { transform: translateY(0.45rem); box-shadow: 0 0.15rem 0 #00000055, inset 0 0 0 3px #ffffff40; }
 .shushing-say span { text-wrap: balance; }
 /* Off, but what it says can still be read. */
-.shushing-say[data-off] { --pad: #4b3a55; --pad-ink: #f3e3ec; box-shadow: inset 0 0 0 3px #ffffff1a; opacity: 1; }
+.shushing-say[data-off], .shushing-noise-big[data-off] { --pad: #4b3a55; --pad-ink: #f3e3ec; box-shadow: inset 0 0 0 3px #ffffff1a; opacity: 1; }
 .shushing-use { cursor: pointer; }
 .shushing-use:active { transform: translateY(0.45rem); }
 .shushing-on-table { width: 11rem; overflow: visible; }

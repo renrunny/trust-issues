@@ -12,12 +12,12 @@ import type { FireTimes } from "./show";
 import { BUCKET, CASE, COUNTER, doomedSpots, slotX, type Skyline, type Spot } from "./stage";
 import { Flame, LetterArt } from "./world";
 
-/** After a tile has caught fire: it is black, then it falls, then the flame is out. The last one is out just before the TV says who did it. */
+/** After a tile has caught fire: it falls, then the flame is out. */
 export const TILE = { fall: 0.42, out: 0.62 } as const;
 export const LAST = { fall: 0.5, out: 0.78 } as const;
 /** After the dark: the last letter arrives in the middle, opens its eyes, looks left, looks right, and up, where something has just been lit. */
 export const ALONE = { arrive: 0.5, wake: 0.75, left: 0.95, right: 1.3, spark: 1.65 } as const;
-/** After the blame: the culprit's face leaves for the gap. */
+/** After the verdict: the culprit's face leaves for the gap. */
 export const MARK = { from: 1.05, to: 1.5 } as const;
 
 /** Centre stage for the last letter: its feet, on the back edge of the counter. */
@@ -64,7 +64,8 @@ export function Fire({
   useFrames(table, (t) => {
     if (dark.current) {
       const night = ramp(t, times.dark, times.dark + (calm ? 0.5 : 0.22));
-      const light = calm ? ramp(t, times.blame - 0.3, times.blame) : 0.72 * ramp(t, blaze, blaze + 0.12) + 0.28 * ramp(t, times.blame - 0.25, times.blame);
+      // The blaze lights up the room, but for the rest of the light it has to get out of the way.
+      const light = calm ? ramp(t, blaze + 0.5, blaze + 0.8) : 0.72 * ramp(t, blaze, blaze + 0.12) + 0.28 * ramp(t, blaze + 0.55, blaze + 0.8);
       dark.current.style.opacity = String(0.93 * Math.min(night, 1 - light));
     }
     if (hero.current && doomed) {
@@ -179,19 +180,20 @@ function Share({ table, id, letter, n, spot, width, late }: { table: TableView; 
   );
 }
 
-/** Who used it, and how often. The culprit's face then moves into the gap for good. */
+/** Who used it, and how often. Then the face of whoever did it moves into the gap for good. Two of them meet there. */
 export function Blame({ table, ash, spots, times, marked }: { table: TableView; ash: Ash; spots: Readonly<Record<PlayerId, Spot>>; times: FireTimes; marked: boolean }) {
-  const face = useRef<HTMLDivElement>(null);
+  const faces = useRef<(HTMLDivElement | null)[]>([]);
   const guilty = culprits(ash);
-  const homes = guilty.map((id) => spots[id]).filter(Boolean);
-  const start = homes.length ? { x: homes.reduce((s, h) => s + h.x, 0) / homes.length, y: homes[0].y - homes[0].size * 0.62 } : null;
+  const leaving = guilty.length <= 2 && !marked ? guilty.filter((id) => spots[id]) : [];
   useFrames(table, (t) => {
-    if (!face.current || !start) return;
-    const k = easeInOut(ramp(t, times.blame + MARK.from, times.blame + MARK.to));
-    const x = lerp(start.x, slotX(ash.letter), k);
-    const y = lerp(start.y, CASE.floor - 21, k) - Math.sin(k * Math.PI) * 60;
-    face.current.style.opacity = k > 0 && !table.calm ? "1" : "0";
-    face.current.style.transform = place(x, y, `scale(${lerp(2.6, 1, easeOut(k))})`);
+    const k = easeInOut(ramp(t, times.verdict + MARK.from, times.verdict + MARK.to));
+    leaving.forEach((id, i) => {
+      const el = faces.current[i];
+      if (!el) return;
+      const { x, y, size } = spots[id];
+      el.style.opacity = k > 0 && !table.calm ? "1" : "0";
+      el.style.transform = place(lerp(x, slotX(ash.letter), k), lerp(y - size * 0.62, CASE.floor - 21, k) - Math.sin(k * Math.PI) * 60, `scale(${lerp(2.6, 1, easeOut(k))})`);
+    });
   });
   const shown = ash.who.filter((w) => spots[w.by]);
   const closest = Math.min(272, ...shown.flatMap((a) => Object.entries(spots).filter(([id, s]) => id !== a.by && Math.abs(s.y - spots[a.by].y) < 60).map(([, s]) => Math.abs(s.x - spots[a.by].x))));
@@ -200,13 +202,13 @@ export function Blame({ table, ash, spots, times, marked }: { table: TableView; 
       {shown.map((w, i) => (
         <Share key={w.by} table={table} id={w.by} letter={ash.letter} n={w.n} spot={spots[w.by]} width={closest - 8} late={0.12 + i * 0.12} />
       ))}
-      {start && guilty.length <= 2 && !marked && (
-        <div ref={face} className="party-at" style={{ zIndex: 45, opacity: 0 }}>
+      {leaving.map((id, i) => (
+        <div key={id} ref={(el) => void (faces.current[i] = el)} className="party-at" style={{ zIndex: 45, opacity: 0 }}>
           <span className="absolute grid -translate-x-1/2 -translate-y-1/2">
-            <KillerFace table={table} ids={guilty} size={33} />
+            <KillerFace table={table} ids={[id]} size={33} />
           </span>
         </div>
-      )}
+      ))}
     </>
   );
 }

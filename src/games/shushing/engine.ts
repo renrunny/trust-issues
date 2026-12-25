@@ -12,7 +12,7 @@ import { curve, highest, wakesAt, without, type Corner, type Sleeper, type Span 
 /* Nights and stretches                                                */
 /* ------------------------------------------------------------------ */
 
-export const NIGHTS = 3;
+const NIGHTS = 3;
 export const STRETCHES = 6;
 /** Two stretches make a night. */
 export const nightOf = (stretch: number): number => Math.ceil(stretch / 2);
@@ -107,7 +107,7 @@ export const FINE = 2;
  * The TV shows her about a second late and a thumb needs a moment too, so a
  * line is worth the most it was worth at any time in the last 1.6 seconds.
  */
-export const LOOKING = 1.6;
+const LOOKING = 1.6;
 
 /** Somebody holding the button while they say their line. */
 export interface Hold {
@@ -270,8 +270,8 @@ export function calmTimes(lines: number, all: boolean): { gains: number[]; bonus
   return { gains, bonus: all ? after : null, end: after + (all ? 2 : 1.2) };
 }
 
-/** She woke up: one eye, the head comes round, nobody breathes, and the lines fall down. */
-export const AWAKE_SHOW = { eye: 0, turn: 0.9, stare: 1.8, void: 3.3, end: 4.9 } as const;
+/** She woke up: one eye, the head comes round, nobody breathes, and the lines fall down. Then a second to shout at each other in. */
+export const AWAKE_SHOW = { eye: 0, turn: 0.9, stare: 1.8, void: 3.3, end: 5.6 } as const;
 
 /**
  * In which order the arms shoot out. Whoever points at somebody else comes

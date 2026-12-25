@@ -16,7 +16,8 @@ const meta: GameMeta = {
       key: "listen",
       label: "A phone listens",
       hint: "One phone on the table hears the room. Off: you tell on each other with a button.",
-      default: true,
+      // Off until somebody has tried it with a real phone on a real table. mic.ts says how, and what to tune.
+      default: false,
     },
   ],
   howto: [

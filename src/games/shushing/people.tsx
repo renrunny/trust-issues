@@ -2,7 +2,7 @@
 
 /** Everybody who is in the library when they shouldn't be, and how they stand. */
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { INK } from "@/components/cast/ink";
 import type { PlayerId, TableView } from "@/hub/contract";
 import { cx, ems, memberOf, type Mood } from "@/hub/kit";
@@ -211,7 +211,7 @@ function draw(pose: Pose, index: number, part: number): Drawn {
 }
 
 /** Their name. Where it is tight, "Aunt Theresa" takes two lines instead of becoming "Aunt". */
-export function Name({ id, table, room, size, single, note }: { id: PlayerId; table: TableView; room: number; size: number; single?: boolean; note?: ReactNode }) {
+export function Name({ id, table, room, size, single }: { id: PlayerId; table: TableView; room: number; size: number; single?: boolean }) {
   const words = table.who(id).name.split(" ");
   const wide = (text: string) => room / 16 / (ems(text) * 1.08 + 0.95);
   if (single)
@@ -220,12 +220,7 @@ export function Name({ id, table, room, size, single, note }: { id: PlayerId; ta
         {words.join(" ")}
       </span>
     );
-  if (words.length === 1 || wide(words.join(" ")) >= 1.4)
-    return (
-      <NameTag table={table} id={id} width={room} size={size}>
-        {note}
-      </NameTag>
-    );
+  if (words.length === 1 || wide(words.join(" ")) >= 1.4) return <NameTag table={table} id={id} width={room} size={size} />;
   const type = Math.max(1.15, Math.min(1.4, ...words.map(wide)));
   return (
     <span className="party-tag shushing-two" style={{ fontSize: `${type}rem`, maxWidth: `${room / 16}rem` }}>
@@ -252,7 +247,6 @@ export function Figure({
   walk,
   lean = 0,
   tag = true,
-  note,
   hidden,
   seated,
   onDesk,
@@ -270,12 +264,10 @@ export function Figure({
   still?: boolean;
   /** Tiptoes in from the side, this many seconds from now. */
   enter?: number | null;
-  /** Changes when they have somewhere else to be. */
+  /** Changes when places may have changed. Whoever has a new one tiptoes there. */
   walk?: string;
   lean?: number;
   tag?: boolean;
-  /** Behind the name. */
-  note?: ReactNode;
   /** Has ducked. Not even their name is to be seen. */
   hidden?: boolean;
   /** Behind a table: no shadow to be seen. */
@@ -285,6 +277,11 @@ export function Figure({
   const { avatar } = table.who(id);
   const d = draw(pose, avatar, part);
   const flip = pose === "clock" && spot.side > 0;
+  const enters = enter != null;
+  const where = `${spot.x} ${spot.y}`;
+  const [last, setLast] = useState({ walk, where, walks: false });
+  if (last.walk !== walk) setLast({ walk, where, walks: !enters && !!walk && last.where !== where });
+  const { walks } = last;
   return (
     <div
       className="party-at shushing-who"
@@ -293,7 +290,7 @@ export function Figure({
       style={{ transform: place(spot.x, spot.y), zIndex: onDesk ? 17 : spot.row === "rug" ? 30 + nth : spot.row === "ledge" ? 6 + nth : 11 + (nth % 6) }}
     >
       <div className="shushing-size" style={{ transform: `scale(${spot.size / 200})` }}>
-        <div key={walk} className={cx(!calm && enter != null && "shushing-enter", !calm && enter == null && walk && "shushing-walk")} style={enter != null ? ({ "--from": `${spot.side * 34}rem`, animationDelay: `${enter}s` } as React.CSSProperties) : undefined}>
+        <div key={walk} className={cx(enters && !calm && "shushing-enter", walks && (calm ? "shushing-arrives" : "shushing-walk"))} style={enters ? ({ "--from": `${spot.side * 34}rem`, animationDelay: `${enter}s` } as React.CSSProperties) : undefined}>
           <div className={cx("shushing-figure", !still && !calm && "shushing-breathes")} style={{ fontSize: `${FULL}rem`, "--lean": `${lean}deg`, animationDelay: `${-(nth % 5) * 0.53}s` } as React.CSSProperties}>
             <Puppet index={avatar} mood={d.mood} l={d.l} r={d.r} talking={d.talking} hat={d.hat} still={still || calm} shadow={spot.row !== "ledge" && !onDesk && !seated} flip={flip}>
               {d.front}
@@ -303,11 +300,12 @@ export function Figure({
       </div>
       {tag && (
         <span
-          className={cx("shushing-name", enter != null && "animate-fade")}
+          key={walk}
+          className={cx("shushing-name", enters && "animate-fade", walks && "shushing-arrives")}
           data-up={spot.row === "ledge" ? "" : undefined}
-          style={{ top: spot.row === "ledge" ? `${(-spot.size * 1.16) / 16}rem` : spot.row === "rug" ? `${0.2 + (nth % 2) * 1.5}rem` : undefined, animationDelay: enter != null ? `${enter + 1.4}s` : undefined }}
+          style={{ top: spot.row === "ledge" ? `${(-spot.size * 1.16) / 16}rem` : spot.row === "rug" ? `${0.2 + (nth % 2) * 1.5}rem` : undefined, animationDelay: enters ? `${enter + 1.4}s` : undefined }}
         >
-          <Name id={id} table={table} single={spot.row === "rug"} room={spot.room} size={spot.row === "rug" ? 1.2 : spot.size > 150 ? 1.6 : 1.4} note={note} />
+          <Name id={id} table={table} single={spot.row === "rug"} room={spot.room} size={spot.row === "rug" ? 1.2 : spot.size > 150 ? 1.6 : 1.4} />
         </span>
       )}
     </div>

@@ -48,6 +48,8 @@ const fallsAt = (n: number): number[] => Array.from({ length: n }, (_, i) => AWA
 const ABOVE_NAME = 82;
 /** All lines are out. In the last seconds they can't hold it in any more, one after the other. */
 const LAST_BREATH = 2;
+/** Calm mode: the room stays this much brighter after a sound, so that a fit of giggles is one glow and doesn't flicker. */
+const AFTERGLOW = 1;
 
 export function Tv({ view, table }: TvProps<View>) {
   const { phase, outcome, fine } = view;
@@ -61,7 +63,7 @@ export function Tv({ view, table }: TvProps<View>) {
   const now = view.base + seconds;
 
   // They tiptoe in at the very beginning. A TV that is switched on later finds them where they are.
-  const [since] = useState(() => (phase === "ear" && table.clock ? (table.clock.total - table.clock.deadline + table.serverNow()) / 1000 : null));
+  const [since] = useState(() => ((phase === "ear" || view.base < 0) && table.clock ? (table.clock.total - table.clock.deadline + table.serverNow()) / 1000 : null));
 
   /* ---- moments ---- */
   const calmly = useMemo(() => calmTimes(outcome?.said.length ?? 0, outcome?.all ?? false), [outcome]);
@@ -71,7 +73,7 @@ export function Tv({ view, table }: TvProps<View>) {
   const moments = useMemo(() => {
     switch (phase) {
       case "practice":
-        return [PRACTICE.say, PRACTICE.stop];
+        return [PRACTICE.say - view.base, PRACTICE.stop - view.base];
       case "read":
         return [view.gaveUp ? 4.4 : 2.6];
       case "calm":
@@ -83,7 +85,7 @@ export function Tv({ view, table }: TvProps<View>) {
       default:
         return [];
     }
-  }, [phase, calmly, fined, fallen, view.gaveUp]);
+  }, [phase, calmly, fined, fallen, view.gaveUp, view.base]);
   const beat = useBeats(
     table,
     moments,
@@ -122,7 +124,7 @@ export function Tv({ view, table }: TvProps<View>) {
 
   /* ---- how awake she is ---- */
   const [stage, setStage] = useState<Stage>(0);
-  const drawn = useRef({ key: "", level: DEEP, at: 0, hand: 0, swing: 0, stage: 0 as Stage });
+  const drawn = useRef({ key: "", level: DEEP, at: 0, hand: 0, swing: 0, loud: -Infinity, stage: 0 as Stage });
   const owl = useRef<OwlHandle>(null);
   const clock = useRef<ClockHandle>(null);
   const rings = useRef<HTMLDivElement>(null);
@@ -138,13 +140,14 @@ export function Tv({ view, table }: TvProps<View>) {
       const dt = Math.min(0.1, Math.max(0, real - d.at));
       d.at = real;
       const listening = phase === "stretch" || phase === "practice";
+      const now = view.base + t;
       const at = shownAt(view, t);
       const greeted = phase === "practice" ? soundIn(soundBy(view, at), 0, Math.max(0, at)) : 0;
       let goal = 100;
       if (live) goal = capped(levelAt(cornersOf(view, Math.max(0, at)), Math.max(0, at)));
       else if (phase === "practice") {
         const up = Math.min(LESSON.most, view.her.start + LESSON.lift * greeted);
-        goal = up + (DEEP - up) * easeInOut(ramp(t, LESSON.until, PRACTICE.end));
+        goal = up + (DEEP - up) * easeInOut(ramp(now, LESSON.until, PRACTICE.end));
       } else if (phase === "read") goal = view.her.start;
       else if (phase === "ear") goal = DEEP;
       else if (phase === "calm") {
@@ -162,7 +165,7 @@ export function Tv({ view, table }: TvProps<View>) {
       }
 
       /* Her face */
-      const hushed = live && view.base + t < OPENS;
+      const hushed = live && now < OPENS;
       const puff = d.level < STAGES[1].from && !greeted && (phase === "ear" || phase === "read" || phase === "calm" || listening) ? (hushed || calm ? 0.55 : 0.5 + 0.42 * Math.sin(real * 1.7)) : 0;
       if (phase === "awake") {
         const { turn, stare, void: end } = AWAKE_SHOW;
@@ -188,7 +191,6 @@ export function Tv({ view, table }: TvProps<View>) {
       else owl.current?.set({ level: d.level, bubble: puff });
 
       /* The clock stands still at closing time, and its pendulum waits for whoever is still talking. With all lines out it goes round once more, for as long as they have to hold on. */
-      const now = view.base + t;
       const wanted = phase === "read" ? view.lastCall : !live ? 0 : view.early ? ROUND * ramp(view.closing + LAG - now, 0, HUSH_AFTER) : Math.max(0, view.lastCall - now);
       d.hand += (wanted - d.hand) * (Math.abs(wanted - d.hand) > 0.4 ? 1 - Math.exp(-dt / 0.16) : 1);
       const waits = live && now >= view.lastCall && view.bubbles.some((b) => b.on);
@@ -202,8 +204,9 @@ export function Tv({ view, table }: TvProps<View>) {
         at > 0 &&
         soundBy(view, at).some(([a, b]) => a <= at && b >= at - 0.12) &&
         !view.bubbles.some((b) => !b.tap && b.from - 0.35 <= at && (b.on || b.to + 0.35 >= at));
+      if (loud) d.loud = real;
       rings.current?.toggleAttribute("data-on", loud && !calm);
-      if (glow.current) glow.current.style.opacity = loud && calm ? "1" : "0";
+      if (glow.current) glow.current.style.opacity = calm && listening && real - d.loud < AFTERGLOW ? "1" : "0";
     },
     [view, phase, live, show, calm, accused, heir, fine, fined],
   );

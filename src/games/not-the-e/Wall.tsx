@@ -13,7 +13,7 @@ export const fitted = (text: string, width: number, most: number): number => Mat
 
 const ROOM = SHEET.w - 34;
 /** Up to this many people get their points beside their own face. More than that get them once, for all. */
-const FEW = 3;
+const FEW = 2;
 
 /** Where a face hangs, from the middle of the sheet. Faces make room as soon as there are points to show. */
 function faceX(i: number, of: number, paid: boolean): number {

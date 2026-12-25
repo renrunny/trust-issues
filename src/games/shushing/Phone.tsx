@@ -172,7 +172,7 @@ function NoiseButton({ button, two, off = false, children, className }: { button
 }
 
 function GoodNight({ view, table, me, send, ear }: Part & { ear: Listening }) {
-  const t = useT(table, 5);
+  const t = view.base + useT(table, 5);
   const noise = useButton("noise", view, table, send);
   const now = t < PRACTICE.say ? "hush" : t < PRACTICE.stop ? "say" : "after";
   const title =
@@ -371,7 +371,7 @@ function Slept({ view, table, me }: Part) {
   if (!outcome || t < (bonus ?? gains[gains.length - 1] ?? 0.6) + 0.5) return <LookUp me={me} mood="idle" />;
   if (unsaid)
     return (
-      <LookUp me={me} mood="sly" title="Your line stays between us.">
+      <LookUp me={me} mood="sly" title="You kept that one to yourself.">
         “{unsaid.text}”
       </LookUp>
     );
