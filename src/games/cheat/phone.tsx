@@ -110,7 +110,7 @@ function Judge({ view, table, mine, send, busy }: Seated) {
         title={!mine.answer ? "Do you believe it?" : mine.answer === "cheat" ? "You call that a lie" : "You believe it"}
         sub={mine.answer ? "You can still change your mind." : last ? `If nobody calls, ${name} wins!` : undefined}
       />
-      <Speaker table={table} who={who} mood="sly" lead={last ? `The last cards of ${name}` : `${name} says`}>
+      <Speaker table={table} who={who} mood="sly" lead={last ? `${name}'s last ${count === 1 ? "card" : "cards"}` : `${name} says`}>
         {spoken(words)}
       </Speaker>
       <div className="cht-known" data-sure={sure ? "" : undefined}>

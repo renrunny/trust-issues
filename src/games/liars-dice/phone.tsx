@@ -159,7 +159,7 @@ function Raising({ view, table, raise, mine, send, busy }: Pick<Props, "view" | 
           <button type="button" className="btn btn-gold btn-lg" data-testid="bid" disabled={busy} onClick={() => void send({ type: "bid", count: bid.count, face: bid.face })}>
             {view.bid ? "Raise to" : "Bid"} {bidWords(bid)}
           </button>
-          <Calls mine={mine} send={send} busy={busy} />
+          <Calls view={view} mine={mine} send={send} busy={busy} />
         </div>
       }
     >
@@ -195,16 +195,20 @@ function Raising({ view, table, raise, mine, send, busy }: Pick<Props, "view" | 
   );
 }
 
-function Calls({ mine, send, busy }: { mine: Mine } & Pick<Props, "send" | "busy">) {
-  if (!mine.canCall) return null;
+/** Under each call, in small print, what it says about the bid. */
+function Calls({ view, mine, send, busy }: { mine: Mine } & Pick<Props, "view" | "send" | "busy">) {
+  const { bid } = view;
+  if (!mine.canCall || !bid) return null;
   return (
     <div className="ld-calls">
       <button type="button" className="btn btn-coral btn-lg" data-testid="liar" disabled={busy} onClick={() => void send({ type: "liar" })}>
         Liar!
+        <small>{bid.count === 1 ? `not a single ${faceName(bid.face)}` : `fewer than ${bidWords(bid)}`}</small>
       </button>
       {mine.canSpot && (
         <button type="button" className="btn btn-lg" data-testid="spot" disabled={busy} onClick={() => void send({ type: "spot" })}>
           Spot on!
+          <small>exactly {bidWords(bid)}</small>
         </button>
       )}
     </div>
@@ -312,7 +316,7 @@ export function LiarsDicePhone({ view, table, me, send, busy }: Props) {
       actions={
         mine.canCall ? (
           <div className="ld-buttons">
-            <Calls mine={mine} send={send} busy={busy} />
+            <Calls view={view} mine={mine} send={send} busy={busy} />
           </div>
         ) : undefined
       }

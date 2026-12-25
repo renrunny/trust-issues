@@ -125,6 +125,9 @@ function Money({ view, p, won, calm }: { view: View; p: PlayerView; won: number;
   );
 }
 
+/** For attributes that are there or not. */
+const on = (yes: boolean): "" | undefined => (yes ? "" : undefined);
+
 function Crown() {
   return (
     <svg viewBox="-46 -54 92 64" aria-label="In the lead" role="img" className="he-crown">
@@ -146,8 +149,10 @@ export function PokerSeat({ seat, spot, view, table, i, leads }: { seat: SeatVie
   if (won) front = <Chips plus amount={won} className="he-won" />;
   else if (hand?.chance != null) front = <b key={hand.chance} className="he-chance">{hand.chance}%</b>;
   else if (p.bet > 0) front = <Chips amount={p.bet} />;
+  const right = !spot.beside && spot.x + PLATE.w / 2 > TABLE.w / 2;
+  const flags = { "data-side": spot.side, "data-beside": on(spot.beside), "data-right": on(right), "data-inner": on(!spot.beside && !right && spot.x > 0), "data-late": on(view.phase !== "won") };
   return (
-    <div className="he-seat" data-side={spot.side} data-beside={spot.beside ? "" : undefined} data-right={!spot.beside && spot.x + PLATE.w / 2 > TABLE.w / 2 ? "" : undefined} data-late={view.phase === "won" ? undefined : ""} style={{ left: `${spot.x}rem`, [spot.side]: `${spot.y}rem`, "--y": `${spot.y}rem`, ...toPot(spot) } as CSSProperties}>
+    <div className="he-seat" {...flags} style={{ left: `${spot.x}rem`, [spot.side]: `${spot.y}rem`, "--y": `${spot.y}rem`, ...toPot(spot) } as CSSProperties}>
       <div className="tt-plate he-plate" data-active={view.turn === seat.id || won ? "" : undefined} data-dim={folded || away ? "" : undefined} data-allin={p.status === "allin" ? "" : undefined}>
         <Avatar index={seat.avatar} mood={moodOf(view, seat.id, p, won)} dim={away} className="text-[2.35rem]" />
         {leads && <Crown />}

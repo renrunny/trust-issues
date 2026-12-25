@@ -263,7 +263,7 @@ function Big({ view, table }: { view: View; table: TableView }) {
   const name = table.who(last.target!).name;
   const cost = last.moved?.[0].cards ?? 0;
   return (
-    <Moment key={last.n} table={table} tone="coral" who={last.target} mood="shock" title="Caught!" sub={`${name} forgot to say \u201cLast card!\u201d${cost ? ` That costs ${cost === 1 ? "a card" : `${cost} cards`}.` : ""}`} />
+    <Moment key={last.n} table={table} tone="coral" who={last.target} mood="shock" title="Caught!" sub={`${name} forgot to say \u201cLast\u00a0card!\u201d${cost ? ` That costs ${cost === 1 ? "a card" : `${cost} cards`}.` : ""}`} />
   );
 }
 

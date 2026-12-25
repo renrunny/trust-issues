@@ -94,10 +94,11 @@ function rivalsOf(view: View, mine: Mine): string | null {
   if (!stillOpen(view)) return null;
   const nils = view.seats.filter((s) => s.side !== mine.side && s.nil === "alive").map((s) => by(s.id));
   const nil = nils.length ? `${nils.join(" and ")} must win none.` : "";
-  if (them.state === "made") return `They have their ${them.bid}. ${nil}`;
-  if (them.state === "lost") return `They can't make their ${them.bid} now. ${nil}`;
   if (them.state === "open") return `They need ${them.need}${them.won ? " more" : ""}. ${nil}`;
-  return nil || null;
+  // Their bid is settled, so a nil is all there is left to spoil.
+  if (nil) return nil;
+  if (them.state === "made") return `They have their ${them.bid}.`;
+  return them.state === "lost" ? `They can't make their ${them.bid} now.` : null;
 }
 
 /** From the first trick to the last. */

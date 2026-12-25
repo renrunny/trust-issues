@@ -904,6 +904,18 @@
   gap: 0.6rem;
 }
 
+.ld-calls .btn {
+  flex-direction: column;
+  gap: 0.1rem;
+  padding-block: 0.3rem;
+  line-height: 1.1;
+}
+.ld-calls small {
+  font-family: var(--ff-body), ui-sans-serif, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
 /* Everybody else, while you wait. */
 .ld-others {
   display: flex;

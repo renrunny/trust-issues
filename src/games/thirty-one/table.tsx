@@ -9,7 +9,7 @@ import { Line, plain } from "@/games/_shared/news";
 import { seatSpot, Stack, towards } from "@/games/_shared/Table";
 import { Fact, Moment, RoundTable, Stage } from "@/games/_shared/Tv";
 import type { PlayerId, TvProps } from "@/hub/contract";
-import { Avatar, Character, Confetti, cx, memberOf, type Mood } from "@/hub/kit";
+import { Avatar, Character, Confetti, cx, listNames, memberOf, type Mood } from "@/hub/kit";
 import { Fist, Lives } from "./art";
 import type { SummaryRow, View } from "./rules";
 import { allUp, CHEER, FLIP, useBeats } from "./timing";
@@ -136,20 +136,21 @@ function Knocking({ view, table }: Props) {
 function ThirtyOne({ view, table }: Props) {
   const { winners, dealt, rows } = view.summary!;
   const alone = winners.length === 1;
+  const names = winners.map((id) => table.who(id).name.replaceAll(" ", "\u00a0"));
   return (
     <Moment
       table={table}
       confetti
       who={alone ? winners[0] : null}
       title={<span className={alone ? "t31-cheer" : undefined}>31!</span>}
-      sub={`for ${winners.map((id) => table.who(id).name).join(" and ")}${dealt ? ", straight from the deal" : ""}`}
+      sub={`for ${listNames(names)}${dealt ? ", straight from the deal" : ""}`}
     >
-      <div className={cx("flex", alone ? "text-[7.5rem]" : "gap-10 text-[6rem]")}>
+      <div className={cx("flex", alone ? "text-[7.5rem]" : "gap-10 text-[5.4rem]")}>
         {rows
           .filter((r) => winners.includes(r.id))
           .map((r) => (
             <span key={r.id} className="flex flex-col items-center gap-3">
-              {!alone && <Character index={table.who(r.id).avatar} mood="win" className="text-[9rem]" />}
+              {!alone && <Character index={table.who(r.id).avatar} mood="win" className="text-[8rem]" />}
               <span className="flex gap-3">
                 {r.cards.map((card) => (
                   <CardFace key={card} card={card} />
@@ -261,7 +262,7 @@ export function ThirtyOneTv({ view, table }: Props) {
   };
 
   return (
-    <div className="t31" data-phase={phase} data-tense={knock ? "" : undefined} data-n={n} data-crowd={n > 6 ? "very" : n > 4 ? "yes" : undefined} style={{ "--ring": `${up}s`, "--puff": `${up + 0.7}s` } as CSSProperties}>
+    <div className="t31" data-phase={phase} data-tense={knock ? "" : undefined} data-n={n} data-crowd={n > 6 ? "very" : n > 4 ? "yes" : undefined} data-wide={table.seats.some((s) => s.name.length > 10) ? "" : undefined} style={{ "--ring": `${up}s`, "--puff": `${up + 0.7}s` } as CSSProperties}>
       <Stage
         table={table}
         news={view.news}

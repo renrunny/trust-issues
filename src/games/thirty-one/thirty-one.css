@@ -53,9 +53,16 @@
   flex-direction: column;
   min-height: 0;
 }
+/* Four sit across from each other: the hands at the sides may not reach the ones in the middle, however wide the plates are. */
+.t31[data-n="4"] {
+  --up: 5.6rem;
+}
+.t31[data-n="4"][data-wide] {
+  --up: 4.9rem;
+}
 .t31[data-crowd="yes"] {
   --held: 3.2rem;
-  --up: 4.8rem;
+  --up: 4.5rem;
 }
 /* Six sit closest together: the ones on the long sides have neighbours on both. */
 .t31[data-n="6"] {
@@ -68,6 +75,9 @@
 /* Room for a line of commentary that needs two, so that the table never jumps. */
 .t31 .ts-strip {
   min-height: 4.6rem;
+}
+.t31 .ts-news b {
+  white-space: nowrap;
 }
 .t31 .ts-floor {
   padding-top: 0.9rem;
@@ -247,7 +257,7 @@
   animation: none;
 }
 .t31-shown .t31-card + .t31-card {
-  margin-left: -0.32em;
+  margin-left: -0.36em;
 }
 @keyframes t31-away {
   0% { transform: none; }

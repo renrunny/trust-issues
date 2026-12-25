@@ -342,7 +342,13 @@
 /* The seat in the middle has room beside it. */
 .he-seat[data-beside][data-side="top"] .he-dealer {
   top: 0;
-  right: -3.6rem;
+  right: -4.2rem;
+}
+/* With four in a row the one on the left has its name, the news and the next plate all round it, but its cards lie to the left. */
+.he-seat[data-inner][data-side="top"] .he-dealer {
+  top: auto;
+  right: -1rem;
+  bottom: -0.8rem;
 }
 
 /* What lies in front of a player: their cards on the left, everything else on the right. */
