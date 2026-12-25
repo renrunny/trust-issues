@@ -328,12 +328,17 @@ export interface ControlHandlers {
   menu: () => void;
 }
 
-/** Fills the Next button as the moment runs out, so the host can see that it will move on by itself. */
+/**
+ * Fills the Next button as the moment runs out, so the host can see that it will move on by itself.
+ * One glide a second, to where it will be when that second is over: a new one with every tick
+ * of the clock draws the whole page without a break.
+ */
 function Draining() {
+  const { view } = useTv();
   const clock = useClock();
   if (clock.seconds === null || !clock.total) return null;
-  const spent = 1 - Math.min(1, Math.max(0, (clock.ms ?? 0) / (clock.total * 1000)));
-  return <span aria-hidden className="absolute inset-y-0 left-0 bg-black/20" style={{ width: `${spent * 100}%`, transition: "width 200ms linear" }} />;
+  const spent = 1 - Math.min(1, Math.max(0, clock.seconds - 1) / clock.total);
+  return <span key={view.seq} aria-hidden className="absolute inset-0 origin-left bg-black/20" style={{ transform: `scaleX(${spent})`, transition: "transform 1s linear" }} />;
 }
 
 /**
