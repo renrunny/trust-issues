@@ -48,12 +48,12 @@ export const BEAT_TIMING = {
   giftStamp: 2.3,
   /** The needle settles, and the statement turns out to be one thing or the other. */
   verdict: 2.2,
+  /** If it was a lie: what was really the case. The room laughs at that first. */
+  verdictTruth: 3,
   /** Everybody who made a call comes and stands by it. */
-  verdictSides: 2.9,
+  verdictSides: 3.7,
   /** The points go where they belong. */
-  verdictPay: 3.7,
-  /** If it was a lie: what was really the case. */
-  verdictTruth: 4.7,
+  verdictPay: 4.5,
 } as const;
 
 /** The TV: the rest of the finale. BEAT_TIMING has the drum rolls. */

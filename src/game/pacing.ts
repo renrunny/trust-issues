@@ -102,7 +102,7 @@ export function beatSeconds(beat: Beat): number {
       return clamp(5 + reading(beat.name, beat.pitch), 7, 10);
     case "detectorResult":
       // The needle takes its time, and then the points have to fly home.
-      return clamp(5.7 + reading(beat.really), 7.7, 12.2);
+      return clamp(6.2 + reading(beat.really), 8.2, 12.2);
     case "sealed":
       return 7;
     case "scores":
