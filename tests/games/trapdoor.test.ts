@@ -229,10 +229,12 @@ describe("the call", () => {
     });
     expect(tv.seats.p2).toMatchObject({ score: 200, gained: 200 });
     expect(tv.seats.p1).toMatchObject({ score: 0, tally: { called: 1, caught: 1, right: 0, gotAway: null } });
-    // The hub shows the points at the top of every phone.
-    expect(t.view("p2").seats.map((seat) => seat.score)).toEqual([0, 200, 0]);
+    // The hub shows the points at the top of every phone: not before the TV has turned the cards over.
+    expect(t.view("p2").seats.map((seat) => seat.score)).toEqual([0, 0, 0]);
     expect(text(t).slice(-2)).toEqual(["{p2} calls {p1} a liar.", "It was a lie: a king and an ace. 200 points for {p2}."]);
     expect(t.view(null).clock!.total).toBe(4000);
+    t.pass();
+    expect(t.view("p2").seats.map((seat) => seat.score)).toEqual([0, 200, 0]);
   });
 
   it("pays the honest player 200 when the caller was wrong", () => {

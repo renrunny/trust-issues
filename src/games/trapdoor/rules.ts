@@ -278,7 +278,8 @@ export default defineRules<State, Move, View>({
 
   waiting: (s) => (s.phase === "turn" ? [s.turn!] : []),
 
-  scores: (s) => s.scores,
+  // At the top of every phone, so not before the TV has turned the cards over.
+  scores: (s) => (s.phase === "reveal" ? Object.fromEntries(s.order.map((id) => [id, s.scores[id] - s.gained[id]])) : s.scores),
 
   results: (s, seats) => results(s, seats),
 

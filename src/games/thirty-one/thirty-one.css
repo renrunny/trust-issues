@@ -458,8 +458,9 @@
 /* Room for two lines, so that the cards stay where they are when the turn moves on. */
 .t31-phone .tp-turn {
   display: grid;
-  min-height: 4.8rem;
+  min-height: 4.35rem;
   align-content: center;
+  padding-block: 0.4rem;
 }
 /* The same for the reason why a card can't go. */
 .t31-phone .tp-why {
@@ -551,7 +552,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 0.7rem;
   margin-block: auto;
-  font-size: 3.4rem;
+  font-size: 3rem;
 }
 /* On a last turn there is no knocking, so the cards get that room as well. */
 .t31-sources[data-roomy] {
@@ -561,8 +562,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.6rem 0.4rem 0.5rem;
+  gap: 0.35rem;
+  padding: 0.55rem 0.3rem 0.5rem;
   border-radius: 1.1rem;
   background: var(--color-card-2);
   box-shadow: 0 4px 0 #00000066, inset 0 0 0 2px #ffffff1f;
@@ -661,9 +662,6 @@
 @media (max-height: 620px) {
   .t31-phone {
     gap: 0.45rem;
-  }
-  .t31-phone .tp-turn {
-    padding-block: 0.4rem 0.45rem;
   }
   .t31-phone .tb-hand {
     --cw: 5.4rem !important;

@@ -169,7 +169,7 @@ export function ThirtyOnePhone({ view, table, me, send, busy }: Props) {
       <Turn mine={view.turn === me.id} title={line} />
       <Hand
         key={view.handNo}
-        size={throwing ? "7.4rem" : "6.7rem"}
+        size={throwing ? "7.4rem" : "6.5rem"}
         cards={mine.hand}
         picked={card ? [card] : []}
         playable={mine.legal}
