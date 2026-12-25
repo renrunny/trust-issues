@@ -1,11 +1,11 @@
 /** Which wall goes up, and which of its eight things are handed out. Pure, server only. */
 
 import { shuffle, type Rng } from "@/game/rng";
-import { letters, lockedKey } from "./engine";
+import { letters, lockedKey, short } from "./engine";
 import { typable, wallOf, type Wall } from "./content";
 
 /** A noise is a noise however long: BZZ and BZZZZZ are the same clue. */
-const gist = (clue: string): string => clue.replace(/(.)\1+/g, "$1").slice(0, 3);
+const gist = (clue: string): string => short(clue).slice(0, 3);
 
 /** 2: we know a clue that fits nothing else on this wall. 1: we know one, but it fits a neighbour too. 0: we don't know one. */
 export function ease(thing: string, wall: readonly string[], alive: string): 0 | 1 | 2 {
@@ -21,7 +21,7 @@ export function ease(thing: string, wall: readonly string[], alive: string): 0 |
  * out if there is something better. Early on that is only worth avoiding for
  * the rare letters; later there are so few left that it is for all of them.
  */
-export function givesAway(thing: string, wall: readonly string[], alive: string): boolean {
+function givesAway(thing: string, wall: readonly string[], alive: string): boolean {
   const risky = alive.length > 18 ? "JQXZ" : alive;
   return [...new Set(letters(thing))].some((c) => c !== lockedKey(thing) && risky.includes(c) && alive.includes(c) && !wall.some((t) => t !== thing && letters(t).includes(c)));
 }

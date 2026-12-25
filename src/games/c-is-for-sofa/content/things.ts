@@ -14,7 +14,7 @@
  * about a key.
  */
 
-export interface Thing {
+interface Thing {
   art: string;
   names: readonly string[];
   look: string;

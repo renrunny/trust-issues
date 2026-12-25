@@ -12,12 +12,12 @@ const meta: GameMeta = {
   standIn: false,
   howto: [
     "You get a secret thing. Write a clue of 3 to 6 letters: a word, a noise or a shape.",
-    "Your thing's first letter is locked. Three of its letters in order are too close.",
+    "Your thing's first letter is locked. A clue too close to its spelling won't send.",
     "Everyone else guesses. A right guess is a point for them and a point for you.",
     "Then the five letters you all used most burn off every keyboard.",
     "Before the last round you vote one letter back. That round counts triple.",
   ],
-  status: "draft",
+  status: "ready",
   color: "#ff8a3d",
 };
 

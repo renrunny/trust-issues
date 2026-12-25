@@ -40,7 +40,11 @@ export function names(ids: readonly PlayerId[], seats: readonly Pick<Seat, "id" 
   return all.length <= 1 ? (all[0] ?? "Nobody") : `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}`;
 }
 
-/** The final standings by points. Equal points share a place. */
+/**
+ * The final standings by points. Equal points share a place. Nobody scored at
+ * all? Then it is lost together: a table of zeros is no shared win with three
+ * crowns for everybody.
+ */
 export function standings(scores: Readonly<Scores>, seats: readonly Seat[], headline?: string): Results {
   const score = (id: PlayerId) => scores[id] ?? 0;
   const places = seats.map((s) => ({
@@ -53,7 +57,7 @@ export function standings(scores: Readonly<Scores>, seats: readonly Seat[], head
   const best = top[0]?.score ?? 0;
   const line =
     best <= 0 ? "Nobody scored a thing. Impressive." : top.length === 1 ? `${names([top[0].id], seats)} wins with ${best}` : `${names(top.map((p) => p.id), seats)} share it with ${best}`;
-  return { places, headline: headline ?? line };
+  return { places, headline: headline ?? line, ...(best <= 0 ? { together: "lost" as const } : {}) };
 }
 
 /**
