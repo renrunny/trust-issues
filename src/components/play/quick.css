@@ -377,8 +377,20 @@
   .stakes > li { font-size: 1rem; }
   .short-hide { display: none; }
 }
+/* The smallest ones, or a browser that keeps half the screen to itself. */
+@media (max-height: 590px) {
+  .tiny-hide { display: none; }
+  .dilemma-title { font-size: 1.25rem; }
+  .read-options { gap: 0.4rem; }
+  .read-options .btn.choice { padding-block: 0.2rem; }
+  .or-rob + .people .person-figure { font-size: 1.7rem; }
+  .or-rob + .people .btn.person { flex-direction: row; justify-content: flex-start; gap: 0.5rem; }
+  .or-rob + .people .person-name { line-height: 1.05; text-align: left; white-space: normal; }
+}
 /* Narrow ones: one line stays one line. */
 @media (max-width: 350px) {
+  .people[data-size="row"] .btn.person:has([data-long]) { gap: 0.3rem; padding-inline: 0.35rem; }
+  .people[data-size="row"] .btn.person:has([data-long]) > :first-child { font-size: 1rem; }
   .quick-ask { font-size: 1.35rem; }
   .people[data-size="row"] .btn.person { gap: 0.4rem; padding-inline: 0.45rem; font-size: 1rem; }
 }

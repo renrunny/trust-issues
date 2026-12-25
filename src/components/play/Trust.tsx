@@ -3,7 +3,7 @@
 /** Trust Fall: bet on a brain from the category alone, then answer the question. */
 
 import { POINTS } from "@/game/constants";
-import { Avatar, fmt } from "@/components/ui";
+import { Avatar, cx, fmt } from "@/components/ui";
 import { People, Person } from "./quick";
 import {
   Choice,
@@ -46,7 +46,7 @@ export function TrustScreen({ room, view, me }: ScreenProps) {
     return (
       <>
         <header>
-          <p className="text-gold text-sm font-extrabold tracking-[0.14em] uppercase">{roundKicker("Trust Fall", r.mult)}</p>
+          <p className={cx("text-gold text-sm font-extrabold tracking-[0.14em] uppercase", r.mult === 1 && "tiny-hide")}>{roundKicker("Trust Fall", r.mult)}</p>
           <p className="short-hide mt-1 text-lg leading-tight font-bold">The question is about</p>
           <p className="font-display text-gold leading-[1.02] font-extrabold text-balance" style={{ fontSize: r.category.length > 14 ? "2.1rem" : "2.8rem" }}>
             {r.category}

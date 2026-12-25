@@ -96,7 +96,7 @@ function Form({ room, view, r }: { room: RoomHandle; view: ClientView; r: Read }
   return (
     <>
       <header>
-        <p className="text-gold text-sm font-extrabold tracking-[0.14em] uppercase">{roundKicker("Read the Room", r.mult)}</p>
+        <p className={cx("text-gold text-sm font-extrabold tracking-[0.14em] uppercase", r.mult === 1 && "tiny-hide")}>{roundKicker("Read the Room", r.mult)}</p>
         {/* The TV has it in full size. */}
         <p className="mt-1 text-lg leading-snug font-bold text-balance [overflow-wrap:anywhere]">{r.prompt}</p>
       </header>
