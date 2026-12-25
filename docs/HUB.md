@@ -91,6 +91,7 @@ Rules for screens:
 
 - The TV is the show. A phone asks for one thing at a time in big buttons (at least 48 points high), then sends people's eyes back up.
 - Never put a secret on the TV, and never send one to a phone that shouldn't have it "but doesn't show it". `view()` decides that for each screen. `step()`, `waiting()`, `scores()`, `timer()` and `results()` go to every screen as they are, so a step label such as `pick:2:queen` gives the queen away.
+- Motion that never stops uses `transform` and `opacity` only. `onAnimationIteration` never fires here (see `src/instrumentation-client.ts`), so count turns with a timer.
 - Everything a sound or an animation says must also be readable. `table.calm` is true when someone asked for less motion.
 - Text on the TV is at least 1.4rem.
 - Give the main controls a `data-testid`, so that the browser tests can find them.

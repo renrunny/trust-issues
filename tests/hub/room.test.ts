@@ -50,9 +50,9 @@ class Night {
     if (res.ok) this.room = res.room;
     return res;
   }
-  move(id: string, n: number) {
+  move(id: string, n: number, tag?: string) {
     const step = this.rules()!.step(this.room.table!.state);
-    const res = playMove(this.room, id, { step, move: { type: "pick", n }, tag: `${id}:${step}` }, this.rules(), this.ctx());
+    const res = playMove(this.room, id, { step, move: { type: "pick", n }, tag: tag ?? `${id}:${step}` }, this.rules(), this.ctx());
     if (res.ok) this.room = res.room;
     return res;
   }
@@ -156,6 +156,40 @@ describe("requests that come late or twice", () => {
     expect(seats()).toEqual(["Bo", "Ana", "Cy"]);
     n.send(swap, { at: n.room.moment, tag: "two" });
     expect(seats()).toEqual(["Ana", "Bo", "Cy"]);
+  });
+
+  // A first try that got stuck on the way is sent again, and may still turn up after the taps that followed.
+  it("don't undo a newer choice when the first copy dawdled", () => {
+    const n = night("Ana", "Bo");
+    n.ask(HOST, { do: "open", game: "lowball" });
+    const rounds = () => n.view().box!.options.rounds;
+    const at = n.room.moment;
+    expect(n.send({ do: "option", key: "rounds", value: 5 }, { at, tag: "one" })).toMatchObject({ ok: true, changed: true });
+    expect(n.send({ do: "option", key: "rounds", value: 8 }, { at, tag: "two" })).toMatchObject({ ok: true, changed: true });
+    expect(n.send({ do: "option", key: "rounds", value: 5 }, { at, tag: "one" })).toMatchObject({ ok: true, changed: false });
+    expect(rounds()).toBe(8);
+  });
+
+  it("don't bring back a move that somebody has since changed", () => {
+    const n = night("Ana", "Bo");
+    n.ask(HOST, { do: "open", game: "lowball" });
+    n.ask(HOST, { do: "start" });
+    expect(n.move("p1", 1, "one")).toMatchObject({ ok: true, changed: true });
+    expect(n.move("p1", 2, "two")).toMatchObject({ ok: true, changed: true });
+    expect(n.move("p1", 1, "one")).toMatchObject({ ok: true, changed: false });
+    expect(n.view({ kind: "player", id: "p1" }).table!.view).toMatchObject({ mine: 2 });
+  });
+
+  it("are still known in a room saved when only the last one was kept", () => {
+    const n = night("Ana", "Bo", "Cy");
+    n.ask(HOST, { do: "open", game: "lowball" });
+    n.room.asked = { host: "old" };
+    expect(n.send({ do: "swap", a: "p1", b: "p2" }, { at: n.room.moment, tag: "old" })).toMatchObject({ ok: true, changed: false });
+    n.ask(HOST, { do: "start" });
+    n.room.table!.last = { p1: "older" };
+    expect(n.move("p1", 1, "older")).toMatchObject({ ok: true, changed: false });
+    expect(n.move("p1", 1, "newer")).toMatchObject({ ok: true, changed: true });
+    expect(n.move("p1", 1, "older")).toMatchObject({ ok: true, changed: false });
   });
 });
 
