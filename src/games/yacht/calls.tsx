@@ -88,9 +88,10 @@ export function WinnerMoment({ winners, score, table }: { winners: readonly Play
       title={names.length === 1 ? `${names[0]} wins!` : "It's a tie!"}
       sub={names.length === 1 ? `${score} points` : `${score} points each for ${listNames(names)}`}
     >
-      <span className="mt-12 flex justify-center gap-8">
+      {/* Room to jump, crown and all. */}
+      <span className="mt-10 flex justify-center gap-8" style={{ fontSize: names.length === 1 ? "12rem" : "9.5rem" }}>
         {winners.slice(0, 4).map((id) => (
-          <Character key={id} index={table.who(id).avatar} mood="win" crowned className="text-[12rem]" />
+          <Character key={id} index={table.who(id).avatar} mood="win" crowned />
         ))}
       </span>
     </Moment>

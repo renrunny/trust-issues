@@ -1,0 +1,100 @@
+/* Oh Heck: the sum of the bids on the TV, and grudge bets on the phone. */
+
+@keyframes oh-sum {
+  0% { opacity: 0; transform: scale(0.6); }
+  100% { opacity: 1; transform: none; }
+}
+.oh-sum {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: end;
+  gap: 0 3.4rem;
+  color: var(--color-mute);
+  font-size: 1.8rem;
+  font-weight: 800;
+  text-align: center;
+  animation: oh-sum 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) 0.35s both;
+}
+.oh-sum b {
+  display: block;
+  color: var(--color-mint);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 7.5rem;
+  line-height: 0.95;
+}
+.oh-sum[data-off] p:first-child b {
+  color: var(--color-coral);
+}
+.oh-sum[data-off] p:nth-child(2) b {
+  color: var(--color-paper);
+}
+.oh-verdict {
+  grid-column: 1 / -1;
+  margin-top: 0.8rem;
+  font-size: 1.7rem;
+}
+
+.oh-trumps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.oh-ask {
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+.oh-ask span {
+  color: var(--color-mute);
+  font-weight: 600;
+}
+.oh-rivals {
+  display: flex;
+  justify-content: center;
+  gap: 0.45rem;
+}
+.oh-rivals button {
+  display: flex;
+  min-width: 0;
+  max-width: 6.4rem;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.2rem 0.2rem 0.25rem;
+  border: 2px solid var(--color-line);
+  border-radius: 1rem;
+  background: var(--color-card);
+  cursor: pointer;
+}
+.oh-rivals button[aria-pressed="true"] {
+  border-color: var(--color-coral);
+  background: color-mix(in srgb, var(--color-coral) 26%, var(--color-card));
+}
+.oh-rivals b {
+  color: var(--color-gold);
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+.oh-rivals button > span:not([class]) {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.oh-bet {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.1rem;
+  font-weight: 800;
+  text-align: left;
+}

@@ -49,12 +49,12 @@ function Others({ view, table, me }: { view: View; table: TableView; me: SeatVie
         const p = view.players[s.id];
         return (
           <li key={s.id} data-turn={view.turn === s.id ? "" : undefined} data-last={p.tiles === 1 ? "" : undefined}>
-            <Avatar index={s.avatar} className="text-[1.45rem]" />
-            <div>
-              <p>{s.name}</p>
-              <p>{some(p.tiles, "tile")}</p>
-              {p.lacks.length > 0 && <p>no {p.lacks.join(", ")}</p>}
-            </div>
+            <Avatar index={s.avatar} className="text-[1.4rem]" />
+            <p className="dm-holds">
+              {some(p.tiles, "tile")}
+              {p.lacks.length > 0 && <small>no {p.lacks.join(", ")}</small>}
+            </p>
+            <p className="dm-name">{s.name}</p>
           </li>
         );
       })}
@@ -72,7 +72,7 @@ const MANY = 11;
 /** As many tiles in a row as makes them biggest, in about the room that a phone leaves for them. In rem. */
 function columnsFor(n: number): number {
   const high = n <= FEW ? 12 : n < MANY ? 15 : 17;
-  const width = (cols: number) => Math.min(21 / cols, high / Math.ceil(n / cols) / 2, 4.8);
+  const width = (cols: number) => Math.min(21 / cols, high / Math.ceil(n / cols) / 2, 5.2);
   return [3, 4, 5, 6, 7, 8].filter((cols) => cols <= Math.max(3, n)).reduce((best, cols) => (width(cols) > width(best) ? cols : best));
 }
 
@@ -170,8 +170,9 @@ export function PhoneInPlay({ view, table, me, send, busy }: Props) {
   const [why, tellWhy] = useWhy();
   const myTurn = view.turn === me.id;
   const asked = myTurn && !view.forced && (view.phase === "play" || view.phase === "draw");
+  const find = (tile: string | null) => mine.hand.find((t) => t.tile === tile && t.playable);
   // A tile that was drawn just now is the only one that fits, so it is picked already.
-  const picked = asked ? mine.hand.find((t) => t.tile === (tapped ?? mine.drawn) && t.playable) : undefined;
+  const picked = asked ? (find(tapped) ?? find(mine.drawn)) : undefined;
   const n = mine.hand.length;
   return (
     <PhoneScreen

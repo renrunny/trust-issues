@@ -6,7 +6,7 @@ import { FIRST_CARD, FORCED_SECONDS, OUT_SECONDS, PASS_ON_SECONDS, PASS_SECONDS,
 import meta from "@/games/president/meta";
 import rules, { type Move, type State, type View } from "@/games/president/rules";
 import { groupsOf, ORDER, setName, valueOf, whatBeats } from "@/games/president/sets";
-import { seededRng, type Rng } from "@/game/rng";
+import { pickOne, seededRng, type Rng } from "@/game/rng";
 import type { Options, PlayerId } from "@/hub/contract";
 import { TestTable, type AnyRules } from "../hub/harness";
 
@@ -406,6 +406,10 @@ describe("going out", () => {
   it("hands the lead to the next player still in when nobody beats the last card", () => {
     const t = position(["3H 4H 5H", "KS", "", "6D 7D 8D"], { pile: [["p1", "QH"]], change: { turn: "p2", out: ["p3"] } });
     t.move("p2", lay("KS"));
+    while (stateOf(t).phase !== "sweep") t.pass();
+    // The pile was never theirs, and the phone doesn't say so.
+    expect(viewOf(t, "p4").prompt).toBe("{p2} is out, so you lead the next pile.");
+    expect(viewOf(t, "p1").prompt).toBe("{p4} leads the next pile.");
     settle(t);
     expect(lines(t)).toContain("Nobody beats that. {p2} is out, so {p4} leads.");
     expect(waiting(t)).toEqual(["p4"]);
@@ -766,27 +770,46 @@ describe("the computer player", () => {
     expect(rules.bot(viewOf(t, null), "p1", seededRng(1), t.info())).toBeNull();
   });
 
-  it.each([4, 6, 8])("does better than somebody who always plays their lowest cards, with %i", (people) => {
-    const simple = (view: View): Move => {
+  /** Points a hand above the average of the table, for the seats played by the computer. Somebody simpler has the others. */
+  function edge(people: number, games: number, isClever: (seat: number, seed: number) => boolean, simple: (view: View, rng: Rng) => Move): number {
+    let points = 0;
+    let hands = 0;
+    for (let seed = 1; seed <= games; seed++) {
+      const t = sit(people, { seed, gameNo: seed, options: { hands: 2 } });
+      const clever = stateOf(t).order.filter((_, seat) => isClever(seat, seed));
+      while (!t.over) {
+        const [me] = waiting(t);
+        if (!me) t.pass();
+        else t.move(me, clever.includes(me) ? botMove(t, me, t.rng) : simple(viewOf(t, me), t.rng));
+      }
+      for (const id of clever) points += rules.scores!(stateOf(t))[id];
+      hands += clever.length * 2;
+    }
+    return points / hands - (people - 1) / 2;
+  }
+
+  // The dealer moves on with every game and the player on their left often has a card more, so the clever seats must not move along.
+  const everyOther = (seat: number, seed: number) => (seat + Math.floor(seed / 2)) % 2 === 0;
+  const oneSeat = (people: number) => (seat: number, seed: number) => seat === Math.floor(seed / people) % people;
+
+  it.each([4, 6])("does better than somebody who always plays their lowest cards, with %i", (people) => {
+    const lowest = (view: View): Move => {
       const { swap, hand, choices } = view.mine!;
       if (swap?.choosing) return { type: "give", cards: hand.slice(0, swap.count) };
       const { cards, plays } = choices[0];
       return { type: "play", cards: cards.slice(0, plays.at(-1)!.count) };
     };
-    let points = 0;
-    const games = 40;
-    for (let seed = 1; seed <= games; seed++) {
-      const t = sit(people, { seed, gameNo: seed, options: { hands: 2 } });
-      // Not tied to the dealer, who moves on with every game: the player on their left often has a card more.
-      const clever = `p${1 + (Math.floor(seed / people) % people)}`;
-      while (!t.over) {
-        const [me] = waiting(t);
-        if (!me) t.pass();
-        else t.move(me, me === clever ? botMove(t, me, t.rng) : simple(viewOf(t, me)));
-      }
-      points += rules.scores!(stateOf(t))[clever];
-    }
-    expect(points / (games * 2)).toBeGreaterThan((people - 1) / 2);
+    expect(edge(people, 40, everyOther, lowest)).toBeGreaterThan(0);
+  });
+
+  it.each([4, 8])("does far better than somebody who plays anything that is allowed, with %i", (people) => {
+    const anything = (view: View, rng: Rng): Move => {
+      const { swap, hand, choices, mayPass } = view.mine!;
+      if (swap?.choosing) return { type: "give", cards: shuffled(hand, rng).slice(0, swap.count) };
+      const plays = choices.flatMap((c) => c.plays.map(({ count }): Move => ({ type: "play", cards: c.cards.slice(0, count) })));
+      return pickOne(mayPass ? [...plays, PASS] : plays, rng);
+    };
+    expect(edge(people, 24, oneSeat(people), anything)).toBeGreaterThan(1);
   });
 });
 

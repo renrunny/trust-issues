@@ -675,22 +675,24 @@ button.gf-face[aria-disabled] {
 
 /* ---- What ---- */
 
+/* As big as the phone has room for, by width and by height: a turn must never need scrolling. */
 .gf-ranks {
   --gap: 0.6rem;
-  --most: 6.4rem;
-  container-type: inline-size;
-  margin-block: auto 0.2rem;
+  display: flex;
+  min-height: 7rem;
+  flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
+  container-type: size;
+  margin-bottom: 0.2rem;
 }
-.gf-ranks[data-rows="2"] { --most: 5.4rem; }
-.gf-ranks[data-rows="3"] { --most: 3.75rem; --gap: 0.5rem; }
 .gf-ranks > div {
-  --w: min(var(--most), (100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols));
+  --w: min(6.8rem, (100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols), (100cqh - 6px - (var(--rows) - 1) * var(--gap)) / (var(--rows) * 1.4));
   display: flex;
   max-width: calc(var(--cols) * var(--w) + (var(--cols) - 1) * var(--gap) + 1px);
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--gap);
-  margin-inline: auto;
 }
 .gf-rank {
   position: relative;
@@ -825,6 +827,13 @@ button.gf-rank[aria-pressed="true"] {
 .gf-mybooks > span > * + * {
   margin-left: min(0.25em, (14.6rem - var(--n) * 1em) / max(1, var(--n) - 1));
 }
-.gf-ask {
-  min-height: 4rem;
+.gf-ask[data-long] {
+  font-size: 1.12rem;
+}
+/* It says what is still missing, so it has to be readable before it can be pressed. */
+.gf-ask:disabled {
+  --btn-bg: var(--color-card);
+  --btn-fg: var(--color-paper);
+  box-shadow: inset 0 0 0 2px var(--color-line);
+  opacity: 1;
 }

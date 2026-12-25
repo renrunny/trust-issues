@@ -28,7 +28,7 @@ function headline(view: View, table: TableView): ReactNode {
   if (view.phase !== "pass" && view.phase !== "passed") return undefined;
   // Which way the cards go is in the middle of the table already.
   if (view.hand > 1 && view.hand === view.hands) return "This is the last hand. Fewest points wins.";
-  if (view.phase === "pass") return undefined;
+  if (view.phase === "pass") return view.direction === "across" ? view.status : undefined;
   return view.direction === "keep" ? "What you have is what you play." : "Have a look at what you got.";
 }
 
@@ -66,7 +66,7 @@ export default defineClient<View, Move>({
           sheet={view.summary && <Sheet view={view} table={table} moon={shot && !past} />}
           left={
             <>
-              <Fact label="Hand">{view.hands ? `${view.hand} of ${view.hands}` : view.hand}</Fact>
+              <Fact label="Hand">{view.hands === 1 ? "Just one" : view.hands ? `${view.hand} of ${view.hands}` : view.hand}</Fact>
               {view.limit !== null && <Fact label="Ends at">{points(view.limit)}</Fact>}
             </>
           }

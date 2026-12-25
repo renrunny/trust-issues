@@ -68,11 +68,12 @@ const EFFECTS: Record<RuleId, Effect> = {
   },
 
   jacks(s) {
-    // It only changes where a jack fits. That deserves a word when it had no other right to be there.
-    const [under, jack] = s.pile.slice(-2);
-    const invited = suitOf(under) === suitOf(jack) || "J8".includes(rankOf(under));
+    // It only changes where a jack fits. The table gets a word of explanation when nothing but the colour
+    // did. After an eight it can't be said any more, because the suit that was named is forgotten by now.
+    const [before, jack] = s.pile.slice(-2);
+    if (suitOf(before) === suitOf(jack) || "J8".includes(rankOf(before))) return NOTHING;
     const colour = isRed(jack) ? "red" : "black";
-    return invited ? NOTHING : { words: ` A ${colour} jack goes on anything ${colour}.` };
+    return { words: ` A ${colour} jack goes on anything ${colour}.` };
   },
 
   queens(s, me) {

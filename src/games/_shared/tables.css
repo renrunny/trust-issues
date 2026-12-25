@@ -298,9 +298,9 @@
 .ts-news {
   max-width: 48rem;
   color: var(--color-mute);
-  font-size: 2rem;
+  font-size: 1.9rem;
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.1;
   text-align: center;
   text-wrap: balance;
   animation: ts-line 0.28s ease-out both;
@@ -474,6 +474,8 @@
   grid-auto-flow: column;
   gap: 0.6rem;
   padding: 0.5rem 0 0.35rem;
+  /* Only seen on a short phone, where cards slide by underneath. */
+  background: linear-gradient(to top, var(--color-ink) 78%, transparent);
 }
 .tp-actions .btn {
   padding-inline: 0.5em;

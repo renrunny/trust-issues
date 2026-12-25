@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import { CardFace, SuitSign } from "@/components/cards/CardFace";
 import { Moment } from "@/games/_shared/Tv";
 import type { PlayerId, TableView } from "@/hub/contract";
-import { Avatar, Character, Confetti } from "@/hub/kit";
+import { Avatar, Character, Confetti, cx } from "@/hub/kit";
 import type { View } from "./rules";
 import { cost, QUEEN } from "./words";
 
@@ -42,7 +42,7 @@ export function MoonShot({ who, table }: { who: PlayerId; table: TableView }) {
         <SuitSign key={i} suit="H" className="hrt-rain" style={{ left: `${x}%`, "--i": (i * 5) % 13 } as CSSProperties} />
       ))}
       <Character index={hero.avatar} mood="win" className="hrt-moon-hero" />
-      <p className="ts-moment-title hrt-moon-title">{hero.name} shot the moon!</p>
+      <p className={cx("ts-moment-title hrt-moon-title", hero.name.length > 9 && "hrt-moon-long")}>{hero.name} shot the moon!</p>
       <ul className="hrt-moon-rest">
         {others.map((s) => (
           <li key={s.id}>

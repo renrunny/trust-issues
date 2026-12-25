@@ -33,7 +33,7 @@ export default function Tile() {
   return (
     <div className="relative size-full overflow-hidden" style={{ containerType: "inline-size", background: "linear-gradient(#0d8f9c, #5fe3d0 72%)" }}>
       <Sheet>
-        <circle cx="332" cy="74" r="38" fill="#ffcc3d" {...line} />
+        <circle cx="354" cy="58" r="30" fill="#ffcc3d" {...line} />
         <path d="M0 232Q50 208 100 232T200 232T300 232T400 232V300H0z" fill="#12a5a5" {...line} />
       </Sheet>
       <div className="absolute inset-0" style={{ transform: "rotate(-5deg)", transformOrigin: "48% 80%" }}>
@@ -44,8 +44,9 @@ export default function Tile() {
           <path d="M108 78C98 94 86 107 72 118H132V78z" fill="#ff5470" {...line} strokeWidth={5} />
           <path d="M147 12L184 24L147 38z" fill="#ffcc3d" {...line} strokeWidth={5} />
         </Sheet>
-        <div className="absolute top-[3%] left-[35%] text-[41cqw] leading-none">
-          <Character still index={21} mood="point" style={{ clipPath: "inset(-20% -20% 25% -20%)" }} />
+        <div className="absolute top-[6%] left-[35%] text-[41cqw] leading-none">
+          {/* Without the shadow it would throw on the floor. */}
+          <Character still index={21} mood="wave" style={{ clipPath: "inset(-20% -20% 11% -20%)" }} />
           <Cap />
         </div>
         <div className="absolute top-[45%] left-[27%] text-[43cqw] leading-none">

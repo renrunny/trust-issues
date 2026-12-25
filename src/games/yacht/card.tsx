@@ -72,7 +72,8 @@ export function ScoreCard({ view, table, wait = 0 }: { view: View; table: TableV
         <span className="yt-name">Total</span>
         {columns.map(({ seat, did }) => (
           <b key={seat.id} data-leading={seat.leading ? "" : undefined}>
-            <Count from={did?.totalBefore ?? seat.total} to={seat.total} calm={table.calm} delay={(wait + 1.5) * 1000} />
+            {/* Only while it counts up: <Count> would stay where it was when somebody presses Skip halfway. */}
+            {did ? <Count from={did.totalBefore} to={did.total} calm={table.calm} delay={(wait + 1.5) * 1000} /> : seat.total}
           </b>
         ))}
       </div>

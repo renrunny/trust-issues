@@ -26,6 +26,7 @@ export function holdWords(count: number, ones: number, face: number): string {
   if (count === 0) return `You hold no ${faceName(face, 0)}.`;
   // "One four, ones included" would send a beginner looking for a four they don't have.
   if (count === ones) return ones === 1 ? `Your one counts as a ${faceName(face)}.` : `Your ${ones} ones count as ${faceName(face, 2)}.`;
+  if (count === 1 && face === 1) return "You hold a one.";
   return `You hold ${bidWords({ count, face })}${ones ? ", ones included" : ""}.`;
 }
 

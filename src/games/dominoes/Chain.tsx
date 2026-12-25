@@ -5,7 +5,7 @@
 import type { CSSProperties } from "react";
 import { Domino } from "@/games/_shared/Die";
 import { cx } from "@/hub/kit";
-import { layOut } from "./chain";
+import { layOut } from "./layout";
 import type { End, View } from "./rules";
 import "./dominoes.css";
 

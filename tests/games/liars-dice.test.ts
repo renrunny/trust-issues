@@ -675,6 +675,7 @@ describe("what a phone is told", () => {
     const tame = table([[1, 3], [1, 1, 3]], { wild: false });
     bid(tame, "p1", 1, 1);
     expect(mine(tame, "p2").help).toBe("You hold 2 ones. 2 dice are hidden.");
+    expect(mine(tame, "p1").help).toBe("You hold a one. 3 dice are hidden.");
   });
 
   it("says how it went, and why", () => {

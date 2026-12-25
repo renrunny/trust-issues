@@ -202,7 +202,7 @@
 
 .dm-yard {
   position: absolute;
-  top: 5rem;
+  top: 4.5rem;
   left: var(--x);
   z-index: 2;
   display: flex;
@@ -336,38 +336,42 @@ p.dm-ends {
   gap: 0.5rem;
 }
 .dm-others li {
-  display: flex;
+  display: grid;
   min-width: 0;
   max-width: 11rem;
   flex: 1 1 0;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.3rem 0.5rem 0.3rem 0.3rem;
+  gap: 0.1rem 0.4rem;
+  padding: 0.3rem 0.4rem 0.35rem;
   border: 2px solid transparent;
   border-radius: 0.9rem;
-  background: #ffffff0f;
-  font-size: 0.85rem;
+  background: #ffffff12;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.15;
+  white-space: nowrap;
 }
 .dm-others li[data-turn] {
   border-color: var(--color-gold);
 }
-.dm-others li > div {
-  min-width: 0;
+.dm-holds {
+  font-size: 1rem;
 }
-.dm-others p {
-  overflow: hidden;
+.dm-holds small {
+  display: block;
   color: var(--color-mute);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 0.85rem;
 }
-.dm-others p:first-child {
-  color: var(--color-paper);
-  font-size: 0.95rem;
-}
-.dm-others li[data-last] p:nth-child(2) {
+.dm-others li[data-last] .dm-holds {
   color: var(--color-coral);
+}
+.dm-name {
+  overflow: hidden;
+  grid-column: 1 / -1;
+  color: var(--color-mute);
+  font-size: 0.85rem;
+  text-align: center;
+  text-overflow: ellipsis;
 }
 
 .dm-hand {
@@ -380,7 +384,7 @@ p.dm-ends {
 }
 .dm-tiles {
   --gap: 0.6rem;
-  --tile: min(4.8rem, (100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols), ((100cqh - 0.8rem - (var(--rows) - 1) * var(--gap)) / var(--rows)) / 2);
+  --tile: min(5.2rem, (100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols), ((100cqh - 0.8rem - (var(--rows) - 1) * var(--gap)) / var(--rows)) / 2);
   display: grid;
   grid-template-columns: repeat(var(--cols), 1em);
   gap: var(--gap);

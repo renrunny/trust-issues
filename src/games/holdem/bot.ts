@@ -44,18 +44,19 @@ export function chooseMove(view: View, me: PlayerId, rng: Rng): Move | null {
   return view.board.length ? afterFlop(spot) : beforeFlop(spot);
 }
 
+/** How fast somebody gets a name for betting big. With this, two big bets in every three hands are as bold as it gets. */
+const NOTORIETY = 1.6;
+/** From this boldness on, a bet is no longer taken as a sign of good cards. */
+const BLUFFER = 0.35;
+
 /**
  * How freely this player makes big bets, from 0 to 1. The first one counts for
  * nothing, because anybody can have good cards once. But somebody who does it in
  * every hand doesn't have them every time, and shouldn't get away with it.
  */
 function boldness(view: View, id: PlayerId): number {
-  return Math.min(1, (BOLD * Math.max(0, view.players[id].bigBets - 1)) / view.handNo);
+  return Math.min(1, (NOTORIETY * Math.max(0, view.players[id].bigBets - 1)) / view.handNo);
 }
-
-const BOLD = 1.6;
-/** From here on a bet by this player is no longer taken as a sign of good cards. */
-const BLUFFER = 0.35;
 
 const hasBet = (view: View, id: PlayerId): boolean => ["bet", "raise", "allin"].includes(view.players[id].did?.what ?? "");
 

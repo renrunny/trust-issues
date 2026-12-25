@@ -67,7 +67,7 @@ export function Bidding({ view, table, me, mine, send, busy }: Props) {
         </div>
       )}
       <Why why={n === 0 && turn ? "Not one trick: 100 points. Win any: 100 off." : null}>
-        {mine.guess === null ? mine.goal && plain(mine.goal, table) : `Your hand looks good for about ${mine.guess}`}
+        {mine.guess === null ? mine.goal && plain(mine.goal, table) : `Your hand looks good for about ${mine.guess}${turn ? "" : `: ${mine.strength}`}`}
       </Why>
       <Hand cards={mine.hand} className="mt-auto" />
     </PhoneScreen>
@@ -81,6 +81,7 @@ export function Playing({ view, table, me, mine, send, busy }: Props) {
   const turn = view.phase === "play" && view.turn === me.id;
   // With one card to choose from, it is already up.
   const card = turn ? (picked.find((c) => mine.legal.includes(c)) ?? mine.only) : undefined;
+  const onNil = view.seats.find((s) => s.id === me.id)!.nil === "alive";
   const last = view.lastTrick;
   const taker = last && (last.winner === me.id ? "You" : table.who(last.winner).name);
   return (
@@ -113,7 +114,8 @@ export function Playing({ view, table, me, mine, send, busy }: Props) {
       />
       {/* How your side stands. A card that can't be played says why in the same place. */}
       <div className="sp-goal" style={inSide(mine.side)}>
-        <Tally side={view.sides[mine.side]} open={stillOpen(view)} />
+        {/* On a nil of your own there is nothing to count. */}
+        {!onNil && <Tally side={view.sides[mine.side]} open={stillOpen(view)} />}
         <Why why={why}>{mine.goal && plain(mine.goal, table)}</Why>
       </div>
       <Hand cards={mine.hand} picked={card ? [card] : []} playable={turn ? mine.legal : null} onTap={tap} onBlocked={(c) => tellWhy(mine.why[c] ?? "Not that one.")} className="mt-auto" />

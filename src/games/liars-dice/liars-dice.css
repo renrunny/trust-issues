@@ -368,6 +368,9 @@
   font-weight: 800;
   line-height: 1.15;
 }
+.ld-row[data-many] .ld-plate b[data-long] {
+  font-size: 1.4rem;
+}
 /* Seams in the wood between one name and the next. */
 .ld-place + .ld-place::after {
   position: absolute;
@@ -385,7 +388,7 @@
 .ld-plate-small .ld-left {
   font-size: 1.45rem;
 }
-.ld-plate-small b[data-long] {
+.ld-row[data-many] .ld-plate-small b[data-long] {
   font-size: 1.2rem;
   letter-spacing: -0.025em;
 }

@@ -168,7 +168,7 @@ export function Row({ view, table, telling }: { view: View; table: TableView; te
   return (
     <>
       <div className="ld-table" aria-hidden />
-      <ol className="ld-row" style={{ "--cup": n <= 4 ? "6rem" : n <= 6 ? "5.4rem" : "4.7rem" } as CSSProperties}>
+      <ol className="ld-row" data-many={n > 5 ? "" : undefined} style={{ "--cup": n <= 4 ? "6rem" : n <= 6 ? "5.4rem" : "4.7rem" } as CSSProperties}>
         {view.seats.map((seat) => (
           <Place key={seat.id} view={view} seat={seat} who={table.who(seat.id)} scene={sceneOf(view, table, seat, telling)} n={n} first={counted(seat.id)} telling={telling} />
         ))}

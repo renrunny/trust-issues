@@ -145,6 +145,13 @@ function playPrompt(s: State, me: PlayerId | null): string {
   return game.autoMove(s) ? `Nothing you hold beats ${top.name}. You pass.` : `Beat ${top.name}, or pass.`;
 }
 
+/** The pile belongs to the last to play, but the lead moves on if they have gone out. */
+function sweepPrompt(s: State, me: PlayerId | null): string {
+  if (s.turn !== me) return `${by(s.turn)} leads the next pile.`;
+  const last = s.pile.at(-1)!.seat;
+  return last === me ? "The pile is yours. You lead the next one." : `${by(last)} is out, so you lead the next pile.`;
+}
+
 function scorePrompt(s: State, me: PlayerId | null): string {
   const { line, rows } = summaryOf(s)!;
   const row = rows.find((r) => r.id === me);
@@ -153,7 +160,6 @@ function scorePrompt(s: State, me: PlayerId | null): string {
 }
 
 function promptFor(s: State, me: PlayerId | null): string {
-  const mine = s.turn === me;
   switch (s.phase) {
     case "deal":
       return s.dealer === me ? "You are dealing." : `${by(s.dealer)} is dealing.`;
@@ -166,7 +172,7 @@ function promptFor(s: State, me: PlayerId | null): string {
     case "out":
       return outPrompt(s, me);
     case "sweep":
-      return mine ? "The pile is yours. You lead the next one." : `${by(s.turn)} leads the next pile.`;
+      return sweepPrompt(s, me);
     default:
       return scorePrompt(s, me);
   }

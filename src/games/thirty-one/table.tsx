@@ -4,7 +4,7 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import type { Card } from "@/cards/cards";
-import { CardBack, CardFace, SuitSign } from "@/components/cards/CardFace";
+import { CardBack, CardFace, SUIT_COLOURS, SuitSign } from "@/components/cards/CardFace";
 import { Line } from "@/games/_shared/news";
 import { seatSpot, Stack, towards } from "@/games/_shared/Table";
 import { Fact, Moment, RoundTable, Stage } from "@/games/_shared/Tv";
@@ -118,7 +118,7 @@ function Shown({ row, turn, won, low }: { row: SummaryRow; turn: number; won: bo
       ))}
       <b className="t31-worth" aria-label={row.worth.text}>
         {row.worth.short}
-        {row.worth.suit && <SuitSign suit={row.worth.suit} fill={row.worth.suit === "H" || row.worth.suit === "D" ? "#d9203f" : "#1b1330"} />}
+        {row.worth.suit && <SuitSign suit={row.worth.suit} fill={SUIT_COLOURS[row.worth.suit === "H" || row.worth.suit === "D" ? "red" : "black"]} />}
       </b>
     </span>
   );

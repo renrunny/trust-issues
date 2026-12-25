@@ -37,12 +37,11 @@ function usePick(mine: MyView) {
 }
 
 /** The first sentence is the headline, the rest goes below it. Split before the names are filled in: some have a full stop. */
-function Prompt({ view, table, mine, sub }: { view: View; table: TableView; mine: boolean; /** Instead of the rest. */ sub?: string }) {
+function Prompt({ view, table, mine, instead }: { view: View; table: TableView; mine: boolean; /** Only this, for a moment, or only the headline if it is null. */ instead?: string | null }) {
   const [, first, rest] = /^(.+?[.!])(?: (.+))?$/.exec(view.prompt) ?? [null, view.prompt, ""];
-  const below = sub ?? rest;
   return (
     <div className="gf-head">
-      <Turn mine={mine} title={plain(first, table)} sub={below ? plain(below, table) : undefined} />
+      <Turn mine={mine} title={instead ?? plain(first, table)} sub={rest && instead === undefined ? plain(rest, table) : undefined} />
     </div>
   );
 }
@@ -108,17 +107,19 @@ export default defineClient<View, Move>({
     const ask = async () => {
       if (target && rank && (await send({ type: "ask", target, rank })).ok) pick.asked();
     };
-    const label = target ? (rank ? `Ask ${table.who(target).name} for ${manyOf(rank)}` : `Ask ${table.who(target).name} for what?`) : rank ? `Ask who for ${manyOf(rank)}?` : "Pick a face and a card";
+    const whom = target ? table.who(target).name : "who";
+    const what = rank ? manyOf(rank) : "what";
+    const label = target || rank ? `Ask ${whom} for ${what}${target && rank ? "" : "?"}` : "Pick a face and a card";
     return (
       <PhoneScreen
         actions={
-          <button type="button" className="btn btn-gold btn-lg gf-ask" data-testid="ask" disabled={busy || !target || !rank} onClick={() => void ask()}>
+          <button type="button" className="btn btn-gold btn-lg gf-ask" data-testid="ask" data-long={label.length > 27 ? "" : undefined} disabled={busy || !target || !rank} onClick={() => void ask()}>
             {label}
           </button>
         }
       >
-        {/* What to do next is on the button, so there is room here for a reason. */}
-        <Prompt view={view} table={table} mine sub={why ?? ""} />
+        {/* What to do next is on the button, and that somebody else would be better goes without saying. */}
+        <Prompt view={view} table={table} mine instead={why && why.replace(/ [^.]+\.$/, "")} />
         <Faces targets={mine.targets} table={table} picked={target} onPick={pick.pickTarget} onBlocked={(x) => tellWhy(x.why!)} />
         <Ranks mine={mine} picked={rank} onPick={pick.pickRank} />
       </PhoneScreen>

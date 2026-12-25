@@ -25,7 +25,8 @@ type Props = PhoneProps<View, Move>;
 function called(group: { kind: "set" | "run"; cards: readonly Card[]; name: string }): string {
   if (group.kind === "set") return group.name;
   const ranks = group.cards.map((c) => rankLabel(rankOf(c)));
-  return `${ranks.length > 4 ? `${ranks[0]} to ${ranks.at(-1)}` : ranks.join(" ")} of ${SUIT_NAMES[suitOf(group.cards[0])]}`;
+  // Held together, so that a line never breaks in the middle of a run.
+  return `${(ranks.length > 4 ? [ranks[0], "to", ranks.at(-1)] : ranks).join("\u00a0")} of ${SUIT_NAMES[suitOf(group.cards[0])]}`;
 }
 
 /** "Maya's sevens", "your own hearts" */

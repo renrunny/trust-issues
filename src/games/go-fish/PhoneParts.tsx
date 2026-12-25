@@ -19,7 +19,8 @@ const longest = (lines: string[]): number => Math.max(...lines.map((x) => x.leng
 
 /** A name under a face: on two lines if it is too long for one, and a little smaller if that isn't enough. `room` is in letters. */
 function Name({ of, room }: { of: string; room: number }) {
-  const lines = of.length <= room ? [of] : halves(of).reduce((best, x) => (longest(x) < longest(best) ? x : best), [of]);
+  const two = halves(of);
+  const lines = of.length <= room ? [of] : (two.findLast((x) => longest(x) <= room) ?? two.reduce((best, x) => (longest(x) < longest(best) ? x : best), [of]));
   const size = Math.max(0.82, Math.min(1, room / longest(lines)));
   return (
     <b className="gf-name" style={{ fontSize: `${size}rem`, letterSpacing: size < 1 ? "-0.03em" : undefined }}>
@@ -89,10 +90,11 @@ export function Ranks({ mine, picked, onPick }: { mine: MyView; picked?: Rank | 
   const n = mine.ranks.length;
   if (!n) return <p className="gf-empty">No cards left. You get a new one.</p>;
   const cols = columnsFor(n);
+  const rows = Math.ceil(n / cols);
   const giving = mine.giving?.length ? mine.giving : null;
   const label = (x: RankChoice) => `${x.name}, you have ${x.cards.length}`;
   return (
-    <div className="gf-ranks" role="group" aria-label="Your cards" style={{ "--cols": cols } as CSSProperties} data-rows={Math.ceil(n / cols)}>
+    <div className="gf-ranks" role="group" aria-label="Your cards" style={{ "--cols": cols, "--rows": rows } as CSSProperties}>
       <div>
         {mine.ranks.map((x) => {
           const card = <RankCard rank={x.rank} held={x.cards} fresh={mine.fresh} />;

@@ -287,6 +287,11 @@ button.rummy-choice:active,
   padding-block: 0.3rem;
   font-size: 1.3rem;
 }
+/* Resting, but solid: on a small phone it can lie over the cards. */
+.rummy-main[aria-disabled="true"] {
+  --btn-bg: color-mix(in srgb, var(--color-gold) 38%, var(--color-ink));
+  opacity: 1;
+}
 
 /* Small phones, and those whose browser takes a lot of room. */
 @media (max-height: 650px) {

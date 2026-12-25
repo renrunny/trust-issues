@@ -163,10 +163,10 @@ function TheEnd({ view, table }: { view: View; table: TableView }) {
         table={table}
         title={table.results?.headline}
         sub={
-          <>
-            {bestTurn && `Best turn: ${fmt(bestTurn.points)} by ${table.who(bestTurn.who).name}. `}
-            {mostLost && `Most lost: ${fmt(mostLost.points)} by ${table.who(mostLost.who).name}`}
-          </>
+          <span className="flex justify-center gap-8">
+            {bestTurn && <span>{`Best turn: ${table.who(bestTurn.who).name}, ${fmt(bestTurn.points)}`}</span>}
+            {mostLost && <span>{`Most lost: ${table.who(mostLost.who).name}, ${fmt(mostLost.points)}`}</span>}
+          </span>
         }
         columns={["Turns", "Busts", "Best turn"]}
         rows={players.map((p) => ({ who: p.id, cells: [p.pad.length, p.busts, fmt(p.best)], total: p.score, mark: p.place === 1 ? "good" : undefined }))}

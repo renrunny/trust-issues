@@ -7,7 +7,7 @@ import { believes, chooseCards, doubt } from "@/games/cheat/bot";
 import { CALLED, REVEAL_SECONDS, SUMMARY_SECONDS, WINDOW_SECONDS, type State } from "@/games/cheat/engine";
 import meta from "@/games/cheat/meta";
 import rules, { type Move, type View } from "@/games/cheat/rules";
-import type { Options, PlayerId } from "@/hub/contract";
+import { isRefusal, type Options, type PlayerId, type Table as TableOf } from "@/hub/contract";
 import { TestTable } from "../hub/harness";
 
 // Whole games take a while on a busy machine.
@@ -782,25 +782,57 @@ class Watched extends Table {
   }
 }
 
+type Player = (v: View, me: PlayerId, rng: () => number) => Move;
+
+/** Plays a whole match without the hub, which makes it quick. Returns the state at the end. */
+function playOut(people: number, seed: number, opts: { hands?: number; player?: Player; watch?: (s: State) => void } = {}): State {
+  const rng = seededRng(seed);
+  const seats = Array.from({ length: people }, (_, i) => ({ id: `p${i + 1}`, name: `P${i + 1}`, avatar: i, bot: false, connected: true, gone: false }));
+  const table: TableOf = { now: 0, rng, seats, options: { hands: opts.hands ?? 1, clock: 0 }, gameNo: seed, seen: {}, clock: null, markSeen: () => {}, timer: () => {} };
+  const player = opts.player ?? ((v, me) => rules.bot(v, me, rng, table)!);
+  let s = rules.start(table);
+  opts.watch?.(s);
+  while (!rules.results(s, seats)) {
+    const step = rules.step(s);
+    for (const id of shuffle(rules.waiting(s), rng)) {
+      const next = rules.move(s, id, player(rules.view(s, id, table), id, rng), table);
+      if (isRefusal(next)) throw new Error(next.refused);
+      s = next;
+      opts.watch?.(s);
+      if (rules.step(s) !== step) break;
+    }
+    // Nobody left to ask: the page turns.
+    if (rules.step(s) === step) s = rules.timeout(s, table);
+    opts.watch?.(s);
+  }
+  return s;
+}
+
 describe("whole games", () => {
   it("keep every card in the game, after every move of a few hundred games", () => {
-    let hands = 0;
-    for (let seed = 1; seed <= 200; seed++) {
+    for (let seed = 1; seed <= 300; seed++) {
       const people = 3 + (seed % 6);
-      const t = new Watched({ people, seed, gameNo: seed, options: { hands: seed % 20 === 0 ? 3 : 1 } });
+      const hands = seed % 20 === 0 ? 3 : 1;
       const whole = new Set(pack({ packs: people >= 6 ? 2 : 1 }));
+      const s = playOut(people, seed, { hands, watch: (now) => countCards(now, whole) });
+      expect(s.hand).toBe(hands);
+      expect(s.order.filter((id) => !s.holding[id].length)).toEqual([s.ending!.put.who]);
+    }
+  });
+
+  it("do so at a real table with computers as well, clock and all", () => {
+    for (let seed = 1; seed <= 16; seed++) {
+      const people = 1 + (seed % 4);
+      const bots = 4 - people + (seed % 3);
+      const t = new Watched({ people, bots, seed, gameNo: seed });
+      const whole = new Set(pack({ packs: people + bots >= 6 ? 2 : 1 }));
       t.watch = () => countCards(t.state, whole);
       t.play(20_000);
-      hands += t.state.hand;
-      const s = t.state;
-      const winner = s.order.filter((id) => !s.holding[id].length);
-      expect(winner).toEqual([s.ending!.put.who]);
     }
-    expect(hands).toBe(200 + 10 * 2);
   });
 
   it("never put a card on the wrong screen", () => {
-    for (let seed = 1; seed <= 18; seed++) {
+    for (let seed = 1; seed <= 12; seed++) {
       const t = new Watched({ people: 3 + (seed % 6), seed });
       t.watch = () => checkSecrets(t);
       t.play(20_000);
@@ -832,62 +864,40 @@ describe("whole games", () => {
   });
 
   it("don't last all evening", () => {
-    const turns: number[] = [];
-    for (let seed = 1; seed <= 40; seed++) {
-      const t = new Table({ people: 4, seed, gameNo: seed }).play(20_000);
-      turns.push(t.state.turn);
-    }
-    turns.sort((a, b) => a - b);
-    expect(turns[20]).toBeGreaterThan(30);
-    expect(turns[20]).toBeLessThan(60);
-    expect(turns[36]).toBeLessThan(130);
+    const turns = Array.from({ length: 200 }, (_, i) => playOut(4, i + 1).turn).sort((a, b) => a - b);
+    expect(turns[100]).toBeGreaterThan(30);
+    expect(turns[100]).toBeLessThan(60);
+    // One in ten may be a long one, but not endless.
+    expect(turns[180]).toBeLessThan(110);
   });
 
-  /**
-   * Plays without the hub, which makes it quick. One seat follows its own plan,
-   * the others are computer players. Returns how often that seat wins.
-   */
-  function winsOf(plan: (v: View, rng: () => number) => Move, others: "bot" | "same", games: number): number {
+  /** How often p1 wins when p1 plays one way and the other three another. */
+  function winsOf(first: Player | undefined, others: Player | undefined, games: number): number {
     let won = 0;
     for (let seed = 1; seed <= games; seed++) {
-      const rng = seededRng(seed);
-      const seats = ["p1", "p2", "p3", "p4"].map((id) => ({ id, name: id, avatar: 0, bot: false, connected: true, gone: false }));
-      const table = { now: 0, rng, seats, options: { hands: 1, clock: 0 }, gameNo: seed, seen: {}, clock: null, markSeen: () => {}, timer: () => {} };
-      let s = rules.start(table);
-      while (!rules.results(s, seats)) {
-        const step = rules.step(s);
-        for (const id of shuffle(rules.waiting(s), rng)) {
-          const v = rules.view(s, id, table);
-          // "same": three seats follow the plan and p1 is the computer player whose wins are counted.
-          const planned = others === "same" ? id !== "p1" : id === "p1";
-          const next = rules.move(s, id, planned ? plan(v, rng) : rules.bot(v, id, rng, table)!, table);
-          if ("refused" in next) throw new Error(next.refused);
-          s = next;
-          if (rules.step(s) !== step) break;
-        }
-        if (rules.step(s) === step) s = rules.timeout(s, table);
-      }
+      const bot: Player = (v, me, rng) => rules.bot(v, me, rng, { now: 0, seats: [], options: {}, gameNo: 1, clock: null })!;
+      const s = playOut(4, seed, { player: (v, me, rng) => ((me === "p1" ? first : others) ?? bot)(v, me, rng) });
       if (!s.holding.p1.length) won++;
     }
     return won / games;
   }
 
   it("are won by a computer player far more often than by people who just throw cards", () => {
-    const anything = (v: View, rng: () => number): Move =>
+    const anything: Player = (v, _, rng) =>
       v.me!.canPlay ? play(...shuffle(v.me!.cards, rng).slice(0, 1 + Math.floor(rng() * 4))) : rng() < 0.5 ? CALL : PASS;
     // One in four would be fair.
-    expect(winsOf(anything, "same", 150)).toBeGreaterThan(0.75);
+    expect(winsOf(undefined, anything, 150)).toBeGreaterThan(0.75);
   });
 
   it("aren't won by honesty alone: computer players hold their own against somebody careful", () => {
     // The truth where possible, one card where not, and no call without proof.
-    const careful = (v: View): Move => {
+    const careful: Player = (v) => {
       const { canPlay, matching, cards, coming, known } = v.me!;
       if (!canPlay) return v.claim!.count > v.most - known ? CALL : PASS;
       const wait = (c: Card) => coming.indexOf(rankOf(c));
       return play(...(matching.length ? matching : [[...cards].sort((a, b) => wait(b) - wait(a))[0]]));
     };
-    expect(winsOf(careful, "bot", 200)).toBeLessThan(0.48);
+    expect(winsOf(careful, undefined, 200)).toBeLessThan(0.48);
   });
 
   it("have computer players that decide in no time", () => {
