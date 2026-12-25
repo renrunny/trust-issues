@@ -43,12 +43,14 @@ function presented(i: number, count: number): CSSProperties {
 
 /**
  * The pile. `fresh` cards on top have just been put down by somebody sitting
- * `from` rem to the right of the middle.
+ * `from` rem to the right of the middle. A `share` of [0, 3] is every third card
+ * of it, so that three shares look like the whole pile until they part.
  */
-export function Pile({ size, fresh = 0, from = 0 }: { size: number; fresh?: number; from?: number }) {
+export function Pile({ size, fresh = 0, from = 0, share: [nth, of] = [0, 1] }: { size: number; fresh?: number; from?: number; share?: readonly [nth: number, of: number] }) {
   return (
     <div className="cht-pile" role="img" aria-label={`${size} ${size === 1 ? "card" : "cards"}, face down`}>
       {Array.from({ length: size }, (_, i) => {
+        if (i % of !== nth) return null;
         const k = i - (size - fresh);
         return (
           <svg key={i} viewBox="0 0 200 280" className={k >= 0 ? "cht-put" : undefined} style={{ ...(k >= 0 ? presented(k, fresh) : resting(i)), "--from": `${from}rem`, "--i": Math.max(0, k) } as CSSProperties}>
@@ -65,7 +67,7 @@ const MOST_SEEN = 16;
 /** Somebody's cards from the front. Somebody with forty of them looks it. */
 export function Fan({ n }: { n: number }) {
   const seen = Math.min(n, MOST_SEEN);
-  const step = Math.min(11, 100 / Math.max(1, seen));
+  const step = Math.min(10, 84 / Math.max(1, seen));
   return (
     <span className="cht-fan" role="img" aria-label={`${n} ${n === 1 ? "card" : "cards"}`}>
       {Array.from({ length: seen }, (_, i) => (
