@@ -584,7 +584,7 @@
 }
 /* Nobody falls before they have looked at the audience. */
 @keyframes trap-fall {
-  0% { transform: translateX(var(--shift)); }
+  0% { opacity: 1; transform: translateX(var(--shift)); }
   12% { transform: translate(var(--shift), -1.2rem) scale(0.96, 1.06); }
   34% { transform: translate(var(--shift), -0.8rem) scale(0.96, 1.06); animation-timing-function: cubic-bezier(0.6, 0, 1, 0.7); }
   99% { opacity: 1; }

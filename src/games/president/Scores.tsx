@@ -26,11 +26,10 @@ function Points({ hand, id }: { hand: HandRecord; id: string }) {
   );
 }
 
-/** "Uncle Rob owes Priya two best cards." */
-function owes(view: View, table: TableView): string | undefined {
+/** What the next hand begins with. Who they are is in the line above it. */
+function owes(view: View): string | undefined {
   const next = view.summary!.next?.[0];
-  if (!next) return undefined;
-  return `Next hand, ${table.who(next.from).name} owes ${table.who(next.to).name} their ${next.count === 1 ? "best card" : "two best cards"}.`;
+  return next && `That will cost the Sweeper ${next.count === 1 ? "their best card" : "their two best cards"}.`;
 }
 
 export function Scores({ view, table }: { view: View; table: TableView }) {
@@ -41,7 +40,7 @@ export function Scores({ view, table }: { view: View; table: TableView }) {
   const cleaner = lastSweeper(view)!;
   const mood = !over ? "sad" : view.players[cleaner].place === 1 ? "happy" : "deadpan";
   return (
-    <div className="prs-scores">
+    <div className="prs-scores" data-crowd={rows.length > 5 ? "" : undefined}>
       <ScoreSheet
         table={table}
         title={
@@ -51,7 +50,7 @@ export function Scores({ view, table }: { view: View; table: TableView }) {
             {over && champions.length === 2 ? <Enthroned index={table.who(champions[1].id).avatar} /> : <Sweeping index={table.who(cleaner).avatar} mood={mood} />}
           </>
         }
-        sub={over ? (champions.length > 2 ? "They will have to take turns on the throne." : undefined) : owes(view, table)}
+        sub={over ? (champions.length > 2 ? "They will have to take turns on the throne." : undefined) : owes(view)}
         columns={over ? view.sheet.map((_, i) => (view.sheet.length > 4 ? String(i + 1) : `Hand ${i + 1}`)) : ["Title"]}
         rows={rows.map((r) => ({
           who: r.id,

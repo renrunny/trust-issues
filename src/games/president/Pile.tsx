@@ -19,13 +19,13 @@ const OUT = [0, 0.5, 0.82, 1.06] as const;
 const half = (laid: Laid): number => 0.5 + ((laid.cards.length - 1) * STEP) / 2;
 
 /** Cards of one rank, fanned out a little. */
-export function CardSet({ cards, className }: { cards: readonly Card[]; className?: string }) {
+export function CardSet({ cards, dim, className }: { cards: readonly Card[]; dim?: boolean; className?: string }) {
   const middle = (cards.length - 1) / 2;
   return (
     <span className={cx("prs-set", className)} style={{ width: `${1 + (cards.length - 1) * STEP}em` }}>
       {cards.map((card, i) => (
         <span key={card} style={{ left: `${i * STEP}em`, transform: `translateY(${(i - middle) ** 2 * 0.02}em) rotate(${(i - middle) * 5}deg)` }}>
-          <CardFace card={card} />
+          <CardFace card={card} dim={dim} />
         </span>
       ))}
     </span>
@@ -52,7 +52,7 @@ export function Pile({ view, table, sweep }: { view: View; table: TableView; /**
           return (
             <span key={laid.cards.join()} className="prs-laid" data-depth={depth} style={{ transform: `translate(calc(-50% + ${x}em), -50%) rotate(${depth * -5}deg)` }}>
               <span className="prs-land" style={{ "--dx": from.x, "--dy": from.y } as CSSProperties}>
-                <CardSet cards={laid.cards} />
+                <CardSet cards={laid.cards} dim={depth > 0} />
               </span>
             </span>
           );

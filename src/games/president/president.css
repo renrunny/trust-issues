@@ -72,7 +72,22 @@
   background: none;
 }
 .prs .tt-plate {
-  min-width: 17rem;
+  min-width: 19.4rem;
+}
+/* "Pass" sticks to the corner of the plate, so that a whole round of them never covers the pile. */
+@keyframes prs-say {
+  0% { opacity: 0; transform: translateY(0.6rem) scale(0.5); }
+  100% { opacity: 1; transform: none; }
+}
+.prs .tt-says {
+  top: -1.35rem;
+  right: -0.7rem;
+  bottom: auto;
+  left: auto;
+  padding: 0.12rem 0.8rem 0.2rem;
+  border-radius: 1.1rem 1.1rem 1.1rem 0.2rem;
+  font-size: 1.45rem;
+  animation-name: prs-say;
 }
 .prs-rank {
   position: relative;
@@ -104,7 +119,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2.4rem;
+  gap: 2.2rem;
+  padding-bottom: 2rem;
 }
 .prs-set {
   position: relative;
@@ -123,6 +139,10 @@
   height: 1.4em;
   font-size: 8.6rem;
 }
+.prs[data-seats="7"] .prs-pile,
+.prs[data-seats="8"] .prs-pile {
+  font-size: 7.5rem;
+}
 .prs-heap {
   position: absolute;
   inset: 0;
@@ -137,15 +157,12 @@
   transform-origin: 50% 90%;
   transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
-/* Earlier plays are history: still there to read, but in the shade. */
-.prs-laid:not([data-depth="0"]) {
-  filter: brightness(0.72) saturate(0.85);
-}
+/* The further back, the darker. */
 .prs-laid[data-depth="2"] {
-  filter: brightness(0.56) saturate(0.7);
+  filter: brightness(0.84);
 }
 .prs-laid[data-depth="3"] {
-  filter: brightness(0.44) saturate(0.6);
+  filter: brightness(0.7);
 }
 @keyframes prs-land {
   0% { opacity: 0; transform: translate(calc(var(--dx) * 22rem), calc(var(--dy) * 11rem)) rotate(-14deg) scale(0.7); }
@@ -547,11 +564,23 @@
 .prs-scores .ts-table {
   margin-top: 1.6rem;
 }
+/* Six and more: everything a little closer together, so that nothing has to be shrunk. */
+.prs-scores[data-crowd] .ts-sheet {
+  padding-block: 1.2rem 1rem;
+}
+.prs-scores[data-crowd] .ts-table {
+  margin-top: 1rem;
+}
+.prs-scores[data-crowd] .ts-table td {
+  padding-block: 0.16rem;
+  line-height: 1.2;
+}
 .prs-scores .prs-title {
   font-size: 1.5rem;
 }
 .prs-now {
   display: inline-grid;
+  vertical-align: middle;
   grid-template-columns: 1.4rem 12rem 1.4rem;
   align-items: center;
   justify-items: center;

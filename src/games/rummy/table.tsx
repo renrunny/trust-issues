@@ -72,7 +72,7 @@ function Pile({ at, size, count, label, children }: { at: Spot; size: number; co
 function Stock({ view, at, size, seat }: { view: View; at: Spot; size: number; seat: (id: PlayerId) => Spot }) {
   const { last, stock } = view;
   return (
-    <Pile at={at} size={size} count={stock} label={<span data-low={view.lastStock && stock <= 5 ? "" : undefined}>{view.lastStock ? `last ${stock}` : `${stock} left`}</span>}>
+    <Pile at={at} size={size} count={stock} label={<span data-low={view.lastStock && stock <= 5 ? "" : undefined}>{stock} left</span>}>
       {stock > 0 && <CardBack className="relative" />}
       {last.type === "draw" && last.from === "stock" && (
         <span key={`${last.who}${stock}`} className="rummy-goes" style={way(seat(last.who), at)}>

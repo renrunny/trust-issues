@@ -16,7 +16,12 @@ export default defineClient<View, Move>({
         table={table}
         news={view.news}
         sheet={view.summary && <Reckoning view={view} table={table} />}
-        left={view.target && <Fact label="Hand">{view.hand}</Fact>}
+        left={
+          <>
+            {view.target && <Fact label="Hand">{view.hand}</Fact>}
+            {view.lastStock && <Fact label="Stock">Last one</Fact>}
+          </>
+        }
         right={view.target ? <Fact label="First to">{view.target} points</Fact> : <Fact label="This game">One hand</Fact>}
       >
         <Felt view={view} table={table} />
