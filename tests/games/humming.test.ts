@@ -174,7 +174,7 @@ describe("what it is worth", () => {
     expect(meta.howto.at(-1)).toContain(`counts ${word}`);
     expect(underCounter({ phase: "ready", n: 7, dark: false, times: E.timesOf(7), go: false, again: false, from: 0 }, [], 1)).toBe(`Last one. It counts ${word}.`);
     expect(meta.howto[1]).toContain(`${E.BEST_BONUS} extra`);
-    expect(meta.howto[2]).toContain(`${E.ALONE_POINTS} more`);
+    expect(meta.howto[2]).toContain(`${E.ALONE_POINTS} more per second alone, up to ${E.ALONE_POINTS * E.ALONE_MAX}.`);
     expect(meta.howto[3]).toContain(`worth ${E.GUESS_POINTS}`);
   });
 
@@ -542,7 +542,7 @@ describe("awkward moments", () => {
     expect(see(t).holding).toHaveLength(4);
     climb.go("p4", 3.5);
     expect(t.move("p4", { type: "hold" }, { quiet: true })).toMatchObject({ ok: false, message: "You already let go. Sit this one out." });
-    expect(t.move("p5", { type: "hold" }, { quiet: true })).toMatchObject({ ok: false, message: "Too late to start humming. Next one." });
+    expect(t.move("p5", { type: "hold" }, { quiet: true })).toMatchObject({ ok: false, message: "Too late to start humming." });
     t.pass();
     expect(t.move("p5", { type: "hold" }, { quiet: true })).toMatchObject({ ok: false, message: "Not yet. The next question is coming." });
   });
@@ -731,6 +731,87 @@ describe("awkward moments", () => {
     expect(state(t).phase).toBe("result");
   });
 
+  /** The result of question `n` has been up for a while. */
+  const toResult = (t: TestTable, n: number) => {
+    if (n) toQuestion(t, n);
+    if (n) toClimb(t);
+    while (state(t).phase !== "result") t.pass();
+    t.now += 4000;
+  };
+
+  it("doesn't lose the next question to a Skip that was meant for the page before it", () => {
+    // One press just after the page has turned by itself.
+    const late = table(4);
+    toResult(late, 2);
+    late.pass();
+    expect(late.step).toBe("question:3");
+    late.now += 2500;
+    late.skip();
+    expect(see(late)).toMatchObject({ phase: "ready", n: 3 });
+    expect(late.table.clock!.total).toBe(12_000);
+    // Two presses, because the first one seemed to do nothing. After question 6 the triple one is at stake.
+    const twice = table(4);
+    toResult(twice, 6);
+    twice.skip();
+    twice.now += 400;
+    twice.skip();
+    expect(see(twice)).toMatchObject({ phase: "ready", n: 7 });
+    // The same on the sound check, and there the first question keeps its longer clock.
+    const check = table(4);
+    check.now += 9000;
+    check.skip();
+    check.now += 400;
+    check.skip();
+    expect(see(check)).toMatchObject({ phase: "ready", n: 1 });
+    expect(check.table.clock!.total).toBe(20_000);
+  });
+
+  it("forgives that once, and a press on the climb once more", () => {
+    const t = table(3);
+    toResult(t, 1);
+    t.skip();
+    t.now += 400;
+    t.skip();
+    const climb = toClimb(t);
+    climb.at(0.4);
+    t.skip();
+    expect(see(t)).toMatchObject({ phase: "climb", n: 2 });
+    t.pass();
+    t.pass();
+    // Somebody who has read the question and doesn't like it gets rid of it at once.
+    t.now += 3100;
+    t.skip();
+    expect(see(t)).toMatchObject({ phase: "result", n: 3 });
+    t.skip();
+    t.skip();
+    t.skip();
+    expect(see(t)).toMatchObject({ phase: "result", n: 4 });
+  });
+
+  it("starts at once when everybody is on and the host presses Skip", () => {
+    const t = table(3);
+    for (const id of ids(t)) t.move(id, { type: "heard", ok: true });
+    t.pass();
+    for (const id of ids(t)) t.move(id, { type: "hold" });
+    t.now += 500;
+    t.skip();
+    expect(see(t)).toMatchObject({ phase: "climb", n: 1 });
+  });
+
+  it("knows a false start from a stray Skip, also when the last thumb was slow", () => {
+    const t = table(2);
+    for (const id of ids(t)) t.move(id, { type: "heard", ok: true });
+    t.pass();
+    t.now += 15_000;
+    for (const id of ids(t)) t.move(id, { type: "hold" });
+    expect(t.table.clock!.total).toBe(2000);
+    for (const id of ids(t)) t.move(id, { type: "letgo", at: 0 });
+    // The hub asks up to 0.4 seconds early.
+    t.now += 1700;
+    t.skip();
+    expect(see(t)).toMatchObject({ phase: "ready", n: 1, again: true, go: false });
+  });
+
   it("doesn't buzz anybody's phone when the climb begins", () => {
     const t = table(3);
     toClimb(t, ["p1", "p2"]);
@@ -769,7 +850,7 @@ describe("awkward moments", () => {
 describe("what a phone tells the server", () => {
   const mine = { holding: false, bang: false, number: null, guess: null, heard: null };
   const climb = { phase: "climb" as const, mine, deaf: [] as string[] };
-  const phone: Phone = { me: "p1", thumb: "down", t: 1, liftedAt: null, sound: true, helped: false };
+  const phone: Phone = { me: "p1", thumb: "down", t: 1, liftedAt: null, sound: true, helped: false, hidden: false };
   const holding = { ...climb, mine: { ...mine, holding: true } };
 
   it("says what the thumb does, once", () => {
@@ -780,6 +861,18 @@ describe("what a phone tells the server", () => {
     expect(news(climb, { ...phone, thumb: "off", t: 7, liftedAt: 6.5 })).toBeNull();
     expect(news(holding, { ...phone, thumb: "blown", t: 14 })).toEqual({ type: "bang" });
     expect(news({ ...climb, phase: "result" }, phone)).toBeNull();
+  });
+
+  it("leaves the talking to the tab that has the thumb", () => {
+    // The code was scanned twice: this is the first tab, open behind the second one, and it has never had a thumb.
+    const behind: Phone = { ...phone, thumb: "up", hidden: true };
+    expect(news(holding, behind)).toBeNull();
+    expect(news({ ...holding, phase: "ready" }, { ...behind, t: 0 })).toBeNull();
+    expect(news(holding, { ...behind, thumb: "off" })).toBeNull();
+    // A phone call hides the page too, but this one knows when its thumb went up.
+    expect(news(holding, { ...behind, thumb: "off", t: 7, liftedAt: 6.5 })).toEqual({ type: "letgo", at: 6.5 });
+    // And a page that has been reloaded is in front.
+    expect(news(holding, { ...behind, hidden: false, t: 7 })).toEqual({ type: "letgo", at: 7 });
   });
 
   it("doesn't hum on for nobody when its thumb reached the server too late", () => {

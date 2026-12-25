@@ -15,12 +15,12 @@
 import { z } from "zod";
 import { pickOne, shuffle } from "@/game/rng";
 import { defineRules, refuse, type PlayerId, type Refusal, type Seat, type Table } from "@/hub/contract";
-import { allIn, names as listNames, pay, present, standings, zeros, type Scores } from "@/party/rules";
+import { names as listNames, pay, present, standings, zeros, type Scores } from "@/party/rules";
 import { OPEN, PEOPLE } from "./content/family";
 import { LISTS } from "./content/lists";
 import type { Verb } from "./content/types";
 import { deal, SETS } from "./deal";
-import { allowed, GIVEN, LAST_TIMES, MINE, NOISE, settle, shoutTimes, showTimes, type Beat, type Dealt, type Kind, type Result, type ShoutTimes } from "./engine";
+import { allowed, GIVEN, LAST_TIMES, MINE, NOISE, settle, shoutTimes, showTimes, VERDICT_AT, type Beat, type Dealt, type Kind, type Result, type ShoutTimes } from "./engine";
 import {
   beatLine,
   caseChoices,
@@ -61,7 +61,7 @@ export interface State {
   n: number;
   /** The drawn sets. The last one is chosen when it is time. */
   deck: string[];
-  /** Who is in the room. */
+  /** Who is in this set: everybody in the room, but nobody who came in after the shout. */
   here: PlayerId[];
   set: (Dealt & { id: string; about: PlayerId | null; encore: boolean }) | null;
   /** What everybody shouted. */
@@ -139,7 +139,7 @@ export interface View {
     points: Record<PlayerId, number>;
     full: boolean;
   };
-  /** The same, on a phone: only my own part, and the second at which the TV puts the points up. */
+  /** The same, on a phone: only my own part, and the second at which the TV says it: the points, or what the room thinks of them. */
   won?: { points: number; fate: Fate; full: boolean; at: number };
   /** On a phone during the show: whom I may doubt. Missing once I have used it up or somebody was faster. */
   doubt?: PlayerId[];
@@ -193,7 +193,12 @@ function open(s: State, table: Table): State {
   s.trial = null;
   s.here = present(table.seats);
   const encore = s.n === SETS;
-  const id = encore ? (worst(s.past) ?? s.deck[0]) : s.deck[s.n - 1];
+  let id = encore ? (worst(s.past) ?? s.deck[0]) : s.deck[s.n - 1];
+  if (s.here.length < 3 && PEOPLE.some((c) => c.id === id)) {
+    // By now there is only one other person to blame. Something that two can play, then.
+    id = pickOne(OPEN.filter((c) => !c.xmas && !s.deck.includes(c.id)), table.rng).id;
+    s.deck[s.n - 1] = id;
+  }
   const list = listCard(id);
   if (list) {
     const order = shuffle(list.names.map((_, i) => i), table.rng);
@@ -227,9 +232,10 @@ function fill(s: State, table: Table): State {
 /** After every report, and whenever somebody comes or goes: does anybody still have to say something? */
 function onward(s: State, table: Table): State {
   if ((s.phase !== "report" && s.phase !== "fill") || s.settling) return s;
-  if (allIn(table.seats, s.says)) {
+  if (s.here.length && !missing(s).length) {
     s.settling = true;
-    table.timer(SETTLE_SECONDS);
+    // Steady, or "+15s" pressed in this very moment would leave the room waiting for nobody.
+    table.timer(SETTLE_SECONDS, { steady: true });
     return s;
   }
   // Nobody waits for a phone the hub already knows to be asleep.
@@ -242,6 +248,8 @@ function show(s: State, table: Table): State {
   s.settling = false;
   const set = s.set!;
   const r = settle(set, s.says, s.here, timesOf(s.n), table.rng);
+  // "Bo heard Dee. Dee is not owning up." That takes two people who have both tapped for themselves.
+  for (const b of r.beats) if (b.denies && b.who.some((id) => s.by[id] !== id)) delete b.denies;
   s.result = r;
   // A set that nobody said a word about isn't worth bringing back.
   if (set.kind === "list" && !set.encore && Object.keys(s.says).length) {
@@ -453,8 +461,17 @@ export default defineRules<State, Move, View>({
     }
   },
 
+  /** Nobody shouts together after half a count. A pause in the drums starts them again, with a moment to look up. */
+  rewind(s, { clock }) {
+    if (!clock || (s.phase !== "warmup" && s.phase !== "shout")) return 0;
+    const { drums, shout } = s.phase === "warmup" ? shoutTimes("warmup") : timesOfShout(s.n);
+    return clock.elapsed > drums[0] - 1 && clock.elapsed < shout ? clock.elapsed - drums[0] + 2 : 0;
+  },
+
   roster(s, table) {
-    s.here = present(table.seats);
+    const here = present(table.seats);
+    // Whoever comes back after the shout has nothing to tell. Nobody waits for them, and the next set has a chair for them again.
+    s.here = s.phase === "warmup" || s.phase === "shout" ? here : here.filter((id) => s.here.includes(id));
     return settleVote(onward(s, table), table);
   },
 
@@ -520,7 +537,7 @@ export default defineRules<State, Move, View>({
       };
     }
     if (result && me !== null && s.phase !== "room") {
-      v.won = { points: result.points[me] ?? 0, fate: fateOf(s, me), full: result.full, at: s.phase === "show" ? showTimes(result.beats).points : 0 };
+      v.won = { points: result.points[me] ?? 0, fate: fateOf(s, me), full: result.full, at: s.phase === "show" ? showTimes(result.beats).points : VERDICT_AT };
     }
 
     if (me !== null && s.phase === "show") {

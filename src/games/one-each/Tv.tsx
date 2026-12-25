@@ -5,7 +5,7 @@ import type { PlayerId, TableView, TvProps } from "@/hub/contract";
 import { cue, cx, ems, memberOf, type Mood } from "@/hub/kit";
 import { At, bell, easeBack, easeInOut, fx, Gain, hiss, Line, marimba, ramp, Scene, tone, tuba, useDrone, useFrames, useMusic, usePlayhead } from "@/party";
 import { Figure, hipOf, type Arms } from "./actor";
-import { decides, shoutTimes, UNROLL, type ShoutTimes } from "./engine";
+import { decides, shoutTimes, UNROLL, VERDICT_AT, type ShoutTimes } from "./engine";
 import { Finale } from "./Finale";
 import "./one-each.css";
 import type { View } from "./rules";
@@ -138,9 +138,9 @@ function OneSet({ view, table, opening }: { view: View; table: TableView; /** Th
   const moments = useMemo<Moment[]>(() => {
     if (phase === "warmup" || phase === "shout") return shoutMoments(view);
     if (phase === "show" && show && script) return showMoments(show, script);
-    if (phase === "verdict") return [{ at: 0.45, name: "pull" }, { at: 0.95, name: "bump" }, { at: 1.2, name: "after" }];
-    // A clock, while the room makes up its mind.
-    if (phase === "room") return Array.from({ length: 6 }, (_, k) => ({ at: k + 0.9, name: "tick" }));
+    if (phase === "verdict") return [{ at: 0.45, name: "pull" }, { at: VERDICT_AT, name: "bump" }, { at: 1.2, name: "after" }];
+    // The clock in the frame ticks loud enough.
+    if (phase === "room") return [];
     // While they tap: who said what, and who is not going to say.
     return [{ at: 0.7, name: "breathe" }, ...Array.from({ length: 9 }, (_, k) => ({ at: 1.4 + k * GLANCE, name: `look:${k}` }))];
   }, [phase, show, script, view]);
@@ -188,7 +188,6 @@ function OneSet({ view, table, opening }: { view: View; table: TableView; /** Th
       fx.thud(0, 0.6);
       fx.knock(0.2, 0.35);
     } else if (name === "name") bell([72, 69, 65][i] ?? 65, 0, 0.34);
-    else if (name === "tick") fx.tick(0, 0.07);
     else if (name === "lamp") fx.knock(0, 0.22);
     else if (name === "cricket") cue("crickets");
     else if (name === "points" && show && Object.values(show.points).some((p) => p > 0)) fx.coins(0, 3, 0.18);
@@ -339,10 +338,10 @@ function OneSet({ view, table, opening }: { view: View; table: TableView; /** Th
             p.walking = k > 0 && k < 1;
           } else if (id === judged.who && fallen) {
             // The chair goes, they stay, for a moment.
-            const f = calm ? (playhead >= 0.95 ? 1 : 0) : ramp(playhead, 0.62, 0.95) ** 2;
+            const f = calm ? (playhead >= VERDICT_AT ? 1 : 0) : ramp(playhead, 0.62, VERDICT_AT) ** 2;
             const floorAt = c.y + 6;
-            p = { ...p, y: p.y + (floorAt - p.y) * f, legs: f > 0.9 ? "floor" : "sit", tall: p.tall - (f === 1 ? Math.max(0, 0.22 * Math.exp(-(playhead - 0.95) * 7)) : 0), turn: f * 5 };
-          } else if (id === judged.who && phase === "verdict" && playhead > 0.95) p = { ...p, turn: -7 };
+            p = { ...p, y: p.y + (floorAt - p.y) * f, legs: f > 0.9 ? "floor" : "sit", tall: p.tall - (f === 1 ? Math.max(0, 0.22 * Math.exp(-(playhead - VERDICT_AT) * 7)) : 0), turn: f * 5 };
+          } else if (id === judged.who && phase === "verdict" && playhead > VERDICT_AT) p = { ...p, turn: -7 };
         }
         poses[id] = p;
 
@@ -351,7 +350,8 @@ function OneSet({ view, table, opening }: { view: View; table: TableView; /** Th
         put(figure.current[id], "transform", move(p.x, p.y - hop));
         put(figure.current[id], "z-index", String(p.z + (judged && (id === judged.who || id === judged.by) ? 200 : 0)));
         put(figure.current[id], "data-legs", p.legs);
-        put(figure.current[id], "data-walk", p.walking ? "yes" : "no");
+        // Nobody marches on the spot for the length of a pause.
+        put(figure.current[id], "data-walk", p.walking && !paused ? "yes" : "no");
         const grow = shouting && card?.about === id && playhead < beat.shout ? grown : 1;
         put(body.current[id], "transform", `translateY(${low.toFixed(3)}em) rotate(${p.turn.toFixed(2)}deg) scale(${(p.wide * grow).toFixed(3)},${(p.tall * grow).toFixed(3)}) translateY(${(-low).toFixed(3)}em)`);
 
@@ -416,7 +416,7 @@ function OneSet({ view, table, opening }: { view: View; table: TableView; /** Th
         if (judged && s.beat === judged.beat && s.kind !== "carried") {
           // Hugged tight. It is all they have.
           const p = poses[judged.who];
-          const drop = fallen ? (calm ? 1 : ramp(playhead, 0.7, 1.7)) : 0;
+          const drop = fallen ? (calm ? Number(playhead >= VERDICT_AT) : ramp(playhead, 0.7, 1.7)) : 0;
           place = { x: p.x + Math.sin(drop * 9) * 34 * drop, y: p.y - size * 0.18 + drop * size * 0.12, turn: drop * 14, k: 0.8, open: 1 };
         }
         const el = sign.current[s.key];
@@ -442,7 +442,7 @@ function OneSet({ view, table, opening }: { view: View; table: TableView; /** Th
         if (b?.kind === "crash" && t >= script!.turns[goldAt.beat].hit) at = dropSign(at, goldAt.beat, !!b.denies, cast, script!, t, calm);
         if (judged && judged.beat === goldAt.beat) {
           const p = poses[judged.who];
-          const drop = fallen ? (calm ? 1 : ramp(playhead, 0.7, 1.7)) : 0;
+          const drop = fallen ? (calm ? Number(playhead >= VERDICT_AT) : ramp(playhead, 0.7, 1.7)) : 0;
           at = { x: p.x + Math.sin(drop * 9) * 34 * drop, y: p.y - size * 0.18 + drop * size * 0.12, turn: drop * 14 };
         }
         if (put(goldSign.current, "data-place", `${calm && b && t >= script!.turns[goldAt.beat].hit}${j === 1}`) && calm) appear(goldSign.current);
@@ -458,7 +458,7 @@ function OneSet({ view, table, opening }: { view: View; table: TableView; /** Th
       if (put(bigSign.current, "visibility", down > 0 ? "visible" : "hidden") && calm) appear(bigSign.current);
       put(bigSign.current, "transform", `${move(608, -300 + 300 * down)} rotate(${swing.toFixed(2)}deg)`);
     },
-    [phase, view, until, card, show, full, script, signs, tags, goldAt, goldName, hint, judged, side, fallen, shouting, warm, calm, cast, floor, ids, figure, body, tag, gain, sign, lamp, seat],
+    [phase, view, until, card, show, full, script, signs, tags, goldAt, goldName, hint, judged, side, fallen, shouting, warm, calm, paused, cast, floor, ids, figure, body, tag, gain, sign, lamp, seat],
   );
   useFrames(table, draw);
   // Everybody is in place before the first picture is shown.
@@ -573,7 +573,7 @@ function OneSet({ view, table, opening }: { view: View; table: TableView; /** Th
   // What the room heard is first seen, and then read.
   const text = phase === "verdict" && !past("bump") ? null : said ?? (phase === "show" ? LINES.lock : phase === "shout" ? null : view.line);
   /** A light of their own: people whose phones are missed, and whoever steps forward with nothing to show. */
-  const beams = phase === "fill" && !view.settling && view.in.length ? list.filter((id) => !view.in.includes(id)) : [];
+  const beams = phase === "fill" && !view.settling && view.in.length ? list.filter((id) => table.who(id).waiting) : [];
   const noiseAt = show?.beats.findIndex((b) => b.kind === "noise") ?? -1;
   const noisy = phase === "show" && noiseAt >= 0 && past(`go:${noiseAt}`) && !past(`go:${noiseAt + 1}`) && !paid ? show!.beats[noiseAt].who : [];
 

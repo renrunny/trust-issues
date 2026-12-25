@@ -7,6 +7,8 @@ import {
   leaveTable,
   moveAt,
   skipAt,
+  pauseTable,
+  resumeAt,
   startTable,
   tickAt,
   viewTable,
@@ -100,6 +102,14 @@ export class TestTable {
       this.table = res.table;
       this.keep();
     }
+  }
+
+  /** The host presses Pause, and after `ms` Resume. */
+  pause(ms = 60_000): void {
+    this.table = pauseTable(this.table, this.now);
+    this.now += ms;
+    this.table = resumeAt(this.table, this.rules, this.ctx());
+    this.keep();
   }
 
   /** Lets time pass until the next thing happens by itself. False if nothing ever would. */

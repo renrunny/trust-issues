@@ -7,7 +7,7 @@ import { cue } from "@/client/show-audio";
 import { SCREENS } from "@/games/client.generated";
 import { Avatar, cx, fmt } from "@/components/ui";
 import { Kbd } from "@/components/host/Frame";
-import type { GameMeta, TableView } from "@/hub/contract";
+import { BREATH_MS, type GameMeta, type TableView } from "@/hub/contract";
 import { Guard } from "@/hub/client/Guard";
 import { useClock } from "@/hub/kit/clock";
 import { ems } from "@/hub/kit/text";
@@ -184,6 +184,7 @@ export function TableTv({
   send,
   onMenu,
   link,
+  fresh,
 }: {
   room: RoomView;
   meta: GameMeta;
@@ -195,6 +196,8 @@ export function TableTv({
   onMenu: () => void;
   /** The connection light. */
   link: React.ReactNode;
+  /** The game has begun on this very screen. A TV that was reloaded walks in on it. */
+  fresh: boolean;
 }) {
   const Screens = SCREENS[meta.id];
   const own = meta.seating === "own";
@@ -215,7 +218,7 @@ export function TableTv({
           <div className="flex shrink-0 gap-2" role="group" aria-label="Host controls">
             {!table.over && (
               <>
-                {table.clock && !table.clock.steady && !table.paused && (
+                {table.clock && !table.clock.steady && table.clock.total > BREATH_MS && !table.paused && (
                   <button type="button" data-testid="host-extend" className="btn tv-ctl" disabled={busy.has("extend")} onClick={() => send({ do: "extend", step: table.step })}>
                     +15s <Kbd>T</Kbd>
                   </button>
@@ -256,7 +259,7 @@ export function TableTv({
       {table.over ? <OverBar table={table} room={room} drives={drives} busy={busy} send={send} /> : own ? null : <PlayerRow table={table} meta={meta} />}
 
       {/* Keyed by the caller, so it plays once when the table opens. */}
-      {!table.calm && !table.over && <Splash meta={meta} />}
+      {fresh && !table.calm && !table.over && <Splash meta={meta} />}
     </div>
   );
 }

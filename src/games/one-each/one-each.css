@@ -138,8 +138,8 @@ main:has(.one-black, .one-curtain):has(+ ul) { z-index: 1; }
 
 /* ---- Phones ---- */
 .one-eyes { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: #000; color: #8d879c; font-family: var(--ff-display), sans-serif; font-size: 2.4rem; font-weight: 800; }
-/* The buttons stand at the bottom, so that they stay where they are whatever is written above them. */
-.one-ask { --rest: 18.6rem; display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 0.6rem; }
+/* The buttons stand at the bottom, so that they stay where they are whatever is written above them. A phone set to large type can't enlarge them: they are as large as they fit already. */
+.one-ask { --rest: 18.6rem; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 0.6rem; }
 .one-ask > header { display: flex; min-height: 6.4rem; flex: 1; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .one-ask header > :first-child:not(h1) { margin-bottom: 0.3rem; font-size: 2.2rem; }
 .one-ask h1 { font-family: var(--ff-display), var(--ff-body), sans-serif; font-size: 1.8rem; font-weight: 800; line-height: 1.15; text-wrap: balance; }
@@ -183,6 +183,8 @@ main:has(.one-black, .one-curtain):has(+ ul) { z-index: 1; }
 .one-ask .one-noise[aria-pressed="true"] { background: var(--color-mint); color: var(--color-mint-ink); }
 .one-ask .one-vote { min-height: 6.4rem; font-size: 1.5rem; }
 .one-ask[data-locked] .party-choice[aria-pressed="true"]:disabled { opacity: 1; }
+/* The same grey for buttons that only still work for a thumb that was on its way. */
+.one-ask[data-locked] .party-choice:not([aria-pressed="true"]) { opacity: 0.4; }
 /* Somebody else's turn to be answered for. */
 @keyframes one-next { from { transform: translateX(45%); opacity: 0; } to { transform: none; opacity: 1; } }
 .one-ask[data-fresh] { animation: one-next 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both; }

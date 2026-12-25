@@ -88,11 +88,22 @@ interface Desk {
 let current: Desk | null = null;
 let muted = false;
 const ready = new Set<() => void>();
+/** Told whenever the browser starts or stops letting sound through. */
+const watchers = new Set<() => void>();
 
 /** The desk, once a click or key press has allowed the browser to make sound. */
 export function desk(): Desk | null {
   return current && current.ctx.state === "running" ? current : null;
 }
+
+/** For useSyncExternalStore: is anything to be heard, and when does that change? */
+export const soundState = {
+  subscribe: (listener: () => void): (() => void) => {
+    watchers.add(listener);
+    return () => void watchers.delete(listener);
+  },
+  running: (): boolean => desk() !== null,
+};
 
 export function soundMuted(): boolean {
   return muted;
@@ -119,6 +130,7 @@ export function enableSound(): void {
         window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!Impl) return;
       const ctx = new Impl();
+      ctx.addEventListener("statechange", () => watchers.forEach((tell) => tell()));
       const master = ctx.createGain();
       master.gain.value = muted ? 0 : 1;
       // Voice, music and effects can pile up; the compressor keeps the sum from clipping a TV's speakers.

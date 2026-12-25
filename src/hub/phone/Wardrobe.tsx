@@ -10,9 +10,9 @@ import type { Hub } from "@/hub/client/useHub";
 import type { PersonView } from "@/hub/types";
 
 /** Every character there is. One each: whoever taps first gets it. */
-export function Wardrobe({ hub, me, people, onPicked }: { hub: Hub; me: PersonView; people: PersonView[]; onPicked?: () => void }) {
+export function Wardrobe({ hub, me, people, bots = [], onPicked }: { hub: Hub; me: PersonView; people: PersonView[]; /** Computer players in the game that is on. */ bots?: readonly { id: string; name: string; avatar: number }[]; onPicked?: () => void }) {
   const { run, busy, problem } = useAsk();
-  const wearer = new Map(people.map((p) => [p.avatar, p]));
+  const wearer = new Map([...bots, ...people].map((p) => [p.avatar, p]));
   const pick = async (index: number) => {
     const res = await run("avatar", () => hub.ask({ do: "avatar", avatar: index }));
     if (!res?.ok) return;

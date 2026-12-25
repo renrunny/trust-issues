@@ -216,7 +216,7 @@ function Menu({ hub, room, me, onLeave }: { hub: Hub; room: RoomView; me: Person
               </button>
             ) : (
               <div className="flex flex-col gap-2.5 rounded-[0.9rem] bg-black/30 p-3">
-                <p className="text-base">Leave the room? {on ? "The computer plays your seat." : "You can always join again."}</p>
+                <p className="text-base">Leave the room? {!on ? "You can always join again." : meta?.standIn === false ? "Your seat stays empty until you're back." : "The computer plays your seat."}</p>
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" className="btn btn-danger" onClick={leave} disabled={leaving} aria-busy={leaving || undefined}>
                     {leaving ? <Spinner /> : "Yes, leave"}
@@ -243,7 +243,7 @@ function Menu({ hub, room, me, onLeave }: { hub: Hub; room: RoomView; me: Person
       {sheet?.of === "wardrobe" && (
         <Sheet label="Pick your character" onClose={() => setSheet(null)}>
           <h2 className="font-display text-2xl font-extrabold">Pick your character</h2>
-          <Wardrobe hub={hub} me={me} people={room.people} />
+          <Wardrobe hub={hub} me={me} people={room.people} bots={on ? table.seats.filter((s) => s.bot) : []} />
           <button type="button" className="btn btn-gold btn-lg btn-block sticky bottom-0" onClick={() => setSheet(null)}>
             Done
           </button>
@@ -276,7 +276,7 @@ function Reconnecting() {
     return () => clearTimeout(timer);
   }, []);
   return (
-    <p role="status" className="banner banner-calm animate-fade">
+    <p role="status" className="banner banner-calm banner-over animate-fade">
       <Spinner className="text-sky" />
       <span>{long ? "Still trying. Check the Wi-Fi, turn off any VPN or ad blocker, then reload this page. Your seat is safe." : "Reconnecting…"}</span>
     </p>
@@ -339,9 +339,10 @@ export function PhoneShell({
               <CountdownBar table={table} />
             </div>
           )}
+          {/* Hangs from the header, over the game: nothing may move under a thumb. */}
+          {!hub.online && <Reconnecting />}
         </header>
 
-        {!hub.online && <Reconnecting />}
         {notice && (
           <div role="status" className={cx("banner animate-drop", notice.tone === "good" ? "banner-good" : "banner-calm")}>
             <span className="flex-1">{notice.text}</span>

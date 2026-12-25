@@ -35,7 +35,7 @@ export function leftLine({ holds, result, here, name }: Tale): string | null {
   for (const id of result.left) {
     const loop = loopOf(holds, id);
     if (loop.length === 2) return `${name(loop[0])} and ${name(loop[1])} were holding on to each other.`;
-    if (loop.length > 2) return loop.length === here.length ? "Everybody was holding on in a circle." : people(loop, name, "were holding on in a circle.");
+    if (loop.length > 2) return here.every((o) => loop.includes(o)) ? "Everybody was holding on in a circle." : people(loop, name, "were holding on in a circle.");
   }
   const id = result.left[0];
   if (id === undefined) return result.order.length ? null : "Nobody held on to anything. The captain is confused.";

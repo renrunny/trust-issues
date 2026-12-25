@@ -153,6 +153,13 @@ export interface Table {
   readonly clock: ClockInfo | null;
 }
 
+/**
+ * A clock this short is no time to think, only a breath after the last answer.
+ * It gets no extra time: that would arrive a moment too late, and everybody
+ * would wait for nobody.
+ */
+export const BREATH_MS = 4000;
+
 /** In seconds. `total` includes what the pace and extra time have added. */
 export interface ClockInfo {
   elapsed: number;
@@ -232,6 +239,15 @@ export interface GameRules<S = unknown, M = unknown, V = unknown> {
    * leaver, because the hub plays for them from then on.
    */
   roster?(state: S, table: Table): S;
+
+  /**
+   * A pause is over: how many seconds of the running clock to play again. For
+   * a count-in, a pattern to remember, anything that makes no sense from its
+   * middle. 0 by default, and never further back than the clock's start. Only
+   * go back over seconds in which nobody could do anything: what the state
+   * says about them has happened, and would lie in the future.
+   */
+  rewind?(state: S, table: TableInfo): number;
 
   /**
    * What one screen may see right now. This is the privacy boundary: anything

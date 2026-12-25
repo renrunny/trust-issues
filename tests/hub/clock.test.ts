@@ -73,6 +73,24 @@ describe("the clock in the rules", () => {
     expect(viewTable(steady, rules({ steady: true }), meta, "p1", at(2000)).clock).toEqual({ deadline: 41_000, total: 40_000, steady: true });
   });
 
+  it("gives no extra time to a breath after the last answer", () => {
+    // Ana answers, and one second later the page turns by itself.
+    const r = { ...(rules({}) as object), move: (s: State, _me: string, _m: unknown, table: Table) => (table.timer(1), s) } as never;
+    const res = moveAt(open({}), r, "p1", { step: "go", move: { type: "ask" } }, at(11_000));
+    const t = res.ok ? res.table : null;
+    expect(t?.clock?.at).toBe(12_000);
+    expect(extendTable(t!, 15)).toBe(t);
+  });
+
+  it("goes back a few seconds after a pause if the game asks for it, but not to before the clock began", () => {
+    const paused = pauseTable(open({}), 11_000);
+    expect(resumeTable(paused, 71_000).clock?.at).toBe(101_000);
+    const back = resumeTable(paused, 71_000, 3);
+    expect(back.clock).toEqual({ at: 104_000, total: 40_000 });
+    expect(resumeTable(paused, 71_000, 99).clock?.at).toBe(111_000);
+    expect(resumeTable(pauseTable({ ...open({}), clock: null }, 11_000), 71_000, 3).clock).toBeNull();
+  });
+
   it("hands timeout() the clock that ran out", () => {
     const res = tickAt(open({}), rules({}), meta, at(41_000));
     expect(res.ok && heard(res.table).at(-1)).toEqual({ elapsed: 40, total: 40, steady: false });

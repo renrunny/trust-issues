@@ -8,6 +8,7 @@
 
 import type { Rng } from "@/game/rng";
 import {
+  BREATH_MS,
   isRefusal,
   type ClockInfo,
   type GameMeta,
@@ -319,9 +320,17 @@ export function pauseTable(prev: TableState, now: number): TableState {
   return { ...prev, pausedAt: now };
 }
 
-export function resumeTable(prev: TableState, now: number): TableState {
+/** The pause is over, and the game may want to play a little of the clock again (see `rewind` in the contract). */
+export function resumeAt(prev: TableState, rules: Rules, ctx: TableCtx): TableState {
   if (prev.pausedAt === null) return prev;
-  const away = now - prev.pausedAt;
+  return resumeTable(prev, ctx.now, rules.rewind?.(structuredClone(prev.state), infoOf(prev, ctx)) ?? 0);
+}
+
+/** `back`: seconds to play again. */
+export function resumeTable(prev: TableState, now: number, back = 0): TableState {
+  if (prev.pausedAt === null) return prev;
+  const gone = clockOf(prev, now)?.elapsed ?? 0;
+  const away = now - prev.pausedAt + Math.max(0, Math.min(back, gone)) * 1000;
   return {
     ...prev,
     pausedAt: null,
@@ -331,7 +340,7 @@ export function resumeTable(prev: TableState, now: number): TableState {
 }
 
 export function extendTable(prev: TableState, seconds: number): TableState {
-  if (!prev.clock || prev.clock.hidden || prev.clock.steady || prev.results) return prev;
+  if (!prev.clock || prev.clock.hidden || prev.clock.steady || prev.clock.total <= BREATH_MS || prev.results) return prev;
   const add = seconds * 1000;
   return { ...prev, clock: { ...prev.clock, at: prev.clock.at + add, total: prev.clock.total + add } };
 }

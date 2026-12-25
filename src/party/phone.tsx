@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { PlayerId, SeatView, SendResult, TableView } from "@/hub/contract";
-import { Avatar, Character, cx, ems, fmt, type Mood } from "@/hub/kit";
+import { Avatar, Character, cq, cx, ems, fmt, type Mood } from "@/hub/kit";
 import { fx, marimba, usePhoneSound, wakePhoneSound } from "./audio";
 import "./party.css";
 
@@ -101,8 +101,8 @@ export function Choice({ children, on, onPick, disabled, tall, testid, className
 export function PickSomeone({ table, among, chosen, onPick, disabled, not, note }: { table: TableView; among: readonly PlayerId[]; chosen?: PlayerId | null; onPick: (id: PlayerId) => void; disabled?: boolean; /** Can't be picked, and why, in two or three words. */ not?: Readonly<Record<PlayerId, string>>; note?: (id: PlayerId) => ReactNode }) {
   const n = among.length;
   const columns = n === 3 || n > 4 ? 3 : 2;
-  // A name may take two lines, but no word may break in the middle.
-  const size = (name: string) => Math.min(n <= 4 ? 1.1 : n <= 6 ? 1.05 : 0.95, (columns === 3 ? 5.7 : 9) / Math.max(...name.split(" ").map(ems)));
+  // A name may take two lines, but no word may break in the middle: not on a narrow phone, and not where somebody has set large type.
+  const size = (name: string) => `min(${n <= 4 ? 1.1 : n <= 6 ? 1.05 : 0.95}rem, ${cq(`${(96 / Math.max(...name.split(" ").map(ems))).toFixed(1)}cqw`)})`;
   return (
     <div className="party-faces" data-size={n <= 4 ? "big" : n <= 6 ? undefined : "small"} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
       {among.map((id) => {
@@ -112,8 +112,10 @@ export function PickSomeone({ table, among, chosen, onPick, disabled, not, note 
         return (
           <Choice key={id} tall testid={`pick-${id}`} on={chosen === id} disabled={disabled || !!why} onPick={() => onPick(id)}>
             <Avatar index={s.avatar} mood={chosen === id ? "happy" : "idle"} dim={!!why} className="party-face" />
-            <span className="party-face-name" style={{ fontSize: `${size(s.name)}rem` }}>
-              {s.name}
+            <span className="party-face-tag">
+              <span className="party-face-name" style={{ fontSize: size(s.name) }}>
+                {s.name}
+              </span>
             </span>
             {more && <span className="party-face-note">{more}</span>}
           </Choice>
@@ -219,7 +221,7 @@ export function SoundCheck({ play, onDone, busy, done, title = "Turn your phone 
   if (done) return <Ask title="You're loud and clear" hint="Waiting for the others." />;
   return (
     <Ask title={title} hint={hint}>
-      <Pad testid="honk" onDown={honk} style={{ "--pad": "var(--game)", "--pad-ink": "#1b1730", minHeight: "11rem" } as CSSProperties}>
+      <Pad testid="honk" onDown={honk} style={{ "--pad": "var(--game)", "--pad-ink": "#1b1730", minHeight: "min(11rem, 26svh)", touchAction: "pan-y" } as CSSProperties}>
         Tap me
       </Pad>
       <div className="grid grid-cols-2 gap-3">

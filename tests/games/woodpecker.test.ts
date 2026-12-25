@@ -459,6 +459,26 @@ describe("two songs with the same knocks", () => {
 });
 
 describe("when people are late, gone or not in the mood", () => {
+  it("plays the song from the top after a pause, and keeps the answers", () => {
+    const t = table(4);
+    toLive(t);
+    tap(t);
+    expect(state(t)).toMatchObject({ phase: "replay", locked: false });
+    const [a] = others(t);
+    t.now += 1500;
+    guess(t, a);
+    t.pause();
+    expect(t.info().clock!.elapsed).toBe(0);
+    expect(state(t)).toMatchObject({ phase: "replay", locked: false });
+    expect(state(t).first[a]).toBe(truth(t));
+    // Anywhere else it goes on where it was.
+    t.pass();
+    expect(state(t).phase).toBe("tail");
+    t.now += 1000;
+    t.pause();
+    expect(t.info().clock!.elapsed).toBe(1);
+  });
+
   it("still counts taps and answers that arrive in the locked second, and doesn't wait for the performer's number", () => {
     const t = table(4);
     toLive(t);

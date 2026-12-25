@@ -80,6 +80,15 @@ export function barred(last: Readonly<Record<PlayerId, Hold>>, me: PlayerId): Ho
   return Object.values(last).filter((h) => h === mine).length === 1 ? mine : null;
 }
 
+/** Everybody with the most points, or [] if nobody has any. */
+export function winners(scores: Readonly<Record<PlayerId, number>>): PlayerId[] {
+  const best = Math.max(0, ...Object.values(scores));
+  return best > 0 ? Object.keys(scores).filter((id) => scores[id] === best) : [];
+}
+
+/** The last picture has room for this many winners in the boat. */
+export const ABOARD = 2;
+
 /** The people in a loop of arms that `id` is caught in, or [] if their chain ends at a boat or at somebody holding nothing. */
 export function loopOf(holds: Readonly<Record<PlayerId, Hold>>, id: PlayerId): PlayerId[] {
   const seen: PlayerId[] = [];

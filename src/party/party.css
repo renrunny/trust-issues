@@ -190,7 +190,8 @@
   line-height: 1.15;
   text-align: left;
   cursor: pointer;
-  touch-action: manipulation;
+  /* Scrolls, but two thumbs on the answers don't blow up the page. */
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
   /* Not the background: the label changes color at once, and would be dark on dark for a moment. */
@@ -211,7 +212,9 @@
 .party-faces[data-size="small"] { gap: 0.5rem; }
 .party-faces[data-size="small"] .party-choice { min-height: 5.4rem; gap: 0.25rem; padding-block: 0.35rem; font-size: 0.95rem; }
 .party-faces[data-size="small"] .party-face { font-size: 1.25rem; }
-.party-face-name { max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; }
+/* As wide as the tile: the name takes its size from this. */
+.party-face-tag { container-type: inline-size; width: 100%; }
+.party-face-name { display: block; overflow-wrap: anywhere; text-wrap: balance; }
 .party-face-note { font-size: 0.95rem; font-weight: 700; opacity: 0.8; }
 /* Why not: that has to be read, so only the face goes dim. */
 .party-faces .party-choice:disabled:not([aria-pressed="true"]) { opacity: 1; background: transparent; box-shadow: inset 0 0 0 2px #ffffff1f; }

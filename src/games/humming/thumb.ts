@@ -71,9 +71,10 @@ export function useThumb({ view, table, me, send, helpedRef }: { view: View; tab
     if (it.sending || it.gone || at.paused) return;
     if (it.retry) clearTimeout(it.retry);
     it.retry = null;
+    const { hidden } = document;
     // After a reload: the thumb went up while the page was away.
-    if (it.thumb !== "down" && v.mine?.holding) it.liftedAt ??= second();
-    const move = news(v, { me, thumb: it.thumb, t: second(), liftedAt: it.liftedAt, sound: canSound(), helped: helpedRef.current });
+    if (it.thumb !== "down" && v.mine?.holding && !hidden) it.liftedAt ??= second();
+    const move = news(v, { me, thumb: it.thumb, t: second(), liftedAt: it.liftedAt, sound: canSound(), helped: helpedRef.current, hidden });
     if (move === "drop") {
       hush();
       become("up");
@@ -84,6 +85,8 @@ export function useThumb({ view, table, me, send, helpedRef }: { view: View; tab
     it.sending = true;
     void tell(move).then((res) => {
       it.sending = false;
+      // That lift has been told. If the server hears of a thumb again, it isn't this one.
+      if (res.ok && move.type === "letgo" && it.thumb !== "down") it.liftedAt = null;
       // By then the answer has reached the screen. A refused thumb is looked at again at once, everything else in a moment.
       const soon = move.type === "bang" ? false : res.ok || (move.type === "hold" && second() >= LAST_CALL);
       if (!it.gone) it.retry = setTimeout(() => again.current(), soon ? 60 : 1000);
@@ -175,12 +178,18 @@ export function useThumb({ view, table, me, send, helpedRef }: { view: View; tab
     const it = s.current;
     if (paused) {
       hush();
+      // The TV says "Paused" a moment before this phone knows. A thumb that went up in that moment did so in the pause.
+      if (!it.down && it.liftedAt !== null && it.liftedAt > second() && latest.current.view.mine?.holding) {
+        it.liftedAt = second();
+        become("down");
+        slacken(true);
+      }
       if (it.loose && it.slip) {
         clearTimeout(it.slip);
         it.slip = null;
       }
     } else if (it.thumb === "down" && !it.down && !it.slip) it.slip = setTimeout(settle, BACK_MS);
-  }, [paused, hush, settle]);
+  }, [paused, become, hush, second, settle, slacken]);
   useEffect(() => {
     // A false start: everybody begins again.
     const it = s.current;
@@ -204,6 +213,35 @@ export function useThumb({ view, table, me, send, helpedRef }: { view: View; tab
   }, [hush]);
 
   return { thumb, lifted, loose, press, release };
+}
+
+/**
+ * Tells whether a finger is on the glass, wherever it came down. The browser
+ * says nothing about it to a pad that shows up underneath. A touch ends at the
+ * element it began on, even if that has long been taken off the page, so this
+ * listens there.
+ */
+export function useFinger(): () => boolean {
+  const on = useRef(false);
+  useEffect(() => {
+    const up = (e: TouchEvent) => void (on.current = e.touches.length > 0);
+    const down = (e: TouchEvent) => {
+      on.current = true;
+      e.target?.addEventListener("touchend", up as EventListener);
+      e.target?.addEventListener("touchcancel", up as EventListener);
+    };
+    // A phone that falls asleep doesn't always get round to saying that the finger is gone.
+    const away = () => {
+      if (document.hidden) on.current = false;
+    };
+    window.addEventListener("touchstart", down, { capture: true, passive: true });
+    document.addEventListener("visibilitychange", away);
+    return () => {
+      window.removeEventListener("touchstart", down, { capture: true });
+      document.removeEventListener("visibilitychange", away);
+    };
+  }, []);
+  return useCallback(() => on.current, []);
 }
 
 /**

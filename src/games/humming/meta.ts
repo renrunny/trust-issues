@@ -14,8 +14,8 @@ const meta: GameMeta = {
   howto: [
     "A number climbs from zero to the answer. Hold your thumb down and your phone hums.",
     "Let go before it passes the answer. Higher is better, and the highest gets 2 extra.",
-    "The last one still humming gets 3 more for every second alone. Too late? Nothing at all.",
-    "Once you have let go, tap who will blow a fuse. A right call is worth 2.",
+    "The last one humming gets 3 more per second alone, up to 15. Too late? Nothing at all.",
+    "If two others still hum when you let go, tap who blows a fuse. A right call is worth 2.",
     "Twice the counter goes dark. The last question counts triple.",
   ],
   status: "ready",

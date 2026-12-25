@@ -118,12 +118,14 @@ function shouts(d: Dealt, says: Readonly<Record<PlayerId, string>>, all: readonl
  * Works out a set, once, when the last report is in.
  *
  * `here` are the people in the room; whoever reported and then left still
- * counts. There is a chair for each of them. The order of the show: safe
+ * counts, and so does somebody who left after another person had heard them say
+ * the same. There is a chair for each of them. The order of the show: safe
  * people first (the name from the TV last among them), then noises, then the
  * crashes from small to large, and the empty chairs at the very end.
  */
 export function settle(d: Dealt, says: Readonly<Record<PlayerId, string>>, here: readonly PlayerId[], times: number, rng: Rng): Result {
-  const all = [...here, ...Object.keys(says).filter((id) => !here.includes(id))];
+  const named = d.kind === "open" ? Object.values(says).filter((say) => say !== MINE && say !== NOISE) : [];
+  const all = [...new Set([...here, ...Object.keys(says), ...named])];
   const last = d.names.length - 1;
   const gold = (at: number | null) => d.kind === "list" && at !== null && d.rank[at] === 0;
   const rare = (at: number | null) => d.kind === "list" && at !== null && d.rank[at] === last;
@@ -199,7 +201,10 @@ export function shoutTimes(moment: "warmup" | "first" | "set" | "last"): ShoutTi
 }
 
 const SHOW_START = 0.5;
-const POINTS_SECONDS = 1.7;
+/** In the last half second of it no phone offers anything any more, so that what was tapped before still arrives. */
+const POINTS_SECONDS = 2.2;
+/** After the room has voted: when the chair is gone, or stays. Nothing says so before that. */
+export const VERDICT_AT = 0.95;
 /** Between one empty chair giving its name away and the next. */
 export const UNROLL = 0.45;
 

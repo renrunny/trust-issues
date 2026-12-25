@@ -14,7 +14,7 @@
  *
  * Options
  *   --base     a running server to test (default: start one)
- *   --only     run a single scenario: night | house | clumsy | family | auto | chosen | silent | full | wrong
+ *   --only     run a single scenario: night | house | clumsy | hands | family | auto | chosen | silent | full | wrong
  *   --shots    folder for screenshots taken along the way (default: none)
  *   --headed   show the browser windows
  *   --old      take away what the Safari of an old iPhone lacks (see old.ts)
@@ -93,12 +93,15 @@ interface Screen {
   page: Page;
 }
 
-async function openTv(browser: Browser, label = "tv", calm = false): Promise<Screen> {
+async function openTv(browser: Browser, label = "tv", calm = false, loud = false): Promise<Screen> {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-  await ctx.addInitScript((motion) => {
-    localStorage.setItem("ti:mute", "1");
-    localStorage.setItem("ti:motion", motion);
-  }, calm ? "reduced" : "full");
+  await ctx.addInitScript(
+    ([motion, mute]) => {
+      localStorage.setItem("ti:mute", mute);
+      localStorage.setItem("ti:motion", motion);
+    },
+    [calm ? "reduced" : "full", loud ? "0" : "1"],
+  );
   if (old) await makeOld(ctx);
   const page = await ctx.newPage();
   watch(page, label);
@@ -559,6 +562,111 @@ async function clumsy(browser: Browser, base: string): Promise<void> {
   await api.req("POST", `/api/rooms/${code}/action`, { hub: { do: "shelf" }, at: late, tag: "late" }, host);
   check("a request meant for the last screen doesn't stop the game on this one", (await api.room(code, host)).stage === "table");
   for (const s of [tv, maya]) await s.ctx.close();
+}
+
+/* ------------------------------------------------------------------ */
+/* Scenario: resting thumbs, late presses, dead Wi-Fi, a reloaded TV   */
+/* ------------------------------------------------------------------ */
+
+async function hands(browser: Browser, base: string): Promise<void> {
+  const api = new Client(base);
+  const party = await setupRoom(api, ["Bo"]);
+  const { code } = party;
+  const host = hostOf(party);
+  // Bo has no phone here, but isn't asleep either, or a computer would soon play for him.
+  const awake = setInterval(() => void api.room(code, { who: party.seats[0].id, token: party.seats[0].token }).catch(() => {}), 4000);
+  const phone = await openPhone(browser, "phone:hands");
+  const p = phone.page;
+  await api.hub(code, host, { do: "shelf" });
+  const me = await joinOnPhone(p, base, code, "Maya", "link");
+  await api.hub(code, host, { do: "open", game: "lowball" });
+  await api.hub(code, host, { do: "start" });
+  await stageOf(p, "phone", "table");
+  await p.getByTestId("pick-2").waitFor();
+
+  const cdp = await phone.ctx.newCDPSession(p);
+  type Finger = { x: number; y: number; id: number };
+  const down = (...fingers: Finger[]) => cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: fingers });
+  /** For Chrome, the ones named here are those that leave. None: all of them. */
+  const up = (...fingers: Finger[]) => cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: fingers });
+  const middle = async (id: string) => {
+    const box = (await p.getByTestId(id).boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const mine = async () => {
+    await sleep(900);
+    return p.evaluate(() => /You picked (\d+)/.exec(document.body.innerText)?.[1] ?? null);
+  };
+  const step = async () => (await api.room(code, host)).table?.step;
+  const skip = async () => void (await api.hub(code, host, { do: "skip", step: (await step()) ?? "" }));
+
+  const thumb = { x: 6, y: 740, id: 1 };
+  const finger = { ...(await middle("pick-2")), id: 2 };
+  await down(thumb);
+  await sleep(200);
+  await down(thumb, finger);
+  await sleep(60);
+  await up(finger);
+  check("a tap counts while a thumb rests on the glass", (await mine()) === "2", `picked ${await mine()}`);
+  await up();
+  await p.getByTestId("pick-4").tap();
+  check("and an ordinary tap counts once, as ever", (await mine()) === "4");
+
+  // The thumb comes down in round 1, and goes up in round 2.
+  await down({ ...(await middle("pick-3")), id: 1 });
+  await skip();
+  await skip();
+  await p.waitForFunction(() => document.querySelector("[data-testid=phone]")?.getAttribute("data-step") === "pick:2");
+  await p.getByTestId("pick-3").waitFor();
+  await sleep(200);
+  await up();
+  check("a thumb left over from the last page doesn't answer this one", (await mine()) === null, `picked ${await mine()}`);
+  await p.getByTestId("pick-3").tap();
+  check("the next tap does", (await mine()) === "3");
+
+  const before = await middle("pick-3");
+  await phone.ctx.setOffline(true);
+  await p.getByText("Reconnecting").waitFor({ timeout: 20_000 });
+  const during = await middle("pick-3");
+  check("losing the Wi-Fi moves no button", before.y === during.y, `${before.y} and ${during.y}`);
+  await phone.ctx.setOffline(false);
+  await p.getByText("Reconnecting").waitFor({ state: "detached", timeout: 20_000 });
+
+  // A TV that comes in on a running game, with its sound on.
+  const tv = await openTv(browser, "tv:hands", false, true);
+  const t = tv.page;
+  await t.addInitScript(() => {
+    const look = setInterval(() => {
+      if (!document.querySelector("[data-testid=sound-hint]")) return;
+      document.documentElement.dataset.hinted = "";
+      clearInterval(look);
+    }, 20);
+  });
+  await t.addInitScript(([c, token]) => localStorage.setItem(`ti:host:${c}`, token), [code, host.token]);
+  await t.goto(`${base}/host/${code}`, { waitUntil: "domcontentloaded" });
+  // Hands off for a moment. To Chrome, every question from this test is as good as a click.
+  await sleep(3000);
+  await stageOf(t, "tv", "table");
+  check("a reloaded TV shows the game at once, and not its box", (await t.locator(".hub-splash").count()) === 0);
+  check("it says that it needs a click before it can be heard", await t.waitForFunction(() => document.documentElement.dataset.hinted === "", undefined, { timeout: 5000 }).then(() => true, () => false));
+  await t.mouse.click(640, 400);
+  check("and is quiet about it after that", await t.getByTestId("sound-hint").waitFor({ state: "detached", timeout: 5000 }).then(() => true, () => false));
+
+  await sleep(800);
+  const was = await step();
+  await t.keyboard.press("s");
+  await t.waitForFunction((s) => document.querySelector("[data-testid=tv]")?.getAttribute("data-step") !== s, was);
+  const next = await step();
+  await t.keyboard.press("s");
+  await sleep(500);
+  check("Skip pressed twice in a row skips once", (await step()) === next, `${was}, ${next}, ${await step()}`);
+  await sleep(500);
+  await t.keyboard.press("s");
+  await sleep(700);
+  check("and a moment later it skips again", (await step()) !== next);
+  check("the phone still belongs to the same person", (await p.getByTestId("phone").getAttribute("data-me")) === me);
+  clearInterval(awake);
+  for (const s of [tv, phone]) await s.ctx.close();
 }
 
 /* ------------------------------------------------------------------ */
@@ -1125,6 +1233,7 @@ async function main() {
     night: ["A night of several games in one room", night],
     house: ["Signing in as a family", house],
     clumsy: ["Clumsy fingers, lost answers, and a TV with no mouse", clumsy],
+    hands: ["Phones held by hands, and a TV that was reloaded", hands],
     family: ["A family game through the real screens", family],
     auto: ["The show runs itself", handsFree],
     chosen: ["A show put together by hand", chosen],

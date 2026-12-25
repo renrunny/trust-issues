@@ -122,8 +122,29 @@
 
 /* The part of the phone that belongs to the game. */
 .game-area {
+  position: relative;
   display: flex;
   min-height: 0;
   flex: 1;
   flex-direction: column;
+}
+/* Why a tap was turned away. It hangs over the top of the game, so that nothing moves under a thumb and no answer is covered. */
+.game-refused {
+  position: absolute;
+  top: -0.4rem;
+  right: 0;
+  left: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+.game-refused > p {
+  max-width: 100%;
+  padding: 0.5rem 0.95rem;
+  border: 2px solid #ff9aac80;
+  border-radius: 1rem;
+  background: var(--color-card);
+  box-shadow: 0 0.4rem 1.2rem #00000080;
 }

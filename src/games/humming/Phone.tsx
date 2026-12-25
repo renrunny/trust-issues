@@ -10,7 +10,7 @@ import "./humming.css";
 import type { Move, View } from "./rules";
 import { loud } from "./sounds";
 import { THINGS } from "./things";
-import { useAsleep, useThumb } from "./thumb";
+import { useAsleep, useFinger, useThumb } from "./thumb";
 import { VOICE_NAMES } from "./words";
 
 type Send = (m: Move) => Promise<SendResult>;
@@ -22,8 +22,9 @@ export function Phone({ view, table, me, send, busy }: PhoneProps<View, Move>) {
   const [safeOn, setSafeOn] = useState<number | null>(null);
   /** The TV hums for this phone because the phone has noticed by itself that it is silent. */
   const helpedRef = useRef(false);
+  const finger = useFinger();
   if (phase === "check") return <Check view={view} me={me} send={send} busy={busy} />;
-  if (phase === "ready" || phase === "climb") return <Hold key={n} view={view} table={table} me={me} send={send} helpedRef={helpedRef} onEnd={(safe) => setSafeOn(safe ? n : null)} />;
+  if (phase === "ready" || phase === "climb") return <Hold key={n} view={view} table={table} me={me} send={send} helpedRef={helpedRef} finger={finger} onEnd={(safe) => setSafeOn(safe ? n : null)} />;
   if (phase === "coast")
     return (
       <LookUp me={me} mood="think" title="Everybody let go.">
@@ -67,17 +68,19 @@ function Check({ view, me, send, busy }: { view: View; me: SeatView; send: Send;
       </LookUp>
     );
   return (
-    <SoundCheck
-      play={play}
-      busy={busy}
-      onDone={(ok) => void send({ type: "heard", ok })}
-      title={
-        <>
-          <Picture voice={voice} />
-          You are {VOICE_NAMES[voice]}.
-        </>
-      }
-    />
+    <div className="hum-check">
+      <SoundCheck
+        play={play}
+        busy={busy}
+        onDone={(ok) => void send({ type: "heard", ok })}
+        title={
+          <>
+            <Picture voice={voice} />
+            You are {VOICE_NAMES[voice]}.
+          </>
+        }
+      />
+    </div>
   );
 }
 
@@ -104,7 +107,7 @@ function noLoupe(el: HTMLDivElement | null) {
 }
 
 /** From "ready" to the end of the climb this stays where it is, so that a thumb never loses the pad under it. */
-function Hold({ view, table, me, send, helpedRef, onEnd }: { view: View; table: TableView; me: SeatView; send: Send; helpedRef: RefObject<boolean>; onEnd: (safe: boolean) => void }) {
+function Hold({ view, table, me, send, helpedRef, finger, onEnd }: { view: View; table: TableView; me: SeatView; send: Send; helpedRef: RefObject<boolean>; finger: () => boolean; onEnd: (safe: boolean) => void }) {
   const { thumb, lifted, loose, press, release } = useThumb({ view, table, me: me.id, send, helpedRef });
   const climbing = view.phase === "climb";
   const boarded = useBeats(table, climbing ? [BOARDING - view.from] : [], undefined, view.phase) > 0;
@@ -122,6 +125,13 @@ function Hold({ view, table, me, send, helpedRef, onEnd }: { view: View; table: 
     return () => clearTimeout(timer);
   }, [asleep, climbing, press]);
   const holding = thumb === "down" && !loose;
+  /** Their thumb lay here before the pad did, so the pad can't feel it. */
+  const [early, setEarly] = useState(finger);
+  useEffect(() => {
+    if (!early) return;
+    const look = setInterval(() => finger() || setEarly(false), 100);
+    return () => clearInterval(look);
+  }, [early, finger]);
   const tell = useRef(onEnd);
   useEffect(() => {
     tell.current = onEnd;
@@ -132,13 +142,15 @@ function Hold({ view, table, me, send, helpedRef, onEnd }: { view: View; table: 
   if (thumb !== "down" && late) return <Call view={view} table={table} me={me} send={send} lifted={lifted} />;
   const hint = holding
     ? ""
-    : asleep
-      ? "Tap once to wake your speaker."
-      : loose
-        ? "Put your thumb back before the game goes on."
-        : view.again || lifted !== null
-          ? "Hold. Don't tap."
-          : "Let go before the number passes the answer.";
+    : early
+      ? "Your thumb was early. Lift it, then hold."
+      : asleep
+        ? "Tap once to wake your speaker."
+        : loose
+          ? "Put your thumb back before the game goes on."
+          : view.again || lifted !== null
+            ? "Hold. Don't tap."
+            : "Let go before the number passes the answer.";
   return (
     <div className="hum-hold" ref={noLoupe} data-asleep={asleep ? "" : undefined}>
       <Pad
@@ -156,7 +168,7 @@ function Hold({ view, table, me, send, helpedRef, onEnd }: { view: View; table: 
         className={cx("hum-pad", holding && "hum-held", holding && deaf && !table.calm && "hum-pulse")}
       >
         <Print />
-        <span className="hum-word">{holding ? (climbing ? "" : "Look up") : asleep ? "Tap" : "Hold"}</span>
+        <span className="hum-word">{holding ? (climbing ? "" : "Look up") : early ? "Lift" : asleep ? "Tap" : "Hold"}</span>
       </Pad>
       <p className="hum-hint">{hint}</p>
     </div>
@@ -212,7 +224,7 @@ function Call({ view, table, me, send, lifted }: { view: View; table: TableView;
   const others = view.holding.filter((id) => id !== me.id);
   const guess = view.mine?.guess ?? tapped;
   const number = view.mine?.number ?? (lifted !== null && climb ? stoppedAt(climb.scale, climb.bangAt, lifted) : null);
-  const title = number !== null ? `You let go at ${fmt(number)}.` : "Too late to start humming. Next one.";
+  const title = number !== null ? `You let go at ${fmt(number)}.` : "Too late to start humming.";
   if (guess || over || others.length < 2)
     return (
       <LookUp me={me} mood={guess ? "sly" : "idle"} title={title}>
@@ -245,6 +257,18 @@ function Told({ view, table, me, send, safe }: { view: View; table: TableView; m
   const paid = useBeats(table, result && view.phase === "result" ? [showTimes(result, !!result.note).guess + 0.3] : [], undefined, table.step) > 0;
   const row = result?.rows.find((r) => r.id === me.id);
   const silent = view.deaf.includes(me.id);
+  // The button turns into its opposite as soon as the answer is back, and many people tap twice.
+  const [soon, setSoon] = useState(false);
+  useEffect(() => {
+    if (!soon) return;
+    const timer = setTimeout(() => setSoon(false), 1000);
+    return () => clearTimeout(timer);
+  }, [soon]);
+  const swap = () => {
+    if (soon) return;
+    setSoon(true);
+    void send({ type: "heard", ok: silent });
+  };
   let body: ReactNode;
   if (!paid || !result) body = <LookUp me={me} mood="think" title="Look up." />;
   else {
@@ -275,7 +299,7 @@ function Told({ view, table, me, send, safe }: { view: View; table: TableView; m
   return (
     <>
       {body}
-      <button type="button" className="btn btn-ghost mx-auto min-h-12 text-base" data-testid={silent ? "loud" : "silent"} onClick={() => void send({ type: "heard", ok: silent })}>
+      <button type="button" className="btn btn-ghost mx-auto min-h-12 text-base" data-testid={silent ? "loud" : "silent"} onClick={swap}>
         {silent ? "My phone works again" : "My phone is silent"}
       </button>
     </>

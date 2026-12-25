@@ -77,11 +77,11 @@ const here = (s: State) => Object.keys(s.scores).filter((id) => !s.gone.includes
 /** Who hasn't said anything yet since the last question. */
 const undecided = (s: State) => here(s).filter((id) => (s.from === "call" ? !s.sure.includes(id) : s.holds[id] === undefined));
 
-/** Once everybody has answered, a short clock: enough to change your mind, not enough to get bored. */
+/** Once everybody has answered, a short clock: enough to change your mind, not enough to get bored. Steady, so that nobody can add to it: no screen shows it, and fifteen seconds more would be fifteen seconds of nothing. */
 function settle(s: State, table: Table): void {
   if ((s.phase !== "grab" && s.phase !== "call") || s.settling || !here(s).length || undecided(s).length) return;
   s.settling = true;
-  table.timer(SETTLE_SECONDS);
+  table.timer(SETTLE_SECONDS, { steady: true });
 }
 
 function open(s: State, table: Table): State {
@@ -165,7 +165,8 @@ export default defineRules<State, Move, View>({
       const dropped = Object.keys(s.holds).filter((id) => s.gone.includes(s.holds[id]) && s.holds[s.holds[id]] === undefined);
       for (const id of dropped) delete s.holds[id];
       s.sure = s.sure.filter((id) => !dropped.includes(id));
-      if (dropped.length && s.settling) {
+      // Somebody leaves when the table has waited for them long enough, so there is seldom much left of the clock.
+      if (dropped.length && table.clock && table.clock.total - table.clock.elapsed < CALL_SECONDS) {
         s.settling = false;
         table.timer(CALL_SECONDS);
       }

@@ -59,13 +59,13 @@ export function deal({ people, gameNo, kids, now, seen, rng }: Draw): string[] {
   const deck: string[] = [];
   const lists: ListCard[] = [];
 
-  /** 0 for a set they haven't met; up to 200 for one they had yesterday. */
-  const stale = (id: string) => {
-    const age = (now - (seen[id] ?? -Infinity)) / DAY;
-    return age >= FORGET_DAYS ? 0 : 100 + 100 * (1 - Math.max(0, age) / FORGET_DAYS);
-  };
+  const known = (id: string) => (now - (seen[id] ?? -Infinity)) / DAY < FORGET_DAYS;
   /** The cheapest card wins, and chance decides among equals. */
   const draw = <C extends { id: string }>(cards: readonly C[], cost: (c: C) => number): C => {
+    const met = cards.filter((c) => known(c.id)).map((c) => seen[c.id]);
+    // 0 for a set they haven't met, 100 for the one from longest ago, almost 300 for the latest. Their order counts
+    // and not the days: few sets are large enough for ten people, and tonight's would come back in every game.
+    const stale = (id: string) => (known(id) ? 100 + (200 * met.filter((at) => at < seen[id]).length) / met.length : 0);
     const left = shuffle(cards.filter((c) => !deck.includes(c.id)), rng).map((c) => ({ c, cost: stale(c.id) + cost(c) }));
     return left.reduce((a, b) => (b.cost < a.cost ? b : a)).c;
   };

@@ -2,7 +2,7 @@
 
 /** A game in the hand: the game's own screen, the watcher's screen, and the end. */
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { SCREENS } from "@/games/client.generated";
 import { Character } from "@/components/cast/Character";
 import { ErrorNote, ordinal, Spinner } from "@/components/play/parts";
@@ -16,6 +16,9 @@ import { Crowns } from "../art";
 import { vars } from "../tv/bits";
 import { PocketShelf } from "./Lounge";
 import { KeepButton } from "./Shell";
+
+/** How long a refusal stays on the phone. */
+const REFUSED_MS = 5000;
 
 export function GamePhone({ hub, meta, table, view, seat }: { hub: Hub; meta: GameMeta; table: TableView; view: unknown; seat: SeatView }) {
   const [sending, setSending] = useState(0);
@@ -36,6 +39,11 @@ export function GamePhone({ hub, meta, table, view, seat }: { hub: Hub; meta: Ga
     },
     [move, step, paused],
   );
+  useEffect(() => {
+    if (!refused) return;
+    const timer = setTimeout(() => setRefused(null), REFUSED_MS);
+    return () => clearTimeout(timer);
+  }, [refused]);
   const Phone = SCREENS[meta.id]?.Phone;
   if (!Phone) return null;
   return (
@@ -44,7 +52,8 @@ export function GamePhone({ hub, meta, table, view, seat }: { hub: Hub; meta: Ga
         <Phone view={view} table={table} me={seat} send={send} busy={sending > 0} />
       </Guard>
       {refused && refused.step === step && refused.paused === paused && (
-        <div className="pt-3">
+        // Over the game and not below it: nothing may move under a thumb.
+        <div className="game-refused">
           <ErrorNote>{refused.message}</ErrorNote>
         </div>
       )}
