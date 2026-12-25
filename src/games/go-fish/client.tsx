@@ -119,7 +119,7 @@ export default defineClient<View, Move>({
     return (
       <PhoneScreen
         actions={
-          <button type="button" className="btn btn-gold btn-lg gf-ask" data-testid="ask" data-long={label.length > 27 ? "" : undefined} disabled={busy || !target || !rank} onClick={() => void ask()}>
+          <button type="button" className="btn btn-gold btn-lg gf-ask" data-testid="ask" data-long={label.length > 27 ? "" : undefined} data-todo={target && rank ? undefined : ""} disabled={busy || !target || !rank} onClick={() => void ask()}>
             {label}
           </button>
         }

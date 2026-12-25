@@ -294,7 +294,14 @@ function Outcome({ view, table, me }: Props) {
 
 function AtTheShark({ view, table, me }: Props) {
   const { lent, out } = view.shark!;
-  if (!lent.includes(me.id)) return <Rest title={lent.length ? `${names(lent, table)} ${lent.length > 1 ? "need" : "needs"} a loan` : `${names(out, table)} ${out.length > 1 ? "are" : "is"} out`} sub="The next hand is coming." />;
+  if (!lent.includes(me.id)) {
+    const title = lent.length ? `${names(lent, table)} ${lent.length > 1 ? "need" : "needs"} a loan` : `${names(out, table)} ${out.length > 1 ? "are" : "is"} out`;
+    return (
+      <Rest title={title} sub="The next hand is coming.">
+        <Character index={table.who([...lent, ...out][0]).avatar} mood="sad" className="text-[9rem]" />
+      </Rest>
+    );
+  }
   const { debt } = view.players[me.id];
   return (
     <Rest title="500 chips for you" sub={`From the Loan Shark. You owe him ${fmt(debt)}, and he takes it off your chips at the end.${debt >= 1000 ? " He won\u2019t lend you any more." : ""}`}>

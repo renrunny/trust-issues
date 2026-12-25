@@ -31,7 +31,7 @@ const meta: GameMeta = {
     "First out wins the points left in everyone else's hand.",
     "Go out all in one turn and it counts double.",
   ],
-  status: "draft",
+  status: "ready",
   order: 24,
   color: "#62d2ff",
   seating: "own",

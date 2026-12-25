@@ -623,9 +623,6 @@
   font-size: 11rem;
 }
 /* Two who share it, one on each side of the sheet. */
-.tenk-end > svg:first-child:has(~ svg) {
-  margin-left: -1rem;
-}
 .tenk-end > svg:first-child:has(~ svg),
 .tenk-end > svg:last-child:not(:first-child) {
   font-size: 9rem;
