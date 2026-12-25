@@ -165,7 +165,8 @@ function beatLine(view: ClientView, beat: Beat, T: Landings): HostLine | null {
     case "faceSilence":
       return { text: pick(view, "faceSilence"), at: 1, mood: "deadpan" };
     case "doorsTurn":
-      if (beat.stayed.length === 0) return { text: pick(view, "doors.empty"), at: 0.5 };
+      // "You all ran" takes more than one, and somebody who froze didn't run.
+      if (beat.stayed.length === 0) return { text: pick(view, beat.ran.length > 1 ? "doors.empty" : "doors.alone"), at: 0.5 };
       if (beat.alarm) return { text: pick(view, "doors.alarm", view.seq), at: T.doorResult + 0.3, mood: "shock", reading: "lie" };
       return { text: pick(view, beat.over ? "doors.last" : "doors.clear", view.seq), at: T.doorResult + 0.2, mood: "happy", reading: "truth" };
     case "hotBoom":
