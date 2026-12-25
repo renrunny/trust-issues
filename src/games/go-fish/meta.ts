@@ -17,7 +17,7 @@ const meta: GameMeta = {
     "Four of a kind make a book. Most books wins.",
     "Out of cards? You get a new one, for as long as the pond has any.",
   ],
-  status: "draft",
+  status: "ready",
   order: 13,
   color: "#4cc9f0",
   seating: "own",

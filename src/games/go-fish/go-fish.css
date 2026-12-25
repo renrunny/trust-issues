@@ -625,7 +625,8 @@
   align-content: center;
 }
 
-/* One line even with a long name, so that nothing below it moves. */
+/* Two lines for the longest names and one below, so that nothing moves. */
+.gf-head[data-long] > .tp-turn > h1 { font-size: 1.25rem; }
 .gf-head > .tp-turn > p {
   font-size: 0.94rem;
   text-wrap: balance;

@@ -39,9 +39,10 @@ function usePick(mine: MyView) {
 /** The first sentence is the headline, the rest goes below it. Split before the names are filled in: some have a full stop. */
 function Prompt({ view, table, mine, instead }: { view: View; table: TableView; mine: boolean; /** Only this, for a moment, or only the headline if it is null. */ instead?: string | null }) {
   const [, first, rest] = /^(.+?[.!])(?: (.+))?$/.exec(view.prompt) ?? [null, view.prompt, ""];
+  const title = instead ?? plain(first, table);
   return (
-    <div className="gf-head">
-      <Turn mine={mine} title={instead ?? plain(first, table)} sub={rest && instead === undefined ? plain(rest, table) : undefined} />
+    <div className="gf-head" data-long={title.length > 38 ? "" : undefined}>
+      <Turn mine={mine} title={title} sub={rest && instead === undefined ? plain(rest, table) : undefined} />
     </div>
   );
 }

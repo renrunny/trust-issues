@@ -9,7 +9,7 @@ import { INK } from "@/components/cast/ink";
 import { Backs } from "@/games/_shared/Table";
 import type { PlayerId, SeatView, TableView } from "@/hub/contract";
 import { Character, cx, type Mood } from "@/hub/kit";
-import { bookSize, handOf, HEIGHT, inward, layoutFor, rodOf, shelfOf, WIDTH, type Layout, type Point, type Pool, type Spot } from "./layout";
+import { bookSize, handOf, HEIGHT, inward, layoutFor, planksOf, rodOf, shelfOf, WIDTH, type Layout, type Point, type Pool, type Spot } from "./layout";
 import { FishCard, Pond, Shoal } from "./Pond";
 import { Book, RankCard, Tail } from "./RankCard";
 import type { View } from "./rules";
@@ -102,14 +102,14 @@ function Player({ seat, table, spot, view, jetty }: { seat: SeatView; table: Tab
   const resting = seat.gone || (p.out && !busy);
   const side = spot.side === -1 ? "left" : spot.side ? "right" : "behind";
   return (
-    <div className="gf-player" data-side={side} data-dim={resting ? "" : undefined} style={{ ...percent(spot), "--size": `${spot.size / 10}rem`, "--jetty": `${jetty.width / 10}rem` } as CSSProperties}>
+    <div className="gf-player" data-side={side} data-dim={resting ? "" : undefined} style={{ ...percent(spot), "--size": `${spot.size / 10}rem`, "--jetty": `${planksOf(spot, jetty) / 10}rem` } as CSSProperties}>
       <div className="gf-place">
         <div className="gf-plate" data-mine={mine ? "" : undefined} data-asked={asked ? "" : undefined}>
           <b>{seat.name}</b>
           {p.cards > 0 && <Backs n={p.cards} size={spot.size > 80 ? "1.7rem" : "1.5rem"} />}
           {mine && view.phase === "turn" && <Tag view={view} person={!seat.bot && !seat.gone} />}
         </div>
-        <div className="gf-jetty" data-at={spot.side ? jetty.at : "beside"} role="img" aria-label={`Books: ${p.books.length ? p.books.map(manyOf).join(", ") : "none yet"}`} style={{ fontSize: `${bookSize(p.books.length, spot.side ? jetty : { ...jetty, at: "beside" }).toFixed(2)}rem` }}>
+        <div className="gf-jetty" data-at={spot.side ? jetty.at : "beside"} role="img" aria-label={`Books: ${p.books.length ? p.books.map(manyOf).join(", ") : "none yet"}`} style={{ fontSize: `${bookSize(p.books.length, spot, jetty).toFixed(2)}rem` }}>
           {p.books.map((rank) => (
             <Book key={rank} rank={rank} isNew={laid.includes(rank)} />
           ))}
@@ -253,9 +253,11 @@ function NewBooks({ view, spotOf, layout: { pond, jetty } }: { view: View; spotO
   return (
     <div className={cx("gf-newbooks", view.laid.length > 1 && "gf-several")} style={percent(pond)}>
       <Rays />
-      {view.laid.map(({ who, rank }) => {
-        const a = way(handOf(spotOf(who)), pond);
-        const b = way(shelfOf(spotOf(who), jetty, view.players[who].books.length), pond);
+      {view.laid.map(({ who, rank }, i, { length }) => {
+        // Several at once lie side by side, about this far apart.
+        const rest: Point = { x: pond.x + (i - (length - 1) / 2) * 280, y: pond.y };
+        const a = way(handOf(spotOf(who)), rest);
+        const b = way(shelfOf(spotOf(who), jetty, view.players[who].books.length), rest);
         return (
           <div key={rank} className="gf-four" style={{ "--ax": a.x, "--ay": a.y, "--bx": b.x, "--by": b.y } as CSSProperties}>
             <Fan cards={SUITS.map((s) => `${rank}${s}`)} />

@@ -18,7 +18,7 @@ const halves = (name: string): string[][] => [...name.matchAll(/ |(?<=-)/g)].map
 const longest = (lines: string[]): number => Math.max(...lines.map((x) => x.length));
 
 /** The smallest a name may get, in rem. */
-const LEAST = 0.82;
+const LEAST = 0.76;
 
 /** A name under a face: on two lines if it is too long for one, and a little smaller if that isn't enough. `room` is in letters. */
 function Name({ of, room, flat }: { of: string; room: number; /** There is little height, so smaller first and then two lines. */ flat?: boolean }) {
