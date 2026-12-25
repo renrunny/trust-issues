@@ -115,6 +115,14 @@ describe("headline", () => {
     for (const line of all(board(["Maya", 0, 500], ["Rob", 0, 250], ["Cy", 0, 0]), true)) expect(line).not.toMatch(/blood/);
   });
 
+  it("doesn't end a sentence twice when a name does it already", () => {
+    const loud = (...rows: Row[]) => all(board(...rows)).forEach((line) => expect(line).not.toMatch(/[!?]\.(\s|$)/));
+    loud(["Mom & Dad!", 500, 1000], ["Rob", 900, 0], ["Cy", 200, 100]);
+    loud(["Maya", 2000, 500], ["Rob?", 600, 0, { doomed: true }], ["Cy", 400, 400]);
+    loud(["Maya!", 900, 0], ["Rob!", 600, 300], ["Cy", 100, 0]);
+    expect(all(board(["Maya!", 900, 0], ["Rob!", 600, 300], ["Cy", 100, 0])).join(" ")).toMatch(/Maya!|Rob!/);
+  });
+
   it("claims nothing about a lead it can't be sure of", () => {
     // Rob is on zero after losing 900. He may have had anything from nothing to 900.
     const rows = board(["Maya", 500, 100], ["Rob", 700, -900], ["Cy", 200, 100]);

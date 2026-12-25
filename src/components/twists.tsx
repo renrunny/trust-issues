@@ -23,7 +23,8 @@ interface TwistLook {
   art: ReactNode;
 }
 
-const LOOKS: Record<TwistId, TwistLook> = {
+/** "clean" is on its way to the rules (see twists.ts); its look is ready for it. */
+const LOOKS: Record<TwistId | "clean", TwistLook> = {
   // A coin that says what it is worth.
   golden: {
     tone: GOLD,
@@ -76,6 +77,19 @@ const LOOKS: Record<TwistId, TwistLook> = {
       <>
         <path d="M50 12c27 0 42 13 42 31S77 74 50 74c-6 0-11 0-15-2L17 90l4-24C12 60 8 52 8 43c0-18 15-31 42-31z" fill={PAPER} {...line} />
         <path d="M24 44h11M45 44h11M66 44h11" stroke={CORAL} strokeWidth="13" strokeLinecap="round" />
+      </>
+    ),
+  },
+  // Three memos, all the same. Or are they?
+  clean: {
+    tone: "#8fe0b0",
+    short: "Maybe no wrong memo at all",
+    art: (
+      <>
+        <path d="M34 8h54v64H34z" fill="#fff" {...line} transform="rotate(9 61 40)" />
+        <path d="M22 14h54v66H22z" fill={PAPER} {...line} transform="rotate(2 49 47)" />
+        <path d="M10 22h56v70H10z" fill="#fff" {...line} transform="rotate(-6 38 57)" />
+        <path d="M23 53l12 13 21-27" fill="none" stroke="#17a673" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
       </>
     ),
   },

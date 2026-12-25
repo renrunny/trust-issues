@@ -118,13 +118,13 @@ function Suspect({ p, place, size, late }: { p: PublicPlayer; place: number; siz
       </span>
       <span className="tv-mark" style={{ width: `${place}rem` }}>
         <span className="flex h-[2.5rem] w-full items-center justify-center" style={{ fontSize: "1.3rem" }}>
-          <FitName name={p.name} width={place - 1.4 - (p.remote ? 1.4 : 0)} most={name} least={1.05} className="font-extrabold" />
+          <FitName name={p.name} width={place - 1.4 - (p.remote ? 1.4 : 0)} most={name} least={1.05} split={1.15} className="font-extrabold" />
           {p.remote && <RemoteMark label="holds the remote" className="ml-[0.3em]" style={{ height: "1.1em", width: "0.77em" }} />}
         </span>
         <span className="flex items-center justify-center gap-[0.25rem] text-[1.25rem] leading-none font-bold whitespace-nowrap">
           {!p.connected ? (
             <span className="text-coral-ink">offline</span>
-          ) : p.champion ? (
+          ) : p.champion && (!asks || p.secrets >= SECRETS) ? (
             <>
               <CrownMark style={{ fontSize: "0.95em" }} /> {place > 8 ? (p.wins > 1 ? `Won ${p.wins} times` : "Won last time") : p.wins}
             </>

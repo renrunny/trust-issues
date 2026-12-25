@@ -219,7 +219,8 @@ export function lineFor(view: ClientView, landings: Landings): HostLine | null {
       return beat ? beatLine(view, beat, landings) : null;
     }
     case "intro":
-      return view.intro ? { text: introLine(view, view.intro), at: 0.9 } : null;
+      // A twist folds out from under the name of the game first. No spoilers.
+      return view.intro ? { text: introLine(view, view.intro), at: view.intro.twist ? 1.9 : 0.9 } : null;
     case "board": {
       const leaders = view.players.filter((p) => p.role === "player" && p.rank === 1);
       if (leaders.length !== 1 || leaders[0].score <= 0) return { text: pick(view, "scores"), at: 0.6 };

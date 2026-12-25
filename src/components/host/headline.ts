@@ -63,7 +63,8 @@ export interface HeadlineOptions {
 }
 
 export function headline(rows: readonly Standing[], { seed, kids = false }: HeadlineOptions): string {
-  const say = (...lines: string[]) => upper(lines[Math.abs(Math.trunc(seed)) % lines.length]);
+  // Somebody will call themselves "Rob!", and then the sentence is over already.
+  const say = (...lines: string[]) => upper(lines[Math.abs(Math.trunc(seed)) % lines.length]).replace(/([.!?…])\.(?= |$)/g, "$1");
   if (!rows.length) return "The scores.";
 
   const top = Math.max(...rows.map((r) => r.score));

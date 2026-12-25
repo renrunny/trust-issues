@@ -254,7 +254,7 @@ export function SettingsOverlay({ onClose, show }: { onClose: () => void; show: 
         <CloseButton onClose={onClose} autoFocus />
       </div>
 
-      <div className="grid grid-cols-[1.6fr_1.7fr_1.5fr_1.2fr] gap-4">
+      <div className="grid grid-cols-[1.72fr_1.7fr_1.5fr_1.1fr] gap-4">
         <Segment
           label="Who's playing?"
           value={settings.ages}
@@ -340,10 +340,10 @@ export function SettingsOverlay({ onClose, show }: { onClose: () => void; show: 
           ]}
         />
         <div className="grid grid-cols-3 content-end gap-[0.5rem]">
-          <Switch title="Twists" note="A rule goes rogue" on={settings.twists !== false} onChange={(twists) => change({ twists })} testId="twists" />
+          <Switch title="Twists" note="Surprise rules" on={settings.twists !== false} onChange={(twists) => change({ twists })} testId="twists" />
           <Switch title="The Prophecy" note="Who finishes last?" on={settings.prophecy} onChange={(prophecy) => change({ prophecy })} />
           <Switch title="Explain new games" note="For first-timers" on={settings.howto !== false} onChange={(howto) => change({ howto })} />
-          <Switch title="Relaxed clocks" note="Half as long again" on={relaxed} onChange={(on) => change({ pace: on ? "relaxed" : "normal" })} />
+          <Switch title="Relaxed clocks" note="50% more time" on={relaxed} onChange={(on) => change({ pace: on ? "relaxed" : "normal" })} />
           {season && (
             <Switch title={`${SEASONS[season].name} extras`} note="Questions and a hat" on={settings.festive !== false} onChange={(festive) => change({ festive })} testId="festive" />
           )}

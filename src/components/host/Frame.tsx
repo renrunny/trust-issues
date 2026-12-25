@@ -5,7 +5,8 @@
  * players along the bottom, and the host's buttons in the corner.
  */
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { caption } from "@/audio/host";
 import { EXTEND_SECONDS } from "@/game/constants";
 import { isInputStep } from "@/game/pacing";
 import type { ClientView, PlayerId, PublicPlayer } from "@/game/types";
@@ -14,7 +15,7 @@ import { GameBadge, GAMES } from "@/components/games";
 import { TwistBadge, twistShort, twistTone } from "@/components/twists";
 import { TWISTS } from "@/game/twists";
 import { Avatar, cx, fmt, listNames, Logo } from "@/components/ui";
-import { DoomMark, FitName, rememberScores, useClock, useTv, vars } from "./bits";
+import { COUNT_UP, DoomMark, ems, FitName, recallScores, rememberScores, useClock, useCountUp, useTv, vars } from "./bits";
 import { Bubble, PollyNow, useSpeech } from "./host-voice";
 import { currentBeat, finishedIds, nextAllowed } from "./hooks";
 import { CrownMark, RemoteMark } from "./marks";
@@ -79,7 +80,9 @@ function NowPlaying() {
   const round = view.round;
   if (!round) return null;
   const { twist, underdogs } = round;
-  const rule = twist === "underdog" && underdogs?.length === 1 ? `${who(underdogs[0]).name} earns double` : twist && twistShort(twist);
+  // The multiplier has the doubling in it already, so a golden round says so in one place, not in two.
+  const golden = twist === "golden" && round.mult > 2;
+  const rule = golden ? `Double points, so x${round.mult}` : twist === "underdog" && underdogs?.length === 1 ? `${who(underdogs[0]).name} earns double` : twist && twistShort(twist);
   return (
     <>
       <div className="flex shrink-0 items-center gap-[0.7rem]">
@@ -88,7 +91,7 @@ function NowPlaying() {
           <p className="font-display text-[1.6rem] leading-none font-extrabold">{GAMES[round.kind].name}</p>
           <p className="text-mute text-[1.2rem] leading-none font-bold">
             {progressLabel(view)}
-            {round.mult > 1 && <span className="text-gold font-extrabold"> · x{round.mult} points</span>}
+            {round.mult > 1 && twist !== "golden" && <span className="text-gold font-extrabold"> · x{round.mult} points</span>}
           </p>
         </div>
       </div>
@@ -96,13 +99,19 @@ function NowPlaying() {
         <p className="tv-twist-chip shrink-0" style={vars({ "--twist": twistTone(twist) })} title={TWISTS[twist].rule}>
           <TwistBadge id={twist} style={{ fontSize: "2.3rem" }} />
           <span className="flex flex-col leading-none whitespace-nowrap">
-            <span className="text-[1.05rem] leading-none font-bold">{TWISTS[twist].name}</span>
+            <span className="text-[1.2rem] leading-none font-bold">{TWISTS[twist].name}</span>
             <span className="font-display text-[1.5rem] leading-[1.1] font-extrabold">{rule}</span>
           </span>
         </p>
       )}
     </>
   );
+}
+
+/** Two lines of about the same length, in a bubble that is no wider than they are. */
+function bubbleWidth(text: string): number {
+  const long = ems(text) * 1.25;
+  return Math.min(42, long > 39 ? long * 0.56 + 3 : 42);
 }
 
 export function TopBar({ host, live }: { host: string; live: boolean }) {
@@ -126,7 +135,7 @@ export function TopBar({ host, live }: { host: string; live: boolean }) {
       )}
       <span className="ml-auto" />
       {captioned ? (
-        <Bubble tail="right" className="max-w-[42rem] min-w-0 text-[1.25rem]" />
+        <Bubble tail="right" className="min-w-0 text-[1.25rem]" style={{ maxWidth: `${bubbleWidth(caption(speech.line.text))}rem` }} />
       ) : (
         // On a title card there are ropes in the way, and seven seconds is no time to join in.
         !onStage && <JoinReminder host={host} code={view.code} short={playing && !!view.round?.twist} />
@@ -155,6 +164,9 @@ function seatOf(view: ClientView, id: PlayerId, done: ReadonlySet<PlayerId>): Se
   if (!isInputStep(view) || view.fuse) return "calm";
   if (done.has(id)) return "in";
   if (view.waitingFor?.includes(id)) return "late";
+  // Not everybody has something to do in every step. Without the list, it takes some guessing.
+  const { due } = view as { due?: readonly PlayerId[] };
+  if (due) return due.includes(id) ? "busy" : "calm";
   if (view.stage === "prophecy") return "busy";
   const r = view.round;
   if (!r?.participants.includes(id)) return "calm";
@@ -165,15 +177,28 @@ function seatOf(view: ClientView, id: PlayerId, done: ReadonlySet<PlayerId>): Se
 
 const SEAT_MOOD: Record<Seat, Mood> = { calm: "idle", busy: "think", in: "happy", late: "shock" };
 
-function Chip({ p, seat, wide, room }: { p: PublicPlayer; seat: Seat; /** One line, for two rows of players. */ wide: boolean; /** Rem across. */ room: number }) {
+/** The score in the strip. While the scoreboard above it is counting, it counts along instead of telling how that ends. */
+function Tally({ p }: { p: PublicPlayer }) {
+  const { view, calm } = useTv();
+  const [was] = useState(() => recallScores(view)?.get(p.id) ?? p.score);
+  return <>{fmt(useCountUp(was, p.score, { calm, ...COUNT_UP }))}</>;
+}
+
+/** How a player sits in the strip: with room to spare, on one line, or on one line that is too short for a name and a score. */
+type Fold = "roomy" | "line" | "pack";
+
+function Chip({ p, seat, fold, room, counting }: { p: PublicPlayer; seat: Seat; fold: Fold; /** Rem across. */ room: number; /** The scoreboard is up. */ counting: boolean }) {
+  const { view } = useTv();
+  const wide = fold !== "roomy";
+  const pack = fold === "pack" && seat === "calm";
   const away = !p.connected;
   const late = seat === "late";
   const face = wide ? 2.5 : room < 13 ? 3.6 : 4.2;
   // With two rows there is no room for both, and while phones are busy the score is nobody's question.
   const showScore = !wide || seat === "calm";
   const marks = (p.doomed ? 1.7 : 0) + (p.remote ? 0.9 : 0);
-  const left = room - face - 2.3 - marks - (wide && showScore ? 4 : 0);
-  const small = (text: string) => (wide && seat !== "calm" ? null : <span className="tv-tag">{text}</span>);
+  const left = room - face - (wide ? 1.9 : 2.3) - marks - (wide && showScore && !pack ? 4.4 : 0);
+  const small = (text: string) => (wide && seat !== "calm" ? null : pack ? <span className="text-mute text-[1.15rem] leading-none font-bold">{text}</span> : <span className="tv-tag">{text}</span>);
   return (
     <li
       data-testid={`player-${p.id}`}
@@ -181,7 +206,8 @@ function Chip({ p, seat, wide, room }: { p: PublicPlayer; seat: Seat; /** One li
       data-seat={seat}
       data-done={seat === "in"}
       data-wide={wide || undefined}
-      style={{ flex: `${late && !wide ? LATE_WIDER : 1} 1 0` }}
+      data-pack={pack || undefined}
+      style={{ flex: `${room} 1 0` }}
     >
       <span className="relative inline-flex shrink-0">
         <Avatar index={p.avatar} dim={(away && !late) || p.waiting} mood={away ? "asleep" : SEAT_MOOD[seat]} style={{ fontSize: `${face / 1.8}rem` }} />
@@ -195,9 +221,9 @@ function Chip({ p, seat, wide, room }: { p: PublicPlayer; seat: Seat; /** One li
           </span>
         )}
       </span>
-      <span className={cx("flex min-w-0 flex-1", wide ? "items-center justify-between gap-2" : "flex-col gap-[0.15rem]")}>
-        <span className="flex min-w-0 items-center" style={{ fontSize: "1.4rem" }}>
-          <FitName name={late && !away ? `${p.name}!` : p.name} width={left} most={wide ? 1.5 : late ? 2.4 : 1.8} lines={wide ? 1 : 2} split={1.3} className="tv-seat-name" />
+      <span className={cx("flex min-w-0 flex-1", pack ? "flex-col gap-[0.1rem]" : wide ? "items-center justify-between gap-2" : "flex-col gap-[0.15rem]")}>
+        <span className="flex min-w-0 items-center" style={{ fontSize: pack ? "1.2rem" : "1.4rem" }}>
+          <FitName name={late && !away ? `${p.name}!` : p.name} width={left} most={pack ? 1.25 : wide ? 1.5 : late ? 2.4 : 1.8} lines={wide ? 1 : 2} split={1.3} className="tv-seat-name" />
           {p.doomed && <DoomMark />}
           {p.remote && <RemoteMark label="holds the remote" className="ml-[0.3em]" style={{ height: "1em", width: "0.7em" }} />}
         </span>
@@ -208,7 +234,7 @@ function Chip({ p, seat, wide, room }: { p: PublicPlayer; seat: Seat; /** One li
         ) : p.waiting ? (
           small("sits out")
         ) : (
-          showScore && <span className="tv-seat-score font-display tabular">{fmt(p.score)}</span>
+          showScore && <span className="tv-seat-score font-display tabular">{counting ? <Tally key={view.seq} p={p} /> : fmt(p.score)}</span>
         )}
       </span>
     </li>
@@ -218,8 +244,8 @@ function Chip({ p, seat, wide, room }: { p: PublicPlayer; seat: Seat; /** One li
 /** Room for the strip, in rem: the canvas without the host's buttons. */
 const STRIP = 62.5;
 
-/** How much more of it the one we're waiting for gets, when everybody is in one row. */
-const LATE_WIDER = 1.4;
+/** How much more of it the one we're waiting for gets, when everybody is in one row. Five are a tight fit as it is. */
+const lateWider = (n: number) => (n > 4 ? 1.15 : 1.4);
 
 /** Everyone who is playing, in seat order. While phones are busy it says one thing: who is in, and who isn't yet. */
 export function PlayerStrip() {
@@ -232,21 +258,23 @@ export function PlayerStrip() {
   const n = players.length;
   const wide = n > 5;
   const cols = wide ? Math.ceil(n / 2) : Math.max(1, n);
+  const fold: Fold = !wide ? "roomy" : cols > 3 ? "pack" : "line";
+  const counting = currentBeat(view)?.t === "scores";
   const rows = wide ? [players.slice(0, cols), players.slice(cols)] : [players];
   const seats = new Map(players.map((p) => [p.id, seatOf(view, p.id, done)]));
   const late = players.filter((p) => seats.get(p.id) === "late");
-  const share = (STRIP - (watching > 0 ? 7 : 0) - (cols - 1) * 0.6) / (cols + (wide ? 0 : late.length * (LATE_WIDER - 1)));
+  const share = (STRIP - (watching > 0 ? 7 : 0) - (cols - 1) * 0.6) / (cols + (wide ? 0 : late.length * (lateWider(n) - 1)));
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3">
       <div className="flex min-w-0 flex-1 flex-col gap-[0.45rem]" role="group" aria-label="Players and scores">
         {rows.map((row, r) => (
           <ul key={r} className="flex min-w-0 gap-[0.6rem]">
             {row.map((p) => (
-              <Chip key={p.id} p={p} seat={seats.get(p.id)!} wide={wide} room={share * (!wide && late.includes(p) ? LATE_WIDER : 1)} />
+              <Chip key={p.id} p={p} seat={seats.get(p.id)!} fold={fold} room={share * (!wide && late.includes(p) ? lateWider(n) : 1)} counting={counting} />
             ))}
             {/* Nine players leave a gap, and it should look like a seat, not like a wider chip. */}
             {Array.from({ length: cols - row.length }, (_, i) => (
-              <li key={`gap${i}`} aria-hidden style={{ flex: "1 1 0" }} />
+              <li key={`gap${i}`} aria-hidden style={{ flex: `${share} 1 0` }} />
             ))}
           </ul>
         ))}

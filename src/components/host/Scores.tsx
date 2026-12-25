@@ -7,10 +7,10 @@
  */
 
 import { Fragment, useState } from "react";
-import type { Deltas, PublicPlayer } from "@/game/types";
+import type { Deltas, PlayerId, PublicPlayer } from "@/game/types";
 import { Character, type Mood } from "@/components/cast/Character";
 import { Avatar, cx, fmt, signed } from "@/components/ui";
-import { after, DoomMark, ems, FitName, fitLines, recallScores, useCountUp, useLater, useTv, vars } from "./bits";
+import { after, COUNT_UP, DoomMark, ems, FitName, fitLines, recallScores, useCountUp, useLater, useTv, vars } from "./bits";
 import { headline, placesBy, standings, type Standing } from "./headline";
 import { CrownMark } from "./marks";
 
@@ -18,8 +18,8 @@ const QUIET = ["Nothing this time.", "A quiet one.", "Saving it for later.", "Th
 
 /** Seconds: the points arrive, the totals run, the rows move. The headline waits for all of it. */
 const POINTS_AT = 0.45;
-const COUNT_AT = 1.1;
-const COUNT_FOR = 0.8;
+const COUNT_AT = COUNT_UP.delay / 1000;
+const COUNT_FOR = COUNT_UP.duration / 1000;
 const MOVE_AT = 2;
 const MOVE_FOR = 0.75;
 
@@ -46,7 +46,7 @@ function sizesFor(n: number): Sizes {
 
 function Total({ from, to }: { from: number; to: number }) {
   const { calm } = useTv();
-  const value = useCountUp(from, to, { calm, delay: COUNT_AT * 1000, duration: COUNT_FOR * 1000 });
+  const value = useCountUp(from, to, { calm, ...COUNT_UP });
   return <>{fmt(value)}</>;
 }
 
@@ -60,7 +60,7 @@ function smallPrint(parts: Deltas[string]["parts"], room: number): { label: stri
     .sort((a, b) => Math.abs(b.pts) - Math.abs(a.pts))
     // The heart stays with its number.
     .map((part) => ({ label: part.label.replace(/ (?=\S$)/, "\u00a0"), pts: part.pts }));
-  const wide = (part: { label: string; pts: number | null }) => ems(part.label) + (part.pts ? ems(signed(part.pts)) + 0.3 : 0) + 0.7;
+  const wide = (part: { label: string; pts: number | null }) => ems(part.label) + (part.pts ? ems(signed(part.pts)) + 0.3 : 0) + 1;
   // With one reason, the number is the round's number, and that is on the row already.
   if (sorted.length > 1 && sorted.reduce((sum, part) => sum + wide(part), 0) <= room) return sorted.map((part) => ({ ...part, pts: part.pts || null }));
   const out: { label: string; pts: null }[] = [];
@@ -108,8 +108,11 @@ function Row({
   const gained = delta?.total ?? 0;
   const mood: Mood = !p.connected ? "asleep" : lead ? "win" : best ? "happy" : gained < 0 ? "sad" : gained === 0 ? "deadpan" : "idle";
   // The rest of the 76rem: place, arrow, face, name, the round's points, the total, and air.
-  const room = 76 - size.nameWidth - (crowd ? 26 : 35.5) - (anyMoved ? 3.4 : 0);
+  const room = 76 - size.nameWidth - (crowd ? 27 : 35.5) - (anyMoved ? 3.4 : 0);
   const print = smallPrint(delta?.parts ?? [], (room / size.text) * size.lines * 0.94);
+  // Two reasons that need two lines get one each, and then nothing has to be put between them. (The estimate is a tenth too wide.)
+  const widths = print.map((part) => ems(part.label + (part.pts === null ? "" : ` ${signed(part.pts)}`)) * size.text);
+  const stacked = size.lines > 1 && print.length === 2 && widths[0] + widths[1] > room * 0.9 && Math.max(...widths) < room * 1.05;
   const quiet = p.waiting ? "Joins in from the next round." : !delta ? "Sat this one out." : QUIET[index % QUIET.length];
   return (
     <span className="tv-score" data-lead={lead || undefined} style={{ height: `${size.row}rem`, ...vars({ "--from": `${share[0] * 100}%`, "--to": `${share[1] * 100}%` }) }}>
@@ -141,25 +144,25 @@ function Row({
         )}
       </span>
       <span className="flex shrink-0 items-center" style={{ width: `${size.nameWidth}rem`, fontSize: `${size.name * 0.9}rem` }}>
-        <FitName name={p.name} width={size.nameWidth - (p.doomed ? size.name * 1.3 : 0)} most={size.name} least={1.3} lines={size.lines} className="font-extrabold" />
+        <FitName name={p.name} width={size.nameWidth - (p.doomed ? size.name * 1.3 : 0)} most={size.name} least={1.3} lines={size.lines} split={1.6} className="font-extrabold" />
         {p.doomed && <DoomMark />}
       </span>
-      <span className="tv-score-print" style={{ fontSize: `${size.text}rem`, WebkitLineClamp: size.lines }}>
+      <span className="tv-score-print" data-lines={size.lines} style={{ fontSize: `${size.text}rem`, WebkitLineClamp: size.lines }}>
         {print.length === 0 ? (
           <span className="tv-score-quiet">{quiet}</span>
         ) : (
           print.map((part, k) => (
             <Fragment key={k}>
-              <span className="inline-block max-w-full">
+              <span className={stacked ? "block" : size.lines > 1 ? "inline-block max-w-full" : undefined}>
                 {part.label}
                 {part.pts !== null && <span className="font-display tabular ml-[0.3em] font-extrabold whitespace-nowrap">{signed(part.pts)}</span>}
-                {k < print.length - 1 && ","}
+                {k < print.length - 1 && !stacked && <span aria-hidden> ·</span>}
               </span>{" "}
             </Fragment>
           ))
         )}
       </span>
-      <span className="flex shrink-0 justify-end" style={{ width: `${size.gain * 3.5}rem`, fontSize: `${size.gain}rem` }}>
+      <span className="flex shrink-0 justify-end" style={{ width: `${size.gain * (crowd ? 4 : 3.5)}rem`, fontSize: `${size.gain}rem` }}>
         <span className="tv-score-gain font-display tabular animate-pop" data-way={gained > 0 ? "up" : gained < 0 ? "down" : undefined} data-best={best || undefined} style={after(POINTS_AT + index * 0.06)}>
           {signed(gained)}
         </span>
@@ -174,8 +177,9 @@ function Row({
 export function Scores({ deltas }: { deltas: Deltas }) {
   const { view } = useTv();
   const everyone = view.players.filter((p) => p.role === "player");
-  // Totals already include this round. What they were, this screen has just been showing.
-  const [past] = useState(() => recallScores(view));
+  // Totals already include this round. What they were, the beat may say; otherwise this screen has just been showing it.
+  const beat = view.round?.beats.at(-1) as { before?: Record<PlayerId, number> } | undefined;
+  const [past] = useState(() => (beat?.before ? new Map(Object.entries(beat.before)) : recallScores(view)));
   const rows = standings(everyone, deltas, past);
   const byId = new Map(rows.map((r) => [r.id, r]));
   const now = placesBy(rows, (r) => r.score);

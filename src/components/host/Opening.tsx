@@ -22,7 +22,7 @@ export function ProphecyVote() {
   const { view } = useTv();
   const voted = new Set(view.prophecy?.voted ?? []);
   const players = view.players.filter((p) => p.role === "player");
-  const place = Math.min(13, 76 / Math.max(1, players.length));
+  const place = Math.min(13, 75 / Math.max(1, players.length));
   return (
     <div className="flex flex-1 flex-col gap-4">
       <TimedHead>
@@ -35,9 +35,9 @@ export function ProphecyVote() {
       <ul className="my-auto flex items-end justify-center" aria-label="Who has voted">
         {players.map((p, i) => (
           <li key={p.id} className="animate-pop stagger flex flex-col items-center text-center" style={{ width: `${place}rem`, ...vars({ "--i": i }) }}>
-            <Character index={p.avatar} mood={!p.connected ? "asleep" : voted.has(p.id) ? "sly" : "think"} style={{ fontSize: `${Math.min(9.6, place / 1.14)}rem` }} />
+            <Character index={p.avatar} mood={!p.connected ? "asleep" : voted.has(p.id) ? "sly" : "think"} style={{ fontSize: `${Math.min(9.2, place / 1.14)}rem` }} />
             <span className="mt-1 flex h-[2.6rem] w-full items-center justify-center">
-              <FitName name={p.name} width={place - 0.6} most={2.1} className="font-bold" />
+              <FitName name={p.name} width={place - 0.8} most={2.1} className="font-bold" />
             </span>
             <span className={cx("leading-none font-extrabold", voted.has(p.id) ? "text-mint" : "text-mute")} style={{ fontSize: place < 8 ? "1.3rem" : "1.5rem" }}>
               {voted.has(p.id) ? "✓ voted" : "thinking"}
@@ -152,8 +152,10 @@ function LineUp({ games, told, lines, tall }: { games: readonly RoundKind[]; tol
   const gap = 0.7;
   const height = Math.min(rows > 1 ? 8.5 : 11, (tall - (closer ? 8 : 0) - gap * (rows - 1)) / rows);
   const width = Math.min(26, (lines ? 67.4 : 76) / cols - gap);
-  const field = lines ? 4.2 : Math.min(height * 1.05, 9);
+  const field = lines ? 4.2 : Math.min(height * (cols > 3 ? 0.9 : 1.05), 9);
   const step = Math.min(0.14, 1.3 / wall.length);
+  // Names of about the same size: a wall of posters, not a list of who is most important.
+  const most = lines ? 1.35 : Math.min(cols > 3 ? 2.1 : 2.7, 1.1 + height * 0.18);
   return (
     <div className="flex flex-col items-center gap-[1.1rem]">
       <ol className="flex w-full flex-wrap justify-center" style={{ gap: `${gap}rem` }}>
@@ -167,7 +169,7 @@ function LineUp({ games, told, lines, tall }: { games: readonly RoundKind[]; tol
               </span>
               <span className={cx("min-w-0 flex-1", lines ? "px-[0.55rem]" : "px-[0.8rem]")}>
                 <h3 className="font-display flex items-center gap-2 font-extrabold">
-                  <FitName name={g.name} width={width - field - 2.1 - (times > 1 ? 2.6 : 0)} most={lines ? 1.35 : 2.7} lines={lines ? 1 : 2} />
+                  <FitName name={g.name} width={width - field - 2.1 - (times > 1 ? 2.6 : 0)} most={most} split={Math.min(most, height * 0.4)} lines={lines ? 1 : 2} />
                   {times > 1 && <span className="text-[1.6rem] text-[#6b3fc0]">x{times}</span>}
                 </h3>
                 {lines && <p className="mt-[0.15rem] text-[1.1rem] leading-[1.12] font-bold text-pretty">{g.line}</p>}

@@ -203,7 +203,7 @@ export function FitName({
   most,
   least = 1.1,
   lines = 2,
-  split = 1.6,
+  split = 1.2,
   className,
 }: {
   name: string;
@@ -213,7 +213,7 @@ export function FitName({
   most: number;
   least?: number;
   lines?: 1 | 2;
-  /** Biggest type once there are two lines of it. */
+  /** Biggest type once there are two lines of it. They take 2.1 times this. */
   split?: number;
   className?: string;
 }) {
@@ -507,7 +507,7 @@ export function Clock({ size = 7.5, className }: { size?: number; className?: st
       {wanted && (
         <p className="tv-wanted animate-stamp" role="status" style={{ top: `${size * 0.72}rem`, ...vars({ "--stamp-tilt": "-3deg" }) }}>
           <span className="tv-wanted-lead">{call.lead}</span>
-          <span className="tv-wanted-name font-display" style={{ fontSize: `${fitLines(call.rows, size * 1.25, 2.1)}rem` }}>
+          <span className="tv-wanted-name font-display" style={{ fontSize: `${fitLines(call.rows, size * 1.2, 2.1)}rem` }}>
             {call.rows.map((row, i) => (
               <span key={i} className="block">
                 {row}{" "}
@@ -621,6 +621,9 @@ export function useLater(seconds: number): boolean {
   }, [seconds]);
   return calm || passed;
 }
+
+/** When the scoreboard counts, in milliseconds after it comes up. The strip below it keeps the same time. */
+export const COUNT_UP = { delay: 1100, duration: 800 } as const;
 
 /**
  * Counts from one number to another. With reduced motion it simply shows the

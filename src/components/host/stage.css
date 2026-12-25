@@ -44,6 +44,8 @@
 .tv-seat-name { font-weight: 800; letter-spacing: -0.02em; }
 .tv-seat-score { color: var(--color-gold); font-size: 1.6rem; font-weight: 800; line-height: 1; }
 .tv-seat[data-wide] .tv-seat-score { font-size: 1.35rem; }
+/* Two short lines, where a name and a score don't fit on one. */
+.tv-seat[data-pack] .tv-seat-score { font-size: 1.25rem; }
 .tv-seat .tv-tag { align-self: flex-start; font-size: 1.1rem; line-height: 1.2; }
 .tv-seat[data-wide] .tv-tag { align-self: center; font-size: 1rem; }
 .tv-seat-note { font-size: 1.25rem; font-weight: 800; white-space: nowrap; }
@@ -98,7 +100,7 @@
 .tv-wanted-secs {
   position: absolute;
   top: -4%;
-  right: -10%;
+  right: 0;
   display: grid;
   place-content: center;
   min-width: 2.05em;
@@ -112,12 +114,13 @@
 }
 .tv-wanted {
   position: absolute;
-  right: -0.9rem;
+  /* It grows to the left: anything past the clock's right edge would shrink the whole scene (see Fit). */
+  right: 0.15rem;
   z-index: 20;
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: calc(100% + 1.8rem);
+  min-width: 100%;
   padding: 0.3rem 0.7rem 0.4rem;
   border: 0.2rem solid var(--color-ink);
   border-radius: 0.8rem;
@@ -293,6 +296,27 @@
 }
 .tv-hop-on { animation: tv-hop-on 0.5s ease-out both; }
 
+/* Where the panels are going to be, so that a strip with one panel looks like a strip with two to come. */
+.tv-howto-slots {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem;
+}
+.tv-howto-slots span {
+  display: grid;
+  place-content: center;
+  margin: 0.12rem;
+  border: 0.2rem dashed #ffffff33;
+  border-radius: 1.1rem;
+  color: #ffffff2b;
+  font-family: var(--ff-display), ui-sans-serif, system-ui, sans-serif;
+  font-size: 6rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
 /* The how-to under a title has to leave room for it. */
 .tv-howto .howto-art { aspect-ratio: 16 / 7; }
 .tv-howto .howto-caption { padding-block: 0.5em 0.6em; line-height: 1.22; }
@@ -347,7 +371,7 @@
   from { width: var(--from); }
   to { width: var(--to); }
 }
-.tv-score[data-lead] { overflow: visible; background: #8f6a16; color: #22143f; }
+.tv-score[data-lead] { overflow: visible; background: #d39a2c; color: #22143f; }
 .tv-score[data-lead] .tv-score-bar { border-radius: 0.8rem; background: var(--color-gold); }
 .tv-score-moved { width: 2.6rem; flex: none; font-size: 1.5rem; font-weight: 800; white-space: nowrap; }
 .tv-score-moved[data-way="up"] { color: var(--color-mint); }
@@ -362,6 +386,8 @@
   font-weight: 700;
   line-height: 1.2;
 }
+/* One line, and what is too long for it ends in dots. */
+.tv-score-print[data-lines="1"] { display: block; text-overflow: ellipsis; white-space: nowrap; }
 .tv-score-quiet { opacity: 0.72; }
 .tv-score-gain { padding: 0 0.35em; border-radius: 0.4em; font-weight: 800; line-height: 1.25; }
 .tv-score-gain[data-way="up"] { color: var(--color-mint); }
@@ -417,7 +443,7 @@
   border: 0.3rem solid var(--color-ink);
   border-radius: 1rem;
   background: var(--color-gold);
-  font-size: 4.9rem;
+  font-size: 4.6rem;
 }
 
 /* Polly's box, up at the side. */

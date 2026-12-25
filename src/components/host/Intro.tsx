@@ -25,7 +25,7 @@ const BOARD_TONE = "#3fb8ee";
 /** The curtain takes this long to clear the screen, so the card behind it waits. */
 const CURTAIN = 0.9;
 /** Long enough to have read the name of the game before its rules change. */
-const TWIST_AT = 2.1;
+const TWIST_AT = 1.9;
 
 /** Thin bar that empties while a card waits to move on by itself. Nothing at all when the host drives. */
 export function AutoBar({ className }: { className?: string }) {
@@ -166,16 +166,23 @@ function HowtoCard({ intro, kind }: { intro: IntroView; kind: RoundKind }) {
               {eyebrow(intro, "New game")}
               <span className="text-mute">{forWhom}</span>
             </p>
-            <h1 className="font-display animate-drop flex items-baseline gap-5 text-[4.4rem] leading-none font-extrabold whitespace-nowrap" style={after(CURTAIN)}>
+            <h1 className={cx("font-display animate-drop flex items-center gap-5 leading-none font-extrabold whitespace-nowrap", intro.topic ? "text-[4rem]" : "text-[4.4rem]")} style={after(CURTAIN)}>
               {intro.title}
-              {intro.topic && <span className="text-gold truncate text-[2.4rem]">{intro.topic}</span>}
+              {intro.topic && <span className="text-gold min-w-0 flex-1 text-[1.75rem] leading-[1.08] text-balance whitespace-normal">{intro.topic}</span>}
             </h1>
           </div>
           <Seal mult={intro.mult} at={CURTAIN + 0.6} size={6.4} className="mb-[-0.4rem]" />
           <PollyNow className="shrink-0" style={{ fontSize: "6rem" }} />
         </div>
       )}
-      <HowtoStrip game={(intro.key ?? "fib") as GameKey} param={intro.param} cast={cast} tone={GAMES[kind].tone} told from={CURTAIN} className="tv-howto text-[1.42rem]" />
+      <div className="relative">
+        <div className="tv-howto-slots" aria-hidden>
+          {[1, 2, 3].map((no) => (
+            <span key={no}>{no}</span>
+          ))}
+        </div>
+        <HowtoStrip game={(intro.key ?? "fib") as GameKey} param={intro.param} cast={cast} tone={GAMES[kind].tone} told from={CURTAIN} className="tv-howto relative text-[1.42rem]" />
+      </div>
       <div className="flex h-[2.4rem] items-center gap-6">
         <AutoBar className="w-[24rem]" />
         <p className="text-mute text-[1.5rem] leading-none font-bold whitespace-nowrap">
@@ -236,7 +243,7 @@ function TwistBoard({ id, mult, underdogs = [] }: { id: TwistId; mult: number; u
   const { who } = useTv();
   const { name } = TWISTS[id];
   const helped = id === "underdog" ? underdogs.slice(0, 6) : [];
-  const field = helped.length > 1 ? 18 : 14.5;
+  const field = helped.length > 1 ? 18.4 : 14.5;
   return (
     <div className="tv-flap" style={{ gridTemplateColumns: `${field}rem minmax(0, 1fr)`, ...vars({ "--twist": twistTone(id) }), ...after(TWIST_AT) }}>
       <i className="tv-hinge" style={{ left: "16%" }} aria-hidden />
@@ -251,7 +258,7 @@ function TwistBoard({ id, mult, underdogs = [] }: { id: TwistId; mult: number; u
         ) : helped.length > 0 ? (
           <span className="tv-helped" aria-hidden>
             {helped.map((pid, i) => (
-              <Character key={pid} index={who(pid).avatar} mood={i ? "happy" : "win"} style={{ fontSize: `${helped.length > 1 ? 7.4 : 11}rem` }} />
+              <Character key={pid} index={who(pid).avatar} mood={i ? "happy" : "win"} style={{ fontSize: `${helped.length > 1 ? 7 : 11}rem` }} />
             ))}
           </span>
         ) : (
@@ -274,7 +281,8 @@ function LastAct({ intro, kind }: { intro: IntroView; kind: RoundKind }) {
   const { view } = useTv();
   const cast = view.players.filter((p) => p.role === "player");
   const half = Math.ceil(cast.length / 2);
-  const size = Math.min(8, 62 / (cast.length + 1.8));
+  // The stage without Polly and the gaps, in characters of 1.24em.
+  const size = Math.min(8, (63 - cast.length * 0.25) / (cast.length * 1.24));
   const stand = (list: typeof cast, from: number) =>
     list.map((p, i) => (
       <Character
@@ -321,7 +329,8 @@ export function IntroCard() {
   if (intro.final) return <LastAct intro={intro} kind={kind} />;
   const { twist } = intro;
   return (
-    <div className="flex flex-1 items-stretch justify-between gap-4">
+    // The seal hangs over the edge of the sign, so without a second board the sign keeps clear of the side.
+    <div className={cx("flex flex-1 items-stretch justify-between", !twist && "pr-[2.1rem]")}>
       <div className="flex w-[23rem] shrink-0 flex-col items-center justify-end">
         <Bubble tail="down" className="mb-6 text-center text-[1.8rem]" />
         <PollyNow style={{ fontSize: "13rem" }} />
@@ -360,18 +369,23 @@ export function Board() {
   const ending = `The last game is worth ${multWord(view.progress.finale)}.`;
   const hope =
     last.length === 1 ? `Still anyone's game, ${last[0].name}. ${ending}` : last.length > 1 ? `Still anyone's game. ${ending}` : `All level. Suspicious. ${ending}`;
-  const each = Math.min(13, 51 / n);
-  const size = Math.min(9.4, each * 0.92);
-  const names = n > 6 ? 2.6 : 2.1;
+  // A big family needs the room for its names more than the title does.
+  const many = n > 8;
+  const aside = many ? 21.5 : 24;
+  const each = Math.min(13, (75 - aside) / n);
+  const size = Math.min(9.4, each * (many ? 0.86 : 0.92));
+  // A character is wider than its column. The two at the ends keep their arms on the screen.
+  const elbows = Math.max(0, size * 1.24 - each) / 2 + 0.15;
+  const names = n > 5 ? 2.6 : 2.1;
   // Whatever the figures, their names and the crown leave over.
-  const tallest = 30.6 - size * 1.22 - names - size * 0.2;
+  const tallest = 30.3 - size * 1.22 - names - size * 0.2;
   const floor = 3.4;
 
   return (
     <div className="flex flex-1 items-stretch gap-5">
-      <div className="flex w-[24rem] shrink-0 flex-col justify-center gap-3 pb-4">
+      <div className="flex shrink-0 flex-col justify-center gap-3 pb-4" style={{ width: `${aside}rem` }}>
         <p className="tv-eyebrow text-[1.7rem]">The story so far</p>
-        <h1 className="font-display animate-drop leading-[0.9] font-extrabold whitespace-nowrap" style={{ fontSize: `${fitLines([intro.title], 23, 6.4)}rem`, ...after(CURTAIN) }}>
+        <h1 className="font-display animate-drop leading-[0.9] font-extrabold whitespace-nowrap" style={{ fontSize: `${fitLines([intro.title], aside - 1, 6.4)}rem`, ...after(CURTAIN) }}>
           {intro.title}
         </h1>
         <p className="tv-plate animate-stamp self-start" style={{ ...after(CURTAIN + 1.3), ...vars({ "--stamp-tilt": "-3deg" }) }}>
@@ -382,7 +396,7 @@ export function Board() {
         </p>
         <AutoBar className="mt-2 w-[20rem]" />
       </div>
-      <ol className="flex min-w-0 flex-1 items-end justify-center gap-[0.35rem]" aria-label="Standings">
+      <ol className={cx("flex min-w-0 flex-1 items-end justify-center", many ? "gap-[0.15rem]" : "gap-[0.35rem]")} style={{ paddingInline: `${elbows}rem` }} aria-label="Standings">
         {ranked.map((p, i) => {
           const lead = p.rank === 1 && p.score > 0;
           const trailing = lastRank > 1 && p.rank === lastRank;
@@ -399,7 +413,7 @@ export function Board() {
                   style={{ fontSize: `${size}rem` }}
                 />
                 <span className="flex w-full items-center justify-center text-center font-bold" style={{ height: `${names}rem` }}>
-                  <FitName name={p.name} width={each - 0.7 - (p.doomed ? 1.6 : 0)} most={1.8} least={1.15} />
+                  <FitName name={p.name} width={each - (many ? 0.2 : 0.7) - (p.doomed ? 1.6 : 0)} most={1.8} />
                   {p.doomed && <DoomMark />}
                 </span>
               </span>
