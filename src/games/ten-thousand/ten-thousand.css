@@ -622,6 +622,14 @@
   flex: none;
   font-size: 11rem;
 }
+/* Two who share it, one on each side of the sheet. */
+.tenk-end > svg:first-child:has(~ svg) {
+  margin-left: -1rem;
+}
+.tenk-end > svg:first-child:has(~ svg),
+.tenk-end > svg:last-child:not(:first-child) {
+  font-size: 9rem;
+}
 
 /* ------------------------------------------------------------------ */
 /* The phone                                                           */
@@ -714,23 +722,31 @@
   --shelf: 4.1rem;
   --kept: 1.85rem;
   --worth: 0.95rem;
-  --die: 4.4rem;
-  min-height: 0;
-  flex: 1 1 auto;
+  flex: 1 0 auto;
+}
+/* Takes whatever height the phone has left, and the dice are as big as fits. */
+.tenk-tray-phone .tenk-felt {
+  container-type: size;
+  min-height: 10.2rem;
 }
 .tenk-dice {
+  --gap: calc(var(--die) * 0.17);
   display: flex;
+  width: calc(var(--die) * var(--row) + var(--gap) * var(--row));
+  max-width: 100%;
   height: 100%;
   flex-wrap: wrap;
   align-content: center;
   justify-content: center;
-  gap: 0.7rem 0.85rem;
+  gap: var(--gap);
+  margin: 0 auto;
 }
-/* Fewer dice, bigger dice. */
-.tenk-dice[data-n="4"] { --die: 4.8rem; padding-inline: 3rem; }
-.tenk-dice[data-n="3"] { --die: 5.6rem; }
-.tenk-dice[data-n="2"] { --die: 7.4rem; }
-.tenk-dice[data-n="1"] { --die: 8.4rem; }
+/* Fewer dice, bigger dice. Three in a row at most. */
+.tenk-dice { --row: 3; --die: max(3.1rem, min(25cqw, 38cqh)); }
+.tenk-dice[data-n="4"] { --row: 2; --die: max(3.1rem, min(30cqw, 41cqh)); }
+.tenk-dice[data-n="3"] { --die: max(3.1rem, min(28cqw, 60cqh)); }
+.tenk-dice[data-n="2"] { --row: 2; --die: max(3.1rem, min(37cqw, 63cqh)); }
+.tenk-dice[data-n="1"] { --row: 1; --die: max(3.1rem, min(45cqw, 72cqh)); }
 .tenk-die {
   padding: 0;
   border: 0;
@@ -748,13 +764,15 @@
 .tenk-die[data-can]:active {
   transform: scale(0.95);
 }
+/* Not absolute: Chrome takes the height of the cloth for zero then. The least size is there in case that happens anyway. */
 .tenk-cup-button {
-  position: absolute;
-  inset: 0;
+  position: relative;
+  display: block;
   width: 100%;
+  height: 100%;
 }
 .tenk-phone .tenk-cup {
-  font-size: 9rem;
+  font-size: max(6.5rem, min(55cqw, 78cqh));
 }
 .tenk-phone .ts-moment-title {
   font-size: 3.6rem;
@@ -803,6 +821,31 @@
 }
 .tenk-watch-more .tp-turn {
   min-height: 6.05rem;
+}
+/* A small phone with the browser's bars on it. */
+@media (max-height: 37rem) {
+  .tenk-phone {
+    gap: 0.35rem;
+  }
+  .tenk-phone .tp-turn {
+    min-height: 0;
+    padding-block: 0.4rem;
+  }
+  .tenk-phone .tp-turn p {
+    display: none;
+  }
+  .tenk-phone .tp-why {
+    height: 1.5rem;
+  }
+  .tenk-tray-phone {
+    --shelf: 3.7rem;
+  }
+  .tenk-tray-phone .tenk-felt {
+    min-height: 8.4rem;
+  }
+  .tenk-act {
+    height: 4.6rem;
+  }
 }
 .tenk-mini {
   display: flex;

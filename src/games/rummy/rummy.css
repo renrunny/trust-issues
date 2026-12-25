@@ -346,7 +346,7 @@ button.rummy-choice:active,
 /* Small phones, and those whose browser takes a lot of room. */
 @media (max-height: 650px) {
   .tb-hand.rummy-hand {
-    --cw: 4.4rem;
+    --cw: 4.3rem;
   }
   .rummy-choices {
     --card: 3.9rem;

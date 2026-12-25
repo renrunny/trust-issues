@@ -180,7 +180,7 @@ function TheEnd({ view, table }: { view: View; table: TableView }) {
       <ScoreSheet
         table={table}
         title={table.results?.headline}
-        columns={["Best turn", "Busts", "Lost in busts"]}
+        columns={["Best turn", "Busts", "Lost"]}
         rows={players.map((p) => ({
           who: p.id,
           cells: [top(p.best, bestTurn, "text-gold"), p.busts, top(p.lost, mostLost, "text-coral")],

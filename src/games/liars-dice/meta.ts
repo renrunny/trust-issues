@@ -32,7 +32,7 @@ const meta: GameMeta = {
     "Then all cups are lifted, and whoever was wrong loses a die. Last one with dice wins.",
     "Ones are wild. No dice left? Guess right two or three times as a ghost and you are back.",
   ],
-  status: "draft",
+  status: "ready",
   order: 9,
   color: "#ef6f6c",
   seating: "own",

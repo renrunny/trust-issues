@@ -72,7 +72,7 @@ function MyDice({ view, mine, picking }: { view: View; mine: Mine; picking?: num
   const ones = view.wild ? mine.dice.filter((die) => die === 1).length : 0;
   return (
     <div className="ld-mine">
-      <div className="ld-tray" key={view.round} style={{ fontSize: mine.dice.length > 3 ? "3.2rem" : "4.5rem" }} data-testid="my-dice">
+      <div className="ld-tray" key={view.round} data-many={mine.dice.length > 3 ? "" : undefined} data-testid="my-dice">
         {mine.dice.map((die, i) => (
           <Die key={i} value={die} rolling={!view.bid} style={{ "--i": i } as CSSProperties} ring={counts(die) ? "var(--color-gold)" : undefined} />
         ))}

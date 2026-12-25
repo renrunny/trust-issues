@@ -14,7 +14,7 @@ import { Line } from "@/games/_shared/news";
 import { cap } from "@/games/_shared/play";
 import { BackArt, Fan, Pile } from "./pile";
 import type { View } from "./rules";
-import { inWords, sentences, spoken, times, turnsAt } from "./words";
+import { inWords, spoken, times, turnsAt } from "./words";
 
 /* ------------------------------------------------------------------ */
 /* Where everybody sits                                                */
@@ -307,7 +307,7 @@ function takes({ shares, pile }: NonNullable<View["reveal"]>): string {
  * shows them now: by this time it can't be helped any more.
  */
 function Finale({ view, table, told, chair }: { view: View; table: TableView; told: boolean; chair: (id: PlayerId) => Chair }) {
-  const { winners, last, line } = view.summary!;
+  const { winners, last } = view.summary!;
   const names = winners.map((id) => table.who(id).name);
   return (
     <>
@@ -315,8 +315,7 @@ function Finale({ view, table, told, chair }: { view: View; table: TableView; to
       {last && <Speech text="No cards left!" chair={chair(winners[0])} />}
       {last && !last.called ? (
         <Turned cards={last.cards} wrong={last.cards.filter((c) => rankOf(c) !== view.rank)} told={told}>
-          {/* The first half of the line says who won. */}
-          <Line text={sentences(line)[1] ?? "And nobody dared to ask."} table={table} />
+          {last.cards.every((c) => rankOf(c) === view.rank) ? "Good thing nobody called." : "And nobody called it."}
         </Turned>
       ) : (
         <>

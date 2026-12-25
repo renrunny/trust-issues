@@ -89,7 +89,7 @@ function MyCards({ view, folded, core, onAsk }: { view: View; folded: boolean; c
       </div>
       {best && onAsk && (
         <button type="button" className="he-best" data-testid="ladder" onClick={onAsk}>
-          <b>{folded ? `You would have ${best.name}` : cap(best.name)}</b>
+          <b>{folded ? `You would have ${short(best.name)}` : cap(best.name)}</b>
           <span>What beats what?</span>
         </button>
       )}

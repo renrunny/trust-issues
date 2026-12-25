@@ -52,9 +52,11 @@ export default defineClient<View, Move>({
           sheet={between(view, table)}
           headline={<Newest view={view} table={table} />}
           left={
-            <Fact label="Hand">
-              {view.round} of {view.rounds}
-            </Fact>
+            view.rounds > 1 && (
+              <Fact label="Hand">
+                {view.round} of {view.rounds}
+              </Fact>
+            )
           }
         >
           <Playing view={view} table={table} />

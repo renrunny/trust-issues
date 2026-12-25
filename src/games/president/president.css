@@ -592,7 +592,8 @@
 /* Big moments and scores                                              */
 /* ------------------------------------------------------------------ */
 
-.prs-moment {
+/* Two classes, because the shared sheet may come after this one. */
+.ts-moment.prs-moment {
   gap: 3rem;
   animation-duration: 0.3s;
   animation-delay: 0.75s;
@@ -709,7 +710,8 @@
 /* On the phone                                                        */
 /* ------------------------------------------------------------------ */
 
-.prs-twin {
+/* Two classes, because the shared sheet may come after this one. */
+.tb-slot.prs-twin {
   flex-grow: 0.7;
   max-width: 0.5em;
 }

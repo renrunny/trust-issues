@@ -1,6 +1,9 @@
 /*
  * Hold'em. The TV first: 1rem is 1/80 of the screen width, and the table is
  * 76rem wide and about 36rem high. Then the phones.
+ *
+ * The felt and the plates also carry a class of tables.css. Their rules here
+ * name two classes, so that it doesn't matter which file is loaded last.
  */
 
 /* ------------------------------------------------------------------ */
@@ -41,7 +44,7 @@
 .he-table[data-tight] .he-foot {
   margin-top: 0.4rem;
 }
-.he-felt {
+.he-table .he-felt {
   --rail: #6d3f2c;
   inset: 2.6rem 5rem;
   border-radius: 14rem;
@@ -55,7 +58,7 @@
     inset 0 0.6rem 0 0 #0000003d;
 }
 /* The line that bets go across. */
-.he-felt::after {
+.he-table .he-felt::after {
   content: "";
   position: absolute;
   inset: 2rem 2.6rem;
@@ -297,7 +300,7 @@
   gap: 0.2rem 2rem;
   font-size: 1.4rem;
 }
-.he-verdict[data-many="4"] span {
+.he-verdict[data-many="4"] p > span {
   display: none;
 }
 .he-verdict[data-many] p {
@@ -323,7 +326,7 @@
 .he-seat[data-side="bottom"] {
   flex-direction: column-reverse;
 }
-.he-plate {
+.he-seat .he-plate {
   z-index: 2;
   width: 100%;
   min-width: 0;
@@ -336,11 +339,11 @@
   z-index: 4;
 }
 /* Out of this hand: darker, but still solid. */
-.he-plate[data-dim] {
+.he-seat .he-plate[data-dim] {
   opacity: 1;
   filter: brightness(0.55) saturate(0.7);
 }
-.he-plate[data-allin] {
+.he-seat .he-plate[data-allin] {
   border-color: var(--color-coral);
 }
 /* Nothing about a plate gives away who wins before the cards have been looked at: not its edge, and not the face on it. */
@@ -731,8 +734,7 @@
   gap: 0.9rem 1.5rem;
 }
 .he-customers[data-n="crowd"] .he-owes {
-  margin-top: 0.1rem;
-  text-align: center;
+  margin: 0.1rem 0 0;
 }
 @keyframes he-walk-in {
   0% { transform: translateX(26rem); }
@@ -752,8 +754,12 @@
   font-size: 19rem;
   animation: he-case 0.45s 0.95s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
+.he-customers:is([data-n="3"], [data-n="crowd"]) ~ .he-case {
+  font-size: 15rem;
+}
 .he-owes {
-  margin-top: 0.3rem;
+  width: max-content;
+  margin: 0.3rem auto 0;
   padding: 0.05rem 0.9rem 0.15rem;
   border-radius: 9rem;
   background: #150d2b;
@@ -888,6 +894,7 @@
 }
 .he-best b {
   display: block;
+  text-wrap: balance;
   font-size: 1.2rem;
   font-weight: 800;
   line-height: 1.2;

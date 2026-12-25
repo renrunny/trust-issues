@@ -67,7 +67,7 @@ export function Reckoning({ view, table }: Props) {
           total: r.score,
           mark: s.winners.includes(r.id) ? "good" : undefined,
         }))}
-        foot={s.last || !view.target || (crowd && why) ? undefined : `The first to ${view.target} points wins`}
+        foot={s.last || !view.target || (s.rows.length > 4 && why) ? undefined : `The first to ${view.target} points wins`}
       />
     </div>
   );
