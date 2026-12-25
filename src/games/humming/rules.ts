@@ -399,7 +399,8 @@ export default defineRules<State, Move, View>({
 
   scores: (s) => s.scores,
 
-  results: (s, seats) => (s.phase === "over" ? standings(s.scores, seats) : null),
+  // Not a word about the winner before the curtain has opened on them.
+  results: (s, seats) => (s.phase === "over" ? { ...standings(s.scores, seats), after: 1.2 } : null),
 
   /**
    * Plays like one of five kinds of people, the same kind for a whole game. It

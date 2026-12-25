@@ -130,7 +130,7 @@ function OverBar({ table, room, drives, busy, send }: { table: TableView; room: 
   const wants = room.people.filter((p) => p.wants);
   const crowd = (entry?.places.length ?? 0) > 8;
   return (
-    <div className="hub-over animate-rise shrink-0" data-testid="over">
+    <div className="hub-over animate-rise shrink-0" data-testid="over" style={{ animationDelay: `${table.results?.after ?? 0}s` }}>
       <div className="min-w-0 flex-1">
         <p className="font-display line-clamp-2 leading-tight font-extrabold text-balance" style={{ fontSize: (table.results?.headline.length ?? 0) > 36 ? "1.6rem" : "2rem" }}>
           {table.results?.headline}
