@@ -21,7 +21,7 @@ import { cx, fmt } from "@/components/ui";
 import { Clock, Name, Names, PhoneCue, sizeFor, Stamp, useCountUp, useTv, vars } from "./bits";
 import { BEAT_TIMING } from "../timing";
 import { Scores } from "./Scores";
-import { Behind, InFront, plates, spread, useCues, type Plate, type Spot } from "./layers";
+import { Behind, ems, InFront, plates, spread, useCues, type Plate, type Spot } from "./layers";
 import "./doors.css";
 
 type DoorsRoundView = RoundView & DoorsView;
@@ -58,13 +58,17 @@ function huddle(ids: readonly PlayerId[], from: number, to: number): Map<PlayerI
   return spots;
 }
 
-/** How wide the way out stands open: a glimpse of the street until somebody uses it, most of the screen once everybody has. */
-function streetFor(out: number, inside: number): number {
+/**
+ * How wide the way out stands open: a glimpse of the street until somebody
+ * uses it, most of the screen once everybody has. `each` is what one person
+ * out there would like to have.
+ */
+function streetFor(out: number, inside: number, each: number): number {
   if (inside === 0) return DOOR_FROM;
   if (out === 0) return 7;
   // What the ones who are still in can spare.
   const spare = DOOR_FROM - Math.min(5, inside) * 10;
-  return Math.max(Math.min(11, 7 + out * 4), Math.min(out * 8.8 + 1, spare, 32));
+  return Math.max(Math.min(11, 7 + out * 4), Math.min(out * each + 1, spare, 32));
 }
 
 /* ------------------------------------------------------------------ */
@@ -117,6 +121,7 @@ function Thief({
   most,
   mood,
   tick,
+  double,
   running,
   late = 0,
   dim,
@@ -131,6 +136,8 @@ function Thief({
   mood: Mood;
   /** Has chosen. */
   tick?: boolean;
+  /** The underdog: what is on their sack has been doubled. */
+  double?: boolean;
   running?: boolean;
   /** Seconds before they set off. */
   late?: number;
@@ -155,6 +162,7 @@ function Thief({
       )}
       <span className={plate ? "vault-name plate" : "sr-only"} style={plate && { width: `${plate.width.toFixed(2)}rem`, fontSize: `${plate.size.toFixed(2)}rem` }}>
         <span className="truncate">{p.name}</span>
+        {double && <span className="text-gold">×2</span>}
       </span>
     </li>
   );
@@ -199,14 +207,14 @@ function VaultDoor({ door, loot, alone, pose, lit }: { door: number; loot: numbe
 }
 
 /** All five at a glance: what is behind each, and how far they've got. */
-function Plan({ round, door, cleared }: { round: DoorsRoundView; door: number; cleared: boolean }) {
+function Plan({ round, door, mult }: { round: DoorsRoundView; door: number; mult: number }) {
   return (
     <ol className="vault-plan" aria-label={`Door ${door + 1} of ${DOORS.loot.length}`}>
       {DOORS.loot.map((_, i) => {
-        const state = i < door || (i === door && cleared) ? "done" : i === door ? "now" : "ahead";
+        const state = i < door ? "done" : i === door ? "now" : "ahead";
         return (
           <li key={i} data-state={state} aria-current={i === door ? "step" : undefined} style={{ borderWidth: `${0.14 + i * 0.05}rem` }}>
-            {state === "done" ? <span aria-label="cleared">✓</span> : fmt(doorLoot(i, round.twist) * round.mult)}
+            {state === "done" ? <span aria-label="cleared">✓</span> : fmt(doorLoot(i, round.twist) * mult)}
           </li>
         );
       })}
@@ -267,17 +275,24 @@ function Heist({ round, turn }: { round: DoorsRoundView; turn: Turn | null }) {
   const last = door === LAST;
   const won = clear && last;
 
-  const loot = doorLoot(door, twist) * mult;
-  const bag = carried(round, door) * mult;
-  const most = carried(round, DOORS.loot.length) * mult;
+  // The underdog's points count double in the end, so they count double in here.
+  const doubled = (id: PlayerId | undefined) => id !== undefined && !!round.underdogs?.includes(id);
+  const worth = (id: PlayerId | undefined) => mult * (doubled(id) ? 2 : 1);
+  // One price for everybody, or the only one's own.
+  const price = worth(alone ? inside[0] : lastOut ? left[0] : undefined);
+  const loot = doorLoot(door, twist) * price;
+  const bag = carried(round, door) * price;
+  const same = alone || !inside.some(doubled);
   const risk = turn ? turn.risk : doorRisk(door, inside.length, crew, twist);
   const alone_ = doorRisk(door, 1, crew, twist);
   const sleep: AlarmSleep = alarm ? "awake" : breath ? "peeking" : clear || empty ? "deep" : sleepFor(risk);
 
-  const street = streetFor(out.length, inside.length);
-  const outside = empty ? spread(out, 2, DOOR_FROM - 2, 11, 5) : out.length * 5.6 > street ? huddle(out, -1, street) : spread(out, 0, street - 0.4, 7.4, 5, 9);
+  const label = (id: PlayerId) => who(id).name + (doubled(id) ? " ×2" : "");
+  const each = Math.min(11.8, Math.max(8.8, ...out.map((id) => ems(label(id)) * 1.4 + 0.6)));
+  const street = streetFor(out.length, inside.length, each);
+  const outside = empty ? spread(out, 2, DOOR_FROM - 2, 11, 5) : out.length * 5.6 > street ? huddle(out, -1, street) : spread(out, 0, street - 0.4, 7.4, 5, each);
   const crewAt = spread(inside, street + 2, DOOR_FROM + (turn ? 2 : 0), BIGGEST, 5);
-  const names = plates([...outside, ...crewAt], (id) => who(id).name);
+  const names = plates([...outside, ...crewAt], label);
   const done = new Set(round.done);
 
   const moodInside = (id: PlayerId): Mood => (alarm ? "shock" : clear ? "win" : breath ? "deadpan" : turn ? "think" : done.has(id) ? "sly" : "think");
@@ -338,7 +353,7 @@ function Heist({ round, turn }: { round: DoorsRoundView; turn: Turn | null }) {
         </InFront>
       )}
 
-      <Headline turn={turn} round={round} door={door} inside={inside} ran={ran} froze={froze} landed={landed} bag={bag} loot={loot} last={last} won={won} />
+      <Headline turn={turn} round={round} door={door} inside={inside} ran={ran} froze={froze} landed={landed} price={price} bag={bag} same={same} loot={loot} last={last} won={won} />
 
       {turn === null && (
         <div className="absolute top-0 right-0">
@@ -360,8 +375,9 @@ function Heist({ round, turn }: { round: DoorsRoundView; turn: Turn | null }) {
         {participants.map((id, i) => {
           const isIn = inside.includes(id);
           const at = (isIn ? crewAt : outside).get(id)!;
-          const own = (round.bags[id] ?? 0) * mult;
-          const sack: Loot = isIn ? (alarm ? "lost" : { from: bag, to: clear ? own : bag }) : own > 0 ? { from: own, to: own } : "none";
+          const own = (round.bags[id] ?? 0) * worth(id);
+          const before = carried(round, door) * worth(id);
+          const sack: Loot = isIn ? (alarm ? "lost" : { from: before, to: clear ? own : before }) : own > 0 ? { from: own, to: own } : "none";
           return (
             <Thief
               key={id}
@@ -369,7 +385,8 @@ function Heist({ round, turn }: { round: DoorsRoundView; turn: Turn | null }) {
               at={at}
               plate={names.get(id)}
               loot={sack}
-              most={most}
+              most={carried(round, DOORS.loot.length) * worth(id)}
+              double={doubled(id)}
               mood={isIn ? moodInside(id) : moodOutside(id, i)}
               tick={isIn && !turn ? done.has(id) : undefined}
               running={left.includes(id) && cue === 0}
@@ -453,7 +470,9 @@ function Headline({
   ran,
   froze,
   landed,
+  price,
   bag,
+  same,
   loot,
   last,
   won,
@@ -465,15 +484,23 @@ function Headline({
   ran: PlayerId[];
   froze: PlayerId[];
   landed: boolean;
+  /** What a point in the bag is worth in the end. */
+  price: number;
   bag: number;
+  /** Everybody inside carries the same. */
+  same: boolean;
   loot: number;
   last: boolean;
   won: boolean;
 }) {
   const { who } = useTv();
   const alone = inside.length === 1;
-  // A name in the headline has to share the wall with the risk.
-  const fit = (words: string) => ({ fontSize: alone ? sizeFor(words.length + who(inside[0]).name.length, [[15, 4.4], [18, 3.9], [21, 3.4]], 2.9) : "4.4rem" });
+  const lone = alone ? who(inside[0]) : null;
+  // The headline shares the wall with the risk.
+  const fit = (words: string) => {
+    const letters = words.length + (lone ? lone.name.length + (lone.doomed ? 3 : 0) : 0);
+    return { fontSize: inside.length ? `${Math.min(4.4, 37.5 / (letters * 0.53)).toFixed(2)}rem` : "4.4rem" };
+  };
   if (turn && landed) {
     // Two rows of people reach up to where the words are.
     const crowd = inside.length > 5;
@@ -492,11 +519,11 @@ function Headline({
             Clear
           </Stamp>
         )}
-        <p className={cx("animate-rise leading-tight font-extrabold", crowd ? "mt-2 text-[1.9rem]" : "mt-3 text-[2.2rem]")}>
+        <p className={cx("vault-line animate-rise leading-tight font-extrabold", crowd ? "mt-2 text-[1.9rem]" : "mt-3 text-[2.2rem]")}>
           {turn.alarm ? (
             <>
               {alone ? <Name id={inside[0]} /> : inside.length === 2 ? "Both of them" : `All ${COUNT[inside.length] ?? inside.length} of them`} {alone ? "loses" : "lose"}{" "}
-              <span className="text-gold tabular">{fmt(bag)}</span>.{turn.risk <= 20 && <> It was only {turn.risk}%.</>}
+              {same ? <span className="text-gold tabular">{fmt(bag)}</span> : "everything"}.{turn.risk <= 20 && <> It was only {turn.risk}%.</>}
             </>
           ) : (
             <>
@@ -521,6 +548,7 @@ function Headline({
     );
   }
   if (turn) {
+    const counts = ran.length + froze.length === 0 ? "Nobody ran." : `${ran.length || "Nobody"} ran. ${inside.length} stayed.`;
     const title =
       inside.length === 0 ? (
         ran.length === 0 ? "Nobody's left." : froze.length ? `${ran.length} ran. Nobody stayed.` : "Everybody ran!"
@@ -528,14 +556,12 @@ function Headline({
         <>
           <Name id={inside[0]} /> stays.
         </>
-      ) : ran.length + froze.length === 0 ? (
-        "Nobody ran."
       ) : (
-        `${ran.length || "Nobody"} ran. ${inside.length} stayed.`
+        counts
       );
     return (
       <div className="vault-words" key={`${door}-turn`}>
-        <h1 className="font-display animate-drop font-extrabold" style={fit("stays.")}>
+        <h1 className="font-display animate-drop font-extrabold" style={fit(alone ? " stays." : counts)}>
           {title}
         </h1>
         {inside.length === 0 && froze.length === 0 && (
@@ -553,8 +579,8 @@ function Headline({
   }
   return (
     <div className="vault-words" key={`${door}-choose`}>
-      <Plan round={round} door={door} cleared={false} />
-      <h1 className="font-display animate-drop mt-3 font-extrabold" style={fit("Just left.")}>
+      <Plan round={round} door={door} mult={price} />
+      <h1 className="font-display animate-drop mt-3 font-extrabold" style={fit(alone ? "Just  left." : "One more door?")}>
         {alone ? (
           <>
             Just <Name id={inside[0]} /> left.

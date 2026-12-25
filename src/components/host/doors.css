@@ -423,6 +423,11 @@
   background: var(--color-ink-2);
   color: var(--color-gold);
 }
+/* Has to be read on red, on gold, and with coins coming down. */
+.vault-line {
+  -webkit-text-stroke: 0.55rem var(--color-ink);
+  paint-order: stroke fill;
+}
 .vault-plan {
   display: flex;
   align-items: flex-end;
@@ -458,7 +463,8 @@
 .vault-risk {
   position: absolute;
   top: 0.2rem;
-  right: 21rem;
+  /* Clear of the door frame. */
+  right: 25rem;
   text-align: right;
   font-size: 1.6rem;
   font-weight: 800;

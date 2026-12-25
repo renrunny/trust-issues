@@ -90,6 +90,7 @@
   width: 0;
   transition: transform 0.65s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s;
 }
+.house-one[data-gone="off"] { opacity: 0; transition-delay: 0s, 0.4s; }
 .house-one[data-gone="inside"] { opacity: 0; transition: none; }
 .house-one[data-gone="inside"] .house-body { transition: none; }
 .house-body {

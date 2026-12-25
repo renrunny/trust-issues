@@ -11,8 +11,9 @@
  * hangs here lines up with the actors on every shape of screen.
  */
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { stepSeconds } from "@/game/pacing";
 import type { PlayerId } from "@/game/types";
 import { useTv } from "./bits";
 import "./layers.css";
@@ -58,16 +59,25 @@ export function InFront({ children }: { children: ReactNode }) {
  * How many of these moments have passed since step `seq` came up. Unlike
  * useLater it starts again with every step, so one scene can play through
  * several without being taken down. With reduced motion all have passed.
+ * A TV that comes in halfway (somebody reloaded it) catches up with the clock.
  */
 export function useCues(seq: number, times: readonly number[]): number {
-  const { calm } = useTv();
+  const { calm, view, serverNow } = useTv();
   const [passed, setPassed] = useState({ seq, n: 0 });
   const plan = times.join();
+  const missed = useEffectEvent(() => {
+    const total = stepSeconds(view);
+    const left = view.pausedLeft ?? (view.deadline === null ? null : view.deadline - serverNow());
+    const gone = total === null || left === null ? 0 : total - left / 1000;
+    // Hearing about a new step a second late is normal, and no reason to rush it.
+    return gone > 1.8 ? gone : 0;
+  });
   useEffect(() => {
+    const late = missed();
     const timers = plan
       .split(",")
       .filter(Boolean)
-      .map((at, i) => setTimeout(() => setPassed({ seq, n: i + 1 }), Number(at) * 1000));
+      .map((at, i) => setTimeout(() => setPassed({ seq, n: i + 1 }), Math.max(0, Number(at) - late) * 1000));
     return () => timers.forEach(clearTimeout);
   }, [seq, plan]);
   return calm ? times.length : passed.seq === seq ? passed.n : 0;
@@ -113,7 +123,7 @@ const WIDTHS: readonly (readonly [RegExp, number])[] = [
 ];
 
 /** How wide a name is, in ems. The names are set a little tighter than the rest (see .plate). */
-function ems(name: string): number {
+export function ems(name: string): number {
   let sum = 0;
   for (const c of name) sum += (WIDTHS.find(([which]) => which.test(c))?.[1] ?? 0.63) - 0.02;
   return sum;
