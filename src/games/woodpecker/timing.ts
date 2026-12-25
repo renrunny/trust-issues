@@ -107,6 +107,8 @@ export interface RevealTimes {
   faces: number;
   /** The line at the top: what the performer predicted, and what happened. */
   line: number;
+  /** Whoever is at the piano gets up: after the last note, and not before there is something to say. */
+  rest: number;
   points: number;
   end: number;
 }
@@ -118,5 +120,5 @@ export function revealTimes(play: Tapped | null): RevealTimes {
   const faces = play ? Math.min(3.6, Math.max(2, over * 0.6)) : 1.9;
   const line = faces + 1.3;
   const points = Math.max(line + 1.5, over - 0.6);
-  return { alone: 0.3, title: 0.7, words: 1.1, faces, line, points, end: points + 2.1 };
+  return { alone: 0.3, title: 0.7, words: 1.1, faces, line, rest: Math.max(line, over + 0.1), points, end: points + 2.1 };
 }

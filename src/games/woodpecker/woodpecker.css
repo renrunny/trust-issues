@@ -200,6 +200,12 @@
 
 /* ---- Phones ---- */
 
+/* The hub's time bar comes and goes within one question. While it is away its place stays free, so that no button moves under a thumb. */
+.woodpecker-phone { display: flex; flex: 1; flex-direction: column; }
+.phone-top:not(:has(.cd)) ~ .phone-main .woodpecker-phone { padding-top: 1.45rem; }
+/* A hint that sometimes needs two lines always has them. */
+.woodpecker-two-lines { display: flex; height: 2.5rem; align-items: center; justify-content: center; font-size: 1rem; line-height: 1.25; }
+
 /* The line of the song, running through a fixed mark. */
 .woodpecker-drum { display: flex; flex: 1; flex-direction: column; gap: 0.7rem; }
 /* Well away from the pad. */
@@ -337,7 +343,7 @@
   text-wrap: balance;
 }
 /* Under the question, where the titles below stay where they are whatever it says. */
-.woodpecker-one-line { display: block; color: var(--color-gold); font-weight: 800; white-space: nowrap; }
+.woodpecker-one-line { display: block; color: var(--color-gold); font-weight: 800; line-height: 1.55rem; white-space: nowrap; }
 /* The button in it is taller than the line and reaches into the space around it. */
 .woodpecker-part { display: flex; height: 1.65rem; align-items: center; justify-content: center; column-gap: 0.4rem; color: var(--color-gold); font-size: 1rem; font-weight: 800; white-space: nowrap; }
 .woodpecker-edge { position: fixed; z-index: 30; inset: 0; border: 0.9rem solid var(--game); opacity: 0; pointer-events: none; }

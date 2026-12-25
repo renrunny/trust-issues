@@ -17,8 +17,11 @@ import "./woodpecker.css";
 
 type Props = PhoneProps<View, Move>;
 
-/** Keeps the line free, so that nothing moves under a thumb when it is filled in. */
+/** Keeps the line free, so that nothing moves under a thumb when it is filled in. Also keeps two words together. */
 const BLANK = "\u00a0";
+
+/** In two lines, where the sentence says so. */
+const Lines = ({ children }: { children: string }) => <span className="whitespace-pre-line">{children}</span>;
 
 /** "Nothing coming out?" Works at any time and at once: the TV takes over. On the pad the words stay, because the pad itself says what happens now. */
 function Quiet({ view, send, small, still, short }: Pick<Props, "view" | "send"> & { small?: boolean; still?: boolean; short?: boolean }) {
@@ -42,7 +45,6 @@ function PickVoice({ view, table, send }: Props) {
   const shut = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hush = useRef(() => {});
   const to = table.who(gift.to);
-  const ask = PHONE.voice(to.name);
   const bumped = gift.wanted && gift.voice && voice === gift.voice;
   const choose = (id: VoiceId) => {
     pick(id);
@@ -54,16 +56,15 @@ function PickVoice({ view, table, send }: Props) {
   };
   return (
     <Ask
-      className="gap-3!"
+      className="gap-2!"
       title={
         <span className="flex items-center justify-center gap-3">
           <Avatar index={to.avatar} className="shrink-0 text-[1.7rem]" />
-          <span className="text-[1.6rem]" style={{ maxWidth: ems(ask) > 9.2 ? "11.5rem" : undefined }}>
-            {ask}
-          </span>
+          {/* The name in one piece, on two lines at the most. */}
+          <span className="max-w-[15rem] text-[1.6rem]">{PHONE.voice(to.name.replaceAll(" ", BLANK))}</span>
         </span>
       }
-      hint={bumped ? <span className="text-gold block text-base leading-tight font-bold">{PHONE.voiceTaken(to.name, gift.wanted!, gift.voice!)}</span> : voice ? PHONE.change : PHONE.voiceHint(to.name)}
+      hint={<span className={cx("woodpecker-two-lines", bumped && "text-gold font-bold")}>{bumped ? PHONE.voiceTaken(to.name, gift.voice!) : voice ? PHONE.change : PHONE.voiceHint(to.name)}</span>}
     >
       <div className="grid grid-cols-2 gap-2">
         {VOICE_IDS.map((id) => {
@@ -75,7 +76,11 @@ function PickVoice({ view, table, send }: Props) {
               </span>
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-base leading-none text-balance">{INSTRUMENTS[id].name}</span>
-                <span className="text-[0.84rem] leading-[1.1] font-semibold opacity-80">{taken ? PHONE.taken : INSTRUMENTS[id].about}</span>
+                {/* What it says about itself keeps its place, so that the rows below don't move up under a thumb. */}
+                <span className="relative text-[0.84rem] leading-[1.1] font-semibold opacity-80">
+                  <span className={cx(taken && "invisible")}>{INSTRUMENTS[id].about}</span>
+                  {taken && <span className="absolute inset-x-0 top-0">{PHONE.taken}</span>}
+                </span>
               </span>
             </Choice>
           );
@@ -227,7 +232,7 @@ function Screen(props: Props & { gave: string | null; awake: boolean }) {
             ? PHONE.fromKnocks
             : reveal.needed.includes(me.id)
               ? PHONE.fromNotes
-              : PHONE.was(reveal.title);
+              : <Lines>{PHONE.was(reveal.title)}</Lines>;
     return <Won me={me} n={n} title={title} />;
   }
 
@@ -249,7 +254,7 @@ function Screen(props: Props & { gave: string | null; awake: boolean }) {
   if (phase === "curtain") return <LookUp me={me} mood="think" title={PHONE.listen} />;
   if (phase === "count") {
     const struck = view.board?.find((b) => b.id === mine.struck);
-    return mine.heard ? <LookUp me={me} mood="sly" title={<span className="text-mint">{PHONE.heard}</span>} /> : <LookUp me={me} mood="sad" title={struck ? PHONE.wasnt(struck.title) : PHONE.late} />;
+    return mine.heard ? <LookUp me={me} mood="sly" title={<span className="text-mint">{PHONE.heard}</span>} /> : <LookUp me={me} mood="sad" title={struck ? <Lines>{PHONE.wasnt(struck.title)}</Lines> : PHONE.late} />;
   }
   if (mine.heard)
     return (
@@ -277,9 +282,9 @@ export function Phone(props: Props) {
   if (!view.me) return <LookUp me={me} title={PHONE.watching} />;
   const gave = unwrapped && voice && thanks === me.id ? PHONE.gave(table.who(performer!).name, voice).replace("5 a.m.", "5\u00a0a.m.") : null;
   return (
-    <>
+    <div className="woodpecker-phone">
       {(view.phase === "relay" || (view.phase === "tail" && view.last)) && <MyPart key={table.step} {...props} />}
       <Screen {...props} gave={gave} awake={awake} />
-    </>
+    </div>
   );
 }

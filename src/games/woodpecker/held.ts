@@ -40,7 +40,7 @@ export function useSince(table: Clocked, key: string, happened: boolean): Clocke
  * Normally that is the performer's own first tap. If their phone is silent, or
  * the woodpecker plays, it is the first note that comes from the TV.
  */
-export function unwrapsAt(view: View): number | null | "already" {
+function unwrapsAt(view: View): number | null | "already" {
   const { phase, performer, reveal, play, begun, locked, quiet, voices, count } = view;
   if (!performer || !voices[performer]) return null;
   const loud = !quiet.includes(performer);

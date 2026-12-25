@@ -5,7 +5,6 @@
  * drawing, so that a scene can slide it about without painting it again.
  */
 
-import type { ReactNode } from "react";
 import { INK } from "@/components/cast/ink";
 import { ink, WOOD } from "./world";
 
@@ -14,7 +13,7 @@ const LACQUER_LIGHT = "#4b3f76";
 const BRASS = "#f0c469";
 
 /** Where the table stands, and later the piano. In scene units. */
-export const DESK = { x: 322, left: 148, right: 496, top: 392, crate: 418 } as const;
+export const DESK = { left: 148, right: 496, top: 392, crate: 418 } as const;
 
 /* ------------------------------------------------------------------ */
 /* The table, which turns out to be a piano                            */
@@ -95,44 +94,38 @@ export const Cloth = () => (
 );
 
 /** A paper tag on a string. Blank, until everybody may know. */
-export function Tag({ children }: { children?: ReactNode }) {
-  return (
-    <>
-      <path d="M0 0q-3 12 0 22" fill="none" {...ink} strokeWidth={3.5} />
-      <path d="M-13 30L0 18L13 30V58H-13z" fill="#fffaf0" {...ink} strokeWidth={4} />
-      <circle cx="0" cy="30" r="3" fill={INK} />
-      {children}
-    </>
-  );
-}
+export const Tag = () => (
+  <>
+    <path d="M0 0q-3 12 0 22" fill="none" {...ink} strokeWidth={3.5} />
+    <path d="M-13 30L0 18L13 30V58H-13z" fill="#fffaf0" {...ink} strokeWidth={4} />
+    <circle cx="0" cy="30" r="3" fill={INK} />
+  </>
+);
 
-export function Crate({ cloth = true }: { cloth?: boolean }) {
-  return (
-    <>
-      <CrateBox />
-      {cloth && <Cloth />}
-      <g transform="translate(-40 -34) rotate(8)">
-        <Tag />
-      </g>
-    </>
-  );
-}
+/** All of it in one piece, for as long as nobody unwraps it. */
+export const Crate = () => (
+  <>
+    <CrateBox />
+    <Cloth />
+    <g transform="translate(-40 -34) rotate(8)">
+      <Tag />
+    </g>
+  </>
+);
 
 /* ------------------------------------------------------------------ */
 /* Everything else                                                     */
 /* ------------------------------------------------------------------ */
 
-/** Where the others sit: a fallen log, as long as it has to be. */
-export function Bench({ from = 530, to = 1196 }: { from?: number; to?: number }) {
-  return (
-    <>
-      <path d={`M${from} 440H${to}q18 0 18 22t-18 22H${from}z`} fill={WOOD.bark} {...ink} />
-      <path d={`M${from + 60} 454h120M${from + 250} 470h90M${from + 400} 452h140`} stroke={WOOD.dark} strokeWidth="6" strokeLinecap="round" />
-      <ellipse cx={from} cy="462" rx="15" ry="22" fill={WOOD.cut} {...ink} />
-      <ellipse cx={from} cy="462" rx="6" ry="10" fill="none" stroke={WOOD.ring} strokeWidth="4" />
-    </>
-  );
-}
+/** Where the others stand: in front of a fallen log. In scene units. */
+export const Bench = () => (
+  <>
+    <path d="M530 440H1196q18 0 18 22t-18 22H530z" fill={WOOD.bark} {...ink} />
+    <path d="M590 454h120M780 470h90M930 452h140" stroke={WOOD.dark} strokeWidth="6" strokeLinecap="round" />
+    <ellipse cx="530" cy="462" rx="15" ry="22" fill={WOOD.cut} {...ink} />
+    <ellipse cx="530" cy="462" rx="6" ry="10" fill="none" stroke={WOOD.ring} strokeWidth="4" />
+  </>
+);
 
 /** A conductor needs something to stand on. Its top is at (0, 0). */
 export const Podium = () => (

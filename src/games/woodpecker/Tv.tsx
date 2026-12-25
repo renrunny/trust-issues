@@ -10,21 +10,22 @@ import { Figure, fistAt, Fists, seatFor, type Act } from "./Cast";
 import { DeskBack, DeskFront, Piece, pop, unfold, unwrap, type Notes } from "./Desk";
 import { Encore } from "./Encore";
 import { useEruption, useHeld, useSince } from "./held";
+import { BUBBLE, bubbles, LIST, listOf, mistakes, topOf } from "./instead";
 import { AGAIN_LINE, curtainLine, heardLine, HOW, LAST_LINE, liveLine, nudgeLine, outcomeLines, playLine, saidLine, SONG_LINE, thanksLine, timesLine, VOICE_LINE } from "./lines";
 import { useStagehands, type Goal } from "./motion";
 import { Noise } from "./Noise";
 import { Bench, Crate, DESK, Podium, SignHalf, Tag } from "./props";
 import type { View } from "./rules";
+import { beside, current, FIGURE, isDark, PERCH, places, SEAT, type Spot } from "./stage";
 import { swing } from "./swing";
-import { beside, current, FIGURE, isDark, mistakes, PERCH, places, SEAT, type Spot } from "./stage";
 import { COUNT, ERUPTION, playTimes, RELAY_COUNT, revealTimes, SECONDS, type Tapped } from "./timing";
 import { lengths, playVoice } from "./voices";
 import { HOLE } from "./world";
 import "./woodpecker.css";
 
 const unit = (n: number) => `${n / 16}rem`;
-/** The list of what they thought it was: as wide as this (units), and not longer than three lines, because their heads are right below. */
-const LIST = { width: 726, gap: 5, lines: 3, more: 140 } as const;
+/** Where the words of the song hang, and where they end if they need two lines. */
+const STRIP = { top: 172, bottom: 245 } as const;
 
 /* ------------------------------------------------------------------ */
 /* What the TV plays                                                   */
@@ -74,35 +75,6 @@ function stomp(at: readonly number[], t: number): number {
 
 /** As large as it can be on one line. */
 const fitting = (text: string, size = 2.2) => Math.max(1.6, Math.min(size, 66 / ems(text)));
-
-/** In as few lines as fit into this many units, broken where the widest is narrowest. CSS would balance them too, but leave the bubble as wide as before. */
-function folded(text: string, room: number, size: number): string[] {
-  const words = text.split(" ");
-  const wide = (line: string) => ems(line) * size * 16;
-  const cut = (from: number, lines: number): string[] =>
-    lines === 1 || from >= words.length - 1
-      ? [words.slice(from).join(" ")]
-      : Array.from({ length: words.length - from - 1 }, (_, i) => [words.slice(from, from + i + 1).join(" "), ...cut(from + i + 1, lines - 1)]).reduce((a, b) => (Math.max(...b.map(wide)) < Math.max(...a.map(wide)) ? b : a));
-  const all = [1, 2, 3].map((n) => cut(0, n));
-  return all.find((lines) => lines.every((l) => wide(l) <= room)) ?? all[2];
-}
-
-/** How many of these fit on the list. */
-function fitted(wrong: ReturnType<typeof mistakes>): number {
-  let line = 1;
-  let x = 0;
-  for (const [i, { title, who }] of wrong.entries()) {
-    const wide = 52 + 10 * Math.min(2, who.length - 1) + ems(title) * 23.5;
-    if (x > 0 && x + wide > LIST.width) {
-      // "and 2 more" needs room as well.
-      if (line === LIST.lines) return x + LIST.more <= LIST.width ? i : i - 1;
-      line++;
-      x = 0;
-    }
-    x += wide + LIST.gap;
-  }
-  return wrong.length;
-}
 
 /* ------------------------------------------------------------------ */
 /* The stage                                                           */
@@ -164,7 +136,8 @@ function NumberSign({ text, cracked, calm }: { text: string; cracked: boolean; c
   );
 }
 
-function HalfSign({ side, text, cracked, id = side }: { side: "l" | "r"; text: string; cracked: boolean; /** The right half is there twice, and a clip path that is hidden clips everything. */ id?: string }) {
+/** `id`: the right half is there twice, and each needs a clip path of its own, because a hidden one clips everything. */
+function HalfSign({ side, text, cracked, id = side }: { side: "l" | "r"; text: string; cracked: boolean; id?: string }) {
   return (
     <>
       <clipPath id={`woodpecker-half-${id}`}>
@@ -228,7 +201,7 @@ function Stage({ view, table }: TvProps<View>) {
     if (phase === "live" && !begun) marks.push(["piano", 0.05], ["nudge", SECONDS.nudge]);
     if (phase === "replay" || (phase === "relay" && pass === 1)) marks.push(["signs", 0.12]);
     if (phase === "count") marks.push(["said", COUNT.said], ["raise", COUNT.said + 0.15], ["heard", COUNT.heard], ["split", COUNT.heard + 0.4], ["after", COUNT.heard + 1.5]);
-    if (rev) marks.push(["alone", rev.alone], ["title", rev.title], ["words", rev.words], ["faces", rev.faces], ["twin", rev.faces + 0.5], ["line", rev.line], ["points", rev.points]);
+    if (rev) marks.push(["alone", rev.alone], ["title", rev.title], ["words", rev.words], ["faces", rev.faces], ["twin", rev.faces + 0.5], ["line", rev.line], ["rest", rev.rest], ["points", rev.points]);
     if (phase === "last") {
       // One after the other: the piano rolls off, the log drops, the bird takes its place, the instruments turn up.
       marks.push(["log", 0.45], ["lands", 0.8], ["bird", 0.8], ["tick", 2.6], ["tick", 3], ["tick", 3.4], ["wings", 3.9]);
@@ -274,7 +247,11 @@ function Stage({ view, table }: TvProps<View>) {
     },
     `${key}:${locked}:${!!begun}`,
   );
-  const past = (what: string) => locked || marks.findIndex((m) => m[0] === what) < 0 ? locked : marks.findIndex((m) => m[0] === what) < n;
+  /** Whether it has happened. Once the phase is over, everything in it has. */
+  const past = (what: string): boolean => {
+    const i = marks.findIndex((m) => m[0] === what);
+    return locked || (i >= 0 && i < n);
+  };
   const playing = marks
     .slice(0, n)
     .findLast((m) => m[0].startsWith("part:"))?.[0]
@@ -288,7 +265,7 @@ function Stage({ view, table }: TvProps<View>) {
   const missing = (phase === "tail" || (phase === "replay" && pass === 2)) && !last ? others.filter((id) => !view.in.includes(id) && !count?.heard.includes(id) && !table.who(id).gone) : [];
   const nobody = !!count && count.heard.length === 0;
   const all = !!count && count.heard.length >= count.of && count.of > 0;
-  const birdSits = shot === "turn" && stand && (phase === "replay" || phase === "tail" || (phase === "reveal" && !past("line")));
+  const birdSits = shot === "turn" && stand && (phase === "replay" || phase === "tail" || (phase === "reveal" && !past("rest")));
   const birdHolds = phase === "count" && !!count?.stand;
   const birdOut = (shot === "round" && (phase !== "last" || past("bird"))) || birdSits || birdHolds;
   /** The song has begun and there is nothing to do but listen. */
@@ -316,14 +293,14 @@ function Stage({ view, table }: TvProps<View>) {
     if (reveal) {
       const paid = past("points");
       if (id === performer) {
-        if (!past("line")) return startled(id) ?? (birdSits ? { mood: "deadpan", hands: "sheet" } : { mood: "asleep", hands: "table" });
+        if (!past("rest")) return startled(id) ?? (birdSits ? { mood: "deadpan", hands: "sheet" } : { mood: "asleep", hands: "table" });
         return (reveal.points[id] ?? 0) > 0 ? { mood: paid && reveal.knocks.length ? "win" : "happy", ...(reveal.knocks.length ? {} : { hands: "hips" }) } : { mood: "deadpan", hands: "hips" };
       }
       if (!past("faces")) return startled(id) ?? { mood: playing === id ? "happy" : "think", flip: shot === "turn" };
       const twin = reveal.twin?.who.includes(id);
       if (reveal.knocks.includes(id) && (!twin || past("twin"))) return { mood: paid ? "win" : "happy", ...(paid ? {} : { hands: "sign", sign: { text: "knocks", paint: "mint" } }) };
       if (reveal.needed.includes(id)) return { mood: "happy", hands: "sign", sign: { text: "notes", paint: "cream" } };
-      return { mood: twin ? "sad" : paid ? "sad" : "deadpan" };
+      return { mood: twin || paid ? "sad" : "deadpan" };
     }
     if (id === performer) {
       if (!seat.connected) return { mood: "asleep", hands: "table" };
@@ -370,13 +347,15 @@ function Stage({ view, table }: TvProps<View>) {
   const aside = birdSits ? 56 : birdHolds ? 84 : 0;
   const spots: Record<PlayerId, Spot> = { ...at };
   if (performer && who) spots[performer] = { ...at[performer], x: SEAT.x + aside, y: seatFor(who.avatar, SEAT.size, DESK.top) };
+  /** Somebody's name. In the last round their instrument stands beside them, and from five people on there is only room for it under the two of them. */
+  const nameAt = (s: Spot) => (shot !== "round" ? { x: s.x, width: s.room - 8 } : ids.length < 5 ? { x: s.x, width: s.room - 90 } : { x: (s.x + beside(s).x) / 2, width: s.room - 6 });
   const present = phase === "voice" ? ids.filter((id) => view.in.includes(id)) : ids;
   for (const id of present) {
     const s = spots[id];
     // Whoever is still working on it slides up to the table. An answer lets them sit back again.
     const near = listening && id !== performer && !view.in.includes(id) && !table.who(id).gone;
     goals[`who:${id}`] = { x: s.x - (near ? (s.room < 200 ? 16 : 36) : 0), y: s.y, k: s.size / FIGURE, turn: near ? -8 : 0, nods: acts[id].hands === "folded", pull: 5.5, walks: true, enter: { x: -190 } };
-    goals[`tag:${id}`] = id === performer && shot === "turn" ? { x: SEAT.x, y: 492, pull: 5.5 } : { x: s.x, y: s.y + (crowd ? -14 : 4), pull: 5.5, o: crowd && !s.back && earned(id) ? 0 : 1, enter: { x: -190 } };
+    goals[`tag:${id}`] = id === performer && shot === "turn" ? { x: SEAT.x, y: 492, pull: 5.5 } : { x: nameAt(s).x, y: s.y + (crowd ? -14 : 4), pull: 5.5, o: crowd && !s.back && earned(id) ? 0 : 1, enter: { x: -190 } };
   }
   const crates = phase === "voice" ? present : phase === "song" || (phase === "curtain" && view.turn?.first) ? ids : phase === "curtain" && performer ? [performer] : [];
   for (const id of crates) {
@@ -566,7 +545,8 @@ function Stage({ view, table }: TvProps<View>) {
     if (boom.now && !boom.back && voice) thank();
     else words = playLine(name, pass, stand);
   } else if (phase === "last") words = LAST_LINE;
-  else if (phase === "relay" && !counting) words = playLine(null, pass, false);
+  else if (phase === "relay" && (pass === 1 || past("gone"))) words = playLine(null, pass, false);
+  // A breath of nothing, and then the count.
   else if (count && (counting || (phase === "count" && past("heard")))) {
     words = heardLine(count.heard.length, count.of, !last && !count.stand);
     size = 3.4;
@@ -581,7 +561,10 @@ function Stage({ view, table }: TvProps<View>) {
 
   /* ---- what they had heard ---- */
   const wrong = reveal && past("faces") && !past("points") ? mistakes(reveal.instead, ids) : [];
-  const shown = fitted(wrong);
+  const list = listOf(wrong);
+  const said = listed ? [] : bubbles(wrong, spots);
+  /** The words of the song have to go when somebody needs their place. */
+  const wordless = past("points") || (past("faces") && (listed || topOf(said) < STRIP.bottom));
 
   return (
     <Scene className="woodpecker">
@@ -638,7 +621,7 @@ function Stage({ view, table }: TvProps<View>) {
         {present.map((id) => (
           <div key={id} data-m={`tag:${id}`} className="party-at" style={{ zIndex: id === performer ? 48 : missing.includes(id) ? 40 : 36 }}>
             <span className="woodpecker-heard absolute -translate-x-1/2" data-paint={crowd ? acts[id].sign?.paint : undefined}>
-              <NameTag table={table} id={id} width={Math.max(96, Math.min(230, spots[id].room - (shot === "round" ? 90 : 8)))} size={1.4} />
+              <NameTag table={table} id={id} width={Math.max(96, Math.min(230, nameAt(spots[id]).width))} size={1.4} />
             </span>
           </div>
         ))}
@@ -722,8 +705,8 @@ function Stage({ view, table }: TvProps<View>) {
             </div>
           </div>
         )}
-        {reveal && past("words") && !past(listed ? "faces" : "points") && (
-          <At x={850} y={listed ? 160 : 172} from="top" z={58} className="animate-fade">
+        {reveal && past("words") && !wordless && (
+          <At x={850} y={listed ? 160 : STRIP.top} from="top" z={58} className="animate-fade">
             <Strip syllables={reveal.syllables} />
           </At>
         )}
@@ -736,43 +719,38 @@ function Stage({ view, table }: TvProps<View>) {
         )}
 
         {/* What some of them thought it was */}
-        {!listed &&
-          reveal &&
-          wrong.flatMap(({ title, who: them }) =>
-            them.map((id) => {
-              const s = spots[id];
-              const place = others.filter((o) => reveal.instead[o]).indexOf(id);
-              const tight = s.room < 190;
-              return (
-                <At key={id} x={Math.min(1096, s.x)} y={s.y - s.size - 4 - (tight && place % 2 === 0 ? 62 : 0)} z={62 - (place % 2)}>
-                  <Say size={1.45}>
-                    {folded(title, Math.min(290, s.room * (tight ? 1.85 : 0.98)) - 40, 1.45).map((line) => (
-                      <span key={line} className="block whitespace-nowrap">
-                        {line}
-                      </span>
-                    ))}
-                  </Say>
-                </At>
-              );
-            }),
-          )}
-        {listed && wrong.length > 0 && (
-          <div className="animate-rise absolute flex flex-wrap justify-center" style={{ zIndex: 62, left: unit(850 - LIST.width / 2), top: unit(155), width: unit(LIST.width), gap: unit(LIST.gap) }}>
-            {wrong.slice(0, shown).map(({ title, who: them }) => (
-              <span key={title} className="woodpecker-said">
-                <span className="flex shrink-0">
-                  {them.slice(0, 3).map((id) => (
-                    <Avatar key={id} index={table.who(id).avatar} className="-mr-[0.5em] text-[1.3rem]" />
-                  ))}
+        {said.map(({ id, x, y, lines }) => (
+          <At key={id} x={x} y={y} z={62}>
+            <Say size={BUBBLE.type}>
+              {lines.map((line) => (
+                <span key={line} className="block whitespace-nowrap">
+                  {line}
                 </span>
-                <span className="ml-[0.4rem]">{title}</span>
-              </span>
+              ))}
+            </Say>
+          </At>
+        ))}
+        {listed && wrong.length > 0 && (
+          <div className="animate-rise absolute flex flex-col" style={{ zIndex: 62, left: unit(850 - LIST.width / 2), top: unit(155), width: unit(LIST.width), gap: unit(LIST.gap) }}>
+            {list.lines.map((line, i) => (
+              <div key={line[0].title} className="flex justify-center" style={{ gap: unit(LIST.gap) }}>
+                {line.map(({ title, who: them }) => (
+                  <span key={title} className="woodpecker-said">
+                    <span className="flex shrink-0">
+                      {them.slice(0, 3).map((id) => (
+                        <Avatar key={id} index={table.who(id).avatar} className="-mr-[0.5em] text-[1.3rem]" />
+                      ))}
+                    </span>
+                    <span className="ml-[0.4rem]">{title}</span>
+                  </span>
+                ))}
+                {list.more > 0 && i === list.lines.length - 1 && (
+                  <span className="woodpecker-said" style={{ paddingLeft: "0.7rem" }}>
+                    and {list.more} more
+                  </span>
+                )}
+              </div>
             ))}
-            {wrong.length > shown && (
-              <span className="woodpecker-said" style={{ paddingLeft: "0.7rem" }}>
-                and {wrong.length - shown} more
-              </span>
-            )}
           </div>
         )}
 

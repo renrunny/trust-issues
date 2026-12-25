@@ -4,13 +4,16 @@ import { describe, expect, it } from "vitest";
 import { pickOne, seededRng, type Rng } from "@/game/rng";
 import { hear, knockLike } from "@/games/woodpecker/bot";
 import * as E from "@/games/woodpecker/engine";
+import * as I from "@/games/woodpecker/instead";
 import { INSTRUMENTS, VOICE_IDS } from "@/games/woodpecker/instruments";
 import * as L from "@/games/woodpecker/lines";
 import meta from "@/games/woodpecker/meta";
 import rules, { lastTimes, type Move, type State, type View } from "@/games/woodpecker/rules";
+import { places, wordsOf } from "@/games/woodpecker/stage";
 import * as T from "@/games/woodpecker/timing";
 import { TUNE, TUNES } from "@/games/woodpecker/tunes";
 import { isRefusal, type Table } from "@/hub/contract";
+import { ems } from "@/hub/kit";
 import { TestTable } from "../hub/harness";
 
 const table = (people = 4, seed = 1, options = {}) => new TestTable(meta, rules, { people, seed, options });
@@ -947,6 +950,9 @@ describe("the songbook", () => {
     expect(E.lineOf(TUNE.silent)).toBe("Silent night, holy night, all is calm, all is bright");
     expect(E.lineOf(TUNE.banner)).toBe("O say, can you see, by the dawn's early light");
     expect(E.lineOf(TUNE.bingo)).toBe("There was a farmer had a dog, and Bingo was his name-o");
+    // A real hyphen parts two syllables like any other, and is still there when the TV puts them together again.
+    const { parts } = wordsOf(E.syllables(TUNE.yankee.words))[5];
+    expect(parts).toEqual(["a\u2011", "rid-", "ing"]);
     const t = table(4);
     until(t, "song");
     const [one] = see(t, "p1").me!.offers!;
@@ -1044,7 +1050,7 @@ describe("what the screens say, and when", () => {
     }
     for (const v of VOICE_IDS) lines.push(INSTRUMENTS[v].name, INSTRUMENTS[v].about);
     for (const line of lines.filter((x) => x !== null)) expect(line.length, line).toBeLessThanOrEqual(72);
-    lines.push(...Object.values(L.PHONE).filter((x) => typeof x === "string"), L.PHONE.voiceTaken("Dad", "cat", "door"), L.PHONE.worth(3, 2), L.PHONE.wasnt(longest), L.PHONE.fromTwin(longest), L.PHONE.was(longest));
+    lines.push(...Object.values(L.PHONE).filter((x) => typeof x === "string"), L.PHONE.voiceTaken("Dad", "door"), L.PHONE.worth(3, 2), L.PHONE.wasnt(longest), L.PHONE.fromTwin(longest), L.PHONE.was(longest));
     for (const line of lines.filter((x) => x !== null)) expect(line, line).not.toMatch(/[!–—]|undefined|null|NaN|\.\./);
     expect(VOICE_IDS).toHaveLength(10);
     expect(L.heardLine(0, 3, true)).toBe("0 of 3 hear it.");
@@ -1062,13 +1068,55 @@ describe("what the screens say, and when", () => {
     expect(L.outcomeLines({ ...o, knocks: 1, twin: "Mary Had a Little Lamb", took: true })).toEqual({ line: "Dad said 3. It was 1.", note: "Exactly the same knocks as Mary Had a Little Lamb. That counts." });
   });
 
+  it("hangs up what people had heard instead where it covers neither a face nor another bubble", () => {
+    const titles = TUNES.map((t) => t.title);
+    const wide = (b: I.Bubble) => Math.max(...b.lines.map(ems)) * I.BUBBLE.type * 16 + I.BUBBLE.air;
+    const [mountain, king] = [TUNE.mountain.title, TUNE.king.title];
+    for (const people of [3, 4, 5, 6]) {
+      const ids = Array.from({ length: people }, (_, i) => `p${i + 1}`);
+      const { at } = places({ phase: "reveal", performer: "p1", last: null } as View, ids);
+      for (const [i, title] of titles.entries()) {
+        // Never more than two of them from five people on.
+        const wrong = I.mistakes({ p2: title, p3: titles[(i * 7 + 3) % titles.length], ...(people === 4 ? { p4: titles[(i * 3 + 5) % titles.length] } : {}) }, ids);
+        const all = I.bubbles(wrong, at);
+        all.forEach((b, k) => {
+          const last = all[k - 1];
+          expect(b.lines.join(" "), title).toBe(wrong.find((w) => w.who.includes(b.id))!.title);
+          if (last && last.y === b.y) expect(b.x - last.x, `${last.lines} / ${b.lines}`).toBeGreaterThanOrEqual((wide(last) + wide(b)) / 2 - 1);
+        });
+      }
+    }
+    // On two lines with neighbors of an ordinary size, and clear of the words of the song.
+    const four = places({ phase: "reveal", performer: "p1", last: null } as View, ["p1", "p2", "p3", "p4"]).at;
+    const said = I.bubbles(I.mistakes({ p2: "Jolly Old Saint Nicholas", p3: mountain }, ["p2", "p3"]), four);
+    expect(said.map((b) => b.lines)).toEqual([["Jolly Old", "Saint Nicholas"], ["She'll Be Coming", "'Round the Mountain"]]);
+    expect(I.topOf(said)).toBeGreaterThan(245);
+    // Two very long ones side by side have to stay narrow.
+    expect(I.topOf(I.bubbles(I.mistakes({ p2: king, p3: mountain }, ["p2", "p3"]), four))).toBeLessThan(245);
+  });
+
+  it("lists what a crowd had heard instead on three lines, and counts whatever is left", () => {
+    const rng = seededRng(5);
+    for (let k = 0; k < 200; k++) {
+      const wrong = Array.from({ length: k % 10 }, () => ({ title: pickOne(TUNES, rng).title, who: rng() < 0.3 ? ["a", "b"] : ["a"] }));
+      const { lines, more } = I.listOf(wrong);
+      expect(lines.length).toBeLessThanOrEqual(I.LIST.lines);
+      expect(lines.flat()).toEqual(wrong.slice(0, wrong.length - more));
+      if (more) expect(lines).toHaveLength(I.LIST.lines);
+    }
+  });
+
   it("shows everything in order and before the page turns", () => {
     const at = (taps: number[]) => ({ taps, lead: T.LEAD.reveal });
     for (const play of [null, at([0]), at(E.perfect(TUNES[0])), at(E.tidy(Array.from({ length: 16 }, (_, i) => i * 1700), 16))]) {
       const r = T.revealTimes(play);
       const order = [0, r.alone, r.title, r.words, r.faces, r.line, r.points, r.end];
       expect(order).toEqual([...order].sort((a, b) => a - b));
-      // Everybody has read the title before the first note gives it away, or the other way round.
+      // Whoever plays stays at the piano for the last note.
+      expect(r.rest).toBeGreaterThanOrEqual(r.line);
+      if (play) expect(r.rest).toBeGreaterThan(T.playTimes(play).end - T.RING);
+      expect(r.rest).toBeLessThan(r.end - 1);
+      // The title and the words are up before the first note.
       expect(r.words).toBeLessThan(T.LEAD.reveal);
       if (play) expect(r.end).toBeGreaterThan(T.playTimes(play).end);
       expect(r.end).toBeLessThan(12);
