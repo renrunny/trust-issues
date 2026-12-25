@@ -230,7 +230,10 @@ export interface GameRules<S = unknown, M = unknown, V = unknown> {
   /**
    * What one screen may see right now. This is the privacy boundary: anything
    * returned here can be read by a curious teenager with developer tools.
-   * `me` is null for the TV and for everyone who is only watching.
+   * `me` is null for the TV. Somebody in the room without a seat gets no view
+   * at all, but a second screen may open the TV's page to watch along, so what
+   * you send the TV can be read by whoever goes looking. That is fine for the
+   * end of an animation, and not for anything people can still act on.
    *
    * step(), waiting(), scores(), timer() and results() don't pass through it:
    * what they say goes to every screen as it is, so keep secrets out of them.
