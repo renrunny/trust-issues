@@ -2,21 +2,21 @@
 
 import { useEffect, useRef } from "react";
 import type { PlayerId, TableView, TvProps } from "@/hub/contract";
-import { cue } from "@/hub/kit";
+import { cue, cx } from "@/hub/kit";
 import { bell, brass, Gain, fx, hiss, Line, marimba, NameTag, place, ranked, Scene, tuba, useBeats, useMusic } from "@/party";
 import { Case, type Tile } from "./Case";
-import { ALPHABET, culprits, inDanger, LATE_FROM, type Written } from "./engine";
+import { ALPHABET, BURN, culprits, inDanger, LATE_FROM, type Written } from "./engine";
 import { Finale } from "./Finale";
 import { ALONE, Blame, Fire, LAST, MARK, TILE } from "./Fire";
-import { answerLine, backLine, blameLine, guessLine, reliefLine, verdict, writeLine } from "./lines";
+import { answerLine, backLine, blameLine, COUNT_LINE, guessLine, reliefLine, verdict, writeLine } from "./lines";
 import "./not-the-e.css";
 import { Note, People, type Person } from "./People";
 import { Press, Rails } from "./Press";
-import { HOME, Return, voteLands } from "./Return";
+import { footfalls, homeAt, Return, voteLands } from "./Return";
 import type { View } from "./rules";
-import { answerTimes, BACK, fireTimes, landings } from "./show";
-import { blocksOf, COUNTER, CROWD, LINE_Y, NAME_Y, onTheRight, RAIL_Y, railOf, rowOf, skyline, writerSpot, type Spot } from "./stage";
-import { Wall } from "./Wall";
+import { answerTimes, backTimes, explains, fireTimes, FLIGHT, landings } from "./show";
+import { blocksOf, COUNTER, CROWD, doomedRise, LINE_Y, NAME_Y, RAIL_Y, railOf, rowOf, sidesOf, skyline, writerSpot, type Spot } from "./stage";
+import { fitted, Wall } from "./Wall";
 import { Bucket } from "./world";
 
 /* ------------------------------------------------------------------ */
@@ -25,7 +25,10 @@ import { Bucket } from "./world";
 
 interface Moment {
   at: number;
-  what: "stamp" | "face" | "turn" | "points" | "land" | "roll" | "drum" | "flame" | "fall" | "out" | "dark" | "wake" | "spark" | "blame" | "mark" | "vote" | "rise" | "line" | "home";
+  what:
+    | ("stamp" | "face" | "turn" | "told" | "points" | "land" | "bare" | "surge")
+    | ("start" | "peek" | "roll" | "drum" | "flame" | "fall" | "out" | "dark" | "wake" | "look" | "spark" | "blame" | "mark")
+    | ("shown" | "vote" | "rise" | "line" | "step" | "home");
   n: number;
 }
 
@@ -41,15 +44,25 @@ function scriptOf(view: View): Moment[] {
     for (let i = 0; i < long; i++) add(enterAt(reading.n) + i * 0.06, "stamp", i);
   }
   if (phase === "answer" && reading && answer) {
-    const t = answerTimes(view.round);
+    const t = answerTimes(view.round, reading.n);
     Object.keys(answer.picks).forEach((_, i) => add(t.faces + i * 0.05, "face", i));
     add(t.turn, "turn");
+    add(t.told, "told");
     add(t.points, "points");
-    if (view.round < view.rounds) landings(reading.clues.reduce((n, c) => n + c.text.length, 0)).forEach((at, i) => add(t.points + at, "land", i));
+    if (view.round < view.rounds) {
+      const down = landings(reading.clues.reduce((n, c) => n + c.text.length, 0)).map((at) => t.count + at);
+      down.forEach((at, i) => add(at, "land", i));
+      const last = Math.max(...down);
+      add(last - FLIGHT, "bare");
+      // Everything has been counted: the pegs stretch, for a good look at who is up to what.
+      add(last + 0.1, "surge");
+    }
   }
   if (phase === "burn" && fire) {
     const t = fireTimes(fire.ash.length, fire.clues.length > 0);
     const last = t.flames.length - 1;
+    add(0, "start");
+    add(t.peek, "peek");
     add(t.drum, "drum");
     // The drum is played in short stretches, so that a pause and the dark can cut it dead.
     for (let i = 0; t.drum + i * 0.22 < t.dark - 0.1; i++) add(t.drum + i * 0.22, "roll", i);
@@ -61,15 +74,21 @@ function scriptOf(view: View): Moment[] {
     });
     add(t.dark, "dark");
     add(t.dark + ALONE.wake, "wake");
+    add(t.dark + ALONE.left, "look");
+    add(t.dark + ALONE.right, "look", 1);
     add(t.dark + ALONE.spark, "spark");
     add(t.blame, "blame");
     add(t.blame + MARK.to, "mark");
   }
   if (phase === "back" && back) {
-    Object.keys(back.votes).forEach((_, i) => add(voteLands(i), "vote", i));
-    add(BACK.rise, "rise");
-    add(BACK.rise + 0.75, "line");
-    add(HOME, "home");
+    const votes = Object.keys(back.votes);
+    const t = backTimes(votes.length > 0);
+    if (votes.length) add(t.shown, "shown");
+    votes.forEach((_, i) => add(voteLands(t, i, votes.length), "vote", i));
+    add(t.rise, "rise");
+    add(t.rise + 0.75, "line");
+    footfalls(back.letter).forEach((at, i) => add(t.rise + at, "step", i));
+    add(homeAt(t), "home");
   }
   return list.sort((a, b) => a.at - b.at);
 }
@@ -89,6 +108,11 @@ function play(m: Moment, view: View): void {
     const now = all.length - reading.clues.reduce((n, c) => n + c.text.length, 0) + m.n;
     const uses = [...all.slice(0, now + 1)].filter((c) => c === all[now]).length;
     marimba(60 + (SCALE[uses - 1] ?? 26), 0, 0.3);
+  } else if (m.what === "surge") fx.rise(0, 0.3, 0.07);
+  else if (m.what === "start") {
+    // The wall goes up, the pegs stretch.
+    fx.whoosh(0, 0.5, 0.2);
+    fx.creak(0.3, 0.5, 0.1);
   } else if (m.what === "roll") fx.drumroll(0, 0.22, 0.07 + m.n * 0.011);
   else if (m.what === "flame" && fire) {
     if (m.n < fire.ash.length - 1) {
@@ -102,6 +126,7 @@ function play(m: Moment, view: View): void {
     }
   } else if (m.what === "fall" && fire && m.n === fire.ash.length - 1) fx.crash(0, 0.14);
   else if (m.what === "out" && fire && m.n < fire.ash.length - 1) fx.knock(0.2, 0.2);
+  else if (m.what === "look") fx.knock(0, 0.1);
   else if (m.what === "spark") hiss({ len: 0.25, f: 5200, gain: 0.12, q: 0.8 });
   else if (m.what === "blame") {
     if (fire?.clues.length) {
@@ -109,9 +134,10 @@ function play(m: Moment, view: View): void {
       tuba(38, 0.42, 0.45);
     } else cue("crickets");
   } else if (m.what === "mark") fx.pop(0, 0.2);
+  else if (m.what === "shown") fx.slap(0.1, 0.25);
   else if (m.what === "vote") fx.pop(0, 0.18);
   else if (m.what === "rise") fx.creak(0, 0.5, 0.1);
-  else if (m.what === "line") for (let i = 0; i < 6; i++) fx.knock(0.12 + i * 0.105, 0.2);
+  else if (m.what === "step") fx.knock(0, 0.2);
   else if (m.what === "home") {
     fx.knock(0, 0.4);
     fx.fanfare(0.08, 0.16);
@@ -124,9 +150,9 @@ function play(m: Moment, view: View): void {
 
 const byLetters = (clues: readonly Written[]): { by: PlayerId; text: string }[] => clues.flatMap((c) => [...c.text].map((text) => ({ by: c.by, text })));
 
-/** Who is behind the counter when the TV says whose fault it was: everybody, or in a crowd the ones who had a hand in it. */
+/** Who is behind the counter for the fire: everybody who is still here or had a hand in it, or in a crowd the worst of them. */
 function witnesses(table: TableView, who: readonly PlayerId[]): Record<PlayerId, Spot> {
-  const all = table.seats.map((s) => s.id);
+  const all = table.seats.filter((s) => !s.gone || who.includes(s.id)).map((s) => s.id);
   const cast = all.length < CROWD ? all : [...who.slice(0, 4), ...all.filter((id) => !who.includes(id))].slice(0, 5);
   const inOrder = all.filter((id) => cast.includes(id));
   const spots = rowOf(inOrder.length, 232);
@@ -149,7 +175,8 @@ export function Tv({ view, table }: TvProps<View>) {
   const passed = (what: string, n = 0) => script.some((m, i) => i < beat && m.what === what && m.n === n);
   const count = (what: string) => script.filter((m, i) => i < beat && m.what === what).length;
 
-  const quiet = phase === "burn" || (phase === "guess" && late) || (phase === "answer" && late && !passed("points"));
+  // Once only noises are left, the room makes them. The band waits until the next wall goes up.
+  const quiet = phase === "burn" || (late && (phase === "guess" || phase === "answer"));
   useMusic(table, quiet ? null : "walk", phase === "write" ? "soft" : phase === "guess" || phase === "answer" ? "tense" : "easy");
 
   // A note lands on the counter for everybody who has sent or voted.
@@ -165,7 +192,8 @@ export function Tv({ view, table }: TvProps<View>) {
   const landed = phase === "answer" ? count("land") : 0;
   const counting = round < rounds && (phase === "guess" || phase === "answer");
   const counted = fire ? fire.clues : counting ? [...before, ...byLetters(reading?.clues ?? []).slice(0, landed)] : [];
-  const sky = skyline(counted, fire ? "fire" : "reading");
+  const surged = passed("surge");
+  const sky = skyline(counted, fire ? "fire" : surged ? "count" : "reading");
   const danger = counting ? inDanger(counted, view.alive) : [];
   const ash = fire?.ash ?? [];
   const last = ash.length - 1;
@@ -176,55 +204,66 @@ export function Tv({ view, table }: TvProps<View>) {
       const killers = view.blame[letter] ?? [];
       const uses = sky.uses[letter] ?? 0;
       const rise = uses * sky.per;
-      const plain: Tile = { state: "here", uses, rise, hot: danger.includes(letter), shake: false, killers: [] };
+      const leads = sky.leader === letter;
+      // The large number only where there is room for it: not while a clue hangs right above.
+      const plain: Tile = { state: "here", uses, rise, hot: danger.includes(letter), smoke: leads && !calm, lead: leads && (surged || (!!fire && !drum)), shake: false, killers: [] };
       if (k >= 0) {
-        if (k === last && passed("dark")) return [letter, passed("fall", k) ? { ...plain, uses: 0, state: "gap", hot: false, killers: passed("mark") ? killers : [] } : { ...plain, uses: 0, state: "out", hot: false }];
-        if (passed("fall", k)) return [letter, { ...plain, uses: 0, state: "gap", hot: false, killers }];
-        return [letter, { ...plain, state: passed("flame", k) ? "charred" : "here", hot: drum || uses > 0, shake: drum && !calm }];
+        if (k === last && passed("dark")) return [letter, passed("fall", k) ? { ...plain, uses: 0, state: "gap", killers: passed("mark") ? killers : [] } : { ...plain, uses: 0, state: "out" }];
+        if (passed("fall", k)) return [letter, { ...plain, uses: 0, state: "gap", killers }];
+        return [letter, { ...plain, rise: drum ? doomedRise(sky, letter) : rise, state: passed("flame", k) ? "charred" : "here", hot: uses > 0, smoke: (drum || uses > 0) && !calm, shake: drum && !calm }];
       }
       if (back?.letter === letter && !passed("home")) return [letter, { ...plain, state: "gap", killers }];
       if (view.burnt.includes(letter)) return [letter, { ...plain, state: "gap", killers }];
-      return [letter, fire && drum ? { ...plain, uses: 0, rise: 0, hot: false } : plain];
+      return [letter, fire && drum ? { ...plain, uses: 0, rise: 0 } : plain];
     }),
   );
   const burnt = view.burnt.length - ash.filter((_, i) => !passed("out", i)).length;
 
   /* ---- the people ---- */
   const writers = reading?.clues.map((c) => c.by) ?? [];
-  const blocks = blocksOf(reading?.clues ?? []);
+  const sides = sidesOf(reading?.clues ?? [], round < rounds ? [...before, ...(reading?.clues ?? [])] : []);
+  const blocks = blocksOf(reading?.clues ?? [], sides[0]);
   const paid = passed("points");
-  const turned = passed("turn");
+  const told = passed("told");
   const asked = answer ? seats.filter((s) => !s.gone && !reading?.by.includes(s.id)).length : 0;
   const right = answer?.right.length ?? 0;
   const doomed = ash[last];
   const guilty = doomed ? culprits(doomed) : [];
+  const blame = doomed ? blameLine(doomed, guilty, seats) : "";
   const relief = fire ? reliefLine(view.alive) : null;
   const seen = fire ? witnesses(table, doomed?.who.map((w) => w.by) ?? []) : {};
-  const row = rowOf(seats.length);
-  const spotOf = Object.fromEntries(seats.map((s, i) => [s.id, row[i]]));
+  // Nobody argues with somebody who has gone home.
+  const here = seats.filter((s) => !s.gone);
+  const row = rowOf(here.length);
+  const spotOf = Object.fromEntries(here.map((s, i) => [s.id, row[i]]));
   const podium = phase === "over" ? podiumOf(table, view.scores) : {};
   const best = Math.max(0, ...Object.values(view.scores));
 
-  const people = seats.map((s, i): Person => {
-    const home = { id: s.id, spot: spotOf[s.id], up: false, mood: "idle" as const };
+  const people = seats.map((s): Person => {
+    const home = { id: s.id, spot: spotOf[s.id] ?? writerSpot("right", true), up: false, mood: "idle" as const };
+    if (phase === "over") return { ...home, spot: podium[s.id], up: true, ...ending(view, s.id, best) };
+    if (s.gone && !reading && !fire) return home;
     if (phase === "write") return { ...home, up: true, mood: view.in.includes(s.id) ? "sly" : "think" };
     if (phase === "vote") {
       // They argue in pairs, until they have voted.
-      return { ...home, up: true, mood: view.in.includes(s.id) ? "sly" : "point", flip: !view.in.includes(s.id) && (i % 2 === 1 || i === seats.length - 1) };
+      return { ...home, up: true, mood: view.in.includes(s.id) ? "sly" : "point", flip: !view.in.includes(s.id) && (here.indexOf(s) % 2 === 1 || s === here.at(-1)) };
     }
     if (phase === "back") return { ...home, up: true, mood: passed("home") ? "win" : passed("rise") ? "shock" : "think" };
-    if (phase === "over") return { ...home, spot: podium[s.id], up: true, ...ending(view, s.id, best) };
     if (reading) {
       const w = writers.indexOf(s.id);
       if (w < 0) return home;
-      const spot = writerSpot(w, writers.length);
-      const mood = !turned ? "idle" : asked > 0 && right === asked ? "win" : right ? "happy" : "sad";
-      const empty = paid && round < rounds;
-      return { ...home, spot, up: true, mood, flip: onTheRight(w, writers.length), hand: empty ? undefined : { x: railOf(blocks, w, writers.length).hand, y: RAIL_Y + 6 } };
+      const spot = writerSpot(sides[w], writers.length < 2);
+      const mood = !told ? "idle" : asked > 0 && right === asked ? "win" : right ? "happy" : "sad";
+      return { ...home, spot, up: true, mood, flip: sides[w] === "right", hand: passed("bare") ? undefined : { x: railOf(blocks, w, sides[w]).hand, y: RAIL_Y + 6 } };
     }
     if (fire) {
       const spot = seen[s.id];
-      if (!spot || !passed("flame", last)) return { ...home, spot: spot ?? home.spot };
+      if (!spot) return home;
+      if (!passed("flame", last)) {
+        // They watch, and whoever killed the letter that is burning knows it.
+        const caught = ash.some((a, k) => passed("flame", k) && !passed("out", k) && culprits(a).length < 3 && culprits(a).includes(s.id));
+        return { ...home, spot, peek: passed("peek"), mood: caught ? "shock" : "idle" };
+      }
       if (!passed("blame")) return { ...home, spot, up: true, mood: "shock" };
       if (!guilty.length) return { ...home, spot, up: true, mood: "deadpan" };
       if (guilty.includes(s.id)) return { ...home, spot, up: true, mood: "shock" };
@@ -240,9 +279,11 @@ export function Tv({ view, table }: TvProps<View>) {
       : phase === "guess"
         ? guessLine(round)
         : phase === "answer"
-          ? turned
-            ? answerLine(view.wall[answer!.at], right, asked)
-            : guessLine(round)
+          ? !told
+            ? guessLine(round)
+            : surged && explains(round, reading!.n)
+              ? COUNT_LINE
+              : answerLine(view.wall[answer!.at], right, asked)
           : phase === "vote"
             ? "One letter comes back. Argue."
             : phase === "back"
@@ -257,14 +298,15 @@ export function Tv({ view, table }: TvProps<View>) {
 
   return (
     <Scene>
-      {phase === "over" ? <Finale view={view} table={table} /> : <Wall key={round} view={view} table={table} up={phase === "burn"} faces={count("face")} turned={turned} paid={paid} />}
+      {phase === "over" ? <Finale view={view} table={table} /> : <Wall key={round} view={view} table={table} up={phase === "burn"} faces={count("face")} turned={passed("turn")} told={told} paid={paid} />}
 
-      {reading && <Rails key={`rail:${round}:${reading.n}`} blocks={blocks} of={writers.length} down={paid && round < rounds} />}
+      {reading && <Rails key={`rail:${round}:${reading.n}`} blocks={blocks} sides={sides} down={passed("bare")} />}
       <People table={table} people={people} />
-      {(phase === "write" || phase === "vote") && seats.map((s) => view.in.includes(s.id) && <Note key={s.id} spot={spotOf[s.id]} />)}
+      {(phase === "write" || phase === "vote") && here.map((s) => view.in.includes(s.id) && <Note key={s.id} spot={spotOf[s.id]} />)}
+      {back && !passed("vote") && here.map((s) => back.votes[s.id] && <Note key={s.id} spot={spotOf[s.id]} turn={passed("shown")} />)}
 
       <Bucket part="back" full={burnt / 25} hot={(phase === "vote" || (phase === "back" && !passed("home"))) && !calm} />
-      <Case table={table} tiles={tiles} slow={phase === "burn" || phase === "write"} />
+      <Case table={table} tiles={tiles} glide={phase === "burn" || phase === "write" ? 0.55 : phase === "guess" ? 0.35 : surged ? 0.3 : undefined} />
       <Bucket part="front" full={burnt / 25} />
 
       {reading && (
@@ -274,12 +316,12 @@ export function Tv({ view, table }: TvProps<View>) {
           blocks={blocks}
           enter={phase === "guess" ? enterAt(reading.n) : 0}
           hum={late}
-          landing={phase === "answer" && round < rounds ? { before, lift: answerTimes(round).points, at: landings(blocks.length).map((at) => answerTimes(round).points + at) } : null}
+          landing={phase === "answer" && round < rounds ? { before, lift: answerTimes(round, reading.n).count, at: landings(blocks.length).map((at) => answerTimes(round, reading.n).count + at) } : null}
         />
       )}
       {reading &&
         writers.map((id, w) => {
-          const spot = writerSpot(w, writers.length);
+          const spot = writerSpot(sides[w], writers.length < 2);
           return (
             <div key={id} className="party-at" style={{ zIndex: 32, transform: place(spot.x, NAME_Y) }}>
               <span className="not-the-e-named absolute">
@@ -300,7 +342,8 @@ export function Tv({ view, table }: TvProps<View>) {
           {passed("blame") && doomed && (
             <>
               <div className="not-the-e-verdict not-the-e-pop absolute inset-x-0 top-[0.6rem] flex flex-col items-center gap-1" style={{ zIndex: 70 }}>
-                <Line size={!guilty.length ? 2.6 : relief ? 2.8 : 3.4}>{blameLine(doomed, guilty, seats)}</Line>
+                {/* One line, or it would cover the evidence. */}
+                <Line size={fitted(blame, 1120, !guilty.length ? 2.6 : relief ? 2.8 : 3.4)}>{blame}</Line>
                 {relief && <Line size={1.5}>{relief}</Line>}
               </div>
               <Blame table={table} ash={doomed} spots={seen} times={fireTimes(ash.length, fire.clues.length > 0)} marked={passed("mark")} />
@@ -308,11 +351,11 @@ export function Tv({ view, table }: TvProps<View>) {
           )}
         </>
       )}
-      {back && <Return table={table} letter={back.letter} votes={back.votes} killers={view.blame[back.letter] ?? []} spots={spotOf} home={passed("home")} />}
+      {back && <Return table={table} times={backTimes(Object.keys(back.votes).length > 0)} letter={back.letter} votes={back.votes} killers={view.blame[back.letter] ?? []} spots={spotOf} home={passed("home")} />}
 
       {line && (
         <div className="absolute inset-x-0 flex items-center justify-center" style={{ top: `${(phase !== "over" ? LINE_Y : view.best?.gem || view.best?.dud ? 141 : 116) / 16}rem`, zIndex: 34 }}>
-          <Line key={line} size={1.9} className="not-the-e-pop" tone={turned && right > 0 && right === asked ? "mint" : undefined}>
+          <Line key={line} size={1.9} className="not-the-e-pop" tone={told && line !== COUNT_LINE && right > 0 && right === asked ? "mint" : undefined}>
             {line}
           </Line>
         </div>
@@ -323,16 +366,16 @@ export function Tv({ view, table }: TvProps<View>) {
             Round {round} of {rounds}
           </Side>
           {round < rounds && (
-            <Side>
-              5 letters burn
+            <Side loud>
+              The {BURN} most used
               <br />
-              after this
+              letters burn
             </Side>
           )}
         </>
       )}
       {reading && phase === "guess" && (
-        <Side left={writers.length < 2}>
+        <Side left={writers.length < 2 && sides[0] === "right"}>
           {reading.n} of {reading.of}
           {view.worth > 1 && <span className="text-gold"> x{view.worth}</span>}
         </Side>
@@ -342,9 +385,9 @@ export function Tv({ view, table }: TvProps<View>) {
 }
 
 /** Small print at either end of the line. */
-function Side({ left, children }: { left?: boolean; children: React.ReactNode }) {
+function Side({ left, loud, children }: { left?: boolean; loud?: boolean; children: React.ReactNode }) {
   return (
-    <p className="text-mute absolute flex h-[3.3rem] items-center text-[1.4rem] leading-tight font-bold whitespace-nowrap" style={{ top: `${LINE_Y / 16}rem`, zIndex: 33, ...(left ? { left: "-1rem" } : { right: "-1rem", textAlign: "right" }) }}>
+    <p className={cx("absolute flex h-[3.3rem] items-center text-[1.4rem] leading-tight font-bold whitespace-nowrap", !loud && "text-mute")} style={{ top: `${LINE_Y / 16}rem`, zIndex: 33, ...(left ? { left: "-1rem" } : { right: "-1rem", textAlign: "right" }) }}>
       <span>{children}</span>
     </p>
   );

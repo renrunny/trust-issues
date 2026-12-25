@@ -116,8 +116,8 @@ export function Gallery({ view, table }: TvProps<View>) {
         <Thermostat plaque={view.round === view.rounds} sold={view.phase === "over"} />
       </Paint>
       <Moth table={table} />
-      {/* The darkroom is the same room with the lights off. */}
-      <Paint style={{ opacity: dark ? (table.calm ? 0.8 : 1) : 0, transition: "opacity 0.45s" }}>
+      {/* The darkroom is the same room with the lights off. That is a switch: only the light comes back slowly. */}
+      <Paint style={{ opacity: dark ? (table.calm ? 0.8 : 1) : 0, transition: dark && !table.calm ? "none" : "opacity 0.45s" }}>
         <defs>
           <radialGradient id="c-is-for-sofa-safelight">
             <stop offset="0" stopColor="#ff3a2c" stopOpacity="0.5" />
@@ -193,11 +193,11 @@ export function Cloth({ ref, className }: { ref?: Ref<HTMLSpanElement>; classNam
 }
 
 /** A lamp above a frame of this width, and its light on the wall behind it. `spread`: how far the light reaches past the frame. Stands at the middle of the frame's top edge. */
-export function Lamp({ w, spread, off }: { w: number; spread: number; off?: boolean }) {
+export function Lamp({ w, spread }: { w: number; spread: number }) {
   const k = w / 216;
   return (
     <>
-      <svg viewBox="0 0 216 270" className="c-is-for-sofa-light" data-off={off ? "" : undefined} style={{ width: `${w / 16}rem`, left: `${-w / 32}rem` }} aria-hidden>
+      <svg viewBox="0 0 216 270" className="c-is-for-sofa-light" style={{ width: `${w / 16}rem`, left: `${-w / 32}rem` }} aria-hidden>
         <path d={`M70 -8H146L${216 + spread / k} 278Q108 306 ${-spread / k} 278z`} fill="#ffe9b0" />
       </svg>
       <svg viewBox="-45 -30 90 40" className="c-is-for-sofa-lamp" style={{ width: `${(90 * k) / 16}rem`, left: `${(-45 * k) / 16}rem`, top: `${(-30 * k) / 16}rem` }} aria-hidden>

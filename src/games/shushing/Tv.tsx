@@ -3,16 +3,17 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { PlayerId, TableView, TvProps } from "@/hub/contract";
 import { listNames } from "@/hub/kit";
-import { At, easeInOut, fx, Gain, hiss, Line, ramp, SCENE, Scene, tone, useBeats, useFrames, useMusic, useT } from "@/party";
-import { ALL_OUT, AWAKE_SHOW, calmTimes, FINE, fineTimes, FIRST, OPENS, PRACTICE, STAGES, stageOf, type Stage } from "./engine";
+import { At, easeInOut, fx, Gain, hiss, Line, ramp, SCENE, Scene, tone, useBeats, useFrames, useMusic } from "@/party";
+import { ALL_OUT, armOrder, AWAKE_SHOW, calmTimes, FINE, fineTimes, FIRST, HUSH_AFTER, LAG, OPENS, PRACTICE, STAGES, stageOf, type Stage } from "./engine";
 import { Owl, OwlWings, type OwlHandle, type OwlMode } from "./owl";
 import { Figure, Name, type Pose } from "./people";
 import type { View } from "./rules";
+import { useSeconds } from "./seconds";
 import "./shushing.css";
-import { levelAt } from "./sleep";
+import { levelAt, soundIn } from "./sleep";
 import { balloonFor, buttonsCount, capped, cornersOf, DESK, headOf, placesToPoint, placesToTalk, shownAt, soundBy, type Spot } from "./stage";
 import { Bill, Fingers, LittleHands, Tape, Unsaid, Words } from "./words";
-import { CoffeeTable, Cup, Desk, Lamp, PayCard, WallClock, type ClockHandle } from "./world";
+import { CoffeeTable, Cup, Desk, Lamp, PayCard, ROUND, WallClock, type ClockHandle } from "./world";
 
 /** With nobody making a sound, this is how deep she is under. */
 const DEEP = 8;
@@ -34,8 +35,17 @@ function useSpots(view: View, table: TableView) {
   }, [key]);
 }
 
-/** Seconds after the picture has changed on which the awake show depends, one bubble after the other. */
-const fallsAt = (n: number): number[] => Array.from({ length: n }, (_, i) => AWAKE_SHOW.void + i * Math.min(0.22, 0.9 / Math.max(1, n)));
+/**
+ * "Good night, Mrs. Pellet" is there to show that her eyelids are the meter,
+ * so in the practice every second of sound lifts her this much, and she stays
+ * up until everybody has seen it.
+ */
+const LESSON = { lift: 45, most: 92, until: 7.2 } as const;
+
+/** Every line comes back for a moment, and then they fall down, one after the other. */
+const fallsAt = (n: number): number[] => Array.from({ length: n }, (_, i) => AWAKE_SHOW.void + 0.3 + i * Math.min(0.22, 0.8 / Math.max(1, n)));
+/** All lines are out. In the last seconds they can't hold it in any more, one after the other. */
+const LAST_BREATH = 2;
 
 export function Tv({ view, table }: TvProps<View>) {
   const { phase, outcome, fine } = view;
@@ -44,8 +54,8 @@ export function Tv({ view, table }: TvProps<View>) {
   const { ids, speaking, spots } = useSpots(view, table);
   const live = phase === "stretch";
   const name = (id: PlayerId) => table.who(id).name;
-  // Four times a second is plenty for words. Whatever moves is moved below.
-  const seconds = useT(table, 4, live || phase === "read");
+  // Five times a second is plenty for words. Whatever moves is moved below.
+  const seconds = useSeconds(table, 5, `${show}:${view.base}`, live || phase === "read");
   const now = view.base + seconds;
 
   // They tiptoe in at the very beginning. A TV that is switched on later finds them where they are.
@@ -53,7 +63,7 @@ export function Tv({ view, table }: TvProps<View>) {
 
   /* ---- moments ---- */
   const calmly = useMemo(() => calmTimes(outcome?.said.length ?? 0, outcome?.all ?? false), [outcome]);
-  const order = useMemo(() => Object.keys(fine?.votes ?? {}), [fine]);
+  const order = useMemo(() => (fine ? armOrder(fine.votes, fine.who) : []), [fine]);
   const fined = useMemo(() => fineTimes(order.length, (fine?.to.length ?? 0) > 0), [order.length, fine]);
   const fallen = view.bubbles.filter((b) => b.text !== null).length;
   const moments = useMemo(() => {
@@ -61,7 +71,7 @@ export function Tv({ view, table }: TvProps<View>) {
       case "practice":
         return [PRACTICE.say, PRACTICE.stop];
       case "read":
-        return [2.6];
+        return [view.gaveUp ? 4.4 : 2.6];
       case "calm":
         return [0.3, ...calmly.gains, ...(calmly.bonus !== null ? [calmly.bonus] : [])];
       case "awake":
@@ -71,7 +81,7 @@ export function Tv({ view, table }: TvProps<View>) {
       default:
         return [];
     }
-  }, [phase, calmly, fined, fallen]);
+  }, [phase, calmly, fined, fallen, view.gaveUp]);
   const beat = useBeats(
     table,
     moments,
@@ -84,8 +94,13 @@ export function Tv({ view, table }: TvProps<View>) {
           tone({ f: 1760, at: 0.14, len: 0.8, type: "sine", gain: 0.12 });
         }
       } else if (phase === "awake") {
-        if (i === 0) tone({ f: 98, len: 0.7, type: "triangle", gain: 0.2, to: 92 });
-        else if (i === 1) fx.creak(0.05, 0.95, 0.14);
+        if (i === 0) {
+          // The first sound in twenty seconds, and high enough for the speakers of a laptop.
+          fx.drum(0, 0.55);
+          tone({ f: 190, len: 0.7, type: "triangle", gain: 0.24, to: 178 });
+        } else if (i === 1) fx.creak(0.05, 0.85, 0.14);
+        // Who?
+        else if (i === 3) tone({ f: 392, to: 330, len: 0.45, type: "sine", gain: 0.25, vibrato: [6, 5], attack: 0.05 });
         else if (i >= 4) fx.thud(calm ? 0 : 0.34, 0.4);
       } else if (phase === "fine") {
         if (i < fined.arms.length) fx.whoosh(0, 0.24, 0.2);
@@ -111,6 +126,8 @@ export function Tv({ view, table }: TvProps<View>) {
   const rings = useRef<HTMLDivElement>(null);
   const glow = useRef<HTMLDivElement>(null);
   const accused = fine?.who ? spots[fine.who] : null;
+  // If several get it, she looks at nobody in particular.
+  const heir = fine?.to.length === 1 ? spots[fine.to[0]] : null;
 
   const draw = useCallback(
     (t: number) => {
@@ -120,11 +137,12 @@ export function Tv({ view, table }: TvProps<View>) {
       d.at = real;
       const listening = phase === "stretch" || phase === "practice";
       const at = shownAt(view, t);
+      const greeted = phase === "practice" ? soundIn(soundBy(view, at), 0, Math.max(0, at)) : 0;
       let goal = 100;
-      if (listening) {
-        goal = levelAt(cornersOf(view, Math.max(0, at)), Math.max(0, at));
-        // "Good night" is a lesson, and has to be seen from the couch.
-        goal = capped(phase === "practice" ? goal + Math.max(0, goal - view.her.start) * 1.2 : goal);
+      if (live) goal = capped(levelAt(cornersOf(view, Math.max(0, at)), Math.max(0, at)));
+      else if (phase === "practice") {
+        const up = Math.min(LESSON.most, view.her.start + LESSON.lift * greeted);
+        goal = up + (DEEP - up) * easeInOut(ramp(t, LESSON.until, PRACTICE.end));
       } else if (phase === "read") goal = view.her.start;
       else if (phase === "ear") goal = DEEP;
       else if (phase === "calm") {
@@ -143,7 +161,7 @@ export function Tv({ view, table }: TvProps<View>) {
 
       /* Her face */
       const hushed = live && view.base + t < OPENS;
-      const puff = d.level < STAGES[1].from && (phase === "ear" || phase === "read" || phase === "calm" || listening) ? (hushed || calm ? 0.55 : 0.5 + 0.42 * Math.sin(real * 1.7)) : 0;
+      const puff = d.level < STAGES[1].from && !greeted && (phase === "ear" || phase === "read" || phase === "calm" || listening) ? (hushed || calm ? 0.55 : 0.5 + 0.42 * Math.sin(real * 1.7)) : 0;
       if (phase === "awake") {
         const { turn, stare, void: end } = AWAKE_SHOW;
         const slow = calm ? 0.5 : 0.13;
@@ -151,7 +169,7 @@ export function Tv({ view, table }: TvProps<View>) {
         const round = calm ? 0 : 360 * easeInOut(ramp(t, turn + 0.06, stare - 0.06));
         owl.current?.set({
           level: 100,
-          open: [ramp(t, 0.02, 0.02 + slow), ramp(t, turn - 0.2, turn - 0.2 + slow)],
+          open: [ramp(t, 0.02, 0.02 + slow), ramp(t, turn - 0.1, turn - 0.1 + slow)],
           turn: wind + round,
           pupil: t < stare - 0.3 ? 1 : 1 - 0.36 * ramp(t, stare - 0.3, stare),
           look: [0, 0.7 * ramp(t, end + 0.25, end + 0.5)],
@@ -160,16 +178,18 @@ export function Tv({ view, table }: TvProps<View>) {
         owl.current?.set({ level: 100, open: [0.72, 0.72], look: [calm ? 0 : Math.round(Math.sin(real * 0.8)) * 0.8, 0.1] });
       } else if (phase === "lock") owl.current?.set({ level: 100, open: [0.95, 0.95], pupil: 0.7 });
       else if (phase === "fine") {
-        const side = accused && t > fined.verdict ? Math.sign(accused.x - DESK.x) : 0;
+        const on = fined.gift !== null && t > fined.gift ? heir : t > fined.verdict ? accused : null;
+        const side = on ? Math.sign(on.x - DESK.x) : 0;
         const shut = fine && !fine.who && t > fined.verdict ? 0.4 : 0.85;
         owl.current?.set({ level: 100, open: [shut, shut], look: [side * 0.9, side ? 0.4 : 0] });
       } else if (phase === "over") owl.current?.set({ level: 100, open: [0.86, 0.86] });
       else owl.current?.set({ level: d.level, bubble: puff });
 
-      /* The clock stands still at closing time, and its pendulum waits for whoever is still talking. */
-      const wanted = phase === "read" ? view.lastCall : live ? Math.max(0, view.lastCall - view.base - t) : 0;
+      /* The clock stands still at closing time, and its pendulum waits for whoever is still talking. With all lines out it goes round once more, for as long as they have to hold on. */
+      const now = view.base + t;
+      const wanted = phase === "read" ? view.lastCall : !live ? 0 : view.early ? ROUND * ramp(view.closing + LAG - now, 0, HUSH_AFTER) : Math.max(0, view.lastCall - now);
       d.hand += (wanted - d.hand) * (Math.abs(wanted - d.hand) > 0.4 ? 1 - Math.exp(-dt / 0.16) : 1);
-      const waits = live && view.base + t >= view.lastCall && view.bubbles.some((b) => b.on);
+      const waits = live && now >= view.lastCall && view.bubbles.some((b) => b.on);
       const beatOf = calm || phase === "over" ? 0 : waits ? 1 : Math.sin(real * Math.PI);
       d.swing += (beatOf - d.swing) * (1 - Math.exp(-dt / 0.06));
       clock.current?.set(d.hand, d.swing);
@@ -183,7 +203,7 @@ export function Tv({ view, table }: TvProps<View>) {
       rings.current?.toggleAttribute("data-on", loud && !calm);
       if (glow.current) glow.current.style.opacity = loud && calm ? "1" : "0";
     },
-    [view, phase, live, show, calm, accused, fine, fined],
+    [view, phase, live, show, calm, accused, heir, fine, fined],
   );
   useFrames(table, draw);
 
@@ -195,9 +215,12 @@ export function Tv({ view, table }: TvProps<View>) {
   const asleep = live && view.ear !== null && buttonsCount(view, now);
   const closed = live && now >= view.lastCall;
   const said = (id: PlayerId) => view.bubbles.find((b) => b.id === id);
-  const turn = live && opened && !closed && view.night > 1 ? speaking.find((id) => !said(id)) : undefined;
+  // Whose turn it is, but only once the one before has finished, or they would talk over each other.
+  const turn = live && opened && !closed && view.night > 1 && !view.bubbles.some((b) => b.on) ? speaking.find((id) => !said(id)) : undefined;
   const furniture = phase === "awake" && beat > 1;
   const voided = phase === "awake" && beat >= 4;
+  const ducked = phase === "awake" && beat < 3;
+  const fateOf = (nth: number) => (phase !== "awake" ? undefined : beat < 2 ? "dark" : beat < 4 ? "gone" : beat < 5 + nth ? "void" : "fell");
   const verdict = phase === "fine" && beat > fined.arms.length;
   const given = phase === "fine" && fined.gift !== null && beat > fined.arms.length + 1;
   const gained = (id: PlayerId) => {
@@ -223,7 +246,7 @@ export function Tv({ view, table }: TvProps<View>) {
       case "stretch":
         if (b?.on) return "talk";
         if (!opened) return "hush";
-        if (view.early) return "clock";
+        if (view.early) return now > view.closing + LAG - LAST_BREATH + Math.max(0, ids.indexOf(id)) * Math.min(0.4, 1.6 / ids.length) ? "burst" : "clock";
         return stage === 2 ? "burst" : stage === 1 || b ? "hush" : reader ? "reads" : "plain";
       case "calm":
         return bonus && id in (outcome?.points ?? {}) ? "proud" : gained(id)?.n ? "proud" : beat === 0 ? "burst" : b ? "relief" : "plain";
@@ -249,6 +272,9 @@ export function Tv({ view, table }: TvProps<View>) {
   // She only wakes from the last stage. It stays on the card until all of it is void.
   const pays = voided ? 0 : STAGES[phase === "awake" ? STAGES.length - 1 : stage].pays * view.times;
   const crowd = ids.length > 6;
+  const due = FINE * view.times;
+  // One or two can be handed a slip. For half the room the points over their heads have to do.
+  const handed = given && fine!.to.length <= 2;
   const tight = ids.some((id) => spots[id].row === "front" && spots[id].size < 150);
   const line = wording();
 
@@ -262,6 +288,7 @@ export function Tv({ view, table }: TvProps<View>) {
         return view.sound.length ? { text: "See? Every sound wakes her a little." } : null;
       case "read": {
         const first = beat === 0;
+        if (first && view.gaveUp) return { text: "The phone can't hear you. Buttons it is. Pick it up." };
         const coffee = view.cup === "coffee" ? { text: "She has had coffee." } : null;
         if (view.stretch === 1) return first ? { text: "Night 1", size: 2.6 } : { text: "Read your line. Don't say it yet. First to speak gets 1 more." };
         if (view.stretch === 2) return { text: "The nearer she is to waking, the more it pays." };
@@ -273,7 +300,7 @@ export function Tv({ view, table }: TvProps<View>) {
       case "stretch":
         if (!opened) return { text: "Shhh.", size: 2.6 };
         if (view.early) return { text: "All said. Now just be quiet." };
-        if (asleep) return { text: "The phone has nodded off. Hold the button when somebody else makes a sound.", size: 1.7 };
+        if (asleep) return { text: "The phone has nodded off. Tap it. Buttons count for now.", size: 1.9 };
         return null;
       case "calm": {
         if (beat === 0 || !outcome) return null;
@@ -295,9 +322,10 @@ export function Tv({ view, table }: TvProps<View>) {
         if (!fine.who) return { text: "They can't agree. She lets it go." };
         if (given) {
           if (fine.to.length === 1) return { text: `It goes to ${name(fine.to[0])}, who needs it more.` };
-          return { text: `It goes to ${fine.to.length === 2 ? `${listNames(fine.to.map(name))}, who need it more` : "everybody who has the least"}. ${fine.gets} each.` };
+          const all = fine.to.length === ids.length - 1;
+          return { text: `It goes to ${all ? "everybody else" : fine.to.length === 2 ? `${listNames(fine.to.map(name))}, who need it more` : "everybody who has the least"}. ${fine.gets} each.` };
         }
-        if (fine.paid < FINE * view.times) return { text: `${name(fine.who)} owes the library a cookie.` };
+        if (fine.paid < due) return { text: `${name(fine.who)} ${fine.paid ? `pays ${fine.paid} and ` : ""}owes the library a cookie.` };
         return { text: `${name(fine.who)} pays.` };
       }
     }
@@ -320,8 +348,8 @@ export function Tv({ view, table }: TvProps<View>) {
 
       <WallClock ref={clock} peek={phase === "calm" && !calm} />
 
-      {/* Everybody but the audience on the rug stands behind this darkness, for as long as only one eye matters. */}
-      <div className="shushing-dusk" data-on={phase === "awake" && beat < 3 ? "" : undefined} aria-hidden />
+      {/* Everybody stands behind this darkness for as long as only one eye matters. The audience on the rug has ducked. */}
+      <div className="shushing-dusk" data-on={ducked ? "" : undefined} aria-hidden />
       <div ref={glow} className="shushing-lighter" aria-hidden />
 
       {/* Mrs. Pellet */}
@@ -344,7 +372,7 @@ export function Tv({ view, table }: TvProps<View>) {
           </g>
         </g>
       </svg>
-      {(phase === "read" || phase === "stretch" || phase === "calm" || phase === "awake") && (
+      {(phase === "read" || phase === "stretch" || phase === "awake") && (
         <At x={DESK.x + 176} y={DESK.y + 4} z={22}>
           <PayCard pays={pays} calm={calm} />
         </At>
@@ -354,7 +382,7 @@ export function Tv({ view, table }: TvProps<View>) {
       <At x={DESK.x} y={520} z={24}>
         <CoffeeTable phone={view.ear !== null} glow={phase === "ear"} dozed={view.deaf || asleep} />
       </At>
-      <div ref={rings} className="shushing-rings" aria-hidden>
+      <div ref={rings} className="shushing-rings" data-low={view.ear === null ? "" : undefined} aria-hidden>
         <i />
         <i />
         <i />
@@ -369,22 +397,23 @@ export function Tv({ view, table }: TvProps<View>) {
           spot={spots[id]}
           pose={pose(id)}
           nth={i}
+          part={i + view.stretch}
           calm={calm}
           still={live || phase === "practice" || phase === "awake" || phase === "lock"}
           enter={since !== null && (phase === "ear" || phase === "practice") ? 1.9 + i * Math.min(0.45, 2.6 / ids.length) - since : null}
           walk={phase === "read" ? `read${view.stretch}` : phase === "blame" && crowd ? `blame${view.stretch}` : ""}
-          dark={phase === "awake" && beat < 3 && spots[id].row === "rug"}
+          hidden={ducked && spots[id].row === "rug"}
         />
       ))}
 
       {(live || phase === "calm" || phase === "awake") &&
-        view.bubbles.map((b, i) => {
+        view.bubbles.filter((b) => live || b.text !== null).map((b, i) => {
           const spot = spots[b.id];
-          if (!spot || (phase !== "stretch" && b.text === null)) return null;
+          if (!spot) return null;
           const box = balloonFor(spot, spots, b.text, view.night > 1 && speaking.indexOf(b.id) % 2 === 1);
           const won = gained(b.id);
           return (
-            <Words key={b.id} box={box} text={b.text} dots nth={i} calm={calm} behind={phase === "awake" && beat < 3} fell={voided && beat >= 5 + i}>
+            <Words key={b.id} box={box} owner={spot} text={b.text} dots nth={i} calm={calm} fate={fateOf(i)}>
               {won && !tight && <Won {...won} />}
             </Words>
           );
@@ -403,7 +432,7 @@ export function Tv({ view, table }: TvProps<View>) {
             )
           );
         })}
-      {turn && <Words box={balloonFor(spots[turn], spots, null, false)} text={null} nth={0} calm={calm} />}
+      {turn && <Words box={balloonFor(spots[turn], spots, null, false)} owner={spots[turn]} text={null} nth={0} calm={calm} />}
       {phase === "calm" && beat > 0 && view.unsaid?.map((u, i) => spots[u.id] && <Unsaid key={u.id} box={balloonFor(spots[u.id], spots, u.text, false)} text={u.text} nth={i} />)}
       {bonus &&
         ids
@@ -415,9 +444,16 @@ export function Tv({ view, table }: TvProps<View>) {
           <Fingers table={table} votes={fine.votes} order={order} times={fined.arms} until={fined.gift} spots={spots} />
           {fine.who && spots[fine.who] && (
             <>
-              {(given && fine.to.length ? fine.to : [fine.who]).map((id, i) => {
-                const to = spots[given ? id : fine.who!];
-                return to && <Bill key={i} x={verdict ? to.x : DESK.x} y={verdict ? to.y + (to.row === "ledge" ? 10 : -to.size * 0.24) : DESK.y + 40} amount={FINE * view.times} calm={calm} shown={verdict} />;
+              {(handed ? fine.to : [fine.who]).map((id, i) => {
+                const to = spots[id];
+                const out = verdict && (handed || !given);
+                return (
+                  to && (
+                    <Bill key={i} x={out ? to.x : DESK.x} y={out ? to.y - to.size * (to.row === "ledge" ? 0.12 : 0.24) : DESK.y + 40} small={to.size < 150} calm={calm} shown={out}>
+                      {handed ? `Refund: ${fine.gets}` : fine.paid ? `Fine: ${due}` : "Fine: 1 cookie"}
+                    </Bill>
+                  )
+                );
               })}
               {verdict && !given && fine.paid > 0 && <Beside spot={spots[fine.who]} n={-fine.paid} above />}
               {given && fine.to.map((id) => spots[id] && <Beside key={id} spot={spots[id]} n={fine.gets} above />)}
@@ -439,12 +475,13 @@ function Won({ n, late, first }: { n: number; late: boolean; first: boolean }) {
   );
 }
 
-/** Points that have nothing to do with a bubble: over their shoulder, or over their head when everybody is pointing at it. */
+/** Points that have nothing to do with a bubble: next to them, or over their head when everybody is pointing at it. */
 function Beside({ spot, n, above }: { spot: Spot; n: number; above?: boolean }) {
-  const y = headOf(spot) + (above ? (spot.row === "ledge" ? -58 : -30) : spot.size * 0.24);
+  // At the hip, because their hands are in the air.
+  const y = headOf(spot) + (above ? (spot.row === "ledge" ? -82 : -30) : spot.size * (spot.size > 150 ? 0.62 : 0.42));
   return (
     <At x={spot.x + (above ? 0 : spot.size * 0.4)} y={y} from="middle" z={56}>
-      <Gain n={n} size={spot.size > 120 ? 3 : 2.2} />
+      <Gain n={n} size={spot.size > 150 ? 3 : 2.3} />
     </At>
   );
 }
@@ -464,11 +501,11 @@ function Pencil() {
 /* Morning                                                             */
 /* ------------------------------------------------------------------ */
 
+/** Closed at the front like her desk, or everybody would be seen hanging through it. */
 function ReadingTable() {
   return (
     <g>
-      <path d="M22 26V84M338 26V84" stroke="#22143f" strokeWidth="24" />
-      <path d="M22 26V80M338 26V80" stroke="#7d4d38" strokeWidth="13" />
+      <rect x="14" y="24" width="332" height="62" fill="#7d4d38" stroke="#22143f" strokeWidth="6" strokeLinejoin="round" />
       <rect x="0" y="0" width="360" height="30" rx="7" fill="#a86a4a" stroke="#22143f" strokeWidth="6" />
     </g>
   );
@@ -479,12 +516,12 @@ function Morning({ view, table, owl, clock }: { view: View; table: TableView; ow
   const { calm } = table;
   const winners = view.winners ?? [];
   const best = Math.max(0, ...Object.values(view.scores));
-  // Somebody had just as many points, and more fingers. Then the fingers are shown.
-  const close = winners.length > 0 && table.seats.some((s) => !winners.includes(s.id) && (view.scores[s.id] ?? 0) === best);
+  const many = table.seats.length > 6;
+  // Somebody had just as many points, and more fingers. Then the fingers are shown, if there is room for them.
+  const close = !many && winners.length > 0 && table.seats.some((s) => !winners.includes(s.id) && (view.scores[s.id] ?? 0) === best);
   const behind = winners.length <= 2 ? winners : [];
   const rest = table.seats.filter((s) => !behind.includes(s.id)).map((s) => s.id);
   const left = Math.ceil(rest.length / 2);
-  const many = rest.length > 6;
   const side = (k: number) => Math.min(172, 344 / Math.max(1, k));
   const size = Math.min(170, side(left) * (many ? 1.72 : 1.32));
   const spot = (i: number): Spot => {
@@ -492,7 +529,7 @@ function Morning({ view, table, owl, clock }: { view: View; table: TableView; ow
     const k = mine ? left : rest.length - left;
     const j = mine ? i : i - left;
     const gap = side(k);
-    return { x: (mine ? 190 : 1026) + (j - (k - 1) / 2) * gap, y: 436 + size * (many ? 0.24 : 0.48), size, row: "front", room: many ? gap * 1.9 : gap - 8, side: mine ? -1 : 1 };
+    return { x: (mine ? 190 : 1026) + (j - (k - 1) / 2) * gap, y: 436 + size * (many ? 0.24 : 0.44), size, row: "front", room: many ? gap * 1.9 : gap - 8, side: mine ? -1 : 1 };
   };
   const most = Math.max(...table.seats.map((s) => ((view.scores[s.id] ?? 0) === best ? (view.fingers[s.id] ?? 0) : 0)));
   const points = (id: PlayerId) => (
@@ -505,14 +542,14 @@ function Morning({ view, table, owl, clock }: { view: View; table: TableView; ow
     <Scene>
       <WallClock ref={clock} />
       {behind.map((id, i) => {
-        const x = DESK.x + (behind.length === 1 || i ? 184 : -184);
+        const x = DESK.x + (behind.length === 1 || i ? 172 : -172);
         return <Figure key={id} id={id} table={table} spot={{ x, y: DESK.y + 58, size: 196, row: "front", room: 190, side: x > DESK.x ? 1 : -1 }} pose="winner" nth={i} calm={calm} tag={false} onDesk />;
       })}
       <div className="shushing-her" style={{ left: `${DESK.x / 16}rem`, top: `${DESK.y / 16}rem` }}>
         <Owl ref={owl} mode="morning" stage={0} />
       </div>
       <svg className="party-paint" style={{ zIndex: 21 }} viewBox={`0 0 ${SCENE.w} ${SCENE.h}`} aria-hidden>
-        <Desk />
+        <Desk plain={behind.length > 0} />
         {behind.length < 2 && (
           <g transform={`translate(${DESK.x - 180} ${DESK.y})`}>
             <Lamp off />
@@ -533,7 +570,7 @@ function Morning({ view, table, owl, clock }: { view: View; table: TableView; ow
           </g>
         </svg>
       )}
-      <At x={DESK.x} y={DESK.y + 58} from="middle" z={24}>
+      <At x={DESK.x - (behind.length === 1 ? 76 : 0)} y={DESK.y + 58} from="middle" z={24}>
         <p className="shushing-sign">
           Open.
           <br />
@@ -541,15 +578,15 @@ function Morning({ view, table, owl, clock }: { view: View; table: TableView; ow
         </p>
       </At>
       {behind.map((id, i) => (
-        <At key={id} x={DESK.x + (behind.length === 1 || i ? 162 : -162)} y={DESK.y + 58} from="middle" z={24}>
+        <At key={id} x={DESK.x + (behind.length === 1 ? 98 : i ? 150 : -150)} y={DESK.y + 61} from="middle" z={24}>
           <span className="shushing-plate">
-            <Name id={id} table={table} room={126} size={1.5} />
+            <Name id={id} table={table} room={behind.length === 1 ? 180 : 140} size={behind.length === 1 ? 1.65 : 1.5} />
             {points(id)}
           </span>
         </At>
       ))}
       {rest.map((id, i) => (
-        <Figure key={id} id={id} table={table} spot={spot(i)} pose={winners.includes(id) ? "winner" : "asleep"} nth={i} calm={calm} lean={winners.includes(id) ? 0 : [-13, 12, 9, -11, 14][i % 5]} tag={false} />
+        <Figure key={id} id={id} table={table} spot={spot(i)} pose={winners.includes(id) ? "winner" : "asleep"} nth={i} calm={calm} lean={winners.includes(id) ? 0 : [-13, 12, 9, -11, 14][i % 5]} tag={false} seated />
       ))}
       <svg className="party-paint" style={{ zIndex: 25 }} viewBox={`0 0 ${SCENE.w} ${SCENE.h}`} aria-hidden>
         {[10, 846].map((x, i) =>
@@ -560,14 +597,14 @@ function Morning({ view, table, owl, clock }: { view: View; table: TableView; ow
           ) : null,
         )}
       </svg>
-      {/* The scores are carved into the edge of the table, the names are under it. */}
+      {/* The scores are carved into the edge of the table, the names are on the front of it. */}
       {rest.map((id, i) => (
         <At key={id} x={spot(i).x} y={452} from="middle" z={26}>
           {points(id)}
         </At>
       ))}
       {rest.map((id, i) => (
-        <At key={id} x={spot(i).x} y={474 + (many && i % 2 ? 28 : 0)} from="top" z={26}>
+        <At key={id} x={spot(i).x} y={many ? 480 + (i % 2) * 26 : 493} from="middle" z={26}>
           <Name id={id} table={table} room={spot(i).room} size={many ? 1.2 : 1.5} single={many} />
         </At>
       ))}

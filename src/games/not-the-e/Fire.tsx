@@ -5,23 +5,23 @@
 import { useRef } from "react";
 import type { PlayerId, TableView } from "@/hub/contract";
 import { easeInOut, easeOut, lerp, NameTag, place, ramp, useFrames } from "@/party";
-import { KillerFace } from "./Case";
+import { DOOMED, KillerFace } from "./Case";
 import { culprits, type Ash } from "./engine";
-import { Wooden } from "./Press";
+import { WoodenWord } from "./Press";
 import type { FireTimes } from "./show";
-import { BUCKET, CASE, slotX, type Skyline, type Spot } from "./stage";
+import { BUCKET, CASE, COUNTER, doomedRise, slotX, type Skyline, type Spot } from "./stage";
 import { Flame, LetterArt } from "./world";
 
 /** After a tile has caught fire: it is black, then it falls, then the flame is out. The last one is out just before the TV says who did it. */
 export const TILE = { fall: 0.42, out: 0.62 } as const;
 export const LAST = { fall: 0.5, out: 0.78 } as const;
-/** After the dark: the last letter arrives in the middle, opens its eyes, and something lights up above it. */
-export const ALONE = { arrive: 0.5, wake: 0.55, spark: 1 } as const;
+/** After the dark: the last letter arrives in the middle, opens its eyes, looks left, looks right, and up, where something has just been lit. */
+export const ALONE = { arrive: 0.5, wake: 0.75, left: 0.95, right: 1.3, spark: 1.65 } as const;
 /** After the blame: the culprit's face leaves for the gap. */
 export const MARK = { from: 1.05, to: 1.5 } as const;
 
-/** Centre stage for the last letter: its feet. */
-const STAGE = { x: 600, y: 356 };
+/** Centre stage for the last letter: its feet, on the back edge of the counter. */
+const STAGE = { x: 600, y: COUNTER - 4, scale: 1.15 };
 const SMALL = CASE.tile / 194;
 
 const SHARDS = [
@@ -57,7 +57,7 @@ export function Fire({
   const crumbs = useRef<(HTMLDivElement | null)[]>([]);
   const shards = useRef<(HTMLDivElement | null)[]>([]);
   const blaze = times.flames[last];
-  const top = (letter: string) => CASE.floor - (sky.uses[letter] ?? 0) * sky.per;
+  const top = (letter: string) => CASE.floor - doomedRise(sky, letter);
 
   useFrames(table, (t) => {
     if (dark.current) {
@@ -69,10 +69,9 @@ export function Fire({
       const since = t - times.dark;
       const k = calm ? 1 : easeInOut(ramp(since, 0, ALONE.arrive));
       const shiver = calm || since < ALONE.wake ? 0 : Math.sin(t * 70) * (t > blaze ? 5 : 1.6);
-      hero.current.style.transform = place(lerp(slotX(doomed.letter), STAGE.x, k) + shiver, lerp(top(doomed.letter), STAGE.y, k), `scale(${lerp(SMALL, 1, k)})`);
+      hero.current.style.transform = place(lerp(slotX(doomed.letter), STAGE.x, k) + shiver, lerp(top(doomed.letter), STAGE.y, k), `scale(${lerp(SMALL * DOOMED, STAGE.scale, k)})`);
       hero.current.style.opacity = calm ? String(ramp(since, 0, 0.4) * (1 - ramp(t, blaze, blaze + LAST.fall))) : "1";
-      // Left. Right. Up.
-      const look = since < 0.68 ? [0, 0] : since < 0.84 ? [-12, 3] : since < ALONE.spark ? [12, 3] : [2, -15];
+      const look = since < ALONE.left ? [0, 0] : since < ALONE.right ? [-12, 3] : since < ALONE.spark ? [12, 3] : [2, -15];
       if (gaze.current) gaze.current.style.transform = `translate(${look[0]}px, ${look[1]}px)`;
     }
     ash.slice(0, last).forEach((a, i) => {
@@ -167,15 +166,7 @@ function Share({ table, id, letter, n, spot, width, late }: { table: TableView; 
   return (
     <div className="party-at" style={{ zIndex: 40, transform: place(spot.x, spot.y - spot.size * 1.1) }}>
       <div className="not-the-e-pop absolute bottom-0 flex -translate-x-1/2 flex-col items-center gap-1.5" style={{ animationDelay: `${late}s`, translate: "-50% 0", width: "max-content" }}>
-        <span className="flex" style={{ height: `${size / 16}rem`, gap: "0.1rem" }}>
-          {Array.from({ length: n }, (_, i) => (
-            <span key={i} className="relative" style={{ width: `${size / 16}rem` }}>
-              <span className="absolute" style={{ left: "50%", top: "50%" }}>
-                <Wooden letter={letter} size={size} />
-              </span>
-            </span>
-          ))}
-        </span>
+        <WoodenWord text={letter.repeat(n)} size={size} />
         {/* The tag cuts off what doesn't fit, so the number stands beside it. */}
         <span className="flex items-center gap-1.5">
           <NameTag table={table} id={id} width={width - 34} size={1.7} />

@@ -288,9 +288,8 @@ const ART: Readonly<Record<ArtId, ReactNode>> = {
   ),
   d22: (
     <>
-      <path d="M32 36L22 6 54 22z" fill={brown} />
       <path d="M28 44q32 -34 64 0l2 28Q92 108 60 108T26 72z" fill={tan} />
-      <path d="M80 24C104 20 114 40 106 62 94 62 86 52 80 24z" fill={brown} />
+      <path d="M80 24C104 20 114 40 106 62 94 62 86 52 80 24zM40 24C16 20 6 40 14 62 26 62 34 52 40 24z" fill={brown} />
       <ellipse cx="60" cy="80" rx="22" ry="18" fill={cream} strokeWidth="4" />
       <path d="M53 90h15v10q0 7 -7.500 7t-7.500 -7z" fill={red} strokeWidth="4" />
       <path d="M51 66h18q-1 11 -9 11t-9 -11z" fill={INK} strokeWidth="3" />

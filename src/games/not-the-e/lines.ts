@@ -6,7 +6,7 @@
 
 import type { PlayerId, Seat } from "@/hub/contract";
 import { names, present } from "@/party/rules";
-import { LATE_FROM, type Ash } from "./engine";
+import { BURN, LATE_FROM, type Ash } from "./engine";
 
 type People = readonly Seat[];
 const NUMBERS = ["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
@@ -71,15 +71,24 @@ export function answerLine(thing: string, right: number, asked: number): string 
   return asked === 1 ? `Yes. ${thing}.` : "Everybody got it.";
 }
 
+/** Said once, when the letters of the first clue have been counted and everybody has just seen it happen. */
+export const COUNT_LINE = `Every letter counts. The ${BURN} most used burn.`;
+
 /* ------------------------------------------------------------------ */
 /* Who did it                                                          */
 /* ------------------------------------------------------------------ */
 
-/** "Dad", "Dad and Mom", "Dad, Mom and Ana", "Five of you", "You all". Null for nobody. */
+/** "Dad", "Dad and Mom", "Dad, Mom and Ana", "Five of you", "You all". Null for nobody. In the order in which they sit, which is how they stand on the TV. */
 export function culpritNames(ids: readonly PlayerId[], seats: People): string | null {
   if (!ids.length) return null;
   if (ids.length > 2 && present(seats).every((id) => ids.includes(id))) return "You all";
-  return ids.length <= 3 ? names(ids, seats) : `${NUMBERS[ids.length]} of you`;
+  return ids.length <= 3 ? names(bySeat(ids, seats), seats) : `${NUMBERS[ids.length]} of you`;
+}
+
+/** From left to right. */
+export function bySeat(ids: readonly PlayerId[], seats: readonly Pick<Seat, "id">[]): PlayerId[] {
+  const at = (id: PlayerId) => seats.findIndex((s) => s.id === id);
+  return [...ids].sort((a, b) => at(a) - at(b));
 }
 
 /** The biggest line of the game, about the last letter in the fire. `who` are its culprits. */

@@ -110,12 +110,14 @@
 .shushing-door { transform-origin: -15px 0; animation: shushing-door 1.9s ease-in-out both; }
 .shushing-cuckoo { animation: shushing-cuckoo 1.9s ease-in-out both; }
 
-.shushing-table { display: block; width: 11.25rem; height: 7.25rem; overflow: visible; }
+.shushing-table { display: block; width: 11.25rem; height: 7.25rem; overflow: visible; transition: opacity 0.4s; }
+.shushing-table[data-away] { opacity: 0; }
 @keyframes shushing-glow { from { opacity: 0.25; } to { opacity: 1; } }
 .shushing-glow { animation: shushing-glow 0.9s ease-in-out infinite alternate; }
 
-/* Rings that come up from the table in the middle, whoever it was. */
+/* Rings that come up from the middle of the room, whoever it was: from the phone on the table, or from the rug. */
 .shushing-rings { position: absolute; left: 38rem; top: 29.6rem; z-index: 27; }
+.shushing-rings[data-low] { top: 31.4rem; }
 .shushing-rings i {
   position: absolute;
   left: -5.5rem;
@@ -161,7 +163,6 @@
 
 .shushing-who { transition: transform 0.95s cubic-bezier(0.45, 0.1, 0.3, 1); }
 .shushing-who[data-calm] { transition: none; }
-.shushing-size, .shushing-name { opacity: 1; }
 .shushing-who[data-hidden] > * { opacity: 0; }
 .shushing-size { position: absolute; left: 0; bottom: 0; width: 0; height: 0; transition: transform 0.95s ease-in-out, opacity 0.12s; }
 .shushing-figure { position: absolute; left: -0.5em; bottom: -0.03em; rotate: var(--lean, 0deg); transform-origin: 50% 97%; }
@@ -209,9 +210,14 @@
   line-height: 1.12;
   text-align: center;
   text-wrap: balance;
+  transform-origin: 50% 100%;
   animation: shushing-says 0.24s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
-@keyframes shushing-says { from { transform: scale(0.82); opacity: 0; } }
+/* It is there at once, or its tail would hang in the air alone for a moment. */
+@keyframes shushing-says { from { transform: scale(0.72); } }
+@keyframes shushing-fades { from { opacity: 0; } }
+.shushing-words[data-calm] { animation: shushing-fades 0.4s ease-out; }
+.shushing-words[data-calm] .shushing-balloon { animation: none; }
 .shushing-words::after, .shushing-words::before { content: ""; position: absolute; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .shushing-words::after {
   left: calc(var(--tail) - 0.62rem);
@@ -229,7 +235,7 @@
   background: #fff;
 }
 .shushing-words:has(.shushing-unsaid)::before, .shushing-words:has(.shushing-unsaid)::after, .shushing-words[data-fell]::before, .shushing-words[data-fell]::after { display: none; }
-.shushing-words[data-fell] { transform: translateY(var(--drop)) rotate(var(--roll)) scale(0.8); }
+.shushing-words[data-fell] { transform: translate(var(--slide), var(--drop)) rotate(var(--roll)) scale(var(--shrink)); }
 .shushing-words[data-fell][data-calm] { transform: none; opacity: 0; }
 /* In the dark there is only her. What was said comes back when she asks about it, worth nothing. */
 .shushing-words[data-gone] { opacity: 0; transition: none; }
@@ -240,8 +246,7 @@
 .shushing-small { min-width: 5.4rem; padding-block: 0.52em 0.6em; }
 /* Nothing in it yet, and everybody is looking at whoever is under it. */
 @keyframes shushing-swells { from { transform: scale(1); } to { transform: scale(1.08); } }
-.shushing-words:has([data-waits]) { animation: shushing-swells 1.4s ease-in-out infinite alternate; }
-.shushing-words[data-calm]:has([data-waits]) { animation: none; }
+.shushing-words:not([data-calm]):has([data-waits]) { animation: shushing-swells 1.4s ease-in-out infinite alternate; }
 .shushing-dots { display: flex; height: 0.5em; align-items: center; justify-content: center; gap: 0.24em; }
 .shushing-dots i { width: 0.36em; height: 0.36em; border-radius: 50%; background: #22143f; opacity: 0; }
 @keyframes shushing-dot { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-0.24em); } }
@@ -325,7 +330,7 @@
 /* Morning --------------------------------------------------------------- */
 
 .shushing-sign {
-  padding: 0.3em 0.9em 0.42em;
+  padding: 0.3em 0.55em 0.42em;
   border: 0.26rem solid #22143f;
   border-radius: 0.4rem;
   background: #fff1d6;
@@ -441,7 +446,7 @@
   .shushing-cue { margin-bottom: 0.25rem; padding-bottom: 0.25rem; }
   .shushing-hint { height: 2.7rem; font-size: 1.05rem; }
   .shushing-say { min-height: 4.8rem; font-size: 1.6rem; }
-  .shushing-noise { height: 4.6rem; font-size: 1.02rem; }
+  .shushing-noise:not(.shushing-noise-big) { height: 4.6rem; font-size: 1.02rem; }
   .shushing-bottom, .shushing-ear { min-height: 4.6rem; }
   .shushing-use { min-height: 9rem; }
 }

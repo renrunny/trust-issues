@@ -8,16 +8,26 @@ import type { PlayerId, TableView } from "@/hub/contract";
 import { easeOut, lerp, place, ramp, useFrames } from "@/party";
 import { KillerFace } from "./Case";
 import { Wooden } from "./Press";
-import { BACK } from "./show";
+import type { BackTimes } from "./show";
 import { BUCKET, CASE, COUNTER, slotX, type Spot } from "./stage";
 import { LetterArt } from "./world";
 
 /** Seconds after the hand appears: the letter pulls itself up, hops down, runs, and jumps into its slot. */
-const WALK = { up: 0.3, hop: 0.62, run: 0.82, jump: 1.5, home: 1.72 } as const;
-export const HOME = BACK.rise + WALK.home;
+const WALK = { up: 0.3, hop: 0.62, run: 0.82, jump: 1.8, home: 2.02 } as const;
+/** It is back in the case. */
+export const homeAt = (times: BackTimes): number => times.rise + WALK.home;
+/** From the pail to its slot. */
+const stepsOf = (letter: string): number => Math.max(3, Math.round(Math.abs(LAND - slotX(letter)) / 95));
+/** Seconds after the hand appears at which a foot comes down. */
+export const footfalls = (letter: string): number[] => Array.from({ length: stepsOf(letter) }, (_, i) => WALK.run + ((i + 1) / stepsOf(letter)) * (WALK.jump - WALK.run));
 /** The votes leave one after the other. */
-const flight = (i: number) => ({ from: BACK.votes + i * 0.07, to: BACK.votes + i * 0.07 + 0.65 });
-export const voteLands = (i: number): number => flight(i).to;
+const flight = (times: BackTimes, i: number, of: number) => {
+  const from = times.votes + i * Math.min(0.07, 0.5 / of);
+  return { from, to: from + 0.65 };
+};
+export const voteLands = (times: BackTimes, i: number, of: number): number => flight(times, i, of).to;
+/** A note turns over in this long, and is a letter. */
+const TURN = 0.22;
 
 const SIZE = 0.6;
 /** What fits through the mouth of the pail. */
@@ -25,8 +35,9 @@ const NARROW = 0.36;
 const SMALL = CASE.tile / 194;
 /** Where it lands on the counter. */
 const FEET = COUNTER + 7;
+const LAND = BUCKET.x - 82;
 
-export function Return({ table, letter, votes, killers, spots, home }: { table: TableView; letter: string; votes: Readonly<Record<PlayerId, string>>; killers: readonly PlayerId[]; spots: Readonly<Record<PlayerId, Spot>>; /** It is back in the case. */ home: boolean }) {
+export function Return({ table, times, letter, votes, killers, spots, home }: { table: TableView; times: BackTimes; letter: string; votes: Readonly<Record<PlayerId, string>>; killers: readonly PlayerId[]; spots: Readonly<Record<PlayerId, Spot>>; /** It is back in the case. */ home: boolean }) {
   const { calm } = table;
   const cast = table.seats.filter((s) => votes[s.id] && spots[s.id]).map((s) => s.id);
   const notes = useRef<(HTMLDivElement | null)[]>([]);
@@ -41,15 +52,16 @@ export function Return({ table, letter, votes, killers, spots, home }: { table: 
     cast.forEach((id, i) => {
       const el = notes.current[i];
       if (!el) return;
-      const { from, to } = flight(i);
+      const { from, to } = flight(times, i, cast.length);
       const k = ramp(t, from, to);
       const spot = spots[id];
       // Where their folded note stood a moment ago.
-      const [x, y] = [spot.x, Math.min(COUNTER, spot.y) - 26];
-      el.style.opacity = calm ? (t < BACK.rise ? "1" : "0") : k < 1 ? "1" : "0";
-      el.style.transform = calm ? place(x, y) : place(lerp(x, BUCKET.x, k), lerp(y, BUCKET.rim, k * k) - Math.sin(k * Math.PI) * 100, `rotate(${k * 300}deg) scale(${easeOut(ramp(t, from - 0.25, from)) * (1 - k * 0.2)})`);
+      const [x, y] = [spot.x, COUNTER - 22];
+      const over = calm ? 1 : ramp(t, times.shown + TURN / 2, times.shown + TURN);
+      el.style.opacity = over > 0 && (calm ? t < times.rise : k < 1) ? "1" : "0";
+      el.style.transform = calm ? place(x, y) : place(lerp(x, BUCKET.x, k), lerp(y, BUCKET.rim, k * k) - Math.sin(k * Math.PI) * 100, `rotate(${k * 300}deg) scale(${over * (1 - k * 0.3)}, ${1 - k * 0.3})`);
     });
-    const s = t - BACK.rise;
+    const s = t - times.rise;
     if (hand.current) {
       const k = easeOut(ramp(s, 0, 0.16)) * (1 - ramp(s, WALK.up + 0.1, WALK.hop));
       hand.current.style.opacity = !calm && s > 0 && s < WALK.hop ? "1" : "0";
@@ -60,14 +72,12 @@ export function Return({ table, letter, votes, killers, spots, home }: { table: 
       const hop = ramp(s, WALK.hop, WALK.run);
       const run = ramp(s, WALK.run, WALK.jump);
       const jump = ramp(s, WALK.jump, WALK.home);
-      const land = BUCKET.x - 82;
-      const steps = Math.max(3, Math.round(Math.abs(land - goal) / 95));
-      const stride = run > 0 && run < 1 ? run * steps * Math.PI : 0;
-      const x = jump > 0 ? goal : lerp(lerp(BUCKET.x, land, hop), goal, run);
+      const stride = run > 0 && run < 1 ? run * stepsOf(letter) * Math.PI : 0;
+      const x = jump > 0 ? goal : lerp(lerp(BUCKET.x, LAND, hop), goal, run);
       const y = jump > 0 ? lerp(FEET, CASE.floor, jump) - Math.sin(jump * Math.PI) * 58 : lerp(BUCKET.y + 26, BUCKET.rim + 26, climb) + (FEET - BUCKET.rim - 26) * hop - Math.sin(hop * Math.PI) * 46 - Math.abs(Math.sin(stride)) * 13;
       const lean = run > 0 && run < 1 ? -9 : 0;
-      body.current.style.opacity = calm ? (s > 0 && !home ? "1" : "0") : s > WALK.up && t < HOME ? "1" : "0";
-      body.current.style.transform = calm ? place(BUCKET.x - 82, FEET, `scale(${SIZE})`) : place(x, y, `rotate(${lean}deg) scale(${lerp(lerp(NARROW, SIZE, hop), SMALL, jump)})`);
+      body.current.style.opacity = calm ? (s > 0 && !home ? "1" : "0") : s > WALK.up && s < WALK.home ? "1" : "0";
+      body.current.style.transform = calm ? place(LAND, FEET, `scale(${SIZE})`) : place(x, y, `rotate(${lean}deg) scale(${lerp(lerp(NARROW, SIZE, hop), SMALL, jump)})`);
       if (left.current) left.current.style.transform = `translate(-38px, -52px) rotate(${Math.sin(stride) * 42}deg)`;
       if (right.current) right.current.style.transform = `translate(38px, -52px) rotate(${-Math.sin(stride) * 42}deg)`;
     }
@@ -83,7 +93,7 @@ export function Return({ table, letter, votes, killers, spots, home }: { table: 
     <>
       {cast.map((id, i) => (
         <div key={id} ref={(el) => void (notes.current[i] = el)} className="party-at" style={{ zIndex: 40, opacity: 0 }}>
-          <Wooden letter={votes[id]} size={46} />
+          <Wooden letter={votes[id]} size={60} />
         </div>
       ))}
       {/* It comes up inside the pail and holds on to the rim. */}

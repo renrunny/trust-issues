@@ -254,6 +254,7 @@ export function Figure({
   tag = true,
   note,
   hidden,
+  seated,
   onDesk,
 }: {
   id: PlayerId;
@@ -277,6 +278,8 @@ export function Figure({
   note?: ReactNode;
   /** Has ducked. Not even their name is to be seen. */
   hidden?: boolean;
+  /** Behind a table: no shadow to be seen. */
+  seated?: boolean;
   onDesk?: boolean;
 }) {
   const { avatar } = table.who(id);
@@ -292,7 +295,7 @@ export function Figure({
       <div className="shushing-size" style={{ transform: `scale(${spot.size / 200})` }}>
         <div key={walk} className={cx(!calm && enter != null && "shushing-enter", !calm && enter == null && walk && "shushing-walk")} style={enter != null ? ({ "--from": `${spot.side * 34}rem`, animationDelay: `${enter}s` } as React.CSSProperties) : undefined}>
           <div className={cx("shushing-figure", !still && !calm && "shushing-breathes")} style={{ fontSize: `${FULL}rem`, "--lean": `${lean}deg`, animationDelay: `${-(nth % 5) * 0.53}s` } as React.CSSProperties}>
-            <Puppet index={avatar} mood={d.mood} l={d.l} r={d.r} talking={d.talking} hat={d.hat} still={still || calm} shadow={spot.row !== "ledge" && !onDesk && pose !== "asleep"} flip={flip}>
+            <Puppet index={avatar} mood={d.mood} l={d.l} r={d.r} talking={d.talking} hat={d.hat} still={still || calm} shadow={spot.row !== "ledge" && !onDesk && !seated} flip={flip}>
               {d.front}
             </Puppet>
           </div>

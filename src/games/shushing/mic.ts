@@ -42,7 +42,9 @@ interface Mic {
 /** Has to be called from a tap: phones only start audio while a finger is involved. */
 async function openMic(onLost: () => void): Promise<Mic> {
   const sound = new AudioContext();
-  void sound.resume();
+  // Turned down if nobody has tapped yet, and once more when it is closed while still waiting.
+  const resume = () => void sound.resume().catch(() => {});
+  resume();
   try {
     // Phones like to clean up a voice and turn silence down. Here the room itself is what counts.
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
@@ -53,7 +55,9 @@ async function openMic(onLost: () => void): Promise<Mic> {
     const [track] = stream.getAudioTracks();
     track.addEventListener("ended", onLost);
     // After a call or an alarm, and on an iPhone that was only just allowed to listen, the sound has to be woken up again.
-    const wake = () => void (sound.state === "running" || sound.state === "closed" || document.hidden || sound.resume().catch(() => {}));
+    const wake = () => {
+      if (sound.state !== "running" && sound.state !== "closed" && !document.hidden) resume();
+    };
     document.addEventListener("visibilitychange", wake);
     sound.addEventListener("statechange", wake);
     wake();
@@ -167,8 +171,12 @@ export function useListening(view: View, table: TableView, me: PlayerId, send: (
 
   useEffect(() => {
     const wake = () => mic.current?.wake();
-    window.addEventListener("pointerdown", wake);
-    return () => window.removeEventListener("pointerdown", wake);
+    // An iPhone only calls it a tap when the finger comes up again.
+    const taps = ["pointerdown", "pointerup", "click"] as const;
+    for (const tap of taps) window.addEventListener(tap, wake);
+    return () => {
+      for (const tap of taps) window.removeEventListener(tap, wake);
+    };
   }, []);
 
   const { phase } = view;

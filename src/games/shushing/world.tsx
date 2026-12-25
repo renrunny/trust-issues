@@ -158,14 +158,19 @@ export function Library({ view }: TvProps<View>) {
 /* Her desk                                                            */
 /* ------------------------------------------------------------------ */
 
-export function Desk() {
+/** `plain`: without the drawers, when there are names on it. */
+export function Desk({ plain }: { plain?: boolean }) {
   const { x, y, w } = DESK;
   return (
     <g transform={`translate(${x} ${y})`}>
       <path d={`M${-w / 2 + 14} 14H${w / 2 - 14}V96H${-w / 2 + 14}z`} fill="#6f4432" {...ink} strokeWidth={6} />
-      <path d={`M${-w / 2 + 34} 34H-116V80H${-w / 2 + 34}zM116 34H${w / 2 - 34}V80H116z`} fill="#5d3829" {...ink} strokeWidth={5} />
-      <path d="M-160 57h12M154 57h12" {...ink} stroke="#ffcc3d" strokeWidth={7} />
-      <path d="M-94 34H94V96H-94z" fill="#4c2d22" {...ink} strokeWidth={5} />
+      {!plain && (
+        <>
+          <path d={`M${-w / 2 + 34} 34H-116V80H${-w / 2 + 34}zM116 34H${w / 2 - 34}V80H116z`} fill="#5d3829" {...ink} strokeWidth={5} />
+          <path d="M-160 57h12M154 57h12" {...ink} stroke="#ffcc3d" strokeWidth={7} />
+          <path d="M-94 34H94V96H-94z" fill="#4c2d22" {...ink} strokeWidth={5} />
+        </>
+      )}
       <rect x={-w / 2} y="0" width={w} height="20" rx="6" fill="#8a573e" {...ink} strokeWidth={6} />
     </g>
   );
@@ -216,7 +221,7 @@ export function Cup({ drink }: { drink: Drink }) {
 /** The little table in the middle of the room, where the phone goes that listens. Without one there is no table either. */
 export function CoffeeTable({ phone, glow, dozed }: { phone?: boolean; glow?: boolean; dozed?: boolean }) {
   return (
-    <svg viewBox="-90 -100 180 116" className="shushing-table" aria-hidden>
+    <svg viewBox="-90 -100 180 116" className="shushing-table" data-away={phone || glow ? undefined : ""} aria-hidden>
       <path d="M-44 -28L-54 6M44 -28L54 6" stroke={INK} strokeWidth="15" strokeLinecap="round" />
       <path d="M-44 -28L-54 6M44 -28L54 6" stroke="#b5764f" strokeWidth="6" strokeLinecap="round" />
       <ellipse cx="0" cy="-34" rx="80" ry="20" fill="#b5764f" {...ink} strokeWidth={6} />

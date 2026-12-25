@@ -61,6 +61,8 @@ interface Told {
 }
 
 interface Wording {
+  /** Before all the others, the first time there is something like this to say. */
+  opens?: true;
   fits?: (t: Told) => boolean;
   say: (t: Told) => string;
 }
@@ -105,6 +107,8 @@ const VERDICTS: Readonly<Record<Verdict["kind"], readonly Wording[]>> = {
     { say: (t) => `${t.word}. Not one letter was typed.` },
   ],
   clean: [
+    // It explains the red dots on the plates.
+    { opens: true, fits: (t) => t.all, say: (t) => `${t.word}. Sold.` },
     { fits: (t) => t.all && t.typed > 1, say: (t) => `${t.word}. Everybody could read that.` },
     { fits: (t) => t.all && t.typed === 1, say: (t) => `${t.word}. Every letter right.` },
     { fits: (t) => t.all, say: (t) => `${t.word}. No questions.` },
@@ -121,7 +125,7 @@ const VERDICTS: Readonly<Record<Verdict["kind"], readonly Wording[]>> = {
 const ASKS: readonly Wording[] = [
   { fits: (t) => !t.live, say: () => "What would you call that?" },
   { fits: (t) => !t.live, say: () => "On three, everybody says what it is." },
-  { fits: (t) => !t.live && t.as !== null, say: () => "Who calls it that?" },
+  { fits: (t) => !t.live, say: (t) => `Hands up. Who says ${t.letter}?` },
   { fits: (t) => t.live, say: () => "Do it again, so we can all see." },
   { fits: (t) => t.live, say: (t) => `Can anybody here do a better ${t.letter}?` },
   { fits: (t) => t.live, say: () => "Which letter is that, honestly?" },
@@ -174,8 +178,9 @@ export function choose(c: Case, seats: Named, used: string[], rng: Rng): Choice 
   const pick = (list: readonly Wording[], kind: string): string => {
     const ids = list.flatMap((w, i) => (!w.fits || w.fits(t) ? [`${kind}-${i}`] : []));
     const fresh = ids.filter((id) => !used.includes(id));
+    const opener = fresh.find((id) => nth(list, id).opens);
     // All used up: the one we have heard longest ago.
-    const id = fresh.length ? pickOne(fresh, rng) : ids.reduce((a, b) => (used.lastIndexOf(b) < used.lastIndexOf(a) ? b : a));
+    const id = opener ? opener : fresh.length ? pickOne(fresh, rng) : ids.reduce((a, b) => (used.lastIndexOf(b) < used.lastIndexOf(a) ? b : a));
     used.push(id);
     return id;
   };

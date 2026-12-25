@@ -9,9 +9,9 @@ import { clash, culprits, lockedKey, MAX_CLUE, MIN_CLUE, trouble, TROUBLE } from
 import { Keyboard, SmallKeyboard } from "./Keyboard";
 import { sentLine, writeHint } from "./lines";
 import "./not-the-e.css";
-import { HOME } from "./Return";
+import { homeAt } from "./Return";
 import type { Move, View } from "./rules";
-import { answerTimes, fireTimes } from "./show";
+import { answerTimes, backTimes, fireTimes } from "./show";
 import { Padlock } from "./world";
 
 type Send = (move: Move) => Promise<SendResult>;
@@ -55,11 +55,11 @@ function Sheet({ thing, lit = [], children }: { thing: string; lit?: readonly nu
  * a slow draft can never undo a Send. While one is on its way only the newest
  * wish waits; the ones in between are of no interest to anybody.
  */
-function useClueLine(send: Send, first: number, refused: (message: string) => void): (text: string, done: boolean) => void {
+function useClueLine(send: Send, first: number, refused: (message: string) => void, /** A draft didn't get there, and nothing newer is on its way. */ lost: () => void): (text: string, done: boolean) => void {
   const line = useRef({ n: first, wish: null as { text: string; done: boolean } | null, busy: false, over: false });
-  const latest = useRef({ send, refused, first });
+  const latest = useRef({ send, refused, lost, first });
   useEffect(() => {
-    latest.current = { send, refused, first };
+    latest.current = { send, refused, lost, first };
   });
   useEffect(() => {
     const l = line.current;
@@ -79,7 +79,9 @@ function useClueLine(send: Send, first: number, refused: (message: string) => vo
         l.wish = null;
         l.n = Math.max(l.n, latest.current.first) + 1;
         const res = await latest.current.send({ type: "clue", text: now, done: final, n: l.n });
-        if (!res.ok && final && !l.wish && !l.over) latest.current.refused(res.message);
+        if (res.ok || l.wish || l.over) continue;
+        if (final) latest.current.refused(res.message);
+        else latest.current.lost();
       }
       l.busy = false;
     })();
@@ -92,14 +94,29 @@ function Write({ view, table, mine, send }: { view: View; table: TableView; mine
   /** Something the phone has to say, until the next key. */
   const [note, setNote] = useState<string | null>(null);
   const handed = useRef(mine.clue);
-  const hand = useClueLine(send, mine.n, (message) => {
-    handed.current = null;
-    setOpen(true);
-    setNote(message);
-  });
+  /** Goes up when a draft got lost and has to be handed in again. */
+  const [tries, setTries] = useState(0);
   const wrong = trouble(text, mine.thing, view.alive);
   const bell = view.locked === "bell";
   const { paused } = table;
+  const hand = useClueLine(
+    send,
+    mine.n,
+    (message) => {
+      handed.current = null;
+      setOpen(true);
+      setNote(message);
+    },
+    // Bad Wi-Fi, or the host has just pressed Pause. What stands in the slots must count at the bell, so it doesn't give up.
+    () =>
+      setTimeout(
+        () => {
+          handed.current = null;
+          setTries((n) => n + 1);
+        },
+        bell ? 150 : 1000,
+      ),
+  );
 
   // A draft goes out when the thumbs rest, and at once when the bell rings.
   useEffect(() => {
@@ -112,7 +129,7 @@ function Write({ view, table, mine, send }: { view: View; table: TableView; mine
       bell ? 0 : 400,
     );
     return () => clearTimeout(timer);
-  }, [text, open, paused, wrong, bell, hand]);
+  }, [text, open, paused, wrong, bell, tries, hand]);
 
   const type = (letter: string) => {
     fx.knock(0, 0.22);
@@ -137,6 +154,13 @@ function Write({ view, table, mine, send }: { view: View; table: TableView; mine
     setOpen(false);
     handed.current = text;
     hand(text, true);
+  };
+
+  const change = () => {
+    tapSound();
+    setOpen(true);
+    // A draft again, so that the round waits for them and the clock comes back.
+    hand(text, false);
   };
 
   // A real keyboard works too, for whoever plays on a laptop.
@@ -166,7 +190,7 @@ function Write({ view, table, mine, send }: { view: View; table: TableView; mine
           <Blocks text={text} size={2.9} className="not-the-e-pop mt-3" />
         </Sheet>
         <h1 className="font-display text-[1.9rem] leading-tight font-extrabold text-balance">{sentLine(text)}</h1>
-        <button type="button" data-testid="change" className="btn btn-lg" disabled={bell} onClick={() => (tapSound(), setOpen(true))}>
+        <button type="button" data-testid="change" className="btn btn-lg" disabled={bell} onClick={change}>
           Change it
         </button>
       </section>
@@ -189,14 +213,14 @@ function Write({ view, table, mine, send }: { view: View; table: TableView; mine
       {view.round === 1 && <Padlock className="mr-2 inline-block h-5 -translate-y-0.5" />}
       {hint}
     </>
-  ) : saved ? (
-    "No need to press Send. The bell takes what you have."
   ) : mine.twin ? (
     "Someone else has this thing too. Theirs is read with yours."
+  ) : saved ? (
+    "No need to press Send. The bell takes what you have."
   ) : null;
 
   return (
-    <section className="flex flex-1 flex-col gap-3">
+    <section className="not-the-e-write flex flex-1 flex-col gap-3">
       <header className="flex flex-col items-center gap-2 text-center">
         <p className="text-mute text-lg leading-none font-bold">Your thing</p>
         <Sheet thing={mine.thing} lit={close ? clash(text, mine.thing) : []} />
@@ -230,12 +254,12 @@ const CHANGE = "Tap another to change your mind.";
 
 export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
   usePhoneSound();
-  const { phase, wall, reading, answer, my, fire } = view;
+  const { phase, wall, reading, answer, my, fire, back } = view;
   const bell = view.locked === "bell";
   const [pick, choose] = useWish(table, my?.pick ?? null, (at) => (at === null ? Promise.resolve({ ok: true }) : send({ type: "guess", at })));
   const [vote, save] = useWish(table, view.vote ?? null, (letter) => (letter === null ? Promise.resolve({ ok: true }) : send({ type: "save", letter })));
   // Nobody reads the end on their phone before the TV has shown it.
-  const reveal = phase === "answer" ? answerTimes(view.round).points : phase === "burn" && fire ? fireTimes(fire.ash.length, fire.clues.length > 0).blame + 0.6 : phase === "back" ? HOME : null;
+  const reveal = phase === "answer" ? answerTimes(view.round, reading?.n ?? 0).points : phase === "burn" && fire ? fireTimes(fire.ash.length, fire.clues.length > 0).blame + 0.6 : phase === "back" && back ? homeAt(backTimes(Object.keys(back.votes).length > 0)) : null;
   const shown = useBeats(table, reveal === null ? [] : [reveal], undefined, table.step) > 0;
 
   if (phase === "write") {
@@ -355,10 +379,10 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
     );
   }
 
-  if (phase === "back" && view.back && shown) {
+  if (phase === "back" && back && shown) {
     return (
-      <LookUp me={me} mood="win" title={`The ${view.back.letter} is back.`}>
-        <Blocks text={view.back.letter} size={4.5} className="mt-2" />
+      <LookUp me={me} mood="win" title={`The ${back.letter} is back.`}>
+        <Blocks text={back.letter} size={4.5} className="mt-2" />
       </LookUp>
     );
   }

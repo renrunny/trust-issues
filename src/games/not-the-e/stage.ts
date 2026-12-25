@@ -44,8 +44,8 @@ const behind = (x: number, size: number): Spot => ({ x, y: COUNTER + SUNK * size
 /** From this many people on they stand in two rows. */
 export const CROWD = 7;
 
-/** Everybody behind the counter: one row, or two when it gets crowded. */
-export function rowOf(n: number, tall = 204): Spot[] {
+/** Everybody behind the counter: one row, or two when it gets crowded. The usual size leaves room to jump under the line of text. */
+export function rowOf(n: number, tall = 184): Spot[] {
   const middle = 584;
   if (n < CROWD) {
     const pitch = Math.min(272, 1130 / n);
@@ -60,12 +60,25 @@ export function rowOf(n: number, tall = 204): Spot[] {
   });
 }
 
-/** One writer stands on the right, where few letters rise. The E needs the room on the left. Of two, the first one has to go there. */
-export const onTheRight = (i: number, of: number): boolean => of === 1 || i === 1;
+export type Side = "left" | "right";
+
+/**
+ * Where the writers of the clues being read stand. Two take one end each. One
+ * alone stands where fewer letters rise: on the right as long as everybody
+ * needs the E, on the left once people are down to X, Y and Z. `standing` are
+ * the clues that rise during this one. It gives nothing away, because they are
+ * all on screen.
+ */
+export function sidesOf(reading: readonly Written[], standing: readonly Written[]): Side[] {
+  if (reading.length > 1) return ["left", "right"];
+  const uses = (ends: string) => standing.reduce((n, c) => n + [...c.text].filter((x) => ends.includes(x)).length, 0);
+  return [uses("VWXYZ") > uses("ABCDE") ? "left" : "right"];
+}
 
 /** Whoever wrote the clue being read, beside it. */
-export function writerSpot(i: number, of: number): Spot {
-  return of === 1 ? behind(1068, 186) : behind(onTheRight(i, of) ? 1040 : 92, 168);
+export function writerSpot(side: Side, alone: boolean): Spot {
+  if (side === "left") return behind(92, alone ? 186 : 168);
+  return alone ? behind(1068, 186) : behind(1040, 168);
 }
 
 export interface Block {
@@ -82,8 +95,8 @@ export interface Block {
   again: boolean;
 }
 
-/** The clue or clues being read, block by block in reading order. */
-export function blocksOf(clues: readonly Written[]): Block[] {
+/** The clue or clues being read, block by block in reading order. `side` is where the writer of a single one stands. */
+export function blocksOf(clues: readonly Written[], side: Side = "right"): Block[] {
   const one = clues.length < 2;
   const gap = one ? 7 : 3;
   // Two clues share the room between their writers, and must never look like one word.
@@ -93,7 +106,7 @@ export function blocksOf(clues: readonly Written[]): Block[] {
   const spare = (to - from - apart - letters * (size + gap)) * 0.3;
   return clues.flatMap(({ by, text }, clue) => {
     const half = (text.length * (size + gap)) / 2;
-    const middle = one ? 580 : clue === 0 ? from + spare + half : to - spare - half;
+    const middle = one ? (side === "left" ? 636 : 580) : clue === 0 ? from + spare + half : to - spare - half;
     return [...text].map((letter, i) => ({
       letter,
       by,
@@ -108,21 +121,33 @@ export function blocksOf(clues: readonly Written[]): Block[] {
 }
 
 /** A writer's rail, from a little beyond the last block to the hand that holds it. */
-export function railOf(blocks: readonly Block[], clue: number, of: number): { from: number; to: number; hand: number } {
+export function railOf(blocks: readonly Block[], clue: number, side: Side): { from: number; to: number; hand: number } {
   const xs = blocks.filter((b) => b.clue === clue).map((b) => b.x);
   const half = (blocks[0]?.size ?? 0) / 2 + 12;
-  if (!onTheRight(clue, of)) return { from: 172, to: Math.max(...xs) + half, hand: 180 };
+  if (side === "left") return { from: 172, to: Math.max(...xs) + half, hand: 180 };
   return { from: Math.min(...xs) - half, to: 974, hand: 966 };
 }
 
 export interface Skyline {
   uses: Record<string, number>;
-  /** Height of one use. Shrinks as somebody gets greedy, so that nothing grows into the clue. The fire has the whole wall to itself. */
+  /** Height of one use. Shrinks as somebody gets greedy, so that nothing grows into what is above it. */
   per: number;
+  /** The letter everybody should be looking at, as soon as it has been used twice. */
+  leader: string | null;
 }
 
-export function skyline(clues: readonly Written[], room: "reading" | "fire"): Skyline {
+/**
+ * How much room there is above the case: next to nothing while a clue is being
+ * read, more when it has been counted and the rail is empty, and the whole
+ * wall for the fire.
+ */
+const ROOMS = { reading: { per: 8, most: 40 }, count: { per: 16, most: 110 }, fire: { per: 30, most: 230 } } as const;
+
+export function skyline(clues: readonly Written[], room: keyof typeof ROOMS): Skyline {
   const list = tally(clues);
   const most = list[0]?.uses ?? 1;
-  return { uses: Object.fromEntries(list.map((t) => [t.letter, t.uses])), per: room === "fire" ? Math.min(30, 230 / most) : Math.min(8, 40 / most) };
+  return { uses: Object.fromEntries(list.map((t) => [t.letter, t.uses])), per: Math.min(ROOMS[room].per, ROOMS[room].most / most), leader: most > 1 ? list[0].letter : null };
 }
+
+/** How high a letter in the fire stands. Even one that nobody used is lifted clear of its neighbors, because it gets larger. */
+export const doomedRise = (sky: Skyline, letter: string): number => Math.max(46, (sky.uses[letter] ?? 0) * sky.per);

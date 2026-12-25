@@ -56,6 +56,7 @@
   justify-content: center;
   white-space: nowrap;
 }
+.party-line.c-is-for-sofa-loud { background: var(--color-gold); color: var(--color-gold-ink); }
 .c-is-for-sofa-round { color: var(--color-gold); font-size: 0.8em; }
 .c-is-for-sofa-round::after { content: ""; display: inline-block; width: 0.16em; height: 0.9em; margin-left: 0.6em; vertical-align: -0.12em; border-radius: 1em; background: #ffffff40; }
 
@@ -65,10 +66,9 @@
 .c-is-for-sofa-hung { position: absolute; top: 0; }
 .c-is-for-sofa-lamp { position: absolute; z-index: 1; overflow: visible; pointer-events: none; }
 /* Falls on the wall, never on the photo. */
-.c-is-for-sofa-light { position: absolute; top: 0; overflow: visible; opacity: 0.16; pointer-events: none; transition: opacity 0.12s; }
-.c-is-for-sofa-light[data-off] { opacity: 0; }
+.c-is-for-sofa-light { position: absolute; top: 0; overflow: visible; opacity: 0.16; pointer-events: none; }
 
-.c-is-for-sofa-platebox { position: absolute; left: -4.7rem; width: 9.4rem; height: 4rem; }
+.c-is-for-sofa-platebox { position: absolute; left: -4.7rem; width: 9.4rem; height: 4rem; transition: opacity 0.25s; }
 .c-is-for-sofa-plate {
   display: grid;
   width: 100%;
@@ -87,25 +87,6 @@
 /* A red dot: the gallery's way of saying sold. */
 .c-is-for-sofa-sold { position: absolute; top: -0.7rem; right: -0.9rem; width: 1.9rem; height: 1.9rem; border: 0.26rem solid #22143f; border-radius: 50%; background: var(--color-coral); }
 
-.c-is-for-sofa-caption {
-  position: absolute;
-  z-index: 6;
-  top: 21.85rem;
-  left: 50%;
-  display: flex;
-  gap: 0.75em;
-  padding: 0.24em 0.8em 0.32em;
-  border: 0.24rem solid #22143f;
-  border-radius: 0.35em;
-  background: #fbf3e2;
-  color: #22143f;
-  line-height: 1.15;
-  white-space: nowrap;
-  transform: translateX(-50%);
-}
-.c-is-for-sofa-caption b { font-weight: 800; }
-.c-is-for-sofa-caption span { font-weight: 600; }
-
 /* What everybody read, under each frame. */
 .c-is-for-sofa-letters {
   position: absolute;
@@ -116,7 +97,9 @@
   width: 0;
   justify-content: center;
   gap: 0.15rem 0.6rem;
+  transition: opacity 0.3s;
 }
+.c-is-for-sofa-letters[data-dim] { opacity: 0.35; }
 .c-is-for-sofa-group { display: flex; align-items: center; gap: 0.16em; animation: c-is-for-sofa-up 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) both; animation-delay: calc(var(--i) * 0.07s); }
 .c-is-for-sofa-letter {
   display: grid;
@@ -151,6 +134,12 @@
 .c-is-for-sofa-puppet { position: absolute; bottom: -0.03em; left: 0; }
 .c-is-for-sofa-shake { position: absolute; inset: 0; animation: c-is-for-sofa-shake 0.13s linear infinite; }
 @keyframes c-is-for-sofa-shake { 0%, 100% { transform: translateX(calc(var(--shake) * -1)); } 50% { transform: translateX(var(--shake)); } }
+.c-is-for-sofa-stare { position: absolute; inset: 0; transform: rotate(calc(var(--way) * 5deg)); transform-origin: 50% 100%; }
+.c-is-for-sofa-pupil { transform: translate(calc(var(--way) * 5.4px), 1px); }
+.c-is-for-sofa-turns { animation: c-is-for-sofa-turns 0.7s cubic-bezier(0.5, 0, 0.3, 1) 0.15s backwards; }
+.c-is-for-sofa-turns .c-is-for-sofa-pupil { animation: c-is-for-sofa-pupil 0.45s cubic-bezier(0.5, 0, 0.3, 1) backwards; }
+@keyframes c-is-for-sofa-turns { from { transform: none; } }
+@keyframes c-is-for-sofa-pupil { from { transform: none; } }
 /* --k undoes the size of the figure: what people say and earn is as large for everybody. */
 .c-is-for-sofa-says { position: absolute; bottom: 1.2em; left: 50%; transform: translateX(-50%) scale(var(--k, 1)); transform-origin: 50% 100%; }
 .c-is-for-sofa-says > * { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; }
@@ -165,23 +154,6 @@
 .c-is-for-sofa-hollow .c-is-for-sofa-nail { display: none; }
 .c-is-for-sofa-cheers { animation: c-is-for-sofa-cheers 1.1s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes c-is-for-sofa-cheers { 0%, 100% { transform: none; } 45% { transform: translateY(-0.05em) rotate(-2deg); } }
-
-.c-is-for-sofa-ask {
-  position: absolute;
-  z-index: 45;
-  top: 3.25rem;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
-  font-size: 2.7rem;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  line-height: 1.1;
-  white-space: nowrap;
-}
-.c-is-for-sofa-ask > span { padding: 0.1em 0.7em 0.2em; border-radius: 0.5em; background: var(--color-gold); color: var(--color-gold-ink); }
 
 /* The hunt */
 .c-is-for-sofa-plaque {
@@ -202,16 +174,16 @@
   color: #22143f;
   text-align: center;
   text-wrap: balance;
-  transition: opacity 0.4s;
 }
 .c-is-for-sofa-plaque > b { font-weight: 800; line-height: 1.1; }
 .c-is-for-sofa-plaque > span { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.01em; line-height: 1.08; }
-.c-is-for-sofa-plaque[data-dark] { opacity: 0; }
 /* Where a picture will hang, the wall is a little darker. */
-.c-is-for-sofa-spot { position: absolute; display: block; width: 1em; height: 1.25em; border-radius: 0.03em; background: #284661; transition: opacity 0.4s; }
-.c-is-for-sofa-spot[data-dark] { opacity: 0; }
+.c-is-for-sofa-spot { position: absolute; display: block; width: 1em; height: 1.25em; border-radius: 0.03em; background: #284661; }
 .c-is-for-sofa-kept { position: absolute; display: block; }
-.c-is-for-sofa-triple { position: absolute; z-index: 8; top: 3.6rem; right: 1.1rem; color: var(--color-gold); font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-size: 4.2rem; font-weight: 800; line-height: 1; paint-order: stroke; -webkit-text-stroke: 0.16em #22143f; --stamp-tilt: 6deg; }
+.c-is-for-sofa-grip { position: absolute; top: 0; left: 0; width: 1em; height: 1.25em; overflow: visible; }
+/* In calm mode the light and the dark picture are both there and trade places. */
+.c-is-for-sofa-layer { transition: opacity 0.45s; }
+.c-is-for-sofa-layer[data-off] { opacity: 0; }
 
 /* The darkroom: outlines and eyes. */
 .c-is-for-sofa-kept[data-dark] .c-is-for-sofa-frame { border-color: #ff5a47; background: none; }
@@ -248,8 +220,13 @@
 /* Phones                                                              */
 /* ------------------------------------------------------------------ */
 
+/* What a thumb rests on. A long press must not bring up the browser's own menu. */
+.c-is-for-sofa-cell, .c-is-for-sofa-strip > button, .c-is-for-sofa-box > button, .c-is-for-sofa-shutter, .c-is-for-sofa-finder { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.c-is-for-sofa-cell :is(img, svg), .c-is-for-sofa-strip :is(img, svg), .c-is-for-sofa-box :is(img, svg) { pointer-events: none; }
+
+.c-is-for-sofa-rule { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+.c-is-for-sofa-rule > small { color: var(--color-mute); font-size: 0.95rem; font-weight: 800; line-height: 1.1; }
 .c-is-for-sofa-catch {
-  align-self: center;
   max-width: 100%;
   padding: 0.5rem 1rem 0.6rem;
   border: 3px solid #22143f;
@@ -264,6 +241,8 @@
 }
 .c-is-for-sofa-catch[data-big] { font-size: 1.45rem; padding: 0.7rem 1.1rem 0.85rem; }
 .c-is-for-sofa-mates { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; }
+.c-is-for-sofa-hint { min-height: 2.6em; color: var(--color-mute); font-size: 0.95rem; line-height: 1.375; text-align: center; text-wrap: balance; }
+.c-is-for-sofa-hint > b { color: var(--color-paper); font-size: 1rem; }
 .c-is-for-sofa-quiet {
   min-height: 3rem;
   align-self: center;
@@ -332,7 +311,7 @@
   position: relative;
   overflow: hidden;
   /* As large as it goes with the letters and the buttons below it. */
-  height: min(100dvh - 18.2rem, (100vw - 2.4rem) * 1.25, 30rem);
+  height: min(100dvh - 20.4rem, (100vw - 2.4rem) * 1.25, 30rem);
   aspect-ratio: 4 / 5;
   border: 0.55rem solid #f4e7cc;
   border-radius: 0.3rem;
@@ -371,6 +350,11 @@
 .c-is-for-sofa-shutter { width: 4.7rem; height: 4.7rem; border: 0.4rem solid #fff; border-radius: 50%; background: radial-gradient(circle, var(--color-coral) 61%, #0b0a16 63%); cursor: pointer; touch-action: manipulation; }
 .c-is-for-sofa-shutter:active { transform: scale(0.93); }
 
+.c-is-for-sofa-shutter[aria-disabled="true"] { opacity: 0.35; }
+/* Over the lower edge of the picture, so that no button moves. */
+.c-is-for-sofa-finder .c-is-for-sofa-lost { position: absolute; right: 0; bottom: 0; left: 0; padding: 0.5rem 0.7rem; background: #0b0a16e6; font-size: 1.05rem; line-height: 1.2; }
+.c-is-for-sofa-reminder { color: #f4e7cc; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+
 /* Three drawings for a letter */
 .c-is-for-sofa-box { display: grid; flex: 1 1 auto; grid-template-columns: 1fr 1fr; align-content: center; justify-items: center; gap: 0.8rem; }
 .c-is-for-sofa-box > button { width: min(100%, (100dvh - 24rem) / 2); overflow: hidden; aspect-ratio: 1; padding: 0.5rem; border: 4px solid #22143f; border-radius: 1rem; background: #fdf5e3; box-shadow: 0 0.28rem 0 #00000066; cursor: pointer; touch-action: manipulation; }
@@ -382,6 +366,9 @@
 /* Reading */
 .c-is-for-sofa-reader { display: flex; flex: 1; flex-direction: column; gap: 0.85rem; }
 .c-is-for-sofa-reader > h1 { font-size: 1.4rem; font-weight: 800; text-align: center; white-space: nowrap; }
+/* From the bottom up: the bar at the top is not the same in both steps, and the word should stay where it is. */
+.c-is-for-sofa-sealed { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1.25rem; padding-bottom: 33dvh; text-align: center; }
+.c-is-for-sofa-sealed > h1 { min-height: 2.4em; font-size: 1.7rem; font-weight: 800; line-height: 1.2; text-wrap: balance; }
 .c-is-for-sofa-boxes { display: flex; justify-content: center; gap: 0.55rem; }
 .c-is-for-sofa-boxes > button {
   display: grid;

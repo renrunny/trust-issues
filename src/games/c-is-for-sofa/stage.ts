@@ -30,10 +30,19 @@ export interface Place {
 /** Just outside the picture, on the nearer side. */
 export const outside = (p: Place): Place => ({ ...p, x: p.x < 608 ? -190 : 1406 });
 
-/** The middles of the frames on the big wall. */
-export function framesAt(n: number): number[] {
-  const pitch = n >= 4 ? 236 : 262;
-  return Array.from({ length: n }, (_, i) => 608 + (i - (n - 1) / 2) * pitch);
+const spread = (n: number, pitch: number): number[] => Array.from({ length: n }, (_, i) => 608 + (i - (n - 1) / 2) * pitch);
+
+/** The middles of the frames on the big wall while the plates turn. */
+export const framesAt = (n: number): number[] => spread(n, n >= 4 ? 236 : 262);
+
+/**
+ * While people read, the photos are all that matters, so they hang as large as
+ * they go. The TV's own drawings can be a little smaller, because everybody at
+ * the table stands below them. `k` is the size compared with FRAME.
+ */
+export function readingAt(n: number, warm: boolean): { xs: number[]; k: number; top: number } {
+  const [w, pitch] = n >= 4 ? [240, 256] : warm ? [240, 276] : [264, 290];
+  return { xs: spread(n, pitch), k: w / FRAME.w, top: 70 };
 }
 
 /* ------------------------------------------------------------------ */
@@ -47,19 +56,22 @@ function row(n: number, from: number, to: number, y: number, most: number): Plac
   return Array.from({ length: n }, (_, i) => ({ x: mid + (i - (n - 1) / 2) * step, y, size }));
 }
 
-/** Everybody who reads, below the frames. In the warm-up nothing else is there, so they are big. */
-export const readersAt = (n: number, warm: boolean): Place[] => (warm ? row(n, 40, 1130, 542, 172) : row(n, 176, 1040, 542, 134));
+/** Everybody who reads, below the frames. In the warm-up nobody else is there, so they are bigger. */
+export const readersAt = (n: number, warm: boolean): Place[] => (warm ? row(n, 40, 1130, 542, 148) : row(n, 176, 1040, 542, 112));
 
-/** The photographers, left and right of their work. `tight`: four frames, or a crowd that reads. */
-export function makersAt(n: number, tight: boolean): Place[] {
-  const edge = tight ? 72 : 116;
-  const size = tight ? 164 : 186;
+/** The photographers, left and right of their work, or below its ends if it has four letters. */
+export function makersAt(n: number, letters: number): Place[] {
+  const edge = letters >= 4 ? 70 : 92;
+  const size = letters >= 4 ? 140 : 186;
   if (n <= 2) return [{ x: edge, y: FLOOR, size }, { x: 1216 - edge, y: FLOOR, size }].slice(0, n);
   return [{ x: edge, y: FLOOR, size }, { x: 1216 - edge - 40, y: FLOOR + 4, size: size * 0.8 }, { x: 1216 - edge + 32, y: FLOOR - 44, size: size * 0.74 }];
 }
 
 /** Once the word is out and there is nothing to argue about: everybody comes back, small enough to leave the plates in view. */
 export const backAt = (n: number): Place[] => row(n, 180, 1036, 544, n <= 4 ? 126 : 114);
+
+/** Where the argued photo ends up: in the middle, `k` times its size, and still creeping closer. */
+export const FORWARD = { x: 608, y: 78, k: 1.24, creep: 0.05 } as const;
 
 /** The argument: the photo has come forward, and these stand to one side of it, the first one closest. */
 export function sideAt(n: number, side: -1 | 1): Place[] {
@@ -68,12 +80,17 @@ export function sideAt(n: number, side: -1 | 1): Place[] {
   if (n <= 1) return spots(n, 208, 0, FLOOR, 292);
   if (n === 2) return spots(2, 188, 172, FLOOR, 270);
   if (n === 3) return spots(3, 158, 140, FLOOR, 250);
-  if (n === 4) return spots(4, 130, 112, FLOOR, 232);
+  if (n === 4) return spots(4, 130, 106, FLOOR, 240);
   const front = Math.ceil(n / 2);
-  return [...spots(front, 124, 106, FLOOR, 232), ...spots(n - front, 110, 106, FLOOR - 76, 282)];
+  const step = Math.min(106, 320 / (front - 1));
+  return [...spots(front, 124, step, FLOOR, 240), ...spots(n - front, 110, step, FLOOR - 76, 282)];
 }
 
-/** Who stands where in the argument: those who saw something else on the left, whoever hung it and those who agree on the right. */
+/**
+ * The two camps of the argument: those who saw something else, and whoever hung
+ * it with those who agree. The one who hung it stays on the side they stand on
+ * already, so that nobody walks through the picture.
+ */
 export function sides(reading: Reading, word: string, owner: PlayerId | null, makers: readonly PlayerId[]): { left: PlayerId[]; right: PlayerId[] } {
   const { slot } = reading.verdict;
   const groups = reading.tallies[slot];
@@ -81,7 +98,7 @@ export function sides(reading: Reading, word: string, owner: PlayerId | null, ma
   const right = [...(owner ? [owner] : []), ...makers.filter((id) => id !== owner), ...groups.filter((g) => g.letter === word[slot]).flatMap((g) => g.who)];
   // The TV hung it and nobody agrees with it: then they stand on both sides and point at it.
   if (!right.length) return { left: wrong.slice(0, Math.ceil(wrong.length / 2)), right: wrong.slice(Math.ceil(wrong.length / 2)) };
-  return { left: wrong, right };
+  return owner && makers.indexOf(owner) === 0 ? { left: right, right: wrong } : { left: wrong, right };
 }
 
 /* ------------------------------------------------------------------ */
@@ -91,21 +108,34 @@ export function sides(reading: Reading, word: string, owner: PlayerId | null, ma
 /** One turn of a plate, and how long it takes until the right letter is there. */
 const TURN = 0.115;
 export const LAND = TURN * 3;
-/** Before the last plate turns, everything holds its breath for this long. */
-export const HOLD = 1.05;
+/** After its letter a misread frame drops off one nail. The last one takes its time. */
+export const DROP = 0.05;
+const LAST_DROP = 0.25;
+/** And after that the hands come down. */
+const HANDS = 0.65;
 /** Somebody else points at the photo every so often. */
 const POINTING = 0.8;
 
-export type Moment = { at: number; what: "typed" | "hold" | "verdict" | "ask" | "points" } | { at: number; what: "turn" | "land" | "point"; k: number };
+export type Moment = { at: number; what: "typed" | "hold" | "drop" | "hands" | "verdict" | "ask" | "points" } | { at: number; what: "turn" | "land" | "point"; k: number };
+
+/** The seconds around the last plate: everything holds its breath, the letter is there, the frame gives way, the hands come down. Then nothing until the verdict. */
+export function lastPlate({ flips }: ShowTimes): { hold: number; land: number; drop: number; hands: number } {
+  const last = flips[flips.length - 1];
+  // Not before the plate before it has come to rest.
+  const hold = Math.max(last - 1.5, (flips[flips.length - 2] ?? 0) + LAND + 0.3);
+  return { hold, land: last + LAND, drop: last + LAND + LAST_DROP, hands: last + LAND + HANDS };
+}
 
 /** Everything that happens in a show, in order. */
 export function momentsOf(times: ShowTimes): Moment[] {
-  const last = times.flips[times.flips.length - 1];
+  const { hold, drop, hands } = lastPlate(times);
   const pointing = times.ask === null ? 0 : Math.floor((times.points - times.ask - 0.8) / POINTING);
   const all: Moment[] = [
     { at: times.typed, what: "typed" },
     ...times.flips.flatMap((at, k): Moment[] => [{ at, what: "turn", k }, { at: at + LAND, what: "land", k }]),
-    { at: last - HOLD, what: "hold" },
+    { at: hold, what: "hold" },
+    { at: drop, what: "drop" },
+    { at: hands, what: "hands" },
     { at: times.verdict, what: "verdict" },
     ...(times.ask === null ? [] : [{ at: times.ask, what: "ask" } as const, ...Array.from({ length: pointing }, (_, k): Moment => ({ at: times.ask! + 0.8 + k * POINTING, what: "point", k }))]),
     { at: times.points, what: "points" },
@@ -190,6 +220,20 @@ export function huntersAt(stretch: Stretch, n: number, most: number): Place[] {
   return steps.map((k, i) => ({ x: stretch.x + k * size, y: FLOOR + (i === 2 ? -10 : 0), size }));
 }
 
+/**
+ * How somebody carries a frame of this width under a cloth: in front of their
+ * chest, small enough that their eyes show above it and their feet below.
+ * `face` is where the face is, in figure units (200 to the width of a figure).
+ * `up` is how high the middle of the frame is above the floor, `half` how far
+ * it reaches to either side in figure units, for the hands.
+ */
+export function carrying(frame: number, size: number, face: { y: number; s: number }): { k: number; up: number; half: number } {
+  const u = size / 200;
+  const top = (222 - face.y - 17 * face.s) * u;
+  const k = Math.min(0.62, (top - 16 * u) / tall(frame));
+  return { k, up: top - (tall(frame) * k) / 2, half: (frame * k) / 2 / u };
+}
+
 /* ------------------------------------------------------------------ */
 /* The last wall                                                       */
 /* ------------------------------------------------------------------ */
@@ -211,7 +255,9 @@ export function exhibition(words: number): Hanging {
   let best = { frame: 0, across: 1 };
   for (let across = 1; across <= 6; across++) {
     const down = Math.ceil(words / across);
-    const frame = Math.min((W / across - 26) / 4 - 7, (H / down - plate - 16) / 1.25, 104);
+    // Air between two words, or SANG PLOT reads like one.
+    const air = across <= 3 ? 56 : 40;
+    const frame = Math.min((W / across - air) / 4 - 7, (H / down - plate - 16) / 1.25, 104);
     if (frame > best.frame) best = { frame, across };
   }
   const { across } = best;
@@ -227,4 +273,29 @@ export function exhibition(words: number): Hanging {
       return { x: 553 + ((i % across) - (here - 1) / 2) * (W / across), y: 62 + line * high + (high - tall(frame) - plate - 8) / 2 };
     }),
   };
+}
+
+/** In front of the last wall: whoever won, beside where the photo of the evening will be, and the others in what is left of the floor. They fit under the photo. */
+export function crowdAt(winners: number, rest: number): { winners: Place[]; rest: Place[] } {
+  const beside = [371, 845, 221, 985];
+  if (winners > beside.length) {
+    // So many winners at once: one long row.
+    const step = 950 / (winners + rest);
+    const all = Array.from({ length: winners + rest }, (_, i) => ({ x: 60 + (i + 0.5) * step, y: 538, size: Math.min(118, step * 1.16) }));
+    return { winners: all.slice(0, winners), rest: all.slice(winners) };
+  }
+  const size = winners > 2 ? 146 : 168;
+  const won = beside.slice(0, winners).map((x) => ({ x, y: 542, size }));
+  // The free stretches of floor, one after the other, as if they were one.
+  const edges = [40, ...won.map((p) => p.x).sort((a, b) => a - b).flatMap((x) => [x - size * 0.6, x + size * 0.6]), 1020];
+  const free = Array.from({ length: edges.length / 2 }, (_, i) => [edges[i * 2], edges[i * 2 + 1]] as const).filter(([a, b]) => b - a > 60);
+  const step = free.reduce((sum, [a, b]) => sum + b - a, 0) / Math.max(1, rest);
+  const along = (at: number): number => {
+    for (const [a, b] of free) {
+      if (at <= b - a) return a + at;
+      at -= b - a;
+    }
+    return 1020;
+  };
+  return { winners: won, rest: Array.from({ length: rest }, (_, i) => ({ x: along((i + 0.5) * step), y: 526, size: Math.min(118, step * 1.16) })) };
 }

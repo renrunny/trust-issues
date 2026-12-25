@@ -8,7 +8,8 @@ import type { TableView } from "@/hub/contract";
 import { cx } from "@/hub/kit";
 import { easeInOut, lerp, place, ramp, useFrames } from "@/party";
 import type { Written } from "./engine";
-import { CASE, RAIL_Y, railOf, skyline, slotX, type Block } from "./stage";
+import { FLIGHT } from "./show";
+import { CASE, RAIL_Y, railOf, skyline, slotX, type Block, type Side } from "./stage";
 
 /** A wooden letter of any size, centred on where it is put. */
 export function Wooden({ letter, size, className }: { letter: string; size: number; className?: string }) {
@@ -19,16 +20,30 @@ export function Wooden({ letter, size, className }: { letter: string; size: numb
   );
 }
 
+/** A word in small wooden letters, to stand in a line with other things. */
+export function WoodenWord({ text, size }: { text: string; size: number }) {
+  const side = `${size / 16}rem`;
+  return (
+    <span className="flex" style={{ height: side, gap: "0.1rem" }} role="img" aria-label={text}>
+      {[...text].map((letter, i) => (
+        <span key={i} className="relative" style={{ width: side }}>
+          <span className="absolute" style={{ left: "50%", top: "50%" }}>
+            <Wooden letter={letter} size={size} />
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export interface Landing {
   /** Seconds on the playhead at which each block has become part of its tile. */
   at: readonly number[];
   /** What was already counted this round. */
   before: readonly Written[];
-  /** The blocks jump off the rail here. */
+  /** The blocks lift off the rail here. */
   lift: number;
 }
-
-const FLIGHT = 0.36;
 
 export function Press({ table, blocks, enter, hum, landing }: { table: TableView; blocks: readonly Block[]; /** Seconds until the first letter is stamped. */ enter: number; /** Repeated letters tremble in a slow wave. */ hum: boolean; landing: Landing | null }) {
   const box = useRef<(HTMLDivElement | null)[]>([]);
@@ -54,7 +69,7 @@ export function Press({ table, blocks, enter, hum, landing }: { table: TableView
         el.style.opacity = String(1 - ramp(t, end - 0.2, end));
         return;
       }
-      const hop = Math.sin(ramp(t, landing.lift, landing.lift + 0.2) * Math.PI * 0.5) * 16;
+      const hop = Math.sin(ramp(t, landing.lift, landing.lift + 0.2) * Math.PI * 0.5) * 6;
       const go = easeInOut(ramp(t, end - FLIGHT, end));
       const x = lerp(b.x, goals[k].x, go);
       const y = lerp(b.y - hop, goals[k].y, go * go);
@@ -80,13 +95,13 @@ export function Press({ table, blocks, enter, hum, landing }: { table: TableView
 }
 
 /** What the blocks stand on. The writer's hand goes over the end of it. */
-export function Rails({ blocks, of, down }: { blocks: readonly Block[]; of: number; down: boolean }) {
+export function Rails({ blocks, sides, down }: { blocks: readonly Block[]; sides: readonly Side[]; /** There is nothing on them any more. */ down: boolean }) {
   return (
     <div className="not-the-e-behind" style={{ zIndex: 3 }}>
       <svg className="party-paint" viewBox="0 0 1216 528" aria-hidden>
-        {Array.from({ length: of }, (_, clue) => {
+        {sides.map((side, clue) => {
           if (!blocks.some((b) => b.clue === clue)) return null;
-          const { from, to } = railOf(blocks, clue, of);
+          const { from, to } = railOf(blocks, clue, side);
           return (
             <g key={clue} className="not-the-e-rail" data-down={down ? "" : undefined}>
               <rect x={from} y={RAIL_Y - 3} width={to - from} height="15" rx="5" fill="#6f789a" stroke={INK} strokeWidth="5" />

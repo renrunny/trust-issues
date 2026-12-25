@@ -53,8 +53,8 @@ export function Shop({ view, table }: TvProps<View>) {
     const since = fire ? t - last : -1;
     const kick = since > 0 ? Math.sin(since * 5.2) * 15 * Math.exp(-since * 0.75) : 0;
     const turn = table.calm ? 0 : Math.sin(now * 0.75) * 0.9 + kick;
-    // Down to the letters for the fire, and out of the way of the line that says who did it.
-    const drop = stage * 7 + (fire ? (t < fire.blame - 0.2 ? 20 : -104) : 0);
+    // Down to the letters for the fire, up from the head of the last one, and out of the way of the line that says who did it.
+    const drop = !fire ? stage * 7 : t < fire.dark ? stage * 7 + 20 : t < fire.blame - 0.2 ? -20 : -104;
     const soon = table.calm ? 1 : 0.16;
     const lampAt = hang.current;
     lampAt.drop += (drop - lampAt.drop) * soon;
@@ -74,7 +74,8 @@ export function Shop({ view, table }: TvProps<View>) {
         <path d={Array.from({ length: 24 }, (_, i) => `M${-656 + i * 110} -8V440`).join("")} stroke="#212a44" strokeWidth="4" />
       </Paint>
       <Paint ref={light} moves style={{ ...hung, transition: "opacity 0.18s" }}>
-        <path d="M556 62L236 452H980L660 62z" fill={glow.wall} />
+        {/* It goes on behind the counter, so that its end never shows when the lamp goes up. */}
+        <path d="M556 62L118 596H1098L660 62z" fill={glow.wall} />
       </Paint>
       <Paint>
         <rect x="-700" y={COUNTER} width="2600" height="70" fill="#7a4a2b" />

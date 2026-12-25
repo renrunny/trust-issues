@@ -11,7 +11,7 @@ import { useRef } from "react";
 import type { Outcome } from "./engine";
 import { YELLOW } from "./owl";
 import { curve, type Sleeper, type Span } from "./sleep";
-import { FLOOR, headOf, type Balloon, type Spot } from "./stage";
+import { FLOOR, type Balloon, type Spot } from "./stage";
 
 const quoted = (text: string) => `“${text}”`;
 
@@ -19,12 +19,26 @@ function at({ x, bottom, w, type, tail, reach }: Balloon): CSSProperties {
   return { left: `${x / 16}rem`, bottom: `${(528 - bottom) / 16}rem`, width: `${w / 16}rem`, fontSize: `${type}rem`, "--tail": `${tail / 16}rem`, "--reach": `${reach / 16}rem` } as CSSProperties;
 }
 
+/** What becomes of somebody's words when she wakes up: they go dark with the room, they are gone while she looks, they come back worth nothing, and they lie on the floor. */
+export type Fate = "dark" | "gone" | "void" | "fell";
+
 /** Over somebody's head: nothing yet (it's their turn), three dots (they are talking), or what they said. */
-export function Words({ box, text, dots, fell, behind, nth, calm, children }: { box: Balloon; text: string | null; dots?: boolean; /** In the dark for a moment. */ behind?: boolean; /** It doesn't count any more. */ fell?: boolean; nth: number; calm: boolean; children?: ReactNode }) {
-  const drop = FLOOR + 50 - box.bottom - (nth % 3) * 6;
+export function Words({ box, owner, text, dots, fate, nth, calm, children }: { box: Balloon; owner: Spot; text: string | null; dots?: boolean; fate?: Fate; nth: number; calm: boolean; children?: ReactNode }) {
+  // At the feet of whoever said it, not on their name and not on their neighbor's words.
+  // A long one is folded first, or it would have to be so small that nobody can read it.
+  const wide = owner.room * 1.7;
+  const slip = fate === "void" || fate === "fell";
+  const fall = { "--slide": `${(owner.x - box.x - box.w / 2) / 16}rem`, "--drop": `${(FLOOR + 4 - box.bottom - (nth % 3) * 6) / 16}rem`, "--shrink": Math.min(0.8, owner.room / Math.min(box.w, wide)), "--roll": `${[-7, 5, -3, 8, -5, 4][nth % 6]}deg` };
   return (
-    <div className="shushing-words" style={{ ...at(box), zIndex: behind ? 17 : fell ? 45 : 40, "--drop": `${drop / 16}rem`, "--roll": `${[-7, 5, -3, 8, -5, 4][nth % 6]}deg` } as CSSProperties} data-fell={fell ? "" : undefined} data-calm={calm ? "" : undefined}>
-      <div key={text === null ? "wait" : "said"} className={cx("shushing-balloon", text === null && "shushing-small")} data-waits={text === null && !dots ? "" : undefined}>
+    <div
+      className="shushing-words"
+      style={{ ...at(box), zIndex: fate === "dark" ? 17 : fate === "fell" ? 45 : 40, ...fall } as CSSProperties}
+      data-gone={fate === "gone" ? "" : undefined}
+      data-void={slip ? "" : undefined}
+      data-fell={fate === "fell" ? "" : undefined}
+      data-calm={calm ? "" : undefined}
+    >
+      <div key={text === null ? "wait" : "said"} className={cx("shushing-balloon", text === null && "shushing-small")} style={slip && box.w > wide ? { maxWidth: `${wide / 16}rem` } : undefined} data-waits={text === null && !dots ? "" : undefined}>
         {text !== null ? (
           quoted(text)
         ) : (
@@ -106,6 +120,13 @@ export function Tape({ outcome, sound, her, table, calm }: { outcome: Outcome; s
 /* Fingers                                                             */
 /* ------------------------------------------------------------------ */
 
+/** A finger stops this far from the cheek it points at. */
+const CLOSE = 8;
+/** From the wrist to the fingertip, in the units of the glove. */
+const GLOVE = 37;
+/** An arm shorter than this goes to somebody standing next to it, and nearly straight. */
+const NEXT_DOOR = 230;
+
 const onFigure = (s: Spot, p: { x: number; y: number }) => ({ x: s.x + ((p.x - 100) * s.size) / 200, y: s.y + ((p.y - 222) * s.size) / 200 });
 
 /** Arms as long as they need to be, each one shooting out at its moment. `until`: they have made their point. */
@@ -120,26 +141,36 @@ export function Fingers({ table, votes, order, times, until, spots }: { until: n
       if (!g || !from || !goal) return;
       const out = table.calm ? 0.01 : 0.24;
       const k = easeOut(ramp(t, times[i], times[i] + out)) - (until === null ? 0 : easeOut(ramp(t, until - out, until)));
-      const now = `${k.toFixed(3)}:${from.x}:${goal.x}`;
+      const gone = k < 0.01;
+      const now = gone ? "" : `${k.toFixed(3)}:${from.x}:${goal.x}`;
       if (done.current[id] === now) return;
       done.current[id] = now;
-      g.style.display = k <= 0 ? "none" : "";
-      if (k <= 0) return;
+      // Never a hand without an arm.
+      g.style.display = gone ? "none" : "";
+      if (gone) return;
       const way = goal.x >= from.x ? 1 : -1;
       const start = onFigure(from, shoulder(table.who(id).avatar, way > 0 ? "r" : "l"));
-      // Several fingers at one head: one above the other.
-      const same = order.filter((o) => votes[o] === votes[id] && (spots[o]?.x ?? 0) < goal.x === way > 0);
+      // Several fingers at one head: one above the other, whoever stands nearest on top.
+      const gap = (o: PlayerId) => Math.abs((spots[o]?.x ?? 0) - goal.x);
+      const same = order.filter((o) => votes[o] === votes[id] && (spots[o]?.x ?? 0) < goal.x === way > 0).sort((a, b) => gap(a) - gap(b));
       const nth = same.indexOf(id);
-      const hand = Math.max(0.72, (from.size / 200) * 1.1);
-      const tip = { x: goal.x - way * (goal.size * 0.36 + 34 * hand), y: headOf(goal) + goal.size * 0.46 + (nth - (same.length - 1) / 2) * 30 * hand };
-      const far = Math.abs(goal.x - from.x) > 380;
+      const { face } = memberOf(table.who(votes[id]).avatar);
+      const cheek = onFigure(goal, { x: 100 - way * Math.max(100 - shoulder(table.who(votes[id]).avatar, "l").x + 4, 42 * face.s), y: face.y + 6 });
+      let hand = Math.max(0.72, (from.size / 200) * 1.1);
+      const wrist = (size: number) => cheek.x - way * (CLOSE + GLOVE * size);
+      // No room between the two of them: a smaller hand, straight from the shoulder.
+      if ((wrist(hand) - start.x) * way < 12) hand *= 0.8;
+      const tip = { x: way > 0 ? Math.max(wrist(hand), start.x + 4) : Math.min(wrist(hand), start.x - 4), y: cheek.y + (nth - (same.length - 1) / 2) * 30 * hand };
+      const near = Math.abs(tip.x - start.x) < NEXT_DOOR;
       const end = { x: start.x + (tip.x - start.x) * k, y: start.y + (tip.y - start.y) * k };
-      // Across the room they hang down in front of her desk, so that she can be seen. Next door they go over the top.
-      const bend = far ? Math.max(start.y, tip.y) + 96 + nth * 14 : Math.min(start.y, tip.y) - 60 - nth * 16;
+      // Across the room they hang down in front of her desk, so that she can be seen.
+      const bend = near ? Math.min(start.y, tip.y) - 14 : Math.max(start.y, tip.y) + (Math.abs(goal.x - from.x) > 380 ? 96 : 40) + nth * 14;
       const c = { x: (start.x + end.x) / 2, y: start.y + (bend - start.y) * k };
       const d = `M${start.x} ${start.y}Q${c.x} ${c.y} ${end.x} ${end.y}`;
       for (const p of g.querySelectorAll("path[data-arm]")) p.setAttribute("d", d);
-      const angle = (Math.atan2(end.y - c.y, end.x - c.x) * 180) / Math.PI;
+      const slope = (Math.atan2(end.y - c.y, Math.abs(end.x - c.x)) * 180) / Math.PI;
+      const level = near ? Math.max(-20, Math.min(20, slope)) : slope;
+      const angle = way > 0 ? level : 180 - level;
       g.querySelector("[data-hand]")?.setAttribute("transform", `translate(${end.x} ${end.y}) rotate(${angle}) scale(${hand} ${way * hand})`);
     });
   });
@@ -173,11 +204,13 @@ export function LittleHands({ n, most }: { n: number; /** The highest number any
   );
 }
 
-/** The bill. Slides from her desk to whoever has to pay it, and once in a game to somebody else. */
-export function Bill({ x, y, amount, calm, shown }: { x: number; y: number; amount: number; calm: boolean; shown: boolean }) {
+/** The bill. Slides from her desk to whoever has to pay it. The last one of the game comes back, and goes out again as something else. */
+export function Bill({ x, y, small, calm, shown, children }: { x: number; y: number; small?: boolean; calm: boolean; shown: boolean; children: string }) {
   return (
-    <div className="party-at shushing-bill" data-calm={calm ? "" : undefined} style={{ transform: place(x, y), zIndex: 46, opacity: shown ? 1 : 0 }}>
-      <div className={shown && !calm ? "shushing-stamped" : undefined}>Fine: {amount}</div>
+    <div className="party-at shushing-bill" data-calm={calm ? "" : undefined} data-small={small ? "" : undefined} style={{ transform: place(x, y), zIndex: 46, opacity: shown ? 1 : 0 }}>
+      <div key={children} className={shown && !calm ? "shushing-stamped" : undefined}>
+        {children}
+      </div>
     </div>
   );
 }

@@ -35,13 +35,15 @@ const DEVELOP_SECONDS = 5;
 /** Also when every frame is full: the last retake may still be on its way, and the TV has photos to load. */
 const DEVELOP_FULL_SECONDS = 3;
 /** The warm-up comes with a keyboard nobody has seen before. */
-const FIRST_READ_SECONDS = 28;
-const READ_SECONDS = 20;
+const FIRST_READ_SECONDS = 30;
+const READ_SECONDS = 21;
+/** With four or five teams there are up to fifteen readings. */
+const QUICK_READ_SECONDS = 20;
 /** Half of the readers are done: the others get this much longer... */
 const HURRY_SECONDS = 8;
 /** ...but never less than this in all, so that typing nonsense at once doesn't rush anybody. */
 const READ_AT_LEAST = 12;
-const FIRST_READ_AT_LEAST = 18;
+const FIRST_READ_AT_LEAST = 20;
 const LOCK_SECONDS = 1;
 /** A team can't get bigger than this, however many people turn up late. */
 const TEAM_MAX = 3;
@@ -256,7 +258,7 @@ function read(s: State, up: number, table: Table): State {
   s.reading = null;
   s.told = null;
   s.settling = false;
-  table.timer(up < 0 ? FIRST_READ_SECONDS : READ_SECONDS);
+  table.timer(up < 0 ? FIRST_READ_SECONDS : s.teams.length >= 4 ? QUICK_READ_SECONDS : READ_SECONDS);
   return s;
 }
 

@@ -18,7 +18,7 @@ import { EARLY_WALLS, LATE_WALLS_LIST } from "./content";
 import { blocked } from "./content/blocked";
 import { chooseWall, freshest, handOut } from "./deck";
 import { ALPHABET, burn, culprits, LATE_FROM, saved, trouble, TROUBLE, without, type Ash, type Written } from "./engine";
-import { answerTimes, BACK, fireTimes } from "./show";
+import { answerTimes, backTimes, fireTimes } from "./show";
 
 export const ROUNDS = 5;
 /** What a right guess is worth in each round, to the guesser and to the writer. */
@@ -245,7 +245,7 @@ function answer(s: State, table: Table): State {
     const feat = (k: Written, r: number) => r * 10 - new Set(k.text).size;
     if (!old || feat(plain, s.round) >= feat(old, old.round)) s[right.length ? "gem" : "dud"] = { ...plain, thing: s.wall[at], round: s.round };
   }
-  table.timer(answerTimes(s.round).end, { steady: true });
+  table.timer(answerTimes(s.round, s.turn + 1).end, { steady: true });
   return s;
 }
 
@@ -279,7 +279,7 @@ function comeBack(s: State, table: Table): State {
   s.back = saved(s.votes, s.burnt);
   s.burnt = without(s.burnt, [s.back]);
   s.alive = [...ALPHABET].filter((c) => s.alive.includes(c) || c === s.back).join("");
-  table.timer(BACK.end, { steady: true });
+  table.timer(backTimes(Object.keys(s.votes).length > 0).end, { steady: true });
   return s;
 }
 

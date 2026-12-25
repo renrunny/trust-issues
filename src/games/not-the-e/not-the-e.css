@@ -30,7 +30,7 @@
   transition: transform 0.16s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 .not-the-e-riser { position: absolute; inset: 0; transform-origin: 50% 100%; transition: transform 0.16s cubic-bezier(0.3, 1.5, 0.5, 1); }
-.not-the-e-case[data-slow] :is(.not-the-e-peg, .not-the-e-riser) { transition: transform 0.55s cubic-bezier(0.4, 0, 0.3, 1); }
+.not-the-e-case[data-glide] :is(.not-the-e-peg, .not-the-e-riser) { transition: transform var(--glide) cubic-bezier(0.4, 0, 0.3, 1); }
 .not-the-e-tile {
   position: absolute;
   inset: 0 0.08rem;
@@ -63,6 +63,7 @@
   animation: not-the-e-bump 0.22s ease-out both;
 }
 .not-the-e-count[data-hot] { color: #ff7a5c; }
+.not-the-e-count[data-lead] { font-size: 2.6rem; }
 /* A gain ends up a little higher than it starts. */
 .not-the-e-face-gain b { transform: translateY(-0.55rem); }
 .not-the-e-share { color: #ff7a5c; font-family: var(--font-display); font-size: 2rem; font-weight: 800; line-height: 1; paint-order: stroke; -webkit-text-stroke: 0.36rem #1b2036; }
@@ -238,6 +239,8 @@
 
 .not-the-e-pop { animation: not-the-e-pop 0.28s cubic-bezier(0.3, 1.7, 0.5, 1) both; }
 @keyframes not-the-e-pop { from { opacity: 0; transform: scale(0.5); } }
+.not-the-e-note-turn { animation: not-the-e-note-turn 0.11s ease-in both; }
+@keyframes not-the-e-note-turn { to { opacity: 0; transform: scaleX(0); } }
 
 .not-the-e-dark {
   position: absolute;
@@ -255,7 +258,7 @@
 .not-the-e-whoosh[data-dying] { animation: not-the-e-dying 0.27s ease-in both; }
 @keyframes not-the-e-dying { to { transform: scale(0.25, 0); } }
 /* The biggest line of the game stands in front of the lamp. */
-.not-the-e-verdict > * { background: #12122a; }
+.not-the-e-verdict > * { background: #12122a; white-space: nowrap; }
 
 /* ------------------------------------------------------------------ */
 /* Phones                                                              */
@@ -288,8 +291,8 @@
   line-height: 1;
   padding-bottom: 0.08em;
 }
-.not-the-e-slots { display: flex; gap: 0.35rem; }
-.not-the-e-slots > span { width: 3.1rem; height: 3.3rem; border-radius: 0.4rem; background: #0c0a1d; box-shadow: inset 0 0 0 2px #ffffff2e; font-size: 2.3rem; }
+.not-the-e-slots { display: flex; width: 100%; justify-content: center; gap: 0.35rem; }
+.not-the-e-slots > span { flex: 1 1 0; max-width: 3.1rem; height: 3.3rem; border-radius: 0.4rem; background: #0c0a1d; box-shadow: inset 0 0 0 2px #ffffff2e; font-size: 2.3rem; }
 .not-the-e-slots > span[data-on] { box-shadow: none; animation: not-the-e-pop 0.14s ease-out both; }
 
 /* Ten keys across the whole phone. A key is as large as its share of the board: what looks like a gap belongs to it. */
@@ -301,6 +304,7 @@
 .not-the-e-keys > div:nth-child(2) > :last-child { grid-column: span 3; padding-right: calc(33.4% + 0.08rem); }
 .not-the-e-keys > div:nth-child(3) > :first-child { grid-column: span 4; padding-left: calc(50% + 0.07rem); }
 .not-the-e-key > span:first-child {
+  position: relative;
   display: grid;
   height: 100%;
   place-items: center;
@@ -319,7 +323,7 @@
 .not-the-e-key[data-state="burnt"] > span:first-child::after { content: ""; width: 62%; height: 0.38rem; margin-top: 2.2rem; border-radius: 50%; background: #4b4356; }
 .not-the-e-key[data-state="locked"] > span:first-child { background: #4a4664; box-shadow: inset 0 -0.28rem 0 #35324c; color: #a9a4c8; padding-bottom: 1.3rem; font-size: 1.2rem; }
 .not-the-e-key[data-state="fresh"] > span:first-child { background: #1c1422; box-shadow: inset 0 0 0 2px #ff6b4a; color: #ff8a70; }
-.not-the-e-lock { position: absolute; left: 50%; bottom: 0.65rem; width: 0.95rem; transform: translateX(-50%); color: #ffcc3d; pointer-events: none; }
+.not-the-e-lock { position: absolute; left: 50%; bottom: 0.5rem; width: 0.95rem; transform: translateX(-50%); color: #ffcc3d; pointer-events: none; }
 .not-the-e-erase { grid-column: span 4; }
 .not-the-e-erase > span:first-child { background: #2e2766; box-shadow: inset 0 -0.28rem 0 #1d1842; color: var(--color-paper); }
 .not-the-e-erase:active > span:first-child { background: #453b92; }
@@ -338,10 +342,11 @@
 .not-the-e-guilty { display: flex; justify-content: center; gap: 0.08em; margin-top: 0.4rem; color: var(--color-paper); font-family: var(--font-display); font-size: 3rem; font-weight: 800; line-height: 1; }
 .not-the-e-guilty [data-lit] { color: var(--color-coral); }
 
-.not-the-e-graves { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+/* At the bottom, like all other answers: what comes and goes above them must not push them about. */
+.not-the-e-graves { display: grid; margin-top: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
 .not-the-e-graves > button {
   position: relative;
-  height: 4.1rem;
+  height: 4.6rem;
   border-radius: 0.6rem;
   background: #140d1a;
   box-shadow: inset 0 0 0 2px #4b4356;
@@ -355,3 +360,18 @@
 }
 .not-the-e-graves > button > i { position: absolute; right: 0.3rem; bottom: 0.3rem; display: grid; }
 .not-the-e-graves > button[aria-pressed="true"] { background: linear-gradient(#e3b77c 88%, #bd8848 88%); box-shadow: 0 0 0 4px var(--color-mint); color: #22143f; }
+
+/* A small phone, with the browser's bars taking their share: everything a little lower, and nothing below the edge. */
+@media (max-height: 640px) {
+  .not-the-e-write { gap: 0.5rem; }
+  .not-the-e-write h1 { display: none; }
+  .not-the-e-write .not-the-e-card { padding-block: 0.45rem 0.55rem; }
+  .not-the-e-write .not-the-e-slots > span { height: 2.7rem; font-size: 1.9rem; }
+  .not-the-e-keys:not(.not-the-e-keys-small) .not-the-e-key { height: 3.1rem; }
+  .not-the-e-key[data-state="burnt"] > span:first-child::after { margin-top: 1.7rem; }
+  .not-the-e-key[data-state="locked"] > span:first-child { padding-bottom: 1.1rem; font-size: 1rem; }
+  .not-the-e-lock { bottom: 0.35rem; width: 0.85rem; }
+  .party-choice.not-the-e-thing { min-height: 3.6rem; }
+  .not-the-e-graves { gap: 0.4rem; }
+  .not-the-e-graves > button { height: 3.5rem; }
+}

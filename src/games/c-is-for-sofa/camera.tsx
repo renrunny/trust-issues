@@ -7,14 +7,17 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ems } from "@/hub/kit";
 import { shrinkPhoto, uploadClip } from "@/party";
 
 export type CameraState = "off" | "asking" | "on" | "refused";
+/** How a request for the camera ended. "stale": it was no longer wanted by the time it was answered, which says nothing about a no. */
+export type Opened = "on" | "refused" | "stale";
 
 export interface Camera {
   state: CameraState;
-  /** Asks for the camera, or does nothing if it is running. Call it straight from a tap. */
-  open: () => Promise<boolean>;
+  /** Asks for the camera, or does nothing if it is running. Call it straight from a tap. A second tap waits for the same answer. */
+  open: () => Promise<Opened>;
   /** From the camera on the back to the one on the front, and back again. */
   flip: () => void;
   /** Goes on the <video>. */
@@ -30,6 +33,7 @@ export function useCamera(wanted: boolean): Camera {
   const facing = useRef<"environment" | "user">("environment");
   /** Only the newest request counts. */
   const request = useRef(0);
+  const pending = useRef<Promise<Opened> | null>(null);
 
   const show = useCallback(() => {
     const el = screen.current;
@@ -40,13 +44,12 @@ export function useCamera(wanted: boolean): Camera {
 
   const letGo = useCallback(() => {
     request.current++;
+    pending.current = null;
     for (const t of stream.current?.getTracks() ?? []) t.stop();
     stream.current = null;
   }, []);
 
-  const open = useCallback(async () => {
-    if (stream.current?.getVideoTracks()[0]?.readyState === "live") return true;
-    letGo();
+  const ask = useCallback(async (): Promise<Opened> => {
     const mine = request.current;
     setState("asking");
     try {
@@ -54,7 +57,7 @@ export function useCamera(wanted: boolean): Camera {
       const got = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing.current, width: { ideal: 1280 }, height: { ideal: 960 } } });
       if (mine !== request.current) {
         for (const t of got.getTracks()) t.stop();
-        return false;
+        return "stale";
       }
       stream.current = got;
       // A phone call takes the camera away. The next tap asks for it again.
@@ -65,12 +68,25 @@ export function useCamera(wanted: boolean): Camera {
       });
       setState("on");
       show();
-      return true;
+      return "on";
     } catch {
-      if (mine === request.current) setState("refused");
-      return false;
+      if (mine !== request.current) return "stale";
+      setState("refused");
+      return "refused";
     }
-  }, [letGo, show]);
+  }, [show]);
+
+  const open = useCallback((): Promise<Opened> => {
+    if (pending.current) return pending.current;
+    if (stream.current?.getVideoTracks()[0]?.readyState === "live") return Promise.resolve("on");
+    letGo();
+    const asked = ask();
+    pending.current = asked;
+    void asked.then(() => {
+      if (pending.current === asked) pending.current = null;
+    });
+    return asked;
+  }, [ask, letGo]);
 
   const flip = useCallback(() => {
     facing.current = facing.current === "user" ? "environment" : "user";
@@ -108,11 +124,28 @@ export interface Shot {
   clip?: string;
 }
 
-/** Shrinks, shows and sends photos. `hang` tells the game, and says whether it took it. */
-export function useShots(code: string, hang: (slot: number, clip: string) => Promise<boolean>) {
+/** Longer than it takes this phone to hear that the game is paused. */
+const HEARS_MS = 2000;
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * Shrinks, shows and sends photos. `hang` tells the game, and says whether it
+ * took it. Belongs to one hunt: a photo that arrives after it is thrown away,
+ * or it would hang in the next word.
+ */
+export function useShots(code: string, paused: boolean, hang: (slot: number, clip: string) => Promise<boolean>) {
   const [shots, setShots] = useState<Readonly<Record<number, Shot>>>({});
   const newest = useRef<Record<number, string>>({});
   const urls = useRef<string[]>([]);
+  const alive = useRef(false);
+  const pausedNow = useRef(paused);
+  useEffect(() => {
+    pausedNow.current = paused;
+  }, [paused]);
+  useEffect(() => {
+    alive.current = true;
+    return () => void (alive.current = false);
+  }, []);
   useEffect(() => {
     const all = urls.current;
     return () => all.forEach((u) => URL.revokeObjectURL(u));
@@ -123,13 +156,20 @@ export function useShots(code: string, hang: (slot: number, clip: string) => Pro
     const url = blob ? URL.createObjectURL(blob) : "";
     if (url) urls.current.push(url);
     newest.current[slot] = url;
-    const put = (shot: Shot) => newest.current[slot] === url && setShots((was) => ({ ...was, [slot]: shot }));
+    /** Still this hunt, and no later photo for the same letter. */
+    const wanted = () => alive.current && newest.current[slot] === url;
+    const put = (shot: Shot) => wanted() && setShots((was) => ({ ...was, [slot]: shot }));
     if (!blob) return void put({ url, state: "lost" });
     put({ url, state: "sending" });
     const clip = await uploadClip(code, blob);
-    // A later photo for the same letter is already on its way.
-    if (newest.current[slot] !== url) return;
-    const hung = clip !== null && (await hang(slot, clip));
+    if (!wanted()) return;
+    let hung = clip !== null && (await hang(slot, clip));
+    if (clip !== null && !hung) {
+      // It did arrive. Most likely the game is paused, which this phone may not have heard yet: once more when it goes on.
+      await wait(HEARS_MS);
+      while (wanted() && pausedNow.current) await wait(250);
+      hung = wanted() && (await hang(slot, clip));
+    }
     put({ url, state: hung ? "there" : "lost", clip: clip ?? undefined });
   };
   return { shots, keep };
@@ -143,19 +183,23 @@ export function useShots(code: string, hang: (slot: number, clip: string) => Pro
  * not even in the front camera: you would bend yourself into a C and hang up
  * its mirror image.
  */
-export function Viewfinder({ state, screen, letter, strip, onShoot, onWake, onFlip, onClose, note }: { state: CameraState; screen: Camera["video"]; letter: string; /** The other letters, to switch to. */ strip: ReactNode; onShoot: () => void; onWake: () => void; onFlip: () => void; onClose: () => void; note?: ReactNode }) {
+export function Viewfinder({ state, screen, letter, rule, strip, onShoot, onWake, onFlip, onClose, note }: { state: CameraState; screen: Camera["video"]; letter: string; /** What every photo has to stick to. */ rule: string; /** The other letters, to switch to. */ strip: ReactNode; /** Says whether it took one. */ onShoot: () => boolean; onWake: () => void; onFlip: () => void; onClose: () => void; note?: ReactNode }) {
   const [blink, setBlink] = useState(0);
   const ready = state === "on";
+  const asking = state === "asking";
   return (
     <section className="c-is-for-sofa-finder">
       <div className="c-is-for-sofa-finder-frame">
         <video ref={screen} playsInline muted autoPlay />
-        {!ready && <p>{state === "asking" ? "Waiting for the camera." : "Tap the button to wake the camera."}</p>}
+        {!ready && <p>{asking ? "Waiting for the camera." : "Tap the button to wake the camera."}</p>}
         {blink > 0 && <span key={blink} className="c-is-for-sofa-blink" />}
         <b className="c-is-for-sofa-target">{letter}</b>
+        {note}
       </div>
+      <p className="c-is-for-sofa-reminder" style={{ fontSize: `min(1.15rem, calc((100vw - 2.6rem) / ${(ems(rule) * 1.04).toFixed(2)}))` }}>
+        {rule}
+      </p>
       <div className="c-is-for-sofa-strip">{strip}</div>
-      {note}
       <div className="c-is-for-sofa-controls">
         <button type="button" className="btn btn-ghost" data-testid="close-camera" onClick={onClose}>
           Back
@@ -165,13 +209,14 @@ export function Viewfinder({ state, screen, letter, strip, onShoot, onWake, onFl
           className="c-is-for-sofa-shutter"
           data-testid="shutter"
           aria-label={`Take the photo for ${letter}`}
+          aria-disabled={asking}
           onClick={() => {
-            if (!ready) return onWake();
-            setBlink((n) => n + 1);
-            onShoot();
+            if (asking) return;
+            if (!ready) onWake();
+            else if (onShoot()) setBlink((n) => n + 1);
           }}
         />
-        <button type="button" className="btn btn-ghost" data-testid="flip" onClick={onFlip}>
+        <button type="button" className="btn btn-ghost" data-testid="flip" disabled={asking} onClick={onFlip}>
           Flip
         </button>
       </div>

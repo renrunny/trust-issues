@@ -17,6 +17,7 @@ import {
   accused,
   ALL_OUT,
   anyway,
+  armOrder,
   AWAKE_SHOW,
   calmTimes,
   enough,
@@ -274,6 +275,14 @@ describe("what a line is worth", () => {
     }
     expect(AWAKE_SHOW.end).toBeLessThan(5);
   });
+
+  it("points at whoever pays last, and keeps everybody waiting for the last finger", () => {
+    const votes = { a: "b", b: "a", c: "b", d: "c" };
+    expect(armOrder(votes, "b")).toEqual(["b", "d", "a", "c"]);
+    expect(armOrder(votes, null)).toEqual(["a", "b", "c", "d"]);
+    const { arms } = fineTimes(4);
+    expect(arms[3] - arms[2]).toBeCloseTo(arms[1] - arms[0] + 0.5);
+  });
 });
 
 /* ------------------------------------------------------------------ */
@@ -326,6 +335,28 @@ describe("the phone on the table", () => {
     const sounds: Span[] = [[1, 2], [3, 4.5], [7, 7.5], [9, 11]];
     const all = listenTo(room(), 14, during(sounds));
     expect(heard(all.filter((_, i) => i % 3 !== 1))).toEqual(heard(all));
+  });
+
+  it("has nothing to say about the time before it was switched on", () => {
+    // Reloaded five seconds into a stretch, in the middle of a laugh.
+    const sent: NonNullable<ReturnType<typeof report>>[] = [];
+    const ear = room();
+    for (let t = 5; t <= 9; t += 0.025) {
+      hear(ear, t, during([[3, 6]])(t));
+      const r = report(ear);
+      if (r) sent.push(r);
+    }
+    expect(Math.min(...sent.map((r) => r.since))).toBeGreaterThanOrEqual(5);
+    expect(heard([{ type: "heard", since: 0, upTo: 4.8, on: true, spans: [[3, 4.8]] }, ...sent])[0]).toEqual([3, 4.8]);
+  });
+
+  it("doesn't take a phone call for a very long laugh", () => {
+    const ear = room();
+    listenTo(ear, 2, during([[1.5, 3]]));
+    // Four seconds without a single measurement, and then it is quiet.
+    for (let t = 6; t <= 8; t += 0.025) hear(ear, t, -52);
+    expect(ear.spans).toHaveLength(1);
+    expect(ear.spans[0][1]).toBeLessThan(2.1);
   });
 
   it("gets used to a dishwasher, but not to a voice", () => {
@@ -927,6 +958,12 @@ describe("the ear", () => {
     expect(state(t)).toMatchObject({ phase: "practice", tries: 2, ear: "p1" });
     t.pass();
     expect(state(t)).toMatchObject({ phase: "read", stretch: 1, ear: null });
+    // Somebody has to be told, and that phone is still lying on the table.
+    expect(view(t).gaveUp).toBe("p1");
+    expect(hintFor(view(t, "p1"), "p1", 0, "locked")).toContain("Buttons it is.");
+    expect(hintFor(view(t, "p2"), "p2", 0, "locked")).not.toContain("Buttons");
+    until(t, "read", 2);
+    expect(view(t).gaveUp).toBeNull();
     expect(PRACTICE.end).toBeLessThan(10);
   });
 
@@ -1032,6 +1069,19 @@ describe("the ear", () => {
     expect(state(t).deaf).toBe(false);
     until(t, "stretch", 3);
     expect(state(t)).toMatchObject({ deaf: true, strikes: 2 });
+  });
+
+  it("is forgiven as soon as somebody taps that phone", () => {
+    const t = listening();
+    say(t, "p2", 5, 7);
+    until(t, "stretch", 2);
+    say(t, "p2", 5, 7);
+    until(t, "read", 3);
+    expect(state(t)).toMatchObject({ deaf: true, strikes: 2 });
+    send(t, "p1", { type: "ear" });
+    expect(state(t)).toMatchObject({ ear: "p1", deaf: false, strikes: 0 });
+    until(t, "stretch", 3);
+    expect(state(t).deaf).toBe(false);
   });
 
   it("isn't trusted any more once it has nodded off, even if the first to notice only tells on somebody", () => {
@@ -1193,7 +1243,11 @@ describe("people", () => {
     const lines = view(t).speakers;
     expect(lines).toHaveLength(4);
     const quiet = t.people.map((p) => p.id).filter((id) => !lines.includes(id));
+    // With a phone on the table they would have nothing to press all evening, so they are asked.
+    expect(view(t, quiet[1]).untouched).toBe(true);
     for (const id of quiet.slice(1)) send(t, id, { type: "here" });
+    expect(view(t, quiet[0]).untouched).toBe(true);
+    expect(view(t, quiet[1]).untouched).toBeUndefined();
     converse(t, lines);
     until(t, "read", 2);
     expect(state(t).scores).toMatchObject({ [quiet[0]]: 0, [quiet[1]]: ALL_OUT, [quiet[3]]: ALL_OUT });
@@ -1211,13 +1265,33 @@ describe("people", () => {
     };
     const one = end([8, 8, 5, 5], [3, 1, 0, 2]);
     expect(one).toMatchObject({ won: ["p2"], places: { p1: 2, p2: 1, p3: 3, p4: 3 } });
-    expect(one.headline).toBe(`${one.names[0]} and ${one.names[1]} both have 8, but fewer fingers pointed at ${one.names[1]}.`);
+    expect(one.headline).toBe(`${one.names[0]} and ${one.names[1]} tie on 8. Fewer fingers pointed at ${one.names[1]}.`);
     expect(end([8, 8, 8, 5], [3, 1, 1, 0])).toMatchObject({ won: ["p2", "p3"], places: { p1: 3, p2: 1, p3: 1, p4: 4 } });
     const both = end([8, 8, 5, 5], [1, 1, 0, 2]);
     expect(both).toMatchObject({ won: ["p1", "p2"], places: { p1: 1, p2: 1, p3: 3 } });
     expect(both.headline).toContain("share it with 8.");
     expect(end([9, 8, 5, 5], [4, 1, 0, 2]).won).toEqual(["p1"]);
     expect(end([0, 0, 0, 0], [4, 1, 0, 2]).won).toEqual([]);
+  });
+
+  it("says why somebody won in two lines, however many are tied and whatever they are called", () => {
+    const long = ["Grandma Jo", "Aunt Theresa", "Christopher", "Wilhelmina", "Uncle Walter", "Grandpa Bill", "Elisabeth", "Alexander", "Mom", "Dad"];
+    for (const n of [3, 4, 6, 10]) {
+      for (let tied = 1; tied <= n; tied++) {
+        for (let won = 1; won <= tied; won++) {
+          for (const woken of [0, 1, 6]) {
+            const t = table(n);
+            until(t, "read", 6);
+            t.people.forEach((p, i) => (p.name = long[i]));
+            const by = (of: (i: number) => number) => Object.fromEntries(t.people.map((p, i) => [p.id, of(i)]));
+            Object.assign(state(t), { phase: "fine", fine: null, woken, scores: by((i) => (i < tied ? 14 : 3)), fingers: by((i) => (i < won ? 1 : 2)) });
+            t.pass();
+            expect(view(t).winners).toHaveLength(won);
+            expect(t.table.results!.headline.length, t.table.results!.headline).toBeLessThanOrEqual(84);
+          }
+        }
+      }
+    }
   });
 
   it("ends without a winner when nobody says a word", () => {

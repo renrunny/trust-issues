@@ -4,6 +4,7 @@
 
 import type { TableView } from "@/hub/contract";
 import { Avatar, cx } from "@/hub/kit";
+import { WoodenWord } from "./Press";
 import type { View } from "./rules";
 import { fitted } from "./Wall";
 
@@ -14,9 +15,9 @@ function Trophy({ table, title, keep, wide, late }: { table: TableView; title: s
   const w = wide ? 640 : 515;
   return (
     <div className="relative" style={{ width: `${w / 16}rem`, height: "7.8rem" }}>
-      <div className="not-the-e-paper" data-new="" style={{ animationDelay: `${late}s`, gap: "0.15rem" }}>
+      <div className="not-the-e-paper" data-new="" style={{ animationDelay: `${late}s`, gap: "0.3rem" }}>
         <span style={{ fontSize: "1.4rem", opacity: 0.72 }}>{title}</span>
-        <span style={{ fontSize: "2.9rem", letterSpacing: "0.02em" }}>{keep.text}</span>
+        <WoodenWord text={keep.text} size={46} />
         <span className="flex items-center gap-2" style={{ fontSize: `${fitted(`was ${keep.thing}, by ${s.name}`, w - 90, 1.7)}rem` }}>
           was {keep.thing}, by {s.name}
           <Avatar index={s.avatar} mood="happy" className="text-[1.1rem]" />

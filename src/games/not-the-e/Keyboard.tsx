@@ -42,9 +42,11 @@ export function Keyboard({ alive, locked, dead, onKey, onErase, onStump }: { ali
                 }}
                 onClick={(e) => e.detail === 0 && press(letter)}
               >
-                <span>{burnt ? "" : letter}</span>
-                {shut && <Padlock className="not-the-e-lock" />}
-                {puff.letter === letter && burnt && <i key={puff.n} className="not-the-e-puff" />}
+                <span>
+                  {burnt ? "" : letter}
+                  {shut && <Padlock className="not-the-e-lock" />}
+                  {puff.letter === letter && burnt && <i key={puff.n} className="not-the-e-puff" />}
+                </span>
               </button>
             );
           })}

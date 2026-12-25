@@ -241,8 +241,12 @@ export function nextFrame(frames: readonly unknown[], place: number): number | n
 /* The clock on the TV                                                 */
 /* ------------------------------------------------------------------ */
 
-/** When the photos go up, in seconds from the start of a reading. */
-export const readTimes = (letters: number): number[] => Array.from({ length: letters }, (_, i) => 0.3 + i * 0.35);
+/**
+ * When the cloths come off, in seconds from the start of a reading. Before that
+ * the photographers walk in and the room catches its breath. The first ones of
+ * the evening wait until the box of the game has left the screen.
+ */
+export const readTimes = (letters: number, warmup = false): number[] => Array.from({ length: letters }, (_, i) => (warmup ? 3 + i * 0.45 : 1 + i * 0.35));
 
 export interface ShowTimes {
   /** What everybody typed appears under the frames. */
@@ -261,17 +265,18 @@ export interface ShowTimes {
 /**
  * When things happen in the show, in seconds. Up to the last flip it is the
  * same for every reading, so that nobody can tell from the rhythm what is
- * coming. After it, a misread photo gets time for the argument, and a word that
- * everybody could read makes room for the next one. With four or more teams
- * there is more to see, so everything goes a little faster.
+ * coming. After it the room gets a second to gasp before anything is said. Then
+ * a misread photo gets time for the argument, and a word that everybody could
+ * read makes room for the next one. With four or more teams there is more to
+ * see, so everything goes a little faster.
  */
 export function showTimes(letters: number, teams: number, kind: Verdict["kind"]): ShowTimes {
   const quick = teams >= 4;
   const gap = quick ? 0.75 : 0.9;
   /** Before the last frame everything holds its breath. */
-  const breath = quick ? 0.9 : 1.2;
+  const breath = quick ? 1.1 : 1.8;
   const flips = Array.from({ length: letters }, (_, i) => 2.3 + i * gap + (i === letters - 1 ? breath : 0));
   const last = flips[letters - 1];
-  const row = arguable(kind);
-  return { typed: 0.5, flips, verdict: last + 0.7, ask: row ? last + 2 : null, points: last + (!row ? 1.7 : quick ? 4 : 5.5), end: last + (!row ? 3.6 : quick ? 6 : 8) };
+  if (!arguable(kind)) return { typed: 0.5, flips, verdict: last + 1.3, ask: null, points: last + 2.4, end: last + 4.3 };
+  return quick ? { typed: 0.5, flips, verdict: last + 1.4, ask: last + 2.8, points: last + 5.4, end: last + 7.2 } : { typed: 0.5, flips, verdict: last + 1.6, ask: last + 3.4, points: last + 8.4, end: last + 10.4 };
 }

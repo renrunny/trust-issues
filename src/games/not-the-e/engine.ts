@@ -185,7 +185,7 @@ export function burn(clues: readonly Written[], alive: string, take = BURN): Ash
   return ash;
 }
 
-/** The letters that would burn if the round ended with these clues. Their tiles smoke a little while the count is still going on. */
+/** The letters that would burn if the round ended with these clues. Their numbers are coral while the count is still going on. */
 export const inDanger = (clues: readonly Written[], alive: string): string[] =>
   burn(clues, alive)
     .filter((a) => a.uses > 0)

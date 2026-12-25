@@ -166,7 +166,7 @@ function NoiseButton({ button, two, off = false, children, className }: { button
   return (
     <HoldPad testid="pad-noise" button={button} off={off} className={cx("shushing-noise", className)}>
       <span>{children}</span>
-      {two && <small>It takes two of you.</small>}
+      {two && <small className={cx(off && "invisible")}>It takes two of you.</small>}
     </HoldPad>
   );
 }
