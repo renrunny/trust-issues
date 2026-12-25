@@ -19,7 +19,7 @@ import type { View } from "./rules";
 import { beside, current, FIGURE, isDark, PERCH, places, SEAT, type Spot } from "./stage";
 import { swing } from "./swing";
 import { COUNT, ERUPTION, playTimes, RELAY_COUNT, revealTimes, SECONDS, type Tapped } from "./timing";
-import { lengths, playVoice } from "./voices";
+import { knock, lengths, playVoice, useNotes } from "./voices";
 import { HOLE } from "./world";
 import "./woodpecker.css";
 
@@ -37,18 +37,18 @@ function Soundtrack({ view, table }: TvProps<View>) {
   const times = play ? playTimes(play) : null;
   const tune = play?.tune;
   const long = tune ? lengths(tune) : [];
-  useBeats(
+  useNotes(
     table,
     times ? (tune ? times.tune : times.taps) : [],
-    (i) => {
+    (i, at) => {
       const tap = tune ? tune[i].tap : i;
       const part = play?.parts?.find((p) => tap >= p.from && tap < p.to);
       // Looked up now and not before: somebody may have said a moment ago that their phone is silent.
       if (part?.on === "phone") return;
-      if (!tune) return fx.knock();
+      if (!tune) return knock(at);
       const by = part?.by ?? view.performer;
       const voice = by ? view.voices[by] : undefined;
-      if (voice) playVoice(voice, tune[i].note, 0, long[i]);
+      if (voice) playVoice(voice, tune[i].note, at, long[i]);
     },
     `${table.step}:${view.phase}:${view.locked}`,
   );
@@ -722,8 +722,9 @@ function Stage({ view, table }: TvProps<View>) {
         {said.map(({ id, x, y, lines }) => (
           <At key={id} x={x} y={y} z={62}>
             <Say size={BUBBLE.type}>
-              {lines.map((line) => (
-                <span key={line} className="block whitespace-nowrap">
+              {/* "Twinkle," comes twice. */}
+              {lines.map((line, i) => (
+                <span key={i} className="block whitespace-nowrap">
                   {line}
                 </span>
               ))}

@@ -119,7 +119,7 @@ export interface State {
   second: Record<PlayerId, string>;
   /** Who had it from the knocks. Known once they have been counted. */
   heard: PlayerId[];
-  /** How many were guessing when the knocks were counted. */
+  /** How many were guessing when the knocks were counted, and whoever has come back since. */
   asked: number;
   parts: PlayedPart[];
   /** Whose instruments have been heard in the last round. */
@@ -261,7 +261,8 @@ function waiting(s: State): PlayerId[] {
   if (s.phase === "voice") return here(s).filter((id) => !s.picked.includes(id));
   if (s.phase === "song") return here(s).filter((id) => !s.songs[id]);
   const by = performerOf(s);
-  if (s.phase === "live") return by && !s.taps && !s.away.includes(by) ? [by] : [];
+  // From their first tap on nobody hurries them: the TV ticks through the last seconds of whoever it waits for, right into the song.
+  if (s.phase === "live") return by && !s.taps && !s.begun && !s.away.includes(by) ? [by] : [];
   // The performer may still name a number in the tail, but it pays nothing and nobody waits for it.
   if (s.phase === "tail" || s.phase === "relay") return late(s);
   if (s.phase !== "replay") return [];
@@ -709,7 +710,8 @@ export default defineRules<State, Move, View>({
     if (!asks || s.locked) return onward(s, table);
     if ((s.phase === "replay" || s.phase === "relay") && late(s).length > 0) {
       to(s, "tail");
-      table.timer(SECONDS.tail);
+      // Steady, because the hub ticks through the end of any other clock, and here that is the song.
+      table.timer(SECONDS.tail, { steady: true });
       return s;
     }
     return lock(s, table);
@@ -718,6 +720,11 @@ export default defineRules<State, Move, View>({
   roster(s, table) {
     s.away = table.seats.filter((x) => x.gone).map((x) => x.id);
     if (s.phase === "relay") speakers(s, table);
+    if (s.pass === 2 && s.phase !== "reveal") {
+      // Somebody who had it from the knocks was out when they were counted, and is back: it is still what they heard.
+      s.heard.push(...guessers(s).filter((id) => !s.heard.includes(id) && s.first[id] === tuneOf(s).id));
+      s.asked = Math.max(s.asked, guessers(s).length, s.heard.length);
+    }
     const by = performerOf(s);
     if (by && s.away.includes(by)) {
       if (s.phase === "curtain") return next(s, table);

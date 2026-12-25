@@ -28,7 +28,7 @@ export const LEAST_PAYS = 2;
 export const timePays = (seconds: number): number => Math.floor(seconds / 10);
 
 /** What each missed bet pays the talker: 2 with three people betting, 1 for a crowd. */
-export const missPays = (couch: number): number => (couch === 1 ? 2 : Math.max(1, 5 - couch));
+export const missPays = (couch: number): number => (couch <= 1 ? 2 : Math.max(1, 5 - couch));
 
 /**
  * How a talk ended: the thumb went up; the hook came; the couch said there was

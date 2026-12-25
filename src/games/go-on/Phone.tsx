@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { PhoneProps, SeatView, TableView } from "@/hub/contract";
 import { cx } from "@/hub/kit";
 import { Ask, Choice, LookUp, Pad, useBeats, usePlayhead, useWish, Won } from "@/party";
@@ -91,6 +91,10 @@ const PAINT: Record<ThumbIs, CSSProperties> = {
   done: { "--pad": "#2e4f55", "--pad-ink": "#d8f3ef" } as CSSProperties,
 };
 
+/** For somebody who holds down a key. No finger has this number. */
+const KEY = -1;
+const isKey = (e: KeyboardEvent) => e.key === " " || e.key === "Enter";
+
 /** The pad stays the same one from "you may begin" to the end. What counts as down and up is decided in thumb.ts. */
 function Talking({ view, table, send }: Props) {
   const now = usePlayhead(table);
@@ -105,14 +109,22 @@ function Talking({ view, table, send }: Props) {
       () => {
         const { table, view, now } = live.current;
         const phase = view.mine?.talking && (view.phase === "stage" || view.phase === "talk") ? view.phase : null;
-        return { ms: table.serverNow(), phase, taps: view.taps, paused: table.paused, playhead: now(), lead: view.lead };
+        return { ms: table.serverNow(), phase, taps: view.taps, paused: table.paused, hidden: document.hidden, playhead: now(), lead: view.lead };
       },
       (move) => live.current.send(move),
     );
     thumb.current = mine;
-    const id = setInterval(() => setIs(mine.look()), 100);
-    return () => clearInterval(id);
+    const look = () => setIs(mine.look());
+    const id = setInterval(look, 100);
+    // A phone that is being put away may not get as far as the next look.
+    document.addEventListener("visibilitychange", look);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", look);
+    };
   }, []);
+  const press = (finger: number, alone?: boolean) => thumb.current && setIs(thumb.current.press(finger, alone));
+  const release = (finger: number, lost?: boolean) => thumb.current && setIs(thumb.current.release(finger, lost));
 
   const subject = view.subject?.text ?? "";
   const held = is === "holding";
@@ -126,9 +138,19 @@ function Talking({ view, table, send }: Props) {
         <h1 className={cx("font-display leading-tight font-extrabold text-balance", long ? "text-[1.55rem]" : "text-[1.8rem]")}>{held ? subject : is === "ready" && view.taps > 0 ? "Don't tap. Press and keep holding." : TITLE[is]}</h1>
         {(held || (is === "ready" && !long)) && <p className="text-mute text-lg leading-snug">Lift when you&apos;re finished.</p>}
       </header>
-      <Pad testid="talk" label={ON_PAD[is]} className="goon-pad" style={PAINT[is]} onDown={() => thumb.current && setIs(thumb.current.press())} onUp={() => thumb.current && setIs(thumb.current.release())}>
-        {ON_PAD[is]}
-      </Pad>
+      {/* The Pad's own onUp comes with the first finger that leaves, and with every phone call. Here all of them have to be gone. */}
+      <div
+        className="flex flex-1 flex-col"
+        onPointerDown={(e) => e.button <= 0 && press(e.pointerId, e.isPrimary)}
+        onPointerUp={(e) => release(e.pointerId)}
+        onPointerCancel={(e) => release(e.pointerId, true)}
+        onKeyDown={(e) => isKey(e) && !e.repeat && press(KEY)}
+        onKeyUp={(e) => isKey(e) && release(KEY)}
+      >
+        <Pad testid="talk" label={ON_PAD[is]} className="goon-pad" style={PAINT[is]}>
+          {ON_PAD[is]}
+        </Pad>
+      </div>
     </section>
   );
 }
@@ -250,7 +272,8 @@ function Listening({ view, table, me, send, busy, name }: Props & { name: string
   const [said, setSaid] = useState(() => ({ n: 0, ask: cue("ask", seed, 0, 0), praise: cue("praise", seed, 0, 0) }));
   const inside = where === "close" || where === "near";
   const lost = view.line !== "";
-  const more = Math.max(1, (view.stopped?.need ?? 1) - (view.stopped?.who.length ?? 0));
+  // None, if a phone has gone quiet since and fewer are needed: then whoever presses next ends it.
+  const more = (view.stopped?.need ?? 1) - (view.stopped?.who.length ?? 0);
   /** What it is about, for as long as there is nothing else to say: the couch is supposed to ask questions, and the TV doesn't have it any more. */
   const subject = view.subject?.text ?? "";
   const news =
@@ -300,7 +323,7 @@ function Listening({ view, table, me, send, busy, name }: Props & { name: string
         )}
       </div>
       <div className={cx("flex min-h-[4.8rem] flex-col items-center gap-1", !mayEnd && !lost && "invisible")}>
-        {stopped ? (
+        {stopped && more > 0 ? (
           <p className="text-mute flex min-h-[3rem] items-center text-lg font-bold">Waiting for {more} more</p>
         ) : (
           <button type="button" data-testid="over" className="btn btn-ghost text-mute text-base" disabled={busy || (!mayEnd && !lost)} onClick={() => void send({ type: "over" })}>

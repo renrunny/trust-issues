@@ -89,6 +89,13 @@
   paint-order: stroke;
   -webkit-text-stroke: 0.45rem #22143f;
 }
+/* Chrome before 123 paints the outline over the figures. It can't be asked about that, but light-dark() came in the same version. */
+@supports not (color: light-dark(#000, #fff)) {
+  .heavy-gap, .heavy-gain .party-gain {
+    -webkit-text-stroke: 0;
+    text-shadow: 0.1em 0 #22143f, -0.1em 0 #22143f, 0 0.1em #22143f, 0 -0.1em #22143f, 0.07em 0.07em #22143f, -0.07em 0.07em #22143f, 0.07em -0.07em #22143f, -0.07em -0.07em #22143f;
+  }
+}
 
 /* The signs at the end. */
 .heavy-board {

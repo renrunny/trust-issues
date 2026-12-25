@@ -1,18 +1,20 @@
 "use client";
 
 /**
- * The ten instruments, made with Web Audio. Each is a mouthful of silliness
+ * The knock and the ten instruments, made with Web Audio. Each is a mouthful of silliness
  * wrapped round a plain tone at the true pitch (`true` in the recipe), because
  * whatever it sounds like, the tune has to be heard.
  *
  *   playVoice("goose", 67, 0, 0.4)     one note: midi number, seconds from now, length
  *   lengths(tune)                      how long each note of a line should be
  *   tryVoice("goose")                  the three notes on the picking screen
- *
- * Knocks are fx.knock from "@/party".
+ *   knock()                            one knock, the same from the TV and from a phone
+ *   useNotes(table, moments, play)     a whole tune, each note at its moment
  */
 
 import { desk, soundMuted } from "@/client/sound";
+import type { TableView } from "@/hub/contract";
+import { fx, tone, useBeats, usePlayhead } from "@/party";
 import type { VoiceId } from "./instruments";
 import type { Sound } from "./timing";
 
@@ -275,6 +277,32 @@ export function playVoice(voice: VoiceId, note: number, at = 0, len = 0.35, gain
   const d = desk();
   if (!d || soundMuted()) return;
   sing(d.ctx, d.buses.effects, voice, note, d.ctx.currentTime + at, len, gain);
+}
+
+/** One knock, `at` seconds from now. fx.knock is mostly thump, and a phone's speaker leaves that out: the wood in the middle is what comes across the room. */
+export function knock(at = 0): void {
+  fx.knock(at, 0.45);
+  tone({ f: 1150, to: 820, at, len: 0.06, gain: 0.35, attack: 0.002 });
+  tone({ f: 640, to: 480, at, len: 0.09, gain: 0.35, attack: 0.002 });
+}
+
+/** A note goes to the sound card this long before its moment (s), so that a dropped frame is no dropped beat. */
+const AHEAD = 0.12;
+/** This long after its moment (s) nobody needs it any more. A TV whose tab was hidden would play everything it missed at once. */
+const LATE = 0.2;
+
+/** useBeats for a tune. `play` gets the note and how many seconds from now it is due. */
+export function useNotes(table: Pick<TableView, "clock" | "serverNow" | "paused">, moments: readonly number[], play: (i: number, at: number) => void, key: string): void {
+  const playhead = usePlayhead(table);
+  useBeats(
+    table,
+    moments.map((m) => m - AHEAD),
+    (i) => {
+      const at = moments[i] - playhead();
+      if (at > -LATE) play(i, Math.max(0, at));
+    },
+    key,
+  );
 }
 
 /** How long each note of a line sounds, in seconds: until the next one, but never a hiccup and never a siren. */

@@ -65,8 +65,8 @@ const SUBJECTS_A_SHELF = 20;
 const STOP_LASTS = 10;
 /** In a crowd that talks only once, the second half of the evening begins after this many talks. */
 const CROWD_LATER = 4;
-/** A clock that runs out is noticed this soon, in seconds. Anything longer was a pause. */
-const NOTICED = 3;
+/** A clock that runs out is noticed this soon, in seconds, also if a phone has to do it for the TV. Anything longer was a pause. */
+const NOTICED = 1.5;
 
 /** A subject, and who it is about if it is about somebody. */
 interface Ref {
@@ -466,8 +466,10 @@ export default defineRules<State, Move, View>({
       if (talking) return refuse("Lift your thumb when you're finished.");
       const t = spoken(s, table.clock);
       if (t < COUCH_AFTER) return refuse("Give them a moment.");
-      if (t < s.hook) s.stops[me] = t;
-      return t < s.hook ? count(s, table) : s;
+      if (t >= s.hook) return s;
+      // Said twice, it still counts from the first time.
+      if (!votes(s, table.seats, t).who.includes(me)) s.stops[me] = t;
+      return count(s, table);
     }
     if (move.type === "pass") {
       if (!talking || !mayPass(s)) return refuse("Too late for that. It's your turn.");
@@ -508,7 +510,9 @@ export default defineRules<State, Move, View>({
       if (t >= s.hook) return finish(s, table, s.hook, "hook");
       // With time left on the clock, this is the host pressing Skip.
       const ranOut = !table.clock || table.clock.total - table.clock.elapsed < 0.5;
-      return ranOut ? goOn(s, table) : finish(s, table, t, "skip");
+      if (!ranOut) return finish(s, table, t, "skip");
+      // A phone may have gone quiet since the last of them said that it's over, and then it takes fewer.
+      return count(s, table).phase === "talk" ? goOn(s, table) : s;
     }
     if (s.phase === "reveal") {
       pay(s.scores, s.result?.points ?? {});

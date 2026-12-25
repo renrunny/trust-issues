@@ -126,7 +126,7 @@ export function Clearing({ view, table }: TvProps<View>) {
   const chest = useRef<SVGSVGElement>(null);
   const curtain = useRef<HTMLDivElement>(null);
   const home = useRef<HTMLDivElement>(null);
-  const ears = useRef<SVGSVGElement>(null);
+  const ears = useRef<SVGGElement>(null);
   const figures = useRef<Record<PlayerId, HTMLDivElement | null>>({});
   const drops = useRef<Record<PlayerId, HTMLDivElement | null>>({});
   const draw = useCallback(() => {
@@ -164,7 +164,7 @@ export function Clearing({ view, table }: TvProps<View>) {
     if (ears.current) {
       // It is a very ordinary house. Nobody mentions this.
       const k = over ? ramp(t, EARS.from, EARS.to) : 0;
-      ears.current.style.transform = `translateX(${rem(calm ? 0 : (k - 0.5) * 2 * EARS.way)})`;
+      ears.current.style.transform = `translateX(${calm ? 0 : (k - 0.5) * 2 * EARS.way}px)`;
       ears.current.style.opacity = calm ? String(Math.max(0, Math.sin(k * Math.PI))) : "1";
     }
   }, [now, over, bear, ids, plan, pillows, calm, signs, times.signs]);
@@ -236,7 +236,7 @@ export function Clearing({ view, table }: TvProps<View>) {
                 </div>
               )}
               {sign.type === "metronome" && has && !over && (
-                <span className="absolute -translate-x-1/2 whitespace-nowrap" style={{ bottom: rem(plan.size * 1.1), zIndex: 60 }}>
+                <span className="heavy-gain absolute -translate-x-1/2 whitespace-nowrap" style={{ bottom: rem(plan.size * 1.1), zIndex: 60 }}>
                   <Gain n={METRONOME_BONUS} size={3} />
                 </span>
               )}
@@ -270,15 +270,13 @@ function Hold({ from, to }: { from: Row["bear"]; to: { x: number; y: number } })
   );
 }
 
-/** Two round ears, going past. */
-function HeadAtTheWindow({ ref }: { ref: Ref<SVGSVGElement> }) {
+/** Two round ears, going past. Not in an <svg> of their own: Safari may refuse to move one that is inside another. */
+function HeadAtTheWindow({ ref }: { ref: Ref<SVGGElement> }) {
   return (
-    <svg ref={ref} x="-30" y="-30" width="60" height="60" viewBox="-30 -30 60 60" style={{ overflow: "visible" }}>
-      <g fill={FUR} stroke={INK} strokeWidth="4">
-        <circle cx="-18" cy="-3" r="9" />
-        <circle cx="18" cy="-3" r="9" />
-        <path d="M-26 34C-29 6 -17 -5 0 -5S29 6 26 34z" />
-      </g>
-    </svg>
+    <g ref={ref} fill={FUR} stroke={INK} strokeWidth="4">
+      <circle cx="-18" cy="-3" r="9" />
+      <circle cx="18" cy="-3" r="9" />
+      <path d="M-26 34C-29 6 -17 -5 0 -5S29 6 26 34z" />
+    </g>
   );
 }

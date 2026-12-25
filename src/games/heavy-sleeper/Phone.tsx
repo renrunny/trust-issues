@@ -20,6 +20,9 @@ import { DRUMMING, earlyLine, extraText, GRAB_HINT, handLine, heavyLine, mineTex
 
 const seconds = () => performance.now() / 1000;
 
+/** The phone has taken the finger away from the pad, for a call or the lock button. <Pad> doesn't tell this from letting go, but the browser knows what it is reporting right now. */
+const snatched = () => ["pointercancel", "blur", "visibilitychange"].includes(window.event?.type ?? "");
+
 /** What the pad says to a tap that didn't lift anything. */
 interface Note {
   step: string;
@@ -119,7 +122,7 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
       if (grabbing) return;
       const t = seconds();
       last.current = t;
-      if (lifted) return;
+      if (lifted || snatched()) return;
       const at = phase === "lift" ? now() : -1;
       if (letGo(at, t - landed.current) === "lift") lift(at);
     };
