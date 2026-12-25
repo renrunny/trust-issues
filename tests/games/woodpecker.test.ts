@@ -589,6 +589,28 @@ describe("when people are late, gone or not in the mood", () => {
     expect(t.now - from).toBeLessThan((T.SECONDS.begin + T.SECONDS.live + T.SECONDS.lock) * 1000);
   });
 
+  it("gives somebody who was interrupted by a pause the whole time again", () => {
+    const t = table(4);
+    toLive(t);
+    const by = performer(t);
+    t.move(by, { type: "begin" });
+    const due = t.table.clock!.at;
+    t.now += 6000;
+    // The phone has thrown the first few taps away, and this is the new first one.
+    expect(t.move(others(t)[0], { type: "begin", again: true }).ok).toBe(true);
+    expect(t.table.clock!.at).toBe(due);
+    t.move(by, { type: "begin", again: true });
+    expect(t.table.clock).toMatchObject({ at: due + 6000, total: T.SECONDS.live * 1000 });
+    t.now += 9000;
+    tap(t);
+    expect(see(t).play!.stand).toBe(false);
+    expect(state(t).own).toEqual([true, false]);
+    // Not once the taps are in, and not once the time is over.
+    const { clock } = t.table;
+    t.move(by, { type: "begin", again: true });
+    expect(t.table.clock).toEqual(clock);
+  });
+
   it("doesn't take a stray thumb for a performance", () => {
     const t = table(4);
     toLive(t);
@@ -806,7 +828,23 @@ describe("the last picture", () => {
     expect(over({ p1: did(41, 3), p2: did(null, 0) })).toEqual({ best: { by: null, inTime: 100 }, least: null });
   });
 
-  it("plays the songs that were really performed, the winner's last", () => {
+  it("plays the song nobody understood and then the winner's, and no more, however many there were", () => {
+    const t = table(4);
+    toLive(t);
+    const { order } = state(t);
+    // The third one is the least understood, the last one wins.
+    turn(t, others(t));
+    turn(t, others(t));
+    turn(t, []);
+    turn(t, others(t));
+    while (!t.over) t.pass();
+    const { scores } = state(t);
+    const best = [...order].sort((a, b) => scores[b] - scores[a])[0];
+    expect(best).not.toBe(order[2]);
+    expect(see(t).encore!.map((x) => x.by)).toEqual([order[2], best]);
+  });
+
+  it("plays only songs that were really performed", () => {
     const t = table(3);
     toLive(t);
     const [first, second, third] = state(t).order;
@@ -985,13 +1023,13 @@ describe("the songbook", () => {
 
 describe("what the screens say, and when", () => {
   it("fits, keeps its voice down, and is true for one, two and many", () => {
-    const lines: (string | null)[] = [L.VOICE_LINE, L.SONG_LINE, L.HOW, L.AGAIN_LINE, L.LAST_LINE, L.HOW_IT_GOES, L.timesLine(1), L.timesLine(2), L.timesLine(3), L.timesLine(6), L.bestLine(null, 100)];
+    const lines: (string | null)[] = [L.VOICE_LINE, L.SONG_LINE, L.HOW, L.AGAIN_LINE, L.LAST_LINE, L.timesLine(1), L.timesLine(2), L.timesLine(3), L.timesLine(6), L.bestLine(null, 100)];
     const longest = TUNES.filter((t) => TUNES.some((o) => E.twins(o, t))).map((t) => t.title).sort((x, y) => y.length - x.length)[0];
     for (const name of ["Bo", "Grandma Rose"]) {
       lines.push(L.nudgeLine(name), L.bestLine(name, 94), L.leastLine(name, 0, 3, true), L.leastLine(name, 0, 1, false));
       for (const pass of [1, 2] as const)
         for (const flag of [true, false]) lines.push(L.liveLine(name, pass, flag), L.liveLine(name, pass, flag, false), L.playLine(name, pass, flag), L.curtainLine(name, flag));
-      for (const v of VOICE_IDS) lines.push(L.thanksLine(name, v, "Grandma Rose"), L.thanksLine(name, v, null, true), L.PHONE.gave(name, v));
+      for (const v of VOICE_IDS) lines.push(L.thanksLine(name, v, "Grandma Rose").join(" "), L.thanksLine(name, v, null, true).join(" "), L.PHONE.gave(name, v));
       for (const of of [1, 2, 3, 9])
         for (let k = 0; k <= of; k++) {
           lines.push(L.heardLine(k, of, true), L.heardLine(k, of, false), L.saidLine(name, k, of, false), L.saidLine(name, null, of, false), L.saidLine(name, null, of, true), L.PHONE.said(k, of), L.PHONE.performed(k, of - k, false), L.PHONE.performed(k, of - k, true));
@@ -1015,8 +1053,8 @@ describe("what the screens say, and when", () => {
     expect(L.heardLine(4, 4, false)).toBe("All 4 hear it.");
     expect(L.saidLine("Dad", null, 3, true)).toBe("The woodpecker isn't taking questions.");
     expect(L.saidLine("Dad", 1, 1, false)).toBe("Dad said yes.");
-    expect(L.thanksLine("Dad", "goose", "Mom")).toBe("Dad is on goose. Thank Mom.");
-    expect(L.thanksLine("Dad", "cat", "Mom")).toBe("Dad is on cat at 5 a.m. Thank Mom.");
+    expect(L.thanksLine("Dad", "goose", "Mom")).toEqual(["Dad is on goose.", "Thank Mom."]);
+    expect(L.thanksLine("Dad", "cat", "Mom")).toEqual(["Dad is on cat at 5 a.m.", "Thank Mom."]);
     const o = { performer: "Dad", said: 3, knocks: 0, notes: 3, of: 3, inTime: 96, twin: null, took: false };
     expect(L.outcomeLines(o)).toEqual({ line: "Dad said 3. It was 0.", note: "The knocking was 96% right. It wasn't the knocking." });
     // Nobody gets a bad mark on television.
@@ -1028,8 +1066,10 @@ describe("what the screens say, and when", () => {
     const at = (taps: number[]) => ({ taps, lead: T.LEAD.reveal });
     for (const play of [null, at([0]), at(E.perfect(TUNES[0])), at(E.tidy(Array.from({ length: 16 }, (_, i) => i * 1700), 16))]) {
       const r = T.revealTimes(play);
-      const order = [0, r.title, r.faces, r.line, r.points, r.end];
+      const order = [0, r.alone, r.title, r.words, r.faces, r.line, r.points, r.end];
       expect(order).toEqual([...order].sort((a, b) => a - b));
+      // Everybody has read the title before the first note gives it away, or the other way round.
+      expect(r.words).toBeLessThan(T.LEAD.reveal);
       if (play) expect(r.end).toBeGreaterThan(T.playTimes(play).end);
       expect(r.end).toBeLessThan(12);
     }

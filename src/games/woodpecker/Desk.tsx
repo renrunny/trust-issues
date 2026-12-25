@@ -8,6 +8,7 @@
 
 import type { ReactNode } from "react";
 import { bounce, easeBack, easeInOut, easeOut, ramp } from "@/party";
+import { ERUPTION } from "./timing";
 import type { VoiceId } from "./instruments";
 import { Noise } from "./Noise";
 import { BrassFeet, Cloth, CrateBox, DESK, Lid, Logs, PianoCase, Slab, Tag } from "./props";
@@ -57,11 +58,11 @@ export function DeskFront({ voice, crate }: { voice: VoiceId | null; crate: bool
         <BrassFeet />
       </Piece>
       <div className="woodpecker-well" style={{ left: unit(WELL.x), top: unit(WELL.y), width: unit(WELL.w), height: unit(WELL.h) }}>
-        {/* The goose has a long neck, and the titles hang right in front of it. */}
-        <div className="woodpecker-in-well" style={{ left: unit(DESK.crate - WELL.x - (voice === "goose" ? 12 : 0)), top: unit(DESK.top - WELL.y) }}>
+        <div className="woodpecker-in-well" style={{ left: unit(DESK.crate - WELL.x), top: unit(DESK.top - WELL.y) }}>
           {voice && (
             <div data-m="noise" className="woodpecker-moves">
-              <div style={{ position: "absolute", left: "-4.7rem", bottom: "-0.5rem", fontSize: "9.4rem" }}>
+              {/* A little to the left: the titles hang right beside it, and some of these have a beak or a spout. */}
+              <div style={{ position: "absolute", left: "-5.575rem", bottom: "-0.5rem", fontSize: "9.4rem" }}>
                 <Noise voice={voice} />
               </div>
             </div>
@@ -113,13 +114,13 @@ export function unfold(el: Find, k: number, calm: boolean): void {
   set("lid", `scaleY(${easeBack(ramp(k, 0.3, 0.9)).toFixed(3)})`, k > 0.3);
 }
 
-/** The cloth comes off. `since`: seconds since the first note, negative before it. */
+/** The cloth comes off, up and out over the top, clear of everybody's face. `since`: seconds since the first note, negative before it. */
 export function unwrap(el: Find, since: number, twitch: number, calm: boolean): void {
   const cloth = el("cloth");
   if (cloth) {
-    const k = ramp(since, 0, 0.85);
-    cloth.style.opacity = since < 0 ? "1" : calm ? `${1 - ramp(since, 0, 0.4)}` : `${1 - ramp(since, 0.6, 0.85)}`;
-    cloth.style.transform = calm ? "none" : since < 0 ? `translateY(${(-twitch * 0.5).toFixed(3)}rem) rotate(${(twitch * 3).toFixed(2)}deg)` : `translate(${(-13 * k).toFixed(3)}rem, ${(-19 * easeOut(k) + 9 * k * k).toFixed(3)}rem) rotate(${(-210 * k).toFixed(1)}deg)`;
+    const k = ramp(since, 0, ERUPTION.cloth);
+    cloth.style.opacity = since < 0 ? "1" : calm ? `${1 - ramp(since, 0, 0.4)}` : k < 1 ? "1" : "0";
+    cloth.style.transform = calm ? "none" : since < 0 ? `translateY(${(-twitch * 0.5).toFixed(3)}rem) rotate(${(twitch * 3).toFixed(2)}deg)` : `translate(${(5 * k).toFixed(3)}rem, ${(-34 * k).toFixed(3)}rem) rotate(${(75 * easeOut(k)).toFixed(1)}deg)`;
   }
   const box = el("box");
   if (box) {

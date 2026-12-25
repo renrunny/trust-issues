@@ -137,7 +137,11 @@ export type Move =
   | { type: "quiet"; quiet: boolean }
   | { type: "song"; song: string }
   /** The performer's first tap has landed, so the TV can stop asking for it. */
-  | { type: "begin" }
+  | {
+      type: "begin";
+      /** Once more from the first syllable, because the game was paused in the middle of the song. */
+      again?: boolean;
+    }
   | { type: "taps"; at: number[] }
   | { type: "say"; n: number }
   | { type: "guess"; title: string };
@@ -218,7 +222,7 @@ export interface View {
   /** From the count on, while there is a second pass: who heard it, but not what it was. `stand`: the woodpecker knocked, so nobody was asked for a number. */
   count?: { heard: PlayerId[]; of: number; said: number | null; stand: boolean };
   reveal?: Reveal;
-  /** When it is over: a few of tonight's songs, played properly, the winner's last. Never empty. */
+  /** When it is over: one or two of tonight's songs, played properly. First that of whoever nobody understood, then that of the best of those who performed. Never empty. */
   encore?: { by: PlayerId; title: string; taps: number[]; tune: Sound[] }[];
   /** Two awards. `best.by` null: the woodpecker. `least` null: everybody was understood. */
   awards?: { best: { by: PlayerId | null; inTime: number }; least: { by: PlayerId; heard: number; of: number } | null };
@@ -523,11 +527,9 @@ const titleOf = (id: string): Title => ({ id, title: TUNE[id].title, ...(TUNE[id
 /* ------------------------------------------------------------------ */
 
 function encore(s: State): NonNullable<View["encore"]> {
-  const played = s.order
-    .filter((id) => s.done[id])
-    .sort((a, b) => s.scores[a] - s.scores[b])
-    .slice(-4)
-    .map((by) => ({ by, song: s.done[by].song }));
+  // Not more than two: people are waiting for their points, and for the plaque they will quote tomorrow.
+  const best = s.order.filter((id) => s.done[id]).sort((a, b) => s.scores[b] - s.scores[a])[0];
+  const played = [...new Set([awards(s).least?.by, best])].flatMap((by) => (by ? [{ by, song: s.done[by].song }] : []));
   // If nobody did, there is still the song that ended the last round.
   return (played.length ? played : [{ by: s.order[0], song: s.last[s.last.length - 1] }]).map(({ by, song }) => {
     const taps = perfect(TUNE[song]);
@@ -602,7 +604,7 @@ export default defineRules<State, Move, View>({
     z.object({ type: z.literal("voice"), voice: z.enum(VOICE_IDS) }),
     z.object({ type: z.literal("quiet"), quiet: z.boolean() }),
     z.object({ type: z.literal("song"), song: z.string().max(24) }),
-    z.object({ type: z.literal("begin") }),
+    z.object({ type: z.literal("begin"), again: z.boolean().optional() }),
     z.object({ type: z.literal("taps"), at: z.array(z.number().min(0).max(60_000)).min(1).max(24) }),
     z.object({ type: z.literal("say"), n: z.number().int().min(0).max(12) }),
     z.object({ type: z.literal("guess"), title: z.string().max(24) }),
@@ -666,7 +668,7 @@ export default defineRules<State, Move, View>({
         break;
       case "begin":
         // Only news for the TV, so it is never turned away. Somebody who starts late still gets the whole time to finish.
-        if (me === by && s.phase === "live" && !s.begun) {
+        if (me === by && s.phase === "live" && (!s.begun || (move.again && !s.locked))) {
           s.begun = true;
           s.locked = false;
           table.timer(SECONDS.live);

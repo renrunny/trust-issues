@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The last picture. The songs of the evening once more, at a brisk pace, each
+ * The last picture. A song or two of the evening once more, at a brisk pace, each
  * on the instrument it had; then everybody with their points, and two plaques.
  */
 
@@ -100,11 +100,11 @@ export function Encore({ view, table }: TvProps<View>) {
   const goals: Record<string, Goal | null> = {
     "desk:back": { x: over ? -820 : 0, y: 0, pull: 3, enter: { x: -760 } },
     "desk:front": { x: over ? -820 : 0, y: 0, pull: 3, enter: { x: -760 } },
-    title: over || !now ? { x: 850, y: -200, pull: 7 } : { x: 850, y: 78, pull: 8, damp: 0.75, enter: { y: -160 } },
     bird: { x: HOLE.x - 4, y: HOLE.y + 72 },
     best: { x: SCENE.w / 2 + 20, y: 56, pull: 7, damp: 0.8, enter: { x: HOLE.x + 40, y: HOLE.y, k: 0.1 } },
     least: { x: SCENE.w / 2 + 20, y: 138, pull: 7, damp: 0.8, enter: { x: HOLE.x + 40, y: HOLE.y, k: 0.1 } },
   };
+  if (now) goals[`title:${now.title}`] = { x: 850, y: 78, o: over ? 0 : 1, pull: 9, damp: 0.75, enter: { k: 0.4 } };
   for (const { id } of order) {
     const s = at[id];
     goals[`who:${id}`] = { x: s.x, y: s.y, k: s.size / FIGURE, pull: 5.5, walks: true };
@@ -182,8 +182,8 @@ export function Encore({ view, table }: TvProps<View>) {
         ))}
 
         {now && (
-          <div data-m="title" className="party-at" style={{ zIndex: 60 }}>
-            <div key={now.title} className="absolute -translate-x-1/2 -translate-y-1/2">
+          <div key={now.title} data-m={`title:${now.title}`} className="party-at" style={{ zIndex: 60 }}>
+            <div className="absolute -translate-x-1/2 -translate-y-1/2">
               <Title title={now.title} turns />
             </div>
           </div>

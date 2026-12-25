@@ -3,13 +3,14 @@
 import { useRef, useState } from "react";
 import type { PhoneProps } from "@/hub/contract";
 import { Avatar, cx, ems } from "@/hub/kit";
-import { Ask, canSound, Choice, fx, LookUp, tapSound, useBeats, usePhoneSound, useWish, wakePhoneSound, Won } from "@/party";
+import { Ask, Choice, fx, LookUp, tapSound, useBeats, usePhoneSound, useWish, Won } from "@/party";
 import { Drum, Lyrics } from "./Drum";
 import { useHeld, useUnwrapped } from "./held";
 import { INSTRUMENTS, VOICE_IDS, type VoiceId } from "./instruments";
 import { PHONE } from "./lines";
 import { Noise } from "./Noise";
 import type { Move, Title, View } from "./rules";
+import { playAwake, useAwake, useStandIn } from "./speaker";
 import { playTimes, revealTimes } from "./timing";
 import { lengths, playVoice, tryVoice } from "./voices";
 import "./woodpecker.css";
@@ -20,7 +21,7 @@ type Props = PhoneProps<View, Move>;
 const BLANK = "\u00a0";
 
 /** "Nothing coming out?" Works at any time and at once: the TV takes over. On the pad the words stay, because the pad itself says what happens now. */
-function Quiet({ view, send, small, still }: Pick<Props, "view" | "send"> & { small?: boolean; still?: boolean }) {
+function Quiet({ view, send, small, still, short }: Pick<Props, "view" | "send"> & { small?: boolean; still?: boolean; short?: boolean }) {
   const on = !!view.me?.quiet;
   return (
     <button type="button" data-testid="quiet" aria-pressed={on} className="woodpecker-quiet" data-small={small ? "" : undefined} onClick={() => void send({ type: "quiet", quiet: !on })}>
@@ -28,7 +29,7 @@ function Quiet({ view, send, small, still }: Pick<Props, "view" | "send"> & { sm
         <rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="none" stroke="currentColor" strokeWidth="3" />
         {on && <path d="M7 12.5l3.6 3.8L17.4 8" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />}
       </svg>
-      {on && !still ? PHONE.quietOn : PHONE.quiet}
+      {short ? PHONE.quietShort : on && !still ? PHONE.quietOn : PHONE.quiet}
     </button>
   );
 }
@@ -39,15 +40,14 @@ function PickVoice({ view, table, send }: Props) {
   const [voice, pick] = useWish<VoiceId | undefined>(table, gift.voice, (v) => send({ type: "voice", voice: v! }));
   const [open, setOpen] = useState<VoiceId | null>(null);
   const shut = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const hush = useRef(() => {});
   const to = table.who(gift.to);
   const ask = PHONE.voice(to.name);
   const bumped = gift.wanted && gift.voice && voice === gift.voice;
   const choose = (id: VoiceId) => {
     pick(id);
-    // The very first sound has to wait until the phone has switched its speaker on.
-    const asleep = !canSound();
-    if (asleep) wakePhoneSound();
-    setTimeout(() => tryVoice(id), asleep ? 160 : 0);
+    hush.current();
+    hush.current = playAwake(() => tryVoice(id));
     setOpen(id);
     clearTimeout(shut.current);
     shut.current = setTimeout(() => setOpen(null), 1100);
@@ -105,17 +105,17 @@ function PickSong({ view, table, send }: Props) {
   );
 }
 
-/** Twelve titles, in the order they hang on the TV: down the columns. */
-function Titles({ view, table, send, children }: Props & { children?: React.ReactNode }) {
-  const me = view.me!;
-  const [mine, pick] = useWish<string | undefined>(table, me.guess, (title) => send({ type: "guess", title: title! }));
+/** Twelve titles, in the order they hang on the TV: down the columns. Everything there is to say goes in the one line above them, so that they never move. */
+function Titles({ view, table, me, send, gave }: Props & { gave: string | null }) {
+  const { guess, struck: wrong } = view.me!;
+  const [mine, pick] = useWish<string | undefined>(table, guess, (title) => send({ type: "guess", title: title! }));
   const board: readonly Title[] = view.board ?? [];
+  const hint = view.last ? <PartLine view={view} table={table} me={me} send={send} /> : gave ? <OneLine>{gave}</OneLine> : mine ? PHONE.guessed : BLANK;
   return (
-    <Ask className="gap-2.5!" title={view.pass === 2 ? PHONE.which2 : PHONE.which} hint={mine ? PHONE.guessed : BLANK}>
-      {children}
+    <Ask className="gap-2.5!" title={view.pass === 2 ? PHONE.which2 : PHONE.which} hint={hint}>
       <div className="woodpecker-titles">
         {board.map((b) => {
-          const struck = me.struck === b.id;
+          const struck = wrong === b.id;
           const size = Math.min(1.08, 18.4 / ems(b.title));
           return (
             <Choice key={b.id} testid={`title-${b.id}`} on={mine === b.id && !struck} disabled={view.locked || struck} onPick={() => (tapSound(), pick(b.id))}>
@@ -151,7 +151,7 @@ function Say({ view, table, send }: Props) {
 }
 
 /** The last round: this phone plays its part by itself, also for somebody who has nothing left to guess. */
-function MyPart({ view, table, me, send }: Props) {
+function MyPart({ view, table }: Props) {
   const { part, voice } = view.me!;
   const edge = useRef<HTMLDivElement>(null);
   const times = part ? playTimes(part) : null;
@@ -167,20 +167,31 @@ function MyPart({ view, table, me, send }: Props) {
     },
     `${table.step}:${view.phase}:${!!part}`,
   );
-  const now = view.play?.parts && (part ? "partPhone" : view.play.parts.some((p) => p.by === me.id) ? "partTv" : "partNone");
+  return <div ref={edge} className="woodpecker-edge" />;
+}
+
+/** Who has this phone's part. As tall with it as without. */
+function PartLine({ view, table, me, send }: Pick<Props, "view" | "table" | "me" | "send">) {
+  const now = view.play?.parts && (view.me!.part ? "partPhone" : view.play.parts.some((p) => p.by === me.id) ? "partTv" : "partNone");
   const said = useHeld(`${table.step}:${view.phase}`, now);
   return (
-    <div className="woodpecker-part">
-      <div ref={edge} className="woodpecker-edge" />
+    <span className="woodpecker-part">
       {said && <span>{PHONE[said]}</span>}
-      {said === "partPhone" && <Quiet view={view} send={send} small />}
-    </div>
+      {(said === "partPhone" || (said === "partTv" && view.me!.quiet)) && <Quiet view={view} send={send} small short />}
+    </span>
   );
 }
 
+/** A sentence that has to fit on one line, whatever the name in it. */
+const OneLine = ({ children }: { children: string }) => (
+  <span className="woodpecker-one-line" style={{ fontSize: `${Math.min(1.125, 20 / ems(children)).toFixed(3)}rem` }}>
+    {children}
+  </span>
+);
+
 /** What is on this phone, one screen at a time. */
-function Screen(props: Props) {
-  const { view, table, me, send } = props;
+function Screen(props: Props & { gave: string | null; awake: boolean }) {
+  const { view, table, me, send, gave, awake } = props;
   const { phase, pass, performer, reveal } = view;
   const mine = view.me!;
   // Points only once the TV has them on screen, so that nobody reads the end on their phone.
@@ -198,7 +209,7 @@ function Screen(props: Props) {
   }
   if (phase === "last")
     return (
-      <LookUp me={me} mood="happy" title={PHONE.last}>
+      <LookUp me={me} mood={awake ? "happy" : "asleep"} title={awake || mine.quiet ? PHONE.last : PHONE.wake}>
         <span className="mt-3 block">
           <Quiet view={view} send={send} />
         </span>
@@ -240,22 +251,35 @@ function Screen(props: Props) {
     const struck = view.board?.find((b) => b.id === mine.struck);
     return mine.heard ? <LookUp me={me} mood="sly" title={<span className="text-mint">{PHONE.heard}</span>} /> : <LookUp me={me} mood="sad" title={struck ? PHONE.wasnt(struck.title) : PHONE.late} />;
   }
-  if (mine.heard) return <LookUp me={me} mood="sly" title={PHONE.have} />;
+  if (mine.heard)
+    return (
+      <>
+        {view.last && (
+          <p className="text-center">
+            <PartLine {...props} />
+          </p>
+        )}
+        {gave && <p className="woodpecker-gave">{gave}</p>}
+        <LookUp me={me} mood="sly" title={PHONE.have} />
+      </>
+    );
   return <Titles {...props} />;
 }
 
 export function Phone(props: Props) {
   usePhoneSound();
   const { view, table, me } = props;
+  const awake = useAwake();
+  useStandIn(view, awake, props.send);
   const unwrapped = useUnwrapped(view, table);
   const { performer, thanks } = view;
   const voice = performer ? view.voices[performer] : undefined;
   if (!view.me) return <LookUp me={me} title={PHONE.watching} />;
+  const gave = unwrapped && voice && thanks === me.id ? PHONE.gave(table.who(performer!).name, voice).replace("5 a.m.", "5\u00a0a.m.") : null;
   return (
     <>
-      {unwrapped && voice && thanks === me.id && <p className="woodpecker-gave">{PHONE.gave(table.who(performer!).name, voice).replace("5 a.m.", "5\u00a0a.m.")}</p>}
       {(view.phase === "relay" || (view.phase === "tail" && view.last)) && <MyPart key={table.step} {...props} />}
-      <Screen {...props} />
+      <Screen {...props} gave={gave} awake={awake} />
     </>
   );
 }

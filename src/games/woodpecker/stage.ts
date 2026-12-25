@@ -55,7 +55,7 @@ export function bench(n: number, low: boolean): Spot[] {
 /** Behind the table. */
 export const SEAT = { x: 240, size: 200 } as const;
 /** The bird's three places: at the table, on its podium, and the hole (see HOLE in world.tsx). */
-export const PERCH = { desk: { x: 186, y: 384 }, podium: { x: 330, y: 300 } } as const;
+export const PERCH = { desk: { x: 164, y: 384 }, podium: { x: 330, y: 300 } } as const;
 
 /** Who stands where in this phase. */
 export function places(view: View, ids: readonly PlayerId[]): { shot: "lineup" | "turn" | "round"; at: Record<PlayerId, Spot> } {

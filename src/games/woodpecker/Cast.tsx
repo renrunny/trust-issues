@@ -21,6 +21,8 @@ export type Hands =
   | "aloft"
   /** Cracking their knuckles. */
   | "crack"
+  /** Arms folded: they have said what they think it is. */
+  | "folded"
   | "hips"
   /** Not here: they are drawn over the table (see Fists). */
   | "table";
@@ -40,7 +42,7 @@ export interface Act {
   sign?: Sign;
 }
 
-const HANDS: Record<Hands, [Arm, Arm]> = {
+const HANDS: Record<Exclude<Hands, "sign">, [Arm, Arm]> = {
   carry: [
     { x: 58, y: 182, bend: -26 },
     { x: 142, y: 182, bend: 26 },
@@ -48,10 +50,6 @@ const HANDS: Record<Hands, [Arm, Arm]> = {
   sheet: [
     { x: 74, y: 172, bend: -24 },
     { x: 126, y: 172, bend: 24 },
-  ],
-  sign: [
-    { x: 46, y: 168, bend: -22 },
-    { x: 154, y: 168, bend: 22 },
   ],
   aloft: [
     { x: 34, y: 2, bend: -34 },
@@ -61,15 +59,25 @@ const HANDS: Record<Hands, [Arm, Arm]> = {
     { x: 88, y: 168, bend: -30 },
     { x: 112, y: 168, bend: 30 },
   ],
+  folded: [
+    { x: 118, y: 160, bend: -34 },
+    { x: 82, y: 152, bend: 34 },
+  ],
   hips: ["hip", "hip"],
   table: ["none", "none"],
 };
 
-/** A word or a number on a small plank, in figure units. `size`: how big the figure is, so that it stays readable. */
-function Plank({ sign: { text, paint }, size }: { sign: Sign; size: number }) {
-  const type = Math.max(text.length < 4 ? 40 : 27, (23 * 200) / size);
-  const w = type * ems(text) * 1.06 + 22;
-  const h = type * 1.5;
+/** How big the plank is that somebody of this size can hold so that it can be read, in figure units. A number gets a wide one: something to hold, and not a label. */
+function plank({ text }: Sign, size: number): { type: number; w: number; h: number } {
+  const number = text.length < 4;
+  const type = Math.max(number ? 42 : 27, (23 * 200) / size);
+  return { type, w: Math.max(number ? 88 : 0, type * ems(text) * 1.06 + 22), h: Math.max(number ? 60 : 0, type * 1.5) };
+}
+
+/** A word or a number on a small plank. */
+function Plank({ sign, size }: { sign: Sign; size: number }) {
+  const { text, paint } = sign;
+  const { type, w, h } = plank(sign, size);
   return (
     <g transform="translate(100 168) rotate(-2)">
       <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="7" fill={PAINT[paint]} {...ink} />
@@ -98,7 +106,15 @@ export function Figure({ index, act, still, size, crowned }: { index: number; ac
         <Character index={index} mood={mood} flip={flip} still={still} crowned={crowned} style={{ position: "absolute", left: "-0.62em", bottom: "-0.09em" }} />
       </div>
     );
-  const [l, r] = HANDS[hands];
+  // On both ends of the plank, however long it is.
+  const reach = sign ? plank(sign, size).w / 2 + 2 : 54;
+  const [l, r]: [Arm, Arm] =
+    hands === "sign"
+      ? [
+          { x: 100 - reach, y: 170, bend: -20 },
+          { x: 100 + reach, y: 170, bend: 20 },
+        ]
+      : HANDS[hands];
   return (
     <div className="woodpecker-figure" style={at}>
       <Puppet index={index} mood={mood} l={l} r={r} flip={flip} still={still} shadow={hands !== "table"} armsBehind={hands === "aloft"} hat={crowned && <Crown />} style={{ position: "absolute", left: "-0.5em", bottom: "-0.03em" }}>

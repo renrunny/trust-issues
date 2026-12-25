@@ -33,10 +33,11 @@ export function liveLine(name: string, pass: 1 | 2, quiet: boolean, tapped = tru
 export const nudgeLine = (name: string): string => `${name}, that's you. Tap your phone.`;
 
 /**
- * From the first note on: what it is, and who is to blame. `by` is null when
- * nobody picked it. `stand`: the woodpecker plays it.
+ * From the first note on: what it is, and a moment later who is to blame. Two
+ * jokes, so they are two sentences. `by` is null when nobody picked it.
+ * `stand`: the woodpecker plays it.
  */
-export const thanksLine = (name: string, voice: VoiceId, by: string | null, stand = false): string => `${stand ? "The woodpecker" : name} is on ${inWords(voice)}. ${by ? `Thank ${by}.` : "Nobody asked for it."}`;
+export const thanksLine = (name: string, voice: VoiceId, by: string | null, stand = false): [what: string, who: string] => [`${stand ? "The woodpecker" : name} is on ${inWords(voice)}.`, by ? `Thank ${by}.` : "Nobody asked for it."];
 
 /** While the TV plays the knocks, and in the last round. `stand`: nobody tapped, so the woodpecker does it. */
 export const playLine = (name: string | null, pass: 1 | 2, stand: boolean): string => (stand && pass === 1 && name ? `${name} is saving it for later. The woodpecker steps in.` : pass === 1 ? "Which song was that?" : "And now?");
@@ -111,8 +112,6 @@ export function outcomeLines(o: Outcome): { line: string; note: string | null } 
         : `The knocking was ${inTime}% right.${knocks < of / 2 && inTime >= 80 ? " It wasn't the knocking." : ""}`;
   return { line, note };
 }
-/** Small, over the strip of syllables, when the reveal plays the song the way it was written. */
-export const HOW_IT_GOES = "How it goes.";
 
 /** The two awards of the last picture. Without a name it goes to the woodpecker. */
 export const bestLine = (name: string | null, inTime: number): string => (name ? `Best knocker: ${name}, ${inTime}% right.` : "Best knocker: the woodpecker.");
@@ -141,6 +140,10 @@ export const PHONE = {
   onHint: "One tap per syllable. No humming.",
   worth: (knocks: number, performer: number) => `Heard in the knocks: ${knocks} for them, ${performer} for you.`,
   lips: "Lips shut.",
+  /** On the pad. What was tapped before a pause doesn't count: nobody can stop in the middle of a song and still be in time. */
+  paused: "Paused.",
+  pausedAgain: "Paused. Then you start over.",
+  pausedDone: "Paused. Your taps are safe.",
   done: "Done. Look innocent.",
   ask: "How many of them got that?",
   askOne: (name: string) => `Did ${name} get that?`,
@@ -169,7 +172,11 @@ export const PHONE = {
   performed: (knocks: number, notes: number, stand: boolean) => (knocks ? (stand ? "They heard the woodpecker." : `${knocks} heard you in the knocks.`) : notes ? "It needed the notes." : "They'll never know what they missed."),
   /* The last round. */
   last: "Your phone plays by itself now. Hold it up. You only guess.",
-  partPhone: "Your phone plays part of this one.",
+  /** Reloaded and not touched since: phones only make noise for somebody who has touched them. */
+  wake: "Tap once so your phone can play.",
+  partPhone: "Your phone plays part of this.",
+  /** The quiet button once more, where there is little room. */
+  quietShort: "Silent?",
   partTv: "The TV has your part.",
   partNone: "The others have this one.",
   watching: "Eyes on the TV",

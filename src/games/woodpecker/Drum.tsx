@@ -9,21 +9,27 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { PhoneProps } from "@/hub/contract";
 import { cx, ems } from "@/hub/kit";
-import { canSound, fx, LookUp, wakePhoneSound } from "@/party";
+import { fx, LookUp } from "@/party";
 import { PHONE } from "./lines";
 import { Noise } from "./Noise";
 import type { Act, Move, View } from "./rules";
+import { playAwake } from "./speaker";
 import { wordsOf } from "./stage";
 import { playVoice } from "./voices";
 
 /** Right after the song (ms), and this long before the time is up. */
 const AFTER = 300;
 const SPARE = 600;
+/** Whatever lands beside the pad this soon after a tap (ms) was meant for the pad. */
+const SLIP = 250;
 
 /** How large the next syllable is, how much smaller the others, and what a second of music is worth, in rem. */
 const BIG = 2.6;
 const SMALL = 0.6;
 const SECOND = 5.2;
+
+/** Air between two syllables of a word, and between two words. The type is wider than ems() thinks. */
+const GAP = { inside: 0.45, between: 1.1 } as const;
 
 /** The middles of the syllables from left to right: long notes look long, and no two words touch. */
 function spread({ syllables, at }: Pick<Act, "syllables" | "at">): number[] {
@@ -32,7 +38,7 @@ function spread({ syllables, at }: Pick<Act, "syllables" | "at">): number[] {
   const reach = (a: number, b: number) => Math.max(a + b * SMALL, a * SMALL + b);
   const x = [0];
   for (let i = 1; i < syllables.length; i++) {
-    const near = reach(half[i - 1], half[i]) + (syllables[i - 1].endsWith("-") ? 0.1 : 0.6);
+    const near = reach(half[i - 1], half[i]) + (syllables[i - 1].endsWith("-") ? GAP.inside : GAP.between);
     x.push(x[i - 1] + Math.max(near, ((at[i] - at[i - 1]) / 1000) * SECOND));
   }
   return x;
@@ -78,6 +84,7 @@ function TapPad({ onTap, off, children }: { onTap: () => void; off: boolean; chi
       data-testid="tap"
       aria-label="Tap"
       aria-disabled={off}
+      data-off={off ? "" : undefined}
       className="woodpecker-pad"
       onPointerDown={(e) => {
         if (e.button === 0) hit();
@@ -110,19 +117,41 @@ const Rings = ({ heart }: { heart: boolean }) => (
 export function Drum({ view, table, me, send, quietButton }: Omit<PhoneProps<View, Move>, "busy"> & { quietButton: React.ReactNode }) {
   const mine = view.me!;
   const act = mine.act!;
+  const all = act.syllables.length;
   const { pass, locked, begun } = view;
+  const { paused, serverNow } = table;
   const [next, setNext] = useState(0);
   const [sent, setSent] = useState(false);
   const [open, setOpen] = useState(false);
-  const tape = useRef({ first: 0, at: [] as number[], sent: false });
-  const timers = useRef<{ second?: ReturnType<typeof setTimeout>; shut?: ReturnType<typeof setTimeout>; end?: ReturnType<typeof setTimeout> }>({});
+  const tape = useRef({ first: 0, at: [] as number[], sent: false, tries: 0, last: 0 });
+  const timers = useRef<{ second?: ReturnType<typeof setTimeout>; shut?: ReturnType<typeof setTimeout> }>({});
+  const hush = useRef(() => {});
 
-  const finish = useCallback(() => {
+  /* Nobody can stop in the middle of a song and still be in time. Whoever was interrupted starts over. */
+  const [held, hold] = useState({ paused, again: false });
+  if (held.paused !== paused) {
+    const broken = paused && !sent && next > 0 && next < all;
+    hold({ paused, again: held.again || broken });
+    if (broken) setNext(0);
+  }
+  useEffect(() => {
+    const t = tape.current;
+    if (!paused) return;
+    t.tries = 0;
+    if (!t.sent && t.at.length < all) t.at = [];
+  }, [paused, all, sent]);
+
+  const finish = useCallback(async () => {
     const t = tape.current;
     if (t.sent || !t.at.length) return;
     t.sent = true;
     setSent(true);
-    void send({ type: "taps", at: t.at });
+    const res = await send({ type: "taps", at: t.at });
+    if (res.ok) return;
+    // Turned away, by a pause that nobody here knew about for instance. The taps are still good.
+    t.sent = false;
+    t.tries++;
+    setSent(false);
   }, [send]);
 
   const later = useRef(finish);
@@ -130,51 +159,58 @@ export function Drum({ view, table, me, send, quietButton }: Omit<PhoneProps<Vie
     later.current = finish;
   });
   useEffect(() => {
-    const all = timers.current;
-    return () => Object.values(all).forEach(clearTimeout);
+    const running = timers.current;
+    return () => {
+      Object.values(running).forEach(clearTimeout);
+      hush.current();
+    };
   }, []);
+
+  // Out they go right after the last syllable. If that fails, or a pause comes in between, as soon as possible.
+  useEffect(() => {
+    if (paused || sent || next < all || tape.current.tries > 5) return;
+    const id = setTimeout(() => void later.current(), AFTER);
+    return () => clearTimeout(id);
+  }, [paused, sent, next, all]);
 
   // Whatever there is goes out just before the time is up.
   const deadline = table.clock?.deadline ?? null;
-  const { serverNow, paused } = table;
   useEffect(() => {
     if (!begun || locked || paused || deadline === null) return;
-    const id = setTimeout(() => later.current(), Math.max(0, deadline - serverNow() - SPARE));
+    const id = setTimeout(() => void later.current(), Math.max(0, deadline - serverNow() - SPARE));
     return () => clearTimeout(id);
   }, [begun, locked, paused, deadline, serverNow]);
 
   // Locked with taps still here: either nobody has heard yet that they began, or this is the last call.
   useEffect(() => {
     if (!locked || !tape.current.at.length || tape.current.sent) return;
-    if (begun) later.current();
+    if (begun) void later.current();
     else void send({ type: "begin" });
   }, [locked, begun, send]);
 
   const sound = (i: number) => {
-    const play = () => {
+    hush.current();
+    if (mine.quiet) return;
+    hush.current = playAwake(() => {
       if (pass === 1 || !mine.voice) return fx.knock();
       const { note, then } = act.notes[i];
       const { voice } = mine;
       playVoice(voice, note, 0, then ? then.after : 0.45);
       if (then) timers.current.second = setTimeout(() => playVoice(voice, then.note, 0, 0.45), then.after * 1000);
-    };
-    if (mine.quiet) return;
-    if (canSound()) return play();
-    // A phone that has just been reloaded needs a moment to switch its speaker on.
-    wakePhoneSound();
-    setTimeout(play, 160);
+    });
   };
 
   const tap = () => {
     const t = tape.current;
     const i = t.at.length;
-    if (t.sent || i >= act.syllables.length) return;
+    const now = performance.now();
+    t.last = now;
+    if (t.sent || i >= all) return;
     clearTimeout(timers.current.second);
     sound(i);
-    const now = performance.now();
     if (i === 0) {
       t.first = now;
-      void send({ type: "begin" });
+      void send({ type: "begin", ...(held.again ? { again: true } : {}) });
     }
     t.at.push(Math.round(now - t.first));
     setNext(i + 1);
@@ -183,29 +219,33 @@ export function Drum({ view, table, me, send, quietButton }: Omit<PhoneProps<Vie
       clearTimeout(timers.current.shut);
       timers.current.shut = setTimeout(() => setOpen(false), 380);
     }
-    if (i + 1 === act.syllables.length) timers.current.end = setTimeout(() => later.current(), AFTER);
   };
 
   if (sent || (locked && begun)) return <LookUp me={me} mood="deadpan" title={PHONE.done} />;
   const voice = pass === 2 && next > 0 ? mine.voice : undefined;
+  const words = paused ? (next === all ? PHONE.pausedDone : held.again ? PHONE.pausedAgain : PHONE.paused) : mine.quiet ? PHONE.quietOn : next === 0 && (pass === 1 ? PHONE.onHint : mine.tapped ? PHONE.again : PHONE.shown);
   return (
     <section className="woodpecker-drum">
       {pass === 1 && <p className="text-mute text-center text-lg font-bold">{PHONE.lips}</p>}
       <Ticker act={act} next={next} notes={pass === 2} />
-      <TapPad onTap={tap} off={false}>
-        <Rings heart={next > 0 && !voice && !mine.quiet} />
-        {voice && !mine.quiet && (
+      <TapPad onTap={tap} off={paused}>
+        <Rings heart={!words && !voice} />
+        {voice && !words && (
           <span key={next} className="woodpecker-pops">
             <Noise voice={voice} open={open} />
           </span>
         )}
-        {mine.quiet ? (
-          <span className="woodpecker-pad-words">{PHONE.quietOn}</span>
-        ) : (
-          next === 0 && <span className="woodpecker-pad-words">{pass === 1 ? PHONE.onHint : mine.tapped ? PHONE.again : PHONE.shown}</span>
-        )}
+        {words && <span className="woodpecker-pad-words">{words}</span>}
       </TapPad>
-      {quietButton}
+      {/* A thumb that slips off the pad doesn't switch the sound off. */}
+      <div
+        className="woodpecker-below"
+        onClickCapture={(e) => {
+          if (performance.now() - tape.current.last < SLIP) e.stopPropagation();
+        }}
+      >
+        {quietButton}
+      </div>
     </section>
   );
 }
