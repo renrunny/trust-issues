@@ -7,6 +7,7 @@ import {
   askTimes,
   CANDLE,
   choices,
+  countOf,
   countTimes,
   entries,
   FREEZE,
@@ -36,9 +37,11 @@ import {
   type Told,
   type Tower,
 } from "@/games/forty-fingers/engine";
-import { asideLine, closerLine, COUNT, endLine, glueTag, introLines, nobodySaid, nobodyTold, offTag, PHONE, platesLine, remarkLine, RUN, signOf, title, TV, verdict, words } from "@/games/forty-fingers/lines";
+import { asideLine, closerLine, COUNT, endLine, gluedAgain, introLines, nobodySaid, nobodyTold, offBy, offTag, PHONE, platesLine, remarkLine, RUN, signOf, standsLine, title, TV, verdict, words } from "@/games/forty-fingers/lines";
 import meta from "@/games/forty-fingers/meta";
 import rules, { type State, type View } from "@/games/forty-fingers/rules";
+import { momentsOf } from "@/games/forty-fingers/show";
+import { roomFor } from "@/games/forty-fingers/stage";
 import { TestTable } from "../hub/harness";
 
 /* ------------------------------------------------------------------ */
@@ -81,6 +84,9 @@ const secondsTo = (t: TestTable, go: () => void) => {
   go();
   return (t.now - from) / 1000;
 };
+
+/** Simulations of whole evenings. They are quick, but not when the machine has other things to do. */
+const LONG = 60_000;
 
 const SIZES = [[2], [3], [4], [5], [3, 3], [4, 3], [4, 4], [5, 4], [5, 5], [3, 2], [2, 2]];
 const RULES: (Rule | null)[] = [null, "zero", "eyes", "tens"];
@@ -142,7 +148,7 @@ describe("glue", () => {
   it("counts what went up for whoever was glued, and says so if they moved anyway", () => {
     const s = one({ a: "6>9", b: 5, c: 8 }, 19, { glued: ["a"] });
     expect(s).toMatchObject({ total: 19, off: 0, changes: [], held: { a: 6 }, asides: [{ kind: "slipped", who: ["a"], n: 6 }], story: { kind: "still" } });
-    expect(asideLine(s.asides[0], name)).toBe("Ana was glued. Ana moved anyway. We're counting the 6 from before.");
+    expect(asideLine(s.asides[0], name)).toBe("Ana was glued and moved anyway. The 6 counts.");
   });
 
   it("is given away with the count, whatever they did", () => {
@@ -182,7 +188,7 @@ describe("glue", () => {
     }
     expect(found.p1).toBeGreaterThan(100);
     for (const id of ["p2", "p3", "p4"]) expect(found[id]).toBeGreaterThan(5);
-  });
+  }, LONG);
 });
 
 describe("what the TV says about it", () => {
@@ -207,6 +213,20 @@ describe("what the TV says about it", () => {
     expect(says({ a: 4, b: 4, c: 9 }, 18, 1, { glued: ["c"] })).toEqual(["stared", "Everybody saw it. Nobody moved. Cy couldn't."]);
     expect(says({ a: 4, b: 4, c: 9 }, 24)).toEqual(["off", "Seven short."]);
     expect(says({ a: 4, b: "4>8", c: 9 }, 20)).toEqual(["off", "One too many. We all saw who."]);
+  });
+
+  it("only blames somebody for what was at least half their doing", () => {
+    expect(says({ a: 10, b: "7>8", c: 9 }, 19)).toEqual(["off", "Eight too many."]);
+    expect(says({ a: 10, b: "4>8", c: 9 }, 19)).toEqual(["worse", "It was closer before Bo helped."]);
+    expect(says({ a: 2, b: "9>6", c: 3 }, 19)).toEqual(["off", "Eight short."]);
+  });
+
+  it("never says that everybody saw it when nobody could know the answer", () => {
+    const guess = { guess: true };
+    expect(says({ a: 4, b: 4, c: 9 }, 18, 5, guess)).toEqual(["close", "One short. Not bad for a guess."]);
+    expect(says({ a: 4, b: 4, c: 9 }, 15, 5, guess)).toEqual(["close", "Two too many. Not bad for a guess."]);
+    expect(says({ a: 4, b: 4, c: 9 }, 24, 5, guess)[0]).toBe("off");
+    expect(says({ a: 4, b: 4, c: 9 }, 17, 5, guess)[0]).toBe("still");
   });
 
   it("blames somebody else the next time there is a choice, and shows that change last", () => {
@@ -260,7 +280,10 @@ describe("what the TV says about it", () => {
     expect(platesLine(side(1, 1), 1)).toBe("That was the last plate.");
     expect(platesLine(side(4, 3), 1)).toBe("Three plates gone. Those were the last ones.");
     expect(platesLine(side(4, 0), 1)).toBe("Nothing left to break.");
-    expect([-1, 0, 3].map(offTag)).toEqual(["1 short", "exactly", "3 too many"]);
+    // After the last question, when the light goes on again.
+    expect(standsLine(side(3, 12, 2), 2)).toBe("Six plates gone. It still stands.");
+    expect(standsLine(side(0, 5, 2), 2)).toBe("Two plates back on. The glue shows.");
+    expect([-1, 3].map(offTag)).toEqual(["1 short", "3 too many"]);
   });
 });
 
@@ -308,28 +331,47 @@ describe("the clock", () => {
           const ids = sizes.map((n, s) => Array.from({ length: n }, (_, i) => `${s}${i}`));
           const told = Object.fromEntries(ids.flat().map((id, i) => [id, i < moving ? { n: 4, from: 9 } : { n: 7, from: 7 }]));
           const r = settle({ sides: ids, told, glued: [ids[0][0]], rule: "zero", truth: 40, times: last ? 2 : 1, towers: sizes.map((n) => tower(3 * n)) });
-          const t = countTimes(r, false, last);
-          const all = [...t.people, t.opening, ...t.changes, ...t.asides, t.total, t.truth!.truth, t.truth!.words, ...t.truth!.plates.flat(), ...t.truth!.take, t.end];
+          const t = countTimes(r, { room: false, last, eyes: false });
+          const truth = t.truth!;
+          // Two teams hear theirs one after the other, never both at once.
+          const all = [...t.people, t.opening, ...t.changes, ...t.asides, t.total, truth.truth, ...truth.sides.flatMap((x) => [x.turn, x.meet ?? x.turn, x.words, ...x.plates, x.done]), ...truth.take, truth.tail, t.end];
           expect(all).toEqual([...all].sort((a, b) => a - b));
           expect(t.people).toHaveLength(Math.max(...sizes));
           expect(t.changes.length).toBe(Math.max(1, ...r.sides.map((s) => s.changes.length)));
           expect(t.asides.length).toBe(Math.max(...r.sides.map((s) => s.asides.length)));
-          expect(t.truth!.plates.map((p) => p.length)).toEqual(r.sides.map((s) => s.broke + s.mended));
+          expect(truth.sides.map((x) => x.plates.length)).toEqual(r.sides.map((s) => s.broke + s.mended));
+          // The total stands alone for a moment, and everybody holds their breath.
+          expect(truth.truth - t.total).toBeCloseTo(1.4);
           // Everything at once: glue that slipped, a dropped hand, six plates and a theft.
-          expect(t.end).toBeLessThan(last ? 27 : 22);
+          expect(t.end).toBeLessThan(sizes.length > 1 ? (last ? 34 : 29) : last ? 27 : 24);
         }
       }
     }
   });
 
-  it("counts an ordinary question in about ten seconds", () => {
+  it("counts an ordinary question in about twelve seconds", () => {
     const r = ask({ a: 5, b: "4>6", c: 7, d: 3 }, 20, { glued: ["c"] });
-    expect(countTimes(r, false, false).end).toBeLessThan(11.5);
+    expect(countTimes(r, countOf("fact", null, 3)).end).toBeLessThan(14);
+  });
+
+  it("lets a family believe it was right before it says who helped", () => {
+    const r = ask({ a: "4>6", b: "4>5", c: 9 }, 19);
+    expect(r.sides[0].story.kind).toBe("until");
+    const { truth, sides } = truthTimes(r);
+    const [{ meet, words, plates }] = sides;
+    expect(meet! - truth).toBeGreaterThan(0.4);
+    expect(words - meet!).toBeGreaterThan(0.9);
+    // Then nothing falls for almost two seconds: that is the culprit's moment.
+    expect(plates[0] - words).toBeCloseTo(1.9);
+    // The same moment for exactly right, and none for being wrong all along.
+    expect(truthTimes(ask({ a: 5, b: 5, c: 9 }, 19)).sides[0].meet).not.toBeNull();
+    expect(truthTimes(ask({ a: 5, b: 5, c: 9 }, 24)).sides[0].meet).toBeNull();
+    expect(truthTimes(ask({ a: null, b: null }, 0)).sides[0].meet).toBeNull();
   });
 
   it("stops at the total when the room still has to count, and picks up from there", () => {
-    expect(countTimes(ask({ a: 5, b: 6 }, null), true, false).truth).toBeNull();
-    expect(truthTimes(ask({ a: 5, b: 6 }, 13), false).plates[0]).toHaveLength(2);
+    expect(countTimes(ask({ a: 5, b: 6 }, null), countOf("room", null, 5)).truth).toBeNull();
+    expect(truthTimes(ask({ a: 5, b: 6 }, 13)).sides[0].plates).toHaveLength(2);
   });
 
   it("keeps the stare as long as it is, and gives you eight seconds to look after eyes shut", () => {
@@ -367,8 +409,8 @@ describe("the clock", () => {
       held(t, { p1: 5, p2: 5, p3: "4>5", p4: 5 });
       longest = Math.max(longest, secondsTo(t, () => until(t, "stare", q + 1)) + 3);
     }
-    // One second, the count, a sign with a question, three drums.
-    expect(longest).toBeLessThan(25);
+    // One second, the count, a sign with a question, three drums. Something happens in every one of them.
+    expect(longest).toBeLessThan(29);
   });
 });
 
@@ -406,7 +448,7 @@ describe("questions that fit the hands in the room", () => {
         });
       }
     }
-  });
+  }, LONG);
 
   it("can't be learned by heart: no question has an answer that comes up every other time", () => {
     for (const sizes of [[2], [3], [4], [5], [3, 3], [4, 4], [5, 5]]) {
@@ -417,7 +459,7 @@ describe("questions that fit the hands in the room", () => {
         expect(most, `${sizes}, question ${q}`).toBeLessThan(0.36);
       }
     }
-  });
+  }, LONG);
 
   it("doesn't repeat an answer in one evening of eight", () => {
     for (const sizes of [[3], [4], [5]]) {
@@ -430,7 +472,7 @@ describe("questions that fit the hands in the room", () => {
       });
       expect(twice).toBeLessThan(6);
     }
-  });
+  }, LONG);
 
   it("asks what everybody knows, and two hard ones at most, only if you want them", () => {
     const LEVEL = new Map([...FACTS, ...PARTS].map((x) => [x.id, x.level]));
@@ -442,7 +484,7 @@ describe("questions that fit the hands in the room", () => {
       expect(PLAN[q - 1].hard).toBe(true);
     });
     expect(hard).toBeGreaterThan(100);
-  });
+  }, LONG);
 
   it("still finds something for whoever is left when a team shrinks to one", () => {
     const rng = seededRng(3);
@@ -474,14 +516,14 @@ describe("questions that fit the hands in the room", () => {
       for (const q of [1, 3, 6]) expect(facts[q] ?? 0, `${sizes}, question ${q}`).toBeGreaterThanOrEqual(least);
       if (sizes[0] > 3) expect(again, `${sizes}`).toBeLessThan(4);
     }
-  });
+  }, LONG);
 
   it("sends somebody out of the room two times out of three", () => {
     let away = 0;
     through([4], 300, undefined, (q, x) => (away += Number(x.away)));
     expect(away).toBeGreaterThan(170);
     expect(away).toBeLessThan(230);
-  });
+  }, LONG);
 });
 
 describe("what's in the box", () => {
@@ -571,10 +613,10 @@ describe("what's in the box", () => {
       ...meta.howto,
       ...meta.options!.flatMap((o) => [o.label, "hint" in o ? (o.hint ?? "") : ""]),
       ...signs.flatMap((s) => (s ? [s.title, s.line] : [])),
-      ...[false, true].flatMap((teams) => [glueTag(1, teams), glueTag(2, teams), ...Object.values(introLines(teams ? 8 : 4, teams))]),
-      ...Object.values(PHONE).flatMap((x) => (typeof x === "string" ? [x] : Object.values(x).map((y) => (typeof y === "function" ? y(3) : String(y))))),
+      ...[false, true].flatMap((teams) => Object.values(introLines(teams ? 8 : 4, teams))),
+      ...Object.values(PHONE).flatMap((x) => (typeof x === "string" ? [x] : Object.values(x).map((y) => (typeof y === "function" ? (y as (...n: number[]) => string)(3, 2) : String(y))))),
       ...Object.values(TV).flat(),
-      ...[RUN.go("Ana"), RUN.late, RUN.says("Ana", 3), RUN.again("Ana", "Bo"), RUN.again("Ana", "Ana"), RUN.twice("Ana", 3), COUNT.start(4), COUNT.moved("Ana", 5), COUNT.nobody, nobodyTold("Ana"), nobodySaid()],
+      ...[RUN.go("Ana"), RUN.late, RUN.says("Ana", 3), RUN.again("Ana", "Bo"), RUN.again("Ana", "Ana"), RUN.twice("Ana", 3), COUNT.start(4), COUNT.moved("Ana", 5), COUNT.nobody, nobodyTold(["Ana"], 4), nobodyTold(["Ana", "Bo"], 4), nobodyTold(["Ana", "Bo", "Cy"], 4), nobodyTold(["Ana", "Bo"], 2), nobodySaid()],
       ...rows.flatMap((row) => [0, 1].flatMap((q) => [9, 10, 11, 40].map((truth) => verdict(one(row, truth), truth, q, name)))),
       verdict(one({ a: 1 }, null), null, 1, name),
       ...remarks({ a: Array(8).fill({ n: 5, moved: true, glued: true, saved: 4 }), b: Array(8).fill({ n: 5, moved: false, glued: false, saved: 0 }) }).map((r) => remarkLine(r, name)),
@@ -593,7 +635,9 @@ describe("words", () => {
   it("names the game after the hands in the room", () => {
     expect([20, 30, 40, 50, 100].map(title)).toEqual(["TWENTY FINGERS", "THIRTY FINGERS", "FORTY FINGERS", "FIFTY FINGERS", "ONE HUNDRED FINGERS"]);
     expect(words(36)).toBe("thirty-six");
-    expect(introLines(4, false).plates).toContain("Three plates each.");
+    // The one rule of the game, in the first picture of the evening.
+    expect(introLines(4, false).over).toBe("One too many. Somebody has to move, and nobody may say who.");
+    expect([offBy(null), offBy("Salt")]).toEqual(["Off by", "Salt, off by"]);
   });
 
   it("hangs up one sign at a time, and only the first glue gets its own", () => {
@@ -605,12 +649,23 @@ describe("words", () => {
     expect(sign(8, 2)?.line).toBe("Nobody knows when the gong comes. Plates count double.");
   });
 
+  it("says on every question with glue that there is some, and where to look", () => {
+    expect(gluedAgain(1, false, false)).toBe("Somebody is glued again. Check your phone, then put it down.");
+    expect(gluedAgain(2, false, false)).toBe("Two of you are glued again. Check your phone, then put it down.");
+    expect(gluedAgain(1, true, false)).toBe("One on each team is glued again. Check your phone, then put it down.");
+    // The last sign says the rest.
+    expect(gluedAgain(2, false, true)).toBe("Check your phone, then put it down.");
+  });
+
   it("ends with one line that is true", () => {
-    expect(endLine([1], null, false)).toBe("The tower stands: 1 plate");
-    expect(endLine([0], null, false)).toBe("Not one plate left. The crowns are out of pity");
-    expect(endLine([14, 9], "Ana and Bo", false)).toBe("Ana and Bo win, 14 plates to 9");
-    expect(endLine([4, 4], "Ana and Bo", false)).toBe("Ana and Bo win on the last question, 4 plates each");
-    expect(endLine([4, 4], null, false)).toBe("A tie, 4 plates each");
+    expect(endLine([1], null)).toBe("The tower stands: 1 plate");
+    expect(endLine([0], null)).toBe("No plates left. Crowns out of pity");
+    expect(endLine([14, 9], { team: "Salt", by: "plates" })).toBe("Salt wins, 14 plates to 9");
+    expect(endLine([4, 4], { team: "Pepper", by: "last" })).toBe("Pepper wins, closer on the last question");
+    expect(endLine([0, 0], { team: "Salt", by: "evening" })).toBe("Salt wins, closer all evening");
+    expect(endLine([4, 4], null)).toBe("A tie, 4 plates each");
+    // The hub has room for so much.
+    for (const line of [endLine([0], null), endLine([24, 12], { team: "Pepper", by: "plates" }), endLine([12, 12], { team: "Pepper", by: "last" }), endLine([0, 0], null), nobodySaid()]) expect(line.length).toBeLessThanOrEqual(42);
   });
 
   it("remembers who helped, who never did, and who suffered", () => {
@@ -721,7 +776,66 @@ describe("Forty Fingers at the table", () => {
     until(t, "report");
     held(t, { p1: 5, p2: 5, p3: 5 });
     expect(state(t).hurry).toBe(true);
-    expect(secondsTo(t, () => until(t, "fill"))).toBeLessThanOrEqual(4);
+    expect(secondsTo(t, () => until(t, "fill"))).toBeLessThanOrEqual(6);
+  });
+
+  it("lets the slowest person answer both questions, however late the first tap comes", () => {
+    const slowest = (go: (t: TestTable) => void) => {
+      const t = table(4);
+      until(t, "report");
+      answerIs(t, 20);
+      held(t, { p1: 5, p2: 5, p3: 5 });
+      go(t);
+      // Four seconds to read "Did you change?" and to find the number.
+      t.now += 4000;
+      t.move("p4", { type: "held", n: 7, from: 3 });
+      expect(state(t).phase).toBe("lock");
+      until(t, "count");
+      expect(state(t).round!.sides[0].changes).toMatchObject([{ who: "p4", from: 3, to: 7 }]);
+    };
+    // Three seconds into the hurry.
+    slowest((t) => {
+      t.now += 3000;
+      t.move("p4", { type: "held", n: 7 });
+      expect(state(t).phase).toBe("report");
+    });
+    // When the time is up and the others are being asked about them.
+    slowest((t) => {
+      until(t, "fill");
+      t.move("p4", { type: "held", n: 7 });
+      expect(state(t).phase).toBe("fill");
+      expect(view(t, "p1").missing).toEqual([]);
+    });
+    // In the very last second.
+    slowest((t) => {
+      until(t, "fill");
+      const { step } = t;
+      until(t, "lock");
+      t.move("p4", { type: "held", n: 7 }, { step });
+      expect(state(t).phase).toBe("fill");
+    });
+  });
+
+  it("gives that extra time once, and none at all if somebody else has answered", () => {
+    const t = table(4);
+    until(t, "report");
+    held(t, { p1: 5, p2: 5, p3: 5 });
+    until(t, "fill");
+    t.move("p4", { type: "held", n: 7 });
+    until(t, "lock");
+    const { step } = t;
+    // Another number, again without the second answer: that one counts, and the evening goes on.
+    t.move("p4", { type: "held", n: 6 }, { step });
+    expect(state(t).phase).toBe("lock");
+    until(t, "count");
+    expect(state(t).round!.sides[0].held.p4).toBe(6);
+
+    const s = table(4);
+    until(s, "report");
+    held(s, { p1: 5, p2: 5, p3: 5 });
+    until(s, "fill");
+    s.move("p1", { type: "for", who: "p4", n: 7 });
+    expect(state(s).phase).toBe("lock");
   });
 
   it("asks the others straight away about a phone that sleeps, or has been silent twice", () => {
@@ -977,19 +1091,50 @@ describe("Forty Fingers at the table", () => {
     }
   });
 
-  it("shares the first place, but not with somebody nobody ever counted", () => {
+  /** Ends an evening with these towers. */
+  const endWith = (people: number, plates: number[], more: Partial<State> = {}) => {
+    const t = table(people);
+    until(t, "count", 8);
+    const s = state(t);
+    s.round = { ...s.round!, closer: null, sides: s.round!.sides.map((x, k) => ({ ...x, after: tower(plates[k]) })) };
+    s.log = Object.fromEntries(Object.keys(s.log).map((id) => [id, [{ n: 3, moved: false, glued: false, saved: 0 }]]));
+    Object.assign(s, more);
+    t.pass();
+    return t.table.results!;
+  };
+
+  it("is won by the whole family or by nobody", () => {
+    expect(endWith(4, [3])).toMatchObject({ together: "won", headline: "The tower stands: 3 plates" });
+    expect(endWith(4, [0])).toMatchObject({ together: "lost", headline: "No plates left. Crowns out of pity" });
+  });
+
+  it("has a loser when two teams run out of plates, unless they were equally bad all evening", () => {
+    const past = (a: number, b: number) => ({ past: Array.from({ length: 7 }, () => [a, b]) });
+    const lost = endWith(6, [0, 0], past(4, 1));
+    expect(lost.together).toBeUndefined();
+    expect(lost.headline).toBe("Pepper wins, closer all evening");
+    const t = table(6);
+    until(t, "count", 8);
+    const s = state(t);
+    s.round = { ...s.round!, closer: null, sides: s.round!.sides.map((x) => ({ ...x, off: 3, after: tower(0) })) };
+    s.past = past(2, -2).past;
+    s.log = Object.fromEntries(Object.keys(s.log).map((id) => [id, [{ n: 3, moved: false, glued: false, saved: 0 }]]));
+    t.pass();
+    expect(t.table.results).toMatchObject({ together: "lost", headline: "No plates left, on either side" });
+  });
+
+  it("has nothing for somebody nobody ever counted", () => {
     const t = table(4);
     t.asleep.add("p4");
     while (!t.over) if (state(t).phase === "fill" || t.answer() === 0) t.pass();
     const { places } = t.table.results!;
-    expect(places.map((p) => p.place)).toEqual([1, 1, 1, 2]);
-    expect(places.at(-1)).toEqual({ id: "p4", place: 2, score: 0 });
+    expect(places.map((p) => (p.score ?? 0) > 0)).toEqual(places.map((p) => p.id !== "p4" && state(t).towers[0].plates > 0));
   });
 
   it("says so when nobody told a phone anything", () => {
     const t = table(4);
     while (!t.over) t.pass();
-    expect(t.table.results!.headline).toBe(nobodySaid());
+    expect(t.table.results).toMatchObject({ headline: nobodySaid(), together: "lost" });
     expect(view(t, null).sides[0].plates).toBe(0);
   });
 
@@ -1003,7 +1148,7 @@ describe("Forty Fingers at the table", () => {
     t.pass();
     expect(t.table.results!.places.map((p) => [p.id, p.place])).toEqual([["p2", 1], ["p4", 1], ["p6", 1], ["p1", 2], ["p3", 2], ["p5", 2]]);
     expect(view(t, null).end!.winner).toBe(1);
-    expect(t.table.results!.headline).toBe("Bo, Dee and Fay win on the last question, 7 plates each");
+    expect(t.table.results!.headline).toBe("Pepper wins, closer on the last question");
   });
 
   it("ends in about seven minutes, and in ten if every phone sleeps", () => {
@@ -1017,6 +1162,86 @@ describe("Forty Fingers at the table", () => {
     expect(minutes(table(4), true)).toBeLessThan(10);
     expect(minutes(table(10), false)).toBeLessThan(9);
     expect(INTRO.end).toBeLessThan(10);
+  }, LONG);
+});
+
+/* ------------------------------------------------------------------ */
+
+describe("the show", () => {
+  /** A count with this row, as the TV gets it. */
+  const counted = (row: Row, truth: number, q = 1): View => {
+    const t = table(Object.keys(row).length);
+    until(t, "report", q);
+    answerIs(t, truth);
+    Object.assign(state(t), { glued: [] });
+    held(t, row);
+    until(t, "count", q);
+    return view(t, null);
+  };
+  const at = (v: View, name: string) => momentsOf(v).find((m) => m.name === name)?.at ?? null;
+
+  it("shows the number before anybody reacts, and the culprit before the first plate", () => {
+    const v = counted({ p1: "4>6", p2: "4>5", p3: 9 }, 19);
+    expect(v.round!.sides[0].story.kind).toBe("until");
+    const order = ["total", "truth", "react", "meet:0", "joy:0", "words:0", "slip:0:0", "smash:0:0", "done:0", "shrug:0", "tail"].map((name) => at(v, name));
+    expect(order).not.toContain(null);
+    expect(order).toEqual([...order].sort((a, b) => a! - b!));
+  });
+
+  it("puts the light on somebody before their name is said", () => {
+    const v = counted({ p1: "4>6", p2: "4>5", p3: 9 }, 30);
+    for (const i of [0, 1]) expect(at(v, `light:${i}`)!).toBeLessThan(at(v, `change:${i}`)!);
+    v.round!.sides[0].asides = [{ kind: "glued", who: ["p3"] }];
+    expect(at(v, "lamp:0")!).toBeGreaterThan(at(v, "change:1")!);
+    expect(at(v, "lamp:0")!).toBeLessThan(at(v, "aside:0")!);
+  });
+
+  it("tells the one rule there is on the TV: in the first picture, and in the first stare", () => {
+    const t = table(4);
+    expect(["number", "sum", "over", "help", "smash", "plates"].map((name) => at(view(t, null), name) !== null)).not.toContain(false);
+    until(t, "stare", 1);
+    expect(at(view(t, null), "taught")).not.toBeNull();
+    until(t, "stare", 2);
+    expect(at(view(t, null), "taught")).toBeNull();
+  });
+
+  it("takes a last look at the tower, in the time there is, and cheers only if it stands", () => {
+    const end = (v: View) => countTimes(v.round!, countOf("fact", null, v.q)).end;
+    const v = counted({ p1: 5, p2: "4>5", p3: 9 }, 18, QUESTIONS);
+    const { after } = v.round!.sides[0];
+    after.plates = 4;
+    const [hush, stands] = ["hush", "stands"].map((name) => at(v, name)!);
+    expect(hush).toBeGreaterThan(at(v, "done:0")!);
+    expect(stands).toBeGreaterThan(hush);
+    expect(end(v) - stands).toBeGreaterThan(1);
+    after.plates = 0;
+    expect(at(v, "hush")).not.toBeNull();
+    expect(at(v, "stands")).toBeNull();
+    // It is about the evening, so not before, and two teams have other things to look at.
+    expect(at(counted({ p1: 5, p2: "4>5", p3: 9 }, 19, 2), "hush")).toBeNull();
+    expect(at(counted({ p1: 5, p2: "4>5", p3: 9, p4: 1, p5: 1, p6: 1 }, 20, QUESTIONS), "hush")).toBeNull();
+  });
+
+  it("says nothing about the end of the last stare", () => {
+    const t = table(4);
+    until(t, "stare", 8);
+    for (const name of ["late", "sweat", "gong"]) expect(at(view(t, null), name)).toBeNull();
+  });
+});
+
+describe("the room", () => {
+  it("has a place for everybody, on the TV and next to each other", () => {
+    for (const sizes of SIZES) {
+      const { spots, towers } = roomFor(sizes.map((n, s) => Array.from({ length: n }, (_, i) => `${s}${i}`)));
+      for (const s of spots) {
+        expect(s.x - 88 * s.k, `${sizes}`).toBeGreaterThan(-20);
+        expect(s.x + 88 * s.k, `${sizes}`).toBeLessThan(1236);
+        const { x, w } = s.card;
+        // Nobody's card lies under the tower, or under somebody else's card.
+        for (const t of towers) expect(Math.abs(t.x - x) - w / 2, `${sizes}`).toBeGreaterThan(30);
+        for (const o of spots) if (o !== s && o.card.y === s.card.y) expect(Math.abs(o.card.x - x), `${sizes}`).toBeGreaterThanOrEqual((o.card.w + w) / 2);
+      }
+    }
   });
 });
 
@@ -1095,7 +1320,7 @@ describe("balance", () => {
   const MIX: Style[] = ["sharer", "sharer", "hero", "careful", "careful", "ten", "shy"];
   const mixed = (size: number) => (rng: Rng) => Array.from({ length: size }, () => MIX[randInt(rng, MIX.length)]);
 
-  it("leaves a normal family with something standing more often than not, but far from always", () => {
+  it("leaves a normal family with something standing more often than not, but far from always", { timeout: LONG }, () => {
     for (const size of [3, 4, 5]) {
       const all = evenings(mixed(size));
       expect(share(all.map((e) => e.end > 0)), `${size} people`).toBeGreaterThan(0.45);
@@ -1108,7 +1333,7 @@ describe("balance", () => {
     }
   });
 
-  it("doesn't let one person do it all: somebody has glue, and it's often them", () => {
+  it("doesn't let one person do it all: somebody has glue, and it's often them", { timeout: LONG }, () => {
     const plan = stands(() => ["hero", "shy", "shy", "shy"], 300);
     const free = stands(() => ["sharer", "sharer", "hero", "careful"], 300);
     expect(plan).toBeLessThan(free + 0.1);
@@ -1116,11 +1341,11 @@ describe("balance", () => {
     expect(stands(() => ["shy", "shy", "shy", "shy"], 300)).toBeLessThan(plan - 0.05);
   });
 
-  it("doesn't reward holding up ten and waiting for the others", () => {
+  it("doesn't reward holding up ten and waiting for the others", { timeout: LONG }, () => {
     expect(stands(() => ["ten", "ten", "ten", "careful"])).toBeLessThan(0.1);
   });
 
-  it("gives the TV something to say about somebody in most questions", () => {
+  it("gives the TV something to say about somebody in most questions", { timeout: LONG }, () => {
     const all = evenings(mixed(4)).flatMap((e) => e.stories);
     expect(share(all.map((k) => k !== "off"))).toBeGreaterThan(0.6);
     expect(share(all.map((k) => ["until", "both", "had", "solo", "worse"].includes(k)))).toBeGreaterThan(0.35);

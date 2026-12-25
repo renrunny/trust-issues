@@ -1,7 +1,7 @@
 /** Every word the TV and the phones say, apart from the questions. Pure, and safe on any screen. */
 
 import type { PlayerId } from "@/hub/contract";
-import { GLUE_FROM, MOST_BROKEN, PLATES_EACH, TAKEN, type Aside, type Kind, type Remark, type Rule, type SideResult } from "./engine";
+import { GLUE_FROM, MOST_BROKEN, TAKEN, type Aside, type Kind, type Remark, type Rule, type SideResult } from "./engine";
 
 const UPTO = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
 const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
@@ -26,11 +26,12 @@ export const TEAMS = ["Salt", "Pepper"] as const;
 export const title = (fingers: number): string => (fingers === 100 ? "ONE HUNDRED FINGERS" : `${words(fingers).toUpperCase()} FINGERS`);
 
 /** The first picture, one line at a time. See INTRO in ./engine for when. */
-export function introLines(people: number, teams: boolean): { hands: string; number: string; plates: string } {
+export function introLines(people: number, teams: boolean): { hands: string; number: string; over: string; plates: string } {
   return {
     hands: teams ? "Two teams, back to back. Same question for both." : `${upper(words(people))} of you, ${words(people * 10)} fingers. Sit so that you can see every hand.`,
     number: "Every answer is a number. Show it together, all fingers added up.",
-    plates: `${upper(words(PLATES_EACH))} plates each. Every finger off breaks one. And nobody says a word.`,
+    over: "One too many. Somebody has to move, and nobody may say who.",
+    plates: "Every finger off breaks a plate.",
   };
 }
 
@@ -62,27 +63,38 @@ export function signOf(x: { kind: Kind; rule: Rule | null; glue: number; times: 
   if (x.glue && q === GLUE_FROM) return { title: teams ? "One on each team is glued" : x.glue === 2 ? "Two of you are glued" : "Somebody is glued", line: "They can't change. Only their phone tells them, and they can't tell you." };
   return null;
 }
-/** Small, under the sign, on every later question with glue. It's true, too. */
-export const glueTag = (glue: number, teams: boolean): string => `${teams ? "One on each team is" : glue === 2 ? "Two of you are" : "Somebody is"} glued. Glue likes busy hands.`;
 
 export const TV = {
-  /** Under a question. The first time the long one. */
+  /** Under the first three questions. The first time the long one. After that everybody does it by themselves. */
   hands: ["Hands behind your backs. Not a word.", "Hands behind your backs."],
   /** While the first sign with glue hangs there. */
   phones: "Look at your phone. Keep a straight face. Put it down.",
   up: "Hands up",
   stare: "One change each",
+  /** In the first stare of the evening, for as long as it takes to read. */
+  first: "Count the fingers. Each of you may change once.",
   shut: "Eyes shut",
   look: "Look",
   gong: "Freeze",
   gongTeams: "Freeze. Turn around and look at theirs.",
   report: "Hands down. Tell your phone what you held up.",
   shrug: "Nobody counted. The plates pretend it never happened.",
+  /** Under our total, while somebody is counting the real thing. */
+  said: "We said",
   flamingo: "Whoever saw the flamingo had their eyes open.",
 } as const;
 
+/** Under the questions after that. Everybody has got used to "Put me down", and whoever doesn't look moves in good faith. The last sign has said already who is glued. */
+export function gluedAgain(glue: number, teams: boolean, last: boolean): string {
+  const who = teams ? "One on each team is" : glue === 2 ? "Two of you are" : "Somebody is";
+  return `${last ? "" : `${who} glued again. `}Check your phone, then put it down.`;
+}
+
 /** On the TV, while phones ask about somebody. */
-export const nobodyTold = (names: string): string => `Nobody told us about ${names}. Anybody can answer.`;
+export function nobodyTold(names: readonly string[], everybody: number): string {
+  if (names.length > 1 && names.length >= everybody) return "Nobody has told us a thing. The phones are still asking.";
+  return `Nobody told us about ${names.length > 2 ? `${words(names.length)} of you` : names.join(" and ")}. Anybody can answer.`;
+}
 
 /* ------------------------------------------------------------------ */
 /* The count                                                           */
@@ -101,7 +113,7 @@ export function asideLine(a: Aside, name: NameOf): string {
     case "glued":
       return `${who} ${a.who.length === 1 ? "was" : "were"} glued.`;
     case "slipped":
-      return `${who} was glued. ${who} moved anyway. We're counting the ${a.n} from before.`;
+      return `${who} was glued and moved anyway. The ${a.n} counts.`;
     case "said":
       return `${who} said ${a.was}. Now ${who} says ${a.n}.`;
     case "dropped":
@@ -137,6 +149,8 @@ export function verdict(side: Pick<SideResult, "off" | "story" | "goal">, truth:
       return `Everybody saw it. Nobody moved.${story.who ? ` ${name(story.who)} couldn't.` : ""}`;
     case "worse":
       return story.who ? `It was closer before ${name(story.who)} helped.` : "It was closer before the help arrived.";
+    case "close":
+      return `${Math.abs(off ?? 0) === 1 ? "One" : "Two"} ${(off ?? 0) > 0 ? "too many" : "short"}. Not bad for a guess.`;
     case "off": {
       const n = Math.abs(off ?? 0);
       if (n === 1) return (off ?? 0) > 0 ? some(["One too many. One.", "One too many. We all saw who."]) : some(["One short. One.", "One short. It was right there."]);
@@ -145,8 +159,8 @@ export function verdict(side: Pick<SideResult, "off" | "story" | "goal">, truth:
   }
 }
 
-/** The small number next to the big ones: "3 too many". Always there, whatever the words say. */
-export const offTag = (off: number): string => (off === 0 ? "exactly" : `${Math.abs(off)} ${off > 0 ? "too many" : "short"}`);
+/** The small number next to the big ones, "3 too many", when the words are about somebody. */
+export const offTag = (off: number): string => `${Math.abs(off)} ${off > 0 ? "too many" : "short"}`;
 
 /** And what that did to the tower. */
 export function platesLine(side: Pick<SideResult, "off" | "broke" | "mended" | "before">, times: number): string {
@@ -157,6 +171,9 @@ export function platesLine(side: Pick<SideResult, "off" | "broke" | "mended" | "
   if (Math.abs(side.off) > MOST_BROKEN && side.broke === MOST_BROKEN * times) return `${upper(plates(side.broke))} gone. We stopped counting there.`;
   return `${upper(plates(side.broke))} gone.`;
 }
+
+/** The same after the last question, once everybody has seen that the tower holds. */
+export const standsLine = (side: Parameters<typeof platesLine>[0], times: number): string => `${platesLine(side, times)}${side.mended ? "" : " It still stands."}`;
 
 /** With two teams: who was closer. */
 export const closerLine = (closer: 0 | 1 | null, took: number): string =>
@@ -172,7 +189,7 @@ export const RUN = {
   /** The runner takes too long, or there is nobody to send. */
   late: "Last call. Whoever knows the number, type it in.",
   says: (name: string, n: number): string => `${name} says ${n}. Anybody disagree?`,
-  again: (name: string, doubter: string): string => (name === doubter ? `${name} isn't sure. ${name} counts again.` : `${doubter} doesn't believe it. ${name} counts again.`),
+  again: (name: string, doubter: string): string => (name === doubter ? `${name} isn't sure, and counts again.` : `${doubter} doesn't believe it. ${name} counts again.`),
   /** Above the answer, when it was counted a second time. */
   twice: (name: string, n: number): string => `${name} counted twice. ${n}.`,
 } as const;
@@ -188,6 +205,7 @@ export const PHONE = {
   free: { title: "Your hands are free", line: "You may change once. Tell nobody. Put me down." },
   glued: { title: "You got glue on your hands", line: "What goes up stays up. Tell nobody. Put me down." },
   stare: { title: "Shh", line: "Look at their hands, not at me." },
+  paused: "Paused",
   /** First tap. */
   gong: { title: "How many at the gong?", line: "Everybody saw it. Be honest." },
   /** Second tap: one big button, and the numbers under it. */
@@ -196,18 +214,18 @@ export const PHONE = {
   rows: ["Left fist", "Left hand open"],
   reported: { title: "Got it", line: "Wrong number? Tap the right one. The TV will mention it." },
   /** Somebody else has answered for this phone. The buttons are still there. */
-  toldFor: { title: "Somebody answered for you", line: (n: number): string => `They said ${n}. If that's wrong, tap the right one.` },
+  toldFor: { title: "Somebody answered for you", line: (n: number): string => `They said ${n || "none"}. If that's wrong, tap the right one.` },
   waitFor: "Waiting for the others.",
-  count: { title: "Eyes on the TV" },
+  count: { title: "Eyes on the TV", mine: (n: number, from: number): string => (n === from ? `You had ${n || "none"}.` : `You had ${from || "none"}, then ${n || "none"}.`) },
   run: { title: "Take me with you", line: "Or hand me to somebody faster. How many?", send: "That many" },
   point: { title: "Point", line: "Point harder." },
   late: { title: "Nobody has counted", line: "Do you know how many?", send: "That many" },
-  doubt: { button: "Never. Count again.", mine: "That's what you said. Look them in the eye." },
+  doubt: { button: "Never. Count again.", self: "Let me count again.", mine: "That's what you said. Look them in the eye." },
   again: { title: "Count again", line: "This one stands.", send: "That many" },
   /** Arrived in the middle of a question. */
   arrived: { title: "You're in from the next question on", line: "Watch their faces." },
   /** For anybody who would rather not hold up fingers: the phone shows a big number instead. */
-  card: { offer: "Use my phone as my fingers", line: "Hold me up. You may change this once.", glued: "Hold me up. This one is glued." },
+  card: { offer: "Use my phone as my fingers", line: "Hold me up. You may change this once.", glued: "Hold me up. This one is glued.", back: "Use my own fingers", confirm: (n: number, from: number): string => (n === from ? `${n} all along` : `${n}, and ${from} before`) },
 } as const;
 
 /** "How many did Grandma hold up?" */
@@ -234,18 +252,20 @@ export function remarkLine(r: Remark, name: NameOf): string {
   }
 }
 
-/** The last line, for the hub. */
-export function endLine(towers: readonly number[], winners: string | null, one: boolean): string {
+/** In front of eight small tags on the last picture: how far off each answer was. A check mark is exactly right. */
+export const offBy = (team: string | null): string => (team ? `${team}, off by` : "Off by");
+
+/** The last line, for the hub. It has room for about forty letters on a small TV, so teams go by their names on the table. */
+export function endLine(towers: readonly number[], winner: { team: string; by: "plates" | "last" | "evening" } | null): string {
   if (towers.length > 1) {
     const [high, low] = [Math.max(...towers), Math.min(...towers)];
-    const each = high === 0 ? "with no plates at all" : `${high} ${high === 1 ? "plate" : "plates"} each`;
-    if (winners && high === low) return `${winners} ${one ? "wins" : "win"} on the last question, ${each}`;
-    if (winners) return `${winners} ${one ? "wins" : "win"}, ${high} ${high === 1 ? "plate" : "plates"} to ${low}`;
-    return `A tie, ${each}`;
+    if (winner?.by === "plates") return `${winner.team} wins, ${high} ${high === 1 ? "plate" : "plates"} to ${low}`;
+    if (winner) return `${winner.team} wins, closer ${winner.by === "last" ? "on the last question" : "all evening"}`;
+    return high === 0 ? "No plates left, on either side" : `A tie, ${high} ${high === 1 ? "plate" : "plates"} each`;
   }
   const n = towers[0];
   // The hub hands out crowns for this too.
-  if (n === 0) return "Not one plate left. The crowns are out of pity";
+  if (n === 0) return "No plates left. Crowns out of pity";
   return `The tower stands: ${n} ${n === 1 ? "plate" : "plates"}`;
 }
-export const nobodySaid = (): string => "Nobody told a phone anything. The plates took it badly";
+export const nobodySaid = (): string => "Nobody said a number. The plates sulk";

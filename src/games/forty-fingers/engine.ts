@@ -166,8 +166,10 @@ export type Story =
   | { kind: "until"; who: PlayerId }
   /** One or two off, and nobody moved. `who` was the one who couldn't, if there was one. */
   | { kind: "stared"; who: PlayerId | null }
-  /** Closer before they moved. `who` if it was only one. */
+  /** Closer before they moved, and that is at least half of what's wrong. `who` if it was only one. */
   | { kind: "worse"; who: PlayerId | null }
+  /** Something in this house that nobody could know, nobody moved, and it was only one or two off. */
+  | { kind: "close" }
   | { kind: "off" };
 
 export interface SideResult {
@@ -216,6 +218,8 @@ export interface Hands {
   glued: readonly PlayerId[];
   rule: Rule | null;
   truth: number | null;
+  /** The answer was somewhere in the house, so nobody can have seen that it was wrong. */
+  guess?: boolean;
   times: number;
   towers: readonly Tower[];
   /** Whose fault it has been tonight, once for every time. If there is a choice, it's somebody else's turn. */
@@ -268,8 +272,9 @@ function sideOf(ids: readonly PlayerId[], h: Hands, before: Tower): SideResult {
     if (n && right(first)) story = { kind: "had", who: n === 1 ? moved[0] : null, n };
     else if (n === 2 && guilty.length === 2) story = { kind: "both", who: [guilty[0], guilty[1]] };
     else if (guilty.length) story = { kind: "until", who: (last = nextInLine(guilty, blamed)) };
-    else if (!n && Math.abs(off) <= 2) story = { kind: "stared", who: glued.length === 1 ? glued[0] : null };
-    else if (n && far(first) < far(held)) story = { kind: "worse", who: n === 1 ? moved[0] : null };
+    else if (!n && Math.abs(off) <= 2) story = h.guess ? { kind: "close" } : { kind: "stared", who: glued.length === 1 ? glued[0] : null };
+    // One finger out of eight is nobody's fault.
+    else if (n && (far(held) - far(first)) * 2 >= far(held)) story = { kind: "worse", who: n === 1 ? moved[0] : null };
   }
 
   const size = (id: PlayerId) => Math.abs(held[id] - first[id]);
@@ -344,8 +349,11 @@ export const blameOf = (round: Round): PlayerId[] =>
 /* Time. The TV plays by the same numbers as the rules' clocks.        */
 /* ------------------------------------------------------------------ */
 
-/** The first picture of the night: hands go up, a number appears, a plate falls. */
-export const INTRO = { title: 0.2, hands: 1, number: 3.6, plates: 5.8, end: 8 } as const;
+/**
+ * The first picture of the night plays one whole question: hands go up, a
+ * number appears, there is one finger too many, two people help, and a plate falls.
+ */
+export const INTRO = { title: 0.2, hands: 1, number: 3.5, over: 5.6, help: 7.3, plates: 7.9, end: 9.8 } as const;
 
 export interface AskTimes {
   /** The sign swings in, and the phones say whose hands are glued. Null without a sign. */
@@ -394,6 +402,8 @@ export function stareTimes(o: { rule: Rule | null; secret: boolean; teams: boole
   return { ...base, gong: up + CANDLE, end: up + CANDLE + (o.teams ? FREEZE.teams : FREEZE.one) };
 }
 
+/** The light is on somebody this long before their name is said, or for a moment it is on the wrong person. */
+export const LEAD = 0.3;
 const COUNT = {
   start: 0.4,
   /** Between two people. A crowd goes faster. */
@@ -405,34 +415,68 @@ const COUNT = {
   /** Each of them gets a moment, and so does nobody. */
   move: (n: number) => Math.min(1, 3.2 / Math.max(1, n)),
   /** How long each kind of aside takes to say. */
-  aside: { glued: 1.2, slipped: 2.4, said: 1.8, dropped: 2 } satisfies Record<Aside["kind"], number>,
-  /** The total stands alone for a moment. */
-  hold: 0.8,
+  aside: { glued: 1.5, slipped: 2.4, said: 1.8, dropped: 2 } satisfies Record<Aside["kind"], number>,
+  /** The total stands alone, and everybody holds their breath. */
+  hold: 1.4,
   /** After the total, when the room still has to count the real thing. */
   room: 1.2,
 };
 const TRUTH = {
-  /** From the truth to the words. */
-  words: 0.7,
-  /** From the words to the first plate: long enough to read who it was. */
-  plates: 0.9,
+  /** From the answer to the words. Two numbers next to each other: everybody can do that sum. */
+  words: 0.9,
+  /** Or to the moment when they turn out to be the same number. */
+  meet: 0.6,
+  /** From there to the words, when that is the truth. */
+  exact: 0.5,
+  /** And when it only was the truth until somebody helped: long enough to believe it. */
+  fine: 1.15,
+  /** From the words to the first plate: with somebody's name in them, and without. Two teams have two of these to sit through. */
+  named: { one: 1.9, teams: 1.4 },
+  plain: { one: 1.1, teams: 0.8 },
   gap: (n: number) => Math.min(0.34, 2 / Math.max(1, n)),
-  /** Between the two towers. */
-  between: 0.4,
-  /** Between two plates that change towers. */
+  /** Two teams: between one's last plate and the other's turn, and until their answer. */
+  between: 0.6,
+  /** From the last plate to "Salt was closer", and from there to the first plate that changes towers. */
+  closer: 0.6,
+  reach: 1.1,
+  /** Between two of those. */
   take: 0.45,
-  tail: 2,
+  /** From the last thing that moves to the small print, and to the end. */
+  note: 0.7,
+  tail: 2.5,
+  /** Somebody walked across the table while nobody was looking. That line gets time of its own. */
+  flamingo: 4,
   /** After the last question the tower gets a good look. */
-  lastTail: 4,
+  last: 4,
 };
+
+/** Stories in which the total was the answer, before somebody helped. */
+const wasRight = (s: SideResult): boolean => s.story.kind === "until" || s.story.kind === "had";
+/** Stories with a name in them. */
+const hasName = ({ story }: SideResult): boolean => story.kind === "both" || (story.kind !== "stared" && "who" in story && story.who !== null);
+
+/** The reveal of one side. */
+export interface SideTimes {
+  /** From here on it is about them. Two teams take turns. */
+  turn: number;
+  /** Their total and the answer become one number: because they are, or because they were before somebody helped. Otherwise null. */
+  meet: number | null;
+  words: number;
+  /** When each plate falls or comes back. */
+  plates: number[];
+  /** The last one has. */
+  done: number;
+}
 
 export interface TruthTimes {
   truth: number;
-  words: number;
-  /** For each side, when each plate falls or comes back. */
-  plates: number[][];
-  /** With two teams: when each plate changes towers. */
+  sides: SideTimes[];
+  /** With two teams: who was closer. */
+  closer: number | null;
+  /** When each plate changes towers. */
   take: number[];
+  /** Nothing moves any more: the small print. */
+  tail: number;
   end: number;
 }
 
@@ -453,35 +497,55 @@ export interface CountTimes {
 }
 
 /** The answer, the words, the plates. `from` is when it starts on the playhead. */
-export function truthTimes(round: Round, last: boolean, from = 0.6): TruthTimes {
-  const words = from + TRUTH.words;
-  let t = words + TRUTH.plates;
-  const plates = round.sides.map((s) => {
+export function truthTimes(round: Round, { last = false, eyes = false }: { last?: boolean; eyes?: boolean } = {}, from = 0.6): TruthTimes {
+  let t = from;
+  const size = round.sides.length > 1 ? "teams" : "one";
+  const sides = round.sides.map((s): SideTimes => {
+    const turn = t;
+    const same = s.goal === round.truth && (wasRight(s) || (s.off === 0 && s.story.kind !== "silent"));
+    const meet = same ? turn + TRUTH.meet : null;
+    const words = meet === null ? turn + TRUTH.words : meet + (wasRight(s) ? TRUTH.fine : TRUTH.exact);
     const n = s.broke + s.mended;
-    const at = Array.from({ length: n }, (_, i) => t + i * TRUTH.gap(n));
-    if (n) t = at[n - 1] + TRUTH.between;
-    return at;
+    const go = words + (hasName(s) ? TRUTH.named : TRUTH.plain)[size];
+    const plates = Array.from({ length: n }, (_, i) => go + i * TRUTH.gap(n));
+    const done = plates.at(-1) ?? go;
+    t = done + TRUTH.between;
+    return { turn, meet, words, plates, done };
   });
+  const { done } = sides[sides.length - 1];
+  const closer = sides.length > 1 ? done + TRUTH.closer : null;
   const taken = Math.max(0, ...round.sides.map((s) => s.took));
-  const take = Array.from({ length: taken }, (_, i) => t + 0.3 + i * TRUTH.take);
-  return { truth: from, words, plates, take, end: (taken ? take[taken - 1] + 0.7 : t) + (last ? TRUTH.lastTail : TRUTH.tail) };
+  const take = closer === null ? [] : Array.from({ length: taken }, (_, i) => closer + TRUTH.reach + i * TRUTH.take);
+  const still = take.at(-1) ?? closer ?? done;
+  return { truth: from, sides, closer, take, tail: still + TRUTH.note, end: still + (eyes ? TRUTH.flamingo : last ? TRUTH.last : TRUTH.tail) };
 }
 
-export function countTimes(round: Round, room: boolean, last: boolean): CountTimes {
+/** What the count needs to know about the question. */
+export interface CountOf {
+  /** The room still has to count the real thing. */
+  room: boolean;
+  last: boolean;
+  eyes: boolean;
+}
+/** The same for the rules, the TV and the phones. */
+export const countOf = (kind: Kind, rule: Rule | null, q: number): CountOf => ({ room: kind === "room", last: q === QUESTIONS, eyes: rule === "eyes" });
+
+export function countTimes(round: Round, of: CountOf): CountTimes {
   const most = (n: (s: SideResult) => number) => Math.max(1, ...round.sides.map(n));
   const n = most((s) => s.order.length);
   const people = Array.from({ length: n }, (_, i) => COUNT.start + i * COUNT.gap(n));
   const opening = people[n - 1] + COUNT.opening;
   const m = most((s) => s.changes.length);
   const changes = Array.from({ length: m }, (_, i) => opening + COUNT.act + i * COUNT.move(m));
-  let t = changes[m - 1] + COUNT.move(m);
-  const asides = Array.from({ length: Math.max(0, ...round.sides.map((s) => s.asides.length)) }, (_, i) => {
+  const more = Math.max(0, ...round.sides.map((s) => s.asides.length));
+  let t = changes[m - 1] + COUNT.move(m) + (more ? LEAD : 0);
+  const asides = Array.from({ length: more }, (_, i) => {
     const at = t;
     t += Math.max(...round.sides.map((s) => (s.asides[i] ? COUNT.aside[s.asides[i].kind] : 0)));
     return at;
   });
-  if (room) return { people, opening, changes, asides, total: t, truth: null, end: t + COUNT.room };
-  const truth = truthTimes(round, last, t + COUNT.hold);
+  if (of.room) return { people, opening, changes, asides, total: t, truth: null, end: t + COUNT.room };
+  const truth = truthTimes(round, of, t + COUNT.hold);
   return { people, opening, changes, asides, total: t, truth, end: truth.end };
 }
 

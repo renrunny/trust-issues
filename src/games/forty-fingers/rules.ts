@@ -18,12 +18,13 @@
 import { z } from "zod";
 import { randInt, shuffle, type Rng } from "@/game/rng";
 import { defineRules, refuse, type PlayerId, type Results, type Seat, type Table } from "@/hub/contract";
-import { names, present } from "@/party/rules";
+import { present } from "@/party/rules";
 import { deal, draw, type Deck, type Question } from "./draw";
 import {
   askTimes,
   blameOf,
   choices,
+  countOf,
   countTimes,
   entries,
   FREEZE,
@@ -46,12 +47,14 @@ import {
   type Told,
   type Tower,
 } from "./engine";
-import { endLine, nobodySaid } from "./lines";
+import { endLine, nobodySaid, TEAMS } from "./lines";
 
 /** Two taps: at the gong, and before. */
 const REPORT_SECONDS = 10;
-/** Everybody but one has answered. */
-const HURRY_SECONDS = 4;
+/** Everybody but one has answered. They may still be picking their phone up. */
+const HURRY_SECONDS = 6;
+/** Whoever has given their first number gets at least this long for the second question, however late it is. */
+const SECOND_SECONDS = 5;
 /** For the phones that stayed silent, anybody may answer. */
 const FILL_SECONDS = 7;
 /** This many silent questions in a row, and the others are asked straight away. */
@@ -108,6 +111,8 @@ export interface State {
   own: PlayerId[];
   /** Whose number anybody may give. */
   open: PlayerId[];
+  /** Gave a number when the time was as good as up. The count waits for their second answer. */
+  second: PlayerId[];
   /** For how many questions in a row each phone has been silent. */
   silent: Record<PlayerId, number>;
   /** The clock has been cut short for the last one. */
@@ -184,7 +189,6 @@ export interface View {
   glued?: boolean;
   /** False for somebody who arrived in the middle of a question. */
   playing?: boolean;
-  side?: 0 | 1;
   /** Once it is over. */
   end?: {
     /** With two teams. Null for a real tie. */
@@ -199,8 +203,11 @@ export interface View {
 
 const everyone = (s: State): PlayerId[] => s.hands.flat();
 const missing = (s: State): PlayerId[] => everyone(s).filter((id) => s.told[id] === undefined);
+/** Has tapped once, and is looking at the second question. */
+const halfway = (s: State, id: PlayerId): boolean => s.own.includes(id) && s.told[id]?.from === undefined;
 /** Hasn't tapped twice yet. Whoever was answered for doesn't have to any more, but may. */
-const slow = (s: State): PlayerId[] => everyone(s).filter((id) => s.told[id] === undefined || (s.own.includes(id) && s.told[id].from === undefined));
+const slow = (s: State): PlayerId[] => everyone(s).filter((id) => s.told[id] === undefined || halfway(s, id));
+const secondsLeft = (table: Table): number => (table.clock ? table.clock.total - table.clock.elapsed : 0);
 
 /** Puts whoever is here on their side, and evens the teams out if somebody left. */
 function takeSides(s: State): PlayerId[][] {
@@ -227,6 +234,7 @@ function ask(s: State, table: Table): State {
   s.told = {};
   s.own = [];
   s.open = [];
+  s.second = [];
   s.hurry = false;
   s.run = null;
   s.round = null;
@@ -272,15 +280,28 @@ function report(s: State, table: Table): State {
 function collect(s: State, table: Table): State {
   const late = slow(s);
   if (!late.length) return lock(s, table);
-  if (s.phase === "fill") return missing(s).length ? s : lock(s, table);
-  // Nobody waits long for a phone that has left, or that has been silent all evening.
-  const waiting = late.filter((id) => !s.open.includes(id));
+  if (s.phase === "fill") return missing(s).length || s.second.some((id) => halfway(s, id)) ? s : lock(s, table);
+  // Nobody waits long for a phone that has left, or that has been silent all evening. Unless its owner has just picked it up.
+  const waiting = late.filter((id) => !s.open.includes(id) || halfway(s, id));
   if (!waiting.length) return missing(s).length ? fill(s, table) : lock(s, table);
   if (waiting.length === 1 && !s.hurry && s.own.length > 0) {
     s.hurry = true;
-    const left = table.clock ? table.clock.total - table.clock.elapsed : REPORT_SECONDS;
-    table.timer(Math.min(left, HURRY_SECONDS));
+    table.timer(Math.min(secondsLeft(table), HURRY_SECONDS));
   }
+  return s;
+}
+
+/**
+ * Somebody has just given a number for the gong. "Did you change?" is what the
+ * whole count is about, so they get to answer that too, also when the others
+ * are done and the time is up. Once for everybody, so it always ends.
+ */
+function secondChance(s: State, me: PlayerId, table: Table): State {
+  const enough = s.phase !== "lock" && secondsLeft(table) >= SECOND_SECONDS;
+  if (s.second.includes(me) || (enough && s.phase === "report")) return s;
+  s.second.push(me);
+  if (s.phase === "lock") s.phase = "fill";
+  if (!enough) table.timer(SECOND_SECONDS);
   return s;
 }
 
@@ -298,15 +319,15 @@ function lock(s: State, table: Table): State {
 }
 
 function result(s: State): Round {
-  const { rule, times, truth } = s.question!;
-  return settle({ sides: s.hands, told: s.told, glued: s.glued, rule, truth, times, towers: s.towers, blamed: s.blamed });
+  const { kind, rule, times, truth } = s.question!;
+  return settle({ sides: s.hands, told: s.told, glued: s.glued, rule, truth, guess: kind === "room", times, towers: s.towers, blamed: s.blamed });
 }
 
 function count(s: State, table: Table): State {
   s.phase = "count";
   for (const id of everyone(s)) s.silent[id] = s.own.includes(id) ? 0 : (s.silent[id] ?? 0) + 1;
   s.round = result(s);
-  table.timer(countTimes(s.round, s.question!.kind === "room", s.q === QUESTIONS).end, { steady: true });
+  table.timer(countTimes(s.round, countOf(s.question!.kind, s.question!.rule, s.q)).end, { steady: true });
   return s;
 }
 
@@ -328,7 +349,7 @@ function reveal(s: State, table: Table): State {
   s.phase = "truth";
   s.question!.truth = s.run?.counted?.n ?? null;
   s.round = result(s);
-  table.timer(s.question!.truth === null ? SHRUG_SECONDS : truthTimes(s.round, false).end, { steady: true });
+  table.timer(s.question!.truth === null ? SHRUG_SECONDS : truthTimes(s.round).end, { steady: true });
   return s;
 }
 
@@ -352,11 +373,15 @@ function next(s: State, table: Table): State {
 /* The end                                                             */
 /* ------------------------------------------------------------------ */
 
-/** Which team won: more plates, or as many and closer on the last question. Null for one family, and for a real tie. */
-function winnerOf(s: State): 0 | 1 | null {
+/** Which team won, and by what: more plates, closer on the last question, or closer all evening. Null for one family, and for a real tie. */
+function winnerOf(s: State): { side: 0 | 1; by: "plates" | "last" | "evening" } | null {
   if (!s.teams) return null;
   const [a, b] = s.towers.map((t) => t.plates);
-  return a === b ? (s.round?.closer ?? null) : a > b ? 0 : 1;
+  if (a !== b) return { side: a > b ? 0 : 1, by: "plates" };
+  const closer = s.round?.closer ?? null;
+  if (closer !== null) return { side: closer, by: "last" };
+  const [x, y] = [0, 1].map((k) => s.past.reduce((n, off) => n + Math.abs(off[k] ?? 0), 0));
+  return x === y ? null : { side: x < y ? 0 : 1, by: "evening" };
 }
 
 function finish(s: State, seats: readonly Seat[]): Results {
@@ -366,15 +391,18 @@ function finish(s: State, seats: readonly Seat[]): Results {
   const winner = winnerOf(s);
   const places = seats.map(({ id }) => {
     const side = s.side[id] ?? 0;
-    return { id, place: silent ? 1 : !showed(id) ? 3 : winner === null || winner === side ? 1 : 2, score: showed(id) ? s.towers[side].plates : 0 };
+    return { id, place: silent ? 1 : !showed(id) ? 3 : winner === null || winner.side === side ? 1 : 2, score: showed(id) ? s.towers[side].plates : 0 };
   });
   // No gaps: if nobody on the winning team ever reported, the others come first.
   const taken = [...new Set(places.map((p) => p.place))].sort((a, b) => a - b);
   for (const p of places) p.place = taken.indexOf(p.place) + 1;
   places.sort((a, b) => a.place - b.place);
-  if (silent) return { places, headline: nobodySaid() };
-  const first = winner === null ? [] : places.filter((p) => p.place === 1).map((p) => p.id);
-  return { places, headline: endLine(s.towers.map((t) => t.plates), first.length ? names(first, seats) : null, first.length === 1) };
+  if (silent) return { places, headline: nobodySaid(), together: "lost" };
+  const plates = s.towers.map((t) => t.plates);
+  // One family is on the same side, and so are two teams that have both lost everything.
+  if (winner === null && (!s.teams || plates.every((n) => n === 0))) return { places, headline: endLine(plates, null), together: plates[0] > 0 ? "won" : "lost" };
+  const first = winner && places.filter((p) => p.place === 1).map((p) => p.id);
+  return { places, headline: endLine(plates, first && winner && { team: TEAMS[s.side[first[0]] ?? 0], by: winner.by }) };
 }
 
 const fingers = z.number().int().min(0).max(15);
@@ -404,6 +432,7 @@ export default defineRules<State, Move, View>({
       told: {},
       own: [],
       open: [],
+      second: [],
       silent: {},
       hurry: false,
       run: null,
@@ -453,6 +482,7 @@ export default defineRules<State, Move, View>({
       const from = move.from ?? (old?.n === move.n ? old.from : undefined);
       s.told[me] = { n: move.n, ...(from !== undefined ? { from } : {}), ...(said !== undefined ? { was: said } : {}) };
       if (!old) s.own.push(me);
+      if (from === undefined) s = secondChance(s, me, table);
     } else {
       if (s.told[who] !== undefined) return refuse("Somebody already told us.");
       if (who !== me && !s.open.includes(who)) return refuse("Give them a second.");
@@ -572,8 +602,8 @@ export default defineRules<State, Move, View>({
       worth: told && q ? q.worth : [],
       note: told && q ? q.note : null,
       past: s.past,
-      ...(me ? { mine: s.told[me], glued: before && s.glued.includes(me), playing: phase === "over" || everyone(s).includes(me), side: s.side[me] } : {}),
-      ...(phase === "over" ? { end: { winner: winnerOf(s), remarks: remarks(s.log) } } : {}),
+      ...(me ? { mine: s.told[me], glued: before && s.glued.includes(me), playing: phase === "over" || everyone(s).includes(me) } : {}),
+      ...(phase === "over" ? { end: { winner: winnerOf(s)?.side ?? null, remarks: remarks(s.log) } } : {}),
     };
   },
 
@@ -603,7 +633,7 @@ export default defineRules<State, Move, View>({
   waiting(s) {
     if (s.phase === "report") return slow(s).filter((id) => s.here.includes(id));
     // Every phone asks, and one answer is enough.
-    if (s.phase === "fill") return s.here;
+    if (s.phase === "fill") return missing(s).length ? s.here : s.second.filter((id) => halfway(s, id) && s.here.includes(id));
     if (s.phase === "tally" && !s.run!.closing) {
       if (s.run!.stage === "run") return s.run!.late ? s.here : [s.run!.runner!];
       if (s.run!.stage === "again") return [s.run!.counted!.by];
