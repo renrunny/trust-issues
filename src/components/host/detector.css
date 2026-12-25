@@ -4,6 +4,8 @@
   position: relative;
   flex: 1;
   min-height: 30.6rem;
+  /* The light and the people running in reach past the edges. That's no reason for Fit to shrink the scene. */
+  contain: layout;
 }
 
 /* The chair starts on the right, facing the accusation, and rolls to the middle for the verdict. */
@@ -89,11 +91,13 @@
   gap: 0.5rem;
 }
 .det-verdict[data-crowd] { inset-inline: 15rem; }
+.det-verdict[data-long] { inset-inline: 7rem; }
 .det-wrong {
   color: var(--color-coral);
   text-decoration-thickness: 0.09em;
 }
 .det-right {
+  border-bottom: 0.09em solid;
   color: var(--color-mint);
 }
 .stamp.det-ink { background: var(--color-ink-2); }

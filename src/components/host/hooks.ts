@@ -240,6 +240,8 @@ export const BEAT_TIMING = {
   verdictSides: 2.9,
   /** The points go where they belong. */
   verdictPay: 3.7,
+  /** If it was a lie: what was really the case. */
+  verdictTruth: 4.7,
 } as const;
 
 interface Snapshot {

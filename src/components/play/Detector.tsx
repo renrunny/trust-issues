@@ -80,7 +80,7 @@ function Accusation({ kicker, text }: { kicker: string; text: string }) {
   return (
     <header className="flex flex-col gap-1.5 text-center">
       <p className="text-gold truncate text-base font-extrabold">{kicker}</p>
-      <h1 className={`font-display font-extrabold text-balance [overflow-wrap:anywhere] ${text.length > 90 ? "text-[1.25rem]" : text.length > 44 ? "text-[1.5rem]" : "text-[1.875rem]"}`}>{text}</h1>
+      <h1 className={`det-text font-display font-extrabold text-balance [overflow-wrap:anywhere] ${text.length > 90 ? "text-[1.25rem]" : text.length > 44 ? "text-[1.5rem]" : "text-[1.875rem]"}`}>{text}</h1>
     </header>
   );
 }
@@ -99,7 +99,7 @@ function Chair({ r, me, s, callers }: { r: View; me: PublicPlayer; s: Sender; ca
   if (swear !== undefined) {
     return (
       <section data-testid="locked" role="status" className="flex flex-1 flex-col items-center justify-center gap-4 py-2 text-center">
-        <HotSeat sitter={me.avatar} mood="deadpan" needle="doubt" wired className="animate-pop" style={{ fontSize: "13rem" }} />
+        <HotSeat sitter={me.avatar} mood="deadpan" needle="doubt" wired className="det-selling animate-pop" />
         <div>
           <h1 className="font-display text-[2.75rem] leading-none font-extrabold">Now sell it.</h1>
           <p className="font-display text-gold mt-1 text-[1.75rem] leading-tight font-extrabold">Out loud.</p>
@@ -179,7 +179,7 @@ function Caller({ r, chair, s, callers }: { r: View; chair: PublicPlayer; s: Sen
           <p role="status" className="det-oath-said" data-sworn={sworn ? true : undefined}>
             {sworn ? (
               <span key="oath" className="animate-pop inline-block">
-                <span className="sr-only">{chair.name}: </span>I swear
+                <span className="sr-only">{chair.name}: </span>I swear{" "}
                 <br />
                 it&apos;s {sworn}.
               </span>
@@ -213,14 +213,15 @@ function Caller({ r, chair, s, callers }: { r: View; chair: PublicPlayer; s: Sen
 export function DetectorScreen({ room, view, me }: ScreenProps) {
   const s = useSender(room.send);
   const r = view.round?.kind === "detector" ? view.round : null;
-  const firstDark = !!r?.dark && !r.beats.some((b) => b.t === "detectorResult" && !b.totals);
-  const lit = useWait(firstDark ? LIGHTS_OUT : 0);
+  // Decided once, as the statement comes up. Whoever gets here when the calls are already coming in has missed it.
+  const [out] = useState(() => !!r?.dark && !r.done.length && !r.beats.some((b) => b.t === "detectorResult" && !b.totals));
+  const lit = useWait(out ? LIGHTS_OUT : 0);
   const chair = playerById(view, r?.who);
   if (!r?.my || !chair) return null;
   if (!lit) {
     return (
       <EyesUp title="Lights out" player={me} mood="shock">
-        <p className="text-mute text-lg">From here on, nobody sees the scores.</p>
+        <p className="text-mute text-lg">Nobody sees the scores until the end.</p>
       </EyesUp>
     );
   }
@@ -244,12 +245,12 @@ function outcome(r: View, result: Result, me: PublicPlayer, chair: string): { ti
     if (!n) return honest ? { title: "They believed you", line: "Which is lovely, and pays nothing.", pts: 0, mood: "sad" } : { title: "Nobody bought it", line: "Try a different face next time.", pts: 0, mood: "sad" };
     const all = !right.length;
     if (honest) return { title: all ? "Nobody believed you" : `${n} didn't believe you`, line: "You told the truth and got paid for it.", pts: chairTakes(r, n), mood: all ? "win" : "sly" };
-    return { title: all ? "You fooled them all" : `You fooled ${n}`, line: all ? "Every single one of them." : "The rest know you too well.", pts: chairTakes(r, n), mood: all ? "win" : "sly" };
+    return { title: all ? "Fooled them all" : `You fooled ${n}`, line: all ? "Every single one of them." : "The rest know you too well.", pts: chairTakes(r, n), mood: all ? "win" : "sly" };
   }
   if (right.includes(me.id)) return { title: "You called it", line: `${fact} ${swore === null || honest ? "You just knew." : `${chair} can't fool you.`}`, pts: worth, mood: "win" };
   if (wrong.includes(me.id)) {
     if (swore === null) return { title: "Wrong", line: `${fact} ${chair} swore to nothing, so nobody profits.`, pts: 0, mood: "shock" };
-    return { title: honest ? "Too suspicious" : "You fell for it", line: `${fact} That one goes to ${chair}.`, pts: 0, mood: "shock" };
+    return { title: honest ? "Too suspicious" : "You fell for it", line: `${fact} ${chair} gets the points.`, pts: 0, mood: "shock" };
   }
   return { title: "You never called it", line: fact, pts: 0, mood: "deadpan" };
 }

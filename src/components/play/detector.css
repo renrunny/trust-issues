@@ -24,6 +24,9 @@
   .det-seat { display: none; }
 }
 
+/* In the chair, with the oath behind them. */
+.det-selling { font-size: min(13rem, 25vh); }
+
 /* What only the person in the chair knows, on a slip of paper. */
 .det-note {
   padding: 0.55rem 1.4rem 0.75rem;
@@ -66,6 +69,13 @@
 @media (max-height: 640px) {
   .btn.stake.det-say { min-height: 4.75rem; }
   .det-note { padding: 0.35rem 1rem 0.5rem; }
-  /* With the remote in the same hand there's room for one thing: the one they can't get from the TV. */
+  /* With the remote in the same hand there's room for the words, and first for those they can't get from the TV. */
   .phone:has(aside) .det-note { order: -1; }
+  .phone:has(aside) .det-room:not([data-talking]),
+  .phone:has(aside) .det-seat,
+  .phone:has(aside) .det-oath-said::before,
+  .phone:has(aside) .det-oath-said br { display: none; }
+  .phone:has(aside) .det-room { flex: none; height: auto; min-height: 0; container-type: normal; }
+  .phone:has(aside) .det-text { font-size: 1.25rem; }
+  .phone:has(aside) .det-selling { font-size: 5rem; }
 }

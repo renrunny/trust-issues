@@ -7,7 +7,7 @@
  * comes and stands on the side of the dial they believed.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Beat, PlayerId, PublicPlayer, RoundView, Statement } from "@/game/types";
 import { Character, type Mood } from "@/components/cast/Character";
 import { chairTakes, HotSeat, type Needle } from "@/components/chair";
@@ -55,7 +55,7 @@ export function correction(said: string, really: string): { before: string; wron
   while (head < a.length && head < b.length && a[head] === b[head]) head++;
   let tail = 0;
   while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
-  if (head + tail < Math.min(a.length, b.length) * 0.4) return null;
+  if (head + tail < Math.min(a.length, b.length) * 0.25) return null;
   const words = (of: string[]) => of.slice(head, of.length - tail).join(" ");
   let before = a.slice(0, head).join(" ") + (head ? " " : "");
   let after = (tail ? " " : "") + a.slice(a.length - tail).join(" ");
@@ -67,29 +67,52 @@ export function correction(said: string, really: string): { before: string; wron
   return { before, wrong, right, after };
 }
 
-/** The statement once it's settled: ticked if it was true, with the lie struck out and put right if it wasn't. */
-function Settled({ result, landed }: { result: Result; landed: boolean }) {
+/** A sentence of more than this many characters needs all the space it can get. */
+const WORDY = 100;
+/** Longer than this, and the lie and the truth don't both fit above the chair. */
+const ROOM = 150;
+
+/** How a lie gets put right on screen, and how long the sentence is once it has been. */
+function correct(result: Result): { fix: ReturnType<typeof correction>; swap: boolean; length: number } {
   const { text, truth, really } = result;
-  const fix = !truth && really ? correction(text, really) : null;
-  const length = text.length + (landed && really ? (fix ? fix.right.length : really.length) : 0);
-  const size = sizeFor(length, [[42, 3.4], [76, 3], [120, 2.5], [145, 2.2]], 1.95);
+  if (truth || !really) return { fix: null, swap: false, length: text.length };
+  const fix = correction(text, really) ?? { before: "", wrong: text, right: really, after: "" };
+  const both = text.length + fix.right.length;
+  // Room for one of the two at a time: the truth takes the place of the lie.
+  const swap = both > ROOM;
+  return { fix, swap, length: swap ? Math.max(text.length, really.length) : both };
+}
+
+/**
+ * The statement once it's settled. If it was a lie, the words that were wrong
+ * are struck out as the stamp lands and leave a blank, and what was really the
+ * case fills it in at the very end.
+ */
+function Settled({ result, landed, told }: { result: Result; landed: boolean; told: boolean }) {
+  const { fix, swap, length } = correct(result);
+  // The size goes by the words that are up. Anything else would tell on the verdict.
+  if (!landed || !fix) return <Words length={result.text.length}>{result.text}</Words>;
   return (
-    <p className="font-display text-center font-extrabold text-balance" style={{ fontSize: size }}>
-      {!landed || truth || !really ? (
-        text
-      ) : fix ? (
-        <>
-          {fix.before}
-          {fix.wrong && <s className="det-wrong">{fix.wrong}</s>}
-          {fix.wrong && fix.right && " "}
-          <span className="det-right animate-fade">{fix.right}</span>
-          {fix.after}
-        </>
-      ) : (
-        <>
-          <s className="det-wrong">{text}</s> <span className="det-right animate-fade">{really}</span>
-        </>
+    <Words length={length}>
+      {fix.before}
+      {fix.wrong && !(swap && told) && <s className="det-wrong">{fix.wrong}</s>}
+      {!swap && fix.wrong && fix.right && " "}
+      {fix.right && (!swap || told) && (
+        <span className="det-right">
+          <span className="animate-fade" style={after(swap ? 0 : T.verdictTruth - T.verdict)}>
+            {fix.right}
+          </span>
+        </span>
       )}
+      {fix.after}
+    </Words>
+  );
+}
+
+function Words({ length, children }: { length: number; children: ReactNode }) {
+  return (
+    <p className="font-display text-center font-extrabold text-balance" style={{ fontSize: sizeFor(length, [[42, 3.4], [60, 3], [85, 2.5]], 2.1) }}>
+      {children}
     </p>
   );
 }
@@ -98,29 +121,43 @@ function Settled({ result, landed }: { result: Result; landed: boolean }) {
 /* Who believed what                                                   */
 /* ------------------------------------------------------------------ */
 
-/** How a crowd stands on a side of the stage 24.4rem wide: in one row or two, each with a place of their own. Sizes in rem. */
-function lineUp(n: number): { across: number; slot: number; size: number; name: number; height: number } {
+/** How a crowd stands on a side of the stage 24.4rem wide: in one row or two, each with a place of their own, and lower under a lot of words. Sizes in rem. */
+function lineUp(n: number, wordy: boolean): { across: number; slot: number; size: number; name: number; height: number } {
   const rows = n > 4 ? 2 : 1;
   const across = Math.ceil(n / rows);
   const slot = Math.min(11, 24.4 / across);
-  const size = Math.min(rows > 1 ? 3.6 : 7.2, (slot - 0.3) / 1.24);
+  const size = Math.min(rows > 1 ? 3.6 : wordy ? 6 : 7.2, (slot - 0.3) / 1.24);
   const name = across > 3 ? 1.25 : across > 2 ? 1.35 : 1.6;
   return { across, slot, size, name, height: rows * (size * 1.27 + name * 1.25) };
 }
 
-function Side({ call, result, ids, head }: { call: boolean; result: Result; ids: PlayerId[]; head: string }) {
+function Side({
+  call,
+  result,
+  ids,
+  head,
+  each,
+}: {
+  call: boolean;
+  result: Result;
+  ids: PlayerId[];
+  head: string;
+  /** What everyone who is wrong puts in the chair's pocket. */
+  each: number;
+}) {
   const { who } = useTv();
   const paid = useLater(T.verdictPay - T.verdictSides);
   const right = call === result.truth;
   const side = call ? "true" : "lie";
   if (!ids.length) {
+    if (!head) return null;
     return (
       <p className="det-side det-nobody font-display animate-fade text-balance" data-side={side} style={after(0.4)}>
         {head}
       </p>
     );
   }
-  const { across, slot, size, name } = lineUp(ids.length);
+  const { across, slot, size, name } = lineUp(ids.length, correct(result).length > WORDY);
   return (
     <section className="det-side" data-side={side} aria-label={call ? "Said it was true" : "Said it was a lie"}>
       <p className="animate-fade text-center leading-none" style={after(right ? 0.6 : 0.15)}>
@@ -136,9 +173,9 @@ function Side({ call, result, ids, head }: { call: boolean; result: Result; ids:
               <span className="max-w-full truncate px-[0.08em] leading-tight font-bold" style={{ fontSize: `${Math.max(1.15, Math.min(name, (slot - 0.3) / (0.62 * p.name.length)))}rem` }}>
                 {p.name}
               </span>
-              {!right && result.swore !== null && (
+              {!right && each > 0 && (
                 <span className="det-token" aria-hidden style={{ ...after(T.verdictPay - T.verdictSides + i * 0.07), ...vars({ "--home": call ? "-26rem" : "26rem" }) }}>
-                  {fmt(result.worth)}
+                  {fmt(each)}
                 </span>
               )}
             </li>
@@ -150,13 +187,13 @@ function Side({ call, result, ids, head }: { call: boolean; result: Result; ids:
 }
 
 /** What it says over a side: what it was worth, what became of them, or, where nobody stands, the story of the round. */
-function headline(result: Result, call: boolean, ids: PlayerId[], name: string): string {
+function headline(result: Result, call: boolean, ids: PlayerId[]): string {
   const { truth, swore, right, wrong, worth } = result;
   const honest = swore === truth;
   if (ids.length) return call === truth ? `+${fmt(worth)}${ids.length > 1 ? " each" : ""}` : swore === null ? "Wrong" : honest ? "Too suspicious" : "Fooled";
   if (!right.length && !wrong.length) return call === truth ? "Nobody said a word." : "";
-  if (call === truth) return honest ? "The truth. And nobody believed it." : "Nobody saw through it.";
-  return swore === null ? "No oath, no victims." : honest ? "Nobody doubted it." : `Nobody bought it, ${name}.`;
+  if (call === truth) return honest ? "Nobody believed it." : "Nobody saw through it.";
+  return swore === null ? "No oath, no victims." : honest ? "Nobody doubted it." : "Nobody bought it.";
 }
 
 /* ------------------------------------------------------------------ */
@@ -179,13 +216,15 @@ function StatementScene({ round, result }: { round: View; result: Result | null 
   const landed = useSince(settling, T.verdict);
   const sides = useSince(settling, T.verdictSides);
   const paid = useSince(settling, T.verdictPay);
+  const told = useSince(settling, T.verdictTruth);
   const fresh = !useLater(1.8);
   // The hand stays up for as long as it takes to say the words.
   const sworn = useSince(round.swore !== undefined, 1.8);
 
   // The scores go out just as the first statement nobody will see the outcome of comes up.
   const firstDark = round.dark && !round.beats.some((b) => b.t === "detectorResult" && !b.totals);
-  const [lit, setLit] = useState(false);
+  // Whoever reloads the page once the calls are coming in has missed it.
+  const [lit, setLit] = useState(round.done.length > 0);
   const announcing = firstDark && !lit && !settling;
   useEffect(() => {
     // Somebody who asked for less movement still wants to know why the scores are gone.
@@ -195,14 +234,17 @@ function StatementScene({ round, result }: { round: View; result: Result | null 
   }, [announcing]);
 
   const callers = result ? result.right.length + result.wrong.length : 0;
-  const earns = result !== null && result.swore !== null && result.wrong.length > 0;
+  const bill = result !== null && result.swore !== null ? chairTakes(round, result.wrong.length) : 0;
+  const each = bill && Math.round(bill / result!.wrong.length);
   const needle: Needle = !result ? "doubt" : !landed ? "sweep" : result.truth ? "truth" : "lie";
-  const lift = !paid || !callers ? 0 : earns && !result!.right.length ? 1 : result!.wrong.length === 0 ? -1 : 0;
+  const lift = !paid || !callers ? 0 : bill > 0 && !result!.right.length ? 1 : result!.wrong.length === 0 ? -1 : 0;
   const [liars, believers] = result ? (result.truth ? [result.wrong, result.right] : [result.right, result.wrong]) : [[], []];
+  const length = landed ? correct(result!).length : round.text.length;
+  const wordy = length > WORDY;
   // The verdict ends up standing on the heads of whoever saw it coming, or on what is said where nobody did.
-  const crowd = lineUp(Math.max(1, result?.right.length ?? 0));
-  const park = result?.right.length ? crowd.height + (crowd.across > 3 ? 6.5 : 7.2) : 15.8;
-  const long = round.text.length;
+  const crowd = lineUp(Math.max(1, result?.right.length ?? 0), wordy);
+  const small = landed && (wordy || crowd.across > 3);
+  const park = result?.right.length ? crowd.height + (small ? 6.5 : 7.2) : wordy ? 14.8 : 15.8;
 
   return (
     <div className="det-stage" data-settling={settling || undefined} data-dark={round.dark || undefined} data-out={announcing || undefined}>
@@ -217,30 +259,30 @@ function StatementScene({ round, result }: { round: View; result: Result | null 
                   Lights out.
                 </h1>
                 <p className="animate-rise mt-4 text-[2.2rem] leading-snug font-bold text-balance" style={after(0.4)}>
-                  From here on, nobody sees the scores.
+                  Nobody sees the scores until the end.
                 </p>
               </div>
             ) : (
               <>
-                <p className="tv-eyebrow animate-fade truncate">
+                <p className="tv-eyebrow animate-fade truncate" style={{ fontSize: "1.6rem" }}>
                   Statement {round.no} of {round.of} <span className="text-mute">· {source(round.from, p.name)}</span>
                 </p>
                 <h1
                   className="font-display animate-drop mt-2 font-extrabold text-balance"
                   data-testid="detector-statement"
-                  style={{ fontSize: sizeFor(long, [[34, 4.6], [52, 4], [80, 3.4], [125, 2.9]], 2.3) }}
+                  style={{ fontSize: sizeFor(round.text.length, [[34, 4.6], [52, 4], [80, 3.4], [WORDY, 2.9]], 2.3) }}
                 >
                   {round.text}
                 </h1>
                 <div className="mt-6" role="status">
                   {round.swore === undefined ? (
                     p.connected && (
-                      <p key="erm" className="tv-bubble det-oath animate-pop" data-tail="right" data-long={long > 125 || undefined} style={after(2)} aria-hidden>
+                      <p key="erm" className="tv-bubble det-oath animate-pop" data-tail="right" data-long={wordy || undefined} style={after(2)} aria-hidden>
                         Erm…
                       </p>
                     )
                   ) : (
-                    <p key="oath" className="tv-bubble det-oath animate-pop" data-tail="right" data-long={long > 125 || undefined}>
+                    <p key="oath" className="tv-bubble det-oath animate-pop" data-tail="right" data-long={wordy || undefined}>
                       <span className="sr-only">{p.name}: </span>I swear it&apos;s {round.swore ? "" : "a "}
                       <strong data-says={round.swore ? "true" : "lie"}>{round.swore ? "TRUE" : "LIE"}</strong>
                     </p>
@@ -254,11 +296,11 @@ function StatementScene({ round, result }: { round: View; result: Result | null 
               <div className="flex items-center gap-5">
                 <PhoneCue size={2}>True, or a lie?</PhoneCue>
                 <p className="font-display text-gold tabular flex items-baseline gap-3 text-[3.2rem] leading-none font-extrabold">
-                  {fmt(round.worth)}
+                  +{fmt(round.worth)}
                   {round.double && <span className="animate-pop text-[1.8rem]" style={after(0.8)}>Double!</span>}
                 </p>
               </div>
-              <p className="text-mute text-[1.6rem] leading-snug font-bold">Call it wrong, and {p.name} gets it.</p>
+              <p className="text-mute text-[1.6rem] leading-snug font-bold">Call it wrong, and {p.name} gets paid.</p>
             </div>
           )}
           <div className="det-clock">
@@ -268,7 +310,7 @@ function StatementScene({ round, result }: { round: View; result: Result | null 
       )}
 
       {result && (
-        <div className="det-verdict animate-fade" data-crowd={crowd.across > 3 || undefined} role="status">
+        <div className="det-verdict animate-fade" data-crowd={small || undefined} data-long={wordy || undefined} role="status">
           <p className="tv-eyebrow text-center" style={{ fontSize: "1.6rem" }}>
             {result.swore === null ? (
               <>{p.name} swore to nothing</>
@@ -278,7 +320,7 @@ function StatementScene({ round, result }: { round: View; result: Result | null 
               </>
             )}
           </p>
-          <Settled result={result} landed={paid} />
+          <Settled result={result} landed={landed} told={told} />
           {landed && <span className="sr-only">{result.truth ? "It was true." : "It was a lie."}</span>}
         </div>
       )}
@@ -291,12 +333,12 @@ function StatementScene({ round, result }: { round: View; result: Result | null 
           lift={lift as -1 | 0 | 1}
           squirm={!settling && round.swore === undefined && p.connected}
           wired={!settling}
-          plate={<span className={cx("text-[2.1rem]", paid && earns && "det-paid")}>{p.name}</span>}
+          plate={<span className={cx("text-[2.1rem]", paid && bill > 0 && "det-paid")}>{p.name}</span>}
         />
-        {paid && earns && (
+        {paid && bill > 0 && (
           <span className="det-bill">
             <span className="font-display animate-pop tabular" style={after(0.55)}>
-              +{fmt(chairTakes(round, result!.wrong.length))}
+              +{fmt(bill)}
             </span>
           </span>
         )}
@@ -305,7 +347,7 @@ function StatementScene({ round, result }: { round: View; result: Result | null 
       {landed && (
         // It slams down in the middle, then goes and stands over whoever saw it coming.
         <span className="det-stamp" data-side={result!.truth ? "true" : "lie"} data-parked={sides || undefined} style={sides ? { bottom: `${park}rem` } : undefined}>
-          <Stamp tone={result!.truth ? "mint" : "coral"} size={crowd.across > 3 ? 3.5 : 4.4} tilt="-4deg" className="det-ink">
+          <Stamp tone={result!.truth ? "mint" : "coral"} size={small ? 3.5 : 4.4} tilt="-4deg" className="det-ink">
             {result!.truth ? "True" : "Lie"}
           </Stamp>
         </span>
@@ -313,8 +355,8 @@ function StatementScene({ round, result }: { round: View; result: Result | null 
 
       {sides && result && (
         <>
-          <Side call={false} result={result} ids={liars} head={headline(result, false, liars, p.name)} />
-          <Side call result={result} ids={believers} head={headline(result, true, believers, p.name)} />
+          <Side call={false} result={result} ids={liars} head={headline(result, false, liars)} each={each} />
+          <Side call result={result} ids={believers} head={headline(result, true, believers)} each={each} />
         </>
       )}
     </div>
