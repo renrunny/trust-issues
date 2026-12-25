@@ -174,7 +174,7 @@ describe("asking", () => {
 
   it("lets the question hang in the air without giving the answer away", () => {
     const t = ask(start(), "p2", "7");
-    expect(t.table.clock!.total).toBe(1800);
+    expect(t.table.clock!.total).toBe(2100);
     expect(rules.waiting(stateOf(t))).toEqual([]);
     for (const me of [null, "p1", "p3", "p4"]) {
       const v = viewOf(t, me);
@@ -196,7 +196,7 @@ describe("asking", () => {
 describe("answers", () => {
   it("hands over every card of the rank, and the asker goes again", () => {
     const t = hear(position({ hands: ["7S 4C", "7D 7H KS", "9S 9H", "2S 3S"] }), "p2", "7");
-    expect(t.table.clock!.total).toBe(2600);
+    expect(t.table.clock!.total).toBe(2800);
     const v = viewOf(t);
     expect(v).toMatchObject({ phase: "answered", turn: "p1", says: { id: "p2", text: "Two. Here you go." }, prompt: "{p2} gives {p1} two sevens." });
     expect(v.request).toMatchObject({ got: 2, drew: null, worked: true, reply: "Two. Here you go." });
@@ -280,7 +280,7 @@ describe("books", () => {
     const t = hear(position({ hands: ["7S 7H 4C", "7D 7C KS", "9S", "2S"] }), "p2", "7");
     expect(viewOf(t)).toMatchObject({ phase: "answered", booksLeft: 13, players: { p1: { cards: 5, books: [] } } });
     t.pass();
-    expect(t.table.clock!.total).toBe(2400);
+    expect(t.table.clock!.total).toBe(3000);
     expect(viewOf(t)).toMatchObject({ phase: "book", turn: "p1", laid: [{ who: "p1", rank: "7" }], booksLeft: 12, says: null, prompt: "{p1} has all four sevens." });
     expect(viewOf(t).players.p1).toEqual({ cards: 1, books: ["7"], place: 1, out: false });
     // The hub shows them under each name.
