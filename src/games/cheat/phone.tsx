@@ -5,7 +5,7 @@
  * button that says it. On everybody else's: do you believe them?
  */
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { rankLabel, rankOf, type Card, type Rank } from "@/cards/cards";
 import { plain } from "@/games/_shared/news";
 import { cap, some } from "@/games/_shared/play";
@@ -30,7 +30,7 @@ export function CheatPhone(props: Props) {
   if (view.reveal) return <Verdict {...seated} />;
   // A new turn starts with nothing picked and nothing said.
   if (mine.canPlay) return <MyTurn key={`${view.hand}:${view.turn}`} {...seated} />;
-  if (mine.canAnswer) return <Judge {...seated} />;
+  if (mine.canAnswer) return <Judge key={`${view.hand}:${view.turn}`} {...seated} />;
   if (mine.putDown) return <LookInnocent {...seated} />;
   return <Waiting {...seated} />;
 }
@@ -95,20 +95,61 @@ function Outlook({ view, mine }: { view: View; mine: Mine }) {
 /* Somebody else's cards are down                                      */
 /* ------------------------------------------------------------------ */
 
-function Judge({ view, table, mine, send, busy }: Seated) {
-  const { claim, most } = view;
+type Answer = NonNullable<Mine["answer"]>;
+
+/**
+ * My answer, shown at the first touch. Whoever thinks again while the first one
+ * is still on its way gets the second one sent after it, so that the last tap counts.
+ */
+function useAnswer(given: Answer | null, send: Props["send"]): [Answer | null, (answer: Answer) => void] {
+  const [wish, setWish] = useState<Answer | null>(null);
+  const [there, setThere] = useState(given);
+  const onItsWay = useRef(false);
+  // Sent from here and not from the tap, because the first answer may have been the one that ended the
+  // window. Then this screen is gone, and a second thought must not end up with the next claim.
+  useEffect(() => {
+    if (onItsWay.current || !wish || wish === there) return;
+    onItsWay.current = true;
+    void send({ type: "answer", answer: wish }).then(({ ok }) => {
+      onItsWay.current = false;
+      if (ok) setThere(wish);
+      // Turned away: back to what the table has.
+      else setWish(null);
+    });
+  }, [wish, there, send]);
+  return [wish ?? given, setWish];
+}
+
+function Judge({ view, table, mine, send }: Seated) {
+  const [said, say] = useAnswer(mine.answer, send);
+  const { claim, most, pile } = view;
   const { who, count, words } = claim!;
   const { name } = table.who(who);
-  const last = view.seats[who].cards === 0;
-  const say = (answer: "cheat" | "believe") => mine.answer !== answer && !busy && void send({ type: "answer", answer });
+  const { cards: left } = view.seats[who];
+  const last = left === 0;
   // There are only so many of a rank. Whoever can count knows more.
   const sure = count > most - mine.known;
   return (
-    <PhoneScreen className="justify-between">
+    <PhoneScreen
+      className="justify-between"
+      actions={
+        <div className="cht-answers" data-said={said ?? undefined}>
+          <button type="button" className="btn btn-coral" data-testid="cheat" aria-pressed={said === "cheat"} onClick={() => say("cheat")}>
+            Cheat!
+            <small>Whoever is wrong takes {pile === 1 ? "that card" : `the ${pile} cards`}.</small>
+            <Chosen />
+          </button>
+          <button type="button" className="btn" data-testid="believe" aria-pressed={said === "believe"} onClick={() => say("believe")}>
+            I believe it
+            <Chosen />
+          </button>
+        </div>
+      }
+    >
       <Turn
-        mine={!mine.answer}
-        title={!mine.answer ? "Do you believe it?" : mine.answer === "cheat" ? "You call that a lie" : "You believe it"}
-        sub={mine.answer ? "You can still change your mind." : last ? `If nobody calls, ${name} wins!` : undefined}
+        mine={!said}
+        title={!said ? "Do you believe it?" : said === "cheat" ? "You call that a lie" : "You believe it"}
+        sub={said ? "You can still change your mind." : last ? `If nobody calls, ${name} wins!` : left < 3 ? `${name} has only ${some(left, "card")} left.` : "Your answer is a secret for now."}
       />
       <Speaker table={table} who={who} mood="sly" lead={last ? `${name}'s last ${count === 1 ? "card" : "cards"}` : `${name} says`}>
         {spoken(words)}
@@ -121,16 +162,6 @@ function Judge({ view, table, mine, send, busy }: Seated) {
           })}
         </span>
         <p>{sure ? `${mine.hint} So this is a lie!` : mine.hint}</p>
-      </div>
-      <div className="cht-answers" data-said={mine.answer ?? undefined}>
-        <button type="button" className="btn btn-coral" data-testid="cheat" aria-pressed={mine.answer === "cheat"} onClick={() => say("cheat")}>
-          Cheat!
-          <Chosen />
-        </button>
-        <button type="button" className="btn" data-testid="believe" aria-pressed={mine.answer === "believe"} onClick={() => say("believe")}>
-          I believe it
-          <Chosen />
-        </button>
       </div>
     </PhoneScreen>
   );
@@ -178,7 +209,7 @@ function LookInnocent({ view, table, mine, me }: Seated) {
         <Turn mine={false} title={honest ? "You told the truth" : "You lied"} sub={honest ? "Let them wonder." : "Look innocent."} />
       </div>
       <p className="cht-speech-small">{spoken(view.claim!.words)}</p>
-      <Character index={me.avatar} mood={honest ? "happy" : "deadpan"} className="text-[9.5rem]" />
+      <Character index={me.avatar} mood={honest ? "happy" : "deadpan"} className="text-[min(9.5rem,23dvh)]" />
       <Shown cards={cards} rank={view.rank} />
       <p className="text-mute text-[1.1rem] font-bold">{waitingFor(table, me.id)}</p>
     </PhoneScreen>
@@ -197,7 +228,7 @@ function Scene({ title, sub, tone, mood, me, children }: Pick<Props, "me"> & { t
         <p className="text-[1.25rem] leading-snug font-semibold text-balance">{sub}</p>
       </div>
       {children}
-      <Character index={me.avatar} mood={mood} className="text-[11rem]" />
+      <Character index={me.avatar} mood={mood} className="text-[min(11rem,25dvh)]" />
     </div>
   );
 }
@@ -251,7 +282,7 @@ function Waiting({ view, table, mine, me }: Seated) {
 
 const PLACES = ["", "You win the hand!", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth"];
 
-const rightly = (right: number, calls: number) => (!right ? "wrong" : right < calls ? `right ${times(right)}` : calls > 1 ? "always right" : "right");
+const rightly = (right: number, calls: number) => (!right ? (calls > 1 ? "wrong every time" : "wrong") : right < calls ? `right ${times(right)}` : calls > 1 ? "always right" : "right");
 
 function HandOver({ view, mine, me }: Seated) {
   const s = view.summary!;
@@ -259,7 +290,7 @@ function HandOver({ view, mine, me }: Seated) {
   const shared = s.winners.length > 1 && row.place === 1;
   return (
     <Rest title={shared ? "You share the win" : PLACES[row.place]} sub={mine.ask}>
-      <Character index={me.avatar} mood={row.place === 1 ? "win" : "sad"} className="text-[10rem]" />
+      <Character index={me.avatar} mood={row.place === 1 ? "win" : "sad"} className="text-[min(10rem,24dvh)]" />
       {view.hands > 1 && (
         <p className="text-gold text-[1.5rem] font-extrabold">
           {row.gained ? `+${row.gained} ${row.gained === 1 ? "point" : "points"}` : "No points"}

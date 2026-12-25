@@ -6,6 +6,24 @@
  * Every animation ends where its element rests without it.
  */
 
+@keyframes cht-said {
+  0% { opacity: 0; transform: translateY(0.7rem); }
+  100% { opacity: 1; transform: none; }
+}
+.cht-said {
+  display: block;
+  animation: cht-said 0.28s ease-out both;
+}
+.cht-said > span {
+  display: inline-block;
+}
+.cht-said > span:not(:last-child) {
+  margin-right: 0.25em;
+}
+.cht-said b {
+  white-space: nowrap;
+}
+
 /* ------------------------------------------------------------------ */
 /* The room                                                            */
 /* ------------------------------------------------------------------ */
@@ -68,6 +86,7 @@
   position: absolute;
   bottom: calc(-0.325em - var(--deep));
   left: -0.62em;
+  transition: bottom 0.3s;
 }
 .cht-sitter[data-shade],
 .cht-seat[data-shade] {
@@ -75,6 +94,14 @@
 }
 .cht-sitter[data-gone] {
   filter: grayscale(0.8) brightness(0.6);
+}
+/* Whoever wins jumps for joy, but not through the bubble over their head. */
+@keyframes cht-hop {
+  0%, 100% { transform: translateY(0) scale(1.05, 0.93); }
+  50% { transform: translateY(-9px); }
+}
+.cht-sitter .cast-jump {
+  animation-name: cht-hop;
 }
 .cht-chair {
   position: absolute;
@@ -132,7 +159,7 @@
   white-space: normal;
 }
 /* The cards that are turned over need the room. */
-.cht-room[data-crowd]:is([data-phase="reveal"], [data-phase="summary"]) .cht-plate small {
+.cht-room[data-tight]:is([data-phase="reveal"], [data-phase="summary"]) .cht-plate small {
   display: none;
 }
 @keyframes cht-pop {
@@ -161,7 +188,7 @@
 .cht-fan {
   position: absolute;
   bottom: -1.2rem;
-  left: calc(var(--size) * 0.24);
+  left: calc(var(--size) * var(--hold));
   width: 1em;
   height: 1.4em;
   font-size: calc(var(--size) * 0.235);
@@ -390,19 +417,24 @@
 }
 .cht-stake {
   position: absolute;
-  bottom: 0.3rem;
-  left: 50%;
+  bottom: 3.4rem;
+  left: calc(50% - 20rem);
   z-index: 3;
-  padding: 0.2rem 1.6rem 0.35rem;
+  padding: 0.35rem 1.4rem 0.5rem;
   border: 0.22rem solid #22143f;
-  border-radius: 999px;
+  border-radius: 1.5rem;
   background: var(--color-coral);
   color: #fff;
-  font-size: 1.95rem;
+  font-size: 1.8rem;
   font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
   white-space: nowrap;
   transform: translateX(-50%);
   animation: cht-stake 0.4s 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+.cht-room[data-crowd] .cht-stake {
+  bottom: 2.2rem;
 }
 
 /* ------------------------------------------------------------------ */
@@ -422,6 +454,8 @@
   transition: transform 0.75s cubic-bezier(0.5, 0, 0.8, 0.6), opacity 0.75s ease-in;
 }
 .cht-share[data-going] {
+  /* Back into the light, so that everybody sees where it goes. */
+  z-index: 4;
   opacity: 0;
   transform: translate(var(--tx), var(--ty)) scale(0.25);
 }
@@ -601,14 +635,16 @@
 }
 .cht-columns {
   --cw: 2.85rem;
-  --slip: calc((9rem - var(--cw) * 1.4) / (var(--deep) - 1));
+  /* On a short phone, or with a clock on the screen, the cards move closer together. */
+  --tall: clamp(5.6rem, (100dvh - 23.6rem) / 2, 9.9rem);
+  --slip: calc((var(--tall) - 0.9rem - var(--cw) * 1.4) / (var(--deep) - 1));
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
 }
 .cht-columns > div {
   display: grid;
-  height: 9.9rem;
+  height: var(--tall);
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.2rem;
 }
@@ -727,6 +763,12 @@
 .cht-known[data-sure] p {
   color: var(--color-coral);
 }
+/* On a very short phone the words under the cards have to do. */
+@media (max-height: 35rem) {
+  .cht-known > span {
+    display: none;
+  }
+}
 .cht-answers {
   display: grid;
   gap: 0.8rem;
@@ -738,9 +780,20 @@
   font-size: 1.4rem;
 }
 .cht-answers .btn-coral {
-  min-height: 9.5rem;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-height: clamp(6rem, 100dvh - 31.5rem, 11rem);
+  padding: 0.4rem 0.6rem;
   border-radius: 2rem;
-  font-size: 3.6rem;
+  font-size: 3.4rem;
+  line-height: 1;
+}
+.cht-answers small {
+  font-family: var(--ff-body), ui-sans-serif, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.2;
 }
 .cht-chosen {
   display: none;

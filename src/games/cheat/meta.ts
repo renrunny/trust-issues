@@ -30,7 +30,7 @@ const meta: GameMeta = {
     "Caught lying, you take the whole pile. If it was true, all who called share it.",
     "First with no cards left wins. If it drags on, the fewest cards wins.",
   ],
-  status: "draft",
+  status: "ready",
   order: 11,
   color: "#ff8a3d",
   seating: "own",
