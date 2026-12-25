@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { connection } from "next/server";
 import { cronSecret } from "@/server/env";
 import { errorJson, handle, json } from "@/server/http";
 import { cleanup } from "@/server/rooms";
@@ -18,6 +19,8 @@ function authorised(request: Request): boolean {
  * Supabase project from being paused after a quiet week.
  */
 export async function GET(request: Request): Promise<Response> {
+  // Outside the error wrapper, as in the health check: this is how Next.js learns that the route runs per request.
+  await connection();
   return handle(async () => {
     if (!authorised(request)) return errorJson(401, "unauthorized", "Not allowed.");
     const removed = await cleanup();
