@@ -728,7 +728,7 @@ export default defineRules<State, Move, View>({
     const by = performerOf(s);
     const asking = s.phase === "live" || s.phase === "replay" || s.phase === "relay" || s.phase === "tail";
     // The performer never sees the board, and the TV only shows it once nothing can be tapped to it any more.
-    const seesBoard = me !== by && (s.phase === "count" || (asking && (me !== null || s.phase !== "live" || s.pass === 2)) || (me === null && s.phase === "reveal"));
+    const seesBoard = (by === null || me !== by) && (s.phase === "count" || (asking && (me !== null || s.phase !== "live" || s.pass === 2)) || (me === null && s.phase === "reveal"));
     // In the locked second the clock starts again at 0, and whatever was playing must not.
     const play = s.locked ? null : playOf(s);
     const all = Object.keys(s.scores);

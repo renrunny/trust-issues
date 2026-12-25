@@ -230,6 +230,8 @@ describe("what each screen may know", () => {
       expect(mine).toEqual({ lead: T.LEAD.relayKnocks, taps: state(t).taps!.slice(p.from, p.to) });
     }
     expect(see(t).play!.tune).toBeUndefined();
+    // Nobody performs, so nobody is kept from the titles, the TV included.
+    for (const me of [null, ...Object.keys(state(t).scores)]) expect(see(t, me).board).toHaveLength(E.BOARD);
     until(t, "relay", 2);
     const tune = E.sing(TUNE[truth(t)], state(t).taps!);
     for (const p of parts) {
