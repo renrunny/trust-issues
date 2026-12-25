@@ -173,7 +173,7 @@ export const TWINS: readonly Twins[] = [
 /** The dish that gave the place its name. */
 export const SIGNATURE = "bears-pears";
 
-export interface Amount {
+interface Amount {
   word: string;
   /** For the little flag on the plate. */
   sign: string;
@@ -245,6 +245,9 @@ export const NUMBERS: readonly NumberTwins[] = [
   ]),
 ];
 
+/** The number that goes with the signature dish. */
+export const SIGNATURE_NUMBER = "7-11";
+
 /** What the kitchen says when the dish is right but there is too much of it, or not enough. */
 export const TOO_MANY: readonly string[] = [
   "The chef doesn't do small portions.",
@@ -266,6 +269,3 @@ export const TOO_FEW: readonly string[] = [
   "One more would have been showing off.",
   "The other ones are for the staff.",
 ];
-
-/** The number that goes with the signature dish. */
-export const SIGNATURE_NUMBER = "7-11";

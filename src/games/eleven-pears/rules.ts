@@ -67,7 +67,6 @@ import {
   kitchenNote,
   LINES,
   phrase,
-  plateLine,
   readLine,
   slateLine,
   verb,
@@ -212,7 +211,7 @@ export interface View {
   /** The same on a phone: only my own part, and the second at which the TV has shown everything. */
   won?: { points: number; at: number; title: string; lines: string[] };
   /** When it is all over. */
-  night?: { plates: number; right: number; best: (PlateView & { line: string }) | null; /** One line for the slate. */ slate: string | null };
+  night?: { plates: number; right: number; best: PlateView | null; /** One line for the slate. */ slate: string | null };
 }
 
 const isQuiet = (table: Pick<Table, "options">) => table.options.quiet === true;
@@ -538,7 +537,7 @@ export default defineRules<State, Move, View>({
       const { best, ...count } = s.night;
       v.night = {
         ...count,
-        best: best && { ...plateView(best), line: plateLine(best, table.seats) },
+        best: best && plateView(best),
         slate: slateLine(s.talk, s.night, table.seats),
       };
     }
