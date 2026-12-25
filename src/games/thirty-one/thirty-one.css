@@ -158,7 +158,7 @@
   font-size: var(--up);
 }
 /* Whoever knocks puts their arm where their cards were. */
-.t31-hand[data-knocks] {
+.t31-hand[data-knocked="knock"] {
   opacity: 0;
 }
 .t31-hand[data-side="right"] {
@@ -205,6 +205,13 @@
 }
 .t31[data-crowd="very"] .t31-hand[data-side="below"] {
   top: calc(100% + 0.5rem);
+}
+/* The tag of whoever knocked stays readable under the hand they show. */
+.t31-hand[data-side="above"][data-knocked="show"] {
+  bottom: calc(100% + 2.3rem);
+}
+.t31[data-crowd="very"] .t31-hand[data-side="above"][data-knocked="show"] {
+  bottom: calc(100% + 1.25rem);
 }
 @keyframes t31-in {
   0% { opacity: 0; transform: translateY(-0.5em) rotate(-16deg) scale(1.2); }
@@ -341,16 +348,23 @@
 }
 .t31-reach {
   position: absolute;
-  inset: 0 -3.5%;
+  inset: 0;
   display: grid;
-  overflow: hidden;
-  border-radius: 11.5rem;
   place-items: center;
 }
 .t31-reach > span {
+  position: relative;
   display: block;
   width: 0;
   height: 0;
+}
+/* As long as it is from the knuckles to the plate, and cut off there: behind the plate the arm goes on for ever. */
+.t31-arm {
+  position: absolute;
+  bottom: 0;
+  left: -7rem;
+  width: 14rem;
+  clip-path: inset(0 -4rem -6rem);
 }
 @keyframes t31-bang {
   0% { transform: translate(-50%, -260%); }
@@ -361,9 +375,27 @@
 }
 .t31-fist {
   position: absolute;
+  top: 100%;
+  left: 50%;
   font-size: 11rem;
   transform: translate(-50%, -100%);
   animation: t31-bang 1.1s cubic-bezier(0.4, 0, 0.8, 0.6);
+}
+/* At the top and at the bottom the arm goes straight through where the bubble would be, so there it is beside the plate. */
+@keyframes t31-say {
+  0% { opacity: 0; transform: translateX(-1rem) scale(0.7); }
+  100% { opacity: 1; transform: none; }
+}
+.t31 .tt-plate:has(.t31-hand:is([data-side="above"], [data-side="below"]):not([data-lean])) > .tt-says {
+  top: auto;
+  bottom: 0;
+  left: calc(100% + 0.9rem);
+  transform-origin: 0 50%;
+  animation-name: t31-say;
+}
+.t31 .tt-plate:has(.t31-hand[data-side="below"]:not([data-lean])) > .tt-says {
+  top: 0;
+  bottom: auto;
 }
 .t31-cheer {
   font-size: 9rem;
@@ -386,6 +418,16 @@
 
 .t31-phone {
   gap: 0.6rem;
+}
+/* Room for two lines, so that the cards stay where they are when the turn moves on. */
+.t31-phone .tp-turn {
+  display: grid;
+  min-height: 4.8rem;
+  align-content: center;
+}
+/* The same for the reason why a card can't go. */
+.t31-phone .tp-why {
+  min-height: 2.7rem;
 }
 .t31-phone .tb-hand {
   padding-top: 0.3rem;
@@ -503,8 +545,7 @@
   line-height: 1.15;
   text-wrap: balance;
 }
-.t31-sources small,
-.t31-knock small {
+.t31-sources small {
   display: block;
   margin-top: 0.15rem;
   color: var(--color-mute);
@@ -527,6 +568,29 @@
   border-radius: 3.5rem;
   background: radial-gradient(70% 80% at 50% 45%, color-mix(in srgb, #9a63ff 38%, #15122e), color-mix(in srgb, #9a63ff 18%, #0f0b24));
   font-size: 5rem;
+}
+.t31-felt[data-tense] {
+  border-color: color-mix(in srgb, var(--color-coral) 34%, #1a1036);
+  background: radial-gradient(70% 80% at 50% 45%, color-mix(in srgb, var(--color-coral) 38%, #15122e), color-mix(in srgb, var(--color-coral) 18%, #0f0b24));
+}
+.t31-sure {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-block: auto;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.t31-sure > :first-child {
+  flex-shrink: 0;
+}
+.t31-sure b {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--color-gold);
+  font-size: 1.6rem;
+  line-height: 1.1;
 }
 .t31-knock {
   --btn-bg: color-mix(in srgb, var(--game) 22%, var(--color-ink));

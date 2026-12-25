@@ -422,10 +422,16 @@ p.dm-ends {
 }
 
 .dm-hand {
-  container-type: size;
-  display: flex;
+  position: relative;
   flex: 1 1 auto;
   min-height: 9rem;
+}
+/* Laid out apart from the column: inside the hub's own frame, whose height isn't fixed, 100cqh would be nothing at all. */
+.dm-room {
+  container-type: size;
+  position: absolute;
+  inset: 0;
+  display: flex;
   align-items: center;
   justify-content: center;
 }
@@ -435,7 +441,7 @@ p.dm-ends {
   display: grid;
   grid-template-columns: repeat(var(--cols), 1em);
   gap: var(--gap);
-  font-size: var(--tile);
+  font-size: max(1.9rem, var(--tile));
   line-height: 0;
 }
 .dm-tiles button {

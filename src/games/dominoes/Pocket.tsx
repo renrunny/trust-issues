@@ -91,23 +91,25 @@ function Tiles({ mine, picked, live, onTap, onBlocked }: TilesProps) {
   const ring = (t: MyTile) => (picked === t.tile ? "var(--color-gold)" : mine.drawn === t.tile ? (t.playable ? "var(--color-mint)" : "var(--color-coral)") : undefined);
   return (
     <div className="dm-hand">
-      <div className="dm-tiles" data-many={n >= MANY ? "" : undefined} role="group" aria-label="Your tiles" style={{ "--cols": cols, "--rows": Math.ceil(n / cols) } as CSSProperties}>
-        {mine.hand.map((t) => (
-          <button
-            key={t.tile}
-            type="button"
-            data-card={t.tile}
-            data-testid={`tile-${t.tile}`}
-            data-can={t.playable ? "" : undefined}
-            data-fresh={mine.drawn === t.tile ? "" : undefined}
-            aria-label={t.name}
-            aria-pressed={picked === t.tile}
-            aria-disabled={!t.playable}
-            onClick={() => (t.playable ? onTap(t.tile) : onBlocked(t))}
-          >
-            <Domino a={t.a} b={t.b} decorative dim={live && !t.playable} ring={ring(t)} className="dm-bone" />
-          </button>
-        ))}
+      <div className="dm-room">
+        <div className="dm-tiles" data-many={n >= MANY ? "" : undefined} role="group" aria-label="Your tiles" style={{ "--cols": cols, "--rows": Math.ceil(n / cols) } as CSSProperties}>
+          {mine.hand.map((t) => (
+            <button
+              key={t.tile}
+              type="button"
+              data-card={t.tile}
+              data-testid={`tile-${t.tile}`}
+              data-can={t.playable ? "" : undefined}
+              data-fresh={mine.drawn === t.tile ? "" : undefined}
+              aria-label={t.name}
+              aria-pressed={picked === t.tile}
+              aria-disabled={!t.playable}
+              onClick={() => (t.playable ? onTap(t.tile) : onBlocked(t))}
+            >
+              <Domino a={t.a} b={t.b} decorative dim={live && !t.playable} ring={ring(t)} className="dm-bone" />
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

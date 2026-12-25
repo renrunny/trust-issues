@@ -88,7 +88,7 @@ function useAloud(step: string): [boolean, () => void] {
 function ShoutSwitch({ on, onChange }: { on: boolean; onChange: () => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} className="ce8p-switch" data-testid="last-card" onClick={onChange}>
-      <span>{on ? "You will say \u201cLast card!\u201d" : "Say \u201cLast card!\u201d"}</span>
+      <span>{on ? "Saying \u201cLast card!\u201d" : "Say \u201cLast card!\u201d"}</span>
       <i aria-hidden />
     </button>
   );

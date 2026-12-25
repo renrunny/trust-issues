@@ -2,7 +2,7 @@
 
 /** The TV: the table, a knock, all hands up, and who is left at the end. */
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import type { Card } from "@/cards/cards";
 import { CardBack, CardFace, SUIT_COLOURS, SuitSign } from "@/components/cards/CardFace";
 import { Line } from "@/games/_shared/news";
@@ -12,25 +12,12 @@ import type { PlayerId, TvProps } from "@/hub/contract";
 import { Avatar, Character, Confetti, cx, memberOf, type Mood } from "@/hub/kit";
 import { Fist, Lives } from "./art";
 import type { SummaryRow, View } from "./rules";
+import { allUp, CHEER, FLIP, useBeats } from "./timing";
 
 type Props = TvProps<View>;
 
-/** Seconds between one hand going up and the next. */
-const FLIP = 0.28;
-/** How long "31!" stands over the table. */
-const CHEER = 3.2;
-
-/** How many of these moments (in seconds) have passed since `key` last changed. */
-function useBeats(key: string, at: readonly number[]): number {
-  const [now, setNow] = useState({ key, beat: 0 });
-  const plan = at.join();
-  useEffect(() => {
-    if (!plan) return;
-    const timers = plan.split(",").map((s, i) => setTimeout(() => setNow({ key, beat: i + 1 }), Number(s) * 1000));
-    return () => timers.forEach(clearTimeout);
-  }, [key, plan]);
-  return now.key === key ? now.beat : 0;
-}
+/** Somebody has been thinking for this long, so the strip says whom everybody is waiting for. */
+const PONDER = 6;
 
 /* ------------------------------------------------------------------ */
 /* What lies on the table                                              */
@@ -128,14 +115,19 @@ function Shown({ row, turn, won, low }: { row: SummaryRow; turn: number; won: bo
 /* Moments                                                             */
 /* ------------------------------------------------------------------ */
 
-/** The arm that reaches in from the knocker's place and bangs on the table. */
+/** The arm of whoever knocks: out from behind their plate, and the knuckles land in the middle of the table. */
 function Knocking({ view, table }: Props) {
   const who = table.who(view.knock!.who);
-  const to = towards(who.index, table.seats.length);
+  const at = seatSpot(who.index, table.seats.length);
+  // In rem, from the middle of the table to the middle of a plate of the usual size.
+  const x = ((at.x - 50) / 100) * 60;
+  const y = ((at.y - 50) / 100) * 28;
   return (
     <div className="t31-reach" aria-hidden>
-      <span style={{ transform: `rotate(${Math.atan2(to.x, -to.y)}rad)` }}>
-        <Fist arm={400} sleeve={memberOf(who.avatar).color} className="t31-fist" />
+      <span style={{ transform: `rotate(${Math.atan2(x, -y)}rad)` }}>
+        <span className="t31-arm" style={{ height: `${Math.hypot(x, y)}rem` }}>
+          <Fist arm={400} sleeve={memberOf(who.avatar).color} className="t31-fist" />
+        </span>
       </span>
     </div>
   );
@@ -227,9 +219,9 @@ export function ThirtyOneTv({ view, table }: Props) {
   const n = table.seats.length;
   const ids = table.seats.map((s) => s.id);
   const cheer = summary?.reason === "31" ? CHEER : 0;
-  /** When all hands are up, and when the candles go out. */
-  const up = cheer + (summary && !cheer ? summary.rows.length * FLIP + 0.5 : 0);
-  const beat = useBeats(table.step, summary && phase === "show" ? [up, up + 2.8] : []);
+  /** From here on everybody can see who pays. The candles go out right after it. */
+  const up = allUp(summary);
+  const beat = useBeats(table.step, phase === "show" ? [up, up + 2.8] : view.turn ? [PONDER] : []);
 
   if (table.over && summary) return <Stage table={table} news={view.news} sheet={<Finale view={view} table={table} />} />;
 
@@ -246,7 +238,7 @@ export function ThirtyOneTv({ view, table }: Props) {
       <Stage
         table={table}
         news={view.news}
-        headline={summary ? <Verdict key={beat} view={view} table={table} beat={beat} /> : undefined}
+        headline={summary ? <Verdict key={beat} view={view} table={table} beat={beat} /> : beat ? <Line text={view.prompt} table={table} /> : undefined}
         left={<Fact label="Hand">{view.handNo}</Fact>}
         right={
           view.mustKnock ? (
@@ -267,13 +259,13 @@ export function ThirtyOneTv({ view, table }: Props) {
             return {
               dim: seat.gone || (p.out && !row),
               mood: moodOf(row),
-              badge: p.lastTurn === "to come" || p.lastTurn === "now" ? "Last turn" : p.knocked ? <span className="t31-knocker">Knocked</span> : undefined,
+              badge: p.lastTurn === "to come" || p.lastTurn === "now" ? "Last turn" : p.knocked && phase !== "knock" ? <span className="t31-knocker">Knocked</span> : undefined,
               says: phase === "knock" && p.knocked ? (knock!.forced ? "I have to knock" : "Knock, knock!") : undefined,
               sub: (
                 <>
                   <Lives left={p.lives} of={view.maxLives} lost={row?.lost} className="text-[2.5rem]" />
                   {/* The plate is what this is placed against, so it lies beside it however long the name is. */}
-                  <span key={view.handNo} className="t31-hand" data-side={place.side} data-lean={place.lean} data-knocks={p.knocked && phase === "knock" ? "" : undefined} style={{ "--seat": seat.index } as CSSProperties}>
+                  <span key={view.handNo} className="t31-hand" data-side={place.side} data-lean={place.lean} data-knocked={p.knocked ? phase : undefined} style={{ "--seat": seat.index } as CSSProperties}>
                     {row ? <Shown row={row} turn={turnOf(seat.id)} won={won} low={row.lowest && summary!.counts} /> : <Held cards={p.cards} holds={p.holds} />}
                   </span>
                 </>

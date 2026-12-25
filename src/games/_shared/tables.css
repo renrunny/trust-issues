@@ -537,6 +537,7 @@
 }
 .tp-trick li {
   display: flex;
+  min-width: 0;
   width: 1.32em;
   flex-direction: column;
   align-items: center;
