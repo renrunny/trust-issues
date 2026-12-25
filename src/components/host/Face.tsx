@@ -10,8 +10,9 @@ import { POINTS } from "@/game/constants";
 import { wordLimit } from "@/game/twists";
 import type { Beat, FaceView, PlayerId, RoundView } from "@/game/types";
 import { cx, fmt } from "@/components/ui";
-import { after, Mini, Names, PhoneCue, plural, Stamp, TimedHead, useLater, useTv, vars } from "./bits";
+import { after, ems, Mini, Names, PhoneCue, plural, Stamp, TimedHead, useLater, useTv, vars } from "./bits";
 import { BEAT_TIMING } from "../timing";
+import { listOf } from "./Night";
 import { Scores } from "./Scores";
 import { askHeight, BagArt, Blame, cellFor, Crowd, Desks, fill, fillEach, Papers, Person, snug, Spot, useTurns } from "./words";
 
@@ -201,7 +202,9 @@ function UnmaskBeat({ round, beat }: { round: FaceRoundView; beat: BeatOf<"faceU
 }
 
 function RestBeat({ beat }: { beat: BeatOf<"faceRest"> }) {
+  const { who } = useTv();
   const n = beat.items.length;
+  const tie = beat.items.some((item) => item.tied && item.votes > 0);
   const cols = n <= 2 ? 1 : n <= 6 ? 2 : 3;
   const rows = Math.ceil(n / cols);
   const width = Math.min(60, 75 / cols - 1);
@@ -217,30 +220,39 @@ function RestBeat({ beat }: { beat: BeatOf<"faceRest"> }) {
   );
   return (
     <div className="flex flex-1 flex-col gap-2">
-      <h1 className="font-display animate-drop text-[3.6rem] leading-none font-extrabold">And the rest</h1>
+      <h1 className="font-display animate-drop text-[3.6rem] leading-none font-extrabold">{tie ? "It was a tie" : "And the rest"}</h1>
       <ul className="flex flex-1 flex-wrap content-evenly justify-center gap-x-4">
-        {beat.items.map((item, i) => (
-          <li key={i} className="animate-rise flex items-end" style={{ width: `${width}rem`, height: `${high}rem`, ...after(0.15 + i * 0.45) }}>
-            <span className="flex shrink-0 items-end justify-center" style={{ width: `${figure * 1.1}rem` }}>
-              {item.authors.length === 1 ? (
-                <Person id={item.authors[0]} bare mood={item.votes ? "happy" : "sad"} size={figure} />
-              ) : (
-                item.authors.slice(0, 3).map((id) => <Mini key={id} id={id} size={figure * 0.26} mood={item.votes ? "happy" : "sad"} />)
-              )}
-            </span>
-            <span className="w-paper relative ml-1 flex min-w-0 flex-1 flex-col justify-center self-stretch px-4 py-2">
-              <span className="text-balance" style={{ fontSize: sizes[i] }}>
-                {item.text}
+        {beat.items.map((item, i) => {
+          // As funny as the one that went first, and paid the same.
+          const tied = !!item.tied && item.votes > 0;
+          const mood = tied ? "win" : item.votes ? "happy" : "sad";
+          const laughs = plural(item.votes, "laugh");
+          // Said in full where that leaves room for the name.
+          const praise = `${laughs}, just as funny`;
+          const roomy = (ems(listOf(item.authors.map((id) => who(id).name))) + ems(praise)) * 1.5 + 2 <= room;
+          return (
+            <li key={i} className="animate-rise flex items-end" style={{ width: `${width}rem`, height: `${high}rem`, ...after(0.15 + i * 0.45) }}>
+              <span className="flex shrink-0 items-end justify-center" style={{ width: `${figure * 1.1}rem` }}>
+                {item.authors.length === 1 ? (
+                  <Person id={item.authors[0]} bare mood={mood} size={figure} />
+                ) : (
+                  item.authors.slice(0, 3).map((id) => <Mini key={id} id={id} size={figure * 0.26} mood={mood} />)
+                )}
               </span>
-              <span className="mt-1 flex items-baseline justify-between gap-3 text-[1.5rem] leading-tight">
-                <span className="min-w-0 truncate text-[#6a5a92]">
-                  <Names ids={item.authors} />
+              <span className="w-paper relative ml-1 flex min-w-0 flex-1 flex-col justify-center self-stretch px-4 py-2">
+                <span className="text-balance" style={{ fontSize: sizes[i] }}>
+                  {item.text}
                 </span>
-                <span className={item.votes ? "text-ink shrink-0" : "shrink-0 text-[#6a5a92]"}>{item.votes ? plural(item.votes, "laugh") : "tough crowd"}</span>
+                <span className="mt-1 flex items-baseline justify-between gap-3 text-[1.5rem] leading-tight">
+                  <span className={cx("min-w-0 truncate", tied ? "bg-gold text-gold-ink rounded-[0.4rem] px-2" : "text-[#6a5a92]")}>
+                    <Names ids={item.authors} />
+                  </span>
+                  <span className={item.votes ? "text-ink shrink-0" : "shrink-0 text-[#6a5a92]"}>{!item.votes ? "tough crowd" : tied && roomy ? praise : laughs}</span>
+                </span>
               </span>
-            </span>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
