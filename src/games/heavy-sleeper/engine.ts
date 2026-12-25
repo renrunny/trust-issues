@@ -333,8 +333,8 @@ export function labelOrder(labels: Readonly<Record<PlayerId, Label>>): PlayerId[
 /* When things happen, in seconds. The TV plays by the same numbers.   */
 /* ------------------------------------------------------------------ */
 
-/** The beginning: four lines of story while everybody takes hold of the mattress. */
-export const GRAB = { story: [0.3, 2.3, 4.2, 6.8], shortest: 8.6, longest: 18, settle: 1.2 } as const;
+/** The beginning: four lines of story while everybody takes hold of the mattress. The first waits until the hub's title card is gone. */
+export const GRAB = { story: [2, 4.3, 6.2, 9], shortest: 10.8, longest: 18, settle: 1.2 } as const;
 
 /** From the announcement to the beginning of the lift. The picture stands still from STILL on. */
 export function setSeconds(kind: Kind, again: boolean): number {
@@ -393,11 +393,19 @@ export interface ShowTimes {
   ticks: number[];
   /** What was it with these people. */
   line: number;
-  /** What the bear thinks. If `awake`, he sits up here. */
+  /** What the bear does about it. If `awake`, he sits up here. */
   bear: number;
+  /** What there is to say about that. Never before everybody has seen it. */
+  says: number;
   points: number;
   end: number;
 }
+
+/** He gets from one place in STIRS to the next in this many seconds, and the last one needs a moment to be seen. */
+export const STIR_SECONDS = 0.25;
+const SEEN = 0.35;
+/** What he does when he has woken up, in seconds after the "bear" beat. The first time he moves out; the second time he stays and folds his arms. */
+export const AWAKE = { sees: 0.75, stares: 1.35, says: 2.25, leaves: 2.95, lies: 3.8, ends: 4.4 } as const;
 
 export function showTimes(h: Heave, stretch: number): ShowTimes {
   const strain = 1;
@@ -407,11 +415,16 @@ export function showTimes(h: Heave, stretch: number): ShowTimes {
   const slow = h.gap ? Math.min(6, (brisk ? 1.2 : 1.8) / h.gap) : 0;
   const from = strain + (h.strays.length ? 0.6 : 0);
   const ticks = h.strip.map((s) => from + (s.at - h.strip[0].at) * slow);
-  const line = (ticks[ticks.length - 1] ?? strain) + 0.6;
+  // Four faces side by side on the gold are worth looking at for a moment.
+  const line = (ticks[ticks.length - 1] ?? strain) + (h.tier === "perfect" ? 0.9 : 0.6);
   // The very first verdict starts an argument. Leave them a moment for it.
-  const bear = line + (stretch === 1 ? 3 : brisk ? 1.4 : 1.7);
-  const points = bear + (h.awake ? 3.6 : h.watched || h.to > h.from ? (brisk ? 1.3 : 1.8) : 0.8);
-  return { strain, ticks, line, bear, points, end: points + (h.awake ? 0 : brisk ? 1.2 : 1.5) };
+  // After a perfect one he hangs in the air for a while, and nobody breathes.
+  const bear = line + (stretch === 1 ? 3 : brisk && h.tier !== "perfect" ? 1.4 : 1.7);
+  if (h.awake) return { strain, ticks, line, bear, says: bear + AWAKE.says, points: bear + AWAKE.ends, end: bear + AWAKE.ends };
+  const stirs = !h.watched && h.to > h.from;
+  const says = bear + (h.watched ? 0.8 : stirs ? (h.to - h.from - 1) * STIR_SECONDS + SEEN : 0);
+  const points = says + (h.watched || stirs ? (brisk ? 1.1 : 1.6) : 1.2);
+  return { strain, ticks, line, bear, says, points, end: points + (brisk ? 1.2 : 1.5) };
 }
 
 /** The signs at the end, one after the other in labelOrder(). */

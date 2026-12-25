@@ -6,13 +6,14 @@ import { useCallback, useMemo, useRef, type Ref } from "react";
 import { INK } from "@/components/cast/ink";
 import type { PlayerId, TvProps } from "@/hub/contract";
 import { cx, ems } from "@/hub/kit";
-import { easeInOut, easeOut, fx, Gain, Line, NameTag, place, Puppet, ramp, SCENE, Scene, useDrone, useFrames } from "@/party";
+import { easeInOut, easeOut, fx, Gain, lerp, Line, NameTag, place, Puppet, ramp, SCENE, Scene, useDrone, useFrames } from "@/party";
 import { Cut, FUR, FurArm, Mattress } from "./Bear";
 import { useMoments, useNow } from "./clock";
 import { METRONOME_BONUS, signTimes } from "./engine";
 import type { View } from "./rules";
 import { Lying, Sleeper, Zeds, type Pose } from "./Sleeper";
 import { night } from "./sounds";
+import { RAFT } from "./stage";
 import { SIGN, signNote } from "./words";
 import { HOME } from "./world";
 
@@ -29,25 +30,37 @@ interface Row {
   bear: { x: number; y: number; k: number };
 }
 
+/** Once everybody else is on their way home, there is only him and his pillow, in the middle and larger. */
+const LAST = { x: 716, y: 404, k: 1.14 } as const;
+
+/** Somebody walks past the window at home, long after the last one has left here. */
+const EARS = { from: 7.5, to: 11, way: 74 } as const;
+
 /** One row of people in front of the bear, two when it gets crowded. */
 function rows(n: number): Row {
   const line = (k: number, y: number, gap: number) => Array.from({ length: k }, (_, i) => ({ x: SCENE.w / 2 + (i - (k - 1) / 2) * gap, y }));
   if (n <= 4) return { size: 212, board: 268, notes: true, at: line(n, 480, 292), bear: { x: 776, y: 336, k: 0.94 } };
   if (n <= 6) return { size: 184, board: 1130 / n, notes: false, at: line(n, 480, 1176 / n), bear: { x: 776, y: 336, k: 0.94 } };
+  // The front row hangs its signs low, so that they end where the faces behind begin.
   const back = Math.floor(n / 2);
-  return { size: 140, board: 206, notes: false, at: [...line(back, 370, 226), ...line(n - back, 510, 226)], bear: { x: 748, y: 262, k: 0.72 } };
+  return { size: 138, board: 212, notes: false, at: [...line(back, 344, 228), ...line(n - back, 516, 228)], bear: { x: 748, y: 258, k: 0.72 } };
 }
 
-function Board({ sign, i, width, notes, name }: { sign: Sign; i: number; width: number; notes: boolean; /** In a crowd there is no room for it anywhere else. */ name?: string }) {
+/** Where his arm starts, as he lies there. */
+const shoulderOf = (b: Row["bear"]): { x: number; y: number } => ({ x: b.x - 116 * b.k, y: b.y - 80 * b.k });
+
+function Board({ sign, i, width, notes, name }: { sign: Sign; i: number; width: number; notes: boolean; /** In a crowd there is no room for it anywhere else, and the sign is as flat as it can be. */ name?: string }) {
   const title = SIGN[sign.type];
-  const wide = (width - 30) / 16 / (ems(title) * 1.12);
-  const lines = wide < 1.45 ? 2 : 1;
+  const wide = (width - (name ? 18 : 30)) / 16 / (ems(title) * (name ? 1.02 : 1.12));
+  const lines = wide < (name ? 1.3 : 1.45) ? 2 : 1;
   const longest = Math.max(...title.split(" ").map(ems));
   const size = lines === 1 ? Math.min(2, wide) : Math.max(1.4, Math.min(1.75, (width - 26) / 16 / Math.max(longest * 1.1, ems(title) * 0.66)));
   return (
-    <div className="heavy-board" style={{ width: rem(width), minHeight: rem(notes || name ? 88 : 62), padding: "0.35rem 0.5rem 0.6rem" }}>
+    <div className="heavy-board" style={{ width: rem(width), minHeight: rem(name ? 70 : notes ? 88 : 62), padding: name ? "0.1rem 0.3rem 0.4rem" : "0.35rem 0.5rem 0.6rem", gap: name ? 0 : undefined }}>
       {name && <span className="text-[1.4rem] whitespace-nowrap">{name}</span>}
-      <b style={{ fontSize: `${size}rem` }}>{title}</b>
+      <b className={cx(lines === 1 && "whitespace-nowrap", "text-balance")} style={{ fontSize: `${size}rem` }}>
+        {title}
+      </b>
       {notes && <span className="text-[1.4rem]">{signNote(sign, i)}</span>}
     </div>
   );
@@ -58,8 +71,20 @@ export function Clearing({ view, table }: TvProps<View>) {
   const calm = table.calm;
   const over = phase === "over";
   const signs = useMemo(() => view.signs ?? [], [view.signs]);
-  const ids = useMemo(() => table.seats.filter((s) => signs.some((x) => x.id === s.id)).map((s) => s.id), [table.seats, signs]);
-  const plan = rows(ids.length);
+  /** Whoever he has got hold of. */
+  const hold = !bear.watching && bear.stir >= 4 ? bear.near : null;
+  const { ids, plan } = useMemo(() => {
+    const all = table.seats.filter((s) => signs.some((x) => x.id === s.id)).map((s) => s.id);
+    const places = rows(all.length);
+    // They stand within reach of his shoulder. Otherwise his arm would be lying across his own face.
+    const from = hold ? all.indexOf(hold) : -1;
+    if (from >= 0) {
+      const reach = shoulderOf(places.bear).x;
+      const to = places.at.reduce((best, p, i) => (p.y > SCENE.h / 2 === places.at[best].y > SCENE.h / 2 && Math.abs(p.x - reach) < Math.abs(places.at[best].x - reach) ? i : best), 0);
+      [all[from], all[to]] = [all[to], all[from]];
+    }
+    return { ids: all, plan: places };
+  }, [table.seats, signs, hold]);
   const playing = useNow(view, table);
   // The hub's clock stands still once the game is over, so the end runs on its own.
   const opened = useRef<number | null>(null);
@@ -96,11 +121,12 @@ export function Clearing({ view, table }: TvProps<View>) {
   const pillows = ids.filter((id) => best.includes(id));
 
   const pose: Pose = bear.watching ? { as: "sit", stir: 0, at: [0, 0.3] } : { as: "lie", stir: over ? Math.min(bear.stir, 3) : bear.stir };
-  const poked = !over && !bear.watching && bear.stir >= 4 ? (bear.near && ids.includes(bear.near) ? bear.near : (ids[0] ?? null)) : null;
+  const poked = !over && hold && ids.includes(hold) ? hold : null;
 
   const belly = useRef<SVGSVGElement>(null);
   const chest = useRef<SVGSVGElement>(null);
   const curtain = useRef<HTMLDivElement>(null);
+  const home = useRef<HTMLDivElement>(null);
   const ears = useRef<SVGSVGElement>(null);
   const figures = useRef<Record<PlayerId, HTMLDivElement | null>>({});
   const drops = useRef<Record<PlayerId, HTMLDivElement | null>>({});
@@ -111,6 +137,11 @@ export function Clearing({ view, table }: TvProps<View>) {
     if (belly.current) belly.current.style.transform = `scale(${1 + breath * 0.012}, ${1 + breath * 0.055})`;
     if (chest.current) chest.current.style.transform = `translateY(${rem(-breath * 6)})`;
     if (curtain.current) curtain.current.style.opacity = over ? "1" : String(ramp(t, 0.05, 0.6));
+    if (home.current) {
+      const k = over ? (calm ? 1 : easeInOut(ramp(t, 1.4, 3.4))) : 0;
+      const { x, y, k: size } = plan.bear;
+      home.current.style.transform = `translate(${rem(lerp(x, LAST.x, k) - RAFT.x)}, ${rem(lerp(y, LAST.y, k) - RAFT.y)}) scale(${lerp(size, LAST.k, k)})`;
+    }
     ids.forEach((id, i) => {
       const { x, y } = plan.at[i];
       const figure = figures.current[id];
@@ -133,28 +164,26 @@ export function Clearing({ view, table }: TvProps<View>) {
     });
     if (ears.current) {
       // It is a very ordinary house. Nobody mentions this.
-      const k = over ? ramp(t, 5, 7.4) : 0;
-      ears.current.style.transform = `translateX(${rem(calm ? 0 : -56 + k * 112)})`;
+      const k = over ? ramp(t, EARS.from, EARS.to) : 0;
+      ears.current.style.transform = `translateX(${rem(calm ? 0 : (k - 0.5) * 2 * EARS.way)})`;
       ears.current.style.opacity = calm ? String(Math.max(0, Math.sin(k * Math.PI))) : "1";
     }
   }, [now, over, bear, ids, plan, pillows, calm, signs, times.signs]);
   useFrames(table, draw);
 
-  const { x: bx, y: by, k: bk } = plan.bear;
   const spoken = !plan.notes && !over && up > 0 ? signs[up - 1] : null;
-  const origin = { left: rem(bx), top: rem(by), transform: `scale(${bk})` };
 
   return (
     <Scene>
       <div ref={curtain} className="absolute inset-0">
-        <svg className="party-paint" viewBox={`0 0 ${SCENE.w} ${SCENE.h}`} style={{ zIndex: 1, clipPath: `inset(${rem(HOME.y - 24)} ${rem(SCENE.w - HOME.x - 22)} ${rem(SCENE.h - HOME.y - 8)} ${rem(HOME.x - 22)})` }} aria-hidden>
+        <svg className="heavy-cover" viewBox={`0 0 ${SCENE.w} ${SCENE.h}`} style={{ zIndex: 1, clipPath: `inset(${rem(HOME.y - HOME.h / 2)} ${rem(SCENE.w - HOME.x - HOME.w / 2)} ${rem(SCENE.h - HOME.y - HOME.h / 2)} ${rem(HOME.x - HOME.w / 2)})` }} aria-hidden>
           <g transform={`translate(${HOME.x} ${HOME.y})`}>
             <HeadAtTheWindow ref={ears} />
           </g>
         </svg>
 
         {/* ---- the bear, home ---- */}
-        <div className="heavy-origin" style={{ ...origin, zIndex: 10 }}>
+        <div ref={home} className="heavy-origin" style={{ zIndex: 10 }}>
           <div style={{ position: "absolute", transform: "translate(-15.6rem, -0.6rem) scale(0.86)" }}>
             <Cut x={-330} y={-340} w={660} h={360}>
               <Mattress pillow={!pillows.length} />
@@ -166,8 +195,8 @@ export function Clearing({ view, table }: TvProps<View>) {
                 <Puppet index={table.who(id).avatar} mood="happy" l="hang" r="hang" legs={false} still={calm} />
               </div>
               {pillows.length <= 2 && (
-                <div className="absolute -translate-x-1/2 text-[1rem] whitespace-nowrap" style={{ left: 0, top: rem(8) }}>
-                  <NameTag table={table} id={id} width={150} size={1.6} />
+                <div className="absolute -translate-x-1/2 text-[1rem] whitespace-nowrap" style={{ left: rem(i ? 0 : -50), top: rem(8 + i * 37) }}>
+                  <NameTag table={table} id={id} width={240} size={1.6} />
                 </div>
               )}
             </div>
@@ -198,7 +227,7 @@ export function Clearing({ view, table }: TvProps<View>) {
               <div className={cx("heavy-body", !calm && !over && has && (proud ? "heavy-nod" : "heavy-protest"))} style={{ fontSize: rem(plan.size) }}>
                 <Puppet index={table.who(id).avatar} mood={over ? "sly" : has ? (proud ? "happy" : "shock") : "idle"} l={over ? "out" : has && !proud ? "up" : "hang"} r={over ? "out" : has && !proud ? "up" : "hang"} flip={over} still={calm} />
               </div>
-              <div ref={(el) => void (drops.current[id] = el)} className="absolute" style={{ left: 0, bottom: rem(ids.length > 6 ? 2 : -14), opacity: 0, transformOrigin: `50% ${rem(-60)}` }}>
+              <div ref={(el) => void (drops.current[id] = el)} className="absolute" style={{ left: 0, bottom: rem(ids.length > 6 ? -26 : -14), opacity: 0, transformOrigin: `50% ${rem(-60)}` }}>
                 <svg viewBox="-60 -44 120 46" style={{ position: "absolute", left: "50%", bottom: "100%", width: rem(120), height: rem(46), marginLeft: rem(-60) }} aria-hidden>
                   <path d="M-46 2L-26 -40M46 2L26 -40" stroke={INK} strokeWidth="5" strokeLinecap="round" />
                 </svg>
@@ -234,14 +263,14 @@ export function Clearing({ view, table }: TvProps<View>) {
 
 /** He has let go of the toy, but not of them. */
 function Embrace({ from, to, size, both }: { from: Row["bear"]; to: { x: number; y: number }; size: number; both: boolean }) {
-  const s = { x: from.x - 116 * from.k, y: from.y - 80 * from.k };
+  const s = shoulderOf(from);
   const y = to.y - size * 0.52;
   const arm = (side: -1 | 1) => {
     const x = to.x + side * size * 0.26;
     return <FurArm key={side} d={`M${s.x} ${s.y}Q${(s.x + x) / 2 + side * 30} ${Math.min(s.y, y) - 34} ${x} ${y}`} x={x} y={y + 6} turn={side < 0 ? 60 : 120} width={34} />;
   };
   return (
-    <svg className="party-paint" viewBox={`0 0 ${SCENE.w} ${SCENE.h}`} style={{ zIndex: 20 }} aria-hidden>
+    <svg className="heavy-cover" viewBox={`0 0 ${SCENE.w} ${SCENE.h}`} style={{ zIndex: 20 }} aria-hidden>
       {both && arm(-1)}
       {arm(1)}
     </svg>
@@ -252,9 +281,11 @@ function Embrace({ from, to, size, both }: { from: Row["bear"]; to: { x: number;
 function HeadAtTheWindow({ ref }: { ref: Ref<SVGSVGElement> }) {
   return (
     <svg ref={ref} x="-30" y="-30" width="60" height="60" viewBox="-30 -30 60 60" style={{ overflow: "visible" }}>
-      <path d="M-15 14C-17 -2 -10 -8 0 -8S17 -2 15 14z" fill={FUR} stroke={INK} strokeWidth="2.5" />
-      <circle cx="-11" cy="-7" r="5.5" fill={FUR} stroke={INK} strokeWidth="2.5" />
-      <circle cx="11" cy="-7" r="5.5" fill={FUR} stroke={INK} strokeWidth="2.5" />
+      <g fill={FUR} stroke={INK} strokeWidth="4">
+        <circle cx="-18" cy="-3" r="9" />
+        <circle cx="18" cy="-3" r="9" />
+        <path d="M-26 34C-29 6 -17 -5 0 -5S29 6 26 34z" />
+      </g>
     </svg>
   );
 }

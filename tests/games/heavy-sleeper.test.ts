@@ -6,7 +6,7 @@ import { CALLS, callOf, COUNT, drawCalls, drawTwist, kindsFor, TWISTS } from "@/
 import * as E from "@/games/heavy-sleeper/engine";
 import meta from "@/games/heavy-sleeper/meta";
 import rules, { type State, type View } from "@/games/heavy-sleeper/rules";
-import { crew, onRaft, pegs, RAFT } from "@/games/heavy-sleeper/stage";
+import { crew, floating, heaved, hideout, leftover, onRaft, pegs, RAFT, TAG, tagsFor, type Spot } from "@/games/heavy-sleeper/stage";
 import * as W from "@/games/heavy-sleeper/words";
 import { pauseTable, resumeTable, returnTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
@@ -87,7 +87,7 @@ describe("a heave", () => {
     expect(h.verdict).toMatchObject({ kind: "late", who: ["dad"] });
     expect(say(h, { kind: "count" })).toBe("Dad is an AFTER THREE.");
     expect(h.points).toEqual({ mom: 3, josh: 3, ella: 3, dad: 0 });
-    expect(W.mineText(h, "dad")).toBe("0.8 s late.");
+    expect(W.mineText(h, "dad")).toBe("0.8 s behind the middle.");
     expect(W.mineText(h, "josh")).toBe("Right in the middle.");
   });
 
@@ -337,12 +337,28 @@ describe("the timing of it all", () => {
           const h = judge({ mom: 5, josh: 5 + gap / 2, ella: 5 + gap / 1.5, dad: 5 + gap }, { sleep, stretch });
           const s = E.showTimes(h, stretch);
           expect(s.ticks).toHaveLength(4);
-          const all = [s.strain, ...s.ticks, s.line, s.bear, s.points, s.end];
+          const all = [s.strain, ...s.ticks, s.line, s.bear, s.says, s.points, s.end];
           for (let i = 1; i < all.length; i++) expect(all[i]).toBeGreaterThanOrEqual(all[i - 1]);
-          expect(s.end).toBeLessThan(stretch === 1 ? 11.5 : stretch === 2 ? 10 : 8);
+          expect(s.end).toBeLessThan(stretch === 1 ? 12.5 : stretch === 2 ? 11 : 9.3);
         }
     expect(E.showTimes(judge({}), 2).end).toBeGreaterThan(4);
     expect(E.signTimes(10).end).toBeLessThan(12);
+  });
+
+  it("never says what he does before he has done it", () => {
+    for (const stir of [0, 1, 2, 3, 4, 5])
+      for (const wakes of [0, 1, 2])
+        for (const stretch of [1, 3, 8]) {
+          const h = judge({ mom: 5, josh: 5.1, ella: 5.2, dad: 5.9 }, { sleep: { stir, wakes }, stretch });
+          const s = E.showTimes(h, stretch);
+          if (h.awake) {
+            // First he sits up and looks at everybody.
+            expect(s.says).toBeGreaterThan(s.bear + E.AWAKE.stares + 0.5);
+            expect(s.points - s.says).toBeGreaterThan(2);
+          } else if (h.watched) expect(s.says).toBeGreaterThan(s.bear + 0.5);
+          else expect(s.says).toBeGreaterThan(s.bear + (h.to - h.from - 1) * E.STIR_SECONDS + 0.2);
+          expect(s.end - s.says).toBeGreaterThan(2);
+        }
   });
 
   it("leaves time to read every announcement before the picture stands still, and after it", () => {
@@ -362,7 +378,6 @@ describe("Heavy Sleeper at the table", () => {
     t.pass();
     expect(state(t)).toMatchObject({ phase: "set", stretch: 1, encore: false, sleep: { stir: 0 } });
     expect((t.now - start) / 1000).toBeGreaterThan(E.GRAB.story.at(-1)!);
-    expect(see(t).hint).toContain("once the button lights up");
     expect(see(t).line).toContain("counts to three. Everybody lifts. No questions.");
   });
 
@@ -424,7 +439,7 @@ describe("Heavy Sleeper at the table", () => {
     const go = toLift(t);
     // Three thumbs follow the light. The heave neither ends nor begins with that.
     for (const id of others) expect(go.lift(id, state(t).opens[id] + 0.35, 0.3)).toMatchObject({ ok: false, message: `Wait for ${name}.` });
-    expect(go.lift(caller, 1.1, 0.2)).toMatchObject({ ok: false, message: "Not yet. Your button comes last." });
+    expect(go.lift(caller, 1.1, 0.2)).toMatchObject({ ok: false, message: "Your button comes last." });
     expect(state(t)).toMatchObject({ phase: "lift", lifts: {}, closing: false });
     for (const id of ids(t)) go.lift(id, 5);
     expect(state(t).result).toMatchObject({ tier: "perfect", strays: [] });
@@ -434,7 +449,7 @@ describe("Heavy Sleeper at the table", () => {
     const t = table();
     for (let i = 0; i < 3; i++) together(t);
     const go = toLift(t);
-    expect(go.lift("p1", state(t).opens.p1 + 0.3, 0.1)).toMatchObject({ ok: false, message: "That was only the light. Wait." });
+    expect(go.lift("p1", state(t).opens.p1 + 0.3, 0.1)).toMatchObject({ ok: false, message: "That was only the light. Tap again." });
     expect(see(t).line).toBe("Nobody calls this one. No talking, no nodding, no counting.");
   });
 
@@ -876,7 +891,7 @@ describe("a chaotic evening", () => {
           if (v.call) expect(v.here).toContain(v.call.who);
           for (const id of v.heavy) expect(v.here).toContain(id);
         }
-        for (const line of [v.line, v.hint, v.result?.line ?? "", v.result?.bearLine ?? ""]) expect(line).not.toMatch(/[{}]|undefined|NaN/);
+        for (const line of [v.line, v.result?.line ?? "", v.result?.bearLine ?? ""]) expect(line).not.toMatch(/[{}]|undefined|NaN/);
         for (const n of Object.values(s.scores)) expect(Number.isInteger(n)).toBe(true);
       }
       expect(t.over, `seed ${seed} at ${t.step}`).toBe(true);
@@ -996,7 +1011,9 @@ describe("the paw", () => {
 describe("the picture on the TV", () => {
   const people = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
 
-  it("pegs everybody at their true moment, and nobody in front of a color that isn't theirs", () => {
+  const corner = (s: Spot) => `${s.x},${s.y}`;
+
+  it("pegs everybody at their true moment, with nobody in front of anybody", () => {
     const rng = seededRng(5);
     for (let round = 0; round < 400; round++) {
       const here = people(2 + (round % 9));
@@ -1005,13 +1022,32 @@ describe("the picture on the TV", () => {
       const { at, scale, size } = pegs(h);
       h.strip.forEach((s, i) => {
         expect(at[i].x).toBeCloseTo(RAFT.x + s.at * scale);
-        expect(at[i].x).toBeGreaterThan(size / 2);
-        expect(at[i].x).toBeLessThan(2 * RAFT.x - size / 2);
-        if (h.tier !== "perfect") expect(E.pointsFor((at[i].to - RAFT.x) / scale)).toBe(E.pointsFor(s.at));
+        expect(at[i].to).toBeGreaterThan(size / 2);
+        expect(at[i].to).toBeLessThan(2 * RAFT.x - size / 2);
       });
-      // Nobody hangs squarely on top of somebody else.
-      for (const a of at) for (const b of at) if (a.id < b.id && a.row === b.row) expect(Math.abs(a.to - b.to)).toBeGreaterThan(size * 0.3);
+      for (const a of at) for (const b of at) if (a.id < b.id && a.drop === b.drop) expect(Math.abs(a.to - b.to)).toBeGreaterThanOrEqual(size);
+      // Beside the last one there is room for the gap in figures.
+      expect(at.at(-1)!.to + size / 2 + 80).toBeLessThan(2 * RAFT.x);
     }
+  });
+
+  it("lets him float after a perfect heave, dead level, and only then", () => {
+    const all = people(4);
+    const spots = crew(all, []);
+    const look = (offs: number[]) => {
+      const h = judge(Object.fromEntries(all.map((id, i) => [id, 4 + offs[i]])), { here: all, playing: 4, caller: null });
+      const times = E.showTimes(h, 2);
+      return { h, times, at: (t: number) => heaved(t, all, spots, h, times) };
+    };
+    const good = look([0, 0.01, 0.02, 0.01]);
+    expect(good.h.tier).toBe("perfect");
+    const high = good.at(good.times.bear - 0.2);
+    expect(high.turn).toBeCloseTo(0);
+    const bad = look([0, 0.1, 0.5, 0.2]);
+    expect(high.up).toBeGreaterThan(bad.at(bad.times.bear - 0.2).up * 1.7);
+    expect(floating(bad.times.bear, bad.h, bad.times)).toBe(0);
+    // Back in their hands before anybody is paid.
+    expect(floating(good.times.end, good.h, good.times)).toBe(0);
   });
 
   it("puts the heavy end on the right, leaves nobody without a place, and hands on the mattress", () => {
@@ -1022,9 +1058,61 @@ describe("the picture on the TV", () => {
         const at = crew(all, heavy);
         expect(new Set(all.map((id) => `${at[id].x},${at[id].y}`)).size).toBe(n);
         if (heavy.length === 1) expect(at[heavy[0]].x).toBeGreaterThan(RAFT.x);
+        // Four stay two and two, and only five to eight have room for one more on the right.
+        const left = all.filter((id) => at[id].x < RAFT.x - 200).length;
+        if (n === 4) expect(left).toBe(2);
         // Somebody always stays at his head.
         if (n > 2) expect(all.some((id) => at[id].x < RAFT.x - 200)).toBe(true);
         for (const id of all) for (const hand of at[id].grip) expect(Math.abs(onRaft(hand, { x: RAFT.x, up: 0, turn: 0 }).x - RAFT.x)).toBeLessThanOrEqual(310);
+      }
+    }
+  });
+
+  it("moves nobody who doesn't have to", () => {
+    for (let n = 2; n <= 10; n++) {
+      const all = people(n);
+      const rng = seededRng(n);
+      let at = crew(all, []);
+      for (let round = 0; round < 60; round++) {
+        const heavy = [all[Math.floor(rng() * n)]];
+        const next = crew(all, heavy, at);
+        expect(new Set(all.map((id) => corner(next[id]))).size).toBe(n);
+        expect(next[heavy[0]].x).toBeGreaterThan(RAFT.x);
+        const moved = all.filter((id) => corner(next[id]) !== corner(at[id]));
+        expect(moved.length).toBeLessThanOrEqual(n >= 5 && n <= 8 ? 3 : 2);
+        // Whoever has kept it stays where they are.
+        expect(crew(all, heavy, next)).toEqual(next);
+        at = next;
+      }
+    }
+    // Somebody has left or arrived: everybody gets a place again.
+    expect(Object.keys(crew(people(5), ["p1"], crew(people(4), [])))).toHaveLength(5);
+  });
+
+  it("finds room for every name in full", () => {
+    // Twelve letters are about 180 units wide at the size for four, and 160 at the size for ten.
+    for (let n = 3; n <= 10; n++) {
+      const all = people(n);
+      const wide = n > 5 ? 156 : 172;
+      for (const heavy of [[], ...all.map((id) => [id])]) {
+        const tags = tagsFor(all, crew(all, heavy), Object.fromEntries(all.map((id) => [id, wide])));
+        for (const a of all) {
+          expect(tags[a].x - wide / 2, `${a} of ${n}`).toBeGreaterThan(-32);
+          expect(tags[a].x + wide / 2, `${a} of ${n}`).toBeLessThan(2 * RAFT.x + 32);
+          for (const b of all) if (a < b && Math.abs(tags[a].y - tags[b].y) < TAG - 1) expect(Math.abs(tags[a].x - tags[b].x), `${a} and ${b} of ${n}, heavy ${heavy.join()}`).toBeGreaterThanOrEqual(wide);
+        }
+      }
+    }
+  });
+
+  it("leaves nobody where he is about to lie down", () => {
+    for (let n = 2; n <= 10; n++) {
+      const all = people(n);
+      const spots = crew(all, []);
+      const at = leftover(all, hideout(all, spots));
+      for (const id of all) {
+        expect(at[id].x).toBeGreaterThan(RAFT.x + 60);
+        expect(at[id].x).toBeLessThan(2 * RAFT.x - 40);
       }
     }
   });

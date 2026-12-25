@@ -10,11 +10,12 @@
  * at most two shades for each thing: the ink belongs to the bear and the people.
  */
 
-import { useRef, type ReactNode, type Ref } from "react";
+import { useMemo, useRef, type ReactNode, type Ref } from "react";
 import { INK } from "@/components/cast/ink";
 import type { TvProps } from "@/hub/contract";
 import { easeInOut, Paint, Place, ramp, SCENE, useFrames } from "@/party";
 import { useHanded, useNow } from "./clock";
+import { showTimes } from "./engine";
 import type { View } from "./rules";
 import { APART, camera, CLEARING, DROP } from "./stage";
 
@@ -35,8 +36,8 @@ export const WARM = "#ffd27a";
 
 /** Where the wall or the horizon meets the ground. */
 const BACK = 352;
-/** The window of the house, seen from the clearing: 44 wide, 32 high. */
-export const HOME = { x: 98, y: 296 } as const;
+/** The window of the house, seen from the clearing: its middle, and its size. */
+export const HOME = { x: 98, y: 288, w: 76, h: 54 } as const;
 const END = CLEARING * APART + 1400;
 /** The front door, on the way from place 3 to place 4. */
 const DOOR = 2 * APART + 946;
@@ -220,23 +221,26 @@ function Neighbor({ eyes }: { eyes?: Ref<SVGGElement> }) {
     <Here place={6}>
       <path d="M962 -200H1560V356H962z" fill="#262f5c" />
       <path d="M940 -200H962V356H940z" fill="#1f284f" />
-      <rect x="1024" y="70" width="206" height="214" rx="5" fill="#cfc3b4" />
-      <rect x="1038" y="84" width="178" height="186" fill={WARM} />
-      <rect x="1012" y="280" width="230" height="16" rx="4" fill="#cfc3b4" />
-      {/* Whoever that is, they were just having some tea. */}
-      <path d="M1074 270v-46q0 -34 36 -38v-10h38v10q36 4 36 38v46z" fill="#3a2c52" />
-      <path d="M1092 146q0 -40 37 -40t37 40q0 38 -37 38t-37 -38z" fill="#4b3b66" />
-      <path d="M1088 138c-6 -48 88 -48 82 0 -14 -14 -68 -14 -82 0z" fill="#3a2c52" />
-      <circle cx="1115" cy="144" r="10" fill="#fff" />
-      <circle cx="1143" cy="144" r="10" fill="#fff" />
-      <g ref={eyes}>
-        <circle cx="1115" cy="145" r="5" fill={INK} />
-        <circle cx="1143" cy="145" r="5" fill={INK} />
+      {/* Low enough to look in, and for the call to hang above it. */}
+      <g transform="translate(0 72)">
+        <rect x="1024" y="70" width="206" height="214" rx="5" fill="#cfc3b4" />
+        <rect x="1038" y="84" width="178" height="186" fill={WARM} />
+        <rect x="1012" y="280" width="230" height="16" rx="4" fill="#cfc3b4" />
+        {/* Whoever that is, they were just having some tea. */}
+        <path d="M1074 270v-46q0 -34 36 -38v-10h38v10q36 4 36 38v46z" fill="#3a2c52" />
+        <path d="M1092 146q0 -40 37 -40t37 40q0 38 -37 38t-37 -38z" fill="#4b3b66" />
+        <path d="M1088 138c-6 -48 88 -48 82 0 -14 -14 -68 -14 -82 0z" fill="#3a2c52" />
+        <circle cx="1115" cy="144" r="10" fill="#fff" />
+        <circle cx="1143" cy="144" r="10" fill="#fff" />
+        <g ref={eyes}>
+          <circle cx="1115" cy="145" r="5" fill={INK} />
+          <circle cx="1143" cy="145" r="5" fill={INK} />
+        </g>
+        <path d="M1122 167h14" stroke="#2a1f3f" strokeWidth="4" strokeLinecap="round" />
+        <path d="M1092 214h34v26q0 10 -10 10h-14q-10 0 -10 -10z" fill="#f4efe2" />
+        <path d="M1092 222q-14 2 -12 12t13 6" fill="none" stroke="#f4efe2" strokeWidth="6" />
+        <path d="M1184 236q-22 26 -62 6" fill="none" stroke="#4b3b66" strokeWidth="18" strokeLinecap="round" />
       </g>
-      <path d="M1122 167h14" stroke="#2a1f3f" strokeWidth="4" strokeLinecap="round" />
-      <path d="M1092 214h34v26q0 10 -10 10h-14q-10 0 -10 -10z" fill="#f4efe2" />
-      <path d="M1092 222q-14 2 -12 12t13 6" fill="none" stroke="#f4efe2" strokeWidth="6" />
-      <path d="M1184 236q-22 26 -62 6" fill="none" stroke="#4b3b66" strokeWidth="18" strokeLinecap="round" />
     </Here>
   );
 }
@@ -295,9 +299,9 @@ function Clearing() {
       <path d="M-10 262q110 -26 210 0v98H-10z" fill={HILLS} />
       <path d="M-10 306q110 -20 210 6v48H-10z" fill={GRASS} />
       <g transform={`translate(${HOME.x} ${HOME.y})`}>
-        <path d="M-46 22V-30L-56 -28 0 -66 56 -28 46 -30V22z" fill="#10172f" />
-        <path d="M26 -62h12v26h-12z" fill="#10172f" />
-        <rect x="-22" y="-24" width="44" height="32" fill={WARM} />
+        <path d="M-78 50V-38L-94 -34 0 -99 94 -34 78 -38V50z" fill="#10172f" />
+        <path d="M44 -92h20v44h-20z" fill="#10172f" />
+        <rect x={-HOME.w / 2} y={-HOME.h / 2} width={HOME.w} height={HOME.h} fill={WARM} />
       </g>
       {/* A hole in the trees, and what comes through it */}
       <path d="M262 -240H1160V330H262z" fill={SKY} />
@@ -347,7 +351,7 @@ const FAR = 0.35;
  * announcement and stands still for the rest of the heave.
  */
 export function Night({ view, table }: TvProps<View>) {
-  const { phase, stretch, again } = view;
+  const { phase, stretch, again, result } = view;
   const now = useNow(view, table);
   const { handed } = useHanded(view, table);
   const way = useRef<SVGSVGElement>(null);
@@ -356,6 +360,9 @@ export function Night({ view, table }: TvProps<View>) {
   const shade = useRef<HTMLDivElement>(null);
   const walking = phase === "set" && !again && !handed && stretch > 1;
   const end = phase === "signs" || phase === "over";
+  /** While somebody in particular is being talked about, there is nothing else to look at. */
+  const blame = useMemo(() => (phase === "show" && result && ["late", "early"].includes(result.verdict.kind) ? showTimes(result, stretch) : null), [phase, result, stretch]);
+  const looked = useRef("");
   useFrames(table, () => {
     const t = now();
     const at = end ? CLEARING : walking && !table.calm ? stretch - 1 + easeInOut(ramp(t, 0, 0.92)) : stretch;
@@ -365,8 +372,11 @@ export function Night({ view, table }: TvProps<View>) {
     if (hills.current) hills.current.style.transform = `translate(${-c.x * k * FAR}rem, ${-c.y * k}rem)`;
     // The window is 519 to the right of the mattress when they are right in front of it.
     const look = Math.max(-1, Math.min(1, (-519 - (6 - at) * APART) / 420));
-    eyes.current?.setAttribute("transform", `translate(${(look * 4.5).toFixed(2)} 0)`);
-    if (shade.current) shade.current.style.opacity = phase === "signs" ? String(1 - ramp(t, 0.05, 0.7)) : walking && table.calm ? String(1 - ramp(t, 0, 0.8)) : "0";
+    const turned = `translate(${(look * 4.5).toFixed(2)} 0)`;
+    // Writing the same thing again would make the browser work all through the silence.
+    if (looked.current !== turned) eyes.current?.setAttribute("transform", (looked.current = turned));
+    const dark = blame ? 0.55 * ramp(t, blame.line, blame.line + 0.25) * (1 - ramp(t, blame.bear - 0.15, blame.bear + 0.1)) : phase === "signs" ? 1 - ramp(t, 0.05, 0.7) : walking && table.calm ? 1 - ramp(t, 0, 0.8) : 0;
+    if (shade.current) shade.current.style.opacity = dark.toFixed(3);
   });
   return (
     <>

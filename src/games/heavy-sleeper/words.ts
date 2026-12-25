@@ -50,13 +50,10 @@ export function setLine(x: Announcement): string {
   return x.encore ? `${counts} One small change.` : `${counts} Everybody lifts. No questions.`;
 }
 
-/** Small, under the very first line: the one thing that callers get wrong. */
-export const hintLine = (caller: string): string => `${caller} counts once the button lights up.`;
-
 /** The big words on a phone before and during a heave. */
 export function phoneLine(x: { kind: Kind; caller: string; mine: boolean }): string {
   if (x.kind === "silent") return "Hands and heads still. Just know.";
-  if (x.mine) return "You call it, once your button lights up.";
+  if (x.mine) return "You call it.";
   if (x.kind === "blind") return `Do as it says. ${x.caller} calls it.`;
   return x.kind === "body" ? `Watch ${x.caller}.` : `Listen to ${x.caller}.`;
 }
@@ -65,20 +62,24 @@ export function phoneLine(x: { kind: Kind; caller: string; mine: boolean }): str
 export const showsCall = (x: { kind: Kind; mine: boolean; encore: boolean }): boolean => x.mine || x.kind === "blind" || (x.kind === "count" && x.encore);
 
 /** What it says on the pad itself. The caller's must not sound as if tapping it were the call. */
-export const PAD = { grab: "TAKE HOLD", mine: "This is your button.", dark: "Thumb off. Wait.", callerDark: "Not yet", live: "TAP TO LIFT", callerLive: "CALL IT, THEN TAP", done: "Lifted. Keep still." } as const;
+export const PAD = { grab: "TAKE HOLD", mine: "This is your button.", dark: "Thumb off. Wait.", callerDark: "Not yet", live: "LIFT", callerLive: "CALL IT, THEN TAP", done: "Lifted. Keep still." } as const;
 /** Under the pad, once somebody has a corner. */
 export const GRAB_HINT = "When it lights up, one tap lifts. The first one counts.";
+/** On the pad of whoever has it: the only place where the brass tag is explained. */
+export const heavyLine = (times: number): string => `You have the heavy end. ${HEAVY_BONUS * times} extra if you lift well.`;
 /** The caller's small second button. */
 export const handLine = (to: string): string => `Hand it to ${to}`;
 
 /** A tap that came too early and bounced off. `caller` is null in a silent heave. */
 export function earlyLine(x: { caller: string | null; mine: boolean; lit: boolean }): string {
-  if (x.mine) return "Not yet. Your button comes last.";
+  if (x.mine) return "Your button comes last.";
   if (x.caller) return `Wait for ${x.caller}.`;
-  return x.lit ? "That was only the light. Wait." : "Not yet.";
+  return x.lit ? "That was only the light. Tap again." : "Not yet.";
 }
 export const DRUMMING = "One tap. Leave it alone first.";
-/** A tap that got here after the heave was over. */
+/** A tap that was sent and turned away: the heave was over, or somebody had pressed Pause. */
+export const REFUSED = "That one didn't count.";
+/** The same, once the phone knows that the heave was over. */
 export const TOO_LATE = "Too late. A ranger had your corner.";
 
 /* ------------------------------------------------------------------ */
@@ -248,7 +249,8 @@ export function mineText(h: Heave, me: PlayerId): string {
   if (h.tier === "perfect") return "That was one heave.";
   if (Math.abs(at) <= ZONES.gold.within) return "Right in the middle.";
   if (Math.abs(at) < 0.15) return "Just off the middle.";
-  return at > 0 ? `${at.toFixed(1)} s late.` : `${(-at).toFixed(1)} s early.`;
+  // The TV prints the gap from first to last, so say what this one is measured from.
+  return `${Math.abs(at).toFixed(1)} s ${at > 0 ? "behind" : "ahead of"} the middle.`;
 }
 
 /** On the same phone, under the points: what was in them besides the lift. Empty if nothing was. */

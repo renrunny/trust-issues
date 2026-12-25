@@ -10,6 +10,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { TableView } from "@/hub/contract";
 import { usePlayhead } from "@/party";
 import type { View } from "./rules";
+import { crew, type Spot } from "./stage";
 
 type Clocked = Pick<TableView, "clock" | "serverNow" | "paused">;
 
@@ -70,4 +71,51 @@ export function useHanded(view: Pick<View, "phase" | "call">, table: Pick<TableV
   if (kept.step !== step) setKept({ step, who, from: null });
   else if (heaving && kept.who !== who) setKept({ step, who, from: kept.who });
   return kept.step === step && heaving && kept.who === who ? { handed: kept.from !== null, from: kept.from } : { handed: false, from: null };
+}
+
+interface Places {
+  spots: Record<string, Spot>;
+  /** Where they stood until now, for whoever has to change places. Null at first, also on a TV that has just been switched on. */
+  before: Record<string, Spot> | null;
+}
+
+/** Who stands where in this step. Remembers the last one, so that nobody moves without a reason. */
+export function useCrew(step: string, ids: string, heavy: string): Places {
+  const deal = (old: Places["before"]): Places & { step: string } => ({ step, spots: crew(ids.split(" "), heavy ? heavy.split(" ") : [], old ?? undefined), before: old });
+  const [kept, setKept] = useState(() => deal(null));
+  if (kept.step === step) return kept;
+  const next = deal(kept.spots);
+  setKept(next);
+  return next;
+}
+
+/** Who of these came at least `seconds` ago. `onLand` is called once for each of them, as it happens. */
+export function useLanded(ids: readonly string[], seconds: number, onLand: () => void): ReadonlySet<string> {
+  const [landed, setLanded] = useState<ReadonlySet<string>>(new Set());
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const call = useRef(onLand);
+  useEffect(() => {
+    call.current = onLand;
+  });
+  const all = ids.join(" ");
+  useEffect(() => {
+    for (const id of all.split(" ")) {
+      if (!id || timers.current.has(id)) continue;
+      timers.current.set(
+        id,
+        setTimeout(() => {
+          setLanded((old) => new Set(old).add(id));
+          call.current();
+        }, seconds * 1000),
+      );
+    }
+  }, [all, seconds]);
+  useEffect(() => {
+    const running = timers.current;
+    return () => {
+      running.forEach(clearTimeout);
+      running.clear();
+    };
+  }, []);
+  return landed;
 }

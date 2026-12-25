@@ -26,6 +26,9 @@
 .heavy-figure { position: absolute; left: 0; top: 0; will-change: transform; }
 .heavy-body { position: absolute; bottom: 0; left: -0.5em; transform-origin: 50% 100%; will-change: transform; }
 .heavy-name { position: absolute; top: 0.15rem; left: 0; transform: translateX(-50%); white-space: nowrap; }
+/* Names and the brass tag hang in a layer of their own, above everybody's arms. */
+.heavy-tag { position: absolute; left: 0; top: 0; z-index: 38; will-change: transform; }
+.heavy-tag > * { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 @keyframes heavy-in-l { from { transform: translateX(-30rem); } 100% { transform: none; } }
 @keyframes heavy-in-r { from { transform: translateX(30rem); } 100% { transform: none; } }
 @keyframes heavy-in { from { opacity: 0; } }
@@ -53,7 +56,13 @@
 .heavy-top { position: absolute; left: 0; width: 76rem; display: flex; justify-content: center; }
 .heavy-top > p { white-space: normal; }
 
+/* A drawing as large as the scene, wherever in it. */
+.heavy-cover { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
 /* The replay: portraits pegged on a washing line, each at its own moment. */
+.heavy-strip { position: absolute; inset: 0; z-index: 50; transition: opacity 0.2s, transform 0.3s ease-in; }
+.heavy-strip[data-leaving] { opacity: 0; transform: translateY(-3rem); }
+.heavy-strip[data-leaving][data-calm] { transform: none; }
 @keyframes heavy-drop {
   from { transform: translateY(-3.4rem); opacity: 0; }
   60% { transform: translateY(0.35rem); opacity: 1; }
@@ -62,10 +71,23 @@
 .heavy-peg { position: absolute; left: 0; top: 0; }
 .heavy-peg > div { animation: heavy-drop 0.22s ease-out both; transform-origin: 50% 0; }
 .heavy-peg[data-calm] > div { animation: heavy-in 0.3s both; }
-@keyframes heavy-close { from { transform: scaleX(2.4); opacity: 0; } to { transform: none; opacity: 1; } }
-.heavy-zone { position: absolute; border: 0.2rem solid #22143f; border-top: 0; border-radius: 0 0 0.5rem 0.5rem; animation: heavy-close 0.24s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
-.heavy-zone[data-calm] { animation: heavy-in 0.4s both; }
-.heavy-zone > span { position: absolute; bottom: 0.25rem; text-align: center; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; font-size: 1.5rem; line-height: 1; color: #22143f; }
+.heavy-good { animation: heavy-in 0.18s both; }
+.heavy-good[data-calm] { animation-duration: 0.4s; }
+/* From the first to the last, in figures. */
+.heavy-gap {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  color: #fff6dd;
+  paint-order: stroke;
+  -webkit-text-stroke: 0.45rem #22143f;
+}
 
 /* The signs at the end. */
 .heavy-board {

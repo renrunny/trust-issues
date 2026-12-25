@@ -28,7 +28,7 @@ import { defineRules, refuse, type PlayerId, type Table } from "@/hub/contract";
 import { fairTime, names, pay, standings, zeros, type Scores } from "@/party/rules";
 import { callOf, COUNT, drawCalls, drawTwist, kindsFor, type Called } from "./calls";
 import * as E from "./engine";
-import { bearLine, bearPoolOf, earlyLine, endLine, hintLine, poolOf, setLine, storyOf, verdictLine, type Pool } from "./words";
+import { bearLine, bearPoolOf, earlyLine, endLine, poolOf, setLine, storyOf, verdictLine, type Pool } from "./words";
 
 export interface State {
   phase: "grab" | "set" | "lift" | "show" | "signs" | "over";
@@ -129,10 +129,8 @@ export interface View {
   bear: { stir: number; wakes: number; near: PlayerId | null; watching: boolean };
   /** The TV's line of text in "set", "lift", "signs" and "over". Empty otherwise. */
   line: string;
-  /** Small, below `line` and the call. Only in the first heave, empty otherwise. */
-  hint: string;
   scores: Scores;
-  /** During "show". `line` belongs to its line beat, `bearLine` to its bear beat (may be empty). */
+  /** During "show". `line` belongs to its line beat, `bearLine` to its says beat (may be empty). */
   result: (E.Heave & { line: string; bearLine: string }) | null;
   /** From "signs" on, in the order in which they go up. */
   signs: ({ id: PlayerId } & E.Label)[] | null;
@@ -491,7 +489,6 @@ export default defineRules<State, Move, View>({
       heavy: s.heavy,
       bear: { stir: s.sleep.stir, wakes, near: s.near && !s.gone.includes(s.near) && s.sleep.stir >= E.STIRS.indexOf("paw") ? s.near : null, watching: E.watching(s.sleep) },
       line: heaving ? setLine({ kind, caller, from: s.from && name(s.from), again: s.again, same: s.same, last: s.stretch === E.STRETCHES, encore: s.encore }) : over ? ending(s) : "",
-      hint: heaving && s.heaves === 1 && s.caller ? hintLine(caller) : "",
       scores: s.scores,
       result:
         s.phase === "show" && s.result

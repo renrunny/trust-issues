@@ -34,6 +34,16 @@ export const night = {
     tone({ f, to: f * 1.16, len: 0.14, type: "triangle", gain: 0.34, attack: 0.008 });
     hiss({ f: 700, len: 0.05, gain: 0.09 });
   },
+  /** The mattress while one corner is still down: a groan that climbs, `k` from 0 to 1. Every one is short, so that it stops when the last hand goes up. */
+  groan: (k: number) => {
+    const f = 118 + k * 74;
+    for (let i = 0; i < 3; i++) tone({ f: f + i * 9 + (i % 2) * 14, at: i * 0.075, len: 0.06, type: "sawtooth", gain: 0.1 + k * 0.05, attack: 0.006 });
+  },
+  /** And everybody knows who it was. */
+  verdict: () => {
+    tuba(36, 0, 0.34);
+    tuba(31, 0.2, 0.3);
+  },
   /** All of them at once. */
   chord: (people: number) => {
     [45, 52, 57, 61, 64, 69].slice(0, Math.max(3, Math.min(6, people))).forEach((n) => {

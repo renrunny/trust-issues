@@ -29,11 +29,12 @@ export function Ranger({ lantern, size }: { lantern?: boolean; size: string }) {
       <path d="M68 66C66 38 78 28 88 30q12 5 24 0c10-2 22 8 20 36z" fill={HAT} {...ink} />
       <path d="M68 58h64v10H68z" fill="#5d3a26" />
       <path d="M40 74q0-10 14-10h92q14 0 14 10-60 14-120 0z" fill={HAT} {...ink} />
+      {/* Held up, clear of the name tag next to it */}
       {lantern && (
-        <g transform="translate(166 150)">
+        <g transform="translate(168 112)">
           <circle cy="26" r="52" fill={WARM} opacity="0.16" />
-          <path d="M-32 -6Q-14 -14 0 -4" fill="none" stroke={INK} strokeWidth="16" strokeLinecap="round" />
-          <path d="M-32 -6Q-14 -14 0 -4" fill="none" stroke={UNIFORM} strokeWidth="8" strokeLinecap="round" />
+          <path d="M-34 34Q-8 34 0 -4" fill="none" stroke={INK} strokeWidth="16" strokeLinecap="round" />
+          <path d="M-34 34Q-8 34 0 -4" fill="none" stroke={UNIFORM} strokeWidth="8" strokeLinecap="round" />
           <path d="M-9 8q9 -22 18 0" fill="none" {...ink} strokeWidth="4" />
           <path d="M-13 10H13L16 44H-16z" fill={WARM} {...ink} strokeWidth="4.5" />
           <path d="M-15 8H15M-18 46H18" {...ink} strokeWidth="8" />

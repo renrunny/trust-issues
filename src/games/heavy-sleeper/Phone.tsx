@@ -16,9 +16,17 @@ import { useMoments, useNow } from "./clock";
 import { letGo, showTimes, signTimes, touch } from "./engine";
 import "./heavy-sleeper.css";
 import type { Move, View } from "./rules";
-import { DRUMMING, earlyLine, extraText, GRAB_HINT, handLine, mineText, PAD, phoneLine, showsCall, SIGN, signNote, TOO_LATE } from "./words";
+import { DRUMMING, earlyLine, extraText, GRAB_HINT, handLine, heavyLine, mineText, PAD, phoneLine, REFUSED, showsCall, SIGN, signNote, TOO_LATE } from "./words";
 
 const seconds = () => performance.now() / 1000;
+
+/** What the pad says to a tap that didn't lift anything. */
+interface Note {
+  step: string;
+  text: string;
+  /** Whoever got this believes that they have lifted. It takes the place of LIFT until they tap again. */
+  stays: boolean;
+}
 
 /** What everybody is about to take hold of. */
 function Corner() {
@@ -54,18 +62,19 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
 
   const [sent, setSent] = useState<string | null>(null);
   const [late, setLate] = useState<string | null>(null);
-  const [hint, setHint] = useState<{ text: string; n: number } | null>(null);
+  const [said, setNote] = useState<Note | null>(null);
+  const note = said?.step === step ? said : null;
   useEffect(() => {
-    if (!hint) return;
-    const timer = setTimeout(() => setHint(null), 1300);
+    if (!said || said.stays) return;
+    const timer = setTimeout(() => setNote(null), 1300);
     return () => clearTimeout(timer);
-  }, [hint]);
+  }, [said]);
 
   const opens = mine?.opens ?? 0;
   const lit = useMoments(now, phase === "lift" ? [opens] : [], undefined, `${step}:${phase}`) > 0;
   const times = result ? showTimes(result, view.stretch) : null;
   // Nobody reads the end on a phone: only once the TV has got that far.
-  const paid = useMoments(now, times ? [result!.awake ? times.bear + 1.4 : times.points] : [], undefined, `${step}:${phase}`) > 0;
+  const paid = useMoments(now, times ? [result!.awake ? times.says : times.points] : [], undefined, `${step}:${phase}`) > 0;
   const signAt = view.signs?.findIndex((s) => s.id === me.id) ?? -1;
   const signed = useMoments(now, phase === "signs" && signAt >= 0 ? [signTimes(view.signs!.length).signs[signAt]] : [], undefined, `${step}:${phase}`) > 0;
 
@@ -77,12 +86,13 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
     const lift = (at: number) => {
       buzz(35);
       setSent(step);
-      setHint(null);
+      setNote(null);
       void send({ type: "lift", at }).then((res) => {
         if (res.ok) return;
-        // Still the same heave (a pause, a clock that was off): the pad comes back up. Otherwise it was simply too late.
-        if (current.current === step) setSent((s) => (s === step ? null : s));
-        else setLate(step);
+        // Either the heave was over, or it was a pause or a clock that was off. The next step will tell; until then the pad is up again and says so.
+        setLate(step);
+        setSent((s) => (s === step ? null : s));
+        if (current.current === step) setNote({ step, text: REFUSED, stays: true });
       });
     };
     const onDown = () => {
@@ -100,8 +110,10 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
       if (lifted) return;
       const at = phase === "lift" ? now() : -1;
       const what = touch(at, since);
-      if (what === "lift") lift(at);
-      else setHint((h) => ({ text: what === "drumming" ? DRUMMING : earlyLine({ caller, mine: !!mine?.caller, lit }), n: (h?.n ?? 0) + 1 }));
+      if (what === "lift") return lift(at);
+      // It feels different from a lift, for whoever is already looking at the TV again.
+      buzz([20, 70, 20]);
+      setNote({ step, text: what === "drumming" ? DRUMMING : earlyLine({ caller, mine: !!mine?.caller, lit }), stays: lit && kind === "silent" });
     };
     const onUp = () => {
       if (grabbing) return;
@@ -115,29 +127,38 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
     const calls = !!mine?.caller;
     const down = lifted || grabbed;
     const live = grabbing || lit || lifted;
-    const words = grabbing ? (grabbed ? PAD.mine : PAD.grab) : lifted ? PAD.done : lit ? (calls ? PAD.callerLive : PAD.live) : calls ? PAD.callerDark : PAD.dark;
+    const own = grabbing ? (grabbed ? PAD.mine : PAD.grab) : lifted ? PAD.done : lit ? (calls ? PAD.callerLive : PAD.live) : calls ? PAD.callerDark : PAD.dark;
+    // One thing at a time: what went wrong, or else what the brass tag on the TV is about.
+    const words = note?.stays && !down ? note.text : own;
+    const small = down || grabbing || note?.stays ? null : (note?.text ?? (view.heavy.includes(me.id) ? heavyLine(view.times) : null));
+    const title = grabbing ? (grabbed ? "You have a corner" : "Take a corner") : phoneLine({ kind, caller: caller ?? "", mine: calls });
     const read = heaving && call && showsCall({ kind, mine: calls, encore: view.encore });
     const colour = { "--pad": live ? memberOf(me.avatar).color : "#262c52", "--pad-ink": live ? "#1b1730" : "#a9b3dc" } as CSSProperties;
     return (
       <section className="flex flex-1 flex-col gap-2.5">
-        <header className="flex h-[8.4rem] shrink-0 flex-col items-center justify-center gap-2 text-center">
-          <h1 className={cx("font-display leading-[1.08] font-extrabold text-balance", read ? "text-[1.4rem]" : "text-[2.2rem]")}>{grabbing ? (grabbed ? "You have a corner" : "Take a corner") : phoneLine({ kind, caller: caller ?? "", mine: calls })}</h1>
+        <header className="flex h-[9.2rem] shrink-0 flex-col items-center justify-center gap-2 text-center">
+          <h1 className={cx("font-display leading-[1.08] font-extrabold text-balance", read && "whitespace-nowrap")} style={{ fontSize: `${read ? Math.min(1.7, 19.5 / ems(title)) : 2.2}rem` }}>
+            {title}
+          </h1>
           {read && (
-            <p className="heavy-call w-full px-3 py-1.5" style={{ fontSize: `${Math.min(1.75, 36 / ems(call.say))}rem` }}>
+            <p className="heavy-call w-full px-3 py-1.5" style={{ fontSize: `${Math.max(1.05, Math.min(1.75, 28 / ems(call.say)))}rem` }}>
               {call.say}
             </p>
           )}
         </header>
         <Pad testid="lift" className={cx("heavy-pad", down && "heavy-down")} style={colour} onDown={onDown} onUp={onUp} label={words}>
           {grabbing && <Corner />}
-          <span className={cx("px-4 text-balance", live && !down ? "text-[2.5rem]" : "text-[1.9rem]")}>{words}</span>
+          <span className={cx("px-4 leading-[1.08] text-balance", live && !down && words === own ? "text-[2.5rem]" : "text-[1.9rem]")} role={words === own ? undefined : "status"}>
+            {words}
+          </span>
+          {heaving && (
+            <span className="mt-2 flex h-[3rem] items-start justify-center px-4 text-[1.15rem] leading-tight font-bold text-balance" role="status">
+              {small}
+            </span>
+          )}
         </Pad>
         <footer className="flex h-[3.2rem] shrink-0 items-center justify-center text-center">
-          {hint && heaving ? (
-            <p key={hint.n} className="text-[1.15rem] font-bold" role="status">
-              {hint.text}
-            </p>
-          ) : grabbed ? (
+          {grabbed ? (
             <p className="text-mute text-[1.1rem] leading-snug text-balance">{GRAB_HINT}</p>
           ) : heaving && mine?.handTo && !lit && !lifted ? (
             <button type="button" data-testid="hand" className="btn btn-ghost" onClick={() => void send({ type: "hand", to: mine.handTo! })}>
@@ -150,7 +171,7 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
   }
 
   if (phase === "show" && result) {
-    const missed = late !== null && late.split(":")[1] === step.split(":")[1];
+    const missed = late !== null && late.split(":")[1] === step.split(":")[1] && result.missing.includes(me.id);
     if (!paid) return <LookUp me={me} mood="think" title={missed ? TOO_LATE : undefined} />;
     if (result.awake) return <LookUp me={me} mood="shock" title={mineText(result, me.id)} />;
     const n = result.points[me.id] ?? 0;

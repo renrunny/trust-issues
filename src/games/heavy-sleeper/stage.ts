@@ -6,7 +6,7 @@
 
 import type { PlayerId } from "@/hub/contract";
 import { clamp } from "@/party/rules";
-import { ZONES, type Heave, type ShowTimes } from "./engine";
+import type { Heave, ShowTimes } from "./engine";
 
 /* ------------------------------------------------------------------ */
 /* The way                                                             */
@@ -37,6 +37,8 @@ export function camera(place: number): { x: number; y: number } {
 export const RAFT = { x: 608, y: 468 } as const;
 /** How high they lift it. */
 export const LIFTED = 46;
+/** How high he floats when everybody lifted at once. */
+export const FLOAT = 86;
 
 export interface Spot {
   /** Feet. */
@@ -59,9 +61,6 @@ const mirror = (s: Spot): Spot => ({ ...s, x: 2 * RAFT.x - s.x, way: -1, grip: [
 const RIGHT_FRONT = mirror(LEFT_FRONT);
 const RIGHT_BACK = mirror(LEFT_BACK);
 const RIGHT_FAR = mirror(LEFT_FAR);
-/** Somebody who has been given the heavy end squeezes in here. */
-const HEAVY_END: readonly Spot[] = [RIGHT_FAR];
-
 /** `k` of them kneel in front, on the long side. */
 function kneeling(k: number): Spot[] {
   const gap = k <= 2 ? 172 : k === 3 ? 140 : 112;
@@ -79,28 +78,78 @@ function spotsFor(n: number): Spot[] {
   return [...corners, ...kneeling(n - 4 - ends.length), ...ends];
 }
 
+type Crew = Record<PlayerId, Spot>;
+const same = (a: Spot, b: Spot): boolean => a.x === b.x && a.y === b.y;
+
 /**
  * Who stands where. The heavy end is on the right, so whoever has it goes
- * there. If that would leave nobody at the other end, or if it is full, they
- * swap with somebody instead.
+ * there: from five to eight people they squeeze in as one more, otherwise they
+ * swap with somebody. Everybody else stays where they were in the last heave
+ * (`before`), and whoever squeezed in goes back once it isn't theirs any more.
  */
-export function crew(ids: readonly PlayerId[], heavy: readonly PlayerId[]): Record<PlayerId, Spot> {
+export function crew(ids: readonly PlayerId[], heavy: readonly PlayerId[], before?: Readonly<Crew>): Crew {
   const spots = spotsFor(ids.length);
-  const at = Object.fromEntries(ids.map((id, i) => [id, spots[i]]));
-  const free = ids.length >= 9 ? [] : [...HEAVY_END];
+  const known = before && Object.keys(before).length === ids.length && ids.every((id) => before[id]);
+  const at: Crew = Object.fromEntries(ids.map((id, i) => [id, known ? before[id] : spots[i]]));
+  const extra = ids.length >= 5 && ids.length <= 8 ? RIGHT_FAR : null;
+  const guest = extra && ids.find((id) => same(at[id], extra));
+  if (guest && !heavy.includes(guest)) at[guest] = spots.find((s) => !ids.some((id) => same(at[id], s))) ?? at[guest];
   for (const id of heavy) {
     if (!at[id] || at[id].x > RAFT.x + 200) continue;
     const left = ids.filter((o) => at[o].x < RAFT.x - 200);
-    const room = free[0];
-    if (room && (left.length > 1 || !left.includes(id))) {
-      at[id] = room;
-      free.shift();
+    if (extra && !ids.some((o) => same(at[o], extra)) && (left.length > 1 || !left.includes(id))) {
+      at[id] = extra;
       continue;
     }
     const other = ids.find((o) => at[o].x > RAFT.x + 200 && !heavy.includes(o));
     if (other) [at[id], at[other]] = [at[other], at[id]];
   }
   return at;
+}
+
+/** Moves these apart until each has its `width` to itself, and as little as possible. They are in order. */
+function spread(xs: readonly number[], widths: readonly number[]): number[] {
+  const offs: number[] = [];
+  widths.forEach((w, i) => offs.push(i ? offs[i - 1] + (widths[i - 1] + w) / 2 : 0));
+  const groups: { sum: number; n: number }[] = [];
+  xs.forEach((x, i) => {
+    groups.push({ sum: x - offs[i], n: 1 });
+    while (groups.length > 1) {
+      const [a, b] = groups.slice(-2);
+      if (a.sum / a.n <= b.sum / b.n) break;
+      groups.splice(-2, 2, { sum: a.sum + b.sum, n: a.n + b.n });
+    }
+  });
+  const middles = groups.flatMap((g) => Array<number>(g.n).fill(g.sum / g.n));
+  return middles.map((m, i) => m + offs[i]);
+}
+
+/** Height of a name tag, with a little air. */
+export const TAG = 34;
+
+/**
+ * Where everybody's name hangs, so that no two cover each other: the middle of
+ * its top edge. `width` is how long each name is. Along the front there may be
+ * six people elbow to elbow, and then every other kneeling one has it a little
+ * higher, across the knees.
+ */
+export function tagsFor(ids: readonly PlayerId[], spots: Readonly<Crew>, width: Readonly<Record<PlayerId, number>>): Record<PlayerId, { x: number; y: number }> {
+  const out: Record<PlayerId, { x: number; y: number }> = {};
+  for (const id of ids) if (spots[id].row === "back") out[id] = { x: spots[id].x - spots[id].way * 12, y: spots[id].y + 2 };
+  const front = ids.filter((id) => spots[id].row !== "back").sort((a, b) => spots[a].x - spots[b].x);
+  const hang = (line: readonly PlayerId[], y: number): number => {
+    const xs = spread(line.map((id) => spots[id].x), line.map((id) => width[id] + 6));
+    line.forEach((id, i) => (out[id] = { x: xs[i], y }));
+    return Math.max(0, ...line.map((id) => Math.abs(out[id].x - spots[id].x)));
+  };
+  const low = 497;
+  if (hang(front, low) <= 14) return out;
+  let odd = false;
+  const high = front.filter((id) => spots[id].row === "knees" && (odd = !odd));
+  // Two rows of names: the upper one under their chins, the lower one above the hub's own row of players.
+  hang(front.filter((id) => !high.includes(id)), low + 16);
+  hang(high, low + 16 - TAG);
+  return out;
 }
 
 /** Where a spot in raft units is in the scene, while the mattress is `up` units high and turned by `turn` degrees. */
@@ -129,8 +178,13 @@ export function raised(t: number, lift: { at: number; ranger: boolean }): number
   return lift.ranger ? smooth(ramp(t, lift.at, lift.at + 0.9)) : back(ramp(t, lift.at, lift.at + JERK));
 }
 
+/** After a perfect heave he goes on rising, perfectly level, hangs there, and sinks back into their hands with the next snore. 0 to 1. */
+export function floating(t: number, r: Heave, times: ShowTimes): number {
+  return r.tier === "perfect" ? smooth(ramp(t, times.line - 0.1, times.line + 0.75)) * (1 - smooth(ramp(t, times.bear + 0.15, times.bear + 1.35))) : 0;
+}
+
 /** The whole mattress at `t` of the show: up on the side where they have lifted, down where they are still thinking about it. */
-export function heaved(t: number, ids: readonly PlayerId[], spots: Readonly<Record<PlayerId, Spot>>, r: Heave, times: ShowTimes): { up: number; turn: number } {
+export function heaved(t: number, ids: readonly PlayerId[], spots: Readonly<Crew>, r: Heave, times: ShowTimes): { up: number; turn: number } {
   let left = 0;
   let right = 0;
   let onLeft = 0;
@@ -149,11 +203,12 @@ export function heaved(t: number, ids: readonly PlayerId[], spots: Readonly<Reco
   const last = times.ticks[times.ticks.length - 1] ?? times.strain;
   const since = t - last - JERK;
   const sway = since > 0 && r.gap ? Math.min(3.4, r.gap * 4) * Math.exp(-since * 2.1) * Math.sin(since * 8) : 0;
-  return { up: (LIFTED * (l + rr)) / 2, turn: (l - rr) * 8.5 + (r.tier === "perfect" ? 0 : sway) };
+  if (r.tier !== "perfect") return { up: (LIFTED * (l + rr)) / 2, turn: (l - rr) * 8.5 + sway };
+  return { up: (LIFTED * (l + rr)) / 2 + (FLOAT - LIFTED) * floating(t, r, times), turn: (l - rr) * 8.5 };
 }
 
 /** Where they duck when he sits up: behind the ends of the mattress, so that only their eyes show. */
-export function hideout(ids: readonly PlayerId[], spots: Readonly<Record<PlayerId, Spot>>): Record<PlayerId, { x: number; y: number }> {
+export function hideout(ids: readonly PlayerId[], spots: Readonly<Crew>): Record<PlayerId, { x: number; y: number }> {
   const out: Record<PlayerId, { x: number; y: number }> = {};
   for (const side of [-1, 1] as const) {
     const here = ids.filter((id) => (side < 0 ? spots[id].x <= RAFT.x : spots[id].x > RAFT.x)).sort((a, b) => Math.abs(spots[a].x - RAFT.x) - Math.abs(spots[b].x - RAFT.x));
@@ -165,11 +220,14 @@ export function hideout(ids: readonly PlayerId[], spots: Readonly<Record<PlayerI
   return out;
 }
 
+/** And where they stand once he has taken the mattress with him to the left: all of them on the right, watching him go. */
+export function leftover(ids: readonly PlayerId[], hidden: Readonly<Record<PlayerId, { x: number; y: number }>>): Record<PlayerId, { x: number; y: number }> {
+  const gap = Math.min(116, 440 / Math.max(1, ids.length - 1));
+  return Object.fromEntries([...ids].sort((a, b) => hidden[a].x - hidden[b].x).map((id, i) => [id, { x: 700 + i * gap, y: RAFT.y + (i % 2) * 16 }]));
+}
+
 /** Where he goes to sulk: the left edge of this place. */
 export const SULK = -322;
-
-/** What he does when he has woken up, in seconds after the "bear" beat. The first time he moves out; the second time he stays and folds his arms. */
-export const AWAKE = { sees: 0.75, stares: 1.35, leaves: 2.35, lies: 3.2 } as const;
 
 /* ------------------------------------------------------------------ */
 /* The washing line                                                    */
@@ -177,67 +235,29 @@ export const AWAKE = { sees: 0.75, stares: 1.35, leaves: 2.35, lies: 3.2 } as co
 
 /** How long a second is on it. Tenths have to be visible from the couch. */
 const SECOND = 700;
-/** The line itself. */
-export const ROPE = 38;
-/** From the line to the first row of portraits. */
-export const STRING = 16;
+/** Nobody hangs further from the middle than this: beside the last one there has to be room for the gap in figures. */
+const REACH = 470;
+/** The line sags a little. */
+export const ropeAt = (x: number): number => 97 + 9 * (1 - ((x - RAFT.x) / (RAFT.x + 40)) ** 2);
 
 export interface Pegs {
   size: number;
-  /** `x`: the moment, where the peg is. `to`: where the portrait hangs, next to the others and not on top of them. Both are middles. */
-  at: { id: string; x: number; to: number; row: 0 | 1 }[];
+  /** `x`: the moment, where the peg is. `to`: where the portrait hangs, next to the others and not on top of them. Both are middles. `drop`: from the line to its top. */
+  at: { id: string; x: number; to: number; drop: number }[];
   /** Units per second: less than SECOND when somebody was very far off. */
   scale: number;
-  /** The bottom of it all. */
-  bottom: number;
 }
 
-/** From where to where a hand is worth the same, in seconds from the middle. */
-function zoneOf(at: number): [number, number] {
-  const off = Math.abs(at);
-  const { gold, near } = ZONES;
-  if (off <= gold.within) return [-gold.within, gold.within];
-  const [from, to] = off <= near.within ? [gold.within, near.within] : [near.within, Infinity];
-  return at < 0 ? [-to, -from] : [from, to];
-}
-
-/** Moves these apart until each has `gap` to itself, and as little as possible. They are in order. */
-function spread(xs: readonly number[], gap: number): number[] {
-  const groups: { sum: number; n: number; start: number }[] = [];
-  xs.forEach((x, i) => {
-    groups.push({ sum: x - i * gap, n: 1, start: i });
-    while (groups.length > 1) {
-      const [a, b] = groups.slice(-2);
-      if (a.sum / a.n <= b.sum / b.n) break;
-      groups.splice(-2, 2, { sum: a.sum + b.sum, n: a.n + b.n, start: a.start });
-    }
-  });
-  return groups.flatMap((g) => Array.from({ length: g.n }, (_, k) => g.sum / g.n + (g.start + k) * gap));
-}
-
-/** Every peg is at its true moment. Portraits that would cover each other hang in two rows, like keys on a ring. */
-export function pegs(r: Pick<Heave, "strip" | "tier">): Pegs {
+/** Every peg is at its true moment. The portraits hang side by side on strings, and in a crowd in two rows. */
+export function pegs(r: Pick<Heave, "strip">): Pegs {
   const n = r.strip.length;
-  const size = n <= 5 ? 58 : n <= 7 ? 52 : 44;
-  const gap = size + 5;
-  const scale = Math.min(SECOND, 520 / Math.max(0.01, ...r.strip.map((s) => Math.abs(s.at))));
-  const last = [-Infinity, -Infinity];
-  const at = r.strip.map((s) => {
-    const x = RAFT.x + s.at * scale;
-    const row: 0 | 1 = x - last[0] >= gap || last[0] <= last[1] ? 0 : 1;
-    last[row] = x;
-    return { id: s.id, x, to: x, row };
-  });
-  for (const row of [0, 1]) {
-    const here = at.filter((p) => p.row === row);
-    spread(here.map((p) => p.x), gap).forEach((to, i) => (here[i].to = to));
+  const crowd = n > 6;
+  const size = crowd ? 46 : 58;
+  const scale = Math.min(SECOND, REACH / Math.max(0.01, ...r.strip.map((s) => Math.abs(s.at))));
+  const at = r.strip.map((s, i) => ({ id: s.id, x: RAFT.x + s.at * scale, to: 0, drop: 15 + (crowd && i % 2 ? size + 3 : 0) }));
+  for (const drop of new Set(at.map((p) => p.drop))) {
+    const row = at.filter((p) => p.drop === drop);
+    spread(row.map((p) => p.x), row.map(() => size + 6)).forEach((to, i) => (row[i].to = to));
   }
-  // Nobody hangs in front of a color that isn't theirs.
-  if (r.tier !== "perfect") {
-    at.forEach((p, i) => {
-      const [from, to] = zoneOf(r.strip[i].at).map((edge, side) => RAFT.x + edge * scale + (side ? -14 : 14));
-      p.to = from > to ? p.x : Math.max(from, Math.min(to, p.to));
-    });
-  }
-  return { size, at, scale, bottom: ROPE + STRING + size + (at.some((p) => p.row === 1) ? size + 3 : 0) };
+  return { size, at, scale };
 }
