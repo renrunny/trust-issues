@@ -65,7 +65,7 @@ export async function saveClip(code: string, token: string | null, bytes: Buffer
   const jpeg = cleanJpeg(bytes);
   if (!jpeg) throw new ApiError(400, "invalid", "That picture didn't work. Try another.");
   const store = getStore();
-  await limit(store, `clip:${code}:${who.actor.id}`, 60, 3600, "pictures");
+  await limit(store, `clip:${code}:${who.actor.id}`, 150, 3600, "pictures");
   const id = newClipId();
   // The row's shape is ours, not a room's. Nothing reads it but findClip.
   const saved = await store.create(rowOf(code, id), { clip: jpeg.toString("base64"), by: who.actor.id } as unknown as SavedRoom, CLIP_TTL_SECONDS);
