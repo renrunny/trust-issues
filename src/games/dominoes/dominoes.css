@@ -1,0 +1,571 @@
+/*
+ * Dominoes. Everything on the TV sits in .dm-table, which is a size container:
+ * the line works out how big a tile can be from the room there is.
+ */
+
+/* ------------------------------------------------------------------ */
+/* The table                                                           */
+/* ------------------------------------------------------------------ */
+
+/* Room for two lines of news from the start, or the table would shrink and grow. */
+.ts:has(.dm-table) .ts-strip {
+  min-height: 4.6rem;
+}
+.ts:has(.dm-table) .ts-news {
+  max-width: 54rem;
+}
+/* With two players somebody sits right under it. */
+.ts:has(.dm-seat[data-top][data-side="middle"]) .ts-strip {
+  margin-bottom: 0.5rem;
+}
+.dm-table {
+  --felt: color-mix(in srgb, var(--game) 45%, #1c50e0);
+}
+/* Two classes: in the hub the shared sheet can come after this one, and its own table is too narrow for the line. */
+.dm-table .dm-felt {
+  inset: 2.1rem 1.2rem 2.6rem;
+  border-radius: 9rem;
+}
+
+/* The line. One em is half a tile. */
+.dm-chain {
+  --most: 4.7rem;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  font-size: min(var(--most), 88cqw / var(--w), (100cqh - 12.4rem) / var(--h));
+  transition: font-size 0.6s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.dm-laid {
+  transition: transform 0.6s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.dm-tile {
+  position: absolute;
+  display: block;
+  line-height: 0;
+  transform: translate(-50%, -50%);
+}
+.dm-bone {
+  filter: drop-shadow(0 0.07em 0 #0a071c);
+}
+@keyframes dm-play {
+  0% { transform: translate(-50%, -50%) translate(var(--fx), var(--fy)) rotate(40deg) scale(0.6); }
+  78% { transform: translate(-50%, -50%) translate(0, 0) rotate(0deg) scale(1.2); }
+  100% { transform: translate(-50%, -50%) translate(0, 0) rotate(0deg) scale(1); }
+}
+.dm-tile[data-fresh] {
+  z-index: 4;
+  animation: dm-play 0.7s cubic-bezier(0.4, 0.1, 0.4, 1) both;
+}
+/* Whoever looks up late can still see which one it was. */
+.dm-tile[data-fresh] .dm-bone {
+  filter: drop-shadow(0 0.07em 0 #0a071c) drop-shadow(0 0 0.1em #fff) drop-shadow(0 0 0.1em #fff);
+}
+
+/* The two open ends. */
+@keyframes dm-open {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
+.dm-slot {
+  --lit: var(--game);
+  position: absolute;
+  display: grid;
+  width: 1em;
+  height: 1em;
+  place-items: center;
+  border: 0.06em dashed var(--lit);
+  border-radius: 0.22em;
+  background: color-mix(in srgb, var(--lit) 22%, #0a1040);
+  box-shadow: 0 0 0.3em 0.03em var(--lit);
+  color: #fff;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-weight: 800;
+  line-height: 1;
+}
+@keyframes dm-slot {
+  0% { opacity: 0; scale: 0.4; }
+  100% { opacity: 1; scale: 1; }
+}
+.dm-chain .dm-slot {
+  transform: translate(-50%, -50%);
+  animation: dm-slot 0.3s 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+/* The glow breathes on a layer of its own, which only has to fade. */
+.dm-chain .dm-slot::after {
+  position: absolute;
+  inset: -0.06em;
+  border-radius: inherit;
+  box-shadow: 0 0 0.7em 0.14em var(--lit);
+  content: "";
+  animation: dm-open 1.8s ease-in-out infinite;
+}
+.dm-slot::first-line {
+  font-size: 0.72em;
+}
+.dm-chain[data-done] .dm-slot {
+  opacity: 0;
+}
+.dm-chain[data-stuck] .dm-slot {
+  --lit: var(--color-coral);
+  opacity: 1;
+}
+
+/* "All fives": what the last tile paid flashes up at the end that made it, and stays there, small. */
+@keyframes dm-paid {
+  0% { opacity: 0; scale: 0.5; }
+  25% { opacity: 1; scale: 3.4; }
+  70% { opacity: 1; scale: 3; }
+  100% { opacity: 1; scale: 1; }
+}
+.dm-paid {
+  position: absolute;
+  z-index: 6;
+  translate: -50% -50%;
+  animation: dm-paid 1.7s 0.6s cubic-bezier(0.3, 0.8, 0.3, 1) both;
+}
+.dm-paid b {
+  display: block;
+  padding: 0 0.35em;
+  border: 0.07em solid #22143f;
+  border-radius: 0.4em;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 0.5em;
+  font-weight: 800;
+  line-height: 1.25;
+  rotate: -5deg;
+}
+
+/* ------------------------------------------------------------------ */
+/* Everybody round it                                                  */
+/* ------------------------------------------------------------------ */
+
+.dm-seat {
+  position: absolute;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.dm-seat[data-top] {
+  top: 0;
+  bottom: auto;
+  align-items: flex-end;
+}
+/* The plate keeps its place at the edge, and the tiles reach towards the middle. */
+.dm-seat[data-side="left"] {
+  left: 3.5rem;
+  flex-direction: row-reverse;
+}
+.dm-seat[data-side="right"] {
+  right: 3.5rem;
+}
+.dm-seat[data-side="middle"] {
+  left: 50%;
+  transform: translateX(-50%);
+}
+/* Wide enough for "must draw" under a short name, or it would push the tiles aside for a moment. */
+.dm-seat .tt-plate {
+  min-width: 14rem;
+}
+/* Tiles stand beside the plate with their backs to the room. */
+.dm-rack {
+  --t: min(1.7rem, 8rem / var(--n));
+  position: relative;
+  display: flex;
+  margin-block: 0.4rem;
+  font-size: 1.7rem;
+  line-height: 0;
+}
+.dm-seat[data-side="middle"] .dm-rack {
+  position: absolute;
+  left: calc(100% + 0.5rem);
+}
+.dm-rack > span {
+  width: var(--t);
+}
+.dm-rack > span:nth-last-child(2) {
+  width: 1.7rem;
+}
+.dm-count {
+  position: absolute;
+  right: -0.7em;
+  bottom: -0.35em;
+  z-index: 1;
+  min-width: 1.35em;
+  padding: 0 0.3em;
+  border: 0.16rem solid #22143f;
+  border-radius: 999px;
+  background: var(--color-paper);
+  color: #22143f;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+}
+@keyframes dm-say {
+  0% { opacity: 0; scale: 0.6; }
+  100% { opacity: 1; scale: 1; }
+}
+.dm-says {
+  align-self: center;
+  margin-inline: 1rem;
+  padding: 0.3rem 1rem 0.4rem;
+  border: 0.2rem solid #22143f;
+  border-radius: 1.3rem;
+  background: #fff;
+  color: #22143f;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  animation: dm-say 0.32s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+/* "One left!" waits for the tile to land. */
+.dm-seat:not([data-knock]) .dm-says {
+  animation-delay: 0.6s;
+}
+.dm-seat[data-side="middle"] .dm-says {
+  position: absolute;
+  right: 100%;
+}
+/* Passes: two knocks on the table. */
+@keyframes dm-knock {
+  0%, 30%, 60%, 100% { transform: none; }
+  15%, 45% { transform: translateY(0.7rem); }
+}
+.dm-seat[data-knock] .tt-plate {
+  animation: dm-knock 0.7s 0.15s ease-in-out both;
+}
+.dm-rack[data-last] .dm-count {
+  background: var(--color-coral);
+  color: #fff;
+}
+@keyframes dm-deal {
+  0% { opacity: 0; transform: translate(var(--fx), var(--fy)) rotate(70deg); }
+  30% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+.dm-rack > span[data-fresh] {
+  animation: dm-deal 0.5s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  animation-delay: calc(var(--i) * 90ms);
+}
+
+/* ------------------------------------------------------------------ */
+/* The boneyard                                                        */
+/* ------------------------------------------------------------------ */
+
+.dm-yard {
+  position: absolute;
+  top: 4.5rem;
+  left: var(--x);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -50%);
+  transition: top 0.6s, left 0.6s;
+}
+.dm-yard[data-mixing] {
+  top: 50%;
+  left: 50%;
+  gap: 3.2rem;
+}
+.dm-heap {
+  position: relative;
+  display: block;
+  width: 8rem;
+  height: 2.4rem;
+  font-size: 1.35rem;
+  line-height: 0;
+  transition: width 0.6s, height 0.6s, font-size 0.6s;
+}
+.dm-heap .dm-count {
+  right: auto;
+  bottom: -1.1rem;
+  left: 50%;
+  translate: -50%;
+}
+.dm-yard[data-out] .dm-heap {
+  opacity: 0.45;
+}
+.dm-yard[data-mixing] .dm-heap {
+  width: 25rem;
+  height: 9rem;
+  font-size: 3rem;
+}
+.dm-heap > span {
+  position: absolute;
+  translate: -50% -50%;
+}
+/* Somebody has to take one from here. */
+@keyframes dm-want {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.12; }
+}
+.dm-yard[data-wanted] .dm-heap {
+  filter: drop-shadow(0 0 0.6rem var(--game));
+  animation: dm-want 1.3s ease-in-out infinite;
+}
+@keyframes dm-mix {
+  0% { transform: rotate(0deg) translate(0.55em) rotate(0deg); }
+  100% { transform: rotate(360deg) translate(0.55em) rotate(-360deg); }
+}
+.dm-yard[data-mixing] .dm-heap > span {
+  animation: dm-mix 0.8s calc(var(--i) * -110ms) linear infinite;
+}
+@keyframes dm-go {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+/* Those that have been dealt are gone from the heap. */
+.dm-yard[data-mixing] .dm-heap > span[data-dealt] > * {
+  animation: dm-go 0.2s calc(0.5s + (21 - var(--i)) * 60ms) both;
+}
+.dm-none {
+  color: var(--color-mute);
+  font-size: 1.3rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dm-heap + .dm-none {
+  margin-top: 0.9rem;
+}
+.dm-first {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 2.4rem;
+  font-weight: 800;
+}
+
+/* ------------------------------------------------------------------ */
+/* The end of a hand                                                   */
+/* ------------------------------------------------------------------ */
+
+/* The last tile has to land first. */
+.dm-end .ts-moment {
+  animation-delay: 0.9s;
+}
+.dm-end .ts-moment-title {
+  animation-delay: 1s;
+}
+.dm-leftovers {
+  display: flex;
+  max-width: calc(var(--cols) * 1.77rem);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2rem;
+  margin-inline: auto;
+  font-size: 1.55rem;
+  line-height: 0;
+}
+.ts-table:has(.dm-leftovers) :is(td, th) {
+  padding-inline: 0.85rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* The phone                                                           */
+/* ------------------------------------------------------------------ */
+
+/* Room for two lines at the top, or the tiles would move each time that the turn does. */
+@media (min-height: 621px) {
+  .tp:has(.dm-hand) .tp-turn {
+    display: grid;
+    min-height: 4.5rem;
+    align-content: center;
+  }
+}
+
+.dm-ends {
+  display: flex;
+  height: 2em;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15em;
+  font-size: 2.9rem;
+  line-height: 0;
+}
+.dm-ends[data-small] {
+  font-size: 2rem;
+}
+p.dm-ends {
+  height: 5.8rem;
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+.dm-ends .dm-slot {
+  position: static;
+}
+.dm-slot-lit {
+  --lit: var(--color-gold);
+}
+/* The rest of the line, left out. */
+.dm-more {
+  flex: 1;
+  border-top: 0.28rem dotted var(--color-mute);
+  margin-inline: 0.4rem;
+  opacity: 0.6;
+}
+
+.dm-others {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.dm-others li {
+  display: grid;
+  min-width: 0;
+  max-width: 11rem;
+  min-height: 5.4rem;
+  flex: 1 1 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  align-items: center;
+  gap: 0.1rem 0.4rem;
+  padding: 0.3rem 0.2rem 0.35rem;
+  border: 2px solid transparent;
+  border-radius: 0.9rem;
+  background: #ffffff12;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.dm-others li[data-turn] {
+  border-color: var(--color-gold);
+}
+.dm-others li > :first-child {
+  margin-left: 0.3rem;
+}
+.dm-others b {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.dm-others b > svg {
+  font-size: 0.85rem;
+}
+.dm-others li[data-last] b {
+  color: var(--color-coral);
+}
+.dm-others p {
+  overflow: hidden;
+  grid-column: 1 / -1;
+  color: var(--color-mute);
+  font-size: 0.8rem;
+  letter-spacing: -0.02em;
+  text-align: center;
+  text-overflow: ellipsis;
+}
+
+@media (max-height: 650px) {
+  .tp:has(.dm-hand) .tp-turn h1 {
+    font-size: 1.35rem;
+  }
+}
+/* On a very small phone the tiles come first. */
+@media (max-height: 620px) {
+  .dm-others {
+    display: none;
+  }
+}
+
+.dm-hand {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 6.5rem;
+}
+/* Laid out apart from the column: inside the hub's own frame, whose height isn't fixed, 100cqh would be nothing at all. */
+.dm-room {
+  container-type: size;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dm-tiles {
+  --gap: 0.6rem;
+  --tile: min(5.2rem, (100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols), ((100cqh - 0.8rem - (var(--rows) - 1) * var(--gap)) / var(--rows)) / 2);
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1em);
+  gap: var(--gap);
+  font-size: max(1.9rem, var(--tile));
+  line-height: 0;
+}
+.dm-tiles button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s;
+}
+.dm-tiles button[aria-pressed="true"] {
+  transform: translateY(-0.5rem);
+}
+.dm-tiles[data-many] {
+  --gap: 0.4rem;
+}
+.dm-tiles button[data-fresh] {
+  animation: tb-fresh 0.5s cubic-bezier(0.2, 1.1, 0.4, 1) both;
+}
+.dm-knock {
+  align-self: center;
+  color: var(--color-mute);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.8rem;
+  font-weight: 800;
+  text-align: center;
+}
+/* Buttons and facts take the same room, so that the hand stays where it is. */
+.dm-bar {
+  display: grid;
+  min-height: 4rem;
+  align-items: center;
+}
+/* Nothing slides by underneath on a phone of this height, so no dark block across the glow behind it. */
+@media (min-height: 621px) {
+  .tp-actions:has(.dm-bar, .dm-btn) {
+    background: none;
+  }
+}
+.dm-draw {
+  font-size: 1.1rem;
+}
+/* All of them the same height, one line or two, or the tiles above would change size. */
+.btn.dm-btn {
+  position: relative;
+  min-height: 4rem;
+  gap: 0.6rem;
+  padding-block: 0.2rem;
+}
+.btn.dm-btn:not(:only-child) {
+  font-size: 1.25rem;
+}
+.dm-btn .dm-bone {
+  flex: none;
+  font-size: 1.6rem;
+}
+.dm-pays {
+  position: absolute;
+  top: -0.7rem;
+  right: 0.6rem;
+  padding: 0.1rem 0.6rem;
+  border: 2px solid var(--color-gold);
+  border-radius: 999px;
+  background: #22143f;
+  color: var(--color-gold);
+  font-size: 1.1rem;
+}
+.dm-kept {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: 2.2rem;
+  line-height: 0;
+}

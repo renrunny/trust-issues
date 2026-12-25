@@ -58,7 +58,17 @@ export type Cue =
   /** Someone changed character in the lobby. */
   | "pop"
   /** The studio card. */
-  | "ident";
+  | "ident"
+  /** A playing card lands on the table. */
+  | "card"
+  /** A pack is shuffled and dealt. */
+  | "shuffle"
+  /** Dice across a table. */
+  | "dice"
+  /** Chips into the pot. */
+  | "chips"
+  /** Knuckles on wood: a pass. */
+  | "knock";
 
 type Ctx = AudioContext;
 
@@ -272,6 +282,29 @@ const CUES: Record<Cue, (c: Ctx, out: AudioNode) => void> = {
     tone(c, o, { f: 220, at: 0.45, len: 0.24, type: "sine", gain: 0.24, to: 520 });
     [0, 4, 7, 12].forEach((s) => tone(c, o, { f: semis(s), at: 1.05, len: 0.9, type: "triangle", gain: 0.13 }));
     tone(c, o, { f: semis(24), at: 1.25, len: 0.7, type: "sine", gain: 0.16 });
+  },
+  card: (c, o) => {
+    noise(c, o, 0, 0.05, 0.5, 2400);
+    noise(c, o, 0.03, 0.05, 0.35, 700);
+  },
+  shuffle: (c, o) => {
+    for (let i = 0; i < 16; i++) noise(c, o, i * 0.028, 0.03, 0.12 + (i % 4) * 0.05, 2600 - i * 60);
+    noise(c, o, 0.52, 0.09, 0.4, 800);
+  },
+  dice: (c, o) => {
+    [0, 0.07, 0.12, 0.2, 0.26, 0.36].forEach((at, i) => {
+      noise(c, o, at, 0.04, 0.5 - i * 0.06, 1500 + (i % 3) * 500);
+      tone(c, o, { f: 300 - i * 14, at, len: 0.04, type: "sine", gain: 0.12 });
+    });
+  },
+  chips: (c, o) => {
+    [0, 0.05, 0.11, 0.16].forEach((at, i) => tone(c, o, { f: 2600 + (i % 2) * 480, at, len: 0.06, type: "triangle", gain: 0.12 }));
+  },
+  knock: (c, o) => {
+    [0, 0.14].forEach((at) => {
+      noise(c, o, at, 0.05, 0.5, 260);
+      tone(c, o, { f: 150, at, len: 0.07, type: "sine", gain: 0.35, to: 90 });
+    });
   },
   winner: (c, o) => {
     const melody = [0, 0, 0, 4, 7, 4, 7, 12];

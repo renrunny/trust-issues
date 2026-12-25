@@ -14,4 +14,4 @@ export { useCalm } from "@/client/storage";
 export { useClock, type Clock } from "./clock";
 export { Fit } from "./Fit";
 export { Confetti } from "./Confetti";
-export { Card, CardBack, cardName, Hand, isRed, SuitMark, type CardFace, type Rank, type Suit } from "./cards";
+export { CardBack, CardFace, SuitSign, type CardFaceProps } from "@/components/cards/CardFace";

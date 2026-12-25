@@ -49,7 +49,8 @@ async function call<T>(path: string, init: RequestInit, session: Session | null)
     // Cut off halfway through good news: nobody knows what it said. Bad news is handled below.
     if (res.ok) return OFFLINE;
   }
-  if (!res.ok) {
+  // A good status with nothing readable behind it is no answer either: a proxy, or a server halfway through a restart.
+  if (!res.ok || typeof body !== "object" || body === null) {
     const err = (body as { error?: { code?: string; message?: string } } | null)?.error;
     return {
       ok: false,

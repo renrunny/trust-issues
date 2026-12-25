@@ -1,0 +1,411 @@
+/* Rummy: the felt on the TV and the choices on the phone. Tokens come from globals.css, plates and hands from _shared/tables.css. */
+
+/* ------------------------------------------------------------------ */
+/* The table on the TV                                                 */
+/* ------------------------------------------------------------------ */
+
+.rummy {
+  position: relative;
+  flex: none;
+  width: 100%;
+  margin-top: auto;
+}
+.rummy-felt {
+  position: absolute;
+  inset: 3.3rem 2.4rem 3.1rem;
+  border: 0.5rem solid #22143f;
+  border-radius: 11rem;
+  background: radial-gradient(70% 80% at 50% 38%, color-mix(in srgb, var(--game) 34%, #15122e), color-mix(in srgb, var(--game) 15%, #0f0b24));
+  box-shadow:
+    0 0 0 0.75rem color-mix(in srgb, var(--game) 24%, #1a1036),
+    0 0 0 1.2rem #22143f,
+    0 1.6rem 0 0.6rem #00000055,
+    inset 0 0 0 0.16rem color-mix(in srgb, var(--game) 40%, transparent);
+}
+.rummy-seat {
+  position: absolute;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+}
+
+/* Whose turn it is has to be seen from the far end of a couch. */
+.rummy-seat .tt-plate {
+  transition: transform 0.25s ease-out, border-color 0.25s, box-shadow 0.25s, opacity 0.25s;
+}
+.rummy-seat .tt-plate[data-active] {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 0.4rem color-mix(in srgb, var(--color-gold) 45%, transparent), 0 0 2.6rem color-mix(in srgb, var(--color-gold) 45%, transparent);
+  transform: scale(1.05);
+}
+/* On the felt side of the plate, so that they never touch the headline. */
+.rummy-tags {
+  position: absolute;
+  top: -1.05rem;
+  left: 50%;
+  display: flex;
+  gap: 0.4rem;
+  transform: translateX(-50%);
+}
+.rummy-seat[data-top] .rummy-tags {
+  top: auto;
+  bottom: -1.05rem;
+}
+.rummy-tag {
+  padding: 0.05rem 0.7rem;
+  border: 0.16rem solid #22143f;
+  border-radius: 999px;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.rummy-tag-last {
+  background: var(--color-coral);
+  color: #fff;
+}
+
+/* A group of cards, on the felt or on a phone. One em is the width of a card. */
+.rummy-fan {
+  position: relative;
+  display: block;
+  flex: none;
+  height: 1.4em;
+}
+.rummy-card {
+  position: absolute;
+  top: 0;
+  border-radius: 0.1em;
+  transition: left 0.4s ease-out, box-shadow 1.4s ease-in;
+}
+.rummy-card[data-fresh] {
+  box-shadow: 0 0 0 0.055em var(--color-gold);
+  transition: left 0.4s ease-out;
+}
+.rummy-owner {
+  position: absolute;
+  bottom: -0.1em;
+  left: -0.12em;
+  z-index: 2;
+  border: 0.02em solid #22143f;
+  font-size: 0.26em;
+  animation: fade 0.3s 0.4s ease-out both;
+}
+
+.rummy-meld,
+.rummy-pile {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  transition: left 0.5s cubic-bezier(0.3, 0.9, 0.3, 1), top 0.5s cubic-bezier(0.3, 0.9, 0.3, 1), font-size 0.5s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+/* --fx and --fy point from where a card lies to the plate it comes from or goes to. */
+@keyframes rummy-comes {
+  0% { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(0.45); }
+  30% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes rummy-goes {
+  0% { opacity: 1; transform: none; }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(0.35); }
+}
+.rummy-meld .rummy-card[data-fresh] {
+  z-index: 1;
+  animation: rummy-comes 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  animation-delay: calc(var(--i) * 45ms);
+}
+
+.rummy-pile {
+  display: block;
+  width: 1em;
+  height: 1.4em;
+}
+.rummy-under {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.1em;
+  background: #d9d3f2;
+  box-shadow: 0 0 0 0.025em #22143f inset;
+}
+.rummy-under[data-deep="1"] { transform: translate(0.03em, 0.035em); }
+.rummy-under[data-deep="2"] { transform: translate(0.05em, 0.06em); }
+.rummy-under[data-deep="3"] { transform: translate(0.075em, 0.085em); }
+.rummy-top {
+  position: relative;
+  display: block;
+}
+.rummy-top[data-thrown] {
+  animation: rummy-comes 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.rummy-none {
+  display: block;
+  width: 1em;
+  height: 1.4em;
+  border: 0.03em dashed #ffffff40;
+  border-radius: 0.1em;
+}
+.rummy-goes {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  animation: rummy-goes 0.55s cubic-bezier(0.5, 0.1, 0.7, 0.6) both;
+}
+.rummy-dealt {
+  inset: auto;
+  margin: -0.7em 0 0 -0.5em;
+  animation-duration: 0.4s;
+  animation-delay: calc(0.15s + var(--i) * 0.08s);
+}
+.rummy-left {
+  position: absolute;
+  top: calc(100% + 0.8rem);
+  left: 50%;
+  color: var(--color-mute);
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.rummy-left small {
+  display: block;
+  font-size: 1.25rem;
+}
+.rummy-left [data-low] {
+  color: var(--color-coral);
+}
+
+/* ------------------------------------------------------------------ */
+/* The end of a hand                                                   */
+/* ------------------------------------------------------------------ */
+
+/* The last card is seen first, then the shout comes over it. */
+.rummy-out .ts-moment,
+.rummy-out .ts-moment-title {
+  animation-delay: 0.9s;
+}
+.rummy-sheet .rummy-fan {
+  margin-inline: auto;
+  font-size: 3rem;
+}
+.rummy-sheet[data-crowd] .rummy-fan {
+  font-size: 2.05rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* The phone                                                           */
+/* ------------------------------------------------------------------ */
+
+.rummy-line {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.rummy-line .tp-why {
+  text-align: left;
+}
+.rummy-sort {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0 0.9rem;
+  border: 2px solid var(--color-line);
+  border-radius: 1rem;
+  color: var(--color-mute);
+  font-size: 1rem;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+
+/* The two piles. */
+.rummy-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  --card: 4.9rem;
+}
+.rummy-choices[data-roomy] {
+  --card: 6.4rem;
+}
+.rummy-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.8rem 0.6rem 0.7rem;
+  border: 2px solid var(--color-line);
+  border-radius: 1.2rem;
+  background: var(--color-card-2);
+  box-shadow: 0 4px 0 #00000066;
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  touch-action: manipulation;
+}
+.rummy-choice > svg {
+  font-size: var(--card);
+}
+.rummy-choice[data-good] {
+  border-color: var(--color-mint);
+  background: color-mix(in srgb, var(--color-mint) 22%, var(--color-card-2));
+}
+button.rummy-choice:active,
+.rummy-offer:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #00000066;
+}
+
+/* What can go on the table. */
+.rummy-offers {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.rummy-offer {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 3.5rem;
+  padding: 0.15rem 0.8rem 0.15rem 0.6rem;
+  border: 2px solid var(--color-mint);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--color-mint) 20%, var(--color-card-2));
+  box-shadow: 0 4px 0 #00000066;
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: left;
+  text-wrap: balance;
+  touch-action: manipulation;
+}
+.rummy-picture {
+  display: grid;
+  width: 2.8em;
+  flex: none;
+  place-items: center;
+  font-size: 2.1rem;
+}
+.rummy-table {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.24em 0.42em;
+}
+
+/* An arrow over the card that has just come in. */
+.rummy-hand .tb-slot[data-fresh]::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% + 0.25rem);
+  left: 0.12em;
+  border: 0.45rem solid transparent;
+  border-top-color: var(--color-gold);
+  border-bottom: 0;
+}
+.rummy-hand .tb-slot[data-fresh][aria-pressed="true"]::before {
+  display: none;
+}
+/* Two lines of text don't make it any higher. */
+.rummy-main {
+  padding-block: 0.3rem;
+  font-size: 1.3rem;
+}
+/* While there is nothing to press it only says what to do. Solid: on a small phone it can lie over the cards. */
+.rummy-main[aria-disabled="true"] {
+  --btn-bg: color-mix(in srgb, var(--color-gold) 20%, var(--color-ink-2));
+  --btn-fg: color-mix(in srgb, var(--color-gold) 60%, var(--color-paper));
+  --btn-ledge: #00000066;
+  opacity: 1;
+}
+
+/* Short phones: with a turn clock the hub takes another strip off them. */
+@media (max-height: 44rem) {
+  .rummy-choices[data-roomy] {
+    --card: 6rem;
+  }
+  .rummy-offers {
+    gap: 0.5rem;
+  }
+  .rummy-offer {
+    min-height: 3.2rem;
+    font-size: 1rem;
+  }
+  .rummy-main {
+    min-height: 3.6rem;
+  }
+}
+/* Small phones, and those whose browser takes a lot of room. */
+@media (max-height: 650px) {
+  .tb-hand.rummy-hand {
+    --cw: 4.3rem;
+  }
+  .rummy-choices {
+    --card: 3.9rem;
+  }
+  .rummy-choices[data-roomy] {
+    --card: 4.8rem;
+  }
+}
+/* The smallest ones, and phones set to large letters: what can be read elsewhere goes, so that the hand never hides under the button. */
+@media (max-height: 600px) {
+  .rummy-phone {
+    gap: 0.45rem;
+  }
+  .rummy-phone .tp-turn {
+    padding-block: 0.4rem;
+  }
+  .rummy-phone .tp-turn h1 {
+    font-size: 1.25rem;
+  }
+  .rummy-phone .tp-turn p,
+  .rummy-spare,
+  .rummy-offer:nth-child(n + 3) {
+    display: none;
+  }
+  .tb-hand.rummy-hand {
+    --cw: 3.8rem;
+    padding-top: 0.75rem;
+  }
+  .rummy-choices,
+  .rummy-choices[data-roomy] {
+    --card: 3.4rem;
+  }
+  .rummy-choice {
+    gap: 0.35rem;
+    padding-block: 0.5rem;
+    font-size: 1rem;
+  }
+  .rummy-offers {
+    gap: 0.45rem;
+  }
+  .rummy-offer {
+    min-height: 3rem;
+  }
+  .rummy-picture {
+    font-size: 1.75rem;
+  }
+  .rummy-table {
+    row-gap: 0.12em;
+  }
+  .rummy-line .tp-why {
+    font-size: 0.95rem;
+    line-height: 1.2;
+  }
+  .rummy-sort {
+    padding-inline: 0.55rem;
+    font-size: 0.9rem;
+  }
+  .rummy-main {
+    min-height: 3.2rem;
+    font-size: 1.15rem;
+  }
+}

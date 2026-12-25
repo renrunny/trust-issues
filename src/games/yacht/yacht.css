@@ -1,0 +1,542 @@
+/* Yacht. The TV's score card first, then the phone. */
+
+.yt-tv {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+/* Always room for two lines, so that the card never jumps when the news is long. */
+.yt-tv .ts-strip {
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  height: 4.7rem;
+}
+/* First the dice land, then the words. */
+.yt-tv[data-show] .ts-news {
+  animation-delay: 0.7s;
+}
+.yt-opening {
+  display: block;
+  animation: ts-line 0.28s ease-out both;
+}
+/* A new name comes in as news does. */
+.yt-front {
+  display: inline-flex;
+  animation: ts-line 0.35s ease-out both;
+}
+@keyframes yt-call {
+  0% { opacity: 0; transform: rotate(-7deg) scale(1.7); }
+  60% { opacity: 1; transform: rotate(-1deg) scale(0.95); }
+  100% { opacity: 1; transform: rotate(-2deg); }
+}
+.yt-call {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  color: var(--color-paper);
+  white-space: nowrap;
+}
+.yt-call > b {
+  padding: 0.05em 0.5em 0.12em;
+  border: 0.18rem solid #22143f;
+  border-radius: 0.35em;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 2.5rem;
+  font-weight: 800;
+  transform: rotate(-2deg);
+  animation: yt-call 0.4s 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.yt-call > span {
+  text-align: left;
+  animation: ts-line 0.3s 0.95s ease-out both;
+}
+.yt-call small {
+  display: block;
+  color: var(--color-mute);
+  font-size: 1.6rem;
+}
+.yt-five {
+  display: flex;
+  gap: 0.9rem;
+  margin-top: 0.6rem;
+  font-size: 5rem;
+}
+/* Two or three yachts at once: smaller dice, or they fall off the table. */
+.yt-five:has(+ .yt-five),
+.yt-five + .yt-five {
+  font-size: 3.7rem;
+}
+.yt-five + .yt-five {
+  margin-top: -0.2rem;
+}
+/* A big moment has the screen to itself: white paper would shine through it. */
+.yt-card,
+.yt-stand {
+  transition: opacity 0.35s;
+}
+.yt-tv:has(.ts-moment) :is(.yt-card, .yt-stand) {
+  opacity: 0.07;
+}
+.yt-tv:has(.ts-moment) .ts-news {
+  visibility: hidden;
+}
+/* Two players: they stand beside their card. */
+.yt-duel {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  align-self: stretch;
+  justify-items: center;
+  min-height: 0;
+}
+.yt-duel > .yt-card {
+  height: 100%;
+}
+.yt-stand {
+  margin-bottom: 0.6rem;
+  font-size: 8rem;
+}
+
+.yt-card {
+  --label: 18rem;
+  --edge: 0.28rem;
+  --col: min(19rem, (76rem - var(--label) - 2 * var(--edge)) / var(--n));
+  --ink: #22143f;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: calc(var(--label) + var(--n) * var(--col) + 2 * var(--edge));
+  min-height: 0;
+  padding-top: 0.4rem;
+}
+.yt-card[data-crowd] {
+  --label: 13.6rem;
+}
+.yt-line {
+  display: grid;
+  grid-template-columns: var(--label) repeat(var(--n), var(--col));
+}
+
+/* Who, and what they are doing. */
+.yt-heads {
+  flex: none;
+  padding: 0 var(--edge) 0.5rem;
+}
+.yt-head {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding-inline: 0.3rem;
+}
+.yt-who {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.6rem;
+}
+.yt-who > b {
+  min-width: 0;
+  font-size: var(--names);
+  line-height: 1.12;
+}
+.yt-who > b > span {
+  padding-block: 0.08em;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* In a crowd the names nearly touch, so the lines of the card go on between them. */
+.yt-card[data-crowd] .yt-head + .yt-head {
+  border-left: 0.12rem solid #ffffff24;
+}
+.yt-card[data-crowd] .yt-who {
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.yt-card[data-crowd] .yt-who > b {
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  text-align: center;
+}
+.yt-card[data-crowd] .yt-face {
+  font-size: 1.6rem;
+}
+.yt-face {
+  position: relative;
+  flex: none;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+.yt-crown {
+  position: absolute;
+  top: -0.42em;
+  left: 0.05em;
+  font-size: 1.7rem;
+  transform: rotate(-14deg);
+  animation: yt-crown 0.45s cubic-bezier(0.3, 0.9, 0.4, 1) both;
+}
+@keyframes yt-crown {
+  0% { opacity: 0; transform: translateY(-1.1em) rotate(16deg); }
+  60% { opacity: 1; transform: translateY(0.1em) rotate(-18deg); }
+  100% { opacity: 1; transform: rotate(-14deg); }
+}
+.yt-dice {
+  display: flex;
+  gap: 0.15em;
+  font-size: min(2.1rem, (var(--col) - 0.7rem) / 5.6);
+}
+.yt-dice,
+.yt-state {
+  height: 2.3rem;
+  align-items: center;
+}
+.yt-card[data-crowd] .yt-dice,
+.yt-card[data-crowd] .yt-state {
+  height: 1.95rem;
+}
+@keyframes yt-jig {
+  0%, 100% { transform: translateY(0.06em) rotate(-7deg); }
+  50% { transform: translateY(-0.12em) rotate(8deg); }
+}
+.yt-dice[data-rolling] > svg {
+  animation: yt-jig 0.62s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.17s);
+}
+.yt-state {
+  display: flex;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  background: #ffffff1a;
+  font-size: 1.45rem;
+  font-weight: 800;
+}
+.yt-state[data-done] {
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+}
+.yt-state[data-won] {
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+}
+
+/* The card itself: paper, with a box for every player and number. */
+.yt-paper {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: var(--edge) solid var(--ink);
+  border-bottom: 0;
+  border-radius: 1.4rem 1.4rem 0 0;
+  background: #fffdf6;
+  color: var(--ink);
+}
+.yt-paper .yt-line {
+  flex: 1 1 0;
+  min-height: 0;
+  align-items: stretch;
+}
+.yt-paper .yt-line:nth-child(even) {
+  background: #22143f0d;
+}
+.yt-paper .yt-line:nth-child(7) {
+  border-top: 0.2rem solid var(--ink);
+}
+.yt-name {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-left: 0.8rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+.yt-name svg {
+  flex: none;
+  font-size: 1.65rem;
+}
+.yt-name small {
+  margin-left: auto;
+  padding-right: 0.8rem;
+  color: #22143fb3;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.yt-paper .yt-name {
+  border-right: 0.2rem solid var(--ink);
+  background: color-mix(in srgb, var(--game) 30%, #fffdf6);
+}
+.yt-paper .yt-line:nth-child(even) .yt-name {
+  background: color-mix(in srgb, var(--game) 42%, #fffdf6);
+}
+.yt-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  transition: background-color 0.3s;
+}
+.yt-cell + .yt-cell {
+  border-left: 0.12rem solid #22143f1f;
+}
+.yt-cell > b {
+  display: grid;
+  min-width: 3.4rem;
+  height: 84%;
+  place-items: center;
+  border-radius: 0.6rem;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.yt-cell[data-empty] > b {
+  box-shadow: inset 0 0 0 0.12rem #22143f1f;
+}
+.yt-cell[data-zero] > b {
+  color: #c4244a;
+}
+.yt-cell[data-lit] {
+  background: #ffcc3d40;
+}
+@keyframes yt-write {
+  0% { opacity: 0; transform: scale(2.4) rotate(-12deg); }
+  60% { opacity: 1; transform: scale(0.9); }
+  100% { opacity: 1; transform: none; }
+}
+.yt-cell > b[data-fresh] {
+  background: var(--game);
+  box-shadow: 0 0 0 0.16rem var(--ink);
+  animation: yt-write 0.42s calc(var(--wait, 0s) + 0.95s + var(--at) * 0.08s) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.yt-cell > b[data-fresh="best"] {
+  background: var(--color-gold);
+}
+.yt-cell[data-zero] > b[data-fresh] {
+  background: var(--color-coral);
+  color: #fff;
+}
+@keyframes yt-burst {
+  0% { opacity: 0; transform: scale(0.4); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.5) rotate(20deg); }
+}
+.yt-burst {
+  position: absolute;
+  top: calc(50% - 3.6rem);
+  left: calc(50% - 3.6rem);
+  z-index: 2;
+  width: 7.2rem;
+  height: 7.2rem;
+  pointer-events: none;
+  stroke: #ff9d1f;
+  stroke-width: 5;
+  stroke-linecap: round;
+  animation: yt-burst 0.75s calc(var(--wait, 0s) + 1.2s + var(--at) * 0.08s) ease-out both;
+}
+.yt-totals {
+  flex: none;
+  align-items: center;
+  height: 3.5rem;
+  border: var(--edge) solid var(--ink);
+  border-radius: 0 0 1.4rem 1.4rem;
+  background: var(--color-card-2);
+}
+.yt-totals > b {
+  color: var(--color-paper);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 2.3rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: center;
+  transition: color 0.3s;
+}
+.yt-totals > b[data-leading] {
+  color: var(--color-gold);
+}
+
+/* ------------------------------------------------------------------ */
+/* The phone: 542px high with the hub's countdown, and every row counts */
+/* ------------------------------------------------------------------ */
+
+.yt-phone {
+  gap: 0.4rem;
+}
+.yt-phone .tp-turn {
+  padding-block: 0.42rem 0.5rem;
+}
+.yt-phone + .tp-actions {
+  padding: 0 0 0.3rem;
+}
+.yt-phone + .tp-actions .btn {
+  min-height: 3.5rem;
+  padding-block: 0.3em;
+  font-size: 1.3rem;
+  line-height: 1.05;
+}
+.tp:has(> .yt-phone) {
+  gap: 0.5rem;
+}
+/* Nothing slides by under the buttons on a phone this tall, so they need no ground of their own. */
+@media (min-height: 40rem) {
+  .yt-phone + .tp-actions {
+    background: none;
+  }
+}
+.yt-tray {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+.yt-slot {
+  position: relative;
+  display: grid;
+  height: 4.7rem;
+  place-items: center;
+  border: 2px solid transparent;
+  border-radius: 1rem;
+  touch-action: manipulation;
+}
+.yt-slot > svg {
+  font-size: 3.4rem;
+}
+.yt-slot > span {
+  position: absolute;
+  bottom: 0.02rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  color: #22143f;
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.yt-slot[data-kept] {
+  background: var(--game);
+}
+.yt-slot[data-kept] > svg {
+  /* Not transform: that belongs to the throw. */
+  scale: 0.86;
+  translate: 0 -0.17em;
+}
+.yt-slot[data-tone="idle"] > svg {
+  filter: brightness(0.5);
+}
+@keyframes yt-shake {
+  0%, 100% { transform: translate(-0.05em, 0.03em) rotate(-9deg); }
+  50% { transform: translate(0.05em, -0.05em) rotate(9deg); }
+}
+.yt-shake {
+  animation: yt-shake 0.16s linear infinite;
+}
+.yt-foot {
+  display: grid;
+  min-height: 3.5rem;
+  place-items: center;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+@keyframes yt-hop {
+  0%, 100% { transform: none; }
+  40% { transform: translateY(-0.9rem); }
+}
+/* Five the same: the dice are as pleased as you are. */
+.yt-tray[data-wow] > .yt-slot {
+  animation: yt-hop 0.45s calc(0.8s + var(--i) * 0.09s) 2 ease-out;
+}
+.yt-phone .tp-why {
+  display: grid;
+  min-height: 1.4rem;
+  align-items: center;
+  font-size: 0.98rem;
+  line-height: 1.1;
+}
+.yt-boxes {
+  display: grid;
+  max-height: 25rem;
+  flex: 1 1 auto;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(3rem, 1fr));
+  gap: 0.3rem 0.45rem;
+}
+.yt-box {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.5rem 0 0.4rem;
+  border: 2px solid transparent;
+  border-radius: 0.85rem;
+  background: var(--color-card-2);
+  box-shadow: 0 0.16rem 0 #00000066;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.02;
+  text-align: left;
+  touch-action: manipulation;
+}
+.yt-box > svg {
+  flex: none;
+  font-size: 1.65rem;
+}
+.yt-box > span {
+  min-width: 0;
+  flex: 1;
+}
+.yt-box > b {
+  min-width: 1.85rem;
+  text-align: right;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.55rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.yt-box[data-state="none"] > b {
+  color: #c1bbe399;
+}
+.yt-box[data-state="most"] {
+  border-color: var(--color-gold);
+}
+.yt-box[data-state="most"] > b {
+  color: var(--color-gold);
+}
+/* Not yet, or not any more. */
+.yt-box[data-state="waiting"] {
+  opacity: 0.8;
+}
+/* Written down: part of the card, no longer a button. */
+.yt-box[data-state="used"] {
+  border-color: #ffffff14;
+  background: none;
+  box-shadow: none;
+  color: var(--color-mute);
+}
+.yt-box[data-state="used"] > svg {
+  opacity: 0.45;
+}
+.yt-box[data-state="fresh"],
+.yt-box[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+}
+.yt-box[aria-pressed="true"] > b,
+.yt-box[data-state="fresh"] > b {
+  color: inherit;
+}

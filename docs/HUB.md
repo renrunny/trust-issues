@@ -77,7 +77,7 @@ Everything shared comes from `@/hub/kit`:
 | `<Avatar index mood ring dim>` `<PlayerTag avatar name>` | A player's face, with or without the name. Sizes with the font. |
 | `<Character index mood>` | The whole character, for big moments. |
 | `<Fit>` | Shrinks its content to fit, for the TV. |
-| `<Card>` `<CardBack>` `<Hand>` | Playing cards, for the TV and for thumbs. |
+| `<CardFace>` `<CardBack>` `<SuitSign>` | Playing cards. The pack is in `src/cards`; a hand for thumbs, a round table for the TV, dice and more are in `src/games/_shared` (see docs/TABLES.md). |
 | `<Confetti>` | For winners. Respects reduced motion. |
 | `cue("reveal")` | A sound on the TV. Names in `src/client/sound.ts`. |
 | `cx`, `fmt`, `signed`, `listNames` | Small text helpers. |
