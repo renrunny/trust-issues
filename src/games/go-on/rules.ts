@@ -89,7 +89,7 @@ export interface State {
   /** This is the last word: double. */
   last: boolean;
   talker: PlayerId;
-  /** Who else still talks this round, in no promised order. */
+  /** Who else still talks this round, in no promised order. Whoever has left keeps their place, in case they come back. */
   queue: PlayerId[];
   /** Who was let off talking again, just now. */
   excused: PlayerId[];
@@ -245,7 +245,8 @@ function open(s: State, table: Table, handed: PlayerId | null = null): State {
       s.scores,
       table.rng,
     );
-  let waiting = inOrder(s, byScore(s.queue));
+  // Nobody talks after the last word, also if somebody has come back who still had a turn.
+  let waiting = s.hadLast ? [] : inOrder(s, byScore(s.queue));
   // Whoever was to have the last word has left. Then it goes to whoever is behind now.
   if (!waiting.length && s.round === s.rounds && !s.hadLast && here.length > 1) waiting = byScore(here).slice(-1);
   // A long evening costs the leaders their second talk, never the last place its last word.
@@ -257,7 +258,7 @@ function open(s: State, table: Table, handed: PlayerId | null = null): State {
   s.locked = false;
   s.hurried = false;
   s.talker = talker;
-  s.queue = queue;
+  s.queue = [...queue, ...s.queue.filter((id) => !here.includes(id))];
   s.handed = handed;
   s.last = queue.length === 0 && s.round === s.rounds;
   s.offer = deal(s, table);
@@ -282,7 +283,7 @@ function pause(s: State, table: Table): State {
   const all = leaderFirst(present(table.seats), s.scores, table.rng);
   const keep = roomFor(all.length, spent(s));
   s.excused = all.slice(0, all.length - keep);
-  s.queue = all.slice(all.length - keep);
+  s.queue = [...all.slice(all.length - keep), ...s.gone];
   table.timer(BREAK.end, { steady: true });
   return s;
 }
@@ -312,7 +313,9 @@ function hurry(s: State, table: Table): State {
   if (missing <= lastFew(couch.length) && couch.length > 1 && !first(s) && !s.hurried && table.clock) {
     const { elapsed, total } = table.clock;
     const more = Math.max(LAST_FEW_SECONDS, LAST_FEW_FROM[s.phase] - elapsed);
-    if (more < total - elapsed) {
+    // Whoever has pressed "+15s" did it for the ones who are missing now. A relaxed pace alone makes no clock twice as long.
+    const given = total > 2 * (s.phase === "pick" ? pickSeconds(false) : betSeconds(false));
+    if (more < total - elapsed && !given) {
       s.hurried = true;
       table.timer(more);
     }
@@ -533,6 +536,8 @@ export default defineRules<State, Move, View>({
       if (due) s.queue.push(id);
     }
     if (s.gone.includes(s.talker) && ["pick", "bet", "stage", "talk"].includes(s.phase)) {
+      // Theirs again, should they come back before the round is over.
+      s.queue.push(s.talker);
       s.turn++;
       return open(s, table);
     }
@@ -545,13 +550,14 @@ export default defineRules<State, Move, View>({
     const words = (r: Ref) => textOf(r.id, nameOf(r.who));
     const talking = me === s.talker && s.phase !== "break" && s.phase !== "over";
     const stopped = s.phase === "talk" ? votes(s, seats, spoken(s, table.clock)) : null;
+    const encore = s.phase === "break" ? s.queue.filter((id) => !s.gone.includes(id)) : [];
     const lines: Record<State["phase"], () => string> = {
       pick: () => (s.locked ? LOCKED_LINE[Object.keys(s.picks).length ? "pick" : "nobody"] : pickLine({ seats, talker: s.talker, first: first(s), round: s.round, opens: s.opens, last: s.last, handed: s.handed, excused: s.excused, best: s.knew })),
       bet: () => (s.locked ? LOCKED_LINE.bet : betLine(seats, s.talker)),
       stage: () => stageLine(seats, s.talker, s.taps > 0),
       talk: () => (onTheLine(s, seats) ? "" : LOST_LINE),
       reveal: () => (s.result ? verdictLine(s.result, seats, s.turn) : ""),
-      break: () => breakLine(s.queue.length, s.queue.length + s.excused.length),
+      break: () => breakLine(encore.length, encore.length + s.excused.length),
       over: () => "",
     };
     return {
@@ -569,7 +575,7 @@ export default defineRules<State, Move, View>({
       hook: s.phase === "talk" && !me ? s.hook : null,
       stopped: talking ? null : stopped,
       result: s.phase === "reveal" ? s.result : null,
-      encore: s.phase === "break" ? s.queue : [],
+      encore,
       excused: s.excused,
       log: s.log.map((l) => ({ talker: l.talker, text: words(l.subject), seconds: l.seconds, end: l.end })),
       scores: s.scores,

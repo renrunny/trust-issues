@@ -74,10 +74,11 @@ export const handLine = (to: string): string => `Hand it to ${to}`;
 export function earlyLine(x: { caller: string | null; mine: boolean; lit: boolean }): string {
   if (x.mine) return "Your button comes last.";
   if (x.caller) return `Wait for ${x.caller}.`;
-  return x.lit ? "That was only the light. Tap again." : "Not yet.";
+  // Not "tap again": whoever does so at once is turned away for drumming, and with nobody calling it's for them to feel when.
+  return x.lit ? "That was only the light. You still get one tap." : "Not yet.";
 }
 export const DRUMMING = "One tap. Leave it alone first.";
-/** A tap that was sent and turned away: the heave was over, or somebody had pressed Pause. */
+/** A tap that was sent and turned away: the heave was over, or a clock was off. In a pause the hub says so itself. */
 export const REFUSED = "That one didn't count.";
 /** The same, once the phone knows that the heave was over. */
 export const TOO_LATE = "Too late. A ranger had your corner.";

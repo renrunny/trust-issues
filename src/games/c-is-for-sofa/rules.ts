@@ -7,11 +7,12 @@
  * uploads), and for each team read, lock, show. "develop" and "lock" are the
  * short moments in which nothing can be started any more but whatever was on
  * its way still counts, which is why they share their step() with the moment
- * before them. "pairs" has such a second too, if somebody hasn't tapped yet.
+ * before them, and why they look after a stray Skip themselves (isStray).
+ * "pairs" has such a second too, if somebody hasn't tapped yet.
  */
 
 import { z } from "zod";
-import { defineRules, refuse, type PlayerId, type Seat, type Table } from "@/hub/contract";
+import { defineRules, refuse, type ClockInfo, type PlayerId, type Seat, type Table } from "@/hub/contract";
 import { fairTime, pay, standings, zeros, type Scores } from "@/party/rules";
 import { playBot } from "./bot";
 import { artOf, drawDeck, drawings, limitText, warmupId, warmupOf, wordId, type Deck } from "./content";
@@ -34,8 +35,8 @@ const RETAKE_SECONDS = 8;
 const DEVELOP_SECONDS = 5;
 /** Also when every frame is full: the last retake may still be on its way, and the TV has photos to load. */
 const DEVELOP_FULL_SECONDS = 3;
-/** The warm-up comes with a keyboard nobody has seen before. */
-const FIRST_READ_SECONDS = 30;
+/** The warm-up comes with a keyboard nobody has seen before. Not 30: a relaxed table would get 45, the same as after +15s (see isExtended). */
+const FIRST_READ_SECONDS = 31;
 const READ_SECONDS = 21;
 /** With four or five teams, see isQuick(). */
 const QUICK_READ_SECONDS = 20;
@@ -45,6 +46,10 @@ const HURRY_SECONDS = 8;
 const READ_AT_LEAST = 12;
 const FIRST_READ_AT_LEAST = 20;
 const LOCK_SECONDS = 1;
+/** A Skip that gets here this soon after the last one is the same Skip, pressed twice. The second press may have had the slower way. */
+const STRAY_SECONDS = 1.2;
+/** The hub's normal and relaxed pace. */
+const PACES = [1, 1.5];
 /** A team can't get bigger than this, however many people turn up late. */
 const TEAM_MAX = 3;
 
@@ -88,6 +93,8 @@ export interface State {
   settling: boolean;
   /** Time was up in the partner step, and taps that were on their way get one more second. */
   grace: boolean;
+  /** A stray Skip has been let go already in this "develop" or "lock". */
+  hasty?: boolean;
   /** Nobody took a single photo last round. */
   bare: boolean;
   /** Whose photos are up: an index into teams, or -1 for the warm-up. */
@@ -124,7 +131,7 @@ export interface View {
   teams: { who: PlayerId[]; limit: string; filled: boolean[] }[];
   /** Who has found their partner. */
   found: PlayerId[];
-  /** In pairs: everybody has. In the hunt: every frame is full. In a reading: half of the readers are done, and the clock has been cut. */
+  /** In pairs: everybody has. In the hunt: every frame is full. In a reading: half of the readers are done, and the clock has been cut, unless the host had given them more time. */
   settling: boolean;
   /** Nobody took a single photo last round. */
   bare: boolean;
@@ -142,7 +149,7 @@ export interface View {
     word: string | null;
     limit: string;
     frames: (Photo | null)[];
-    /** Drawings to choose from, for as long as nobody on the team has a camera. */
+    /** Drawings to choose from: for whoever has said no, for as long as nobody on the team has a camera. */
     box: string[][] | null;
     /** What I last said, also in an earlier round: null for nothing yet, and then I'm treated as if I had one. */
     camera: boolean | null;
@@ -203,8 +210,16 @@ const readersOf = (s: State, up = s.up) => everyone(s).filter((id) => up < 0 || 
 /** A team's drawings, for as long as nobody there has a camera. */
 const boxOf = (s: State, t: Team) => (here(s, t).some((id) => s.camera[id]) ? null : t.box);
 
-/** The catch as the room reads it. It says nothing sensible about drawings, so a team that only has those gets a line of its own. */
-const catchOf = (s: State, t: Team) => (!t.frames.some((f) => f?.clip) && (t.frames.some((f) => f?.art) || (s.phase !== "pairs" && boxOf(s, t))) ? LINES.drawnOnly : limitText(t.limit));
+/**
+ * The catch as the room reads it. It says nothing sensible about drawings, so a
+ * team that only has those gets a line of its own. While they hunt, that is a
+ * team in which everybody has said no: whoever hasn't answered may still shoot,
+ * and needs to know the rule.
+ */
+function catchOf(s: State, t: Team): string {
+  const drawn = s.phase === "hunt" || s.phase === "develop" ? t.box !== null && here(s, t).every((id) => s.camera[id] === false) : t.frames.some((f) => f?.art);
+  return drawn && !t.frames.some((f) => f?.clip) ? LINES.drawnOnly : limitText(t.limit);
+}
 
 /** Did their part, or at least touched their phone since the partner step before this one: the grandmother who posed for every letter, but not the phone in the coat pocket. */
 const makersOf = (s: State, t: Team) => t.who.filter((id) => s.awake[id] !== undefined && s.awake[id] >= s.round - 1);
@@ -248,6 +263,29 @@ function starOf(s: State, seats: readonly Seat[]): View["star"] {
 /* Turning the page                                                    */
 /* ------------------------------------------------------------------ */
 
+/** What the reading that is up is given. */
+const readSeconds = (s: State) => (s.up < 0 ? FIRST_READ_SECONDS : isQuick(s.teams.length) ? QUICK_READ_SECONDS : READ_SECONDS);
+
+/** The host has pressed +15s: this clock is neither the one we asked for nor what a relaxed table makes of it. */
+const isExtended = (clock: ClockInfo, asked: number) => PACES.every((pace) => Math.abs(clock.total - asked * pace) > 0.01);
+
+/**
+ * Skip was pressed twice, or just as time ran out. The hub ignores that when
+ * the step has changed, but "develop" and "lock" belong to the step before
+ * them, and photos and words that are still on their way would be lost. So
+ * their clock starts again, once. The next Skip counts.
+ */
+function isStray(s: State, table: Table): boolean {
+  if ((s.phase !== "develop" && s.phase !== "lock") || s.hasty || !table.clock) return false;
+  const { elapsed, total } = table.clock;
+  // Screens may call time a little early, which is a lot of one second.
+  if (elapsed >= Math.min(STRAY_SECONDS, total / 2)) return false;
+  s.hasty = true;
+  if (s.phase === "lock") s.ran += elapsed;
+  table.timer(total, { steady: true });
+  return true;
+}
+
 function read(s: State, up: number, table: Table): State {
   s.phase = "read";
   s.up = up;
@@ -256,12 +294,13 @@ function read(s: State, up: number, table: Table): State {
   s.reading = null;
   s.told = null;
   s.settling = false;
-  table.timer(up < 0 ? FIRST_READ_SECONDS : isQuick(s.teams.length) ? QUICK_READ_SECONDS : READ_SECONDS);
+  table.timer(readSeconds(s));
   return s;
 }
 
 function lock(s: State, table: Table): State {
   s.phase = "lock";
+  s.hasty = false;
   s.ran += table.clock?.elapsed ?? 0;
   table.timer(LOCK_SECONDS, { steady: true });
   return s;
@@ -356,7 +395,8 @@ function check(s: State, table: Table): State {
     const more = Math.max(HURRY_SECONDS, (s.up < 0 ? FIRST_READ_AT_LEAST : READ_AT_LEAST) - elapsed);
     if (!s.settling && done * 2 >= readers.length) {
       s.settling = true;
-      if (left > more) {
+      // What the host has just given to somebody slow isn't taken away again.
+      if (left > more && !(table.clock && isExtended(table.clock, readSeconds(s)))) {
         s.ran += elapsed;
         table.timer(more);
       }
@@ -449,6 +489,7 @@ export default defineRules<State, Move, View>({
   },
 
   timeout(s, table) {
+    if (isStray(s, table)) return s;
     if (s.phase === "pairs") {
       if (!s.grace && lost(s).length) {
         s.grace = true;
@@ -459,7 +500,9 @@ export default defineRules<State, Move, View>({
     }
     if (s.phase === "hunt") {
       s.phase = "develop";
-      table.timer(s.teams.every(isFull) ? DEVELOP_FULL_SECONDS : DEVELOP_SECONDS);
+      s.hasty = false;
+      // Steady: +15s pressed a moment too late would only be fifteen more seconds of darkness, without a camera.
+      table.timer(s.teams.every(isFull) ? DEVELOP_FULL_SECONDS : DEVELOP_SECONDS, { steady: true });
       return s;
     }
     if (s.phase === "develop") return onwards(s, table);
@@ -511,7 +554,7 @@ export default defineRules<State, Move, View>({
       in: Object.keys(s.guesses).filter((id) => s.guesses[id].done),
       scores: s.scores,
       ...(t && s.phase !== "over"
-        ? { mine: { team, word: s.phase === "pairs" ? null : t.word, limit: catchOf(s, t), frames: t.frames, box: boxOf(s, t), camera: said(me!), partners: Object.fromEntries(t.who.filter((id) => id !== me).map((id) => [id, said(id)])) } }
+        ? { mine: { team, word: s.phase === "pairs" ? null : t.word, limit: catchOf(s, t), frames: t.frames, box: said(me!) === false ? boxOf(s, t) : null, camera: said(me!), partners: Object.fromEntries(t.who.filter((id) => id !== me).map((id) => [id, said(id)])) } }
         : {}),
       ...(me && up ? { role: reads ? ("read" as const) : ("make" as const) } : {}),
       ...(me && s.guesses[me] ? { guess: { word: s.guesses[me].word, done: s.guesses[me].done } } : {}),

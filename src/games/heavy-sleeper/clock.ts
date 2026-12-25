@@ -42,7 +42,12 @@ export function useNow(view: Pick<View, "base">, table: Clocked): () => number {
 /**
  * Like useBeats, on the time of useNow: how many of `moments` are over, and a
  * call for each as it passes. What was over more than half a second before this
- * screen heard of it is counted, not called. `grace` can give it longer.
+ * screen heard of it is counted, not called. `grace` can give it longer. While
+ * it is watching it may be a second late, but a TV that comes back from another
+ * tab doesn't make up for all the noises it has missed.
+ *
+ * A pause that it hears of late takes time back a little. What has happened has
+ * happened. Only when it goes back by a second or more, everything starts over.
  */
 export function useMoments(now: () => number, moments: readonly number[], onBeat?: (i: number) => void, key = "", grace?: (i: number) => number | undefined): number {
   const [seen, setSeen] = useState({ key, n: 0 });
@@ -53,17 +58,19 @@ export function useMoments(now: () => number, moments: readonly number[], onBeat
   useEffect(() => {
     let frame = 0;
     let n = -1;
+    let last = 0;
     const loop = () => {
       const { key: current, moments: list, onBeat: call, grace: extra } = latest.current;
       // The next step can be on the screen a frame before this loop is stopped. Its moments belong to the next loop.
       if (current !== key) return;
       const t = now();
       const over = list.filter((m) => m <= t).length;
-      if (over !== n) {
-        for (let i = n < 0 ? 0 : n; i < over; i++) if (n >= 0 || t - list[i] < (extra?.(i) ?? 0.5)) call?.(i);
+      if (over > n || (over < n && t <= last - 1)) {
+        for (let i = Math.max(0, n); i < over; i++) if (t - list[i] < (extra?.(i) ?? (n < 0 ? 0.5 : 1))) call?.(i);
         n = over;
         setSeen({ key, n });
       }
+      last = t;
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);

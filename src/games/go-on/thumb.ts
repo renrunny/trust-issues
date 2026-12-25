@@ -51,7 +51,7 @@ export interface Thumb {
 /** A thumb down that was turned away is sent again after this long, in ms. */
 const AGAIN_MS = 500;
 
-export function createThumb(read: () => Moment, send: (move: Move) => Promise<{ ok: boolean }>): Thumb {
+export function createThumb(read: () => Moment, send: (move: Move) => Promise<{ ok: boolean; code?: string }>): Thumb {
   const fingers = new Set<number>();
   /** When this talk began, in server time. Null while there is none on this phone. */
   let from: number | null = null;
@@ -69,11 +69,21 @@ export function createThumb(read: () => Moment, send: (move: Move) => Promise<{ 
   const tell = (move: Move) => {
     line = line
       .then(() => send(move))
-      .then(({ ok }) => {
-        // Turned away, for a pause this phone hadn't heard of: nothing has begun. A thumb that is still down begins again.
-        if (ok || move.type !== "down") return;
-        from = off = null;
-        again = read().ms + AGAIN_MS;
+      .then(({ ok, code }) => {
+        if (ok) return;
+        const m = read();
+        if (move.type === "down") {
+          // Turned away, for a pause this phone hadn't heard of: nothing has begun. A thumb that is still down begins again.
+          from = off = null;
+          again = m.ms + AGAIN_MS;
+        } else if (code === "not_now" && told) {
+          // The same for a lift: whoever hears "Pause!" lets go. That ends nobody's speech, and the thumb may come back.
+          if (m.phase === "talk") {
+            from = m.ms;
+            off = fingers.size ? null : { ms: m.ms, at: told.at, lost: true };
+          }
+          told = null;
+        }
       })
       .catch(() => undefined);
   };

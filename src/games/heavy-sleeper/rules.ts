@@ -157,6 +157,9 @@ function playing(s: State, table: Seats): PlayerId[] {
   return table.seats.filter((x) => !x.gone && x.connected && (s.idle[x.id] ?? 0) < 2).map((x) => x.id);
 }
 
+/** How many are in on this heave: it takes more than half of them. Whoever has lifted is, also after letting two go by. */
+const crowd = (s: State, table: Seats): number => new Set([...playing(s, table), ...Object.keys(s.lifts)]).size;
+
 /* ------------------------------------------------------------------ */
 /* Before tonight                                                      */
 /* ------------------------------------------------------------------ */
@@ -184,7 +187,8 @@ function nextCaller(s: State, table: Seats, not: readonly PlayerId[] = []): Play
   const n = table.seats.length;
   const turn = (i: number) => (i - s.opener + n) % n;
   const awake = playing(s, table);
-  const can = (id: PlayerId) => (awake.includes(id) ? 0 : 1);
+  // Before the first heave, whoever has taken hold is surely there.
+  const can = (id: PlayerId) => (!awake.includes(id) ? 2 : s.heaves === 1 && !s.grabbed.includes(id) ? 1 : 0);
   return (
     table.seats
       .map((x, i) => ({ id: x.id, i, gone: x.gone }))
@@ -261,7 +265,7 @@ function show(s: State, table: Table): State {
   const h = E.heave({
     lifts: s.lifts,
     here: here(s),
-    playing: playing(s, table).length,
+    playing: crowd(s, table),
     caller: s.caller,
     heavy: s.heavy,
     stretch: s.stretch,
@@ -405,11 +409,13 @@ export default defineRules<State, Move, View>({
     s.lifts[me] = Math.round(fairTime(move.at, Math.max(now, E.OPEN.all)) * 1000) / 1000;
     if (lifted(s, table)) return show(s, table);
     if (!s.closing) {
-      const pack = E.packOf(s.lifts, playing(s, table).length);
-      if (pack) {
-        s.closing = true;
+      const pack = E.packOf(s.lifts, crowd(s, table));
+      const left = s.lifts[pack?.[0] ?? me] + E.PACK_SECONDS + E.LATE_SECONDS - now;
+      // Without a pack only if time is nearly up: this may be the first of them, and the others are right behind.
+      if (pack || (table.clock && left > table.clock.total - table.clock.elapsed)) {
+        s.closing = !!pack;
         s.base = now;
-        table.timer(Math.max(0.2, s.lifts[pack[0]] + E.PACK_SECONDS + E.LATE_SECONDS - now), { steady: true });
+        table.timer(Math.max(0.2, left), { steady: true });
       }
     }
     return s;
@@ -417,8 +423,10 @@ export default defineRules<State, Move, View>({
 
   timeout(s, table) {
     if (s.phase === "grab") {
-      // Whoever hasn't said a word yet is not waited for, but can join in at any moment.
-      for (const id of here(s)) if (!s.grabbed.includes(id)) s.idle[id] = 2;
+      // Whoever hasn't said a word yet is not waited for, but can join in at any moment. If that is most of them,
+      // they have been watching the story and not their phones, or the host has skipped it: then they get one heave to show up.
+      const quiet = here(s).filter((id) => !s.grabbed.includes(id));
+      for (const id of quiet) s.idle[id] = quiet.length * 2 > here(s).length ? 1 : 2;
       return setUp(s, table);
     }
     if (s.phase === "set") return lift(s, table);
@@ -439,6 +447,9 @@ export default defineRules<State, Move, View>({
     }
     return s;
   },
+
+  /** Nobody goes on calling where the doorbell cut them short. As long as no hand is up, the lift begins again. */
+  rewind: (s, { clock }) => (s.phase === "lift" && !Object.keys(s.lifts).length ? (clock?.elapsed ?? 0) : 0),
 
   roster(s, table) {
     s.gone = table.seats.filter((x) => x.gone).map((x) => x.id);

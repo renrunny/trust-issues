@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import type { PhoneProps } from "@/hub/contract";
-import { buzz, Character, cx, listNames } from "@/hub/kit";
+import type { PhoneProps, TableView } from "@/hub/contract";
+import { buzz, Character, cx, listNames, useClock } from "@/hub/kit";
 import { Ask, clipUrl, LookUp, shrinkPhoto, useBeats, Won } from "@/party";
 import { useCamera, useShots, Viewfinder, type Camera, type Shot } from "./camera";
 import { Drawing } from "./drawings";
@@ -34,12 +34,28 @@ export function Phone(props: Props) {
     return <Reader key={table.step} view={view} table={table} send={props.send} />;
   }
   if (!view.mine) return <LookUp me={me} title="You're reading this round.">Watch the TV.</LookUp>;
-  return <Team key={view.round} {...props} mine={view.mine} camera={camera} />;
+  return (
+    <>
+      <Team key={view.round} {...props} mine={view.mine} camera={camera} />
+      {phase === "hunt" && !me.waiting && <Left table={table} />}
+    </>
+  );
 }
 
 /* ------------------------------------------------------------------ */
 /* Finding each other, and the hunt                                    */
 /* ------------------------------------------------------------------ */
+
+/** The hub shows the time to whoever it waits for. But whoever points, or has a photo for every letter, is somewhere in the house too, and has to be back in time. */
+function Left({ table }: { table: TableView }) {
+  const { seconds, paused } = useClock(table);
+  if (seconds === null || paused) return null;
+  return (
+    <span className="c-is-for-sofa-left tabular" data-urgent={seconds <= 5 ? "" : undefined} data-testid="left">
+      {seconds}s
+    </span>
+  );
+}
 
 /** The catch, as it hangs on the wall. */
 const Catch = ({ children, big }: { children: string; big?: boolean }) => (
@@ -53,6 +69,8 @@ const Catch = ({ children, big }: { children: string; big?: boolean }) => (
 
 /** The second half of a double tap comes within this time, and means nothing. */
 const DOUBLE_MS = 600;
+/** A thumb on its way to a button that has just gone can't be stopped any more within this time. */
+const BEATEN_MS = 1000;
 
 /** Whether this phone goes through its own camera app. Survives the reload that a trip there may cost. */
 const APP_KEY = "c-is-for-sofa:camera-app";
@@ -260,25 +278,32 @@ function Shooting({ mine, word, mate, alone, task, code, camera, app, shots, kee
   const full = taken.every(Boolean);
   const lost = word.findIndex((_, i) => shots[i]?.state === "lost");
 
-  // My partner was faster: on to the next one that is still empty.
+  /** How often my partner was faster. */
+  const [beaten, setBeaten] = useState(0);
+  // Then on to the next one that is still empty.
   if (aim && !aim.again && frames[aim.slot] && !shots[aim.slot]) {
     const next = nextFrame(taken, mate);
     setAim(next === null ? null : { slot: next, again: false });
+    setBeaten(beaten + 1);
   }
 
-  /** When the last photo was taken. After the last letter the second half of a double tap would land on whatever comes up. */
-  const shot = useRef(-DOUBLE_MS);
-  const twice = () => performance.now() - shot.current < DOUBLE_MS;
+  /** Until when taps mean nothing. After the last letter the second half of a double tap would land on whatever comes up. */
+  const deaf = useRef(0);
+  const tooSoon = () => performance.now() < deaf.current;
+  // The same goes for a thumb that was coming down on the shutter when my partner's photo came in.
+  useEffect(() => {
+    if (beaten) deaf.current = performance.now() + BEATEN_MS;
+  }, [beaten]);
 
   const pick = (slot: number) => {
-    if (twice()) return;
+    if (tooSoon()) return;
     setAim({ slot, again: !!taken[slot] });
     // The first tap of somebody who walked off without answering, or the camera was taken away.
     if (camera.state !== "asking" && (mine.camera === null || camera.state !== "on")) onCamera();
   };
   const shoot = (): boolean => {
-    if (!aim || twice()) return false;
-    shot.current = performance.now();
+    if (!aim || tooSoon()) return false;
+    deaf.current = performance.now() + DOUBLE_MS;
     const { slot } = aim;
     buzz(25);
     void keep(slot, camera.take());
@@ -330,7 +355,7 @@ function Shooting({ mine, word, mate, alone, task, code, camera, app, shots, kee
             {LINES.cameraInHere}
           </button>
         )}
-        <button type="button" className="c-is-for-sofa-quiet" data-testid="just-point" onClick={() => !twice() && onPoint()}>
+        <button type="button" className="c-is-for-sofa-quiet" data-testid="just-point" onClick={() => !tooSoon() && onPoint()}>
           {alone ? LINES.cameraOffAlone : LINES.justPoint}
         </button>
       </div>

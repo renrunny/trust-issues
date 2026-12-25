@@ -4,14 +4,14 @@ import { SUBJECTS, textOf } from "@/games/go-on/content";
 import { COMPLIMENTS, cue, LATE_FROM, QUESTIONS } from "@/games/go-on/cues";
 import { drawDeck } from "@/games/go-on/deck";
 import * as E from "@/games/go-on/engine";
-import { createKnob } from "@/games/go-on/knob";
+import { createGrip, createKnob } from "@/games/go-on/knob";
 import meta from "@/games/go-on/meta";
 import rules, { type Move, type State, type View } from "@/games/go-on/rules";
 import { script } from "@/games/go-on/show";
 import { at, couch as sofa, creepCalm, flagSize, plant, takenOff, WINGS } from "@/games/go-on/stage";
 import { createThumb, type Moment } from "@/games/go-on/thumb";
-import { breakLine, LOCKED_LINE, pickLine, RULE, stageLine, verdictLine, type Turn } from "@/games/go-on/words";
-import { pauseTable, resumeTable, returnTable } from "@/hub/table";
+import { breakLine, idleLine, LOCKED_LINE, pickLine, RULE, stageLine, verdictLine, type Turn } from "@/games/go-on/words";
+import { extendTable, pauseTable, resumeTable, returnTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
 
 const table = (people: number, seed = 5, options = {}) => new TestTable(meta, rules, { people, seed, options });
@@ -30,6 +30,12 @@ function wait(t: TestTable, seconds: number) {
 function to(t: TestTable, phase: State["phase"]) {
   for (let i = 0; i < 40 && state(t).phase !== phase && !t.over; i++) t.pass();
   expect(state(t).phase).toBe(phase);
+}
+
+/** Somebody who has left the room sits down in their old chair. */
+function back(t: TestTable, who: string) {
+  t.people.find((p) => p.id === who)!.gone = false;
+  t.table = returnTable(t.table, rules, who, t.ctx()).table;
 }
 
 /** Up to the moment the talker may begin, with these bets in the order of the couch. */
@@ -230,8 +236,7 @@ describe("the subject", () => {
       if (t.over) break;
       t.leave(who);
       expect(state(t).offer.every((x) => textOf(x.id).length > 0)).toBe(true);
-      t.people.find((p) => p.id === who)!.gone = false;
-      t.table = returnTable(t.table, rules, who, t.ctx()).table;
+      back(t, who);
     }
     expect(state(t).offer).toHaveLength(3);
     t.play();
@@ -311,6 +316,33 @@ describe("the bets", () => {
     t.move(couch(t)[0], { type: "bet", n: 31 });
     expect(left()).toBe(2000);
     expect(state(t).locked).toBe(false);
+  });
+
+  it("keep the fifteen seconds that somebody has given them, also when the next one answers", () => {
+    for (const phase of ["pick", "bet"] as const)
+      for (const pace of [1, 1.5]) {
+        const t = table(4);
+        const ctx = t.ctx.bind(t);
+        t.ctx = () => ({ ...ctx(), pace });
+        const left = () => (t.table.clock!.at - t.now) / 1000;
+        const soon = (more: boolean) => {
+          while (state(t).phase !== phase || state(t).locked) t.pass();
+          const [a, b] = couch(t);
+          wait(t, 4);
+          t.move(a, { type: phase, n: 2 });
+          if (more) t.table = extendTable(t.table, 15);
+          wait(t, 1);
+          t.move(b, { type: phase, n: 2 });
+          return left();
+        };
+        turn(t, [12, 28, 45], 20);
+        t.pass();
+        expect(soon(true), `${phase} ${pace}`).toBeGreaterThan(17);
+        // The next time nobody has asked for more.
+        to(t, "stage");
+        to(t, "pick");
+        expect(soon(false), `${phase} ${pace}`).toBeLessThan(5);
+      }
   });
 });
 
@@ -745,6 +777,50 @@ describe("the thumb on the phone", () => {
     expect(state(p.t).result!.seconds).toBe(11);
   });
 
+  it("may come back when it went up for a pause the phone hadn't heard of", async () => {
+    for (const how of ["in the pause", "after it", "never"]) {
+      const p = ready(0.8);
+      p.press();
+      await p.run(10.5);
+      noHook(p.t);
+      p.t.table = pauseTable(p.t.table, p.t.now);
+      await p.run(0.1);
+      expect(p.release()).toBe("lifted");
+      // Reported, and turned away.
+      expect(await p.run(5), how).toBe("back");
+      expect(p.sent.map((m) => m.type)).toEqual(["down", "up"]);
+      if (how === "in the pause") expect(p.press()).toBe("holding");
+      await p.run(3);
+      p.t.table = resumeTable(p.t.table, p.t.now);
+      await p.run(2);
+      if (how === "after it") expect(p.press()).toBe("holding");
+      await p.run(8);
+      if (how !== "never") {
+        expect(state(p.t).phase, how).toBe("talk");
+        p.release();
+        await p.run(3);
+      }
+      expect(state(p.t).result, how).toMatchObject({ seconds: how === "never" ? 10 : 20, end: "lift" });
+    }
+  });
+
+  it("has done nothing at all if it went down and up in such a pause", async () => {
+    // Slow enough for the lift to be on its way before the phone hears that the thumb down didn't count.
+    const p = ready(2);
+    await p.run(3);
+    p.t.table = pauseTable(p.t.table, p.t.now);
+    p.press();
+    await p.run(0.1);
+    p.release();
+    expect(await p.run(8)).toBe("ready");
+    expect(p.sent.map((m) => m.type)).toEqual(["down", "up"]);
+    p.t.table = resumeTable(p.t.table, p.t.now);
+    await p.run(3);
+    p.press();
+    expect(await p.run(8)).toBe("holding");
+    expect(state(p.t)).toMatchObject({ phase: "talk", taps: 0 });
+  });
+
   it("finds its way back after a reload", async () => {
     const p = ready();
     p.press();
@@ -814,6 +890,37 @@ describe("the dial", () => {
   it("picks no number for a thumb that only rests in the middle", () => {
     expect(createKnob().press(0.05, -0.04, null)).toBeNull();
     expect(createKnob().press(0.05, -0.04, 24)).toBe(24);
+  });
+
+  it("stays with the thumb that turns it when another finger only touches it", () => {
+    const grip = createGrip();
+    expect(grip.land(1, ...place(12))).toBe("press");
+    expect(grip.move(1, ...place(20))).toBe("slide");
+    expect(grip.land(2, ...place(45))).toBeNull();
+    expect(grip.move(2, ...place(45, 0.38))).toBeNull();
+    expect(grip.move(1, ...place(22))).toBe("slide");
+    grip.leave(2);
+    expect(grip.move(1, ...place(24))).toBe("slide");
+    grip.leave(1);
+    expect(grip.move(1, ...place(30))).toBeNull();
+  });
+
+  it("goes to the thumb that slides when another one rests on it, and doesn't go back by itself", () => {
+    const grip = createGrip();
+    grip.land(1, ...place(45));
+    expect(grip.land(2, ...place(12))).toBeNull();
+    expect([13, 14, 15, 16].map((n) => grip.move(2, ...place(n)))).toEqual([null, "press", "slide", "slide"]);
+    grip.leave(2);
+    expect(grip.move(1, ...place(45, 0.38))).toBeNull();
+    // Whoever lands next has it at once.
+    expect(grip.land(3, ...place(30))).toBe("press");
+  });
+
+  it("isn't kept by a finger that left without a word", () => {
+    const grip = createGrip();
+    grip.land(1, ...place(45));
+    grip.only([2]);
+    expect(grip.land(2, ...place(12))).toBe("press");
   });
 });
 
@@ -1131,6 +1238,68 @@ describe("who talks when", () => {
     expect(state(t).log.some((l) => l.talker === who)).toBe(false);
   });
 
+  it("keeps the turn of somebody who drops out and comes back, whoever is up", () => {
+    /** Leaves when `when` comes true, is back when `again` does, and then the evening is played to its end. */
+    const evening = (when: (s: State) => string | false | undefined, again: (s: State) => boolean) => {
+      const t = table(4);
+      let who: string | false | undefined = false;
+      while (!(who = when(state(t)))) t.pass();
+      t.leave(who);
+      while (!again(state(t))) t.pass();
+      back(t, who);
+      while (!t.over) t.pass();
+      expect(state(t).hadLast).toBe(true);
+      return state(t).log.map((l) => l.talker).filter((id) => id === who).length;
+    };
+    const round = (n: number, phase: State["phase"]) => (s: State) => s.round === n && s.phase === phase;
+    const last = (s: State) => s.round === 1 && s.queue.length === 0 && s.phase === "bet" && s.talker;
+    // They were up at the end of round one, and are back in the break, or when round two is on.
+    expect(evening(last, round(2, "break"))).toBe(1);
+    expect(evening(last, round(2, "bet"))).toBe(1);
+    // Somebody else was up, in either round.
+    expect(evening((s) => s.phase === "bet" && s.queue[2], (s) => s.log.length === 2)).toBe(2);
+    expect(evening((s) => round(2, "bet")(s) && s.queue[1], (s) => s.log.length === 5)).toBe(2);
+    // They were up in round two.
+    expect(evening((s) => round(2, "stage")(s) && s.talker, (s) => s.log.length === 5)).toBe(2);
+  });
+
+  it("doesn't count on somebody who has left", () => {
+    const t = table(4);
+    const [who] = state(t).queue;
+    t.leave(who);
+    to(t, "break");
+    expect(view(t, null).encore).toHaveLength(3);
+    expect(view(t, null).encore).not.toContain(who);
+    expect(view(t, null).line).toMatch(/^Everybody talks once more/);
+  });
+
+  it("has one last word however people come and go, and nobody talks twice in a round", () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const r = seededRng(seed);
+      const t = table(2 + (seed % 8), seed);
+      const talks: { who: string; round: number; last: boolean }[] = [];
+      while (!t.over) {
+        const s = state(t);
+        const here = t.people.filter((p) => !p.gone).map((p) => p.id);
+        const away = t.people.filter((p) => p.gone).map((p) => p.id);
+        expect(["break", "reveal"].includes(s.phase) || here.includes(s.talker), `${seed}`).toBe(true);
+        const x = r();
+        if (x < 0.08 && here.length > 2) t.leave(r() < 0.4 && here.includes(s.talker) ? s.talker : here[Math.floor(r() * here.length)]);
+        else if (x < 0.2 && away.length) back(t, away[Math.floor(r() * away.length)]);
+        else if (s.phase === "stage" && !s.locked) talk(t, 5 + Math.floor(r() * 50));
+        else {
+          if (s.phase === "reveal") talks.push({ who: s.talker, round: s.round, last: s.last });
+          t.pass();
+        }
+      }
+      expect(talks.map((x) => x.last).lastIndexOf(false), `${seed}`).toBe(talks.length - 2);
+      expect(talks.at(-1)!.last, `${seed}`).toBe(true);
+      // Only the last word can go to somebody for a second time: when whoever was to have it has left.
+      const turns = talks.filter((x) => !x.last).map((x) => `${x.who} ${x.round}`);
+      expect(new Set(turns).size, `${seed}`).toBe(turns.length);
+    }
+  });
+
   it("stops waiting for somebody on the couch who has left", () => {
     const t = table(4);
     to(t, "bet");
@@ -1213,7 +1382,7 @@ describe("the subjects", () => {
 
   it("come with one short line for every moment, true in every case", () => {
     const seats = ["Bartholomewwww", "Alexandrinaaaa", "Maximilianooo", "Bernadetteeee", "Christopherrrr", "Wilhelminaaaaa", "Theodoreeeeeee"].map((name, i) => ({ id: `p${i}`, name }));
-    const lines = [breakLine(4, 4), breakLine(2, 6), breakLine(1, 4), stageLine(seats, "p0", false), stageLine(seats, "p0", true), RULE.later, RULE.only];
+    const lines = [breakLine(4, 4), breakLine(2, 6), breakLine(1, 4), stageLine(seats, "p0", false), stageLine(seats, "p0", true), idleLine(seats, "p0"), RULE.later, RULE.only];
     const base: Turn = { seats, talker: "p0", first: false, round: 1, opens: false, last: false, handed: null, excused: [], best: [] };
     const pick = (more: Partial<Turn>) => pickLine({ ...base, ...more });
     for (const more of [{}, { first: true }, { last: true }, { handed: "p1" }, { excused: ["p1"] }, { excused: ["p1", "p2"] }, { excused: ["p1", "p2", "p3"] }, { last: true, excused: ["p1"] }, { last: true, excused: ["p1", "p2"] }, { best: ["p0"] }, { round: 2, opens: true }]) lines.push(pick(more));

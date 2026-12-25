@@ -22,8 +22,8 @@ export type Script = Record<PlayerId, Part>;
 /** What is left to be dealt, best first. */
 export type Deck = Record<Kind, string[]>;
 
-/** More than a game of ten people can use. */
-const DRAW: Record<Kind, number> = { solo: 20, aside: 10, pair: 16, scene: 4 };
+/** More than a game of ten people can use. A scene for everybody at the table can't be about one of them, and only a few are, so among ten there is always one that isn't. */
+const DRAW: Record<Kind, number> = { solo: 20, aside: 10, pair: 16, scene: 10 };
 
 /** Never said before comes first, then whatever was said longest ago. */
 export function newDeck(rng: Rng, seen: Readonly<Record<string, number>>): Deck {

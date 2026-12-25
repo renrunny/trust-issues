@@ -289,7 +289,7 @@ export interface Tally {
 const ENOUGH_TO_JUDGE = 3;
 /** And it takes this many to be the steadiest of all: sitting out the hard ones is no way to win that. */
 const ENOUGH_TO_SHINE = 5;
-/** And not by a rounding error. Two people alone are always equally far from the middle, so neither of them is. */
+/** And not by a rounding error. Two people alone are always equally far from the middle, so neither of them is, whatever their signs say. */
 const STEADIER_BY = 0.002;
 
 /**
@@ -310,10 +310,10 @@ export function labelsOf(offs: Readonly<Record<PlayerId, readonly number[]>>, fi
     const type: Type = usual >= NAME_FROM ? "after" : usual <= -NAME_FROM ? "before" : (first[id] ?? 0) >= 0.3 ? "cured" : wobble[id] <= 0.2 ? "on" : "whenever";
     out[id] = { type, by: ms(usual) };
   }
-  // One metronome, and only if there is one.
+  // One metronome, and only if there is one: steadier than everybody, also than those who get another sign.
+  const [steady, next] = Object.keys(wobble).filter((id) => offs[id].length >= ENOUGH_TO_SHINE).sort((a, b) => wobble[a] - wobble[b]);
   const good = Object.keys(wobble).filter((id) => out[id].type === "on");
-  const [steady, next] = good.filter((id) => offs[id].length >= ENOUGH_TO_SHINE).sort((a, b) => wobble[a] - wobble[b]);
-  if (steady && (!next || wobble[next] - wobble[steady] > STEADIER_BY)) out[steady].type = "metronome";
+  if (good.includes(steady) && (!next || wobble[next] - wobble[steady] > STEADIER_BY)) out[steady].type = "metronome";
   // And one each of these, for whoever has the most of it.
   for (const what of ["voice", "pillow", "backbone"] as const) {
     const most = good.filter((id) => out[id].type === "on" && (tally[id]?.[what] ?? 0) >= (what === "backbone" ? 2 : 1)).sort((a, b) => tally[b][what] - tally[a][what])[0];
@@ -352,8 +352,12 @@ export const HAND_SECONDS = 2.5;
 export const OPEN = { from: 0.6, others: 1.2, all: 1.8 } as const;
 /** No tap counts before this: it bounces off the pad, and the same thumb can still lift. A tenth early for the clocks. */
 export const LIVE = OPEN.all - 0.1;
-/** Without anybody lifting, a heave is given up this long after it began. */
-export const LIFT_SECONDS = OPEN.all + 10;
+/**
+ * Without anybody lifting, a heave is given up this long after it began. No
+ * screen can say that time is short, so it has to be enough for an opera, and
+ * for everybody to calm down before it.
+ */
+export const LIFT_SECONDS = OPEN.all + 14;
 /** A tap that was made in time may take this long to get here. */
 export const LATE_SECONDS = 1;
 /** "set" and "lift" look the same, so somebody who presses Skip in the first does it twice. The second press is let off. */

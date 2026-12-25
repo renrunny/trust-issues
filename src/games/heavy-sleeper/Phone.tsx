@@ -20,6 +20,9 @@ import { DRUMMING, earlyLine, extraText, GRAB_HINT, handLine, heavyLine, mineTex
 
 const seconds = () => performance.now() / 1000;
 
+/** Big words, in rem. With large type or on a narrow phone they take as much of the width as on any other. */
+const big = (size: number): string => `min(${size}rem, ${(size * 4.3).toFixed(1)}vw)`;
+
 /** What the pad says to a tap that didn't lift anything. */
 interface Note {
   step: string;
@@ -54,6 +57,8 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
   /** When this pad was last touched or let go of, whatever came of it. */
   const last = useRef(-Infinity);
   const landed = useRef(0);
+  /** The step this phone has lifted in. Two fingers can land in one go, before anything is drawn again. */
+  const up = useRef<string | null>(null);
   const current = useRef(step);
   useLayoutEffect(() => {
     current.current = step;
@@ -84,14 +89,18 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
 
   if (grabbing || heaving) {
     const lift = (at: number) => {
+      up.current = step;
       buzz(35);
       setSent(step);
       setNote(null);
       void send({ type: "lift", at }).then((res) => {
         if (res.ok) return;
-        // Either the heave was over, or it was a pause or a clock that was off. The next step will tell; until then the pad is up again and says so.
-        setLate(step);
+        if (up.current === step) up.current = null;
         setSent((s) => (s === step ? null : s));
+        // In a pause the hub says so. Afterwards the pad simply says LIFT again.
+        if (res.code === "not_now") return;
+        // Either the heave was over, or a clock was off. The next step will tell; until then the pad is up again and says so.
+        setLate(step);
         if (current.current === step) setNote({ step, text: REFUSED, stays: true });
       });
     };
@@ -107,7 +116,7 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
       const since = t - last.current;
       last.current = t;
       landed.current = t;
-      if (lifted) return;
+      if (lifted || up.current === step) return;
       const at = phase === "lift" ? now() : -1;
       const what = touch(at, since);
       if (what === "lift") return lift(at);
@@ -136,20 +145,21 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
     const read = heaving && call && showsCall({ kind, mine: calls, encore: view.encore });
     const colour = { "--pad": live ? memberOf(me.avatar).color : "#262c52", "--pad-ink": live ? "#1b1730" : "#a9b3dc" } as CSSProperties;
     return (
-      <section className="flex flex-1 flex-col gap-2.5">
-        <header className="flex h-[9.2rem] shrink-0 flex-col items-center justify-center gap-2 text-center">
-          <h1 className={cx("font-display leading-[1.08] font-extrabold text-balance", read && "whitespace-nowrap")} style={{ fontSize: `${read ? Math.min(1.7, 19.5 / ems(title)) : 2.2}rem` }}>
+      <section className="heavy-phone flex flex-1 flex-col gap-2.5">
+        <header className="flex shrink-0 flex-col items-center justify-center gap-2 text-center">
+          <h1 className={cx("font-display leading-[1.08] font-extrabold text-balance", read && "whitespace-nowrap")} style={{ fontSize: big(read ? Math.min(1.7, 19.5 / ems(title)) : 2.2) }}>
             {title}
           </h1>
           {read && (
-            <p className="heavy-call w-full px-3 py-1.5" style={{ fontSize: `${Math.max(1.05, Math.min(1.75, 28 / ems(call.say)))}rem` }}>
+            <p className="heavy-call w-full px-3 py-1.5" style={{ fontSize: big(Math.max(1.05, Math.min(1.75, 28 / ems(call.say)))) }}>
               {call.say}
             </p>
           )}
         </header>
-        <Pad testid="lift" className={cx("heavy-pad", down && "heavy-down")} style={colour} onDown={onDown} onUp={onUp} label={words}>
+        {/* Some hold their phone with a thumb on the pad and tap with the other hand, so every finger counts. */}
+        <Pad testid="lift" drum={heaving} className={cx("heavy-pad", down && "heavy-down")} style={colour} onDown={onDown} onUp={onUp} label={words}>
           {grabbing && <Corner />}
-          <span className={cx("px-4 leading-[1.08] text-balance", live && !down && words === own ? "text-[2.5rem]" : "text-[1.9rem]")} role={words === own ? undefined : "status"}>
+          <span className="px-4 leading-[1.08] text-balance" style={{ fontSize: big(live && !down && words === own ? 2.5 : 1.9) }} role={words === own ? undefined : "status"}>
             {words}
           </span>
           {heaving && (
@@ -158,7 +168,7 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
             </span>
           )}
         </Pad>
-        <footer className="flex h-[3.2rem] shrink-0 items-center justify-center text-center">
+        <footer className="flex min-h-[3.2rem] shrink-0 items-center justify-center text-center">
           {grabbed ? (
             <p className="text-mute text-[1.1rem] leading-snug text-balance">{GRAB_HINT}</p>
           ) : heaving && mine?.handTo && !lit && !lifted ? (

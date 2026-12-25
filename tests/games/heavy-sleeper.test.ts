@@ -290,6 +290,9 @@ describe("the signs", () => {
     expect([l.a.type, l.b.type]).toEqual(["on", "metronome"]);
     // Two people are always equally far from the middle, so neither is the steady one.
     expect(Object.values(E.labelsOf({ a: Array(8).fill(0.101), b: Array(8).fill(-0.1) }, {})).map((x) => x.type)).toEqual(["on", "on"]);
+    // Also when one of them came late to the very first count and has another sign for it.
+    const two = E.labelsOf({ a: [-0.35, ...Array(7).fill(0.01)], b: [0.35, ...Array(7).fill(-0.01)] }, { a: -0.35, b: 0.35 });
+    expect([two.a.type, two.b.type]).toEqual(["on", "cured"]);
   });
 
   it("give everybody a sign of their own where they can", () => {
@@ -453,8 +456,84 @@ describe("Heavy Sleeper at the table", () => {
     const t = table();
     for (let i = 0; i < 3; i++) together(t);
     const go = toLift(t);
-    expect(go.lift("p1", state(t).opens.p1 + 0.3, 0.1)).toMatchObject({ ok: false, message: "That was only the light. Tap again." });
+    expect(go.lift("p1", state(t).opens.p1 + 0.3, 0.1)).toMatchObject({ ok: false, message: "That was only the light. You still get one tap." });
     expect(see(t).line).toBe("Nobody calls this one. No talking, no nodding, no counting.");
+  });
+
+  it("waits for a caller who takes their time, and for the others when the first of them lifts at the last moment", () => {
+    // An opera, by somebody who has to stop laughing first.
+    expect(heave(table(), { p1: 13, p2: 13.02, p3: 13.05, p4: 13.1 })).toMatchObject({ tier: "perfect", missing: [] });
+    const end = E.LIFT_SECONDS + E.LATE_SECONDS;
+    const h = heave(table(), { p1: end - 0.6, p2: end - 0.5, p3: end - 0.45, p4: end - 0.4 });
+    expect(h).toMatchObject({ tier: "perfect", missing: [], to: 0 });
+    // It doesn't go on for ever: one hand, and nobody behind it.
+    const t = table();
+    const go = toLift(t);
+    const start = t.now;
+    go.lift("p1", E.LIFT_SECONDS, 0.5);
+    until(t, "show");
+    expect((t.now - start) / 1000).toBeCloseTo(E.LIFT_SECONDS + E.PACK_SECONDS + E.LATE_SECONDS, 2);
+  });
+
+  it("lets the caller begin again after a pause, unless somebody has lifted", () => {
+    const t = table();
+    toLift(t);
+    t.now += 9000;
+    t.pause();
+    expect(see(t).phase).toBe("lift");
+    expect(t.info().clock!.elapsed).toBe(0);
+    // The buttons are dark once more, and what counts is the time since then.
+    const go = toLift(t);
+    expect(go.lift("p1", 1, 0.1).ok).toBe(false);
+    go.lift("p1", 6);
+    const { elapsed } = t.info().clock!;
+    t.pause();
+    expect(t.info().clock!.elapsed).toBe(elapsed);
+    for (const id of ["p2", "p3", "p4"]) go.lift(id, 6.1, 60.4);
+    expect(state(t).lifts).toMatchObject({ p1: 6 });
+  });
+
+  it("isn't over for the ones who wait for the call when two who missed the story tap at once", () => {
+    const t = table();
+    t.move("p1", { type: "grab" });
+    t.move("p2", { type: "grab" });
+    until(t, "set");
+    expect(["p1", "p2"]).toContain(state(t).caller);
+    expect(heave(t, { p3: 1.9, p4: 2.05, p1: 5, p2: 5.05 })).toMatchObject({ tier: "perfect", strays: ["p3", "p4"], missing: [], points: { p3: 0, p4: 0 } });
+    // Nobody had the time to take hold when the host skips the story.
+    const skipped = table();
+    skipped.now += 2000;
+    skipped.skip();
+    expect(heave(skipped, { p3: 1.9, p4: 2, p1: 5, p2: 5.05 })).toMatchObject({ tier: "perfect", missing: [] });
+    // Nor later on, when two have let a few heaves go by.
+    const back = table();
+    for (let i = 0; i < 2; i++) {
+      heave(back, { p1: 4, p2: 4.02 });
+      until(back, "set");
+    }
+    expect(state(back).idle).toMatchObject({ p1: 0, p3: 2, p4: 2 });
+    // Until then they are not waited for.
+    expect(heave(back, { p1: 4, p2: 4.02 }).tier).toBe("perfect");
+    until(back, "set");
+    expect(heave(back, { p3: 1.9, p4: 2, p1: 5, p2: 5.05 })).toMatchObject({ strays: ["p3", "p4"], missing: [] });
+  });
+
+  it("doesn't keep those who have taken hold waiting for the ones who are in the kitchen with their phones on", () => {
+    const took = (people: number, n: number) => {
+      const t = table(people);
+      for (let i = 1; i <= n; i++) t.move(`p${i}`, { type: "grab" });
+      until(t, "set");
+      return t;
+    };
+    expect(heave(took(4, 2), { p1: 5, p2: 5.05 })).toMatchObject({ tier: "perfect", missing: ["p3", "p4"] });
+    // Five of the six, at a table of ten.
+    expect(heave(took(10, 6), { p1: 5, p2: 5.02, p3: 5.04, p4: 5.06, p5: 5.08 }).tier).toBe("perfect");
+    // If hardly anybody has, they were all watching the story: it still takes most of them, but only once.
+    const one = took(4, 1);
+    expect(state(one).caller).toBe("p1");
+    expect(heave(one, { p1: 5, p2: 5.05 }).tier).toBe("few");
+    until(one, "set");
+    expect(heave(one, { p1: 5, p2: 5.05 }).tier).toBe("perfect");
   });
 
   it("doesn't take a tap from the future, or after the show has begun", () => {
@@ -887,11 +966,10 @@ describe("a chaotic evening", () => {
         } else if (x < 0.035 && t.people.length < 10) t.arrive(`n${i}`);
         else if (x < 0.05) {
           const before = elapsed();
-          t.table = pauseTable(t.table, t.now);
-          t.now += 90_000;
-          paused += 90;
-          t.table = resumeTable(t.table, t.now);
-          expect(elapsed()).toBe(before);
+          const waiting = state(t).phase === "lift" && !Object.keys(state(t).lifts).length;
+          t.pause(90_000);
+          expect(elapsed()).toBe(waiting ? 0 : before);
+          paused += 90 + before - elapsed();
         } else if (x < 0.08) t.skip();
         else if (x < 0.1) {
           if (!t.asleep.delete(p.id)) t.asleep.add(p.id);
@@ -1198,6 +1276,33 @@ describe("time on the screens", () => {
       // Nobody needs the rest all at once.
       expect(reveal(2, early), `${early}`).toEqual(["show3"]);
     }
+  });
+
+  /** What is heard of these moments on a screen whose clock stands at each of `at`, one frame after the other, and how many it says are over in the end. */
+  function played(moments: number[], at: number[]) {
+    const heard: number[] = [];
+    let t = 0;
+    let count = 0;
+    const now = () => t;
+    const screen = open<object>(() => {
+      const n = useMoments(now, moments, (i) => heard.push(i));
+      useLayoutEffect(() => void (count = n));
+      return null;
+    });
+    screen.show({});
+    for (t of at) screen.frame();
+    screen.show({});
+    return { heard, count };
+  }
+
+  it("keeps quiet about what it has missed while the laptop showed something else", () => {
+    expect(played([1, 2, 3, 4, 5, 6, 7], [0.5, 1, 6.5, 7])).toEqual({ heard: [0, 5, 6], count: 7 });
+  });
+
+  it("doesn't take back what has happened when it hears of a pause a little late, but starts over with a new clock", () => {
+    expect(played([1, 2, 3], [0.5, 1, 2.1, 1.7, 1.7, 1.9, 2, 2.5, 3])).toEqual({ heard: [0, 1, 2], count: 3 });
+    expect(played([1, 2, 3], [0.5, 1, 2.1, 1.7])).toMatchObject({ count: 2 });
+    expect(played([1, 2, 3], [0.5, 1, 2.1, 0])).toMatchObject({ count: 0 });
   });
 
   it("doesn't give a reveal away when the last one they waited for is sent home in a pause", () => {

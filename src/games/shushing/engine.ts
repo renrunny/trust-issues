@@ -96,6 +96,8 @@ export type Stage = 0 | 1 | 2;
 export const stageOf = (level: number): Stage => (level >= STAGES[2].from ? 2 : level >= STAGES[1].from ? 1 : 0);
 /** On top, for whoever breaks the silence, if nobody else tried it at the same moment. With 2, always going first won too often. */
 export const FIRST = 1;
+/** Beginning within this many seconds of each other is beginning together. */
+const TOGETHER = 0.6;
 /** Only on the first night, where all lines are loose. Later on, somebody has to ask first anyway. */
 export const firstPays = (stretch: number): boolean => nightOf(stretch) === 1;
 /** On top, for everybody who is awake, the audience too, when every line is out and she is still asleep. */
@@ -150,8 +152,6 @@ export interface Outcome {
   points: Record<PlayerId, number>;
 }
 
-const overlap = (a: Hold, b: Hold): number => Math.min(a.to, b.to) - Math.max(a.from, b.from);
-
 /** Settles a stretch. `holds` has only the lines that count, `speakers` everybody who had one to say. */
 export function settle(a: {
   stretch: number;
@@ -175,7 +175,8 @@ export function settle(a: {
   const corners: Corner[] = curve(a.sound, a.her, a.closing);
   const woke = wakesAt(a.sound, a.her, a.closing);
   const order = a.speakers.filter((id) => a.holds[id]).sort((x, y) => a.holds[x].from - a.holds[y].from);
-  const clash = firstPays(a.stretch) && order.length > 0 && tries.some((x) => x.why === "together" && overlap(x, a.holds[order[0]]) > 0);
+  // Whoever only talks into the end of the first line doesn't make it any less the first.
+  const clash = firstPays(a.stretch) && order.length > 0 && tries.some((x) => x.why === "together" && Math.abs(x.from - a.holds[order[0]].from) < TOGETHER);
   const began = (id: PlayerId) => Math.min(a.holds[id]?.from ?? Infinity, ...tries.filter((x) => x.who === id).map((x) => x.from));
   const said = order.map((id, i): Said => {
     const { from, to } = a.holds[id];

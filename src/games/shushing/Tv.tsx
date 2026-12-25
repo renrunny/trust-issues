@@ -300,7 +300,8 @@ export function Tv({ view, table }: TvProps<View>) {
         if (view.stretch === 3) return first ? { text: "Night 2: questions and answers.", size: 2.6 } : { text: "One after the other. Your phone says when." };
         if (view.stretch === 4) return coffee ?? { text: "Read your line. Don't say it yet." };
         if (view.stretch === 5) return first || !coffee ? { text: "Night 3: everything counts double.", size: 2.6 } : coffee;
-        return { text: "Last conversation. Whoever is behind has the last word." };
+        // With more than six only half of them have a line in it, and whoever is behind may not be one of those.
+        return { text: view.speakers.length === ids.length ? "Last conversation. Whoever is behind has the last word." : "Last conversation. Read your line. Don't say it yet." };
       }
       case "stretch":
         if (!opened) return { text: "Shhh.", size: 2.6 };
@@ -527,6 +528,8 @@ function Morning({ view, table, owl, clock }: { view: View; table: TableView; ow
   const behind = winners.length <= 2 ? winners : [];
   const rest = table.seats.filter((s) => !behind.includes(s.id)).map((s) => s.id);
   const left = Math.ceil(rest.length / 2);
+  // Three names next to each other only fit if every other one hangs lower.
+  const crowded = left > 2;
   const side = (k: number) => Math.min(172, 344 / Math.max(1, k));
   const size = Math.min(170, side(left) * (many ? 1.72 : 1.32));
   const spot = (i: number): Spot => {
@@ -534,7 +537,7 @@ function Morning({ view, table, owl, clock }: { view: View; table: TableView; ow
     const k = mine ? left : rest.length - left;
     const j = mine ? i : i - left;
     const gap = side(k);
-    return { x: (mine ? 190 : 1026) + (j - (k - 1) / 2) * gap, y: 436 + size * (many ? 0.24 : 0.44), size, row: "front", room: many ? gap * 1.9 : gap - 8, side: mine ? -1 : 1 };
+    return { x: (mine ? 190 : 1026) + (j - (k - 1) / 2) * gap, y: 436 + size * (many ? 0.24 : 0.44), size, row: "front", room: crowded ? gap * 1.9 : gap - 8, side: mine ? -1 : 1 };
   };
   const most = Math.max(...table.seats.map((s) => ((view.scores[s.id] ?? 0) === best ? (view.fingers[s.id] ?? 0) : 0)));
   const points = (id: PlayerId) => (
@@ -609,8 +612,8 @@ function Morning({ view, table, owl, clock }: { view: View; table: TableView; ow
         </At>
       ))}
       {rest.map((id, i) => (
-        <At key={id} x={spot(i).x} y={many ? 480 + (i % 2) * 26 : 493} from="middle" z={26}>
-          <Name id={id} table={table} room={spot(i).room} size={many ? 1.2 : 1.5} single={many} />
+        <At key={id} x={spot(i).x} y={crowded ? 480 + (i % 2) * 26 : 493} from="middle" z={26}>
+          <Name id={id} table={table} room={spot(i).room} size={many ? 1.2 : 1.5} single={crowded} />
         </At>
       ))}
     </Scene>

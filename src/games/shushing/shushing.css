@@ -384,7 +384,7 @@
 .shushing-cue { margin-bottom: 0.5rem; padding-bottom: 0.5rem; border-bottom: 0.14rem dashed #22143f55; font-size: 1.1rem; font-weight: 700; line-height: 1.25; text-wrap: balance; }
 .shushing-cue q { font-weight: 800; }
 .shushing-label { font-size: 1.05rem; font-weight: 700; opacity: 0.72; }
-.shushing-line { display: grid; flex: 1; place-items: center; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; line-height: 1.12; text-wrap: balance; }
+.shushing-line { display: grid; flex: 1; place-items: center; font-size: var(--type); font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; line-height: 1.12; text-wrap: balance; }
 .shushing-flap {
   position: absolute;
   inset: -0.22rem;
@@ -459,6 +459,26 @@
   .shushing-ear[data-big] { gap: 2.2rem; padding-top: 1.4rem; }
   .shushing-ear[data-big] .shushing-ring { width: 5.4rem; height: 5.4rem; }
   .shushing-use { min-height: 9rem; }
+  /* If something is off the screen all the same, a thumb on the card has to be able to bring it up. Not where it lifts the flap. */
+  .shushing-slip:not([data-flap]) { touch-action: pan-y; }
+}
+/* An old iPhone, or any small one on which somebody has set large type. */
+@media (max-height: 540px) {
+  .shushing-phone { gap: 0.35rem; }
+  .shushing-slip { min-height: 5.6rem; padding-block: 0.2rem 0.4rem; }
+  .shushing-cue { font-size: 0.95rem; line-height: 1.15; }
+  .shushing-label { font-size: 0.95rem; line-height: 1.2; }
+  .shushing-line { font-size: min(var(--type), var(--small)); line-height: 1.08; }
+  .shushing-hint { height: 2.4rem; font-size: 0.95rem; line-height: 1.16; }
+}
+@media (max-height: 540px) and (max-width: 319px) {
+  .shushing-hint { font-size: 0.86rem; }
+}
+@media (max-height: 460px) {
+  .shushing-say { min-height: 3.4rem; font-size: 1.4rem; }
+  .shushing-noise:not(.shushing-noise-big) { height: 3.1rem; font-size: 0.98rem; }
+  .shushing-noise:not(.shushing-noise-big) small { display: none; }
+  .shushing-bottom, .shushing-ear { min-height: 3.1rem; }
 }
 
 /* She is up */

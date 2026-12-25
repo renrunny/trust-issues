@@ -178,6 +178,8 @@ export const LAST_FEW_SECONDS = 3;
 export const LAST_FEW_FROM = { pick: 5, bet: 8 } as const;
 /** From "you may begin" to thumb down. */
 export const stageSeconds = (first: boolean): number => (first ? 18 : 12);
+/** No thumb by then, and the TV says what everybody is waiting for. */
+export const IDLE_FROM = 6;
 /** After something shorter than a second, which was a tap and not a speech. */
 export const AGAIN_SECONDS = 8;
 /** This many taps, and they had nothing to say. */

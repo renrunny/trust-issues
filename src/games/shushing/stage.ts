@@ -167,10 +167,10 @@ type Heard = Pick<View, "phase" | "sound" | "her" | "closing" | "base" | "upTo" 
 /** The moment of the stretch that is on the TV: a second behind, so that everything has arrived. */
 export const shownAt = (view: Pick<View, "base" | "closing">, playhead: number): number => Math.min(view.base + playhead - BEHIND, view.closing);
 
-/** Everything known to have made a noise by then. While it was still loud in the last report, it still is. */
+/** Everything known to have made a noise by then. While it was still loud in the last report, it still is. Buttons report so seldom that a laugh would have holes in it otherwise. */
 export function soundBy(view: Heard, at: number): Span[] {
   const last = view.sound[view.sound.length - 1];
-  if (!view.on || !last || view.upTo >= at || last[1] < view.upTo - 2.5) return view.sound;
+  if (!view.on || !last || last[1] >= at || last[1] < view.upTo - 2.5) return view.sound;
   return merge([...view.sound, [last[1], at]]);
 }
 
