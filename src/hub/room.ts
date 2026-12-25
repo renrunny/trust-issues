@@ -34,6 +34,7 @@ import {
   type TableCtx,
   type TableState,
 } from "./table";
+import { hasTag, withTag, type Tags } from "./tags";
 import type { BoxSeat, BoxView, HubAction, NightEntry, Pace, RoomView, Stage } from "./types";
 
 /* ------------------------------------------------------------------ */
@@ -95,8 +96,8 @@ export interface Room {
   /** Shows already written down, by their own number. */
   showLogged: number;
   night: NightEntry[];
-  /** Tag of the last request from each screen that would do harm if it were carried out twice. */
-  asked?: Record<string, string>;
+  /** Tags of the last requests from each screen that changed something. */
+  asked?: Tags;
   /** Games up to this number belong to a house the TV has since left. */
   booked?: number;
 }
@@ -475,8 +476,6 @@ function start(room: Room, meta: GameMeta, rules: AnyRules, ctx: HubCtx): HubRes
 
 /** Requests aimed at the scene on the screen they came from. On any other scene they would do something nobody asked for. */
 const SCENIC: ReadonlySet<HubAction["do"]> = new Set(["open", "shelf", "start", "again", "swap", "shuffle", "bots", "option"]);
-/** Requests that would undo or double themselves if a lost answer made a phone send them twice. */
-const ONCE: ReadonlySet<HubAction["do"]> = new Set(["swap", "shuffle", "extend"]);
 
 /** Carries out a request, unless it comes too late or for the second time. Then nothing happens, which is what the sender wants. */
 export function hubAsk(
@@ -488,11 +487,11 @@ export function hubAsk(
   ctx: HubCtx,
 ): HubResult {
   if (sent.at !== undefined && sent.at !== prev.moment && SCENIC.has(action.do)) return same(prev);
-  const once = sent.tag && ONCE.has(action.do) ? sent.tag : null;
   const who = actor.kind === "host" ? "host" : actor.id;
-  if (once && prev.asked?.[who] === once) return same(prev);
+  if (hasTag(prev.asked, who, sent.tag)) return same(prev);
   const res = hubReduce(prev, actor, action, rules, ctx);
-  if (once && res.ok && res.changed) res.room.asked = { ...res.room.asked, [who]: once };
+  // The clock asks all the time, and asking it twice does no harm.
+  if (sent.tag && action.do !== "tick" && res.ok && res.changed) res.room.asked = withTag(res.room.asked, who, sent.tag);
   return res;
 }
 
