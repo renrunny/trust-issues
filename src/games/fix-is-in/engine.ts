@@ -44,17 +44,17 @@ export const fieldSize = (people: number): number => (people <= 4 ? 4 : people <
 
 export interface Course {
   id: "dry" | "mud" | "night";
-  name: string;
   /** A stretch where everybody is slow, and some slip by themselves. In percent of the track. */
   mud: readonly [number, number] | null;
   /** A stretch that goes downhill: everybody takes bigger steps, some much bigger. */
   hill: readonly [number, number] | null;
 }
 
+/** The county fair, then the same track after the rain, then at night and downhill. */
 export const COURSES: readonly Course[] = [
-  { id: "dry", name: "The county fair", mud: null, hill: null },
-  { id: "mud", name: "Same track, after the rain", mud: [38, 60], hill: null },
-  { id: "night", name: "Same track, at night, downhill", mud: null, hill: [66, 100] },
+  { id: "dry", mud: null, hill: null },
+  { id: "mud", mud: [38, 60], hill: null },
+  { id: "night", mud: null, hill: [66, 100] },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -82,6 +82,9 @@ export const TUNE = {
   /** Percent of the track the rocket adds, over two beats. It nearly always goes to somebody who was tripped, so a big one undoes the trip. */
   rocket: 5,
   rocketAt: 60,
+  /** It keeps this many beats away from everybody else's trip, so that the room knows where to look, but it never waits longer than that for a quiet moment. */
+  rocketApart: 2,
+  rocketWaits: 6,
   /** Trips happen between these beats. */
   firstTrip: 3.6,
   lastTrip: 16.6,
@@ -188,6 +191,8 @@ function attempt(field: readonly Starter[], trips: readonly Trip[], course: Cour
   const favorite = 1 + TUNE.favorite + TUNE.favoriteMore * (n - 4);
   const customers = all.filter((i) => field[i].backed);
   let rocket: { lane: number; at: number; until: number } | null = null;
+  // With five or six trips there is no quiet moment to wait for.
+  let patience = trips.length < 5 ? TUNE.rocketWaits : 0;
   // Nobody slips by themselves while the room should be looking at a trip, or with a rocket on.
   const quiet = (lane: number, b: number) => due.some((t) => b > t.at - 3 && b < t.at + TUNE.down) || (rocket?.lane === lane && b < rocket.until);
 
@@ -200,11 +205,11 @@ function attempt(field: readonly Starter[], trips: readonly Trip[], course: Cour
       falls.push({ runner: field[t.lane].id, kind: t.trick, at: b, until: b + TUNE.down, spot: pos[t.lane][b], hideout: spots[falls.length % spots.length] });
     }
     if (!rocket && front >= TUNE.rocketAt && customers.length > 1) {
-      // For whoever is last, as long as somebody is rooting for them. It waits until they are on their feet.
+      // For whoever is last at this moment, as long as somebody is rooting for them. They have to be on their feet, and stay there.
       const lane = customers.reduce((last, i) => (pos[i][b] < pos[last][b] ? i : last));
-      let at = b;
-      while (at < upAt[lane] || due.some((t) => t.lane === lane && t.at < at + 2 && t.at + TUNE.down > at)) at++;
-      rocket = { lane, at, until: at + 2 };
+      const falling = b < upAt[lane] || due.some((t) => t.lane === lane && t.at >= b && t.at < b + 2);
+      const upstaged = patience-- > 0 && due.some((t) => Math.abs(t.at - b) < TUNE.rocketApart);
+      if (!falling && !upstaged) rocket = { lane, at: b, until: b + 2 };
     }
     for (let i = 0; i < n; i++) {
       const p = pos[i][b];
@@ -362,8 +367,8 @@ export const SHOW = {
   /** "There has been an objection." */
   objection: 2.4,
   /** One piece of tape: never longer, never shorter than this, and all of them together about this long. */
-  clip: { most: 5.2, least: 3.4, all: 16.4 },
-  /** How far into a piece of tape the culprit pops out and the name goes up, as a share of it. The rest is for reading and shouting. */
+  clip: { most: 5.6, least: 3.4, all: 17.6 },
+  /** How far into a piece of tape the scenery falls over, as a share of it. The rest is for reading and shouting. */
   name: 0.4,
   /** Who had clean hands. */
   coda: 3.4,
@@ -393,8 +398,12 @@ export interface ReplayTimes {
   clips: number[];
   /** How long each of them is. */
   length: number;
-  /** When the culprit of each is named. */
+  /** When the culprit of each is caught. The face comes first, and has the light to itself. */
   names: number[];
+  /** Then the sign with the name on it. */
+  signs: number[];
+  /** And then what there is to say about it. */
+  lines: number[];
   coda: number;
   end: number;
 }
@@ -402,6 +411,9 @@ export interface ReplayTimes {
 export function replayTimes(clips: number): ReplayTimes {
   const length = Math.max(SHOW.clip.least, Math.min(SHOW.clip.most, SHOW.clip.all / Math.max(1, clips)));
   const starts = Array.from({ length: clips }, (_, i) => SHOW.objection + i * length);
+  const names = starts.map((t) => t + length * SHOW.name);
+  // The more pieces, the less time between one beat and the next.
+  const [sign, line] = clips <= 3 ? [0.4, 0.9] : clips === 4 ? [0.4, 0.7] : [0.25, 0.5];
   const coda = SHOW.objection + clips * length;
-  return { clips: starts, length, names: starts.map((t) => t + length * SHOW.name), coda, end: coda + SHOW.coda };
+  return { clips: starts, length, names, signs: names.map((t) => t + sign), lines: names.map((t) => t + line), coda, end: coda + SHOW.coda };
 }
