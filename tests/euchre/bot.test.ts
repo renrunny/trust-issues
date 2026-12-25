@@ -63,8 +63,8 @@ function done(trump: Suit, from: Seat, ...cards: Card[]) {
 }
 
 /** Seat 0 has to say whether to order up the turned card. */
-const firstRound = (hand: Card[], up: Card, dealer: Seat = 3): TableView =>
-  midway({ hands: [hand, five(), five(), five()], dealer, phase: "order", trump: null, maker: null, up, upState: "up" });
+const firstRound = (hand: Card[], up: Card, dealer: Seat = 3, score: [number, number] = [0, 0]): TableView =>
+  midway({ hands: [hand, five(), five(), five()], dealer, phase: "order", trump: null, maker: null, up, upState: "up", score });
 
 /** Every skill that shouldn't get an obvious thing wrong, with a few different dice. */
 function everyone(view: TableView, check: (move: Move) => void, skills: readonly Skill[] = ["normal", "sharp"]): void {
@@ -180,6 +180,11 @@ describe("obvious plays", () => {
     everyone(firstRound(["JH", "JD", "AH", "KH", "AS"], "QH"), (move) => expect(move).toEqual({ t: "order", alone: true }));
   });
 
+  it("calls a hand that can't lose, however far ahead or behind", () => {
+    const scores: [number, number][] = [[9, 0], [9, 5], [9, 8], [8, 2], [5, 9], [0, 9]];
+    for (const score of scores) everyone(firstRound(["JH", "JD", "AH", "KH", "AS"], "QH", 3, score), (move) => expect(move.t).toBe("order"), ["sharp"]);
+  });
+
   it("passes with nothing at all", () => {
     everyone(firstRound(["9C", "TD", "9S", "QD", "TC"], "JH"), (move) => expect(move).toEqual({ t: "pass" }));
   });
@@ -210,6 +215,9 @@ describe("hints", () => {
         expect(why).toMatch(/^[A-Z][^{}]+\.$/);
         expect(why.length).toBeLessThan(160);
         said.add(why);
+        const [trump, card] = [view.trump!, move.t === "play" ? move.card : "9C"];
+        if (why.startsWith("Nobody can beat this card")) expect(suitIn(card, trump)).toBe(trump);
+        if (why.startsWith("You have no sure winner")) expect(view.me!.hand).not.toContain(`J${trump}`);
         if (why.startsWith("Your partner is already winning")) {
           const cards = view.trick.map((p) => p.card);
           expect(teamOf(view.trick[winnerOf(cards, view.trump)].seat)).toBe(teamOf(view.me!.seat));
@@ -218,6 +226,26 @@ describe("hints", () => {
     }
     expect(said.size).toBeGreaterThan(20);
   }, 60_000);
+});
+
+describe("what a hint says", () => {
+  /** Seat 0 leads after one trick, in hearts. Seat 1 made trump. */
+  const leading = (...hand: Card[]) =>
+    hintFor(midway({ hands: [hand, five(), five(), five()], tricks: [done("H", 1, "AH", "9H", "KH", "TH")], leader: 0 }), seededRng(4))!;
+
+  it("doesn't deny a sure winner that stays in the hand", () => {
+    const { move, why } = leading("JH", "9D", "TS", "QS");
+    expect(move).not.toEqual({ t: "play", card: "JH" });
+    expect(why).not.toContain("no sure winner");
+  });
+
+  it("doesn't promise that a plain ace can't be trumped", () => {
+    const hands = [["AC", "9C", "9D", "TS"], five(), five(), five()] as Card[][];
+    const view = midway({ hands, trick: trick(3, "KC"), leader: 3, tricks: [done("H", 1, "AH", "9H", "KH", "TH")] });
+    const { move, why } = hintFor(view, seededRng(4))!;
+    expect(move).toEqual({ t: "play", card: "AC" });
+    expect(why).toContain("unless somebody trumps it");
+  });
 });
 
 describe("the solver", () => {
