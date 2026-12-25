@@ -71,17 +71,19 @@ export function ReportCard({ view, me }: Pick<ScreenProps, "view" | "me">) {
   const people = [
     r.victim && <Person key="victim" view={view} {...r.victim} role="Favorite victim" did="fooled" />,
     r.nemesis && <Person key="nemesis" view={view} {...r.nemesis} role="Nemesis" did="fooled you" />,
-    r.fan && <Person key="fan" view={view} {...r.fan} role="Biggest fan" did="voted for you" />,
+    r.fan && <Person key="fan" view={view} {...r.fan} role="Biggest fan" did="cheered" />,
   ]
     .filter(Boolean)
     .slice(0, 2);
+  // A shelf full of prizes says enough about the night. The numbers make room for them.
+  const facts = r.facts.slice(0, r.awards.length > 1 && people.length > 1 && r.quote ? 2 : 4);
   const empty = !r.awards.length && !r.facts.length && !people.length && !r.quote;
 
   return (
     <article className="report" aria-label={`${me.name}'s report card`} data-testid="report-card">
       <div className="report-picture" style={{ background: memberOf(me.avatar).color }}>
         <Rays />
-        <Character index={me.avatar} mood={first ? "win" : r.place === r.of ? "sly" : "happy"} crowned={first} className="report-character" style={{ fontSize: first ? "7.1rem" : "8rem" }} />
+        <Character index={me.avatar} mood={first ? "win" : r.place === r.of ? "sly" : "happy"} crowned={first} className="report-character" style={{ fontSize: first ? "6.5rem" : "7.3rem" }} />
         <p className="report-place" data-first={first || undefined}>
           <span className="font-display report-nth">{ordinal(r.place)}</span>
           <span className="block font-bold">of {r.of}</span>
@@ -110,9 +112,9 @@ export function ReportCard({ view, me }: Pick<ScreenProps, "view" | "me">) {
             </ul>
           )}
 
-          {r.facts.length > 0 && (
-            <ul className={cx("report-facts", r.facts.length === 1 && "grid-cols-1")} aria-label="Your night in numbers">
-              {r.facts.slice(0, 4).map((f) => (
+          {facts.length > 0 && (
+            <ul className={cx("report-facts", facts.length === 1 && "grid-cols-1")} aria-label="Your night in numbers">
+              {facts.map((f) => (
                 <li key={f.label}>
                   <span className="font-display tabular text-[2rem] leading-none font-extrabold">{f.n}</span>
                   <span className="leading-[1.1] font-bold">{counted(f.label, f.n)}</span>

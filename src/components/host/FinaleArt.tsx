@@ -185,7 +185,7 @@ export function ChipArt({ className, style }: Props) {
 export function TorchArt({ className, style }: Props) {
   return (
     <svg viewBox="0 0 220 180" aria-hidden className={className} style={{ width: "2.2em", height: "1.8em", overflow: "visible", flex: "none", ...style }}>
-      <path className="bond-beam" d="M50 80L118 -34a108 126 0 1 1 0 248L50 100z" fill="#ffe27a" />
+      <path className="bond-beam" d="M50 80L118 -46a108 122 0 1 1 0 240L50 100z" fill="#ffe27a" />
       <path d="M2 80h30v20H2z" fill="#ff5470" {...line} />
       <path d="M30 78l20-10v44l-20-10z" fill="#ffcc3d" {...line} />
       <path d="M12 80v20" {...thin} />
