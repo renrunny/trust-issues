@@ -9,13 +9,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { PhoneProps } from "@/hub/contract";
 import { cx, ems } from "@/hub/kit";
-import { fx, LookUp } from "@/party";
+import { LookUp } from "@/party";
 import { PHONE } from "./lines";
 import { Noise } from "./Noise";
 import type { Act, Move, View } from "./rules";
 import { playAwake } from "./speaker";
 import { goesOn, wordsOf } from "./stage";
-import { playVoice } from "./voices";
+import { knock, playVoice } from "./voices";
 
 /** Right after the song (ms), and this long before the time is up. */
 const AFTER = 300;
@@ -65,16 +65,22 @@ function Ticker({ act, next, notes }: { act: Act; next: number; notes: boolean }
   );
 }
 
+/** When the finger landed, on the clock of performance.now(). An old phone that is still drawing the last tap only gets round to this one later. */
+const landed = (e: { timeStamp: number }): number => {
+  const now = performance.now();
+  return e.timeStamp <= now && now - e.timeStamp < 1000 ? e.timeStamp : now;
+};
+
 /** Every finger counts: people drum with two thumbs, and the second comes down before the first has left. */
-function TapPad({ onTap, off, children }: { onTap: () => void; off: boolean; children: React.ReactNode }) {
+function TapPad({ onTap, off, children }: { onTap: (at: number) => void; off: boolean; children: React.ReactNode }) {
   const pad = useRef<HTMLButtonElement>(null);
   const tap = useRef(onTap);
   useLayoutEffect(() => {
     tap.current = onTap;
   });
-  const hit = () => {
+  const hit = (e: { timeStamp: number }) => {
     if (off) return;
-    tap.current();
+    tap.current(landed(e));
     pad.current?.animate([{ transform: "translateY(0.4rem)" }, { transform: "none" }], { duration: 130, easing: "ease-out" });
   };
   return (
@@ -87,12 +93,12 @@ function TapPad({ onTap, off, children }: { onTap: () => void; off: boolean; chi
       data-off={off ? "" : undefined}
       className="woodpecker-pad"
       onPointerDown={(e) => {
-        if (e.button === 0) hit();
+        if (e.button === 0) hit(e);
       }}
       onKeyDown={(e) => {
         if (e.repeat || (e.key !== " " && e.key !== "Enter")) return;
         e.preventDefault();
-        hit();
+        hit(e);
       }}
       onContextMenu={(e) => e.preventDefault()}
     >
@@ -140,6 +146,10 @@ export function Drum({ view, table, me, send, quietButton }: Omit<PhoneProps<Vie
     t.tries = 0;
     if (!t.sent && t.at.length < all) t.at = [];
   }, [paused, all, sent]);
+  // Everybody knows that it has begun, and there is nothing here: after such a pause, or a reload. They get the whole time again, not what was left.
+  useEffect(() => {
+    if (begun && !locked && !paused && !tape.current.at.length) void send({ type: "begin", again: true });
+  }, [begun, locked, paused, send]);
 
   const finish = useCallback(async () => {
     const t = tape.current;
@@ -160,11 +170,14 @@ export function Drum({ view, table, me, send, quietButton }: Omit<PhoneProps<Vie
   });
   useEffect(() => {
     const running = timers.current;
+    const t = tape.current;
     return () => {
-      Object.values(running).forEach(clearTimeout);
+      clearTimeout(running.shut);
+      // A lullaby ends on two notes, and the second is due when this screen has gone already.
+      if (t.at.length < all) clearTimeout(running.second);
       hush.current();
     };
-  }, []);
+  }, [all]);
 
   // Out they go right after the last syllable. If that fails, or a pause comes in between, as soon as possible.
   useEffect(() => {
@@ -192,7 +205,7 @@ export function Drum({ view, table, me, send, quietButton }: Omit<PhoneProps<Vie
     hush.current();
     if (mine.quiet) return;
     hush.current = playAwake(() => {
-      if (pass === 1 || !mine.voice) return fx.knock();
+      if (pass === 1 || !mine.voice) return knock();
       const { note, then } = act.notes[i];
       const { voice } = mine;
       playVoice(voice, note, 0, then ? then.after : 0.45);
@@ -200,19 +213,18 @@ export function Drum({ view, table, me, send, quietButton }: Omit<PhoneProps<Vie
     });
   };
 
-  const tap = () => {
+  const tap = (at: number) => {
     const t = tape.current;
     const i = t.at.length;
-    const now = performance.now();
-    t.last = now;
+    t.last = performance.now();
     if (t.sent || i >= all) return;
     clearTimeout(timers.current.second);
     sound(i);
     if (i === 0) {
-      t.first = now;
-      void send({ type: "begin", ...(held.again ? { again: true } : {}) });
+      t.first = at;
+      void send({ type: "begin", ...(held.again || begun ? { again: true } : {}) });
     }
-    t.at.push(Math.round(now - t.first));
+    t.at.push(Math.max(0, Math.round(at - t.first)));
     setNext(i + 1);
     if (pass === 2) {
       setOpen(true);

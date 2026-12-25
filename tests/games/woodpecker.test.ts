@@ -14,6 +14,7 @@ import * as T from "@/games/woodpecker/timing";
 import { TUNE, TUNES } from "@/games/woodpecker/tunes";
 import { isRefusal, type Table } from "@/hub/contract";
 import { ems } from "@/hub/kit";
+import { returnTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
 
 const table = (people = 4, seed = 1, options = {}) => new TestTable(meta, rules, { people, seed, options });
@@ -260,6 +261,34 @@ describe("what each screen may know", () => {
       else t.pass();
     }
     expect(t.over).toBe(true);
+  });
+
+  it("never has the TV tick while there is something to listen to", () => {
+    // The hub ticks through the last five seconds of a clock that isn't steady, for as long as anybody is waited for.
+    const ticks = () => !t.table.clock!.steady && rules.waiting(state(t)).length > 0;
+    const t = table(4);
+    toLive(t);
+    const heard = new Set<string>();
+    for (let i = 0; i < 300 && !t.over; i++) {
+      const v = see(t);
+      if (v.phase === "live" && !v.locked && !v.begun) {
+        // Before the first tap it is an ordinary countdown, and the right thing to hear.
+        expect(ticks()).toBe(true);
+        t.move(performer(t), { type: "begin" });
+        expect(ticks(), "live").toBe(false);
+        t.now += 7000;
+        tap(t);
+        continue;
+      }
+      if (v.play) {
+        heard.add(v.phase);
+        expect(ticks(), v.phase).toBe(false);
+      }
+      t.pass();
+    }
+    expect([...heard].sort()).toEqual(["relay", "replay", "tail"]);
+    // And where there are no live pings, the TV still hears of a playback before its first note.
+    expect(meta.pollMs).toBeLessThanOrEqual(T.LEAD.replay * 500);
   });
 
   it("has the TV play for a phone that makes no sound, whenever somebody notices", () => {
@@ -743,6 +772,35 @@ describe("when people are late, gone or not in the mood", () => {
       until(t, "relay", 2);
       const parts = see(t).play!.parts!;
       expect(parts.map((p) => p.on), how).toEqual(parts.map((p) => (p.by === who ? "tv" : "phone")));
+    }
+  });
+
+  it("remembers that somebody had it from the knocks when they were out for the count", () => {
+    for (const back of ["count", "live", "replay"] as const) {
+      const t = table(4);
+      toLive(t);
+      const by = performer(t);
+      const [a, b, c] = others(t);
+      tap(t);
+      guess(t, a);
+      for (const id of [b, c]) guess(t, id, false);
+      t.leave(a);
+      until(t, "count");
+      expect(see(t).count).toMatchObject({ heard: [], of: 2 });
+      until(t, back);
+      if (back === "live") until(t, "live", 2);
+      t.people.find((p) => p.id === a)!.gone = false;
+      t.table = returnTable(t.table, rules, a, t.ctx()).table;
+      expect(see(t).count).toMatchObject({ heard: [a], of: 3 });
+      expect(see(t, a).me).toMatchObject({ heard: true });
+      expect(see(t, a).me!.struck).toBeUndefined();
+      if (back !== "replay") {
+        until(t, "live", 2);
+        tap(t);
+      }
+      until(t, "reveal");
+      expect(see(t).reveal).toMatchObject({ knocks: [a], never: [b, c], of: 3, points: { [by]: 3, [a]: 3, [b]: 0, [c]: 0 } });
+      expect(see(t).reveal!.instead[a]).toBeUndefined();
     }
   });
 

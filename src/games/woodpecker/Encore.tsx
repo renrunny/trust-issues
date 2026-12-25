@@ -18,7 +18,7 @@ import { DESK } from "./props";
 import type { View } from "./rules";
 import { bench, current, FIGURE, lineup, SEAT, type Spot } from "./stage";
 import { swing } from "./swing";
-import { lengths, playVoice } from "./voices";
+import { lengths, playVoice, useNotes } from "./voices";
 import { HOLE } from "./world";
 
 const unit = (n: number) => `${n / 16}rem`;
@@ -61,13 +61,13 @@ export function Encore({ view, table }: TvProps<View>) {
   const { songs, bows, best, least, alone } = useMemo(() => programme(encore ?? []), [encore]);
 
   const sounds = useMemo(() => songs.flatMap((s) => s.notes.at.map((at, i) => ({ at, note: s.notes.note[i], long: s.notes.long[i], by: s.by }))), [songs]);
-  useBeats(
+  useNotes(
     own,
     sounds.map((s) => s.at),
-    (i) => playVoice(voices[sounds[i].by], sounds[i].note, 0, sounds[i].long),
+    (i, at) => playVoice(voices[sounds[i].by], sounds[i].note, at, sounds[i].long),
     "encore",
   );
-  useBeats(own, alone, () => fx.knock(0, 0.16), "alone");
+  useNotes(own, alone, (_, at) => fx.knock(at, 0.16), "alone");
   const marks = [...songs.map((s) => s.from), bows, best, least];
   const n = useBeats(
     own,
