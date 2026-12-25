@@ -73,6 +73,8 @@ export interface GameMeta {
   options?: OptionSpec[];
   /** How to play, in at most five short lines. Shown on the box page and on phones. */
   howto: string[];
+  /** Set to "low" if the fewest points win, as in golf. Only for the house records. */
+  scoring?: "low";
   /** "draft" keeps a game off the shelf of the live site; it still shows under `npm run dev`. */
   status: "ready" | "draft";
   /** Lower numbers stand further left on the shelf. Leave it out to be sorted by title after those. */
@@ -221,6 +223,9 @@ export interface GameRules<S = unknown, M = unknown, V = unknown> {
    * What one screen may see right now. This is the privacy boundary: anything
    * returned here can be read by a curious teenager with developer tools.
    * `me` is null for the TV and for everyone who is only watching.
+   *
+   * step(), waiting(), scores(), timer() and results() don't pass through it:
+   * what they say goes to every screen as it is, so keep secrets out of them.
    */
   view(state: S, me: PlayerId | null, table: TableInfo): V;
 
@@ -229,12 +234,15 @@ export interface GameRules<S = unknown, M = unknown, V = unknown> {
    * turned away as out of date if the label has changed since the screen was
    * drawn, so change it whenever old answers stop counting, and don't change
    * it while several people are answering the same thing.
+   *
+   * Every screen gets to read it: "pick:2", never "pick:2:queen of spades".
    */
   step(state: S): string;
 
   /**
    * Who the game is waiting for. Their phones buzz, the TV shows it, and
    * computer players among them are given their turn. Empty during reveals.
+   * Everybody sees who is on this list, so being on it can't be a secret.
    */
   waiting(state: S): PlayerId[];
 

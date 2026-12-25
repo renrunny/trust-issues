@@ -1,0 +1,256 @@
+/*
+ * The Euchre table on the TV (Tv.tsx) and in the hand (Phone.tsx).
+ *
+ * TV sizes are in rem on 76 x 40 rem. Team 0 is always red and
+ * team 1 always paper white, like the two colours of the pack, and each team
+ * keeps its colour on names, scores and tricks.
+ */
+
+[data-team="0"] { --team: #d9203f; --team-ink: #fff; --team-soft: #ff8095; }
+[data-team="1"] { --team: #fff8ec; --team-ink: #1b1330; --team-soft: #fff8ec; }
+
+/* ---------------------------------------------------------------- TV */
+
+.eu-table { position: relative; width: 76rem; height: 40rem; margin: 0 auto; flex: none; }
+.eu-top { position: absolute; left: 50%; top: 6.7rem; width: 49rem; height: 28.4rem; margin-left: -24.5rem; }
+/* Only its light. The lamp itself would hang in front of the hub's top bar and the room code. */
+.eu-lamp { position: absolute; left: 50%; top: -8.4rem; width: 20rem; margin-left: -10rem; pointer-events: none; }
+.eu-lamp .lamp-shade { display: none; }
+
+.eu-player { position: absolute; width: 0; height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.eu-player > svg, .eu-player > span { flex: none; }
+.eu-player { transition: filter 0.3s; }
+.eu-name {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  max-width: 19rem;
+  margin-top: -1rem;
+  padding: 0.15rem 1rem 0.3rem;
+  border-radius: 99rem;
+  background: var(--team);
+  color: var(--team-ink);
+  font-size: 1.75rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 0.2rem 0 #0006;
+  z-index: 2;
+}
+.eu-name small { font-size: 1.4rem; font-weight: 700; opacity: 0.75; }
+.eu-player[data-turn="true"] .eu-name { outline: 0.28rem solid var(--color-gold); outline-offset: 0.16rem; animation: eu-turn 1.4s ease-in-out infinite; }
+@keyframes eu-turn { 50% { outline-color: #ffcc3d55; } }
+
+/* Things lying on the table are placed by their middle. */
+.eu-spot, .eu-pile, .eu-button, .eu-hand { position: absolute; width: 0; height: 0; display: flex; align-items: center; justify-content: center; }
+.eu-spot > *, .eu-pile > *, .eu-hand > * { flex: none; }
+.eu-button { font-size: 2.9rem; }
+
+.eu-hand[data-out="true"] { opacity: 0.35; }
+.eu-handcard { position: absolute; transition: translate 0.35s, rotate 0.35s; }
+.eu-dealt { animation: eu-fly 0.38s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
+
+.eu-stack, .eu-turned { position: absolute; }
+.eu-stack-in { animation: animate-in 0.3s 1.4s backwards; }
+@keyframes animate-in { from { opacity: 0; } }
+.eu-turned { filter: drop-shadow(0 0.35rem 0.1rem #0005); }
+.eu-flip { animation: eu-flip 0.6s 1.75s cubic-bezier(0.3, 1.2, 0.4, 1) backwards; }
+.eu-turndown { animation: eu-flip 0.5s cubic-bezier(0.3, 1.2, 0.4, 1) backwards; }
+@keyframes eu-flip { from { transform: translateY(-1.6rem) scaleX(0.04); opacity: 0; } 1% { opacity: 1; } 60% { transform: translateY(-1rem) scaleX(1); } to { transform: none; } }
+.eu-picked { animation: eu-away 0.65s 0.2s cubic-bezier(0.5, 0, 0.3, 1) forwards; }
+@keyframes eu-away { 70% { opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(0.45); opacity: 0; } }
+
+@keyframes eu-fly {
+  from { transform: translate(var(--dx), var(--dy)) rotate(40deg); opacity: 0; }
+  30% { opacity: 1; }
+}
+.eu-throw { transform: rotate(var(--turn)); filter: drop-shadow(0 0.3rem 0.05rem #0005); animation: eu-throw 0.34s cubic-bezier(0.15, 0.8, 0.3, 1.15) backwards; }
+@keyframes eu-throw {
+  from { transform: translate(var(--dx), var(--dy)) rotate(calc(var(--turn) + 50deg)) scale(0.5); opacity: 0; }
+  25% { opacity: 1; }
+}
+/* The one card that isn't what it says. Big enough to read from the couch, so it hangs over the edge. */
+.eu-bower { position: absolute; left: 50%; bottom: -0.7rem; translate: -50% 0; padding: 0 0.6rem 0.1rem; border: 0.15rem solid #22143f; border-radius: 0.7rem; background: var(--color-gold); color: #2e2000; font-size: 1.4rem; font-weight: 800; line-height: 1.25; white-space: nowrap; }
+.eu-rake { animation: eu-rake 0.5s 1.6s cubic-bezier(0.5, 0, 0.6, 1) forwards; }
+@keyframes eu-rake { 60% { opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(0.35); opacity: 0; } }
+
+/* With motion turned off, an animation jumps to its end, and these two end out of sight. */
+.eu-table[data-calm="true"] .eu-rake { animation: none; }
+.eu-table[data-calm="true"] .eu-picked { animation: none; opacity: 0; }
+
+.eu-bubble {
+  position: absolute;
+  z-index: 6;
+  max-width: 17rem;
+  padding: 0.5rem 1.1rem 0.6rem;
+  border-radius: 1.2rem;
+  background: var(--color-paper);
+  color: #1b1330;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.15;
+  box-shadow: 0 0.25rem 0 #0006;
+  animation: pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.eu-bubble[data-quiet="true"] { background: #d8cfe4; font-size: 1.7rem; }
+.eu-bubble::after { content: ""; position: absolute; width: 1rem; height: 1rem; background: inherit; rotate: 45deg; }
+/* On one line and high enough to leave the trump panel in the corner alone. */
+.eu-bubble[data-seat="0"] { right: 43rem; bottom: 7.6rem; max-width: none; white-space: nowrap; }
+.eu-bubble[data-seat="0"]::after { right: -0.4rem; bottom: 0.4rem; }
+.eu-bubble[data-seat="1"] { left: 12.6rem; top: 11.4rem; }
+.eu-bubble[data-seat="1"]::after { left: 0.9rem; bottom: -0.4rem; }
+.eu-bubble[data-seat="2"] { left: 43rem; top: 2rem; }
+.eu-bubble[data-seat="2"]::after { left: -0.4rem; top: 1.1rem; }
+.eu-bubble[data-seat="3"] { right: 12.6rem; top: 11.4rem; }
+.eu-bubble[data-seat="3"]::after { right: 0.9rem; bottom: -0.4rem; }
+
+/* One line in the middle of the cloth. */
+.eu-cutline { position: absolute; left: 0; right: 0; z-index: 7; display: flex; justify-content: center; }
+.eu-line { padding: 0.3rem 1.4rem 0.4rem; border-radius: 99rem; background: #0b2a2ee0; font-size: 1.8rem; font-weight: 700; white-space: nowrap; }
+.eu-line strong { color: var(--color-gold); }
+
+.eu-history { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; max-width: 68rem; }
+.eu-history li { display: flex; align-items: center; gap: 0.25rem; padding: 0.1rem 0.6rem 0.2rem; border-radius: 0.7rem; background: var(--team); color: var(--team-ink); font-size: 1.4rem; font-weight: 800; animation: pop 0.35s both; }
+
+.eu-note { font-size: 1.5rem; font-weight: 700; color: var(--color-mute); line-height: 1.2; }
+.eu-note.text-gold { color: var(--color-gold); }
+.eu-note.text-coral { color: var(--color-coral); }
+
+/* The corners of the room are busy, so what has to be read there gets a dark board behind it. */
+.eu-score, .eu-trump, .eu-tally { border-radius: 1.4rem; background: #150c1dc9; }
+.eu-score { position: absolute; top: 0; width: 20.2rem; padding: 0.8rem 1rem; display: flex; align-items: center; gap: 0.8rem; }
+.eu-score[data-team="0"] { left: 0; }
+.eu-score[data-team="1"] { right: 0; flex-direction: row-reverse; text-align: right; }
+.eu-score-fives { flex: none; font-size: 1.4rem; display: flex; }
+.eu-score-number { font-family: var(--font-display); font-size: 4.8rem; font-weight: 800; line-height: 0.95; color: var(--team-soft); white-space: nowrap; }
+.eu-score-number small { margin-left: 0.5rem; font-family: var(--font-sans); font-size: 1.4rem; font-weight: 700; color: var(--color-mute); }
+.eu-score-names { font-size: 1.4rem; font-weight: 800; line-height: 1.15; max-width: 14.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.eu-trump { position: absolute; left: 0; bottom: 0; padding: 0.6rem 1.1rem 0.6rem 0.7rem; display: flex; align-items: center; gap: 0.8rem; max-width: 28rem; z-index: 3; }
+.eu-trump-sign { font-size: 6rem; display: flex; }
+.eu-trump-name { font-family: var(--font-display); font-size: 2.6rem; font-weight: 800; line-height: 1; }
+
+.eu-tally { position: absolute; right: 0; bottom: 0; padding: 0.8rem 1.1rem; display: flex; flex-direction: column; align-items: flex-end; gap: 0.6rem; z-index: 3; }
+.eu-tick { width: 2.2rem; height: 3rem; border-radius: 0.4rem; border: 0.2rem dashed #ffffff3d; }
+.eu-tick[data-team] { border: 0.2rem solid #22143f; background: var(--team); box-shadow: 0 0.2rem 0 #0006; }
+
+.eu-banner, .eu-verdict {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  top: 20rem;
+  translate: -50% -50%;
+  border-radius: 1.8rem;
+  background: #15122ef2;
+  border: 0.2rem solid #ffffff2e;
+  box-shadow: 0 0.6rem 0 #0006;
+}
+.eu-banner { display: flex; align-items: center; gap: 1.6rem; width: max-content; max-width: 46rem; padding: 1.4rem 2.4rem 1.4rem 1.6rem; }
+.eu-banner-sign { display: flex; flex: none; padding: 1rem; border-radius: 1.4rem; background: var(--color-paper); font-size: 5.6rem; line-height: 1; }
+.eu-banner p:first-child { line-height: 1.05; }
+.eu-verdict { top: 20.9rem; width: 48rem; padding: 1.8rem 2rem 1.4rem; text-align: center; }
+
+/* ------------------------------------------------------------- Phone */
+
+.eu-phone { position: relative; display: flex; flex: 1; flex-direction: column; gap: 0.7rem; min-height: 0; }
+
+/* iPhones can't buzz from a web page, so the edge of the screen lights up when it is your turn. */
+.eu-phone[data-turn="true"]::before { content: ""; position: fixed; inset: 0; z-index: 30; pointer-events: none; box-shadow: inset 0 0 0 5px var(--color-gold), inset 0 0 2.2rem #ffcc3d99; animation: eu-yourturn 1.5s ease-out both; }
+/* Without motion there is no flash, so the edge stays lit for the whole turn. */
+html[data-motion="reduced"] .eu-phone[data-turn="true"]::before { animation: none !important; box-shadow: inset 0 0 0 5px var(--color-gold); }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) .eu-phone[data-turn="true"]::before { animation: none !important; box-shadow: inset 0 0 0 5px var(--color-gold); } }
+@keyframes eu-yourturn { 0%, 45% { opacity: 1; } 22% { opacity: 0.35; } to { opacity: 0; } }
+
+.eu-side { display: flex; align-items: center; gap: 0.4rem; height: 2.25rem; padding: 0 0.7rem; border-radius: 0.8rem; background: var(--team); color: var(--team-ink); font-weight: 700; font-size: 0.95rem; }
+.eu-side strong { font-family: var(--font-display); font-size: 1.35rem; }
+.eu-trumpchip { display: flex; align-items: center; gap: 0.35rem; height: 2.25rem; padding: 0 0.7rem; border-radius: 0.8rem; background: var(--color-paper); color: #1b1330; font-weight: 800; font-size: 0.95rem; }
+.eu-trumpchip svg { font-size: 1.35rem; }
+@media (max-width: 359px) { .eu-trumpchip-word { display: none; } }
+.eu-phone .btn-sm { min-height: 2.75rem; }
+.eu-help { position: relative; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 99rem; border: 2px solid var(--color-line); font-weight: 800; font-size: 1.1rem; }
+/* The thumb gets more than the eye does. */
+.eu-help::after { content: ""; position: absolute; inset: -0.5rem; }
+
+.eu-mini { position: relative; flex: 1 1 11.5rem; min-height: 10.5rem; max-height: 15rem; border-radius: 1.4rem; background: radial-gradient(90% 90% at 50% 45%, #1d6f68, #124a49); border: 3px solid #7a4524; box-shadow: inset 0 0 0 2px #0004; }
+.eu-mini-who { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 0.15rem; width: 5.7rem; text-align: center; }
+.eu-mini-who[data-side="top"] { left: 50%; top: 0.3rem; translate: -50% 0; width: 14rem; flex-direction: row; justify-content: center; gap: 0.4rem; }
+.eu-mini-who[data-side="left"] { left: 0.2rem; top: 50%; translate: 0 -50%; }
+.eu-mini-who[data-side="right"] { right: 0.2rem; top: 50%; translate: 0 -50%; }
+.eu-mini-who[data-side="me"] { left: 50%; bottom: 0.3rem; translate: -50% 0; width: auto; }
+.eu-mini-name { max-width: 100%; padding: 0 0.5rem 0.05rem; border-radius: 99rem; background: var(--team); color: var(--team-ink); font-size: 0.82rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eu-mini-who[data-side="top"] .eu-mini-name { max-width: 7rem; }
+.eu-mini-note { min-height: 1rem; font-size: 0.78rem; font-weight: 700; line-height: 1rem; }
+.eu-mini-note b { display: inline-grid; place-items: center; width: 1.05rem; height: 1.05rem; margin-right: 0.2rem; border-radius: 99rem; background: var(--color-gold); color: #1b1330; font-size: 0.7rem; }
+.eu-mini-say { padding: 0.1rem 0.55rem 0.15rem; border-radius: 0.7rem; background: var(--color-paper); color: #1b1330; font-size: 0.82rem; font-weight: 800; line-height: 1.15; animation: pop 0.3s both; }
+.eu-mini-up { position: absolute; left: 50%; top: 56%; translate: -50% -50%; display: flex; font-size: 4.4rem; }
+.eu-mini-card { position: absolute; left: 50%; top: 59%; translate: -50% -50%; display: flex; animation: eu-mini-in 0.25s ease-out; }
+.eu-mini-card[data-side="me"] { transform: translateY(2.1rem); z-index: 2; }
+.eu-mini-card[data-side="top"] { transform: translateY(-1.5rem); }
+.eu-mini-card[data-side="left"] { transform: translateX(-3.6rem); z-index: 1; }
+.eu-mini-card[data-side="right"] { transform: translateX(3.6rem); z-index: 1; }
+@keyframes eu-mini-in { from { opacity: 0; scale: 1.25; } }
+.eu-mini-as { position: absolute; left: 50%; bottom: -0.35rem; translate: -50% 0; padding: 0 0.35rem; border-radius: 0.4rem; background: var(--color-gold); color: #2e2000; font-size: 0.78rem; font-weight: 800; line-height: 1.3; white-space: nowrap; }
+@media (max-width: 359px) {
+  .eu-mini-card[data-side="left"] { transform: translateX(-2.7rem); }
+  .eu-mini-who[data-side="top"] > :first-child:not(.eu-mini-name) { display: none; }
+  .eu-mini-card[data-side="right"] { transform: translateX(2.7rem); }
+}
+.eu-mini-wait { position: absolute; left: 0; right: 0; top: 57%; translate: 0 -50%; text-align: center; font-weight: 700; opacity: 0.85; }
+
+/* Five cards, or six for the dealer: they overlap just enough to fill the width. */
+.eu-fan { --w: min(5.9rem, 26vw); display: flex; justify-content: center; padding: 0.9rem 0 0.5rem; min-height: calc(var(--w) * 1.4 + 1.4rem); }
+.eu-fan-card {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--w);
+  font-size: var(--w);
+  line-height: 0;
+  margin-left: min(0.3rem, calc((100% - var(--w) * var(--n)) / (var(--n) - 1.0001)));
+  transform: translateY(calc(var(--off) * var(--off) * 0.16rem)) rotate(calc(var(--off) * 2.6deg));
+  transform-origin: 50% 120%;
+  transition: transform 0.18s cubic-bezier(0.2, 1.2, 0.4, 1);
+  z-index: calc(var(--i) + 1);
+  touch-action: manipulation;
+}
+.eu-fan-card:first-child { margin-left: 0; }
+.eu-fan-card[data-up] { transform: translateY(-1rem) rotate(calc(var(--off) * 1.2deg)); }
+
+/* On the corner that stays visible when the next card lies on top. */
+.eu-fan-tag { position: absolute; left: 0.1rem; top: -0.65rem; padding: 0.1rem 0.4rem; border-radius: 0.5rem; background: var(--color-gold); color: #2e2000; font-size: 0.72rem; font-weight: 800; line-height: 1.2; white-space: nowrap; box-shadow: 0 1px 0 #0006; }
+
+/* While you decide, the words and the buttons need the room more. */
+.eu-phone[data-bid="true"] { gap: 0.55rem; }
+/* A fixed height, so that nothing below moves under a thumb while the question changes. */
+.eu-phone[data-bid="true"] .eu-mini { flex: none; height: 7.6rem; min-height: 0; }
+.eu-phone[data-phase="order"][data-bid="true"] .eu-mini { flex: 0 1 7.6rem; min-height: 6.4rem; }
+.eu-phone[data-bid="true"] .eu-mini-who:is([data-side="left"], [data-side="right"]) { top: auto; bottom: 0; translate: none; }
+.eu-phone[data-bid="true"] .btn { white-space: nowrap; padding-inline: 0.6rem; }
+/* Naming a suit takes the most room, and the card that was turned down has nothing left to say. */
+.eu-phone[data-phase="name"][data-bid="true"] .eu-mini { height: 6rem; }
+.eu-phone[data-phase="name"][data-bid="true"] .eu-mini-who[data-side="top"] :first-child:not(.eu-mini-name) { display: none; }
+.eu-phone[data-phase="name"][data-bid="true"] .eu-mini-up { font-size: 2.2rem; }
+/* Only the corners of the cards are needed to weigh them up. */
+@media (max-height: 640px) { .eu-phone[data-phase="name"][data-bid="true"] .eu-fan { --w: min(4.6rem, 20vw); } }
+.eu-phone[data-bid="true"] .eu-fan { --w: min(5.2rem, 23vw); padding-block: 0.4rem 0; min-height: 0; }
+.eu-phone[data-bid="true"] .eu-mini-up { top: auto; bottom: 0.4rem; translate: -50% 0; font-size: 2.9rem; }
+
+.eu-suit { display: grid; place-items: center; height: 3.4rem; border-radius: 1rem; background: var(--color-paper); font-size: 2.3rem; line-height: 0; box-shadow: 0 0.25rem 0 #0006; transition: transform 0.12s; }
+.eu-suit[aria-pressed="true"] { outline: 4px solid var(--color-gold); outline-offset: 2px; transform: translateY(-3px); }
+.eu-suit:disabled { opacity: 0.22; box-shadow: none; }
+
+.eu-alone { display: flex; align-items: center; gap: 0.7rem; min-height: 3rem; padding: 0.35rem 0.8rem; border-radius: 1rem; border: 2px solid var(--color-line); }
+.eu-alone b { display: block; font-size: 1rem; line-height: 1.2; }
+.eu-alone small { display: block; font-size: 0.82rem; line-height: 1.2; color: var(--color-mute); }
+.eu-switch { position: relative; flex: none; width: 2.7rem; height: 1.6rem; border-radius: 99rem; background: #ffffff2b; transition: background 0.15s; }
+.eu-switch::after { content: ""; position: absolute; left: 0.2rem; top: 0.2rem; width: 1.2rem; height: 1.2rem; border-radius: 99rem; background: var(--color-paper); transition: translate 0.15s; }
+.eu-alone[aria-checked="true"] { border-color: var(--color-gold); }
+.eu-alone[aria-checked="true"] .eu-switch { background: var(--color-gold); }
+.eu-alone[aria-checked="true"] .eu-switch::after { translate: 1.1rem 0; }
+
+.eu-hintline { margin-top: 0.25rem; padding-left: 0.6rem; border-left: 4px solid var(--color-gold); font-size: 0.95rem; font-weight: 600; line-height: 1.3; }
+.eu-hinted { outline: 3px solid var(--color-gold); outline-offset: 3px; }
+
+.eu-phone[data-help="true"] > :not(.eu-sheet) { visibility: hidden; }
+.eu-sheet { position: absolute; inset: -0.4rem; z-index: 20; overflow: auto; padding: 1rem; border-radius: 1.4rem; background: var(--color-ink-2); border: 2px solid var(--color-line); }
+.eu-scores { width: 100%; font-size: 0.98rem; }
+.eu-scores td { padding: 0.3rem 0; border-bottom: 1px solid var(--color-line); }
+.eu-scores td:last-child { width: 2rem; text-align: right; font-weight: 800; color: var(--color-gold); }

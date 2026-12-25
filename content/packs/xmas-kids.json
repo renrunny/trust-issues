@@ -1,0 +1,1171 @@
+{
+  "pack": {
+    "id": "kids-xmas",
+    "name": "Kids' Christmas",
+    "description": "Santa, snow, reindeer and surprisingly true Christmas facts, for ages 5 and up.",
+    "ages": "kids",
+    "season": "christmas"
+  },
+  "fib": [
+    {
+      "id": "xk-santa-pilot",
+      "category": "Santa",
+      "prompt": "In 1927, the United States government gave Santa Claus his very own ____.",
+      "truth": "pilot's license",
+      "accept": ["pilot license", "pilots license", "flying license", "airplane license", "license", "license to fly", "driver's license", "drivers license"],
+      "decoys": ["library card", "police badge", "parking spot", "gold medal"],
+      "note": "He also got maps, and a promise that the lights along the way would be on for him on Christmas Eve.",
+      "source": "https://blogs.loc.gov/picturethis/2013/12/caught-our-eyes-santa-gets-credentials/"
+    },
+    {
+      "id": "xk-moon-santa",
+      "category": "Space",
+      "prompt": "On Christmas morning in 1968, an astronaut near the moon called Earth and said, 'Please be informed, there is a ____.'",
+      "truth": "Santa Claus",
+      "accept": ["Santa", "Santa Clause", "real Santa", "real Santa Claus", "Father Christmas"],
+      "decoys": ["moon monster", "hungry alien", "giant snowman", "flying reindeer"],
+      "note": "The astronaut had just spent Christmas Eve flying around the moon. If anybody could see the sleigh go by, it was him.",
+      "source": "https://www.nasa.gov/missions/apollo/apollo-8-christmas-at-the-moon"
+    },
+    {
+      "id": "xk-space-tree",
+      "category": "Space",
+      "prompt": "In 1973, three astronauts made their own Christmas tree on a space station. They built it out of ____.",
+      "truth": "food cans",
+      "accept": ["cans", "tin cans", "old cans", "empty cans", "old food cans", "empty food cans", "soup cans", "metal cans", "cans of food"],
+      "decoys": ["toothbrushes", "old socks", "silver spoons", "plastic straws"],
+      "note": "They put colorful stickers on it. On top there was a comet made of cardboard, because a real comet was flying by.",
+      "source": "https://www.nasa.gov/history/50-years-ago-skylab-4-astronauts-push-past-the-one-month-mark"
+    },
+    {
+      "id": "xk-mistletoe-poop",
+      "category": "Funny Words",
+      "prompt": "People kiss under a plant called mistletoe. Some word experts think that its very old name means ____ on a twig.",
+      "truth": "poop",
+      "accept": ["poo", "bird poop", "bird poo", "dung", "droppings", "bird droppings", "manure", "doo doo", "poopy", "pooping"],
+      "decoys": ["berries", "kisses", "snow", "boogers"],
+      "note": "Birds eat the berries, sit on a branch, and, well, that is how new mistletoe gets planted. Pucker up!",
+      "source": "https://npr.org/2025/12/17/nx-s1-5641015/mistletoe-dung-manure-etymology"
+    },
+    {
+      "id": "xk-lobster-card",
+      "category": "Christmas Cards",
+      "prompt": "Long ago, Christmas cards could be very strange. One card from around 1880 shows a mouse riding on a ____.",
+      "truth": "lobster",
+      "accept": ["lobsters", "a lobster", "crawfish", "crayfish", "red lobster"],
+      "decoys": ["rooster", "turtle", "pickle", "hedgehog"],
+      "note": "The card wishes you peace, joy, health and happiness. It does not explain the lobster.",
+      "source": "https://www.mentalfloss.com/article/31928/9-delightfully-bizarre-christmas-cards-1800s"
+    },
+    {
+      "id": "xk-island-crabs",
+      "category": "Faraway Places",
+      "prompt": "There is a real place called Christmas Island. It even has a special bridge over the road, just for ____.",
+      "truth": "crabs",
+      "accept": ["crab", "land crabs", "red crabs", "big crabs", "big red crabs", "the crabs"],
+      "decoys": ["goats", "turtles", "chickens", "monkeys"],
+      "note": "Every year, millions of big red crabs march from the forest to the sea. The cars have to wait.",
+      "source": "https://www.iflscience.com/crabs-get-safety-bridge-passage-sea-32642"
+    },
+    {
+      "id": "xk-bathtub-fish",
+      "category": "Around the World",
+      "prompt": "In the Czech Republic, some families used to keep a live ____ in the bathtub until Christmas Eve.",
+      "truth": "fish",
+      "accept": ["carp", "big fish", "a fish", "fishy", "fishes"],
+      "decoys": ["duck", "turtle", "goose", "frog"],
+      "note": "It is a big fish called a carp. If you wanted a bath, you had to ask it to scoot over.",
+      "source": "https://www.euronews.com/2021/12/22/christmas-across-europe-carp-in-your-bathtub-and-other-czech-traditions"
+    },
+    {
+      "id": "xk-radish-night",
+      "category": "Around the World",
+      "prompt": "Every year on December 23, a city in Mexico has a carving contest. Tiny people and animals are cut out of ____.",
+      "truth": "radishes",
+      "accept": ["radish", "red radishes", "giant radishes", "big radishes", "vegetables", "veggies"],
+      "decoys": ["potatoes", "soap", "candles", "cheese"],
+      "note": "It is called the Night of the Radishes. Some of them weigh as much as a new baby.",
+      "source": "https://www.smithsonianmag.com/travel/why-radish-carving-has-become-popular-holiday-event-oaxaca-180971096/"
+    },
+    {
+      "id": "xk-sweden-duck",
+      "category": "TV Time",
+      "prompt": "Every Christmas Eve at three o'clock, families all over Sweden sit down to watch ____ on TV.",
+      "truth": "Donald Duck",
+      "accept": ["Donald", "Donald Duck cartoons", "Disney", "Disney cartoons", "cartoons", "a duck", "Mickey Mouse"],
+      "decoys": ["a singing moose", "Scooby-Doo", "Tom and Jerry", "a snail race"],
+      "note": "They have watched the same show for more than sixty years. Do not call anybody in Sweden at three o'clock.",
+      "source": "https://atlasobscura.com/articles/sweden-christmas-donald-duck-television"
+    },
+    {
+      "id": "xk-spoon-licker",
+      "category": "Around the World",
+      "prompt": "In Iceland, thirteen funny fellows visit children before Christmas, one each night. One of them is called ____ Licker.",
+      "truth": "Spoon",
+      "accept": ["Spoons", "Pot", "Pots", "Bowl", "Bowls", "Wooden Spoon"],
+      "decoys": ["Sock", "Nose", "Frog", "Snow"],
+      "note": "Two of the others are called Sausage Swiper and Door Slammer. Does one of them live at your house?",
+      "source": "https://www.thjodminjasafn.is/english/christmas/the-jule-lads/"
+    },
+    {
+      "id": "xk-santa-melon",
+      "category": "Food",
+      "prompt": "There is a real fruit called the Santa Claus melon. In Spain, it has a different name, which means ____ skin.",
+      "truth": "toad",
+      "accept": ["toads", "toad's", "frog", "frogs", "frog's"],
+      "decoys": ["dragon", "snake", "elephant", "crocodile"],
+      "note": "It is green and spotty, like a toad. And it stays good for so long that you can save it for Christmas.",
+      "source": "https://en.wikipedia.org/wiki/Santa_Claus_melon"
+    },
+    {
+      "id": "xk-tree-worm",
+      "category": "Under the Sea",
+      "prompt": "In the warm sea lives a tiny animal that looks just like a colorful Christmas tree. It is really a ____.",
+      "truth": "worm",
+      "accept": ["worms", "a worm", "sea worm", "tube worm", "little worm", "tiny worm", "Christmas tree worm", "wurm"],
+      "decoys": ["snail", "crab", "jellyfish", "baby octopus"],
+      "note": "It is called the Christmas tree worm. If you scare it, it zips down into its hole. Your tree at home should not do that.",
+      "source": "https://oceanservice.noaa.gov/facts/xmas-tree.html"
+    },
+    {
+      "id": "xk-globe-lamp",
+      "category": "Inventions",
+      "prompt": "A man in Austria made his first snow globe by mistake. He was really trying to make a better ____.",
+      "truth": "light bulb",
+      "accept": ["lightbulb", "lamp", "light", "bulb", "lights", "light bulbs", "lamps"],
+      "decoys": ["teapot", "fishbowl", "clock", "crystal ball"],
+      "note": "His family still makes snow globes today. What the snow is made of is a family secret.",
+      "source": "https://www.smithsonianmag.com/innovation/how-an-experiment-to-amplify-light-in-hospital-operating-rooms-led-to-the-accidental-invention-of-the-snow-globe-180985742/"
+    },
+    {
+      "id": "xk-monkey-snowballs",
+      "category": "Snowy Animals",
+      "prompt": "Some wild monkeys in Japan live where it snows a lot. Just for fun, they like to make ____.",
+      "truth": "snowballs",
+      "accept": ["snowball", "snow balls", "a snowball", "balls of snow", "big snowballs", "balls"],
+      "decoys": ["mud pies", "snow angels", "paper hats", "tiny igloos"],
+      "note": "They roll them along the ground. When their toes get cold, some of them go and sit in a hot bath.",
+      "source": "https://news.stthomas.edu/student-study-finds-snow-monkeys-just-wanna-have-fun/"
+    },
+    {
+      "id": "xk-moose-lick",
+      "category": "Snowy Animals",
+      "prompt": "A snowy park in Canada put up big road signs. They say, 'Do not let moose ____ your car.'",
+      "truth": "lick",
+      "accept": ["licks", "licking", "lick on", "lick all over", "taste"],
+      "decoys": ["drive", "hug", "sit on", "paint"],
+      "note": "In winter, cars get covered in salt from the road. To a moose, your car is one big potato chip.",
+      "source": "https://www.snopes.com/fact-check/canadians-moose-lick-cars/"
+    },
+    {
+      "id": "xk-zoo-walk",
+      "category": "Snowy Animals",
+      "prompt": "When there is snow on the ground, a zoo in Japan takes its ____ out for a walk.",
+      "truth": "penguins",
+      "accept": ["penguin", "king penguins", "the penguins"],
+      "decoys": ["hippos", "flamingos", "tortoises", "camels"],
+      "note": "The walk keeps them fit. They look like waiters who are late for work.",
+      "source": "https://www.japantimes.co.jp/news/2008/12/30/national/marching-penguins-captivate-visitors-at-hokkaido-zoo"
+    },
+    {
+      "id": "xk-animals-talk",
+      "category": "Old Stories",
+      "prompt": "In Poland, there is an old story that animals can do something special on Christmas Eve. They can ____.",
+      "truth": "talk",
+      "accept": ["speak", "talk to us", "talk to people", "talk like people", "speak Polish", "say words", "talking", "chat", "talk to you"],
+      "decoys": ["fly", "dance", "turn invisible", "read books"],
+      "note": "Some kids try it out with their own pets. So far, the cats are not saying anything.",
+      "source": "https://culture.pl/en/article/polish-christmas-eve-traditions"
+    },
+    {
+      "id": "xk-secret-tree",
+      "category": "The White House",
+      "prompt": "In 1902, President Teddy Roosevelt's son Archie had a secret Christmas tree in the White House. He hid it in a ____.",
+      "truth": "closet",
+      "accept": ["big closet", "closets", "a closet", "wardrobe", "cupboard", "clothes closet"],
+      "decoys": ["bathtub", "piano", "laundry basket", "secret tunnel"],
+      "note": "Archie was eight. There were presents on his tree for the dog, the kitten and the pony, too.",
+      "source": "https://www.mentalfloss.com/holidays/christmas/theodore-roosevelt-christmas-trees-at-the-white-house"
+    },
+    {
+      "id": "xk-tree-houses",
+      "category": "Big Cities",
+      "prompt": "After Christmas, the giant tree in the middle of New York City gets cut up. People use the wood to build ____.",
+      "truth": "houses",
+      "accept": ["house", "homes", "home", "a house", "new houses", "buildings"],
+      "decoys": ["pirate ships", "pianos", "bridges", "roller coasters"],
+      "note": "The houses are for families who need one. That is a very good second job for a tree.",
+      "source": "https://www.habitat.org/stories/rockefeller-center-christmas-trees-journey-habitat-home"
+    },
+    {
+      "id": "xk-flake-feather",
+      "category": "Snow",
+      "prompt": "Long ago, a farmer took beautiful photos of snowflakes. To touch each one without breaking it, he used a ____.",
+      "truth": "feather",
+      "accept": ["feathers", "bird feather", "a feather", "turkey feather", "chicken feather", "stick", "little stick"],
+      "decoys": ["spoon", "mitten", "noodle", "toothbrush"],
+      "note": "His name was Wilson Bentley, but everybody called him Snowflake.",
+      "source": "https://www.si.edu/stories/how-do-you-photograph-single-snowflake"
+    },
+    {
+      "id": "xk-reindeer-click",
+      "category": "Reindeer",
+      "prompt": "Listen closely when a reindeer walks by. With every step, its feet go ____.",
+      "truth": "click",
+      "accept": ["click click", "clicky", "clicking", "clicks", "click clack", "clack", "clickety click", "tick", "snap"],
+      "decoys": ["squeak", "boing", "quack", "honk"],
+      "note": "It is a stretchy bit inside the foot, slipping over a bone. So reindeer make bad ninjas.",
+      "source": "https://u.osu.edu/sustainability/2016/12/15/8-tiny-facts-about-reindeer-no-4-reindeer-do-go-click-click-click/"
+    },
+    {
+      "id": "xk-reindeer-nap",
+      "category": "Reindeer",
+      "prompt": "Reindeer are good at doing two things at once. Scientists found out that they can chew and ____ at the same time.",
+      "truth": "sleep",
+      "accept": ["nap", "snooze", "take a nap", "sleeping", "rest", "doze", "dream", "snore", "fall asleep"],
+      "decoys": ["sing", "whistle", "laugh", "dance"],
+      "note": "So a reindeer never has to pick between a nap and a snack. Lucky.",
+      "source": "https://www.sciencenews.org/article/reindeer-sleep-eat-chew-arctic"
+    }
+  ],
+  "trivia": [
+    {
+      "id": "xk-t-jingle-horse",
+      "category": "Christmas Songs",
+      "question": "In the song 'Jingle Bells', who pulls the sleigh?",
+      "options": ["🐴 One horse", "🦌 Eight reindeer", "🐶 Six dogs", "🐘 One elephant"],
+      "answer": 0,
+      "note": "The first name of the song was 'The One Horse Open Sleigh'. Try to sing that with a cookie in your mouth.",
+      "source": "https://blogs.loc.gov/music/2010/12/jingle-bells/"
+    },
+    {
+      "id": "xk-t-antlers",
+      "category": "Reindeer",
+      "question": "Most grown-up boy reindeer lose something just before winter. What is it?",
+      "options": ["Their tails", "Their teeth", "Their antlers", "Their eyebrows"],
+      "answer": 2,
+      "note": "The girls keep their antlers until spring. So now look at a picture of Santa's team again.",
+      "source": "https://www.almanac.com/why-santas-reindeer-are-female"
+    },
+    {
+      "id": "xk-t-grinch-dog",
+      "category": "The Grinch",
+      "question": "What is the name of the Grinch's dog?",
+      "options": ["Rex", "Spot", "Buddy", "Max"],
+      "answer": 3,
+      "note": "The Grinch ties an antler to his head, and now he has to be the reindeer. Max is a very patient dog.",
+      "source": "https://a-z-animals.com/pets/dogs/dog-facts/what-kind-of-dog-is-max-from-the-grinch/"
+    },
+    {
+      "id": "xk-t-not-reindeer",
+      "category": "Santa's Team",
+      "question": "Three of these names belong to Santa's reindeer. Which one does not?",
+      "options": ["Dasher", "Sparkle", "Comet", "Vixen"],
+      "answer": 1,
+      "note": "Sorry, Sparkle. Maybe next year.",
+      "source": "https://poets.org/poem/visit-st-nicholas"
+    },
+    {
+      "id": "xk-t-flake-color",
+      "category": "Snow",
+      "question": "Look at one snowflake very, very close up. What color is it?",
+      "options": ["Light blue", "White like milk", "Clear like glass", "Shiny silver"],
+      "answer": 2,
+      "note": "Pile up millions of them, and the light bounces around in there. That is why snow looks white.",
+      "source": "https://www.popsci.com/science/why-snow-is-white/"
+    },
+    {
+      "id": "xk-t-australia",
+      "category": "Faraway Places",
+      "question": "Santa is on his way to Australia. What is the weather like there at Christmas?",
+      "options": ["❄️ Snowy winter", "🍂 Windy fall", "🌷 Rainy spring", "☀️ Hot summer"],
+      "answer": 3,
+      "note": "Lots of people go to the beach. Santa may want to pack some shorts.",
+      "source": "https://www.cbsnews.com/news/hot-times-in-sydney"
+    },
+    {
+      "id": "xk-t-mouse",
+      "category": "Christmas Poems",
+      "question": "'Twas the night before Christmas, and not a creature was stirring. Not even a what?",
+      "options": ["🐭 A mouse", "🐱 A cat", "🦉 An owl", "🕷️ A spider"],
+      "answer": 0,
+      "note": "In the same poem, Santa's tummy shakes like a bowl full of jelly.",
+      "source": "https://poets.org/poem/visit-st-nicholas"
+    },
+    {
+      "id": "xk-t-elephants",
+      "category": "Zoo Animals",
+      "question": "After Christmas, the elephants at the Berlin Zoo get a special snack. What do they munch on?",
+      "options": ["Candy canes", "Leftover Christmas trees", "Wrapping paper", "Giant snowballs"],
+      "answer": 1,
+      "note": "Only fresh trees that nobody bought. No lights, no glitter, and no angel on top.",
+      "source": "https://www.wsls.com/news/weird-news/2025/01/03/its-christmas-for-the-elephants-as-unsold-trees-are-fed-to-the-animals-at-berlin-zoo/"
+    },
+    {
+      "id": "xk-t-pole-south",
+      "category": "Maps",
+      "question": "Santa is standing exactly at the North Pole. He takes one step. Which way is he going?",
+      "options": ["East", "North", "West", "South"],
+      "answer": 3,
+      "note": "At the very top of the world, every way is south. Even the way to the bathroom.",
+      "source": "https://education.nationalgeographic.org/resource/north-pole/"
+    },
+    {
+      "id": "xk-t-nutcracker",
+      "category": "Ballet",
+      "question": "In 'The Nutcracker', who does the Nutcracker have to fight?",
+      "options": ["The Snow Queen", "The Candy Dragon", "The Mouse King", "The Big Bad Wolf"],
+      "answer": 2,
+      "note": "A girl named Clara helps him. She throws her slipper at the king, and it works!",
+      "source": "https://www.bostonballet.org/stories/the-nutcracker-synopsis/"
+    },
+    {
+      "id": "xk-t-poinsettia",
+      "category": "Plants",
+      "question": "The poinsettia is a Christmas plant that looks like it has a big red flower. What are the red parts really?",
+      "options": ["🍃 Leaves", "🍓 Berries", "🍄 Mushrooms", "🎀 Ribbons"],
+      "answer": 0,
+      "note": "The real flowers are the teeny tiny bits in the middle. They do not mind that nobody notices.",
+      "source": "https://hgic.clemson.edu/my-what-beautiful-bracts-you-have/"
+    },
+    {
+      "id": "xk-t-gingerbread-fox",
+      "category": "Fairy Tales",
+      "question": "The Gingerbread Man runs away from everybody. Who eats him in the end?",
+      "options": ["👵 The old woman", "🦊 The fox", "🐻 The bear", "🐮 The cow"],
+      "answer": 1,
+      "note": "Run, run, as fast as you can! But never take a ride from a hungry fox.",
+      "source": "https://en.wikipedia.org/wiki/The_Gingerbread_Man"
+    },
+    {
+      "id": "xk-t-snowman-math",
+      "category": "Snowman Math",
+      "question": "Every snowman needs two sticks for arms. You build four snowmen. How many sticks do you need?",
+      "options": ["4", "6", "8", "10"],
+      "answer": 2,
+      "note": "You also need four carrots. And probably dry mittens."
+    },
+    {
+      "id": "xk-t-penguin-dad",
+      "category": "Penguins",
+      "question": "In the icy winter, an emperor penguin dad keeps something on top of his feet. What is it?",
+      "options": ["🐟 A fish", "🪨 A rock", "🧦 A pair of socks", "🥚 An egg"],
+      "answer": 3,
+      "note": "He keeps it warm for more than two months, and he eats nothing but a little snow. Somebody hug that dad.",
+      "source": "https://www.antarctica.gov.au/about-antarctica/animals/penguins/emperor-penguin/breeding-cycle/"
+    },
+    {
+      "id": "xk-t-philippines",
+      "category": "Around the World",
+      "question": "In the Philippines, the radio starts to play Christmas songs very early. In which month?",
+      "options": ["September", "October", "November", "December"],
+      "answer": 0,
+      "note": "That is four whole months of Christmas songs. Grown-ups, breathe in, breathe out.",
+      "source": "https://www.cnbc.com/2021/12/21/philippines-the-longest-christmas-celebrations-in-the-world-.html"
+    },
+    {
+      "id": "xk-t-olaf",
+      "category": "Disney Movies",
+      "question": "In 'Frozen', Olaf the snowman tells everybody what he likes. What is it?",
+      "options": ["Cold pizza", "Warm hugs", "Loud music", "Long naps"],
+      "answer": 1,
+      "note": "He also dreams about summer. Nobody wants to be the one to tell him.",
+      "source": "https://disney.fandom.com/wiki/Olaf_the_Snowman"
+    },
+    {
+      "id": "xk-t-kalikimaka",
+      "category": "Languages",
+      "question": "Where do people say 'Mele Kalikimaka' when they mean Merry Christmas?",
+      "options": ["Germany", "Mexico", "Hawaii", "Norway"],
+      "answer": 2,
+      "note": "The Hawaiian language has no letter R and no letter S. So Merry Christmas had to change a little.",
+      "source": "https://daily.jstor.org/mele-kalikimaka-say-merry-christmas-hawaiian"
+    },
+    {
+      "id": "xk-t-frozen-frog",
+      "category": "Winter Animals",
+      "question": "What does the wood frog in Alaska do all winter?",
+      "options": ["It flies to Mexico", "It freezes solid", "It grows thick fur", "It lives in a teapot"],
+      "answer": 1,
+      "note": "Even its heart stops. In spring it melts, wakes up and hops away. Ta-da!",
+      "source": "https://www.nps.gov/gaar/learn/nature/wood-frog-page-2.htm"
+    },
+    {
+      "id": "xk-t-cane-letter",
+      "category": "The Alphabet",
+      "question": "Turn a candy cane upside down. Which letter does it look like now?",
+      "options": ["J", "M", "X", "O"],
+      "answer": 0,
+      "note": "Keep licking it, and one day it will be the letter I.",
+      "source": "https://www.snopes.com/fact-check/raising-cane/"
+    },
+    {
+      "id": "xk-t-danish-almond",
+      "category": "Christmas Food",
+      "question": "In Denmark, one thing is hidden in the Christmas rice pudding. Whoever finds it wins a prize. What is it?",
+      "options": ["A marble", "A gummy bear", "A tiny bell", "An almond"],
+      "answer": 3,
+      "note": "The prize is often a little pig made of candy. Everybody eats very, very slowly.",
+      "source": "https://en.wikipedia.org/wiki/Risalamande"
+    }
+  ],
+  "polls": [
+    {
+      "id": "xk-p-santa-snack",
+      "prompt": "Santa has had nine hundred cookies tonight. What do you give him instead?",
+      "options": ["🍕 Pizza", "🌮 A taco", "🥒 A big pickle", "🥣 Hot soup"]
+    },
+    {
+      "id": "xk-p-sleigh-team",
+      "prompt": "The reindeer need a day off. Who pulls the sleigh?",
+      "options": ["🐶 A hundred puppies", "🦖 One T. rex", "🐘 Flying elephants", "🦆 Very brave ducks"]
+    },
+    {
+      "id": "xk-p-giant-present",
+      "prompt": "There is a giant present with your name on it. What do you hope is inside?",
+      "options": ["🐘 A baby elephant", "🚀 A rocket", "🍬 Candy up to the top", "🛝 A twisty slide"]
+    },
+    {
+      "id": "xk-p-workshop-job",
+      "prompt": "You get a job in Santa's workshop. Which one?",
+      "options": ["🧸 Test all the toys", "🎁 Wrap the presents", "🦌 Brush the reindeer", "🍪 Eat the broken cookies"]
+    },
+    {
+      "id": "xk-p-gingerbread-part",
+      "prompt": "What is the best part of a gingerbread house?",
+      "options": ["🍬 Picking off the candy", "🏠 Building it", "💥 Smashing it", "👅 Licking the icing"]
+    },
+    {
+      "id": "xk-p-open-when",
+      "prompt": "When is the best time to open presents?",
+      "options": ["🌙 On Christmas Eve", "🌅 As soon as we wake up", "🥞 After breakfast", "🐢 One tiny one every hour"]
+    },
+    {
+      "id": "xk-p-snowman-nose",
+      "prompt": "You are building a snowman, but all the carrots are gone. What is his nose?",
+      "options": ["🥒 A pickle", "🍓 A strawberry", "🌽 A corn cob", "🧦 A rolled-up sock"]
+    },
+    {
+      "id": "xk-p-elf-bed",
+      "prompt": "An elf is staying with us this week. Where does the elf sleep?",
+      "options": ["🧦 In a stocking", "🎄 In the tree", "👟 In a big shoe", "🍞 In the bread box"]
+    },
+    {
+      "id": "xk-p-empty-boxes",
+      "prompt": "All the presents are open. What do we do with the empty boxes?",
+      "options": ["🤖 Make a robot suit", "🏰 Build a castle", "🐱 Give them to a cat", "🚀 Fly to the moon"]
+    }
+  ],
+  "who": [
+    {
+      "id": "xk-w-best-helper",
+      "prompt": "Santa needs a helper tonight. Who here does he pick?"
+    },
+    {
+      "id": "xk-w-glitter-house",
+      "prompt": "Who here would get glitter all over the whole house?"
+    },
+    {
+      "id": "xk-w-loud-carols",
+      "prompt": "Who here sings Christmas songs the loudest?"
+    },
+    {
+      "id": "xk-w-too-much-tape",
+      "prompt": "Who here uses way too much tape on a present?"
+    },
+    {
+      "id": "xk-w-wait-up",
+      "prompt": "Who here would try to stay up all night to say hi to Santa?"
+    },
+    {
+      "id": "xk-w-reindeer-bubbles",
+      "prompt": "Who here would let a muddy reindeer into the bathtub?"
+    },
+    {
+      "id": "xk-w-big-snowman",
+      "prompt": "Who here would build a snowman taller than the house?"
+    },
+    {
+      "id": "xk-w-july-sweater",
+      "prompt": "Who here would wear a Christmas sweater in July?"
+    },
+    {
+      "id": "xk-w-perfect-gift",
+      "prompt": "Who here always knows just what present to give?"
+    }
+  ],
+  "scales": [
+    {
+      "id": "xk-r-wait-present",
+      "prompt": "There is a present with your name on it. How long can you wait?",
+      "low": "I already opened it",
+      "high": "Until next year"
+    },
+    {
+      "id": "xk-r-wrap-skill",
+      "prompt": "How good are you at wrapping presents?",
+      "low": "More tape than paper",
+      "high": "Like a fancy store"
+    },
+    {
+      "id": "xk-r-santa-snore",
+      "prompt": "How loud does Santa snore?",
+      "low": "Like falling snow",
+      "high": "The North Pole shakes"
+    },
+    {
+      "id": "xk-r-drive-sleigh",
+      "prompt": "How well would you drive Santa's sleigh?",
+      "low": "Straight into a tree",
+      "high": "Smooth as ice"
+    },
+    {
+      "id": "xk-r-card-glitter",
+      "prompt": "How much glitter should be on a Christmas card?",
+      "low": "Not one sparkle",
+      "high": "Glitter in every room"
+    },
+    {
+      "id": "xk-r-keep-secret",
+      "prompt": "How good are you at not telling people what their present is?",
+      "low": "It's a bike! Oops",
+      "high": "My lips are zipped"
+    },
+    {
+      "id": "xk-r-cane-breakfast",
+      "prompt": "How good is a candy cane for breakfast?",
+      "low": "Oatmeal, please",
+      "high": "Two, please"
+    }
+  ],
+  "memos": [
+    {
+      "id": "xk-m-santa-red",
+      "a": "Something that Santa has",
+      "b": "Something red"
+    },
+    {
+      "id": "xk-m-tree-lights",
+      "a": "Something you hang on a Christmas tree",
+      "b": "Something that lights up"
+    },
+    {
+      "id": "xk-m-snowman-thin",
+      "a": "Something you put on a snowman",
+      "b": "Something long and thin"
+    },
+    {
+      "id": "xk-m-elves-play",
+      "a": "Something the elves make",
+      "b": "Something you play with outside"
+    },
+    {
+      "id": "xk-m-stocking-smell",
+      "a": "Something you find in a Christmas stocking",
+      "b": "Something that smells good"
+    },
+    {
+      "id": "xk-m-snow-tired",
+      "a": "Something you do in the snow",
+      "b": "Something that makes you tired"
+    },
+    {
+      "id": "xk-m-snow-fur",
+      "a": "An animal that lives in the snow",
+      "b": "An animal with lots of fur"
+    },
+    {
+      "id": "xk-m-santa-grandma",
+      "a": "Something you say to Santa",
+      "b": "Something you say to your grandma"
+    },
+    {
+      "id": "xk-m-ginger-colors",
+      "a": "Something you put on a gingerbread house",
+      "b": "Something with lots of colors"
+    }
+  ],
+  "faces": [
+    {
+      "id": "xk-c-chimney-stuck",
+      "prompt": "What Santa says when he gets stuck in the chimney"
+    },
+    {
+      "id": "xk-c-full-santa",
+      "prompt": "What the reindeer say when Santa has eaten too many cookies"
+    },
+    {
+      "id": "xk-c-bad-tree-top",
+      "prompt": "The worst thing to put on top of a Christmas tree"
+    },
+    {
+      "id": "xk-c-roof-noise",
+      "prompt": "There is a noise on the roof, but it is not Santa. It is"
+    },
+    {
+      "id": "xk-c-elves-nap",
+      "prompt": "What the elves do when Santa takes a nap"
+    },
+    {
+      "id": "xk-c-tenth-reindeer",
+      "prompt": "There is one more reindeer that nobody talks about. Its name is"
+    },
+    {
+      "id": "xk-c-green-nose",
+      "prompt": "What a reindeer with a green nose can do"
+    },
+    {
+      "id": "xk-c-santa-forgot",
+      "prompt": "Oh no! The sleigh is already in the sky, and Santa forgot"
+    },
+    {
+      "id": "xk-c-shower-song",
+      "prompt": "The song that Santa sings in the shower"
+    },
+    {
+      "id": "xk-c-tree-thinks",
+      "prompt": "What the Christmas tree thinks about living in our house"
+    },
+    {
+      "id": "xk-c-snowman-wish",
+      "prompt": "What a snowman wishes for at Christmas"
+    }
+  ],
+  "sorts": [
+    {
+      "id": "xk-s-sleigh-ship",
+      "title": "On Santa's sleigh or a pirate ship?",
+      "left": {
+        "label": "Sleigh",
+        "emoji": "🛷"
+      },
+      "right": {
+        "label": "Pirate ship",
+        "emoji": "🏴‍☠️"
+      },
+      "items": [
+        {
+          "text": "🦌 Reindeer",
+          "side": 0
+        },
+        {
+          "text": "🎅 Santa",
+          "side": 0
+        },
+        {
+          "text": "🧝 Elf",
+          "side": 0
+        },
+        {
+          "text": "🎁 Presents",
+          "side": 0
+        },
+        {
+          "text": "🔔 Jingle bells",
+          "side": 0
+        },
+        {
+          "text": "🧸 Teddy bear",
+          "side": 0
+        },
+        {
+          "text": "🍪 Plate of cookies",
+          "side": 0
+        },
+        {
+          "text": "🧣 Warm scarf",
+          "side": 0
+        },
+        {
+          "text": "🚂 Toy train",
+          "side": 0
+        },
+        {
+          "text": "📜 List of names",
+          "side": 0,
+          "note": "Pirates do not care who was good this year."
+        },
+        {
+          "text": "🔴 Shiny red nose",
+          "side": 0,
+          "note": "A pirate with a red nose just has a cold."
+        },
+        {
+          "text": "🦜 Parrot",
+          "side": 1,
+          "note": "A parrot would get very chilly on a sleigh."
+        },
+        {
+          "text": "🗺️ Treasure map",
+          "side": 1
+        },
+        {
+          "text": "⚓ Anchor",
+          "side": 1
+        },
+        {
+          "text": "🪝 Hook for a hand",
+          "side": 1
+        },
+        {
+          "text": "🪙 Gold coins",
+          "side": 1
+        },
+        {
+          "text": "👁️ Eye patch",
+          "side": 1
+        },
+        {
+          "text": "⛵ Big sails",
+          "side": 1
+        },
+        {
+          "text": "💣 Cannonballs",
+          "side": 1
+        },
+        {
+          "text": "🪵 Plank to walk on",
+          "side": 1
+        },
+        {
+          "text": "💀 Skull flag",
+          "side": 1
+        },
+        {
+          "text": "🧽 Mop for the deck",
+          "side": 1,
+          "note": "A sleigh has no deck. Santa just shakes out the snow."
+        }
+      ]
+    },
+    {
+      "id": "xk-s-nice-naughty",
+      "title": "Nice list or naughty list?",
+      "left": {
+        "label": "Nice",
+        "emoji": "😇"
+      },
+      "right": {
+        "label": "Naughty",
+        "emoji": "😈"
+      },
+      "items": [
+        {
+          "text": "🍪 Sharing a cookie",
+          "side": 0
+        },
+        {
+          "text": "🤗 Hugging Grandma",
+          "side": 0
+        },
+        {
+          "text": "🛏️ Making your bed",
+          "side": 0
+        },
+        {
+          "text": "🐶 Walking the dog",
+          "side": 0
+        },
+        {
+          "text": "🧹 Sweeping the floor",
+          "side": 0
+        },
+        {
+          "text": "💌 Saying thank you",
+          "side": 0
+        },
+        {
+          "text": "🧸 Lending your teddy",
+          "side": 0
+        },
+        {
+          "text": "🚪 Holding the door",
+          "side": 0
+        },
+        {
+          "text": "🍽️ Setting the table",
+          "side": 0
+        },
+        {
+          "text": "🥕 Feeding a reindeer",
+          "side": 0
+        },
+        {
+          "text": "😴 Letting everyone sleep",
+          "side": 0,
+          "note": "This one goes right to the top of the nice list."
+        },
+        {
+          "text": "🖍️ Drawing on the wall",
+          "side": 1
+        },
+        {
+          "text": "🧦 Socks in the soup",
+          "side": 1
+        },
+        {
+          "text": "🐸 A frog in the fridge",
+          "side": 1
+        },
+        {
+          "text": "🍬 Gum in the carpet",
+          "side": 1
+        },
+        {
+          "text": "🎁 Peeking at presents",
+          "side": 1
+        },
+        {
+          "text": "🧂 Salt in the sugar",
+          "side": 1
+        },
+        {
+          "text": "👅 Licking every cookie",
+          "side": 1
+        },
+        {
+          "text": "🚽 Toys in the toilet",
+          "side": 1
+        },
+        {
+          "text": "💦 Water in the boots",
+          "side": 1
+        },
+        {
+          "text": "🥦 Hiding your broccoli",
+          "side": 1,
+          "note": "Santa has seen every hiding place. Yes, the plant pot too."
+        },
+        {
+          "text": "🐕 Blaming the dog",
+          "side": 1,
+          "note": "The dog knows. The dog will remember."
+        }
+      ]
+    },
+    {
+      "id": "xk-s-stocking-fit",
+      "title": "Does it fit in a Christmas stocking?",
+      "left": {
+        "label": "It fits",
+        "emoji": "🧦"
+      },
+      "right": {
+        "label": "Too big",
+        "emoji": "🙅"
+      },
+      "items": [
+        {
+          "text": "🍊 Orange",
+          "side": 0,
+          "note": "It rolls right down into the toe, and then it smells good in there."
+        },
+        {
+          "text": "🪀 Yo-yo",
+          "side": 0
+        },
+        {
+          "text": "🖍️ Crayons",
+          "side": 0
+        },
+        {
+          "text": "🪙 Chocolate coins",
+          "side": 0
+        },
+        {
+          "text": "🪥 Toothbrush",
+          "side": 0
+        },
+        {
+          "text": "🚗 Toy car",
+          "side": 0
+        },
+        {
+          "text": "🍭 Lollipop",
+          "side": 0
+        },
+        {
+          "text": "🧤 Mittens",
+          "side": 0
+        },
+        {
+          "text": "🎲 Dice",
+          "side": 0
+        },
+        {
+          "text": "🐭 Toy mouse",
+          "side": 0
+        },
+        {
+          "text": "🦕 Tiny toy dinosaur",
+          "side": 0,
+          "note": "The toy one fits. A real one would wear the stocking as a hat."
+        },
+        {
+          "text": "🐴 Pony",
+          "side": 1
+        },
+        {
+          "text": "🎹 Piano",
+          "side": 1
+        },
+        {
+          "text": "🛁 Bathtub",
+          "side": 1
+        },
+        {
+          "text": "🚙 Real car",
+          "side": 1
+        },
+        {
+          "text": "🛋️ Couch",
+          "side": 1
+        },
+        {
+          "text": "🎄 Christmas tree",
+          "side": 1
+        },
+        {
+          "text": "🐘 Elephant",
+          "side": 1
+        },
+        {
+          "text": "🚒 Real fire truck",
+          "side": 1
+        },
+        {
+          "text": "🛏️ Bunk bed",
+          "side": 1
+        },
+        {
+          "text": "🦒 Giraffe",
+          "side": 1,
+          "note": "Maybe one leg. Then you still have a lot of giraffe."
+        },
+        {
+          "text": "🛷 Sled",
+          "side": 1,
+          "note": "It is hard to wrap, too."
+        }
+      ]
+    },
+    {
+      "id": "xk-s-toy-treat",
+      "title": "Toy or treat?",
+      "left": {
+        "label": "Toy",
+        "emoji": "🪀"
+      },
+      "right": {
+        "label": "Treat",
+        "emoji": "🍬"
+      },
+      "items": [
+        {
+          "text": "🧸 Teddy bear",
+          "side": 0
+        },
+        {
+          "text": "🪁 Kite",
+          "side": 0
+        },
+        {
+          "text": "🧩 Puzzle",
+          "side": 0
+        },
+        {
+          "text": "🚂 Train set",
+          "side": 0
+        },
+        {
+          "text": "🤸 Jump rope",
+          "side": 0
+        },
+        {
+          "text": "🦆 Rubber duck",
+          "side": 0
+        },
+        {
+          "text": "🔵 Marbles",
+          "side": 0
+        },
+        {
+          "text": "🍕 Wooden pizza",
+          "side": 0,
+          "note": "You can serve it all day long. Nobody ever gets full."
+        },
+        {
+          "text": "🛼 Roller skates",
+          "side": 0
+        },
+        {
+          "text": "🥚 Silly Putty",
+          "side": 0,
+          "note": "It comes in a plastic egg, but it is not breakfast."
+        },
+        {
+          "text": "🎨 Play-Doh",
+          "side": 0,
+          "note": "It smells good. It is still not lunch."
+        },
+        {
+          "text": "🐻 Gummy bear",
+          "side": 1,
+          "note": "A teddy bear gives hugs. A gummy bear is gone in one bite."
+        },
+        {
+          "text": "🐛 Gummy worm",
+          "side": 1
+        },
+        {
+          "text": "🍭 Candy cane",
+          "side": 1
+        },
+        {
+          "text": "🍪 Gingerbread man",
+          "side": 1
+        },
+        {
+          "text": "💍 Candy ring",
+          "side": 1
+        },
+        {
+          "text": "☁️ Cotton candy",
+          "side": 1
+        },
+        {
+          "text": "⚪ Marshmallow",
+          "side": 1
+        },
+        {
+          "text": "🎅 Chocolate Santa",
+          "side": 1
+        },
+        {
+          "text": "🔴 Gumball",
+          "side": 1
+        },
+        {
+          "text": "🪙 Chocolate coin",
+          "side": 1,
+          "note": "You can't buy anything with it. But you can lick it."
+        },
+        {
+          "text": "🪢 Licorice rope",
+          "side": 1,
+          "note": "Please do not jump over it. Just eat it."
+        }
+      ]
+    }
+  ],
+  "gifts": [
+    {
+      "id": "xk-g-sleigh-ride",
+      "name": "A ride in Santa's sleigh",
+      "emoji": "🛷",
+      "good": true
+    },
+    {
+      "id": "xk-g-never-melts",
+      "name": "A snowman who never melts",
+      "emoji": "⛄",
+      "good": true
+    },
+    {
+      "id": "xk-g-flying-reindeer",
+      "name": "A reindeer who flies you to school",
+      "emoji": "🦌",
+      "good": true
+    },
+    {
+      "id": "xk-g-candy-tree",
+      "name": "A Christmas tree that grows candy",
+      "emoji": "🎄",
+      "good": true
+    },
+    {
+      "id": "xk-g-cocoa-tub",
+      "name": "A bathtub full of hot chocolate",
+      "emoji": "🛁",
+      "good": true
+    },
+    {
+      "id": "xk-g-elf-friend",
+      "name": "An elf who builds you any toy",
+      "emoji": "🧝",
+      "good": true
+    },
+    {
+      "id": "xk-g-ginger-home",
+      "name": "A gingerbread house you can live in",
+      "emoji": "🏠",
+      "good": true
+    },
+    {
+      "id": "xk-g-igloo-slide",
+      "name": "An igloo with a giant slide",
+      "emoji": "🧊",
+      "good": true
+    },
+    {
+      "id": "xk-g-xmas-button",
+      "name": "A button that makes it Christmas again",
+      "emoji": "🔘",
+      "good": true
+    },
+    {
+      "id": "xk-g-wet-mitten",
+      "name": "One wet mitten",
+      "emoji": "🧤",
+      "good": false
+    },
+    {
+      "id": "xk-g-mushy-nose",
+      "name": "A mushy old carrot nose from a snowman",
+      "emoji": "🥕",
+      "good": false
+    },
+    {
+      "id": "xk-g-sock-cane",
+      "name": "A candy cane stuck to an old sock",
+      "emoji": "🧦",
+      "good": false
+    },
+    {
+      "id": "xk-g-yellow-snow",
+      "name": "A bucket of yellow snow",
+      "emoji": "🪣",
+      "good": false
+    },
+    {
+      "id": "xk-g-holey-drum",
+      "name": "A drum with a big hole in it",
+      "emoji": "🥁",
+      "good": false
+    },
+    {
+      "id": "xk-g-old-fruitcake",
+      "name": "A fruitcake older than Grandpa",
+      "emoji": "🍰",
+      "good": false
+    },
+    {
+      "id": "xk-g-loud-bell",
+      "name": "A bell that never stops ringing",
+      "emoji": "🔔",
+      "good": false
+    },
+    {
+      "id": "xk-g-itchy-sweater",
+      "name": "A very itchy sweater with three arms",
+      "emoji": "🧶",
+      "good": false
+    },
+    {
+      "id": "xk-g-paper-soup",
+      "name": "Soup made of old wrapping paper",
+      "emoji": "🥣",
+      "good": false
+    }
+  ]
+}

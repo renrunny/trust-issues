@@ -20,14 +20,15 @@ import {
   MEMO_MAX,
   MIN_PLAYERS,
   MIN_PLAYERS_FOR_RAT,
+  NOBODY,
   PITCH_MAX,
   RECLAIM_MS,
   seasonAt,
   SECRETS_MAX,
   TIMERS,
 } from "./constants";
-import { darkFrom, drawStatements, isAnswer, secretsFor } from "./detector";
-import { buildFinaleBeats, standings } from "./finale";
+import { drawStatements, isAnswer, isDark, secretsFor, toldFor } from "./detector";
+import { buildFinaleBeats, finalStandings, standings } from "./finale";
 import { emptyNight, remember } from "./night";
 import { ALL_STYLES, beatSeconds, explains, howtoKey, introSeconds, isAgain, isAuto, paceFactor } from "./pacing";
 import { buildPlaylist, ContentError, dealGifts, playlistContentIds, runAt } from "./playlist";
@@ -284,7 +285,9 @@ export function joinRoom(
   const seats = activePlayers(s).length;
   const role: Player["role"] = seats >= MAX_PLAYERS || showOver ? "audience" : "player";
   const current = activePlayers(s);
-  const floor = current.length ? Math.min(...current.map((p) => p.score)) : 0;
+  // Leaving and coming back is no way up the table.
+  const before = s.players.filter((p) => p.gone && p.role === "player" && p.name.toLowerCase() === name.toLowerCase()).map((p) => p.score);
+  const floor = current.length ? Math.min(...current.map((p) => p.score), ...before) : 0;
 
   const player: Player = {
     id: `p${s.nextPlayerNo++}`,
@@ -317,6 +320,11 @@ export function newTo(s: GameState, key: HowtoKey): PlayerId[] {
   return activePlayers(s)
     .filter((p) => p.howto !== false && !p.knows?.includes(key))
     .map((p) => p.id);
+}
+
+/** Whether everybody here knows a game, whether or not anybody wants things explained. */
+function allKnow(s: GameState, key: HowtoKey): boolean {
+  return s.introsSeen.includes(key) || activePlayers(s).every((p) => p.knows?.includes(key));
 }
 
 function openShow(s: GameState, ctx: Ctx): void {
@@ -360,14 +368,18 @@ function titleSeconds(s: GameState): number {
 
 function goToItem(s: GameState, index: number, ctx: Ctx): void {
   if (index >= s.playlist.length) {
-    // The last round is still in the envelope. This is how things stood before it.
-    s.sealed = Object.fromEntries(s.players.map((p) => [p.id, p.score]));
+    // The last round is still in the envelope. This is how things stood when the room last saw the
+    // scores: before it began, or in The Lie Detector just before the lights went out.
+    const lit = s.round?.kind === "detector" ? s.round.beats.findLast((b) => b.t === "detectorResult" && b.totals) : undefined;
+    const seen = lit?.t === "detectorResult" ? lit.totals : undefined;
+    s.sealed = Object.fromEntries(s.players.map((p) => [p.id, seen?.[p.id] ?? p.score]));
   }
   if (s.round && !s.round.applied) applyScores(s);
   if (index >= s.playlist.length) {
     s.round = null;
     s.index = s.playlist.length;
     s.stage = "finale";
+    s.final = standings(s);
     s.stageBeats = buildFinaleBeats(s);
     s.beat = 0;
     clearTimer(s);
@@ -485,6 +497,8 @@ function goToItem(s: GameState, index: number, ctx: Ctx): void {
       hits: {},
       fooled: {},
     };
+    // Everybody has gone home. There is nobody left to say anything about.
+    if (!(s.round as DetectorRound).statements.length) return goToItem(s, index + 1, ctx);
   } else {
     const param = item.sub === "pot" ? potLimit(participants.length) : item.sub === "unique" ? uniqueMax(participants.length) : 0;
     s.round = { ...base, kind: "dilemma", sub: item.sub, param, step: "choose", choices: {} };
@@ -513,9 +527,9 @@ function drawTwist(s: GameState, item: PlaylistItem, participants: readonly Play
   if (!item.shake || item.kind === "board" || s.settings.twists === false) return undefined;
   const used = s.twisted ?? [];
   const fits = twistsFor(item.kind, s.settings.ages ?? "teens").filter((id) => !used.includes(id) && (id !== "underdog" || underdogsOf(s, participants).length > 0));
-  if (!fits.length || newTo(s, howtoKey(item)).length) {
+  if (!fits.length || !allKnow(s, howtoKey(item))) {
     item.shake = false;
-    const later = s.playlist.slice(s.index + 1, -1).find((it) => it.kind !== "board" && !it.shake);
+    const later = s.playlist.slice(s.index + 1, -1).find((it) => it.kind !== "board" && !it.shake && !(it.kind === "fib" && it.rat));
     if (later) later.shake = true;
     return undefined;
   }
@@ -559,7 +573,8 @@ function beginRound(s: GameState, ctx: Ctx): void {
       break;
     case "memo": {
       const present = live(s, r);
-      r.oddId = present.length ? pickOne(present, ctx.rng) : null;
+      r.clean = r.twist === "clean" && ctx.rng() < 0.5;
+      r.oddId = present.length && !r.clean ? pickOne(present, ctx.rng) : null;
       r.step = "write";
       setTimer(s, "memoWrite", ctx.now);
       break;
@@ -619,7 +634,7 @@ function applyScores(s: GameState): void {
  */
 function scoresBeat(s: GameState, r: Round, deltas: Deltas): Beat {
   if (r.underdogs) payUnderdogs({ deltas }, r.underdogs);
-  return s.index === s.playlist.length - 1 ? { t: "sealed" } : { t: "scores", deltas };
+  return s.index === s.playlist.length - 1 ? { t: "sealed" } : { t: "scores", deltas, before: Object.fromEntries(live(s, r).map((id) => [id, s.players.find((p) => p.id === id)!.score])) };
 }
 
 function startReveal(s: GameState, r: Round, out: Outcome, beats: Beat[]): void {
@@ -773,11 +788,12 @@ function resolveMemo(s: GameState, r: MemoRound): void {
   const present = live(s, r);
   const oddId = r.oddId !== null && present.includes(r.oddId) ? r.oddId : null;
   const votes: Record<PlayerId, PlayerId> = {};
-  for (const p of present) if (r.votes[p] && present.includes(r.votes[p])) votes[p] = r.votes[p];
-  const res = scoreMemo({ mult: r.mult, participants: present, oddId, answered: (id) => r.answers[id] !== undefined, votes });
+  for (const p of present) if (r.votes[p] && (r.votes[p] === NOBODY || present.includes(r.votes[p]))) votes[p] = r.votes[p];
+  const clean = r.clean ? { clean: true } : {};
+  const res = scoreMemo({ mult: r.mult, participants: present, oddId, ...clean, answered: (id) => r.answers[id] !== undefined, votes });
   startReveal(s, r, res, [
     { t: "memoVotes", votes },
-    { t: "memoReveal", oddId, question: r.oddQuestion, spotted: res.spotted, fooled: res.fooled },
+    { t: "memoReveal", oddId, ...clean, question: r.clean ? r.question : r.oddQuestion, spotted: res.spotted, fooled: res.fooled },
     scoresBeat(s, r, res.deltas),
   ]);
 }
@@ -1066,7 +1082,8 @@ function resolveStatement(s: GameState, r: DetectorRound): void {
     right,
     wrong,
     worth: st.pts * r.mult,
-    ...(r.no < darkFrom(r) ? { totals: detectorTotals(s, r) } : {}),
+    took: (earned[st.who] ?? 0) * r.mult,
+    ...(!over && !isDark(s, r) ? { totals: detectorTotals(s, r) } : {}),
     over,
   };
   if (r.beats.length === 0) startReveal(s, r, emptyOutcome(present), [beat]);
@@ -1232,6 +1249,11 @@ function advanceShow(s: GameState, ctx: Ctx): boolean {
       } else if (r.kind === "detector" && current?.t === "detectorResult" && nextStatement(s, r, r.no + 1)) {
         setTimer(s, "call", ctx.now);
         s.seq++;
+      } else if (r.kind === "detector" && current?.t === "detectorResult") {
+        // Everybody who was still to come has gone home, and nobody knew that when this verdict fell.
+        endDetector(s, r);
+        s.beat = r.beats.length - 1;
+        s.seq++;
       } else {
         goToItem(s, s.index + 1, ctx);
       }
@@ -1251,9 +1273,11 @@ function advanceShow(s: GameState, ctx: Ctx): boolean {
 /** The winner is on screen: that counts, whatever happens next. */
 function crown(s: GameState): void {
   if (s.champions && s.wins && s.sealed === undefined) return;
-  s.champions = standings(s).filter((r) => r.place === 1).map((r) => r.id);
+  const before = s.streaks ?? {};
+  s.champions = finalStandings(s).filter((r) => r.place === 1).map((r) => r.id);
   s.wins = { ...s.wins };
   for (const id of s.champions) s.wins[id] = (s.wins[id] ?? 0) + 1;
+  s.streaks = Object.fromEntries(s.champions.map((id) => [id, (before[id] ?? 0) + 1]));
   s.sealed = undefined;
 }
 
@@ -1331,8 +1355,9 @@ export function finishedInput(s: GameState): PlayerId[] {
   return r.step === "choose" ? Object.keys(r.choices) : [];
 }
 
-/** Who the current input step is waiting for. Usually everyone, but not always. */
-function expectedInput(s: GameState): PlayerId[] {
+/** Who the current input step wants something from. Usually everyone, but not always. */
+export function expectedInput(s: GameState): PlayerId[] {
+  if (!hasInputStep(s)) return [];
   if (s.stage === "prophecy") return activePlayers(s).map((p) => p.id);
   const r = s.round!;
   const present = live(s, r);
@@ -1414,6 +1439,7 @@ function resetToLobby(s: GameState): void {
   s.prophecy = null;
   s.introsSeen = [];
   s.night = undefined;
+  s.final = undefined;
   s.sealed = undefined;
   s.twisted = undefined;
   s.champions = s.champions?.filter((id) => s.players.some((p) => p.id === id));
@@ -1482,7 +1508,7 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
         return fail("need_players", `You need at least ${MIN_PLAYERS} players to start.`);
       }
       try {
-        s.playlist = buildPlaylist({ settings: s.settings, playerCount: players.length, library: ctx.library, rng: ctx.rng, exclude: s.used, seen: ctx.seen, season: seasonAt(ctx.now), regulars: !newTo(s, "fib").length });
+        s.playlist = buildPlaylist({ settings: s.settings, playerCount: players.length, library: ctx.library, rng: ctx.rng, exclude: s.used, seen: ctx.seen, season: seasonAt(ctx.now), regulars: allKnow(s, "fib") });
       } catch (err) {
         if (err instanceof ContentError) return fail("invalid", err.message);
         throw err;
@@ -1492,6 +1518,7 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
       s.round = null;
       s.introsSeen = [];
       s.night = emptyNight();
+      s.final = undefined;
       s.sealed = undefined;
       s.twisted = undefined;
       for (const p of s.players) {
@@ -1670,6 +1697,8 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
       if (isError(r)) return r;
       if (r.lies[me!.id]) return unchanged();
       const text = cleanAnswer(action.text);
+      // Copying out one of the house lies is still borrowing it.
+      if (r.offers?.[me!.id]?.some((o) => sameAnswer(o, text))) r.borrowed = { ...r.borrowed, [me!.id]: true };
       if (!text) return fail("invalid", "Type an answer first.");
       if (tooCloseToTruth(text, [r.q.truth, ...(r.q.accept ?? [])])) {
         return fail("too_close", "That's the real answer (or too close to it). Enter a lie instead.");
@@ -1812,7 +1841,8 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
       if (isError(r)) return r;
       if (r.votes[me!.id]) return unchanged();
       if (action.target === me!.id) return fail("invalid", "Accuse someone else.");
-      if (!live(s, r).includes(action.target)) return fail("invalid", "Pick someone who is playing.");
+      const nobody = action.target === NOBODY && r.twist === "clean";
+      if (!nobody && !live(s, r).includes(action.target)) return fail("invalid", "Pick someone who is playing.");
       r.votes[me!.id] = action.target;
       maybeAdvance(s, ctx);
       return done(s);
@@ -1974,10 +2004,10 @@ function apply(prev: GameState, actor: Actor, action: Action, ctx: Ctx): ReduceR
       if (s.stage !== "lobby") return fail("not_now", "Too late. The show has started.");
       const q = secretsFor(s.settings.ages ?? "teens").find((x) => x.id === action.id);
       if (!q || !isAnswer(q, action.value)) return fail("invalid", "Choose from the answers shown.");
-      const told = me.secrets ?? [];
+      const told = toldFor(s.settings.ages ?? "teens", me.secrets);
       if (told.some((x) => x.id === q.id)) return unchanged();
       if (told.length >= SECRETS_MAX) return unchanged();
-      me.secrets = [...told, { id: q.id, value: action.value }];
+      me.secrets = [...(me.secrets ?? []), { id: q.id, value: action.value }];
       return done(s);
     }
   }

@@ -47,10 +47,16 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 /** Whether a setting is something else than what comes with the ages. */
 const isOwn = (s: Settings, key: AgeKey) => !same(s[key], AGE_DEFAULTS[s.ages][key]);
 
-/** Settings with every gap filled in: a room saved before a setting existed gets its default. */
+/**
+ * Settings with every gap filled in: a room saved before a setting existed gets
+ * its default. Except for the closing act and the twists. A TV that was open
+ * before those existed can't draw them, and its room keeps the show it knows.
+ */
 export function withDefaults(settings: Partial<Settings>): Settings {
   const s: Settings = {
     ...DEFAULT_SETTINGS,
+    ending: "last",
+    twists: false,
     ...settings,
     styles: stylesOf(settings),
     streak: clampStreak(settings.streak ?? 1),

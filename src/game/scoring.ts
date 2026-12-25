@@ -7,7 +7,7 @@
  *  - Every value scales with the round multiplier.
  */
 
-import { DETECTOR, DOORS, HIDE, HOT, POINTS } from "./constants";
+import { DETECTOR, DOORS, HIDE, HOT, NOBODY, POINTS } from "./constants";
 import type { Deltas, DilemmaKind, FaceOption, FibOption, GiftQ, PlayerId, PlayerStats, SortItem, StatAdds, TwistId } from "./types";
 
 export interface Outcome {
@@ -284,6 +284,9 @@ export function uniqueMax(playerCount: number): number {
   return Math.min(7, Math.max(4, playerCount));
 }
 
+/** How a sentence that starts with a number starts. */
+const COUNT: Readonly<Record<number, string>> = { 1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten" };
+
 function listNames(ids: readonly PlayerId[], nameOf: (id: PlayerId) => string): string {
   const names = ids.map(nameOf);
   if (names.length <= 1) return names[0] ?? "";
@@ -330,7 +333,7 @@ export function scoreDilemma(input: {
       winners.push(...sharers);
       losers.push(...snatchers);
       headline = "Too many snatchers. The pot collapses!";
-      lines.push(`${listNames(snatchers, nameOf)} all grabbed at once and pay for it.`);
+      lines.push(`${listNames(snatchers, nameOf)} ${snatchers.length === 2 ? "both" : "all"} grabbed at once, and pay for it.`);
     }
   } else if (sub === "unique") {
     const P = POINTS.unique;
@@ -394,9 +397,9 @@ export function scoreDilemma(input: {
       }
     }
     if (clean === 0 && alarms === 0) headline = "Nobody robbed anybody. Who are you people?";
-    else if (alarms === 0) headline = clean === 1 ? "One clean getaway." : `${clean} clean getaways.`;
+    else if (alarms === 0) headline = clean === 1 ? "One clean getaway." : `${COUNT[clean] ?? clean} clean getaways.`;
     else if (clean === 0) headline = alarms === 1 ? "The alarm went off!" : "Alarms everywhere!";
-    else headline = `${clean} clean ${clean === 1 ? "getaway" : "getaways"}, ${alarms} ${alarms === 1 ? "alarm" : "alarms"}.`;
+    else headline = `${COUNT[clean] ?? clean} clean ${clean === 1 ? "getaway" : "getaways"}, ${(COUNT[alarms] ?? String(alarms)).toLowerCase()} ${alarms === 1 ? "alarm" : "alarms"}.`;
   }
 
   return { ...out, headline, lines, winners: [...new Set(winners)], losers: [...new Set(losers)] };
@@ -420,11 +423,22 @@ export function scoreMemo(input: {
   mult: number;
   participants: readonly PlayerId[];
   oddId: PlayerId | null;
+  /** There never was an odd one out, and saying so is the right answer. */
+  clean?: boolean;
   answered: (id: PlayerId) => boolean;
   votes: Readonly<Record<PlayerId, PlayerId>>;
 }): MemoResult {
   const { mult, participants, oddId, answered, votes } = input;
   const out = emptyOutcome(participants);
+  if (input.clean) {
+    const voters = participants.filter((p) => votes[p] !== undefined);
+    const spotted = voters.filter((p) => votes[p] === NOBODY);
+    for (const p of spotted) {
+      award(out, p, "Saw a clean slate", POINTS.memoSpot * mult);
+      bump(out, p, "spotted");
+    }
+    return { ...out, spotted, fooled: voters.filter((p) => votes[p] !== NOBODY) };
+  }
   if (oddId === null || !participants.includes(oddId)) return { ...out, spotted: [], fooled: [] };
   const voters = participants.filter((p) => p !== oddId && votes[p] !== undefined);
   const spotted = voters.filter((p) => votes[p] === oddId);
@@ -587,7 +601,7 @@ export function scoreHot(input: {
     const booms = victims.filter((v) => v === p).length;
     if (made > 0) award(out, p, "Paid to hold it", made * mult);
     if (booms > 0) {
-      award(out, p, booms === 1 ? "It went off in your hands" : "It went off in your hands. Twice", -HOT.blast * booms * mult);
+      award(out, p, `It went off in your hands${["", ". Twice", ". Three times"][Math.min(booms, 3) - 1]}`, -HOT.blast * booms * mult);
       bump(out, p, "booms", booms);
     }
   }

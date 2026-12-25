@@ -10,9 +10,10 @@
       "category": "Animals",
       "prompt": "Sea otters sometimes hold ____ while they sleep, so that they don't drift apart.",
       "truth": "hands",
-      "accept": ["paws", "each other's hands", "each other's paws"],
+      "accept": ["paws", "each other's hands", "each other's paws", "kelp", "seaweed"],
       "decoys": ["kelp hats", "a sleepy crab", "their breath", "grudges"],
-      "note": "A group of otters resting together on the water is called a raft."
+      "note": "A group of otters resting together on the water is called a raft.",
+      "source": "https://discovermagazine.com/planet-earth/sea-otters-hold-hands-while-sleeping-and-they-even-cuddle"
     },
     {
       "id": "fc-porcupines",
@@ -20,7 +21,8 @@
       "prompt": "A group of geese is a gaggle and a group of lions is a pride. A group of porcupines is called a ____.",
       "truth": "prickle",
       "decoys": ["poke", "panic", "bristle", "regret"],
-      "note": "Hedgehogs get a good one too. A group of them is an array."
+      "note": "Hedgehogs have to share it. A group of them is called a prickle too.",
+      "source": "https://animals.howstuffworks.com/mammals/what-is-a-group-of-porcupines-called.htm"
     },
     {
       "id": "fc-ferrets",
@@ -28,7 +30,8 @@
       "prompt": "A group of ferrets has an unexpectedly professional name. It is called a ____.",
       "truth": "business",
       "decoys": ["committee", "law firm", "merger", "union"],
-      "note": "Nobody has ever seen their paperwork."
+      "note": "Nobody has ever seen their paperwork.",
+      "source": "https://animals.howstuffworks.com/mammals/what-is-a-group-of-ferrets-called.htm"
     },
     {
       "id": "fc-cow-friends",
@@ -37,7 +40,8 @@
       "truth": "their best friends",
       "accept": ["their best friend", "best friends", "best friend", "friends", "their friends"],
       "decoys": ["their favorite fence", "the radio", "their mirror", "the farmer's dog"],
-      "note": "Their heart rates went down when their friends were back beside them."
+      "note": "Their heart rates went down when their friends were back beside them.",
+      "source": "https://vegnews.com/2011/7/cows-stress-when-separated"
     },
     {
       "id": "fc-butterfly-feet",
@@ -46,7 +50,8 @@
       "truth": "feet",
       "accept": ["legs", "foot"],
       "decoys": ["eyebrows", "knees", "wingtips", "elbows"],
-      "note": "A female drums on a leaf with her feet to check that it is good enough for her eggs."
+      "note": "A female drums on a leaf with her feet to check that it is good enough for her eggs.",
+      "source": "https://carleton.ca/biology/cu-faq/do-butterflies-really-taste-through-their-feet/"
     },
     {
       "id": "fc-sloth-bathroom",
@@ -55,7 +60,8 @@
       "truth": "poop",
       "accept": ["go to the bathroom", "use the bathroom", "poo", "go poop"],
       "decoys": ["check on the neighbors", "stretch", "steal eggs", "get their mail"],
-      "note": "It can take them a month to digest one meal, so there is no rush."
+      "note": "It can take them a month to digest one meal, so there is no rush.",
+      "source": "https://slothconservation.org/why-do-sloths-poop-on-the-ground/"
     },
     {
       "id": "fc-crow-faces",
@@ -64,7 +70,8 @@
       "truth": "faces",
       "accept": ["face"],
       "decoys": ["perfume", "handwriting", "bald spots", "phone numbers"],
-      "note": "The crows went on scolding one caveman mask for well over a decade."
+      "note": "The crows went on scolding one scary mask for well over a decade.",
+      "source": "https://urban.uw.edu/news/crows-hold-grudges-against-individual-humans-for-up-to-17-years"
     },
     {
       "id": "fc-pigeon-art",
@@ -73,7 +80,8 @@
       "truth": "Picasso",
       "accept": ["Pablo Picasso"],
       "decoys": ["other pigeons", "Bob Ross", "toddlers", "Van Gogh"],
-      "note": "They could even do it with paintings that they had never seen before."
+      "note": "They could even do it with paintings that they had never seen before.",
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1334394/"
     },
     {
       "id": "fc-cat-sweet",
@@ -82,7 +90,8 @@
       "truth": "sweet",
       "accept": ["sugary", "sweetness"],
       "decoys": ["expired", "you paid extra for", "vegetarian", "on sale"],
-      "note": "Your cat isn't after the ice cream's sugar. It wants the fat."
+      "note": "Your cat isn't after the ice cream's sugar. It wants the fat.",
+      "source": "https://www.scientificamerican.com/article/strange-but-true-cats-cannot-taste-sweets/"
     },
     {
       "id": "fc-penguin-pebble",
@@ -91,7 +100,8 @@
       "truth": "a pebble",
       "accept": ["a stone", "a rock", "a small stone", "pebbles"],
       "decoys": ["half a fish", "another penguin", "a snowball", "a poem"],
-      "note": "They are used to build the nest, and penguins happily steal them from each other."
+      "note": "They are used to build the nest, and penguins happily steal them from each other.",
+      "source": "https://oneearth.org/species-of-the-week-gentoo-penguin"
     },
     {
       "id": "fc-dolphin-names",
@@ -100,7 +110,8 @@
       "truth": "names",
       "accept": ["a name", "first names"],
       "decoys": ["car horns", "knock-knock jokes", "gossip", "ringtones"],
-      "note": "Each dolphin invents its own as a baby and answers when it hears it."
+      "note": "Each dolphin invents its own as a baby and answers when it hears it.",
+      "source": "https://news.st-andrews.ac.uk/archive/dolphins-respond-to-individual-names/"
     },
     {
       "id": "fc-lobster-pee",
@@ -108,17 +119,19 @@
       "prompt": "When two lobsters meet, they get to know each other by peeing out of their ____.",
       "truth": "faces",
       "accept": ["face", "heads", "head"],
-      "decoys": ["claws", "elbows", "tails", "antennae"],
-      "note": "The nozzles are just below their eyes."
+      "decoys": ["claws", "elbows", "tails", "knees"],
+      "note": "The nozzles are just below their eyes.",
+      "source": "https://www.snopes.com/news/2022/03/04/lobsters-pee-out-of-faces/"
     },
     {
       "id": "fc-hippo-sweat",
       "category": "Animals",
       "prompt": "Hippos ooze a natural sunscreen that starts out clear and then turns ____.",
       "truth": "red",
-      "accept": ["pink", "blood red"],
+      "accept": ["pink", "blood red", "orange", "brown", "reddish brown"],
       "decoys": ["glow-in-the-dark", "minty", "blue", "into cheese"],
-      "note": "People used to think that hippos sweated blood."
+      "note": "People used to think that hippos sweated blood.",
+      "source": "https://www.sciencenews.org/article/red-sweat-hippo-skin-oozes-antibiotic-sunscreen"
     },
     {
       "id": "fc-reindeer-eyes",
@@ -127,7 +140,8 @@
       "truth": "blue",
       "accept": ["dark blue", "deep blue"],
       "decoys": ["candy cane stripes", "bright red", "silver", "green"],
-      "note": "It helps them see in the long dark of the Arctic winter."
+      "note": "It helps them see in the long dark of the Arctic winter.",
+      "source": "https://www.nationalgeographic.com/science/article/why-are-reindeer-eyes-golden-in-summer-but-blue-in-winter"
     },
     {
       "id": "fc-koala-prints",
@@ -136,7 +150,8 @@
       "truth": "fingerprints",
       "accept": ["finger prints"],
       "decoys": ["dimples", "dentures", "earlobes", "tiny wallets"],
-      "note": "Even under a microscope, they look a lot like ours."
+      "note": "Even under a microscope, they look a lot like ours.",
+      "source": "https://www.pbs.org/wgbh/nova/article/koala-fingerprints"
     },
     {
       "id": "fc-dog-mayor",
@@ -144,7 +159,8 @@
       "prompt": "Since 1998, the small town of Rabbit Hash, Kentucky, has elected a long line of mayors, and every one of them has been a ____.",
       "truth": "dog",
       "decoys": ["rabbit", "retired clown", "man named Gary", "goat"],
-      "note": "One of them was a pit bull called Brynneth Pawltro."
+      "note": "One of them was a pit bull called Brynneth Pawltro.",
+      "source": "https://en.wikipedia.org/wiki/Rabbit_Hash,_Kentucky"
     },
     {
       "id": "fc-wojtek",
@@ -152,8 +168,9 @@
       "prompt": "During World War II, a Polish army unit officially enlisted a ____ called Wojtek, who learned to carry crates of ammunition.",
       "truth": "bear",
       "accept": ["brown bear"],
-      "decoys": ["donkey", "ostrich", "magician", "goose"],
-      "note": "He had a rank and a serial number, and retired to a zoo in Scotland."
+      "decoys": ["donkey", "penguin", "magician", "goose"],
+      "note": "He had a rank and a serial number, and retired to a zoo in Scotland.",
+      "source": "https://www.smithsonianmag.com/smart-news/meet-bear-who-earned-rank-corporal-polish-army-180956579/"
     },
     {
       "id": "fc-jurassic-raptor",
@@ -161,8 +178,9 @@
       "prompt": "The sound the velociraptors make to each other in 'Jurassic Park' is a recording of ____ mating.",
       "truth": "tortoises",
       "accept": ["turtles", "tortoise", "a tortoise"],
-      "decoys": ["walruses", "the camera crew", "geese", "camels"],
-      "note": "The sound designer has cheerfully admitted it in interviews."
+      "decoys": ["penguins", "the camera crew", "llamas", "camels"],
+      "note": "The sound designer has cheerfully admitted it in interviews.",
+      "source": "https://www.npr.org/transcripts/177153801"
     },
     {
       "id": "fc-woodpecker",
@@ -171,15 +189,18 @@
       "truth": "skull",
       "accept": ["brain", "head"],
       "decoys": ["stomach", "neck", "branch", "fiancé"],
-      "note": "It may even help cushion all that hammering."
+      "note": "People used to think that it cushioned the brain. A 2022 study found that the bird's head works more like a hammer than a helmet.",
+      "source": "https://abcbirds.org/news/woodpecker-tongues/"
     },
     {
-      "id": "fc-shrimp-heart",
+      "id": "ax-c1-horned-lizard",
       "category": "Animals",
-      "prompt": "A shrimp keeps its heart in a very strange place. It is in its ____.",
-      "truth": "head",
-      "decoys": ["tail", "back pocket", "left foot", "other shrimp"],
-      "note": "So for a shrimp, following your heart and using your head are the same thing."
+      "prompt": "When a coyote gets too close, some horned lizards squirt ____ out of their eyes.",
+      "truth": "blood",
+      "accept": ["their own blood", "its own blood"],
+      "decoys": ["venom", "black ink", "hot sand", "green slime"],
+      "note": "Coyotes can't stand the taste, which is the whole idea.",
+      "source": "https://www.popsci.com/environment/why-horned-lizards-squirt-blood-from-eyes/"
     },
     {
       "id": "fc-stolen-cheese",
@@ -187,25 +208,28 @@
       "prompt": "According to a worldwide study of shoplifting, the most stolen food on Earth is ____.",
       "truth": "cheese",
       "decoys": ["bubble gum", "frozen shrimp", "baby food", "grapes"],
-      "note": "About four percent of it walks out without being paid for."
+      "note": "About four percent of it walks out without being paid for.",
+      "source": "https://newsfeed.time.com/?p=102281"
     },
     {
       "id": "fc-roman-mouthwash",
       "category": "History",
-      "prompt": "To whiten their teeth, some ancient Romans rinsed their mouths with ____.",
+      "prompt": "The Roman poet Catullus made fun of a man with very white teeth. He joked that the man brushed them with ____.",
       "truth": "urine",
       "accept": ["pee", "human urine"],
       "decoys": ["melted butter", "wet sand", "lion sweat", "gladiator soup"],
-      "note": "It contains ammonia, which really does work. Please don't."
+      "note": "Catullus claimed that it was the custom where the man came from, in Spain. Please don't try it.",
+      "source": "https://talesoftimesforgotten.com/2021/03/03/did-the-ancient-romans-really-wash-their-teeth-with-urine/"
     },
     {
       "id": "fc-glenn-applesauce",
       "category": "Space",
       "prompt": "In 1962, John Glenn became the first American to eat a meal in space. It was a tube of ____.",
       "truth": "applesauce",
-      "accept": ["apple sauce"],
-      "decoys": ["toothpaste, by mistake", "meatloaf", "peanut butter", "clam chowder"],
-      "note": "NASA wasn't completely sure that people could swallow up there."
+      "accept": ["apple sauce", "beef and vegetables", "beef with vegetables", "beef"],
+      "decoys": ["toothpaste, by mistake", "mashed potatoes", "peanut butter", "clam chowder"],
+      "note": "NASA wasn't completely sure that people could swallow up there.",
+      "source": "https://airandspace.si.edu/stories/editorial/what-really-astronaut-food"
     },
     {
       "id": "fc-bubblegum-broccoli",
@@ -214,7 +238,8 @@
       "truth": "bubble gum",
       "accept": ["bubblegum"],
       "decoys": ["french fries", "birthday cake", "the toy", "cola"],
-      "note": "The children who tested it were confused, and it never went on sale."
+      "note": "The children who tested it were confused, and it never went on sale.",
+      "source": "https://www.cbsnews.com/news/why-mcdonalds-created-bubble-gum-flavored-broccoli"
     },
     {
       "id": "fc-mcdonalds-bbq",
@@ -223,7 +248,8 @@
       "truth": "barbecue",
       "accept": ["bbq", "barbeque"],
       "decoys": ["spaghetti", "salad bar", "fish tacos", "divorce lawyer"],
-      "note": "They closed it in 1948, fired the carhops and came back with a short menu of burgers."
+      "note": "They closed it in 1948, fired the carhops and came back with a short menu of burgers.",
+      "source": "https://blogs.loc.gov/inside_adams/2010/05/mcdonald%E2%80%99s-bar-b-que/"
     },
     {
       "id": "fc-kipferl",
@@ -232,7 +258,8 @@
       "truth": "Austria",
       "accept": ["Vienna"],
       "decoys": ["Ohio", "Turkey", "Italy", "a dare"],
-      "note": "It was based on a crescent-shaped pastry called the kipferl."
+      "note": "It was based on a crescent-shaped pastry called the kipferl.",
+      "source": "https://www.smithsonianmag.com/arts-culture/croissant-really-french-180955130/"
     },
     {
       "id": "fc-danish-vienna",
@@ -241,7 +268,8 @@
       "truth": "Vienna",
       "accept": ["vienna austria"],
       "decoys": ["Sweden", "yesterday", "heaven", "Paris"],
-      "note": "It's called wienerbrod. Austrian bakers brought the recipe with them."
+      "note": "It's called wienerbrød. Austrian bakers brought the recipe with them.",
+      "source": "https://en.wikipedia.org/wiki/Danish_pastry"
     },
     {
       "id": "fc-carmine",
@@ -250,7 +278,8 @@
       "truth": "insects",
       "accept": ["bugs", "beetles", "cochineal", "cochineal insects", "cochineal bugs"],
       "decoys": ["rubies", "radishes", "crayons", "lobster shells"],
-      "note": "It takes about 70,000 of them to make one pound."
+      "note": "It takes about 70,000 of them to make one pound.",
+      "source": "https://www.livescience.com/36292-red-food-dye-bugs-cochineal-carmine.html"
     },
     {
       "id": "fc-lollipop-horse",
@@ -259,16 +288,18 @@
       "truth": "a racehorse",
       "accept": ["a horse", "race horse", "racehorse"],
       "decoys": ["his ex-wife", "a sneeze", "a talking parrot", "his dentist"],
-      "note": "Lolly Pop was running at the time, and George was a fan."
+      "note": "Lolly Pop was running at the time, and George was a fan.",
+      "source": "https://digitalcommons.sacredheart.edu/didyouknow/15"
     },
     {
       "id": "fc-space-potato",
       "category": "Space",
-      "prompt": "In 1995, astronauts on the space shuttle grew the first vegetable in space. It was a ____.",
-      "truth": "potato",
-      "accept": ["potatoes"],
-      "decoys": ["radish", "head of lettuce", "pea", "very confused carrot"],
-      "note": "NASA hoped that it could one day feed people on long journeys."
+      "prompt": "In 1995, on board the space shuttle Columbia, astronauts grew five small ____ in space.",
+      "truth": "potatoes",
+      "accept": ["potato", "spuds"],
+      "decoys": ["radishes", "heads of lettuce", "tomatoes", "very confused carrots"],
+      "note": "The experiment helped to show that food could be grown in space.",
+      "source": "https://www.nasa.gov/?p=281146"
     },
     {
       "id": "fc-sanders-babies",
@@ -277,7 +308,8 @@
       "truth": "babies",
       "accept": ["a baby"],
       "decoys": ["telegrams", "bad news", "pianos", "love letters"],
-      "note": "There was no doctor nearby, he wrote, and somebody had to."
+      "note": "The families couldn't afford a doctor, he wrote, and there was nobody else to do it.",
+      "source": "https://www.history.com/articles/8-facts-real-colonel-sanders-kfc"
     },
     {
       "id": "fc-tomato-court",
@@ -286,7 +318,8 @@
       "truth": "tomato",
       "accept": ["tomatoes"],
       "decoys": ["pickle", "pumpkin", "hot dog", "avocado"],
-      "note": "They ruled that it is a vegetable, because it goes with dinner and not with dessert."
+      "note": "They ruled that it is a vegetable, because it goes with dinner and not with dessert.",
+      "source": "https://www.smithsonianmag.com/smart-news/even-supreme-court-maintains-tomato-vegetable-180963133/"
     },
     {
       "id": "fc-molasses",
@@ -294,7 +327,8 @@
       "prompt": "In January 1919, a giant wave of ____ burst out of a tank and tore through a Boston neighborhood at about 35 miles an hour.",
       "truth": "molasses",
       "decoys": ["beer", "clam chowder", "pancake batter", "lobsters"],
-      "note": "On hot days, people said they could smell it for decades afterwards."
+      "note": "On hot days, people said they could smell it for decades afterwards.",
+      "source": "https://www.history.com/news/the-great-molasses-flood-of-1919"
     },
     {
       "id": "fc-dancing-plague",
@@ -302,7 +336,8 @@
       "prompt": "In 1518, in the city of Strasbourg, a woman started ____ in the street. Within weeks, hundreds of people had joined in and couldn't stop.",
       "truth": "dancing",
       "decoys": ["sneezing", "yodeling", "laughing", "walking backwards"],
-      "note": "The authorities hired musicians to help, which made it much worse."
+      "note": "The authorities hired musicians to help, which made it much worse.",
+      "source": "https://www.history.com/articles/what-was-the-dancing-plague-of-1518"
     },
     {
       "id": "fc-short-war",
@@ -311,25 +346,28 @@
       "truth": "38 minutes",
       "accept": ["forty minutes", "40 minutes", "38 min", "45 minutes"],
       "decoys": ["six hours", "one song", "a long weekend", "the time it takes to boil an egg"],
-      "note": "It started at nine in the morning, and everyone was done well before lunch."
+      "note": "It started at nine in the morning, and everyone was done well before lunch.",
+      "source": "https://history.howstuffworks.com/historical-events/worlds-shortest-war.htm"
     },
     {
       "id": "fc-cleopatra",
       "category": "History",
-      "prompt": "Cleopatra feels very ancient, but she lived closer in time to ____ than to the building of the Great Pyramid.",
-      "truth": "the Moon landing",
-      "accept": ["moon landing", "the first moon landing", "the moon landings"],
-      "decoys": ["her own mother", "the Stone Age", "the Trojan War", "the last woolly mammoth"],
-      "note": "The pyramid was already about 2,500 years old when she was born."
+      "prompt": "Cleopatra feels very ancient, but she lived closer in time to the Moon landing than to the building of the ____.",
+      "truth": "Great Pyramid",
+      "accept": ["Great Pyramid of Giza", "pyramid", "pyramids", "Egyptian pyramids", "Sphinx", "Great Sphinx", "Stonehenge"],
+      "decoys": ["Colosseum", "Parthenon", "Great Wall of China", "Library of Alexandria"],
+      "note": "The pyramid was already about 2,500 years old when she was born.",
+      "source": "https://www.worldatlas.com/articles/so-cleopatra-lived-closer-in-time-to-the-first-lunar-landing-than-the-great-pyramids.html"
     },
     {
       "id": "fc-oxford-aztec",
       "category": "History",
       "prompt": "Students were already being taught at Oxford University before the ____ Empire even existed.",
       "truth": "Aztec",
-      "accept": ["aztecs", "the aztec"],
+      "accept": ["aztecs", "the aztec", "Inca", "Incan", "Ottoman", "Mongol", "Mughal", "British", "Spanish", "Russian", "German"],
       "decoys": ["Roman", "Evil", "Persian", "Galactic"],
-      "note": "Oxford was teaching by 1096. The Aztecs founded their capital in 1325."
+      "note": "Oxford was teaching by 1096. The Aztecs founded their capital in 1325.",
+      "source": "https://www.smithsonianmag.com/smart-news/oxford-university-is-older-than-the-aztecs-1529607/"
     },
     {
       "id": "fc-napoleon-rabbits",
@@ -338,7 +376,8 @@
       "truth": "rabbits",
       "accept": ["bunnies"],
       "decoys": ["geese", "chefs", "goats", "tax collectors"],
-      "note": "They were for a hunt. They were tame, and they thought he was bringing lunch."
+      "note": "They were for a hunt. They were tame, and they thought he was bringing lunch.",
+      "source": "https://www.mentalfloss.com/history/military/time-napoleon-was-attacked-rabbits"
     },
     {
       "id": "fc-caligula-horse",
@@ -346,7 +385,8 @@
       "prompt": "Ancient historians wrote that the Roman emperor Caligula planned to give one of the top jobs in government to his ____.",
       "truth": "horse",
       "decoys": ["barber", "mother-in-law", "reflection", "goldfish"],
-      "note": "The horse, Incitatus, is said to have had a marble stable and a jeweled collar."
+      "note": "The horse, Incitatus, is said to have had a marble stable and a jeweled collar.",
+      "source": "https://www.history.com/articles/did-caligula-really-make-his-horse-a-consul"
     },
     {
       "id": "fc-washington-whiskey",
@@ -355,7 +395,8 @@
       "truth": "whiskey distilleries",
       "accept": ["distilleries", "distillery", "whiskey distillery"],
       "decoys": ["wig shops", "tooth museums", "pumpkin farms", "casinos"],
-      "note": "It made about 11,000 gallons in 1799."
+      "note": "It made about 11,000 gallons in 1799.",
+      "source": "https://edit.mountvernon.org/the-estate-gardens/distillery/ten-facts-about-the-distillery"
     },
     {
       "id": "fc-franklin-swim",
@@ -364,16 +405,18 @@
       "truth": "swimming",
       "accept": ["swimmers"],
       "decoys": ["kite flying", "bowling", "magic", "hair"],
-      "note": "He even invented a pair of wooden fins for his hands when he was a boy."
+      "note": "He even invented a pair of wooden fins for his hands when he was a boy.",
+      "source": "https://www.history.com/articles/11-surprising-facts-about-benjamin-franklin"
     },
     {
       "id": "fc-jackson-parrot",
       "category": "History",
-      "prompt": "At President Andrew Jackson's funeral in 1845, his pet parrot had to be taken out of the room because it wouldn't stop ____.",
+      "prompt": "A guest at President Andrew Jackson's funeral in 1845 said that Jackson's parrot had to be carried out of the house, because it wouldn't stop ____.",
       "truth": "swearing",
       "accept": ["cursing", "cussing"],
       "decoys": ["laughing", "singing", "repeating the will", "biting the priest"],
-      "note": "Nobody had to ask who had taught it."
+      "note": "He told the story 76 years later, so we only have his word for it.",
+      "source": "https://www.snopes.com/fact-check/andrew-jacksons-swearing-parrot-funeral/"
     },
     {
       "id": "fc-alice-snake",
@@ -382,7 +425,8 @@
       "truth": "a snake",
       "accept": ["snake", "pet snake", "her pet snake"],
       "decoys": ["a cigar", "a live frog", "false teeth", "the president's mail"],
-      "note": "It was a garter snake, and its name was Emily Spinach."
+      "note": "It was a garter snake, and its name was Emily Spinach.",
+      "source": "https://www.presidentialpetmuseum.com/?p=2202"
     },
     {
       "id": "fc-ford-cosmo",
@@ -391,7 +435,8 @@
       "truth": "Cosmopolitan",
       "accept": ["cosmo", "cosmopolitan magazine"],
       "decoys": ["a cereal box", "Mad magazine", "a romance novel", "Cat Fancy"],
-      "note": "He had been a model, and he had once shared the pages of Look magazine with his girlfriend."
+      "note": "He had been a model, and he had once shared the pages of Look magazine with his girlfriend.",
+      "source": "https://legendsrevealed.com/entertainment/2015/11/11/which-u-s-president-was-on-the-cover-of-cosmopolitan-as-a-male-model/"
     },
     {
       "id": "fc-carter-ufo",
@@ -400,7 +445,8 @@
       "truth": "a UFO",
       "accept": ["ufo", "a flying saucer"],
       "decoys": ["Bigfoot", "Elvis", "a ghost", "a peanut thief"],
-      "note": "He saw it over Leary, Georgia, along with about ten other people."
+      "note": "He saw it over Leary, Georgia, along with about ten other people.",
+      "source": "https://en.wikipedia.org/wiki/Jimmy_Carter_UFO_incident"
     },
     {
       "id": "fc-holt-pool",
@@ -409,7 +455,8 @@
       "truth": "a swimming pool",
       "accept": ["swimming pool", "a pool"],
       "decoys": ["a lighthouse", "a shark tank", "a moment of splashing", "a rowboat"],
-      "note": "The Harold Holt Swim Centre is still open, and has lifeguards."
+      "note": "The Harold Holt Swim Centre is still open, and has lifeguards.",
+      "source": "https://en.wikipedia.org/wiki/Harold_Holt_Memorial_Swimming_Centre"
     },
     {
       "id": "fc-egypt-eyebrows",
@@ -418,7 +465,8 @@
       "truth": "eyebrows",
       "accept": ["eye brows"],
       "decoys": ["beards", "left leg", "mustaches", "other cat"],
-      "note": "If it was the dog, they shaved their whole bodies."
+      "note": "If it was the dog, they shaved their whole bodies.",
+      "source": "https://cts.perseids.org/read/greekLit/tlg0016/tlg001/perseus-eng2/2.66.3-2.67.1"
     },
     {
       "id": "fc-fake-torch",
@@ -427,7 +475,8 @@
       "truth": "underpants",
       "accept": ["underwear", "a pair of underpants", "undies"],
       "decoys": ["homework", "popcorn", "socks", "a wig"],
-      "note": "The mayor had started his speech before anybody noticed."
+      "note": "The mayor had started his speech before anybody noticed.",
+      "source": "https://en.wikipedia.org/wiki/1956_Olympic_flame_hoax"
     },
     {
       "id": "fc-marathon-car",
@@ -436,7 +485,8 @@
       "truth": "in a car",
       "accept": ["by car", "in an automobile", "car", "in someone's car"],
       "decoys": ["on a cow", "asleep", "in 1903", "in his brother's shoes"],
-      "note": "His ride broke down, so he got out and jogged the rest."
+      "note": "His ride broke down, so he got out and jogged the rest.",
+      "source": "https://en.wikipedia.org/wiki/Frederick_Lorz"
     },
     {
       "id": "fc-picasso-suspect",
@@ -445,7 +495,8 @@
       "truth": "Pablo Picasso",
       "accept": ["picasso"],
       "decoys": ["Vincent van Gogh", "Leonardo da Vinci", "Claude Monet", "a mime"],
-      "note": "It wasn't him. The thief had worked at the museum, and kept it in his apartment for two years."
+      "note": "It wasn't him. The thief had worked at the museum, and kept it in his apartment for two years.",
+      "source": "https://www.history.com/articles/mona-lisa-heist-pablo-picasso-suspect"
     },
     {
       "id": "fc-wooden-mouse",
@@ -453,16 +504,18 @@
       "prompt": "The first computer mouse, built in 1964, had a body made of ____.",
       "truth": "wood",
       "decoys": ["cheese", "soap", "copper", "a real mouse"],
-      "note": "It had one button and rolled on two metal wheels."
+      "note": "It had one button and rolled on two metal wheels.",
+      "source": "https://www.computerhistory.org/revolution/artifact/350/1546"
     },
     {
       "id": "fc-moth-bug",
       "category": "Tech History",
-      "prompt": "In 1947, engineers looking for a computer fault taped the cause into their logbook as the 'first actual case of a bug.' It was a ____.",
+      "prompt": "In 1947, engineers looking for a computer fault taped the cause into their logbook as the 'first actual case of bug being found.' It was a ____.",
       "truth": "moth",
       "accept": ["dead moth"],
       "decoys": ["paper clip", "lost earring", "sandwich crumb", "cockroach"],
-      "note": "The page, insect and all, is now in a Smithsonian museum."
+      "note": "The page, insect and all, is now in a Smithsonian museum.",
+      "source": "https://www.si.edu/object/log-book-computer-bug:nmah_334663"
     },
     {
       "id": "fc-nokia-paper",
@@ -471,7 +524,8 @@
       "truth": "paper",
       "accept": ["wood pulp", "pulp", "toilet paper"],
       "decoys": ["reindeer saddles", "vodka", "snowshoes", "pianos"],
-      "note": "It moved on to rubber boots and cables before it ever got to phones."
+      "note": "It moved on to rubber boots and cables before it ever got to phones.",
+      "source": "https://en.wikipedia.org/wiki/History_of_Nokia"
     },
     {
       "id": "fc-samsung-fish",
@@ -480,7 +534,8 @@
       "truth": "dried fish",
       "accept": ["noodles", "fish", "dried fish and noodles", "groceries"],
       "decoys": ["umbrellas", "ping-pong balls", "false eyelashes", "bicycles"],
-      "note": "It also sold its own brand of noodles."
+      "note": "It also sold its own brand of noodles.",
+      "source": "https://ebsco.com/research-starters/business-and-management/samsung"
     },
     {
       "id": "fc-lambo-tractor",
@@ -489,7 +544,8 @@
       "truth": "tractors",
       "accept": ["tractor"],
       "decoys": ["pasta machines", "tubas", "ice skates", "wedding dresses"],
-      "note": "The company still makes them, and some are painted as brightly as the cars."
+      "note": "Lamborghini tractors are still made today, but by a different company from the cars.",
+      "source": "https://en.wikipedia.org/wiki/Lamborghini_Trattori"
     },
     {
       "id": "fc-lego-name",
@@ -497,7 +553,8 @@
       "prompt": "The name LEGO comes from two Danish words, 'leg godt', which mean ____.",
       "truth": "play well",
       "decoys": ["step here", "tiny brick", "quiet children", "barefoot pain"],
-      "note": "The company later found out that it is also close to the Latin for 'I put together.'"
+      "note": "The company later found out that it can also mean 'I gather' in Latin.",
+      "source": "https://www.lego.com/en-ae/aboutus/news/2026/february/90-year-history-of-the-lego-name"
     },
     {
       "id": "fc-hello-kitty",
@@ -505,8 +562,9 @@
       "prompt": "In 2014, the company behind Hello Kitty surprised the whole world by explaining that she is not ____.",
       "truth": "a cat",
       "accept": ["cat", "a kitty", "a kitten"],
-      "decoys": ["happy", "from Japan", "a girl", "speaking to us"],
-      "note": "They say she's a little girl from outside London, who has a pet cat of her own."
+      "decoys": ["happy", "really called Kitty", "a girl", "speaking to us"],
+      "note": "They say she's a little girl from outside London, who has a pet cat of her own.",
+      "source": "https://www.npr.org/sections/theprotojournalist/2014/08/28/343962145/"
     },
     {
       "id": "fc-tetris-space",
@@ -514,7 +572,8 @@
       "prompt": "In 1993, a Russian cosmonaut took a Game Boy with him and made ____ the first video game played in space.",
       "truth": "Tetris",
       "decoys": ["Space Invaders", "Super Mario Land", "solitaire", "Asteroids"],
-      "note": "The Game Boy circled the Earth about 3,000 times and was later sold at auction."
+      "note": "The Game Boy circled the Earth about 3,000 times and was later sold at auction.",
+      "source": "https://www.guinnessworldrecords.com/world-records/109302-first-videogame-in-space"
     },
     {
       "id": "fc-playstation-nintendo",
@@ -522,7 +581,8 @@
       "prompt": "The very first PlayStation was a joint project that fell apart. Sony had been building it together with ____.",
       "truth": "Nintendo",
       "decoys": ["Sega", "McDonald's", "the Navy", "Blockbuster"],
-      "note": "One of the few prototypes sold for $360,000 in 2020."
+      "note": "A surviving prototype sold for $360,000 in 2020.",
+      "source": "https://www.guinnessworldrecords.com/world-records/611944-most-expensive-videogame-console-sold-at-an-online-auction"
     },
     {
       "id": "fc-mario-landlord",
@@ -531,7 +591,8 @@
       "truth": "landlord",
       "accept": ["warehouse landlord"],
       "decoys": ["pizza guy", "plumber", "favorite wrestler", "cat"],
-      "note": "Mario Segale had turned up to ask about the rent."
+      "note": "One story says he had come to shout about the rent. Another says nobody there had ever met him.",
+      "source": "https://en.wikipedia.org/wiki/Mario_Segale"
     },
     {
       "id": "fc-youtube-dating",
@@ -540,7 +601,8 @@
       "truth": "dating",
       "accept": ["online dating", "finding dates"],
       "decoys": ["cat owners", "learning karate", "weddings", "real estate"],
-      "note": "Nobody uploaded a dating video, so they let people post anything."
+      "note": "Nobody uploaded a dating video, so they let people post anything.",
+      "source": "https://tubefilter.com/2016/03/15/youtube-dating-site-steve-chen/"
     },
     {
       "id": "fc-wifi-means",
@@ -549,7 +611,8 @@
       "truth": "nothing",
       "accept": ["nothing at all", "nothing whatsoever"],
       "decoys": ["wireless fidelity", "windy fiber", "'Why find it?'", "wide frequency"],
-      "note": "A branding company made it up because it rhymed with hi-fi."
+      "note": "A branding company made it up, as a play on 'hi-fi'.",
+      "source": "https://www.merriam-webster.com/wordplay/what-does-wi-fi-really-mean"
     },
     {
       "id": "fc-at-snail",
@@ -557,8 +620,9 @@
       "prompt": "In Italian, the @ in an email address is called 'chiocciola', which means ____.",
       "truth": "snail",
       "accept": ["a snail"],
-      "decoys": ["meatball", "monkey tail", "pasta", "tiny pig"],
-      "note": "In Dutch it's a monkey's tail, and in Danish it's an elephant's trunk."
+      "decoys": ["meatball", "monkey tail", "sleepy mouse", "tiny pig"],
+      "note": "In Dutch it's a monkey's tail, and in Danish it's an elephant's trunk.",
+      "source": "https://www.mentalfloss.com/language/13-names-symbol-around-world"
     },
     {
       "id": "fc-apple-newton",
@@ -567,7 +631,8 @@
       "truth": "Isaac Newton",
       "accept": ["newton", "sir isaac newton"],
       "decoys": ["a hungry gorilla", "Adam and Eve", "Johnny Appleseed", "Steve Jobs"],
-      "note": "It was drawn in 1976 and lasted about a year."
+      "note": "It was drawn in 1976 and lasted about a year.",
+      "source": "https://www.creativebloq.com/news/apple-logo-history"
     },
     {
       "id": "fc-firefox-panda",
@@ -576,7 +641,8 @@
       "truth": "red panda",
       "accept": ["red pandas", "the red panda"],
       "decoys": ["Arctic fox", "ginger cat", "lava lizard", "angry squirrel"],
-      "note": "Mozilla once adopted two of them, and let fans watch them on a webcam."
+      "note": "Mozilla once adopted two of them, and let fans watch them on a webcam.",
+      "source": "https://www.tomshardware.com/news/Mozilla-Firefox-Birthday-Red-Pandas-Bubs-Firefox-Webcam,13973.html"
     },
     {
       "id": "fc-psycho-chocolate",
@@ -585,7 +651,8 @@
       "truth": "chocolate syrup",
       "accept": ["chocolate", "chocolate sauce", "hershey's syrup"],
       "decoys": ["ketchup", "red wine", "beet juice", "cough medicine"],
-      "note": "The film was in black and white, and it had just the right thickness."
+      "note": "The film was in black and white, and it had just the right thickness.",
+      "source": "https://www.thestar.com.my/news/true-or-not/2026/11/24/quickcheck-did-psycho-use-chocolate-syrup-for-blood-in-the-iconic-shower-scene"
     },
     {
       "id": "fc-chewbacca",
@@ -594,7 +661,8 @@
       "truth": "bear",
       "accept": ["bears", "black bear"],
       "decoys": ["walrus", "hungry camel", "pug", "man with a cold"],
-      "note": "The bear's name was Pooh."
+      "note": "The bear's name was Pooh.",
+      "source": "https://starwars.com/news/much-to-learn-you-still-have-8-things-you-might-not-know-about-wookiees"
     },
     {
       "id": "fc-vader-scuba",
@@ -603,7 +671,8 @@
       "truth": "a scuba regulator",
       "accept": ["scuba gear", "scuba tank", "a scuba mask", "scuba mask"],
       "decoys": ["a vacuum cleaner", "a sleeping horse", "his grandfather", "a trombone"],
-      "note": "He recorded himself breathing in and out of it."
+      "note": "He recorded himself breathing in and out of it.",
+      "source": "https://www.starwars.com/news/5-iconic-star-wars-sound-effects-and-how-they-were-made-starwars-com"
     },
     {
       "id": "fc-bond-birds",
@@ -612,7 +681,8 @@
       "truth": "birds",
       "accept": ["bird watching", "caribbean birds", "birds of the west indies"],
       "decoys": ["knots", "tax law", "ferns", "dentistry"],
-      "note": "The real one was a bird expert, and his wife wrote to say that they didn't mind."
+      "note": "The real one was a bird expert, and his wife wrote to say that they didn't mind.",
+      "source": "https://en.wikipedia.org/wiki/James_Bond_(ornithologist)"
     },
     {
       "id": "fc-bond-toupee",
@@ -621,7 +691,8 @@
       "truth": "a toupee",
       "accept": ["toupee", "a wig", "wig", "a hairpiece"],
       "decoys": ["a corset", "tap shoes", "a retainer", "fake eyebrows"],
-      "note": "He had started to go bald at 17."
+      "note": "He had started going bald as a young man, years before he got the part.",
+      "source": "https://www.belgraviacentre.com/blog/celebrity-hair-loss-comparison-sean-connery-144"
     },
     {
       "id": "fc-spongebob",
@@ -630,7 +701,8 @@
       "truth": "marine biology",
       "accept": ["the ocean", "sea life", "ocean life", "marine life"],
       "decoys": ["fractions", "karate", "fire safety", "square dancing"],
-      "note": "SpongeBob began in a comic book that he drew to explain tide pools."
+      "note": "SpongeBob began in a comic book that he drew to explain tide pools.",
+      "source": "https://en.wikipedia.org/wiki/Stephen_Hillenburg"
     },
     {
       "id": "fc-donald-middle",
@@ -638,7 +710,8 @@
       "prompt": "Donald Duck has a middle name, which you can read on his draft notice in a 1942 cartoon. It is ____.",
       "truth": "Fauntleroy",
       "decoys": ["Quackers", "Maurice", "Waddlesworth", "Trousers"],
-      "note": "He has never been seen wearing trousers to go with it."
+      "note": "He has never been seen wearing trousers to go with it.",
+      "source": "https://en.wikipedia.org/wiki/Donald_Gets_Drafted"
     },
     {
       "id": "fc-ken-brother",
@@ -647,7 +720,8 @@
       "truth": "her own children",
       "accept": ["her children", "her kids", "her own kids", "her son and daughter", "her daughter and son"],
       "decoys": ["her cats", "her parents", "two soap stars", "her dentist and his wife"],
-      "note": "So they are named after a real brother and sister."
+      "note": "So they are named after a real brother and sister.",
+      "source": "https://uk.news.yahoo.com/barbie-ken-one-hottest-couples-095504191.html"
     },
     {
       "id": "fc-pooh-winnipeg",
@@ -656,7 +730,8 @@
       "truth": "Winnipeg",
       "accept": ["winnipeg canada"],
       "decoys": ["Wichita", "Windsor", "Warsaw", "Vienna"],
-      "note": "A Canadian soldier bought her at a train station for twenty dollars."
+      "note": "A Canadian soldier bought her at a train station for twenty dollars.",
+      "source": "https://www.cbc.ca/kids/articles/the-real-life-canadian-story-of-winnie-the-pooh"
     },
     {
       "id": "fc-seuss-nerd",
@@ -664,7 +739,8 @@
       "prompt": "The first time that the word ____ was ever printed, it was the name of a creature in a Dr. Seuss book.",
       "truth": "nerd",
       "decoys": ["weirdo", "selfie", "dude", "burrito"],
-      "note": "It was in 'If I Ran the Zoo' in 1950."
+      "note": "It was in 'If I Ran the Zoo' in 1950.",
+      "source": "https://merriam-webster.com/wordplay/word-history-nerd"
     },
     {
       "id": "fc-christie-surf",
@@ -673,7 +749,8 @@
       "truth": "to surf",
       "accept": ["surfing", "surf", "to surf standing up", "how to surf"],
       "decoys": ["karate", "to skydive", "the kazoo", "to parallel park"],
-      "note": "She rode the waves standing up in Hawaii in 1922."
+      "note": "She rode the waves standing up in Hawaii in 1922.",
+      "source": "https://museumofbritishsurfing.org.uk/timeline/agatha-christie-began-riding-surfboards-standing-up-at-waikiki"
     },
     {
       "id": "fc-dahl-cadbury",
@@ -682,7 +759,8 @@
       "truth": "chocolate bars",
       "accept": ["chocolates", "chocolate", "candy bars", "cadbury chocolates"],
       "decoys": ["school uniforms", "spelling books", "toothpaste", "mousetraps"],
-      "note": "Cadbury mailed them to his whole school, and he dreamed of inventing one."
+      "note": "Cadbury mailed them to his whole school, and he dreamed of inventing one.",
+      "source": "https://lisawallerrogers.com/2026/04/10/roald-dahl-the-joy-of-chocolate/"
     },
     {
       "id": "fc-scrambled-eggs",
@@ -691,7 +769,8 @@
       "truth": "scrambled eggs",
       "accept": ["\"scrambled eggs\""],
       "decoys": ["cheeseburger", "Aunt Gladys", "happy birthday", "the phone book"],
-      "note": "It went on: 'Oh my baby, how I love your legs.'"
+      "note": "It went on: 'Oh my baby, how I love your legs.'",
+      "source": "https://beatlesbible.com/songs/yesterday"
     },
     {
       "id": "fc-dolly-contest",
@@ -700,7 +779,8 @@
       "truth": "lost",
       "accept": ["came last", "came in last", "didn't win"],
       "decoys": ["got arrested", "fell off the stage", "won by one vote", "married the judge"],
-      "note": "She was up against drag queens, and said she got the least applause of anyone."
+      "note": "She was up against drag queens, and said she got the least applause of anyone.",
+      "source": "https://www.snopes.com/news/2024/03/11/dolly-parton-lookalike-contest/"
     },
     {
       "id": "fc-abba-tax",
@@ -709,7 +789,8 @@
       "truth": "taxes",
       "accept": ["tax", "tax law", "tax laws", "swedish tax law", "the tax laws"],
       "decoys": ["laundry", "a lost bet", "airline baggage rules", "Swedish winters"],
-      "note": "In Sweden, stage clothes could be written off only if they were useless as everyday clothes."
+      "note": "In Sweden, stage clothes could be written off only if they were useless as everyday clothes.",
+      "source": "https://www.thelocal.com/20140217/abba-looked-nuts-on-stage-to-avoid-tax"
     }
   ]
 }

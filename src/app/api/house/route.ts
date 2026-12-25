@@ -1,14 +1,16 @@
 import { clientIp, codeFrom, cookieFrom, handle, json, readBody, softLimit, tokenFrom, withCookie } from "@/server/http";
 import { broadcastBump } from "@/server/realtime";
-import { changePeople, createHouse, enterHouse, houseInfo, leaveHouse, moveHouse } from "@/server/houses";
+import { changePass, changePeople, createHouse, enterHouse, eraseHouse, houseInfo, leaveHouse, moveHouse } from "@/server/houses";
 import { HouseSchema } from "@/server/schemas";
+import { getStore } from "@/server/store";
 import { after } from "next/server";
 
-/** The house this browser is signed in to, or null. */
+/** The house this browser is signed in to, or null. `ready` is false while the database has no place for houses. */
 export async function GET(request: Request): Promise<Response> {
   return handle(async () => {
     softLimit(`house:${clientIp(request)}`, 120, 60_000);
-    return json({ house: await houseInfo(cookieFrom(request)) });
+    const ready = await getStore().hasHouses();
+    return json({ house: ready ? await houseInfo(cookieFrom(request)) : null, ready });
   });
 }
 
@@ -24,7 +26,7 @@ export async function POST(request: Request): Promise<Response> {
     const follow = async (room: string | undefined, house: { id: string; name: string } | null) => {
       if (!room) return;
       const code = codeFrom(room);
-      const res = await moveHouse(code, tokenFrom(request), house);
+      const res = await moveHouse(code, tokenFrom(request), house, ip);
       if (res.changed) after(() => broadcastBump(code, res.version));
     };
 
@@ -40,6 +42,10 @@ export async function POST(request: Request): Promise<Response> {
         await follow(body.room, null);
         return withCookie(json({ house: null }), gone);
       }
+      case "pass":
+        return json({ house: await changePass(cookie, body.pass) });
+      case "erase":
+        return withCookie(json({ house: null }), await eraseHouse(ip, cookie, body.pass));
       default:
         return json({ house: await changePeople(cookie, body) });
     }

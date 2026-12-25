@@ -37,9 +37,9 @@
       "Paige Turner. [mischievously] I can read you like a book."
     ],
     "doomed": "{alias}. [deadpan] Doomed. My condolences.",
-    "leads": "{alias} is in front. [mischievously] Somebody do something about that.",
-    "odd": "{alias}! It was {alias} all along.",
-    "author": "{alias}! [laughs] Of course it was.",
+    "leads": ["{alias} is in front. [mischievously] Somebody do something about that.", "At the top of the table, {alias}. [deadpan] Enjoy it while it lasts."],
+    "odd": ["{alias}! It was {alias} all along.", "{alias}. [mischievously] Different question. Same poker face."],
+    "author": ["{alias}! [laughs] Of course it was.", "It was {alias}. [deadpan] I had no idea. I had every idea."],
     "rat": "{alias}. [deadpan] You absolute rat.",
     "wins": "[excited] {alias}! {alias} wins it all!",
     "chair": "{alias}. Into the chair, please."
@@ -47,17 +47,28 @@
 
   "lines": {
     "welcome": [
-      "Good evening. I'm Polly Graph. I detect lies for a living, and tonight I'm expecting overtime."
+      "Good evening. I'm Polly Graph. I detect lies for a living, and tonight I'm expecting overtime.",
+      "Hello, hello. Polly Graph, professional lie detector. [deadpan] I've already picked up four, and nobody has said anything.",
+      "Welcome back to the only show where honesty costs you points. I'm Polly Graph. Sit up straight."
     ],
-    "welcome.christmas": ["Good evening, and merry Christmas. I'm Polly Graph. I know who's been naughty. [deadpan] It's everyone."],
+    "welcome.christmas": [
+      "Good evening, and merry Christmas. I'm Polly Graph. I know who's been naughty. [deadpan] It's everyone.",
+      "Merry Christmas. I'm Polly Graph. Put the presents down and pick your phones up. [mischievously] It's time to disappoint your family."
+    ],
     "welcome.new-year": ["Happy New Year, or near enough. I'm Polly Graph. [mischievously] Let's start it with some lies."],
     "welcome.halloween": ["Good evening, little monsters. I'm Polly Graph. [whispers] Nothing here is as scary as your honest opinions."],
     "prophecy": [
       "Before we begin, a prophecy. Which of these poor souls is going to finish last?",
       "First, the prophecy. Pick the person you believe in the least. [mischievously] Be honest, for once."
     ],
-    "doomed.none": ["You couldn't even agree on that. [sighs] Promising."],
-    "doomed.many": ["Two of you, doomed. The room simply couldn't choose."],
+    "doomed.none": [
+      "You couldn't even agree on that. [sighs] Promising.",
+      "No agreement at all. [deadpan] So you're all doomed. Equally."
+    ],
+    "doomed.many": [
+      "Two of you, doomed. The room simply couldn't choose.",
+      "A shared doom. [sighs] How lovely. You'll have company."
+    ],
     "howto": [
       "Tonight's line-up. One leaderboard, and the points go up as we go. Your phone is secret. Your face is not.",
       "Here's what you signed up for. Every game feeds one scoreboard, and the later ones pay more. Trust nobody."
@@ -136,6 +147,7 @@
     "twist.underdog": ["Be nice to whoever's last. They earn double this time. [whispers] I know. It's terribly kind of me."],
     "twist.noself": ["New rule. You can't bet on yourself. [deadpan] I know. It hurts."],
     "twist.three": ["New rule. Three words each. [deadpan] Not. One. More."],
+    "twist.clean": ["New rule. Maybe somebody got the wrong memo. [mischievously] And maybe nobody did."],
     "twist.vault": ["The vault is nervous tonight. Twice the loot. And an alarm with a very short temper."],
     "twist.fuses": ["Three parcels this time. [mischievously] And somebody has trimmed the fuses."],
     "twist.swap": ["New rule. Halfway through, the piles swap sides. [deadpan] Do keep up."],
@@ -152,17 +164,45 @@
       "Find the real one. [whispers] Trust nobody.",
       "Somewhere in there is the truth. Do be careful with it."
     ],
-    "fib.rat": ["So. Who already knew? Find me the rat."],
+    "fib.rat": [
+      "So. Who already knew? Find me the rat.",
+      "One of you had the answer all along. [whispers] Look for the one who isn't blinking.",
+      "A rat! And it's sitting among you. Who was a little too relaxed?"
+    ],
     "dilemma.choose": ["Choose. And don't look at each other like that.", "In secret, please. [whispers] I'll know."],
     "memo.write": ["Read it. Answer it. Tell nobody what it says.", "Check your phone. [whispers] Eyes on your own screen."],
     "face.vote": ["Vote for the one that got you. [deadpan] No, not your own.", "Which of these made you laugh? Be brave. Admit it."],
     "face.guess": ["Somebody in this room is very proud of themselves. Find them.", "So. Who wrote it? Look them in the eye."],
-    "doors.1": ["Door one. Practically free money."],
-    "doors.2": ["Door two. Still feeling clever?"],
-    "doors.3": ["Door three. This is usually where it goes wrong."],
-    "doors.4": ["Door four. [whispers] Can you hear footsteps?"],
-    "doors.5": ["The last door. The big one. [mischievously] Go on, then."],
-    "sort.go": ["[excited] Go, go, go!"],
+    "doors.1": [
+      "Door one. Practically free money.",
+      "First door. Barely locked.",
+      "Door one. [whispers] Everybody stay calm."
+    ],
+    "doors.2": [
+      "Door two. Still feeling clever?",
+      "Door two. The sensible ones have started looking at the exit.",
+      "Second door. [mischievously] It'd be rude to stop now."
+    ],
+    "doors.3": [
+      "Door three. This is usually where it goes wrong.",
+      "Door three. Listen to your gut. [deadpan] Your gut has been wrong all evening.",
+      "Third door. That's a very full bag you've got there."
+    ],
+    "doors.4": [
+      "Door four. [whispers] Can you hear footsteps?",
+      "Door four. If you're having second thoughts, now would be the time.",
+      "Door four. [whispers] Nobody ever regretted leaving. Well. Hardly ever."
+    ],
+    "doors.5": [
+      "The last door. The big one. [mischievously] Go on, then.",
+      "One more door. That's what they all said.",
+      "The last door. [excited] Everything you came for is behind it. Probably."
+    ],
+    "sort.go": [
+      "[excited] Go, go, go!",
+      "[excited] Thumbs! Now! Go!",
+      "Three, two, one. [excited] Panic!"
+    ],
     "hot.go": ["It's live! Somebody take it.", "Here comes another one. Catch.", "And again. [mischievously] You know what to do."],
     "hide.hide": ["Off you go. I'm not looking. [whispers] I'm looking.", "Hide. And do something about your face."],
     "hide.seek": ["Everyone's told you where they are. [deadpan] How helpful. Where do we look?", "So. Which of them is telling the truth?"],
@@ -173,31 +213,91 @@
     "fibLie.many": ["[laughs] Oh, you fell for that.", "A lie. And you loved it.", "Shameful. Beautiful, but shameful."],
     "fibTruth.some": ["That one's true. Somehow.", "The truth. A rare sight in this room.", "And that is the truth. I checked."],
     "fibTruth.none": ["The truth. And not one of you believed it. [sighs] I'm so proud.", "Nobody found it. The liars win this one."],
-    "ratAlert": ["[excited] Hold on. I smell a rat! One of you saw the answer before the rest."],
-    "tally": ["Here's what you really think.", "The room has spoken. [deadpan] Regrettably."],
+    "ratAlert": [
+      "[excited] Hold on. I smell a rat! One of you saw the answer before the rest.",
+      "[excited] Stop everything! There's a rat in here. Somebody was shown the answer."
+    ],
+    "tally": [
+      "Here's what you really think.",
+      "The room has spoken. [deadpan] Regrettably.",
+      "So that's what you're like. [deadpan] Good to know."
+    ],
     "trustAnswer": ["The answer...", "And it was..."],
-    "dilemmaChoices": ["Cards on the table, everybody.", "Let's see who your friends are."],
-    "dilemmaOutcome.bad": ["Ouch. I'd check the locks tonight.", "And that's how friendships end."],
-    "dilemmaOutcome.good": ["Well. That went better than I expected.", "Look at that. Nobody got hurt. [deadpan] How dull."],
-    "memoVotes": ["Let's see where the fingers point."],
+    "dilemmaChoices": [
+      "Cards on the table, everybody.",
+      "Let's see who your friends are.",
+      "Everybody turn over. No excuses."
+    ],
+    "dilemmaOutcome.bad": [
+      "Ouch. I'd check the locks tonight.",
+      "And that's how friendships end.",
+      "Remember this one. [whispers] They certainly will."
+    ],
+    "dilemmaOutcome.good": [
+      "Well. That went better than I expected.",
+      "Look at that. Nobody got hurt. [deadpan] How dull.",
+      "How civilised. [deadpan] I give it five minutes."
+    ],
+    "memoVotes": [
+      "Let's see where the fingers point.",
+      "All right. Who's accusing whom?",
+      "Fingers out, everybody. Point."
+    ],
     "memoReveal.gone": ["The odd one out has fled. Say no more."],
+    "memoReveal.clean": ["There was no wrong memo. [deadpan] You did this to each other."],
     "faceTop": ["The room has a favourite.", "This is the one that got you."],
-    "faceUnmask.many": ["Two minds, one joke. [deadpan] Worrying."],
-    "faceRest": ["And the rest. [sighs] In no particular order of shame."],
+    "faceUnmask.many": [
+      "Two minds, one joke. [deadpan] Worrying.",
+      "Great minds. [deadpan] Or the other kind."
+    ],
+    "faceRest": [
+      "And the rest. [sighs] In no particular order of shame.",
+      "Here's what the others were thinking. [deadpan] If that's the word.",
+      "And the runners-up. Be kind."
+    ],
     "faceSilence": ["Nothing. Not one joke. [deadpan] I'll wait."],
     "doors.alarm": ["[excited] There goes the alarm!", "That's the alarm. Drop the bags!"],
     "doors.clear": ["Nothing. All clear.", "Silence. [whispers] Profitable silence."],
-    "doors.last": ["You did it! The whole vault. I'm calling a lawyer."],
-    "doors.empty": ["You all ran. Cowards. [deadpan] Sensible cowards."],
+    "doors.last": [
+      "You did it! The whole vault. I'm calling a lawyer.",
+      "Every door. Every penny. [excited] That's the whole vault!"
+    ],
+    "doors.empty": [
+      "You all ran. Cowards. [deadpan] Sensible cowards.",
+      "And the vault is empty. [sighs] You've all grown up. How sad."
+    ],
     "hot.boom": ["[deadpan] And there it goes.", "Oh dear. [laughs] Was that yours?", "That's going to leave a mark."],
     "hide.found": ["[excited] There you are!", "Found you. [deadpan] Shocking hiding."],
     "hide.empty": ["Nobody. [mischievously] Somebody sold you that one.", "Empty. You were so sure."],
-    "hide.safe": ["And the ones you never found. Come on out."],
-    "hide.none": ["Every single one of you, found. [sighs] Dreadful."],
-    "gift.open": ["Open them up. [mischievously] Slowly."],
-    "gift.best": ["The finest piece of selling I've seen all night."],
-    "sortResult": ["Fingers off. Let's see the damage."],
-    "sortTricky": ["These are the ones that got you."],
+    "hide.safe": [
+      "And the ones you never found. Come on out.",
+      "And some of you were never found at all. [mischievously] Ta-da.",
+      "Out you come, the rest of you. It's over. You won."
+    ],
+    "hide.none": [
+      "Every single one of you, found. [sighs] Dreadful.",
+      "No survivors. [deadpan] I'd call that a very short game of hide and seek."
+    ],
+    "gift.open": [
+      "Open them up. [mischievously] Slowly.",
+      "Lids off. Let's see what you've done to each other.",
+      "And now, the moment you all regret. Open them."
+    ],
+    "gift.best": [
+      "The finest piece of selling I've seen all night.",
+      "And that, everyone, is how you sell a box.",
+      "Somebody here has a future in used cars."
+    ],
+    "sortResult": [
+      "Fingers off. Let's see the damage.",
+      "Time! Hands where I can see them.",
+      "Stop! Let's count the casualties."
+    ],
+    "sortTricky": [
+      "These are the ones that got you.",
+      "And here are the ones that caught some of you out.",
+      "Don't feel bad. These were the hard ones. [deadpan] Feel a little bad."
+    ],
     "scores": ["Let's see what that did.", "The scores. Brace yourselves.", "And here's the damage."],
 
     "award": [
@@ -206,14 +306,37 @@
       "And this one was very nearly mine.",
       "One more. Clear a space on the shelf."
     ],
-    "prophecyVotes": ["Remember the prophecy? Let's see who said what."],
-    "places": ["From the bottom, then. Chin up."],
-    "podium.3": ["In third place. So close. And yet."],
-    "podium.2": ["Second place. The best of the losers."],
-    "winner.many": ["[excited] It's a tie! You'll have to share. [deadpan] Good luck with that."],
-    "done": ["That's the show. Trust no one. Get home safe."],
+    "prophecyVotes": [
+      "Remember the prophecy? Let's see who said what.",
+      "You all made a prediction at the start. [mischievously] In writing. Let's have a look."
+    ],
+    "places": [
+      "From the bottom, then. Chin up.",
+      "We'll start at the back. Somebody has to be there.",
+      "From the bottom up. Hold on to each other."
+    ],
+    "podium.3": [
+      "In third place. So close. And yet.",
+      "Third. [deadpan] It's still a medal. Just not one anybody asks about."
+    ],
+    "podium.2": [
+      "Second place. The best of the losers.",
+      "In second place. [sighs] The loneliest number there is."
+    ],
+    "winner.many": [
+      "[excited] It's a tie! You'll have to share. [deadpan] Good luck with that.",
+      "[excited] A draw! Two winners. [deadpan] Twice the gloating."
+    ],
+    "done": [
+      "That's the show. Trust no one. Get home safe.",
+      "That's all from me. Go and apologise to each other.",
+      "And we're done. I'd shake your hands, but I know where they've been. In each other's pockets."
+    ],
     "detector.again": ["Back in the chair. And now it counts double.", "Your turn again. [whispers] They know your face by now.", "The chair's still warm. In you get."],
-    "detector.dark": ["Lights off, please. [whispers] From here on, nobody gets to see the scores."],
+    "detector.dark": [
+      "Lights off, please. [whispers] From here on, nobody gets to see the scores.",
+      "I'm switching the scores off now. [whispers] It's kinder this way."
+    ],
     "detector.fooled": ["[laughs] A lie, right to your faces. And you bought it.", "Beautifully done. [deadpan] I'd never lend them money."],
     "detector.honest": ["They told you the truth. [sighs] You simply couldn't take it.", "Honest! And nobody believed a word. That says a lot."],
     "detector.none": ["Nobody fell for that. [deadpan] Get a better face.", "You all saw straight through them. So did I."],
@@ -227,7 +350,10 @@
       "One of you is still thinking. [sighs] Bless.",
       "Everybody's done. Well. Nearly everybody."
     ],
-    "done.again": ["The same winner. Again. [sighs] Will somebody please stop them?"]
+    "done.again": [
+      "The same winner. Again. [sighs] Will somebody please stop them?",
+      "Again? The same one? [deadpan] I'd like to see their phone."
+    ]
   },
 
   "kids": {
@@ -256,6 +382,8 @@
     "hide.found": ["[excited] There you are!", "Found you! I could hear you giggling."],
     "hide.none": ["Every single one of you, found. [mischievously] I blame the giggling."],
     "places": ["Let's see how everybody did."],
+    "podium.3": ["Third place! [excited] That's a medal. A real one, in my head."],
+    "detector.none": ["Nobody fell for that. [mischievously] Your ears went red.", "You all saw straight through them. So did I."],
     "podium.2": ["Second place! So close, you could nearly touch it."]
   }
 }

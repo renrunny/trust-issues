@@ -6,6 +6,7 @@
  * moment in the game) and e2e/live.ts (smoke test of a deployed site).
  */
 
+import type { HubAction, RoomView } from "../src/hub/types";
 import type { Action, ClientView, Settings } from "../src/game/types";
 import { hostMove, makePick, playerMove } from "../tests/bot";
 
@@ -60,8 +61,9 @@ export class Client {
     }
   }
 
-  async createRoom(): Promise<{ code: string; hostToken: string }> {
-    const res = await this.req("POST", "/api/rooms", { game: "trust-issues" });
+  /** A room with Trust Issues already open, unless you ask for another game or, with null, for the bare shelf. */
+  async createRoom(game: string | null = "trust-issues"): Promise<{ code: string; hostToken: string }> {
+    const res = await this.req("POST", "/api/rooms", game ? { game } : {});
     if (res.status !== 201) throw new Error(`create room failed: ${res.status} ${JSON.stringify(res.body)}`);
     return res.body;
   }
@@ -76,6 +78,17 @@ export class Client {
     const res = await this.req("GET", `/api/rooms/${code}`, undefined, session);
     if (res.status !== 200) throw new Error(`view failed: ${res.status} ${JSON.stringify(res.body)}`);
     return res.body.view;
+  }
+
+  /** Asks the hub for something: open a game, start it, go back to the shelf. */
+  hub(code: string, session: Session, hub: HubAction) {
+    return this.req("POST", `/api/rooms/${code}/action`, { hub }, session);
+  }
+
+  async room(code: string, session?: Session | null): Promise<RoomView> {
+    const res = await this.req("GET", `/api/rooms/${code}`, undefined, session);
+    if (res.status !== 200) throw new Error(`room failed: ${res.status} ${JSON.stringify(res.body)}`);
+    return res.body.room;
   }
 
   act(code: string, session: Session, action: Action) {

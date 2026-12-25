@@ -34,20 +34,49 @@
 
 /* ---- The shelf ---- */
 
+/* The last row fades out rather than being cut off, so it is plain that there is more below. */
+.hub-shelves {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 2.2rem), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 2.2rem), transparent);
+  scroll-padding-block: 1rem 2.4rem;
+}
+
+/* The options of a game. The last ones fade while there are more below. */
+.hub-options {
+  scroll-padding-block: 0.5rem 3rem;
+}
+.hub-options[data-more] {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 3.6rem), transparent calc(100% - 0.6rem));
+  mask-image: linear-gradient(180deg, #000 calc(100% - 3.6rem), transparent calc(100% - 0.6rem));
+}
+.hub-more {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  border-radius: 999px;
+  border: 2px solid var(--color-line);
+  background: var(--color-card-2);
+  padding: 0.2rem 1.1rem 0.3rem;
+  font-size: 1.15rem;
+  line-height: 1.2;
+  font-weight: 800;
+  cursor: pointer;
+}
+
 .hub-row {
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr));
-  gap: 1.3rem;
+  gap: 1rem;
   align-items: end;
-  padding: 0.7rem 1.2rem 0;
+  padding: 0.7rem 0.8rem 0;
 }
 /* The plank the boxes stand on. */
 .hub-row::after {
   content: "";
   grid-column: 1 / -1;
   height: 0.9rem;
-  margin: -0.1rem -1.2rem 0;
+  margin: -1.05rem -0.8rem 0;
   border-radius: 0.3rem;
   background: linear-gradient(180deg, #a26a3c, #6d4323 55%, #4b2c15);
   box-shadow: 0 0.7rem 1.1rem #00000066;
@@ -113,11 +142,11 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
-  min-height: 2.6rem;
-  padding: 0.2rem 1.1rem;
+  min-height: 2.5rem;
+  padding: 0.2rem 0.85rem;
   border-radius: 999px;
   background: #ffffff17;
-  font-size: 1.3rem;
+  font-size: 1.2rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -167,12 +196,14 @@
   min-width: 0;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 0.2rem;
-  padding: 0.5rem 0.4rem 0.55rem;
+  padding: 0.4rem 0.3rem 0.45rem;
   border: 0.16rem solid transparent;
   border-radius: 1rem;
   background: #ffffff12;
 }
+.hub-seat-row { flex-direction: row; justify-content: flex-start; gap: 0.55rem; padding: 0.3rem 0.5rem; }
 button.hub-seat { cursor: pointer; }
 button.hub-seat:hover { background: #ffffff24; }
 .hub-seat[data-picked] { border-color: var(--color-gold); background: #ffcc3d24; }
@@ -181,8 +212,8 @@ button.hub-seat:hover { background: #ffffff24; }
   min-width: 0;
   flex: 1 1 0;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.6rem 0.7rem 0.7rem;
+  gap: 0.45rem;
+  padding: 0.55rem 0.55rem 0.6rem;
   border: 0.16rem solid color-mix(in srgb, var(--team) 65%, transparent);
   border-radius: 1.2rem;
   background: color-mix(in srgb, var(--team) 13%, #120e2bcc);

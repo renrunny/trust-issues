@@ -7,13 +7,16 @@ import { preloadGame } from "@/games/client.generated";
 import { ErrorNote, Spinner } from "@/components/play/parts";
 import { Avatar, listNames } from "@/components/ui";
 import type { GameMeta, OptionSpec, OptionValue } from "@/hub/contract";
-import { useAsk } from "@/hub/client/useAsk";
-import type { Hub } from "@/hub/client/useHub";
+import { useAsk, useWanted } from "@/hub/client/useAsk";
+import type { Hub, SendResult } from "@/hub/client/useHub";
 import type { BoxView, HubAction, PersonView, RoomView } from "@/hub/types";
 import { TEAM_COLORS, vars } from "../tv/bits";
 import { HowTo } from "./Shell";
 
-function Option({ spec, value, onChange }: { spec: OptionSpec; value: OptionValue; onChange: (v: OptionValue) => void }) {
+type Send = (action: HubAction, key?: string) => Promise<SendResult | null>;
+
+function Option({ spec, now, send }: { spec: OptionSpec; now: OptionValue; send: Send }) {
+  const [value, want] = useWanted(now, (v) => send({ do: "option", key: spec.key, value: v }, `option:${spec.key}`));
   const choices: { value: OptionValue; label: string }[] =
     spec.type === "toggle"
       ? [
@@ -29,11 +32,31 @@ function Option({ spec, value, onChange }: { spec: OptionSpec; value: OptionValu
       </p>
       <div className="pseg" role="radiogroup" aria-label={spec.label}>
         {choices.map((c) => (
-          <button key={String(c.value)} type="button" role="radio" aria-checked={value === c.value} onClick={() => value !== c.value && onChange(c.value)}>
+          <button key={String(c.value)} type="button" role="radio" aria-checked={value === c.value} onClick={() => value !== c.value && want(c.value)}>
             {c.label}
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+function Bots({ bots, send }: { bots: NonNullable<BoxView["bots"]>; send: Send }) {
+  const [count, want] = useWanted(bots.count, (n) => send({ do: "bots", count: n }));
+  const nudge = (label: string, sign: string, to: number) => {
+    const off = to < bots.min || to > bots.max;
+    return (
+      <button type="button" className="btn btn-sm" aria-label={label} aria-disabled={off} onClick={() => !off && want(to)}>
+        {sign}
+      </button>
+    );
+  };
+  return (
+    <div className="flex items-center gap-3">
+      <p className="flex-1 text-base font-extrabold">Computer players</p>
+      {nudge("One fewer computer player", "−", count - 1)}
+      <span className="font-display tabular w-6 text-center text-2xl font-extrabold">{count}</span>
+      {nudge("One more computer player", "+", count + 1)}
     </div>
   );
 }
@@ -51,7 +74,7 @@ function whereYouSit(meta: GameMeta, box: BoxView, me: PersonView): string {
 
 export function BoxPhone({ hub, room, meta, box, me }: { hub: Hub; room: RoomView; meta: GameMeta; box: BoxView; me: PersonView }) {
   const { run, busy, problem } = useAsk();
-  const ask = (action: HubAction, key: string = action.do) => void run(key, () => hub.ask(action));
+  const send: Send = (action, key = action.do) => run(key, () => hub.ask(action));
   const mine = box.seats.find((s) => s.id === me.id);
   const color = mine?.team !== null && mine?.team !== undefined ? TEAM_COLORS[mine.team % TEAM_COLORS.length] : undefined;
   const lead = room.people.find((p) => p.lead);
@@ -79,22 +102,11 @@ export function BoxPhone({ hub, room, meta, box, me }: { hub: Hub; room: RoomVie
       {me.lead && ((meta.options?.length ?? 0) > 0 || (box.bots && box.bots.max > 0) || box.seats.length > 2) && (
         <section className="card flex flex-col gap-4 p-4" aria-label="Options">
           {(meta.options ?? []).map((spec) => (
-            <Option key={spec.key} spec={spec} value={box.options[spec.key]} onChange={(value) => ask({ do: "option", key: spec.key, value }, `option:${spec.key}`)} />
+            <Option key={spec.key} spec={spec} now={box.options[spec.key]} send={send} />
           ))}
-          {box.bots && box.bots.max > 0 && (
-            <div className="flex items-center gap-3">
-              <p className="flex-1 text-base font-extrabold">Computer players</p>
-              <button type="button" className="btn btn-sm" aria-label="One fewer computer player" disabled={box.bots.count <= box.bots.min} onClick={() => ask({ do: "bots", count: box.bots!.count - 1 })}>
-                −
-              </button>
-              <span className="font-display tabular w-6 text-center text-2xl font-extrabold">{box.bots.count}</span>
-              <button type="button" className="btn btn-sm" aria-label="One more computer player" disabled={box.bots.count >= box.bots.max} onClick={() => ask({ do: "bots", count: box.bots!.count + 1 })}>
-                +
-              </button>
-            </div>
-          )}
+          {box.bots && box.bots.max > 0 && <Bots bots={box.bots} send={send} />}
           {box.seats.length > 2 && (
-            <button type="button" className="btn btn-sm" disabled={busy.has("shuffle")} onClick={() => ask({ do: "shuffle" })}>
+            <button type="button" className="btn btn-sm" disabled={busy.has("shuffle")} onClick={() => void send({ do: "shuffle" })}>
               {meta.teams ? "Shuffle the teams" : "Shuffle the seats"}
             </button>
           )}

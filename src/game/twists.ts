@@ -22,6 +22,7 @@ export const TWISTS: Record<TwistId, Twist> = {
   underdog: { name: "Underdog Bonus", rule: "Whoever is in last place earns double this round.", kinds: null },
   noself: { name: "No Egos", rule: "You can't bet on yourself.", kinds: ["trust"] },
   three: { name: "Three Words", rule: "Your answer gets three words. Not four.", kinds: ["face"] },
+  clean: { name: "Clean Slate", rule: "There may be no wrong memo at all. You can accuse nobody.", kinds: ["memo"] },
   vault: { name: "Nervous Vault", rule: "Twice the loot behind every door, and a much jumpier alarm.", kinds: ["doors"] },
   fuses: { name: "Short Fuses", rule: "Three parcels, and none of them lasts long.", kinds: ["hot"] },
   swap: { name: "Switcheroo", rule: "Halfway through, the two piles swap sides.", kinds: ["sort"] },

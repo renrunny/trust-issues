@@ -2,7 +2,7 @@
 
 /** The host's menu on the hub's own screens and over any game. */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { House, HouseAsk, ApiResult } from "@/client/api";
 import { setCalm, setMuted, useCalm, useMuted } from "@/client/storage";
 import { Avatar, cx } from "@/components/ui";
@@ -34,7 +34,9 @@ export function HubMenu({
   busy,
   send,
   house,
+  ready,
   changeHouse,
+  reloadHouse,
   onClose,
 }: {
   room: RoomView;
@@ -46,7 +48,11 @@ export function HubMenu({
   busy: ReadonlySet<string>;
   send: (action: HubAction, key?: string) => void;
   house: House | null | undefined;
+  /** Whether this site can sign anybody in. */
+  ready: boolean;
   changeHouse: (ask: HouseAsk) => Promise<ApiResult<{ house: House | null }>>;
+  /** Asks who lives in the house again: phones add people all evening. */
+  reloadHouse: () => void;
   onClose: () => void;
 }) {
   const [page, setPage] = useState<MenuPage>(first);
@@ -56,6 +62,10 @@ export function HubMenu({
   const muted = useMuted();
   const fullscreen = useFullscreen();
   const playing = room.stage === "table" && !room.table?.results;
+
+  useEffect(() => {
+    if (page === "house") reloadHouse();
+  }, [page, reloadHouse]);
 
   async function copyLink() {
     try {
@@ -135,10 +145,12 @@ export function HubMenu({
               <span className="flex-1">Tonight&apos;s games</span>
               <span className="text-mute">{room.night.length}</span>
             </button>
-            <button type="button" className="tv-row tv-row-btn" data-testid="menu-house" onClick={() => setPage("house")}>
-              <span className="flex-1">{room.house ? "Your house" : "Sign in to your house"}</span>
-              <span className="text-mute truncate">{room.house ?? "→"}</span>
-            </button>
+            {(ready || room.house) && (
+              <button type="button" className="tv-row tv-row-btn" data-testid="menu-house" onClick={() => setPage("house")}>
+                <span className="flex-1">{room.house ? "Your house" : "Sign in to your house"}</span>
+                <span className="text-mute truncate">{room.house ?? "→"}</span>
+              </button>
+            )}
           </section>
 
           <section aria-label="Move the controls" className="flex flex-col gap-2">
@@ -175,7 +187,7 @@ export function HubMenu({
                   >
                     Yes, back to the shelf
                   </button>
-                  <button type="button" className="btn tv-mini-btn" onClick={() => setSure(null)}>
+                  <button type="button" data-safe className="btn tv-mini-btn" onClick={() => setSure(null)}>
                     Keep playing
                   </button>
                 </div>
@@ -233,7 +245,7 @@ function PersonRow({
         >
           Yes, remove
         </button>
-        <button type="button" className="btn tv-mini-btn" onClick={() => setSure(null)}>
+        <button type="button" data-safe className="btn tv-mini-btn" onClick={() => setSure(null)}>
           Cancel
         </button>
       </li>

@@ -4,7 +4,8 @@ import { useEffect, type RefObject } from "react";
 
 /**
  * Arrow keys move between buttons by where they are on screen, so the TV can
- * be driven with a keyboard or a TV remote and no mouse.
+ * be driven with a keyboard or a TV remote and no mouse. The page has one of
+ * these for everything on it, and each dialog its own while it is open.
  */
 export function useArrows(area: RefObject<HTMLElement | null>, enabled = true): void {
   useEffect(() => {
@@ -17,9 +18,9 @@ export function useArrows(area: RefObject<HTMLElement | null>, enabled = true): 
       if (from instanceof HTMLInputElement) return;
       const items = Array.from(root.querySelectorAll<HTMLElement>("button:not([disabled]), a[href]")).filter((el) => el.offsetParent !== null);
       if (!items.length) return;
-      e.preventDefault();
       if (!(from instanceof HTMLElement) || !root.contains(from)) {
-        (root.querySelector<HTMLElement>("[data-main]:not([disabled])") ?? items[0]).focus();
+        e.preventDefault();
+        (root.querySelector<HTMLElement>("[data-main]:not([disabled]), [data-first] button:not([disabled])") ?? items[0]).focus();
         return;
       }
       const a = from.getBoundingClientRect();
@@ -41,8 +42,11 @@ export function useArrows(area: RefObject<HTMLElement | null>, enabled = true): 
           bestCost = cost;
         }
       }
-      best?.focus();
-      best?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      // Nothing that way: the key is left to scroll whatever can be scrolled.
+      if (!best) return;
+      e.preventDefault();
+      best.focus();
+      best.scrollIntoView({ block: "nearest", behavior: "smooth" });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

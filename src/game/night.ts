@@ -4,10 +4,12 @@
  * whole room has seen (for The Lie Detector), who did what to whom, and the
  * best lines anyone wrote (both for the finale).
  *
- * Nothing in here is news. Everything recorded has just been on the TV.
+ * Nothing in here is news. Everything recorded has just been on the TV, with one
+ * exception: hearts and laughs go up as numbers, and only a habit of giving
+ * them to the same person comes out in the finale.
  */
 
-import { DETECTOR, hidingPlaces, SORT_COUNT } from "./constants";
+import { DETECTOR, hidingPlaces, NOBODY, SORT_COUNT } from "./constants";
 import { pickOne, seededRng, shuffle, type Rng } from "./rng";
 import { faceTally } from "./scoring";
 import { sameAnswer } from "./text";
@@ -18,7 +20,14 @@ const KEEP = 12;
 const KEEP_PER_GAME = 3;
 
 export function emptyNight(): Night {
-  return { claims: [], bonds: {}, quotes: [], spent: [] };
+  return { claims: [], bonds: {}, quotes: [], spent: [], done: [] };
+}
+
+/** A short stand-in for a sentence, so that a long night doesn't fill the room's record. */
+function mark(who: PlayerId, text: string): string {
+  let h = 2166136261;
+  for (const c of `${who} ${text.toLowerCase()}`) h = Math.imul(h ^ c.codePointAt(0)!, 16777619);
+  return (h >>> 0).toString(36);
 }
 
 const bondKey = (kind: BondKind, from: PlayerId, to: PlayerId) => `${kind}:${from}>${to}`;
@@ -51,6 +60,10 @@ export function remember(s: GameState, r: Round): void {
   };
 
   const claim = (who: PlayerId, yes: string, no: string | undefined, key?: string) => {
+    // What is kept as a lie about somebody has to stay one, whatever they go on to do.
+    night.claims = night.claims.filter((c) => c.who !== who || c.no.toLowerCase() !== yes.toLowerCase());
+    const did = mark(who, yes);
+    if (!night.done.includes(did)) night.done.push(did);
     if (key) {
       const spent = `${who}:${key}`;
       if (night.spent.includes(spent)) return;
@@ -62,13 +75,17 @@ export function remember(s: GameState, r: Round): void {
         return;
       }
     }
-    if (no === undefined || yes === no) return;
+    if (no === undefined || night.done.includes(mark(who, no))) return;
     if (yes.length > DETECTOR.textMax || no.length > DETECTOR.textMax) return;
     const item: Claim = { who, game: r.kind, yes, no, ...(key ? { key } : {}) };
     const mine = night.claims.filter((c) => c.who === who);
     const sameGame = mine.filter((c) => c.game === r.kind);
     const drop = sameGame.length >= KEEP_PER_GAME ? sameGame[0] : mine.length >= KEEP ? mine[0] : null;
-    if (drop) night.claims.splice(night.claims.indexOf(drop), 1);
+    if (drop) {
+      night.claims.splice(night.claims.indexOf(drop), 1);
+      // Forgotten, but it did happen: a second time must not pass for the first.
+      if (drop.key) night.spent.push(`${who}:${drop.key}`);
+    }
     night.claims.push(item);
   };
 
@@ -117,8 +134,8 @@ function record(s: GameState, r: Round, pen: Pen): void {
       const sameTopic = s.playlist.filter((it, i) => i <= s.index && it.kind === "fib" && it.q.category === r.q.category).length > 1;
       for (const p of present) {
         const picked = r.options.find((o) => o.id === r.picks[p]);
-        if (picked && p !== r.ratId && !sameTopic) {
-          const other = some(r.options.filter((o) => o !== picked && !o.authors.includes(p)), rng);
+        if (picked && p !== r.ratId) {
+          const other = sameTopic ? undefined : some(r.options.filter((o) => o !== picked && !o.authors.includes(p)), rng);
           claim(p, `In the Fib about ${r.q.category}, ${name(p)} believed “${picked.text}”.`, other && `In the Fib about ${r.q.category}, ${name(p)} believed “${other.text}”.`);
         }
         const wrote = authored.find((o) => o.authors.includes(p));
@@ -157,9 +174,9 @@ function record(s: GameState, r: Round, pen: Pen): void {
         // Whoever said nothing backed themselves, which is nothing to remember them by.
         const bet = r.answers[p] === undefined ? undefined : r.trusts[p];
         if (bet && bet !== p) bond("backed", p, bet);
-        if (bet && !sameTopic) {
+        if (bet) {
           const say = (id: PlayerId) => `When the category was ${r.q.category}, ${name(p)} bet on ${id === p ? "their own brain" : `${name(id)}'s brain`}.`;
-          const other = some(present.filter((x) => x !== bet), rng);
+          const other = sameTopic ? undefined : some(present.filter((x) => x !== bet), rng);
           claim(p, say(bet), other && say(other));
         }
         const answer = r.answers[p];
@@ -199,7 +216,7 @@ function record(s: GameState, r: Round, pen: Pen): void {
           const other = some(others, rng);
           claim(p, `In Wrong Memo, ${name(p)} wrote “${mine}”.`, other && `In Wrong Memo, ${name(p)} wrote “${r.answers[other]}”.`);
         }
-        if (r.votes[p]) {
+        if (r.votes[p] && r.votes[p] !== NOBODY) {
           const say = (id: PlayerId) => `${name(p)} accused ${name(id)} of having the wrong memo.`;
           const other = some(present.filter((x) => x !== p && x !== r.votes[p]), rng);
           claim(p, say(r.votes[p]), other && say(other), "accused");
@@ -229,10 +246,12 @@ function record(s: GameState, r: Round, pen: Pen): void {
         const turns = r.beats.flatMap((b) => (b.t === "doorsTurn" ? [b] : []));
         const out = turns.find((t) => t.ran.includes(p));
         const caught = turns.find((t) => t.alarm && t.stayed.includes(p));
-        const n = (door: number) => `door ${door + 1}`;
-        const doors = [0, 1, 2, 3, 4];
-        if (caught) claim(p, `The alarm caught ${name(p)} at ${n(caught.door)}.`, `${name(p)} got out at ${n(Math.max(0, caught.door - 1))}, before the alarm.`, "doors");
-        else if (out) claim(p, `${name(p)} ran at ${n(out.door)}.`, `${name(p)} ran at ${n(pickOne(doors.filter((d) => d !== out.door && d <= Math.max(2, turns.length)), rng))}.`, "doors");
+        const ran = (door: number) => `${name(p)} ran at door ${door + 1}.`;
+        const stuck = (door: number) => `The alarm caught ${name(p)} at door ${door + 1}.`;
+        const doors = [0, 1, 2, 3, 4].filter((d) => d <= Math.max(2, turns.length));
+        // Both sentences are true as often as they are not, or the wording would give the answer away.
+        if (caught) claim(p, stuck(caught.door), rng() < 0.5 ? ran(pickOne(doors.filter((d) => d <= caught.door), rng)) : stuck(pickOne(doors.filter((d) => d !== caught.door), rng)), "doors");
+        else if (out) claim(p, ran(out.door), rng() < 0.5 ? stuck(turns.find((t) => t.alarm)?.door ?? out.door) : ran(pickOne(doors.filter((d) => d !== out.door), rng)), "doors");
       }
       break;
     }

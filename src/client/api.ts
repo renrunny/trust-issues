@@ -85,6 +85,8 @@ export interface JoinAsk {
   takeOver?: boolean;
   /** New here, and wants to be remembered by the house. */
   keep?: boolean;
+  /** Made up by the phone, the same for every try, so that a lost answer can't leave a ghost in the room. */
+  attempt?: string;
 }
 
 export type Joined = Screen & { playerId: string; token: string; how: "joined" | "reclaimed" | "audience" };
@@ -98,7 +100,7 @@ export function fetchRoom(code: string, session: Session | null): Promise<ApiRes
 }
 
 /** The three things a screen can send: a Trust Issues action, a request to the hub, a move in the game that is on. */
-export type RoomAsk = { action: Action } | { hub: HubAction } | { move: unknown; step: string; tag: string };
+export type RoomAsk = { action: Action } | { hub: HubAction; at?: number; tag?: string } | { move: unknown; step: string; tag: string };
 
 export function sendToRoom(code: string, session: Session, ask: RoomAsk): Promise<ApiResult<Screen & { changed: boolean }>> {
   return post(`/api/rooms/${code}/action`, ask, session);
@@ -134,9 +136,12 @@ export type HouseAsk =
   | { do: "leave"; room?: string }
   | { do: "add"; name: string; avatar: number }
   | { do: "edit"; id: string; name: string; avatar: number }
-  | { do: "remove"; id: string };
+  | { do: "remove"; id: string }
+  /** Both take the passphrase: a new one, or the present one to delete everything. */
+  | { do: "pass" | "erase"; pass: string };
 
-export function fetchHouse(): Promise<ApiResult<{ house: House | null }>> {
+/** `ready` is false where the site can't sign anybody in yet. */
+export function fetchHouse(): Promise<ApiResult<{ house: House | null; ready: boolean }>> {
   return call("/api/house", { method: "GET" }, null);
 }
 
@@ -148,7 +153,7 @@ export function changeHouse(ask: HouseAsk, session: Session | null = null): Prom
 export interface Records {
   house: string;
   people: Profile[];
-  totals: { profileId: string; gameId: string; played: number; wins: number; crowns: number; best: number | null }[];
+  totals: { profileId: string; gameId: string; played: number; wins: number; crowns: number; best: number | null; low: number | null }[];
   recent: { gameId: string; at: number; headline: string; winners: string[] }[];
 }
 

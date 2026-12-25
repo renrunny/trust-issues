@@ -24,7 +24,6 @@ create table if not exists public.hub_profiles (
   house_id    text not null references public.hub_houses (id) on delete cascade,
   name        text not null,
   avatar      integer not null default 0,
-  hidden      boolean not null default false,
   created_at  timestamptz not null default now()
 );
 create index if not exists hub_profiles_house_idx on public.hub_profiles (house_id);
@@ -32,7 +31,8 @@ create index if not exists hub_profiles_house_idx on public.hub_profiles (house_
 create table if not exists public.hub_sessions (
   token_hash  text primary key,
   house_id    text not null references public.hub_houses (id) on delete cascade,
-  profile_id  text references public.hub_profiles (id) on delete set null,
+  -- Null means signed in with the passphrase. So a person who is deleted takes their sign-ins along.
+  profile_id  text references public.hub_profiles (id) on delete cascade,
   expires_at  timestamptz not null
 );
 create index if not exists hub_sessions_expires_idx on public.hub_sessions (expires_at);
@@ -72,6 +72,19 @@ alter table public.hub_sessions enable row level security;
 alter table public.hub_results enable row level security;
 alter table public.hub_places enable row level security;
 revoke all on table public.hub_houses, public.hub_profiles, public.hub_sessions, public.hub_results, public.hub_places from anon, authenticated;
+-- The functions run with the caller's rights. New Supabase projects don't give the server's key any by themselves.
+grant select, insert, update, delete on table public.hub_houses, public.hub_profiles, public.hub_sessions, public.hub_results, public.hub_places to service_role;
+grant select, insert, update, delete on table public.ti_rooms, public.ti_presence, public.ti_rate_limits, public.ti_seen to service_role;
+
+-- Whether a bucket is used up, without adding to it.
+create or replace function public.ti_rate_spent(p_bucket text, p_max integer)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select exists (select 1 from public.ti_rate_limits rl where rl.bucket = p_bucket and rl.expires_at >= now() and rl.hits >= p_max);
+$$;
 
 create or replace function public.hub_house_create(p_id text, p_key text, p_name text, p_secret text)
 returns boolean
@@ -95,6 +108,27 @@ as $$
   from public.hub_houses h
   where (p_key is not null and h.key = p_key) or (p_id is not null and h.id = p_id)
   limit 1;
+$$;
+
+-- A new passphrase. Every other device of the house is signed out.
+create or replace function public.hub_house_secret(p_house text, p_secret text, p_keep text)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  update public.hub_houses set secret = p_secret where id = p_house;
+  delete from public.hub_sessions where house_id = p_house and token_hash <> p_keep;
+end;
+$$;
+
+-- The house and everything in it: people, sign-ins and results.
+create or replace function public.hub_house_drop(p_house text)
+returns void
+language sql
+set search_path = ''
+as $$
+  delete from public.hub_houses where id = p_house;
 $$;
 
 create or replace function public.hub_session_save(p_token_hash text, p_house text, p_profile text, p_ttl_seconds integer)
@@ -135,7 +169,7 @@ set search_path = ''
 as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'avatar', p.avatar) order by p.created_at, p.id), '[]'::jsonb)
   from public.hub_profiles p
-  where p.house_id = p_house and not p.hidden;
+  where p.house_id = p_house;
 $$;
 
 create or replace function public.hub_profile_save(p_house text, p_id text, p_name text, p_avatar integer)
@@ -147,12 +181,28 @@ as $$
   on conflict (id) do update set name = excluded.name, avatar = excluded.avatar where p.house_id = excluded.house_id;
 $$;
 
+-- Takes somebody out for good: their sign-ins, their wins, and their name in what was played before.
 create or replace function public.hub_profile_remove(p_house text, p_id text)
 returns void
-language sql
+language plpgsql
 set search_path = ''
 as $$
-  update public.hub_profiles set hidden = true where id = p_id and house_id = p_house;
+declare
+  v_name text;
+begin
+  select p.name into v_name from public.hub_profiles p where p.id = p_id and p.house_id = p_house;
+  if not found then
+    return;
+  end if;
+  update public.hub_results r set headline = 'A game with somebody who has left'
+  where r.house_id = p_house and position(v_name in r.headline) > 0
+    and exists (
+      select 1 from public.hub_places pl
+      where pl.house_id = r.house_id and pl.night = r.night and pl.no = r.no and pl.profile_id = p_id
+    );
+  update public.hub_places set name = 'Somebody' where house_id = p_house and profile_id = p_id;
+  delete from public.hub_profiles where id = p_id and house_id = p_house;
+end;
 $$;
 
 -- Writes down one finished game, once.
@@ -197,10 +247,10 @@ as $$
   select jsonb_build_object(
     'totals', coalesce((
       select jsonb_agg(jsonb_build_object(
-        'profileId', t.profile_id, 'gameId', t.game_id, 'played', t.played, 'wins', t.wins, 'crowns', t.crowns, 'best', t.best))
+        'profileId', t.profile_id, 'gameId', t.game_id, 'played', t.played, 'wins', t.wins, 'crowns', t.crowns, 'best', t.best, 'low', t.low))
       from (
         select pl.profile_id, r.game_id, count(*) as played, count(*) filter (where pl.place = 1) as wins,
-          sum(pl.crowns) as crowns, max(pl.score) as best
+          sum(pl.crowns) as crowns, max(pl.score) as best, min(pl.score) as low
         from public.hub_places pl
         join public.hub_results r on r.house_id = pl.house_id and r.night = pl.night and r.no = pl.no
         where pl.house_id = p_house and pl.profile_id is not null
@@ -241,6 +291,9 @@ end;
 $$;
 
 revoke all on function public.hub_house_create(text, text, text, text) from public, anon, authenticated;
+revoke all on function public.ti_rate_spent(text, integer) from public, anon, authenticated;
+revoke all on function public.hub_house_secret(text, text, text) from public, anon, authenticated;
+revoke all on function public.hub_house_drop(text) from public, anon, authenticated;
 revoke all on function public.hub_house_find(text, text) from public, anon, authenticated;
 revoke all on function public.hub_session_save(text, text, text, integer) from public, anon, authenticated;
 revoke all on function public.hub_session_find(text) from public, anon, authenticated;
@@ -253,6 +306,9 @@ revoke all on function public.hub_result_claim(text, text, text, text) from publ
 revoke all on function public.hub_records(text) from public, anon, authenticated;
 
 grant execute on function public.hub_house_create(text, text, text, text) to service_role;
+grant execute on function public.ti_rate_spent(text, integer) to service_role;
+grant execute on function public.hub_house_secret(text, text, text) to service_role;
+grant execute on function public.hub_house_drop(text) to service_role;
 grant execute on function public.hub_house_find(text, text) to service_role;
 grant execute on function public.hub_session_save(text, text, text, integer) to service_role;
 grant execute on function public.hub_session_find(text) to service_role;

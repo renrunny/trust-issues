@@ -11,7 +11,8 @@ export async function POST(request: Request): Promise<Response> {
     const { game } = await readBody(request, CreateSchema);
     // Signing in must never be what stops a party.
     const session = await sessionOf(cookieFrom(request)).catch(() => null);
-    const { code, hostToken } = await createRoom(ip, { game, house: session ? { id: session.house.id, name: session.house.name } : undefined });
+    // Only where the passphrase was typed: tapping a face at a party doesn't let a phone hold the family's games elsewhere.
+    const { code, hostToken } = await createRoom(ip, { game, house: session?.profileId === null ? { id: session.house.id, name: session.house.name } : undefined });
     return json({ code, hostToken }, 201);
   });
 }

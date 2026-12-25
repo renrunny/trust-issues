@@ -326,7 +326,7 @@ describe("the closing act", () => {
   it("comes on top of a hand-picked list, once, whatever is on it", () => {
     for (const amounts of [{ fib: 10, hot: 5 }, { fib: 1 }, { doors: 2, hide: 2 }]) {
       for (const streak of [1, 2, 5]) {
-        const settings = withDefaults({ mode: "pick", amounts, streak });
+        const settings = withDefaults({ ...DEFAULT_SETTINGS, mode: "pick", amounts, streak });
         const items = show(settings, streak);
         expect(count(kindsOf(items))).toEqual({ ...amounts, detector: 1 });
         expect(kindsOf(items).at(-1)).toBe("detector");
@@ -423,7 +423,7 @@ describe("the ages", () => {
   });
 
   it("brings settings of its own, and leaves alone what was changed by hand", () => {
-    const kids = patchSettings({}, { ages: "kids" });
+    const kids = patchSettings(DEFAULT_SETTINGS, { ages: "kids" });
     expect(kids).toMatchObject({ ages: "kids", ...AGE_DEFAULTS.kids });
     expect(kids.pace).toBe("relaxed");
     expect(kids.length).toBe("short");
@@ -486,8 +486,11 @@ describe("a room from before these settings existed", () => {
     const { styles, length, pace, prophecy } = DEFAULT_SETTINGS;
     sim.state = { ...sim.state, settings: { styles, length, pace, prophecy } as Settings };
     expect(viewOf(sim).settings).toMatchObject({ ages: "teens", mode: "mix", streak: 1, amounts: {} });
+    // Its TV may have been open since then, and can only draw what there was at the time.
+    expect(viewOf(sim)).toMatchObject({ settings: { ending: "last", twists: false } });
     sim.toFirstIntro();
     expect(sim.state.playlist.filter(isGame)).toHaveLength(SHOW_ROUNDS.full);
+    expect(sim.state.playlist.some((it) => it.kind === "detector")).toBe(false);
     sim.playToEnd();
   });
 });

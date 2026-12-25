@@ -5,17 +5,17 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { CHEER_LIMIT, DETECTOR, DOORS, HOT, LAST_CALL, SECRETS_MAX, TIMERS } from "@/game/constants";
-import { drawStatements, isAnswer, secretsFor, secretText } from "@/game/detector";
+import { CHEER_LIMIT, DETECTOR, DOORS, HOT, LAST_CALL, NOBODY, SECRETS_MAX, TIMERS } from "@/game/constants";
+import { drawStatements, isAnswer, SECRETS, secretsFor, secretText } from "@/game/detector";
 import { momentSeconds } from "@/game/engine";
 import { reportFor, showResult, standings } from "@/game/finale";
 import { bondsOf, quoteOfTheNight, tellingBonds } from "@/game/night";
 import { seededRng } from "@/game/rng";
 import { judge } from "@/game/scoring";
 import { countWords, twistsFor, TWISTS, TWIST_IDS } from "@/game/twists";
-import type { DetectorRound, FibRound, PlayerId, RoundKind, Settings, TwistId } from "@/game/types";
+import type { Beat, DetectorRound, DetectorView, FibRound, MemoRound, PlayerId, RoundKind, Settings, TwistId } from "@/game/types";
 import { buildView, type Viewer } from "@/game/view";
-import { as, HOST, Sim } from "./sim";
+import { as, HOST, PLAIN, Sim } from "./sim";
 
 const view = (sim: Sim, viewer: Viewer = { kind: "host" }) => buildView(sim.state, viewer, { version: 1, now: sim.now, presence: sim.allPresent() });
 const player = (id: PlayerId): Viewer => ({ kind: "player", id });
@@ -181,6 +181,101 @@ describe("The Lie Detector", () => {
   });
 });
 
+describe("people who come and go around the last act", () => {
+  it("still pays everybody when the last one due in the chair leaves while a verdict is up", () => {
+    for (const players of [3, 4, 5]) {
+      const { sim, r } = atDetector(players);
+      const last = r().statements.at(-1)!.who;
+      while (r().statements.slice(r().no + 1).some((st) => st.who !== last)) {
+        settle(sim, r(), true, () => true);
+        sim.next();
+      }
+      settle(sim, r(), true, () => true);
+      const banked = { ...r().banked };
+      const before = Object.fromEntries(sim.state.players.map((p) => [p.id, p.score]));
+      const mult = r().mult;
+      sim.do(as(last), { type: "leave" });
+      if (sim.state.round?.step === "reveal" && r().beats[sim.state.beat].t !== "sealed") sim.next();
+      expect(r().beats[sim.state.beat].t).toBe("sealed");
+      while (sim.state.stage === "play") sim.next();
+      for (const p of sim.state.players.filter((x) => !x.gone)) expect(p.score - before[p.id], `${players} players, ${p.id}`).toBe((banked[p.id] ?? 0) * mult);
+    }
+  });
+
+  it("never shows the final scores on the way, and says who has been in the chair before", () => {
+    const { sim, r } = atDetector(6);
+    const gone = r().statements.slice(-2).map((st) => st.who);
+    for (const id of gone) sim.do(as(id), { type: "leave" });
+    while (sim.state.stage === "play") {
+      if (r().step === "call") {
+        expect((view(sim).round as DetectorView).again).toBe(false);
+        settle(sim, r(), true, () => true);
+      }
+      const beat = r().beats[sim.state.beat];
+      if (beat.t === "detectorResult") {
+        expect(view(sim).moreBeats).toBe(true);
+        if (beat.over) expect(beat.totals).toBeUndefined();
+      }
+      sim.next();
+    }
+    expect(sim.state.stage).toBe("finale");
+  });
+
+  it("goes straight to the finale if there is nobody left to talk about", () => {
+    const sim = new Sim(3, { settings: { mode: "pick", amounts: { read: 1 }, prophecy: false } });
+    sim.toFirstIntro();
+    for (const id of sim.ids()) sim.do(as(id), { type: "leave" });
+    for (let i = 0; i < 50 && sim.state.stage !== "done"; i++) {
+      expect(() => view(sim)).not.toThrow();
+      if (sim.state.deadline !== null && sim.state.stage === "play" && sim.state.round?.step !== "reveal") sim.timeout();
+      else sim.next();
+    }
+    expect(sim.state.stage).toBe("done");
+  });
+
+  it("keeps the places as they were read out, whoever goes home", () => {
+    const sim = new Sim(4, { settings: { mode: "pick", amounts: { read: 1 }, prophecy: false, ...PLAIN } });
+    const finish = (champ: PlayerId) => {
+      sim.host({ type: "start" });
+      while (sim.state.stage !== "finale") {
+        sim.state.players.forEach((p) => (p.score = p.id === champ ? 9000 : 100 * Number(p.id.slice(1))));
+        if (sim.state.stage === "play" && sim.state.round?.step !== "reveal") sim.timeout();
+        else sim.next();
+      }
+    };
+    finish("p2");
+    while (sim.state.stageBeats[sim.state.beat].t !== "winner") sim.next();
+    sim.next();
+    const before = reportFor(sim.state, "p4");
+    sim.do(as("p2"), { type: "leave" });
+    expect(reportFor(sim.state, "p4")).toEqual(before);
+    // The TV can still say who it is talking about.
+    expect(view(sim).players.map((p) => p.id)).not.toContain("p2");
+    expect(view(sim).left).toEqual([{ id: "p2", name: "P2", avatar: expect.any(Number) }]);
+    expect(showResult(sim.state)!.players[0]).toMatchObject({ id: "p2", place: 1 });
+    expect(sim.state.streaks).toEqual({ p2: 1 });
+    // Two in a row counts up. Somebody else in between starts it again.
+    sim.join("P5");
+    for (const [champ, streak] of [["p4", 1], ["p4", 2], ["p1", 1], ["p4", 1]] as const) {
+      sim.host({ type: "again" });
+      finish(champ);
+      while (sim.state.stage !== "done") sim.next();
+      expect(view(sim).players.find((p) => p.id === champ)).toMatchObject({ champion: true, streak });
+    }
+  });
+
+  it("gives nobody a better score for leaving and coming back", () => {
+    const sim = new Sim(4, { settings: { prophecy: false } });
+    sim.toFirstIntro();
+    sim.state.players.forEach((p, i) => (p.score = [200, 4000, 4500, 5000][i]));
+    sim.do(as("p1"), { type: "leave" });
+    const back = sim.join("P1");
+    expect(sim.state.players.find((p) => p.id === back)!.score).toBe(200);
+    const fresh = sim.join("Somebody else");
+    expect(sim.state.players.find((p) => p.id === fresh)!.score).toBe(200);
+  });
+});
+
 describe("the envelope", () => {
   it("opens from the bottom up, whichever game was last", () => {
     for (const ending of ["detector", "last"] as const) {
@@ -192,6 +287,9 @@ describe("the envelope", () => {
       }
       expect(sim.state.sealed).toBeDefined();
       expect(view(sim).sealed).toBe(true);
+      const sealed = sim.state.sealed!;
+      const rows = sim.state.stageBeats.flatMap((b) => (b.t === "places" || b.t === "podium" || b.t === "winner" ? b.rows : []));
+      for (const row of rows) expect(row.was).toBe(1 + rows.filter((r) => sealed[r.id] > sealed[row.id]).length);
       const seen: string[] = [];
       while (sim.state.stage === "finale") {
         seen.push(sim.state.stageBeats[sim.state.beat].t);
@@ -204,6 +302,21 @@ describe("the envelope", () => {
       expect(after.sealed).toBeUndefined();
       for (const p of after.players) expect(p.score).toBe(sim.score(p.id));
     }
+  });
+
+  it("takes up the story where the room last saw the scores", () => {
+    const { sim, r } = atDetector(5);
+    let lit: Record<PlayerId, number> = {};
+    while (sim.state.stage === "play") {
+      if (r().step === "call") settle(sim, r(), true, () => true);
+      const round = view(sim).round as DetectorView;
+      if (!round.dark) lit = round.totals;
+      sim.next();
+    }
+    expect(sim.state.stage).toBe("finale");
+    expect(sim.state.sealed).toEqual(lit);
+    // The first card out of the envelope is another matter.
+    expect(view(sim).players.map((p) => p.score)).toEqual(view(sim).players.map((p) => lit[p.id]));
   });
 
   it("counts shows won in the same room, once each, and crowns the winner of the last one", () => {
@@ -259,7 +372,96 @@ describe("the memory of the night", () => {
   });
 });
 
+describe("what is said about people", () => {
+  it("never calls something a lie that they did at some point in the evening", () => {
+    let said = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const sim = new Sim(4, { seed, settings: { mode: "pick", amounts: { trust: 4, doors: 3, hide: 3, hot: 2 }, prophecy: false } });
+      // Every question comes from the same category, so that everything can happen twice.
+      sim.library.teens.trivia.forEach((q) => (q.category = "Animals"));
+      const did = new Set<string>();
+      sim.host({ type: "start" });
+      let last = -1;
+      while (sim.state.stage !== "finale") {
+        const r = sim.state.round;
+        if (r?.kind === "trust" && r.step === "reveal" && last !== sim.state.index) {
+          last = sim.state.index;
+          for (const [p, bet] of Object.entries(r.trusts)) if (r.answers[p] !== undefined) did.add(`${p}>${bet}`);
+        }
+        if (sim.state.stage === "intro" || sim.state.stage === "play") sim.playRound();
+        else sim.next();
+        for (const c of sim.state.night?.claims ?? []) {
+          const m = /^When the category was Animals, P(\d) bet on (?:P(\d)'s|(their own)) brain/.exec(c.no);
+          if (!m) continue;
+          said++;
+          expect(did.has(`p${m[1]}>p${m[2] ?? m[1]}`), c.no).toBe(false);
+        }
+      }
+    }
+    expect(said).toBeGreaterThan(0);
+  });
+
+  it("puts names in as they are, and makes up numbers as round as the real ones", () => {
+    const [yesno, count] = [SECRETS.find((q) => q.kind === "yesno")!, SECRETS.find((q) => q.kind === "count" && q.max >= 100)!];
+    const rng = seededRng(4);
+    for (const name of ["Ca$$h", "$& Co", "Rob$'"]) {
+      expect(secretText(yesno, 1, name, true, rng)).toContain(name);
+      expect(secretText(count, 30, name, false, rng)).toContain(name);
+    }
+    for (let i = 0; i < 60; i++) {
+      const n = (value: number) => Number(/\d+/.exec(secretText(count, value, "Ann", false, rng))![0]);
+      expect(n(30) % 10).toBe(0);
+      expect(n(35) % 5).toBe(0);
+      expect(n(30)).not.toBe(30);
+      expect(n(5) % 5).toBe(0);
+    }
+  });
+
+  it("has more than one believable lie for any number", () => {
+    const rng = seededRng(9);
+    for (const q of SECRETS) {
+      if (q.kind !== "count") continue;
+      for (let value = 0; value <= q.max; value++) {
+        const lies = new Set(Array.from({ length: 60 }, () => secretText({ ...q, say: "{n}" }, value, "Ann", false, rng)).map(Number));
+        expect(lies.size, `${q.id}, ${value}`).toBeGreaterThan(1);
+        for (const n of lies) {
+          expect(n).not.toBe(value);
+          expect(n).toBeGreaterThanOrEqual(value < 3 ? 0 : 1);
+          expect(n).toBeLessThanOrEqual(q.max);
+        }
+      }
+    }
+  });
+
+  it("counts a house lie that was copied out as borrowed", () => {
+    const sim = new Sim(4, { settings: { mode: "pick", amounts: { fib: 1 }, prophecy: false, ...PLAIN } });
+    sim.toFirstIntro();
+    sim.next();
+    sim.do(as("p1"), { type: "borrow", seq: sim.state.seq });
+    const r = sim.state.round as FibRound;
+    sim.do(as("p1"), { type: "lie", seq: sim.state.seq, text: r.offers!.p1[0].toLowerCase() });
+    expect((sim.state.round as FibRound).borrowed).toEqual({ p1: true });
+  });
+});
+
 describe("secrets told in the lobby", () => {
+  it("start again when the ages change, and come back when they change back", () => {
+    const sim = new Sim(3);
+    const [teens, kids] = [secretsFor("teens").filter((q) => q.ages === "teens"), secretsFor("kids").filter((q) => q.ages === "kids")];
+    const told = () => view(sim, player("p1")).me.secrets;
+    for (const q of teens.slice(0, 3)) sim.do(as("p1"), { type: "secret", id: q.id, value: 1 });
+    expect(told()).toHaveLength(3);
+    sim.host({ type: "settings", patch: { ages: "kids" } });
+    expect(told()).toEqual([]);
+    sim.do(as("p1"), { type: "secret", id: kids[0].id, value: 1 });
+    expect(told()).toEqual([kids[0].id]);
+    sim.host({ type: "settings", patch: { ages: "teens" } });
+    expect(told()).toHaveLength(3);
+    sim.host({ type: "start" });
+    // Whose turn in the chair will be about what they told their phone is nobody's business.
+    expect(view(sim).players.every((p) => p.secrets === 0)).toBe(true);
+  });
+
   it("takes three answers, only from players, only before the show, and only real ones", () => {
     const sim = new Sim(3);
     const qs = secretsFor("teens");
@@ -340,6 +542,63 @@ describe("twists", () => {
     }
     expect(lots).toBe(HOT.short.length);
     expect(longest).toBeLessThanOrEqual(Math.max(...HOT.short.flat()) * 1000);
+  });
+
+  it("let the room accuse nobody, and be right about it half of the time", () => {
+    const seen = new Set<boolean>();
+    for (let i = 0; i < 40 && seen.size < 2; i++) {
+      const sim = twisted("memo", "clean");
+      sim.rng = seededRng(i + 1);
+      sim.next();
+      const r = () => sim.state.round as MemoRound;
+      const clean = r().clean === true;
+      if (seen.has(clean)) continue;
+      seen.add(clean);
+      expect(r().oddId === null).toBe(clean);
+      for (const id of sim.ids()) {
+        // No phone may hint at whether there is an odd one out.
+        expect(JSON.stringify(view(sim, player(id)))).not.toContain("clean\":");
+        sim.do(as(id), { type: "memo", seq: sim.state.seq, text: `answer ${id}` });
+      }
+      const [a, b, c, d] = sim.ids().sort((x, y) => Number(y === r().oddId) - Number(x === r().oddId));
+      sim.do(as(a), { type: "memoVote", seq: sim.state.seq, target: b });
+      sim.do(as(b), { type: "memoVote", seq: sim.state.seq, target: NOBODY });
+      sim.do(as(c), { type: "memoVote", seq: sim.state.seq, target: NOBODY });
+      sim.do(as(d), { type: "memoVote", seq: sim.state.seq, target: a });
+      const beats = r().beats;
+      const reveal = beats.find((x) => x.t === "memoReveal") as Extract<Beat, { t: "memoReveal" }>;
+      expect(reveal.clean === true).toBe(clean);
+      expect([...reveal.spotted].sort()).toEqual((clean ? [b, c] : [d]).sort());
+      const paid = (beats.find((x) => x.t === "scores") as Extract<Beat, { t: "scores" }>).deltas;
+      expect(paid[b].total).toBe(clean ? 400 * r().mult : 0);
+      if (!clean) expect(paid[a].total).toBeGreaterThan(0);
+    }
+    expect(seen.size).toBe(2);
+    // Without the twist there is always somebody to find.
+    const plain = new Sim(4, { settings: { mode: "pick", amounts: { memo: 1 }, ...PLAIN, prophecy: false } });
+    plain.host({ type: "start" });
+    while (!(plain.state.stage === "play" && plain.state.round?.step === "write")) plain.next();
+    for (const id of plain.ids()) plain.do(as(id), { type: "memo", seq: plain.state.seq, text: `answer ${id}` });
+    expect(plain.try(as(plain.ids()[0]), { type: "memoVote", seq: plain.state.seq, target: NOBODY }).ok).toBe(false);
+  });
+
+  it("keep away from the Rat, and wait for a second go even when nobody wants things explained", () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const sim = new Sim(5, { seed, settings: { length: "full", howto: false, prophecy: false } });
+      const played = new Set<string>();
+      sim.host({ type: "start" });
+      while (sim.state.stage !== "finale") {
+        if (sim.state.stage === "intro") {
+          const item = sim.state.playlist[sim.state.index];
+          const twist = view(sim).intro!.twist;
+          if (twist) expect(item.kind === "fib" && item.rat).toBe(false);
+          if (twist) expect(played).toContain(item.kind);
+          played.add(item.kind);
+        }
+        if (sim.state.stage === "play" && sim.state.round?.step !== "reveal") sim.timeout();
+        else sim.next();
+      }
+    }
   });
 
   it("pay the underdogs double, and only them", () => {

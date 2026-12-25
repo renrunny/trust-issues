@@ -1,50 +1,14 @@
 {
-  "pack": { "id": "core-fib", "name": "Core: Fib facts", "description": "Strange but true facts with a blank." },
+  "pack": {
+    "id": "core-fib",
+    "name": "Core: Fib facts",
+    "description": "Strange but true facts with a blank."
+  },
   "fib": [
-    {
-      "id": "fib-guinea-pig",
-      "category": "Real Laws",
-      "prompt": "In Switzerland, it is against the law to own just one ____.",
-      "truth": "guinea pig",
-      "accept": ["guinea pigs"],
-      "decoys": ["cowbell", "goldfish", "cuckoo clock", "ski"],
-      "note": "They get lonely, so Swiss law says social animals must have a companion."
-    },
-    {
-      "id": "fib-backrub",
-      "category": "Tech History",
-      "prompt": "Before it was called Google, the search engine was named ____.",
-      "truth": "BackRub",
-      "accept": ["back rub"],
-      "decoys": ["Whatbox", "PageHunt", "Stanford Search", "Findster"],
-      "note": "It analysed the web's back links. The new name came in 1997."
-    },
-    {
-      "id": "fib-emu-war",
-      "category": "History",
-      "prompt": "In 1932, soldiers with machine guns were sent to Western Australia to fight ____, and lost.",
-      "truth": "emus",
-      "accept": ["emu", "the emus"],
-      "decoys": ["rabbits", "kangaroos", "locusts", "wild camels"],
-      "note": "The Great Emu War. The emus are still there."
-    },
-    {
-      "id": "fib-bubble-wrap",
-      "category": "Inventions",
-      "prompt": "Bubble wrap was invented in 1957 by two engineers who were trying to make ____.",
-      "truth": "wallpaper",
-      "accept": ["textured wallpaper", "wall paper"],
-      "decoys": ["a raincoat", "a pool cover", "a mattress", "shower curtains"],
-      "note": "Textured wallpaper, to be exact. Nobody wanted it."
-    },
-    {
-      "id": "fib-kfc-japan",
-      "category": "Holidays",
-      "prompt": "In Japan, the traditional Christmas dinner for millions of families comes from ____.",
-      "truth": "KFC",
-      "accept": ["kentucky fried chicken"],
-      "decoys": ["McDonald's", "a vending machine", "7-Eleven", "Pizza Hut"],
-      "note": "A 1974 ad campaign, 'Kentucky for Christmas', turned into a national tradition."
-    }
+    { "id": "fib-guinea-pig", "category": "Real Laws", "prompt": "In Switzerland, it is against the law to own just one ____.", "truth": "guinea pig", "accept": ["guinea pigs", "goldfish", "parrot", "rabbit"], "decoys": ["cowbell", "hamster", "cuckoo clock", "ski"], "note": "They get lonely, so Swiss law says social animals must have a companion.", "source": "https://en.wikipedia.org/wiki/Guinea_pig" },
+    { "id": "fib-backrub", "category": "Tech History", "prompt": "Before it was called Google, the search engine was named ____.", "truth": "BackRub", "accept": ["back rub"], "decoys": ["Whatbox", "PageHunt", "Stanford Search", "Findster"], "note": "It analysed the web's back links. The new name came in 1997.", "source": "https://graphics.stanford.edu/%7edk/google_name_origin.html" },
+    { "id": "fib-emu-war", "category": "History", "prompt": "In 1932, soldiers with machine guns were sent to Western Australia to fight ____, and lost.", "truth": "emus", "accept": ["emu", "the emus"], "decoys": ["rabbits", "kangaroos", "locusts", "wild camels"], "note": "The Great Emu War. The emus are still there.", "source": "https://en.wikipedia.org/wiki/Emu_War" },
+    { "id": "fib-bubble-wrap", "category": "Inventions", "prompt": "Bubble wrap was invented in 1957 by two engineers who were trying to make ____.", "truth": "wallpaper", "accept": ["textured wallpaper", "wall paper"], "decoys": ["a raincoat", "a pool cover", "a mattress", "a life jacket"], "note": "Textured wallpaper, to be exact. Nobody wanted it.", "source": "https://hwfielding.com/2018/04/29/bubble-wrap-begins/" },
+    { "id": "fib-kfc-japan", "category": "Holidays", "prompt": "In Japan, the traditional Christmas dinner for millions of families comes from ____.", "truth": "KFC", "accept": ["kentucky fried chicken"], "decoys": ["McDonald's", "a vending machine", "Burger King", "Pizza Hut"], "note": "A 1974 ad campaign, 'Kentucky for Christmas', turned into a national tradition.", "source": "https://www.smithsonianmag.com/arts-culture/why-japan-is-obsessed-with-kentucky-fried-chicken-on-christmas-1-161666960" }
   ]
 }

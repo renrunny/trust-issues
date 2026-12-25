@@ -12,7 +12,6 @@ import { useClock } from "@/hub/kit/clock";
 import { BoxArt, Crown } from "@/hub/art";
 import type { HubAction, RoomView } from "@/hub/types";
 import { JoinLine, TEAM_COLORS, vars } from "./bits";
-import { useArrows } from "./useArrows";
 
 /** The canvas a game's Tv draws on, in rem. */
 const STAGE = { width: 76, height: 33, own: 40 } as const;
@@ -61,7 +60,8 @@ export function TvClock({ table }: { table: TableView }) {
     if (table.seats.some((s) => s.waiting && !s.bot)) cue("tick");
   }, [seconds, paused, table]);
   if (paused) return <span className="pill text-[1.3rem]">Paused</span>;
-  if (seconds === null || fraction === null) return null;
+  // Without anybody to hurry, the clock only paces what is on the table. That is nobody's countdown.
+  if (seconds === null || fraction === null || !table.seats.some((s) => s.waiting)) return null;
   const urgent = seconds <= 5;
   const R = 17;
   const around = 2 * Math.PI * R;
@@ -124,10 +124,12 @@ function OverBar({ table, room, drives, busy, send }: { table: TableView; room: 
               <li key={p.id} className="flex items-center gap-2">
                 <Avatar index={p.avatar} mood={p.place === 1 ? "win" : "idle"} className="text-[1.15rem]" />
                 <span className="max-w-[9rem] truncate font-bold">{p.name}</span>
-                <span className="text-gold font-display inline-flex items-center gap-1 font-extrabold">
-                  +{p.crowns}
-                  <Crown />
-                </span>
+                {p.crowns > 0 && (
+                  <span className="text-gold font-display inline-flex items-center gap-1 font-extrabold">
+                    +{p.crowns}
+                    <Crown />
+                  </span>
+                )}
               </li>
             ))}
           </ul>
@@ -174,8 +176,6 @@ export function TableTv({
   /** The connection light. */
   link: React.ReactNode;
 }) {
-  const area = useRef<HTMLDivElement>(null);
-  useArrows(area, drives && table.over);
   const Screens = SCREENS[meta.id];
   const own = meta.seating === "own";
   const running = !table.over && (table.clock !== null || table.fuse || table.paused || table.seats.some((s) => s.bot || !s.connected));
@@ -183,7 +183,7 @@ export function TableTv({
   if (!Screens || !wire) return null;
 
   return (
-    <div ref={area} className={cx("relative mx-auto flex h-full w-full max-w-[80rem] flex-col px-8", own ? "gap-[0.4rem] pt-[0.7rem] pb-[0.7rem]" : "gap-[0.7rem] pt-[1rem] pb-[0.9rem]")}>
+    <div className={cx("relative mx-auto flex h-full w-full max-w-[80rem] flex-col px-8", own ? "gap-[0.4rem] pt-[0.7rem] pb-[0.7rem]" : "gap-[0.7rem] pt-[1rem] pb-[0.9rem]")}>
       <header className="hub-table-top">
         <h1 className="font-display truncate text-[1.9rem] font-extrabold">{meta.title}</h1>
         {!table.over && (!table.clock?.steady || table.paused) && <TvClock table={table} />}
