@@ -579,11 +579,11 @@ describe("secrets", () => {
     }
   });
 
-  it("gives the TV and people who watch nobody's dice", () => {
+  it("gives the TV nobody's dice, and people who watch nothing at all", () => {
     const t = table(3);
     roll(t, "p1");
     expect(see(t)).not.toHaveProperty("mine");
-    expect(see(t, "p99")).not.toHaveProperty("mine");
+    expect(see(t, "p99")).toBeNull();
     expect(see(t).shown).toBeNull();
   });
 });

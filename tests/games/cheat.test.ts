@@ -982,9 +982,9 @@ describe("what a phone says", () => {
     expect(t.see("p1").me!.cards).toEqual(["AD", "2S", "2H", "TS", "KH"]);
   });
 
-  it("gives people who only watch the same as the TV", () => {
+  it("gives nothing to the phones of people who only watch, and no hand to the TV", () => {
     const t = rigged({});
-    expect(t.see("nobody")).toEqual(t.see(null));
+    expect(t.see("nobody")).toBeNull();
     expect(t.see(null).me).toBeUndefined();
   });
 });
