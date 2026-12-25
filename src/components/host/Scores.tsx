@@ -178,8 +178,8 @@ export function Scores({ deltas }: { deltas: Deltas }) {
   const { view } = useTv();
   const everyone = view.players.filter((p) => p.role === "player");
   // Totals already include this round. What they were, the beat may say; otherwise this screen has just been showing it.
-  const beat = view.round?.beats.at(-1) as { before?: Record<PlayerId, number> } | undefined;
-  const [past] = useState(() => (beat?.before ? new Map(Object.entries(beat.before)) : recallScores(view)));
+  const beat = view.round?.beats.at(-1);
+  const [past] = useState(() => (beat?.t === "scores" && beat.before ? new Map(Object.entries(beat.before)) : recallScores(view)));
   const rows = standings(everyone, deltas, past);
   const byId = new Map(rows.map((r) => [r.id, r]));
   const now = placesBy(rows, (r) => r.score);

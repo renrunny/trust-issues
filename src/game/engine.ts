@@ -634,7 +634,7 @@ function applyScores(s: GameState): void {
  */
 function scoresBeat(s: GameState, r: Round, deltas: Deltas): Beat {
   if (r.underdogs) payUnderdogs({ deltas }, r.underdogs);
-  return s.index === s.playlist.length - 1 ? { t: "sealed" } : { t: "scores", deltas, before: Object.fromEntries(live(s, r).map((id) => [id, s.players.find((p) => p.id === id)!.score])) };
+  return s.index === s.playlist.length - 1 ? { t: "sealed" } : { t: "scores", deltas, before: Object.fromEntries(activePlayers(s).map((p) => [p.id, p.score])) };
 }
 
 function startReveal(s: GameState, r: Round, out: Outcome, beats: Beat[]): void {

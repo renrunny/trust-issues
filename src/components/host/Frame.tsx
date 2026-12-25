@@ -118,8 +118,8 @@ function bubbleWidth(text: string): number {
 export function TopBar({ host, live }: { host: string; live: boolean }) {
   const { view } = useTv();
   const speech = useSpeech();
-  // Title cards have a full-size Polly of their own.
-  const onStage = view.stage === "intro";
+  // Title cards and the envelope have a full-size Polly of their own.
+  const onStage = view.stage === "intro" || currentBeat(view)?.t === "sealed";
   const captioned = !onStage && speech !== null && !speech.line.onScreen;
   const playing = view.stage === "play" && view.round !== null;
   return (
@@ -311,6 +311,7 @@ function nextLabel(view: ClientView): string {
       return "Continue";
     case "play":
       if (beat?.t === "ratAlert") return "Start the vote";
+      if (beat?.t === "sealed") return "To the finale";
       return view.moreBeats ? "Next" : "Next game";
     case "finale":
       return view.moreBeats ? "Next" : "Final results";
