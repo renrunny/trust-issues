@@ -16,11 +16,12 @@ export function useClock(table: Pick<TableView, "clock" | "serverNow" | "paused"
   const { clock, serverNow, paused } = table;
   const deadline = clock?.deadline ?? null;
   const total = clock?.total ?? 1;
-  const [left, setLeft] = useState<number | null>(null);
+  // Which deadline the reading belongs to, so a new step never shows the last one's zero.
+  const [reading, setReading] = useState<{ deadline: number; left: number } | null>(null);
 
   useEffect(() => {
     if (deadline === null || paused) return;
-    const update = () => setLeft(Math.max(0, deadline - serverNow()));
+    const update = () => setReading({ deadline, left: Math.max(0, deadline - serverNow()) });
     const first = setTimeout(update, 0);
     const timer = setInterval(update, 200);
     return () => {
@@ -30,7 +31,7 @@ export function useClock(table: Pick<TableView, "clock" | "serverNow" | "paused"
   }, [deadline, paused, serverNow]);
 
   if (deadline === null) return { seconds: null, fraction: null, paused };
-  // Until the first tick, and while paused, the deadline itself is the best guess.
-  const ms = left ?? total;
+  // Before the first tick on a new deadline, read the clock here: last step's reading says nothing about this one.
+  const ms = reading && (paused || reading.deadline === deadline) ? reading.left : paused ? total : Math.max(0, deadline - serverNow());
   return { seconds: Math.ceil(ms / 1000), fraction: Math.min(1, ms / Math.max(1, total)), paused };
 }

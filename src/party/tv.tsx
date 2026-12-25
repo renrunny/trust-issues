@@ -2,7 +2,7 @@
 
 /** Pieces for the TV half of the party games: a stage to put characters on, one line of text, points and standings. */
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import type { PlayerId, SeatView, TableView } from "@/hub/contract";
 import { Avatar, cx, ems, fmt } from "@/hub/kit";
 import "./party.css";
@@ -153,11 +153,32 @@ export function At({
   );
 }
 
-/** The one line of text of the moment. `size` in rem; at least 1.4. */
+/**
+ * The one line of text of the moment. `size` in rem; at least 1.4. Text that
+ * needs two lines is balanced, and the box then closes around the longer one:
+ * CSS alone would leave it as wide as it can be.
+ */
 export function Line({ children, size = 2.2, className, tone }: { children: ReactNode; size?: number; className?: string; tone?: "gold" | "mint" | "coral" }) {
+  const text = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const node = text.current;
+    if (!node) return;
+    node.style.width = "";
+    const words = document.createRange();
+    words.selectNodeContents(node);
+    const lines = [...words.getClientRects()];
+    // The stage may be scaled, so compare what is drawn with what was laid out.
+    const scale = node.getBoundingClientRect().width / (node.offsetWidth || 1) || 1;
+    if (lines.length < 2 || lines.every((l) => Math.abs(l.top - lines[0].top) < 2)) return;
+    const wide = (Math.max(...lines.map((l) => l.right)) - Math.min(...lines.map((l) => l.left))) / scale;
+    // In em, so that it stays right when the window changes size.
+    if (wide > 0 && wide < node.offsetWidth - 2) node.style.width = `${((wide + 1) / parseFloat(getComputedStyle(node).fontSize)).toFixed(3)}em`;
+  });
   return (
     <p className={cx("party-line", tone === "gold" && "text-gold", tone === "mint" && "text-mint", tone === "coral" && "text-coral", className)} style={{ fontSize: `${size}rem` }}>
-      {children}
+      <span ref={text} className="party-line-text">
+        {children}
+      </span>
     </p>
   );
 }
