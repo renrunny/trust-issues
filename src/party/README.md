@@ -29,7 +29,7 @@ Flat shapes with thick dark outlines (`INK`, #22143f), few colours, big silhouet
 - `<Scene>` is the game's part of the TV with its own coordinates, 1216 x 528. `<At x y>` stands somebody on it. Move things with `useFrames` and refs (`place(x, y)`), not with state.
 - Everything that moves gets its own layer (`<Paint moves>`, `<At>`) and is moved with `style.transform` only. Changing a font size, a path or an attribute of a big drawing on every frame repaints the whole TV and an old laptop drops to ten frames a second. Size with `scale()`.
 - `<Line>`, `<Say>`, `<Gain>`, `<Board>`, `<Rounds>`, `<CountUp>` for words and numbers, `<NameTag>` for names: it finds the size at which "Christopher" fits.
-- On phones: `<Ask>` for a question, `<Choice>` and `<PickSomeone>` for answers, `<Pad>` to press or hold, `<LookUp>` when the show is on the TV, `<Won>` afterwards. 48 points at least for anything you tap.
+- On phones: `<Ask>` for a question, `<Choice>` and `<PickSomeone>` for answers, `<Pad>` to press or hold (`drum` when every finger counts), `<LookUp>` when the show is on the TV, `<Won>` afterwards. 48 points at least for anything you tap.
 - An answer that can be changed goes through `useWish`: it shows the tap at once and makes sure that the last tap wins, also on bad Wi-Fi. Never send such a move directly.
 - When the game is over, `view` keeps being drawn above the hub's results bar: show the winner enjoying it, or the standings with `<Board>`.
 - Calm mode (`table.calm`): fades instead of movement, no shaking, no flashing.

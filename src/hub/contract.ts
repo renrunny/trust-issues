@@ -314,7 +314,8 @@ export interface TableView {
   calm: boolean;
 }
 
-export type SendResult = { ok: true } | { ok: false; message: string };
+/** `code` says why in one word: "offline", "stale" (that step is over), "not_now" (paused), "invalid" (the rules refused it). */
+export type SendResult = { ok: true } | { ok: false; code?: string; message: string };
 
 export interface TvProps<V = unknown> {
   view: V;

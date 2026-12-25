@@ -92,7 +92,9 @@ export function Paint({ children, moves, ref, style }: { children: ReactNode; mo
 export function NameTag({ table, id, width, size = 1.6, className, children }: { table: Pick<TableView, "seats" | "who">; id: PlayerId; width: number; size?: number; className?: string; /** After the name, such as a score. */ children?: ReactNode }) {
   const { name } = table.who(id);
   const room = width / 16;
-  const fits = (text: string) => room / (ems(text) * 1.08 + 0.95);
+  // A score after the name takes room as well.
+  const more = typeof children === "string" || typeof children === "number" ? ems(String(children)) : 0;
+  const fits = (text: string) => room / ((ems(text) + more) * 1.08 + 0.95);
   const first = name.split(" ")[0];
   const alone = first !== name && first.length > 1 && !table.seats.some((s) => s.id !== id && s.name.split(" ")[0] === first);
   const text = fits(name) >= 1.3 || !alone ? name : first;

@@ -127,6 +127,7 @@ function PlayerRow({ table, meta }: { table: TableView; meta: GameMeta }) {
 function OverBar({ table, room, drives, busy, send }: { table: TableView; room: RoomView; drives: boolean; busy: ReadonlySet<string>; send: (a: HubAction, key?: string) => void }) {
   const entry = room.night[0];
   const wants = room.people.filter((p) => p.wants);
+  const crowd = (entry?.places.length ?? 0) > 8;
   return (
     <div className="hub-over animate-rise shrink-0" data-testid="over">
       <div className="min-w-0 flex-1">
@@ -134,13 +135,13 @@ function OverBar({ table, room, drives, busy, send }: { table: TableView; room: 
           {table.results?.headline}
         </p>
         {entry && (
-          <ul className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[1.3rem]">
-            {entry.places.slice(0, 8).map((p) => (
-              <li key={p.id} className="flex items-center gap-2">
+          <ul className={cx("mt-1.5 items-center gap-y-1 text-[1.3rem]", crowd ? "grid grid-cols-5 gap-x-3" : "flex flex-wrap gap-x-5")}>
+            {entry.places.map((p) => (
+              <li key={p.id} className="flex min-w-0 items-center gap-2">
                 <Avatar index={p.avatar} mood={p.place === 1 ? "win" : "idle"} className="text-[1.15rem]" />
                 <span className="max-w-[9rem] truncate font-bold">{p.name}</span>
-                {p.crowns > 0 && (
-                  <span className="text-gold font-display inline-flex items-center gap-1 font-extrabold">
+                {p.crowns > (crowd ? 1 : 0) && (
+                  <span className="text-gold font-display inline-flex shrink-0 items-center gap-1 font-extrabold">
                     +{p.crowns}
                     <Crown />
                   </span>

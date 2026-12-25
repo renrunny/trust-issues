@@ -87,15 +87,18 @@ export function useT(table: Clocked, perSecond = 30, on = true): number {
  * seconds on the playhead. Returns how many have happened, and calls `onBeat`
  * for each as it passes. Beats that were already over when the screen opened
  * are counted but not called, so a reloaded TV doesn't play them all at once.
- * Nothing is called twice or during a pause. Pass a `key` that changes with
- * every new show (`table.step` will do).
+ * Nothing is called twice or during a pause. A screen that was asleep when the
+ * show began has missed the calls: whatever must be on it in the end has to
+ * follow from the count, not from a call. Pass a `key` that changes with every
+ * new show (`table.step` will do).
  */
 export function useBeats(table: Clocked, moments: readonly number[], onBeat?: (i: number) => void, key: string | number = ""): number {
   const playhead = usePlayhead(table);
   const [state, setState] = useState<{ key: string | number; n: number }>({ key, n: 0 });
   const call = useRef(onBeat);
   const list = useRef(moments);
-  useEffect(() => {
+  // Together with the playhead's own clock, so that no frame sees a new clock with the old list.
+  useLayoutEffect(() => {
     call.current = onBeat;
     list.current = moments;
   });

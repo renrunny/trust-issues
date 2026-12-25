@@ -126,17 +126,18 @@ export function PickSomeone({ table, among, chosen, onPick, disabled, not, note 
 /**
  * A pad to press, or to press and hold. `onDown` and `onUp` fire the instant
  * a finger lands or leaves (not when a click is complete), exactly once each,
- * also when the finger slides off or a phone call comes in.
+ * also when the finger slides off or a phone call comes in. With `drum`, every
+ * finger that lands counts, also while another is still down.
  */
-export function Pad({ onDown, onUp, disabled, children, testid, className, style, label }: { onDown?: () => void; onUp?: () => void; disabled?: boolean; children?: ReactNode; testid?: string; className?: string; style?: CSSProperties; /** For screen readers. */ label?: string }) {
+export function Pad({ onDown, onUp, disabled, drum, children, testid, className, style, label }: { onDown?: () => void; onUp?: () => void; disabled?: boolean; drum?: boolean; children?: ReactNode; testid?: string; className?: string; style?: CSSProperties; /** For screen readers. */ label?: string }) {
   const [down, setDown] = useState(false);
   const held = useRef(false);
   const calls = useRef({ onDown, onUp });
   useEffect(() => {
     calls.current = { onDown, onUp };
   });
-  const press = useCallback(() => {
-    if (held.current) return;
+  const press = useCallback((again = false) => {
+    if (held.current && !again) return;
     held.current = true;
     setDown(true);
     calls.current.onDown?.();
@@ -172,7 +173,7 @@ export function Pad({ onDown, onUp, disabled, children, testid, className, style
       onPointerDown={(e) => {
         if (disabled || e.button > 0) return;
         e.currentTarget.setPointerCapture?.(e.pointerId);
-        press();
+        press(drum);
       }}
       onPointerUp={release}
       onPointerCancel={release}
