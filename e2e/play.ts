@@ -956,9 +956,9 @@ async function chosen(browser: Browser, base: string, shots?: string): Promise<v
     },
   });
   const count = (kind: string) => order.filter((k) => k === kind).length;
-  const pairs = order.filter((_, i) => i % 2 === 0).every((k, i) => order[i * 2 + 1] === k);
   const ending = order.pop();
-  check("the show plays what was picked, two in a row, and then the closing act", ending === "detector" && order.length === 8 && count("sort") === 4 && count("read") === 4 && pairs, order.join(", "));
+  const pairs = order.filter((_, i) => i % 2 === 0).every((k, i) => order[i * 2 + 1] === k);
+  check("the show plays what was picked, two in a row, and then the closing act", ending === "detector" && order.length === 8 && count("sort") === 4 && count("read") === 4 && pairs, [...order, ending].join(", "));
   check("the TV and the phones say which round of the run it is", says.row && says.second && says.phone, JSON.stringify(says));
   for (const s of [tv, phone]) await s.ctx.close().catch(() => {});
 }
