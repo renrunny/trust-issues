@@ -16,20 +16,30 @@
   height: calc(100% - 1.8rem);
   margin-top: 1.8rem;
 }
-/* Seven and eight: the plates in the corners move outwards, clear of the ones in the middle. */
+/* Five and more: the plates in the corners move outwards, clear of the pile and of the ladder. */
+.prs[data-seats="5"] .tt-seat:nth-child(5),
+.prs[data-seats="6"] .tt-seat:nth-child(4),
+.prs[data-seats="6"] .tt-seat:nth-child(5) {
+  translate: -2.8rem 0;
+}
+.prs[data-seats="5"] .tt-seat:nth-child(6),
+.prs[data-seats="6"] .tt-seat:nth-child(7),
+.prs[data-seats="6"] .tt-seat:nth-child(8) {
+  translate: 2.8rem 0;
+}
+.prs[data-seats="7"] .tt-seat:nth-child(4) {
+  translate: -4.5rem 0;
+}
+.prs[data-seats="7"] .tt-seat:nth-child(9) {
+  translate: 4.5rem 0;
+}
 .prs[data-seats="8"] .tt-seat:nth-child(4),
 .prs[data-seats="8"] .tt-seat:nth-child(6) {
-  translate: -5rem 0;
+  translate: -6.3rem 0;
 }
 .prs[data-seats="8"] .tt-seat:nth-child(8),
 .prs[data-seats="8"] .tt-seat:nth-child(10) {
-  translate: 5rem 0;
-}
-.prs[data-seats="7"] .tt-seat:nth-child(4) {
-  translate: -2.6rem 0;
-}
-.prs[data-seats="7"] .tt-seat:nth-child(9) {
-  translate: 2.6rem 0;
+  translate: 6.3rem 0;
 }
 
 /* ------------------------------------------------------------------ */
@@ -73,6 +83,9 @@
 }
 .prs .tt-plate {
   min-width: 20rem;
+}
+.prs .tt-plate:not(:has(.tt-backs)) {
+  min-width: 16.5rem;
 }
 /* "Pass" sticks to the corner of the plate, so that a whole round of them never covers the pile. */
 @keyframes prs-say {
@@ -207,6 +220,11 @@
   align-items: flex-end;
   gap: 0.28rem;
 }
+.prs[data-seats="6"] .prs-ladder,
+.prs[data-seats="7"] .prs-ladder,
+.prs[data-seats="8"] .prs-ladder {
+  gap: 0.2rem;
+}
 /* A staircase, so that nobody has to be told which end is up. */
 .prs-ladder li {
   display: grid;
@@ -223,6 +241,11 @@
   letter-spacing: -0.04em;
   line-height: 1;
   transition: transform 0.3s cubic-bezier(0.2, 1.4, 0.4, 1), background-color 0.3s, color 0.3s;
+}
+.prs[data-seats="6"] .prs-ladder li,
+.prs[data-seats="7"] .prs-ladder li,
+.prs[data-seats="8"] .prs-ladder li {
+  width: 1.95rem;
 }
 .prs-ladder li[data-low] {
   border-color: transparent;
@@ -531,6 +554,14 @@
 .prs-moment .ts-moment-title {
   max-width: 34rem;
   animation-delay: 0.85s;
+}
+.prs-headline {
+  display: grid;
+  place-items: center;
+}
+/* Without a second line there still has to be room for the two of them. */
+.prs-headline[data-alone] {
+  min-height: 8.2rem;
 }
 /* The President and the broom stand at the corners of the sheet, half on it. */
 .prs-scores {

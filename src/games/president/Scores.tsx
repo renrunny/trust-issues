@@ -39,6 +39,7 @@ export function Scores({ view, table }: { view: View; table: TableView }) {
   const onThrone = over ? champions[0].id : view.sheet.at(-1)!.ranking[0];
   const cleaner = lastSweeper(view)!;
   const mood = !over ? "sad" : view.players[cleaner].place === 1 ? "happy" : "deadpan";
+  const sub = !over ? owes(view) : champions.length > 2 ? "They will have to take turns on the throne." : undefined;
   return (
     <div className="prs-scores" data-crowd={rows.length > 5 ? "" : undefined}>
       <ScoreSheet
@@ -46,11 +47,13 @@ export function Scores({ view, table }: { view: View; table: TableView }) {
         title={
           <>
             <Enthroned index={table.who(onThrone).avatar} />
-            {table.results?.headline ?? <Line text={line} table={table} />}
+            <span className="prs-headline" data-alone={sub ? undefined : ""}>
+              <span>{table.results?.headline ?? <Line text={line} table={table} />}</span>
+            </span>
             {over && champions.length === 2 ? <Enthroned index={table.who(champions[1].id).avatar} /> : <Sweeping index={table.who(cleaner).avatar} mood={mood} />}
           </>
         }
-        sub={over ? (champions.length > 2 ? "They will have to take turns on the throne." : undefined) : owes(view)}
+        sub={sub}
         columns={over ? view.sheet.map((_, i) => (view.sheet.length > 4 ? String(i + 1) : `Hand ${i + 1}`)) : ["Title"]}
         rows={rows.map((r) => ({
           who: r.id,
