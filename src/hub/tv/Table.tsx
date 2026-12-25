@@ -124,7 +124,9 @@ function OverBar({ table, room, drives, busy, send }: { table: TableView; room: 
   return (
     <div className="hub-over animate-rise shrink-0" data-testid="over">
       <div className="min-w-0 flex-1">
-        <p className="font-display truncate text-[2rem] font-extrabold">{table.results?.headline}</p>
+        <p className="font-display line-clamp-2 leading-tight font-extrabold text-balance" style={{ fontSize: (table.results?.headline.length ?? 0) > 36 ? "1.6rem" : "2rem" }}>
+          {table.results?.headline}
+        </p>
         {entry && (
           <ul className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[1.3rem]">
             {entry.places.slice(0, 8).map((p) => (
