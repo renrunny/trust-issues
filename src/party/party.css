@@ -92,7 +92,8 @@
   content: "";
   position: absolute;
   left: calc(50% - 0.35em);
-  bottom: -0.5em;
+  /* High enough to cover the outline, which would otherwise cross the top of the tail. */
+  bottom: -0.36em;
   width: 0.7em;
   height: 0.7em;
   border: solid #22143f;
