@@ -7,17 +7,23 @@
  */
 
 import { useState } from "react";
+import { useAwake } from "./awake";
 import { Padlock } from "./world";
 
 const ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"] as const;
 
 export function Keyboard({ alive, locked, dead, onKey, onErase, onStump }: { alive: string; /** The one key that is locked for this thing. */ locked: string; dead: boolean; onKey: (letter: string) => void; onErase: () => void; /** A key that does nothing: burnt or locked. */ onStump: (letter: string) => void }) {
   const [puff, setPuff] = useState({ letter: "", n: 0 });
+  // It appears right under a thumb that has tapped "Change it", perhaps twice.
+  const awake = useAwake(350);
   const press = (letter: string) => {
-    if (dead) return;
+    if (dead || !awake.current) return;
     if (alive.includes(letter) && letter !== locked) return onKey(letter);
     setPuff({ letter, n: puff.n + 1 });
     onStump(letter);
+  };
+  const erase = () => {
+    if (!dead && awake.current) onErase();
   };
   return (
     <div className="not-the-e-keys" data-dead={dead ? "" : undefined}>
@@ -57,9 +63,9 @@ export function Keyboard({ alive, locked, dead, onKey, onErase, onStump }: { ali
               className="not-the-e-key not-the-e-erase"
               onPointerDown={(e) => {
                 e.preventDefault();
-                if (!dead) onErase();
+                erase();
               }}
-              onClick={(e) => e.detail === 0 && !dead && onErase()}
+              onClick={(e) => e.detail === 0 && erase()}
             >
               <span>
                 <svg viewBox="0 0 34 24" className="w-8" aria-hidden>

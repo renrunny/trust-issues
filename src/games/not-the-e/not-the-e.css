@@ -266,6 +266,14 @@
 /* Phones                                                              */
 /* ------------------------------------------------------------------ */
 
+/* These letters already fill their boxes. Where somebody has set large type, only what there is room for grows. */
+.not-the-e-card-name,
+.not-the-e-block-small,
+.not-the-e-slots,
+.not-the-e-keys,
+.not-the-e-thing,
+.not-the-e-graves { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
 .not-the-e-card {
   display: flex;
   width: 100%;
@@ -358,7 +366,7 @@
   font-weight: 800;
   line-height: 1;
   cursor: pointer;
-  touch-action: pan-x pan-y;
+  touch-action: manipulation;
 }
 .not-the-e-graves > button > i { position: absolute; right: 0.3rem; bottom: 0.3rem; display: grid; }
 .not-the-e-graves > button[aria-pressed="true"] { background: linear-gradient(#e3b77c 88%, #bd8848 88%); box-shadow: 0 0 0 4px var(--color-mint); color: #22143f; }
@@ -379,6 +387,27 @@
   .party-choice.not-the-e-thing { min-height: 3.25rem; }
   .not-the-e-graves { gap: 0.4rem; }
   .not-the-e-graves > button { height: 3.5rem; }
+}
+/* A first iPhone SE with both of Safari's bars. */
+@media (max-height: 500px) {
+  .not-the-e-write { gap: 0.4rem; }
+  .not-the-e-write header > p { display: none; }
+  .not-the-e-write .not-the-e-card { padding-block: 0.2rem 0.3rem; }
+  .not-the-e-write .not-the-e-slots > span { height: 2.4rem; font-size: 1.7rem; }
+  .not-the-e-keys:not(.not-the-e-keys-small) .not-the-e-key { height: 2.6rem; }
+  .not-the-e-write .btn-lg { min-height: 3rem; }
+  .party-choice.not-the-e-thing { min-height: 2.75rem; }
+  .not-the-e-graves { gap: 0.3rem; }
+  .not-the-e-graves > button { height: 2.75rem; }
+}
+/* Held sideways there is no room for it all. The keyboard mustn't keep anybody from scrolling to Send. */
+@media (max-height: 420px) {
+  .not-the-e-keys, .not-the-e-key { touch-action: pan-y; }
+}
+/* On the narrowest phones the faces stay clear of the tail of the Q and the leg of the R, and the small print has room for two lines. */
+@media (max-width: 359px) {
+  .not-the-e-write [role="status"] { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  .not-the-e-graves > button > i { right: 0.1rem; bottom: 0.1rem; transform: scale(0.8); transform-origin: 100% 100%; }
 }
 
 /* Write says itself why a clue came back. The hub's copy below it would push the keys up under a thumb. */

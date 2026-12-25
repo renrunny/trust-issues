@@ -72,6 +72,9 @@ function leaks(clue: string, word: string): number[] {
   // Three letters in the word's own order (two, if it only has three): DNTS for a DENTIST.
   const most = word.length <= 3 ? 2 : 3;
   const read = shared(said, word);
+  // An everyday word shares some letters with a long thing by accident: OVEN for a MICROWAVE. HORN is a piece of the UNICORN.
+  const piece = [...said].some((_, i) => i > 1 && word.includes(said.slice(i - 2, i + 1)));
+  if (PLAIN_WORDS.has(clue) && !piece && read.length < word.length / 2) return [];
   if (read.length >= most) return read;
 
   // The same by ear, if it also starts like the word: KOW for a COW, but TIKTOK is fine for a CLOCK.
@@ -103,7 +106,8 @@ function leaks(clue: string, word: string): number[] {
  * Too close is: three letters of the word in the right order, by the letter or
  * by ear. Or a clue made of a few of its letters and little else, which is no
  * clue but a code: shuffled, backwards, ENENEN or OSXXXX. Real noises are always
- * fine: a TIGER may say GRRRRR.
+ * fine: a TIGER may say GRRRRR. So are everyday words, unless they are a piece
+ * of the thing or half of it.
  */
 export function clash(clue: string, thing: string): number[] {
   const spots = [...thing].flatMap((c, i) => (ALPHABET.includes(c) ? [i] : []));
@@ -194,8 +198,11 @@ export const inDanger = (clues: readonly Written[], alive: string): string[] =>
 
 export const without = (alive: string, gone: readonly string[]): string => [...alive].filter((c) => !gone.includes(c)).join("");
 
+type Votes = Readonly<Record<PlayerId, string>>;
+const votesFor = (votes: Votes, letter: string): number => Object.values(votes).filter((v) => v === letter).length;
+
 /** The letter with the most votes. Ties, and no votes at all, go to the one that burned first. */
-export function saved(votes: Readonly<Record<PlayerId, string>>, burnt: string): string {
-  const count = (c: string) => Object.values(votes).filter((v) => v === c).length;
-  return [...burnt].reduce((best, c) => (count(c) > count(best) ? c : best), burnt[0] ?? "");
-}
+export const saved = (votes: Votes, burnt: string): string => [...burnt].reduce((best, c) => (votesFor(votes, c) > votesFor(votes, best) ? c : best), burnt[0] ?? "");
+
+/** Whether another letter has as many votes as the one that is back. */
+export const tied = (votes: Votes, back: string): boolean => Object.values(votes).some((c) => c !== back && votesFor(votes, c) === votesFor(votes, back));

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { PhoneProps } from "@/hub/contract";
 import { Avatar, cx, ems } from "@/hub/kit";
 import { Ask, Choice, LookUp, tapSound, useBeats, usePhoneSound, useWish, Won } from "@/party";
@@ -115,18 +115,18 @@ function Titles({ view, table, me, send, gave }: Props & { gave: string | null }
   const { guess, struck: wrong } = view.me!;
   const [mine, pick] = useWish<string | undefined>(table, guess, (title) => send({ type: "guess", title: title! }));
   const board: readonly Title[] = view.board ?? [];
-  const hint = view.last ? <PartLine view={view} table={table} me={me} send={send} /> : gave ? <OneLine>{gave}</OneLine> : mine ? PHONE.guessed : BLANK;
+  const hint = view.last ? <PartLine view={view} table={table} me={me} send={send} /> : gave ? <OneLine>{gave}</OneLine> : mine ? (view.locked ? PHONE.songPicked : PHONE.guessed) : BLANK;
   return (
-    <Ask className="gap-2.5!" title={view.pass === 2 ? PHONE.which2 : PHONE.which} hint={hint}>
+    <Ask className="woodpecker-ask" title={view.pass === 2 ? PHONE.which2 : PHONE.which} hint={hint}>
       <div className="woodpecker-titles">
         {board.map((b) => {
           const struck = wrong === b.id;
           const size = Math.min(1.08, 18.4 / ems(b.title));
           return (
             <Choice key={b.id} testid={`title-${b.id}`} on={mine === b.id && !struck} disabled={view.locked || struck} onPick={() => (tapSound(), pick(b.id))}>
-              <span className={cx("w-full", struck && "line-through")} style={{ fontSize: `${Math.max(0.95, size)}rem` }}>
+              <span className={cx("woodpecker-name", struck && "line-through")} style={{ "--type": `${Math.max(0.95, size)}rem` } as CSSProperties}>
                 {b.title}
-                {b.aka && <span className="block text-[0.86rem] leading-tight font-semibold opacity-80">{b.aka}</span>}
+                {b.aka && <span className="woodpecker-also">{b.aka}</span>}
               </span>
             </Choice>
           );
@@ -136,12 +136,37 @@ function Titles({ view, table, me, send, gave }: Props & { gave: string | null }
   );
 }
 
+/** This long after their last touch (ms) they have noticed that the song is over. */
+const SWING = 900;
+
+/** Whoever is in the swing drums on after the last syllable, and would answer whatever takes the place of the pad. */
+function useSwinging(on: boolean): boolean {
+  const [swinging, swing] = useState(on);
+  useEffect(() => {
+    if (!swinging) return;
+    let timer = setTimeout(() => swing(false), SWING);
+    const more = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => swing(false), SWING);
+    };
+    const kinds = ["touchstart", "pointerdown", "keydown"] as const;
+    for (const kind of kinds) window.addEventListener(kind, more, { capture: true, passive: true });
+    return () => {
+      clearTimeout(timer);
+      for (const kind of kinds) window.removeEventListener(kind, more, { capture: true });
+    };
+  }, [swinging]);
+  return swinging;
+}
+
 /** How many of them got that? The number goes on a sign over their head. */
-function Say({ view, table, send }: Props) {
+function Say({ view, table, me, send }: Props) {
   const { ask = 1, said } = view.me!;
+  const swinging = useSwinging(said === undefined);
   const [mine, say] = useWish<number | undefined>(table, said, (n) => send({ type: "say", n: n! }));
   const listener = table.seats.find((s) => s.id !== view.performer && !s.gone);
   const pick = (n: number) => () => (tapSound(), say(n));
+  if (swinging) return <LookUp me={me} mood="deadpan" title={PHONE.done} />;
   return (
     <Ask className="justify-center" title={ask === 1 ? PHONE.askOne(listener?.name ?? "") : PHONE.ask} hint={mine === undefined ? BLANK : PHONE.said(mine, ask)}>
       <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${ask === 1 ? 2 : ask < 5 ? ask + 1 : Math.ceil((ask + 1) / 2)}, minmax(0, 1fr))` }}>
@@ -187,9 +212,9 @@ function PartLine({ view, table, me, send }: Pick<Props, "view" | "table" | "me"
   );
 }
 
-/** A sentence that has to fit on one line, whatever the name in it. */
+/** A sentence that has to fit on one line, whatever the name in it. A phone's column is never wider than 28rem, also when it is held sideways. */
 const OneLine = ({ children }: { children: string }) => (
-  <span className="woodpecker-one-line" style={{ fontSize: `${Math.min(1.125, 20 / ems(children)).toFixed(3)}rem` }}>
+  <span className="woodpecker-one-line" style={{ fontSize: `min(1.125rem, calc((min(100vw, 28rem) - 2.5rem) / ${ems(children).toFixed(2)}))` }}>
     {children}
   </span>
 );

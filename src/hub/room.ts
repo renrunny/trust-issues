@@ -612,7 +612,7 @@ export function hubReduce(prev: Room, actor: HubActor, action: HubAction, rules:
 
     case "tick": {
       if (room.stage !== "table" || !room.table || !rules || !meta) return same(prev);
-      return finishTable(room, prev, tickAt(room.table, rules, meta, tctx), ctx);
+      return finishTable(room, prev, tickAt(room.table, rules, meta, tctx, action.due), ctx);
     }
 
     case "pace": {

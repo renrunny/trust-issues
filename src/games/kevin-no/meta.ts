@@ -20,6 +20,8 @@ const meta: GameMeta = {
   status: "ready",
   color: "#7bd66f",
   seating: "own",
+  // The ears are up for one second, and in that time a phone whose dog is on a finger has to hear of it.
+  pollMs: 400,
 };
 
 export default meta;

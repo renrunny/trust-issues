@@ -240,9 +240,10 @@ const several = (view: View, side: PlayerId | null) => (view.sides.find((s) => s
 /** One button for each side: a face, or two faces that share a pile. Always in the order in which they stand on the TV, which is the order of their seats. */
 function Sides({ view, table, me, among, chosen, onPick, disabled }: { view: View; table: TableView; me: PlayerId; among: readonly PlayerId[]; chosen: PlayerId | null; onPick: (id: PlayerId) => void; disabled: boolean }) {
   // The list may come up under a thumb that was resting there, and lifting that is no answer. Keys and screen readers (detail 0) don't put down a finger first.
+  // Touches as well as pointers: beside a thumb that has rolled a little, fingers make no pointer events.
   const touched = useRef(false);
   return (
-    <div className="flex flex-col gap-2.5" onPointerDown={() => void (touched.current = true)} onClickCapture={(e) => !touched.current && e.detail > 0 && e.stopPropagation()}>
+    <div className="flex flex-col gap-2.5" onPointerDown={() => void (touched.current = true)} onTouchStart={() => void (touched.current = true)} onClickCapture={(e) => !touched.current && e.detail > 0 && e.stopPropagation()}>
       {seated(view.sides, among).map((id) => {
         const who = view.sides.find((s) => s.id === id)?.who ?? [id];
         const label = names(who, whole(table.seats));

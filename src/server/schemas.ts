@@ -104,7 +104,7 @@ const HubActionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("sit"), pid: pid.optional(), out: z.boolean() }),
   z.object({ do: z.literal("avatar"), avatar }),
   z.object({ do: z.literal("leave") }),
-  z.object({ do: z.literal("tick") }),
+  z.object({ do: z.literal("tick"), due: z.number().finite().optional() }),
   z.object({ do: z.literal("howtos"), want: z.boolean(), knows: z.array(howtoKey).max(20) }),
 ]);
 

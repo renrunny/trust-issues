@@ -126,8 +126,8 @@ export const PHONE = {
   /* Pick an instrument for somebody. */
   voice: (name: string) => `What does ${name} play?`,
   voiceHint: (name: string) => `${name} finds out at the first note.`,
-  /** You tapped one that was gone. You keep what is lit. */
-  voiceTaken: (name: string, got: VoiceId) => `Taken. ${name} is on ${inWords(got)}, unless you pick again.`,
+  /** You tapped one that was gone. You keep what is lit. With a comma behind it, "5 a.m." needs its full stop. */
+  voiceTaken: (name: string, got: VoiceId) => `Taken. ${name} is on ${INSTRUMENTS[got].name.toLowerCase()}, unless you pick again.`,
   taken: "Taken",
   quiet: "Nothing coming out?",
   quietOn: "The TV plays for your phone.",

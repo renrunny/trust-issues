@@ -4,7 +4,7 @@ import type { PlayerId } from "@/hub/contract";
 import { behind, bunches, forKevin, inARow, middleOfPen, onMap, place } from "@/games/kevin-no/bot";
 import { DIDS, ENDINGS, FIELDS, HATLESS, HOME, KEVIN, LINES, MET, MOODS, TEACH, type Did } from "@/games/kevin-no/content";
 import { BARKS, barksIn, COUNT, fill, haul, lastOutcome, moodOf, outcome, PERFECT, showTimes, TALLY, thanks, VERDICT, type Before } from "@/games/kevin-no/engine";
-import { FIELD, flockIn, fromGate, isInPen, KEVIN_WORTH, lastSpot, makeField, onStraw, SHEEP, slot, THINGS, whereIs, type Field, type Spot } from "@/games/kevin-no/field";
+import { FIELD, flockIn, fromGate, isInPen, KEVIN_WORTH, lastSpot, makeField, onStraw, SHEEP, slot, STRAW, THINGS, whereIs, type Field, type Spot } from "@/games/kevin-no/field";
 import { Finger } from "@/games/kevin-no/finger";
 import { arrows, bark, FANS, flight, HELLO_ROOM, KEVIN_RUN, nearestDog, reach, RUN_SECONDS, tooClose, WALK_SECONDS, walkHome } from "@/games/kevin-no/flock";
 import meta from "@/games/kevin-no/meta";
@@ -403,6 +403,18 @@ describe("the last bark", () => {
     }
   });
 
+  it("can be done by somebody who is left alone", () => {
+    for (const card of FIELDS.filter((f) => f.scene === "evening")) {
+      const field = makeField(card);
+      const { sheep, kevin } = flockIn(field, card.seed, 1);
+      const spot = lastSpot(field, card.seed, 1, sheep);
+      const at = sheep.map((x, i) => (i === kevin ? spot : x));
+      for (const [x, y] of [middleOfPen(field), inARow(field, spot, 1, 1)]) expect(walkHome(field, at, kevin, [{ x, y }], 1).home, card.id).not.toBeNull();
+      // He has some way to go all the same.
+      expect(fromGate(field, spot), card.id).toBeGreaterThan(STRAW);
+    }
+  });
+
   it("comes after the last field has been counted, and puts Kevin back outside with his hat on", () => {
     const t = game();
     until(t, 3, 3);
@@ -475,15 +487,74 @@ describe("a round", () => {
     expect(t.move("p3", dog(500, 500), { quiet: true }).ok).toBe(false);
   });
 
-  it("gives everybody a moment to change their mind, once", () => {
+  const ends = (t: TestTable) => t.view(null).clock!.deadline;
+
+  it("leaves half of the clock for talking, however quick the thumbs are, and then a moment to change their mind", () => {
     const t = game();
     const start = t.now;
     for (const p of t.people) t.move(p.id, dog(700, 500));
-    expect(t.view(null).clock!.deadline).toBe(start + 2500);
-    t.now += 1000;
+    expect(ends(t)).toBe(start + 11_000);
+    expect(phone(t, "p1").settling).toBe(true);
+    until(t, 1, 2);
+    const second = t.now;
+    for (const id of ["p1", "p2", "p3"]) t.move(id, dog(700, 500));
+    expect(phone(t, "p1").settling).toBe(false);
+    t.now += 8000;
+    t.move("p4", dog(700, 500));
+    expect(ends(t)).toBe(second + 10_500);
+  });
+
+  it("lets the others hear of a dog that is moved late, but nobody waits longer than the clock said at first", () => {
+    const t = game();
+    const start = t.now;
+    for (const p of t.people) t.move(p.id, dog(700, 500));
+    // Plenty of time left: nothing changes.
+    t.now = start + 5000;
     t.move("p1", dog(200, 200));
-    expect(t.view(null).clock!.deadline).toBe(start + 2500);
-    expect(phone(t, "p1").mine).toEqual([200, 200]);
+    expect(ends(t)).toBe(start + 11_000);
+    t.now = start + 10_000;
+    t.move("p1", dog(300, 200));
+    expect(ends(t)).toBe(start + 12_500);
+    expect(phone(t, "p1").mine).toEqual([300, 200]);
+    // A dog that a phone sends because the time is up doesn't start it again.
+    t.now = start + 12_450;
+    t.move("p2", dog(400, 200));
+    expect(ends(t)).toBe(start + 12_500);
+    // Somebody who can't make up their mind gets to the end of the clock, and no further.
+    const u = game();
+    for (const p of u.people) u.move(p.id, dog(700, 500));
+    for (let k = 1; state(u).phase === "place"; k++) {
+      if (ends(u) - u.now <= 1000) u.pass();
+      else {
+        u.now += 1000;
+        u.move("p1", dog(100 + (k % 9) * 100, 400));
+      }
+    }
+    expect(u.now).toBe(start + 22_000);
+  });
+
+  it("keeps the ears up for a dog on its way, whoever presses Skip or Pause in between", () => {
+    const t = game();
+    for (const id of ["p1", "p2", "p3"]) t.move(id, dog(700, 500));
+    const { step } = t;
+    // Skip, pressed twice.
+    t.skip();
+    t.now += 300;
+    t.skip();
+    t.now += 200;
+    expect(t.move("p4", dog(400, 400), { step, quiet: true }).ok).toBe(true);
+    expect(ends(t)).toBe(t.now + 500);
+    // The third one counts.
+    t.skip();
+    expect(state(t)).toMatchObject({ phase: "bark" });
+    expect(tv(t).show!.dogs).toHaveLength(4);
+    until(t, 1, 2, "lock");
+    t.now += 900;
+    t.pause();
+    expect(ends(t)).toBe(t.now + 1000);
+    expect(t.move("p4", dog(400, 400), { quiet: true }).ok).toBe(true);
+    t.pass();
+    expect(state(t).phase).toBe("bark");
   });
 
   it("never shows where the others put their dogs, nor the sheep before the TV has", () => {
@@ -1124,6 +1195,25 @@ describe("a finger on the map", () => {
     vi.useRealTimers();
   });
 
+  it("keeps the dog from the next one only while it is really moving", () => {
+    const { finger } = setup();
+    finger.press(1, A);
+    expect(finger.moving).toBe(false);
+    finger.drag(1, B, true);
+    expect(finger.moving).toBe(true);
+    // Somebody stops to look, and trembles.
+    vi.advanceTimersByTime(500);
+    finger.drag(1, B, false);
+    expect(finger.moving).toBe(true);
+    // It lies there now.
+    vi.advanceTimersByTime(300);
+    expect([finger.moving, finger.busy]).toEqual([false, true]);
+    finger.drag(1, C, true);
+    finger.press(2, A);
+    expect(finger.moving).toBe(false);
+    vi.useRealTimers();
+  });
+
   it("counts when it holds still, and where it is when time is up", () => {
     const { finger, asked } = setup();
     finger.press(1, A);
@@ -1207,6 +1297,7 @@ describe("the phone", () => {
     expect(underMap(v, [kevin[0] + 20, kevin[1]]).note).toMatch(/^Too close/);
     expect(underMap(v, onMap(middleOfPen(v.field.map)))).toEqual({ say: "Say it out loud: in the pen.", note: "There's an echo in here. Kevin hears you better." });
     expect(underMap({ ...v, pack: 4 }, onMap(middleOfPen(v.field.map))).note).toBe("You can still move it.");
+    expect(underMap({ ...v, pack: 4, settling: true }, onMap(middleOfPen(v.field.map))).note).toBe("Last chance to move it.");
     until(t, 2, 1);
     expect(ask(phone(t, "p1")).hint).toMatch(/tent/);
     until(t, 3, 4);

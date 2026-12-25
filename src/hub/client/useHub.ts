@@ -470,7 +470,7 @@ function useTableClock({
         () => {
           // A newer view may have moved the moment; that view has armed its own timer.
           if (stopped || screenRef.current?.room.table?.wake !== wake) return;
-          void ask({ do: "tick" }).then(() => {
+          void ask({ do: "tick", due: wake }).then(() => {
             if (!stopped) arm(1500 + Math.random() * 1000);
           });
         },

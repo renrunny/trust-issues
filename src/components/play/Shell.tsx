@@ -7,7 +7,7 @@
  */
 
 import Link from "next/link";
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode, type TouchEvent } from "react";
 import { createPortal } from "react-dom";
 import { buzz } from "@/client/sound";
 import { setCalm, useCalm } from "@/client/storage";
@@ -395,6 +395,10 @@ function useSettle(asked: string | null) {
       onPointerDownCapture: (e: PointerEvent) => {
         early.current = soon(e.target);
         if (early.current) e.stopPropagation();
+      },
+      // Beside a resting thumb that has rolled a little there are no pointer events, and the last one would count for ever.
+      onTouchStartCapture: (e: TouchEvent) => {
+        early.current = soon(e.target);
       },
       onClickCapture: (e: MouseEvent) => {
         if (e.detail === 0 || !(early.current || soon(e.target))) return;

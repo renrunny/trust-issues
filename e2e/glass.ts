@@ -1,11 +1,13 @@
 /**
  * What hands do to a phone, on a bare page with nothing but buttons and the
  * hub's finger rules (src/hub/client/useFingers.ts): every way of tapping that
- * browsers get wrong, played with real touches in Chromium. Part of
+ * browsers get wrong, played with real touches in Chromium. The same for the
+ * shared pad to press and hold (src/party/phone.tsx). Part of
  * `npm run e2e -- --only hands`.
  */
 
 import { readFileSync } from "node:fs";
+import { buildSync } from "esbuild";
 import type { Browser } from "playwright";
 import ts from "typescript";
 
@@ -28,6 +30,8 @@ interface Hand {
   tap(id: number, at: Place, ms?: number): Promise<void>;
   /** The game goes on to another step. With `words`, X means something else from now on. */
   turn(words?: string): Promise<void>;
+  /** Writes something down between what the page does. */
+  say(word: string): Promise<void>;
   /** In the middle of a step, another button takes the place of X. */
   swap(): Promise<void>;
 }
@@ -254,6 +258,144 @@ const CASES: Case[] = [
   },
 ];
 
+/** The pads are as wide as the screen, and the page is longer than it, so a thumb below them scrolls. */
+const HOLD = { x: 180, y: 160 };
+const DRUM = { x: 180, y: 330 };
+const MORE = { x: 320, y: 440 };
+const PADS: Case[] = [
+  {
+    name: "a pad held with one finger, then with two",
+    counts: ["down", "up", "down", "up"],
+    hand: async (h) => {
+      await h.tap(1, HOLD, 300);
+      await sleep(100);
+      await h.down(1, HOLD);
+      await sleep(100);
+      await h.down(2, { x: 120, y: 150 });
+      await h.up(1);
+      await sleep(100);
+      await h.up(2);
+    },
+  },
+  {
+    name: "a pad held while the other thumb scrolls the page",
+    counts: ["down", "held", "up"],
+    hand: async (h) => {
+      await h.down(1, HOLD);
+      await sleep(100);
+      await h.down(9, EDGE);
+      for (let i = 1; i <= 8; i++) {
+        await h.move(9, { x: EDGE.x, y: EDGE.y - 6 * i });
+        await sleep(20);
+      }
+      await sleep(200);
+      await h.say("held");
+      await h.up(1);
+      await h.up(9);
+    },
+  },
+  {
+    name: "a pad pressed after the resting thumb has scrolled the page",
+    counts: ["down", "up", "down", "up"],
+    hand: async (h) => {
+      await h.down(9, EDGE);
+      for (let i = 1; i <= 8; i++) {
+        await h.move(9, { x: EDGE.x, y: EDGE.y - 6 * i });
+        await sleep(20);
+      }
+      await sleep(200);
+      await h.tap(1, HOLD);
+      await sleep(100);
+      await h.tap(2, HOLD);
+      await h.up(9);
+    },
+  },
+  {
+    name: "two thumbs on a drum",
+    counts: ["beat", "beat", "beat", "beat"],
+    hand: async (h) => {
+      for (let i = 0; i < 2; i++) {
+        await h.down(1, DRUM);
+        await sleep(60);
+        await h.down(2, { x: 240, y: 330 });
+        await sleep(30);
+        await h.up(1);
+        await sleep(30);
+        await h.up(2);
+        await sleep(40);
+      }
+    },
+  },
+  {
+    name: "plus, tapped before and after the resting thumb has scrolled the page",
+    counts: ["1", "2", "3"],
+    hand: async (h) => {
+      await h.tap(1, MORE);
+      await sleep(100);
+      await h.down(9, EDGE);
+      for (let i = 1; i <= 8; i++) {
+        await h.move(9, { x: EDGE.x, y: EDGE.y - 6 * i });
+        await sleep(20);
+      }
+      await sleep(200);
+      await h.tap(1, MORE);
+      await sleep(100);
+      await h.tap(2, MORE);
+      // Long enough for one that was never let go of to count on by itself.
+      await sleep(700);
+      await h.up(9);
+    },
+  },
+  {
+    name: "a finger that slides off a pad and is lifted elsewhere",
+    counts: ["down", "up"],
+    hand: async (h) => {
+      await h.down(1, HOLD);
+      for (let i = 1; i <= 6; i++) {
+        await h.move(1, { x: HOLD.x, y: HOLD.y + 60 * i });
+        await sleep(20);
+      }
+      await h.up(1);
+    },
+  },
+];
+
+const padScript = (): string =>
+  buildSync({
+    stdin: {
+      contents: `
+        import { createRoot } from "react-dom/client";
+        import { Pad } from "@/party/phone";
+        import { Stepper } from "@/games/_shared/Phone";
+        const say = (what) => () => window.got.push(what);
+        createRoot(document.getElementById("pads")).render(
+          <>
+            <Pad onDown={say("down")} onUp={say("up")} style={{ position: "absolute", top: 100, left: 10, width: 340, height: 120 }}>Hold</Pad>
+            <Pad drum onDown={say("beat")} style={{ position: "absolute", top: 270, left: 10, width: 340, height: 120 }}>Drum</Pad>
+            <div style={{ position: "absolute", top: 410, left: 10, width: 340 }}>
+              <Stepper label="how many" value={0} min={0} max={99} onChange={(n) => window.got.push(String(n))} />
+            </div>
+          </>,
+        );`,
+      loader: "tsx",
+      resolveDir: process.cwd(),
+    },
+    alias: { "@": `${process.cwd()}/src` },
+    bundle: true,
+    write: false,
+    format: "iife",
+    jsx: "automatic",
+    define: { "process.env.NODE_ENV": '"production"', "process.env": "{}" },
+    loader: { ".css": "empty" },
+    logLevel: "error",
+  }).outputFiles[0].text;
+
+const padPage = (script: string) => `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body { margin: 0; height: 1600px } .party-pad { touch-action: none; user-select: none } #pads > div > div { display: flex; justify-content: space-between } .tp-step { width: 60px; height: 60px }</style>
+<div id="pads"></div>
+<script>window.got = [];</script>
+<script>${script.replaceAll("</script", "<\\/script")}</script>`;
+
 const page = (script: string) => `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   body { margin: 0; font: 16px sans-serif }
@@ -281,10 +423,11 @@ export async function glass(browser: Browser, check: (name: string, ok: boolean,
     .replace(/^import .*$/m, "const useEffect = (run: () => void) => run();")
     .replace("export function useFingers", "function useFingers");
   const script = `{${ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText}\nuseFingers();}`;
-  for (const { name, hand, counts } of CASES) {
+  const pads = padPage(padScript());
+  for (const { name, hand, counts, html } of [...CASES.map((c) => ({ ...c, html: page(script) })), ...PADS.map((c) => ({ ...c, html: pads }))]) {
     const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
     const p = await ctx.newPage();
-    await p.setContent(page(script));
+    await p.setContent(html);
     const cdp = await ctx.newCDPSession(p);
     const on = new Map<number, Place & { id: number }>();
     const send = (type: "touchStart" | "touchMove" | "touchEnd", touchPoints: (Place & { id: number })[]) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
@@ -313,6 +456,7 @@ export async function glass(browser: Browser, check: (name: string, ok: boolean,
           document.querySelector<HTMLElement>("[data-testid=phone]")!.dataset.step += "'";
           if (text) document.querySelector("[data-testid=x]")!.textContent = text;
         }, words),
+      say: (word) => p.evaluate((w) => void (window as unknown as { got: string[] }).got.push(w), word),
       swap: () =>
         p.evaluate(() => {
           const old = document.querySelector("[data-testid=x]")!;

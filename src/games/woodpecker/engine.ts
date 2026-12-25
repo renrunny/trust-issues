@@ -155,12 +155,12 @@ const plain = (title: string) => title.replace(/^The /, "").replace("\u00a0", " 
  * Twelve titles, the right one among them, chosen by rhythm: five or so share
  * its number of syllables, and the others are the ones that knock most like it.
  *
- * `tonight` are the songs other people have or had, and `rather` the ones
+ * `played` are the songs that have been up tonight, and `rather` the ones
  * somebody was offered and turned down. They would know that it isn't those, so
  * the first only get on the board when there are too few of the right length,
  * and the second when nothing knocks as much like it.
  */
-export function board(answer: Tune, opts: { carols: boolean; tonight: ReadonlySet<string>; rather: ReadonlySet<string> }, rng: Rng): string[] {
+export function board(answer: Tune, opts: { carols: boolean; played: ReadonlySet<string>; rather: ReadonlySet<string> }, rng: Rng): string[] {
   const want = gapsOf(answer);
   const on: Tune[] = [answer];
   const clash = (t: Tune) => on.some((o) => o.id === t.id || (o.sameTuneAs !== undefined && o.sameTuneAs === t.sameTuneAs));
@@ -174,7 +174,7 @@ export function board(answer: Tune, opts: { carols: boolean; tonight: ReadonlySe
     for (const t of from) if (on.length < upTo && !clash(t)) on.push(t);
   };
   const same = pool.filter((t) => countOf(t) === countOf(answer));
-  const fresh = (t: Tune) => !opts.tonight.has(t.id);
+  const fresh = (t: Tune) => !opts.played.has(t.id);
   add(same.filter(fresh), SAME_COUNT);
   add(same, LEAST_SAME);
   add(pool.filter(fresh), BOARD);

@@ -95,7 +95,7 @@ const STALE = 1;
  * for each as it passes. Beats that were already over when the screen opened
  * are counted but not called, so a reloaded TV doesn't play them all at once,
  * and neither does one whose tab was hidden for a while.
- * Nothing is called twice or during a pause. A screen that was asleep when the
+ * Nothing is called twice or during a pause, also not on a TV that opens in one. A screen that was asleep when the
  * show began has missed the calls: whatever must be on it in the end has to
  * follow from the count, not from a call. Pass a `key` that changes with every
  * new show (`table.step` will do).
@@ -106,27 +106,34 @@ export function useBeats(table: Clocked, moments: readonly number[], onBeat?: (i
   const call = useRef(onBeat);
   const list = useRef(moments);
   const current = useRef(key);
+  const still = useRef(table.paused);
   // Together with the playhead's own clock, so that no frame sees a new clock with the old list.
   useLayoutEffect(() => {
     call.current = onBeat;
     list.current = moments;
     current.current = key;
+    still.current = table.paused;
   });
   useEffect(() => {
     let frame = 0;
+    /** So many have been called, or were too old for it. */
     let n = -1;
+    let counted = -1;
     const loop = () => {
       // A new show can be on the screen a frame before this loop is stopped. Its beats belong to the next loop.
       if (current.current !== key) return;
       const t = playhead();
       const now = list.current.filter((m) => m <= t).length;
-      if (now !== n) {
+      if (now !== n && !still.current) {
         // Just opened, or a new clock has started: beats from the last half second still count as "now".
         if (now < n || n === -1) {
           for (let i = 0; i < now; i++) if (t - list.current[i] < 0.5) call.current?.(i);
         } else for (let i = n; i < now; i++) if (t - list.current[i] < STALE) call.current?.(i);
         n = now;
-        setState({ key, n });
+      }
+      if (now !== counted) {
+        counted = now;
+        setState({ key, n: now });
       }
       frame = requestAnimationFrame(loop);
     };

@@ -6,7 +6,7 @@
 
 import type { Spot } from "./field";
 
-/** A finger that hasn't moved for this long means it. */
+/** A finger that hasn't moved for this long means it. From then on it only lies there, and another one may have the dog. */
 const STILL = 700;
 const NOT_AGAIN_FOR = 1000;
 
@@ -20,6 +20,7 @@ export class Finger {
   private paused = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private sentAt = -Infinity;
+  private movedAt = -Infinity;
 
   /** `put` asks the game for a spot. `show` is told where the dog is as long as it hangs on a finger, and then null. */
   constructor(
@@ -35,6 +36,7 @@ export class Finger {
   press(id: number, spot: Spot): void {
     if (this.paused) return;
     this.touch = { id, spot, sent: null };
+    this.movedAt = -Infinity;
     this.show(spot);
     this.wait();
   }
@@ -44,11 +46,18 @@ export class Finger {
     if (this.touch?.id !== id) return;
     this.touch.spot = spot;
     this.show(spot);
-    if (far) this.wait();
+    if (!far) return;
+    this.movedAt = Date.now();
+    this.wait();
   }
 
   get busy(): boolean {
     return this.touch !== null;
+  }
+
+  /** It is being dragged at this moment. */
+  get moving(): boolean {
+    return this.busy && Date.now() - this.movedAt < STILL;
   }
 
   holds(id: number): boolean {

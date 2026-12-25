@@ -37,22 +37,34 @@ const often = (look: () => void) => {
 /** Whether this phone can be heard right now. */
 export const useAwake = (): boolean => useSyncExternalStore(often, canSound, () => true);
 
+const turned = (look: () => void) => {
+  document.addEventListener("visibilitychange", look);
+  return () => document.removeEventListener("visibilitychange", look);
+};
+/** Whether the page is behind another app, or the phone in a pocket. It draws nothing there, and plays nothing. */
+const useHidden = (): boolean => useSyncExternalStore(turned, () => document.hidden, () => false);
+
 /**
  * In the last round nobody touches anything before the music starts. If this
  * phone still can't be heard by then, the TV gets its part, and gives it back
- * at the first touch. What people have said themselves about their phone stays.
+ * at the first touch. The same goes for a phone that is put away, and there
+ * the TV has to hear of it at once: a moment later the page is asleep. What
+ * people have said themselves about their phone stays.
  */
 export function useStandIn(view: View, awake: boolean, send: (move: Move) => Promise<SendResult>): void {
   const quiet = !!view.me?.quiet;
   const lent = useRef(false);
-  const playing = view.phase === "relay";
+  const was = useRef(quiet);
+  const hidden = useHidden();
+  const mute = (view.phase === "relay" && !awake) || (view.last !== null && hidden);
   useEffect(() => {
-    if (playing && !awake && !quiet && !lent.current) {
+    // Only now is it ours again, and not when we ask for it: a phone that has just woken up asks for the step it fell asleep in, and is turned away.
+    if (was.current && !quiet) lent.current = false;
+    was.current = quiet;
+    if (mute && !quiet && !lent.current) {
       lent.current = true;
-      void send({ type: "quiet", quiet: true });
-    } else if (awake && quiet && lent.current) {
-      lent.current = false;
-      void send({ type: "quiet", quiet: false });
-    }
-  }, [playing, awake, quiet, send]);
+      // If it never got there, the next chance is a new one.
+      void send({ type: "quiet", quiet: true }).then((res) => void (lent.current &&= res.ok));
+    } else if (awake && !hidden && quiet && lent.current) void send({ type: "quiet", quiet: false });
+  }, [mute, awake, hidden, quiet, send]);
 }

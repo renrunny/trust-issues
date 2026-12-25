@@ -247,8 +247,9 @@ export function flockIn(field: Field, seed: number, dogs: number): { sheep: Spot
  * How far from the gate Kevin is for the last bark, by the number of dogs. A
  * row of one dog fewer than the family has gets him home, so that one person
  * who has a better idea can't ruin it alone. Two people need each other.
+ * Somebody who is left alone can call him from the middle of the pen.
  */
-const LAST = [540, 540, 540, 640, 730, 780, 860, 880, 920, 920, 900];
+const LAST = [270, 270, 540, 640, 730, 780, 860, 880, 920, 920, 900];
 
 /** Where Kevin stands for the last bark: far out, in the open, and not on top of a sleeping sheep. */
 export function lastSpot(field: Field, seed: number, dogs: number, asleep: readonly Spot[]): Spot {

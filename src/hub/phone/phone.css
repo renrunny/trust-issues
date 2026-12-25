@@ -16,7 +16,7 @@
   background: #ffffff12;
   font-size: 2.3rem;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 .face:active { background: #ffffff26; }
 .face[data-mine] { background: #ffcc3d24; box-shadow: inset 0 0 0 2px var(--color-gold); }
@@ -43,7 +43,7 @@
   box-shadow: 0 0.25rem 0 #00000050;
   text-align: left;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 .pbox:active { transform: translateY(0.12rem); }
 .pbox[data-unfit] { filter: saturate(0.35) brightness(0.65); }
@@ -65,6 +65,16 @@
 
 /* Pulling a page down that can't go further reloads it on Android, in the middle of a tap that slipped. */
 html:has(.phone) { overscroll-behavior-y: none; }
+/* Thumbs that rest on the screen don't select words or call up menus. */
+.phone {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.phone :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
+}
 
 /* A sheet that comes up from the bottom edge. */
 .sheet-scrim {
