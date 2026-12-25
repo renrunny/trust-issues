@@ -409,7 +409,7 @@
 .c-is-for-sofa-keys > button[aria-disabled="true"], .c-is-for-sofa-keys[data-off] > button { opacity: 0.45; }
 .c-is-for-sofa-counts { display: grid; min-height: 3.25rem; place-items: center; font-weight: 800; line-height: 1.15; text-align: center; }
 .c-is-for-sofa-pulse { animation: c-is-for-sofa-pulse 0.9s ease-in-out infinite; }
-@keyframes c-is-for-sofa-pulse { 50% { transform: scale(1.035); filter: brightness(1.12); } }
+@keyframes c-is-for-sofa-pulse { 50% { transform: scale(1.045); } }
 
 /* A photographer's phone while their photos are read: made to end up in a lap. */
 .c-is-for-sofa-hands { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem; color: #cfc8ea; text-align: center; }
