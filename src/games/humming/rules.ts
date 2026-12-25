@@ -1,8 +1,7 @@
 /**
- * Last One Humming. A
- * number climbs from zero toward the answer. Everybody's phone hums for as long
- * as they hold their thumb down; whoever is still humming when the number
- * passes the answer blows a fuse.
+ * Last One Humming. A number climbs from zero toward the answer. Everybody's
+ * phone hums for as long as they hold their thumb down; whoever is still
+ * humming when the number passes the answer blows a fuse.
  *
  * A question goes: ready, climb, (coast), result.
  *
@@ -59,7 +58,7 @@ const FIRST_READY_SECONDS = 20;
 const GO_SECONDS = 2;
 /** However eager the thumbs, a question stays up this long before anything moves. */
 const READ_SECONDS = 6;
-/** Longer when the two lines that explain the game are up as well, or when there is something to work out. */
+/** Longer when the game is being explained as well, or when there is something to work out. */
 const SLOW_READ_SECONDS = 8;
 /** A thumb that landed in time may take this long to get here. */
 const LATE_SECONDS = 1.5;
@@ -92,6 +91,8 @@ export interface State {
   guesses: Record<PlayerId, PlayerId>;
   /** The second of the climb at which the running clock started. 0 until something restarts it. */
   from: number;
+  /** Somebody pressed Skip before everybody could be on. That is forgiven once. */
+  hasty?: boolean;
   result: Outcome | null;
   scores: Scores;
 }
@@ -161,6 +162,7 @@ function ready(s: State, table: Table, again = false): State {
   s.banged = [];
   s.guesses = {};
   s.from = 0;
+  s.hasty = false;
   s.result = null;
   if (!again) table.markSeen([s.deck[s.n - 1]]);
   table.timer(s.n === 1 && !again ? FIRST_READY_SECONDS : READY_SECONDS);
@@ -303,8 +305,15 @@ export default defineRules<State, Move, View>({
     if (s.phase === "check") return ready(s, table);
     if (s.phase === "ready") return climb(s, table);
     if (s.phase === "climb") {
-      // The host pressed Skip on the way up: everyone still humming lets go right here.
       const t = second(s, table);
+      // The second press of an S that was pressed twice. "ready" and "climb" are one step, so the hub can't tell, and it would cost everybody a question.
+      if (t < BOARDING && !s.hasty) {
+        s.hasty = true;
+        s.from = t;
+        table.timer(bangOf(s) + PATIENCE - t, { steady: true });
+        return s;
+      }
+      // The host pressed Skip on the way up: everyone still humming lets go right here.
       if (t < bangOf(s)) for (const id of holding(s)) s.stops[id] = t;
       return result(s, table);
     }

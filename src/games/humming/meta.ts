@@ -18,7 +18,7 @@ const meta: GameMeta = {
     "Once you have let go, tap who will blow a fuse. A right call is worth 2.",
     "Twice the counter goes dark. The last question counts triple.",
   ],
-  status: "draft",
+  status: "ready",
   order: 21,
   color: "#ff5d7a",
   pollMs: 500,

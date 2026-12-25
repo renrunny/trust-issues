@@ -1,0 +1,236 @@
+/* Last One Humming. */
+
+/* ---- Somebody's place on the stage. 16 station units to the em; its (0, 0) is the floor under them. ---- */
+.hum-place { position: absolute; top: 0; left: 0; }
+/* These are moved by hand, sixty times a second. A transition would always be one picture behind. */
+.hum-place, .hum-place *, .hum-window * { transition: none; }
+.hum-layer {
+  position: absolute;
+  top: -16.25em;
+  left: -9.375em;
+  width: 18.75em;
+  height: 17.5em;
+  transform-origin: 50% 92.857%;
+  will-change: transform;
+}
+.hum-layer > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* Parts are drawn around their own (0, 0) and turn about it. */
+.hum-layer[data-part] { transform-origin: 9.375em 16.25em; }
+.hum-crew { transform-origin: 0 0; }
+
+/* The top fades into the curtain rail, the bottom stops at the edge of the stage. */
+.hum-gloom { position: absolute; z-index: 12; top: -1rem; right: -60rem; left: -60rem; height: 31.9rem; background: linear-gradient(#12050e00, #12050e 7rem); pointer-events: none; }
+
+/* ---- The counter ---- */
+/* Whatever hangs above the curtain rail is out of sight, or it would show behind the hub's title. */
+.hum-loft { position: absolute; z-index: 14; inset: 0; clip-path: inset(-0.4rem -60rem -20rem); }
+.hum-board {
+  position: absolute;
+  top: 5.75rem;
+  left: 13.625rem;
+  width: 48.75rem;
+  height: 7.5rem;
+  transform-origin: 50% -8rem;
+  transition: transform 0.6s cubic-bezier(0.3, 1.25, 0.5, 1);
+  will-change: transform;
+}
+.hum-board[data-stowed] { transform: translateY(-15rem); }
+.hum-board[data-high] { top: 1.5rem; }
+.hum-wood { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hum-window {
+  position: absolute;
+  top: 0.95rem;
+  left: 1.65rem;
+  display: flex;
+  width: 45.45rem;
+  height: 4.5rem;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.28rem;
+  overflow: hidden;
+  padding: 0 0.3rem;
+}
+.hum-drum { position: relative; flex: 1; overflow: hidden; background: linear-gradient(#cdb98f 0 12%, #f6ead0 12% 88%, #cdb98f 88%); }
+.hum-strip { position: absolute; inset: 0 0 auto; display: block; height: 1100%; will-change: transform; }
+.hum-strip > i {
+  display: flex;
+  height: calc(100% / 11);
+  align-items: center;
+  justify-content: center;
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 4.1rem;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1;
+}
+.hum-strip > i::before { content: attr(data-d); }
+.hum-drum[data-blank="yes"] .hum-strip,
+.hum-drum[data-fast="yes"] .hum-strip,
+.hum-drum[data-lead="yes"] .hum-strip > i:first-child { visibility: hidden; }
+.hum-smear { position: absolute; inset: 0; visibility: hidden; background: linear-gradient(90deg, transparent 18%, #22143f73 32%, #22143f40 44% 56%, #22143f73 68%, transparent 82%); }
+.hum-drum[data-fast="yes"] .hum-smear { visibility: visible; }
+.hum-drum[data-fast="yes"][data-blank="yes"] .hum-smear { visibility: hidden; }
+.hum-comma { align-self: flex-end; width: 0.7rem; margin-bottom: -0.2rem; color: #f6ead0; font-family: var(--ff-display), sans-serif; font-size: 3rem; font-weight: 800; line-height: 1; text-align: center; }
+.hum-unit { position: absolute; right: 0; bottom: 0.18rem; left: 0; color: #fff1d6; font-size: 1.45rem; font-weight: 800; line-height: 1.1; text-align: center; }
+.hum-shutter {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(#6b6377 0 0.62rem, #4b445a 0.62rem 0.76rem);
+  transform: translateY(-101%);
+  transition: transform 0.38s cubic-bezier(0.5, 0, 0.8, 0.6);
+  will-change: transform;
+}
+.hum-shutter[data-shut] { transform: none; transition: transform 0.45s cubic-bezier(0.6, 0, 0.9, 1); }
+
+/* ---- Text ---- */
+.hum-rounds { position: absolute; z-index: 60; top: 0; left: 0; width: 13rem; }
+.hum-rounds > p { flex-wrap: wrap; gap: 0.35rem 0.75rem; }
+.hum-head { position: absolute; z-index: 60; top: 0; right: 17rem; left: 17rem; display: flex; height: 5.6rem; flex-direction: column; align-items: center; }
+.hum-question { display: flex; min-height: 0; flex: 1; align-items: center; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.02em; line-height: 1.02; text-align: center; text-wrap: balance; }
+.hum-says { position: absolute; z-index: 58; top: 13.75rem; right: 0; left: 0; display: flex; justify-content: center; }
+
+/* ---- Paper tags on the edge of the stage, and the last one's card ---- */
+.hum-tag { position: absolute; z-index: 45; top: 0; left: 0; }
+.hum-paper {
+  display: block;
+  padding: 0.06em 0.42em 0.1em;
+  border: 0.19rem solid #22143f;
+  border-radius: 0.3rem;
+  background: #fff1d6;
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  line-height: 1.12;
+  text-align: center;
+  white-space: nowrap;
+}
+.hum-paper[data-wrap] { white-space: normal; text-wrap: balance; }
+.hum-paper > b { color: #a85c2a; }
+.hum-paper:not([data-tall]) > b { margin-left: 0.3em; }
+.hum-paper[data-tall] > b { display: block; }
+@keyframes hum-drop {
+  0% { opacity: 0; transform: translateY(-4rem) rotate(9deg); }
+  30% { opacity: 1; }
+  70% { transform: translateY(0.15rem) rotate(-3deg); }
+  100% { opacity: 1; transform: none; }
+}
+.hum-drop { animation: hum-drop 0.36s cubic-bezier(0.4, 0, 0.7, 1) both; }
+@keyframes hum-hop {
+  0%, 100% { transform: none; }
+  40% { transform: translateY(-0.7rem) rotate(-3deg); }
+}
+.hum-hop { animation: hum-hop 0.34s ease-out both; }
+.hum-card {
+  position: relative;
+  display: grid;
+  min-width: 1.75em;
+  height: 1.3em;
+  place-items: center;
+  padding: 0.08em 0.2em 0;
+  border: 0.22rem solid #22143f;
+  border-radius: 0.4rem;
+  background: #fff1d6;
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.hum-card::before, .hum-card::after { content: ""; position: absolute; top: -0.2em; width: 0.13em; height: 0.34em; border: 0.16rem solid #22143f; border-radius: 1em; background: #b3aed1; }
+.hum-card::before { left: 18%; }
+.hum-card::after { right: 18%; }
+@keyframes hum-flip {
+  from { transform: perspective(20rem) rotateX(88deg); }
+  to { transform: none; }
+}
+.hum-flip { transform-origin: 50% 0; animation: hum-flip 0.2s ease-out both; }
+
+/* It pays, or it doesn't. */
+@keyframes hum-leap { 0% { transform: none; } 25% { transform: translateY(0.6rem) scale(1.08, 0.9); } 100% { opacity: 0; transform: translate(3.6rem, -11rem) scale(0.7) rotate(14deg); } }
+.hum-leap { animation: hum-leap 0.42s cubic-bezier(0.4, 0, 0.7, 1) both; }
+@keyframes hum-gone { to { opacity: 0; } }
+.hum-gone { animation: hum-gone 0.3s both; }
+.hum-half { clip-path: polygon(0 -20%, 56% -20%, 40% 45%, 55% 60%, 44% 120%, 0 120%); animation: hum-half-l 0.8s cubic-bezier(0.4, 0, 0.9, 0.7) both; }
+.hum-half[data-side="r"] { position: absolute; inset: 0; clip-path: polygon(100% -20%, 56% -20%, 40% 45%, 55% 60%, 44% 120%, 100% 120%); animation-name: hum-half-r; }
+@keyframes hum-half-l { 30% { transform: translate(-0.2em, -0.1em) rotate(-9deg); opacity: 1; } 100% { transform: translate(-0.8em, 2em) rotate(-60deg); opacity: 0; } }
+@keyframes hum-half-r { 30% { transform: translate(0.2em, -0.14em) rotate(8deg); opacity: 1; } 100% { transform: translate(0.9em, 2em) rotate(75deg); opacity: 0; } }
+
+/* ---- Things ---- */
+.hum-door, .hum-leaf, .hum-pipe { transform-box: view-box; }
+.hum-door { transform-origin: 56px -4px; }
+.hum-door[data-off] { transform: translate(26px, 2px) rotate(83deg); transition: transform 0.5s cubic-bezier(0.6, 0, 0.8, 0.6); }
+.hum-leaf { transform-origin: -70px -8px; }
+.hum-leaf[data-off] { transform: scaleY(0.07); transition: transform 0.4s cubic-bezier(0.7, 0, 1, 0.8); }
+.hum-pipe { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.5s cubic-bezier(0.5, 1.6, 0.6, 1); }
+@keyframes hum-puff {
+  0% { opacity: 0; transform: scale(0.4); }
+  35% { opacity: 0.9; }
+  100% { opacity: 0; transform: scale(1.35) translateY(-8px); }
+}
+.hum-puff { animation: hum-puff 1.35s linear infinite; }
+@keyframes hum-wings { to { transform: scaleY(0.55) skewX(12deg); } }
+.hum-wings { transform-box: fill-box; transform-origin: 50% 100%; animation: hum-wings 0.07s linear infinite alternate; }
+@keyframes hum-draft { 0%, 100% { transform: none; opacity: 0.8; } 50% { transform: translateX(12px); opacity: 0.35; } }
+.hum-draft { animation: hum-draft 1.1s ease-in-out infinite; }
+@keyframes hum-string { 0% { transform: rotate(-9deg); } 100% { transform: rotate(9deg); } }
+.hum-string { transform-box: view-box; transform-origin: 58px -194px; animation: hum-string 0.09s linear 14 alternate; }
+
+/* ---- People ---- */
+@keyframes hum-clap-l { to { transform: translateX(-13px); } }
+@keyframes hum-clap-r { to { transform: translateX(13px); } }
+.hum-clap[data-side="l"] { animation: hum-clap-l 0.17s ease-in-out infinite alternate; }
+.hum-clap[data-side="r"] { animation: hum-clap-r 0.17s ease-in-out infinite alternate; }
+@keyframes hum-breathe { 50% { transform: scale(1.012, 0.982); } }
+.hum-breathe { transform-origin: 50% 92.857%; animation: hum-breathe 2.6s ease-in-out var(--cast-delay, 0s) infinite; }
+@keyframes hum-nod { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(-3deg) scale(1.01, 0.975); } }
+.hum-nod { transform-origin: 50% 92.857%; animation: hum-nod 3.4s ease-in-out var(--cast-delay, 0s) infinite; }
+@keyframes hum-bounce { 0%, 100% { transform: scale(1.03, 0.95); } 50% { transform: translateY(-0.7em) scale(0.98, 1.03); } }
+.hum-bounce { transform-origin: 50% 92.857%; animation: hum-bounce 0.62s ease-in-out infinite; }
+
+/* Eyes in the dark. */
+.hum-lids { transition: transform 0.22s ease-in; }
+.hum-lids[data-shut] { transform: scaleY(0); }
+@keyframes hum-blink { 0%, 93%, 100% { transform: none; } 96.5% { transform: scaleY(0.05); } }
+.hum-blink { animation: hum-blink 3.8s linear infinite; }
+
+/* Smoke: hides them, thins out, and leaves a wisp. */
+@keyframes hum-smoke { 0% { opacity: 1; scale: 0.35; } 22% { opacity: 1; scale: 1.06; } 48% { opacity: 1; scale: 1; } 100% { opacity: 0; translate: 0 -26px; scale: 1.12; } }
+.hum-smoke { transform-box: fill-box; transform-origin: 50% 60%; animation: hum-smoke 1.15s ease-out both; }
+@keyframes hum-wisp { 0% { opacity: 0; transform: translateY(10px); } 30% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-26px); } }
+.hum-wisp { animation: hum-wisp 2.4s ease-out infinite; }
+
+/* ---- The front curtain ---- */
+.hum-curtain { position: absolute; z-index: 50; top: -1rem; width: 60rem; height: 32.75rem; pointer-events: none; will-change: transform; }
+.hum-curtain > svg { display: block; width: 100%; height: 100%; }
+.hum-curtain[data-side="l"] { right: calc(50% - 0.6rem); }
+.hum-curtain[data-side="r"] { left: calc(50% - 0.6rem); }
+.hum-curtain[data-open][data-side="l"] { transform: translateX(-101%); }
+.hum-curtain[data-open][data-side="r"] { transform: translateX(101%); }
+
+/* ---- Phones ---- */
+.hum-hold { display: flex; flex: 1; flex-direction: column; gap: 0.75rem; }
+.hum-pad { --pad: #6d2140; --pad-ink: #fff1d6; gap: 1.2rem; }
+.hum-print { width: min(11rem, 26svh); color: #ffdc93; }
+.hum-word { min-height: 1.05em; font-size: 3.2rem; }
+.hum-hint { display: flex; min-height: 3.2rem; align-items: center; justify-content: center; color: var(--color-mute); font-size: 1.15rem; line-height: 1.25; text-align: center; text-wrap: balance; }
+/* Nothing to read, nothing to see: eyes up. */
+.hum-pad.hum-held { background: #17060e; filter: none; box-shadow: inset 0 0 0 3px #6d214080; }
+.hum-held .hum-print { color: #a8683a; }
+.hum-held .hum-word { color: #c9a46a; font-size: 1.9rem; }
+@keyframes hum-pulse { 50% { opacity: 0.35; } }
+.hum-pulse .hum-print { animation: hum-pulse 0.9s ease-in-out infinite; }
+@keyframes hum-coral { 0%, 22% { background: var(--game); } 100% { background: #ff5d7a00; } }
+.hum-blown { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 0.7rem; border-radius: 2rem; text-align: center; animation: hum-coral 0.9s ease-out both; }
+/* The faces keep to the bottom, away from where a thumb has just been, and can't be tapped before they are all there. */
+.hum-call > header { display: flex; min-height: 4.6rem; flex: 1; align-items: center; justify-content: center; }
+.hum-call [data-soon] { opacity: 0.25; pointer-events: none; }
+.hum-call > div { transition: opacity 0.25s ease-out; }
+.hum-call .party-faces[data-size="big"] .party-choice { min-height: min(11.9rem, 26svh); }
+.hum-call .party-faces[data-size="big"] .party-face { font-size: 2.7rem; }
+.hum-picture { width: auto; max-width: 100%; height: 7rem; margin: 0 auto 0.5rem; }
+@media (max-height: 620px) { .hum-picture { height: 4rem; margin-bottom: 0.2rem; } }
+/* ---- The hall ---- */
+@keyframes hum-sway { from { transform: translateX(-0.35rem); } to { transform: translateX(0.35rem); } }
+.hum-night { position: absolute; top: -60rem; left: -60rem; width: 200rem; height: 160rem; background: #0a0408; }
