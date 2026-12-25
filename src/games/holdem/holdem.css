@@ -720,7 +720,7 @@
   justify-content: center;
   gap: 1.5rem;
 }
-.he-customers[data-n="3"] {
+.he-customers:is([data-n="2"], [data-n="3"]) {
   gap: 0.8rem;
 }
 /* Two by two. */
@@ -754,7 +754,7 @@
   font-size: 19rem;
   animation: he-case 0.45s 0.95s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
-.he-customers:is([data-n="3"], [data-n="crowd"]) ~ .he-case {
+.he-customers:not([data-n="1"]) ~ .he-case {
   font-size: 15rem;
 }
 .he-owes {
@@ -784,6 +784,11 @@
   text-align: center;
   text-wrap: balance;
   animation: pop 0.35s 1.2s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+/* The upper row of customers stands as high as his words. */
+.he-customers:is([data-n="4"], [data-n="crowd"]) ~ .he-lender .he-lender-says {
+  max-width: 21.5rem;
+  font-size: 1.6rem;
 }
 
 /* ------------------------------------------------------------------ */

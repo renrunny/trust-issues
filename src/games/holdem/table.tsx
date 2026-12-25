@@ -169,7 +169,9 @@ function smallPrint({ note, pots }: HandResult): string {
 function Headline({ view, table }: { view: View; table: TableView }) {
   const line = view.news.at(-1);
   const turning = view.phase === "runout" && line?.sound === "card";
-  const text = view.result ? smallPrint(view.result) : (line?.text ?? "");
+  // Everybody the Loan Shark has come for stands below with their name. More than two of those don't fit up here as well.
+  const guests = view.shark ? view.shark.lent.length + view.shark.out.length : 0;
+  const text = view.result ? smallPrint(view.result) : guests > 2 ? `${guests} players are out of chips.` : (line?.text ?? "");
   return (
     <span key={line?.n} className="he-news" data-late={view.phase === "showdown" ? "wins" : turning ? "card" : undefined} data-long={plain(text, table).length > 38 ? "" : undefined}>
       <Line text={text} table={table} />

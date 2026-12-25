@@ -32,7 +32,7 @@ const meta: GameMeta = {
     "Out of chips? The Loan Shark lends you 500, twice at most, and wants it back.",
     "Most chips at the end wins. It's only play money.",
   ],
-  status: "draft",
+  status: "ready",
   order: 17,
   color: "#37c978",
   seating: "own",

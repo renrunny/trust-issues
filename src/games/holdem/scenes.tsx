@@ -96,7 +96,7 @@ function Customer({ id, view, table, lent, of }: { id: string; view: View; table
   const mood = lent ? "sad" : "shock";
   return (
     <div className={of > CROWD ? "flex items-center gap-3" : "flex flex-col items-center text-center"}>
-      {of > CROWD ? <Avatar index={who.avatar} mood={mood} className="text-[2.4rem]" /> : <Character index={who.avatar} mood={mood} className={of > 2 ? "text-[8.5rem]" : of > 1 ? "text-[11rem]" : "text-[13.5rem]"} />}
+      {of > CROWD ? <Avatar index={who.avatar} mood={mood} className="text-[2.4rem]" /> : <Character index={who.avatar} mood={mood} className={of > 3 ? "text-[7.8rem]" : of > 2 ? "text-[8.5rem]" : of > 1 ? "text-[11rem]" : "text-[13.5rem]"} />}
       <div>
         <p className={cx("font-extrabold whitespace-nowrap", of > 2 ? "text-[1.4rem]" : "text-[1.8rem]")}>{who.name}</p>
         <p className={cx("he-owes", lent ? "text-coral" : "text-mute")}>{lent ? `owes ${fmt(view.players[id].debt)}` : "is out"}</p>
