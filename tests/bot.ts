@@ -4,6 +4,7 @@
  * scripts in e2e/, which drive a running server over HTTP.
  */
 
+import { SHOW_EDITION } from "@/game/constants";
 import type { Action, ClientView } from "@/game/types";
 
 type Pick = <T>(items: readonly T[]) => T;
@@ -50,7 +51,7 @@ export function playerMove(view: ClientView, pick: Pick = makePick()): Action | 
       return { type: "read", seq, own: pick(range), guess: pick(range) };
     }
     case "trust": {
-      if (r.step === "trust" && r.my.trust === undefined) return { type: "trust", seq, target: pick(r.participants) };
+      if (r.step === "trust" && r.my.trust === undefined) return { type: "trust", seq, target: pick(r.twist === "noself" ? r.participants.filter((id) => id !== me.id) : r.participants) };
       if (r.step === "answer" && r.my.choice === undefined) {
         return { type: "answer", seq, choice: pick((r.options ?? []).map((_, i) => i)) };
       }
@@ -68,11 +69,11 @@ export function playerMove(view: ClientView, pick: Pick = makePick()): Action | 
     case "memo": {
       if (r.step === "write") return r.my.answer === undefined ? { type: "memo", seq, text: `${me.name} says ${seq}` } : null;
       if (r.step !== "vote" || r.my.vote !== undefined) return null;
-      const targets = r.participants.filter((id) => id !== me.id);
+      const targets = [...r.participants.filter((id) => id !== me.id), ...(r.twist === "clean" ? ["nobody"] : [])];
       return { type: "memoVote", seq, target: pick(targets) };
     }
     case "face": {
-      if (r.step === "write") return r.my.joke === undefined ? { type: "joke", seq, text: `${me.name} walks into bar number ${seq}` } : null;
+      if (r.step === "write") return r.my.joke === undefined ? { type: "joke", seq, text: r.twist === "three" ? `${me.id} walks ${seq}` : `${me.name} walks into bar number ${seq}` } : null;
       if (r.step === "vote") {
         const others = (r.options ?? []).filter((o) => !o.mine);
         return r.my.vote === undefined && others.length ? { type: "faceVote", seq, option: pick(others).id } : null;
@@ -107,6 +108,11 @@ export function playerMove(view: ClientView, pick: Pick = makePick()): Action | 
       const others = r.participants.filter((id) => id !== me.id);
       return r.step === "take" && r.my.take === undefined ? { type: "take", seq, target: pick(others) } : null;
     }
+    case "detector": {
+      if (r.step !== "call") return null;
+      if (r.my.chair) return r.my.swear === undefined ? { type: "swear", seq, truth: pick([true, false]) } : null;
+      return r.my.call === undefined ? { type: "call", seq, truth: pick([true, false]) } : null;
+    }
   }
 }
 
@@ -118,7 +124,7 @@ export function waitingOnPlayers(view: ClientView): boolean {
 
 /** What the host should press next, or null if the room is waiting on players (or finished). */
 export function hostMove(view: ClientView): Action | null {
-  if (view.stage === "lobby") return { type: "start" };
+  if (view.stage === "lobby") return { type: "start", tv: SHOW_EDITION };
   if (view.stage === "done") return null;
   if (waitingOnPlayers(view)) return null;
   return { type: "next", seq: view.seq };

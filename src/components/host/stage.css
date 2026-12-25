@@ -1,0 +1,637 @@
+/*
+ * The frame of the show: the strip of players, the waiting clock, title cards,
+ * scores, standings, the lobby and the settings.
+ *
+ * Sized in rem on the 80rem x 45rem canvas, like host.css. Reduced motion is
+ * dealt with at the end of globals.css: every animation here ends in the state
+ * the picture has without it.
+ */
+
+/* ---- The game's name in the top bar, and the round's own rule ---- */
+
+.tv-twist-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 3.2rem;
+  padding: 0 1rem 0 0.55rem;
+  border: 0.2rem solid var(--color-ink);
+  border-radius: 0.8rem;
+  background: var(--twist);
+  color: #22143f;
+}
+
+/* ---- The players' strip ---- */
+
+.tv-seat {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+  height: 5.2rem;
+  padding: 0 0.8rem 0 0.5rem;
+  border: 0.2rem solid transparent;
+  border-radius: 1.2rem;
+  line-height: 1.05;
+}
+.tv-seat[data-wide] {
+  gap: 0.5rem;
+  height: 2.95rem;
+  padding: 0 0.7rem 0 0.2rem;
+  border-radius: 0.9rem;
+}
+.tv-seat-name { font-weight: 800; letter-spacing: -0.02em; }
+.tv-seat-score { color: var(--color-gold); font-size: 1.6rem; font-weight: 800; line-height: 1; }
+.tv-seat[data-wide] .tv-seat-score { font-size: 1.35rem; }
+/* Two short lines, where a name and a score don't fit on one. */
+.tv-seat[data-pack] .tv-seat-score { font-size: 1.25rem; }
+.tv-seat .tv-tag { align-self: flex-start; font-size: 1.1rem; line-height: 1.2; }
+.tv-seat[data-wide] .tv-tag { align-self: center; font-size: 1rem; }
+.tv-seat-note { font-size: 1.25rem; font-weight: 800; white-space: nowrap; }
+.tv-seat[data-wide] .tv-seat-note { font-size: 1.1rem; }
+.tv-seat-crown { position: absolute; top: -18%; left: -8%; transform: rotate(-16deg); }
+
+/* Not in yet: an empty seat with somebody on the edge of it. */
+.tv-seat[data-seat="busy"] {
+  border: 0.16rem dashed #ffffff4d;
+  background: #0c0a1d80;
+}
+/* In. Reads from the far end of the couch as a block of green with a tick on it. */
+.tv-seat[data-seat="in"] {
+  border-color: var(--color-ink);
+  background: var(--color-mint);
+  color: #0b2a20;
+}
+.tv-seat[data-seat="in"] .tv-seat-score { color: #0b2a20; opacity: 0.75; }
+.tv-seat-tick {
+  position: absolute;
+  right: -0.5rem;
+  bottom: -0.35rem;
+  display: grid;
+  place-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 0.18rem solid var(--color-mint);
+  border-radius: 50%;
+  background: #0b2a20;
+  color: var(--color-mint);
+}
+.tv-seat-tick svg { width: 1.3rem; height: 1.3rem; }
+.tv-seat[data-wide] .tv-seat-tick { right: -0.4rem; bottom: -0.3rem; width: 1.5rem; height: 1.5rem; border-width: 0.14rem; }
+.tv-seat[data-wide] .tv-seat-tick svg { width: 0.95rem; height: 0.95rem; }
+
+/* The last one. The only seat in the row that moves. */
+.tv-seat[data-seat="late"] {
+  z-index: 1;
+  border-color: var(--color-ink);
+  background: var(--color-coral);
+  color: #2c0410;
+  animation: tv-nudge-them 1.7s ease-in-out infinite;
+}
+@keyframes tv-nudge-them {
+  0%, 52%, 100% { transform: none; }
+  58%, 74%, 90% { transform: translateX(-0.3rem) rotate(-1.4deg); }
+  66%, 82% { transform: translateX(0.3rem) rotate(1.4deg); }
+}
+
+/* ---- The clock, once it is waiting for somebody ---- */
+
+.tv-wanted-secs {
+  position: absolute;
+  top: -4%;
+  right: 0;
+  display: grid;
+  place-content: center;
+  min-width: 2.05em;
+  height: 2.05em;
+  border: 0.18rem solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-paper);
+  color: #22143f;
+  font-weight: 800;
+  line-height: 1;
+}
+.tv-wanted {
+  position: absolute;
+  /* It grows to the left: anything past the clock's right edge would shrink the whole scene (see Fit). */
+  right: 0.15rem;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 100%;
+  padding: 0.3rem 0.7rem 0.4rem;
+  border: 0.2rem solid var(--color-ink);
+  border-radius: 0.8rem;
+  background: var(--color-coral);
+  color: #2c0410;
+  line-height: 1;
+  white-space: nowrap;
+}
+.tv-wanted-lead { font-size: 1.25rem; font-weight: 800; }
+.tv-wanted-name { display: block; text-align: center; font-weight: 800; line-height: 1.02; }
+
+/* ---- Title cards: a sign let down from above ---- */
+
+@keyframes tv-let-down {
+  0% { transform: translateY(-36rem) rotate(-1.5deg); }
+  62% { transform: translateY(0.9rem) rotate(0.9deg); }
+  82% { transform: translateY(-0.35rem) rotate(-0.5deg); }
+  100% { transform: none; }
+}
+.tv-hung {
+  transform-origin: 50% -20rem;
+  animation: tv-let-down 0.95s cubic-bezier(0.3, 0.8, 0.4, 1) both;
+}
+.tv-rope {
+  position: absolute;
+  bottom: 100%;
+  width: 0.62rem;
+  height: 44rem;
+  margin-bottom: -0.4rem;
+  border: solid var(--color-ink);
+  border-width: 0 0.16rem;
+  background: repeating-linear-gradient(-32deg, #d9b071 0 0.42rem, #a97c3d 0.42rem 0.56rem);
+}
+
+.tv-poster {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  min-height: 19.5rem;
+  border: 0.36rem solid var(--color-ink);
+  border-radius: 1.7rem;
+  background: var(--color-paper);
+  color: #22143f;
+}
+.tv-poster[data-small] { min-height: 9.6rem; }
+.tv-poster-field {
+  position: relative;
+  display: grid;
+  place-content: center;
+  overflow: hidden;
+  border-right: 0.36rem solid var(--color-ink);
+  background: var(--tone);
+}
+/* The badge stands in a pool of light, a flat one. */
+.tv-poster-field::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 118%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 55%, #fff);
+  transform: translate(-50%, -50%) scale(0.72);
+}
+.tv-poster-field > * { position: relative; }
+.tv-poster-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.7rem;
+  padding: 1.4rem 1.5rem 1.9rem;
+}
+.tv-poster[data-small] .tv-poster-text { gap: 0.3rem; padding: 0.6rem 1.4rem 0.8rem; }
+.tv-poster-eyebrow { font-size: 1.75rem; font-weight: 800; line-height: 1; color: #6b3fc0; }
+.tv-poster[data-small] .tv-poster-eyebrow { font-size: 1.5rem; }
+.tv-poster-bar { width: 26rem; margin: 1.3rem auto 0; }
+
+.tv-seal {
+  display: grid;
+  flex: none;
+  place-content: center;
+  color: #22143f;
+  text-align: center;
+}
+
+/* The board with the new rule hangs folded up behind the sign, and drops. */
+@keyframes tv-unfold {
+  0% { transform: perspective(70rem) rotateX(-96deg); opacity: 0; }
+  1% { opacity: 1; }
+  48% { transform: perspective(70rem) rotateX(26deg); }
+  70% { transform: perspective(70rem) rotateX(-13deg); }
+  87% { transform: perspective(70rem) rotateX(5deg); }
+  100% { transform: none; }
+}
+.tv-flap {
+  position: relative;
+  display: grid;
+  min-height: 17.4rem;
+  margin-top: 1rem;
+  border: 0.36rem solid var(--color-ink);
+  border-radius: 1.7rem;
+  background: var(--twist);
+  color: #22143f;
+  transform-origin: 50% -0.5rem;
+  animation: tv-unfold 1.05s cubic-bezier(0.4, 0.1, 0.4, 1) both;
+}
+.tv-hinge {
+  position: absolute;
+  bottom: 100%;
+  width: 1.1rem;
+  height: 2.3rem;
+  margin-bottom: -0.65rem;
+  border: 0.32rem solid var(--color-ink);
+  border-radius: 0.6rem;
+  background: #c9c3d6;
+}
+@keyframes tv-badge-pop {
+  0% { transform: scale(0.3) rotate(-35deg); }
+  60% { transform: scale(1.12) rotate(8deg); }
+  100% { transform: none; }
+}
+.tv-flap-badge { animation: tv-badge-pop 0.55s ease-out both; }
+.tv-helped { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 0.5rem; }
+
+/* The last act: the name in lights. */
+.tv-marquee {
+  position: relative;
+  padding: 1.7rem;
+  border: 0.36rem solid var(--color-ink);
+  border-radius: 1.9rem;
+  background: #c4213f;
+}
+.tv-marquee-face {
+  display: flex;
+  align-items: center;
+  border: 0.3rem solid var(--color-ink);
+  border-radius: 0.9rem;
+  background: #2a1a52;
+}
+.tv-marquee-high { padding: 1.45rem; }
+.tv-marquee-high .tv-marquee-face { gap: 1.4rem; padding: 0.9rem 2rem 1.1rem 1.4rem; }
+.tv-marquee-high .tv-lamps { inset: 0.72rem; width: calc(100% - 1.44rem); height: calc(100% - 1.44rem); }
+.tv-marquee-low { padding: 1.05rem; border-radius: 1.4rem; }
+.tv-marquee-low .tv-marquee-face { gap: 1.1rem; height: 4.4rem; padding: 0 1.8rem; }
+.tv-marquee-wide .tv-marquee-face { height: 5rem; padding: 0 9rem 0 1.2rem; }
+.tv-lamps {
+  position: absolute;
+  inset: 0.85rem;
+  width: calc(100% - 1.7rem);
+  height: calc(100% - 1.7rem);
+  overflow: visible;
+}
+.tv-marquee-low .tv-lamps { inset: 0.52rem; width: calc(100% - 1.04rem); height: calc(100% - 1.04rem); }
+.tv-lamps rect {
+  fill: none;
+  stroke: #fff3c4;
+  stroke-width: 0.72rem;
+  stroke-linecap: round;
+  animation: tv-lamps 1.2s steps(1) infinite;
+}
+.tv-marquee-low .tv-lamps rect { stroke-width: 0.52rem; }
+.tv-lamps rect[data-turn="b"] { animation-delay: -0.6s; }
+.tv-lamps rect[data-turn="dark"] { stroke: #e2932a; animation: none; }
+/* Opacity, not the color: a changing color would draw the page 60 times a second. */
+@keyframes tv-lamps {
+  0%, 49.9% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+@keyframes tv-hop-on {
+  0% { transform: translateY(1.2rem) scale(0.9, 0.7); opacity: 0; }
+  55% { transform: translateY(-0.7rem) scale(0.98, 1.06); opacity: 1; }
+  100% { transform: none; }
+}
+.tv-hop-on { animation: tv-hop-on 0.5s ease-out both; }
+
+/* Where the panels are going to be, so that a strip with one panel looks like a strip with two to come. */
+.tv-howto-slots {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem;
+}
+.tv-howto-slots span {
+  display: grid;
+  place-content: center;
+  margin: 0.12rem;
+  border: 0.2rem dashed #ffffff33;
+  border-radius: 1.1rem;
+  color: #ffffff2b;
+  font-family: var(--ff-display), ui-sans-serif, system-ui, sans-serif;
+  font-size: 6rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* The how-to under a title has to leave room for it. */
+.tv-howto .howto-art { aspect-ratio: 16 / 7; }
+.tv-howto .howto-caption { padding-block: 0.5em 0.6em; line-height: 1.22; }
+
+/* ---- Between acts ---- */
+
+.tv-plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.15rem 1.2rem;
+  border: 0.3rem solid var(--color-ink);
+  border-radius: 1rem;
+  background: var(--color-gold);
+  color: #22143f;
+  font-family: var(--ff-display), ui-sans-serif, system-ui, sans-serif;
+  font-size: 2.3rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+/* Flat, with a lit edge to stand on. */
+.tv-riser.tv-block { background: #5344b4; box-shadow: inset 0 0.5rem 0 #ffffff2e; }
+.tv-riser.tv-block[data-top="true"] { background: var(--color-gold); box-shadow: inset 0 0.5rem 0 #ffffff73; }
+
+/* ---- The scores after a round ---- */
+
+.tv-score {
+  position: relative;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  gap: 0.8rem;
+  padding: 0 1.2rem 0 0.4rem;
+  border: 0.2rem solid var(--color-ink);
+  border-radius: 1rem;
+  background: #1f1850;
+  transition: background-color 0.25s;
+  isolation: isolate;
+}
+/* The row is a bar of the score, and the leader's is full. */
+.tv-score-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  width: var(--to);
+  background: #43369c;
+  transition: background-color 0.25s;
+  animation: tv-score-bar 0.8s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes tv-score-bar {
+  from { width: var(--from); }
+  to { width: var(--to); }
+}
+.tv-score[data-lead] { overflow: visible; background: #d39a2c; color: #22143f; }
+.tv-score[data-lead] .tv-score-bar { border-radius: 0.8rem; background: var(--color-gold); }
+.tv-score-moved { width: 2.6rem; flex: none; font-size: 1.5rem; font-weight: 800; white-space: nowrap; }
+.tv-score-moved[data-way="up"] { color: var(--color-mint); }
+.tv-score-moved[data-way="down"] { color: #ff8ba0; }
+.tv-score[data-lead] .tv-score-moved { color: #22143f; }
+.tv-score-print {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-width: 0;
+  flex: 1;
+  font-weight: 700;
+  line-height: 1.2;
+}
+/* One line, and what is too long for it ends in dots. */
+.tv-score-print[data-lines="1"] { display: block; text-overflow: ellipsis; white-space: nowrap; }
+.tv-score-quiet { opacity: 0.72; }
+.tv-score-gain { padding: 0 0.35em; border-radius: 0.4em; font-weight: 800; line-height: 1.25; }
+.tv-score-gain[data-way="up"] { color: var(--color-mint); }
+.tv-score-gain[data-way="down"] { color: #ff8ba0; }
+.tv-score[data-lead] .tv-score-gain { color: #22143f; }
+.tv-score .tv-score-gain[data-best] { background: var(--color-mint); color: #0b2a20; }
+.tv-score[data-lead] .tv-score-gain[data-best] { background: #22143f; color: var(--color-mint); }
+
+@keyframes tv-score-move {
+  from { transform: translateY(calc(var(--climb) * (100% + var(--row-gap)))); }
+  to { transform: none; }
+}
+.tv-score-move { animation: tv-score-move 0.75s cubic-bezier(0.55, 0, 0.2, 1) both; }
+
+/* ---- The lobby ---- */
+
+.tv-ticket {
+  position: relative;
+  /* In front of the spotlight. */
+  z-index: 1;
+  display: flex;
+  gap: 1.6rem;
+  width: 55rem;
+  height: 17rem;
+  padding: 1.1rem 1.7rem 1.1rem 1.1rem;
+  border: 0.36rem solid var(--color-ink);
+  border-radius: 1.6rem;
+  background: var(--color-paper);
+  color: #22143f;
+}
+/* Torn off here. */
+.tv-ticket-stub {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-content: center;
+  overflow: hidden;
+  margin-right: 1rem;
+  border-radius: 0.8rem;
+  background: #fff;
+}
+.tv-ticket::before {
+  content: "";
+  position: absolute;
+  inset: 0.9rem auto 0.9rem 16.65rem;
+  border-left: 0.3rem dotted #22143f55;
+}
+.tv-ticket-letter {
+  display: grid;
+  place-content: center;
+  width: 5.6rem;
+  height: 6.2rem;
+  border: 0.3rem solid var(--color-ink);
+  border-radius: 1rem;
+  background: var(--color-gold);
+  font-size: 4.6rem;
+}
+
+/* Polly's box, up at the side. */
+.tv-loge {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 19.5rem;
+  height: 17rem;
+}
+.tv-loge .tv-bubble { margin-bottom: 0.9rem; max-width: 19.5rem; text-align: center; }
+.tv-loge-front {
+  position: absolute;
+  right: 0;
+  bottom: -1.9rem;
+  left: 0;
+  height: 3.6rem;
+  border: 0.3rem solid var(--color-ink);
+  border-radius: 0.7rem 0.7rem 3.4rem 3.4rem / 0.7rem 0.7rem 2.6rem 2.6rem;
+  background:
+    linear-gradient(var(--color-gold) 0 0.75rem, var(--color-ink) 0.75rem 1rem, transparent 1rem),
+    repeating-linear-gradient(90deg, #a32347 0 1.6rem, #8a1a3b 1.6rem 3.2rem);
+}
+
+/* A mark on the stage: a name, and what they have told Polly. */
+.tv-mark {
+  position: relative;
+  display: block;
+  margin-top: -0.5rem;
+  padding: 0.15rem 0.45rem 0.35rem;
+  border: 0.22rem solid var(--color-ink);
+  border-radius: 0.7rem;
+  background: var(--color-paper);
+  color: #22143f;
+  text-align: center;
+}
+.tv-tape {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+}
+.tv-tape span {
+  width: 100%;
+  padding: 0.75rem 0;
+  border: 0.2rem dashed #c1bbe3aa;
+  border-radius: 0.7rem;
+  color: var(--color-mute);
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}
+@keyframes tv-limelight {
+  0% { opacity: 0; }
+  12%, 72% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.tv-limelight {
+  position: absolute;
+  bottom: 2.6rem;
+  left: 50%;
+  z-index: -1;
+  width: 15rem;
+  height: 34rem;
+  margin-left: -7.5rem;
+  background: #ffe39a3d;
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+  opacity: 0;
+  animation: tv-limelight 3.4s ease-out both;
+}
+
+/* The fairy lights take turns: the lit half fades off the dark bulbs under it (Sets.tsx). */
+@keyframes set-fairy {
+  0%, 46% { opacity: 1; }
+  54%, 100% { opacity: 0; }
+}
+.set-fairy { animation: set-fairy 3.2s ease-in-out infinite alternate; }
+.set-fairy[data-turn="1"] { animation-delay: -3.2s; }
+
+/* ---- Tonight's show ---- */
+
+.tv-sum { display: flex; align-items: baseline; gap: 0.8rem; font-size: 1.4rem; font-weight: 800; line-height: 1; white-space: nowrap; }
+.tv-sum strong { color: var(--color-gold); font-family: var(--ff-display), ui-sans-serif, system-ui, sans-serif; font-size: 2.1rem; }
+
+.tv-game {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.2rem 0.5rem 0.2rem 0.6rem;
+  border: 0.18rem dashed #ffffff30;
+  border-radius: 1rem;
+  background: #0000002e;
+  color: var(--color-mute);
+  text-align: left;
+}
+button.tv-game { cursor: pointer; }
+.tv-game[data-on] { border: 0.18rem solid var(--color-ink); background: #43369c; color: var(--color-paper); }
+button.tv-game:hover { filter: brightness(1.12); }
+.tv-game-mark {
+  display: grid;
+  flex: none;
+  position: absolute;
+  right: -0.45rem;
+  bottom: -0.35rem;
+  place-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border: 0.16rem solid #8d85b8;
+  border-radius: 0.5rem;
+  background: #1c1645;
+  font-size: 1.15rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.tv-game[data-on] .tv-game-mark { border-color: var(--color-ink); background: var(--color-mint); color: #0b2a20; }
+.tv-game-last[data-on] { background: var(--color-gold); color: #22143f; }
+
+.tv-knob {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 3.1rem;
+  height: 1.75rem;
+  padding: 0.16rem;
+  border: 0.16rem solid var(--color-ink);
+  border-radius: 1rem;
+  background: #5c5390;
+  color: #0b2a20;
+}
+.tv-knob span {
+  display: grid;
+  place-content: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: #cfc9e8;
+  font-size: 0.95rem;
+  font-weight: 900;
+  line-height: 1;
+  transition: transform 0.14s ease-out;
+}
+.tv-knob[data-on] { background: var(--color-mint); }
+.tv-knob[data-on] span { background: #fff; transform: translateX(1.28rem); }
+.tv-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+  height: 3.15rem;
+  padding: 0 0.7rem;
+  border-radius: 0.9rem;
+  background: #ffffff12;
+  text-align: left;
+  cursor: pointer;
+}
+.tv-switch:hover { background: #ffffff22; }
+
+/* ---- Tonight's line-up ---- */
+
+.tv-bill {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border: 0.26rem solid var(--color-ink);
+  border-radius: 1rem;
+  background: var(--color-paper);
+  color: #22143f;
+  text-align: left;
+}
+.tv-bill-field {
+  display: grid;
+  flex: none;
+  align-self: stretch;
+  place-content: center;
+  border-right: 0.26rem solid var(--color-ink);
+  background: color-mix(in srgb, var(--tone) 72%, #fff);
+}
+@keyframes tv-lights-up {
+  0% { transform: scale(0.6, 0.1); opacity: 0; }
+  55% { transform: scale(1.04, 1.12); opacity: 1; }
+  100% { transform: none; }
+}
+.tv-lights-up { animation: tv-lights-up 0.55s ease-out both; }

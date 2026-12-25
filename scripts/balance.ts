@@ -19,6 +19,7 @@
  * is hiding, and "fibber" never does.
  *
  *   npm run balance -- 200 1/4     (the first quarter of the lines, to run four at once)
+ *   npm run balance -- 200 1/1 "everyone random"     (only the lines that say so)
  */
 import { joinRoom, newGame, reduce } from "@/game/engine";
 import { seededRng } from "@/game/rng";
@@ -128,10 +129,11 @@ function play(strats: Strat[], length: Settings["length"], seed: number) {
 const GAMES = Number(process.argv[2]) || 700;
 
 const [part, parts] = (process.argv[3] ?? "1/1").split("/").map(Number);
+const only = process.argv[4] ?? "";
 let studyNo = 0;
 
 function study(label: string, strats: Strat[], length: Settings["length"], games = GAMES) {
-  if (studyNo++ % parts !== part - 1) return;
+  if (!label.includes(only) || studyNo++ % parts !== part - 1) return;
   const n = strats.length;
   const wins = new Array(n).fill(0);
   const sum = new Array(n).fill(0);

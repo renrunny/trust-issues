@@ -1,162 +1,265 @@
 "use client";
 
-/** Trust Fall: bet on a brain from the category alone, then everyone answers. */
+/**
+ * Trust Fall. The bets are people leaning backwards towards the arms of
+ * whoever they picked. The answer decides who gets caught.
+ */
 
+import type { ReactNode } from "react";
 import { POINTS } from "@/game/constants";
 import type { Beat, PlayerId, RoundView, TrustView } from "@/game/types";
+import { Character, type Mood } from "@/components/cast/Character";
+import { catching, falling } from "@/components/quick-art";
 import { cx, fmt } from "@/components/ui";
-import { Actor, after, Letter, Mini, Name, PhoneCue, plural, sizeFor, Tag, TimedHead, useLater, useTv, vars } from "./bits";
-import { BEAT_TIMING } from "./hooks";
+import { after, Letter, Mini, PhoneCue, sizeFor, TimedHead, useLater, useTv, vars } from "./bits";
+import { BEAT_TIMING, fallPace } from "../timing";
+import { Lineup, numberWord, packRows } from "./quick";
 import { Scores } from "./Scores";
 
 type TrustRoundView = RoundView & TrustView;
 type BeatOf<T extends Beat["t"]> = Extract<Beat, { t: T }>;
 
-/** Who is counting on whom: each trusted brain with its backers, and the players backing themselves. */
-function bets(round: TrustRoundView): { brains: Array<{ id: PlayerId; backers: PlayerId[]; self: boolean }>; solo: PlayerId[] } {
-  const trusts = round.trusts ?? {};
-  const backers = new Map<PlayerId, PlayerId[]>();
-  const selfBet = new Set<PlayerId>();
-  for (const p of round.participants) {
-    const target = trusts[p] ?? p;
-    if (target === p) selfBet.add(p);
-    else backers.set(target, [...(backers.get(target) ?? []), p]);
-  }
-  const brains = [...backers.entries()]
-    .map(([id, list]) => ({ id, backers: list, self: selfBet.has(id) }))
-    .sort((a, b) => b.backers.length - a.backers.length);
-  const solo = round.participants.filter((p) => selfBet.has(p) && !backers.has(p));
-  return { brains, solo };
+/** Seconds into the reveal. The answer itself is BEAT_TIMING.trustAnswer. */
+export const TRUST_TIMING = {
+  /** Everybody lets go. */
+  fall: BEAT_TIMING.trustFall,
+} as const;
+
+/** One pair of arms, and whoever is falling into it. Nobody falls into the arms of somebody who only trusts themselves. */
+interface Group {
+  id: PlayerId;
+  backers: PlayerId[];
+  left: PlayerId[];
+  right: PlayerId[];
+  /** Room to the left of the feet of whoever is catching, and altogether, in figures. */
+  before: number;
+  width: number;
 }
 
-function BetBoard({ round, compact }: { round: TrustRoundView; compact?: boolean }) {
-  const { brains, solo } = bets(round);
-  const size = compact ? 1.25 : 1.3;
+/** How far the first one stands from the arms, and the next one from the first, in figures. */
+const REACH = 1.1;
+const NEXT = 0.7;
+
+function side(k: number): number {
+  return k > 0 ? REACH + (k - 1) * NEXT + 0.46 : 0.62;
+}
+
+function groupsOf(round: TrustRoundView): Group[] {
+  const trusts = round.trusts ?? {};
+  const backers = new Map<PlayerId, PlayerId[]>();
+  for (const p of round.participants) {
+    const target = trusts[p] ?? p;
+    if (target !== p) backers.set(target, [...(backers.get(target) ?? []), p]);
+  }
+  const groups = [...backers.entries()].sort((a, b) => b[1].length - a[1].length);
+  const alone = round.participants.filter((p) => !backers.has(p) && (trusts[p] ?? p) === p);
+  return [...groups, ...alone.map((id): [PlayerId, PlayerId[]] => [id, []])].map(([id, list]) => {
+    const left = list.filter((_, i) => i % 2 === 0);
+    const right = list.filter((_, i) => i % 2 === 1);
+    if (!list.length) {
+      // On their own they need no arms, only room for their name. In a crowd there isn't any.
+      const half = round.participants.length > 6 ? side(0) : 0.86;
+      return { id, backers: list, left, right, before: half, width: half * 2 };
+    }
+    return { id, backers: list, left, right, before: side(left.length), width: side(left.length) + side(right.length) };
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* The falling                                                         */
+/* ------------------------------------------------------------------ */
+
+type Fate = "lean" | "caught" | "dropped";
+
+function Figure({ id, mood, x, dress, still, fate = null, way = 1, order = 0, at = 0 }: {
+  id: PlayerId;
+  mood: Mood;
+  /** Where the feet are, in figures from the feet of whoever is catching. */
+  x: number;
+  dress?: typeof catching;
+  still?: boolean;
+  fate?: Fate | null;
+  way?: 1 | -1;
+  order?: number;
+  at?: number;
+}) {
+  const { who } = useTv();
+  const p = who(id);
   return (
-    <section aria-label="Who is counting on whom" className="flex flex-wrap items-center gap-x-3 gap-y-2" style={{ fontSize: `${size}rem` }}>
-      <h2 className="tv-eyebrow mr-1" style={{ fontSize: `${size}rem` }}>
-        <span aria-hidden>🤝 </span>The bets
-      </h2>
-      {brains.map((b, i) => (
-        <p key={b.id} className="pill tv-bet animate-pop stagger" style={vars({ "--i": i })}>
-          <Tag id={b.id} />
-          <span className="text-mute font-bold">backed by</span>
-          <span className="flex items-center gap-[0.2em]">
-            {b.backers.map((id) => (
-              <Mini key={id} id={id} size={size * 0.85} />
-            ))}
-          </span>
-          {b.self && <span className="text-mute font-bold">and themselves</span>}
-        </p>
-      ))}
-      {solo.length > 0 && (
-        <p className="pill tv-bet animate-pop stagger" style={vars({ "--i": brains.length })}>
-          <span className="flex items-center gap-[0.2em]">
-            {solo.map((id) => (
-              <Mini key={id} id={id} size={size * 0.85} />
-            ))}
-          </span>
-          <span className="font-bold">
-            {solo.length === 1 ? (
-              <>
-                <Name id={solo[0]} /> backs themselves
-              </>
-            ) : (
-              <>back themselves</>
-            )}
-          </span>
-        </p>
-      )}
-    </section>
+    <span className="trust-figure" style={{ left: `${x - 0.62}em`, zIndex: fate ? 3 - order : 2 }}>
+      <span className="trust-body" data-fate={fate ?? undefined} style={{ ...vars({ "--way": way, "--k": order }), ...after(at) }}>
+        <Character index={p.avatar} mood={p.connected || mood !== "idle" ? mood : "asleep"} costume={dress} still={still} flip={way < 0} />
+      </span>
+      <span className="sr-only">{p.name}</span>
+    </span>
   );
 }
+
+/** A caption in two halves, so that it can break in the middle when the arms are close together. */
+type Caption = [string, string];
+
+function captions(g: Group, round: TrustRoundView, name: (id: PlayerId) => string, beat?: BeatOf<"trustAnswer">): { before: Caption; after: Caption } {
+  const me = name(g.id);
+  // In a crowd the picture says who is falling, and the plate only says into whose arms.
+  if (round.participants.length > 6) return { before: [me, ""], after: [me, ""] };
+  const right = !!beat && beat.answers[g.id] === beat.correct;
+  const silent = !!beat && (beat.answers[g.id] ?? null) === null;
+  if (g.backers.length === 0)
+    return {
+      before: [me, round.twist === "noself" ? "didn't pick" : "trusts no one"],
+      after: [me, right ? "knew it" : silent ? "never answered" : "didn't know"],
+    };
+  const all = g.backers.map(name);
+  const listed = all.length < 3 ? all.join(" and ") : `${numberWord(all.length)} people`;
+  return {
+    before: [listed, `${all.length === 1 ? "trusts" : "trust"} ${me}`],
+    after: [`${me} ${right ? "caught" : "dropped"}`, all.length < 3 ? listed : listed.toLowerCase()],
+  };
+}
+
+/** One group. Without a beat they are still leaning; with one, `at` is when they let go. */
+function Fall({ g, round, beat, at = 0, split, type }: { g: Group; round: TrustRoundView; beat?: BeatOf<"trustAnswer">; at?: number; /** Captions on two lines. */ split: boolean; type: number }) {
+  const { who } = useTv();
+  const over = useLater(beat ? at + 0.5 : 0);
+  const known = !!beat && over;
+  const right = !!beat && beat.answers[g.id] === beat.correct;
+  const fate: Fate = !beat ? "lean" : right ? "caught" : "dropped";
+  const alone = g.backers.length === 0;
+  // Backing yourself pays the same as being caught. In "No Egos" these are the ones who never picked anybody.
+  const paid = known && right && !(alone && round.twist === "noself");
+  const lean = (id: PlayerId, k: number, way: 1 | -1) => (
+    <Figure key={id} id={id} mood={!known || right ? "win" : "shock"} dress={falling} still x={g.before - way * (REACH + k * NEXT)} fate={fate} way={way} order={k} at={at + k * 0.09} />
+  );
+  const words = captions(g, round, (id) => who(id).name, beat);
+  const [first, second] = known ? words.after : words.before;
+  return (
+    <li className="trust-group" style={{ width: `${g.width}em` }}>
+      <span className="trust-floor">
+        {g.left.map((id, k) => lean(id, k, 1))}
+        {g.right.map((id, k) => lean(id, k, -1))}
+        <Figure
+          id={g.id}
+          x={g.before}
+          dress={alone ? falling : right || !known ? catching : undefined}
+          mood={!known ? (alone ? "sly" : "idle") : right ? "win" : "shock"}
+        />
+        {paid && (
+          <span className="trust-paid" style={alone ? { left: `${g.before}em`, bottom: "1.16em" } : { left: `${g.before - REACH * 0.95}em` }}>
+            <span className="quick-points tv-mint animate-pop" style={{ bottom: 0, fontSize: `${Math.min(1.9, type + 0.3)}rem` }}>
+              +{fmt(POINTS.trustPaid * round.mult)}
+            </span>
+          </span>
+        )}
+      </span>
+      <span className="trust-caption">
+        <span key={known ? "after" : "before"} className={cx("tv-placard quick-plate", known && "animate-pop")} data-tone={known ? (right ? "mint" : "coral") : undefined} style={{ fontSize: `${type}rem` }}>
+          <span className={cx("truncate", split && "block")}>{first}</span>
+          {second && <span className={cx("truncate", split && "block")}> {second}</span>}
+        </span>
+      </span>
+    </li>
+  );
+}
+
+/** Everybody who bet on somebody, in the air. */
+function Web({ round, height, most, beat }: { round: TrustRoundView; height: number; most: number; beat?: BeatOf<"trustAnswer"> }) {
+  const { who } = useTv();
+  const groups = groupsOf(round);
+  const texts = groups.map((g) => captions(g, round, (id) => who(id).name, beat));
+  /** The type at which every caption fits its group, on one line or on two. */
+  const fits = (size: number, split: boolean) =>
+    Math.min(
+      1.9,
+      ...groups.map((g, i) => {
+        const longest = Math.max(...[texts[i].before, texts[i].after].map(([a, b]) => (split ? Math.max(a.length, b.length) : `${a} ${b}`.trim().length)));
+        return (g.width * size - 1.3) / (longest * 0.61);
+      }),
+    );
+  const one = packRows(groups, height, 2.2, most);
+  const split = round.participants.length <= 6 && fits(one.size, false) < 1.4;
+  const { rows, size } = split ? packRows(groups, height, 3.6, most) : one;
+  const type = Math.max(1.25, Math.min(split ? 1.45 : 1.9, fits(size, split)));
+  return (
+    <div className="quick-stage flex flex-col justify-end gap-[0.3rem]" style={{ height: `${height}rem` }}>
+      {rows.map((row, r) => (
+        <ul key={r} className="trust-row" style={{ fontSize: `${size}rem` }} aria-label="Who is counting on whom">
+          {row.map((g) => (
+            <Fall key={g.id} g={g} round={round} beat={beat} at={TRUST_TIMING.fall + groups.indexOf(g) * fallPace(groups.length)} split={split} type={type} />
+          ))}
+        </ul>
+      ))}
+    </div>
+  );
+}
+
 
 /* ------------------------------------------------------------------ */
 /* Steps                                                               */
 /* ------------------------------------------------------------------ */
 
-function Bet({ round }: { round: TrustRoundView }) {
+function BetStep({ round }: { round: TrustRoundView }) {
+  const done = new Set(round.done);
+  const n = round.category.length;
   return (
-    <div className="flex flex-1 flex-col gap-4">
+    <div className="flex flex-1 flex-col">
       <TimedHead>
-        <p className="tv-eyebrow" style={{ fontSize: "2rem", letterSpacing: "0.3em" }}>
-          CATEGORY
+        <p className="tv-eyebrow" style={{ fontSize: "1.8rem" }}>
+          The next question is about
         </p>
-        <h1
-          className="font-display text-gold animate-pop mt-3 font-extrabold text-balance"
-          style={{ fontSize: sizeFor(round.category.length, [[10, 9], [16, 7.5], [22, 6]], 4.8), transformOrigin: "left center" }}
-        >
+        <h1 className="font-display text-gold animate-pop leading-none font-extrabold whitespace-nowrap" style={{ fontSize: sizeFor(n, [[8, 9.5], [12, 8.4], [16, 7]], 6), transformOrigin: "0 50%" }}>
           {round.category}
         </h1>
       </TimedHead>
-      {round.category.length <= 16 && (
-        <ul className="flex flex-1 items-center justify-center gap-x-3" aria-label="The brains on offer">
-          {round.participants.map((id, i) => (
-            <li key={id} className="animate-pop stagger min-w-0" style={vars({ "--i": i })}>
-              <Actor
-                id={id}
-                mood={(["think", "happy", "idle", "sly"] as const)[i % 4]}
-                size={round.participants.length > 8 ? 4.6 : round.participants.length > 6 ? 5.6 : 6.8}
-                nameSize={round.participants.length > 6 ? 1.25 : 1.5}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="mt-auto flex flex-col items-start gap-3 pb-2">
-        <p className="font-display text-[3.4rem] font-extrabold">Whose brain do you trust?</p>
-        <PhoneCue size={2.2}>Bet on your phone. You can bet on yourself.</PhoneCue>
+      <div className="mt-4 flex items-center gap-6">
+        <p className="font-display text-[3.2rem] leading-none font-extrabold whitespace-nowrap">Whose brain do you trust?</p>
+        <PhoneCue size={1.8}>{round.twist === "noself" ? "No Egos: not your own." : "Your own counts too."}</PhoneCue>
+      </div>
+      <div className="quick-stage flex flex-1 flex-col justify-end">
+        <Lineup
+          ids={round.participants}
+          most={n <= 12 ? 9.2 : 10.6}
+          label="The brains on offer"
+          part={(id, i) => ({ mood: done.has(id) ? "sly" : "think", className: "animate-pop stagger", style: vars({ "--i": i }) })}
+        />
       </div>
     </div>
   );
 }
 
-function Options({
-  round,
-  reveal,
-}: {
-  round: TrustRoundView;
-  /** Present once the answer is out. */
-  reveal?: BeatOf<"trustAnswer">;
-}) {
-  const T = BEAT_TIMING;
-  const landed = useLater(reveal ? T.trustAnswer : 0);
+function Question({ round, small }: { round: TrustRoundView; small?: boolean }) {
+  const q = round.question ?? "";
+  return (
+    <h1 className={cx("font-display font-extrabold text-pretty", small && "text-mute")} style={{ fontSize: small ? sizeFor(q.length, [[70, 2.3]], 2) : sizeFor(q.length, [[38, 3.2], [60, 2.8], [85, 2.7]], 2.5), lineHeight: 1.12 }}>
+      {q}
+    </h1>
+  );
+}
+
+function Options({ round, beat, low }: { round: TrustRoundView; beat?: BeatOf<"trustAnswer">; low?: boolean }) {
+  const landed = useLater(beat ? BEAT_TIMING.trustAnswer : 0);
   const options = round.options ?? [];
   const longest = Math.max(0, ...options.map((o) => o.length));
-  // A big room needs the height for its bets, so the tiles give a little back.
-  const crowd = round.participants.length > 6;
   return (
-    <ol className="grid grid-cols-2 gap-x-4 gap-y-3" style={{ fontSize: sizeFor(longest, crowd ? [[28, 2.05]] : [[18, 2.4], [28, 2.1]], 1.8) }}>
+    <ol className="grid grid-cols-2 gap-x-3 gap-y-2" style={{ fontSize: low ? sizeFor(longest, [[24, 1.9]], 1.65) : sizeFor(longest, [[18, 2.3], [28, 2]], 1.8) }}>
       {options.map((text, i) => {
-        const correct = reveal?.correct === i;
-        const chose = reveal ? Object.keys(reveal.answers).filter((id) => reveal.answers[id] === i) : [];
+        const correct = beat?.correct === i;
+        const chose = beat ? Object.keys(beat.answers).filter((id) => beat.answers[id] === i) : [];
         return (
           <li
             key={i}
-            className={cx("tv-tile", crowd ? "min-h-[4.1rem]" : "min-h-[4.6rem]", !reveal && "animate-pop stagger", correct && "tv-turn-mint")}
-            style={reveal ? after(T.trustAnswer) : vars({ "--i": i })}
+            className={cx("tv-tile", !beat && "animate-pop stagger", correct && "tv-turn-mint")}
+            style={{ height: low ? "3.2rem" : "3.9rem", ...(beat ? after(BEAT_TIMING.trustAnswer) : vars({ "--i": i })) }}
           >
             {/* Wrong answers step back, but the faces on them stay bright. */}
-            <span
-              className={cx("flex min-w-0 flex-1 items-center gap-[0.6em]", reveal && !correct && "tv-step-back")}
-              style={reveal ? after(T.trustAnswer) : undefined}
-            >
+            <span className={cx("flex min-w-0 flex-1 items-center gap-[0.6em]", beat && !correct && "tv-step-back")} style={beat ? after(BEAT_TIMING.trustAnswer) : undefined}>
               <Letter i={i} />
-              <span className="min-w-0 flex-1">
-                {text}
-                {correct && <span className="sr-only"> (correct)</span>}
-              </span>
+              <span className="min-w-0 flex-1 truncate">{text}</span>
             </span>
             {chose.length > 0 && (
-              <span className="flex shrink-0 flex-wrap items-center justify-end gap-[0.25rem]" style={{ maxWidth: "13rem" }}>
-                {chose.map((id) => (
-                  <Mini key={id} id={id} size={chose.length > 5 ? 1.05 : 1.35} mood={!landed ? "think" : correct ? "win" : "sad"} />
+              <span className="flex shrink-0 items-center">
+                {chose.map((id, k) => (
+                  <Mini key={id} id={id} size={1.3} mood={!landed ? "think" : correct ? "win" : "sad"} style={{ marginLeft: k && chose.length > 4 ? "-0.9rem" : "0.2rem" }} />
                 ))}
-              </span>
-            )}
-            {correct && (
-              <span className="animate-pop font-display shrink-0 text-[1.1em] font-extrabold" style={after(T.trustAnswer)} aria-hidden>
-                ✓
               </span>
             )}
           </li>
@@ -166,129 +269,94 @@ function Options({
   );
 }
 
-function Question({ round }: { round: TrustRoundView }) {
-  const q = round.question ?? "";
-  return (
-    <h1 className="font-display font-extrabold text-pretty" style={{ fontSize: sizeFor(q.length, [[60, 3.1], [100, 2.6], [135, 2.3]], 2), lineHeight: 1.14 }}>
-      {q}
-    </h1>
-  );
-}
-
 function AnswerStep({ round }: { round: TrustRoundView }) {
-  // Ten players can fill three lines with bets, so the instruction moves up beside the category.
   const crowd = round.participants.length > 6;
   return (
-    <div className="flex flex-1 flex-col gap-3">
-      <BetBoard round={round} />
+    <div className="flex flex-1 flex-col">
       <TimedHead clock={6}>
-        <p className="tv-eyebrow flex flex-wrap items-baseline gap-x-5">
-          <span>{round.category}</span>
-          {crowd && (
-            <span className="text-paper">
-              <span aria-hidden>📱 </span>Answer on your phone. No conferring.
-            </span>
-          )}
-        </p>
-        <div className="mt-1">
-          <Question round={round} />
-        </div>
+        <p className="tv-eyebrow">{round.category}. Answer on your phone, no conferring.</p>
+        <Question round={round} />
       </TimedHead>
-      <div className="flex flex-1 flex-col justify-center">
-        <Options round={round} />
+      <div className="mt-3">
+        <Options round={round} low={crowd} />
       </div>
-      {!crowd && (
-        <div>
-          <PhoneCue size={1.5}>Answer on your phone. No conferring.</PhoneCue>
-        </div>
-      )}
+      <div className="mt-auto">
+        <Web round={round} height={crowd ? 15.4 : 13.4} most={9} />
+      </div>
     </div>
   );
 }
 
-/** "3 people bet on Maya. Maya got it right." for the most trusted brain. */
-function Verdict({ round, beat }: { round: TrustRoundView; beat: BeatOf<"trustAnswer"> }) {
+/** The one thing everybody will be talking about. */
+function Headline({ round, beat }: { round: TrustRoundView; beat: BeatOf<"trustAnswer"> }): ReactNode {
   const { who } = useTv();
-  const { brains, solo } = bets(round);
-  if (brains.length === 0) {
-    const right = solo.filter((id) => beat.answers[id] === beat.correct).length;
-    return (
-      <p>
-        Everyone backed themselves. {right === 0 ? "Nobody was right to." : right === solo.length ? "And everyone was right to." : `${right} of ${solo.length} were right to.`}
-      </p>
-    );
+  const groups = groupsOf(round);
+  const bets = groups.filter((g) => g.backers.length > 0);
+  const right = (id: PlayerId) => beat.answers[id] === beat.correct;
+  const knew = round.participants.filter(right).length;
+  if (bets.length === 0 && round.twist === "noself") return "Nobody trusted anybody. Noted.";
+  if (bets.length === 0) return knew === 0 ? "You all trusted yourselves. Oops." : knew === round.participants.length ? "You all trusted yourselves. Fair." : "You all trusted only yourselves.";
+  const dropped = bets.filter((g) => !right(g.id));
+  if (dropped.length === 0) return bets.length === 1 ? "Caught. Trust is alive." : "Nobody hit the floor. Beautiful.";
+  const worst = dropped[0];
+  const down = dropped.reduce((sum, g) => sum + g.backers.length, 0);
+  const name = who(worst.id).name;
+  if (dropped.length === 1 || worst.backers.length > (dropped[1]?.backers.length ?? 0)) {
+    const silent = beat.answers[worst.id] === null || beat.answers[worst.id] === undefined;
+    if (silent) return `${name} never even answered.`;
+    return worst.backers.length === 1 ? `${name} had one job.` : `${name} let ${numberWord(worst.backers.length).toLowerCase()} people down.`;
   }
-  const most = brains[0].backers.length;
-  const stars = brains.filter((b) => b.backers.length === most).slice(0, 2);
-  return (
-    <>
-      {stars.map((b) => {
-        const answer = beat.answers[b.id];
-        const right = answer === beat.correct;
-        return (
-          <p key={b.id}>
-            {plural(most, "person", "people")} bet on <Name id={b.id} className="text-gold" />.{" "}
-            {right ? (
-              <span className="text-mint">
-                {who(b.id).name} got it right. <span className="font-display">+{fmt(POINTS.trustPaid * round.mult)}</span> for the faithful.
-              </span>
-            ) : answer === null || answer === undefined ? (
-              <span className="text-coral">…and {who(b.id).name} did not answer.</span>
-            ) : (
-              <span className="text-coral">…and {who(b.id).name} let them down.</span>
-            )}
-          </p>
-        );
-      })}
-    </>
-  );
+  return knew === 0 && bets.length === groups.length ? "Nobody knew. Everybody fell." : `${numberWord(down)} people hit the floor.`;
 }
 
 function AnswerBeat({ round, beat }: { round: TrustRoundView; beat: BeatOf<"trustAnswer"> }) {
-  const T = BEAT_TIMING;
-  const silent = Object.keys(beat.answers).filter((id) => beat.answers[id] === null);
-  // The brain most people bet on takes the stage for the verdict.
-  const star = bets(round).brains[0];
+  const groups = groupsOf(round).length;
+  const falling = useLater(TRUST_TIMING.fall - 0.15);
+  const over = useLater(TRUST_TIMING.fall + (groups - 1) * fallPace(groups) + 0.9);
+  const answer = round.options?.[beat.correct] ?? "";
   return (
-    <div className="flex flex-1 flex-col gap-3">
-      <div>
-        <p className="tv-eyebrow">{round.category}</p>
-        <div className="mt-1">
-          <Question round={round} />
-        </div>
-      </div>
-      <Options round={round} reveal={beat} />
-      <div className="animate-rise flex flex-1 items-center gap-6" style={after(T.trustAnswer + 0.5)}>
-        {star && <Actor id={star.id} size={7} nameSize={1.4} mood={beat.answers[star.id] === beat.correct ? "win" : "shock"} className="shrink-0" />}
-        <div className="flex min-w-0 flex-1 flex-col gap-2 text-[1.9rem] leading-snug font-extrabold">
-        <Verdict round={round} beat={beat} />
-        {silent.length > 0 && (
-          <p className="text-mute flex flex-wrap items-center gap-x-3 gap-y-1 text-[1.4rem]">
-            <span>No answer:</span>
-            {silent.map((id) => (
-              <Tag key={id} id={id} />
-            ))}
-          </p>
+    <div className="flex flex-1 flex-col">
+      <div className="h-[12.4rem]">
+        {!falling ? (
+          <>
+            <Question round={round} small />
+            <div className="mt-2">
+              <Options round={round} beat={beat} low />
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-5">
+              <p className="trust-answer font-display animate-pop" style={{ fontSize: sizeFor(answer.length, [[14, 3], [24, 2.4]], 2) }}>
+                <span aria-hidden>✓ </span>
+                {answer}
+              </p>
+              {beat.note && (
+                <p className="text-paper/85 animate-fade min-w-0 flex-1 leading-snug font-bold text-pretty" style={{ fontSize: beat.note.length > 90 ? "1.5rem" : "1.7rem" }}>
+                  {beat.note}
+                </p>
+              )}
+            </div>
+            <p className="font-display mt-3 h-[4rem] text-[3.4rem] leading-none font-extrabold whitespace-nowrap" role="status">
+              {over && (
+                <span className="animate-pop block truncate py-[0.1em]" style={{ transformOrigin: "0 50%" }}>
+                  <Headline round={round} beat={beat} />
+                </span>
+              )}
+            </p>
+          </>
         )}
-        {beat.note && (
-          <p className="text-mute text-[1.6rem] leading-snug font-normal italic">
-            <span aria-hidden className="not-italic">
-              🎙️{" "}
-            </span>
-            {beat.note}
-          </p>
-        )}
-        </div>
       </div>
-      {/* The bets were on screen a moment ago. In a big room the tiles and the verdict carry the story. */}
-      {round.participants.length <= 6 && <BetBoard round={round} compact />}
+      <div className="mt-auto">
+        <Web round={round} height={18.4} most={11} beat={beat} />
+      </div>
     </div>
   );
 }
 
 export function TrustRound({ round }: { round: TrustRoundView }) {
   const { view } = useTv();
-  if (round.step === "trust") return <Bet round={round} />;
+  if (round.step === "trust") return <BetStep round={round} />;
   if (round.step === "answer") return <AnswerStep round={round} />;
   const beat = round.beats.at(-1);
   if (!beat) return null;

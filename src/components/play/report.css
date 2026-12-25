@@ -1,0 +1,150 @@
+/*
+ * The report card on the phone: the same card that went into the envelope on the
+ * TV. Flat, inked, on paper. It has to survive being a screenshot in a chat, so
+ * nothing on it is under 16px and nothing on it needs the screen around it.
+ */
+
+.report {
+  --ink-line: #22143f;
+  width: 100%;
+  max-width: 24rem;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 4px solid var(--ink-line);
+  border-radius: 1.25rem;
+  outline: 3px solid var(--color-paper);
+  background: var(--color-paper);
+  color: var(--ink-line);
+  font-size: 1rem;
+  text-align: left;
+  animation: report-deal 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+@keyframes report-deal {
+  from { opacity: 0; transform: translateY(5rem) rotate(-7deg); }
+}
+
+.report-picture {
+  position: relative;
+  height: 9.3rem;
+  overflow: hidden;
+}
+.report-rays {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: #22143f1f;
+}
+.report-character {
+  position: absolute;
+  bottom: -0.45rem;
+  left: 0.4rem;
+}
+.report-place {
+  position: absolute;
+  top: 50%;
+  right: 0.9rem;
+  min-width: 8.6rem;
+  padding: 0.5rem 0.8rem 0.6rem;
+  border: 3px solid var(--ink-line);
+  border-radius: 0.8rem;
+  background: var(--color-paper);
+  line-height: 1.15;
+  text-align: center;
+  transform: translateY(-50%) rotate(4deg);
+}
+.report-place[data-first] { background: #ffcc3d; }
+.report-nth {
+  display: block;
+  font-size: 3.4rem;
+  font-weight: 800;
+  line-height: 0.95;
+}
+.report-score {
+  display: block;
+  margin-top: 0.3rem;
+  padding-top: 0.3rem;
+  border-top: 3px solid var(--ink-line);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.report-name {
+  padding: 0.55rem 0.95rem 0.65rem;
+  background: var(--ink-line);
+  color: var(--color-paper);
+}
+
+.report-name > h2 { font-size: 1.9rem; }
+
+.report-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.75rem 0.9rem 0.7rem;
+}
+.report-award {
+  padding: 0.2rem 0.6rem 0.25rem;
+  border: 2.5px solid var(--ink-line);
+  border-radius: 0.55rem;
+  background: #ffcc3d;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.report-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 0.75rem;
+}
+.report-facts > li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.report-people {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-block: 0.55rem;
+  border-block: 3px solid var(--ink-line);
+}
+.report-people:last-child { padding-bottom: 0; border-bottom: 0; }
+.report-person {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  padding-left: 3px;
+}
+.report-tally {
+  flex: none;
+  white-space: nowrap;
+}
+.report-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.report-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0.95rem 0.45rem;
+  border-top: 3px solid var(--ink-line);
+}
+.report-issues { color: #c01f3e; }
+
+/* The number stays, and so do the names. The words between them are for screen readers here. */
+@media (max-width: 379px) {
+  .report-did { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* The narrowest phones: the place stands clear of the player. */
+@media (max-width: 359px) {
+  .report-character { left: -0.6rem; }
+  .report-place { right: 0.6rem; min-width: 7.6rem; padding-inline: 0.55rem; }
+  .report-nth { font-size: 3rem; }
+  .report-name > h2[data-long] { font-size: 1.6rem; }
+}

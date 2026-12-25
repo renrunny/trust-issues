@@ -12,7 +12,8 @@
       "truth": "CPR",
       "accept": ["giving cpr", "chest compressions", "doing cpr"],
       "decoys": ["jogging", "brushing your teeth", "falling asleep", "chewing"],
-      "note": "It runs at just over 100 beats a minute."
+      "note": "It runs at just over 100 beats a minute.",
+      "source": "https://cpr.heart.org/-/media/CPR-Files/Courses-and-Kits/Hands-Only-CPR/HandsOnly-CPR-FAQs-ucm_494175.pdf"
     },
     {
       "id": "fc-cage-skull",
@@ -21,16 +22,18 @@
       "truth": "dinosaur",
       "accept": ["dinosaur's", "tyrannosaurus", "t rex"],
       "decoys": ["vampire", "walrus", "pirate", "Roman emperor's"],
-      "note": "He had paid $276,000 for it. It went home to Mongolia."
+      "note": "He had paid $276,000 for it. It went home to Mongolia.",
+      "source": "https://www.cnbc.com/2015/12/22/actor-nicolas-cage-returns-stolen-dinosaur-skull-he-bought.html"
     },
     {
       "id": "fc-hanks-typewriters",
       "category": "Pop Culture",
-      "prompt": "Tom Hanks is such a serious collector that he wrote a whole book of short stories about them. He collects ____.",
+      "prompt": "Tom Hanks is such a serious collector that he wrote a whole book of short stories, with one in every story. He collects ____.",
       "truth": "typewriters",
       "accept": ["typewriter", "old typewriters"],
       "decoys": ["boxes of chocolates", "volleyballs", "snow globes", "spoons"],
-      "note": "He has owned well over a hundred, and gives them away to shops and fans."
+      "note": "He has owned well over a hundred, and gives them away to shops and fans.",
+      "source": "https://www.mprnews.org/story/2017/10/16/npr-books-tom-hanks-obsessed-typewriters-so-he-wrote-book-about-them"
     },
     {
       "id": "fc-ford-carpenter",
@@ -38,7 +41,8 @@
       "prompt": "Harrison Ford was not getting enough acting work before 'Star Wars', so he was making his living as a ____.",
       "truth": "carpenter",
       "decoys": ["mall Santa", "wedding singer", "bush pilot", "dog groomer"],
-      "note": "He was installing a door at a studio when George Lucas asked him to help read lines."
+      "note": "He was building an entrance for Francis Ford Coppola's offices when George Lucas walked in. Later, he was asked to help read lines.",
+      "source": "https://cinemablend.com/star-wars/story-behind-harrison-ford-being-cast-star-wars-han-solo-how-carpenter-gig-involved"
     },
     {
       "id": "fc-walken-lion",
@@ -47,7 +51,8 @@
       "truth": "lion tamer",
       "accept": ["lion-tamer", "a lion tamer"],
       "decoys": ["sad clown", "human cannonball", "tightrope walker", "popcorn thief"],
-      "note": "He said that the lion, Sheba, was more like a sweet old dog."
+      "note": "He said that the lion, Sheba, was more like a sweet old dog.",
+      "source": "https://faroutmagazine.co.uk/christopher-walken-studied-to-become-lion-tamer/"
     },
     {
       "id": "fc-swift-trees",
@@ -56,7 +61,8 @@
       "truth": "Christmas trees",
       "accept": ["christmas tree"],
       "decoys": ["pumpkins", "snakes", "tobacco", "ex-boyfriends"],
-      "note": "Her job was picking the praying mantis pods off them."
+      "note": "Her job was picking the praying mantis pods off them.",
+      "source": "https://marieclaire.com/celebrity/taylor-swift-explains-her-job-growing-up-on-christmas-tree-farm-video"
     },
     {
       "id": "fc-devito-hair",
@@ -65,25 +71,28 @@
       "truth": "hairdresser",
       "accept": ["hair dresser", "hair stylist", "hairstylist", "beautician", "cosmetologist"],
       "decoys": ["jockey", "chimney sweep", "nun", "ballet dancer"],
-      "note": "He worked in his sister's salon, and went to acting school to learn about makeup."
+      "note": "He worked in his sister's salon, and went to acting school to learn about makeup.",
+      "source": "https://www.biography.com/actors/danny-devito"
     },
     {
       "id": "fc-rogers-cardigans",
       "category": "TV",
-      "prompt": "Those famous cardigans on 'Mister Rogers' Neighborhood' were all knitted by ____.",
+      "prompt": "Those famous cardigans on 'Mister Rogers' Neighborhood' were originally knitted by ____.",
       "truth": "his mother",
       "accept": ["his mom", "mister rogers' mother", "mr rogers' mother"],
       "decoys": ["prisoners", "his mailman", "Mister Rogers himself", "a man called Trolley"],
-      "note": "One of them is now in the Smithsonian."
+      "note": "One is now in the Smithsonian. When hers wore out, the crew dyed store-bought ones in a soup pot.",
+      "source": "https://www.smithsonianmag.com/arts-culture/behind-scenes-quest-find-mister-rogers-signature-cardigans-180973283/"
     },
     {
       "id": "fc-ross-sergeant",
       "category": "TV",
-      "prompt": "Before he painted happy little trees on TV, soft-spoken Bob Ross spent 20 years as a ____.",
+      "prompt": "Before he painted happy little trees on TV, soft-spoken Bob Ross was a ____.",
       "truth": "sergeant in the Air Force",
       "accept": ["air force sergeant", "drill sergeant", "sergeant", "air force drill sergeant", "master sergeant"],
       "decoys": ["boxing referee", "bill collector", "heavy metal drummer", "prison guard"],
-      "note": "He said that he had been the guy who makes you scrub the latrine, and he promised never to scream again."
+      "note": "He retired after 20 years. He said he was the guy who makes you scrub the latrine, and he hated having to be mean and tough.",
+      "source": "https://www.snopes.com/fact-check/bob-ross-in-the-military/"
     },
     {
       "id": "fc-child-shark",
@@ -92,7 +101,8 @@
       "truth": "shark repellent",
       "accept": ["a shark repellent", "shark repellant"],
       "decoys": ["invisible gravy", "exploding pancakes", "truth cookies", "fake mustaches"],
-      "note": "Sharks kept bumping into underwater mines and setting them off."
+      "note": "Curious sharks would sometimes bump into explosives meant for German U-boats, and set them off.",
+      "source": "https://www.cia.gov/stories/story/julia-child-cooking-up-spy-ops-for-oss/"
     },
     {
       "id": "fc-queen-mechanic",
@@ -101,7 +111,8 @@
       "truth": "mechanic",
       "accept": ["truck mechanic", "truck driver", "driver and mechanic", "auto mechanic"],
       "decoys": ["spy", "parachutist", "pastry chef", "trombone player"],
-      "note": "She learned to change wheels, rebuild engines and drive heavy trucks."
+      "note": "She learned to change wheels, rebuild engines and drive heavy trucks.",
+      "source": "https://www.cbsnews.com/news/was-queen-elizabeth-ii-really-a-mechanic-during-wwii"
     },
     {
       "id": "fc-einstein-israel",
@@ -109,7 +120,8 @@
       "prompt": "In 1952, Albert Einstein was asked if he would like to be the president of ____. He politely said no.",
       "truth": "Israel",
       "decoys": ["MIT", "IBM", "the hair club", "Switzerland"],
-      "note": "He wrote that he didn't have the experience to deal properly with people."
+      "note": "He wrote that he didn't have the experience to deal properly with people.",
+      "source": "https://www.snopes.com/articles/465466/einstein-israeli-presidency/"
     },
     {
       "id": "fc-bell-ahoy",
@@ -118,7 +130,8 @@
       "truth": "ahoy",
       "accept": ["ahoy hoy", "ahoy-hoy"],
       "decoys": ["who dares?", "proceed", "Bell here", "yes, dear"],
-      "note": "He used it himself for the rest of his life."
+      "note": "He used it himself for the rest of his life.",
+      "source": "https://www.mentalfloss.com/language/words/origins-of-hello"
     },
     {
       "id": "fc-edison-morse",
@@ -127,7 +140,8 @@
       "truth": "Morse code",
       "accept": ["morse", "morse code on her hand"],
       "decoys": ["marbles", "soup", "a movie theater", "rice"],
-      "note": "She tapped back yes. They nicknamed two of their children, from his first marriage, Dot and Dash."
+      "note": "She tapped back yes. They nicknamed two of their children, from his first marriage, Dot and Dash.",
+      "source": "https://www.nps.gov/edis/learn/historyculture/mina-miller-edison.htm"
     },
     {
       "id": "fc-toto-pay",
@@ -136,7 +150,8 @@
       "truth": "the Munchkins",
       "accept": ["munchkins", "the munchkin actors", "each munchkin"],
       "decoys": ["the Tin Man", "Judy Garland", "the director", "the wizard"],
-      "note": "Her real name was Terry."
+      "note": "Her real name was Terry.",
+      "source": "https://www.cbr.com/movie-legends-revealed-was-judy-garland-paid-less-than-toto-for-the-wizard-of-oz/"
     },
     {
       "id": "fc-monopoly-maps",
@@ -145,7 +160,8 @@
       "truth": "escape maps",
       "accept": ["maps", "silk maps", "a map", "maps and files"],
       "decoys": ["tiny radios", "real cash", "love letters", "mustache wax"],
-      "note": "There were little files and real money tucked in as well."
+      "note": "There were little files and real money tucked in as well.",
+      "source": "https://snopes.com/fact-check/war-games-3/"
     },
     {
       "id": "fc-jenga-build",
@@ -154,7 +170,8 @@
       "truth": "build",
       "accept": ["to build"],
       "decoys": ["wobble", "oh no", "grandmother", "your fault"],
-      "note": "Its inventor grew up in East Africa."
+      "note": "Its inventor grew up in East Africa.",
+      "source": "https://en.wikipedia.org/wiki/Jenga"
     },
     {
       "id": "fc-twister-pretzel",
@@ -163,7 +180,8 @@
       "truth": "Pretzel",
       "accept": ["the pretzel"],
       "decoys": ["Ankle Party", "Contact", "Sorry, Ma'am", "Spaghetti Legs"],
-      "note": "Newspapers called it shocking, which did sales no harm at all."
+      "note": "Sears thought it was too risqué for its catalog. Then Johnny Carson played it on TV, and it sold by the million.",
+      "source": "https://www.history.com/articles/how-johnny-carson-saved-twister"
     },
     {
       "id": "fc-rubik-month",
@@ -172,7 +190,8 @@
       "truth": "a month",
       "accept": ["one month", "about a month", "over a month", "1 month"],
       "decoys": ["ten minutes", "eleven years", "his whole class", "a hammer"],
-      "note": "He wasn't sure at first that it could be done at all."
+      "note": "He wasn't sure at first that it could be done at all.",
+      "source": "https://qz.com/935952/it-took-the-inventor-of-the-rubiks-cube-a-month-to-solve-his-own-puzzle"
     },
     {
       "id": "fc-lincoln-logs",
@@ -181,7 +200,8 @@
       "truth": "architect",
       "accept": ["frank lloyd wright", "american architect"],
       "decoys": ["president", "lumberjack", "log flume designer", "arsonist"],
-      "note": "His father was Frank Lloyd Wright."
+      "note": "His father was Frank Lloyd Wright.",
+      "source": "https://99percentinvisible.org/article/lincoln-logs-the-modular-legacy-of-architect-frank-lloyd-wrights-second-son/"
     },
     {
       "id": "fc-iceland-app",
@@ -190,7 +210,8 @@
       "truth": "related",
       "accept": ["cousins", "relatives", "related to each other"],
       "decoys": ["vampires", "married", "Danish", "elves"],
-      "note": "It checks a family tree that goes back more than a thousand years."
+      "note": "It checks a family tree that goes back more than a thousand years.",
+      "source": "https://www.mentalfloss.com/culture/social-media/app-keeps-icelanders-dating-their-relatives"
     },
     {
       "id": "fc-iceland-elves",
@@ -199,7 +220,8 @@
       "truth": "elves",
       "accept": ["elf", "hidden people", "the elves"],
       "decoys": ["sleepy volcanoes", "Vikings", "ghosts", "trolls' Wi-Fi"],
-      "note": "One big 'elf church' rock was carefully lifted out of the way first."
+      "note": "One big 'elf church' rock was carefully lifted out of the way first.",
+      "source": "https://icelandmonitor.mbl.is/news/news/2015/03/18/elves_make_compromise_with_road_administration"
     },
     {
       "id": "fc-wife-carrying",
@@ -207,7 +229,8 @@
       "prompt": "At the World Wife Carrying Championships in Finland, the winner gets his wife's weight in ____.",
       "truth": "beer",
       "decoys": ["salmon", "gold", "apologies", "cheese"],
-      "note": "She doesn't have to be your own wife. You can borrow the neighbor's."
+      "note": "She doesn't have to be your own wife. You can borrow the neighbor's.",
+      "source": "https://www.thevintagenews.com/2017/02/25/anyway-the-bizarre-sport-of-wife-carrying-where-the-winner-takes-home-his-wifes-weight-in-beer/"
     },
     {
       "id": "fc-norway-texas",
@@ -216,7 +239,8 @@
       "truth": "crazy",
       "accept": ["wild", "insane", "out of control", "totally crazy"],
       "decoys": ["huge", "hot", "full of cows", "closed on Sundays"],
-      "note": "It goes back to old cowboy books and movies."
+      "note": "It goes back to old cowboy books and movies.",
+      "source": "https://www.snopes.com/fact-check/texas-slang-crazy-norway/"
     },
     {
       "id": "fc-bhutan",
@@ -224,7 +248,8 @@
       "prompt": "Most countries measure their Gross National Product. The kingdom of Bhutan measures Gross National ____.",
       "truth": "Happiness",
       "decoys": ["Cheese", "Napping", "Weirdness", "Height"],
-      "note": "They have a commission for it, and a survey with well over a hundred questions."
+      "note": "They check it with a national survey that has well over a hundred questions.",
+      "source": "https://www.bbs.bt/gross-national-happiness-commission-officially-dissolves"
     },
     {
       "id": "fc-hell-norway",
@@ -232,7 +257,8 @@
       "prompt": "There's a real village in Norway that freezes over almost every winter. It is called ____.",
       "truth": "Hell",
       "decoys": ["Brrr", "Florida", "Satansberg", "Regret"],
-      "note": "There's a sign on the railway station that tourists love to stand under."
+      "note": "There's a sign on the railway station that tourists love to stand under.",
+      "source": "https://messynessychic.com/2014/04/30/welcome-to-hell-the-norwegian-town-that-freezes-over-every-winter"
     },
     {
       "id": "fc-scots-snow",
@@ -240,7 +266,8 @@
       "prompt": "Researchers in Glasgow counted the words that Scots has for ____, and found more than 400 of them.",
       "truth": "snow",
       "decoys": ["rain", "whisky", "sheep", "grumpy men"],
-      "note": "One is 'skelf', which is a large snowflake."
+      "note": "One is 'skelf', which is a large snowflake.",
+      "source": "https://www.gla.ac.uk/news/archiveofnews/2015/september/headline_424233_en.html"
     },
     {
       "id": "fc-autobahn-gas",
@@ -249,7 +276,8 @@
       "truth": "run out of gas",
       "accept": ["run out of fuel", "run out of petrol", "running out of gas"],
       "decoys": ["honk", "drive in socks", "sneeze", "eat a pretzel"],
-      "note": "You can be fined for walking along it to get some, too."
+      "note": "You can be fined for walking along it to get some, too.",
+      "source": "https://www.jalopnik.com/2220691/rules-to-know-for-driving-on-autobahn-germany/"
     },
     {
       "id": "fc-vatican-atm",
@@ -257,7 +285,8 @@
       "prompt": "There is a cash machine in Vatican City that offers its instructions in ____.",
       "truth": "Latin",
       "decoys": ["song", "Klingon", "whispers", "the voice of the Pope"],
-      "note": "It asks you to insert your card, more or less, so that you may learn which accounts are allowed."
+      "note": "Roughly, it asks you to insert your card so that you may come to understand the method to be used.",
+      "source": "https://kottke.org/12/04/vatican-city-atms-use-latin"
     },
     {
       "id": "fc-churchill-bears",
@@ -266,7 +295,8 @@
       "truth": "polar bear",
       "accept": ["polar bears", "bear"],
       "decoys": ["moose", "bad date", "blizzard", "Mountie"],
-      "note": "There's a special jail for the ones who keep coming into town."
+      "note": "There's a special jail for the ones who keep coming into town.",
+      "source": "https://westernwheel.ca/wheels-west/keep-your-cars-and-homes-unlocked-bears-roam-through-churchill-9817090"
     },
     {
       "id": "fc-melon-day",
@@ -275,7 +305,8 @@
       "truth": "the melon",
       "accept": ["melons", "melon", "a melon", "the muskmelon"],
       "decoys": ["the camel", "the nap", "the president's hat", "grandmothers"],
-      "note": "It was created in 1994, and there is dancing."
+      "note": "It was created in 1994, and there is dancing.",
+      "source": "https://www.rferl.org/a/turkmenistan-melon-day/25072164.html"
     },
     {
       "id": "fc-kitkat-luck",
@@ -284,7 +315,8 @@
       "truth": "exams",
       "accept": ["an exam", "their exams", "tests", "a test", "college entrance exams"],
       "decoys": ["weddings", "breakups", "swimming", "arm wrestling"],
-      "note": "You can even mail one with a good luck message written on the box."
+      "note": "You can even mail one with a good luck message written on the box.",
+      "source": "https://kotaku.com/why-kit-kats-are-good-luck-for-japanese-students-1832417610"
     },
     {
       "id": "fc-dingo-fence",
@@ -293,7 +325,8 @@
       "truth": "dingoes",
       "accept": ["dingos", "dingo", "wild dogs"],
       "decoys": ["spiders", "New Zealanders", "kangaroos", "the sea"],
-      "note": "It protects the sheep in the south-east."
+      "note": "It protects the sheep in the south-east.",
+      "source": "https://en.wikipedia.org/wiki/Dingo_Fence"
     },
     {
       "id": "fc-santa-postcode",
@@ -302,7 +335,8 @@
       "truth": "H0H 0H0",
       "accept": ["hoh oho", "hoho", "ho ho ho", "h0h0h0"],
       "decoys": ["N0R TH1", "SNO W1Y", "C00 K1E", "X0X 0X0"],
-      "note": "Volunteers have answered millions of letters, in more than 30 languages."
+      "note": "Volunteers have answered millions of letters, in more than 30 languages.",
+      "source": "https://www.canadapost-postescanada.ca/cpc/en/our-company/write-letter-to-santa.page"
     },
     {
       "id": "fc-denmark-cinnamon",
@@ -310,7 +344,8 @@
       "prompt": "In Denmark, if you are still single on your 25th birthday, your friends tie you to something and cover you in ____.",
       "truth": "cinnamon",
       "decoys": ["wedding invitations", "honey", "rye bread", "herring"],
-      "note": "If you're still single at 30, they switch to pepper."
+      "note": "If you're still single at 30, they switch to pepper.",
+      "source": "https://www.remitly.com/blog/lifestyle-culture/what-is-the-age-25-rule-in-denmark-cinnamon-pepper-birthday-prank/"
     },
     {
       "id": "fc-tooth-mouse",
@@ -319,7 +354,8 @@
       "truth": "mouse",
       "accept": ["a mouse", "little mouse", "rat"],
       "decoys": ["tiny bullfighter", "dentist", "goose", "nun"],
-      "note": "His name is Ratoncito Pérez, and he has a little museum in Madrid."
+      "note": "His name is Ratoncito Pérez, and he has a little museum in Madrid.",
+      "source": "https://www.esmadrid.com/en/tourist-information/raton-perez-house-musuem"
     },
     {
       "id": "fc-befana",
@@ -328,7 +364,8 @@
       "truth": "witch",
       "accept": ["a witch"],
       "decoys": ["goat", "plumber", "uncle", "pirate"],
-      "note": "Her name is Befana, and she sweeps the floor before she goes."
+      "note": "Her name is Befana, and she sweeps the floor before she goes.",
+      "source": "https://www.thecollector.com/history-la-befana/"
     },
     {
       "id": "fc-caracas-skates",
@@ -337,7 +374,8 @@
       "truth": "roller skates",
       "accept": ["rollerskates", "skates", "roller-skates"],
       "decoys": ["donkeys", "stilts", "each other's shoulders", "scooters"],
-      "note": "Streets were closed to cars so that everybody could get there safely."
+      "note": "Streets were closed to cars so that everybody could get there safely.",
+      "source": "https://www.latinpost.com/articles/4882/20131217/christmas-latin-christmas-caracas-venezuela-venezuela-misas-de-aguinaldo-roller-skating-on-christmas.htm"
     },
     {
       "id": "fc-caganer",
@@ -346,7 +384,8 @@
       "truth": "pooping",
       "accept": ["pooing", "going to the bathroom", "taking a poop", "squatting"],
       "decoys": ["asleep", "juggling", "on fire", "late"],
-      "note": "He's called the caganer, and you can buy one that looks like almost any celebrity."
+      "note": "He's called the caganer, and you can buy one that looks like almost any celebrity.",
+      "source": "https://www.catalannews.com/christmas-2026/item/rodri-haaland-ed-sheeran-and-el-mago-pop-among-this-years-new-pooping-caganers"
     },
     {
       "id": "fc-yule-cat",
@@ -355,7 +394,8 @@
       "truth": "new clothes",
       "accept": ["clothes", "new clothing", "clothing", "something to wear", "socks"],
       "decoys": ["a kiss", "fish", "a husband", "coal"],
-      "note": "It was a good way to get people to finish the knitting on time."
+      "note": "It was a good way to get people to finish the knitting on time.",
+      "source": "https://www.smithsonianmag.com/smart-news/each-christmas-icelands-yule-cat-takes-fashion-policing-extreme-180961420/"
     },
     {
       "id": "fc-gavle-goat",
@@ -364,7 +404,8 @@
       "truth": "burned it down",
       "accept": ["set it on fire", "burned it", "burnt it down", "set fire to it"],
       "decoys": ["ridden it", "stolen its beard", "moved into it", "married it"],
-      "note": "People have bet on whether it will make it to Christmas."
+      "note": "People have bet on whether it will make it to Christmas.",
+      "source": "https://en.wikipedia.org/wiki/G%C3%A4vle_goat"
     },
     {
       "id": "fc-ukraine-spiders",
@@ -373,7 +414,8 @@
       "truth": "spider webs",
       "accept": ["spiderwebs", "cobwebs", "spiders", "a spider web"],
       "decoys": ["vodka bottles", "false teeth", "fish scales", "onions"],
-      "note": "In the old story, a spider decorated a poor family's tree while they slept."
+      "note": "In the old story, a spider decorated a poor family's tree while they slept.",
+      "source": "https://manor.edu/christmas-spiders-heres-more-on-a-ukrainian-holiday-tradition/"
     },
     {
       "id": "fc-oklahoma-melon",
@@ -382,7 +424,8 @@
       "truth": "watermelon",
       "accept": ["water melon"],
       "decoys": ["cheeseburger", "pumpkin pie", "corn dog", "pickle"],
-      "note": "The senator behind it argued that it's related to the cucumber."
+      "note": "The senator behind it argued that it's related to the cucumber.",
+      "source": "https://newson6.com/story/5e3688312f69d76f6209e533/watermelon-officially-becomes-state-vegetable"
     },
     {
       "id": "fc-conch-bread",
@@ -391,7 +434,8 @@
       "truth": "stale bread",
       "accept": ["bread", "a loaf of bread", "stale cuban bread", "cuban bread", "a loaf of stale bread"],
       "decoys": ["a key lime pie", "a pelican", "a flip-flop", "a rubber chicken"],
-      "note": "Then they asked for a billion dollars in foreign aid."
+      "note": "Then they asked for a billion dollars in foreign aid.",
+      "source": "https://en.wikipedia.org/wiki/Conch_Republic"
     },
     {
       "id": "fc-ding-dong",
@@ -400,7 +444,8 @@
       "truth": "Ding Dong",
       "accept": ["dingdong"],
       "decoys": ["Taco", "Oops", "Jingle", "Little Thud"],
-      "note": "It was named after two men called Bell who had a store there."
+      "note": "It was named after two men called Bell who had a store there.",
+      "source": "https://texasescapes.com/CentralTexasTownsNorth/DingDongTexas/DingDongTexas.htm"
     },
     {
       "id": "fc-utah-jello",
@@ -409,7 +454,8 @@
       "truth": "Jell-O",
       "accept": ["jello", "jell o"],
       "decoys": ["raw onion", "ice", "ketchup", "beef jerky"],
-      "note": "The state eats more of it per person than almost anywhere else."
+      "note": "The state eats more of it per person than almost anywhere else.",
+      "source": "https://le.utah.gov/~2001/bills/sbillenr/SR0005.htm"
     },
     {
       "id": "fc-aldrin-moon",
@@ -417,7 +463,8 @@
       "prompt": "Buzz Aldrin was the second man on the Moon. By pure chance, his mother's maiden name was ____.",
       "truth": "Moon",
       "decoys": ["Armstrong", "Rocket", "Lightyear", "Second"],
-      "note": "Marion Moon was born in 1903, the year of the first airplane flight."
+      "note": "Marion Moon was born in 1903, the year of the first airplane flight.",
+      "source": "https://www.snopes.com/fact-check/buzz-aldrin-mother-moon/"
     },
     {
       "id": "fc-gagarin-tire",
@@ -426,7 +473,8 @@
       "truth": "pee on a tire",
       "accept": ["pee", "urinate", "pee on the tire", "urinate on the tire", "pee on the bus", "urinate on a tire"],
       "decoys": ["buy a sandwich", "call his mother", "ask for directions", "feed a goose"],
-      "note": "Astronauts leaving from the same place kept up the tradition for decades."
+      "note": "Astronauts leaving from the same place kept up the tradition for decades.",
+      "source": "https://www.esa.int/About_Us/ESA_history/50_years_of_humans_in_space/Gagarin_s_traditions"
     },
     {
       "id": "fc-apollo-customs",
@@ -435,7 +483,8 @@
       "truth": "a customs form",
       "accept": ["customs forms", "customs form", "a customs declaration"],
       "decoys": ["a complaint form", "a parking ticket", "a visitor survey", "their time sheets"],
-      "note": "Under what they were bringing in, it said: moon rock and moon dust samples."
+      "note": "Under what they were bringing in, it said: moon rock and moon dust samples.",
+      "source": "https://www.space.com/7044-moon-apollo-astronauts-customs.html"
     },
     {
       "id": "fc-moon-poop",
@@ -444,16 +493,18 @@
       "truth": "poop",
       "accept": ["poo", "waste", "human waste", "pee"],
       "decoys": ["laundry", "autographs", "leftovers", "toenails"],
-      "note": "Scientists would love to go and get them, to see whether anything is still alive."
+      "note": "Scientists would love to go and get them, to see whether anything is still alive.",
+      "source": "https://www.sciencefocus.com/space/why-is-there-poo-on-the-moon/"
     },
     {
       "id": "fc-space-steak",
       "category": "Space",
       "prompt": "Astronauts coming in from a spacewalk say that space leaves a smell on their suits, a bit like ____.",
       "truth": "burnt steak",
-      "accept": ["steak", "seared steak", "burned steak", "gunpowder", "burnt meat", "welding fumes"],
+      "accept": ["steak", "seared steak", "burned steak", "gunpowder", "burnt meat", "welding fumes", "hot metal", "burnt metal", "metal"],
       "decoys": ["new car", "wet dog", "vanilla", "old gym socks"],
-      "note": "NASA once asked a perfume maker to recreate it for training."
+      "note": "NASA once asked a perfume maker to recreate it for training.",
+      "source": "https://proof.csmonitor.com/Science/2012/0723/Space-smells-like-seared-steak-hot-metal-astronauts-report"
     },
     {
       "id": "fc-taller-morning",
@@ -461,8 +512,9 @@
       "prompt": "Because your spine squashes down during the day, you are a little bit taller ____.",
       "truth": "in the morning",
       "accept": ["morning", "when you wake up", "in the mornings"],
-      "decoys": ["on Fridays", "underwater", "when you lie", "in California"],
-      "note": "It can be as much as half an inch."
+      "decoys": ["on Fridays", "on your birthday", "when you're nervous", "in California"],
+      "note": "It can be as much as half an inch.",
+      "source": "https://indianapublicmedia.org/amomentofscience/tall/"
     },
     {
       "id": "fc-long-words",
@@ -471,7 +523,8 @@
       "truth": "long words",
       "accept": ["big words", "long word"],
       "decoys": ["hippos in glasses", "doctors", "monsters", "spelling bees"],
-      "note": "Whoever came up with that was not trying to help."
+      "note": "Whoever came up with that was not trying to help.",
+      "source": "https://www.sciencefocus.com/science/what-is-hippopotomonstrosesquippedaliophobia"
     },
     {
       "id": "fc-peanut-roof",
@@ -480,7 +533,8 @@
       "truth": "peanut butter",
       "accept": ["peanutbutter"],
       "decoys": ["spiders", "your tongue", "communion wafers", "a stamp"],
-      "note": "The first part comes from the Latin name for the peanut."
+      "note": "The first part comes from the Latin name for the peanut.",
+      "source": "https://barrypopik.com/blog/arachibutyrophobia"
     },
     {
       "id": "fc-aglet",
@@ -489,7 +543,8 @@
       "truth": "aglet",
       "accept": ["aiglet"],
       "decoys": ["ankler", "endlet", "oopsie", "itlet"],
-      "note": "It comes from an old French word for a needle."
+      "note": "It comes from an old French word for a needle.",
+      "source": "https://www.merriam-webster.com/dictionary/aglets"
     },
     {
       "id": "fc-petrichor",
@@ -498,7 +553,8 @@
       "truth": "petrichor",
       "accept": ["petricor"],
       "decoys": ["dampness", "pluvio", "soggle", "moistery"],
-      "note": "Two Australian scientists came up with it in 1964."
+      "note": "Two Australian scientists came up with it in 1964.",
+      "source": "https://www.csiro.au/en/news/All/Articles/2015/March/The-smell-of-rain-how-our-scientists-invented-a-new-word"
     },
     {
       "id": "fc-overmorrow",
@@ -506,8 +562,9 @@
       "prompt": "English once had a single word for 'the day after tomorrow'. It was ____.",
       "truth": "overmorrow",
       "accept": ["over-morrow"],
-      "decoys": ["nextmorrow", "twomorrow", "laterday", "procrastinate"],
-      "note": "The Germans still have theirs. It's 'übermorgen'."
+      "decoys": ["nextmorrow", "twomorrow", "laterday", "morrowmost"],
+      "note": "The Germans still have theirs. It's 'übermorgen'.",
+      "source": "https://wordsmith.org/words/overmorrow.html"
     },
     {
       "id": "fc-achoo",
@@ -516,7 +573,8 @@
       "truth": "ACHOO",
       "accept": ["achoo syndrome", "a-choo"],
       "decoys": ["SNOT", "BLESS YOU", "TISSUE", "WHEEE"],
-      "note": "The A stands for autosomal, and it gets worse from there."
+      "note": "The A stands for autosomal, and it gets worse from there.",
+      "source": "https://ncbi.nlm.nih.gov/medgen/C1863416"
     },
     {
       "id": "fc-muscle-mouse",
@@ -525,7 +583,8 @@
       "truth": "little mouse",
       "accept": ["small mouse", "tiny mouse", "mouse"],
       "decoys": ["big liar", "strong bean", "meat pillow", "angry fish"],
-      "note": "The Romans thought that a flexed arm looked like a mouse running about under the skin."
+      "note": "The Romans thought that a flexed arm looked like a mouse running about under the skin.",
+      "source": "https://www.saturdayeveningpost.com/2024/07/in-a-word-of-mice-and-muscle/"
     },
     {
       "id": "fc-avocado-word",
@@ -534,7 +593,8 @@
       "truth": "testicles",
       "accept": ["testicle", "balls", "testes"],
       "decoys": ["grandmothers", "bald men", "politicians", "hangovers"],
-      "note": "You'll never look at a pair of them the same way again."
+      "note": "You'll never look at a pair of them the same way again.",
+      "source": "https://www.wordorigins.org/big-list-entries/avocado-guacamole"
     },
     {
       "id": "fc-omg-churchill",
@@ -543,7 +603,8 @@
       "truth": "Winston Churchill",
       "accept": ["churchill"],
       "decoys": ["his cat", "the Pope", "Queen Victoria", "the enemy"],
-      "note": "He even spelled it out: Oh! My God!"
+      "note": "He even spelled it out: Oh! My God!",
+      "source": "https://www.smithsonianmag.com/smart-news/the-first-use-of-omg-was-in-a-1917-letter-to-winston-churchill-145636383/"
     },
     {
       "id": "fc-vaseline",
@@ -552,7 +613,8 @@
       "truth": "ate a spoonful",
       "accept": ["ate some", "ate a spoonful of it", "ate it", "swallowed a spoonful"],
       "decoys": ["bathed in it", "combed his hair with it", "fed it to his horse", "brushed his teeth with it"],
-      "note": "Please leave yours in the bathroom."
+      "note": "At least, that's what he told people. Please leave yours in the bathroom.",
+      "source": "https://en.wikipedia.org/wiki/Robert_Chesebrough"
     },
     {
       "id": "fc-listerine",
@@ -561,7 +623,8 @@
       "truth": "floors",
       "accept": ["the floor", "floor", "wounds", "surgical instruments"],
       "decoys": ["chimneys", "horses", "wedding rings", "windows"],
-      "note": "It started out as a surgical antiseptic in 1879."
+      "note": "It started out as a surgical antiseptic in 1879.",
+      "source": "https://en.wikipedia.org/wiki/Listerine"
     },
     {
       "id": "fc-heels-men",
@@ -570,7 +633,8 @@
       "truth": "men",
       "accept": ["male nobles", "men on horseback", "noblemen"],
       "decoys": ["short nuns", "stilt walkers", "cheese makers", "burglars"],
-      "note": "They came from Persia, where riders wore them to stay in their stirrups."
+      "note": "They came from Persia, where riders wore them to stay in their stirrups.",
+      "source": "https://www.popsci.com/technology/high-heel-history/"
     },
     {
       "id": "fc-treadmill",
@@ -579,7 +643,8 @@
       "truth": "prisoners",
       "accept": ["criminals", "prison inmates", "inmates", "lazy prisoners"],
       "decoys": ["lazy horses", "January", "restless children", "the king's belly"],
-      "note": "They climbed for hours a day, and it ground flour or pumped water. So nothing has changed."
+      "note": "They climbed for hours a day, and it ground flour or pumped water. So nothing has changed.",
+      "source": "https://daily.jstor.org/treadmills-were-meant-to-be-atonement-machines"
     },
     {
       "id": "fc-cart-actors",
@@ -588,7 +653,8 @@
       "truth": "fake shoppers",
       "accept": ["models", "actors", "people", "fake customers"],
       "decoys": ["circus elephants", "his nephews", "monkeys", "boy scouts"],
-      "note": "Men thought that they looked weak, and women said that they had pushed enough strollers."
+      "note": "Men thought that they looked weak, and women said that they had pushed enough strollers.",
+      "source": "https://www.npr.org/2025/03/29/nx-s1-5340722/the-history-of-the-shopping-cart"
     },
     {
       "id": "fc-hollywoodland",
@@ -597,7 +663,8 @@
       "truth": "Hollywoodland",
       "accept": ["hollywood land"],
       "decoys": ["Hollywooded", "Honk Honk", "Hollywood Homes", "Actors Wanted"],
-      "note": "The last four letters came down in 1949."
+      "note": "The last four letters came down in 1949.",
+      "source": "https://www.snopes.com/fact-check/hollywood-sign-hollywoodland/"
     },
     {
       "id": "fc-nike-swoosh",
@@ -606,16 +673,18 @@
       "truth": "$35",
       "accept": ["35 dollars", "thirty-five dollars", "35"],
       "decoys": ["in sneakers", "$10,000", "nothing", "one cookie"],
-      "note": "Years later, the company thanked her with stock and a gold swoosh ring."
+      "note": "Years later, the company thanked her with stock and a gold swoosh ring.",
+      "source": "https://www.espn.com/espn/story/_/id/16286876/how-college-student-carolyn-davidson-created-nike-swoosh"
     },
     {
       "id": "fc-pepsi-subs",
       "category": "Brand Secrets",
-      "prompt": "In 1989, the Soviet Union paid for its Pepsi partly with a fleet of old ____.",
+      "prompt": "In 1989, Pepsi made a deal to help the Soviet Union sell off a fleet of old ____.",
       "truth": "submarines",
       "accept": ["warships", "navy ships", "ships", "subs"],
-      "decoys": ["ice cream trucks", "tanks", "ballet dancers", "school buses"],
-      "note": "They were sold for scrap, but for a moment Pepsi had one of the bigger navies in the world."
+      "decoys": ["ice cream trucks", "tanks", "fire engines", "school buses"],
+      "note": "Seventeen of them, all bound for the scrapyard. Pepsi was only the middleman, so it never really had a navy.",
+      "source": "https://foreignpolicy.com/2021/11/27/pepsi-navy-soviet-ussr"
     },
     {
       "id": "fc-taco-mir",
@@ -624,7 +693,8 @@
       "truth": "a space station",
       "accept": ["the mir space station", "mir", "space station"],
       "decoys": ["a whale", "lightning", "a cruise ship", "the Pope"],
-      "note": "It was Russia's old space station, Mir, coming down. It missed."
+      "note": "It was Russia's old space station, Mir, coming down. It missed.",
+      "source": "https://www.lsop.colostate.edu/2015/10/30/lsop-history-mir-space-station-taco-bell-target/"
     },
     {
       "id": "fc-spaghetti-trees",
@@ -633,7 +703,8 @@
       "truth": "spaghetti",
       "accept": ["pasta"],
       "decoys": ["bacon", "money", "cheese", "yogurt"],
-      "note": "Viewers called in to ask how to grow their own."
+      "note": "Viewers called in to ask how to grow their own.",
+      "source": "https://hoaxes.org/archive/permalink/the_swiss_spaghetti_harvest/"
     },
     {
       "id": "fc-left-whopper",
@@ -642,15 +713,17 @@
       "truth": "left-handed people",
       "accept": ["lefties", "left handed people", "left handers", "left-handers"],
       "decoys": ["dogs", "tall people", "divorced dads", "people in a hurry"],
-      "note": "Thousands went in and asked for one, and others asked for the old, right-handed kind."
+      "note": "Thousands went in and asked for one, and others asked for the old, right-handed kind.",
+      "source": "https://hoaxes.org/af_database/permalink/the_left-handed_whopper/"
     },
     {
       "id": "fc-disney-size",
       "category": "Disney & Pixar",
       "prompt": "Walt Disney World in Florida is about as big as the whole city of ____.",
       "truth": "San Francisco",
-      "decoys": ["Paris, Texas", "New Orleans", "Boise", "Atlantis"],
-      "note": "That's about 40 square miles."
+      "decoys": ["Chicago", "New Orleans", "Boise", "Atlantis"],
+      "note": "That's about 40 square miles.",
+      "source": "https://en.wikipedia.org/wiki/Paris,_TX"
     },
     {
       "id": "fc-groening-family",
@@ -659,7 +732,8 @@
       "truth": "his own family",
       "accept": ["his family", "his parents and sisters", "family members", "his family members"],
       "decoys": ["his ex-girlfriends", "his goldfish", "U.S. presidents", "his lawyers"],
-      "note": "His parents are Homer and Margaret, and his sisters are Lisa and Maggie."
+      "note": "His parents were Homer and Margaret, and his sisters are Lisa and Maggie.",
+      "source": "https://www.deseret.com/1990/4/14/18856373/only-the-names-are-the-same-for-tv-clan-creator-s-family/"
     },
     {
       "id": "fc-lightsaber",
@@ -668,16 +742,18 @@
       "truth": "a film projector",
       "accept": ["a movie projector", "a projector", "film projector", "projector"],
       "decoys": ["a refrigerator", "an angry wasp", "a humming monk", "an electric razor"],
-      "note": "The sound designer found it by accident, when he walked past a TV with a broken microphone cable."
+      "note": "The sound designer found it by accident, when he walked past a TV with a broken microphone cable.",
+      "source": "https://www.diyphotography.net/the-lightsaber-sound-was-inspired-by-a-video-projector-engine-and-a-tv-set/"
     },
     {
       "id": "fc-moment",
       "category": "Words",
-      "prompt": "In the Middle Ages, a 'moment' was an exact length of time. It lasted ____.",
+      "prompt": "In the Middle Ages, a 'moment' was a real unit of time. On average, it lasted ____.",
       "truth": "90 seconds",
       "accept": ["ninety seconds", "a minute and a half", "1.5 minutes", "one and a half minutes"],
       "decoys": ["one breath", "11 minutes", "the length of a prayer", "a chicken's lap of the yard"],
-      "note": "There were forty of them in every hour."
+      "note": "There were forty of them in every hour.",
+      "source": "https://en.wikipedia.org/wiki/Moment_(unit)"
     },
     {
       "id": "fc-hydrox",
@@ -685,7 +761,8 @@
       "prompt": "Oreos weren't the original chocolate sandwich cookie. They came out four years after a very similar one called ____.",
       "truth": "Hydrox",
       "decoys": ["Dunkers", "Zoreo", "Blackouts", "Moonwich"],
-      "note": "Everybody thought that they were the copycat."
+      "note": "Everybody thought that they were the copycat.",
+      "source": "https://www.atlasobscura.com/articles/hydrox-cookies-oreo"
     },
     {
       "id": "fc-band-aid",
@@ -694,7 +771,8 @@
       "truth": "wife",
       "accept": ["new wife"],
       "decoys": ["cat", "boss", "grandmother", "assistant"],
-      "note": "Sales were slow, until the company gave them to the Boy Scouts for free."
+      "note": "Sales were slow, until the company gave them to the Boy Scouts for free.",
+      "source": "https://www.jnj.com/our-heritage/history-of-band-aid-brand-adhesive-bandages-invention"
     },
     {
       "id": "fc-diamond-rain",
@@ -703,7 +781,8 @@
       "truth": "diamonds",
       "accept": ["diamond"],
       "decoys": ["gasoline", "frogs", "soup", "glass"],
-      "note": "The pressure squeezes the carbon until it turns solid and sinks."
+      "note": "The pressure squeezes the carbon until it turns solid and sinks.",
+      "source": "https://www.smithsonianmag.com/smart-news/its-raining-diamonds-inside-neptune-and-uranus-180964589/"
     }
   ]
 }

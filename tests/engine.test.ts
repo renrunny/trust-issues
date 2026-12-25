@@ -5,7 +5,7 @@ import { standings } from "@/game/finale";
 import { ALL_STYLES } from "@/game/pacing";
 import { playlistContentIds } from "@/game/playlist";
 import type { FibRound, TrustRound } from "@/game/types";
-import { as, HOST, Sim } from "./sim";
+import { as, HOST, PLAIN, Sim } from "./sim";
 
 describe("lobby and joining", () => {
   it("gives every player a unique id and avatar", () => {
@@ -498,7 +498,9 @@ describe("whole games", () => {
         const kinds = sim.state.playlist.filter((it) => it.kind !== "board").map((it) => it.kind);
         expect(kinds.length).toBe(length === "short" ? 6 : 14);
         // A full show has room for every game; a short one for six different ones.
-        expect(new Set(kinds).size).toBe(length === "short" ? 6 : ALL_STYLES.length);
+        expect(new Set(kinds).size).toBe(length === "short" ? 6 : ALL_STYLES.length + 1);
+        expect(kinds.at(-1)).toBe("detector");
+        expect(kinds).toContain("fib");
         expect(sim.state.players.every((p) => p.score >= 0 && Number.isInteger(p.score))).toBe(true);
         const beats = sim.state.stageBeats.map((b) => b.t);
         expect(beats[beats.length - 1]).toBe("winner");
@@ -509,13 +511,17 @@ describe("whole games", () => {
     }
   }
 
-  it("multiplies points by 1, 2 and 3 across the acts, and ends on a Final Fib worth 4", () => {
-    const sim = new Sim(4, { settings: { length: "full" } });
-    sim.start();
-    const items = sim.state.playlist.filter((it) => it.kind !== "board");
-    expect(items.map((it) => it.mult)).toEqual([1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 4]);
-    const last = items[items.length - 1];
-    expect(last.kind === "fib" && last.final).toBe(true);
+  it("multiplies points by 1, 2 and 3 across the acts, and ends on something worth 4", () => {
+    for (const ending of ["detector", "last"] as const) {
+      const sim = new Sim(4, { settings: { length: "full", ending } });
+      sim.start();
+      const items = sim.state.playlist.filter((it) => it.kind !== "board");
+      expect(items.map((it) => it.mult)).toEqual([1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 4]);
+      const last = items[items.length - 1];
+      if (ending === "last") expect(last.kind === "fib" && last.final).toBe(true);
+      else expect(last.kind).toBe("detector");
+      expect(items.some((it) => it.kind === "fib" && it.final)).toBe(ending === "last");
+    }
   });
 
   it("never lets a score go below zero, whatever happens in a dilemma", () => {
@@ -569,7 +575,7 @@ describe("whole games", () => {
   });
 
   it("gives a short show the games that have waited longest", () => {
-    const sim = new Sim(4, { seed: 3, settings: { length: "short", prophecy: false } });
+    const sim = new Sim(4, { seed: 3, settings: { ...PLAIN, length: "short", prophecy: false } });
     const rested = ["memo", "face", "sort", "hot", "gift"];
     for (const kind of ALL_STYLES) sim.seen[`game:${kind}`] = rested.includes(kind) ? 1000 : 9000;
     sim.start();

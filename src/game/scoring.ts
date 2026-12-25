@@ -7,8 +7,8 @@
  *  - Every value scales with the round multiplier.
  */
 
-import { DOORS, HIDE, HOT, POINTS } from "./constants";
-import type { Deltas, DilemmaKind, FaceOption, FibOption, GiftQ, PlayerId, PlayerStats, SortItem, StatAdds } from "./types";
+import { DETECTOR, DOORS, HIDE, HOT, NOBODY, POINTS } from "./constants";
+import type { Deltas, DilemmaKind, FaceOption, FibOption, GiftQ, PlayerId, PlayerStats, SortItem, StatAdds, TwistId } from "./types";
 
 export interface Outcome {
   deltas: Deltas;
@@ -228,8 +228,10 @@ export function scoreTrust(input: {
   answers: Readonly<Record<PlayerId, number>>;
   correct: number;
   nameOf: (id: PlayerId) => string;
+  /** A round in which nobody can bet on their own brain. Without a bet you just answer. */
+  noSelf?: boolean;
 }): Outcome {
-  const { mult, participants, trusts, answers, correct, nameOf } = input;
+  const { mult, participants, trusts, answers, correct, nameOf, noSelf } = input;
   const out = emptyOutcome(participants);
   const right = (p: PlayerId) => answers[p] === correct;
 
@@ -241,6 +243,7 @@ export function scoreTrust(input: {
     // No pick means you bet on yourself.
     const bet = participants.includes(trusts[p]) ? trusts[p] : p;
     if (bet === p) {
+      if (noSelf) continue;
       bump(out, p, "selfTrust");
       if (right(p)) award(out, p, "Backed yourself", POINTS.trustPaid * mult);
     } else {
@@ -254,7 +257,7 @@ export function scoreTrust(input: {
     const backers = participants.filter((p) => p !== t && trusts[p] === t).length;
     if (backers > 0) {
       const counted = Math.min(backers, POINTS.trustCarryMax);
-      award(out, t, `Carried ${backers}`, POINTS.trustCarry * mult * counted);
+      award(out, t, `${COUNT[backers] ?? backers} bet on you`, POINTS.trustCarry * mult * counted);
     }
   }
   return out;
@@ -280,6 +283,9 @@ export function potLimit(playerCount: number): number {
 export function uniqueMax(playerCount: number): number {
   return Math.min(7, Math.max(4, playerCount));
 }
+
+/** How a sentence that starts with a number starts. */
+const COUNT: Readonly<Record<number, string>> = { 1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten" };
 
 function listNames(ids: readonly PlayerId[], nameOf: (id: PlayerId) => string): string {
   const names = ids.map(nameOf);
@@ -312,22 +318,23 @@ export function scoreDilemma(input: {
     if (snatchers.length === 0) {
       for (const p of sharers) award(out, p, "Shared the pot", P.everyoneShares * mult);
       winners.push(...sharers);
-      headline = sharers.length ? "Everybody shared." : "Nobody touched the pot.";
-      lines.push(sharers.length ? "Wholesome. Suspiciously wholesome." : "The money just sat there.");
+      const all = sharers.length === participants.length;
+      headline = all ? "Everybody shared." : sharers.length ? "Nobody snatched." : "Nobody touched the pot.";
+      lines.push(all ? "Wholesome. Suspiciously wholesome." : sharers.length ? "And not everybody was awake." : "The money just sat there.");
     } else if (snatchers.length <= param) {
       for (const p of snatchers) award(out, p, "Snatched the pot", P.snatch * mult);
       for (const p of sharers) award(out, p, "Left with crumbs", P.sucker * mult);
       winners.push(...snatchers);
       losers.push(...sharers);
       headline = `${listNames(snatchers, nameOf)} snatched the pot!`;
-      lines.push("The trusting souls get crumbs.");
+      lines.push(sharers.length ? "The trusting souls get crumbs." : "Nobody was there to stop it.");
     } else {
       for (const p of snatchers) award(out, p, "Greed collapse", P.collapse * mult);
       for (const p of sharers) award(out, p, "Stayed loyal", P.loyal * mult);
       winners.push(...sharers);
       losers.push(...snatchers);
       headline = "Too many snatchers. The pot collapses!";
-      lines.push(`${listNames(snatchers, nameOf)} all grabbed at once and pay for it.`);
+      lines.push(`${listNames(snatchers, nameOf)} ${snatchers.length === 2 ? "both" : "all"} grabbed at once, and pay for it.`);
     }
   } else if (sub === "unique") {
     const P = POINTS.unique;
@@ -353,7 +360,7 @@ export function scoreDilemma(input: {
     if (lone.length) {
       headline = `${nameOf(lone[0][1][0])} is the lone wolf with ${lone[0][0]}!`;
     } else {
-      headline = "Every number crashed. Nobody scores.";
+      headline = chose.length ? "Every number crashed. Nobody scores." : "Not one number between you. Nobody scores.";
     }
   } else {
     const P = POINTS.rob;
@@ -391,9 +398,9 @@ export function scoreDilemma(input: {
       }
     }
     if (clean === 0 && alarms === 0) headline = "Nobody robbed anybody. Who are you people?";
-    else if (alarms === 0) headline = clean === 1 ? "One clean getaway." : `${clean} clean getaways.`;
+    else if (alarms === 0) headline = clean === 1 ? "One clean getaway." : `${COUNT[clean] ?? clean} clean getaways.`;
     else if (clean === 0) headline = alarms === 1 ? "The alarm went off!" : "Alarms everywhere!";
-    else headline = `${clean} clean ${clean === 1 ? "getaway" : "getaways"}, ${alarms} ${alarms === 1 ? "alarm" : "alarms"}.`;
+    else headline = `${COUNT[clean] ?? clean} clean ${clean === 1 ? "getaway" : "getaways"}, ${(COUNT[alarms] ?? String(alarms)).toLowerCase()} ${alarms === 1 ? "alarm" : "alarms"}.`;
   }
 
   return { ...out, headline, lines, winners: [...new Set(winners)], losers: [...new Set(losers)] };
@@ -417,11 +424,22 @@ export function scoreMemo(input: {
   mult: number;
   participants: readonly PlayerId[];
   oddId: PlayerId | null;
+  /** There never was an odd one out, and saying so is the right answer. */
+  clean?: boolean;
   answered: (id: PlayerId) => boolean;
   votes: Readonly<Record<PlayerId, PlayerId>>;
 }): MemoResult {
   const { mult, participants, oddId, answered, votes } = input;
   const out = emptyOutcome(participants);
+  if (input.clean) {
+    const voters = participants.filter((p) => votes[p] !== undefined);
+    const spotted = voters.filter((p) => votes[p] === NOBODY);
+    for (const p of spotted) {
+      award(out, p, "Saw a clean slate", POINTS.memoSpot * mult);
+      bump(out, p, "spotted");
+    }
+    return { ...out, spotted, fooled: voters.filter((p) => votes[p] !== NOBODY) };
+  }
   if (oddId === null || !participants.includes(oddId)) return { ...out, spotted: [], fooled: [] };
   const voters = participants.filter((p) => p !== oddId && votes[p] !== undefined);
   const spotted = voters.filter((p) => votes[p] === oddId);
@@ -503,9 +521,10 @@ export function scoreFace(input: {
 /* ------------------------------------------------------------------ */
 
 /** Chance of the alarm at a door, in whole percent, if `stay` people of an original `crew` go for it. */
-export function doorRisk(door: number, stay: number, crew: number): number {
+export function doorRisk(door: number, stay: number, crew: number, twist?: TwistId): number {
   if (stay <= 0) return 0;
-  return Math.round(Math.max(DOORS.solo[door], (DOORS.crowd[door] * stay) / Math.max(1, crew)));
+  const jumpy = twist === "vault" ? DOORS.jumpy : 1;
+  return Math.min(95, Math.round(jumpy * Math.max(DOORS.solo[door], (DOORS.crowd[door] * stay) / Math.max(1, crew))));
 }
 
 /** Turns what people carried out into points. Those caught by the alarm carry nothing. */
@@ -583,7 +602,7 @@ export function scoreHot(input: {
     const booms = victims.filter((v) => v === p).length;
     if (made > 0) award(out, p, "Paid to hold it", made * mult);
     if (booms > 0) {
-      award(out, p, booms === 1 ? "It went off in your hands" : "It went off in your hands. Twice", -HOT.blast * booms * mult);
+      award(out, p, `It went off in your hands${["", ". Twice", ". Three times"][Math.min(booms, 3) - 1]}`, -HOT.blast * booms * mult);
       bump(out, p, "booms", booms);
     }
   }
@@ -678,4 +697,67 @@ export function scoreGift(input: {
     }
   }
   return { ...out, takers };
+}
+
+/* ------------------------------------------------------------------ */
+/* The Lie Detector                                                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * One statement. Every call is worth the same: to whoever made it if they are
+ * right, and to the person in the chair if they are wrong. Someone who sat
+ * there and swore to nothing has fooled nobody, and isn't paid.
+ */
+export function judge(input: {
+  /** Everyone still in the room. */
+  participants: readonly PlayerId[];
+  chair: PlayerId;
+  truth: boolean;
+  swore: boolean | null;
+  calls: Readonly<Record<PlayerId, boolean>>;
+  /** What a call is worth. */
+  pts: number;
+}): { right: PlayerId[]; wrong: PlayerId[]; earned: Record<PlayerId, number> } {
+  const { participants, chair, truth, swore, calls, pts } = input;
+  const callers = participants.filter((p) => p !== chair && calls[p] !== undefined);
+  const right = callers.filter((p) => calls[p] === truth);
+  const wrong = callers.filter((p) => calls[p] !== truth);
+  const earned: Record<PlayerId, number> = {};
+  for (const p of right) earned[p] = pts;
+  if (swore !== null && participants.includes(chair) && wrong.length) {
+    // In a crowd there are more people to fool, so each of them is worth a little less.
+    const audience = participants.filter((p) => p !== chair).length;
+    earned[chair] = Math.round((pts * wrong.length * Math.min(1, DETECTOR.fullPayFor / audience)) / 10) * 10;
+  }
+  return { right, wrong, earned };
+}
+
+/** The whole interrogation, added up. */
+export function scoreDetector(input: {
+  mult: number;
+  participants: readonly PlayerId[];
+  /** Before the multiplier. */
+  banked: Readonly<Record<PlayerId, number>>;
+  hits: Readonly<Record<PlayerId, number>>;
+  fooled: Readonly<Record<PlayerId, number>>;
+}): Outcome {
+  const { mult, participants, banked, hits, fooled } = input;
+  const out = emptyOutcome(participants);
+  for (const p of participants) {
+    const [h, f] = [hits[p] ?? 0, fooled[p] ?? 0];
+    if (banked[p]) award(out, p, [h ? `Called ${h} right` : "", f ? `fooled ${f} from the chair` : ""].filter(Boolean).join(", "), banked[p] * mult);
+    if (h) bump(out, p, "calls", h);
+    if (f) bump(out, p, "fooled", f);
+  }
+  return out;
+}
+
+/** Doubles what the underdogs made this round. Nothing doubled is still nothing. */
+export function payUnderdogs(out: Pick<Outcome, "deltas">, underdogs: readonly PlayerId[]): void {
+  for (const p of underdogs) {
+    const d = out.deltas[p];
+    if (!d || d.total <= 0) continue;
+    d.parts.push({ label: "Underdog bonus", pts: d.total });
+    d.total *= 2;
+  }
 }

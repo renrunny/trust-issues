@@ -14,6 +14,7 @@ import { DoomMark, useTv } from "./bits";
 import { Kbd } from "./Frame";
 import { useArrows } from "@/hub/tv/useArrows";
 import { useFullscreen, type HostActions } from "./hooks";
+import { RemoteMark } from "./marks";
 import { HowToTiles } from "./Opening";
 
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -304,7 +305,7 @@ export function MenuOverlay({
                           {p.name}
                           {p.doomed && <DoomMark />}
                         </span>
-                        {p.remote && <span className="tv-tag">🎮 remote</span>}
+                        {p.remote && <span className="tv-tag inline-flex items-center gap-[0.35em]"><RemoteMark /> remote</span>}
                         {p.role === "audience" && <span className="tv-tag">watching</span>}
                         {!p.connected && <span className="tv-tag text-coral">offline</span>}
                       </span>

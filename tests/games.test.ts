@@ -14,7 +14,7 @@ import { doorRisk, scoreFace, scoreMemo, scoreSort } from "@/game/scoring";
 import type { Actor, DoorsRound, FaceRound, FibRound, MemoRound, RoundKind, SortRound } from "@/game/types";
 import { buildView } from "@/game/view";
 import { hostMove, makePick, playerMove } from "./bot";
-import { as, HOST, Sim } from "./sim";
+import { as, HOST, PLAIN, Sim } from "./sim";
 
 function at(kind: RoundKind, players = 5, seed = 3): Sim {
   const sim = new Sim(players, { seed });
@@ -248,12 +248,37 @@ describe("Sort Yourself Out", () => {
 /* ------------------------------------------------------------------ */
 
 describe("borrowing a lie", () => {
+  it("offers three house lies to choose from, and only on the phone that asked", () => {
+    const sim = at("fib", 4);
+    const seq = sim.state.seq;
+    const r = () => sim.state.round as FibRound;
+    expect(sim.try(as("p1"), { type: "borrow", seq, choice: 0 })).toMatchObject({ ok: true });
+    // Asking comes first, whatever was sent along with it.
+    expect(r().lies.p1).toBeUndefined();
+    expect(r().offers!.p1).toHaveLength(3);
+    expect(new Set(r().offers!.p1).size).toBe(3);
+    expect(sim.try(as("p1"), { type: "borrow", seq })).toMatchObject({ ok: true, changed: false });
+    expect(sim.try(as("p1"), { type: "borrow", seq, choice: 7 })).toMatchObject({ ok: false, code: "invalid" });
+    const seen = (id: string) => JSON.stringify(buildView(sim.state, id === "host" ? HOST : as(id), { version: 1, now: sim.now, presence: {} }));
+    for (const lie of r().offers!.p1) {
+      expect(seen("p1")).toContain(lie);
+      expect(seen("p2")).not.toContain(lie);
+      expect(seen("host")).not.toContain(lie);
+    }
+    // Having looked is no reason not to write one after all.
+    sim.do(as("p1"), { type: "lie", seq, text: "My own" });
+    expect(r().borrowed?.p1).toBeUndefined();
+    expect(seen("p1")).not.toContain("offers");
+  });
+
   it("hands over a house lie nobody else has, worth half when it fools someone", () => {
     const sim = at("fib", 4);
     const seq = sim.state.seq;
-    sim.do(as("p1"), { type: "borrow", seq });
-    sim.do(as("p2"), { type: "borrow", seq });
     const r = () => sim.state.round as FibRound;
+    for (const [i, id] of ["p1", "p2"].entries()) {
+      sim.do(as(id), { type: "borrow", seq });
+      sim.do(as(id), { type: "borrow", seq, choice: r().offers![id].findIndex((lie) => i === 0 || lie !== r().lies.p1) });
+    }
     expect(r().lies.p1).toBeTruthy();
     expect(r().lies.p1).not.toBe(r().lies.p2);
     expect(sim.try(as("p1"), { type: "borrow", seq })).toMatchObject({ ok: true, changed: false });
@@ -362,8 +387,19 @@ describe("the show running itself", () => {
 /* ------------------------------------------------------------------ */
 
 describe("the running order", () => {
-  const kinds = (styles: readonly RoundKind[], seed: number) =>
-    planShow({ ...DEFAULT_SETTINGS, styles: styles.slice() }, seededRng(seed)).map((act) => act.map((block) => block.kind));
+  const kinds = (styles: readonly RoundKind[], seed: number, ending: "detector" | "last" = "last") =>
+    planShow({ ...DEFAULT_SETTINGS, ending, styles: styles.slice() }, seededRng(seed)).map((act) => act.map((block) => block.kind));
+
+  it("closes with The Lie Detector, after two Fibs and one of everything else", () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const order = kinds(ALL_STYLES, seed, "detector").flat();
+      expect(order).toHaveLength(14);
+      expect(order.indexOf("detector")).toBe(13);
+      expect(new Set(order).size).toBe(ALL_STYLES.length + 1);
+      expect(order.filter((k) => k === "fib")).toHaveLength(2);
+      for (let i = 1; i < order.length; i++) expect(order[i], order.join()).not.toBe(order[i - 1]);
+    }
+  });
 
   it("gives every game a turn, opens gently and never plays the same game twice in a row", () => {
     const orders = new Set<string>();
@@ -397,7 +433,7 @@ describe("the running order", () => {
     let nights = 0;
     let rats = 0;
     for (let seed = 1; seed <= 60; seed++) {
-      const sim = new Sim(5, { seed, settings: { length: "short" } });
+      const sim = new Sim(5, { seed, settings: { ...PLAIN, length: "short" } });
       sim.start();
       const fibs = sim.state.playlist.filter((it) => it.kind === "fib");
       if (fibs.length !== 1) continue;

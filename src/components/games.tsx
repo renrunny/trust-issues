@@ -159,6 +159,22 @@ const BADGES: Record<RoundKind | "board", ReactNode> = {
       <path d="M70 60l-6 8 7 3-4 9" fill="none" {...line} strokeWidth={3} />
     </>
   ),
+  // The chair from the last act: a dial with a seat in front of it.
+  detector: (
+    <>
+      <path d="M43 74h14v12H43z" fill="#c9d3ea" {...line} />
+      <path d="M27 92c0-7 10-10 23-10s23 3 23 10z" fill={GOLD} {...line} />
+      <path d="M4 50a46 46 0 0 1 92 0v18c0 4-2 6-6 6H10c-4 0-6-2-6-6z" fill={GOLD} {...line} />
+      <path d="M14 52a36 36 0 0 1 72 0z" fill={PAPER} {...line} strokeWidth={3.5} />
+      <g fill="none" strokeWidth="9">
+        <path d="M21 50a29 29 0 0 1 14.5-25" stroke={CORAL} />
+        <path d="M64.5 25A29 29 0 0 1 79 50" stroke={MINT} />
+      </g>
+      <path d="M46.5 53L64 21l-10.5 35z" fill={INK} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+      <path d="M26 52c0-4 3-6 7-6h34c4 0 7 2 7 6v10c0 4-3 7-7 7H33c-4 0-7-3-7-7z" fill={CORAL} {...line} />
+      <path d="M35 54h18" stroke="#fff" strokeOpacity=".55" strokeWidth="4" strokeLinecap="round" />
+    </>
+  ),
   board: (
     <>
       <path d="M10 88V56h26v32z" fill={SKY} {...line} />
@@ -189,6 +205,7 @@ export const GAMES: Record<RoundKind, GameInfo> = {
   hot: { name: "Hot Goods", line: "It pays while you hold it. Until it goes bang.", tone: "#f2542d" },
   hide: { name: "Hide and Sneak", line: "Pick a hiding place. Then lie about it.", tone: "#2fa38f" },
   gift: { name: "White Lie Elephant", line: "Talk up your junk. Take someone else's.", tone: "#7a6bf0" },
+  detector: { name: "The Lie Detector", line: "Take the chair. Swear it's true. Or that it isn't.", tone: "#ffc531" },
 };
 
 /** A game's badge. Sizes with the font: 1em square. */

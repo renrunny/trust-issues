@@ -186,7 +186,7 @@ function assertNoLeaks(sim: Sim): void {
     // Reveals are never ahead of the host: a view holds exactly the beats shown so far.
     if (s.stage === "play" && r) {
       // Some games go back to the phones between reveals; what was shown stays shown.
-      const midway = (r.kind === "fib" && r.step === "ratVote") || (r.kind === "face" && r.step === "guess") || r.kind === "doors" || r.kind === "hot";
+      const midway = (r.kind === "fib" && r.step === "ratVote") || (r.kind === "face" && r.step === "guess") || r.kind === "doors" || r.kind === "hot" || r.kind === "detector";
       expect(view.round!.beats, at).toEqual(r.step === "reveal" || midway ? r.beats.slice(0, s.beat + 1) : []);
     }
     if (s.stage === "opening" || s.stage === "finale") {
@@ -220,6 +220,46 @@ function assertNoLeaks(sim: Sim): void {
       // Nobody else's box can be looked into before they are all opened.
       if (r.step !== "reveal") for (const [owner, box] of Object.entries(r.gifts)) expect(json.includes(`"${box.name}"`), at).toBe(owner === who);
     }
+
+    if (s.stage === "play" && r?.kind === "detector") {
+      const v = view.round?.kind === "detector" ? view.round : undefined;
+      const st = r.statements[r.no];
+      const chair = who === st.who;
+      if (r.step === "call") {
+        // Only the chair knows. Nobody knows what anybody has called.
+        expect(v?.my?.truth, at).toBe(chair ? st.truth : undefined);
+        expect(v?.my?.really, at).toBe(chair ? st.really : undefined);
+        expect(json, at).not.toContain('"calls"');
+        expect(v?.my?.call, at).toBe(chair ? undefined : r.calls[who]);
+        expect(v?.swore ?? null, at).toBe(r.swear);
+        if (st.really && !chair) expect(json, at).not.toContain(JSON.stringify(st.really).slice(1, -1));
+      }
+      // What is coming stays a surprise, the last word above all.
+      for (const later of r.statements.slice(r.no + 1)) expect(json, at).not.toContain(JSON.stringify(later.text).slice(1, -1));
+      expect(json, at).not.toContain('"statements"');
+      expect(json, at).not.toContain('"factId"');
+      expect(json, at).not.toContain('"banked"');
+      // With the lights off, not even the TV knows who is winning.
+      const lit = r.beats.filter((b, i) => i <= s.beat && b.t === "detectorResult" && b.totals).at(-1);
+      expect(v?.totals, at).toEqual(lit?.t === "detectorResult" ? lit.totals : Object.fromEntries(s.players.map((p) => [p.id, p.score])));
+      if (r.no >= r.statements.length - 2 && r.step === "reveal") expect(view.round!.beats.at(-1), at).not.toHaveProperty("totals");
+    }
+
+    // The envelope: the last round's points are in the state, and nowhere else until each place is called.
+    if (s.stage === "play" && s.index === s.playlist.length - 1) expect(json, at).not.toContain('"deltas"');
+    if (s.stage === "finale") {
+      const called = new Set(view.beats.flatMap((b) => (b.t === "places" || b.t === "podium" || b.t === "winner" ? b.rows.map((row) => row.id) : [])));
+      for (const p of view.players) {
+        if (called.has(p.id)) continue;
+        expect(p.score, at).toBe(s.sealed![p.id]);
+        expect(p.rank, at).toBe(0);
+      }
+      expect(view.me.report, at).toBeUndefined();
+    }
+
+    // What people told their own phone is on their own phone.
+    for (const p of s.players) for (const told of p.secrets ?? []) if (p.id !== who) expect(json, at).not.toContain(`"${told.id}"`);
+    expect(json, at).not.toContain('"night"');
 
     // No screen, the host's included, is told the id of a question. Ids often
     // name their own answer.
@@ -266,7 +306,7 @@ function playCheckingEverything(sim: Sim): number {
         sim.do(as(id), { type: "read", seq, own: base, guess: base });
       } else if (r.kind === "trust" && r.step === "trust") {
         const id = r.participants.find((p) => !r.trusts[p])!;
-        sim.do(as(id), { type: "trust", seq, target: r.participants[0] });
+        sim.do(as(id), { type: "trust", seq, target: r.twist === "noself" && id === r.participants[0] ? r.participants[1] : r.participants[0] });
       } else if (r.kind === "trust" && r.step === "answer") {
         const id = r.participants.find((p) => r.answers[p] === undefined)!;
         sim.do(as(id), { type: "answer", seq, choice: 0 });
@@ -281,7 +321,7 @@ function playCheckingEverything(sim: Sim): number {
         sim.do(as(id), { type: "memoVote", seq, target: r.participants.find((p) => p !== id)! });
       } else if (r.kind === "face" && r.step === "write") {
         const id = r.participants.find((p) => r.jokes[p] === undefined)!;
-        sim.do(as(id), { type: "joke", seq, text: `Secret joke of ${id}` });
+        sim.do(as(id), { type: "joke", seq, text: r.twist === "three" ? `Joke of ${id}` : `Secret joke of ${id}` });
       } else if (r.kind === "face" && r.step === "vote") {
         const id = r.participants.find((p) => !r.votes[p])!;
         sim.do(as(id), { type: "faceVote", seq, option: r.options.find((o) => !o.authors.includes(id))!.id });
@@ -311,6 +351,12 @@ function playCheckingEverything(sim: Sim): number {
       } else if (r.kind === "gift") {
         const id = r.participants.find((p) => r.takes[p] === undefined)!;
         sim.do(as(id), { type: "take", seq, target: r.participants.find((p) => p !== id)! });
+      } else if (r.kind === "detector") {
+        const { who } = r.statements[r.no];
+        const caller = r.participants.find((p) => p !== who && r.calls[p] === undefined);
+        if (r.swear === null) sim.do(as(who), { type: "swear", seq, truth: r.no % 2 === 0 });
+        else if (caller) sim.do(as(caller), { type: "call", seq, truth: Number(caller.slice(1)) % 2 === 0 });
+        else sim.timeout();
       }
     } else {
       sim.next();
@@ -334,7 +380,7 @@ describe("views never leak secrets", () => {
     expect(sawRat).toBe(true);
     expect(sawNoRat).toBe(true);
     expect(total).toBeGreaterThan(1000);
-  }, 30_000);
+  }, 120_000);
 
   it("holds at every step of short games with three and ten players", () => {
     for (const n of [3, 10]) {
