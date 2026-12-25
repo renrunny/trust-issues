@@ -24,38 +24,44 @@ type Up = { up: ReturnType<typeof usePicked> };
 /* Pieces                                                              */
 /* ------------------------------------------------------------------ */
 
+/** One row of cards and no switch above the buttons: then there is room for more words and a bigger card. */
+const roomy = ({ mine }: View): boolean => mine!.hand.length <= 8 && !mine!.shout;
+
 /** What a card does, for whoever taps it. Nobody remembers all of them. */
 function ruleLine(view: View, card: Card | undefined): string | null {
   if (!card) return null;
   if (rankOf(card) === "8") return "An eight goes on anything, and you choose the next suit.";
   const rule = view.rules.find((r) => r.rank === rankOf(card));
   if (!rule) return null;
-  // With two rows of cards every line counts, and the sentence says it all.
-  return view.mine!.hand.length > 8 ? rule.text : `${rule.name}: ${rule.text}`;
+  // Where every line counts, the sentence says it all.
+  return roomy(view) ? `${rule.name}: ${rule.text}` : rule.text;
 }
 
-/** What I have to answer, and how my cards got here. Small, because the table is on the TV. */
-function OnTable({ view, table, children }: { view: View; table: TableView; children?: ReactNode }) {
-  const { got, hand, shout } = view.mine!;
+/** What I have to answer, and how my cards got here. */
+function Latest({ view, table }: { view: View; table: TableView }) {
+  const { got } = view.mine!;
   return (
-    <div className="ce8p-table" data-roomy={hand.length <= 8 && !shout ? "" : undefined} data-tight={hand.length > 8 ? "" : undefined}>
+    <>
+      {view.pending > 0 ? (
+        <p className="ce8p-big text-coral">+{view.pending}</p>
+      ) : view.named ? (
+        <p className="ce8p-big">
+          <SuitSign suit={view.suit} /> {cap(SUIT_NAMES[view.suit])}
+        </p>
+      ) : null}
+      <p className={cx("ce8p-note", got && "text-paper")}>
+        <Line text={got ?? view.news.at(-1)!.text} table={table} />
+      </p>
+    </>
+  );
+}
+
+/** The top card, small, because the table is on the TV. Beside it the latest, or the rule somebody has just asked for. */
+function OnTable({ view, table, rule, children }: { view: View; table: TableView; rule?: string | null; children?: ReactNode }) {
+  return (
+    <div className="ce8p-table" data-roomy={roomy(view) ? "" : undefined} data-tight={view.mine!.hand.length > 8 ? "" : undefined}>
       <CardFace card={view.top} className="shrink-0" />
-      <div>
-        {children ?? (
-          <>
-            {view.pending > 0 ? (
-              <p className="ce8p-big text-coral">+{view.pending}</p>
-            ) : view.named ? (
-              <p className="ce8p-big">
-                <SuitSign suit={view.suit} /> {cap(SUIT_NAMES[view.suit])}
-              </p>
-            ) : null}
-            <p className={cx("ce8p-note", got && "text-paper")}>
-              <Line text={got ?? view.news.at(-1)!.text} table={table} />
-            </p>
-          </>
-        )}
-      </div>
+      <div>{children ?? (rule ? <p className="ce8p-note ce8p-rule-line">{rule}</p> : <Latest view={view} table={table} />)}</div>
     </div>
   );
 }
@@ -158,8 +164,12 @@ export function MyTurn({ view, table, send, busy, up: [picked, tap, drop] }: Pro
     const sent = await send({ type: "play", card, ...(wild && suit ? { suit } : {}), ...(aloud ? { shout: true } : {}) });
     if (sent.ok) drop();
   };
+  const take = () => {
+    tellWhy(null);
+    void send({ type: "draw" });
+  };
   const draw = mine.draw > 0 && (
-    <button type="button" className={cx("btn btn-lg", view.pending > 0 && "btn-coral", !mine.play.length && !view.pending && "btn-gold")} data-testid="draw" disabled={busy} onClick={() => void send({ type: "draw" })}>
+    <button type="button" className={cx("btn btn-lg", view.pending > 0 && "btn-coral", !mine.play.length && !view.pending && "btn-gold")} data-testid="draw" disabled={busy} onClick={take}>
       {view.pending ? `Take ${cards(mine.draw)}` : "Draw one"}
     </button>
   );
@@ -183,22 +193,25 @@ export function MyTurn({ view, table, send, busy, up: [picked, tap, drop] }: Pro
     >
       <MyTitle view={view} table={table} wild={wild} />
       {wild ? (
-        <SuitPicker picked={suit} onPick={(s) => setSuit(suit === s ? null : s)} />
+        <div className="ce8p-suits">
+          <SuitPicker picked={suit} onPick={(s) => setSuit(suit === s ? null : s)} />
+        </div>
       ) : (
-        <OnTable view={view} table={table}>
+        <OnTable view={view} table={table} rule={ready ? ruleLine(view, card) : null}>
           {slipping(view) ? <Slip view={view} table={table} send={send} busy={busy} /> : undefined}
         </OnTable>
       )}
-      <Why why={why}>{!wild && <span className="ce8p-rule-line">{ready && ruleLine(view, card)}</span>}</Why>
+      <Why why={why} />
       <MyHand
         view={view}
         picked={ready ? [card] : []}
         playable={mine.play}
         onTap={(c) => {
           setSuit(null);
+          tellWhy(null);
           tap(c);
         }}
-        onBlocked={(c) => tellWhy([mine.why, mine.hand.length > 8 ? null : ruleLine(view, c)].filter(Boolean).join(" "))}
+        onBlocked={(c) => tellWhy([mine.why, roomy(view) && !wild ? ruleLine(view, c) : null].filter(Boolean).join(" "))}
       />
     </PhoneScreen>
   );
@@ -339,9 +352,9 @@ function partSub({ choice, mine }: View): string | undefined {
 /* Somebody else's turn                                                */
 /* ------------------------------------------------------------------ */
 
-/** Most of the time that is all there is to say. Twos and choices need a few more words, and the view has them. */
-function whoseTurn({ phase, turn, pending, mine }: View, table: TableView): string {
-  return phase === "turn" && !pending ? `It\u2019s ${table.who(turn!).name}\u2019s turn` : plain(mine!.hint, table);
+/** That is all there is to say, unless somebody has to choose: the view knows what. */
+function whoseTurn({ phase, turn, mine }: View, table: TableView): string {
+  return phase === "turn" ? `It\u2019s ${table.who(turn!).name}\u2019s turn` : plain(mine!.hint, table);
 }
 
 /** Time to read up on the rules, and to put a card up already. */
@@ -353,7 +366,7 @@ export function Watching({ view, table, me, send, busy, up: [picked, tap, drop] 
   return (
     <PhoneScreen actions={slip ? <Slip big view={view} table={table} send={send} busy={busy} /> : undefined}>
       <Turn mine={false} title={whoseTurn(view, table)} sub={view.phase === "turn" && view.next === me.id ? "You are next." : undefined} />
-      <OnTable view={view} table={table} />
+      <OnTable view={view} table={table} rule={rule ? rule.text : ruleLine(view, picked[0])} />
       {!slip && view.rules.length > 0 && mine.hand.length <= 16 && (
         <div className="ce8p-chips" role="group" aria-label="House rules">
           {view.rules.map((r) => (
@@ -374,9 +387,6 @@ export function Watching({ view, table, me, send, busy, up: [picked, tap, drop] 
           ))}
         </div>
       )}
-      <Why why={null}>
-        <span className="ce8p-rule-line">{rule ? rule.text : ruleLine(view, picked[0])}</span>
-      </Why>
       <MyHand
         view={view}
         picked={picked}

@@ -105,11 +105,19 @@
 }
 /* One card left: the whole room should know. */
 @keyframes ce8-alarm {
-  0%, 100% { box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--color-coral) 40%, transparent), 0 0.35rem 0 #00000055; }
-  50% { box-shadow: 0 0 0 0.75rem color-mix(in srgb, var(--color-coral) 26%, transparent), 0 0.35rem 0 #00000055; }
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 1; }
 }
 .ce8-plate[data-one] {
   --edge: var(--color-coral);
+}
+.ce8-plate[data-one]::after {
+  position: absolute;
+  inset: -0.18rem;
+  border-radius: inherit;
+  box-shadow: 0 0 0 0.65rem color-mix(in srgb, var(--color-coral) 38%, transparent);
+  content: "";
+  pointer-events: none;
   animation: ce8-alarm 1.1s ease-in-out infinite;
 }
 .ce8-plate[data-one] .tt-count {
@@ -1128,4 +1136,25 @@ button.ce8p-rule {
   font-weight: 700;
   line-height: 1.3;
   text-wrap: balance;
+}
+
+/* On a short phone the hub's clock may take a strip off the top as well. */
+@media (max-height: 44rem) {
+  .ce8p-table {
+    min-height: 0;
+  }
+  .ce8p-table > svg {
+    font-size: 3.5rem;
+  }
+  .ce8p-table[data-roomy] > svg {
+    font-size: 4.4rem;
+  }
+  .ce8p-suits > div,
+  .ce8p-actions,
+  .ce8p-actions > div {
+    gap: 0.45rem;
+  }
+  .ce8p-suits button {
+    min-height: 3.6rem;
+  }
 }
