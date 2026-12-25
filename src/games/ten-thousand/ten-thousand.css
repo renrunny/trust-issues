@@ -378,10 +378,8 @@
 }
 .tenk-course {
   position: absolute;
-  inset: 0 var(--right) 0 var(--left);
-}
-.tenk-course {
   z-index: 1;
+  inset: 0 var(--right) 0 var(--left);
 }
 /* The chequered line. */
 .tenk-finish {

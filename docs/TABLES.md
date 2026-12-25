@@ -79,7 +79,7 @@ table is on the TV. Anything you would hold close to your chest is on your phone
 - Everyone else then answers in secret, "I believe it" or "Cheat!", until all have or 8 seconds are up. It is never the
   first tap that counts: phones aren't equally fast. If anybody called, the cards are turned over on the TV: a lie, and
   the liar takes the whole pile; the truth, and everybody who called shares it out between them.
-- A hand that drags on ends after 12 rounds of the table, and the fewest cards wins.
+- A hand that drags on ends after 10 rounds of the table, and the fewest cards wins.
 - First with no cards left, after surviving the last call, wins. The rest are placed by how many cards they hold.
 - A match is 1 hand by default (or 3).
 

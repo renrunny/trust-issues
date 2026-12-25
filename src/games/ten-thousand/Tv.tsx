@@ -120,7 +120,7 @@ function Dice({ view }: { view: View }) {
   const roll = rollNo(view);
   if (view.dice[0].value === null) return <Cup className="tenk-cup" />;
   return loose.map(({ i, die }) => (
-    <span key={`${roll}.${i}`} className="tenk-spot" data-lit={die.scores ? "" : undefined} data-place={i} style={lie(roll, i)}>
+    <span key={`${roll}.${i}`} className="tenk-spot" data-place={i} style={lie(roll, i)}>
       <Tumbler value={die.value} ring={die.scores ? "var(--color-gold)" : undefined} dim={(view.phase === "pick" && !die.scores) || view.phase === "bust"} />
     </span>
   ));

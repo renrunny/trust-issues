@@ -1,0 +1,368 @@
+"use client";
+
+/** The phone while a hand is being played: my turn, choosing somebody, parting with a card, and watching the others. */
+
+import { useState, type ReactNode } from "react";
+import { cardName, rankOf, SUIT_NAMES, type Card, type Suit } from "@/cards/cards";
+import { CardFace, SuitSign } from "@/components/cards/CardFace";
+import { Hand } from "@/games/_shared/Hand";
+import { Line, plain } from "@/games/_shared/news";
+import { cap } from "@/games/_shared/play";
+import { PhoneScreen, SuitPicker, Turn, usePicked, useWhy, waitingFor, Why } from "@/games/_shared/Phone";
+import type { PhoneProps, PlayerId, TableView } from "@/hub/contract";
+import { Avatar, cx } from "@/hub/kit";
+import { POSTER } from "./art";
+import type { Move, View } from "./rules";
+import { RankTile } from "./signs";
+import { cards, type Rule } from "./words";
+
+type Props = PhoneProps<View, Move>;
+
+/* ------------------------------------------------------------------ */
+/* Pieces                                                              */
+/* ------------------------------------------------------------------ */
+
+/** What a card does, for whoever taps it. Nobody remembers all of them. */
+function ruleLine(view: View, card: Card | undefined): string | null {
+  if (!card) return null;
+  if (rankOf(card) === "8") return "An eight goes on anything, and you choose the next suit.";
+  const rule = view.rules.find((r) => r.rank === rankOf(card));
+  return rule ? `${rule.name}: ${rule.text}` : null;
+}
+
+/** What I have to answer, and how my cards got here. Small, because the table is on the TV. */
+function OnTable({ view, table, children }: { view: View; table: TableView; children?: ReactNode }) {
+  const got = view.mine!.got;
+  return (
+    <div className="ce8p-table">
+      <CardFace card={view.top} className="shrink-0 text-[4.1rem]" />
+      <div>
+        {children ?? (
+          <>
+            {view.pending > 0 ? (
+              <p className="ce8p-big text-coral">+{view.pending}</p>
+            ) : view.named ? (
+              <p className="ce8p-big">
+                <SuitSign suit={view.suit} /> {cap(SUIT_NAMES[view.suit])}
+              </p>
+            ) : null}
+            <p className={cx("ce8p-note", got && "text-paper")}>
+              <Line text={got ?? view.news.at(-1)!.text} table={table} />
+            </p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** My cards, at the size that fits the longest hand somebody can end up with. */
+function MyHand({ view, picked, playable, onTap, onBlocked, labels }: { view: View; picked: readonly Card[]; playable?: readonly Card[]; onTap?: (c: Card) => void; onBlocked?: (c: Card) => void; labels?: Partial<Record<Card, string>> }) {
+  const { hand, fresh } = view.mine!;
+  const many = hand.length > 16;
+  return (
+    <Hand
+      cards={hand}
+      picked={picked}
+      playable={playable}
+      onTap={onTap}
+      onBlocked={onBlocked}
+      fresh={fresh}
+      labels={{ ...Object.fromEntries(fresh.map((c) => [c, "New"])), ...labels }}
+      perRow={many ? 10 : 8}
+      size={many ? "3.7rem" : undefined}
+      className="mt-auto"
+    />
+  );
+}
+
+/** The switch that everybody forgets. It goes along with the next move, and is off again after it. */
+function useAloud(step: string): [boolean, () => void] {
+  const [at, setAt] = useState<string | null>(null);
+  const on = at === step;
+  return [on, () => setAt(on ? null : step)];
+}
+
+function ShoutSwitch({ on, onChange }: { on: boolean; onChange: () => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} className="ce8p-switch" data-testid="last-card" onClick={onChange}>
+      <span>{on ? "You will say \u201cLast card!\u201d" : "Say \u201cLast card!\u201d"}</span>
+      <i aria-hidden />
+    </button>
+  );
+}
+
+/** Somebody forgot. It may be me. */
+function Slip({ view, table, send, busy, big }: Pick<Props, "view" | "table" | "send" | "busy"> & { big?: boolean }) {
+  const mine = view.mine!;
+  if (mine.shout === "late") {
+    return (
+      <button type="button" className="ce8p-slip" data-big={big ? "" : undefined} data-testid="late" disabled={busy} onClick={() => void send({ type: "shout" })}>
+        Shout &ldquo;Last card!&rdquo;
+        <small>Quick, before somebody notices</small>
+      </button>
+    );
+  }
+  if (!mine.catch) return null;
+  const { id, name } = table.who(mine.catch);
+  return (
+    <button type="button" className="ce8p-slip" data-big={big ? "" : undefined} data-testid="catch" disabled={busy} onClick={() => void send({ type: "catch", target: id })}>
+      Catch {name}!<small>Nobody heard &ldquo;Last card!&rdquo;</small>
+    </button>
+  );
+}
+
+const slipping = ({ mine }: View): boolean => mine!.shout === "late" || mine!.catch !== null;
+
+/** The buttons at the bottom: the main one, a smaller one beside it, and the switch above both. */
+function Buttons({ children, other, above }: { children: ReactNode; other?: ReactNode; above?: ReactNode }) {
+  return (
+    <div className="ce8p-actions">
+      {above}
+      <div>
+        {other}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* My turn                                                             */
+/* ------------------------------------------------------------------ */
+
+export function MyTurn({ view, table, send, busy }: Props) {
+  const mine = view.mine!;
+  const [picked, tap, drop] = usePicked(mine.hand);
+  const [suit, setSuit] = useState<Suit | null>(null);
+  const [aloud, toggle] = useAloud(table.step);
+  const [why, tellWhy] = useWhy();
+  // A card that has just been drawn is the only one that may be played, so it is up already.
+  const card = mine.drawn ?? picked[0];
+  const ready = !!card && mine.play.includes(card);
+  const wild = ready && mine.wild.includes(card);
+
+  const play = () => {
+    drop();
+    void send({ type: "play", card, ...(wild && suit ? { suit } : {}), ...(aloud ? { shout: true } : {}) });
+  };
+  const draw = mine.draw > 0 && (
+    <button type="button" className={cx("btn btn-lg", view.pending && "btn-coral", !mine.play.length && !view.pending && "btn-gold")} data-testid="draw" disabled={busy} onClick={() => void send({ type: "draw" })}>
+      {view.pending ? `Take ${cards(mine.draw)}` : "Draw one"}
+    </button>
+  );
+  const pass = mine.pass && (
+    <button type="button" className={cx("btn btn-lg", !mine.play.length && "btn-gold")} data-testid="pass" disabled={busy} onClick={() => void send({ type: "pass" })}>
+      {mine.drawn ? "Keep it" : "Pass"}
+    </button>
+  );
+
+  return (
+    <PhoneScreen
+      actions={
+        <Buttons above={mine.shout === "now" && <ShoutSwitch on={aloud} onChange={toggle} />} other={!(wild && suit) && (draw || pass)}>
+          {mine.play.length > 0 && (
+            <button type="button" className="btn btn-gold btn-lg" data-testid="play" disabled={busy || !ready || (wild && !suit)} onClick={play}>
+              {!ready ? "Pick a card" : !wild ? `Play the ${cardName(card)}` : suit ? `Play the eight, ${SUIT_NAMES[suit]} next` : "Pick a suit"}
+            </button>
+          )}
+        </Buttons>
+      }
+    >
+      <MyTitle view={view} table={table} wild={wild} />
+      {wild ? (
+        <SuitPicker picked={suit} onPick={setSuit} />
+      ) : (
+        <OnTable view={view} table={table}>
+          {slipping(view) ? <Slip view={view} table={table} send={send} busy={busy} /> : undefined}
+        </OnTable>
+      )}
+      <Why why={why}>{!wild && <span className="ce8p-rule-line">{ruleLine(view, card)}</span>}</Why>
+      <MyHand
+        view={view}
+        picked={card ? [card] : []}
+        playable={mine.play}
+        onTap={(c) => {
+          setSuit(null);
+          tap(c);
+        }}
+        onBlocked={(c) => tellWhy([mine.why, ruleLine(view, c)].filter(Boolean).join(" "))}
+      />
+    </PhoneScreen>
+  );
+}
+
+/** Short lines are titles. The list of what fits goes under one. */
+function MyTitle({ view, table, wild }: { view: View; table: TableView; wild: boolean }) {
+  const { drawn, play, hint } = view.mine!;
+  if (wild) return <Turn mine title="Which suit comes next?" />;
+  if (drawn) return <Turn mine title="It fits!" sub="Play the new card, or keep it and pass." />;
+  if (view.pending || !play.length) return <Turn mine title={plain(hint, table)} />;
+  return <Turn mine title="Your turn" sub={hint} />;
+}
+
+/* ------------------------------------------------------------------ */
+/* Choosing somebody: fives and sevens                                 */
+/* ------------------------------------------------------------------ */
+
+export function ChoosePerson({ view, table, send, busy }: Props) {
+  const mine = view.mine!;
+  const [who, setWho] = useState<PlayerId | null>(null);
+  const [aloud, toggle] = useAloud(table.step);
+  const swap = view.choice!.rule.id === "sevens";
+  const held = (id: PlayerId) => view.players.find((p) => p.id === id)!.cards;
+  const choose = (player: PlayerId | null) => void send({ type: "choose", player, ...(aloud ? { shout: true } : {}) });
+  return (
+    <PhoneScreen
+      actions={
+        <Buttons
+          above={mine.shout === "now" && who !== null && held(who) === 1 && <ShoutSwitch on={aloud} onChange={toggle} />}
+          other={
+            mine.keep && (
+              <button type="button" className="btn btn-lg" data-testid="keep" disabled={busy} onClick={() => choose(null)}>
+                Keep mine
+              </button>
+            )
+          }
+        >
+          <button type="button" className="btn btn-gold btn-lg" data-testid="choose" disabled={busy || !who} onClick={() => choose(who)}>
+            {!who ? "Pick somebody" : swap ? `Swap with ${table.who(who).name}` : `${table.who(who).name} draws a card`}
+          </button>
+        </Buttons>
+      }
+    >
+      <Turn mine title={swap ? "Swap hands with somebody?" : "Who has to draw a card?"} />
+      <div className="ce8p-people" role="group" aria-label="Choose somebody">
+        {mine.choose.map((id) => {
+          const p = table.who(id);
+          const n = held(id);
+          return (
+            <button key={id} type="button" data-testid={`who-${id}`} aria-pressed={who === id} onClick={() => setWho(id)}>
+              <Avatar index={p.avatar} mood={who === id ? "shock" : "idle"} className="text-[1.55rem]" />
+              <span>
+                <b>{p.name}</b>
+                <small className={cx(n === 1 && "text-coral")}>{cards(n)}</small>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <MyHand view={view} picked={[]} />
+    </PhoneScreen>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Parting with a card: sixes, tens and kings                          */
+/* ------------------------------------------------------------------ */
+
+export function PartWith({ view, table, me, send, busy }: Props) {
+  const mine = view.mine!;
+  const [picked, tap, drop] = usePicked(mine.hand);
+  const [aloud, toggle] = useAloud(table.step);
+  const card = picked.find((c) => c !== mine.chosen);
+  const to = mine.to && table.who(mine.to);
+  const name = card && cardName(card);
+  const label = !card
+    ? mine.chosen
+      ? waitingFor(table, me.id)
+      : "Pick a card"
+    : mine.chosen
+      ? `Send the ${name} instead`
+      : to
+        ? `Give ${to.name} the ${name}`
+        : `Put the ${name} under the pile`;
+  return (
+    <PhoneScreen
+      actions={
+        <Buttons above={mine.shout === "now" && <ShoutSwitch on={aloud} onChange={toggle} />}>
+          <button
+            type="button"
+            className="btn btn-gold btn-lg"
+            data-testid="give"
+            disabled={busy || !card}
+            onClick={() => {
+              if (!card) return;
+              drop();
+              void send({ type: "give", card, ...(aloud ? { shout: true } : {}) });
+            }}
+          >
+            {label}
+          </button>
+        </Buttons>
+      }
+    >
+      <Turn mine={!mine.chosen} title={mine.chosen ? `Your ${cardName(mine.chosen)} goes to ${to?.name}` : to ? `Pick a card for ${to.name}` : "Get rid of a card"} sub={partSub(view)} />
+      {to && (
+        <p className="ce8p-to">
+          <Avatar index={to.avatar} mood={mine.chosen ? "happy" : "idle"} className="text-[2.6rem]" />
+          <span>
+            <b>{to.name}</b>
+            <small>{cards(view.players.find((p) => p.id === to.id)!.cards)}</small>
+          </span>
+        </p>
+      )}
+      <Why why={null}>
+        <span className="ce8p-rule-line">{ruleLine(view, card)}</span>
+      </Why>
+      <MyHand view={view} picked={card ? [card] : mine.chosen ? [mine.chosen] : []} playable={mine.give} onTap={tap} labels={mine.chosen ? { [mine.chosen]: "Going" } : undefined} />
+    </PhoneScreen>
+  );
+}
+
+function partSub({ choice, mine }: View): string | undefined {
+  if (choice!.rule.id === "kings") return "You hold the most cards, so one may go under the pile.";
+  if (choice!.rule.id !== "tens") return undefined;
+  return mine!.chosen ? "You can still change your mind." : "Everybody passes one on at the same time.";
+}
+
+/* ------------------------------------------------------------------ */
+/* Somebody else's turn                                                */
+/* ------------------------------------------------------------------ */
+
+/** Time to read up on the rules. A card can be put up already, and is still up when it is my turn. */
+export function Watching({ view, table, send, busy }: Props) {
+  const mine = view.mine!;
+  const [picked, tap, drop] = usePicked(mine.hand);
+  const [asked, ask] = useState<Rule["id"] | null>(null);
+  const rule = view.rules.find((r) => r.id === asked);
+  const slip = slipping(view);
+  return (
+    <PhoneScreen actions={slip ? <Slip big view={view} table={table} send={send} busy={busy} /> : undefined}>
+      <Turn mine={false} title={plain(mine.hint, table)} />
+      <OnTable view={view} table={table} />
+      {!slip && view.rules.length > 0 && mine.hand.length <= 16 && (
+        <div className="ce8p-chips" role="group" aria-label="House rules">
+          {view.rules.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              data-testid={`about-${r.id}`}
+              aria-pressed={asked === r.id}
+              style={{ background: POSTER[r.id] }}
+              onClick={() => {
+                drop();
+                ask(asked === r.id ? null : r.id);
+              }}
+            >
+              <RankTile rank={r.rank} />
+              {r.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <Why why={null}>
+        <span className="ce8p-rule-line">{rule ? rule.text : ruleLine(view, picked[0])}</span>
+      </Why>
+      <MyHand
+        view={view}
+        picked={picked}
+        playable={mine.hand}
+        onTap={(c) => {
+          ask(null);
+          tap(c);
+        }}
+      />
+    </PhoneScreen>
+  );
+}

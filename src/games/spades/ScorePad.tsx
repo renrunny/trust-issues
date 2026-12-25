@@ -59,21 +59,28 @@ export function BagShelf({ sum }: { sum: SideScore }) {
   );
 }
 
-/** How the bid went, in a word or two. Nothing for a side that bid nil twice. */
-export function verdict(sum: SideScore): { good: boolean; text: string } | null {
+/** How the hand went for a side, on the pad and in its own two phones. Nothing for one that bid nil twice. */
+export function verdict(sum: SideScore): { good: boolean; text: string; yours: string } | null {
+  // The tenth bag costs more than making the bid brought in.
+  if (sum.fine) return { good: false, text: "Too many bags", yours: "Too many bags" };
   if (!sum.bid) return null;
-  return sum.made ? { good: true, text: "Made it!" } : { good: false, text: `${sum.bid - sum.won} short` };
+  if (sum.made) return { good: true, text: "Made it!", yours: "You made it!" };
+  const text = `${sum.bid - sum.won} short`;
+  return { good: false, text, yours: `${text} of your bid` };
 }
 
 function Column({ view, side, table, won }: { view: View; side: Side; table: TableView; won: boolean }) {
   const sum = view.summary!.sides[side];
   const line = view.sides[side];
   const word = verdict(sum);
+  const [first, second] = line.players.map((id) => table.who(id).name);
   return (
     <section className="sp-column" style={inSide(side)} data-won={won ? "" : undefined}>
       <header>
         <Mates side={line} table={table} mood={won || (!view.summary!.last && sum.total > 0) ? "win" : sum.total > 0 ? "idle" : "sad"} />
-        <h3>{listNames(line.players.map((id) => table.who(id).name))}</h3>
+        <h3>
+          {first} <span className="whitespace-nowrap">and {second}</span>
+        </h3>
       </header>
       {word && <Stamp good={word.good}>{word.text}</Stamp>}
       <Sum sum={sum} table={table} started={view.hand > 1} />

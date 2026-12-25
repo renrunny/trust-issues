@@ -236,7 +236,7 @@ function Table({ view }: { view: View }) {
           ))
         )}
       </div>
-      <Figure big={fmt(points)} small={view.phase === "banked" ? "in the bank" : view.phase === "bust" ? "gone" : "at stake"} quiet={!points} gone={view.phase === "bust" && points > 0} />
+      <Figure big={fmt(points)} small={view.phase === "banked" ? "banked" : view.phase === "bust" ? "gone" : "at stake"} quiet={!points} gone={view.phase === "bust" && points > 0} />
     </div>
   );
 }

@@ -136,7 +136,7 @@ export function Added({ view, table, mine }: Pick<Props, "view" | "table" | "min
   const word = verdict(sum);
   return (
     <div className="sp-added" style={inSide(mine.side)}>
-      <p className="font-display text-[1.3rem] font-extrabold">{word ? (word.good ? "You made it!" : `${word.text} of your bid`) : "Two nils"}</p>
+      <p className="font-display text-[1.3rem] font-extrabold">{word?.yours ?? "Two nils"}</p>
       <h1 className={cx("font-display text-[3.6rem] leading-none font-extrabold", sum.total < 0 ? "text-coral" : "text-mint")}>{signed(sum.total)}</h1>
       <Sum sum={sum} table={table} started={view.hand > 1} />
       {view.target !== null && <Road sum={sum} target={view.target} />}

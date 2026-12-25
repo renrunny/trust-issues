@@ -395,6 +395,7 @@
   70%, 100% { opacity: 1; transform: rotate(360deg); }
 }
 .gf-prize {
+  position: relative;
   flex: none;
   font-size: 9.4rem;
   animation: gf-prize 1.2s cubic-bezier(0.3, 0, 0.3, 1) both;
