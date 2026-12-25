@@ -421,7 +421,7 @@
 }
 .sp-stamp {
   position: absolute;
-  top: -1.9rem;
+  top: -2.2rem;
   right: 1.4rem;
   padding: 0.1rem 1rem 0.2rem;
   border: 0.24rem solid #22143f;
@@ -537,7 +537,11 @@
 }
 .sp-shelf-row {
   display: flex;
-  gap: 0.18em;
+  gap: 0.12em;
+}
+.sp-shelf .sp-bag {
+  width: 1em;
+  height: 1.1em;
 }
 
 /* ------------------------------------------------------------------ */

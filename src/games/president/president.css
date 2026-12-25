@@ -701,6 +701,10 @@
 .prs-buttons[data-pass] {
   grid-template-columns: 6.2rem minmax(0, 1fr);
 }
+/* No buttons, so nothing has to slide by underneath. */
+.tp-actions:has(.prs-meanwhile) {
+  background: none;
+}
 .prs-meanwhile {
   display: grid;
   min-height: 4rem;
