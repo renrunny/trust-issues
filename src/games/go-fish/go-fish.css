@@ -465,8 +465,8 @@
   animation: gf-gather 1.4s cubic-bezier(0.3, 0, 0.3, 1) both;
 }
 
-/* Without movement, what matters lies in the middle from the start. */
-.gf-scene[data-calm] :is(.gf-pass > .gf-fan, .gf-prize, .gf-fan, .gf-book-new) {
+/* Without movement, the cards lie where everybody can see them from the start. */
+.gf-scene[data-calm] :is(.gf-fan, .gf-prize, .gf-caught, .gf-book-new) {
   animation: none;
 }
 

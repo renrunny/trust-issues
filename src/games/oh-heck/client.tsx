@@ -86,7 +86,7 @@ function Sum({ view }: { view: View }) {
       <p>
         <b>{view.size}</b> to win
       </p>
-      <p className="oh-verdict">{off ? "Somebody is going to be wrong." : "Everybody could be right. Could."}</p>
+      <p className="oh-verdict">{off ? "Somebody is going to be wrong." : "It adds up."}</p>
     </div>
   );
 }

@@ -72,7 +72,7 @@
   background: none;
 }
 .prs .tt-plate {
-  min-width: 19.4rem;
+  min-width: 20rem;
 }
 /* "Pass" sticks to the corner of the plate, so that a whole round of them never covers the pile. */
 @keyframes prs-say {
@@ -120,7 +120,7 @@
   align-items: center;
   justify-content: center;
   gap: 2.2rem;
-  padding-bottom: 2rem;
+  padding-bottom: 1.2rem;
 }
 .prs-set {
   position: relative;
@@ -142,6 +142,10 @@
 .prs[data-seats="7"] .prs-pile,
 .prs[data-seats="8"] .prs-pile {
   font-size: 7.5rem;
+}
+.prs[data-seats="7"] .prs-middle,
+.prs[data-seats="8"] .prs-middle {
+  padding-bottom: 2.2rem;
 }
 .prs-heap {
   position: absolute;
