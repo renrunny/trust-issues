@@ -90,15 +90,16 @@ function Sack({ loot, most, size, room }: { loot: Exclude<Loot, "none">; most: n
   const text = fmt(loot.to);
   // How wide the number is, in ems of the display face.
   const letters = [...text].reduce((sum, c) => sum + (c === "," ? 0.3 : 0.68), 0);
-  // Never so fat that the next one along stands in front of the number.
-  const width = Math.min(Math.max(size * (0.44 + 0.26 * Math.min(1, loot.to / most)), letters * 1.9), Math.max(room - size * 0.37, size * 0.5));
+  // Never so fat that the next one along stands in front of the number: then it slides in front of its own carrier.
+  const free = Math.max(room - size * 0.37, size * 0.5);
+  const width = Math.min(Math.max(size * (0.44 + 0.26 * Math.min(1, loot.to / most)), letters * 1.9), Math.max(free, Math.min(letters * 1.92, free + size * 0.42)));
   const print = Math.min(2.7, (width * 0.78) / letters);
   const grew = loot.to > loot.from;
   return (
-    <span className="vault-sack" style={{ fontSize: `${width}rem`, left: `${size * 0.1}rem` }}>
+    <span className="vault-sack" style={{ fontSize: `${width}rem`, left: `${size * 0.1 - Math.max(0, width - free)}rem` }}>
       <span key={loot.to} className={cx("block", grew && "vault-fill")}>
         <BagArt />
-        {print >= 1.45 && (
+        {print >= 1.3 && (
           <span className="vault-print" style={{ fontSize: `${print}rem` }}>
             <Printed from={loot.from} to={loot.to} />
           </span>
@@ -152,7 +153,7 @@ function Thief({
           <span className="sr-only">has chosen</span>
         </span>
       )}
-      <span className={plate ? "vault-name" : "sr-only"} style={plate && { width: `${plate.width.toFixed(2)}rem`, fontSize: `${plate.size.toFixed(2)}rem` }}>
+      <span className={plate ? "vault-name plate" : "sr-only"} style={plate && { width: `${plate.width.toFixed(2)}rem`, fontSize: `${plate.size.toFixed(2)}rem` }}>
         <span className="truncate">{p.name}</span>
       </span>
     </li>
@@ -474,20 +475,24 @@ function Headline({
   // A name in the headline has to share the wall with the risk.
   const fit = (words: string) => ({ fontSize: alone ? sizeFor(words.length + who(inside[0]).name.length, [[15, 4.4], [18, 3.9], [21, 3.4]], 2.9) : "4.4rem" });
   if (turn && landed) {
+    // Two rows of people reach up to where the words are.
+    const crowd = inside.length > 5;
     return (
       <div className="vault-words" key={`${door}-landed`}>
         {turn.alarm ? (
-          <p className="tv-shout animate-stamp">Alarm!</p>
+          <p className="tv-shout animate-stamp" style={crowd ? { fontSize: "6.4rem" } : undefined}>
+            Alarm!
+          </p>
         ) : won ? (
-          <p className="tv-shout animate-stamp" data-won>
+          <p className="tv-shout animate-stamp" data-won style={crowd ? { fontSize: "6rem" } : undefined}>
             All five!
           </p>
         ) : (
-          <Stamp tone="mint" size={7} tilt="-4deg">
+          <Stamp tone="mint" size={crowd ? 4.8 : 7} tilt="-4deg">
             Clear
           </Stamp>
         )}
-        <p className="animate-rise mt-3 text-[2.2rem] leading-tight font-extrabold">
+        <p className={cx("animate-rise leading-tight font-extrabold", crowd ? "mt-2 text-[1.9rem]" : "mt-3 text-[2.2rem]")}>
           {turn.alarm ? (
             <>
               {alone ? <Name id={inside[0]} /> : inside.length === 2 ? "Both of them" : `All ${COUNT[inside.length] ?? inside.length} of them`} {alone ? "loses" : "lose"}{" "}
@@ -518,7 +523,7 @@ function Headline({
   if (turn) {
     const title =
       inside.length === 0 ? (
-        ran.length ? "Everybody ran!" : "Nobody's left."
+        ran.length === 0 ? "Nobody's left." : froze.length ? `${ran.length} ran. Nobody stayed.` : "Everybody ran!"
       ) : alone ? (
         <>
           <Name id={inside[0]} /> stays.

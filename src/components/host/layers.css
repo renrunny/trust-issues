@@ -44,3 +44,6 @@
   text-transform: uppercase;
   --stamp-tilt: -4deg;
 }
+
+/* A name under somebody's feet: as tight as it can be and still be read from the couch. See plates(). */
+.plate { letter-spacing: -0.02em; }

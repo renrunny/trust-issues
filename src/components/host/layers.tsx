@@ -92,19 +92,30 @@ export function spread(ids: readonly PlayerId[], from: number, to: number, bigge
   const rows = Math.max(1, Math.ceil(ids.length / perRow));
   const cols = Math.max(1, Math.ceil(ids.length / rows));
   const pitch = Math.min(widest, (to - from) / cols);
-  const size = Math.min(biggest, pitch * 1.08, rows > 1 ? 18 / rows / 1.27 - 1 : biggest);
+  const size = Math.min(biggest, pitch * 1.08, rows > 1 ? 18 / rows / 1.27 - 1.15 : biggest);
   ids.forEach((id, i) => {
     const row = Math.floor(i / cols);
     const here = Math.min(cols, ids.length - row * cols);
-    spots.set(id, { x: (from + to) / 2 + ((i % cols) - (here - 1) / 2) * pitch, y: row * (size * 1.18 + 2), size, room: pitch * 0.96 });
+    spots.set(id, { x: (from + to) / 2 + ((i % cols) - (here - 1) / 2) * pitch, y: row * (size * 1.18 + 2.6), size, room: pitch * 0.96 });
   });
   return spots;
 }
 
-/** About how wide a name is, in ems of the text face at its boldest. */
+/** Letters of the text face at its boldest that are not about .62 em wide: measured. */
+const WIDTHS: readonly (readonly [RegExp, number])[] = [
+  [/\p{Extended_Pictographic}/u, 1.3],
+  [/['’.,|! ]/, 0.25],
+  [/[ijlI]/, 0.28],
+  [/[frt]/, 0.42],
+  [/[szJTL]/, 0.55],
+  [/[wWmM@]/, 0.93],
+  [/\p{Lu}/u, 0.74],
+];
+
+/** How wide a name is, in ems. The names are set a little tighter than the rest (see .plate). */
 function ems(name: string): number {
   let sum = 0;
-  for (const c of name) sum += /[\p{Extended_Pictographic}]/u.test(c) ? 1.3 : /[iljI.'’ |!]/.test(c) ? 0.3 : /[ftr-]/.test(c) ? 0.42 : /[mwMW@]/.test(c) ? 0.92 : /\p{Lu}/u.test(c) ? 0.72 : 0.6;
+  for (const c of name) sum += (WIDTHS.find(([which]) => which.test(c))?.[1] ?? 0.63) - 0.02;
   return sum;
 }
 
@@ -132,11 +143,11 @@ export function plates(spots: Iterable<[PlayerId, Spot]>, name: (id: PlayerId) =
     const wide = row.map(([id]) => ems(name(id)));
     const wish = row.map(([, s]) => Math.max(1.5, 1.4 + s.size * 0.055));
     // How far two neighbours would have to give way to each other.
-    const give = (i: number, sizes: number[]) => (i < 0 || i + 1 >= row.length ? 1 : Math.min(1, (row[i + 1][1].x - row[i][1].x - 0.6) / ((wide[i] * sizes[i] + wide[i + 1] * sizes[i + 1]) / 2)));
+    const give = (i: number, sizes: number[]) => (i < 0 || i + 1 >= row.length ? 1 : Math.min(1, (row[i + 1][1].x - row[i][1].x - 0.45) / ((wide[i] * sizes[i] + wide[i + 1] * sizes[i + 1]) / 2)));
     const own = wish.map((w, i) => w * Math.min(give(i - 1, wish), give(i, wish)));
     const sizes = row.map(([, s], i) => Math.max(SMALLEST, Math.min(...own.filter((_, j) => row[j][1].size === s.size), wish[i])));
     // Still too long for the floor: then the longer of two neighbours is cut short, not both.
-    const widths = wide.map((w, i) => w * sizes[i] + 0.3);
+    const widths = wide.map((w, i) => w * sizes[i] + 0.2);
     for (let i = 0; i + 1 < row.length; i++) {
       const over = widths[i] + widths[i + 1] - 2 * (row[i + 1][1].x - row[i][1].x - 0.2);
       if (over <= 0) continue;

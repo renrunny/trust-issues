@@ -144,7 +144,7 @@ function Hold({ round }: { round: HotRoundView }) {
                 )}
               </span>
               <span className="hot-name" style={{ width: `${under.toFixed(2)}rem`, fontSize: `${plate.size.toFixed(2)}rem` }}>
-                <span className="block truncate">{p.name}</span>
+                <span className="plate block truncate">{p.name}</span>
                 <span className={cx("font-display tabular block text-[1.6rem] leading-tight", has ? "text-gold" : made > 0 ? "text-mint" : "text-mute")}>
                   {has ? <Money round={round} holder={id} /> : fmt(made)}
                   {put !== 0 && n <= 6 && <span className="text-paper text-[1.5rem]"> +{fmt(put)} safe</span>}
@@ -272,7 +272,7 @@ function BoomBeat({ round, beat }: { round: HotRoundView; beat: Boom }) {
             <li key={id} className="animate-rise" style={{ width: `${pitch}rem`, ...after(bill + 0.4 + i * 0.07) }}>
               <Character index={p.avatar} mood={i === 0 && (beat.bags[id] ?? 0) > 0 ? "win" : id === beat.by ? "sly" : "happy"} style={{ fontSize: `${size}rem` }} />
               {n <= 6 && (
-                <span className="block shrink-0 truncate font-extrabold" style={{ width: `${names.get(id)!.width.toFixed(2)}rem`, fontSize: `${names.get(id)!.size.toFixed(2)}rem` }}>
+                <span className="plate block shrink-0 truncate font-extrabold" style={{ width: `${names.get(id)!.width.toFixed(2)}rem`, fontSize: `${names.get(id)!.size.toFixed(2)}rem` }}>
                   {p.name}
                 </span>
               )}

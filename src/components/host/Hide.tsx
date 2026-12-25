@@ -108,9 +108,12 @@ function House({ round, beat }: { round: HideRoundView; beat: Search | Safe | nu
   const says = round.says ?? {};
   const search = beat?.t === "hideSearch" ? beat : null;
   const safe = beat?.t === "hideSafe" ? beat : null;
-  const cue = useCues(view.seq, search ? [BEAT_TIMING.hideOpen] : safe ? [0.7] : []);
-  const open = search !== null && cue >= 1;
-  const out = safe !== null && cue >= 1;
+  // First everybody runs off, those who are about to turn up no different from the rest.
+  // Then they are put where they come out, unseen, and only then something opens.
+  const cue = useCues(view.seq, search ? [0.9, BEAT_TIMING.hideOpen] : safe ? [0.8, 1] : []);
+  const placed = cue >= 1;
+  const open = search !== null && cue >= 2;
+  const out = safe !== null && cue >= 2;
   const opened = round.beats.filter((b): b is Search => b.t === "hideSearch" && (safe !== null || b.no < (search?.no ?? 0))).map((b) => b.spot);
 
   const parts = new Map<PlayerId, Part>();
@@ -139,11 +142,11 @@ function House({ round, beat }: { round: HideRoundView; beat: Search | Safe | nu
     const spots = caught ?? inFront(groups, lines * LINE + 0.6);
     participants.forEach((id, i) => {
       const at = spots.get(id);
-      if (!at) parts.set(id, off(id));
+      if (!at || (safe && !caught && !placed)) parts.set(id, off(id));
       else if (caught) parts.set(id, { at: { ...at, y: 2.4 }, mood: (["sad", "deadpan", "shock"] as const)[i % 3], gone: out ? undefined : "off", late: i * 0.08 });
       else if (safe) {
         const n = safe.safe.findIndex((s) => s.id === id);
-        parts.set(id, { at: out ? at : { ...at, x: xOf(safe.safe[n].at), y: FLOOR + 1 }, mood: "win", gone: out ? undefined : "inside", late: n * 0.3 });
+        parts.set(id, { at: out ? at : { ...at, x: xOf(safe.safe[n].at), y: FLOOR + 1 }, mood: "win", gone: out ? undefined : "inside", late: out ? n * 0.3 : 0 });
       } else parts.set(id, { at, mood: "sly", late: 0.15 + ((i * 7) % 5) * 0.09 });
     });
   } else if (search) {
@@ -156,7 +159,8 @@ function House({ round, beat }: { round: HideRoundView; beat: Search | Safe | nu
     participants.forEach((id) => {
       const found = search.found.includes(id);
       const at = found ? caught.get(id)! : looking.get(id);
-      if (found) {
+      if (found && !placed) parts.set(id, off(id));
+      else if (found) {
         const claim = says[id];
         const quote = claim === undefined ? null : claim === search.spot ? "told you so!" : `said ${places[claim].name.toLowerCase()}`;
         parts.set(id, {
@@ -227,7 +231,7 @@ function House({ round, beat }: { round: HideRoundView; beat: Search | Safe | nu
               </span>
               {plate ? (
                 <span className="house-name" style={{ width: `${Math.max(plate.width, at.room).toFixed(2)}rem` }}>
-                  <span className="block truncate" style={{ fontSize: `${plate.size.toFixed(2)}rem` }}>
+                  <span className="plate block truncate" style={{ fontSize: `${plate.size.toFixed(2)}rem` }}>
                     {p.name}
                   </span>
                   {note && <span className="block text-[1.5rem] leading-tight text-balance">{note}</span>}
