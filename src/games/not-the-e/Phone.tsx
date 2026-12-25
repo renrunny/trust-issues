@@ -5,7 +5,7 @@ import type { PhoneProps, SendResult, TableView } from "@/hub/contract";
 import { cx } from "@/hub/kit";
 import { Ask, Choice, ems, fx, LookUp, marimba, tapSound, useBeats, usePhoneSound, useWish, Won } from "@/party";
 import { KillerFace } from "./Case";
-import { clash, culprits, lockedKey, MAX_CLUE, MIN_CLUE, trouble, TROUBLE } from "./engine";
+import { ALPHABET, clash, culprits, lockedKey, MAX_CLUE, MIN_CLUE, trouble, TROUBLE } from "./engine";
 import { Keyboard, SmallKeyboard } from "./Keyboard";
 import { sentLine, writeHint } from "./lines";
 import "./not-the-e.css";
@@ -117,12 +117,13 @@ function Write({ view, table, mine, send }: { view: View; table: TableView; mine
   const type = (letter: string) => {
     fx.knock(0, 0.22);
     setNote(text.length >= MAX_CLUE ? TROUBLE.long : null);
-    if (text.length < MAX_CLUE) setText(text + letter);
+    // Two thumbs can be faster than the next picture.
+    setText((now) => (now.length < MAX_CLUE ? now + letter : now));
   };
   const erase = () => {
     fx.knock(0, 0.12);
     setNote(null);
-    setText(text.slice(0, -1));
+    setText((now) => now.slice(0, -1));
   };
   const stump = (letter: string) => {
     fx.thud(0, 0.16);
@@ -175,7 +176,9 @@ function Write({ view, table, mine, send }: { view: View; table: TableView; mine
   const close = wrong === "close";
   const hint = writeHint(view.round);
   const saved = view.round === 1 && !wrong && mine.clue === text;
-  const print = note ? (
+  const print = bell ? (
+    "Time's up."
+  ) : note ? (
     <span className="text-coral">{note}</span>
   ) : close ? (
     <span className="text-coral">{TROUBLE.close}</span>
@@ -223,6 +226,8 @@ function Write({ view, table, mine, send }: { view: View; table: TableView; mine
 /* Everything else                                                     */
 /* ------------------------------------------------------------------ */
 
+const CHANGE = "Tap another to change your mind.";
+
 export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
   usePhoneSound();
   const { phase, wall, reading, answer, my, fire } = view;
@@ -244,13 +249,17 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
 
   if ((phase === "guess" || phase === "answer") && reading) {
     const clues = reading.clues.map((c) => c.text);
+    /** Somebody else can have had the same thing, and be the only one with a clue for it. */
+    const own = reading.clues.find((c) => c.by === me.id)?.text;
     if (answer && shown) {
       const n = answer.points[me.id] ?? 0;
       const thing = wall[answer.at];
       if (my?.writer) {
         const asked = table.seats.filter((s) => !s.gone && !reading.by.includes(s.id)).length;
+        const right = answer.right.length;
+        if (!own) return <LookUp me={me} title={`It was ${thing}.`}>{"Yours. You wrote nothing."}</LookUp>;
         return (
-          <Won me={me} n={n} title={asked ? `${answer.right.length} of ${asked} got it.` : `It was ${thing}.`}>
+          <Won me={me} n={n} title={!asked ? `It was ${thing}.` : right ? `${right} of ${asked} got it.` : "Nobody got it."}>
             {n > 0 ? null : "It was a lovely clue."}
           </Won>
         );
@@ -264,18 +273,17 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
       );
     }
     if (my?.writer) {
-      const text = reading.clues.find((c) => c.by === me.id)?.text;
       return (
         <section className="flex flex-1 flex-col items-center justify-center gap-5 text-center" role="status">
-          {my.own !== null && <Sheet thing={wall[my.own]}>{text && <Blocks text={text} size={2.9} className="mt-3" />}</Sheet>}
-          <h1 className="font-display text-[1.9rem] leading-tight font-extrabold text-balance">They&apos;re reading yours. Look innocent.</h1>
+          {my.own !== null && <Sheet thing={wall[my.own]}>{own && <Blocks text={own} size={2.9} className="mt-3" />}</Sheet>}
+          <h1 className="font-display text-[1.9rem] leading-tight font-extrabold text-balance">{own ? "They're reading yours. Look innocent." : "This one is about your thing. Look innocent."}</h1>
         </section>
       );
     }
     const over = phase === "answer";
     const gone = view.solved.map((s) => s.at);
     return (
-      <Ask title={over ? "Eyes on the TV" : pick === null ? "Which one is it?" : "Now you may shout."} hint={<span className="block h-7">{over ? null : pick === null ? "Tap first, then shout." : "Tap another to change your mind."}</span>}>
+      <Ask title={over ? "Eyes on the TV" : pick === null ? "Which one is it?" : "Now you may shout."} hint={<span className="block h-7">{over ? null : bell ? "Time's up." : pick === null ? "Tap first, then shout." : CHANGE}</span>}>
         <div className="flex flex-col gap-1.5">
           {clues.map((c, i) => (
             <Blocks key={i} text={c} size={clues.length > 1 ? 2.6 : 3.35} />
@@ -327,7 +335,7 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
 
   if (phase === "vote") {
     return (
-      <Ask title={vote === null ? "Which letter do you want back?" : "Now convince the others."} hint={vote === null ? "Write the last clue with it." : "Tap another to change your mind."}>
+      <Ask title={vote === null ? "Which letter do you want back?" : "Now convince the others."} hint={bell ? "Time's up." : vote === null ? "Write the last clue with it." : CHANGE}>
         <div className="not-the-e-graves">
           {[...view.burnt].sort().map((letter) => {
             const by = view.blame[letter] ?? [];
@@ -354,6 +362,23 @@ export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
       </LookUp>
     );
   }
-  if (phase === "over") return <Won me={me} n={view.scores[me.id] ?? 0} title="That's all the letters" mood="happy" />;
+  if (phase === "over") {
+    const points = view.scores[me.id] ?? 0;
+    const killed = [...ALPHABET].filter((letter) => view.blame[letter]?.includes(me.id));
+    return (
+      <LookUp me={me} mood="happy" title={points === 1 ? "1 point" : `${points} points`}>
+        <span className="text-xl leading-snug">
+          {killed.length ? (
+            <>
+              Letters you killed:
+              <b className="font-display text-coral mt-1 block text-3xl tracking-widest">{killed.join(" ")}</b>
+            </>
+          ) : (
+            "You killed nothing. We're watching you."
+          )}
+        </span>
+      </LookUp>
+    );
+  }
   return <LookUp me={me} mood="think" />;
 }

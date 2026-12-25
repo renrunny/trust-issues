@@ -15,7 +15,7 @@ import { arguable, readTimes, type Tally } from "./engine";
 import { LINES, readLine } from "./lines";
 import { Guest, Hush, Walker } from "./people";
 import type { View } from "./rules";
-import { ADMIRER, askew, backAt, flicker, FRAME, framesAt, LAND, makersAt, momentsOf, outside, plateAt, readersAt, sideAt, sides, timesOf, type Moment, type Place } from "./stage";
+import { admirer, askew, backAt, flicker, FRAME, framesAt, LAND, makersAt, momentsOf, outside, plateAt, readersAt, sideAt, sides, timesOf, type Moment, type Place } from "./stage";
 import { Headline } from "./words";
 import { Cloth, Frame, Lamp } from "./world";
 
@@ -109,7 +109,11 @@ export function Reading({ view, table }: TvProps<View>) {
   const draw = useCallback(
     (t: number) => {
       const up = showing ? 99 : view.ran + t;
-      if (wall.current) wall.current.style.transform = calm ? "" : `scale(${1 + 0.03 * ramp(up, 1, 26)})`;
+      if (wall.current) {
+        // Closer and closer while people read; and a step back once everybody returns, so that their points have room.
+        const back = showing && times && !argued ? 0.3 * easeInOut(ramp(t, times.verdict, times.verdict + 0.6)) : 0;
+        wall.current.style.transform = back ? `translateY(${((-PIVOT * back) / 16).toFixed(3)}rem) scale(${(1 - back).toFixed(4)})` : calm ? "" : `scale(${1 + 0.03 * ramp(up, 1, 26)})`;
+      }
       photos.forEach((photo, i) => {
         const el = slot.current[i];
         if (!el) return;
@@ -156,8 +160,8 @@ export function Reading({ view, table }: TvProps<View>) {
   const idler = makers.length < 2 && !showing && phase !== "lock" ? view.in[0] : undefined;
   const placeOf = (id: PlayerId, making: boolean): Place => {
     const i = (making ? makers : readers).indexOf(id);
-    const seat = making ? makersAt(makers.length, n)[i] : readersAt(readers.length, warm)[i];
-    if (!showing) return id === idler ? { ...ADMIRER, size: Math.min(ADMIRER.size, seat.size) } : seat;
+    const seat = making ? makersAt(makers.length, n >= 4 || readers.length > 5)[i] : readersAt(readers.length, warm)[i];
+    if (!showing) return id === idler ? admirer(seat.size) : seat;
     if (asking && camps) {
       const side = camp(id);
       if (!side) return outside(seat);
@@ -190,7 +194,7 @@ export function Reading({ view, table }: TvProps<View>) {
   };
 
   const crowd = [...makers.map((id) => ({ id, making: true })), ...readers.map((id) => ({ id, making: false }))];
-  const headline = phase === "lock" ? LINES.handsOff : !showing ? (warm ? LINES.warmup : readLine(card.who.length)) : said ? show!.line : typed ? (warm ? null : `${listNames(card.who.map((id) => table.who(id).name))}. ${card.limit}.`) : LINES.handsOff;
+  const headline = phase === "lock" ? LINES.handsOff : !showing ? (warm ? LINES.warmup : readLine(card.who.length)) : said ? show!.line : typed ? (warm ? null : `${listNames(card.who.map((id) => table.who(id).name))}. ${card.limit.replace(/\.$/, "")}.`) : LINES.handsOff;
   const agreed = !!show && show.reading.asked > 1 && show.reading.tallies.every((t) => t.length === 1 && t[0].letter !== null);
 
   return (
@@ -213,7 +217,7 @@ export function Reading({ view, table }: TvProps<View>) {
                   {photo && <Cloth ref={(el) => void (cloth.current[i] = el)} />}
                 </Frame>
               </div>
-              {showing && landed(i) && worth > 0 && !asking && !warm && (
+              {showing && landed(i) && worth > 0 && !asking && !paid && !warm && (
                 <span className="absolute whitespace-nowrap" style={{ left: "5.05rem", top: `${(FRAME.h + 25) / 16}rem` }}>
                   <Gain n={worth} size={2.3} />
                 </span>
@@ -236,7 +240,7 @@ export function Reading({ view, table }: TvProps<View>) {
       {typed && !asking && !(said && !argued) && (
         <>
           {show!.reading.tallies.map((groups, i) => (
-            <Letters key={i} table={table} groups={groups} x={xs[i]} right={landed(i) ? show!.word[i] : null} lean={held && !out && i === order[last]} nod={agreed && !did("turn", 0)} last={i === order[last]} calm={calm} />
+            <Letters key={i} table={table} groups={groups} x={xs[i]} width={(xs[1] - xs[0]) / 16 - 2.2} right={landed(i) ? show!.word[i] : null} lean={held && !out && i === order[last]} nod={agreed && !did("turn", 0)} last={i === order[last]} calm={calm} />
           ))}
         </>
       )}
@@ -246,6 +250,8 @@ export function Reading({ view, table }: TvProps<View>) {
         const to = placeOf(id, making);
         const hush = making && !out;
         const side = camp(id);
+        /** In a crowd of two rows the points would hide the faces behind. */
+        const low = asking && !!side && !!camps && camps[side].length > 4;
         const flip = asking && !paid ? side === "right" : !showing && !making ? i % 2 === 1 && id !== idler : false;
         return (
           <Walker key={id} table={table} to={to} from={!showing && view.ran < 1 ? outside(to) : undefined} z={asking && to.y < 500 ? 28 : 30 + (making ? 6 : 0)}>
@@ -262,9 +268,9 @@ export function Reading({ view, table }: TvProps<View>) {
               </span>
             )}
             {paid && show && (
-              <span className="c-is-for-sofa-gain">
+              <span className="c-is-for-sofa-gain" data-low={low ? "" : undefined}>
                 {show.reading.first.includes(id) && <b className="animate-pop">First.</b>}
-                <Gain n={points(id)} size={points(id) > 0 ? 3 : 2} />
+                <Gain n={points(id)} size={points(id) > 0 ? (low ? 2.3 : 3) : 2} />
               </span>
             )}
           </Walker>
@@ -280,6 +286,8 @@ export function Reading({ view, table }: TvProps<View>) {
   );
 }
 
+/** From the top of the frames down to the point the wall is scaled around, see .c-is-for-sofa-wall. */
+const PIVOT = 528 * 0.38 - FRAME.top;
 /** How long before the verdict the last frame begins to come closer. */
 const HELD = 1.7;
 
@@ -295,16 +303,19 @@ function Caption({ names, limit }: { names: string; limit: string }) {
 }
 
 /** What people read in one frame: a letter and whoever saw it, the largest group on top. */
-function Letters({ table, groups, x, right, lean, nod, last, calm }: { table: TableView; groups: Tally[]; x: number; right: string | null; lean: boolean; nod: boolean; last: boolean; calm: boolean }) {
+function Letters({ table, groups, x, width, right, lean, nod, last, calm }: { table: TableView; groups: Tally[]; x: number; /** Room for them, in rem. */ width: number; right: string | null; lean: boolean; nod: boolean; last: boolean; calm: boolean }) {
   const count = groups.length;
   const across = count >= 4 ? 2 : 1;
   const down = Math.ceil(count / across);
   /** Height of one group in rem; there are 7 for all of them. */
-  const high = Math.min(3.4, 6.9 / Math.max(1, down));
   const most = Math.max(1, ...groups.map((g) => g.who.length));
+  // A crowd that agrees stands in two rows.
+  const rows = most > 4 && across === 1 && down <= 2 ? 2 : 1;
+  const high = Math.min(rows > 1 ? 4 : 3.4, 6.9 / Math.max(1, down));
+  const face = high * (rows > 1 ? 0.52 : 0.92);
   // The faces overlap as much as they have to.
-  const room = 13.6 / across - high * 1.05;
-  const step = Math.min(high * 0.9, (room - high) / Math.max(1, most - 1));
+  const room = width / across - high * 1.05;
+  const step = Math.min(face * 0.98, (room - face) / Math.max(1, Math.ceil(most / rows) - 1));
   return (
     <div className="c-is-for-sofa-letters" data-lean={lean ? "" : undefined} style={{ transform: place(x, 424), gridTemplateColumns: `repeat(${across}, auto)` }}>
       {groups.map((g, i) => {
@@ -313,9 +324,9 @@ function Letters({ table, groups, x, right, lean, nod, last, calm }: { table: Ta
         return (
           <span key={g.letter ?? "none"} className={cx("c-is-for-sofa-group", nod && !calm && "c-is-for-sofa-nod")} data-good={good ? "" : undefined} data-bad={bad ? "" : undefined} style={{ fontSize: `${high}rem`, "--i": i } as React.CSSProperties}>
             <span className="c-is-for-sofa-letter">{g.letter ?? <i />}</span>
-            <span className="flex">
-              {g.who.map((id, k) => (
-                <Avatar key={id} index={table.who(id).avatar} mood={good ? "happy" : bad ? (last ? "shock" : "sad") : "idle"} className="c-is-for-sofa-face" style={{ marginLeft: k ? `${step - high * 0.92}rem` : 0 }} />
+            <span className="grid" style={{ gridTemplateColumns: `repeat(${Math.ceil(g.who.length / rows)}, ${step}rem)`, paddingRight: `${face - step}rem` }}>
+              {g.who.map((id) => (
+                <Avatar key={id} index={table.who(id).avatar} mood={good ? "happy" : bad ? (last ? "shock" : "sad") : "idle"} className="c-is-for-sofa-face" style={{ fontSize: `${face / 1.8}rem` }} />
               ))}
             </span>
           </span>

@@ -14,8 +14,8 @@ import { easeInOut, easeOut, fx, place, Puppet, ramp, useBeats, useFrames, useT 
 import { LINES } from "./lines";
 import { Guest, Holder, Walker } from "./people";
 import type { View } from "./rules";
-import { ADMIRER, FLOOR, huntersAt, outside, stretches, tall, type Place, type Stretch } from "./stage";
-import { Headline } from "./words";
+import { admirer, FLOOR, huntersAt, outside, PLAQUE, plaqueHigh, stretches, tall, type Place, type Stretch } from "./stage";
+import { Headline, linesOf } from "./words";
 import { Cloth, Frame, Lamp } from "./world";
 
 /** Somebody coming in with a frame. */
@@ -170,7 +170,7 @@ export function Hunt({ view, table }: TvProps<View>) {
               {team.who.map((id, k) => {
                 const { avatar, gone } = table.who(id);
                 if (gone) return null;
-                const home = id === idle ? { ...ADMIRER, size: Math.min(ADMIRER.size, spots[k].size) } : spots[k];
+                const home = id === idle ? admirer(teams.length > 2 ? 98 : spots[k].size) : spots[k];
                 const stay = phase === "pairs" || back(i);
                 return (
                   <Walker key={id} table={table} z={30 + k} to={stay ? home : outside(home)} from={phase === "pairs" ? outside(home) : undefined}>
@@ -191,7 +191,7 @@ export function Hunt({ view, table }: TvProps<View>) {
         })
       )}
       {idle && !teams.some((t) => t.who.includes(idle)) && !dark && (
-        <Walker table={table} to={{ ...ADMIRER, size: 120 }}>
+        <Walker table={table} to={admirer(120)}>
           <Guest index={table.who(idle).avatar} mood="think" still={calm} />
         </Walker>
       )}
@@ -211,14 +211,18 @@ function Covered() {
 
 /** Names and the catch, in the largest type that fits the team's stretch of wall. */
 function Plaque({ names, limit, stretch, teams, dark }: { names: string; limit: string; stretch: Stretch; teams: number; dark: boolean }) {
-  const inner = stretch.w / 16 - 1.7;
-  const lines = teams <= 2 ? 2 : 3;
-  // Words don't fill their lines, so count on a good four fifths.
-  const fit = (text: string, rows: number, top: number) => Math.max(1.4, Math.min(top, (inner * rows * (rows > 1 ? 0.8 : 0.97)) / ems(text)));
+  const inner = stretch.w / 16 - 1.5;
+  const high = plaqueHigh(teams) / 16;
+  const room = high - 1.1;
+  // The names stay small, the catch gets whatever room is left.
+  const small = Math.max(1.4, Math.min(1.6, (inner * 0.97) / ems(names)));
+  const left = room - linesOf(names, small, inner) * small * 1.1;
+  let large = teams <= 2 ? 2.15 : 1.8;
+  while (large > 1.4 && linesOf(limit, large * 1.04, inner) * large * 1.08 > left) large -= 0.05;
   return (
-    <div className="c-is-for-sofa-plaque" data-dark={dark ? "" : undefined} style={{ transform: place(stretch.x - stretch.w / 2, teams <= 3 ? 66 : 62), width: `${stretch.w / 16}rem`, height: `${(teams <= 3 ? 122 : 142) / 16}rem` }}>
-      <b style={{ fontSize: `${fit(names, 1, 1.6)}rem` }}>{names}</b>
-      <span style={{ fontSize: `${fit(limit, lines, teams <= 2 ? 2.15 : 1.7)}rem` }}>{limit}</span>
+    <div className="c-is-for-sofa-plaque" data-dark={dark ? "" : undefined} style={{ transform: place(stretch.x - stretch.w / 2, PLAQUE.top), width: `${stretch.w / 16}rem`, height: `${high}rem` }}>
+      <b style={{ fontSize: `${small}rem` }}>{names}</b>
+      <span style={{ fontSize: `${large}rem` }}>{limit}</span>
     </div>
   );
 }

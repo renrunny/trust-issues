@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { PhoneProps, SeatView } from "@/hub/contract";
-import { Character, cx, listNames } from "@/hub/kit";
+import { buzz, Character, cx, listNames } from "@/hub/kit";
 import { Ask, clipUrl, LookUp, shrinkPhoto, useBeats, Won } from "@/party";
 import { useCamera, useShots, Viewfinder, type Camera, type Shot } from "./camera";
 import { Drawing } from "./drawings";
@@ -116,7 +116,7 @@ function Team({ view, table, me, send, mine, camera }: Props & { mine: Mine; cam
         <h1 className="font-display text-center text-[1.9rem] font-extrabold text-balance">{alone ? LINES.pairsAlone : `You're with ${listNames(names)}.`}</h1>
         <div className="c-is-for-sofa-mates">
           {(alone ? [me] : partners).map((s) => (
-            <Character key={s.id} index={s.avatar} mood={tapped ? "happy" : alone ? "sly" : "wave"} still={table.calm} style={{ fontSize: partners.length > 1 ? "8rem" : "10rem" }} />
+            <Character key={s.id} index={s.avatar} mood={tapped ? "happy" : alone ? "sly" : "wave"} still={table.calm} style={{ fontSize: alone ? "min(8rem, 100dvh - 35.6rem)" : partners.length > 1 ? "min(8rem, 100dvh - 33.7rem)" : "min(10rem, 100dvh - 31.6rem)" }} />
           ))}
         </div>
         <Catch big>{mine.limit}</Catch>
@@ -251,6 +251,7 @@ function Shooting({ mine, word, mate, alone, bodies, code, camera, app, shots, k
   const shoot = () => {
     if (!aim) return;
     const { slot } = aim;
+    buzz(25);
     void keep(slot, camera.take());
     const next = nextFrame(
       taken.map((t, i) => (i === slot ? true : t)),
@@ -361,12 +362,12 @@ function Photographer({ view, table, me }: Props) {
   const beat = useShown({ view, table });
   const { show } = view;
   if (show && beat > 1) {
-    const { worth, tallies, asked } = show.reading;
+    const { worth, tallies, asked, words } = show.reading;
     const right = tallies.map((t, i) => t.find((g) => g.letter === show.word[i])?.who.length ?? 0);
     const all = right.filter((n, i) => n === asked && worth[i] > 0).length;
     const some = worth.filter((w) => w > 0).length;
     const n = show.reading.points[me.id] ?? 0;
-    const said = all ? `${COUNT[all]} ${all === 1 ? "photo" : "photos"} everybody could read.` : some ? `${COUNT[some]} ${some === 1 ? "photo" : "photos"} somebody could read.` : "Not one photo anybody could read.";
+    const said = all ? `${COUNT[all]} ${all === 1 ? "photo" : "photos"} everybody could read.` : some ? `${COUNT[some]} ${some === 1 ? "photo" : "photos"} somebody could read.` : Object.keys(words).length ? "Not one photo anybody could read." : "Nobody typed anything.";
     return <Won me={me} n={n} title={said} />;
   }
   if (show && beat > 0) {

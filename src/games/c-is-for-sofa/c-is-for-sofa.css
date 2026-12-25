@@ -133,7 +133,7 @@
 }
 .c-is-for-sofa-letter { font-size: 0.8em; }
 .c-is-for-sofa-letter > i { width: 0.36em; height: 0.1em; border-radius: 1em; background: #22143f; }
-.c-is-for-sofa-face { font-size: 0.51em; border: 0.13em solid #22143f; }
+.c-is-for-sofa-face { border: 0.13em solid #22143f; }
 .c-is-for-sofa-group[data-good] { animation: c-is-for-sofa-hop 0.5s cubic-bezier(0.3, 0, 0.5, 1) both; }
 .c-is-for-sofa-group[data-good] .c-is-for-sofa-letter { background: var(--color-mint); }
 .c-is-for-sofa-group[data-bad] { animation: none; }
@@ -157,7 +157,9 @@
 /* The tail of the bubble starts inside its outline, not below it. */
 .c-is-for-sofa-says .party-say::after { bottom: -0.36em; }
 .c-is-for-sofa-gain { position: absolute; bottom: 1.14em; left: 50%; display: flex; flex-direction: column; align-items: center; white-space: nowrap; transform: translateX(-50%) scale(var(--k, 1)); transform-origin: 50% 100%; }
-.c-is-for-sofa-gain > b { margin-bottom: 1rem; padding: 0.05em 0.5em 0.1em; border-radius: 0.4em; background: #0c0a1dd9; color: var(--color-gold); font-size: 1.5rem; line-height: 1.2; }
+.c-is-for-sofa-gain[data-low] { bottom: 0.16em; flex-direction: column-reverse; }
+.c-is-for-sofa-gain > b { margin-bottom: 0.7rem; padding: 0.05em 0.5em 0.1em; border-radius: 0.4em; background: #0c0a1dd9; color: var(--color-gold); font-size: 1.5rem; line-height: 1.2; }
+.c-is-for-sofa-gain[data-low] > b { margin: 0; }
 .c-is-for-sofa-held { position: absolute; bottom: 0.26em; left: 50%; margin-left: -0.5em; }
 .c-is-for-sofa-hollow.c-is-for-sofa-frame > .c-is-for-sofa-picture { background: none; }
 .c-is-for-sofa-hollow .c-is-for-sofa-nail { display: none; }

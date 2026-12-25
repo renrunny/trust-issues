@@ -39,7 +39,7 @@ export function Wall({ view, table, up, faces, turned, paid }: { view: View; tab
           const right = turned && answer?.at === i;
           const faced = landed.some((f) => f.at === i);
           const wrong = turned && !right && faced;
-          const clue = done?.clues.map((c) => c.text).join("  ") ?? "";
+          const clue = done?.clues.map((c) => c.text).join(" ") ?? "";
           return (
             <div key={thing} className="not-the-e-sheet" style={{ transform: `translate(${x / 16}rem, ${y / 16}rem)` }}>
               <div
@@ -54,7 +54,7 @@ export function Wall({ view, table, up, faces, turned, paid }: { view: View; tab
                 {done ? (
                   <>
                     <span style={{ fontSize: `${fitted(thing, ROOM, 1.4)}rem`, opacity: 0.75 }}>{thing}</span>
-                    <span className="whitespace-pre" style={{ fontSize: `${fitted(clue, ROOM, 2.3)}rem` }}>
+                    <span className="whitespace-pre" style={{ fontSize: `${Math.max(1.4, fitted(clue, ROOM + 14, 2.3))}rem` }}>
                       {clue}
                     </span>
                   </>

@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { PlayerId, SendResult, TableView } from "@/hub/contract";
 import { usePlayhead } from "@/party";
-import { clear, fresh, hear, hushed, newEar, report } from "./ear";
+import { clear, decibels, fresh, hear, hushed, newEar, report } from "./ear";
 import { PRACTICE } from "./engine";
 import type { Move, View } from "./rules";
 
@@ -28,16 +28,7 @@ export const MIC = {
   settle: 0.4,
   /** This many dB over the hush fill the ring. */
   full: 32,
-  /** What digital silence counts as. */
-  floor: -90,
 } as const;
-
-/** How loud a stretch of samples is, in dB: 0 is as loud as it gets. */
-export function decibels(samples: ArrayLike<number>): number {
-  let sum = 0;
-  for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
-  return Math.max(MIC.floor, 10 * Math.log10(sum / Math.max(1, samples.length) + 1e-12));
-}
 
 interface Mic {
   /** How loud it is right now, or null if the phone isn't listening at the moment. */

@@ -16,3 +16,18 @@ export function Headline({ children, extra, tone, calm }: { children: string; /*
     </div>
   );
 }
+
+/** How many lines a text needs at this size in a box this wide, both in rem. Counts words, as the browser does. */
+export function linesOf(text: string, size: number, width: number): number {
+  let lines = 1;
+  let used = 0;
+  for (const word of text.split(" ")) {
+    const w = ems(word) * size;
+    const next = used ? used + ems(" ") * size + w : w;
+    if (used && next > width) {
+      lines++;
+      used = w;
+    } else used = next;
+  }
+  return lines;
+}

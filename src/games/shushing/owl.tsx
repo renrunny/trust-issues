@@ -11,7 +11,6 @@
 
 import { useImperativeHandle, useRef, type ReactNode, type Ref } from "react";
 import { INK } from "@/components/cast/ink";
-import { cx } from "@/hub/kit";
 import { STAGES } from "./engine";
 
 const line = { stroke: INK, strokeWidth: 6, strokeLinejoin: "round", strokeLinecap: "round" } as const;
@@ -96,9 +95,9 @@ function Eye({ side, id }: { side: "l" | "r"; id: string }) {
 }
 
 /** One layer of her, all in the same units so that they fit. */
-function Layer({ children, className, ref }: { children: ReactNode; className?: string; ref?: Ref<SVGSVGElement> }) {
+function Layer({ children }: { children: ReactNode }) {
   return (
-    <svg ref={ref} viewBox="-210 -370 420 420" className={cx("shushing-owl-layer", className)} aria-hidden>
+    <svg viewBox="-210 -370 420 420" className="shushing-owl-layer" aria-hidden>
       {children}
     </svg>
   );
@@ -244,11 +243,11 @@ function Sleeve({ d, children }: { d: string; children?: ReactNode }) {
 /** On the desk, in front of her: one wing under her chin and one lying there, or both of them busy. */
 export function OwlWings({ mode, stage, hold }: { mode: OwlMode; stage: number; /** In her right wing. */ hold?: ReactNode }) {
   return (
-    <Layer className="shushing-owl-wings">
+    <Layer>
       {mode === "sleep" ? (
         <>
           {/* Holding up her cheek */}
-          <g className="shushing-prop">
+          <g>
             <path d="M-128 -62C-150 -96 -150 -132 -128 -150C-122 -160 -108 -158 -106 -146C-98 -156 -86 -150 -88 -138C-78 -142 -70 -130 -78 -118C-86 -98 -88 -80 -86 -58Z" fill={BROWN} {...line} />
             <path d="M-116 -132q-2 14 2 24M-98 -130q-2 12 0 22" fill="none" stroke={DARK} strokeWidth="5" strokeLinecap="round" />
             <path d="M-142 14C-152 -28 -146 -62 -130 -76C-116 -86 -92 -84 -84 -72C-74 -48 -74 -18 -66 14Z" fill={WOOL} {...line} />

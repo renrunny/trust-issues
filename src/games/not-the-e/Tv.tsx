@@ -247,7 +247,9 @@ export function Tv({ view, table }: TvProps<View>) {
             : phase === "back"
               ? passed("line")
                 ? backLine(back!.letter, view.blame, seats)
-                : "The votes are in."
+                : Object.keys(back!.votes).length
+                  ? "The votes are in."
+                  : "Nobody voted. The bucket decides."
               : phase === "over"
                 ? verdict(view.alive, view.blame, seats)
                 : null;
@@ -308,8 +310,8 @@ export function Tv({ view, table }: TvProps<View>) {
       {back && <Return table={table} letter={back.letter} votes={back.votes} killers={view.blame[back.letter] ?? []} spots={spotOf} home={passed("home")} />}
 
       {line && (
-        <div className="absolute inset-x-0 flex items-center justify-center" style={{ top: `${(phase !== "over" ? LINE_Y : view.best?.gem || view.best?.dud ? 154 : 90) / 16}rem`, zIndex: 34 }}>
-          <Line key={line} size={phase === "over" ? 2.1 : 1.9} className="not-the-e-pop" tone={turned && right > 0 && right === asked ? "mint" : undefined}>
+        <div className="absolute inset-x-0 flex items-center justify-center" style={{ top: `${(phase !== "over" ? LINE_Y : view.best?.gem || view.best?.dud ? 141 : 90) / 16}rem`, zIndex: 34 }}>
+          <Line key={line} size={1.9} className="not-the-e-pop" tone={turned && right > 0 && right === asked ? "mint" : undefined}>
             {line}
           </Line>
         </div>
@@ -329,7 +331,7 @@ export function Tv({ view, table }: TvProps<View>) {
         </>
       )}
       {reading && phase === "guess" && (
-        <Side left>
+        <Side left={writers.length < 2}>
           {reading.n} of {reading.of}
           {view.worth > 1 && <span className="text-gold"> x{view.worth}</span>}
         </Side>
@@ -349,7 +351,7 @@ function Side({ left, children }: { left?: boolean; children: React.ReactNode })
 
 /** The best in the middle, the others outwards from there. */
 function podiumOf(table: TableView, scores: View["scores"]): Record<PlayerId, Spot> {
-  const spots = rowOf(table.seats.length, 172);
+  const spots = rowOf(table.seats.length, 166);
   const middle = spots.reduce((s, p) => s + p.x, 0) / spots.length;
   const order = spots.map((_, i) => i).sort((a, b) => spots[b].size - spots[a].size || Math.abs(spots[a].x - middle) - Math.abs(spots[b].x - middle));
   const best = ranked(table, scores);

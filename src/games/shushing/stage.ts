@@ -144,7 +144,7 @@ export function balloonFor(spot: Spot, places: Readonly<Record<PlayerId, Spot>>,
   };
   if (row.length <= 1) return box(low, high, top - 20, 150, 2.4);
   if (row.length === 2) {
-    const middle = (row[0].x + row[1].x) / 2 + 8;
+    const middle = (row[0].x + row[1].x) / 2 + (spot.side < 0 ? 8 : 18);
     return box(i ? middle + 5 : low, i ? high : middle - 5, top - 18 + (answers ? 10 : 0), 152, 2.1);
   }
   // Three on a side: the middle one hangs higher, and its tail comes down between the other two.

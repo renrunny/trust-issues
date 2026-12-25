@@ -15,7 +15,7 @@ export const tall = (w: number): number => w * 1.25;
 
 /** What the thermostat needs at the right end of the wall, and where somebody stands who admires it. */
 export const THERMOSTAT = { x: 1164, y: 206 } as const;
-export const ADMIRER: Place = { x: 1096, y: 530, size: 150 };
+export const admirer = (size: number): Place => ({ x: 1096 + Math.max(0, 150 - size) * 0.5, y: 530, size: Math.min(150, size) });
 
 /** Where feet are. */
 export const FLOOR = 530;
@@ -48,18 +48,18 @@ function row(n: number, from: number, to: number, y: number, most: number): Plac
 }
 
 /** Everybody who reads, below the frames. In the warm-up nothing else is there, so they are big. */
-export const readersAt = (n: number, warm: boolean): Place[] => (warm ? row(n, 40, 1130, 542, 172) : row(n, 176, 1040, 542, 128));
+export const readersAt = (n: number, warm: boolean): Place[] => (warm ? row(n, 40, 1130, 542, 172) : row(n, 176, 1040, 542, 134));
 
-/** The photographers, left and right of their work. */
-export function makersAt(n: number, letters: number): Place[] {
-  const edge = letters >= 4 ? 72 : 116;
-  const size = letters >= 4 ? 164 : 186;
+/** The photographers, left and right of their work. `tight`: four frames, or a crowd that reads. */
+export function makersAt(n: number, tight: boolean): Place[] {
+  const edge = tight ? 72 : 116;
+  const size = tight ? 164 : 186;
   if (n <= 2) return [{ x: edge, y: FLOOR, size }, { x: 1216 - edge, y: FLOOR, size }].slice(0, n);
   return [{ x: edge, y: FLOOR, size }, { x: 1216 - edge - 40, y: FLOOR + 4, size: size * 0.8 }, { x: 1216 - edge + 32, y: FLOOR - 44, size: size * 0.74 }];
 }
 
 /** Once the word is out and there is nothing to argue about: everybody comes back, small enough to leave the plates in view. */
-export const backAt = (n: number): Place[] => row(n, 176, 1040, 544, 114);
+export const backAt = (n: number): Place[] => row(n, 180, 1036, 544, n <= 4 ? 126 : 114);
 
 /** The argument: the photo has come forward, and these stand to one side of it, the first one closest. */
 export function sideAt(n: number, side: -1 | 1): Place[] {
@@ -160,25 +160,25 @@ export interface Stretch {
   spots: { x: number; y: number }[];
 }
 
+/** The plaque with a team's names and their catch, above their frames. */
+export const PLAQUE = { top: 64 } as const;
+export const plaqueHigh = (teams: number): number => (teams <= 2 ? 122 : teams === 3 ? 130 : 194);
+
 /** One long wall, one stretch of it for each team. The right end belongs to the thermostat. */
 export function stretches(letters: readonly number[]): Stretch[] {
   const n = letters.length;
   const from = 16;
   const each = (1092 - from) / Math.max(2, n);
   const start = n === 1 ? from + each / 2 : from;
-  const two = n >= 4;
-  const frame = n <= 2 ? 112 : n === 3 ? 78 : n === 4 ? 78 : 72;
-  const gap = n <= 2 ? 16 : 9;
-  const top = n <= 2 ? 202 : n === 3 ? 206 : 214;
+  // Four or five teams have narrow plaques, which need all the height they can get for the catch.
+  const w = each - 20;
+  const most = Math.max(...letters, 1);
+  const gap = n <= 2 ? 16 : n === 3 ? 9 : 7;
+  const frame = n <= 2 ? 112 : Math.floor(Math.min(n === 3 ? 78 : 60, (w - (most - 1) * gap) / most));
+  const top = PLAQUE.top + plaqueHigh(n) + (n <= 3 ? 14 : 12);
   return letters.map((count, i) => {
     const x = start + each * (i + 0.5);
-    const across = two ? 2 : count;
-    const spots = Array.from({ length: count }, (_, k) => {
-      const line = Math.floor(k / across);
-      const here = Math.min(across, count - line * across);
-      return { x: x + ((k % across) - (here - 1) / 2) * (frame + gap), y: top + line * (tall(frame) + gap) };
-    });
-    return { x, w: each - 20, frame, spots };
+    return { x, w, frame, spots: Array.from({ length: count }, (_, k) => ({ x: x + (k - (count - 1) / 2) * (frame + gap), y: top })) };
   });
 }
 
@@ -205,7 +205,8 @@ export interface Hanging {
 /** Everything of the evening on one wall: as many words side by side as make the pictures largest. */
 export function exhibition(words: number): Hanging {
   const W = 1090;
-  const H = 336;
+  // The winner stands below it, with a glass that nobody should hold in front of a photo.
+  const H = 292;
   const plate = 32;
   let best = { frame: 0, across: 1 };
   for (let across = 1; across <= 6; across++) {

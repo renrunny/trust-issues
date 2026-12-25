@@ -60,6 +60,16 @@ export interface Report {
   spans: Span[];
 }
 
+/** What digital silence counts as. */
+const NOTHING = -90;
+
+/** How loud a stretch of samples is (each from -1 to 1), in decibels. 0 is as loud as it gets, a quiet room is about -55. */
+export function decibels(samples: ArrayLike<number>): number {
+  let sum = 0;
+  for (let i = 0; i < samples.length; i++) sum += samples[i] * samples[i];
+  return Math.max(NOTHING, 10 * Math.log10(sum / Math.max(1, samples.length) + 1e-12));
+}
+
 export const newEar = (): Ear => ({
   hush: -50,
   samples: [],

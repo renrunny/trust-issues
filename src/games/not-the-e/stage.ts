@@ -52,13 +52,11 @@ export function rowOf(n: number, tall = 204): Spot[] {
     const size = Math.min(tall, pitch * 1.02);
     return Array.from({ length: n }, (_, i) => behind(middle + (i - (n - 1) / 2) * pitch, size));
   }
-  const front = Math.ceil(n / 2);
-  const pitch = 1130 / (front + 0.5);
-  const left = middle - ((front - 0.5) * pitch) / 2;
+  const step = Math.min(125, 1010 / (n - 1));
   // They take turns between back and front, so that neighbours at the table stay neighbours here.
   return Array.from({ length: n }, (_, i) => {
-    const x = left + (i * pitch) / 2;
-    return i % 2 ? { x, y: COUNTER - 16, size: 146 } : behind(x, 166);
+    const x = middle + (i - (n - 1) / 2) * step;
+    return i % 2 ? { x, y: COUNTER - 16, size: step * 1.32 } : behind(x, step * 1.5);
   });
 }
 
@@ -67,7 +65,7 @@ export const onTheRight = (i: number, of: number): boolean => of === 1 || i === 
 
 /** Whoever wrote the clue being read, beside it. */
 export function writerSpot(i: number, of: number): Spot {
-  return of === 1 ? behind(1068, 186) : behind(onTheRight(i, of) ? 1050 : 92, 168);
+  return of === 1 ? behind(1068, 186) : behind(onTheRight(i, of) ? 1040 : 92, 168);
 }
 
 export interface Block {
@@ -87,10 +85,15 @@ export interface Block {
 /** The clue or clues being read, block by block in reading order. */
 export function blocksOf(clues: readonly Written[]): Block[] {
   const one = clues.length < 2;
-  const size = one ? 112 : 58;
   const gap = one ? 7 : 3;
+  // Two clues share the room between their writers, and must never look like one word.
+  const [from, to, apart] = [194, 952, 62];
+  const letters = clues.reduce((n, c) => n + c.text.length, 0);
+  const size = one ? 112 : Math.min(58, (to - from - apart) / letters - gap);
+  const spare = (to - from - apart - letters * (size + gap)) * 0.3;
   return clues.flatMap(({ by, text }, clue) => {
-    const middle = one ? 580 : clue === 0 ? 392 : 764;
+    const half = (text.length * (size + gap)) / 2;
+    const middle = one ? 580 : clue === 0 ? from + spare + half : to - spare - half;
     return [...text].map((letter, i) => ({
       letter,
       by,

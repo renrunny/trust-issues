@@ -125,8 +125,17 @@ function GoodNight({ view, table, me, send, ear }: Part & { ear: Listening }) {
   const lead = now === "say" ? "Now all together, out loud:" : null;
   if (view.ear !== null && view.ear !== me.id)
     return (
-      <LookUp me={me} mood={now === "say" ? "happy" : "deadpan"} title={title}>
-        {lead ?? `${table.who(view.ear).name}'s phone is listening.`}
+      <LookUp
+        me={me}
+        mood={now === "say" ? "happy" : "deadpan"}
+        title={
+          <>
+            {lead && <span className="shushing-lead">{lead}</span>}
+            {title}
+          </>
+        }
+      >
+        {table.who(view.ear).name}&apos;s phone is listening.
       </LookUp>
     );
   return (
@@ -244,6 +253,7 @@ function Night({ view, table, me, send, ear }: Part & { ear: Listening }) {
   return (
     <section
       className="shushing-phone"
+      data-live={live ? "" : undefined}
       // A thumb that is already waiting there when the button opens doesn't count. It has to know that.
       onPointerDownCapture={(e) => {
         if (!free && (e.target as HTMLElement).closest("[data-testid='pad-line']")) setEarly(true);
@@ -327,7 +337,11 @@ function Point({ view, table, me, send }: Part) {
   return (
     <Ask
       title="Who woke her?"
-      hint={shut ? (pick ? "Too late to change." : "Too late to point.") : pick ? "Tap another if you change your mind." : view.stretch === view.of ? `Most fingers pays ${due}. It goes to whoever is last.` : `Most fingers pays a fine of ${due}.`}
+      hint={
+        <span className="shushing-steady">
+          {shut ? (pick ? "Too late to change." : "Too late to point.") : pick ? "Tap another if you change your mind." : view.stretch === view.of ? `Most fingers pays ${due}. It goes to whoever is last.` : `Most fingers pays a fine of ${due}.`}
+        </span>
+      }
     >
       <PickSomeone table={table} among={others} chosen={pick} onPick={choose} disabled={shut} />
     </Ask>

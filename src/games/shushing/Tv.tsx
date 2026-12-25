@@ -121,8 +121,11 @@ export function Tv({ view, table }: TvProps<View>) {
       const listening = phase === "stretch" || phase === "practice";
       const at = shownAt(view, t);
       let goal = 100;
-      if (listening) goal = capped(levelAt(cornersOf(view, Math.max(0, at)), Math.max(0, at)));
-      else if (phase === "read") goal = view.her.start;
+      if (listening) {
+        goal = levelAt(cornersOf(view, Math.max(0, at)), Math.max(0, at));
+        // "Good night" is a lesson, and has to be seen from the couch.
+        goal = capped(phase === "practice" ? goal + Math.max(0, goal - view.her.start) * 1.2 : goal);
+      } else if (phase === "read") goal = view.her.start;
       else if (phase === "ear") goal = DEEP;
       else if (phase === "calm") {
         const last = capped(levelAt(cornersOf(view, view.closing), view.closing));
@@ -215,7 +218,8 @@ export function Tv({ view, table }: TvProps<View>) {
       case "practice":
         return beat === 0 ? "hush" : beat === 1 ? "talk" : "hush";
       case "read":
-        return reader ? "reads" : "plain";
+        // One after the other they get to the end of their line, and have to swallow it.
+        return !reader ? "plain" : Math.floor((seconds - 3) / 0.9) === speaking.indexOf(id) ? "burst" : "reads";
       case "stretch":
         if (b?.on) return "talk";
         if (!opened) return "hush";
@@ -233,7 +237,7 @@ export function Tv({ view, table }: TvProps<View>) {
         const i = order.indexOf(id);
         if (given && fine!.to.includes(id)) return "relief";
         if (verdict && fine!.who === id) return "shock";
-        if (i >= 0 && beat > i) return (spots[fine!.votes[id]]?.x ?? 0) >= spots[id].x ? "armR" : "armL";
+        if (i >= 0 && beat > i && !given) return (spots[fine!.votes[id]]?.x ?? 0) >= spots[id].x ? "armR" : "armL";
         return "sly";
       }
       default:
@@ -242,7 +246,8 @@ export function Tv({ view, table }: TvProps<View>) {
   };
 
   const mode: OwlMode = phase === "awake" || phase === "fine" ? "awake" : phase === "blame" || phase === "lock" ? "write" : "sleep";
-  const pays = voided ? 0 : STAGES[stage].pays * view.times;
+  // She only wakes from the last stage. It stays on the card until all of it is void.
+  const pays = voided ? 0 : STAGES[phase === "awake" ? STAGES.length - 1 : stage].pays * view.times;
   const crowd = ids.length > 6;
   const tight = ids.some((id) => spots[id].row === "front" && spots[id].size < 150);
   const line = wording();
@@ -289,8 +294,8 @@ export function Tv({ view, table }: TvProps<View>) {
         if (!order.length) return { text: "Nobody saw anything." };
         if (!fine.who) return { text: "They can't agree. She lets it go." };
         if (given) {
-          const all = listNames(fine.to.map(name));
-          return { text: fine.to.length === 1 ? `It goes to ${all}, who needs it more.` : `It goes to ${all}, who need it more. ${fine.gets} each.` };
+          if (fine.to.length === 1) return { text: `It goes to ${name(fine.to[0])}, who needs it more.` };
+          return { text: `It goes to ${fine.to.length === 2 ? `${listNames(fine.to.map(name))}, who need it more` : "everybody who has the least"}. ${fine.gets} each.` };
         }
         if (fine.paid < FINE * view.times) return { text: `${name(fine.who)} owes the library a cookie.` };
         return { text: `${name(fine.who)} pays.` };
@@ -407,7 +412,7 @@ export function Tv({ view, table }: TvProps<View>) {
 
       {phase === "fine" && fine && (
         <>
-          <Fingers table={table} votes={fine.votes} order={order} times={fined.arms} spots={spots} />
+          <Fingers table={table} votes={fine.votes} order={order} times={fined.arms} until={fined.gift} spots={spots} />
           {fine.who && spots[fine.who] && (
             <>
               {(given && fine.to.length ? fine.to : [fine.who]).map((id, i) => {

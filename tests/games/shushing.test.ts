@@ -12,7 +12,7 @@ import { EXCHANGES } from "@/games/shushing/content/exchanges";
 import { SCENES } from "@/games/shushing/content/scenes";
 import { SOLOS } from "@/games/shushing/content/solos";
 import { deal, newDeck, speakersFor, type Script } from "@/games/shushing/deal";
-import { ABOVE, clear, fresh, hear, hushed, newEar, report, type Ear } from "@/games/shushing/ear";
+import { ABOVE, clear, decibels, fresh, hear, hushed, newEar, report, type Ear } from "@/games/shushing/ear";
 import {
   accused,
   ALL_OUT,
@@ -44,10 +44,12 @@ import {
   stretchSeconds,
   timesOf,
 } from "@/games/shushing/engine";
+import { hintFor, whereAmI } from "@/games/shushing/hints";
 import { fill, mentions, piecesOf, template, THINGS, wording } from "@/games/shushing/lines";
 import meta from "@/games/shushing/meta";
 import rules, { type Move, type State, type View } from "@/games/shushing/rules";
 import { agreed, curve, levelAt, merge, sleepAt, wakesAt, without, type Span } from "@/games/shushing/sleep";
+import { balloonFor, buttonsCount, headOf, placesToPoint, placesToTalk, shownAt, soundBy } from "@/games/shushing/stage";
 import { isRefusal, type PlayerId, type Seat, type Table } from "@/hub/contract";
 import { TestTable, type AnyRules } from "../hub/harness";
 
@@ -342,6 +344,94 @@ describe("the phone on the table", () => {
 });
 
 /* ------------------------------------------------------------------ */
+
+describe("the microphone", () => {
+  const rng = seededRng(9);
+  const noise = (rms: number, n = 2048) => Array.from({ length: n }, () => (rng() * 2 - 1) * rms * Math.sqrt(3));
+
+  it("turns samples into decibels", () => {
+    expect(decibels([])).toBe(-90);
+    expect(decibels(new Float32Array(2048))).toBe(-90);
+    expect(decibels([1, -1, 1, -1])).toBeCloseTo(0);
+    expect(decibels(noise(0.1))).toBeCloseTo(-20, 0);
+    // Twice as loud is six more.
+    expect(decibels(noise(0.02)) - decibels(noise(0.01))).toBeCloseTo(6, 0);
+  });
+
+  it("hears a sentence in a room with a fridge in it, syllables and all", () => {
+    const ear = newEar();
+    for (let i = 0; i < 80; i++) hushed(ear, decibels(noise(0.002)));
+    const voice = (t: number) => (t > 2 && t < 4 ? (t % 0.18 < 0.12 ? 0.06 : 0.02) : 0);
+    for (let t = 0; t < 6; t += 0.033) hear(ear, t, decibels(noise(Math.hypot(0.002, voice(t)))));
+    expect(ear.spans).toHaveLength(1);
+    expect(ear.spans[0][0]).toBeCloseTo(2, 0);
+    expect(ear.spans[0][1]).toBeCloseTo(4, 0);
+    expect(clear(ear)).toBe(true);
+  });
+});
+
+describe("the screens", () => {
+  const six = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
+  const view = (over: Partial<View>): View => ({ phase: "stretch", stretch: 1, night: 1, speakers: ["a", "b"], bubbles: [], again: {}, lastCall: 14, closing: 14, early: false, ear: null, deaf: false, upTo: 0, base: 0, sound: [], on: false, ...over }) as View;
+  const line = (over: Partial<NonNullable<View["line"]>> = {}): View["line"] => ({ text: "My pillow tastes different.", cue: null, opens: 2, turn: false, waited: false, late: false, longest: 3, missed: null, ...over });
+
+  it("finds a place for everybody, and nobody's words leave the picture", () => {
+    for (let n = 2; n <= 10; n++) {
+      const ids = six.slice(0, n);
+      const talk = placesToTalk(ids.slice(0, Math.min(n, 6)), ids.slice(6));
+      const point = placesToPoint(ids);
+      for (const id of ids) for (const places of [talk, point]) expect(places[id].x, `${id} of ${n}`).toBeGreaterThan(40);
+      for (const id of ids.slice(0, 6)) {
+        const box = balloonFor(talk[id], talk, "Somebody should tell Grandma Jo about the goose.", false);
+        expect(box.x).toBeGreaterThanOrEqual(-16);
+        expect(box.x + box.w).toBeLessThanOrEqual(1232);
+        expect(box.bottom).toBeLessThan(headOf(talk[id]) + 1);
+        expect(box.type).toBeGreaterThanOrEqual(1.4);
+      }
+    }
+  });
+
+  it("shows her a second late, but never later than closing time", () => {
+    expect(shownAt({ base: 3, closing: 14 }, 2)).toBe(4);
+    expect(shownAt({ base: 3, closing: 14 }, 20)).toBe(14);
+    // Still loud in the last report: it goes on. A report that is too old says nothing.
+    expect(soundBy(view({ ear: "a", sound: [[2, 4]], on: true, upTo: 4 }), 5)).toEqual([[2, 5]]);
+    expect(soundBy(view({ ear: "a", sound: [[2, 4]], on: false, upTo: 4 }), 5)).toEqual([[2, 4]]);
+  });
+
+  it("brings out the second button by itself when the phone on the table has gone quiet", () => {
+    expect(buttonsCount(view({}), 1)).toBe(true);
+    expect(buttonsCount(view({ ear: "a", upTo: 3 }), 6.9)).toBe(false);
+    expect(buttonsCount(view({ ear: "a", upTo: 3 }), 7.1)).toBe(true);
+    expect(buttonsCount(view({ ear: "a", deaf: true, upTo: 3 }), 4)).toBe(true);
+  });
+
+  it("knows where I am with my line", () => {
+    const at = (v: Partial<View>, t: number, held = false) => whereAmI(view({ line: line(), ...v }), "a", t, held, null);
+    const mine = { id: "a", from: 3, to: 5, on: false, ok: false, tap: false, text: null };
+    expect(at({}, 1)).toBe("locked");
+    expect(at({}, 3)).toBe("free");
+    expect(at({}, 15)).toBe("closed");
+    // Whoever is talking at closing time may finish.
+    expect(at({}, 15, true)).toBe("held");
+    expect(at({ bubbles: [mine] }, 6)).toBe("said");
+    expect(at({ bubbles: [{ ...mine, tap: true }] }, 6)).toBe("tapped");
+    expect(at({ phase: "read" }, 0)).toBe("locked");
+  });
+
+  it("says one thing at a time above the button, the most urgent first", () => {
+    const hint = (v: Partial<View>, t: number, where: Parameters<typeof hintFor>[3] = "free") => hintFor(view({ line: line(), ...v }), "a", t, where);
+    expect(hint({}, 1, "locked")).toBe("Let it get quiet first.");
+    expect(hint({}, 3)).toBe("First to speak gets 1 more.");
+    expect(hint({ again: { a: "unheard" } }, 12)).toMatch(/^Too quiet to count/);
+    expect(hint({}, 13)).toBe("Closing time.");
+    const later = { night: 2, stretch: 3, speakers: ["b", "a"] };
+    expect(hint({ ...later, line: line({ cue: "Is that your foot?", opens: 9 }) }, 4, "locked")).toBe("Wait for your question.");
+    expect(hint({ ...later, line: line({ cue: "Is that your foot?", opens: 4, turn: true }) }, 5)).toBe("They asked. Go on.");
+    expect(hint({ ...later, line: line({ opens: 9 }) }, 4, "locked")).toBe("Not yet. Let them finish.");
+    for (const text of [hint({}, 1, "said"), hint({ early: true }, 1, "said"), hint({}, 1, "closed"), hint({}, 1, "tapped")]) expect(text).toBeTruthy();
+  });
+});
 
 describe("who says what", () => {
   const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);

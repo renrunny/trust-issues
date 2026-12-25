@@ -120,6 +120,8 @@
   height: 5rem;
   transition: transform 0.62s cubic-bezier(0.45, 0, 0.2, 1);
 }
+/* On the way up nobody shuffles. */
+.not-the-e-wall[data-up] .not-the-e-sheet { transition: transform 0s 0.5s; }
 .not-the-e-paper {
   position: absolute;
   inset: 0;

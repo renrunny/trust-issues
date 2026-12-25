@@ -10,7 +10,7 @@ import { easeInOut, fx, place, Puppet, ramp, useFrames, type Arm } from "@/party
 import { LINES } from "./lines";
 import { Guest, Walker } from "./people";
 import type { View } from "./rules";
-import { ADMIRER, exhibition, outside, tall, type Place } from "./stage";
+import { exhibition, outside, tall, type Place } from "./stage";
 import { Headline } from "./words";
 import { Frame } from "./world";
 
@@ -55,7 +55,7 @@ export function Exhibition({ view, table }: TvProps<View>) {
       const from = spots[star.hung][star.slot];
       const k = calm ? (now === 1 ? 1 : 0) : easeInOut(ramp(t, COMES, COMES + 0.8)) * (1 - easeInOut(ramp(t, STAYS, STAYS + 0.8)));
       const s = plan.frame / BIG;
-      front.current.style.transform = place(from.x + (608 - from.x) * k, from.y + (72 - from.y) * k, `scale(${s + (1 - s) * k}) rotate(${(wall[star.hung].crooked[star.slot] ? lean(star.hung, star.slot) : 0) * (1 - k * 0.5)}deg)`);
+      front.current.style.transform = place(from.x + (608 - from.x) * k, from.y + (58 - from.y) * k, `scale(${s + (1 - s) * k}) rotate(${(wall[star.hung].crooked[star.slot] ? lean(star.hung, star.slot) : 0) * (1 - k * 0.5)}deg)`);
       front.current.style.visibility = k > 0 ? "" : "hidden";
     },
     act < 2 || !calm,
@@ -80,8 +80,8 @@ export function Exhibition({ view, table }: TvProps<View>) {
       return { x: 1080 - i * pitch, y: 536 - (i % 2) * 14, size: Math.min(150, pitch * 1.25) };
     }
     const w = winners.indexOf(id);
-    if (w >= 0) return { x: 553 + (w - (winners.length - 1) / 2) * Math.min(150, 620 / winners.length), y: 542, size: Math.min(158, 700 / winners.length) };
-    if (id === admirer) return { ...ADMIRER, x: 1108, size: 128 };
+    if (w >= 0) return { x: 553 + (w - (winners.length - 1) / 2) * Math.min(150, 620 / winners.length), y: 542, size: Math.min(168, 700 / winners.length) };
+    if (id === admirer) return { x: 1108, y: 530, size: 128 };
     const i = rest.indexOf(id);
     return { x: 553 + (i % 2 ? 1 : -1) * (Math.max(130, winners.length * 78) + 40 + Math.floor(i / 2) * step), y: 526, size: small };
   };

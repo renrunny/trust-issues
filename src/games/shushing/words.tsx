@@ -24,7 +24,7 @@ export function Words({ box, text, dots, fell, behind, nth, calm, children }: { 
   const drop = FLOOR + 50 - box.bottom - (nth % 3) * 6;
   return (
     <div className="shushing-words" style={{ ...at(box), zIndex: behind ? 17 : fell ? 45 : 40, "--drop": `${drop / 16}rem`, "--roll": `${[-7, 5, -3, 8, -5, 4][nth % 6]}deg` } as CSSProperties} data-fell={fell ? "" : undefined} data-calm={calm ? "" : undefined}>
-      <div key={text === null ? "wait" : "said"} className={cx("shushing-balloon", text === null && "shushing-small")}>
+      <div key={text === null ? "wait" : "said"} className={cx("shushing-balloon", text === null && "shushing-small")} data-waits={text === null && !dots ? "" : undefined}>
         {text !== null ? (
           quoted(text)
         ) : (
@@ -69,6 +69,10 @@ export function Tape({ outcome, sound, her, table, calm }: { outcome: Outcome; s
     const [a, b] = [corners[i - 1], corners[i]];
     return a[1] + ((b[1] - a[1]) * (t - a[0])) / Math.max(0.001, b[0] - a[0]);
   };
+  // A whole fit of giggles is one question.
+  const puzzles = outcome.mystery
+    .map(([from, to]) => Math.min(x((from + Math.min(to, end)) / 2), TAPE.right - 50))
+    .reduce<number[]>((all, at) => (all.length && at - all[all.length - 1] < 58 ? all : [...all, at]), []);
   const path = corners.map(([t, l], i) => `${i ? "L" : "M"}${x(t).toFixed(1)} ${y(l).toFixed(1)}`).join("");
   return (
     <div className="shushing-tape" data-calm={calm ? "" : undefined}>
@@ -85,12 +89,12 @@ export function Tape({ outcome, sound, her, table, calm }: { outcome: Outcome; s
         </g>
       </svg>
       {outcome.said.map((s) => (
-        <span key={s.id} className="shushing-mark" style={{ left: `${x((s.from + Math.min(s.to, end)) / 2) / 16}rem`, top: `${Math.min(y(level((s.from + s.to) / 2)) - 4, 74) / 16}rem` }}>
+        <span key={s.id} className="shushing-mark" style={{ left: `${Math.min(x((s.from + Math.min(s.to, end)) / 2), TAPE.right - 34) / 16}rem`, top: `${Math.min(y(level((s.from + s.to) / 2)) - 4, 74) / 16}rem` }}>
           <Avatar index={table.who(s.id).avatar} mood="deadpan" />
         </span>
       ))}
-      {outcome.mystery.slice(0, 5).map(([from, to]) => (
-        <span key={from} className="shushing-mark shushing-who-was-that" style={{ left: `${Math.min(x((from + Math.min(to, end)) / 2), TAPE.right - 52) / 16}rem`, top: `${Math.min(y(level((from + to) / 2)) + 2, 70) / 16}rem` }}>
+      {puzzles.map((left) => (
+        <span key={left} className="shushing-mark shushing-who-was-that" style={{ left: `${left / 16}rem`, top: `${Math.min(y(level(((left - TAPE.left) * end) / (TAPE.right - TAPE.left))) + 2, 70) / 16}rem` }}>
           ?
         </span>
       ))}
@@ -104,8 +108,8 @@ export function Tape({ outcome, sound, her, table, calm }: { outcome: Outcome; s
 
 const onFigure = (s: Spot, p: { x: number; y: number }) => ({ x: s.x + ((p.x - 100) * s.size) / 200, y: s.y + ((p.y - 222) * s.size) / 200 });
 
-/** Arms as long as they need to be, each one shooting out at its moment. */
-export function Fingers({ table, votes, order, times, spots }: { table: TableView; votes: Readonly<Record<PlayerId, PlayerId>>; order: readonly PlayerId[]; times: readonly number[]; spots: Readonly<Record<PlayerId, Spot>> }) {
+/** Arms as long as they need to be, each one shooting out at its moment. `until`: they have made their point. */
+export function Fingers({ table, votes, order, times, until, spots }: { until: number | null; table: TableView; votes: Readonly<Record<PlayerId, PlayerId>>; order: readonly PlayerId[]; times: readonly number[]; spots: Readonly<Record<PlayerId, Spot>> }) {
   const arms = useRef<Record<PlayerId, SVGGElement | null>>({});
   const done = useRef<Record<PlayerId, string>>({});
   useFrames(table, (t) => {
@@ -114,7 +118,8 @@ export function Fingers({ table, votes, order, times, spots }: { table: TableVie
       const from = spots[id];
       const goal = spots[votes[id]];
       if (!g || !from || !goal) return;
-      const k = table.calm ? ramp(t, times[i], times[i] + 0.01) : easeOut(ramp(t, times[i], times[i] + 0.24));
+      const out = table.calm ? 0.01 : 0.24;
+      const k = easeOut(ramp(t, times[i], times[i] + out)) - (until === null ? 0 : easeOut(ramp(t, until - out, until)));
       const now = `${k.toFixed(3)}:${from.x}:${goal.x}`;
       if (done.current[id] === now) return;
       done.current[id] = now;

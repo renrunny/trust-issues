@@ -26,7 +26,6 @@ export type Pose =
   | "hand"
   | "relief"
   | "proud"
-  | "sad"
   | "shock"
   /** Looking at the clock. */
   | "clock"
@@ -181,8 +180,6 @@ function draw(pose: Pose, index: number, nth: number): Drawn {
       return { mood: "happy", l: "hip", r: "hang" };
     case "proud":
       return { mood: "win", l: "up", r: "up" };
-    case "sad":
-      return { mood: "sad" };
     case "shock":
       return { mood: "shock", l: "hang", r: "hang" };
     case "clock":
@@ -219,17 +216,17 @@ export function Name({ id, table, room, size, single, note }: { id: PlayerId; ta
   const wide = (text: string) => room / 16 / (ems(text) * 1.08 + 0.95);
   if (single)
     return (
-      <span className="party-tag" style={{ fontSize: `${Math.max(1.05, Math.min(size, wide(words.join(" "))))}rem` }}>
+      <span className="party-tag" style={{ fontSize: `${Math.max(1.15, Math.min(size, wide(words.join(" "))))}rem` }}>
         {words.join(" ")}
       </span>
     );
-  if (words.length === 1 || wide(words.join(" ")) >= 1.35)
+  if (words.length === 1 || wide(words.join(" ")) >= 1.4)
     return (
       <NameTag table={table} id={id} width={room} size={size}>
         {note}
       </NameTag>
     );
-  const type = Math.max(1.15, Math.min(1.35, ...words.map(wide)));
+  const type = Math.max(1.15, Math.min(1.4, ...words.map(wide)));
   return (
     <span className="party-tag shushing-two" style={{ fontSize: `${type}rem`, maxWidth: `${room / 16}rem` }}>
       {words[0]}
