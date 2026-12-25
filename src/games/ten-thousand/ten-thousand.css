@@ -675,10 +675,15 @@
   font-size: 0.75em;
   vertical-align: -0.12em;
 }
+/* One line, always: a second one would push the dice away from the thumb. */
 .tenk-figure span {
+  overflow: hidden;
   color: var(--color-mute);
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .tenk-figure[data-quiet] b {
   color: var(--color-paper);

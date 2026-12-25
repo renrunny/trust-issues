@@ -79,14 +79,17 @@ function Trade({ swap, view, table, grand }: { swap: SwapView; view: View; table
   );
 }
 
-/** Five people or long names leave less room between the plates, and seven or long names none for a second set of names. */
+/** Letters in a name: more than the first set all the names smaller, and more than the second leave no room for them. */
 const LONG = 10;
+const TOO_LONG = 12;
 
 export function Ceremony({ view, table }: { view: View; table: TableView }) {
   const n = table.seats.length;
-  const long = table.seats.some((s) => s.name.length > LONG);
+  const longest = Math.max(...table.seats.map((s) => s.name.length));
+  // With seven or more people the names are on the plates only.
+  const names = n > 6 || longest > TOO_LONG ? "none" : longest > LONG ? "small" : "full";
   return (
-    <ul className="prs-trades" data-tight={n > 4 || long ? "" : undefined} data-nameless={n > 6 || long ? "" : undefined}>
+    <ul className="prs-trades" data-tight={n > 4 || names !== "full" ? "" : undefined} data-names={names}>
       {view.swaps.map((swap, i) => (
         <Trade key={swap.to} swap={swap} view={view} table={table} grand={i === 0} />
       ))}

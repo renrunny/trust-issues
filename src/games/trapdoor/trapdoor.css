@@ -815,6 +815,16 @@
 .trap-later {
   height: 5.65rem;
 }
+/* All a little lower on a short phone, and the same amount for each. */
+@media (max-height: 44rem) {
+  .trap-answer,
+  .btn.trap-opener {
+    min-height: 4.5rem;
+  }
+  .trap-later {
+    height: 5.35rem;
+  }
+}
 /* Not yet, but tapping it says what is missing. */
 .trap-answer[aria-disabled="true"] {
   opacity: 1;

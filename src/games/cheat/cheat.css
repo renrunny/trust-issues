@@ -526,7 +526,7 @@
 }
 .cht-winner {
   display: flex;
-  width: 18rem;
+  width: 23rem;
   flex-direction: column;
   align-items: center;
   gap: 0.8rem;
@@ -536,12 +536,15 @@
   text-align: center;
   text-wrap: balance;
 }
+.cht-ending[data-match] .cht-winner {
+  width: 18rem;
+}
 .cht-winner > span:first-child {
-  font-size: 12rem;
+  font-size: 12.5rem;
   line-height: 0;
 }
 .cht-winner > span[data-two] {
-  font-size: 8.4rem;
+  font-size: 9rem;
 }
 .cht-last {
   display: flex;

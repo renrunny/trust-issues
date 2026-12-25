@@ -29,7 +29,9 @@ function ruleLine(view: View, card: Card | undefined): string | null {
   if (!card) return null;
   if (rankOf(card) === "8") return "An eight goes on anything, and you choose the next suit.";
   const rule = view.rules.find((r) => r.rank === rankOf(card));
-  return rule ? `${rule.name}: ${rule.text}` : null;
+  if (!rule) return null;
+  // With two rows of cards every line counts, and the sentence says it all.
+  return view.mine!.hand.length > 8 ? rule.text : `${rule.name}: ${rule.text}`;
 }
 
 /** What I have to answer, and how my cards got here. Small, because the table is on the TV. */
@@ -58,14 +60,18 @@ function OnTable({ view, table, children }: { view: View; table: TableView; chil
   );
 }
 
-/** Card sizes: for two rows, and for more than anybody hopes to hold. */
-const SMALLER = "min(19.5vw, 5.6rem)";
 const SMALLEST = "3.7rem";
 
-/** My cards, at the size that fits the longest hand somebody can end up with. */
+/** The width of a card, so that even the longest hand leaves room for everything else. Undefined: as large as usual. */
+function widthFor(n: number): string | undefined {
+  if (n > 16) return SMALLEST;
+  if (n > 12) return "min(17.5vw, 5rem)";
+  return n > 8 ? "min(19.5vw, 5.6rem)" : undefined;
+}
+
+/** My cards, with a tag on the ones that have just arrived. */
 function MyHand({ view, small, picked, playable, onTap, onBlocked, labels }: { view: View; small?: boolean; picked: readonly Card[]; playable?: readonly Card[]; onTap?: (c: Card) => void; onBlocked?: (c: Card) => void; labels?: Partial<Record<Card, string>> }) {
   const { hand, fresh } = view.mine!;
-  const many = small || hand.length > 16;
   return (
     <Hand
       cards={hand}
@@ -75,8 +81,8 @@ function MyHand({ view, small, picked, playable, onTap, onBlocked, labels }: { v
       onBlocked={onBlocked}
       fresh={fresh}
       labels={{ ...Object.fromEntries(fresh.map((c) => [c, "New"])), ...labels }}
-      perRow={many ? 10 : 8}
-      size={many ? SMALLEST : hand.length > 8 ? SMALLER : undefined}
+      perRow={small || hand.length > 16 ? 10 : 8}
+      size={small ? SMALLEST : widthFor(hand.length)}
       className="ce8p-hand mt-auto"
     />
   );
@@ -192,7 +198,7 @@ export function MyTurn({ view, table, send, busy, up: [picked, tap, drop] }: Pro
           setSuit(null);
           tap(c);
         }}
-        onBlocked={(c) => tellWhy([mine.why, ruleLine(view, c)].filter(Boolean).join(" "))}
+        onBlocked={(c) => tellWhy([mine.why, mine.hand.length > 8 ? null : ruleLine(view, c)].filter(Boolean).join(" "))}
       />
     </PhoneScreen>
   );
@@ -204,7 +210,7 @@ function MyTitle({ view, table, wild }: { view: View; table: TableView; wild: bo
   if (wild) return <Turn mine title="Which suit comes next?" sub={drawn ? "You may also keep the eight." : undefined} />;
   if (drawn) return <Turn mine title="It fits!" sub="Play the new card, or keep it and pass." />;
   if (view.pending || !play.length) return <Turn mine title={plain(hint, table)} />;
-  return <Turn mine title="Your turn" sub={`Play ${view.wanted}.`} />;
+  return <Turn mine title="Your turn" sub={<span className="block text-balance">Play {view.wanted}.</span>} />;
 }
 
 /* ------------------------------------------------------------------ */

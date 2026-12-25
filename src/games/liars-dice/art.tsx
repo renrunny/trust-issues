@@ -1,6 +1,6 @@
 /** What the table is laid with: the cups, the speech bubbles, and the little dice that say who has how many left. */
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { INK } from "@/components/cast/ink";
 import { Die } from "@/games/_shared/Die";
 import { cx } from "@/hub/kit";
@@ -63,12 +63,12 @@ export function Times({ className }: { className?: string }) {
 }
 
 /** "5 × four", the way every bid is written on both screens. Sizes with the font. */
-export function BidFace({ count, face, className, style }: { count: ReactNode; face: number | null; className?: string; style?: CSSProperties }) {
+export function BidFace({ count, face, className, style }: { count: number; face: number; className?: string; style?: CSSProperties }) {
   return (
     <span className={cx("ld-bid", className)} style={style}>
       <b>{count}</b>
       <Times />
-      <Die value={face} decorative={face === null} />
+      <Die value={face} />
     </span>
   );
 }

@@ -477,20 +477,29 @@
 .gf-several .gf-fan {
   font-size: 5.4rem;
 }
+/* Their place in the middle is 2.8rem above the middle, because of the stamp below them. */
 @keyframes gf-gather {
-  0% { opacity: 0; transform: translate(var(--ax), var(--ay)) scale(0.2); }
+  0% { opacity: 0; transform: translate(var(--ax), calc(var(--ay) + 2.8rem)) scale(0.2); }
   9% { opacity: 1; }
   15% { transform: scale(1.12); }
   20%, 68% { opacity: 1; transform: none; }
-  84% { opacity: 1; transform: translate(var(--bx), var(--by)) scale(0.22); }
-  86%, 100% { opacity: 0; transform: translate(var(--bx), var(--by)) scale(0.22); }
+  84% { opacity: 1; transform: translate(var(--bx), calc(var(--by) + 2.8rem)) scale(0.22); }
+  86%, 100% { opacity: 0; transform: translate(var(--bx), calc(var(--by) + 2.8rem)) scale(0.22); }
 }
 .gf-four > .gf-fan {
   animation: gf-gather 2.6s cubic-bezier(0.3, 0, 0.3, 1) both;
 }
 
+/* When the cards leave for the jetty, so does the light. */
+@keyframes gf-rays-out {
+  100% { opacity: 0; }
+}
+.gf-newbooks > .gf-rays {
+  animation: gf-rays-in 0.5s 0.35s ease-out both, gf-rays-out 0.4s 1.9s ease-in forwards;
+}
+
 /* Without movement, the cards lie where everybody can see them from the start. */
-.gf-scene[data-calm] :is(.gf-fan, .gf-prize, .gf-caught, .gf-book-new) {
+.gf-scene[data-calm] :is(.gf-fan, .gf-prize, .gf-caught, .gf-book-new, .gf-rays) {
   animation: none;
 }
 
@@ -663,12 +672,13 @@
   line-height: 1.15;
   text-align: center;
 }
+/* Each of these fits on a line, except on a very narrow phone. */
 .gf-name > span {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
+.gf-faces[data-n="5"] .gf-name > span { white-space: nowrap; }
 button.gf-face {
   background: var(--color-card);
   box-shadow: 0 4px 0 #00000055, inset 0 0 0 2px var(--color-line);
@@ -720,7 +730,7 @@ button.gf-face[aria-disabled] {
   margin-bottom: 0.2rem;
 }
 .gf-ranks > div {
-  --w: min(6.8rem, (100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols), (100cqh - 6px - (var(--rows) - 1) * var(--gap)) / (var(--rows) * 1.4));
+  --w: min(8.4rem, (100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols), (100cqh - 6px - (var(--rows) - 1) * var(--gap)) / (var(--rows) * 1.4));
   display: flex;
   max-width: calc(var(--cols) * var(--w) + (var(--cols) - 1) * var(--gap) + 1px);
   flex-wrap: wrap;
@@ -782,6 +792,24 @@ button.gf-rank[aria-pressed="true"] {
   border-radius: 1rem;
   color: var(--color-mute);
   font-weight: 700;
+}
+
+/* A tall phone has room for bigger faces. */
+@media (min-height: 740px) {
+  :is(.gf-faces, .gf-story) { min-height: 10.6rem; }
+  :is(.gf-faces, .gf-story)[data-n="4"] { min-height: 10.4rem; }
+  :is(.gf-faces, .gf-story)[data-n="5"] { min-height: 14.4rem; }
+  .gf-face { --disc: 5.4rem; }
+  .gf-faces[data-n="4"] .gf-face { --disc: 4.7rem; }
+  .gf-faces[data-n="5"] .gf-face { --disc: 4.6rem; }
+}
+
+/* A very small phone: everything above the cards gives way, so that there is still nothing to scroll. */
+@media (max-height: 600px) {
+  .gf-head > .tp-turn { min-height: 3.6rem; padding-block: 0.3rem; }
+  .gf-faces[data-n="5"] { min-height: 0; gap: 0.3rem 0.4rem; }
+  .gf-faces[data-n="5"] .gf-face { --disc: 2.8rem; gap: 0.2rem; padding: 0.2rem 0 0.15rem; }
+  .gf-story[data-n="5"] { min-height: 9.8rem; }
 }
 
 /* ---- What is happening ---- */

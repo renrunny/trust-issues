@@ -214,7 +214,7 @@
   100% { transform: translate(calc(var(--sx) * 4.2em), calc(var(--sy) * 2.1em)) scale(0.35); opacity: 0; }
 }
 .tt-trick[data-sweep] {
-  animation: tt-sweep 0.5s 1.1s cubic-bezier(0.5, 0, 0.8, 0.5) both;
+  animation: tt-sweep 0.5s 1.65s cubic-bezier(0.5, 0, 0.8, 0.5) both;
 }
 /* Without animation the sweep would end at once with nothing on the table: leave the trick lying. */
 @media (prefers-reduced-motion: reduce) {
@@ -602,6 +602,16 @@
 }
 .tp-number[aria-disabled] {
   opacity: 0.38;
+}
+/* The hub's clock takes a strip off a short phone as well. */
+@media (max-height: 44rem) {
+  .tp,
+  .tp-body {
+    gap: 0.5rem;
+  }
+  .tp-number {
+    min-height: 3rem;
+  }
 }
 .tp-step {
   display: grid;

@@ -99,8 +99,8 @@ function Sum({ view, me, nameOf, picked }: { view: View; me: string; nameOf: (id
   if (view.phase === "ready") return <Figure big={fmt(view.offer!.points)} small={`left on the table by ${nameOf(view.offer!.from)}`} />;
   if (view.outcome) return <Figure big={fmt(view.stake)} small={view.outcome.kind === "bank" ? "safe in the bank" : "gone"} gone={view.outcome.kind === "bust"} />;
   const hot = view.laps > 0;
-  if (picked) return <Figure big={fmt(picked.stake)} small={view.stake ? `with ${fmt(picked.points)} for ${picked.label}` : `for ${picked.label}`} hot={hot} />;
-  return <Figure big={fmt(view.stake)} small={needsLine(view) ?? (view.took ? `at stake, ${fmt(view.took.points)} of it from ${nameOf(view.took.from)}` : "at stake")} quiet={!view.stake} hot={hot} />;
+  if (picked) return <Figure big={fmt(picked.stake)} small={view.stake ? `+${fmt(picked.points)} for ${picked.label}` : `for ${picked.label}`} hot={hot} />;
+  return <Figure big={fmt(view.stake)} small={needsLine(view) ?? (view.took ? `${fmt(view.took.points)} of it from ${nameOf(view.took.from)}` : "at stake")} quiet={!view.stake} hot={hot} />;
 }
 
 function Figure({ big, small, quiet, gone, hot }: { big: string; small: string; quiet?: boolean; gone?: boolean; /** All six dice have scored in this turn. */ hot?: boolean }) {

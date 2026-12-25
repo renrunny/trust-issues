@@ -19,7 +19,7 @@ export function Ending({ view, table }: { view: View; table: TableView }) {
   const winners = overall ?? s.winners;
   const last = overall ? null : s.last;
   return (
-    <div className="cht-ending">
+    <div className="cht-ending" data-match={match ? "" : undefined}>
       <div className="cht-winner">
         {/* A crowd of winners has to make do with the first line of the sheet. */}
         {winners.length < 3 && (
@@ -45,10 +45,10 @@ export function Ending({ view, table }: { view: View; table: TableView }) {
         table={table}
         title={table.results?.headline ?? <Line text={s.last ? won : truth} table={table} />}
         sub={match ? `Hand ${view.hand} of ${view.hands}. A point for every player you beat.` : undefined}
-        columns={["Lies told", "Caught", "Right calls"]}
+        columns={["Lies caught", "Right calls"]}
         rows={s.rows.map((r) => ({
           who: r.id,
-          cells: [r.lies || "none", r.caught || "never", r.calls ? `${r.right} of ${r.calls}` : "none"],
+          cells: [r.lies ? `${r.caught} of ${r.lies}` : "told none", r.calls ? `${r.right} of ${r.calls}` : "none"],
           change: match ? r.gained : undefined,
           total: match ? r.points : r.cards,
           mark: winners.includes(r.id) ? "good" : undefined,

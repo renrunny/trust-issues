@@ -49,12 +49,14 @@ function reason(s: Summary): string | undefined {
 /** What everybody was left with, face up, and what it is worth to the winner. */
 export function Reckoning({ view, table }: Props) {
   const s = view.summary!;
+  const why = table.over ? undefined : reason(s);
+  const crowd = s.rows.length > 5;
   return (
-    <div className="rummy-sheet" data-crowd={s.rows.length > 5 ? "" : undefined}>
+    <div className="rummy-sheet" data-crowd={crowd ? "" : undefined}>
       <ScoreSheet
         table={table}
         title={table.results?.headline ?? title(s, table)}
-        sub={table.over ? undefined : reason(s)}
+        sub={why}
         columns={["Left in hand", "Worth"]}
         totalLabel={view.target ? "Total" : "Points"}
         rows={s.rows.map((r) => ({
@@ -65,7 +67,7 @@ export function Reckoning({ view, table }: Props) {
           total: r.score,
           mark: s.winners.includes(r.id) ? "good" : undefined,
         }))}
-        foot={s.last || !view.target ? undefined : `The first to ${view.target} points wins`}
+        foot={s.last || !view.target || (crowd && why) ? undefined : `The first to ${view.target} points wins`}
       />
     </div>
   );

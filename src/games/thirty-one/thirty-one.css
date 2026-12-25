@@ -228,6 +228,9 @@
   bottom: calc(100% + 2.3rem);
 }
 .t31[data-crowd="very"] .t31-hand[data-side="above"][data-knocked="show"] {
+  bottom: calc(100% + 0.5rem);
+}
+.t31[data-crowd="very"] .t31-hand[data-side="above"][data-knocked="show"]:not([data-lean]) {
   bottom: calc(100% + 1.25rem);
 }
 @keyframes t31-in {

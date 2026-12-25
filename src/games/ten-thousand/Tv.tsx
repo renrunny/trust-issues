@@ -89,7 +89,7 @@ function labelOf(view: View, table: TableView): string {
   const needs = view.chase && `needs ${fmt(view.chase.needs)}`;
   if (!view.stake) return needs || "nothing at stake yet";
   if (needs) return `at stake, ${needs}`;
-  return view.took ? `at stake, ${fmt(view.took.points)} of it from ${table.who(view.took.from).name}` : "at stake";
+  return view.took ? `${fmt(view.took.points)} of it from ${table.who(view.took.from).name}` : "at stake";
 }
 
 /** What this roll can add, or how dangerous the next one is. In the last round only winning counts. */
