@@ -37,8 +37,8 @@ function Question({ round, big }: { round: ReadRoundView; big?: boolean }) {
   const n = round.prompt.length;
   return (
     <h1
-      className={cx("font-display font-extrabold", big ? "text-balance" : "text-mute truncate")}
-      style={{ fontSize: big ? sizeFor(n, [[45, 4], [62, 3.5]], 3.1) : sizeFor(n, [[60, 2.3]], 2.05), lineHeight: big ? 1.1 : 1.2 }}
+      className={cx("font-display font-extrabold", big ? "text-balance" : n > 90 ? "text-mute line-clamp-2 text-balance" : "text-mute truncate")}
+      style={{ fontSize: big ? sizeFor(n, [[45, 4], [62, 3.5]], 3.1) : sizeFor(n, [[60, 2.3], [68, 2.05], [77, 1.8]], 1.55), lineHeight: big ? 1.1 : 1.2 }}
     >
       {round.prompt}
     </h1>
