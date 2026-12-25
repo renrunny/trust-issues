@@ -82,18 +82,14 @@ export function current(at: readonly number[], t: number): number {
   return i;
 }
 
-/** What people took it for: one bubble a title, the most popular mistakes first. */
-export function mistakes(instead: Readonly<Record<PlayerId, string>>, order: readonly PlayerId[]): { title: string; who: PlayerId[] }[] {
-  const by = new Map<string, PlayerId[]>();
-  for (const id of order) if (instead[id]) by.set(instead[id], [...(by.get(instead[id]) ?? []), id]);
-  return [...by].map(([title, who]) => ({ title, who })).sort((a, b) => b.who.length - a.who.length);
-}
+/** Whether a word isn't over with this syllable. "a\u2011" of "a\u2011riding" ends with a hyphen that stays on the page. */
+export const goesOn = (syllable: string): boolean => /[-\u2011]$/.test(syllable);
 
 /** "Jin-", "gle", "bells": the words, each with its syllables and the number of its first one. */
 export function wordsOf(syllables: readonly string[]): { from: number; parts: string[] }[] {
   const words: { from: number; parts: string[] }[] = [];
   syllables.forEach((s, i) => {
-    if (i > 0 && syllables[i - 1].endsWith("-")) words[words.length - 1].parts.push(s);
+    if (i > 0 && goesOn(syllables[i - 1])) words[words.length - 1].parts.push(s);
     else words.push({ from: i, parts: [s] });
   });
   return words;

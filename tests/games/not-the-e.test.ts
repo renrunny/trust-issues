@@ -4,11 +4,12 @@ import type { PlayerId, Table } from "@/hub/contract";
 import { CLUES, EARLY_WALLS, LATE_WALLS_LIST, typable } from "@/games/not-the-e/content";
 import { blocked } from "@/games/not-the-e/content/blocked";
 import { ease } from "@/games/not-the-e/deck";
-import { ALPHABET, BURN, burn, clash, culprits, inDanger, letters, lockedKey, saved, tally, trouble } from "@/games/not-the-e/engine";
+import { ALPHABET, BURN, burn, clash, culprits, inDanger, letters, lockedKey, ROUNDS, saved, tally, trouble } from "@/games/not-the-e/engine";
 import { answerLine, backLine, blameLine, culpritNames, sentLine, verdict, writeHint, writeLine } from "@/games/not-the-e/lines";
 import meta from "@/games/not-the-e/meta";
-import rules, { ROUNDS, slots, WORTH, type Move, type State, type View } from "@/games/not-the-e/rules";
-import { answerTimes, fireTimes, landings } from "@/games/not-the-e/show";
+import rules, { slots, WORTH, type Move, type State, type View } from "@/games/not-the-e/rules";
+import { answerTimes, backTimes, explains, fireTimes, FLIGHT, landings } from "@/games/not-the-e/show";
+import { blocksOf, BUCKET, COUNTER, CROWD, doomedSpots, LINE_Y, railOf, rowOf, sheetAt, SHEET, sidesOf, skyline, slotX, watchersOf, writerSpot } from "@/games/not-the-e/stage";
 import { NOISES, PLAIN_WORDS } from "@/games/not-the-e/words";
 import { TestTable } from "../hub/harness";
 
@@ -178,19 +179,27 @@ describe("the fire", () => {
     expect(saved({}, "IRTEOZ")).toBe("I");
   });
 
-  it("goes straight to the drum, names the culprit and is over in nine seconds", () => {
+  it("goes straight to the drum, names the culprit and is over in twelve seconds", () => {
     const f = fireTimes(BURN);
     expect(f.flames).toHaveLength(5);
-    expect(f.end).toBeLessThan(9);
-    expect(f.end - f.blame).toBeGreaterThanOrEqual(2);
-    const order = [f.drum, ...f.flames.slice(0, 4), f.dark, f.flames[4], f.blame, f.end];
+    expect(f.end).toBeLessThan(12);
+    expect(f.end - f.verdict).toBeGreaterThanOrEqual(3);
+    const order = [f.peek, f.drum, ...f.flames.slice(0, 4), f.dark, f.flames[4], f.blame, f.verdict, f.end];
     expect(order).toEqual([...order].sort((a, b) => a - b));
+    // The fourth has burned out before it gets dark, and the last one has time to look about.
+    expect(f.dark - f.flames[3]).toBeGreaterThan(0.8);
+    expect(f.flames[4] - f.dark).toBeGreaterThan(2);
+    // Half a second of faces between the flame and the first finger, and the fingers come before the words.
+    expect(f.blame - f.flames[4]).toBeGreaterThan(1.3);
+    expect(f.verdict - f.blame).toBeGreaterThan(0.3);
+    // If nobody did it there is nobody to point at.
+    expect(fireTimes(BURN, false).verdict).toBe(fireTimes(BURN, false).blame);
     // Time to shout.
     expect(f.flames[4] - f.drum).toBeGreaterThan(4);
     expect(fireTimes(BURN, false).end).toBeLessThan(f.end);
   });
 
-  it("is counted during the round, letter by letter, and the tiles in danger smoke", () => {
+  it("is counted during the round, letter by letter, and the letters in danger are marked", () => {
     const t = table(4);
     deal(t, ["SHARK", "TIGER", "BEE", "COW"]);
     send(t, { p1: "BITE", p2: "GROWL", p3: "HONEY", p4: "MOOOO" });
@@ -209,7 +218,10 @@ describe("the fire", () => {
       const l = landings(n);
       expect(l).toHaveLength(n);
       expect(l.at(-1)).toBeLessThanOrEqual(0.9001);
-      for (const r of [1, ROUNDS]) expect(answerTimes(r).points + l.at(-1)! + 1).toBeLessThan(answerTimes(r).end);
+      // No letter flies before it is time to count, and there is a second to look at the result.
+      expect(l[0]).toBeGreaterThan(0);
+      expect(l.at(-1)!).toBeGreaterThan(FLIGHT);
+      for (const r of [1, ROUNDS - 1]) expect(answerTimes(r, 1).count + l.at(-1)! + 1).toBeLessThan(answerTimes(r, 1).end);
     }
   });
 });
@@ -224,13 +236,14 @@ describe("the lines", () => {
     expect(writeLine(4, ROUNDS, "BCHQ")).toBe("No noise for it? Draw it. QQQQ is tadpoles.");
     expect(writeLine(4, ROUNDS, "BCH")).toBe("No noise for it? Draw it.");
     expect(writeLine(ROUNDS, ROUNDS, "BCHQXYZ")).toBe("Seven letters. Everything counts triple.");
-    expect([1, 2, 3, 4, 5].map((r) => writeHint(r) !== null)).toEqual([true, false, true, true, true]);
+    expect([1, 2, 3, 4, 5].map((r) => writeHint(r, "T") !== null)).toEqual([true, false, true, true, true]);
+    expect(writeHint(1, lockedKey("TORNADO"))).toBe("T is locked. Your thing starts with it.");
   });
 
   it("tell the writer first", () => {
     expect(sentLine("BOO")).toBe("Don't say it out loud.");
-    expect(sentLine("TOWER")).toBe("You used the E. Say nothing.");
-    expect(sentLine("FREEZE")).toBe("You used three E's. Say nothing.");
+    expect(sentLine("TOWER")).toBe("You used the\u00a0E. Say nothing.");
+    expect(sentLine("FREEZE")).toBe("You used three\u00a0E's. Say nothing.");
   });
 
   it("are true with nobody, one, some and everybody", () => {
@@ -382,6 +395,28 @@ describe("a round", () => {
     expect(rules.waiting(state(t))).not.toContain("p1");
     t.play();
     expect(t.over).toBe(true);
+  });
+
+  it("still pays for a right guess by somebody who then leaves, and doesn't recount while the answer is up", () => {
+    const t = table(5);
+    deal(t, ["SHARK", "TIGER", "BEE", "COW", "LION"]);
+    send(t, { p1: "VVVVVV", p2: "GRRRRR", p3: "ZZZZZZ", p4: "MOOOO", p5: "ROAR" });
+    until(t, "guess");
+    const thing = reading(t);
+    const writer = `p${["SHARK", "TIGER", "BEE", "COW", "LION"].indexOf(thing) + 1}`;
+    const [a, b, c, d] = ids(5).filter((x) => x !== writer);
+    t.move(a, { type: "guess", at: at(t, thing) });
+    t.move(b, { type: "guess", at: at(t, thing) });
+    t.leave(b);
+    // Gone without a word: nobody waits for them, and they aren't counted.
+    t.leave(d);
+    t.move(c, { type: "guess", at: at(t, "GHOST") });
+    until(t, "answer");
+    expect(state(t).answer).toMatchObject({ asked: 3, points: { [writer]: 2 } });
+    expect(state(t).answer!.right.sort()).toEqual([a, b].sort());
+    t.leave(c);
+    t.arrive("p9");
+    expect(see(t, null).answer!.asked).toBe(3);
   });
 
   it("gives somebody who comes late a thing in the next round", () => {
@@ -605,6 +640,102 @@ describe("sixty games by computer players", () => {
 it("keeps the numbers the screens are drawn to", () => {
   expect(WORTH).toHaveLength(ROUNDS);
   // The rounds of noises get the most time to be laughed at.
-  expect(answerTimes(ROUNDS).end).toBeGreaterThan(answerTimes(1).end);
-  for (const r of [1, ROUNDS]) expect(answerTimes(r).points).toBeLessThan(answerTimes(r).end);
+  expect(answerTimes(ROUNDS, 2).end).toBeGreaterThan(answerTimes(1, 2).end);
+  for (const r of [1, ROUNDS]) {
+    // First it happens, then it is said, then it pays, then it is counted.
+    const { faces, turn, told, points, count, end } = answerTimes(r, 2);
+    const beats = [faces, turn, told, points, count, end];
+    expect(beats).toEqual([...beats].sort((a, b) => a - b));
+  }
+  // What the counting is about is said once.
+  expect([1, 2, 3].flatMap((r) => [1, 2, 3].filter((n) => explains(r, n)).map((n) => `${r}:${n}`))).toEqual(["1:1"]);
+  expect(answerTimes(1, 1).end - answerTimes(1, 2).end).toBe(1);
+  expect(backTimes(false).end).toBeLessThan(backTimes().end);
+});
+
+describe("the stage", () => {
+  const clues = (...texts: string[]) => texts.map((text, i) => ({ by: `p${i + 1}`, text }));
+
+  it("has room for every clue, and for two at once", () => {
+    const cases = [["ZZZ"], ["MMMMMM"], ["ZZZ", "ZZZ"], ["MMMMMM", "WWWWWW"], ["ZZZ", "WWWWWW"]];
+    for (const [texts, solo] of cases.flatMap((x) => [[x, "left"] as const, [x, "right"] as const])) {
+      const blocks = blocksOf(clues(...texts), solo);
+      const sides = texts.length > 1 ? sidesOf(clues(...texts), []) : [solo];
+      const edges = blocks.map((b) => [b.x - b.size / 2, b.x + b.size / 2]);
+      for (let i = 1; i < blocks.length; i++) {
+        // Two clues side by side must not read as one word.
+        expect(edges[i][0] - edges[i - 1][1], texts.join()).toBeGreaterThan(blocks[i].clue === blocks[i - 1].clue ? 0 : 50);
+      }
+      texts.forEach((_, i) => {
+        const rail = railOf(blocks, i, sides[i]);
+        const mine = edges.filter((__, k) => blocks[k].clue === i);
+        expect(rail.from).toBeLessThan(mine[0][0]);
+        expect(rail.to).toBeGreaterThan(mine[mine.length - 1][1]);
+        // The hand is at the writer's end of it.
+        const writer = writerSpot(sides[i], texts.length < 2);
+        expect(Math.sign(writer.x - rail.hand)).toBe(sides[i] === "right" ? 1 : -1);
+      });
+    }
+  });
+
+  it("keeps the tallest tile out of the clue and off the ceiling", () => {
+    for (const uses of [1, 6, 24, 60]) {
+      const all = Array.from({ length: Math.ceil(uses / 6) }, () => ({ by: "p1", text: "E".repeat(Math.min(6, uses)) }));
+      const reading = skyline(all, "reading");
+      const count = skyline(all, "count");
+      const fire = skyline(all, "fire");
+      expect(count.per).toBeGreaterThanOrEqual(reading.per);
+      // Tile, number and all.
+      expect(COUNTER + 55 - count.uses.E * count.per - 41 - 46).toBeGreaterThan(LINE_Y + 53);
+      expect(reading.uses.E * reading.per).toBeLessThanOrEqual(40);
+      expect(fire.uses.E * fire.per).toBeLessThanOrEqual(230);
+    }
+    expect(skyline([], "fire")).toMatchObject({ uses: {}, leader: null });
+    // One use is no lead.
+    expect(skyline(clues("BIG"), "count").leader).toBeNull();
+    expect(skyline(clues("TREE", "TOAST"), "count").leader).toBe("T");
+  });
+
+  it("doesn't let doomed neighbors cover each other", () => {
+    const sky = skyline(clues("CODED", "OCEAN", "NOON"), "fire");
+    const spots = doomedSpots(sky, ["O", "C", "D", "N", "Z"]);
+    expect(spots.C.lean).toBe(-8);
+    expect(spots.D.lean).toBe(8);
+    expect(spots.Z).toEqual({ rise: 46, lean: 0 });
+    // The A keeps clear of the edge of the screen, whether or not it has neighbors.
+    expect(doomedSpots(skyline([], "fire"), ["B", "A"])).toMatchObject({ A: { lean: 22 }, B: { lean: 38 } });
+    expect(doomedSpots(sky, ["A", "O"]).A.lean).toBe(22);
+    // Five in a row stay near their slots.
+    const row = Object.values(doomedSpots(skyline([], "fire"), [..."VWXYZ"]));
+    expect(row.map((s) => s.lean)).toEqual([-20, -10, 0, 10, 20]);
+  });
+
+  it("puts the writer where fewer letters rise", () => {
+    expect(sidesOf(clues("TREE"), clues("TREE", "BEE"))).toEqual(["right"]);
+    expect(sidesOf(clues("XYZ"), clues("XYZ", "ZZZ", "BBB"))).toEqual(["left"]);
+    // Nothing rises in the last round, so nobody has to move.
+    expect(sidesOf(clues("XYZ"), [])).toEqual(["right"]);
+    expect(sidesOf(clues("XYZ", "EEE"), clues("XYZ", "EEE"))).toEqual(["left", "right"]);
+  });
+
+  it("puts everybody between the walls and in front of nobody", () => {
+    for (let n = 2; n <= 10; n++) {
+      const row = rowOf(n);
+      expect(row).toHaveLength(n);
+      for (const [i, s] of row.entries()) {
+        expect(s.x - s.size / 2).toBeGreaterThan(-32);
+        expect(s.x).toBeLessThan(BUCKET.x - 60);
+        expect(s.y).toBeGreaterThan(COUNTER - 30);
+        if (i) expect(s.x).toBeGreaterThan(row[i - 1].x);
+      }
+    }
+    for (let n = 2; n < CROWD; n++) {
+      const row = watchersOf(n);
+      // Nobody watches the fire with the peg of the E between their eyes, or from inside the bucket.
+      for (const s of row) expect(Math.abs(s.x - slotX("E"))).toBeGreaterThan(40);
+      expect(row[n - 1].x + row[n - 1].size * 0.4).toBeLessThan(BUCKET.x - 46);
+    }
+    expect(sheetAt(7).x + SHEET.w / 2).toBeLessThan(1248);
+    expect(slotX("Z")).toBeLessThan(BUCKET.x - 46);
+  });
 });

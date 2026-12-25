@@ -14,7 +14,7 @@ import { PHONE } from "./lines";
 import { Noise } from "./Noise";
 import type { Act, Move, View } from "./rules";
 import { playAwake } from "./speaker";
-import { wordsOf } from "./stage";
+import { goesOn, wordsOf } from "./stage";
 import { playVoice } from "./voices";
 
 /** Right after the song (ms), and this long before the time is up. */
@@ -38,7 +38,7 @@ function spread({ syllables, at }: Pick<Act, "syllables" | "at">): number[] {
   const reach = (a: number, b: number) => Math.max(a + b * SMALL, a * SMALL + b);
   const x = [0];
   for (let i = 1; i < syllables.length; i++) {
-    const near = reach(half[i - 1], half[i]) + (syllables[i - 1].endsWith("-") ? GAP.inside : GAP.between);
+    const near = reach(half[i - 1], half[i]) + (goesOn(syllables[i - 1]) ? GAP.inside : GAP.between);
     x.push(x[i - 1] + Math.max(near, ((at[i] - at[i - 1]) / 1000) * SECOND));
   }
   return x;

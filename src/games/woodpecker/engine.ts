@@ -2,6 +2,7 @@
 
 import { shuffle, type Rng } from "@/game/rng";
 import type { PlayerId } from "@/hub/contract";
+import { goesOn } from "./stage";
 import type { Sound } from "./timing";
 import { TUNES, type Tune } from "./tunes";
 
@@ -19,13 +20,11 @@ function midi(word: string, home: number): number {
   return home + step + [...m[2]].reduce((n, c) => n + (c === "'" ? 12 : -12), 0);
 }
 
-/** "Jin-gle bells" gives ["Jin-", "gle", "bells"]: a syllable that goes on keeps its hyphen. */
-export function syllables(words: string): string[] {
-  return words.split(" ").flatMap((w) => w.split("-").map((s, i, all) => (i < all.length - 1 ? `${s}-` : s)));
-}
+/** "Jin-gle bells" gives ["Jin-", "gle", "bells"]: a syllable that goes on keeps its hyphen, whichever kind it is. */
+export const syllables = (words: string): string[] => words.split(" ").flatMap((w) => w.split(/(?<=[-\u2011])/));
 
 /** The opening line as people write it. */
-export const lineOf = (t: Tune): string => t.line ?? t.words.replace(/(?<=\p{L})-(?=\p{L})/gu, "");
+export const lineOf = (t: Tune): string => t.line ?? t.words.replaceAll("-", "").replaceAll("\u2011", "-");
 
 /** One tap per syllable, one syllable per word of `sol`. */
 export const countOf = (t: Tune): number => t.sol.split(" ").length;
@@ -79,7 +78,7 @@ export function sing(t: Tune, taps: readonly number[]): Sound[] {
 const LONGEST_GAP = 1700;
 const SHORTEST_GAP = 50;
 /** However slowly it was tapped, nobody sits through more than this. */
-export const LONGEST_PASS = 9000;
+const LONGEST_PASS = 9000;
 
 /** The same rhythm, played faster if it would take longer than `ms`. */
 export function within(taps: readonly number[], ms: number): number[] {
@@ -149,7 +148,8 @@ const LEAST_SAME = 4;
 /** Two songs that nobody could tell apart by their knocks. */
 export const twins = (a: Tune, b: Tune): boolean => a.id !== b.id && countOf(a) === countOf(b) && rhythmGap(gapsOf(a), gapsOf(b)) < 0.001;
 
-const plain = (title: string) => title.replace(/^The /, "").toLowerCase();
+/** What a title is sorted by. */
+const plain = (title: string) => title.replace(/^The /, "").replace("\u00a0", " ").toLowerCase();
 
 /**
  * Twelve titles, the right one among them, chosen by rhythm: five or so share
@@ -206,7 +206,7 @@ export function split(t: Tune, players: readonly PlayerId[]): Part[] {
   const n = Math.min(players.length, MOST_PARTS, Math.floor(beats.length / 3));
   if (n <= 0) return [];
   /** What it costs to cut before tap `c`, if `ideal` would be a fair share. */
-  const cost = (c: number, ideal: number) => Math.abs(c - ideal) - Math.log2(beats[c - 1] / Math.min(...beats)) - (/[,?!]$/.test(words[c - 1]) ? 2 : 0) + (words[c - 1].endsWith("-") ? 2.5 : 0);
+  const cost = (c: number, ideal: number) => Math.abs(c - ideal) - Math.log2(beats[c - 1] / Math.min(...beats)) - (/[,?!]$/.test(words[c - 1]) ? 2 : 0) + (goesOn(words[c - 1]) ? 2.5 : 0);
   const cuts: number[] = [0];
   for (let i = 1; i < n; i++) {
     const options = Array.from({ length: beats.length - 2 * (n - i) - cuts[i - 1] - 1 }, (_, k) => cuts[i - 1] + 2 + k);

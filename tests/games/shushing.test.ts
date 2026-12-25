@@ -12,11 +12,12 @@ import { EXCHANGES } from "@/games/shushing/content/exchanges";
 import { SCENES } from "@/games/shushing/content/scenes";
 import { SOLOS } from "@/games/shushing/content/solos";
 import { deal, newDeck, speakersFor, type Script } from "@/games/shushing/deal";
-import { ABOVE, clear, fresh, hear, hushed, newEar, report, type Ear } from "@/games/shushing/ear";
+import { ABOVE, clear, decibels, faint, fresh, hear, hushed, newEar, report, type Ear } from "@/games/shushing/ear";
 import {
   accused,
   ALL_OUT,
   anyway,
+  armOrder,
   AWAKE_SHOW,
   calmTimes,
   enough,
@@ -44,11 +45,14 @@ import {
   stretchSeconds,
   timesOf,
 } from "@/games/shushing/engine";
+import { hintFor, whereAmI } from "@/games/shushing/hints";
 import { fill, mentions, piecesOf, template, THINGS, wording } from "@/games/shushing/lines";
 import meta from "@/games/shushing/meta";
 import rules, { type Move, type State, type View } from "@/games/shushing/rules";
 import { agreed, curve, levelAt, merge, sleepAt, wakesAt, without, type Span } from "@/games/shushing/sleep";
+import { balloonFor, buttonsCount, headOf, linesIn, placesToPoint, placesToTalk, shownAt, soundBy } from "@/games/shushing/stage";
 import { isRefusal, type PlayerId, type Seat, type Table } from "@/hub/contract";
+import { ems } from "@/hub/kit/text";
 import { TestTable, type AnyRules } from "../hub/harness";
 
 const her = { start: 25, lift: 10, sink: 5 };
@@ -172,7 +176,7 @@ describe("what a line is worth", () => {
   const holds = { a: { from: 3, to: 4 }, b: { from: 1, to: 2 } };
   const two = (over: Partial<Parameters<typeof settle>[0]>) => settle({ stretch: 1, sound, her: quietly, closing: 9, holds, speakers: ["a", "b"], ...over });
 
-  it("adds two for whoever breaks the silence, and one for everybody if every line is out", () => {
+  it("adds one for whoever breaks the silence, and one for everybody if every line is out", () => {
     const both = two({});
     expect(both.said.map((s) => [s.id, s.first])).toEqual([["b", true], ["a", false]]);
     expect(both).toMatchObject({ all: true, points: { a: 1 + ALL_OUT, b: 1 + FIRST + ALL_OUT } });
@@ -270,7 +274,15 @@ describe("what a line is worth", () => {
       expect(handed.gift).toBeGreaterThan(handed.verdict + 1);
       expect(handed.end).toBeLessThan(8);
     }
-    expect(AWAKE_SHOW.end).toBeLessThan(5);
+    expect(AWAKE_SHOW.end).toBeLessThan(6);
+  });
+
+  it("points at whoever pays last, and keeps everybody waiting for the last finger", () => {
+    const votes = { a: "b", b: "a", c: "b", d: "c" };
+    expect(armOrder(votes, "b")).toEqual(["b", "d", "a", "c"]);
+    expect(armOrder(votes, null)).toEqual(["a", "b", "c", "d"]);
+    const { arms } = fineTimes(4);
+    expect(arms[3] - arms[2]).toBeCloseTo(arms[1] - arms[0] + 0.5);
   });
 });
 
@@ -326,6 +338,28 @@ describe("the phone on the table", () => {
     expect(heard(all.filter((_, i) => i % 3 !== 1))).toEqual(heard(all));
   });
 
+  it("has nothing to say about the time before it was switched on", () => {
+    // Reloaded five seconds into a stretch, in the middle of a laugh.
+    const sent: NonNullable<ReturnType<typeof report>>[] = [];
+    const ear = room();
+    for (let t = 5; t <= 9; t += 0.025) {
+      hear(ear, t, during([[3, 6]])(t));
+      const r = report(ear);
+      if (r) sent.push(r);
+    }
+    expect(Math.min(...sent.map((r) => r.since))).toBeGreaterThanOrEqual(5);
+    expect(heard([{ type: "heard", since: 0, upTo: 4.8, on: true, spans: [[3, 4.8]] }, ...sent])[0]).toEqual([3, 4.8]);
+  });
+
+  it("doesn't take a phone call for a very long laugh", () => {
+    const ear = room();
+    listenTo(ear, 2, during([[1.5, 3]]));
+    // Four seconds without a single measurement, and then it is quiet.
+    for (let t = 6; t <= 8; t += 0.025) hear(ear, t, -52);
+    expect(ear.spans).toHaveLength(1);
+    expect(ear.spans[0][1]).toBeLessThan(2.1);
+  });
+
   it("gets used to a dishwasher, but not to a voice", () => {
     const ear = room();
     const got = heard(listenTo(ear, 30, (t) => (t < 3 ? -52 : (t > 20 && t < 22 ? -20 : -38))));
@@ -338,10 +372,118 @@ describe("the phone on the table", () => {
     const ear = room(-34);
     listenTo(ear, 6, during([[1, 4]], -34 + ABOVE + 1, -34));
     expect(clear(ear)).toBe(false);
+    expect(faint(ear)).toBe(true);
+    // Nobody has said a word: that isn't the room's fault.
+    const mute = room();
+    listenTo(mute, 3, during([]));
+    expect(faint(mute)).toBe(false);
   });
 });
 
 /* ------------------------------------------------------------------ */
+
+describe("the microphone", () => {
+  const rng = seededRng(9);
+  const noise = (rms: number, n = 2048) => Array.from({ length: n }, () => (rng() * 2 - 1) * rms * Math.sqrt(3));
+
+  it("turns samples into decibels", () => {
+    expect(decibels([])).toBe(-90);
+    expect(decibels(new Float32Array(2048))).toBe(-90);
+    expect(decibels([1, -1, 1, -1])).toBeCloseTo(0);
+    expect(decibels(noise(0.1))).toBeCloseTo(-20, 0);
+    // Twice as loud is six more.
+    expect(decibels(noise(0.02)) - decibels(noise(0.01))).toBeCloseTo(6, 0);
+  });
+
+  it("hears a sentence in a room with a fridge in it, syllables and all", () => {
+    const ear = newEar();
+    for (let i = 0; i < 80; i++) hushed(ear, decibels(noise(0.002)));
+    const voice = (t: number) => (t > 2 && t < 4 ? (t % 0.18 < 0.12 ? 0.06 : 0.02) : 0);
+    for (let t = 0; t < 6; t += 0.033) hear(ear, t, decibels(noise(Math.hypot(0.002, voice(t)))));
+    expect(ear.spans).toHaveLength(1);
+    expect(ear.spans[0][0]).toBeCloseTo(2, 0);
+    expect(ear.spans[0][1]).toBeCloseTo(4, 0);
+    expect(clear(ear)).toBe(true);
+  });
+});
+
+describe("the screens", () => {
+  const six = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
+  const view = (over: Partial<View>): View => ({ phase: "stretch", stretch: 1, night: 1, speakers: ["a", "b"], bubbles: [], again: {}, lastCall: 14, closing: 14, early: false, ear: null, deaf: false, upTo: 0, base: 0, sound: [], on: false, ...over }) as View;
+  const line = (over: Partial<NonNullable<View["line"]>> = {}): View["line"] => ({ text: "My pillow tastes different.", cue: null, opens: 2, turn: false, waited: false, late: false, longest: 3, missed: null, ...over });
+
+  it("finds a place for everybody, and nobody's words leave the picture", () => {
+    for (let n = 2; n <= 10; n++) {
+      const ids = six.slice(0, n);
+      const talk = placesToTalk(ids.slice(0, Math.min(n, 6)), ids.slice(6));
+      const point = placesToPoint(ids);
+      for (const id of ids) for (const places of [talk, point]) expect(places[id].x, `${id} of ${n}`).toBeGreaterThan(40);
+      for (const id of ids.slice(0, 6)) {
+        const box = balloonFor(talk[id], talk, "Somebody should tell Grandma Jo about the goose.", false);
+        expect(box.x).toBeGreaterThanOrEqual(-16);
+        expect(box.x + box.w).toBeLessThanOrEqual(1232);
+        expect(box.bottom).toBeLessThan(headOf(talk[id]) + 1);
+        expect(box.type).toBeGreaterThanOrEqual(1.4);
+      }
+    }
+  });
+
+  it("has room for every word of every line on every seat", () => {
+    const longest = { name: "Christopher", avatar: THINGS.indexOf([...THINGS].sort((a, b) => ems(b) - ems(a))[0]) };
+    const lines = [SOLOS, ASIDES, EXCHANGES, SCENES].flatMap((book) => Object.values<string | readonly string[]>(book).flat()).map((text) => fill(text, longest));
+    for (let n = 3; n <= 6; n++) {
+      const ids = six.slice(0, n);
+      const places = placesToTalk(ids, []);
+      for (const id of ids)
+        for (const text of lines)
+          for (const answers of [false, true]) {
+            const { w, type } = balloonFor(places[id], places, text, answers);
+            expect(linesIn(`“${text}”`, w, type), `${text} (${id} of ${n})`).toBeLessThan(Infinity);
+          }
+    }
+  });
+
+  it("shows her a second late, but never later than closing time", () => {
+    expect(shownAt({ base: 3, closing: 14 }, 2)).toBe(4);
+    expect(shownAt({ base: 3, closing: 14 }, 20)).toBe(14);
+    // Still loud in the last report: it goes on. A report that is too old says nothing.
+    expect(soundBy(view({ ear: "a", sound: [[2, 4]], on: true, upTo: 4 }), 5)).toEqual([[2, 5]]);
+    expect(soundBy(view({ ear: "a", sound: [[2, 4]], on: false, upTo: 4 }), 5)).toEqual([[2, 4]]);
+  });
+
+  it("brings out the second button by itself when the phone on the table has gone quiet", () => {
+    expect(buttonsCount(view({}), 1)).toBe(true);
+    expect(buttonsCount(view({ ear: "a", upTo: 3 }), 6.9)).toBe(false);
+    expect(buttonsCount(view({ ear: "a", upTo: 3 }), 7.1)).toBe(true);
+    expect(buttonsCount(view({ ear: "a", deaf: true, upTo: 3 }), 4)).toBe(true);
+  });
+
+  it("knows where I am with my line", () => {
+    const at = (v: Partial<View>, t: number, held = false) => whereAmI(view({ line: line(), ...v }), "a", t, held, null);
+    const mine = { id: "a", from: 3, to: 5, on: false, ok: false, tap: false, text: null };
+    expect(at({}, 1)).toBe("locked");
+    expect(at({}, 3)).toBe("free");
+    expect(at({}, 15)).toBe("closed");
+    // Whoever is talking at closing time may finish.
+    expect(at({}, 15, true)).toBe("held");
+    expect(at({ bubbles: [mine] }, 6)).toBe("said");
+    expect(at({ bubbles: [{ ...mine, tap: true }] }, 6)).toBe("tapped");
+    expect(at({ phase: "read" }, 0)).toBe("locked");
+  });
+
+  it("says one thing at a time above the button, the most urgent first", () => {
+    const hint = (v: Partial<View>, t: number, where: Parameters<typeof hintFor>[3] = "free") => hintFor(view({ line: line(), ...v }), "a", t, where);
+    expect(hint({}, 1, "locked")).toBe("Let it get quiet first.");
+    expect(hint({}, 3)).toBe("First to speak gets 1 more.");
+    expect(hint({ again: { a: "unheard" } }, 12)).toMatch(/^Too quiet to count/);
+    expect(hint({}, 13)).toBe("Closing time.");
+    const later = { night: 2, stretch: 3, speakers: ["b", "a"] };
+    expect(hint({ ...later, line: line({ cue: "Is that your foot?", opens: 9 }) }, 4, "locked")).toBe("Wait for your question.");
+    expect(hint({ ...later, line: line({ cue: "Is that your foot?", opens: 4, turn: true }) }, 5)).toBe("They asked. Go on.");
+    expect(hint({ ...later, line: line({ opens: 9 }) }, 4, "locked")).toBe("Not yet. Let them finish.");
+    for (const text of [hint({}, 1, "said"), hint({ early: true }, 1, "said"), hint({}, 1, "closed"), hint({}, 1, "tapped")]) expect(text).toBeTruthy();
+  });
+});
 
 describe("who says what", () => {
   const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
@@ -404,6 +546,17 @@ describe("who says what", () => {
       before = now;
     }
     expect(ids(n).map((id) => spoken[id])).toEqual(ids(n).map(() => 3));
+  });
+
+  it.each([7, 8, 9, 10])("never leaves a second stretch to the one or two of %i people who were away for the first", (n) => {
+    for (let away = 1; away <= n - 3; away++) {
+      const first = speakersFor(1, ids(n).slice(away), {}, [], seededRng(away));
+      const now = speakersFor(2, ids(n), Object.fromEntries(first.map((id) => [id, 1])), first, seededRng(away));
+      expect(now.length).toBeGreaterThanOrEqual(3);
+      expect(now.length).toBeLessThanOrEqual(6);
+      // Whoever was away comes first.
+      expect(ids(away).filter((id) => now.includes(id)).length).toBe(Math.min(away, now.length));
+    }
   });
 
   it("brings nothing back that this house has heard, as long as there is something new", () => {
@@ -553,6 +706,40 @@ describe("a stretch", () => {
     goTo(t, OPENS + 2.5);
     send(t, "p1", { type: "pad", what: "line", from: OPENS, to: OPENS + 1.8, on: false });
     expect(state(t).lines.p1).toMatchObject({ from: OPENS, ok: true });
+  });
+
+  it("isn't over before it began because somebody skipped the reading a moment late", () => {
+    const t = table(3);
+    until(t, "stretch", 1);
+    const { lastCall } = state(t);
+    goTo(t, 0.3);
+    t.skip();
+    expect(state(t)).toMatchObject({ phase: "stretch", lastCall });
+    expect(state(t).base + t.info().clock!.elapsed).toBeCloseTo(0.3, 1);
+    converse(t, ["p1"]);
+    expect(state(t).lines.p1.ok).toBe(true);
+    // The next one means it.
+    t.skip();
+    expect(state(t).phase).toBe("calm");
+    until(t, "stretch", 2);
+    goTo(t, 0.3);
+    t.skip();
+    t.skip();
+    expect(state(t).phase).toBe("calm");
+  });
+
+  it("tells somebody whose try was turned down at closing time why, and not that they kept quiet", () => {
+    const t = table(3);
+    until(t, "stretch", 1);
+    const end = state(t).lastCall;
+    goTo(t, end + 1);
+    send(t, "p1", { type: "pad", what: "line", from: end - 1.2, to: end + 0.8, on: false });
+    send(t, "p2", { type: "pad", what: "line", from: end - 0.9, to: end + 0.9, on: false }, true);
+    const v = view(t, "p2");
+    expect(v.again).toEqual({ p2: "together" });
+    expect(hintFor(v, "p2", end + 1, "closed")).toBe("Somebody was talking already. Too late to say it again.");
+    until(t, "calm");
+    expect(view(t, "p2")).toMatchObject({ again: { p2: "together" }, unsaid: [{ id: "p2" }, { id: "p3" }] });
   });
 
   it("keeps a line secret, and off the TV until it has been said", () => {
@@ -760,6 +947,34 @@ describe("a stretch", () => {
     expect(view(t).fine).toMatchObject({ who: "p2", to: [], gets: 0 });
   });
 
+  it("doesn't change what has been heard when somebody leaves or joins", () => {
+    const four = table(4);
+    until(four, "stretch", 1);
+    say(four, "p2", 2.5, 9, "noise");
+    four.leave("p4");
+    expect(view(four)).toMatchObject({ phase: "stretch", tellers: 2, sound: [] });
+    until(four, "read", 2);
+    expect(view(four).tellers).toBe(1);
+
+    const three = table(3);
+    until(three, "stretch", 1);
+    say(three, "p2", 2.5, 4, "noise");
+    const { sound } = view(three);
+    expect(sound).toEqual([[2.5, 4]]);
+    three.arrive("p9");
+    expect(view(three).sound).toEqual(sound);
+  });
+
+  it("keeps a noise button up once it has been let go, whatever arrives later", () => {
+    const t = table(3);
+    until(t, "stretch", 1);
+    say(t, "p2", 3, 3.85, "noise");
+    expect(view(t).on).toBe(false);
+    send(t, "p2", { type: "pad", what: "noise", from: 3, to: 3.8, on: true });
+    expect(view(t).on).toBe(false);
+    expect(view(t).sound).toEqual([[3, 3.85]]);
+  });
+
   it("fines the one most fingers point at, and hands the last fine to whoever has least", () => {
     const blame = (stretch: number, votes: Record<PlayerId, PlayerId>, played = ["p1", "p2", "p3", "p4"]) => {
       const t = table(4);
@@ -837,7 +1052,25 @@ describe("the ear", () => {
     expect(state(t)).toMatchObject({ phase: "practice", tries: 2, ear: "p1" });
     t.pass();
     expect(state(t)).toMatchObject({ phase: "read", stretch: 1, ear: null });
+    // Somebody has to be told, and that phone is still lying on the table.
+    expect(view(t).gaveUp).toBe("p1");
+    expect(hintFor(view(t, "p1"), "p1", 0, "locked")).toContain("Buttons it is.");
+    expect(hintFor(view(t, "p2"), "p2", 0, "locked")).not.toContain("Buttons");
+    until(t, "read", 2);
+    expect(view(t).gaveUp).toBeNull();
     expect(PRACTICE.end).toBeLessThan(10);
+  });
+
+  it("lets everybody tiptoe in first if no phone is asked for", () => {
+    const t = table(4);
+    expect(state(t)).toMatchObject({ phase: "practice", ear: null });
+    expect(view(t).base).toBeLessThan(-3);
+    expect(t.table.clock!.total / 1000 + view(t).base).toBeCloseTo(PRACTICE.end);
+    say(t, "p1", 3.2, 4.8, "noise");
+    say(t, "p2", 3.4, 5, "noise");
+    expect(view(t).sound).toEqual([[3.4, 4.8]]);
+    until(t, "stretch", 1);
+    expect(view(t).base).toBe(0);
   });
 
   it("isn't sent away because somebody pressed Skip", () => {
@@ -942,6 +1175,19 @@ describe("the ear", () => {
     expect(state(t).deaf).toBe(false);
     until(t, "stretch", 3);
     expect(state(t)).toMatchObject({ deaf: true, strikes: 2 });
+  });
+
+  it("is forgiven as soon as somebody taps that phone", () => {
+    const t = listening();
+    say(t, "p2", 5, 7);
+    until(t, "stretch", 2);
+    say(t, "p2", 5, 7);
+    until(t, "read", 3);
+    expect(state(t)).toMatchObject({ deaf: true, strikes: 2 });
+    send(t, "p1", { type: "ear" });
+    expect(state(t)).toMatchObject({ ear: "p1", deaf: false, strikes: 0 });
+    until(t, "stretch", 3);
+    expect(state(t).deaf).toBe(false);
   });
 
   it("isn't trusted any more once it has nodded off, even if the first to notice only tells on somebody", () => {
@@ -1103,7 +1349,11 @@ describe("people", () => {
     const lines = view(t).speakers;
     expect(lines).toHaveLength(4);
     const quiet = t.people.map((p) => p.id).filter((id) => !lines.includes(id));
+    // With a phone on the table they would have nothing to press all evening, so they are asked.
+    expect(view(t, quiet[1]).untouched).toBe(true);
     for (const id of quiet.slice(1)) send(t, id, { type: "here" });
+    expect(view(t, quiet[0]).untouched).toBe(true);
+    expect(view(t, quiet[1]).untouched).toBeUndefined();
     converse(t, lines);
     until(t, "read", 2);
     expect(state(t).scores).toMatchObject({ [quiet[0]]: 0, [quiet[1]]: ALL_OUT, [quiet[3]]: ALL_OUT });
@@ -1121,13 +1371,33 @@ describe("people", () => {
     };
     const one = end([8, 8, 5, 5], [3, 1, 0, 2]);
     expect(one).toMatchObject({ won: ["p2"], places: { p1: 2, p2: 1, p3: 3, p4: 3 } });
-    expect(one.headline).toBe(`${one.names[0]} and ${one.names[1]} both have 8, but fewer fingers pointed at ${one.names[1]}.`);
+    expect(one.headline).toBe(`${one.names[0]} and ${one.names[1]} tie on 8. Fewer fingers pointed at ${one.names[1]}.`);
     expect(end([8, 8, 8, 5], [3, 1, 1, 0])).toMatchObject({ won: ["p2", "p3"], places: { p1: 3, p2: 1, p3: 1, p4: 4 } });
     const both = end([8, 8, 5, 5], [1, 1, 0, 2]);
     expect(both).toMatchObject({ won: ["p1", "p2"], places: { p1: 1, p2: 1, p3: 3 } });
     expect(both.headline).toContain("share it with 8.");
     expect(end([9, 8, 5, 5], [4, 1, 0, 2]).won).toEqual(["p1"]);
     expect(end([0, 0, 0, 0], [4, 1, 0, 2]).won).toEqual([]);
+  });
+
+  it("says why somebody won in two lines, however many are tied and whatever they are called", () => {
+    const long = ["Grandma Jo", "Aunt Theresa", "Christopher", "Wilhelmina", "Uncle Walter", "Grandpa Bill", "Elisabeth", "Alexander", "Mom", "Dad"];
+    for (const n of [3, 4, 6, 10]) {
+      for (let tied = 1; tied <= n; tied++) {
+        for (let won = 1; won <= tied; won++) {
+          for (const woken of [0, 1, 6]) {
+            const t = table(n);
+            until(t, "read", 6);
+            t.people.forEach((p, i) => (p.name = long[i]));
+            const by = (of: (i: number) => number) => Object.fromEntries(t.people.map((p, i) => [p.id, of(i)]));
+            Object.assign(state(t), { phase: "fine", fine: null, woken, scores: by((i) => (i < tied ? 14 : 3)), fingers: by((i) => (i < won ? 1 : 2)) });
+            t.pass();
+            expect(view(t).winners).toHaveLength(won);
+            expect(t.table.results!.headline.length, t.table.results!.headline).toBeLessThanOrEqual(84);
+          }
+        }
+      }
+    }
   });
 
   it("ends without a winner when nobody says a word", () => {
@@ -1339,7 +1609,7 @@ describe("a fair night", () => {
   const mixed = (seed: number) => TEMPERS.map((_, i) => TEMPERS[(i + seed) % 5]).slice(0, 4);
 
   it("is won by every temper sometimes and by none most of the time", () => {
-    const r = run(75, 0.2, mixed);
+    const r = run(150, 0.2, mixed);
     for (const x of TEMPERS) {
       expect(r.rate(x), x).toBeGreaterThan(0.1);
       expect(r.rate(x), x).toBeLessThan(0.45);

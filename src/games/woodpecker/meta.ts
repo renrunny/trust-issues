@@ -17,7 +17,7 @@ const meta: GameMeta = {
     "Hearing it in the knocks scores 3, in the notes 1. You score along with each of them.",
     "Last round: the phones play by themselves, everybody guesses, and it counts for more.",
   ],
-  status: "draft",
+  status: "ready",
   color: "#d9774f",
 };
 

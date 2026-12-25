@@ -127,7 +127,7 @@ export const PHONE = {
   voice: (name: string) => `What does ${name} play?`,
   voiceHint: (name: string) => `${name} finds out at the first note.`,
   /** You tapped one that was gone. You keep what is lit. */
-  voiceTaken: (name: string, wanted: VoiceId, got: VoiceId) => `Somebody else has the ${inWords(wanted)}. ${name} is on ${inWords(got)}, unless you pick again.`,
+  voiceTaken: (name: string, got: VoiceId) => `Taken. ${name} is on ${inWords(got)}, unless you pick again.`,
   taken: "Taken",
   quiet: "Nothing coming out?",
   quietOn: "The TV plays for your phone.",
@@ -159,7 +159,8 @@ export const PHONE = {
   guessed: "Not a word. You can still change it.",
   heard: "You heard it. Not a word.",
   have: "You have it. Watch their faces.",
-  wasnt: (title: string) => `It wasn't ${title}.`,
+  /** A title has a line to itself, on a screen that keeps the break. */
+  wasnt: (title: string) => `It wasn't\n${title}.`,
   late: "Out of time.",
   /** Your present for the performer has just been unwrapped. */
   gave: (name: string, voice: VoiceId) => `${name} is on ${inWords(voice)}. That was you.`,
@@ -167,7 +168,7 @@ export const PHONE = {
   fromKnocks: "From the knocks alone.",
   fromNotes: "Once it had notes.",
   fromTwin: (title: string) => `Same knocks as ${title}. That counts.`,
-  was: (title: string) => `It was ${title}.`,
+  was: (title: string) => `It was\n${title}.`,
   /** `stand`: the woodpecker did the knocking. */
   performed: (knocks: number, notes: number, stand: boolean) => (knocks ? (stand ? "They heard the woodpecker." : `${knocks} heard you in the knocks.`) : notes ? "It needed the notes." : "They'll never know what they missed."),
   /* The last round. */

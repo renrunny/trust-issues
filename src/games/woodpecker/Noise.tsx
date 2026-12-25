@@ -288,24 +288,15 @@ function Teapot(open: boolean): ReactNode {
 
 const DRAW: Record<VoiceId, (open: boolean) => ReactNode> = { couch: Couch, goose: Goose, kazoo: Kazoo, balloon: Balloon, ghost: Ghost, tuba: Tuba, bee: Bee, door: Door, cat: Cat, teapot: Teapot };
 
-/** An instrument as part of a bigger drawing. */
-function NoiseArt({ voice, open = false }: { voice: VoiceId; open?: boolean }) {
-  return <>{DRAW[voice](open)}</>;
-}
-
 /**
  * An instrument on its own, 1em wide and standing on the bottom edge. Both
  * mouths are there: set `data-open` on the element (or pass `open`) to choose.
  */
-export function Noise({ voice, open, className }: { voice: VoiceId; open?: boolean; className?: string }) {
+export function Noise({ voice, open }: { voice: VoiceId; open?: boolean }) {
   return (
-    <svg viewBox="-80 -152 160 160" className={`woodpecker-noise ${className ?? ""}`} data-open={open ? "" : undefined} aria-hidden>
-      <g className="woodpecker-shut">
-        <NoiseArt voice={voice} />
-      </g>
-      <g className="woodpecker-open">
-        <NoiseArt voice={voice} open />
-      </g>
+    <svg viewBox="-80 -152 160 160" className="woodpecker-noise" data-open={open ? "" : undefined} aria-hidden>
+      <g className="woodpecker-shut">{DRAW[voice](false)}</g>
+      <g className="woodpecker-open">{DRAW[voice](true)}</g>
     </svg>
   );
 }
