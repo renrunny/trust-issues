@@ -87,14 +87,20 @@ export function TvClock({ table }: { table: TableView }) {
   );
 }
 
+/** The smallest type on the TV, in rem. */
+const SMALLEST = 1.15;
+
 function PlayerRow({ table, meta }: { table: TableView; meta: GameMeta }) {
   const n = table.seats.length;
   const size = n <= 4 ? 1.7 : n <= 6 ? 1.5 : 1.3;
-  const two = n > 8;
-  const width = two ? 76 / Math.ceil(n / 2) - 0.5 : Math.min(18.4, 76 / n - 0.5);
-  const type = two ? 1.15 : size;
-  // Whatever the face, the gaps and a score of three digits leave over. A long name gets smaller type before it is cut.
-  const nameSize = (name: string) => Math.max(1.15, Math.min(type, (width - type * 5.6) / (ems(name) * 1.06)));
+  /** The type a name would need to fit: whatever the face, the gaps and a score of three digits leave over. */
+  const fits = (name: string, width: number, type: number) => (width - type * 5.6) / (ems(name) * 1.06);
+  const one = Math.min(18.4, 76 / n - 0.5);
+  // A long name gets smaller type before it is cut, and from five people on the row becomes two before that.
+  const two = n > 8 || (n > 4 && table.seats.some((s) => fits(s.name, one, size) < SMALLEST));
+  const width = two ? Math.min(19, 76 / Math.ceil(n / 2) - 0.5) : one;
+  const type = two ? SMALLEST : size;
+  const nameSize = (name: string) => Math.max(SMALLEST, Math.min(type, fits(name, width, type)));
   return (
     <ul
       aria-label="Players"

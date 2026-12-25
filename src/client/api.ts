@@ -55,6 +55,8 @@ async function call<T>(path: string, init: RequestInit, session: Session | null)
       message: err?.message ?? "Something went wrong. Try again.",
     };
   }
+  // The answer was cut off on the way. Every answer has a body, so this is a bad connection.
+  if (body === null) return { ok: false, status: 0, code: "offline", message: "Can't reach the game. Check your connection." };
   return { ok: true, ...(body as T) };
 }
 

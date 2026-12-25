@@ -43,8 +43,10 @@ export function usePlayhead(table: Clocked): () => number {
 export function useFrames(table: Clocked, draw: (t: number) => void, on = true): void {
   const playhead = usePlayhead(table);
   const latest = useRef(draw);
-  useEffect(() => {
+  // Once before anybody sees the new picture, so that nothing shows up in the corner first or finishes the last scene's walk.
+  useLayoutEffect(() => {
     latest.current = draw;
+    if (on) draw(playhead());
   });
   useEffect(() => {
     if (!on) return;
