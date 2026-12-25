@@ -17,18 +17,19 @@ export default function Tile() {
       <path d="M168 0H228L322 258H74z" fill="#ffe7b0" opacity="0.32" />
       <ellipse cx="198" cy="262" rx="126" ry="20" fill="#ffe7b0" opacity="0.4" />
       <path d="M0 224H400" {...ink} />
-      {/* Somebody in full flow */}
+      {/* The ghost from the cast, in full flow */}
       <path d={arm} fill="none" {...ink} strokeWidth="19" />
-      <path d={arm} fill="none" stroke="#ff9d5c" strokeWidth="8" strokeLinecap="round" />
+      <path d={arm} fill="none" stroke="#fbfaff" strokeWidth="8" strokeLinecap="round" />
       {[
         [103, 171],
         [289, 114],
       ].map(([x, y]) => (
         <circle key={x} cx={x} cy={y} r="13" fill="#fff" {...ink} />
       ))}
-      <path d="M144 220V104q0 -62 54 -62t54 62V220z" fill="#ff9d5c" {...ink} />
-      <path d="M162 116q0 -40 20 -50" fill="none" stroke="#fff" strokeOpacity="0.55" strokeWidth="8" strokeLinecap="round" />
-      <path d="M198 42q-4 -20 14 -26" fill="none" {...ink} strokeWidth="8" />
+      <path d="M144 220V104C144 58 167 34 198 34s54 24 54 70V220z" fill="#fbfaff" />
+      <path d="M236 60c10 30 8 90 0 160h16V104q0 -26 -16 -44z" fill="#b9aef0" opacity="0.6" />
+      <path d="M144 220V104C144 58 167 34 198 34s54 24 54 70V220z" fill="none" {...ink} />
+      <path d="M164 70q10 -10 24 -5M211 63q14 -4 23 7" fill="none" {...ink} strokeWidth="7" />
       <circle cx="180" cy="98" r="16" fill="#fff" {...ink} strokeWidth="5" />
       <circle cx="219" cy="98" r="16" fill="#fff" {...ink} strokeWidth="5" />
       <circle cx="186" cy="97" r="6.5" fill="#22143f" />

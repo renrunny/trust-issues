@@ -4,8 +4,8 @@
  */
 
 import { memberOf } from "@/hub/kit";
-import { easeInOut, lerp, ramp } from "@/party";
-import { HOOK_LEAD, type Bet } from "./engine";
+import { easeInOut, easeOut, lerp, ramp } from "@/party";
+import { HOOK_LEAD, HOOKED, type Bet } from "./engine";
 
 /** Feet on the boards, and how wide the figure is. */
 export interface Spot {
@@ -32,8 +32,10 @@ export const at = (seconds: number): number => PAPER.from + seconds * PAPER.seco
 /* People                                                              */
 /* ------------------------------------------------------------------ */
 
-const TALKER = 236;
-const CHIN = 312;
+/** How wide the figure at the lectern is. */
+export const TALKER = 236;
+/** The hook goes around the neck just below this, and there is still somebody to be seen between it and the wood. */
+const CHIN = 298;
 
 /** Behind the lectern. Everybody stands on as many old phone books as it takes to look over it. */
 export function speaker(avatar: number): Spot {
@@ -47,8 +49,10 @@ export function edge(avatar: number): number {
 }
 
 export const SOFA = { from: 560, to: 1180, feet: 430 } as const;
-const MIDDLE = (SOFA.from + SOFA.to) / 2;
-const SEATS = 552;
+/** Four or five need a longer one. It stands further back, because then the names hang at two heights. */
+const LONG_SOFA = { from: 500, to: 1180, feet: 418 } as const;
+/** Between the arms. */
+const ARMS = 68;
 /** How much higher up the second sofa stands. */
 const BACK = 96;
 
@@ -58,33 +62,55 @@ export const SIGN = { x: 596, width: 556 } as const;
 export const CARD = { x: 740, least: 46, most: 56, blame: 334 } as const;
 /** The one line of text always hangs here. */
 export const LINE = 10;
+/** So low that a number over somebody in a tall hat doesn't run into it. */
+export const UNDER = 134;
 
 export interface Row {
+  from: number;
+  to: number;
   /** Floor under this sofa. */
   y: number;
   /** 1 is a sofa for big people. */
   k: number;
 }
 
-/** One long sofa, or two behind each other when it gets crowded. `spots` are in seat order, from left to right. */
-export function couch(n: number): { rows: Row[]; spots: (Spot & { row: number; room: number })[] } {
-  if (!isCrowd(n)) {
-    const gap = Math.min(184, SEATS / Math.max(1, n));
-    const size = Math.min(212, gap * 1.3);
+export interface Seated extends Spot {
+  row: number;
+  /** How wide a name may be beside the next one, and how much lower it hangs to get past it if it is too long for that. */
+  room: number;
+  /** Null if there is no room below. */
+  drop: number | null;
+}
+
+/**
+ * One long sofa, or two behind each other when it gets crowded. `spots` are in
+ * seat order, from left to right. `made` is how many the sofa was made for:
+ * between the rounds everybody moves up a little, and the furniture stays.
+ */
+export function couch(n: number, made = n): { rows: Row[]; spots: Seated[] } {
+  if (!isCrowd(made)) {
+    const { from, to, feet } = made > 3 ? LONG_SOFA : SOFA;
+    const wide = to - from - ARMS;
+    const sizes = (people: number) => {
+      const gap = Math.min(184, wide / Math.max(1, people));
+      return { gap, size: Math.min(204, gap * 1.3) };
+    };
+    const { gap, size } = sizes(n);
     return {
-      rows: [{ y: SOFA.feet, k: Math.max(0.72, size / 200) }],
-      spots: Array.from({ length: n }, (_, i) => ({ x: MIDDLE + (i - (n - 1) / 2) * gap, y: SOFA.feet, size, row: 0, room: gap })),
+      rows: [{ from, to, y: feet, k: Math.max(0.72, sizes(made).size / 200) }],
+      spots: Array.from({ length: n }, (_, i) => ({ x: (from + to) / 2 + (i - (n - 1) / 2) * gap, y: feet, size, row: 0, room: gap - 8, drop: n > 3 ? (i % 2) * 30 : null })),
     };
   }
-  const gap = SEATS / (n + 1);
+  const { from, to, feet } = SOFA;
+  const gap = (to - from - ARMS) / (n + 1);
   const size = Math.min(130, gap * 2.55);
   return {
     rows: [
-      { y: SOFA.feet - BACK, k: 0.66 },
-      { y: SOFA.feet, k: 0.62 },
+      { from, to, y: feet - BACK, k: 0.66 },
+      { from, to, y: feet, k: 0.62 },
     ],
     // Zigzag, so that everybody looks out between two others.
-    spots: Array.from({ length: n }, (_, i) => ({ x: MIDDLE + (i - (n - 1) / 2) * gap, y: SOFA.feet - (i % 2 ? 0 : BACK), size, row: i % 2 ? 1 : 0, room: gap * 2 })),
+    spots: Array.from({ length: n }, (_, i) => ({ x: (from + to) / 2 + (i - (n - 1) / 2) * gap, y: feet - (i % 2 ? 0 : BACK), size, row: i % 2 ? 1 : 0, room: gap * 2, drop: null })),
   };
 }
 
@@ -121,8 +147,40 @@ export function creep(spoken: number, hook: number): number {
   return way;
 }
 
-/** From behind the wing to around somebody's neck. */
-export const HOOK_WAY = 300;
+/** The height of its shaft, and how far it comes from behind the wing to around somebody's neck. */
+export const HOOK = { y: 280, way: 300 } as const;
+
+/** For calm mode: four still pictures instead of a journey. From so many seconds before it strikes, this far from the neck. */
+const STILLS: readonly (readonly [before: number, x: number])[] = [
+  [14, -220],
+  [10, -160],
+  [6, -105],
+  [2, -40],
+];
+export function creepCalm(spoken: number, hook: number): { x: number; see: number } {
+  const left = hook - spoken;
+  const n = STILLS.filter(([before]) => left <= before).length;
+  if (n === 0) return { x: -HOOK.way, see: 0 };
+  const next = n < STILLS.length ? left - STILLS[n][0] : 1;
+  return { x: STILLS[n - 1][1], see: Math.min(ramp(STILLS[n - 1][0] - left, 0, 0.2), ramp(next, 0, 0.2)) };
+}
+
+/**
+ * The best joke of the evening, `t` seconds into the reveal: the talker is
+ * jerked to one side, dragged off by the neck with their feet in the air, and
+ * comes back in on foot. The hook is around the neck for as long as `held`.
+ */
+export function takenOff(t: number): { x: number; y: number; turn: number; held: boolean; walks: boolean } {
+  const { pull, gone, back, home } = HOOKED;
+  if (t >= gone) {
+    const k = ramp(t, back, home);
+    const step = Math.sin(k * Math.PI * 4);
+    return { x: -340 * (1 - k), y: -Math.abs(step) * 12, turn: step * 6, held: false, walks: k > 0 && k < 1 };
+  }
+  const k = ramp(t, pull, gone) ** 1.6;
+  const jerk = easeOut(ramp(t, 0.04, 0.2));
+  return { x: 20 * jerk - 480 * k, y: -60 * easeOut(Math.min(1, k * 2.5)), turn: 5 * jerk - 40 * ramp(k, 0, 0.45), held: true, walks: t > pull };
+}
 
 /* ------------------------------------------------------------------ */
 /* Flags                                                               */
@@ -136,8 +194,8 @@ export interface FlagSize {
 }
 /** So high that they fly over the names in front of the sofa. */
 const FLAG: FlagSize = { w: 92, h: 48, pole: 114 };
-/** With this many people nobody wants a flag in front of their face, and there are no names down there. */
-const SMALL: FlagSize = { w: 80, h: 42, pole: 68 };
+/** With this many bets a flag is only a face, or they would hide the people. The ruler has the numbers. */
+const SMALL: FlagSize = { w: 46, h: 40, pole: 44 };
 /** More than this many on the sofa, and there are two sofas. */
 const ONE_ROW = 5;
 
@@ -148,26 +206,36 @@ export interface Planted extends Bet {
   x: number;
   /** Which way it flies: 1 to the right. Near the wing it has to fly left. */
   way: 1 | -1;
-  /** 0 is the lowest. Bets that are close together get poles of different lengths. */
+  /** 0 is the lowest. Of flags that are close together the outermost pole is the highest, so that no pole stands in front of a face. */
   level: number;
   /** Degrees. Two on the same second lean on each other. */
   lean: number;
 }
 
+/** Where every bet goes on the ruler. In the order of `bets`, which is the order in which they come down. */
 export function plant(bets: readonly Bet[]): Planted[] {
   const { w } = flagSize(bets.length);
+  const same = new Map<number, number>();
+  const all = bets.map((b): Planted => {
+    const n = same.get(b.bet) ?? 0;
+    same.set(b.bet, n + 1);
+    return { ...b, x: at(b.bet) + n * 5, way: 1, level: 0, lean: n ? (n % 2 ? 5 : -5) : 0 };
+  });
+  // From the right wing inwards: whoever stands in front of a flag that flies left has to fly left too.
+  const inwards = [...all].sort((a, b) => b.x - a.x);
+  inwards.forEach((f, i) => {
+    const next = inwards[i - 1];
+    if (f.x + w > WINGS.right - 6 || (next && next.way < 0 && next.x - f.x < w)) f.way = -1;
+  });
+  const span = (f: Planted) => (f.way > 0 ? [f.x, f.x + w] : [f.x - w, f.x]);
   const done: Planted[] = [];
-  for (const b of bets) {
-    const x = at(b.bet);
-    const way = b.bet > 56 ? -1 : 1;
-    const span = (p: { x: number; way: number }) => (p.way > 0 ? [p.x, p.x + w] : [p.x - w, p.x]);
-    const [from, to] = span({ x, way });
-    const taken = done.filter((d) => span(d)[0] < to + 4 && from < span(d)[1] + 4).map((d) => d.level);
-    const level = [0, 1, 2, 3].find((l) => !taken.includes(l)) ?? done.length % 4;
-    const same = done.filter((d) => d.bet === b.bet).length;
-    done.push({ ...b, x: x + same * 5, way, level, lean: same ? (same % 2 ? 5 : -5) : 0 });
+  for (const f of [...inwards.filter((f) => f.way < 0).reverse(), ...inwards.filter((f) => f.way > 0)]) {
+    const [from, to] = span(f);
+    const near = done.filter((d) => span(d)[0] < to + 4 && from < span(d)[1] + 4);
+    f.level = near.length ? (Math.max(...near.map((d) => d.level)) + 1) % 4 : 0;
+    done.push(f);
   }
-  return done;
+  return all;
 }
 
 /* ------------------------------------------------------------------ */

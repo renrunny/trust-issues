@@ -545,7 +545,7 @@ export default defineRules<State, Move, View>({
     const talking = me === s.talker && s.phase !== "break" && s.phase !== "over";
     const stopped = s.phase === "talk" ? votes(s, seats, spoken(s, table.clock)) : null;
     const lines: Record<State["phase"], () => string> = {
-      pick: () => (s.locked ? LOCKED_LINE.pick : pickLine({ seats, talker: s.talker, first: first(s), round: s.round, opens: s.opens, last: s.last, handed: s.handed, excused: s.excused, best: s.knew })),
+      pick: () => (s.locked ? LOCKED_LINE[Object.keys(s.picks).length ? "pick" : "nobody"] : pickLine({ seats, talker: s.talker, first: first(s), round: s.round, opens: s.opens, last: s.last, handed: s.handed, excused: s.excused, best: s.knew })),
       bet: () => (s.locked ? LOCKED_LINE.bet : betLine(seats, s.talker)),
       stage: () => stageLine(seats, s.talker, s.taps > 0),
       talk: () => (onTheLine(s, seats) ? "" : LOST_LINE),

@@ -29,9 +29,10 @@ export function Phone(props: Props) {
   if (phase === "reveal") return <Told key={turn} {...props} name={name} />;
   if (phase === "break") {
     const again = view.encore.includes(me.id);
+    const off = view.excused.includes(me.id);
     return (
-      <LookUp me={me} mood={again ? "shock" : "happy"} title={again ? "You're talking again" : "You're let off"}>
-        {again ? "Same rules. They know you better now." : "You're too far ahead."}
+      <LookUp me={me} mood={again ? "shock" : "happy"} title={again ? "You're talking again" : off ? "You're let off" : "You're on the couch"}>
+        {again ? "Same rules. They know you better now." : off ? "You're too far ahead." : "You still bet."}
       </LookUp>
     );
   }
@@ -112,15 +113,17 @@ function Talking({ view, table, send }: Props) {
     return () => clearInterval(id);
   }, []);
 
-  const subject = view.subject?.text;
+  const subject = view.subject?.text ?? "";
   const held = is === "holding";
+  // They have their back to the TV: this is the only place where they can read what it is about.
+  const long = subject.length > 56;
   return (
     <section className="flex flex-1 flex-col gap-3">
       {/* Always the same height, so that the pad never moves under the thumb. */}
       <header className="flex h-[9.4rem] flex-col items-center justify-center gap-2 text-center">
-        {!held && <p className="text-mute line-clamp-2 text-lg leading-snug font-bold text-balance">{subject}</p>}
-        <h1 className={cx("font-display leading-tight font-extrabold text-balance", held && (subject?.length ?? 0) > 56 ? "text-[1.55rem]" : "text-[1.8rem]")}>{held ? subject : is === "ready" && view.taps > 0 ? "Don't tap. Press and keep holding." : TITLE[is]}</h1>
-        {(held || is === "ready") && <p className="text-mute text-lg leading-snug">Lift when you&apos;re finished.</p>}
+        {!held && <p className={cx("text-mute leading-snug font-bold text-balance", long ? "text-base" : "text-lg")}>{subject}</p>}
+        <h1 className={cx("font-display leading-tight font-extrabold text-balance", long ? "text-[1.55rem]" : "text-[1.8rem]")}>{held ? subject : is === "ready" && view.taps > 0 ? "Don't tap. Press and keep holding." : TITLE[is]}</h1>
+        {(held || (is === "ready" && !long)) && <p className="text-mute text-lg leading-snug">Lift when you&apos;re finished.</p>}
       </header>
       <Pad testid="talk" label={ON_PAD[is]} className="goon-pad" style={PAINT[is]} onDown={() => thumb.current && setIs(thumb.current.press())} onUp={() => thumb.current && setIs(thumb.current.release())}>
         {ON_PAD[is]}
@@ -140,7 +143,7 @@ function Picking({ view, table, send, name }: Props & { name: string }) {
     <Ask title={`What should ${name} talk about?`} hint={locked ? (pick === null ? `Look at ${name}.` : `Done. Look at ${name}.`) : pick === null ? "The most wanted one goes up." : "You can still change your mind."}>
       <div className="flex flex-col gap-3">
         {view.mine!.offer?.map((text, n) => (
-          <Choice key={n} testid={`pick-${n}`} on={pick === n} disabled={locked} onPick={() => choose(n)} className="min-h-[5.6rem]!">
+          <Choice key={n} testid={`pick-${n}`} on={pick === n} disabled={locked} onPick={() => choose(n)} className="goon-choice">
             {text}
           </Choice>
         ))}
@@ -155,16 +158,21 @@ function Betting({ view, table, me, send, name }: Props & { name: string }) {
   const [again, setAgain] = useState(false);
   const { locked } = view;
 
-  // Somebody who has touched the dial wants to bet, also if the clock is faster than their thumb.
+  // Somebody who has touched the dial wants to bet, also if the clock is faster than their thumb. And a bet that is
+  // already in follows the thumb wherever it rests: when the last of the others has bet there is no time for the button.
   const latest = useRef({ table, place, bet, n, locked });
   useEffect(() => {
     latest.current = { table, place, bet, n, locked };
   });
   useEffect(() => {
+    let rests = 0;
+    let was: number | null = null;
     const id = setInterval(() => {
       const { table, place, bet, n, locked } = latest.current;
+      rests = n === was ? rests + 1 : 0;
+      was = n;
       if (n === null || n === bet || table.paused || !table.clock) return;
-      if (locked || table.clock.deadline - table.serverNow() <= 1000) place(n);
+      if (locked || (bet !== null && rests >= 2) || table.clock.deadline - table.serverNow() <= 1000) place(n);
     }, 100);
     return () => clearInterval(id);
   }, []);
@@ -175,7 +183,8 @@ function Betting({ view, table, me, send, name }: Props & { name: string }) {
         <p className="font-display text-[7rem] leading-[0.85] font-extrabold tabular">{bet}</p>
         <p className="font-display text-2xl font-extrabold">{bet === 1 ? "second" : "seconds"}</p>
         <p className="text-mute mt-3 text-xl">Now make it happen.</p>
-        <div className={cx("mt-4", locked && "invisible")}>
+        {/* It takes a moment to appear: this is where the thumb has just pressed "Bet", and it may press twice. */}
+        <div className={cx("mt-4", locked ? "invisible" : "goon-late")}>
           <button type="button" data-testid="change" className="btn btn-ghost" onClick={() => (setN(bet), setAgain(true))}>
             Change it
           </button>
@@ -200,7 +209,6 @@ function Betting({ view, table, me, send, name }: Props & { name: string }) {
   );
 }
 
-
 /** Before the thumb goes down: the one rule, and nothing to press. */
 function Rule({ view, name }: { view: View; name: string }) {
   const bet = view.mine?.bet ?? null;
@@ -212,7 +220,10 @@ function Rule({ view, name }: { view: View; name: string }) {
       </h1>
       {view.later && <p className="text-coral text-lg font-bold text-balance italic">{RULE.later}</p>}
       <p className="text-mute text-lg">{RULE.only}</p>
-      <p className="font-display mt-3 text-3xl font-extrabold">{bet === null ? "You didn't bet" : `You bet ${bet}`}</p>
+      <div className="mt-2">
+        <p className="font-display text-3xl font-extrabold">{bet === null ? "You didn't bet" : `You bet ${bet}`}</p>
+        {bet !== null && <p className="text-mint mt-1.5 text-lg leading-snug text-balance">Your phone gets a green frame when the clock is near your bet.</p>}
+      </div>
     </section>
   );
 }
@@ -229,17 +240,18 @@ function Listening({ view, table, me, send, busy, name }: Props & { name: string
   const mayEnd = useWhen(() => spoken() >= COUCH_AFTER, false);
   const seed = me.index * 5 + view.turn * 3;
   const [said, setSaid] = useState(() => ({ n: 0, ask: cue("ask", seed, 0, 0), praise: cue("praise", seed, 0, 0) }));
+  const inside = where === "close" || where === "near";
   const lost = view.line !== "";
   const more = Math.max(1, (view.stopped?.need ?? 1) - (view.stopped?.who.length ?? 0));
 
   return (
-    <section className="flex flex-1 flex-col items-center gap-4 text-center">
-      <div className="goon-dark" data-in={where === "close" || where === "near" ? where : undefined} />
-      <h1 className="font-display mt-2 text-[2.4rem] leading-tight font-extrabold">{bet === null ? "You didn't bet." : `You bet ${bet}`}</h1>
-      <p className="text-mute min-h-[3.2rem] text-lg leading-snug text-balance">
-        {bet === null ? "Be a good audience." : where === "gone" ? "Too late for your bet. Help somebody else, or help the hook." : view.subject?.about === me.id ? "This one is about you. Stay calm." : ""}
+    <section className="flex flex-1 flex-col items-center gap-2 text-center">
+      <div className="goon-dark" data-in={inside ? where : undefined} />
+      <h1 className="font-display text-[2.4rem] leading-tight font-extrabold">{bet === null ? "You didn't bet." : `You bet ${bet}`}</h1>
+      <p className={cx("min-h-[3rem] text-lg leading-snug text-balance", inside ? "text-mint font-bold" : "text-mute")}>
+        {bet === null ? "Be a good audience." : inside ? "Now would be good." : where === "gone" ? "Too late for your bet. Help somebody else, or help the hook." : view.subject?.about === me.id ? "This one is about you. Stay calm." : ""}
       </p>
-      <div className="flex w-full flex-1 flex-col items-center justify-center gap-4">
+      <div className="flex w-full flex-1 flex-col items-center justify-center gap-3">
         {card ? (
           <>
             <div className="goon-tools">
@@ -269,7 +281,7 @@ function Listening({ view, table, me, send, busy, name }: Props & { name: string
           <p className="font-display text-2xl font-extrabold">Let {name} get going.</p>
         )}
       </div>
-      <div className={cx("flex min-h-[5.2rem] flex-col items-center gap-1.5", !mayEnd && !lost && "invisible")}>
+      <div className={cx("flex min-h-[4.8rem] flex-col items-center gap-1", !mayEnd && !lost && "invisible")}>
         {stopped ? (
           <p className="text-mute flex min-h-[3rem] items-center text-lg font-bold">Waiting for {more} more</p>
         ) : (
@@ -291,10 +303,13 @@ function talkerSays(view: View): string {
   const o = view.result!;
   if (o.end === "silent") return "Nothing ventured.";
   const missed = o.bets.filter((b) => b.how === "miss").length;
+  const open = o.bets.some((b) => b.how === "void") ? " Open bets don't count." : "";
   const bets = missed === 0 ? "" : missed === 1 ? "one bet that missed" : `${["", "", "two", "three", "four", "five", "six", "seven", "eight", "nine"][missed]} bets that missed`;
   if (o.end === "hook") return `The hook took your points for the time.${bets ? ` ${o.fooled} for ${bets}.` : ""}`;
+  if (open && !bets) return `${o.time ? `${o.time} for the time.` : "Cut short."}${open}`;
   if (o.time && bets) return `${o.time} for the time, ${o.fooled} for ${bets}.`;
   if (bets) return `${bets[0].toUpperCase()}${bets.slice(1)}.`;
+  // No bet missed, and none was let go: they were all good.
   return o.time ? `${o.time} for the time.` : o.bets.length ? "Everybody saw that coming." : "Nobody had a bet on it.";
 }
 
@@ -313,7 +328,7 @@ function couchSays(view: View, me: SeatView, name: string): string {
 function Told({ view, table, me, name }: { view: View; table: TableView; me: SeatView; name: string }) {
   const { result } = view;
   const times = result ? revealTimes(result) : null;
-  const paid = useBeats(table, times ? [times.points === null ? times.verdict : times.points + (view.mine?.talking ? 1.2 : 0)] : [], undefined, view.turn) > 0;
+  const paid = useBeats(table, times ? [times.points === null ? times.verdict : view.mine?.talking ? (times.misses.at(-1) ?? times.time) + 0.2 : times.points] : [], undefined, view.turn) > 0;
   if (!result || !paid)
     return (
       <LookUp me={me} mood={view.mine?.talking ? "shock" : "idle"} title="Look up.">

@@ -2,8 +2,9 @@
 
 /** A minute, as a dial for one thumb. */
 
-import { useId, useRef, type PointerEvent } from "react";
+import { useId, useRef, useState, type PointerEvent } from "react";
 import { LIMIT } from "./engine";
+import { createKnob } from "./knob";
 
 const R = 122;
 const point = (seconds: number, r = R) => {
@@ -18,24 +19,21 @@ const arc = (seconds: number) => {
 
 /** Empty until it has been touched, so that nobody is nudged. */
 export function Dial({ value, onChange }: { value: number | null; onChange: (seconds: number) => void }) {
-  const dragging = useRef(false);
   const label = useId();
+  const held = useRef(false);
+  const latest = useRef(value);
+  const [thumb] = useState(createKnob);
 
   const turn = (e: PointerEvent<HTMLDivElement>, first: boolean) => {
     const box = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - box.left - box.width / 2;
-    const y = e.clientY - box.top - box.height / 2;
-    if (Math.hypot(x, y) < box.width * 0.13) {
-      // Straight in the middle points nowhere. Whoever taps there gets thrown somewhere to slide away from.
-      if (first && value === null) onChange(12 + Math.floor(Math.random() * 37));
-      return;
-    }
-    let seconds = Math.round((((Math.atan2(x, -y) * 180) / Math.PI + 360) % 360) / 6);
-    if (seconds === 0) seconds = value !== null && value < 30 ? 1 : LIMIT;
-    // Sliding past the top stops there, instead of jumping from a minute to nothing.
-    if (!first && value !== null && Math.abs(seconds - value) > 30) seconds = value > 30 ? LIMIT : 1;
-    if (seconds !== value) onChange(seconds);
+    const x = (e.clientX - box.left) / box.width - 0.5;
+    const y = (e.clientY - box.top) / box.height - 0.5;
+    const seconds = first ? thumb.press(x, y, value) : thumb.slide(x, y);
+    if (seconds === null || seconds === latest.current) return;
+    latest.current = seconds;
+    onChange(seconds);
   };
+  const drop = () => void (held.current = false);
 
   const knob = point(value ?? 0);
   return (
@@ -49,13 +47,14 @@ export function Dial({ value, onChange }: { value: number | null; onChange: (sec
       data-testid="dial"
       className="goon-dial"
       onPointerDown={(e) => {
-        dragging.current = true;
+        held.current = true;
+        latest.current = value;
         e.currentTarget.setPointerCapture?.(e.pointerId);
         turn(e, true);
       }}
-      onPointerMove={(e) => dragging.current && turn(e, false)}
-      onPointerUp={() => (dragging.current = false)}
-      onPointerCancel={() => (dragging.current = false)}
+      onPointerMove={(e) => held.current && turn(e, false)}
+      onPointerUp={drop}
+      onPointerCancel={drop}
       onKeyDown={(e) => {
         const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key];
         if (!by) return;
@@ -76,11 +75,11 @@ export function Dial({ value, onChange }: { value: number | null; onChange: (sec
       </svg>
       <span id={label} className="goon-dial-number">
         {value === null ? (
-          <span className="text-mute text-2xl">Slide me</span>
+          <span className="goon-dial-word">Slide me</span>
         ) : (
           <>
-            <span className="tabular text-[6rem] leading-[0.85]">{value}</span>
-            <span className="text-mute text-lg">{value === 1 ? "second" : "seconds"}</span>
+            <span className="goon-dial-seconds">{value}</span>
+            <span className="goon-dial-word">{value === 1 ? "second" : "seconds"}</span>
           </>
         )}
       </span>

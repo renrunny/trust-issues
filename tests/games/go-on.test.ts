@@ -4,10 +4,13 @@ import { SUBJECTS, textOf } from "@/games/go-on/content";
 import { COMPLIMENTS, cue, LATE_FROM, QUESTIONS } from "@/games/go-on/cues";
 import { drawDeck } from "@/games/go-on/deck";
 import * as E from "@/games/go-on/engine";
+import { createKnob } from "@/games/go-on/knob";
 import meta from "@/games/go-on/meta";
 import rules, { type Move, type State, type View } from "@/games/go-on/rules";
+import { script } from "@/games/go-on/show";
+import { at, couch as sofa, creepCalm, flagSize, plant, takenOff, WINGS } from "@/games/go-on/stage";
 import { createThumb, type Moment } from "@/games/go-on/thumb";
-import { breakLine, pickLine, RULE, stageLine, verdictLine, type Turn } from "@/games/go-on/words";
+import { breakLine, LOCKED_LINE, pickLine, RULE, stageLine, verdictLine, type Turn } from "@/games/go-on/words";
 import { pauseTable, resumeTable, returnTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
 
@@ -126,14 +129,24 @@ describe("what a talk is worth", () => {
   });
 
   it("keeps the show short, also with nine flags", () => {
-    const show = (n: number, end: E.End = "lift") => E.revealTimes({ end, bets: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, bet: 9, off: 0, how: "close", pays: 5 })) });
+    const show = (n: number, end: E.End = "lift") => {
+      const o = E.outcome({ talker: "a", bets: {}, seconds: 21, end, couch: n });
+      o.bets = Array.from({ length: n }, (_, i): E.Bet => ({ id: `p${i}`, bet: 9, off: -12, how: "miss", pays: 0 }));
+      return { ...E.revealTimes(o), acts: script(o) };
+    };
     expect(show(3).end).toBeLessThan(8);
     expect(show(9, "hook").end).toBeLessThan(11);
-    for (const n of [0, 1, 9]) {
-      const { stop, flags, verdict, points, end } = show(n);
-      const order = [stop, ...flags, verdict, points!, end];
-      expect(order).toEqual([...order].sort((a, b) => a - b));
-    }
+    for (const end of ["lift", "hook", "couch", "line", "skip"] as const)
+      for (const n of [0, 1, 3, 9]) {
+        const { flags, misses, acts, end: over } = show(n, end);
+        expect([flags.length, misses.length]).toEqual([n, n]);
+        const times = [...acts.map((a) => a.at), over];
+        expect(times).toEqual([...times].sort((a, b) => a - b));
+      }
+    // The last flag keeps everybody waiting, and nothing lands before the talker is back from behind the curtain.
+    const { flags } = show(3, "hook");
+    expect(flags[2] - flags[1]).toBeGreaterThan(flags[1] - flags[0] + 0.4);
+    expect(flags[0]).toBeGreaterThan(E.HOOKED.home);
     expect(show(3, "silent").points).toBeNull();
   });
 });
@@ -164,9 +177,14 @@ describe("the subject", () => {
       expect(offer.slice(0, 2)).toContain(view(t, null).subject!.text);
     }
     const t = table(4);
+    for (let i = 0; i < 9 && !state(t).locked; i++) t.pass();
+    expect(view(t, null).line).toBe(LOCKED_LINE.nobody);
     to(t, "bet");
     expect(view(t, null).subject!.text).toMatch(/\?/);
     expect(view(t, null).subject!.by).toEqual([]);
+    const u = table(3);
+    couch(u).forEach((id) => u.move(id, { type: "pick", n: 0 }));
+    expect(view(u, null).line).toBe(LOCKED_LINE.pick);
   });
 
   it("is a secret from the talker and the TV until it goes up", () => {
@@ -620,6 +638,96 @@ describe("the thumb on the phone", () => {
   });
 });
 
+describe("the dial", () => {
+  /** The place on the ring for a number, `r` of the dial's width from the middle. */
+  const place = (n: number, r = 0.36): [number, number] => [Math.sin((n * Math.PI) / 30) * r, -Math.cos((n * Math.PI) / 30) * r];
+  const drag = (knob: ReturnType<typeof createKnob>, a: [number, number], b: [number, number], steps = 12) => {
+    let last: number | null = null;
+    for (let i = 1; i <= steps; i++) last = knob.slide(a[0] + ((b[0] - a[0]) * i) / steps, a[1] + ((b[1] - a[1]) * i) / steps);
+    return last;
+  };
+
+  it("says what is under the thumb, wherever the thumb came from", () => {
+    for (let to = 1; to < E.LIMIT; to++) {
+      const out = createKnob();
+      expect(out.press(0.01, 0.02, null)).toBeNull();
+      expect(drag(out, [0.01, 0.02], place(to))).toBe(to);
+      const across = createKnob();
+      const from = (to + 32) % 60 || 1;
+      expect(across.press(...place(from), null)).toBe(from);
+      expect(drag(across, place(from), place(to))).toBe(to);
+    }
+  });
+
+  it("stops at one second and at a minute when the thumb slides past the top", () => {
+    const up = createKnob();
+    up.press(...place(50), null);
+    let n: number | null = null;
+    for (const v of [54, 57, 59, 61, 64, 68]) n = up.slide(...place(v));
+    expect(n).toBe(E.LIMIT);
+    expect(up.slide(...place(58))).toBe(58);
+    const back = createKnob();
+    back.press(...place(9), null);
+    for (const v of [5, 2, -1, -4, -9]) n = back.slide(...place(v));
+    expect(n).toBe(1);
+    expect(back.slide(...place(3))).toBe(3);
+  });
+
+  it("picks no number for a thumb that only rests in the middle", () => {
+    expect(createKnob().press(0.05, -0.04, null)).toBeNull();
+    expect(createKnob().press(0.05, -0.04, 24)).toBe(24);
+  });
+});
+
+describe("the stage", () => {
+  const bets = (...all: number[]) => all.map((bet, i): E.Bet => ({ id: `p${i}`, bet, off: 0, how: "close", pays: 5 }));
+
+  it("keeps every flag on it, and no pole in front of another flag", () => {
+    const some = [[12, 24, 45], [59, 60, 60], [1, 2, 3], [40, 40, 40], [43, 44, 45, 50, 12, 13, 14], [52, 53, 54, 55, 56, 57, 58, 59, 60]];
+    for (const set of some) {
+      const { w } = flagSize(set.length);
+      const all = plant(bets(...set));
+      expect(all.map((f) => f.bet)).toEqual(set);
+      for (const f of all) {
+        const [from, to] = f.way > 0 ? [f.x, f.x + w] : [f.x - w, f.x];
+        expect(from).toBeGreaterThan(WINGS.left);
+        expect(to).toBeLessThan(WINGS.right);
+        expect(Math.abs(f.x - at(f.bet))).toBeLessThan(16);
+        // Whatever stands inside its cloth is lower than it. With many on the same few seconds the levels start again.
+        if (set.length < 5) for (const g of all) if (g !== f && g.x > from + 6 && g.x < to - 6) expect(g.level).toBeLessThan(f.level);
+      }
+    }
+  });
+
+  it("gives everybody a place to sit, and names enough room", () => {
+    for (let n = 1; n <= 9; n++) {
+      const { rows, spots } = sofa(n);
+      expect(spots).toHaveLength(n);
+      for (const s of spots) {
+        expect(s.x - s.size * 0.3).toBeGreaterThan(rows[s.row].from);
+        expect(s.x + s.size * 0.3).toBeLessThan(rows[s.row].to);
+      }
+    }
+  });
+
+  it("drags the talker behind the wing, and brings them back to where they were", () => {
+    expect(takenOff(0)).toMatchObject({ x: 0, held: true });
+    expect(takenOff(0.4).x).toBeGreaterThan(15);
+    expect(takenOff(E.HOOKED.gone - 0.01).x).toBeLessThan(-400);
+    expect(takenOff(1.7)).toMatchObject({ held: false, walks: false });
+    expect(takenOff(E.HOOKED.home).x).toBeCloseTo(0);
+    expect(takenOff(E.HOOKED.home).walks).toBe(false);
+  });
+
+  it("shows the hook as still pictures in calm mode, nearer each time", () => {
+    const seen = [15, 13, 9, 5, 1].map((left) => creepCalm(41 - left, 41));
+    expect(seen[0].see).toBe(0);
+    expect(seen.slice(1).every((s) => s.see === 1)).toBe(true);
+    const way = seen.map((s) => s.x);
+    expect(way).toEqual([...way].sort((a, b) => a - b));
+  });
+});
+
 describe("the couch's button", () => {
   const begin = (people = 4, bets = [10, 24, 50]) => {
     const t = table(people);
@@ -942,6 +1050,10 @@ describe("the subjects", () => {
     expect(say(39, { p1: 28, p2: 12 })).toBe("39 seconds. Nobody was close. Alexandrinaaaa was the least wrong.");
     expect(say(23, { p1: 28 }, "couch")).toBe("The couch called it at 23 seconds. Every bet pays Bartholomewwww.");
     expect(say(23, { p1: 28 }, "line")).toBe("We lost the line at 23 seconds. Open bets don't count.");
+    // After the hook the bets that missed still pay, so "for nothing" isn't always true.
+    const hooked = (bets: Record<string, number>) => verdictLine(E.outcome({ talker: "p0", seconds: 41, end: "hook", bets, couch: 3 }), seats, 1);
+    expect(hooked({ p1: 41 })).toMatch(/for nothing/);
+    expect(hooked({ p1: 12 })).not.toMatch(/nothing/);
   });
 });
 

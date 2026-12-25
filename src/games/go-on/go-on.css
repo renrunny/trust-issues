@@ -29,8 +29,10 @@
 .goon-person[data-up] .goon-sit { display: none; }
 .goon-person[data-up] .goon-stand { display: inline; }
 .goon-person[data-walks] { z-index: 21 !important; }
-.goon-person[data-walks] .goon-step { animation: goon-step 0.26s ease-in-out infinite alternate; }
-.goon-person[data-walks] .goon-step-2 { animation-direction: alternate-reverse; }
+.goon-person[data-walks] .goon-step,
+.goon-gag[data-walks] .goon-step { animation: goon-step 0.26s ease-in-out infinite alternate; }
+.goon-person[data-walks] .goon-step-2,
+.goon-gag[data-walks] .goon-step-2 { animation-direction: alternate-reverse; }
 @keyframes goon-step {
   from { transform: translateY(0); }
   to { transform: translateY(-15px); }
@@ -55,10 +57,54 @@
 /* The sofa blinks slowly, and all at once. */
 .goon-person .cast-eye { animation-duration: 5.2s; animation-delay: 0s; }
 
-.goon-name {
+/* A name shows up when its owner has arrived. */
+.goon-arrives { display: block; animation: fade 0.25s ease-out both; }
+
+/* What whoever is at the lectern says. The tail touches their face. */
+.goon-aside {
+  position: relative;
+  display: block;
+  padding: 0.35em 0.75em 0.42em;
+  border: 0.14em solid #22143f;
+  border-radius: 1em;
+  background: #fff;
+  color: #22143f;
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  transform-origin: 0 50%;
+}
+.goon-aside::after {
+  content: "";
   position: absolute;
-  left: 0;
-  transform: translateX(-50%);
+  left: -0.5em;
+  top: calc(50% - 0.35em);
+  width: 0.7em;
+  height: 0.7em;
+  border: solid #22143f;
+  border-width: 0 0 0.14em 0.14em;
+  background: #fff;
+  transform: rotate(45deg);
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+@keyframes goon-ahem {
+  0%, 16% { opacity: 0; transform: scale(0.6); }
+  22%, 82% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+.goon-ahem { animation: goon-ahem 4.2s ease-out both; }
+/* A whole crowd saying the same thing. */
+.goon-count {
+  padding: 0.25em 0.8em 0.32em;
+  border: 0.14em solid #22143f;
+  border-radius: 1em;
+  background: #fff;
+  color: #22143f;
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
 }
 
 /* ---- Things on strings ---- */
@@ -99,17 +145,18 @@
   text-wrap: balance;
 }
 .goon-sign { padding: 0.55rem 0.8rem 0.6rem; font-size: 1.95rem; }
-/* The subject has to be out of the way first. */
-.goon-hung[data-down]:has(> .goon-sign) { transition-delay: 0.4s; }
+/* One thing after the other: the subject goes, the line comes, and then the rule. */
+.goon-hung[data-down]:has(> .goon-sign) { transition-delay: 1.6s; }
 .goon-next { animation-delay: 0.5s !important; }
 /* Painted on later, and by somebody else. */
 .goon-later { margin: 0.1rem 0 0.05rem; color: #c2324c; font-size: 1.5rem; font-style: italic; transform: rotate(-0.9deg); }
 .goon-only { margin-top: 0.15rem; font-size: 1.45rem; opacity: 0.72; }
 
-.goon-hung > .goon-card { margin-top: 5rem; padding: 0.65rem 1.6rem 0.8rem; }
+/* It ends above the tallest head on the sofa. */
+.goon-hung > .goon-card { margin-top: 4.8rem; padding: 0.4rem 1.6rem 0.5rem; }
 .goon-blame {
   position: absolute;
-  bottom: -2.65rem;
+  bottom: -2.9rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -139,6 +186,11 @@
   text-align: center;
 }
 .goon-seconds[data-hot] { color: var(--color-coral); }
+/* The paper is torn: this is the true number. It was there before, so it doesn't start from nothing. */
+.goon-true { animation: goon-true 0.4s cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes goon-true {
+  from { transform: scale(1.25); }
+}
 
 /* ---- Paper on the boards ---- */
 
@@ -171,8 +223,16 @@
   letter-spacing: -0.03em;
   line-height: 1;
 }
-.goon-pennant > :last-child { flex: 1; text-align: center; }
+.goon-pennant > span:last-child { flex: 1; text-align: center; }
+.goon-pennant[data-small] { justify-content: center; padding: 0; }
 .goon-flag[data-way="left"] .goon-pennant { left: auto; right: 0.12rem; flex-direction: row-reverse; border-radius: 0.6rem 0.15rem 0.15rem 0.6rem; }
+
+/* The end of the paper, out of the slot. */
+.goon-tip { position: absolute; z-index: 30; overflow: hidden; }
+.goon-tip svg { display: block; width: 100%; animation: goon-tip 0.5s cubic-bezier(0.3, 0.9, 0.3, 1) 1.1s both; }
+@keyframes goon-tip {
+  from { transform: translateY(-100%); }
+}
 
 .goon-swing { animation: goon-swing 2.6s ease-in-out infinite; }
 @keyframes goon-swing {
@@ -193,13 +253,6 @@
 .goon-blade { transform: rotate(var(--snip, -14deg)) !important; }
 .goon-lit { position: absolute; border-radius: 0.4rem; background: #7fae72; animation: fade 0.3s ease-out both; }
 .goon-lit-close { background: var(--color-mint); animation-delay: 0.12s; }
-
-@keyframes goon-ahem {
-  0%, 16% { opacity: 0; transform: scale(0.6); }
-  22%, 82% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: none; }
-}
-.goon-ahem { animation: goon-ahem 4.2s ease-out both; transform-origin: 30% 120%; }
 
 .goon-list { padding: 0.4rem 1.2rem 0.5rem; }
 .goon-list li { display: flex; align-items: center; gap: 0.6em; padding: 0.14em 0; }
@@ -241,28 +294,17 @@
   line-height: 1.1;
   text-align: center;
 }
-.goon-dry-text {
-  min-height: 0;
-  flex: 1;
-  overflow: hidden;
-  margin: 0.4rem 0 0.5rem;
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  writing-mode: vertical-rl;
-}
 .goon-dry-floor {
   position: absolute;
   z-index: 33;
+  display: flex;
   overflow: hidden;
+  align-items: center;
   color: #22143f;
-  font-size: 1.55rem;
   font-weight: 800;
-  line-height: 2.3rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  letter-spacing: -0.01em;
+  line-height: 1.08;
+  text-wrap: balance;
 }
 .goon-peg {
   position: absolute;
@@ -284,9 +326,21 @@
   border-radius: 2rem 2rem 0 0;
   font-size: 2.4rem;
 }
+/* It has nowhere to go: moving it would make the page longer, and the page would scroll. */
+.goon-pad.party-pad[data-down] { transform: none; }
+/* Why something can't be tapped any more has to be readable too. */
+.goon-choice.party-choice { min-height: 5.6rem; }
+.goon-choice.party-choice:disabled:not([aria-pressed="true"]) { background: transparent; box-shadow: inset 0 0 0 2px #ffffff1f; color: var(--color-mute); opacity: 1; }
+.goon-late { animation: goon-late 0.95s linear both; }
+@keyframes goon-late {
+  0%, 74% { opacity: 0; visibility: hidden; }
+  75% { opacity: 0; visibility: visible; }
+}
+/* On a small phone the dial is what gets smaller, and everything on it. */
 .goon-dial {
   position: relative;
-  width: min(100%, 19rem);
+  container-type: inline-size;
+  width: min(100%, 19rem, 100dvh - 22rem);
   margin: 0 auto;
   border-radius: 50%;
   cursor: grab;
@@ -303,11 +357,13 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  gap: 2cqw;
   font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
   font-weight: 800;
   pointer-events: none;
 }
+.goon-dial-seconds { font-size: 31.5cqw; font-variant-numeric: tabular-nums; line-height: 0.85; }
+.goon-dial-word { color: var(--color-mute); font-size: max(1.1rem, 6.6cqw); line-height: 1.1; }
 /* The whole phone goes dark, so that it gives nobody away. The frame says that the clock is where you want it. */
 .goon-dark {
   position: fixed;
@@ -324,7 +380,7 @@
   border: 0 solid var(--color-mint);
 }
 .goon-dark[data-in="near"]::after { border-width: 5px; }
-.goon-dark[data-in="close"]::after { border-width: 16px; }
+.goon-dark[data-in="close"]::after { border-width: 10px; }
 .goon-tools {
   display: grid;
   width: 100%;
@@ -335,11 +391,11 @@
 }
 .goon-tools > p {
   display: flex;
-  min-height: 5.6rem;
+  min-height: 5.2rem;
   flex-direction: column;
   justify-content: center;
   gap: 0.15rem;
-  padding: 0.7rem 1rem 0.8rem;
+  padding: 0.55rem 1rem 0.65rem;
   font-size: 1.35rem;
   font-weight: 800;
   line-height: 1.2;

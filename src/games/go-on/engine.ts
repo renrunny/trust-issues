@@ -202,26 +202,47 @@ export const liftMs = (held: number): number => (held < 5 ? 1500 : 500);
 /** No thumb on the pad after a pause or a reload: this long to put it back, in seconds. */
 export const BACK_SECONDS = 4;
 
+/** The hook has a show of its own: it tightens until `pull`, they are out of sight at `gone`, and come back in on foot. */
+export const HOOKED = { pull: 0.5, gone: 1.2, back: 2.2, home: 3 } as const;
+
 export interface RevealTimes {
-  /** The clock stops at the true number and the paper tears (or the hook pulls). */
+  /** The clock stops. If the TV has run on too far, the paper springs back now, like a tape measure. Or the hook pulls. */
   stop: number;
-  /** One for every flag, in the order of `bets`. */
+  /** The paper is torn off or cut, and the number is the true one. */
+  tear: number;
+  /** One for every flag, in the order of `bets`. The last one keeps everybody waiting a little. */
   flags: number[];
   /** The line, the best bettor waves. */
   verdict: number;
   /** Points. Null if there are none to hand out. */
   points: number | null;
+  /** The talker's come one after the other: for the time, then for each bet that missed. */
+  time: number;
+  misses: number[];
   end: number;
 }
 
 export function revealTimes(o: Pick<Outcome, "bets" | "end">): RevealTimes {
-  if (o.end === "silent") return { stop: 0.3, flags: [], verdict: 0.9, points: null, end: 3.8 };
-  const first = o.end === "hook" ? 2.2 : 1.3;
-  const gap = Math.min(0.6, 3 / Math.max(1, o.bets.length));
-  const flags = o.bets.map((_, i) => first + i * gap);
+  // The paper goes back in two jerks, then somebody clears their throat (see show.ts).
+  if (o.end === "silent") return { stop: 0.3, tear: 1.1, flags: [], verdict: 2.7, points: null, time: 2.7, misses: [], end: 4.7 };
+  const stop = o.end === "hook" ? HOOKED.pull : 0.3;
+  const first = o.end === "hook" ? HOOKED.home + 0.5 : o.end === "lift" ? 1.3 : 2.2;
+  const n = o.bets.length;
+  const gap = Math.min(0.85, 3 / Math.max(1, n));
+  const flags = o.bets.map((_, i) => first + i * gap + (n > 1 && i === n - 1 ? 0.45 : 0));
   const verdict = (flags.at(-1) ?? first - 0.6) + 0.7;
-  const points = verdict + 1.3;
-  return { stop: 0.3, flags, verdict, points, end: points + 2.3 };
+  const points = verdict + 1.2;
+  const missed = o.bets.filter((b) => b.how === "miss").length;
+  return {
+    stop,
+    tear: o.end === "hook" ? stop : stop + 0.35,
+    flags,
+    verdict,
+    points,
+    time: points + 0.5,
+    misses: Array.from({ length: missed }, (_, i) => points + 0.95 + i * Math.min(0.24, 0.6 / missed)),
+    end: points + 2.2,
+  };
 }
 
 /** The standings between the rounds, then who gets the last word. */

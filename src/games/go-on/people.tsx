@@ -2,13 +2,13 @@
 
 /** The family, on the sofa and behind the lectern. */
 
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { Leg } from "@/components/cast/Character";
 import { INK } from "@/components/cast/ink";
-import type { SeatView, TableView } from "@/hub/contract";
+import type { PlayerId, SeatView, TableView } from "@/hub/contract";
 import { cx, memberOf, type Mood } from "@/hub/kit";
-import { easeInOut, lerp, limbColour, place, Puppet, ramp, usePlayhead, type Arm } from "@/party";
-import { edge, LECTERN, SOFA, type Spot } from "./stage";
+import { At, easeInOut, ems, lerp, limbColour, NameTag, place, Puppet, ramp, usePlayhead, type Arm } from "@/party";
+import { edge, LECTERN, SOFA, speaker, TALKER, type Seated, type Spot } from "./stage";
 
 const ink = { stroke: INK, strokeWidth: 5, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
@@ -159,6 +159,8 @@ function Standing({ avatar }: { avatar: number }) {
 /** Getting up, walking over and sitting down again, in seconds. */
 const WALK = 1.3;
 const SHUFFLE = 0.45;
+/** Too far to shuffle. */
+const isFar = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.abs(a.y - b.y) > 40 || Math.abs(a.x - b.x) > 260;
 
 /**
  * Somebody in their place. Given another place they walk there, between the
@@ -213,7 +215,7 @@ export function Person({
       if (!there) me.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450 });
       return;
     }
-    const far = Math.abs(from.y - y) > 40 || Math.abs(from.x - x) > 260;
+    const far = isFar(from, goal);
     const seconds = far ? WALK : SHUFFLE;
     const begins = performance.now() + Math.max(0, wait) * 1000;
     if (far) me.setAttribute("data-walks", "");
@@ -256,6 +258,43 @@ export function Person({
         </div>
       </div>
       {children}
+    </div>
+  );
+}
+
+/**
+ * Somebody's name: under them on the sofa, and on the front of the lectern
+ * while they talk. It is nowhere to be seen while they are on their way, or it
+ * would be under somebody else.
+ */
+export function Tag({ table, id, spot, up, hide, enter = 0 }: { table: TableView; id: PlayerId; spot: Seated; up: boolean; hide: boolean; /** They first have to come in from the left, after this many seconds. */ enter?: number }) {
+  // Side by side if they all fit, at two heights if not.
+  const two = spot.drop !== null && table.seats.some((s) => (ems(s.name) * 1.08 + 0.95) * 24 > spot.room);
+  const x = up ? LECTERN.x - 4 : spot.x;
+  const y = up ? 370 : spot.y + 9 + (two ? spot.drop! : 0);
+  const [was, move] = useState({ x, y, wait: enter && !table.calm ? enter + WALK : 0, n: 0 });
+  if (was.x !== x || was.y !== y) move({ x, y, wait: table.calm ? 0.2 : (isFar(was, { x, y }) ? WALK : SHUFFLE) - 0.1, n: was.n + 1 });
+  if (hide) return null;
+  return (
+    <At x={x} y={y} from="top" z={up ? 31 : 46}>
+      <span key={was.n} className="goon-arrives" style={{ animationDelay: `${was.wait}s` }}>
+        <NameTag table={table} id={id} width={two ? spot.room * 1.75 : spot.room} size={up ? 1.7 : 1.5} className={up ? "goon-plate" : undefined} />
+      </span>
+    </At>
+  );
+}
+
+/** What whoever is at the lectern says, coming out of their mouth. */
+export function Beside({ avatar, className, children }: { avatar: number; className?: string; children: ReactNode }) {
+  const { face, arms } = memberOf(avatar);
+  const k = TALKER / 200;
+  const x = LECTERN.x + (Math.max(face.x + 36 * face.s, arms.r) - 96) * k;
+  const y = speaker(avatar).y - (222 - face.y - 20 * face.s) * k;
+  return (
+    <div className="party-at" style={{ transform: place(x, y), zIndex: 50 }}>
+      <div className="absolute -translate-y-1/2 pl-[0.9rem]">
+        <span className={cx("goon-aside", className)}>{children}</span>
+      </div>
     </div>
   );
 }

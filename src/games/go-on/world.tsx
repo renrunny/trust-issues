@@ -2,13 +2,13 @@
 
 /** The town hall on a Thursday evening: the stage, its furniture and everything made of paper. */
 
-import type { CSSProperties, ReactNode, Ref } from "react";
+import { memo, type CSSProperties, type ReactNode, type Ref } from "react";
 import { INK } from "@/components/cast/ink";
 import type { TvProps } from "@/hub/contract";
-import { Avatar } from "@/hub/kit";
+import { Avatar, memberOf } from "@/hub/kit";
 import { Paint, Place } from "@/party";
 import type { View } from "./rules";
-import { couch, FLIES, FLOOR, LECTERN, PAPER, SIGN, SOFA, WINGS, type FlagSize, type Planted } from "./stage";
+import { couch, FLIES, FLOOR, LECTERN, PAPER, SIGN, TALKER, WINGS, type FlagSize, type Planted, type Row } from "./stage";
 import { RULE } from "./words";
 
 const ink = { stroke: INK, strokeWidth: 5, strokeLinejoin: "round", strokeLinecap: "round" } as const;
@@ -85,9 +85,8 @@ export function TownHall({ view, table }: TvProps<View>) {
 /* Furniture                                                           */
 /* ------------------------------------------------------------------ */
 
-/** One long mustard sofa, `k` times as high as it is for four people. */
-export function Sofa({ y, k }: { y: number; k: number }) {
-  const { from, to } = SOFA;
+/** One long mustard sofa, `k` times as high as it is for big people. */
+export function Sofa({ from, to, y, k }: Row) {
   const wide = to - from;
   const up = (n: number) => y - n * k;
   const third = (wide - 72) / 3;
@@ -119,8 +118,11 @@ export function Glass({ level = 1 }: { level?: number }) {
   );
 }
 
+/** Where the glass stands. It has a layer of its own, because it gets a fright now and then. */
+export const GLASS = { x: LECTERN.x + LECTERN.half - 12, y: LECTERN.top - 1 } as const;
+
 /** Plain wood, with a slot in the front for the paper. */
-export function Lectern({ glass = true, x2 }: { glass?: boolean; /** The last word: it all counts double. */ x2?: boolean }) {
+export function Lectern({ x2, slot }: { /** The last word: it all counts double. */ x2?: boolean; slot?: boolean }) {
   const { x, top, foot, half } = LECTERN;
   return (
     <g transform={`translate(${x} 0)`}>
@@ -130,11 +132,7 @@ export function Lectern({ glass = true, x2 }: { glass?: boolean; /** The last wo
       <path d={`M${-half + 12} ${top + 16}H${half - 12}L${half - 16} ${foot}H${-half + 16}z`} fill="none" {...ink} />
       <path d={`M${-half + 2} ${foot - 9}H${half - 2}V${foot + 3}H${-half + 2}z`} fill={WOOD.side} {...ink} />
       <path d={`M${-half - 4} ${top}H${half + 4}V${top + 17}H${-half - 4}z`} fill={WOOD.top} {...ink} />
-      {glass && (
-        <g transform={`translate(${half - 18} ${top - 1})`}>
-          <Glass />
-        </g>
-      )}
+      {slot && <path d={`M-2 ${SLOT}H48`} stroke={INK} strokeWidth="9" strokeLinecap="round" />}
       {x2 && (
         <g className="goon-swing" style={{ transformOrigin: `${-half - 2}px ${top + 8}px` }}>
           <path d={`M${-half - 2} ${top + 8}v64`} {...ink} strokeWidth="3.5" />
@@ -148,19 +146,24 @@ export function Lectern({ glass = true, x2 }: { glass?: boolean; /** The last wo
   );
 }
 
-/** A shepherd's crook. Upright, it sneaks. Turned over, it has somebody. */
-export function Crook({ part }: { part: "sneaking" | "behind" | "front" }) {
-  const wood = (d: string, end?: ReactNode) => (
+/** How far out the crook has to reach to get around somebody, in scene units from the middle of them. */
+export function girth(avatar: number): number {
+  const { l, r } = memberOf(avatar).arms;
+  return Math.max(54, ((Math.max(100 - l, r - 100) + 8) * TALKER) / 200 + 4);
+}
+
+/** A shepherd's crook. Upright, it sneaks. Turned over, it has somebody, who is `reach` wide. */
+export function Crook({ part, reach = 54 }: { part: "sneaking" | "behind" | "front"; reach?: number }) {
+  const wood = (d: string) => (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
       <path d={d} stroke={INK} strokeWidth="25" />
       <path d={d} stroke="#f0cf97" strokeWidth="14" />
       <path d={d} stroke="#fbe8c2" strokeWidth="4" transform="translate(-1 -3)" />
-      {end}
     </g>
   );
   if (part === "sneaking") return wood("M-900 0H26a50 50 0 0 0 0 -100q-34 0 -38 26");
-  if (part === "behind") return wood("M-900 -14H46a23 23 0 0 1 22 23");
-  return wood("M68 6a23 23 0 0 1 -23 25H-38q-14 0 -14 -12");
+  if (part === "behind") return wood(`M-900 -14H${reach - 22}a22 23 0 0 1 22 23`);
+  return wood(`M${reach} 6a23 23 0 0 1 -23 25H${16 - reach}q-14 0 -14 -12`);
 }
 
 /* ------------------------------------------------------------------ */
@@ -169,27 +172,38 @@ export function Crook({ part }: { part: "sneaking" | "behind" | "front" }) {
 
 const LONG = 60 * PAPER.second;
 
-/** Where the paper leaves the lectern and lies down on the boards. `out` is false while only its end peeks out. */
-export function Slot({ out }: { out: boolean }) {
+/** The slot in the lectern. */
+const SLOT = 425;
+
+/** Where the paper leaves the lectern and lies down on the boards. */
+export function Slide() {
   const { x } = LECTERN;
   const { from, y, h } = PAPER;
   return (
     <g>
-      {out ? (
-        <>
-          <path d={`M${x + 4} 426H${x + 42}C${x + 42} 452 ${from - 22} ${y} ${from + 1} ${y}V${y + h}H${from - 8}C${from - 52} ${y + h} ${x + 4} 474 ${x + 4} 426z`} fill={SHEET} />
-          <path d={`M${x + 42} 426C${x + 42} 452 ${from - 22} ${y} ${from + 1} ${y}M${from + 1} ${y + h}H${from - 8}C${from - 52} ${y + h} ${x + 4} 474 ${x + 4} 426`} fill="none" {...ink} strokeWidth="4" />
-        </>
-      ) : (
-        <path d={`M${x + 4} 426H${x + 42}V445l-6 5 -7 -6 -7 6 -7 -6 -6 6 -5 -5z`} fill={SHEET} {...ink} strokeWidth="4" />
-      )}
-      <path d={`M${x - 2} 425H${x + 48}`} stroke={INK} strokeWidth="9" strokeLinecap="round" />
+      <path d={`M${x + 4} ${SLOT + 1}H${x + 42}C${x + 42} 452 ${from - 22} ${y} ${from + 1} ${y}V${y + h}H${from - 8}C${from - 52} ${y + h} ${x + 4} 474 ${x + 4} ${SLOT + 1}z`} fill={SHEET} />
+      <path d={`M${x + 42} ${SLOT + 1}C${x + 42} 452 ${from - 22} ${y} ${from + 1} ${y}M${from + 1} ${y + h}H${from - 8}C${from - 52} ${y + h} ${x + 4} 474 ${x + 4} ${SLOT + 1}`} fill="none" {...ink} strokeWidth="4" />
+      <path d={`M${x - 2} ${SLOT}H${x + 48}`} stroke={INK} strokeWidth="9" strokeLinecap="round" />
     </g>
   );
 }
 
-/** The whole minute, printed. It lies still; a window slides along it and shows how much there is. */
-export function Strip() {
+/** Only its end peeks out. Moved up by TIP it is gone again. */
+export const TIP = 26;
+export function Tip({ paper }: { paper: Ref<HTMLDivElement> }) {
+  return (
+    <div className="goon-tip" style={{ left: `${(LECTERN.x + 1) / 16}rem`, top: `${(SLOT + 4) / 16}rem`, width: `${44 / 16}rem`, height: `${TIP / 16}rem` }}>
+      <div ref={paper}>
+        <svg viewBox={`0 0 44 ${TIP}`} aria-hidden>
+          <path d="M3 -8H41V17l-6 5 -7 -6 -7 6 -7 -6 -6 6 -5 -5z" fill={SHEET} {...ink} strokeWidth="4" />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+/** The whole minute, printed. It lies still; a window slides along it and shows how much there is. The tens are printed up to `tens`. */
+export const Strip = memo(function Strip({ tens }: { tens: number }) {
   const { h, second } = PAPER;
   return (
     <svg viewBox={`0 0 ${LONG} ${h}`} style={{ display: "block", width: `${LONG / 16}rem`, height: `${h / 16}rem` }} aria-hidden>
@@ -197,15 +211,17 @@ export function Strip() {
       {Array.from({ length: 60 }, (_, i) => i + 1).map((s) => (
         <path key={s} d={`M${s * second} ${h - 2}v-${s % 10 === 0 ? h - 4 : s % 5 === 0 ? 14 : 7}`} stroke={INK} strokeOpacity={s % 10 === 0 ? 0.75 : 0.35} strokeWidth={s % 10 === 0 ? 4 : 3} />
       ))}
-      {[10, 20, 30, 40, 50, 60].map((s) => (
-        <text key={s} x={s * second - 8} y="27" textAnchor="end" fontSize="25" fontWeight="800" fill={INK} style={{ fontFamily: "var(--ff-display), ui-sans-serif, sans-serif" }}>
-          {s}
-        </text>
-      ))}
+      {[10, 20, 30, 40, 50, 60]
+        .filter((s) => s <= tens)
+        .map((s) => (
+          <text key={s} x={s * second - 8} y="27" textAnchor="end" fontSize="25" fontWeight="800" fill={INK} style={{ fontFamily: "var(--ff-display), ui-sans-serif, sans-serif" }}>
+            {s}
+          </text>
+        ))}
       <path d={`M0 2H${LONG}M0 ${h - 2}H${LONG}`} stroke={INK} strokeWidth="4" />
     </svg>
   );
-}
+});
 
 /** What is still rolled up. The middle of its foot is at (0, 0). `spin` turns. */
 export function Roll({ spin }: { spin: Ref<SVGGElement> }) {
@@ -246,14 +262,14 @@ export function Scissors({ blade }: { blade: Ref<SVGGElement> }) {
   );
 }
 
-/** Somebody's bet, for everybody to see. Its foot is at (0, 0). */
-export function Flag({ flag, avatar, size: { w, h, pole } }: { flag: Planted; avatar: number; size: FlagSize }) {
+/** Somebody's bet, for everybody to see. Its foot is at (0, 0). In a crowd it is only their face. */
+export function Flag({ flag, avatar, size: { w, h, pole }, small }: { flag: Planted; avatar: number; size: FlagSize; small: boolean }) {
   const high = (pole + flag.level * (h - 4)) / 16;
   return (
     <div className="goon-flag" data-way={flag.way < 0 ? "left" : undefined} style={{ height: `${high}rem` }}>
-      <span className="goon-pennant" style={{ width: `${w / 16}rem`, height: `${h / 16}rem`, fontSize: `${h / 29}rem` }}>
-        <Avatar index={avatar} mood={flag.how === "close" ? "happy" : "idle"} style={{ boxShadow: "none", fontSize: "0.8em" }} />
-        <span>{flag.bet}</span>
+      <span className="goon-pennant" data-small={small ? "" : undefined} style={{ width: `${w / 16}rem`, height: `${h / 16}rem`, fontSize: `${h / 29}rem` }}>
+        <Avatar index={avatar} mood={flag.how === "close" ? "happy" : "idle"} style={{ boxShadow: "none", fontSize: small ? "0.86em" : "0.8em" }} />
+        {!small && <span>{flag.bet}</span>}
       </span>
     </div>
   );
