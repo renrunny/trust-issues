@@ -271,12 +271,22 @@ export function calmTimes(lines: number, all: boolean): { gains: number[]; bonus
 }
 
 /** She woke up: one eye, the head comes round, nobody breathes, and the lines fall down. */
-export const AWAKE_SHOW = { eye: 0, turn: 0.7, stare: 1.7, void: 2.7, end: 4.2 } as const;
+export const AWAKE_SHOW = { eye: 0, turn: 0.9, stare: 1.8, void: 3.3, end: 4.9 } as const;
 
-/** Everybody's arm shoots out, then she writes the fine, and the last one of the game she hands to somebody. */
+/**
+ * In which order the arms shoot out. Whoever points at somebody else comes
+ * first and those who point at the one who pays come last, so that nobody
+ * knows before the last finger.
+ */
+export function armOrder(votes: Readonly<Record<PlayerId, PlayerId>>, who: PlayerId | null): PlayerId[] {
+  const all = Object.keys(votes);
+  return [...all.filter((id) => votes[id] !== who), ...all.filter((id) => votes[id] === who)];
+}
+
+/** Everybody's arm shoots out, the last one after a moment, then she writes the fine, and the last one of the game she hands to somebody. */
 export function fineTimes(votes: number, handed = false): { arms: number[]; verdict: number; gift: number | null; end: number } {
   const gap = Math.min(0.4, 2 / Math.max(1, votes));
-  const arms = Array.from({ length: votes }, (_, i) => 0.4 + i * gap);
+  const arms = Array.from({ length: votes }, (_, i) => 0.4 + i * gap + (votes > 1 && i === votes - 1 ? 0.5 : 0));
   const verdict = (arms[arms.length - 1] ?? 0) + 0.7;
   const gift = handed ? verdict + 1.6 : null;
   return { arms, verdict, gift, end: (gift ?? verdict) + 2.2 };

@@ -42,7 +42,7 @@ export function useButton(what: "line" | "noise", view: View, table: TableView, 
   const now = useCallback(() => latest.current.view.base + playhead(), [playhead]);
 
   const down = useCallback(() => {
-    if (hold.current) return;
+    if (hold.current || latest.current.paused) return;
     const from = now();
     hold.current = { from, told: from };
     setHeld(true);
@@ -59,11 +59,13 @@ export function useButton(what: "line" | "noise", view: View, table: TableView, 
     setLast({ from, to });
     // Letting go has to arrive, or the line hangs in the air. A pause or a dead spot in the Wi-Fi only delays it.
     void (async () => {
-      for (let tries = 0; tries < 12 && latest.current.here; tries++) {
+      for (let tries = 0; tries < 12; tries++) {
+        // The first wait is only a blink: if it is the pause that has lifted the thumb, this hook hears about it a moment later.
+        do await wait(tries ? 300 : 0);
+        while (latest.current.here && latest.current.paused);
+        if (!latest.current.here) return;
         const res = await latest.current.send({ type: "pad", what, from, to, on: false });
         if (res.ok || !NOT_NOW.test(res.message)) return;
-        do await wait(300);
-        while (latest.current.here && latest.current.paused);
       }
     })();
   }, [now, what]);

@@ -62,7 +62,7 @@ function Cheeks({ index }: { index: number }) {
 
 const DISGUISES = ["lamp", "rack", "reader", "plant", "shelf"] as const;
 
-/** What each of them pretends to be. Neighbors are never the same thing. */
+/** What each of them pretends to be. Neighbors are never the same thing, and nobody is the same thing twice in a row. */
 function disguise(kind: (typeof DISGUISES)[number], index: number): { l: Arm; r: Arm; hat?: ReactNode; front?: ReactNode } {
   const m = memberOf(index);
   const { x, y, s } = m.face;
@@ -157,7 +157,7 @@ interface Drawn {
   front?: ReactNode;
 }
 
-function draw(pose: Pose, index: number, nth: number): Drawn {
+function draw(pose: Pose, index: number, part: number): Drawn {
   const m = memberOf(index);
   const { x, y, s } = m.face;
   const mouth = y + 27 * s;
@@ -191,7 +191,7 @@ function draw(pose: Pose, index: number, nth: number): Drawn {
     case "armR":
       return { mood: "point", l: "hip", r: "none" };
     case "furniture": {
-      const { front, ...rest } = disguise(DISGUISES[nth % DISGUISES.length], index);
+      const { front, ...rest } = disguise(DISGUISES[part % DISGUISES.length], index);
       return { mood: "deadpan", ...rest, front };
     }
     case "winner":
@@ -245,6 +245,7 @@ export function Figure({
   spot,
   pose,
   nth,
+  part = nth,
   calm,
   still,
   enter,
@@ -252,7 +253,7 @@ export function Figure({
   lean = 0,
   tag = true,
   note,
-  dark,
+  hidden,
   onDesk,
 }: {
   id: PlayerId;
@@ -261,6 +262,8 @@ export function Figure({
   pose: Pose;
   /** Position in the row: neighbors do different things. */
   nth: number;
+  /** What they are when they are furniture. */
+  part?: number;
   calm: boolean;
   /** Holding their breath. */
   still?: boolean;
@@ -272,22 +275,24 @@ export function Figure({
   tag?: boolean;
   /** Behind the name. */
   note?: ReactNode;
-  dark?: boolean;
+  /** Has ducked. Not even their name is to be seen. */
+  hidden?: boolean;
   onDesk?: boolean;
 }) {
   const { avatar } = table.who(id);
-  const d = draw(pose, avatar, nth);
+  const d = draw(pose, avatar, part);
   const flip = pose === "clock" && spot.side > 0;
   return (
     <div
       className="party-at shushing-who"
       data-calm={calm ? "" : undefined}
+      data-hidden={hidden ? "" : undefined}
       style={{ transform: place(spot.x, spot.y), zIndex: onDesk ? 17 : spot.row === "rug" ? 30 + nth : spot.row === "ledge" ? 6 + nth : 11 + (nth % 6) }}
     >
       <div className="shushing-size" style={{ transform: `scale(${spot.size / 200})` }}>
         <div key={walk} className={cx(!calm && enter != null && "shushing-enter", !calm && enter == null && walk && "shushing-walk")} style={enter != null ? ({ "--from": `${spot.side * 34}rem`, animationDelay: `${enter}s` } as React.CSSProperties) : undefined}>
-          <div className={cx("shushing-figure", !still && !calm && "shushing-breathes", dark && "shushing-dark")} style={{ fontSize: `${FULL}rem`, "--lean": `${lean}deg`, animationDelay: `${-(nth % 5) * 0.53}s` } as React.CSSProperties}>
-            <Puppet index={avatar} mood={d.mood} l={d.l} r={d.r} talking={d.talking} hat={d.hat} still={still || calm} shadow={spot.row !== "ledge" && !onDesk} flip={flip}>
+          <div className={cx("shushing-figure", !still && !calm && "shushing-breathes")} style={{ fontSize: `${FULL}rem`, "--lean": `${lean}deg`, animationDelay: `${-(nth % 5) * 0.53}s` } as React.CSSProperties}>
+            <Puppet index={avatar} mood={d.mood} l={d.l} r={d.r} talking={d.talking} hat={d.hat} still={still || calm} shadow={spot.row !== "ledge" && !onDesk && pose !== "asleep"} flip={flip}>
               {d.front}
             </Puppet>
           </div>

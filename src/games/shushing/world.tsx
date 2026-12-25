@@ -175,7 +175,7 @@ export function Desk() {
 export function Lamp({ off }: { off?: boolean }) {
   return (
     <g>
-      {!off && <path d="M-40 -46L-86 0H92L40 -46z" fill="#ffd9a3" opacity="0.4" />}
+      {!off && <path d="M-34 -46L-38 0H60L34 -46z" fill="#ffd9a3" opacity="0.4" />}
       <path d="M0 -4V-46" stroke={INK} strokeWidth="13" strokeLinecap="round" />
       <path d="M0 -4V-46" stroke="#ffcc3d" strokeWidth="5" strokeLinecap="round" />
       <path d="M-24 0q2 -12 24 -12t24 12z" fill="#ffcc3d" {...ink} />
@@ -213,7 +213,7 @@ export function Cup({ drink }: { drink: Drink }) {
   );
 }
 
-/** The little table in the middle of the room, where the phone goes that listens. */
+/** The little table in the middle of the room, where the phone goes that listens. Without one there is no table either. */
 export function CoffeeTable({ phone, glow, dozed }: { phone?: boolean; glow?: boolean; dozed?: boolean }) {
   return (
     <svg viewBox="-90 -100 180 116" className="shushing-table" aria-hidden>
@@ -263,8 +263,8 @@ export interface ClockHandle {
   set(left: number, swing: number): void;
 }
 
-/** Once round is this many seconds, so the hand always means the same. */
-const ROUND = 24;
+/** Once round is this many seconds, so the hand always means the same. Until all lines are out: then it goes round once for whatever is left. */
+export const ROUND = 24;
 const R = 41;
 
 /** A cuckoo clock. The rose piece of its face is the time that is left. */

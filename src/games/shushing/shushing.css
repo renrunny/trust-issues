@@ -55,12 +55,13 @@
 .shushing-eye { transition: transform 0.18s cubic-bezier(0.3, 1.8, 0.5, 1); }
 .shushing-eyes[data-wide] .shushing-eye { transform: scale(1.17); }
 
+/* It hangs off her beak, below the eye: from the couch a bubble on an eyelid looks like an eye. */
 .shushing-puff {
   position: absolute;
-  left: 0.7rem;
-  top: -12.1rem;
-  width: 4.5rem;
-  height: 4.5rem;
+  left: 0.9rem;
+  top: -9.9rem;
+  width: 3.4rem;
+  height: 3.4rem;
   transform-origin: 4% 50%;
   overflow: visible;
 }
@@ -87,7 +88,6 @@
   transition: opacity 0.4s ease-out;
 }
 .shushing-dusk[data-on] { opacity: 0.66; transition-duration: 0.12s; }
-.shushing-dark { opacity: 0.36; }
 .shushing-lighter {
   position: absolute;
   inset: -12rem -30rem;
@@ -161,7 +161,9 @@
 
 .shushing-who { transition: transform 0.95s cubic-bezier(0.45, 0.1, 0.3, 1); }
 .shushing-who[data-calm] { transition: none; }
-.shushing-size { position: absolute; left: 0; bottom: 0; width: 0; height: 0; transition: transform 0.95s ease-in-out; }
+.shushing-size, .shushing-name { opacity: 1; }
+.shushing-who[data-hidden] > * { opacity: 0; }
+.shushing-size { position: absolute; left: 0; bottom: 0; width: 0; height: 0; transition: transform 0.95s ease-in-out, opacity 0.12s; }
 .shushing-figure { position: absolute; left: -0.5em; bottom: -0.03em; rotate: var(--lean, 0deg); transform-origin: 50% 97%; }
 @keyframes shushing-breathes { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 0.982); } }
 .shushing-breathes { animation: shushing-breathes 2.6s ease-in-out infinite; }
@@ -186,7 +188,7 @@
   100% { transform: translate(0, 0); }
 }
 .shushing-enter { animation: shushing-enter 1.7s ease-in-out both; }
-.shushing-name { position: absolute; left: 0; top: 0.35rem; transform: translateX(-50%); }
+.shushing-name { position: absolute; left: 0; top: 0.35rem; transform: translateX(-50%); transition: opacity 0.12s; }
 .shushing-two { line-height: 1.02; text-align: center; }
 .shushing-name[data-up] { transform: translate(-50%, -100%); }
 
@@ -228,13 +230,18 @@
 }
 .shushing-words:has(.shushing-unsaid)::before, .shushing-words:has(.shushing-unsaid)::after, .shushing-words[data-fell]::before, .shushing-words[data-fell]::after { display: none; }
 .shushing-words[data-fell] { transform: translateY(var(--drop)) rotate(var(--roll)) scale(0.8); }
-.shushing-words[data-fell] .shushing-balloon { background: #cfc6c1; }
 .shushing-words[data-fell][data-calm] { transform: none; opacity: 0; }
+/* In the dark there is only her. What was said comes back when she asks about it, worth nothing. */
+.shushing-words[data-gone] { opacity: 0; transition: none; }
+.shushing-words[data-void] { transition-property: transform; }
+.shushing-words[data-void][data-calm] { transition-property: opacity; }
+.shushing-words[data-void] .shushing-balloon { background: #cfc6c1; animation: none; }
+.shushing-words[data-void]::before { background: #cfc6c1; }
 .shushing-small { min-width: 5.4rem; padding-block: 0.52em 0.6em; }
 /* Nothing in it yet, and everybody is looking at whoever is under it. */
-.shushing-balloon[data-waits] { border-style: dashed; background: #ffffffc4; }
-.shushing-words:has([data-waits])::before { display: none; }
-.shushing-words:has([data-waits])::after { height: 0.9rem; }
+@keyframes shushing-swells { from { transform: scale(1); } to { transform: scale(1.08); } }
+.shushing-words:has([data-waits]) { animation: shushing-swells 1.4s ease-in-out infinite alternate; }
+.shushing-words[data-calm]:has([data-waits]) { animation: none; }
 .shushing-dots { display: flex; height: 0.5em; align-items: center; justify-content: center; gap: 0.24em; }
 .shushing-dots i { width: 0.36em; height: 0.36em; border-radius: 50%; background: #22143f; opacity: 0; }
 @keyframes shushing-dot { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-0.24em); } }
@@ -312,6 +319,7 @@
   34% { transform: translate(-50%, -50%) rotate(-7deg) scale(0.9); }
   100% { transform: translate(-50%, -50%) rotate(-5deg) scale(1); }
 }
+.shushing-bill[data-small] > div { font-size: 1.45rem; }
 .shushing-bill > .shushing-stamped { animation: shushing-stamped 0.42s ease-out; }
 
 /* Morning --------------------------------------------------------------- */
@@ -381,10 +389,14 @@
   transition: transform 0.18s ease-out;
 }
 .shushing-flap strong { font-size: 1.5rem; font-weight: 800; }
-.shushing-flap[data-open] { color: transparent; transform: perspective(50rem) rotateX(88deg); }
+.shushing-flap > * { transition: opacity 0.08s; }
+.shushing-flap[data-open] { transform: scaleY(0.05); }
+.shushing-flap[data-open] > * { opacity: 0; }
 .shushing-hint { display: grid; height: 2.9rem; flex: none; place-items: center; font-size: 1.15rem; font-weight: 700; line-height: 1.22; text-align: center; text-wrap: balance; }
 .shushing-say, .shushing-use { --pad: var(--game); --pad-ink: #22143f; min-height: 8.5rem; font-size: 1.9rem; }
-.shushing-say[data-down] { --pad: #ffd23f; }
+.shushing-say[data-down], .shushing-say.shushing-down { --pad: #ffd23f; }
+/* Held by a thumb that was there before it opened, which <Pad> doesn't know. */
+.shushing-down { transform: translateY(0.45rem); box-shadow: 0 0.15rem 0 #00000055, inset 0 0 0 3px #ffffff40; }
 .shushing-say span { text-wrap: balance; }
 /* Off, but what it says can still be read. */
 .shushing-say[data-off] { --pad: #4b3a55; --pad-ink: #f3e3ec; box-shadow: inset 0 0 0 3px #ffffff1a; opacity: 1; }
@@ -392,8 +404,9 @@
 .shushing-use:active { transform: translateY(0.45rem); }
 .shushing-on-table { width: 11rem; overflow: visible; }
 .shushing-noise { --pad: var(--color-card-2); height: 5.4rem; min-height: 0; flex: none; gap: 0.15rem; padding-inline: 1rem; border-radius: 1.3rem; font-family: inherit; font-size: 1.12rem; line-height: 1.2; text-wrap: balance; }
-.shushing-noise[data-down] { --pad: #7fa88f; --pad-ink: #22143f; }
+.shushing-noise[data-down], .shushing-noise.shushing-down { --pad: #7fa88f; --pad-ink: #22143f; }
 .shushing-noise small { font-size: 0.95rem; font-weight: 700; opacity: 0.75; }
+.shushing-here { --pad: var(--game); --pad-ink: #22143f; min-height: 5.4rem; flex: none; font-size: 1.6rem; }
 .shushing-noise-big { height: auto; flex: 1; font-size: 1.9rem; }
 .shushing-noise-big small { font-size: 1.05rem; }
 .shushing-bottom { display: grid; min-height: 5.4rem; flex: none; place-items: center; color: var(--color-mute); font-size: 1.05rem; text-align: center; }
@@ -410,7 +423,7 @@
 .shushing-ear p { display: flex; flex-direction: column; align-items: flex-start; }
 .shushing-ear strong { font-size: 1.15rem; line-height: 1.2; }
 .shushing-ear small { color: var(--color-mute); font-size: 0.95rem; line-height: 1.25; }
-.shushing-instead { min-height: 2.75rem; color: var(--color-mute); font-size: 1rem; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; white-space: nowrap; }
+.shushing-instead { min-height: 3rem; color: var(--color-mute); font-size: 1rem; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; white-space: nowrap; }
 .shushing-ring { position: relative; display: grid; width: 2.4rem; height: 2.4rem; flex: none; place-items: center; }
 .shushing-ring span { position: absolute; inset: 0; border-radius: 50%; background: #7fa88f; transition: transform 70ms linear; }
 .shushing-ring span[data-loud] { background: #ffd23f; }
@@ -424,11 +437,10 @@
 /* A small phone with the browser's bars around it: both buttons still have to be on it. */
 @media (max-height: 640px) {
   .shushing-phone { gap: 0.5rem; }
-  .shushing-phone[data-live] { padding-top: 0; }
-  .shushing-slip { min-height: 9.6rem; padding-block: 0.4rem 0.6rem; }
+  .shushing-slip { min-height: 9rem; padding-block: 0.4rem 0.6rem; }
   .shushing-cue { margin-bottom: 0.25rem; padding-bottom: 0.25rem; }
   .shushing-hint { height: 2.7rem; font-size: 1.05rem; }
-  .shushing-say { min-height: 5.6rem; font-size: 1.6rem; }
+  .shushing-say { min-height: 4.8rem; font-size: 1.6rem; }
   .shushing-noise { height: 4.6rem; font-size: 1.02rem; }
   .shushing-bottom, .shushing-ear { min-height: 4.6rem; }
   .shushing-use { min-height: 9rem; }

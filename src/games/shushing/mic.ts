@@ -28,6 +28,8 @@ export const MIC = {
   settle: 0.4,
   /** This many dB over the hush fill the ring. */
   full: 32,
+  /** Seconds without a measurement (a call, an alarm, Siri) until the phone admits that it has stopped listening. */
+  deaf: 1,
 } as const;
 
 interface Mic {
@@ -50,14 +52,21 @@ async function openMic(onLost: () => void): Promise<Mic> {
     const samples = new Float32Array(meter.fftSize);
     const [track] = stream.getAudioTracks();
     track.addEventListener("ended", onLost);
+    // After a call or an alarm, and on an iPhone that was only just allowed to listen, the sound has to be woken up again.
+    const wake = () => void (sound.state === "running" || sound.state === "closed" || document.hidden || sound.resume().catch(() => {}));
+    document.addEventListener("visibilitychange", wake);
+    sound.addEventListener("statechange", wake);
+    wake();
     return {
       level() {
         if (sound.state !== "running" || track.muted) return null;
         meter.getFloatTimeDomainData(samples);
         return decibels(samples);
       },
-      wake: () => void (sound.state === "running" || sound.state === "closed" || sound.resume()),
+      wake,
       close() {
+        document.removeEventListener("visibilitychange", wake);
+        sound.removeEventListener("statechange", wake);
         track.removeEventListener("ended", onLost);
         for (const one of stream.getTracks()) one.stop();
         void sound.close();
@@ -81,11 +90,13 @@ export interface Listening {
 }
 
 export function useListening(view: View, table: TableView, me: PlayerId, send: (move: Move) => Promise<SendResult>): Listening {
-  const mine = view.ear === me;
+  const mine = view.ear === me && view.phase !== "over";
   const [how, setHow] = useState<Listening["how"]>(mine ? "lost" : "off");
   const [unclear, setUnclear] = useState(false);
   const ring = useRef<HTMLSpanElement | null>(null);
   const mic = useRef<Mic | null>(null);
+  /** Every start has a number. By the time the browser says yes, it may not be the last one any more. */
+  const run = useRef(0);
   const ear = useRef(newEar());
   const heardFor = useRef("");
   const chosen = useRef(mine);
@@ -96,27 +107,38 @@ export function useListening(view: View, table: TableView, me: PlayerId, send: (
   });
 
   const close = useCallback(() => {
+    run.current++;
     mic.current?.close();
     mic.current = null;
   }, []);
 
-  const start = useCallback(async () => {
+  /** False if nobody is waiting for it any more. Then the microphone is let go at once, and its little light goes out. */
+  const start = useCallback(async (): Promise<boolean> => {
     close();
+    const turn = run.current;
     const got = await openMic(() => {
+      if (turn !== run.current) return;
       close();
       setHow("lost");
     });
+    if (turn !== run.current) {
+      got.close();
+      return false;
+    }
     mic.current = got;
     setHow("on");
+    return true;
   }, [close]);
 
   const ask = useCallback(() => {
     setHow("asking");
     void (async () => {
+      const turn = run.current + 1;
       try {
-        await start();
+        if (!(await start())) return;
       } catch {
-        return setHow(chosen.current ? "lost" : "refused");
+        if (turn === run.current) setHow(chosen.current ? "lost" : "refused");
+        return;
       }
       // Somebody else may have been quicker to say yes.
       const res = await latest.current.send({ type: "ear" });
@@ -152,12 +174,19 @@ export function useListening(view: View, table: TableView, me: PlayerId, send: (
   const { phase } = view;
   const { paused } = table;
   const show = phase === "practice" ? `practice:${view.tries}` : `stretch:${view.stretch}`;
-  const on = mine && how === "on" && !paused && (phase === "practice" || phase === "read" || phase === "stretch");
+  const on = mine && (how === "on" || how === "lost") && !paused && (phase === "practice" || phase === "read" || phase === "stretch");
   useEffect(() => {
     if (!on) return;
+    let missed = 1;
     const timer = setInterval(() => {
       const db = mic.current?.level() ?? null;
-      if (db === null) return;
+      // It must not go on saying that it listens when it doesn't. One tap anywhere on this phone usually brings it back.
+      if (db === null) {
+        if (++missed === Math.ceil((MIC.deaf * 1000) / MIC.every)) setHow((h) => (h === "on" ? "lost" : h));
+        return;
+      }
+      if (missed) setHow((h) => (h === "lost" ? "on" : h));
+      missed = 0;
       if (heardFor.current !== show) {
         heardFor.current = show;
         ear.current = phase === "practice" ? newEar() : fresh(ear.current);

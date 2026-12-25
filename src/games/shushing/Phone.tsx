@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { PhoneProps, PlayerId, SeatView, SendResult, TableView } from "@/hub/contract";
 import { cx } from "@/hub/kit";
 import { Ask, LookUp, Pad, PickSomeone, useT, useWish, Won } from "@/party";
@@ -9,6 +9,7 @@ import { ALL_OUT, calmTimes, enough, FINE, fineTimes, FIRST, PRACTICE, STAGES } 
 import { hintFor, whereAmI, type Where } from "./hints";
 import { useListening, type Listening } from "./mic";
 import type { Move, View } from "./rules";
+import { useSeconds } from "./seconds";
 import "./shushing.css";
 import { buttonsCount, typeFor } from "./stage";
 
@@ -70,9 +71,9 @@ function PhoneOnTable() {
   );
 }
 
-/** It shows that it hears, so that people trust it with the evening. */
-function Listens({ ear: { how, ask, unclear, ring }, send, big }: { ear: Listening; send: Send; big?: boolean }) {
-  if (how === "lost" || how === "asking")
+/** It shows that it hears, so that people trust it with the evening. `deaf`: it has nodded off too often, and somebody has to see to it. */
+function Listens({ ear: { how, ask, unclear, ring }, send, big, deaf }: { ear: Listening; send: Send; big?: boolean; deaf?: boolean }) {
+  if (how === "lost" || how === "asking" || deaf)
     return (
       <div className="shushing-ear">
         <button type="button" className="btn btn-gold whitespace-nowrap" data-testid="ear-again" onClick={ask}>
@@ -106,13 +107,67 @@ const Instead = ({ send }: { send: Send }) => (
 /* Buttons                                                             */
 /* ------------------------------------------------------------------ */
 
-/** Everybody tells on everybody. Nobody has to confess. */
-function NoiseButton({ button, two, children, className }: { button: Button; two: boolean; children: ReactNode; className?: string }) {
+/**
+ * A <Pad> to hold. A thumb that was lying on it before it opened counts from
+ * the moment it opens: nobody is told off for being ready. `early` is what the
+ * button says to such a thumb until then.
+ */
+function HoldPad({ button: { held, down, up }, off, early, testid, className, children }: { button: Button; off: boolean; early?: ReactNode; testid: string; className: string; children: ReactNode }) {
+  const [waits, setWaits] = useState(false);
+  const began = useRef(false);
+  useEffect(() => {
+    if (!waits) return;
+    if (off) return up();
+    // Once for every thumb. After that it has to be lifted, like any other.
+    if (began.current) return;
+    began.current = true;
+    down();
+  }, [waits, off, down, up]);
+  const lift = () => {
+    if (!waits) return;
+    setWaits(false);
+    up();
+  };
+  const away = useRef(lift);
+  useEffect(() => {
+    away.current = lift;
+  });
+  useEffect(() => {
+    const gone = () => away.current();
+    const hidden = () => document.hidden && gone();
+    window.addEventListener("blur", gone);
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      window.removeEventListener("blur", gone);
+      document.removeEventListener("visibilitychange", hidden);
+    };
+  }, []);
   return (
-    <Pad testid="pad-noise" onDown={button.down} onUp={button.up} className={cx("shushing-noise", className)}>
+    <div
+      className="contents"
+      onPointerDownCapture={(e) => {
+        if (!off || e.button > 0) return;
+        (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+        began.current = false;
+        setWaits(true);
+      }}
+      onPointerUpCapture={lift}
+      onPointerCancelCapture={lift}
+    >
+      <Pad testid={testid} onDown={down} onUp={up} disabled={off} className={cx(className, waits && held && "shushing-down")}>
+        {waits && off && early ? <span>{early}</span> : children}
+      </Pad>
+    </div>
+  );
+}
+
+/** Everybody tells on everybody. Nobody has to confess. */
+function NoiseButton({ button, two, off = false, children, className }: { button: Button; two: boolean; off?: boolean; children: ReactNode; className?: string }) {
+  return (
+    <HoldPad testid="pad-noise" button={button} off={off} className={cx("shushing-noise", className)}>
       <span>{children}</span>
       {two && <small>It takes two of you.</small>}
-    </Pad>
+    </HoldPad>
   );
 }
 
@@ -147,8 +202,8 @@ function GoodNight({ view, table, me, send, ear }: Part & { ear: Listening }) {
       {view.ear !== null ? (
         <Listens ear={ear} send={send} big />
       ) : (
-        <NoiseButton button={noise} two={view.tellers > 1} className="shushing-noise-big">
-          Hold for as long as you hear it
+        <NoiseButton button={noise} two={view.tellers > 1} off={now !== "say" || table.paused} className="shushing-noise-big">
+          {now === "hush" ? "In a moment" : now === "say" ? "Hold while the room says it" : "Done"}
         </NoiseButton>
       )}
     </section>
@@ -185,7 +240,7 @@ function Slip({ line, first, hidden, open }: { line: NonNullable<View["line"]>; 
       {hidden && (
         <div className="shushing-flap" data-open={shut ? undefined : ""}>
           <strong>Your line is under here.</strong>
-          Hold to look.
+          <span>Hold to look.</span>
         </div>
       )}
     </div>
@@ -203,14 +258,14 @@ const ON_BUTTON: Record<Where, string> = {
 
 function Night({ view, table, me, send, ear }: Part & { ear: Listening }) {
   const live = view.phase === "stretch";
-  const seconds = useT(table, 5, live);
+  const seconds = useSeconds(table, 5, `${view.phase}:${view.base}`, live);
   const t = view.base + seconds;
   const { line } = view;
   const mine = view.ear === me.id;
   const buttons = buttonsCount(view, t);
   const button = useButton("line", view, table, send, line?.longest);
   const noise = useButton("noise", view, table, send);
-  const [early, setEarly] = useState(false);
+  const [here, setHere] = useState(false);
 
   // What my thumb did is on this screen at once, not when the rules have heard about it.
   const known = view.bubbles.find((b) => b.id === me.id);
@@ -223,11 +278,11 @@ function Night({ view, table, me, send, ear }: Part & { ear: Listening }) {
   // The place at the bottom is always taken, so that nothing moves when the phone on the table nods off.
   const bottom =
     live && buttons ? (
-      <NoiseButton button={noise} two={view.tellers > 1}>
+      <NoiseButton button={noise} two={view.tellers > 1} off={table.paused}>
         Hold while somebody else laughs, coughs or shushes.
       </NoiseButton>
-    ) : mine && !view.deaf ? (
-      <Listens ear={ear} send={send} />
+    ) : mine ? (
+      <Listens ear={ear} send={send} deaf={view.deaf} />
     ) : (
       <p className="shushing-bottom">{view.ear !== null && !view.deaf && `${table.who(view.ear).name}'s phone is listening.`}</p>
     );
@@ -246,28 +301,33 @@ function Night({ view, table, me, send, ear }: Part & { ear: Listening }) {
         <LookUp me={me} mood={live ? "deadpan" : "idle"} title={live ? "Not a sound." : "No line this time."}>
           If they all get theirs out, you get {ALL_OUT * view.times} too.
         </LookUp>
+        {/* A phone that nobody touches gets nothing, and with nothing to say there is nothing to touch. */}
+        {view.untouched && !here && (
+          <Pad
+            testid="here"
+            className="shushing-here"
+            onDown={() => {
+              setHere(true);
+              void send({ type: "here" });
+            }}
+          >
+            I&apos;m here
+          </Pad>
+        )}
         {bottom}
       </section>
     );
   }
   return (
-    <section
-      className="shushing-phone"
-      data-live={live ? "" : undefined}
-      // A thumb that is already waiting there when the button opens doesn't count. It has to know that.
-      onPointerDownCapture={(e) => {
-        if (!free && (e.target as HTMLElement).closest("[data-testid='pad-line']")) setEarly(true);
-      }}
-      onPointerUpCapture={() => setEarly(false)}
-      onPointerCancelCapture={() => setEarly(false)}
-    >
-      <Slip line={line} first={view.night > 1 && view.speakers[0] === me.id} hidden={mine} open={button.held} />
+    // The bar with the countdown, or the one that says "Paused", is as high as the padding of data-live.
+    <section className="shushing-phone" data-live={live && !table.paused ? "" : undefined}>
+      <Slip line={line} first={view.night > 1 && view.speakers[0] === me.id} hidden={mine || view.gaveUp === me.id} open={button.held} />
       <p className="shushing-hint" role="status">
         {hintFor(view, me.id, t, where)}
       </p>
-      <Pad testid="pad-line" onDown={button.down} onUp={button.up} disabled={!free} className="shushing-say">
-        <span>{early && where === "locked" ? "Lift your thumb first." : ON_BUTTON[where]}</span>
-      </Pad>
+      <HoldPad testid="pad-line" button={button} off={!free || table.paused} early={where === "locked" && "Hold on."} className="shushing-say">
+        <span>{table.paused && free ? "Paused" : ON_BUTTON[where]}</span>
+      </HoldPad>
       {bottom}
     </section>
   );
@@ -316,6 +376,12 @@ function Slept({ view, table, me }: Part) {
       </LookUp>
     );
   const n = outcome.points[me.id] ?? 0;
+  if (!n && outcome.all)
+    return (
+      <LookUp me={me} mood="idle" title="Every line got out.">
+        Next time tap that you&apos;re here, and you get {ALL_OUT * view.times} too.
+      </LookUp>
+    );
   if (!n && !outcome.said.some((s) => s.id === me.id))
     return (
       <LookUp me={me} mood="idle" title="She sleeps on.">
@@ -333,7 +399,9 @@ function Point({ view, table, me, send }: Part) {
   const [pick, choose] = useWish<PlayerId | undefined>(table, view.vote, (who) => send({ type: "blame", who: who! }));
   const shut = view.phase === "lock";
   const due = FINE * view.times;
-  const others = table.seats.filter((s) => s.id !== me.id && !s.gone).map((s) => s.id);
+  // Whoever leaves now keeps their place, or another face would slide under a thumb that is already on its way.
+  const [before] = useState(() => table.seats.filter((s) => !s.gone).map((s) => s.id));
+  const others = table.seats.filter((s) => s.id !== me.id && (!s.gone || before.includes(s.id)));
   return (
     <Ask
       title="Who woke her?"
@@ -343,7 +411,7 @@ function Point({ view, table, me, send }: Part) {
         </span>
       }
     >
-      <PickSomeone table={table} among={others} chosen={pick} onPick={choose} disabled={shut} />
+      <PickSomeone table={table} among={others.map((s) => s.id)} not={Object.fromEntries(others.filter((s) => s.gone).map((s) => [s.id, "left"]))} chosen={pick} onPick={choose} disabled={shut} />
     </Ask>
   );
 }

@@ -33,7 +33,7 @@ export function whereAmI(view: View, me: PlayerId, t: number, held: boolean, jus
 export function hintFor(view: View, me: PlayerId, t: number, where: Where): string {
   const { line } = view;
   if (!line) return "";
-  if (view.phase === "read") return "Read it. Not out loud.";
+  if (view.phase === "read") return view.gaveUp === me ? "Buttons it is. Read it. Not out loud." : "Read it. Not out loud.";
   if (where === "held") return "";
   if (where === "said") return view.early ? "All said. Now just be quiet." : "Said. Now not a sound.";
   if (where === "closed") return "The library is closed.";

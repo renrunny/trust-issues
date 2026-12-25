@@ -21,6 +21,8 @@ export const SHORT = 0.15;
 export const HELD = 0.15;
 /** Goes on for longer than this without a gap: that's a dishwasher, not a person. */
 const MACHINE = 7;
+/** Nothing measured for this long: a call came in. Whatever was going on before that is over. */
+const GAP = 1;
 /** If a voice isn't this much louder than the hush, the phone can't tell them apart. */
 export const CLEAR = 10;
 /** Most often, and least often, that it reports (seconds). */
@@ -45,6 +47,8 @@ export interface Ear {
   /** The quietest it has been since the sound began. */
   floor: number;
   spans: Span[];
+  /** Its first measurement in this stretch, or null before that. */
+  begun: number | null;
   t: number;
   sent: { t: number; edges: number };
   edges: number;
@@ -79,6 +83,7 @@ export const newEar = (): Ear => ({
   fading: null,
   floor: 0,
   spans: [],
+  begun: null,
   t: 0,
   sent: { t: -10, edges: 0 },
   edges: 0,
@@ -100,8 +105,10 @@ export function hushed(ear: Ear, db: number): void {
 
 /** One measurement: seconds on the playhead, and how loud it is. */
 export function hear(ear: Ear, t: number, db: number): void {
+  if (t - ear.t > GAP && ear.begun !== null) close(ear, ear.t);
   const dt = Math.max(0, Math.min(0.5, t - ear.t));
   ear.t = t;
+  ear.begun ??= t;
   const loud = db >= ear.hush + ABOVE - (ear.open !== null || ear.maybe !== null ? SLACK : 0);
   if (loud) {
     ear.fading = null;
@@ -139,11 +146,13 @@ export function hear(ear: Ear, t: number, db: number): void {
 }
 
 function close(ear: Ear, at: number): void {
-  if (ear.open !== null && at > ear.open) ear.spans.push([ear.open, at]);
+  if (ear.open !== null) {
+    if (at > ear.open) ear.spans.push([ear.open, at]);
+    ear.edges++;
+  }
   ear.open = null;
   ear.maybe = null;
   ear.fading = null;
-  ear.edges++;
 }
 
 /** Can this phone tell a voice from the room? Ask after everybody has said good night. */
@@ -158,7 +167,8 @@ export function report(ear: Ear): Report | null {
   const news = ear.edges !== ear.sent.edges || ear.open !== null;
   if (since < (news ? OFTEN : SELDOM)) return null;
   ear.sent = { t, edges: ear.edges };
-  const from = Math.max(0, t - WINDOW);
+  // A phone that was reloaded in the middle has nothing to say about the time before that, or a laugh could be wiped out with one tap.
+  const from = Math.max(ear.begun ?? t, t - WINDOW);
   const spans = [...ear.spans, ...(ear.open !== null ? [[ear.open, ear.fading ?? t] as Span] : [])]
     .filter((s) => s[1] > from)
     .map(([a, b]): Span => [round(Math.max(a, from)), round(b)])
