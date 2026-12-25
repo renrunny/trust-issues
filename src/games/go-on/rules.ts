@@ -144,12 +144,8 @@ export interface View {
   /** Too late to change anything, the TV is about to move on. */
   locked: boolean;
   turn: number;
-  round: 1 | 2;
-  rounds: 1 | 2;
   /** The second half of the evening: subjects about each other, one more line on the sign. */
   later: boolean;
-  /** How many more people talk this round, after this one. */
-  next: number;
   /** The last word. Everything counts double. */
   last: boolean;
   talker: PlayerId;
@@ -545,7 +541,7 @@ export default defineRules<State, Move, View>({
     const talking = me === s.talker && s.phase !== "break" && s.phase !== "over";
     const stopped = s.phase === "talk" ? votes(s, seats, spoken(s, table.clock)) : null;
     const lines: Record<State["phase"], () => string> = {
-      pick: () => (s.locked ? LOCKED_LINE.pick : pickLine({ seats, talker: s.talker, first: first(s), round: s.round, opens: s.opens, last: s.last, handed: s.handed, excused: s.excused, best: s.knew })),
+      pick: () => (s.locked ? LOCKED_LINE[Object.keys(s.picks).length ? "pick" : "nobody"] : pickLine({ seats, talker: s.talker, first: first(s), round: s.round, opens: s.opens, last: s.last, handed: s.handed, excused: s.excused, best: s.knew })),
       bet: () => (s.locked ? LOCKED_LINE.bet : betLine(seats, s.talker)),
       stage: () => stageLine(seats, s.talker, s.taps > 0),
       talk: () => (onTheLine(s, seats) ? "" : LOST_LINE),
@@ -557,10 +553,7 @@ export default defineRules<State, Move, View>({
       phase: s.phase,
       locked: s.locked,
       turn: s.turn,
-      round: s.round,
-      rounds: s.rounds,
       later: later(s),
-      next: s.queue.length,
       last: s.last,
       talker: s.talker,
       line: lines[s.phase](),

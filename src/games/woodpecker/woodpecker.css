@@ -1,0 +1,351 @@
+/* Woodpecker: pieces that slide about on the stump. */
+.woodpecker-piece { position: absolute; overflow: visible; will-change: transform; }
+.woodpecker-moves { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.woodpecker-figure { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.woodpecker-arm { position: absolute; left: -0.5em; bottom: -0.03em; width: 1em; height: 1.14em; overflow: visible; will-change: transform; }
+.woodpecker-well { position: absolute; overflow: hidden; }
+.woodpecker-in-well { position: absolute; width: 0; height: 0; }
+
+/* In a crowd there is no room for planks: the names themselves turn mint or cream. */
+.woodpecker-heard[data-paint="mint"] .party-tag { background: #34e8ad; color: #22143f; }
+.woodpecker-heard[data-paint="cream"] .party-tag { background: #f6e7c8; color: #22143f; }
+
+/* Both mouths are always there; one of them shows. */
+.woodpecker-noise { display: block; width: 1em; height: 1em; overflow: visible; }
+.woodpecker-noise > .woodpecker-open { visibility: hidden; }
+.woodpecker-noise[data-open] > .woodpecker-open { visibility: visible; }
+.woodpecker-noise[data-open] > .woodpecker-shut { visibility: hidden; }
+
+/* Something is under there. */
+@keyframes woodpecker-breath {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.03, 1.045); }
+}
+.woodpecker-breathing { transform-origin: 0 0; animation: woodpecker-breath 2.2s ease-in-out infinite; }
+[data-awake] .woodpecker-breathing { animation-duration: 0.5s; }
+
+/* The titles, on planks. */
+.woodpecker-board { position: absolute; top: 4.6rem; left: 30.75rem; width: 46.25rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+.woodpecker-column { display: flex; flex-direction: column; gap: 0.4rem; }
+.woodpecker-sign {
+  position: relative;
+  display: flex;
+  min-height: 3.1rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.1rem 0.3rem 0.18rem;
+  border: 0.28rem solid #22143f;
+  border-radius: 0.55rem;
+  background: #e9b27a;
+  color: #22143f;
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 0.98;
+  text-align: center;
+  text-wrap: balance;
+  will-change: transform;
+}
+/* The ropes. The top row's go up out of the picture. */
+.woodpecker-sign::before {
+  content: "";
+  position: absolute;
+  right: 2rem;
+  bottom: 100%;
+  left: 2rem;
+  height: 0.9rem;
+  border: solid #22143f;
+  border-width: 0 0.24rem;
+}
+.woodpecker-sign[data-top]::before { height: 3.6rem; border-image: linear-gradient(transparent, #22143f 70%) 1; }
+/* This one is the title now. The stagehands say what is visible from one frame to the next, so this has to speak up. */
+.woodpecker-sign[data-taken] { visibility: hidden !important; }
+.woodpecker-aka { margin: 0 -0.2rem; font-weight: 600; letter-spacing: -0.05em; white-space: nowrap; }
+
+.woodpecker-title {
+  display: flex;
+  width: max-content;
+  padding: 0.24em 0.7em 0.3em;
+  border: 0.32rem solid #22143f;
+  border-radius: 0.9rem;
+  background: #ffcc3d;
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1;
+  white-space: nowrap;
+}
+/* It turns round once: wood on the back, gold on the front. */
+@keyframes woodpecker-turn {
+  0% { transform: scaleX(1); background: #e9b27a; }
+  45% { transform: scaleX(0.02); background: #e9b27a; }
+  46% { background: #ffcc3d; }
+  82% { transform: scaleX(1.06); }
+  100% { transform: scaleX(1); }
+}
+.woodpecker-title[data-turns] { animation: woodpecker-turn 0.4s ease-in-out both; }
+
+/* The line of the song, lighting up syllable by syllable. */
+.woodpecker-strip {
+  width: max-content;
+  max-width: 38rem;
+  padding: 0.3rem 1rem 0.4rem;
+  border-radius: 0.8rem;
+  background: #0c0a1dd9;
+  color: #a9b6b4;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+.woodpecker-strip > span { display: inline-block; white-space: nowrap; }
+.woodpecker-strip [data-on] { color: #ffcc3d; }
+
+/* One light: everything else goes dark, softly at the edges so that nobody sees where the dark ends. */
+.woodpecker-dark {
+  position: absolute;
+  inset: -1rem -60rem -0.4rem 29rem;
+  background: linear-gradient(180deg, transparent, #07161a 14%, #07161a 90%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7rem);
+  mask-image: linear-gradient(90deg, transparent, #000 7rem);
+  opacity: 0;
+  pointer-events: none;
+}
+.woodpecker-dark[data-on] { opacity: 0.6; }
+/* The song has begun, and they start working on it. */
+.woodpecker-dark[data-on="less"] { opacity: 0.45; }
+/* It gets dark slowly, and light at the first note. */
+.woodpecker-dark, .woodpecker-fades { transition: opacity 0.22s ease-out; }
+.woodpecker-dark[data-on], .woodpecker-fades[data-on] { transition: opacity 0.7s ease; }
+
+.woodpecker-spot { opacity: 0; transition: opacity 0.12s linear; }
+.woodpecker-spot[data-on] { opacity: 1; }
+
+/* The half of the sign that has come off. In calm mode it goes out where it is. */
+.woodpecker-lost { visibility: hidden; }
+.woodpecker-lost[data-fades] { opacity: 0; transition: opacity 0.4s, visibility 0s 0.4s; }
+
+/* The hole in the trunk hides whatever is not looking out of it. */
+.woodpecker-hole {
+  position: absolute;
+  overflow: hidden;
+  clip-path: polygon(0 0, 100% 0, 100% 78.2%, 53.8% 78.2%, 52.4% 85.5%, 48% 92.3%, 41.6% 97.3%, 34.4% 99.6%, 28.6% 99.6%, 21.4% 97.3%, 15% 92.3%, 10.6% 85.5%, 9.2% 78.2%, 0 78.2%);
+}
+.woodpecker-bird { position: absolute; overflow: visible; }
+
+/* The eyes in the pines. */
+@keyframes woodpecker-blink {
+  0%, 93%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.05); }
+}
+.woodpecker-eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: woodpecker-blink 4.4s linear infinite; }
+@keyframes woodpecker-look {
+  0% { transform: translateX(-3px); }
+  30% { transform: translateX(4px); }
+  55% { transform: translateX(0); }
+  75%, 100% { transform: translateX(-3px); }
+}
+.woodpecker-pupils { animation: woodpecker-look 5.2s steps(1, end) infinite; }
+@keyframes woodpecker-drift {
+  from { transform: translateX(-9rem); }
+  to { transform: translateX(14rem); }
+}
+.woodpecker-cloud { animation: woodpecker-drift 90s linear infinite alternate; }
+
+/* A paper tag that everybody has been waiting for. */
+@keyframes woodpecker-tag {
+  0% { transform: rotate(16deg) scaleX(1); }
+  30% { transform: rotate(-10deg) scaleX(0.04); }
+  60% { transform: rotate(7deg) scaleX(1); }
+  80% { transform: rotate(-4deg); }
+  100% { transform: rotate(0); }
+}
+.woodpecker-tag { transform-origin: 50% 0; }
+.woodpecker-tag[data-turns] { animation: woodpecker-tag 1s ease-out both; }
+
+.woodpecker-plaque {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0.4em 0.9em 0.45em;
+  border: 0.28rem solid #22143f;
+  border-radius: 0.7rem;
+  background: #e9b27a;
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+}
+/* Two halves of a sentence on one line. The second one pops in, and must not make the box think that it is a second line. */
+.woodpecker-both .party-line-text { width: auto !important; gap: 0.34em; white-space: nowrap; }
+.woodpecker-said {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.16rem 0.7rem 0.22rem 0.4rem;
+  border: 0.2rem solid #22143f;
+  border-radius: 1rem;
+  background: #fff;
+  color: #22143f;
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+/* ---- Phones ---- */
+
+/* The line of the song, running through a fixed mark. */
+.woodpecker-drum { display: flex; flex: 1; flex-direction: column; gap: 0.7rem; }
+/* Well away from the pad. */
+.woodpecker-below { display: flex; justify-content: center; padding-top: 0.6rem; margin-bottom: -0.6rem; }
+.woodpecker-ticker {
+  position: relative;
+  height: 5.4rem;
+  margin-inline: -1.25rem;
+  overflow: hidden;
+  border-block: 0.2rem solid #22143f;
+  background: #0f262c;
+}
+.woodpecker-mark {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  border: 0.55rem solid transparent;
+  border-top-color: #ffcc3d;
+  border-bottom: 0;
+  transform: translateX(-50%);
+}
+.woodpecker-tape { position: absolute; top: 58%; left: 50%; transition: transform 0.14s ease-out; }
+.woodpecker-tape > span {
+  position: absolute;
+  color: #f6e7c8;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  transition: transform 0.14s ease-out, color 0.14s;
+}
+.woodpecker-tape > span[data-on] { color: #ffcc3d; }
+.woodpecker-tape > span[data-gone] { color: #5e7f81; }
+.woodpecker-tape > span > span { display: inline-block; }
+@keyframes woodpecker-hop {
+  0% { color: #ffcc3d; transform: translateY(0); }
+  35% { color: #ffcc3d; transform: translateY(var(--hop)); }
+  100% { transform: translateY(0); }
+}
+.woodpecker-hop { animation: woodpecker-hop 0.42s ease-out both; }
+
+/* The end of a log. */
+.woodpecker-pad {
+  position: relative;
+  display: flex;
+  min-height: 14rem;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 0.45rem solid #22143f;
+  border-radius: 2rem;
+  outline: 0.5rem solid #8a4b32;
+  outline-offset: -0.9rem;
+  background: #e9b27a;
+  color: #22143f;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.woodpecker-pad[data-off] { background: #b9a48f; cursor: default; }
+.woodpecker-pad * { pointer-events: none; }
+.woodpecker-rings { position: absolute; inset: 0; width: 100%; height: 100%; }
+.woodpecker-pad-words {
+  position: relative;
+  max-width: 14rem;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.12;
+  text-align: center;
+  text-wrap: balance;
+}
+@keyframes woodpecker-pops {
+  0% { transform: translateY(1.6rem) scale(0.92); }
+  45% { transform: translateY(-0.7rem) scale(1.04); }
+  100% { transform: none; }
+}
+.woodpecker-pops { position: relative; font-size: 13rem; animation: woodpecker-pops 0.22s ease-out both; }
+
+.woodpecker-lyrics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.3em;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.woodpecker-quiet {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  align-self: center;
+  padding: 0.2rem 0.8rem;
+  color: var(--color-mute);
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.woodpecker-quiet > svg { width: 1.2em; height: 1.2em; flex: none; }
+.woodpecker-quiet[aria-pressed="true"] { color: var(--color-paper); }
+.woodpecker-quiet[data-small] { font-size: 1rem; }
+
+.party-choice.woodpecker-present { min-height: 4.2rem; gap: 0.45rem; padding: 0.3rem 0.4rem 0.3rem 0.3rem; }
+.woodpecker-picture { flex: none; font-size: 2.9rem; }
+.woodpecker-picture[data-taken] { opacity: 0.35; }
+
+/* Down the columns, as on the TV. */
+.woodpecker-titles { display: grid; max-height: 34rem; flex: 1; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; grid-template-rows: repeat(6, minmax(3rem, 1fr)); gap: 0.45rem; }
+.woodpecker-titles > .party-choice { min-height: 0; height: 100%; padding: 0.2rem 0.6rem; line-height: 1.05; }
+/* A small phone with the browser's bars: all twelve without scrolling. */
+@media (max-height: 600px) {
+  .woodpecker-titles { gap: 0.3rem; }
+  .woodpecker-titles > .party-choice { padding-block: 0; }
+}
+
+.woodpecker-gave {
+  padding: 0.5rem 1rem 0.55rem;
+  margin-bottom: 0.7rem;
+  border-radius: 1rem;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+}
+/* Under the question, where the titles below stay where they are whatever it says. */
+.woodpecker-one-line { display: block; color: var(--color-gold); font-weight: 800; white-space: nowrap; }
+/* The button in it is taller than the line and reaches into the space around it. */
+.woodpecker-part { display: flex; height: 1.65rem; align-items: center; justify-content: center; column-gap: 0.4rem; color: var(--color-gold); font-size: 1rem; font-weight: 800; white-space: nowrap; }
+.woodpecker-edge { position: fixed; z-index: 30; inset: 0; border: 0.9rem solid var(--game); opacity: 0; pointer-events: none; }
+
+/* Calm: everything stands still, also what usually breathes. */
+[data-calm] .woodpecker-breathing,
+[data-calm] .woodpecker-eyes,
+[data-calm] .woodpecker-pupils,
+[data-calm] .woodpecker-title[data-turns],
+[data-calm] .woodpecker-tag[data-turns],
+.woodpecker-cloud[data-calm] { animation: none; }

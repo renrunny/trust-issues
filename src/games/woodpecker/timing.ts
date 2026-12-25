@@ -46,8 +46,8 @@ export const LEAD = {
   relayKnocks: 2,
   /** This lead also carries the count, so there is no separate count step in the last round. */
   relayNotes: 3.2,
-  /** Under the title. */
-  reveal: 0.9,
+  /** Under the title. It has to be up there before the first note. */
+  reveal: 1.4,
 } as const;
 /** The last note gets this long to ring. */
 export const RING = 0.9;
@@ -58,6 +58,13 @@ export const AGAIN_MS = 5000;
 export const COUNT = { said: 0.4, heard: 1.7, end: 4.2 } as const;
 /** The same words over the lead of the notes in the last round. */
 export const RELAY_COUNT = { heard: 0.4, gone: 2.8 } as const;
+
+/**
+ * The first note of the second pass, in seconds from that note. It has two
+ * jokes, and tells one at a time: what it is, then who did that. After that
+ * the performer goes back to the piano.
+ */
+export const ERUPTION = { cloth: 0.7, tag: 1.3, back: 3.8 } as const;
 
 /** One note of a tune: which tap it belongs to, and when it sounds, in ms from the first tap. */
 export interface Sound {
@@ -90,11 +97,15 @@ export function playTimes({ taps, tune, lead }: Tapped): PlayTimes {
 }
 
 export interface RevealTimes {
-  /** The title card turns round. */
+  /** Eleven signs go up. One stays. */
+  alone: number;
+  /** It turns to gold and becomes the title. */
   title: number;
+  /** The words of the song, under the title. */
+  words: number;
   /** Who heard it, who didn't, and what they heard instead. */
   faces: number;
-  /** The line at the bottom: what the performer predicted, and what happened. */
+  /** The line at the top: what the performer predicted, and what happened. */
   line: number;
   points: number;
   end: number;
@@ -104,8 +115,8 @@ export interface RevealTimes {
 export function revealTimes(play: Tapped | null): RevealTimes {
   const over = play ? playTimes(play).end - RING : 0;
   // The faces wait for most of the tune, but never for a slow one.
-  const faces = play ? Math.min(3.4, over * 0.6) : 1.3;
+  const faces = play ? Math.min(3.6, Math.max(2, over * 0.6)) : 1.9;
   const line = faces + 1.3;
-  const points = Math.max(line + 1.5, over - 0.4);
-  return { title: 0.3, faces, line, points, end: points + 2.1 };
+  const points = Math.max(line + 1.5, over - 0.6);
+  return { alone: 0.3, title: 0.7, words: 1.1, faces, line, points, end: points + 2.1 };
 }

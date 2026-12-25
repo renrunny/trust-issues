@@ -1,0 +1,137 @@
+/* Heavy Sleeper. Sizes in rem are scene units / 16, see src/party/tv.tsx. */
+
+.heavy-moves { will-change: transform; }
+.heavy-origin {
+  position: absolute;
+  left: 38rem;
+  top: 29.25rem;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+.heavy-roll { position: absolute; inset: 0; transform-origin: 0 -4rem; will-change: transform; }
+.heavy-head { transition: transform 0.22s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.heavy-mattress { transition: transform 0.3s cubic-bezier(0.3, 0.9, 0.3, 1); }
+.heavy-upright { position: absolute; left: -0.6rem; top: 0; width: 0; height: 0; z-index: 3; transform: scale(0.84); transform-origin: 0 -4.1rem; transition: transform 0.24s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.heavy-upright.heavy-speaks { transform: scale(1); }
+.heavy-upright.heavy-looms { transform: scale(1.18); }
+.heavy-upright.heavy-waddle { transform: scale(1.1); transform-origin: 0 0; }
+.heavy-held { position: absolute; left: -1.4rem; top: -6rem; z-index: 5; }
+
+.heavy-zed { position: absolute; z-index: 9; transform: translate(-50%, -50%); transition: transform 0.24s ease-out, opacity 0.24s ease-in; }
+.heavy-zed[data-gone] { opacity: 0; transform: translate(-50%, -110%) scale(1.7); }
+.heavy-zed[data-calm] { transition: opacity 0.4s; transform: translate(-50%, -50%); }
+
+/* Somebody at the mattress. The feet are at the bottom, in the middle. */
+.heavy-figure { position: absolute; left: 0; top: 0; will-change: transform; }
+.heavy-body { position: absolute; bottom: 0; left: -0.5em; transform-origin: 50% 100%; will-change: transform; }
+.heavy-name { position: absolute; top: 0.15rem; left: 0; transform: translateX(-50%); white-space: nowrap; }
+/* Names and the brass tag hang in a layer of their own, above everybody's arms.
+   The first child is what centers them: animate its child, or the tag jumps when the animation goes. */
+.heavy-tag { position: absolute; left: 0; top: 0; z-index: 38; will-change: transform; }
+.heavy-tag > * { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+@keyframes heavy-in-l { from { transform: translateX(-30rem); } }
+@keyframes heavy-in-r { from { transform: translateX(30rem); } }
+@keyframes heavy-in { from { opacity: 0; } }
+.heavy-enter { position: absolute; left: 0; bottom: 0; }
+/* Only at the very beginning. Afterwards they are there, also on a TV that is switched on later. */
+.heavy-enter[data-in] { animation: heavy-in-l 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.heavy-enter[data-in][data-from="right"] { animation-name: heavy-in-r; }
+.heavy-enter[data-in][data-calm] { animation-name: heavy-in; }
+
+/* The call, on a card that is held up. */
+.heavy-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0.32rem solid #22143f;
+  border-radius: 0.9rem;
+  background: #fff6dd;
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+  white-space: nowrap;
+}
+.heavy-top { position: absolute; left: 0; width: 76rem; display: flex; justify-content: center; }
+.heavy-top > p { white-space: normal; }
+
+/* A drawing as large as the scene, wherever in it. */
+.heavy-cover { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+/* The replay: portraits pegged on a washing line, each at its own moment. */
+.heavy-strip { position: absolute; inset: 0; z-index: 50; transition: opacity 0.2s, transform 0.3s ease-in; }
+.heavy-strip[data-leaving] { opacity: 0; transform: translateY(-3rem); }
+.heavy-strip[data-leaving][data-calm] { transform: none; }
+@keyframes heavy-drop {
+  from { transform: translateY(-3.4rem); opacity: 0; }
+  60% { transform: translateY(0.35rem); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+.heavy-peg { position: absolute; left: 0; top: 0; }
+.heavy-peg > div { animation: heavy-drop 0.22s ease-out both; transform-origin: 50% 0; }
+.heavy-peg[data-calm] > div { animation: heavy-in 0.3s both; }
+.heavy-good { animation: heavy-in 0.18s both; }
+.heavy-good[data-calm] { animation-duration: 0.4s; }
+/* From the first to the last, in figures. */
+.heavy-gap {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  color: #fff6dd;
+  paint-order: stroke;
+  -webkit-text-stroke: 0.45rem #22143f;
+}
+
+/* The signs at the end. */
+.heavy-board {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  border: 0.3rem solid #22143f;
+  border-radius: 0.55rem;
+  background: #c79560;
+  box-shadow: inset 0 -0.35rem 0 #a97a49;
+  color: #22143f;
+  text-align: center;
+}
+.heavy-board b { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; line-height: 1.02; letter-spacing: -0.01em; }
+.heavy-board span { font-weight: 700; line-height: 1.12; text-wrap: balance; }
+
+/* From second 2 of an announcement until everybody has lifted nothing moves, not even a candle on the hub's own row of players. */
+:root:has(.heavy-still) [class*="cast-"] { animation-play-state: paused; }
+
+/* The phone's one button. */
+.heavy-pad { min-height: 11rem; transition: transform 70ms ease-out, box-shadow 70ms ease-out; }
+.heavy-pad.heavy-down { transform: translateY(0.45rem); box-shadow: 0 0.15rem 0 #00000055, inset 0 0 0 3px #ffffff40; }
+.heavy-call {
+  border: 3px solid #22143f;
+  border-radius: 0.9rem;
+  background: #fff6dd;
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heavy-head, .heavy-mattress, .heavy-upright { transition: none; }
+}
+
+/* Reading one's own sign. */
+@keyframes heavy-nod { 0%, 100% { transform: none; } 25%, 75% { transform: scale(1.03, 0.93); } 50% { transform: none; } }
+@keyframes heavy-protest { 0%, 100% { transform: none; } 20%, 60% { transform: rotate(-4deg); } 40%, 80% { transform: rotate(4deg); } }
+.heavy-nod { animation: heavy-nod 0.8s ease-in-out 0.5s; }
+.heavy-protest { animation: heavy-protest 0.7s ease-in-out 0.5s; }
