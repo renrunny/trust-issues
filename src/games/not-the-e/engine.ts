@@ -11,6 +11,7 @@ export const MIN_CLUE = 3;
 export const MAX_CLUE = 6;
 /** Letters lost after each round. */
 export const BURN = 5;
+export const ROUNDS = 5;
 /** Rounds from here on use the walls of noises and shapes. */
 export const LATE_FROM = 3;
 

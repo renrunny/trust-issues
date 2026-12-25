@@ -17,7 +17,7 @@ import { Frame } from "./world";
 /** Everybody gets a look at the whole wall. After this many seconds the photo of the evening comes forward. */
 const COMES = 4;
 /** Where it stays, and how wide it is there. */
-const FRONT = { x: 608, y: 58, w: 264 } as const;
+const FRONT = { x: 608, y: 66, w: 260 } as const;
 
 const glass: Arm = { x: 176, y: 118, bend: 16 };
 

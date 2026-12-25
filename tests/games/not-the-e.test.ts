@@ -4,12 +4,12 @@ import type { PlayerId, Table } from "@/hub/contract";
 import { CLUES, EARLY_WALLS, LATE_WALLS_LIST, typable } from "@/games/not-the-e/content";
 import { blocked } from "@/games/not-the-e/content/blocked";
 import { ease } from "@/games/not-the-e/deck";
-import { ALPHABET, BURN, burn, clash, culprits, inDanger, letters, lockedKey, saved, tally, trouble } from "@/games/not-the-e/engine";
+import { ALPHABET, BURN, burn, clash, culprits, inDanger, letters, lockedKey, ROUNDS, saved, tally, trouble } from "@/games/not-the-e/engine";
 import { answerLine, backLine, blameLine, culpritNames, sentLine, verdict, writeHint, writeLine } from "@/games/not-the-e/lines";
 import meta from "@/games/not-the-e/meta";
-import rules, { ROUNDS, slots, WORTH, type Move, type State, type View } from "@/games/not-the-e/rules";
+import rules, { slots, WORTH, type Move, type State, type View } from "@/games/not-the-e/rules";
 import { answerTimes, backTimes, explains, fireTimes, FLIGHT, landings } from "@/games/not-the-e/show";
-import { blocksOf, BUCKET, COUNTER, LINE_Y, railOf, rowOf, sheetAt, SHEET, sidesOf, skyline, slotX, writerSpot } from "@/games/not-the-e/stage";
+import { blocksOf, BUCKET, COUNTER, doomedSpots, LINE_Y, railOf, rowOf, sheetAt, SHEET, sidesOf, skyline, slotX, writerSpot } from "@/games/not-the-e/stage";
 import { NOISES, PLAIN_WORDS } from "@/games/not-the-e/words";
 import { TestTable } from "../hub/harness";
 
@@ -216,7 +216,7 @@ describe("the fire", () => {
       // No letter flies before it is time to count, and there is a second to look at the result.
       expect(l[0]).toBeGreaterThan(0);
       expect(l.at(-1)!).toBeGreaterThan(FLIGHT);
-      for (const r of [1, ROUNDS]) expect(answerTimes(r, 1).count + l.at(-1)! + 1).toBeLessThan(answerTimes(r, 1).end);
+      for (const r of [1, ROUNDS - 1]) expect(answerTimes(r, 1).count + l.at(-1)! + 1).toBeLessThan(answerTimes(r, 1).end);
     }
   });
 });
@@ -666,6 +666,18 @@ describe("the stage", () => {
     // One use is no lead.
     expect(skyline(clues("BIG"), "count").leader).toBeNull();
     expect(skyline(clues("TREE", "TOAST"), "count").leader).toBe("T");
+  });
+
+  it("doesn't let doomed neighbors cover each other", () => {
+    const sky = skyline(clues("CODED", "OCEAN", "NOON"), "fire");
+    const spots = doomedSpots(sky, ["O", "C", "D", "N", "Z"]);
+    expect(spots.C.lean).toBe(-8);
+    expect(spots.D.lean).toBe(8);
+    expect(spots.Z).toEqual({ rise: 46, lean: 0 });
+    expect(doomedSpots(skyline([], "fire"), ["B", "A"])).toMatchObject({ A: { lean: 0 }, B: { lean: 16 } });
+    // Five in a row stay near their slots.
+    const row = Object.values(doomedSpots(skyline([], "fire"), [..."VWXYZ"]));
+    expect(row.map((s) => s.lean)).toEqual([-20, -10, 0, 10, 20]);
   });
 
   it("puts the writer where fewer letters rise", () => {

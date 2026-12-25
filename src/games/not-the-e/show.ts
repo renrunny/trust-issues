@@ -1,6 +1,6 @@
 /** When things happen, in seconds. The rules' timers and the TV play by the same numbers. Safe for the client. */
 
-import { LATE_FROM } from "./engine";
+import { LATE_FROM, ROUNDS } from "./engine";
 
 export interface AnswerTimes {
   /** Faces land on what they tapped. */
@@ -21,11 +21,12 @@ export const explains = (round: number, n: number): boolean => round === 1 && n 
 /**
  * After the last guess on clue `n` of a round. Once only noises are left, the
  * sheet stays face down for a second longer: the room needs it to argue about
- * VVVZZZ.
+ * VVVZZZ. Nothing burns after the last round, so its letters aren't counted
+ * and the show is shorter.
  */
 export function answerTimes(round: number, n: number): AnswerTimes {
   const turn = round >= LATE_FROM ? 2 : 1;
-  return { faces: 0.2, turn, told: turn + 0.36, points: turn + 0.5, count: turn + 0.9, end: turn + 3.1 + (explains(round, n) ? 1 : 0) };
+  return { faces: 0.2, turn, told: turn + 0.36, points: turn + 0.5, count: turn + 0.9, end: turn + (round < ROUNDS ? 3.1 : 2.3) + (explains(round, n) ? 1 : 0) };
 }
 
 /** Seconds after `count` at which each letter of the clue just solved lands on its tile. All of them are down after 0.9. */

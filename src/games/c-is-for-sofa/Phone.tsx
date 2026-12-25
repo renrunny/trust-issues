@@ -422,7 +422,7 @@ function Photographer({ view, table, me }: Props) {
     const here = view.card!.who.filter((id) => !table.who(id).gone);
     return (
       <section className="c-is-for-sofa-down">
-        <h1 className="font-display">{here.length < 2 ? LINES.handsDownAlone : LINES.handsDown}</h1>
+        <h1 className="font-display">{show.reading.verdict.kind === "clean" ? LINES.handsDownClean : here.length < 2 ? LINES.handsDownAlone : LINES.handsDown}</h1>
       </section>
     );
   }

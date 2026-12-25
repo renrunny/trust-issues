@@ -9,7 +9,7 @@ import { DOOMED, KillerFace } from "./Case";
 import { culprits, type Ash } from "./engine";
 import { WoodenWord } from "./Press";
 import type { FireTimes } from "./show";
-import { BUCKET, CASE, COUNTER, doomedRise, slotX, type Skyline, type Spot } from "./stage";
+import { BUCKET, CASE, COUNTER, doomedSpots, slotX, type Skyline, type Spot } from "./stage";
 import { Flame, LetterArt } from "./world";
 
 /** After a tile has caught fire: it is black, then it falls, then the flame is out. The last one is out just before the TV says who did it. */
@@ -57,7 +57,9 @@ export function Fire({
   const crumbs = useRef<(HTMLDivElement | null)[]>([]);
   const shards = useRef<(HTMLDivElement | null)[]>([]);
   const blaze = times.flames[last];
-  const top = (letter: string) => CASE.floor - doomedRise(sky, letter);
+  const spots = doomedSpots(sky, ash.map((a) => a.letter));
+  const left = (letter: string) => slotX(letter) + spots[letter].lean;
+  const top = (letter: string) => CASE.floor - spots[letter].rise;
 
   useFrames(table, (t) => {
     if (dark.current) {
@@ -69,7 +71,7 @@ export function Fire({
       const since = t - times.dark;
       const k = calm ? 1 : easeInOut(ramp(since, 0, ALONE.arrive));
       const shiver = calm || since < ALONE.wake ? 0 : Math.sin(t * 70) * (t > blaze ? 5 : 1.6);
-      hero.current.style.transform = place(lerp(slotX(doomed.letter), STAGE.x, k) + shiver, lerp(top(doomed.letter), STAGE.y, k), `scale(${lerp(SMALL * DOOMED, STAGE.scale, k)})`);
+      hero.current.style.transform = place(lerp(left(doomed.letter), STAGE.x, k) + shiver, lerp(top(doomed.letter), STAGE.y, k), `scale(${lerp(SMALL * DOOMED, STAGE.scale, k)})`);
       hero.current.style.opacity = calm ? String(ramp(since, 0, 0.4) * (1 - ramp(t, blaze, blaze + LAST.fall))) : "1";
       const look = since < ALONE.left ? [0, 0] : since < ALONE.right ? [-12, 3] : since < ALONE.spark ? [12, 3] : [2, -15];
       if (gaze.current) gaze.current.style.transform = `translate(${look[0]}px, ${look[1]}px)`;
@@ -81,7 +83,7 @@ export function Fire({
       const k = ramp(t, from, from + 0.42);
       el.style.opacity = !calm && k > 0 && k < 1 ? "1" : "0";
       const y = top(a.letter) - 20;
-      el.style.transform = place(lerp(slotX(a.letter), BUCKET.x, k), lerp(y, BUCKET.rim - 8, k) - Math.sin(k * Math.PI) * 120, `rotate(${k * 420}deg) scale(${1 - k * 0.35})`);
+      el.style.transform = place(lerp(left(a.letter), BUCKET.x, k), lerp(y, BUCKET.rim - 8, k) - Math.sin(k * Math.PI) * 120, `rotate(${k * 420}deg) scale(${1 - k * 0.35})`);
     });
     SHARDS.forEach((s, i) => {
       const el = shards.current[i];
@@ -102,7 +104,7 @@ export function Fire({
         ash.slice(0, last).map((a, i) => (
           <div key={a.letter}>
             {passed("flame", i) && !passed("out", i) && (
-              <div className="party-at" style={{ zIndex: 50, transform: place(slotX(a.letter), top(a.letter) + 4) }}>
+              <div className="party-at" style={{ zIndex: 50, transform: place(left(a.letter), top(a.letter) + 4) }}>
                 <div className="not-the-e-whoosh" data-dying={passed("fall", i) ? "" : undefined} style={{ marginLeft: "-3.83rem", marginTop: "-9.4rem" }}>
                   <Flame size={160} late={i * 0.1} />
                 </div>

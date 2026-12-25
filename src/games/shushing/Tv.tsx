@@ -44,6 +44,8 @@ const LESSON = { lift: 45, most: 92, until: 7.2 } as const;
 
 /** Every line comes back for a moment, and then they fall down, one after the other. */
 const fallsAt = (n: number): number[] => Array.from({ length: n }, (_, i) => AWAKE_SHOW.void + 0.3 + i * Math.min(0.22, 0.8 / Math.max(1, n)));
+/** Up on the ledge there are heads in front of their feet. So a slip hangs over their name, which can be two lines high. */
+const ABOVE_NAME = 82;
 /** All lines are out. In the last seconds they can't hold it in any more, one after the other. */
 const LAST_BREATH = 2;
 
@@ -449,14 +451,14 @@ export function Tv({ view, table }: TvProps<View>) {
                 const out = verdict && (handed || !given);
                 return (
                   to && (
-                    <Bill key={i} x={out ? to.x : DESK.x} y={out ? to.y - to.size * (to.row === "ledge" ? 0.12 : 0.24) : DESK.y + 40} small={to.size < 150} calm={calm} shown={out}>
+                    <Bill key={i} x={out ? to.x : DESK.x} y={!out ? DESK.y + 40 : to.row === "ledge" ? headOf(to) - ABOVE_NAME : to.y - to.size * 0.24} small={to.size < 150} calm={calm} shown={out}>
                       {handed ? `Refund: ${fine.gets}` : fine.paid ? `Fine: ${due}` : "Fine: 1 cookie"}
                     </Bill>
                   )
                 );
               })}
-              {verdict && !given && fine.paid > 0 && <Beside spot={spots[fine.who]} n={-fine.paid} above />}
-              {given && fine.to.map((id) => spots[id] && <Beside key={id} spot={spots[id]} n={fine.gets} above />)}
+              {verdict && !given && fine.paid > 0 && <Beside spot={spots[fine.who]} n={-fine.paid} above slip />}
+              {given && fine.to.map((id) => spots[id] && <Beside key={id} spot={spots[id]} n={fine.gets} above slip={handed} />)}
             </>
           )}
         </>
@@ -476,9 +478,9 @@ function Won({ n, late, first }: { n: number; late: boolean; first: boolean }) {
 }
 
 /** Points that have nothing to do with a bubble: next to them, or over their head when everybody is pointing at it. */
-function Beside({ spot, n, above }: { spot: Spot; n: number; above?: boolean }) {
+function Beside({ spot, n, above, slip }: { spot: Spot; n: number; above?: boolean; slip?: boolean }) {
   // At the hip, because their hands are in the air.
-  const y = headOf(spot) + (above ? (spot.row === "ledge" ? -82 : -30) : spot.size * (spot.size > 150 ? 0.62 : 0.42));
+  const y = headOf(spot) + (above ? (spot.row === "ledge" ? -ABOVE_NAME - (slip ? 38 : 0) : -30) : spot.size * (spot.size > 150 ? 0.62 : 0.42));
   return (
     <At x={spot.x + (above ? 0 : spot.size * 0.4)} y={y} from="middle" z={56}>
       <Gain n={n} size={spot.size > 150 ? 3 : 2.3} />

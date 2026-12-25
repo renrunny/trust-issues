@@ -12,7 +12,7 @@ import { EXCHANGES } from "@/games/shushing/content/exchanges";
 import { SCENES } from "@/games/shushing/content/scenes";
 import { SOLOS } from "@/games/shushing/content/solos";
 import { deal, newDeck, speakersFor, type Script } from "@/games/shushing/deal";
-import { ABOVE, clear, decibels, fresh, hear, hushed, newEar, report, type Ear } from "@/games/shushing/ear";
+import { ABOVE, clear, decibels, faint, fresh, hear, hushed, newEar, report, type Ear } from "@/games/shushing/ear";
 import {
   accused,
   ALL_OUT,
@@ -371,6 +371,11 @@ describe("the phone on the table", () => {
     const ear = room(-34);
     listenTo(ear, 6, during([[1, 4]], -34 + ABOVE + 1, -34));
     expect(clear(ear)).toBe(false);
+    expect(faint(ear)).toBe(true);
+    // Nobody has said a word: that isn't the room's fault.
+    const mute = room();
+    listenTo(mute, 3, during([]));
+    expect(faint(mute)).toBe(false);
   });
 });
 

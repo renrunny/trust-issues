@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { PlayerId, SendResult, TableView } from "@/hub/contract";
 import { usePlayhead } from "@/party";
-import { clear, decibels, fresh, hear, hushed, newEar, report } from "./ear";
+import { clear, decibels, faint, fresh, hear, hushed, newEar, report } from "./ear";
 import { PRACTICE } from "./engine";
 import type { Move, View } from "./rules";
 
@@ -210,7 +210,7 @@ export function useListening(view: View, table: TableView, me: PlayerId, send: (
         hear(e, t, db);
         const news = report(e);
         if (news && !latest.current.view.deaf) void latest.current.send(news);
-        if (phase === "practice" ? t > PRACTICE.stop : clear(e)) setUnclear(!clear(e));
+        if (phase === "practice" ? t > PRACTICE.stop : clear(e)) setUnclear(faint(e));
       }
       const dot = ring.current;
       if (dot) {

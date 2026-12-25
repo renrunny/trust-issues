@@ -15,7 +15,7 @@ import { Press, Rails } from "./Press";
 import { footfalls, homeAt, Return, voteLands } from "./Return";
 import type { View } from "./rules";
 import { answerTimes, backTimes, explains, fireTimes, FLIGHT, landings } from "./show";
-import { blocksOf, COUNTER, CROWD, doomedRise, LINE_Y, NAME_Y, RAIL_Y, railOf, rowOf, sidesOf, skyline, writerSpot, type Spot } from "./stage";
+import { blocksOf, COUNTER, CROWD, doomedSpots, LINE_Y, NAME_Y, RAIL_Y, railOf, rowOf, sidesOf, skyline, writerSpot, type Spot } from "./stage";
 import { fitted, Wall } from "./Wall";
 import { Bucket } from "./world";
 
@@ -198,6 +198,7 @@ export function Tv({ view, table }: TvProps<View>) {
   const ash = fire?.ash ?? [];
   const last = ash.length - 1;
   const drum = passed("drum");
+  const spots = drum ? doomedSpots(sky, ash.map((a) => a.letter)) : {};
   const tiles = Object.fromEntries(
     [...ALPHABET].map((letter): [string, Tile] => {
       const k = ash.findIndex((a) => a.letter === letter);
@@ -206,11 +207,11 @@ export function Tv({ view, table }: TvProps<View>) {
       const rise = uses * sky.per;
       const leads = sky.leader === letter;
       // The large number only where there is room for it: not while a clue hangs right above.
-      const plain: Tile = { state: "here", uses, rise, hot: danger.includes(letter), smoke: leads && !calm, lead: leads && (surged || (!!fire && !drum)), shake: false, killers: [] };
+      const plain: Tile = { state: "here", uses, rise, hot: danger.includes(letter), smoke: leads && !calm, lead: leads && (surged || (!!fire && !drum)), doomed: false, lean: 0, killers: [] };
       if (k >= 0) {
         if (k === last && passed("dark")) return [letter, passed("fall", k) ? { ...plain, uses: 0, state: "gap", killers: passed("mark") ? killers : [] } : { ...plain, uses: 0, state: "out" }];
         if (passed("fall", k)) return [letter, { ...plain, uses: 0, state: "gap", killers }];
-        return [letter, { ...plain, rise: drum ? doomedRise(sky, letter) : rise, state: passed("flame", k) ? "charred" : "here", hot: uses > 0, smoke: (drum || uses > 0) && !calm, shake: drum && !calm }];
+        return [letter, { ...plain, ...spots[letter], state: passed("flame", k) ? "charred" : "here", hot: uses > 0, smoke: (drum || uses > 0) && !calm, doomed: drum }];
       }
       if (back?.letter === letter && !passed("home")) return [letter, { ...plain, state: "gap", killers }];
       if (view.burnt.includes(letter)) return [letter, { ...plain, state: "gap", killers }];

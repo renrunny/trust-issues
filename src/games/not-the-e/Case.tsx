@@ -21,8 +21,10 @@ export interface Tile {
   smoke: boolean;
   /** Used more than any other: the number is larger. */
   lead: boolean;
-  /** The drum is on, and it is one of the five. */
-  shake: boolean;
+  /** The drum is on, and it is one of the five: larger, and shaking. */
+  doomed: boolean;
+  /** How far it leans out of its slot, so that two large neighbors don't cover each other. */
+  lean: number;
   /** Whoever killed it. Two at most; more than that is nobody's fault. */
   killers: PlayerId[];
 }
@@ -56,7 +58,7 @@ interface SlotProps {
 }
 
 const Slot = memo(function Slot({ letter, tile, faces }: SlotProps) {
-  const { state, uses, rise, hot, smoke, lead, shake } = tile;
+  const { state, uses, rise, hot, smoke, lead, doomed, lean } = tile;
   const there = state === "here" || state === "charred";
   return (
     <div className="not-the-e-slot" style={{ left: `${(slotX(letter) - CASE.pitch / 2) / 16}rem` }} data-gap={state === "gap" ? "" : undefined}>
@@ -69,15 +71,15 @@ const Slot = memo(function Slot({ letter, tile, faces }: SlotProps) {
       )}
       {there && (
         <>
-          <span className="not-the-e-peg" style={{ transform: `scaleY(${rise / 100})` }} />
-          <div className="not-the-e-riser" data-big={shake ? "" : undefined} style={{ transform: `translateY(${-rise / 16}rem) scale(${shake ? DOOMED : 1})` }}>
+          <span className="not-the-e-peg" style={{ transform: `translateX(${lean / 16}rem) scaleY(${rise / 100})` }} />
+          <div className="not-the-e-riser" style={{ transform: `translate(${lean / 16}rem, ${-rise / 16}rem) scale(${doomed ? DOOMED : 1})` }}>
             {smoke && <Smoke late={slotX(letter) / 97} />}
             {uses > 0 && (
               <b key={uses} className="not-the-e-count" data-hot={hot ? "" : undefined} data-lead={lead ? "" : undefined}>
                 {uses}
               </b>
             )}
-            <span className="not-the-e-tile" data-shake={shake ? "" : undefined} data-charred={state === "charred" ? "" : undefined}>
+            <span className="not-the-e-tile" data-shake={doomed ? "" : undefined} data-charred={state === "charred" ? "" : undefined}>
               {letter}
             </span>
           </div>
@@ -89,7 +91,7 @@ const Slot = memo(function Slot({ letter, tile, faces }: SlotProps) {
 
 function same(a: SlotProps, b: SlotProps): boolean {
   const [x, y] = [a.tile, b.tile];
-  return a.looks === b.looks && x.state === y.state && x.uses === y.uses && x.rise === y.rise && x.hot === y.hot && x.smoke === y.smoke && x.lead === y.lead && x.shake === y.shake;
+  return a.looks === b.looks && x.state === y.state && x.uses === y.uses && x.rise === y.rise && x.hot === y.hot && x.smoke === y.smoke && x.lead === y.lead && x.doomed === y.doomed && x.lean === y.lean;
 }
 
 export function Case({ table, tiles, glide }: { table: TableView; tiles: Readonly<Record<string, Tile>>; /** Pegs glide to their new height in this many seconds instead of snapping up. */ glide?: number }) {

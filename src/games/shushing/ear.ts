@@ -74,10 +74,13 @@ export function decibels(samples: ArrayLike<number>): number {
   return Math.max(NOTHING, 10 * Math.log10(sum / Math.max(1, samples.length) + 1e-12));
 }
 
+/** Nobody has said anything yet. */
+const MUTE = -100;
+
 export const newEar = (): Ear => ({
   hush: -50,
   samples: [],
-  voice: -100,
+  voice: MUTE,
   open: null,
   maybe: null,
   fading: null,
@@ -157,6 +160,9 @@ function close(ear: Ear, at: number): void {
 
 /** Can this phone tell a voice from the room? Ask after everybody has said good night. */
 export const clear = (ear: Ear): boolean => ear.voice - ear.hush >= CLEAR;
+
+/** It has heard them, but hardly louder than the room. If it has heard nothing at all, moving it won't help. */
+export const faint = (ear: Ear): boolean => ear.voice > MUTE && !clear(ear);
 
 const round = (n: number) => Math.round(n * 100) / 100;
 

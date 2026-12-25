@@ -9,7 +9,7 @@ export default function Tile() {
       <path d="M0 240H400" {...ink} />
       <g transform="translate(16 24) scale(.92)">
         {/* The fire has found it */}
-        <g transform="translate(8 0)">
+        <g transform="translate(20 0)">
           <path d="M260 92C236 92 226 76 230 58C232 44 240 38 240 22C250 28 254 36 254 44C260 32 256 14 268 -2C270 16 284 26 286 42C290 38 290 32 288 26C298 38 300 50 298 62C294 82 280 92 260 92z" fill="#ff6b4a" {...ink} />
           <path d="M262 90C250 90 244 80 246 70C248 62 254 58 256 48C264 54 268 60 268 66C272 62 273 58 272 54C280 62 282 70 280 78C277 87 270 90 262 90z" fill="#ffcc3d" />
         </g>

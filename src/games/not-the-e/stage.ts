@@ -149,5 +149,20 @@ export function skyline(clues: readonly Written[], room: keyof typeof ROOMS): Sk
   return { uses: Object.fromEntries(list.map((t) => [t.letter, t.uses])), per: Math.min(ROOMS[room].per, ROOMS[room].most / most), leader: most > 1 ? list[0].letter : null };
 }
 
-/** How high a letter in the fire stands. Even one that nobody used is lifted clear of its neighbors, because it gets larger. */
-export const doomedRise = (sky: Skyline, letter: string): number => Math.max(46, (sky.uses[letter] ?? 0) * sky.per);
+/**
+ * Where the letters stand that are about to burn. They get larger, so even one
+ * that nobody used is lifted clear of the case, and those from neighboring
+ * slots at about the same height lean away from each other.
+ */
+export function doomedSpots(sky: Skyline, letters: readonly string[]): Record<string, { rise: number; lean: number }> {
+  const spots = letters.map((letter) => ({ letter, at: ALPHABET.indexOf(letter), rise: Math.max(46, (sky.uses[letter] ?? 0) * sky.per), lean: 0 })).sort((a, b) => a.at - b.at);
+  for (let from = 0, to = 1; from < spots.length; from = to++) {
+    while (to < spots.length && spots[to].at === spots[to - 1].at + 1 && Math.abs(spots[to].rise - spots[to - 1].rise) < 95) to++;
+    const crowd = spots.slice(from, to);
+    const step = Math.min(16, 40 / Math.max(1, crowd.length - 1));
+    // The A stands at the edge of the screen: it can't lean, the others do.
+    const still = crowd[0].at === 0 ? 0 : (crowd.length - 1) / 2;
+    crowd.forEach((spot, i) => (spot.lean = (i - still) * step));
+  }
+  return Object.fromEntries(spots.map(({ letter, rise, lean }) => [letter, { rise, lean }]));
+}

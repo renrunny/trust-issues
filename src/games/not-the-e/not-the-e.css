@@ -362,8 +362,11 @@
 .not-the-e-graves > button[aria-pressed="true"] { background: linear-gradient(#e3b77c 88%, #bd8848 88%); box-shadow: 0 0 0 4px var(--color-mint); color: #22143f; }
 
 /* A small phone, with the browser's bars taking their share: everything a little lower, and nothing below the edge. */
-@media (max-height: 640px) {
+@media (max-height: 660px) {
   .not-the-e-write { gap: 0.5rem; }
+  .not-the-e-keys:not(.not-the-e-keys-small) .not-the-e-key { height: 3.55rem; }
+}
+@media (max-height: 620px) {
   .not-the-e-write h1 { display: none; }
   .not-the-e-write .not-the-e-card { padding-block: 0.45rem 0.55rem; }
   .not-the-e-write .not-the-e-slots > span { height: 2.7rem; font-size: 1.9rem; }
@@ -371,7 +374,7 @@
   .not-the-e-key[data-state="burnt"] > span:first-child::after { margin-top: 1.7rem; }
   .not-the-e-key[data-state="locked"] > span:first-child { padding-bottom: 1.1rem; font-size: 1rem; }
   .not-the-e-lock { bottom: 0.35rem; width: 0.85rem; }
-  .party-choice.not-the-e-thing { min-height: 3.6rem; }
+  .party-choice.not-the-e-thing { min-height: 3.25rem; }
   .not-the-e-graves { gap: 0.4rem; }
   .not-the-e-graves > button { height: 3.5rem; }
 }

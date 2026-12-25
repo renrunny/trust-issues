@@ -17,10 +17,9 @@ import { guessThing, wishFor, writeClue } from "./bot";
 import { EARLY_WALLS, LATE_WALLS_LIST } from "./content";
 import { blocked } from "./content/blocked";
 import { chooseWall, freshest, handOut } from "./deck";
-import { ALPHABET, burn, culprits, LATE_FROM, saved, trouble, TROUBLE, without, type Ash, type Written } from "./engine";
+import { ALPHABET, burn, culprits, LATE_FROM, ROUNDS, saved, trouble, TROUBLE, without, type Ash, type Written } from "./engine";
 import { answerTimes, backTimes, fireTimes } from "./show";
 
-export const ROUNDS = 5;
 /** What a right guess is worth in each round, to the guesser and to the writer. */
 export const WORTH = [1, 1, 1, 1, 3] as const;
 /** From this many people on, two of them share a thing, so that there are never more than five to guess. */

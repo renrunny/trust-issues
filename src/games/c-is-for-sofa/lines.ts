@@ -48,6 +48,8 @@ export const LINES = {
   handsHow: "Until the last plate has turned. Yes, both.",
   handsDown: "Hands down. Defend yourselves.",
   handsDownAlone: "Hands down. Defend yourself.",
+  /** Everybody read everything: nothing to defend. */
+  handsDownClean: "Hands down. Take a bow.",
   lockIn: "Lock it in",
   /** On the button, once the boxes are full and somebody else has locked in. */
   lockInNow: "Lock it in. They are waiting.",
