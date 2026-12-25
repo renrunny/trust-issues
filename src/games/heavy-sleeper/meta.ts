@@ -1,7 +1,7 @@
 import type { GameMeta } from "@/hub/contract";
 
 const meta: GameMeta = {
-  id: "on-three",
+  id: "heavy-sleeper",
   title: "Heavy Sleeper",
   tagline: "There is a sleeping bear in the living room. Everybody lifts at once.",
   kind: "party",

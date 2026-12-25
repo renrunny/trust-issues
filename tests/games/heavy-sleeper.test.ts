@@ -1,12 +1,12 @@
-/** Heavy Sleeper (src/games/on-three): the gap, the bear, the awkward moments, the calls, and whether anybody can win. */
+/** Heavy Sleeper (src/games/heavy-sleeper): the gap, the bear, the awkward moments, the calls, and whether anybody can win. */
 
 import { describe, expect, it, vi } from "vitest";
 import { seededRng, type Rng } from "@/game/rng";
-import { CALLS, callOf, COUNT, drawCalls, drawTwist, kindsFor, TWISTS } from "@/games/on-three/calls";
-import * as E from "@/games/on-three/engine";
-import meta from "@/games/on-three/meta";
-import rules, { type State, type View } from "@/games/on-three/rules";
-import * as W from "@/games/on-three/words";
+import { CALLS, callOf, COUNT, drawCalls, drawTwist, kindsFor, TWISTS } from "@/games/heavy-sleeper/calls";
+import * as E from "@/games/heavy-sleeper/engine";
+import meta from "@/games/heavy-sleeper/meta";
+import rules, { type State, type View } from "@/games/heavy-sleeper/rules";
+import * as W from "@/games/heavy-sleeper/words";
 import { pauseTable, resumeTable, returnTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
 

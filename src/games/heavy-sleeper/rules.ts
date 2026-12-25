@@ -1,5 +1,5 @@
 /**
- * Heavy Sleeper (the folder is still called on-three). A bear is asleep in the
+ * Heavy Sleeper. A bear is asleep in the
  * living room, and the family carries him to the woods on a mattress. Eight
  * heaves; in each of them everybody taps LIFT once, and only the gap between
  * the first and the last tap matters.
