@@ -122,6 +122,21 @@ describe("the clock in the rules", () => {
     expect(res.ok && heard(res.table).at(-1)).toEqual({ elapsed: 40, total: 40, steady: false });
   });
 
+  it("doesn't end a last second early for a phone that still waits for the clock before it", () => {
+    // Runs out at 41 seconds. A screen's own clock may be a little fast.
+    const asked = (now: number, due?: number) => {
+      const res = tickAt(open({}), rules({}), meta, at(now), due);
+      return res.ok && res.changed;
+    };
+    expect(asked(40_700, 41_000)).toBe(true);
+    expect(asked(40_700, 40_000)).toBe(false);
+    expect(asked(40_999, 40_000)).toBe(false);
+    expect(asked(41_000, 40_000)).toBe(true);
+    // Left open since before this was sent along.
+    expect(asked(40_700)).toBe(true);
+    expect(asked(40_500, 41_000)).toBe(false);
+  });
+
   it("keeps a hidden clock from every screen", () => {
     const wire = viewTable(open({ hidden: true }), rules({ hidden: true }), meta, "p1", at(5000));
     expect(wire.clock).toBeNull();

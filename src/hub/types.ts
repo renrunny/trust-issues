@@ -119,7 +119,8 @@ export type HubAction =
   | { do: "avatar"; avatar: number }
   | { do: "leave" }
   /* Any signed-in screen, when the clock it sees has run out. */
-  | { do: "tick" }
+  /** Something is due. `due`: the moment the screen was waiting for. */
+  | { do: "tick"; due?: number }
   /** What this phone remembers about Trust Issues: whether its owner wants how-tos, and which they have had. */
   | { do: "howtos"; want: boolean; knows: HowtoKey[] };
 

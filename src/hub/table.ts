@@ -302,21 +302,29 @@ export function wakeAt(t: TableState, rules: Rules, meta: GameMeta, ctx: Pick<Ta
   return times.length ? Math.min(...times) : null;
 }
 
-/** Whatever is due by now: the clock running out, or a computer player's turn. Harmless when nothing is. */
-export function tickAt(prev: TableState, rules: Rules, meta: GameMeta, ctx: TableCtx): TableResult {
+/**
+ * Whatever is due by now: the clock running out, or a computer player's turn.
+ * Harmless when nothing is. `due` is the moment the screen that asks was
+ * waiting for. If that was an earlier clock, it hasn't heard of this one yet,
+ * and this one runs to its very end: many games keep a step open for one last
+ * second, for answers that are on their way.
+ */
+export function tickAt(prev: TableState, rules: Rules, meta: GameMeta, ctx: TableCtx, due?: number): TableResult {
   if (prev.results || prev.pausedAt !== null) return nothing(prev);
-  if (prev.clock && ctx.now >= prev.clock.at - (prev.clock.hidden ? 0 : EARLY_MS)) {
+  const { clock } = prev;
+  const early = clock?.hidden || (clock && due !== undefined && due < clock.at) ? 0 : EARLY_MS;
+  if (clock && ctx.now >= clock.at - early) {
     const t = structuredClone(prev);
     return { ok: true, effects: runTimeout(t, rules, ctx), table: t, changed: true };
   }
-  const due = botTurns(prev, rules, meta, ctx).filter((b) => ctx.now >= b.at - EARLY_MS);
-  if (!due.length) return nothing(prev);
+  const turns = botTurns(prev, rules, meta, ctx).filter((b) => ctx.now >= b.at - EARLY_MS);
+  if (!turns.length) return nothing(prev);
 
   const t = structuredClone(prev);
   const effects: Effects = { seen: [] };
   const step = rules.step(t.state);
   let played = false;
-  for (const { id } of due) {
+  for (const { id } of turns) {
     // One computer's move may be what ends the step, and the rest are then no longer asked.
     if (t.results || rules.step(t.state) !== step || !rules.waiting(t.state).includes(id)) break;
     const info = infoOf(t, ctx);
