@@ -10,10 +10,11 @@ import { initials, startingWith, THING_IDS, THINGS } from "@/games/c-is-for-sofa
 import { SURE, WARMUPS } from "@/games/c-is-for-sofa/content/warmups";
 import { BODY, BODY_LETTERS, FOUR, HARD, isRude, NOT_ON_TV, THREE } from "@/games/c-is-for-sofa/content/words";
 import { arguable, judge, nextFrame, pairUp, PAY, remember, showTimes, squeezeIn, teamSizes, type Guess, type Met, type Photo, type Terms, type Verdict } from "@/games/c-is-for-sofa/engine";
-import { aLetter, foundLine, LINES, readLine } from "@/games/c-is-for-sofa/lines";
+import { aLetter, foundLine, LINES, readLine, ruleLine, waitLine, wasLine, wordLine } from "@/games/c-is-for-sofa/lines";
 import meta from "@/games/c-is-for-sofa/meta";
 import { POSES } from "@/games/c-is-for-sofa/poses";
 import rules, { type Move, type State, type View } from "@/games/c-is-for-sofa/rules";
+import { besides, crowdAt, exhibition, huntersAt, lastPlate, momentsOf, readersAt, readingAt, sideAt, sides, stretches, tall } from "@/games/c-is-for-sofa/stage";
 import { allLines, choose, speak, starLine, type Case } from "@/games/c-is-for-sofa/verdicts";
 import type { Table } from "@/hub/contract";
 import { TestTable } from "../hub/harness";
@@ -57,7 +58,7 @@ const seats = [
 const caseOf = (word: string, typed: Record<string, string>, photos: (Photo | null)[] = wall, more: Partial<Case> = {}): Case => {
   const guesses = Object.fromEntries(Object.entries(typed).map(([id, w]) => [id, guess(w)]));
   const r = judge(word, photos, guesses, ["a", "b"], { asked: more.asked });
-  return { word, words: r.words, asked: r.asked, verdict: r.verdict, photo: photos[r.verdict.slot] ?? null, makers: ["a", "b"], bodies: false, ...more };
+  return { word, words: r.words, asked: r.asked, verdict: r.verdict, photo: photos[r.verdict.slot] ?? null, makers: ["a", "b"], bodies: false, quick: false, ...more };
 };
 const lines = (...args: Parameters<typeof caseOf>) => allLines(caseOf(...args), seats);
 
@@ -143,7 +144,9 @@ describe("a reading", () => {
         expect([...all].sort((a, b) => a - b)).toEqual(all);
         expect(at.flips).toEqual(showTimes(letters, teams, "clean").flips);
         expect(at.ask !== null).toBe(arguable(kind));
-        expect(at.end - at.flips.at(-1)!).toBeCloseTo(!arguable(kind) ? 3.6 : teams >= 4 ? 6 : 8);
+        expect(at.end - at.flips.at(-1)!).toBeCloseTo(!arguable(kind) ? 4.3 : teams >= 4 ? 7.2 : 10.4);
+        // The last letter hangs there for a while before anybody says anything.
+        expect(at.verdict - at.flips.at(-1)!).toBeGreaterThan(1.2);
       }
     }
   });
@@ -165,10 +168,10 @@ describe("the verdict", () => {
     expect(lines("COLD", { c: "GOLD" }, [null, ...wall.slice(1)])).toContain("There was no photo for the C. That didn't help.");
     expect(lines("COLD", {})).toContain("COLD. Nobody even tried.");
     expect(lines("COLD", { c: "COLD" })).toContain("COLD. Every letter right.");
-    expect(lines("COLD", { c: "COLD", d: "COLD" })).toEqual(expect.arrayContaining(["COLD. Everybody could read that.", "COLD. No questions.", "COLD. The photographers may breathe."]));
+    expect(lines("COLD", { c: "COLD", d: "COLD" })).toEqual(expect.arrayContaining(["COLD. Sold.", "COLD. Everybody could read that.", "COLD. No questions.", "COLD. The photographers may breathe."]));
     // The warm-up belongs to the TV.
     const tv = { by: null, art: "d01" };
-    expect(lines("COLD", { c: "SOLD", d: "SOLD", e: "SOLD" }, [tv, tv, tv, tv], { makers: [] })).toEqual(["Everyone read the TV's C as an S.", "Ana, Bo and Cy read SOLD. The TV meant COLD.", "The TV says C. The room says S.", "The TV's C convinced nobody.", "What would you call that?", "On three, everybody says what it is.", "Who calls it that?"]);
+    expect(lines("COLD", { c: "SOLD", d: "SOLD", e: "SOLD" }, [tv, tv, tv, tv], { makers: [] })).toEqual(["Everyone read the TV's C as an S.", "Ana, Bo and Cy read SOLD. The TV meant COLD.", "The TV says C. The room says S.", "The TV's C convinced nobody.", "What would you call that?", "On three, everybody says what it is.", "Hands up. Who says C?"]);
     expect(["S", "C", "U", "H", "A", "T"].map(aLetter)).toEqual(["an S", "a C", "a U", "an H", "an A", "a T"]);
   });
 
@@ -189,6 +192,14 @@ describe("the verdict", () => {
     expect(people).not.toContain("What would you call that?");
     const wood = { by: "a", art: "man01" };
     expect(lines("COLD", { c: "SOLD", d: "SOLD" }, [wood, wood, wood, wood], { bodies: true })).not.toContain("Do it again, so we can all see.");
+  });
+
+  it("only offers to count to three when there is time for it", () => {
+    const typed = { c: "SOLD", d: "SOLD" };
+    expect(lines("COLD", typed)).toContain(LINES.onThree);
+    const quick = lines("COLD", typed, wall, { quick: true });
+    expect(quick).not.toContain(LINES.onThree);
+    expect(quick).toContain("Everybody at once: what is it?");
   });
 
   it("doesn't repeat itself before it has run out of things to say", () => {
@@ -257,6 +268,87 @@ describe("partners", () => {
     expect(nextFrame([f, f, f], 1)).toBeNull();
     expect([foundLine(["Dad"]), foundLine(["Dad", "Mom"]), foundLine([])]).toEqual(["Found Dad", "Found them both", "Ready"]);
     expect(readLine(1)).toBe("What does it spell? Photographer, hands over your mouth.");
+  });
+
+  it("says whose rule it is, and who everybody is waiting for", () => {
+    expect(ruleLine("Bo and Ana", "Somebody hugs everything")).toBe("Bo and Ana's rule: Somebody hugs everything.");
+    expect(ruleLine("Bo and Ana", LINES.drawnOnly)).toBe("Bo and Ana. No camera. Drawings only.");
+    expect([[], ["Dee"], ["Dee", "Al"], ["Dee", "Al", "Cy"]].map(waitLine)).toEqual(["Your word comes in a second.", "Waiting for Dee.", "Waiting for Dee and Al.", "Waiting for 3 more."]);
+    expect([wordLine("CAR"), wasLine("HOG")]).toEqual(["Your word is CAR.", "The word was HOG."]);
+  });
+});
+
+describe("Where things are on the TV", () => {
+  it("gives the last plate room: a held breath, the letter, the frame, the hands, and then nothing until the verdict", () => {
+    for (const letters of [3, 4]) {
+      for (const teams of [2, 5]) {
+        const times = showTimes(letters, teams, "same");
+        const { hold, land, drop, hands } = lastPlate(times);
+        expect([hold, land, drop, hands, times.verdict]).toEqual([hold, land, drop, hands, times.verdict].sort((a, b) => a - b));
+        expect(land - hold).toBeGreaterThan(teams > 3 ? 0.9 : 1.6);
+        expect(times.verdict - hands).toBeGreaterThan(0.3);
+      }
+    }
+  });
+
+  it("lets the question be read, then counts to three, and leaves everybody time to shout", () => {
+    const times = showTimes(4, 2, "same");
+    const said = (counts: boolean) => momentsOf(times, counts).filter((m) => m.at > times.ask! && m.at < times.points);
+    expect(said(true).map((m) => m.what)).toEqual(["count", "count", "count"]);
+    expect(said(true)[0].at - times.ask!).toBeGreaterThan(1.5);
+    expect(times.points - said(true)[2].at).toBeGreaterThan(1.5);
+    expect(new Set(said(false).map((m) => m.what))).toEqual(new Set(["point"]));
+  });
+
+  it("keeps both camps of an argument inside the picture", () => {
+    for (let n = 1; n <= 10; n++) {
+      const all = sideAt(n, 1);
+      expect(all).toHaveLength(n);
+      // The TV shows 32 units more on either side of the scene, and a figure fills about nine tenths of its box.
+      for (const p of all) expect(p.x + p.size * 0.45, `${n}`).toBeLessThan(1248);
+    }
+  });
+
+  it("stands the readers below the photos, however few they are", () => {
+    for (const letters of [3, 4]) {
+      const { k, top } = readingAt(letters, false);
+      for (let n = 1; n <= 9; n++) for (const p of readersAt(n, letters, false)) expect(p.y - p.size * 1.14, `${n} ${letters}`).toBeGreaterThan(top + tall(216) * k - 5);
+    }
+  });
+
+  it("sends whoever is waiting to the other side of the nail", () => {
+    for (const letters of [[3, 3], [4, 4], [4, 4, 4], [4, 4, 4, 4, 4]]) {
+      for (const stretch of stretches(letters)) {
+        const [home] = huntersAt(stretch, 2, 2);
+        for (const [slot, nail] of stretch.spots.entries()) expect(Math.abs(besides(home, stretch, slot).x - nail.x)).toBeGreaterThan(home.size * 0.9);
+      }
+    }
+  });
+
+  it("leaves whoever hung the argued photo on their side of it", () => {
+    const reading = judge("CAR", wall.slice(0, 3), { c: guess("SAR"), d: guess("SAR") }, ["a", "b"]);
+    expect(reading.verdict.slot).toBe(0);
+    expect(sides(reading, "CAR", "a", ["a", "b"])).toEqual({ left: ["a", "b"], right: ["c", "d"] });
+    expect(sides(reading, "CAR", "a", ["b", "a"])).toEqual({ left: ["c", "d"], right: ["a", "b"] });
+  });
+
+  it("has room for everybody in front of the last wall, and air between the words", () => {
+    for (let people = 1; people <= 9; people++) {
+      for (let winners = 1; winners <= people; winners++) {
+        const { winners: won, rest } = crowdAt(winners, people - winners);
+        const all = [...won, ...rest].sort((a, b) => a.x - b.x);
+        expect(all).toHaveLength(people);
+        for (const [i, p] of all.entries()) {
+          expect(p.x).toBeGreaterThan(20);
+          expect(p.x).toBeLessThan(1060);
+          if (i) expect(p.x - all[i - 1].x).toBeGreaterThan(50);
+        }
+      }
+    }
+    for (let words = 1; words <= 15; words++) {
+      const { frame, spots } = exhibition(words);
+      for (const [i, p] of spots.entries()) if (i && p.y === spots[i - 1].y) expect(p.x - spots[i - 1].x - 4 * (frame + 7)).toBeGreaterThanOrEqual(39.9);
+    }
   });
 });
 
@@ -451,6 +543,46 @@ describe("C Is for Sofa at the table", () => {
     expect(state(t).reading!.worth).toEqual([2, 2, 0]);
   });
 
+  it("counts from the last key, not from the button", () => {
+    const t = table(4);
+    hunting(t);
+    shootAll(t);
+    until(t, "read");
+    const word = wordUp(t);
+    const [sure, unsure] = readers(t);
+    const start = t.now;
+    const at = (seconds: number) => (t.now = start + seconds * 1000);
+    at(6);
+    t.move(unsure, { type: "read", word, at: 5, done: false });
+    at(8);
+    t.move(sure, { type: "read", word, at: 7.8, done: true });
+    at(11);
+    t.move(unsure, { type: "read", word, at: 5, done: true });
+    expect(state(t).guesses[unsure].at).toBe(5);
+    until(t, "show");
+    expect(state(t).reading!.first).toEqual([unsure]);
+  });
+
+  it("isn't confused by boxes that were held up on the way", () => {
+    const t = table(4);
+    hunting(t);
+    shootAll(t);
+    until(t, "read");
+    const word = wordUp(t);
+    const [me] = readers(t);
+    t.now += 9000;
+    t.move(me, { type: "read", word, at: 6, done: false });
+    t.move(me, { type: "read", word: `${word.slice(0, 1)}..`, at: 4, done: false });
+    expect(state(t).guesses[me].word).toBe(word);
+    // Thought better of it: newer, so it counts.
+    t.move(me, { type: "read", word: `${word.slice(0, 2)}.`, at: 8, done: false });
+    expect(state(t).guesses[me].word).toBe(`${word.slice(0, 2)}.`);
+    t.move(me, { type: "read", word, at: 8.5, done: true });
+    // The button was quicker than the draft before it. Nobody is told off for that.
+    expect(t.move(me, { type: "read", word: `${word.slice(0, 2)}.`, at: 8, done: false }).ok).toBe(true);
+    expect(state(t).guesses[me]).toMatchObject({ word, done: true });
+  });
+
   it("lets nobody read their own, change a locked word or be funny on television", () => {
     const t = table(4);
     hunting(t);
@@ -499,11 +631,11 @@ describe("C Is for Sofa at the table", () => {
     expect(to(1)).toBeCloseTo(12);
     expect(to(6)).toBeCloseTo(14);
     expect(to(11)).toBeCloseTo(19);
-    expect(to(15)).toBeCloseTo(20);
+    expect(to(15)).toBeCloseTo(21);
     // The first keyboard of the evening gets longer.
     const t = table(4);
     for (const id of ["p1", "p2"]) t.move(id, { type: "read", word: state(t).deck.warmup, at: 0.1, done: true });
-    expect(t.table.clock!.total / 1000).toBeCloseTo(18);
+    expect(t.table.clock!.total / 1000).toBeCloseTo(20);
   });
 
   it("pays the one who points as much as the one who shoots", () => {
@@ -705,7 +837,7 @@ describe("C Is for Sofa at the table", () => {
     }
     const v = view(t, null);
     expect(v.wall).toHaveLength(6);
-    expect(v.wall!.every((h) => h.photos.every((p) => p?.clip) && h.limit.length > 5)).toBe(true);
+    expect(v.wall!.every((h) => h.photos.every((p) => p?.clip))).toBe(true);
     expect(v.wall!.every((h) => h.crooked.join() === [...h.word].map((_, i) => i === 1).join())).toBe(true);
     expect(v.star!.slot).toBe(1);
     expect(v.star!.line).toMatch(/^Photo of the evening: .+'s [A-Z]\. .+ and .+ still say [AE]\.$/);

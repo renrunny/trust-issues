@@ -35,7 +35,7 @@ function draw(chances: Record<string, number>, rng: Rng): string {
  * picture. If that spells something, that must be it. If not, look for the
  * word that fits best.
  */
-export function readWord(photos: readonly (Photo | null)[], rng: Rng, care = 0.25): string {
+function readWord(photos: readonly (Photo | null)[], rng: Rng, care = 0.25): string {
   const chances = photos.map(lettersFor);
   const lexicon = LEXICON[photos.length];
   const fit = (word: string) => chances.reduce((sum, c, i) => sum + Math.log((c?.[word[i]] ?? 0) + (c ? 0.004 : 0.04)), 0);

@@ -17,7 +17,7 @@ import { playBot } from "./bot";
 import { artOf, drawDeck, drawings, limitText, warmupId, warmupOf, wordId, type Deck } from "./content";
 import { initials } from "./content/things";
 import { isRude } from "./content/words";
-import { judge, pairUp, PAY, remember, ROUNDS, showTimes, squeezeIn, type Guess, type Met, type Photo, type Reading } from "./engine";
+import { isQuick, judge, pairUp, PAY, remember, ROUNDS, showTimes, squeezeIn, type Guess, type Met, type Photo, type Reading } from "./engine";
 import { LINES } from "./lines";
 import { choose, speak, starLine, type Case, type Choice } from "./verdicts";
 
@@ -35,13 +35,15 @@ const DEVELOP_SECONDS = 5;
 /** Also when every frame is full: the last retake may still be on its way, and the TV has photos to load. */
 const DEVELOP_FULL_SECONDS = 3;
 /** The warm-up comes with a keyboard nobody has seen before. */
-const FIRST_READ_SECONDS = 28;
-const READ_SECONDS = 20;
+const FIRST_READ_SECONDS = 30;
+const READ_SECONDS = 21;
+/** With four or five teams, see isQuick(). */
+const QUICK_READ_SECONDS = 20;
 /** Half of the readers are done: the others get this much longer... */
 const HURRY_SECONDS = 8;
 /** ...but never less than this in all, so that typing nonsense at once doesn't rush anybody. */
 const READ_AT_LEAST = 12;
-const FIRST_READ_AT_LEAST = 18;
+const FIRST_READ_AT_LEAST = 20;
 const LOCK_SECONDS = 1;
 /** A team can't get bigger than this, however many people turn up late. */
 const TEAM_MAX = 3;
@@ -57,12 +59,10 @@ export interface Team {
 }
 
 /** One reading that is over. */
-export interface Hung {
+interface Hung {
   round: number;
   who: PlayerId[];
   word: string;
-  /** The catch as it was printed. */
-  limit: string;
   photos: (Photo | null)[];
   words: Record<PlayerId, string>;
   asked: number;
@@ -92,7 +92,7 @@ export interface State {
   bare: boolean;
   /** Whose photos are up: an index into teams, or -1 for the warm-up. */
   up: number;
-  guesses: Record<PlayerId, Guess & { done: boolean }>;
+  guesses: Record<PlayerId, Guess & { /** `at` as the phone put it, to tell which of two is the newer one. */ said: number; done: boolean }>;
   /** How long the photos had been up when the running clock was started. */
   ran: number;
   reading: Reading | null;
@@ -170,12 +170,12 @@ export interface View {
   star?: { hung: number; slot: number; line: string } | null;
 }
 
-export type Exhibit = Pick<Hung, "round" | "who" | "word" | "limit" | "photos"> & {
+type Exhibit = Pick<Hung, "word" | "photos"> & {
   /** Per frame: somebody misread it, so it hangs crooked. */
   crooked: boolean[];
 };
 
-export interface Card {
+interface Card {
   /** Index into teams, or -1 for the warm-up. */
   team: number;
   who: PlayerId[];
@@ -220,7 +220,7 @@ function hunting(s: State, id: PlayerId): boolean {
 /* ------------------------------------------------------------------ */
 
 /** The reading that is on show, as the sentences want it. */
-const caseUp = (s: State, r: Reading): Case => ({ word: wordUp(s), words: r.words, asked: r.asked, verdict: r.verdict, photo: photosUp(s)[r.verdict.slot], makers: s.up < 0 ? [] : s.teams[s.up].who, bodies: s.round === ROUNDS });
+const caseUp = (s: State, r: Reading): Case => ({ word: wordUp(s), words: r.words, asked: r.asked, verdict: r.verdict, photo: photosUp(s)[r.verdict.slot], makers: s.up < 0 ? [] : s.teams[s.up].who, bodies: s.round === ROUNDS, quick: isQuick(s.teams.length) });
 
 /** The warm-up has a line of its own for whoever fell into its trap. Everything else is put together. */
 function trapLine(s: State, r: Reading): string | null {
@@ -241,7 +241,7 @@ function starOf(s: State, seats: readonly Seat[]): View["star"] {
   if (!top) return null;
   const { h, hung } = top;
   const { slot } = h.verdict;
-  return { hung, slot, line: starLine({ word: h.word, words: h.words, asked: h.asked, verdict: h.verdict, photo: h.photos[slot], makers: h.who, bodies: h.round === ROUNDS }, seats) };
+  return { hung, slot, line: starLine({ word: h.word, words: h.words, asked: h.asked, verdict: h.verdict, photo: h.photos[slot], makers: h.who, bodies: h.round === ROUNDS, quick: false }, seats) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -256,7 +256,7 @@ function read(s: State, up: number, table: Table): State {
   s.reading = null;
   s.told = null;
   s.settling = false;
-  table.timer(up < 0 ? FIRST_READ_SECONDS : READ_SECONDS);
+  table.timer(up < 0 ? FIRST_READ_SECONDS : isQuick(s.teams.length) ? QUICK_READ_SECONDS : READ_SECONDS);
   return s;
 }
 
@@ -405,13 +405,18 @@ export default defineRules<State, Move, View>({
     if (move.type === "read") {
       if (s.phase !== "read" && s.phase !== "lock") return refuse("Too late, the frames are turning.");
       if (s.up >= 0 && team === s.teams[s.up]) return refuse("Those are yours. Say nothing.");
-      if (s.guesses[me]?.done) return refuse("You have locked it in.");
+      const was = s.guesses[me];
+      // Boxes that were held up on the way, and arrive after the button or after newer ones, change nothing.
+      if (was?.done) return move.done ? refuse("You have locked it in.") : s;
+      if (was && !move.done && move.at < was.said) return s;
       const letters = wordUp(s).length;
       if (move.word.length !== letters) return refuse(`This one has ${letters === 3 ? "three" : "four"} letters.`);
       if (move.done && move.word.includes(".")) return refuse("There is still an empty box. Guess.");
       // Half a word that is only passing through isn't worth a scolding. It just isn't kept.
       if (isRude(move.word)) return move.done ? refuse("Not on this TV.") : s;
-      s.guesses[me] = { word: move.word, at: fairTime(move.at, s.ran + (table.clock?.elapsed ?? 0)), done: move.done };
+      const at = fairTime(move.at, s.ran + (table.clock?.elapsed ?? 0));
+      // The button pressed late doesn't make a word later that has been here for a while.
+      s.guesses[me] = { word: move.word, at: was?.word === move.word ? Math.min(was.at, at) : at, said: move.at, done: move.done };
       // A phone sends its boxes by itself when time runs out. Empty ones are nobody's doing.
       if (/[A-Z]/.test(move.word)) s.awake[me] = s.round;
       return s.phase === "read" ? check(s, table) : s;
@@ -465,7 +470,7 @@ export default defineRules<State, Move, View>({
       if (s.up >= 0) {
         const t = s.teams[s.up];
         const { words, asked, verdict } = s.reading;
-        s.wall.push({ round: s.round, who: t.who, word: t.word, limit: catchOf(s, t), photos: t.frames, words, asked, verdict });
+        s.wall.push({ round: s.round, who: t.who, word: t.word, photos: t.frames, words, asked, verdict });
       }
       return onwards(s, table);
     }
@@ -514,7 +519,7 @@ export default defineRules<State, Move, View>({
       ...(me === null && (s.phase === "develop" || (s.phase === "hunt" && s.settling)) ? { preload: s.teams.flatMap((x) => x.frames.flatMap((f) => f?.clip ?? [])).sort() } : {}),
       ...(s.phase === "over"
         ? {
-            wall: s.wall.map(({ round, who, word, limit, photos, words }) => ({ round, who, word, limit, photos, crooked: photos.map((p, i) => !!p && Object.values(words).some((w) => w[i] !== word[i])) })),
+            wall: s.wall.map(({ word, photos, words }) => ({ word, photos, crooked: photos.map((p, i) => !!p && Object.values(words).some((w) => w[i] !== word[i])) })),
             star: starOf(s, table.seats),
           }
         : {}),

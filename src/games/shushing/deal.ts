@@ -49,10 +49,12 @@ function take(deck: Deck, kind: Kind, company: boolean): string {
 export function speakersFor(stretch: number, able: readonly PlayerId[], spoken: Readonly<Record<PlayerId, number>>, before: readonly PlayerId[], rng: Rng): PlayerId[] {
   if (able.length <= MOST_LINES) return [...able];
   const second = stretch % 2 === 0;
-  const fresh = able.filter((id) => !second || !before.includes(id));
-  const want = Math.min(MOST_LINES, second ? fresh.length : Math.ceil(able.length / 2));
-  return shuffle(fresh, rng)
-    .sort((a, b) => (spoken[a] ?? 0) - (spoken[b] ?? 0))
+  // Whoever spoke just now only speaks again if the other half has become too small.
+  const again = (id: PlayerId) => (second && before.includes(id) ? 1 : 0);
+  const fresh = able.filter((id) => !again(id)).length;
+  const want = Math.min(MOST_LINES, second ? Math.max(fresh, Math.floor(able.length / 2)) : Math.ceil(able.length / 2));
+  return shuffle(able, rng)
+    .sort((a, b) => again(a) - again(b) || (spoken[a] ?? 0) - (spoken[b] ?? 0))
     .slice(0, want);
 }
 
@@ -75,7 +77,7 @@ function fairOrder(speakers: readonly PlayerId[], sooner: Readonly<Record<Player
   return best;
 }
 
-export interface Dealt {
+interface Dealt {
   script: Script;
   /** Pieces that are now used up. */
   used: string[];

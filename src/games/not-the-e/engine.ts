@@ -5,12 +5,13 @@ import { NOISES, PLAIN_WORDS } from "./words";
 
 export const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 /** Most common in English first. Breaks ties in the fire, and feeds it when people used too few letters. */
-export const COMMON = "ETAOINSHRDLUCMWFGYPBVKJXQZ";
+const COMMON = "ETAOINSHRDLUCMWFGYPBVKJXQZ";
 
 export const MIN_CLUE = 3;
 export const MAX_CLUE = 6;
 /** Letters lost after each round. */
 export const BURN = 5;
+export const ROUNDS = 5;
 /** Rounds from here on use the walls of noises and shapes. */
 export const LATE_FROM = 3;
 
@@ -111,7 +112,7 @@ export function clash(clue: string, thing: string): number[] {
     .sort((a, b) => a - b);
 }
 
-export type Trouble = "short" | "long" | "burnt" | "locked" | "close";
+type Trouble = "short" | "long" | "burnt" | "locked" | "close";
 
 /** What is wrong with a clue, or null if it can be handed in. `alive` are the letters that haven't burned. */
 export function trouble(clue: string, thing: string, alive: string): Trouble | null {
@@ -185,7 +186,7 @@ export function burn(clues: readonly Written[], alive: string, take = BURN): Ash
   return ash;
 }
 
-/** The letters that would burn if the round ended with these clues. Their tiles smoke a little while the count is still going on. */
+/** The letters that would burn if the round ended with these clues. Their numbers are coral while the count is still going on. */
 export const inDanger = (clues: readonly Written[], alive: string): string[] =>
   burn(clues, alive)
     .filter((a) => a.uses > 0)

@@ -11,20 +11,19 @@
 
 import { z } from "zod";
 import { shuffle } from "@/game/rng";
-import { defineRules, refuse, type PlayerId, type Seat, type Table } from "@/hub/contract";
+import { defineRules, refuse, type PlayerId, type Table } from "@/hub/contract";
 import { names, pay, present, standings, zeros, type Scores } from "@/party/rules";
 import { guessThing, wishFor, writeClue } from "./bot";
 import { EARLY_WALLS, LATE_WALLS_LIST } from "./content";
 import { blocked } from "./content/blocked";
 import { chooseWall, freshest, handOut } from "./deck";
-import { ALPHABET, burn, culprits, LATE_FROM, saved, trouble, TROUBLE, without, type Ash, type Written } from "./engine";
-import { answerTimes, BACK, fireTimes } from "./show";
+import { ALPHABET, burn, culprits, LATE_FROM, ROUNDS, saved, trouble, TROUBLE, without, type Ash, type Written } from "./engine";
+import { answerTimes, backTimes, fireTimes } from "./show";
 
-export const ROUNDS = 5;
 /** What a right guess is worth in each round, to the guesser and to the writer. */
 export const WORTH = [1, 1, 1, 1, 3] as const;
 /** From this many people on, two of them share a thing, so that there are never more than five to guess. */
-export const TWINS_FROM = 6;
+const TWINS_FROM = 6;
 
 const WRITE_SECONDS = [26, 20, 22, 24, 24] as const;
 /** Seconds to guess one clue. The first needs reading, and noises need to be tried out loud. */
@@ -48,6 +47,8 @@ export interface Answer {
   at: number;
   picks: Record<PlayerId, number>;
   right: PlayerId[];
+  /** How many people could have got it. Counted once: somebody may leave while the TV is still saying so. */
+  asked: number;
   points: Scores;
 }
 
@@ -227,7 +228,8 @@ function next(s: State, table: Table): State {
 
 function answer(s: State, table: Table): State {
   const at = s.queue[s.turn];
-  const by = guessers(s);
+  // Whoever tapped and then left still counts: their face is on the wall.
+  const by = Object.keys(s.scores).filter((id) => s.dealt[id] !== at && (!s.gone.includes(id) || s.picks[id] !== undefined));
   const right = by.filter((id) => s.picks[id] === at);
   const clues = cluesFor(s, at);
   const each = worth(s.round);
@@ -235,7 +237,7 @@ function answer(s: State, table: Table): State {
   for (const id of right) points[id] = each;
   for (const c of clues) points[c.by] = right.length * each;
   s.phase = "answer";
-  s.answer = { at, picks: s.picks, right, points };
+  s.answer = { at, picks: s.picks, right, asked: by.length, points };
   s.asked += by.length;
   s.hits += right.length;
   if (by.length && (right.length === by.length || !right.length)) {
@@ -245,7 +247,7 @@ function answer(s: State, table: Table): State {
     const feat = (k: Written, r: number) => r * 10 - new Set(k.text).size;
     if (!old || feat(plain, s.round) >= feat(old, old.round)) s[right.length ? "gem" : "dud"] = { ...plain, thing: s.wall[at], round: s.round };
   }
-  table.timer(answerTimes(s.round).end, { steady: true });
+  table.timer(answerTimes(s.round, s.turn + 1).end, { steady: true });
   return s;
 }
 
@@ -279,7 +281,7 @@ function comeBack(s: State, table: Table): State {
   s.back = saved(s.votes, s.burnt);
   s.burnt = without(s.burnt, [s.back]);
   s.alive = [...ALPHABET].filter((c) => s.alive.includes(c) || c === s.back).join("");
-  table.timer(BACK.end, { steady: true });
+  table.timer(backTimes(Object.keys(s.votes).length > 0).end, { steady: true });
   return s;
 }
 
@@ -435,7 +437,8 @@ export default defineRules<State, Move, View>({
     if (s.phase !== "over") return null;
     // Two people always score the same, so for them it is a game against the fire.
     const pair = seats.length === 2 && s.hits > 0;
-    return standings(s.scores, seats, pair ? `${pairNames(seats)} got ${s.hits} out of ${s.asked}` : undefined);
+    const both = seats.map((x) => x.id);
+    return standings(s.scores, seats, pair ? `${names(both, seats)} got ${s.hits} out of ${s.asked}` : undefined);
   },
 
   bot(view, me, rng) {
@@ -454,9 +457,3 @@ export default defineRules<State, Move, View>({
     return null;
   },
 });
-
-const pairNames = (seats: readonly Seat[]): string =>
-  names(
-    seats.map((x) => x.id),
-    seats,
-  );
