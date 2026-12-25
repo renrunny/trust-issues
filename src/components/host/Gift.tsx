@@ -210,7 +210,7 @@ function BestBeat({ round, beat }: { round: GiftRoundView; beat: BeatOf<"giftBes
   const wrap = useWrap();
   const sold = Math.min(beat.takers.length, POINTS.giftSoldMax);
   const open = useLater(1.6);
-  const stamped = useLater(2.4);
+  const stamped = useLater(BEAT_TIMING.giftStamp + 0.1);
   const pitch = beat.pitch ? `“${beat.pitch}”` : "…";
   return (
     <div className="flex flex-1 flex-col">
@@ -239,7 +239,7 @@ function BestBeat({ round, beat }: { round: GiftRoundView; beat: BeatOf<"giftBes
         <div className="relative flex flex-col items-center">
           <Surprise color={wrap(beat.from)} open={open} emoji={beat.emoji} good={false} size={9.8} className={cx(!open && "w-rattle")} />
           <span className="absolute top-[7.6rem] left-1/2 z-1">
-            <Stamp tone="coral" at={2.3} size={3.4} tilt="9deg">
+            <Stamp tone="coral" at={BEAT_TIMING.giftStamp} size={3.4} tilt="9deg">
               Junk
             </Stamp>
           </span>

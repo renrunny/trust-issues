@@ -44,6 +44,8 @@ export const BEAT_TIMING = {
   giftFirst: 1.1,
   /** Boxes open one after another. */
   giftEach: 0.9,
+  /** What they were all sold gets its stamp. */
+  giftStamp: 2.3,
   /** The needle settles, and the statement turns out to be one thing or the other. */
   verdict: 2.2,
   /** Everybody who made a call comes and stands by it. */
@@ -98,7 +100,7 @@ export const HOLD = {
   leftEach: 0.35,
   hideSafe: 1.2,
   hideSafeEach: 0.35,
-  giftBest: 2.9,
+  giftBest: BEAT_TIMING.giftStamp + 0.6,
   /** A statement in The Lie Detector has been paid out. */
   paid: BEAT_TIMING.verdictPay + 0.2,
   quote: FINALE_TIMING.quoteAuthor + 0.3,

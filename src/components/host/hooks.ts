@@ -257,10 +257,10 @@ function cuesFor(view: ClientView): Array<[Cue, number]> {
     case "memoReveal":
       return [
         ["drum", 0],
-        [beat.fooled.length > beat.spotted.length ? "lie" : "truth", T.memoStamp],
+        [beat.oddId && beat.fooled.length >= beat.spotted.length ? "lie" : "truth", T.memoStamp],
       ];
     case "faceTop":
-      return [["laugh", 0.6]];
+      return [[beat.voters.length ? "laugh" : "crickets", 0.6]];
     case "faceUnmask":
       return [
         ["drum", 0],
@@ -291,7 +291,7 @@ function cuesFor(view: ClientView): Array<[Cue, number]> {
     case "giftBest":
       return [
         ["reveal", 0],
-        ["laugh", 2.3],
+        ["laugh", T.giftStamp],
       ];
     case "dilemmaChoices":
       return [
