@@ -31,7 +31,7 @@ const meta: GameMeta = {
     "Nothing scores? Everything from this turn is gone.",
     "Reach the target, and everybody else gets one last turn. Highest score wins.",
   ],
-  status: "draft",
+  status: "ready",
   order: 14,
   color: "#ffb020",
   seating: "own",

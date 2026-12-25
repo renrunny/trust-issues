@@ -18,7 +18,7 @@ export function Race({ view, table }: { view: View; table: TableView }) {
   const at = (points: number) => `${(100 * points) / end}%`;
   const crowd = table.seats.length > 4;
   return (
-    <section className="tenk-race" data-crowd={crowd ? "" : undefined} data-long={end >= 10000 ? "" : undefined} style={{ "--n": table.seats.length, "--goal": at(view.target), "--lead": at(top) } as CSSProperties}>
+    <section className="tenk-race" data-crowd={crowd ? "" : undefined} data-long={end >= 10000 ? "" : undefined} data-past={end > view.target * 1.1 ? "" : undefined} style={{ "--n": table.seats.length, "--goal": at(view.target), "--lead": at(top) } as CSSProperties}>
       <RaceHead view={view} />
       <div className="tenk-field">
         <div className="tenk-course" aria-hidden>

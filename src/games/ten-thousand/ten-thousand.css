@@ -413,6 +413,12 @@
   opacity: 0.85;
   transition: left 0.8s;
 }
+/* Somebody is well past the target, so the line stands further to the left: it leaves the names free. */
+.tenk-race[data-past]:not([data-crowd]) .tenk-course {
+  --lane: calc(100% / var(--n));
+  --above: calc((var(--lane) - var(--name) * 1.2 - var(--half) * 2 - 0.4rem) / 2);
+  mask-image: repeating-linear-gradient(180deg, #000 0 var(--above), #0000 0 calc(var(--above) + var(--name) * 1.2), #000 0 var(--lane));
+}
 .tenk-beat {
   position: absolute;
   top: 0;
@@ -632,8 +638,11 @@
 /* The phone                                                           */
 /* ------------------------------------------------------------------ */
 
-/* Nothing may move while somebody is picking dice, so every line keeps its room. */
-.tenk-phone {
+/*
+ * Nothing may move while somebody is picking dice, so every line keeps its room.
+ * Both classes, because the shared styles set the gap too and may be loaded later.
+ */
+.tenk-phone.tp-body {
   gap: 0.5rem;
 }
 .tenk-phone .tp-turn {
@@ -721,17 +730,22 @@
   --worth: 0.95rem;
   flex: 1 0 auto;
 }
-/* Takes whatever height the phone has left, and the dice are as big as fits. */
+/* Takes whatever height the phone has left. In the hub that height counts for nobody inside, so all sizes come from the width. */
 .tenk-tray-phone .tenk-felt {
-  container-type: size;
+  --fit: 1;
+  display: grid;
+  container-type: inline-size;
   min-height: 10.2rem;
+}
+/* What it came to lies over the dice, not under them. */
+.tenk-tray-phone .tenk-felt > * {
+  grid-area: 1 / 1;
 }
 .tenk-dice {
   --gap: calc(var(--die) * 0.17);
   display: flex;
   width: calc(var(--die) * var(--row) + var(--gap) * var(--row));
   max-width: 100%;
-  height: 100%;
   flex-wrap: wrap;
   align-content: center;
   justify-content: center;
@@ -739,11 +753,11 @@
   margin: 0 auto;
 }
 /* Fewer dice, bigger dice. Three in a row at most. */
-.tenk-dice { --row: 3; --die: max(3.1rem, min(25cqw, 38cqh)); }
-.tenk-dice[data-n="4"] { --row: 2; --die: max(3.1rem, min(30cqw, 41cqh)); }
-.tenk-dice[data-n="3"] { --die: max(3.1rem, min(28cqw, 60cqh)); }
-.tenk-dice[data-n="2"] { --row: 2; --die: max(3.1rem, min(37cqw, 63cqh)); }
-.tenk-dice[data-n="1"] { --row: 1; --die: max(3.1rem, min(45cqw, 72cqh)); }
+.tenk-dice { --row: 3; --die: calc(22cqw * var(--fit)); }
+.tenk-dice[data-n="4"] { --row: 2; --die: calc(23cqw * var(--fit)); }
+.tenk-dice[data-n="3"] { --die: calc(28cqw * var(--fit)); }
+.tenk-dice[data-n="2"] { --row: 2; --die: calc(37cqw * var(--fit)); }
+.tenk-dice[data-n="1"] { --row: 1; --die: calc(41cqw * var(--fit)); }
 .tenk-die {
   padding: 0;
   border: 0;
@@ -761,15 +775,12 @@
 .tenk-die[data-can]:active {
   transform: scale(0.95);
 }
-/* Not absolute: Chrome takes the height of the cloth for zero then. The least size is there in case that happens anyway. */
 .tenk-cup-button {
   position: relative;
   display: block;
-  width: 100%;
-  height: 100%;
 }
 .tenk-phone .tenk-cup {
-  font-size: max(6.5rem, min(55cqw, 78cqh));
+  font-size: calc(44cqw * var(--fit));
 }
 .tenk-phone .ts-moment-title {
   font-size: 3.6rem;
@@ -819,9 +830,15 @@
 .tenk-watch-more .tp-turn {
   min-height: 6.05rem;
 }
+/* A big phone. */
+@media (min-height: 46rem) and (max-width: 40rem) {
+  .tenk-tray-phone .tenk-felt {
+    --fit: 1.18;
+  }
+}
 /* A small phone with the browser's bars on it. */
 @media (max-height: 37rem) {
-  .tenk-phone {
+  .tenk-phone.tp-body {
     gap: 0.35rem;
   }
   .tenk-phone .tp-turn {
@@ -838,7 +855,8 @@
     --shelf: 3.7rem;
   }
   .tenk-tray-phone .tenk-felt {
-    min-height: 8.4rem;
+    --fit: 0.74;
+    min-height: 7.1rem;
   }
   .tenk-act {
     height: 4.6rem;
