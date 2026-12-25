@@ -42,7 +42,7 @@ const meta: GameMeta = {
     "If nobody can move, the lightest hand wins.",
     "First to the target wins the match.",
   ],
-  status: "draft",
+  status: "ready",
   order: 16,
   color: "#a8c5ff",
   seating: "own",

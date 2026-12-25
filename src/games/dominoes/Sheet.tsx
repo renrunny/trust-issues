@@ -2,6 +2,7 @@
 
 /** After a hand: what everybody was left with, turned over and counted. */
 
+import type { CSSProperties } from "react";
 import { Domino } from "@/games/_shared/Die";
 import { Line } from "@/games/_shared/news";
 import { some } from "@/games/_shared/play";
@@ -10,10 +11,15 @@ import type { TableView } from "@/hub/contract";
 import type { SummaryRow, View } from "./rules";
 import "./dominoes.css";
 
+/** Tiles in a row. More than that are spread evenly over two or three rows. */
+const MOST = 7;
+
 function Leftovers({ row }: { row: SummaryRow }) {
   if (!row.tiles.length) return <span className="text-mint font-extrabold">None!</span>;
+  const n = row.tiles.length;
+  const cols = Math.ceil(n / Math.ceil(n / MOST));
   return (
-    <span className="dm-leftovers">
+    <span className="dm-leftovers" style={{ "--cols": cols } as CSSProperties}>
       {row.tiles.map((tile) => (
         <Domino key={tile} a={Number(tile[0])} b={Number(tile[1])} />
       ))}

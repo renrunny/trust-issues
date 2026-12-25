@@ -342,10 +342,9 @@
 .dm-end .ts-moment-title {
   animation-delay: 1s;
 }
-/* Seven to a row. */
 .dm-leftovers {
   display: flex;
-  max-width: 12.5rem;
+  max-width: calc(var(--cols) * 1.77rem);
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.2rem;
@@ -415,7 +414,7 @@ p.dm-ends {
   min-height: 5.4rem;
   flex: 1 1 0;
   grid-template-columns: auto minmax(0, 1fr);
-  align-content: center;
+  align-content: start;
   align-items: center;
   gap: 0.1rem 0.4rem;
   padding: 0.3rem 0.2rem 0.35rem;
@@ -455,6 +454,11 @@ p.dm-ends {
   text-overflow: ellipsis;
 }
 
+@media (max-height: 650px) {
+  .tp:has(.dm-hand) .tp-turn h1 {
+    font-size: 1.35rem;
+  }
+}
 /* On a very small phone the tiles come first. */
 @media (max-height: 620px) {
   .dm-others {
@@ -465,7 +469,7 @@ p.dm-ends {
 .dm-hand {
   position: relative;
   flex: 1 1 auto;
-  min-height: 9rem;
+  min-height: 6.5rem;
 }
 /* Laid out apart from the column: inside the hub's own frame, whose height isn't fixed, 100cqh would be nothing at all. */
 .dm-room {
