@@ -312,11 +312,13 @@ function Stage({ view, table }: TvProps<View>) {
   );
   useFrames(table, draw, on);
 
-  // Skip can come at any moment. Nobody sits on the sofa at the angle at which the hook had them.
+  // Skip can come at any moment. Nobody sits on the sofa at the angle at which the hook had them, and no hook waits for the next one.
   useLayoutEffect(() => {
     const me = body.current;
     const water = glass.current;
+    const crooks = [sneaking.current, behind.current, front.current];
     return () => {
+      for (const el of crooks) show(el, false);
       me?.removeAttribute("style");
       me?.removeAttribute("data-walks");
       if (water) water.style.transform = place(GLASS.x, GLASS.y);
@@ -555,7 +557,7 @@ function Stage({ view, table }: TvProps<View>) {
       {crowd && finished.length > 0 && (
         <At x={460} y={272} z={50}>
           <p className="goon-count">
-            {finished.length} of {view.stopped!.need} say it&apos;s over
+            {Math.min(finished.length, view.stopped!.need)} of {view.stopped!.need} say it&apos;s over
           </p>
         </At>
       )}

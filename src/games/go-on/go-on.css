@@ -337,11 +337,13 @@
   0%, 74% { opacity: 0; visibility: hidden; }
   75% { opacity: 0; visibility: visible; }
 }
-/* On a small phone the dial is what gets smaller, and everything on it. */
+/* With less motion too: it keeps a second tap off the button. Twice the class, to be stronger than the hub's rule for everything that moves. */
+.goon-late.goon-late { animation-duration: 0.95s !important; }
+/* On a small phone the dial is what gets smaller, and everything on it. On one that lies on its side the page scrolls instead. */
 .goon-dial {
   position: relative;
   container-type: inline-size;
-  width: min(100%, 19rem, 100dvh - 22rem);
+  width: min(100%, clamp(10.5rem, 100dvh - 22rem, 19rem));
   margin: 0 auto;
   border-radius: 50%;
   cursor: grab;
@@ -351,7 +353,7 @@
   -webkit-touch-callout: none;
 }
 /* A line more above it, so a line less for the dial. */
-.party-ask:has(header > p) > .goon-dial { width: min(100%, 19rem, 100dvh - 24rem); }
+.party-ask:has(header > p) > .goon-dial { width: min(100%, clamp(10.5rem, 100dvh - 24rem, 19rem)); }
 .goon-dial > svg { display: block; width: 100%; }
 .goon-dial-number {
   position: absolute;
@@ -377,7 +379,10 @@
   background: #0b0918;
   pointer-events: none;
 }
-.goon-dark ~ * { position: relative; z-index: 1; }
+/* Above it: the rest of the screen, and what the hub says around it when the connection is gone or a tap didn't count. */
+.goon-dark ~ *,
+.phone-col:has(.goon-dark) > .banner,
+section:has(> .goon-dark) ~ * { position: relative; z-index: 1; }
 /* All four sides of it: the first 4rem are under the hub's bar. */
 .goon-dark::after {
   content: "";

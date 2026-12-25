@@ -103,7 +103,8 @@ describe("what a talk is worth", () => {
   });
 
   it("pays less for each miss the more people bet, and never nothing", () => {
-    expect([1, 2, 3, 4, 5, 9].map(E.missPays)).toEqual([2, 3, 2, 1, 1, 1]);
+    // Nobody is left on the couch if the only other person has gone home in the middle of the talk.
+    expect([0, 1, 2, 3, 4, 5, 9].map(E.missPays)).toEqual([2, 2, 3, 2, 1, 1, 1]);
   });
 
   it("doubles everything for the last word", () => {
@@ -467,6 +468,20 @@ describe("the thumb", () => {
     expect(Object.values(state(t).scores)).toEqual([0, 0, 0, 0]);
   });
 
+  it("isn't hurried by a pause that is over at once either", () => {
+    const t = table(4);
+    toStage(t, [12, 28, 45]);
+    down(t);
+    wait(t, 20);
+    t.table = pauseTable(t.table, t.now);
+    t.now += 2000;
+    t.table = resumeTable(t.table, t.now);
+    // Far enough for the clock to have started again.
+    wait(t, 19);
+    expect(view(t, null).lead).toBeGreaterThan(30);
+    expect(view(t, null).lead! + t.info().clock!.elapsed).toBeCloseTo(39, 5);
+  });
+
   it("isn't hurried by a pause", () => {
     const t = table(4);
     toStage(t, [12, 28, 45]);
@@ -489,8 +504,10 @@ describe("the thumb on the phone", () => {
   const phone = (t: TestTable, lag = 0.4) => {
     const me = state(t).talker;
     const sent: Move[] = [];
-    let post: { at: number; move: Move; step: string }[] = [];
-    let news: { at: number; now: Omit<Moment, "ms" | "playhead" | "paused">; from: number; paused: boolean }[] = [];
+    let post: { at: number; move: Move; step: string; answer: (res: { ok: boolean }) => void }[] = [];
+    /** Put away: locked, or behind another page. */
+    let hidden = false;
+    let news: { at: number; now: Omit<Moment, "ms" | "playhead" | "paused" | "hidden">; from: number; paused: boolean }[] = [];
     const listen = () => {
       const v = view(t, me);
       const phase = v.phase === "stage" || v.phase === "talk" ? v.phase : null;
@@ -498,19 +515,21 @@ describe("the thumb on the phone", () => {
     };
     const read = (): Moment => {
       const n = news.filter((x) => x.at <= t.now).at(-1) ?? news[0];
-      return { ...n.now, ms: t.now, paused: n.paused, playhead: Math.max(0, (t.now - n.from) / 1000) };
+      return { ...n.now, ms: t.now, paused: n.paused, hidden, playhead: Math.max(0, (t.now - n.from) / 1000) };
     };
-    let thumb = createThumb(read, async (move) => {
-      sent.push(move);
-      post.push({ at: t.now + lag * 1000, move, step: t.step });
-    });
+    const send = (move: Move) =>
+      new Promise<{ ok: boolean }>((answer) => {
+        sent.push(move);
+        post.push({ at: t.now + lag * 1000, move, step: t.step, answer });
+      });
+    let thumb = createThumb(read, send);
     listen();
     /** Everything happens in steps of a tenth of a second. */
     const run = async (seconds: number) => {
       let is = thumb.look();
       for (let i = 0; i < Math.round(seconds * 10); i++) {
         wait(t, 0.1);
-        for (const m of post.filter((x) => x.at <= t.now)) t.move(me, m.move, { step: m.step, quiet: true });
+        for (const m of post.filter((x) => x.at <= t.now)) m.answer(t.move(me, m.move, { step: m.step, quiet: true }));
         post = post.filter((x) => x.at > t.now);
         listen();
         news = news.slice(-40);
@@ -521,9 +540,13 @@ describe("the thumb on the phone", () => {
       return is;
     };
     const reload = () => {
-      thumb = createThumb(read, async (move) => void (sent.push(move), post.push({ at: t.now + lag * 1000, move, step: t.step })));
+      thumb = createThumb(read, send);
     };
-    return { sent, run, reload, press: () => thumb.press(), release: () => thumb.release() };
+    const hide = (on: boolean) => {
+      hidden = on;
+      return thumb.look();
+    };
+    return { sent, run, reload, hide, press: (finger = 1, alone = false) => thumb.press(finger, alone), release: (finger = 1, lost = false) => thumb.release(finger, lost) };
   };
   const ready = (lag?: number) => {
     const t = table(4);
@@ -605,6 +628,121 @@ describe("the thumb on the phone", () => {
       await p.run(2);
       expect(state(p.t).result).toMatchObject({ seconds: 15, end: "lift" });
     }
+  });
+
+  it("is whatever finger is on the pad", async () => {
+    // A second one comes and goes.
+    const p = ready();
+    p.press(1, true);
+    await p.run(8);
+    noHook(p.t);
+    p.press(2);
+    await p.run(0.5);
+    expect(p.release(2)).toBe("holding");
+    await p.run(5);
+    // The phone changes hands.
+    p.press(3);
+    expect(p.release(1)).toBe("holding");
+    expect(await p.run(4)).toBe("holding");
+    expect(p.release(3)).toBe("lifted");
+    await p.run(2);
+    expect(state(p.t).result).toMatchObject({ seconds: 17, end: "lift" });
+    expect(p.sent.map((m) => m.type)).toEqual(["down", "up"]);
+
+    // One that left without a word doesn't hold the pad for ever.
+    const q = ready();
+    q.press(1, true);
+    await q.run(9.5);
+    noHook(q.t);
+    q.press(2, true);
+    expect(q.release(2)).toBe("lifted");
+    await q.run(2);
+    expect(state(q.t).result).toMatchObject({ seconds: 9, end: "lift" });
+  });
+
+  it("may come back when the phone has taken it away", async () => {
+    for (const comes of [true, false]) {
+      const p = ready();
+      p.press();
+      await p.run(10.5);
+      noHook(p.t);
+      expect(p.release(1, true)).toBe("back");
+      expect(await p.run(3)).toBe("back");
+      if (comes) p.press();
+      await p.run(3);
+      expect(state(p.t).phase).toBe(comes ? "talk" : "reveal");
+      if (comes) p.release();
+      await p.run(2);
+      expect(state(p.t).result).toMatchObject({ seconds: comes ? 16 : 10, end: "lift" });
+    }
+  });
+
+  it("may come back when the phone has been away itself", async () => {
+    const p = ready();
+    p.press();
+    await p.run(10.5);
+    noHook(p.t);
+    expect(p.hide(true)).toBe("back");
+    // Many phones stand still for that long, and look at nothing.
+    wait(p.t, 6);
+    expect(p.hide(false)).toBe("back");
+    expect(await p.run(3)).toBe("back");
+    p.press();
+    await p.run(2);
+    p.release();
+    await p.run(2);
+    expect(state(p.t).result).toMatchObject({ seconds: 21, end: "lift" });
+
+    // Others go on, and so nobody waits for one that stays away.
+    const q = ready();
+    q.press();
+    await q.run(10.5);
+    noHook(q.t);
+    q.hide(true);
+    await q.run(5);
+    expect(state(q.t).result).toMatchObject({ seconds: 10, end: "lift" });
+
+    // Finished, and straight into the pocket with it.
+    const r = ready();
+    r.press();
+    await r.run(10.5);
+    noHook(r.t);
+    r.release();
+    r.hide(true);
+    await r.run(1.5);
+    expect(state(r.t).result).toMatchObject({ seconds: 10, end: "lift" });
+  });
+
+  it("is nothing to a tab that somebody has forgotten", async () => {
+    const p = ready();
+    const tab = phone(p.t);
+    tab.hide(true);
+    p.press();
+    for (let s = 0; s < 20; s++) {
+      await p.run(0.5);
+      await tab.run(0.5);
+    }
+    expect(state(p.t).phase).toBe("talk");
+    expect(tab.sent).toEqual([]);
+  });
+
+  it("says so again if it came down in a pause the phone hadn't heard of", async () => {
+    const p = ready();
+    await p.run(2);
+    p.t.table = pauseTable(p.t.table, p.t.now);
+    await p.run(0.1);
+    expect(p.press()).toBe("holding");
+    // Nothing has begun, so nothing says "Keep holding".
+    expect(await p.run(5)).toBe("ready");
+    p.t.table = resumeTable(p.t.table, p.t.now);
+    expect(await p.run(2)).toBe("holding");
+    expect(state(p.t).phase).toBe("talk");
+    noHook(p.t);
+    await p.run(10);
+    p.release();
+    await p.run(2);
+    expect(state(p.t).result!.end).toBe("lift");
+    expect(state(p.t).result!.seconds).toBe(11);
   });
 
   it("finds its way back after a reload", async () => {
@@ -778,6 +916,39 @@ describe("the couch's button", () => {
     u.leave(g);
     expect(state(u).result).toMatchObject({ seconds: 20, end: "couch" });
     void b;
+  });
+
+  it("counts again when it takes fewer, because the talker's phone has gone quiet since", () => {
+    /** The talker's phone checks in one last time. It counts as gone 15 seconds later. */
+    const quiet = (t: TestTable) => (t.ctx(), t.asleep.add(state(t).talker));
+    const t = begin();
+    const [a, b] = couch(t);
+    wait(t, 20);
+    quiet(t);
+    wait(t, 13);
+    t.move(a, { type: "over" });
+    t.move(b, { type: "over" });
+    expect(view(t, null).stopped).toEqual({ who: [a, b], need: 3 });
+    wait(t, 3);
+    expect(view(t, null).stopped).toEqual({ who: [a, b], need: 2 });
+    expect(state(t).phase).toBe("talk");
+    // The next time the clock starts again.
+    wait(t, 1.5);
+    expect(state(t).result).toMatchObject({ seconds: 33, end: "line" });
+
+    // Or somebody presses again. It still ended when the first one noticed.
+    const u = begin();
+    const [c, d] = couch(u);
+    wait(u, 10);
+    quiet(u);
+    wait(u, 13);
+    u.move(c, { type: "over" });
+    wait(u, 1);
+    u.move(d, { type: "over" });
+    wait(u, 2);
+    expect(state(u).phase).toBe("talk");
+    u.move(c, { type: "over" });
+    expect(state(u).result).toMatchObject({ seconds: 23, end: "line" });
   });
 
   it("forgets somebody who said so long ago", () => {
