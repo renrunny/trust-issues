@@ -20,8 +20,8 @@ import { inWords, spoken, times, turnsAt } from "./words";
 /* Where everybody sits                                                */
 /* ------------------------------------------------------------------ */
 
-/** Room per chair and size of the characters, in rem, by the number of players. */
-const CHAIRS: Record<number, [step: number, size: number]> = { 2: [24, 12.6], 3: [21, 12.6], 4: [18, 12.2], 5: [14.8, 11.8], 6: [12.6, 11], 7: [10.9, 10.2], 8: [9.6, 9.4] };
+/** By the number of players: room per chair and size of the characters, in rem, and how far to the side they hold their cards. */
+const CHAIRS: Record<number, [step: number, size: number, hold: number]> = { 2: [30, 12.6, 0.4], 3: [25, 12.6, 0.4], 4: [18, 12.2, 0.4], 5: [14.8, 11.8, 0.3], 6: [12.6, 11, 0.22], 7: [10.9, 10.2, 0.22], 8: [9.6, 9.4, 0.22] };
 /** Half the width and half the depth of the table. */
 const TABLE = { x: 47, y: 22 };
 
@@ -31,15 +31,17 @@ interface Chair {
   /** How much nearer to the couch than the far edge of the table: it is round. */
   y: number;
   size: number;
+  hold: number;
 }
 
 function chairOf(i: number, n: number): Chair {
-  const [step, size] = CHAIRS[Math.min(8, Math.max(2, n))];
-  const x = (i - (n - 1) / 2) * step;
-  return { x, y: TABLE.y * (1 - Math.sqrt(1 - (x / TABLE.x) ** 2)), size };
+  const [step, size, hold] = CHAIRS[Math.min(8, Math.max(2, n))];
+  // A crowd moves up a little, so that the cards of the last one stay on the screen.
+  const x = (i - (n - 1) / 2) * step - (n > 5 ? 0.6 : 0);
+  return { x, y: TABLE.y * (1 - Math.sqrt(1 - (x / TABLE.x) ** 2)), size, hold };
 }
 
-const at = ({ x, y, size }: Chair): CSSProperties => ({ "--x": `${x}rem`, "--y": `${y.toFixed(2)}rem`, "--size": `${size}rem` }) as CSSProperties;
+const at = ({ x, y, size, hold }: Chair): CSSProperties => ({ "--x": `${x.toFixed(2)}rem`, "--y": `${y.toFixed(2)}rem`, "--size": `${size}rem`, "--hold": hold }) as CSSProperties;
 
 /* ------------------------------------------------------------------ */
 /* The room                                                            */
@@ -51,13 +53,14 @@ export function Room({ view, table, told, going }: { view: View; table: TableVie
   const { phase, reveal, claim, current, summary } = view;
   const counts = table.seats.map((s) => view.seats[s.id].cards);
   const least = Math.min(...counts);
-  // Everybody starts with the same, and then there is nobody to crown. Whoever has to take the pile loses it at once.
-  const leads = (id: PlayerId) => (summary ? summary.winners.includes(id) : view.seats[id].cards === least && least < Math.max(...counts) - 1 && !(told && reveal?.shares.some((x) => x.who === id)));
+  const few = counts.filter((c) => c === least).length * 2 <= n;
+  // A crown only means something if few wear one, so not yet at the start. Whoever has to take the pile loses it at once.
+  const leads = (id: PlayerId) => (summary ? summary.winners.includes(id) : few && view.seats[id].cards === least && least < Math.max(...counts) - 1 && !(told && reveal?.shares.some((x) => x.who === id)));
   const put = claim?.count ?? 0;
   // At the very end the last cards are lifted off the pile and turned over.
   const turned = summary?.last && !summary.last.called ? summary.last.cards.length : 0;
   return (
-    <div className="cht-room" data-phase={phase} data-crowd={n > 5 ? "" : undefined}>
+    <div className="cht-room" data-phase={phase} data-crowd={n > 5 ? "" : undefined} data-tight={n > 4 ? "" : undefined}>
       <BackArt />
       <div className="cht-wall" aria-hidden />
       {table.seats.map((s, i) => (
@@ -131,8 +134,8 @@ function Sitter({ seat, view, table, told, crowned, chair }: { seat: SeatView; v
   const { reveal } = view;
   // Whoever calls points at the one they don't believe.
   const flip = !!reveal && !told && reveal.callers.includes(seat.id) && table.who(reveal.who).index < seat.index;
-  // Tall ones sit deeper in their chair, so that all heads (and crowns) stay under the bubbles.
-  const deep = Math.max(0, 40 - memberOf(seat.avatar).crown.y) / 200;
+  // Tall ones sit deeper in their chair, and a crown makes anybody taller, so that everything stays under the bubbles.
+  const deep = Math.max(0, 40 - memberOf(seat.avatar).crown.y) / 200 + (crowned ? 0.07 : 0);
   return (
     <div className="cht-sitter" style={{ ...at(chair), "--deep": `${deep}em` } as CSSProperties} data-shade={involved(seat.id, view) ? undefined : ""} data-gone={seat.gone ? "" : undefined}>
       <span className="cht-chair" aria-hidden />
@@ -148,14 +151,15 @@ function standing(view: View, id: PlayerId, told: boolean): string | null {
   const pending = reveal?.who === id && !told;
   const doubted = view.seats[id].doubted - (pending ? 1 : 0);
   const caught = view.seats[id].caught - (pending && !reveal.honest ? 1 : 0);
-  if (view.hands > 1) return points === 1 ? "1 point" : `${points} points`;
+  // In the first hand of a match nobody has any yet.
+  if (view.hand > 1) return points === 1 ? "1 point" : `${points} points`;
   if (caught) return `caught ${times(caught)}`;
   return doubted ? "honest so far" : null;
 }
 
 function Plate({ seat, view, told, chair }: { seat: SeatView; view: View; told: boolean; chair: Chair }) {
   const p = view.seats[seat.id];
-  const sub = standing(view, seat.id, told);
+  const sub = seat.gone ? "left the table" : seat.bot || seat.connected ? standing(view, seat.id, told) : "phone asleep";
   const gets = told ? view.reveal?.shares.find((x) => x.who === seat.id)?.cards : undefined;
   return (
     <li className="cht-seat" style={at(chair)} data-shade={involved(seat.id, view) ? undefined : ""}>
@@ -240,7 +244,13 @@ function PileLabel({ view, table }: { view: View; table: TableView }) {
   return (
     <>
       <p className="cht-count">{pile === 1 ? "1 card" : `${pile} cards`}</p>
-      {last && <p className="cht-stake">If nobody calls, {table.who(claim.who).name} wins!</p>}
+      {last && (
+        <p className="cht-stake">
+          If nobody calls,
+          <br />
+          {table.who(claim.who).name} wins!
+        </p>
+      )}
     </>
   );
 }
@@ -251,10 +261,9 @@ function Shares({ view, chair, going }: { view: View; chair: (id: PlayerId) => C
   const under = pile - cards.length;
   return shares.map(({ who }, k) => {
     const to = chair(who);
-    const size = Math.floor(under / shares.length) + (k < under % shares.length ? 1 : 0);
     return (
       <div key={who} className="cht-share" data-going={going ? "" : undefined} style={{ "--tx": `${to.x}rem`, "--ty": `${to.y - 10}rem` } as CSSProperties}>
-        <Pile size={size} />
+        <Pile size={under} share={[k, shares.length]} />
       </div>
     );
   });
@@ -290,7 +299,7 @@ function Stamp({ tone, title, children }: { tone: "mint" | "coral" | "gold"; tit
   return (
     <span className="cht-verdict" data-tone={tone}>
       <strong>{title}</strong>
-      <span>{children}</span>
+      {children && <span>{children}</span>}
     </span>
   );
 }
@@ -298,7 +307,7 @@ function Stamp({ tone, title, children }: { tone: "mint" | "coral" | "gold"; tit
 /** Who gets the pile. With more than two of them, the numbers on their plates say who. */
 function takes({ shares, pile }: NonNullable<View["reveal"]>): string {
   const [a, b] = shares.map((x) => `{${x.who}}`);
-  if (shares.length === 1) return pile === 1 ? `${a} takes it back.` : `${a} takes all ${pile} cards.`;
+  if (shares.length === 1) return pile === 1 ? `${a} takes it.` : `${a} takes ${pile === 2 ? "both" : `all ${pile}`} cards.`;
   return `${shares.length === 2 ? `${a} and ${b}` : `All ${inWords(shares.length)}`} share the ${pile} cards.`;
 }
 
@@ -322,7 +331,7 @@ function Finale({ view, table, told, chair }: { view: View; table: TableView; to
           <div className="cht-dark" aria-hidden />
           <div className="cht-turned" role="status">
             <Stamp tone="gold" title={winners.length === 1 ? `${names[0]} wins!` : "A tie!"}>
-              {last ? "The last call came to nothing." : winners.length === 1 ? "Nobody has fewer cards." : `${listNames(names)} share the win.`}
+              {last ? null : winners.length === 1 ? "Nobody has fewer cards." : `${listNames(names)} share the win.`}
             </Stamp>
           </div>
         </>

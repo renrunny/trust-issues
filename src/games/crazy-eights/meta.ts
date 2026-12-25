@@ -44,7 +44,7 @@ const meta: GameMeta = {
     "Down to one card? Press \"Last card!\" before somebody catches you.",
     "First to run out wins the points left in everyone else's hand.",
   ],
-  status: "draft",
+  status: "ready",
   order: 10,
   color: "#ffcc3d",
   seating: "own",
