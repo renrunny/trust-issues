@@ -7,7 +7,7 @@ import { Die } from "@/games/_shared/Die";
 import { plain } from "@/games/_shared/news";
 import { PhoneScreen, Stepper, Turn, useWhy, Why } from "@/games/_shared/Phone";
 import type { PhoneProps, TableView } from "@/hub/contract";
-import { Avatar, Character, cx, type Mood } from "@/hub/kit";
+import { Avatar, Character, cx, sentences, type Mood } from "@/hub/kit";
 import { BidFace, DiceLeft, Returning } from "./art";
 import { verdictAt } from "./pace";
 import type { Mine, Move, Raise, View } from "./rules";
@@ -20,7 +20,7 @@ type Props = PhoneProps<View, Move>;
  * filled in, because "Sam B. is thinking" is one sentence.
  */
 function split(note: string, table: TableView): { title: string; sub?: string } {
-  const [title, ...rest] = note.split(/(?<=[.?!]) /);
+  const [title, ...rest] = sentences(note, ".?!");
   return { title: plain(title.replace(/\.$/, ""), table), sub: rest.length ? plain(rest.join(" "), table) : undefined };
 }
 
@@ -43,7 +43,7 @@ function useCounted(key: string, seconds: number | null): boolean {
 function Help({ text }: { text: string }) {
   return (
     <p className="ld-help">
-      {text.split(/(?<=\.) /).map((sentence) => (
+      {sentences(text).map((sentence) => (
         <span key={sentence}>{sentence} </span>
       ))}
     </p>

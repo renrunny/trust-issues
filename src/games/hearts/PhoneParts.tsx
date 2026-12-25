@@ -10,7 +10,7 @@ import { plain } from "@/games/_shared/news";
 import { cap } from "@/games/_shared/play";
 import { Facts, MiniTrick, PhoneScreen, Turn, usePicked, useWhy, Why } from "@/games/_shared/Phone";
 import type { PhoneProps, PlayerId, TableView } from "@/hub/contract";
-import { Avatar, Character, cx, listNames } from "@/hub/kit";
+import { Avatar, Character, cq, cx, listNames } from "@/hub/kit";
 import { MoonSign, Pips } from "./art";
 import type { Mine, Move, View } from "./rules";
 import { cost, opening, points, QUEEN, queenDown, stillToCome } from "./words";
@@ -23,7 +23,7 @@ const THREE = [0, 1, 2];
 const ONE_ROW = 8;
 
 /** Two rows are a little smaller, and with three players, who hold seventeen cards, smaller still. They grow with the phone. */
-const sizeOf = (hand: readonly Card[]) => (hand.length > 13 ? "clamp(4.5rem, 21cqw, 5.6rem)" : hand.length > ONE_ROW ? "clamp(4.8rem, 22.4cqw, 6rem)" : undefined);
+const sizeOf = (hand: readonly Card[]) => (hand.length > 13 ? cq("clamp(4.5rem, 21cqw, 5.6rem)") : hand.length > ONE_ROW ? cq("clamp(4.8rem, 22.4cqw, 6rem)") : undefined);
 
 /** Three places for cards, and who they go to or came from. */
 function Tray({ cards, who, table, given, onBack }: { cards: readonly Card[]; who: PlayerId; table: TableView; /** They came from this player, and don't go to them. */ given?: boolean; onBack?: (card: Card) => void }) {
