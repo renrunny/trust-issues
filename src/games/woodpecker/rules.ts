@@ -25,11 +25,11 @@ import { AGAIN_MS, COUNT, LAST_SONGS, LAST_SPEED, LEAD, playTimes, revealTimes, 
 import { TUNE, TUNES, type Tune } from "./tunes";
 
 /** For hearing it in the knocks and for hearing it in the notes. The performer gets the same, for each person who does. */
-export const POINTS = { knocks: 3, notes: 1 } as const;
+const POINTS = { knocks: 3, notes: 1 } as const;
 /** With a single listener, both would always score the same, and the turns would decide nothing. */
-export const performerPoints = (listeners: number): number => (listeners === 1 ? 2 : POINTS.knocks);
+const performerPoints = (listeners: number): number => (listeners === 1 ? 2 : POINTS.knocks);
 /** From this many people on there have been so many turns that the last round has to count for more. */
-export const BIG_TABLE = 6;
+const BIG_TABLE = 6;
 /** What a song of the last round is multiplied by. The very last one counts double again. */
 export const lastTimes = (players: number, song: number): number => (players >= BIG_TABLE ? 3 : 2) * (song === LAST_SONGS - 1 ? 2 : 1);
 
