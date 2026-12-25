@@ -278,16 +278,18 @@
 .tv-marquee-low .tv-lamps { inset: 0.52rem; width: calc(100% - 1.04rem); height: calc(100% - 1.04rem); }
 .tv-lamps rect {
   fill: none;
-  stroke: #ffe28a;
+  stroke: #fff3c4;
   stroke-width: 0.72rem;
   stroke-linecap: round;
   animation: tv-lamps 1.2s steps(1) infinite;
 }
 .tv-marquee-low .tv-lamps rect { stroke-width: 0.52rem; }
 .tv-lamps rect[data-turn="b"] { animation-delay: -0.6s; }
+.tv-lamps rect[data-turn="dark"] { stroke: #e2932a; animation: none; }
+/* Opacity, not the color: a changing color would draw the page 60 times a second. */
 @keyframes tv-lamps {
-  0%, 49.9% { stroke: #fff3c4; }
-  50%, 100% { stroke: #e2932a; }
+  0%, 49.9% { opacity: 1; }
+  50%, 100% { opacity: 0; }
 }
 @keyframes tv-hop-on {
   0% { transform: translateY(1.2rem) scale(0.9, 0.7); opacity: 0; }
@@ -519,14 +521,13 @@
   animation: tv-limelight 3.4s ease-out both;
 }
 
-/* The fairy lights take turns. */
-.set-fairy circle { fill: #ffe9a8; }
+/* The fairy lights take turns: the lit half fades off the dark bulbs under it (Sets.tsx). */
 @keyframes set-fairy {
-  0%, 46% { fill: #fff0bd; }
-  54%, 100% { fill: #c98a2b; }
+  0%, 46% { opacity: 1; }
+  54%, 100% { opacity: 0; }
 }
-.set-fairy circle { animation: set-fairy 3.2s ease-in-out infinite alternate; }
-.set-fairy[data-turn="1"] circle { animation-delay: -3.2s; }
+.set-fairy { animation: set-fairy 3.2s ease-in-out infinite alternate; }
+.set-fairy[data-turn="1"] { animation-delay: -3.2s; }
 
 /* ---- Tonight's show ---- */
 

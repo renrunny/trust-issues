@@ -7,15 +7,15 @@ import type { PlayerId } from "@/game/types";
 import { Character, type Costume, type Mood } from "@/components/cast/Character";
 import type { Member } from "@/components/cast/members";
 import { cx } from "@/components/ui";
-import { DoomMark, Name, useTv } from "./bits";
+import { DoomMark, FitName, Name, useTv } from "./bits";
 import "./quick.css";
 
 /** The stage is 76rem wide. */
 export const STAGE = 76;
 
-/** Type for a plate `width` rem wide: as big as `most`, and never under 1.25rem. A longer name is cut off. */
+/** Type for a plate `width` rem wide: as big as `most`, and never under 1.1rem. A longer name is cut off. */
 export function plateType(letters: number, width: number, most = 1.8): number {
-  return Math.max(1.25, Math.min(most, (width - 1.5) / (letters * 0.6)));
+  return Math.max(1.1, Math.min(most, (width - 1.5) / (letters * 0.6)));
 }
 
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
@@ -47,12 +47,19 @@ export function Plate({
 }) {
   const { who } = useTv();
   const p = who(id);
+  const letters = p.name.length + (p.doomed ? 4 : 0);
+  // Two short lines before one that is cut off. The skull makes way for them: it is on the strip below as well.
+  const two = p.name.includes(" ") && letters * 0.6 * 1.25 > width - 1.5;
   return (
     <span className={cx("tv-placard quick-plate", className)} data-tone={tone} style={{ maxWidth: `${width}rem`, ...style }}>
-      <span className="flex items-center justify-center leading-tight font-extrabold" style={{ fontSize: `${plateType(p.name.length + (p.doomed ? 4 : 0), width, most)}rem` }}>
-        <span className="truncate pr-[0.08em]">{p.name}</span>
-        {p.doomed && <DoomMark />}
-      </span>
+      {two ? (
+        <FitName name={p.name} width={width - 1.3} most={1.3} least={1.05} split={1.2} className="font-extrabold" />
+      ) : (
+        <span className="flex items-center justify-center leading-tight font-extrabold" style={{ fontSize: `${plateType(letters, width, most)}rem` }}>
+          <span className="truncate pr-[0.08em]">{p.name}</span>
+          {p.doomed && <DoomMark />}
+        </span>
+      )}
       {children}
     </span>
   );

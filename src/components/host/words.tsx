@@ -145,17 +145,43 @@ export function cellFor(n: number, widest = 17): number {
 /** Biggest type for a name when its owner has `width` rem of the floor. */
 const plateSize = (width: number) => Math.max(1.25, Math.min(2, width * 0.15));
 
+/** Below this, two short lines read better than one. */
+const SMALL = 1.25;
+
+/** How big the longest of these lines can be on a plate with `room` rem. */
+const plateFit = (rows: readonly string[], room: number) => (room - 0.4) / (Math.max(...rows.map(width)) * 1.04 + 0.76);
+
+/** "Grandma Jo", or "Grandma" and "Jo" where one line would get too small for the couch. */
+function plateRows(name: string, room: number): string[] {
+  const gaps = [...name].flatMap((c, i) => (c === " " ? [i] : []));
+  if (!gaps.length || plateFit([name], room) >= SMALL) return [name];
+  const cut = gaps.reduce((best, i) => (Math.abs(i - name.length / 2) < Math.abs(best - name.length / 2) ? i : best));
+  return [name.slice(0, cut), name.slice(cut + 1)];
+}
+
 /**
- * The name at somebody's feet, all of it: it gets smaller before it gets cut.
- * Who is doomed is on the strip below, all night long.
+ * The name at somebody's feet, all of it: it gets smaller, or takes a second
+ * line that goes up over their shoes, before it gets cut. Who is doomed is on
+ * the strip below, all night long.
  */
 export function Plate({ id, room, most, tone, className, style }: { id: PlayerId; /** Rem. */ room: number; most?: number; tone?: string; className?: string; style?: CSSProperties }) {
   const { who } = useTv();
   const { name } = who(id);
-  const size = Math.max(1.05, Math.min(most ?? plateSize(room), (room - 0.4) / (width(name) * 1.04 + 0.76)));
+  const rows = plateRows(name, room);
+  const two = rows.length > 1;
+  const size = Math.max(1.05, Math.min(two ? SMALL : (most ?? plateSize(room)), plateFit(rows, room)));
   return (
-    <span className={cx("w-plate", className)} data-tone={tone} style={{ fontSize: `${size.toFixed(2)}rem`, maxWidth: `${room}rem`, ...style }}>
-      {name}
+    <span
+      className={cx("w-plate", className)}
+      data-tone={tone}
+      style={{ fontSize: `${size.toFixed(2)}rem`, maxWidth: `${room}rem`, ...style, ...(two ? { lineHeight: 1, marginTop: `calc(${style?.marginTop ?? "0rem"} - 0.85em)` } : {}) }}
+    >
+      {rows.map((row, i) => (
+        <span key={i} className="block truncate">
+          {row}
+          {i < rows.length - 1 && " "}
+        </span>
+      ))}
     </span>
   );
 }
@@ -171,7 +197,6 @@ export function Person({
   shade,
   over,
   bare,
-  covered,
   className,
   style,
 }: {
@@ -190,8 +215,6 @@ export function Person({
   over?: ReactNode;
   /** No plate. */
   bare?: boolean;
-  /** Keeps the room for the plate, because something else is about to land there. */
-  covered?: boolean;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -205,7 +228,7 @@ export function Person({
       {bare ? (
         <span className="sr-only">{p.name}</span>
       ) : (
-        <Plate id={id} room={room} tone={tone} className={cx(shade && "w-shade", covered && "opacity-0")} style={{ marginTop: `${-0.24 * size}rem` }} />
+        <Plate id={id} room={room} tone={tone} className={shade ? "w-shade" : undefined} style={{ marginTop: `${-0.24 * size}rem` }} />
       )}
     </span>
   );
@@ -397,6 +420,9 @@ export function Desks({
   const cell = cellFor(n, 17.5);
   const size = Math.min(biggest, cell);
   const sheet = Math.min(6.4, cell * 0.62);
+  // The sign may be wider than the front of the desk, as long as it leaves the neighbors alone.
+  const sign = Math.max(cell * 0.9 - 1.1, Math.min(8, cell - 0.35));
+  const tall = ids.some((id) => plateRows(who(id).name, sign).length > 1);
   return (
     <ul className="w-floor mt-auto flex items-end justify-center" aria-label="Who is done">
       {ids.map((id, i) => {
@@ -408,7 +434,9 @@ export function Desks({
             <span className="w-desk-top" style={{ width: "94%" }} />
             <span className="w-desk-front gap-[0.45rem]">
               {card ? card(id, i, sheet) : <NoteArt done={isDone} busy={busy === id} style={{ fontSize: `${sheet}rem` }} />}
-              <Plate id={id} room={cell * 0.9 - 1.1} most={plateSize(cell) * 0.9} />
+              <span className="flex items-end justify-center" style={tall ? { height: "3rem" } : undefined}>
+                <Plate id={id} room={sign} most={plateSize(cell) * 0.9} />
+              </span>
               <span className="sr-only">{isDone ? "done" : "still writing"}</span>
             </span>
           </li>

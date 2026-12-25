@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 const CHEAP = new Set(["transform", "opacity", "translate", "scale", "rotate", "animation-timing-function"]);
 /** Not cured yet, or not worth it: on for a moment, or in another game. */
-const KNOWN = new Set(["glow", "eu-turn", "set-fairy", "tv-lamps"]);
+const KNOWN = new Set(["glow", "eu-turn"]);
 
 const css = globSync("src/**/*.css").map((f) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")).join("\n");
 

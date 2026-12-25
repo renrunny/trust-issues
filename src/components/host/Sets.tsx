@@ -141,8 +141,14 @@ const TRIMMINGS: Record<SeasonId, ReactNode> = {
       <path d={swags} stroke="#17654a" strokeWidth="14" />
       <path d={swags} stroke="#080516" strokeWidth="21" strokeDasharray="2.5 9.5" strokeLinecap="butt" opacity=".55" />
       <path d={swags} stroke="#2a8f66" strokeWidth="6" strokeDasharray="4 8" strokeLinecap="butt" transform="translate(0 -3)" />
+      {/* Every bulb is drawn dark first. The lit ones lie on top and take turns. */}
+      <g fill="#c98a2b" stroke="#080516" strokeWidth="3">
+        {along(4).map((p) => (
+          <circle key={p.n} cx={p.x} cy={p.y + 4} r="6" />
+        ))}
+      </g>
       {[0, 1].map((turn) => (
-        <g key={turn} className="set-fairy" data-turn={turn} stroke="#080516" strokeWidth="3">
+        <g key={turn} className="set-fairy" data-turn={turn} fill="#fff0bd" stroke="#080516" strokeWidth="3">
           {along(4)
             .filter((p) => p.n % 2 === turn)
             .map((p) => (

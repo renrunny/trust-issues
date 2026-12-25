@@ -31,10 +31,11 @@ const TWIST_AT = 1.9;
 export function AutoBar({ className }: { className?: string }) {
   const clock = useClock();
   if (clock.seconds === null) return null;
-  const fraction = clock.total ? Math.min(1, Math.max(0, (clock.ms ?? 0) / (clock.total * 1000))) : 0;
+  // One glide a second, to where it will be when that second is over (see Draining in Frame.tsx).
+  const left = clock.total ? Math.min(1, Math.max(0, clock.seconds - 1) / clock.total) : 0;
   return (
     <div className={cx("h-[0.6rem] overflow-hidden rounded-full bg-white/15", className)} role="timer" aria-label={clock.paused ? "Paused" : `Moving on in ${clock.seconds} seconds`}>
-      <div className={cx("h-full rounded-full", clock.paused ? "bg-mute" : "bg-gold")} style={{ width: `${fraction * 100}%`, transition: "width 200ms linear" }} />
+      <div className={cx("h-full rounded-full", clock.paused ? "bg-mute" : "bg-gold")} style={{ transform: `translateX(${(left - 1) * 100}%)`, transition: "transform 1s linear" }} />
     </div>
   );
 }
@@ -95,6 +96,8 @@ function Seal({ mult, at, size = 7.4, className }: { mult: number; at: number; s
 function Bulbs({ count }: { count: number }) {
   return (
     <svg className="tv-lamps" aria-hidden>
+      {/* All of them dark. The lit ones lie on top. */}
+      <rect width="100%" height="100%" rx="14" pathLength={count} strokeDasharray="0 0.5" data-turn="dark" />
       {[0, 0.5].map((shift) => (
         <rect key={shift} width="100%" height="100%" rx="14" pathLength={count} strokeDasharray="0 1" strokeDashoffset={-shift} data-turn={shift ? "b" : "a"} />
       ))}
