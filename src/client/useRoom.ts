@@ -74,6 +74,8 @@ const NEEDS_SEQ = new Set<string>([
  * tick action in game/engine.ts), or the moment would be played again.
  */
 const MAX_HOLD_MS = 3500;
+/** After zero, an answer that was tapped just in time gets this long to arrive before the TV ends the step. */
+const LATE_POST_MS = 600;
 
 /**
  * The show, seen through the hub's connection.
@@ -100,11 +102,12 @@ export function useShowRoom(hub: Hub, talking?: () => boolean): RoomHandle {
   const seq = view?.seq;
   const deadline = view?.deadline;
   const isHost = session?.who === "host";
-  const mayTick = session !== null && (isHost || (view !== null && isInputStep(view)));
+  const asking = view !== null && isInputStep(view);
+  const mayTick = session !== null && (isHost || asking);
   useEffect(() => {
     if (!mayTick || seq === undefined || deadline === null || deadline === undefined) return;
     // The TV asks first; phones follow a moment later in case the TV is asleep.
-    const jitter = isHost ? 0 : 400 + Math.random() * 1200;
+    const jitter = (asking ? LATE_POST_MS : 0) + (isHost ? 0 : 400 + Math.random() * 1200);
     let timer: ReturnType<typeof setTimeout>;
     let stopped = false;
     const arm = (delay: number) => {
@@ -134,7 +137,7 @@ export function useShowRoom(hub: Hub, talking?: () => boolean): RoomHandle {
       stopped = true;
       clearTimeout(timer);
     };
-  }, [seq, deadline, isHost, mayTick, send, serverNow, peek, talking]);
+  }, [seq, deadline, isHost, asking, mayTick, send, serverNow, peek, talking]);
 
   const fuse = view?.fuse === true && view.pausedLeft === null;
   useEffect(() => {
