@@ -166,15 +166,17 @@ export interface RoundStory {
 export const rankIn = (scores: ReadonlyMap<PlayerId, number>, id: PlayerId) => 1 + [...scores.values()].filter((x) => x > (scores.get(id) ?? 0)).length;
 
 /**
- * Everybody's points before the round. Nobody goes below zero, so after a loss
- * somebody at zero may have had anything up to that: they are left out, except
- * in the first round, which they started with nothing.
+ * Everybody's points before the round. The beat says so. In a show that was
+ * already on when it learned to, somebody at zero after a loss may have had
+ * anything up to that: they are left out, except in the first round.
  */
 export function scoresBefore(view: ClientView, beat: BeatOf<"scores">): Map<PlayerId, number> {
   const old = new Map<PlayerId, number>();
   for (const p of playersOf(view)) {
     const total = beat.deltas[p.id]?.total ?? 0;
-    if (p.score > 0 || total >= 0) old.set(p.id, Math.max(0, p.score - total));
+    const was = beat.before?.[p.id];
+    if (was !== undefined) old.set(p.id, was);
+    else if (p.score > 0 || total >= 0) old.set(p.id, Math.max(0, p.score - total));
     else if (view.progress.question <= 1) old.set(p.id, 0);
   }
   return old;
