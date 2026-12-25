@@ -30,7 +30,7 @@ const meta: GameMeta = {
     "Vote for the best one. It becomes Exhibit A and wins a bonus, if its owner voted too.",
     "The last round is about the people in the room, and right picks count double.",
   ],
-  status: "draft",
+  status: "ready",
   color: "#a0d468",
 };
 

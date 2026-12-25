@@ -14,7 +14,7 @@ export const JUDGE = {
   /** The first run of the game. Every line explains it. */
   fetchFirst: [
     "Fetch what your phone asks for. Then we guess what it asked.",
-    "Bring what your phone asks for. The others guess the order.",
+    "Fetch it fast. The others guess what you were asked for.",
     "Your phone wants something. Get it. We guess what it wanted.",
   ],
   fetch: [
@@ -35,6 +35,8 @@ export const JUDGE = {
     "We are all looking at the door, {names}.",
     "{names}. We can hear you in there.",
   ],
+  /** The clock has stopped. */
+  allBack: ["Everybody is back. Sit down."],
   /** Everybody sits down and sees a board for the first time. */
   docketFirst: ["Be seated. Six orders. Some of them were yours.", "Six orders on the board. Now, who was asked for what?"],
   docket: [
@@ -58,7 +60,7 @@ export const JUDGE = {
     "Up it goes, {names}. No words, no acting.",
     "{names}, lift the evidence. No words, no acting.",
     "Next. {names}, hold it up. Keep still, say nothing.",
-    "{names}, let the thing speak for itself. No acting.",
+    "{names}, let the thing speak. No acting.",
   ],
   lookPair: [
     "{names}, hold them up. No words, no acting.",
@@ -140,8 +142,8 @@ export const JUDGE = {
   ],
   vote: [
     "Hold them all up. Which one is Exhibit A?",
-    "Last look. Which one goes on the shelf as Exhibit A?",
-    "Everything up. Which one deserves to be Exhibit A?",
+    "Last look. Which one is Exhibit A?",
+    "Everything up. Which one is Exhibit A?",
   ],
   /** Everybody has voted but them. */
   chase: ["{names}, the court needs your vote.", "The count is short. {names}, your phone.", "{names}. Vote. Then we can all go home."],
@@ -158,7 +160,7 @@ export const JUDGE = {
   over: [
     "Court is adjourned. Please put everything back.",
     "Case closed. Somebody owes the kitchen an apology.",
-    "That is all. The judge was never here.",
+    "That is all. I was never here.",
     "Court is adjourned. The shelf stays.",
   ],
 } as const satisfies Record<string, readonly string[]>;

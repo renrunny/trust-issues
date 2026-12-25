@@ -24,6 +24,7 @@ import {
 } from "@/games/exhibit-a/engine";
 import meta from "@/games/exhibit-a/meta";
 import rules, { type Move, type State, type View } from "@/games/exhibit-a/rules";
+import { cardBox, caseNow, decoyOf, DROP, faceSpots, lineSpots, linesOf, shadowAt, shadowFrom, stampAt, stampBeats, stampFalls, verdictBeats, verdictFalls, wayIn, type Box } from "@/games/exhibit-a/stage";
 import { isRefusal, type Table } from "@/hub/contract";
 import { extendTable, startTable, type TableCtx } from "@/hub/table";
 import { TestTable } from "../hub/harness";
@@ -62,7 +63,8 @@ const match = (t: TestTable, right: readonly string[]) => {
   for (const of of up)
     for (const id of s.here) {
       if (up.includes(id)) continue;
-      const wrong = seen(t, id).board.find((o) => !o.by && o.id !== s.orders[of] && o.id !== s.orders[id])!.id;
+      const used = up.map((x) => s.matches[x]?.[id]);
+      const wrong = seen(t, id).board.find((o) => !o.by && o.id !== s.orders[of] && o.id !== s.orders[id] && !used.includes(o.id))!.id;
       t.move(id, { type: "match", of, order: right.includes(id) ? s.orders[of] : wrong });
     }
 };
@@ -378,6 +380,15 @@ describe("running", () => {
     expect(left(t)).toBeCloseTo(SECONDS.fetchFirst - 8, 1);
   });
 
+  it("sits everybody down when nobody is out there any more", () => {
+    const t = table(4);
+    back(t, "p1", "p2", "p3");
+    expect(JUDGE.allBack).not.toContain(seen(t, null).says);
+    back(t, "p4");
+    expect(state(t).phase).toBe("fetch");
+    expect(JUDGE.allBack).toContain(seen(t, null).says);
+  });
+
   it("starts without whoever is missing, but takes a tap that was on its way", () => {
     const t = table(4);
     back(t, "p1", "p2");
@@ -456,14 +467,28 @@ describe("the gavel", () => {
     const t = table(4);
     back(t, "p1");
     t.now += 47_000;
+    expect(seen(t, null).tooLate).toBe(SECONDS.rush);
     t.move("p1", { type: "knock" });
     expect(left(t)).toBeCloseTo(3, 1);
+    // The TV can tell this bang from one that took a second.
+    expect(seen(t, null)).toMatchObject({ knocks: { p1: 1 }, taken: 0 });
     back(t, "p2", "p3", "p4");
     expect(refused(t, "p1", { type: "knock" })).toBe(true);
     const two = table(2);
     back(two, "p1");
     expect(seen(two, "p1").mine!.knocks).toBe(0);
     expect(refused(two, "p1", { type: "knock" })).toBe(true);
+  });
+
+  it("starts every run with a clean slate", () => {
+    const t = table(4);
+    back(t, "p1");
+    t.move("p1", { type: "knock" });
+    t.move("p1", { type: "knock" });
+    expect(seen(t, null).taken).toBe(2);
+    until(t, "docket");
+    until(t, "fetch");
+    expect(seen(t, null)).toMatchObject({ round: 2, taken: 0, knocks: {} });
   });
 });
 
@@ -508,7 +533,7 @@ describe("late evidence", () => {
   it("lets somebody without an exhibit judge, and doesn't pay them for nothing", () => {
     const t = late(4, "p4");
     const v = seen(t, "p4");
-    expect(v.empty).toEqual(["p4"]);
+    expect(v.exhibits.map((e) => e.id)).not.toContain("p4");
     expect(v.out).toEqual(["p4"]);
     expect(v.mine!.ask).toBe(v.stand[0]);
     match(t, ["p4"]);
@@ -529,10 +554,33 @@ describe("late evidence", () => {
   it("saves a round in which nobody was back in time", () => {
     const t = table(4);
     until(t, "docket");
+    expect(JUDGE.docketNobody).toContain(seen(t, null).says);
+    const before = t.step;
+    t.now += 1500;
     back(t, "p2");
     expect(state(t).line).toEqual([{ board: 0, who: ["p2"] }]);
+    // The court sits down once more, with six orders to read this time.
+    expect(state(t).phase).toBe("docket");
+    expect(t.step).not.toBe(before);
+    expect(left(t)).toBeCloseTo(SECONDS.docket, 1);
+    expect(seen(t, null).board).toHaveLength(6);
+    expect(JUDGE.docketNobody).not.toContain(seen(t, null).says);
     until(t, "look");
     expect(seen(t, null).stand).toEqual(["p2"]);
+  });
+
+  it("isn't missed any more by a judge who can see it coming in", () => {
+    const t = table(4);
+    back(t, "p1", "p2");
+    until(t, "docket");
+    expect(seen(t, null).says).toMatch(/Cy and Dee/);
+    const { step } = t;
+    back(t, "p3");
+    expect(seen(t, null).says).toMatch(/Dee/);
+    expect(seen(t, null).says).not.toMatch(/Cy/);
+    back(t, "p4");
+    expect(seen(t, null).says).not.toMatch(/Cy|Dee/);
+    expect(t.step).toBe(step);
   });
 
   it("joins somebody who would stand alone when people stand up in pairs", () => {
@@ -970,12 +1018,141 @@ describe("two people and ten people", () => {
     t.move(juror, { type: "match", of: a, order: s.orders[a] });
     expect(seen(t, juror).mine!.ask).toBe(b);
     expect(seen(t, null).in).not.toContain(juror);
-    t.move(juror, { type: "match", of: b, order: seen(t, juror).board.find((o) => o.id !== s.orders[b] && o.id !== s.orders[juror])!.id });
+    // Two people never have the same order, so whoever gives it to the second one takes it from the first.
+    t.move(juror, { type: "match", of: b, order: s.orders[a] });
+    expect(seen(t, juror).mine!.picks).toEqual({ [b]: s.orders[a] });
+    expect(seen(t, juror).mine!.ask).toBe(a);
+    expect(seen(t, null).in).not.toContain(juror);
+    t.move(juror, { type: "match", of: a, order: s.orders[b] });
+    expect(seen(t, null).in).toContain(juror);
+    // And if both have an answer they change places.
+    t.move(juror, { type: "match", of: a, order: s.orders[a] });
+    expect(seen(t, juror).mine!.picks).toEqual({ [a]: s.orders[a], [b]: s.orders[b] });
+    t.move(juror, { type: "match", of: b, order: seen(t, juror).board.find((o) => o.id !== s.orders[a] && o.id !== s.orders[b] && o.id !== s.orders[juror])!.id });
     expect(seen(t, null).in).toContain(juror);
     until(t, "stamp");
     expect(seen(t, null).stamp!.cases.map((c) => c.of)).toEqual([6, 6]);
     until(t, "defend");
     expect(seen(t, null).speaker).toBe(b);
+  });
+});
+
+describe("the giant stamp", () => {
+  const order = ["u", "v", "w", "x", "y", "z"];
+  const ruling = (...picks: Record<string, string>[]) => rule(picks.map((_, i) => `e${i}`), { e0: "x", e1: "y" }, Object.fromEntries(picks.map((p, i) => [`e${i}`, p])));
+  const middle = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+
+  it("hangs over somebody who is wrong before it comes down where it should", () => {
+    const { cases } = ruling({ a: "u", b: "u", c: "x", d: "w" });
+    expect(decoyOf(cases[0], order)).toBe("u");
+    const [f] = stampFalls(cases, order, false);
+    const first = shadowAt(shadowFrom(f) + f.come + 0.1, f)!;
+    expect(first).toMatchObject(middle(cardBox(0, false)));
+    const last = shadowAt(f.hit - DROP - 0.01, f)!;
+    expect(last.x).toBeCloseTo(middle(cardBox(3, false)).x, 0);
+    expect(last.y).toBeCloseTo(middle(cardBox(3, false)).y, 0);
+    // And says nothing before that: with everybody right it starts in the middle of the board.
+    const [g] = stampFalls(ruling({ a: "x", b: "x" }).cases, order, false);
+    expect(shadowAt(shadowFrom(g) + 0.1, g)!.x).toBe(912);
+  });
+
+  it("has its shadow up only after the faces have landed, and one thing happens after the other", () => {
+    for (const stamp of [ruling({ a: "u", b: "x", c: "w" }), ruling({ a: "u", b: "x", c: "w", d: "v" }, { a: "y", b: "u" })]) {
+      const falls = stampFalls(stamp.cases, order, false);
+      const beats = stampBeats(stamp, falls);
+      const when = (name: string) => beats.find((b) => b.name === name)!.at;
+      stamp.cases.forEach((_, i) => {
+        const names = [`picks:${i}`, `aim:${i}`, `slide:${i}`, `fall:${i}`, `stamp:${i}`, `react:${i}`, `points:${i}`].map(when);
+        expect(names).toEqual([...names].sort((a, b) => a - b));
+        expect(stampAt(when(`stamp:${i}`), falls[i])).not.toBeNull();
+      });
+    }
+  });
+
+  it("gives nothing away by the way the faces stand on a card", () => {
+    const people = ["a", "b", "c", "d"];
+    const spots = (right: string) => faceSpots({ ...ruling({ a: "u", b: "u", c: "x", d: "x" }).cases[0], order: right }, order, false, people);
+    expect(spots("u")).toEqual(spots("x"));
+    for (const [id, card] of [["a", 0], ["b", 0], ["c", 3], ["d", 3]] as const) {
+      const box = cardBox(card, false);
+      const { x, y } = spots("x")[id];
+      expect(x - 24).toBeGreaterThan(box.x);
+      expect(y + 24).toBeLessThanOrEqual(box.y + box.h);
+    }
+  });
+
+  it("is about one of two exhibits at a time, and then about the one who explains", () => {
+    const stamp = { ...ruling({ a: "u", b: "x" }, { a: "y", b: "u" }), nobodys: [] };
+    const after = (t: number) => {
+      const beats = stampBeats(stamp, stampFalls(stamp.cases, order, false));
+      return (name: string) => beats.some((b) => b.name === name && b.at <= t);
+    };
+    const show = { phase: "stamp", stamp, speaker: null } as unknown as View;
+    const { cases } = stampTimes(2);
+    expect([0, cases[0].picks, cases[0].points, cases[1].picks, 99].map((t) => caseNow(show, after(t)))).toEqual([-1, 0, 0, 1, 1]);
+    expect(caseNow({ ...show, phase: "defend", speaker: "e0" }, () => false)).toBe(0);
+    expect(caseNow({ ...show, phase: "look", stamp: undefined }, () => true)).toBe(-1);
+  });
+
+  it("makes somebody Exhibit A after the last vote has landed, and a tie one after the other", () => {
+    const sheet = (x: number): Box => ({ x, y: 340, w: 200, h: 184 });
+    const sheets = { a: sheet(0), b: sheet(210), c: sheet(420), d: sheet(630) };
+    const one = count([{ by: "a", for: "b" }, { by: "b", for: "c" }, { by: "c", for: "b" }, { by: "d", for: "b" }], 3);
+    const times = verdictTimes(one.votes.length, one.winners.length);
+    const [f] = verdictFalls(one, sheets);
+    expect(f.box).toBe(sheets.b);
+    expect(f.over).toEqual([sheets.c]);
+    expect(shadowFrom(f)).toBeGreaterThan(times.votes.at(-1)!);
+    expect(times.lift - times.winner).toBeGreaterThanOrEqual(0.8);
+    expect(times.points).toBeGreaterThan(times.lift);
+    const tie = count([{ by: "a", for: "b" }, { by: "b", for: "a" }], 3);
+    const falls = verdictFalls(tie, sheets);
+    expect(falls).toHaveLength(2);
+    expect(falls[1].hit - falls[0].hit).toBeCloseTo(0.4);
+    const when = (name: string) => verdictBeats(tie).find((b) => b.name === name)!.at;
+    expect(when("winner")).toBeCloseTo(falls[0].hit);
+    expect(when("stamp:1")).toBeCloseTo(falls[1].hit);
+    expect(when("lift") - when("stamp:1")).toBeGreaterThanOrEqual(0.79);
+  });
+
+  it("only casts a shadow when all the votes are for somebody who forgot to vote, and does nothing without votes", () => {
+    const v = count([{ by: "a", for: "c" }, { by: "b", for: "c" }], 3);
+    expect(v.winners).toEqual([]);
+    const falls = verdictFalls(v, { a: cardBox(0, false), b: cardBox(1, false), c: cardBox(2, false) });
+    expect(falls.map((f) => f.never)).toEqual([true]);
+    expect(stampAt(falls[0].hit, falls[0])).toBeNull();
+    expect(verdictFalls(count([], 3), {})).toEqual([]);
+  });
+});
+
+describe("the board", () => {
+  it("knows when an order takes a third line", () => {
+    // At these sizes the browser makes three lines, and with one less they would be cut while they are stamped.
+    for (const text of ["Something to hide behind, badly", "A fashion trend that starts tonight", "The quietest thing in this house", "A cheerleader's backup pom-pom"]) expect(linesOf(text, 255, 1.75), text).toBe(3);
+    expect(linesOf("A terrible weapon", 255, 1.75)).toBe(2);
+  });
+});
+
+describe("the room", () => {
+  it("brings everybody in past the front of the bench", () => {
+    const to = { x: 900, y: 500 };
+    const way = Array.from({ length: 41 }, (_, i) => wayIn(to, i / 40));
+    expect(way[0].x).toBe(38);
+    expect(way.at(-1)).toEqual(to);
+    // The bench stands between 104 and 348.
+    for (const p of way) if (p.x > 104 && p.x < 348) expect(p.y).toBeGreaterThan(510);
+  });
+
+  it("has everybody in the line-up stand on the floor and in the picture", () => {
+    for (let n = 1; n <= 10; n++) {
+      const spots = lineSpots(n);
+      expect(spots).toHaveLength(n);
+      for (const s of spots) {
+        expect(s.y).toBeGreaterThanOrEqual(420);
+        expect(s.x - s.size / 2, `${n} people`).toBeGreaterThan(330);
+        expect(s.x + s.size / 2, `${n} people`).toBeLessThanOrEqual(1240);
+      }
+    }
   });
 });
 
@@ -1081,7 +1258,8 @@ function shares(who: readonly string[], games: number): number[] {
   return won.map((n) => n / games);
 }
 
-describe("balance", () => {
+/** Hundreds of whole games: more than the usual five seconds on a busy machine. */
+describe("balance", { timeout: 60_000 }, () => {
   it("lets the careful one, the joker, the child and the armchair all win sometimes", () => {
     const share = shares(["careful", "joker", "child", "armchair"], 180);
     for (const s of share) {
