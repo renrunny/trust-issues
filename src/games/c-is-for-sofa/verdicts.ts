@@ -126,10 +126,10 @@ const VERDICTS: Readonly<Record<Verdict["kind"], readonly Wording[]>> = {
 
 /** A little later, under the photo: hands the room something to shout. */
 const ASKS: readonly Wording[] = [
-  { fits: (t) => !t.live, say: () => "What would you call that?" },
+  { fits: (t) => t.word === "", say: () => "What would you call that?" },
   // The TV counts for them, and that takes a while.
   { fits: (t) => !t.live && !t.quick, say: () => LINES.onThree },
-  { fits: (t) => !t.live, say: (t) => `Hands up. Who says ${t.letter}?` },
+  { fits: (t) => t.word === "", say: (t) => `Hands up. Who says ${t.letter}?` },
   { fits: (t) => t.live, say: () => "Do it again, so we can all see." },
   { fits: (t) => t.live, say: (t) => `Can anybody here do a better ${t.letter}?` },
   { fits: (t) => t.live, say: () => "Which letter is that, honestly?" },

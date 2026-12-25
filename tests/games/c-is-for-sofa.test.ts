@@ -14,7 +14,7 @@ import { aLetter, foundLine, LINES, readLine, ruleLine, waitLine, wasLine, wordL
 import meta from "@/games/c-is-for-sofa/meta";
 import { POSES } from "@/games/c-is-for-sofa/poses";
 import rules, { type Move, type State, type View } from "@/games/c-is-for-sofa/rules";
-import { crowdAt, exhibition, lastPlate, sides } from "@/games/c-is-for-sofa/stage";
+import { besides, crowdAt, exhibition, huntersAt, lastPlate, momentsOf, readersAt, readingAt, sideAt, sides, stretches, tall } from "@/games/c-is-for-sofa/stage";
 import { allLines, choose, speak, starLine, type Case } from "@/games/c-is-for-sofa/verdicts";
 import type { Table } from "@/hub/contract";
 import { TestTable } from "../hub/harness";
@@ -58,7 +58,7 @@ const seats = [
 const caseOf = (word: string, typed: Record<string, string>, photos: (Photo | null)[] = wall, more: Partial<Case> = {}): Case => {
   const guesses = Object.fromEntries(Object.entries(typed).map(([id, w]) => [id, guess(w)]));
   const r = judge(word, photos, guesses, ["a", "b"], { asked: more.asked });
-  return { word, words: r.words, asked: r.asked, verdict: r.verdict, photo: photos[r.verdict.slot] ?? null, makers: ["a", "b"], bodies: false, ...more };
+  return { word, words: r.words, asked: r.asked, verdict: r.verdict, photo: photos[r.verdict.slot] ?? null, makers: ["a", "b"], bodies: false, quick: false, ...more };
 };
 const lines = (...args: Parameters<typeof caseOf>) => allLines(caseOf(...args), seats);
 
@@ -194,6 +194,14 @@ describe("the verdict", () => {
     expect(lines("COLD", { c: "SOLD", d: "SOLD" }, [wood, wood, wood, wood], { bodies: true })).not.toContain("Do it again, so we can all see.");
   });
 
+  it("only offers to count to three when there is time for it", () => {
+    const typed = { c: "SOLD", d: "SOLD" };
+    expect(lines("COLD", typed)).toContain(LINES.onThree);
+    const quick = lines("COLD", typed, wall, { quick: true });
+    expect(quick).not.toContain(LINES.onThree);
+    expect(quick).toContain("Everybody at once: what is it?");
+  });
+
   it("doesn't repeat itself before it has run out of things to say", () => {
     for (const typed of [{ c: "SOLD", d: "SOLD" }, { c: "SOLD", d: "COLD" }, { c: "SOLD", d: "BOLD" }, { c: "COLD", d: "COLD" }]) {
       const c = caseOf("COLD", typed as unknown as Record<string, string>);
@@ -279,6 +287,40 @@ describe("Where things are on the TV", () => {
         expect([hold, land, drop, hands, times.verdict]).toEqual([hold, land, drop, hands, times.verdict].sort((a, b) => a - b));
         expect(land - hold).toBeGreaterThan(teams > 3 ? 0.9 : 1.6);
         expect(times.verdict - hands).toBeGreaterThan(0.3);
+      }
+    }
+  });
+
+  it("lets the question be read, then counts to three, and leaves everybody time to shout", () => {
+    const times = showTimes(4, 2, "same");
+    const said = (counts: boolean) => momentsOf(times, counts).filter((m) => m.at > times.ask! && m.at < times.points);
+    expect(said(true).map((m) => m.what)).toEqual(["count", "count", "count"]);
+    expect(said(true)[0].at - times.ask!).toBeGreaterThan(1.5);
+    expect(times.points - said(true)[2].at).toBeGreaterThan(1.5);
+    expect(new Set(said(false).map((m) => m.what))).toEqual(new Set(["point"]));
+  });
+
+  it("keeps both camps of an argument inside the picture", () => {
+    for (let n = 1; n <= 10; n++) {
+      const all = sideAt(n, 1);
+      expect(all).toHaveLength(n);
+      // The TV shows 32 units more on either side of the scene, and a figure fills about nine tenths of its box.
+      for (const p of all) expect(p.x + p.size * 0.45, `${n}`).toBeLessThan(1248);
+    }
+  });
+
+  it("stands the readers below the photos, however few they are", () => {
+    for (const letters of [3, 4]) {
+      const { k, top } = readingAt(letters, false);
+      for (let n = 1; n <= 9; n++) for (const p of readersAt(n, letters, false)) expect(p.y - p.size * 1.14, `${n} ${letters}`).toBeGreaterThan(top + tall(216) * k - 5);
+    }
+  });
+
+  it("sends whoever is waiting to the other side of the nail", () => {
+    for (const letters of [[3, 3], [4, 4], [4, 4, 4], [4, 4, 4, 4, 4]]) {
+      for (const stretch of stretches(letters)) {
+        const [home] = huntersAt(stretch, 2, 2);
+        for (const [slot, nail] of stretch.spots.entries()) expect(Math.abs(besides(home, stretch, slot).x - nail.x)).toBeGreaterThan(home.size * 0.9);
       }
     }
   });
