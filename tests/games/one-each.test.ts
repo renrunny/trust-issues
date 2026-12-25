@@ -599,8 +599,9 @@ describe("that is not what I heard", () => {
         const left = t.people.filter((p) => !p.gone).length;
         if (s.phase === "show" && rng() < 0.6) doubt(t, me, `p${1 + Math.floor(rng() * t.people.length)}`);
         if (s.phase === "room" && rng() < 0.7) vote(t, me, rng() < 0.5);
-        if (s.phase === "fill" && view(t, me).ask) {
-          const ask = view(t, me).ask!;
+        // Somebody who has left sees nothing, so there is nothing for them to answer.
+        const ask = s.phase === "fill" && !t.people.find((p) => p.id === me)!.gone ? view(t, me).ask : undefined;
+        if (ask) {
           say(t, me, pickOne(ask.choices, rng).say, ask.seat);
         }
         if (left > 1 && rng() < 0.004) t.leave(t.people.filter((p) => !p.gone)[0].id);
