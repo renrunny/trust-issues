@@ -77,7 +77,7 @@ export function versus(view: View, who: Who): string | null {
 const GOSSIP_FOR = 4;
 const OPENING_FOR = 8;
 /** From here on it's the last chance. */
-export const LAST_CHANCE = 4;
+const LAST_CHANCE = 4;
 
 /**
  * The one line on the TV before the bridge opens. `gone` is how long people
@@ -130,7 +130,7 @@ export function verdictLine(view: View, show: Show): string {
   return load - already < 0.4 * (limit - already) ? "It held. It hardly noticed." : "It held.";
 }
 
-/** 1.2 seconds after the snap. The same sentence every time. */
+/** A moment after the snap. The same sentence every time. */
 export function blameLine(view: View, show: Show, who: Who): string {
   const { blamed, walk } = show.trip;
   const n = blamed.length;
@@ -147,8 +147,20 @@ export function payLine(view: View, show: Show, who: Who): string | null {
   return `${geese ? "Two geese, one umbrella." : `One umbrella, ${COUNT[tied.length] ?? tied.length} people.`} Nobody gets the ${view.salvage}.`;
 }
 
-/** Above the fact, small: "A dozen bowling balls: 192 pounds". */
-export const factTitle = (fact: NonNullable<Show["fact"]>): string => `${big(fact.name)}: ${pounds(fact.weight)}`;
+/** Above the fact, small: "A dozen bowling balls: 192 pounds". Just "A cow" if the sentence below says what she weighs. */
+export function factTitle(fact: NonNullable<Show["fact"]>): string {
+  const weight = pounds(fact.weight);
+  const [number] = weight.split(" ");
+  const said: (string | undefined)[] = fact.why.toLowerCase().match(/\d[\d.,]*\d|\w+/g) ?? [];
+  return said.includes(number) || said.includes(COUNT[Number(number)] ?? "-") ? big(fact.name) : `${big(fact.name)}: ${weight}`;
+}
+
+/** On the luggage crossing, once all the suitcases are open. */
+export function mostLine(view: View, show: Show, who: Who): string {
+  const most = Math.max(...Object.values(show.weights));
+  const top = Object.keys(show.weights).filter((id) => show.weights[id] === most);
+  return `${top.length > 3 ? big(`${COUNT[top.length] ?? top.length} people`) : list(top.map(who))} typed the most: ${weigh(view, most)}.`;
+}
 
 /** What it was all about for one person, on their own phone once the points are up. */
 export function phoneLine(show: Show, me: PlayerId): string {

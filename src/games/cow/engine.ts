@@ -53,7 +53,7 @@ export interface Trip {
 }
 
 /** Whatever you carry is worth at least 1: showing up is more than nothing. */
-export const worthOf = (weight: number, limit: number, times = 1): number => Math.max(1, Math.round((weight / limit) * FULL)) * times;
+const worthOf = (weight: number, limit: number, times = 1): number => Math.max(1, Math.round((weight / limit) * FULL)) * times;
 
 export function trip(carriers: readonly Carrier[], limit: number, already = 0, times = 1): Trip {
   const order = carriers.map((c, i) => ({ c, i })).sort((a, b) => a.c.weight - b.c.weight || (a.c.what < b.c.what ? -1 : a.c.what > b.c.what ? 1 : a.i - b.i));
@@ -93,19 +93,23 @@ export const SHOW = {
   first: 1.1,
   firstAfterPassenger: 2.5,
   /** Between two people. A crowd goes faster, so that ten are on within 14 seconds. */
-  gap: (n: number) => Math.min(1.7, 6.9 / Math.max(1, n - 1)),
+  gap: (n: number) => Math.min(1.7, 5.4 / Math.max(1, n - 1)),
   /** Extra, before the last one. Everybody on the bridge holds still. */
-  breath: 1.5,
-  /** The last one stands. Then the gauge starts to climb, and it takes until the verdict. */
+  breath: 1.9,
+  /** The last one stands. Then the measuring board fills up, one block for everybody, and the last block takes until the verdict. */
   climb: 0.5,
-  verdict: 2,
+  verdict: 2.7,
   /** After a snap: silence, and then who did it. */
-  blame: 1.2,
-  payAfterHeld: 1.8,
-  payAfterSnap: 2.8,
+  blame: 1.5,
+  payAfterHeld: 2.1,
+  payAfterSnap: 3.2,
   /** The points have the picture to themselves, umbrella included, before the things left behind are weighed. */
   leftAfterHeld: 1.1,
   leftAfterSnap: 1.7,
+  /** The last crossing counts its points in three beats: +33, x3, +99. In seconds after the first, and everything after that waits for it. */
+  times: 0.55,
+  sum: 1.05,
+  tally: 0.9,
   /** Between two things left behind. */
   tag: (n: number) => Math.min(0.35, 0.75 / Math.max(1, n - 1)),
   /** The same for suitcases: these have a name on them, and people will shout. */
@@ -125,7 +129,7 @@ export interface ShowTimes {
   on: number[];
   /** Everything stops for the last one. Null if there are fewer than two people. */
   hush: number | null;
-  /** The gauge starts to climb, and stops at the verdict. */
+  /** The first block goes up on the measuring board. The last one arrives with the verdict. */
   climb: number;
   /** It holds, or it snaps. */
   verdict: number;
@@ -147,9 +151,11 @@ export interface Shape {
   /** How many things nobody carried. */
   left: number;
   luggage: boolean;
+  /** Everything counts more than once. */
+  more?: boolean;
 }
 
-export function showTimes({ people, passenger, snapped, left, luggage }: Shape): ShowTimes {
+export function showTimes({ people, passenger, snapped, left, luggage, more }: Shape): ShowTimes {
   const already = passenger ? SHOW.already : null;
   const first = passenger ? SHOW.firstAfterPassenger : SHOW.first;
   if (people === 0) return { already, on: [], hush: null, climb: first, verdict: first, blame: null, pay: first, left: [], fact: null, end: first + SHOW.empty };
@@ -158,7 +164,7 @@ export function showTimes({ people, passenger, snapped, left, luggage }: Shape):
   const last = on[people - 1];
   const verdict = last + SHOW.verdict;
   const pay = verdict + (snapped ? SHOW.payAfterSnap : SHOW.payAfterHeld);
-  const from = pay + (snapped ? SHOW.leftAfterSnap : SHOW.leftAfterHeld);
+  const from = pay + (snapped ? SHOW.leftAfterSnap : SHOW.leftAfterHeld) + (more ? SHOW.tally : 0);
   const step = luggage ? SHOW.suitcase(left) : SHOW.tag(left);
   const tags = Array.from({ length: left }, (_, i) => from + i * step);
   const read = (tags.at(-1) ?? from - 0.4) + 0.4;
