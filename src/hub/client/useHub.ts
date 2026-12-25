@@ -125,8 +125,8 @@ export function useHub(code: string, session: Session | null): Hub {
   /** Changes found by the slow poll that no ping announced. */
   const missedRef = useRef(0);
   const refreshRef = useRef<() => void>(() => {});
-  /** One for everything that is being sent, or waits to be sent again: gets it going when the phone wakes up. */
-  const nudgesRef = useRef(new Set<() => void>());
+  /** One for everything that is being sent, or waits to be sent again: gets it going when the phone wakes up, or is just back online. */
+  const nudgesRef = useRef(new Set<(back: boolean) => void>());
 
   const serverNow = useCallback(() => Date.now() + skewRef.current, []);
 
@@ -230,14 +230,14 @@ export function useHub(code: string, session: Session | null): Hub {
       }, base + backoff);
     };
     loop();
-    const wake = () => {
+    const wake = (e: Event) => {
       if (document.hidden) return;
       if (inFlightRef.current && Date.now() - sentRef.current > STUCK_MS) {
         fetchRef.current++;
         inFlightRef.current = false;
         queuedRef.current = false;
       }
-      for (const nudge of [...nudgesRef.current]) nudge();
+      for (const nudge of [...nudgesRef.current]) nudge(e.type === "online");
       refresh();
     };
     document.addEventListener("visibilitychange", wake);
@@ -311,9 +311,12 @@ export function useHub(code: string, session: Session | null): Hub {
         const sentAt = Date.now();
         const cut = new AbortController();
         const limit = setTimeout(() => cut.abort(), patience(attempt, on()));
-        // Like a fetch, a request that was out when the phone fell asleep has probably died.
-        const drop = () => {
-          if (Date.now() - sentAt > STUCK_MS) cut.abort();
+        // Like a fetch, a request that was out when the phone fell asleep or lost its connection has probably died.
+        let dropped = false;
+        const drop = (back: boolean) => {
+          if (!(back && on()) && Date.now() - sentAt <= STUCK_MS) return;
+          dropped = true;
+          cut.abort();
         };
         nudges.add(drop);
         const res = await sendToRoom(code, who, body, cut.signal);
@@ -331,6 +334,7 @@ export function useHub(code: string, session: Session | null): Hub {
           if (res.status === 409 || res.status === 403 || res.status === 404) refresh();
           return { ok: false, code: res.code, message: res.message };
         }
+        if (dropped) continue;
         if (attempt === 1) setOnline(false);
         if (attempt + 1 >= TRIES && (!on() || Date.now() - since > KEEP_MS)) break;
         await new Promise<void>((resolve) => {
