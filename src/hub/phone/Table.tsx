@@ -72,7 +72,7 @@ export function OverPhone({ hub, room, table, me }: { hub: Hub; room: RoomView; 
     <>
       <section className="flex flex-col items-center gap-2 pt-7 text-center" role="status" data-testid="over">
         <Character index={me.avatar} mood={first ? "win" : "idle"} crowned={first} className="animate-pop" style={{ fontSize: "7.5rem" }} />
-        <h1 className="font-display text-4xl font-extrabold">{!mine || !counted ? "That's a game" : first ? "You won!" : `You came ${ordinal(mine.place)}`}</h1>
+        <h1 className="font-display text-4xl font-extrabold">{!mine || !counted ? "That's a game" : entry?.together === "won" ? "You all won" : entry?.together === "lost" ? "You all lost" : first ? "You won!" : `You came ${ordinal(mine.place)}`}</h1>
         <p className="text-lg">{table.results?.headline}</p>
         {mine && counted && (
           <p className="flex items-center gap-2 text-lg font-bold">
@@ -85,7 +85,7 @@ export function OverPhone({ hub, room, table, me }: { hub: Hub; room: RoomView; 
         <ul className="card flex flex-col gap-2 p-4">
           {entry.places.map((p) => (
             <li key={p.id} className="flex items-center gap-3 text-lg">
-              <span className="font-display w-8 shrink-0 font-extrabold">{ordinal(p.place)}</span>
+              {!entry.together && <span className="font-display w-8 shrink-0 font-extrabold">{ordinal(p.place)}</span>}
               <Avatar index={p.avatar} className="text-base" />
               <span className="min-w-0 flex-1 truncate font-bold">{p.name}</span>
               {p.score !== undefined && <span className="text-mute tabular">{p.score.toLocaleString("en-US")}</span>}

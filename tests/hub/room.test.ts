@@ -1,6 +1,6 @@
 /** The room: one set of people, many games. Driven through the pure functions, with the sample game. */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { joinRoom as joinOldGame, newGame } from "@/game/engine";
 import { seededRng } from "@/game/rng";
 import lowball from "@/games/lowball/rules";
@@ -314,6 +314,32 @@ describe("coming and going", () => {
 });
 
 describe("crowns", () => {
+  it("lets everybody win or lose together", () => {
+    for (const [together, crowns, wins] of [
+      ["won", 3, 1],
+      ["lost", 1, 0],
+    ] as const) {
+      const n = night("Ana", "Bo");
+      n.ask(HOST, { do: "open", game: "lowball" });
+      n.ask(HOST, { do: "start" });
+      const rules = n.rules()!;
+      const real = rules.results;
+      const spy = vi.spyOn(rules, "results").mockImplementation((s, seats) => {
+        const r = real(s, seats);
+        return r && { ...r, places: r.places.map((p) => ({ ...p, place: 1 })), together };
+      });
+      n.finish({ p1: 2 });
+      spy.mockRestore();
+      expect(n.view().people.map((p) => [p.crowns, p.wins])).toEqual([
+        [crowns, wins],
+        [crowns, wins],
+      ]);
+      expect(n.view().night[0].together).toBe(together);
+      // Nobody is first in a game that everybody lost: the house's records count first places.
+      expect(n.view().night[0].places.map((p) => p.place)).toEqual(together === "won" ? [1, 1] : [2, 2]);
+    }
+  });
+
   it("pays 3, 2 and 1, and only 1 for coming last", () => {
     const pay = (places: number[]) => places.map((p) => crownsFor(p, places));
     expect(pay([1, 2])).toEqual([3, 1]);

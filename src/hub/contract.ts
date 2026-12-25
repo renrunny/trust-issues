@@ -179,6 +179,12 @@ export interface Results {
   places: { id: PlayerId; place: number; score?: number }[];
   /** The last line on the TV and in tonight's history: "Ana and Bo win, 10 to 7". */
   headline: string;
+  /**
+   * For games that everybody plays on the same side: how it went for all of
+   * them. "won" pays like a shared first place. "lost" is worth one crown each
+   * for having played and is nobody's win, whatever `places` says.
+   */
+  together?: "won" | "lost";
 }
 
 /**
