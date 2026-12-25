@@ -1,0 +1,436 @@
+/* C Is for Sofa: a gallery wall, and the phones that fill it. */
+
+/* ------------------------------------------------------------------ */
+/* Frames. 1em is the width of the frame, wherever it hangs.           */
+/* ------------------------------------------------------------------ */
+
+.c-is-for-sofa-frame {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 1em;
+  height: 1.25em;
+  padding: 0.05em;
+  border: 0.023em solid #22143f;
+  border-radius: 0.02em;
+  background: #f4e7cc;
+}
+.c-is-for-sofa-picture {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 0.017em solid #22143f;
+  background: #fdf5e3;
+}
+.c-is-for-sofa-picture > img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+/* Nothing in it: the wall shows through, and the nail. */
+.c-is-for-sofa-frame[data-empty] { background: none; padding: 0; border-color: #22143f; }
+.c-is-for-sofa-frame[data-empty] > .c-is-for-sofa-picture { border: 0.05em solid #f4e7cc; background: #274560; outline: 0.017em solid #22143f; outline-offset: -0.062em; }
+.c-is-for-sofa-nail {
+  position: absolute;
+  top: 0.16em;
+  left: 0.47em;
+  width: 0.06em;
+  height: 0.06em;
+  border-radius: 50%;
+  background: #cfd6e4;
+  box-shadow: 0 0.035em 0 #22143f;
+}
+.c-is-for-sofa-cloth { position: absolute; z-index: 2; inset: -0.023em; }
+.c-is-for-sofa-cloth > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* ------------------------------------------------------------------ */
+/* The TV                                                              */
+/* ------------------------------------------------------------------ */
+
+.c-is-for-sofa-headline {
+  position: absolute;
+  z-index: 60;
+  top: -0.5rem;
+  left: -1.5rem;
+  right: -1.5rem;
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
+}
+.c-is-for-sofa-round { color: var(--color-gold); font-size: 0.8em; }
+.c-is-for-sofa-round::after { content: ""; display: inline-block; width: 0.16em; height: 0.9em; margin-left: 0.6em; vertical-align: -0.12em; border-radius: 1em; background: #ffffff40; }
+
+.c-is-for-sofa-wall { position: absolute; inset: 0; transform-origin: 50% 38%; will-change: transform; }
+/* A point on the wall; what hangs there is centered under it. */
+.c-is-for-sofa-slot { position: absolute; top: 0; left: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform; }
+.c-is-for-sofa-hung { position: absolute; top: 0; }
+.c-is-for-sofa-lamp { position: absolute; z-index: 1; overflow: visible; pointer-events: none; }
+/* Falls on the wall, never on the photo. */
+.c-is-for-sofa-light { position: absolute; top: 0; overflow: visible; opacity: 0.16; pointer-events: none; transition: opacity 0.12s; }
+.c-is-for-sofa-light[data-off] { opacity: 0; }
+
+.c-is-for-sofa-platebox { position: absolute; left: -4.7rem; width: 9.4rem; height: 4rem; }
+.c-is-for-sofa-plate {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  border: 0.3rem solid #22143f;
+  border-radius: 0.55rem;
+  background: linear-gradient(#0000 48.5%, #22143f 48.5% 51.5%, #0000 51.5%), var(--game, #5aa9e6);
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 3.5rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.c-is-for-sofa-plate > span { position: relative; z-index: 1; }
+/* A red dot: the gallery's way of saying sold. */
+.c-is-for-sofa-sold { position: absolute; top: -0.7rem; right: -0.9rem; width: 1.9rem; height: 1.9rem; border: 0.26rem solid #22143f; border-radius: 50%; background: var(--color-coral); }
+
+.c-is-for-sofa-caption {
+  position: absolute;
+  z-index: 6;
+  top: 21.85rem;
+  left: 50%;
+  display: flex;
+  gap: 0.75em;
+  padding: 0.24em 0.8em 0.32em;
+  border: 0.24rem solid #22143f;
+  border-radius: 0.35em;
+  background: #fbf3e2;
+  color: #22143f;
+  line-height: 1.15;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.c-is-for-sofa-caption b { font-weight: 800; }
+.c-is-for-sofa-caption span { font-weight: 600; }
+
+/* What everybody read, under each frame. */
+.c-is-for-sofa-letters {
+  position: absolute;
+  z-index: 12;
+  top: 0;
+  left: 0;
+  display: grid;
+  width: 0;
+  justify-content: center;
+  gap: 0.15rem 0.6rem;
+}
+.c-is-for-sofa-group { display: flex; align-items: center; gap: 0.16em; animation: c-is-for-sofa-up 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) both; animation-delay: calc(var(--i) * 0.07s); }
+.c-is-for-sofa-letter {
+  display: grid;
+  width: 1.16em;
+  height: 1.16em;
+  place-items: center;
+  border: 0.24rem solid #22143f;
+  border-radius: 0.2em;
+  background: #fbf3e2;
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  line-height: 1;
+}
+.c-is-for-sofa-letter { font-size: 0.8em; }
+.c-is-for-sofa-letter > i { width: 0.36em; height: 0.1em; border-radius: 1em; background: #22143f; }
+.c-is-for-sofa-face { font-size: 0.51em; border: 0.13em solid #22143f; }
+.c-is-for-sofa-group[data-good] { animation: c-is-for-sofa-hop 0.5s cubic-bezier(0.3, 0, 0.5, 1) both; }
+.c-is-for-sofa-group[data-good] .c-is-for-sofa-letter { background: var(--color-mint); }
+.c-is-for-sofa-group[data-bad] { animation: none; }
+.c-is-for-sofa-group[data-bad] .c-is-for-sofa-letter { background: var(--color-coral); }
+.c-is-for-sofa-nod { animation: c-is-for-sofa-up 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) both, c-is-for-sofa-nod 0.5s ease-in-out 0.6s 2; }
+.c-is-for-sofa-letters > * { transition: scale 0.5s cubic-bezier(0.3, 1.2, 0.4, 1); }
+.c-is-for-sofa-letters[data-lean] > * { scale: 1.16; }
+@keyframes c-is-for-sofa-up { from { opacity: 0; transform: translateY(1.4rem); } }
+@keyframes c-is-for-sofa-hop { 40% { transform: translateY(-1rem); } }
+@keyframes c-is-for-sofa-nod { 50% { transform: translateY(0.35rem); } }
+
+/* People. 1em is the width of the figure, and (0, 0) is between their feet. */
+.c-is-for-sofa-walker { position: absolute; bottom: 0; left: -0.5em; width: 1em; height: 1.14em; transform-origin: 50% 100%; }
+.c-is-for-sofa-guest { position: absolute; bottom: -0.09em; left: -0.12em; }
+.c-is-for-sofa-puppet { position: absolute; bottom: -0.03em; left: 0; }
+.c-is-for-sofa-shake { position: absolute; inset: 0; animation: c-is-for-sofa-shake 0.13s linear infinite; }
+@keyframes c-is-for-sofa-shake { 0%, 100% { transform: translateX(calc(var(--shake) * -1)); } 50% { transform: translateX(var(--shake)); } }
+/* --k undoes the size of the figure: what people say and earn is as large for everybody. */
+.c-is-for-sofa-says { position: absolute; bottom: 1.2em; left: 50%; transform: translateX(-50%) scale(var(--k, 1)); transform-origin: 50% 100%; }
+.c-is-for-sofa-says > * { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; }
+/* The tail of the bubble starts inside its outline, not below it. */
+.c-is-for-sofa-says .party-say::after { bottom: -0.36em; }
+.c-is-for-sofa-gain { position: absolute; bottom: 1.14em; left: 50%; display: flex; flex-direction: column; align-items: center; white-space: nowrap; transform: translateX(-50%) scale(var(--k, 1)); transform-origin: 50% 100%; }
+.c-is-for-sofa-gain > b { margin-bottom: 1rem; padding: 0.05em 0.5em 0.1em; border-radius: 0.4em; background: #0c0a1dd9; color: var(--color-gold); font-size: 1.5rem; line-height: 1.2; }
+.c-is-for-sofa-held { position: absolute; bottom: 0.26em; left: 50%; margin-left: -0.5em; }
+.c-is-for-sofa-hollow.c-is-for-sofa-frame > .c-is-for-sofa-picture { background: none; }
+.c-is-for-sofa-hollow .c-is-for-sofa-nail { display: none; }
+.c-is-for-sofa-cheers { animation: c-is-for-sofa-cheers 1.1s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes c-is-for-sofa-cheers { 0%, 100% { transform: none; } 45% { transform: translateY(-0.05em) rotate(-2deg); } }
+
+.c-is-for-sofa-ask {
+  position: absolute;
+  z-index: 45;
+  top: 3.25rem;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 2.7rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.c-is-for-sofa-ask > span { padding: 0.1em 0.7em 0.2em; border-radius: 0.5em; background: var(--color-gold); color: var(--color-gold-ink); }
+
+/* The hunt */
+.c-is-for-sofa-plaque {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: 0.3rem 0.6rem 0.4rem;
+  border: 0.3rem solid #22143f;
+  border-radius: 0.6rem;
+  background: #fbf3e2;
+  color: #22143f;
+  text-align: center;
+  text-wrap: balance;
+  transition: opacity 0.4s;
+}
+.c-is-for-sofa-plaque > b { font-weight: 800; line-height: 1.1; }
+.c-is-for-sofa-plaque > span { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.01em; line-height: 1.08; }
+.c-is-for-sofa-plaque[data-dark] { opacity: 0; }
+/* Where a picture will hang, the wall is a little darker. */
+.c-is-for-sofa-spot { position: absolute; display: block; width: 1em; height: 1.25em; border-radius: 0.03em; background: #284661; transition: opacity 0.4s; }
+.c-is-for-sofa-spot[data-dark] { opacity: 0; }
+.c-is-for-sofa-kept { position: absolute; display: block; }
+.c-is-for-sofa-triple { position: absolute; z-index: 8; top: 3.6rem; right: 1.1rem; color: var(--color-gold); font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-size: 4.2rem; font-weight: 800; line-height: 1; paint-order: stroke; -webkit-text-stroke: 0.16em #22143f; --stamp-tilt: 6deg; }
+.c-is-for-sofa-triple[data-dark] { opacity: 0; }
+
+/* The darkroom: outlines and eyes. */
+.c-is-for-sofa-kept[data-dark] .c-is-for-sofa-frame { border-color: #ff5a47; background: none; }
+.c-is-for-sofa-kept[data-dark] .c-is-for-sofa-picture { visibility: hidden; }
+.c-is-for-sofa-kept[data-dark] .c-is-for-sofa-cloth path:first-child { fill: #3a0d14; stroke: #ff5a47; }
+.c-is-for-sofa-kept[data-dark] .c-is-for-sofa-cloth path + path { stroke: #7a1f22; }
+.c-is-for-sofa-drip { position: absolute; bottom: -0.1em; left: 0.42em; width: 0.09em; height: 0.12em; border-radius: 60% 60% 50% 50% / 90% 90% 40% 40%; background: #ff5a47; animation: c-is-for-sofa-drip 1.2s ease-in infinite; }
+@keyframes c-is-for-sofa-drip { 0% { transform: scale(0.2); } 45% { transform: scale(1); } 100% { opacity: 0; transform: translateY(1.5em); } }
+.c-is-for-sofa-eyes { position: absolute; display: flex; gap: 0.06em; transform: translateX(-50%); animation: c-is-for-sofa-blink 3.1s linear infinite; }
+.c-is-for-sofa-eyes.c-is-for-sofa-still { animation: none; }
+.c-is-for-sofa-eyes > i { width: 0.125em; height: 0.155em; border-radius: 50%; background: radial-gradient(circle at 60% 45%, #1c0710 32%, #ffd9cf 34%); }
+@keyframes c-is-for-sofa-blink { 0%, 90%, 100% { transform: translateX(-50%); } 95% { transform: translateX(-50%) scaleY(0.05); } }
+
+/* The last wall */
+.c-is-for-sofa-hall { position: absolute; inset: 0; transition: opacity 0.6s; }
+.c-is-for-sofa-hall[data-back] { opacity: 0.4; }
+.c-is-for-sofa-word {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.02em 0.6em 0.08em;
+  border: 0.2rem solid #22143f;
+  border-radius: 0.3em;
+  background: var(--game, #5aa9e6);
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Phones                                                              */
+/* ------------------------------------------------------------------ */
+
+.c-is-for-sofa-catch {
+  align-self: center;
+  max-width: 100%;
+  padding: 0.5rem 1rem 0.6rem;
+  border: 3px solid #22143f;
+  border-radius: 0.8rem;
+  background: #fbf3e2;
+  color: #22143f;
+  font-size: 1.12rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+.c-is-for-sofa-catch[data-big] { font-size: 1.45rem; padding: 0.7rem 1.1rem 0.85rem; }
+.c-is-for-sofa-mates { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; }
+.c-is-for-sofa-quiet {
+  min-height: 3rem;
+  align-self: center;
+  padding: 0 1rem;
+  color: var(--color-mute);
+  font-size: 1.02rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.c-is-for-sofa-lost { color: #ff9aac; font-size: 1.1rem; font-weight: 800; text-align: center; }
+
+/* The word as frames, two by two. */
+.c-is-for-sofa-pair {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.7rem 0.9rem;
+  /* Two rows of frames, whatever the phone leaves for them. */
+  font-size: min(9.4rem, 42vw, (100dvh - 20.5rem) / 2.62);
+}
+.c-is-for-sofa-cell { position: relative; display: block; width: 1em; cursor: pointer; touch-action: manipulation; }
+.c-is-for-sofa-cell:disabled { cursor: default; }
+.c-is-for-sofa-cell:active:not(:disabled) { transform: scale(0.97); }
+.c-is-for-sofa-cell:focus-within { outline: 3px solid var(--color-sky); outline-offset: 3px; border-radius: 0.3rem; }
+.c-is-for-sofa-cell .c-is-for-sofa-nail { display: none; }
+.c-is-for-sofa-big {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #f4e7cc;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  line-height: 1;
+}
+.c-is-for-sofa-big { font-size: 0.62em; }
+.c-is-for-sofa-big[data-lost] { color: var(--color-coral); }
+.c-is-for-sofa-corner {
+  position: absolute;
+  bottom: -0.02em;
+  left: -0.02em;
+  display: grid;
+  min-width: 1.45em;
+  height: 1.45em;
+  place-items: center;
+  border: 3px solid #22143f;
+  border-radius: 0.3em;
+  background: var(--game, #5aa9e6);
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.17em;
+  font-weight: 800;
+  line-height: 1;
+}
+.c-is-for-sofa-corner[data-lost] { background: var(--color-coral); }
+
+/* The camera */
+.c-is-for-sofa-finder { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 0.8rem; }
+/* Dark all the way to the edges, below the bar with the countdown. */
+.c-is-for-sofa-finder::before, .c-is-for-sofa-hands::before, .c-is-for-sofa-down::before { content: ""; position: fixed; z-index: 0; inset: 0; background: #0b0a16; }
+.c-is-for-sofa-finder > *, .c-is-for-sofa-hands > *, .c-is-for-sofa-down > * { position: relative; z-index: 1; }
+.c-is-for-sofa-finder-frame {
+  position: relative;
+  overflow: hidden;
+  /* As large as it goes with the letters and the buttons below it. */
+  height: min(100dvh - 18.2rem, (100vw - 2.4rem) * 1.25, 30rem);
+  aspect-ratio: 4 / 5;
+  border: 0.55rem solid #f4e7cc;
+  border-radius: 0.3rem;
+  background: #1d2333;
+  outline: 3px solid #22143f;
+}
+.c-is-for-sofa-finder-frame > video { width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.c-is-for-sofa-finder-frame > p { position: absolute; inset: 0; display: grid; place-items: center; padding: 2rem; font-weight: 700; text-align: center; }
+.c-is-for-sofa-target {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  display: grid;
+  min-width: 1.35em;
+  height: 1.35em;
+  place-items: center;
+  border: 3px solid #22143f;
+  border-radius: 0.25em;
+  background: var(--game, #5aa9e6);
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 2.9rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.c-is-for-sofa-blink { position: absolute; inset: 0; background: #fff; pointer-events: none; animation: c-is-for-sofa-flash 0.28s ease-out both; }
+@keyframes c-is-for-sofa-flash { from { opacity: 0.85; } to { opacity: 0; } }
+.c-is-for-sofa-strip { display: flex; justify-content: center; gap: 0.6rem; font-size: 3rem; }
+.c-is-for-sofa-strip[data-large] { flex-wrap: wrap; font-size: min(8.4rem, 40vw); }
+.c-is-for-sofa-strip > button { position: relative; width: 1em; height: 1.25em; border-radius: 0.5rem; background: #274560; box-shadow: inset 0 0 0 2px #ffffff30; cursor: pointer; touch-action: manipulation; }
+.c-is-for-sofa-strip > button[data-at] { box-shadow: 0 0 0 4px var(--color-gold); }
+.c-is-for-sofa-strip .c-is-for-sofa-frame { position: absolute; inset: 0; }
+.c-is-for-sofa-strip b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-size: 0.55em; font-weight: 800; line-height: 1; }
+.c-is-for-sofa-strip .c-is-for-sofa-frame + b { inset: auto auto -0.2rem -0.2rem; min-width: 1.4em; height: 1.4em; border: 2px solid #22143f; border-radius: 0.3em; background: var(--game, #5aa9e6); color: #22143f; font-size: max(0.14em, 0.8rem); }
+.c-is-for-sofa-controls { display: grid; width: 100%; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; gap: 0.5rem; margin-top: auto; }
+.c-is-for-sofa-shutter { width: 4.7rem; height: 4.7rem; border: 0.4rem solid #fff; border-radius: 50%; background: radial-gradient(circle, var(--color-coral) 61%, #0b0a16 63%); cursor: pointer; touch-action: manipulation; }
+.c-is-for-sofa-shutter:active { transform: scale(0.93); }
+
+/* Three drawings for a letter */
+.c-is-for-sofa-box { display: grid; flex: 1 1 auto; grid-template-columns: 1fr 1fr; align-content: center; justify-items: center; gap: 0.8rem; }
+.c-is-for-sofa-box > button { width: min(100%, (100dvh - 24rem) / 2); overflow: hidden; aspect-ratio: 1; padding: 0.5rem; border: 4px solid #22143f; border-radius: 1rem; background: #fdf5e3; box-shadow: 0 0.28rem 0 #00000066; cursor: pointer; touch-action: manipulation; }
+.c-is-for-sofa-box > button:active { transform: translateY(0.15rem); }
+.c-is-for-sofa-box > button[aria-pressed="true"] { border-color: var(--color-mint); }
+.c-is-for-sofa-box > button:last-child:nth-child(3) { grid-column: 1 / -1; }
+.c-is-for-sofa-box > button > * { width: 100%; height: 100%; }
+
+/* Reading */
+.c-is-for-sofa-reader { display: flex; flex: 1; flex-direction: column; gap: 0.85rem; }
+.c-is-for-sofa-reader > h1 { font-size: 1.4rem; font-weight: 800; text-align: center; white-space: nowrap; }
+.c-is-for-sofa-boxes { display: flex; justify-content: center; gap: 0.55rem; }
+.c-is-for-sofa-boxes > button {
+  display: grid;
+  width: 4.1rem;
+  height: 4.7rem;
+  place-items: center;
+  border: 3px solid #22143f;
+  border-radius: 0.7rem;
+  background: #fbf3e2;
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 2.7rem;
+  font-weight: 800;
+  line-height: 1;
+  touch-action: manipulation;
+}
+.c-is-for-sofa-boxes > button[data-at] { box-shadow: 0 0 0 4px var(--color-gold); }
+.c-is-for-sofa-boxes[data-tone="locked"] > button { background: var(--color-mint); }
+.c-is-for-sofa-keys { display: grid; flex: 1 1 auto; max-height: 21rem; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4rem; }
+.c-is-for-sofa-keys > button {
+  min-height: 3.25rem;
+  border-radius: 0.7rem;
+  background: var(--color-card-2);
+  box-shadow: 0 0.2rem 0 #00000066, inset 0 0 0 2px #ffffff1a;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.c-is-for-sofa-keys > button:active { background: var(--game, #5aa9e6); color: #22143f; }
+.c-is-for-sofa-keys > button[aria-disabled="true"], .c-is-for-sofa-keys[data-off] > button { opacity: 0.45; }
+.c-is-for-sofa-counts { display: grid; min-height: 3.25rem; place-items: center; font-weight: 800; line-height: 1.15; text-align: center; }
+.c-is-for-sofa-pulse { animation: c-is-for-sofa-pulse 0.9s ease-in-out infinite; }
+@keyframes c-is-for-sofa-pulse { 50% { transform: scale(1.035); filter: brightness(1.12); } }
+
+/* A photographer's phone while their photos are read: made to end up in a lap. */
+.c-is-for-sofa-hands { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem; color: #cfc8ea; text-align: center; }
+.c-is-for-sofa-hands::before { background: #06050d; }
+.c-is-for-sofa-hands > h1 { font-size: min(4.6rem, 19vw); font-weight: 800; line-height: 0.98; }
+.c-is-for-sofa-hands > p { color: #8f88b0; font-size: 1.25rem; font-weight: 700; text-wrap: balance; }
+.c-is-for-sofa-hands > small { min-height: 1.5em; color: #6d6790; font-size: 1.1rem; font-weight: 800; letter-spacing: 0.3em; }
+.c-is-for-sofa-down { display: grid; flex: 1; place-items: center; color: #12243a; text-align: center; }
+.c-is-for-sofa-down::before { background: var(--game, #5aa9e6); }
+.c-is-for-sofa-down > h1 { font-size: min(4rem, 16vw); font-weight: 800; line-height: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .c-is-for-sofa-blink, .c-is-for-sofa-shake, .c-is-for-sofa-cheers, .c-is-for-sofa-pulse { animation: none; }
+  .c-is-for-sofa-blink { opacity: 0; }
+}

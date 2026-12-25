@@ -1,0 +1,352 @@
+/* Not the E! 16 scene units are 1rem, see src/party/tv.tsx. */
+
+/* ------------------------------------------------------------------ */
+/* The type-case                                                       */
+/* ------------------------------------------------------------------ */
+
+.not-the-e-case { position: absolute; inset: 0; z-index: 22; pointer-events: none; }
+.not-the-e-tray {
+  position: absolute;
+  left: -1.55rem;
+  top: 28rem;
+  width: 72.2rem;
+  height: 3.5rem;
+  border: 0.25rem solid #22143f;
+  border-radius: 0.35rem;
+  background: #4a2a18;
+}
+/* A slot is 44 x 41, its floor at y = 495. */
+.not-the-e-slot { position: absolute; top: 28.375rem; width: 2.75rem; height: 2.5625rem; }
+.not-the-e-hole { position: absolute; inset: 0 0.1rem; border-radius: 0.2rem; background: #2a170d; }
+.not-the-e-slot[data-gap] .not-the-e-hole { background: #140d14; box-shadow: 0 0 0 0.13rem #1c1422; }
+.not-the-e-peg {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 0.4rem);
+  width: 0.8rem;
+  height: 6.25rem;
+  background: linear-gradient(90deg, #22143f 0 0.2rem, #b98245 0.2rem 0.6rem, #22143f 0.6rem);
+  transform-origin: 50% 100%;
+  transition: transform 0.16s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.not-the-e-riser { position: absolute; inset: 0; transform-origin: 50% 100%; transition: transform 0.16s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.not-the-e-case[data-slow] :is(.not-the-e-peg, .not-the-e-riser) { transition: transform 0.55s cubic-bezier(0.4, 0, 0.3, 1); }
+.not-the-e-tile {
+  position: absolute;
+  inset: 0 0.08rem;
+  display: grid;
+  place-items: center;
+  border: 0.2rem solid #22143f;
+  border-radius: 0.35rem;
+  background: linear-gradient(#e3b77c 82%, #bd8848 82%);
+  color: #22143f;
+  font-family: var(--font-display);
+  font-size: 1.95rem;
+  font-weight: 800;
+  line-height: 1;
+  padding-bottom: 0.2rem;
+}
+.not-the-e-tile[data-charred] { background: #1c1422; color: #4a3a4c; }
+.not-the-e-count {
+  position: absolute;
+  bottom: calc(100% + 0.05rem);
+  left: -0.5rem;
+  right: -0.5rem;
+  color: var(--color-paper);
+  font-family: var(--font-display);
+  font-size: 1.85rem;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  paint-order: stroke;
+  -webkit-text-stroke: 0.36rem #1b2036;
+  animation: not-the-e-bump 0.22s ease-out both;
+}
+.not-the-e-count[data-hot] { color: #ff7a5c; }
+@keyframes not-the-e-bump { from { transform: scale(1.7); } }
+
+.not-the-e-ash { position: absolute; bottom: 0; left: 0.12rem; width: 2.5rem; }
+.not-the-e-killer { position: absolute; left: 50%; bottom: 0.28rem; transform: translateX(-50%); display: grid; }
+.not-the-e-halves { position: relative; display: block; overflow: hidden; border-radius: 50%; }
+.not-the-e-halves > span { position: absolute; inset: 0; clip-path: inset(0 51% 0 0); }
+.not-the-e-halves > span + span { clip-path: inset(0 0 0 51%); }
+
+@keyframes not-the-e-shake {
+  0% { transform: translate(-1px, 0) rotate(-2.4deg); }
+  50% { transform: translate(1px, -1px) rotate(2.4deg); }
+  100% { transform: translate(-1px, 1px) rotate(-1.6deg); }
+}
+.not-the-e-tile[data-shake] { animation: not-the-e-shake 0.13s linear infinite; }
+
+.not-the-e-smoke { position: absolute; left: 50%; top: 0; }
+.not-the-e-smoke i {
+  position: absolute;
+  left: -0.45rem;
+  top: -0.7rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  background: #a9adc4;
+  opacity: 0;
+  animation: not-the-e-smoke 1.4s linear infinite;
+}
+@keyframes not-the-e-smoke {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.5); }
+  25% { opacity: 0.55; }
+  100% { opacity: 0; transform: translate(0.5rem, -3.2rem) scale(1.8); }
+}
+.not-the-e-flame { display: block; overflow: visible; transform-origin: 50% 94%; animation: not-the-e-flicker 0.24s ease-in-out infinite alternate; }
+@keyframes not-the-e-flicker {
+  from { transform: scale(1.03, 0.95) skewX(3deg); }
+  to { transform: scale(0.95, 1.07) skewX(-4deg); }
+}
+@keyframes not-the-e-ember { from { opacity: 0.35; } }
+.not-the-e-ember { animation: not-the-e-ember 0.9s ease-in-out infinite alternate; }
+
+/* ------------------------------------------------------------------ */
+/* The wall                                                            */
+/* ------------------------------------------------------------------ */
+
+/* Everything on the wall comes from behind the beam and goes back there. */
+.not-the-e-beam { position: absolute; inset: 0; z-index: 4; clip-path: inset(-0.55rem -60rem -60rem -60rem); }
+.not-the-e-wall { position: absolute; inset: 0; z-index: 4; transition: transform 0.5s cubic-bezier(0.6, 0, 0.8, 0.5); }
+.not-the-e-wall[data-up] { transform: translateY(-22rem); }
+.not-the-e-string { position: absolute; left: -44rem; width: 164rem; height: 0.2rem; background: #12162a; }
+.not-the-e-sheet {
+  position: absolute;
+  left: -8.25rem;
+  top: 0;
+  width: 16.5rem;
+  height: 5rem;
+  transition: transform 0.62s cubic-bezier(0.45, 0, 0.2, 1);
+}
+.not-the-e-paper {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 0.22rem solid #22143f;
+  border-radius: 0.3rem;
+  background: #f6ead2;
+  color: #22143f;
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  transform-origin: 50% 0;
+  transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.not-the-e-paper[data-new] { animation: not-the-e-drop 0.42s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+@keyframes not-the-e-drop {
+  from { transform: translateY(-22rem) rotate(-5deg); }
+  70% { transform: rotate(2deg); }
+}
+/* Pegs */
+.not-the-e-paper::before,
+.not-the-e-paper::after {
+  content: "";
+  position: absolute;
+  top: -0.75rem;
+  width: 0.62rem;
+  height: 1.35rem;
+  border: 0.18rem solid #22143f;
+  border-radius: 0.2rem;
+  background: #c98f52;
+}
+.not-the-e-paper::before { left: 1.4rem; }
+.not-the-e-paper::after { right: 1.4rem; }
+.not-the-e-paper[data-right] { background: var(--color-mint); animation: not-the-e-turn 0.36s ease-in-out both; }
+@keyframes not-the-e-turn {
+  0% { transform: scaleY(1); background: #f6ead2; }
+  49% { transform: scaleY(0.04); background: #f6ead2; }
+  50% { transform: scaleY(0.04); background: var(--color-mint); }
+  85% { transform: scaleY(1.08); }
+}
+.not-the-e-paper[data-wrong] { transform: rotate(4.5deg) translateY(0.4rem); }
+.not-the-e-paper[data-faced] { padding-bottom: 1.05rem; }
+.not-the-e-paper[data-solved] { background: #9a93a0; }
+.not-the-e-face { position: absolute; left: 0; top: 0; transition: transform 0.2s ease-out; }
+.not-the-e-face > span { position: absolute; transform: translate(-50%, -50%); display: block; }
+.not-the-e-face-drop { display: block; animation: not-the-e-land 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes not-the-e-land { from { opacity: 0; transform: translateY(-3.4rem) scale(1.5); } }
+.not-the-e-face-gain { position: absolute; left: calc(100% + 0.1rem); top: 0; display: flex; height: 100%; align-items: center; gap: 0.35rem; color: var(--color-gold); font-size: 1.4rem; line-height: 1; white-space: nowrap; paint-order: stroke; -webkit-text-stroke: 0.36rem #22143f; }
+
+/* ------------------------------------------------------------------ */
+/* People behind the counter                                           */
+/* ------------------------------------------------------------------ */
+
+/* What is behind the counter is cut off at its back edge. */
+.not-the-e-people,
+.not-the-e-behind { position: absolute; left: 0; top: 0; width: 76rem; height: 27.5rem; clip-path: inset(-10rem -30rem 0 -30rem); }
+.not-the-e-behind > svg { height: 33rem; }
+/* Two layers: one is where they stand, the other ducks. */
+.not-the-e-person { transition: transform 0.42s cubic-bezier(0.4, 0, 0.2, 1); }
+.not-the-e-person[data-jump] { transition: none; }
+.not-the-e-duck { transition: transform 0.4s cubic-bezier(0.3, 1.35, 0.5, 1); }
+/* Whoever writes the next clue lets the one before go down first. */
+.not-the-e-duck[data-next] { transition-delay: 0.24s; }
+.not-the-e-duck[data-down] { transform: translateY(17rem); transition: transform 0.3s cubic-bezier(0.6, 0, 0.9, 0.6); }
+/* 12.5rem is the size at which a figure is 200 scene units wide. Both kinds of figure stand with their feet on the origin. */
+.not-the-e-person svg { position: absolute; font-size: 12.5rem; }
+.not-the-e-person [data-kind="figure"] > svg { left: -0.62em; top: -1.18em; }
+.not-the-e-person [data-kind="puppet"] > svg { left: -0.5em; top: -1.11em; }
+
+/* ------------------------------------------------------------------ */
+/* The clue                                                            */
+/* ------------------------------------------------------------------ */
+
+.not-the-e-block { position: absolute; left: 0; top: 0; will-change: transform; }
+.not-the-e-stamp { display: block; animation: not-the-e-stamp 0.2s cubic-bezier(0.3, 1.8, 0.5, 1) both; }
+@keyframes not-the-e-stamp { from { opacity: 0; transform: translateY(-3rem) scale(1.5) rotate(4deg); } }
+.not-the-e-letter {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border: max(0.17rem, 0.05em) solid #22143f;
+  border-radius: 0.11em;
+  background: linear-gradient(#e3b77c 87%, #bd8848 87%);
+  color: #22143f;
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+.not-the-e-letter > span { transform: translateY(-0.04em); }
+.not-the-e-hum { display: block; animation: not-the-e-hum 1.1s ease-in-out infinite; }
+@keyframes not-the-e-hum {
+  0%, 46%, 100% { transform: none; }
+  6% { transform: translate(-0.12rem, -0.2rem) rotate(-3deg); }
+  13% { transform: translate(0.14rem, -0.32rem) rotate(3deg); }
+  20% { transform: translate(-0.14rem, -0.32rem) rotate(-3deg); }
+  27% { transform: translate(0.12rem, -0.2rem) rotate(2.5deg); }
+  36% { transform: translate(-0.06rem, 0) rotate(-1deg); }
+}
+.not-the-e-rail { transition: transform 0.45s cubic-bezier(0.5, 0, 0.9, 0.5); animation: not-the-e-rail 0.3s 0.2s cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+@keyframes not-the-e-rail { from { transform: translateY(12rem); } }
+.not-the-e-rail[data-down] { transform: translateY(12rem) rotate(6deg); }
+
+/* Whose clue it is, once they have come up. */
+.not-the-e-named { transform: translate(-50%, -50%); animation: not-the-e-named 0.24s 0.3s ease-out both; }
+@keyframes not-the-e-named { from { opacity: 0; } }
+
+.not-the-e-pop { animation: not-the-e-pop 0.28s cubic-bezier(0.3, 1.7, 0.5, 1) both; }
+@keyframes not-the-e-pop { from { opacity: 0; transform: scale(0.5); } }
+
+.not-the-e-dark {
+  position: absolute;
+  left: -60rem;
+  top: -20rem;
+  width: 200rem;
+  height: 90rem;
+  z-index: 60;
+  background: #0b0b18;
+  opacity: 0;
+  pointer-events: none;
+}
+.not-the-e-whoosh { transform-origin: 50% 92%; animation: not-the-e-whoosh 0.2s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes not-the-e-whoosh { from { transform: scale(0.2, 0.1); } }
+.not-the-e-whoosh[data-dying] { animation: not-the-e-dying 0.27s ease-in both; }
+@keyframes not-the-e-dying { to { transform: scale(0.25, 0); } }
+/* The biggest line of the game stands in front of the lamp. */
+.not-the-e-verdict > * { background: #12122a; }
+
+/* ------------------------------------------------------------------ */
+/* Phones                                                              */
+/* ------------------------------------------------------------------ */
+
+.not-the-e-card {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.95rem 0.8rem 1.05rem;
+  border: 3px solid #22143f;
+  border-radius: 0.5rem;
+  background: #f6ead2;
+  color: #22143f;
+}
+.not-the-e-card-name { font-family: var(--font-display); font-weight: 800; line-height: 1.05; white-space: pre; }
+.not-the-e-card-name [data-lit] { color: #e0321a; text-decoration: underline; text-decoration-thickness: 0.09em; text-underline-offset: 0.1em; }
+
+.not-the-e-block-small,
+.not-the-e-slots > span[data-on] {
+  display: grid;
+  place-items: center;
+  border: 3px solid #22143f;
+  border-radius: 0.4rem;
+  background: linear-gradient(#e3b77c 88%, #bd8848 88%);
+  color: #22143f;
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1;
+  padding-bottom: 0.08em;
+}
+.not-the-e-slots { display: flex; gap: 0.35rem; }
+.not-the-e-slots > span { width: 3.1rem; height: 3.3rem; border-radius: 0.4rem; background: #0c0a1d; box-shadow: inset 0 0 0 2px #ffffff2e; font-size: 2.3rem; }
+.not-the-e-slots > span[data-on] { box-shadow: none; animation: not-the-e-pop 0.14s ease-out both; }
+
+/* Ten keys across the whole phone. A key is as large as its share of the board: what looks like a gap belongs to it. */
+.not-the-e-keys { margin-inline: -0.85rem; user-select: none; -webkit-user-select: none; touch-action: none; }
+.not-the-e-keys > div { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); }
+.not-the-e-key { position: relative; display: block; grid-column: span 2; height: 3.75rem; padding: 0.16rem 0.13rem; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+/* The ends of the shorter rows reach the edge as well. */
+.not-the-e-keys > div:nth-child(2) > :first-child { grid-column: span 3; padding-left: calc(33.4% + 0.08rem); }
+.not-the-e-keys > div:nth-child(2) > :last-child { grid-column: span 3; padding-right: calc(33.4% + 0.08rem); }
+.not-the-e-keys > div:nth-child(3) > :first-child { grid-column: span 4; padding-left: calc(50% + 0.07rem); }
+.not-the-e-key > span:first-child {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  border-radius: 0.4rem;
+  background: #e3b77c;
+  box-shadow: inset 0 -0.28rem 0 #bd8848;
+  color: #22143f;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1;
+  padding-bottom: 0.2rem;
+}
+.not-the-e-key:active > span:first-child { background: #ffdca6; transform: translateY(0.12rem); }
+.not-the-e-key[data-state="burnt"] > span:first-child { background: #0a0711; box-shadow: inset 0 0 0 2px #2b2036; }
+.not-the-e-key[data-state="burnt"] > span:first-child::after { content: ""; width: 62%; height: 0.38rem; margin-top: 2.2rem; border-radius: 50%; background: #4b4356; }
+.not-the-e-key[data-state="locked"] > span:first-child { background: #4a4664; box-shadow: inset 0 -0.28rem 0 #35324c; color: #a9a4c8; padding-bottom: 1.3rem; font-size: 1.2rem; }
+.not-the-e-key[data-state="fresh"] > span:first-child { background: #1c1422; box-shadow: inset 0 0 0 2px #ff6b4a; color: #ff8a70; }
+.not-the-e-lock { position: absolute; left: 50%; bottom: 0.65rem; width: 0.95rem; transform: translateX(-50%); color: #ffcc3d; pointer-events: none; }
+.not-the-e-erase { grid-column: span 4; }
+.not-the-e-erase > span:first-child { background: #2e2766; box-shadow: inset 0 -0.28rem 0 #1d1842; color: var(--color-paper); }
+.not-the-e-erase:active > span:first-child { background: #453b92; }
+.not-the-e-keys[data-dead] { opacity: 0.55; }
+.not-the-e-puff { position: absolute; left: 50%; top: 40%; width: 1.4rem; height: 1.4rem; margin: -0.7rem; border-radius: 50%; background: #8d859a; animation: not-the-e-puff 0.5s ease-out both; pointer-events: none; }
+@keyframes not-the-e-puff { from { opacity: 0.9; transform: scale(0.3); } to { opacity: 0; transform: translateY(-1.6rem) scale(1.9); } }
+.not-the-e-keys-small { width: 100%; margin-inline: 0; }
+.not-the-e-keys-small .not-the-e-key { height: 3.1rem; }
+.not-the-e-keys-small .not-the-e-key > span:first-child { font-size: 1.25rem; }
+.not-the-e-keys-small > div:nth-child(3) > :last-child { grid-column: span 2; }
+
+.party-choice.not-the-e-thing { min-height: 4.5rem; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; padding: 0.4rem 0.3rem; font-family: var(--font-display); text-align: center; white-space: nowrap; }
+.party-choice.not-the-e-thing:disabled:not([aria-pressed="true"]) { opacity: 1; background: transparent; box-shadow: inset 0 0 0 2px #ffffff1f; color: var(--color-mute); }
+.not-the-e-why { font-family: var(--ff-body), system-ui, sans-serif; font-size: 0.95rem; font-weight: 700; line-height: 1; }
+
+.not-the-e-guilty { display: flex; justify-content: center; gap: 0.08em; margin-top: 0.4rem; color: var(--color-paper); font-family: var(--font-display); font-size: 3rem; font-weight: 800; line-height: 1; }
+.not-the-e-guilty [data-lit] { color: var(--color-coral); }
+
+.not-the-e-graves { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.not-the-e-graves > button {
+  position: relative;
+  height: 4.1rem;
+  border-radius: 0.6rem;
+  background: #140d1a;
+  box-shadow: inset 0 0 0 2px #4b4356;
+  color: #d9cfe4;
+  font-family: var(--font-display);
+  font-size: 2.1rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.not-the-e-graves > button > i { position: absolute; right: 0.3rem; bottom: 0.3rem; display: grid; }
+.not-the-e-graves > button[aria-pressed="true"] { background: linear-gradient(#e3b77c 88%, #bd8848 88%); box-shadow: 0 0 0 4px var(--color-mint); color: #22143f; }

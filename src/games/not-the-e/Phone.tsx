@@ -1,0 +1,359 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import type { PhoneProps, SendResult, TableView } from "@/hub/contract";
+import { cx } from "@/hub/kit";
+import { Ask, Choice, ems, fx, LookUp, marimba, tapSound, useBeats, usePhoneSound, useWish, Won } from "@/party";
+import { KillerFace } from "./Case";
+import { clash, culprits, lockedKey, MAX_CLUE, MIN_CLUE, trouble, TROUBLE } from "./engine";
+import { Keyboard, SmallKeyboard } from "./Keyboard";
+import { sentLine, writeHint } from "./lines";
+import "./not-the-e.css";
+import { HOME } from "./Return";
+import type { Move, View } from "./rules";
+import { answerTimes, fireTimes } from "./show";
+import { Padlock } from "./world";
+
+type Send = (move: Move) => Promise<SendResult>;
+type Mine = NonNullable<View["mine"]>;
+
+/** Letters as they stand on the TV: wooden, in a row. */
+function Blocks({ text, size, className }: { text: string; size: number; className?: string }) {
+  return (
+    <p className={cx("flex justify-center gap-1", className)} aria-label={text}>
+      {[...text].map((c, i) => (
+        <span key={i} className="not-the-e-block-small" style={{ width: `${size}rem`, height: `${size}rem`, fontSize: `${size * 0.84}rem` }} aria-hidden>
+          {c}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/** A sheet from the wall, in your hand. `lit` are the letters that are too close. */
+function Sheet({ thing, lit = [], children }: { thing: string; lit?: readonly number[]; children?: ReactNode }) {
+  return (
+    <div className="not-the-e-card">
+      <span className="not-the-e-card-name" style={{ fontSize: `${Math.min(2.6, 18.6 / (ems(thing) * 1.06))}rem` }} data-testid="thing">
+        {[...thing].map((c, i) => (
+          <span key={i} data-lit={lit.includes(i) ? "" : undefined}>
+            {c}
+          </span>
+        ))}
+      </span>
+      {children}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Writing                                                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Hands clues to the server one at a time, each with the next number, so that
+ * a slow draft can never undo a Send. While one is on its way only the newest
+ * wish waits; the ones in between are of no interest to anybody.
+ */
+function useClueLine(send: Send, first: number, refused: (message: string) => void): (text: string, done: boolean) => void {
+  const line = useRef({ n: first, wish: null as { text: string; done: boolean } | null, busy: false, over: false });
+  const latest = useRef({ send, refused, first });
+  useEffect(() => {
+    latest.current = { send, refused, first };
+  });
+  useEffect(() => {
+    const l = line.current;
+    l.over = false;
+    return () => {
+      l.over = true;
+    };
+  }, []);
+  return useCallback((text, done) => {
+    const l = line.current;
+    l.wish = { text, done };
+    if (l.busy) return;
+    l.busy = true;
+    void (async () => {
+      while (l.wish && !l.over) {
+        const { text: now, done: final } = l.wish;
+        l.wish = null;
+        l.n = Math.max(l.n, latest.current.first) + 1;
+        const res = await latest.current.send({ type: "clue", text: now, done: final, n: l.n });
+        if (!res.ok && final && !l.wish && !l.over) latest.current.refused(res.message);
+      }
+      l.busy = false;
+    })();
+  }, []);
+}
+
+function Write({ view, table, mine, send }: { view: View; table: TableView; mine: Mine; send: Send }) {
+  const [text, setText] = useState(mine.clue ?? "");
+  const [open, setOpen] = useState(!mine.sent);
+  /** Something the phone has to say, until the next key. */
+  const [note, setNote] = useState<string | null>(null);
+  const handed = useRef(mine.clue);
+  const hand = useClueLine(send, mine.n, (message) => {
+    handed.current = null;
+    setOpen(true);
+    setNote(message);
+  });
+  const wrong = trouble(text, mine.thing, view.alive);
+  const bell = view.locked === "bell";
+  const { paused } = table;
+
+  // A draft goes out when the thumbs rest, and at once when the bell rings.
+  useEffect(() => {
+    if (!open || paused || wrong || text === handed.current) return;
+    const timer = setTimeout(
+      () => {
+        handed.current = text;
+        hand(text, false);
+      },
+      bell ? 0 : 400,
+    );
+    return () => clearTimeout(timer);
+  }, [text, open, paused, wrong, bell, hand]);
+
+  const type = (letter: string) => {
+    fx.knock(0, 0.22);
+    setNote(text.length >= MAX_CLUE ? TROUBLE.long : null);
+    if (text.length < MAX_CLUE) setText(text + letter);
+  };
+  const erase = () => {
+    fx.knock(0, 0.12);
+    setNote(null);
+    setText(text.slice(0, -1));
+  };
+  const stump = (letter: string) => {
+    fx.thud(0, 0.16);
+    setNote(letter === lockedKey(mine.thing) && view.alive.includes(letter) ? TROUBLE.locked : TROUBLE.burnt);
+  };
+  const done = () => {
+    if (wrong || bell) return;
+    marimba(67, 0, 0.3);
+    marimba(72, 0.09, 0.3);
+    setNote(null);
+    setOpen(false);
+    handed.current = text;
+    hand(text, true);
+  };
+
+  // A real keyboard works too, for whoever plays on a laptop.
+  const keys = useRef({ type, erase, stump, done });
+  useEffect(() => {
+    keys.current = { type, erase, stump, done };
+  });
+  const typing = open && !bell && !paused;
+  const usable = [...view.alive].filter((c) => c !== lockedKey(mine.thing)).join("");
+  useEffect(() => {
+    if (!typing) return;
+    const down = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const key = e.key.toUpperCase();
+      if (/^[A-Z]$/.test(key)) keys.current[usable.includes(key) ? "type" : "stump"](key);
+      else if (e.key === "Backspace") keys.current.erase();
+      else if (e.key === "Enter" && document.activeElement === document.body) keys.current.done();
+    };
+    window.addEventListener("keydown", down);
+    return () => window.removeEventListener("keydown", down);
+  }, [typing, usable]);
+
+  if (!open) {
+    return (
+      <section className="flex flex-1 flex-col items-center justify-center gap-5 text-center" role="status">
+        <Sheet thing={mine.thing}>
+          <Blocks text={text} size={2.9} className="not-the-e-pop mt-3" />
+        </Sheet>
+        <h1 className="font-display text-[1.9rem] leading-tight font-extrabold text-balance">{sentLine(text)}</h1>
+        <button type="button" data-testid="change" className="btn btn-lg" disabled={bell} onClick={() => (tapSound(), setOpen(true))}>
+          Change it
+        </button>
+      </section>
+    );
+  }
+
+  const close = wrong === "close";
+  const hint = writeHint(view.round);
+  const saved = view.round === 1 && !wrong && mine.clue === text;
+  const print = note ? (
+    <span className="text-coral">{note}</span>
+  ) : close ? (
+    <span className="text-coral">{TROUBLE.close}</span>
+  ) : wrong === "short" && text ? (
+    `${MIN_CLUE} to ${MAX_CLUE} letters.`
+  ) : !text && hint ? (
+    <>
+      {view.round === 1 && <Padlock className="mr-2 inline-block h-5 -translate-y-0.5" />}
+      {hint}
+    </>
+  ) : saved ? (
+    "No need to press Send. The bell takes what you have."
+  ) : mine.twin ? (
+    "Someone else has this thing too. Theirs is read with yours."
+  ) : null;
+
+  return (
+    <section className="flex flex-1 flex-col gap-3">
+      <header className="flex flex-col items-center gap-2 text-center">
+        <p className="text-mute text-lg leading-none font-bold">Your thing</p>
+        <Sheet thing={mine.thing} lit={close ? clash(text, mine.thing) : []} />
+      </header>
+      <div className="mt-auto flex flex-col items-center gap-2">
+        <h1 className="font-display text-[1.7rem] leading-none font-extrabold">Write a clue</h1>
+        <p className="not-the-e-slots" aria-label={text || "Nothing yet"} data-testid="clue">
+          {Array.from({ length: MAX_CLUE }, (_, i) => (
+            <span key={i} data-on={text[i] ? "" : undefined}>
+              {text[i] ?? ""}
+            </span>
+          ))}
+        </p>
+        <p className="flex h-[2.9rem] items-center text-center text-[1.05rem] leading-tight font-bold text-balance" role="status">
+          <span>{print}</span>
+        </p>
+      </div>
+      <Keyboard alive={view.alive} locked={lockedKey(mine.thing)} dead={bell} onKey={type} onErase={erase} onStump={stump} />
+      <button type="button" data-testid="send" className="btn btn-lg btn-block btn-mint" disabled={!!wrong || bell} onClick={done}>
+        Send
+      </button>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Everything else                                                     */
+/* ------------------------------------------------------------------ */
+
+export function Phone({ view, table, me, send }: PhoneProps<View, Move>) {
+  usePhoneSound();
+  const { phase, wall, reading, answer, my, fire } = view;
+  const bell = view.locked === "bell";
+  const [pick, choose] = useWish(table, my?.pick ?? null, (at) => (at === null ? Promise.resolve({ ok: true }) : send({ type: "guess", at })));
+  const [vote, save] = useWish(table, view.vote ?? null, (letter) => (letter === null ? Promise.resolve({ ok: true }) : send({ type: "save", letter })));
+  // Nobody reads the end on their phone before the TV has shown it.
+  const reveal = phase === "answer" ? answerTimes(view.round).points : phase === "burn" && fire ? fireTimes(fire.ash.length, fire.clues.length > 0).blame + 0.6 : phase === "back" ? HOME : null;
+  const shown = useBeats(table, reveal === null ? [] : [reveal], undefined, table.step) > 0;
+
+  if (phase === "write") {
+    if (view.mine) return <Write key={view.round} view={view} table={table} mine={view.mine} send={send} />;
+    return (
+      <LookUp me={me} title={view.round === view.rounds ? "The last things are out." : "You get a thing next round."}>
+        {view.round === view.rounds ? "You can still guess." : "Until then, guess along."}
+      </LookUp>
+    );
+  }
+
+  if ((phase === "guess" || phase === "answer") && reading) {
+    const clues = reading.clues.map((c) => c.text);
+    if (answer && shown) {
+      const n = answer.points[me.id] ?? 0;
+      const thing = wall[answer.at];
+      if (my?.writer) {
+        const asked = table.seats.filter((s) => !s.gone && !reading.by.includes(s.id)).length;
+        return (
+          <Won me={me} n={n} title={asked ? `${answer.right.length} of ${asked} got it.` : `It was ${thing}.`}>
+            {n > 0 ? null : "It was a lovely clue."}
+          </Won>
+        );
+      }
+      const mine = answer.picks[me.id];
+      if (n > 0) return <Won me={me} n={n} title={`${thing}. Yes.`} />;
+      return (
+        <LookUp me={me} mood={mine === undefined ? "asleep" : "sad"} title={`It was ${thing}.`}>
+          {mine === undefined ? "You said nothing." : `You said ${wall[mine]}.`}
+        </LookUp>
+      );
+    }
+    if (my?.writer) {
+      const text = reading.clues.find((c) => c.by === me.id)?.text;
+      return (
+        <section className="flex flex-1 flex-col items-center justify-center gap-5 text-center" role="status">
+          {my.own !== null && <Sheet thing={wall[my.own]}>{text && <Blocks text={text} size={2.9} className="mt-3" />}</Sheet>}
+          <h1 className="font-display text-[1.9rem] leading-tight font-extrabold text-balance">They&apos;re reading yours. Look innocent.</h1>
+        </section>
+      );
+    }
+    const over = phase === "answer";
+    const gone = view.solved.map((s) => s.at);
+    return (
+      <Ask title={over ? "Eyes on the TV" : pick === null ? "Which one is it?" : "Now you may shout."} hint={<span className="block h-7">{over ? null : pick === null ? "Tap first, then shout." : "Tap another to change your mind."}</span>}>
+        <div className="flex flex-col gap-1.5">
+          {clues.map((c, i) => (
+            <Blocks key={i} text={c} size={clues.length > 1 ? 2.6 : 3.35} />
+          ))}
+        </div>
+        <div className="mt-auto grid grid-cols-2 gap-2.5">
+          {wall.map((thing, i) => {
+            const done = gone.includes(i);
+            const own = my?.own === i;
+            return (
+              <Choice key={thing} testid={`thing-${i}`} on={pick === i} disabled={over || bell || done || own} onPick={() => (tapSound(), choose(i))} className="not-the-e-thing">
+                <span style={{ fontSize: `${Math.min(1.25, 8.6 / (ems(thing) * 1.08))}rem` }} className={done || own ? "line-through" : undefined}>
+                  {thing}
+                </span>
+                {(done || own) && <span className="not-the-e-why">{own ? "yours" : "done"}</span>}
+              </Choice>
+            );
+          })}
+        </div>
+      </Ask>
+    );
+  }
+
+  if (phase === "burn" && fire) {
+    const worst = fire.ash[fire.ash.length - 1];
+    if (!shown || !worst) return <LookUp me={me} mood="think" />;
+    const guilty = culprits(worst).includes(me.id);
+    const clue = fire.clues.find((c) => c.by === me.id)?.text;
+    if (guilty && clue) {
+      return (
+        <LookUp me={me} mood="shock" title="You did this.">
+          <p className="not-the-e-guilty">
+            {[...clue].map((c, i) => (
+              <span key={i} data-lit={c === worst.letter ? "" : undefined}>
+                {c}
+              </span>
+            ))}
+          </p>
+        </LookUp>
+      );
+    }
+    return (
+      <section className="flex flex-1 flex-col items-center justify-center gap-6 text-center" role="status">
+        <SmallKeyboard alive={view.alive} fresh={fire.ash.map((a) => a.letter)} />
+        <h1 className="font-display text-[1.9rem] font-extrabold text-balance">Remember these are gone.</h1>
+      </section>
+    );
+  }
+
+  if (phase === "vote") {
+    return (
+      <Ask title={vote === null ? "Which letter do you want back?" : "Now convince the others."} hint={vote === null ? "Write the last clue with it." : "Tap another to change your mind."}>
+        <div className="not-the-e-graves">
+          {[...view.burnt].sort().map((letter) => {
+            const by = view.blame[letter] ?? [];
+            return (
+              <button key={letter} type="button" data-testid={`save-${letter}`} aria-pressed={vote === letter} disabled={bell} onClick={() => (tapSound(), save(letter))}>
+                <span>{letter}</span>
+                {by.length > 0 && by.length <= 2 && (
+                  <i>
+                    <KillerFace table={table} ids={by} size={26} />
+                  </i>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </Ask>
+    );
+  }
+
+  if (phase === "back" && view.back && shown) {
+    return (
+      <LookUp me={me} mood="win" title={`The ${view.back.letter} is back.`}>
+        <Blocks text={view.back.letter} size={4.5} className="mt-2" />
+      </LookUp>
+    );
+  }
+  if (phase === "over") return <Won me={me} n={view.scores[me.id] ?? 0} title="That's all the letters" mood="happy" />;
+  return <LookUp me={me} mood="think" />;
+}
