@@ -15,7 +15,7 @@ import { arguable, readTimes, type Tally } from "./engine";
 import { LINES, ON_THREE, readLine, ruleLine, wasLine } from "./lines";
 import { Guest, Hush, Stare, Walker } from "./people";
 import type { View } from "./rules";
-import { admirer, askew, backAt, DROP, flicker, FORWARD, FRAME, framesAt, LAND, lastPlate, makersAt, momentsOf, outside, plateAt, readersAt, readingAt, sideAt, sides, timesOf, type Moment, type Place } from "./stage";
+import { admirer, askew, backAt, DROP, flicker, FORWARD, FRAME, framesAt, groupsAt, LAND, lastPlate, makersAt, momentsOf, outside, plateAt, readersAt, readingAt, sideAt, sides, timesOf, type Moment, type Place } from "./stage";
 import { Headline } from "./words";
 import { Cloth, Frame, Lamp } from "./world";
 
@@ -327,18 +327,10 @@ const CUT = 0.22;
 
 /** What people read in one frame: a letter and whoever saw it, the largest group on top. */
 function Letters({ table, groups, x, width, right, lean, dim, nod, last, calm }: { table: TableView; groups: Tally[]; x: number; /** Room for them, in rem. */ width: number; right: string | null; lean: boolean; /** Not about this one. */ dim: boolean; nod: boolean; last: boolean; calm: boolean }) {
-  const count = groups.length;
-  const across = count >= 4 ? 2 : 1;
-  const down = Math.ceil(count / across);
-  /** Height of one group in rem; there are 7 for all of them. */
-  const most = Math.max(1, ...groups.map((g) => g.who.length));
-  // A crowd that agrees stands in two rows.
-  const rows = most > 4 && across === 1 && down <= 2 ? 2 : 1;
-  const high = Math.min(rows > 1 ? 4 : 3.4, 6.9 / Math.max(1, down));
-  const face = high * (rows > 1 ? 0.52 : 0.92);
-  // The faces overlap as much as they have to.
-  const room = width / across - high * 1.05;
-  const step = Math.min(face * 0.98, (room - face) / Math.max(1, Math.ceil(most / rows) - 1));
+  const { across, rows, high, face, step } = groupsAt(
+    groups.map((g) => g.who.length),
+    width,
+  );
   return (
     <div className="c-is-for-sofa-letters" data-lean={lean ? "" : undefined} data-dim={dim ? "" : undefined} style={{ transform: place(x, 424), gridTemplateColumns: `repeat(${across}, auto)` }}>
       {groups.map((g, i) => {

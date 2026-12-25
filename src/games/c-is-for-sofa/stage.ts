@@ -63,6 +63,29 @@ function row(n: number, from: number, to: number, y: number, most: number): Plac
  */
 export const readersAt = (n: number, letters: number, warm: boolean): Place[] => (warm ? row(n, 40, 1130, 542, 148) : row(n, 176, 1040, 542, n > 3 ? 112 : letters >= 4 ? 136 : 126));
 
+/**
+ * What people read in one frame, below it: a group for each letter, with so
+ * many people in it. In rem, `high` is a group, `face` a person in it and
+ * `step` how far it is from one face to the next. Four groups stand two by two,
+ * and a crowd that agrees stands in two rows. Faces overlap as much as they
+ * have to, but so that all of them can be seen. Before that they get smaller.
+ */
+export function groupsAt(sizes: readonly number[], width: number): { across: number; rows: number; high: number; face: number; step: number } {
+  const across = sizes.length >= 4 ? 2 : 1;
+  const down = Math.ceil(sizes.length / across);
+  const most = Math.max(1, ...sizes);
+  const rows = most > (across > 1 ? 2 : 4) && down <= 2 ? 2 : 1;
+  /** Faces in a row after the first one. */
+  const more = Math.ceil(most / rows) - 1;
+  const part = rows > 1 ? 0.52 : 0.92;
+  /** For one group: its letter, and then the faces. There is a gap between two of them. */
+  const room = across > 1 ? (width - 0.6) / 2 : width;
+  // There are 7 rem for all of them.
+  const high = Math.min(rows > 1 ? 4 : 3.4, 6.9 / Math.max(1, down), room / (1.05 + part * (1 + 0.3 * more)));
+  const face = high * part;
+  return { across, rows, high, face, step: clamp((room - high * 1.05 - face) / Math.max(1, more), 0, face * 0.98) };
+}
+
 /** The photographers, left and right of their work, or below its ends if it has four letters. */
 export function makersAt(n: number, letters: number): Place[] {
   const edge = letters >= 4 ? 70 : 92;

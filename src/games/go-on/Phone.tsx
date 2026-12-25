@@ -63,11 +63,14 @@ function NextUp({ view, me, send, busy }: Props) {
 }
 
 function GetReady({ view }: { view: View }) {
+  const subject = view.subject?.text ?? "";
   return (
     <section className="flex flex-1 flex-col items-center justify-center gap-7 text-center">
-      <h1 className="font-display text-[2.1rem] leading-tight font-extrabold text-balance">{view.subject?.text}</h1>
+      <h1 className={cx("font-display leading-tight font-extrabold text-balance", isLong(subject) ? "text-[1.75rem]" : "text-[2.1rem]")}>{subject}</h1>
       <div className="flex flex-col gap-3 text-lg leading-snug text-balance">
         <p className="font-bold">Get ready. Stand beside the TV and face the couch.</p>
+        {/* Before they look up: a thumb that already lies there when the button comes doesn't count. */}
+        <p>When a button comes up here, press it and hold it while you talk.</p>
         <p className="text-mute">Short is allowed. So is long.</p>
       </div>
     </section>
@@ -138,12 +141,18 @@ function Talking({ view, table, send }: Props) {
         <h1 className={cx("font-display leading-tight font-extrabold text-balance", long ? "text-[1.55rem]" : "text-[1.8rem]")}>{held ? subject : is === "ready" && view.taps > 0 ? "Don't tap. Press and keep holding." : TITLE[is]}</h1>
         {(held || (is === "ready" && !long)) && <p className="text-mute text-lg leading-snug">Lift when you&apos;re finished.</p>}
       </header>
-      {/* Not the Pad's own onDown and onUp: thumb.ts wants to know about every finger, and which of them was the first. */}
+      {/*
+        Not the Pad's own onDown and onUp: thumb.ts wants to know about every finger, and which of them was the first. But touches, like the
+        Pad, and not pointers: there are none of those any more once a finger that rests on the words has slid a little.
+      */}
       <div
         className="flex flex-1 flex-col"
-        onPointerDown={(e) => e.button <= 0 && press(e.pointerId, e.isPrimary)}
-        onPointerUp={(e) => release(e.pointerId)}
-        onPointerCancel={(e) => release(e.pointerId, true)}
+        onTouchStart={(e) => Array.from(e.changedTouches, (t) => press(t.identifier, e.touches.length === 1))}
+        onTouchEnd={(e) => Array.from(e.changedTouches, (t) => release(t.identifier))}
+        onTouchCancel={(e) => Array.from(e.changedTouches, (t) => release(t.identifier, true))}
+        onPointerDown={(e) => e.pointerType !== "touch" && e.button <= 0 && press(e.pointerId, e.isPrimary)}
+        onPointerUp={(e) => e.pointerType !== "touch" && release(e.pointerId)}
+        onPointerCancel={(e) => e.pointerType !== "touch" && release(e.pointerId, true)}
         onKeyDown={(e) => isKey(e) && !e.repeat && press(KEY)}
         onKeyUp={(e) => isKey(e) && release(KEY)}
       >

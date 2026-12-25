@@ -1,6 +1,6 @@
 /**
- * What number a thumb on the dial means. No React in here: the dial passes on
- * where the thumb is, and gets the seconds back.
+ * Which thumb turns the dial, and what number it means. No React in here: the
+ * dial passes on where the fingers are, and gets the seconds back.
  */
 
 import { LIMIT } from "./engine";
@@ -47,6 +47,53 @@ export function createKnob(): Knob {
       value = shown;
       from = end = null;
       return slide(x, y);
+    },
+  };
+}
+
+/** A second finger has to slide this far, in parts of the dial's width, before the dial believes that it is meant. */
+const SLIDES = 0.05;
+
+interface Grip {
+  /** A finger lands, or has moved. Is the dial now in its hand ("press"), or still ("slide")? */
+  land(finger: number, x: number, y: number): "press" | null;
+  move(finger: number, x: number, y: number): "press" | "slide" | null;
+  leave(finger: number): void;
+  /** Some phones forget to say that a finger has gone. */
+  only(there: readonly number[]): void;
+}
+
+/**
+ * Whoever holds a phone in both hands has more than one finger on the dial.
+ * The first one turns it, until another one slides. One that only touches the
+ * dial changes nobody's bet, and one that rests on it doesn't stop the other.
+ */
+export function createGrip(): Grip {
+  let turns: number | null = null;
+  /** Where each of them came down, and for the one that turns it, where it has got to. */
+  const at = new Map<number, { x: number; y: number }>();
+  const leave = (finger: number) => {
+    at.delete(finger);
+    if (turns === finger) turns = null;
+  };
+  return {
+    leave,
+    only(there) {
+      for (const finger of [...at.keys()]) if (!there.includes(finger)) leave(finger);
+    },
+    land(finger, x, y) {
+      at.set(finger, { x, y });
+      if (turns !== null) return null;
+      turns = finger;
+      return "press";
+    },
+    move(finger, x, y) {
+      const from = at.get(finger);
+      if (!from || (turns !== finger && Math.hypot(x - from.x, y - from.y) < SLIDES)) return null;
+      at.set(finger, { x, y });
+      if (turns === finger) return "slide";
+      turns = finger;
+      return "press";
     },
   };
 }

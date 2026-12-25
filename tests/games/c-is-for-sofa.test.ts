@@ -14,9 +14,10 @@ import { aLetter, foundLine, LINES, readLine, ruleLine, waitLine, wasLine, wordL
 import meta from "@/games/c-is-for-sofa/meta";
 import { POSES } from "@/games/c-is-for-sofa/poses";
 import rules, { type Move, type State, type View } from "@/games/c-is-for-sofa/rules";
-import { besides, crowdAt, exhibition, huntersAt, lastPlate, momentsOf, readersAt, readingAt, sideAt, sides, stretches, tall } from "@/games/c-is-for-sofa/stage";
+import { besides, crowdAt, exhibition, framesAt, groupsAt, huntersAt, lastPlate, momentsOf, readersAt, readingAt, sideAt, sides, stretches, tall } from "@/games/c-is-for-sofa/stage";
 import { allLines, choose, speak, starLine, type Case } from "@/games/c-is-for-sofa/verdicts";
 import type { Table } from "@/hub/contract";
+import { extendTable, returnTable, type TableCtx } from "@/hub/table";
 import { TestTable } from "../hub/harness";
 
 const table = (people: number, seed = 5) => new TestTable(meta, rules, { people, seed });
@@ -42,6 +43,16 @@ const shootAll = (t: TestTable) => {
 };
 const readers = (t: TestTable) => rules.waiting(state(t));
 const wordUp = (t: TestTable) => state(t).teams[state(t).up].word;
+/** The host presses +15s. */
+const more = (t: TestTable) => void (t.table = extendTable(t.table, 15));
+/** How much time is left. */
+const left = (t: TestTable) => (t.table.clock!.at - t.now) / 1000;
+/** A table that has asked for the relaxed pace. */
+class Relaxed extends TestTable {
+  ctx(): TableCtx {
+    return { ...super.ctx(), pace: 1.5 };
+  }
+}
 
 const photo = (by: string): Photo => ({ by, clip: clip(1) });
 const wall = [photo("a"), photo("b"), photo("a"), photo("b")];
@@ -186,6 +197,16 @@ describe("the verdict", () => {
     expect(lines("COLD", { c: "SOLD", d: "SOLD", e: "SOLD" })).toContain("Everyone read Mom's C as an S.");
   });
 
+  it("writes four people with a small letter, unless the sentence starts with them", () => {
+    const seven = [...seats, { id: "g", name: "Eli" }];
+    const typed = Object.fromEntries(["SOLD", "SOLD", "SOLD", "SOLD", "COLD"].map((word, i) => [seven[i + 2].id, guess(word)]));
+    const r = judge("COLD", wall, typed, ["a", "b"]);
+    const said = allLines({ word: "COLD", words: r.words, asked: r.asked, verdict: r.verdict, photo: wall[0], makers: ["a", "b"], bodies: false, quick: false }, seven);
+    expect(said.some((l) => l.startsWith("Four people"))).toBe(true);
+    expect(said.some((l) => / four people/.test(l))).toBe(true);
+    expect(said.filter((l) => /[^.?] Four people/.test(l))).toEqual([]);
+  });
+
   it("asks for a repeat performance when the letters were people, and not when they were made of wood", () => {
     const people = lines("COLD", { c: "SOLD", d: "SOLD" }, wall, { bodies: true });
     expect(people).toEqual(expect.arrayContaining(["Do it again, so we can all see.", "Can anybody here do a better C?"]));
@@ -316,6 +337,30 @@ describe("Where things are on the TV", () => {
     }
   });
 
+  it("shows who read what below its frame, however many letters people have seen there", () => {
+    /** Every way to share out so many readers between so many letters, the largest group first. */
+    const splits = (people: number, letters: number, most = people): number[][] =>
+      letters === 0 ? (people === 0 ? [[]] : []) : Array.from({ length: Math.min(most, people) }, (_, i) => i + 1).flatMap((n) => splits(people - n, letters - 1, n).map((rest) => [n, ...rest]));
+    for (const letters of [3, 4]) {
+      const [a, b] = framesAt(letters);
+      const width = (b - a) / 16 - 2.2;
+      for (let people = 1; people <= 10; people++)
+        for (let groups = 1; groups <= Math.min(people, 6); groups++)
+          for (const sizes of splits(people, groups)) {
+            const { across, rows, high, face, step } = groupsAt(sizes, width);
+            const what = `${letters} letters, ${sizes}`;
+            const inRow = Math.ceil(sizes[0] / rows);
+            // Side by side, and never on top of each other: that would leave the grid without columns.
+            if (inRow > 1) expect(step, what).toBeGreaterThan(face * 0.2);
+            expect(step, what).toBeGreaterThanOrEqual(0);
+            expect(face, what).toBeGreaterThan(0.9);
+            // Between its neighbors, and above the names.
+            expect(across * (high * 1.05 + face + step * (inRow - 1)) + (across - 1) * 0.6, what).toBeLessThan(width + 0.01);
+            expect(Math.ceil(sizes.length / across) * high, what).toBeLessThan(7);
+          }
+    }
+  });
+
   it("sends whoever is waiting to the other side of the nail", () => {
     for (const letters of [[3, 3], [4, 4], [4, 4, 4], [4, 4, 4, 4, 4]]) {
       for (const stretch of stretches(letters)) {
@@ -441,6 +486,82 @@ describe("C Is for Sofa at the table", () => {
     expect(t.move(who[0], { type: "snap", slot: 1, clip: clip("c") }, { step, quiet: true }).ok).toBe(false);
     expect(t.move(who[0], { type: "snap", slot: 1, clip: clip("c") }, { quiet: true }).ok).toBe(false);
     expect(view(t, null).card!.photos.filter(Boolean)).toHaveLength(2);
+  });
+
+  it("doesn't take a Skip pressed twice, or just as the bell rings, for one that is meant for the photos on their way", () => {
+    // The second press may have been held up on its way.
+    for (const [bell, after] of [[true, 350], [false, 350], [false, 1100]] as const) {
+      const t = table(4);
+      hunting(t);
+      const { who } = state(t).teams[0];
+      t.move(who[0], { type: "snap", slot: 0, clip: clip("a") });
+      const step = t.step;
+      if (bell) t.pass();
+      else t.skip();
+      t.now += after;
+      t.skip();
+      expect([state(t).phase, left(t)]).toEqual(["develop", 5]);
+      t.now += 800;
+      t.move(who[0], { type: "snap", slot: 1, clip: clip("b") }, { step });
+      // The next one is meant.
+      t.skip();
+      expect(state(t).phase).toBe("read");
+    }
+    // Whoever has been looking at the dark for a while means it.
+    const dark = table(4);
+    hunting(dark);
+    shootAll(dark);
+    dark.skip();
+    dark.now += 1500;
+    dark.skip();
+    expect(state(dark).phase).toBe("read");
+    // Once in every round, and however often it is pressed.
+    const t = table(4);
+    hunting(t);
+    shootAll(t);
+    t.skip();
+    t.skip();
+    t.skip();
+    expect(state(t).phase).toBe("read");
+    hunting(t, 2);
+    shootAll(t);
+    t.skip();
+    t.skip();
+    expect(state(t).phase).toBe("develop");
+  });
+
+  it("doesn't let one take away a word that nobody locked in, either", () => {
+    const t = table(4);
+    hunting(t);
+    shootAll(t);
+    until(t, "read");
+    const [late] = readers(t);
+    const step = t.step;
+    t.pass();
+    t.now += 300;
+    t.skip();
+    expect([state(t).phase, left(t)]).toEqual(["lock", 1]);
+    t.now += 200;
+    expect(view(t, late).ran + t.info().clock!.elapsed).toBeCloseTo(21.5);
+    t.move(late, { type: "read", word: wordUp(t), at: 20.9, done: false }, { step });
+    expect(state(t).guesses[late].at).toBeCloseTo(20.9);
+    t.skip();
+    expect(state(t).phase).toBe("show");
+    expect(Object.keys(state(t).reading!.words)).toEqual([late]);
+  });
+
+  it("doesn't develop any longer because +15s was pressed a moment too late", () => {
+    const t = table(4);
+    hunting(t);
+    more(t);
+    expect(left(t)).toBeCloseTo(75);
+    t.move(state(t).teams[0].who[0], { type: "snap", slot: 0, clip: clip("a") });
+    t.pass();
+    expect([state(t).phase, readers(t)]).toEqual(["develop", []]);
+    // The TV takes its button away.
+    expect(t.view(null).clock!.steady).toBe(true);
+    more(t);
+    expect(left(t)).toBe(5);
   });
 
   it("hurries on when every frame is full, but leaves time to retake one", () => {
@@ -638,6 +759,33 @@ describe("C Is for Sofa at the table", () => {
     expect(t.table.clock!.total / 1000).toBeCloseTo(20);
   });
 
+  it("doesn't take back the time that the host has given somebody slow", () => {
+    for (const Kind of [TestTable, Relaxed])
+      for (const warm of [true, false]) {
+        const what = `${Kind.name}${warm ? ", warm-up" : ""}`;
+        const reading = (extended: boolean) => {
+          const t = new Kind(meta, rules, { people: 4, seed: 5 });
+          if (!warm) {
+            hunting(t);
+            shootAll(t);
+            until(t, "read");
+          }
+          const word = warm ? state(t).deck.warmup : wordUp(t);
+          t.now += 9000;
+          if (extended) more(t);
+          const before = left(t);
+          for (const id of readers(t).slice(0, warm ? 2 : 1)) t.move(id, { type: "read", word, at: 8, done: true });
+          expect(state(t).settling, what).toBe(true);
+          return [before, left(t)];
+        };
+        const [given, kept] = reading(true);
+        expect(kept, what).toBe(given);
+        // Nobody has asked for more: then those who are done don't wait that long.
+        const [before, after] = reading(false);
+        expect(after, what).toBeLessThan(before - 2);
+      }
+  });
+
   it("pays the one who points as much as the one who shoots", () => {
     const t = table(4);
     until(t, "pairs");
@@ -728,6 +876,28 @@ describe("C Is for Sofa at the table", () => {
     t.move(a, { type: "draw", slot: 1, art: box[1][0] });
     until(t, "read");
     expect(view(t, null).card!.limit).toBe(LINES.drawnOnly);
+  });
+
+  it("deals no drawings to a partner who hasn't said anything yet and may well have a camera", () => {
+    const t = table(4);
+    until(t, "pairs");
+    const [team] = state(t).teams;
+    const [grandma, partner] = team.who;
+    t.move(grandma, { type: "ready", camera: false });
+    until(t, "hunt");
+    expect(view(t, grandma).mine!.box).toHaveLength(team.word.length);
+    expect(view(t, partner).mine).toMatchObject({ box: null, camera: null, limit: limitText(team.limit) });
+    expect(view(t, null).teams[0].limit).toBe(limitText(team.limit));
+    expect(rules.waiting(state(t))).toEqual(expect.arrayContaining([grandma, partner]));
+    // A photo closes the box, and "I'll just point" opens one for both of them.
+    t.move(partner, { type: "snap", slot: 0, clip: clip(++shots) });
+    expect(view(t, grandma).mine!.box).toBeNull();
+    const u = table(4);
+    until(u, "pairs");
+    for (const id of state(u).teams[0].who) u.move(id, { type: "ready", camera: false });
+    until(u, "hunt");
+    for (const id of state(u).teams[0].who) expect(view(u, id).mine!.box).not.toBeNull();
+    expect(view(u, null).teams[0].limit).toBe(LINES.drawnOnly);
   });
 
   it("doesn't play to an empty room when the only reader leaves", () => {
@@ -859,6 +1029,78 @@ describe("C Is for Sofa at the table", () => {
       expect(state(t).wall).toHaveLength(people === 3 ? 6 : 15);
       expect((t.now - start) / 60_000, `${people}`).toBeLessThan(people === 3 ? 9 : 13);
       expect(JSON.stringify(t.table).length).toBeLessThan(20_000);
+    }
+  });
+
+  it("copes with people who do anything at any time", () => {
+    for (let seed = 1; seed <= 24; seed++) {
+      const t = table(3 + (seed % 8), seed);
+      const rand = seededRng(seed * 7919);
+      const pick = <T,>(list: readonly T[]): T => list[Math.floor(rand() * list.length)];
+      const start = t.now;
+      let given = 0;
+      for (let n = 0; !t.over; n++) {
+        const s = state(t);
+        const what = `seed ${seed}, ${s.phase}:${s.round}:${s.up}`;
+        expect(n, what).toBeLessThan(3000);
+        expect(t.table.clock, what).not.toBeNull();
+        // Nobody is waited for who has left or has nothing to do.
+        for (const id of readers(t)) {
+          const v = view(t, id);
+          expect(t.people.find((p) => p.id === id)!.gone, what).toBe(false);
+          if (s.phase === "read") expect([v.role, v.guess?.done ?? false], what).toEqual(["read", false]);
+          else expect(v.mine!.camera !== false || v.mine!.box !== null || s.phase === "pairs", what).toBe(true);
+        }
+        // Drawings are for those who have said that they have no camera.
+        const alive = t.people.filter((p) => !p.gone).map((p) => p.id);
+        for (const id of alive) if (view(t, id).mine?.box) expect(s.camera[id], what).toBe(false);
+
+        const x = rand();
+        if (x < 0.02 && alive.length) t.leave(pick(alive));
+        else if (x < 0.035) {
+          const away = t.people.find((p) => p.gone);
+          if (away) {
+            away.gone = false;
+            t.table = returnTable(t.table, rules, away.id, t.ctx()).table;
+          }
+        } else if (x < 0.045 && t.people.length < 10) t.arrive(`p${t.people.length + 1}`);
+        else if (x < 0.06) t.pause(20_000);
+        else if (x < 0.09) {
+          // Twice, as people do. What is still on its way arrives all the same.
+          t.skip();
+          const [phase, late] = [state(t).phase, alive.find((id) => view(t, id).mine)];
+          t.now += 250;
+          t.skip();
+          if (phase === "develop" && s.phase === "hunt") {
+            expect(state(t).phase, what).toBe("develop");
+            if (late) t.move(late, { type: "snap", slot: 0, clip: clip(++shots) });
+          }
+        } else if (x < 0.12) {
+          const before = left(t);
+          more(t);
+          given += left(t) - before;
+          // It is never more time in which there is nothing to do.
+          if (left(t) > before && !s.settling) expect(readers(t).length, what).toBeGreaterThan(0);
+        } else if (x < 0.4 || !alive.length) t.pass();
+        else {
+          const me = pick(alive);
+          const { mine } = view(t, me);
+          const at = Math.floor(rand() * 4);
+          const word = Array.from({ length: s.up < 0 ? s.deck.warmup.length : wordUp(t).length }, () => pick([..."AEST."])).join("");
+          const move: Move =
+            s.phase === "pairs" || rand() < 0.1
+              ? { type: "ready", camera: rand() < 0.6 }
+              : s.phase === "hunt" || s.phase === "develop"
+                ? mine?.box?.[at]
+                  ? { type: "draw", slot: at, art: pick(mine.box[at]) }
+                  : { type: "snap", slot: at, clip: clip(++shots) }
+                : { type: "read", word, at: 5, done: rand() < 0.6 };
+          t.move(me, move, { quiet: true });
+        }
+        t.now += Math.floor(rand() * 900);
+      }
+      expect(t.table.results!.places, `seed ${seed}`).toHaveLength(t.table.seats.length);
+      expect((t.now - start) / 1000 - given, `seed ${seed}`).toBeLessThan(18 * 60);
     }
   });
 

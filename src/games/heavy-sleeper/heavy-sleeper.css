@@ -110,8 +110,9 @@
 /* From second 2 of an announcement until everybody has lifted nothing moves, not even a candle on the hub's own row of players. */
 :root:has(.heavy-still) [class*="cast-"] { animation-play-state: paused; }
 
-/* The phone's one button. */
-.heavy-pad { min-height: 11rem; transition: transform 70ms ease-out, box-shadow 70ms ease-out; }
+/* The phone: what it's about, one button, and room for a small one. The button stays in one place all game long, unless the screen is too short for that. */
+.heavy-phone > header { min-height: 9.2rem; min-height: clamp(0rem, 100svh - 25.3rem, 9.2rem); }
+.heavy-pad { min-height: 8.5rem; transition: transform 70ms ease-out, box-shadow 70ms ease-out; }
 .heavy-pad.heavy-down { transform: translateY(0.45rem); box-shadow: 0 0.15rem 0 #00000055, inset 0 0 0 3px #ffffff40; }
 .heavy-call {
   border: 3px solid #22143f;
@@ -124,6 +125,21 @@
   line-height: 1.1;
   text-align: center;
   text-wrap: balance;
+}
+
+/* Behind somebody's back or on their head a phone may turn its picture on its side. Then the words go beside the button, and it takes most of the glass. */
+@media (orientation: landscape) and (max-height: 30rem) {
+  .heavy-phone {
+    --edge: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+    display: grid;
+    margin-inline: calc(50% - 50vw + var(--edge));
+    grid-template: "says pad" 1fr "small pad" auto / minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: 1rem;
+  }
+  .heavy-phone > header { grid-area: says; min-height: 0; }
+  .heavy-phone > header > h1 { white-space: normal; }
+  .heavy-phone > .heavy-pad { grid-area: pad; }
+  .heavy-phone > footer { grid-area: small; }
 }
 
 @media (prefers-reduced-motion: reduce) {

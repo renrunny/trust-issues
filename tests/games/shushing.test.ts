@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import { MEMBERS } from "@/components/cast/members";
-import { seededRng } from "@/game/rng";
+import { pickOne, seededRng } from "@/game/rng";
 import { ASIDES } from "@/games/shushing/content/asides";
 import { EXCHANGES } from "@/games/shushing/content/exchanges";
 import { SCENES } from "@/games/shushing/content/scenes";
@@ -19,6 +19,7 @@ import {
   anyway,
   armOrder,
   AWAKE_SHOW,
+  BEHIND,
   calmTimes,
   enough,
   FINE,
@@ -53,6 +54,7 @@ import { agreed, curve, levelAt, merge, sleepAt, wakesAt, without, type Span } f
 import { balloonFor, buttonsCount, headOf, linesIn, placesToPoint, placesToTalk, shownAt, soundBy } from "@/games/shushing/stage";
 import { isRefusal, type PlayerId, type Seat, type Table } from "@/hub/contract";
 import { ems } from "@/hub/kit/text";
+import { returnTable } from "@/hub/table";
 import { TestTable, type AnyRules } from "../hub/harness";
 
 const her = { start: 25, lift: 10, sink: 5 };
@@ -191,6 +193,8 @@ describe("what a line is worth", () => {
     // Talking over the second line takes nothing from the first, and nor does a whisper.
     expect(two({ tries: [{ from: 3.2, to: 4.3, why: "together" }] })).toMatchObject({ clash: false, points: { b: 1 + FIRST + ALL_OUT } });
     expect(two({ tries: [{ from: 1.2, to: 2.3, why: "unheard" }] })).toMatchObject({ clash: false });
+    // Nor does whoever talks into the end of it, a second after everybody has heard who was first.
+    expect(two({ holds: { ...holds, b: { from: 1, to: 2.8 } }, tries: [{ from: 2, to: 3.4, why: "together" }] })).toMatchObject({ clash: false, points: { b: 1 + FIRST + ALL_OUT } });
     expect([1, 2, 3, 4, 5, 6].map(firstPays)).toEqual([true, true, false, false, false, false]);
     expect(two({ stretch: 3 }).points).toEqual({ a: 1 + ALL_OUT, b: 1 + ALL_OUT });
   });
@@ -449,6 +453,9 @@ describe("the screens", () => {
     // Still loud in the last report: it goes on. A report that is too old says nothing.
     expect(soundBy(view({ ear: "a", sound: [[2, 4]], on: true, upTo: 4 }), 5)).toEqual([[2, 5]]);
     expect(soundBy(view({ ear: "a", sound: [[2, 4]], on: false, upTo: 4 }), 5)).toEqual([[2, 4]]);
+    // Buttons only report now and then, and nobody knows of anything after that.
+    expect(soundBy(view({ sound: [[2, 4]], on: true, upTo: 5.6 }), 4.9)).toEqual([[2, 4.9]]);
+    expect(soundBy(view({ sound: [[2, 4]], on: true, upTo: 6.6 }), 5.9)).toEqual([[2, 4]]);
   });
 
   it("brings out the second button by itself when the phone on the table has gone quiet", () => {
@@ -485,9 +492,9 @@ describe("the screens", () => {
   });
 });
 
-describe("who says what", () => {
-  const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
+const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
 
+describe("who says what", () => {
   it.each([1, 2, 3, 4, 5, 6])("gives each of %i people one line, and every answer somebody to answer", (n) => {
     for (let seed = 1; seed <= 30; seed++) {
       const rng = seededRng(seed);
@@ -567,6 +574,19 @@ describe("who says what", () => {
         expect(seen[p]).toBeUndefined();
         seen[p] = game;
       }
+    }
+  });
+});
+
+describe("the last conversation", () => {
+  it.each([3, 4])("is never about somebody when all %i of them are in it, however often a house has played", (n) => {
+    const all = ids(n);
+    const seen: Record<string, number> = {};
+    for (let game = 1; game <= 70; game++) {
+      const rng = seededRng(game);
+      const { used } = deal({ stretch: STRETCHES, speakers: all, room: all, deck: newDeck(rng, seen), sooner: {}, last: {}, scores: {}, rng });
+      expect(used.filter(mentions), `game ${game}`).toEqual([]);
+      for (const piece of used) seen[piece] = game;
     }
   });
 });
@@ -662,6 +682,11 @@ const press = (t: TestTable, me: PlayerId, from: number) => {
   goTo(t, from);
   return send(t, me, { type: "pad", what: "line", from, to: from, on: true }, true);
 };
+/** Whoever has left sits down again. */
+function comeBack(t: TestTable, id: PlayerId) {
+  t.people.find((p) => p.id === id)!.gone = false;
+  t.table = returnTable(t.table, rules as AnyRules, id, t.ctx()).table;
+}
 /** Everybody in turn, a second apart, each for as long as their line takes. */
 function converse(t: TestTable, ids: readonly PlayerId[], from = 2.2) {
   for (const id of ids) {
@@ -811,7 +836,7 @@ describe("a stretch", () => {
     press(t, "p1", end - 0.3);
     expect(state(t)).toMatchObject({ lastCall: end });
     expect(state(t).closing).toBeCloseTo(end + GRACE);
-    expect(press(t, "p2", end + 0.2)).toMatchObject({ ok: false, message: "The library is closed." });
+    expect(press(t, "p2", end + 0.3)).toMatchObject({ ok: false, message: "The library is closed." });
     say(t, "p1", end - 0.3, end + 1.5);
     expect(state(t).closing).toBeCloseTo(end + 1.5 + HUSH_LEAST);
     const now = t.now;
@@ -823,6 +848,16 @@ describe("a stretch", () => {
     expect(v.unsaid!.map((u) => u.id).sort()).toEqual(["p2", "p3"]);
   });
 
+  it("takes a line that begins a blink after closing time, because phones shut their button a blink late", () => {
+    const t = table(3);
+    until(t, "stretch", 1);
+    const end = state(t).lastCall;
+    expect(press(t, "p1", end + 0.2).ok).toBe(true);
+    say(t, "p1", end + 0.2, end + 1.8);
+    until(t, "calm");
+    expect(view(t).outcome!.said.map((s) => s.id)).toEqual(["p1"]);
+  });
+
   it("takes a line whose last word arrives after closing time", () => {
     const t = table(3);
     until(t, "stretch", 1);
@@ -831,6 +866,33 @@ describe("a stretch", () => {
     send(t, "p1", { type: "pad", what: "line", from: end - 1.8, to: end - 0.1, on: false });
     until(t, "calm");
     expect(view(t).outcome!.said.map((s) => s.id)).toEqual(["p1"]);
+  });
+
+  it("forgets a thumb that the phone took away before it can have said anything", () => {
+    const t = table(3);
+    until(t, "stretch", 1);
+    const { text } = view(t, "p1").line!;
+    const taken = (from: number, to: number) => send(t, "p1", { type: "pad", what: "line", from, to, on: false, taken: true }, true);
+    press(t, "p1", 2.4);
+    goTo(t, 6);
+    expect(taken(2.4, 2.7).ok).toBe(true);
+    expect(view(t)).toMatchObject({ bubbles: [], again: {} });
+    expect(rules.waiting(state(t))).toContain("p1");
+    // The message that it had come down is even slower.
+    send(t, "p1", { type: "pad", what: "line", from: 2.4, to: 2.4, on: true });
+    expect(view(t).bubbles).toEqual([]);
+    // Or it is the last to arrive, when they have already begun again. That one stays.
+    press(t, "p1", 6.5);
+    taken(5.9, 6.1);
+    expect(view(t).bubbles).toMatchObject([{ id: "p1", from: 6.5, on: true }]);
+    say(t, "p1", 6.5, 8.1);
+    expect(view(t).bubbles).toMatchObject([{ id: "p1", from: 6.5, ok: true, text }]);
+    // Taken away in the middle of their line, they have said it.
+    say(t, "p2", 8.4, 8.5);
+    press(t, "p3", 9);
+    goTo(t, 11);
+    send(t, "p3", { type: "pad", what: "line", from: 9, to: 11, on: false, taken: true });
+    expect(state(t).lines.p3).toMatchObject({ from: 9, to: 11, ok: true });
   });
 
   it("believes a phone that dropped out in the middle of a line", () => {
@@ -873,6 +935,21 @@ describe("a stretch", () => {
     expect(view(t).again).toEqual({ p2: "together" });
     expect(view(t).bubbles.map((b) => b.id)).toEqual(["p1"]);
     expect(view(t, "p2").line!.text).toBeTruthy();
+  });
+
+  it("doesn't take going first away from anybody because a thumb slipped, or because the next one came in too soon", () => {
+    const t = table(4);
+    until(t, "stretch", 1);
+    press(t, "p1", 2.6);
+    // Two seconds into it, somebody brushes their button, and somebody else can't wait.
+    say(t, "p3", 4.3, 4.4);
+    press(t, "p2", 4.5);
+    say(t, "p1", 2.6, 5.1);
+    say(t, "p2", 4.5, 6);
+    expect(view(t).again).toEqual({ p2: "together", p3: "together" });
+    expect(state(t).spent.map((x) => x.from)).toEqual([4.3, 4.5]);
+    until(t, "calm");
+    expect(view(t).outcome).toMatchObject({ clash: false, said: [{ id: "p1", first: true }] });
   });
 
   it("lets somebody tread on somebody else's heels", () => {
@@ -945,6 +1022,46 @@ describe("a stretch", () => {
     expect(view(t, "p4").fine).toBeUndefined();
     until(t, "fine");
     expect(view(t).fine).toMatchObject({ who: "p2", to: [], gets: 0 });
+  });
+
+  it("shows a laugh without a gap, and only while it lasts", () => {
+    const t = table(4);
+    until(t, "stretch", 2);
+    const laugh = { from: 3, to: 9 };
+    // One thumb after the other. They report every 0.8 seconds, and it takes a while to get there.
+    const mail = ["p2", "p3"].flatMap((id, i) => {
+      const from = laugh.from + i * 0.3;
+      return [0, 0.8, 1.6, 2.4, 3.2, 4, 4.8, 5.6].map((k) => ({ id, at: from + k + 0.35, from, to: from + k, on: true })).concat({ id, at: laugh.to + 0.35, from, to: laugh.to, on: false });
+    });
+    mail.sort((a, b) => a.at - b.at);
+    // Somebody begins their line just after it. That hasn't been loud yet.
+    const begins = { at: laugh.to + 0.9, from: laugh.to + 0.9, to: laugh.to + 0.9, on: true };
+    let shown = view(t);
+    for (let now = 2.5; now < 10.4; now += 0.05) {
+      for (; mail.length && mail[0].at <= now; shown = view(t)) {
+        const { id, at, ...pad } = mail.shift()!;
+        goTo(t, at);
+        send(t, id, { type: "pad", what: "noise", ...pad });
+      }
+      if (now >= begins.at && !shown.bubbles.length) {
+        press(t, "p1", begins.from);
+        shown = view(t);
+      }
+      const at = now - BEHIND;
+      const loud = soundBy(shown, at).some(([a, b]) => a <= at && b >= at - 0.12);
+      if (at > laugh.from + 0.5 && at < laugh.to) expect(loud, `at ${at.toFixed(2)}`).toBe(true);
+      if (at < laugh.from || at > laugh.to + 0.2) expect(loud, `at ${at.toFixed(2)}`).toBe(false);
+    }
+  });
+
+  it("doesn't forget a laugh because somebody drums on that button", () => {
+    const t = table(4);
+    until(t, "stretch", 2);
+    goTo(t, 4.6);
+    for (const id of ["p3", "p4"]) send(t, id, { type: "pad", what: "noise", from: 2.5, to: 4.5, on: false });
+    for (let k = 0; k < 100; k++) say(t, k % 2 ? "p1" : "p2", 5 + k * 0.08, 5.04 + k * 0.08, "noise");
+    expect(state(t).tells.length).toBeLessThanOrEqual(80);
+    expect(view(t).sound[0]).toEqual([2.5, 4.5]);
   });
 
   it("doesn't change what has been heard when somebody leaves or joins", () => {
@@ -1071,6 +1188,40 @@ describe("the ear", () => {
     expect(view(t).sound).toEqual([[3.4, 4.8]]);
     until(t, "stretch", 1);
     expect(view(t).base).toBe(0);
+  });
+
+  it("lets them say good night from the beginning after a pause, unless somebody has already", () => {
+    const at = (t: TestTable) => state(t).base + t.info().clock!.elapsed;
+    const t = table(4);
+    goTo(t, -2);
+    t.pause();
+    expect(at(t)).toBeCloseTo(-2, 1);
+    for (const now of [2.5, 5.4]) {
+      goTo(t, now);
+      t.pause();
+      expect(at(t)).toBeCloseTo(0, 1);
+    }
+    // One of them has made a sound. That was at a certain moment, which mustn't come again.
+    say(t, "p1", 3.2, 4.8, "noise");
+    t.pause();
+    expect(at(t)).toBeCloseTo(4.8, 1);
+    goTo(t, 7);
+    t.pause();
+    expect(at(t)).toBeCloseTo(7, 1);
+    until(t, "stretch", 1);
+    goTo(t, 5);
+    t.pause();
+    expect(at(t)).toBeCloseTo(5, 1);
+
+    // The phone on the table has nothing to say until its clock is back where it was. What it says then goes back far enough.
+    const ear = table(3, { listen: true });
+    send(ear, "p1", { type: "ear" });
+    quiet(ear, 5.2);
+    ear.pause();
+    expect(at(ear)).toBeCloseTo(0, 1);
+    quiet(ear, 6, [[3.3, 4.7]]);
+    until(ear, "read", 1);
+    expect(state(ear).ear).toBe("p1");
   });
 
   it("isn't sent away because somebody pressed Skip", () => {
@@ -1271,6 +1422,20 @@ describe("people", () => {
     expect(t.table.results!.places).toHaveLength(3);
   });
 
+  it("pays somebody who left and came back for keeping quiet, as their phone says", () => {
+    const t = table(4);
+    until(t, "stretch", 1);
+    send(t, "p4", { type: "here" });
+    t.leave("p4");
+    comeBack(t, "p4");
+    const phone = view(t, "p4");
+    expect(phone.line).toBeUndefined();
+    expect(phone).toMatchObject({ dozing: [], speakers: ["p1", "p2", "p3"] });
+    converse(t, ["p1", "p2", "p3"]);
+    until(t, "calm");
+    expect(view(t).outcome).toMatchObject({ all: true, points: { p4: ALL_OUT } });
+  });
+
   it("closes the gap in a conversation when somebody leaves", () => {
     for (const k of [0, 1, 2]) {
       const t = table(4, { seed: 2 });
@@ -1422,6 +1587,70 @@ describe("people", () => {
     expect(JSON.stringify(t.table.state).length).toBeLessThan(9000);
     expect(t.now - 1_700_000_000_000).toBeLessThan(6 * 60_000);
     expect(t.steps.filter((s) => s.startsWith("line:"))).toHaveLength(STRETCHES);
+  });
+});
+
+describe("a family that doesn't do as it is told", () => {
+  /** Buttons mashed, brushed and held for too long, all at once, while people leave, come back, and somebody presses Pause and Skip. */
+  function mayhem(seed: number) {
+    const rng = seededRng(seed);
+    const chance = (p: number) => rng() < p;
+    const t = table(3 + Math.floor(rng() * 7), { seed });
+    const here = () => t.people.filter((p) => !p.gone).map((p) => p.id);
+    const now = () => state(t).base + (t.info().clock?.elapsed ?? 0);
+    /** Thumbs that are down: what on, since when, and until when. */
+    const thumbs = new Map<PlayerId, { what: "line" | "noise"; from: number; to: number }>();
+    let shown = "";
+    for (let guard = 0; guard < 4000 && !t.over; guard++) {
+      const s = state(t);
+      const where = `seed ${seed}, ${s.phase} ${s.stretch}`;
+      for (const id of rules.waiting(s)) expect(here(), where).toContain(id);
+      if (s.phase !== "stretch") thumbs.clear();
+      if (s.phase === "calm" && shown !== t.step) {
+        shown = t.step;
+        const { outcome, speakers, dozing } = view(t);
+        const [first] = outcome!.said;
+        const at = s.spent.filter((x) => x.why === "together").map((x) => x.from);
+        // The phone says "First to speak gets 1 more", and to whoever has no line: "If they all get theirs out, you get 1 too."
+        if (first && s.stretch < 3 && !at.some((from) => Math.abs(from - first.from) < 0.6)) expect(first.first, where).toBe(true);
+        if (outcome!.all) for (const id of here()) if (!speakers.includes(id) && !dozing.includes(id) && !view(t, id).untouched) expect(outcome!.points[id], `${where}, ${id}`).toBe(ALL_OUT * timesOf(s.stretch));
+      }
+      if (chance(0.015)) {
+        const id = pickOne(t.people, rng).id;
+        if (!here().includes(id)) comeBack(t, id);
+        else if (here().length > 1) t.leave(id);
+      } else if (chance(0.01)) t.pause(5000);
+      else if (chance(0.01)) t.skip();
+      else if (s.phase === "stretch" && now() < s.closing + LAG - 0.3) {
+        t.now += 200;
+        const at = now();
+        for (const id of here()) {
+          const down = thumbs.get(id);
+          if (down) {
+            const on = at < down.to;
+            send(t, id, { type: "pad", what: down.what, from: down.from, to: at, on }, true);
+            if (!on) thumbs.delete(id);
+          } else if (chance(0.12)) {
+            const what = chance(0.8) && view(t, id).line ? "line" : "noise";
+            thumbs.set(id, { what, from: at, to: at + (chance(0.2) ? 0.1 : 1 + rng() * 1.5) });
+            send(t, id, { type: "pad", what, from: at, to: at, on: true }, true);
+          }
+          if (state(t).phase !== "stretch") break;
+        }
+      } else {
+        for (const id of here()) if (s.phase === "blame" || (s.phase === "read" && chance(0.8))) send(t, id, s.phase === "blame" ? { type: "blame", who: pickOne(here(), rng) } : { type: "here" }, true);
+        t.pass();
+      }
+    }
+    expect(t.over, `seed ${seed}`).toBe(true);
+    for (const n of Object.values(state(t).scores)) expect(n).toBeGreaterThanOrEqual(0);
+    return state(t).woken;
+  }
+
+  it("still ends, waits for nobody who isn't there, and keeps what the phones have promised", () => {
+    let woken = 0;
+    for (let seed = 1; seed <= 24; seed++) woken += mayhem(seed);
+    expect(woken).toBeGreaterThan(8);
   });
 });
 

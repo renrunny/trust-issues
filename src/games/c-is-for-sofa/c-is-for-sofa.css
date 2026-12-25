@@ -218,9 +218,31 @@
 /* Phones                                                              */
 /* ------------------------------------------------------------------ */
 
+/* Everybody has learned to pull a camera's picture closer with two fingers. That would blow up the page instead, for the rest of the evening. */
+.phone[data-game="c-is-for-sofa"] { touch-action: pan-x pan-y; }
 /* What a thumb rests on. A long press must not bring up the browser's own menu. */
 .c-is-for-sofa-cell, .c-is-for-sofa-strip > button, .c-is-for-sofa-box > button, .c-is-for-sofa-shutter, .c-is-for-sofa-finder { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .c-is-for-sofa-cell :is(img, svg), .c-is-for-sofa-strip :is(img, svg), .c-is-for-sofa-box :is(img, svg) { pointer-events: none; }
+
+/* These are as large as their place allows, so a browser that enlarges all text would cut them off. */
+.c-is-for-sofa-left, .c-is-for-sofa-reminder, .c-is-for-sofa-reader > h1, .c-is-for-sofa-hands > h1, .c-is-for-sofa-down > h1 { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* The time, in the corner, for those who don't get the hub's bar. So far up that a line as wide as the phone still fits below it. */
+.c-is-for-sofa-left {
+  position: absolute;
+  z-index: 2;
+  top: -0.85rem;
+  right: 0;
+  padding: 0.1em 0.5em;
+  border-radius: 0.5em;
+  background: #0b0a16cc;
+  color: var(--color-gold);
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+.c-is-for-sofa-left[data-urgent] { color: #ff9aac; }
 
 .c-is-for-sofa-rule { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
 .c-is-for-sofa-rule > small { color: var(--color-mute); font-size: 0.95rem; font-weight: 800; line-height: 1.1; }
@@ -251,7 +273,7 @@
   text-decoration: underline;
   text-underline-offset: 0.25em;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 .c-is-for-sofa-lost { color: #ff9aac; font-size: 1.1rem; font-weight: 800; text-align: center; }
 
@@ -269,7 +291,7 @@
 .c-is-for-sofa-pair[data-count="4"] { max-width: calc(2em + 0.95rem); margin-inline: auto; }
 /* Three also fit side by side, which is larger on a short phone. */
 .c-is-for-sofa-pair[data-count="3"] { font-size: max(3.6rem, var(--two), min((100vw - 3.95rem) / 3, (100dvh - var(--rest)) / 1.25)); }
-.c-is-for-sofa-cell { position: relative; display: block; width: 1em; cursor: pointer; touch-action: manipulation; }
+.c-is-for-sofa-cell { position: relative; display: block; width: 1em; cursor: pointer; touch-action: pan-x pan-y; }
 .c-is-for-sofa-cell:disabled { cursor: default; }
 .c-is-for-sofa-cell:active:not(:disabled) { transform: scale(0.97); }
 .c-is-for-sofa-cell:focus-within { outline: 3px solid var(--color-sky); outline-offset: 3px; border-radius: 0.3rem; }
@@ -344,22 +366,31 @@
 @keyframes c-is-for-sofa-flash { from { opacity: 0.85; } to { opacity: 0; } }
 .c-is-for-sofa-strip { display: flex; justify-content: center; gap: 0.6rem; font-size: 3rem; }
 .c-is-for-sofa-strip[data-large] { flex-wrap: wrap; font-size: min(8.4rem, 40vw); }
-.c-is-for-sofa-strip > button { position: relative; width: 1em; height: 1.25em; border-radius: 0.5rem; background: #274560; box-shadow: inset 0 0 0 2px #ffffff30; cursor: pointer; touch-action: manipulation; }
+.c-is-for-sofa-strip > button { position: relative; width: 1em; height: 1.25em; border-radius: 0.5rem; background: #274560; box-shadow: inset 0 0 0 2px #ffffff30; cursor: pointer; touch-action: pan-x pan-y; }
 .c-is-for-sofa-strip > button[data-at] { box-shadow: 0 0 0 4px var(--color-gold); }
 .c-is-for-sofa-strip .c-is-for-sofa-frame { position: absolute; inset: 0; }
 .c-is-for-sofa-strip b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-size: 0.55em; font-weight: 800; line-height: 1; }
 .c-is-for-sofa-strip .c-is-for-sofa-frame + b { inset: auto auto -0.2rem -0.2rem; min-width: 1.4em; height: 1.4em; border: 2px solid #22143f; border-radius: 0.3em; background: var(--game, #5aa9e6); color: #22143f; font-size: max(0.14em, 0.8rem); }
 .c-is-for-sofa-controls { display: grid; width: 100%; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; gap: 0.5rem; margin-top: auto; }
-.c-is-for-sofa-shutter { width: 4.7rem; height: 4.7rem; border: 0.4rem solid #fff; border-radius: 50%; background: radial-gradient(circle, var(--color-coral) 61%, #0b0a16 63%); cursor: pointer; touch-action: manipulation; }
+.c-is-for-sofa-shutter { width: 4.7rem; height: 4.7rem; border: 0.4rem solid #fff; border-radius: 50%; background: radial-gradient(circle, var(--color-coral) 61%, #0b0a16 63%); cursor: pointer; touch-action: pan-x pan-y; }
 .c-is-for-sofa-shutter:active { transform: scale(0.93); }
 .c-is-for-sofa-shutter[aria-disabled="true"] { opacity: 0.35; }
 /* Over the lower edge of the picture, so that no button moves. */
 .c-is-for-sofa-finder .c-is-for-sofa-lost { position: absolute; right: 0; bottom: 0; left: 0; padding: 0.5rem 0.7rem; background: #0b0a16e6; font-size: 1.05rem; line-height: 1.2; }
 .c-is-for-sofa-reminder { color: #f4e7cc; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+/* Turned on its side to get a whole person in: the picture on the left, everything else beside it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .c-is-for-sofa-finder { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr; justify-items: center; gap: 0.6rem 0.9rem; }
+  .c-is-for-sofa-finder-frame { grid-row: 1 / 4; align-self: start; height: max(9rem, 100dvh - 8.4rem); }
+  .c-is-for-sofa-reminder { max-width: 100%; text-align: center; text-wrap: balance; white-space: normal; }
+  .c-is-for-sofa-controls .btn { padding-inline: 0.7rem; }
+  /* The rule is in that corner now, so the time goes into the lower corner of the picture. */
+  .c-is-for-sofa-finder + .c-is-for-sofa-left { top: calc(max(9rem, 100dvh - 8.4rem) - 2.1rem); right: auto; left: 0.9rem; }
+}
 
 /* Three drawings for a letter */
 .c-is-for-sofa-box { display: grid; flex: 1 1 auto; grid-template-columns: 1fr 1fr; align-content: center; justify-items: center; gap: 0.8rem; }
-.c-is-for-sofa-box > button { width: min(100%, (100dvh - 24rem) / 2); overflow: hidden; aspect-ratio: 1; padding: 0.5rem; border: 4px solid #22143f; border-radius: 1rem; background: #fdf5e3; box-shadow: 0 0.28rem 0 #00000066; cursor: pointer; touch-action: manipulation; }
+.c-is-for-sofa-box > button { width: min(100%, (100dvh - 24rem) / 2); overflow: hidden; aspect-ratio: 1; padding: 0.5rem; border: 4px solid #22143f; border-radius: 1rem; background: #fdf5e3; box-shadow: 0 0.28rem 0 #00000066; cursor: pointer; touch-action: pan-x pan-y; }
 .c-is-for-sofa-box > button:active { transform: translateY(0.15rem); }
 .c-is-for-sofa-box > button[aria-pressed="true"] { border-color: var(--color-mint); }
 .c-is-for-sofa-box > button:last-child:nth-child(3) { grid-column: 1 / -1; }
@@ -385,7 +416,7 @@
   font-size: 2.7rem;
   font-weight: 800;
   line-height: 1;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 .c-is-for-sofa-boxes > button[data-at] { box-shadow: 0 0 0 4px var(--color-gold); }
 /* Not mint: on the TV that means right, and nobody knows that yet. */
@@ -401,7 +432,7 @@
   font-weight: 800;
   line-height: 1;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
   user-select: none;
   -webkit-user-select: none;
 }

@@ -61,6 +61,9 @@ export const betLine = (seats: Seats, talker: PlayerId): string => `How long wil
 export const stageLine = (seats: Seats, talker: PlayerId, again: boolean): string =>
   again ? `Don't tap, ${listed([talker], seats)}. Press, and keep holding while you talk.` : `Stand beside the TV and face the couch, ${listed([talker], seats)}.`;
 
+/** They have their back to the TV, and may be talking already. The couch can tell them. */
+export const idleLine = (seats: Seats, talker: PlayerId): string => `The clock starts when ${listed([talker], seats)} presses the button and holds it.`;
+
 export function breakLine(again: number, all: number): string {
   const time = again < all ? `There's time for ${number(again)} more. ` : "Everybody talks once more. ";
   return `${time}The last word goes to whoever is behind, and it counts double.`;

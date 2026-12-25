@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { PhoneProps, PlayerId, SeatView, SendResult, TableView } from "@/hub/contract";
 import { cx } from "@/hub/kit";
 import { Ask, LookUp, Pad, PickSomeone, useT, useWish, Won } from "@/party";
@@ -107,33 +107,62 @@ const Instead = ({ send }: { send: Send }) => (
 /* Buttons                                                             */
 /* ------------------------------------------------------------------ */
 
+/** A thumb that lies on a button and holds nothing yet: it has just come down, or it has been there for a while. */
+type Thumb = "ready" | "rests";
+
+/** After this many seconds a thumb isn't getting ready any more, it is only lying there. Long enough to come down at the first "Shhh." and wait. */
+const READY = 2.4;
+
 /**
  * A <Pad> to hold. A thumb that was lying on it before it opened counts from
- * the moment it opens: nobody is told off for being ready. `early` is what the
- * button says to such a thumb until then.
+ * the moment it opens: nobody is told off for being ready. With `toThumb`,
+ * which is what the button says to a thumb that holds nothing, that only goes
+ * for one that has just come down. One that has been resting there since its
+ * owner read their line would say it for them, in silence.
+ *
+ * It counts fingers by their touches, for the reason <Pad> has: a thumb that
+ * rolls beside it ends all pointer events. <Pad> does the same, but only knows
+ * of those that came down after it opened.
  */
-function HoldPad({ button: { held, down, up }, off, early, testid, className, children }: { button: Button; off: boolean; early?: ReactNode; testid: string; className: string; children: ReactNode }) {
-  const [waits, setWaits] = useState(false);
+function HoldPad({ button: { held, down, up }, off, toThumb, testid, className, children }: { button: Button; off: boolean; toThumb?: (thumb: Thumb) => string | null; testid: string; className: string; children: ReactNode }) {
+  const [thumb, setThumb] = useState<Thumb | null>(null);
+  const fingers = useRef(new Set<number | "mouse">());
+  /** This thumb has had its turn. Before it gets another line it has to be lifted, like any other. A laugh simply goes on after a pause. */
   const began = useRef(false);
+  const tires = !!toThumb;
   useEffect(() => {
-    if (!waits) return;
-    if (off) return up();
-    // Once for every thumb. After that it has to be lifted, like any other.
-    if (began.current) return;
+    if (thumb !== "ready" || !tires) return;
+    const timer = setTimeout(() => setThumb("rests"), READY * 1000);
+    return () => clearTimeout(timer);
+  }, [thumb, tires]);
+  useEffect(() => {
+    if (!thumb) return;
+    if (off) return up(true);
+    if (thumb === "rests" || (tires && began.current)) return;
     began.current = true;
     down();
-  }, [waits, off, down, up]);
-  const lift = () => {
-    if (!waits) return;
-    setWaits(false);
-    up();
+  }, [thumb, off, tires, down, up]);
+
+  const land = (list: (number | "mouse")[]) => {
+    if (!fingers.current.size) {
+      began.current = !off;
+      setThumb("ready");
+    }
+    for (const finger of list) fingers.current.add(finger);
   };
-  const away = useRef(lift);
+  /** Without a finger: all of them. */
+  const lift = useCallback(
+    (taken: boolean, finger?: number | "mouse") => {
+      if (finger === undefined) fingers.current.clear();
+      else if (!fingers.current.delete(finger)) return;
+      if (fingers.current.size) return;
+      setThumb(null);
+      up(taken);
+    },
+    [up],
+  );
   useEffect(() => {
-    away.current = lift;
-  });
-  useEffect(() => {
-    const gone = () => away.current();
+    const gone = () => lift(true);
     const hidden = () => document.hidden && gone();
     window.addEventListener("blur", gone);
     document.addEventListener("visibilitychange", hidden);
@@ -141,21 +170,31 @@ function HoldPad({ button: { held, down, up }, off, early, testid, className, ch
       window.removeEventListener("blur", gone);
       document.removeEventListener("visibilitychange", hidden);
     };
-  }, []);
+  }, [lift]);
+
+  const says = thumb && !held && toThumb?.(thumb);
   return (
     <div
       className="contents"
-      onPointerDownCapture={(e) => {
-        if (!off || e.button > 0) return;
-        (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-        began.current = false;
-        setWaits(true);
+      onTouchStartCapture={(e) => {
+        // Some phones forget to say that a finger has gone.
+        const there = new Set(Array.from(e.touches, (t) => t.identifier));
+        for (const finger of [...fingers.current]) if (finger !== "mouse" && !there.has(finger)) lift(true, finger);
+        land(Array.from(e.changedTouches, (t) => t.identifier));
       }}
-      onPointerUpCapture={lift}
-      onPointerCancelCapture={lift}
+      onTouchEndCapture={(e) => Array.from(e.changedTouches, (t) => lift(false, t.identifier))}
+      onTouchCancelCapture={(e) => Array.from(e.changedTouches, (t) => lift(true, t.identifier))}
+      onPointerDownCapture={(e) => {
+        if (e.pointerType === "touch" || e.button > 0) return;
+        (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+        land(["mouse"]);
+      }}
+      onPointerUpCapture={(e) => e.pointerType !== "touch" && lift(false, "mouse")}
+      onPointerCancelCapture={(e) => e.pointerType !== "touch" && lift(true, "mouse")}
     >
-      <Pad testid={testid} onDown={down} onUp={up} disabled={off} className={cx(className, waits && held && "shushing-down")}>
-        {waits && off && early ? <span>{early}</span> : children}
+      {/* A finger that <Pad> knows may leave while another one, that was there before it opened, still holds on. */}
+      <Pad testid={testid} onDown={down} onUp={(taken) => (taken || !began.current || !fingers.current.size) && up(taken)} disabled={off} className={cx(className, held && "shushing-down")}>
+        {says ? <span>{says}</span> : children}
       </Pad>
     </div>
   );
@@ -219,9 +258,11 @@ function Slip({ line, first, hidden, open }: { line: NonNullable<View["line"]>; 
   const [lifted, setLifted] = useState(false);
   const cue = line.cue ? `“${line.cue}”` : null;
   const shut = hidden && !open && !lifted;
+  const type = typeFor(line.text, 330, cue ? 124 : 152, 2.7, 1.45);
   return (
     <div
       className="shushing-slip"
+      data-flap={hidden ? "" : undefined}
       onPointerDown={() => setLifted(true)}
       onPointerUp={() => setLifted(false)}
       onPointerCancel={() => setLifted(false)}
@@ -234,7 +275,8 @@ function Slip({ line, first, hidden, open }: { line: NonNullable<View["line"]>; 
         </p>
       )}
       <p className="shushing-label">{cue ? "You say:" : first ? "You begin." : "Your line:"}</p>
-      <p className="shushing-line" data-testid="line" style={{ fontSize: `${typeFor(line.text, 330, cue ? 124 : 152, 2.7, 1.45)}rem` }}>
+      {/* On a phone with hardly any room the words keep their lines, and get smaller with its width. 375 is what they were measured for. */}
+      <p className="shushing-line" data-testid="line" style={{ "--type": `${type}rem`, "--small": `${((type * 16) / 375) * 100}vw` } as CSSProperties}>
         {line.text}
       </p>
       {hidden && (
@@ -267,13 +309,20 @@ function Night({ view, table, me, send, ear }: Part & { ear: Listening }) {
   const noise = useButton("noise", view, table, send);
   const [here, setHere] = useState(false);
 
-  // What my thumb did is on this screen at once, not when the rules have heard about it.
+  // What my thumb did is on this screen at once, and stays there until the rules have heard about it, however long that takes.
   const known = view.bubbles.find((b) => b.id === me.id);
   const { last } = button;
-  const news = last && line && t - last.to < 1.5 && (known ? known.on : !view.again[me.id]) ? last : null;
-  const just = news ? (!buttons && news.to - news.from < enough(line!.text) ? "tapped" : "said") : null;
+  const news = last && line && !last.told && (!known || known.on) ? last : null;
+  const short = news !== null && news.to - news.from < enough(line!.text);
+  // If the phone lifted it before I can have said anything, it was never there.
+  const just = !news || (buttons && short && news.taken) ? null : !buttons && short ? "tapped" : "said";
   const where = whereAmI(view, me.id, t, button.held, just);
   const free = where === "free" || where === "held" || (where === "tapped" && t < view.lastCall);
+
+  const toThumb = (thumb: Thumb) => {
+    if (where === "locked") return thumb === "ready" ? "Hold on." : "Lift your thumb for now.";
+    return where === "free" && thumb === "rests" && !table.paused ? "Lift your thumb, then hold and talk." : null;
+  };
 
   // The place at the bottom is always taken, so that nothing moves when the phone on the table nods off.
   const bottom =
@@ -328,7 +377,7 @@ function Night({ view, table, me, send, ear }: Part & { ear: Listening }) {
       <p className="shushing-hint" role="status">
         {hintFor(view, me.id, t, where)}
       </p>
-      <HoldPad testid="pad-line" button={button} off={!free || table.paused} early={where === "locked" && "Hold on."} className="shushing-say">
+      <HoldPad testid="pad-line" button={button} off={!free || table.paused} toThumb={toThumb} className="shushing-say">
         <span>{table.paused && free ? "Paused" : ON_BUTTON[where]}</span>
       </HoldPad>
       {bottom}

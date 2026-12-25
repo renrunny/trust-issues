@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { PlayerId, TableView, TvProps } from "@/hub/contract";
 import { Avatar, cx, ems, memberOf } from "@/hub/kit";
 import { At, bounce, easeInOut, easeOut, fx, Gain, lerp, Line, place, ramp, ranked, Say, SCENE, useBeats, useFrames, useMusic } from "@/party";
-import { BREAK, CLOSE, HOOK_LEAD, HOOKED, NEAR, revealTimes } from "./engine";
+import { BREAK, CLOSE, HOOK_LEAD, HOOKED, IDLE_FROM, NEAR, revealTimes } from "./engine";
 import { Evening } from "./Evening";
 import "./go-on.css";
 import { useSpoken, useWhen } from "./live";
@@ -12,6 +12,7 @@ import { AT_COUCH, AT_TALKER, Beside, folded, gesture, holding, onLap, onPhone, 
 import type { View } from "./rules";
 import { play, script, type Moment } from "./show";
 import { at, CARD, couch, creep, creepCalm, fit, flagSize, GLANCE, HOOK, isCrowd, LECTERN, LINE, LONG, over, PAPER, plant, rem, SOFA, speaker, takenOff, UNDER, type Seated } from "./stage";
+import { idleLine } from "./words";
 import { Coin, Crook, Flag, girth, Glass, GLASS, Hung, Lectern, Roll, Scissors, Sign, Slide, Sofa, Strip, Tip, TIP, Torn } from "./world";
 
 /* ------------------------------------------------------------------ */
@@ -125,6 +126,8 @@ function Stage({ view, table }: TvProps<View>) {
   const pulled = useWhen(() => (revealing && result.end === "hook" ? (spoken() < HOOKED.gone ? "off" : spoken() < HOOKED.back ? "gone" : "back") : null), null);
   /** After a thumb that went up just in time: whether the hook has left. */
   const escaped = useWhen(() => (revealing && result.end === "lift" && was.current.struck ? (spoken() < 0.8 ? "just" : "safe") : null), null);
+  /** The talker is up and no thumb is down. Whoever has tapped already gets a line of their own. */
+  const idle = useWhen(() => phase === "stage" && view.taps === 0 && (view.locked || spoken() > IDLE_FROM), false);
   /** The number stays hot until the first flag gives them something else to think about. */
   const hooked = revealing && result.end === "hook" && landed === 0 && !judged;
   const hot = hooked || (speaking && hook !== null && seconds >= hook - 5);
@@ -386,7 +389,7 @@ function Stage({ view, table }: TvProps<View>) {
     return { mood: result.end === "lift" ? "happy" : "deadpan", gaze: AT_COUCH, ...hold };
   };
 
-  const line = view.line;
+  const line = idle ? idleLine(table.seats, talker) : view.line;
   const earned = result ? (had("time") ? result.time : 0) + (missed ? (result.fooled * had("miss")) / missed : 0) : 0;
   const snipped = revealing && (result.end === "couch" || result.end === "line" || result.end === "skip");
   const best = result && judged && result.best.length ? flags.find((f) => f.id === result.best[0]) : undefined;

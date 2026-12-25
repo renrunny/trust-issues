@@ -66,6 +66,10 @@ const BLAME_SECONDS = 8;
 /** Every finger is up: a last chance to point somewhere else. */
 const SETTLE_SECONDS = 1.2;
 const LOCK_SECONDS = 1;
+/** Phones look at the clock five times a second, so their button shuts this much late. A line that begins just then still counts. */
+const BLINK = 0.25;
+/** So many buttons held for somebody else's noise are remembered. More than a stretch has, unless somebody drums on theirs. */
+const TELLS = 80;
 /** Two people can only point at each other. */
 const BLAME_FROM = 3;
 /** Without a microphone it takes two to say that somebody laughed, so that nobody can wake her all alone and in silence. With three people one has to do. */
@@ -180,8 +184,9 @@ const moves = z.discriminatedUnion("type", [
    * A thumb on a button, sent when it lands (to = from, on), about once a
    * second while it stays (without a listening phone), and when it leaves.
    * "line": I'm saying mine. "noise": somebody else is making a sound.
+   * `taken`: it didn't leave by itself. A call came in, or the host paused.
    */
-  z.object({ type: z.literal("pad"), what: z.enum(["line", "noise"]), from: seconds, to: seconds, on: z.boolean() }),
+  z.object({ type: z.literal("pad"), what: z.enum(["line", "noise"]), from: seconds, to: seconds, on: z.boolean(), taken: z.literal(true).optional() }),
   z.object({ type: z.literal("blame"), who: z.string().max(12) }),
   /** Somebody who had dozed off is back. */
   z.object({ type: z.literal("here") }),
@@ -220,7 +225,7 @@ export interface View {
   /** When it is over: `lastCall`, or a little later if somebody is still talking or has only just stopped. */
   closing: number;
   early: boolean;
-  /** From when to when there was sound, as far as we know, and up to when we know. `on`: it was still loud then. */
+  /** From when to when there was sound, as far as we know, and up to when we know. `on`: the last one hasn't ended yet. */
   sound: Span[];
   upTo: number;
   on: boolean;
@@ -291,6 +296,13 @@ function soundOf(s: State): Span[] {
   if (listening(s)) return merge(s.heard);
   const since = (x: Hold): Span => [Math.max(x.from, s.upTo), x.to];
   return merge([...s.heard, ...[...Object.values(s.lines), ...s.spent].map(since), ...agreed(s.tells, s.tellers).map(([from, to]) => since({ from, to }))]);
+}
+
+/** Whether the last of these sounds is still going on: a button that belongs to it is down. One that has only just come down hasn't been loud yet. */
+function stillOn(s: State, sound: readonly Span[]): boolean {
+  const last = sound[sound.length - 1];
+  const inIt = (p: Pad) => p.on && p.from <= last[1] && p.to >= last[0];
+  return !!last && (Object.values(s.lines).some(inIt) || new Set(s.tells.filter(inIt).map((p) => p.who)).size >= s.tellers);
 }
 
 const textOf = (s: State, id: PlayerId, { seats }: Seated): string => {
@@ -518,7 +530,8 @@ function over(s: State, table: Table): State {
     speakers: speakers(s),
     tries: s.spent,
     turns: speakers(s).some((id) => s.script[id].after),
-    audience: awake(s).filter((id) => !s.order.includes(id)),
+    // Whoever left and came back has no line any more, and their phone says what keeping quiet is worth.
+    audience: awake(s).filter((id) => !s.script[id]),
   });
   for (const id of s.order) s.idle[id] = s.touched.includes(id) ? 0 : (s.idle[id] ?? 0) + 1;
   s.nerves = nextNerves(s.nerves, s.outcome, s.planned, s.stretch);
@@ -545,7 +558,11 @@ function tell(s: State, me: PlayerId, move: Extract<Move, { type: "pad" }>, tabl
   // Once let go, it stays so: the last "still holding" may have taken a detour.
   if (mine) Object.assign(mine, { to: Math.max(mine.to, to), on: mine.on && move.on });
   else s.tells.push({ who: me, from, to, on: move.on });
-  if (s.tells.length > 80) s.tells.shift();
+  if (s.tells.length > TELLS) {
+    // The shortest tap goes, and never a laugh that everybody has heard.
+    const [least] = s.tells.filter((p) => !p.on).sort((a, b) => a.to - a.from - (b.to - b.from));
+    s.tells.splice(least ? s.tells.indexOf(least) : 0, 1);
+  }
   return s.phase === "stretch" ? follow(s, table) : s;
 }
 
@@ -562,9 +579,16 @@ function press(s: State, me: PlayerId, move: Extract<Move, { type: "pad" }>, tab
 
   const l = s.lines[me];
   if (l && !l.on && same(l)) return s;
+  // Lifted by the phone before it can have been a line: as if it had never come down. Unless the ear is listening, which knows better.
+  if (move.taken && !listening(s) && to - from < enough(text)) {
+    s.spent.push({ who: me, from, to, why: "unheard" });
+    // By now they may have begun again.
+    if (l?.on && l.from < move.from + 0.06) delete s.lines[me];
+    return follow(s, table);
+  }
   if (l && !l.on && !l.tap) return refuse("You've said yours.");
   const held = l && same(l) ? l : null;
-  if (!held && from >= s.lastCall) return refuse("The library is closed.");
+  if (!held && from >= s.lastCall + BLINK) return refuse("The library is closed.");
   if (!held && from < s.opens[me] - 0.2) return refuse(!s.script[me].after ? "Let it get quiet first." : s.script[me].cue ? "Wait for your question." : "Not yet. Let them finish.");
   const mine: LinePad = { from: held?.from ?? from, to: Math.max(held?.to ?? 0, to), on: move.on, ok: false, tap: false };
   delete s.again[me];
@@ -579,8 +603,11 @@ function press(s: State, me: PlayerId, move: Extract<Move, { type: "pad" }>, tab
     // Two at once: whoever began first was talking, everybody else was mumbling.
     const until = (id: PlayerId, x: LinePad) => (x.on ? Math.min(t, x.from + longest(textOf(s, id, table))) : x.to);
     const crowd = Object.entries(s.lines).filter(([id, x]) => id !== me && !x.tap && Math.min(until(id, x), mine.to) - Math.max(x.from, mine.from) > OVERLAP);
-    if (crowd.some(([, x]) => x.from <= mine.from)) reject(s, me, "together");
-    else {
+    if (crowd.some(([, x]) => x.from <= mine.from)) {
+      // If all they did was tap, they began then, and not when we presumed.
+      mine.from = held?.from ?? from;
+      reject(s, me, "together");
+    } else {
       for (const [id, x] of crowd) if (!x.on) reject(s, id, "together");
       unlock(s, me, mine.to);
     }
@@ -801,6 +828,17 @@ export default defineRules<State, Move, View>({
     }
   },
 
+  /**
+   * A pause in "Good night, Mrs. Pellet" would leave them half a second to say
+   * it in. So the room gets quiet once more and they say all of it. Not if
+   * somebody has made a sound: that was at a certain moment, and it would come
+   * again by itself.
+   */
+  rewind(s, table) {
+    const t = clock(s, table);
+    return s.phase === "practice" && t > 0 && t < PRACTICE.stop && !s.heard.length && !s.tells.length ? t : 0;
+  },
+
   roster(s, table) {
     s.gone = table.seats.filter((x) => x.gone).map((x) => x.id);
     for (const { id } of table.seats) for (const list of [s.scores, s.fingers]) list[id] ??= 0;
@@ -824,6 +862,7 @@ export default defineRules<State, Move, View>({
 
   view(s, me, table) {
     const heard = listening(s);
+    const sound = soundOf(s);
     const t = clock(s, table);
     const part = me ? s.script[me] : undefined;
     const bubble = (id: PlayerId): Bubble[] => (s.lines[id] ? [{ id, ...s.lines[id], text: s.lines[id].ok ? textOf(s, id, table) : null }] : []);
@@ -857,9 +896,9 @@ export default defineRules<State, Move, View>({
       lastCall: s.lastCall,
       closing: s.closing,
       early: s.early,
-      sound: soundOf(s),
+      sound,
       upTo: heard ? s.upTo : t,
-      on: heard ? s.on : Object.values(s.lines).some((p) => p.on) || new Set(s.tells.filter((p) => p.on).map((p) => p.who)).size >= s.tellers,
+      on: heard ? s.on : stillOn(s, sound),
       speakers: speakers(s),
       bubbles: speakers(s).flatMap(bubble),
       again: s.again,

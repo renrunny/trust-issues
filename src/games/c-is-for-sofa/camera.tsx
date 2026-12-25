@@ -27,6 +27,11 @@ export interface Camera {
   take: () => Promise<Blob | null>;
 }
 
+/** A picture that was stopped is started again after this long. */
+const WAKE_MS = 500;
+/** Back from a call or another app, a camera that shows nothing for this long has been taken away. An old iPhone needs a while to start it again. */
+const BLIND_MS = 2500;
+
 /** Keeps the camera for as long as `wanted`. */
 export function useCamera(wanted: boolean): Camera {
   const [state, setState] = useState<CameraState>("off");
@@ -36,6 +41,11 @@ export function useCamera(wanted: boolean): Camera {
   /** Only the newest request counts. */
   const request = useRef(0);
   const pending = useRef<Promise<Opened> | null>(null);
+
+  /** An iPhone stops the picture for a call or the lock button, and doesn't always start it again. Every photo would be the same one. */
+  const wake = useCallback(() => {
+    if (screen.current?.paused && stream.current && !document.hidden) void screen.current.play().catch(() => {});
+  }, []);
 
   const show = useCallback(() => {
     const el = screen.current;
@@ -99,9 +109,12 @@ export function useCamera(wanted: boolean): Camera {
   const video = useCallback(
     (el: HTMLVideoElement | null) => {
       screen.current = el;
-      if (el) show();
+      if (!el) return;
+      // Not at once: while the call lasts, it would only be stopped again.
+      el.addEventListener("pause", () => setTimeout(wake, WAKE_MS));
+      show();
     },
-    [show],
+    [show, wake],
   );
 
   const take = useCallback(async () => (screen.current && stream.current ? shrinkPhoto(screen.current) : null), []);
@@ -111,6 +124,24 @@ export function useCamera(wanted: boolean): Camera {
     setState((was) => (was === "refused" ? was : "off"));
   }, [letGo]);
   useEffect(() => (wanted ? close : undefined), [wanted, close]);
+
+  useEffect(() => {
+    let timer = 0;
+    const back = () => {
+      clearTimeout(timer);
+      if (document.hidden) return;
+      wake();
+      // Still nothing to see: the next tap asks for the camera again.
+      timer = window.setTimeout(() => {
+        if (stream.current?.getVideoTracks()[0]?.muted) close();
+      }, BLIND_MS);
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", back);
+    };
+  }, [wake, close]);
 
   return { state, open, close, flip, video, take };
 }
@@ -126,6 +157,9 @@ export interface Shot {
 
 /** Longer than it takes this phone to hear that the game is paused. */
 const HEARS_MS = 2000;
+/** A photo from the cellar is kept until there is Wi-Fi again, as long as the hub keeps a tap, and tried again this often. */
+const KEEP_MS = 20_000;
+const AGAIN_MS = 1500;
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /**
@@ -161,7 +195,12 @@ export function useShots(code: string, paused: boolean, hang: (slot: number, cli
     const put = (shot: Shot) => wanted() && setShots((was) => ({ ...was, [slot]: shot }));
     if (!blob) return void put({ url, state: "lost" });
     put({ url, state: "sending" });
-    const clip = await uploadClip(code, blob);
+    const since = performance.now();
+    let clip = await uploadClip(code, blob);
+    while (clip === null && wanted() && performance.now() - since < KEEP_MS) {
+      await wait(AGAIN_MS);
+      if (wanted()) clip = await uploadClip(code, blob);
+    }
     if (!wanted()) return;
     let hung = clip !== null && (await hang(slot, clip));
     if (clip !== null && !hung) {

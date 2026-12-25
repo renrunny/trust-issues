@@ -366,7 +366,7 @@
   font-weight: 800;
   line-height: 1;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
 .not-the-e-graves > button > i { position: absolute; right: 0.3rem; bottom: 0.3rem; display: grid; }
 .not-the-e-graves > button[aria-pressed="true"] { background: linear-gradient(#e3b77c 88%, #bd8848 88%); box-shadow: 0 0 0 4px var(--color-mint); color: #22143f; }

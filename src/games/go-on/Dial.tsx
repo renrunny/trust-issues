@@ -2,9 +2,9 @@
 
 /** A minute, as a dial for one thumb. */
 
-import { useId, useRef, useState, type PointerEvent } from "react";
+import { useId, useRef, useState, type Touch, type TouchEvent } from "react";
 import { LIMIT } from "./engine";
-import { createKnob } from "./knob";
+import { createGrip, createKnob } from "./knob";
 
 const R = 122;
 const point = (seconds: number, r = R) => {
@@ -17,23 +17,33 @@ const arc = (seconds: number) => {
   return `M150 ${150 - R}A${R} ${R} 0 ${seconds > 30 ? 1 : 0} 1 ${to.x} ${to.y}`;
 };
 
-/** Empty until it has been touched, so that nobody is nudged. */
+/** For somebody with a mouse. No finger has this number. */
+const MOUSE = -1;
+
+/**
+ * Empty until it has been touched, so that nobody is nudged. It follows touches
+ * and not pointers, like the Pad: there are none of those any more once a
+ * finger that holds the phone has slid a little.
+ */
 export function Dial({ value, onChange }: { value: number | null; onChange: (seconds: number) => void }) {
   const label = useId();
-  const held = useRef(false);
   const latest = useRef(value);
   const [thumb] = useState(createKnob);
+  const [grip] = useState(createGrip);
 
-  const turn = (e: PointerEvent<HTMLDivElement>, first: boolean) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - box.left) / box.width - 0.5;
-    const y = (e.clientY - box.top) / box.height - 0.5;
-    const seconds = first ? thumb.press(x, y, value) : thumb.slide(x, y);
+  const turn = (how: "land" | "move", finger: number, dial: HTMLElement, { clientX, clientY }: Pick<Touch, "clientX" | "clientY">) => {
+    const box = dial.getBoundingClientRect();
+    const x = (clientX - box.left) / box.width - 0.5;
+    const y = (clientY - box.top) / box.height - 0.5;
+    const did = grip[how](finger, x, y);
+    if (!did) return;
+    if (did === "press") latest.current = value;
+    const seconds = did === "press" ? thumb.press(x, y, value) : thumb.slide(x, y);
     if (seconds === null || seconds === latest.current) return;
     latest.current = seconds;
     onChange(seconds);
   };
-  const drop = () => void (held.current = false);
+  const each = (e: TouchEvent, then: (t: Touch) => void) => Array.from(e.changedTouches).forEach(then);
 
   const knob = point(value ?? 0);
   return (
@@ -46,15 +56,21 @@ export function Dial({ value, onChange }: { value: number | null; onChange: (sec
       aria-valuenow={value ?? undefined}
       data-testid="dial"
       className="goon-dial"
-      onPointerDown={(e) => {
-        held.current = true;
-        latest.current = value;
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-        turn(e, true);
+      onTouchStart={(e) => {
+        grip.only(Array.from(e.touches, (t) => t.identifier));
+        each(e, (t) => turn("land", t.identifier, e.currentTarget, t));
       }}
-      onPointerMove={(e) => held.current && turn(e, false)}
-      onPointerUp={drop}
-      onPointerCancel={drop}
+      onTouchMove={(e) => each(e, (t) => turn("move", t.identifier, e.currentTarget, t))}
+      onTouchEnd={(e) => each(e, (t) => grip.leave(t.identifier))}
+      onTouchCancel={(e) => each(e, (t) => grip.leave(t.identifier))}
+      onPointerDown={(e) => {
+        if (e.pointerType === "touch") return;
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        turn("land", MOUSE, e.currentTarget, e);
+      }}
+      onPointerMove={(e) => turn("move", MOUSE, e.currentTarget, e)}
+      onPointerUp={() => grip.leave(MOUSE)}
+      onPointerCancel={() => grip.leave(MOUSE)}
       onKeyDown={(e) => {
         const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key];
         if (!by) return;

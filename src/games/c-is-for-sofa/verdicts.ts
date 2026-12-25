@@ -47,6 +47,8 @@ interface Told {
   /** Who fell for it: "Ana and Bo", and from four people on "Four people". */
   crowd: string;
   crowdSize: number;
+  /** The same inside a sentence: "four people". */
+  crowdIn: string;
   /** "says" or "say". */
   says: string;
   typed: number;
@@ -86,7 +88,7 @@ const VERDICTS: Readonly<Record<Verdict["kind"], readonly Wording[]>> = {
     { say: (t) => `${t.Owner} hung ${t.right}. ${t.crowd} saw ${t.wrong}.` },
     { fits: (t) => t.crowdSize <= 2, say: (t) => `That was ${t.right}, ${t.crowd}. Take it up with ${t.owner}.` },
     { fits: (t) => t.crowdSize === 1 && t.typed > 1, say: (t) => `Exactly one person saw ${t.wrong}. Hello, ${t.crowd}.` },
-    { say: (t) => `${t.as}, ${t.says} ${t.crowd}. ${t.letter}, says ${t.owner}.` },
+    { say: (t) => `${t.as}, ${t.says} ${t.crowdIn}. ${t.letter}, says ${t.owner}.` },
   ],
   split: [
     { say: (t) => `Nobody could read ${t.whose}.` },
@@ -96,7 +98,7 @@ const VERDICTS: Readonly<Record<Verdict["kind"], readonly Wording[]>> = {
   ],
   lost: [
     { say: (t) => `${t.crowd} had no idea about ${t.whose}.` },
-    { say: (t) => `${t.Whose} left ${t.crowdSize > 3 ? t.crowd.toLowerCase() : t.crowd} speechless.` },
+    { say: (t) => `${t.Whose} left ${t.crowdIn} speechless.` },
     { say: (t) => `${t.crowd} looked at ${t.whose} and saw nothing.` },
   ],
   empty: [
@@ -160,6 +162,7 @@ function tell(c: Case, seats: Named): Told {
     Whose: `${by === null ? "The TV" : owner}'s ${letter}`,
     crowd: crowdOf(v.who),
     crowdSize: v.who.length,
+    crowdIn: v.who.length > 3 ? crowdOf(v.who).toLowerCase() : crowdOf(v.who),
     says: v.who.length === 1 ? "says" : "say",
     typed: typers.length,
     all: typers.length === c.asked,
