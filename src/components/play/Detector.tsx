@@ -247,7 +247,7 @@ export function DetectorScreen({ room, view, me }: ScreenProps) {
   const chair = playerById(view, r?.who);
   if (!r?.my) return null;
   // They left, and the verdict is on its way.
-  if (!chair) return <EyesUp title="The chair is empty." sub="Eyes on the TV." player={me} mood="shock" />;
+  if (!chair) return <EyesUp title="The chair is empty." sub="Here comes the verdict." player={me} mood="shock" />;
   if (!lit) {
     return (
       <EyesUp title="Lights out" player={me} mood="shock">
