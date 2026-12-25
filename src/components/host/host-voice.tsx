@@ -16,7 +16,7 @@ import { isInputStep } from "@/game/pacing";
 import type { ClientView } from "@/game/types";
 import { Polly } from "@/components/cast/Polly";
 import { cx } from "@/components/ui";
-import { useClock } from "./bits";
+import { useClock, useTv } from "./bits";
 import { BEAT_TIMING, finishedIds } from "./hooks";
 
 interface Speech {
@@ -233,8 +233,10 @@ export function HostProvider({
 /** Polly, acting out the current line. Sizes with the font. */
 export function PollyNow({ className, style }: { className?: string; style?: CSSProperties }) {
   const speech = useSpeech();
+  const { view } = useTv();
   return (
     <Polly
+      hat={view.season}
       mood={speech?.line.mood ?? "idle"}
       reading={speech?.line.reading ?? "unsure"}
       talking={speech?.talking}

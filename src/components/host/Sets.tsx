@@ -11,7 +11,7 @@
  */
 
 import { memo, type ReactNode } from "react";
-import type { ClientView, RoundKind } from "@/game/types";
+import type { ClientView, RoundKind, SeasonId } from "@/game/types";
 import { GAMES } from "@/components/games";
 import { vars } from "./bits";
 
@@ -20,7 +20,11 @@ type SetName = "theatre" | "finale" | RoundKind;
 const SHOW_TONE = "#7a5cff";
 const FINALE_TONE = "#ff4f6d";
 
-export function setFor(view: ClientView): { name: SetName; tone: string } {
+export function setFor(view: ClientView): { name: SetName; tone: string; season: SeasonId | null } {
+  return { ...placeFor(view), season: view.season ?? null };
+}
+
+function placeFor(view: ClientView): { name: SetName; tone: string } {
   switch (view.stage) {
     case "intro":
       if (view.intro && view.intro.kind !== "board") return { name: view.intro.kind, tone: GAMES[view.intro.kind].tone };
@@ -83,6 +87,89 @@ const Drapes = (
     <path className="s3" d="M-10 326c44 20 84 18 120-8l6 22c-38 28-82 30-126 10z" />
   </Mirrored>
 );
+
+/* ---- the theatre, dressed for the time of year ---- */
+
+/** Whatever hangs across the stage hangs from these, right at the top: the words in the top bar start at y = 28. */
+const NAILS = [-20, 110, 240, 370, 500, 630, 760, 890, 1020, 1150, 1300];
+const NAIL_Y = 1;
+const SAG = 15;
+
+const swags = NAILS.slice(1).map((x, i) => `M${NAILS[i]} ${NAIL_Y}Q${(NAILS[i] + x) / 2} ${NAIL_Y + SAG * 2} ${x} ${NAIL_Y}`).join("");
+
+/** Evenly along every swag, `per` to each. */
+const along = (per: number) =>
+  NAILS.slice(1).flatMap((x, i) =>
+    Array.from({ length: per }, (_, k) => {
+      const t = (k + 0.5) / per;
+      return { x: NAILS[i] + (x - NAILS[i]) * t, y: NAIL_Y + 4 * SAG * t * (1 - t), n: i * per + k };
+    }),
+  );
+
+const TRIMMINGS: Record<SeasonId, ReactNode> = {
+  // Fir and fairy lights, with a bauble at every nail.
+  christmas: (
+    <g strokeLinecap="round" fill="none">
+      <path d={swags} stroke="#080516" strokeWidth="22" />
+      <path d={swags} stroke="#17654a" strokeWidth="14" />
+      <path d={swags} stroke="#080516" strokeWidth="21" strokeDasharray="2.5 9.5" strokeLinecap="butt" opacity=".55" />
+      <path d={swags} stroke="#2a8f66" strokeWidth="6" strokeDasharray="4 8" strokeLinecap="butt" transform="translate(0 -3)" />
+      {[0, 1].map((turn) => (
+        <g key={turn} className="set-fairy" data-turn={turn} stroke="#080516" strokeWidth="3">
+          {along(4)
+            .filter((p) => p.n % 2 === turn)
+            .map((p) => (
+              <circle key={p.n} cx={p.x} cy={p.y + 4} r="6" />
+            ))}
+        </g>
+      ))}
+      {NAILS.slice(1, -1).map((x) => (
+        <g key={x} transform={`translate(${x} ${NAIL_Y + 8}) scale(0.62)`} stroke="#080516">
+          <path d="M0 4C-10 -10 -30 -12 -28 2 -27 12 -12 12 0 4 12 12 27 12 28 2 30 -12 10 -10 0 4z" fill="#d93650" strokeWidth="4" strokeLinejoin="round" />
+          <path d="M-3 8v11h6V8" fill="#ffcc3d" strokeWidth="4" strokeLinejoin="round" />
+          <circle cy="30" r="13" fill="#d93650" strokeWidth="4" />
+          <path d="M-6 27c1 -4 3 -6 6 -7" stroke="#ff9aa9" strokeWidth="4" />
+        </g>
+      ))}
+    </g>
+  ),
+  "new-year": (
+    <g stroke="#080516" strokeLinejoin="round">
+      <path d={swags} fill="none" strokeWidth="5" />
+      {along(4).map((p) => (
+        <path
+          key={p.n}
+          d="M0 -13L4 -4 13 -3 6 4 8 13 0 8 -8 13 -6 4 -13 -3 -4 -4z"
+          transform={`translate(${p.x} ${p.y + 7}) scale(0.85) rotate(${(p.n % 3) * 14 - 14})`}
+          fill={p.n % 2 ? "#c9c3e6" : "#e8b52e"}
+          strokeWidth="4"
+        />
+      ))}
+    </g>
+  ),
+  halloween: (
+    <g stroke="#080516" strokeLinejoin="round">
+      <path d={swags} fill="none" strokeWidth="5" />
+      {along(3).map((p) =>
+        p.n % 3 === 1 ? (
+          <g key={p.n} transform={`translate(${p.x} ${p.y + 6}) scale(0.6)`} strokeWidth="4">
+            <path d="M-2 -14l3 -8 6 2 -3 7z" fill="#3f7a3a" />
+            <path d="M0 -14c14 -4 23 3 23 14S12 17 0 15c-12 2 -23 -4 -23 -15S-14 -18 0 -14z" fill="#e8762a" />
+            <path d="M-12 -3l5 -6 4 7zM12 -3l-5 -6 -4 7zM-12 5h24c-4 8 -20 8 -24 0z" fill="#ffd45e" strokeWidth="2.5" />
+          </g>
+        ) : (
+          <path
+            key={p.n}
+            transform={`translate(${p.x} ${p.y + 9}) scale(0.72) rotate(${p.n % 2 ? 8 : -8})`}
+            d="M0 10C-4 2 -9 2 -12 8 -14 0 -20 -1 -26 4 -24 -8 -14 -12 -6 -8L-5 -14 0 -9 5 -14 6 -8C14 -12 24 -8 26 4 20 -1 14 0 12 8 9 2 4 2 0 10z"
+            fill="#5a4691"
+            strokeWidth="4"
+          />
+        ),
+      )}
+    </g>
+  ),
+};
 
 const SETS: Record<SetName, ReactNode> = {
   theatre: (
@@ -343,11 +430,12 @@ const SETS: Record<SetName, ReactNode> = {
 };
 
 /** Behind everything. Fades over when the game changes; the curtain usually hides the join. */
-export const Scenery = memo(function Scenery({ name, tone }: { name: SetName; tone: string }) {
+export const Scenery = memo(function Scenery({ name, tone, season }: { name: SetName; tone: string; season?: SeasonId | null }) {
   return (
     <div className="tv-set" style={vars({ "--tone": tone })} aria-hidden>
       <svg key={name} className="tv-set-art" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMax slice">
         {SETS[name]}
+        {name === "theatre" && season && TRIMMINGS[season]}
       </svg>
       <div className="tv-apron">
         <span className="tv-bulbs" data-chase={name === "finale" || undefined} />
