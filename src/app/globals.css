@@ -500,3 +500,16 @@ html[data-motion="reduced"] *::after {
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * Safari before 16 has no container units. There, and only there, the start of
+ * one of these tells src/instrumentation-client.ts that a container is on the
+ * screen, and it sets --cqw and --cqh. scripts/container-units.cjs puts them on
+ * every container in a stylesheet. Box art brings its own, in a style attribute.
+ */
+@keyframes cq-size { to { outline-offset: 0; } }
+@keyframes cq-inline-size { to { outline-offset: 0; } }
+@supports not (width: 1cqw) {
+  :root { --cqw: 1vw; --cqh: 1vh; }
+  .cq-box { animation: cq-size 1ms both; }
+}

@@ -17,11 +17,13 @@
  *   --only     run a single scenario: night | house | clumsy | family | auto | chosen | silent | full | wrong
  *   --shots    folder for screenshots taken along the way (default: none)
  *   --headed   show the browser windows
+ *   --old      take away what the Safari of an old iPhone lacks (see old.ts)
  */
 
 import { mkdirSync } from "node:fs";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 import type { ClientView } from "../src/game/types";
+import { makeOld } from "./old";
 import { args, Client, drive, freePort, hostOf, setupRoom, startServer, type Room } from "./lib";
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -82,6 +84,9 @@ function watch(page: Page, label: string): void {
 /* Screens                                                             */
 /* ------------------------------------------------------------------ */
 
+/** Every screen is an old iPhone, or a TV on an old Safari. */
+const old = "old" in args();
+
 interface Screen {
   label: string;
   ctx: BrowserContext;
@@ -94,6 +99,7 @@ async function openTv(browser: Browser, label = "tv", calm = false): Promise<Scr
     localStorage.setItem("ti:mute", "1");
     localStorage.setItem("ti:motion", motion);
   }, calm ? "reduced" : "full");
+  if (old) await makeOld(ctx);
   const page = await ctx.newPage();
   watch(page, label);
   return { label, ctx, page };
@@ -101,6 +107,7 @@ async function openTv(browser: Browser, label = "tv", calm = false): Promise<Scr
 
 async function openPhone(browser: Browser, label: string): Promise<Screen> {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  if (old) await makeOld(ctx);
   const page = await ctx.newPage();
   watch(page, label);
   return { label, ctx, page };

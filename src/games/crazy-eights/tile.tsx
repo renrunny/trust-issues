@@ -2,6 +2,7 @@ import { CardFace } from "@/components/cards/CardFace";
 import type { Card } from "@/cards/cards";
 import { Glove, Hose } from "@/components/cast/Character";
 import { line, Shine } from "@/components/cast/ink";
+import { cq } from "@/hub/kit/text";
 
 const GOLD = "#ffcc3d";
 const SHADE = "#f09a1e";
@@ -106,7 +107,7 @@ export default function Tile() {
   return (
     <div className="relative size-full overflow-hidden" style={{ containerType: "size", background: "#e8344f" }}>
       {/* A box of four by three that covers whatever shape the shelf gives it. */}
-      <div className="absolute top-1/2 left-1/2 aspect-[4/3] -translate-x-1/2 -translate-y-1/2" style={{ width: "max(100cqw, 133.34cqh)", fontSize: "max(1cqw, 1.3334cqh)" }}>
+      <div className="absolute top-1/2 left-1/2 aspect-[4/3] -translate-x-1/2 -translate-y-1/2" style={{ width: cq("max(100cqw, 133.34cqh)"), fontSize: cq("max(1cqw, 1.3334cqh)") }}>
         <svg viewBox="0 0 400 300" aria-hidden className="absolute inset-0 size-full" overflow="visible">
           <g fill="#ff6a5e">
             {Array.from({ length: BLADES }, (_, i) => (

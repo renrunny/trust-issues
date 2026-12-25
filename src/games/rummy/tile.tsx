@@ -2,6 +2,7 @@ import type { Card } from "@/cards/cards";
 import { CardFace } from "@/components/cards/CardFace";
 import { FaceArt, Glove, Hose, type Mood } from "@/components/cast/Character";
 import { line } from "@/components/cast/ink";
+import { cq } from "@/hub/kit/text";
 
 const LIMB = "#ff7b8f";
 /** Where the feet and hands are, at two moments of a run. Drawn on a card of 200 by 280. */
@@ -18,7 +19,7 @@ function Shoe({ at: [x, y, turn] }: { at: readonly [number, number, number] }) {
 function Runner({ card, stride, mood, x, y, lean }: { card: Card; stride: 0 | 1; mood: Mood; x: number; y: number; lean: number }) {
   const { back, heel, front, toe, arm, hand, rear, fist } = STRIDES[stride];
   return (
-    <div className="absolute h-[1.4em] w-[1em] text-[25.5cqw]" style={{ left: `${x}cqw`, top: `${y}cqw`, transform: `rotate(${lean}deg)` }}>
+    <div className="absolute h-[1.4em] w-[1em] text-[25.5cqw]" style={{ left: cq(`${x}cqw`), top: cq(`${y}cqw`), transform: `rotate(${lean}deg)` }}>
       <svg viewBox="0 0 200 280" aria-hidden className="absolute inset-0 size-full overflow-visible">
         <Hose colour={LIMB} d={rear} />
         <Glove x={fist[0]} y={fist[1]} turn={fist[2]} />

@@ -13,7 +13,10 @@ import type { MyView, RankChoice, TargetChoice, View } from "./rules";
 import { manyOf } from "./words";
 
 /** All the ways to put a name on two lines, broken at a space or after a hyphen. */
-const halves = (name: string): string[][] => [...name.matchAll(/ |(?<=-)/g)].map(({ index }) => [name.slice(0, index).trimEnd(), name.slice(index).trimStart()]);
+const halves = (name: string): string[][] =>
+  Array.from({ length: name.length + 1 }, (_, i) => i)
+    .filter((i) => name[i] === " " || name[i - 1] === "-")
+    .map((i) => [name.slice(0, i).trimEnd(), name.slice(i).trimStart()]);
 
 const longest = (lines: string[]): number => Math.max(...lines.map((x) => x.length));
 

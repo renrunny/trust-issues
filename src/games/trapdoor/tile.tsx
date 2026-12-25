@@ -1,5 +1,6 @@
 import { CardFace } from "@/components/cards/CardFace";
 import { INK } from "@/components/cast/ink";
+import { cq } from "@/hub/kit/text";
 import { Faller } from "./art";
 
 const line = { stroke: INK, strokeWidth: 6, strokeLinejoin: "round" } as const;
@@ -41,7 +42,7 @@ export default function Tile() {
         </g>
       </svg>
       {CARDS.map(({ card, left, top, turn, size }) => (
-        <span key={card} className="absolute" style={{ left: `${left}%`, top: `${top}%`, fontSize: `${size}cqw`, transform: `rotate(${turn}deg)` }}>
+        <span key={card} className="absolute" style={{ left: `${left}%`, top: `${top}%`, fontSize: cq(`${size}cqw`), transform: `rotate(${turn}deg)` }}>
           <CardFace card={card} decorative />
         </span>
       ))}

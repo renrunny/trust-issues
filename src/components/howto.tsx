@@ -11,6 +11,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { DOORS, HOT, POINTS as P } from "@/game/constants";
 import type { HowtoKey } from "@/game/types";
+import { cq } from "@/hub/kit/text";
 import { Character, memberOf, type Mood } from "./cast/Character";
 import { HotSeat } from "./chair";
 import { BangArt, BoxArt, ParcelArt, SpotArt } from "./props";
@@ -28,7 +29,7 @@ const UNDERSTUDIES = [0, 13, 14, 8] as const;
 /** Puts something on the panel: centre and bottom edge in percent, size in percent of the panel's width. */
 function At({ x, y = 0, size, z, className, children }: { x: number; y?: number; size: number; z?: number; className?: string; children: ReactNode }) {
   return (
-    <span className={cx("howto-at", className)} style={{ left: `${x}%`, bottom: `${y}%`, fontSize: `${size}cqw`, zIndex: z }}>
+    <span className={cx("howto-at", className)} style={{ left: `${x}%`, bottom: `${y}%`, fontSize: cq(`${size}cqw`), zIndex: z }}>
       {children}
     </span>
   );

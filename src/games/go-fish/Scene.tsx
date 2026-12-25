@@ -8,7 +8,7 @@ import { CardFace } from "@/components/cards/CardFace";
 import { INK } from "@/components/cast/ink";
 import { Backs } from "@/games/_shared/Table";
 import type { PlayerId, SeatView, TableView } from "@/hub/contract";
-import { Character, cx, type Mood } from "@/hub/kit";
+import { Character, cx, sentences, type Mood } from "@/hub/kit";
 import { bookSize, handOf, HEIGHT, inward, layoutFor, planksOf, rodOf, shelfOf, WIDTH, type Layout, type Point, type Pool, type Spot } from "./layout";
 import { FishCard, Pond, Shoal } from "./Pond";
 import { Book, RankCard, Tail } from "./RankCard";
@@ -50,7 +50,7 @@ export function Scene({ view, table }: { view: View; table: TableView }) {
         <Bubble key="answer" spot={spotOf(q!.target)} jetty={jetty}>
           {/* On two lines it leaves more room for the cards. Behind the pond there is no height for that. */}
           <span className="text-left">
-            {(spotOf(q!.target).side ? q!.reply!.split(/(?<=\.) /) : [q!.reply!]).map((part) => (
+            {(spotOf(q!.target).side ? sentences(q!.reply!) : [q!.reply!]).map((part) => (
               <span key={part} className="block">
                 {part}
               </span>

@@ -1,6 +1,7 @@
 import { CardFace } from "@/components/cards/CardFace";
 import { FaceArt, Glove, Hose } from "@/components/cast/Character";
 import { INK, Shine } from "@/components/cast/ink";
+import { cq } from "@/hub/kit/text";
 
 const line = { stroke: INK, strokeWidth: 5, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
@@ -16,7 +17,7 @@ export default function Tile() {
   return (
     <div className="relative size-full overflow-hidden" style={{ containerType: "size", background: "#45298c" }}>
       {/* A box of four by three that covers whatever shape the shelf gives it. Inside, 1em is a hundredth of its width. */}
-      <div className="absolute top-1/2 left-1/2 aspect-[4/3] -translate-x-1/2 -translate-y-1/2" style={{ width: "max(100cqw, 133.34cqh)", fontSize: "max(1cqw, 1.3334cqh)" }}>
+      <div className="absolute top-1/2 left-1/2 aspect-[4/3] -translate-x-1/2 -translate-y-1/2" style={{ width: cq("max(100cqw, 133.34cqh)"), fontSize: cq("max(1cqw, 1.3334cqh)") }}>
         <svg viewBox="0 0 400 300" aria-hidden className="absolute inset-0 size-full">
           <path d="M-60 -60H460V236H-60Z" fill="#6a35b5" />
           <circle cx="306" cy="118" r="150" fill="#9c5be0" opacity="0.55" />

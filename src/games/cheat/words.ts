@@ -14,9 +14,6 @@ export const claimed = (n: number, { rankName, rankNames }: Pick<View, "rankName
 /** "Three sevens!", the way it is said out loud. */
 export const spoken = (words: string): string => `${cap(words)}!`;
 
-/** A line of the game's own words, sentence by sentence. */
-export const sentences = (line: string): string[] => line.split(/(?<=\.) /);
-
 /** "never", "once", "twice", "3 times" */
 export const times = (n: number): string => ["never", "once", "twice"][n] ?? `${n} times`;
 

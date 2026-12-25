@@ -6,9 +6,9 @@ import { rankOf } from "@/cards/cards";
 import { Line } from "@/games/_shared/news";
 import { ScoreSheet } from "@/games/_shared/Tv";
 import type { TableView } from "@/hub/contract";
-import { CardFace, Character } from "@/hub/kit";
+import { CardFace, Character, sentences } from "@/hub/kit";
 import type { View } from "./rules";
-import { sentences, spoken } from "./words";
+import { spoken } from "./words";
 
 export function Ending({ view, table }: { view: View; table: TableView }) {
   const s = view.summary!;

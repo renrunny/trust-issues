@@ -2,6 +2,7 @@ import { useId } from "react";
 import { FaceArt, Glove, memberOf } from "@/components/cast/Character";
 import { INK } from "@/components/cast/ink";
 import { Die } from "@/games/_shared/Die";
+import { cq } from "@/hub/kit/text";
 
 const edge = { stroke: INK, strokeWidth: 7, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 const stitch = { fill: "none", stroke: "#f3c98b", strokeWidth: 4, strokeDasharray: "10 8", strokeLinecap: "round" } as const;
@@ -55,7 +56,7 @@ export default function Tile() {
         <path d="M74 112Q88 146 128 160Q116 138 118 106Z" fill="#fff" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
       </svg>
       {DICE.map(({ value, left, top, turn }) => (
-        <span key={value} className="absolute leading-none" style={{ left: `${left}%`, top: `${top}%`, fontSize: "16cqw", transform: `rotate(${turn}deg)` }}>
+        <span key={value} className="absolute leading-none" style={{ left: `${left}%`, top: `${top}%`, fontSize: cq("16cqw"), transform: `rotate(${turn}deg)` }}>
           <Die decorative value={value} />
         </span>
       ))}

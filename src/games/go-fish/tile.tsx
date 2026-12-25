@@ -1,6 +1,7 @@
 import { CardFace } from "@/components/cards/CardFace";
 import { Character, Glove } from "@/components/cast/Character";
 import { INK } from "@/components/cast/ink";
+import { cq } from "@/hub/kit/text";
 
 const line = { stroke: INK, strokeWidth: 5, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
@@ -16,7 +17,7 @@ export default function Tile() {
         <path d="M146 268V310M166 268V310M40 268V310M60 268V310" {...line} />
         <path d="M148.5 269H163.5V310H148.5ZM42.5 269H57.5V310H42.5Z" fill="#a96f36" />
       </svg>
-      <div className="absolute" style={{ left: "-5.3%", top: "-8.7%", fontSize: "55cqw" }}>
+      <div className="absolute" style={{ left: "-5.3%", top: "-8.7%", fontSize: cq("55cqw") }}>
         <Character still index={17} mood="point" />
       </div>
       <svg viewBox="0 0 400 300" aria-hidden className="absolute inset-0 size-full">
