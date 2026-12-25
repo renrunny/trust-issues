@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { pickOne, seededRng, shuffle } from "@/game/rng";
 import { CONTESTS, contest, NOTES, type Wants } from "@/games/potato/content";
+import { demo, FAMILIES } from "@/games/potato/demos";
 import { drawContests } from "@/games/potato/draw";
-import { BRIEF, callTimes, doSeconds, judge, juryOf, makeSides, MAX_TURNS, PLAQUE, RAISE, RAISE_SWAP, resultTimes, REVEAL, ring, ROUNDS, SWAP, voteAfter, type Poll } from "@/games/potato/engine";
+import { BRIEF, callTimes, doSeconds, judge, juryOf, makeSides, MAX_TURNS, NAME_SECONDS, PLAQUE, RAISE, RAISE_SWAP, resultTimes, REVEAL, ring, ROUNDS, seated, SWAP, voteAfter, type Outcome, type Poll } from "@/games/potato/engine";
 import meta from "@/games/potato/meta";
 import { KINDS, pictureOf } from "@/games/potato/museum";
 import rules, { type Move, type State, type View } from "@/games/potato/rules";
+import { momentsOf } from "@/games/potato/show";
+import { acrossRug, BELOW, faceOf, isWide, onPlinth, onRug, overhead, places, PLINTH, stand, type Standing } from "@/games/potato/stage";
+import { gossipLine, headline, nameLine, oneOrTwo, resultLine, turnLine, whole, type Talk } from "@/games/potato/words";
 import { isRefusal, type Seat, type Table } from "@/hub/contract";
+import { ems } from "@/hub/kit/text";
 import { TestTable } from "../hub/harness";
 
 const table = (people = 4, opts: { seed?: number; options?: Record<string, number> } = {}) => new TestTable(meta, rules, { people, seed: opts.seed ?? 5, options: opts.options });
@@ -98,6 +103,10 @@ describe("the sides", () => {
       expect(sides.flatMap((s) => s.who).sort()).toEqual([...ids].sort());
       expect(sides.length).toBe(n < 7 ? n : Math.floor(n / 2));
       expect(Math.max(...sides.map((s) => s.who.length))).toBeLessThanOrEqual(3);
+      // From left to right like the names under the stage, whoever ended up with whom.
+      const first = sides.map((s) => ids.indexOf(s.id));
+      expect(first).toEqual([...first].sort((a, b) => a - b));
+      expect(seated(sides, sides.map((s) => s.id).reverse())).toEqual(sides.map((s) => s.id));
     }
   });
 
@@ -134,7 +143,7 @@ describe("one contest", () => {
     expect(t.now - before).toBeLessThan(3000);
     expect(t.steps).not.toContain("judge:1");
     expect(view(t).outcome).toMatchObject({ kind: "win", top: [second], flop: true, upset: true });
-    expect(view(t).line).toMatch(/^Nobody saw that coming/);
+    expect(view(t).line).toMatch(/crowd|So much for|had the fans/);
     // The points arrive when the TV has shown them.
     expect(state(t).scores[second]).toBe(0);
     until(t, "name");
@@ -320,6 +329,8 @@ describe("the swap", () => {
     until(t, "think", SWAP);
     const { givers, lineup, contest: c } = view(t);
     expect(c!.silly).toBe(true);
+    // The arrows on the TV run from neighbor to neighbor.
+    expect(lineup).toEqual(["p1", "p2", "p3", "p4"]);
     expect(view(t).line).toBe("This time you pick for somebody else. Check your phone.");
     expect(view(t, lineup[0]).mine!.picksFor).toBe(lineup[1]);
     expect(givers![lineup[0]]).toBe(lineup[3]);
@@ -442,6 +453,21 @@ describe("a whole game", () => {
     }
   });
 
+  it("lets somebody who has just come in decide a tie between all the others", () => {
+    const t = table(3);
+    until(t, "do");
+    t.arrive("p50");
+    for (const id of ["p1", "p2", "p3"]) t.move(id, { type: "won", on: id });
+    until(t, "result");
+    expect(state(t).outcome!.kind).toBe("tie");
+    expect(state(t).outcome!.top.toSorted()).toEqual(["p1", "p2", "p3"]);
+    t.pass();
+    const v = view(t);
+    expect(v.jury).toEqual(["p50"]);
+    // The judge is on the stage as well, although they aren't in the line-up.
+    expect(Object.keys(stand(v, ["p1", "p2", "p3", "p50"], () => false)).sort()).toEqual(["p1", "p2", "p3", "p50"]);
+  });
+
   it("puts a latecomer with whoever has been left alone", () => {
     const t = table(10);
     until(t, "back");
@@ -504,8 +530,21 @@ describe("a whole game", () => {
       t.pass();
     }
     // Six contests, but one of them was a matter of taste, and taste can't be wrong.
-    expect(view(t).gossip).toBe("For the record: Dee voted for Bo five times, and it was somebody else.");
-    expect(t.table.results!.headline).toMatch(/^Ana wins with \d+ and \w+ pieces in the museum$/);
+    expect(view(t).gossip).toBe("Dee voted for Bo five times. All wrong.");
+    expect(t.table.results!.headline).toMatch(/^Ana wins with \d+ and \w+ exhibits$/);
+  });
+});
+
+describe("the last line", () => {
+  it("counts the exhibits with the winner's face on them, also the one somebody else had picked", () => {
+    const t = table(4);
+    until(t, "do", SWAP);
+    all(t, (id) => ({ type: "won", on: id === "p1" ? "p2" : "p1" }));
+    until(t, "over", ROUNDS);
+    const { shelf } = view(t);
+    expect(shelf.map((p) => p.by)).toEqual(["p1"]);
+    expect(shelf[0].side).not.toBe("p1");
+    expect(t.table.results!.headline).toBe("Ana wins with 3 and one exhibit");
   });
 });
 
@@ -540,6 +579,186 @@ describe("the shows", () => {
       for (let n = 2; n <= MAX_TURNS; n++) expect(voteAfter(true, n)).toBeLessThan(doSeconds(true, n, again) - 10);
     }
     expect(doSeconds(true, MAX_TURNS, false)).toBeLessThanOrEqual(40);
+  });
+});
+
+describe("the stage", () => {
+  it("has a demonstration for every kind of contest, and nobody ends up nowhere", () => {
+    expect([...FAMILIES].sort()).toEqual([...new Set(CONTESTS.map((c) => c.family))].sort());
+    for (const family of FAMILIES) {
+      for (let t = 0; t < 7.5; t += 0.05) {
+        const { p, r, props } = demo(family, t, false);
+        // There is a line of text right above them.
+        for (const { y, hide } of [p, r]) if (!hide) expect(y, `${family} at ${t.toFixed(2)}`).toBeGreaterThan(-135);
+        for (const { x, y, turn, sx, sy, hide } of [p, r, ...props]) {
+          for (const n of [x, y, turn, sx, sy]) expect(Number.isFinite(n), `${family} at ${t.toFixed(2)}`).toBe(true);
+          if (!hide) expect(Math.abs(x), `${family} at ${t.toFixed(2)}`).toBeLessThan(960);
+          expect(sy).toBeGreaterThan(0);
+        }
+      }
+      // Two pictures instead of a film.
+      expect(new Set([0, 1, 2.4, 2.6, 4.9, 5.1].map((t) => JSON.stringify(demo(family, t, true)))).size, family).toBe(2);
+    }
+  });
+
+  it("has room for everybody", () => {
+    for (let n = 2; n <= 12; n++) {
+      const sides = makeSides(Array.from({ length: n }, (_, i) => `p${i}`), seededRng(n));
+      const order = sides.map((s) => s.id);
+      const rug = onRug(sides, order);
+      const people = Object.values(rug).flatMap((g) => Object.values(g.who));
+      expect(people).toHaveLength(n);
+      const xs = people.map((p) => p.x);
+      expect(xs, `${n} people from left to right`).toEqual([...xs].sort((a, b) => a - b));
+      for (const p of people) {
+        expect(p.x - p.size * 0.3).toBeGreaterThan(0);
+        expect(p.x + p.size * 0.3).toBeLessThan(1216);
+        // Beside the plinth, not in front of it.
+        expect(Math.abs(p.x - PLINTH.x)).toBeGreaterThan(PLINTH.w / 2);
+      }
+      for (const p of Object.values(onPlinth(sides, order.slice(0, 4))).flatMap((g) => Object.values(g.who))) expect(Math.abs(p.x - PLINTH.x)).toBeLessThan(PLINTH.w / 2);
+    }
+  });
+
+  it("gives the whole rug to the people when they raise what they have", () => {
+    const x = (n: number) => {
+      const sides = makeSides(Array.from({ length: n }, (_, i) => `p${i}`), seededRng(n));
+      return Object.values(acrossRug(sides, sides.map((s) => s.id)));
+    };
+    // Four: each right above their own name.
+    expect(x(4).map((g) => [g.x, g.size])).toEqual([152, 456, 760, 1064].map((at) => [at, 210]));
+    for (let n = 2; n <= 12; n++) {
+      const all = x(n).flatMap((g) => Object.values(g.who));
+      expect(all).toHaveLength(n);
+      for (const p of all) expect(Math.min(p.x, 1216 - p.x)).toBeGreaterThan(p.size * 0.3);
+      // Nobody stands in front of the neighbors.
+      const groups = x(n).map((g) => Object.values(g.who).map((p) => p.x));
+      for (let i = 1; i < groups.length; i++) expect(Math.min(...groups[i]) - Math.max(...groups[i - 1])).toBeGreaterThan(x(n)[0].size * 0.6);
+    }
+    expect(isWide({ phase: "back", locked: false, round: 2, rounds: ROUNDS })).toBe(true);
+    expect(isWide({ phase: "back", locked: true, round: 2, rounds: ROUNDS })).toBe(false);
+  });
+
+  it("has a place for everybody, however late they came or early they left", () => {
+    const four = ["a", "b", "c", "d"];
+    const sides = four.map((id) => ({ id, who: [id] }));
+    const v = (p: Partial<Standing>): Standing => ({ phase: "think", round: 1, rounds: ROUNDS, locked: false, sides, lineup: ["c", "a", "b"], among: ["a", "b", "c"], rematch: false, outcome: null, ...p });
+    const at = (s: Standing, here = four) => stand(s, here, () => false);
+    // In the order of the names, whatever the order of play. The latecomer waits below the stage, above their own name.
+    expect(Object.keys(at(v({})))).toEqual(["a", "b", "c"]);
+    expect(places(at(v({})), four, []).d).toEqual({ x: 1064, y: BELOW, size: 100 });
+    // Before the first contest they are simply one of them, and after the last one too.
+    expect(Object.keys(at(v({ phase: "dash", round: 0 })))).toEqual(four);
+    expect(Object.keys(at(v({ phase: "over", round: ROUNDS })))).toEqual(four);
+    // In a rematch they judge from the plinth.
+    const again = at(v({ phase: "do", rematch: true }));
+    expect(again.d.y).toBe(PLINTH.top);
+    expect(Object.keys(at(v({ phase: "do", rematch: true }), ["a", "b", "c"])).sort()).toEqual(["a", "b", "c"]);
+    // Whoever has won stands on the plinth at the end, even if they had to leave.
+    expect(places(at(v({ phase: "over", round: ROUNDS }), ["a", "b", "c"]), four, ["d"]).d).toEqual({ x: PLINTH.x, y: PLINTH.top, size: 160 });
+  });
+
+  it("lines up the faces of the backers where all of them can be seen", () => {
+    for (const people of [4, 10]) {
+      const sides = makeSides(Array.from({ length: people }, (_, i) => `p${i}`), seededRng(1));
+      for (const g of Object.values(onRug(sides, sides.map((s) => s.id)))) {
+        const faces = Array.from({ length: people }, (_, i) => overhead(g, i, people));
+        for (const [i, f] of faces.entries()) {
+          expect(Math.min(f.x, 1216 - f.x)).toBeGreaterThan(faceOf(g) / 2);
+          for (const other of faces.slice(i + 1)) expect(Math.hypot(f.x - other.x, f.y - other.y)).toBeGreaterThan(faceOf(g));
+        }
+      }
+    }
+  });
+
+  it("gets through every show before the clock does", () => {
+    for (const people of [3, 4, 10]) {
+      const t = table(people, { seed: people });
+      while (!t.over) {
+        const v = view(t);
+        const end = (t.table.clock?.total ?? 0) / 1000;
+        for (const calm of [false, true]) {
+          const beats = momentsOf(v, calm).map((m) => m.at);
+          expect(beats, `${v.phase} in contest ${v.round}`).toEqual([...beats].sort((a, b) => a - b));
+          if (beats.length) expect(beats.at(-1), `${v.phase} in contest ${v.round}`).toBeLessThan(end - 0.3);
+        }
+        t.answer();
+        t.pass();
+      }
+    }
+  });
+});
+
+describe("the words", () => {
+  const names = ["Ana", "Christopher", "Grandpa Bill", "Dee"];
+  const seats = names.map((name, i) => ({ id: `p${i + 1}`, name }));
+  const talk = (mood: number): Talk => ({ mood, seats, sides: seats.map((s) => ({ id: s.id, who: [s.id] })) });
+  const won: Outcome = { ...judge(poll({ votes: { a: "a", b: "a" } })), kind: "win", top: ["p1"], favorite: null, flop: false, upset: false, right: [], asleep: [], behind: false };
+  const ways = (o: Partial<Outcome>, giver: string | null = null) => new Set(Array.from({ length: 12 }, (_, mood) => resultLine(talk(mood), { ...won, ...o }, { silly: undefined }, giver)));
+
+  it("talk about the favorite when the favorite fails, and don't repeat a joke all evening", () => {
+    const flop = ways({ flop: true, upset: true, favorite: "p4" });
+    expect(flop.size).toBe(3);
+    for (const line of flop) expect(line).toContain("Dee");
+    expect(ways({ upset: true }).size).toBe(3);
+    const alone = ways({ upset: true, right: ["p1"] });
+    expect(alone.size).toBe(3);
+    for (const line of [...alone, ...ways({ upset: true })]) expect(line).not.toMatch(/Dee|Bill|Christopher/);
+  });
+
+  it("say who the favorite was before they say who has won", () => {
+    // The TV shows the first sentence and keeps the rest back until the winner has come forward.
+    for (const line of ways({ flop: true, favorite: "p4" })) {
+      expect(line.split(". ")).toHaveLength(2);
+      expect(line.split(". ")[0]).not.toContain("Ana");
+    }
+  });
+
+  it("explain every contest in one line or two, and end the first one with a sentence", () => {
+    const room = 66 / 2.15;
+    const broken = CONTESTS.map((c) => ({ how: c.how, lines: oneOrTwo(c.how, room) })).filter((x) => x.lines.length > 1);
+    for (const { how, lines } of broken) {
+      expect(lines, how).toHaveLength(2);
+      expect(lines.join(" ")).toBe(how);
+      for (const line of lines) expect(ems(line), how).toBeLessThanOrEqual(room);
+      expect(lines[0], how).toMatch(/[.!?,]$/);
+    }
+    expect(broken.filter((x) => x.lines[0].endsWith(",")).length).toBeLessThanOrEqual(2);
+  });
+
+  it("say who goes first, if it fits on the plate", () => {
+    expect(turnLine(["Christopher"], true)).toBe("Christopher goes first");
+    expect(turnLine(["Dad"], false)).toBe("Dad went first");
+    expect(turnLine(["Ana", "Dad"], true)).toBe("One at a time");
+    expect(turnLine(["WWWWWWWWWWWWWW"], true)).toBe("One at a time");
+  });
+
+  it("keep the gossip short enough for two lines", () => {
+    expect(gossipLine(talk(0), { p2: { p3: 2 } })).toBe("Christopher voted for Grandpa Bill twice. Both wrong.");
+    expect(gossipLine(talk(0), { p2: { p3: 1 }, p4: { p4: 3 } })).toBe("Dee voted for Dee three times. It didn't help.");
+    expect(gossipLine(talk(0), { p1: { p2: 1 } })).toBeNull();
+    expect(oneOrTwo("Dad voted for Bo twice. Both wrong.", 15)).toEqual(["Dad voted for Bo twice.", "Both wrong."]);
+    // Never in the middle of a name.
+    const long = gossipLine({ ...talk(0), seats: whole(seats) }, { p2: { p3: 3 } })!;
+    expect(oneOrTwo(long, 15).map((line) => line.replaceAll("\u00a0", " "))).toEqual(["Christopher voted for Grandpa Bill", "three times. All wrong."]);
+  });
+
+  it("fit the last line into the hub's bar, whoever has won", () => {
+    expect(headline(["p1"], 12, 3, seats)).toBe("Ana wins with 12 and three exhibits");
+    expect(headline(["p1", "p4"], 9, 2, seats)).toBe("Ana and Dee share it with 9");
+    expect(headline(["p2", "p3"], 9, 2, seats)).toBe("Christopher and Grandpa Bill share it");
+    expect(headline(["p1", "p2", "p3"], 9, 2, seats)).toBe("Shared, with 9 each");
+  });
+
+  it("ask for the name in letters that can be read from the couch", () => {
+    const pairs: Talk = { mood: 0, seats: whole([{ id: "p1", name: "Christopher" }, { id: "p2", name: "Aunt Theresa" }, { id: "p3", name: "Grandpa Bill" }, { id: "p4", name: "Uncle Walter" }]), sides: [{ id: "p1", who: ["p1", "p2"] }, { id: "p3", who: ["p3", "p4"] }] };
+    expect(nameLine(talk(0), "p1", "p1")).toBe("The museum is taking it. Ana, what is it?");
+    expect(nameLine(talk(0), "p3", "p2").replaceAll("\u00a0", " ")).toBe("The museum is taking it. Grandpa Bill, what did Christopher give you?");
+    for (const owner of ["p1", "p3"]) expect(70 / (ems(nameLine(pairs, "p1", owner)) + 2)).toBeGreaterThan(1.45);
+  });
+
+  it("give the winner time to type a name", () => {
+    expect(NAME_SECONDS).toBeGreaterThanOrEqual(14);
   });
 });
 

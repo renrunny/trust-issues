@@ -30,7 +30,7 @@ const meta: GameMeta = {
     "Winning pays 3, backing the winner pays 1. A winning object retires to the museum.",
     "The last contest is double. Raise everything you have left, then keep one.",
   ],
-  status: "draft",
+  status: "ready",
   color: "#d9a066",
 };
 

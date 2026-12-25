@@ -11,8 +11,8 @@ export const ROUNDS = 6;
 export const KNOWN = 4;
 /** The surprise: a matter of taste, and everybody picks an object for the next person in line. */
 export const SWAP = 5;
-export const WIN = 3;
-export const BACKED = 1;
+const WIN = 3;
+const BACKED = 1;
 /** From this many people on, two share one pile: more than six things on a rug is a yard sale. */
 export const PAIRS_FROM = 7;
 /** With more sides than this, "one after the other" takes longer than anybody wants to watch. */
@@ -42,7 +42,8 @@ export function thinkSeconds(round: number, needs: boolean): number {
 export const BACK_SECONDS = 10;
 /** Nobody has voted enough by the end of the contest: a question of its own, just this once. */
 export const JUDGE_SECONDS = 12;
-export const NAME_SECONDS = 9;
+/** Notice the phone, pick a kind, type a name with one thumb. It ends as soon as they have, and the others have a shoe to fetch. */
+export const NAME_SECONDS = 14;
 /** Everybody has answered: a last chance to change your mind. */
 export const SETTLE_SECONDS = 1.5;
 /** More than half have said who won. The rest have this long. */
@@ -74,7 +75,7 @@ export const RAISE_SWAP = { ...RAISE, hand: 5, end: 7.5 } as const;
 /** The last contest is announced once everything everybody has left is up. Then they keep one. */
 export const REVEAL = { drum: 0.2, title: 1.3, how: 2.3, keep: 3.8, end: 8 } as const;
 
-export const PLAQUE = { hang: 0.4, straighten: 1.1, name: 1.5, note: 2.3, end: 4.4 } as const;
+export const PLAQUE = { hang: 0.4, straighten: 1.1, name: 1.5, note: 2.3, crooked: 3.8, end: 4.5 } as const;
 
 export interface ResultTimes {
   /** When each vote lands. */
@@ -91,10 +92,10 @@ export function resultTimes(o: Pick<Outcome, "ballots" | "kind" | "behind" | "fl
   const gap = agreed ? 0 : Math.min(0.45, 2.2 / Math.max(1, o.ballots.length));
   const votes = o.ballots.map((_, i) => 0.5 + i * gap);
   // Level again: everybody looks at the scoreboard before the museum speaks.
-  const verdict = (votes.at(-1) ?? 0.2) + (agreed ? 0.4 : o.behind ? 1.4 : 0.8);
+  const verdict = (votes.at(-1) ?? 0.2) + (agreed ? 0.4 : o.behind ? 1.3 : 0.8);
   if (o.kind !== "win" && o.kind !== "split") return { votes, verdict, points: null, end: verdict + 2.4 };
   // The crowd turning round to look at its favorite is worth waiting for.
-  const points = verdict + (o.flop ? 2 : 1.2);
+  const points = verdict + (o.flop ? 2.5 : o.behind ? 1.5 : 1.2);
   return { votes, verdict, points, end: points + 1.7 };
 }
 
@@ -112,8 +113,13 @@ export function makeSides(ids: readonly PlayerId[], rng: Rng): Side[] {
   if (ids.length < PAIRS_FROM) return ids.map((id) => ({ id, who: [id] }));
   const mixed = shuffle(ids, rng);
   const n = Math.floor(ids.length / 2);
-  return Array.from({ length: n }, (_, i) => mixed.filter((_, k) => k % n === i)).map((who) => ({ id: who[0], who }));
+  return Array.from({ length: n }, (_, i) => ids.filter((id) => mixed.indexOf(id) % n === i))
+    .sort((a, b) => ids.indexOf(a[0]) - ids.indexOf(b[0]))
+    .map((who) => ({ id: who[0], who }));
 }
+
+/** These sides in the order of their seats: how they stand on the TV and how they are listed on every phone, in every contest. */
+export const seated = (sides: readonly Side[], ids: readonly PlayerId[]): PlayerId[] => sides.map((s) => s.id).filter((id) => ids.includes(id));
 
 export const sideOf = (sides: readonly Side[], id: PlayerId): Side | undefined => sides.find((s) => s.who.includes(id));
 
@@ -156,7 +162,7 @@ export interface Outcome {
   right: PlayerId[];
   /** The one side that at least half of the backers, and at least two of them, believed in. */
   favorite: PlayerId | null;
-  /** That side didn't win. */
+  /** That side has clearly lost. */
   flop: boolean;
   /** Won without a single backer from outside. */
   upset: boolean;
@@ -233,7 +239,7 @@ export function judge(p: Poll): Outcome {
     ballots,
     right,
     favorite,
-    flop: kind === "win" && favorite !== null && favorite !== top[0],
+    flop: kind === "win" && !behind && favorite !== null && favorite !== top[0],
     upset: kind === "win" && !right.some((id) => sideOf(p.sides, id)?.id !== top[0]),
     asleep,
     claim: asleep.length ? each : 0,
