@@ -74,7 +74,7 @@ What to rely on:
 
 ### The screens
 
-`Tv` gets `{ view, table }`, `Phone` gets `{ view, table, me, send, busy }`. The hub draws the frame around both: on the TV a top bar with the code and the clock, the row of players, and the host's buttons; on the phone a top bar with the player's character, score and menu. Your part of the TV is 76rem wide and 33rem high and must not scroll (1rem is 1/80 of the screen width, so it looks the same on every TV). If your game draws the players itself, round a card table say, set `seating: "own"` in `meta.ts`: the hub leaves out its row of players and you get 76rem by 40rem. Your part of the phone may scroll but shouldn't need to: design for 375 x 550 points.
+`Tv` gets `{ view, table }`, `Phone` gets `{ view, table, me, send, busy }`. The hub draws the frame around both: on the TV a top bar with the code and the clock, the row of players, and the host's buttons; on the phone a top bar with the player's character, score and menu. Your part of the TV is 76rem wide and 33rem high and must not scroll (1rem is 1/80 of the screen width, so it looks the same on every TV). If your game draws the players itself, round a card table say, set `seating: "own"` in `meta.ts`: the hub leaves out its row of players and you get 76rem by 40rem. If it draws the seconds itself, large, set `clock: "own"` too: the top bar leaves out its small clock, and the last five seconds still tick. Your part of the phone may scroll but shouldn't need to: design for 375 x 550 points.
 
 Everything shared comes from `@/hub/kit`:
 
