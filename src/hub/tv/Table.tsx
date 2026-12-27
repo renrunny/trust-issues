@@ -51,7 +51,7 @@ function GameStage({ height, children }: { height: number; children: React.React
   );
 }
 
-export function TvClock({ table }: { table: TableView }) {
+export function TvClock({ table, silent }: { table: TableView; /** The game shows the seconds itself. */ silent?: boolean }) {
   const { seconds, fraction, paused } = useClock(table);
   const last = useRef("");
   useEffect(() => {
@@ -64,7 +64,7 @@ export function TvClock({ table }: { table: TableView }) {
   }, [seconds, paused, table]);
   if (paused) return <span className="pill text-[1.3rem]">Paused</span>;
   // Without anybody to hurry, the clock only paces what is on the table. That is nobody's countdown.
-  if (seconds === null || fraction === null || !table.seats.some((s) => s.waiting)) return null;
+  if (silent || seconds === null || fraction === null || !table.seats.some((s) => s.waiting)) return null;
   const urgent = seconds <= 5;
   const R = 17;
   const around = 2 * Math.PI * R;
@@ -211,7 +211,7 @@ export function TableTv({
     <div className={cx("relative mx-auto flex h-full w-full max-w-[80rem] flex-col px-8", own ? "gap-[0.4rem] pt-[0.7rem] pb-[0.7rem]" : "gap-[0.7rem] pt-[1rem] pb-[0.9rem]")}>
       <header className="hub-table-top">
         <h1 className="font-display truncate text-[1.9rem] font-extrabold">{meta.title}</h1>
-        {!table.over && (!table.clock?.steady || table.paused) && <TvClock table={table} />}
+        {!table.over && (!table.clock?.steady || table.paused) && <TvClock table={table} silent={meta.clock === "own"} />}
         {!table.over && table.fuse && meta.ticking !== false && <span className="pill text-[1.2rem]">Something&apos;s ticking</span>}
         <span className="ml-auto" />
         <SoundHint />

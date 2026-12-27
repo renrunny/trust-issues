@@ -80,7 +80,8 @@ export function ShelfTv({
   const here = room.people.filter((p) => !p.sitOut).length;
   const chips = SHELVES.map((s) => ({ ...s, n: games.filter((g) => s.kinds.includes(g.kind)).length })).filter((s) => s.n > 0);
   const shown = filter === "all" ? games : games.filter((g) => chips.find((c) => c.key === filter)?.kinds.includes(g.kind));
-  const cols = games.length > 6 ? 5 : 4;
+  const many = games.length > 6;
+  const cols = many ? 5 : 4;
   const rows = Array.from({ length: Math.ceil(shown.length / cols) }, (_, i) => shown.slice(i * cols, (i + 1) * cols));
   const wanted = room.people.filter((p) => p.wants).length;
   const last = room.night[0];
@@ -101,10 +102,10 @@ export function ShelfTv({
       </aside>
 
       <section data-first aria-label="Games" className="flex min-h-0 flex-col gap-3">
-        <div className="flex shrink-0 items-end justify-between gap-6">
-          <div className="min-w-0">
-            <h1 className={cx("font-display leading-[1.1] font-extrabold whitespace-nowrap", games.length > 6 ? "text-[2.4rem]" : "text-[3.1rem]")}>{last ? "What's next?" : "What shall we play?"}</h1>
-            <p className="text-mute mt-0.5 truncate text-[1.3rem] font-bold" aria-live="polite">
+        <div className="flex shrink-0 flex-col gap-2">
+          <div className={cx("flex min-w-0", many ? "items-baseline gap-5" : "flex-col")}>
+            <h1 className={cx("font-display shrink-0 leading-[1.1] font-extrabold whitespace-nowrap", many ? "text-[2.4rem]" : "text-[3.1rem]")}>{last ? "What's next?" : "What shall we play?"}</h1>
+            <p className="text-mute mt-0.5 min-w-0 truncate text-[1.3rem] font-bold" aria-live="polite">
               {last ? (
                 <>
                   Last game: <span className="text-paper">{last.headline}</span>
@@ -116,8 +117,8 @@ export function ShelfTv({
               )}
             </p>
           </div>
-          {games.length > 6 && chips.length > 1 && (
-            <div className="flex shrink-0 gap-2 pb-1" role="group" aria-label="Show">
+          {many && chips.length > 1 && (
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
               {[{ key: "all", label: "All", n: games.length }, ...chips].map((c) => (
                 <button key={c.key} type="button" className="hub-chip" aria-pressed={filter === c.key} onClick={() => setFilter(c.key)}>
                   {c.label} <span className="opacity-60">{c.n}</span>
