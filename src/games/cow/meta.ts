@@ -14,7 +14,7 @@ const meta: GameMeta = {
       type: "toggle",
       key: "luggage",
       label: "Personal luggage",
-      hint: "On crossing 4, everybody types a true number from their own life. The TV shows it.",
+      hint: "On crossing 4, everybody types a true number from their own life. Then we all get to see it.",
       default: true,
     },
   ],
