@@ -1,0 +1,485 @@
+/*
+ * The classic games on phones alone (Pocket.tsx). Everything is in rem, and
+ * fits 375 x 553, the smallest page Safari shows on an iPhone that still gets
+ * updates, with eight people at the table.
+ *
+ * In the same layer as tables.css, and for the same reason: a game's own css
+ * always wins.
+ */
+
+@layer tables {
+  .pk {
+    /* The width there is, and how much of it each person gets. */
+    --wide: calc(min(100vw, 28rem) - 1.5rem);
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-height: 0;
+    /* The hub leaves a finger's width all round. The table needs some of it. */
+    margin: -0.5rem -0.25rem -0.75rem;
+  }
+  /* Your turn: seen from the corner of an eye, on a phone that lies on the bar. */
+  .pk[data-mine]::before {
+    position: fixed;
+    z-index: 25;
+    inset: 0;
+    border: 3px solid var(--color-gold);
+    border-radius: 1.6rem;
+    box-shadow: inset 0 0 2.2rem color-mix(in srgb, var(--color-gold) 55%, transparent);
+    content: "";
+    pointer-events: none;
+    animation: pk-glow 1.5s ease-in-out infinite alternate;
+  }
+  @keyframes pk-glow {
+    0% { opacity: 1; }
+    100% { opacity: 0.4; }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Everybody                                                           */
+  /* ------------------------------------------------------------------ */
+
+  .pk-rail {
+    --gap: 0.25rem;
+    --col: calc((var(--wide) - (var(--n) - 1) * var(--gap)) / var(--n));
+    --card: min(3.9rem, var(--col) - 0.15rem);
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(var(--n), minmax(0, 5.6rem));
+    justify-content: center;
+    gap: var(--gap);
+  }
+  .pk-rail > li {
+    min-width: 0;
+  }
+  .pk-seat {
+    position: relative;
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.35rem 0.1rem 0.25rem;
+    border-radius: 0.9rem;
+    background: transparent;
+    transition: background-color 0.2s;
+  }
+  .pk-seat[data-active] {
+    background: color-mix(in srgb, var(--color-gold) 20%, transparent);
+    box-shadow: inset 0 0 0 2px var(--color-gold);
+  }
+  .pk-face {
+    position: relative;
+    display: inline-flex;
+    font-size: 1.25rem;
+  }
+  .pk-rail[data-crowd] .pk-face {
+    font-size: 1.1rem;
+  }
+  .pk-face em,
+  .pk-count {
+    position: absolute;
+    min-width: 1.15rem;
+    padding: 0 0.2rem;
+    border: 1.5px solid var(--color-ink);
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-style: normal;
+    font-weight: 800;
+    line-height: 1.35;
+    text-align: center;
+  }
+  .pk-face em {
+    top: -0.3rem;
+    left: -0.5rem;
+    background: var(--color-gold);
+    color: var(--color-gold-ink);
+  }
+  .pk-count {
+    right: -0.55rem;
+    bottom: -0.15rem;
+    border-radius: 0.3rem;
+    background: var(--color-paper);
+    color: #22143f;
+  }
+  .pk-name {
+    max-width: 100%;
+    margin-top: 0.2rem;
+    overflow: hidden;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pk-rail[data-crowd] .pk-name {
+    font-size: 0.72rem;
+    letter-spacing: -0.02em;
+    text-overflow: clip;
+  }
+  .pk-seat[data-me] .pk-name,
+  .pk-seat[data-active] .pk-name {
+    color: var(--color-gold);
+  }
+  .pk-sub {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--color-mute);
+    font-size: 0.8rem;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .pk-rail[data-crowd] .pk-sub {
+    font-size: 0.72rem;
+  }
+  .pk-sub[data-mark="good"] { color: var(--color-mint); }
+  .pk-sub[data-mark="bad"] { color: #ff9aac; }
+
+  /* What lies in front of somebody. */
+  .pk-front {
+    display: flex;
+    width: 100%;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 0.3rem;
+    font-size: var(--card);
+  }
+  .pk-rail[data-front="card"] .pk-front { min-height: calc(var(--card) * 1.4 + 0.3rem); }
+  .pk-rail[data-front="talk"] .pk-front { min-height: 2.4rem; }
+  @keyframes pk-play {
+    0% { transform: translateY(1.6em) scale(1.15); }
+    100% { transform: none; }
+  }
+  .pk-played {
+    display: block;
+    width: 1em;
+    height: 1.4em;
+    transition: opacity 0.3s;
+    animation: pk-play 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
+  .pk-played[data-lost] { opacity: 0.45; }
+  @keyframes pk-say {
+    0% { transform: translateY(-0.3rem) scale(0.7); }
+    100% { transform: none; }
+  }
+  .pk-says {
+    position: relative;
+    min-width: 2rem;
+    max-width: calc(var(--col) + 0.2rem);
+    margin-top: 0.15rem;
+    padding: 0.15rem 0.35rem 0.2rem;
+    border-radius: 0.7rem;
+    background: #fff;
+    color: #22143f;
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.15;
+    text-align: center;
+    animation: pk-say 0.28s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+  .pk-says::before {
+    position: absolute;
+    bottom: calc(100% - 1px);
+    left: calc(50% - 0.35rem);
+    border: 0.35rem solid transparent;
+    border-top: 0;
+    border-bottom-color: #fff;
+    content: "";
+  }
+
+  /* People as buttons. */
+  button.pk-seat { cursor: pointer; }
+  button.pk-seat:disabled { cursor: default; }
+  button.pk-seat[data-cant] { opacity: 0.4; }
+  button.pk-seat[data-can] {
+    background: var(--color-card);
+    box-shadow: inset 0 0 0 2px var(--color-line);
+  }
+  button.pk-seat[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--color-coral) 30%, var(--color-card));
+    box-shadow: inset 0 0 0 3px var(--color-coral);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* What happened, and what is on the table                             */
+  /* ------------------------------------------------------------------ */
+
+  .pk-news {
+    position: relative;
+    display: flex;
+    /* Two lines and a thumb: nothing jumps when a long one comes along. */
+    min-height: 2.75rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0.2rem 1.6rem 0.2rem 0.9rem;
+    border-radius: 0.9rem;
+    background: #ffffff10;
+    color: var(--color-mute);
+    font-size: 0.98rem;
+    font-weight: 600;
+    line-height: 1.22;
+    text-align: center;
+    text-wrap: balance;
+    cursor: pointer;
+  }
+  @keyframes pk-line {
+    0% { transform: translateY(0.35rem); opacity: 0.2; }
+    100% { transform: none; opacity: 1; }
+  }
+  .pk-news > span { animation: pk-line 0.22s ease-out both; }
+  .pk-news > i {
+    position: absolute;
+    top: calc(50% - 0.35rem);
+    right: 0.8rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: solid var(--color-mute);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  .pk-middle {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  .pk-facts {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 1.5rem;
+    text-align: center;
+  }
+  .pk-facts dt {
+    color: var(--color-mute);
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .pk-facts dd {
+    font-family: var(--ff-display), ui-sans-serif, sans-serif;
+    font-size: 1.35rem;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+  .pk-missed {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    color: var(--color-mute);
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .pk-missed li + li { padding-top: 0.45rem; border-top: 1px solid var(--color-line); }
+  .pk-missed li:last-child { color: var(--color-paper); }
+  .pk-standings {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem 1.2rem;
+    font-weight: 700;
+  }
+  .pk-standings li { display: flex; min-width: 0; align-items: center; gap: 0.5rem; }
+  .pk-standings b { color: var(--color-gold); font-variant-numeric: tabular-nums; }
+  .pk-last figcaption { margin-bottom: 0.4rem; font-weight: 700; }
+  .pk-last > div { display: flex; gap: 0.25rem; font-size: min(3.2rem, 10.5vw); }
+  .pk-last span { display: flex; min-width: 0; max-width: 1.1em; flex: 1 1 0; flex-direction: column; }
+  .pk-last svg { width: 100%; height: auto; }
+  .pk-last small { overflow: hidden; color: var(--color-mute); font-size: 0.75rem; font-weight: 700; text-align: center; white-space: nowrap; }
+
+  /* ------------------------------------------------------------------ */
+  /* Your own part                                                       */
+  /* ------------------------------------------------------------------ */
+
+  .pk-own {
+    position: relative;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .pk-ask {
+    /* Room for the button that turns the cards face down. */
+    padding-inline: 2.3rem;
+    color: var(--color-mute);
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.2;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .pk[data-mine] .pk-ask {
+    color: var(--color-gold);
+    font-family: var(--ff-display), ui-sans-serif, sans-serif;
+    font-size: 1.35rem;
+  }
+  .pk .pk-ask[data-why] {
+    color: #ff9aac;
+    animation: pk-line 0.2s ease-out both;
+  }
+  .pk .tp-actions { padding: 0.35rem 0 0.2rem; }
+  /* At the end of the line above the hand, wherever that is. */
+  .pk-hide {
+    position: absolute;
+    z-index: 3;
+    top: -0.65rem;
+    right: -0.25rem;
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border-radius: 999px;
+    color: var(--color-mute);
+    cursor: pointer;
+  }
+  .pk-hide svg { width: 1.6rem; height: 1.6rem; }
+  .pk-covered {
+    position: relative;
+    display: block;
+    width: 100%;
+    cursor: pointer;
+  }
+  .pk-peek {
+    position: absolute;
+    top: 55%;
+    left: 50%;
+    padding: 0.4rem 1rem 0.5rem;
+    border-radius: 999px;
+    background: #0c0a1de0;
+    font-weight: 800;
+    white-space: nowrap;
+    transform: translate(-50%, -50%);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Big moments, and the scores                                         */
+  /* ------------------------------------------------------------------ */
+
+  .pk-moment {
+    --tone: var(--color-gold);
+    --tone-ink: var(--color-gold-ink);
+    position: absolute;
+    z-index: 6;
+    inset: -0.25rem 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    border-radius: 1.2rem;
+    background: #0c0a1df0;
+    text-align: center;
+    animation: fade 0.15s ease-out both;
+  }
+  .pk-moment[data-tone="mint"] { --tone: var(--color-mint); --tone-ink: var(--color-mint-ink); }
+  .pk-moment[data-tone="coral"] { --tone: var(--color-coral); --tone-ink: #fff; }
+  .pk-moment-title {
+    padding: 0.1em 0.45em 0.15em;
+    border-radius: 0.3em;
+    background: var(--tone);
+    color: var(--tone-ink);
+    font-family: var(--ff-display), ui-sans-serif, sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1.05;
+    text-wrap: balance;
+    transform: rotate(-3deg);
+    animation: ts-slam 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
+  .pk-moment-sub {
+    max-width: 21rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+
+  .pk-sheet {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0 0.25rem;
+    text-align: center;
+  }
+  .pk-scores {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 1.08rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    table-layout: auto;
+  }
+  .pk-scores th {
+    padding: 0.1rem 0.3rem;
+    color: var(--color-mute);
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .pk-scores td {
+    height: 2.7rem;
+    padding: 0.1rem 0.3rem;
+    border-top: 1px solid var(--color-line);
+    white-space: nowrap;
+  }
+  .pk-sheet[data-crowd] .pk-scores td { height: 2.3rem; }
+  /* The name takes what is left, and gives way first. */
+  .pk-scores td:first-child { width: 100%; max-width: 0; }
+  .pk-who { display: flex; min-width: 0; align-items: center; gap: 0.5rem; text-align: left; }
+  .pk-scores tr[data-me] td { background: #ffffff12; }
+  .pk-scores tr[data-me] td:first-child { border-radius: 0.7rem 0 0 0.7rem; }
+  .pk-scores tr[data-me] td:last-child { border-radius: 0 0.7rem 0.7rem 0; }
+  .pk-scores td.pk-total {
+    color: var(--color-gold);
+    font-family: var(--ff-display), ui-sans-serif, sans-serif;
+    font-size: 1.3rem;
+    font-weight: 800;
+  }
+  .pk-scores tbody tr {
+    animation: ts-line 0.3s ease-out both;
+    animation-delay: calc(var(--i, 0) * 0.05s);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Short phones                                                        */
+  /* ------------------------------------------------------------------ */
+
+  @media (max-height: 39rem) {
+    .pk { gap: 0.3rem; }
+    .pk-rail { --card: min(3.2rem, var(--col) - 0.15rem); }
+    .pk-rail[data-front="talk"] .pk-front { min-height: 2.1rem; }
+    .pk-seat { padding-block: 0.25rem 0.15rem; }
+    .pk-news { font-size: 0.92rem; }
+    .pk-middle { gap: 0.25rem; }
+    .pk-facts dd { font-size: 1.2rem; }
+    .pk .btn-lg { min-height: 3.2rem; }
+    .pk .tp-number { min-height: 2.85rem; }
+    .pk .tp-actions { padding: 0.2rem 0 0.1rem; background: none; }
+    .pk .tb-hand {
+      --cw: clamp(4rem, 19.5vw, 5.2rem);
+      padding-top: calc(var(--cw) * 0.2);
+    }
+    /* A card is known by its corner, so the button may lie on the hand. */
+    .pk .tb-hand:not(:only-child) > .tb-row:last-child,
+    .pk .pk-own > .tb-hand > .tb-row:last-child { margin-bottom: -0.36em; }
+    .pk-scores td,
+    .pk-sheet[data-crowd] .pk-scores td { height: 2.05rem; }
+  }
+}
+
+.pk [role="group"].grid { gap: 0.3rem; }
+/* Cards can lie behind it, so it may not be see-through. */
+.pk .tp-actions .btn:disabled {
+  filter: saturate(0.5) brightness(0.5);
+  opacity: 1;
+}

@@ -23,6 +23,7 @@
  *   --wait      ms for entrances to finish (default 650)
  *   --long      with the longest names people really have
  *   --calm      with reduced motion
+ *   --tap       tap this first (a CSS selector), such as ".pk-news" or "[data-testid=cover]"
  *   --tv        with a TV in the room, so that the ordinary phone screens are shown
  *
  * Set CHROME_PATH to use an installed Chrome instead of Playwright's download.
@@ -114,6 +115,7 @@ async function main() {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ["--no-sandbox"] });
   const trouble = new Map<string, string>();
   const pages = new Map<number, Page>();
+  // The checks are handed to the page as text, and tsx has put calls of its own into them.
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: "calm" in a ? "reduce" : "no-preference" });
   await context.addInitScript(
     ([c, all]) => {
@@ -121,6 +123,7 @@ async function main() {
     },
     [code, JSON.stringify(seats.map(({ id, token, name }) => ({ id, token, name })))],
   );
+  await context.addInitScript("globalThis.__name = (f) => f");
   const phone = async (i: number): Promise<Page> => {
     const have = pages.get(i);
     if (have) return have;
@@ -132,6 +135,9 @@ async function main() {
     pages.set(i, page);
     return page;
   };
+
+  // One phone has to be there from the start: it is the phones that nudge the computer players on.
+  await phone(0);
 
   const began = Date.now();
   const kinds = new Map<string, number>();
@@ -156,11 +162,12 @@ async function main() {
           const page = await phone(i);
           await page.waitForFunction((step) => document.querySelector('[data-testid="phone"]')?.getAttribute("data-step") === step, table.step, { timeout: 6000 }).catch(() => {});
         }
+        if (a.tap) for (const i of who) await (await phone(i)).locator(a.tap).first().click({ timeout: 1000 }).catch(() => console.log(`nothing to tap on ${names[i]}'s phone at ${table.step}`));
         await sleep(wait);
         for (const i of who) {
           const page = await phone(i);
           const label = `${String(shots).padStart(3, "0")}-${kind.replace(/[^a-z#-]+/gi, "_")}-${names[i].replace(/ /g, "_")}`;
-          for (const p of await page.evaluate(inspect, waiting.includes(seats[i].id)).catch(() => [] as string[])) if (!trouble.has(p)) trouble.set(p, label);
+          for (const p of await page.evaluate(inspect, waiting.includes(seats[i].id)).catch((e: Error) => [`the checks failed: ${e.message.split("\n")[0]}`])) if (!trouble.has(p)) trouble.set(p, label);
           await page.screenshot({ path: `${out}/${label}.png` });
         }
       }

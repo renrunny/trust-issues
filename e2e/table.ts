@@ -13,6 +13,7 @@
  * Options
  *   --game     which game (required); drafts work too
  *   --players  how many phones (default 4)
+ *   --options  the game's options as JSON, for a shorter match
  *   --minutes  give up after this long (default 15)
  *   --base     a running server to test (default: start one from the build)
  *   --shots    folder for a picture of every screen each few seconds
@@ -66,7 +67,10 @@ async function thumbs(page: Page, going: () => boolean, patience: number): Promi
       same = text === last ? same + 1 : 0;
       last = text;
       if (same < 4) {
-        const buttons = area.locator('[data-testid]:not([disabled]):not([aria-disabled="true"])');
+        // Half the time the big gold button, if there is one to press: whoever has picked something means to play it.
+        const gold = area.locator('.btn-gold[data-testid]:not([disabled])');
+        const sure = Math.random() < 0.5 && (await gold.count()) > 0;
+        const buttons = sure ? gold : area.locator('[data-testid]:not([disabled]):not([aria-disabled="true"]):not([data-testid="cover"]), .tb-slot[data-can]');
         const n = await buttons.count();
         // Some buttons are meant to be held, so now and then a thumb stays down.
         if (n) await buttons.nth(Math.floor(Math.random() * n)).click({ timeout: patience, delay: Math.random() < 0.2 ? 1200 : 40 }).then(() => landed++);
@@ -125,6 +129,7 @@ async function main() {
       check("the game is on the shelf, and its box opens from a phone", true);
     } else await api.hub(code, host, { do: "open", game: a.game });
     for (const p of phones) await stage(p, "phone", "box");
+    for (const [key, value] of Object.entries(JSON.parse(a.options ?? "{}") as Record<string, string | number | boolean>)) await api.hub(code, host, { do: "option", key, value });
     await phones[0].getByTestId("phone-start").click({ timeout: 60_000 });
     if (tv) await stage(tv, "tv", "table");
     for (const p of phones) await stage(p, "phone", "table");

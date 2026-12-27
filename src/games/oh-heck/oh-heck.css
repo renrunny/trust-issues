@@ -110,3 +110,13 @@
   font-weight: 800;
   text-align: left;
 }
+
+/* Without a TV. */
+.oh-hint {
+  color: var(--color-mute);
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
