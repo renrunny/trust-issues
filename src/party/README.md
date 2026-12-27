@@ -6,6 +6,7 @@
 | --- | --- |
 | `@/party/rules` | Pure helpers for `rules.ts`: `zeros`, `pay`, `present`, `allIn`, `standings`, `names`, `clamp`, `fairTime`. |
 | `@/party` | Client side only: the live clock, the synthesiser, a small band, and the TV and phone pieces below. |
+| `@/party/row` | Pure: the order on the stools. |
 
 `src/games/hang-on` is the game to copy from: rules with a "hands off" moment, a painted scene, arms drawn on the beat, and a phone that asks one thing.
 
@@ -33,6 +34,16 @@ Flat shapes with thick dark outlines (`INK`, #22143f), few colours, big silhouet
 - An answer that can be changed goes through `useWish`: it shows the tap at once and makes sure that the last tap wins, also on bad Wi-Fi. Never send such a move directly.
 - When the game is over, `view` keeps being drawn above the hub's results bar: show the winner enjoying it, or the standings with `<Board>`.
 - Calm mode (`table.calm`): fades instead of movement, no shaking, no flashing.
+
+## Without a TV
+
+Games for phones alone (`docs/HUB.md`, "Without a TV") draw one `Pocket` screen. `pocket.tsx` has the pieces, `row.ts` knows who sits beside whom.
+
+- `<PocketPlace colour>` paints behind the whole phone, the hub's bar included. `<PocketScene h>` is a stage from edge to edge, 390 units wide; without `h` it takes the room that is left and tells its children how high that is. `<At>`, `<Paint>`, `place()`, `useFrames` and `<NameTag>` work on it as they do on the TV.
+- `<StoolRow>` is everybody in the order they sit, with a word or a number under each name. `<PocketBoard>` is the standings for eight. `<LayDown>` shows in which order to put the phones side by side.
+- `rowOf`, `sidesOf` and `gapsOf` are for the rules too.
+- One picture across several phones: every phone draws the same scene from the same plan and the same clock (`usePlayhead`), shifted by its place in the row. Phones are not equally wide and have edges, so let things cross a gap at full speed and never rest on one.
+- What the neighbours must not see is shown only while a thumb is on it.
 
 ## Sound
 
