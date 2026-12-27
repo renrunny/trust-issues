@@ -1,4 +1,6 @@
-# The Roo Room
+# Data-Roo Games
+
+Live at <https://games.data-roo.com>.
 
 One room for the night, and a shelf of games to play in it. A laptop on the TV, everyone's phone as a private controller, no app to install.
 

@@ -2,16 +2,17 @@
  * What the whole collection is called.
  *
  * The one place for the name: change it here and the home page, the TV, the
- * phones and the browser tab follow. The web address is separate (Vercel).
+ * phones and the browser tab follow. The web address, games.data-roo.com, is
+ * a setting of the Vercel project.
  */
 
 import type { CSSProperties } from "react";
-import { ORANGE, RooMark } from "@/components/brand/DataRoo";
+import { RooMark, RooWord } from "@/components/brand/DataRoo";
 import { cx } from "@/components/ui";
 
 export const BRAND = {
   /** Browser tab, home screen icon, screen readers. */
-  name: "The Roo Room",
+  name: "Data-Roo Games",
   /** The big line on the home page, and the small one under it. */
   headline: "What are we playing tonight?",
   tagline: "A shelf of games for the living room. One TV, everyone's phones, nothing to install.",
@@ -24,9 +25,8 @@ export function Wordmark({ className, style }: { className?: string; style?: CSS
   return (
     <span role="img" aria-label={BRAND.name} className={cx("font-display inline-flex items-center gap-[0.32em] leading-none font-extrabold whitespace-nowrap", className)} style={style}>
       <RooMark className="shrink-0" style={{ height: "1.45em", width: "1.5em" }} />
-      <span aria-hidden>
-        The <span style={{ color: ORANGE }}>Roo</span> Room
-      </span>
+      <RooWord className="shrink-0" style={{ height: "0.74em", width: "4.7em" }} />
+      <span aria-hidden>Games</span>
     </span>
   );
 }
