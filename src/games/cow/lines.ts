@@ -172,3 +172,52 @@ export function phoneLine(show: Show, me: PlayerId): string {
   if (saved === me) return "You got the umbrella.";
   return tied.includes(me) ? "You had to share the umbrella." : "You're in the river.";
 }
+
+/* ------------------------------------------------------------------ */
+/* On phones alone                                                     */
+/* ------------------------------------------------------------------ */
+
+/** What walk[i] turns out to carry. It goes under their name: "a polar bear", "another goose", "Ella's suitcase". */
+export function thingLine(view: View, show: Show, i: number, who: Who): string {
+  const { walk } = show.trip;
+  const again = i > 0 && walk[i - 1].what === walk[i].what;
+  if (view.kind === "luggage") return `${called(view, walk[i].what, who)}${again ? ", too" : ""}`;
+  const name = view.pile.find((p) => p.id === walk[i].what)?.name ?? "";
+  if (!again) return name;
+  return /^(an?|the) /.test(name) ? name.replace(/^(an?|the) /, "another ") : `${name} again`;
+}
+
+/** With the points, if it held: who took the biggest share. */
+export function bestLine(show: Show, who: Who): string {
+  const { walk, points } = show.trip;
+  const top = Math.max(...walk.map((w) => points[w.id]));
+  const best = walk.filter((w) => points[w.id] === top).map((w) => w.id);
+  if (walk.length === 1) return `That's ${top} for ${who(best[0])}.`;
+  if (best.length === walk.length) return `That's ${top} each.`;
+  if (best.length === 1) return `${who(best[0])} gets the most, ${top}.`;
+  return `${best.length > 2 ? big(`${COUNT[best.length] ?? best.length} people`) : list(best.map(who))} get the most, ${top} each.`;
+}
+
+/** The question while people choose, and what goes on once they have. `late` are the ones we wait for. */
+export function pickTitle(view: View, late: readonly PlayerId[], left: number, who: Who): string {
+  if (view.phase === "lock") return "Here they go.";
+  if (view.mine === undefined) return view.kind === "luggage" ? "Whose suitcase?" : "What are you carrying?";
+  if (left <= LAST_CHANCE) return "Last chance to change it.";
+  if (!late.length) return "Everybody has something.";
+  return late.length > 2 ? `Waiting for ${COUNT[late.length] ?? late.length} people.` : `Waiting for ${list(late.map(who))}.`;
+}
+
+/** Under the question: what is special about this bridge, and what everybody gets. Something to argue about as soon as they have chosen. */
+export function pickHint(view: View, tv: View, who: Who, gone: number): string {
+  if (view.mine !== undefined) {
+    const news = gossip(tv, who);
+    if (news && gone < OPENING_FOR + 2) return news;
+    return versus(tv, who) ?? "Say something misleading.";
+  }
+  const rescue = `If it snaps, the lightest gets ${view.salvage}.`;
+  if (view.kind === "luggage") return `It weighs what they typed. ${rescue}`;
+  if (view.noBags) return "Those suitcases won't do. Carry one of these.";
+  if (view.times > 1) return `Everything counts three times. ${rescue}`;
+  if (view.passenger) return `${opening(view)} ${rescue}`;
+  return `Heavier scores more. ${rescue}`;
+}

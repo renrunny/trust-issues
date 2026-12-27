@@ -1,0 +1,235 @@
+/* Who Brought the Cow?, on phones alone. The picture is the whole phone; everything stands in it in units of the stage (16 to the rem). */
+
+.cow-p-floor { flex: 1 0 22rem; }
+.game-area > .pocket-scene.cow-p { position: absolute; inset: -1rem -1rem -1.25rem; margin: 0; }
+.cow-p { color: var(--color-paper); -webkit-user-select: none; user-select: none; }
+.cow-p .party-paint { will-change: auto; }
+.cow-p .party-paint[data-moves] { will-change: transform; }
+.cow-p-world { position: absolute; top: 0; left: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform; }
+.cow-p-bottom { position: absolute; inset: 0; z-index: 25; will-change: transform; }
+.cow-p-rock { position: absolute; inset: 0; z-index: 24; will-change: transform; pointer-events: none; }
+.cow-p-rock > * { pointer-events: auto; }
+.cow-p-rock > svg { pointer-events: none; }
+.cow-p-veil { position: absolute; inset: 0; z-index: 50; display: none; background: #174249; opacity: 0; pointer-events: none; }
+
+/* ---- The sign over the bridge ---- */
+.cow-p-sign { position: absolute; inset: 0 0 auto; z-index: 60; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.cow-p-board {
+  position: relative;
+  margin-top: 0.45rem;
+  padding: 0.05rem 0.8rem 0.16rem;
+  border: 0.2rem solid #22143f;
+  border-radius: 0.5rem;
+  background: #f6e3b4;
+  box-shadow: inset 0 0 0 0.14rem var(--game);
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+}
+/* It hangs from the edge of the picture. */
+.cow-p-board::before, .cow-p-board::after { content: ""; position: absolute; bottom: 100%; width: 0.42rem; height: 1rem; border: solid #22143f; border-width: 0 0.13rem; background: #d9b878; }
+.cow-p-board::before { left: 1.1rem; }
+.cow-p-board::after { right: 1.1rem; }
+.cow-p-holds > small { font-size: 0.62em; letter-spacing: 0.02em; text-transform: uppercase; }
+.cow-p-count {
+  position: relative;
+  z-index: -1;
+  min-width: 8.2rem;
+  margin-top: -0.15rem;
+  padding: 0.12rem 0.7rem 0.2rem;
+  border: 0.2rem solid #22143f;
+  border-radius: 0.3rem 0.3rem 0.6rem 0.6rem;
+  background: #fffaf0;
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 3rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.02;
+  text-align: center;
+  will-change: transform;
+}
+.cow-p-count[data-state="held"] { background: var(--color-mint); }
+.cow-p-count[data-state="snapped"] { background: #ff7d93; }
+
+/* ---- Words ---- */
+.cow-p-words, .cow-p-ask {
+  position: absolute;
+  inset: 3.2rem 0.6rem auto;
+  z-index: 58;
+  color: #fff4dc;
+  line-height: 1.12;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+.cow-p-words { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; }
+.cow-p-words > p, .cow-p-ask > h1 { paint-order: stroke; -webkit-text-stroke: 0.28rem #22143f; }
+.cow-p-title { margin-bottom: 0.1rem; font-size: 1.15rem; }
+/* Under the number while it is up, and in its place afterwards. */
+.cow-p-low { top: 7.1rem; }
+.cow-p-high { top: 0.9rem; }
+.cow-p-ask { display: flex; flex-direction: column; align-items: center; gap: 0.12rem; }
+.cow-p-ask[data-high] { top: 0.75rem; }
+.cow-p-ask > h1 { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.01em; }
+.cow-p-ask > p { max-width: 22.6rem; font-weight: 700; line-height: 1.2; }
+.cow-p-fact { top: 0.75rem; gap: 0.25rem; }
+
+/* ---- Names and numbers ---- */
+.cow-p-name {
+  display: inline-block;
+  overflow: hidden;
+  padding: 0.02em 0.36em 0.1em;
+  border-radius: 0.4em;
+  background: #0f2a30e0;
+  color: #fff4dc;
+  font-weight: 800;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.party-at > .cow-p-name { position: absolute; top: 0; left: 0; transform: translateX(-50%); }
+.cow-p-name > b { color: var(--color-gold); }
+.cow-p-name[data-stacked] { text-align: center; }
+.cow-p-name[data-stacked] > b { display: block; font-size: 1rem; line-height: 1.05; }
+.cow-p-name[data-me] > b { color: inherit; }
+.cow-p-name[data-me] { background: #fff4dc; color: #22143f; }
+.cow-p-gain { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; }
+.cow-p .cow-tag { padding: 0.06em 0.36em 0.1em; border-width: 0.16rem; font-size: 1.45rem; }
+.cow-p .cow-tag > small { font-size: 0.92rem; }
+.cow-p .cow-p-tag { font-size: 0.95rem; }
+.cow-p .cow-p-tag[data-two] > span { display: block; font-size: 0.82rem; line-height: 1; }
+.cow-p-placed > b { color: var(--color-gold); font-family: var(--ff-display), sans-serif; font-size: 1.35rem; font-weight: 800; line-height: 1; paint-order: stroke; -webkit-text-stroke: 0.25rem #22143f; }
+.cow-p-crowned { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 0.1rem; transform: translate(-50%, -100%); }
+.cow-p-placed { position: absolute; display: flex; flex-direction: column; align-items: center; transform: translateX(-50%); }
+.cow-p-placed > b { font-size: 1.15rem; }
+
+/* ---- The things on the rock ---- */
+.cow-p-thing { position: absolute; display: block; cursor: pointer; touch-action: pan-y; transition: transform 90ms ease-out; }
+.cow-p-thing:active { transform: translateY(0.15rem) scale(0.97); }
+.cow-p-crate { position: absolute; left: 50%; display: block; width: 0; height: 0; pointer-events: none; }
+.cow-p-label {
+  position: absolute;
+  left: 50%;
+  z-index: 2;
+  display: block;
+  width: max-content;
+  padding: 0.12em 0.4em 0.18em;
+  border: 0.14rem solid #22143f;
+  border-radius: 0.35rem;
+  background: #fff4dc;
+  color: #22143f;
+  font-weight: 800;
+  line-height: 1.06;
+  text-align: center;
+  text-wrap: balance;
+  transform: translateX(-50%);
+}
+.cow-p-seen { z-index: 4; font-family: var(--ff-body), ui-sans-serif, system-ui, sans-serif; }
+.cow-p-label[data-one] { padding-inline: 0.22em; white-space: nowrap; }
+.cow-p-thing[data-lit] .cow-p-label { background: var(--color-mint); }
+@keyframes cow-p-jump {
+  0%, 100% { transform: none; }
+  40% { transform: translateY(-0.8rem); }
+}
+.cow-p-thing[data-lit] .cow-p-crate { animation: cow-p-jump 0.36s ease-out 1; }
+.cow-p-me { position: absolute; }
+.cow-p .cow-p-hold {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: block;
+  min-height: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  transition: none;
+}
+.cow-p .cow-p-hold[data-down] { transform: none; box-shadow: none; filter: none; }
+.cow-p .cow-p-bag { inset: auto; }
+@keyframes cow-p-arrive {
+  from { transform: translateY(1.4rem) scale(0.6); opacity: 0; }
+  70% { transform: translateY(-0.3rem) scale(1.05); opacity: 1; }
+  to { transform: none; }
+}
+.cow-p-arrive { animation: cow-p-arrive 0.3s ease-out 1; }
+.cow-p-under {
+  position: absolute;
+  left: 50%;
+  z-index: 3;
+  color: #fff4dc;
+  font-family: var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.cow-p-under > .cow-p-name { background: none; color: #fff4dc; }
+.cow-p-below { position: absolute; color: #fff4dc; font-weight: 800; line-height: 1.08; text-align: center; text-wrap: balance; }
+.cow-p-below[data-one] { transform: translateX(-50%); white-space: nowrap; }
+
+/* ---- The suitcase ---- */
+.cow-p-pack { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 0.75rem 0.35rem; }
+.cow-p-paper {
+  position: relative;
+  width: 21.6rem;
+  margin: auto 0;
+  padding: 0.95rem 0.9rem 0.6rem;
+  border: 0.2rem solid #22143f;
+  border-radius: 0.25rem;
+  background: #fffaf0;
+  color: #22143f;
+  text-align: center;
+  text-wrap: balance;
+  transform: rotate(-1deg);
+}
+.cow-p-paper > h1 { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; line-height: 1.1; }
+.cow-p-paper > p { margin-top: 0.3rem; font-size: 0.94rem; font-weight: 700; line-height: 1.2; }
+.cow-p-pin { position: absolute; top: -0.8rem; left: calc(50% - 0.8rem); width: 1.6rem; }
+.cow-p-typed { display: flex; align-items: center; margin-bottom: 0.45rem; }
+.cow-p-typed > svg { width: 5.2rem; height: 4.3rem; overflow: visible; }
+.cow-p-luggage-tag {
+  display: flex;
+  min-width: 12.6rem;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.05rem 0.8rem 0.15rem;
+  border: 0.18rem solid #22143f;
+  border-radius: 0.5rem;
+  background: #fff4dc;
+  color: #22143f;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.cow-p-luggage-tag > b { font-family: var(--ff-display), sans-serif; font-size: 2.5rem; line-height: 1.15; }
+.cow-p-bag > .cow-p-luggage-tag { position: absolute; top: 8.7rem; left: 50%; min-width: 0; padding: 0 0.5rem 0.1rem; border-width: 0.14rem; transform: translateX(-50%); }
+.cow-p-keys { display: grid; width: 100%; grid-template-columns: repeat(3, 1fr); gap: 0.4rem 0.45rem; }
+.cow-p-keys > button {
+  height: 3.1rem;
+  border: 0.16rem solid #22143f;
+  border-radius: 0.7rem;
+  background: #e0a963;
+  box-shadow: inset 0 -0.2rem 0 #b9793f;
+  color: #22143f;
+  font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.65rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.cow-p-keys > button:active { transform: translateY(0.12rem); }
+.cow-p-keys > button[data-go] { background: var(--color-mint); box-shadow: inset 0 -0.2rem 0 #2f9d7c; font-size: 1.2rem; }
+.cow-p-keys > button:disabled { background: #6f8f86; box-shadow: none; }
+.cow-p-quiet { min-height: 2.8rem; padding: 0 1rem; color: #fff4dc; font-size: 1.05rem; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.cow-p-sure { display: grid; width: 100%; gap: 0.8rem; margin-bottom: 4rem; }
+.cow-p-change { position: absolute; bottom: 0.9rem; left: 50%; width: 15rem; transform: translateX(-50%); }
+
+@keyframes cow-p-fade { from { opacity: 0; } }
+.cow-p-line { animation: cow-p-fade 0.16s linear 1; }

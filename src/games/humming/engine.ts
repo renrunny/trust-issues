@@ -250,8 +250,37 @@ const STARE = 2;
 /** Somebody hummed alone and got away with it: until now they are alone in the light, and it could still have gone wrong. */
 const PHEW = 1.9;
 
+/**
+ * On phones alone. The news that it is over reaches one phone in half a second
+ * and the next in a whole one, and everybody has to see the first beat, so the
+ * show starts that much later and the counter rolls on until it does. And the
+ * words get longer, because people look at whoever blew a fuse first.
+ */
+export const POCKET_LEAD = 0.9;
+const POCKET_READ = 0.9;
+const POCKET_STAY = 1.4;
+
 /** When things happen in the result, in seconds. The TV plays by the same numbers. */
-export function showTimes(o: Outcome, hasNote: boolean): Show {
+export function showTimes(o: Outcome, hasNote: boolean, pocket = false): Show {
+  const show = timesOnTv(o, hasNote);
+  if (!pocket) return show;
+  const later = (t: number) => t + POCKET_LEAD;
+  const read = hasNote ? POCKET_READ : 0;
+  return {
+    truth: later(show.truth),
+    pops: show.pops.map(later),
+    laugh: later(show.laugh),
+    rows: show.rows.map(later),
+    line: later(show.line),
+    solo: later(show.solo),
+    best: later(show.best),
+    guess: later(show.guess),
+    note: later(show.note) + read,
+    end: later(show.end) + read + POCKET_STAY,
+  };
+}
+
+function timesOnTv(o: Outcome, hasNote: boolean): Show {
   const truth = 0.15;
   const blown = o.rows.filter((r) => r.bang).length;
   const safe = o.rows.filter((r) => r.n !== null).length;

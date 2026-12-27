@@ -10,6 +10,10 @@
  * in which screens take no more answers but taps that were already on their
  * way still count, which is why it shares its step() with the moment before.
  *
+ * On phones alone there is one more picture after each crossing, which stays up
+ * until everybody has seen enough of it: the "tally", with what was left behind
+ * and how everybody stands.
+ *
  * What nobody may know before the show: any weight, whether the bridge is
  * going to hold, how much it takes compared with the heaviest thing, and what
  * the others picked. See view().
@@ -20,7 +24,7 @@ import { pickOne, shuffle, type Rng } from "@/game/rng";
 import { defineRules, refuse, type PlayerId, type Table } from "@/hub/contract";
 import { allIn, clamp, pay, present, standings, zeros, type Scores } from "@/party/rules";
 import { choose, guess, madeUp } from "./bot";
-import { CROSSINGS, GENEROSITY, LAST_TIMES, LUGGAGE_CROSSING, luggageLimit, SALVAGE, showTimes, thingsLimit, trip, WOBBLE, type Carrier, type ShowTimes, type Trip } from "./engine";
+import { CROSSINGS, GENEROSITY, LAST_TIMES, LUGGAGE_CROSSING, luggageLimit, pocketTimes, SALVAGE, showTimes, thingsLimit, trip, WOBBLE, type Carrier, type ShowTimes, type Trip } from "./engine";
 import { units } from "./lines";
 import { BIG, OCCUPIED, pile, PILES, PLAIN, STRING, type Pile } from "./piles";
 import { mostOf, question, QUESTIONS, sureAbove } from "./questions";
@@ -39,6 +43,10 @@ const SETTLE_SECONDS = 4;
 /** The last one to pack is the slowest one here, and may have to type it again. */
 const PACK_SETTLE_SECONDS = 5;
 const LOCK_SECONDS = 1;
+/** Without a TV: the hub doubles this, and puts a button under it. */
+const TALLY_SECONDS = 7;
+/** And so long the phones look at whoever won before the hub lists the places. */
+const EVENING_SECONDS = 6.5;
 /** Before these crossings the TV may say what somebody keeps doing, if they have done it this often. */
 const GOSSIP: Record<number, number> = { 3: 2, 5: 2, 6: 3 };
 /** Nobody has played this in this house yet? Then it opens with this pile. */
@@ -47,7 +55,7 @@ const FIRST_EVER = PLAIN[0];
 type Habit = "heaviest" | "lightest";
 
 export interface State {
-  phase: "pack" | "pick" | "lock" | "show" | "over";
+  phase: "pack" | "pick" | "lock" | "show" | "tally" | "over";
   /** What "lock" came after. Old answers stop counting when this or the crossing changes. */
   from: "pack" | "pick";
   crossing: number;
@@ -81,6 +89,8 @@ export interface State {
   /** Has left the game. What they carry still counts; nobody waits for them. */
   gone: PlayerId[];
   scores: Scores;
+  /** There is no TV. */
+  pocket?: true;
 }
 
 export type Move =
@@ -274,7 +284,11 @@ function openShow(s: State, table: Table): State {
   const carriers = table.seats.filter((x) => s.picks[x.id] !== undefined).map((x): Carrier => ({ id: x.id, what: s.picks[x.id], weight: weightOf(s, s.picks[x.id]) }));
   const passenger = passengerOf(s);
   s.trip = trip(carriers, s.limit, passenger ? thing(passenger).pounds : 0, timesOf(s.crossing));
-  s.times = showTimes({ people: carriers.length, passenger: passenger !== null, snapped: s.trip.snapped, left: leftBehind(s).length, luggage: s.luggage, more: timesOf(s.crossing) > 1 });
+  const more = timesOf(s.crossing) > 1;
+  const { walk, snapped } = s.trip;
+  s.times = table.pocket
+    ? pocketTimes({ again: walk.map((w, i) => walk[i - 1]?.what === w.what), passenger: passenger !== null, snapped, more })
+    : showTimes({ people: carriers.length, passenger: passenger !== null, snapped, left: leftBehind(s).length, luggage: s.luggage, more });
   table.timer(s.times.end, { steady: true });
   return s;
 }
@@ -288,8 +302,20 @@ function settle(s: State, table: Table): State {
   const seconds = s.phase === "pack" ? PACK_SETTLE_SECONDS : Math.max(SETTLE_SECONDS, talk - gone);
   if (!table.clock || table.clock.total - gone > seconds) {
     s.talked = gone;
-    table.timer(seconds);
+    // Nobody is asked anything any more, and the hub would take that for a picture to read: twice as long, with a button to get rid of it.
+    if (table.pocket && s.phase === "pick") table.timer(seconds, { steady: true });
+    else table.timer(seconds);
   }
+  return s;
+}
+
+/** On to the next crossing, if there is one. */
+function carryOn(s: State, table: Table): State {
+  if (s.crossing < CROSSINGS) {
+    s.crossing++;
+    return openCrossing(s, table);
+  }
+  s.phase = "over";
   return s;
 }
 
@@ -372,12 +398,13 @@ export default defineRules<State, Move, View>({
       told: [],
       gone: goneFrom(table),
       scores: zeros(table.seats),
+      ...(table.pocket ? { pocket: true } : {}),
     };
     return openCrossing(s, table);
   },
 
   move(s, me, move, table) {
-    if (s.phase === "show" || s.phase === "over") return refuse("Too late. They're on the bridge.");
+    if (s.phase !== "pack" && s.phase !== "pick" && s.phase !== "lock") return refuse("Too late. They're on the bridge.");
     if (move.type === "pack") {
       if (s.from !== "pack") return refuse("The suitcases are shut.");
       const q = question(s.question!);
@@ -399,13 +426,12 @@ export default defineRules<State, Move, View>({
     if (s.phase === "show") {
       pay(s.scores, s.trip?.points ?? {});
       remember(s);
-      if (s.crossing >= CROSSINGS) s.phase = "over";
-      else {
-        s.crossing++;
-        openCrossing(s, table);
-      }
+      if (!table.pocket) return carryOn(s, table);
+      s.phase = "tally";
+      table.timer(TALLY_SECONDS);
+      return s;
     }
-    return s;
+    return s.phase === "over" ? s : carryOn(s, table);
   },
 
   roster(s, table) {
@@ -416,7 +442,7 @@ export default defineRules<State, Move, View>({
 
   view(s, me) {
     const packing = s.from === "pack";
-    const open = s.phase === "show" || s.phase === "over";
+    const open = s.phase === "show" || s.phase === "tally" || s.phase === "over";
     const passenger = passengerOf(s);
     const q = wantsLuggage(s) && (packing || s.luggage) ? question(s.question!) : null;
     return {
@@ -451,7 +477,7 @@ export default defineRules<State, Move, View>({
 
   scores: (s) => s.scores,
 
-  results: (s, seats) => (s.phase === "over" ? standings(s.scores, seats) : null),
+  results: (s, seats) => (s.phase === "over" ? { ...standings(s.scores, seats), ...(s.pocket ? { after: EVENING_SECONDS } : {}) } : null),
 
   bot(view, me, rng, table) {
     if (view.phase === "pack") {

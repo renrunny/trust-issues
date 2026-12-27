@@ -18,6 +18,7 @@ const meta: GameMeta = {
       default: true,
     },
   ],
+  pocket: { players: { max: 8 } },
   howto: [
     "Secretly pick one thing to carry over the rope bridge. Heavier scores more.",
     "Too heavy together? It snaps. Then only the lightest thing scores: 50.",

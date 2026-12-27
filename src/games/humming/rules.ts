@@ -67,6 +67,15 @@ const LATE_SECONDS = 1.5;
 /** A phone's clock may run this much ahead of ours. */
 const SKEW_SECONDS = 0.3;
 
+/* On phones alone people are talking, and have to pick theirs up first. */
+const POCKET_CHECK_SECONDS = 24;
+const POCKET_READY_SECONDS = 18;
+const POCKET_FIRST_READY_SECONDS = 24;
+/** Whoever has sat out this many questions in a row isn't waited for any more, until they put a thumb down again. Their phone lies on the bar wide awake, so the hub can't tell. */
+const POCKET_PATIENCE = 2;
+/** How long the last picture stays before the hub says who won: whoever hummed best takes a bow. */
+const POCKET_BOW_SECONDS = 6;
+
 export interface State {
   phase: "check" | "ready" | "climb" | "coast" | "result" | "over";
   /** The question, from 1. */
@@ -97,6 +106,8 @@ export interface State {
   hasty?: boolean;
   result: Outcome | null;
   scores: Scores;
+  /** Phones alone: how many questions in a row everybody has sat out. */
+  idle?: Record<PlayerId, number>;
 }
 
 export type Move =
@@ -155,7 +166,10 @@ const holding = (s: State) => s.on.filter((id) => s.stops[id] === undefined && s
 const second = (s: State, table: Pick<Table, "clock">) => s.from + (table.clock?.elapsed ?? 0);
 
 /** How long people get to put their thumbs down. */
-const readyTimer = (s: State, table: Table) => table.timer(s.n === 1 && !s.again ? FIRST_READY_SECONDS : READY_SECONDS);
+const readyTimer = (s: State, table: Table) => {
+  const first = s.n === 1 && !s.again;
+  table.timer(table.pocket ? (first ? POCKET_FIRST_READY_SECONDS : POCKET_READY_SECONDS) : first ? FIRST_READY_SECONDS : READY_SECONDS);
+};
 
 function ready(s: State, table: Table, again = false): State {
   s.phase = "ready";
@@ -221,7 +235,8 @@ function result(s: State, table: Table): State {
     quits: s.quits,
     guesses: s.guesses,
   });
-  table.timer(showTimes(s.result, !!q.note).end, { steady: true });
+  if (table.pocket) s.idle = Object.fromEntries(Object.keys(s.scores).map((id) => [id, s.on.includes(id) ? 0 : (s.idle?.[id] ?? 0) + 1]));
+  table.timer(showTimes(s.result, !!q.note, table.pocket).end, { steady: true });
   return s;
 }
 
@@ -231,7 +246,7 @@ function result(s: State, table: Table): State {
  * can still get on until second 2 of the climb.
  */
 function hurry(s: State, table: Table): State {
-  const awake = table.seats.filter((x) => x.connected);
+  const awake = table.seats.filter((x) => x.connected && !((s.idle?.[x.id] ?? 0) >= POCKET_PATIENCE && !s.on.includes(x.id)));
   if (s.go || !((s.phase === "check" && allIn(awake, s.heard)) || (s.phase === "ready" && allIn(awake, s.on)))) return s;
   s.go = true;
   const read = s.phase === "check" || s.again ? 0 : s.n === 1 || question(s.deck[s.n - 1]).sum ? SLOW_READ_SECONDS : READ_SECONDS;
@@ -249,7 +264,7 @@ export default defineRules<State, Move, View>({
   ]),
 
   start(table) {
-    table.timer(CHECK_SECONDS);
+    table.timer(table.pocket ? POCKET_CHECK_SECONDS : CHECK_SECONDS);
     return {
       phase: "check",
       n: 1,
@@ -287,6 +302,7 @@ export default defineRules<State, Move, View>({
         delete s.guesses[me];
       }
       if (!s.on.includes(me)) s.on.push(me);
+      if (s.idle) s.idle[me] = 0;
       return hurry(s, table);
     }
     if (move.type === "guess") {
@@ -294,7 +310,7 @@ export default defineRules<State, Move, View>({
       if (s.phase !== "climb" || at >= bangOf(s)) return refuse("Too late to call it.");
       if (holding(s).includes(me)) return refuse("Let go first.");
       if (s.guesses[me]) return refuse("You already called it.");
-      if (s.on.filter((id) => id !== me && !((s.stops[id] ?? s.quits[id]) <= at)).length < 2) return refuse("Only one left. Look up.");
+      if (s.on.filter((id) => id !== me && !((s.stops[id] ?? s.quits[id]) <= at)).length < 2) return refuse(table.pocket ? "Only one left. Look at them." : "Only one left. Look up.");
       if (!holding(s).includes(move.who)) return refuse("They already let go. Pick somebody else.");
       s.guesses[me] = move.who;
       return s;
@@ -413,8 +429,8 @@ export default defineRules<State, Move, View>({
 
   scores: (s) => s.scores,
 
-  // Not a word about the winner before the curtain has opened on them.
-  results: (s, seats) => (s.phase === "over" ? { ...standings(s.scores, seats), after: 1.2 } : null),
+  // Not a word about the winner before the curtain has opened on them. Phones alone keep the picture up for as long as this says.
+  results: (s, seats) => (s.phase === "over" ? { ...standings(s.scores, seats), after: s.idle ? POCKET_BOW_SECONDS : 1.2 } : null),
 
   /**
    * Plays like one of five kinds of people, the same kind for a whole game. It

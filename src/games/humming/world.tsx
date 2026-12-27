@@ -11,7 +11,7 @@ import type { View } from "./rules";
 import { useFade, useScene, useTwoRows } from "./scene";
 import { ONE_ROW, PODIUM, RISER, type Spot } from "./stage";
 
-const WINE = { deep: "#2a0c1b", dark: "#421529", base: "#521c37", light: "#642846" } as const;
+export const WINE = { deep: "#2a0c1b", dark: "#421529", base: "#521c37", light: "#642846" } as const;
 /** Where the curtain meets the boards, and where the boards end. */
 const BACK = 430;
 const LIP = 494;

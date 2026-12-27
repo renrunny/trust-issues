@@ -1,0 +1,91 @@
+/* Last One Humming on phones alone. 16 units of the scene to the rem, 390 across. */
+
+.hum-p { display: flex; flex: 1; flex-direction: column; margin-block: -1rem -1.25rem; }
+.hum-p-under { position: absolute; right: 0; bottom: 0; left: 0; height: 4.5rem; }
+
+.hum-p-paper { position: absolute; top: 0; left: 0; width: 24.375rem; overflow: visible; pointer-events: none; }
+/* The hall comes nearer when the button has gone. Calm mode has no transitions: there it is simply near. */
+.hum-p-slides { transition: transform 0.42s cubic-bezier(0.3, 0.9, 0.3, 1); will-change: transform; }
+
+/* ---- Along the top ---- */
+.hum-p-count { position: absolute; z-index: 52; top: 0.1rem; right: 0; left: 0; color: #e8c9a0; font-size: 0.84rem; font-weight: 800; line-height: 1.2; text-align: center; }
+.hum-p-title { position: absolute; z-index: 60; top: 0; left: 0; display: flex; width: 24.375rem; align-items: center; justify-content: center; padding: 0 1.55rem; }
+.hum-p-title > h1 { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.02em; line-height: 1.06; text-align: center; text-wrap: balance; }
+
+/* ---- The counter ---- */
+.hum-p-loft { position: absolute; z-index: 14; top: 0; left: 0; width: 24.375rem; height: 0; }
+.hum-p-board { position: absolute; top: 0; left: 0; width: 23.125rem; height: 5rem; transform-origin: 50% -6rem; transition: transform 0.6s cubic-bezier(0.3, 1.25, 0.5, 1); will-change: transform; }
+.hum-p-board[data-stowed] { transform: translateY(-16rem); }
+.hum-p-window { top: 0.56rem; left: 0.68rem; width: 21.76rem; height: 2.86rem; gap: 0.16rem; padding: 0 0.1rem; }
+.hum-p-window .hum-strip > i { font-size: 2.75rem; }
+.hum-p-window .hum-comma { width: 0.45rem; font-size: 2rem; }
+.hum-p-unit { bottom: 0.2rem; font-size: 1rem; }
+
+/* ---- Light and dark ---- */
+.hum-p-gloom { position: absolute; z-index: 12; top: 0; left: 0; width: 24.375rem; background: #12050e; pointer-events: none; }
+.hum-p-night { position: absolute; z-index: 13; inset: 0; background: #0a0408; pointer-events: none; }
+.hum-p-lamp { position: absolute; z-index: 13; top: 0; left: 0; pointer-events: none; }
+.hum-p-lamp > svg { position: absolute; top: 0; left: 0; width: 0.0625rem; height: 0.0625rem; overflow: visible; }
+@keyframes hum-p-waves { 0%, 100% { opacity: 0.25; transform: scale(0.94); } 50% { opacity: 1; transform: none; } }
+.hum-p-waves { transform-origin: 50% 58%; animation: hum-p-waves 0.52s ease-in-out infinite; }
+
+/* ---- Paper, names, points ---- */
+.hum-p-papers { position: absolute; z-index: 45; top: 0; left: 0; }
+.hum-p-papers[data-gone] { opacity: 0; transition: opacity 0.2s; }
+.hum-p-tag { display: flex; width: max-content; align-items: center; gap: 0.15rem; transform: translate(-50%, -50%); }
+.hum-p-card { z-index: 48; transform-origin: 0 0; }
+.hum-p-worth { z-index: 47; white-space: nowrap; }
+.hum-p-worth > div { position: absolute; transform: translate(-50%, -50%); }
+.hum-p-slip { border-width: 0.16rem; }
+.hum-p-label > div { width: max-content; transform: translate(-50%, -50%); }
+.hum-p-label > div { text-align: center; }
+.hum-p-name { display: flex; justify-content: center; gap: 0.25em; padding: 0.05em 0.15em 0.1em; border-radius: 0.3rem; color: #fff1d6; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; white-space: nowrap; }
+.hum-p-name > span { overflow: hidden; min-width: 0; text-overflow: ellipsis; }
+.hum-p-name > b, .hum-p-under-name { color: #ffcc3d; font-weight: 800; }
+.hum-p-under-name { position: absolute; top: 100%; right: 0; left: 0; margin-top: -0.1rem; font-size: 0.95rem; line-height: 1.15; }
+.hum-p-name[data-me] { color: #ffdc93; }
+.hum-p-name[data-ask] { background: #fff1d6; color: #22143f; box-shadow: 0 0 0 0.11rem #22143f; }
+.hum-p-name[data-mine] { background: #ff5d7a; color: #22143f; box-shadow: 0 0 0 0.11rem #22143f; }
+.hum-p-tap { position: absolute; z-index: 49; top: 0; left: 0; border-radius: 0.8rem; cursor: pointer; touch-action: manipulation; }
+.hum-p-tap:active { background: #ffffff24; }
+
+/* ---- The front curtain ---- */
+.hum-p-drape { position: absolute; z-index: 50; top: 0; width: 12.5rem; pointer-events: none; will-change: transform; }
+.hum-p-drape > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.hum-p-drape[data-side="l"] { left: -0.12rem; }
+.hum-p-drape[data-side="r"] { right: -0.12rem; }
+.hum-p-drape[data-open][data-side="l"] { transform: translateX(-104%); }
+.hum-p-drape[data-open][data-side="r"] { transform: translateX(104%); }
+
+/* ---- The pit ---- */
+.hum-p-pit { position: absolute; z-index: 53; top: 0; left: 0; width: 24.375rem; background: #1b0a13; }
+/* It goes on below the phone, for while it slides. */
+.hum-p-pit::before { position: absolute; top: 0; right: 0; left: 0; height: 14rem; background: #1b0a13; content: ""; }
+.hum-p-lip { position: absolute; top: 0; left: 0; width: 100%; height: 0.875rem; overflow: visible; }
+.hum-p-hold { position: absolute; inset: 0; }
+.hum-p-pad { position: absolute; inset: 0; width: 100%; min-height: 0; border-radius: 0; background: none; box-shadow: none; }
+.hum-p-pad[data-down] { transform: none; background: none; box-shadow: none; filter: none; }
+.hum-p-seat { position: absolute; bottom: 0.45rem; left: 50%; width: 11.6rem; height: 5.9rem; margin-left: -5.8rem; transform-origin: 50% 100%; }
+.hum-p-dome, .hum-p-cap { position: absolute; inset: 0; }
+.hum-p-dome svg:not(.hum-print) { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hum-p-cap { transform-origin: 50% 76%; transition: transform 70ms ease-out; }
+.hum-p-dome[data-down] .hum-p-cap { transform: scale(1.02, 0.62); }
+.hum-p-dome .hum-print { position: absolute; top: 0.75rem; left: 50%; width: 2.6rem; margin-left: -1.3rem; color: #8c1f3d; }
+
+/* A phone that hums is a lamp. */
+.hum-p-glow { position: absolute; inset: 0 0 -5rem; overflow: hidden; background: #ffdc93; opacity: 0; transition: opacity 0.12s; }
+.hum-p-glow[data-on] { opacity: 1; }
+.hum-p-ring { position: absolute; bottom: -3.4rem; left: 50%; width: 24rem; height: 24rem; margin-left: -12rem; border: 1.7rem solid #ffbf4d; border-radius: 50%; opacity: 0; will-change: transform, opacity; }
+.hum-p-glow[data-calm] .hum-p-ring { opacity: 1; }
+
+.hum-p-says { position: absolute; top: 0.75rem; right: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; padding: 0 1rem 0.1rem; color: #fff1d6; text-align: center; text-wrap: balance; pointer-events: none; }
+.hum-p-says > p:first-child { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.015em; line-height: 1.08; }
+.hum-p-more { color: #dcb98f; font-weight: 700; line-height: 1.15; }
+.hum-p-says[data-on], .hum-p-says[data-on] .hum-p-more { color: #22143f; }
+
+/* ---- The power is out ---- */
+.hum-p-cut { position: absolute; z-index: 70; inset: 0; background: #0a0408; }
+.hum-p-cut > div { display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; text-align: center; }
+.hum-p-cut h1 { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-size: 2.1rem; font-weight: 800; }
+.hum-p-cut p { min-height: 2rem; color: #dcb98f; font-size: 1.3rem; font-weight: 700; }
+.hum-p-flash { animation: hum-coral 0.9s ease-out both; }

@@ -7,11 +7,11 @@
  * stage as they do on the TV's.
  */
 
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { PlayerId, SeatView, TableView } from "@/hub/contract";
 import { Avatar, cq, cx, ems, fmt, type Mood } from "@/hub/kit";
 import { shortName } from "./rules";
-import { CountUp, ranked } from "./tv";
+import { CountUp, ranked, Stage } from "./tv";
 import "./party.css";
 import "./pocket.css";
 
@@ -50,6 +50,7 @@ export function PocketScene({ h, paint, children, className, style }: { h?: numb
     return () => watch.disconnect();
   }, [h]);
   const tall = h ?? size.h;
+  const about = useMemo(() => ({ w: POCKET_W, h: tall, small: 0.72, whole: 0.85 }), [tall]);
   const draw = (what: ReactNode | ((h: number) => ReactNode)) => (typeof what === "function" ? what(tall) : what);
   return (
     <div ref={box} className={cx("pocket-scene", className)} data-fill={h === undefined ? "" : undefined} style={{ ...(h === undefined ? {} : { height: `calc(${h / 16}rem * ${size.k})` }), ...style }}>
@@ -59,7 +60,7 @@ export function PocketScene({ h, paint, children, className, style }: { h?: numb
             {draw(paint)}
           </svg>
         )}
-        {draw(children)}
+        <Stage value={about}>{draw(children)}</Stage>
       </div>
     </div>
   );

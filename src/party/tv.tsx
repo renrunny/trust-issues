@@ -2,7 +2,7 @@
 
 /** Pieces for the TV half of the party games: a stage to put characters on, one line of text, points and standings. */
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import type { PlayerId, SeatView, TableView } from "@/hub/contract";
 import { Avatar, cx, ems, fmt } from "@/hub/kit";
 import { shortName } from "./rules";
@@ -71,14 +71,18 @@ export function Place({ sky, ground, children }: { sky: string; ground: string; 
   );
 }
 
+/** What the pieces below need to know about the stage they stand on: its size in scene units, and the smallest type (in rem) for a name. */
+export const Stage = createContext({ w: SCENE.w as number, h: SCENE.h as number, small: 1.15, whole: 1.3 });
+
 /**
  * One layer of paint in scene units. Give everything that moves its own layer
  * with `moves` and slide that with style.transform: then it is painted once
  * and an old laptop only has to push it around.
  */
 export function Paint({ children, moves, ref, style }: { children: ReactNode; moves?: boolean; ref?: Ref<SVGSVGElement>; style?: CSSProperties }) {
+  const { w, h } = useContext(Stage);
   return (
-    <svg ref={ref} className="party-paint" viewBox={`0 0 ${SCENE.w} ${SCENE.h}`} data-moves={moves ? "" : undefined} style={style} aria-hidden>
+    <svg ref={ref} className="party-paint" viewBox={`0 0 ${w} ${h}`} data-moves={moves ? "" : undefined} style={style} aria-hidden>
       {children}
     </svg>
   );
@@ -86,18 +90,19 @@ export function Paint({ children, moves, ref, style }: { children: ReactNode; mo
 
 /**
  * Somebody's name in a box no wider than `width` scene units. Long names get
- * smaller type first (never under 1.15rem), then become one word (see
+ * smaller type first (never under 1.15rem on a TV, 0.72rem on a phone), then become one word (see
  * shortName), and are cut only as a last resort.
  */
 export function NameTag({ table, id, width, size = 1.6, className, children }: { table: Pick<TableView, "seats" | "who">; id: PlayerId; width: number; size?: number; className?: string; /** After the name, such as a score. */ children?: ReactNode }) {
   const { name } = table.who(id);
+  const { small, whole } = useContext(Stage);
   const room = width / 16;
   // A score after the name takes room as well.
   const more = typeof children === "string" || typeof children === "number" ? ems(String(children)) : 0;
   const fits = (text: string) => room / ((ems(text) + more) * 1.08 + 0.95);
-  const text = fits(name) >= 1.3 ? name : shortName(name, table.seats.map((s) => s.name));
+  const text = fits(name) >= whole ? name : shortName(name, table.seats.map((s) => s.name));
   return (
-    <span className={cx("party-tag", className)} style={{ fontSize: `${Math.max(1.15, Math.min(size, fits(text)))}rem`, maxWidth: `${room}rem`, overflow: "hidden", textOverflow: "ellipsis" }}>
+    <span className={cx("party-tag", className)} style={{ fontSize: `${Math.max(small, Math.min(size, fits(text)))}rem`, maxWidth: `${room}rem`, overflow: "hidden", textOverflow: "ellipsis" }}>
       {text}
       {children}
     </span>
