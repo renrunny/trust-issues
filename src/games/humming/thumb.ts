@@ -34,12 +34,20 @@ export interface ThumbState {
  * One question's worth of thumb. Mount it once per question and keep it
  * mounted from "ready" to the end of the climb. `helpedRef` is true for as long
  * as the TV hums for this phone because the phone itself has asked for it.
+ * `alone`: there is no TV that could, and a phone that can't be heard is as
+ * good as any other.
  */
-export function useThumb({ view, table, me, send, helpedRef }: { view: View; table: TableView; me: PlayerId; send: (m: Move) => Promise<SendResult>; helpedRef: RefObject<boolean> }): ThumbState {
+export function useThumb({ view, table, me, send, helpedRef, alone = false }: { view: View; table: TableView; me: PlayerId; send: (m: Move) => Promise<SendResult>; helpedRef: RefObject<boolean>; alone?: boolean }): ThumbState {
   const mine = view.mine;
   const [thumb, setThumb] = useState<Thumb>(() => (view.phase === "ready" ? "up" : mine?.bang ? "blown" : mine?.holding || mine?.number != null ? "off" : "up"));
   const [lifted, setLifted] = useState<number | null>(null);
   const [loose, setLoose] = useState(false);
+  // Letting go after the first try was no mistake. (Only without a TV: there the same thumb goes on into question 1.)
+  const [trying, setTrying] = useState(view.phase === "check");
+  if (trying && view.phase !== "check") {
+    setTrying(false);
+    setLifted(null);
+  }
   const playhead = usePlayhead(table);
   const latest = useRef({ view, table, send });
   useLayoutEffect(() => {
@@ -74,7 +82,7 @@ export function useThumb({ view, table, me, send, helpedRef }: { view: View; tab
     const { hidden } = document;
     // After a reload: the thumb went up while the page was away.
     if (it.thumb !== "down" && v.mine?.holding && !hidden) it.liftedAt ??= second();
-    const move = news(v, { me, thumb: it.thumb, t: second(), liftedAt: it.liftedAt, sound: canSound(), helped: helpedRef.current, hidden });
+    const move = news(v, { me, thumb: it.thumb, t: second(), liftedAt: it.liftedAt, sound: alone || canSound(), helped: helpedRef.current, hidden });
     if (move === "drop") {
       hush();
       become("up");
@@ -91,7 +99,7 @@ export function useThumb({ view, table, me, send, helpedRef }: { view: View; tab
       const soon = move.type === "bang" ? false : res.ok || (move.type === "hold" && second() >= LAST_CALL);
       if (!it.gone) it.retry = setTimeout(() => again.current(), soon ? 60 : 1000);
     });
-  }, [become, helpedRef, hush, me, second]);
+  }, [alone, become, helpedRef, hush, me, second]);
   useEffect(() => {
     again.current = compare;
   }, [compare]);
@@ -198,6 +206,18 @@ export function useThumb({ view, table, me, send, helpedRef }: { view: View; tab
       become("up");
     }
   }, [phase, falseStart, become]);
+  const done = phase === "coast" || phase === "result" || phase === "over";
+  useEffect(() => {
+    // Only where this stays mounted after the climb: somebody has skipped it, and the thumb is still down.
+    const it = s.current;
+    if (!done || it.thumb !== "down") return;
+    if (it.slip) clearTimeout(it.slip);
+    it.slip = null;
+    it.down = false;
+    hush();
+    slacken(false);
+    become("off");
+  }, [done, become, hush, slacken]);
   useEffect(() => {
     if (!paused) compare();
   }, [view, paused, compare]);

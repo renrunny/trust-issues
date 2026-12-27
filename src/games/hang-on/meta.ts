@@ -15,6 +15,7 @@ const meta: GameMeta = {
     "If your chain isn't tied to the boat, you stay in the lake.",
     "Never the same person twice in a row, and never the boat alone twice in a row.",
   ],
+  pocket: { players: { max: 8 }, minutes: 5 },
   status: "ready",
   order: 20,
   color: "#38c6d9",

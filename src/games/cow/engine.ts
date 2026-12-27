@@ -183,6 +183,66 @@ export function showTimes({ people, passenger, snapped, left, luggage, more }: S
 }
 
 /* ------------------------------------------------------------------ */
+/* The same show on phones alone                                       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * A phone shows one person at a time, so each of them gets a moment longer.
+ * What was left behind and why a cow weighs that much come after it, in a
+ * picture that waits for people: see "tally" in rules.ts.
+ */
+export const POCKET = {
+  already: 0.9,
+  first: 1.4,
+  firstAfterPassenger: 3.1,
+  /** Between two people, if the second has something new, and if it's only one more of the same. */
+  gap: 1.9,
+  again: 0.95,
+  /** All those gaps together, at most. */
+  most: 9.5,
+  /** The last one: the bridge from end to end, with everybody on it looking at whoever is missing. */
+  breath: 2.4,
+  hush: 2.75,
+  climb: 1.5,
+  /** The last bit of the climb takes this long, and nobody knows where it stops. */
+  verdict: 4.2,
+  blame: 1.6,
+  payAfterHeld: 2.7,
+  payAfterSnap: 5.1,
+  /** From the points to the end: long enough to find everybody. */
+  look: 3.4,
+  tally: 0.9,
+  empty: 3.6,
+} as const;
+
+/** `again` is, for everybody on the bridge, whether they have the same thing as the one before. */
+export function pocketTimes({ again, passenger, snapped, more }: { again: readonly boolean[]; passenger: boolean; snapped: boolean; more?: boolean }): ShowTimes {
+  const people = again.length;
+  const already = passenger ? POCKET.already : null;
+  const first = passenger ? POCKET.firstAfterPassenger : POCKET.first;
+  if (!people) return { already, on: [], hush: null, climb: first, verdict: first, blame: null, pay: first, left: [], fact: null, end: first + POCKET.empty };
+  const gaps = again.slice(1).map((same, i) => (same && i < people - 2 ? POCKET.again : POCKET.gap));
+  const tight = Math.min(1, POCKET.most / Math.max(1, gaps.reduce((a, b) => a + b, 0)));
+  const on: number[] = [first];
+  gaps.forEach((gap, i) => on.push(on[i] + gap * tight + (i === people - 2 ? POCKET.breath : 0)));
+  const last = on[people - 1];
+  const verdict = last + POCKET.verdict;
+  const pay = verdict + (snapped ? POCKET.payAfterSnap : POCKET.payAfterHeld);
+  return {
+    already,
+    on,
+    hush: people > 1 ? last - POCKET.hush : null,
+    climb: last + POCKET.climb,
+    verdict,
+    blame: snapped ? verdict + POCKET.blame : null,
+    pay,
+    left: [],
+    fact: null,
+    end: pay + POCKET.look + (more ? POCKET.tally : 0),
+  };
+}
+
+/* ------------------------------------------------------------------ */
 /* The sign at the bridge                                              */
 /* ------------------------------------------------------------------ */
 

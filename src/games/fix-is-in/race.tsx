@@ -56,12 +56,12 @@ export const Commentator = memo(function Commentator({ cast, line, holds }: { ca
 /* ------------------------------------------------------------------ */
 
 /** How high the cloth is, for a racer this wide. */
-const clothOf = (size: number): number => size * 0.37 + 12;
+export const clothOf = (size: number): number => size * 0.37 + 12;
 /** The top of somebody's head, above their feet. */
-const highOf = (cast: number, size: number): number => (size * (222 - topOf(cast))) / 200 + 4;
+export const highOf = (cast: number, size: number): number => (size * (222 - topOf(cast))) / 200 + 4;
 
 /** Who runs for whom, over everybody's head: that is what people look for from the couch. */
-const Pennant = memo(function Pennant({ id, faces, mood, size, high, stake }: { id: RunnerId; /** Which avatars, with commas. Plain text, so that it only counts as new when it is. */ faces: string; mood: Mood; size: number; /** How far up the cloth hangs. */ high: number; /** The end of the pole, which only shows when nobody is carrying it. */ stake: (id: RunnerId, el: SVGGElement | null) => void }) {
+export const Pennant = memo(function Pennant({ id, faces, mood, size, high, cloth = "#fff6dd", stake }: { id: RunnerId; /** Which avatars, with commas. Plain text, so that it only counts as new when it is. */ faces: string; mood: Mood; size: number; /** How far up the cloth hangs. */ high: number; cloth?: string; /** The end of the pole, which only shows when nobody is carrying it. */ stake: (id: RunnerId, el: SVGGElement | null) => void }) {
   const owners = faces.split(",");
   const disc = size * 0.37;
   const seen = owners.slice(0, 3);
@@ -82,7 +82,7 @@ const Pennant = memo(function Pennant({ id, faces, mood, size, high, stake }: { 
           {pole(`M${w / 2} -4V${-size * 0.3}`)}
         </g>
         {pole(`M${w / 2} ${-size * 0.26}V${y - h / 2 - 8}`)}
-        <path d={`M${w / 2} ${y - h / 2}H${-w / 2 - 16}L${-w / 2 - 4} ${y}L${-w / 2 - 16} ${y + h / 2}H${w / 2}z`} fill="#fff6dd" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+        <path d={`M${w / 2} ${y - h / 2}H${-w / 2 - 16}L${-w / 2 - 4} ${y}L${-w / 2 - 16} ${y + h / 2}H${w / 2}z`} fill={cloth} stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
       </svg>
       <span className="fix-flag" style={{ top: `${y / 16}rem`, left: 0, fontSize: `${disc / 28.8}rem` }}>
         {seen.map((face, i) => (

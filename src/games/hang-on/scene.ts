@@ -60,7 +60,7 @@ export function useMoments(table: TableView, moments: readonly Moment[], key: st
 const written = new WeakMap<Element, Record<string, string>>();
 
 /** Sets a style (or an attribute) of something on the page, but only when it differs from last time. */
-export function put(el: HTMLElement | SVGElement | null | undefined, what: "transform" | "display" | "font-size" | "d" | "at" | "data-wet" | "data-air", value: string): void {
+export function put(el: HTMLElement | SVGElement | null | undefined, what: "transform" | "display" | "font-size" | "opacity" | "z-index" | "d" | "at" | "data-wet" | "data-air", value: string): void {
   if (!el) return;
   let last = written.get(el);
   if (!last) written.set(el, (last = {}));

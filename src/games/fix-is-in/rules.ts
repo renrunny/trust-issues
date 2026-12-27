@@ -7,6 +7,9 @@
  * already on their way still count, which is why it shares its step() with the
  * moment before it.
  *
+ * Without a TV the deal is two moments: first everybody's phone shows who runs
+ * for whom, then each of them has something to say to somebody ("talk").
+ *
  * Two secrets, kept for different lengths of time: what somebody picked, until
  * everybody has picked; and whom somebody tripped, until the replay. While the
  * race is on, the TV learns that a racer was tripped, but not by whom. Whoever
@@ -37,7 +40,18 @@ const LOCK_SECONDS = 1;
 /** Nobody picked anything, so there is nothing to run. */
 const OFF_SECONDS = 4;
 
-type Phase = "pick" | "deal" | "fix" | "lock" | "race" | "replay" | "points" | "over";
+/**
+ * Without a TV. People look at their phone between two sentences, so the
+ * questions stay open a little longer; whoever is quick doesn't wait for that,
+ * because everybody having answered ends them. Taps need longer over the phone
+ * network than over the Wi-Fi at home. "talk" and "points" are pictures to
+ * read: the hub gives them twice this long, and a button to go on.
+ */
+const POCKET = { firstPick: 25, pick: 18, deal: 6.2, talk: 8, firstFix: 25, fix: 18, lock: 1.5, points: 8 } as const;
+/** How many stools somebody can be away and still be talked to in a loud place. */
+const EARSHOT = 2;
+
+type Phase = "pick" | "deal" | "talk" | "fix" | "lock" | "race" | "replay" | "points" | "over";
 
 /** One piece of tape. */
 export interface Clip {
@@ -223,7 +237,8 @@ function openPick(s: State, table: Table): State {
   if (old) old.bio = draw(s.deck, "champion", {}, used) ?? old.bio;
   s.field = shuffle(old ? [old, ...fresh] : fresh, table.rng);
   table.markSeen(used);
-  table.timer(s.race === 1 ? FIRST_PICK_SECONDS : PICK_SECONDS);
+  const [first, later] = table.pocket ? [POCKET.firstPick, POCKET.pick] : [FIRST_PICK_SECONDS, PICK_SECONDS];
+  table.timer(s.race === 1 ? first : later);
   return s;
 }
 
@@ -238,7 +253,8 @@ function whispers(s: State, table: Table): void {
   const used: string[] = [];
   for (const me of here) {
     const mine: RunnerId | undefined = s.picks[me];
-    const others = here.filter((id) => id !== me);
+    // At a bar people sit in a row, and nobody shouts a threat past five others.
+    const others = here.filter((id, i) => id !== me && (!table.pocket || Math.abs(i - here.indexOf(me)) <= EARSHOT));
     if (!others.length) continue;
     const allies = others.filter((id) => mine && s.picks[id] === mine);
     const outsiders = others.filter((id) => !allies.includes(id));
@@ -275,7 +291,16 @@ function openDeal(s: State, table: Table): State {
   const backed = s.field.filter((r) => Object.values(s.picks).includes(r.id));
   s.favorite = pickOne(backed, table.rng).id;
   whispers(s, table);
-  table.timer(DEAL_SECONDS);
+  if (table.pocket) table.timer(POCKET.deal, { steady: true });
+  else table.timer(DEAL_SECONDS);
+  return s;
+}
+
+/** Only without a TV: the picture of who picked whom has gone, and it's time to look at each other. */
+function openTalk(s: State, table: Table): State {
+  if (!Object.keys(s.say).length) return openFix(s, table);
+  s.phase = "talk";
+  table.timer(POCKET.talk);
   return s;
 }
 
@@ -283,13 +308,14 @@ function openFix(s: State, table: Table): State {
   s.phase = "fix";
   s.from = "fix";
   s.settling = false;
-  table.timer(s.race === 1 ? FIRST_FIX_SECONDS : FIX_SECONDS);
+  const [first, later] = table.pocket ? [POCKET.firstFix, POCKET.fix] : [FIRST_FIX_SECONDS, FIX_SECONDS];
+  table.timer(s.race === 1 ? first : later);
   return s;
 }
 
 function lock(s: State, table: Table): State {
   s.phase = "lock";
-  table.timer(LOCK_SECONDS, { steady: true });
+  table.timer(table.pocket ? POCKET.lock : LOCK_SECONDS, { steady: true });
   return s;
 }
 
@@ -394,7 +420,8 @@ function openPoints(s: State, table: Table): State {
   s.phase = "points";
   pay(s.scores, s.paid?.points ?? {});
   if (s.run) s.champion = s.run.order[0];
-  table.timer(s.run ? SHOW.points : OFF_SECONDS, { steady: true });
+  if (table.pocket && s.run) table.timer(POCKET.points);
+  else table.timer(s.run ? SHOW.points : OFF_SECONDS, { steady: true });
   return s;
 }
 
@@ -493,6 +520,8 @@ export default defineRules<State, Move, View>({
         if (s.from === "fix") return openRace(s, table);
         return Object.keys(s.picks).length ? openDeal(s, table) : openPoints(s, table);
       case "deal":
+        return table.pocket ? openTalk(s, table) : openFix(s, table);
+      case "talk":
         return openFix(s, table);
       case "race":
         return openReplay(s, table);

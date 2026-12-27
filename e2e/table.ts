@@ -131,6 +131,15 @@ async function main() {
     for (const p of phones) await stage(p, "phone", "box");
     for (const [key, value] of Object.entries(JSON.parse(a.options ?? "{}") as Record<string, string | number | boolean>)) await api.hub(code, host, { do: "option", key, value });
     await phones[0].getByTestId("phone-start").click({ timeout: 60_000 });
+    // A game about your neighbour first asks who sits where.
+    const save = phones[0].getByTestId("row-save");
+    if (pocket && (await save.waitFor({ timeout: 2000 }).then(() => true, () => false))) {
+      for (const p of (await api.room(code, host)).people) await phones[0].getByTestId(`row-${p.id}`).click();
+      await save.click();
+      await save.waitFor({ state: "detached" });
+      check("Start asks who sits where, and everybody can be tapped in", true);
+      await phones[0].getByTestId("phone-start").click();
+    }
     if (tv) await stage(tv, "tv", "table");
     for (const p of phones) await stage(p, "phone", "table");
     /** Where to see that the game is over. */

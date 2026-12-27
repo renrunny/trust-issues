@@ -20,7 +20,7 @@ const ink = { stroke: INK, strokeWidth: 5, strokeLinejoin: "round", strokeLineca
 /** A strip of scenery repeats after this many scene units. */
 const REPEAT = 1280;
 
-const PINES = Array.from({ length: 26 }, (_, i) => ({ x: i * 49.6 + ((i * 37) % 29) * 0.8, h: 37 + ((i * 53) % 44) * 0.8 }));
+export const PINES = Array.from({ length: 26 }, (_, i) => ({ x: i * 49.6 + ((i * 37) % 29) * 0.8, h: 37 + ((i * 53) % 44) * 0.8 }));
 const STROKES = Array.from({ length: 34 }, (_, i) => ({ x: ((i * 211) % 1600) * 0.8, y: 331 + ((i * 67) % 270) * 0.8, w: 27 + ((i * 29) % 70) * 0.8 }));
 
 /** A layer of scenery that goes by: the same strip four times, painted once and then only slid along. */
@@ -139,7 +139,7 @@ function Duck({ mood = "steady" }: { mood?: DuckMood }) {
   );
 }
 
-const PAINT = { boat: { hull: "#f4553f", stripe: "#fff1d6" }, boat2: { hull: "#3f7bf4", stripe: "#fff1d6" } } as const;
+export const PAINT = { boat: { hull: "#f4553f", stripe: "#fff1d6" }, boat2: { hull: "#3f7bf4", stripe: "#fff1d6" } } as const;
 
 /** 300 x 170 units, waterline at y = 0, stern (where the rope is tied) at x = 0. */
 export function Boat({ which, duck }: { which: "boat" | "boat2"; duck?: DuckMood }) {
@@ -218,5 +218,21 @@ export function SignBoard({ sign, className }: { sign: NonNullable<Sign>; classN
         </g>
       )}
     </svg>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* People in the water                                                 */
+/* ------------------------------------------------------------------ */
+
+/** For whoever didn't grab anything: they brought their own. The near half of a rubber ring, clear of the face and of the water. */
+export function Ring({ y }: { y: number }) {
+  const d = `M22 ${y}a78 17 0 0 0 156 0`;
+  return (
+    <g fill="none">
+      <path d={d} stroke={INK} strokeWidth="32" strokeLinecap="round" />
+      <path d={d} stroke="#ff7b8f" strokeWidth="22" strokeLinecap="round" />
+      <path d={d} stroke="#fff1d6" strokeWidth="22" strokeDasharray="20 27" strokeDashoffset="-12" />
+    </g>
   );
 }

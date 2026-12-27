@@ -1,0 +1,60 @@
+/* Games that need no TV: the phone is the whole show (src/party/pocket.tsx). */
+
+/* Behind everything, the top bar included, so that no other colour shows when the page is pulled. */
+.pocket-place { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+/* The page paints its own background over anything below zero, so it steps aside. */
+body:has(.pocket-place) { background: none; }
+
+/* A painted stage as wide as the phone. Its inside is 390 units wide, 16 to the rem, whatever the phone. */
+.pocket-scene { position: relative; flex: none; margin-inline: -1rem; overflow: hidden; }
+.pocket-scene[data-fill] { flex: 1 1 0; min-height: 0; }
+.pocket-stage { position: absolute; top: 0; left: 0; width: 24.375rem; transform-origin: 0 0; }
+.pocket-stage > svg.party-paint { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pocket-stage > svg.party-paint[data-moves] { will-change: transform; }
+
+/* Everybody in the order they sit. */
+.pocket-row { display: flex; justify-content: center; gap: 0.25rem; }
+.pocket-seat {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  max-width: 5.6rem;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.3rem 0.1rem 0.25rem;
+  border-radius: 0.9rem;
+  container-type: inline-size;
+}
+.pocket-seat[data-me] { background: #ffffff1c; }
+.pocket-seat-name { display: block; max-width: 100%; overflow: hidden; font-weight: 800; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
+.pocket-seat-note { min-height: 1.1em; font-size: 0.95rem; font-weight: 800; line-height: 1.1; }
+
+/* The standings between two rounds, eight people without scrolling. */
+.pocket-board { display: grid; gap: 0.35rem; }
+.pocket-board > li {
+  display: grid;
+  grid-template-columns: 1.4rem 2.2rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.6rem;
+  padding: 0.2rem 0.9rem 0.2rem 0.7rem;
+  border-radius: 0.9rem;
+  background: #0c0a1d8c;
+}
+.pocket-board > li[data-me] { box-shadow: inset 0 0 0 2px #ffffff55; }
+
+/* "Put the phones side by side." */
+.pocket-lay { display: flex; justify-content: center; align-items: flex-end; gap: 0.3rem; }
+.pocket-lay > li {
+  display: flex;
+  width: 2.5rem;
+  height: 4.4rem;
+  align-items: center;
+  justify-content: center;
+  border: 0.16rem solid #22143f;
+  border-radius: 0.55rem;
+  background: #ffffff26;
+}
+.pocket-lay > li[data-me] { background: var(--game); transform: translateY(-0.5rem); }

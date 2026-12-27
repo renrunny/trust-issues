@@ -14,10 +14,11 @@ const meta: GameMeta = {
       type: "toggle",
       key: "luggage",
       label: "Personal luggage",
-      hint: "On crossing 4, everybody types a true number from their own life. The TV shows it.",
+      hint: "On crossing 4, everybody types a true number from their own life. Then we all get to see it.",
       default: true,
     },
   ],
+  pocket: { players: { max: 8 } },
   howto: [
     "Secretly pick one thing to carry over the rope bridge. Heavier scores more.",
     "Too heavy together? It snaps. Then only the lightest thing scores: 50.",

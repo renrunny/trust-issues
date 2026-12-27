@@ -37,11 +37,16 @@ const Drum = memo(function Drum({ ref }: { ref: (el: HTMLSpanElement | null) => 
   );
 });
 
-export function Counter({ ref, unit, stowed, shut, high }: { ref: Ref<CounterHandle>; unit: string; /** Not needed yet: it hangs above the rail and comes down on its ropes. */ stowed: boolean; /** The shutter is down. */ shut: boolean; /** Pulled up out of the way. */ high?: boolean }) {
-  const board = useRef<HTMLDivElement>(null);
+/** It has stopped hard: the whole board swings on its ropes. */
+function jolt(board: HTMLElement | null): void {
+  const at = (y: number, turn: number) => ({ transform: `translateY(${y}rem) rotate(${turn}deg)` });
+  board?.animate?.([at(0, 0), at(0.7, 0.5), at(-0.2, -0.45), at(0.12, 0.25), at(0, -0.1), at(0, 0)], { duration: 520, easing: "ease-out" });
+}
+
+/** The eight drums and the way they turn, for the TV's board and for the phones'. */
+function useDrums() {
   const drums = useRef<(HTMLSpanElement | null)[]>([]);
   const commas = useRef<(HTMLSpanElement | null)[]>([]);
-
   const show = useCallback((value: number, speed: number) => {
     const v = Math.max(0, value);
     for (const k of DRUMS) {
@@ -62,10 +67,27 @@ export function Counter({ ref, unit, stowed, shut, high }: { ref: Ref<CounterHan
     put(commas.current[0], "opacity", v >= 1_000_000 ? "1" : "0.18");
     put(commas.current[1], "opacity", v >= 1000 ? "1" : "0.18");
   }, []);
-  const shake = useCallback(() => {
-    const at = (y: number, turn: number) => ({ transform: `translateY(${y}rem) rotate(${turn}deg)` });
-    board.current?.animate?.([at(0, 0), at(0.7, 0.5), at(-0.2, -0.45), at(0.12, 0.25), at(0, -0.1), at(0, 0)], { duration: 520, easing: "ease-out" });
-  }, []);
+  const glass = (
+    <>
+      {DRUMS.map((k) => (
+        <span key={k} className="contents">
+          <Drum ref={(el) => void (drums.current[k] = el)} />
+          {(k === 6 || k === 3) && (
+            <span ref={(el) => void (commas.current[k === 6 ? 0 : 1] = el)} className="hum-comma">
+              ,
+            </span>
+          )}
+        </span>
+      ))}
+    </>
+  );
+  return { show, glass };
+}
+
+export function Counter({ ref, unit, stowed, shut, high }: { ref: Ref<CounterHandle>; unit: string; /** Not needed yet: it hangs above the rail and comes down on its ropes. */ stowed: boolean; /** The shutter is down. */ shut: boolean; /** Pulled up out of the way. */ high?: boolean }) {
+  const board = useRef<HTMLDivElement>(null);
+  const { show, glass } = useDrums();
+  const shake = useCallback(() => jolt(board.current), []);
   useImperativeHandle(ref, () => ({ show, shake }), [show, shake]);
 
   /** Up to where the curtain rail hides it. */
@@ -84,19 +106,36 @@ export function Counter({ ref, unit, stowed, shut, high }: { ref: Ref<CounterHan
         <circle cx="746" cy="7" r="3" fill={INK} />
       </svg>
       <div className="hum-window">
-        {DRUMS.map((k) => (
-          <span key={k} className="contents">
-            <Drum ref={(el) => void (drums.current[k] = el)} />
-            {(k === 6 || k === 3) && (
-              <span ref={(el) => void (commas.current[k === 6 ? 0 : 1] = el)} className="hum-comma">
-                ,
-              </span>
-            )}
-          </span>
-        ))}
+        {glass}
         <span className="hum-shutter" data-shut={shut ? "" : undefined} />
       </div>
       <span className="hum-unit">{unit}</span>
+    </div>
+  );
+}
+
+/** The same board for a phone, as wide as the phone and much higher for its width, so that the figures can be read at arm's length. 370 x 80 units. */
+export function PocketCounter({ ref, unit, stowed, shut }: { ref: Ref<CounterHandle>; unit: string; stowed: boolean; shut: boolean }) {
+  const board = useRef<HTMLDivElement>(null);
+  const { show, glass } = useDrums();
+  const shake = useCallback(() => jolt(board.current), []);
+  useImperativeHandle(ref, () => ({ show, shake }), [show, shake]);
+  return (
+    <div className="hum-p-board" ref={board} data-stowed={stowed ? "" : undefined} data-testid="counter">
+      <svg viewBox="0 0 370 80" className="hum-wood" aria-hidden>
+        <path d="M9 4V-140M361 4V-140" stroke={INK} strokeWidth="8" />
+        <path d="M9 4V-140M361 4V-140" stroke="#c9a46a" strokeWidth="3.6" />
+        <rect x="1.5" y="1.5" width="367" height="77" rx="9" fill="#b9793f" />
+        <path d="M1.5 59H368.5V69.5q0 9 -9 9H10.5q-9 0 -9 -9z" fill="#96592b" />
+        <path d="M22 70h54M296 66h50" stroke="#7a4520" strokeWidth="2.4" strokeLinecap="round" />
+        <rect x="1.5" y="1.5" width="367" height="77" rx="9" fill="none" stroke={INK} strokeWidth="4" />
+        <rect x="9" y="7" width="352" height="50" rx="4" fill="#33182a" stroke={INK} strokeWidth="3.5" />
+      </svg>
+      <div className="hum-window hum-p-window">
+        {glass}
+        <span className="hum-shutter" data-shut={shut ? "" : undefined} />
+      </div>
+      <span className="hum-unit hum-p-unit">{unit}</span>
     </div>
   );
 }

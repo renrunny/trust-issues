@@ -6,14 +6,19 @@ import { seededRng, type Rng } from "@/game/rng";
 import { draw, fill, LONGEST, shuffleDeck, TOLD, topicOf, type Case } from "@/games/fix-is-in/commentary";
 import { LINES, RACE_TOPICS, SAY_TOPICS, type Topic } from "@/games/fix-is-in/content/lines";
 import { COMMENTATORS, RACERS } from "@/games/fix-is-in/content/racers";
-import { COURSES, crossing, fieldSize, owned, payout, plots, posAt, PRIZE, raceTimes, RACES, replayTimes, runRace, TRICKS, TUNE, type Fix, type Starter } from "@/games/fix-is-in/engine";
+import { COURSES, crossing, fieldSize, owned, payout, plots, posAt, PRIZE, raceTimes, RACES, replayTimes, runRace, SHOW, TRICKS, TUNE, type Fix, type Starter } from "@/games/fix-is-in/engine";
 import { bubbleOver, EDGE, lineup, paperOf } from "@/games/fix-is-in/lineup";
 import meta from "@/games/fix-is-in/meta";
 import { Phone } from "@/games/fix-is-in/Phone";
+import { Pocket } from "@/games/fix-is-in/Pocket";
+import { cells, columnsFor, directPhone, phoneLanes, phoneShot, raceGround, shuffledFor, tapeStage, W, wayTo } from "@/games/fix-is-in/pocket-stage";
+import { ownedBy, people as named, sizeFor } from "@/games/fix-is-in/pocket-words";
 import rules, { type Move, type State, type View } from "@/games/fix-is-in/rules";
 import { BELL, watchThumbs } from "@/games/fix-is-in/thumbs";
 import { direct, GLOVE, PER, punchAfter, PUNCH, PUNCH_SECONDS, reachAt, TAPE, tapeAt } from "@/games/fix-is-in/track";
 import { cut } from "@/games/fix-is-in/words";
+import { pocketMeta } from "@/hub/facts";
+import { ems } from "@/hub/kit";
 import { isRefusal, type PlayerId, type Seat, type Table, type TableView } from "@/hub/contract";
 import { returnTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
@@ -1083,5 +1088,348 @@ describe("a line on two rows", () => {
     expect(plain(cut(line, known)).join(" ")).toBe(line);
     // Unless there is no other way to get it on the screen.
     expect(cut("Hello there", ["Hello there"])).toHaveLength(2);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Without a TV                                                        */
+/* ------------------------------------------------------------------ */
+
+const bar = (people: number, seed = 5) => new TestTable(pocketMeta(meta)!, rules, { people, bots: 0, seed, pocket: true });
+/** What somebody's phone shows when it is all there is. */
+const pocket = (t: TestTable, me: string, calm = false): string => {
+  const wire = t.view(me);
+  const who = (id: string) => wire.seats.find((s) => s.id === id)!;
+  const table = { ...wire, code: "ABCD", who, gameNo: 1, over: t.over, serverNow: () => t.now, calm } as unknown as TableView;
+  return renderToStaticMarkup(createElement(Pocket, { view: wire.view as View, tv: view(t, null), table, me: who(me), send: async () => ({ ok: true as const }), busy: false }));
+};
+/** The words on it, without the ones in drawings. */
+const wordsOn = (html: string): string => html.replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<[^>]+>/g, " ").replaceAll("&#x27;", "'").replace(/\s+/g, " ");
+const seconds = (t: TestTable) => t.table.clock && t.table.clock.total / 1000;
+
+describe("at a bar, without a TV", () => {
+  it("is for up to eight, and never speaks of a TV", () => {
+    const alone = pocketMeta(meta)!;
+    expect(alone.players).toMatchObject({ min: 2, max: 8 });
+    expect(alone.howto.length).toBeLessThanOrEqual(5);
+    for (const line of [alone.tagline, ...alone.howto]) {
+      expect(line).not.toMatch(/\bTV\b|screen/i);
+      expect(line.length).toBeLessThanOrEqual(90);
+    }
+  });
+
+  it("shows who picked whom first, and then gives people time to talk", () => {
+    const t = bar(4);
+    pick(t, { p1: 0, p2: 1, p3: 1, p4: 2 });
+    to(t, "deal");
+    expect(t.table.clock).toMatchObject({ total: 6200, steady: true });
+    t.pass();
+    expect(state(t).phase).toBe("talk");
+    // A picture to read: the hub leaves it up for longer and asks everybody to carry on.
+    expect(t.table.clock).toMatchObject({ reading: true });
+    expect(rules.waiting(state(t))).toEqual([]);
+    for (const id of ["p1", "p2", "p3", "p4"]) {
+      const { to: whom, line } = view(t, id).mine!.say!;
+      const words = wordsOn(pocket(t, id));
+      expect(words).toContain(line);
+      expect(words).toContain(t.view(id).seats.find((x) => x.id === whom)!.name);
+      expect(JSON.stringify(view(t, null))).not.toContain(line);
+    }
+    t.pass();
+    expect(state(t).phase).toBe("fix");
+  });
+
+  it("goes straight on if nobody has anybody to talk to", () => {
+    const t = new TestTable(pocketMeta(meta)!, rules, { people: 1, bots: 2, seed: 4, pocket: true });
+    pick(t, { p1: 0 });
+    to(t, "deal");
+    expect(state(t).say).toEqual({});
+    t.pass();
+    expect(state(t).phase).toBe("fix");
+  });
+
+  it("leaves everything as it was for a room with a TV", () => {
+    const t = table(4);
+    const clocks: Record<string, number | null> = {};
+    for (let i = 0; i < 200 && !t.over; i++) {
+      clocks[`${state(t).phase}${state(t).race === 1 ? "" : "+"}`] ??= seconds(t);
+      expect(state(t).phase).not.toBe("talk");
+      if (!t.answer()) t.pass();
+    }
+    expect(clocks).toMatchObject({ pick: 22, "pick+": 14, deal: 10, lock: 1, fix: 20, "fix+": 14, points: SHOW.points });
+    const short = bar(4);
+    const alone: Record<string, number | null> = {};
+    for (let i = 0; i < 200 && !short.over; i++) {
+      alone[`${state(short).phase}${state(short).race === 1 ? "" : "+"}`] ??= seconds(short);
+      if (!short.answer()) short.pass();
+    }
+    // The show itself is the same on both: the race and the tape take as long as they take.
+    expect(alone).toMatchObject({ pick: 25, "pick+": 18, deal: 6.2, talk: 16, lock: 1.5, fix: 25, "fix+": 18, points: 16 });
+    expect(Object.keys(alone).filter((k) => !k.startsWith("talk")).sort()).toEqual(Object.keys(clocks).sort());
+  });
+
+  it("has nobody shout past the people next to them", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const t = bar(8, seed);
+      t.answer();
+      to(t, "deal");
+      const row = t.view(null).seats.map((s) => s.id);
+      expect(Object.keys(state(t).say)).toHaveLength(8);
+      for (const [me, { to: whom }] of Object.entries(state(t).say)) expect([1, 2]).toContain(Math.abs(row.indexOf(me) - row.indexOf(whom)));
+    }
+  });
+
+  it("shows nothing of a trip once it is chosen, and has the windows elsewhere on every phone", () => {
+    const t = bar(6);
+    pick(t, { p1: 0, p2: 1, p3: 2, p4: 2, p5: 3, p6: 1 });
+    to(t, "fix");
+    const order = (id: string) => [...pocket(t, id).matchAll(/data-testid="trip-([^"]+)"/g)].map((m) => m[1]);
+    const before = order("p5");
+    expect(new Set(["p1", "p2", "p3", "p4", "p5", "p6"].map((id) => order(id).indexOf("nobody"))).size).toBeGreaterThan(1);
+    expect(before).not.toContain(state(t).picks.p5);
+    const [target] = before.filter((id) => id !== "nobody");
+    t.move("p5", { type: "trip", racer: target });
+    expect(order("p5")).toEqual(before);
+    const html = pocket(t, "p5");
+    // It takes a thumb on the wood to see it again, and then it is small.
+    expect(html).toContain('data-testid="peek"');
+    expect(html).not.toContain('data-testid="secret"');
+    expect(html).not.toMatch(/class="fix-p-holes"[^>]*data-open/);
+    for (const id of ["p1", "p2", "p3", "p4", "p6"]) expect(JSON.stringify(view(t, id))).toBe(JSON.stringify(view(t, id)).replaceAll(`"trip":"${target}"`, ""));
+  });
+
+  it("draws every moment of a whole game for everybody, also in calm mode, and says YOU to whoever did it", () => {
+    for (const people of [2, 3, 5, 8]) {
+      const t = bar(people, people);
+      const seen = new Set<string>();
+      let you = 0;
+      for (let i = 0; i < 300 && !t.over; i++) {
+        seen.add(state(t).phase);
+        for (const id of ["p1", `p${people}`]) for (const calm of [false, true]) expect(pocket(t, id, calm).length).toBeGreaterThan(200);
+        if (state(t).phase === "replay")
+          for (const clip of view(t, null).replay!.clips) {
+            you += clip.culprits.length;
+            expect(clip.culprits.length).toBeGreaterThan(0);
+          }
+        if (!t.answer()) t.pass();
+      }
+      expect(t.over).toBe(true);
+      expect([...seen].sort()).toEqual(["deal", "fix", "lock", "pick", "points", "race", "replay", "talk"]);
+      expect(you).toBeGreaterThan(0);
+      const last = wordsOn(pocket(t, "p1"));
+      const top = t.table.results!.places.find((p) => p.place === 1)!;
+      if (t.table.results!.places.filter((p) => p.place === 1).length === 1) expect(last).toContain(top.id === "p1" ? "You" : t.view(null).seats.find((s) => s.id === top.id)!.name);
+      expect(last).not.toMatch(/undefined|NaN|\[object/);
+    }
+  });
+
+  it("has a picture for a race that nobody wanted", () => {
+    const t = bar(3);
+    t.pass();
+    t.pass();
+    expect(state(t).phase).toBe("points");
+    expect(t.table.clock).toMatchObject({ steady: true });
+    expect(wordsOn(pocket(t, "p1"))).toContain("No race");
+  });
+});
+
+describe("the signs on the phones", () => {
+  const seat = (id: string, more: Partial<Seat> = {}): Seat => ({ id, name: id, avatar: 0, bot: false, connected: true, gone: false, ...more }) as Seat;
+  const row = [seat("a"), seat("b"), seat("c", { gone: true }), seat("d"), seat("e", { bot: true })];
+
+  it("point to the stool where somebody sits, and nowhere for whoever sits nowhere", () => {
+    expect(wayTo(row, "b", "a")).toBe("left");
+    expect(wayTo(row, "b", "d")).toBe("right");
+    expect(wayTo(row, "a", "a")).toBeNull();
+    expect(wayTo(row, "a", "c")).toBeNull();
+    expect(wayTo(row, "a", "e")).toBeNull();
+  });
+
+  it("say whose racer it is from where I sit", () => {
+    const names: Record<string, string> = { a: "Grandma Jo", b: "Aunt Theresa", d: "Christopher", f: "Maximilian" };
+    const table = { seats: Object.entries(names).map(([id, name]) => seat(id, { name })), who: (id: string) => seat(id, { name: names[id] }) } as unknown as TableView;
+    expect(ownedBy(table, "a", "The Big Cheese", [])).toEqual({ name: "The Big Cheese" });
+    expect(ownedBy(table, "a", "The Big Cheese", ["a"])).toEqual({ over: "Your", name: "Big Cheese" });
+    expect(ownedBy(table, "a", "Lefty", ["b"])).toEqual({ over: "Aunt Theresa's", name: "Lefty" });
+    expect(ownedBy(table, "a", "Lefty", ["b", "a"])).toEqual({ over: "Yours and Theresa's", name: "Lefty" });
+    expect(ownedBy(table, "a", "Lefty", ["b", "d", "f"])).toEqual({ name: "Lefty" });
+    expect(named(table, "a", ["b", "a"])).toBe("You and Aunt Theresa");
+    expect(named(table, "a", ["b", "d", "f"], true)).toBe("Theresa and 2 others");
+  });
+
+  it("keep their order for as long as they are up, and differ from phone to phone", () => {
+    const list = ["r1", "r2", "r3", "r4", "r5", "nobody"];
+    expect(shuffledFor(list, "p1:1")).toEqual(shuffledFor(list, "p1:1"));
+    expect([...shuffledFor(list, "p1:1")].sort()).toEqual([...list].sort());
+    const first = Array.from({ length: 200 }, (_, i) => shuffledFor(list, `p${i % 8}:${i}`).indexOf("nobody"));
+    for (let place = 0; place < 6; place++) expect(first.filter((x) => x === place).length).toBeGreaterThan(12);
+  });
+
+  it("are as large as fits, and never larger", () => {
+    for (const text of ["Lefty", "Grandma Jo and Christopher's Squid Pro Quo is the favorite.", "Who tripped Wilhelmina's Banana Split?"])
+      for (const width of [120, 250, 366]) {
+        const size = sizeFor(text, width, 2, 0.2, 2);
+        expect(size).toBeLessThanOrEqual(2);
+        expect(sizeFor(text, width, 1, 0.2, 2)).toBeLessThanOrEqual(size);
+        expect(ems(text) * size * 16).toBeLessThanOrEqual(width * 2);
+      }
+  });
+
+  it("stand in rows inside the phone, with an unfinished row in the middle", () => {
+    for (const h of [440, 500, 607, 700])
+      for (let n = 1; n <= 8; n++) {
+        const columns = columnsFor(n, h - 120, 60);
+        const spots = cells(n, 100, h - 14, columns);
+        expect(spots).toHaveLength(n);
+        for (const c of spots) {
+          expect(c.x - c.w / 2).toBeGreaterThanOrEqual(0);
+          expect(c.x + c.w / 2).toBeLessThanOrEqual(W);
+          expect(c.y + c.h / 2).toBeLessThanOrEqual(h - 14 + 0.01);
+          expect(Math.min(c.w, c.h)).toBeGreaterThan(48);
+        }
+        const rest = n % columns;
+        if (rest) expect(spots.slice(-rest).reduce((sum, c) => sum + c.x, 0) / rest).toBeCloseTo(W / 2, 5);
+      }
+  });
+});
+
+describe("the race on an upright phone", () => {
+  const races = Array.from({ length: 48 }, (_, i) => {
+    const n = 4 + (i % 3);
+    const trips = field(n)
+      .slice(0, i % 5)
+      .map((r, k) => ({ runner: r.id, trick: TRICKS[(i + k) % 3] }));
+    const course = COURSES[i % 3];
+    const run = runRace(field(n, 0, n - 1), trips, course, seededRng(i + 1));
+    const ids = field(n).map((r) => r.id);
+    const h = [500, 607, 700][Math.floor(i / 3) % 3];
+    return { run, ids, h, course, stage: directPhone(ids, run, course, h) };
+  });
+  const STEP = 1 / 30;
+  /** Where on the glass something along the track is. */
+  const onGlass = (stage: (typeof races)[number]["stage"], x: number, y: number, t: number) => {
+    const [k, eye] = [stage.zoom(t), stage.eye(t)];
+    return { x: eye.x + (x - stage.cam(t) - eye.x) * k, y: eye.y + (y - eye.y) * k };
+  };
+
+  it("is the race the others see: same times, same looks, same winner", () => {
+    for (const { stage, run, ids, course } of races) {
+      const tv = direct(ids, run, course, 4);
+      expect(JSON.stringify(stage.times)).toBe(JSON.stringify(tv.times));
+      expect(stage.changes).toEqual(tv.changes);
+      for (let t = 0; t < stage.times.end; t += 0.7) for (const id of ids) expect([stage.look(id, t), stage.flag(id, t)]).toEqual([tv.look(id, t), tv.flag(id, t)]);
+    }
+  });
+
+  it("has every lane on the dirt, and whoever is nearer in front and larger", () => {
+    for (const h of [440, 500, 607, 700])
+      for (let n = 4; n <= 6; n++) {
+        const ground = raceGround(h);
+        const lanes = phoneLanes(n, h);
+        lanes.forEach((l, i) => {
+          expect(l.y).toBeGreaterThan(ground.far);
+          expect(l.y).toBeLessThan(ground.near);
+          if (i) expect(l.size).toBeGreaterThan(lanes[i - 1].size);
+          // A face, not a marker.
+          expect(l.size).toBeGreaterThan(80);
+        });
+        expect(phoneShot(n, h).lanes).toEqual(lanes);
+      }
+  });
+
+  it("never has the camera jump", () => {
+    for (const { stage } of races.slice(0, 30)) {
+      let was = { x: stage.cam(0), k: stage.zoom(0) };
+      for (let t = STEP; t < stage.times.end; t += STEP) {
+        const is = { x: stage.cam(t), k: stage.zoom(t) };
+        expect(Math.abs(is.x - was.x)).toBeLessThan(26);
+        expect(Math.abs(is.k - was.k)).toBeLessThan(0.03);
+        expect(is.k).toBeGreaterThanOrEqual(0.999);
+        was = is;
+      }
+    }
+  });
+
+  it("has every victim and the hedge with the glove in the picture when it happens", () => {
+    let trips = 0;
+    for (const { stage, run } of races)
+      for (const f of run.falls) {
+        if (f.kind === "slip") continue;
+        trips++;
+        const t = stage.times.at(f.at);
+        const lane = stage.lanes[f.runner];
+        const them = onGlass(stage, stage.along(f.runner, t) + lane.dx, lane.y, t);
+        const hedge = onGlass(stage, stage.along(f.runner, t) + lane.dx + 1.35 * lane.size, lane.y, t);
+        expect(them.x - lane.size * 0.3, `${f.kind} at ${f.at}`).toBeGreaterThan(-20);
+        expect(hedge.x, `${f.kind} at ${f.at}`).toBeLessThan(W);
+        expect(them.y).toBeLessThan(stage.ground.near + 6);
+      }
+    expect(trips).toBeGreaterThan(60);
+  });
+
+  it("ends on whoever won, close up, below what is said about it", () => {
+    for (const { stage, run } of races) {
+      const t = stage.times.end - 0.1;
+      const lane = stage.lanes[run.order[0]];
+      const feet = onGlass(stage, stage.along(run.order[0], t) + lane.dx, lane.y, t);
+      expect(feet.x).toBeGreaterThan(W * 0.35);
+      expect(feet.x).toBeLessThan(W * 0.7);
+      expect(feet.y - lane.size * 1.1 * stage.zoom(t)).toBeGreaterThan(70);
+      expect(feet.y).toBeLessThan(stage.ground.near);
+      expect(stage.zoom(t)).toBeGreaterThan(1.25);
+    }
+  });
+});
+
+describe("the tape on an upright phone", () => {
+  const people = Array.from({ length: 8 }, (_, i) => `p${i + 1}`);
+
+  it("has room for every crowd of up to eight", () => {
+    for (const h of [440, 500, 607, 700])
+      for (const trick of TRICKS)
+        for (let culprits = 1; culprits <= 8; culprits++)
+          for (let owners = 0; owners + culprits <= 8; owners++)
+            for (const blamed of [null, people[0], people[7]]) {
+              if (blamed && !owners) continue;
+              const bad = people.slice(0, culprits);
+              const own = people.slice(culprits, culprits + owners);
+              const set = tapeStage({ trick, culprits: bad, blames: blamed ? [{ by: own[0], who: blamed }] : [], promise: null }, own, h);
+              const note = `${culprits} culprits, ${owners} owners, ${blamed} blamed, ${trick}, ${h} high`;
+              expect(set.culprits.map((c) => c.id), note).toEqual(bad);
+              expect(set.owners.map((c) => c.id), note).toEqual(own);
+              for (const o of [...set.owners, ...set.accused]) {
+                expect(o.x - o.size * 0.32, note).toBeGreaterThanOrEqual(0);
+                expect(o.x + o.size * 0.32, note).toBeLessThanOrEqual(W);
+              }
+              for (const c of set.culprits) {
+                expect(c.x + c.size * 0.42, note).toBeLessThanOrEqual(W);
+                // In the close picture all of them are on the phone, faces and feet.
+                const [x, y] = [set.close.x + c.x * set.close.k, set.close.y + c.y * set.close.k];
+                expect(x - c.size * 0.36 * set.close.k, note).toBeGreaterThan(-1);
+                expect(x + c.size * 0.36 * set.close.k, note).toBeLessThan(W + 1);
+                expect(y, note).toBeLessThan(h);
+                expect(y - c.size * set.close.k, note).toBeGreaterThan(90);
+              }
+              expect(set.close.k, note).toBeGreaterThan(0.9);
+              if (set.accused.length) expect(set.accused[0].right, note).toBe(bad.includes(blamed!));
+            }
+  });
+
+  it("leaves room for the fall between the names and the heads in front, on every phone", () => {
+    for (const h of [500, 607, 700])
+      for (let n = 1; n <= 4; n++) {
+        const own = people.slice(n, 8).slice(0, 2);
+        const set = (trick: (typeof TRICKS)[number]) => tapeStage({ trick, culprits: people.slice(0, n), blames: [], promise: null }, own, h);
+        const { rest, floor, size, victim, owners } = set("banana");
+        const feet = rest.y + floor * rest.k;
+        // At the top of the jump, 0.63 of their height above the ground, the face is still below the signs.
+        const signs = [0, 129, 176, 222, 166][n];
+        expect(feet - size * rest.k * 1.25, `${n} on ${h}`).toBeGreaterThan(signs);
+        expect(feet, `${n} on ${h}`).toBeLessThanOrEqual(owners[0].y - owners[0].size * 0.9);
+        // Whoever lies down ends up on the phone too, head and pillow and all.
+        const nap = set("nap");
+        expect(nap.rest.x + (victim - size * 1.2) * nap.rest.k).toBeGreaterThanOrEqual(-0.01);
+        for (const c of nap.culprits) expect(nap.rest.x + (c.x + c.size * 0.5) * nap.rest.k).toBeLessThanOrEqual(W);
+      }
   });
 });
