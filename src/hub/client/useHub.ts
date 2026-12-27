@@ -406,7 +406,9 @@ export function useHub(code: string, session: Session | null): Hub {
     [send],
   );
 
-  const isHost = session?.who === "host";
+  // Without a TV, the first phone that is awake asks as promptly as the TV would.
+  const first = screen?.room.pocket ? screen.room.people.find((p) => p.connected)?.id : undefined;
+  const isHost = session?.who === "host" || (first !== undefined && session?.who === first);
   useTableClock({ room: screen?.room ?? null, isHost, enabled: session !== null, ask, serverNow, screenRef });
 
   const refreshNow = useCallback(() => refresh(), [refresh]);
@@ -437,7 +439,8 @@ export function useHub(code: string, session: Session | null): Hub {
  * Tells the server when something is due at the table: the clock has run out,
  * or a computer player has thought long enough. Whoever gets there first wins;
  * the server checks the time itself and ignores everyone else. The TV asks
- * first, and phones follow a moment later in case the TV is asleep.
+ * first (or one of the phones, where there is no TV), and the other phones
+ * follow a moment later in case it is asleep.
  */
 function useTableClock({
   room,

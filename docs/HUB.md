@@ -112,14 +112,19 @@ A room can also be opened on a phone and played on phones alone: at a bar, on a 
 pocket: true,                                   // same numbers as with a TV
 pocket: { players: { max: 8 }, howto: [...] },  // other numbers, or words that don't speak of the TV
 pocket: { only: true },                         // made for phones alone: never offered on a TV, and needs no Tv or Phone screen
+pocket: { row: true },                          // it's about the person next to you, so the box page asks who sits where first
 ```
+
+The front page offers "Just phones" as soon as one ready game says `pocket`. Whoever opens the room there is its first player and in charge; the others scan the code off that phone or get a link sent. If the phone in charge falls asleep, anybody else may take over.
 
 Read those numbers with `pocketMeta(meta)` or `metaFor(meta, pocket)` from `@/hub/facts`, and the games a room can choose from with `shelfFor(pocket)` from `@/games/registry`.
 
 The screen is one more part of the client: `defineClient({ Tv, Phone, Pocket })`. `Pocket` is drawn instead of `Phone`, in the same place, and gets the same props plus `tv`: what `view(state, null)` would have sent the TV. That is public already, so the rules need no changes. What differs from a couch:
 
 - **The phone is the whole show.** It says what just happened, whose turn it is and how everybody stands, and it still fits on 375 x 550 without scrolling while somebody has to act.
-- **At most eight people**, side by side in the order they sit (`{ do: "order", ids }`). `table.seats` is that order, so the next seat is the person next to you.
+- **At most eight people**, side by side in the order they sit. Somebody taps them in from left to right on the box page (`{ do: "order", ids }`) and it holds for the night; `room.row` is that order and `room.rowSet` says whether anybody has done it. `table.seats` follows it, so the next seat is the person next to you. Newcomers sit down at the right end, and nobody inherits the chair of somebody who left. A row has two ends: the last seat and the first are only neighbours if your game says so.
+- **The bar at the top is low** (48px): the time left, your score and the menu. Everything the TV's keyboard does is in that menu.
+- **The last picture stays.** When `results()` answers, `Pocket` is still drawn, with `table.over` set, for `results.after` seconds or 2.6, whichever is longer. Then the places follow by themselves, and "See how it ended" brings the picture back. So draw a last picture that explains itself, with nothing to tap.
 - **`table.pocket`** is true in the rules and on the screens, for a picture that needs more time or a line that says "look up".
 - **Pictures wait for people.** A step of seven seconds or more in which nobody is asked anything (the scores after a hand) lasts twice as long, and the hub puts a "Carry on" button under the game. When everybody has tapped it, `timeout()` is called at once. Don't draw a button of your own for that, and leave 4.5rem for it.
 - **Phones lie on the bar.** A sleeping one gets 45 seconds on its turn instead of 20 before the computer plays for it.

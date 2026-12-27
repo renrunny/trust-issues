@@ -14,7 +14,7 @@
  *
  * Options
  *   --base     a running server to test (default: start one)
- *   --only     run a single scenario: night | house | clumsy | hands | family | auto | chosen | silent | full | wrong
+ *   --only     run a single scenario: night | bar | house | clumsy | hands | family | auto | chosen | silent | full | wrong
  *   --shots    folder for screenshots taken along the way (default: none)
  *   --headed   show the browser windows
  *   --old      take away what the Safari of an old iPhone lacks (see old.ts)
@@ -348,6 +348,86 @@ async function night(browser: Browser, base: string, shots?: string): Promise<vo
   const back = await api.room(code, host);
   check("and the show makes way for the shelf again, with the crowns still there", back.people.length === 3 && back.people.some((p) => p.crowns === 3));
   for (const p of [...phones, tv]) await p.ctx.close();
+}
+
+/** No TV: four phones at a bar, from the front door to the second game. */
+async function bar(browser: Browser, base: string, shots?: string): Promise<void> {
+  const api = new Client(base);
+  const phones: Screen[] = [];
+  for (const name of ["Ana", "Bo", "Cy", "Dee"]) phones.push(await openPhone(browser, `phone:bar:${name}`));
+  const [ana, bo, cy, dee] = phones;
+
+  await ana.page.goto(base, { waitUntil: "networkidle" });
+  let code: string;
+  if (await ana.page.getByTestId("pocket-create").count()) {
+    await shot(ana.page, shots, "bar-home");
+    await ana.page.getByTestId("pocket-create").click();
+    await ana.page.getByTestId("pocket-name").fill("Ana");
+    await ana.page.getByTestId("pocket-open").click();
+    await ana.page.waitForURL(/\/play\/[A-Z]{4}/, { timeout: 15_000 });
+    code = new URL(ana.page.url()).pathname.split("/").pop()!;
+  } else {
+    // The front door only offers this once there is a finished game for it.
+    code = (await api.createRoom(null, true)).code;
+    await joinOnPhone(ana.page, base, code, "Ana", "link");
+  }
+  await ana.page.getByTestId("invite").waitFor({ timeout: 10_000 });
+  check("somebody opens a room on their phone and gets a code to show around", (await ana.page.getByTestId("room-code").first().innerText()).replace(/\s/g, "") === code);
+  await shot(ana.page, shots, "bar-invite");
+  for (const [i, name] of ["Bo", "Cy", "Dee"].entries()) await joinOnPhone(phones[i + 1].page, base, code, name, i ? "link" : "landing");
+  const mine = JSON.parse((await ana.page.evaluate((c) => localStorage.getItem(`ti:seat:${c}`), code)) ?? "null") as { id: string; token: string } | null;
+  check("the phone that opened it has a seat it can come back to, and is in charge", mine?.id === "p1" && (await api.room(code, { who: mine.id, token: mine.token })).me.canDrive);
+
+  await ana.page.getByTestId("company").waitFor({ timeout: 10_000 });
+  // The sample game is never on the live shelf, so this one is asked for directly.
+  await api.hub(code, { who: mine!.id, token: mine!.token }, { do: "open", game: "lowball" });
+  for (const p of phones) await stageOf(p.page, "phone", "box");
+  await ana.page.getByTestId("row-open").click();
+  for (const id of ["p3", "p1", "p4"]) await ana.page.getByTestId(`row-${id}`).click();
+  await shot(ana.page, shots, "bar-row");
+  await ana.page.getByTestId("row-save").click();
+  await bo.page.getByTestId("row").getByText("From left to right").waitFor({ timeout: 10_000 });
+  const names = await bo.page.getByTestId("row").locator("li").allInnerTexts();
+  check("the seats follow the order somebody tapped in", names.map((n) => n.trim()).join() === "Cy,Ana,Dee,Bo", names.join());
+  check("only the one in charge can start", (await ana.page.getByTestId("phone-start").count()) === 1 && (await bo.page.getByTestId("phone-start").count()) === 0);
+  await ana.page.getByTestId("phone-start").click();
+  for (const p of phones) await stageOf(p.page, "phone", "table");
+  await shot(ana.page, shots, "bar-game");
+
+  // Nobody presses anything but their own cards: the phones keep the time between them.
+  let last = false;
+  for (let i = 0; i < 240 && !last; i++) {
+    for (const p of phones) {
+      const carry = p.page.getByTestId("carry-on");
+      if ((await carry.count()) && (await carry.isEnabled().catch(() => false))) await carry.click({ timeout: 1000 }).catch(() => {});
+      const choice = p.page.locator('[data-testid^="pick-"]:not([disabled])');
+      const n = await choice.count().catch(() => 0);
+      if (n) await choice.nth(phones.indexOf(p) % n).click({ timeout: 1000 }).catch(() => {});
+    }
+    last = (await ana.page.getByTestId("to-results").count()) + (await ana.page.getByTestId("over").count()) > 0;
+    await sleep(200);
+  }
+  check("a whole game is played with nobody running it", last);
+  for (const p of phones) await p.page.getByTestId("over").waitFor({ timeout: 20_000 });
+  check("the last picture stays up for a moment, and the results follow on their own", true);
+  await shot(ana.page, shots, "bar-over");
+  await bo.page.getByTestId("look-again").click();
+  await bo.page.getByTestId("to-results").click();
+  await bo.page.getByTestId("over").waitFor({ timeout: 5_000 });
+  check("anybody can look at how it ended again", true);
+
+  // The one in charge puts their phone away.
+  await ana.ctx.close();
+  await cy.page.getByTestId("take-charge").waitFor({ timeout: 45_000 });
+  await shot(cy.page, shots, "bar-orphaned");
+  await cy.page.getByTestId("take-charge").click();
+  await cy.page.getByTestId("phone-again").waitFor({ timeout: 10_000 });
+  await dee.page.getByTestId("take-charge").waitFor({ state: "detached", timeout: 10_000 });
+  check("somebody else can take over when that phone goes dark", true);
+  await cy.page.getByTestId("phone-again").click();
+  await stageOf(cy.page, "phone", "table");
+  check("and the evening goes on", true);
+  for (const p of [bo, cy, dee]) await p.ctx.close();
 }
 
 /** Signing in as a family: faces to tap, and wins that last. */
@@ -1268,6 +1348,7 @@ async function main() {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, headless: !a.headed, args: ["--no-sandbox"] });
   const scenarios: Record<string, [string, (b: Browser, base: string, shots?: string) => Promise<void>]> = {
     night: ["A night of several games in one room", night],
+    bar: ["Four phones at a bar, and no TV", bar],
     house: ["Signing in as a family", house],
     clumsy: ["Clumsy fingers, lost answers, and a TV with no mouse", clumsy],
     hands: ["Phones held by hands, and a TV that was reloaded", hands],

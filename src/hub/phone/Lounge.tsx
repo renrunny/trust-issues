@@ -3,7 +3,7 @@
 /** The shelf, in the hand: vote for a game, or get it out if you're in charge. */
 
 import { useCallback, useState } from "react";
-import { shelf } from "@/games/registry";
+import { shelfFor } from "@/games/registry";
 import { ErrorNote, Spinner } from "@/components/play/parts";
 import { Avatar, cx } from "@/components/ui";
 import type { GameMeta } from "@/hub/contract";
@@ -13,6 +13,8 @@ import { agesLine, bestLine, fits, minutesLine, playersLine, SHELVES, shortPlaye
 import type { PersonView, RoomView } from "@/hub/types";
 import { BoxArt, PersonIcon } from "../art";
 import { vars } from "../tv/bits";
+import { Company } from "./Invite";
+import { TakeOver } from "./People";
 import { Sheet } from "./Sheet";
 import { HowTo } from "./Shell";
 
@@ -21,7 +23,7 @@ export function PocketShelf({ hub, room, me }: { hub: Hub; room: RoomView; me: P
   const [open, setOpen] = useState<GameMeta | null>(null);
   const close = useCallback(() => setOpen(null), []);
   const { run, busy, problem } = useAsk();
-  const games = shelf();
+  const games = shelfFor(room.pocket);
   const here = room.people.filter((p) => !p.sitOut).length;
   const chips = SHELVES.map((s) => ({ ...s, n: games.filter((g) => s.kinds.includes(g.kind)).length })).filter((s) => s.n > 0);
   const shown = filter === "all" ? games : games.filter((g) => chips.find((c) => c.key === filter)?.kinds.includes(g.kind));
@@ -140,6 +142,8 @@ export function Lounge({ hub, room, me }: { hub: Hub; room: RoomView; me: Person
           {me.lead ? "You're in charge. Pick a game for everyone." : lead ? `Tap what you want to play. ${lead.name} picks.` : "Tap what you want to play."}
         </p>
       </header>
+      <TakeOver hub={hub} room={room} me={me} />
+      {room.pocket && <Company hub={hub} room={room} />}
       <PocketShelf hub={hub} room={room} me={me} />
     </>
   );

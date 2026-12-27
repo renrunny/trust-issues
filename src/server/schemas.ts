@@ -114,6 +114,8 @@ export const CreateSchema = z.object({
   game: gameId.optional(),
   /** No TV: the room is played on phones alone. */
   pocket: z.boolean().optional(),
+  /** The phone that opens it plays too, and gets the first seat. */
+  first: z.object({ name: personName, avatar: avatar.optional() }).optional(),
 });
 
 export const JoinSchema = z.object({

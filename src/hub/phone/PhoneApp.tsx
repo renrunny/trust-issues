@@ -18,13 +18,14 @@ import { useAsk } from "@/hub/client/useAsk";
 import { useFingers } from "@/hub/client/useFingers";
 import { useHub, type Hub } from "@/hub/client/useHub";
 import { useTableView } from "@/hub/client/tableView";
+import { metaFor } from "@/hub/facts";
 import type { PersonView, RoomView } from "@/hub/types";
 import { HubSplash } from "../art";
 import { BoxFoot, BoxPhone } from "./Box";
 import { Join, type JoinHow } from "./Join";
 import { Lounge } from "./Lounge";
 import { KeepButton, PhoneFrame, PhoneShell, type Notice } from "./Shell";
-import { GamePhone, OverFoot, OverPhone, WatchPhone } from "./Table";
+import { GamePhone, OverFoot, OverPhone, useLastPicture, WatchPhone } from "./Table";
 import "@/components/play/play.css";
 import "./phone.css";
 
@@ -74,7 +75,7 @@ export default function PhoneApp() {
     return (
       <PhoneFrame room={null}>
         <HubSplash title="That isn't a room code">
-          <p>Room codes are four letters. Check the TV and try again.</p>
+          <p>Room codes are four letters. Have another look and try again.</p>
           <Link href="/" className="btn btn-gold btn-lg mt-6">
             Enter a code
           </Link>
@@ -165,7 +166,7 @@ function Phone({ code, ns }: { code: string; ns: string }) {
     return (
       <PhoneFrame room={null}>
         <HubSplash title="This room has closed">
-          <p>Or the code was mistyped. Check the TV for the four letters.</p>
+          <p>Or the code was mistyped. Have another look at the four letters.</p>
           <Link href="/" className="btn btn-gold btn-lg mt-6">
             Back to the start
           </Link>
@@ -266,7 +267,11 @@ function Seated({
   onLeave: () => Promise<string | null>;
 }) {
   const table = useTableView(hub);
-  const meta = gameMeta(room.gameId);
+  const found = gameMeta(room.gameId);
+  const meta = found && metaFor(found, room.pocket);
+  const last = useLastPicture(room, table);
+  /** The game whose last picture somebody wants to see again. */
+  const [again, setAgain] = useState<number | null>(null);
   const seat = table?.seats.find((s) => s.id === me.id && !s.gone);
   const playing = room.stage === "table" && !!table && !table.over && !!seat;
 
@@ -275,7 +280,8 @@ function Seated({
   useEffect(() => {
     if (turn && canBuzz()) buzz();
   }, [turn]);
-  useScrollTop(`${room.moment}:${table?.over ? "over" : ""}`);
+  const picture = !!table?.over && !!seat && (last.up || again === room.moment);
+  useScrollTop(`${room.moment}:${table?.over ? "over" : ""}:${picture}`);
 
   const shell = (children: React.ReactNode, foot?: React.ReactNode) => (
     <PhoneShell hub={hub} room={room} me={me} table={room.stage === "table" ? table : null} notice={notice} onDismissNotice={onDismissNotice} onLeave={onLeave} foot={foot}>
@@ -283,11 +289,28 @@ function Seated({
     </PhoneShell>
   );
 
-  if (room.stage === "box" && meta && room.box) return shell(<BoxPhone hub={hub} room={room} meta={meta} box={room.box} me={me} />, me.lead ? <BoxFoot hub={hub} box={room.box} /> : undefined);
+  if (room.stage === "box" && meta && room.box) return shell(<BoxPhone hub={hub} room={room} meta={meta} box={room.box} me={me} />, me.lead ? <BoxFoot hub={hub} room={room} meta={meta} box={room.box} /> : undefined);
   if (room.stage === "table" && meta && table) {
-    if (table.over) return shell(<OverPhone hub={hub} room={room} table={table} me={me} />, me.lead ? <OverFoot hub={hub} /> : undefined);
+    if (table.over && !picture) {
+      return shell(<OverPhone hub={hub} room={room} table={table} me={me} onLook={room.pocket && seat ? () => setAgain(room.moment) : undefined} />, me.lead ? <OverFoot hub={hub} room={room} /> : undefined);
+    }
     if (!seat) return shell(<WatchPhone meta={meta} table={table} me={me} />);
-    return shell(<GamePhone key={room.moment} hub={hub} meta={meta} table={table} view={room.table?.view} tv={room.table?.tv} seat={seat} />);
+    return shell(
+      <GamePhone key={room.moment} hub={hub} meta={meta} table={table} view={room.table?.view} tv={room.table?.tv} seat={seat} />,
+      picture ? (
+        <button
+          type="button"
+          data-testid="to-results"
+          className="btn btn-gold btn-lg btn-block"
+          onClick={() => {
+            setAgain(null);
+            last.done();
+          }}
+        >
+          Results
+        </button>
+      ) : undefined,
+    );
   }
   return shell(<Lounge hub={hub} room={room} me={me} />);
 }

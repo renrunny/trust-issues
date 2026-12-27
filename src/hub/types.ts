@@ -82,6 +82,10 @@ export interface RoomView {
   pace: Pace;
   /** There is no TV: everything happens on the phones. */
   pocket: boolean;
+  /** Without a TV: everybody from left to right, as they sit. Empty with a TV. */
+  row: PlayerId[];
+  /** Somebody has said that this is how they sit, and nobody has come since. */
+  rowSet: boolean;
   /** In the order they joined. */
   people: PersonView[];
   /** The house this room belongs to, if the TV is signed in. */
@@ -106,7 +110,7 @@ export type HubAction =
   | { do: "option"; key: string; value: OptionValue }
   | { do: "swap"; a: PlayerId; b: PlayerId }
   | { do: "shuffle" }
-  /** Who sits where, from left to right as they sit at the bar. It stays like that for the night. */
+  /** Everybody from left to right, as they sit at the bar. It stays like that for the night. */
   | { do: "order"; ids: PlayerId[] }
   | { do: "bots"; count: number }
   | { do: "start" }

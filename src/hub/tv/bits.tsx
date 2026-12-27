@@ -5,6 +5,7 @@ import { Avatar, cx } from "@/components/ui";
 import { Qr } from "@/components/host/Qr";
 import type { PersonView } from "@/hub/types";
 import { Crowns } from "@/hub/art";
+import "./code.css";
 
 export const vars = (v: Record<string, string | number>) => v as CSSProperties;
 

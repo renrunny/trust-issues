@@ -324,6 +324,9 @@
   right: 0.75rem;
   z-index: 2;
   width: min(19rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0.5rem;
 }
 .menu-item {
