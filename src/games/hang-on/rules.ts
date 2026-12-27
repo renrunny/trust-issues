@@ -6,13 +6,17 @@
  * can be changed on screen any more but taps that were already on their way
  * still count, which is why it shares its step() with the moment before it.
  * With a call there are two of them: one before the captain counts, one after.
+ *
+ * On phones alone (`table.pocket`) the points and the last picture stay up a
+ * little longer, and nobody waits for a phone that has been lying on the bar
+ * for two rides.
  */
 
 import { z } from "zod";
 import { pickOne } from "@/game/rng";
 import { defineRules, refuse, type PlayerId, type Table } from "@/hub/contract";
 import { names, pay, present, standings, zeros, type Scores } from "@/party/rules";
-import { armOrder, barred, isBoat, ride, showTimes, TWO_BOATS_FROM, type Hold, type Ride, type Sign } from "./engine";
+import { armOrder, barred, isBoat, LAP_SECONDS, linger, ride, showTimes, TWO_BOATS_FROM, type Hold, type Ride, type Sign } from "./engine";
 
 export const RIDES = 8;
 const GRAB_SECONDS = 14;
@@ -24,6 +28,8 @@ const LOCK_SECONDS = 1;
 /** The captain counts hands from this ride on. */
 const CALL_FROM = 3;
 const DOUBLE_FROM = 7;
+/** On phones alone: after so many rides in a row without a tap, nobody waits for that phone any more. Its first tap puts an end to that. */
+const AWAY_AFTER = 2;
 const SIGNS: Record<number, Sign> = { 4: "bridge", 6: "ramp" };
 
 export interface State {
@@ -44,6 +50,8 @@ export interface State {
   boats: 1 | 2;
   result: (Ride & { order: PlayerId[] }) | null;
   scores: Scores;
+  /** Only on phones alone: how many rides in a row a phone has said nothing. */
+  quiet?: Record<PlayerId, number>;
 }
 
 /** After the captain's call, grabbing what you already have is saying that you're staying. */
@@ -77,9 +85,12 @@ const here = (s: State) => Object.keys(s.scores).filter((id) => !s.gone.includes
 /** Who hasn't said anything yet since the last question. */
 const undecided = (s: State) => here(s).filter((id) => (s.from === "call" ? !s.sure.includes(id) : s.holds[id] === undefined));
 
+/** Whoever everybody else is waiting for. A phone that has been lying on the bar for a while isn't one of them, but its owner is still asked. */
+const awaited = (s: State) => undecided(s).filter((id) => (s.quiet?.[id] ?? 0) < AWAY_AFTER);
+
 /** Once everybody has answered, a short clock: enough to change your mind, not enough to get bored. Steady, so that nobody can add to it: no screen shows it, and fifteen seconds more would be fifteen seconds of nothing. */
 function settle(s: State, table: Table): void {
-  if ((s.phase !== "grab" && s.phase !== "call") || s.settling || !here(s).length || undecided(s).length) return;
+  if ((s.phase !== "grab" && s.phase !== "call") || s.settling || !here(s).length || awaited(s).length) return;
   s.settling = true;
   table.timer(SETTLE_SECONDS, { steady: true });
 }
@@ -118,7 +129,8 @@ function show(s: State, table: Table): State {
   s.phase = "show";
   const result = ride(s.holds, signOf(s.ride), timesOf(s.ride));
   s.result = { ...result, order: armOrder(s.holds, result) };
-  table.timer(showTimes(s.result, signOf(s.ride)).end, { steady: true });
+  for (const id of s.quiet ? here(s) : []) if (s.holds[id] === undefined) s.quiet![id] = (s.quiet![id] ?? 0) + 1;
+  table.timer(showTimes(s.result, signOf(s.ride)).end + (table.pocket ? linger(s.result) : 0), { steady: true });
   return s;
 }
 
@@ -140,6 +152,7 @@ export default defineRules<State, Move, View>({
         boats: table.seats.length >= TWO_BOATS_FROM ? 2 : 1,
         result: null,
         scores: zeros(table.seats),
+        ...(table.pocket ? { quiet: {} } : {}),
       },
       table,
     );
@@ -153,6 +166,7 @@ export default defineRules<State, Move, View>({
     if (on === me) return refuse("You can't hold on to yourself. Nice try.");
     if (barred(s.last, me) === on) return refuse(isBoat(on) ? "Your hands are still wet. Grab a person." : `You held on to ${names([on], table.seats)} last time.`);
     s.holds[me] = on;
+    if (s.quiet) delete s.quiet[me];
     if (s.from === "call" && !s.sure.includes(me)) s.sure.push(me);
     settle(s, table);
     return s;
@@ -216,7 +230,8 @@ export default defineRules<State, Move, View>({
   scores: (s) => s.scores,
 
   results(s, seats) {
-    return s.phase === "over" ? standings(s.scores, seats) : null;
+    if (s.phase !== "over") return null;
+    return { ...standings(s.scores, seats), ...(s.quiet ? { after: LAP_SECONDS } : {}) };
   },
 
   bot(view, me, rng, table) {

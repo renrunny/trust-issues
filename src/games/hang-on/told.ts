@@ -2,7 +2,7 @@
 
 import type { PlayerId } from "@/hub/contract";
 import { ems } from "@/hub/kit/text";
-import { isBoat, loopOf, type Hold, type Ride, type Sign } from "./engine";
+import { isBoat, loopOf, RAMP_BONUS, type Hold, type Ride, type Sign } from "./engine";
 
 export interface Tale {
   holds: Readonly<Record<PlayerId, Hold>>;
@@ -73,3 +73,26 @@ export function callLine(counted: Readonly<Record<"boat" | "boat2", number>>, bo
 
 /** "One pair of hands". */
 export const hands = (n: number): string => `${COUNT[n]} ${n === 1 ? "pair" : "pairs"} of hands`;
+
+/* On phones alone everybody also reads how it went for them. */
+
+const PLACES = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"];
+
+/** What this ride brought somebody, and the sum behind it. */
+export function mineLine({ holds, result }: Pick<Tale, "holds" | "result">, id: PlayerId, times: number): { won: string; how: string } {
+  const n = result.points[id] ?? 0;
+  if (n > 0) {
+    const [depth, on] = [result.depth[id], result.hangers[id]];
+    const parts = [`${depth} for being ${PLACES[depth] ?? "way back"}`, on > 0 ? `${on} for ${on === 1 ? "the one" : `the ${COUNT[on].toLowerCase()}`} hanging on you` : "", result.flew.includes(id) ? `${RAMP_BONUS} for the ramp` : ""].filter(Boolean);
+    return { won: `${n} for you`, how: `${parts.join(", ")}.${times > 1 ? " Then doubled." : ""}` };
+  }
+  return { won: "Nothing for you", how: result.bonked.includes(id) ? "That was a bridge." : holds[id] === undefined ? "You didn't grab anything, so you floated." : "You're still in the lake." };
+}
+
+/** Whom everybody is waiting for, or null. Worth reading, because it is somebody to look at. */
+export function thinkingLine(ids: readonly PlayerId[], name: Tale["name"]): string | null {
+  if (!ids.length) return null;
+  if (ids.length === 1) return `Look at ${name(ids[0])}. Still thinking.`;
+  const two = `${name(ids[0])} and ${name(ids[1])} are still thinking.`;
+  return ids.length === 2 && ems(two) <= 21 ? two : `${COUNT[ids.length]} people are still thinking.`;
+}

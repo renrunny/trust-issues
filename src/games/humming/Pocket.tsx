@@ -369,14 +369,17 @@ function Evening({ h, view: told, table, me, send, finger, onLit, leaving }: { h
   const known = seats.map((s) => {
     const spot = spots[s.id];
     const own = s.id === me.id ? "You" : s.name;
-    return { id: s.id, spot, name: fit(own, spot, 16) >= 13 ? own : shortName(own, names), score: (over || (phase === "ready" && n > 1)) && scores[s.id] !== undefined ? fmt(scores[s.id]) : "" };
+    const score = (over || (phase === "ready" && n > 1)) && scores[s.id] !== undefined ? fmt(scores[s.id]) : "";
+    // At the end those in front have the score on the same line, so it has to fit as well.
+    const line = over && !spot.back ? `${own} ${score}` : own;
+    return { id: s.id, spot, name: fit(line, spot, 16) >= 13 ? own : shortName(own, names), score };
   });
   // All scores or none. At the end there is always room for them: up on the riser they go under the name.
   const counted = over || known.every(({ name, score, spot }) => fit(`${name} ${score}`, spot, 16) >= 13);
   const labels = known.map(({ id, spot, name, score }) => {
     const under = over && spot.back;
     const line = counted && score && !under ? `${name} ${score}` : name;
-    const size = Math.max(13, fit(line, spot, over && winners.includes(id) ? 19 : plan.strip > STRIP ? 13.5 : 15.5));
+    const size = Math.max(over ? 11 : 13, fit(line, spot, over && winners.includes(id) ? 19 : plan.strip > STRIP ? 13.5 : 15.5));
     const half = Math.min(spot.room, (ems(line) + 0.3) * size) / 2 + 5;
     return { id, name, size, under, score: counted ? score : "", x: Math.min(POCKET_WIDE - half, Math.max(half, spot.at)), y: spot.name };
   });

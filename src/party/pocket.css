@@ -2,6 +2,8 @@
 
 /* Behind everything, the top bar included, so that no other colour shows when the page is pulled. */
 .pocket-place { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+/* The page paints its own background over anything below zero, so it steps aside. */
+body:has(.pocket-place) { background: none; }
 
 /* A painted stage as wide as the phone. Its inside is 390 units wide, 16 to the rem, whatever the phone. */
 .pocket-scene { position: relative; flex: none; margin-inline: -1rem; overflow: hidden; }
