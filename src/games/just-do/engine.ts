@@ -18,22 +18,25 @@ import type { Habit, Often } from "./content";
 
 /** Peanuts for one time somebody does your habit. The offer says it, and so does every payment. */
 export const PAYS: Readonly<Record<Often, number>> = { often: 1, sometimes: 2, seldom: 3 };
-/** After a payment your phone rests this long, whatever the habit. A frequent one would flood the bar without it. */
-export const REST = 30;
-/** How long people have to tap, by their own honest watch. Only ever said, never checked. */
-export const TAP_WITHIN = 10;
+/**
+ * After a payment your phone rests this long, whatever the habit. A frequent
+ * one would flood the bar without it. People have ten seconds to tap, by their
+ * own honest watch, so it is always longer than that: one nod, one payment.
+ */
+export const REST = 20;
 
-/** What a wrong guess costs. It goes from the pile of whoever guessed to the pile of whoever was suspected. */
+/**
+ * What a wrong guess costs, or all there is if that is less. It goes from the
+ * pile of whoever guessed to the pile of whoever was suspected. Whoever has
+ * nothing can't guess. That is all it takes to stop somebody from reading out
+ * the dictionary: every guess has to be earned first.
+ */
 export const WRONG = 3;
-/** After a wrong guess you can't guess the same person again for this long. */
-export const LOCKED_OUT = 120;
-/** "Did they get it?" waits this long for an answer. */
-export const ASK_SECONDS = 45;
 /** A habit that hasn't paid for this long may be swapped. */
 export const DRY = 240;
 
-/** Up to this many people, everybody is paid for everybody. In a longer row for two people near them. */
-export const WATCH_ALL = 4;
+/** Up to this many people, everybody is paid for everybody. In a longer row for the people beside them. */
+export const WATCH_ALL = 5;
 
 export const PICK_SECONDS = 45;
 export const MINUTES = [10, 15, 20] as const;
@@ -50,15 +53,14 @@ export const BELL_LATEST = 240;
 export const LAST_ABOUT = 180;
 
 /**
- * While people talk, the table looks up this often: questions nobody has
- * answered go away, and the bell gets its chance. The clock is cut into these
- * pieces, so if all phones have gone to sleep the evening waits for them.
+ * While people talk, the clock is cut into pieces of this length. So if all
+ * phones have gone to sleep, the evening waits for them.
  */
 export const PULSE = 20;
 /** After the bell: taps that were on their way still count. */
 export const LOCK_SECONDS = 1.5;
 /** And a question that is still open gets this long. */
-export const LAST_WORD = 20;
+export const LAST_WORD = 15;
 
 /* ------------------------------------------------------------------ */
 /* Who, what and how much                                              */
@@ -71,24 +73,21 @@ export const halfOf = (pile: number): number => Math.ceil(Math.max(0, pile) / 2)
 
 /**
  * Whom you are paid for, from the left. `row` is everybody who is here, in the
- * order of the stools. Four or fewer: everybody else.
+ * order of the stools. Five or fewer: everybody else.
  *
- * In a longer row it is two people, never more than two stools away. Being
- * paid for is also how you find out about other people's habits, so everybody
- * is watched by exactly two as well. Simply "the two beside you" would leave
- * the ends of the bar with half the news and half the chances to win. The
- * price is that the second and the third from the end look past one neighbor.
+ * In a longer row it is whoever sits beside you. Somebody at the end has only
+ * one neighbor, so they are paired with the next one along as well. It always
+ * goes both ways: whoever I am paid for is paid for me. So nobody ever sees the
+ * person right beside them do it and finds no button for them, and at the ends
+ * a phone goes off as often as in the middle.
  */
 export function watchOf(row: readonly PlayerId[], me: PlayerId): PlayerId[] {
   const at = row.indexOf(me);
-  const n = row.length;
   if (at < 0) return [];
-  if (n <= WATCH_ALL) return row.filter((id) => id !== me);
-  // Counted from the nearer end of the bar.
-  const near = [[1, 2], [0, 3], n === 5 ? [0, 4] : [0, 1]];
-  const back = n - 1 - at;
-  const seats = at <= 2 ? near[at] : back <= 2 ? near[back].map((i) => n - 1 - i) : [at - 1, at + 1];
-  return [...seats].sort((a, b) => a - b).map((i) => row[i]);
+  if (row.length <= WATCH_ALL) return row.filter((id) => id !== me);
+  const end = row.length - 1;
+  const paired = (a: number, b: number) => b - a === 1 || (b - a === 2 && (a === 0 || b === end));
+  return row.filter((_, i) => paired(Math.min(i, at), Math.max(i, at)) && i !== at);
 }
 
 export const SHELVES: readonly Often[] = ["often", "sometimes", "seldom"];
@@ -200,8 +199,6 @@ export const NEWS = {
   paper: 6.5,
   /** A wrong guess. */
   wrong: 3.2,
-  /** Nobody answered. */
-  silent: 3.2,
   /** Last call. */
   last: 5,
 } as const;

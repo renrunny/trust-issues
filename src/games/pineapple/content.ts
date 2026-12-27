@@ -67,13 +67,12 @@ export const TOPICS: readonly Topic[] = [
   pop("monster", "The best monster", "Dracula | The Mummy | A werewolf | Frankenstein's monster | Godzilla | King Kong | A zombie | Cookie Monster", { easy: true }),
   pop("famous-dog", "The best famous dog", "Lassie | Snoopy | Scooby-Doo | Toto | Beethoven | Air Bud | Clifford | Benji", { set: "animal" }),
   pop("famous-cat", "The best famous cat", "Garfield | The Cheshire Cat | The Cat in the Hat | Sylvester | Puss in Boots | Hello Kitty | The Pink Panther | Grumpy Cat", { set: "animal" }),
-  pop("superhero", "The best superhero", "Batman | Spider-Man | Superman | Wonder Woman | Wolverine | Iron Man | Black Panther | The Hulk", { set: "hero", easy: true }),
-  pop("batman", "The best Batman", "Adam West | Michael Keaton | Val Kilmer | George Clooney | Christian Bale | Ben Affleck | Robert Pattinson | LEGO Batman", { set: "hero" }),
+  pop("superhero", "The best superhero", "Batman | Spider-Man | Superman | Wonder Woman | Wolverine | Iron Man | Black Panther | The Hulk", { easy: true }),
   pop("star-wars", "The best Star Wars character", "Han Solo | Darth Vader | R2-D2 | Yoda | Princess Leia | Chewbacca | Obi-Wan Kenobi | Grogu"),
   pop("muppet", "The best Muppet", "Kermit | Miss Piggy | Animal | Fozzie Bear | Gonzo | The Swedish Chef | Beaker | Statler and Waldorf", { set: "muppet" }),
   pop("sesame", "The best resident of Sesame Street", "Big Bird | Cookie Monster | Oscar the Grouch | Elmo | Bert | Ernie | The Count | Grover", { set: "muppet" }),
   pop("fairy-tale", "The best fairy tale", "Cinderella | Little Red Riding Hood | The Three Little Pigs | Goldilocks | Jack and the Beanstalk | Snow White | The Frog Prince | Hansel and Gretel"),
-  pop("dinosaur", "The best dinosaur", "T. rex | Triceratops | Stegosaurus | Velociraptor | Brontosaurus | Pterodactyl | Dino from The Flintstones | Barney"),
+  pop("dinosaur", "The best dinosaur", "T. rex | Triceratops | Stegosaurus | Velociraptor | Brontosaurus | Pterodactyl, if that counts | Dino from The Flintstones | Barney"),
   pop("cereal-mascot", "The best cereal mascot", "Tony the Tiger | Toucan Sam | Cap'n Crunch | The Trix Rabbit | Count Chocula | Lucky the Leprechaun | Snap, Crackle and Pop | The Honey Nut Cheerios bee", { set: "mascot" }),
   pop("ad-mascot", "The best mascot in advertising", "The Kool-Aid Man | The Energizer Bunny | The GEICO Gecko | Mr. Clean | The Pillsbury Doughboy | Chester Cheetah | The Aflac Duck | The Michelin Man", { set: "mascot" }),
 
@@ -81,8 +80,8 @@ export const TOPICS: readonly Topic[] = [
   /* Television                                                        */
   /* ---------------------------------------------------------------- */
   pop("sitcom", "The best sitcom of all time", "Seinfeld | Friends | Cheers | The Office | The Golden Girls | I Love Lucy | Frasier | Schitt's Creek", { easy: true }),
-  pop("theme-song", "The best TV theme song", "Cheers | Friends | The Jeffersons | The Golden Girls | The Fresh Prince of Bel-Air | Game of Thrones | Mission: Impossible | Gilligan's Island", { set: "song" }),
-  pop("tv-friends", "The best TV friends to hang out with", "The gang from Friends | The Golden Girls | The gang from Seinfeld | The Stranger Things kids | The regulars at Cheers | The Big Bang Theory guys | The Scooby-Doo gang | The New Girl roommates"),
+  pop("theme-song", "The best theme song", "Cheers | Friends | The Jeffersons | The Golden Girls | The Fresh Prince of Bel-Air | Game of Thrones | Mission: Impossible | Gilligan's Island", { set: "song" }),
+  pop("tv-friends", "The best made-up friends to have", "The gang from Friends | The Golden Girls | The gang from Seinfeld | The Stranger Things kids | The regulars at Cheers | The Big Bang Theory guys | The Scooby-Doo gang | The New Girl roommates"),
   pop("tv-bar", "The best bar in a movie or show", "Cheers | Moe's Tavern | The cantina in Star Wars | MacLaren's Pub | Paddy's Pub | The bar in Road House | Rick's in Casablanca | The Drunken Clam"),
   pop("game-show", "The best game show", "Jeopardy! | Wheel of Fortune | The Price Is Right | Family Feud | Press Your Luck | Deal or No Deal | Supermarket Sweep | Hollywood Squares"),
   pop("reality-show", "The best reality show", "Survivor | The Amazing Race | Top Chef | The Bachelor | Shark Tank | American Idol | RuPaul's Drag Race | Storage Wars"),
@@ -98,7 +97,7 @@ export const TOPICS: readonly Topic[] = [
   pop("dance-floor", "The song that fills a dance floor", "Dancing Queen | September | Billie Jean | Mr. Brightside | Uptown Funk | Shout | Yeah! | Love Shack", { set: "song" }),
   pop("karaoke", "The best karaoke song", "Don't Stop Believin' | Sweet Caroline | Livin' on a Prayer | I Will Survive | Bohemian Rhapsody | Total Eclipse of the Heart | Friends in Low Places | Islands in the Stream", { set: "song", easy: true }),
   pop("slow-dance", "The best song for a slow dance", "Unchained Melody | At Last | Wonderful Tonight | Endless Love | Can't Help Falling in Love | Let's Stay Together | The Lady in Red | My Girl", { set: "song" }),
-  pop("one-hit", "The best one-hit wonder", "Come On Eileen | Macarena | Baby Got Back | Who Let the Dogs Out | 867-5309 | Mambo No. 5 | Stacy's Mom | Tubthumping", { set: "song" }),
+  pop("one-hit", "The best one-hit wonder", "Come On Eileen | Macarena | Tainted Love | Who Let the Dogs Out | 867-5309 | Mambo No. 5 | Stacy's Mom | Tubthumping", { set: "song" }),
   pop("earworm", "The song that stays in your head", "Baby Shark | It's a Small World | Y.M.C.A. | Macarena | Call Me Maybe | Don't Worry, Be Happy | The Final Countdown | Never Gonna Give You Up", { set: "song" }),
   pop("beatles", "The best Beatles song", "Hey Jude | Let It Be | Yesterday | Here Comes the Sun | Come Together | Twist and Shout | Yellow Submarine | All You Need Is Love", { set: "song" }),
   pop("holiday-song", "The best holiday song", "Jingle Bell Rock | White Christmas | Last Christmas | Silent Night | Feliz Navidad | The Chanukah Song | The Mariah Carey one | The one with the chipmunks", { set: "xmas" }),
@@ -123,10 +122,10 @@ export const TOPICS: readonly Topic[] = [
   life("hot-dog", "The best thing on a hot dog", "Mustard | Ketchup | Relish | Chili | Sauerkraut | Onions | Cheese | Nothing at all", { set: "sauce" }),
   life("chip-dip", "The best thing to dip a chip in", "Salsa | Guacamole | Queso | French onion dip | Ranch | Spinach dip | Hummus | Bean dip", { set: "sauce" }),
   life("breakfast", "The best breakfast", "Pancakes | Waffles | Bacon and eggs | Cereal | A bagel | Cold pizza | A breakfast burrito | Just coffee", { set: "breakfast", easy: true }),
-  life("breakfast-buffet", "The best thing at a breakfast buffet", "The waffle maker | The bacon | The omelet station | Tiny muffins | The cereal dispenser | The juice machine | A third plate | The melon nobody takes", { set: "breakfast" }),
+  life("breakfast-buffet", "The best thing at a breakfast buffet", "The waffle maker | The bacon | The omelet station | Tiny muffins | The cereal dispenser | The juice machine | The conveyor belt toaster | The melon nobody takes", { set: "breakfast" }),
   life("toast-top", "The best thing to put on toast", "Butter | Jam | Peanut butter | Avocado | Cinnamon sugar | Nutella | Honey | An egg", { set: "breakfast" }),
   life("sandwich", "The best sandwich", "Grilled cheese | The BLT | Peanut butter and jelly | The Reuben | The club | The cheesesteak | The meatball sub | The tuna melt", { easy: true }),
-  life("potato", "The best thing to do with a potato", "Fries | Tater tots | Mashed | Baked | Hash browns | Chips | Potato salad | Potato pancakes", { easy: true }),
+  life("potato", "The best form of potato", "Fries | Tater tots | Mashed | Baked | Hash browns | Chips | Potato salad | Potato pancakes", { easy: true }),
   life("ice-cream", "The best ice cream flavor", "Vanilla | Chocolate | Mint chocolate chip | Cookie dough | Strawberry | Pistachio | Butter pecan | Cookies and cream", { set: "sweet", easy: true }),
   life("pie", "The best pie", "Apple | Pumpkin | Pecan | Key lime | Cherry | Lemon meringue | Banana cream | Chicken pot pie", { set: "sweet" }),
   life("cookie", "The best cookie", "Chocolate chip | Oatmeal raisin | Oreo | Thin Mint | Snickerdoodle | Peanut butter | Gingerbread | Fortune cookie", { set: "sweet" }),
@@ -164,7 +163,7 @@ export const TOPICS: readonly Topic[] = [
   /* ---------------------------------------------------------------- */
   /* Out and about                                                     */
   /* ---------------------------------------------------------------- */
-  life("bar-seat", "The best seat at a bar", "The corner | The far end | Right in the middle | By the taps | Near the kitchen | Under the TV | A booth | The stool that wobbles", { set: "bar", easy: true }),
+  life("bar-seat", "The best seat at a bar", "The corner | The far end | Right in the middle | By the taps | Near the kitchen | With a view of the game | A booth | The stool that wobbles", { set: "bar", easy: true }),
   life("bar-game", "The best thing to play in a bar", "Darts | Pool | Pinball | Shuffleboard | Foosball | Trivia | The jukebox | Skee-Ball", { set: "bar" }),
   life("plane-seat", "The best seat on a plane", "Window, up front | Aisle, up front | Window, over the wing | The exit row | Aisle, near the restroom | Middle, both armrests | The very last row | The pilot's"),
   life("theater", "The best thing about a movie theater", "The popcorn | The trailers | Reclining seats | The air conditioning | Candy you snuck in | An empty row | A giant soda | Nobody can call you"),

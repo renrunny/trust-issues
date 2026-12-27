@@ -1,12 +1,12 @@
 /**
  * The sentences that are put together: at which table somebody is, what a
- * thumb gave away, and the bill at the end. Every one of them has to be true
+ * finger gave away, and the bill at the end. Every one of them has to be true
  * however people order: tests/games/try-the-fish.test.ts goes through all of
  * them. Pure and without the menu, so a screen may import it.
  */
 
 import type { PlayerId } from "@/hub/contract";
-import type { Fate, Trail, Where } from "./engine";
+import { LOOKS, type Fate, type Trail, type Where } from "./engine";
 
 /** Never he or she: we don't ask. */
 type Name = (id: PlayerId) => string;
@@ -36,6 +36,17 @@ export function walkLine(ids: readonly PlayerId[], where: Readonly<Record<Player
   return far.length ? `If ${list(far.map(name))} ${far.length > 1 ? "aren't" : "isn't"} right beside you, get up. Waiters walk.` : null;
 }
 
+/**
+ * The one line at the bottom of the guest's menu. It is all the teaching there
+ * is, so it always says the next thing to do. `looks`: how many dishes the
+ * finger has been on, the one under it now included. `down`: it is on one now.
+ */
+export function hintLine(looks: number, down: boolean): string {
+  if (!looks) return "Ask first. Then point.";
+  if (looks < LOOKS) return "Now point at another one.";
+  return down ? "Ordering. Lift to stop." : "Hold one to order it.";
+}
+
 /** What it is called on the plate and on the menu. */
 export const FATE: Readonly<Record<Fate, string>> = { old: "The old fish", best: "The chef's best", fine: "Just dinner" };
 
@@ -43,25 +54,25 @@ export const FATE: Readonly<Record<Fate, string>> = { old: "The old fish", best:
 export type How =
   /** Held for as long as it takes. */
   | "ordered"
-  /** Time was up, and this is what the thumb was on last. */
+  /** Time was up, and this is what the finger was on last. */
   | "late"
   /** Nothing was touched, so the kitchen chose. The kitchen has fish. */
   | "kitchen";
 
-/** Where the thumb had been: the third line of a reveal. `who` is "You" on that guest's own phone. */
-export function thumbLine(who: string, how: How, fate: Fate, trail: Trail): string {
+/** Where the finger had been: the third line of a reveal. `who` is "You" on that guest's own phone. */
+export function fingerLine(who: string, how: How, fate: Fate, trail: Trail): string {
   const you = who === "You";
   if (how === "kitchen") return `${who} ordered nothing. The kitchen has fish.`;
-  if (how === "late") return `Time was up. ${you ? "You get" : `${who} gets`} what the thumb was on.`;
+  if (how === "late") return `Time was up. ${you ? "You get what your" : `${who} gets what the`} finger was on.`;
   const had = `${who} had`;
   if (fate === "old") {
     if (trail.back) return `${had} left it. ${who} came back for it.`;
-    return trail.best ? `${had} a thumb on the chef's best. And moved on.` : `${who} never touched the chef's best.`;
+    return trail.best ? `${had} a finger on the chef's best. And moved on.` : `${who} never touched the chef's best.`;
   }
-  if (fate === "best") return trail.old ? `${had} a thumb on the old fish. And got away.` : `${who} never touched the old fish.`;
+  if (fate === "best") return trail.old ? `${had} a finger on the old fish. And got away.` : `${who} never touched the old fish.`;
   if (trail.old && trail.best) return `${who} touched all three and took this one.`;
-  if (trail.old) return `${had} a thumb on the old fish. Close.`;
-  return trail.best ? `${had} a thumb on the chef's best. And moved on.` : `${who} went straight for it.`;
+  if (trail.old) return `${had} a finger on the old fish. Close.`;
+  return trail.best ? `${had} a finger on the chef's best. And moved on.` : `${who} went straight for it.`;
 }
 
 /** For a waiter who gets nothing because nobody was there to be one. */

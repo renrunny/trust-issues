@@ -26,7 +26,7 @@ const meta: GameMeta = {
       type: "choice",
       key: "minutes",
       label: "How long?",
-      hint: "It runs beside your conversation. Give or take two minutes.",
+      hint: "It runs beside your conversation. Give or take a few minutes.",
       choices: [
         { value: 10, label: "10 minutes" },
         { value: 15, label: "15 minutes" },
@@ -36,10 +36,10 @@ const meta: GameMeta = {
     },
   ],
   howto: [
-    "Five things that might happen. Put your two coasters on them. They count after 30 seconds.",
-    "Every minute that a thing doesn't happen, it pays 1 more. Everybody on it shares.",
-    "It happened? Tap it, and somebody else has to have seen it too.",
-    "You can't do it yourself. You can trick a friend into it.",
+    "Put two coasters on things that might happen. The longer it takes, the more it pays.",
+    "It happened? Tap it. Somebody else has to say so too.",
+    "You can't do it yourself. You can get a friend to do it.",
+    "Then leave the phones on the bar and talk. That's when things happen.",
   ],
   // One phone each and no TV: it is played sitting side by side.
   pocket: { only: true },

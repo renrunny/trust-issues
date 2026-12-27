@@ -5,18 +5,15 @@ import {
   flightsFrom,
   HIT,
   inHand,
-  isFull,
   isLast,
   KINDS,
   LAST_TIMES,
   over,
-  ROOM,
   ROUNDS,
   settle,
   showTimes,
   SNACK,
   stillLands,
-  STOOL,
   worth,
   type Act,
   type Kind,
@@ -25,8 +22,8 @@ import {
   type Settled,
 } from "@/games/pie/engine";
 import meta from "@/games/pie/meta";
-import rules, { CLOSING_SECONDS, NOBODY_SECONDS, PICK_SECONDS, type State, type View } from "@/games/pie/rules";
-import { ateLine, comingLine, duckNote, headline, leftLabel, lookLine, ownLook, pieNote, showLines, throwNote, thrownLook } from "@/games/pie/told";
+import rules, { CLOSING_SECONDS, pickSeconds, type State, type View } from "@/games/pie/rules";
+import { comingLine, duckNote, HANDS_OFF, headline, leftLabel, lookLine, ownLook, pieNote, roundLine, showLines, throwNote, thrownLook } from "@/games/pie/told";
 import type { Seat } from "@/hub/contract";
 import { ems } from "@/hub/kit/text";
 import { returnTable } from "@/hub/table";
@@ -105,19 +102,15 @@ describe("one round", () => {
     expect(r.pies).toMatchObject([{ by: "a", at: "c" }]);
   });
 
-  it("keeps two pies over a head at most, and whoever finds no room eats theirs", () => {
-    const winners = new Set<string>();
-    for (let seed = 1; seed <= 40; seed++) {
-      const r = round({ acts: { b: cream("a"), c: cream("a"), d: frozen("a") } }, seed);
-      expect(over(r.pies, "a")).toHaveLength(ROOM);
-      expect(Object.values(r.ate)).toEqual(["a"]);
-      const [ate] = Object.keys(r.ate);
-      expect(r.did[ate]).toBe("snack");
-      expect(r.won[ate]).toBe(SNACK);
-      winners.add(ate);
-    }
-    // Chance decides, not whose phone was quicker.
-    expect([...winners].sort()).toEqual(["b", "c", "d"]);
+  it("lets everybody throw at the same head, and one duck is good for all of it", () => {
+    const seven = ["b", "c", "d", "e", "f", "g", "h"];
+    const here = ["a", ...seven];
+    const up = round({ here, acts: Object.fromEntries(seven.map((id) => [id, cream("a")])) }).pies;
+    expect(over(up, "a")).toHaveLength(7);
+    const hit = round({ round: 5, here, acts: { a: snack }, pies: up });
+    expect(hit.landings).toMatchObject([{ at: "a", how: "hit" }]);
+    expect(hit.won).toEqual({ a: 0, ...Object.fromEntries(seven.map((id) => [id, HIT.cream])) });
+    expect(round({ round: 5, here, acts: { a: duck }, pies: up }).won).toEqual({ a: DODGE, ...Object.fromEntries(seven.map((id) => [id, 0])) });
   });
 
   it("counts everything double in the last round", () => {
@@ -130,9 +123,8 @@ describe("one round", () => {
     expect(round({ acts: {}, pies }).landings[0]).toMatchObject({ how: "hit" });
     const gone = round({ acts: {}, pies, away: ["a"] });
     expect(gone.landings[0].how).toBe("stool");
-    // As much as a snack: throwing at an empty stool is nobody's living.
-    expect(gone.won.b).toBe(STOOL);
-    expect(STOOL).toBe(SNACK);
+    // A pie that hits nobody pays nobody, so nobody can live off the restroom.
+    expect(gone.won).toEqual({ a: 0, b: 0, c: 0, d: 0 });
     expect(round({ acts: { a: snack }, pies, away: ["a"] }).landings[0].how).toBe("hit");
   });
 
@@ -177,7 +169,7 @@ describe("the show", () => {
 describe("the game", () => {
   it("has eight rounds, and nothing can land in the first", () => {
     const t = table(3);
-    expect(mine(t, "p1")).toMatchObject({ round: 1, rounds: 8, mine: { coming: 0, can: { duck: "nothing", pies: { cream: "yes", frozen: "yes" }, at: ["p2", "p3"] } } });
+    expect(mine(t, "p1")).toMatchObject({ round: 1, rounds: 8, mine: { coming: 0, can: { duck: true, pies: { cream: "yes", frozen: "yes" }, at: ["p2", "p3"] } } });
     t.play();
     expect(t.steps.filter((s) => s.startsWith("pick"))).toEqual(Array.from({ length: 8 }, (_, i) => `pick:${i + 1}`));
   });
@@ -196,16 +188,22 @@ describe("the game", () => {
     const t = table(2);
     play(t, { p1: frozen("p2"), p2: snack });
     play(t, { p1: snack, p2: duck });
-    expect(mine(t, "p2").mine!.can.duck).toBe("knees");
+    expect(mine(t, "p2").mine!.can.duck).toBe(false);
     expect(mine(t, "p1").knees).toEqual(["p2"]);
     expect(t.move("p2", duck, { quiet: true })).toMatchObject({ ok: false, message: "You ducked last round. Your knees say no." });
     play(t, { p1: snack, p2: snack });
     expect(state(t).knees).toEqual([]);
   });
 
-  it("doesn't let anybody duck when nothing is over them", () => {
+  it("lets anybody duck at nothing at all, and that counts", () => {
     const t = table(2);
-    expect(t.move("p1", duck, { quiet: true })).toMatchObject({ ok: false, message: "Nothing is coming for you. Sit up straight." });
+    toShow(t, { p1: duck, p2: cream("p1") });
+    expect(state(t).show).toMatchObject({ flinched: [{ id: "p1", times: 1 }], won: { p1: 0, p2: 0 } });
+    t.pass();
+    // And now the knees are gone, and here it is.
+    toShow(t, { p1: snack, p2: snack });
+    expect(state(t).show!.landings).toMatchObject([{ at: "p1", how: "hit", before: "nothing" }]);
+    expect(showLines(state(t).show!, 2, (id) => id).main).toBe("p1 ducked one round too early.");
   });
 
   it("gives everybody one cream and one frozen pie, and gives them back when they land", () => {
@@ -217,20 +215,21 @@ describe("the game", () => {
     expect(mine(t, "p1").mine!.can.pies).toEqual({ cream: "yes", frozen: "up" });
   });
 
-  it("doesn't let anybody throw at a head with two pies over it, at themselves, or at nobody", () => {
+  it("doesn't let anybody throw at themselves, or at nobody", () => {
     const t = table(4);
     play(t, { p1: frozen("p4"), p2: frozen("p4"), p3: snack, p4: snack });
-    expect(mine(t, "p3").mine!.can.at).toEqual(["p1", "p2"]);
-    expect(t.move("p3", cream("p4"), { quiet: true })).toMatchObject({ ok: false, message: "Dee has two up there already." });
+    // However many there are over it already, there is room for one more.
+    expect(mine(t, "p3").mine!.can.at).toEqual(["p1", "p2", "p4"]);
+    t.move("p3", cream("p4"));
     expect(t.move("p3", cream("p3"), { quiet: true })).toMatchObject({ ok: false, message: "Not at yourself. That's called a snack." });
-    expect(t.move("p3", cream("p9"), { quiet: true })).toMatchObject({ ok: false, message: "There's nobody there to throw at." });
+    expect(t.move("p3", cream("p9"), { quiet: true })).toMatchObject({ ok: false, message: "Nobody's on that stool." });
   });
 
   it("only takes cream in round seven, and nothing any more in round eight", () => {
     const t = table(2);
     for (let i = 1; i < 7; i++) play(t, { p1: snack, p2: snack });
     expect(mine(t, "p1").mine!.can.pies).toEqual({ cream: "yes", frozen: "late" });
-    expect(t.move("p1", frozen("p2"), { quiet: true })).toMatchObject({ ok: false, message: "A frozen one wouldn't land in time any more." });
+    expect(t.move("p1", frozen("p2"), { quiet: true })).toMatchObject({ ok: false, message: "Too late for a frozen one. It wouldn't land in time." });
     play(t, { p1: cream("p2"), p2: snack });
     expect(mine(t, "p1").mine!.can.pies).toEqual({ cream: "late", frozen: "late" });
     expect(t.move("p1", cream("p2"), { quiet: true })).toMatchObject({ ok: false, message: "Too late to throw. Nothing lands after this." });
@@ -240,7 +239,7 @@ describe("the game", () => {
     const t = table(2);
     for (let i = 1; i < 7; i++) play(t, { p1: snack, p2: snack });
     play(t, { p1: cream("p2"), p2: snack });
-    for (const id of ["p1", "p2"]) expect(mine(t, id)).toMatchObject({ round: 8, last: true, times: 2, mine: { coming: null, can: { duck: "yes" } } });
+    for (const id of ["p1", "p2"]) expect(mine(t, id)).toMatchObject({ round: 8, last: true, times: 2, mine: { coming: null, can: { duck: true } } });
     // The others can still look up.
     expect(mine(t, "p1").look!.p2).toEqual([{ kind: "cream", left: 0, mine: true }]);
     play(t, { p1: duck, p2: snack });
@@ -288,15 +287,6 @@ describe("the game", () => {
     expect(mine(t, "p3").wall).toHaveLength(1);
   });
 
-  it("tells only the thrower that there was no room", () => {
-    const t = table(4);
-    toShow(t, { p1: frozen("p4"), p2: frozen("p4"), p3: frozen("p4"), p4: snack });
-    const [ate] = Object.keys(state(t).ate);
-    for (const id of ["p1", "p2", "p3", "p4"]) expect(mine(t, id).ate).toBe(id === ate ? "p4" : undefined);
-    expect(JSON.stringify(t.view(null))).not.toContain('"ate"');
-    expect(state(t).show!.did[ate]).toBe("snack");
-  });
-
   it("shares the win between equals, and knows who ducked at nothing the most", () => {
     const seats = ["Ana", "Bo", "Cy"].map((name, i) => ({ id: `p${i + 1}`, name, avatar: i, bot: false, connected: true, gone: false })) as Seat[];
     const end = (s: number[], f: number[]) => {
@@ -340,7 +330,7 @@ describe("time", () => {
     expect(state(t).show!.did.p2).toBe("throw");
     const res = t.move("p2", snack, { quiet: true, step: "pick:1" });
     expect(res).toMatchObject({ ok: false, code: "stale" });
-    expect(t.move("p2", snack, { quiet: true })).toMatchObject({ ok: false, message: "Hands off. Look up." });
+    expect(t.move("p2", snack, { quiet: true })).toMatchObject({ ok: false, message: HANDS_OFF });
   });
 
   it("scores nothing for a phone that does nothing", () => {
@@ -362,7 +352,7 @@ describe("time", () => {
     }
     expect(mine(t, "p1").away).toEqual(["p3"]);
     expect(rules.waiting(state(t))).toEqual(["p1", "p2"]);
-    expect(t.move("p1", cream("p3"), { quiet: true })).toMatchObject({ ok: false, message: "Cy is away. You'd only hit the stool." });
+    expect(t.move("p1", cream("p3"), { quiet: true })).toMatchObject({ ok: false, message: "Nobody's on that stool." });
     t.move("p1", snack);
     t.move("p2", snack);
     expect(mine(t, "p1").closing).toBe(true);
@@ -380,29 +370,42 @@ describe("time", () => {
     expect(rules.waiting(state(t))).toEqual(["p1", "p2", "p3"]);
   });
 
-  it("gets itself over with when nobody is there, and is still open to whoever comes back", () => {
-    const t = table(2);
-    for (let i = 0; i < 4; i++) {
-      while (state(t).phase !== "show") t.pass();
-      t.pass();
-    }
-    expect(rules.waiting(state(t))).toEqual([]);
-    expect(left(t)).toBeCloseTo(NOBODY_SECONDS, 1);
+  it("waits as before when all of them are talking, and takes them all back with the first tap", () => {
+    const t = table(3);
+    play(t, { p1: snack, p2: snack, p3: snack });
+    const from = t.now;
+    while (t.now - from < 75_000) t.pass();
+    // A minute and a quarter with the phones on the bar, and there is a game left to come back to.
+    expect(state(t).round).toBeLessThan(ROUNDS - 1);
+    expect(mine(t, "p1").away).toEqual([]);
+    while (state(t).phase !== "pick") t.pass();
+    expect(rules.waiting(state(t))).toEqual(["p1", "p2", "p3"]);
+    expect(left(t)).toBeCloseTo(pickSeconds(5), 1);
     t.move("p1", snack);
-    expect(mine(t, "p1").closing).toBe(true);
-    while (state(t).phase !== "show") t.pass();
-    expect(state(t).show!.won).toEqual({ p1: SNACK, p2: 0 });
+    expect(rules.waiting(state(t))).toEqual(["p2", "p3"]);
+    expect(mine(t, "p1")).toMatchObject({ closing: false, away: [], mine: { can: { at: ["p2", "p3"] } } });
+    t.play();
   });
 
-  it("gives more time to the two rounds that explain the game", () => {
-    expect(PICK_SECONDS[0]).toBeGreaterThan(PICK_SECONDS[1]);
+  it("gives more time to the two rounds that explain the game, and to the dark one", () => {
+    expect([1, 2, 3, 7, 8].map(pickSeconds)).toEqual([24, 18, 14, 14, 18]);
     const t = table(2);
-    expect(left(t)).toBeCloseTo(PICK_SECONDS[0], 1);
-    play(t, { p1: snack, p2: snack });
-    expect(left(t)).toBeCloseTo(PICK_SECONDS[1], 1);
-    play(t, { p1: snack, p2: snack });
-    play(t, { p1: snack, p2: snack });
-    expect(left(t)).toBeCloseTo(PICK_SECONDS[2], 1);
+    for (let r = 1; r <= ROUNDS; r++) {
+      expect(left(t)).toBeCloseTo(pickSeconds(r), 1);
+      play(t, { p1: snack, p2: snack });
+    }
+    expect(t.over).toBe(true);
+  });
+
+  it("stands still while it is paused, whatever it is doing", () => {
+    for (const phase of ["pick", "lock", "show"] as const) {
+      const t = table(2);
+      while (state(t).phase !== phase) t.pass();
+      const before = [left(t), JSON.stringify(state(t))];
+      t.pause(300_000);
+      expect([left(t), JSON.stringify(state(t))], phase).toEqual(before);
+      t.play();
+    }
   });
 
   it("is over in about three minutes, with two and with eight", () => {
@@ -417,27 +420,42 @@ describe("time", () => {
 });
 
 describe("somebody leaves", () => {
-  it("takes their pies with them, and whoever chose them chooses again", () => {
+  it("leaves what they threw in the air, and it still lands", () => {
     const t = table(3);
-    play(t, { p1: frozen("p2"), p2: frozen("p1"), p3: frozen("p1") });
-    t.move("p1", duck);
-    t.move("p2", cream("p3"));
+    play(t, { p1: snack, p2: snack, p3: cream("p1") });
     t.leave("p3");
-    expect(state(t).pies.map((p) => p.by).sort()).toEqual(["p1", "p2"]);
-    // There is still a pie over p1, so that duck stands. The throw at p3 doesn't.
-    expect(Object.keys(state(t).acts)).toEqual(["p1"]);
-    expect(rules.waiting(state(t))).toEqual(["p2"]);
+    expect(mine(t, "p1").mine!.coming).toBe(1);
+    toShow(t, { p1: snack, p2: snack });
+    expect(state(t).show!.landings).toMatchObject([{ at: "p1", how: "hit", pies: [{ by: "p3", points: HIT.cream }] }]);
+    t.pass();
+    expect(state(t).scores).toEqual({ p1: SNACK, p2: 2 * SNACK, p3: HIT.cream });
+    t.play();
+  });
+
+  it("asks again whoever was going to throw at them, also somebody who has only just come back", () => {
+    const t = table(4);
+    for (let i = 0; i < 2; i++) play(t, { p1: snack, p2: snack, p4: snack });
+    expect(mine(t, "p1").away).toEqual(["p3"]);
+    t.move("p3", cream("p4"));
+    t.move("p1", snack);
+    t.move("p2", snack);
+    t.leave("p4");
+    expect(Object.keys(state(t).acts)).toEqual(["p1", "p2"]);
+    expect(rules.waiting(state(t))).toEqual(["p3"]);
+    expect(mine(t, "p1").away).toEqual([]);
     expect(left(t)).toBeGreaterThanOrEqual(7);
     t.play();
   });
 
-  it("asks again whoever ducked for a pie that has left", () => {
+  it("lets a pie for somebody who has left come down on nobody, and it is back in the hand", () => {
     const t = table(3);
-    play(t, { p1: snack, p2: snack, p3: frozen("p1") });
-    t.move("p1", duck);
+    play(t, { p1: cream("p3"), p2: snack, p3: snack });
     t.leave("p3");
-    expect(state(t).acts).toEqual({});
-    expect(mine(t, "p1").mine).toMatchObject({ act: null, coming: 0, can: { duck: "nothing" } });
+    expect(mine(t, "p1").look).toEqual({ p2: [] });
+    toShow(t, { p1: snack, p2: snack });
+    expect(state(t).show!.landings).toEqual([]);
+    t.pass();
+    expect(mine(t, "p1").mine!.can.pies.cream).toBe("yes");
   });
 
   it("makes it a snack when it is too late to ask again", () => {
@@ -466,7 +484,8 @@ describe("somebody leaves", () => {
     t.people.find((p) => p.id === "p1")!.gone = false;
     t.table = returnTable(t.table, rules, "p1", t.ctx()).table;
     expect(rules.waiting(state(t))).toEqual(["p1", "p2", "p3"]);
-    expect(mine(t, "p1").mine!.can.pies).toEqual({ cream: "yes", frozen: "yes" });
+    // Going out by the back door and in by the front takes no pie off anybody's head.
+    expect(mine(t, "p2").mine!.coming).toBe(state(t).pies.length);
     t.play();
   });
 });
@@ -495,6 +514,20 @@ describe("secrets", () => {
     for (const t of either) expect(mine(t, "p4").mine!.coming).toBe(1);
     const own = (t: TestTable) => JSON.stringify([mine(t, "p4").mine, mine(t, "p4").show, wire(t, null)]);
     expect(own(either[0])).toBe(own(either[1]));
+  });
+
+  it("doesn't tell whoever reads along on an open screen that a cream pie lands now", () => {
+    // What is on p1's screen without a thumb on it, with a cream pie of theirs coming down on p2 this round, and without one.
+    const open = (second: Act) => {
+      const t = table(3);
+      play(t, { p1: frozen("p2"), p2: snack, p3: snack });
+      state(t).pies[0].lands = 5;
+      play(t, { p1: second, p2: snack, p3: snack });
+      const { mine: m, round: r, knees, in: done } = mine(t, "p1");
+      return [throwNote(m!.can, r), duckNote(m!.can, DODGE), comingLine(m!.coming, r), knees, done];
+    };
+    expect(open(cream("p2"))).toEqual(open(snack));
+    expect(open(cream("p2"))[0]).toBe("Cream or frozen");
   });
 
   it("doesn't put pies in the air where everybody can read them, not even how many", () => {
@@ -547,6 +580,7 @@ describe("secrets", () => {
 
 describe("what the phones say", () => {
   const NAMES = ["Christopher", "Aunt Theresa", "Grandma Jo", "Dee", "Eli", "Fay", "Gus", "Hal"];
+  const NUMBERS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
   const id = (i: number) => `p${i}`;
   const name = (x: string) => NAMES[Number(x.slice(1))];
 
@@ -557,12 +591,12 @@ describe("what the phones say", () => {
       const n = 2 + (i % 7);
       const here = Array.from({ length: n }, (_, k) => id(k));
       const now = 2 + Math.floor(rng() * 7);
-      const pies: Pie[] = here.flatMap((at) => Array.from({ length: Math.floor(rng() * 3) }, () => pie(here.filter((x) => x !== at)[Math.floor(rng() * (n - 1))], at, rng() < 0.5 ? "cream" : "frozen", now + (rng() < 0.6 ? 0 : 1))));
+      const pies: Pie[] = here.flatMap((at) => Array.from({ length: Math.floor(rng() * (i % 5 ? 3 : 9)) }, () => pie(here.filter((x) => x !== at)[Math.floor(rng() * (n - 1))], at, rng() < 0.5 ? "cream" : "frozen", now + (rng() < 0.6 ? 0 : 1))));
       const all = rng() < 0.15 ? Math.floor(rng() * 4) : null;
       const acts = Object.fromEntries(
         here.map((me, k) => {
           const x = all ?? Math.floor(rng() * 4);
-          return [me, [snack, duck, cream(here[(k + 1) % n]), undefined][x]];
+          return [me, [snack, duck, isLast(now) ? snack : cream(here[(k + 1) % n]), undefined][x]];
         }),
       );
       const flinches = Object.fromEntries(here.map((h) => [h, Math.floor(rng() * 4)]));
@@ -599,6 +633,8 @@ describe("what the phones say", () => {
         const n = ["", "", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"].indexOf(number ?? "");
         if (n > 0) expect(n, what).toBe(/too early/.test(part) ? r.landings.filter((l) => l.before === "nothing").length : /just in time/.test(part) ? how("ducked").length : /Nothing came/.test(part) ? r.flinched.length : how("hit").length);
         const up = /^(One|Two|Three|Four|Five|Six|Seven|Eight) pies went up/.exec(part)?.[1];
+        const heap = /^(\w+) pies got/.exec(part)?.[1] ?? /ducked (\w+) pies at once/.exec(part)?.[1];
+        if (heap) expect(NUMBERS.indexOf(heap.toLowerCase()), what).toBe(r.landings.find((l) => l.at === who[0])!.pies.length);
         if (up) expect(["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"].indexOf(up), what).toBe(Object.values(r.did).filter((d) => d === "throw").length);
       }
       // Somebody who was hit is never said to have ducked, except too early or at nothing before.
@@ -630,29 +666,31 @@ describe("what the phones say", () => {
     expect([null, 0, 1, 2].map(ownLook)).toEqual(["You: not telling.", "You: nothing.", "You: 1 pie. That's all you get.", "You: 2 pies. That's all you get."]);
   });
 
-  it("says why a button is no use, and never which of my pies is still up there", () => {
-    expect(duckNote("yes", 3)).toBe("3 if a pie lands");
-    expect(duckNote("knees", 3)).toBe("Your knees need a round off");
-    expect(duckNote("nothing", 3)).toBe("Nothing to duck");
-    const note = (c: "yes" | "up" | "late", f: "yes" | "up" | "late", at = ["p2"]) => throwNote({ pies: { cream: c, frozen: f }, at });
-    expect(note("yes", "up")).toBe(note("up", "yes"));
-    expect(note("yes", "yes")).toBe(note("up", "yes"));
-    expect(note("up", "up")).toBe("Nothing to throw right now");
-    expect(note("late", "late")).toBe("Too late to throw");
-    expect(note("yes", "yes", [])).toBe("Nobody to throw at");
+  it("says why a button is no use", () => {
+    expect(duckNote({ duck: true }, 3)).toBe("3 if a pie lands");
+    expect(duckNote({ duck: false }, 3)).toBe("Your knees need a round off");
+    expect([1, 6, 7, 8].map((r) => throwNote({ at: ["p2"] }, r))).toEqual(["Cream or frozen", "Cream or frozen", "Cream only", "Too late to throw"]);
+    expect(throwNote({ at: [] }, 3)).toBe("Nobody to throw at");
     expect([1, 5, 6].map((r) => pieNote("frozen", "yes", r))).toEqual(["Lands in 2, 3 or 4 rounds", "Lands in 2 or 3 rounds", "Lands in 2 rounds"]);
+    expect(pieNote("frozen", "late", 7)).toBe("Wouldn't land in time");
+    expect(pieNote("cream", "up", 7)).toBe("Still up there");
     expect(pieNote("cream", "yes", 7)).toBe("Lands next round");
+    expect([7, 8].map(roundLine)).toEqual(["Round 7 of 8", "Last round. Double."]);
   });
 
   it("tells whoever looks up who is about to get it", () => {
     const p = (left: number) => ({ kind: "cream" as const, left, mine: false });
-    expect(lookLine({ p3: [p(0)], p4: [p(2)] }, name)).toBe("Dee. This round. Act natural.");
-    expect(lookLine({ p3: [p(0), p(1)], p4: [p(0)] }, name)).toBe("Dee and Eli. This round. Act natural.");
-    expect(lookLine({ p3: [p(0)], p4: [p(0)], p5: [p(0)] }, name)).toBe("Three of them. This round. Act natural.");
-    expect(lookLine({ p3: [p(1)], p4: [] }, name)).toBe("Nothing lands on them this round.");
-    expect(lookLine({ p3: [], p4: [] }, name)).toBe("Nothing is over anybody else.");
+    const line = (look: Parameters<typeof lookLine>[0], knees: string[] = []) => lookLine(look, knees, name);
+    expect(line({ p3: [p(0)], p4: [p(2)] })).toBe("Dee. This round. Act natural.");
+    expect(line({ p3: [p(0), p(1)], p4: [p(0)] })).toBe("Dee and Eli. This round. Act natural.");
+    expect(line({ p3: [p(0)], p4: [p(0)], p5: [p(0)] })).toBe("Three of them. This round. Act natural.");
+    expect(line({ p3: [p(1)], p4: [] })).toBe("Nothing lands on them this round.");
+    expect(line({ p3: [], p4: [] })).toBe("Nothing is over anybody else.");
+    // The best thing there is to see up there: somebody who can't do anything about it.
+    expect(line({ p1: [p(0)], p4: [] }, ["p1", "p4"])).toBe("Aunt Theresa. This round. Can't even duck. Act natural.");
+    expect(line({ p3: [p(0)], p4: [] }, ["p4"])).toBe("Dee. This round. Act natural.");
+    expect(ems(line({ p1: [p(0)] }, ["p1"]))).toBeLessThanOrEqual(38);
     expect([0, 1, 3].map(leftLabel)).toEqual(["NOW", "1", "3"]);
-    expect(ateLine("p3", name)).toBe("No room over Dee. You ate your pie instead.");
     expect([null, snack, duck].map((act) => thrownLook(act, name))).toEqual([null, null, null]);
     expect([cream("p3"), frozen("p3")].map((act) => thrownLook(act, name))).toEqual(["You threw a cream pie at Dee.", "You threw a frozen pie at Dee."]);
   });
@@ -675,9 +713,10 @@ type Habit = (w: World, me: string, rng: Rng) => Act;
 const gauss = (rng: Rng) => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());
 const any = <T,>(a: readonly T[], rng: Rng) => a[Math.floor(rng() * a.length)];
 const leader = (w: World, ids: string[], rng: Rng) => ids.map((x) => [w.scores[x] + rng(), x] as const).sort((a, b) => b[0] - a[0])[0][1];
+/** Ducking at nothing is allowed, but nobody who wants to win does it. */
 const mayDuck = (w: World, me: string) => !w.knees.includes(me) && (isLast(w.round) || over(w.pies, me).length > 0);
 const has = (w: World, me: string, k: Kind) => stillLands(k, w.round) && inHand(w.pies, me, k);
-const heads = (w: World, me: string) => w.ids.filter((x) => x !== me && !isFull(w.pies, x));
+const heads = (w: World, me: string) => w.ids.filter((x) => x !== me);
 
 /** How likely somebody who knows the rules thinks it is that a pie lands now, after `age` rounds up there. */
 function chance(age: number, now: number): number {

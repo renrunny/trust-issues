@@ -26,8 +26,8 @@ const meta: GameMeta = {
   howto: [
     "Secretly put your coaster under the one you want to win. Too many there and it tips over.",
     "Every round, everybody votes one out. Most votes goes. A tie takes two.",
-    "Yours is gone? Pick another one, quietly, for less.",
-    "Two left: last call. More coasters wins, and the early ones are paid best.",
+    "Yours got thrown out? Your coaster slides under another one, for fewer points.",
+    "Two left: stay, or go over for 4. More coasters wins, and you're paid if yours is there.",
   ],
   // One phone each and no TV: it is played sitting side by side.
   pocket: { only: true },

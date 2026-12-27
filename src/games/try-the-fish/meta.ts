@@ -11,9 +11,9 @@ const meta: GameMeta = {
   lateJoin: true,
   standIn: false,
   howto: [
-    "Only the waiter knows which dish is the old fish and which is the chef's best.",
-    "The guest touches two dishes or more, then holds one to order it. Watch that face.",
-    "Old fish: 3 for the waiter. Chef's best: 3 for the guest. Anything else: 1 each.",
+    "Three dishes. One is the old fish, one is the chef's best. Only the waiter knows.",
+    "The guest asks, points at two or more, and holds one to order it. Watch that face.",
+    "Old fish: 3 for the waiter. Chef's best: 3 for the guest. Just dinner: 1 each.",
     "Then you swap jobs. The last round counts double.",
   ],
   // One phone each and no TV: it is played sitting side by side.

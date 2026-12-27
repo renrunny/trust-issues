@@ -2,22 +2,24 @@
  * There's a Pie Coming: what is in the air, what lands, and what that is worth.
  * Pure, so that the rules, the screens, the tests and the simulations agree.
  *
- * Three rules are here because the game breaks without them. Simulated people
+ * Two things are here because the game breaks without them. Simulated people
  * played it both ways, two to eight at a table (tests/games/pie.test.ts keeps
  * a small version of that).
  *
  * - Nobody's knees can duck twice in a row. Without that, ducking for as long
- *   as something is up there wins one and a half times its share, and it needs
- *   no thinking.
+ *   as something is up there wins one and a half times its share with two, three
+ *   or four people, and needs no thinking.
  * - A frozen pie takes two, three or four rounds. If it always took three,
  *   whoever can count to three would know the round: with two players one in
- *   eight would hit.
- * - One cream pie and one frozen pie each, back in your hand when it lands.
- *   Without that, at a table of four or more nearly everybody throws in nearly
- *   every round.
+ *   ten would hit.
+ *
+ * Everybody owns one cream and one frozen pie, and has each back when it has
+ * landed. That is no rule that anybody has to be told: there are two pies in
+ * the picture, and one of them is up there. There is no limit to what can hang
+ * over one head. One duck is good for all of it, and knees see to the rest.
  */
 
-import { randInt, shuffle, type Rng } from "@/game/rng";
+import { randInt, type Rng } from "@/game/rng";
 import type { PlayerId } from "@/hub/contract";
 import type { Scores } from "@/party/rules";
 
@@ -34,10 +36,6 @@ export const DODGE = 3;
 export const HIT: Readonly<Record<Kind, number>> = { cream: 4, frozen: 7 };
 /** How many rounds later it lands. One of these, all equally likely. */
 export const FLIGHTS: Readonly<Record<Kind, readonly number[]>> = { cream: [1], frozen: [2, 3, 4] };
-/** So many pies fit over one head. */
-export const ROOM = 2;
-/** A pie that lands on the stool of somebody who is away. As much as a snack, so that nobody can live off the restroom. */
-export const STOOL = SNACK;
 /** The last round counts double, and it is dark: nobody is told whether something is coming. */
 export const LAST_TIMES = 2;
 /** After so many rounds without an answer somebody is away: no longer waited for, and no longer thrown at. */
@@ -65,14 +63,12 @@ export type Act = { type: "snack" } | { type: "duck" } | { type: "throw"; pie: K
 export const isLast = (round: number): boolean => round >= ROUNDS;
 export const timesOf = (round: number): number => (isLast(round) ? LAST_TIMES : 1);
 
-/** The flights that still land before the place closes. */
+/** The flights that still land before the game is over. */
 export const flightsFrom = (kind: Kind, round: number): number[] => FLIGHTS[kind].filter((f) => round + f <= ROUNDS);
 export const stillLands = (kind: Kind, round: number): boolean => flightsFrom(kind, round).length > 0;
 
 export const over = (pies: readonly Pie[], id: PlayerId): Pie[] => pies.filter((p) => p.at === id);
-/** What everybody else can see is what counts: two pies over a head are enough, also if one of them lands this round. */
-export const isFull = (pies: readonly Pie[], id: PlayerId): boolean => over(pies, id).length >= ROOM;
-/** Everybody has one of each, and gets it back when it lands. */
+/** Everybody has one of each, and has it back when it has landed. */
 export const inHand = (pies: readonly Pie[], id: PlayerId, kind: Kind): boolean => !pies.some((p) => p.by === id && p.kind === kind);
 
 /* ------------------------------------------------------------------ */
@@ -83,7 +79,7 @@ export const inHand = (pies: readonly Pie[], id: PlayerId, kind: Kind): boolean 
 export interface Landing {
   at: PlayerId;
   pies: { by: PlayerId; kind: Kind; points: number }[];
-  /** ducked: it missed. hit: it didn't. stool: nobody was sitting there. */
+  /** ducked: it missed. hit: it didn't. stool: nobody was sitting there, and a pie that hits nobody pays nobody. */
   how: "ducked" | "hit" | "stool";
   /** Set for a hit on somebody who ducked last round and had to stay up for this one: what that duck was for. */
   before: "nothing" | "pie" | null;
@@ -122,8 +118,6 @@ export interface Round {
 export interface Settled extends Outcome {
   /** What is in the air afterwards. */
   pies: Pie[];
-  /** Whose pie found no room, and over which head. They ate it, and it counts as a snack. Only they are told. */
-  ate: Record<PlayerId, PlayerId>;
 }
 
 export const worth = (l: Landing): number => l.pies.reduce((n, p) => n + p.points, 0);
@@ -133,15 +127,13 @@ export function settle({ round, pies, acts, here, away, knees = [], jumpy = [], 
   const won: Scores = Object.fromEntries(here.map((id) => [id, 0]));
   const give = (id: PlayerId, n: number) => void (won[id] = (won[id] ?? 0) + n * times);
 
-  // What goes up. Everybody throws at the same moment, so chance decides who is first where there is no room for all.
+  // What goes up.
   const up = pies.filter((p) => p.lands > round);
-  const ate: Record<PlayerId, PlayerId> = {};
-  for (const id of shuffle(here, rng)) {
+  for (const id of here) {
     const act = acts[id];
     if (act?.type !== "throw") continue;
     const flights = flightsFrom(act.pie, round);
-    if (!flights.length || !here.includes(act.at) || over(up, act.at).length >= ROOM) ate[id] = act.at;
-    else up.push({ by: id, at: act.at, kind: act.pie, from: round, lands: round + flights[randInt(rng, flights.length)] });
+    up.push({ by: id, at: act.at, kind: act.pie, from: round, lands: round + flights[randInt(rng, flights.length)] });
   }
 
   // What comes down.
@@ -149,7 +141,7 @@ export function settle({ round, pies, acts, here, away, knees = [], jumpy = [], 
     const down = over(pies, at).filter((p) => p.lands <= round);
     if (!down.length) return [];
     const how = acts[at]?.type === "duck" ? "ducked" : !acts[at] && away.includes(at) ? "stool" : "hit";
-    const pay = (kind: Kind) => (how === "ducked" ? 0 : how === "stool" ? STOOL : HIT[kind]) * times;
+    const pay = (kind: Kind) => (how === "hit" ? HIT[kind] * times : 0);
     const before = how !== "hit" || !knees.includes(at) ? null : jumpy.includes(at) ? "nothing" : "pie";
     return [{ at, how, before, flinches: flinches[at] ?? 0, pies: down.map((p) => ({ by: p.by, kind: p.kind, points: pay(p.kind) })) }];
   });
@@ -158,8 +150,7 @@ export function settle({ round, pies, acts, here, away, knees = [], jumpy = [], 
   const landed = (id: PlayerId) => landings.find((l) => l.at === id);
   const did: Record<PlayerId, Did> = {};
   for (const id of here) {
-    const act = acts[id];
-    did[id] = !act ? "nothing" : act.type === "throw" && ate[id] !== undefined ? "snack" : act.type;
+    did[id] = acts[id]?.type ?? "nothing";
     if (did[id] === "snack" && landed(id)?.how !== "hit") give(id, SNACK);
     if (did[id] === "duck" && landed(id)) give(id, DODGE);
   }
@@ -174,7 +165,7 @@ export function settle({ round, pies, acts, here, away, knees = [], jumpy = [], 
       (scores[a.at] ?? 0) - (scores[b.at] ?? 0) ||
       here.indexOf(a.at) - here.indexOf(b.at),
   );
-  return { did, landings, flinched: here.filter((id) => did[id] === "duck" && !landed(id)), won, pies: up, ate };
+  return { did, landings, flinched: here.filter((id) => did[id] === "duck" && !landed(id)), won, pies: up };
 }
 
 /* ------------------------------------------------------------------ */

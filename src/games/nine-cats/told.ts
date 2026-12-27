@@ -8,7 +8,7 @@
  */
 
 import type { PlayerId } from "@/hub/contract";
-import type { Outcome } from "./engine";
+import type { Outcome, Shown } from "./engine";
 
 type Name = (id: PlayerId) => string;
 /** What a claim is made of. */
@@ -38,6 +38,17 @@ function who(ids: readonly PlayerId[], name: Name, me?: PlayerId, you = "You"): 
 /** Two people, or you. */
 const plural = (ids: readonly PlayerId[], me?: PlayerId): boolean => ids.length !== 1 || ids[0] === me;
 
+/** Over the pad: what is special about this subject, or null. */
+export function noteLine({ n, times, look, instead }: { n: number; times: number; look: boolean; instead: boolean }): string | null {
+  if (instead) return times > 1 ? "Somebody would rather not. This one counts triple." : "Somebody would rather not. Try this one.";
+  if (times > 1) return "The last one. It counts triple.";
+  if (n === 1) return "Whoever has the most has to explain it.";
+  return look ? "You may go and look." : null;
+}
+
+/** On the button that sends what has been typed. Nobody presses "I can explain" by accident. */
+export const enterLabel = (n: number | null, wild: number | null): string => (n !== null && wild !== null && n >= wild ? "I can explain" : "That's my number");
+
 /** While the numbers come in. It is a tell, too: who takes this long has something to count. Null when nobody is missing. */
 export function countingLine(ids: readonly PlayerId[], name: Name, me?: PlayerId): string | null {
   const others = ids.filter((id) => id !== me);
@@ -56,20 +67,37 @@ export function withoutLine(ids: readonly PlayerId[], name: Name, me?: PlayerId)
   return !ids.length ? null : ids.length > 3 ? `Without ${ids.length} of us` : `Without ${who(ids, name, me, "you")}`;
 }
 
+/** The first time, before the first number: whose number this is. Without it somebody will stop it at their own. */
+export function addedLine(ids: readonly PlayerId[], out: readonly PlayerId[], name: Name, me?: PlayerId): string {
+  const other = ids.find((id) => id !== me);
+  if (ids.length === 2 && me !== undefined && ids.includes(me) && other !== undefined) return `You and ${name(other)}, added up.`;
+  return `${out.length ? "" : "All "}${ids.length} of us, added up.`;
+}
+
+/** While the count runs, on the phone of somebody who has no number in it. */
+export const aloneLine = ({ n, of }: { n: number; of: number }): string => `This one goes on without you.${n < of ? " You're in the next." : ""}`;
+
+/** The count has just ended, and nobody knows yet who was first. Null with two people: one of them did it, and the other one knows. */
+export function stoppedLine({ stopped, people, called }: { stopped: boolean; people: number; called: boolean }): string | null {
+  if (!stopped) return "Nobody?";
+  return called ? "You said it." : people > 2 ? "Who was that?" : null;
+}
+
 /** Who stopped it. */
 export function callLine({ callers, claim }: Pick<Outcome, "callers" | "claim">, name: Name, me?: PlayerId): string {
-  if (!callers.length) return `${claim}, and nobody said a word.`;
+  if (!callers.length) return `It got to ${claim}, and nobody stopped it.`;
   return `${who(callers, name, me)} said no way to ${claim}${callers.length > 1 ? ", together" : ""}.`;
 }
 
 /** Once the total stands. */
 export function verdictLine({ callers, verdict, total, claim }: Pick<Outcome, "callers" | "verdict" | "total" | "claim">, name: Name, me?: PlayerId): string {
-  if (verdict === "asleep") return "That was too high, and nobody said so.";
-  if (verdict === "true") return "Nobody said a word, and nobody had to.";
+  if (verdict === "silent") return total < claim ? "That was too high, and nobody said so." : "Nobody had to. It was true.";
+  /** Four or more away, and twice or half as many. */
+  const far = Math.abs(total - claim) > 3 && Math.max(total, claim) >= 2 * Math.min(total, claim);
   const were = `${who(callers, name, me)} ${plural(callers, me) ? "were" : "was"}`;
-  if (verdict === "on-time") return `${were} right, and right on time.`;
-  if (verdict === "right") return `${were} right, a little late.`;
-  return total === claim ? `At least ${claim}. Exactly ${claim}. ${were} wrong.` : `${were} wrong. It was true all along.`;
+  if (verdict === "right") return total === claim - 1 ? `${were} right, by one.` : far ? `${were} right, and it wasn't even close.` : `${were} right.`;
+  if (total === claim) return `At least ${claim}. Exactly ${claim}. ${were} wrong.`;
+  return far ? `${were} wrong, and it wasn't even close.` : `${were} wrong. It was true all along.`;
 }
 
 /** Who gets what. `out`: somebody was left out of this one. */
@@ -100,11 +128,22 @@ export interface Spotlight {
 }
 
 /** The highest number, and what its owner owes the rest of us. */
-export function spotlight({ rows, most, total }: Pick<Outcome, "rows" | "most" | "total">, name: Name, me?: PlayerId): Spotlight {
+export function spotlight({ rows, most, total, wild }: Pick<Shown, "rows" | "most" | "total" | "wild">, name: Name, me?: PlayerId): Spotlight {
   if (!most.length) return { who: "Nobody", number: "0", line: "Not one of us. Nothing to explain.", aside: null };
   const n = rows[rows.length - 1].n;
   const them = most.length > 3 ? `${most.length} of us` : who(most, name, me);
   if (most.length === rows.length) return { who: them, number: `${n} each`, line: "The same number. Somebody explain that.", aside: null };
+  if (wild) {
+    // They pressed "I can explain". Nobody checks it, and the Carry on button is right there.
+    const mine = most[0] === me;
+    const again = mine ? "You again. What a life you've had." : `${them} again. What a life ${them} has had.`;
+    return {
+      who: them,
+      number: String(n),
+      line: wild > 1 ? again : mine ? "You said you can explain." : `${them} says there's an explanation.`,
+      aside: mine ? "They carry on when they believe it." : "Carry on when you believe it.",
+    };
+  }
   const line = `${them} ${plural(most, me) ? "have" : "has"} some explaining to do.`;
   if (most.length > 1) return { who: them, number: `${n} each`, line, aside: null };
   const from = who(most, name, me, "you");

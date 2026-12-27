@@ -13,7 +13,7 @@ const meta: GameMeta = {
   options: [{ type: "toggle", key: "patient", label: "A patient dog", hint: "Twice as many treats in the bag. For a first walk, or a late one.", default: false }],
   howto: [
     "Lay the phones side by side. One dog lies across all of them, and you are a pair of legs.",
-    "On the ground: tap, and he pulls his legs up. Overhead: hold, and he lies flat.",
+    "Something at your feet: tap, and he hops. Something overhead: hold, and he lies flat.",
     "Every trip costs a treat. When the bag is empty, he sits down and stays there.",
     "Get him home together. And don't wake the cat.",
   ],

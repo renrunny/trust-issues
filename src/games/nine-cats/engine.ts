@@ -15,7 +15,7 @@ import type { PlayerId } from "@/hub/contract";
 
 /** Subjects in one game. */
 export const ROUNDS = 8;
-/** The last one counts this many times. With everything single the leader before it won nine games in ten. */
+/** The last one counts this many times. Whoever leads before it wins nine games in ten if it counts once, eight at 2 and seven at 3. */
 export const LAST_TIMES = 3;
 export const timesOf = (n: number): number => (n >= ROUNDS ? LAST_TIMES : 1);
 /** Subjects in reserve, for "Not this one". */
@@ -23,12 +23,14 @@ export const SPARES = 6;
 /** So many people have to say "Not this one". Two people are asked nothing that one of them would rather not answer. */
 export const nopesNeeded = (people: number): number => (people <= 2 ? 1 : 2);
 
-/** Right, but the number before was too high already. */
+/** Right: this much for whoever said NO WAY. */
 export const RIGHT = 3;
-/** Right, at the first number that was too high. */
-export const ON_TIME = 5;
-/** Wrong: this much for everybody else who is in it. */
-export const WRONG = 2;
+/**
+ * Wrong: this much for everybody else who is in it. At 2 it paid just as well
+ * to enter a number and never say a word, with six people and more. And one
+ * big lie earned twice as much.
+ */
+export const WRONG = 1;
 
 /** Two thumbs this close together (seconds) said it together. */
 export const TOGETHER = 0.1;
@@ -119,6 +121,17 @@ export function ladder({ typ, spread, most }: Pace, people: number, rng: Rng): n
   return claims;
 }
 
+/**
+ * From this number on somebody has either had quite a life, or a slip of the
+ * thumb, or is making it up. Nobody is stopped: the button that sends it says
+ * "I can explain", and if it is the highest, the others hear about that. About
+ * one honest number in a hundred is up there. Null if nobody can have that many.
+ */
+export function wildFrom({ typ, spread, most }: Pace): number | null {
+  const n = Math.ceil(typ + 4 * spread);
+  return n > most ? null : n;
+}
+
 /** When the numbers appear. The rhythm is a little uneven, and once it hesitates. By chance alone. */
 export function planClimb(pace: Pace, people: number, rng: Rng, lead = LEAD): Climb {
   const claims = ladder(pace, people, rng);
@@ -140,13 +153,11 @@ export function rungAt(climb: Pick<Climb, "ticks">, t: number): number {
 /* ------------------------------------------------------------------ */
 
 /**
- * on-time  right, at the first number that was too high
- * right    right, but the number before was too high already
- * wrong    there were that many, or more
- * asleep   nobody said NO WAY, and it was too high
- * true     nobody said NO WAY, and there really were that many
+ * right   somebody said NO WAY, and there were fewer
+ * wrong   somebody said NO WAY, and there were that many, or more
+ * silent  nobody said a word, and nobody gets anything
  */
-export type Verdict = "on-time" | "right" | "wrong" | "asleep" | "true";
+export type Verdict = "right" | "wrong" | "silent";
 
 export interface Outcome {
   /** Everybody's number, in the order in which they turn over: the smallest first, and from the left where they are equal. */
@@ -195,14 +206,11 @@ export function outcome(args: {
     .sort((a, b) => a.by - b.by);
   const rung = Math.max(0, rungAt(climb, callers.length ? first : args.ended));
   const claim = climb.claims[rung];
-  const high = total < claim;
 
-  const verdict: Verdict = !callers.length ? (high ? "asleep" : "true") : !high ? "wrong" : rung === 0 || climb.claims[rung - 1] <= total ? "on-time" : "right";
+  const verdict: Verdict = !callers.length ? "silent" : total < claim ? "right" : "wrong";
   const pay = (id: PlayerId): number => {
-    if (verdict === "on-time" || verdict === "right") return callers.includes(id) ? (verdict === "right" ? RIGHT : ON_TIME) : 0;
-    if (verdict === "wrong") return callers.includes(id) ? 0 : WRONG;
-    // Nobody stopped it, and nobody should have: only if it really went all the way.
-    return verdict === "true" && rung === climb.claims.length - 1 ? WRONG : 0;
+    if (verdict === "silent") return 0;
+    return callers.includes(id) ? (verdict === "right" ? RIGHT : 0) : verdict === "wrong" ? WRONG : 0;
   };
   const best = rows.length ? rows[rows.length - 1].n : 0;
   const at = sums.findIndex((n) => n >= claim);
@@ -236,6 +244,13 @@ export interface ShowTimes {
   verdict: number;
   points: number;
   end: number;
+}
+
+/** What the phones get: what came of it, when to show it, and whether the highest number needs more explaining than usual. */
+export interface Shown extends Outcome {
+  times: ShowTimes;
+  /** 0, or how many times one and the same person has now had the most with a wild number. See wildFrom(). */
+  wild: number;
 }
 
 export function showTimes({ rows }: Pick<Outcome, "rows">): ShowTimes {

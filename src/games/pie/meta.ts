@@ -11,9 +11,9 @@ const meta: GameMeta = {
   standIn: false,
   howto: [
     "Everybody at once: eat a snack for 3 points, duck, or throw a pie at somebody.",
-    "Cream lands next round and pays 4. Frozen takes two to four rounds and pays 7.",
+    "Cream lands next round and pays 4. Frozen takes its time and pays 7.",
     "Everybody can look up and see when a pie lands, except the head it is over.",
-    "Duck as it lands and it misses you. But no knees can duck twice in a row.",
+    "Duck in the round it lands and it misses. But nobody can duck twice in a row.",
   ],
   // One phone each and no TV: it is played sitting side by side.
   pocket: { only: true },

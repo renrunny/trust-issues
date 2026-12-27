@@ -48,8 +48,9 @@ import {
   STORY_SECONDS,
   timesOf,
   type Climb,
-  type Outcome,
-  type ShowTimes,
+  type Pace,
+  type Shown,
+  wildFrom,
 } from "./engine";
 
 export interface State {
@@ -83,7 +84,9 @@ export interface State {
   /** The second of the climb at which it stopped. */
   at: number;
   calls: Record<PlayerId, number>;
-  result: (Outcome & { times: ShowTimes }) | null;
+  result: Shown | null;
+  /** How many times each of us has had the most with a number that takes some believing. */
+  wild: Record<PlayerId, number>;
   scores: Scores;
 }
 
@@ -112,6 +115,8 @@ export interface View {
     /** The highest number that can be entered, and whether that is because there are only so many. */
     most: number;
     only: boolean;
+    /** From this number on the button says "I can explain". Null if there is no such number. */
+    wild: number | null;
     /** You may go and look. */
     look: boolean;
     /** What everybody asks whoever has the most. Null until the show. */
@@ -140,7 +145,7 @@ export interface View {
   /** Only on my own phone. */
   mine?: { number: number | null; nope: boolean; in: boolean; /** The second of the climb at which I hit it. */ called: number | null };
   /** From the show on. */
-  show: (Outcome & { times: ShowTimes }) | null;
+  show: Shown | null;
 }
 
 const topic = (s: State): Subject => subject(s.deck[s.n - 1]);
@@ -150,11 +155,12 @@ function awaited(s: State): PlayerId[] {
   const awake = here(s).filter((id) => (s.missed[id] ?? 0) < MISSES);
   return awake.length >= 2 && !s.patient ? awake : here(s);
 }
+/** What the count is allowed to know about it. */
+const paceOf = (t: Subject): Pace => ({ typ: t.typ, spread: t.spread, most: mostOf(t) });
 const counting = (s: State): PlayerId[] => awaited(s).filter((id) => s.numbers[id] === undefined);
 const answered = (s: State): number => here(s).filter((id) => s.numbers[id] !== undefined).length;
 
 function ask(s: State, table: Table): State {
-  // One person has nothing between them and anybody.
   if (here(s).length < 2) return over(s);
   s.phase = "ask";
   s.from = "ask";
@@ -177,6 +183,11 @@ function ask(s: State, table: Table): State {
 function over(s: State): State {
   s.phase = "over";
   return s;
+}
+
+/** Enough of us would rather not. */
+function refused(s: State): boolean {
+  return s.nopes.length >= nopesNeeded(here(s).length) && spares(s) > 0;
 }
 
 /** Puts a spare where this subject was. The step changes with `used`, so numbers for the old one don't count for the new one. */
@@ -217,8 +228,7 @@ function begin(s: State, table: Table): State {
   s.in = ids;
   s.out = here(s).filter((id) => !ids.includes(id));
   for (const id of here(s)) s.missed[id] = ids.includes(id) ? 0 : (s.missed[id] ?? 0) + 1;
-  const t = topic(s);
-  s.climb = planClimb({ typ: t.typ, spread: t.spread, most: mostOf(t) }, ids.length, table.rng, s.n === 1 ? FIRST_LEAD : LEAD);
+  s.climb = planClimb(paceOf(topic(s)), ids.length, table.rng, s.n === 1 ? FIRST_LEAD : LEAD);
   table.timer(s.climb.end, { steady: true });
   return s;
 }
@@ -232,7 +242,10 @@ function lock(s: State, table: Table): State {
 function show(s: State, table: Table): State {
   s.phase = "show";
   const result = outcome({ ids: s.in, numbers: s.numbers, climb: s.climb!, calls: s.calls, ended: s.at, times: timesOf(s.n) });
-  s.result = { ...result, times: showTimes(result) };
+  const [top, ...others] = result.most;
+  const wild = top !== undefined && !others.length && s.numbers[top] >= (wildFrom(paceOf(topic(s))) ?? Infinity);
+  if (wild) s.wild[top] = (s.wild[top] ?? 0) + 1;
+  s.result = { ...result, times: showTimes(result), wild: wild ? s.wild[top] : 0 };
   table.timer(s.result.times.end, { steady: true });
   return s;
 }
@@ -266,6 +279,7 @@ export default defineRules<State, Move, View>({
         at: 0,
         calls: {},
         result: null,
+        wild: {},
         scores: zeros(table.seats),
       },
       table,
@@ -275,7 +289,7 @@ export default defineRules<State, Move, View>({
   move(s, me, move, table) {
     const asking = s.phase === "ask" || (s.phase === "lock" && s.from === "ask");
     if (move.type === "number") {
-      if (!asking) return refuse("Too late for this one. You're in the next.");
+      if (!asking) return refuse("Too late for this one.");
       const most = mostOf(topic(s));
       if (move.n > most && topic(s).most !== undefined) return refuse(`There are only ${most}. Nice try.`);
       s.numbers[me] = Math.min(move.n, most);
@@ -286,10 +300,10 @@ export default defineRules<State, Move, View>({
       if (s.phase !== "ask") return refuse("Too late. This one stays.");
       if (!spares(s)) return refuse("No more swaps tonight. This one stays.");
       if (!s.nopes.includes(me)) s.nopes.push(me);
-      return s.nopes.length >= nopesNeeded(here(s).length) ? swap(s, table) : s;
+      return refused(s) ? swap(s, table) : s;
     }
     if (!s.climb || (s.phase !== "climb" && !(s.phase === "lock" && s.from === "climb"))) return refuse("Too late. It's over.");
-    if (!s.in.includes(me)) return refuse("You're not in this one. You're in the next.");
+    if (!s.in.includes(me)) return refuse("You're not in this one.");
     if (s.calls[me] !== undefined) return s;
     const now = (s.phase === "lock" ? s.at : 0) + (table.clock?.elapsed ?? 0);
     // However long it took to get here: nobody else has stopped the count meanwhile, or this one was first.
@@ -322,7 +336,8 @@ export default defineRules<State, Move, View>({
       return s;
     }
     if (s.phase === "story") {
-      if (s.n >= ROUNDS) return over(s);
+      // One person has nothing between them and anybody. The last picture stays what it was.
+      if (s.n >= ROUNDS || here(s).length < 2) return over(s);
       s.n++;
       return ask(s, table);
     }
@@ -338,6 +353,8 @@ export default defineRules<State, Move, View>({
     for (const id of s.gone) delete s.numbers[id];
     s.nopes = s.nopes.filter((id) => !s.gone.includes(id));
     if (here(s).length < 2) return over(s);
+    // With fewer of us it takes fewer to say no.
+    if (s.phase === "ask" && refused(s)) return swap(s, table);
     return hurry(s, table);
   },
 
@@ -350,7 +367,7 @@ export default defineRules<State, Move, View>({
       n: s.n,
       of: ROUNDS,
       times: timesOf(s.n),
-      subject: { id: t.id, kind: t.kind, ask: t.ask, have: t.have, unit: t.unit, most: mostOf(t), only: t.most !== undefined, look: !!t.look, tell: shown ? t.tell : null },
+      subject: { id: t.id, kind: t.kind, ask: t.ask, have: t.have, unit: t.unit, most: mostOf(t), only: t.most !== undefined, wild: wildFrom(paceOf(t)), look: !!t.look, tell: shown ? t.tell : null },
       ready: asking ? here(s).filter((id) => s.numbers[id] !== undefined) : [],
       counting: asking ? counting(s) : [],
       go: s.phase === "ask" && s.go,

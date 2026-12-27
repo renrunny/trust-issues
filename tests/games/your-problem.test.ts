@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { seededRng, type Rng } from "@/game/rng";
 import {
   deal,
+  doomed,
   dread,
   dropSeconds,
   FALL_SECONDS,
@@ -17,7 +18,6 @@ import {
   letGo,
   LIMIT,
   LOCK_SECONDS,
-  LOP,
   PAIRS,
   poseOf,
   PULL,
@@ -26,7 +26,6 @@ import {
   resolve,
   rightOf,
   ROUNDS,
-  SAVE,
   SHOW,
   slid,
   swingAt,
@@ -42,8 +41,8 @@ import {
 } from "@/games/your-problem/engine";
 import meta from "@/games/your-problem/meta";
 import rules, { type Move, type State, type View } from "@/games/your-problem/rules";
-import { aThing, THINGS, thing } from "@/games/your-problem/things";
-import { ask, headline, heavyEnd, nextUp, things, told, toldLast, worth } from "@/games/your-problem/told";
+import { aThing, THINGS } from "@/games/your-problem/things";
+import { ask, headline, nextUp, things, told, toldLast, worth } from "@/games/your-problem/told";
 import type { Seat } from "@/hub/contract";
 import { TestTable } from "../hub/harness";
 
@@ -75,7 +74,7 @@ const toRound = (t: TestTable, n: number, x = 0) => {
 /** Puts a tower in front of somebody. */
 const give = (t: TestTable, id: string, tower: Partial<Tower>) => Object.assign(state(t).towers[id], tower);
 
-const plain = (w: number): Piece => ({ id: THINGS.find((x) => x.w === w && !x.lop)!.id, heavy: 0 });
+const plain = (w: number): Piece => ({ id: THINGS.find((x) => x.w === w)!.id });
 const hand = (a: number, b: number): Pair => [plain(a), plain(b)];
 const pile = (n: number): Layer[] => Array.from({ length: n }, () => ({ ...plain(1), x: 0 }));
 const tower = (n: number, lean: number, from: string | null): Tower => ({ layers: pile(n), lean, from });
@@ -83,7 +82,7 @@ const tower = (n: number, lean: number, from: string | null): Tower => ({ layers
 const round = (over: Partial<Round> = {}): Show => {
   const row = over.row ?? ["a", "b", "c"];
   const each = <T,>(f: (id: string) => T) => Object.fromEntries(row.map((id) => [id, f(id)]));
-  return resolve({ round: 3, row, towers: { ...each((id) => tower(2, 0, leftOf(row, id))), ...over.towers }, hands: { ...each(() => hand(2, 4)), ...over.hands }, drops: over.drops ?? each(() => ({ i: 0 as const, x: 0 })), away: over.away ?? [], scores: over.scores ?? each(() => 20), ...(over.round ? { round: over.round } : {}) });
+  return resolve({ round: 3, row, towers: { ...each((id) => tower(2, 0, leftOf(row, id))), ...over.towers }, hands: { ...each(() => hand(2, 4)), ...over.hands }, drops: over.drops ?? each(() => ({ i: 0 as const, x: 0 })), away: over.away ?? [], ...(over.round ? { round: over.round } : {}) });
 };
 
 /* ------------------------------------------------------------------ */
@@ -102,11 +101,6 @@ describe("a drop", () => {
     expect(push(plain(3), -0.4)).toBe(-push(plain(3), 0.4));
     expect(push(plain(4), 0)).toBe(0);
     expect(land({ layers: [], lean: -3 }, plain(2), 1).lean).toBe(-3 + 2 * PULL);
-  });
-
-  it("leans to the heavy end of things that have one, also from the middle", () => {
-    expect(push({ id: "goose", heavy: 1 }, 0)).toBeCloseTo(2 * PULL * LOP);
-    expect(push({ id: "goose", heavy: -1 }, LOP)).toBeCloseTo(0);
   });
 
   it("past the edge of the tray scores nothing and leaves the tower as it was", () => {
@@ -129,12 +123,14 @@ describe("the slide", () => {
     expect(Object.fromEntries(Object.entries(s.next).map(([id, t]) => [id, [t.layers.length, t.from]]))).toEqual({ b: [2, "a"], c: [3, "b"], a: [4, "c"] });
   });
 
-  it("makes every tower lean further, and tall ones most", () => {
-    expect(slid(10, 1)).toBeGreaterThan(13);
-    expect(slid(10, 8)).toBeGreaterThan(slid(10, 1) + 3);
-    expect(slid(-10, 4)).toBe(-slid(10, 4));
+  it("makes every tower lean further, but never so far that something heavy couldn't save it", () => {
+    expect(slid(10)).toBeGreaterThan(13);
+    expect(slid(-10)).toBe(-slid(10));
+    const worst = { layers: pile(5), lean: slid(LIMIT) };
+    for (const w of [3, 4]) expect(doomed(worst, hand(1, w))).toBe(false);
+    expect(doomed(worst, hand(2, 2))).toBe(true);
     const s = round({ drops: { a: { i: 0, x: 1 }, b: { i: 0, x: 0 }, c: { i: 0, x: 0 } } });
-    expect(s.next.b.lean).toBe(slid(2 * PULL, 3));
+    expect(s.next.b.lean).toBe(slid(2 * PULL));
   });
 
   it("can bring somebody a tower that will fall unless they pull it back", () => {
@@ -149,23 +145,20 @@ describe("the slide", () => {
 describe("a tower that comes down", () => {
   it("pays whoever sent it a point for every thing in it, and nothing for the last drop", () => {
     const s = round({ towers: { b: tower(5, 25, "a") } });
-    expect(s.outcomes.b).toMatchObject({ fell: true, points: 0, paid: 6 });
+    expect(s.outcomes.b).toMatchObject({ fell: true, points: 0, pot: 6, to: "a" });
     expect(s.gained).toEqual({ a: 2 + 6, b: 0, c: 2 });
-  });
-
-  it("costs the person it falls on nothing they already have", () => {
-    const s = round({ towers: { b: tower(5, 25, "a") }, scores: { a: 0, b: 1, c: 0 } });
-    expect(s.gained.b).toBe(0);
   });
 
   it("pays the sender also when the other one did it all by themselves", () => {
     const s = round({ towers: { b: tower(3, 10, "a") }, drops: { a: { i: 0, x: 0 }, b: { i: 1, x: 0.9 }, c: { i: 0, x: 0 } } });
-    expect(s.outcomes.b).toMatchObject({ wasFalling: false, fell: true, paid: 4 });
+    expect(s.outcomes.b).toMatchObject({ wasFalling: false, fell: true, pot: 4, to: "a" });
   });
 
   it("pays nobody if it came from the waiter, or from somebody who has left", () => {
     expect(round({ towers: { b: tower(5, 25, null) } }).gained).toEqual({ a: 2, b: 0, c: 2 });
-    expect(round({ towers: { b: tower(5, 25, "gone") } }).gained).toEqual({ a: 2, b: 0, c: 2 });
+    const s = round({ towers: { b: tower(5, 25, "gone") } });
+    expect(s.gained).toEqual({ a: 2, b: 0, c: 2 });
+    expect(s.outcomes.b).toMatchObject({ pot: 0, to: null });
   });
 
   it("leaves an empty tray, and that is what the neighbor gets", () => {
@@ -182,19 +175,27 @@ describe("a tower that comes down", () => {
 describe("a tower that is saved", () => {
   const pulled = { a: { i: 0, x: 0 }, b: { i: 1, x: -0.8 }, c: { i: 0, x: 0 } } as const;
 
-  it("takes points from whoever sent it", () => {
+  it("pays the same point for every thing in it, but to whoever saved it", () => {
     const s = round({ towers: { b: tower(5, 20, "a") }, drops: pulled });
-    expect(s.outcomes.b).toMatchObject({ wasFalling: true, fell: false, saved: true, took: SAVE });
-    expect(s.gained).toEqual({ a: 2 - SAVE, b: 4 + SAVE, c: 2 });
+    expect(s.outcomes.b).toMatchObject({ wasFalling: true, fell: false, saved: true, points: 4, pot: 6, to: "b" });
+    expect(s.gained).toEqual({ a: 2, b: 4 + 6, c: 2 });
   });
 
-  it("never takes more than they had", () => {
-    expect(round({ towers: { b: tower(5, 20, "a") }, drops: pulled, scores: { a: 1, b: 0, c: 0 } }).gained).toEqual({ a: 1, b: 5, c: 2 });
-    expect(round({ towers: { b: tower(5, 20, "a") }, drops: pulled, scores: { a: 0, b: 0, c: 0 } }).outcomes.b).toMatchObject({ saved: true, took: 0 });
+  it("pays also if nobody is left to be annoyed about it", () => {
+    for (const from of [null, "gone"]) expect(round({ towers: { b: tower(5, 20, from) }, drops: pulled }).gained.b).toBe(10);
+  });
+
+  it("can't be, if both things are too light for it, and then nobody is told to try", () => {
+    const t = { layers: pile(5), lean: LIMIT + 2 * PULL + 0.1 };
+    expect(doomed(t, hand(1, 2))).toBe(true);
+    expect(doomed({ ...t, lean: -t.lean }, hand(2, 1))).toBe(true);
+    expect(doomed(t, hand(1, 3))).toBe(false);
+    expect(doomed({ ...t, lean: LIMIT }, hand(1, 1))).toBe(false);
+    for (const [i, x] of [[0, -1], [1, -1], [1, 0]] as const) expect(round({ towers: { b: { ...t, from: "a" } }, hands: { b: hand(1, 2) }, drops: { b: { i, x } } }).outcomes.b.fell).toBe(true);
   });
 
   it("is only saved if it was coming down", () => {
-    expect(round({ towers: { b: tower(5, LIMIT, "a") }, drops: pulled }).outcomes.b).toMatchObject({ saved: false, took: 0 });
+    expect(round({ towers: { b: tower(5, LIMIT, "a") }, drops: pulled }).outcomes.b).toMatchObject({ saved: false, pot: 0, to: null });
   });
 });
 
@@ -203,14 +204,14 @@ describe("the last round", () => {
     const s = round({ round: ROUNDS, towers: { b: tower(5, 25, "a"), c: tower(5, 20, "b") }, drops: { a: { i: 1, x: 0 }, b: { i: 0, x: 0 }, c: { i: 1, x: -0.8 } } });
     expect(s.times).toBe(2);
     expect(s.outcomes.a.points).toBe(8);
-    expect(s.outcomes.b.paid).toBe(12);
-    expect(s.outcomes.c.took).toBe(6);
+    expect(s.outcomes.b).toMatchObject({ pot: 12, to: "a" });
+    expect(s.outcomes.c).toMatchObject({ pot: 12, to: "c" });
   });
 
   it("slides the towers once more, and what leans too far then falls at once and pays its sender", () => {
     const s = round({ round: ROUNDS, towers: { a: tower(4, 14, "c") } });
     expect(s.outcomes.a.fell).toBe(false);
-    expect(s.finale!.b).toMatchObject({ from: "a", fell: true, paid: 10 });
+    expect(s.finale!.b).toMatchObject({ fell: true, pot: 10, to: "a" });
     expect(s.finale!.c.fell).toBe(false);
     expect(s.gained).toEqual({ a: 4 + 10, b: 4, c: 4 });
   });
@@ -228,13 +229,8 @@ describe("the deal", () => {
     for (let seed = 1; seed <= 20; seed++) for (const d of Object.values(deal(["a", "b", "c", "d", "e", "f", "g", "h"], seededRng(seed)))) expect(d.map((p) => key(p.map(weightOf))).sort()).toEqual(want);
   });
 
-  it("never puts the same thing into both hands, and nothing with a heavy end into the first round", () => {
-    for (let seed = 1; seed <= 40; seed++)
-      for (const d of Object.values(deal(["a", "b", "c", "d", "e", "f", "g", "h"], seededRng(seed)))) {
-        for (const [a, b] of d) expect(a.id).not.toBe(b.id);
-        expect(d[0].every((p) => p.heavy === 0)).toBe(true);
-        for (const p of d.flat()) expect(p.heavy !== 0).toBe(!!thing(p.id).lop);
-      }
+  it("never puts the same thing into both hands", () => {
+    for (let seed = 1; seed <= 40; seed++) for (const d of Object.values(deal(["a", "b", "c", "d", "e", "f", "g", "h"], seededRng(seed)))) for (const [a, b] of d) expect(a.id).not.toBe(b.id);
   });
 });
 
@@ -242,6 +238,9 @@ describe("the show", () => {
   it("doesn't decide anything before the last thing has landed and the tower has settled", () => {
     expect(SHOW.tip).toBeGreaterThanOrEqual(FALL_SECONDS + LEAN_SECONDS);
     expect(LOCK_SECONDS + SHOW.tip).toBeGreaterThan(3);
+    // Words must not give away the picture, and the held beat is the joke.
+    expect(SHOW.tell - SHOW.tip).toBeGreaterThanOrEqual(1.5);
+    expect(FINALE.tellFall - FINALE.fall).toBeGreaterThanOrEqual(1.5);
     for (const times of [Object.values(SHOW), Object.values(FINALE)]) expect(times).toEqual([...times].sort((a, b) => a - b));
   });
 
@@ -376,9 +375,9 @@ describe("a game", () => {
 
   it("draws the same tower before and after it has crossed over", () => {
     const layers: Layer[] = [
-      { id: "piano", heavy: 0, x: 0.6 },
-      { id: "goose", heavy: -1, x: -0.9 },
-      { id: "feather", heavy: 0, x: 0.1 },
+      { id: "piano", x: 0.6 },
+      { id: "goose", x: -0.9 },
+      { id: "feather", x: 0.1 },
     ];
     const [here, there] = [poseOf(layers, 12), poseOf(JSON.parse(JSON.stringify(layers)), 12)];
     expect(there).toEqual(here);
@@ -393,18 +392,17 @@ describe("a game", () => {
     expect(poseOf([], 0).trays).toEqual([{ x: 0, y: 0, turn: 0 }]);
     // Eight of the tallest things, leaning as far as any tower ever does, still fit on a phone.
     const tall = THINGS.reduce((a, b) => (b.tall > a.tall ? b : a)).id;
-    const top = poseOf(Array.from({ length: ROUNDS }, () => ({ id: tall, heavy: 0 as const, x: 0 })), slid(LIMIT, ROUNDS)).trays[ROUNDS];
+    const top = poseOf(Array.from({ length: ROUNDS }, () => ({ id: tall, x: 0 })), slid(LIMIT)).trays[ROUNDS];
     expect(top.y).toBeLessThan(7.7);
     expect(top.x).toBeLessThan(2.8);
   });
 
   it("shows on a face when a tower will be coming down on the next phone", () => {
-    for (const n of [1, 3, 5, 8])
-      for (let lean = 0; lean <= 30; lean += 0.5) {
-        const d = dread({ lean, layers: pile(n) });
-        expect(d === 4).toBe(falling(lean));
-        if (d < 4) expect(d >= 2).toBe(falling(slid(lean, n)));
-      }
+    for (let lean = 0; lean <= 30; lean += 0.5) {
+      const d = dread({ lean });
+      expect(d === 4).toBe(falling(lean));
+      if (d < 4) expect(d >= 2).toBe(falling(slid(lean)));
+    }
   });
 });
 
@@ -413,7 +411,7 @@ describe("somebody who isn't there", () => {
     const s = round({ drops: { a: { i: 0, x: 0 }, c: { i: 0, x: 0 } }, towers: { b: tower(3, 6, "a") } });
     expect(s.outcomes.b).toMatchObject({ how: "waiter", x: 0, lean: 6, points: 0, fell: false });
     expect(weightOf(s.outcomes.b.piece)).toBe(2);
-    expect(s.next.c).toMatchObject({ lean: slid(6, 4), from: null });
+    expect(s.next.c).toMatchObject({ lean: slid(6), from: null });
     expect(s.gained.b).toBe(0);
   });
 
@@ -423,10 +421,10 @@ describe("somebody who isn't there", () => {
 
   it("can't be hit once they are away: the waiter straightens their tower, in the last slide too", () => {
     const s = round({ round: ROUNDS, away: ["b"], drops: { a: { i: 0, x: 0.9 }, c: { i: 0, x: 0 } }, towers: { a: tower(4, 8, "c"), b: tower(3, 20, "a") } });
-    expect(s.outcomes.b).toMatchObject({ how: "held", lean: 0, fell: false, paid: 0 });
+    expect(s.outcomes.b).toMatchObject({ how: "held", lean: 0, fell: false, pot: 0 });
     expect(s.next.c).toMatchObject({ lean: 0, from: null });
     expect(falling(s.next.b.lean)).toBe(true);
-    expect(s.finale!.b).toMatchObject({ held: true, fell: false, paid: 0 });
+    expect(s.finale!.b).toMatchObject({ held: true, fell: false, pot: 0, to: null });
     expect(s.gained.a).toBe(4);
   });
 
@@ -474,7 +472,7 @@ describe("somebody who isn't there", () => {
     expect(rules.waiting(state(t))).toEqual(["p4"]);
     drop(t, "p4");
     // p2 had sent it, and p2 is on the way home.
-    expect(state(t).show!.outcomes.p3).toMatchObject({ fell: true, from: null, paid: 0 });
+    expect(state(t).show!.outcomes.p3).toMatchObject({ fell: true, from: null, pot: 0 });
     t.play();
     expect(t.table.results!.places).toHaveLength(4);
   });
@@ -516,6 +514,83 @@ describe("somebody who isn't there", () => {
     expect(rules.view(back, "p2", { ...t.info(), seats }).mine!.hand).toEqual(s.deal.p2[1]);
   });
 
+  it("can't be robbed with the Skip button: the waiter holds the tower of whoever hadn't let go yet", () => {
+    for (const twice of [false, true]) {
+      const t = table(2);
+      toRound(t, 3);
+      give(t, "p2", { layers: pile(3), lean: 22 });
+      drop(t, "p1");
+      t.now += 1000;
+      t.skip();
+      if (twice) t.skip();
+      else t.pass();
+      expect(state(t).show!.outcomes.p2).toMatchObject({ how: "held", fell: false });
+      expect(state(t).show!.gained.p1).toBe(state(t).show!.outcomes.p1.points);
+    }
+    // When the time is really up, it falls.
+    const t = table(2);
+    toRound(t, 3);
+    give(t, "p2", { layers: pile(3), lean: 22 });
+    drop(t, "p1");
+    t.pass();
+    t.pass();
+    expect(state(t).show!.outcomes.p2).toMatchObject({ how: "waiter", fell: true, pot: 4, to: "p1" });
+  });
+
+  it("spoils nothing for the others, whatever happens: naps, pauses, skips, late and double taps, people leaving", () => {
+    for (let seed = 1; seed <= 25; seed++) {
+      const t = table(2 + (seed % 7), seed);
+      const rng = seededRng(seed * 7);
+      const who = (id: string) => t.info().seats.find((x) => x.id === id)!.name;
+      const start = t.now;
+      let [paused, before, last] = [0, { ...state(t).scores }, null as { move: Move; me: string; step: string } | null];
+      for (let i = 0; !t.over; i++) {
+        expect(i, t.step).toBeLessThan(2000);
+        const me = `p${1 + Math.floor(rng() * t.people.length)}`;
+        const dice = rng();
+        const move = { type: "drop", i: rng() < 0.5 ? 0 : 1, at: rng() * 20 } satisfies Move;
+        if (dice < 0.45 && !t.asleep.has(me) && !t.people.find((p) => p.id === me)!.gone) {
+          if (t.move(me, move, { quiet: true, tag: `m${i}` }).ok) last = { move, me, step: t.step };
+        } else if (dice < 0.5 && last) {
+          // The same news again, or news from a round that is over.
+          const [was, had] = [JSON.stringify(state(t).drops), last.step === t.step];
+          t.move(last.me, last.move, { quiet: true, step: last.step, tag: `again${i}` });
+          if (had && state(t).phase !== "show") expect(JSON.stringify(state(t).drops)).toBe(was);
+        } else if (dice < 0.55) t.asleep[t.asleep.has(me) ? "delete" : "add"](me);
+        else if (dice < 0.57) {
+          const left = t.table.clock!.at - t.now;
+          t.pause();
+          paused += 60_000;
+          expect(t.table.clock!.at - t.now).toBeCloseTo(left, -2);
+        } else if (dice < 0.6) t.skip();
+        else if (dice < 0.605) t.leave(me);
+        else if (dice < 0.75) t.now = Math.min(t.now + rng() * 6000, t.table.clock!.at - 1);
+        else t.pass();
+        const s = state(t);
+        // Nobody ever loses a point, there is always a clock, and every screen has something to say.
+        for (const [id, n] of Object.entries(s.scores)) expect(n).toBeGreaterThanOrEqual(before[id] ?? 0);
+        before = { ...s.scores };
+        if (!t.over) expect(t.table.clock).not.toBeNull();
+        for (const id of [null, me]) {
+          const view = seen(t, id);
+          // Nothing at all for somebody who has gone home.
+          if (!view) continue;
+          if (!id) {
+            expect([view.mine, s.phase === "show" || s.phase === "over" || view.show === null]).toEqual([undefined, true]);
+            continue;
+          }
+          // What I hold, what I dropped and what my neighbor will hold; all the rest is the same for everybody.
+          const { mine, ...rest } = view;
+          expect(rest).toEqual(seen(t, null));
+          if (mine) expect([mine.hand, mine.theirs]).toEqual([s.deal[id][s.round - 1], s.round > 1 && s.round < ROUNDS ? s.deal[rightOf(s.row, id)][s.round] : null]);
+          const lines = [ask(view, id, null, who), ask(view, id, plain(2), who), nextUp(view, who), ...(view.show ? [told(view, view.show, id, who), toldLast(view.show, id, who)].flatMap((x) => (x ? [x.mine, x.sent ?? ""] : [])) : [])];
+          for (const line of lines) expect(line).not.toMatch(/undefined|null|NaN/);
+        }
+      }
+      expect((t.now - start - paused) / 1000).toBeLessThan(150);
+    }
+  });
+
   it("still ends if nobody ever taps, with nothing for anybody", () => {
     const t = table(5);
     while (!t.over) t.pass();
@@ -531,21 +606,24 @@ describe("somebody who isn't there", () => {
 describe("what a phone knows", () => {
   it("is what my neighbor on the right will hold next, which they don't know themselves", () => {
     const t = table(4);
+    // The first round has enough to look at.
+    expect(seen(t, "p1").mine!.theirs).toBeNull();
+    expect(JSON.stringify(seen(t, null))).not.toContain('"id"');
+    toRound(t, 2);
     const s = state(t);
     for (const id of s.row) {
       const { mine } = seen(t, id);
-      expect(mine!.hand).toEqual(s.deal[id][0]);
+      expect(mine!.hand).toEqual(s.deal[id][1]);
       expect(mine!.right).toBe(rightOf(s.row, id));
-      expect(mine!.theirs).toEqual(s.deal[mine!.right][1]);
+      expect(mine!.theirs).toEqual(s.deal[mine!.right][2]);
       // Nowhere on their own phone, and nobody else's hands either.
       const rest = seen(t, id);
       delete rest.mine;
       expect(rest).toEqual(seen(t, null));
     }
     expect(seen(t, null).mine).toBeUndefined();
-    expect(JSON.stringify(seen(t, null))).not.toContain('"id"');
-    toRound(t, 2);
-    for (const id of s.row) expect(seen(t, id).mine!.hand).toEqual(s.deal[id][1]);
+    toRound(t, 3);
+    for (const id of s.row) expect(seen(t, id).mine!.hand).toEqual(s.deal[id][2]);
   });
 
   it("is what I have dropped myself, and of the others only that they have", () => {
@@ -585,12 +663,11 @@ describe("what the phones say", () => {
         round: r,
         row,
         away,
-        scores: of(() => Math.floor(rng() * 6)),
         towers: of((id) => {
           const n = Math.floor(rng() * r);
-          return n ? tower(n, Math.round((rng() * 2 - 1) * slid(LIMIT, n)), rng() < 0.12 ? null : leftOf(row, id)) : { ...freshTower(), from: r > 1 ? leftOf(row, id) : null };
+          return n ? tower(n, Math.round((rng() * 2 - 1) * slid(LIMIT)), rng() < 0.12 ? null : leftOf(row, id)) : { ...freshTower(), from: r > 1 ? leftOf(row, id) : null };
         }),
-        hands: of(() => one(PAIRS).map((w) => ({ id: one(THINGS.filter((x) => x.w === w)).id, heavy: 0 as const })) as Pair),
+        hands: of(() => one(PAIRS).map((w) => ({ id: one(THINGS.filter((x) => x.w === w)).id })) as Pair),
         drops: Object.fromEntries(row.filter((id) => !away.includes(id) && rng() > 0.1).map((id) => [id, { i: one([0, 1] as const), x: rng() * 2.4 - 1.2 } satisfies Drop])),
       });
       for (const me of row) {
@@ -602,7 +679,7 @@ describe("what the phones say", () => {
         expect(mine.length, what).toBeLessThanOrEqual(64);
         expect(/came down|came\.|did that/.test(mine), what).toBe(o.fell);
         expect(/^Saved/.test(mine), what).toBe(o.saved);
-        expect(/^(It stands|Still up|Straight|Good enough|Saved)/.test(mine), what).toBe(o.how === "drop" && !o.fell);
+        expect(/^(It stands|Still up|Nearly straight|Good enough|Saved)/.test(mine), what).toBe(o.how === "drop" && !o.fell);
         expect(/never let go/.test(mine), what).toBe(o.how === "waiter");
         // A phone that did let go, but had no signal, isn't told that it didn't.
         const { mine: lost } = told({ round: r }, s, me, name, true)!;
@@ -610,9 +687,9 @@ describe("what the phones say", () => {
         expect(/got lost/.test(lost), lost).toBe(o.how === "waiter");
         expect(lost.length, lost).toBeLessThanOrEqual(80);
         if (/did that/.test(mine)) expect(o.wasFalling, what).toBe(false);
-        for (const [, who, n] of mine.matchAll(/(\w+) gets (\d+)/g)) expect([who, Number(n)], what).toEqual([name(l), o.paid]);
-        for (const [, n, who] of mine.matchAll(/take (\d+) points? from (\w+)\./g)) expect([who, Number(n)], what).toEqual([name(l), o.took]);
-        if (/no points to take/.test(mine)) expect(o.took, what).toBe(0);
+        for (const [, who, n] of mine.matchAll(/(\w+) gets (\d+)/g)) expect([who, Number(n)], what).toEqual([name(l), o.pot]);
+        for (const [, n] of mine.matchAll(/(\d+) for you/g)) expect([o.saved, o.to, Number(n)], what).toEqual([true, me, o.pot]);
+        for (const [, who] of mine.matchAll(/none for (\w+)/g)) expect(who, what).toBe(name(o.from!));
         // The sentence that sends it on names the right person, and only if they are really in for it.
         if (/problem|pleased|up to|luck,|breathe\.$|Here you go/.test(mine)) {
           expect(mine, what).toContain(name(r2));
@@ -623,18 +700,19 @@ describe("what the phones say", () => {
           expect(sent.includes(name(r2)), what).toBe(true);
           expect(u.from, what).toBe(me);
           expect(sent.includes("for you"), what).toBe(u.fell);
-          for (const [, n] of sent.matchAll(/(\d+) for you/g)) expect(Number(n), what).toBe(u.paid);
-          for (const [, n] of sent.matchAll(/costs you (\d+)/g)) expect(Number(n), what).toBe(u.took);
+          for (const [, n] of sent.matchAll(/(\d+)/g)) expect(Number(n), what).toBe(u.pot);
+          expect(u.to, what).toBe(u.fell ? me : r2);
         } else if (s.outcomes[r2].from === me) expect(s.outcomes[r2].fell || s.outcomes[r2].saved, what).toBe(false);
         // The points on the screen are the points that were spoken about.
         const u = s.outcomes[r2];
         const end = toldLast(s, me, name);
-        expect(s.gained[me], what).toBe(o.points + o.took + (u.from === me ? u.paid - u.took : 0) + (s.finale && s.finale[r2].from === me ? s.finale[r2].paid : 0));
+        expect(s.gained[me], what).toBe(o.points + (o.to === me ? o.pot : 0) + (u.to === me ? u.pot : 0) + (s.finale && s.finale[r2].to === me ? s.finale[r2].pot : 0));
         expect(end === null, what).toBe(r < ROUNDS);
         if (end) {
           expect(end.mine.includes("came down"), end.mine).toBe(s.finale![me].fell);
           expect(end.mine.includes("waiter"), end.mine).toBe(s.finale![me].held);
-          expect(end.sent !== null, end.mine).toBe(s.finale![r2].fell && s.finale![r2].from === me);
+          expect(/still stands/.test(end.mine), end.mine).toBe(!s.finale![me].fell && !s.finale![me].held && s.finale![me].layers.length > 0);
+          expect(end.sent !== null, end.mine).toBe(s.finale![r2].fell && s.next[r2].from === me);
         }
       }
     }
@@ -647,31 +725,42 @@ describe("what the phones say", () => {
     const say = (me: string, held: Piece | null = null) => ask(seen(t, me), me, held, who);
     expect(say("p1")).toBe("Pick one. Heavy scores more and leans more.");
     expect(say("p1", plain(1))).toBe("Tap anywhere to let go.");
-    expect(nextUp(seen(t, "p1"), who)).toBe("Bo gets it next, with these two:");
-    expect(nextUp(seen(t, "p3"), who)).toBe("Ana gets it next, with these two:");
+    expect(nextUp(seen(t, "p1"), who)).toBe("Bo gets it next.");
+    expect(nextUp(seen(t, "p3"), who)).toBe("Ana gets it next.");
     drop(t, "p1");
     expect(say("p1")).toBe("Waiting for Bo and Cy.");
     toRound(t, 2);
+    expect(say("p2")).toBe("Ana's tower. Your problem now. Pick one.");
+    expect(nextUp(seen(t, "p1"), who)).toBe("Bo gets it next, with these two. Only you know.");
+    state(t).deal.p2[1] = hand(1, 3);
     give(t, "p2", { layers: pile(3), lean: 22 });
-    state(t).scores.p1 = 0;
-    expect(say("p2")).toBe("This is coming down. Save it.");
-    state(t).scores.p1 = 1;
-    expect(say("p2")).toBe("This is coming down. Save it, and take 1 point from Ana.");
-    state(t).scores.p1 = 9;
-    expect(say("p2")).toBe("This is coming down. Save it, and take 3 points from Ana.");
+    expect(say("p2")).toBe("This is coming down. Save it for 4 points, or Ana gets paid.");
     expect(say("p2", plain(3))).toBe("Tap when it hangs over the left side.");
+    give(t, "p2", { lean: 30 });
+    expect(say("p2")).toBe("This is coming down, and neither of those will stop it. Thank Ana.");
+    expect(say("p2", plain(3))).toBe("Tap anywhere to let go.");
+    give(t, "p2", { from: null });
+    expect(say("p2")).toBe("This is coming down, and neither of those will stop it.");
+    give(t, "p2", { lean: -22 });
+    expect(say("p2")).toBe("This is coming down. Save it for 4 points.");
+    expect(say("p2", plain(3))).toBe("Tap when it hangs over the right side.");
+    give(t, "p2", { layers: [], lean: 0, from: "p1" });
+    expect(say("p2")).toBe("Pick one.");
     state(t).away = ["p2"];
-    expect(say("p2")).toBe("Welcome back. Pick one, and the waiter lets go.");
-    expect(nextUp(seen(t, "p1"), who)).toBe("Bo is away. The waiter takes it.");
+    expect(say("p2")).toBe("Welcome back. Pick one, and this tower is yours again.");
+    expect(nextUp(seen(t, "p1"), who)).toBe("The waiter takes this one for Bo.");
     t.pass();
     expect(say("p2")).toBe("Too slow. Here comes the waiter.");
     expect(state(t).phase).toBe("lock");
     t.pass();
+    toRound(t, 3);
+    expect(nextUp(seen(t, "p1"), who)).toBe("Bo gets it next, with these two:");
     toRound(t, ROUNDS);
     expect(say("p1")).toBe("Last stop. Everything counts double.");
-    expect(nextUp(seen(t, "p1"), who)).toBe("Bo gets it last, with empty hands.");
-    expect(heavyEnd({ id: "moose", heavy: -1 })).toBe("Moose: heavier on the left.");
-    expect(heavyEnd(plain(4))).toBeNull();
+    expect(nextUp(seen(t, "p1"), who)).toBe("Bo gets it last, and can't save it.");
+    state(t).deal.p1[ROUNDS - 1] = hand(1, 4);
+    give(t, "p1", { layers: pile(4), lean: 20 });
+    expect(say("p1")).toBe("This is coming down. Save it for 10 points, or Cy gets paid.");
     expect(worth(plain(1), 1)).toBe("1 point");
     expect(worth(plain(4), LAST_TIMES)).toBe("8 points");
     expect([things(1), things(8)]).toEqual(["One thing", "Eight things"]);
@@ -699,11 +788,9 @@ describe("the things", () => {
       expect(x.tall).toBeGreaterThan(0.3);
       expect(x.tall).toBeLessThan(0.9);
     }
-    // Enough of each weight for one person's evening, and something lopsided among them.
+    // Enough of each weight for one person's evening.
     for (const w of [1, 2, 3, 4]) {
       expect(THINGS.filter((x) => x.w === w).length).toBeGreaterThanOrEqual(6);
-      expect(THINGS.filter((x) => x.w === w && x.lop).length).toBeGreaterThanOrEqual(2);
-      expect(THINGS.filter((x) => x.w === w && !x.lop).length).toBeGreaterThanOrEqual(3);
     }
     expect(aThing("accordion")).toBe("an accordion");
     expect(aThing("fry")).toBe("one french fry");
@@ -716,7 +803,7 @@ describe("the things", () => {
 
 /** Habits people have. Each looks at a tower with half an eye and says which thing to drop, and where. */
 type Habit = (c: { lean: number; hand: Pair; theirs: Pair | null; rng: Rng }) => Drop;
-const aim = (lean: number, p: Piece, want: number) => Math.max(-0.86, Math.min(0.86, (want - lean) / (PULL * weightOf(p)) - LOP * p.heavy));
+const aim = (lean: number, p: Piece, want: number) => Math.max(-0.86, Math.min(0.86, (want - lean) / (PULL * weightOf(p))));
 const heavier = (h: Pair) => (weightOf(h[0]) >= weightOf(h[1]) ? 0 : 1);
 const nearest = (lean: number, h: Pair, want: number) => {
   const off = (i: 0 | 1) => Math.abs(lean + push(h[i], aim(lean, h[i], want)) - want);
@@ -742,6 +829,12 @@ const HABITS: Record<string, Habit> = {
     const i = light || falling(lean) ? nearest(lean, h, want) : heavier(h);
     return { i, x: aim(lean, h[i], want) };
   },
+  /** Has understood "drop it, slide it, hope it falls on him" and nothing else: the heavy one, a bit over to the side it leans to. If it is tipping, the other side. */
+  hopes: ({ lean, hand: h }) => {
+    const i = heavier(h);
+    const side = lean < 0 ? -1 : 1;
+    return { i, x: falling(lean) ? -side * 0.6 : Math.abs(lean) > LIMIT * 0.6 ? 0 : side * 0.45 };
+  },
 };
 
 function evening(who: readonly string[], seed: number) {
@@ -766,7 +859,7 @@ function evening(who: readonly string[], seed: number) {
       }),
     );
     before = { ...scores };
-    const s = resolve({ round: r, row: ids, towers, hands: Object.fromEntries(ids.map((id) => [id, hands[id][r - 1]])), drops, away: [], scores });
+    const s = resolve({ round: r, row: ids, towers, hands: Object.fromEntries(ids.map((id) => [id, hands[id][r - 1]])), drops, away: [] });
     for (const id of ids) scores[id] += s.gained[id];
     towers = s.next;
     shows.push(s);
@@ -807,7 +900,7 @@ describe("the numbers", () => {
           if (o.wasFalling && o.from && r < ROUNDS - 1) {
             const side = Math.max(...e.hands[id][r].map(weightOf)) <= 2 ? sent.light : sent.heavy;
             side.n++;
-            side.net += o.paid - o.took;
+            side.net += o.fell ? o.pot : -o.pot;
           }
         }
       });
@@ -816,7 +909,7 @@ describe("the numbers", () => {
   };
 
   it.each([2, 4, 8])("make a game of it with %i", (n) => {
-    const { count, sent, share, games } = play(n, 1600 / n, ["polite", "nasty", "looks"]);
+    const { count, sent, share, games } = play(n, 9600 / n, ["polite", "nasty", "looks"]);
     // One tower in five comes down, the last slide included.
     const fallen = (count.falls + count.last) / count.drops;
     expect(fallen).toBeGreaterThan(0.13);
@@ -825,12 +918,13 @@ describe("the numbers", () => {
     expect(count.gifts / games / n).toBeGreaterThan(0.5);
     expect(count.gifts / games / n).toBeLessThan(1.7);
     expect(count.saves).toBeGreaterThan(count.gifts * 0.6);
-    // A nasty tower is worth sending to light hands and a mistake with heavy ones.
-    expect(sent.light.net / sent.light.n).toBeGreaterThan(0.6);
-    expect(sent.heavy.net / sent.heavy.n).toBeLessThan(0.2);
+    // A nasty tower sent to light hands pays the sender more than the neighbor. Sent to heavy ones, it is a present.
+    expect(sent.light.net / sent.light.n).toBeGreaterThan(0.4);
+    expect(sent.heavy.net / sent.heavy.n).toBeLessThan(-1);
     // Whoever looks up from their own tower does better than whoever always does the same.
     expect(share.looks).toBeGreaterThan(share.polite);
-    expect(share.looks).toBeGreaterThan(share.nasty);
+    // At eight what a neighbor gets hardly matters, so there it is close: 1.20 to 1.16 in 10,000 games. Always nasty must only not be clearly better.
+    expect(share.looks).toBeGreaterThan(share.nasty - (n === 8 ? 0.12 : 0));
     // The last round decides something.
     expect(count.leaderWon / count.led).toBeLessThan(0.85);
     expect(count.leaderWon / count.led).toBeGreaterThan(0.3);
@@ -841,5 +935,9 @@ describe("the numbers", () => {
     expect(share.middle).toBeLessThan(0.95);
     expect(share.anyhow).toBeLessThan(0.5);
     expect(share.looks).toBeGreaterThan(1.1);
+  });
+
+  it.each([2, 4, 8])("are kind to somebody who only drops, slides and hopes, also among %i people who think", (n) => {
+    expect(play(n, 4800 / n, ["polite", "nasty", "looks", "hopes"]).share.hopes).toBeGreaterThan(0.75);
   });
 });

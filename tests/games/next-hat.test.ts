@@ -22,11 +22,12 @@ import {
   put,
   roomFor,
   shareOf,
+  shownScores,
   SPIN,
+  standing,
   startOf,
   sweep,
   tabTimes,
-  UNWANTED,
   waitOf,
   guessWait,
   type Bar,
@@ -36,7 +37,7 @@ import {
 import meta from "@/games/next-hat/meta";
 import rules, { type Move, type RowView, type State, type View } from "@/games/next-hat/rules";
 import { THINGS, type Thing } from "@/games/next-hat/things";
-import { busyWord, handLine, hitLine, lateLine, missLine, newsLine, ruleLine, stakeLine, TAB_LINES, tabOf, troubleLine, waitLine } from "@/games/next-hat/told";
+import { busyWord, handLine, hitLine, lateLine, missLine, newsLine, offerLine, OPENING, ruleLine, stakeLine, TAB_LINES, tabOf, troubleLine, waitLine } from "@/games/next-hat/told";
 import { ems } from "@/hub/kit/text";
 import { TestTable } from "../hub/harness";
 
@@ -209,8 +210,8 @@ describe("it happened", () => {
     happened(t, "p1", 1);
     expect(view(t).hits).toHaveLength(0);
     expect(row(t, 1).claim).toMatchObject({ by: "p1", price, on: ["p1"], until: expect.closeTo(200 + ANSWER) });
-    expect(refused(() => happened(t, "p1", 1))).toBe("Somebody else has to have seen it.");
-    expect(refused(() => saw(t, "p1", 1))).toBe("Somebody else has to have seen it.");
+    expect(refused(() => happened(t, "p1", 1))).toBe("Somebody else has to say so too.");
+    expect(refused(() => saw(t, "p1", 1))).toBe("Somebody else has to say so too.");
     saw(t, "p3", 1);
     expect(view(t).scores).toEqual({ p1: price, p2: 0, p3: 0 });
   });
@@ -287,6 +288,69 @@ describe("it happened", () => {
   });
 });
 
+describe("taps that cross each other on their way", () => {
+  it("turns nobody away who says yes a moment after somebody else has", () => {
+    const t = open(8);
+    lay(t, "p1", 1);
+    until(t, 100);
+    const { no } = row(t, 1);
+    happened(t, "p1", 1);
+    // A hat, and the whole row taps at once: some on the card, some on the board.
+    t.move("p2", { type: "answer", no, saw: true });
+    const { scores } = view(t);
+    for (const id of ["p3", "p4"]) t.move(id, { type: "answer", no, saw: true });
+    t.move("p5", { type: "answer", no, saw: false });
+    for (const id of ["p6", "p1"]) t.move(id, { type: "happened", no });
+    expect(view(t).scores).toEqual(scores);
+    expect(view(t).hits).toHaveLength(1);
+    expect(state(t).bar!.nopes).toEqual({});
+  });
+
+  it("tells whoever answers too late what to do, and doesn't say that the thing is gone when it isn't", () => {
+    const t = open(2);
+    const { no } = row(t, 0);
+    happened(t, "p1", 0);
+    until(t, ANSWER + 1);
+    t.move("p2", { type: "answer", no, saw: false });
+    expect(refused(() => t.move("p2", { type: "answer", no, saw: true }))).toBe("Nobody is asking any more. If it happened, tap it.");
+    // "Never mind", when it has already come to nothing.
+    t.move("p1", { type: "back", no });
+    expect(row(t, 0).no).toBe(no);
+  });
+
+  it("never says that nobody was on it when somebody's coaster is still spinning there", () => {
+    const t = open(3);
+    lay(t, "p1", 1);
+    until(t, SPIN - 5);
+    happened(t, "p2", 1);
+    const name = (id: string) => t.info().seats.find((s) => s.id === id)!.name;
+    expect(stakeLine(row(t, 1).claim!, name)).toBe("Ana's coaster was still spinning. Bo gets 1 for noticing.");
+    saw(t, "p3", 1);
+    expect(hitLine(view(t).hits[0], name)).toBe("Ana's coaster was still spinning. Bo gets 1 for noticing.");
+  });
+
+  it("doesn't show the points before the show has", () => {
+    const t = open(2);
+    lay(t, "p1", 1);
+    until(t, 40);
+    happened(t, "p1", 1);
+    saw(t, "p2", 1);
+    // The hub would put them at the top of the phone at once, three seconds before the pieces land.
+    expect(t.view("p1").seats.map((s) => s.score)).toEqual([null, null]);
+  });
+});
+
+describe("a thing that nobody wants", () => {
+  it("stays on the board and goes on getting dearer, or the longest wait would never pay", () => {
+    const t = open(2);
+    const { no, start } = row(t, 4);
+    until(t, 700);
+    lay(t, "p1", 4);
+    expect(row(t, 4)).toMatchObject({ no, start });
+    expect(priceOf(row(t, 4), 700, view(t).last)).toBe(start + 11);
+  });
+});
+
 describe("it didn't happen", () => {
   it("when the only other person says nope", () => {
     const t = open(2);
@@ -335,7 +399,6 @@ describe("it didn't happen", () => {
     until(t, 100 + ANSWER);
     expect(row(t, 0).claim).toBeNull();
     expect(view(t).miss).toMatchObject({ why: "ignored", at: expect.closeTo(100 + ANSWER) });
-    expect(refused(() => t.move("p2", { type: "answer", no: row(t, 0).no, saw: true }))).toBe("Too late, that one is off the board.");
     // The friend was in the restroom. Now they are back, and it can be said again at once.
     happened(t, "p1", 0);
     saw(t, "p2", 0);
@@ -345,7 +408,9 @@ describe("it didn't happen", () => {
   it("when whoever said it takes it back", () => {
     const t = open(2);
     happened(t, "p1", 0);
-    expect(refused(() => t.move("p2", { type: "back", no: row(t, 0).no }))).toBe("Too late, that one is off the board.");
+    // Nobody can do that for somebody else.
+    t.move("p2", { type: "back", no: row(t, 0).no });
+    expect(row(t, 0).claim).not.toBeNull();
     t.move("p1", { type: "back", no: row(t, 0).no });
     expect(view(t).miss).toMatchObject({ why: "back" });
     happened(t, "p1", 0);
@@ -353,24 +418,14 @@ describe("it didn't happen", () => {
 });
 
 describe("the time in between", () => {
-  it("wipes what nobody has wanted for five minutes, and leaves alone what somebody is on", () => {
-    const t = open(2);
-    lay(t, "p1", 4);
-    const before = view(t).rows.map((r) => r.no);
-    expect(view(t).rows.map((r) => r.wipe)).toEqual([UNWANTED, UNWANTED, UNWANTED, UNWANTED, null]);
-    until(t, UNWANTED - 1);
-    expect(view(t).rows.map((r) => r.no)).toEqual(before);
-    until(t, UNWANTED + 1);
-    const after = view(t).rows;
-    expect(after.slice(0, 4).every((r) => !before.includes(r.no) && Math.abs(r.at - UNWANTED) < 0.01)).toBe(true);
-    expect(after[4].no).toBe(before[4]);
-  });
-
   it("comes to the same board whether a phone looks every second or once in ten minutes", () => {
     const [t, u] = [open(3), open(3)];
     for (const x of [t, u]) {
       lay(x, "p1", 0);
       lay(x, "p2", 4);
+      happened(x, "p1", 2);
+      saw(x, "p2", 2);
+      happened(x, "p3", 0);
     }
     for (let s = 1; s <= 620; s++) {
       until(t, s);
@@ -383,7 +438,9 @@ describe("the time in between", () => {
       }
     }
     until(u, 620);
-    expect(view(u).rows.map((r) => [r.no, r.id, Math.round(r.at)])).toEqual(view(t).rows.map((r) => [r.no, r.id, Math.round(r.at)]));
+    const all = (x: TestTable) => [view(x).rows.map((r) => [r.no, r.id, Math.round(r.at), r.claim, r.on.length]), view(x).miss?.why];
+    expect(all(u)).toEqual(all(t));
+    expect(view(u).miss?.why).toBe("ignored");
   });
 
   it("runs on one steady clock: nothing to carry on, nothing stretched, no countdown, and a pause holds everything still", () => {
@@ -527,6 +584,34 @@ describe("the last call", () => {
     expect(state(u).phase).toBe("close");
   });
 
+  it("isn't ended by a Skip that was meant to start it", () => {
+    const t = open(2);
+    const { last } = view(t);
+    until(t, last + 1);
+    t.skip();
+    expect(view(t)).toMatchObject({ phase: "play", last, hurried: true });
+    t.skip();
+    expect(view(t).phase).toBe("close");
+  });
+
+  it("isn't held up by somebody who leaves while it is ending", () => {
+    for (const people of [2, 3]) {
+      const t = atLast(people);
+      happened(t, "p1", 0);
+      happened(t, "p2", 1);
+      saw(t, "p1", 1);
+      expect(view(t).phase).toBe("close");
+      t.leave("p2");
+      const left = (t.table.clock!.at - t.now) / 1000;
+      expect(left).toBeLessThanOrEqual(ANSWER);
+      t.pass();
+      expect(view(t).phase).toBe("tab");
+      t.arrive("p9");
+      t.play();
+      expect(t.table.results!.places[0]).toMatchObject({ id: "p1", place: 1 });
+    }
+  });
+
   it("lasts as long as the table has said", () => {
     for (const minutes of [10, 15, 25]) expect(view(open(2, { options: { minutes } })).last).toBe(minutes * 60 - LAST_BEFORE);
   });
@@ -566,7 +651,6 @@ describe("people who come and go", () => {
     lay(t, "p3", 1);
     t.leave("p3");
     expect(row(t, 1).on).toEqual([]);
-    expect(row(t, 1).wipe).toBeCloseTo(90 + UNWANTED, 0);
     expect(view(t).scores.p3).toBeGreaterThan(0);
     // Two are left, so there is room for one.
     expect(view(t).room).toBe(1);
@@ -610,7 +694,7 @@ describe("people who come and go", () => {
 });
 
 describe("the tab", () => {
-  const hit = (n: number, over: Partial<Parameters<typeof tabOf>[0]["hits"][number]> = {}) => ({ n, no: n, id: "hat", tag: "hat", row: 1, price: n, on: ["p1"], each: n, by: "p1", witness: "p2", at: n * 60, age: 120, last: false, closes: false, show: 0, ...over });
+  const hit = (n: number, over: Partial<Parameters<typeof tabOf>[0]["hits"][number]> = {}) => ({ n, no: n, id: "hat", tag: "hat", row: 1, price: n, on: ["p1"], early: [], each: n, by: "p1", witness: "p2", at: n * 60, age: 120, last: false, closes: false, show: 0, ...over });
   const name = (id: string) => ({ p1: "Ana", p2: "Bo" })[id] ?? id;
 
   it("lists what happened in order, and leaves out the cheapest if there is no room", () => {
@@ -623,7 +707,7 @@ describe("the tab", () => {
   });
 
   it("adds what took longest, what never came, and who said nope all evening", () => {
-    const rows = [{ no: 7, id: "dog", tag: "dog", start: 9, at: 0, alone: null }];
+    const rows = [{ no: 7, id: "dog", tag: "dog", start: 9, at: 0 }];
     expect(tabOf({ hits: [hit(1, { age: 660 })], rows, nopes: { p1: 1, p2: 4 }, t: 700, last: 720, name }).notes).toEqual(["Longest wait: the hat, eleven minutes.", "Still waiting: the dog. It was at 20.", "Bo said nope four times. Noted."]);
     // Nothing is made up: no wait worth mentioning, nothing that has been up for long, and a tie for the nopes.
     expect(tabOf({ hits: [hit(1)], rows: [{ ...rows[0], at: 650 }], nopes: { p1: 2, p2: 2 }, t: 700, last: 720, name }).notes).toEqual([]);
@@ -646,60 +730,90 @@ describe("the tab", () => {
 describe("what the phones say", () => {
   const name = (id: string) => ({ a: "Ana", b: "Bo", c: "Cy", d: "Dee" })[id] ?? id;
   const rows = [
-    { no: 1, id: "hat", tag: "hat", start: 3, at: 0, alone: null },
-    { no: 2, id: "yawn", tag: "yawn", start: 2, at: 0, alone: null },
+    { no: 1, id: "hat", tag: "hat", start: 3, at: 0 },
+    { no: 2, id: "yawn", tag: "yawn", start: 2, at: 0 },
   ];
 
   it("is quiet as long as there is nothing to say, and speaks up after four minutes of nothing", () => {
-    const at = (t: number, hits: { at: number }[] = []) => newsLine({ t, last: 720, ended: null, rows, hits });
-    expect(at(LULL - 1)).toBeNull();
+    const at = (t: number, hits: { at: number }[] = []) => newsLine({ t, last: 720, ended: null, rows, hits: hits.map((h) => ({ ...h, show: h.at + 5 })) });
+    expect([at(0), at(OPENING - 1)]).toEqual(["The longer it takes, the more it pays.", "The longer it takes, the more it pays."]);
+    expect(at(20, [{ at: 5 }])).toBeNull();
+    expect([at(OPENING), at(LULL - 1)]).toEqual([null, null]);
     expect(at(LULL)).toBe("Nothing for four minutes. The hat is at 7.");
     expect(at(330, [{ at: 200 }])).toBeNull();
     expect(at(500, [{ at: 200 }])).toBe("Nothing for five minutes. The hat is at 11.");
     expect(at(660)).toBe("Last call in a minute. Pick your spots.");
     expect(at(720)).toBe("Last call. Double pay, and the next one that pays ends it.");
+    // The one that ends it is a surprise until it has been seen.
+    const end = (t: number) => newsLine({ t, last: 720, ended: "hit", rows, hits: [{ at: 790, show: 795 }] });
+    expect([end(796), end(795 + HIT.wipe)]).toEqual(["Last call. Double pay, and the next one that pays ends it.", "That closes the tab."]);
     for (const ended of ["hit", "time", "alone"] as const) expect(newsLine({ t: 800, last: 720, ended, rows, hits: [] })).toMatch(/tab/);
   });
 
   it("is true with nobody, one, two, some and many", () => {
-    const h = (on: string[], each = 5) => hitLine({ on, each, by: "d", price: 9 }, name);
+    const h = (on: string[], each = 5, early: string[] = []) => hitLine({ on, each, by: "d", early }, name);
     expect(h([])).toBe("Nobody was on it. Dee gets 1 for noticing.");
     expect(h(["a"], 9)).toBe("Ana gets all 9.");
-    expect(h(["a"], 1)).toBe("Ana gets 1. It adds up.");
+    expect([h(["a"], 1), h(["a"], 3)]).toEqual(["Ana gets 1. It adds up.", "Ana gets 3."]);
     expect(h(["a", "b"])).toBe("Ana and Bo get 5 each.");
     expect(h(["a", "b", "c", "d"])).toBe("Four people get 5 each.");
-    const s = (on: string[]) => stakeLine({ on, price: 9, by: "d" }, name);
-    expect([s([]), s(["a"]), s(["a", "b"]), s(["a", "b", "c"])]).toEqual(["Nobody was on it. 1 for Dee for noticing.", "9 for Ana.", "5 each for Ana and Bo.", "3 each for three people."]);
+    // Whoever sees their own coaster on it is told why it brought nothing.
+    expect([h(["b"], 9, ["a"]), h([], 1, ["a", "b"]), h([], 1, ["a", "b", "c"])]).toEqual(["Bo gets all 9. Ana's coaster was still spinning.", "Ana's and Bo's coasters were still spinning. Dee gets 1 for noticing.", "Three coasters were still spinning. Dee gets 1 for noticing."]);
+    const s = (on: string[]) => stakeLine({ on, price: 9, by: "d", early: [] }, name);
+    expect([s([]), s(["a"]), s(["a", "b"]), s(["a", "b", "c"])]).toEqual(["Nobody was on it. Dee gets 1 for noticing.", "9 for Ana.", "5 each for Ana and Bo.", "3 each for three people."]);
     const m = (why: "nope" | "ignored" | "back", nope: string[]) => missLine({ why, by: "a", nope }, name);
     expect([m("nope", ["b"]), m("nope", ["b", "c"]), m("nope", ["b", "c", "d"]), m("ignored", []), m("back", [])]).toEqual(["Bo says nope.", "Bo and Cy say nope.", "Three people say nope.", "Nobody else saw it, so it didn't happen.", "Ana takes it back."]);
-    expect([waitLine({ age: 20 }), waitLine({ age: 100 }), waitLine({ age: 660 })]).toEqual(["That didn't take long.", null, "That took eleven minutes."]);
+    const w = (age: number, on = ["a"]) => waitLine({ age, on });
+    expect([w(20), w(100), w(660), w(20, [])]).toEqual(["That didn't take long.", null, "That took eleven minutes.", null]);
     expect([lateLine(0), lateLine(7)]).toEqual([null, "Put a coaster down and you start with 7, like whoever has least."]);
     expect(busyWord("home", 0)).toBe("Just us");
   });
 
-  it("reminds the witness that nobody can do it for themselves, only where that could be", () => {
+  it("tells whoever is about to say yep the one rule there is, the same for everything on the board", () => {
     const r = (on: string[], id: string, people = 4) => ruleLine({ on, by: "d" }, look(id), people, name);
     expect(r(["a"], "yawn", 2)).toBe("Doesn't count if Ana did it.");
     expect(r(["a", "b"], "yawn")).toBe("Doesn't count if Ana or Bo did it. No favors.");
     expect(r(["a", "b", "c"], "yawn")).toBe("Doesn't count if one of them did it. No favors.");
     expect(r([], "yawn")).toBe("Doesn't count if Dee did it. No favors.");
+    // Nobody at the table could do anybody a favor here.
+    expect(r(["a"], "siren")).toBe("Doesn't count if Ana did it.");
     // What takes two or more can't be staged by those who are on it.
-    expect([r(["a"], "same-word"), r([], "silence"), r(["a"], "hat")]).toEqual(["Doesn't count if it was on purpose.", "Doesn't count if it was on purpose.", null]);
+    expect([r(["a"], "same-word"), r([], "silence")]).toEqual(["Doesn't count if it was on purpose.", "Doesn't count if it was on purpose."]);
   });
 
   it("tells everybody what their hands are for", () => {
-    const all = [handLine(2, 0), handLine(1, 0), handLine(1, 1), handLine(0, 2), handLine(0, 1), handLine(0, 0)];
-    expect(new Set(all).size).toBe(5);
+    const all = [handLine(2, 0, false), handLine(1, 0, false), handLine(1, 1, true), handLine(0, 2, true), handLine(0, 1, true), handLine(0, 0, true), handLine(0, 0, false)];
+    expect(new Set(all).size).toBe(6);
     for (const line of all) expect(ems(line)).toBeLessThan(31);
   });
 
+  it("says what a thing would bring before a coaster goes there, shared as it would be", () => {
+    expect([offerLine(9, []), offerLine(9, ["Bo"]), offerLine(9, ["Bo", "Cy", "Dee"])]).toEqual(["Pays 9 right now.", "Pays 9 right now. With Bo on it too, 5 each.", "Pays 9 right now. Shared by four, 3 each."]);
+  });
+
   it("explains every refusal in one short sentence or two", () => {
-    for (const why of ["gone", "new", "claimed", "full", "there", "busy", "hushed", "own"] as const) expect(troubleLine(why, ["Ana"]).length).toBeLessThan(62);
+    for (const why of ["gone", "over", "new", "claimed", "full", "there", "busy", "hushed", "own"] as const) expect(troubleLine(why, ["Ana"]).length).toBeLessThan(62);
   });
 });
 
 describe("the things", () => {
   const texts = THINGS.map((t) => t.text);
+
+  it("make a sentence: The hat is at 7, and never The lights is at 7", () => {
+    for (const t of THINGS) expect(t.tag.replace(/ of .*/, ""), t.id).not.toMatch(/[^s]s$|^somebody/);
+  });
+
+  it("in the room are other people's doing, where one of us could do it with one hand", () => {
+    const anybody = THINGS.filter((t) => t.kind === "room" && /^(A chair|A glass|A stool|Ice|Somebody (holds|carries|puts))/.test(t.text));
+    expect(anybody.length).toBeGreaterThan(3);
+    for (const t of anybody) expect(t.text, t.id).toMatch(/isn’t ours$|behind the bar/);
+    // At home we own the speaker and the fridge.
+    for (const id of ["pop", "song-we-know"]) expect(look(id).where, id).not.toContain("h");
+  });
+
+  it("that take all of us come sooner to two people than to eight", () => {
+    for (const id of ["all-laugh", "silence"]) expect(waitOf(look(id), 1, 2), id).toBeLessThan(waitOf(look(id), 1, 8));
+  });
 
   it("are at least ninety, all different, and short enough for two lines on a small phone", () => {
     expect(THINGS.length).toBeGreaterThanOrEqual(90);
@@ -739,6 +853,24 @@ describe("the things", () => {
     const pile = pileOf(THINGS, "b", seen, seededRng(2));
     const at = pile.map((id) => seen[id] ?? 0);
     expect(at).toEqual([...at].sort((a, b) => a - b));
+  });
+});
+
+describe("what is on the screen while a show is on", () => {
+  it("is the old thing until the sponge has been over it, and the old score until the pieces have landed", () => {
+    const t = open(2);
+    lay(t, "p1", 1);
+    until(t, 40);
+    const old = row(t, 1);
+    happened(t, "p1", 1);
+    saw(t, "p2", 1);
+    const { rows, hits, scores } = view(t);
+    const { show, each } = hits[0];
+    expect(standing(1, rows, hits, show + HIT.wipe - 0.1)).toMatchObject({ id: old.id, text: old.text, on: ["p1"] });
+    expect(standing(1, rows, hits, show + HIT.wipe)).toBe(rows[1]);
+    expect(standing(0, rows, hits, show)).toBe(rows[0]);
+    expect(shownScores(scores, hits, show + HIT.land - 0.1)).toEqual({ p1: 0, p2: 0 });
+    expect(shownScores(scores, hits, show + HIT.land)).toEqual({ p1: each, p2: 0 });
   });
 });
 
@@ -811,7 +943,7 @@ function evening(habits: Habit[], rng: Rng): { won: number[]; paid: number; fat:
   const first = () => ids.flatMap((id, i) => (bar.scores[id] === Math.max(...Object.values(bar.scores)) ? [i] : []));
   let led: number[] = [];
   for (let t = 0; t < bar.end; t += 6) {
-    sweep(bar, t, look);
+    sweep(bar, t);
     if (!led.length && t >= bar.last) led = first();
     for (const i of shuffle([...ids.keys()], rng)) {
       if (t < next[i]) continue;

@@ -5,6 +5,7 @@
  */
 
 import type { PlayerId } from "@/hub/contract";
+import { halfOf, WRONG } from "./engine";
 import type { Ask, News, Paper, Times, View } from "./rules";
 
 export type NameOf = (id: PlayerId) => string;
@@ -24,24 +25,24 @@ export function tell(news: News, me: PlayerId | null, name: NameOf): Told {
     case "paid": {
       const pay = `${name(news.who)} gets ${peanuts(news.points)}.`;
       if (me === news.by) return { big: news.again ? "You did it again." : "You just did something.", small: pay };
-      if (me === news.who) return { big: `You get ${peanuts(news.points)}.`, small: "Look innocent." };
+      // The second time is the moment to give away the best trick in the game.
+      if (me === news.who) return { big: `You get ${peanuts(news.points)}.`, small: news.nth === 2 ? "You have ten seconds to tap. Use them." : "Look innocent." };
       return { big: `${name(news.by)} ${news.again ? "did it again" : "did something"}.`, small: pay };
     }
     case "caught": {
-      const took = `${name(news.by)} takes ${peanuts(news.took)}`;
-      if (me === news.by) return { big: news.habit.text, small: `You knew. ${peanuts(news.took)} for you.` };
-      if (me === news.who) return { big: news.habit.text, small: `${name(news.by)} knew. ${peanuts(news.took)} gone.` };
-      return { big: news.habit.text, small: `${took} from ${name(news.who)}.` };
+      const big = news.habit.text;
+      const knew = me === news.by ? "You knew." : `${name(news.by)} knew.`;
+      // Somebody who was paid can have lost it all on guesses of their own.
+      if (!news.took) return { big, small: `${knew} There was nothing left to take.` };
+      if (me === news.by) return { big, small: `${knew} ${peanuts(news.took)} for you.` };
+      if (me === news.who) return { big, small: `${knew} ${peanuts(news.took)} gone.` };
+      return { big, small: `${name(news.by)} takes ${peanuts(news.took)} from ${name(news.who)}.` };
     }
     case "wrong":
-      // Whoever has nothing can't pay. That is the one time a wrong guess is free.
+      // Whoever was caught while they were asking can have nothing left to pay with.
       if (me === news.by) return { big: "That's not it.", small: news.points ? `${news.points} of your peanuts ${news.points === 1 ? "goes" : "go"} to ${name(news.who)}.` : "You had nothing to lose." };
       if (me === news.who) return news.points ? { big: `You get ${peanuts(news.points)}.`, small: `${name(news.by)} has no idea.` } : { big: `${name(news.by)} was wrong.`, small: "And has nothing to pay with." };
       return { big: `${name(news.by)} was wrong.`, small: news.points ? `${name(news.who)} gets ${peanuts(news.points)} for it.` : `${name(news.who)} gets nothing. There was nothing to get.` };
-    case "silent":
-      if (me === news.by) return { big: `No answer from ${name(news.who)}.`, small: "It doesn't count. Try again later." };
-      if (me === news.who) return { big: "You didn't answer.", small: `${name(news.by)} may ask you again.` };
-      return { big: `${name(news.who)} didn't answer.`, small: "It doesn't count." };
     case "swapped":
       return { big: news.habit.text, small: me === news.who ? "Nobody will miss it." : `${name(news.who)} gave up on that one.` };
     case "last":
@@ -53,6 +54,30 @@ export function tell(news: News, me: PlayerId | null, name: NameOf): Told {
 export function askLine(ask: Pick<Ask, "who" | "by">, me: PlayerId | null, name: NameOf): string {
   if (me === ask.who) return `Did ${name(ask.by)} get it?`;
   return me === ask.by ? `Say it to ${name(ask.who)}'s face. One thing, out loud.` : `${name(ask.by)} has a theory about ${name(ask.who)}.`;
+}
+
+/** What there is to win and to lose, before anybody says it out loud. */
+export function stakeLine(view: Pick<View, "people">, me: PlayerId, who: PlayerId, name: NameOf): string {
+  const win = halfOf(view.people[who]?.pile ?? 0);
+  const lose = Math.min(WRONG, view.people[me]?.pile ?? 0);
+  return `${win ? `Right: ${win} for you.` : "Right: only the glory."} Wrong: ${lose} for ${name(who)}.`;
+}
+
+/**
+ * The one line on the screen while people talk, for when there is no news. It
+ * teaches whatever this phone needs next, and otherwise says how late it is.
+ */
+export function talkLine(view: View, me: PlayerId, at: number, name: NameOf): string {
+  const ask = view.asks.find((a) => a.who === me) ?? view.asks.find((a) => a.by === me) ?? view.asks.at(-1);
+  if (ask) return askLine(ask, me, name);
+  if (view.mine?.offer) return "Take a new one. Keep it to yourself.";
+  if (view.last) return lateLine(view, at);
+  if (view.mine && at >= view.mine.swapFrom) return "Nobody does yours? Hold it, then swap it.";
+  if (view.mine && !view.people[me].paid) {
+    const others = view.row.filter((id) => id !== me);
+    return others.length === 1 ? `When ${name(others[0])} does it, tap.` : "When somebody does it, tap who it was.";
+  }
+  return lateLine(view, at);
 }
 
 /** Who did it, and how often. `owner` is told apart from the others only by not being in the list. */
@@ -99,17 +124,25 @@ export function lateLine(view: Pick<View, "last" | "talk">, at: number): string 
   return minutes > 1 ? `Last call in about ${minutes} minutes` : minutes === 1 ? "Last call in about a minute" : "Last call any second";
 }
 
-/** Why somebody can't be guessed right now, for under their face. Null if they can. The rules say the same in more words. */
-export function guessNote(view: View, me: PlayerId, who: PlayerId, at: number, name: NameOf): string | null {
+/** Why I can't guess somebody right now, for under their face. Null if I can. The rules say the same in more words. */
+export function guessNote(view: Pick<View, "row" | "people" | "asks">, me: PlayerId, who: PlayerId, name: NameOf): string | null {
   const them = view.people[who];
   if (!them || who === me || !view.row.includes(who)) return "not here";
-  if (!them.habit) return "is choosing a new one";
   if (!them.paid) return "hasn't been paid yet";
-  const left = Math.ceil((view.mine?.locks[who] ?? 0) - at);
-  if (left > 0) return `again in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
-  const ask = view.asks.find((a) => a.until > at && (a.who === who || a.by === me));
-  return ask ? (ask.by === me ? "one guess at a time" : `${name(ask.by)} is asking`) : null;
+  if (!view.people[me]?.pile) return "costs peanuts, and you have none";
+  const ask = view.asks.find((a) => a.who === who);
+  return ask ? (ask.by === me ? "is thinking about it" : `${name(ask.by)} is asking`) : null;
 }
+
+/** The button for saying it to somebody's face. Null as long as there is nobody it would work on: then it isn't there. */
+export function knowButton(view: Pick<View, "row" | "people" | "asks">, me: PlayerId, name: NameOf): string | null {
+  const others = view.row.filter((id) => id !== me);
+  if (!others.some((id) => guessNote(view, me, id, name) === null)) return null;
+  return others.length === 1 ? `I know ${name(others[0])}'s` : "I know somebody's";
+}
+
+/** On the last page, for whoever has no newspaper: never took one, or was caught so late that there was no time for another. */
+export const NO_PAPER = "No habit to speak of.";
 
 /** For the hub's list of the evening. */
 export function headline(piles: Readonly<Record<PlayerId, number>>, name: NameOf): string {

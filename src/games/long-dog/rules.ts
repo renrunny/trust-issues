@@ -15,6 +15,9 @@
  * - "lock" only comes if somebody's news is still missing when he has arrived.
  *   It shares its step() with the walk. What arrives in it stays hidden until
  *   it is over, so that all phones learn at the same moment how it went.
+ * - Skip means "go on now". While he lies there, everybody whose phone is awake
+ *   counts as ready. While he walks, what he hasn't met yet costs nothing, but
+ *   nobody gets home that way.
  *
  * There are no secrets in this game. The phones lie side by side.
  */
@@ -28,8 +31,10 @@ import { anybody, dreamer, thumbs } from "./bot";
 import {
   ASLEEP_SHOW,
   bagFor,
+  costOf,
   dirOf,
   doneAt,
+  feetLeft,
   floorOf,
   HOME_SHOW,
   HOMESTRETCH,
@@ -49,11 +54,10 @@ import {
   STRETCHES,
   tally,
   unheard,
-  yardsAt,
-  YARDS,
   type Event,
   type Legs,
   type Plan,
+  type Tally,
 } from "./engine";
 import { headline, restLines, type Ending, type Tale } from "./told";
 
@@ -121,9 +125,9 @@ export interface View {
   going: boolean;
   /** Treats in the bag right now, as far as the news goes. */
   bag: number;
-  /** From the head to the tail. While he lies there: how it will be in the next stretch. */
+  /** From the head to the tail. While he lies there: how it will be when he gets up. */
   legs: PlayerId[];
-  /** Which way he walks or will walk. "left": the head is on the leftmost phone. */
+  /** Which way he walks, all game long. "left": the head is on the leftmost phone. */
   dir: "left" | "right";
   /** Walk and lock: everything that comes, to be played from usePlayhead(). Null otherwise. */
   plan: Plan | null;
@@ -154,6 +158,18 @@ const missing = (s: State): PlayerId[] => (s.plan ? lean(s).filter((id) => (news
 const coming = (s: State, table: Pick<Table, "seats">): PlayerId[] => missing(s).filter((id) => table.seats.some((x) => x.id === id && x.connected));
 /** Who hasn't tapped their legs yet, of those anybody waits for. */
 const unready = (s: State, table: Pick<Table, "seats">): PlayerId[] => table.seats.filter((x) => !x.gone && x.connected && !s.ready.includes(x.id) && (s.missed[x.id] ?? 0) < 2).map((x) => x.id);
+/** The clock hasn't run out: somebody pressed Skip. */
+const skipped = (table: Pick<Table, "clock">): boolean => !!table.clock && table.clock.elapsed < table.clock.total - 0.5;
+
+/**
+ * What the walk has cost by second `now`, as far as anybody knows. A sausage
+ * counts a moment after it has got to his mouth, but at once if the bag would
+ * be empty without it: nobody sits down on a full stomach.
+ */
+function known(s: State, now: number): Tally {
+  const t = tally(s.plan!, s.legs, s.done, s.bag, now - SWALLOW);
+  return t.empty ? tally(s.plan!, s.legs, s.done, s.bag, now) : t;
+}
 
 /** Everybody whose phone is awake is ready: off he goes. */
 function hurry(s: State, table: Table): State {
@@ -171,10 +187,10 @@ function setOff(s: State, table: Table): State {
     table.timer(s.phase === "lay" ? LAY_SECONDS : REST_SECONDS);
     return s;
   }
-  // Somebody has joined: they bring treats for the part of the way that is left.
-  if (row.length > s.fed) s.bag += Math.ceil(((bagFor(row.length, s.patient) - bagFor(s.fed, s.patient)) * (STRETCHES + 1 - s.stretch)) / STRETCHES);
+  // Somebody has joined: they bring treats.
+  s.bag += Math.max(0, bagFor(row.length, s.patient) - bagFor(s.fed, s.patient));
   s.fed = Math.max(s.fed, row.length);
-  s.plan = planStretch(s.stretch, row.length, table.rng);
+  s.plan = planStretch(s.stretch, row.length, dirOf(table.gameNo), table.rng);
   s.legs = legsFrom(row, s.plan.dir);
   s.sleepers = s.legs.filter((id) => !s.ready.includes(id));
   for (const id of row) s.missed[id] = s.ready.includes(id) ? 0 : (s.missed[id] ?? 0) + 1;
@@ -194,8 +210,8 @@ function setOff(s: State, table: Table): State {
  * He has arrived, and everything is known that ever will be. What nobody has
  * told us about happened in somebody's sleep, for the usual price: a phone in
  * a pocket must not be better than a thumb that tries. One lost message is not
- * enough for that. Those treats can be the last ones, and then he sits down
- * right where he has got to, on the last stretch one yard from his door.
+ * enough for that. In the yard those treats can be the last ones, and then he
+ * sits down one foot from his door.
  */
 function arrive(s: State, table: Table): State {
   const plan = s.plan!;
@@ -209,9 +225,23 @@ function arrive(s: State, table: Table): State {
   if (t.empty) return finish(s, "sat", t.empty, table);
   if (left <= 0) return finish(s, "sat", { at: plan.end }, table);
   s.bag = left;
-  if (s.stretch >= STRETCHES) return finish(s, "home", null, table);
+  return s.stretch >= STRETCHES ? finish(s, "home", null, table) : lieDown(s, t.events, table);
+}
+
+/** Skip in the middle of a walk. In the yard that is where it ends. */
+function cut(s: State, table: Table): State {
+  const now = table.clock!.elapsed;
+  const t = known(s, now);
+  tell(s, t.events, t.bag);
+  if (t.empty) return finish(s, "sat", t.empty, table);
+  s.bag = t.bag;
+  return s.stretch >= STRETCHES ? finish(s, "sat", { at: now, skipped: true }, table) : lieDown(s, t.events, table);
+}
+
+/** Between two stretches. */
+function lieDown(s: State, events: readonly Event[], table: Table): State {
   const tale = s.tales[s.tales.length - 1];
-  tale.after = s.bag = Math.max(s.bag, refillFor(s.fed, s.patient));
+  tale.after = s.bag = Math.max(s.bag, refillFor(lean(s).length, costOf(s.plan!, s.legs, events, tale.fee + tale.dozedFee), s.patient));
   s.stretch++;
   s.phase = "rest";
   s.ready = [];
@@ -224,14 +254,20 @@ function tell(s: State, events: readonly Event[], left: number, dozed: PlayerId[
   const plan = s.plan!;
   const trips = events.flatMap((e) => (e.type === "trip" ? [e] : []));
   const cat = trips.find((e) => plan.things[e.k].kind === "cat");
+  // Whoever tripped so that a sausage could get past did it for him, and hears nothing about it afterwards.
+  const kind = new Set<Event>();
+  const sausages = events.flatMap((e) => {
+    if (e.type === "trip") return [];
+    const paid = trips.filter((x) => (e.type === "eat" || x.at < e.at) && paidFor(plan, x.k, s.legs.indexOf(x.who)) === e.sausage);
+    paid.forEach((x) => kind.add(x));
+    return [{ by: e.type === "drop" ? e.who : null, paid: paid.map((x) => x.who) }];
+  });
   s.tales.push({
     stretch: s.stretch,
     legs: s.legs,
-    trips: trips.filter((e) => e !== cat).map((e) => ({ who: e.who, what: plan.things[e.k].what })),
+    trips: trips.filter((e) => e !== cat && !kind.has(e)).map((e) => ({ who: e.who, what: plan.things[e.k].what })),
     woke: cat?.who ?? null,
-    sausages: events.flatMap((e) =>
-      e.type === "trip" ? [] : [{ by: e.type === "drop" ? e.who : null, paid: trips.filter((x) => (e.type === "eat" || x.at < e.at) && paidFor(plan, x.k, s.legs.indexOf(x.who)) === e.sausage).map((x) => x.who) }],
-    ),
+    sausages,
     sleepers: s.sleepers,
     fee: s.fee,
     dozed,
@@ -243,19 +279,18 @@ function tell(s: State, events: readonly Event[], left: number, dozed: PlayerId[
 }
 
 /** `stop`: when he sat down, and what under whose legs was one too many, if it was a thing. */
-function finish(s: State, how: Ending["how"], stop: { at: number; who?: PlayerId; k?: number } | null, table: Table): State {
+function finish(s: State, how: Ending["how"], stop: { at: number; who?: PlayerId; k?: number; skipped?: boolean } | null, table: Table): State {
   const all = s.tales;
   const sum = (f: (t: Tale) => number) => all.reduce((n, t) => n + f(t), 0);
   s.end = {
     how,
-    yards: how === "home" ? YARDS : stop && s.plan ? yardsAt(s.plan, stop.at) : Math.round(((s.stretch - 1) * YARDS) / STRETCHES),
+    feet: stop && s.plan ? feetLeft(s.plan, stop.at) : 0,
     treats: how === "home" ? s.bag : 0,
     sausages: { eaten: sum((t) => t.sausages.filter((x) => x.by === null).length), of: sum((t) => t.sausages.length) },
-    trips: sum((t) => t.trips.length),
-    cats: sum((t) => (t.woke === null ? 0 : 1)),
     last: stop?.who !== undefined && stop.k !== undefined && s.plan ? { who: stop.who, what: s.plan.things[stop.k].what } : null,
+    skipped: !!stop?.skipped,
   };
-  if (how !== "home") s.bag = how === "sat" ? 0 : s.bag;
+  if (how === "sat" && !stop?.skipped) s.bag = 0;
   s.phase = "end";
   s.going = false;
   table.timer(END[how], { steady: true });
@@ -284,7 +319,7 @@ function report(s: State, me: PlayerId, move: Extract<Move, { type: "legs" }>, t
   if (s.phase === "lock") s.late[me] = add(news(s, me), it);
   else s.done[me] = add(s.done[me], it);
   if (s.phase === "walk") {
-    const t = tally(plan, s.legs, s.done, s.bag, now - SWALLOW);
+    const t = known(s, now);
     if (t.empty) {
       tell(s, t.events, 0);
       return finish(s, "sat", t.empty, table);
@@ -345,8 +380,12 @@ export default defineRules<State, Move, View>({
   },
 
   timeout(s, table) {
-    if (s.phase === "lay" || s.phase === "rest") return setOff(s, table);
+    if (s.phase === "lay" || s.phase === "rest") {
+      if (skipped(table)) s.ready.push(...unready(s, table));
+      return setOff(s, table);
+    }
     if (s.phase === "walk") {
+      if (skipped(table) && table.clock!.elapsed < s.plan!.end) return cut(s, table);
       if (!coming(s, table).length) return arrive(s, table);
       s.phase = "lock";
       table.timer(LOCK_SECONDS, { steady: true });
@@ -361,8 +400,8 @@ export default defineRules<State, Move, View>({
     s.everybody = table.seats.map((x) => x.id);
     s.gone = table.seats.filter((x) => x.gone).map((x) => x.id);
     s.ready = s.ready.filter((id) => !s.gone.includes(id));
-    // The last one who was ready has left: everybody else gets their time back.
-    if (s.going && !s.ready.length && (s.phase === "lay" || s.phase === "rest")) {
+    // The last one who was ready has left, or somebody has just sat down: everybody gets their time back.
+    if (s.going && (s.phase === "lay" || s.phase === "rest") && (!s.ready.length || unready(s, table).length)) {
       s.going = false;
       table.timer(REST_SECONDS);
     }
@@ -372,8 +411,8 @@ export default defineRules<State, Move, View>({
   view(s, me, table) {
     const walking = s.phase === "walk" || s.phase === "lock";
     const resting = s.phase === "lay" || s.phase === "rest";
-    const t = walking && s.plan ? tally(s.plan, s.legs, s.done, s.bag, s.phase === "lock" ? s.plan.end : (table.clock?.elapsed ?? 0) - SWALLOW) : null;
-    const dir = dirOf(s.stretch);
+    const t = !walking || !s.plan ? null : s.phase === "lock" ? tally(s.plan, s.legs, s.done, s.bag, s.plan.end) : known(s, table.clock?.elapsed ?? 0);
+    const dir = dirOf(table.gameNo);
     const legs = resting ? legsFrom(rowOf(table.seats), dir) : s.legs;
     const place = me ? legs.indexOf(me) : -1;
     return {
@@ -410,7 +449,7 @@ export default defineRules<State, Move, View>({
 
   results(s, seats) {
     if (s.phase !== "over" || !s.end) return null;
-    return { places: seats.map((x) => ({ id: x.id, place: 1 })), headline: headline(s.end, YARDS), together: s.end.how === "home" ? "won" : "lost" };
+    return { places: seats.map((x) => ({ id: x.id, place: 1 })), headline: headline(s.end), together: s.end.how === "home" ? "won" : "lost" };
   },
 
   bot(view, me, _rng, table) {

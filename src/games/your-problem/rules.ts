@@ -32,8 +32,8 @@ import {
   letGo,
   LIMIT,
   LOCK_SECONDS,
-  LOP,
   PULL,
+  push,
   REACH,
   resolve,
   rightOf,
@@ -51,6 +51,8 @@ import { headline } from "./told";
 
 /** After so many rounds without a tap nobody waits for that phone any more, until it taps again. */
 const AWAY_AFTER = 2;
+/** The hub may call time a blink early. More than this many seconds left: somebody pressed Skip. */
+const EARLY = 0.5;
 /** The bot lets go at least this long before the hook stops. */
 const BOT_MARGIN = 0.3;
 
@@ -68,7 +70,7 @@ export interface State {
   drops: Record<PlayerId, Drop>;
   /** Rounds in a row without a tap. */
   missed: Record<PlayerId, number>;
-  /** Not waited for in this round. The waiter plays for them and lets nothing fall. */
+  /** Not waited for in this round, or skipped. The waiter plays for them and lets nothing fall. */
   away: PlayerId[];
   show: Show | null;
   scores: Scores;
@@ -84,7 +86,7 @@ export interface Mine {
   drop: (Drop & { missed: boolean; lean: number }) | null;
   /** Who gets my tower. */
   right: PlayerId;
-  /** What they will hold when it gets there. Null in the last round: nothing. */
+  /** What they will hold when it gets there. Null in the last round, when it is nothing, and in the first, which has enough to look at. */
   theirs: Pair | null;
 }
 
@@ -148,7 +150,7 @@ function open(s: State, table: Table): State {
 function show(s: State, table: Table): State {
   s.phase = "show";
   for (const id of s.row) s.missed[id] = s.drops[id] ? 0 : (s.missed[id] ?? 0) + 1;
-  s.show = resolve({ round: s.round, row: s.row, towers: s.towers, hands: Object.fromEntries(s.row.map((id) => [id, handOf(s, id)])), drops: s.drops, away: s.away, scores: s.scores });
+  s.show = resolve({ round: s.round, row: s.row, towers: s.towers, hands: Object.fromEntries(s.row.map((id) => [id, handOf(s, id)])), drops: s.drops, away: s.away });
   table.timer((s.show.finale ? FINALE : SHOW).end, { steady: true });
   return s;
 }
@@ -181,6 +183,8 @@ export default defineRules<State, Move, View>({
   },
 
   timeout(s, table) {
+    // Skipped, and not run out: whoever hadn't let go yet is looked after like somebody who is away, so that nobody gets paid for pressing a button.
+    if (table.clock && table.clock.total - table.clock.elapsed > EARLY) s.away.push(...slow(s));
     if (s.phase === "drop") {
       s.phase = "lock";
       table.timer(LOCK_SECONDS, { steady: true });
@@ -221,7 +225,7 @@ export default defineRules<State, Move, View>({
       show: s.show,
       scores: s.scores,
       ...(me !== null && right !== null
-        ? { mine: { hand: handOf(s, me), drop: drop && landed ? { ...drop, missed: landed.missed, lean: landed.lean } : null, right, theirs: s.deal[right][s.round] ?? null } }
+        ? { mine: { hand: handOf(s, me), drop: drop && landed ? { ...drop, missed: landed.missed, lean: landed.lean } : null, right, theirs: s.round > 1 ? (s.deal[right][s.round] ?? null) : null } }
         : {}),
     };
   },
@@ -250,8 +254,8 @@ export default defineRules<State, Move, View>({
     const want = Math.sign(lean || rng() - 0.5) * LIMIT * (strong || view.away.includes(mine.right) ? 0.2 : 0.85);
     const plans = ([0, 1] as const).map((i) => {
       const piece = mine.hand[i];
-      const x = clamp((want - lean) / (PULL * weightOf(piece)) - LOP * piece.heavy, -0.85, 0.85);
-      const after = lean + PULL * weightOf(piece) * (x + LOP * piece.heavy);
+      const x = clamp((want - lean) / (PULL * weightOf(piece)), -0.85, 0.85);
+      const after = lean + push(piece, x);
       return { i, x, cost: Math.abs(after - want) + (falling(after) ? 50 : 0) - (strong ? weightOf(piece) : 0) };
     });
     const { i, x } = plans[0].cost <= plans[1].cost ? plans[0] : plans[1];

@@ -7,7 +7,7 @@
  * place for the whole topic, also after others have gone.
  */
 
-import { shuffle, type Rng } from "@/game/rng";
+import { pickOne, shuffle, type Rng } from "@/game/rng";
 import type { PlayerId } from "@/hub/contract";
 
 /* ------------------------------------------------------------------ */
@@ -21,15 +21,26 @@ export const LAST_CALL = 2;
 /** A tie takes this many, as long as that leaves enough for the last call. */
 export const TIE_TAKES = 2;
 
-/** Things on the bar. With two people every vote throws something out, so there are more of them. */
+/** Things on the bar. With two of us nearly every round takes two of them, so there are more. */
 export const cardsFor = (people: number): number => (people <= 2 ? 8 : 6);
 
 /**
- * So many coasters under one card and it tips over: one more than half of us,
- * rounded up. Both of two, all three, three of four, four of six, five of eight.
- * It keeps the obvious choice from being the good one.
+ * So many of the first coasters under one card and it tips over: both of two,
+ * all three, three of four, four of six, five of eight. Without it whatever has
+ * that many friends wins four times out of five or more, and that is one topic
+ * in five that would be over before the first vote.
  */
 export const tipsAt = (people: number): number => Math.max(2, Math.ceil(people / 2) + 1);
+
+/**
+ * What a coaster pays at the least, and what going over pays at last call. My
+ * own coaster already counts for the side I'm on, so staying is right three
+ * times out of four; with two points instead of four it was nearly always
+ * right, and there was nothing to talk about.
+ */
+export const LEAST = 4;
+/** What a coaster is worth that goes down while so many are standing: one point for each of them. */
+export const worth = (standing: number): number => Math.max(LEAST, standing);
 
 /** A card that is still standing after this many votes, from at least this many rounds, is worth a remark. */
 export const STUBBORN_ROUNDS = 2;
@@ -55,8 +66,8 @@ export const TABLE_SECONDS = 9;
 export const HOLD_SECONDS = 240;
 /** The certificate stays up this long before the hub lists the places. */
 export const CERTIFICATE_SECONDS = 6;
-/** After so many misses in a row nobody waits for a phone. With two people one is enough, because nobody rules alone. */
-export const missesAllowed = (people: number): number => (people <= 2 ? 1 : 2);
+/** After so many misses in a row nobody waits for a phone. Not after one: whoever is busy arguing hasn't left. */
+export const MISSES = 2;
 
 /* ------------------------------------------------------------------ */
 /* A vote                                                              */
@@ -93,22 +104,17 @@ export function fate(votes: readonly number[], up: readonly number[], cards: num
   return { how: "towel", counts, tied, out: inOrder(shuffle(tied, rng).slice(0, room)) };
 }
 
-/** The card that has too many coasters under it, or null. More than half of us can only be in one place. */
-export function tipping(coasters: readonly number[], up: readonly number[], people: number): number | null {
-  if (up.length <= LAST_CALL) return null;
-  return up.find((i) => coasters.filter((c) => c === i).length >= tipsAt(people)) ?? null;
-}
-
 /**
  * In which order the votes land beside the cards, one by one: a first one for
- * everything that has any, then the second ones, and what goes comes last in
- * every row. So the last vote to land is always the one that does it.
+ * everything that has any, then the second ones, and what has the most comes
+ * last in every row. So the last vote to land is always one that does it, and
+ * when the towel has to choose, the order doesn't tell what it will take.
  */
-export function landing(counts: readonly number[], out: readonly number[]): number[] {
+export function landing(counts: readonly number[], tied: readonly number[]): number[] {
   const order: number[] = [];
   for (let k = 1; k <= Math.max(...counts); k++) {
     const row = counts.flatMap((c, i) => (c >= k ? [i] : []));
-    order.push(...row.filter((i) => !out.includes(i)), ...row.filter((i) => out.includes(i)));
+    order.push(...row.filter((i) => !tied.includes(i)), ...row.filter((i) => tied.includes(i)));
   }
   return order;
 }
@@ -123,25 +129,24 @@ export interface OutTimes {
   fall: number;
   /** What was under it: coasters, face down. */
   under: number;
-  /** Something else has too many coasters under it: it begins to rock, and it goes. Null if not. */
-  rock: number | null;
-  tip: number | null;
+  /** They slide away. Before this nobody may be told whose they were, or where to. Null if there were none. */
+  slide: number | null;
   end: number;
 }
 
-export function outTimes(votes: number, how: How, tips: boolean): OutTimes {
+/** `under`: how many coasters there were. */
+export function outTimes(votes: number, how: How, under: number): OutTimes {
   const gap = votes <= 1 ? 0 : Math.min(0.5, 1.9 / (votes - 1));
   const lands = Array.from({ length: votes }, (_, i) => 0.5 + i * gap);
   const hush = (lands.at(-1) ?? 0.3) + 0.6;
   const fall = hush + (how === "towel" || how === "nobody" ? 1.5 : how === "pair" ? 1.1 : 0.7);
-  const under = fall + 0.8;
-  const rock = tips ? under + 1.6 : null;
-  const tip = rock === null ? null : rock + 1.2;
-  return { votes: lands, hush, fall, under, rock, tip, end: tip === null ? under + 2 : tip + 2.4 };
+  const shown = fall + 0.8;
+  const slide = under ? shown + 1.6 : null;
+  return { votes: lands, hush, fall, under: shown, slide, end: slide === null ? shown + 1.6 : slide + 1.1 };
 }
 
 /** The same for a card that tips over before anybody has voted. */
-export const TIP_TIMES = { rock: 0.4, tip: 1.8, end: 4.4 } as const;
+export const TIP_TIMES = { rock: 0.4, tip: 1.8, slide: 3.6, end: 4.7 } as const;
 
 /* ------------------------------------------------------------------ */
 /* Coasters                                                            */
@@ -149,8 +154,28 @@ export const TIP_TIMES = { rock: 0.4, tip: 1.8, end: 4.4 } as const;
 
 export interface Coaster {
   card: number;
-  /** What it is worth if that card is the last one standing: as many points as there were cards when it was put down. */
+  /** What it is worth if that card is the last one standing. */
   pays: number;
+  /** How many cards had gone when it got there: 0 from the start. At last call all of them, so that nobody is later. */
+  since: number;
+}
+
+const under = (coasters: readonly number[], card: number): number => coasters.filter((c) => c === card).length;
+
+/** The card that has too many of the first coasters under it, or null. Only one can have that many. */
+export function tipping(coasters: readonly number[], up: readonly number[], people: number): number | null {
+  return up.find((i) => under(coasters, i) >= tipsAt(people)) ?? null;
+}
+
+/**
+ * Where a coaster slides whose card has gone: anywhere, but never so that
+ * something has too many again. Under the last two there may be any number, or
+ * two people would know there that they can't be under the same one.
+ * `coasters` are the ones that lie.
+ */
+export function slideTo(coasters: readonly number[], up: readonly number[], people: number, rng: Rng): number {
+  const free = up.filter((i) => up.length <= LAST_CALL || under(coasters, i) + 1 < tipsAt(people));
+  return pickOne(free.length ? free : up, rng);
 }
 
 /* ------------------------------------------------------------------ */
@@ -158,9 +183,9 @@ export interface Coaster {
 /* ------------------------------------------------------------------ */
 
 /**
- * "more": more coasters under it. "first": as many under both, and somebody was
- * under this one before anybody was under the other. "coin": nothing between
- * them. "empty": no coaster under either, and a coin has to do it.
+ * "more": more coasters under it. "first": as many under both, and one was
+ * under this one before any was under the other. "coin": nothing between them.
+ * "empty": no coaster under either, and a coin has to do it.
  */
 export type Reason = "more" | "first" | "coin" | "empty";
 
@@ -170,7 +195,7 @@ export interface Decision {
   why: Reason;
   /** Who was there first, when that decided it. From the left. */
   first: PlayerId[];
-  /** In which order the coasters come out from under the two cards: the sides take turns, and the side that loses goes first. */
+  /** In which order the coasters come out from under the two cards: in turns, always the left card first, so that the order tells nothing. */
   lift: { id: PlayerId; card: number }[];
   /** What everybody is paid, already multiplied. Whoever is under the wrong one gets nothing. */
   gained: Record<PlayerId, number>;
@@ -178,33 +203,30 @@ export interface Decision {
 
 /** `coasters` has only the people who have one, in the order in which they sit. */
 export function decide(coasters: Readonly<Record<PlayerId, Coaster>>, last: readonly number[], row: readonly PlayerId[], times: number, rng: Rng): Decision {
-  const under = (card: number) => row.filter((id) => coasters[id]?.card === card);
+  const side = (card: number) => row.filter((id) => coasters[id]?.card === card);
   const [a, b] = last;
-  const oldest = (card: number) => Math.max(0, ...under(card).map((id) => coasters[id].pays));
-  const [na, nb] = [under(a).length, under(b).length];
+  const first = (card: number) => Math.min(...side(card).map((id) => coasters[id].since));
+  const [na, nb] = [side(a).length, side(b).length];
   let winner: number;
   let why: Reason;
   if (na !== nb) {
     winner = na > nb ? a : b;
     why = "more";
-  } else if (na > 0 && oldest(a) !== oldest(b)) {
-    winner = oldest(a) > oldest(b) ? a : b;
+  } else if (na > 0 && first(a) !== first(b)) {
+    winner = first(a) < first(b) ? a : b;
     why = "first";
   } else {
     winner = rng() < 0.5 ? a : b;
     why = na ? "coin" : "empty";
   }
   const loser = winner === a ? b : a;
-  const [wins, loses] = [under(winner), under(loser)];
-  const lift = Array.from({ length: Math.max(wins.length, loses.length) }, (_, i) => [
-    ...(loses[i] ? [{ id: loses[i], card: loser }] : []),
-    ...(wins[i] ? [{ id: wins[i], card: winner }] : []),
-  ]).flat();
+  const [left, right] = [side(a), side(b)];
+  const lift = Array.from({ length: Math.max(na, nb) }, (_, i) => [...(left[i] ? [{ id: left[i], card: a }] : []), ...(right[i] ? [{ id: right[i], card: b }] : [])]).flat();
   return {
     winner,
     loser,
     why,
-    first: why === "first" ? wins.filter((id) => coasters[id].pays === oldest(winner)) : [],
+    first: why === "first" ? side(winner).filter((id) => coasters[id].since === first(winner)) : [],
     lift,
     gained: Object.fromEntries(row.map((id) => [id, coasters[id]?.card === winner ? coasters[id].pays * times : 0])),
   };
@@ -227,9 +249,10 @@ export interface RulingTimes {
 
 export function rulingTimes(d: Pick<Decision, "lift" | "why">): RulingTimes {
   const n = d.lift.length;
-  const gap = n <= 1 ? 0 : Math.min(0.6, 3 / (n - 1));
+  // The laugh of the game: long enough to see whose face it is, and under what.
+  const gap = n <= 1 ? 0 : Math.min(0.8, 3.5 / (n - 1));
   const lift = Array.from({ length: n }, (_, i) => 0.9 + i * gap);
-  const hush = (lift.at(-1) ?? 0.5) + 0.7;
+  const hush = (lift.at(-1) ?? 0.4) + 0.9;
   const judge = d.why === "more" ? null : hush + 0.3;
   const fall = judge === null ? hush + 0.5 : judge + (d.why === "first" ? 1.6 : 2.2);
   const official = fall + 1;

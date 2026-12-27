@@ -25,6 +25,8 @@ import {
   trailOf,
   walk,
   whereIs,
+  REST_MS,
+  stay,
   type Dish,
   type Fate,
   type Party,
@@ -34,7 +36,7 @@ import {
 import { FINE, item, ITEMS, QUESTIONS } from "@/games/try-the-fish/menu";
 import meta from "@/games/try-the-fish/meta";
 import rules, { drawMenus, type State, type View } from "@/games/try-the-fish/rules";
-import { billLines, billOf, mates, thumbLine, walkLine, type Tally } from "@/games/try-the-fish/told";
+import { billLines, billOf, fingerLine, hintLine, mates, walkLine, type Tally } from "@/games/try-the-fish/told";
 import { TestTable } from "../hub/harness";
 
 const SIZES = [2, 3, 4, 5, 6, 7, 8];
@@ -42,7 +44,7 @@ const table = (people: number, seed = 5) => new TestTable(meta, rules, { people,
 const state = (t: TestTable) => t.table.state as State;
 const view = (t: TestTable, me: string | null) => t.view(me).view as View;
 const left = (t: TestTable) => (t.table.clock!.at - t.now) / 1000;
-/** Holds a thumb on `dish`, after a look at another one. */
+/** Holds a finger on `dish`, after a look at another one. */
 const path = (dish: Dish): Stay[] => [[((dish + 1) % 3) as Dish, 900], [dish, 2300]];
 const read = (t: TestTable, ...ids: string[]) => (ids.length ? ids : rules.waiting(state(t))).forEach((id) => t.move(id, { type: "read" }));
 /** Everybody's menu opens. */
@@ -84,6 +86,14 @@ describe("the menu", () => {
       expect(x.name.length, x.name).toBeLessThanOrEqual(31);
       for (const line of [x.old, x.best]) expect(line.length, line).toBeLessThanOrEqual(54);
     }
+  });
+
+  it("says nothing under a plain dinner that is only true for the guest", () => {
+    for (const line of FINE) expect(line).not.toMatch(/\byou|\bplate\b|good news/i);
+  });
+
+  it("asks nothing that needs more than one shout over the noise", () => {
+    for (const q of QUESTIONS.flat()) expect(q.length, q).toBeLessThanOrEqual(52);
   });
 
   it("puts three different kinds of dish on every menu, and no dish twice in one evening", () => {
@@ -204,7 +214,7 @@ describe("a meal", () => {
     expect(view(slow, null).read).toHaveLength(1);
   });
 
-  it("takes an order only from a thumb that has rested on two dishes", () => {
+  it("takes an order only from a finger that has rested on two dishes", () => {
     const t = toMenu(table(2));
     const guest = state(t).tables[0].guests[0];
     expect(t.move(guest, { type: "order", path: [[0, 2500]] }, { quiet: true })).toMatchObject({ ok: false, message: "Touch another dish before you order." });
@@ -214,7 +224,49 @@ describe("a meal", () => {
     expect(state(t).orders[guest].path).toEqual([[0, 900], [2, 2500]]);
   });
 
-  it("counts what a thumb rested on, and joins two stays on the same dish", () => {
+  it("counts a quick tap as a touch, though not a dish that was only slid across", () => {
+    const t = toMenu(table(2));
+    const guest = state(t).tables[0].guests[0];
+    t.move(guest, { type: "order", path: [stay(0, 90, false), stay(1, 90, true), stay(2, 3000, false)] });
+    expect(state(t).orders[guest].path).toEqual([[0, REST_MS], [2, 3000]]);
+  });
+
+  it("takes the order of a finger that couldn't make up its mind", () => {
+    const t = toMenu(table(2));
+    const guest = state(t).tables[0].guests[0];
+    const nervous = Array.from({ length: 150 }, (_, i): Stay => [(i % 3) as Dish, i % 2 ? 90 : 350]);
+    t.move(guest, { type: "order", path: [...nervous, [1, 3000]] });
+    expect(view(t, guest).mine!.order).toBe(1);
+  });
+
+  it("makes a Skip nobody's profit", () => {
+    for (const pointed of [false, true]) {
+      const t = toMenu(table(2));
+      const { guests, old } = state(t).tables[0];
+      t.now += 5000;
+      t.skip();
+      // The phone's own last call: the finger was just on the old fish.
+      if (pointed) t.move(guests[0], { type: "order", path: [[old, 700]], late: true }, { quiet: true });
+      while (state(t).phase !== "seat") t.pass();
+      // On to the next meal, and nobody is taken for somebody who has gone to sleep.
+      expect(state(t)).toMatchObject({ meal: 2, scores: { p1: 0, p2: 0 } });
+      expect(view(t, null).away).toEqual([]);
+    }
+  });
+
+  it("still serves what had been ordered before a Skip", () => {
+    const t = toMenu(table(4));
+    const [a, b] = state(t).tables;
+    eat(t, a.guests[0], "best");
+    t.now += 2000;
+    t.skip();
+    toPhase(t, "lift");
+    expect(state(t).plates.map((p) => p.guest)).toEqual([a.guests[0]]);
+    t.pass();
+    expect(state(t).scores).toMatchObject({ [a.guests[0]]: 3, [b.waiter]: 0, [b.guests[0]]: 0 });
+  });
+
+  it("counts what a finger rested on, and joins two stays on the same dish", () => {
     expect(walk([[0, 500], [1, 100], [0, 700], [2, 50]])).toEqual([[0, 1200], [2, 50]]);
     expect(looksOf([[0, 500], [1, 100], [0, 700]])).toBe(1);
     expect(trailOf([[2, 900], [0, 800], [2, 2400]], { old: 2, best: 1 })).toEqual({ old: true, best: false, back: true, ms: [800, 0, 3300] });
@@ -278,7 +330,7 @@ describe("a meal", () => {
     expect(Object.values(state(t).tally).map((x) => x.sold)).toEqual([0, 0]);
   });
 
-  it("takes whatever the thumb was on last when time runs out", () => {
+  it("takes whatever the finger was on last when time runs out", () => {
     const t = toMenu(table(2));
     const { old, best, guests, waiter } = state(t).tables[0];
     expect(t.move(guests[0], { type: "order", path: [[best, 700]], late: true }, { quiet: true })).toMatchObject({ ok: false, message: "There's still time." });
@@ -418,18 +470,19 @@ describe("real life", () => {
     expect(state(t).scores[lost]).toBe(had);
   });
 
-  it("keeps the kitchen warm for a while when one of two is away, and carries on when they are back", () => {
+  it("keeps the kitchen warm when one of two is away: one meal alone is enough, and four minutes are no problem", () => {
     const t = table(2);
-    for (let m = 0; m < 2; m++) {
-      if (rules.waiting(state(t)).includes("p1")) read(t, "p1");
-      toPhase(t, "sell");
-      if (rules.waiting(state(t)).includes("p1")) eat(t, "p1", "fine");
-      toPhase(t, "lift").pass();
-    }
+    const since = t.now;
+    if (rules.waiting(state(t)).includes("p1")) read(t, "p1");
+    toPhase(t, "sell");
+    if (rules.waiting(state(t)).includes("p1")) eat(t, "p1", "fine");
+    toPhase(t, "lift").pass();
     expect(state(t).phase).toBe("hold");
     expect(rules.waiting(state(t))).toEqual(["p2"]);
     const { meal: n } = state(t);
-    t.now += 60_000;
+    expect(n).toBe(2);
+    expect((t.table.clock!.at - since) / 1000).toBeGreaterThan(240);
+    t.now = since + 240_000;
     t.move("p2", { type: "back" });
     expect(state(t)).toMatchObject({ phase: "seat", meal: n });
     expect(state(t).tables).toHaveLength(1);
@@ -458,6 +511,14 @@ describe("real life", () => {
     expect(state(t).scores[a.waiter]).toBe(3);
     expect(state(t).tables[0]).toMatchObject({ guests: [expect.any(String)] });
     expect(state(t).tables).toHaveLength(1);
+  });
+
+  it("shows no lid to anybody when there is nothing under one", () => {
+    const t = toMenu(table(4));
+    for (const { guests } of state(t).tables) t.leave(guests[0]);
+    expect(state(t).phase).toBe("lock");
+    t.pass();
+    expect(state(t)).toMatchObject({ phase: "seat", meal: 2 });
   });
 
   it("lets a guest order when the waiter has left", () => {
@@ -548,17 +609,17 @@ describe("the end", () => {
 describe("what the screens say", () => {
   const name = (id: string) => ({ a: "Ana", b: "Bo", c: "Cy", d: "Dee", e: "Eli" })[id] ?? id;
 
-  it("is true of every way a thumb can go", () => {
+  it("is true of every way a finger can go", () => {
     const k = { old: 0, best: 1 } as const;
     const walks = (n: number): Dish[][] => (n === 0 ? [[]] : walks(n - 1).flatMap((w) => ([0, 1, 2] as Dish[]).filter((d) => d !== w.at(-1)).map((d) => [...w, d])));
     let lines = 0;
     for (const w of [2, 3, 4, 5].flatMap(walks)) {
       const order = w[w.length - 1];
       const stays = w.map((d): Stay => [d, 800]);
-      const line = thumbLine("Bo", "ordered", fateOf(order, k), trailOf(stays, k));
+      const line = fingerLine("Bo", "ordered", fateOf(order, k), trailOf(stays, k));
       const on = (d: Dish) => w.includes(d);
-      if (/a thumb on the old fish/.test(line)) expect(on(0) && order !== 0, `${w}: ${line}`).toBe(true);
-      if (/a thumb on the chef's best/.test(line)) expect(on(1) && order !== 1, `${w}: ${line}`).toBe(true);
+      if (/a finger on the old fish/.test(line)) expect(on(0) && order !== 0, `${w}: ${line}`).toBe(true);
+      if (/a finger on the chef's best/.test(line)) expect(on(1) && order !== 1, `${w}: ${line}`).toBe(true);
       if (/never touched the old fish/.test(line)) expect(on(0), `${w}: ${line}`).toBe(false);
       if (/never touched the chef's best/.test(line)) expect(on(1), `${w}: ${line}`).toBe(false);
       if (/all three/.test(line)) expect(on(0) && on(1) && on(2), `${w}: ${line}`).toBe(true);
@@ -568,9 +629,19 @@ describe("what the screens say", () => {
     }
     expect(lines).toBe(6 + 12 + 24 + 48);
     // The moment the game is for: left it, and came back for it.
-    expect(thumbLine("Bo", "ordered", "old", trailOf([[0, 900], [2, 700], [0, 2300]], k))).toBe("Bo had left it. Bo came back for it.");
-    expect(thumbLine("You", "late", "fine", trailOf([[2, 500]], k))).toBe("Time was up. You get what the thumb was on.");
-    expect(thumbLine("Bo", "kitchen", "old", trailOf([], k))).toBe("Bo ordered nothing. The kitchen has fish.");
+    expect(fingerLine("Bo", "ordered", "old", trailOf([[0, 900], [2, 700], [0, 2300]], k))).toBe("Bo had left it. Bo came back for it.");
+    expect(fingerLine("You", "late", "fine", trailOf([[2, 500]], k))).toBe("Time was up. You get what your finger was on.");
+    expect(fingerLine("Bo", "kitchen", "old", trailOf([], k))).toBe("Bo ordered nothing. The kitchen has fish.");
+  });
+
+  it("tells the guest the next thing to do, and is right about when an order is on its way", () => {
+    const at = (path: Stay[], down: boolean) => hintLine(looksOf(path), down);
+    expect(at([], false)).toBe("Ask first. Then point.");
+    expect(at([[0, 2900]], true)).toBe("Now point at another one.");
+    expect(at([[0, 2900], [1, 20]], true)).toBe("Ordering. Lift to stop.");
+    expect(at([[0, 2900], [1, 400]], false)).toBe("Hold one to order it.");
+    // Back on the first one: it has been left once, so now it can be ordered.
+    expect(at([[0, 2900], [1, 400], [0, 20]], true)).toBe("Ordering. Lift to stop.");
   });
 
   it("says where to look, and who has to get up", () => {

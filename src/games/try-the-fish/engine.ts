@@ -17,8 +17,10 @@ export type Fate = "old" | "best" | "fine";
  * What a dish pays the two sides. The old fish and the chef's best mirror each
  * other, and that is on purpose: if a table earned more together with one than
  * with the other, two people who simply tell each other the truth all night
- * (or feed each other fish) would beat everybody who plays. See PLANS for the
- * other half of the fairness.
+ * (or feed each other fish) would beat everybody who plays. The point each for
+ * dinner belongs to it: with nothing for dinner such friends win more than
+ * their share, and with four people or more every third or fourth evening ends
+ * level. See PLANS for the other half of the fairness.
  */
 export const PAY: Readonly<Record<Fate, { guest: number; waiter: number }>> = {
   old: { guest: 0, waiter: 3 },
@@ -29,14 +31,20 @@ export const PAY: Readonly<Record<Fate, { guest: number; waiter: number }>> = {
 /** In the last round, in which everybody does both jobs once more, everything counts this often. */
 export const LAST_TIMES = 2;
 
-/** So many different dishes the thumb has to have rested on before one can be ordered. The one that is ordered counts. */
+/**
+ * So many different dishes the finger has to have been on before one can be ordered. The one that is ordered counts.
+ * So a first touch never orders by itself, not even that of a hand that is only pushing the phone over.
+ */
 export const LOOKS = 2;
-/** From here on a thumb has rested on a dish and hasn't only slid across it, in ms. */
+/** From here on a finger has rested on a dish and hasn't only slid across it, in ms. A tap always counts: see stay(). */
 export const REST_MS = 300;
-/** How long a thumb has to stay on a dish to order it. The ring fills up. */
-export const HOLD_SECONDS = 2;
-/** So long after the menu opens the ring doesn't fill yet: first somebody has to ask something. Only the screen minds this. */
-export const ASK_SECONDS = 5;
+/**
+ * How long a finger has to stay on a dish to order it. Longer than it takes to
+ * point, say "This one?" and look at a face, or the question orders the dish.
+ * If such a look takes 1.7 seconds (a guess), a hold of two would do that at
+ * every third plate and one of three at every tenth. Watch it on a real evening.
+ */
+export const HOLD_SECONDS = 3;
 
 /** The waiter reads the kitchen's note. The clock only matters when somebody isn't reading. */
 export const SEAT_SECONDS = 7;
@@ -50,7 +58,7 @@ export const SELL_SECONDS = 24;
 export const FIRST_SELL_SECONDS = 36;
 /** Once somebody has ordered, nobody makes them wait longer than this. */
 export const LAST_ORDERS_SECONDS = 12;
-/** Time is up: an order that was on its way still counts, and phones send what the thumb was on last. */
+/** Time is up: an order that was on its way still counts, and phones send what the finger was on last. */
 export const LATE_SECONDS = 1.5;
 /** Everybody has ordered: the lids come down. */
 export const LAND_SECONDS = 0.7;
@@ -58,10 +66,12 @@ export const LAND_SECONDS = 0.7;
 export const BOARD_SECONDS = 7;
 /** Who ate and who sold the most. Also a reading picture. */
 export const BILL_SECONDS = 9;
-/** Too few people left to play while somebody is away: so long the kitchen keeps it warm, once for each time. */
-export const HOLD_ON_SECONDS = 120;
+/** Too few people left to play while somebody is away: so long the kitchen keeps it warm, once for each time. Long enough for a trip to the restroom with a line. */
+export const HOLD_ON_SECONDS = 240;
 /** After so many meals in a row in which a phone did nothing, its owner isn't given a table until they are back. */
 export const MISSES = 2;
+/** With two people there is nobody else to play with, so one meal alone is enough. */
+export const MISSES_OF_TWO = 1;
 
 /** When things happen after the lids have come down, in seconds. All phones play this at the same instant. */
 export const LIFT = {
@@ -73,7 +83,7 @@ export const LIFT = {
   fate: 2.5,
   /** The kitchen's one line about it. */
   reason: 3.3,
-  /** The other two dishes say what they were, and where the thumb had been. */
+  /** The other two dishes say what they were, and where the finger had been. */
   others: 4.7,
   /** The points go to their owners. */
   points: 6,
@@ -212,8 +222,15 @@ export function whereIs(stools: readonly PlayerId[], me: PlayerId, them: PlayerI
 
 /** Which of the three dishes, from the top. */
 export type Dish = 0 | 1 | 2;
-/** One stay of the thumb: on which dish, and for how many ms. */
+/** One stay of the finger: on which dish, and for how many ms. */
 export type Stay = [dish: Dish, ms: number];
+
+/**
+ * What a phone writes down when a finger leaves a dish. Whoever comes down on
+ * a dish or goes up from it meant that dish, however quick the tap was. Only
+ * `slid`, in from another dish and out to another one, has to last to count.
+ */
+export const stay = (dish: Dish, ms: number, slid: boolean): Stay => [dish, slid ? ms : Math.max(ms, REST_MS)];
 
 export interface Kitchen {
   old: Dish;
@@ -222,7 +239,7 @@ export interface Kitchen {
 
 export const fateOf = (dish: Dish, k: Kitchen): Fate => (dish === k.old ? "old" : dish === k.best ? "best" : "fine");
 
-/** The thumb's way without the dishes it only slid across, and with two stays on the same dish made one. The last one is what was ordered and always stays. */
+/** The finger's way without the dishes it only slid across, and with two stays on the same dish made one. The last one is what was ordered and always stays. */
 export function walk(path: readonly Stay[]): Stay[] {
   const out: Stay[] = [];
   path.forEach(([dish, ms], i) => {
@@ -234,17 +251,17 @@ export function walk(path: readonly Stay[]): Stay[] {
   return out;
 }
 
-/** How many different dishes the thumb has rested on. */
+/** How many different dishes the finger has rested on. */
 export const looksOf = (path: readonly Stay[]): number => new Set(walk(path).map(([d]) => d)).size;
 
-/** What there is to tell about a thumb once it is known what was what. */
+/** What there is to tell about a finger once it is known what was what. */
 export interface Trail {
   /** Rested on them at some point (what was ordered included). */
   old: boolean;
   best: boolean;
   /** Was on the dish that was ordered, left it for another, and came back to it. */
   back: boolean;
-  /** How long the thumb was on each dish altogether, in ms. */
+  /** How long the finger was on each dish altogether, in ms. */
   ms: [number, number, number];
 }
 

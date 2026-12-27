@@ -60,21 +60,33 @@ export const REVEAL = 0.75;
 
 /** What one trip costs. */
 export const TRIP = 1;
-/** What it costs to wake the cat, in each stretch. It is the same cat, and she takes it worse every time. */
-export const CATS: readonly number[] = [2, 3, 5];
-/** How many treats a sausage is worth when it reaches his mouth. About what it costs to let it through: it is glory first. */
-export const SAUSAGE = 2;
-/** What sleepwalking legs cost at the start of a stretch: more than anybody who tries. They never take the last treat. */
+/** What it costs to wake the cat. The same in every stretch, so that nobody has to be told more than once. */
+export const CAT = 5;
+/**
+ * How many treats a sausage is worth when it reaches his mouth. More than it
+ * costs a row that agrees who stands still, about nothing to a row that
+ * doesn't, and the end of a row that can't afford the trips.
+ */
+export const SAUSAGE = 3;
+/** What sleepwalking legs cost at the start of a stretch: more than legs that try. They never take the last treat. */
 export const SLEEPER = 4;
-/** Treats in the bag at the start, by the number of people. */
-const BAG: readonly number[] = [9, 9, 14, 19, 23, 27, 30, 33, 35];
-/** With the option "A patient dog" there are this many times as many. */
-const PATIENT = 2;
-export const bagFor = (people: number, patient = false): number => BAG[Math.min(BAG.length - 1, Math.max(0, people))] * (patient ? PATIENT : 1);
-/** Between two stretches somebody kind fills the bag up to this again: the bartender, and then the butcher. */
-export const refillFor = (people: number, patient = false): number => Math.ceil(bagFor(people, patient) / 2);
-/** In the first stretch the last treat lasts. Nobody gets sent home before they have seen the street. */
-export const floorOf = (stretch: number): number => (stretch === 1 ? 1 : 0);
+/** Treats in the bag at the start: few enough that everybody can feel one go. */
+export const bagFor = (people: number, patient = false): number => (5 + 2 * people) * (patient ? 2 : 1);
+/**
+ * Between two stretches somebody kind sees to it that there is as much in the
+ * bag as the last one has cost, and a bit more. So the yard is about as close
+ * for a clumsy row as for a steady one. With a fixed amount instead, a row that
+ * has never played would win three games in ten with two people and none with
+ * eight. More than FILL times the first bag never fits in: tapping at
+ * everything mustn't get anybody home.
+ */
+export const refillFor = (people: number, cost: number, patient = false): number =>
+  Math.min(Math.ceil(FILL * bagFor(people, patient)), cost + Math.max(0, people - 1) + (patient ? 2 + people : 0));
+const FILL = 1.5;
+/** This much of what absent legs have cost comes back between two stretches. */
+const FORGIVEN = SLEEPER / 2;
+/** Before the yard the last treat lasts. So nobody gets sent home before they have seen all of it, and he only ever sits down close to his door. */
+export const floorOf = (stretch: number): number => (stretch < STRETCHES ? 1 : 0);
 
 /** The sausage passes each phone in half a step. That is how long nobody may hop there. */
 export const slideOf = (step: number): number => step / 2;
@@ -82,21 +94,20 @@ export const slideOf = (step: number): number => step / 2;
 export const SNIFF = 4;
 /** A thumb this close to the edge of the slide does it no harm. */
 const EDGE = 0.05;
-/** How many sausages there are in each stretch: for up to four people, and for more. */
+/** How many sausages there are in each stretch: for up to four people, and for more. In the yard one is enough, the dark is what is new there. */
 const SAUSAGES: readonly (readonly [number, number])[] = [
   [0, 0],
   [2, 1],
-  [2, 1],
+  [1, 1],
 ];
 /**
  * How many people have to trip for one sausage: each of these is as likely as
- * the others. On average a bit less than the sausage is worth, so that a row
- * that never lets one through has no advantage over a row that looks first.
+ * the others. Never more than the sausage is worth.
  */
 const pricesFor = (people: number): readonly number[] => (people <= 1 ? [1] : people === 2 ? [1, 2, 2, 2] : people <= 4 ? [1, 2, 3] : [1, 1, 2, 3]);
 
-/** He lives this far away. A third of it is one stretch. */
-export const YARDS = 300;
+/** From the gate to his door. */
+export const FEET = 40;
 
 /* ------------------------------------------------------------------ */
 /* What there is                                                       */
@@ -143,8 +154,8 @@ export interface Plan {
 
 const ms = (t: number): number => Math.round(t * 1000) / 1000;
 
-/** The second stretch goes the other way, so that whoever was last is first. */
-export const dirOf = (stretch: number): Plan["dir"] => (stretch === 2 ? "right" : "left");
+/** He keeps walking the same way for a whole game, and everybody copies the same legs. The next game goes the other way, so that whoever was last is first. */
+export const dirOf = (game: number): Plan["dir"] => (game % 2 ? "left" : "right");
 
 /** Everybody from the head to the tail. `row` is from the left end of the bar to the right. */
 export const legsFrom = (row: readonly PlayerId[], dir: Plan["dir"]): PlayerId[] => (dir === "left" ? row.slice() : row.slice().reverse());
@@ -211,7 +222,7 @@ const parse = (phrase: string, from: number): Spot[] => [...phrase].flatMap((c, 
 const fair = ({ x }: Spot): boolean => x >= 8 || (((x % 8) + 8) % 8) % 7 === 0 || (((x % 8) + 8) % 8) >= 4;
 
 /** Everything that will happen in one stretch, for `n` pairs of legs. */
-export function planStretch(stretch: number, n: number, rng: Rng): Plan {
+export function planStretch(stretch: number, n: number, dir: Plan["dir"], rng: Rng): Plan {
   const step = STEPS[stretch - 1];
   const eighth = step / 8;
   const cat = Math.round((WALK + WALK_EACH * Math.max(0, n - 2) - GO) / eighth) - 8 * (n - 1);
@@ -269,7 +280,7 @@ export function planStretch(stretch: number, n: number, rng: Rng): Plan {
     return { at: ms(GO + t.x * eighth), kind: t.kind, what: before };
   });
   things.push({ at: ms(GO + cat * eighth), kind: "cat", what: "cat" });
-  return { stretch, n, dir: dirOf(stretch), step, dark: stretch === 3, things, sausages, end: ms(GO + (cat + 8 * (n - 1)) * eighth + WINDOW) };
+  return { stretch, n, dir, step, dark: stretch === 3, things, sausages, end: ms(GO + (cat + 8 * (n - 1)) * eighth + WINDOW) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -389,7 +400,7 @@ export interface Legs {
 
 export type Event =
   | { type: "trip"; at: number; who: PlayerId; k: number; cost: number }
-  /** Somebody hopped while it was on their phone. The cat has it now. */
+  /** Somebody hopped while it was on their phone. */
   | { type: "drop"; at: number; who: PlayerId; sausage: number }
   | { type: "eat"; at: number; sausage: number; gain: number };
 
@@ -410,7 +421,7 @@ export interface Tally {
 export function tally(plan: Plan, legs: readonly PlayerId[], done: Readonly<Record<PlayerId, Legs>>, bag: number, now: number): Tally {
   const all: Event[] = [];
   legs.forEach((who, place) => {
-    for (const k of done[who]?.trips ?? []) all.push({ type: "trip", at: momentOf(plan, plan.things[k], place), who, k, cost: plan.things[k].kind === "cat" ? CATS[plan.stretch - 1] : TRIP });
+    for (const k of done[who]?.trips ?? []) all.push({ type: "trip", at: momentOf(plan, plan.things[k], place), who, k, cost: plan.things[k].kind === "cat" ? CAT : TRIP });
   });
   plan.sausages.forEach((s, i) => {
     // The first to hop on its way up his back. Nobody after them ever had it.
@@ -447,8 +458,37 @@ export function paidFor(plan: Plan, k: number, place: number): number | null {
   return i < 0 ? null : i;
 }
 
-/** How far he is on his way home, in yards. */
-export const yardsAt = (plan: Pick<Plan, "stretch" | "end">, t: number): number => Math.round((YARDS / STRETCHES) * (plan.stretch - 1 + Math.min(1, Math.max(0, (t - GO) / (plan.end - GO)))));
+/**
+ * What a stretch has cost, for refillFor(). `fees`: what sleeping legs have
+ * cost. Of those, and of legs that missed IDLE things in a row, only FORGIVEN
+ * counts: with somebody in the restroom he still gets home about every second
+ * time, but nobody helps him by staying there.
+ */
+export function costOf(plan: Plan, legs: readonly PlayerId[], events: readonly Event[], fees: number): number {
+  let cost = 0;
+  let away = fees;
+  legs.forEach((who, place) => {
+    let row = 0;
+    let sum = 0;
+    const over = () => {
+      if (row < IDLE) cost += sum;
+      else away += sum;
+      row = sum = 0;
+    };
+    plan.things.forEach((t, k) => {
+      if (!meets(plan, t, place)) return;
+      const trip = events.find((e) => e.type === "trip" && e.who === who && e.k === k);
+      if (trip?.type !== "trip") return over();
+      row++;
+      sum += trip.cost;
+    });
+    over();
+  });
+  return cost + Math.min(FORGIVEN, away);
+}
+
+/** How far it still is to his door at second `t` of the last stretch, in feet. Never quite nothing. */
+export const feetLeft = (plan: Pick<Plan, "end">, t: number): number => Math.max(1, Math.round(FEET * (1 - Math.max(0, t - GO) / (plan.end - GO))));
 
 /* ------------------------------------------------------------------ */
 /* For the phones                                                      */
@@ -466,19 +506,24 @@ export const catAt = (plan: Plan, t: number): number => -away(plan, plan.things[
 /** Where a sausage is on his back, in phones from the head end of the row: `n` when it lands on his rump, 0 in his mouth. */
 export const slidTo = (plan: Pick<Plan, "step" | "n">, sausage: Pick<Sausage, "at">, t: number): number => plan.n - (t - sausage.at) / slideOf(plan.step);
 
-/** In the last stretch the porch light comes on for the cat, phone after phone: here, once the last thing before her has gone by. */
+/** From here on there is only the cat, phone after phone: the last thing before her has gone by. In the yard the porch light comes on. */
 export function lightAt(plan: Plan, place: number): number {
   const before = plan.things.filter((t) => t.kind !== "cat" && meets(plan, t, place)).pop();
   return before ? settledAt(momentOf(plan, before, place)) : GO;
 }
 
-/** In the first stretch the first two things of each kind say what to do about them: "tap" or "hold", by their place in plan.things. */
-export function lessons(plan: Plan, place: number): Record<number, "tap" | "hold"> {
-  const out: Record<number, "tap" | "hold"> = {};
-  if (plan.stretch > 1) return out;
-  const left = { low: 2, high: 2 };
+/**
+ * What is new says on itself what to do about it, by its place in plan.things.
+ * In the first stretch that is the first two things of each kind and the cat,
+ * in the second whatever lies under these legs together with a sausage.
+ */
+export function lessons(plan: Plan, place: number): Record<number, "tap" | "hold" | "trip"> {
+  const out: Record<number, "tap" | "hold" | "trip"> = {};
+  const left = { low: 2, high: 2, cat: 1 };
   plan.things.forEach((t, k) => {
-    if (t.kind !== "cat" && meets(plan, t, place) && left[t.kind]-- > 0) out[k] = t.kind === "low" ? "tap" : "hold";
+    if (!meets(plan, t, place)) return;
+    if (plan.stretch === 1 && left[t.kind]-- > 0) out[k] = t.kind === "high" ? "hold" : "tap";
+    if (plan.stretch === 2 && paidFor(plan, k, place) !== null) out[k] = "trip";
   });
   return out;
 }

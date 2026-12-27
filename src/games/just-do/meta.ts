@@ -26,7 +26,7 @@ const meta: GameMeta = {
   ],
   howto: [
     "You get one secret habit, like somebody touching their own face.",
-    "When somebody else does it, tap their face. You get paid, and everybody sees it.",
+    "When somebody does it, tap them on your phone. You get paid, and everybody sees that.",
     "Think you know somebody's habit? Say it to their face.",
     "Right: half their pile is yours. Wrong: they get 3 of your peanuts.",
   ],

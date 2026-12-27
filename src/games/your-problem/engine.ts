@@ -7,7 +7,7 @@
  * number, the lean, in degrees: minus is left, plus is right.
  */
 
-import { pickOne, shuffle, type Rng } from "@/game/rng";
+import { shuffle, type Rng } from "@/game/rng";
 import type { PlayerId } from "@/hub/contract";
 import { clamp } from "@/party/rules";
 import { thing, THINGS, type Thing, type Weight } from "./things";
@@ -22,12 +22,8 @@ export const ROUNDS = 8;
 export const LIMIT = 16;
 /** How far one point of weight at the very edge of the tray pushes the tower over, in degrees. */
 export const PULL = 4;
-/** Things with a heavy end count as if they had landed this much further to that side (1 is half a tray). */
-export const LOP = 0.3;
-/** On its way to the neighbor a tower's lean is multiplied by this, and by a little more for everything in it. */
-export const SLIDE = { base: 1.45, each: 0.07 } as const;
-/** What somebody who saves a tower takes from whoever sent it. */
-export const SAVE = 3;
+/** On its way to the neighbor a tower's lean is multiplied by this. Something of weight 3 or 4 can still save the worst of them; two light things often can't. */
+export const SLIDE = 1.6;
 /** The last drop, and the last slide after it, count this many times. */
 export const LAST_TIMES = 2;
 /** The hook swings this far to each side. The tray ends at 1, so there is something to miss. */
@@ -67,13 +63,13 @@ export const LEAN_SECONDS = 0.9;
 export const SHOW = {
   /** Until here every tower creaks and nobody knows. Then they stand or fall. */
   tip: 1.4,
-  /** Words and points. */
-  tell: 2.3,
+  /** Words and points. Until then a fall has the stage to itself: 0.7 seconds of coming down, then a held beat, then the last thing. */
+  tell: 2.9,
   /** The train takes the bend: every tower slides off to the right... */
-  slide: 4.2,
+  slide: 4.7,
   /** ...and has arrived on the next phone. */
-  dock: 6,
-  end: 6.6,
+  dock: 6.4,
+  end: 6.9,
 } as const;
 
 /** The same after the last drop. The train brakes: the towers slide once more, and there is nothing left to save them with. */
@@ -83,10 +79,10 @@ export const FINALE = {
   slide: SHOW.slide,
   dock: SHOW.dock,
   /** Everything that came in too far over goes at once. */
-  fall: 7.4,
-  tellFall: 8.4,
+  fall: 7.6,
+  tellFall: 9.1,
   /** The winner, and whoever fetches the peanuts. */
-  bow: 10.4,
+  bow: 10.8,
   end: 13.6,
 } as const;
 
@@ -96,8 +92,6 @@ export const FINALE = {
 
 export interface Piece {
   id: string;
-  /** Which side its heavy end is on: 1 is right, -1 left. 0 for things that have none. */
-  heavy: -1 | 0 | 1;
 }
 export type Pair = [Piece, Piece];
 
@@ -109,7 +103,7 @@ export interface Layer extends Piece {
 export interface Tower {
   layers: Layer[];
   lean: number;
-  /** Who gets the points if it falls on the person who has it now. Null: a fresh tray, or it came from the waiter. */
+  /** Who gets paid if it falls on the person who has it now. Null: a fresh tray, or it came from the waiter. */
   from: PlayerId | null;
 }
 
@@ -128,24 +122,22 @@ const milli = (n: number) => Math.round(n * 1000) / 1000 || 0;
 /**
  * The whole deal: for each person, a pair for every round. Round by round and
  * from one bag per weight, so that a tower seldom sees the same thing twice.
- * The first round has nothing with a heavy end.
  */
 export function deal(ids: readonly PlayerId[], rng: Rng): Record<PlayerId, Pair[]> {
   const weights = ids.map(() => [...shuffle(PAIRS, rng), LAST_PAIR]);
   const bags: Partial<Record<Weight, Thing[]>> = {};
-  const draw = (w: Weight, not: string | null, plain: boolean): Piece => {
-    const fits = (t: Thing) => t.id !== not && !(plain && t.lop);
+  const draw = (w: Weight, not: string | null): Piece => {
+    const fits = (t: Thing) => t.id !== not;
     if (!bags[w]?.some(fits)) bags[w] = [...(bags[w] ?? []), ...shuffle(THINGS.filter((t) => t.w === w), rng)];
     const bag = bags[w];
-    const [t] = bag.splice(bag.findIndex(fits), 1);
-    return { id: t.id, heavy: t.lop ? pickOne([-1, 1] as const, rng) : 0 };
+    return { id: bag.splice(bag.findIndex(fits), 1)[0].id };
   };
   const out: Record<PlayerId, Pair[]> = Object.fromEntries(ids.map((id) => [id, []]));
   for (let r = 0; r < ROUNDS; r++)
     ids.forEach((id, i) => {
       const [a, b] = shuffle(weights[i][r], rng);
-      const first = draw(a, null, r === 0);
-      out[id].push([first, draw(b, first.id, r === 0)]);
+      const first = draw(a, null);
+      out[id].push([first, draw(b, first.id)]);
     });
   return out;
 }
@@ -166,9 +158,9 @@ export const letGo = (s: Swing, round: number, at: number): number => milli(swin
 /* ------------------------------------------------------------------ */
 
 /** What dropping this here adds to the lean, in degrees. */
-export const push = (p: Piece, x: number): number => PULL * weightOf(p) * (x + LOP * p.heavy);
+export const push = (p: Piece, x: number): number => PULL * weightOf(p) * x;
 /** What the slide makes of a lean. */
-export const slid = (lean: number, things: number): number => tenth(lean * (SLIDE.base + SLIDE.each * things));
+export const slid = (lean: number): number => tenth(lean * SLIDE);
 /** It is coming down, unless somebody pulls it back. */
 export const falling = (lean: number): boolean => Math.abs(lean) > LIMIT;
 
@@ -189,15 +181,18 @@ export function land(tower: Pick<Tower, "layers" | "lean">, piece: Piece, x: num
   return { missed: false, layers: [...tower.layers, { ...piece, x: at }], lean: tenth(tower.lean + push(piece, at)) };
 }
 
+/** It is coming down, and even the heavier of the two on the very edge of the other side wouldn't stop it. */
+export const doomed = (tower: Pick<Tower, "layers" | "lean">, hand: Pair): boolean => falling(tower.lean) && hand.every((p) => falling(land(tower, p, tower.lean > 0 ? -1 : 1).lean));
+
 /**
  * How bad it is, for faces and creaking. Never show the degrees.
  * 0 straight, 1 a lean, 2 fine here but coming down by the time the neighbor
  * has it, 3 the last inch, 4 coming down now.
  */
-export function dread({ lean, layers }: Pick<Tower, "lean" | "layers">): 0 | 1 | 2 | 3 | 4 {
+export function dread({ lean }: Pick<Tower, "lean">): 0 | 1 | 2 | 3 | 4 {
   const k = Math.abs(lean) / LIMIT;
   if (k > 1) return 4;
-  if (falling(slid(lean, layers.length))) return k > 0.85 ? 3 : 2;
+  if (falling(slid(lean))) return k > 0.85 ? 3 : 2;
   return k > 0.2 ? 1 : 0;
 }
 
@@ -234,21 +229,22 @@ export interface Outcome {
   saved: boolean;
   /** For the thing they dropped. 0 if it fell, missed, or was the waiter's. */
   points: number;
-  /** Taken from whoever sent it, for the save. Less than SAVE if they didn't have that many. */
-  took: number;
-  /** For whoever sent it, if it fell: one for each thing. 0 if nobody sent it. */
-  paid: number;
+  /** For the tower: one for each thing in it, if it fell or was saved. 0 if nobody gets them. */
+  pot: number;
+  /** Who gets those: whoever sent it if it fell, and whoever saved it if it was saved. */
+  to: PlayerId | null;
 }
 
 /** After the last slide: what became of the tower that came to rest in front of somebody. */
 export interface LastFall {
-  from: PlayerId | null;
   /** They are away: the waiter catches it, and nobody gets anything. `lean` is what is left when he has it. */
   held: boolean;
   layers: Layer[];
   lean: number;
   fell: boolean;
-  paid: number;
+  /** As in Outcome: one for each thing, for whoever sent it. */
+  pot: number;
+  to: PlayerId | null;
 }
 
 export interface Show {
@@ -260,7 +256,7 @@ export interface Show {
   next: Record<PlayerId, Tower>;
   /** Only after the last drop. */
   finale: Record<PlayerId, LastFall> | null;
-  /** All that each person won or lost in this show. */
+  /** All that each person won in this show. Nobody ever loses a point. */
   gained: Record<PlayerId, number>;
 }
 
@@ -276,12 +272,10 @@ export interface Round {
   hands: Readonly<Record<PlayerId, Pair>>;
   drops: Readonly<Record<PlayerId, Drop>>;
   away: readonly PlayerId[];
-  /** Before this round. Nobody can lose more than they have. */
-  scores: Readonly<Record<PlayerId, number>>;
 }
 
 /** Everything the show will show, worked out once. */
-export function resolve({ round, row, towers, hands, drops, away, scores }: Round): Show {
+export function resolve({ round, row, towers, hands, drops, away }: Round): Show {
   const times = round >= ROUNDS ? LAST_TIMES : 1;
   const gained: Record<PlayerId, number> = Object.fromEntries(row.map((id) => [id, 0]));
   const here = (id: PlayerId | null): id is PlayerId => id !== null && row.includes(id);
@@ -300,18 +294,18 @@ export function resolve({ round, row, towers, hands, drops, away, scores }: Roun
     const saved = !!drop && wasFalling && !fell;
     const from = here(tower.from) ? tower.from : null;
     const points = drop && !by.missed && !fell ? weightOf(piece) * times : 0;
-    const took = saved && from ? Math.min(SAVE * times, scores[from] ?? 0) : 0;
-    const paid = fell && from ? by.layers.length * times : 0;
-    outcomes[id] = { piece, x, how: drop ? (by.missed ? "miss" : "drop") : held ? "held" : "waiter", from, wasFalling, layers: by.layers, lean: by.lean, fell, saved, points, took, paid };
-    gained[id] += points + took;
-    if (from) gained[from] += paid - took;
+    const to = saved ? id : fell ? from : null;
+    const pot = to ? by.layers.length * times : 0;
+    outcomes[id] = { piece, x, how: drop ? (by.missed ? "miss" : "drop") : held ? "held" : "waiter", from, wasFalling, layers: by.layers, lean: by.lean, fell, saved, points, pot, to };
+    gained[id] += points;
+    if (to) gained[to] += pot;
   }
 
   for (const id of row) {
     const out = outcomes[id];
     // The waiter is nobody's enemy: what he put down was not sent by anybody.
     const from = drops[id] ? id : null;
-    next[rightOf(row, id)] = out.fell ? { ...freshTower(), from } : { layers: out.layers, lean: slid(out.lean, out.layers.length), from };
+    next[rightOf(row, id)] = out.fell ? { ...freshTower(), from } : { layers: out.layers, lean: slid(out.lean), from };
   }
 
   let finale: Show["finale"] = null;
@@ -321,9 +315,10 @@ export function resolve({ round, row, towers, hands, drops, away, scores }: Roun
       const { layers, lean, from } = next[id];
       const held = outcomes[id].how === "held";
       const fell = !held && falling(lean);
-      const paid = fell && from ? layers.length * times : 0;
-      finale[id] = { from, held, layers, lean: held ? 0 : lean, fell, paid };
-      if (from) gained[from] += paid;
+      const to = fell ? from : null;
+      const pot = to ? layers.length * times : 0;
+      finale[id] = { held, layers, lean: held ? 0 : lean, fell, pot, to };
+      if (to) gained[to] += pot;
     }
   }
   return { times, row: [...row], outcomes, next, finale, gained };

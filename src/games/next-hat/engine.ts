@@ -31,7 +31,10 @@ export const BOARD: readonly { kind: Thing["kind"]; pick: "often" | "rare" }[] =
 ];
 export const CHOICE = 2;
 
-/** Each. With one, two people would watch most things happen for nobody. */
+/**
+ * Each. With one each, everybody is paid once in a quarter of an hour instead
+ * of twice, and between two people half the evenings end with nothing happening.
+ */
 export const COASTERS = 2;
 /** A coaster counts this many seconds after it was put down. Until then it is still spinning. */
 export const SPIN = 30;
@@ -41,9 +44,6 @@ export const ANSWER = 40;
 export const HUSH = 30;
 /** For whoever noticed something that nobody was on. */
 export const SPOTTER = 1;
-/** Nobody has been on a thing for so long: it is wiped and something else goes up. That is how things that can't happen here go away. */
-export const UNWANTED = 300;
-
 /** The last call begins so long before the time that was agreed. All prices double, and the first hit closes the tab. */
 export const LAST_BEFORE = 180;
 /** If nothing happens, the last call is over after this. */
@@ -63,9 +63,11 @@ export type Busy = 0 | 1 | 2;
 /** Quiet, normal, packed: how much longer it takes until other people do something. */
 const CROWD = [2.2, 1, 0.6] as const;
 
-/** Minutes until something happens, here and tonight. The more of us there are, the sooner one of us does it. */
-export function waitOf(thing: Pick<Thing, "wait" | "kind" | "crowd">, busy: Busy, people: number): number {
-  if (thing.kind === "us") return thing.wait * (3 / Math.max(1, people - 1)) ** 0.4;
+/** Minutes until something happens, here and tonight. The more of us there are, the sooner one of us does it, and the later all of us do. */
+export function waitOf(thing: Pick<Thing, "wait" | "kind" | "crowd" | "all">, busy: Busy, people: number): number {
+  const others = Math.max(1, people - 1);
+  if (thing.all) return (thing.wait * others) / 3;
+  if (thing.kind === "us") return thing.wait * (3 / others) ** 0.4;
   return thing.wait * (thing.crowd ? CROWD[busy] : 1);
 }
 
@@ -92,8 +94,6 @@ export interface Row {
   start: number;
   /** When it went up. Can be a few seconds ahead: then it is still being written. */
   at: number;
-  /** Since when nobody has been on it. Null: somebody is. */
-  alone: number | null;
 }
 
 export interface Coaster {
@@ -104,7 +104,7 @@ export interface Coaster {
   at: number;
 }
 
-/** "It happened", waiting for a second pair of eyes. One at a time on each row, and one at a time from each person. */
+/** "It happened", waiting for somebody else to say so too. One at a time on each row, and one at a time from each person. */
 export interface Claim {
   no: number;
   by: PlayerId;
@@ -112,6 +112,8 @@ export interface Claim {
   /** What it pays, and whose coasters counted, at that very moment. In seat order. */
   price: number;
   on: PlayerId[];
+  /** Whose coasters lay on it and didn't count yet, because they were still spinning. */
+  early: PlayerId[];
   /** Who has said nope so far. */
   nope: PlayerId[];
 }
@@ -127,6 +129,8 @@ export interface Hit {
   price: number;
   /** Whose coasters counted, in seat order. Empty: nobody's, and whoever noticed gets SPOTTER. */
   on: PlayerId[];
+  /** Whose were still spinning. */
+  early: PlayerId[];
   /** What each of them got (or the one who noticed). */
   each: number;
   by: PlayerId;
@@ -182,9 +186,9 @@ export type Lookup = (id: string) => Thing;
 /* The shows                                                           */
 /* ------------------------------------------------------------------ */
 
-/** From the second pair of eyes until all phones begin the show together. */
+/** From the "yep" until all phones begin the show together. */
 export const HIT_LEAD = 1.2;
-/** When things happen in it, in seconds from `hit.show`. At 0 the door swings open: on each phone GUST later than on the one to its left. */
+/** When things happen in it, in seconds from `hit.show`. The bang at 0 runs along the bar: on each phone it comes GUST later than on the one to its left. */
 export const HIT = {
   /** The line is struck through. */
   strike: 0.6,
@@ -260,11 +264,20 @@ export function countingOn(bar: Pick<Bar, "coasters">, no: number, people: reado
 /** How many coasters somebody still has in their hand. */
 export const inHand = (bar: Pick<Bar, "coasters">, me: PlayerId): number => Math.max(0, COASTERS - bar.coasters.filter((c) => c.by === me).length);
 
-/** When a row will be wiped if nobody comes. Null: somebody is on it, or there is a claim to be answered first. */
-export function wipeAt(bar: Pick<Bar, "claims" | "end">, row: Row): number | null {
-  if (row.alone === null || bar.claims.some((c) => c.no === row.no)) return null;
-  const at = row.alone + UNWANTED;
-  return at < bar.end ? at : null;
+/* ------------------------------------------------------------------ */
+/* What a screen draws while a show is on                              */
+/* ------------------------------------------------------------------ */
+
+/** What stands in place `i` at bar time `t`: until the sponge has been over it, still the thing that has just happened. */
+export function standing<R, H extends Pick<Hit, "row" | "show">>(i: number, rows: readonly R[], hits: readonly H[], t: number): R | H {
+  return hits.find((h) => h.row === i && t < h.show + HIT.wipe) ?? rows[i];
+}
+
+/** The scores as far as the pieces have landed at bar time `t`. */
+export function shownScores(scores: Readonly<Record<PlayerId, number>>, hits: readonly Pick<Hit, "on" | "by" | "each" | "show">[], t: number): Record<PlayerId, number> {
+  const out = { ...scores };
+  for (const h of hits) if (t < h.show + HIT.land) for (const id of h.on.length ? h.on : [h.by]) out[id] -= h.each;
+  return out;
 }
 
 /* ------------------------------------------------------------------ */
@@ -303,7 +316,7 @@ function draw(bar: Bar, i: number, others: readonly Row[], look: Lookup): string
 }
 
 function write(bar: Bar, id: string, at: number, look: Lookup): Row {
-  return { no: ++bar.no, id, start: startOf(waitOf(look(id), bar.busy, bar.people)), at, alone: at };
+  return { no: ++bar.no, id, start: startOf(waitOf(look(id), bar.busy, bar.people)), at };
 }
 
 /** The first board. `first` is on it whatever the deck says, if it can happen here at all. */
@@ -324,17 +337,12 @@ export function openBar(args: { pile: readonly string[]; people: readonly Player
   return bar;
 }
 
-/** Wipes a row and writes something new. Coasters on it go back to their owners. */
+/** Something new goes up. Coasters on the old thing go back to their owners. */
 function replace(bar: Bar, no: number, at: number, look: Lookup): void {
   const i = bar.rows.findIndex((r) => r.no === no);
   if (i < 0) return;
   bar.coasters = bar.coasters.filter((c) => c.no !== no);
   bar.rows[i] = write(bar, draw(bar, i, bar.rows.filter((r) => r.no !== no), look), at, look);
-}
-
-/** Keeps track of which rows nobody is on. */
-function count(bar: Bar, t: number): void {
-  for (const r of bar.rows) r.alone = bar.coasters.some((c) => c.no === r.no) ? null : (r.alone ?? t);
 }
 
 function drop(bar: Bar, claim: Claim, why: Miss["why"], at: number): void {
@@ -344,19 +352,12 @@ function drop(bar: Bar, claim: Claim, why: Miss["why"], at: number): void {
 }
 
 /**
- * Catches up with everything that has run out by `t`, in the order in which it
- * did. Call it before anything else. The same bar and the same time always give
- * the same answer, so a view may do it on its own copy.
+ * Drops the claims that nobody has answered by `t`. Call it before anything
+ * else. The same bar and the same time always give the same answer, so a view
+ * may do it on its own copy.
  */
-export function sweep(bar: Bar, t: number, look: Lookup): Bar {
-  for (;;) {
-    const claim = bar.claims[0] as Claim | undefined;
-    const ends = claim ? claim.at + ANSWER : Infinity;
-    const next = bar.rows.map((r) => ({ no: r.no, at: wipeAt(bar, r) ?? Infinity })).reduce((a, b) => (b.at < a.at ? b : a));
-    if (Math.min(ends, next.at) > t) break;
-    if (claim && ends <= next.at) drop(bar, claim, "ignored", ends);
-    else replace(bar, next.no, next.at, look);
-  }
+export function sweep(bar: Bar, t: number): Bar {
+  for (const c of [...bar.claims]) if (t >= c.at + ANSWER) drop(bar, c, "ignored", c.at + ANSWER);
   bar.hushed = bar.hushed.filter((h) => t < h.at + HUSH);
   return bar;
 }
@@ -367,8 +368,10 @@ export function sweep(bar: Bar, t: number, look: Lookup): Bar {
 
 /** Why something can't be done right now. */
 export type Trouble =
-  /** That thing, or that claim, isn't there any more. */
+  /** That thing isn't there any more. */
   | "gone"
+  /** Nobody is waiting for my answer any more. */
+  | "over"
   /** It hasn't been written yet. */
   | "new"
   /** Somebody has said that it happened, and that has to be answered first. */
@@ -379,7 +382,7 @@ export type Trouble =
   | "there"
   /** I have a claim open already. */
   | "busy"
-  /** They have just said nope. */
+  /** They have just told me nope. */
   | "hushed"
   /** I can't confirm my own. */
   | "own";
@@ -397,7 +400,6 @@ export function put(bar: Bar, me: PlayerId, no: number, from: number | undefined
   const mine = bar.coasters.filter((c) => c.by === me).sort((a, b) => a.at - b.at);
   const old = mine.find((c) => c.no === from) ?? (inHand(bar, me) ? undefined : mine[0]);
   bar.coasters = [...bar.coasters.filter((c) => c !== old), { by: me, no, at: t }];
-  count(bar, t);
   return null;
 }
 
@@ -409,22 +411,24 @@ export function claim(bar: Bar, me: PlayerId, no: number, people: readonly Playe
   if (bar.claims.some((c) => c.no === no)) return "claimed";
   if (bar.claims.some((c) => c.by === me)) return "busy";
   if (bar.hushed.some((h) => h.id === me && h.no === no)) return "hushed";
-  bar.claims.push({ no, by: me, at: t, price: priceOf(row, t, bar.last), on: countingOn(bar, no, people, t), nope: [] });
+  const on = countingOn(bar, no, people, t);
+  bar.claims.push({ no, by: me, at: t, price: priceOf(row, t, bar.last), on, early: onRow(bar, no, people).filter((id) => !on.includes(id)), nope: [] });
   return null;
 }
 
-/** I was wrong about that. */
-export function takeBack(bar: Bar, me: PlayerId, no: number, t: number): Trouble | null {
+/** I was wrong about that. If it has been settled in the meantime, there is nothing to take back. */
+export function takeBack(bar: Bar, me: PlayerId, no: number, t: number): void {
   const mine = bar.claims.find((c) => c.no === no && c.by === me);
-  if (!mine) return "gone";
-  drop(bar, mine, "back", t);
-  return null;
+  if (mine) drop(bar, mine, "back", t);
 }
 
-/** "Saw it": one pair of eyes is enough. "Nope" only settles it once everybody who is `awake` has said so. */
+/** This thing has happened, and somebody has said so already. Whoever says it again is right, and changes nothing. */
+export const settled = (bar: Pick<Bar, "hits">, no: number): boolean => bar.hits.some((h) => h.no === no);
+
+/** "Yep": one is enough. "Nope" only settles it once everybody who is `awake` has said so. */
 export function answer(bar: Bar, me: PlayerId, no: number, saw: boolean, awake: readonly PlayerId[], t: number, look: Lookup): Trouble | null {
   const c = bar.claims.find((x) => x.no === no);
-  if (!c) return "gone";
+  if (!c) return saw && !settled(bar, no) ? "over" : null;
   if (c.by === me) return "own";
   if (saw) {
     bar.claims = bar.claims.filter((x) => x !== c);
@@ -459,6 +463,7 @@ function settle(bar: Bar, c: Claim, witness: PlayerId, t: number, look: Lookup):
     row: bar.rows.indexOf(row),
     price: c.price,
     on: c.on,
+    early: c.early,
     each,
     by: c.by,
     witness,
@@ -478,7 +483,6 @@ export function shut(bar: Bar, t: number): void {
 }
 
 /** Somebody has left, and takes their coasters along. */
-export function walkOut(bar: Bar, gone: readonly PlayerId[], t: number): void {
+export function walkOut(bar: Bar, gone: readonly PlayerId[]): void {
   bar.coasters = bar.coasters.filter((c) => !gone.includes(c.by));
-  count(bar, t);
 }

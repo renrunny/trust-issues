@@ -7,18 +7,19 @@
  * then call, lock, ruling, table.
  *
  * - "pick" is the first coaster. If too many are under the same card it tips
- *   over ("tip"), and they have to look for another one.
- * - "vote" also lets everybody whose card has gone put their coaster somewhere
- *   else, for less. Nobody else learns that somebody does.
+ *   over ("tip").
+ * - "vote" asks everybody the same thing, and nothing else.
  * - "out" shows what the vote did. It was all worked out when the vote ended.
- * - "call": two are left. Stay, or go over to the other one for less. More
- *   coasters wins.
+ *   Coasters that lay under what goes slide under something else by themselves,
+ *   for less, and only their owner learns where. Whoever has no coaster (came
+ *   late, or was away) gets one the same way with the next vote.
+ * - "call": two are left. Stay, or go over to the other one. More coasters wins.
  * - "lock" is the moment after a question in which answers that are on their
  *   way still count. It has the same step() as the question.
  * - "hold": fewer than two people are awake. Nobody rules alone, so it waits.
  *
  * Secret until the ruling: who has a coaster where, whose was under something
- * that went, and who has moved. Secret for ever: who voted for what.
+ * that went, and who has gone over. Secret for ever: who voted for what.
  */
 
 import { z } from "zod";
@@ -39,18 +40,20 @@ import {
   landing,
   LAST_CALL,
   LAST_TIMES,
+  LEAST,
   LOCK_SECONDS,
-  missesAllowed,
+  MISSES,
   outTimes,
   PICK_SECONDS,
   rulingTimes,
   SETTLE_SECONDS,
   SHORT_LOCK_SECONDS,
+  slideTo,
   TABLE_SECONDS,
   TIP_TIMES,
   tipping,
-  tipsAt,
   VOTE_SECONDS,
+  worth,
   type Coaster,
   type Decision,
   type Fate,
@@ -67,26 +70,29 @@ export interface Out extends Fate {
   order: number[];
   /** How many coasters lay under what goes. */
   under: number;
-  /** And then this one had too many coasters under it. */
-  tip: Tip | null;
+  /** How many of us there were. For the sentences: somebody may leave during the show. */
+  here: number;
   times: OutTimes;
 }
 
+/** Too many of the first coasters under this one. */
 export interface Tip {
   card: number;
   coasters: number;
+  here: number;
 }
 
 /** The end of a topic, and everything that was secret about the coasters. */
 export interface Ruling extends Decision {
-  /** Everybody's coasters in the order in which they put them down. */
+  /** Everybody's coasters in the order in which they got there. `since` says how: 0 put there first, as many as there are cards went over at last call, anything else slid. */
   paths: Record<PlayerId, Coaster[]>;
   /** Under the winner when the last call began, and not when it ended. */
   walked: PlayerId[];
   /** Votes that the winner has survived. */
   against: number;
-  /** What tipped over in this topic. */
-  tipped: number[];
+  /** What tipped over at the start of this topic. */
+  tipped: number | null;
+  here: number;
   times: RulingTimes;
 }
 
@@ -110,8 +116,6 @@ export interface State {
   /** The vote, from 1. 0 while the first coasters go down. */
   round: number;
   coasters: Record<PlayerId, Coaster>;
-  /** Have put theirs down in this step, and may still move it. */
-  fresh: PlayerId[];
   /** Where everybody was when the last call began. */
   before: Record<PlayerId, Coaster>;
   votes: Record<PlayerId, number>;
@@ -121,7 +125,7 @@ export interface State {
   /** Votes that each card has survived, and in how many rounds. */
   old: number[];
   rounds: number[];
-  tipped: number[];
+  tipped: number | null;
   /** Everybody has answered, and the short clock is running. */
   settling: boolean;
   /** Answers missed in a row. */
@@ -129,7 +133,7 @@ export interface State {
   gone: PlayerId[];
   tip: Tip | null;
   out: Out | null;
-  /** Whose coaster went in the last show, and with which card. */
+  /** Whose coaster was under something that went in the last show, and under what. */
   lost: Record<PlayerId, number>;
   ruling: Ruling | null;
   wall: Official[];
@@ -158,10 +162,10 @@ export interface View {
   /** Still standing. During a show this is what stood when it began. */
   up: number[];
   round: number;
-  /** What a coaster is worth that goes down now. */
-  worth: number;
-  /** So many coasters under one card and it tips over. */
-  tipsAt: number;
+  /** How many of us there are now. */
+  here: number;
+  /** Coasters slid in the last show. Everybody saw it, and nobody knows whose. */
+  moved: boolean;
   /** Who has answered. Never what. */
   in: PlayerId[];
   /** Who is still here and hasn't. */
@@ -185,20 +189,19 @@ export interface View {
   scores: Scores;
   /** Only on my own phone, and only under my thumb. */
   mine?: {
+    /** During a show already where it will be afterwards. Not to be shown before `slide`. */
     coaster: Coaster | null;
-    /** I may put it somewhere now. */
-    free: boolean;
     vote: number | null;
     /** What I would be paid for staying at the last call. */
     stay: number | null;
     said: boolean;
-    /** The card that has just gone with my coaster under it. Not to be shown before it falls. */
+    /** The card that went from over my coaster in the last show. Not to be shown before `slide`. */
     lost: number | null;
   };
 }
 
 const here = (s: State): PlayerId[] => Object.keys(s.scores).filter((id) => !s.gone.includes(id));
-const awake = (s: State): PlayerId[] => here(s).filter((id) => (s.missed[id] ?? 0) < missesAllowed(here(s).length));
+const awake = (s: State): PlayerId[] => here(s).filter((id) => (s.missed[id] ?? 0) < MISSES);
 const asking = (s: State): boolean => s.phase === "pick" || s.phase === "vote" || s.phase === "call";
 /** The question can still be answered. */
 const open = (s: State): boolean => asking(s) || s.phase === "lock";
@@ -221,7 +224,7 @@ function openTopic(s: State, table: Table): State {
   s.paths = {};
   s.old = s.cards.map(() => 0);
   s.rounds = s.cards.map(() => 0);
-  s.tipped = [];
+  s.tipped = null;
   s.lost = {};
   s.ruling = null;
   table.markSeen([t.id]);
@@ -231,7 +234,6 @@ function openTopic(s: State, table: Table): State {
 function ask(s: State, what: Question, table: Table): State {
   s.asks = what;
   s.votes = {};
-  s.fresh = [];
   s.said = [];
   s.settling = false;
   s.tip = null;
@@ -272,7 +274,7 @@ function note(s: State): void {
   }
 }
 
-/** A card goes. Returns how many coasters lay under it. */
+/** A card goes, and what lay under it lies nowhere. Returns how many coasters that were. */
 function take(s: State, card: number): number {
   const ids = Object.keys(s.coasters).filter((id) => s.coasters[id].card === card);
   for (const id of ids) {
@@ -282,12 +284,14 @@ function take(s: State, card: number): number {
   return ids.length;
 }
 
-/** Whether something has too many coasters under it now, and if so, that it goes. */
-function crowd(s: State, up: readonly number[]): Tip | null {
-  const card = tipping(Object.values(s.coasters).map((c) => c.card), up, here(s).length);
-  if (card === null) return null;
-  s.tipped.push(card);
-  return { card, coasters: take(s, card) };
+/** Everybody of these who has no coaster now gets one under something that is still standing. */
+function slide(s: State, up: readonly number[], who: (id: PlayerId) => boolean, table: Table): void {
+  for (const id of here(s)) {
+    if (s.coasters[id] || !who(id)) continue;
+    const lying = Object.values(s.coasters).map((c) => c.card);
+    s.coasters[id] = { card: slideTo(lying, up, here(s).length, table.rng), pays: worth(up.length), since: s.cards.length - up.length };
+  }
+  note(s);
 }
 
 function miss(s: State, did: (id: PlayerId) => boolean): void {
@@ -298,8 +302,11 @@ function picked(s: State, table: Table): State {
   miss(s, (id) => s.coasters[id] !== undefined);
   note(s);
   s.lost = {};
-  s.tip = crowd(s, s.up);
-  if (!s.tip) return nextVote(s, table);
+  const card = tipping(Object.values(s.coasters).map((c) => c.card), s.up, here(s).length);
+  if (card === null) return nextVote(s, table);
+  s.tipped = card;
+  s.tip = { card, coasters: take(s, card), here: here(s).length };
+  slide(s, s.up.filter((i) => i !== card), (id) => s.lost[id] !== undefined, table);
   s.phase = "tip";
   table.timer(TIP_TIMES.end, { steady: true });
   return s;
@@ -312,9 +319,8 @@ function nextVote(s: State, table: Table): State {
 }
 
 function voted(s: State, table: Table): State {
-  // Whoever only got around to the coaster is still here.
-  miss(s, (id) => s.votes[id] !== undefined || s.fresh.includes(id));
-  note(s);
+  const did = (id: PlayerId) => s.votes[id] !== undefined;
+  miss(s, did);
   s.lost = {};
   const votes = Object.values(s.votes);
   const f = fate(votes, s.up, s.cards.length, table.rng);
@@ -324,14 +330,16 @@ function voted(s: State, table: Table): State {
     if (f.counts[i]) s.rounds[i]++;
   }
   const under = f.out.reduce((n, card) => n + take(s, card), 0);
-  const tip = crowd(s, left);
+  // A phone that does nothing gets nothing, so only whoever has voted.
+  slide(s, left, did, table);
   s.phase = "out";
-  s.out = { ...f, order: landing(f.counts, f.out), under, tip, times: outTimes(votes.length, f.how, tip !== null) };
+  s.out = { ...f, order: landing(f.counts, f.tied), under, here: here(s).length, times: outTimes(votes.length, f.how, under) };
   table.timer(s.out.times.end, { steady: true });
   return s;
 }
 
 function called(s: State, table: Table): State {
+  miss(s, (id) => s.said.includes(id));
   note(s);
   const row = table.seats.map((x) => x.id).filter((id) => here(s).includes(id));
   const d = decide(s.coasters, s.up, row, timesOf(s), table.rng);
@@ -342,6 +350,7 @@ function called(s: State, table: Table): State {
     walked: row.filter((id) => s.before[id]?.card === d.winner && s.coasters[id]?.card !== d.winner),
     against: s.old[d.winner],
     tipped: s.tipped,
+    here: row.length,
     times: rulingTimes(d),
   };
   table.timer(s.ruling.times.end, { steady: true });
@@ -366,14 +375,13 @@ export default defineRules<State, Move, View>({
         up: [],
         round: 0,
         coasters: {},
-        fresh: [],
         before: {},
         votes: {},
         said: [],
         paths: {},
         old: [],
         rounds: [],
-        tipped: [],
+        tipped: null,
         settling: false,
         missed: {},
         gone: table.seats.filter((x) => x.gone).map((x) => x.id),
@@ -398,13 +406,13 @@ export default defineRules<State, Move, View>({
     if (move.type === "vote") {
       if (s.asks !== "vote") return refuse("Nobody is voting right now.");
       s.votes[me] = move.card;
-    } else {
-      if (s.asks === "vote" && s.coasters[me] && !s.fresh.includes(me)) return refuse("Yours is still standing. The coaster stays.");
-      const stay = s.asks === "call" && s.before[me]?.card === move.card;
-      s.coasters[me] = stay ? { ...s.before[me] } : { card: move.card, pays: s.up.length };
-      if (!s.fresh.includes(me)) s.fresh.push(me);
-      if (s.asks === "call" && !s.said.includes(me)) s.said.push(me);
-    }
+    } else if (s.asks === "pick") {
+      s.coasters[me] = { card: move.card, pays: worth(s.up.length), since: 0 };
+    } else if (s.asks === "call") {
+      const stay = s.before[me]?.card === move.card;
+      s.coasters[me] = stay ? { ...s.before[me] } : { card: move.card, pays: LEAST, since: s.cards.length };
+      if (!s.said.includes(me)) s.said.push(me);
+    } else return refuse("Not now. Vote one out.");
     s.missed[me] = 0;
     return settle(s, table);
   },
@@ -421,7 +429,7 @@ export default defineRules<State, Move, View>({
         s.up = s.up.filter((i) => i !== s.tip!.card);
         return nextVote(s, table);
       case "out":
-        s.up = s.up.filter((i) => !s.out!.out.includes(i) && i !== s.out!.tip?.card);
+        s.up = s.up.filter((i) => !s.out!.out.includes(i));
         return nextVote(s, table);
       case "ruling":
         pay(s.scores, s.ruling!.gained);
@@ -470,8 +478,8 @@ export default defineRules<State, Move, View>({
       cards: s.cards,
       up: s.up,
       round: s.round,
-      worth: s.up.length,
-      tipsAt: tipsAt(ids.length),
+      here: ids.length,
+      moved: Object.keys(s.lost).length > 0,
       in: open(s) ? ids.filter((id) => answered(s, id)) : [],
       thinking: open(s) ? thinking(s) : [],
       away: ids.filter((id) => !awake(s).includes(id)),
@@ -487,7 +495,6 @@ export default defineRules<State, Move, View>({
         ? {
             mine: {
               coaster: s.coasters[me] ?? null,
-              free: open(s) && (s.asks !== "vote" || !s.coasters[me] || s.fresh.includes(me)),
               vote: s.votes[me] ?? null,
               stay: s.asks === "call" ? (s.before[me]?.pays ?? null) : null,
               said: s.said.includes(me),
@@ -522,10 +529,8 @@ export default defineRules<State, Move, View>({
     };
     const { coaster, vote, said } = view.mine;
     if (view.phase === "pick" && !coaster) return { type: "put", card: best(view.up, like) };
-    if (view.phase === "vote") {
-      if (!coaster) return { type: "put", card: best(view.up, like) };
-      if (vote !== null) return null;
-      const others = view.up.filter((i) => i !== coaster.card);
+    if (view.phase === "vote" && vote === null) {
+      const others = view.up.filter((i) => i !== coaster?.card);
       return { type: "vote", card: rng() < 0.5 ? best(others, (i) => all(i) + 0.4 * rng()) : best(others, (i) => -like(i)) };
     }
     if (view.phase === "call" && !said) return { type: "put", card: coaster && rng() < 0.9 ? coaster.card : best(view.up, like) };

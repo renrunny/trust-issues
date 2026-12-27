@@ -24,14 +24,12 @@ import { names, standings, type Scores } from "@/party/rules";
 import { rowOf } from "@/party/row";
 import { habitOf, HABITS, outText } from "./content";
 import {
-  ASK_SECONDS,
   bellRings,
   drawDeck,
   DRY,
   halfOf,
   LAST_WORD,
   LOCK_SECONDS,
-  LOCKED_OUT,
   MINUTES,
   nextPulse,
   offerFrom,
@@ -64,22 +62,23 @@ export interface Offered extends Words {
 
 /** Something everybody may know. `n` goes up each time, `at` is the second of the game. `H` is a habit, by id in the state and in words on a screen. */
 type NewsOf<H> = { n: number; at: number } & (
-  | { type: "paid"; who: PlayerId; by: PlayerId; points: number; /** `by` has done this habit before. */ again: boolean }
+  | { type: "paid"; who: PlayerId; by: PlayerId; points: number; /** `by` has done this habit before. */ again: boolean; /** How often this habit has paid, this time included. */ nth: number }
   | { type: "caught"; who: PlayerId; by: PlayerId; took: number; habit: H; times: Times }
   | { type: "wrong"; who: PlayerId; by: PlayerId; points: number }
-  /** Nobody answered "Did they get it?" */
-  | { type: "silent"; who: PlayerId; by: PlayerId }
   | { type: "swapped"; who: PlayerId; habit: H; times: Times }
   | { type: "last" }
 );
 export type News = NewsOf<Words>;
 
-/** "Did they get it?" `by` is saying it out loud, `who` has the answer on their phone. */
+/**
+ * "Did they get it?" `by` is saying it out loud, `who` has the answer on their
+ * phone. It stays there until it is answered. Until then nothing else can be
+ * done on that phone, so nobody gets out of it by looking the other way.
+ */
 export interface Ask {
   n: number;
   who: PlayerId;
   by: PlayerId;
-  until: number;
 }
 
 /** One newspaper in the show at the end. */
@@ -103,8 +102,6 @@ interface Person {
   rest: number;
   /** How often each of the others has done it. */
   times: Record<PlayerId, number>;
-  /** Whom I guessed wrong, and until when I can't guess them again. */
-  locks: Record<PlayerId, number>;
 }
 
 export interface State {
@@ -116,6 +113,8 @@ export interface State {
   /** When last call begins, and when it really began. */
   talk: number;
   lastFrom: number | null;
+  /** A Skip came right after last call had begun, and was not taken for the bell. That happens once. */
+  spared: boolean;
   /** Lock: there was a question open when the bell rang, and it is being waited for. */
   held: boolean;
   /** Who is here, in the order of the stools. */
@@ -161,8 +160,6 @@ export interface Mine {
   watch: PlayerId[];
   /** Until when my phone rests after a payment. */
   rest: number;
-  /** Until when I can't guess somebody again. Only those where it isn't over. */
-  locks: Record<PlayerId, number>;
   /** From when on I may swap a habit that doesn't pay. */
   swapFrom: number;
 }
@@ -189,8 +186,10 @@ export interface View {
 
 /** So much news is kept. A phone that was away only needs the latest. */
 const NEWS_KEPT = 6;
-/** Whoever presses Skip ends the piece of clock this much too early. */
-const SKIPPED = 1.5;
+/** Whoever presses Skip ends the piece of clock at least this much too early. By itself it ends 0.4 seconds early at most. */
+const SKIPPED = 0.5;
+/** A Skip this soon after last call has begun was meant to bring it, or was pressed twice. */
+const JUST_BEGUN = 1;
 
 const clockAt = (s: Pick<State, "from">, table: Pick<TableInfo, "clock">): number => s.from + (table.clock?.elapsed ?? 0);
 const wordsOf = (id: string): Words => ({ text: habitOf(id).text, note: habitOf(id).note ?? null });
@@ -213,16 +212,10 @@ function offer(s: State, id: PlayerId): void {
 }
 
 function seat(s: State, id: PlayerId, pile: number): void {
-  s.people[id] = { offer: null, habit: null, since: 0, paidAt: 0, rest: 0, times: {}, locks: {} };
+  s.people[id] = { offer: null, habit: null, since: 0, paidAt: 0, rest: 0, times: {} };
   s.piles[id] = pile;
   s.made[id] = 0;
   offer(s, id);
-}
-
-/** Questions that nobody has answered in time go away and cost nobody anything. */
-function tidy(s: State, at: number): void {
-  for (const ask of s.asks.filter((a) => a.until <= at)) report(s, { type: "silent", who: ask.who, by: ask.by }, at);
-  s.asks = s.asks.filter((a) => a.until > at);
 }
 
 function talk(s: State, table: Table): State {
@@ -298,6 +291,7 @@ export default defineRules<State, Move, View>({
       from: 0,
       talk: talkSeconds(Number(table.options.minutes) || MINUTES[1]),
       lastFrom: null,
+      spared: false,
       held: false,
       row: rowOf(table.seats),
       people: {},
@@ -355,7 +349,6 @@ export default defineRules<State, Move, View>({
         const points = Math.min(WRONG, s.piles[ask.by]);
         s.piles[ask.by] -= points;
         s.piles[me] += points;
-        s.people[ask.by].locks[me] = at + LOCKED_OUT;
         report(s, { type: "wrong", who: me, by: ask.by, points }, at);
       }
       return s.phase === "lock" && s.held && !s.asks.length ? show(s, table) : s;
@@ -365,7 +358,7 @@ export default defineRules<State, Move, View>({
 
     if (move.type === "saw") {
       if (!p.habit) return refuse("Choose a habit first.");
-      if (!watchOf(s.row, me).includes(move.who)) return refuse(move.who === me ? "Your own don't count." : "You're only paid for the people beside you.");
+      if (!watchOf(s.row, me).includes(move.who)) return refuse(move.who === me ? "Your own don't count." : "They sit too far away. You're paid for the people near you.");
       if (at < p.rest) return refuse("Not so fast. You've just been paid.");
       const { often } = habitOf(p.habit);
       const points = paysNow(often, s.last);
@@ -374,7 +367,7 @@ export default defineRules<State, Move, View>({
       p.times[move.who] = (p.times[move.who] ?? 0) + 1;
       p.paidAt = at;
       p.rest = at + REST;
-      report(s, { type: "paid", who: me, by: move.who, points, again: p.times[move.who] > 1 }, at);
+      report(s, { type: "paid", who: me, by: move.who, points, again: p.times[move.who] > 1, nth: paidOf(p) }, at);
       return s;
     }
 
@@ -383,13 +376,15 @@ export default defineRules<State, Move, View>({
       const them = s.people[who];
       if (who === me) return refuse("You know yours already.");
       if (!them || !s.row.includes(who)) return refuse("They're not here.");
-      if (!them.habit) return refuse(`${name(who)} is choosing a new habit right now.`);
       if (!paidOf(them)) return refuse(`${name(who)}'s habit hasn't paid yet. There's nothing to go on.`);
-      if ((p.locks[who] ?? 0) > at) return refuse(`You were wrong about ${name(who)} a moment ago. Give it two minutes.`);
-      const open = s.asks.find((a) => a.until > at && (a.who === who || a.by === me));
-      if (open) return refuse(open.by === me ? "One guess at a time." : `${name(open.by)} is asking ${name(who)} right now.`);
-      s.asks = s.asks.filter((a) => a.who !== who && a.by !== me);
-      s.asks.push({ n: ++s.n, who, by: me, until: at + ASK_SECONDS });
+      if (!s.piles[me]) return refuse("A wrong guess costs peanuts, and you have none.");
+      const open = s.asks.find((a) => a.who === who);
+      // The same thumb twice.
+      if (open?.by === me) return s;
+      if (open) return refuse(`${name(open.by)} is asking ${name(who)} right now.`);
+      // Whoever turns to somebody else has dropped the question before.
+      s.asks = s.asks.filter((a) => a.by !== me);
+      s.asks.push({ n: ++s.n, who, by: me });
       return s;
     }
 
@@ -409,8 +404,9 @@ export default defineRules<State, Move, View>({
     if (s.phase === "talk") {
       const skipped = !!ran && ran.elapsed < ran.total - SKIPPED;
       s.from = clockAt(s, table);
-      tidy(s, s.from);
-      if (s.lastFrom === null) {
+      if (skipped && !s.spared && s.lastFrom !== null && s.from - s.lastFrom < JUST_BEGUN) {
+        s.spared = true;
+      } else if (s.lastFrom === null) {
         if (skipped || s.from >= s.talk - 0.5) return lastCall(s, table);
       } else if (skipped || bellRings(s.from - s.lastFrom, table.rng)) return bell(s, table);
       table.timer(nextPulse(s.from, s.talk, s.lastFrom === null ? null : s.from - s.lastFrom), { steady: true });
@@ -420,7 +416,6 @@ export default defineRules<State, Move, View>({
       if (s.held || !s.asks.length) return show(s, table);
       s.held = true;
       s.from = clockAt(s, table);
-      for (const ask of s.asks) ask.until = s.from + LAST_WORD;
       table.timer(LAST_WORD, { steady: true });
       return s;
     }
@@ -446,8 +441,9 @@ export default defineRules<State, Move, View>({
   },
 
   view(s, me, table) {
-    const at = clockAt(s, table);
     const out = s.phase === "show" || s.phase === "page" || s.phase === "over";
+    // Whoever was caught at the last moment has three new ones, and no use for them any more.
+    const choosing = s.phase === "pick" || s.phase === "talk";
     const p = me === null ? undefined : s.people[me];
     const read = (id: string, owner: PlayerId): Words => (owner === me ? wordsOf(id) : outOf(id, names([owner], table.seats)));
     const offered = (id: string): Offered => ({ ...wordsOf(id), pays: paysNow(habitOf(id).often, s.last) });
@@ -466,11 +462,10 @@ export default defineRules<State, Move, View>({
       ...(me !== null && p
         ? {
             mine: {
-              offer: p.offer?.map(offered) ?? null,
+              offer: choosing ? (p.offer?.map(offered) ?? null) : null,
               habit: p.habit === null ? null : { ...offered(p.habit), times: timesOf(p) },
               watch: watchOf(s.row, me),
               rest: p.rest,
-              locks: Object.fromEntries(Object.entries(p.locks).filter(([, until]) => until > at)),
               swapFrom: p.paidAt + DRY,
             },
           }
@@ -509,7 +504,7 @@ export default defineRules<State, Move, View>({
     if (view.phase === "lock" || !mine.habit) return null;
     const now = Math.floor(at / 10);
     // Three payments are enough to have an idea.
-    const known = view.row.filter((id) => id !== me && view.people[id].habit && view.people[id].paid >= 3 && mine.locks[id] === undefined && !view.asks.some((a) => a.who === id || a.by === me));
+    const known = view.people[me].pile > 0 ? view.row.filter((id) => id !== me && view.people[id].paid >= 3 && !view.asks.some((a) => a.who === id || a.by === me)) : [];
     if (known.length && toss(`guess:${me}:${now}`) < 0.12) return { type: "guess", who: known[Math.floor(toss(`whom:${me}:${now}`) * known.length)] };
     if (at < mine.rest || !mine.watch.length || (view.people[me].paid > 0 && toss(`saw:${me}:${now}`) > 0.3)) return null;
     return { type: "saw", who: mine.watch[Math.floor(toss(`did:${me}:${now}`) * mine.watch.length)] };

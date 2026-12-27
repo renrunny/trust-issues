@@ -6,12 +6,12 @@
 
 import type { PlayerId, Results, Seat } from "@/hub/contract";
 import { names } from "@/party/rules";
-import { flightsFrom, type Act, type Kind, type Landing } from "./engine";
+import { flightsFrom, isLast, ROUNDS, stillLands, type Act, type Kind, type Landing } from "./engine";
 import type { Can, Seen, Show, View } from "./rules";
 
 export type NameOf = (id: PlayerId) => string;
 
-const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"];
+const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen"];
 const count = (n: number): string => COUNT[n] ?? String(n);
 /** "once", "twice", "3 times". */
 export const often = (n: number): string => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
@@ -26,6 +26,12 @@ const crowd = (ids: readonly PlayerId[], name: NameOf): string => (ids.length <=
 /* While everybody chooses                                              */
 /* ------------------------------------------------------------------ */
 
+export const roundLine = (round: number): string => (isLast(round) ? "Last round. Double." : `Round ${round} of ${ROUNDS}`);
+export const HOLD = "Hold to look up";
+export const ALL_IN = "Everybody's in.";
+/** From the lock to the end of the show, also for whoever taps then. */
+export const HANDS_OFF = "Hands off. Nobody move.";
+
 /** On my open screen: all I am ever told about my own head. */
 export function comingLine(coming: number | null, round: number): string {
   if (coming === null) return "Lights out. There may be a pie coming. This phone won't say.";
@@ -34,17 +40,22 @@ export function comingLine(coming: number | null, round: number): string {
 }
 
 /** Under the DUCK button. `points` is what a good duck pays this round. */
-export function duckNote(duck: Can["duck"], points: number): string {
-  return duck === "yes" ? `${points} if a pie lands` : duck === "knees" ? "Your knees need a round off" : "Nothing to duck";
+export const duckNote = (can: Pick<Can, "duck">, points: number): string => (can.duck ? `${points} if a pie lands` : "Your knees need a round off");
+
+/**
+ * Under the THROW button. It is the same on every phone, whatever is in the
+ * air: a button that said "you have nothing left to throw" would tell whoever
+ * reads along that a cream pie lands right now. Which of my pies is still up
+ * there is told by the pies themselves, once THROW is open.
+ */
+export function throwNote({ at }: Pick<Can, "at">, round: number): string {
+  if (isLast(round)) return "Too late to throw";
+  if (!at.length) return "Nobody to throw at";
+  return stillLands("frozen", round) ? "Cream or frozen" : "Cream only";
 }
 
-/** Under the THROW button. It never says which of my pies is still up there: the head it is over may be reading along. */
-export function throwNote(can: Pick<Can, "pies" | "at">): string {
-  const states = Object.values(can.pies);
-  if (states.every((x) => x === "late")) return "Too late to throw";
-  if (!states.includes("yes")) return "Nothing to throw right now";
-  return can.at.length ? "Cream or frozen" : "Nobody to throw at";
-}
+/** Under the THROW button once I have. Never which, never at whom. */
+export const THROWN = "Thrown";
 
 /** Under each pie, once THROW is open. */
 export function pieNote(kind: Kind, state: Can["pies"][Kind], round: number): string {
@@ -58,9 +69,10 @@ export function pieNote(kind: Kind, state: Can["pies"][Kind], round: number): st
 /** On a pie over somebody's head. */
 export const leftLabel = (left: number): string => (left === 0 ? "NOW" : String(left));
 
-/** While a thumb is down: who is about to get it. */
-export function lookLine(look: Readonly<Record<PlayerId, readonly Seen[]>>, name: NameOf): string {
+/** While a thumb is down: who is about to get it. `knees` can't do anything about it, and that is the best thing there is to see up there. */
+export function lookLine(look: Readonly<Record<PlayerId, readonly Seen[]>>, knees: readonly PlayerId[], name: NameOf): string {
   const now = Object.keys(look).filter((id) => look[id].some((p) => p.left === 0));
+  if (now.length === 1 && knees.includes(now[0])) return `${name(now[0])}. This round. Can't even duck. Act natural.`;
   if (now.length) return `${now.length <= 2 ? list(now, name) : `${count(now.length)} of them`}. This round. Act natural.`;
   return Object.values(look).some((pies) => pies.length) ? "Nothing lands on them this round." : "Nothing is over anybody else.";
 }
@@ -73,7 +85,15 @@ export function ownLook(coming: number | null): string {
 /** While a thumb is down, and nowhere else: what I have thrown this round. */
 export const thrownLook = (act: Act | null, name: NameOf): string | null => (act?.type === "throw" ? `You threw a ${act.pie} pie at ${name(act.at)}.` : null);
 
-export const ateLine = (at: PlayerId, name: NameOf): string => `No room over ${name(at)}. You ate your pie instead.`;
+/** Why not, for whoever tried. Null if it is fine. */
+export function whyNot(act: Act, me: PlayerId, can: Can, round: number): string | null {
+  if (act.type === "snack") return null;
+  if (act.type === "duck") return can.duck ? null : "You ducked last round. Your knees say no.";
+  if (act.at === me) return "Not at yourself. That's called a snack.";
+  if (can.pies[act.pie] === "late") return isLast(round) ? "Too late to throw. Nothing lands after this." : "Too late for a frozen one. It wouldn't land in time.";
+  if (can.pies[act.pie] === "up") return `Your ${act.pie} pie is still up there.`;
+  return can.at.includes(act.at) ? null : "Nobody's on that stool.";
+}
 
 /* ------------------------------------------------------------------ */
 /* When it lands                                                        */
@@ -94,7 +114,8 @@ function hitLine(l: Landing, round: number, name: NameOf): string {
   const at = name(l.at);
   const by = [...new Set(l.pies.map((p) => p.by))];
   if (l.before === "nothing") return `${at} ducked one round too early.`;
-  if (l.pies.length > 1) return by.length > 1 ? `${list(by, name)} got ${at} at the same time.` : `Both of ${name(by[0])}'s pies found ${at} at once.`;
+  if (l.pies.length > 2) return `${count(l.pies.length)} pies got ${at} at the same time.`;
+  if (l.pies.length === 2) return by.length > 1 ? `${list(by, name)} got ${at} at the same time.` : `Both of ${name(by[0])}'s pies found ${at} at once.`;
   if (l.before === "pie") return `${at} ducked the last one. This was the next one.`;
   if (l.flinches >= 2) return `${at} has ducked at nothing ${often(l.flinches)}. This was not nothing.`;
   const lines = l.pies[0].kind === "cream" ? CREAM : FROZEN;
@@ -103,7 +124,7 @@ function hitLine(l: Landing, round: number, name: NameOf): string {
 
 function missLine(l: Landing, name: NameOf): string {
   const by = [...new Set(l.pies.map((p) => p.by))];
-  if (l.pies.length > 1) return `${name(l.at)} ducked two pies at once.`;
+  if (l.pies.length > 1) return `${name(l.at)} ducked ${count(l.pies.length).toLowerCase()} pies at once.`;
   return l.pies[0].kind === "cream" ? `${name(l.at)} ducked. ${name(by[0])}'s pie got the wall.` : `${name(l.at)} ducked. ${name(by[0])}'s frozen pie dented the wall.`;
 }
 
@@ -116,9 +137,9 @@ function quietLine({ did }: Pick<Show, "did">, round: number, name: NameOf): str
   const ids = Object.keys(did);
   const threw = ids.filter((id) => did[id] === "throw");
   const ate = ids.filter((id) => did[id] === "snack");
-  if (threw.length === 1) return ids.length === 2 ? `${name(threw[0])} threw a pie. It can only be for one person.` : `${name(threw[0])} threw a pie. Not saying at whom.`;
+  if (threw.length === 1 && ids.length === 2) return `${name(threw[0])} threw a pie. It can only be for one person.`;
   if (threw.length === 2 && ids.length === 2) return "Two pies went up. One each way.";
-  if (threw.length) return `${count(threw.length)} pies went up. Not saying at whom.`;
+  if (threw.length) return `${threw.length === 1 ? `${name(threw[0])} threw a pie` : `${count(threw.length)} pies went up`}. ${round % 2 ? "Somebody should worry." : "Nobody make a face."}`;
   if (ate.length === ids.length) return round % 2 ? "Everybody had a snack. How civilized." : "Everybody had a snack. Nobody had an incident.";
   return ate.length ? "A quiet round. The snacks are good." : "Nobody did a thing. The pies are getting warm.";
 }

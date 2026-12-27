@@ -11,10 +11,10 @@ const meta: GameMeta = {
   lateJoin: true,
   standIn: false,
   howto: [
-    "Enter your own true number, in secret. Cats you've had, say.",
-    "Then the number between all of us climbs by itself. Hit NO WAY when it's too high.",
-    "Right gets you 3, or 5 if you were right on time. Wrong gets everybody else 2.",
-    "Whoever has the most has some explaining to do. The last one counts triple.",
+    "Everybody secretly enters one true number. Cats you've had, say.",
+    "Then a number for all of us together climbs by itself. Too high? Hit NO WAY.",
+    "The first one counts. Right, and you get 3. Wrong, and everybody else gets 1.",
+    "Whoever has the most has some explaining to do.",
   ],
   // One phone each and no TV: it is played sitting side by side.
   pocket: { only: true },

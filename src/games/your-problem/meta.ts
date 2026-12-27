@@ -13,7 +13,7 @@ const meta: GameMeta = {
     "Drop one of your two things on the tower. Heavy scores more and leans more.",
     "Then every tower slides one seat to the right, and leans further on the way.",
     "If it falls on you, whoever sent it gets a point for every thing in it.",
-    "Save one that was coming down, and you take 3 points from whoever sent it.",
+    "If it comes in falling and you save it, those points are yours instead.",
   ],
   // One phone each and no TV: it is played sitting side by side.
   pocket: { only: true, row: true },

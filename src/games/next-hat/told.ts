@@ -6,7 +6,7 @@
  */
 
 import type { PlayerId } from "@/hub/contract";
-import { LAST_WARNING, LULL, priceOf, shareOf, type Busy, type Claim, type Hit, type Miss, type Row, type Trouble } from "./engine";
+import { HIT, LAST_WARNING, LULL, priceOf, shareOf, type Busy, type Claim, type Hit, type Miss, type Row, type Trouble } from "./engine";
 import type { Thing } from "./things";
 
 type Name = (id: PlayerId) => string;
@@ -34,12 +34,28 @@ export const busyWord = (place: string, busy: Busy): string => (BUSY[place] ?? B
 /* While it runs                                                       */
 /* ------------------------------------------------------------------ */
 
+/** On the buttons. "Yep" and not "Saw it", because half of what is on the board is said, not seen. */
+export const BUTTONS = {
+  put: "Put a coaster here",
+  /** Both are down: the one from there moves. */
+  from: (tag: string) => `From the ${tag}`,
+  happened: "It happened",
+  yep: "Yep",
+  nope: "Nope",
+  back: "Never mind",
+} as const;
+
+/** Over a new board, for so many seconds: with handLine() it is all that anybody has to know. */
+export const OPENING = 45;
+
 /** One line over the board: what everybody should know right now. Null: nothing, and that is fine. */
-export function newsLine(args: { t: number; last: number; ended: "hit" | "time" | "alone" | null; rows: readonly (Row & { tag: string })[]; hits: readonly Pick<Hit, "at">[] }): string | null {
+export function newsLine(args: { t: number; last: number; ended: "hit" | "time" | "alone" | null; rows: readonly (Row & { tag: string })[]; hits: readonly Pick<Hit, "at" | "show">[] }): string | null {
   const { t, last, ended, rows, hits } = args;
-  if (ended) return { hit: CLOSES, time: "That was last call. The tab is closed.", alone: "Everybody else has left. The tab is closed." }[ended];
+  // Whether it was the last one is only said once everybody has seen it.
+  if (ended && (ended !== "hit" || !hits.length || t >= hits[hits.length - 1].show + HIT.wipe)) return { hit: CLOSES, time: "That was last call. The tab is closed.", alone: "Everybody else has left. The tab is closed." }[ended];
   if (t >= last) return "Last call. Double pay, and the next one that pays ends it.";
   if (t >= last - LAST_WARNING) return "Last call in a minute. Pick your spots.";
+  if (t < OPENING && !hits.length) return "The longer it takes, the more it pays.";
   const quiet = t - (hits.at(-1)?.at ?? 0);
   const up = rows.filter((r) => r.at <= t);
   if (quiet < LULL || !up.length) return null;
@@ -47,35 +63,48 @@ export function newsLine(args: { t: number; last: number; ended: "hit" | "time" 
   return `Nothing for ${word(Math.floor(quiet / 60))} minutes. The ${fat.tag} is at ${priceOf(fat, t, last)}.`;
 }
 
-/** What my hand is asked to do. */
-export function handLine(hand: number, spinning: number): string {
-  if (hand >= 2) return "Two coasters. Put them on two things.";
+/** What my hand is asked to do. `ours`: one of my coasters is on something that somebody at this table has to do. */
+export function handLine(hand: number, spinning: number, ours: boolean): string {
+  if (hand >= 2) return "Two coasters. Tap what will happen next.";
   if (hand === 1) return "One coaster in your hand. Tap a thing.";
   if (spinning === 2) return "Both still spinning. They count when they lie flat.";
   if (spinning === 1) return "One is still spinning. It counts when it lies flat.";
-  return "Both are down. Now make it happen.";
+  return ours ? "Both are down. Now get somebody else to do it." : "Both are down. Now we wait.";
+}
+
+/** I have tapped a thing that I'm not on: what it would bring. `others`: the names of those who are. */
+export function offerLine(price: number, others: readonly string[]): string {
+  if (!others.length) return `Pays ${price} right now.`;
+  const each = shareOf(price, others.length + 1);
+  return `Pays ${price} right now. ${others.length === 1 ? `With ${others[0]} on it too` : `Shared by ${word(others.length + 1)}`}, ${each} each.`;
 }
 
 /** For somebody who came in later. `least` is what they get with their first coaster. */
 export const lateLine = (least: number): string | null => (least > 0 ? `Put a coaster down and you start with ${least}, like whoever has least.` : null);
 
-/** On everybody else's phone, over "Saw it" and "Nope". */
+/** On everybody else's phone, over "Yep" and "Nope". */
 export const askLine = (by: PlayerId, name: Name): string => `${name(by)} says it happened.`;
+/** On the phone of whoever said it. */
+export const WAITING = "Waiting for somebody else to say so.";
+
+/** Why somebody whose coaster lies on it gets nothing. */
+const spun = (early: readonly PlayerId[], name: Name): string =>
+  early.length <= 2 ? `${list(early.map((id) => `${name(id)}'s`))} ${early.length === 1 ? "coaster was" : "coasters were"} still spinning.` : `${upper(word(early.length))} coasters were still spinning.`;
+const noticed = (by: PlayerId, early: readonly PlayerId[], name: Name): string => `${early.length ? spun(early, name) : "Nobody was on it."} ${name(by)} gets 1 for noticing.`;
 
 /** Under it: what is at stake. */
-export function stakeLine(c: Pick<Claim, "price" | "on" | "by">, name: Name): string {
-  if (!c.on.length) return `Nobody was on it. 1 for ${name(c.by)} for noticing.`;
+export function stakeLine(c: Pick<Claim, "price" | "on" | "early" | "by">, name: Name): string {
+  if (!c.on.length) return noticed(c.by, c.early, name);
   if (c.on.length === 1) return `${c.price} for ${name(c.on[0])}.`;
   const each = shareOf(c.price, c.on.length);
   return c.on.length === 2 ? `${each} each for ${list(c.on.map(name))}.` : `${each} each for ${word(c.on.length)} people.`;
 }
 
-/** And what doesn't count. Null where nobody could have helped. From three people on, somebody could do it for somebody else. */
-export function ruleLine(c: Pick<Claim, "on" | "by">, thing: Pick<Thing, "kind"> & { joint?: boolean }, people: number, name: Name): string | null {
-  if (thing.kind !== "us") return null;
+/** And what doesn't count: one rule for everything on the board, also for a siren. From three people on, somebody could do it for somebody else. */
+export function ruleLine(c: Pick<Claim, "on" | "by">, thing: Pick<Thing, "kind"> & { joint?: boolean }, people: number, name: Name): string {
   if (thing.joint) return "Doesn't count if it was on purpose.";
   const who = c.on.length ? c.on : [c.by];
-  return `Doesn't count if ${who.length <= 2 ? list(who.map(name), "or") : "one of them"} did it.${people > 2 ? " No favors." : ""}`;
+  return `Doesn't count if ${who.length <= 2 ? list(who.map(name), "or") : "one of them"} did it.${thing.kind === "us" && people > 2 ? " No favors." : ""}`;
 }
 
 /** What became of the last claim that came to nothing. */
@@ -90,6 +119,8 @@ export function troubleLine(why: Trouble, others: readonly string[]): string {
   switch (why) {
     case "gone":
       return "Too late, that one is off the board.";
+    case "over":
+      return "Nobody is asking any more. If it happened, tap it.";
     case "new":
       return "That one isn't even written yet.";
     case "claimed":
@@ -103,7 +134,7 @@ export function troubleLine(why: Trouble, others: readonly string[]): string {
     case "hushed":
       return "They just said nope. Give it half a minute.";
     case "own":
-      return "Somebody else has to have seen it.";
+      return "Somebody else has to say so too.";
   }
 }
 
@@ -112,14 +143,16 @@ export function troubleLine(why: Trouble, others: readonly string[]): string {
 /* ------------------------------------------------------------------ */
 
 /** Who gets what. Comes after the pieces have landed. */
-export function hitLine(h: Pick<Hit, "on" | "each" | "by" | "price">, name: Name): string {
-  if (!h.on.length) return `Nobody was on it. ${name(h.by)} gets 1 for noticing.`;
-  if (h.on.length === 1) return h.each === 1 ? `${name(h.on[0])} gets 1. It adds up.` : `${name(h.on[0])} gets all ${h.each}.`;
-  return h.on.length <= 3 ? `${list(h.on.map(name))} get ${h.each} each.` : `${upper(word(h.on.length))} people get ${h.each} each.`;
+export function hitLine(h: Pick<Hit, "on" | "early" | "each" | "by">, name: Name): string {
+  if (!h.on.length) return noticed(h.by, h.early, name);
+  const one = h.each === 1 ? `${name(h.on[0])} gets 1. It adds up.` : `${name(h.on[0])} gets ${h.each >= 5 ? "all " : ""}${h.each}.`;
+  const some = h.on.length <= 3 ? `${list(h.on.map(name))} get ${h.each} each.` : `${upper(word(h.on.length))} people get ${h.each} each.`;
+  return `${h.on.length === 1 ? one : some}${h.early.length ? ` ${spun(h.early, name)}` : ""}`;
 }
 
-/** How long it took. Null: nothing worth saying. */
-export function waitLine(h: Pick<Hit, "age">): string | null {
+/** How long it took. Null: nothing worth saying, or nobody who had waited for it. */
+export function waitLine(h: Pick<Hit, "age" | "on">): string | null {
+  if (!h.on.length) return null;
   if (h.age < 60) return "That didn't take long.";
   return h.age >= 300 ? `That took ${word(minutes(h.age))} minutes.` : null;
 }

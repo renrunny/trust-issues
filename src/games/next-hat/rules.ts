@@ -1,8 +1,8 @@
 /**
  * Next Hat Pays Nine. Five things that might happen, on the board behind the
  * bar, each with a price that climbs for as long as it doesn't. Everybody puts
- * coasters on things, and then they talk, look at the door, and try to get each
- * other to yawn.
+ * two coasters on things, and then they talk, look at the door, and try to get
+ * each other to yawn.
  *
  * look: how busy is it here? The board is filled to match.
  * play: a quarter of an hour on one steady clock. The hub isn't asked for a
@@ -39,13 +39,13 @@ import {
   priceOf,
   put,
   roomFor,
+  settled,
   shareOf,
   shut,
   sweep,
   takeBack,
   tabTimes,
   walkOut,
-  wipeAt,
   ANSWER,
   type Bar,
   type Busy,
@@ -98,7 +98,7 @@ export type Move =
   | { type: "busy"; how: Busy }
   /** A coaster of mine onto row `no`: the one from row `from`, or one from my hand. */
   | { type: "put"; no: number; from?: number }
-  /** It happened. If somebody has said so already, this is the second pair of eyes. */
+  /** It happened. If somebody has said so already, this is the "yep" to it. */
   | { type: "happened"; no: number }
   | { type: "answer"; no: number; saw: boolean }
   /** I was wrong about that. */
@@ -112,9 +112,7 @@ export interface RowView extends Row {
   joint: boolean;
   /** Everybody's coasters on it, in seat order. One counts from `at + SPIN`. */
   on: Coaster[];
-  /** It will be wiped then, because nobody is on it. Null: it won't. */
-  wipe: number | null;
-  /** Somebody says it happened, and somebody else has to have seen it, before `until`. */
+  /** Somebody says it happened, and somebody else has to say so too, before `until`. */
   claim: (Claim & { until: number }) | null;
   /** Who has just been told nope about it, and when they may say it again. */
   hush: Record<PlayerId, number>;
@@ -168,7 +166,7 @@ function remember(bar: Bar, before: readonly string[], table: Table): void {
 }
 
 /** Once everybody has said how busy it is. Steady, so that nobody can add to it. */
-function settle(s: State, table: Table): void {
+function ready(s: State, table: Table): void {
   const people = present(table.seats);
   if (s.settling || !people.length || people.some((id) => s.votes[id] === undefined)) return;
   s.settling = true;
@@ -285,7 +283,7 @@ export default defineRules<State, Move, View>({
     if (move.type === "busy") {
       if (s.phase !== "look") return refuse("The board is up already.");
       s.votes[me] = move.how;
-      settle(s, table);
+      ready(s, table);
       return s;
     }
     const { bar } = s;
@@ -294,22 +292,24 @@ export default defineRules<State, Move, View>({
     const people = present(table.seats);
     const before = bar.rows.map((r) => r.id);
     const closed = s.phase === "close";
-    sweep(bar, t, look);
+    sweep(bar, t);
 
-    let trouble: Trouble | null;
+    let trouble: Trouble | null = null;
     if (move.type === "put") {
       if (closed) return refuse("Too late. The tab is closed.");
       trouble = put(bar, me, move.no, move.from, people, t);
       if (!trouble && s.late.includes(me)) welcome(s, me);
     } else if (move.type === "happened") {
       const said = bar.claims.find((c) => c.no === move.no);
+      // A whole row that shouts "hat" also taps it, and only the first two are needed.
+      if (settled(bar, move.no)) return s;
       if (said && said.by !== me) trouble = answer(bar, me, move.no, true, awake(table.seats), t, look);
       else if (said) trouble = "own";
       // Only what was tapped before the time was up, and only if it wasn't a hit that ended it.
       else if (closed && (s.ended !== "time" || t > bar.end + GRACE)) return refuse("Too late. The tab is closed.");
       else trouble = claim(bar, me, move.no, people, Math.min(t, bar.end));
     } else if (move.type === "answer") trouble = answer(bar, me, move.no, move.saw, awake(table.seats), t, look);
-    else trouble = takeBack(bar, me, move.no, t);
+    else takeBack(bar, me, move.no, t);
 
     if (trouble) return refuse(troubleLine(trouble, "no" in move ? onRow(bar, move.no, people.filter((id) => id !== me)).map((id) => names([id], table.seats)) : []));
     remember(bar, before, table);
@@ -327,15 +327,15 @@ export default defineRules<State, Move, View>({
     const fresh = table.seats.map((x) => x.id).filter((id) => !s.people.includes(id));
     s.people.push(...fresh);
     if (s.phase === "look") {
-      settle(s, table);
+      ready(s, table);
       return s;
     }
     if (!bar || s.phase === "tab" || s.phase === "over") return s;
     for (const id of fresh) bar.scores[id] = 0;
     s.late.push(...fresh);
     const t = timeOf(s, table.clock);
-    sweep(bar, t, look);
-    walkOut(bar, s.gone.filter((id) => !was.includes(id)), t);
+    sweep(bar, t);
+    walkOut(bar, s.gone.filter((id) => !was.includes(id)));
     dropDenied(bar, awake(table.seats), t);
     // One person can't have anything confirmed.
     if (present(table.seats).length < 2) {
@@ -352,12 +352,10 @@ export default defineRules<State, Move, View>({
       const bar = s.bar!;
       const t = timeOf(s, table.clock);
       const skipped = !!table.clock && table.clock.total - table.clock.elapsed > 0.5;
-      const before = bar.rows.map((r) => r.id);
-      sweep(bar, t, look);
-      remember(bar, before, table);
-      if (skipped && t < bar.last) {
-        // Skip means "we have to go": the last call is now.
-        bar.last = t;
+      sweep(bar, t);
+      if (skipped && !s.hurried && t < bar.last + GRACE) {
+        // Skip means "we have to go": the last call is now. Also if it began a moment before the thumb came down.
+        bar.last = Math.min(bar.last, t);
         bar.end = t + LAST;
         s.hurried = true;
         run(s, LAST, t, table);
@@ -366,7 +364,7 @@ export default defineRules<State, Move, View>({
       return close(s, "time", t, table);
     }
     if (s.phase === "close") {
-      sweep(s.bar!, timeOf(s, table.clock), look);
+      sweep(s.bar!, timeOf(s, table.clock));
       return print(s, table);
     }
     s.phase = "over";
@@ -380,7 +378,7 @@ export default defineRules<State, Move, View>({
     const people = present(table.seats);
     if (!bar) return { ...common, busy: null, last: 0, end: 0, room: roomFor(people.length), rows: [], hits: [], miss: null, scores: zeros(table.seats) };
     // This is a copy, so it can be brought up to date without anybody having tapped anything.
-    if (s.phase === "play" || s.phase === "close") sweep(bar, timeOf(s, table.clock), look);
+    if (s.phase === "play" || s.phase === "close") sweep(bar, timeOf(s, table.clock));
     const order = table.seats.map((x) => x.id);
     return {
       ...common,
@@ -392,7 +390,7 @@ export default defineRules<State, Move, View>({
         const { text, tag, kind, joint } = look(r.id);
         const c = bar.claims.find((x) => x.no === r.no);
         const on = bar.coasters.filter((x) => x.no === r.no).sort((a, b) => order.indexOf(a.by) - order.indexOf(b.by));
-        return { ...r, text, tag, kind, joint: !!joint, on, wipe: wipeAt(bar, r), claim: c ? { ...c, until: c.at + ANSWER } : null, hush: Object.fromEntries(bar.hushed.filter((h) => h.no === r.no).map((h) => [h.id, h.at + HUSH])) };
+        return { ...r, text, tag, kind, joint: !!joint, on, claim: c ? { ...c, until: c.at + ANSWER } : null, hush: Object.fromEntries(bar.hushed.filter((h) => h.no === r.no).map((h) => [h.id, h.at + HUSH])) };
       }),
       hits: bar.hits.map((h) => ({ ...tagged(h), text: look(h.id).text, kind: look(h.id).kind })),
       miss: bar.miss ? tagged(bar.miss) : null,
@@ -411,7 +409,7 @@ export default defineRules<State, Move, View>({
     return asked.length === 1 ? asked : [];
   },
 
-  scores: (s) => s.bar?.scores ?? {},
+  // No scores(): the hub would put them at the top of the phones three seconds before the pieces have landed. They are in the view (see shownScores).
 
   results: (s, seats) => (s.phase === "over" ? standings(s.bar?.scores ?? zeros(seats), seats) : null),
 

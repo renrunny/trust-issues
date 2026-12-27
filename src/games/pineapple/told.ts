@@ -4,11 +4,13 @@
  * plays through them. Wherever a name does something the verb is in the past
  * tense, so that `name` may give "you" on somebody's own phone; the two lines
  * about people who are thinking or away leave me out. No sentence needs to know
- * whether a candidate is one thing or many. Safe to import on a phone.
+ * whether a candidate is one thing or many. `here` is how many of us there were
+ * when it happened: take it from `out`, `tip` or `ruling`, because somebody may
+ * leave during the show. Safe to import on a phone.
  */
 
 import type { PlayerId } from "@/hub/contract";
-import { stubbornAt, STUBBORN_ROUNDS, tipsAt, type Coaster, type Decision, type Fate } from "./engine";
+import { LEAST, stubbornAt, STUBBORN_ROUNDS, tipsAt, type Coaster, type Decision, type Fate } from "./engine";
 
 export type Name = (id: PlayerId) => string;
 
@@ -33,6 +35,46 @@ export function tipRule(here: number): string {
   if (n === here) return `${here === 2 ? "Both" : `All ${count(here)}`} of you under the same one, and it tips over.`;
   return `${cap(plural(n, "coaster"))} under the same one, and it tips over.`;
 }
+
+/** At last call, under "Tap the one you want to be under." */
+export const CALL_RULE = "More coasters wins. A tie goes to whoever was there first.";
+
+/* The strip with my coaster at the bottom of the phone. */
+
+/** What it says while nobody holds it: made of what everybody knows, so that it gives nobody away. `answered` is whether I have. */
+export function restLine(asks: "pick" | "vote" | "call", moved: boolean, answered: boolean): string {
+  if (asks === "pick") return answered ? "Coaster's down. Hold to look." : "Your coaster. Nobody sees where it goes.";
+  if (asks === "call") return "Where's yours? Hold to look.";
+  return moved ? "Is yours still there? Hold to look." : "Your coaster. Hold to look.";
+}
+
+export interface Held {
+  asks: "pick" | "vote" | "call";
+  cards: readonly string[];
+  /** `View.times`: points are shown as they will be paid. */
+  times: number;
+  mine: { coaster: Coaster | null; vote: number | null; stay: number | null; lost: number | null };
+}
+/** What it says under my thumb. */
+export function heldLine({ asks, cards, times, mine }: Held): string {
+  const { coaster, vote, stay, lost } = mine;
+  const went = asks === "vote" && lost !== null ? `${cards[lost]} went. ` : "";
+  const against = vote === null ? "" : ` You voted against ${stop(cards[vote])}`;
+  if (!coaster) {
+    if (asks === "pick") return "Tap one, and your coaster goes under it.";
+    if (asks === "call") return `No coaster yet. Tap one, for ${LEAST * times}.`;
+    const one = went ? "a new one" : "one";
+    return `${went || "No coaster yet. "}${vote === null ? `Vote, and you get ${one}.` : `You get ${one} after this round.`}${against}`;
+  }
+  const [on, pays] = [cards[coaster.card], coaster.pays * times];
+  if (asks === "pick") return `Under ${on}, for ${pays}.`;
+  if (asks === "vote") return `${went}${lost === null ? "Under" : "You slid under"} ${on}, for ${pays}.${against}`;
+  if (stay === null) return `Under ${on}, for ${pays}.`;
+  if (coaster.since === cards.length) return `You went over to ${on}, for ${pays}. Going back pays ${stay * times}.`;
+  return stay <= LEAST ? `Under ${on}. ${pays} here, ${pays} over there.` : `Under ${on}. Stay for ${pays}, or go over for ${LEAST * times}.`;
+}
+
+/* While others think. */
 
 /** Whom everybody is waiting for, for somebody who has answered. Null when that is nobody, or a crowd. Never with me among them. */
 export function thinkingLine(ids: readonly PlayerId[], name: Name): string | null {
@@ -68,7 +110,7 @@ export function underLine(coasters: number, cards: number, here: number): string
   if (coasters === here && here > 1) return `Every single coaster was ${where}.`;
   return `${cap(plural(coasters, "coaster"))} ${where}.${here > 2 && coasters === 1 ? " Whose?" : ""}`;
 }
-/** From `tip`. */
+/** From `tip`. With two of us they are always both of ours. */
 export function tipLine(name: string, coasters: number, here: number): string {
   if (coasters >= here) return `${here === 2 ? "You were both" : "Everybody was"} under ${stop(name)} It tips over.`;
   return `${cap(plural(coasters, "coaster"))} under ${stop(name)} It tips over.`;
@@ -90,35 +132,34 @@ export interface Tale {
   /** The name of each card, by its place. */
   cards: readonly string[];
   winner: number;
-  /** Everybody's coasters in this topic, in the order in which they put them down. The last one is where they were at the end. */
+  /** Everybody's coasters in this topic, in the order in which they got there, also of whoever has left. The last one is where it was at the end. */
   paths: Readonly<Record<PlayerId, readonly Coaster[]>>;
   /** Were under the winner when the last call began, and not when it ended. */
   walked: readonly PlayerId[];
   /** Votes the winner has survived. */
   against: number;
-  /** What tipped over, in this order. */
-  tipped: readonly number[];
+  tipped: number | null;
   gained: Readonly<Record<PlayerId, number>>;
-  here: readonly PlayerId[];
+  here: number;
 }
 
 /** What there is to say about who was on what: the two best lines, the best one first. Sometimes there is none. */
 export function storyLines(t: Tale, name: Name): string[] {
   const won = t.cards[t.winner];
-  const played = t.here.filter((id) => t.paths[id]?.length);
-  // Under it before anything had gone. Whoever came late can't have believed in it from the start.
-  const began = played.filter((id) => t.paths[id][0].card === t.winner && t.paths[id][0].pays === t.cards.length);
-  const loyal = began.filter((id) => t.paths[id].length === 1);
-  const most = Math.max(0, ...played.map((id) => t.paths[id].length));
-  const restless = played.filter((id) => t.paths[id].length === most);
+  const everybody = Object.keys(t.paths).filter((id) => t.paths[id].length);
+  // Whoever came late can't have believed in it from the start.
+  const began = everybody.filter((id) => t.paths[id][0].card === t.winner && t.paths[id][0].since === 0);
+  const places = (id: PlayerId) => new Set(t.paths[id].map((c) => c.card)).size;
+  const most = Math.max(0, ...everybody.map(places));
+  const restless = everybody.filter((id) => places(id) === most);
   const lines: string[] = [];
-  if (played.length && t.here.every((id) => !t.gained[id])) lines.push("Nobody gets a point for that.");
+  if (everybody.length && Object.values(t.gained).every((n) => !n)) lines.push("Nobody gets a point for that.");
   if (t.walked.length) lines.push(`${cap(people(t.walked, name))} left ${won} at last call. Bad timing.`);
-  if (played.length > 1 && began.length === 1 && loyal.length === 1) lines.push(`Only ${name(loyal[0])} believed in ${won} from the start.`);
-  if (played.length > 1 && !began.length) lines.push(stop(`Nobody started out under ${won}`));
-  if (most >= 4 && restless.length === 1) lines.push(`${cap(name(restless[0]))} went through ${count(most)} coasters.`);
-  if (t.against >= stubbornAt(t.here.length)) lines.push(`${won} took ${count(t.against)} votes and stayed.`);
-  if (t.tipped.length) lines.push(`${t.cards[t.tipped[0]]} had too many friends.`);
+  if (everybody.length && !began.length) lines.push(`Nobody started with ${won}. It won anyway.`);
+  if (everybody.length > 1 && began.length === 1 && t.gained[began[0]]) lines.push(`Only ${name(began[0])} believed in ${won} from the start.`);
+  if (most >= 4 && restless.length === 1) lines.push(`${cap(name(restless[0]))} got around. ${cap(count(most))} places, one coaster.`);
+  if (t.against >= stubbornAt(t.here)) lines.push(`${won} took ${count(t.against)} votes and stayed.`);
+  if (t.tipped !== null) lines.push(`${t.cards[t.tipped]} had too many friends.`);
   return lines.slice(0, 2);
 }
 

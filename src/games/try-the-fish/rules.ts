@@ -2,14 +2,14 @@
  * Try the Fish. Everybody sits at a table of two (or three): one is the waiter
  * and the others are guests. Of the three dishes on the menu one is the old
  * fish and one is the chef's best, and only the waiter knows which. The guest's
- * phone lies on the bar between them, so the waiter sees where the thumb goes,
+ * phone lies on the bar between them, so the waiter sees where the finger goes,
  * and the guest sees what that does to the waiter's face.
  *
  * A meal goes: seat, sell, lock, lift. "sell" and "lock" share one step(): once
  * time is up, orders that were on their way still count, and a phone whose
- * thumb was on something sends that. All tables eat at the same time.
+ * finger was on something sends that. All tables eat at the same time.
  *
- * What a thumb touches stays on its own phone until it has ordered, and what
+ * What a finger touches stays on its own phone until it has ordered, and what
  * was ordered goes to nobody before the lids lift. The waiter has seen it
  * anyway. The screens say that somebody has read the note or has ordered, and
  * no more. The note itself goes to its waiter only.
@@ -37,6 +37,7 @@ import {
   looksOf,
   MEALS,
   MISSES,
+  MISSES_OF_TWO,
   note,
   noTurns,
   OPEN_SECONDS,
@@ -98,6 +99,8 @@ export interface State {
   open: boolean;
   /** Sell: somebody has ordered, and the clock has been shortened for the rest. */
   hurried: boolean;
+  /** Sell: somebody pressed Skip. Whoever hasn't ordered gets nothing, and nobody earns anything by it. */
+  cut: boolean;
   /** Waiters who have read their note. */
   read: PlayerId[];
   orders: Record<PlayerId, { path: Stay[]; late: boolean }>;
@@ -117,7 +120,7 @@ export interface State {
 export type Move =
   /** The waiter has had a look at the note. */
   | { type: "read" }
-  /** Where the thumb was, in order: the last one is the order. `late`: time ran out, and this is what it was on last. */
+  /** Where the finger was, in order: the last one is the order. `late`: time ran out, and this is what it was on last. */
   | { type: "order"; path: [number, number][]; late?: boolean }
   /** Somebody who hadn't touched their phone for a while is back. */
   | { type: "back" };
@@ -136,7 +139,7 @@ export interface View {
   /** Waiters who have read their note, and guests who have ordered. */
   read: PlayerId[];
   ordered: PlayerId[];
-  /** Hasn't touched their phone for two meals, and gets no table until they do. */
+  /** Hasn't touched their phone for two meals (with two people: for one), and gets no table until they do. */
   away: PlayerId[];
   scores: Scores;
   /** On my own phone. */
@@ -160,7 +163,9 @@ export interface View {
 
 const isLast = (s: State, meal = s.meal) => meal > s.meals - s.last;
 const timesOf = (s: State) => (isLast(s) ? LAST_TIMES : 1);
-const isAway = (s: State, id: PlayerId) => !s.gone.includes(id) && (s.missed[id] ?? 0) >= MISSES;
+/** So many meals somebody may miss before nobody waits for them any more. */
+const patience = (s: State) => (Object.keys(s.scores).filter((id) => !s.gone.includes(id)).length > 2 ? MISSES : MISSES_OF_TWO);
+const isAway = (s: State, id: PlayerId) => !s.gone.includes(id) && (s.missed[id] ?? 0) >= patience(s);
 /** Everybody who has not left, in the order they sit. */
 const inRoom = (s: State, seats: readonly Seat[]) => seats.map((x) => x.id).filter((id) => !s.gone.includes(id));
 /** Everybody who gets a table. */
@@ -203,6 +208,7 @@ function seat(s: State, table: Table): State {
   s.phase = "seat";
   s.open = false;
   s.hurried = false;
+  s.cut = false;
   s.read = [];
   s.orders = {};
   s.plates = [];
@@ -249,8 +255,8 @@ function lift(s: State, table: Table): State {
   s.plates = s.tables.flatMap((t) =>
     t.guests.flatMap((guest): Plate[] => {
       const order = s.orders[guest];
-      // Whoever left without ordering gets no plate.
-      if (!order && s.gone.includes(guest)) return [];
+      // Whoever left without ordering gets no plate, and neither does whoever was interrupted.
+      if (!order && (s.cut || s.gone.includes(guest))) return [];
       const dish = order ? order.path[order.path.length - 1][0] : t.old;
       const fate = fateOf(dish, t);
       const food = item(t.menu[dish]);
@@ -271,10 +277,17 @@ function lift(s: State, table: Table): State {
       ];
     }),
   );
+  const missed = (id: PlayerId, did: boolean) => {
+    if (did) s.missed[id] = 0;
+    // A meal that somebody skipped says nothing about anybody.
+    else if (!s.cut) s.missed[id] = (s.missed[id] ?? 0) + 1;
+  };
   for (const t of s.tables) {
-    s.missed[t.waiter] = s.read.includes(t.waiter) ? 0 : (s.missed[t.waiter] ?? 0) + 1;
-    for (const g of t.guests) s.missed[g] = s.orders[g] ? 0 : (s.missed[g] ?? 0) + 1;
+    missed(t.waiter, s.read.includes(t.waiter));
+    for (const g of t.guests) missed(g, !!s.orders[g]);
   }
+  // No plate at all, no lid to lift.
+  if (!s.plates.length) return clear(s, table);
   table.timer(LIFT.end, { steady: true });
   return s;
 }
@@ -330,7 +343,8 @@ function ending(s: State, seats: readonly Seat[]) {
 export default defineRules<State, Move, View>({
   moves: z.discriminatedUnion("type", [
     z.object({ type: z.literal("read") }),
-    z.object({ type: z.literal("order"), path: z.array(z.tuple([z.number().int().min(0).max(2), z.number().min(0).max(200_000)])).min(1).max(40), late: z.boolean().optional() }),
+    // Generous: a finger that can't make up its mind goes back and forth a hundred times, and its order still counts.
+    z.object({ type: z.literal("order"), path: z.array(z.tuple([z.number().int().min(0).max(2), z.number().min(0).max(1e7)])).min(1).max(500), late: z.boolean().optional() }),
     z.object({ type: z.literal("back") }),
   ]),
 
@@ -348,6 +362,7 @@ export default defineRules<State, Move, View>({
         tables: [],
         open: false,
         hurried: false,
+        cut: false,
         read: [],
         orders: {},
         plates: [],
@@ -380,6 +395,7 @@ export default defineRules<State, Move, View>({
     if (s.phase !== "sell" && s.phase !== "lock") return refuse("The kitchen is closed.");
     // Time ran out on the phone while its order was on the way.
     if (s.orders[me]) return move.late ? s : refuse("You've ordered. The kitchen is on it.");
+    if (move.late && s.cut) return s;
     const path = walk(move.path as Stay[]);
     if (move.late) {
       if (s.phase === "sell" && table.clock && table.clock.total - table.clock.elapsed > LATE_SECONDS) return refuse("There's still time.");
@@ -416,7 +432,11 @@ export default defineRules<State, Move, View>({
 
   timeout(s, table) {
     if (s.phase === "seat") return sell(s, table);
-    if (s.phase === "sell") return lock(s, table, LATE_SECONDS);
+    if (s.phase === "sell") {
+      // Time left on the clock means that somebody pressed Skip.
+      s.cut = !!table.clock && table.clock.total - table.clock.elapsed > LATE_SECONDS;
+      return lock(s, table, s.cut ? LAND_SECONDS : LATE_SECONDS);
+    }
     if (s.phase === "lock") return lift(s, table);
     if (s.phase === "lift") return clear(s, table);
     if (s.phase === "board") return seat(s, table);
