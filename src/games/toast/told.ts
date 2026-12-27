@@ -1,12 +1,39 @@
 /**
- * What the phones say about a round. One sentence is the same on all phones,
- * and everybody gets one of their own, so that people have something to read
- * to each other. Every sentence has to be true of the racks above it. Phones
- * don't know whose finger it was, so no sentence may ever claim to.
+ * Everything the phones say. After a round one sentence is the same on all
+ * phones, and everybody gets one of their own, so that people have something to
+ * read to each other. Every sentence has to be true of the racks above it.
+ * Phones don't know whose finger it was, so no sentence may ever claim to.
  */
 
 import type { PlayerId } from "@/hub/contract";
-import { BOTTOM, LAST_EACH, timesOf, TOP, type Paid, type Tally } from "./engine";
+import { BOTTOM, timesOf, TOP, type Paid, type Tally } from "./engine";
+
+/** Above the button, before each round: what is new, and nothing else. */
+export const BEFORE: readonly (readonly string[])[] = [
+  ["Phones flat and close together, in this order. Glasses behind them.", "One hand on your drink. The other one plays.", "Whoever pokes yours, you get the number on it. So: yours late, theirs early."],
+  ["Two of yours at a time now. Still one hand.", "Poking theirs pays them. If nobody's coming for it, let it walk."],
+  ["Last round. Every number is doubled.", "Still two at a time. Still one hand."],
+];
+
+export const SAY = {
+  /** My phone is down and others aren't: my own character is out on it. */
+  practice: "Just practice. Go on, poke it.",
+  /** The clock ran out, and there weren't two. */
+  lonely: "It takes two. Waiting for somebody to annoy.",
+  /** Beside a finger that was too early. */
+  hot: "Hot.",
+  /** While all toasters are quiet, until the flags go up. */
+  last: "Last ones. Everybody's, all at once.",
+  lock: "Counting crumbs.",
+  /** For somebody who wasn't ready in time. */
+  out: "You're in from the next round.",
+} as const;
+
+/** What stays in the air where a runaway was: "4 for Bo", or "0 for Bo" if it walked. Never "you": everybody around it can read it. */
+export const paidTo = (n: number, name: string): string => `${n} for ${name}`;
+
+/** After Skip, or when there was nobody left to play with. */
+export const CUT_LINE = "Cut short. What got poked still counts.";
 
 export interface Line {
   /** So that nobody reads the same thing twice in a game. */
@@ -15,7 +42,7 @@ export interface Line {
 }
 
 const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen"];
-/** The lowest and the highest number of a round. The very last ones of the game have their own, and are left out where a sentence names one of these. */
+/** The lowest and the highest number of a round. */
 const lowOf = (t: Tally): number => BOTTOM * timesOf(t.round);
 const topOf = (t: Tally): number => TOP * timesOf(t.round);
 const word = (n: number): string => WORDS[n] ?? String(n);
@@ -23,8 +50,9 @@ const cap = (text: string): string => text[0].toUpperCase() + text.slice(1);
 
 const away = (list: readonly Paid[]) => list.filter((p) => !p.paid);
 const poked = (list: readonly Paid[]) => list.filter((p) => p.paid);
+/** The first that fits and hasn't been said. A phone that went quiet is news every time. */
 const pick = (lines: readonly (Line | false | undefined)[], said: readonly string[], fallback: Line): Line =>
-  lines.find((l): l is Line => !!l && !said.includes(l.kind)) ?? fallback;
+  lines.find((l): l is Line => !!l && (l.kind === "lost" || !said.includes(l.kind))) ?? fallback;
 
 /** For one player, about their own. `said`: the kinds this player has had before. */
 export function yourLine(t: Tally, me: PlayerId, name: (id: PlayerId) => string, said: readonly string[] = []): Line {
@@ -35,7 +63,8 @@ export function yourLine(t: Tally, me: PlayerId, name: (id: PlayerId) => string,
   const got = poked(mine);
   const last = mine.filter((p) => p.last);
   const lost = gone.filter((p) => p.lost);
-  const lostOn = lost.length ? lost[0].phone : null;
+  const quiet = [...new Set(lost.map((p) => p.phone))];
+  const phones = quiet.length > 1 ? `${cap(word(quiet.length))} phones` : `${quiet[0] === me ? "Your" : `${name(quiet[0])}'s`} phone`;
   const cheap = (phone: PlayerId) => mine.filter((p) => p.phone === phone && p.paid === low).length;
   const rough = [...others].sort((a, b) => cheap(b) - cheap(a))[0];
   const roughAll = rough ? got.filter((p) => p.phone === rough).length : 0;
@@ -46,13 +75,13 @@ export function yourLine(t: Tally, me: PlayerId, name: (id: PlayerId) => string,
 
   return pick(
     [
-      !!lostOn && lost.every((p) => p.phone === lostOn) && { kind: "lost", text: `${lostOn === me ? "Your" : `${name(lostOn)}'s`} phone went quiet, and ${some} went with it.` },
+      lost.length > 0 && { kind: "lost", text: `${phones} went quiet, and ${some} went with ${quiet.length > 1 ? "them" : "it"}.` },
       !got.length && { kind: "none", text: `All ${word(mine.length)} of yours got away. They'll write.` },
-      last.length === LAST_EACH && last.every((p) => !p.paid) && got.length > 0 && { kind: "last-gone", text: "Both of your last ones got away. One hand, two regrets." },
-      slipped >= 2 && { kind: "slipped", text: `${cap(word(slipped))} of yours got all the way to ${top} and then hopped off. That hurts.` },
+      last.length === 2 && last.every((p) => !p.paid) && got.length > 0 && { kind: "last-gone", text: "Both of your last ones got away. One hand, two regrets." },
+      slipped >= 2 && { kind: "slipped", text: `${cap(word(slipped))} of yours got to ${top} and then walked off. It doesn't get better than ${top}.` },
       cheap(me) >= 3 && { kind: "nose", text: `${cap(word(cheap(me)))} of yours went for ${low} on your own phone. Right under your nose.` },
       !!rough && cheap(rough) >= 3 && cheap(rough) * 2 > roughAll && { kind: "rough", text: `On ${name(rough)}'s phone, ${word(cheap(rough))} of yours went for ${low}. Somebody there has quick fingers.` },
-      last.length === LAST_EACH && last.every((p) => p.paid >= 4 * p.times) && { kind: "last-good", text: `Your last two paid ${last[0].paid} and ${last[1].paid}. Steady hand.` },
+      last.length === 2 && last.every((p) => p.paid >= 4 * p.times) && { kind: "last-good", text: `Your last two paid ${last[0].paid} and ${last[1].paid}. With one hand, allegedly.` },
       best && { kind: "best", text: "You had the best round of all. Expect visitors." },
       !gone.length && { kind: "all", text: "Not one of yours got away. Not one." },
       gone.length >= 5 && got.length > 0 && { kind: "many", text: `${cap(word(gone.length))} of yours got away. One hand isn't much.` },
@@ -95,8 +124,8 @@ export function roundLine(t: Tally, name: (id: PlayerId) => string, final: boole
       final && got.length > 0 && winners.length === 1 && ahead.length === 1 && ahead[0] !== winners[0] && { kind: "turned", text: `${name(ahead[0])} was in front until the last ones. Then came ${name(winners[0])}.` },
       final && got.length > 0 && winners.length > 1 && { kind: "tie", text: "Three rounds, and it's a tie. Nobody touch anything." },
       final && got.length > 0 && winners.length === 1 && second >= 0 && margin <= 5 && { kind: "close", text: `All that poking, and it came down to ${margin === 1 ? "one point" : `${word(margin)} points`}.` },
-      lost.length === 1 && { kind: "lost", text: `${name(lost[0])}'s phone was never heard from. What popped up there paid nothing.` },
-      !got.length && !lost.length && { kind: "none", text: `${all.length} popped up and nobody poked a thing. The toast won.` },
+      lost.length > 0 && { kind: "lost", text: `${lost.length === 1 ? `${name(lost[0])}'s phone went` : `${cap(word(lost.length))} phones went`} quiet. What was on ${lost.length === 1 ? "it" : "them"} after that paid nothing.` },
+      !got.length && { kind: "none", text: `${all.length} popped up and nobody poked a thing. The toast won.` },
       !!rough && t.row.length > 2 && { kind: "rough", text: `Roughest spot on the counter: ${name(rough.phone)}'s phone. ${rough.low === rough.n ? `All ${rough.n}` : `${rough.low} of ${rough.n}`} visitors went for ${low}.` },
       got.length >= 8 && cheap >= got.length * 0.55 && { kind: "early", text: `Most pokes landed at ${low}. Nobody here trusts anybody.` },
       got.length >= 8 && !tops.length && { kind: "no-top", text: `Not one ${top} in the whole round. Somebody always blinked.` },

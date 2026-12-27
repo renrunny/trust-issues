@@ -11,9 +11,9 @@ const meta: GameMeta = {
   standIn: false,
   howto: [
     "Phones flat, side by side. One hand on your drink, the other one plays.",
-    "Your character runs off and pops up on somebody's phone, worth 2, then 3, 4, 5.",
+    "Your character pops up on somebody's phone, worth 2, then 3, 4, 5. Then it walks off.",
     "Whoever pokes it, you get the number. So poke yours late, and poke theirs early.",
-    "Wait too long and it hops off for nothing.",
+    "One of yours at a time in round one, then two. You still have one hand.",
   ],
   // One phone each and no TV: it is played sitting side by side.
   pocket: { only: true, row: true },

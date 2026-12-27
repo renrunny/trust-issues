@@ -1,8 +1,8 @@
 /**
  * Don't Poke My Toast. Everybody's own character runs off, pops up out of a
  * toaster on somebody's phone and climbs from 2 to 5. Whoever pokes it, its
- * owner gets the number it shows. After an unknown while it hops off for
- * nothing. One hand per person, so nobody can look after everything.
+ * owner gets the number it shows. After an unknown while it walks off for
+ * nothing. One hand per person, and from round two on two runaways.
  *
  * A round goes: ready, run, (lock), and the tally is up while everybody gets
  * ready for the next one. After the last round the tally is a show of its own.
@@ -20,8 +20,8 @@
 import { z } from "zod";
 import { defineRules, refuse, type PlayerId, type Table } from "@/hub/contract";
 import { present, standings, zeros, type Scores } from "@/party/rules";
-import { COUNT_IN, dashesOn, leaders, plan, reportTimes, ROUNDS, RUN_SECONDS, showTimes, stateAt, tallyUp, timesOf, type Dash, type Runaway, type Tally, type Times } from "./engine";
-import { roundLine, yourLine } from "./told";
+import { COUNT_IN, dashesOn, HEARD_ALL, plan, reportTimes, ROUNDS, RUN_SECONDS, showTimes, stateAt, tallyUp, timesOf, type Dash, type Runaway, type Tally, type Times } from "./engine";
+import { CUT_LINE, roundLine, yourLine } from "./told";
 
 /** Glasses out of the way, phones flat, and a word about the rules. */
 export const FIRST_READY_SECONDS = 45;
@@ -29,14 +29,14 @@ export const FIRST_READY_SECONDS = 45;
 export const READY_SECONDS = 35;
 /** More than half are ready: the others get this much longer, so that seven people don't wait half a minute for the eighth. */
 export const NUDGE_SECONDS = { first: 20, later: 12 } as const;
-/** With fewer than two there is no game. The clock starts again this often if one person is there, waiting for a friend, */
-export const LONELY_WAITS = 7;
-/** and this often if nobody is. */
-export const EMPTY_WAITS = 1;
+/** With fewer than two there is no game, and the clock starts again. After this many times, four minutes or so, that was the game. */
+export const WAITS = 7;
 /** How long the last reports may take. */
 export const LOCK_SECONDS = 4;
 /** A phone's clock may run this much ahead of ours. */
 const SKEW_SECONDS = 0.3;
+/** What a phone says has been on its way for up to this long, and it can't speak for what happened since. */
+const DELAY_SECONDS = 2;
 /** Whoever hasn't said they are ready this many times in a row isn't waited for until they do. */
 const MISSES = 2;
 
@@ -44,7 +44,7 @@ const MISSES = 2;
 export interface Told extends Tally {
   /** For everybody. */
   line: string;
-  /** One for each of those who played, on their own phone. */
+  /** One for each of those who played, on their own phone. None after a round that was cut short. */
   lines: Record<PlayerId, string>;
 }
 
@@ -66,9 +66,10 @@ export interface State {
   all: Runaway[];
   /** The second of the round's clock at which each was poked, by its number. */
   pokes: Record<string, number>;
-  /** Phones that have reported at all, and those that have sent their last report. */
-  heard: PlayerId[];
-  done: PlayerId[];
+  /** Up to which second of the round's clock each phone has reported. HEARD_ALL: that was its last report. */
+  heard: Record<PlayerId, number>;
+  /** The second at which the run ended: when its clock ran out, or somebody pressed Skip. */
+  ran: number;
   /** The last round that was played. */
   tally: Told | null;
   /** Kinds of sentences that have been used: "all:close", "p1:nose". */
@@ -98,8 +99,6 @@ export interface View {
   lonely: boolean;
   /** run, lock: whose phones lie on the bar, left to right. */
   row: PlayerId[];
-  /** Whoever is in front wears a crown, on every phone. Empty in round one, and when everybody has the same. */
-  crowns: PlayerId[];
   /** Up to and including the last finished round. During the final show still without it. */
   scores: Scores;
   /** The last finished round. ready (from round two), final and over. */
@@ -121,7 +120,7 @@ export interface View {
 
 const here = (s: State, ids: readonly PlayerId[]) => ids.filter((id) => !s.gone.includes(id));
 /** The second of the round's clock. The lock begins where the run has ended. */
-const second = (s: State, table: Pick<Table, "clock">) => (s.phase === "lock" ? RUN_SECONDS : 0) + (table.clock?.elapsed ?? 0);
+const second = (s: State, table: Pick<Table, "clock">) => (s.phase === "lock" ? s.ran : 0) + (table.clock?.elapsed ?? 0);
 
 function getReady(s: State, table: Table): State {
   s.phase = "ready";
@@ -131,8 +130,8 @@ function getReady(s: State, table: Table): State {
   s.row = [];
   s.all = [];
   s.pokes = {};
-  s.heard = [];
-  s.done = [];
+  s.heard = {};
+  s.ran = 0;
   table.timer(s.round === 1 ? FIRST_READY_SECONDS : READY_SECONDS);
   return s;
 }
@@ -167,12 +166,14 @@ function hurry(s: State, table: Table): State {
 /** Works out what the round came to, once. */
 function count(s: State, table: Table): Told {
   const name = (id: PlayerId) => table.seats.find((x) => x.id === id)?.name ?? "Someone";
-  const tally = tallyUp({ all: s.all, row: s.row, round: s.round, pokes: s.pokes, heard: s.heard, scores: s.scores });
+  const end = s.phase === "lock" ? s.ran : second(s, table);
+  const tally = tallyUp({ all: s.all, row: s.row, round: s.round, pokes: s.pokes, heard: s.heard, end, gone: s.gone, scores: s.scores });
+  if (tally.cut) return { ...tally, line: CUT_LINE, lines: {} };
   const kinds = (who: string) => s.said.filter((k) => k.startsWith(`${who}:`)).map((k) => k.slice(who.length + 1));
   const line = roundLine(tally, name, s.round >= ROUNDS, kinds("all"));
-  const lines = Object.fromEntries(s.row.map((id) => [id, yourLine(tally, id, name, kinds(id))]));
-  s.said.push(`all:${line.kind}`, ...s.row.map((id) => `${id}:${lines[id].kind}`));
-  return { ...tally, line: line.text, lines: Object.fromEntries(s.row.map((id) => [id, lines[id].text])) };
+  const mine = here(s, s.row).map((id) => ({ id, ...yourLine(tally, id, name, kinds(id)) }));
+  s.said.push(`all:${line.kind}`, ...mine.map((l) => `${l.id}:${l.kind}`));
+  return { ...tally, line: line.text, lines: Object.fromEntries(mine.map((l) => [l.id, l.text])) };
 }
 
 function finish(s: State, table: Table): State {
@@ -188,7 +189,7 @@ function finish(s: State, table: Table): State {
 }
 
 /** Every phone in the round has said that nothing more is coming. */
-const allDone = (s: State) => here(s, s.row).every((id) => s.done.includes(id));
+const allDone = (s: State) => here(s, s.row).every((id) => s.heard[id] === HEARD_ALL);
 
 export default defineRules<State, Move, View>({
   moves: z.discriminatedUnion("type", [
@@ -209,8 +210,8 @@ export default defineRules<State, Move, View>({
         row: [],
         all: [],
         pokes: {},
-        heard: [],
-        done: [],
+        heard: {},
+        ran: 0,
         tally: null,
         said: [],
         scores: zeros(table.seats),
@@ -234,21 +235,20 @@ export default defineRules<State, Move, View>({
       // What was poked stays poked: the first time counts.
       if (r?.phone === me && s.pokes[n] === undefined && at <= now && stateAt(r, at) === "out") s.pokes[n] = at;
     }
-    if (!s.heard.includes(me)) s.heard.push(me);
-    if (move.last && !s.done.includes(me)) s.done.push(me);
+    s.heard[me] = Math.max(s.heard[me] ?? 0, move.last ? HEARD_ALL : now - DELAY_SECONDS);
     return allDone(s) ? finish(s, table) : s;
   },
 
   timeout(s, table) {
     if (s.phase === "ready") {
       if (lineUp(s, table).length >= 2) return run(s, table);
-      s.waits++;
-      if (s.waits > (here(s, s.ready).length ? LONELY_WAITS : EMPTY_WAITS)) s.phase = "over";
+      if (++s.waits > WAITS) s.phase = "over";
       else table.timer(READY_SECONDS);
       return s;
     }
     if (s.phase === "run") {
       s.phase = "lock";
+      s.ran = table.clock?.elapsed ?? RUN_SECONDS;
       table.timer(LOCK_SECONDS, { steady: true });
       return s;
     }
@@ -292,7 +292,6 @@ export default defineRules<State, Move, View>({
       ready: here(s, s.ready),
       lonely: s.phase === "ready" && s.waits > 0,
       row: live ? s.row : [],
-      crowns: leaders(s.scores, live ? s.row : here(s, Object.keys(s.scores))),
       scores: s.scores,
       tally: live ? null : s.tally,
       ...(me
@@ -302,7 +301,7 @@ export default defineRules<State, Move, View>({
               here: all.filter((r) => r.phone === me),
               dashes: dashesOn(all, s.row, me),
               poked: live ? s.all.filter((r) => r.phone === me && s.pokes[r.n] !== undefined).map((r) => r.n) : [],
-              reports: live && at >= 0 ? reportTimes(at) : [],
+              reports: live && at >= 0 ? reportTimes(s.all, at) : [],
             },
           }
         : {}),
@@ -313,8 +312,13 @@ export default defineRules<State, Move, View>({
 
   /** Nobody during a round: phones would buzz, and hands are busy. */
   waiting(s) {
-    if (s.phase === "ready") return here(s, Object.keys(s.scores)).filter((id) => !s.ready.includes(id) && (s.missed[id] ?? 0) < MISSES);
-    if (s.phase === "lock") return here(s, s.row).filter((id) => !s.done.includes(id));
+    if (s.phase === "ready") {
+      const missing = here(s, Object.keys(s.scores)).filter((id) => !s.ready.includes(id));
+      const awaited = missing.filter((id) => (s.missed[id] ?? 0) < MISSES);
+      // If only those are left who have missed so much, it is up to them after all.
+      return awaited.length ? awaited : missing;
+    }
+    if (s.phase === "lock") return here(s, s.row).filter((id) => s.heard[id] !== HEARD_ALL);
     return [];
   },
 
@@ -322,7 +326,7 @@ export default defineRules<State, Move, View>({
 
   results(s, seats) {
     if (s.phase !== "over") return null;
-    return s.tally ? standings(s.scores, seats) : standings(s.scores, seats, "Nobody put a phone down. The toast went cold.");
+    return s.tally ? standings(s.scores, seats) : standings(s.scores, seats, "It takes two. The toast went cold.");
   },
 
   /**
