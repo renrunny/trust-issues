@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 import { MEMBERS } from "@/components/cast/members";
 import type { GameMeta } from "@/hub/contract";
 import { TRUST_ISSUES, shelf } from "@/games/registry";
+import { pocketMeta } from "@/hub/facts";
 import { RULES } from "@/games/rules.generated";
 import { TestTable, type AnyRules } from "./harness";
 
@@ -18,6 +19,18 @@ vi.setConfig({ testTimeout: 60_000 });
 const only = process.env.GAME;
 const metas = shelf(true).filter((m) => m.id !== TRUST_ISSUES && (!only || m.id === only));
 
+/**
+ * Every way there is to play each game: with a TV, on phones alone, or both.
+ * What a game does by itself is checked once; playing to the end and keeping
+ * secrets are checked each way, since the tables have other sizes and every
+ * phone is sent more.
+ */
+const ways = metas.flatMap((meta) => {
+  const alone = pocketMeta(meta);
+  const only = typeof meta.pocket === "object" && meta.pocket.only;
+  return [...(only ? [] : [{ meta, pocket: false, first: true }]), ...(alone ? [{ meta: alone, pocket: true, first: !!only }] : [])];
+});
+
 /** How many people can sit down, given that computers may fill in. */
 function sizes(meta: GameMeta): number[] {
   const { min, max } = meta.players;
@@ -25,6 +38,21 @@ function sizes(meta: GameMeta): number[] {
 }
 
 describe("the shelf", () => {
+  it("has the right numbers for playing without a TV", () => {
+    for (const m of shelf(true)) {
+      const alone = pocketMeta(m);
+      if (!alone) continue;
+      expect(alone.players.max, m.id).toBeGreaterThanOrEqual(alone.players.min);
+      // Eight faces are the most a phone can show side by side.
+      expect(alone.players.max, m.id).toBeLessThanOrEqual(8);
+      if (alone.players.best) expect(alone.players.best, m.id).toBeLessThanOrEqual(alone.players.max);
+      if (alone.players.fillTo) expect(alone.players.fillTo, m.id).toBeLessThanOrEqual(alone.players.max);
+      expect(alone.howto.length, m.id).toBeLessThanOrEqual(5);
+      for (const line of [...alone.howto, alone.tagline]) expect(line, m.id).not.toMatch(/\bTV\b/);
+      for (const line of alone.howto) expect(line.length, `${m.id}: ${line}`).toBeLessThanOrEqual(90);
+    }
+  });
+
   it("has a complete box for every game", () => {
     const all = shelf(true);
     expect(new Set(all.map((m) => m.id)).size).toBe(all.length);
@@ -48,8 +76,8 @@ describe("the shelf", () => {
   });
 });
 
-for (const meta of metas) {
-  describe(meta.title, async () => {
+for (const { meta, pocket, first } of ways) {
+  describe(pocket ? `${meta.title} without a TV` : meta.title, async () => {
     const rules: AnyRules = await RULES[meta.id]();
 
     const checkEnd = (t: TestTable) => {
@@ -62,19 +90,19 @@ for (const meta of metas) {
     };
 
     it.each(sizes(meta))("plays to the end with %i", (people) => {
-      for (let seed = 1; seed <= 25; seed++) checkEnd(new TestTable(meta, rules, { people, seed, gameNo: seed }).play());
+      for (let seed = 1; seed <= (first ? 25 : 10); seed++) checkEnd(new TestTable(meta, rules, { people, seed, gameNo: seed, pocket }).play());
     });
 
     it("plays to the end with every option", () => {
       const people = Math.max(meta.players.min, Math.min(meta.players.best ?? 4, meta.players.max));
       for (const spec of meta.options ?? []) {
         const values = spec.type === "toggle" ? [true, false] : spec.choices.map((c) => c.value);
-        for (const value of values) for (let seed = 1; seed <= 4; seed++) checkEnd(new TestTable(meta, rules, { people, seed, options: { [spec.key]: value } }).play());
+        for (const value of values) for (let seed = 1; seed <= 4; seed++) checkEnd(new TestTable(meta, rules, { people, seed, options: { [spec.key]: value }, pocket }).play());
       }
     });
 
     it("ends by itself when nobody ever touches a phone", () => {
-      const t = new TestTable(meta, rules, { people: meta.players.min, seed: 3 });
+      const t = new TestTable(meta, rules, { people: meta.players.min, seed: 3, pocket });
       for (const p of t.people) t.asleep.add(p.id);
       for (let i = 0; i < 6000 && !t.over; i++) if (!t.pass()) break;
       expect(t.over, `stuck at ${t.step}`).toBe(true);
@@ -82,7 +110,7 @@ for (const meta of metas) {
     });
 
     it("ends when the host does nothing but press Skip", () => {
-      const t = new TestTable(meta, rules, { people: Math.max(meta.players.min, 2) });
+      const t = new TestTable(meta, rules, { people: Math.max(meta.players.min, 2), pocket });
       let same = 0;
       for (let i = 0; i < 6000 && !t.over; i++) {
         const before = JSON.stringify(t.table.state);
@@ -97,7 +125,7 @@ for (const meta of metas) {
       for (let seed = 1; seed <= 12; seed++) {
         const people = Math.min(meta.players.max, Math.max(meta.players.min + 1, 3));
         if (people < 2) return;
-        const t = new TestTable(meta, rules, { people, seed });
+        const t = new TestTable(meta, rules, { people, seed, pocket });
         const quit = 1 + (seed % 9) * 3;
         for (let i = 0; i < quit && !t.over; i++) if (t.answer() === 0) t.pass();
         if (!t.over) t.leave(`p${1 + (seed % people)}`);
@@ -108,7 +136,7 @@ for (const meta of metas) {
 
     it.runIf(meta.lateJoin && meta.players.max > meta.players.min)("seats people who arrive late", () => {
       for (let seed = 1; seed <= 12; seed++) {
-        const t = new TestTable(meta, rules, { people: Math.max(2, meta.players.min), seed, bots: 0 });
+        const t = new TestTable(meta, rules, { people: Math.max(2, meta.players.min), seed, bots: 0, pocket });
         for (let i = 0; i < seed * 2 && !t.over; i++) if (t.answer() === 0) t.pass();
         if (t.over) continue;
         t.arrive("p50");
@@ -117,9 +145,9 @@ for (const meta of metas) {
       }
     });
 
-    it("turns nonsense away without falling over", () => {
+    it.runIf(first)("turns nonsense away without falling over", () => {
       const junk: unknown[] = [null, 0, "x", [], {}, { type: "nope" }, { type: "__proto__" }, { type: "pick", n: -1 }, { type: "pick", n: 1e9 }];
-      const t = new TestTable(meta, rules, { people: Math.max(2, meta.players.min), seed: 5 });
+      const t = new TestTable(meta, rules, { people: Math.max(2, meta.players.min), seed: 5, pocket });
       for (let i = 0; i < 40 && !t.over; i++) {
         for (const p of t.people) for (const move of junk) t.move(p.id, move, { quiet: true });
         if (t.over) break;
@@ -134,8 +162,8 @@ for (const meta of metas) {
       if (!t.over) t.play();
     });
 
-    it("ignores network repeats and out-of-date moves", () => {
-      const t = new TestTable(meta, rules, { people: Math.max(2, meta.players.min), seed: 8 });
+    it.runIf(first)("ignores network repeats and out-of-date moves", () => {
+      const t = new TestTable(meta, rules, { people: Math.max(2, meta.players.min), seed: 8, pocket });
       for (let i = 0; i < 60 && !t.over; i++) {
         const id = rules.waiting(t.table.state).find((x) => x.startsWith("p"));
         if (!id) {
@@ -156,8 +184,8 @@ for (const meta of metas) {
       }
     });
 
-    it("keeps the same seed the same", () => {
-      const run = () => JSON.stringify(new TestTable(meta, rules, { people: Math.max(2, meta.players.min), seed: 42 }).play().table);
+    it.runIf(first)("keeps the same seed the same", () => {
+      const run = () => JSON.stringify(new TestTable(meta, rules, { people: Math.max(2, meta.players.min), seed: 42, pocket }).play().table);
       expect(run()).toBe(run());
     });
 
@@ -170,7 +198,7 @@ for (const meta of metas) {
      */
     it("doesn't show one player's answer to the others while the question is open", () => {
       for (let seed = 1; seed <= 20; seed++) {
-        const t = new TestTable(meta, rules, { people: Math.min(meta.players.max, Math.max(meta.players.min, 4)), seed });
+        const t = new TestTable(meta, rules, { people: Math.min(meta.players.max, Math.max(meta.players.min, 4)), seed, pocket });
         for (let i = 0; i < 80 && !t.over; i++) {
           const waiting = rules.waiting(t.table.state).filter((x) => x.startsWith("p"));
           if (waiting.length > 1) {

@@ -22,6 +22,7 @@ export function useTableView(hub: Hub): TableView | null {
       options: t.options,
       step: t.step,
       gameNo: t.no,
+      pocket: room.pocket,
       paused: t.paused,
       over: t.results !== null,
       results: t.results,

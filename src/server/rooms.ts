@@ -113,7 +113,7 @@ const onShelf = (id: string) => shelf(process.env.NODE_ENV !== "production" || p
 
 export async function createRoom(
   ip: string,
-  opts: { game?: string; house?: { id: string; name: string } } = {},
+  opts: { game?: string; house?: { id: string; name: string }; /** For phones alone, without a TV. */ pocket?: boolean } = {},
 ): Promise<{ code: string; hostToken: string }> {
   const store = getStore();
   await limit(store, `create:${ipKey(ip)}`, 12, 600, "new rooms");
@@ -122,7 +122,7 @@ export async function createRoom(
   const now = Date.now();
   for (let attempt = 0; attempt < 10; attempt++) {
     const code = newRoomCode();
-    let room = newRoom(code, hashToken(hostToken), now, opts.house);
+    let room = newRoom(code, hashToken(hostToken), now, opts.house, opts.pocket);
     if (opts.game) {
       const opened = hubReduce(room, { kind: "host" }, { do: "open", game: opts.game }, null, { now, rng, presence: {} });
       if (opened.ok) room = opened.room;

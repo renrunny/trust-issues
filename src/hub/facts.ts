@@ -2,6 +2,23 @@
 
 import type { GameMeta } from "./contract";
 
+/**
+ * The same game as it is on phones alone, with its own numbers filled in, or
+ * null if it needs a TV. Everything that takes a GameMeta takes this one too.
+ */
+export function pocketMeta(meta: GameMeta): GameMeta | null {
+  if (!meta.pocket) return null;
+  if (meta.pocket === true) return meta;
+  const { players, minutes, howto, tagline } = meta.pocket;
+  return { ...meta, players: { ...meta.players, ...players }, minutes: minutes ?? meta.minutes, howto: howto ?? meta.howto, tagline: tagline ?? meta.tagline };
+}
+
+/** The game as this room plays it: on phones alone, or with a TV. */
+export const metaFor = (meta: GameMeta, pocket: boolean): GameMeta => (pocket && pocketMeta(meta)) || meta;
+
+/** Whether a room can play it at all. */
+export const playable = (meta: GameMeta, pocket: boolean): boolean => (pocket ? !!meta.pocket : !(typeof meta.pocket === "object" && meta.pocket.only));
+
 export function playersLine(meta: GameMeta): string {
   const { min, max } = meta.players;
   return min === max ? `${min} ${min === 1 ? "player" : "players"}` : `${min} to ${max} players`;

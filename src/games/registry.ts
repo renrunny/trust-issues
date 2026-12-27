@@ -1,6 +1,7 @@
 /** What is on the shelf. Safe to import from anywhere: it holds no rules and no answers. */
 
 import type { GameMeta, Options, OptionValue } from "@/hub/contract";
+import { metaFor, playable } from "@/hub/facts";
 import { METAS } from "./registry.generated";
 
 export const TRUST_ISSUES = "trust-issues";
@@ -14,6 +15,11 @@ export function gameMeta(id: string | null | undefined): GameMeta | null {
 /** Drafts are for development only. */
 export function shelf(drafts = process.env.NODE_ENV !== "production"): GameMeta[] {
   return sorted.filter((m) => m.status === "ready" || drafts);
+}
+
+/** What a room can choose from, with the numbers that hold there: games for a TV, or games for phones alone. */
+export function shelfFor(pocket: boolean, drafts?: boolean): GameMeta[] {
+  return shelf(drafts).flatMap((m) => (playable(m, pocket) ? [metaFor(m, pocket)] : []));
 }
 
 export function defaultOptions(meta: GameMeta): Options {

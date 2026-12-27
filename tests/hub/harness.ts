@@ -41,7 +41,7 @@ export class TestTable {
   constructor(
     public meta: GameMeta,
     public rules: AnyRules,
-    opts: { people: number; bots?: number; seed?: number; options?: Options; gameNo?: number },
+    opts: { people: number; bots?: number; seed?: number; options?: Options; gameNo?: number; /** On phones alone, without a TV. */ pocket?: boolean },
   ) {
     this.rng = seededRng(opts.seed ?? 1);
     this.people = Array.from({ length: opts.people }, (_, i) => ({ id: `p${i + 1}`, name: NAMES[i % NAMES.length], avatar: i, gone: false }));
@@ -52,7 +52,7 @@ export class TestTable {
     ];
     const { table } = startTable(
       rules,
-      { gameId: meta.id, no: opts.gameNo ?? 1, seats, options: { ...fullOptions(meta, undefined), ...opts.options } },
+      { gameId: meta.id, no: opts.gameNo ?? 1, seats, options: { ...fullOptions(meta, undefined), ...opts.options }, ...(opts.pocket ? { pocket: true as const } : {}) },
       this.ctx(),
     );
     this.table = table;

@@ -287,7 +287,7 @@ function Seated({
   if (room.stage === "table" && meta && table) {
     if (table.over) return shell(<OverPhone hub={hub} room={room} table={table} me={me} />, me.lead ? <OverFoot hub={hub} /> : undefined);
     if (!seat) return shell(<WatchPhone meta={meta} table={table} me={me} />);
-    return shell(<GamePhone key={room.moment} hub={hub} meta={meta} table={table} view={room.table?.view} seat={seat} />);
+    return shell(<GamePhone key={room.moment} hub={hub} meta={meta} table={table} view={room.table?.view} tv={room.table?.tv} seat={seat} />);
   }
   return shell(<Lounge hub={hub} room={room} me={me} />);
 }

@@ -90,6 +90,7 @@ const HubActionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("option"), key: z.string().max(40), value: z.union([z.string().max(60), z.number(), z.boolean()]) }),
   z.object({ do: z.literal("swap"), a: seatId, b: seatId }),
   z.object({ do: z.literal("shuffle") }),
+  z.object({ do: z.literal("order"), ids: z.array(pid).max(40) }),
   z.object({ do: z.literal("bots"), count: z.number().int().min(0).max(12) }),
   z.object({ do: z.literal("start") }),
   z.object({ do: z.literal("again") }),
@@ -104,11 +105,16 @@ const HubActionSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("sit"), pid: pid.optional(), out: z.boolean() }),
   z.object({ do: z.literal("avatar"), avatar }),
   z.object({ do: z.literal("leave") }),
+  z.object({ do: z.literal("carryOn"), step: stepLabel }),
   z.object({ do: z.literal("tick"), due: z.number().finite().optional() }),
   z.object({ do: z.literal("howtos"), want: z.boolean(), knows: z.array(howtoKey).max(20) }),
 ]);
 
-export const CreateSchema = z.object({ game: gameId.optional() });
+export const CreateSchema = z.object({
+  game: gameId.optional(),
+  /** No TV: the room is played on phones alone. */
+  pocket: z.boolean().optional(),
+});
 
 export const JoinSchema = z.object({
   name: personName,

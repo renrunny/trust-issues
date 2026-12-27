@@ -76,8 +76,8 @@ export interface Screen {
 }
 
 /** Opens a room on the shelf, or with one game's box already open. */
-export function createRoom(game?: string): Promise<ApiResult<{ code: string; hostToken: string }>> {
-  return post("/api/rooms", game ? { game } : {});
+export function createRoom(game?: string, opts: { /** For phones alone, without a TV. */ pocket?: boolean } = {}): Promise<ApiResult<{ code: string; hostToken: string }>> {
+  return post("/api/rooms", { ...(game ? { game } : {}), ...(opts.pocket ? { pocket: true } : {}) });
 }
 
 export interface JoinAsk {

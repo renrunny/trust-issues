@@ -80,6 +80,9 @@ export interface RoomView {
   /** Counts scene changes: opening a box, starting a game, going back to the shelf. */
   moment: number;
   pace: Pace;
+  /** There is no TV: everything happens on the phones. */
+  pocket: boolean;
+  /** In the order they joined. */
   people: PersonView[];
   /** The house this room belongs to, if the TV is signed in. */
   house: string | null;
@@ -103,6 +106,8 @@ export type HubAction =
   | { do: "option"; key: string; value: OptionValue }
   | { do: "swap"; a: PlayerId; b: PlayerId }
   | { do: "shuffle" }
+  /** Who sits where, from left to right as they sit at the bar. It stays like that for the night. */
+  | { do: "order"; ids: PlayerId[] }
   | { do: "bots"; count: number }
   | { do: "start" }
   | { do: "again" }
@@ -118,6 +123,8 @@ export type HubAction =
   | { do: "sit"; pid?: PlayerId; out: boolean }
   | { do: "avatar"; avatar: number }
   | { do: "leave" }
+  /** Without a TV: this player has seen enough of the scores. Once everybody has, the game goes on. */
+  | { do: "carryOn"; step: string }
   /* Any signed-in screen, when the clock it sees has run out. */
   /** Something is due. `due`: the moment the screen was waiting for. */
   | { do: "tick"; due?: number }

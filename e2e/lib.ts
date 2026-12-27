@@ -66,8 +66,8 @@ export class Client {
   }
 
   /** A room with Trust Issues already open, unless you ask for another game or, with null, for the bare shelf. */
-  async createRoom(game: string | null = "trust-issues"): Promise<{ code: string; hostToken: string }> {
-    const res = await this.req("POST", "/api/rooms", game ? { game } : {});
+  async createRoom(game: string | null = "trust-issues", pocket = false): Promise<{ code: string; hostToken: string }> {
+    const res = await this.req("POST", "/api/rooms", { ...(game ? { game } : {}), ...(pocket ? { pocket } : {}) });
     if (res.status !== 201) throw new Error(`create room failed: ${res.status} ${JSON.stringify(res.body)}`);
     return res.body;
   }

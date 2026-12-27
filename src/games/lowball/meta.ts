@@ -25,6 +25,8 @@ const meta: GameMeta = {
     "If somebody else picked it too, it's worth nothing.",
     "The lowest number left wins, and pays what it says.",
   ],
+  // Eight faces fit side by side on a phone, ten don't.
+  pocket: { players: { max: 8 } },
   // The worked example for docs/HUB.md. A draft, so it stays off the live shelf.
   status: "draft",
   color: "#62d2ff",

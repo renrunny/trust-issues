@@ -1,9 +1,22 @@
 "use client";
 
-import { defineClient } from "@/hub/contract";
+import { defineClient, type PhoneProps } from "@/hub/contract";
 import { Avatar, cue, cx, listNames } from "@/hub/kit";
 import { useEffect } from "react";
 import type { Move, View } from "./rules";
+
+/** The numbers to choose from. The same with a TV and without one. */
+function Numbers({ view, busy, send }: Pick<PhoneProps<View, Move>, "view" | "busy" | "send">) {
+  return (
+    <div className="grid grid-cols-3 gap-3">
+      {Array.from({ length: view.top }, (_, i) => i + 1).map((n) => (
+        <button key={n} type="button" data-testid={`pick-${n}`} className={cx("btn btn-lg", view.mine === n && "btn-mint")} disabled={busy} onClick={() => void send({ type: "pick", n })}>
+          {n}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export default defineClient<View, Move>({
   Tv({ view, table }) {
@@ -56,23 +69,35 @@ export default defineClient<View, Move>({
     return (
       <div className="flex flex-1 flex-col gap-5">
         <h1 className="font-display text-center text-3xl">{view.mine ? `You picked ${view.mine}` : "Pick a number"}</h1>
-        <div className="grid grid-cols-3 gap-3">
-          {Array.from({ length: view.top }, (_, i) => i + 1).map((n) => (
-            <button
-              key={n}
-              type="button"
-              data-testid={`pick-${n}`}
-              className={cx("btn btn-lg", view.mine === n && "btn-mint")}
-              disabled={busy}
-              onClick={() => void send({ type: "pick", n })}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
+        <Numbers view={view} busy={busy} send={send} />
         <p className="text-mute text-center text-lg">
           {view.mine ? (others.length ? `Waiting for ${listNames(others)}. You can still change it.` : "Look up!") : "Lowest one that nobody else picks wins, and pays what it says."}
         </p>
+      </div>
+    );
+  },
+
+  // Without a TV one phone shows both: what everybody sees comes from `tv`, what only I see from `view`.
+  Pocket({ view, tv, table, busy, send }) {
+    const open = tv.phase !== "pick";
+    return (
+      <div className="flex flex-1 flex-col gap-5">
+        <p className="text-mute text-center font-bold">
+          Round {tv.round} of {tv.rounds}
+        </p>
+        <ul className="flex justify-center gap-1">
+          {table.seats.map((seat) => (
+            <li key={seat.id} className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
+              <Avatar index={seat.avatar} mood={seat.id === tv.winner ? "win" : "idle"} className="text-xl" />
+              <span className="w-full truncate text-xs font-bold">{seat.name}</span>
+              <span className="font-display text-gold text-2xl">{open ? (tv.picks?.[seat.id] ?? "–") : tv.in.includes(seat.id) ? "In" : "…"}</span>
+            </li>
+          ))}
+        </ul>
+        <h1 className="font-display text-center text-3xl">
+          {open ? (tv.winner ? `${table.who(tv.winner).name} takes ${tv.picks?.[tv.winner]}` : "Nobody was alone. No points.") : view.mine ? `You picked ${view.mine}` : "Pick a number"}
+        </h1>
+        {!open && <Numbers view={view} busy={busy} send={send} />}
       </div>
     );
   },

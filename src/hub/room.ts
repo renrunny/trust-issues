@@ -18,8 +18,10 @@ import { cleanName, normalize } from "@/game/text";
 import type { GameState, HowtoKey } from "@/game/types";
 import { fullOptions, gameMeta, TRUST_ISSUES, validOption } from "@/games/registry";
 import type { GameMeta, GameRules, Options, PlayerId, Results } from "./contract";
+import { metaFor, playable } from "./facts";
 import { addToShow, closeShow, inLine, leaveShow, openShow, seatShow, showResults } from "./show";
 import {
+  carryOnAt,
   extendTable,
   joinTable,
   leaveTable,
@@ -75,6 +77,8 @@ export interface Room {
   createdAt: number;
   /** SHA-256 of the host token. */
   hostHash: string;
+  /** No TV: opened on a phone, and played on phones alone. Set when the room is made, for good. */
+  pocket?: true;
   players: Member[];
   nextPlayerNo: number;
   house?: { id: string; name: string };
@@ -127,12 +131,13 @@ export type HubResult =
   | { ok: true; room: Room; changed: boolean; seen: string[] }
   | { ok: false; code: "forbidden" | "invalid" | "stale" | "not_now" | "need_players"; message: string };
 
-export function newRoom(code: string, hostHash: string, now: number, house?: { id: string; name: string }): Room {
+export function newRoom(code: string, hostHash: string, now: number, house?: { id: string; name: string }, pocket = false): Room {
   return {
     schema: 2,
     code,
     createdAt: now,
     hostHash,
+    ...(pocket ? { pocket: true as const } : {}),
     players: [],
     nextPlayerNo: 1,
     ...(house ? { house } : {}),
@@ -187,6 +192,12 @@ export function asRoom(saved: Room | GameState): Room {
 /* ------------------------------------------------------------------ */
 
 export const present = (room: Room): Member[] => room.players.filter((p) => !p.gone);
+
+/** The box that is open or the game that is on, with the numbers it has in this room. */
+function metaOf(room: Room): GameMeta | null {
+  const meta = gameMeta(room.gameId);
+  return meta && metaFor(meta, !!room.pocket);
+}
 
 const fail = (code: "forbidden" | "invalid" | "stale" | "not_now" | "need_players", message: string): HubResult => ({ ok: false, code, message });
 const same = (room: Room): HubResult => ({ ok: true, room, changed: false, seen: [] });
@@ -346,7 +357,7 @@ export function joinRoom(
     seatShow(room);
     return { ok: true, room, playerId: member.id, how: seatedInShow(room, member.id, "joined"), seen: [] };
   }
-  const meta = gameMeta(room.gameId);
+  const meta = metaOf(room);
   let seen: string[] = [];
   if (room.stage === "table" && room.table && rules && meta?.lateJoin && !room.table.results && room.table.seats.length < meta.players.max) {
     const { table, effects } = joinTable(room.table, rules, member.id, tableCtx(room, ctx));
@@ -480,7 +491,7 @@ function start(room: Room, meta: GameMeta, rules: AnyRules, ctx: HubCtx): HubRes
     m.missed = watching.includes(m.id) && !m.sitOut ? m.missed + 1 : 0;
     m.wants = null;
   }
-  const { table, effects } = startTable(rules, { gameId: meta.id, no: room.gameNo, seats, options: optionsFor(room, meta) }, tableCtx(room, ctx));
+  const { table, effects } = startTable(rules, { gameId: meta.id, no: room.gameNo, seats, options: optionsFor(room, meta), ...(room.pocket ? { pocket: true as const } : {}) }, tableCtx(room, ctx));
   room.table = table;
   scene(room, "table", meta.id);
   settleTable(room, ctx);
@@ -488,7 +499,7 @@ function start(room: Room, meta: GameMeta, rules: AnyRules, ctx: HubCtx): HubRes
 }
 
 /** Requests aimed at the scene on the screen they came from. On any other scene they would do something nobody asked for. */
-const SCENIC: ReadonlySet<HubAction["do"]> = new Set(["open", "shelf", "start", "again", "swap", "shuffle", "bots", "option"]);
+const SCENIC: ReadonlySet<HubAction["do"]> = new Set(["open", "shelf", "start", "again", "swap", "shuffle", "order", "bots", "option"]);
 
 /** Carries out a request, unless it comes too late or for the second time. Then nothing happens, which is what the sender wants. */
 export function hubAsk(
@@ -516,7 +527,7 @@ export function hubReduce(prev: Room, actor: HubActor, action: HubAction, rules:
 
   const room = structuredClone(prev);
   const self = me ? room.players.find((p) => p.id === me.id)! : null;
-  const meta = gameMeta(room.gameId);
+  const meta = metaOf(room);
   const tctx = tableCtx(room, ctx);
 
   switch (action.do) {
@@ -524,6 +535,7 @@ export function hubReduce(prev: Room, actor: HubActor, action: HubAction, rules:
       if (!drives) return forbidden();
       const next = gameMeta(action.game);
       if (!next) return fail("invalid", "That game isn't on the shelf.");
+      if (!playable(next, !!room.pocket)) return fail("invalid", room.pocket ? `${next.title} needs a TV.` : `${next.title} is for phones alone.`);
       if (room.stage === "show" || (room.stage === "table" && !room.table?.results)) return fail("not_now", "Finish this game first.");
       room.table = null;
       room.order = room.order.filter((id) => !id.startsWith("b"));
@@ -572,6 +584,16 @@ export function hubReduce(prev: Room, actor: HubActor, action: HubAction, rules:
       return done(room);
     }
 
+    case "order": {
+      if (!drives) return forbidden();
+      if (room.stage === "table" && !room.table?.results) return fail("not_now", "Seats can only change before the game starts.");
+      const here = new Set(present(room).map((p) => p.id));
+      const first = [...new Set(action.ids)].filter((id) => here.has(id));
+      // Whoever wasn't named keeps their place after the others.
+      room.order = [...first, ...room.order.filter((id) => !first.includes(id))];
+      return room.order.join() === prev.order.join() ? same(prev) : done(room);
+    }
+
     case "bots": {
       if (!drives) return forbidden();
       if (room.stage !== "box" || !meta) return fail("not_now", "That can only change before the game starts.");
@@ -610,6 +632,11 @@ export function hubReduce(prev: Room, actor: HubActor, action: HubAction, rules:
       return finishTable(room, prev, skipAt(room.table, rules, action.step, tctx), ctx);
     }
 
+    case "carryOn": {
+      if (room.stage !== "table" || !room.table || !rules || !self) return same(prev);
+      return finishTable(room, prev, carryOnAt(room.table, rules, self.id, action.step, tctx), ctx);
+    }
+
     case "tick": {
       if (room.stage !== "table" || !room.table || !rules || !meta) return same(prev);
       return finishTable(room, prev, tickAt(room.table, rules, meta, tctx, action.due), ctx);
@@ -633,7 +660,8 @@ export function hubReduce(prev: Room, actor: HubActor, action: HubAction, rules:
 
     case "vote": {
       if (!self) return fail("forbidden", "Only players vote.");
-      const game = action.game && gameMeta(action.game) ? action.game : null;
+      const wanted = gameMeta(action.game);
+      const game = wanted && playable(wanted, !!room.pocket) ? wanted.id : null;
       if ((self.wants ?? null) === game) return same(prev);
       self.wants = game;
       return done(room);
@@ -739,7 +767,7 @@ export function buildRoomView(
   ctx: Pick<HubCtx, "now" | "presence"> & { version: number },
 ): RoomView {
   const me = viewer?.kind === "player" ? present(room).find((p) => p.id === viewer.id) : undefined;
-  const meta = gameMeta(room.gameId);
+  const meta = metaOf(room);
   return {
     code: room.code,
     v: ctx.version,
@@ -748,6 +776,7 @@ export function buildRoomView(
     gameId: room.gameId,
     moment: room.moment,
     pace: room.pace,
+    pocket: !!room.pocket,
     people: present(room).map((p) => ({
       id: p.id,
       name: p.name,
