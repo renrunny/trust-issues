@@ -13,6 +13,7 @@ import { cap } from "@/games/_shared/play";
 import { Facts, MiniTrick, NumberPicker, PhoneScreen, Rest, Turn, usePicked, useWhy, waitingFor, Why } from "@/games/_shared/Phone";
 import { TrickPile } from "@/games/_shared/Table";
 import { Fact, RoundTable, ScoreSheet, Stage } from "@/games/_shared/Tv";
+import { Pocket } from "./pocket";
 import type { Move, PlayerView, View } from "./rules";
 import "./oh-heck.css";
 
@@ -292,6 +293,8 @@ export default defineClient<View, Move>({
     if (view.phase === "grudge") return <HoldGrudge key={view.handNo} {...props} />;
     return <Playing {...props} />;
   },
+
+  Pocket,
 });
 
 /** Bidding in turn, and the tricks. */

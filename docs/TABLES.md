@@ -215,6 +215,28 @@ the buttons.
 | `<NumberPicker>` `<SuitPicker>` `<Stepper>` | Bids, suits, amounts. |
 | `<Rest title sub>` | Between hands. |
 
+**Without a TV** (`Pocket.tsx`, `pocket.css`): two to eight people side by side at a bar, and the whole table on every
+phone. Always the same from top to bottom. `src/games/oh-heck/pocket.tsx` is the one to copy from.
+
+| Piece | What it does |
+| --- | --- |
+| `<PocketTable table news mine rail ask why hand actions moment sheet missed>` | The whole screen. `children` is the middle of the table. `mine` (usually `me.waiting`) makes the edge of the phone glow. `ask` is the one line above the hand: `view.prompt`, or `whoIsUp(table, me.id)`. `why` (from `useWhy`) takes its place while it is there. |
+| `<Rail table me about plays winner done front>` | Everybody, in the order they sit. `about(seat)` adds what this game knows: `sub` (seven characters at most with eight players), `mark`, `badge` (one letter), `cards`, `says`, `dim`, `tone`, `front`. `plays` lays the cards of a trick in front of whoever played them, so a trick needs no place of its own. `front="card"` keeps that place free. With `onPick` the faces are buttons: ask her, bet against him. |
+| `<PocketHand>` `<Secret covered>` | The hand, or anything else only its owner may see. It turns face down when the phone is put down flat, and with the button beside `ask`. Everything secret goes in one of these two, and `useCover()` tells you when a button may not say "Play the ace of spades" either. |
+| `<PocketFacts>` | Two to four facts in the middle: "Hand 1 of 7", "To win 7". |
+| `<PocketMoment>` | The big moments, over the middle only. |
+| `<PocketScores>` | Between hands, as `sheet`. Takes the rows of a `<ScoreSheet>`; three columns of your own at most. |
+| `<LastTrick>` | For `missed`, the sheet behind the line of news: "What did I miss?" |
+
+- `useCover`, `Secret` and the hand need nothing from you: turning over works by itself.
+- **The hub's ending takes over the moment `results()` answers**, and there is no TV that keeps the last picture up. So
+  the last hand has to be seen before that: in a step of its own of 7 seconds or more (`table.pocket` tells the rules).
+  The hub then adds "Carry on" and doubles the time.
+- **Buttons keep their place** while others play (`visibility: hidden`), so that the hand doesn't jump every turn.
+- **Words don't speak of the TV**: not in a prompt, not in a refusal, not in the how-to. The shared tests read them.
+- See it with `npx tsx --conditions=react-server e2e/pocket.ts --game <id> --players 8 --long --size 375x553`: the
+  computer plays, each kind of moment is photographed, and whatever is cut off, too small or needs scrolling is listed.
+
 What a good screen does here:
 
 1. **Say it once.** The strip says what just happened, a plate says how someone is doing, the middle shows the cards. The
