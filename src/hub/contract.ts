@@ -109,6 +109,8 @@ export interface GameMeta {
    * table, so the TV leaves out its row of players and gives Tv 76rem x 40rem.
    */
   seating?: "own";
+  /** "own": the game's Tv draws the seconds itself, large, so the top bar leaves its small clock out. The last five still tick. */
+  clock?: "own";
   /** While a hidden clock runs, the TV says "Something's ticking". Set to false where even that gives something away. */
   ticking?: false;
   /**
