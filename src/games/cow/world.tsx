@@ -17,7 +17,7 @@ const ink = { stroke: INK, strokeWidth: 5, strokeLinejoin: "round", strokeLineca
 /* ------------------------------------------------------------------ */
 
 /** Late afternoon. Every layer is darker and bluer than the one behind it. */
-const PAINT = {
+export const PAINT = {
   far: "#a3c39b",
   ridge: "#74a78f",
   saddle: "#4f8c80",
@@ -65,7 +65,7 @@ export function Rock() {
 }
 
 /** One side of the gorge, with its edge at x = 0 and the land to the left of it. */
-function Bank() {
+export function Bank() {
   const y = LAND;
   return (
     <g>

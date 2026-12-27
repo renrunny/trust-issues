@@ -2,9 +2,9 @@
 
 /** What the TV's screens share: which question is up while the curtain closes, and a cheap way to move things. */
 
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import type { TableView } from "@/hub/contract";
-import { usePlayhead } from "@/party";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import type { PlayerId, TableView } from "@/hub/contract";
+import { useFrames, usePlayhead } from "@/party";
 import type { View } from "./rules";
 
 /** The curtain takes this long to close, and the same to open again. In seconds. */
@@ -76,6 +76,42 @@ export function useTwoRows(table: TableView): boolean {
     return () => watch.disconnect();
   }, [names]);
   return two;
+}
+
+/** Who has joined a list within the last second. `onNew` hears about it; `first` is true for a list that was there when the screen opened. */
+export function useFresh(list: readonly PlayerId[], onNew: (first: boolean) => void): PlayerId[] {
+  const key = list.join(" ");
+  const [fresh, setFresh] = useState<string>("");
+  const seen = useRef<string[] | null>(null);
+  const call = useRef(onNew);
+  useEffect(() => {
+    call.current = onNew;
+  });
+  useEffect(() => {
+    const all = key ? key.split(" ") : [];
+    const news = all.filter((id) => !seen.current?.includes(id));
+    const first = seen.current === null;
+    seen.current = all;
+    if (!news.length) return;
+    call.current(first);
+    if (first) return;
+    const timers = [setTimeout(() => setFresh(news.join(" ")), 0), setTimeout(() => setFresh((f) => (f === news.join(" ") ? "" : f)), 1000)];
+    return () => timers.forEach(clearTimeout);
+  }, [key]);
+  return useMemo(() => (fresh ? fresh.split(" ") : []), [fresh]);
+}
+
+/** A whole number that follows the clock, and only draws again when it changes. */
+export function useSeconds(table: TableView, read: () => number): number {
+  const [n, setN] = useState(0);
+  const last = useRef(0);
+  useFrames(table, () => {
+    const now = read();
+    if (now === last.current) return;
+    last.current = now;
+    setN(now);
+  });
+  return n;
 }
 
 /** Keeps the opacity of something at `to` and fades there when that changes. Calm mode switches CSS transitions off, and a lamp that fades is what it wants, so this goes past them. */

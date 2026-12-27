@@ -22,7 +22,7 @@ class Bar {
 
   constructor(people: number, pocket = true) {
     this.room = newRoom("BCDF", "host-hash", T0, undefined, pocket);
-    for (const name of ["Ana", "Bo", "Cy", "Dee", "Eli"].slice(0, people)) this.join(name);
+    for (const name of ["Ana", "Bo", "Cy", "Dee", "Eli", "Fay", "Gus", "Hal"].slice(0, people)) this.join(name);
   }
   join(name: string): void {
     const res = joinRoom(this.room, { name, tokenHash: `t-${name}` }, null, this.ctx());
@@ -221,11 +221,11 @@ describe("carry on", () => {
   it("gives people longer to read, and goes on once all of them have tapped", () => {
     const bar = show(3);
     expect(bar.room.table!.clock!.total).toBe(16_000);
-    expect(bar.see("p1").table!.carryOn).toEqual({ ids: [], of: 3 });
+    expect(bar.see("p1").table!.carryOn).toEqual({ ids: [], left: 3 });
     bar.ask("p1", { do: "carryOn", step: "show:1" });
     expect(bar.ask("p1", { do: "carryOn", step: "show:1" })).toMatchObject({ changed: false });
     bar.ask("p2", { do: "carryOn", step: "show:1" });
-    expect(bar.see("p3").table!.carryOn).toEqual({ ids: ["p1", "p2"], of: 3 });
+    expect(bar.see("p3").table!.carryOn).toEqual({ ids: ["p1", "p2"], left: 1 });
     expect(bar.see("p3").table!.step).toBe("show:1");
     bar.ask("p3", { do: "carryOn", step: "show:1" });
     expect(bar.see("p3").table).toMatchObject({ step: "pick:2", carryOn: null });
@@ -240,6 +240,47 @@ describe("carry on", () => {
     bar.ask("p2", { do: "carryOn", step: "show:1" });
     expect(bar.see("p1").table!.step).toBe("pick:2");
     expect(bar.ask("p1", { do: "carryOn", step: "show:1" })).toMatchObject({ ok: true, changed: false });
+  });
+
+  it("spares one at a table of five or six, and two at seven or eight", () => {
+    for (const [people, taps] of [[4, 4], [5, 4], [6, 5], [7, 5], [8, 6]]) {
+      const bar = show(people);
+      for (let i = 1; i <= taps; i++) {
+        expect(bar.see("p1").table, `${people} people, ${i - 1} taps`).toMatchObject({ step: "show:1", carryOn: { left: taps - i + 1 } });
+        bar.ask(`p${i}`, { do: "carryOn", step: "show:1" });
+      }
+      expect(bar.see("p1").table!.step, `${people} people, ${taps} taps`).toBe("pick:2");
+    }
+  });
+
+  it("asks for no more taps when somebody who has tapped goes dark", () => {
+    const bar = show(5);
+    for (const id of ["p1", "p2", "p3"]) bar.ask(id, { do: "carryOn", step: "show:1" });
+    bar.asleep.add("p3");
+    bar.now += 15_500;
+    expect(bar.see("p1").table!.carryOn).toEqual({ ids: ["p1", "p2", "p3"], left: 1 });
+  });
+
+  it("turns the page by itself when the last phone it was waiting for goes dark", () => {
+    for (const dark of [false, true]) {
+      const bar = show(3);
+      for (const id of ["p1", "p2"]) bar.ask(id, { do: "carryOn", step: "show:1" });
+      if (dark) bar.asleep.add("p3");
+      bar.now += 15_100;
+      const { wake, step } = bar.see("p1").table!;
+      expect(step).toBe("show:1");
+      // Asleep: there is something to do right now. Awake: not before the time is up.
+      expect(wake! <= bar.now).toBe(dark);
+      expect(bar.ask("p1", { do: "tick", due: wake! })).toMatchObject({ ok: true, changed: dark });
+      expect(bar.see("p1").table!.step).toBe(dark ? "pick:2" : "show:1");
+    }
+  });
+
+  it("never turns a page that nobody has tapped, however many phones are dark", () => {
+    const bar = show(3);
+    for (const id of ["p2", "p3"]) bar.asleep.add(id);
+    bar.now += 15_100;
+    expect(bar.ask("p1", { do: "tick" })).toMatchObject({ ok: true, changed: false });
   });
 
   it("is for rooms without a TV", () => {

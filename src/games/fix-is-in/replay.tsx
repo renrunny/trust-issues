@@ -28,7 +28,7 @@ import { CloseUp } from "./world";
 /* ------------------------------------------------------------------ */
 
 /** When the rest of the fall looks different, in seconds after it began, and what it sounds like. */
-const HITS: Record<Trick, readonly { at: number; play(): void }[]> = {
+export const HITS: Record<Trick, readonly { at: number; play(): void }[]> = {
   banana: [
     { at: 0, play: () => fx.boing(0, 0.22) },
     { at: 0.78, play: () => fx.slap(0, 0.5) },
@@ -315,10 +315,10 @@ export function Clip({ clip, i, view, stage, table }: { clip: Tape; i: number; v
 
 const SIGN_Y = 118;
 
-/** What people hold up when they are pointed at. Its type is the same size on screen, whoever holds it. */
-function Paper({ size }: { size: number }) {
-  const w = (paperOf(size) * 100) / size;
-  const type = (22.6 * 200) / size;
+/** What people hold up when they are pointed at. Its type is the same size on screen, whoever holds it, unless a phone wants it `wide`. */
+function Paper({ size, wide }: { size: number; wide?: number }) {
+  const w = ((wide ?? paperOf(size)) * 100) / size;
+  const type = ((wide ? wide * 0.163 : 22.6) * 200) / size;
   return (
     <g>
       <path d={`M${101 - w} 142L${101 + w} 146L${97 + w} 208L${105 - w} 204z`} fill="#fffdf6" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
@@ -330,9 +330,9 @@ function Paper({ size }: { size: number }) {
 }
 
 /** Somebody who was pointed at. */
-function WhoMe({ index, size, folded, still }: { index: number; size: number; /** Cleared, and offended. */ folded: boolean; still: boolean }) {
+export function WhoMe({ index, size, wide, folded, still }: { index: number; size: number; /** The sign, if it isn't the TV's. */ wide?: number; /** Cleared, and offended. */ folded: boolean; still: boolean }) {
   const [l, r] = [shoulder(index, "l"), shoulder(index, "r")];
-  const w = (paperOf(size) * 100) / size;
+  const w = ((wide ?? paperOf(size)) * 100) / size;
   return (
     <Puppet index={index} mood={folded ? "deadpan" : "shock"} l="none" r="none" shadow still={still} flip={folded}>
       <Reach cast={index} side="l" {...(folded ? { x: 126, y: l.y + 30 } : { x: 122 - w, y: 178, bend: -26 })} />
@@ -340,7 +340,7 @@ function WhoMe({ index, size, folded, still }: { index: number; size: number; /*
       {/* The arms end behind the paper, and two hands hold it, so that nothing covers what it says. */}
       {!folded && (
         <>
-          <Paper size={size} />
+          <Paper size={size} wide={wide} />
           <Glove x={100 - w} y={196} turn={150} />
           <Glove x={102 + w} y={199} turn={-150} flip />
         </>

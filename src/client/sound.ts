@@ -160,6 +160,64 @@ export function setSoundMuted(value: boolean): void {
   if (current) current.master.gain.setTargetAtTime(value ? 0 : 1, current.ctx.currentTime, 0.02);
 }
 
+/* ---- phones ---- */
+
+/** A blink of silence, for older iPhones: a playing <audio> element makes them ignore the mute switch. */
+const SILENCE = `data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACA${"gICA".repeat(133)}`;
+let loop: HTMLAudioElement | null = null;
+
+type AudioSession = { type: string };
+const audioSession = (): AudioSession | undefined => (navigator as unknown as { audioSession?: AudioSession }).audioSession;
+
+/**
+ * Allows this phone to make sound, also with the ringer switched off. Call it
+ * from a tap. It stops the music that an iPhone was playing, so a phone that
+ * is to be silent (see hub/client/usePhoneSpeaker) stays out of it.
+ */
+export function wakePhoneSound(): void {
+  if (muted) return;
+  enableSound();
+  try {
+    const session = audioSession();
+    if (session) {
+      if (session.type !== "playback") session.type = "playback";
+    } else if (!loop && /iPhone|iPad/.test(navigator.userAgent)) {
+      loop = new Audio(SILENCE);
+      loop.loop = true;
+      loop.setAttribute("playsinline", "");
+      void loop.play().catch(() => (loop = null));
+    }
+  } catch {
+    // Then it is only as loud as the ringer switch allows.
+  }
+}
+
+/** Gives the speaker back to whatever else the phone was doing. */
+export function restPhoneSound(): void {
+  try {
+    loop?.pause();
+    loop = null;
+    const session = audioSession();
+    if (session && session.type !== "auto") session.type = "auto";
+    if (current?.ctx.state === "running") void current.ctx.suspend().catch(() => {});
+  } catch {
+    // Muted it is anyway.
+  }
+}
+
+/** Wakes this phone's speaker at any tap, for as long as it sleeps. Returns how to stop. */
+export function wakeOnTap(): () => void {
+  const wake = () => {
+    if (!desk()) wakePhoneSound();
+  };
+  // iPhones only accept the end of a touch as permission.
+  const events = ["pointerdown", "pointerup", "touchend", "click"] as const;
+  for (const e of events) window.addEventListener(e, wake, { passive: true });
+  return () => {
+    for (const e of events) window.removeEventListener(e, wake);
+  };
+}
+
 interface Note {
   /** Frequency in Hz. */
   f: number;

@@ -126,9 +126,9 @@ The screen is one more part of the client: `defineClient({ Tv, Phone, Pocket })`
 - **The bar at the top is low** (48px): the time left, your score and the menu. Everything the TV's keyboard does is in that menu.
 - **The last picture stays.** When `results()` answers, `Pocket` is still drawn, with `table.over` set, for `results.after` seconds or 2.6, whichever is longer. Then the places follow by themselves, and "See how it ended" brings the picture back. So draw a last picture that explains itself, with nothing to tap.
 - **`table.pocket`** is true in the rules and on the screens, for a picture that needs more time or a line that says "look up".
-- **Pictures wait for people.** A step of seven seconds or more in which nobody is asked anything (the scores after a hand) lasts twice as long, and the hub puts a "Carry on" button under the game. When everybody has tapped it, `timeout()` is called at once. Don't draw a button of your own for that, and leave 4.5rem for it.
+- **Pictures wait for people.** A step of seven seconds or more in which nobody is asked anything (the scores after a hand) lasts twice as long, and the hub puts a "Carry on" button under the game. When everybody has tapped it, `timeout()` is called at once. With five or six phones awake it doesn't wait for the last one, with seven or eight not for the last two: somebody is always talking. Don't draw a button of your own for that, and leave 4.5rem for it.
 - **Phones lie on the bar.** A sleeping one gets 45 seconds on its turn instead of 20 before the computer plays for it.
-- **No sound**, unless somebody turns it on. Nothing may depend on hearing it.
+- **No sound**, unless somebody turns it on. "Sound on this phone" is in the menu, off at first, and each phone remembers its own. Everything that goes through `src/client/sound.ts` or `src/party/audio.ts` obeys it, and `canSound()` says whether this phone can be heard. While it is off, `usePhoneSound()` leaves the speaker alone, because waking it stops the music on an iPhone. While it is on, the hub plays a short pop when it is that person's turn. Nothing may depend on hearing anything.
 
 ### Checks
 

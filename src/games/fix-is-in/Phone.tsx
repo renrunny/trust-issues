@@ -34,6 +34,7 @@ export function Phone(props: Props) {
   switch (view.phase) {
     case "pick":
     case "deal":
+    case "talk":
     case "fix":
     case "lock":
       return view.phase === "deal" ? <Deal {...props} /> : view.backers ? <Fix {...props} /> : <Pick {...props} />;

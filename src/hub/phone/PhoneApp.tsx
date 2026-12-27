@@ -10,13 +10,14 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchRoom, tidyCode, type Session } from "@/client/api";
-import { buzz } from "@/client/sound";
+import { buzz, play } from "@/client/sound";
 import { explained, saveSeat, skipsHowtos, useSeat } from "@/client/storage";
 import { gameMeta } from "@/games/registry";
 import { ErrorNote, useScrollTop } from "@/components/play/parts";
 import { useAsk } from "@/hub/client/useAsk";
 import { useFingers } from "@/hub/client/useFingers";
 import { useHub, type Hub } from "@/hub/client/useHub";
+import { usePhoneSpeaker } from "@/hub/client/usePhoneSpeaker";
 import { useTableView } from "@/hub/client/tableView";
 import { metaFor } from "@/hub/facts";
 import type { PersonView, RoomView } from "@/hub/types";
@@ -97,6 +98,7 @@ function Phone({ code, ns }: { code: string; ns: string }) {
   const [joinMessage, setJoinMessage] = useState<string | null>(null);
   useWakeLock();
   useFingers();
+  usePhoneSpeaker(!!room?.pocket);
 
   // What this phone knows about Trust Issues, told on arrival. It may be asleep by the time somebody opens it.
   const seated = session !== null && room?.me.kind === "player" ? room.me.id : null;
@@ -277,9 +279,13 @@ function Seated({
 
   // A gentle buzz when it is this phone's turn, so that people look down.
   const turn = playing && seat.waiting ? `${room.moment}:${table.step}` : null;
+  // An iPhone can't buzz. Without a TV, a phone with its sound on says it out loud.
+  const aloud = room.pocket;
   useEffect(() => {
-    if (turn && canBuzz()) buzz();
-  }, [turn]);
+    if (!turn) return;
+    if (canBuzz()) buzz();
+    if (aloud) play("pop");
+  }, [turn, aloud]);
   const picture = !!table?.over && !!seat && (last.up || again === room.moment);
   useScrollTop(`${room.moment}:${table?.over ? "over" : ""}:${picture}`);
 

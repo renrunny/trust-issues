@@ -5,13 +5,17 @@ import { seededRng, type Rng } from "@/game/rng";
 import { ALL, question } from "@/games/humming/content";
 import { drawDeck, LEVELS } from "@/games/humming/deck";
 import * as E from "@/games/humming/engine";
-import { crownAt } from "@/games/humming/figure";
+import { crownAt, faceAt } from "@/games/humming/figure";
 import meta from "@/games/humming/meta";
 import { LAST_CALL, news, type Phone } from "@/games/humming/news";
+import { momentsOf } from "@/games/humming/parts";
+import { bowOf, cardAt, closer, DOME_HIGH, linesOf, PIT_WIDE, pitSizes, planOf, POCKET_WIDE, TITLE_WIDE, titleSize, type Mode, type Plan } from "@/games/humming/pocket-stage";
 import rules, { type State, type View } from "@/games/humming/rules";
 import { beside, finale, FLOOR, seating } from "@/games/humming/stage";
 import { THINGS } from "@/games/humming/things";
-import { RING, RULE, underCounter, verdict, voiceOf, waitingFor } from "@/games/humming/words";
+import { breakdown, byTheButton, fromTheSide, lookAt, RING, RULE, underCounter, verdict, voiceOf, VOICE_NAMES, waitingFor } from "@/games/humming/words";
+import { ems } from "@/hub/kit";
+import type { TableView } from "@/hub/contract";
 import { CONNECTED_MS, pauseTable, resumeTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
 
@@ -1187,5 +1191,289 @@ describe("balance", () => {
     expect(bangs / 6).toBeGreaterThan(2);
     expect(bangs / 6).toBeLessThan(6.5);
     expect(alone / 6).toBeGreaterThan(1);
+  });
+});
+
+describe("on phones alone", () => {
+  const phones = (people = 4, seed = 1) => new TestTable(meta, rules, { people, seed, pocket: true });
+  const outcome = (bangs: number, safe: number, solo = false): E.Outcome => ({
+    truth: 100,
+    gained: {},
+    rows: [
+      ...Array.from({ length: safe }, (_, i) => ({ id: `s${i}`, n: 40 + i, bang: false, reach: 4, alone: 0, solo: solo && i === safe - 1 ? 9 : 0, best: i === safe - 1, guess: null, right: i === 0 && bangs > 0, points: 4 })),
+      ...Array.from({ length: bangs }, (_, i) => ({ id: `b${i}`, n: null, bang: true, reach: 0, alone: 0, solo: 0, best: false, guess: null, right: false, points: 0 })),
+    ],
+  }) as unknown as E.Outcome;
+  const shows = [outcome(0, 0), outcome(0, 3), outcome(0, 3, true), outcome(1, 3), outcome(3, 1), outcome(8, 0)];
+
+  it("plays the same show, a breath later and with more time to read", () => {
+    for (const o of shows) {
+      for (const note of [true, false]) {
+        const tv = E.showTimes(o, note);
+        const phone = E.showTimes(o, note, true);
+        const lead = phone.truth - tv.truth;
+        expect(lead).toBeGreaterThan(0.5);
+        for (const key of ["laugh", "line", "solo", "best", "guess"] as const) expect(phone[key] - tv[key]).toBeCloseTo(lead, 6);
+        phone.rows.forEach((at, i) => expect(at - tv.rows[i]).toBeCloseTo(lead, 6));
+        phone.pops.forEach((at, i) => expect(at - tv.pops[i]).toBeCloseTo(lead, 6));
+        // The line is read before the note takes its place, and the note before the curtain falls.
+        if (note) expect(phone.note - phone.line).toBeGreaterThan(tv.note - tv.line);
+        expect(phone.end - phone.note).toBeGreaterThan(tv.end - tv.note);
+        expect(phone.end).toBeLessThan(16);
+      }
+    }
+  });
+
+  it("leaves the numbers of the TV as they were", () => {
+    expect(E.showTimes(outcome(0, 0), true)).toMatchObject({ truth: 0.15, note: 1.6, end: 5 });
+    const [tv, phone] = [table(3), phones(3)];
+    for (const t of [tv, phone]) expect(state(t).phase).toBe("check");
+    // No speakers to try out, so the first try is shorter than the sound check.
+    expect([tv, phone].map((t) => t.table.clock!.total)).toEqual([30_000, 24_000]);
+    const totals = [tv, phone].map((t) => {
+      const c = toClimb(t);
+      for (const id of ids(t)) c.go(id, 3);
+      while (state(t).phase !== "result") t.pass();
+      return t.table.clock!.total;
+    });
+    const { result } = state(tv);
+    expect(totals[0]).toBeCloseTo(E.showTimes(result!, !!question(state(tv).deck[0]).note).end * 1000, 0);
+    expect(totals[1]).toBeCloseTo(E.showTimes(state(phone).result!, !!question(state(phone).deck[0]).note, true).end * 1000, 0);
+  });
+
+  it("lists the moments of the longer show", () => {
+    const o = shows[3];
+    const view = { phase: "result", result: { ...o, note: "x" }, climb: null } as unknown as View;
+    const at = (pocket: boolean) => momentsOf(view, { pocket, clock: null } as unknown as TableView);
+    expect(at(true).map((m) => m[0])).toEqual(at(false).map((m) => m[0]));
+    const show = E.showTimes(o, true, true);
+    expect(at(true).find((m) => m[0] === "pop:0")![1]).toBe(show.pops[0]);
+    expect(at(true).at(-1)).toEqual(["note", show.note]);
+  });
+
+  it("keeps the winner's bow up before the hub says who won", () => {
+    for (const [t, after] of [[table(2), 1.2], [phones(2), 6]] as const) {
+      while (!t.over) t.pass();
+      expect(state(t).phase).toBe("over");
+      expect(t.table.results!.after).toBe(after);
+    }
+  });
+
+  it("stops waiting for a phone that lies on the bar wide awake", () => {
+    const sitOut = (t: TestTable) => {
+      const rest = ids(t).slice(1);
+      for (let n = 1; n <= 2; n++) {
+        const c = toClimb(t, rest);
+        for (const id of rest) c.go(id, 3);
+        toQuestion(t, n + 1);
+      }
+      for (const id of rest) t.move(id, { type: "hold" });
+      return state(t).go;
+    };
+    expect(sitOut(phones(3))).toBe(true);
+    // On the TV everybody sees whose thumb is missing.
+    expect(sitOut(table(3))).toBe(false);
+  });
+
+  it("waits for them again as soon as they are back", () => {
+    const t = phones(3);
+    const [away, ...rest] = ids(t);
+    for (let n = 1; n <= 2; n++) {
+      const c = toClimb(t, rest);
+      for (const id of rest) c.go(id, 3);
+      toQuestion(t, n + 1);
+    }
+    const c = toClimb(t);
+    for (const id of ids(t)) c.go(id, 3);
+    toQuestion(t, 4);
+    for (const id of rest) t.move(id, { type: "hold" });
+    expect(state(t).go).toBe(false);
+    t.move(away, { type: "hold" });
+    expect(state(t).go).toBe(true);
+  });
+
+  it("takes a silent phone for as good as any other", () => {
+    // What useThumb({ alone: true }) tells news(): every phone can be seen.
+    const mine = { holding: true, bang: false, number: null, guess: null, heard: null };
+    const phone: Phone = { me: "p1", thumb: "down", t: 1, liftedAt: null, sound: true, helped: false, hidden: false };
+    expect(news({ phase: "climb", mine, deaf: [] }, phone)).toBeNull();
+    expect(news({ phase: "climb", mine, deaf: [] }, { ...phone, sound: false })).toEqual({ type: "heard", ok: false });
+  });
+
+  const heights = [430, 470, 484, 508, 539, 540, 576, 600, 680, 760];
+  const modes: Mode[] = ["check", "hold", "watch", "show"];
+  const leans = Array.from({ length: 8 }, (_, i) => THINGS[voiceOf(i, 1).voice].seat.x);
+  const inside = (p: Plan, note: string) => {
+    for (const s of p.spots) {
+      expect(s.at, note).toBeGreaterThan(20);
+      expect(s.at, note).toBeLessThan(POCKET_WIDE - 20);
+      expect(s.y, note).toBeLessThanOrEqual(p.floor);
+    }
+  };
+
+  it("finds everybody a place between the number and the pit", () => {
+    for (const h of heights) {
+      for (const mode of modes) {
+        for (let n = 1; n <= 8; n++) {
+          const p = planOf(h, mode, n, leans.slice(0, n));
+          const note = `${mode}, ${n} people, ${h} high`;
+          inside(p, note);
+          // Whoever sits on my left is on my left, and nobody stands in somebody else's place.
+          for (let i = 1; i < n; i++) expect(p.spots[i].at - p.spots[i - 1].at, note).toBeGreaterThan(26);
+          // Heads don't go up behind the counter.
+          for (const s of p.spots) expect(s.y - 232 * s.k, note).toBeGreaterThanOrEqual((mode === "check" ? p.head.y + p.head.h : p.board + 80) - 1);
+          expect(p.pit + 90, note).toBeLessThanOrEqual(h);
+          // Two lines of names from five people on.
+          expect(new Set(p.spots.map((s) => s.name)).size, note).toBe(n > 4 ? 2 : 1);
+        }
+      }
+    }
+  });
+
+  it("draws nobody too small to have a face", () => {
+    // A head is about 90 units of a station wide. 484 is what the smallest phone has left.
+    for (const mode of modes) for (let n = 1; n <= 8; n++) expect(planOf(484, mode, n).spots[0].k * 90, `${mode} ${n}`).toBeGreaterThanOrEqual(30);
+    for (const mode of modes) for (let n = 1; n <= 8; n++) expect(planOf(576, mode, n).spots[0].k * 90, `${mode} ${n}`).toBeGreaterThanOrEqual(40);
+  });
+
+  it("has a button as large as a thumb, below the people", () => {
+    for (const h of heights) {
+      const p = planOf(h, "hold", 8);
+      expect(h - p.pit).toBeGreaterThanOrEqual(144);
+      expect(184 * p.dome).toBeGreaterThan(140);
+    }
+  });
+
+  it("goes up close to whoever is alone, and stays in the picture", () => {
+    for (const h of heights) {
+      for (let n = 2; n <= 8; n++) {
+        const p = planOf(h, "watch", n, leans.slice(0, n));
+        for (const s of p.spots) {
+          const near = closer(s, p);
+          expect(near.k).toBeGreaterThanOrEqual(s.k);
+          expect(near.y).toBe(p.floor);
+          expect(near.x - 60 * near.k).toBeGreaterThan(0);
+          expect(near.x + 60 * near.k).toBeLessThan(POCKET_WIDE);
+        }
+      }
+    }
+  });
+
+  it("never hangs the card of the last one on their eyes", () => {
+    for (const h of heights) {
+      for (let n = 3; n <= 8; n++) {
+        const p = planOf(h, "show", n, leans.slice(0, n));
+        p.spots.forEach((s, i) => {
+          for (const near of [false, true]) {
+            const spot = near ? closer(s, p) : s;
+            for (let who = 0; who < 32; who++) {
+              for (const value of [1, 15]) {
+                const { seat } = THINGS[voiceOf(i, 1).voice];
+                const face = faceAt(who, seat);
+                const card = cardAt(spot, face, crownAt(who, seat).y, value, near);
+                const note = `${who} at ${i} of ${n}, ${h} high, k ${spot.k.toFixed(2)}`;
+                const wide = 0.875 * card.size;
+                expect(card.x - wide, note).toBeGreaterThanOrEqual(0);
+                expect(card.x + wide, note).toBeLessThanOrEqual(POCKET_WIDE);
+                const aside = Math.abs(card.x - (spot.x + face.x * spot.k)) - wide - 32 * face.s * spot.k;
+                const under = card.y - 0.7 * card.size - (spot.y + (face.y + 18 * face.s) * spot.k);
+                const above = spot.y + (face.y - 25 * face.s) * spot.k - (card.y + 0.7 * card.size);
+                expect(Math.max(aside, under, above), note).toBeGreaterThan(0);
+                expect(card.y - 0.75 * card.size, note).toBeGreaterThan(p.board + 75);
+              }
+            }
+          }
+        });
+      }
+    }
+  });
+
+  it("puts whoever hummed best in the middle of the last picture", () => {
+    for (const h of [400, 440, 500, 600]) {
+      for (let n = 2; n <= 8; n++) {
+        const all = people(n);
+        const points = Object.fromEntries(all.map((id, i) => [id, (i * 7) % 11 || 40]));
+        const { plan, spots, winners } = bowOf(h, all, points, leans.slice(0, n));
+        expect(winners).toEqual(["p0"]);
+        expect(Object.keys(spots)).toHaveLength(n);
+        inside({ ...plan, spots: Object.values(spots) }, `${n} people, ${h} high`);
+        for (const id of all.slice(1)) expect(spots[id].k).toBeLessThan(spots.p0.k);
+        expect(new Set(all.map((id) => `${spots[id].at.toFixed(1)}:${spots[id].y.toFixed(1)}`)).size).toBe(n);
+      }
+    }
+    expect(bowOf(500, people(3), { p0: 0, p1: 0, p2: 0 }).winners).toEqual([]);
+    expect(bowOf(500, people(3), { p0: 9, p1: 9, p2: 2 }).winners).toEqual(["p0", "p1"]);
+    expect(bowOf(500, people(4), { p0: 9, p1: 9, p2: 9, p3: 2 }).winners).toHaveLength(3);
+  });
+
+  it("has room for every question and every note, on the smallest phone too", () => {
+    for (const h of [484, 576]) {
+      const { head } = planOf(h, "hold", 8);
+      for (const q of ALL) {
+        const size = titleSize(ems(q.q), head.h);
+        expect(linesOf(ems(q.q), size, TITLE_WIDE) * size * 1.1, q.q).toBeLessThanOrEqual(head.h + 1);
+        if (!q.note) continue;
+        const pit = pitSizes(ems(q.note), null, h - planOf(h, "show", 8).pit - 6);
+        expect(linesOf(ems(q.note), pit.ask, PIT_WIDE) * pit.ask * 1.1, q.note).toBeLessThanOrEqual(pit.room + 1);
+      }
+    }
+    for (const voice of Object.values(VOICE_NAMES)) expect(linesOf(ems(`You are ${voice}.`), titleSize(ems(`You are ${voice}.`), 66), TITLE_WIDE)).toBeLessThanOrEqual(2);
+  });
+
+  const at = { phase: "ready", n: 2, dark: false, times: 1 as const, go: false, again: false, from: 0 };
+  const thumb = { view: at, holding: false, tried: false, loose: false, early: false, tapped: false, missing: [] as string[], solo: null };
+  it("says one thing at a time above the button", () => {
+    expect(byTheButton({ ...thumb, view: { ...at, phase: "check" } }, 0).ask).toBe("Hold to hum");
+    expect(byTheButton({ ...thumb, view: { ...at, phase: "check" }, tried: true, missing: ["Bo"] }, 0).ask).toBe("Waiting for Bo.");
+    expect(byTheButton(thumb, 0)).toEqual({ ask: "Hold to hum", more: undefined });
+    expect(byTheButton({ ...thumb, tapped: true }, 0).ask).toBe("Hold, don't tap");
+    expect(byTheButton({ ...thumb, view: { ...at, times: 3, n: 7 } }, 0).more).toBe("Last one. It counts triple.");
+    expect(byTheButton({ ...thumb, holding: true, missing: ["Bo"] }, 2).ask).toBe("Waiting for Bo's thumb.");
+    expect(byTheButton({ ...thumb, holding: true, view: { ...at, go: true } }, 2).ask).toBe("Here it comes.");
+    expect(byTheButton({ ...thumb, holding: true, view: { ...at, phase: "climb" } }, 9).ask).toBe("");
+    expect(byTheButton({ ...thumb, holding: true, solo: 6, view: { ...at, phase: "climb" } }, 9).ask).toBe("Only you now: +6");
+    const pit = planOf(484, "hold", 8);
+    for (const view of [{ ...at, n: 1 }, { ...at, dark: true }, { ...at, times: 3 as const, n: 7 }, { ...at, phase: "check" }]) {
+      for (const holding of [true, false]) {
+        const { ask, more } = byTheButton({ ...thumb, view, holding }, 0);
+        const size = pitSizes(ems(ask), more ? ems(more) : null, 484 - pit.pit - DOME_HIGH * pit.dome);
+        expect(linesOf(ems(ask), size.ask, PIT_WIDE) * size.ask * 1.1, ask).toBeLessThanOrEqual(size.room + 1);
+      }
+    }
+  });
+
+  it("sends eyes to whoever is still humming", () => {
+    const side = { others: ["Bo", "Cy"], number: "61", dark: false, played: true, guess: null, coast: false };
+    expect(fromTheSide(side)).toEqual({ ask: "Who blows a fuse?", more: "You let go at 61. Tap somebody." });
+    expect(fromTheSide({ ...side, others: ["Bo"] })).toEqual({ ask: "Look at Bo.", more: "You let go at 61." });
+    expect(fromTheSide({ ...side, guess: "Cy" }).ask).toBe("Cy it is.");
+    expect(fromTheSide({ ...side, played: false }).more).toContain("Too late to start humming.");
+    expect(fromTheSide({ ...side, dark: true, number: null }).more).toContain("You let go in the dark.");
+    expect(lookAt(["Bo"], false)).toBe("Look at Bo.");
+    expect(lookAt(["Bo", "Cy"], false)).toBe("Look at Bo and Cy.");
+    expect(lookAt([], true)).toBe("Everybody is looking at you.");
+    expect(lookAt(["Bo"], true)).toBe("Everybody is looking at you and Bo.");
+  });
+
+  it("tells everybody where their own points came from", () => {
+    const row = { n: 61, reach: 6, solo: 9, best: true, right: true };
+    expect(breakdown(row, "100", "61", 2, 2)).toBe("+6 for 61 of 100, +9 alone, +2 highest, +2 right call");
+    expect(breakdown({ ...row, n: null, solo: 0, best: false }, "100", "0", 2, 2)).toBe("+2 right call");
+  });
+
+  it("doesn't claim that anybody has heard a thing", () => {
+    const o = outcome(1, 2);
+    const lines = [0, 1, 2].map((n) => verdict(o, n, () => "Bo", false));
+    expect(lines.join(" ")).not.toContain("heard");
+    expect(verdict(o, 2, () => "Bo")).toBe("We all heard Bo.");
+    // My own name is You, and every line has to go with that.
+    expect(verdict(o, 2, () => "You", false)).toBe("You never let go.");
+  });
+
+  it("never mentions a TV", () => {
+    const howto = (typeof meta.pocket === "object" && meta.pocket.howto) || [];
+    expect([meta.tagline, ...howto].join(" ")).not.toMatch(/\bTV\b/);
+    expect(howto.length).toBe(5);
+    for (const line of howto) expect(line.length).toBeLessThanOrEqual(90);
   });
 });

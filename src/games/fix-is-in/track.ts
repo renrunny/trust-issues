@@ -80,6 +80,28 @@ function standFor(people: number): Stand {
   return { gap, size, half, x: 100 * PER + leanAt(FAR) - 205 - half };
 }
 
+/**
+ * How the race is framed: which stage it is drawn on, and from how close by.
+ * The TV has its own below; a phone (pocket-stage.ts) stands closer and sees less.
+ */
+export interface Shot {
+  /** Units for one percent of the track. */
+  per: number;
+  /** From the back of the picture to the front. */
+  lanes: Lane[];
+  /** How far to the side something is that goes straight across, by where its feet are. */
+  lean(y: number): number;
+  /** How far one hop goes, in widths of whoever hops. */
+  hop: number;
+  /** Where somebody who follows the wrong sign ends up: behind the rail, this small, after a bow this wide to the left, and never further along than `most`. */
+  astray: { y: number; k: number; bow: number; most: number };
+}
+
+function tvShot(field: number, stand: Stand): Shot {
+  // Somebody who gets lost this close to the finish stops before the planks. Those are taken.
+  return { per: PER, lanes: lanesOf(field), lean: leanAt, hop: 0.62, astray: { y: 206, k: 0.7, bow: 70, most: stand.x - stand.half - 80 } };
+}
+
 export interface Trap {
   key: string;
   lane: Lane;
@@ -129,7 +151,9 @@ export interface Stage {
   lanes: Record<RunnerId, Lane>;
   traps: Trap[];
   stand: Stand;
-  /** The left edge of the picture, along the track. */
+  /** How far along the track somebody has come, in units, without the hops and the detours. */
+  along(id: RunnerId, t: number): number;
+  /** The left edge of the TV's picture, along the track. */
   cam(t: number): number;
   /** Degrees the track goes down. */
   slope(t: number): number;
@@ -147,14 +171,14 @@ export interface Stage {
   landings(id: RunnerId, t: number): number;
 }
 
-/** `people` is how many are at the table, all of them on the planks at the end. */
-export function direct(field: readonly RunnerId[], run: Run, course: Course, people: number): Stage {
+/** `people` is how many are at the table, all of them on the planks at the end. Without a `shot` it is the TV's. */
+export function direct(field: readonly RunnerId[], run: Run, course: Course, people: number, shot?: Shot): Stage {
   const times = raceTimes(run);
-  const rows = lanesOf(field.length);
+  const stand = standFor(people);
+  const { per, lanes: rows, lean, hop: leap, astray } = shot ?? tvShot(field.length, stand);
   const lanes = Object.fromEntries(field.map((id, i) => [id, rows[i]]));
   const [winner, runnerUp] = run.order;
   const last = run.order.at(-1)!;
-  const stand = standFor(people);
 
   /** Beats, straight from seconds. Stands still while a photo is being looked at. */
   const beat = (t: number): number => {
@@ -201,13 +225,13 @@ export function direct(field: readonly RunnerId[], run: Run, course: Course, peo
   /** 0 standing, 1 at full speed. */
   const haste = (id: RunnerId, b: number) => Math.min(1, Math.max(0, (percent(id, b + 0.25) - percent(id, b - 0.25)) / 1.5));
   /** Hops so far. The length of a hop doesn't change, so whoever is faster hops faster. */
-  const hop = (id: RunnerId, b: number) => (percent(id, b) * PER) / (lanes[id].size * 0.62) + (lanes[id].i % 3) * 0.33;
+  const hop = (id: RunnerId, b: number) => (percent(id, b) * per) / (lanes[id].size * leap) + (lanes[id].i % 3) * 0.33;
 
   const place: Stage["place"] = (id, t, calm) => {
     const lane = lanes[id];
     const b = beat(t);
     const { size } = lane;
-    const along = percent(id, b) * PER;
+    const along = percent(id, b) * per;
     const p: Place = { x: along + lane.dx, y: lane.y, k: 1, lift: 0, turn: 0, spin: 0, wide: 1, tall: 1, strayed: false, flat: 0 };
 
     const go = haste(id, b);
@@ -266,11 +290,10 @@ export function direct(field: readonly RunnerId[], run: Run, course: Course, peo
         const home = easeInOut(ramp(u, WRONG.home, long));
         const off = out * (1 - home);
         // Past the back of the track, over the rail, and a look around.
-        p.y = lerp(lane.y, 206, off);
-        p.k = lerp(1, (0.7 * rows[0].size) / size, off);
-        p.x += off * (leanAt(206) - lane.dx - size * 0.3) - 70 * Math.sin(ramp(u, WRONG.away, WRONG.home) * Math.PI);
-        // Somebody who gets lost this close to the finish stops before the planks. Those are taken.
-        p.x = lerp(p.x, Math.min(p.x, stand.x - stand.half - 80), off);
+        p.y = lerp(lane.y, astray.y, off);
+        p.k = lerp(1, (astray.k * rows[0].size) / size, off);
+        p.x += off * (lean(astray.y) - lane.dx - size * 0.3) - astray.bow * Math.sin(ramp(u, WRONG.away, WRONG.home) * Math.PI);
+        p.x = lerp(p.x, Math.min(p.x, astray.most), off);
         p.strayed = off > 0.97;
         if (u > WRONG.go && !calm) {
           const steps = (u * 3.4) % 1;
@@ -345,14 +368,14 @@ export function direct(field: readonly RunnerId[], run: Run, course: Course, peo
   /* The hideouts of the guilty, and a few that only look it. */
   const guilty = run.falls
     .filter((f) => f.kind !== "slip")
-    .map((f): Trap => ({ key: `${f.runner}:${f.at}`, lane: lanes[f.runner], hideout: f.hideout ?? "hedge", x: f.spot * PER + lanes[f.runner].dx + AHEAD * lanes[f.runner].size, plot: { runner: f.runner, trick: f.kind as Trick, at: times.at(f.at) } }));
+    .map((f): Trap => ({ key: `${f.runner}:${f.at}`, lane: lanes[f.runner], hideout: f.hideout ?? "hedge", x: f.spot * per + lanes[f.runner].dx + AHEAD * lanes[f.runner].size, plot: { runner: f.runner, trick: f.kind as Trick, at: times.at(f.at) } }));
   const spare = HIDEOUTS.filter((h) => !guilty.some((t) => t.hideout === h));
   const others = (spare.length ? spare : HIDEOUTS).map((h) => HIDEOUTS.indexOf(h));
   // Those stay at the back, where they cover nobody, and well away from the crowd at the start.
   const innocent = [34, 52, 71, 88]
-    .filter((at) => guilty.every((t) => Math.abs(t.x - at * PER) > 9 * PER))
+    .filter((at) => guilty.every((t) => Math.abs(t.x - at * per) > 9 * per))
     .slice(0, Math.max(1, 4 - guilty.length))
-    .map((at, i): Trap => ({ key: `innocent:${at}`, lane: rows[0], hideout: HIDEOUTS[others[i % others.length]], x: at * PER + rows[0].dx, plot: null }));
+    .map((at, i): Trap => ({ key: `innocent:${at}`, lane: rows[0], hideout: HIDEOUTS[others[i % others.length]], x: at * per + rows[0].dx, plot: null }));
 
   /* Who gets looked at, and whose flag is in the way of that. */
   const watched = run.falls
@@ -401,6 +424,7 @@ export function direct(field: readonly RunnerId[], run: Run, course: Course, peo
     lanes,
     traps: [...guilty, ...innocent],
     stand,
+    along: (id, t) => percent(id, beat(t)) * per,
     cam,
     slope,
     place,

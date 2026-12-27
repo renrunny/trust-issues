@@ -4,7 +4,7 @@
 
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { keepMe } from "@/client/api";
-import { setCalm, useCalm } from "@/client/storage";
+import { setCalm, useCalm, usePhoneSoundOn } from "@/client/storage";
 import { gameMeta } from "@/games/registry";
 import { ErrorNote, Spinner } from "@/components/play/parts";
 import { Avatar, cx, fmt } from "@/components/ui";
@@ -12,6 +12,7 @@ import type { TableView } from "@/hub/contract";
 import { useClock } from "@/hub/kit/clock";
 import { useAsk } from "@/hub/client/useAsk";
 import type { Hub } from "@/hub/client/useHub";
+import { switchPhoneSound } from "@/hub/client/usePhoneSpeaker";
 import { metaFor } from "@/hub/facts";
 import type { HubAction, PersonView, RoomView } from "@/hub/types";
 import { Crowns } from "../art";
@@ -107,6 +108,7 @@ function Menu({ hub, room, me, onLeave }: { hub: Hub; room: RoomView; me: Person
   const [leaving, setLeaving] = useState(false);
   const { run, busy, problem } = useAsk();
   const calm = useCalm();
+  const sound = usePhoneSoundOn();
   const panelId = useId();
   const found = gameMeta(room.gameId);
   const meta = found && metaFor(found, room.pocket);
@@ -253,6 +255,12 @@ function Menu({ hub, room, me, onLeave }: { hub: Hub; room: RoomView; me: Person
             {!on && (
               <button type="button" className="menu-item" role="switch" aria-checked={me.sitOut} onClick={() => ask({ do: "sit", out: !me.sitOut })}>
                 Sit out for now
+                <span aria-hidden className="switch" />
+              </button>
+            )}
+            {room.pocket && (
+              <button type="button" data-testid="menu-sound" className="menu-item" role="switch" aria-checked={sound} onClick={() => switchPhoneSound(!sound)}>
+                Sound on this phone
                 <span aria-hidden className="switch" />
               </button>
             )}

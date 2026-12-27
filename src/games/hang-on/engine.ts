@@ -176,3 +176,8 @@ export function showTimes(r: Ride & { order: readonly PlayerId[] }, sign: Sign):
   const points = cut + (sign ? (r.bonked.length || r.flew.length ? 4 : 3.2) : whip ? 1.6 + WHIP_SECONDS + 0.1 : 1.7);
   return { ...base, news: go + 1.9, wave, cut, sign: sign ? cut + 0.3 : null, whip, points, end: points + 2.6 };
 }
+
+/** Without a TV the points are read on a phone that somebody has just picked up again. So long they stay up on top of `end`, if there are any. */
+export const linger = (r: Pick<Ride, "depth">): number => (Object.keys(r.depth).length ? 2 : 0);
+/** And the winners stay in the boat for so long, before each phone turns to the places. */
+export const LAP_SECONDS = 6;

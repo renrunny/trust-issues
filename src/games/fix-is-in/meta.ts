@@ -16,6 +16,8 @@ const meta: GameMeta = {
     "The ribbon marks the favorite, a little quicker than the rest.",
     "After every race the replay shows who did it.",
   ],
+  // The present words never speak of a TV. Its signs point at people, though, so it has to know who sits where.
+  pocket: { players: { max: 8 }, row: true },
   status: "ready",
   order: 30,
   color: "#f2d14b",

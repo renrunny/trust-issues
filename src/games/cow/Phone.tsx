@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
 import type { PhoneProps } from "@/hub/contract";
 import { Avatar, cq, ems } from "@/hub/kit";
 import { Ask, Choice, LookUp, tapSound, useBeats, useWish, Won } from "@/party";
@@ -8,6 +7,7 @@ import "./cow.css";
 import { CrateArt } from "./crates";
 import { SHOW } from "./engine";
 import { called, phoneLine, talkLine, units, weigh, type Who } from "./lines";
+import { DeleteSign, Key, KEYS, usePacking } from "./packing";
 import type { Move, PileItem, View } from "./rules";
 
 type Props = PhoneProps<View, Move>;
@@ -90,53 +90,10 @@ function Pick({ view, table, me, send, who }: Props & { who: Who }) {
 /* What's in your suitcase?                                            */
 /* ------------------------------------------------------------------ */
 
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
-/** The second half of a double tap on "Fix it" or "Change it" comes down on whatever key has just turned up there. It isn't meant. */
-const DOUBLE_TAP_MS = 400;
-
-/**
- * Counts when the finger lands: of two quick thumbs the second is down before the first has left, and sometimes leaves before it.
- * It listens to touches and not to pointers, like the hub: once a thumb that rests on the glass has rolled a little, no finger makes pointer events any more.
- */
-function Key({ id, label, onPress, children }: { id: string; label?: string; onPress: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      data-testid={`key-${id}`}
-      onTouchStart={onPress}
-      onPointerDown={(e) => e.pointerType === "mouse" && e.button === 0 && onPress()}
-      // Without either: a keyboard, or a screen reader.
-      onClick={(e) => e.detail === 0 && onPress()}
-    >
-      {children}
-    </button>
-  );
-}
-
 function Pack({ view, table, me, send, who }: Props & { who: Who }) {
-  const [bag, pack] = useWish<number | null | undefined>(table, view.bag, (n) => send({ type: "pack", n: n ?? null, ...(n !== null && n !== undefined && n > view.question!.sureAbove ? { sure: true } : {}) }));
-  const [typed, setTyped] = useState("");
-  const [full, setFull] = useState(false);
-  /** A number that sounds like a slip of the thumb. */
-  const [asked, setAsked] = useState<number | null>(null);
-  const [again, setAgain] = useState(false);
-  /** The keypad has only just come back. */
-  const [deaf, setDeaf] = useState(false);
-  const { question } = view;
-
-  // The clock runs out on whoever is slow. A number that is on the screen by then counts, "That's it" or not,
-  // also in place of the one they want to change: it goes off just before the suitcases shut, and again while they do,
-  // in case that was too late.
-  const shutting = view.phase === "lock";
-  const draft = asked ?? (typed === "" ? null : Number(typed));
-  const rescue = () => {
-    if (draft !== null && (bag === undefined || (again && draft !== bag))) pack(draft);
-  };
-  useBeats(table, shutting ? [0, 0.35, 0.7] : table.clock ? [table.clock.total / 1000 - 0.15] : [], rescue, `${table.step}:${view.phase}`);
-
+  const { question, shutting, bag, typed, n, full, asked, again, press, wipe, done, shut, fix, change } = usePacking({ view, table, send });
   if (!question) return null;
-  const { ask, unit, most, sureAbove } = question;
+  const { ask, unit, most } = question;
   if (shutting)
     return (
       <LookUp me={me} title={talkLine(view, who, 0, 0)} mood="sly">
@@ -144,45 +101,13 @@ function Pack({ view, table, me, send, who }: Props & { who: Who }) {
       </LookUp>
     );
 
-  const back = () => {
-    setDeaf(true);
-    setTimeout(() => setDeaf(false), DOUBLE_TAP_MS);
-  };
-  const press = (key: string) => {
-    if (deaf) return;
-    tapSound();
-    const next = Number(typed + key);
-    setFull(next > most);
-    setTyped(String(Math.min(most, next)));
-  };
-  const wipe = () => {
-    if (deaf) return;
-    tapSound();
-    setFull(false);
-    setTyped(typed.slice(0, -1));
-  };
-  const shut = (n: number | null) => {
-    tapSound();
-    setAsked(null);
-    setAgain(false);
-    pack(n);
-  };
-
   if (asked !== null)
     return (
       <Ask className="cow-ask justify-center" title={`${units(asked, unit)}?`}>
         <button type="button" className="btn btn-mint" data-testid="sure" onClick={() => shut(asked)}>
           Yes, really
         </button>
-        <button
-          type="button"
-          className="btn"
-          data-testid="fix"
-          onClick={() => {
-            back();
-            setAsked(null);
-          }}
-        >
+        <button type="button" className="btn" data-testid="fix" onClick={fix}>
           Fix it
         </button>
       </Ask>
@@ -191,23 +116,12 @@ function Pack({ view, table, me, send, who }: Props & { who: Who }) {
   if (bag !== undefined && !again)
     return (
       <Ask className="cow-ask justify-center" title={bag === null ? "No suitcase." : `Your suitcase: ${units(bag, unit)}`} hint={bag === null ? "You can still carry somebody else's." : "Don't tell them."}>
-        <button
-          type="button"
-          className="btn mx-auto"
-          data-testid="change"
-          onClick={() => {
-            back();
-            setTyped("");
-            setFull(false);
-            setAgain(true);
-          }}
-        >
+        <button type="button" className="btn mx-auto" data-testid="change" onClick={change}>
           Change it
         </button>
       </Ask>
     );
 
-  const n = typed === "" ? null : Number(typed);
   return (
     <Ask className="cow-ask" title={<span className="block text-[min(1.55rem,3.7svh)] leading-tight">{ask}</span>}>
       <div>
@@ -226,14 +140,12 @@ function Pack({ view, table, me, send, who }: Props & { who: Who }) {
           </Key>
         ))}
         <Key id="del" label="Delete" onPress={wipe}>
-          <svg viewBox="0 0 32 24" className="mx-auto w-9" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
-            <path d="M10 3H29V21H10L2 12zM15 8.5l7 7M22 8.5l-7 7" />
-          </svg>
+          <DeleteSign />
         </Key>
         <Key id="0" onPress={() => press("0")}>
           0
         </Key>
-        <button type="button" className="btn-mint text-[1.2rem]!" data-testid="pack" disabled={n === null} style={{ opacity: n === null ? 0.45 : 1, background: "var(--color-mint)", color: "var(--color-mint-ink)" }} onClick={() => n !== null && !deaf && (n > sureAbove ? setAsked(n) : shut(n))}>
+        <button type="button" className="btn-mint text-[1.2rem]!" data-testid="pack" disabled={n === null} style={{ opacity: n === null ? 0.45 : 1, background: "var(--color-mint)", color: "var(--color-mint-ink)" }} onClick={done}>
           That&apos;s it
         </button>
       </div>
