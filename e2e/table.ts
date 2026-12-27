@@ -66,7 +66,10 @@ async function thumbs(page: Page, going: () => boolean, patience: number): Promi
       same = text === last ? same + 1 : 0;
       last = text;
       if (same < 4) {
-        const buttons = area.locator('[data-testid]:not([disabled]):not([aria-disabled="true"])');
+        // Half the time the big gold button, if there is one to press: whoever has picked something means to play it.
+        const gold = area.locator('.btn-gold[data-testid]:not([disabled])');
+        const sure = Math.random() < 0.5 && (await gold.count()) > 0;
+        const buttons = sure ? gold : area.locator('[data-testid]:not([disabled]):not([aria-disabled="true"]):not([data-testid="cover"]), .tb-slot[data-can]');
         const n = await buttons.count();
         // Some buttons are meant to be held, so now and then a thumb stays down.
         if (n) await buttons.nth(Math.floor(Math.random() * n)).click({ timeout: patience, delay: Math.random() < 0.2 ? 1200 : 40 }).then(() => landed++);
