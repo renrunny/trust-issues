@@ -13,6 +13,7 @@
  * Options
  *   --game     which game (required); drafts work too
  *   --players  how many phones (default 4)
+ *   --options  the game's options as JSON, for a shorter match
  *   --minutes  give up after this long (default 15)
  *   --base     a running server to test (default: start one from the build)
  *   --shots    folder for a picture of every screen each few seconds
@@ -128,6 +129,7 @@ async function main() {
       check("the game is on the shelf, and its box opens from a phone", true);
     } else await api.hub(code, host, { do: "open", game: a.game });
     for (const p of phones) await stage(p, "phone", "box");
+    for (const [key, value] of Object.entries(JSON.parse(a.options ?? "{}") as Record<string, string | number | boolean>)) await api.hub(code, host, { do: "option", key, value });
     await phones[0].getByTestId("phone-start").click({ timeout: 60_000 });
     if (tv) await stage(tv, "tv", "table");
     for (const p of phones) await stage(p, "phone", "table");
