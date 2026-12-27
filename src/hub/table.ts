@@ -277,7 +277,24 @@ export function skipAt(prev: TableState, rules: Rules, step: string, ctx: TableC
 /** Whose tap a picture waits for: everybody at the table with a phone that is awake. */
 const readers = (seats: readonly Seat[]): PlayerId[] => seats.filter((s) => !s.bot && !s.gone && s.connected).map((s) => s.id);
 
-/** "Carry on": somebody has seen enough. When everybody has, the page turns. */
+/** At a big table somebody is always talking, or at the bar, and the others shouldn't have to call them back for every page. */
+const spared = (n: number): number => (n >= 7 ? 2 : n >= 5 ? 1 : 0);
+
+/** Without a TV: who has seen enough of the picture that is up, and how many more it takes to turn the page. */
+function carriedOn(t: TableState, rules: Rules, seats: readonly Seat[]): { ids: PlayerId[]; left: number } | null {
+  if (t.results || !t.clock?.reading) return null;
+  const ids = t.seen?.step === rules.step(t.state) ? t.seen.ids : [];
+  const missing = readers(seats).filter((id) => !ids.includes(id)).length;
+  return { ids, left: Math.max(0, missing - spared(ids.length + missing)) };
+}
+
+/** Enough people have tapped. That can also come about by itself, when a phone that the page was waiting for goes dark. */
+const pageTurns = (t: TableState, rules: Rules, seats: readonly Seat[]): boolean => {
+  const on = carriedOn(t, rules, seats);
+  return !!on && on.ids.length > 0 && on.left === 0;
+};
+
+/** "Carry on": somebody has seen enough. When (nearly) everybody has, the page turns. */
 export function carryOnAt(prev: TableState, rules: Rules, me: PlayerId, step: string, ctx: TableCtx): TableResult {
   if (prev.results || prev.pausedAt !== null || !prev.clock?.reading || rules.step(prev.state) !== step) return nothing(prev);
   if (!prev.seats.some((s) => s.id === me && !s.bot && !s.gone)) return nothing(prev);
@@ -285,8 +302,7 @@ export function carryOnAt(prev: TableState, rules: Rules, me: PlayerId, step: st
   if (before.includes(me)) return nothing(prev);
   const t = structuredClone(prev);
   t.seen = { step, ids: [...before, me] };
-  const missing = readers(seatsOf(t, ctx)).some((id) => !t.seen!.ids.includes(id));
-  return { ok: true, effects: missing ? { seen: [] } : runTimeout(t, rules, ctx), table: t, changed: true };
+  return { ok: true, effects: pageTurns(t, rules, seatsOf(t, ctx)) ? runTimeout(t, rules, ctx) : { seen: [] }, table: t, changed: true };
 }
 
 /* ------------------------------------------------------------------ */
@@ -333,6 +349,7 @@ export function wakeAt(t: TableState, rules: Rules, meta: GameMeta, ctx: Pick<Ta
   if (t.results || t.pausedAt !== null) return null;
   const times = botTurns(t, rules, meta, ctx).map((b) => b.at);
   if (t.clock && !t.clock.hidden) times.push(t.clock.at);
+  if (pageTurns(t, rules, seatsOf(t, ctx))) times.push(t.stepAt);
   return times.length ? Math.min(...times) : null;
 }
 
@@ -347,7 +364,7 @@ export function tickAt(prev: TableState, rules: Rules, meta: GameMeta, ctx: Tabl
   if (prev.results || prev.pausedAt !== null) return nothing(prev);
   const { clock } = prev;
   const early = clock?.hidden || (clock && due !== undefined && due < clock.at) ? 0 : EARLY_MS;
-  if (clock && ctx.now >= clock.at - early) {
+  if ((clock && ctx.now >= clock.at - early) || pageTurns(prev, rules, seatsOf(prev, ctx))) {
     const t = structuredClone(prev);
     return { ok: true, effects: runTimeout(t, rules, ctx), table: t, changed: true };
   }
@@ -468,8 +485,8 @@ export interface TableWire {
   /** A hidden clock is burning, and somebody has to keep asking whether it has gone off. */
   fuse: boolean;
   paused: boolean;
-  /** Without a TV, while there is something to read: who has tapped "Carry on", and how many have to. Otherwise null. */
-  carryOn: { ids: PlayerId[]; of: number } | null;
+  /** Without a TV, while there is something to read: who has tapped "Carry on", and how many more it takes. Otherwise null. */
+  carryOn: { ids: PlayerId[]; left: number } | null;
   /** When to ask the server to move things along (see wakeAt). */
   wake: number | null;
   results: Results | null;
@@ -506,7 +523,7 @@ export function viewTable(t: TableState, rules: Rules, meta: GameMeta, me: Playe
         : null,
     fuse: !!t.clock?.hidden,
     paused: t.pausedAt !== null,
-    carryOn: t.clock?.reading && !t.results ? { ids: t.seen?.step === rules.step(t.state) ? t.seen.ids : [], of: readers(seats).length } : null,
+    carryOn: carriedOn(t, rules, seats),
     wake: wakeAt(t, rules, meta, ctx),
     results: t.results,
     view: me === null || seated ? rules.view(structuredClone(t.state), me, info) : null,

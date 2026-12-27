@@ -75,7 +75,7 @@ export function GamePhone({ hub, meta, table, view, tv, seat }: { hub: Hub; meta
   );
 }
 
-/** Without a TV: a picture to read stays up until everybody has seen enough of it, or its time is up. */
+/** Without a TV: a picture to read stays up until everybody (nearly everybody, at a big table) has seen enough of it, or its time is up. */
 function CarryOn({ hub, table, me }: { hub: Hub; table: TableView; me: SeatView }) {
   const { run, busy } = useAsk();
   const on = hub.room?.table?.carryOn;
@@ -85,7 +85,7 @@ function CarryOn({ hub, table, me }: { hub: Hub; table: TableView; me: SeatView 
   return (
     <div className="carry-on">
       <button type="button" data-testid="carry-on" className={cx("btn btn-lg btn-block", mine ? "btn-ghost" : "btn-gold")} disabled={mine || busy.has("carryOn")} onClick={() => void run("carryOn", () => hub.ask({ do: "carryOn", step: table.step }))}>
-        {mine ? (late.length > 2 ? `Waiting for ${late.length} people` : `Waiting for ${listNames(late)}`) : "Carry on"}
+        {!mine ? "Carry on" : late.length > on.left ? `Waiting for ${on.left} more` : late.length > 2 ? `Waiting for ${late.length} people` : `Waiting for ${listNames(late)}`}
       </button>
     </div>
   );

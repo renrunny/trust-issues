@@ -11,7 +11,7 @@
  */
 
 import { useEffect, useRef, type RefObject } from "react";
-import { desk, enableSound, soundMuted } from "@/client/sound";
+import { desk, soundMuted, wakeOnTap } from "@/client/sound";
 import type { TableView } from "@/hub/contract";
 
 export interface Tone {
@@ -374,41 +374,16 @@ export function drone(voice: Voice, f: number, level = 0.5): Drone {
 /* Phones                                                              */
 /* ------------------------------------------------------------------ */
 
-/** A blink of silence, for older iPhones: a playing <audio> element makes them ignore the mute switch. */
-const SILENCE = `data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACA${"gICA".repeat(133)}`;
-let loop: HTMLAudioElement | null = null;
-
 /** Allows this phone to make sound, also with the ringer switched off. Call it from a tap. */
-export function wakePhoneSound(): void {
-  enableSound();
-  try {
-    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-    if (session) {
-      if (session.type !== "playback") session.type = "playback";
-    } else if (!loop && /iPhone|iPad/.test(navigator.userAgent)) {
-      loop = new Audio(SILENCE);
-      loop.loop = true;
-      loop.setAttribute("playsinline", "");
-      void loop.play().catch(() => (loop = null));
-    }
-  } catch {
-    // Then it is only as loud as the ringer switch allows.
-  }
-}
+export { wakePhoneSound } from "@/client/sound";
 
-/** Keeps this phone's speaker awake while a noisy game is on: any tap will do. */
+/**
+ * Keeps this phone's speaker awake while a noisy game is on: any tap will do.
+ * Without a TV it only does something on a phone whose owner has switched the
+ * sound on.
+ */
 export function usePhoneSound(): void {
-  useEffect(() => {
-    const wake = () => {
-      if (!desk()) wakePhoneSound();
-    };
-    // iPhones only accept the end of a touch as permission.
-    const events = ["pointerdown", "pointerup", "touchend", "click"] as const;
-    for (const e of events) window.addEventListener(e, wake, { passive: true });
-    return () => {
-      for (const e of events) window.removeEventListener(e, wake);
-    };
-  }, []);
+  useEffect(wakeOnTap, []);
 }
 
 /** Whether this device can be heard right now. */

@@ -8,7 +8,7 @@
 import Link from "next/link";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { fetchFaces, joinRoom, type Faces, type JoinAsk } from "@/client/api";
-import { enableSound } from "@/client/sound";
+import { enableSound, soundMuted } from "@/client/sound";
 import { lastAvatar, lastName, saveSeat } from "@/client/storage";
 import { MAX_PLAYERS, NAME_MAX } from "@/game/constants";
 import type { ClientView } from "@/game/types";
@@ -96,8 +96,8 @@ export function Join({
 
   async function join(key: string, ask: JoinAsk) {
     if (working) return;
-    // Phones only allow sound from a tap, and this is the one tap everybody makes.
-    enableSound();
+    // Phones only allow sound from a tap, and this is the one tap everybody makes. Without a TV they start out silent.
+    if (!soundMuted()) enableSound();
     setBusy(key);
     setError("");
     let res = await joinRoom(code, { ...ask, attempt });

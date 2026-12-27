@@ -158,6 +158,7 @@ const MUTE_KEY = "ti:mute";
 const VOICE_KEY = "ti:voice";
 const MUSIC_KEY = "ti:music";
 const MOTION_KEY = "ti:motion";
+const PHONE_SOUND_KEY = "ti:phone-sound";
 
 export function useMuted(): boolean {
   return useStoredRaw(MUTE_KEY) === "1";
@@ -165,6 +166,15 @@ export function useMuted(): boolean {
 
 export function setMuted(muted: boolean): void {
   writeRaw(MUTE_KEY, muted ? "1" : null);
+}
+
+/** Sound from this phone in a room without a TV. Off until its owner wants it: the bar didn't ask for it. */
+export function usePhoneSoundOn(): boolean {
+  return useStoredRaw(PHONE_SOUND_KEY) === "1";
+}
+
+export function setPhoneSoundOn(on: boolean): void {
+  writeRaw(PHONE_SOUND_KEY, on ? "1" : null);
 }
 
 /** The host's voice. On unless switched off; the captions are always shown. */

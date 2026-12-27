@@ -350,12 +350,31 @@ async function night(browser: Browser, base: string, shots?: string): Promise<vo
   for (const p of [...phones, tv]) await p.ctx.close();
 }
 
+/** Runs in the page before anything else: notes every sound desk that is opened and every note that is played. */
+const EARS = `(() => {
+  const ears = (window.__ears = { desks: [], notes: 0 });
+  const Real = window.AudioContext;
+  if (!Real) return;
+  window.AudioContext = class extends Real {
+    constructor(...args) {
+      super(...args);
+      ears.desks.push(this);
+    }
+    createOscillator() {
+      ears.notes++;
+      return super.createOscillator();
+    }
+  };
+})()`;
+const heard = (page: Page): Promise<{ desks: string[]; notes: number }> => page.evaluate("({ desks: window.__ears.desks.map((d) => d.state), notes: window.__ears.notes })");
+
 /** No TV: four phones at a bar, from the front door to the second game. */
 async function bar(browser: Browser, base: string, shots?: string): Promise<void> {
   const api = new Client(base);
   const phones: Screen[] = [];
   for (const name of ["Ana", "Bo", "Cy", "Dee"]) phones.push(await openPhone(browser, `phone:bar:${name}`));
   const [ana, bo, cy, dee] = phones;
+  for (const p of phones) await p.ctx.addInitScript(EARS);
 
   await ana.page.goto(base, { waitUntil: "networkidle" });
   let code: string;
@@ -389,6 +408,21 @@ async function bar(browser: Browser, base: string, shots?: string): Promise<void
   await bo.page.getByTestId("row").getByText("From left to right").waitFor({ timeout: 10_000 });
   const names = await bo.page.getByTestId("row").locator("li").allInnerTexts();
   check("the seats follow the order somebody tapped in", names.map((n) => n.trim()).join() === "Cy,Ana,Dee,Bo", names.join());
+  // One of them wants to hear something. The others came for a quiet drink.
+  const soundSwitch = async (to: boolean) => {
+    await bo.page.getByTestId("phone-menu").click();
+    const item = bo.page.getByTestId("menu-sound");
+    const before = await item.getAttribute("aria-checked");
+    if (to) await shot(bo.page, shots, "bar-menu");
+    await item.click();
+    await bo.page.locator(`[data-testid="menu-sound"][aria-checked="${to}"]`).waitFor({ timeout: 3_000 });
+    await bo.page.getByTestId("phone-menu").click();
+    return before === String(!to);
+  };
+  check("a phone at a bar starts out silent", (await soundSwitch(true)) && (await heard(ana.page)).desks.length === 0);
+  await bo.page.waitForFunction("window.__ears.notes > 0", undefined, { timeout: 5_000 }).catch(() => {});
+  const first = await heard(bo.page);
+  check("switching the sound on is answered with a sound", first.desks.join() === "running" && first.notes > 0, JSON.stringify(first));
   check("only the one in charge can start", (await ana.page.getByTestId("phone-start").count()) === 1 && (await bo.page.getByTestId("phone-start").count()) === 0);
   await ana.page.getByTestId("phone-start").click();
   for (const p of phones) await stageOf(p.page, "phone", "table");
@@ -410,11 +444,23 @@ async function bar(browser: Browser, base: string, shots?: string): Promise<void
   check("a whole game is played with nobody running it", last);
   for (const p of phones) await p.page.getByTestId("over").waitFor({ timeout: 20_000 });
   check("the last picture stays up for a moment, and the results follow on their own", true);
+  const after = await heard(bo.page);
+  check("that phone says when it is its owner's turn", after.notes > first.notes, `${first.notes} notes, then ${after.notes}`);
+  const quiet = await Promise.all([ana, cy, dee].map((p) => heard(p.page)));
+  check("and nobody else's phone made a sound all game", quiet.every((q) => q.desks.length === 0 && q.notes === 0), JSON.stringify(quiet));
   await shot(ana.page, shots, "bar-over");
   await bo.page.getByTestId("look-again").click();
   await bo.page.getByTestId("to-results").click();
   await bo.page.getByTestId("over").waitFor({ timeout: 5_000 });
   check("anybody can look at how it ended again", true);
+  await bo.page.reload({ waitUntil: "networkidle" });
+  await bo.page.getByTestId("over").waitFor({ timeout: 10_000 });
+  await bo.page.getByTestId("over").tap({ position: { x: 5, y: 5 } });
+  await bo.page.waitForFunction("window.__ears.desks.some((d) => d.state === 'running')", undefined, { timeout: 5_000 }).catch(() => {});
+  check("a phone remembers that its sound is on, and wakes up at the first tap", (await heard(bo.page)).desks.join() === "running");
+  await soundSwitch(false);
+  await bo.page.waitForFunction("window.__ears.desks.every((d) => d.state === 'suspended')", undefined, { timeout: 5_000 }).catch(() => {});
+  check("switched off, it lets go of the speaker", (await heard(bo.page)).desks.join() === "suspended");
 
   // The one in charge puts their phone away.
   await ana.ctx.close();

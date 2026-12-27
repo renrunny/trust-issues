@@ -421,8 +421,6 @@ function PocketStart({ game, onClose }: { game?: string; onClose: () => void }) 
       setError("Type a name first. Any name.");
       return;
     }
-    // Phones only allow sound from a tap, and this is the one its owner makes.
-    enableSound();
     setBusy(true);
     setError("");
     const res = await openPocket({ name: name.trim(), avatar: lastAvatar() }, game);

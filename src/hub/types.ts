@@ -127,7 +127,7 @@ export type HubAction =
   | { do: "sit"; pid?: PlayerId; out: boolean }
   | { do: "avatar"; avatar: number }
   | { do: "leave" }
-  /** Without a TV: this player has seen enough of the scores. Once everybody has, the game goes on. */
+  /** Without a TV: this player has seen enough of the scores. Once (nearly) everybody has, the game goes on. */
   | { do: "carryOn"; step: string }
   /* Any signed-in screen, when the clock it sees has run out. */
   /** Something is due. `due`: the moment the screen was waiting for. */
