@@ -170,7 +170,7 @@ export interface Decision {
   why: Reason;
   /** Who was there first, when that decided it. From the left. */
   first: PlayerId[];
-  /** In which order the coasters come out from under the two cards. The one that decides comes as late as it can. */
+  /** In which order the coasters come out from under the two cards: the sides take turns, and the side that loses goes first. */
   lift: { id: PlayerId; card: number }[];
   /** What everybody is paid, already multiplied. Whoever is under the wrong one gets nothing. */
   gained: Record<PlayerId, number>;
@@ -196,7 +196,6 @@ export function decide(coasters: Readonly<Record<PlayerId, Coaster>>, last: read
   }
   const loser = winner === a ? b : a;
   const [wins, loses] = [under(winner), under(loser)];
-  // One for each side in turn, starting with the side that loses.
   const lift = Array.from({ length: Math.max(wins.length, loses.length) }, (_, i) => [
     ...(loses[i] ? [{ id: loses[i], card: loser }] : []),
     ...(wins[i] ? [{ id: wins[i], card: winner }] : []),
