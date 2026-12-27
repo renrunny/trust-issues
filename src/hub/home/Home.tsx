@@ -10,10 +10,10 @@ import { enableSound } from "@/client/sound";
 import { queueIdent, saveHostToken } from "@/client/storage";
 import { shelf } from "@/games/registry";
 import { ErrorNote, Spinner } from "@/components/play/parts";
-import { Avatar } from "@/components/ui";
+import { Avatar, cx } from "@/components/ui";
 import type { GameMeta } from "@/hub/contract";
 import { useHouse } from "@/hub/client/useHouse";
-import { agesLine, bestLine, minutesLine, playersLine, shortPlayers } from "@/hub/facts";
+import { agesLine, bestLine, minutesLine, playersLine, SHELVES, shortPlayers } from "@/hub/facts";
 import { BoxArt, PersonIcon } from "../art";
 import { BRAND, Wordmark } from "../brand";
 import { HouseForm } from "../HouseForm";
@@ -54,7 +54,8 @@ export default function Home() {
   const [hostError, setHostError] = useState("");
   /** What is being opened: a game's id, "" for just the room, null for nothing. */
   const [opening, setOpening] = useState<string | null>(null);
-  const [look, setLook] = useState<GameMeta | null>(null);
+  // A link may ask for one game: the old address of Trust Issues does (see next.config.ts).
+  const [look, setLook] = useState<GameMeta | null>(() => shelf().find((g) => g.id === params.get("game")) ?? null);
   const [signIn, setSignIn] = useState(false);
   const health = useHealth();
   const { house, ready, change } = useHouse();
@@ -100,6 +101,8 @@ export default function Home() {
 
   const notReady = health !== null && !health.ok;
   const pile = games.filter((g) => g.status === "ready").slice(0, 4);
+  const shows = games.filter((g) => g.kind === "show");
+  const rows = SHELVES.map((s) => ({ ...s, games: games.filter((g) => g.kind !== "show" && s.kinds.includes(g.kind)) })).filter((s) => s.games.length > 0);
 
   return (
     <div className="home-bg">
@@ -194,65 +197,98 @@ export default function Home() {
           </section>
         </div>
 
-        <section className="flex flex-col gap-4" aria-labelledby="shelf-title">
-          <h2 id="shelf-title" className="font-display text-3xl font-extrabold">
-            On the shelf
-          </h2>
-          <ul className="home-shelf">
-            {games.map((g) => (
-              <li key={g.id} className="min-w-0">
-                <button type="button" data-testid={`home-box-${g.id}`} className="pbox w-full" style={vars({ "--game": g.color })} onClick={() => setLook(g)}>
-                  <span className="pbox-art">
-                    <BoxArt game={g.id} />
-                  </span>
-                  <span className="pbox-label">
-                    <span className="font-display block truncate text-lg leading-tight font-extrabold">{g.title}</span>
-                    <span className="text-mute block truncate text-sm font-bold">
-                      <PersonIcon /> {shortPlayers(g)} · {g.minutes} min
+        {shows.length > 0 && (
+          <section className="flex flex-col gap-4" aria-labelledby="shows-title">
+            <div>
+              <h2 id="shows-title" className="font-display text-3xl font-extrabold">
+                {shows.length === 1 ? "The big show" : "The big shows"}
+              </h2>
+              <p className="text-mute text-lg">A whole evening in one box, with a host who talks.</p>
+            </div>
+            <ul className={cx("grid gap-4", shows.length > 1 && "md:grid-cols-2")}>
+              {shows.map((g) => (
+                <li key={g.id} className="min-w-0">
+                  <button type="button" data-testid={`home-box-${g.id}`} className={cx("home-show", shows.length === 1 && "home-show-wide")} style={vars({ "--game": g.color })} onClick={() => setLook(g)}>
+                    <span className="home-show-art">
+                      <BoxArt game={g.id} />
                     </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+                    <span className="flex min-w-0 flex-col gap-1 p-4 text-left sm:p-5">
+                      <span className="font-display text-3xl leading-tight font-extrabold">{g.title}</span>
+                      <span className="text-lg leading-snug">{g.tagline}</span>
+                      <span className="text-mute font-bold">
+                        <PersonIcon /> {shortPlayers(g)} · {g.minutes} min
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
-        <section className="card flex flex-col gap-4 p-5 sm:p-6" aria-labelledby="house-title">
-          {house ? (
-            <>
-              <h2 id="house-title" className="font-display text-3xl font-extrabold">
-                {house.name}
-              </h2>
-              {house.people.length > 0 ? (
-                <ul className="flex flex-wrap gap-x-5 gap-y-3">
-                  {house.people.map((p) => (
-                    <li key={p.id} className="flex items-center gap-2 text-lg font-bold">
-                      <Avatar index={p.avatar} className="text-xl" /> {p.name}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-mute text-lg">Nobody lives here yet. People move in when they join a room and keep their wins, or you can add them yourself.</p>
-              )}
-              <Link href="/house" className="btn self-start">
-                Who&apos;s winning
-              </Link>
-            </>
-          ) : (
-            <>
-              <h2 id="house-title" className="font-display text-3xl font-extrabold">
-                Give your family a house
-              </h2>
-              <p className="text-mute max-w-2xl text-lg">
-                Sign in once on the TV. After that, everybody just taps their own face to join, and wins are kept from one game night to the next. One name and one passphrase for the whole family,
-                no email.
-              </p>
-              <button type="button" className="btn self-start" onClick={() => setSignIn(true)}>
-                Sign in or make one
-              </button>
-            </>
-          )}
-        </section>
+        {rows.map((row) => (
+          <section key={row.key} className="flex flex-col gap-4" aria-labelledby={`shelf-${row.key}`}>
+            <h2 id={`shelf-${row.key}`} className="font-display text-3xl font-extrabold">
+              {row.label}
+            </h2>
+            <ul className="home-shelf">
+              {row.games.map((g) => (
+                <li key={g.id} className="min-w-0">
+                  <button type="button" data-testid={`home-box-${g.id}`} className="pbox w-full" style={vars({ "--game": g.color })} onClick={() => setLook(g)}>
+                    <span className="pbox-art">
+                      <BoxArt game={g.id} />
+                    </span>
+                    <span className="pbox-label">
+                      <span className="font-display block truncate text-lg leading-tight font-extrabold">{g.title}</span>
+                      <span className="text-mute block truncate text-sm font-bold">
+                        <PersonIcon /> {shortPlayers(g)} · {g.minutes} min
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+
+        {(house || ready) && (
+          <section className="card flex flex-col gap-4 p-5 sm:p-6" aria-labelledby="house-title">
+            {house ? (
+              <>
+                <h2 id="house-title" className="font-display text-3xl font-extrabold">
+                  {house.name}
+                </h2>
+                {house.people.length > 0 ? (
+                  <ul className="flex flex-wrap gap-x-5 gap-y-3">
+                    {house.people.map((p) => (
+                      <li key={p.id} className="flex items-center gap-2 text-lg font-bold">
+                        <Avatar index={p.avatar} className="text-xl" /> {p.name}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-mute text-lg">Nobody lives here yet. People move in when they join a room and keep their wins, or you can add them yourself.</p>
+                )}
+                <Link href="/house" className="btn self-start">
+                  Who&apos;s winning
+                </Link>
+              </>
+            ) : (
+              <>
+                <h2 id="house-title" className="font-display text-3xl font-extrabold">
+                  Give your family a house
+                </h2>
+                <p className="text-mute max-w-2xl text-lg">
+                  Sign in once on the TV. After that, everybody just taps their own face to join, and wins are kept from one game night to the next. One name and one passphrase for the whole family,
+                  no email.
+                </p>
+                <button type="button" className="btn self-start" onClick={() => setSignIn(true)}>
+                  Sign in or make one
+                </button>
+              </>
+            )}
+          </section>
+        )}
 
         <nav className="text-mute flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-lg">
           <Link className="hover:text-paper inline-flex min-h-11 items-center underline decoration-2 underline-offset-4" href="/rules">
