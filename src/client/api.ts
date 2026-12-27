@@ -80,6 +80,11 @@ export function createRoom(game?: string, opts: { /** For phones alone, without 
   return post("/api/rooms", { ...(game ? { game } : {}), ...(opts.pocket ? { pocket: true } : {}) });
 }
 
+/** The same from a phone, for phones alone. It sits down as the first one, and is in charge. */
+export function openPocket(first: { name: string; avatar?: number }, game?: string): Promise<ApiResult<{ code: string; seat: { id: string; token: string; name: string } }>> {
+  return post("/api/rooms", { pocket: true, first, ...(game ? { game } : {}) });
+}
+
 export interface JoinAsk {
   name: string;
   avatar?: number;

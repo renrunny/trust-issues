@@ -51,6 +51,26 @@ export function HubSplash({ title, children, spinner }: { title?: string; childr
   );
 }
 
+/** A few phones and nothing else. Drawn in the colour of the text around it. */
+export function PhoneIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinejoin="round" strokeLinecap="round">
+      <rect x="3" y="8.5" width="11" height="18.5" rx="2.6" transform="rotate(-9 8.5 17.7)" />
+      <rect x="17.6" y="5" width="11.4" height="19.5" rx="2.6" transform="rotate(8 23.3 14.7)" />
+      <path d="M8.6 23.1l1.6-.25M20.6 20.7l1.7.25" />
+    </svg>
+  );
+}
+
+export function TvIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinejoin="round" strokeLinecap="round">
+      <rect x="2.8" y="5.5" width="26.4" height="17" rx="2.6" />
+      <path d="M11 27.4h10M16 22.8v4.4" />
+    </svg>
+  );
+}
+
 /** Reads as "players" next to a number, where there is no room for the word. */
 export function PersonIcon() {
   return (

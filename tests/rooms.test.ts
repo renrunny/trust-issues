@@ -227,6 +227,26 @@ describe("rooms and seats", () => {
   });
 });
 
+describe("a room opened from a phone, without a TV", () => {
+  it("gives that phone the first seat, and puts it in charge", async () => {
+    useStore();
+    const { code, seat: mine } = await service.createRoom("10.0.0.1", { pocket: true, first: { name: "Player1", avatar: 4 } });
+    expect(mine).toMatchObject({ id: "p1", name: "Player1" });
+    const view = (await service.getScreen(code, mine!.id, mine!.token)).room;
+    expect(view).toMatchObject({ pocket: true, stage: "shelf", me: { id: "p1", canDrive: true } });
+    expect(view.people).toMatchObject([{ id: "p1", name: "Player1", avatar: 4, lead: true }]);
+    const second = await seat(code, "Player2");
+    expect((await service.getScreen(code, second.id, second.token)).room.me.canDrive).toBe(false);
+  });
+
+  it("gives a TV no seat, and turns down a game that needs one", async () => {
+    useStore();
+    expect(await service.createRoom("10.0.0.1")).not.toHaveProperty("seat");
+    const err = await failure(service.createRoom("10.0.0.1", { game: "trust-issues", pocket: true, first: { name: "Player1" } }));
+    expect(err).toMatchObject({ status: 400, message: "Trust Issues needs a TV." });
+  });
+});
+
 describe("concurrency and retries", () => {
   it("records ten lies sent at the same instant and moves on exactly once", async () => {
     useStore(4);

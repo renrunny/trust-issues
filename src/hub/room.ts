@@ -90,6 +90,10 @@ export interface Room {
   options: Record<string, Options>;
   /** Seat order for the next game, computer players included. Anyone not listed comes after. */
   order: PlayerId[];
+  /** Without a TV: who sits where, from left to right, as somebody last tapped it in. For the whole night. */
+  row?: PlayerId[];
+  /** Without a TV: the seats of the box that is open were shuffled, so `order` holds and not the row. */
+  mixed?: true;
   /** How many computer players the host asked for, or null for the game's own default. */
   bots: number | null;
   /** Games started tonight. */
@@ -380,6 +384,13 @@ function seatedInShow(room: Room, id: PlayerId, otherwise: "joined" | "reclaimed
 /* Who sits where                                                      */
 /* ------------------------------------------------------------------ */
 
+/** Without a TV: everybody from left to right. Whoever came after it was tapped in sits at the right end. */
+function rowOf(room: Room): PlayerId[] {
+  const here = present(room).map((p) => p.id);
+  const row = (room.row ?? []).filter((id) => here.includes(id));
+  return [...row, ...here.filter((id) => !row.includes(id))];
+}
+
 function plan(room: Room, meta: GameMeta, ctx: Pick<HubCtx, "now" | "presence">): { seats: TableState["seats"]; watching: PlayerId[]; bots: BoxView["bots"]; people: number } {
   const { max, fillTo } = meta.players;
   const willing = present(room).filter((p) => !p.sitOut && ctx.now - Math.max(ctx.presence[p.id] ?? 0, p.joinedAt) <= AWAY_MS);
@@ -401,8 +412,10 @@ function plan(room: Room, meta: GameMeta, ctx: Pick<HubCtx, "now" | "presence">)
   ];
   // Everyone keeps their chair, and whoever is new takes the place of whoever has gone. So partners stay partners.
   const known = new Map(all.map((s) => [s.id, s]));
-  const fresh = all.filter((s) => !room.order.includes(s.id));
-  const seats = [...room.order.map((id) => known.get(id) ?? fresh.shift()), ...fresh].filter((s) => s !== undefined);
+  // On phones alone they sit at the table as they sit at the bar, and nobody inherits a chair.
+  const order = room.pocket && !room.mixed ? rowOf(room) : room.order;
+  const fresh = all.filter((s) => !order.includes(s.id));
+  const seats = [...order.map((id) => known.get(id) ?? (room.pocket ? undefined : fresh.shift())), ...fresh].filter((s) => s !== undefined);
   return { seats, bots, people: people.length, watching: present(room).filter((p) => !people.includes(p)).map((p) => p.id) };
 }
 
@@ -539,6 +552,7 @@ export function hubReduce(prev: Room, actor: HubActor, action: HubAction, rules:
       if (room.stage === "show" || (room.stage === "table" && !room.table?.results)) return fail("not_now", "Finish this game first.");
       room.table = null;
       room.order = room.order.filter((id) => !id.startsWith("b"));
+      delete room.mixed;
       room.bots = null;
       if (next.id === TRUST_ISSUES) {
         room.show = openShow(room, ctx.now);
@@ -581,6 +595,7 @@ export function hubReduce(prev: Room, actor: HubActor, action: HubAction, rules:
         [order[a], order[b]] = [order[b], order[a]];
         room.order = order;
       }
+      if (room.pocket) room.mixed = true;
       return done(room);
     }
 
@@ -589,6 +604,11 @@ export function hubReduce(prev: Room, actor: HubActor, action: HubAction, rules:
       if (room.stage === "table" && !room.table?.results) return fail("not_now", "Seats can only change before the game starts.");
       const here = new Set(present(room).map((p) => p.id));
       const first = [...new Set(action.ids)].filter((id) => here.has(id));
+      if (room.pocket) {
+        room.row = first;
+        delete room.mixed;
+        return room.row.join() === prev.row?.join() && !prev.mixed ? same(prev) : done(room);
+      }
       // Whoever wasn't named keeps their place after the others.
       room.order = [...first, ...room.order.filter((id) => !first.includes(id))];
       return room.order.join() === prev.order.join() ? same(prev) : done(room);
@@ -649,7 +669,10 @@ export function hubReduce(prev: Room, actor: HubActor, action: HubAction, rules:
     }
 
     case "lead": {
-      if (!drives) return forbidden();
+      // Without a TV nobody could go on once the one in charge has put their phone away. Then anybody may step in.
+      const lead = present(room).find((p) => p.lead);
+      const orphaned = !!room.pocket && action.pid === self?.id && !!lead && ctx.now - (ctx.presence[lead.id] ?? 0) > PRESENCE_MS;
+      if (!drives && !orphaned) return forbidden();
       const target = present(room).find((p) => p.id === action.pid);
       if (!target) return same(prev);
       for (const p of room.players) p.lead = p.id === target.id;
@@ -777,6 +800,8 @@ export function buildRoomView(
     moment: room.moment,
     pace: room.pace,
     pocket: !!room.pocket,
+    row: room.pocket ? rowOf(room) : [],
+    rowSet: !!room.pocket && !!room.row && present(room).every((p) => room.row!.includes(p.id)),
     people: present(room).map((p) => ({
       id: p.id,
       name: p.name,

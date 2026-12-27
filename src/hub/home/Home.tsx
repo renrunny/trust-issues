@@ -1,20 +1,21 @@
 "use client";
 
-/** The front door: join with a code, open a room on the TV, or look through the shelf. */
+/** The front door: join with a code, open a room for the TV or for phones alone, or look through the shelf. */
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useState, type FormEvent } from "react";
-import { createRoom, tidyCode } from "@/client/api";
+import { useCallback, useEffect, useId, useLayoutEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { createRoom, openPocket, tidyCode } from "@/client/api";
 import { enableSound } from "@/client/sound";
-import { queueIdent, saveHostToken } from "@/client/storage";
-import { shelf } from "@/games/registry";
+import { lastAvatar, lastName, queueIdent, saveHostToken, saveSeat } from "@/client/storage";
+import { NAME_MAX } from "@/game/constants";
+import { shelf, shelfFor } from "@/games/registry";
 import { ErrorNote, Spinner } from "@/components/play/parts";
 import { Avatar, cx } from "@/components/ui";
 import type { GameMeta } from "@/hub/contract";
 import { useHouse } from "@/hub/client/useHouse";
-import { agesLine, bestLine, minutesLine, playersLine, SHELVES, shortPlayers } from "@/hub/facts";
-import { BoxArt, PersonIcon } from "../art";
+import { agesLine, bestLine, minutesLine, playable, playersLine, SHELVES, shortPlayers } from "@/hub/facts";
+import { BoxArt, PersonIcon, PhoneIcon, TvIcon } from "../art";
 import { BRAND, Wordmark } from "../brand";
 import { HouseForm } from "../HouseForm";
 import { HowTo } from "../phone/Shell";
@@ -43,6 +44,14 @@ function useHealth(): Health | null {
   return health;
 }
 
+/** Whoever comes by on a phone is more likely to be at the bar than at the TV. */
+const useOnPhone = () =>
+  useSyncExternalStore(
+    () => () => {},
+    () => window.matchMedia("(max-width: 639px)").matches,
+    () => false,
+  );
+
 const TILTS = [-9, 5, -3, 8];
 const DROPS = ["0.7rem", "-0.2rem", "0.3rem", "0.8rem"];
 
@@ -59,7 +68,15 @@ export default function Home() {
   const [signIn, setSignIn] = useState(false);
   const health = useHealth();
   const { house, ready, change } = useHouse();
-  const games = shelf();
+  const phonesToo = shelfFor(true).length > 0;
+  const onPhone = useOnPhone();
+  /** Which shelf to look at: games for phones alone, or games for the TV. */
+  const [shown, setBar] = useState<boolean | null>(() => (params.get("on") ? params.get("on") === "phones" : look ? false : null));
+  const bar = phonesToo && (shown ?? onPhone);
+  /** Somebody is about to open a room on this phone, for a game or just so. */
+  const [sitting, setSitting] = useState<{ game?: string } | null>(null);
+  const games = shelfFor(bar);
+  const closeSitting = useCallback(() => setSitting(null), []);
   const closeLook = useCallback(() => setLook(null), []);
   const closeSignIn = useCallback(() => setSignIn(false), []);
 
@@ -69,6 +86,7 @@ export default function Home() {
       setOpening(null);
       setHostError("");
       setLook(null);
+      setSitting(null);
     },
     [],
   );
@@ -77,7 +95,7 @@ export default function Home() {
     e.preventDefault();
     const tidy = tidyCode(code);
     if (!tidy) {
-      setJoinError("Room codes are four letters. Check the TV.");
+      setJoinError("Room codes are four letters. Have another look.");
       return;
     }
     router.push(`/play/${tidy}`);
@@ -100,7 +118,7 @@ export default function Home() {
   }
 
   const notReady = health !== null && !health.ok;
-  const pile = games.filter((g) => g.status === "ready").slice(0, 4);
+  const pile = shelf().filter((g) => g.status === "ready").slice(0, 4);
   const shows = games.filter((g) => g.kind === "show");
   const rows = SHELVES.map((s) => ({ ...s, games: games.filter((g) => g.kind !== "show" && s.kinds.includes(g.kind)) })).filter((s) => s.games.length > 0);
 
@@ -150,9 +168,9 @@ export default function Home() {
         <div className="grid w-full gap-5 md:grid-cols-2">
           <section className="card animate-rise flex flex-col gap-3 p-5 sm:p-6" aria-labelledby="join-title">
             <h2 id="join-title" className="font-display text-3xl font-extrabold">
-              Join on your phone
+              Join a room
             </h2>
-            <p className="text-mute text-lg">Type the four letters from the TV.</p>
+            <p className="text-mute text-lg">Scan the code on the TV or on somebody&apos;s phone, or type the four letters under it.</p>
             <form onSubmit={join} className="mt-auto flex flex-col gap-3" noValidate>
               <label className="sr-only" htmlFor="code">
                 Room code
@@ -185,17 +203,47 @@ export default function Home() {
 
           <section className="card animate-rise flex flex-col gap-3 p-5 sm:p-6" aria-labelledby="host-title">
             <h2 id="host-title" className="font-display text-3xl font-extrabold">
-              Start on the TV
+              Start a room
             </h2>
-            <p className="text-mute text-lg">On the laptop or browser that&apos;s on the big screen. One room for the night: everyone joins once, and you switch games whenever you like.</p>
-            <div className="mt-auto flex flex-col gap-3">
-              {hostError && <ErrorNote>{hostError}</ErrorNote>}
-              <button type="button" data-testid="host-create" className="btn btn-gold btn-lg btn-block" onClick={() => void host()} disabled={opening !== null || notReady}>
-                {opening === "" ? <Spinner /> : "Open a room"}
+            <div className="home-doors">
+              {phonesToo && (
+                <button type="button" data-testid="pocket-create" className="home-door" style={vars({ "--door": "var(--color-mint)" })} onClick={() => setSitting({})} disabled={opening !== null || notReady}>
+                  <PhoneIcon />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="font-display text-2xl leading-tight font-extrabold">Just phones</span>
+                    <span className="text-mute leading-snug">For 2 to 8 at a bar, on a train, anywhere. No TV, no deck of cards.</span>
+                  </span>
+                </button>
+              )}
+              <button type="button" data-testid="host-create" className="home-door" style={vars({ "--door": "var(--color-gold)" })} onClick={() => void host()} disabled={opening !== null || notReady}>
+                {opening === "" ? <Spinner className="text-3xl" /> : <TvIcon />}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="font-display text-2xl leading-tight font-extrabold">On the TV</span>
+                  <span className="text-mute leading-snug">Press this on the laptop or browser that&apos;s on the big screen.</span>
+                </span>
               </button>
             </div>
+            {hostError && !look && <ErrorNote>{hostError}</ErrorNote>}
           </section>
         </div>
+
+        {phonesToo && (
+          <div className="flex flex-col gap-3">
+            <div className="home-tabs" role="radiogroup" aria-label="Which games to show">
+              {[
+                { on: false, label: "On the TV", icon: <TvIcon /> },
+                { on: true, label: "Just phones", icon: <PhoneIcon /> },
+              ].map((t) => (
+                <button key={t.label} type="button" role="radio" aria-checked={bar === t.on} data-testid={t.on ? "tab-phones" : "tab-tv"} onClick={() => setBar(t.on)}>
+                  {t.icon} {t.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-mute text-center text-lg">
+              {games.length} {games.length === 1 ? "game" : "games"} {bar ? "for a phone each, and nothing else." : "for one big screen, with phones as the controllers."}
+            </p>
+          </div>
+        )}
 
         {shows.length > 0 && (
           <section className="flex flex-col gap-4" aria-labelledby="shows-title">
@@ -298,6 +346,7 @@ export default function Home() {
         </nav>
       </main>
 
+      {sitting && <PocketStart game={sitting.game} onClose={closeSitting} />}
       {look && (
         <Sheet label={look.title} onClose={closeLook}>
           <span className="sheet-art" style={vars({ "--game": look.color })}>
@@ -317,10 +366,27 @@ export default function Home() {
           <HowTo lines={look.howto} />
           {hostError && <ErrorNote>{hostError}</ErrorNote>}
           <div className="sticky bottom-0 flex flex-col gap-2">
-            <button type="button" data-testid="home-play" className="btn btn-gold btn-lg btn-block" disabled={opening !== null || notReady} onClick={() => void host(look.id)}>
-              {opening === look.id ? <Spinner /> : "Open a room with this"}
-            </button>
-            <button type="button" className="btn btn-block" onClick={closeLook}>
+            {/* The shelf that is open comes first, and is the big button. */}
+            {[bar, !bar].map(
+              (phones) =>
+                playable(look, phones) && (
+                  <button
+                    key={String(phones)}
+                    type="button"
+                    data-testid={phones ? "home-play-phones" : "home-play"}
+                    className={cx("btn btn-block", phones === bar || !playable(look, bar) ? "btn-gold btn-lg" : "")}
+                    disabled={opening !== null || notReady}
+                    onClick={() => {
+                      if (!phones) return void host(look.id);
+                      setSitting({ game: look.id });
+                      setLook(null);
+                    }}
+                  >
+                    {!phones && opening === look.id ? <Spinner /> : phones ? "Play on just phones" : "Play it on the TV"}
+                  </button>
+                ),
+            )}
+            <button type="button" className="btn btn-ghost btn-block" onClick={closeLook}>
               Back
             </button>
           </div>
@@ -336,5 +402,73 @@ export default function Home() {
         </Sheet>
       )}
     </div>
+  );
+}
+
+/** One name, and this phone has a room of its own. */
+function PocketStart({ game, onClose }: { game?: string; onClose: () => void }) {
+  const router = useRouter();
+  const [name, setName] = useState(() => lastName().slice(0, NAME_MAX));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const id = useId();
+  const title = game ? shelf().find((g) => g.id === game)?.title : undefined;
+
+  async function open(e: FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    if (!name.trim()) {
+      setError("Type a name first. Any name.");
+      return;
+    }
+    // Phones only allow sound from a tap, and this is the one its owner makes.
+    enableSound();
+    setBusy(true);
+    setError("");
+    const res = await openPocket({ name: name.trim(), avatar: lastAvatar() }, game);
+    if (!res.ok) {
+      setBusy(false);
+      setError(res.message);
+      return;
+    }
+    saveSeat(res.code, "", res.seat);
+    router.push(`/play/${res.code}`);
+  }
+
+  return (
+    <Sheet label="Start a room on this phone" onClose={onClose}>
+      <form onSubmit={open} className="flex flex-col gap-3" noValidate>
+        <h2 className="font-display text-3xl font-extrabold">{title ? `${title}, on just phones` : "Just phones"}</h2>
+        <p className="text-mute text-lg leading-snug">You&apos;re in charge: you pick the games. Next you get a code for the others to scan.</p>
+        <label htmlFor={id} className="text-lg font-extrabold">
+          What do we call you?
+        </label>
+        <input
+          id={id}
+          data-testid="pocket-name"
+          className="field"
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value.slice(0, NAME_MAX));
+            setError("");
+          }}
+          placeholder="Your name"
+          maxLength={NAME_MAX}
+          autoComplete="nickname"
+          autoCapitalize="words"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="go"
+          aria-invalid={error ? true : undefined}
+        />
+        {error && <ErrorNote>{error}</ErrorNote>}
+        <button type="submit" data-testid="pocket-open" className="btn btn-gold btn-lg btn-block" disabled={busy} aria-busy={busy || undefined}>
+          {busy ? <Spinner /> : "Open the room"}
+        </button>
+        <button type="button" className="btn btn-ghost btn-block" onClick={onClose}>
+          Back
+        </button>
+      </form>
+    </Sheet>
   );
 }

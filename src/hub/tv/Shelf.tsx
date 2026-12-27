@@ -3,7 +3,7 @@
 /** The shelf: what shall we play? Doubles as the lobby, so how to join is always in view. */
 
 import { useState } from "react";
-import { shelf } from "@/games/registry";
+import { shelf, shelfFor } from "@/games/registry";
 import { Avatar, cx } from "@/components/ui";
 import type { GameMeta } from "@/hub/contract";
 import { ems } from "@/hub/kit/text";
@@ -76,7 +76,7 @@ export function ShelfTv({
   onPerson: (p: PersonView) => void;
 }) {
   const [filter, setFilter] = useState("all");
-  const games = shelf();
+  const games = shelfFor(false);
   const here = room.people.filter((p) => !p.sitOut).length;
   const chips = SHELVES.map((s) => ({ ...s, n: games.filter((g) => s.kinds.includes(g.kind)).length })).filter((s) => s.n > 0);
   const shown = filter === "all" ? games : games.filter((g) => chips.find((c) => c.key === filter)?.kinds.includes(g.kind));
