@@ -13,6 +13,57 @@
   gap: 0.8rem;
 }
 
+/* Two ways to start: with a TV, or without. */
+.home-doors {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.home-door {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1.1rem;
+  border: 2px solid var(--door);
+  border-radius: 1.1rem;
+  background: color-mix(in srgb, var(--door) 10%, transparent);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms;
+}
+.home-door:hover { background: color-mix(in srgb, var(--door) 20%, transparent); }
+.home-door:disabled { opacity: 0.55; cursor: default; }
+.home-door > svg { flex: none; width: 2.6rem; height: 2.6rem; color: var(--door); }
+
+/* Which shelf. */
+.home-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem;
+  width: 100%;
+  max-width: 30rem;
+  align-self: center;
+  padding: 0.35rem;
+  border-radius: 1.2rem;
+  background: #00000050;
+}
+.home-tabs button {
+  display: flex;
+  min-height: 3.2rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.95rem;
+  color: var(--color-mute);
+  font-size: 1.15rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.home-tabs button svg { width: 1.4rem; height: 1.4rem; }
+.home-tabs button[aria-checked="true"] { background: var(--color-paper); color: var(--color-ink); }
+
 /* A show gets a box of its own size. Alone it lies on its side on a wide screen. */
 .home-show {
   display: flex;

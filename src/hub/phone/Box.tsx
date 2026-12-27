@@ -1,16 +1,20 @@
 "use client";
 
-/** A box is open on the TV: what it is, who you're with, and for whoever is in charge, the options and Start. */
+/** A box is open: what it is, who you're with, and for whoever is in charge, the options and Start. */
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { preloadGame } from "@/games/client.generated";
 import { ErrorNote, Spinner } from "@/components/play/parts";
 import { Avatar, listNames } from "@/components/ui";
 import type { GameMeta, OptionSpec, OptionValue } from "@/hub/contract";
 import { useAsk, useWanted } from "@/hub/client/useAsk";
 import type { Hub, SendResult } from "@/hub/client/useHub";
+import { asksRow } from "@/hub/facts";
 import type { BoxView, HubAction, PersonView, RoomView } from "@/hub/types";
 import { TEAM_COLORS, vars } from "../tv/bits";
+import { Company } from "./Invite";
+import { TakeOver } from "./People";
+import { neighbours, RowCard, RowSheet } from "./Row";
 import { HowTo } from "./Shell";
 
 type Send = (action: HubAction, key?: string) => Promise<SendResult | null>;
@@ -62,11 +66,15 @@ function Bots({ bots, send }: { bots: NonNullable<BoxView["bots"]>; send: Send }
 }
 
 /** "You're with Bo, against Ana and Cy." */
-function whereYouSit(meta: GameMeta, box: BoxView, me: PersonView): string {
+function whereYouSit(meta: GameMeta, room: RoomView, box: BoxView, me: PersonView): string {
   const mine = box.seats.find((s) => s.id === me.id);
   if (!mine) return me.sitOut ? "You're sitting this one out." : "The table is full, so you're watching. You sit down first next time.";
   const others = box.seats.filter((s) => s.id !== me.id);
-  if (!meta.teams?.length || mine.team === null) return others.length ? `You're playing with ${listNames(others.map((s) => s.name))}.` : "You're the first one at the table.";
+  if (!meta.teams?.length || mine.team === null) {
+    const between = asksRow(meta) && room.rowSet ? neighbours(room, me.id) : null;
+    if (between) return `You sit ${between}.`;
+    return others.length ? `You're playing with ${listNames(others.map((s) => s.name))}.` : "You're the first one at the table.";
+  }
   const mates = others.filter((s) => s.team === mine.team).map((s) => s.name);
   const rivals = others.filter((s) => s.team !== mine.team).map((s) => s.name);
   return mates.length ? `You're with ${listNames(mates)}, against ${listNames(rivals)}.` : `You're against ${listNames(rivals)}.`;
@@ -78,6 +86,8 @@ export function BoxPhone({ hub, room, meta, box, me }: { hub: Hub; room: RoomVie
   const mine = box.seats.find((s) => s.id === me.id);
   const color = mine?.team !== null && mine?.team !== undefined ? TEAM_COLORS[mine.team % TEAM_COLORS.length] : undefined;
   const lead = room.people.find((p) => p.lead);
+  // Without a TV everybody is on this page already, so it only says what the row of faces doesn't.
+  const told = !room.pocket || !mine || mine.team !== null || (asksRow(meta) && room.rowSet);
   useEffect(() => preloadGame(meta.id), [meta.id]);
 
   return (
@@ -87,7 +97,10 @@ export function BoxPhone({ hub, room, meta, box, me }: { hub: Hub; room: RoomVie
         <p className="text-mute text-lg leading-snug">{meta.tagline}</p>
       </header>
 
-      <section className="card flex items-center gap-3 px-4 py-3.5" style={color ? { borderColor: color } : undefined}>
+      <TakeOver hub={hub} room={room} me={me} />
+      {room.pocket && (room.people.length < 3 ? <Company hub={hub} room={room} /> : <RowCard hub={hub} room={room} me={me} asks={asksRow(meta)} />)}
+
+      {told && <section className="card flex items-center gap-3 px-4 py-3.5" style={color ? { borderColor: color } : undefined}>
         <Avatar index={me.avatar} mood="happy" ring={color} className="text-3xl" />
         <div className="min-w-0">
           {mine && mine.team !== null && meta.teams && (
@@ -95,17 +108,18 @@ export function BoxPhone({ hub, room, meta, box, me }: { hub: Hub; room: RoomVie
               {meta.teams[mine.team]}
             </p>
           )}
-          <p className="text-lg leading-snug">{whereYouSit(meta, box, me)}</p>
+          <p className="text-lg leading-snug">{whereYouSit(meta, room, box, me)}</p>
         </div>
-      </section>
+      </section>}
 
-      {me.lead && ((meta.options?.length ?? 0) > 0 || (box.bots && box.bots.max > 0) || box.seats.length > 2) && (
+      {me.lead && ((meta.options?.length ?? 0) > 0 || (box.bots && box.bots.max > 0) || (box.seats.length > 2 && (!room.pocket || meta.teams))) && (
         <section className="card flex flex-col gap-4 p-4" aria-label="Options">
           {(meta.options ?? []).map((spec) => (
             <Option key={spec.key} spec={spec} now={box.options[spec.key]} send={send} />
           ))}
           {box.bots && box.bots.max > 0 && <Bots bots={box.bots} send={send} />}
-          {box.seats.length > 2 && (
+          {/* Without a TV they sit as they sit. Only sides are worth mixing. */}
+          {box.seats.length > 2 && (!room.pocket || meta.teams) && (
             <button type="button" className="btn btn-sm" disabled={busy.has("shuffle")} onClick={() => void send({ do: "shuffle" })}>
               {meta.teams ? "Shuffle the teams" : "Shuffle the seats"}
             </button>
@@ -120,7 +134,7 @@ export function BoxPhone({ hub, room, meta, box, me }: { hub: Hub; room: RoomVie
 
       {!me.lead && (
         <p className="text-mute text-center text-lg">
-          {box.need ?? (lead ? `${lead.name} or the TV starts the game.` : "The TV starts the game.")}
+          {box.need ?? (room.pocket ? `${lead?.name ?? "Whoever is in charge"} starts the game.` : lead ? `${lead.name} or the TV starts the game.` : "The TV starts the game.")}
         </p>
       )}
       {problem && <ErrorNote>{problem}</ErrorNote>}
@@ -129,8 +143,11 @@ export function BoxPhone({ hub, room, meta, box, me }: { hub: Hub; room: RoomVie
 }
 
 /** Start and back, pinned to the bottom of the phone of whoever is in charge. */
-export function BoxFoot({ hub, box }: { hub: Hub; box: BoxView }) {
+export function BoxFoot({ hub, room, meta, box }: { hub: Hub; room: RoomView; meta: GameMeta; box: BoxView }) {
   const { run, busy, problem } = useAsk();
+  const [asking, setAsking] = useState(false);
+  // A game about your neighbour makes no sense until it knows who that is. With two there is only one way to sit.
+  const seatsFirst = room.pocket && asksRow(meta) && !room.rowSet && room.people.length > 2;
   return (
     <>
       {(problem || box.need) && <p className="text-center text-base font-bold">{problem ?? box.need}</p>}
@@ -138,10 +155,11 @@ export function BoxFoot({ hub, box }: { hub: Hub; box: BoxView }) {
         <button type="button" className="btn btn-ghost shrink-0" data-testid="phone-shelf" disabled={busy.has("shelf")} onClick={() => void run("shelf", () => hub.ask({ do: "shelf" }))}>
           <span aria-hidden>←</span> Back
         </button>
-        <button type="button" data-testid="phone-start" className="btn btn-gold btn-lg flex-1" disabled={box.need !== null || busy.has("start")} onClick={() => void run("start", () => hub.ask({ do: "start" }))}>
+        <button type="button" data-testid="phone-start" className="btn btn-gold btn-lg flex-1" disabled={box.need !== null || busy.has("start")} onClick={() => (seatsFirst ? setAsking(true) : void run("start", () => hub.ask({ do: "start" })))}>
           {busy.has("start") ? <Spinner /> : "Start"}
         </button>
       </div>
+      {asking && <RowSheet hub={hub} room={room} onClose={() => setAsking(false)} />}
     </>
   );
 }

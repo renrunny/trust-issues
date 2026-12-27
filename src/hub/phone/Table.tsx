@@ -16,6 +16,7 @@ import type { PersonView, RoomView } from "@/hub/types";
 import { Crowns } from "../art";
 import { vars } from "../tv/bits";
 import { PocketShelf } from "./Lounge";
+import { TakeOver } from "./People";
 import { KeepButton, NOTES_ID } from "./Shell";
 
 /** How long a refusal stays on the phone. */
@@ -103,15 +104,40 @@ export function WatchPhone({ meta, table, me }: { meta: GameMeta; table: TableVi
   );
 }
 
-export function OverPhone({ hub, room, table, me }: { hub: Hub; room: RoomView; table: TableView; me: PersonView }) {
+/** The least time the last picture stays up on phones alone. Most games end on a card or a die that everybody wants to see. */
+const LAST_PICTURE_MS = 2600;
+
+/**
+ * With a TV the last picture stays on there while the phones say who won.
+ * Without one, each phone keeps it for as long as the game asks (results.after)
+ * before the results come. Not on a phone that arrives when it is all over.
+ */
+export function useLastPicture(room: RoomView | null, table: TableView | null): { up: boolean; done: () => void } {
+  const moment = room?.pocket ? room.moment : null;
+  const over = !!table?.over;
+  const after = table?.results?.after ?? 0;
+  const [played, setPlayed] = useState<number | null>(null);
+  const [left, setLeft] = useState<number | null>(null);
+  if (moment !== null && table && !over && played !== moment) setPlayed(moment);
+  const up = moment !== null && over && played === moment && left !== moment;
+  useEffect(() => {
+    if (!up) return;
+    const timer = setTimeout(() => setLeft(moment), Math.max(LAST_PICTURE_MS, after * 1000));
+    return () => clearTimeout(timer);
+  }, [up, moment, after]);
+  const done = useCallback(() => setLeft(moment), [moment]);
+  return { up, done };
+}
+
+export function OverPhone({ hub, room, table, me, onLook }: { hub: Hub; room: RoomView; table: TableView; me: PersonView; /** Without a TV: back to the last picture. */ onLook?: () => void }) {
   const entry = room.night[0];
   const mine = entry?.places.find((p) => p.id === me.id);
   const counted = entry?.places.some((p) => p.crowns > 0) ?? false;
   const first = counted && mine?.place === 1;
   const [later, setLater] = useState(false);
   const offer = room.house !== null && !me.kept && !later && mine !== undefined && counted;
-  // The TV gets to say it first.
-  const after = { animationDelay: `${table.results?.after ?? 0}s` };
+  // The TV gets to say it first. Without one, the last picture has just been up (see useLastPicture).
+  const after = { animationDelay: `${room.pocket ? 0 : (table.results?.after ?? 0)}s` };
   return (
     <>
       <section className="animate-rise flex flex-col items-center gap-2 pt-7 text-center" style={after} role="status" data-testid="over">
@@ -139,6 +165,13 @@ export function OverPhone({ hub, room, table, me }: { hub: Hub; room: RoomView; 
         </ul>
       )}
 
+      {onLook && (
+        <button type="button" data-testid="look-again" className="btn btn-ghost self-center" onClick={onLook}>
+          See how it ended
+        </button>
+      )}
+      <TakeOver hub={hub} room={room} me={me} />
+
       {offer && (
         <section className="card flex flex-col gap-3 p-4" style={{ borderColor: "color-mix(in srgb, var(--color-mint) 60%, transparent)" }}>
           <p className="text-lg leading-snug">
@@ -161,14 +194,15 @@ export function OverPhone({ hub, room, table, me }: { hub: Hub; room: RoomView; 
   );
 }
 
-export function OverFoot({ hub }: { hub: Hub }) {
+export function OverFoot({ hub, room }: { hub: Hub; room: RoomView }) {
   const { run, busy, problem } = useAsk();
+  const votes = room.pocket ? room.people.filter((p) => p.wants).length : 0;
   return (
     <>
       {problem && <ErrorNote>{problem}</ErrorNote>}
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" data-testid="phone-shelf" className="btn btn-lg" disabled={busy.has("shelf")} onClick={() => void run("shelf", () => hub.ask({ do: "shelf" }))}>
-          Other games
+        <button type="button" data-testid="phone-shelf" className="btn btn-lg px-2 text-lg whitespace-nowrap" disabled={busy.has("shelf")} onClick={() => void run("shelf", () => hub.ask({ do: "shelf" }))}>
+          Other games{votes > 0 && ` (${votes})`}
         </button>
         <button type="button" data-testid="phone-again" className="btn btn-gold btn-lg" disabled={busy.has("again")} onClick={() => void run("again", () => hub.ask({ do: "again" }))}>
           {busy.has("again") ? <Spinner /> : "Again"}

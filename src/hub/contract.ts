@@ -46,6 +46,8 @@ export interface PocketMeta {
   /** Replaces the whole list. For lines that speak of the TV. */
   howto?: string[];
   tagline?: string;
+  /** The game is about the person next to you, so the box page asks who sits where before it starts. */
+  row?: true;
   /** Made for phones alone: never offered on a TV, and it needs no `Tv` screen. */
   only?: true;
 }

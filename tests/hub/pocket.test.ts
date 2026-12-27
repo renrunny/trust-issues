@@ -1,11 +1,12 @@
 /** Rooms without a TV: the phones are all there is, and whoever is in charge does what the TV would. */
 
 import { describe, expect, it } from "vitest";
+import { PRESENCE_MS } from "@/game/constants";
 import { seededRng } from "@/game/rng";
 import { gameMeta, shelfFor } from "@/games/registry";
 import lowball from "@/games/lowball/rules";
 import type { GameMeta } from "@/hub/contract";
-import { metaFor, playable, pocketMeta } from "@/hub/facts";
+import { asksRow, metaFor, playable, pocketMeta } from "@/hub/facts";
 import { buildRoomView, hubReduce, joinRoom, newRoom, playMove, type AnyRules, type HubActor, type HubCtx, type HubResult, type Room } from "@/hub/room";
 import type { HubAction, RoomView } from "@/hub/types";
 
@@ -21,11 +22,12 @@ class Bar {
 
   constructor(people: number, pocket = true) {
     this.room = newRoom("BCDF", "host-hash", T0, undefined, pocket);
-    for (let i = 0; i < people; i++) {
-      const res = joinRoom(this.room, { name: ["Ana", "Bo", "Cy", "Dee", "Eli"][i], tokenHash: `t${i}` }, null, this.ctx());
-      if (!res.ok) throw new Error(res.message);
-      this.room = res.room;
-    }
+    for (const name of ["Ana", "Bo", "Cy", "Dee", "Eli"].slice(0, people)) this.join(name);
+  }
+  join(name: string): void {
+    const res = joinRoom(this.room, { name, tokenHash: `t-${name}` }, null, this.ctx());
+    if (!res.ok) throw new Error(res.message);
+    this.room = res.room;
   }
   ctx(): HubCtx {
     for (const p of this.room?.players ?? []) if (!this.asleep.has(p.id)) this.presence[p.id] = this.now;
@@ -126,6 +128,80 @@ describe("a room without a TV", () => {
     bar.ask("p1", { do: "start" });
     expect(bar.room.table!.seats.map((s) => s.id)).toEqual(["p3", "p1", "p4", "p2"]);
     expect(bar.ask("p1", { do: "order", ids: ["p1", "p2"] })).toMatchObject({ ok: false, code: "not_now" });
+  });
+});
+
+describe("who sits next to whom", () => {
+  const seats = (bar: Bar) => bar.see("p1").box!.seats.map((s) => s.id);
+
+  it("knows nothing until somebody has said so, and asks again when somebody comes", () => {
+    const bar = new Bar(3);
+    expect(bar.see("p1")).toMatchObject({ row: ["p1", "p2", "p3"], rowSet: false });
+    bar.ask("p1", { do: "order", ids: ["p2", "p3", "p1"] });
+    expect(bar.see("p1")).toMatchObject({ row: ["p2", "p3", "p1"], rowSet: true });
+    expect(bar.ask("p1", { do: "order", ids: ["p2", "p3", "p1"] })).toMatchObject({ ok: true, changed: false });
+    bar.join("Dee");
+    expect(bar.see("p1")).toMatchObject({ row: ["p2", "p3", "p1", "p4"], rowSet: false });
+    expect(new Bar(3, false).see("p1")).toMatchObject({ row: [], rowSet: false });
+  });
+
+  it("keeps it for the whole night, and nobody slips into the chair of somebody who left", () => {
+    const bar = new Bar(4);
+    bar.ask("p1", { do: "order", ids: ["p3", "p1", "p4", "p2"] });
+    bar.started();
+    bar.ask("p1", { do: "shelf" });
+    bar.ask("p1", { do: "kick", pid: "p4" });
+    bar.join("Eli");
+    bar.ask("p1", { do: "open", game: "lowball" });
+    expect(seats(bar)).toEqual(["p3", "p1", "p2", "p5"]);
+    bar.ask("p1", { do: "kick", pid: "p3" });
+    expect(seats(bar)).toEqual(["p1", "p2", "p5"]);
+  });
+
+  it("shuffles for one game only", () => {
+    const bar = new Bar(4);
+    const row = ["p3", "p1", "p4", "p2"];
+    bar.ask("p1", { do: "order", ids: row });
+    bar.ask("p1", { do: "open", game: "lowball" });
+    bar.ask("p1", { do: "swap", a: "p3", b: "p2" });
+    expect(seats(bar)).toEqual(["p2", "p1", "p4", "p3"]);
+    expect(bar.see("p1").row).toEqual(row);
+    // Tapping it in again puts it right, even if it's the same as before.
+    expect(bar.ask("p1", { do: "order", ids: row })).toMatchObject({ ok: true, changed: true });
+    expect(seats(bar)).toEqual(row);
+    bar.ask("p1", { do: "shuffle" });
+    bar.ask("p1", { do: "shelf" });
+    bar.ask("p1", { do: "open", game: "lowball" });
+    expect(seats(bar)).toEqual(row);
+  });
+
+  it("is asked for by the games that are about it", () => {
+    const base = gameMeta("lowball")!;
+    expect(asksRow(base)).toBe(false);
+    expect(asksRow({ ...base, pocket: { row: true } })).toBe(true);
+  });
+});
+
+describe("when the phone in charge goes dark", () => {
+  it("lets anybody step in for themselves, and only then", () => {
+    const bar = new Bar(3);
+    expect(bar.ask("p2", { do: "lead", pid: "p2" }).ok).toBe(false);
+    bar.asleep.add("p1");
+    bar.now += PRESENCE_MS + 1;
+    expect(bar.ask("p2", { do: "lead", pid: "p3" }).ok).toBe(false);
+    expect(bar.ask("p2", { do: "lead", pid: "p2" })).toMatchObject({ ok: true, changed: true });
+    expect(bar.see("p2").people.filter((p) => p.lead).map((p) => p.id)).toEqual(["p2"]);
+    expect(bar.see("p2").me.canDrive).toBe(true);
+    // Back again, the first one is a player like the others.
+    bar.asleep.delete("p1");
+    expect(bar.ask("p1", { do: "lead", pid: "p1" }).ok).toBe(false);
+  });
+
+  it("stays with the TV where there is one", () => {
+    const home = new Bar(3, false);
+    home.asleep.add("p1");
+    home.now += PRESENCE_MS + 1;
+    expect(home.ask("p2", { do: "lead", pid: "p2" }).ok).toBe(false);
   });
 });
 

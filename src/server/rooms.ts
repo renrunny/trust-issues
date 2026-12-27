@@ -113,21 +113,37 @@ const onShelf = (id: string) => shelf(process.env.NODE_ENV !== "production" || p
 
 export async function createRoom(
   ip: string,
-  opts: { game?: string; house?: { id: string; name: string }; /** For phones alone, without a TV. */ pocket?: boolean } = {},
-): Promise<{ code: string; hostToken: string }> {
+  opts: {
+    game?: string;
+    house?: { id: string; name: string };
+    /** For phones alone, without a TV. */
+    pocket?: boolean;
+    /** Who is opening it, if that is a phone that wants to play as well: it gets the first seat, and is in charge. */
+    first?: { name: string; avatar?: number };
+  } = {},
+): Promise<{ code: string; hostToken: string; seat?: { id: string; token: string; name: string } }> {
   const store = getStore();
   await limit(store, `create:${ipKey(ip)}`, 12, 600, "new rooms");
   if (opts.game && !onShelf(opts.game)) throw new ApiError(400, "invalid", "That game isn't on the shelf.");
   const hostToken = newToken();
+  const seatToken = newToken();
   const now = Date.now();
   for (let attempt = 0; attempt < 10; attempt++) {
     const code = newRoomCode();
+    let seat: { id: string; token: string; name: string } | undefined;
     let room = newRoom(code, hashToken(hostToken), now, opts.house, opts.pocket);
+    if (opts.first) {
+      const joined = joinPeople(room, { ...opts.first, tokenHash: hashToken(seatToken) }, null, { now, rng, presence: {} });
+      if (!joined.ok) throw new ApiError(400, joined.code, joined.message);
+      room = joined.room;
+      seat = { id: joined.playerId, token: seatToken, name: room.players.find((p) => p.id === joined.playerId)!.name };
+    }
     if (opts.game) {
       const opened = hubReduce(room, { kind: "host" }, { do: "open", game: opts.game }, null, { now, rng, presence: {} });
-      if (opened.ok) room = opened.room;
+      if (!opened.ok) throw new ApiError(400, opened.code, opened.message);
+      room = opened.room;
     }
-    if (await store.create(code, room, ROOM_TTL_SECONDS)) return { code, hostToken };
+    if (await store.create(code, room, ROOM_TTL_SECONDS)) return { code, hostToken, ...(seat ? { seat } : {}) };
   }
   throw new ApiError(503, "busy", "Couldn't find a free room code. Please try again.");
 }
@@ -192,7 +208,7 @@ export async function joinRoom(
     const rec = await load(store, code);
     if (!rec) {
       await wrongCode(store, ip, code);
-      throw new ApiError(404, "not_found", "No game with that code. Check the TV and try again.");
+      throw new ApiError(404, "not_found", "No game with that code. Look at the four letters again.");
     }
     if (attempt === 0) await stopGuessing(store, ip);
     const res = joinPeople(rec.room, { name, tokenHash, ...opts }, await rulesFor(rec.room), { now: rec.now, rng, presence: rec.presence });

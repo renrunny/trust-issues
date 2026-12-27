@@ -16,6 +16,9 @@ export function pocketMeta(meta: GameMeta): GameMeta | null {
 /** The game as this room plays it: on phones alone, or with a TV. */
 export const metaFor = (meta: GameMeta, pocket: boolean): GameMeta => (pocket && pocketMeta(meta)) || meta;
 
+/** Whether it has to know who sits next to whom. */
+export const asksRow = (meta: GameMeta): boolean => typeof meta.pocket === "object" && !!meta.pocket.row;
+
 /** Whether a room can play it at all. */
 export const playable = (meta: GameMeta, pocket: boolean): boolean => (pocket ? !!meta.pocket : !(typeof meta.pocket === "object" && meta.pocket.only));
 
