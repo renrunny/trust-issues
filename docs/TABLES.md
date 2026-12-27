@@ -184,6 +184,176 @@ Our own cousin of Cheat, with the nerves of One More Door.
   out.
 - 10 hands by default (or 20, or until one player has everything). Most chips, less loans, wins.
 
+## Phones only
+
+Ten games a bar knows, for rooms without a TV. The same house rules, and everybody holds the whole table in their hand.
+
+### Cribbage (2 to 4, best with 2; one person gets a computer player)
+- 52 cards, everybody for themselves. Two players get six cards each and lay two away; three or four get five and lay
+  one away. With three, one card from the pack goes to the crib, so the crib is always four. The crib is the dealer's.
+  Everybody lays away at once, in secret, and can change their mind until the last one has chosen.
+- With three or four players everybody but the first dealer starts with three points ("three for last", from the old
+  game with five cards), because the first crib is worth that much. With two, both start at nothing.
+- A card is turned up. If it is a jack, the dealer takes two.
+- Play from the dealer's left, adding up as you go, never over 31. 15 is two, 31 is two, a pair two, three of a kind
+  six, four of a kind twelve, a run of three or more its length, in any order. When nobody can go on, the last one to
+  play takes one (not on top of 31), and the count starts again. The very last card is one too.
+- A player with nothing that fits says go without being asked, and a player's last card plays itself.
+- Then the hands are counted, dealer's left first, the dealer's last, then the crib. Any cards that make 15 are two, a
+  pair two, a run its length, a flush four or five (in the crib only five), the jack of the turned-up suit one.
+- The first to reach 61 wins on the spot: in the play, on the turned-up jack or while hands are being counted. Option:
+  121. Whoever has not got to 31 by then (91 in the long game) is skunked. It is said, and changes nothing.
+- The deal moves to the left. If the clock runs out, the game says that it plays for you and chooses a sensible card.
+
+### Gin Rummy (2; one person gets a computer player)
+- 52 cards, ten each, aces low, picture cards count 10. One card is turned up.
+- The turned-up card is offered to the player who didn't deal, then to the dealer. If neither wants it, the first one
+  gets a card from the stock.
+- On your turn take the top of the stock or of the discards, then throw one. The card you just took from the discards
+  can't go straight back.
+- Sets of three or four of a kind and runs of three or more in one suit are safe. Everything else is loose. The hand
+  sorts itself so that as little as possible is loose.
+- With 10 or less loose after your throw you may knock. Nobody has to, not even with nothing loose.
+- The other one lays loose cards off on the knocker's sets and runs, done for them in the best way. The knocker wins
+  the difference. If the other one has as few or fewer, they win the difference and 10 more.
+- Nothing loose is gin: all the other one's loose points and 25 on top, and nothing is laid off.
+- Two cards left in the stock and nobody has knocked: the hand is void and the same player deals again. Otherwise the
+  deal alternates.
+- First to 50 at the end of a hand wins. Options: 25 or 100. If the clock runs out, the game takes the turn for you.
+
+### Blackjack (1 to 8, against the dealer)
+- Everybody starts with 100 chips and bets at the same time, in secret: 5, 10, 25, 50 or everything. A bet can be
+  changed until the last one is in. Whoever has only one possible bet has it placed for them.
+- One pack for up to four players, two from five, shuffled fresh every round. Two cards each; the dealer shows one of
+  two. Court cards 10, ace 1 or 11.
+- Everybody plays their own hand at the same time, in secret, from cards set aside for them, so what one player does
+  never changes anybody else's cards or the dealer's.
+- Hit, stand, double (twice the bet and exactly one more card; on any first two cards, also after a split) or split a
+  pair of equal rank, once. Doubling and splitting need the chips. 21 and over 21 end a hand by themselves; 21 after a
+  split is no blackjack.
+- Then all hands are open, and the dealer draws card by card up to 16 and stands on every 17. If no bet hangs on it
+  any more the dealer doesn't draw.
+- A win pays the bet, blackjack pays 3 to 2 rounded up, a draw gives the bet back. A dealer's blackjack beats
+  everything but a blackjack, and only takes the first bet: what a double or a split put on top comes back. No
+  insurance.
+- Out of chips: the house lends 50 at the start of the next round, twice at most. After that you play a free bet of 5
+  that costs nothing and wins real chips, but can't be doubled or split.
+- 10 rounds by default (or 5, or 20). Chips less loans count, most wins. Alone you win if you leave with more than
+  100.
+
+### Ship, Captain, Crew (1 to 8)
+- Everybody pays a coin into the pot, 2 in the last round, and then rolls at the same time on their own phone, unseen
+  by the others. Five dice, up to three rolls.
+- You need a six (the ship), then a five (the captain), then a four (the crew), in that order; several in one roll are
+  fine. They are set aside by themselves.
+- The other two dice are the cargo, and it only counts with all three aboard. As long as somebody is missing, all dice
+  that aren't aboard are rolled again and you can't stop.
+- With a full crew and rolls left: stop, or roll either cargo die again, or both. The new cargo counts, better or
+  worse. The third roll and a cargo of 12 end your round by themselves.
+- When the last one is done, all rolls are shown. The best cargo takes the pot. If it is shared, or nobody has a full
+  crew, the pot stays for the next round.
+- After the last round a pot that stayed is rolled for again, by those who tied (or by everybody who rolled if nobody
+  had a crew), until somebody takes it.
+- 15 rounds by default (or 7, or 25). Most coins wins, equal coins share it.
+
+### Cuckoo (2 to 8, best with 5)
+- One card each from a full pack. King high, ace low, suits don't count.
+- From the dealer's left everybody keeps their card or swaps it with the next player still in, who can't refuse.
+  Unless they hold a king: "Cuckoo!", nothing is swapped, and the king lies open from then on and keeps itself on its
+  owner's turn. A king can't be swapped away by its owner either.
+- The dealer goes last and may swap with the top of the pack. The old card is laid away face down. A king from the
+  pack is shown and doesn't count: the dealer keeps the old card.
+- After a swap both know what the other one has. Their phones remember it, also when the card moves on.
+- All cards are turned over. The lowest loses a life, and everybody who shares it does. If that would put everybody
+  out at once, the hand doesn't count.
+- Five lives with four players: seven with two, six with three, four with five, three from six on. The deal moves on
+  to the next player still in.
+- The match ends with the hand in which somebody loses their last life. Most lives left wins; with equal lives, the
+  higher total of all cards shown in the match, and if that is equal too the win is shared.
+- Option: until one is left. Then whoever lasted longer is placed higher.
+
+### Buck Euchre (2 to 8), everybody for themselves
+- Five cards each and one turned up, whose suit is trumps. The pack grows with the table: nines and up for 2 to 4
+  players, eights for 5, sevens for 6, sixes for 7, fours for 8. The jack of trumps is the best card; the other jack
+  of its colour is a trump too and second best.
+- In or out? Everybody decides at once, in secret, and may change it until the last one has answered. Then all of it
+  is turned over together. "Dirty clubs" (option, default on): when a club is turned up nobody is asked, everybody is
+  in.
+- Only one stays in: 3 off for them and the next hand is dealt. If nobody does, the dealer has to, is then alone, and
+  so takes the 3.
+- A dealer who is in may take the turned-up card and put one of theirs away unseen, or leave it.
+- The first of those who are in, from the dealer's left, leads. Follow suit if you can. The last card of a hand plays
+  itself.
+- Every trick takes 1 off. In without a single trick is bucked: 5 on top. Out: nothing changes.
+- Everybody starts from 21 with two players, 15 with three, 10 with four or five, 7 with six or more (or 10, 15 or 21
+  for all). At 0 or below after a hand you win; if several are, the lowest does, and equal ones share it.
+- The match ends at the latest after a fixed number of hands in which everybody has dealt equally often, and then the
+  lowest wins. By default: 16 hands with 2 players, 9 with 3, 8 with 4, 10 with 5, 6 with 6, 7 with 7, 8 with 8. The
+  last hand is announced.
+
+### Palace (2 to 8)
+- Nine cards each: three face down, three face up on top of them, three to hold. Two packs from 6 players.
+- First everybody may swap between their hand and their face-up cards, all at once. Nothing is shown until the last
+  one is ready. The lowest card in a hand starts (twos and tens count as highest); of equals, the first from the
+  dealer's left.
+- Play one or more cards of one rank, as high as the pile or higher, and draw back up to three while there is a stock.
+- Twos and tens go on anything. After a two anything goes. A ten burns the pile, and so do four or more of a rank
+  lying on each other, twos included. Whoever burned it goes again.
+- Nothing fits: you take the whole pile, by itself, and the next player starts a new one. You can't take it by choice.
+- Hand and stock empty: play the face-up cards, then the face-down ones, blind and one at a time. One that doesn't fit
+  goes into your hand with the pile. The very last one turns itself over after 3 seconds, unless its owner taps it
+  first.
+- First out wins. It goes on until three are out, or until one is left with 2 to 4 players. The others are placed by
+  how many cards they hold, and equal ones share a place. Options: stop when one is out, or play until one is left.
+- Option "low sevens" (default off): on a seven only a seven or lower goes, twos and tens aside.
+- After 60 rounds of the table the cards are counted.
+
+### Golf (2 to 8)
+- Six cards each in two rows of three, face down, and one open card beside the stock. One pack, two from 5 players.
+  Everybody picks two cards at the same time, in secret, and may change them until the last one is ready; then all are
+  turned up together.
+- On your turn take the top of the stock (only you see it) or the open discard. Put it in place of any of your cards,
+  seen or unseen; the old one goes on the discards. A card from the stock may be thrown away instead, and then you
+  must turn up one of yours. A card from the discards has to go down.
+- King 0, ace 1, two is minus 2, jack and queen 10, the rest their number. Two of the same rank in a column count
+  nothing, twos included.
+- Once somebody has all six open, everybody else gets one more turn. Then the rest is turned up and counted. If nobody
+  gets there in 12 rounds, the hole ends anyway.
+- When the stock runs out the discards are shuffled, leaving the top card. The player to the left of the dealer
+  starts, and the deal moves on.
+- Four holes with up to four people, three with five or six, two with more (or 1, 4 or 9 for any table), with the
+  scores added up. The lowest total wins, equal totals share the place. Option: turn clock.
+
+### Ninety-Nine (2 to 8)
+- One pack, three cards each. On your turn play one onto the count and get a new card by itself. The count starts at 0
+  and may never go over 99.
+- Two to eight count their number, jack and queen 10, an ace 1 or 11 as you like. Four adds nothing and turns the
+  direction round, nine adds nothing, ten takes ten off (never below 0), a king makes it 99 at once.
+- With two players left a four means you go again.
+- If nothing you hold fits, you lose a life. Your three cards are shown, and so is who left you there. New hand, new
+  count, and the deal moves on. The player to the left of the dealer starts.
+- A single card that fits is not played for you, because that would tell the table the other two are useless; the
+  phone says which one it is.
+- When the stock runs out the cards played are shuffled, leaving the top card.
+- Three lives. By default the match ends with the hand in which somebody loses their last one; most lives left wins.
+  With equal lives it is whoever left more people stuck, and if that is equal too they share it. Option "One is left":
+  whoever is out watches, and places follow how long people lasted. Option: turn clock.
+
+### Blind Man's Bluff (2 to 8)
+- 30 chips each, one chip ante, one card each from one pack. You see everybody's card except your own.
+- One round of betting from the dealer's left: check or bet 2, then call, raise by 2 (three raises at most) or fold.
+  If only one player is left it is over at once, and they take the whole pot.
+- Then everybody sees their own card. The highest of those still in takes the pot, ace high, suits don't count. Equal
+  cards share it, and an odd chip stays for the next pot.
+- Whoever folded the best card at the table (alone or shared) pays 2 more into the next pot, or what they have left.
+- Short of chips: you may call with what you have and can win only what you matched. Chips that nobody could match go
+  back, and the table says so. With one chip you can only check, and that happens by itself.
+- No chips left: the house lends 10, once, taken off at the end. After that you watch, and see all the cards. If only
+  one player has chips, the match ends early.
+- 10 hands by default (or 6, or 15). After the last hand there is no next pot, so penalties and odd chips go to
+  whoever won it. Most chips, less the loan, wins; equal scores share. Option: turn clock; it answers for you but
+  never bets or raises.
+
 ## The screens
 
 Everything these games share is in `src/games/_shared`. Oh Heck (`src/games/oh-heck/client.tsx` and `tile.tsx`) is the
@@ -225,7 +395,7 @@ phone. Always the same from top to bottom. `src/games/oh-heck/pocket.tsx` is the
 | `<PocketHand>` `<Secret covered>` | The hand, or anything else only its owner may see. It turns face down when the phone is put down flat, and with the button beside `ask`. Everything secret goes in one of these two, and `useCover()` tells you when a button may not say "Play the ace of spades" either. |
 | `<PocketFacts>` | Two to four facts in the middle: "Hand 1 of 7", "To win 7". |
 | `<PocketMoment>` | The big moments, over the middle only. |
-| `<PocketScores>` | Between hands, as `sheet`. Takes the rows of a `<ScoreSheet>`; three columns of your own at most. |
+| `<PocketScores>` | Between hands, as `sheet`. Takes the rows of a `<ScoreSheet>`; three columns of your own at most. `totalLabel` when the last column isn't a total. |
 | `<LastTrick>` | For `missed`, the sheet behind the line of news: "What did I miss?" |
 
 - `useCover`, `Secret` and the hand need nothing from you: turning over works by itself.

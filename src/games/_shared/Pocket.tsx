@@ -55,14 +55,16 @@ export interface PocketTableProps {
   sheet?: ReactNode;
   /** Extra for "What did I miss?": the last trick, say. */
   missed?: ReactNode;
+  /** On the outermost element, so that a game's css can say `.my-game .pk-rail`. */
+  className?: string;
   /** The middle of the table. */
   children?: ReactNode;
 }
 
-export function PocketTable({ table, mine, news, rail, ask, why, hand, actions, moment, sheet, missed, children }: PocketTableProps) {
-  if (sheet) return <div className="pk">{sheet}</div>;
+export function PocketTable({ table, mine, news, rail, ask, why, hand, actions, moment, sheet, missed, className, children }: PocketTableProps) {
+  if (sheet) return <div className={cx("pk", className)}>{sheet}</div>;
   return (
-    <div className="pk" data-mine={mine ? "" : undefined}>
+    <div className={cx("pk", className)} data-mine={mine ? "" : undefined}>
       {rail}
       <NewsLine table={table} news={news} missed={missed} />
       <div className="pk-middle">
@@ -462,7 +464,7 @@ export function PocketMoment({ title, sub, tone = "gold", who, mood = "win", tab
  * as the TV's <ScoreSheet>. Three columns of your own at most, with short
  * heads: "Said", "Took". Whatever needs a sentence goes in `sub` or `foot`.
  */
-export function PocketScores({ table, me, title, sub, columns, rows, best = "high", foot, children }: {
+export function PocketScores({ table, me, title, sub, columns, rows, best = "high", totalLabel = "Total", foot, children }: {
   table: TableView;
   me: PlayerId;
   title: ReactNode;
@@ -470,6 +472,8 @@ export function PocketScores({ table, me, title, sub, columns, rows, best = "hig
   columns: readonly string[];
   rows: readonly SheetRow[];
   best?: "high" | "low";
+  /** Over the last column, when it isn't a total: "Chips", "Left". One short word. */
+  totalLabel?: string;
   foot?: ReactNode;
   /** Between the title and the scores: the cards that decided it. */
   children?: ReactNode;
@@ -489,7 +493,7 @@ export function PocketScores({ table, me, title, sub, columns, rows, best = "hig
               <th key={c}>{c}</th>
             ))}
             {change && <th aria-label="This hand">+/−</th>}
-            <th>Total</th>
+            <th>{totalLabel}</th>
           </tr>
         </thead>
         <tbody>
@@ -506,7 +510,7 @@ export function PocketScores({ table, me, title, sub, columns, rows, best = "hig
                         <Avatar key={p.id} index={p.avatar} mood={r.mark === "good" ? "win" : r.mark === "bad" ? "shock" : "idle"} className={cx("text-[1rem]", k > 0 && "-ml-[0.5rem]")} />
                       ))}
                     </span>
-                    <span className="truncate">{r.name ?? people.map((p) => (p.id === me ? "You" : p.name)).join(" & ")}</span>
+                    <span className={people.length > 1 ? "pk-pair" : "truncate"}>{r.name ?? people.map((p) => (p.id === me ? "You" : p.name)).join(" & ")}</span>
                   </span>
                 </td>
                 {r.cells.map((c, k) => (
