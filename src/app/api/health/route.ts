@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/server/env";
 import { clientIp, handle, json, softLimit } from "@/server/http";
 import { broadcastCheck, publicRealtimeConfig } from "@/server/realtime";
 import { getStore, storeStatus } from "@/server/store";
@@ -21,6 +22,8 @@ export async function GET(request: Request): Promise<Response> {
       ok: store.ready,
       store: store.kind,
       realtime: publicRealtimeConfig() !== null,
+      /** Where QR codes send phones, or null for whatever address the TV is on. */
+      site: publicOrigin(),
     };
     if (new URL(request.url).searchParams.get("deep") !== "1") return json(summary);
 
