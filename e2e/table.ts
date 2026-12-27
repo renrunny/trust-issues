@@ -1,6 +1,7 @@
 /**
  * One whole game from the shelf in real browsers: a TV and a few phones, each
  * with a browser of its own, from the front page to the final scores and back.
+ * With --pocket there is no TV, and the phones play alone.
  *
  *   npm run build && npx tsx e2e/table.ts --game hang-on
  *
@@ -16,6 +17,7 @@
  *   --base     a running server to test (default: start one from the build)
  *   --shots    folder for a picture of every screen each few seconds
  *   --size     the TV's size (default 1280x720)
+ *   --pocket   phones alone, without a TV
  *   --old      take away what the Safari of an old iPhone lacks (see old.ts)
  */
 
@@ -49,7 +51,8 @@ async function open(browser: Browser, label: string, options: BrowserContextOpti
 }
 
 const stage = (page: Page, id: "tv" | "phone", name: string) => page.locator(`[data-testid="${id}"][data-stage="${name}"]`).first().waitFor({ timeout: 60_000 });
-const over = (tv: Page) => tv.locator('[data-testid="tv"][data-over]').count();
+/** Any screen will do: the TV, or without one a phone. */
+const over = (page: Page) => page.locator('[data-testid="tv"][data-over], [data-testid="phone"][data-over]').count();
 
 /** Taps like a person who hasn't read the rules, until told to stop. Returns how many taps landed. */
 async function thumbs(page: Page, going: () => boolean, patience: number): Promise<number> {
@@ -80,21 +83,28 @@ async function main() {
   const a = args();
   if (!a.game) throw new Error("Which game? For example --game hang-on");
   const players = Number(a.players ?? 4);
+  const pocket = "pocket" in a;
   const [width, height] = (a.size ?? "1280x720").split("x").map(Number);
   if (a.shots) mkdirSync(a.shots, { recursive: true });
   const server = a.base ? { base: a.base.replace(/\/+$/, ""), stop: () => {} } : await startServer(await freePort());
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
   const api = new Client(server.base);
   try {
-    console.log(`\n${a.game}, ${players} phones`);
-    const tv = await open(browser, "TV", { viewport: { width, height } });
-    await tv.goto(server.base, { waitUntil: "networkidle" });
-    await tv.getByTestId("host-create").click();
-    await tv.waitForURL(/\/host\/[A-Z]{4}/, { timeout: 60_000 });
-    const code = new URL(tv.url()).pathname.split("/").pop()!;
-    await stage(tv, "tv", "shelf");
-    const token = (await tv.evaluate((c) => localStorage.getItem(`ti:host:${c}`), code)) ?? "";
-    const host = { who: "host", token };
+    console.log(`\n${a.game}, ${players} phones${pocket ? ", no TV" : ""}`);
+    let tv: Page | null = null;
+    let made: { code: string; hostToken: string };
+    if (pocket) made = await api.createRoom(null, true);
+    else {
+      tv = await open(browser, "TV", { viewport: { width, height } });
+      await tv.goto(server.base, { waitUntil: "networkidle" });
+      await tv.getByTestId("host-create").click();
+      await tv.waitForURL(/\/host\/[A-Z]{4}/, { timeout: 60_000 });
+      const code = new URL(tv.url()).pathname.split("/").pop()!;
+      await stage(tv, "tv", "shelf");
+      made = { code, hostToken: (await tv.evaluate((c) => localStorage.getItem(`ti:host:${c}`), code)) ?? "" };
+    }
+    const { code } = made;
+    const host = { who: "host", token: made.hostToken };
 
     const phones: Page[] = [];
     for (let i = 0; i < players; i++) {
@@ -116,8 +126,10 @@ async function main() {
     } else await api.hub(code, host, { do: "open", game: a.game });
     for (const p of phones) await stage(p, "phone", "box");
     await phones[0].getByTestId("phone-start").click({ timeout: 60_000 });
-    await stage(tv, "tv", "table");
+    if (tv) await stage(tv, "tv", "table");
     for (const p of phones) await stage(p, "phone", "table");
+    /** Where to see that the game is over. */
+    const eye = tv ?? phones[0];
 
     const began = Date.now();
     const limit = Number(a.minutes ?? 15) * 60_000;
@@ -126,10 +138,12 @@ async function main() {
     const all = phones.map((p) => thumbs(p, () => going, players > 5 ? 4000 : 1500));
     const reloads = [
       { at: 25_000, who: phones[phones.length - 1], id: "phone" as const, name: "a phone that is reloaded is straight back in the game" },
-      { at: 50_000, who: tv, id: "tv" as const, name: "a TV that is reloaded is straight back in the game" },
+      tv
+        ? { at: 50_000, who: tv, id: "tv" as const, name: "a TV that is reloaded is straight back in the game" }
+        : { at: 50_000, who: phones[0], id: "phone" as const, name: "and so is the phone of whoever is in charge" },
     ];
     let shot = 0;
-    while (!(await over(tv)) && Date.now() - began < limit) {
+    while (!(await over(eye)) && Date.now() - began < limit) {
       const due = reloads[0];
       if (due && Date.now() - began > due.at) {
         reloads.shift();
@@ -140,7 +154,7 @@ async function main() {
       if (a.shots && Date.now() - began > shot * 5000) {
         const at = String(Math.round((Date.now() - began) / 1000)).padStart(4, "0");
         shot++;
-        await tv.screenshot({ path: `${a.shots}/tv-${at}.png` });
+        await tv?.screenshot({ path: `${a.shots}/tv-${at}.png` });
         await phones[shot % players].screenshot({ path: `${a.shots}/phone-${at}.png` });
       }
       await sleep(500);
@@ -148,19 +162,20 @@ async function main() {
     going = false;
     const taps = await Promise.all(all);
     const seconds = Math.round((Date.now() - began) / 1000);
-    check("the game was played to the end", (await over(tv)) > 0, `${seconds} s`);
+    check("the game was played to the end", (await over(eye)) > 0, `${seconds} s`);
     check("every phone could tap", taps.every((n) => n > 0), taps.join(", "));
     for (const p of phones) await p.getByTestId("over").first().waitFor({ timeout: 60_000 });
     check("every phone shows the result", true);
     await sleep(3000);
     if (a.shots) {
-      await tv.screenshot({ path: `${a.shots}/tv-over.png` });
+      await tv?.screenshot({ path: `${a.shots}/tv-over.png` });
       await phones[0].screenshot({ path: `${a.shots}/phone-over.png` });
     }
     const night = (await api.room(code, host)).night;
     check("it counts for the night", night.length === 1, night[0] ? JSON.stringify(night[0]).slice(0, 160) : "");
     await phones[0].getByTestId("phone-shelf").first().click();
-    await stage(tv, "tv", "shelf");
+    if (tv) await stage(tv, "tv", "shelf");
+    else await stage(phones[0], "phone", "shelf");
     check("and everybody is back at the shelf", (await api.room(code, host)).people.length === players);
     check("no page crashed, logged an error, or got a server error", trouble.size === 0, [...trouble].join(" | ").slice(0, 900));
   } finally {

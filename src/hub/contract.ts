@@ -35,6 +35,21 @@ export type OptionSpec =
     }
   | { type: "toggle"; key: string; label: string; hint?: string; default: boolean };
 
+/**
+ * What changes about a game when it is played without a TV, on phones alone.
+ * Whatever is left out is the same as with a TV.
+ */
+export interface PocketMeta {
+  /** Replaces the numbers in `players`. */
+  players?: Partial<GameMeta["players"]>;
+  minutes?: number;
+  /** Replaces the whole list. For lines that speak of the TV. */
+  howto?: string[];
+  tagline?: string;
+  /** Made for phones alone: never offered on a TV, and it needs no `Tv` screen. */
+  only?: true;
+}
+
 export interface GameMeta {
   /** The folder name in src/games, e.g. "euchre". Lower case, digits and dashes. */
   id: string;
@@ -75,6 +90,12 @@ export interface GameMeta {
   howto: string[];
   /** Set to "low" if the fewest points win, as in golf. Only for the house records. */
   scoring?: "low";
+  /**
+   * The game can be played on phones alone, with no TV in the room: at a bar,
+   * on a train. Then its client has a `Pocket` screen. `true`: with the same
+   * numbers as on a TV. Read it with pocketMeta() from "@/hub/facts".
+   */
+  pocket?: true | PocketMeta;
   /** "draft" keeps a game off the shelf of the live site; it still shows under `npm run dev`. */
   status: "ready" | "draft";
   /** Lower numbers stand further left on the shelf. Leave it out to be sorted by title after those. */
@@ -126,6 +147,12 @@ export interface Table {
   /** How many games have been played in this room tonight, this one included. Handy for rotating who starts. */
   readonly gameNo: number;
   /**
+   * There is no TV: every phone shows the table as well (see `Pocket`). For
+   * rules that give a picture more time, or leave out a step that only makes
+   * sense on a big screen.
+   */
+  readonly pocket?: boolean;
+  /**
    * When each piece of content was last played, in any room (epoch ms), by the
    * ids this game passed to markSeen. Only filled in for start(); draw your
    * whole deck of questions there.
@@ -164,7 +191,7 @@ export interface ClockInfo {
 }
 
 /** What a game is told when it only has to describe itself. */
-export type TableInfo = Pick<Table, "now" | "seats" | "options" | "gameNo" | "clock">;
+export type TableInfo = Pick<Table, "now" | "seats" | "options" | "gameNo" | "pocket" | "clock">;
 
 /** Turn a move away. `message` is shown to the player, so write it for them. */
 export interface Refusal {
@@ -251,7 +278,8 @@ export interface GameRules<S = unknown, M = unknown, V = unknown> {
    * `me` is null for the TV. Somebody in the room without a seat gets no view
    * at all, but a second screen may open the TV's page to watch along, so what
    * you send the TV can be read by whoever goes looking. That is fine for the
-   * end of an animation, and not for anything people can still act on.
+   * end of an animation, and not for anything people can still act on. In a
+   * room without a TV every player is sent the TV's view next to their own.
    *
    * step(), waiting(), scores(), timer() and results() don't pass through it:
    * what they say goes to every screen as it is, so keep secrets out of them.
@@ -321,6 +349,8 @@ export interface TableView {
   options: Options;
   step: string;
   gameNo: number;
+  /** There is no TV in this room: the phones are all there is to look at. */
+  pocket?: boolean;
   paused: boolean;
   /** True once results are in. */
   over: boolean;
@@ -353,14 +383,36 @@ export interface PhoneProps<V = unknown, M = unknown> {
   busy: boolean;
 }
 
-export interface GameClient<V = unknown, M = unknown> {
+export interface PocketProps<V = unknown, M = unknown> extends PhoneProps<V, M> {
+  /** What the TV would have been sent: rules.view(state, null). Everybody at the table may see all of it. */
+  tv: V;
+}
+
+interface TvClient<V, M> {
   /** Fills the space between the TV's top bar and its row of players: 76rem x 33rem (40 with `seating: "own"`). Nothing scrolls. */
   Tv: ComponentType<TvProps<V>>;
   /** Fills the phone below the top bar. Only shown to people who have a seat. */
   Phone: ComponentType<PhoneProps<V, M>>;
   /** Optional: a painted room behind the whole TV, frame included. It fills its parent and never moves the layout. */
   Backdrop?: ComponentType<TvProps<V>>;
+  /**
+   * The whole game on one phone, for a room without a TV: the table and
+   * everybody round it, and below that what only this player may see. Drawn
+   * instead of `Phone`. Needed if meta.ts says `pocket`. Same place and size
+   * as `Phone`, and it shouldn't need to scroll while somebody has to act.
+   */
+  Pocket?: ComponentType<PocketProps<V, M>>;
 }
+
+/** A game that is never played on a TV (`pocket: { only: true }`). */
+interface PocketClient<V, M> {
+  Pocket: ComponentType<PocketProps<V, M>>;
+  Tv?: undefined;
+  Phone?: undefined;
+  Backdrop?: undefined;
+}
+
+export type GameClient<V = unknown, M = unknown> = TvClient<V, M> | PocketClient<V, M>;
 
 export function defineClient<V, M>(client: GameClient<V, M>): GameClient<V, M> {
   return client;

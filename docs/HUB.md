@@ -23,7 +23,7 @@ Make one folder. Touch nothing outside it (and your tests). There is no list to 
 src/games/<id>/
   meta.ts      default export: GameMeta. What the shelf and the box page show. Safe to import anywhere, so no secrets.
   rules.ts     default export: defineRules<State, Move, View>({...}). Server only. Import questions and answers here.
-  client.tsx   default export: defineClient<View, Move>({ Tv, Phone }). "use client". Loaded only when the game is opened.
+  client.tsx   default export: defineClient<View, Move>({ Tv, Phone }), and Pocket to play without a TV. "use client". Loaded only when the game is opened.
   tile.tsx     default export: a component that draws the box art. Loaded with the shelf, so keep it to a small SVG.
   ...          anything else you need: engine.ts, bot.ts, css, content/*.json
 tests/games/<id>.test.ts   your own tests
@@ -104,11 +104,32 @@ Rules for screens:
 - Old iPhones play too: a 6s, a 7 or a first SE stays on iOS 15 for ever. The build and the linter turn away what those can't read. In a style attribute, container units go through `cq("22cqw")` from `@/hub/kit`; everywhere else they work as they are. Colours made with `color-mix()` are replaced there by whichever of the two there is more of, and outlined letters get shadows for an outline (`scripts/color-mix.cjs`, `scripts/outlines.cjs`), but only in stylesheets: in a style attribute nothing may depend on either. `npm run e2e -- --old`, or `e2e/table.ts --game <id> --old`, plays with everything taken away that they lack.
 - Give the main controls a `data-testid`, so that the browser tests can find them.
 
+### Without a TV
+
+A room can also be opened on a phone and played on phones alone: at a bar, on a train, in bed. `room.pocket` is set when the room is made and never changes. Such a room only offers games whose `meta.ts` says so:
+
+```ts
+pocket: true,                                   // same numbers as with a TV
+pocket: { players: { max: 8 }, howto: [...] },  // other numbers, or words that don't speak of the TV
+pocket: { only: true },                         // made for phones alone: never offered on a TV, and needs no Tv or Phone screen
+```
+
+Read those numbers with `pocketMeta(meta)` or `metaFor(meta, pocket)` from `@/hub/facts`, and the games a room can choose from with `shelfFor(pocket)` from `@/games/registry`.
+
+The screen is one more part of the client: `defineClient({ Tv, Phone, Pocket })`. `Pocket` is drawn instead of `Phone`, in the same place, and gets the same props plus `tv`: what `view(state, null)` would have sent the TV. That is public already, so the rules need no changes. What differs from a couch:
+
+- **The phone is the whole show.** It says what just happened, whose turn it is and how everybody stands, and it still fits on 375 x 550 without scrolling while somebody has to act.
+- **At most eight people**, side by side in the order they sit (`{ do: "order", ids }`). `table.seats` is that order, so the next seat is the person next to you.
+- **`table.pocket`** is true in the rules and on the screens, for a picture that needs more time or a line that says "look up".
+- **Pictures wait for people.** A step of seven seconds or more in which nobody is asked anything (the scores after a hand) lasts twice as long, and the hub puts a "Carry on" button under the game. When everybody has tapped it, `timeout()` is called at once. Don't draw a button of your own for that, and leave 4.5rem for it.
+- **Phones lie on the bar.** A sleeping one gets 45 seconds on its turn instead of 20 before the computer plays for it.
+- **No sound**, unless somebody turns it on. Nothing may depend on hearing it.
+
 ### Checks
 
 `npm test` finds every game on the shelf and plays it: hundreds of whole games with `bot()` at every table size, games where nobody ever answers, games where people leave, join late and send nonsense, and a comparison that shows nothing on anybody else's screen, step label and clock included, changes when one player answers differently. Your game has to pass before it goes on the shelf. `npm run check` runs everything.
 
-To see your game: `npm run dev`, then open `/lab/<id>`. It opens a real room with a real TV and real phones, all on one page (development only). `?start=1` deals straight away, `?players=6` seats six, `?show=6` draws all six. Each phone is also a page of its own, `/play/CODE?seat=2`, if you want it in a separate window.
+To see your game: `npm run dev`, then open `/lab/<id>`. It opens a real room with a real TV and real phones, all on one page (development only). `?start=1` deals straight away, `?players=6` seats six, `?show=6` draws all six, and `?pocket=1` plays on phones alone. Each phone is also a page of its own, `/play/CODE?seat=2`, if you want it in a separate window.
 
 Set `status: "draft"` until it is good. Drafts are never shown on the live site.
 

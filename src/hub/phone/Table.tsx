@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { SCREENS } from "@/games/client.generated";
 import { Character } from "@/components/cast/Character";
 import { ErrorNote, ordinal, Spinner } from "@/components/play/parts";
-import { Avatar, listNames } from "@/components/ui";
+import { Avatar, cx, listNames } from "@/components/ui";
 import type { GameMeta, SeatView, SendResult, TableView } from "@/hub/contract";
 import { Guard } from "@/hub/client/Guard";
 import { useAsk } from "@/hub/client/useAsk";
@@ -21,7 +21,7 @@ import { KeepButton, NOTES_ID } from "./Shell";
 /** How long a refusal stays on the phone. */
 const REFUSED_MS = 5000;
 
-export function GamePhone({ hub, meta, table, view, seat }: { hub: Hub; meta: GameMeta; table: TableView; view: unknown; seat: SeatView }) {
+export function GamePhone({ hub, meta, table, view, tv, seat }: { hub: Hub; meta: GameMeta; table: TableView; view: unknown; /** The table itself, in a room without a TV. */ tv?: unknown; seat: SeatView }) {
   const [sending, setSending] = useState(0);
   const [refused, setRefused] = useState<{ step: string; paused: boolean; message: string } | null>(null);
   const { move, online } = hub;
@@ -46,14 +46,22 @@ export function GamePhone({ hub, meta, table, view, seat }: { hub: Hub; meta: Ga
     const timer = setTimeout(() => setRefused(null), REFUSED_MS);
     return () => clearTimeout(timer);
   }, [refused, online]);
-  const Phone = SCREENS[meta.id]?.Phone;
-  if (!Phone) return null;
+  const screens = SCREENS[meta.id];
+  if (!screens) return null;
+  const { Phone, Pocket } = screens;
   // It hangs from the header and not in the game: there it can't move a button, and is seen however far somebody has scrolled.
   const notes = refused && online && refused.step === step && refused.paused === paused ? document.getElementById(NOTES_ID) : null;
   return (
-    <div className="game-area" style={vars({ "--game": meta.color })} data-waiting={seat.waiting ? "" : undefined}>
+    <div className="game-area" data-pocket={table.pocket ? "" : undefined} style={vars({ "--game": meta.color })} data-waiting={seat.waiting ? "" : undefined}>
       <Guard at={step} fallback={<p className="text-mute m-auto max-w-[16rem] text-center text-lg font-bold">This screen tripped over something. One moment.</p>}>
-        <Phone view={view} table={table} me={seat} send={send} busy={sending > 0} />
+        {table.pocket ? (
+          <>
+            <Pocket view={view} tv={tv} table={table} me={seat} send={send} busy={sending > 0} />
+            <CarryOn hub={hub} table={table} me={seat} />
+          </>
+        ) : (
+          <Phone view={view} table={table} me={seat} send={send} busy={sending > 0} />
+        )}
       </Guard>
       {notes &&
         createPortal(
@@ -62,6 +70,22 @@ export function GamePhone({ hub, meta, table, view, seat }: { hub: Hub; meta: Ga
           </div>,
           notes,
         )}
+    </div>
+  );
+}
+
+/** Without a TV: a picture to read stays up until everybody has seen enough of it, or its time is up. */
+function CarryOn({ hub, table, me }: { hub: Hub; table: TableView; me: SeatView }) {
+  const { run, busy } = useAsk();
+  const on = hub.room?.table?.carryOn;
+  if (!on || table.paused) return null;
+  const mine = on.ids.includes(me.id);
+  const late = table.seats.filter((s) => !s.bot && !s.gone && s.connected && !on.ids.includes(s.id)).map((s) => s.name);
+  return (
+    <div className="carry-on">
+      <button type="button" data-testid="carry-on" className={cx("btn btn-lg btn-block", mine ? "btn-ghost" : "btn-gold")} disabled={mine || busy.has("carryOn")} onClick={() => void run("carryOn", () => hub.ask({ do: "carryOn", step: table.step }))}>
+        {mine ? (late.length > 2 ? `Waiting for ${late.length} people` : `Waiting for ${listNames(late)}`) : "Carry on"}
+      </button>
     </div>
   );
 }

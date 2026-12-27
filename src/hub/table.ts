@@ -33,15 +33,19 @@ export interface TableState {
   no: number;
   seats: { id: PlayerId; bot?: BotSeat; gone?: true; /** Name and character when they left the room. */ was?: BotSeat }[];
   options: Options;
+  /** Played on phones alone. */
+  pocket?: true;
   /** The game's own state. */
   state: unknown;
-  clock: { at: number; total: number; hidden?: true; steady?: true; breath?: true; quiet?: true } | null;
+  clock: { at: number; total: number; hidden?: true; steady?: true; breath?: true; quiet?: true; reading?: true } | null;
   /** While paused: when that was. Clocks and computer players wait. */
   pausedAt: number | null;
   /** The last pause. */
   rest?: { from: number; to: number };
   /** When the current step began. Computer players and stand-ins count from here. */
   stepAt: number;
+  /** Without a TV: who has seen enough of the picture that is up, and which step it belongs to. */
+  seen?: { step: string; ids: PlayerId[] };
   /** When a computer last played. */
   botAt: number;
   /** People a computer has stood in for, and when their phone had last checked in by then. */
@@ -88,6 +92,9 @@ export const CONNECTED_MS = 15_000;
 export const ASLEEP_MS = 20_000;
 /** After that the table knows, and only leaves time to pick the phone up. */
 const STILL_ASLEEP_MS = 7_000;
+/** Without a TV the phones are on the bar, and their owners are talking. They get longer. */
+const POCKET_ASLEEP_MS = 45_000;
+const POCKET_STILL_ASLEEP_MS = 12_000;
 /** A "time's up" is accepted this much early, to absorb clock rounding. */
 const EARLY_MS = 400;
 /** A computer player's thinking time, and the gap between two of them. */
@@ -129,7 +136,7 @@ function clockOf(t: Pick<TableState, "clock" | "pausedAt">, now: number): ClockI
 
 /** What view() and bot() may know. A hidden clock stays hidden from both, so that neither can give it away. */
 export function infoOf(t: TableState, ctx: Pick<TableCtx, "people" | "presence" | "now">): TableInfo {
-  return { now: ctx.now, seats: seatsOf(t, ctx), options: t.options, gameNo: t.no, clock: t.clock?.hidden ? null : clockOf(t, ctx.now) };
+  return { now: ctx.now, seats: seatsOf(t, ctx), options: t.options, gameNo: t.no, pocket: !!t.pocket, clock: t.clock?.hidden ? null : clockOf(t, ctx.now) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -168,12 +175,22 @@ function openCall(t: TableState, ctx: TableCtx): Call {
  */
 const BREATH_SECONDS = 4;
 
+/**
+ * Without a TV nobody presses Skip for everybody, and people look at their
+ * phones when it suits them. So a picture that is there to be read, like the
+ * scores after a hand, stays up longer, and goes as soon as everybody has
+ * tapped "Carry on".
+ */
+const READ_SECONDS = 7;
+const READ_LONGER = 2;
+
 /** Stores what the game returned, and settles the clock, the step and the results. */
 function settle(t: TableState, rules: Rules, next: unknown, call: Call, ctx: TableCtx, before: string | null): void {
   t.state = next;
   if (call.clock) {
     const { seconds, hidden, steady, quiet } = call.clock;
-    const total = seconds === null ? 0 : Math.round(seconds * (steady ? 1 : ctx.pace) * 1000);
+    const reading = !!t.pocket && !steady && !hidden && seconds !== null && seconds >= READ_SECONDS && !rules.waiting(t.state).length;
+    const total = seconds === null ? 0 : Math.round(seconds * (steady ? 1 : ctx.pace) * (reading ? READ_LONGER : 1) * 1000);
     const breath = !steady && seconds !== null && seconds <= BREATH_SECONDS && !rules.waiting(t.state).length;
     t.clock =
       seconds === null
@@ -185,6 +202,7 @@ function settle(t: TableState, rules: Rules, next: unknown, call: Call, ctx: Tab
             ...(steady ? { steady: true as const } : {}),
             ...(breath ? { breath: true as const } : {}),
             ...(quiet ? { quiet: true as const } : {}),
+            ...(reading ? { reading: true as const } : {}),
           };
   }
   if (before === null || rules.step(t.state) !== before) t.stepAt = ctx.now;
@@ -194,7 +212,7 @@ function settle(t: TableState, rules: Rules, next: unknown, call: Call, ctx: Tab
 
 export function startTable(
   rules: Rules,
-  args: { gameId: string; no: number; seats: TableState["seats"]; options: Options },
+  args: Pick<TableState, "gameId" | "no" | "seats" | "options" | "pocket">,
   ctx: TableCtx,
 ): { table: TableState; effects: Effects } {
   const t: TableState = {
@@ -256,6 +274,21 @@ export function skipAt(prev: TableState, rules: Rules, step: string, ctx: TableC
   return { ok: true, effects: runTimeout(t, rules, ctx), table: t, changed: true };
 }
 
+/** Whose tap a picture waits for: everybody at the table with a phone that is awake. */
+const readers = (seats: readonly Seat[]): PlayerId[] => seats.filter((s) => !s.bot && !s.gone && s.connected).map((s) => s.id);
+
+/** "Carry on": somebody has seen enough. When everybody has, the page turns. */
+export function carryOnAt(prev: TableState, rules: Rules, me: PlayerId, step: string, ctx: TableCtx): TableResult {
+  if (prev.results || prev.pausedAt !== null || !prev.clock?.reading || rules.step(prev.state) !== step) return nothing(prev);
+  if (!prev.seats.some((s) => s.id === me && !s.bot && !s.gone)) return nothing(prev);
+  const before = prev.seen?.step === step ? prev.seen.ids : [];
+  if (before.includes(me)) return nothing(prev);
+  const t = structuredClone(prev);
+  t.seen = { step, ids: [...before, me] };
+  const missing = readers(seatsOf(t, ctx)).some((id) => !t.seen!.ids.includes(id));
+  return { ok: true, effects: missing ? { seen: [] } : runTimeout(t, rules, ctx), table: t, changed: true };
+}
+
 /* ------------------------------------------------------------------ */
 /* Computer players                                                    */
 /* ------------------------------------------------------------------ */
@@ -287,8 +320,9 @@ function botTurns(t: TableState, rules: Rules, meta: GameMeta, ctx: Pick<TableCt
     else {
       const seen = ctx.presence[id] ?? 0;
       // Still not back since a computer played for them: the table needn't wait all over again.
+      const [asleep, still] = t.pocket ? [POCKET_ASLEEP_MS, POCKET_STILL_ASLEEP_MS] : [ASLEEP_MS, STILL_ASLEEP_MS];
       if (t.stood?.[id] !== undefined && seen <= t.stood[id]) out.push({ id, at: t.stepAt + think });
-      else out.push({ id, at: t.stepAt - seen > ASLEEP_MS ? t.stepAt + STILL_ASLEEP_MS : Math.max(t.stepAt, seen) + ASLEEP_MS });
+      else out.push({ id, at: t.stepAt - seen > asleep ? t.stepAt + still : Math.max(t.stepAt, seen) + asleep });
     }
   }
   return out.map((b) => ({ id: b.id, at: Math.max(b.at, t.botAt + BOT_GAP_MS) }));
@@ -434,11 +468,15 @@ export interface TableWire {
   /** A hidden clock is burning, and somebody has to keep asking whether it has gone off. */
   fuse: boolean;
   paused: boolean;
+  /** Without a TV, while there is something to read: who has tapped "Carry on", and how many have to. Otherwise null. */
+  carryOn: { ids: PlayerId[]; of: number } | null;
   /** When to ask the server to move things along (see wakeAt). */
   wake: number | null;
   results: Results | null;
   /** Null for somebody in the room who has no seat: their phone says who is playing, and nothing it could draw. */
   view: unknown;
+  /** Only on phones that play without a TV: what the TV would have been sent. */
+  tv?: unknown;
 }
 
 export function viewTable(t: TableState, rules: Rules, meta: GameMeta, me: PlayerId | null, ctx: Pick<TableCtx, "now" | "people" | "presence">): TableWire {
@@ -468,8 +506,10 @@ export function viewTable(t: TableState, rules: Rules, meta: GameMeta, me: Playe
         : null,
     fuse: !!t.clock?.hidden,
     paused: t.pausedAt !== null,
+    carryOn: t.clock?.reading && !t.results ? { ids: t.seen?.step === rules.step(t.state) ? t.seen.ids : [], of: readers(seats).length } : null,
     wake: wakeAt(t, rules, meta, ctx),
     results: t.results,
     view: me === null || seated ? rules.view(structuredClone(t.state), me, info) : null,
+    ...(t.pocket && seated ? { tv: rules.view(structuredClone(t.state), null, info) } : {}),
   };
 }
