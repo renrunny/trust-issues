@@ -15,9 +15,9 @@ export const BRAND = {
   name: "Data-Roo Games",
   /** The big line on the home page, and the small one under it. */
   headline: "What are we playing tonight?",
-  tagline: "A shelf of games for the living room. One TV, everyone's phones, nothing to install.",
+  tagline: "A game show on the big screen, or a round of cards at the bar. Everybody plays on their own phone.",
   /** For link previews. */
-  description: "Party games, card games and a game show about lying to people you love. One TV, everyone's phones, no app to install.",
+  description: "Party games, card games and a game show about lying to people you love. On the TV or on phones alone, no app to install.",
 } as const;
 
 /** The name as a sign. 1em tall text; size it with a font-size class. */

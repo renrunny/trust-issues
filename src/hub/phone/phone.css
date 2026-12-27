@@ -171,6 +171,20 @@ html:has(.phone) { overscroll-behavior-y: none; }
   box-shadow: 0 0.4rem 1.2rem #00000080;
 }
 
+/* Without a TV: a top bar 48px high while a game is on. Its clock is a number in the bar and the bar's lower edge. */
+.phone-slim { height: 3rem; }
+.phone-slim .icon-btn { margin-right: -0.5rem; }
+.cd-slim { padding: 0; }
+.cd-slim .cd-track {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 0.22rem;
+  border-radius: 0;
+}
+.cd-slim .cd-fill { border-radius: 0; }
+
 /* Without a TV: "Carry on" under a picture to read. It stays in reach of a thumb while the page scrolls. */
 .carry-on {
   position: sticky;
