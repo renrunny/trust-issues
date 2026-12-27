@@ -22,6 +22,8 @@ const READY_SECONDS = 2;
 const FORCED_SECONDS = 1.2;
 /** A finished trick stays on the table. */
 const TRICK_SECONDS = 2.2;
+/** Without a TV people look up from their phones more. */
+const POCKET_TRICK_SECONDS = 2.8;
 /** The hand is added up. */
 const SCORE_SECONDS = 7;
 
@@ -72,12 +74,13 @@ export interface State extends Talk {
 /* Questions about the hand                                            */
 /* ------------------------------------------------------------------ */
 
-/** Cards each, for every hand of the match. */
-export function sizesFor(length: unknown): number[] {
+/** Cards each, for every hand of the match. One pack has seven for everybody and a card to turn up, but not with eight at the table. */
+export function sizesFor(length: unknown, players = 4): number[] {
+  const most = Math.min(7, Math.floor(51 / players));
   const down = (from: number) => Array.from({ length: from }, (_, i) => from - i);
   if (length === "quick") return down(5);
-  if (length === "both") return [...down(7).reverse(), ...down(6)];
-  return down(7);
+  if (length === "both") return [...down(most).reverse(), ...down(most - 1)];
+  return down(most);
 }
 
 export const sizeOf = (s: State): number => s.sizes[s.handNo - 1];
@@ -155,7 +158,7 @@ export function newMatch(order: PlayerId[], dealer: PlayerId, table: Table): Sta
     order,
     atOnce: options.bids === "together",
     betting: options.grudge === true,
-    sizes: sizesFor(options.length),
+    sizes: sizesFor(options.length, order.length),
     handNo: 1,
     beat: 0,
     dealer,
@@ -313,7 +316,7 @@ export function playCard(s: State, card: Card, table: Table): State {
   s.turn = winner;
   s.beat++;
   tellTrick(s, winner);
-  table.timer(TRICK_SECONDS);
+  table.timer(table.pocket ? POCKET_TRICK_SECONDS : TRICK_SECONDS);
   return s;
 }
 

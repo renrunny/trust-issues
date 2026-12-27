@@ -189,6 +189,17 @@ for (const { meta, pocket, first } of ways) {
       expect(run()).toBe(run());
     });
 
+    if (pocket)
+      it("never sends anybody to a TV that isn't there", () => {
+        for (let seed = 1; seed <= 3; seed++) {
+          const t = new TestTable(meta, rules, { people: Math.max(2, meta.players.min), seed, pocket });
+          for (let i = 0; i < 400 && !t.over; i++) {
+            for (const p of t.people) expect(JSON.stringify([t.view(p.id).view, t.view(p.id).tv]), t.step).not.toMatch(/\bTV\b/);
+            if (t.answer() === 0) t.pass();
+          }
+        }
+      });
+
     /**
      * The secrecy check, for moments when several people answer at once. Two
      * tables are identical except that one player answers differently. Until

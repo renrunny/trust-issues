@@ -14,7 +14,7 @@ const meta: GameMeta = {
       type: "choice",
       key: "length",
       label: "Hands",
-      hint: "Up and back is thirteen hands, about 25 minutes.",
+      hint: "Up and back is thirteen hands, about 25 minutes. Eight players start from six cards.",
       choices: [
         { value: "down", label: "7 cards down to 1" },
         { value: "quick", label: "5 cards down to 1" },
@@ -43,6 +43,7 @@ const meta: GameMeta = {
     "Spot on: 10 points plus your tricks. One off, up or down: nothing.",
     "Hold a grudge: name a rival who'll miss. 5 points if they do, 5 off if they don't.",
   ],
+  pocket: { players: { max: 8, fillTo: 3 } },
   status: "ready",
   order: 22,
   color: "#7ee787",

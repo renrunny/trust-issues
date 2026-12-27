@@ -39,9 +39,9 @@ export function Turn({ mine, title, sub }: { mine: boolean; title: ReactNode; su
 }
 
 /** "Waiting for Maya", "Waiting for Maya and Sam", "Waiting for 4 people". */
-export function waitingFor(table: Pick<TableView, "seats">, me?: string): string {
+export function waitingFor(table: Pick<TableView, "seats" | "pocket">, me?: string): string {
   const names = table.seats.filter((s) => s.waiting && s.id !== me).map((s) => s.name);
-  if (!names.length) return "Look up at the TV";
+  if (!names.length) return table.pocket ? "One moment" : "Look up at the TV";
   return `Waiting for ${names.length > 2 ? `${names.length} people` : names.join(" and ")}`;
 }
 
