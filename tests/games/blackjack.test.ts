@@ -577,7 +577,7 @@ describe("the match", () => {
     untilPaid(t);
     // Nine seconds, doubled without a TV, with nobody waiting.
     expect(seconds(t)).toBe(18);
-    expect(t.view("p1").carryOn).toEqual({ ids: [], of: 2 });
+    expect(t.view("p1").carryOn).toEqual({ ids: [], left: 2 });
     expect(viewOf(t)).toMatchObject({ phase: "pay", players: { p1: { chips: 150, lent: 50, net: 100, place: 1 }, p2: { chips: 100, net: 100, place: 1 } } });
     expect(t.over).toBe(false);
     t.pass();

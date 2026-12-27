@@ -196,6 +196,8 @@ export interface RailProps {
 /** Everybody side by side, in the order they sit along the bar: the same picture on every phone. */
 export function Rail({ table, me, about, plays, winner, done, front, onPick, picked, pickable }: RailProps) {
   const n = table.seats.length;
+  // Letters of a name there is room for. Up to six people see all of them, or dots.
+  const room = n > 7 ? 6 : n > 6 ? 7 : 12;
   // One person's turn is worth a light. While everybody is asked at once it would be light everywhere.
   const alone = table.seats.filter((s) => s.waiting).length === 1;
   return (
@@ -221,8 +223,8 @@ export function Rail({ table, me, about, plays, winner, done, front, onPick, pic
                 </b>
               )}
             </span>
-            <span className="pk-name" aria-label={s.name}>
-              {s.id === me ? "You" : n > 6 && s.name.length > 7 ? s.name.slice(0, 6).trim() : s.name}
+            <span className="pk-name" aria-label={s.name} style={{ "--len": s.id === me ? 3 : Math.min(s.name.length, room) } as CSSProperties}>
+              {s.id === me ? "You" : n > 6 ? s.name.slice(0, room).trim() : s.name}
             </span>
             {x.sub !== undefined && (
               <span className="pk-sub" data-mark={x.mark}>
@@ -352,13 +354,16 @@ function subscribe(f: () => void): () => void {
   listen();
   return () => {
     cover.heard.delete(f);
-    if (cover.heard.size) return;
-    // Nothing secret on the screen any more: a new hand starts face up.
-    clearTimeout(cover.timer);
-    if (cover.listening) window.removeEventListener("deviceorientation", onTilt);
-    cover.listening = false;
-    cover.flat = false;
-    cover.down = false;
+    // One screen may only be making way for the next, with the same cards on it. Those stay as they lie.
+    setTimeout(() => {
+      if (cover.heard.size) return;
+      // Nothing secret on the screen any more: a new hand starts face up.
+      clearTimeout(cover.timer);
+      if (cover.listening) window.removeEventListener("deviceorientation", onTilt);
+      cover.listening = false;
+      cover.flat = false;
+      cover.down = false;
+    }, 0);
   };
 }
 const isDown = () => cover.down;
@@ -434,7 +439,7 @@ export function PocketHand({ className, ...hand }: HandProps) {
  * Something worth a shout: "A lie!", "Bust!", "Shot the moon". Over the middle
  * of the table, so the hand stays where it is. Two or three a hand at most.
  */
-export function PocketMoment({ title, sub, tone = "gold", who, mood = "win", table, children, confetti }: {
+export function PocketMoment({ title, sub, tone = "gold", who, mood = "win", table, children, confetti, className }: {
   title: ReactNode;
   sub?: ReactNode;
   tone?: "gold" | "mint" | "coral";
@@ -445,9 +450,10 @@ export function PocketMoment({ title, sub, tone = "gold", who, mood = "win", tab
   /** Under the words: the cards that were turned over, the dice. */
   children?: ReactNode;
   confetti?: boolean;
+  className?: string;
 }) {
   return (
-    <div className="pk-moment" data-tone={tone} role="status">
+    <div className={cx("pk-moment", className)} data-tone={tone} role="status">
       {confetti && !table.calm && <Confetti />}
       <div className="flex items-center justify-center gap-3">
         {who && <Character index={table.who(who).avatar} mood={mood} className="shrink-0 text-[4.6rem]" />}

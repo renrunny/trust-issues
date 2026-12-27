@@ -108,15 +108,15 @@
     max-width: 100%;
     margin-top: 0.2rem;
     overflow: hidden;
-    font-size: 0.8rem;
+    /* A long name gets smaller letters before it gets cut: Grandma and Grandpa have to stay two people. */
+    font-size: clamp(0.69rem, calc(var(--col) / (var(--len, 6) * 0.57)), 0.8rem);
     font-weight: 700;
     line-height: 1.2;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .pk-rail[data-crowd] .pk-name {
-    font-size: 0.72rem;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.03em;
     text-overflow: clip;
   }
   .pk-seat[data-me] .pk-name,
@@ -331,6 +331,7 @@
     text-align: center;
     text-wrap: balance;
   }
+  .pk-own:not(:has(.pk-secret)) .pk-ask { padding-inline: 0.5rem; }
   .pk[data-mine] .pk-ask {
     color: var(--color-gold);
     font-family: var(--ff-display), ui-sans-serif, sans-serif;
@@ -493,6 +494,7 @@
     }
     /* A card is known by its corner, so the button may lie on the hand. */
     .pk .tb-hand:not(:only-child) > .tb-row:last-child,
+    .pk .pk-covered .tb-hand > .tb-row:last-child,
     .pk .pk-own > .tb-hand > .tb-row:last-child { margin-bottom: -0.36em; }
     .pk-scores td,
     .pk-sheet[data-crowd] .pk-scores td { height: 2.05rem; }

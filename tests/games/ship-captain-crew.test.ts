@@ -200,7 +200,7 @@ describe("the pot", () => {
     expect(v.shown![1].throws[1]).toMatchObject([{ face: 6, kept: true, fresh: false }, { kept: true }, { face: 4, role: "crew", fresh: true }, { cargo: true }, { cargo: true }]);
     expect(PROMPTS(t)).toEqual(["Your 7 isn't enough against 9.", "Your 9 is the best cargo. You take 3 coins!", "Ship and captain, but no crew."]);
     // A page to read: nobody is asked anything, and it waits for a tap from everybody.
-    expect([waitingFor(t), t.table.clock!.total, t.view("p1").carryOn!.of]).toEqual([[], 14_000, 3]);
+    expect([waitingFor(t), t.table.clock!.total, t.view("p1").carryOn!.left]).toEqual([[], 14_000, 3]);
     t.pass();
     expect(viewOf(t)).toMatchObject({ phase: "roll", round: 2, pot: 3, carried: 0 });
   });
