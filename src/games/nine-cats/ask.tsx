@@ -212,7 +212,7 @@ export function Asking({ h, view, table, me, name, send, leaving }: { h: number;
         {locked || leaving ? (
           <SillButton w={sill.w} h={sill.h} />
         ) : open ? (
-          <button key="enter" type="button" data-testid="enter" data-late={late ? "" : undefined} className="nine-cats-enter" aria-disabled={!typed} onClick={enter}>
+          <button key="enter" type="button" data-testid="enter" data-go data-late={late ? "" : undefined} className="nine-cats-enter" aria-disabled={!typed} onClick={enter}>
             <SillButton w={sill.w} h={sill.h} on={typed !== ""} />
             <span>{enterLabel(typed === "" ? null : Number(typed), subject.wild)}</span>
           </button>

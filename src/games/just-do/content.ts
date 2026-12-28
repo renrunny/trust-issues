@@ -31,7 +31,7 @@ export type Often = "often" | "sometimes" | "seldom";
  * bar: glasses, stools, things that lie about. you: done to or because of the
  * owner, who can help it along. game: this game makes people do it.
  */
-export type Kind = "say" | "talk" | "body" | "bar" | "you" | "game";
+type Kind = "say" | "talk" | "body" | "bar" | "you" | "game";
 
 export interface Habit {
   id: string;

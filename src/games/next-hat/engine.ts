@@ -29,7 +29,7 @@ export const BOARD: readonly { kind: Thing["kind"]; pick: "often" | "rare" }[] =
   { kind: "us", pick: "often" },
   { kind: "room", pick: "rare" },
 ];
-export const CHOICE = 2;
+const CHOICE = 2;
 
 /**
  * Each. With one each, everybody is paid once in a quarter of an hour instead
@@ -43,21 +43,21 @@ export const ANSWER = 40;
 /** After a "nope", the same person can't say it again about the same thing for so long. */
 export const HUSH = 30;
 /** For whoever noticed something that nobody was on. */
-export const SPOTTER = 1;
+const SPOTTER = 1;
 /** The last call begins so long before the time that was agreed. All prices double, and the first hit closes the tab. */
 export const LAST_BEFORE = 180;
 /** If nothing happens, the last call is over after this. */
 export const LAST = 300;
-export const LAST_TIMES = 2;
+const LAST_TIMES = 2;
 /** The board says so this long before it. */
 export const LAST_WARNING = 60;
 /** Nothing has happened for this long: the board says so. */
 export const LULL = 240;
 
 /** The cheapest and the dearest a thing can start. */
-export const START = { min: 1, max: 9 } as const;
+const START = { min: 1, max: 9 } as const;
 /** Things that take longer or shorter than this, here and tonight, stay in the deck. In minutes. */
-export const WAIT = { min: 2, max: 45 } as const;
+const WAIT = { min: 2, max: 45 } as const;
 
 export type Busy = 0 | 1 | 2;
 /** Quiet, normal, packed: how much longer it takes until other people do something. */
@@ -188,19 +188,24 @@ export type Lookup = (id: string) => Thing;
 
 /** From the "yep" until all phones begin the show together. */
 export const HIT_LEAD = 1.2;
-/** When things happen in it, in seconds from `hit.show`. The bang at 0 runs along the bar: on each phone it comes GUST later than on the one to its left. */
+/** When things happen in it, in seconds from `hit.show`. The bang at 0 runs along the bar: on each phone it comes a little later than on the one to its left (GUST at most, see shows.ts). */
 export const HIT = {
   /** The line is struck through. */
   strike: 0.6,
-  /** The price jumps off the board and breaks into as many pieces as there are coasters on it. */
-  split: 1.3,
-  /** The pieces land, and the scores go up. */
-  land: 2,
-  words: 2.3,
-  /** The sponge goes over the row, and the new thing is written. */
-  wipe: 4.1,
-  chalk: 4.6,
-  end: 5.8,
+  /** The price jumps off the board. It is up in the air at `up`, for as long as it takes to read it and to want it. */
+  jump: 1.2,
+  up: 1.5,
+  /** A crack goes through it, and it breaks into as many pieces as there are coasters on it. */
+  crack: 1.95,
+  split: 2.15,
+  /** The pieces land, and the scores go up. A little later it sinks in. */
+  land: 2.5,
+  sink: 2.85,
+  words: 3,
+  /** The eraser goes over the row, once the words have been read, and the new thing is written. */
+  wipe: 5.7,
+  chalk: 6.2,
+  end: 7.4,
 } as const;
 export const GUST = 0.12;
 /** After the hit that closes the tab: the lights go up, before the tab is printed. */
@@ -235,10 +240,8 @@ export function priceOf(row: Pick<Row, "start" | "at">, t: number, last: number)
   return (row.start + Math.max(0, Math.floor((t - row.at) / 60))) * (t >= last ? LAST_TIMES : 1);
 }
 
-/** When this row's price goes up next. */
-export function nextRise(row: Pick<Row, "at">, t: number): number {
-  return row.at + (Math.max(0, Math.floor((t - row.at) / 60)) + 1) * 60;
-}
+/** Every moment until `end` at which this row's price goes up. */
+export const risesOf = (row: Pick<Row, "at">, end: number): number[] => Array.from({ length: Math.max(0, Math.floor((end - row.at) / 60)) }, (_, k) => row.at + (k + 1) * 60);
 
 /** Shared, and rounded up. */
 export const shareOf = (price: number, coasters: number): number => Math.ceil(price / Math.max(1, coasters));
@@ -249,7 +252,7 @@ export const roomFor = (people: number): number => Math.max(1, people - 1);
 /** Seconds until a coaster counts. 0: it does. */
 export const spinLeft = (c: Pick<Coaster, "at">, t: number): number => Math.max(0, c.at + SPIN - t);
 
-export const rowOf = (bar: Pick<Bar, "rows">, no: number): Row | undefined => bar.rows.find((r) => r.no === no);
+const rowOf = (bar: Pick<Bar, "rows">, no: number): Row | undefined => bar.rows.find((r) => r.no === no);
 
 /** Everybody with a coaster on this row, spinning or not. */
 export function onRow(bar: Pick<Bar, "coasters">, no: number, people: readonly PlayerId[]): PlayerId[] {
@@ -257,7 +260,7 @@ export function onRow(bar: Pick<Bar, "coasters">, no: number, people: readonly P
 }
 
 /** Whose coasters on it count right now. */
-export function countingOn(bar: Pick<Bar, "coasters">, no: number, people: readonly PlayerId[], t: number): PlayerId[] {
+function countingOn(bar: Pick<Bar, "coasters">, no: number, people: readonly PlayerId[], t: number): PlayerId[] {
   return people.filter((id) => bar.coasters.some((c) => c.by === id && c.no === no && spinLeft(c, t) === 0));
 }
 
@@ -268,7 +271,7 @@ export const inHand = (bar: Pick<Bar, "coasters">, me: PlayerId): number => Math
 /* What a screen draws while a show is on                              */
 /* ------------------------------------------------------------------ */
 
-/** What stands in place `i` at bar time `t`: until the sponge has been over it, still the thing that has just happened. */
+/** What stands in place `i` at bar time `t`: until it has been wiped off, still the thing that has just happened. */
 export function standing<R, H extends Pick<Hit, "row" | "show">>(i: number, rows: readonly R[], hits: readonly H[], t: number): R | H {
   return hits.find((h) => h.row === i && t < h.show + HIT.wipe) ?? rows[i];
 }

@@ -68,7 +68,8 @@ async function thumbs(page: Page, going: () => boolean, patience: number): Promi
       last = text;
       if (same < 4) {
         // Half the time the big gold button, if there is one to press: whoever has picked something means to play it.
-        const gold = area.locator('.btn-gold[data-testid]:not([disabled])');
+        // A game that paints its own says which one it is with data-go.
+        const gold = area.locator('.btn-gold[data-testid]:not([disabled]), [data-go]:not([disabled]):not([aria-disabled="true"])');
         const sure = Math.random() < 0.5 && (await gold.count()) > 0;
         const buttons = sure ? gold : area.locator('[data-testid]:not([disabled]):not([aria-disabled="true"]):not([data-testid="cover"]), .tb-slot[data-can]');
         const n = await buttons.count();

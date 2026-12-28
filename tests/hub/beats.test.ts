@@ -21,6 +21,7 @@ function open<P extends object>(screen: FC<P>) {
       frames = [];
       flushSync(() => due.forEach((f) => f()));
     },
+    resting: () => frames.length === 0,
   };
 }
 
@@ -42,6 +43,12 @@ function tv(t: number) {
   return {
     heard,
     seen: () => seen,
+    resting: screen.resting,
+    /** The rules start another clock. */
+    again() {
+      deadline = now + TOTAL;
+      draw();
+    },
     /** Lets `seconds` go by. During a pause the server moves the deadline along. */
     wait(seconds: number) {
       for (let ms = 0; ms < seconds * 1000; ms += 50) {
@@ -94,5 +101,20 @@ describe("moments on a screen", () => {
     expect(set.heard).toEqual([2]);
     set.wait(1);
     expect(set.heard).toEqual([2, 3]);
+  });
+
+  it("rest after the last one, and are there again when another clock starts", () => {
+    const set = tv(0);
+    set.pause(false);
+    set.wait(2.5);
+    expect(set.resting()).toBe(false);
+    set.wait(1);
+    expect(set.seen()).toBe(4);
+    set.wait(1);
+    expect(set.resting()).toBe(true);
+    set.again();
+    set.wait(1.5);
+    expect(set.seen()).toBe(2);
+    expect(set.heard).toEqual([0, 1, 2, 3, 0, 1]);
   });
 });

@@ -409,7 +409,7 @@ export default defineRules<State, Move, View>({
     return asked.length === 1 ? asked : [];
   },
 
-  // No scores(): the hub would put them at the top of the phones three seconds before the pieces have landed. They are in the view (see shownScores).
+  // No scores(): the hub would put them at the top of the phones seconds before the pieces have landed. They are in the view (see shownScores).
 
   results: (s, seats) => (s.phase === "over" ? standings(s.bar?.scores ?? zeros(seats), seats) : null),
 

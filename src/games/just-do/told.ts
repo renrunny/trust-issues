@@ -5,14 +5,14 @@
  */
 
 import type { PlayerId } from "@/hub/contract";
-import { halfOf, WRONG } from "./engine";
+import { halfOf, WATCH_ALL, WRONG } from "./engine";
 import type { Ask, News, Paper, Times, View } from "./rules";
 
 export type NameOf = (id: PlayerId) => string;
 
 export const peanuts = (n: number): string => `${n} ${n === 1 ? "peanut" : "peanuts"}`;
 export const often = (n: number): string => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
-const list = (all: readonly string[]): string => (all.length <= 1 ? (all[0] ?? "") : `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}`);
+const list = (all: readonly string[], last = "and"): string => (all.length <= 1 ? (all[0] ?? "") : `${all.slice(0, -1).join(", ")} ${last} ${all[all.length - 1]}`);
 
 /** Two lines about something that has just happened, for one phone. `me` is whose phone it is. */
 export interface Told {
@@ -26,7 +26,7 @@ export function tell(news: News, me: PlayerId | null, name: NameOf): Told {
       const pay = `${name(news.who)} gets ${peanuts(news.points)}.`;
       if (me === news.by) return { big: news.again ? "You did it again." : "You just did something.", small: pay };
       // The second time is the moment to give away the best trick in the game.
-      if (me === news.who) return { big: `You get ${peanuts(news.points)}.`, small: news.nth === 2 ? "You have ten seconds to tap. Use them." : "Look innocent." };
+      if (me === news.who) return { big: `You get ${peanuts(news.points)}.`, small: news.nth === 2 ? "Next time, wait a little before you tap." : "Look innocent." };
       return { big: `${name(news.by)} ${news.again ? "did it again" : "did something"}.`, small: pay };
     }
     case "caught": {
@@ -57,27 +57,35 @@ export function askLine(ask: Pick<Ask, "who" | "by">, me: PlayerId | null, name:
 }
 
 /** What there is to win and to lose, before anybody says it out loud. */
-export function stakeLine(view: Pick<View, "people">, me: PlayerId, who: PlayerId, name: NameOf): string {
+export function stakes(view: Pick<View, "people">, me: PlayerId, who: PlayerId, name: NameOf): [right: string, wrong: string] {
   const win = halfOf(view.people[who]?.pile ?? 0);
   const lose = Math.min(WRONG, view.people[me]?.pile ?? 0);
-  return `${win ? `Right: ${win} for you.` : "Right: only the glory."} Wrong: ${lose} for ${name(who)}.`;
+  return [win ? `Right: ${win} for you.` : "Right: only the glory.", `Wrong: ${lose} for ${name(who)}.`];
+}
+
+/** Whom I am paid for, by name: with two that is the other one, and in a long row only whoever sits beside me. Null if it is everybody. */
+const watched = (view: Pick<View, "row" | "mine">, name: NameOf): string[] | null => (view.mine && (view.row.length === 2 || view.row.length > WATCH_ALL) ? view.mine.watch.map(name) : null);
+
+/** Above the three newspapers at the start. A line of two halves breaks where one would take a breath, hence the hard spaces. */
+export function pickLine(view: Pick<View, "row" | "mine">, name: NameOf): string {
+  const them = watched(view, name);
+  return `Three habits. Take the\u00a0one ${them ? list(them) : "they"} ${them?.length === 1 ? "does" : "do"} all the time.`;
 }
 
 /**
- * The one line on the screen while people talk, for when there is no news. It
- * teaches whatever this phone needs next, and otherwise says how late it is.
+ * What this phone has to be told while people talk: a question, or whatever it
+ * needs to learn next. Null if there is nothing, and that is most of the time.
  */
-export function talkLine(view: View, me: PlayerId, at: number, name: NameOf): string {
+export function talkLine(view: View, me: PlayerId, at: number, name: NameOf): string | null {
   const ask = view.asks.find((a) => a.who === me) ?? view.asks.find((a) => a.by === me) ?? view.asks.at(-1);
   if (ask) return askLine(ask, me, name);
-  if (view.mine?.offer) return "Take a new one. Keep it to yourself.";
-  if (view.last) return lateLine(view, at);
-  if (view.mine && at >= view.mine.swapFrom) return "Nobody does yours? Hold it, then swap it.";
-  if (view.mine && !view.people[me].paid) {
-    const others = view.row.filter((id) => id !== me);
-    return others.length === 1 ? `When ${name(others[0])} does it, tap.` : "When somebody does it, tap who it was.";
-  }
-  return lateLine(view, at);
+  if (view.phase === "lock") return "The bell has rung.";
+  if (view.mine?.offer) return "Take one of these. Keep it to yourself.";
+  if (view.last || !view.mine) return null;
+  if (at >= view.mine.swapFrom) return "Nobody does yours? Hold it, then swap it.";
+  if (view.people[me].paid) return null;
+  const them = watched(view, name);
+  return them ? `When ${list(them, "or")} does\u00a0it, tap.` : "When somebody\u00a0does\u00a0it, tap who it was.";
 }
 
 /** Who did it, and how often. `owner` is told apart from the others only by not being in the list. */
@@ -102,7 +110,7 @@ export function paperLine(paper: Paper, here: readonly PlayerId[], name: NameOf)
   return timesLine(paper.times, here, paper.who, name);
 }
 
-/** The last word of the evening: whoever did the most for other people's piles. Null if nobody did anything. */
+/** The last word of the evening: whoever did the most for other people's piles. Null if nobody stands out. */
 export function usefulLine(made: Readonly<Record<PlayerId, number>>, name: NameOf): string | null {
   const most = Math.max(0, ...Object.values(made));
   if (most <= 0) return null;
@@ -113,8 +121,7 @@ export function usefulLine(made: Readonly<Record<PlayerId, number>>, name: NameO
     return `Most useful person tonight: ${name(top[0])}. ${peanuts(most)}, all for ${name(top[0] === a ? b : a)}.`;
   }
   if (top.length === 1) return `Most useful person tonight: ${name(top[0])}. ${peanuts(most)}, all for other people.`;
-  if (top.length === 2) return `Most useful people tonight: ${name(top[0])} and ${name(top[1])}. ${peanuts(most)} each, all for other people.`;
-  return `${top.length} people were equally useful. ${peanuts(most)} each, all for other people.`;
+  return top.length === 2 ? `Most useful people tonight: ${name(top[0])} and ${name(top[1])}. ${peanuts(most)} each, all for other people.` : null;
 }
 
 /** How late it is, without promising anything about the bell. `at` is the second of the game. */
