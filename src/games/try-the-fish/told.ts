@@ -75,6 +75,9 @@ export function fingerLine(who: string, how: How, fate: Fate, trail: Trail): str
   return trail.best ? `${had} a finger on the chef's best. And moved on.` : `${who} went straight for it.`;
 }
 
+/** Somebody went home in the middle of dinner. */
+export const hasLeft = (names: readonly string[]): string => `${list(names)} ${names.length > 1 ? "have" : "has"} left.`;
+
 /** For a waiter who gets nothing because nobody was there to be one. */
 export const unreadLine = (who: string): string => `${who} never read the kitchen's note. No tip.`;
 

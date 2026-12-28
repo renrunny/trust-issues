@@ -1,0 +1,134 @@
+/* There's a Pie Coming. 16 units of the scene to the rem, 390 across. */
+
+/* No zoom, or two thumbs that tap together would blow it up. */
+.pie-p { display: flex; flex: 1; flex-direction: column; margin-block: -1rem -1.25rem; touch-action: pan-x pan-y; }
+
+/* ---- The barn ---- */
+/* The barn is larger than the phone, and nothing may ever scroll it. */
+.pie-barn { position: absolute; inset: 0; overflow: hidden; overflow: clip; }
+.pie-world { position: absolute; top: 0; left: 0; width: 24.375rem; height: 0; transform-origin: 0 0; }
+.pie-art { position: absolute; top: 0; left: 0; width: 1rem; height: 1rem; overflow: visible; pointer-events: none; transform-origin: 0 0; }
+.pie-moves { will-change: transform; }
+.pie-round { position: absolute; z-index: 5; top: 0; left: 0; width: 24.375rem; padding-top: 0.12rem; color: #ffe7c2; font-size: 0.94rem; font-weight: 800; line-height: 1.2; text-align: center; }
+.pie-round[data-last] { z-index: 41; }
+.pie-night { position: absolute; z-index: 40; top: -40rem; left: -20rem; width: 66rem; height: 100rem; background: #0b1130; pointer-events: none; }
+
+/* A hand goes to the mouth and back. Two drawings that take turns. */
+@keyframes pie-nibble { 0%, 94% { opacity: 1; } 71% { opacity: 0; } }
+@keyframes pie-nibble-up { 0%, 94% { opacity: 0; } 71% { opacity: 1; } }
+.pie-nibble { animation: pie-nibble 6.1s step-end infinite; animation-delay: var(--pie-late, 0s); }
+.pie-nibble[data-up] { opacity: 0; animation-name: pie-nibble-up; }
+@keyframes pie-rub { from { transform: translateY(-3px); } to { transform: translateY(4px); } }
+.pie-rub { animation: pie-rub 0.42s ease-in-out infinite alternate; }
+@keyframes pie-scheme { from { transform: translate(-2px, 1.5px); } to { transform: translate(2px, -1.5px); } }
+.pie-scheme { animation: pie-scheme 0.34s ease-in-out infinite alternate; }
+.pie-world[data-still] .pie-nibble, .pie-world[data-still] .pie-rub { animation: none; }
+
+/* ---- Cards on the table ---- */
+.pie-card { position: absolute; z-index: 28; top: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 0.16rem solid #22143f; border-radius: 0.2rem 0.24rem 0.18rem 0.26rem; background: linear-gradient(#e9d5b4 0.22rem, #fff6e4 0.22rem); color: #22143f; font-weight: 800; line-height: 1.02; white-space: nowrap; }
+.pie-card > b { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-size: 1.1rem; font-weight: 800; }
+.pie-card-name { display: block; min-width: 0; max-width: 100%; overflow: hidden; margin-bottom: -0.22em; padding: 0.1em 0.2em 0.22em; letter-spacing: -0.015em; text-overflow: ellipsis; }
+.pie-card[data-crowd] { flex-direction: row; justify-content: center; gap: 0.16rem; padding: 0 0.08rem; background: #fff6e4; }
+.pie-card[data-crowd] > b { font-size: 0.88rem; }
+.pie-card[data-crowd] > .pie-card-name { margin: -0.15em 0; padding: 0.15em 0; letter-spacing: -0.045em; }
+.pie-card[data-crowd][data-away] > b { font-size: 0.82rem; }
+.pie-card[data-me] { background: linear-gradient(#e0a21f 0.22rem, #ffcc3d 0.22rem); }
+.pie-card[data-crowd][data-me] { background: #ffcc3d; }
+.pie-card[data-away] { background: #cbbfae; color: #5b4f63; }
+.pie-card[data-paid] > b { animation: pie-paid 0.5s ease-out; }
+@keyframes pie-paid { 0% { transform: scale(1); } 40% { transform: scale(1.5); } 100% { transform: scale(1); } }
+.pie-check { position: absolute; right: 0.08rem; bottom: 0.08rem; width: 1.05rem; height: 1.05rem; }
+.pie-in { position: absolute; top: 0; left: 0; width: 0; height: 0; }
+.pie-in > .pie-check { top: 0; right: auto; bottom: auto; left: 0; }
+
+/* ---- Under the thumb ---- */
+.pie-heavy { transform-origin: 0 0; animation: pie-heavy 3.4s ease-in-out infinite alternate; }
+.pie-heavy[data-now] { animation: pie-tip 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate; }
+.pie-heavy[data-still] { animation: none; }
+@keyframes pie-heavy { from { transform: rotate(-2.6deg) scale(1.01, 0.985); } to { transform: rotate(2.6deg) scale(0.99, 1.02); } }
+@keyframes pie-tip { from { transform: rotate(-6deg); } to { transform: rotate(7deg) scale(1.03, 0.97); } }
+.pie-left, .pie-yours, .pie-many { position: absolute; z-index: 52; top: 0; left: 0; border: 0.13rem solid #22143f; color: #22143f; font-weight: 800; line-height: 1; white-space: nowrap; }
+.pie-left { min-width: 1.35rem; padding: 0.06rem 0.24rem 0.1rem; border-radius: 0.2rem; background: #fff6e4; font-size: 0.86rem; text-align: center; }
+.pie-left[data-now] { background: #ff5470; font-size: 0.88rem; }
+.pie-yours { padding: 0.03rem 0.2rem 0.09rem; border-radius: 0.2rem; background: #ffcc3d; font-size: 0.8125rem; }
+.pie-many { padding: 0.04rem 0.2rem 0.08rem; border-radius: 0.7rem; background: #fff6e4; font-size: 0.8rem; }
+
+/* ---- Whose it was ---- */
+.pie-face { position: absolute; z-index: 60; top: 0; left: 0; width: 0; height: 0; }
+.pie-face > div { position: absolute; display: grid; width: max-content; transform: translate(-50%, -50%); }
+.pie-face b { position: absolute; right: -0.6rem; bottom: -0.3rem; padding: 0.02rem 0.24rem 0.06rem; border: 0.13rem solid #22143f; border-radius: 0.7rem; background: #ffcc3d; color: #22143f; font-size: 0.94rem; font-weight: 800; line-height: 1.1; }
+
+/* ---- The counter ---- */
+.pie-counter { position: absolute; z-index: 70; top: 0; left: 0; width: 24.375rem; height: 0; will-change: transform; }
+.pie-front { position: absolute; top: 0; left: 0; width: 24.375rem; overflow: visible; }
+.pie-slate { position: absolute; right: 1.25rem; left: 1.25rem; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff6e4; text-align: center; }
+.pie-slate > p, .pie-sign p { font-weight: 800; letter-spacing: -0.015em; line-height: 1.08; text-wrap: balance; }
+.pie-slate > .pie-thrown { margin-top: 0.12rem; color: #ffcc3d; font-size: 0.83rem; letter-spacing: 0; }
+
+.pie-hold { position: absolute; left: 0.5rem; width: 23.375rem; }
+.pie-hold > .pie-pad { position: absolute; inset: 0; width: 100%; min-height: 0; padding: 0; border-radius: 0.4rem; background: none; box-shadow: none; color: #22143f; }
+.pie-pad[data-down] { transform: none; filter: none; }
+.pie-pad[data-off] { opacity: 0.55; }
+.pie-pad > svg { position: absolute; top: 0; left: 0; width: 100%; overflow: visible; }
+.pie-key { transition: transform 70ms ease-out; }
+.pie-pad[data-down] .pie-key { transform: translateY(5px); }
+.pie-says { position: relative; margin-top: -0.5rem; letter-spacing: -0.02em; }
+.pie-eyes { transition: transform 0.12s ease-out; }
+.pie-pad[data-down] .pie-eyes { transform: translateY(-9px); }
+/* It hops, and its eyes go up, until somebody has held it. */
+.pie-calls { animation: pie-calls 2.7s ease-in-out 0.7s infinite; }
+.pie-calls .pie-eyes { animation: pie-eyes 2.7s ease-in-out 0.7s infinite; }
+@keyframes pie-calls { 0%, 34%, 100% { transform: none; } 5% { transform: translateY(-0.5rem) rotate(-2deg); } 11% { transform: translateY(0.1rem) rotate(2deg); } 17% { transform: translateY(-0.25rem) rotate(-1.4deg); } 24% { transform: rotate(0.8deg); } }
+@keyframes pie-eyes { 0%, 6% { transform: none; } 14%, 62% { transform: translateY(-9px); } 72%, 100% { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .pie-calls .pie-eyes { transform: translateY(-9px); }
+}
+
+.pie-hatches { position: absolute; right: 0.4rem; left: 0.4rem; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
+.pie-hatch { position: relative; cursor: pointer; touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pie-hatch > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pie-hatch > b { position: absolute; right: 0; left: 0; display: flex; align-items: center; justify-content: center; color: #22143f; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-size: 1.32rem; font-weight: 800; letter-spacing: 0.01em; }
+.pie-hatch > span { position: absolute; right: -0.15rem; left: -0.15rem; color: #ffe7c2; font-size: 0.88rem; font-weight: 700; line-height: 1.1; text-align: center; text-wrap: balance; }
+.pie-hatch:active:not(:disabled) { transform: translateY(0.12rem); }
+.pie-hatch:disabled { cursor: default; }
+/* The picture steps back, the reason doesn't. */
+.pie-hatch[data-pale] .pie-thing { opacity: 0.42; }
+.pie-hatch[data-pale] > b { color: #22143f99; }
+
+/* ---- Two pies in my hands ---- */
+.pie-sheet { position: absolute; top: 0; left: 0; width: 24.375rem; animation: pie-sheet 0.16s ease-out; }
+@keyframes pie-sheet { from { transform: translateY(4rem); opacity: 0.4; } to { transform: none; opacity: 1; } }
+.pie-sheet > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pie-sheet > header { position: absolute; right: 0.5rem; left: 1rem; display: flex; align-items: flex-end; justify-content: space-between; color: #fff6e4; }
+.pie-sheet h2 { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-size: 1.6rem; font-weight: 800; line-height: 3rem; letter-spacing: -0.02em; }
+.pie-sheet > header > button { min-height: 3rem; padding: 0 0.7rem; border: 0.18rem solid #22143f; border-radius: 0.2rem 0.26rem 0.18rem 0.24rem; background: #ffe7c2; color: #22143f; font-size: 1rem; font-weight: 800; }
+.pie-mine { position: absolute; right: 0.4rem; left: 0.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+.pie-mine > button { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff6e4; font-weight: 800; line-height: 1.12; text-align: center; }
+.pie-mine > button > svg { max-width: 100%; overflow: visible; }
+.pie-mine b { min-height: 1.2rem; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-size: 1.15rem; }
+.pie-mine span { min-height: 1.35rem; font-size: 0.9rem; font-weight: 700; color: #f6d9c8; white-space: nowrap; }
+/* On a small phone with many faces the words go beside the pie. */
+.pie-mine[data-tight] > button { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; column-gap: 0.3rem; align-items: center; justify-items: start; text-align: left; }
+.pie-mine[data-tight] svg { grid-row: 1 / 5; }
+.pie-mine[data-tight] b { grid-row: 2; grid-column: 2; }
+.pie-mine[data-tight] span { grid-row: 3; grid-column: 2; min-height: 0; font-size: 0.82rem; white-space: normal; }
+.pie-lift { transition: transform 0.14s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.pie-mine > button[aria-pressed="true"] .pie-lift { transform: translateY(-13px) rotate(-5deg); }
+.pie-mine > button[aria-pressed="true"] > b { color: #ffcc3d; }
+.pie-mine > button[data-late] .pie-lift, .pie-mine > button[data-dim] .pie-lift { opacity: 0.45; }
+.pie-faces { position: absolute; right: 0; left: 0; display: grid; justify-content: center; gap: 0.3rem; }
+.pie-faces > button { display: flex; min-width: 0; flex-direction: column; align-items: center; color: #22143f; font-weight: 800; line-height: 1; white-space: nowrap; }
+.pie-faces svg { overflow: visible; opacity: 0.5; }
+.pie-faces span { position: relative; display: flex; width: 100%; align-items: center; justify-content: center; border: 0.16rem solid #22143f; border-radius: 0.2rem 0.24rem 0.18rem 0.26rem; background: #b9a596; }
+.pie-faces[data-awake] > button:not([data-gone]) > svg { opacity: 1; }
+.pie-faces[data-awake] > button:not([data-gone]) > span { background: #fff6e4; }
+.pie-faces > button[data-gone] > svg { opacity: 0.2; }
+.pie-faces > button[data-gone] > span { background: #7d6a70; }
+
+/* ---- The words of the show ---- */
+.pie-sign { position: absolute; z-index: 62; left: 0; width: 24.375rem; transform: translateY(10rem); }
+.pie-sign[data-up] { transform: none; transition: transform 0.24s cubic-bezier(0.25, 1.35, 0.5, 1); }
+.pie-sign > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pie-sign > div { position: absolute; inset: 0.5rem 1.4rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem; color: #fff6e4; text-align: center; }
+.pie-sign .pie-aside { color: #ffb9c6; font-weight: 700; }

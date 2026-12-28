@@ -9,7 +9,7 @@ import { names } from "@/party/rules";
 import { flightsFrom, isLast, ROUNDS, stillLands, type Act, type Kind, type Landing } from "./engine";
 import type { Can, Seen, Show, View } from "./rules";
 
-export type NameOf = (id: PlayerId) => string;
+type NameOf = (id: PlayerId) => string;
 
 const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen"];
 const count = (n: number): string => COUNT[n] ?? String(n);
@@ -28,9 +28,14 @@ const crowd = (ids: readonly PlayerId[], name: NameOf): string => (ids.length <=
 
 export const roundLine = (round: number): string => (isLast(round) ? "Last round. Double." : `Round ${round} of ${ROUNDS}`);
 export const HOLD = "Hold to look up";
+/** On the same button, for a thumb that only tapped it. */
+export const KEEP = "Keep your thumb on it";
 export const ALL_IN = "Everybody's in.";
 /** From the lock to the end of the show, also for whoever taps then. */
 export const HANDS_OFF = "Hands off. Nobody move.";
+
+/** Instead of the next one, for whoever comes back to their phone. Everybody can see the empty stool. */
+export const WELCOME = "You were away. Pick anything and you're back.";
 
 /** On my open screen: all I am ever told about my own head. */
 export function comingLine(coming: number | null, round: number): string {
@@ -38,6 +43,9 @@ export function comingLine(coming: number | null, round: number): string {
   if (coming === 0) return round === 1 ? "Nothing is in the air yet." : "Nothing is in the air for you.";
   return coming === 1 ? "1 pie is in the air for you." : `${coming} pies are in the air for you.`;
 }
+
+/** Under the SNACK button. */
+export const snackNote = (points: number): string => `${points} points`;
 
 /** Under the DUCK button. `points` is what a good duck pays this round. */
 export const duckNote = (can: Pick<Can, "duck">, points: number): string => (can.duck ? `${points} if a pie lands` : "Your knees need a round off");
@@ -57,6 +65,9 @@ export function throwNote({ at }: Pick<Can, "at">, round: number): string {
 /** Under the THROW button once I have. Never which, never at whom. */
 export const THROWN = "Thrown";
 
+/** Over the pies, once THROW is open, and over the faces when one is in the hand. */
+export const throwAsk = (can: Pick<Can, "pies">, chosen: Kind | null): string => (chosen ? "At whom?" : Object.values(can.pies).includes("yes") ? "Which pie?" : "Nothing in your hands.");
+
 /** Under each pie, once THROW is open. */
 export function pieNote(kind: Kind, state: Can["pies"][Kind], round: number): string {
   if (state === "up") return "Still up there";
@@ -75,11 +86,6 @@ export function lookLine(look: Readonly<Record<PlayerId, readonly Seen[]>>, knee
   if (now.length === 1 && knees.includes(now[0])) return `${name(now[0])}. This round. Can't even duck. Act natural.`;
   if (now.length) return `${now.length <= 2 ? list(now, name) : `${count(now.length)} of them`}. This round. Act natural.`;
   return Object.values(look).some((pies) => pies.length) ? "Nothing lands on them this round." : "Nothing is over anybody else.";
-}
-
-/** While a thumb is down: over my own head. */
-export function ownLook(coming: number | null): string {
-  return coming === null ? "You: not telling." : coming === 0 ? "You: nothing." : `You: ${coming === 1 ? "1 pie" : `${coming} pies`}. That's all you get.`;
 }
 
 /** While a thumb is down, and nowhere else: what I have thrown this round. */

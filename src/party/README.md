@@ -43,7 +43,9 @@ Games for phones alone (`docs/HUB.md`, "Without a TV") draw one `Pocket` screen.
 - `<StoolRow>` is everybody in the order they sit, with a word or a number under each name. `<PocketBoard>` is the standings for eight. `<LayDown>` shows in which order to put the phones side by side.
 - `rowOf`, `sidesOf` and `gapsOf` are for the rules too.
 - One picture across several phones: every phone draws the same scene from the same plan and the same clock (`usePlayhead`), shifted by its place in the row. Phones are not equally wide and have edges, so let things cross a gap at full speed and never rest on one.
+- `<Words w h most>` sets a sentence or two as large as they fit into a box and breaks the line where a sentence ends, so that the second half of a joke has a line to itself.
 - What the neighbours must not see is shown only while a thumb is on it.
+- A button that opens a sheet has its second tap swallowed for about 400 ms, or a double tap presses whatever lies under the thumb now.
 
 ## Sound
 

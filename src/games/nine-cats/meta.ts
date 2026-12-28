@@ -18,7 +18,7 @@ const meta: GameMeta = {
   ],
   // One phone each and no TV: it is played sitting side by side.
   pocket: { only: true },
-  status: "draft",
+  status: "ready",
   color: "#c79bff",
   // While live messages are blocked: somebody's NO WAY should stop the count on the other phones, too.
   pollMs: 600,

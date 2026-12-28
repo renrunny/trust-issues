@@ -1,7 +1,7 @@
 /**
  * Every dish on the menu, every question a guest can ask, and what the kitchen
- * says afterwards. Server only: import it from rules.ts and told.ts, never from
- * a screen.
+ * says afterwards. Server only: a screen may know the names of the kinds and
+ * nothing else in here.
  *
  * Any dish can be the old fish and any can be the chef's best, so each has a
  * line for both: `old` is read under OLD FISH, `best` under CHEF'S BEST. Every
@@ -11,7 +11,7 @@
 /** What it looks like on a plate. One drawing for each is enough. */
 export type Kind = "fish" | "bird" | "meat" | "pasta" | "soup" | "salad" | "sandwich" | "pie" | "egg" | "potato" | "snack" | "sweet" | "pizza";
 
-export interface Item {
+interface Item {
   id: string;
   name: string;
   kind: Kind;
@@ -27,15 +27,15 @@ export const ITEMS: readonly Item[] = [
   ...of("fish", [
     ["haddock", 'Haddock "Surprise"', "It has been a long week for the haddock.", "The surprise is that it's wonderful."],
     ["catch", "Catch of a Day", "Nobody wrote down which day.", "The day was today. The boat is still wet."],
-    ["shrimp", "Shrimp, Several", "Several of them have been here since the opening.", "The chef lost count. That's good news for you."],
     ["salmon", "Salmon with Opinions", "Mostly about how long it has been waiting.", "Its opinion is butter. It's right."],
     ["fish-sticks", "Fish Sticks, Assembled", "Assembled under the previous owner.", "Assembled tonight, by somebody who cares."],
     ["trout", "Trout About Town", "It has been all over town. Twice.", "It came straight here. Smart trout."],
-    ["crab-cakes", "Crab Cakes, No Candles", "The party was some time ago.", "The chef made a wish. It came true."],
-    ["clams", "Clams, Not Talking", "They know what happened in that fridge.", "They opened up for the chef."],
     ["cod", "The Quiet Cod", "It has been quiet since Sunday.", "It's always the quiet ones."],
     ["halibut", "Halibut, Just Because", "Because it had to go to somebody.", "Because you deserve something nice."],
-    ["lobster", "Lobster, Semi-Retired", "It should have stayed retired.", "One last job, and it was a masterpiece."],
+    ["herring", "The Red Herring", "Everybody says it can't be this one. It is.", "Nobody ever suspects how good it is."],
+    ["flounder", "Flounder, Floundering", "It has been at it since Sunday.", "It found its feet. They're in butter."],
+    ["bass", "Sea Bass, Low Notes Only", "It has been going flat since Monday.", "The chef hit every one of them."],
+    ["sole", "The Sole Survivor", "All the others got out in time.", "The last one tonight, and the best one."],
   ]),
   ...of("bird", [
     ["duck", "Duck in a Mood", "It has been in that mood since Friday.", "The mood was excellent."],
@@ -48,6 +48,7 @@ export const ITEMS: readonly Item[] = [
     ["wing-prayer", "A Wing and a Prayer", "It's mostly prayer by now.", "The prayer worked."],
     ["crossed", "Chicken That Crossed the Road", "The crossing took three weeks.", "This plate is why."],
     ["two-ways", "Chicken Two Ways", "Neither way helped.", "You'll want a third."],
+    ["wings", "Wings, Grounded", "They've been grounded for two weeks.", "Let out early for good behavior."],
   ]),
   ...of("meat", [
     ["meatloaf", "Meatloaf: The Sequel", "Shot back to back with the first one. Years ago.", "Better than the original. It never happens."],
@@ -55,7 +56,6 @@ export const ITEMS: readonly Item[] = [
     ["ribs", "Ribs, Tickled", "Nobody in the kitchen is laughing.", "Eleven hours, low and slow. Somebody stayed up."],
     ["pot-roast", "Pot Roast from Memory", "The memory is fresh. The roast isn't.", "Grandma's memory. Never wrong once."],
     ["ham", "Ham, Unsupervised", "Nobody has looked in on it since Thursday.", "Left alone, it did everything right."],
-    ["meatballs", "Two Meatballs, Dating", "They met a very long time ago.", "They bring out the best in each other."],
     ["brisket", "Brisket, Taking Its Time", "It was due out on Wednesday.", "Fourteen hours. It refused to be rushed."],
     ["pork-chop", "The Boss's Pork Chop", "The boss sent it back. Twice.", "The boss is still looking for it."],
     ["beef", "Beef with Everybody", "Even the fridge wanted it gone.", "It settled everything with butter."],
@@ -95,11 +95,9 @@ export const ITEMS: readonly Item[] = [
   ]),
   ...of("sandwich", [
     ["burger", "Burger with Baggage", "Some of that baggage is from last year.", "It worked through it. It's in a good place."],
-    ["grilled-cheese", "Grilled Cheese, PhD", "It has been in there for nine years.", "Its thesis was butter."],
     ["club", "Club Sandwich, Members Only", "Founding member.", "You're in. Don't tell the others."],
     ["blt", "BLT, Hold the T", "We held the B and the L too long as well.", "No T, double B. Nobody has complained."],
     ["joseph", "Sloppy Joseph", "Sloppier by the day.", "Full name, clean collar, best behavior."],
-    ["hot-dog", "Hot Dog, Room Temperature", "It was hot on Saturday.", "It's a very warm room."],
     ["sub", "The Substitute Sub", "The regular sub called in sick. Smart sub.", "Everybody likes it better than the regular one."],
     ["reuben", "Reuben, Back from Vacation", "Three weeks away. None of it refrigerated.", "Rested, toasted, glad to be here."],
     ["tuna-melt", "Tuna Meltdown", "It happened on Monday. We don't talk about it.", "It all came out in the pan. Beautiful."],
@@ -114,6 +112,8 @@ export const ITEMS: readonly Item[] = [
     ["green-bean", "Green Bean Casserole, Unasked", "Nobody asked. For days.", "Crispy onions all the way down."],
     ["leftover", "Leftover Pie, First Edition", "First editions are very old. That's the point.", "Signed by the chef. In gravy."],
     ["potluck", "Potluck Pie", "The luck ran out on Thursday.", "Everybody brought their best one."],
+    ["apple-pie", "Apple Pie with an Alibi", "It says it was made today. Nobody saw it.", "The whole kitchen saw it leave the oven."],
+    ["cobbler", "Peach Cobbler, Also Fixes Shoes", "The shoes came out better.", "The shoes can wait."],
   ]),
   ...of("egg", [
     ["omelet", "Omelet, As Is", "As is. No returns.", "Three eggs, one flip, no mistakes."],
@@ -127,7 +127,6 @@ export const ITEMS: readonly Item[] = [
   ]),
   ...of("potato", [
     ["baked", "Baked Potato, Fully Dressed", "It's hiding something under the sour cream.", "Butter, chives, bacon. The whole outfit."],
-    ["fries", "Fries, Slightly Curly", "They were straight when they got here.", "Crisp, salty, and one surprise onion ring."],
     ["tots", "Tots in Formalwear", "They're dressed for their own funeral.", "Crispy little gentlemen."],
     ["mash", "Mashed Potatoes, Unmashed", "Nobody has touched them. For days.", "Crisp outside, soft inside. Never mash again."],
     ["scalloped", "Scalloped Potatoes, No Scallops", "There was one scallop. That was the problem.", "Cream, cheese, more cream. Nobody missed a scallop."],
@@ -138,30 +137,22 @@ export const ITEMS: readonly Item[] = [
   ]),
   ...of("snack", [
     ["nachos", "Nachos for One (Large)", "They were for one. That one left on Thursday.", "Every chip has cheese. Every single chip."],
-    ["wings", "Wings, Grounded", "They've been grounded for two weeks.", "Let out early for good behavior."],
-    ["onion-rings", "Onion Rings, Engaged", "It was a very long engagement.", "They said yes. So will you."],
-    ["pretzel", "Pretzel with Issues", "The main issue is its age.", "Warm, salted, fully at peace."],
-    ["cheese-plate", "Cheese Plate, One Cheese", "The other three got out in time.", "It's the right cheese."],
-    ["matinee", "Popcorn Shrimp, Matinee", "The matinee was yesterday.", "Standing ovation. Twice."],
-    ["mozzarella", "Mozzarella Sticks Together", "It does. It has since Monday.", "That cheese pull went on for a full minute."],
     ["dip", "Chips, Dip at Your Own Risk", "You were warned. It's right there in the name.", "The risk is that you won't share."],
-    ["pickles", "Pickles, Fried and Confused", "Pickled to last forever. They nearly have.", "Crunchy, salty, suddenly very sure of themselves."],
     ["platter", "Platter for the Table", "It was for a different table.", "The next table can't stop staring."],
-    ["peanuts", "Peanuts, Chef's Way", "The chef's way is not to check the date.", "Warm, salted, gone before you can share."],
+    ["seven-layer", "Seven-Layer Dip, Six Layers", "The seventh one walked out on its own.", "The chef ate the seventh. Wouldn't you?"],
+    ["load-bearing", "Nachos, Load-Bearing", "If we move them, the shelf comes down.", "Built by an engineer. Cheese on every beam."],
+    ["chips-salsa", "Chips and Salsa, Separated", "They stopped speaking weeks ago.", "They got back together for you."],
+    ["leaning", "The Leaning Tower of Nachos", "It didn't lean when we made it.", "It leans because of all the cheese."],
   ]),
   ...of("sweet", [
     ["cheesecake", "Humble Cheesecake", "It has a lot to be humble about.", "Best thing in the building. It won't say so."],
-    ["apple-pie", "Apple Pie with an Alibi", "It says it was made today. Nobody saw it.", "The whole kitchen saw it leave the oven."],
     ["birthday", "Birthday Cake, Not Yours", "It was Kevin's. He turned six. He's seven now.", "No birthday needed. The chef just felt like it."],
-    ["brownie", "Brownie, Middle Piece", "There's a reason nobody took the middle piece.", "The middle piece. You got the middle piece."],
-    ["banana", "Banana Split Decision", "The banana has gone to the dark side.", "Three judges, three tens."],
-    ["ice-cream", "Ice Cream, Relaxed", "It relaxed, froze, relaxed, and froze again.", "Soft, slow, in no hurry at all."],
-    ["gelatin", "Gelatin, Nervous", "It should be nervous.", "Nervous for nothing. It was a triumph."],
-    ["donut", "Day-Old Donut", "The sign has said that all week.", "It's ten minutes old. The sign is wrong."],
-    ["pudding", "Pudding Under Protest", "The protest is in its second week.", "It gave in. It's vanilla. It's lovely."],
-    ["fruit-cup", "Fruit Cup, Half Full", "The optimist who named it has left.", "All of it ripe, all on the same day."],
     ["carrot-cake", "Carrot Cake, Counts as Salad", "The carrot went first.", "The carrot is a formality. It's all frosting."],
-    ["cobbler", "Peach Cobbler, Also Fixes Shoes", "The shoes came out better.", "The shoes can wait."],
+    ["sponge", "Sponge Cake, Absorbent", "It has absorbed the whole fridge.", "It absorbed the butter. All of the butter."],
+    ["upside-down", "Upside-Down Cake, Right Side Up", "It has been both ways up since Sunday.", "Either way up, it's perfect."],
+    ["layer", "Layer Cake, Several Eras", "The bottom layer was here before the building.", "Every era was a golden one."],
+    ["wedding", "Wedding Cake, Runner-Up", "They picked the other one. That was in June.", "They picked the other one. They were wrong."],
+    ["farewell", "Farewell Cake", "It was supposed to leave before Gary did.", "Gary cried, and it wasn't about leaving."],
   ]),
   ...of("pizza", [
     ["slice-missing", "Pizza, One Slice Missing", "Somebody tried it. They haven't been back.", "The chef couldn't help it. You'll see why."],

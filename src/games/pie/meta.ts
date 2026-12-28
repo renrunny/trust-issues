@@ -17,7 +17,7 @@ const meta: GameMeta = {
   ],
   // One phone each and no TV: it is played sitting side by side.
   pocket: { only: true },
-  status: "draft",
+  status: "ready",
   color: "#ff9fb2",
 };
 

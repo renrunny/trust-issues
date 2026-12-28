@@ -25,7 +25,7 @@ import { z } from "zod";
 import type { Rng } from "@/game/rng";
 import { defineRules, refuse, type PlayerId, type Table } from "@/hub/contract";
 import { fairTime, pay, standings, zeros, type Scores } from "@/party/rules";
-import { mostOf, subject, type Kind, type Subject } from "./content";
+import { mostOf, subject, type Subject } from "./content";
 import { drawDeck } from "./deck";
 import {
   ASK_SECONDS,
@@ -107,7 +107,6 @@ export interface View {
   times: number;
   subject: {
     id: string;
-    kind: Kind;
     ask: string;
     /** For claimStart() and unitOf() in told.ts. */
     have: string;
@@ -132,8 +131,8 @@ export interface View {
   patient: boolean;
   /** Ask: this one replaces another that somebody would rather not answer. */
   instead: boolean;
-  /** Ask: "Not this one" can still be tapped, and how many people have to. */
-  nope: { open: boolean; need: number };
+  /** Ask: "Not this one" can still be tapped. */
+  nope: { open: boolean };
   /** From the climb on: who is in the count, and who was here and isn't. */
   in: PlayerId[];
   out: PlayerId[];
@@ -367,13 +366,13 @@ export default defineRules<State, Move, View>({
       n: s.n,
       of: ROUNDS,
       times: timesOf(s.n),
-      subject: { id: t.id, kind: t.kind, ask: t.ask, have: t.have, unit: t.unit, most: mostOf(t), only: t.most !== undefined, wild: wildFrom(paceOf(t)), look: !!t.look, tell: shown ? t.tell : null },
+      subject: { id: t.id, ask: t.ask, have: t.have, unit: t.unit, most: mostOf(t), only: t.most !== undefined, wild: wildFrom(paceOf(t)), look: !!t.look, tell: shown ? t.tell : null },
       ready: asking ? here(s).filter((id) => s.numbers[id] !== undefined) : [],
       counting: asking ? counting(s) : [],
       go: s.phase === "ask" && s.go,
       patient: s.phase === "ask" && s.patient,
       instead: asking && s.instead,
-      nope: { open: s.phase === "ask" && spares(s) > 0, need: nopesNeeded(here(s).length) },
+      nope: { open: s.phase === "ask" && spares(s) > 0 },
       in: s.in,
       out: s.out,
       climb: s.climb,
