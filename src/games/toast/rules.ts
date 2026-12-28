@@ -24,11 +24,11 @@ import { COUNT_IN, dashesOn, HEARD_ALL, plan, reportTimes, ROUNDS, RUN_SECONDS, 
 import { CUT_LINE, roundLine, yourLine } from "./told";
 
 /** Glasses out of the way, phones flat, and a word about the rules. */
-export const FIRST_READY_SECONDS = 45;
+const FIRST_READY_SECONDS = 45;
 /** The tally, complaints, and the button for the next round. */
-export const READY_SECONDS = 35;
+const READY_SECONDS = 35;
 /** More than half are ready: the others get this much longer, so that seven people don't wait half a minute for the eighth. */
-export const NUDGE_SECONDS = { first: 20, later: 12 } as const;
+const NUDGE_SECONDS = { first: 20, later: 12 } as const;
 /** With fewer than two there is no game, and the clock starts again. After this many times, four minutes or so, that was the game. */
 export const WAITS = 7;
 /** How long the last reports may take. */
@@ -322,7 +322,8 @@ export default defineRules<State, Move, View>({
     return [];
   },
 
-  scores: (s) => s.scores,
+  /** None at the top of the screen while the racks are filling: it would tell how the round went before they do. */
+  scores: (s) => (s.phase === "ready" && s.tally ? {} : s.scores),
 
   results(s, seats) {
     if (s.phase !== "over") return null;

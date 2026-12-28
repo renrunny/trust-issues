@@ -17,7 +17,9 @@ const meta: GameMeta = {
   ],
   // One phone each and no TV: it is played sitting side by side.
   pocket: { only: true, row: true },
-  status: "draft",
+  // The racks fill at the same second on all phones, about one after the round is over. Without live pings half of them would miss it.
+  pollMs: 500,
+  status: "ready",
   color: "#f2a65a",
 };
 

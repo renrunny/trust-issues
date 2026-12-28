@@ -528,7 +528,10 @@ describe("the show", () => {
       for (let n = 0; n <= 8; n++) {
         const r = rulingTimes({ why, lift: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, card: 0 })) });
         expect(rising([...r.lift, r.hush, r.judge, r.fall, r.official, r.points, r.end])).toBe(true);
-        expect(r.end).toBeLessThan(14);
+        expect(r.end).toBeLessThan(15.5);
+        // Every face can be looked at, and the last one is waited for.
+        r.lift.slice(1).forEach((at, i) => expect(at - r.lift[i]).toBeGreaterThan(0.7));
+        if (n > 1) expect(r.lift[n - 1] - r.lift[n - 2]).toBeGreaterThan(1.1);
       }
     expect(rising([TIP_TIMES.rock, TIP_TIMES.tip, TIP_TIMES.slide, TIP_TIMES.end])).toBe(true);
   });
@@ -539,10 +542,10 @@ describe("what is said", () => {
 
   it("says how many are too many", () => {
     expect([2, 3, 4, 8].map(tipRule)).toEqual([
-      "Both of you under the same one, and it tips over.",
-      "All three of you under the same one, and it tips over.",
-      "Three coasters under the same one, and it tips over.",
-      "Five coasters under the same one, and it tips over.",
+      "If you both pick it, it tips over.",
+      "If all three pick it, it tips over.",
+      "If three of you pick it, it tips over.",
+      "If five of you pick it, it tips over.",
     ]);
   });
 
