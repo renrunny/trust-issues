@@ -6,6 +6,9 @@ for a century or more. Names, wording and art are our own; no branded game is co
 The split is always the same. **The TV is the table, the phone is your hand.** Anything everybody could see at a real
 table is on the TV. Anything you would hold close to your chest is on your phone only.
 
+Every one of them also plays without a TV: then the whole table is on every phone. What is different there stands under
+"On phones alone" with each game; everything else is the same.
+
 ## House rules for every game
 
 1. **You can always see whose turn it is and what just happened**, from the couch, in one line of plain words.
@@ -35,6 +38,9 @@ table is on the TV. Anything you would hold close to your chest is on your phone
 - Lowest score wins. A match is four hands by default: left, right, across, keep
   (with 3, 5 or 6 players: left, right, keep, left). Or it ends after the hand in which
   somebody reaches 50 or 100 points, or after a single hand. Option: the jack of diamonds takes 10 points off (default off).
+- On phones alone: 3 to 8, and three friends play without a computer player. With 7 take out 2D, 2C and 3D (seven cards
+  each), with 8 also 3C (six each); the lowest club left still starts. They pass like 5 and 6 do. People sit side by side,
+  so it is "one seat along" and "one seat back" instead of left and right.
 
 ### Spades (4 in partnerships)
 - Partners sit across from each other, and computer players take the empty seats. Spades are always trumps. 13 tricks.
@@ -44,6 +50,7 @@ table is on the TV. Anything you would hold close to your chest is on your phone
   bag costs 100. Nil made: plus 100; nil broken: minus 100, and those tricks still help the partner.
 - Match to 150 by default, about 20 minutes (or 250, 500, or a single hand). If both sides pass it in one hand the
   higher score wins. A side that falls to minus 200 loses.
+- On phones alone: the same, always four seats. The trick that puts a bid out of reach stays up a little longer.
 
 ### Crazy Eights (2 to 7)
 - 5 cards each (7 with 2 players). Two packs with 6 or more players. Match the suit or the rank of the top card.
@@ -82,6 +89,8 @@ table is on the TV. Anything you would hold close to your chest is on your phone
 - A hand that drags on ends after 10 rounds of the table, and the fewest cards wins.
 - First with no cards left, after surviving the last call, wins. The rest are placed by how many cards they hold.
 - A match is 1 hand by default (or 3).
+- On phones alone: from 3 seats, and 12 seconds to say whether you believe it. The phone of whoever just played says
+  "Look innocent." and nothing else, because somebody sits next to it.
 
 ### Trapdoor (3 to 6, best with 4)
 Our own cousin of Cheat, with the nerves of One More Door.
@@ -97,6 +106,8 @@ Our own cousin of Cheat, with the nerves of One More Door.
   Fall: minus 400, and you get a fresh set of six boards. You are never out of the game.
 - New cards for everybody after every call. Whoever stepped on the trapdoor starts the next round. 10 rounds by default
   (or 6, or 15). Most points wins.
+- On phones alone: 3 to 8. With 7 or 8 players six tens join the pack, and everybody gets four cards. After the last round
+  there is a list of who won and who got away with how many lies.
 
 ### President (3 to 8)
 - The whole pack is dealt. Lead any one card, pair, three or four of a kind. Each next player beats it with the same
@@ -123,6 +134,7 @@ Our own cousin of Cheat, with the nerves of One More Door.
   Option "one is left": the old way, where whoever is out watches the rest. If a hand would put everybody still in out at
   the same time, it doesn't count.
 - The player to the left of the dealer starts, and the deal moves on.
+- On phones alone: from 3 seats, and a knock stays up for 2.6 seconds instead of 1.6.
 
 ### Oh Heck (3 to 7)
 - Hands get smaller: 7 cards, then 6, down to 1 (with 7 players: from 7 too). One card is turned up for trumps. Option
@@ -139,6 +151,7 @@ Our own cousin of Cheat, with the nerves of One More Door.
   you go again. Nothing: go fish. Draw one, and if it is what you asked for, go again.
 - Four of a kind is a book and goes on the table. An empty hand draws a new card. When the pond is empty and nobody has
   cards, most books wins.
+- On phones alone: two people can play without a computer player. A question and what came of it are told in one line.
 
 ### Liar's Dice (2 to 8)
 - Three dice each (option: five, the old way, about twice as long), rolled in secret. Bid how many dice of one number
@@ -154,6 +167,8 @@ Our own cousin of Cheat, with the nerves of One More Door.
 - "Spot on" (option, default off): instead of calling liar, say that the bid is exactly right. If it is, you get a die
   back (never more than you started with); if not, you lose one.
 - Phones say what a beginner needs: "You hold 2 fours. 9 dice are hidden."
+- On phones alone: from 3 seats. Three seconds of "Liar!" before the cups go up, and then the dice stay up until people
+  have tapped "Carry on" (14 seconds at least).
 
 ### Ten Thousand (2 to 8)
 - Six dice. After every roll set aside at least one die that scores, then bank or roll the rest. Nothing scores: bust, and
@@ -162,6 +177,9 @@ Our own cousin of Cheat, with the nerves of One More Door.
   six 1,500. Three pairs 1,500.
 - First to 5,000 (default), 10,000 or 3,000 triggers one last turn for everyone else. Highest wins.
 - Option "leftovers": after a bank the next player may roll the dice that were left and play on for those points as well.
+- On phones alone: whoever is watching can shout "Roll!" or "Bank!" at the player with the dice. It is a bubble under their
+  name, changes nothing, and is gone with the next roll. The pauses are shorter, because turns come round slowly. After the
+  last turn there is a list with everybody's total, best turn and busts.
 
 ### Yacht (1 to 8), everybody at once
 - The game of 1938 from which the famous one comes. Five dice, three rolls, keep what you like between them. Then fill
@@ -169,6 +187,8 @@ Our own cousin of Cheat, with the nerves of One More Door.
   (30), big straight 2-6 (30), choice (sum), yacht (50).
 - Everybody rolls on their own phone at the same time, so there is no waiting. 12 rounds, or 6 rounds with half the boxes
   chosen by each player. Highest total wins.
+- On phones alone: 90 seconds a round instead of 75. What everybody rolled stays up until people have tapped "Carry on".
+  Somebody alone plays alone, without a computer player.
 
 ### Dominoes (2 to 4)
 - Double-six set. 7 tiles each with 2 players, 5 with 3 or 4. The highest double starts (or the heaviest tile). Match an open end. Can't:
@@ -176,6 +196,8 @@ Our own cousin of Cheat, with the nerves of One More Door.
 - First out scores the dots in everyone else's hand. Everyone stuck: the lightest hand wins and scores the difference.
 - "All fives" (option): every time the open ends add up to a multiple of five you score that number at once.
 - A match is to 100 by default (or a single hand, or 200).
+- On phones alone: 2 to 8. From 5 players on with the double-nine set: 55 tiles, five each, the rest to draw from. A hand
+  pays much more then, so 100 points is often a single hand.
 
 ### Texas Hold'em (2 to 8), play chips only
 - 1,000 chips each, two cards on your phone, five on the TV. No-limit betting: fold, check, call, raise. Blinds go up
@@ -183,10 +205,11 @@ Our own cousin of Cheat, with the nerves of One More Door.
 - Out of chips? The Loan Shark hands you another 500, up to twice, and takes it off your total at the end. So nobody sits
   out.
 - 10 hands by default (or 20, or until one player has everything). Most chips, less loans, wins.
+- On phones alone: from 3 seats. Chips, loans and totals are counted in a step of their own before the end.
 
 ## Phones only
 
-Ten games a bar knows, for rooms without a TV. The same house rules, and everybody holds the whole table in their hand.
+Ten more games a bar knows, only for rooms without a TV. The same house rules, and everybody holds the whole table in their hand.
 
 ### Cribbage (2 to 4, best with 2; one person gets a computer player)
 - 52 cards, everybody for themselves. Two players get six cards each and lay two away; three or four get five and lay
