@@ -35,7 +35,7 @@ export const DODGE = 3;
 /** For whoever threw it. */
 export const HIT: Readonly<Record<Kind, number>> = { cream: 4, frozen: 7 };
 /** How many rounds later it lands. One of these, all equally likely. */
-export const FLIGHTS: Readonly<Record<Kind, readonly number[]>> = { cream: [1], frozen: [2, 3, 4] };
+const FLIGHTS: Readonly<Record<Kind, readonly number[]>> = { cream: [1], frozen: [2, 3, 4] };
 /** The last round counts double, and it is dark: nobody is told whether something is coming. */
 export const LAST_TIMES = 2;
 /** After so many rounds without an answer somebody is away: no longer waited for, and no longer thrown at. */
@@ -87,7 +87,7 @@ export interface Landing {
   flinches: number;
 }
 
-export type Did = "snack" | "duck" | "throw" | "nothing";
+type Did = "snack" | "duck" | "throw" | "nothing";
 
 /** What everybody gets to see when hands are off. Worked out once. */
 export interface Outcome {
@@ -190,14 +190,14 @@ export interface Timeline {
 
 const ACTS = 0.4;
 const HUSH = 1.5;
-/** The whistle, from the hush to the first thing that lands. */
-const WHISTLE = 1;
+/** From the hush to the first thing that lands. */
+export const WHISTLE = 1;
 /** Between two hits. */
 const GAP = 0.55;
 /** Before the last hit, if it isn't the only one. */
 const HOLD = 0.9;
 
-export function showTimes(o: Pick<Outcome, "landings" | "flinched">, last = false): Timeline {
+export function showTimes(o: { landings: readonly Pick<Landing, "how">[]; flinched: readonly unknown[] }, last = false): Timeline {
   const first = HUSH + WHISTLE;
   const misses = o.landings.filter((l) => l.how === "ducked").length;
   const rest = o.landings.length - misses;
@@ -209,14 +209,15 @@ export function showTimes(o: Pick<Outcome, "landings" | "flinched">, last = fals
     if (i >= misses && i > 0) t += i === o.landings.length - 1 ? Math.max(gap, HOLD) : gap;
     lands.push(t);
   });
-  const after = last ? 1.6 : 0;
+  const after = last ? 1.4 : 0;
   if (!o.landings.length) {
     // Nothing came. If somebody was under the counter for it, that is the show.
-    const peek = first + 0.3;
+    const peek = first + 0.6;
     const line = o.flinched.length ? peek + 0.9 : HUSH;
-    return { acts: ACTS, hush: HUSH, lands, peek, line, points: line + 0.5, end: line + 2.2 + after };
+    return { acts: ACTS, hush: HUSH, lands, peek, line, points: line + (o.flinched.length ? 0.9 : 0.5), end: line + 2.2 + after };
   }
-  const peek = t + 0.8;
-  const line = t + 1.4;
-  return { acts: ACTS, hush: HUSH, lands, peek, line, points: line + 0.7, end: line + 3 + after };
+  // Whoever has it on looks out of it first. Then everybody looks at whoever threw it, then come the words, and only then the points.
+  const peek = t + (rest ? 1.4 : 0.8);
+  const line = peek + 0.5;
+  return { acts: ACTS, hush: HUSH, lands, peek, line, points: line + 1.1, end: line + 2.8 + after };
 }

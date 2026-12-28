@@ -1,0 +1,146 @@
+/* Try the Fish. 16 units of the scene to the rem, 390 across, and all sizes in units are set where the plan is. */
+
+.try-the-fish { display: flex; flex: 1; flex-direction: column; margin-block: -1rem -1.25rem; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.try-the-fish-under { position: absolute; right: 0; bottom: 0; left: 0; height: 4.5rem; }
+.try-the-fish-night { position: absolute; z-index: 50; inset: 0; pointer-events: none; }
+.try-the-fish h1, .try-the-fish h2, .try-the-fish strong { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; text-wrap: balance; }
+
+.try-the-fish-paper { position: absolute; top: 0; left: 0; width: 24.375rem; overflow: visible; pointer-events: none; }
+.try-the-fish-over { z-index: 4; }
+.try-the-fish-front-paper { z-index: 6; }
+.try-the-fish-moves { will-change: transform, opacity; }
+
+/* ---- What is going on ---- */
+.try-the-fish-words { position: absolute; z-index: 40; top: 0; right: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2rem; padding-inline: 1.1rem; color: #fff1d6; text-align: center; pointer-events: none; }
+.try-the-fish-words > p { color: #ffc98a; font-size: 1.19rem; font-weight: 700; line-height: 1.15; text-wrap: balance; }
+.try-the-fish-below { gap: 0.4rem; }
+.try-the-fish-below > p { color: #fff1d6; }
+
+.try-the-fish-figure { position: absolute; z-index: 2; top: 0; left: 0; width: 0; height: 0; }
+.try-the-fish-figure > div { position: absolute; bottom: -0.08em; left: -0.62em; width: 1.24em; height: 1.27em; }
+
+/* ---- The menu ---- */
+.try-the-fish-page { position: absolute; z-index: 10; top: 0; right: 0; left: 0; background: #fbeed2; color: #22143f; touch-action: none; }
+.try-the-fish-page > header { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; padding: 0.3rem 1rem 0.2rem; text-align: center; }
+.try-the-fish-page > header > p { color: #8a4417; font-size: 1.12rem; font-weight: 800; line-height: 1.2; }
+.try-the-fish-page > footer { display: flex; align-items: center; justify-content: center; padding-inline: 1rem; text-align: center; }
+.try-the-fish-page > footer > p { font-weight: 800; line-height: 1.12; text-wrap: balance; }
+.try-the-fish-row { position: relative; display: flex; align-items: center; gap: 0.55rem; padding: 0 0.9rem 0 0.5rem; overflow: hidden; border-top: 0.19rem solid #22143f; }
+.try-the-fish-row:nth-last-child(2) { border-bottom: 0.19rem solid #22143f; }
+.try-the-fish-row > h2 { position: relative; flex: 1; min-width: 0; line-height: 1.08; }
+.try-the-fish-plate { position: relative; flex: none; overflow: visible; transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1); }
+
+/* Somebody a yard away has to see which one it is, so all the others go out like lamps. */
+.try-the-fish-page[data-down] { background: #1d2a33; }
+.try-the-fish-page[data-down] > header > p { color: #c9a27c; }
+.try-the-fish-page[data-down] > header > h1, .try-the-fish-page[data-down] > footer { color: #fff1d6; }
+.try-the-fish-page[data-down] > .try-the-fish-row:not([data-lit]) > .try-the-fish-plate { opacity: 0.26; }
+.try-the-fish-page[data-down] > .try-the-fish-row:not([data-lit]) > h2 { color: #8d9aa0; }
+.try-the-fish-row[data-lit] { background: #ffe2a0; }
+.try-the-fish-row[data-lit] > .try-the-fish-plate { transform: translateY(-0.4rem) scale(1.06); transform-origin: 30% 80%; }
+
+.try-the-fish-fill { position: absolute; inset: 0; background: #ff9a3c; transform: translateX(-107%); will-change: transform; }
+.try-the-fish-fill > svg { position: absolute; top: 0; bottom: 0; left: calc(100% - 0.06rem); width: 1.5rem; height: 100%; }
+.try-the-fish-mark { position: absolute; top: 50%; width: 3.1rem; margin: -2rem 0 0 -1.55rem; color: #c75f1f; opacity: 0.3; transform: rotate(9deg); pointer-events: none; }
+.try-the-fish-mark > svg { width: 100%; }
+
+/* Its front, hinged on the left. */
+.try-the-fish-hinge { position: absolute; z-index: 20; top: 0; right: 0; left: 0; perspective: 60rem; perspective-origin: 60% 50%; }
+.try-the-fish-cover { position: absolute; inset: 0; transform-origin: 0 50%; transition: transform 0.5s cubic-bezier(0.45, 0, 0.3, 1) 0.3s, visibility 0s 0.3s; will-change: transform; }
+.try-the-fish-hinge[data-ajar] > .try-the-fish-cover { transform: rotateY(-13deg); transition: transform 0.7s cubic-bezier(0.45, 0, 0.3, 1); }
+.try-the-fish-hinge[data-open] { pointer-events: none; }
+.try-the-fish-hinge[data-open] > .try-the-fish-cover { visibility: hidden; transform: rotateY(-104deg); transition: transform 0.42s cubic-bezier(0.5, 0, 0.8, 0.6), visibility 0s 0.42s; }
+.try-the-fish-front { position: absolute; top: 1.75rem; right: 1.7rem; left: 3.4rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0.35rem; padding: 0.6rem 0.4rem; color: #22143f; text-align: center; }
+.try-the-fish-front > p { max-width: 100%; font-size: 1.19rem; font-weight: 700; line-height: 1.18; text-wrap: balance; }
+.try-the-fish-front > p[data-last] { font-size: 1.44rem; font-weight: 800; }
+.try-the-fish-front > .try-the-fish-sub { margin-top: -0.1rem; font-weight: 800; }
+.try-the-fish-frame { position: relative; container-type: size; flex: 1 1 0; width: 100%; min-height: 6rem; overflow: hidden; border: 0.28rem solid #22143f; border-radius: 50% 48% 52% 49% / 46% 50% 47% 52%; background: #1d5a61; }
+.try-the-fish-frame > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; }
+.try-the-fish-frame > span { position: absolute; bottom: -0.2em; left: 50%; width: 1.24em; height: 1.27em; margin-left: -0.62em; font-size: 14rem; font-size: min(98cqw, 94cqh); }
+.try-the-fish-reads { position: absolute; bottom: 0.1em; left: 50%; width: 0.84em; margin-left: -0.42em; overflow: visible; }
+@keyframes try-the-fish-sway { 0%, 60%, 100% { transform: none; } 70%, 88% { transform: translateY(0.06em); } }
+.try-the-fish-sway { animation: try-the-fish-sway 3.4s ease-in-out infinite; }
+
+/* ---- The tray ---- */
+.try-the-fish-note { position: absolute; z-index: 12; top: 0; left: 0; display: flex; min-height: 0; align-items: center; justify-content: center; padding: 0; border-radius: 0; background: none; box-shadow: none; touch-action: none; }
+.try-the-fish-note[data-down] { background: none; box-shadow: none; filter: none; }
+.try-the-fish-note > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.try-the-fish-note-words { position: relative; max-width: 9rem; margin-top: -0.75rem; color: #22143f; font-size: 1.44rem; font-weight: 800; line-height: 1.02; letter-spacing: -0.01em; }
+.try-the-fish-slip { position: absolute; z-index: 45; top: 0; right: 0; left: 0; color: #22143f; pointer-events: none; }
+.try-the-fish-slip > div { position: absolute; right: 2.2rem; left: 1.7rem; display: flex; align-items: center; gap: 0.6rem; }
+.try-the-fish-slip > div > svg { flex: none; overflow: visible; }
+.try-the-fish-slip p { display: flex; text-wrap: balance; min-width: 0; flex-direction: column; line-height: 1.12; }
+.try-the-fish-slip strong { font-size: 1.62rem; line-height: 1; }
+.try-the-fish-slip b { font-size: 1.25rem; font-weight: 800; }
+.try-the-fish-slip span { font-size: 0.94rem; font-weight: 700; opacity: 0.72; }
+.try-the-fish-slip [data-old] strong { color: #6a5a96; }
+.try-the-fish-slip [data-best] strong { color: #c23a24; }
+.try-the-fish-slip div:not([data-old]):not([data-best]) > p > span { font-size: 1.12rem; }
+
+/* ---- The table ---- */
+.try-the-fish-served { position: absolute; z-index: 8; top: 0; left: 0; width: 0; height: 0; will-change: transform; }
+.try-the-fish-thing { position: absolute; overflow: visible; }
+.try-the-fish-place { position: absolute; z-index: 9; top: 0; left: 0; width: 0; height: 0; }
+.try-the-fish-place > span { position: absolute; display: flex; height: 1.72rem; margin-top: -0.86rem; align-items: center; justify-content: center; border: 0.22rem solid #22143f; border-bottom-width: 0.34rem; border-radius: 0.15rem 0.2rem 0.1rem 0.22rem; background: #fffaf0; color: #22143f; font-weight: 800; line-height: 1; white-space: nowrap; }
+
+.try-the-fish-verdicts { position: absolute; z-index: 41; top: 0; right: 0.75rem; left: 0.75rem; display: flex; justify-content: space-around; color: #fff1d6; text-align: center; }
+.try-the-fish-verdicts > div { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 0.35rem; padding-top: 0.35rem; }
+.try-the-fish-verdicts > div:not(:only-child) { justify-content: flex-start; padding-top: 0.6rem; }
+@keyframes try-the-fish-stamp { from { opacity: 0; transform: rotate(5deg) scale(1.9); } 60% { opacity: 1; transform: rotate(-3deg) scale(0.94); } to { transform: rotate(-2deg); } }
+.try-the-fish strong[data-fate] { display: inline-block; padding: 0.06em 0.42em 0.12em; border: 0.16rem solid #22143f; border-radius: 0.2em 0.12em 0.18em 0.1em; background: #fbeed2; color: #22143f; line-height: 1.12; transform: rotate(-2deg); animation: try-the-fish-stamp 0.2s ease-out; white-space: nowrap; }
+.try-the-fish strong[data-fate="old"] { background: #cbc5dc; }
+.try-the-fish strong[data-fate="best"] { background: #d9482f; color: #fff6e2; }
+.try-the-fish-verdicts p { font-weight: 700; line-height: 1.12; text-wrap: balance; }
+
+.try-the-fish-tip { position: absolute; z-index: 42; top: 0; left: 0; width: 0; height: 0; will-change: transform, opacity; }
+.try-the-fish-tip > svg { position: absolute; overflow: visible; transform: translate(-50%, -50%); }
+.try-the-fish-tip text { fill: #22143f; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.04em; }
+
+/* ---- What is left ---- */
+.try-the-fish-left { position: absolute; z-index: 30; right: 0; left: 0; overflow: hidden; color: #22143f; }
+@keyframes try-the-fish-line { from { opacity: 0; } to { opacity: 1; } }
+/* Not before the plate is out of the way. */
+.try-the-fish-left p { display: flex; align-items: center; justify-content: center; padding-inline: 1rem; font-weight: 800; line-height: 1.12; text-align: center; text-wrap: balance; animation: try-the-fish-line 0.2s ease-out 0.22s both; }
+.try-the-fish-strip { position: absolute; left: 0; width: 24.375rem; overflow: visible; }
+@keyframes try-the-fish-slide { from { transform: translateY(8rem) rotate(3deg); } to { transform: none; } }
+.try-the-fish-card, .try-the-fish-cards { position: absolute; inset: 0; }
+.try-the-fish-card { animation: try-the-fish-slide 0.36s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+.try-the-fish-row-of { position: absolute; right: 0; left: 0; display: flex; justify-content: center; }
+.try-the-fish-row-of > li { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
+.try-the-fish-row-of > li[data-me] { border-radius: 0.5rem; background: #ffffff8c; }
+.try-the-fish-row-of b { position: relative; z-index: 2; max-width: 100%; overflow: hidden; font-weight: 800; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.try-the-fish-row-of i { position: absolute; z-index: 2; top: 0; left: calc(50% + 0.25rem); display: flex; min-width: 1.45rem; height: 1.45rem; align-items: center; justify-content: center; border: 0.14rem solid #22143f; border-radius: 50%; background: #ffc56b; font-size: 0.86rem; font-style: normal; font-weight: 800; letter-spacing: -0.05em; line-height: 1; }
+.try-the-fish-tiny { height: 1.7rem; }
+.try-the-fish-tiny > svg { width: 2.9rem; height: 1.7rem; overflow: visible; }
+
+.try-the-fish-whose { position: absolute; z-index: 20; top: 0; left: 0; display: flex; flex-direction: column; align-items: center; margin-left: -6rem; color: #22143f; line-height: 1.1; text-align: center; }
+.try-the-fish-whose > b { font-weight: 800; }
+.try-the-fish-whose > span { font-size: 1.16rem; font-weight: 700; }
+
+/* ---- Pages ---- */
+.try-the-fish-board { position: absolute; right: 1rem; left: 1rem; }
+.try-the-fish-board > p { margin-top: 0.3rem; color: #fff1d6; font-size: 1.25rem; font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance; }
+.try-the-fish-button { position: absolute; z-index: 40; right: 3rem; left: 3rem; min-height: 4.25rem; border: 0.28rem solid #22143f; border-bottom-width: 0.5rem; border-radius: 0.5rem 0.65rem 0.45rem 0.6rem; background: #ff9a3c; color: #22143f; font-size: 1.75rem; font-weight: 800; }
+.try-the-fish-button:active { border-bottom-width: 0.28rem; transform: translateY(0.22rem); }
+.try-the-fish-foot { position: absolute; z-index: 40; right: 0; bottom: 0.8rem; left: 0; color: #22143f; font-size: 1.06rem; font-weight: 700; text-align: center; }
+.try-the-fish-stools { position: absolute; z-index: 20; right: 0.5rem; left: 0.5rem; color: #22143f; }
+.try-the-fish-stools > p { margin-bottom: 0.6rem; font-size: 1.31rem; font-weight: 800; text-align: center; }
+
+.try-the-fish-bill { position: absolute; inset: 0; color: #22143f; }
+@keyframes try-the-fish-feed { from { transform: translateY(-104%); } to { transform: none; } }
+.try-the-fish-prints { animation: try-the-fish-feed 0.7s cubic-bezier(0.3, 0, 0.3, 1) both; }
+.try-the-fish-bill > h1 { position: absolute; right: 0; left: 0; display: flex; align-items: center; justify-content: center; }
+.try-the-fish-bill > ol { position: absolute; right: 2.6rem; left: 2.7rem; }
+.try-the-fish-bill li { display: flex; align-items: center; gap: 0.5rem; animation: try-the-fish-line 0.2s ease-out both; }
+.try-the-fish-bill li > b { flex: none; width: 7.4rem; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+.try-the-fish-bill li > span { display: flex; min-width: 0; flex: 1; align-items: center; justify-content: flex-end; line-height: 1; }
+.try-the-fish-bill li i { color: #8a6f42; font-size: 1.06rem; font-style: normal; font-weight: 700; }
+.try-the-fish-bones { width: 1em; height: 0.47em; }
+.try-the-fish-sum { position: absolute; right: 2.6rem; left: 2.6rem; display: flex; flex-direction: column; justify-content: center; gap: 0.35rem; text-align: center; }
+.try-the-fish-sum > p { font-weight: 800; line-height: 1.12; text-wrap: balance; animation: try-the-fish-line 0.3s ease-out both; }
+
+@keyframes try-the-fish-held { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-0.5rem) rotate(1.5deg); } }
+.try-the-fish-held { transform-origin: 0 0; animation: try-the-fish-held 1.1s ease-in-out infinite; }
+.try-the-fish-crowd { position: absolute; z-index: 12; right: 0; left: 0; display: flex; align-items: flex-end; justify-content: center; }
+.try-the-fish-crowd > li { display: flex; min-width: 0; justify-content: center; }
+.try-the-fish-crowd > li > span { display: block; flex: none; width: 1.24em; margin-bottom: -0.3em; }

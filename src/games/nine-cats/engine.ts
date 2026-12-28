@@ -253,18 +253,22 @@ export interface Shown extends Outcome {
   wild: number;
 }
 
+/** How long the last blind stays down once everything else is still. Time enough to look up at whoever it belongs to. */
+export const HUSH = 1.5;
+
 export function showTimes({ rows }: Pick<Outcome, "rows">): ShowTimes {
-  const caller = 0.4;
+  // Not at once: half a second later the last phone has heard of it, too.
+  const caller = 0.6;
   const gap = rows.length <= 3 ? 1.5 : rows.length <= 4 ? 1.3 : rows.length <= 6 ? 1.1 : 0.95;
   const turns: number[] = [];
-  let t = 2.6;
+  let t = 2.8;
   rows.forEach((r, i) => {
-    if (i > 0 && i === rows.length - 1) t += 1.2;
+    if (i > 0 && i === rows.length - 1) t += HUSH;
     turns.push(cents(t));
     // Zero, zero, zero. They go quickly, and that is the joke.
     t += r.n === 0 ? Math.min(gap, 0.75) : gap;
   });
-  const last = turns[turns.length - 1] ?? 2.6;
+  const last = turns[turns.length - 1] ?? t;
   const verdict = cents(last + 1.6);
-  return { caller, turns, hush: cents(last - 1.2), verdict, points: cents(verdict + 1.7), end: cents(verdict + 3.9) };
+  return { caller, turns, hush: cents(last - HUSH), verdict, points: cents(verdict + 1.7), end: cents(verdict + 3.9) };
 }

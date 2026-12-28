@@ -36,7 +36,7 @@ import {
 import { FINE, item, ITEMS, QUESTIONS } from "@/games/try-the-fish/menu";
 import meta from "@/games/try-the-fish/meta";
 import rules, { drawMenus, type State, type View } from "@/games/try-the-fish/rules";
-import { billLines, billOf, fingerLine, hintLine, mates, walkLine, type Tally } from "@/games/try-the-fish/told";
+import { billLines, billOf, fingerLine, hasLeft, hintLine, mates, walkLine, type Tally } from "@/games/try-the-fish/told";
 import { TestTable } from "../hub/harness";
 
 const SIZES = [2, 3, 4, 5, 6, 7, 8];
@@ -513,6 +513,19 @@ describe("real life", () => {
     expect(state(t).tables).toHaveLength(1);
   });
 
+  it("doesn't wait for a waiter whose guest has left, and holds nothing against them", () => {
+    const t = table(4);
+    const [a, b] = state(t).tables;
+    t.leave(a.guests[0]);
+    expect(rules.waiting(state(t))).toEqual([b.waiter]);
+    read(t, b.waiter);
+    expect(state(t).open).toBe(true);
+    toPhase(t, "sell");
+    eat(t, b.guests[0], "fine");
+    toPhase(t, "lift");
+    expect(state(t).missed[a.waiter] ?? 0).toBe(0);
+  });
+
   it("shows no lid to anybody when there is nothing under one", () => {
     const t = toMenu(table(4));
     for (const { guests } of state(t).tables) t.leave(guests[0]);
@@ -589,6 +602,10 @@ describe("the end", () => {
     expect(end([14, 8, 8], [0, 1, 2]).places).toEqual({ p1: 1, p2: 3, p3: 2 });
   });
 
+  it("leaves the last picture up long enough for whoever looks up late", () => {
+    expect(end([9, 14, 11], [5, 0, 0]).after).toBeGreaterThan(4);
+  });
+
   it("knows who ate the most old fish and who sold the most", () => {
     const t = table(2);
     const eaten: Record<string, number> = { p1: 0, p2: 0 };
@@ -653,6 +670,11 @@ describe("what the screens say", () => {
     expect(walkLine(["a"], seen("d"), name)).toBe("If Ana isn't right beside you, get up. Waiters walk.");
     // Then they swap jobs, and whoever walked is standing there already.
     expect(walkLine(["d"], seen("a"), name, true)).toBeNull();
+  });
+
+  it("says so when somebody has gone home", () => {
+    expect(hasLeft(["Ana"])).toBe("Ana has left.");
+    expect(hasLeft(["Ana", "Bo"])).toBe("Ana and Bo have left.");
   });
 
   it("writes a true bill for nobody, for one, for some and for everybody", () => {

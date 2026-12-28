@@ -5,13 +5,13 @@ import { subject, SUBJECTS, type Kind, type Subject } from "./content";
 import { ROUNDS, SPARES } from "./engine";
 
 /** Two people need more to count than eight: below this many between all of them it is over before it began. */
-export const ENOUGH = 2.8;
+const ENOUGH = 2.8;
 export const enoughFor = (s: Subject, people: number): boolean => s.typ * people >= ENOUGH;
 
 /** At most this many with three digits in a game. */
 const BIG = 2;
 /** The very first subject a room ever gets. It is the one in the title and in "How to play", so it explains the game. */
-export const OPENER = "cats";
+const OPENER = "cats";
 /** What the first subject of a game is like: small, quick, and nothing to dig out of a pocket. */
 const easy = (s: Subject) => !s.big && !s.look && !s.most && s.typ <= 5;
 /** The last one counts three times, so it is about people and not about who can count pockets. A spare can end up there, too. */
@@ -19,9 +19,9 @@ const last = (s: Subject) => !s.big && !s.look && s.typ >= 1.4;
 
 /**
  * Draws a whole game and some spares for "Not this one". Never seen first, then
- * whatever was longest ago; cats before anything else. About a third of each kind and never two of a kind
- * running, at most one of a lookalike set. If the pile runs thin, the pickiest
- * rule goes first.
+ * whatever was longest ago; cats before anything else. About a third of each
+ * kind and never two of a kind running, at most one of a lookalike set. If the
+ * pile runs thin, the pickiest rule goes first.
  */
 export function drawDeck(rng: Rng, seen: Readonly<Record<string, number>>, people: number): string[] {
   const pile = shuffle(SUBJECTS, rng).sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0));

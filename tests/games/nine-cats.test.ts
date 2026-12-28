@@ -647,7 +647,8 @@ describe("the show", () => {
         expect(s.turns).toHaveLength(n);
         expect(s.turns[0]).toBeGreaterThan(s.caller + 1.5);
         for (let i = 1; i < n; i++) expect(s.turns[i] - s.turns[i - 1]).toBeGreaterThan(0.7);
-        expect(s.turns[n - 1] - s.hush).toBeCloseTo(1.2);
+        expect(s.turns[n - 1] - s.hush).toBeCloseTo(E.HUSH);
+        expect(s.hush - s.turns[n - 2]).toBeGreaterThan(0.7);
         expect(s.end).toBeGreaterThan(9);
         expect(s.end).toBeLessThan(17);
         expect(s.caller < s.turns[0] && s.turns[n - 1] < s.verdict && s.verdict < s.points && s.points < s.end).toBe(true);
