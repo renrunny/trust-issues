@@ -146,29 +146,40 @@ export function OverPhone({ hub, room, table, me, onLook }: { hub: Hub; room: Ro
   const mine = entry?.places.find((p) => p.id === me.id);
   const counted = entry?.places.some((p) => p.crowns > 0) ?? false;
   const first = counted && mine?.place === 1;
+  const title =
+    !mine || !counted ? "That's a game"
+    : entry?.together && !entry.alone ? `You all ${entry.together}`
+    : first ? "You won!"
+    : entry?.together ? "You lost"
+    : entry?.alone ? "That's a game"
+    : `You came ${ordinal(mine.place)}`;
   const [later, setLater] = useState(false);
+  /** So many that the list needs the room. */
+  const crowd = (entry?.places.length ?? 0) > 5 ? "" : undefined;
   const offer = room.house !== null && !me.kept && !later && mine !== undefined && counted;
   // The TV gets to say it first. Without one, the last picture has just been up (see useLastPicture).
   const after = { animationDelay: `${room.pocket ? 0 : (table.results?.after ?? 0)}s` };
   return (
     <>
-      <section className="animate-rise flex flex-col items-center gap-2 pt-7 text-center" style={after} role="status" data-testid="over">
-        <Character index={me.avatar} mood={first ? "win" : "idle"} crowned={first} style={{ fontSize: "7.5rem" }} />
-        <h1 className="font-display text-4xl font-extrabold">{!mine || !counted ? "That's a game" : entry?.together === "won" ? "You all won" : entry?.together === "lost" ? "You all lost" : first ? "You won!" : `You came ${ordinal(mine.place)}`}</h1>
-        <p className="text-lg">{table.results?.headline}</p>
-        {mine && counted && (
-          <p className="flex items-center gap-2 text-lg font-bold">
-            <Crowns n={mine.crowns} className="text-2xl" /> for you. {me.crowns > mine.crowns && `${me.crowns} tonight.`}
-          </p>
-        )}
+      <section className="over-head animate-rise" data-crowd={crowd} style={after} role="status" data-testid="over">
+        <Character index={me.avatar} mood={first ? "win" : "idle"} crowned={first} className="over-cast" />
+        <div className="over-words">
+          <h1 className="font-display font-extrabold">{title}</h1>
+          <p>{table.results?.headline}</p>
+          {mine && counted && (
+            <p className="flex items-center gap-2 font-bold">
+              <Crowns n={mine.crowns} className="text-[1.3em]" /> for you. {me.crowns > mine.crowns && `${me.crowns} tonight.`}
+            </p>
+          )}
+        </div>
       </section>
 
       {entry && (
-        <ul className="card animate-rise flex flex-col gap-2 p-4" style={after}>
+        <ul className="card over-list animate-rise" data-crowd={crowd} style={after}>
           {entry.places.map((p) => (
-            <li key={p.id} className="flex items-center gap-3 text-lg">
-              {!entry.together && <span className="font-display w-8 shrink-0 font-extrabold">{ordinal(p.place)}</span>}
-              <Avatar index={p.avatar} className="text-base" />
+            <li key={p.id} className="flex items-center gap-3">
+              {!entry.together && !entry.alone && <span className="font-display w-[1.8em] shrink-0 font-extrabold">{ordinal(p.place)}</span>}
+              <Avatar index={p.avatar} className="text-[0.9em]" />
               <span className="min-w-0 flex-1 truncate font-bold">{p.name}</span>
               {p.score !== undefined && <span className="text-mute tabular">{p.score.toLocaleString("en-US")}</span>}
               {counted && <Crowns n={p.crowns} />}
