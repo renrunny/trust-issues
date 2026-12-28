@@ -46,7 +46,7 @@ export function PocketShelf({ hub, room, me }: { hub: Hub; room: RoomView; me: P
           const fit = fits(meta, here);
           const votes = voters(meta.id);
           return (
-            <li key={meta.id} className="min-w-0">
+            <li key={meta.id} className="flex min-w-0">
               <button
                 type="button"
                 data-testid={`box-${meta.id}`}
@@ -60,7 +60,7 @@ export function PocketShelf({ hub, room, me }: { hub: Hub; room: RoomView; me: P
                   <BoxArt game={meta.id} />
                 </span>
                 <span className="pbox-label">
-                  <span className="font-display block truncate text-lg leading-tight font-extrabold">{meta.title}</span>
+                  <span className="font-display line-clamp-2 text-lg leading-tight font-extrabold text-balance">{meta.title}</span>
                   <span className="text-mute block truncate text-sm font-bold">{fit.ok ? (
                       <>
                         <PersonIcon /> {shortPlayers(meta)} · {meta.minutes} min
