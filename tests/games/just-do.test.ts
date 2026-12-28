@@ -10,6 +10,7 @@ import {
   halfOf,
   LAST_WORD,
   LOCK_SECONDS,
+  NEWS,
   nextPulse,
   offerFrom,
   PAYS,
@@ -17,13 +18,15 @@ import {
   putBack,
   REST,
   showTimes,
+  STALE_NEWS,
   talkSeconds,
   watchOf,
   WRONG,
 } from "@/games/just-do/engine";
 import meta from "@/games/just-do/meta";
+import { emptyList, owedAt, pilesOnTable, turnTo, type Moment } from "@/games/just-do/playlist";
 import rules, { type Move, type News, type Paper, type State, type Times, type View } from "@/games/just-do/rules";
-import { askLine, FRESH, guessNote, headline, knowButton, lateLine, NO_PAPER, paperLine, stakeLine, talkLine, tell, timesLine, usefulLine } from "@/games/just-do/told";
+import { askLine, FRESH, guessNote, headline, knowButton, lateLine, NO_PAPER, paperLine, pickLine, stakes, talkLine, tell, timesLine, usefulLine } from "@/games/just-do/told";
 import { isRefusal, type PlayerId, type Table } from "@/hub/contract";
 import { returnTable } from "@/hub/table";
 import { TestTable } from "../hub/harness";
@@ -271,8 +274,8 @@ describe("what the phones say", () => {
     expect(tell({ ...first, again: true, points: 2 }, "b", name)).toEqual({ big: "You did it again.", small: "Grandma Jo gets 2 peanuts." });
     expect(tell(first, "a", name)).toEqual({ big: "You get 1 peanut.", small: "Look innocent." });
     // The best trick in the game is given away once, after the second payment, and only to the owner.
-    expect([1, 2, 3].map((nth) => /ten seconds/.test(tell({ ...first, nth }, "a", name).small))).toEqual([false, true, false]);
-    expect(tell({ ...first, nth: 2 }, "b", name).small).not.toMatch(/seconds/);
+    expect([1, 2, 3].map((nth) => /wait a little/.test(tell({ ...first, nth }, "a", name).small))).toEqual([false, true, false]);
+    expect(tell({ ...first, nth: 2 }, "b", name).small).not.toMatch(/wait/);
     expect(tell({ ...first, again: true }, "c", name).big).toBe("Christopher did it again.");
     expect(tell(first, null, name).big).toBe("Christopher did something.");
   });
@@ -295,9 +298,9 @@ describe("what the phones say", () => {
 
   it("says what a guess can win and lose, before anybody opens their mouth", () => {
     const people = (a: number, b: number) => ({ people: { a: { pile: a, habit: true, paid: 2 }, b: { pile: b, habit: true, paid: 2 } } });
-    expect(stakeLine(people(9, 5), "a", "b", name)).toBe("Right: 3 for you. Wrong: 3 for Christopher.");
-    expect(stakeLine(people(1, 4), "a", "b", name)).toBe("Right: 2 for you. Wrong: 1 for Christopher.");
-    expect(stakeLine(people(2, 0), "a", "b", name)).toBe("Right: only the glory. Wrong: 2 for Christopher.");
+    expect(stakes(people(9, 5), "a", "b", name)).toEqual(["Right: 3 for you.", "Wrong: 3 for Christopher."]);
+    expect(stakes(people(1, 4), "a", "b", name)).toEqual(["Right: 2 for you.", "Wrong: 1 for Christopher."]);
+    expect(stakes(people(2, 0), "a", "b", name)).toEqual(["Right: only the glory.", "Wrong: 2 for Christopher."]);
   });
 
   it("has one line for whoever asks, one for whoever is asked and one for the rest", () => {
@@ -329,7 +332,8 @@ describe("what the phones say", () => {
     expect(usefulLine({ a: 9, b: 9 }, name)).toBe("You were equally useful to each other. 9 peanuts each.");
     expect(usefulLine({ a: 1, b: 9, c: 2 }, name)).toMatch(/Christopher\. 9 peanuts, all for other people/);
     expect(usefulLine({ a: 9, b: 9, c: 2 }, name)).toMatch(/Grandma Jo and Christopher\. 9 peanuts each/);
-    expect(usefulLine({ a: 9, b: 9, c: 9 }, name)).toMatch(/^3 people were equally useful/);
+    // With three nobody stands out.
+    expect(usefulLine({ a: 9, b: 9, c: 9 }, name)).toBeNull();
   });
 
   it("says roughly how late it is, and never when the bell will ring", () => {
@@ -338,24 +342,43 @@ describe("what the phones say", () => {
     expect(lateLine({ last: true, talk: 720 }, 800)).toBe("Last call. Double until the bell.");
   });
 
-  it("says one thing at a time while people talk: a question, what to do now, or how late it is", () => {
+  it("says one thing at a time while people talk: a question, what to do now, or nothing", () => {
     const t = table(2);
     const line = (me: PlayerId) => talkLine(view(t, me), me, at(t), named(t));
     takeAll(t);
-    expect(line("p1")).toBe("When Bo does it, tap.");
+    expect(line("p1")).toBe("When Bo does\u00a0it, tap.");
     paid(t, "p1", "p2", 1);
     paid(t, "p2", "p1", 1);
-    expect(line("p1")).toBe("Last call in about 11 minutes");
+    expect(line("p1")).toBeNull();
     send(t, "p2", { type: "guess", who: "p1" });
     expect([line("p1"), line("p2")]).toEqual(["Did Bo get it?", "Say it to Ana's face. One thing, out loud."]);
     send(t, "p1", { type: "verdict", n: state(t).asks[0].n, yes: true });
-    expect(line("p1")).toBe("Take a new one. Keep it to yourself.");
-    expect(line("p2")).toMatch(/^Last call in/);
+    expect(line("p1")).toBe("Take one of these. Keep it to yourself.");
+    expect(line("p2")).toBeNull();
     toLastCall(t);
-    expect(line("p2")).toBe("Last call. Double until the bell.");
+    expect(line("p2")).toBeNull();
+    // Nobody is told to hurry when it is over.
+    toBell(t);
+    expect([line("p1"), line("p2")]).toEqual(["The bell has rung.", "The bell has rung."]);
     const three = table(3);
     takeAll(three);
-    expect(talkLine(view(three, "p1"), "p1", 0, named(three))).toBe("When somebody does it, tap who it was.");
+    expect(talkLine(view(three, "p1"), "p1", 0, named(three))).toBe("When somebody\u00a0does\u00a0it, tap who it was.");
+  });
+
+  it("tells two people, and everybody in a long row, whom they are paid for, by name, before they choose and until they are paid", () => {
+    const two = table(2);
+    expect(pickLine(view(two, "p1"), named(two))).toBe("Three habits. Take the\u00a0one Bo does all the time.");
+    const five = table(5);
+    expect(pickLine(view(five, "p1"), named(five))).toBe("Three habits. Take the\u00a0one they do all the time.");
+    const t = table(8);
+    const [second, third] = ["p2", "p3"].map(named(t));
+    expect(pickLine(view(t, "p1"), named(t))).toBe(`Three habits. Take the\u00a0one ${second} and ${third} do all the time.`);
+    takeAll(t);
+    expect(talkLine(view(t, "p1"), "p1", 0, named(t))).toBe(`When ${second} or ${third} does\u00a0it, tap.`);
+    const [, , , , , sixth, seventh, eighth] = ids(t).map(named(t));
+    expect(view(t, "p7").mine!.watch).toEqual(["p6", "p8"]);
+    expect(talkLine(view(t, "p6"), "p6", 0, named(t))).toBe(`When ${named(t)("p5")}, ${seventh} or ${eighth} does\u00a0it, tap.`);
+    expect(talkLine(view(t, "p7"), "p7", 0, named(t))).toBe(`When ${sixth} or ${eighth} does\u00a0it, tap.`);
   });
 
   it("writes like the house: short, no shouting, no dashes", () => {
@@ -370,6 +393,106 @@ describe("what the phones say", () => {
     expect(headline({ a: 4, b: 12 }, name)).toBe("Christopher wins with 12 peanuts");
     expect(headline({ a: 12, b: 12, d: 3 }, name)).toBe("Grandma Jo and Christopher share it with 12 peanuts each");
     expect(headline({ a: 0, b: 0 }, name)).toMatch(/^Nobody/);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* What comes first                                                    */
+/* ------------------------------------------------------------------ */
+
+describe("the order of the news on one phone", () => {
+  const paidNews = (n: number, at: number, who: PlayerId, by: PlayerId): News => ({ n, at, type: "paid", who, by, points: 1, again: false, nth: 1 });
+  const caught = (n: number, at: number): News => ({ n, at, type: "caught", who: "c", by: "d", took: 2, habit: { text: "Somebody nods", note: null }, times: [] });
+  const wrong = (n: number, at: number, who: PlayerId, by: PlayerId): News => ({ n, at, type: "wrong", who, by, points: 3 });
+  /** The phone of "me", which has been open for a while. */
+  const phone = () => {
+    const list = emptyList();
+    const news: News[] = [];
+    const look = (t: number, more: Partial<Moment> = {}) => {
+      const next = turnTo(list, news, { t, me: "me", on: true, hold: false, bell: false, ...more });
+      return { n: list.now?.news.n ?? null, start: list.now?.start, next, owed: owedAt(list, t).map((x) => x.n) };
+    };
+    look(0);
+    return { news, look };
+  };
+
+  it("shows me at once that I did it, whatever was being said about the others", () => {
+    const { news, look } = phone();
+    news.push(paidNews(1, 10, "a", "b"), paidNews(2, 10.1, "b", "a"));
+    expect(look(10.2).n).toBe(1);
+    news.push(paidNews(3, 10.5, "a", "me"));
+    // The peanuts of the one that is cut off are there at once.
+    expect(look(10.6)).toMatchObject({ n: 3, start: 10.6, owed: [3, 2] });
+    // All of the picture, and then the rest.
+    expect(look(10.6 + NEWS.yellow - 0.1).n).toBe(3);
+    expect(look(10.6 + NEWS.yellow).n).toBe(2);
+    expect(look(10.6 + NEWS.yellow + NEWS.paid).n).toBeNull();
+  });
+
+  it("plays the picture twice if I did it for two people, one after the other", () => {
+    const { news, look } = phone();
+    news.push(paidNews(1, 10, "a", "me"), paidNews(2, 10.2, "b", "me"));
+    expect(look(10.3).n).toBe(1);
+    expect(look(11).n).toBe(1);
+    expect(look(10.3 + NEWS.yellow).n).toBe(2);
+  });
+
+  it("lets me read how my own guess went first", () => {
+    const { news, look } = phone();
+    news.push(wrong(1, 10, "a", "me"));
+    look(10.1);
+    news.push(paidNews(2, 10.5, "a", "me"));
+    expect(look(10.6).n).toBe(1);
+    expect(look(10.1 + NEWS.wrong).n).toBe(2);
+    // One between two others doesn't stand in the way.
+    const other = phone();
+    other.news.push(wrong(1, 10, "a", "b"));
+    other.look(10.1);
+    other.news.push(paidNews(2, 10.5, "a", "me"));
+    expect(other.look(10.6).n).toBe(2);
+  });
+
+  it("puts a newspaper before everything, at the same second on all phones, and shows me afterwards that I did it", () => {
+    const { news, look } = phone();
+    news.push(paidNews(1, 10, "a", "me"));
+    look(10.1);
+    news.push(caught(2, 10.4));
+    expect(look(10.9)).toMatchObject({ n: 2, start: 10.4 + NEWS.spinAfter });
+    const gone = 10.4 + NEWS.spinAfter + NEWS.paper;
+    expect(look(gone - 0.1).n).toBe(2);
+    // It was cut off before anybody can have got the joke, and it isn't old yet.
+    expect(gone - 10).toBeLessThan(STALE_NEWS);
+    expect(look(gone).n).toBe(1);
+  });
+
+  it("shows nothing over a question or the bell, and no old news to a phone that was asleep", () => {
+    const { news, look } = phone();
+    news.push(paidNews(1, 10, "a", "me"));
+    expect(look(10.1, { hold: true }).n).toBeNull();
+    expect(look(11).n).toBe(1);
+    expect(look(11.2, { bell: true }).n).toBeNull();
+    news.push(paidNews(2, 20, "a", "me"));
+    expect(look(20 + STALE_NEWS).n).toBeNull();
+    // Opened in the middle of a newspaper: it joins the others where they are.
+    const list = emptyList();
+    turnTo(list, [paidNews(1, 10, "a", "me"), caught(2, 20)], { t: 24, me: "me", on: true, hold: false, bell: false });
+    expect(list.now).toMatchObject({ news: { n: 2 }, start: 20 + NEWS.spinAfter });
+    expect(list.queue).toEqual([]);
+  });
+
+  it("looks again when something changes, and never when there is nothing to come", () => {
+    const { news, look } = phone();
+    news.push(paidNews(1, 10, "a", "b"));
+    const landed = look(10).next!;
+    expect(landed).toBeGreaterThan(10);
+    expect(look(landed)).toMatchObject({ n: 1, owed: [], next: 10 + NEWS.paid });
+    expect(look(10 + NEWS.paid)).toMatchObject({ n: null, next: null });
+  });
+
+  it("keeps the peanuts where they are until they have crossed", () => {
+    const people = { people: { a: { pile: 6, habit: true, paid: 1 }, b: { pile: 5, habit: true, paid: 1 }, c: { pile: 1, habit: false, paid: 0 }, d: { pile: 4, habit: true, paid: 2 } } };
+    expect(pilesOnTable(people, [])).toEqual({ a: 6, b: 5, c: 1, d: 4 });
+    expect(pilesOnTable(people, [paidNews(1, 0, "a", "b"), wrong(2, 0, "b", "d"), caught(3, 0)])).toEqual({ a: 5, b: 2, c: 3, d: 5 });
   });
 });
 
@@ -429,7 +552,19 @@ describe("being paid", () => {
     expect(news(t)).toMatchObject({ again: true });
   });
 
-  it("rests for half a minute after each payment", () => {
+  it("keeps the numbers at the top of the phones to itself until the show: they would say how a guess went before the newspaper does", () => {
+    const t = table(3);
+    takeAll(t);
+    paid(t, "p1", "p2", 2);
+    expect(rules.scores!(state(t))).toEqual({});
+    toBell(t);
+    expect(rules.scores!(state(t))).toEqual({});
+    t.pass();
+    expect(state(t).phase).toBe("show");
+    expect(rules.scores!(state(t))).toEqual({ p1: 2, p2: 0, p3: 0 });
+  });
+
+  it("rests for twenty seconds after each payment", () => {
     const t = table(2);
     takeAll(t);
     send(t, "p1", { type: "saw", who: "p2" });
@@ -710,12 +845,55 @@ describe("last call and the bell", () => {
     expect(refusal(t, "p2", { type: "saw", who: "p1" })).toMatch(/bell/);
     t.now += 4000;
     send(t, "p1", { type: "verdict", n: state(t).asks[0].n, yes: true });
-    expect(state(t).phase).toBe("show");
     expect([pile(t, "p1"), pile(t, "p2")]).toEqual([2, 7]);
+    // Everybody reads what it was, and then the show begins without another word from anybody.
+    expect(state(t)).toMatchObject({ phase: "lock", held: true, asks: [] });
+    expect(rules.waiting(state(t))).toEqual([]);
+    expect(t.table.clock!.total).toBe((NEWS.spinAfter + NEWS.paper) * 1000);
+    expect(news(t)).toMatchObject({ type: "caught", who: "p1", at: state(t).from });
+    t.pass();
+    expect(state(t).phase).toBe("show");
     // The habit has come out already, and there was no time for another. Nobody is asked to choose one either.
     expect(view(t, "p1").papers.map((p) => p.who)).toEqual(["p2"]);
     expect(view(t, "p1").mine).toMatchObject({ offer: null, habit: null });
     expect(refusal(t, "p1", { type: "take", n: 0 })).toMatch(/bell/);
+  });
+
+  it("lets a newspaper finish that came out just before or just after the bell, once, and not if somebody skips it", () => {
+    const start = (seed: number) => {
+      const t = table(3, 15, seed);
+      takeAll(t);
+      paid(t, "p1", "p2", 1);
+      paid(t, "p3", "p1", 1);
+      feed(t, "p2");
+      toBell(t);
+      return t;
+    };
+    const t = start(5);
+    t.now += 500;
+    send(t, "p2", { type: "guess", who: "p1" });
+    send(t, "p1", { type: "verdict", n: state(t).asks[0].n, yes: true });
+    t.pass();
+    // A second and a half of bell, and then the rest of the paper.
+    expect(state(t)).toMatchObject({ phase: "lock", held: true, read: true });
+    expect(view(t, "p3").held).toBe(true);
+    expect(at(t) + t.table.clock!.total / 1000).toBeCloseTo(news(t).at + NEWS.spinAfter + NEWS.paper, 1);
+    // Nothing else can happen any more.
+    expect(refusal(t, "p2", { type: "saw", who: "p1" })).toMatch(/bell/);
+    expect(refusal(t, "p2", { type: "guess", who: "p3" })).toMatch(/bell/);
+    t.skip();
+    expect(state(t).phase).toBe("show");
+
+    // Somebody who leaves doesn't take the paper with them.
+    const u = start(6);
+    send(u, "p2", { type: "guess", who: "p1" });
+    u.pass();
+    send(u, "p1", { type: "verdict", n: state(u).asks[0].n, yes: false });
+    expect(u.table.clock!.total).toBe(NEWS.wrong * 1000);
+    u.leave("p3");
+    expect(state(u).phase).toBe("lock");
+    u.pass();
+    expect(state(u).phase).toBe("show");
   });
 
   it("doesn't wait forever", () => {

@@ -23,7 +23,7 @@ const list = (all: readonly string[], and = "and"): string => (all.length <= 1 ?
 /* ------------------------------------------------------------------ */
 
 export const LOOK_AROUND = "Look around. How busy is it?";
-export const BUSY: Record<string, readonly [string, string, string]> = {
+const BUSY: Record<string, readonly [string, string, string]> = {
   bar: ["Quiet", "Normal", "Packed"],
   restaurant: ["Quiet", "Normal", "Packed"],
   home: ["Just us", "A few more people", "Full house"],
@@ -48,12 +48,16 @@ export const BUTTONS = {
 /** Over a new board, for so many seconds: with handLine() it is all that anybody has to know. */
 export const OPENING = 45;
 
-/** One line over the board: what everybody should know right now. Null: nothing, and that is fine. */
+/** The rule that everybody has to have heard by the end: across the board for so many seconds after the bell. Its second half stays (see newsLine). */
+export const LAST_CALL = "Last call. Double pay, and the next one that pays ends it.";
+export const CALLED = 6;
+
+/** One line beside my coasters: what everybody should know right now. Null: nothing, and that is fine. */
 export function newsLine(args: { t: number; last: number; ended: "hit" | "time" | "alone" | null; rows: readonly (Row & { tag: string })[]; hits: readonly Pick<Hit, "at" | "show">[] }): string | null {
   const { t, last, ended, rows, hits } = args;
   // Whether it was the last one is only said once everybody has seen it.
   if (ended && (ended !== "hit" || !hits.length || t >= hits[hits.length - 1].show + HIT.wipe)) return { hit: CLOSES, time: "That was last call. The tab is closed.", alone: "Everybody else has left. The tab is closed." }[ended];
-  if (t >= last) return "Last call. Double pay, and the next one that pays ends it.";
+  if (t >= last) return "The next one that pays ends it.";
   if (t >= last - LAST_WARNING) return "Last call in a minute. Pick your spots.";
   if (t < OPENING && !hits.length) return "The longer it takes, the more it pays.";
   const quiet = t - (hits.at(-1)?.at ?? 0);
@@ -61,6 +65,11 @@ export function newsLine(args: { t: number; last: number; ended: "hit" | "time" 
   if (quiet < LULL || !up.length) return null;
   const fat = up.reduce((a, b) => (priceOf(b, t, last) > priceOf(a, t, last) ? b : a));
   return `Nothing for ${word(Math.floor(quiet / 60))} minutes. The ${fat.tag} is at ${priceOf(fat, t, last)}.`;
+}
+
+/** A row of the board for somebody who has it read out: what it is, what it pays, and whose coasters lie on it. */
+export function rowLine(text: string, price: number, on: readonly string[], spinning: readonly string[]): string {
+  return [`${text}. Pays ${price}.`, ...(on.length ? [`On it: ${list(on)}.`] : []), ...(spinning.length ? [`Still spinning: ${list(spinning)}.`] : [])].join(" ");
 }
 
 /** What my hand is asked to do. `ours`: one of my coasters is on something that somebody at this table has to do. */
@@ -76,7 +85,7 @@ export function handLine(hand: number, spinning: number, ours: boolean): string 
 export function offerLine(price: number, others: readonly string[]): string {
   if (!others.length) return `Pays ${price} right now.`;
   const each = shareOf(price, others.length + 1);
-  return `Pays ${price} right now. ${others.length === 1 ? `With ${others[0]} on it too` : `Shared by ${word(others.length + 1)}`}, ${each} each.`;
+  return `Pays ${price}. ${others.length === 1 ? `With ${others[0]} on it too` : `Shared by ${word(others.length + 1)}`}, ${each} each.`;
 }
 
 /** For somebody who came in later. `least` is what they get with their first coaster. */
@@ -157,7 +166,7 @@ export function waitLine(h: Pick<Hit, "age" | "on">): string | null {
   return h.age >= 300 ? `That took ${word(minutes(h.age))} minutes.` : null;
 }
 
-export const CLOSES = "That closes the tab.";
+const CLOSES = "That closes the tab.";
 
 /* ------------------------------------------------------------------ */
 /* The tab                                                             */
@@ -175,7 +184,6 @@ export interface TabLine {
   each: number;
   /** Nobody was on it. */
   noticed: boolean;
-  last: boolean;
 }
 
 export interface Tab {
@@ -203,7 +211,7 @@ export function tabOf(args: {
   const kept = [...hits].sort((a, b) => Number(b.closes) - Number(a.closes) || paid(b) - paid(a) || b.n - a.n).slice(0, TAB_LINES);
   const lines = kept
     .sort((a, b) => a.n - b.n)
-    .map((h) => ({ n: h.n, what: upper(h.tag), minute: Math.floor(h.at / 60) + 1, price: h.on.length ? h.price : h.each, who: h.on.length ? h.on : [h.by], each: h.each, noticed: !h.on.length, last: h.last }));
+    .map((h) => ({ n: h.n, what: upper(h.tag), minute: Math.floor(h.at / 60) + 1, price: h.on.length ? h.price : h.each, who: h.on.length ? h.on : [h.by], each: h.each, noticed: !h.on.length }));
 
   const notes: string[] = [];
   const slow = hits.filter((h) => h.on.length).reduce<(Hit & { tag: string }) | null>((a, h) => (!a || h.age > a.age ? h : a), null);

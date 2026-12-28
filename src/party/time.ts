@@ -98,7 +98,8 @@ const STALE = 1;
  * Nothing is called twice or during a pause, also not on a TV that opens in one. A screen that was asleep when the
  * show began has missed the calls: whatever must be on it in the end has to
  * follow from the count, not from a call. Pass a `key` that changes with every
- * new show (`table.step` will do).
+ * new show (`table.step` will do). After the last beat it rests until the next
+ * news, because a phone may lie on the bar with nothing going on for minutes.
  */
 export function useBeats(table: Clocked, moments: readonly number[], onBeat?: (i: number) => void, key: string | number = ""): number {
   const playhead = usePlayhead(table);
@@ -107,12 +108,15 @@ export function useBeats(table: Clocked, moments: readonly number[], onBeat?: (i
   const list = useRef(moments);
   const current = useRef(key);
   const still = useRef(table.paused);
+  const wake = useRef<() => void>(undefined);
   // Together with the playhead's own clock, so that no frame sees a new clock with the old list.
   useLayoutEffect(() => {
     call.current = onBeat;
     list.current = moments;
     current.current = key;
     still.current = table.paused;
+    // A new clock or another list means that there may be something to do again.
+    wake.current?.();
   });
   useEffect(() => {
     let frame = 0;
@@ -120,6 +124,7 @@ export function useBeats(table: Clocked, moments: readonly number[], onBeat?: (i
     let n = -1;
     let counted = -1;
     const loop = () => {
+      frame = 0;
       // A new show can be on the screen a frame before this loop is stopped. Its beats belong to the next loop.
       if (current.current !== key) return;
       const t = playhead();
@@ -135,10 +140,16 @@ export function useBeats(table: Clocked, moments: readonly number[], onBeat?: (i
         counted = now;
         setState({ key, n: now });
       }
-      frame = requestAnimationFrame(loop);
+      if (now < list.current.length) frame = requestAnimationFrame(loop);
     };
-    frame = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(frame);
+    wake.current = () => {
+      frame ||= requestAnimationFrame(loop);
+    };
+    wake.current();
+    return () => {
+      cancelAnimationFrame(frame);
+      wake.current = undefined;
+    };
   }, [playhead, key]);
   return state.key === key ? state.n : 0;
 }

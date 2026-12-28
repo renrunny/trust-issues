@@ -41,16 +41,16 @@ export const WATCH_ALL = 5;
 export const PICK_SECONDS = 45;
 export const MINUTES = [10, 15, 20] as const;
 /** Last call: every habit pays double, and nobody knows when the bell will ring. */
-export const LAST_TIMES = 2;
+const LAST_TIMES = 2;
 /** It never rings before this second of last call, */
 export const BELL_FROM = 120;
 /** then the lobby tosses for it once every so many seconds, */
-export const BELL_EVERY = 10;
-export const BELL_CHANCE = 1 / 6;
+const BELL_EVERY = 10;
+const BELL_CHANCE = 1 / 6;
 /** and this is when it rings at the latest. */
 export const BELL_LATEST = 240;
 /** What last call is counted as when we say that a game takes 15 minutes. */
-export const LAST_ABOUT = 180;
+const LAST_ABOUT = 180;
 
 /**
  * While people talk, the clock is cut into pieces of this length. So if all
@@ -67,6 +67,14 @@ export const LAST_WORD = 15;
 /* ------------------------------------------------------------------ */
 
 export const paysNow = (often: Often, last: boolean): number => PAYS[often] * (last ? LAST_TIMES : 1);
+
+/** A number between 0 and 1 that depends on the words and on nothing else: the same on every phone, and for the computers' taps. */
+export function toss(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+}
 
 /** Half the pile, and the odd peanut goes to whoever guessed. */
 export const halfOf = (pile: number): number => Math.ceil(Math.max(0, pile) / 2);
@@ -90,7 +98,7 @@ export function watchOf(row: readonly PlayerId[], me: PlayerId): PlayerId[] {
   return row.filter((_, i) => paired(Math.min(i, at), Math.max(i, at)) && i !== at);
 }
 
-export const SHELVES: readonly Often[] = ["often", "sometimes", "seldom"];
+const SHELVES: readonly Often[] = ["often", "sometimes", "seldom"];
 
 /**
  * With two there is only one person to be paid for, and a rare habit would pay
@@ -98,7 +106,7 @@ export const SHELVES: readonly Often[] = ["often", "sometimes", "seldom"];
  * happens now and then.
  */
 const PAIR_SHELVES: readonly Often[] = ["often", "often", "sometimes"];
-export const shelvesFor = (people: number): readonly Often[] => (people <= 2 ? PAIR_SHELVES : SHELVES);
+const shelvesFor = (people: number): readonly Often[] => (people <= 2 ? PAIR_SHELVES : SHELVES);
 
 export type Deck = Record<Often, string[]>;
 
@@ -153,7 +161,7 @@ export const bellRings = (since: number, rng: Rng): boolean => since >= BELL_LAT
 /* ------------------------------------------------------------------ */
 
 /** When things happen after the bell, in seconds of the show. The rules and the phones go by these. */
-export interface Timeline {
+interface Timeline {
   /** "All this time?" is up. Everybody is still behind their newspaper. */
   title: number;
   /** One for each newspaper, lowest pile first: it starts to spin. */
@@ -166,7 +174,7 @@ export interface Timeline {
 }
 
 /** From the first turn of a newspaper until it lies flat. */
-export const SPIN_SECONDS = 0.7;
+const SPIN_SECONDS = 0.7;
 
 export function showTimes(papers: number): Timeline {
   const each = papers <= 2 ? 6.5 : papers <= 4 ? 5.2 : papers <= 6 ? 4.4 : 3.8;
@@ -181,22 +189,27 @@ export const PAGE_SECONDS = 9;
 
 /**
  * News while people talk, played by each phone from the moment it happened.
- * A payment shows as soon as a phone hears of it. A newspaper waits a second,
- * so that it spins on all phones at the same time.
+ * A payment shows as soon as a phone hears of it. A newspaper waits for a
+ * breath, so that it spins on all phones at the same time. News needs up to 0.8
+ * seconds to get there, and everybody should have half a second of the dark.
  */
 export const NEWS = {
-  /** A payment is on the screen this long. */
+  /** A payment is on the screen this long, */
   paid: 2.6,
+  /** and this long on the phone of whoever did it: there a newspaper comes up, and it takes its time. */
+  yellow: 3.6,
   /** A newspaper (caught, swapped) starts to spin this long after it happened. The rest of its times count from there. */
-  spinAfter: 1,
+  spinAfter: 1.3,
   /** It lies flat and can be read, */
-  land: 0.7,
+  land: SPIN_SECONDS,
   /** below it stands who did it and how often, */
   counts: 1.7,
   /** half the pile changes hands, */
   nuts: 2.7,
   /** and it is gone again. */
   paper: 6.5,
+  /** Nobody has to argue about one that was given up. */
+  swapped: 5,
   /** A wrong guess. */
   wrong: 3.2,
   /** Last call. */

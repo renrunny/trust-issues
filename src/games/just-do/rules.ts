@@ -31,6 +31,7 @@ import {
   LAST_WORD,
   LOCK_SECONDS,
   MINUTES,
+  NEWS,
   nextPulse,
   offerFrom,
   PAGE_SECONDS,
@@ -40,6 +41,7 @@ import {
   REST,
   showTimes,
   talkSeconds,
+  toss,
   watchOf,
   WRONG,
   type Deck,
@@ -115,8 +117,10 @@ export interface State {
   lastFrom: number | null;
   /** A Skip came right after last call had begun, and was not taken for the bell. That happens once. */
   spared: boolean;
-  /** Lock: there was a question open when the bell rang, and it is being waited for. */
+  /** Lock: there was a question open when the bell rang, and it is being waited for. Or it has just been answered, and everybody is still reading what came of it. */
   held: boolean;
+  /** The table has had its time to read that. It happens once, so that nobody waits twice. */
+  read: boolean;
   /** Who is here, in the order of the stools. */
   row: PlayerId[];
   people: Record<PlayerId, Person>;
@@ -171,6 +175,7 @@ export interface View {
   from: number;
   /** When last call begins. */
   talk: number;
+  /** The bell has rung, but the last answer isn't there yet, or is still being read. */
   held: boolean;
   row: PlayerId[];
   people: Record<PlayerId, Seen>;
@@ -241,6 +246,24 @@ function bell(s: State, table: Table): State {
   return s;
 }
 
+/** What has to be read to the end before the show begins: a habit that came out, or that a guess was wrong. In seconds from when it happened. */
+const READ: Readonly<Record<News["type"], number>> = { caught: NEWS.spinAfter + NEWS.paper, swapped: NEWS.spinAfter + NEWS.swapped, wrong: NEWS.wrong, paid: 0, last: 0 };
+/** How long, from `at` on, the phones are still showing it. */
+const reading = (s: State, at: number): number => Math.max(0, ...s.news.map((x) => x.at + READ[x.type] - at));
+
+/** No question is open any more. A habit that came out in the last second isn't in the show, so it gets read before that begins. */
+function close(s: State, table: Table): State {
+  const at = clockAt(s, table);
+  const left = reading(s, at);
+  if (s.read || left < 1) return show(s, table);
+  s.read = true;
+  s.held = true;
+  s.asks = [];
+  s.from = at;
+  table.timer(left, { steady: true });
+  return s;
+}
+
 function show(s: State, table: Table): State {
   s.from = clockAt(s, table);
   s.phase = "show";
@@ -267,14 +290,6 @@ function page(s: State, table: Table): State {
 /** Talking is over when fewer than two people are left to do it. */
 const alone = (s: State) => s.row.length < 2;
 
-/** A number that depends on the moment and the person and on nothing else. For computers, whose taps are public. */
-function toss(text: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  h = Math.imul(h ^ (h >>> 15), 2246822507);
-  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
-}
-
 export default defineRules<State, Move, View>({
   moves: z.discriminatedUnion("type", [
     z.object({ type: z.literal("take"), n: z.number().int().min(0).max(2) }),
@@ -293,6 +308,7 @@ export default defineRules<State, Move, View>({
       lastFrom: null,
       spared: false,
       held: false,
+      read: false,
       row: rowOf(table.seats),
       people: {},
       piles: {},
@@ -351,7 +367,7 @@ export default defineRules<State, Move, View>({
         s.piles[me] += points;
         report(s, { type: "wrong", who: me, by: ask.by, points }, at);
       }
-      return s.phase === "lock" && s.held && !s.asks.length ? show(s, table) : s;
+      return late && !s.asks.length ? close(s, table) : s;
     }
 
     if (late) return refuse("The bell has rung.");
@@ -413,7 +429,8 @@ export default defineRules<State, Move, View>({
       return s;
     }
     if (s.phase === "lock") {
-      if (s.held || !s.asks.length) return show(s, table);
+      if (s.held) return s.read ? show(s, table) : close(s, table);
+      if (!s.asks.length) return close(s, table);
       s.held = true;
       s.from = clockAt(s, table);
       table.timer(LAST_WORD, { steady: true });
@@ -429,6 +446,7 @@ export default defineRules<State, Move, View>({
     // Whoever comes late starts level with the smallest pile, so they are neither ahead nor out of it.
     const others = s.row.filter((id) => s.people[id]);
     for (const id of s.row) if (!s.people[id]) seat(s, id, others.length ? Math.min(...others.map((o) => s.piles[o])) : 0);
+    const asked = s.asks.length > 0;
     s.asks = s.asks.filter((a) => s.row.includes(a.who) && s.row.includes(a.by));
     if (s.phase === "pick" && !alone(s) && s.row.every((id) => s.people[id].habit)) return talk(s, table);
     if (s.phase === "pick" && alone(s)) return show(s, table);
@@ -436,7 +454,7 @@ export default defineRules<State, Move, View>({
       s.from = clockAt(s, table);
       return bell(s, table);
     }
-    if (s.phase === "lock" && s.held && !s.asks.length) return show(s, table);
+    if (s.phase === "lock" && s.held && asked && !s.asks.length) return close(s, table);
     return s;
   },
 
@@ -483,7 +501,8 @@ export default defineRules<State, Move, View>({
     return [];
   },
 
-  scores: (s) => s.piles,
+  /** While people talk the peanuts lie on the tables for all to see. A number at the top would change before they have crossed, and give away how a guess went. */
+  scores: (s) => (s.phase === "show" || s.phase === "page" || s.phase === "over" ? s.piles : {}),
 
   results(s, seats) {
     return s.phase === "over" ? standings(s.piles, seats, headline(s.piles, (id) => names([id], seats))) : null;

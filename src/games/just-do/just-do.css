@@ -1,0 +1,260 @@
+/* What Did I Just Do? One phone each. 16 units of the stage to the rem, 390 across. */
+
+.game-area .pocket-scene.just-do { position: absolute; inset: -1rem -1rem -1.25rem; margin: 0; }
+.just-do, .just-do-yellow { color: #f3ead2; -webkit-user-select: none; user-select: none; }
+.just-do h1, .just-do h2, .just-do b, .just-do-loud, .just-do-yellow h1 { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.015em; }
+.just-do button { -webkit-tap-highlight-color: transparent; }
+.just-do button:focus-visible { outline: 0.19rem solid #fff; outline-offset: 0.12rem; }
+
+.just-do-paint { position: absolute; top: 0; left: 0; width: 24.375rem; height: 100%; overflow: visible; pointer-events: none; }
+/* The lobby and everybody in it, and what jumps when a newspaper lands on the phone. */
+.just-do-room, .just-do-lobby { position: absolute; inset: 0; isolation: isolate; }
+.just-do-lobby { overflow: hidden; }
+
+/* ---- The guests ---- */
+.just-do-station { position: absolute; top: 0; left: 0; width: 0; height: 0; pointer-events: none; }
+.just-do-layer { position: absolute; }
+.just-do-layer > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* The paper goes up slowly, as if nothing had happened, and comes down in fright. */
+.just-do-held { transform-origin: 50% 80%; transition: transform 0.6s cubic-bezier(0.4, 0, 0.3, 1); }
+.just-do-station[data-paper="down"] > .just-do-held { transform: translateY(2.1em) rotate(-3.5deg); transition: transform 0.16s cubic-bezier(0.5, 0, 0.9, 0.5); }
+/* So wrong that not even the eyes want to be seen. */
+.just-do-station[data-paper="hide"] > .just-do-held { transform: translateY(-1.9em); transition: transform 0.3s cubic-bezier(0.3, 0, 0.3, 1); }
+.just-do-pupils { transition: transform 0.14s cubic-bezier(0.3, 0, 0.3, 1); }
+.just-do-lids { transform-origin: 0 -2px; }
+.just-do-pendulum { transform-origin: 0 -94px; transform: rotate(-9deg); transition: transform 0.5s cubic-bezier(0.45, 0, 0.55, 1); }
+/* They know what is coming: still at first, and then not any more. */
+@keyframes just-do-tremble {
+  0%, 48% { transform: none; }
+  54%, 66%, 78% { transform: translate(0.07em, -0.05em) rotate(0.7deg); }
+  60%, 72%, 84% { transform: translate(-0.07em, 0.03em) rotate(-0.7deg); }
+  88%, 95% { transform: translate(0.14em, -0.08em) rotate(1.3deg); }
+  91.5%, 98% { transform: translate(-0.14em, 0.05em) rotate(-1.3deg); }
+  100% { transform: translateY(-0.4em); }
+}
+
+.just-do-label { position: absolute; z-index: 16; top: 0; left: 0; display: flex; align-items: baseline; justify-content: center; gap: 0.28em; color: #f3ead2; font-weight: 700; line-height: 1.2; text-shadow: 0.08em 0 #0d161c, -0.08em 0 #0d161c, 0 0.08em #0d161c, 0 -0.08em #0d161c, 0.06em 0.06em #0d161c, -0.06em -0.06em #0d161c, 0.06em -0.06em #0d161c, -0.06em 0.06em #0d161c; white-space: nowrap; pointer-events: none; }
+.just-do-label > span { overflow: hidden; padding: 0 0.1em; margin: 0 -0.1em; text-overflow: ellipsis; }
+.just-do-label > b { color: #f7d154; font-size: 1.08em; }
+
+.just-do-veil { position: absolute; z-index: 25; inset: 0; background: #050b10; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+.just-do-dark { z-index: 38; transition: opacity 0.25s; }
+.just-do-station[data-star] { z-index: 30; }
+.just-do-label[data-star] { z-index: 31; }
+
+.just-do-spot { z-index: 32; }
+@keyframes just-do-goes-on {
+  0%, 30%, 45% { opacity: 0; }
+  31%, 44%, 46%, 100% { opacity: 1; }
+}
+.just-do-goes-on { animation: just-do-goes-on 0.5s linear; }
+
+/* Peanuts on their way from one table to another. */
+.just-do-hop { position: absolute; z-index: 34; top: 0; left: 0; width: 0; height: 0; pointer-events: none; }
+.just-do-hop > svg { position: absolute; top: -0.5rem; left: -0.85rem; width: 1.7rem; height: 1rem; }
+
+/* ---- One thing to read ---- */
+.just-do-words { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.12; text-align: center; text-wrap: balance; }
+.just-do-words > p { font-weight: 700; }
+.just-do-words > .just-do-loud { font-weight: 800; line-height: 1.06; white-space: nowrap; }
+.just-do-words > .just-do-small { color: #e3d5ae; white-space: nowrap; }
+.just-do-words[data-counts] { font-variant-numeric: tabular-nums; }
+@keyframes just-do-in {
+  from { opacity: 0; transform: translateY(0.4rem); }
+}
+.just-do-in { animation: just-do-in 0.16s ease-out; }
+
+/* ---- Who did it ---- */
+.just-do-photo { padding: 0; border: 0; background: none; color: #22143f; cursor: pointer; }
+.just-do-print {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0.3rem 0.3rem 0;
+  border: 0.19rem solid #22143f;
+  border-radius: 0.2rem 0.32rem 0.25rem 0.18rem;
+  background: #f3ead2;
+  box-shadow: 0 0.32rem 0 #140b12;
+  transform: rotate(var(--tilt));
+  transition: transform 70ms ease-out, box-shadow 70ms ease-out;
+}
+.just-do-photo:active:not(:disabled) > .just-do-print, .just-do-photo[data-sent] > .just-do-print { box-shadow: 0 0 0 #140b12; transform: rotate(var(--tilt)) translateY(0.32rem); }
+.just-do-shot { position: relative; min-height: 0; flex: 1; overflow: hidden; background: #6fa391; }
+.just-do-shot > svg, .just-do-face > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.just-do-name { overflow: hidden; padding: 0.06rem 0.1rem 0.12rem; font-weight: 800; line-height: 1.25; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.just-do-photo[data-flat] > .just-do-print { flex-direction: row; padding: 0.3rem; }
+.just-do-photo[data-flat] .just-do-shot { flex: none; }
+.just-do-photo[data-flat] .just-do-name { display: flex; flex: 1; align-items: center; justify-content: center; padding: 0 0.2rem; line-height: 1.05; white-space: normal; overflow-wrap: anywhere; }
+.just-do-says { display: flex; min-width: 0; flex: 1; flex-direction: column; align-items: center; justify-content: center; line-height: 1.08; }
+.just-do-says > span { font-weight: 800; white-space: nowrap; }
+.just-do-says > b { color: #a01f3a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Resting: still there, and nobody at home. The picture is grey, the words are not: they say for how long. */
+.just-do-photo[data-rest] { color: #f3ead2; cursor: default; }
+.just-do-photo[data-rest] > .just-do-print { background: #4a3b45; box-shadow: none; }
+.just-do-photo[data-rest] .just-do-shot { filter: saturate(0.25) brightness(0.62); }
+.just-do-photo[data-rest] .just-do-says > b { color: inherit; }
+
+/* ---- Newspapers under a thumb ---- */
+/* In front of the dark. */
+.just-do-mine { z-index: 39; color: #22143f; }
+.just-do-mine > span { font-size: 1.3rem; }
+.party-pad.just-do-pad { width: 100%; height: 100%; min-height: 0; flex: none; padding: 0; border-radius: 0.25rem; background: none; box-shadow: none; color: #22143f; font-size: 1rem; transform: none; filter: none; transition: none; }
+.just-do-folded { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: transform 90ms ease-out; }
+.just-do-folded > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.just-do-folded > :not(svg:first-child) { position: relative; }
+.just-do-folded[data-lifted] { transform: translateY(-0.35rem) rotate(-0.6deg); }
+.just-do-folded[data-pressed] { transform: scale(0.955); }
+.just-do-folded[data-dim]::after { position: absolute; inset: 0; background: #1e0f1a; content: ""; opacity: 0.45; }
+.just-do-mast { font-family: Georgia, "Noto Serif", "Times New Roman", serif; font-size: 0.86rem; font-style: italic; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; text-align: center; white-space: nowrap; }
+.just-do-top { width: 84%; padding-bottom: 0.1rem; border-bottom: 0.13rem solid #22143f; font-size: 0.93rem; }
+.just-do-hold { margin: auto 0; line-height: 0.98; }
+.just-do-price { width: 80%; padding-top: 0.3rem; border-top: 0.09rem solid #22143f59; }
+.just-do-pays { display: flex; flex-direction: column; align-items: center; gap: 0.12rem; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+.just-do-nuts { height: 1em; overflow: visible; }
+
+.just-do-open { z-index: 60; display: flex; flex-direction: column; justify-content: flex-end; color: #22143f; pointer-events: none; }
+.just-do-open > div {
+  position: relative;
+  padding: 0.45rem 1.4rem 0.75rem;
+  border: 0.22rem solid #22143f;
+  border-radius: 0.2rem 0.34rem 0.24rem 0.3rem;
+  background: linear-gradient(90deg, #22143f14 0 49.7%, #22143f2e 50%, transparent 53%), #f3ead2;
+  box-shadow: 0 0.4rem 0 #00000066;
+  transform-origin: var(--nib) 100%;
+}
+.just-do-open .just-do-mast { padding-bottom: 0.18rem; border-bottom: 0.16rem solid #22143f; font-size: 1.05rem; }
+.just-do-open h2 { display: flex; min-height: 5.1rem; align-items: center; justify-content: center; padding: 0.5rem 0 0.4rem; line-height: 1.02; text-align: center; text-wrap: balance; }
+.just-do-note { font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance; }
+.just-do-foot { display: flex; align-items: center; justify-content: center; gap: 0.9rem; margin-top: 0.5rem; padding-top: 0.4rem; border-top: 0.1rem solid #22143f59; font-size: 1.05rem; font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance; }
+.just-do-foot .just-do-pays { flex-direction: row; gap: 0.4rem; }
+@keyframes just-do-unfold {
+  from { transform: scale(0.5, 0.12) rotate(2deg); }
+  70% { transform: scale(1.02, 1.03); }
+}
+.just-do-unfold { animation: just-do-unfold 0.15s ease-out; }
+
+/* A hand that shows how it is done, three times slower than anybody would do it. */
+.just-do-shows { z-index: 20; pointer-events: none; }
+.just-do-shows svg { width: 100%; height: 100%; overflow: visible; }
+@keyframes just-do-show {
+  0%, 12% { opacity: 0; transform: translate(1.2rem, 3rem) scale(1.25); }
+  24% { opacity: 1; transform: translate(0.2rem, 0.6rem) scale(1.15); }
+  32%, 78% { opacity: 1; transform: none; }
+  90%, 100% { opacity: 0; transform: translate(1.2rem, 3rem) scale(1.25); }
+}
+.just-do-shows > span { display: block; animation: just-do-show 2.6s ease-in-out 4 both; }
+
+.just-do-take, .just-do-swap, .just-do-say, .just-do-never, .just-do-answer { border: 0.22rem solid #22143f; border-radius: 0.9rem; color: #22143f; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; line-height: 1.05; cursor: pointer; }
+.just-do-take { z-index: 30; background: #f7d154; box-shadow: 0 0.28rem 0 #140b12; font-size: 1.35rem; }
+.just-do-take::before { position: absolute; top: -0.62rem; left: calc(var(--nib) - 0.6rem); width: 1.1rem; height: 1.1rem; border: solid #22143f; border-width: 0.22rem 0 0 0.22rem; background: #f7d154; content: ""; transform: rotate(45deg); }
+.just-do-take:disabled { opacity: 0.35; }
+.just-do-swap { background: #f3ead2; box-shadow: 0 0.22rem 0 #140b12; font-size: 1.15rem; }
+
+/* ---- The key to somebody's room ---- */
+.just-do-key { padding: 0; border: 0; background: none; color: #22143f; cursor: pointer; }
+.just-do-key > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-start; padding: 0 2.4rem 0 0.85rem; line-height: 1.04; text-align: left; }
+.just-do-key svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.just-do-key b { position: relative; top: -0.12rem; text-wrap: balance; }
+.just-do-key:active > span { transform: translateY(0.18rem); }
+@keyframes just-do-slide {
+  from { transform: translateX(10rem) rotate(9deg); }
+  75% { transform: translateX(-0.4rem) rotate(-1.5deg); }
+}
+.just-do-slide { animation: just-do-slide 0.42s cubic-bezier(0.2, 0.7, 0.4, 1); }
+
+/* ---- You did it again ---- */
+.just-do-yellow { position: fixed; z-index: 45; inset: 0; display: grid; overflow: hidden; background: #f7d154; color: #22143f; grid-template-rows: auto minmax(0, 1fr); }
+.just-do-yellow-words { padding: calc(env(safe-area-inset-top) + min(2.4rem, 3.4vh)) 0.5rem 0; text-align: center; }
+.just-do-yellow h1 { letter-spacing: -0.035em; line-height: 0.92; white-space: nowrap; }
+.just-do-yellow-words > p { padding-top: 0.45rem; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+.just-do-yellow-stage { position: relative; grid-row: 2; grid-column: 1; }
+.just-do-yellow-me { position: absolute; inset: 0; transform-origin: 50% 100%; }
+.just-do-yellow-me svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.just-do-yellow .just-do-pupils { transition-duration: 0.07s; }
+.just-do-yellow-paper { position: absolute; inset: 0; }
+.just-do-yellow-nut { position: absolute; bottom: 4%; left: 50%; width: 3.4rem; height: 2rem; margin-left: -1.7rem; opacity: 0; }
+.just-do-yellow-nut > svg { width: 100%; height: 100%; overflow: visible; }
+.just-do-yellow-night { position: absolute; inset: 0; background: #0e2c2a; opacity: 0; }
+.just-do-shade * { fill: #d9a92c !important; stroke: #d9a92c !important; }
+.just-do-shade [fill="none"] { fill: none !important; }
+
+/* ---- A habit comes out ---- */
+.just-do-page { position: absolute; z-index: 40; top: 0; left: 0; color: #22143f; visibility: hidden; pointer-events: none; will-change: transform; }
+.just-do-page h2 { display: flex; align-items: center; justify-content: center; line-height: 1.02; text-align: center; text-wrap: balance; }
+.just-do-counts { display: flex; align-items: center; justify-content: center; color: #a01f3a; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; line-height: 1.1; text-align: center; text-wrap: balance; }
+.just-do-picture { overflow: hidden; border: 0.19rem solid #22143f; }
+.just-do-picture > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.just-do-flash { position: absolute; inset: 0; background: #fffdf2; opacity: 0; }
+.just-do-under { display: flex; align-items: center; justify-content: center; font-weight: 800; white-space: nowrap; }
+.just-do-plate { display: flex; align-items: center; justify-content: center; gap: 0.4rem; color: #22143f; line-height: 1; white-space: nowrap; }
+.just-do-plate > span { overflow: hidden; font-weight: 800; text-overflow: ellipsis; }
+.just-do-plate > b { font-size: 1.6rem; }
+
+/* ---- Did they get it? ---- */
+.just-do-asked { position: absolute; z-index: 44; inset: 0; background: #0e2c2a; }
+.just-do-asked h1, .just-do-over h1 { display: flex; align-items: center; justify-content: center; text-align: center; white-space: nowrap; }
+@keyframes just-do-leans {
+  from { transform: translateY(7rem) scale(0.7); }
+  70% { transform: translateY(-0.4rem) scale(1.03); }
+}
+.just-do-leans { transform-origin: 50% 60%; transform-box: view-box; animation: just-do-leans 0.42s cubic-bezier(0.3, 0, 0.3, 1); }
+.just-do-answer { background: var(--color-coral); box-shadow: 0 0.4rem 0 #140b12; font-size: 2.7rem; transition: opacity 0.2s; }
+.just-do-answer[data-yes] { background: var(--color-mint); }
+.just-do-answer:disabled { opacity: 0.4; }
+.just-do-answer:active:not(:disabled), .just-do-answer[data-said] { box-shadow: 0 0 0 #140b12; opacity: 1; translate: 0 0.4rem; }
+.just-do-close { font-size: 1.15rem; font-weight: 700; line-height: 1.6; text-align: center; }
+
+/* ---- The guest book ---- */
+.just-do-over { position: absolute; z-index: 46; inset: 0; }
+.just-do-shut { position: absolute; inset: 0; border: 0; background: #050b10bf; }
+.just-do-book { color: #22143f; }
+.just-do-book > :not(svg:first-child) { position: absolute; }
+@keyframes just-do-rises {
+  from { translate: 0 14rem; opacity: 0; }
+}
+.just-do-rises { animation: just-do-rises 0.22s ease-out; }
+.just-do-entry { display: flex; width: 100%; align-items: center; gap: 0.7rem; padding: 0; border: 0; border-bottom: 0.1rem solid #a3977a; background: none; color: inherit; text-align: left; cursor: pointer; }
+.just-do-entry:disabled { cursor: default; }
+.just-do-entry:disabled > :not(.just-do-who-is) { opacity: 0.5; }
+.just-do-entry:active:not(:disabled) { background: #f7d154; }
+.just-do-face { position: relative; flex: none; overflow: hidden; border: 0.16rem solid #22143f; border-radius: 0.2rem; }
+.just-do-who-is { min-width: 0; flex: 1; line-height: 1.12; }
+.just-do-who-is > b, .just-do-who-is > small { display: block; white-space: nowrap; }
+.just-do-who-is > small { color: #5d4f45; font-weight: 700; }
+.just-do-has { font-size: 1.6rem; }
+.just-do-book > p { display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.just-do-say { background: #a01f3a; box-shadow: 0 0.3rem 0 #4e0d1c; color: #fff1d6; font-size: 1.65rem; }
+.just-do-say:active:not(:disabled) { box-shadow: none; translate: 0 0.3rem; }
+.just-do-say:disabled { opacity: 0.4; }
+.just-do-never { border: 0; background: none; font-size: 1.15rem; text-decoration: underline; text-underline-offset: 0.2em; }
+
+/* ---- The bell ---- */
+.just-do-ding { position: absolute; z-index: 55; inset: 0; overflow: hidden; background: #0e2c2a; }
+.just-do-ding h1 { color: #f7d154; font-size: 8.6rem; letter-spacing: -0.03em; line-height: 1; text-align: center; }
+.just-do-jumps, .just-do-rays { transform-origin: 0 0; }
+.just-do-rays { transform-origin: 0 -3.5rem; }
+
+/* ---- The end of the evening ---- */
+.just-do-title { display: flex; align-items: center; justify-content: center; z-index: 20; text-align: center; text-shadow: 0.05em 0.05em #0d161c, -0.05em -0.05em #0d161c, 0.05em -0.05em #0d161c, -0.05em 0.05em #0d161c; }
+.just-do-edition { position: absolute; inset: 0; color: #22143f; }
+@keyframes just-do-lands {
+  from { transform: translateY(-3rem) rotate(-3deg) scale(1.12); }
+  55% { transform: rotate(0.4deg) scale(0.985); }
+}
+.just-do-lands { animation: just-do-lands 0.3s ease-in; }
+.just-do-row { width: 24.375rem; }
+.just-do-row-name { overflow: hidden; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.just-do-row-habit { font-weight: 600; line-height: 1.12; text-wrap: balance; }
+.just-do-row-one { display: flex; align-items: center; font-weight: 600; line-height: 1.14; text-wrap: pretty; }
+.just-do-row-one b { font-size: 1.04em; }
+.just-do-row-pile { text-align: right; }
+.just-do-useful { display: flex; align-items: center; justify-content: center; font-weight: 700; line-height: 1.14; text-align: center; text-wrap: balance; }
+@keyframes just-do-jumping {
+  0%, 60%, 100% { transform: none; }
+  15% { transform: scale(1.04, 0.95); }
+  35% { transform: translateY(-22px); }
+  52% { transform: scale(1.05, 0.94); }
+}
+.just-do-jumping { transform-origin: 50% 222px; transform-box: view-box; animation: just-do-jumping 0.8s ease-in-out 4; }

@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { seededRng, shuffle, type Rng } from "@/game/rng";
+import { useClock, useNow } from "@/games/next-hat/clock";
 import {
   ANSWER,
   BOARD,
@@ -14,12 +18,12 @@ import {
   LAST,
   LAST_BEFORE,
   LULL,
-  nextRise,
   onRow,
   openBar,
   pileOf,
   priceOf,
   put,
+  risesOf,
   roomFor,
   shareOf,
   shownScores,
@@ -34,10 +38,13 @@ import {
   type Busy,
   type Row,
 } from "@/games/next-hat/engine";
+import { canWrite, fitText, widthOf } from "@/games/next-hat/letters";
 import meta from "@/games/next-hat/meta";
 import rules, { type Move, type RowView, type State, type View } from "@/games/next-hat/rules";
+import { COLUMN, facesOf, fanOf, mineOf, numeralWide, planOf, ROWS, slipOf, takersOf, WIDE } from "@/games/next-hat/stage";
 import { THINGS, type Thing } from "@/games/next-hat/things";
-import { busyWord, handLine, hitLine, lateLine, missLine, newsLine, offerLine, OPENING, ruleLine, stakeLine, TAB_LINES, tabOf, troubleLine, waitLine } from "@/games/next-hat/told";
+import { busyWord, handLine, hitLine, lateLine, missLine, newsLine, offerLine, OPENING, rowLine, ruleLine, stakeLine, TAB_LINES, tabOf, troubleLine, waitLine } from "@/games/next-hat/told";
+import type { TableView } from "@/hub/contract";
 import { ems } from "@/hub/kit/text";
 import { TestTable } from "../hub/harness";
 
@@ -125,7 +132,7 @@ describe("prices", () => {
     const first = row(t, 0);
     const price = (s: number) => priceOf(first, s, view(t).last);
     expect([0, 59, 60, 119, 120, 600].map(price)).toEqual([0, 0, 1, 1, 2, 10].map((n) => first.start + n));
-    expect(nextRise(first, 61)).toBe(120);
+    expect(risesOf({ at: 30 }, 215)).toEqual([90, 150, 210]);
   });
 
   it("start between 1 for something that happens all the time and 9 for something rare", () => {
@@ -743,10 +750,10 @@ describe("what the phones say", () => {
     expect(at(330, [{ at: 200 }])).toBeNull();
     expect(at(500, [{ at: 200 }])).toBe("Nothing for five minutes. The hat is at 11.");
     expect(at(660)).toBe("Last call in a minute. Pick your spots.");
-    expect(at(720)).toBe("Last call. Double pay, and the next one that pays ends it.");
+    expect(at(720)).toBe("The next one that pays ends it.");
     // The one that ends it is a surprise until it has been seen.
     const end = (t: number) => newsLine({ t, last: 720, ended: "hit", rows, hits: [{ at: 790, show: 795 }] });
-    expect([end(796), end(795 + HIT.wipe)]).toEqual(["Last call. Double pay, and the next one that pays ends it.", "That closes the tab."]);
+    expect([end(796), end(795 + HIT.wipe)]).toEqual(["The next one that pays ends it.", "That closes the tab."]);
     for (const ended of ["hit", "time", "alone"] as const) expect(newsLine({ t: 800, last: 720, ended, rows, hits: [] })).toMatch(/tab/);
   });
 
@@ -781,6 +788,11 @@ describe("what the phones say", () => {
     expect([r(["a"], "same-word"), r([], "silence")]).toEqual(["Doesn't count if it was on purpose.", "Doesn't count if it was on purpose."]);
   });
 
+  it("reads out a row with whose coasters lie on it", () => {
+    expect(rowLine("One of us yawns", 4, [], [])).toBe("One of us yawns. Pays 4.");
+    expect(rowLine("One of us yawns", 4, ["you", "Maya"], ["Ethan"])).toBe("One of us yawns. Pays 4. On it: you and Maya. Still spinning: Ethan.");
+  });
+
   it("tells everybody what their hands are for", () => {
     const all = [handLine(2, 0, false), handLine(1, 0, false), handLine(1, 1, true), handLine(0, 2, true), handLine(0, 1, true), handLine(0, 0, true), handLine(0, 0, false)];
     expect(new Set(all).size).toBe(6);
@@ -788,7 +800,7 @@ describe("what the phones say", () => {
   });
 
   it("says what a thing would bring before a coaster goes there, shared as it would be", () => {
-    expect([offerLine(9, []), offerLine(9, ["Bo"]), offerLine(9, ["Bo", "Cy", "Dee"])]).toEqual(["Pays 9 right now.", "Pays 9 right now. With Bo on it too, 5 each.", "Pays 9 right now. Shared by four, 3 each."]);
+    expect([offerLine(9, []), offerLine(9, ["Bo"]), offerLine(9, ["Bo", "Cy", "Dee"])]).toEqual(["Pays 9 right now.", "Pays 9. With Bo on it too, 5 each.", "Pays 9. Shared by four, 3 each."]);
   });
 
   it("explains every refusal in one short sentence or two", () => {
@@ -857,7 +869,7 @@ describe("the things", () => {
 });
 
 describe("what is on the screen while a show is on", () => {
-  it("is the old thing until the sponge has been over it, and the old score until the pieces have landed", () => {
+  it("is the old thing until it has been wiped off, and the old score until the pieces have landed", () => {
     const t = open(2);
     lay(t, "p1", 1);
     until(t, 40);
@@ -1009,5 +1021,115 @@ describe("balance", () => {
     expect(fat, "evenings on which a 12 or more is paid").toBeGreaterThan(0.45);
     expect(closed, "closed by something that happened").toBeGreaterThan(0.6);
     expect(kept / leads, "whoever leads before the last call wins").toBeLessThan(0.78);
+  });
+});
+
+describe("a phone that sleeps between two moments", () => {
+  afterEach(() => void vi.useRealTimers());
+
+  /** A phone that isn't there. It is drawn at bar time `from`, and only again when its own alarm goes off. */
+  function phone(from: number, moments: number[]) {
+    vi.useFakeTimers();
+    const still = { addEventListener: () => {}, removeEventListener: () => {} };
+    vi.stubGlobal("window", { ...still, HTMLIFrameElement: class {} });
+    vi.stubGlobal("document", { ...still, hidden: false });
+    const node = { nodeType: 1, tagName: "DIV", nodeName: "DIV", addEventListener: () => {} };
+    const root = createRoot({ ...node, ownerDocument: { ...node, nodeType: 9 } } as unknown as HTMLElement);
+    let now = from * 1000;
+    let seen = -1;
+    const table = { clock: { deadline: 1_200_000, total: 1_200_000 }, serverNow: () => now, paused: false } as unknown as TableView;
+    const Phone = () => {
+      seen = useNow(useClock(table, 0), moments);
+      return null;
+    };
+    flushSync(() => root.render(createElement(Phone)));
+    return {
+      seen: () => seen,
+      /** Its clock stands at `t` when the alarm goes off, which is never quite what was asked for. */
+      wake: (t: number) => {
+        now = t * 1000;
+        flushSync(() => vi.runOnlyPendingTimers());
+      },
+    };
+  }
+
+  it("still sees a thing written up when the alarm goes off a hair too early", () => {
+    const written = 28.073;
+    const p = phone(20, [written, written + 60]);
+    expect(p.seen()).toBeLessThan(written);
+    p.wake(28.071);
+    p.wake(28.08);
+    expect(p.seen()).toBeGreaterThanOrEqual(written);
+    // And then it sleeps until the price goes up.
+    p.wake(88.09);
+    expect(p.seen()).toBe(88.09);
+  });
+
+  it("is told of every rise of a price, also of those that have gone by", () => {
+    expect(risesOf({ at: 28 }, 200)).toEqual([88, 148]);
+    expect(risesOf({ at: 28 }, 60)).toEqual([]);
+  });
+});
+
+describe("the board on a phone", () => {
+  /** The stage on the smallest phone, on most, and on a long one, with one below all of them. */
+  const plans = [500, 525, 616, 700, 760].map(planOf);
+
+  it("has a letter in chalk for everything that can stand on it", () => {
+    for (const t of THINGS) {
+      expect(canWrite(t.text), t.id).toBe(true);
+      for (const { row } of plans) {
+        const { lines, size } = fitText(t.text, COLUMN.wide, { max: Math.min(24, row * 0.36), min: 17 });
+        expect(lines.length, t.id).toBeLessThanOrEqual(2);
+        expect(lines.join(" "), t.id).toBe(t.text);
+        for (const line of lines) expect(widthOf(line, size), t.id).toBeLessThanOrEqual(COLUMN.wide + 0.5);
+      }
+    }
+  });
+
+  it("has rows that a thumb hits, and leaves room for two buttons under them", () => {
+    for (const p of plans) {
+      expect(p.row).toBeGreaterThanOrEqual(50);
+      expect(p.first + p.row * ROWS).toBeLessThan(p.bar);
+      expect(p.h - p.bar).toBeGreaterThanOrEqual(130);
+    }
+  });
+
+  it("finds a place for eight people wherever they turn up", () => {
+    for (const p of plans)
+      for (let n = 1; n <= 8; n++) {
+        const faces = facesOf(p, n);
+        for (const [i, { x, d }] of faces.entries()) {
+          expect(x - d / 2).toBeGreaterThanOrEqual(0);
+          expect(x + d / 2).toBeLessThanOrEqual(WIDE);
+          if (i) expect(x - faces[i - 1].x).toBeGreaterThanOrEqual(d);
+        }
+        for (const { x, y, d } of fanOf(n, p.row)) {
+          expect(x - d / 2).toBeGreaterThanOrEqual(COLUMN.coasters - 0.5);
+          expect(x + d / 2).toBeLessThanOrEqual(COLUMN.right + 0.5);
+          expect(Math.abs(y) + d / 2).toBeLessThanOrEqual(p.row / 2);
+        }
+        // Somebody always stays off, so there are never eight who share.
+        if (n < 8)
+          for (const each of [3, 14]) {
+            const takers = takersOf(p, n, each);
+            for (const [i, { x, em, number }] of takers.entries()) {
+              const half = Math.max(em * 0.34, (numeralWide(each) * number) / 2);
+              expect(x - half).toBeGreaterThanOrEqual(0);
+              expect(x + half).toBeLessThanOrEqual(WIDE);
+              if (i) expect(x - takers[i - 1].x).toBeGreaterThanOrEqual(half * 2 - 0.5);
+            }
+          }
+      }
+  });
+
+  it("never puts what the bar has to say on top of my coasters", () => {
+    for (const p of plans) {
+      const [, two] = mineOf(p);
+      const slip = slipOf(p);
+      expect(slip.x - slip.wide / 2).toBeGreaterThan(two.x + two.d / 2);
+      expect(slip.wide).toBeGreaterThanOrEqual(150);
+      expect(slip.y + slip.high / 2).toBeLessThan(p.h);
+    }
   });
 });
