@@ -489,8 +489,9 @@
     .pk-seat { padding-block: 0.25rem 0.15rem; }
     .pk-news { font-size: 0.92rem; }
     .pk-middle { gap: 0.25rem; }
-    .pk-ask { font-size: 1.05rem; }
+    .pk-ask { min-height: 1.5rem; font-size: 1.05rem; }
     .pk[data-mine] .pk-ask { font-size: 1.25rem; }
+    .pk .pk-ask[data-why] { font-size: 0.92rem; line-height: 1.1; }
     .pk-missed { gap: 0.2rem; font-size: 0.95rem; }
     .pk-missed li + li { padding-top: 0.2rem; }
     .pk-moment-title { font-size: 1.7rem; }
