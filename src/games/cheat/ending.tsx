@@ -55,7 +55,7 @@ export function Ending({ view, table }: { view: View; table: TableView }) {
         }))}
         best={match ? "high" : "low"}
         totalLabel={match ? "Points" : "Cards left"}
-        foot={s.liar ? <Line text={s.liar} table={table} /> : "And nobody told a single lie."}
+        foot={s.liar ? <Line text={s.liar} table={table} /> : s.rows.some((r) => r.lies) ? "Every single lie was caught." : "And nobody told a single lie."}
       />
     </div>
   );

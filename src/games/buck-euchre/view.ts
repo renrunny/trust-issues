@@ -27,6 +27,8 @@ export interface PlayerView {
   soFar: number;
   /** Points left from the finished hands. It starts at `from` and goes down. Being bucked can take it above `from`. */
   score: number;
+  /** What to show under their name: `score` with this hand's tricks off already, and with the 5 on top once they are bucked for certain. */
+  now: number;
   /** Place in the match so far, 1 for the lowest score. Equal scores share one. */
   place: number;
   /** The tricks they already have would take them to 0 or below: they win the match unless somebody gets lower. */
@@ -157,27 +159,21 @@ export interface View {
 /** Whether it is on the table yet who is in. */
 const inIsKnown = (s: State): boolean => s.in.length > 0;
 
-/** The hand is on the score sheet already, so what it did to the points must not be counted twice. */
-const isWritten = (s: State): boolean => s.phase === "alone" || s.phase === "score" || s.phase === "over";
-
 function playersOf(s: State): View["players"] {
   const places = placesBy(game.scoresOf(s), "low");
   const cardsPlayed = s.tricks.length > 0 || s.trick.length > 0 || s.phase === "play" || s.phase === "trick";
-  const written = isWritten(s);
+  const written = game.isWritten(s);
+  const now = game.runningScores(s);
   return Object.fromEntries(
     s.order.map((id) => {
       const { score, place } = places.find((p) => p.id === id)!;
       const isIn = inIsKnown(s) ? s.in.includes(id) : null;
       const taken = s.taken[id];
-      const mark = !isIn || !cardsPlayed ? null : taken ? "safe" : leftIn(s) ? "empty" : "bucked";
+      const mark = !isIn || !cardsPlayed ? null : taken ? "safe" : game.tricksLeft(s) ? "empty" : "bucked";
       const soFar = written ? s.sheet.at(-1)!.change[id] : isIn && cardsPlayed ? changeFor(taken) : 0;
-      return [id, { in: isIn, cards: isIn === false ? 0 : s.hands[id].length, taken, mark, soFar, score: score!, place, home: score! - (written ? 0 : taken) <= 0 }];
+      return [id, { in: isIn, cards: isIn === false ? 0 : s.hands[id].length, taken, mark, soFar, score: score!, now: now[id], place, home: score! - (written ? 0 : taken) <= 0 }];
     }),
   );
-}
-
-function leftIn(s: State): number {
-  return s.in.length === 1 ? 0 : s.order.reduce((n, id) => n - s.taken[id], 5);
 }
 
 function aloneOf(s: State): View["alone"] {
@@ -323,7 +319,7 @@ export function viewFor(s: State, me: PlayerId | null): View {
     players: playersOf(s),
     inCount: inIsKnown(s) ? s.in.length : null,
     alone: aloneOf(s),
-    left: leftIn(s),
+    left: game.tricksLeft(s),
     trick: s.trick,
     led: game.ledIn(s),
     winner: game.winnerIn(s),

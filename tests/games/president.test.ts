@@ -8,6 +8,7 @@ import rules, { type Move, type State, type View } from "@/games/president/rules
 import { groupsOf, ORDER, setName, valueOf, whatBeats } from "@/games/president/sets";
 import { pickOne, seededRng, type Rng } from "@/game/rng";
 import type { Options, PlayerId } from "@/hub/contract";
+import { metaFor } from "@/hub/facts";
 import { TestTable, type AnyRules } from "../hub/harness";
 
 // Whole games take a while on a busy machine.
@@ -941,5 +942,33 @@ describe("secrets", () => {
     t.move("p2", give("3D"));
     const told = lines(t).join(" ");
     for (const word of ["three", "four", "ace", "a two", "spades", "clubs"]) expect(told).not.toContain(word);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Phones alone                                                        */
+/* ------------------------------------------------------------------ */
+
+describe("on phones alone", () => {
+  const bar = metaFor(meta, true);
+
+  it("needs only three, so two people get one computer player", () => {
+    expect(bar.players).toMatchObject({ max: 8, fillTo: 3 });
+    expect(meta.players.fillTo).toBe(4);
+    expect(stateOf(new TestTable(bar, rules as AnyRules, { people: 2, pocket: true })).order).toHaveLength(3);
+  });
+
+  it("leaves the scores up until everybody has read them, after the last hand as well", () => {
+    const t = new TestTable(bar, rules as AnyRules, { people: 3, pocket: true, options: { hands: 2 } });
+    const read = new Map<number, boolean>();
+    for (let i = 0; i < 3000 && !t.over; i++) {
+      if (stateOf(t).phase === "score") read.set(stateOf(t).handNo, !!t.table.clock?.reading);
+      if (!t.answer()) t.pass();
+    }
+    expect(t.over).toBe(true);
+    expect([...read]).toEqual([
+      [1, true],
+      [2, true],
+    ]);
   });
 });

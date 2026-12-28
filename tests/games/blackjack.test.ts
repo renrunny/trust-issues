@@ -293,7 +293,12 @@ describe("dealing", () => {
     expect(mineOf(t, "p2").hands).toMatchObject([{ cards: s.hands.p2[0].cards, stake: 10, done: false, outcome: null }]);
     expect(mineOf(t, "p2")).toMatchObject({ active: null, can: null, act: 0 });
     for (const me of [null, "p1", "p3"]) expect(viewOf(t, me).players.p2.hands).toBeNull();
-    expect(seconds(t)).toBe(3);
+    // A second more for the first few rounds, when there is some advice to read under the cards.
+    expect(seconds(t)).toBe(4);
+    const later = table(3);
+    Object.assign(stateOf(later), { round: 6 });
+    bet(later, 10, 10, 10);
+    expect(seconds(later)).toBe(3);
     expect(waitingFor(t)).toEqual([]);
     t.pass();
     expect(waitingFor(t)).toEqual(["p1", "p2", "p3"]);
@@ -503,7 +508,7 @@ describe("the dealer", () => {
     expect(viewOf(t)).toMatchObject({ prompt: "The dealer has 25, too many!", dealer: { bust: true, draws: false } });
     t.pass();
     expect(changes(t)).toEqual([10, 10]);
-    expect(lastLine(t)).toBe("Everybody wins, and the dealer pays without a word.");
+    expect(lastLine(t)).toBe("Everybody wins, and the dealer is not amused.");
   });
 
   it("takes no card that nobody is waiting for", () => {
@@ -537,6 +542,41 @@ describe("the dealer", () => {
     // Even 21 with three cards loses to it.
     expect(changes(t)).toEqual([0, -25, -10]);
     expect(lastLine(t)).toBe("Nobody wins. {p1} gets the bet back.");
+  });
+
+  it("counts people instead of naming them when there are too many for a line", () => {
+    const over = (n: number) => {
+      const t = spot(Array.from({ length: 6 }, () => "KS 9H"), { dealer: "TD 8D", draw: Array.from({ length: 6 }, () => "5C") });
+      stateOf(t).order.forEach((id, i) => act(t, id, i < n ? "hit" : "stand"));
+      return t;
+    };
+    expect(lastLine(over(2))).toBe("{p1} and {p2} went over 21. The others wait for the dealer.");
+    expect(lastLine(over(3))).toBe("{p1}, {p2} and {p3} went over 21.");
+    const four = over(4);
+    expect(lastLine(four)).toBe("4 players went over 21.");
+    untilPaid(four);
+    expect(lastLine(four)).toBe("{p5} and {p6} win 10 chips each.");
+  });
+
+  it("doesn't forget the second hand of a split when it sums up the table", () => {
+    // 24 and 19 against 19: one bet is gone, the other one comes back.
+    const lost = spot(["9S 9H", "KS 7H"], { dealer: "8D AD", draw: ["5S KD KC", ""] });
+    act(lost, "p1", "split", "hit", "stand");
+    act(lost, "p2", "stand");
+    expect(stateOf(lost).phase).toBe("show");
+    expect(lastLine(lost)).toBe("All hands are open. Now it is up to the dealer.");
+    untilPaid(lost);
+    expect(changes(lost)).toEqual([-10, -10]);
+    expect(lastLine(lost)).toBe("Nobody wins. {p1} gets one bet back.");
+
+    // 20 and 18 against 19: one won, one lost.
+    const even = spot(["9S 9H", "KS 7H"], { dealer: "8D AD", draw: ["AS 9D", ""] });
+    act(even, "p1", "split", "stand", "stand");
+    act(even, "p2", "stand");
+    expect(lastLine(even)).toBe("All hands are open, and nobody went over 21.");
+    untilPaid(even);
+    expect(changes(even)).toEqual([0, -10]);
+    expect(lastLine(even)).toBe("Nobody comes out ahead this round.");
   });
 
   it("gives back what a split or a double put on top, but keeps that quiet until the card is turned", () => {

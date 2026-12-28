@@ -831,3 +831,464 @@
     padding-block: 0.4rem 0.45rem;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* On phones alone                                                     */
+/* ------------------------------------------------------------------ */
+
+.prsk {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+/* A crown or a broom instead of the round tag. */
+.prsk .pk-face em {
+  top: -0.75rem;
+  left: -0.85rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 1.05rem;
+  line-height: 1;
+  transform: rotate(-16deg);
+}
+.prsk .pk-face em:has(.prsk-small) {
+  top: -0.6rem;
+  left: -0.7rem;
+}
+.prsk-small {
+  font-size: 0.85rem;
+}
+/* Crowns are worn. */
+.prsk .pk-face em:has(.prsk-crown) {
+  top: -0.6rem;
+  left: 50%;
+  transform: translateX(-50%) rotate(-5deg);
+}
+.prsk .pk-face em:has(.prsk-crown.prsk-small) {
+  top: -0.5rem;
+}
+.prsk .pk-rail[data-crowd] .pk-face em:not(:has(.prsk-crown)) {
+  top: -0.35rem;
+  left: -0.6rem;
+}
+.prsk .pk-count[aria-label="1 card"] {
+  background: var(--color-coral);
+  color: #fff;
+}
+.prsk .pk-says {
+  padding-inline: 0.3rem;
+  font-size: 0.85rem;
+}
+
+/* What somebody played last, in front of them. */
+.prsk-tiles {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.1rem;
+  opacity: 0.6;
+}
+.prsk-tiles[data-top] {
+  opacity: 1;
+}
+.prsk-tiles b {
+  display: grid;
+  width: 1.25rem;
+  height: 1.7rem;
+  place-items: center;
+  border: 1.5px solid #22143f;
+  border-radius: 0.28rem;
+  background: #fffdf6;
+  color: #22143f;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+.prsk-tiles b + b {
+  margin-left: -0.95rem;
+}
+.prsk-tiles[data-top] b {
+  border-color: var(--color-gold);
+}
+.prsk-out {
+  color: var(--color-mint);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.prsk-middle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4rem;
+}
+.prsk .prs-pile {
+  font-size: 5.6rem;
+}
+@keyframes prsk-land {
+  0% { transform: translate(calc(var(--dx) * 8rem), -6rem) rotate(-14deg) scale(0.5); }
+  70% { transform: rotate(1deg) scale(1.04); }
+  100% { transform: none; }
+}
+.prsk .prs-land {
+  animation: prsk-land 0.36s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes prsk-owner {
+  0% { transform: translate(-50%, 50%) scale(0.7); }
+  100% { transform: translate(-50%, 50%); }
+}
+.prsk .prs-owner {
+  gap: 0.35rem;
+  padding: 0.1rem 0.7rem 0.1rem 0.1rem;
+  border-width: 2px;
+  font-size: 0.95rem;
+  animation: prsk-owner 0.25s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.prsk .prs-owner > :first-child {
+  font-size: 0.85rem;
+}
+.prsk .prs-ladder {
+  gap: 0.18rem;
+}
+.prsk .prs-ladder li {
+  width: 1.42rem;
+  height: calc(1.35rem + var(--i) * 0.05rem);
+  border-width: 1.5px;
+  border-radius: 0.35rem;
+  font-size: 0.92rem;
+}
+.prsk .prs-ladder li[data-at] {
+  transform: translateY(-0.25rem) scale(1.18);
+}
+@keyframes prsk-broom {
+  0% { opacity: 0; transform: translateX(-9rem); }
+  12% { opacity: 1; }
+  40% { transform: translateX(-4rem); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(8rem); }
+}
+.prsk .prs-broom {
+  bottom: -1rem;
+  width: 7rem;
+  margin-left: -3.5rem;
+  font-size: 5.4rem;
+  animation-name: prsk-broom;
+}
+.prsk .prs-broom i {
+  font-size: 0;
+}
+.prsk-fresh {
+  max-width: 15rem;
+  color: var(--color-mute);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+.prsk-deal {
+  position: relative;
+  width: 1em;
+  height: 1.4em;
+  font-size: 5rem;
+}
+.prsk-deal > svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.prsk-deal > svg:nth-child(2) {
+  transform: translate(0.05em, -0.05em) rotate(3deg);
+}
+.prsk-deal > svg:nth-child(3) {
+  transform: translate(0.1em, -0.1em) rotate(6deg);
+}
+
+.prsk .prs-buttons .btn {
+  padding-block: 0.3em;
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+.prsk .tb-hand {
+  margin-top: 0;
+}
+.prsk-hand[data-n="m"] .tb-hand {
+  --cw: min(18vw, 4.9rem);
+}
+.prsk-hand[data-n="l"] .tb-hand {
+  --cw: min(17vw, 4.5rem);
+}
+
+/* Out: whoever I am now, where my cards were. */
+.prsk-done {
+  display: flex;
+  min-height: 9.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+}
+.prsk-done > :first-child {
+  flex: none;
+  font-size: 7rem;
+}
+/* The cards behind the throne stick out at the sides. */
+.prsk-done > .prs-throne {
+  margin-inline: 0.13em;
+  font-size: 6.2rem;
+}
+.prsk-done p {
+  display: flex;
+  max-width: 11rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--color-mute);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.prsk-done .prs-title {
+  font-size: 1.2rem;
+}
+.prsk-crowned {
+  gap: 0.8rem;
+}
+.prsk-crowned .prs-throne {
+  font-size: 7rem;
+}
+/* On one line with any name. */
+.prsk-crowned .pk-moment-title {
+  font-size: min(1.8rem, 7vw);
+}
+/* My own way out: my hand is gone, so the moment may have its room as well. */
+.pk:has(.prsk-done:empty) .pk-moment {
+  bottom: -9.5rem;
+}
+.pk:has(.prsk-done:empty) .prsk-crowned .prs-throne {
+  font-size: 10rem;
+}
+.pk:has(.prsk-done:empty) .pk-moment .pk-moment-title {
+  font-size: 2.1rem;
+}
+.pk:has(.prsk-done:empty) .pk-moment:not(.prsk-crowned) > div {
+  flex-direction: column;
+  gap: 1rem;
+}
+.pk:has(.prsk-done:empty) .pk-moment:not(.prsk-crowned) > div > :first-child {
+  font-size: 8rem;
+}
+
+.prsk-swap {
+  width: 100%;
+}
+.prsk-swap .prs-trades {
+  --k: 0.72rem;
+  gap: 0.6rem;
+  translate: none;
+}
+.prsk-swap .prs-trade figure {
+  width: 5.2rem;
+}
+.prsk-swap .prs-trade figcaption {
+  max-width: 5.6rem;
+  overflow: hidden;
+  margin-top: -0.2rem;
+  font-size: 0.85rem;
+  text-overflow: clip;
+}
+.prsk-swap .prs-lanes {
+  margin-bottom: 0.8rem;
+  gap: 0.25rem;
+}
+.prsk-swap .prs-lane {
+  width: 9.6rem;
+  height: 2.3rem;
+}
+.prsk-swap .prs-arrow {
+  --tip: 0.7rem;
+  width: 5.6rem;
+  padding-block: 0.3rem 0.35rem;
+  font-size: 0.85rem;
+}
+.prsk-swap .prs-travel {
+  font-size: 1.55rem;
+}
+.prsk-swap .prs-travel i {
+  border-width: 1.5px;
+}
+
+/* Why a card can't be played is a whole sentence, and the hand may not move for it. */
+.prsk .pk-own > .pk-ask[data-why] {
+  font-size: 0.9rem;
+  line-height: 1.1;
+}
+
+/* A sentence each, on one line with any name. */
+.prsk-said {
+  display: block;
+  font-size: min(1em, 6vw);
+}
+.prsk-court {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2.4rem;
+  font-size: 5rem;
+}
+.pk-scores .prs-title {
+  padding-inline: 0.45em;
+  font-size: 0.75rem;
+}
+.prsk-court > svg {
+  font-size: 0.8em;
+}
+
+@media (max-height: 46rem) {
+  .prsk .prs-pile {
+    font-size: 5rem;
+  }
+  .prsk-crowned {
+    gap: 0.5rem;
+  }
+  .prsk-crowned .prs-throne {
+    font-size: 6rem;
+  }
+}
+@media (max-height: 42rem) {
+  .prsk .prs-pile {
+    font-size: 4.6rem;
+  }
+  .prsk .pk-front {
+    min-height: 2.1rem;
+  }
+  .prsk .prs-buttons .btn,
+  .prsk .tp-actions > .btn {
+    min-height: 3.5rem;
+  }
+  .prsk .tb-hand {
+    padding-top: calc(var(--cw) * 0.2);
+  }
+  .prsk-swap .prs-trades {
+    --k: 0.6rem;
+    gap: 0.35rem;
+  }
+  .prsk-swap .prs-lane {
+    height: 2rem;
+  }
+  .prsk-swap .prs-travel {
+    font-size: 1.3rem;
+  }
+  .prsk-swap .prs-lanes {
+    margin-bottom: 0.4rem;
+    gap: 0.1rem;
+  }
+  .prsk-hand[data-n="m"] .tb-hand {
+    --cw: 4.2rem;
+  }
+  .prsk-hand[data-n="l"] .tb-hand {
+    --cw: 4rem;
+  }
+  .prsk-hand[data-n] .tb-row:last-child {
+    margin-bottom: -0.3em;
+  }
+  .prsk-court {
+    font-size: 4.2rem;
+  }
+}
+@media (max-height: 39rem) {
+  .prsk .prs-pile {
+    font-size: 4.2rem;
+  }
+  .prsk .prsk-deal {
+    font-size: 4rem;
+  }
+  /* Two rows of cards leave the pile less room. */
+  .prsk[data-long] .prs-pile {
+    font-size: 3rem;
+  }
+  .prsk[data-long] .prs-ladder li {
+    height: calc(1.15rem + var(--i) * 0.05rem);
+  }
+  .prsk[data-long] .prsk-deal {
+    font-size: 3rem;
+  }
+  .prsk[data-long] .prsk-middle {
+    gap: 0.9rem;
+  }
+  .prsk .pk-front {
+    min-height: 1.9rem;
+  }
+  .prsk-middle {
+    gap: 1.15rem;
+  }
+  .prsk .pk-news {
+    padding: 0.1rem 1.4rem 0.1rem 0.6rem;
+    font-size: 0.86rem;
+    line-height: 1.14;
+  }
+  .prsk .pk-covered .tb-row:last-child {
+    margin-bottom: -0.36em;
+  }
+  .prsk-crowned {
+    gap: 0.35rem;
+  }
+  .prsk-crowned .prs-throne {
+    font-size: 4.3rem;
+  }
+  .prsk-crowned .pk-moment-sub {
+    font-size: 0.92rem;
+  }
+  /* Two rows of cards leave no room for a last word. */
+  .prsk[data-long] .prsk-crowned .pk-moment-sub {
+    display: none;
+  }
+  .pk:has(.prsk-done:empty) .pk-moment {
+    gap: 0.8rem;
+    bottom: -7.5rem;
+  }
+  .pk:has(.prsk-done:empty) .prsk-crowned .prs-throne {
+    font-size: 8.5rem;
+  }
+  .pk:has(.prsk-done:empty) .pk-moment .pk-moment-sub {
+    font-size: 1.05rem;
+  }
+  .prsk-swap .prs-trades {
+    --k: 0.48rem;
+    gap: 0.2rem;
+  }
+  .prsk-swap .prs-lane {
+    height: 1.75rem;
+  }
+  .prsk-swap .prs-travel {
+    font-size: 1.1rem;
+  }
+  .prsk-swap .prs-lanes {
+    margin-bottom: 0.2rem;
+    gap: 0;
+  }
+  .prsk .prs-buttons .btn,
+  .prsk .tp-actions > .btn {
+    min-height: 3.2rem;
+  }
+  .prsk-hand[data-n="m"] .tb-hand {
+    --cw: 3.4rem;
+  }
+  .prsk-hand[data-n="l"] .tb-hand {
+    --cw: 3.3rem;
+  }
+  .prsk-done {
+    min-height: 7.5rem;
+  }
+  .prsk-done > :first-child {
+    font-size: 5.6rem;
+  }
+  .prsk-done > .prs-throne {
+    font-size: 5.2rem;
+  }
+  .pk-sheet[data-crowd] .prsk-court {
+    display: none;
+  }
+}

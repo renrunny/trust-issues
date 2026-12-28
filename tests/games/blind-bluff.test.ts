@@ -120,6 +120,17 @@ describe("the deal", () => {
     expect(viewOf(t)).toMatchObject({ phase: "bet", turn: "p2", raises: 0, maxRaises: 3 });
   });
 
+  it("stays longer the first time, when every phone has something to say about itself", () => {
+    const t = table(3);
+    expect(t.table.clock!.total).toBe(6000);
+    t.pass();
+    say(t, "check check check");
+    t.pass();
+    t.pass();
+    expect(viewOf(t)).toMatchObject({ phase: "deal", handNo: 2 });
+    expect(t.table.clock!.total).toBe(3500);
+  });
+
   it("shows everybody all cards but their own", () => {
     const t = table(4);
     const { cards } = stateOf(t);

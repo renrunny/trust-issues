@@ -23,6 +23,7 @@ import type { PlayerId, SeatView, TableView } from "@/hub/contract";
 import { Avatar, Character, Confetti, cx, fmt, signed, type Mood } from "@/hub/kit";
 import { Sheet } from "@/hub/phone/Sheet";
 import { Hand, type HandProps } from "./Hand";
+import { railNames, wide } from "./names";
 import { Line } from "./news";
 import type { News } from "./play";
 import type { SheetRow } from "./Tv";
@@ -196,13 +197,13 @@ export interface RailProps {
 /** Everybody side by side, in the order they sit along the bar: the same picture on every phone. */
 export function Rail({ table, me, about, plays, winner, done, front, onPick, picked, pickable }: RailProps) {
   const n = table.seats.length;
-  // Letters of a name there is room for. Up to five people see all of them, or dots.
-  const room = n > 7 ? 6 : n > 6 ? 7 : n > 5 ? 8 : 12;
+  const names = railNames(table.seats.map((s) => s.name));
   // One person's turn is worth a light. While everybody is asked at once it would be light everywhere.
   const alone = table.seats.filter((s) => s.waiting).length === 1;
   return (
-    <ul className="pk-rail" data-front={front} data-crowd={n > 6 ? "" : undefined} data-short={n > 5 ? "" : undefined} style={{ "--n": n } as CSSProperties} aria-label="Everybody at the table">
-      {table.seats.map((s) => {
+    <ul className="pk-rail" data-front={front} data-crowd={n > 6 ? "" : undefined} data-tight={n > 4 ? "" : undefined} style={{ "--n": n } as CSSProperties} aria-label="Everybody at the table">
+      {table.seats.map((s, i) => {
+        const name = s.id === me ? "You" : names[i];
         const x = about?.(s) ?? {};
         const active = x.active ?? (alone && s.waiting && !table.over);
         const play = plays?.find((p) => p.seat === s.id);
@@ -223,8 +224,8 @@ export function Rail({ table, me, about, plays, winner, done, front, onPick, pic
                 </b>
               )}
             </span>
-            <span className="pk-name" aria-label={s.name} style={{ "--len": s.id === me ? 3 : Math.min(s.name.length, room) } as CSSProperties}>
-              {s.id === me ? "You" : n > 5 ? s.name.slice(0, room).trim() : s.name}
+            <span className="pk-name" aria-label={s.name} style={{ "--ems": wide(name) } as CSSProperties}>
+              {name}
             </span>
             {x.sub !== undefined && (
               <span className="pk-sub" data-mark={x.mark}>

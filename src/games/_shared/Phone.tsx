@@ -16,6 +16,7 @@ import { SUIT_NAMES, SUITS, type Card, type Suit } from "@/cards/cards";
 import { CardFace, SuitSign, SUIT_COLOURS } from "@/components/cards/CardFace";
 import type { TableView } from "@/hub/contract";
 import { cx } from "@/hub/kit";
+import { wide } from "./names";
 import "./tables.css";
 
 /** The frame: fills the phone, with the buttons at the bottom. */
@@ -38,11 +39,11 @@ export function Turn({ mine, title, sub }: { mine: boolean; title: ReactNode; su
   );
 }
 
-/** "Waiting for Maya", "Waiting for Maya and Sam", "Waiting for 4 people". */
+/** "Waiting for Maya", "Waiting for Maya and Sam", "Waiting for 4 people". Always one line, so that nothing below it moves. */
 export function waitingFor(table: Pick<TableView, "seats" | "pocket">, me?: string): string {
   const names = table.seats.filter((s) => s.waiting && s.id !== me).map((s) => s.name);
   if (!names.length) return table.pocket ? "One moment" : "Look up at the TV";
-  return `Waiting for ${names.length > 2 ? `${names.length} people` : names.join(" and ")}`;
+  return `Waiting for ${names.length > 2 || (names.length === 2 && wide(names.join("")) > 9.5) ? `${names.length} people` : names.join(" and ")}`;
 }
 
 /**

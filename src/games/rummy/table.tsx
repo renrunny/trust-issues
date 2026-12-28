@@ -36,7 +36,7 @@ export function Fan({ cards, fresh = [], label, owner, style }: { cards: readonl
 }
 
 /** What has just been put down there. */
-function freshOn(meld: string, last: Happened): readonly Card[] {
+export function freshOn(meld: string, last: Happened): readonly Card[] {
   if (last.type === "meld" && last.meld === meld) return last.cards;
   return last.type === "add" && last.meld === meld ? [last.card] : [];
 }

@@ -128,7 +128,8 @@ export default defineRules<State, Move, View>({
 
   waiting,
 
-  scores: game.scoresOf,
+  // With the tricks of this hand, which everybody has seen.
+  scores: game.runningScores,
 
   results,
 

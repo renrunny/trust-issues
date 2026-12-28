@@ -33,7 +33,7 @@ const meta: GameMeta = {
     "Hand empty: play the face-up cards, then the last three blind. First out wins.",
   ],
   pocket: { only: true },
-  status: "draft",
+  status: "ready",
   order: 47,
   color: "#b79bff",
   seating: "own",

@@ -34,7 +34,7 @@ function tryPlay(s: State, me: PlayerId, card: Card, table: Table): State | Refu
   if (s.phase !== "play") return refuse("Wait for the next hand.");
   if (s.turn !== me) return refuse("It isn't your turn yet.");
   if (!s.hands[me].includes(card)) return refuse("You don't have that card. Pick one from your hand.");
-  if (!game.openCards(s, me).includes(card)) return refuse(tooMuch(s));
+  if (!game.openCards(s, me).includes(card)) return refuse(tooMuch);
   return game.playCard(s, card, table);
 }
 

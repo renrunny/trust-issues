@@ -378,6 +378,18 @@ describe("playing", () => {
     play(t, "KS");
     expect(viewOf(t, "p2").mine!.auto).toBe("take");
     expect(t.table.clock!.total).toBe(1800);
+    // Everybody sees it coming, and nobody sees why.
+    expect(viewOf(t, "p3")).toMatchObject({ stuck: { who: "p2", count: 2, huge: false }, prompt: "{p2} has nothing for a king." });
+    expect(JSON.stringify(viewOf(t, "p3"))).not.toContain("3H");
+    t.skip();
+    expect(viewOf(t).stuck).toBeNull();
+  });
+
+  it("gives everybody longer to enjoy a big pile", () => {
+    const t = position({ seats: [BUSY, { hand: ["3H"] }, BUSY2], pile: ["4H", "5H", "6H", "7H", "8H", "9H", "JH"] });
+    play(t, "KS");
+    expect(viewOf(t).stuck).toEqual({ who: "p2", count: 8, huge: true });
+    expect(t.table.clock!.total).toBe(3000);
   });
 });
 
@@ -415,7 +427,7 @@ describe("the cards on the table", () => {
     turnOver(t, 1);
     expect(viewOf(t)).toMatchObject({ phase: "flip", turn: "p1", flip: { who: "p1", slot: 1, card: "AH", fits: true }, pileCount: 5, prompt: "It fits. {p1} is rid of it." });
     expect(lastLine(t)).toBe("{p1} turns over the ace of hearts.");
-    expect(t.table.clock!.total).toBe(2200);
+    expect(t.table.clock!.total).toBe(2600);
     expect(refusal(t, "p1", { type: "flip", slot: 0 })).toBe("One moment. Have a look at the table.");
     t.pass();
     expect(viewOf(t)).toMatchObject({ phase: "play", turn: "p2", flip: null, pileCount: 6 });
@@ -477,6 +489,8 @@ describe("the cards on the table", () => {
     const quick = start();
     turnOver(quick, 0);
     expect(viewOf(quick).phase).toBe("flip");
+    // The very last one turns slowly.
+    expect(quick.table.clock!.total).toBe(4400);
   });
 
   it("refuse a place that is empty", () => {

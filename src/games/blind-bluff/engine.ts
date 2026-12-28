@@ -13,6 +13,8 @@ import { shareOut } from "./pot";
 
 /** One card each. Long enough to look at all the others, and to laugh at one of them. */
 const DEAL_SECONDS = 3.5;
+/** The first time every phone says as well that its owner's neighbours mustn't see it. */
+const FIRST_DEAL_SECONDS = 6;
 /** A move with nothing to decide, before it plays itself. */
 const FORCED_SECONDS = 1.2;
 /** Everybody sees their own card at last. */
@@ -218,7 +220,7 @@ function deal(s: State, table: Table): State {
   const more = s.lying ? ` ${some(s.lying, "chip")} ${s.lying === 1 ? "is" : "are"} still lying there.` : "";
   tell(s, `${by(s.dealer)} deals one card each. Look at the others.${more}`, { sound: "shuffle", who: s.dealer });
   if (broke.length) tell(s, `The house lends ${names(broke)} ${LOAN} chips${broke.length > 1 ? " each" : ""}.`, { sound: "chips" });
-  table.timer(DEAL_SECONDS);
+  table.timer(s.handNo === 1 ? FIRST_DEAL_SECONDS : DEAL_SECONDS);
   return s;
 }
 

@@ -31,7 +31,7 @@ const meta: GameMeta = {
     "Fold the best card at the table and it costs you 2 more, into the next pot.",
   ],
   pocket: { only: true },
-  status: "draft",
+  status: "ready",
   order: 50,
   color: "#e9b44c",
   seating: "own",

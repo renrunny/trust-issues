@@ -1,0 +1,673 @@
+/* Cuckoo: a clock on the wall, and everybody on its balcony. Phones only, and the box. */
+
+.ck {
+  /* The height of the clock: what is left between the row of faces and the buttons. Everything on it is measured by this. */
+  --h: 16.5rem;
+}
+@supports (height: 100dvh) {
+  .ck {
+    --h: clamp(12rem, 100dvh - 24.6rem, var(--wide) / 1.27);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Lives                                                               */
+/* ------------------------------------------------------------------ */
+
+.ck-lives {
+  display: inline-flex;
+  font-size: 1.05rem;
+  vertical-align: bottom;
+}
+.ck-lives svg {
+  width: 0.52em;
+  height: 1em;
+  overflow: visible;
+}
+.ck-lives svg + svg {
+  margin-left: 0.06em;
+}
+@keyframes ck-moult {
+  0% { opacity: 1; transform: none; }
+  20% { opacity: 1; transform: translateY(-14px) rotate(-16deg) scale(1.5); }
+  55% { opacity: 1; transform: translate(16px, 6px) rotate(38deg) scale(1.5); }
+  100% { opacity: 0; transform: translate(-6px, 46px) rotate(-30deg) scale(1.3); }
+}
+.ck-moult {
+  opacity: 0;
+  transform-origin: 12px 20px;
+  animation: ck-moult 1.7s 0.35s ease-in-out backwards;
+}
+
+/* ------------------------------------------------------------------ */
+/* Everybody                                                           */
+/* ------------------------------------------------------------------ */
+
+.ck .pk-rail {
+  --card: min(2.6rem, var(--col) - 0.5rem);
+}
+.ck .pk-sub {
+  overflow: visible;
+}
+.ck .pk-rail .pk-front {
+  padding-top: 0.25rem;
+}
+.ck-spot {
+  position: relative;
+  display: block;
+  width: 1em;
+  height: 1.4em;
+}
+.ck-card {
+  position: absolute;
+  inset: 0;
+}
+/* Only I know this one. */
+.ck-card[data-mine] {
+  filter: drop-shadow(0 0 0.09em var(--color-sky)) drop-shadow(0 0 0.09em var(--color-sky));
+}
+@keyframes ck-cross {
+  0% { transform: translateX(calc(var(--steps) * (min(5.6rem, var(--col)) + var(--gap)))); }
+  50% { transform: translate(calc(var(--steps) * (min(5.6rem, var(--col)) + var(--gap)) / 2), var(--arc)) scale(1.25); }
+  100% { transform: none; }
+}
+.ck-card[data-move="swap"] {
+  --arc: -0.7em;
+  z-index: 4;
+  animation: ck-cross 0.85s cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+.pk-seat[data-active] .ck-card[data-move="swap"] {
+  --arc: 0.75em;
+  z-index: 5;
+}
+@keyframes ck-dealt {
+  0% { transform: translateX(calc(var(--steps) * (min(5.6rem, var(--col)) + var(--gap)))) rotate(-20deg); }
+  100% { transform: none; }
+}
+.ck-card[data-move="deal"] {
+  animation: ck-dealt 0.4s calc(var(--nth) * 0.09s) cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
+}
+@keyframes ck-fetched {
+  0% { transform: translateY(2.6em) scale(1.3); }
+  100% { transform: none; }
+}
+.ck-card[data-move="pack"] {
+  z-index: 4;
+  animation: ck-fetched 0.6s cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
+}
+@keyframes ck-turn {
+  0% { transform: scaleX(0); }
+  60% { transform: scale(1.2); }
+  100% { transform: none; }
+}
+.ck-card[data-move="turn"],
+.ck-over {
+  animation: ck-turn 0.4s cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
+}
+@keyframes ck-shiver {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+.ck-spot[data-breath] {
+  animation: ck-shiver 0.13s linear infinite;
+}
+@keyframes ck-says {
+  0% { transform: translateX(-50%) scale(0.4); }
+  70% { transform: translateX(-50%) scale(1.35); }
+  100% { transform: translateX(-50%); }
+}
+.ck-said {
+  position: absolute;
+  z-index: 6;
+  bottom: -0.3rem;
+  left: 50%;
+  padding: 0 0.3rem 0.02rem;
+  border-radius: 0.4rem;
+  background: #fff;
+  color: #22143f;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.3;
+  transform: translateX(-50%);
+  animation: ck-says 0.35s ease-out both;
+}
+/* The way the swaps go. */
+.ck-arrow {
+  position: absolute;
+  z-index: 3;
+  top: calc(50% - 0.5rem);
+  /* In the middle between two cards. */
+  left: calc(50% + (min(5.6rem, var(--col)) + var(--gap)) / 2 - 0.3rem);
+  width: 0.6rem;
+  height: 1rem;
+  color: #ffffff8c;
+}
+.ck-arrow[data-at] {
+  left: calc(50% - (min(5.6rem, var(--col)) + var(--gap)) / 2 - 0.3rem);
+}
+.ck-arrow[data-state="past"] {
+  color: #ffffff30;
+}
+@keyframes ck-nudge {
+  0%, 100% { transform: translateX(-0.1rem) scale(1.25); }
+  50% { transform: translateX(0.15rem) scale(1.25); }
+}
+.ck-arrow[data-state="now"] {
+  color: var(--color-gold);
+  animation: ck-nudge 0.9s ease-in-out infinite;
+}
+
+/* Between the two weights. */
+.ck .pk-ask {
+  padding-inline: 3.8rem;
+}
+/* While others play, a second line may use the room of the buttons, so that the clock never jumps. */
+.ck:not([data-mine]) .pk-ask {
+  height: 1.62rem;
+}
+/* Whoever is out has no buttons whose room it could use. */
+.ck.ck-watch .pk-ask {
+  height: 3.1rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* The clock                                                           */
+/* ------------------------------------------------------------------ */
+
+.ck .pk-middle {
+  min-height: var(--h);
+}
+.ck-secret {
+  width: 100%;
+}
+/* The card lies in front of everything else here, but not in front of the words that turn it over. */
+.ck-secret .pk-peek {
+  z-index: 5;
+}
+.ck-secret .pk-hide {
+  top: -0.3rem;
+}
+.ck-house {
+  position: relative;
+  width: calc(var(--h) * 1.125);
+  height: var(--h);
+  margin-inline: auto;
+  text-align: left;
+}
+.ck-clock {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* What a clock like this runs on. There is only room for them on a phone that isn't short. */
+.ck-weight {
+  position: absolute;
+  top: 97%;
+  left: calc(var(--h) * 0.02);
+  width: calc(var(--h) * 0.082);
+  height: calc(var(--h) * 0.233);
+}
+.ck-weight + .ck-weight {
+  right: calc(var(--h) * 0.02);
+  left: auto;
+  height: calc(var(--h) * 0.19);
+}
+.ck-big {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(var(--h) * 0.055);
+  left: calc(50% - var(--h) * 0.225);
+  width: 1em;
+  height: 1.4em;
+  font-size: calc(var(--h) * 0.45);
+  filter: drop-shadow(0 0.02em 0 #22143f66);
+}
+.ck-me {
+  position: absolute;
+  bottom: calc(var(--h) * 0.03);
+  left: calc(50% - var(--h) * 0.625);
+  font-size: calc(var(--h) * 0.34);
+}
+.ck-beside {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(var(--h) * 0.03);
+  left: calc(50% + var(--h) * 0.205);
+  font-size: calc(var(--h) * 0.34);
+  opacity: 0.75;
+}
+.ck-beside[data-lit] {
+  opacity: 1;
+}
+.ck-held {
+  position: absolute;
+  bottom: 0.12em;
+  left: 0.42em;
+  font-size: calc(var(--h) * 0.155);
+  transform: rotate(8deg);
+}
+@keyframes ck-given {
+  0% { transform: translate(-2.1em, -1em) scale(2.6); }
+  45% { transform: translate(-1.4em, -2.6em) scale(1.9) rotate(-10deg); }
+  100% { transform: rotate(8deg); }
+}
+.ck-held[data-given] {
+  animation: ck-given 0.7s cubic-bezier(0.4, 0, 0.4, 1) both;
+}
+@keyframes ck-came {
+  0% { transform: translate(0.85em, 0.25em) scale(0.35) rotate(8deg); }
+  50% { transform: translate(0.5em, 0.3em) scale(0.75) rotate(14deg); }
+  100% { transform: none; }
+}
+.ck-big[data-new="swap"],
+.ck-big[data-new="pack"] {
+  animation: ck-came 0.7s cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+.ck-big[data-new="deal"] {
+  animation: ck-turn 0.45s 0.25s cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
+}
+@keyframes ck-word {
+  0% { transform: scale(0.6); }
+  100% { transform: none; }
+}
+/* Over my head, and never over the corner of my card. */
+.ck-bubble {
+  --edge: calc(var(--h) * 0.24);
+  position: absolute;
+  z-index: 3;
+  right: calc(50% + var(--edge));
+  bottom: calc(var(--h) * 0.475);
+  width: max-content;
+  max-width: min(7.2rem, var(--wide) / 2 - var(--edge));
+  padding: 0.3rem 0.55rem 0.35rem;
+  border: 2.5px solid #22143f;
+  border-radius: 0.9rem;
+  background: #fff;
+  color: #22143f;
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  transform-origin: 60% 110%;
+  animation: ck-word 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+/* I look at it first, and then I have an opinion. */
+@keyframes ck-word-late {
+  0% { opacity: 0; transform: scale(0.4); }
+  100% { opacity: 1; transform: none; }
+}
+.ck-big[data-new="deal"] + .ck-bubble {
+  animation: ck-word-late 0.3s 1s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+.ck-bubble::after {
+  position: absolute;
+  top: calc(100% - 1px);
+  /* Straight over my head. */
+  right: calc(var(--h) * 0.215 - 0.4rem);
+  border: 0.4rem solid transparent;
+  border-top-color: #fff;
+  border-bottom: 0;
+  content: "";
+}
+.ck-pack {
+  position: relative;
+  display: block;
+  width: calc(var(--h) * 0.42);
+  height: calc(var(--h) * 0.4);
+  font-size: calc(var(--h) * 0.24);
+}
+.ck-pack > * {
+  position: absolute;
+  bottom: 0.08em;
+  left: 0.36em;
+}
+.ck-pack > svg:nth-last-child(2) { transform: translate(0.05em, -0.04em); }
+.ck-pack > svg:nth-last-child(1) { transform: translate(0.1em, -0.08em); }
+.ck-away {
+  transform: translate(0.24em, 0.02em) rotate(24deg);
+}
+@keyframes ck-draw {
+  0% { opacity: 1; transform: none; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(calc(var(--h) * -0.9)) scale(0.5); }
+}
+.ck-draw {
+  opacity: 0;
+  animation: ck-draw 0.55s ease-in;
+}
+
+/* ------------------------------------------------------------------ */
+/* Cuckoo!                                                             */
+/* ------------------------------------------------------------------ */
+
+.ck-burst {
+  position: absolute;
+  z-index: 6;
+  inset: -0.2rem 0;
+  overflow: hidden;
+  border: 3px solid #22143f;
+  border-radius: 1.3rem;
+  background: #8d5227;
+}
+.ck-burst > svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+@keyframes ck-out {
+  0% { transform: translateX(-110px) scale(0.5); }
+  22% { transform: translateX(22px); }
+  34% { transform: translateX(-10px); }
+  44% { transform: none; }
+  54% { transform: translateX(-70px) scale(0.85); }
+  70% { transform: translateX(16px); }
+  82% { transform: translateX(-6px); }
+  100% { transform: none; }
+}
+.ck-out {
+  animation: ck-out 1.3s ease-out both;
+}
+@keyframes ck-boing {
+  0% { transform: scaleX(0.05); }
+  22% { transform: scaleX(1.2); }
+  34% { transform: scaleX(0.9); }
+  44% { transform: none; }
+  54% { transform: scaleX(0.4); }
+  70% { transform: scaleX(1.15); }
+  82% { transform: scaleX(0.95); }
+  100% { transform: none; }
+}
+.ck-boing {
+  animation: ck-boing 1.3s ease-out both;
+}
+.ck-victim {
+  position: absolute;
+  right: calc(var(--h) * -0.12);
+  bottom: calc(var(--h) * 0.02);
+  font-size: calc(var(--h) * 0.52);
+}
+.ck-owner {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--h) * -0.01);
+  font-size: calc(var(--h) * 0.34);
+}
+.ck-owner > span:last-child {
+  position: absolute;
+  bottom: 0.1em;
+  left: 1.45em;
+  font-size: calc(var(--h) * 0.21);
+  transform: rotate(9deg);
+}
+.ck-burst .pk-moment-title {
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  position: absolute;
+  top: 0.55rem;
+  right: 0.8rem;
+  font-size: 2.3rem;
+}
+.ck-burst[data-kind="king"] .pk-moment-title {
+  background: var(--color-coral);
+  color: #fff;
+  font-size: 1.7rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* All cards up                                                        */
+/* ------------------------------------------------------------------ */
+
+.ck-show {
+  --card: 4.9rem;
+  --per: 4;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.8rem;
+  text-align: center;
+}
+/* The bird calls them up. Only where there is room for it. */
+.ck-gable {
+  display: none;
+}
+@media (min-height: 40rem) {
+  .ck-show[data-large] .ck-gable {
+    display: block;
+    width: 14.5rem;
+    margin: 0 auto -0.4rem;
+  }
+}
+@media (min-height: 46rem) {
+  .ck-gable {
+    display: block;
+    width: 14.5rem;
+    margin-inline: auto;
+  }
+}
+@keyframes ck-call {
+  0% { transform: translate(-6px, -4px) scale(0.35); }
+  45% { transform: translate(5px, 0) scale(1.14); }
+  70% { transform: scale(0.95); }
+  100% { transform: none; }
+}
+.ck-call {
+  transform-origin: 0 -20px;
+  animation: ck-call 0.6s ease-out both;
+}
+.ck-show > div {
+  display: flex;
+  min-height: 5.2rem;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.2rem;
+  text-wrap: balance;
+}
+.ck-show h1,
+.ck-end h1 {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.ck-show > div p {
+  color: var(--color-mute);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.ck-show ol {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 0.3rem;
+}
+.ck-show li {
+  display: flex;
+  width: calc((var(--wide) - (var(--per) - 1) * 0.3rem) / var(--per));
+  min-width: 0;
+  max-width: 7rem;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.5rem 0.1rem 0.35rem;
+  border-radius: 1rem;
+  transition: background-color 0.3s;
+}
+.ck-shown {
+  position: relative;
+  display: block;
+  width: 1em;
+  height: 1.4em;
+  margin-bottom: 0.9rem;
+  font-size: var(--card);
+}
+.ck-face {
+  position: absolute;
+  bottom: -0.9rem;
+  left: calc(50% - 1em);
+  font-size: 1.15rem;
+}
+.ck-over {
+  display: block;
+}
+.ck-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ck-name[data-long] {
+  font-size: 0.75rem;
+  letter-spacing: -0.045em;
+}
+.ck-button b[data-long] { font-size: 1.05rem; }
+.ck-show li[data-me] .ck-name {
+  color: var(--color-gold);
+}
+.ck-show .ck-lives {
+  font-size: 1.35rem;
+}
+@keyframes ck-lowest {
+  0% { transform: none; }
+  30% { transform: scale(1.22) rotate(-7deg); }
+  50% { transform: scale(1.22) rotate(7deg); }
+  70% { transform: scale(1.22) rotate(-4deg); }
+  100% { transform: scale(1.08); }
+}
+.ck-show li[data-low] {
+  background: color-mix(in srgb, var(--color-coral) 34%, transparent);
+  box-shadow: inset 0 0 0 2px var(--color-coral);
+}
+.ck-show li[data-low] .ck-shown {
+  z-index: 2;
+  transform: scale(1.08);
+  animation: ck-lowest 0.7s ease-in-out both;
+}
+.ck-show li[data-high] .ck-shown > :first-child {
+  opacity: 0.6;
+}
+/* Four or fewer: everybody stands under their card. */
+.ck-show[data-large] {
+  --card: 5.1rem;
+}
+/* The cards turn over with a little hop, and may not hit the words above them. */
+.ck-show[data-large] > div {
+  margin-bottom: 0.75rem;
+}
+.ck-show[data-large] .ck-shown {
+  margin-bottom: 0;
+}
+.ck-stands {
+  position: relative;
+  z-index: 1;
+  margin-top: -0.3rem;
+  font-size: 4.5rem;
+}
+.ck-show:is([data-n="2"], [data-n="3"]) {
+  --card: 6rem;
+  --per: 3;
+}
+.ck-show:is([data-n="5"], [data-n="6"]) {
+  --per: 3;
+}
+
+/* ------------------------------------------------------------------ */
+/* The end                                                             */
+/* ------------------------------------------------------------------ */
+
+.ck-end {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  text-align: center;
+}
+.ck-end h1 {
+  font-size: 1.7rem;
+}
+.ck-end .ck-lives {
+  font-size: 2rem;
+}
+.ck-winners {
+  position: absolute;
+  bottom: calc(var(--h) * 0.02);
+  left: 50%;
+  display: flex;
+  font-size: calc(var(--h) * 0.45);
+  transform: translateX(-50%);
+}
+.ck-winners[data-n="2"] { font-size: calc(var(--h) * 0.4); }
+.ck-winners:is([data-n="3"], [data-n="4"]) { font-size: calc(var(--h) * 0.32); }
+
+/* ------------------------------------------------------------------ */
+/* Buttons                                                             */
+/* ------------------------------------------------------------------ */
+
+.ck-buttons {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.ck-button {
+  min-width: 0;
+  min-height: 3.7rem;
+  gap: 0.55rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 1.2rem;
+}
+.ck-button svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+}
+.ck-button span {
+  min-width: 0;
+  text-align: left;
+}
+.ck-button b {
+  display: block;
+  letter-spacing: -0.03em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-height: 39rem) {
+  .ck-weight { display: none; }
+  .ck .pk-ask { padding-inline: 0.5rem; }
+  .ck:not([data-mine]) .pk-ask { height: 1.5rem; }
+  .ck .pk-rail {
+    --card: min(2.1rem, var(--col) - 0.5rem);
+  }
+  .ck-lives { font-size: 0.95rem; }
+  .ck-show { gap: 0.3rem; }
+  .ck-show[data-large] { --card: 4.4rem; }
+  .ck-show:is([data-n="2"], [data-n="3"]) { --card: 5rem; }
+  .ck-stands { font-size: 3.7rem; }
+  .ck-show > div { min-height: 3.6rem; }
+  .ck-show h1 { font-size: 1.25rem; }
+  .ck-show > div p { font-size: 0.92rem; }
+  .ck-show ol { gap: 0.25rem 0.3rem; }
+  .ck-show li { padding-block: 0.3rem 0.2rem; }
+  .ck-show:is([data-n="5"], [data-n="6"], [data-n="7"], [data-n="8"]) { --card: 3.6rem; }
+  .ck-show .ck-lives { font-size: 1.15rem; }
+  .ck-burst .pk-moment-title { top: 0.4rem; font-size: 1.8rem; }
+  .ck-burst[data-kind="king"] .pk-moment-title { font-size: 1.5rem; }
+  .ck-button { min-height: 3.2rem; font-size: 1.1rem; }
+}
+@media (max-height: 39rem) {
+  @supports (height: 100dvh) {
+    .ck { --h: clamp(11rem, 100dvh - 21.25rem, var(--wide) / 1.27); }
+  }
+}

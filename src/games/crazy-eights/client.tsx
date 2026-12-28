@@ -1,11 +1,12 @@
 "use client";
 
-/** Crazy Eights on the TV (table.tsx, signs.tsx, scores.tsx) and on the phones (phone.tsx). */
+/** Crazy Eights on the TV (table.tsx, signs.tsx, scores.tsx), on the phones (phone.tsx), and on phones alone (pocket.tsx). */
 
 import { Line, plain } from "@/games/_shared/news";
 import { Fact, Stage } from "@/games/_shared/Tv";
 import { defineClient, type TableView } from "@/hub/contract";
 import { CrazyEightsPhone } from "./phone";
+import { Pocket } from "./pocket";
 import type { Move, View } from "./rules";
 import { Counted, Final } from "./scores";
 import { Added, Pick } from "./signs";
@@ -66,4 +67,6 @@ export default defineClient<View, Move>({
   },
 
   Phone: CrazyEightsPhone,
+
+  Pocket,
 });

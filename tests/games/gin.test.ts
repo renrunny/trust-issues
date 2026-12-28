@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { pack, shuffled, without, type Card } from "@/cards/cards";
 import { pickOne, seededRng, type Rng } from "@/game/rng";
+import { HAND_WIDE, layHand, layShown, NUMBER_WIDE, SHOWN_WIDE, widthOf } from "@/games/gin/layout";
 import { answer, arrange, deadwoodAfterThrow, deadwoodOf, pointsOf, type Group } from "@/games/gin/melds";
 import meta from "@/games/gin/meta";
 import rules, { type Move, type State, type View } from "@/games/gin/rules";
+import { answerSeconds, OFF_EVERY, verdictAt } from "@/games/gin/timing";
 import { added, fitting, groupOf } from "@/games/rummy/melds";
 import { isRefusal, type Options, type PlayerId, type Table } from "@/hub/contract";
 import { TestTable } from "../hub/harness";
@@ -220,8 +222,8 @@ describe("the first card", () => {
     const next = stateOf(t).stock.at(-1)!;
     t.move("p2", { type: "pass" });
     t.move("p1", { type: "pass" });
-    expect(viewOf(t)).toMatchObject({ phase: "draw", turn: "p2", forced: true, prompt: "{p2} starts with a card from the stock." });
-    expect(lastLine(t)).toMatch(/^Nobody wants the .+, so \{p2\} starts with a card from the stock\.$/);
+    expect(viewOf(t)).toMatchObject({ phase: "draw", turn: "p2", forced: true, prompt: "{p2} gets a new card." });
+    expect(lastLine(t)).toMatch(/^Nobody wants the .+, so \{p2\} gets a new card\.$/);
     expect(waitingFor(t)).toEqual([]);
     expect(refusal(t, "p2", { type: "draw", from: "pile" })).toBe("Nobody wanted the first card, so one from the stock comes by itself.");
     expect(seconds(t)).toBe(1.8);
@@ -250,9 +252,9 @@ describe("a turn", () => {
   it("doesn't let a card go straight back that was taken from the discards", () => {
     const t = position({ p1: GOOD, p2: POOR, pile: ["9H", "QS"] });
     take(t, "pile");
-    expect(mineOf(t, "p1")).toMatchObject({ stuck: "QS", whyStuck: "You just took that card, so it can't go straight back.", drawn: "QS" });
+    expect(mineOf(t, "p1")).toMatchObject({ stuck: "QS", whyStuck: "Not the card you just took.", drawn: "QS" });
     expect(mineOf(t, "p1").throws.map((x) => x.card)).not.toContain("QS");
-    expect(refusal(t, "p1", { type: "throw", card: "QS" })).toBe("You just took that card, so it can't go straight back.");
+    expect(refusal(t, "p1", { type: "throw", card: "QS" })).toBe("Not the card you just took.");
     expect(viewOf(t).players.p1.holds).toEqual(["QS"]);
     throwIt(t, "5D");
     take(t, "stock");
@@ -293,7 +295,7 @@ describe("a turn", () => {
     expect(viewOf(t)).toMatchObject({ stock: 3, drawsLeft: 1 });
     take(t, "stock");
     throwIt(t, "8C");
-    expect(viewOf(t)).toMatchObject({ phase: "void", turn: null, stock: 2, prompt: "Nobody knocked in time, so nobody scores. {p2} deals again.", ending: null });
+    expect(viewOf(t)).toMatchObject({ phase: "void", turn: null, stock: 2, prompt: "{p2} deals again.", ending: null });
     expect(waitingFor(t)).toEqual([]);
     expect(refusal(t, "p2", { type: "draw", from: "stock" })).toBe("Wait for the next hand.");
     t.pass();
@@ -333,6 +335,9 @@ describe("knocking", () => {
     v = viewOf(t);
     // The seven goes on the sevens and the five on the clubs. Loose are ace, six, nine and queen.
     expect(v.phase).toBe("answer");
+    // Every card that goes over takes its time.
+    expect(seconds(t)).toBeCloseTo(answerSeconds(2));
+    expect(answerSeconds(2) - answerSeconds(0)).toBeCloseTo(2 * OFF_EVERY);
     expect(v.ending!.offs.map((x) => [x.card, v.ending!.shown.melds[x.on].name]).sort()).toEqual([["5C", "clubs from two to four"], ["7C", "three sevens"]]);
     expect(v.ending!.other).toMatchObject({ id: "p2", loose: ["AS", "6H", "9S", "QC"], deadwood: 26 });
     expect(v.ending!.result).toEqual({ winner: "p1", undercut: false, difference: 21, bonus: 0, points: 21, line: "{p1} gets the difference, 21." });
@@ -550,5 +555,53 @@ describe("the clock and the computer", () => {
       if (t.table.results!.places.find((p) => p.id === "p1")!.place === 1) won++;
     }
     expect(won).toBeGreaterThanOrEqual(11);
+  });
+});
+
+describe("where the cards lie on a phone", () => {
+  const room = (spots: { x: number }[]) => Math.max(...spots.map((s) => s.x)) + 1;
+
+  it("fits every hand in two rows, and keeps sets and runs whole", () => {
+    const rng = seededRng(8);
+    for (let i = 0; i < 600; i++) {
+      const hand = shuffled(pack().filter((c) => "A23456".includes(c[0]) || i % 2), rng).slice(0, 10 + (i % 3 ? 1 : 0));
+      const { melds, loose } = arrange(hand);
+      const { spots, clasps } = layHand(melds.map((g) => g.cards), loose);
+      expect(spots.map((s) => s.card).sort()).toEqual([...hand].sort());
+      expect(clasps).toHaveLength(melds.length);
+      melds.forEach((g, m) => {
+        const own = spots.filter((s) => s.meld === m);
+        expect(own.map((s) => s.card)).toEqual(g.cards);
+        expect(new Set(own.map((s) => s.row)).size).toBe(1);
+      });
+      for (const row of [0, 1]) {
+        const here = spots.filter((s) => s.row === row);
+        if (!here.length) continue;
+        expect(Math.min(...here.map((s) => s.x))).toBeGreaterThanOrEqual(0);
+        expect(room(here)).toBeLessThanOrEqual((row ? HAND_WIDE - NUMBER_WIDE : HAND_WIDE) + 1e-9);
+        // Enough of every card to see what it is, and to hit it.
+        here.slice(1).forEach((s, n) => expect(s.x - here[n].x, hand.join(" ")).toBeGreaterThan(0.4));
+      }
+    }
+  });
+
+  it("gives loose cards the second row if they fit there", () => {
+    const { spots } = layHand([cards("7S 7H 7D"), cards("2C 3C 4C")], cards("5D 8H 9S KS"));
+    expect(spots.filter((s) => s.row).map((s) => s.card)).toEqual(cards("5D 8H 9S KS"));
+  });
+
+  it("shows a hand in one row, also after five cards have been laid off on it", () => {
+    const melds = [cards("7S 7H 7D 7C"), cards("2C 3C 4C 5C 6C 7C 8C"), cards("KS KH KC")];
+    const wide = widthOf(melds, ["5D"]);
+    const { spots } = layShown(melds, ["5D"], 1, wide);
+    expect(room(spots)).toBeLessThanOrEqual(wide);
+    spots.slice(1).forEach((s, n) => expect(s.x - spots[n].x).toBeGreaterThan(0.3));
+    // Smaller cards only if it can't be helped.
+    expect(wide).toBeGreaterThan(SHOWN_WIDE);
+    expect(widthOf([cards("7S 7H 7D"), cards("2C 3C 4C"), cards("KS KH KC")], ["5D"])).toBe(SHOWN_WIDE);
+  });
+
+  it("says what a knock comes to while there is still time to read it", () => {
+    for (let n = 0; n <= 5; n++) expect(answerSeconds(n) - verdictAt(n)).toBeGreaterThan(2);
   });
 });

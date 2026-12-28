@@ -43,8 +43,17 @@ function finish(t: TestTable, me: PlayerId, cargo: number | null): void {
     if (cargo < 12) stop(t, me);
   }
 }
-/** Everybody who rolls finishes with this, in seat order. */
-const round = (t: TestTable, ...cargo: (number | null)[]) => stateOf(t).playing.forEach((id, i) => finish(t, id, cargo[i]));
+/** Everybody is done, and after a moment all the ships are there. */
+function ships(t: TestTable): void {
+  expect(stateOf(t).phase).toBe("done");
+  t.pass();
+  expect(stateOf(t).phase).toBe("show");
+}
+/** Everybody who rolls finishes with this, in seat order, and the ships are shown. */
+function round(t: TestTable, ...cargo: (number | null)[]): void {
+  stateOf(t).playing.forEach((id, i) => finish(t, id, cargo[i]));
+  ships(t);
+}
 
 function refusal(t: TestTable, me: PlayerId, move: unknown): string {
   const before = JSON.stringify(t.table.state);
@@ -165,7 +174,26 @@ describe("a round", () => {
     stop(t, "p1");
     expect(refusal(t, "p1", { type: "roll", roll: 3, keep: [] })).toBe("You are done. Wait for the others.");
     finish(t, "p2", 5);
+    expect(refusal(t, "p1", { type: "roll", roll: 1, keep: [] })).toBe("Everybody is done. Now for the ships!");
+    t.pass();
     expect(refusal(t, "p1", { type: "roll", roll: 1, keep: [] })).toBe("This round is over. Wait for the next one.");
+  });
+
+  it("leaves everybody alone with their last roll for a moment, before all the ships are shown", () => {
+    const t = table(3);
+    finish(t, "p1", 7);
+    finish(t, "p2", null);
+    const rolling = t.step;
+    finish(t, "p3", 12);
+    expect(t.step).not.toBe(rolling);
+    expect([waitingFor(t), t.table.clock!.total, t.view("p1").carryOn]).toEqual([[], 2500, null]);
+    // The last one sees the twelve, and nobody else does.
+    expect(viewOf(t, "p3")).toMatchObject({ phase: "done", prompt: "Your cargo is 12. Everybody is done.", shown: null, ending: null, mine: { cargo: 12, done: true, nextRoll: null } });
+    expect(viewOf(t, "p2")).toMatchObject({ prompt: "Not even a ship. Everybody is done.", pot: 3, shown: null, ending: null, rolling: [], players: { p1: { done: true, coins: 0 }, p3: { done: true, coins: 0 } } });
+    expect(viewOf(t)).toMatchObject({ prompt: "Everybody is done.", shown: null });
+    expect(lastLine(t)).toMatch(/^Round 1/);
+    t.pass();
+    expect(viewOf(t)).toMatchObject({ phase: "show", ending: { winner: "p3", best: 12 }, players: { p1: { done: false }, p3: { coins: 3 } } });
   });
 
   it("tells the others no more than that somebody is done", () => {
@@ -188,6 +216,7 @@ describe("the pot", () => {
     throwDice(t, "p2", [4, 1, 1]);
     throwDice(t, "p2", [4, 5]);
     for (const dice of [[6, 6, 5, 1, 1], [6, 6, 2], [6, 6, 3]]) throwDice(t, "p3", dice);
+    ships(t);
     const v = viewOf(t);
     expect(v).toMatchObject({ phase: "show", pot: 3, rolling: [], ending: { winner: "p2", tied: [], best: 9, again: [], line: "{p2} takes 3 coins with a cargo of 9." } });
     expect(v.players).toMatchObject({ p1: { coins: 0 }, p2: { coins: 3, place: 1 } });
@@ -216,7 +245,7 @@ describe("the pot", () => {
     t.pass();
     expect(viewOf(t)).toMatchObject({ round: 2, pot: 6, carried: 3 });
     round(t, 8, 8, 8);
-    expect(lastLine(t)).toBe("{p1}, {p2} and {p3} all have 8. The 6 coins stay in the pot.");
+    expect(lastLine(t)).toBe("3 players all have 8. The 6 coins stay in the pot.");
     expect(viewOf(t, "p1").prompt).toBe("3 of you have 8. The pot stays where it is.");
     t.pass();
     round(t, 3, 4, 2);
@@ -312,6 +341,7 @@ describe("the clock", () => {
     stop(t, "p1");
     throwDice(t, "p2", [6, 5, 4, 6, 4]);
     t.pass();
+    ships(t);
     const v = viewOf(t);
     expect(v.phase).toBe("show");
     expect(v.shown!.map((x) => x.late)).toEqual([false, true, true]);
@@ -334,6 +364,7 @@ describe("the chances", () => {
     for (let i = 0; i < rounds; i++) {
       Object.assign(stateOf(t), { round: 3, sheet: [] });
       while (stateOf(t).phase === "roll") t.answer();
+      ships(t);
       crews += viewOf(t).shown![0].cargo === null ? 0 : 1;
       t.skip();
     }

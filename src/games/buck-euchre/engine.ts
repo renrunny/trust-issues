@@ -11,14 +11,14 @@ import { follow, fromSeat, ledSuit, nextSeat, winning, type Play } from "@/cards
 import { by, cap, tell, turnClock, type Talk } from "@/games/_shared/play";
 import type { PlayerId, Table } from "@/hub/contract";
 import { fullName, HAND_SIZE, packFor, suitWith, trickRules } from "./cards";
-import { ALONE, listed, scored, scoreLine, type HandRecord } from "./scoring";
+import { ALONE, changeFor, listed, scored, scoreLine, type HandRecord } from "./scoring";
 
 /** The cards go round and trumps are turned up. */
 const DEAL_SECONDS = 2.5;
 /** The same with a club: there is a shout to be read, and nothing to decide after it. */
 const DIRTY_SECONDS = 3.5;
 /** Who is in and who is out is turned over, all together. */
-const REVEAL_SECONDS = 3;
+const REVEAL_SECONDS = 3.6;
 /** Only one person is in, and the hand is over before it began. */
 const ALONE_SECONDS = 4;
 /** The dealer has taken the turned-up card, or left it. */
@@ -28,6 +28,8 @@ const FORCED_SECONDS = 1.2;
 const FORCED_ON_SECONDS = 0.8;
 /** A finished trick stays on the table. */
 const TRICK_SECONDS = 2.8;
+/** The last one, if it leaves somebody with nothing: first the cards, then whoever is thrown off the bull. */
+const BUCKED_SECONDS = 4.8;
 /** The hand is added up. */
 const SCORE_SECONDS = 7;
 
@@ -141,6 +143,23 @@ export function scoresOf(s: State): Record<PlayerId, number> {
   return Object.fromEntries(s.order.map((id) => [id, s.sheet.reduce((sum, hand) => sum + hand.change[id], s.from)]));
 }
 
+/** Tricks nobody has taken yet, the one on the table included. None are played for if only one person is in. */
+export const tricksLeft = (s: State): number => (s.in.length === 1 ? 0 : s.order.reduce((n, id) => n - s.taken[id], HAND_SIZE));
+
+/** The hand is on the score sheet already, so what it did to the points must not be counted twice. */
+export const isWritten = (s: State): boolean => s.phase === "alone" || s.phase === "score" || s.phase === "over";
+
+/**
+ * What stands under everybody's name: every trick comes off the moment it is
+ * taken, and the five go on when there are no more tricks to be had.
+ */
+export function runningScores(s: State): Record<PlayerId, number> {
+  const scores = scoresOf(s);
+  if (isWritten(s)) return scores;
+  const done = !tricksLeft(s);
+  return Object.fromEntries(s.order.map((id) => [id, scores[id] + (s.taken[id] || (done && s.in.includes(id)) ? changeFor(s.taken[id]) : 0)]));
+}
+
 /** Who has the fewest points left: one player, or several. */
 export function lowest(s: State): PlayerId[] {
   const scores = scoresOf(s);
@@ -203,7 +222,7 @@ function deal(s: State, table: Table): State {
   s.tricks = [];
   s.turn = s.dealer;
   const dirty = isDirty(s);
-  const what = dirty ? "Dirty clubs! Nobody may drop out." : `${cap(SUIT_NAMES[trumpsOf(s)])} are trumps.`;
+  const what = dirty ? "Dirty clubs! All are in." : `${cap(SUIT_NAMES[trumpsOf(s)])} are trumps.`;
   tell(s, `${by(s.dealer)} deals and turns up the ${cardName(s.upcard)}. ${what}`, { sound: dirty ? "big" : "shuffle", who: s.dealer });
   return enter(s, "deal", dirty ? DIRTY_SECONDS : DEAL_SECONDS, table);
 }
@@ -318,7 +337,7 @@ export function playCard(s: State, card: Card, table: Table): State {
   s.taken[winner]++;
   s.turn = winner;
   tellTrick(s, winner);
-  return enter(s, "trick", TRICK_SECONDS, table);
+  return enter(s, "trick", !tricksLeft(s) && emptyHanded(s).length ? BUCKED_SECONDS : TRICK_SECONDS, table);
 }
 
 /** Who is in and has yet to take a trick. */

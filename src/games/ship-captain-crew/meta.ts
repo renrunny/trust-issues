@@ -33,7 +33,7 @@ const meta: GameMeta = {
     "Best cargo takes the pot, a tie leaves it lying. Most coins after the last round wins.",
   ],
   pocket: { only: true },
-  status: "draft",
+  status: "ready",
   order: 44,
   color: "#3d8bfd",
   seating: "own",

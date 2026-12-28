@@ -1,16 +1,20 @@
-import { CardFace } from "@/components/cards/CardFace";
-import { Character } from "@/components/cast/Character";
+import { Forehead } from "./forehead";
+import "./bluff.css";
 
-/** A placeholder: everybody can see that it's a two, except the one who has it. */
+/** Everybody can see that it's a two, except the one who has it. */
 export default function Tile() {
   return (
-    <div className="relative size-full overflow-hidden" style={{ containerType: "inline-size", background: "radial-gradient(80% 90% at 50% 25%, #e9b44c, #6b3f12 80%)" }}>
-      <div className="absolute top-[26%] left-1/2 -translate-x-1/2 text-[62cqw]">
-        <Character still index={5} mood="win" />
-      </div>
-      <div className="absolute top-[4%] left-1/2 -translate-x-1/2 -rotate-6 text-[27cqw]">
-        <CardFace card="2C" decorative />
-      </div>
+    <div className="bb-box" aria-hidden>
+      <span className="bb-box-side" data-side="left">
+        <Forehead still avatar={22} mood="happy" card="KD" tilt={-5} />
+      </span>
+      <span className="bb-box-side" data-side="right">
+        <Forehead still avatar={14} mood="shock" card="9S" tilt={6} />
+      </span>
+      <span className="bb-box-me">
+        <Forehead still avatar={5} mood="win" card="2C" tilt={-4} />
+      </span>
+      <span className="bb-box-wood" />
     </div>
   );
 }

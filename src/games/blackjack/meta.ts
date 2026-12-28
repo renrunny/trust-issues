@@ -32,7 +32,7 @@ const meta: GameMeta = {
     "Broke? The house lends you 50, twice at most, and wants it back at the end.",
   ],
   pocket: { only: true },
-  status: "draft",
+  status: "ready",
   order: 43,
   color: "#e5484d",
   seating: "own",

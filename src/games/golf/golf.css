@@ -1,0 +1,779 @@
+/* Golf: the green, the pin and the score card. Phones only, and the box. */
+
+.golf {
+  /* A card of mine on the green: as large as the phone allows. */
+  --c: 4.6rem;
+}
+/* A tile in the row at the top. */
+.golf .pk-rail {
+  --tile: min(1.3rem, (var(--col) - 0.2rem) / 3);
+}
+@supports (height: 100dvh) {
+  .golf {
+    --c: clamp(3.6rem, (100dvh - 25.4rem) / 2.8, (var(--wide) - 8rem) / 3);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Everybody                                                           */
+/* ------------------------------------------------------------------ */
+
+.golf-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, var(--tile));
+  gap: 1px;
+}
+.golf-tiles i {
+  position: relative;
+  display: grid;
+  height: calc(var(--tile) * 1.28);
+  place-items: center;
+  border-radius: 0.2rem;
+  background: #fffdf6;
+  color: #22143f;
+  font-size: max(11px, var(--tile) * 0.72);
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+.golf-tiles i[data-tone="good"] { background: #8bf0c8; }
+.golf-tiles i[data-tone="poor"] { background: #ffd98f; }
+.golf-tiles i[data-tone="bad"] { background: #ff97a8; }
+.golf-tiles i[data-down] {
+  background: #5b45d6;
+  box-shadow: inset 0 0 0 1.5px #8d7bff;
+}
+/* Two of a kind count nothing: crossed out, both with one line. */
+.golf-tiles i[data-pair] {
+  background: #ffffff24;
+  color: #ffffffb0;
+}
+.golf-tiles i[data-pair]:nth-child(-n + 3)::after {
+  position: absolute;
+  z-index: 1;
+  top: 18%;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: calc(200% * 0.84);
+  border-radius: 1px;
+  background: var(--color-mint);
+  content: "";
+  transform: rotate(14deg);
+}
+@keyframes golf-turned {
+  0% { transform: scaleX(0); }
+  100% { transform: none; }
+}
+.golf-tiles i:not([data-down]) {
+  animation: golf-turned 0.35s ease-out;
+}
+@keyframes golf-pop {
+  0% { transform: rotateY(90deg) scale(1.2); }
+  45% { transform: scale(1.7); }
+  70% { transform: scale(1.7); }
+  100% { transform: none; }
+}
+.golf-tiles i[data-fresh]:not([data-down]) {
+  z-index: 2;
+  animation: golf-pop 0.9s ease-out both;
+}
+.golf .pk-rail .pk-front {
+  min-height: calc(var(--tile) * 2.56 + 0.4rem);
+}
+.golf .pk-sub {
+  font-size: 1rem;
+}
+.golf .pk-rail[data-crowd] .pk-sub {
+  font-size: 0.9rem;
+}
+.golf-spot {
+  position: relative;
+  display: block;
+}
+@keyframes golf-lift {
+  0% { transform: translate(-50%, 2.4em) scale(1.4); }
+  100% { transform: translate(-50%, 0) rotate(-6deg); }
+}
+/* What they have just taken, in front of their six. */
+.golf-holds {
+  position: absolute;
+  z-index: 3;
+  bottom: -0.35rem;
+  left: 50%;
+  font-size: min(1.9rem, var(--col) * 0.62);
+  transform: translateX(-50%) rotate(-6deg);
+  animation: golf-lift 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+/* ------------------------------------------------------------------ */
+/* The green                                                           */
+/* ------------------------------------------------------------------ */
+
+.golf-green {
+  position: relative;
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  border: 0.3rem solid #2c8a54;
+  border-radius: 1.7rem;
+  background:
+    repeating-linear-gradient(100deg, #ffffff12 0 1.6rem, #ffffff00 1.6rem 3.2rem),
+    radial-gradient(90% 90% at 40% 40%, #5fd38d, #37a866);
+}
+.golf-six {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, var(--c));
+  gap: 0.35rem;
+  font-size: var(--c);
+}
+.golf-place {
+  position: relative;
+  display: block;
+  width: 1em;
+  height: 1.4em;
+  padding: 0;
+  border-radius: 0.1em;
+  touch-action: pan-x pan-y;
+}
+.golf-place[data-can] {
+  cursor: pointer;
+}
+/* Those that can't be meant now. */
+.golf-place[data-cant] .golf-lies {
+  opacity: 0.45;
+}
+.golf-lies {
+  display: block;
+  transition: transform 0.15s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+.golf-place[aria-pressed="true"] {
+  z-index: 3;
+}
+.golf-place[aria-pressed="true"] .golf-lies {
+  border-radius: 0.12em;
+  box-shadow: 0 0 0 0.05em var(--color-gold), 0 0.12em 0 0.02em #1a5a3480;
+  transform: translateY(-0.06em) scale(1.05);
+}
+@keyframes golf-flip {
+  0% { transform: scaleX(0); }
+  60% { transform: scale(1.08); }
+  100% { transform: none; }
+}
+.golf-lies[data-move="turn"] {
+  animation: golf-flip 0.45s calc((var(--col) + var(--row) * 0.5) * 0.12s) ease-out backwards;
+}
+@keyframes golf-put {
+  0% { transform: translate(calc((3 - var(--col)) * 1.1em), calc(var(--row) * -1.2em)) scale(1.1) rotate(8deg); }
+  100% { transform: none; }
+}
+.golf-lies[data-move="put"] {
+  position: relative;
+  z-index: 4;
+  animation: golf-put 0.4s cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
+}
+@keyframes golf-deal {
+  0% { opacity: 0; transform: translate(calc((3 - var(--col)) * 1.1em), calc((0.5 - var(--row)) * 1.4em)) scale(0.7) rotate(30deg); }
+  30% { opacity: 1; }
+  100% { transform: none; }
+}
+.golf-six[data-deal] .golf-lies {
+  animation: golf-deal 0.4s calc((var(--row) * 3 + var(--col)) * 0.13s) cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
+}
+/* A pair keeps its two cards in sight, but they are out of the reckoning. */
+.golf-place[data-pair] .golf-lies {
+  filter: saturate(0.35) brightness(0.78);
+}
+.golf-ball,
+.golf-tag {
+  position: absolute;
+  z-index: 2;
+  right: -0.15rem;
+  bottom: -0.15rem;
+  display: grid;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border: 2.5px solid #22143f;
+  border-radius: 999px;
+  background: #fff;
+  color: #22143f;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.golf-ball[data-tone="good"],
+.golf-tag { background: var(--color-mint); }
+.golf-ball[data-tone="bad"] { background: var(--color-coral); color: #fff; }
+.golf-ball[data-long] { padding-inline: 0.2rem; }
+.golf-tag { padding-inline: 0.45rem; }
+@keyframes golf-tie {
+  0% { transform: scale(0.2); }
+  60% { transform: scale(1.5); }
+  100% { transform: none; }
+}
+/* Between the two of a pair. */
+.golf-tied {
+  position: absolute;
+  z-index: 5;
+  top: calc(1.4em + 0.175rem - 1.05rem);
+  left: calc(var(--col) * (1em + 0.35rem) + 0.5em - 1.05rem);
+  display: block;
+  width: 2.1rem;
+  height: 2.1rem;
+  pointer-events: none;
+  animation: golf-tie 0.5s 0.25s ease-out backwards;
+}
+.golf-tied::before {
+  position: absolute;
+  top: calc(var(--c) * -0.7);
+  left: calc(50% - 0.3rem);
+  width: 0.6rem;
+  height: calc(var(--c) * 1.4 + 2.1rem);
+  border: 2px solid #22143f;
+  border-radius: 1rem;
+  background: var(--color-mint);
+  content: "";
+}
+.golf-tied .golf-ball {
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font-size: 1.25rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* The pin, and the two cards to take                                  */
+/* ------------------------------------------------------------------ */
+
+.golf-side {
+  position: relative;
+  display: flex;
+  width: 5.5rem;
+  flex: none;
+  flex-direction: column;
+}
+.golf-piles {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.3rem;
+  font-size: calc(var(--c) * 0.73);
+}
+/* The pole, down to the hole. */
+.golf-piles::before {
+  position: absolute;
+  bottom: 0.1rem;
+  left: -0.05rem;
+  width: 1.5rem;
+  height: 0.55rem;
+  margin-left: -0.6rem;
+  border-radius: 50%;
+  background: #17432b;
+  content: "";
+}
+.golf-piles::after {
+  position: absolute;
+  top: 0;
+  bottom: 0.35rem;
+  left: -0.05rem;
+  width: 0.34rem;
+  border: 2px solid #22143f;
+  border-radius: 1rem;
+  background: #fff;
+  content: "";
+}
+.golf-pin {
+  position: relative;
+  z-index: 1;
+  display: block;
+  align-self: flex-start;
+  margin-left: 0.1rem;
+}
+.golf-pin svg {
+  width: 4.1rem;
+  height: 2.4rem;
+  overflow: visible;
+  transform-origin: 0 50%;
+  animation: golf-pin 0.5s ease-out;
+}
+@keyframes golf-pin {
+  0% { transform: scaleX(0.2); }
+  60% { transform: scaleX(1.12); }
+  100% { transform: none; }
+}
+.golf-pile {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border-radius: 0.8rem;
+  touch-action: pan-x pan-y;
+}
+.golf-pile > span {
+  position: relative;
+  display: block;
+  width: 1em;
+  height: 1.4em;
+}
+.golf-pile > span > span {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.golf-piles[data-can] .golf-pile {
+  cursor: pointer;
+}
+.golf-piles[data-can] .golf-pile > span::before {
+  position: absolute;
+  z-index: 0;
+  inset: -0.2rem;
+  border-radius: 0.55rem;
+  box-shadow: 0 0 0 0.2rem var(--color-gold);
+  content: "";
+  animation: golf-ask 0.9s ease-in-out infinite alternate;
+}
+@keyframes golf-ask {
+  0% { opacity: 1; }
+  100% { opacity: 0.35; }
+}
+.golf-piles[data-can] .golf-pile:active > span {
+  transform: scale(0.95);
+}
+/* To and from whoever sits up there. */
+.golf-goes,
+.golf-comes {
+  --x: calc(var(--seat) * (var(--wide) / var(--n)) - var(--wide) / 2 + 3.3rem);
+}
+@keyframes golf-goes {
+  0% { opacity: 1; transform: none; }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), -9rem) scale(0.45); }
+}
+.golf-goes {
+  z-index: 4;
+  opacity: 0;
+  animation: golf-goes 0.5s ease-in;
+}
+@keyframes golf-comes {
+  0% { transform: translate(var(--x), -13rem) scale(0.45) rotate(-20deg); }
+  100% { transform: none; }
+}
+.golf-comes {
+  z-index: 4;
+  animation: golf-comes 0.5s cubic-bezier(0.3, 0.8, 0.3, 1) both;
+}
+@keyframes golf-tossed {
+  0% { transform: translate(-2.4em, -0.4em) rotate(-24deg) scale(1.3); }
+  100% { transform: none; }
+}
+.golf-tossed {
+  z-index: 4;
+  animation: golf-tossed 0.45s 0.1s cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
+}
+@keyframes golf-ouch {
+  0% { opacity: 0; transform: scale(0.3) rotate(-24deg); }
+  12% { opacity: 1; transform: scale(1.35) rotate(-10deg); }
+  22%, 85% { opacity: 1; transform: rotate(-10deg); }
+  100% { opacity: 0; transform: rotate(-10deg); }
+}
+/* Said once, and gone again: the line at the top still tells it. */
+.golf-ouch {
+  position: absolute;
+  z-index: 5;
+  /* Not over the corner of the card, because that is the joke. */
+  right: -0.4rem;
+  bottom: -0.25rem;
+  padding: 0.1rem 0.6rem 0.15rem;
+  border: 2.5px solid #22143f;
+  border-radius: 0.6rem;
+  background: var(--color-coral);
+  color: #fff;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  opacity: 0;
+  animation: golf-ouch 2.6s 0.4s linear;
+}
+.golf-ouch[data-tone="good"] {
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+}
+
+/* All six open: over the green, and as large. */
+.golf-last {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  overflow: hidden;
+  border: 0.3rem solid #2c8a54;
+  border-radius: 1.7rem;
+  background: linear-gradient(#2c8a54, #37a866 70%);
+}
+.golf-last > svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+@keyframes golf-waves {
+  0% { transform: scaleX(0.05); }
+  45% { transform: scaleX(1.08) skewY(-3deg); }
+  70% { transform: scaleX(0.96) skewY(2deg); }
+  100% { transform: none; }
+}
+.golf-waves {
+  animation: golf-waves 0.7s ease-out both;
+}
+@keyframes golf-runs {
+  0% { transform: translateX(-60%) rotate(-10deg); }
+  60% { transform: translateX(5%) rotate(5deg); }
+  100% { transform: none; }
+}
+.golf-closer {
+  position: absolute;
+  bottom: 5%;
+  left: 3%;
+  font-size: calc(var(--c) * 1.7);
+  animation: golf-runs 0.45s ease-out both;
+}
+.golf-beat {
+  --tile: calc(var(--c) * 0.4);
+  position: absolute;
+  right: 9%;
+  bottom: 9%;
+  transform: rotate(-3deg);
+}
+.golf-beat .golf-tiles { gap: 2px; }
+.golf-beat .golf-tiles i { border: 1.5px solid #22143f; }
+.golf-beat .golf-tiles i[data-pair] { background: #d9f7e6; color: #22143f90; }
+.golf-beat .golf-tiles i[data-pair]:nth-child(-n + 3)::after { background: #119a6a; }
+
+/* The card I have just taken. */
+.golf-hand {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: min(5.2rem, var(--c) * 1.12);
+}
+.golf-hand small {
+  color: #0d2a19;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.golf-hand .pk-secret {
+  position: relative;
+}
+.golf-hand .pk-hide {
+  top: calc(100% + 0.1rem);
+  right: calc(50% - 1.375rem);
+  background: #0d2a1966;
+  color: #fff;
+}
+.golf-hand .pk-peek {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.85rem;
+}
+@keyframes golf-took {
+  0% { transform: translateY(0.5em) scale(0.7) rotate(-6deg); }
+  60% { transform: scale(1.08) rotate(3deg); }
+  100% { transform: rotate(3deg); }
+}
+.golf-took {
+  display: block;
+  transform: rotate(3deg);
+  animation: golf-took 0.35s ease-out both;
+}
+
+/* ------------------------------------------------------------------ */
+/* Buttons                                                             */
+/* ------------------------------------------------------------------ */
+
+.golf .tp-actions {
+  display: flex;
+  flex-direction: row;
+  gap: 0.6rem;
+}
+.golf-button {
+  min-width: 0;
+  min-height: 3.7rem;
+  flex: 1 1 0;
+  padding: 0.3rem 0.6rem;
+  font-size: 1.25rem;
+}
+.golf-button small {
+  display: block;
+  font-family: var(--ff-body), ui-sans-serif, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+/* The button that turns my card face down is on the green, so the line above the buttons may be as long as it likes. */
+.golf .pk-ask {
+  padding-inline: 0.25rem;
+}
+.golf:not([data-mine]) .pk-ask {
+  height: 1.62rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* The score card                                                      */
+/* ------------------------------------------------------------------ */
+
+.golf-scores {
+  --tile: 1.15rem;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.9rem;
+}
+.golf-scores h1,
+.golf-end h1 {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.12;
+  text-align: center;
+  text-wrap: balance;
+}
+.golf-scores table {
+  width: 100%;
+  overflow: hidden;
+  border: 2.5px solid #22143f;
+  border-radius: 0.9rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: #fffaf0;
+  box-shadow: 0 0.35rem 0 #00000060;
+  color: #22143f;
+  font-variant-numeric: tabular-nums;
+}
+/* A card for a few has a picture on it, if the phone has the room: the hole, and whoever played it best. */
+.golf-vista {
+  display: none;
+}
+@media (min-height: 40rem) {
+  .golf-vista {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    height: 6.9rem;
+    border: 2.5px solid #22143f;
+    border-bottom: 0;
+    border-radius: 0.9rem 0.9rem 0 0;
+  }
+  .golf-vista > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .golf-vista > span {
+    position: absolute;
+    bottom: 0.3rem;
+    left: 6%;
+    display: flex;
+    font-size: 4.6rem;
+  }
+  .golf-vista + table {
+    margin-top: -0.9rem;
+    border-radius: 0 0 0.9rem 0.9rem;
+  }
+}
+.golf-scores th {
+  padding: 0.3rem 0.15rem;
+  background: #2c8a54;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+.golf-scores th:last-child {
+  padding-inline: 0.35rem;
+  letter-spacing: -0.03em;
+}
+.golf-scores th:first-child {
+  padding-left: 0.6rem;
+  text-align: left;
+}
+.golf-scores td {
+  height: 3.4rem;
+  padding: 0 0.1rem;
+  border-top: 1.5px solid #22143f33;
+  border-left: 1.5px solid #22143f1f;
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-align: center;
+}
+.golf-scores td:first-child {
+  width: 100%;
+  max-width: 0;
+  padding-left: 0.4rem;
+  border-left: 0;
+}
+.golf-scores[data-crowd] td {
+  height: 2.75rem;
+}
+.golf-scores td + td {
+  min-width: 2.1rem;
+}
+.golf-scores[data-long] { --tile: 1rem; }
+.golf-scores[data-crowd] { --tile: 1rem; }
+.golf-scores[data-long] td + td { min-width: 1.85rem; padding: 0; }
+.golf-scores[data-long] td [data-best] { min-width: 1.65rem; height: 1.65rem; }
+.golf-scores[data-long] .golf-who { gap: 0.25rem; }
+.golf-scores[data-long] .golf-who b { font-size: 0.85rem; line-height: 1.1; white-space: normal; }
+/* Nine holes: no room for the cards, only for what they came to. */
+.golf-scores[data-many] td + td {
+  min-width: 1.3rem;
+  padding: 0;
+  font-size: 0.9rem;
+}
+.golf-scores[data-many] .golf-who { gap: 0.2rem; font-size: 0.95rem; }
+.golf-scores[data-many] .golf-who b { font-size: 0.75rem; line-height: 1.1; white-space: normal; }
+.golf-scores[data-many] td [data-best] { min-width: 1.3rem; height: 1.4rem; border-width: 2px; }
+.golf-scores[data-many] td:last-child { padding-inline: 0.2rem; font-size: 1.05rem; }
+.golf-scores td:has(.golf-tiles) {
+  padding: 0 0.35rem 0 0.2rem;
+  border-left: 0;
+}
+.golf-scores[data-long] td:has(.golf-tiles) { padding-right: 0.25rem; }
+.golf-scores .golf-tiles i { border: 1px solid #22143f; }
+.golf-scores .golf-tiles i[data-pair] { background: #e9e2d2; color: #22143f80; }
+.golf-scores .golf-tiles i[data-pair]:nth-child(-n + 3)::after { background: #119a6a; }
+.golf-scores [data-now] {
+  background: #ffcc3d40;
+}
+.golf-scores th[data-now] {
+  background: #ffcc3d;
+  color: #2e2000;
+}
+.golf-scores tr[data-me] td {
+  background: #cdf3dc;
+}
+.golf-scores tr[data-me] td[data-now] {
+  background: #dcec9f;
+}
+/* The best of a hole gets a ring in red pencil. */
+.golf-scores td [data-best] {
+  display: inline-grid;
+  min-width: 1.9rem;
+  height: 1.8rem;
+  place-items: center;
+  border: 2.5px solid #d9203f;
+  border-radius: 48% 52% 55% 45%;
+  transform: rotate(-5deg);
+}
+.golf-scores td:last-child {
+  padding-inline: 0.35rem;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.4rem;
+}
+.golf-who {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 1.1rem;
+}
+.golf-face {
+  position: relative;
+  display: block;
+  flex: none;
+}
+/* Whoever had all six open first carries the flag. */
+.golf-face [role="img"] {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.4rem;
+  font-size: 0.85rem;
+}
+.golf-who b {
+  overflow: hidden;
+  font-size: 0.95rem;
+  letter-spacing: -0.02em;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ */
+/* The end                                                             */
+/* ------------------------------------------------------------------ */
+
+.golf-end {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  text-align: center;
+}
+.golf-end h1 {
+  font-size: 2rem;
+}
+.golf-end p {
+  color: var(--color-mute);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.golf-hill {
+  position: relative;
+  width: min(100%, 22rem);
+}
+.golf-hill > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0 0 1.5rem 1.5rem;
+}
+.golf-hill > span {
+  position: absolute;
+  bottom: 14%;
+  left: 43%;
+  display: flex;
+  font-size: 8.5rem;
+  transform: translateX(-50%);
+}
+.golf-hill > span[data-n="2"] { font-size: 6rem; }
+.golf-hill > span:is([data-n="3"], [data-n="4"]) { font-size: 4.4rem; }
+
+@media (max-height: 39rem) {
+  .golf .pk-rail { --tile: min(1.1rem, (var(--col) - 0.2rem) / 3); }
+  .golf-green { padding: 0.4rem; border-radius: 1.4rem; }
+  .golf:not([data-mine]) .pk-ask { height: 1.5rem; }
+  .golf-button { min-height: 3.2rem; }
+  .golf-pin svg { width: 3.3rem; height: 1.95rem; }
+  .golf .pk-sub { font-size: 0.9rem; }
+  .golf-scores, .golf-scores[data-long] { --tile: 0.95rem; }
+  .golf-scores[data-crowd] { --tile: 0.8rem; }
+  .golf-scores[data-long] .golf-who b { font-size: 0.8rem; }
+  .golf-scores { gap: 0.5rem; }
+  .golf-scores h1 { font-size: 1.25rem; }
+  .golf-scores td { height: 3rem; }
+  .golf-scores[data-crowd] td { height: 2.2rem; }
+  .golf-scores[data-crowd] .golf-who { font-size: 0.85rem; }
+  .golf-scores[data-crowd] td [data-best] { height: 1.6rem; }
+  .golf-hill { width: min(100%, 18rem); }
+  .golf-hill > span { font-size: 7rem; }
+}
+@media (max-height: 39rem) {
+  @supports (height: 100dvh) {
+    .golf { --c: clamp(3.4rem, (100dvh - 22.95rem) / 2.8, (var(--wide) - 7.6rem) / 3); }
+  }
+}

@@ -1,0 +1,510 @@
+/* Ninety-Nine: the balloon, the way it goes round, and what it does in the end. Phones only, and the box. */
+
+.nn {
+  /* How tall the stage is, and how wide a card of mine: as much as the phone allows. */
+  --h: 12rem;
+  --c: 5.4rem;
+}
+@supports (height: 100dvh) {
+  .nn { --h: clamp(8rem, 100dvh - 30.6rem, 17rem); }
+  .nn-watch { --h: clamp(12rem, 100dvh - 17rem, 22rem); }
+}
+
+/* ------------------------------------------------------------------ */
+/* Everybody                                                           */
+/* ------------------------------------------------------------------ */
+
+.nn .pk-sub { overflow: visible; }
+.nn-lives {
+  display: flex;
+  justify-content: center;
+  gap: 0.12em;
+  padding-top: 0.1rem;
+  font-size: 0.95rem;
+}
+.pk-rail[data-crowd] .nn-lives { font-size: 0.82rem; }
+.nn-lives svg {
+  width: 0.92em;
+  height: 1.3em;
+  overflow: visible;
+}
+.nn-goes,
+.nn-pop,
+.nn-rag {
+  transform-box: fill-box;
+  transform-origin: 50% 40%;
+}
+@keyframes nn-goes {
+  0% { opacity: 1; transform: none; }
+  70% { opacity: 1; transform: scale(1.7); }
+  80%, 100% { opacity: 0; transform: scale(1.9); }
+}
+.nn-goes {
+  opacity: 0;
+  animation: nn-goes 0.7s 0.9s ease-in backwards;
+}
+@keyframes nn-pop {
+  0% { opacity: 1; transform: scale(0.4); }
+  35% { opacity: 1; transform: scale(2.2); }
+  100% { opacity: 0; transform: scale(2.6); }
+}
+.nn-pop {
+  opacity: 0;
+  animation: nn-pop 0.6s 1.45s ease-out;
+}
+
+/* The way round. */
+.nn-way {
+  position: relative;
+  width: calc(var(--n) * 5.85rem - 0.25rem);
+  max-width: 100%;
+  height: 0.8rem;
+  flex: none;
+  margin: -0.2rem auto -0.15rem;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  transition: opacity 0.3s;
+}
+.nn-way[data-off] { opacity: 0; }
+.nn-way > span {
+  display: block;
+  height: 100%;
+  transition: transform 0.6s cubic-bezier(0.4, 1.4, 0.5, 1);
+}
+.nn-way > span[data-back] { transform: scaleX(-1); }
+.nn-way i {
+  display: block;
+  width: calc(100% + 1.6rem);
+  height: 100%;
+  margin-left: -1.6rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 16'%3E%3Cpath d='M11 2.500 18 8 11 13.500' fill='none' stroke='%23ff8a6b' stroke-width='3.500' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 0 50% / 1.6rem 0.8rem repeat-x;
+  animation: nn-way 1.1s linear infinite;
+}
+@keyframes nn-way {
+  0% { transform: none; }
+  100% { transform: translateX(1.6rem); }
+}
+
+/* ------------------------------------------------------------------ */
+/* The stage                                                           */
+/* ------------------------------------------------------------------ */
+
+.nn-stage {
+  /* Whoever only watches gets a taller stage, but it is no wider. */
+  --u: min(var(--h), var(--wide) * 0.56);
+  --b: min(var(--h), var(--wide) * 0.84);
+  position: relative;
+  width: 100%;
+  height: var(--h);
+  flex: none;
+  overflow: hidden;
+  border: 0.25rem solid #7d2a4d;
+  border-radius: 1.6rem;
+  background: repeating-conic-gradient(from 6deg at 50% 46%, #5a1d47 0 12deg, #471539 12deg 24deg);
+}
+.nn-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 80% at 50% 46%, var(--heat), transparent 80%);
+  opacity: calc(0.15 + var(--near) * 0.5);
+  transition: opacity 0.4s;
+}
+.nn-balloon {
+  position: absolute;
+  z-index: 2;
+  bottom: 3%;
+  left: 50%;
+  width: calc(var(--b) * 0.783);
+  height: calc(var(--b) * 0.9);
+  margin-left: calc(var(--b) * -0.4);
+  transform: scale(calc(0.6 + var(--near) * 0.4));
+  transform-origin: 50% 97%;
+  transition: transform 0.4s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+.nn-balloon-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.nn-balloon-art path:first-child { transition: fill 0.4s; }
+@keyframes nn-swell {
+  0% { transform: scale(0.9, 1.06); }
+  35% { transform: scale(1.12, 0.94); }
+  65% { transform: scale(0.97, 1.03); }
+  100% { transform: none; }
+}
+.nn-swell,
+.nn-shake {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 97%;
+}
+.nn-swell { animation: nn-swell 0.5s 0.15s ease-out backwards; }
+@keyframes nn-sway {
+  0% { transform: rotate(-2.5deg); }
+  100% { transform: rotate(2.5deg); }
+}
+@keyframes nn-tremble {
+  0% { transform: translate(-1px, 0) rotate(-0.8deg); }
+  50% { transform: translate(1px, -1px) rotate(0.8deg); }
+  100% { transform: translate(-1px, 1px) rotate(-0.4deg); }
+}
+@keyframes nn-blow {
+  0% { transform: rotate(-2deg) scale(1.02); }
+  50% { transform: rotate(2deg) scale(1.07); }
+  100% { transform: rotate(-2deg) scale(1.03); }
+}
+.nn-shake { animation: nn-sway 2.4s ease-in-out infinite alternate; }
+.nn-stage[data-mood="tense"] .nn-shake { animation: nn-sway 1.1s ease-in-out infinite alternate; }
+.nn-stage[data-mood="panic"] .nn-shake { animation: nn-tremble 0.18s linear infinite; }
+.nn-stage[data-mood="stuck"] .nn-shake { animation: nn-blow 0.13s linear infinite; }
+.nn-string {
+  position: absolute;
+  z-index: 1;
+  right: calc(var(--u) * 0.3);
+  bottom: 1%;
+  left: 49%;
+  height: calc(var(--u) * 0.18);
+  width: calc(51% - var(--u) * 0.3);
+}
+@keyframes nn-takes {
+  0% { transform: translate(calc(var(--u) * 0.55), 0) scale(0.8); }
+  100% { transform: none; }
+}
+.nn-holder {
+  position: absolute;
+  z-index: 3;
+  right: calc(var(--u) * 0.02);
+  bottom: 1%;
+  font-size: calc(var(--u) * 0.47);
+  animation: nn-takes 0.35s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+.nn-stage[data-mood="stuck"] .nn-holder { font-size: calc(var(--u) * 0.54); }
+/* The card that has just been played, from whoever sits up there. */
+@keyframes nn-comes {
+  0% { transform: translate(calc(var(--wide) / 2 - 3.5rem + var(--seat) * min(5.85rem, var(--wide) / var(--n))), calc(var(--u) * -0.8)) scale(0.6) rotate(30deg); }
+  100% { transform: none; }
+}
+.nn-last {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(var(--u) * 0.07);
+  left: calc(var(--u) * 0.07);
+  font-size: calc(var(--u) * 0.31);
+  animation: nn-comes 0.35s cubic-bezier(0.3, 0.8, 0.3, 1) both;
+}
+.nn-last > svg { transform: rotate(-7deg); }
+@keyframes nn-added {
+  0% { transform: scale(0.2) rotate(-20deg); }
+  60% { transform: scale(1.35) rotate(6deg); }
+  100% { transform: rotate(-5deg); }
+}
+.nn-added {
+  position: absolute;
+  top: calc(var(--u) * -0.19);
+  left: calc(var(--u) * -0.02);
+  display: grid;
+  min-width: calc(var(--u) * 0.28);
+  height: calc(var(--u) * 0.2);
+  place-items: center;
+  padding: 0 0.3rem;
+  border: 2.5px solid #22143f;
+  border-radius: 0.6rem;
+  background: var(--color-gold);
+  color: #22143f;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: calc(var(--u) * 0.14);
+  font-weight: 800;
+  line-height: 1;
+  transform: rotate(-5deg);
+  animation: nn-added 0.4s 0.25s ease-out backwards;
+}
+.nn-added[data-tone="good"] { background: var(--color-mint); }
+.nn-added[data-tone="bad"] { background: var(--color-coral); color: #fff; }
+.nn-round {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+}
+
+/* ------------------------------------------------------------------ */
+/* My cards                                                            */
+/* ------------------------------------------------------------------ */
+
+.nn-hand {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-top: 0.45rem;
+}
+.nn-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  color: inherit;
+  font-size: var(--c);
+  touch-action: pan-x pan-y;
+}
+span.nn-card { padding-bottom: 1.5rem; }
+.nn-card > svg,
+.nn-card > span:first-child {
+  transition: transform 0.15s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+.nn-card[aria-pressed="true"] > :first-child { transform: translateY(-0.4rem) scale(1.04); }
+.nn-card[data-no] > :first-child { opacity: 0.42; }
+@keyframes nn-draw {
+  0% { transform: translateY(2.5rem) scale(0.7); }
+  100% { transform: none; }
+}
+.nn-card[data-fresh] { animation: nn-draw 0.3s ease-out; }
+@keyframes nn-deal {
+  0% { opacity: 0; transform: translateY(-9rem) rotate(40deg) scale(0.6); }
+  40% { opacity: 1; }
+  100% { transform: none; }
+}
+.nn-hand[data-deal] .nn-card { animation: nn-deal 0.4s calc(var(--i) * 0.18s) cubic-bezier(0.3, 0.8, 0.3, 1) backwards; }
+.nn-would {
+  height: 1.25rem;
+  color: var(--color-paper);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+.nn-would b {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+.nn-would[data-no] { color: #ff9aac; }
+.nn-buttons { display: flex; gap: 0.6rem; }
+.nn-button {
+  min-width: 0;
+  min-height: 3.5rem;
+  flex: 1 1 0;
+  font-size: 1.35rem;
+}
+.nn .pk-ask { height: 1.62rem; padding-inline: 1.6rem; white-space: nowrap; }
+.nn .pk-ask [data-stuck] { color: #ff9aac; }
+
+/* ------------------------------------------------------------------ */
+/* Over the top                                                        */
+/* ------------------------------------------------------------------ */
+
+.nn-bang,
+.nn-end {
+  --h: 15rem;
+  display: flex;
+  width: 100%;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+@supports (height: 100dvh) {
+  .nn-bang { --h: clamp(9rem, 100dvh - 27.5rem, 16rem); }
+  .nn-bang[data-final] { --h: clamp(7rem, 100dvh - 30.7rem, 16rem); }
+  .nn-end { --h: clamp(11rem, 100dvh - 23rem, 21rem); }
+}
+.nn-bang[data-final] { padding-bottom: 4.5rem; }
+.nn-bang h1,
+.nn-end h1 {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 2.3rem;
+  font-weight: 800;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.nn-end h1 { font-size: 1.9rem; }
+.nn-end[data-many] h1 { font-size: 1.45rem; }
+/* The whole phone goes white for a blink, and everything on it jumps. */
+@keyframes nn-flash {
+  0% { opacity: 0.95; }
+  25% { opacity: 0.6; }
+  100% { opacity: 0; }
+}
+.nn-bang::before {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  background: #fff3c4;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  animation: nn-flash 0.4s ease-out;
+}
+@keyframes nn-jolt {
+  0% { transform: translate(-0.6rem, 0.5rem) rotate(-2deg); }
+  20% { transform: translate(0.5rem, -0.4rem) rotate(1.6deg); }
+  40% { transform: translate(-0.35rem, -0.3rem) rotate(-1.1deg); }
+  60% { transform: translate(0.25rem, 0.2rem) rotate(0.7deg); }
+  80% { transform: translate(-0.1rem, 0.1rem); }
+  100% { transform: none; }
+}
+@keyframes nn-title {
+  0% { transform: scale(1.5) rotate(-8deg); }
+  100% { transform: rotate(-2deg); }
+}
+.nn-bang h1 {
+  z-index: 3;
+  margin-bottom: -0.6rem;
+  padding: 0.05rem 0.9rem 0.2rem;
+  border: 3px solid #22143f;
+  border-radius: 0.9rem;
+  background: var(--color-coral);
+  color: #fff;
+  transform: rotate(-2deg);
+  animation: nn-title 0.3s ease-in both;
+}
+.nn-boom {
+  position: relative;
+  animation: nn-jolt 0.5s ease-out;
+  width: calc(var(--h) * 1.518);
+  max-width: 100%;
+  height: var(--h);
+}
+.nn-boom > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+@keyframes nn-blast {
+  0% { transform: scale(0.15) rotate(-25deg); }
+  40% { transform: scale(1.22); }
+  70% { transform: scale(0.94); }
+  100% { transform: none; }
+}
+.nn-blast { animation: nn-blast 0.45s ease-out both; }
+@keyframes nn-shred {
+  0% { transform: translate(var(--x), var(--y)) scale(0.5); }
+  100% { transform: none; }
+}
+.nn-shred { animation: nn-shred 0.6s cubic-bezier(0.1, 0.8, 0.3, 1) both; }
+.nn-victim {
+  position: absolute;
+  bottom: 14%;
+  left: 50%;
+  font-size: calc(var(--h) * 0.62);
+  transform: translateX(-50%);
+}
+.nn-culprit {
+  position: absolute;
+  bottom: -4%;
+  left: 0;
+  font-size: calc(var(--h) * 0.33);
+}
+.nn-left {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  font-size: calc(var(--h) * 0.17);
+}
+.nn-left .nn-lives { font-size: 1em; }
+.nn-bang p {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.nn-useless {
+  display: flex;
+  gap: 0.9rem;
+  font-size: min(4.2rem, var(--h) * 0.3);
+}
+.nn-useless > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+}
+.nn-useless b {
+  color: #ff9aac;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+/* ------------------------------------------------------------------ */
+/* The end                                                             */
+/* ------------------------------------------------------------------ */
+
+.nn-sky {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: var(--h);
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 1.6rem;
+  background: linear-gradient(#4aa8f5, #b9e3ff);
+}
+.nn-sky > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+@keyframes nn-fly {
+  0% { transform: translateY(5%); }
+  100% { transform: translateY(-5%); }
+}
+.nn-flyer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: calc(var(--h) * 0.48);
+  animation: nn-fly 1.6s calc(var(--i) * -0.7s) ease-in-out infinite alternate;
+}
+.nn-sky[data-n="2"] .nn-flyer { font-size: calc(var(--h) * 0.42); }
+.nn-sky[data-n="3"] .nn-flyer { font-size: min(calc(var(--h) * 0.36), 6.4rem); }
+.nn-sky[data-n="4"] .nn-flyer { font-size: min(calc(var(--h) * 0.3), 5rem); }
+.nn-bunch {
+  width: 0.9em;
+  height: 0.9em;
+  margin-bottom: -0.16em;
+  overflow: visible;
+}
+.nn-bunch + * { position: relative; }
+
+@media (max-height: 39rem) {
+  .nn { --c: 4.1rem; }
+  .nn .pk-ask { height: 1.5rem; }
+  .nn-hand { padding-top: 0.3rem; }
+  .nn-would { height: 1.15rem; line-height: 1.15rem; }
+  span.nn-card { padding-bottom: 1.4rem; }
+  .nn-button { min-height: 3.1rem; font-size: 1.25rem; }
+  .nn-bang h1 { font-size: 1.8rem; }
+  .nn-bang p { font-size: 1.05rem; }
+  .nn-bang { gap: 0.3rem; }
+  .nn-useless { font-size: 2.7rem; }
+  .nn-useless b { font-size: 1.05rem; }
+  /* The last one shares the phone with a button, so who did it stands beside the cards and the bang keeps its size. */
+  .nn-bang[data-final] { display: grid; grid-template-columns: 1fr auto; place-content: center; place-items: center; column-gap: 0.8rem; }
+  .nn-bang[data-final] h1,
+  .nn-bang[data-final] .nn-boom { grid-column: 1 / -1; }
+  .nn-bang[data-final] .nn-useless { gap: 0.6rem; }
+  .nn-bang[data-final] p { max-width: 9.6rem; text-wrap: balance; }
+}
+@media (max-height: 39rem) {
+  @supports (height: 100dvh) {
+    .nn { --h: clamp(7rem, 100dvh - 26.75rem, 12rem); }
+    .nn-watch { --h: clamp(10rem, 100dvh - 16rem, 18rem); }
+    .nn-bang { --h: clamp(7rem, 100dvh - 22.9rem, 12.5rem); }
+    .nn-bang[data-final] { --h: clamp(6rem, 100dvh - 25.5rem, 12rem); }
+    .nn-end { --h: clamp(9rem, 100dvh - 22.5rem, 16rem); }
+  }
+}

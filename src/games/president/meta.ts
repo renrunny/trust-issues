@@ -30,6 +30,17 @@ const meta: GameMeta = {
     "First out is President. Last out is Sweeper, and gives them their two best cards.",
     "One point for every player you beat in each hand.",
   ],
+  pocket: {
+    players: { fillTo: 3 },
+    howto: [
+      "Beat the cards on the table with higher ones, the same number of them.",
+      "Threes are lowest, twos are highest and sweep the pile.",
+      "A pass is only for now. If everybody passes, whoever played last starts a new pile.",
+      // With three at the table, which is common without a TV, it is only one card.
+      "First out is President. Last out is Sweeper, and has to give them their best cards.",
+      "One point for every player you beat in each hand.",
+    ],
+  },
   status: "ready",
   order: 23,
   color: "#ff7ac6",

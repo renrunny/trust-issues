@@ -317,6 +317,7 @@ describe("the end of a hole", () => {
     expect(viewOf(t, "p1").prompt).toBe("You have all six open. One last turn for everybody else.");
     expect(viewOf(t, "p2").prompt).toBe("{p1} has all six open. You get one last turn.");
     expect(Object.values(v.players).map((p) => p.lastTurn)).toEqual([null, "to come", "to come"]);
+    expect(Object.values(v.players).map((p) => p.late)).toEqual([[], [], []]);
     expect(refusal(t, "p2", { type: "draw", from: "stock" })).toMatch(/One moment/);
     t.pass();
     expect(viewOf(t, "p2")).toMatchObject({ turn: "p2", next: "p3", prompt: "Your last turn. Take a card.", players: { p2: { lastTurn: "now" } } });
@@ -329,7 +330,8 @@ describe("the end of a hole", () => {
     put(t, "p3", 2);
     const end = viewOf(t);
     expect(end).toMatchObject({ phase: "reveal", turn: null, left: [], last: { kind: "reveal" }, summary: null });
-    expect(end.players.p2).toMatchObject({ grid: cards("4S 8H 2C JD 7S TH"), down: 0, open: 37 });
+    expect(end.players.p2).toMatchObject({ grid: cards("4S 8H 2C JD 7S TH"), down: 0, open: 37, late: [3, 4, 5] });
+    expect(end.players.p1.late).toEqual([]);
     expect(lines(t).at(-1)).toBe("{p2} had 27 more points lying face down.");
     expect(viewOf(t, "p2").prompt).toBe("You have 37.");
     // The points are added when the hole is.

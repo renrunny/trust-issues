@@ -25,6 +25,7 @@ export type Move =
 
 function play(s: State, me: PlayerId, move: Move, table: Table): State | Refusal {
   if (s.phase === "over") return refuse("The game is over.");
+  if (s.phase === "done") return refuse("Everybody is done. Now for the ships!");
   if (s.phase === "show") return refuse("This round is over. Wait for the next one.");
   const turn = s.turns[me];
   if (!turn) return refuse("This is a roll-off for the last pot, and you are not in it.");
@@ -75,6 +76,7 @@ export default defineRules<State, Move, View>({
 
   timeout(s, table) {
     if (s.phase === "roll") return rollForTheLate(s, table);
+    if (s.phase === "done") return game.show(s, table);
     return s.phase === "show" ? game.goOn(s, table) : s;
   },
 

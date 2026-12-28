@@ -128,6 +128,8 @@ export interface View {
   burned: number;
   /** The blind card that has just been turned over: whose, from which of the three places, and whether it goes on the pile. */
   flip: { who: PlayerId; slot: number; card: Card; fits: boolean } | null;
+  /** `turn` has nothing that fits, and takes the pile in a moment. That is no secret: there is nothing they could do about it. `huge`: worth a groan from everybody. */
+  stuck: { who: PlayerId; count: number; huge: boolean } | null;
   /** The pile has just gone into somebody's hand, and nobody has played since. `count` includes a blind card that didn't fit. */
   took: { who: PlayerId; count: number } | null;
   /** Somebody has just gone out: who, and as which. Only in the phase "out". */
@@ -238,6 +240,7 @@ function playPrompt(s: State): string {
 
 function othersPrompt(s: State): string {
   const top = topView(s);
+  if (game.autoMove(s) === "take") return `${by(s.turn)} has nothing for ${oneOf(top!.rank)}.`;
   if (game.stageOf(s, s.turn) === "down") return `${by(s.turn)} plays blind${game.autoMove(s) ? ", with one card left" : ""}.`;
   if (!top) return `${by(s.turn)} starts a new pile.`;
   return top.needs ? `${by(s.turn)} needs ${top.needs}.` : `${by(s.turn)} may play anything.`;
@@ -303,6 +306,7 @@ export function viewFor(s: State, me: PlayerId | null): View {
     burning: burns(s.flip && game.flipFits(s) ? [...pile, s.flip.card] : pile),
     burned: s.burned.length,
     flip: s.flip && { who: s.turn, ...s.flip, fits: game.flipFits(s) },
+    stuck: game.autoMove(s) === "take" ? { who: s.turn, count: pile.length, huge: pile.length >= game.HUGE } : null,
     took: s.took,
     moment: s.phase === "out" ? { who: s.turn, place: s.out.length } : null,
     goal: s.goal,

@@ -1,18 +1,22 @@
-import { Character } from "@/components/cast/Character";
+import type { CSSProperties } from "react";
 import { Die } from "@/games/_shared/Die";
+import { Ship, Waves } from "./ship";
+import "./ship.css";
 
-/** Six, five, four. A placeholder until somebody draws it properly. */
+/** A proud captain, a crew that is just as proud, and the smallest cargo there is. */
 export default function Tile() {
   return (
-    <div className="relative size-full overflow-hidden" style={{ containerType: "inline-size", background: "linear-gradient(#8fd3ff 0 55%, #1c5fae 55% 100%)" }}>
-      <div className="absolute top-[14%] left-1/2 -translate-x-1/2 text-[56cqw]">
-        <Character still index={4} mood="win" />
-      </div>
-      <div className="absolute bottom-[8%] left-1/2 flex -translate-x-1/2 gap-[3cqw] text-[20cqw]">
-        {[6, 5, 4].map((face) => (
-          <Die key={face} value={face} decorative />
+    <div className="sc-box" aria-hidden>
+      <span className="sc-box-sun" />
+      <span className="sc-box-ship">
+        <Ship still avatar={4} crew={[25, 14, 9]} aboard={{ ship: true, captain: true, crew: true }} load={[1, 1]} mood="win" crewMood="shock" />
+      </span>
+      <Waves />
+      <span className="sc-box-dice">
+        {[6, 5, 4].map((face, i) => (
+          <Die key={face} value={face} decorative style={{ "--i": i } as CSSProperties} />
         ))}
-      </div>
+      </span>
     </div>
   );
 }

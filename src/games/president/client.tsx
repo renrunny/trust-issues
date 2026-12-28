@@ -1,6 +1,6 @@
 "use client";
 
-/** President on the TV and on the phones. */
+/** President on the TV, on the phones, and on phones alone. */
 
 import { Line } from "@/games/_shared/news";
 import type { TableSeat } from "@/games/_shared/Table";
@@ -11,6 +11,7 @@ import { CrownSign, Enthroned, TitleTag } from "./art";
 import { Ceremony, Dealing, FreshStart } from "./Middle";
 import { Ladder, Pile } from "./Pile";
 import { PresidentPhone } from "./PhoneParts";
+import { Pocket } from "./pocket";
 import type { Move, View } from "./rules";
 import { Scores } from "./Scores";
 import "./president.css";
@@ -122,4 +123,6 @@ export default defineClient<View, Move>({
   },
 
   Phone: PresidentPhone,
+
+  Pocket,
 });

@@ -108,16 +108,15 @@
     max-width: 100%;
     margin-top: 0.2rem;
     overflow: hidden;
-    /* A long name gets smaller letters before it gets cut: Grandma and Grandpa have to stay two people. */
-    font-size: clamp(0.69rem, calc(var(--col) / (var(--len, 6) * 0.57)), 0.8rem);
+    /* A long name gets smaller letters before it gets cut (names.ts): Grandma and Grandpa have to stay two people. */
+    font-size: clamp(0.69rem, calc((var(--col) - 0.2rem) / (var(--ems, 4) * 1.03)), 0.8rem);
     font-weight: 700;
     line-height: 1.2;
-    text-overflow: ellipsis;
+    /* Cut to length already. Dots would cost another letter or two. */
+    text-overflow: clip;
     white-space: nowrap;
   }
-  /* Cut to length already. Dots would cost another letter or two. */
-  .pk-rail[data-short] .pk-name { text-overflow: clip; }
-  .pk-rail[data-crowd] .pk-name { letter-spacing: -0.03em; }
+  .pk-rail[data-tight] .pk-name { letter-spacing: -0.035em; }
   .pk-seat[data-me] .pk-name,
   .pk-seat[data-active] .pk-name {
     color: var(--color-gold);

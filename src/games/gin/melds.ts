@@ -7,7 +7,7 @@
 import { byRank, lowValue, suitOf, without, type Card } from "@/cards/cards";
 import { added, fitting, groupOf, points, pointsOf, type Group } from "@/games/rummy/melds";
 
-export { fitting, groupName, points, pointsOf, type Group } from "@/games/rummy/melds";
+export { added, fitting, groupName, points, pointsOf, type Group } from "@/games/rummy/melds";
 
 /** A hand, sorted out. */
 export interface Arranged {
