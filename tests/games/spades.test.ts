@@ -744,3 +744,48 @@ describe("secrets", () => {
     expect(viewOf(t).me).toBeUndefined();
   });
 });
+
+describe("without a TV", () => {
+  /** What each phase of a match set the clock to, in seconds, and whether the hub took it for something to read. */
+  function clocks(pocket: boolean) {
+    const seen: Record<string, { seconds: Set<number>; reading: Set<boolean> }> = {};
+    let ending: string | undefined;
+    for (let seed = 1; seed <= 6; seed++) {
+      const t = new TestTable(meta, rules, { people: 4, seed, options: { target: 150 }, pocket });
+      for (let i = 0; i < 2000 && !t.over; i++) {
+        const s = stateOf(t);
+        if (!rules.waiting(s).length && t.table.clock) {
+          const at = (seen[s.phase] ??= { seconds: new Set(), reading: new Set() });
+          at.seconds.add(t.table.clock.total / 1000);
+          at.reading.add(!!t.table.clock.reading);
+          if (s.ending) ending = s.phase;
+        }
+        if (t.answer() === 0) t.pass();
+      }
+      expect(t.over).toBe(true);
+    }
+    return { seen, ending };
+  }
+
+  it("holds every moment a little longer, and only the scores until people have read them", () => {
+    const [tv, alone] = [clocks(false).seen, clocks(true)];
+    for (const phase of ["deal", "ready", "trick", "last"]) {
+      expect(Math.min(...alone.seen[phase].seconds)).toBeGreaterThan(Math.min(...tv[phase].seconds));
+      expect([...alone.seen[phase].reading]).toEqual([false]);
+    }
+    expect([...alone.seen.score.reading]).toEqual([true]);
+    // The last hand too: the hub's own ending only comes after it.
+    expect(alone.ending).toBe("score");
+  });
+
+  it("gives a bid that can't be made any more time to sink in", () => {
+    const { seen } = clocks(true);
+    expect([...seen.trick.seconds].sort()).toEqual(expect.arrayContaining([2.8, 4.2]));
+  });
+
+  it("changes nothing for a table with one", () => {
+    const { seen } = clocks(false);
+    expect([seen.deal, seen.ready, seen.last, seen.score].map((x) => [...x.seconds])).toEqual([[2], [3], [1], [10]]);
+    for (const n of seen.trick.seconds) expect([2.2, 4.5]).toContain(n);
+  });
+});

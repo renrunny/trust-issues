@@ -29,6 +29,8 @@ const meta: GameMeta = {
     "A yacht is five of a kind: 50 points.",
     "Highest total wins.",
   ],
+  // On your own on a train it is you against the card.
+  pocket: { players: { fillTo: 1 } },
   status: "ready",
   order: 15,
   color: "#2dd4bf",

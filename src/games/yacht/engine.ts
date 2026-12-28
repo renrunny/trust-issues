@@ -12,6 +12,8 @@ import { BOX_NAMES, BOXES, DICE, entryWords, openBoxes, points, totalOf, type Bo
 
 /** One round: three rolls and a box. It always runs, or one dreamer would hold up the whole family. */
 const ROUND_SECONDS = 75;
+/** At a bar somebody has a glass in one hand and a story to finish. */
+const ROUND_SECONDS_POCKET = 90;
 /** Looking at everybody's dice after a round: a moment to look up, and half a second for each player. Five seconds with four. */
 const SHOW_SECONDS = 3;
 const SHOW_SECONDS_EACH = 0.5;
@@ -19,6 +21,12 @@ const SHOW_SECONDS_EACH = 0.5;
 const SHOW_SECONDS_MIN = 5;
 /** A yacht has the TV to itself first, and then everybody still wants to see their own. */
 const SHOW_SECONDS_YACHT = 3;
+/**
+ * On phones alone everybody's dice are on one small screen. From seven seconds up the hub doubles it and lets people tap
+ * "Carry on". Whoever plays on their own knows what they wrote down, and only gets a breath, until the very last round.
+ */
+const SHOW_SECONDS_POCKET = 7;
+const SHOW_SECONDS_ALONE = 1.5;
 
 export const ROLLS = 3;
 
@@ -99,7 +107,7 @@ function openRound(s: State, table: Table): State {
   s.round++;
   for (const id of s.order) s.turns[id] = { dice: [], kept: [], rolls: 0, box: null, late: false };
   tell(s, s.round < s.rounds ? `Round ${s.round} of ${s.rounds}. Roll the dice.` : lastRound(s), { sound: "dice" });
-  table.timer(ROUND_SECONDS);
+  table.timer(table.pocket ? ROUND_SECONDS_POCKET : ROUND_SECONDS);
   return s;
 }
 
@@ -156,7 +164,12 @@ function showRound(s: State, table: Table): State {
   s.phase = "show";
   tellRound(s);
   const yacht = s.order.some((id) => s.turns[id].box === "yacht" && scored(s, id) > 0);
-  table.timer(Math.max(SHOW_SECONDS_MIN, SHOW_SECONDS + SHOW_SECONDS_EACH * s.order.length) + (yacht ? SHOW_SECONDS_YACHT : 0));
+  const look = !table.pocket
+    ? Math.max(SHOW_SECONDS_MIN, SHOW_SECONDS + SHOW_SECONDS_EACH * s.order.length)
+    : s.order.length === 1 && s.round < s.rounds
+      ? SHOW_SECONDS_ALONE
+      : SHOW_SECONDS_POCKET;
+  table.timer(look + (yacht ? SHOW_SECONDS_YACHT : 0));
   return s;
 }
 

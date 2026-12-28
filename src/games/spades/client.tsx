@@ -1,11 +1,12 @@
 "use client";
 
-/** Spades on the TV and on the phones. The pictures are in Scene.tsx and ScorePad.tsx, the phone's parts in PhoneParts.tsx. */
+/** Spades on the TV and on the phones. The pictures are in Scene.tsx and ScorePad.tsx, the phone's parts in PhoneParts.tsx, and phones alone in pocket.tsx. */
 
 import { Stage } from "@/games/_shared/Tv";
 import { plain } from "@/games/_shared/news";
 import { defineClient, type TableView } from "@/hub/contract";
 import { Added, Bidding, Playing } from "./PhoneParts";
+import { Pocket } from "./pocket";
 import type { Move, View } from "./rules";
 import { Board, Scene } from "./Scene";
 import { ScorePad } from "./ScorePad";
@@ -56,4 +57,6 @@ export default defineClient<View, Move>({
     if (view.phase === "deal" || view.phase === "bid" || view.phase === "ready") return <Bidding key={view.hand} {...props} mine={mine} />;
     return <Playing {...props} mine={mine} />;
   },
+
+  Pocket,
 });

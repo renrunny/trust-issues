@@ -1,6 +1,6 @@
 "use client";
 
-/** Cheat on the TV and on the phones. */
+/** Cheat on the TV, on the phones, and on phones alone. */
 
 import { Line } from "@/games/_shared/news";
 import { Fact, Stage } from "@/games/_shared/Tv";
@@ -8,6 +8,7 @@ import { cap, some } from "@/games/_shared/play";
 import { defineClient, type TableView } from "@/hub/contract";
 import { Ending } from "./ending";
 import { CheatPhone } from "./phone";
+import { Pocket } from "./pocket";
 import { Room } from "./room";
 import type { Move, View } from "./rules";
 import { sentences } from "@/hub/kit";
@@ -90,4 +91,5 @@ export default defineClient<View, Move>({
   },
 
   Phone: CheatPhone,
+  Pocket,
 });

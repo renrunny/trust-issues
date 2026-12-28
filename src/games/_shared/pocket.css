@@ -115,10 +115,9 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .pk-rail[data-crowd] .pk-name {
-    letter-spacing: -0.03em;
-    text-overflow: clip;
-  }
+  /* Cut to length already. Dots would cost another letter or two. */
+  .pk-rail[data-short] .pk-name { text-overflow: clip; }
+  .pk-rail[data-crowd] .pk-name { letter-spacing: -0.03em; }
   .pk-seat[data-me] .pk-name,
   .pk-seat[data-active] .pk-name {
     color: var(--color-gold);
@@ -238,6 +237,8 @@
     /* A third line would push the hand down. The whole sentence is a tap away. */
     -webkit-line-clamp: 2;
   }
+  /* A name stays in one piece: "Grandma Jo". */
+  .pk-news b { white-space: nowrap; }
   .pk-news > i {
     position: absolute;
     top: calc(50% - 0.35rem);
@@ -324,6 +325,8 @@
   .pk-ask {
     /* Room for the button that turns the cards face down. */
     padding-inline: 2.3rem;
+    /* As high in grey as in gold: the table stays put when it becomes your turn. */
+    min-height: 1.62rem;
     color: var(--color-mute);
     font-size: 1.15rem;
     font-weight: 800;
@@ -339,6 +342,9 @@
   }
   .pk .pk-ask[data-why] {
     color: #ff9aac;
+    font-family: inherit;
+    /* Usually a whole sentence, and the buttons below may not move for it. */
+    font-size: 1rem;
     animation: pk-line 0.2s ease-out both;
   }
   .pk .tp-actions { padding: 0.35rem 0 0.2rem; }
@@ -365,6 +371,8 @@
   }
   .pk-peek {
     position: absolute;
+    /* Cards may have an order of their own. */
+    z-index: 9;
     top: 55%;
     left: 50%;
     padding: 0.4rem 1rem 0.5rem;
@@ -449,9 +457,12 @@
     white-space: nowrap;
   }
   .pk-sheet[data-crowd] .pk-scores td { height: 2.3rem; }
+  /* With three columns or more they stand closer, before the names get cut. */
+  .pk-scores tr:has(> :nth-child(5)) > :nth-child(n + 2) { padding-inline: 0.18rem; }
   /* The name takes what is left, and gives way first. */
   .pk-scores td:first-child { width: 100%; max-width: 0; }
-  .pk-pair { font-size: 0.98rem; line-height: 1.15; white-space: normal; }
+  .pk-pair { min-width: 0; font-size: 0.98rem; line-height: 1.15; white-space: normal; }
+  .pk-scores tr:has(> :nth-child(5)) .pk-pair { font-size: 0.85rem; }
   .pk-who { display: flex; min-width: 0; align-items: center; gap: 0.5rem; text-align: left; }
   .pk-scores tr[data-me] td { background: #ffffff12; }
   .pk-scores tr[data-me] td:first-child { border-radius: 0.7rem 0 0 0.7rem; }

@@ -915,3 +915,225 @@ button.gf-rank[aria-pressed="true"] {
   box-shadow: inset 0 0 0 2px var(--color-line);
   opacity: 1;
 }
+
+/* ------------------------------------------------------------------ */
+/* Without a TV                                                        */
+/* ------------------------------------------------------------------ */
+
+/* The pond, as high as there is room for. */
+.gf-bank {
+  --cast: 5.4rem;
+  position: relative;
+  width: 100%;
+  min-height: 6.4rem;
+  max-height: 14rem;
+  flex: 1 1 auto;
+}
+.gf-shore {
+  position: absolute;
+  z-index: 3;
+  bottom: -0.2rem;
+  left: -0.5rem;
+  font-size: var(--cast);
+  line-height: 0;
+}
+.gf-shore[data-side="right"] {
+  right: -0.5rem;
+  left: auto;
+}
+@keyframes gf-steps-up {
+  0% { transform: translateY(0.8rem) scale(0.8); }
+  100% { transform: none; }
+}
+.gf-shore > svg {
+  transform-origin: 50% 100%;
+  animation: gf-steps-up 0.3s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.gf-left {
+  position: absolute;
+  z-index: 2;
+  bottom: 0.1rem;
+  left: 50%;
+  padding: 0.1rem 0.7rem 0.2rem;
+  border: 2px solid #22143f;
+  border-radius: 999px;
+  background: #fffdf6;
+  color: #22143f;
+  font-size: 0.85rem;
+  font-weight: 800;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+/* What somebody says, beside their head. */
+.gf-words {
+  position: absolute;
+  z-index: 4;
+  bottom: calc(var(--cast) * 0.62);
+  left: calc(var(--cast) * 1.18);
+}
+.gf-words[data-side="right"] {
+  right: calc(var(--cast) * 1.18);
+  left: auto;
+}
+.gf-words .gf-said {
+  font-size: 1.35rem;
+}
+.gf-words .gf-said > .gf-card {
+  font-size: 2.1rem;
+}
+/* Cards that everybody looks at. */
+.gf-middle {
+  position: absolute;
+  z-index: 5;
+  inset: 0 0 1.5rem;
+  display: grid;
+  place-items: center;
+}
+.gf-middle > * {
+  grid-area: 1 / 1;
+}
+.gf-middle > .gf-cardrow {
+  font-size: 4.3rem;
+}
+.gf-middle > .gf-fishcard {
+  font-size: 3.4rem;
+}
+.gf-middle > .gf-rays {
+  width: 15rem;
+  height: 15rem;
+}
+.gf-middle > .gf-stamp {
+  align-self: end;
+  margin-bottom: -1.3rem;
+  border-width: 0.16rem;
+  font-size: 1.6rem;
+  animation: gf-stamp 0.35s 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+/* Out of the way of whoever says "Go fish!". */
+.gf-hooked {
+  right: 26%;
+}
+.gf-hooked > .gf-splash {
+  position: static;
+  align-self: end;
+  width: 5.5rem;
+}
+
+/* It says what is still missing, see above. */
+.pk .tp-actions .gf-ask[data-todo]:disabled {
+  filter: none;
+}
+
+/* My cards: as big as the row allows, and as the height allows, which is always the same. */
+.gf-own,
+.gf-none {
+  --high: 8.6rem;
+  height: var(--high);
+}
+.gf-own {
+  --between: 0.35rem;
+  --w: min(5.2rem, (var(--wide) - (var(--cols) - 1) * var(--between)) / var(--cols), (var(--high) - (var(--rows) - 1) * var(--between)) / (var(--rows) * 1.4));
+  display: flex;
+  max-width: calc(var(--cols) * (var(--w) + var(--between)));
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  gap: var(--between);
+  margin-inline: auto;
+}
+.gf-own > .gf-rank {
+  width: var(--w);
+  height: calc(var(--w) * 1.4);
+  flex: none;
+}
+/* Two rows of four or five: the rank with its suits beside it. */
+.gf-own[data-wide] {
+  --long: min(5.2rem, (var(--wide) - (var(--cols) - 1) * var(--between)) / var(--cols));
+  --w: min((var(--high) - var(--between)) / 2, var(--long) * 0.85);
+  max-width: calc(var(--cols) * (var(--long) + var(--between)));
+}
+.gf-own[data-wide] > .gf-rank {
+  width: var(--long);
+  height: calc((var(--high) - var(--between)) / 2);
+}
+/* Not over the line above them. */
+.gf-own[data-wide] > .gf-rank[aria-pressed="true"] {
+  translate: 0 -1px;
+}
+.gf-own[data-wide] .gf-card {
+  width: 100%;
+  height: 100%;
+  flex-direction: row;
+  padding-inline: 0.04em;
+}
+.gf-own[data-wide] .gf-card > b { font-size: 0.66em; }
+.gf-own[data-wide] .gf-card > b[data-rank="T"] { font-size: 0.52em; }
+.gf-own[data-wide] .gf-suits { font-size: 0.27em; }
+.gf-none {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  border: 2px dashed var(--color-line);
+  border-radius: 1rem;
+  color: var(--color-mute);
+  font-weight: 700;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* The last column counts books, not points. */
+.gf-count .pk-scores th:last-child {
+  font-size: 0;
+}
+.gf-count .pk-scores th:last-child::after {
+  content: "Books";
+  font-size: 0.8rem;
+}
+.gf-champions {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  padding-top: 0.6rem;
+}
+.gf-champions > figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 5.4rem;
+}
+.gf-champions > figure > span {
+  display: flex;
+  margin-top: -0.3rem;
+  font-size: 1.9rem;
+}
+.gf-champions > figure > span > * + * {
+  margin-left: min(0.14em, (var(--room) - var(--n) * 1em) / (var(--n) - 1));
+}
+/* Six rows: the last line must not touch the button. */
+.gf-count[data-many] .pk-sheet {
+  gap: 0.4rem;
+}
+.gf-count[data-many] .pk-scores td {
+  height: 2.5rem;
+}
+
+@media (max-height: 39rem) {
+  .gf-bank { --cast: 3.7rem; }
+  .gf-words .gf-said { padding: 0.2em 0.45em; font-size: 1.15rem; }
+  .gf-words .gf-said > .gf-card { font-size: 1.7rem; }
+  .gf-middle > .gf-cardrow { font-size: 3.2rem; }
+  .gf-middle > .gf-fishcard { font-size: 2.6rem; }
+  .gf-middle > .gf-stamp { font-size: 1.3rem; }
+  .gf-own,
+  .gf-none { --high: 7.4rem; }
+  .pk .gf-mybooks { min-height: 3.2rem; }
+  .pk .btn.gf-ask { padding-block: 0.4rem; }
+  .gf-count[data-many] .pk-sheet { gap: 0.35rem; }
+  .gf-count[data-many] .pk-scores td { height: 1.92rem; }
+  .gf-champions > figure { font-size: 3.8rem; }
+  .gf-champions > figure > span { font-size: 1.6rem; }
+  /* Six people and their books: the winner stands beside theirs. */
+  .gf-champions[data-many] { gap: 1rem; padding-top: 0.3rem; }
+  .gf-champions[data-many] > figure { flex-direction: row; font-size: 2.3rem; }
+}

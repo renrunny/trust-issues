@@ -21,9 +21,7 @@ export function Phone({ view, table, me, send, busy }: PhoneProps<View, Move>) {
   const mine = view.mine!;
   const [crib, setCrib] = useState(false);
   const [why, tellWhy] = useWhy();
-  // What is picked only counts for the roll it was picked in.
-  const [pick, setPick] = useState<{ step: string; dice: number[] }>({ step: "", dice: [] });
-  const picked = pick.step === table.step ? pick.dice : [];
+  const [picked, tap] = usePicked(view, table, tellWhy);
   const nameOf = (id: string) => table.who(id).name;
 
   if (view.summary) {
@@ -53,11 +51,6 @@ export function Phone({ view, table, me, send, busy }: PhoneProps<View, Move>) {
   }
 
   const choice = choiceFor(view, picked);
-  const tap = (i: number) => {
-    const { why: no } = view.dice[i];
-    tellWhy(no);
-    if (!no) setPick({ step: table.step, dice: tapped(view.dice, picked, i) });
-  };
   return (
     <PhoneScreen
       className={cx("tenk-phone", view.phase === "bust" && "tenk-oops")}
@@ -78,8 +71,21 @@ export function Phone({ view, table, me, send, busy }: PhoneProps<View, Move>) {
   );
 }
 
+/** The dice that are picked, and what a tap on one of them does. */
+export function usePicked(view: View, table: TableView, tellWhy: (why: string | null) => void): [readonly number[], (i: number) => void] {
+  // What is picked only counts for the roll it was picked in.
+  const [pick, setPick] = useState<{ step: string; dice: number[] }>({ step: "", dice: [] });
+  const picked = pick.step === table.step ? pick.dice : [];
+  const tap = (i: number) => {
+    const { why } = view.dice[i];
+    tellWhy(why);
+    if (!why) setPick({ step: table.step, dice: tapped(view.dice, picked, i) });
+  };
+  return [picked, tap];
+}
+
 /** What to do with the bright dice, and that there are more of them: easy to miss, and those points would be lost. */
-function hintFor(view: View, picked: readonly number[]): string | null {
+export function hintFor(view: View, picked: readonly number[]): string | null {
   if (!picked.length) return "Tap the bright dice to keep them.";
   const more = view.dice.filter((die, i) => die.scores && !picked.includes(i)).length;
   return more ? `The other bright ${more === 1 ? "die scores" : "dice score"} too.` : null;
@@ -105,7 +111,7 @@ function Sum({ view, me, nameOf, picked }: { view: View; me: string; nameOf: (id
 }
 
 /** "+350 for three threes and a five", or without the names when that gets too long for its line. */
-function forWhat(view: View, picked: Choice): string {
+export function forWhat(view: View, picked: Choice): string {
   const plus = view.stake ? `+${fmt(picked.points)} for ` : "for ";
   return plus.length + picked.label.length <= 35 ? plus + picked.label : `${plus}${picked.dice.length === 6 ? "all six dice" : `these ${diceCount(picked.dice.length)}`}`;
 }
@@ -124,8 +130,6 @@ function Figure({ big, small, quiet, gone, hot }: { big: string; small: string; 
 
 /** What lies on the cloth: the cup, the dice to pick from, or how the turn ended. */
 function Felt({ view, table, picked, tap, roll }: { view: View; table: TableView; picked: readonly number[]; tap: (i: number) => void; roll: () => void }) {
-  const loose = looseOf(view.dice);
-  const no = rollNo(view);
   if (view.dice[0].value === null) {
     return (
       <button type="button" className="tenk-cup-button" data-testid="cup" aria-label="Roll the dice" onClick={roll}>
@@ -133,32 +137,50 @@ function Felt({ view, table, picked, tap, roll }: { view: View; table: TableView
       </button>
     );
   }
-  const picking = view.mine!.choices.length > 0;
   return (
     <>
-      <div className="tenk-dice" data-n={loose.length} role="group" aria-label="The dice you rolled">
-        {loose.map(({ i, die }) => {
-          const up = picked.includes(i);
-          return (
-            <button
-              key={`${no}.${i}`}
-              type="button"
-              className="tenk-die"
-              data-testid={`die-${i}`}
-              data-can={die.scores ? "" : undefined}
-              data-up={up ? "" : undefined}
-              aria-pressed={up}
-              aria-disabled={!die.scores}
-              style={lie(no, i)}
-              onClick={() => picking && tap(i)}
-            >
-              <Tumbler value={die.value} ring={up ? "var(--color-gold)" : undefined} dim={(picking && !die.scores) || view.phase === "bust"} />
-            </button>
-          );
-        })}
-      </div>
+      <LooseDice view={view} picked={picked} tap={tap} />
       {view.outcome && <Outcome view={view} table={table} />}
     </>
+  );
+}
+
+/** The dice that were just rolled. Without `tap` they are only there to be looked at. */
+export function LooseDice({ view, picked = [], tap }: { view: View; picked?: readonly number[]; tap?: (i: number) => void }) {
+  const loose = looseOf(view.dice);
+  const no = rollNo(view);
+  const picking = !!tap && view.mine!.choices.length > 0;
+  return (
+    <div className="tenk-dice" data-n={loose.length} role="group" aria-label={tap ? "The dice you rolled" : "The dice"}>
+      {loose.map(({ i, die }) => {
+        const up = picked.includes(i);
+        const key = `${no}.${i}`;
+        const face = <Tumbler value={die.value} ring={up ? "var(--color-gold)" : undefined} dim={((tap ? picking : view.phase === "pick") && !die.scores) || view.phase === "bust"} />;
+        if (!tap) {
+          return (
+            <span key={key} className="tenk-die" style={lie(no, i)}>
+              {face}
+            </span>
+          );
+        }
+        return (
+          <button
+            key={key}
+            type="button"
+            className="tenk-die"
+            data-testid={`die-${i}`}
+            data-can={die.scores ? "" : undefined}
+            data-up={up ? "" : undefined}
+            aria-pressed={up}
+            aria-disabled={!die.scores}
+            style={lie(no, i)}
+            onClick={() => picking && tap(i)}
+          >
+            {face}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -181,7 +203,7 @@ interface ButtonsProps {
   tellWhy: (why: string | null) => void;
 }
 
-function Buttons({ view, picked, nameOf, busy, send, tellWhy }: ButtonsProps) {
+export function Buttons({ view, picked, nameOf, busy, send, tellWhy }: ButtonsProps) {
   const { phase, offer, chase } = view;
   if (view.outcome) return <p className="tenk-after">{view.next ? `Next: ${nameOf(view.next)}` : "That was the last turn"}</p>;
   if (phase === "ready" && offer) {
@@ -289,19 +311,26 @@ function Crib({ header, close }: { header: ReactNode; close: () => void }) {
       }
     >
       {header}
-      <ul className="tenk-crib">
-        {CRIB.map((x) => (
-          <li key={x.label}>
-            <span className="tenk-crib-label">{x.label}</span>
-            <span className="tenk-crib-dice">
-              {x.dice.map((value, i) => (
-                <Die key={i} value={value} />
-              ))}
-            </span>
-            <b>{fmt(x.points)}</b>
-          </li>
-        ))}
-      </ul>
+      <CribList />
     </PhoneScreen>
+  );
+}
+
+/** What everything is worth, by example. */
+export function CribList() {
+  return (
+    <ul className="tenk-crib">
+      {CRIB.map((x) => (
+        <li key={x.label}>
+          <span className="tenk-crib-label">{x.label}</span>
+          <span className="tenk-crib-dice">
+            {x.dice.map((value, i) => (
+              <Die key={i} value={value} />
+            ))}
+          </span>
+          <b>{fmt(x.points)}</b>
+        </li>
+      ))}
+    </ul>
   );
 }

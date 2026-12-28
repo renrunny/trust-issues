@@ -58,6 +58,16 @@ const meta: GameMeta = {
     "Three tricks 1 point, all five 2, all five alone 4. Fall short and they get 2.",
     "Follow the suit that was led if you can. Your phone knows the rest.",
   ],
+  pocket: {
+    tagline: "Partners, bowers and a five-card hand, right there on your phone.",
+    howto: [
+      "Two against two. Your partner wears your colour, and isn't the person next to you.",
+      "Call a suit as trump, or pass. The side that calls has to take three of the five tricks.",
+      "The jack of trump is the best card. The other jack of its colour is second best.",
+      "Follow the suit that was led if you can. Trumps beat everything else.",
+      "Three tricks 1 point, all five 2, all five alone 4. Fall short and they get 2.",
+    ],
+  },
   status: "ready",
   seating: "own",
   // A finished trick is only on the table for two seconds, so a screen without live pings has to look often.

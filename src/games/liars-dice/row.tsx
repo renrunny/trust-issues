@@ -49,7 +49,7 @@ export interface Telling {
 }
 
 /** What one place at the table shows. While dice are being counted it stays what it was before the call. */
-interface Scene {
+export interface Scene {
   state: "in" | "ghost" | "out";
   dice: number;
   right: number;
@@ -63,7 +63,7 @@ interface Scene {
   says?: string;
 }
 
-function sceneOf(view: View, table: TableView, seat: SeatInfo, telling: Telling): Scene {
+export function sceneOf(view: View, table: TableView, seat: SeatInfo, telling: Telling): Scene {
   const { lift, call, bid, turn } = view;
   const now: Scene = { state: seat.status, dice: seat.dice, right: seat.guessedRight ?? 0, mood: seat.status === "out" ? "deadpan" : "idle" };
   if (lift) return telling.told ? after(now, lift, seat, view, telling) : before(now, lift, seat, view);

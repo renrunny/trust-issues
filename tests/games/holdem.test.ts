@@ -8,6 +8,7 @@ import meta from "@/games/holdem/meta";
 import { chancesOf } from "@/games/holdem/odds";
 import rules, { type Move, type View } from "@/games/holdem/rules";
 import type { Options, PlayerId } from "@/hub/contract";
+import { pocketMeta } from "@/hub/facts";
 import { TestTable } from "../hub/harness";
 
 /* ------------------------------------------------------------------ */
@@ -883,6 +884,44 @@ describe("the end", () => {
     const s = stateOf(table({ options: { hands: 0 }, seed: 5 }).play());
     expect(Object.keys(s.out)).toHaveLength(3);
     expect(Math.max(...Object.values(s.chips))).toBe(4 * 1000 + 6 * 500);
+  });
+});
+
+describe("without a TV", () => {
+  const alone = pocketMeta(meta)!;
+  const bar = (seed: number, options: Options = {}) => new TestTable(alone, rules, { people: 3, bots: 0, seed, options, pocket: true });
+
+  it("counts everybody's chips in a step of its own before the game is over", () => {
+    for (const options of [{ hands: 6 }, { hands: 0 }]) {
+      const t = bar(4, options);
+      for (let i = 0; i < 4000 && viewOf(t).phase !== "count"; i++) if (t.answer() === 0) t.pass();
+      expect(viewOf(t).phase).toBe("count");
+      expect(t.over).toBe(false);
+      // Long enough for the hub to let people carry on by themselves.
+      expect(t.table.clock).toMatchObject({ total: 16_000, reading: true });
+      const last = viewOf(t);
+      expect(last.summary!.map((row) => row.score).reduce((a, b) => a + b, 0)).toBe(3000);
+      expect(last.news.at(-1)!.text).toMatch(options.hands ? /^That was the last hand\.$/ : /has everything\.$/);
+      t.pass();
+      expect(t.over).toBe(true);
+      expect(t.table.results!.places.map((p) => p.score)).toEqual(last.summary!.map((row) => row.score));
+    }
+  });
+
+  it("goes straight to the end with a TV, which keeps the final count up", () => {
+    const t = table({ people: 3, seed: 4, options: { hands: 6 } }).play();
+    expect(t.steps.some((step) => step.startsWith("count"))).toBe(false);
+  });
+
+  it("sends nobody to a TV in a refusal", () => {
+    const t = bar(2);
+    const said = new Set<string>();
+    for (let i = 0; i < 300 && !t.over; i++) {
+      for (const p of t.people) if (stateOf(t).turn !== p.id || stateOf(t).phase !== "bet") said.add(refusal(t, p.id, { type: "call" }));
+      if (t.answer() === 0) t.pass();
+    }
+    expect(said).toContain("The betting is over for now. Watch the cards.");
+    expect([...said].join()).not.toMatch(/\bTV\b/);
   });
 });
 

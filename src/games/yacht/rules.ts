@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 import { cap, some, winnersOf, wins, type News } from "@/games/_shared/play";
-import { defineRules, refuse, type PlayerId, type Refusal, type Results, type Seat, type Table } from "@/hub/contract";
+import { defineRules, refuse, type PlayerId, type Refusal, type Results, type Seat, type Table, type TableInfo } from "@/hub/contract";
 import { decide } from "./bot";
 import { BOX_HINTS, BOX_NAMES, BOXES, counting, DICE, entryWords, openBoxes, points, totalOf, type Box, type Card } from "./boxes";
 import { afterShow, begin, cardBefore, fillBox, fillForTheLate, openCard, placeOf, roll, ROLLS, scored, standings, stillPlaying, totals, type State } from "./engine";
@@ -135,18 +135,18 @@ export interface View {
 /* ------------------------------------------------------------------ */
 
 /** Why somebody can't do anything at all right now. */
-function whyWait(s: State, me: PlayerId): string | null {
+function whyWait(s: State, me: PlayerId, pocket: boolean): string | null {
   if (s.phase === "over") return "The game is over.";
-  if (s.phase === "show") return "This round is over. Look up at the TV.";
+  if (s.phase === "show") return pocket ? "This round is over. See what the others rolled." : "This round is over. Look up at the TV.";
   return s.turns[me].box ? "You have filled your box. Now wait for the others." : null;
 }
 
-function whyNoRoll(s: State, me: PlayerId): string | null {
-  return whyWait(s, me) ?? (s.turns[me].rolls >= ROLLS ? "That was your last roll. Now fill a box." : null);
+function whyNoRoll(s: State, me: PlayerId, pocket: boolean): string | null {
+  return whyWait(s, me, pocket) ?? (s.turns[me].rolls >= ROLLS ? "That was your last roll. Now fill a box." : null);
 }
 
-function whyNotBox(s: State, me: PlayerId, box: Box): string | null {
-  const wait = whyWait(s, me);
+function whyNotBox(s: State, me: PlayerId, box: Box, pocket: boolean): string | null {
+  const wait = whyWait(s, me, pocket);
   if (wait) return wait;
   if (s.cards[me][box] !== undefined) return `You have used ${BOX_NAMES[box].toLowerCase()} already. Pick an empty box.`;
   return s.turns[me].rolls === 0 ? "Roll the dice first." : null;
@@ -155,12 +155,12 @@ function whyNotBox(s: State, me: PlayerId, box: Box): string | null {
 function play(s: State, me: PlayerId, move: Move, table: Table): State | Refusal {
   const turn = s.turns[me];
   if (move.type === "score") {
-    const why = whyNotBox(s, me, move.box);
+    const why = whyNotBox(s, me, move.box, !!table.pocket);
     if (why) return refuse(why);
     if (move.roll !== turn.rolls) return refuse("Your dice have changed. Have another look, then pick a box.");
     return fillBox(s, me, move.box, table);
   }
-  const why = whyNoRoll(s, me);
+  const why = whyNoRoll(s, me, !!table.pocket);
   if (why) return refuse(why);
   if (move.roll !== turn.rolls + 1) return refuse("Your dice have changed. Have another look before you roll again.");
   if (turn.rolls === 0 && move.keep.length) return refuse("Roll all five dice first. Then you can keep some.");
@@ -217,11 +217,11 @@ function shown(s: State): Shown[] {
   });
 }
 
-function mineOf(s: State, me: PlayerId): Mine {
+function mineOf(s: State, me: PlayerId, pocket: boolean): Mine {
   const turn = s.turns[me];
-  const noRoll = whyNoRoll(s, me);
+  const noRoll = whyNoRoll(s, me, pocket);
   const rows = BOXES.map((box): Row => {
-    const why = whyNotBox(s, me, box);
+    const why = whyNotBox(s, me, box, pocket);
     return {
       box,
       name: BOX_NAMES[box],
@@ -263,7 +263,7 @@ function noteFor(s: State, me: PlayerId): string {
   return `Keep what you like and roll the rest, or fill a box. You have ${some(ROLLS - turn.rolls, "roll")} left.`;
 }
 
-function viewFor(s: State, me: PlayerId | null): View {
+function viewFor(s: State, me: PlayerId | null, table: Pick<TableInfo, "pocket">): View {
   return {
     phase: s.phase,
     round: s.round,
@@ -272,7 +272,7 @@ function viewFor(s: State, me: PlayerId | null): View {
     rolling: stillPlaying(s),
     shown: s.phase === "roll" ? null : shown(s),
     news: s.news,
-    ...(me && s.turns[me] ? { mine: mineOf(s, me) } : {}),
+    ...(me && s.turns[me] ? { mine: mineOf(s, me, !!table.pocket) } : {}),
   };
 }
 

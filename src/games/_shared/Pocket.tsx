@@ -139,7 +139,7 @@ export function LastTrick({ plays, winner, table, me }: { plays: readonly Play[]
         {plays.map((p) => (
           <span key={p.card + p.seat}>
             <CardFace card={p.card} ring={p.seat === winner ? "var(--color-gold)" : undefined} />
-            <small>{p.seat === me ? "You" : table.who(p.seat).name}</small>
+            <small>{p.seat === me ? "You" : plays.length > 6 ? table.who(p.seat).name.slice(0, 6).trim() : table.who(p.seat).name}</small>
           </span>
         ))}
       </div>
@@ -196,12 +196,12 @@ export interface RailProps {
 /** Everybody side by side, in the order they sit along the bar: the same picture on every phone. */
 export function Rail({ table, me, about, plays, winner, done, front, onPick, picked, pickable }: RailProps) {
   const n = table.seats.length;
-  // Letters of a name there is room for. Up to six people see all of them, or dots.
-  const room = n > 7 ? 6 : n > 6 ? 7 : 12;
+  // Letters of a name there is room for. Up to five people see all of them, or dots.
+  const room = n > 7 ? 6 : n > 6 ? 7 : n > 5 ? 8 : 12;
   // One person's turn is worth a light. While everybody is asked at once it would be light everywhere.
   const alone = table.seats.filter((s) => s.waiting).length === 1;
   return (
-    <ul className="pk-rail" data-front={front} data-crowd={n > 6 ? "" : undefined} style={{ "--n": n } as CSSProperties} aria-label="Everybody at the table">
+    <ul className="pk-rail" data-front={front} data-crowd={n > 6 ? "" : undefined} data-short={n > 5 ? "" : undefined} style={{ "--n": n } as CSSProperties} aria-label="Everybody at the table">
       {table.seats.map((s) => {
         const x = about?.(s) ?? {};
         const active = x.active ?? (alone && s.waiting && !table.over);
@@ -224,7 +224,7 @@ export function Rail({ table, me, about, plays, winner, done, front, onPick, pic
               )}
             </span>
             <span className="pk-name" aria-label={s.name} style={{ "--len": s.id === me ? 3 : Math.min(s.name.length, room) } as CSSProperties}>
-              {s.id === me ? "You" : n > 6 ? s.name.slice(0, room).trim() : s.name}
+              {s.id === me ? "You" : n > 5 ? s.name.slice(0, room).trim() : s.name}
             </span>
             {x.sub !== undefined && (
               <span className="pk-sub" data-mark={x.mark}>

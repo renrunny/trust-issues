@@ -114,13 +114,14 @@ export interface View {
    * "deal": the cards go round. "turn": `turn` is choosing what to ask.
    * "asked": the question hangs in the air. "answered": cards are handed over,
    * or the asker goes fishing. "book": `laid` goes on the table. "over": all
-   * thirteen books are made.
+   * thirteen books are made. "count": the same, but the phones are on their own
+   * and show it first.
    */
   phase: State["phase"];
   /**
    * Whose turn it is, from choosing until their question is dealt with. While
-   * books straight from the deal are laid down: who begins. Null during "deal"
-   * and "over".
+   * books straight from the deal are laid down: who begins. Null during "deal",
+   * "count" and "over".
    */
   turn: PlayerId | null;
   /** How many questions in a row have worked in this turn. Above 0 they are going again. */
@@ -189,8 +190,11 @@ function saysOf(s: State): View["says"] {
   return s.phase === "answered" ? { id: q!.target, text: replyFor(q!.got!) } : null;
 }
 
+/** All thirteen books are made. */
+const isCounted = (s: State): boolean => s.phase === "count" || s.phase === "over";
+
 function summaryOf(s: State): View["summary"] {
-  if (s.phase !== "over") return null;
+  if (!isCounted(s)) return null;
   const places = placesBy(booksOf(s));
   const sum = (list: Asked[], of: (q: Asked) => number) => list.reduce((total, q) => total + of(q), 0);
   const rows = places.map(({ id, place }) => {
@@ -232,7 +236,7 @@ function mineOf(s: State, me: PlayerId): MyView {
 
 /** Why somebody can't ask at this moment. `name` is whose turn it is. */
 function whyNotNow(s: State, me: PlayerId, name: string): string {
-  if (s.phase !== "over" && game.isOut(s, me)) return "You have no cards left, and neither has the pond. Put your feet up and see who gets the most books.";
+  if (!isCounted(s) && game.isOut(s, me)) return "You have no cards left, and neither has the pond. Put your feet up and see who gets the most books.";
   switch (s.phase) {
     case "deal":
       return "The cards are still going round. One moment.";
@@ -240,6 +244,7 @@ function whyNotNow(s: State, me: PlayerId, name: string): string {
       return "Four of a kind go on the table. One moment.";
     case "turn":
       return s.turn === me ? "There is only one thing to ask, so this one asks itself." : `It's ${name}'s turn. Listen to who asks for what.`;
+    case "count":
     case "over":
       return "All the books are made. The game is over.";
     default:
@@ -264,6 +269,7 @@ function promptFor(s: State, me: PlayerId | null): string {
       return q!.got ? handedPrompt(q!, me) : fishedPrompt(s, q!, me);
     case "book":
       return s.laid.map((b) => `${b.who === me ? "You have" : `${by(b.who)} has`} all four ${manyOf(b.rank)}.`).join(" ");
+    case "count":
     case "over":
       return summaryOf(s)!.line;
   }
@@ -293,7 +299,7 @@ function fishedPrompt(s: State, q: Asked, me: PlayerId | null): string {
 function viewFor(s: State, me: PlayerId | null): View {
   return {
     phase: s.phase,
-    turn: s.phase === "deal" || s.phase === "over" ? null : s.turn,
+    turn: s.phase === "deal" || isCounted(s) ? null : s.turn,
     streak: s.streak,
     forced: game.isForced(s),
     prompt: promptFor(s, me),
@@ -356,6 +362,8 @@ export default defineRules<State, Move, View>({
         return game.answer(s, table);
       case "book":
         return game.openTurn(s, table);
+      case "count":
+        return game.close(s);
       case "over":
         return s;
     }

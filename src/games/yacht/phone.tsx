@@ -23,7 +23,8 @@ interface Taps {
 /** After a throw the button waits this long, in milliseconds, so that a double tap doesn't throw the dice twice. */
 const ONE_THROW = 700;
 
-export function YachtPhone({ view, table, me, send, busy }: PhoneProps<View, Move>) {
+/** What a tap does: keep a die, throw the rest, pick a box. The same with a TV and without one. */
+export function useRolling({ view, busy, send }: Pick<PhoneProps<View, Move>, "view" | "busy" | "send">) {
   const mine = view.mine!;
   const [why, tellWhy] = useWhy();
   const roll = `${view.round}:${mine.rolls}`;
@@ -32,11 +33,7 @@ export function YachtPhone({ view, table, me, send, busy }: PhoneProps<View, Mov
   // Dice I kept last time stay kept until I let them go, and nobody should throw a yacht away by accident.
   const { keep, box } = taps?.roll === roll ? taps : { keep: mine.kept.flatMap((kept, i) => (kept ? [i] : [])), box: hasYacht(mine) ? ("yacht" as const) : null };
 
-  if (table.results) return <Rest title={table.results.headline} sub="Look up at the TV." />;
-
   const open = view.phase === "roll" && !mine.done;
-  /** What I did, once the round is over. */
-  const did = view.shown?.find((s) => s.id === me.id);
   const row = box ? mine.rows.find((r) => r.box === box)! : (mine.rows.find((r) => r.fresh) ?? null);
 
   const throwDice = () => {
@@ -48,13 +45,55 @@ export function YachtPhone({ view, table, me, send, busy }: PhoneProps<View, Mov
     if (!open) return;
     if (mine.nextRoll === null) return tellWhy(mine.whyNoRoll!);
     if (mine.rolls === 0) return throwDice();
+    tellWhy(null);
     setTaps({ roll, box: null, keep: keep.includes(i) ? keep.filter((x) => x !== i) : [...keep, i] });
   };
   const tapBox = (r: Row) => {
     if (!open) return;
     if (r.why) return tellWhy(r.filled === null ? r.why : `You have used ${r.name.toLowerCase()} already.`);
+    tellWhy(null);
     setTaps({ roll, keep, box: r.box === box ? null : r.box });
   };
+  return { mine, keep, box, row, open, why, tellWhy, throwDice, tapDie, tapBox };
+}
+
+type Rolling = ReturnType<typeof useRolling>;
+
+/** Roll the rest, or write it down. */
+export function RollButtons({ rolling, send, busy }: { rolling: Rolling } & Pick<PhoneProps<View, Move>, "send" | "busy">) {
+  const { mine, keep, box, row, tellWhy, throwDice } = rolling;
+  return (
+    <>
+      {mine.nextRoll !== null && (
+        <button
+          type="button"
+          // Not gold while no die is kept: that would throw a good roll away.
+          className={!box && (mine.rolls === 0 || (keep.length > 0 && keep.length < DICE)) ? "btn btn-gold" : "btn"}
+          data-testid="roll"
+          disabled={busy}
+          aria-disabled={keep.length === DICE || undefined}
+          onClick={() => (keep.length === DICE ? tellWhy("You are keeping all five. Let one go first.") : throwDice())}
+        >
+          {rollWords(mine, keep.length, !!box)}
+        </button>
+      )}
+      {(box || mine.nextRoll === null) && (
+        <button type="button" className={box && !row!.now ? "btn btn-coral" : "btn btn-gold"} data-testid="write" disabled={busy || !box} onClick={() => void send({ type: "score", roll: mine.rolls, box: box! })}>
+          {row && box ? `Write ${entryWords(box, row.now!)}` : "Pick a box"}
+        </button>
+      )}
+    </>
+  );
+}
+
+export function YachtPhone({ view, table, me, send, busy }: PhoneProps<View, Move>) {
+  const rolling = useRolling({ view, busy, send });
+  const { mine, keep, box, row, open, why, tapDie, tapBox } = rolling;
+
+  if (table.results) return <Rest title={table.results.headline} sub="Look up at the TV." />;
+
+  /** What I did, once the round is over. */
+  const did = view.shown?.find((s) => s.id === me.id);
 
   return (
     <PhoneScreen
@@ -63,26 +102,7 @@ export function YachtPhone({ view, table, me, send, busy }: PhoneProps<View, Mov
         !open ? (
           <p className="yt-foot">{view.shown ? standing(view, table, me.id) : waitingFor(table, me.id)}</p>
         ) : (
-          <>
-            {mine.nextRoll !== null && (
-              <button
-                type="button"
-                // Not gold while no die is kept: that would throw a good roll away.
-                className={!box && (mine.rolls === 0 || (keep.length > 0 && keep.length < DICE)) ? "btn btn-gold" : "btn"}
-                data-testid="roll"
-                disabled={busy}
-                aria-disabled={keep.length === DICE || undefined}
-                onClick={() => (keep.length === DICE ? tellWhy("You are keeping all five. Let one go first.") : throwDice())}
-              >
-                {rollWords(mine, keep.length, !!box)}
-              </button>
-            )}
-            {(box || mine.nextRoll === null) && (
-              <button type="button" className={box && !row!.now ? "btn btn-coral" : "btn btn-gold"} data-testid="write" disabled={busy || !box} onClick={() => void send({ type: "score", roll: mine.rolls, box: box! })}>
-                {row && box ? `Write ${entryWords(box, row.now!)}` : "Pick a box"}
-              </button>
-            )}
-          </>
+          <RollButtons rolling={rolling} send={send} busy={busy} />
         )
       }
     >
@@ -100,8 +120,8 @@ export function YachtPhone({ view, table, me, send, busy }: PhoneProps<View, Mov
   );
 }
 
-const allSame = (dice: readonly number[]) => dice.length > 0 && dice.every((face) => face === dice[0]);
-const hasYacht = (mine: Mine) => mine.rows.some((r) => r.box === "yacht" && !!r.now);
+export const allSame = (dice: readonly number[]) => dice.length > 0 && dice.every((face) => face === dice[0]);
+export const hasYacht = (mine: Mine) => mine.rows.some((r) => r.box === "yacht" && !!r.now);
 
 /** `short` when there is a second button next to it. */
 function rollWords(mine: Mine, kept: number, short: boolean): string {
@@ -111,7 +131,7 @@ function rollWords(mine: Mine, kept: number, short: boolean): string {
   return `Roll ${what} (${mine.rollsLeft === 1 ? "last roll" : `${mine.rollsLeft} rolls left`})`;
 }
 
-function hintFor(mine: Mine, kept: number): string {
+export function hintFor(mine: Mine, kept: number): string {
   if (mine.rolls === 0) return "Three rolls, then fill one box.";
   if (mine.nextRoll === null) return "Tap a box to see what counts.";
   if (kept === DICE) return "Or let one go and roll it again.";
@@ -119,7 +139,7 @@ function hintFor(mine: Mine, kept: number): string {
 }
 
 /** Why there is something on my card that I didn't write there. */
-function filledItself(mine: Mine, did?: Shown): string | null {
+export function filledItself(mine: Mine, did?: Shown): string | null {
   if (did?.late) return "Time was up, so this was filled in for you.";
   return mine.done && mine.rows.every((r) => r.filled !== null) ? "One box was left, so it filled itself." : null;
 }
@@ -149,7 +169,7 @@ function Header({ view, mine, did, keep, box }: HeaderProps) {
 }
 
 /** "You have 96 points. Maya is 14 ahead." */
-function standing(view: View, table: TableView, me: string): string {
+export function standing(view: View, table: TableView, me: string): string {
   const { total } = view.seats.find((s) => s.id === me)!;
   const have = `You have ${some(total, "point")}`;
   const [next] = view.seats.filter((s) => s.id !== me).sort((a, b) => b.total - a.total);
@@ -159,7 +179,7 @@ function standing(view: View, table: TableView, me: string): string {
   return next.total > total ? `${have}. ${name} is ${next.total - total} ahead.` : `${have} and lead by ${total - next.total}.`;
 }
 
-function Dice({ mine, keep, counts, throwing, live, onTap, round }: { mine: Mine; keep: number[]; counts: boolean[] | null; throwing: boolean; live: boolean; onTap: (i: number) => void; round: number }) {
+export function Dice({ mine, keep, counts, throwing, live, onTap, round }: { mine: Mine; keep: number[]; counts: boolean[] | null; throwing: boolean; live: boolean; onTap: (i: number) => void; round: number }) {
   return (
     <div className="yt-tray" role="group" aria-label="Your dice" data-wow={live && allSame(mine.dice) ? "" : undefined}>
       {Array.from({ length: DICE }, (_, i) => {

@@ -569,3 +569,304 @@ p.dm-ends {
   font-size: 2.2rem;
   line-height: 0;
 }
+
+/* ------------------------------------------------------------------ */
+/* Without a TV: the whole table on one phone                          */
+/* ------------------------------------------------------------------ */
+
+.dm-pk-bone {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+.dm-pk-bone > svg + svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* In front of everybody. */
+.dm-pk-says {
+  font-size: 0.95rem;
+}
+.pk-rail[data-crowd] .dm-pk-says {
+  min-width: 0;
+  padding-inline: 0.25rem;
+  font-size: 0.72rem;
+}
+.dm-pk-says[data-tone="gold"] {
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+}
+.dm-pk-says[data-tone="gold"]::before {
+  border-bottom-color: var(--color-gold);
+}
+.dm-pk-says[data-tone="coral"] {
+  background: var(--color-coral);
+  color: #fff;
+}
+.dm-pk-says[data-tone="coral"]::before {
+  border-bottom-color: var(--color-coral);
+}
+.dm-pk-lacks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.12rem;
+  color: var(--color-mute);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.pk-rail[data-crowd] .dm-pk-lacks {
+  gap: 0.08rem;
+  font-size: 0.7rem;
+}
+.pk-rail[data-crowd] .dm-pk-lacks b {
+  padding-inline: 0.12rem;
+}
+.dm-pk-lacks b {
+  padding: 0.02rem 0.16rem;
+  border-radius: 0.2rem;
+  background: #fffdf6;
+  font-weight: 800;
+}
+
+/* The line. One em is half a tile. */
+.dm-pk-room {
+  position: relative;
+  width: 100%;
+  min-height: 4.5rem;
+  flex: 1 1 0;
+}
+.dm-pk-line {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  line-height: 0;
+  transition: font-size 0.5s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.dm-pk-laid {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  transition: left 0.5s cubic-bezier(0.3, 0.8, 0.3, 1), top 0.5s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.dm-pk-laid[data-fresh] {
+  z-index: 4;
+  animation: dm-play 0.6s cubic-bezier(0.4, 0.1, 0.4, 1) both;
+}
+/* Whoever looks up late can still see which one it was. */
+.dm-pk-laid[data-fresh] .dm-pk-bone::before {
+  position: absolute;
+  inset: -0.16em;
+  border-radius: 0.36em;
+  background: var(--game);
+  content: "";
+}
+.dm-pk-laid[data-fresh] .dm-pk-bone > svg:first-child {
+  position: relative;
+}
+/* At the end of a hand the news covers the line, but not the last pixels beside it. */
+@keyframes dm-pk-rim {
+  to { opacity: 0; }
+}
+.dm-pk-room[data-done] .dm-pk-laid[data-fresh] .dm-pk-bone::before {
+  animation: dm-pk-rim 0.2s 0.7s forwards;
+}
+
+/* The two open ends. */
+.dm-pk-end {
+  display: grid;
+  width: 1em;
+  height: 1em;
+  place-items: center;
+  border: 0.055em dashed #fff;
+  border-radius: 0.24em;
+  background: var(--tone);
+  color: #fff;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-weight: 800;
+  line-height: 1;
+}
+.dm-pk-end::first-line {
+  font-size: 0.68em;
+}
+.dm-pk-at {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  /* As big as a thumb, whatever it looks like. */
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  /* The end nobody played on moves along with its tiles when the line folds anew. */
+  transition: left 0.5s cubic-bezier(0.3, 0.8, 0.3, 1), top 0.5s cubic-bezier(0.3, 0.8, 0.3, 1);
+  animation: dm-slot 0.25s 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+.dm-pk-at .dm-pk-end {
+  position: relative;
+  font-size: var(--mark);
+}
+.dm-pk-at .dm-pk-end::after {
+  position: absolute;
+  inset: -0.35rem;
+  border: 0.3rem solid var(--color-gold);
+  border-radius: 0.95rem;
+  content: "";
+  opacity: 0;
+}
+.dm-pk-at[data-lit] {
+  cursor: pointer;
+}
+.dm-pk-at[data-lit] .dm-pk-end::after {
+  animation: dm-lit 0.9s ease-in-out infinite;
+}
+@keyframes dm-lit {
+  0%, 100% { opacity: 1; transform: none; }
+  50% { opacity: 0.55; transform: scale(1.12); }
+}
+.dm-pk-room[data-done]:not([data-stuck]) .dm-pk-at {
+  opacity: 0;
+}
+/* It says so in the row of players as well. So it opens only as far as there is room, and leaves again before it hides an open end from whoever is next. */
+@keyframes dm-pk-paid {
+  0% { opacity: 0; scale: 0.5; }
+  25% { opacity: 1; scale: 2; }
+  80% { opacity: 1; scale: 1.8; }
+  100% { opacity: 0; scale: 1; }
+}
+.dm-pk-room .dm-paid {
+  animation-name: dm-pk-paid;
+}
+.dm-pk-room .dm-paid b {
+  font-size: 1.2rem;
+}
+
+/* Before it starts: the heap that is mixed. */
+.dm-yard.dm-pk-yard {
+  position: static;
+  gap: 2rem;
+  transform: none;
+}
+.dm-pk-yard[data-mixing] .dm-heap {
+  width: 13rem;
+  height: 4.6rem;
+  font-size: 1.7rem;
+}
+.dm-pk-yard .dm-first {
+  font-size: 1.3rem;
+}
+
+/* On one line, or the line of tiles would change size with it. */
+.pk[data-mine]:has(.dm-pk-tiles) .pk-ask:not([data-why]) {
+  font-size: 1.22rem;
+}
+/* My tiles. */
+.dm-pk-tiles {
+  --most: 3.1rem;
+  --cell: 3.7rem;
+  display: grid;
+  max-width: calc(var(--cols) * var(--cell));
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  justify-items: center;
+  margin-inline: auto;
+  padding-top: 0.45rem;
+  font-size: min(var(--most), var(--wide) / var(--cols) - 0.35rem);
+  line-height: 0;
+}
+.dm-pk-tiles[data-rows="2"] {
+  --most: 1.85rem;
+  --cell: 3rem;
+}
+.dm-pk-tiles[data-rows="3"] {
+  --most: 1.45rem;
+  --cell: 2.8rem;
+}
+.dm-pk-tiles[data-rows="4"] {
+  --most: 1.25rem;
+  --cell: 2.8rem;
+}
+.dm-pk-tiles > * {
+  display: grid;
+  width: 100%;
+  min-height: 2.75rem;
+  place-items: center;
+  padding-block: 0.15rem;
+  transition: transform 0.15s;
+}
+.dm-pk-tiles button {
+  touch-action: pan-x pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+.dm-pk-tiles button[aria-pressed="true"] {
+  transform: translateY(-0.4rem);
+}
+@keyframes dm-pk-in {
+  0% { transform: translateY(-3.5rem) rotate(-14deg); }
+  100% { transform: none; }
+}
+.dm-pk-tiles button[data-fresh] > * {
+  animation: dm-pk-in 0.4s calc(var(--i) * 70ms) cubic-bezier(0.2, 1, 0.4, 1) backwards;
+}
+/* Buttons and facts take the same room, so that the hand stays where it is. */
+.dm-pk-bar {
+  display: grid;
+  min-height: 3.6rem;
+  align-items: center;
+}
+.pk .btn.dm-btn {
+  min-height: 3.6rem;
+}
+.pk .dm-btn small {
+  font-size: 0.95rem;
+  font-weight: 700;
+  opacity: 0.75;
+}
+.dm-btn .dm-pk-end {
+  font-size: 2.2rem;
+}
+
+/* The end of a hand. The last tile has to land first. */
+.dm-pk-moment .pk-moment {
+  animation-delay: 0.7s;
+}
+.dm-pk-moment .pk-moment-title {
+  animation-delay: 0.75s;
+}
+.dm-pk-left {
+  --size: min(0.95rem, 4rem / var(--n));
+  display: flex;
+  width: calc(var(--n) * (var(--size) + 0.08rem));
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.08rem;
+  margin-inline: auto;
+  font-size: var(--size);
+  line-height: 0;
+}
+/* Up to five columns: the names get what can be saved elsewhere. */
+.pk .pk-scores:has(.dm-pk-left) :is(th, td) {
+  padding-inline: 0.2rem;
+}
+.pk .pk-scores:has(.dm-pk-left) .pk-who {
+  gap: 0.35rem;
+  font-size: 0.98rem;
+}
+
+@media (max-height: 39rem) {
+  .pk:has(.dm-pk-tiles) .pk-ask:not([data-why]) { font-size: 1.08rem; }
+  .dm-pk-tiles { --most: 2.6rem; --cell: 3.3rem; padding-top: 0.3rem; }
+  .dm-pk-tiles[data-rows="2"] { --most: 1.6rem; }
+  .dm-pk-tiles[data-rows="3"] { --most: 1.3rem; }
+  .dm-pk-tiles[data-rows="4"] { --most: 1.2rem; }
+  .dm-pk-tiles > * { padding-block: 0.05rem; }
+  /* Drawn that many, on a phone this small: rather that than having to scroll. */
+  .dm-pk-tiles:is([data-rows="3"], [data-rows="4"]) > * { min-height: 2.45rem; }
+  .dm-pk-bar { min-height: 3.2rem; }
+  .pk .btn.dm-btn { min-height: 3.2rem; }
+  .dm-pk-yard[data-mixing] .dm-heap { height: 3rem; font-size: 1.4rem; }
+  .dm-yard.dm-pk-yard { gap: 1.4rem; }
+}

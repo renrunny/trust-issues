@@ -22,7 +22,7 @@ const GOLD = "var(--color-gold)";
 const TOO_SOON = 350;
 
 /** Are the buttons that belong to `what` old enough to be meant? For event handlers. */
-function useSettled(what: string): () => boolean {
+export function useSettled(what: string): () => boolean {
   const since = useRef(0);
   useEffect(() => {
     since.current = performance.now();
@@ -43,6 +43,27 @@ function MiniBoard({ board, core }: { board: readonly Card[]; core: readonly Car
   );
 }
 
+/** Every kind of hand, best first. */
+export function Rungs({ mine }: { mine: Kind | undefined }) {
+  return (
+    <ol className="he-ladder">
+      {LADDER.map(({ kind, title, example }) => (
+        <li key={kind} data-mine={kind === mine ? "" : undefined}>
+          <span>
+            {title}
+            {kind === mine && <small>You are here</small>}
+          </span>
+          <span className="he-example">
+            {example.map((card, i) => (
+              <CardFace key={card} card={card} decorative dim={i >= CORE[kind]} />
+            ))}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** What beats what, with my own hand marked. For anybody who doesn't play this every week. */
 function Ladder({ mine, myTurn, onClose }: { mine: Kind | undefined; /** It has become my turn while I was reading. */ myTurn: boolean; onClose: () => void }) {
   return (
@@ -54,21 +75,7 @@ function Ladder({ mine, myTurn, onClose }: { mine: Kind | undefined; /** It has 
       }
     >
       <h1 className="font-display text-center text-[1.5rem] font-extrabold">What beats what</h1>
-      <ol className="he-ladder">
-        {LADDER.map(({ kind, title, example }) => (
-          <li key={kind} data-mine={kind === mine ? "" : undefined}>
-            <span>
-              {title}
-              {kind === mine && <small>You are here</small>}
-            </span>
-            <span className="he-example">
-              {example.map((card, i) => (
-                <CardFace key={card} card={card} decorative dim={i >= CORE[kind]} />
-              ))}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <Rungs mine={mine} />
     </PhoneScreen>
   );
 }
@@ -118,16 +125,16 @@ function NoButtons({ view, folded, allIn }: { view: View; folded: boolean; allIn
 /* ------------------------------------------------------------------ */
 
 /** What is open above my cards. "sure" is the second thought before everything goes in. */
-type Panel = { step: string; mode: "raise" | "sure"; to: number };
+export type Panel = { step: string; mode: "raise" | "sure"; to: number };
 
-const button = (kind: string, id: string, busy: boolean, onClick: () => void, text: ReactNode) => (
+export const button = (kind: string, id: string, busy: boolean, onClick: () => void, text: ReactNode) => (
   <button type="button" className={cx("btn btn-lg", kind)} data-testid={id} disabled={busy} onClick={onClick}>
     {text}
   </button>
 );
 
 /** Fold, check or call, raise. Whatever would take my last chip only asks. */
-function Buttons({ choices, busy, send, onRaise, onAllIn }: { choices: ChoicesView; busy: boolean; send: (move: Move) => void; onRaise: (raise: RaiseView) => void; onAllIn: () => void }) {
+export function Buttons({ choices, busy, send, onRaise, onAllIn }: { choices: ChoicesView; busy: boolean; send: (move: Move) => void; onRaise: (raise: RaiseView) => void; onAllIn: () => void }) {
   const { raise } = choices;
   return (
     <div className="he-acts" data-n={1 + Number(choices.fold) + Number(!!raise)}>
@@ -161,7 +168,7 @@ function RaisePanel({ raise, to, onChange, onAllIn, keep }: { raise: RaiseView; 
   );
 }
 
-function Sure({ chips }: { chips: number }) {
+export function Sure({ chips }: { chips: number }) {
   return (
     <div className="he-sure">
       <Pile amount={chips} className="text-[2.6rem]" />

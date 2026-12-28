@@ -25,6 +25,16 @@ const LAST_CARD_SECONDS = 1;
 /** The hand is added up. */
 const SCORE_SECONDS = 10;
 
+/** On phones a bid that has just gone out of reach is a big moment, and has to be read. */
+const POCKET_SET_SECONDS = 4.2;
+/**
+ * Without a TV everybody has to look down at the right moment, so what there is
+ * to see stays a little longer. The scores wait for people by themselves: the
+ * hub gives anything from seven seconds twice the time, and a button.
+ */
+const POCKET: Record<number, number> = { [DEAL_SECONDS]: 2.5, [READY_SECONDS]: 4.5, [TRICK_SECONDS]: 2.8, [NIL_SECONDS]: 5.5, [LAST_CARD_SECONDS]: 1.3 };
+const stay = (table: Table, seconds: number): void => table.timer(table.pocket ? (POCKET[seconds] ?? seconds) : seconds);
+
 export const TRICKS = 13;
 export const TRUMPS = { trumps: "S" } as const;
 
@@ -188,7 +198,7 @@ function deal(s: State, table: Table): State {
   s.broken = false;
   s.sums = null;
   tell(s, s.hand === 1 ? `${by(s.dealer)} deals` : `Hand ${s.hand}. ${by(s.dealer)} deals.`, { sound: "shuffle", who: s.dealer });
-  table.timer(DEAL_SECONDS);
+  stay(table, DEAL_SECONDS);
   return s;
 }
 
@@ -207,7 +217,7 @@ export function bid(s: State, me: PlayerId, tricks: number, table: Table, late =
   if (allBid(s)) {
     // Round the table once, so the turn is back with whoever sits left of the dealer. They lead.
     s.phase = "ready";
-    table.timer(READY_SECONDS);
+    stay(table, READY_SECONDS);
   } else turnClock(table);
   return s;
 }
@@ -246,7 +256,7 @@ function openTrick(s: State, leader: PlayerId, table: Table): State {
     // One card each: nothing to decide and nothing left to hide.
     s.phase = "last";
     tell(s, "One card each. They play themselves.");
-    table.timer(LAST_CARD_SECONDS);
+    stay(table, LAST_CARD_SECONDS);
     return s;
   }
   s.phase = "play";
@@ -267,7 +277,7 @@ export function play(s: State, me: PlayerId, card: Card, table: Table, late = fa
   s.trick.push({ seat: me, card });
   if (s.trick.length === s.order.length) return endTrick(s, table);
   s.turn = nextSeat(s.order, me);
-  if (s.phase === "last") table.timer(LAST_CARD_SECONDS);
+  if (s.phase === "last") stay(table, LAST_CARD_SECONDS);
   else turnClock(table);
   return s;
 }
@@ -293,7 +303,8 @@ function endTrick(s: State, table: Table): State {
   s.phase = "trick";
   tellTrick(s, winner);
   const nil = s.highlight?.kind === "nilBroken" || s.highlight?.kind === "nilMade";
-  table.timer(nil ? NIL_SECONDS : TRICK_SECONDS);
+  if (table.pocket && s.highlight?.kind === "bidLost") table.timer(POCKET_SET_SECONDS);
+  else stay(table, nil ? NIL_SECONDS : TRICK_SECONDS);
   return s;
 }
 
@@ -354,7 +365,7 @@ function endHand(s: State, table: Table): State {
   s.ending = endingOf(s.scores, s.target);
   for (const side of SIDES) tell(s, sumLine(s, side, sums[side]), { sound: sums[side].total > 0 ? "good" : "bad" });
   if (s.ending) tell(s, outcome(s), { sound: "win" });
-  table.timer(SCORE_SECONDS);
+  stay(table, SCORE_SECONDS);
   return s;
 }
 

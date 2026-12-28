@@ -9,6 +9,7 @@ import meta from "@/games/thirty-one/meta";
 import rules, { type Move, type State, type View } from "@/games/thirty-one/rules";
 import { pointsOf, valueOf, worthOf, worthWith } from "@/games/thirty-one/worth";
 import type { Options, PlayerId } from "@/hub/contract";
+import { pocketMeta } from "@/hub/facts";
 import { TestTable } from "../hub/harness";
 
 const cards = (text: string): Card[] => text.split(" ").filter(Boolean);
@@ -843,4 +844,70 @@ describe("whole games", () => {
       });
     }
   }, 60_000);
+});
+
+describe("without a TV", () => {
+  const alone = pocketMeta(meta)!;
+  const bar = (people: number, seed: number) => new TestTable(alone, rules, { people, bots: 0, seed, pocket: true });
+
+  it("leaves a knock up a little longer, because nobody can look at anything else", () => {
+    for (const [t, seconds] of [[bar(3, 1), 2.6], [table(3), 1.6]] as const) {
+      while (stateOf(t).phase !== "draw") t.pass();
+      t.move(stateOf(t).turn, { type: "knock" });
+      expect(stateOf(t).phase).toBe("knock");
+      expect(t.table.clock!.total).toBe(seconds * 1000);
+    }
+  });
+
+  it("tells a long knock in one sentence, so that the cards below stay where they are", () => {
+    const early = bar(3, 1);
+    while (stateOf(early).phase !== "draw") early.pass();
+    const bold = stateOf(early).turn;
+    knock(early, bold);
+    expect(newsOf(early).at(-1)).toBe(`{${bold}} knocks before anybody has taken a card.`);
+    // Everybody else reads it above their own cards.
+    for (const p of early.people) if (p.id !== bold) expect(viewOf(early, p.id).prompt).toBe(`{${bold}} knocked. You get one last turn.`);
+
+    const usual = bar(3, 1);
+    while (stateOf(usual).phase !== "draw") usual.pass();
+    idle(usual, stateOf(usual).turn);
+    const second = stateOf(usual).turn;
+    knock(usual, second);
+    expect(newsOf(usual).at(-1)).toBe(`{${second}} knocks. One last turn for everybody else.`);
+
+    const forced = bar(3, 1);
+    while (stateOf(forced).phase !== "draw") forced.pass();
+    stateOf(forced).turns = 3 * MOST_ROUNDS - 1;
+    for (let i = 0; i < 4 && stateOf(forced).phase === "draw"; i++) idle(forced, stateOf(forced).turn);
+    expect(newsOf(forced).at(-1)).toBe(`12 times round and not one knock, so {${stateOf(forced).knock!.who}} has to.`);
+  });
+
+  it("shows the last hands to everybody before the game is over, for as long as they like to look", () => {
+    for (const people of [2, 5, 8]) {
+      const t = bar(people, people);
+      let last: View | null = null;
+      while (!t.over) {
+        if (t.answer() === 0) {
+          last = viewOf(t, "p1");
+          t.pass();
+        }
+        if (stateOf(t).phase === "show") expect(t.table.clock).toMatchObject({ reading: true });
+      }
+      expect(last!.phase).toBe("show");
+      expect(last!.summary!.rows.some((row) => row.out)).toBe(true);
+    }
+  });
+
+  it("sends nobody to a TV in a refusal", () => {
+    const said = new Set<string>();
+    for (let seed = 1; seed <= 6; seed++) {
+      const t = bar(4, seed);
+      while (!t.over) {
+        for (const p of t.people) for (const move of [{ type: "knock" }, { type: "draw", from: "stock" }] as const) if (stateOf(t).turn !== p.id || stateOf(t).phase !== "draw") said.add(refusal(t, p.id, move) ?? "");
+        if (t.answer() === 0) t.pass();
+      }
+    }
+    expect(said).toContain("This hand is over. All hands are up.");
+    expect([...said].join()).not.toMatch(/\bTV\b|look up/i);
+  });
 });

@@ -32,6 +32,17 @@ const meta: GameMeta = {
     "Out of chips? The Loan Shark lends you 500, twice at most, and wants it back.",
     "Most chips at the end wins. It's only play money.",
   ],
+  pocket: {
+    players: { fillTo: 3 },
+    tagline: "Two secret cards each, five for everybody, and a straight face.",
+    howto: [
+      "You get two secret cards. Five more go face up in the middle, a few at a time.",
+      "Best five cards out of your two and those five win the pot.",
+      "Each time: stay in for the price, raise it, or fold.",
+      "Out of chips? The Loan Shark lends you 500, twice at most, and wants it back.",
+      "Most chips at the end wins. It's only play money.",
+    ],
+  },
   status: "ready",
   order: 17,
   color: "#37c978",

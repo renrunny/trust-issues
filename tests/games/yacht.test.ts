@@ -6,6 +6,7 @@ import { BOXES, counting, entryWords, points, type Box, type Card } from "@/game
 import meta from "@/games/yacht/meta";
 import rules, { type Mine, type Row, type Shown, type State, type View } from "@/games/yacht/rules";
 import type { Options, PlayerId } from "@/hub/contract";
+import { pocketMeta } from "@/hub/facts";
 import { TestTable } from "../hub/harness";
 
 // Whole games need longer than the usual five seconds on a busy computer.
@@ -394,6 +395,56 @@ describe("a whole game", () => {
     const t = table(1, { rounds: 6 }).play();
     const total = running(t, "p1");
     expect(t.table.results).toEqual({ places: [{ id: "p1", score: total, place: 1 }], headline: `Ana finishes with ${total} points` });
+  });
+});
+
+describe("on phones alone", () => {
+  /** Everybody writes a choice of 16, and the round is over. */
+  const chooseAll = (t: TestTable) => {
+    for (const { id } of t.table.seats) {
+      give(t, id, [1, 2, 3, 4, 6]);
+      score(t, id, "choice");
+    }
+  };
+  const bar = (people: number, options: Options = {}) => new TestTable(meta, rules, { people, bots: 0, options, pocket: true });
+
+  it("gives a round longer, and lets people read what everybody rolled for as long as they like", () => {
+    const t = bar(3);
+    expect(t.table.clock!.total).toBe(90_000);
+    chooseAll(t);
+    expect(see(t).phase).toBe("show");
+    expect(t.table.clock).toMatchObject({ total: 14_000, reading: true });
+  });
+
+  it("shows the last round, with the totals, before the game is over", () => {
+    const t = bar(2, { rounds: 6 });
+    state(t).round = 6;
+    chooseAll(t);
+    expect(see(t)).toMatchObject({ phase: "show", round: 6, rounds: 6 });
+    expect(see(t).shown!.map((s) => s.total)).toEqual([16, 16]);
+    expect(t.over).toBe(false);
+    t.pass();
+    expect(t.over).toBe(true);
+  });
+
+  it("seats nobody else for somebody on their own, and doesn't keep them waiting", () => {
+    expect(pocketMeta(meta)!.players).toMatchObject({ min: 1, max: 8, fillTo: 1 });
+    const t = bar(1, { rounds: 6 });
+    chooseAll(t);
+    expect(t.table.clock!.total).toBe(1500);
+    t.pass();
+    expect(see(t)).toMatchObject({ phase: "roll", round: 2 });
+    // The full card stays up at the end.
+    state(t).cards.p1 = {};
+    state(t).round = 6;
+    chooseAll(t);
+    expect(t.table.clock).toMatchObject({ total: 14_000, reading: true });
+  });
+
+  it("doesn't send anybody to a TV", () => {
+    const t = bar(2);
+    chooseAll(t);
+    expect(refusal(t, "p1", { type: "roll", roll: 1, keep: [] })).toBe("This round is over. See what the others rolled.");
   });
 });
 

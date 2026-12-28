@@ -13,7 +13,7 @@ import { CardFace } from "@/components/cards/CardFace";
 import { cx } from "@/hub/kit";
 
 /** More than this is too much for a fan of two rows. */
-const FAN = 16;
+export const FAN = 16;
 const PER_ROW = 8;
 const ROWS: readonly Rank[][] = [
   ["A", "2", "3", "4", "5", "6", "7"],
@@ -33,6 +33,8 @@ export interface CheatHandProps {
   /** The most that may be picked, and what to do when somebody wants more. */
   most?: number;
   onLimit?: () => void;
+  /** Little room: the columns are pushed together, and a number says how many cards there are in each. */
+  tight?: boolean;
 }
 
 export function CheatHand(props: CheatHandProps) {
@@ -102,7 +104,7 @@ function Columns(props: CheatHandProps) {
   const { cards } = props;
   const deepest = Math.max(...ROWS.flat().map((r) => sameRank(cards, r).length));
   return (
-    <div role="group" aria-label={`Your hand, ${cards.length} cards`} className="cht-columns" style={{ "--deep": Math.max(4, deepest) } as CSSProperties}>
+    <div role="group" aria-label={`Your hand, ${cards.length} cards`} className="cht-columns" data-tight={props.tight ? "" : undefined} style={{ "--deep": Math.max(4, deepest) } as CSSProperties}>
       {ROWS.map((ranks) => (
         <div key={ranks[0]}>
           {ranks.map((rank) => (
@@ -115,7 +117,7 @@ function Columns(props: CheatHandProps) {
 }
 
 function Column({ rank, ...props }: CheatHandProps & { rank: Rank }) {
-  const { cards, picked = [], onPick, most = 4, onLimit } = props;
+  const { cards, picked = [], fresh = [], onPick, most = 4, onLimit, tight } = props;
   if (!cards.length) return <span className="cht-none">{rankLabel(rank)}</span>;
   const out = cards.filter((c) => picked.includes(c));
   const others = picked.filter((c) => !out.includes(c));
@@ -138,6 +140,12 @@ function Column({ rank, ...props }: CheatHandProps & { rank: Rank }) {
       {cards.map((card, i) => (
         <CardFace key={card} decorative card={card} ring={ringOf(card, props)} style={{ "--i": i, "--out": out.includes(card) ? 1 : 0 } as CSSProperties} />
       ))}
+      {tight && (cards.length > 1 || out.length > 0) && (
+        <b aria-hidden data-out={out.length ? "" : undefined}>
+          {out.length || cards.length}
+        </b>
+      )}
+      {tight && cards.some((c) => fresh.includes(c)) && !out.length && <i className="cht-new" />}
     </button>
   );
 }

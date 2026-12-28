@@ -36,24 +36,25 @@ function resting(i: number): CSSProperties {
 }
 
 /** The cards that were just put down lie in front, side by side, so that everybody can count them. */
-function presented(i: number, count: number): CSSProperties {
+function presented(i: number, count: number, front: number): CSSProperties {
   const middle = i - (count - 1) / 2;
-  return { transform: `translate(${(middle * Math.min(4.4, 17 / count)).toFixed(2)}rem, 4.9rem) rotate(${(middle * 3 + (chance(i, 4) - 0.5) * 8).toFixed(1)}deg)` };
+  return { transform: `translate(${(middle * Math.min(4.4, 17 / count)).toFixed(2)}rem, ${front}rem) rotate(${(middle * 3 + (chance(i, 4) - 0.5) * 8).toFixed(1)}deg)` };
 }
 
 /**
  * The pile. `fresh` cards on top have just been put down by somebody sitting
  * `from` rem to the right of the middle. A `share` of [0, 3] is every third card
- * of it, so that three shares look like the whole pile until they part.
+ * of it, so that three shares look like the whole pile until they part. The
+ * fresh ones lie `front` rem nearer than the rest.
  */
-export function Pile({ size, fresh = 0, from = 0, share: [nth, of] = [0, 1] }: { size: number; fresh?: number; from?: number; share?: readonly [nth: number, of: number] }) {
+export function Pile({ size, fresh = 0, from = 0, front = 4.9, share: [nth, of] = [0, 1] }: { size: number; fresh?: number; from?: number; front?: number; share?: readonly [nth: number, of: number] }) {
   return (
     <div className="cht-pile" role="img" aria-label={`${size} ${size === 1 ? "card" : "cards"}, face down`}>
       {Array.from({ length: size }, (_, i) => {
         if (i % of !== nth) return null;
         const k = i - (size - fresh);
         return (
-          <svg key={i} viewBox="0 0 200 280" className={k >= 0 ? "cht-put" : undefined} style={{ ...(k >= 0 ? presented(k, fresh) : resting(i)), "--from": `${from}rem`, "--i": Math.max(0, k) } as CSSProperties}>
+          <svg key={i} viewBox="0 0 200 280" className={k >= 0 ? "cht-put" : undefined} style={{ ...(k >= 0 ? presented(k, fresh, front) : resting(i)), "--from": `${from}rem`, "--i": Math.max(0, k) } as CSSProperties}>
             <use href="#cht-back" />
           </svg>
         );

@@ -141,7 +141,7 @@ export function Story({ view, table, me }: { view: View; table: TableView; me: P
   );
 }
 
-function Said({ to, children }: { to: "left" | "right"; children: ReactNode }) {
+export function Said({ to, children }: { to: "left" | "right"; children: ReactNode }) {
   return (
     <span className="gf-said" data-to={to}>
       <Tail />
@@ -159,7 +159,7 @@ function Answer({ view, me }: { view: View; me: PlayerId }) {
   return card ? <CardRow cards={[card]} className="gf-up" /> : <FishCard className="gf-up text-[3.4rem]" />;
 }
 
-function CardRow({ cards, className }: { cards: readonly string[]; className?: string }) {
+export function CardRow({ cards, className }: { cards: readonly string[]; className?: string }) {
   return (
     <span className={cx("gf-cardrow", className)} role="img" aria-label={cards.map(cardName).join(", ")}>
       {cards.map((c) => (

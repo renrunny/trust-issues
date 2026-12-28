@@ -20,6 +20,19 @@ const BANK_SECONDS = 2;
 /** The same, when it starts the last round. */
 const LAST_ROUND_SECONDS = 4;
 
+/*
+ * Without a TV everybody watches on their own phone, and with eight of them a
+ * turn is a long time coming. How the last turn ended stays in front of each
+ * player anyway, so these are as short as they can be.
+ */
+const BUST_SECONDS_POCKET = 2.4;
+/** A bust that costs nothing. */
+const NOTHING_SECONDS_POCKET = 1.8;
+const BANK_SECONDS_POCKET = 1.6;
+const LAST_ROUND_SECONDS_POCKET = 3.5;
+/** The last scores. The hub gives everybody twice as long, and a button to carry on. */
+const SCORES_SECONDS_POCKET = 7;
+
 /** A bust that costs this much gets a line of its own. */
 const A_LOT = 1000;
 
@@ -29,9 +42,13 @@ const A_LOT = 1000;
  * "pick": they lie still, and the player sets aside at least one that scores.
  * "decide": that is done; roll the rest, or bank. Skipped by a player who says so along with the dice.
  * "bust" and "banked": the turn is over, and everybody sees how it ended.
- * "over": the last turn has been played.
+ * "scores": the last turn has been played. Only without a TV, where the end of the game would hide the scores.
+ * "over": that has been seen.
  */
-export type Phase = "ready" | "rolling" | "pick" | "decide" | "bust" | "banked" | "over";
+export type Phase = "ready" | "rolling" | "pick" | "decide" | "bust" | "banked" | "scores" | "over";
+
+/** What somebody without the dice can call out, only without a TV. It changes nothing but the mood. */
+export type Shout = "roll" | "bank";
 
 export interface Die {
   /** 1 to 6. Null while it is still in the cup. */
@@ -93,6 +110,10 @@ export interface State extends Talk {
   lastRound: { by: PlayerId; toGo: PlayerId[] } | null;
   /** How the turn ended, during "bust" and "banked". */
   outcome: Outcome | null;
+  /** Without a TV: what the others are calling out before the next roll. */
+  shouts?: Record<PlayerId, Shout>;
+  /** Without a TV: who called "Bank!" before the last roll, and was not listened to. */
+  told?: PlayerId[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -170,7 +191,9 @@ export function nextTurn(s: State, table: Table): State {
   s.laps = 0;
   s.took = null;
   s.helped = false;
-  if (s.lastRound && !s.lastRound.toGo.length) return finish(s);
+  delete s.shouts;
+  delete s.told;
+  if (s.lastRound && !s.lastRound.toGo.length) return table.pocket ? lastScores(s, table) : finish(s);
   // They stay where they are if the next player may play on with them.
   if (!s.offer) clearTable(s);
   s.turn = nextSeat(s.order, s.turn);
@@ -192,6 +215,8 @@ export function helpOut(s: State, table: Table): void {
 /** Throws the loose dice, or all six if none are loose. `line` is what the commentary says about it. */
 function throwDice(s: State, line: string, table: Table): State {
   tell(s, line, { sound: "dice", who: s.turn });
+  if (table.pocket) s.told = s.order.filter((id) => s.shouts?.[id] === "bank");
+  delete s.shouts;
   if (!looseDice(s).length) {
     s.laps++;
     clearTable(s);
@@ -248,7 +273,7 @@ function bust(s: State, table: Table): State {
   s.pad[turn].push(0);
   s.lost[turn] += stake;
   tell(s, bustLine(s), { sound: "bad", who: turn });
-  return endTurn(s, { who: turn, kind: "bust", points: stake, total: s.scores[turn] }, BUST_SECONDS, table);
+  return endTurn(s, { who: turn, kind: "bust", points: stake, total: s.scores[turn] }, table.pocket ? (stake ? BUST_SECONDS_POCKET : NOTHING_SECONDS_POCKET) : BUST_SECONDS, table);
 }
 
 function bustLine(s: State): string {
@@ -285,7 +310,10 @@ export function bank(s: State, table: Table, line = `${by(s.turn)} banks`): Stat
   s.pad[turn].push(stake);
   // With all six used, all six are there to be rolled again: for the next player too.
   s.offer = s.leftovers ? { from: turn, points: stake, dice: diceToRoll(s) } : null;
-  tell(s, `${line} ${pointWords(stake)} and ${standing(s, before)} ${pointWords(total)}.`, { sound: "chips", who: turn });
+  const place = standing(s, before);
+  // Without a TV the totals are always in sight, and the line has to fit on a phone.
+  const then = !table.pocket ? ` and ${place} ${pointWords(total)}` : (SHORT[place] ?? "");
+  tell(s, `${line} ${pointWords(stake)}${then}.`, { sound: "chips", who: turn });
 
   const opens = !s.lastRound && total >= s.target;
   if (opens) {
@@ -293,8 +321,17 @@ export function bank(s: State, table: Table, line = `${by(s.turn)} banks`): Stat
     const now = s.order.length === 2 ? `Now ${by(nextSeat(s.order, turn))} has to beat that.` : "Everybody else gets one last turn.";
     if (s.order.length > 1) tell(s, `${by(turn)} has reached ${pointWords(s.target)}. ${now}`, { sound: "big", who: turn });
   }
-  return endTurn(s, { who: turn, kind: "bank", points: stake, total }, opens ? LAST_ROUND_SECONDS : BANK_SECONDS, table);
+  const seconds = table.pocket ? (opens ? LAST_ROUND_SECONDS_POCKET : BANK_SECONDS_POCKET) : opens ? LAST_ROUND_SECONDS : BANK_SECONDS;
+  return endTurn(s, { who: turn, kind: "bank", points: stake, total }, seconds, table);
 }
+
+/** Somebody who is watching has an opinion. */
+export function shout(s: State, who: PlayerId, say: Shout): State {
+  s.shouts = { ...s.shouts, [who]: say };
+  return s;
+}
+
+const SHORT: Record<string, string> = { "takes the lead with": " and takes the lead", "draws level at": " and draws level" };
 
 /** What a new score means next to the others, for the player on turn, who had `before`. Goes in front of the number. */
 function standing(s: State, before: number): string {
@@ -335,11 +372,18 @@ export function winLine(s: State): string {
   return `${together(winners)} ${winners.length === 1 ? "wins" : "share the win"} with ${pointWords(topScore(s))}.`;
 }
 
-function finish(s: State): State {
+function lastScores(s: State, table: Table): State {
+  finish(s).phase = "scores";
+  table.timer(SCORES_SECONDS_POCKET);
+  return s;
+}
+
+/** The game has a winner. Said once, also when the scores were up for a while. */
+export function finish(s: State): State {
+  if (s.phase !== "scores") tell(s, winLine(s), { sound: "win" });
   s.phase = "over";
   s.moment++;
   s.offer = null;
-  tell(s, winLine(s), { sound: "win" });
   return s;
 }
 

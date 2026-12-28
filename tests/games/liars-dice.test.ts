@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import meta from "@/games/liars-dice/meta";
+import { liftSeconds } from "@/games/liars-dice/pace";
 import rules, { type Mine, type Move, type State, type View } from "@/games/liars-dice/rules";
 import { pickOne, type Rng } from "@/game/rng";
 import type { Options, PlayerId } from "@/hub/contract";
@@ -12,8 +13,8 @@ import { TestTable } from "../hub/harness";
 /* ------------------------------------------------------------------ */
 
 /** Puts these dice under the cups of p1, p2, p3 and so on, and gives p1 the turn. No dice means they are out, first seat out first. */
-function table(cups: number[][], options: Options = {}, bots = 0): TestTable {
-  const t = new TestTable(meta, rules, { people: cups.length - bots, bots, options });
+function table(cups: number[][], options: Options = {}, bots = 0, pocket = false): TestTable {
+  const t = new TestTable(meta, rules, { people: cups.length - bots, bots, options, pocket });
   const s = state(t);
   t.table.seats.forEach(({ id }, i) => {
     s.dice[id] = [...cups[i]];
@@ -803,6 +804,82 @@ function checkSecrets(t: TestTable): void {
     if (JSON.stringify(look(other, me)) !== JSON.stringify(before)) throw new Error(`${me} can see somebody else's dice or guess`);
   }
 }
+
+describe("on phones alone", () => {
+  it("gives people time to look down at their phones, and then to look at the dice", () => {
+    const t = table([[2, 4], [1, 5]], {}, 0, true);
+    bid(t, "p1", 1, 4);
+    t.move("p2", { type: "liar" });
+    expect(t.table.clock?.total).toBe(3000);
+    t.pass();
+    // Seven seconds, which the hub doubles because there is something to read.
+    expect(t.table.clock).toMatchObject({ total: 14_000, reading: true });
+  });
+
+  it("always offers Carry on under the dice, or its absence would say how many there are", () => {
+    for (const cups of [[[2], [3], [5]], [[4, 4, 4], [4, 4, 4], [4, 4, 4]]]) {
+      const t = table(cups, {}, 0, true);
+      callAndLift(t, "p1", 1, 4, "p2");
+      expect(t.table.clock?.reading).toBe(true);
+      // Long enough for the count, the verdict, and whoever goes out or comes back.
+      expect(t.table.clock!.total).toBeGreaterThanOrEqual(1000 * liftSeconds(see(t).lift!.count, 1));
+    }
+  });
+
+  it("shows the dice that decide the game before it is over", () => {
+    const t = table([[2], [3]], {}, 0, true);
+    callAndLift(t, "p1", 1, 4, "p2");
+    expect(see(t)).toMatchObject({ phase: "lifted", winner: "p2", lift: { starts: null, knockedOut: "p1" } });
+    expect(t.over).toBe(false);
+    t.pass();
+    expect(t.over).toBe(true);
+  });
+
+  it("says how it turned out in two short lines, with the one who loses a die in it", () => {
+    const told = (cups: number[][], count: number, face: number, kind: "liar" | "spot" = "liar") => {
+      const t = table(cups, { spot: true }, 0, true);
+      callAndLift(t, "p1", count, face, "p2", kind);
+      return { line: see(t).lift!.line, notes: ["p1", "p2", "p3"].map((id) => mine(t, id).note) };
+    };
+    const cups = [[4, 4, 5], [1, 2, 6], [4, 2, 3]];
+    expect(told(cups, 4, 4)).toEqual({ line: "Exactly 4 fours, so the bid was true. {p2} loses a die.", notes: ["You told the truth.", "You have 2 dice left.", ""] });
+    expect(told(cups, 2, 4).line).toBe("4 fours, so the bid was true. {p2} loses a die.");
+    expect(told(cups, 5, 4)).toEqual({ line: "4 fours, one short. {p1} loses a die.", notes: ["You have 2 dice left.", "You were right.", ""] });
+    expect(told(cups, 6, 4).line).toBe("Only 4 fours. {p1} loses a die.");
+    expect(told(cups, 7, 4).line).toBe("Only 4 fours, not even close. {p1} loses a die.");
+    expect(told([[2, 2, 2], [2, 2, 2], [2, 2, 2]], 3, 4).line).toBe("Not a single four! {p1} loses a die.");
+    // Nobody should have to look for fours that are all ones.
+    expect(told([[1, 2], [1, 5], [3, 3]], 2, 4).line).toBe("Exactly 2 wild ones, so the bid was true. {p2} loses a die.");
+    expect(told([[2], [4], [2]], 2, 4)).toEqual({ line: "One four, one short. {p1} loses a die.", notes: ["That was your last one.", "You were right.", ""] });
+    expect(told(cups, 4, 4, "spot").line).toBe("Exactly 4 fours. {p2} was spot on, with every die still there.");
+    expect(told([[4, 4, 5], [1, 2], [4, 2, 3]], 4, 4, "spot")).toEqual({ line: "Exactly 4 fours. {p2} was spot on and gets a die back.", notes: ["", "You have 3 dice now.", ""] });
+    expect(told(cups, 3, 4, "spot").line).toBe("4 fours, not 3. {p2} loses a die.");
+  });
+
+  it("calls for whoever has no other choice, in fewer words", () => {
+    const t = table([[6], [6], [6]], { ghosts: false }, 0, true);
+    bid(t, "p1", 3, 6);
+    expect(state(t)).toMatchObject({ phase: "called", call: { who: "p2", forced: true } });
+    expect(lines(t).at(-1)).toBe("Nobody can go higher, so {p2} calls {p1} a liar.");
+  });
+
+  it("tells a ghost how the guess turned out", () => {
+    const t = table([[2, 4], [4, 5], [3, 3], []], {}, 0, true);
+    bid(t, "p1", 2, 4);
+    t.move("p4", { type: "guess", says: "true" });
+    t.move("p2", { type: "liar" });
+    t.pass();
+    expect(mine(t, "p4").note).toBe("You guessed right. That makes 1 of 2.");
+  });
+
+  it("doesn't send anybody to a TV", () => {
+    const t = table([[6], [6], [2]], {}, 0, true);
+    bid(t, "p1", 2, 6);
+    t.move("p2", { type: "liar" });
+    expect(mine(t, "p1").note).toBe("{p2} calls you a liar. Cups up!");
+    expect(mine(t, "p3").note).toBe("{p2} calls {p1} a liar. Cups up!");
+  });
+});
 
 describe("whole games", () => {
   it("keep every die accounted for and every secret safe", () => {

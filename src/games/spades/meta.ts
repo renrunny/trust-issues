@@ -33,6 +33,15 @@ const meta: GameMeta = {
     "Extra tricks are bags: 1 point each, but every tenth one costs 100.",
     "Or bid nil: win no trick at all for 100 points. Win one and you lose 100.",
   ],
+  pocket: {
+    howto: [
+      "Your partner wears your colour. Before each hand, say how many tricks you'll win.",
+      "Follow suit if you can. Spades beat the rest. No leading them until one has been thrown.",
+      "Partners add their bids. Make it: 10 points a trick. Miss it and you lose as many.",
+      "Extra tricks are bags: 1 point each, but every tenth one costs 100.",
+      "Or bid nil: win no trick at all for 100 points. Win one and you lose 100.",
+    ],
+  },
   status: "ready",
   order: 21,
   color: "#9d8cff",

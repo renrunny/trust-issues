@@ -12,7 +12,7 @@
 import type { PlayerId } from "@/hub/contract";
 import { lay, openNumbers } from "./line";
 import type { Fit, Move, View } from "./rules";
-import { ALL_TILES, halves, has, isDouble, pipsIn, pipsOn, type Tile } from "./tiles";
+import { halves, has, isDouble, pipsIn, pipsOn, TILES, type Tile } from "./tiles";
 
 // Everything is weighed in points, more or less. The numbers were settled by playing thousands of hands against
 // simpler players. Blocking harder than this wins more often, but a computer that shuts a ten-year-old out at
@@ -48,7 +48,7 @@ interface Reading {
 
 function read(view: View, me: PlayerId, hand: readonly Tile[]): Reading {
   const seen = new Set([...hand, ...view.line.map((placed) => placed.tile)]);
-  const unseen = ALL_TILES.filter((tile) => !seen.has(tile));
+  const unseen = TILES[view.highest].filter((tile) => !seen.has(tile));
   const fewest = Math.min(...Object.entries(view.players).filter(([id]) => id !== me).map(([, p]) => p.tiles));
   return { unseen, rival: (fewest * pipsIn(unseen)) / unseen.length, hurry: fewest <= NEARLY_OUT };
 }

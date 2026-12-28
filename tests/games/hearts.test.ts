@@ -75,6 +75,8 @@ describe("the deal", () => {
     [4, 13, ""],
     [5, 10, "2D 2C"],
     [6, 8, "2D 2C 3D 3C"],
+    [7, 7, "2D 2C 3D"],
+    [8, 6, "2D 2C 3D 3C"],
   ])("gives %i players %i cards each and leaves out %s", (people, each, out) => {
     const s = stateOf(table(people));
     expect(Object.values(s.hands).map((h) => h.length)).toEqual(Array(people).fill(each));
@@ -84,7 +86,7 @@ describe("the deal", () => {
   it("passes left, right, across and not at all with four, and leaves out across with any other number", () => {
     const five = (n: number) => [1, 2, 3, 4, 5].map((hand) => directionOf(hand, n));
     expect(five(4)).toEqual(["left", "right", "across", "keep", "left"]);
-    for (const n of [3, 5, 6]) expect(five(n)).toEqual(["left", "right", "keep", "left", "right"]);
+    for (const n of [3, 5, 6, 7, 8]) expect(five(n)).toEqual(["left", "right", "keep", "left", "right"]);
   });
 
   it("knows its left from its right", () => {
@@ -757,7 +759,7 @@ describe("the computer player", () => {
 /** Lines from before the last deal may name cards that are hidden again now. */
 function currentNews(view: View): string[] {
   const texts = view.news.map((n) => n.text);
-  return texts.slice(texts.findLastIndex((x) => x.startsWith("New cards") || x.startsWith("No passing")) + 1);
+  return texts.slice(texts.findLastIndex((x) => /^(New cards|No passing|Hand \d)/.test(x)) + 1);
 }
 
 /** Looks for any card that `me` has no business knowing, in the whole of what they are sent. */
@@ -811,7 +813,7 @@ describe("whole games", () => {
     expect(t.over).toBe(true);
   }
 
-  const packs = Object.fromEntries([3, 4, 5, 6].map((n) => [n, packFor(n).sort().join(" ")]));
+  const packs = Object.fromEntries([3, 4, 5, 6, 7, 8].map((n) => [n, packFor(n).sort().join(" ")]));
   const account = (t: TestTable) => {
     const s = stateOf(t);
     if (allCards(s).sort().join(" ") !== packs[s.order.length]) throw new Error(`the pack is wrong at ${t.step}`);
@@ -820,7 +822,7 @@ describe("whole games", () => {
   it("never lose or double a card, and share out the right points", () => {
     let moons = 0;
     for (let seed = 1; seed <= 240; seed++) {
-      const people = 3 + (seed % 4);
+      const people = 3 + (seed % 6);
       const jack = seed % 3 === 0;
       const limit = seed % 5 === 0 ? "four" : seed % 13 === 0 ? 50 : 1;
       const t = table(people, { limit, jack }, seed);
@@ -842,7 +844,7 @@ describe("whole games", () => {
 
   it("never see somebody fail to follow suit, or a trick go to the wrong player", () => {
     for (let seed = 1; seed <= 60; seed++) {
-      const t = table(3 + (seed % 4), { limit: 1 }, seed);
+      const t = table(3 + (seed % 6), { limit: 1 }, seed);
       const held: Record<PlayerId, Set<string>> = {};
       run(t, () => {
         const s = stateOf(t);
@@ -862,14 +864,14 @@ describe("whole games", () => {
   it("never send a card to a screen that shouldn't have it", () => {
     for (let seed = 1; seed <= 30; seed++) {
       const limit = seed % 5 === 0 ? "four" : seed % 11 === 0 ? 50 : 1;
-      run(table(3 + (seed % 4), { limit, jack: seed % 3 === 0 }, seed), checkSecrets);
+      run(table(3 + (seed % 6), { limit, jack: seed % 3 === 0 }, seed), checkSecrets);
     }
   }, 30_000);
 
   it("look exactly the same to everybody if the cards they can't see are dealt differently", () => {
     for (let seed = 1; seed <= 24; seed++) {
       let n = 0;
-      run(table(3 + (seed % 4), { limit: 1 }, seed), (t) => {
+      run(table(3 + (seed % 6), { limit: 1 }, seed), (t) => {
         const s = stateOf(t);
         // Everybody knows who holds the lowest club when it is about to be played.
         if (n++ % 5 || (s.phase === "forced" && s.trickNo === 1)) return;
@@ -883,4 +885,61 @@ describe("whole games", () => {
       });
     }
   }, 30_000);
+});
+
+describe("without a TV", () => {
+  const alone = (people: number, options: Options = {}, seed = 1) => new TestTable({ ...meta, players: { ...meta.players, max: 8 } }, rules, { people, bots: 0, seed, options, pocket: true });
+  /** Plays to the end and calls `look` at every moment. */
+  function run(t: TestTable, look: (s: State) => void): void {
+    for (let i = 0; i < 6000 && !t.over; i++) {
+      look(stateOf(t));
+      if (t.answer() === 0) t.pass();
+    }
+    expect(t.over).toBe(true);
+  }
+
+  it("seats three to eight", () => {
+    for (const people of [3, 7, 8]) {
+      const t = alone(people, {}, people);
+      expect(new Set(Object.values(stateOf(t).hands).map((h) => h.length)).size).toBe(1);
+      run(t, () => checkSecrets(t));
+    }
+  }, 30_000);
+
+  it("starts seven players with the three of clubs, and eight with the four", () => {
+    for (const [people, card] of [[7, "3C"], [8, "4C"]] as const) {
+      const t = toOpening(alone(people));
+      const { turn, hands, phase } = stateOf(t);
+      expect(phase).toBe("forced");
+      expect(hands[turn!]).toContain(card);
+      t.pass();
+      expect(stateOf(t).trick).toEqual([{ seat: turn, card }]);
+    }
+  });
+
+  it("keeps the points up until people have read them, also after the last hand, and hurries nothing else into that", () => {
+    const seen: Record<string, Set<string>> = {};
+    let last = "";
+    for (let seed = 1; seed <= 20; seed++) {
+      const t = alone(4, { limit: seed % 4 ? 1 : "four" }, seed);
+      run(t, (s) => {
+        const { clock } = t.table;
+        if (rules.waiting(s).length || !clock) return;
+        (seen[s.phase] ??= new Set()).add(clock.reading ? "read" : "watched");
+        last = s.phase;
+      });
+      expect(last).toBe("score");
+    }
+    expect(Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, [...v]]))).toEqual({ passed: ["watched"], forced: ["watched"], trick: ["watched"], score: ["read"] });
+  }, 30_000);
+
+  it("says where the cards go by seats, because left on a phone is not left at the bar", () => {
+    const lines: string[] = [];
+    const t = alone(4);
+    run(t, () => lines.push(...viewOf(t, "p1").news.map((n) => n.text)));
+    expect(lines).toContain("Hand 1 of 4. Everybody passes three cards one seat along.");
+    expect(lines).toContain("Hand 2 of 4. Everybody passes three cards one seat back.");
+    expect(lines).toContain("Hand 4 of 4. No passing this time.");
+    expect(lines.filter((x) => /to the (left|right)/.test(x))).toEqual([]);
+  });
 });

@@ -34,6 +34,16 @@ const meta: GameMeta = {
   order: 12,
   color: "#c77dff",
   seating: "own",
+  pocket: {
+    players: { max: 8, fillTo: 3 },
+    howto: [
+      "One card is named. Play one to three face down and say they're all that card.",
+      "The next player plays on, or calls you a liar. Jokers pass for anything.",
+      "Whoever was right gets 200. The other one steps on the trapdoor.",
+      "One of its six boards is rotten, and every step makes it more likely.",
+      "Fall and you lose 400. Survive and you're paid for your nerves.",
+    ],
+  },
 };
 
 export default meta;

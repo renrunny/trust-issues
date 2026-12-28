@@ -4,7 +4,7 @@ import { nextSeat } from "@/cards/tricks";
 import { by, cap, placesBy, type News } from "@/games/_shared/play";
 import type { PlayerId } from "@/hub/contract";
 import { chooseMove } from "./bot";
-import { diceToRoll, leadersOf, looseDice, pointsToLevel, topScore, valuesOf, waitsFor, winLine, type Leftovers, type Outcome, type Phase, type State } from "./engine";
+import { diceToRoll, leadersOf, looseDice, pointsToLevel, topScore, valuesOf, waitsFor, winLine, type Leftovers, type Outcome, type Phase, type Shout, type State } from "./engine";
 import { chanceByRolling, chanceOfBust, chanceToGet, percent } from "./odds";
 import type { Move } from "./rules";
 import { DICE, diceWords, groupsOf, labelOf, numberWord, pointsForSame, pointWords, waysToKeep, whyNothing, type Group } from "./scoring";
@@ -118,6 +118,8 @@ export interface View {
   groups: Group[];
   /** In "pick": what scores in this roll, in groups. Together they are the most points it can bring. Empty otherwise. */
   scoring: Group[];
+  /** In "pick": how it stands if all of that is set aside. How many dice are then left to roll, and the chance in percent that they are a bust. Null otherwise. */
+  ahead: { stake: number; dice: number; bust: number } | null;
   /** Points of this turn that are not safe yet. In "bust" and "banked": what was lost or banked. */
   stake: number;
   /** The score of `turn` if the points at stake make it to the bank, and what that would mean. Null while there are none. */
@@ -157,6 +159,10 @@ export interface View {
     /** With an offer on the table: the same chance for each of the two buttons. Null otherwise. */
     either: { fresh: number; leftovers: number } | null;
   } | null;
+  /** Without a TV: what the others are calling out to `turn`. Gone with the next roll. */
+  shouts: Record<PlayerId, Shout>;
+  /** Without a TV: who called "Bank!" before the newest roll. */
+  told: PlayerId[];
   /** Everybody, by id. */
   players: Record<PlayerId, PlayerInfo>;
   /** For the sheet at the end. The rest of it is in `players`. Null before that. */
@@ -175,6 +181,9 @@ export interface View {
 /* ------------------------------------------------------------------ */
 /* What is on the table                                                */
 /* ------------------------------------------------------------------ */
+
+/** Every turn has been played. */
+const isOver = (s: State): boolean => s.phase === "scores" || s.phase === "over";
 
 /** All the dice that have to be picked together with this one, itself included. Empty if it can't be picked at all. */
 function companions(s: State, i: number, scoring: readonly Group[], choices: readonly Choice[]): number[] {
@@ -213,7 +222,7 @@ function choicesOf(s: State): Choice[] {
 }
 
 function chaseOf(s: State, choices: readonly Choice[]): View["chase"] {
-  if (!s.lastRound || s.outcome || s.phase === "over") return null;
+  if (!s.lastRound || s.outcome || isOver(s)) return null;
   const level = pointsToLevel(s);
   const needs = level + STEP;
   const from = (stake: number, dice: number) => percent(chanceToGet(needs - stake, dice));
@@ -232,7 +241,7 @@ function chaseOf(s: State, choices: readonly Choice[]): View["chase"] {
 const diceNow = (s: State): number => (s.phase === "ready" ? DICE : diceToRoll(s));
 
 function rollOf(s: State): View["roll"] {
-  if (s.phase === "pick" || s.phase === "banked" || s.phase === "over") return null;
+  if (s.phase === "pick" || s.phase === "banked" || isOver(s)) return null;
   const dice = diceNow(s);
   return { dice, bust: percent(chanceOfBust(dice)) };
 }
@@ -260,13 +269,14 @@ function statusOf(s: State): string {
       return s.stake ? `${who} loses ${stake}.` : `${who} gets nothing this turn.`;
     case "banked":
       return `${who} banks ${stake}.`;
+    case "scores":
     case "over":
       return winLine(s);
   }
 }
 
 function noteOf(s: State, me: PlayerId): string {
-  if (s.turn !== me || s.phase === "over") return statusOf(s);
+  if (s.turn !== me || s.phase === "scores" || s.phase === "over") return statusOf(s);
   const stake = pointWords(s.stake);
   switch (s.phase) {
     case "ready":
@@ -310,13 +320,13 @@ function playersOf(s: State): Record<PlayerId, PlayerInfo> {
 }
 
 function nextOf(s: State): PlayerId | null {
-  if (s.phase === "over") return null;
+  if (isOver(s)) return null;
   if (s.lastRound) return s.lastRound.toGo.find((id) => id !== s.turn) ?? null;
   return nextSeat(s.order, s.turn);
 }
 
 function summaryOf(s: State): View["summary"] {
-  if (s.phase !== "over") return null;
+  if (!isOver(s)) return null;
   const most = (points: (id: PlayerId) => number) => {
     const best = s.order.map((who) => ({ who, points: points(who) })).reduce((a, b) => (b.points > a.points ? b : a));
     return best.points > 0 ? best : null;
@@ -338,6 +348,7 @@ export function viewOf(s: State, me: PlayerId | null): View {
     dice: diceOf(s, scoring, choices),
     groups: s.groups,
     scoring,
+    ahead: choices.length ? { stake: choices[0].stake, dice: choices[0].left, bust: choices[0].bust } : null,
     stake: s.stake,
     ifBanked: s.stake && !s.outcome ? ifBanked(s, s.stake) : null,
     laps: s.laps,
@@ -347,6 +358,8 @@ export function viewOf(s: State, me: PlayerId | null): View {
     outcome: s.outcome,
     lastRound: s.lastRound && { ...s.lastRound, lead: topScore(s), leaders: leadersOf(s) },
     chase: chaseOf(s, choices),
+    shouts: s.shouts ?? {},
+    told: s.told ?? [],
     players: playersOf(s),
     summary: summaryOf(s),
   };

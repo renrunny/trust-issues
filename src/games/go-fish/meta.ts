@@ -21,6 +21,7 @@ const meta: GameMeta = {
   order: 13,
   color: "#4cc9f0",
   seating: "own",
+  pocket: { players: { fillTo: 2 } },
 };
 
 export default meta;
