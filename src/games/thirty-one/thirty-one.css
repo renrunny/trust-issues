@@ -695,3 +695,451 @@
     min-height: 3.8rem;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Without a TV: the table and my cards on one phone                   */
+/* ------------------------------------------------------------------ */
+
+.t31-pk-rail .pk-rail .pk-front {
+  min-height: 1.65rem;
+}
+.t31-pk-lives {
+  padding-top: 0.15rem;
+  font-size: 1.35rem;
+}
+.t31-pk-badge {
+  font-size: 1rem;
+  vertical-align: -0.1em;
+}
+/* One line, whatever the phone. */
+.pk-moment-title:has(.t31-pk-knocks) {
+  font-size: min(1.9rem, 7.4vw);
+  white-space: nowrap;
+}
+.t31-pk-rail .pk-face em {
+  background: var(--color-coral);
+}
+/* What somebody took from the discards and still holds. */
+.t31-pk-holds {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.15rem;
+}
+.t31-pk-corner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.05em;
+  padding: 0.05rem 0.2rem;
+  border-radius: 0.25rem;
+  background: #fffdf7;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.25;
+}
+.pk-rail[data-crowd] .t31-pk-corner {
+  padding-inline: 0.1rem;
+  font-size: 0.75rem;
+}
+
+/* The two piles. */
+.t31-pk-piles {
+  --step: calc(var(--wide) / var(--n));
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  font-size: min(5rem, 21vw);
+}
+.t31-pk-piles button {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.55rem 0.3rem 0.45rem;
+  border-radius: 1.2rem;
+  transition: background-color 0.2s;
+}
+/* Everybody has one turn left. */
+.t31-pk-piles[data-tense] {
+  border-radius: 1.4rem;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-coral) 38%, transparent), transparent);
+}
+.t31-pk-piles[data-can] button {
+  background: var(--color-card-2);
+  box-shadow: 0 4px 0 #00000066, inset 0 0 0 2px var(--color-gold);
+  cursor: pointer;
+  touch-action: pan-x pan-y;
+}
+.t31-pk-piles[data-can] button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #00000066, inset 0 0 0 2px var(--color-gold);
+}
+.t31-pk-piles small {
+  max-width: 100%;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.t31-pk-piles small[data-good] {
+  color: var(--color-mint);
+}
+.t31-pk-pile {
+  position: relative;
+  display: block;
+  width: 1em;
+  height: 1.4em;
+}
+.t31-pk-pile > span {
+  position: absolute;
+  inset: 0;
+}
+/* Cards come from and go to whoever moved them, up there in the row. */
+@keyframes t31-pk-comes {
+  0% { transform: translate(calc(var(--dx) * var(--step)), -1.6em) scale(0.5) rotate(-20deg); }
+  100% { transform: none; }
+}
+.t31-pk-comes {
+  z-index: 2;
+  animation: t31-pk-comes 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes t31-pk-goes {
+  0% { opacity: 1; transform: none; visibility: visible; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * var(--step)), -1.6em) scale(0.45) rotate(14deg); visibility: hidden; }
+}
+.t31-pk-goes {
+  z-index: 3;
+  visibility: hidden;
+  animation: t31-pk-goes 0.55s cubic-bezier(0.4, 0, 0.5, 1) both;
+}
+.t31-pk-sure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 0 0.6rem;
+}
+.t31-pk-sure svg {
+  flex: none;
+  font-size: 6rem;
+}
+.t31-pk-sure p {
+  font-size: 1.15rem;
+  text-wrap: balance;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* My cards, and what they count beside them. */
+.pk {
+  --t31-card: min(5rem, 20.4vw);
+}
+.t31-pk-mine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.2rem;
+  align-items: end;
+  gap: 0.4rem;
+}
+.t31-pk-mine .tb-hand {
+  padding-top: calc(var(--cw) * 0.22);
+}
+.t31-pk-count {
+  display: flex;
+  min-height: 7rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.t31-pk-count small {
+  color: var(--color-mute);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.t31-pk-count b {
+  color: var(--color-gold);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 3.6rem;
+  font-weight: 800;
+  line-height: 0.95;
+}
+.t31-pk-count b[data-long] {
+  font-size: 2.4rem;
+}
+.t31-pk-count svg {
+  font-size: 1.8rem;
+}
+.t31-pk-knock {
+  --btn-bg: color-mix(in srgb, var(--game) 26%, var(--color-ink));
+  box-shadow: 0 0.3rem 0 var(--btn-ledge), inset 0 0 0 2px var(--game);
+}
+/* "Throw away the queen of diamonds", on one line. */
+.pk .t31-pk-throw {
+  padding-inline: 0.5rem;
+  font-size: min(1.25rem, 4.7vw);
+  white-space: nowrap;
+}
+.t31-pk-knock svg {
+  margin-block: -0.5rem;
+  font-size: 2.6rem;
+}
+/* As high as when it is my turn, so that nothing moves with it. */
+.pk:has(.t31-pk-mine) .pk-ask {
+  display: flex;
+  min-height: 1.65rem;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 1.9rem;
+}
+.pk:not([data-mine]):has(.t31-pk-mine) .pk-ask {
+  font-size: 1.05rem;
+}
+.t31-pk-out {
+  display: grid;
+  min-height: 7rem;
+  place-items: center;
+  color: var(--color-mute);
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* All hands up, best first. */
+.t31-pk-hands {
+  --tall: 5rem;
+  --card: 3.5rem;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.6rem;
+  padding-bottom: 0.5rem;
+}
+.t31-pk-hands > div {
+  display: flex;
+  min-height: 4.6rem;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.2rem;
+  text-align: center;
+  text-wrap: balance;
+}
+.t31-pk-hands h1 {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.12;
+}
+.t31-pk-hands > div p {
+  color: var(--color-mute);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.t31-pk-hands ol {
+  display: grid;
+  gap: 0.35rem;
+}
+.t31-pk-hands li {
+  display: grid;
+  height: var(--tall);
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.45rem;
+  border-radius: 0.9rem;
+  background: #ffffff0d;
+  transition: background-color 0.3s;
+}
+.t31-pk-hands li > :first-child {
+  position: relative;
+  display: inline-flex;
+  font-size: 1.35rem;
+}
+/* Whoever knocked. */
+.t31-pk-hands li em {
+  position: absolute;
+  top: -0.2rem;
+  left: -0.35rem;
+  display: grid;
+  width: 1.2rem;
+  height: 1.2rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-coral);
+}
+.t31-pk-hands:is([data-n="6"], [data-n="7"], [data-n="8"]) li > :first-child {
+  font-size: 1.05rem;
+}
+.t31-pk-hands li[data-me] {
+  background: #ffffff24;
+}
+.t31-pk-hands li[data-won] {
+  box-shadow: inset 0 0 0 2px var(--color-gold);
+}
+.t31-pk-hands li[data-pays] {
+  background: color-mix(in srgb, var(--color-coral) 38%, transparent);
+  box-shadow: inset 0 0 0 2px var(--color-coral);
+}
+.t31-pk-who {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.t31-pk-who b {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.t31-pk-hands li[data-me] b {
+  color: var(--color-gold);
+}
+/* Above them: who knocked, and then who pays. */
+.t31-pk-hands > .t31-pk-stage {
+  height: 1.27em;
+  min-height: 0;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: center;
+  font-size: 5.4rem;
+}
+.t31-pk-hands[data-n="4"] > .t31-pk-stage { font-size: 3.6rem; }
+@keyframes t31-pk-enter {
+  0% { transform: translateY(0.12em) scale(0.8); }
+  100% { transform: none; }
+}
+.t31-pk-stage > * {
+  animation: t31-pk-enter 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+/* A card is known by its corner, so in a low row only the top of it shows. */
+.t31-pk-cards {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+  padding-top: 0.25rem;
+  font-size: var(--card);
+}
+.t31-pk-cards > svg {
+  flex: none;
+}
+.t31-pk-cards > svg + svg {
+  margin-left: -0.3em;
+}
+@keyframes t31-pk-up {
+  0% { transform: translateY(0.5em); }
+  100% { transform: none; }
+}
+.t31-pk-hands li:not([data-down]) .t31-pk-cards > svg {
+  animation: t31-pk-up 0.25s ease-out both;
+}
+.t31-pk-worth {
+  display: flex;
+  height: 1.15em;
+  align-items: center;
+  gap: 0.15rem;
+  color: var(--color-gold);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.t31-pk-worth svg {
+  flex: none;
+  font-size: 1rem;
+}
+.t31-pk-hands li > .t31-lives {
+  font-size: 1.7rem;
+}
+.t31-pk-hands[data-n="5"] {
+  --tall: 4.2rem;
+  --card: 3rem;
+}
+.t31-pk-hands:is([data-n="6"], [data-n="7"], [data-n="8"]) {
+  --tall: 3rem;
+  --card: 2.45rem;
+}
+.t31-pk-hands[data-n="8"] {
+  --tall: 2.85rem;
+}
+.t31-pk-hands[data-n="8"] ol {
+  gap: 0.3rem;
+}
+.t31-pk-hands[data-n="8"] > div {
+  min-height: 3.8rem;
+}
+.t31-pk-hands:is([data-n="6"], [data-n="7"], [data-n="8"]) li > .t31-lives {
+  font-size: 1.5rem;
+}
+.t31-pk-hands:is([data-n="6"], [data-n="7"], [data-n="8"]) .t31-pk-worth {
+  font-size: 1.3rem;
+}
+
+/* 31! */
+.t31-pk-cheer {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  text-align: center;
+}
+.t31-pk-cheer h1 {
+  padding: 0 0.35em 0.06em;
+  border-radius: 0.25em;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 5rem;
+  font-weight: 800;
+  line-height: 1.1;
+  transform: rotate(-4deg);
+  animation: ts-slam 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.t31-pk-cheer p {
+  font-size: 1.3rem;
+  font-weight: 800;
+  text-wrap: balance;
+}
+.t31-pk-cheer > span {
+  display: flex;
+  gap: 0.5rem;
+  font-size: 4.4rem;
+}
+
+@media (max-height: 39rem) {
+  .t31-pk-rail .pk-rail .pk-front { min-height: 1.45rem; padding-top: 0.2rem; }
+  .t31-pk-piles { gap: 0.6rem; font-size: 3.1rem; }
+  .t31-pk-piles button { gap: 0.2rem; padding: 0.35rem 0.2rem 0.3rem; border-radius: 1rem; }
+  .t31-pk-piles small { font-size: 0.88rem; }
+  .t31-pk-sure svg { font-size: 4.4rem; }
+  .t31-pk-sure p { font-size: 1rem; line-height: 1.25; }
+  .pk { --t31-card: min(4.45rem, 19vw); }
+  .t31-pk-count { min-height: 5.4rem; }
+  .t31-pk-count b { font-size: 2.8rem; }
+  .t31-pk-count svg { font-size: 1.55rem; }
+  .t31-pk-hands { --tall: 4.3rem; --card: 3rem; gap: 0.3rem; padding-bottom: 0.25rem; }
+  .t31-pk-hands > div { min-height: 3.4rem; gap: 0.1rem; }
+  .t31-pk-hands h1 { font-size: 1.25rem; }
+  .t31-pk-hands > div p { font-size: 0.92rem; }
+  .t31-pk-hands[data-n="5"] { --tall: 3.6rem; --card: 2.6rem; }
+  .t31-pk-hands:is([data-n="6"], [data-n="7"], [data-n="8"]) { --tall: 2.15rem; --card: 2.1rem; }
+  .t31-pk-hands:is([data-n="7"], [data-n="8"]) ol { gap: 0.2rem; }
+  /* No room for two lines: the worth goes behind the name. */
+  .t31-pk-hands:is([data-n="6"], [data-n="7"], [data-n="8"]) .t31-pk-who { flex-direction: row; align-items: center; justify-content: space-between; gap: 0.3rem; }
+  .t31-pk-hands:is([data-n="6"], [data-n="7"], [data-n="8"]) .t31-pk-worth { font-size: 1.2rem; }
+  .t31-pk-hands > .t31-pk-stage { font-size: 3.7rem; }
+  .t31-pk-hands[data-n="4"] > .t31-pk-stage { display: none; }
+  .t31-pk-cheer { gap: 0.4rem; padding-bottom: 0.5rem; }
+  .t31-pk-cheer > .flex > * { font-size: 5.4rem; }
+  .t31-pk-cheer h1 { font-size: 3.6rem; }
+  .t31-pk-cheer p { font-size: 1.15rem; }
+  .t31-pk-cheer > span { font-size: 3.2rem; }
+}

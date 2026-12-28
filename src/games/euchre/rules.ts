@@ -7,8 +7,9 @@ import { z } from "zod";
 import { defineRules, refuse, type Options, type PlayerId, type Table, type TableInfo } from "@/hub/contract";
 import { chooseMove, type Skill } from "./bot";
 import { DECK, SUITS, type Card, type Suit } from "./cards";
-import { advance, apply, awaiting, IllegalMove, newGame, SEATS, teamOf, type Game, type HouseRules, type Move as TableMove, type Seat } from "./engine";
+import { advance, apply, awaiting, IllegalMove, newGame, SEATS, teamOf, tricksOf, type Game, type HouseRules, type Move as TableMove, type Seat } from "./engine";
 import { viewFor, type TableView } from "./view";
+import { sealed } from "./words";
 
 /** Everything a phone can send: a move at the table, or "deal the next hand" once a hand is over. */
 export type Move = TableMove | { t: "ready" };
@@ -68,6 +69,8 @@ const MOMENT = {
   announce: 2.6,
   /** All four cards face up before somebody rakes them in. */
   trick: 2.3,
+  /** The third trick for the other side: the callers are euchred. */
+  sealed: 2.3,
   /** The fifth trick decides things, so it stays a little longer. */
   lastTrick: 2.6,
   thrown: 3.4,
@@ -78,27 +81,50 @@ const MOMENT = {
   lastCard: 5,
 } as const;
 
+/**
+ * The same without a TV. People look at their phones when it suits them, so
+ * what decides things stays a little longer. The cut is hurried along instead:
+ * from seven seconds the hub takes a moment for something to read. The last
+ * result has to be read, because the hub's own ending comes right after it.
+ */
+const POCKET_MOMENT: { [K in keyof typeof MOMENT]: number } = {
+  ...MOMENT,
+  deal: 3,
+  announce: 3.6,
+  trick: 2.8,
+  sealed: 4.2,
+  lastTrick: 3.4,
+  lastResult: 9,
+  lastCard: 6,
+};
+/** The longest the cards go round for the deal without a TV, the look at the jack left out. */
+const POCKET_CUT = 4.4;
+
+/** Seconds between two cards of the cut. */
+const cutEach = (cards: number, pocket: boolean | undefined): number => (pocket ? Math.min(MOMENT.cutEach, POCKET_CUT / cards) : MOMENT.cutEach);
+
 /** Starts whichever clock belongs to the moment the game is in now. */
 function setClock(state: State, table: Table): void {
   const { game } = state;
-  if (state.announcing) return table.timer(MOMENT.announce);
+  const moment = table.pocket ? POCKET_MOMENT : MOMENT;
+  if (state.announcing) return table.timer(moment.announce);
   switch (game.phase) {
     case "cut":
-      return table.timer(game.cut.length * MOMENT.cutEach + MOMENT.cutEnd);
+      return table.timer(game.cut.length * cutEach(game.cut.length, table.pocket) + MOMENT.cutEnd);
     case "deal":
-      return table.timer(MOMENT.deal);
+      return table.timer(moment.deal);
     case "trick":
-      return table.timer(game.tricks.length === 5 ? MOMENT.lastTrick : MOMENT.trick);
+      return table.timer(game.tricks.length === 5 ? moment.lastTrick : sealed({ ...game, tookBy: tricksOf(game.tricks) }) ? moment.sealed : moment.trick);
     case "thrown":
-      return table.timer(MOMENT.thrown);
+      return table.timer(moment.thrown);
     case "result":
-      return table.timer(game.winner === null ? MOMENT.result : MOMENT.lastResult);
+      return table.timer(game.winner === null ? moment.result : moment.lastResult);
     case "over":
       return table.timer(null);
     default: {
       // Computer players keep their own time.
       if (table.seats[game.turn]?.bot) return table.timer(null);
-      if (game.phase === "play" && game.tricks.length === 4) return table.timer(MOMENT.lastCard);
+      if (game.phase === "play" && game.tricks.length === 4) return table.timer(moment.lastCard);
       const seconds = Number(table.options.clock);
       return table.timer(seconds > 0 ? seconds : null);
     }

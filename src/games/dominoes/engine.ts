@@ -9,7 +9,7 @@ import { shuffle } from "@/game/rng";
 import { by, placesBy, some, tell, turnClock, wins, type Talk } from "@/games/_shared/play";
 import type { PlayerId, Results, Table } from "@/hub/contract";
 import { endMatters, endsFor, fivesFor, lay, openNumbers, type End, type Placed } from "./line";
-import { ALL_TILES, anyOf, isDouble, noneOf, pipsIn, starter, tileName, type Tile } from "./tiles";
+import { anyOf, isDouble, noneOf, pipsIn, starter, tileName, TILES, type Highest, type Tile } from "./tiles";
 
 /** The tiles go round, and everybody has a first look. */
 const DEAL_SECONDS = 3;
@@ -26,8 +26,11 @@ const SCORE_SECONDS = 7;
 /** Drawing needs no thought, so with a turn clock it gets less of it. */
 const DRAW_CLOCK = 0.4;
 
-/** Tiles each: seven for two players, five for three or four. */
+/** Tiles each: seven for two players, five for everybody else. */
 export const tilesEach = (players: number): number => (players === 2 ? 7 : 5);
+
+/** Which set they play with. Double-six has 28 tiles, too few to go round five players and leave something to draw. */
+export const setFor = (players: number): Highest => (players > 4 ? 9 : 6);
 
 /** The value of the option "One hand". */
 const ONE_HAND = 1;
@@ -134,8 +137,8 @@ export const isForced = (s: State): boolean => s.phase === "play" && s.drawn !==
 
 /**
  * Nobody can play and nobody ever will. Either there is nothing left to draw,
- * or what is left won't help: that only happens when all seven tiles with the
- * open number are in the line for everybody to see.
+ * or what is left won't help: that only happens when every tile with the open
+ * number is in the line for everybody to see.
  */
 function isStuck(s: State): boolean {
   const left = [...Object.values(s.hands).flat(), ...(canDraw(s) ? s.boneyard : [])];
@@ -193,7 +196,7 @@ export function newMatch(order: PlayerId[], table: Table): State {
 }
 
 function deal(s: State, table: Table): State {
-  const tiles = shuffle(ALL_TILES, table.rng);
+  const tiles = shuffle(TILES[setFor(s.order.length)], table.rng);
   const each = tilesEach(s.order.length);
   s.hands = Object.fromEntries(s.order.map((id, i) => [id, tiles.slice(i * each, (i + 1) * each)]));
   s.boneyard = tiles.slice(s.order.length * each);

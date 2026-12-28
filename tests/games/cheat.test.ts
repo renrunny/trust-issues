@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { pack, rankOf, type Card } from "@/cards/cards";
 import { seededRng, shuffle } from "@/game/rng";
 import { believes, chooseCards, doubt } from "@/games/cheat/bot";
-import { CALLED, REVEAL_SECONDS, ROUNDS, SUMMARY_SECONDS, WINDOW_SECONDS, type State } from "@/games/cheat/engine";
+import { CALLED, POCKET_WINDOW_SECONDS, REVEAL_SECONDS, ROUNDS, SUMMARY_SECONDS, WINDOW_SECONDS, type State } from "@/games/cheat/engine";
 import meta from "@/games/cheat/meta";
 import rules, { type Move, type View } from "@/games/cheat/rules";
 import { isRefusal, type Options, type PlayerId, type Table as TableOf } from "@/hub/contract";
@@ -18,7 +18,7 @@ const CHEAT: Move = { type: "answer", answer: "cheat" };
 const play = (...cards: Card[]): Move => ({ type: "play", cards });
 
 class Table extends TestTable {
-  constructor(opts: { people: number; bots?: number; seed?: number; options?: Options; gameNo?: number }) {
+  constructor(opts: { people: number; bots?: number; seed?: number; options?: Options; gameNo?: number; pocket?: boolean }) {
     super(meta, rules, { ...opts, bots: opts.bots ?? 0 });
   }
   get state(): State {
@@ -1301,5 +1301,49 @@ describe("whole games", () => {
     const from = performance.now();
     for (let i = 0; i < 200; i++) rules.bot(v, t.state.current, rng, { now: 0, seats: [], options: {}, gameNo: 1, clock: null });
     expect((performance.now() - from) / 200).toBeLessThan(5);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+
+describe("without a TV", () => {
+  it("shows everybody which rank each player has to say next", () => {
+    const t = rigged({}, { turn: turnOf("Q") });
+    const says = () => Object.values(t.see(null).seats).map((x) => x.says);
+    expect(says()).toEqual(["Q", "K", "A", "2"]);
+    t.move("p1", play("2C"));
+    // Until everybody has answered, the queens are still p1's.
+    expect(says()).toEqual(["Q", "K", "A", "2"]);
+    t.answers();
+    expect(says()).toEqual(["3", "K", "A", "2"]);
+    // Whoever has had their last turn has nothing left to say.
+    const last = rigged({}, { turn: 4 * (ROUNDS - 1) + 2, current: "p2" });
+    expect(Object.values(last.see(null).seats).map((x) => x.says)).toEqual([null, ...last.state.order.slice(1).map((id) => last.see(id).seats[id].says)]);
+    expect(last.see(null).seats.p1.says).toBeNull();
+  });
+
+  it("leaves more time to answer, because the phone may be lying on the bar", () => {
+    for (const [pocket, seconds] of [
+      [false, WINDOW_SECONDS],
+      [true, POCKET_WINDOW_SECONDS],
+    ] as const) {
+      const t = new Table({ people: 4, pocket });
+      const { current, holding } = t.state;
+      t.move(current, play(holding[current][0]));
+      expect(t.clock).toBe(seconds);
+    }
+  });
+
+  it("shows the last hand before the game is over, for as long as people want to look", () => {
+    const t = new Table({ people: 3, pocket: true });
+    const s = t.state;
+    s.holding[s.current] = s.holding[s.current].slice(0, 1);
+    t.move(s.current, play(...s.holding[s.current]));
+    t.answers();
+    expect(t.state.phase).toBe("summary");
+    expect(t.over).toBe(false);
+    expect(t.clock).toBeGreaterThan(SUMMARY_SECONDS);
+    t.pass();
+    expect(t.over).toBe(true);
   });
 });

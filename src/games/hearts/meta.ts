@@ -33,6 +33,16 @@ const meta: GameMeta = {
     "Win every heart and the queen of spades, and everybody else gets 26 instead.",
     "Four hands, one of them without passing. Fewest points at the end wins.",
   ],
+  pocket: {
+    players: { max: 8, fillTo: 3 },
+    howto: [
+      "Everybody passes on three cards. Then play tricks, and follow suit if you can.",
+      "The highest card of the suit that was led takes the trick, and leads the next one.",
+      "Every heart you take costs a point. The queen of spades costs 13.",
+      "Nobody may lead a heart until somebody has thrown one away.",
+      "Take every heart and the queen, and everybody else gets 26 instead!",
+    ],
+  },
   scoring: "low",
   status: "ready",
   order: 20,

@@ -31,6 +31,15 @@ const meta: GameMeta = {
     "Nothing scores? Everything from this turn is gone.",
     "Reach the target, and everybody else gets one last turn. Highest score wins.",
   ],
+  pocket: {
+    howto: [
+      "Roll six dice and keep what scores. Ones are 100, fives are 50.",
+      "Three of a kind, three pairs and a straight pay more. Tap ? for the whole list.",
+      "Bank your points, or roll the rest for more. If nothing scores, they are all gone.",
+      "Watching? Shout \u201cRoll!\u201d or \u201cBank!\u201d at whoever has the dice.",
+      "Reach the target, and everybody else gets one last turn. Highest score wins.",
+    ],
+  },
   status: "ready",
   order: 14,
   color: "#ffb020",

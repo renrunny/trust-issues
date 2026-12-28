@@ -44,3 +44,16 @@ export function hiddenWords(n: number): string {
 export function listWords(names: readonly string[]): string {
   return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
+
+const NUMBERS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+
+/** "Two are back!" */
+export function backWords(n: number): string {
+  return `${cap(NUMBERS[n] ?? String(n))} are back!`;
+}
+
+/** The way it is said out loud, for a button: "seven fours". */
+export function sayBid(bid: Spoken): string {
+  // "One two" is counting.
+  return `${bid.count === 1 ? "a single" : (NUMBERS[bid.count] ?? bid.count)} ${faceName(bid.face, bid.count)}`;
+}

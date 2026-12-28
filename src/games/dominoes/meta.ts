@@ -14,7 +14,7 @@ const meta: GameMeta = {
       type: "choice",
       key: "target",
       label: "Play to",
-      hint: "200 points takes about half an hour, one hand about two minutes.",
+      hint: "200 points takes about half an hour with four, less with more. One hand takes about two minutes.",
       choices: [
         { value: 100, label: "100 points" },
         { value: 200, label: "200 points" },
@@ -46,6 +46,8 @@ const meta: GameMeta = {
   order: 16,
   color: "#a8c5ff",
   seating: "own",
+  // With five and more they play with the double-nine set.
+  pocket: { players: { max: 8, best: 4, fillTo: 2 }, minutes: 10 },
 };
 
 export default meta;

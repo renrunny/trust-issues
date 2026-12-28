@@ -46,7 +46,7 @@ export default defineRules<State, Move, View>({
   start: newMatch,
 
   move(s, me, move, table) {
-    if (handOver(s)) return refuse("This hand is over. Have a look at the TV.");
+    if (handOver(s)) return refuse("This hand is over. Have a look at the scores.");
     if (s.phase === "reveal") return refuse("Wait a moment, the cards are being turned over.");
     if (move.type === "play") {
       if (s.phase === "window") return refuse("Wait until the others have said whether they believe it.");

@@ -108,17 +108,16 @@
     max-width: 100%;
     margin-top: 0.2rem;
     overflow: hidden;
-    font-size: 0.8rem;
+    /* A long name gets smaller letters before it gets cut: Grandma and Grandpa have to stay two people. */
+    font-size: clamp(0.69rem, calc(var(--col) / (var(--len, 6) * 0.57)), 0.8rem);
     font-weight: 700;
     line-height: 1.2;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .pk-rail[data-crowd] .pk-name {
-    font-size: 0.72rem;
-    letter-spacing: -0.02em;
-    text-overflow: clip;
-  }
+  /* Cut to length already. Dots would cost another letter or two. */
+  .pk-rail[data-short] .pk-name { text-overflow: clip; }
+  .pk-rail[data-crowd] .pk-name { letter-spacing: -0.03em; }
   .pk-seat[data-me] .pk-name,
   .pk-seat[data-active] .pk-name {
     color: var(--color-gold);
@@ -230,7 +229,16 @@
     0% { transform: translateY(0.35rem); opacity: 0.2; }
     100% { transform: none; opacity: 1; }
   }
-  .pk-news > span { animation: pk-line 0.22s ease-out both; }
+  .pk-news > span {
+    display: -webkit-box;
+    overflow: hidden;
+    animation: pk-line 0.22s ease-out both;
+    -webkit-box-orient: vertical;
+    /* A third line would push the hand down. The whole sentence is a tap away. */
+    -webkit-line-clamp: 2;
+  }
+  /* A name stays in one piece: "Grandma Jo". */
+  .pk-news b { white-space: nowrap; }
   .pk-news > i {
     position: absolute;
     top: calc(50% - 0.35rem);
@@ -289,6 +297,14 @@
   }
   .pk-standings li { display: flex; min-width: 0; align-items: center; gap: 0.5rem; }
   .pk-standings b { color: var(--color-gold); font-variant-numeric: tabular-nums; }
+  /* The way back stays in sight when a sheet is taller than the phone. */
+  .pk .sheet > .btn:last-child {
+    position: sticky;
+    z-index: 2;
+    bottom: 0;
+    flex: none;
+    box-shadow: 0 0.3rem 0 var(--btn-ledge), 0 0.9rem 0 0.4rem var(--color-card);
+  }
   .pk-last figcaption { margin-bottom: 0.4rem; font-weight: 700; }
   .pk-last > div { display: flex; gap: 0.25rem; font-size: min(3.2rem, 10.5vw); }
   .pk-last span { display: flex; min-width: 0; max-width: 1.1em; flex: 1 1 0; flex-direction: column; }
@@ -309,6 +325,8 @@
   .pk-ask {
     /* Room for the button that turns the cards face down. */
     padding-inline: 2.3rem;
+    /* As high in grey as in gold: the table stays put when it becomes your turn. */
+    min-height: 1.62rem;
     color: var(--color-mute);
     font-size: 1.15rem;
     font-weight: 800;
@@ -316,6 +334,7 @@
     text-align: center;
     text-wrap: balance;
   }
+  .pk-own:not(:has(.pk-secret)) .pk-ask { padding-inline: 0.5rem; }
   .pk[data-mine] .pk-ask {
     color: var(--color-gold);
     font-family: var(--ff-display), ui-sans-serif, sans-serif;
@@ -323,6 +342,9 @@
   }
   .pk .pk-ask[data-why] {
     color: #ff9aac;
+    font-family: inherit;
+    /* Usually a whole sentence, and the buttons below may not move for it. */
+    font-size: 1rem;
     animation: pk-line 0.2s ease-out both;
   }
   .pk .tp-actions { padding: 0.35rem 0 0.2rem; }
@@ -349,6 +371,8 @@
   }
   .pk-peek {
     position: absolute;
+    /* Cards may have an order of their own. */
+    z-index: 9;
     top: 55%;
     left: 50%;
     padding: 0.4rem 1rem 0.5rem;
@@ -433,8 +457,12 @@
     white-space: nowrap;
   }
   .pk-sheet[data-crowd] .pk-scores td { height: 2.3rem; }
+  /* With three columns or more they stand closer, before the names get cut. */
+  .pk-scores tr:has(> :nth-child(5)) > :nth-child(n + 2) { padding-inline: 0.18rem; }
   /* The name takes what is left, and gives way first. */
   .pk-scores td:first-child { width: 100%; max-width: 0; }
+  .pk-pair { min-width: 0; font-size: 0.98rem; line-height: 1.15; white-space: normal; }
+  .pk-scores tr:has(> :nth-child(5)) .pk-pair { font-size: 0.85rem; }
   .pk-who { display: flex; min-width: 0; align-items: center; gap: 0.5rem; text-align: left; }
   .pk-scores tr[data-me] td { background: #ffffff12; }
   .pk-scores tr[data-me] td:first-child { border-radius: 0.7rem 0 0 0.7rem; }
@@ -461,6 +489,13 @@
     .pk-seat { padding-block: 0.25rem 0.15rem; }
     .pk-news { font-size: 0.92rem; }
     .pk-middle { gap: 0.25rem; }
+    .pk-ask { min-height: 1.5rem; font-size: 1.05rem; }
+    .pk[data-mine] .pk-ask { font-size: 1.25rem; }
+    .pk .pk-ask[data-why] { font-size: 0.92rem; line-height: 1.1; }
+    .pk-missed { gap: 0.2rem; font-size: 0.95rem; }
+    .pk-missed li + li { padding-top: 0.2rem; }
+    .pk-moment-title { font-size: 1.7rem; }
+    .pk-moment-sub { font-size: 1rem; line-height: 1.2; }
     .pk-facts dd { font-size: 1.2rem; }
     .pk .btn-lg { min-height: 3.2rem; }
     .pk .tp-number { min-height: 2.85rem; }
@@ -471,6 +506,7 @@
     }
     /* A card is known by its corner, so the button may lie on the hand. */
     .pk .tb-hand:not(:only-child) > .tb-row:last-child,
+    .pk .pk-covered .tb-hand > .tb-row:last-child,
     .pk .pk-own > .tb-hand > .tb-row:last-child { margin-bottom: -0.36em; }
     .pk-scores td,
     .pk-sheet[data-crowd] .pk-scores td { height: 2.05rem; }

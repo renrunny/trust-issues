@@ -1015,3 +1015,621 @@
 .he-example svg + svg {
   margin-left: -0.28em;
 }
+
+/* ------------------------------------------------------------------ */
+/* Without a TV: the table and my cards on one phone                   */
+/* ------------------------------------------------------------------ */
+
+/* In front of everybody: their chips, a word, or at the end their cards. */
+.he-pk-rail .pk-rail .pk-front {
+  min-height: 2.9rem;
+}
+.he-pk-bet {
+  display: flex;
+  height: 2.6rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  font-size: 0.95rem;
+}
+.he-pk-bet b,
+.he-pk-word {
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.he-pk-rail[data-many] :is(.he-pk-bet b, .he-pk-word) {
+  font-size: 0.75rem;
+}
+.he-pk-bet[data-all] b {
+  color: #ff9aac;
+}
+.he-pk-bet[data-plus] b {
+  color: var(--color-gold);
+}
+.he-pk-word {
+  display: flex;
+  height: 2.6rem;
+  align-items: flex-end;
+  color: var(--color-mute);
+}
+/* The round is over, and the bets go into the pot. */
+@keyframes he-pk-sweep {
+  0%, 40% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(6rem) scale(0.7); }
+}
+.he-pk-bet[data-sweep] {
+  animation: he-pk-sweep 1.2s cubic-bezier(0.5, 0, 0.6, 1) both;
+}
+/* The number stays behind: on its way it would lie on top of the news. */
+@keyframes he-pk-paid {
+  0%, 40% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.he-pk-bet[data-sweep] b {
+  animation: he-pk-paid 1.2s linear both;
+}
+.he-pk-open {
+  display: flex;
+  justify-content: center;
+  font-size: min(3.2rem, var(--col) * 0.59);
+  transition: opacity 0.3s;
+}
+@keyframes he-pk-flip {
+  0% { transform: scaleX(0.1); }
+  100% { transform: none; }
+}
+.he-pk-open > svg {
+  flex: none;
+  animation: he-pk-flip 0.35s ease-out both;
+}
+.he-pk-open > svg + svg {
+  margin-left: -0.36em;
+  animation-delay: 0.15s;
+}
+/* With so many there is no room for two side by side: the second lies below the corner of the first. */
+.he-pk-rail[data-many] .he-pk-open {
+  flex-direction: column;
+  align-items: center;
+  font-size: min(2.5rem, var(--card));
+}
+.he-pk-rail[data-many] .he-pk-open > svg + svg {
+  margin: -0.68em 0 0;
+}
+.he-pk-open[data-lost] {
+  opacity: 0.45;
+}
+
+/* The five in the middle. */
+.he-pk-board {
+  --board: min(4.1rem, 16.6vw);
+}
+.he-pk-board .he-slot {
+  inset: 0;
+  border-width: 2px;
+  border-radius: 0.1em;
+  font-size: 0.8rem;
+}
+.he-pk-pots {
+  display: grid;
+  width: 100%;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: end;
+  text-align: center;
+}
+.he-pk-pots:has(> .he-pk-pot) {
+  grid-template-columns: 2fr 3fr 2fr;
+}
+.he-pk-pots small {
+  display: block;
+  color: var(--color-mute);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.he-pk-pots b {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.he-pk-pots[data-many] b {
+  font-size: 0.95rem;
+}
+.he-pk-pot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: 1.35rem;
+}
+/* It has just gone to somebody. */
+.he-pk-pot[data-gone] {
+  visibility: hidden;
+}
+.he-pk-pot b {
+  color: var(--color-gold);
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+/* No more bets: who is ahead. */
+.he-pk-race {
+  display: grid;
+  width: 100%;
+  gap: 0.5rem 1rem;
+}
+.he-pk-race[data-many] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.he-pk-race li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.15rem;
+}
+.he-pk-race li > div {
+  min-width: 0;
+  flex: 1;
+}
+.he-pk-race p {
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.he-pk-race small {
+  margin-left: 0.5rem;
+  color: var(--color-mute);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.he-pk-race[data-many] small {
+  display: none;
+}
+.he-pk-race[data-many] li {
+  gap: 0.4rem;
+  font-size: 1rem;
+}
+.he-pk-race[data-many] p {
+  font-size: 0.8rem;
+}
+.he-pk-race[data-many] li > b {
+  width: 2.7rem;
+  font-size: 1.15rem;
+}
+.he-pk-race i {
+  display: block;
+  height: 0.55rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #ffffff1c;
+}
+.he-pk-race i span {
+  display: block;
+  height: 100%;
+  border-radius: 1rem;
+  background: var(--color-mute);
+  transform-origin: 0 0;
+  transition: transform 0.7s 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.he-pk-race [data-best] i span {
+  background: var(--color-gold);
+}
+.he-pk-race li > b {
+  width: 3.2rem;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.3rem;
+  font-weight: 800;
+  text-align: right;
+}
+.he-pk-race [data-best] > b {
+  color: var(--color-gold);
+}
+
+/* The hands are compared. */
+.he-pk-look {
+  display: grid;
+  min-height: 7rem;
+  place-items: center;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+.he-pk-verdict {
+  display: flex;
+  min-height: 7rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  color: var(--color-mute);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  animation: he-land 0.3s ease-out both;
+}
+.he-pk-verdict > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  font-size: 6.4rem;
+  text-align: left;
+}
+.he-pk-verdict > div > p {
+  min-width: 0;
+  color: var(--color-paper);
+  font-size: 1.1rem;
+}
+.he-pk-verdict > div b {
+  display: block;
+  color: var(--color-gold);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.08;
+}
+/* Mine: that deserves a stamp. */
+.he-pk-verdict[data-mine] > div b {
+  width: fit-content;
+  margin-bottom: 0.3em;
+  padding: 0.1em 0.4em 0.15em;
+  border-radius: 0.3em;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  white-space: nowrap;
+  transform: rotate(-3deg);
+  animation: ts-slam 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+/* Two who share it, or more than one pot. */
+.he-pk-verdict[data-many] > div {
+  font-size: 5rem;
+}
+.he-pk-verdict[data-many] > div b {
+  font-size: 1.6rem;
+}
+.he-pk-verdict > p b {
+  color: var(--color-gold);
+}
+
+/* My two cards, and what they are worth. */
+.he-pk-own {
+  display: flex;
+  min-height: 7.8rem;
+  flex-direction: column;
+  justify-content: center;
+}
+.he-pk-mine {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.35rem 0.4rem;
+}
+.he-pk-two {
+  display: flex;
+  gap: 0.05em;
+  padding-left: 0.05em;
+  font-size: 5rem;
+}
+.he-pk-two > :first-child {
+  transform: rotate(-3deg);
+}
+.he-pk-two > :last-child {
+  transform: rotate(3deg);
+}
+@keyframes he-pk-dealt {
+  0% { transform: translateY(-4rem) rotate(-24deg); }
+}
+.he-pk-two[data-fresh] > span {
+  animation: he-pk-dealt 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+.he-pk-two[data-fresh] > :last-child {
+  animation-delay: 0.2s;
+}
+.he-pk-best {
+  display: flex;
+  min-height: 3rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+}
+.he-pk-best small {
+  color: var(--color-mute);
+  font-size: 0.9rem;
+}
+.he-pk-best b {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.he-pk-best span {
+  margin-top: 0.15rem;
+  color: var(--color-mute);
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.he-pk-best .he-pk-debt {
+  color: #ff9aac;
+}
+
+/* How much to bet, in the place of the cards. */
+.he-pk-raise {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.he-pk-amount {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.4rem;
+}
+.he-pk-amount svg {
+  font-size: 1.3rem;
+}
+.he-pk-raise output small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-mute);
+  font-family: var(--ff-body), ui-sans-serif, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.he-pk-picks {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.35rem;
+}
+.he-pk-picks button {
+  min-height: 3.3rem;
+  border: 2px solid var(--color-line);
+  border-radius: 0.9rem;
+  background: var(--color-card);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.he-pk-picks b {
+  display: block;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+.he-pk-picks button[aria-pressed="true"] {
+  border-color: var(--color-gold);
+  color: var(--color-gold);
+}
+.he-pk-picks button[data-all] {
+  border-color: var(--color-coral);
+  color: #ff9aac;
+}
+.he-pk-ladder {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+/* As high as my cards, which it stands in for: the chips on the left, the words beside them. */
+.he-pk-own .he-sure {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0 1.1rem;
+  text-align: left;
+}
+.he-pk-own .he-sure > svg {
+  grid-row: span 2;
+}
+.he-pk-own .he-sure p:first-of-type {
+  align-self: end;
+}
+.he-pk-own .he-sure p:last-of-type {
+  max-width: 13rem;
+  align-self: start;
+  line-height: 1.25;
+}
+
+/* Before the last count. */
+.he-pk-owed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  font-size: 5.6rem;
+}
+.he-pk-owed > p {
+  position: relative;
+  padding: 0.45rem 0.9rem 0.55rem;
+  border-radius: 1rem;
+  background: #fff;
+  color: #22143f;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.he-pk-owed > p::before {
+  position: absolute;
+  top: calc(50% - 0.5rem);
+  right: calc(100% - 1px);
+  border: 0.5rem solid transparent;
+  border-right-color: #fff;
+  border-left: 0;
+  content: "";
+}
+
+/* The Loan Shark comes to the table. */
+.he-pk-shark {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+}
+.he-pk-shark > p {
+  position: relative;
+  max-width: 19rem;
+  padding: 0.6rem 1.1rem 0.7rem;
+  border-radius: 1.2rem;
+  background: #fff;
+  color: #22143f;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+.he-pk-shark > p::before {
+  position: absolute;
+  top: calc(100% - 1px);
+  right: 22%;
+  border: 0.7rem solid transparent;
+  border-top-color: #fff;
+  border-bottom: 0;
+  content: "";
+}
+.he-pk-shark > div {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.he-pk-shark ul {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  font-size: 6.2rem;
+}
+/* From three on they stand in a list, each with a face in front. */
+.he-pk-shark ul[data-many] {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.3rem;
+  font-size: 1.25rem;
+}
+.he-pk-shark li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.he-pk-shark [data-many] li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.5rem;
+  text-align: left;
+}
+.he-pk-shark [data-many] li > :first-child {
+  grid-row: span 2;
+}
+.he-pk-shark li :is(b, small) {
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.he-pk-shark li small {
+  color: #ff9aac;
+}
+.he-pk-shark li small[data-out] {
+  color: var(--color-mute);
+}
+.he-pk-lender {
+  font-size: 11rem;
+}
+.he-pk-case {
+  position: absolute;
+  right: 6.2rem;
+  bottom: -0.4rem;
+  font-size: 6.6rem;
+}
+
+/* With more than one of them he keeps the briefcase to himself, or it would stand in front of their names. */
+.he-pk-shark [data-crowd] ul:not([data-many]) {
+  gap: 0.4rem;
+  font-size: 4.8rem;
+}
+.he-pk-shark [data-crowd] li :is(b, small) {
+  font-size: 0.92rem;
+}
+.he-pk-shark [data-crowd] .he-pk-lender {
+  flex-shrink: 0;
+  font-size: 9.2rem;
+}
+.he-pk-shark [data-crowd] .he-pk-case {
+  right: 1.4rem;
+  font-size: 5.2rem;
+}
+
+/* As high as the buttons it stands in for. */
+.pk .he-idle {
+  padding-bottom: 0.2rem;
+}
+/* As high as when it is my turn, so that the cards stay where they are. */
+.pk:has(.he-pk-own) .pk-ask {
+  display: flex;
+  min-height: 1.65rem;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 1.9rem;
+}
+.pk:not([data-mine]):has(.he-pk-own) .pk-ask {
+  font-size: 1.05rem;
+}
+/* Beside the cards, where the words are. */
+.he-pk-own .pk-peek {
+  left: 72%;
+}
+@media (max-height: 39rem) {
+  .pk .he-idle { min-height: 3.2rem; }
+  .pk:not([data-mine]):has(.he-pk-own) .pk-ask { font-size: 1rem; }
+  .pk[data-mine]:has(.he-pk-own) .pk-ask { font-size: 1.3rem; }
+  .he-pk-rail .pk-rail .pk-front { min-height: 2.15rem; padding-top: 0.1rem; }
+  .he-pk-bet, .he-pk-word { height: 2.05rem; }
+  .he-pk-bet { font-size: 0.85rem; }
+  .he-pk-open { font-size: min(2.8rem, var(--col) * 0.59); }
+  .he-pk-board { --board: min(3.1rem, 13.4vw); }
+  /* On one line. */
+  .he-pk-pots { align-items: baseline; }
+  .he-pk-pot svg { display: none; }
+  .he-pk-pots small { display: inline; margin-right: 0.3rem; }
+  .he-pk-pots b { font-size: 1rem; }
+  .he-pk-pot b { font-size: 1.3rem; }
+  .he-pk-own { min-height: 5.8rem; }
+  .he-pk-mine { padding-block: 0.25rem 0.15rem; }
+  .he-pk-two { font-size: 3.7rem; }
+  .he-pk-best { gap: 0; }
+  .he-pk-raise { gap: 0.3rem; }
+  .he-pk-raise .tp-step { width: 3.4rem; height: 2.85rem; }
+  .he-pk-raise output { font-size: 1.8rem; }
+  .he-pk-raise output small { margin-top: 0; }
+  .he-pk-picks button { min-height: 2.8rem; }
+  .he-pk-look, .he-pk-verdict { min-height: 6rem; }
+  .he-pk-verdict { gap: 0.2rem; }
+  .he-pk-verdict > div,
+  .he-pk-verdict[data-many] > div { gap: 0.7rem; font-size: 3.4rem; }
+  .he-pk-verdict > div > p { font-size: 1rem; }
+  .he-pk-verdict > div b,
+  .he-pk-verdict[data-many] > div b { font-size: 1.4rem; }
+  .he-pk-verdict[data-many] > p { font-size: 0.95rem; }
+  .he-pk-verdict[data-two] > div { gap: 0.35rem; font-size: 3rem; }
+  .he-pk-verdict[data-two] > div b { font-size: 1.2rem; }
+  .he-pk-shark ul { font-size: 5rem; }
+  .he-pk-lender { font-size: 9rem; }
+  .he-pk-shark [data-crowd] ul:not([data-many]) { font-size: 4.4rem; }
+  .he-pk-shark [data-crowd] .he-pk-lender { font-size: 8.4rem; }
+  .he-pk-ladder { gap: 0.4rem; }
+  .he-pk-ladder .he-example { font-size: 1.7rem; }
+}

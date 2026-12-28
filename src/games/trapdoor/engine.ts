@@ -18,6 +18,11 @@ const REVEAL_SECONDS = 4;
 const STEPPING_SECONDS = 3;
 /** It holds, or it doesn't. */
 const LANDED_SECONDS = 3.5;
+/**
+ * Without a TV the cards and the walk are on everybody's own phone, and people
+ * have to look down first. At the end there is time for who lied how often.
+ */
+const POCKET_SECONDS = { reveal: 5, stepping: 3.6, landed: 4.6, tally: 9 } as const;
 
 /** Boards in a fresh trapdoor. One of them is rotten. */
 export const BOARDS = 6;
@@ -27,15 +32,16 @@ export const MOST = 3;
 export const POINTS = { right: 200, holds: 50, falls: -400 } as const;
 
 /**
- * deal: the TV names the rank, everyone looks at their new cards.
+ * deal: the rank is named, everyone looks at their new cards.
  * turn: one player puts cards down, or calls the play before them a lie.
  * lastcall: only one player still has cards, and the call makes itself.
  * reveal: the called cards are turned over.
  * stepping: the one who was wrong steps on their trapdoor. The outcome isn't decided yet.
  * landed: it held, or they fell.
+ * tally: only without a TV, after the last round: who won, and who lied how often.
  * over: all rounds are played.
  */
-export type Phase = "deal" | "turn" | "lastcall" | "reveal" | "stepping" | "landed" | "over";
+export type Phase = "deal" | "turn" | "lastcall" | "reveal" | "stepping" | "landed" | "tally" | "over";
 
 /** What one player has done so far tonight. */
 export interface Tally {
@@ -96,8 +102,9 @@ export interface State extends Talk {
 /* The pack, and the words for it                                      */
 /* ------------------------------------------------------------------ */
 
-/** The ranks in the pack. Jacks join in from five players on. */
+/** The ranks in the pack. Jacks join in from five players on, tens from seven. */
 export function ranksFor(players: number): Rank[] {
+  if (players > 6) return ["T", "J", "Q", "K", "A"];
   return players > 4 ? ["J", "Q", "K", "A"] : ["Q", "K", "A"];
 }
 
@@ -280,7 +287,7 @@ export function callLie(s: State, caller: PlayerId, table: Table): State {
   tell(s, accusation(s, by(caller), by(accused)), { sound: "knock", who: caller });
   tell(s, `${verdict(cards, wrong)} ${POINTS.right} points for ${by(winner)}.`, { sound: "reveal", who: winner });
   enter(s, "reveal");
-  table.timer(REVEAL_SECONDS);
+  table.timer(table.pocket ? POCKET_SECONDS.reveal : REVEAL_SECONDS);
   return s;
 }
 
@@ -295,7 +302,7 @@ function stepOn(s: State, table: Table): State {
   const risk = s.boards[who] === 1 ? "Only the rotten board is left." : `The chance of falling is 1 in ${s.boards[who]}.`;
   tell(s, `${by(who)} steps on the trapdoor. ${risk}`, { sound: "knock", who });
   enter(s, "stepping");
-  table.timer(STEPPING_SECONDS);
+  table.timer(table.pocket ? POCKET_SECONDS.stepping : STEPPING_SECONDS);
   return s;
 }
 
@@ -315,7 +322,7 @@ function land(s: State, table: Table): State {
     tell(s, `It holds. ${by(who)} gets ${POINTS.holds} points for their nerves.`, { sound: "good", who });
   }
   enter(s, "landed");
-  table.timer(LANDED_SECONDS);
+  table.timer(table.pocket ? POCKET_SECONDS.landed : LANDED_SECONDS);
   return s;
 }
 
@@ -324,6 +331,13 @@ function nextRound(s: State, table: Table): State {
   const places = placesBy(s.scores);
   const winners = places.filter((p) => p.place === 1).map((p) => by(p.id));
   tell(s, `That was the last round. ${inARow(winners)} ${wins(places)}.`, { sound: "win" });
+  if (!table.pocket) return finish(s, table);
+  enter(s, "tally");
+  table.timer(POCKET_SECONDS.tally);
+  return s;
+}
+
+function finish(s: State, table: Table): State {
   enter(s, "over");
   table.timer(null);
   return s;
@@ -342,6 +356,8 @@ export function turnPage(s: State, table: Table): State {
       return land(s, table);
     case "landed":
       return nextRound(s, table);
+    case "tally":
+      return finish(s, table);
     default:
       return s;
   }

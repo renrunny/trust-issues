@@ -22,11 +22,11 @@ export type Move = { type: "fold" } | { type: "check" } | { type: "call" } | { t
 /* ------------------------------------------------------------------ */
 
 /** Why somebody can't do anything now. Null if it is their turn. */
-function notNow(s: State, me: PlayerId): string | null {
+function notNow(s: State, me: PlayerId, table: Table): string | null {
   if (me in s.out) return "You are out of chips and out of credit. From here on you can only watch.";
   if (s.folded.includes(me)) return "You have folded. You are back in with the next hand.";
   if (s.phase === "bet") return s.turn === me ? null : "It isn't your turn yet.";
-  if (s.phase === "runout" || s.phase === "close") return "The betting is over for now. Watch the TV.";
+  if (s.phase === "runout" || s.phase === "close") return `The betting is over for now. Watch the ${table.pocket ? "cards" : "TV"}.`;
   return "Wait for the next hand to be dealt.";
 }
 
@@ -41,7 +41,7 @@ function tryRaise(s: State, me: PlayerId, to: number, table: Table): State | Ref
 }
 
 function tryMove(s: State, me: PlayerId, move: Move, table: Table): State | Refusal {
-  const not = notNow(s, me);
+  const not = notNow(s, me, table);
   if (not) return refuse(not);
   const price = owes(s, me);
   switch (move.type) {
@@ -93,6 +93,8 @@ export default defineRules<State, Move, View>({
       case "won":
       case "showdown":
         return game.nextHand(s, table);
+      case "count":
+        return game.over(s);
       default:
         return s;
     }

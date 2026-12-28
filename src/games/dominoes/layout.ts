@@ -1,5 +1,5 @@
 /**
- * Where every tile of the line lies on the TV.
+ * Where every tile of the line lies.
  *
  * The first tile lies in the middle. One arm grows to the right and turns down
  * at the edge, the other grows to the left and turns up, so the two can never
@@ -39,19 +39,37 @@ export interface Layout {
   h: number;
 }
 
-/** How far an arm may reach before it turns. */
+/** How far an arm may reach before it turns, on the TV. */
 const REACH = 8.4;
 /** Air between two tiles. */
 const GAP = 0.07;
 /** From one row to the next: a double sticks out on both sides of its row. */
 const ROW = 2.24;
-/** From the end of the last tile to the middle of the mark. */
-const MARK = 0.72;
+/** The same if the doubles lie along the line like all the others. */
+const FLAT_ROW = 1.3;
+/** How big a mark is on the TV. */
+const MARK = 1;
+/** Air between the last tile and the mark. */
+const SPACE = 0.22;
 
 type Laid = { x: number; y: number; lying: boolean; /** The end that matches is on the left or on top. */ inFirst: boolean };
 
+interface Way {
+  /** How far to go before turning. */
+  reach: number;
+  /** How big the mark is. */
+  mark: number;
+  /** Doubles lie along the line. It is less of a picture, but far more tiles fit in the same room. */
+  flat: boolean;
+}
+
 /** Lays the tiles of one arm, going right from `start`. */
-function arm(doubles: readonly boolean[], start: number): { laid: Laid[]; mark: At; turning: boolean } {
+function arm(doubles: readonly boolean[], start: number, { reach, mark: size, flat }: Way): { laid: Laid[]; mark: At; turning: boolean } {
+  const row = flat ? FLAT_ROW : ROW;
+  /** From the end of the last tile to the middle of the mark. */
+  const away = SPACE + size / 2;
+  /** A big mark hangs lower than its row, or it would lie on the row before, or on the other arm's mark at the end of that. */
+  const sink = Math.max(0, size / 2 - Math.min(row - (flat ? 0.5 : 1) - 0.1, row / 2 - 0.04));
   const laid: Laid[] = [];
   let edge = start;
   let y = 0;
@@ -59,33 +77,42 @@ function arm(doubles: readonly boolean[], start: number): { laid: Laid[]; mark: 
   /** The middle of the tile that turns the corner, while the next one goes under it. */
   let corner: number | null = null;
   for (const double of doubles) {
-    if (corner !== null) {
-      y += ROW;
+    if (corner !== null && flat) {
+      // Beside the lower half of the one that turned.
+      y += row;
+      dir = -dir;
+      laid.push({ x: corner + dir * (1.5 + GAP), y, lying: true, inFirst: dir > 0 });
+      edge = corner + dir * (2.5 + 2 * GAP);
+      corner = null;
+    } else if (corner !== null) {
+      y += row;
       dir = -dir;
       laid.push({ x: double ? corner : corner + dir * 0.5, y, lying: true, inFirst: dir > 0 });
       edge = corner + dir * ((double ? 1 : 1.5) + GAP);
       corner = null;
-    } else if (!double && dir * edge + 2 > REACH) {
+    } else if (!double && dir * edge + 2 > reach) {
       corner = edge + dir * 0.5;
-      laid.push({ x: corner, y: y + (ROW - 1) / 2, lying: false, inFirst: true });
+      laid.push({ x: corner, y: y + (flat ? row / 2 : (row - 1) / 2), lying: false, inFirst: true });
     } else {
       const long = double ? 1 : 2;
       laid.push({ x: edge + (dir * long) / 2, y, lying: !double, inFirst: dir > 0 });
       edge += dir * (long + GAP);
     }
   }
-  const mark = corner === null ? { x: edge + dir * (MARK - GAP), y } : { x: corner, y: y + (ROW + 1) / 2 + MARK };
+  const mark = corner === null ? { x: edge + dir * (away - GAP), y: y + sink } : { x: corner, y: y + (flat ? row / 2 + 1 : (row + 1) / 2) + away };
   return { laid, mark, turning: corner !== null };
 }
 
 const isDouble = (p: Placed): boolean => p.left === p.right;
 
-export function layOut(line: readonly Placed[], first: number): Layout {
-  const start = isDouble(line[first]) ? 0.5 : 1;
+/** The `way` is for a phone, where the line folds to the room there is and the ends are big enough for a thumb. */
+export function layOut(line: readonly Placed[], first: number, { reach = REACH, mark = MARK, flat = false }: Partial<Way> = {}): Layout {
+  const across = (p: Placed) => !flat && isDouble(p);
+  const start = across(line[first]) ? 0.5 : 1;
   const after = line.slice(first + 1);
   const before = line.slice(0, first).reverse();
-  const right = arm(after.map(isDouble), start + GAP);
-  const left = arm(before.map(isDouble), start + GAP);
+  const right = arm(after.map(across), start + GAP, { reach, mark, flat });
+  const left = arm(before.map(across), start + GAP, { reach, mark, flat });
 
   const spots: Spot[] = [
     ...before.map((placed, i) => {
@@ -93,16 +120,16 @@ export function layOut(line: readonly Placed[], first: number): Layout {
       const { x, y, lying, inFirst } = left.laid[i];
       return { placed, x: -x, y: -y, lying, a: inFirst ? placed.left : placed.right, b: inFirst ? placed.right : placed.left };
     }),
-    { placed: line[first], x: 0, y: 0, lying: !isDouble(line[first]), a: line[first].left, b: line[first].right },
+    { placed: line[first], x: 0, y: 0, lying: !across(line[first]), a: line[first].left, b: line[first].right },
     ...after.map((placed, i) => {
       const { x, y, lying, inFirst } = right.laid[i];
       return { placed, x, y, lying, a: inFirst ? placed.left : placed.right, b: inFirst ? placed.right : placed.left };
     }),
   ];
   const marks = { left: { x: -left.mark.x, y: -left.mark.y }, right: right.mark };
-  const beside = (mark: At, turning: boolean): At => (turning ? { x: mark.x - Math.sign(mark.x) * 1.05, y: mark.y } : { x: mark.x, y: mark.y - 0.82 });
+  const beside = (at: At, turning: boolean): At => (turning ? { x: at.x - Math.sign(at.x) * (mark / 2 + 0.55), y: at.y } : { x: at.x, y: at.y - (mark / 2 + 0.32) });
 
-  const boxes = [...spots.map((s) => ({ x: s.x, y: s.y, w: s.lying ? 1 : 0.5, h: s.lying ? 0.5 : 1 })), ...Object.values(marks).map((m) => ({ ...m, w: 0.6, h: 0.6 }))];
+  const boxes = [...spots.map((s) => ({ x: s.x, y: s.y, w: s.lying ? 1 : 0.5, h: s.lying ? 0.5 : 1 })), ...Object.values(marks).map((m) => ({ ...m, w: mark / 2 + 0.1, h: mark / 2 + 0.1 }))];
   const x0 = Math.min(...boxes.map((b) => b.x - b.w));
   const x1 = Math.max(...boxes.map((b) => b.x + b.w));
   const y0 = Math.min(...boxes.map((b) => b.y - b.h));

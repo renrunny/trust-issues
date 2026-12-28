@@ -41,6 +41,9 @@ const WON_SECONDS = 3.5;
 /** The hands are compared. */
 const SHOWDOWN_SECONDS = 9;
 
+/** Without a TV: everybody's chips, less what they borrowed, before the hub says who has won. The hub doubles it and lets people carry on. */
+const COUNT_SECONDS = 8;
+
 /** A bet or raise of this part of somebody's chips is one that the others remember. */
 const BIG_BET = 1 / 3;
 
@@ -317,7 +320,7 @@ function settle(s: State, result: HandResult): void {
 
 /** The pot has been watched. Whoever has nothing left sees the Loan Shark first, then the cards go round again. */
 export function nextHand(s: State, table: Table): State {
-  if (s.handNo === s.hands) return over(s, "That was the last hand.");
+  if (s.handNo === s.hands) return finished(s, "That was the last hand.", table);
   const broke = playing(s).filter((id) => s.chips[id] === 0);
   if (!broke.length) return dealAgain(s, table);
 
@@ -329,7 +332,7 @@ export function nextHand(s: State, table: Table): State {
   }
   for (const id of out) s.out[id] = s.handNo;
   if (out.length) tell(s, `${names(out)} ${out.length === 1 ? "is" : "are"} out of chips, and the Loan Shark is out of patience.`, { sound: "bad", who: out[0] });
-  if (playing(s).length === 1) return over(s, `${by(playing(s)[0])} has everything.`);
+  if (playing(s).length === 1) return finished(s, `${by(playing(s)[0])} has everything.`, table);
 
   clearTable(s);
   s.shark = { lent, out };
@@ -356,9 +359,18 @@ export function dealAgain(s: State, table: Table): State {
   return deal(s, table);
 }
 
-function over(s: State, line: string): State {
+/** The match is decided. A TV keeps the final count up, but phones alone switch to the hub's ending at once, so there it gets a step of its own. */
+function finished(s: State, line: string, table: Table): State {
+  tell(s, line, { sound: "win" });
+  if (!table.pocket) return over(s);
+  s.phase = "count";
+  s.beat++;
+  table.timer(COUNT_SECONDS);
+  return s;
+}
+
+export function over(s: State): State {
   s.phase = "over";
   s.beat++;
-  tell(s, line, { sound: "win" });
   return s;
 }

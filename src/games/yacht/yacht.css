@@ -540,3 +540,330 @@
 .yt-box[data-state="fresh"] > b {
   color: inherit;
 }
+
+/* ------------------------------------------------------------------ */
+/* On phones alone (pocket.tsx)                                        */
+/* ------------------------------------------------------------------ */
+
+.ytp-total {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  color: var(--color-paper);
+}
+.ytp-total svg {
+  font-size: 0.85rem;
+}
+/* Done, or a die that can't sit still. */
+.pk:has(.ytp-boxes) .pk-face em {
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+}
+.pk:has(.ytp-boxes) .pk-face em:has(svg) {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 1.05rem;
+  line-height: 0;
+}
+.pk-face em svg {
+  animation: yt-jig 0.62s ease-in-out infinite;
+}
+.pk:has(.ytp-boxes) .pk-ask {
+  padding-inline: 0;
+}
+/* Why a tap did nothing stays in one line, or it would push the card down under the button. */
+.pk:has(.ytp-boxes) .pk-ask[data-why] {
+  font-family: var(--ff-body), ui-sans-serif, sans-serif;
+  font-size: 0.95rem;
+  line-height: 1.62rem;
+}
+.pk-middle > .yt-tray {
+  width: 100%;
+}
+.pk-middle .yt-slot {
+  height: 5.1rem;
+}
+.pk-middle .yt-slot > svg {
+  font-size: 3.7rem;
+}
+.ytp-end {
+  color: var(--color-gold);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 2rem;
+}
+.ytp-room {
+  height: 4.2rem;
+}
+.ytp-then {
+  display: inline-block;
+  color: var(--color-mute);
+  font-size: 1rem;
+  font-weight: 700;
+}
+/* Two rows of three under a row of six. */
+.ytp-boxes {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+.ytp-boxes > li:nth-child(n + 7) {
+  grid-column: span 2;
+}
+.ytp-boxes .yt-box {
+  height: 3.6rem;
+  gap: 0.3rem;
+  padding: 0 0.35rem 0 0.3rem;
+  font-size: 0.8rem;
+}
+.ytp-boxes > li:nth-child(n + 7) > .yt-box {
+  gap: 0.25rem;
+}
+.ytp-boxes > li:nth-child(n + 7) > .yt-box > svg {
+  font-size: 1.15rem;
+}
+.ytp-boxes > li:nth-child(-n + 6) > .yt-box {
+  height: 4.2rem;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.1rem;
+  padding: 0;
+}
+.ytp-boxes > li:nth-child(-n + 6) > .yt-box > span {
+  display: none;
+}
+.ytp-boxes > li:nth-child(-n + 6) > .yt-box > b {
+  min-height: 1em;
+  text-align: center;
+}
+.ytp-boxes .yt-box > b {
+  min-width: 0;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.pk:has(.ytp-boxes) .tp-actions .btn {
+  min-height: 3.6rem;
+  padding-block: 0.3em;
+  font-size: 1.2rem;
+  line-height: 1.05;
+}
+
+/* What everybody rolled. */
+.ytp-show {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+.ytp-rolled {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+}
+.ytp-thrown {
+  display: flex;
+  gap: 0.14em;
+  font-size: 1.15rem;
+}
+.ytp-show .pk-sheet[data-crowd] .pk-scores {
+  font-size: 1rem;
+}
+.ytp-rolled small {
+  color: var(--color-mute);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+/* Five people or fewer: dice that can be read from the next stool. */
+.ytp-results {
+  --die: 2.3rem;
+}
+.ytp-results h1 {
+  font-size: 1.7rem;
+}
+.ytp-results > p {
+  font-size: 1.05rem;
+}
+.ytp-stars {
+  display: flex;
+  justify-content: center;
+  font-size: 7rem;
+  line-height: 0;
+}
+.ytp-results[data-n="4"] {
+  --die: 2.15rem;
+}
+.ytp-results[data-n="4"] .ytp-stars {
+  font-size: 4.4rem;
+}
+.ytp-results:is([data-n="2"], [data-n="3"]) {
+  --die: 2.5rem;
+}
+.ytp-results[data-n="5"] .ytp-stars {
+  display: none;
+}
+.ytp-throws {
+  text-align: left;
+}
+@keyframes ytp-throw {
+  0% { transform: translateY(0.6rem); opacity: 0.3; }
+  100% { transform: none; opacity: 1; }
+}
+.ytp-throws > li {
+  display: grid;
+  align-items: center;
+  padding: 0.35rem 0.5rem 0.45rem;
+  border-top: 1px solid var(--color-line);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 0.65rem;
+  row-gap: 0.2rem;
+  animation: ytp-throw 0.3s calc(var(--i) * 0.12s) ease-out both;
+}
+.ytp-throws > li[data-me] {
+  border-radius: 0.9rem;
+  background: #ffffff12;
+}
+.ytp-throws > li > svg,
+.ytp-throws > li > :first-child {
+  grid-row: 1 / span 2;
+  font-size: 1.5rem;
+}
+.ytp-throws p {
+  overflow: hidden;
+  font-size: 1.05rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ytp-throws b {
+  font-weight: 800;
+}
+.ytp-throws small {
+  margin-left: 0.3rem;
+  color: var(--color-mute);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.ytp-throws .ytp-thrown {
+  grid-row: 2;
+  grid-column: 2;
+  font-size: var(--die);
+}
+.ytp-plus {
+  color: var(--color-mute);
+  font-weight: 800;
+  text-align: right;
+}
+.ytp-throws [data-mark="good"] .ytp-plus {
+  color: var(--color-mint);
+}
+.ytp-throws [data-mark="bad"] .ytp-plus {
+  color: #ff9aac;
+}
+.ytp-sum {
+  color: var(--color-gold);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1;
+  text-align: right;
+}
+.ytp-yacht {
+  position: absolute;
+  z-index: 10;
+  inset: -0.5rem -0.25rem 0;
+}
+.ytp-yacht .pk-moment {
+  background: var(--color-ink);
+}
+.ytp-yacht .pk-moment-title {
+  font-size: 2.8rem;
+}
+.ytp-yacht .pk-moment > div > svg {
+  font-size: 7.5rem;
+}
+.ytp-five {
+  display: flex;
+  gap: 0.2em;
+  margin-top: 0.5rem;
+  font-size: 3.2rem;
+}
+
+@media (max-height: 39rem) {
+  .pk-middle .yt-slot {
+    height: 4.4rem;
+  }
+  .pk-middle .yt-slot > svg {
+    font-size: 3.2rem;
+  }
+  .pk:has(.ytp-boxes) .pk-ask[data-why] {
+    font-size: 0.9rem;
+    letter-spacing: -0.01em;
+  }
+  .ytp-boxes {
+    gap: 0.3rem;
+  }
+  .ytp-boxes .yt-box {
+    height: 2.9rem;
+  }
+  .ytp-boxes > li:nth-child(-n + 6) > .yt-box {
+    height: 3.5rem;
+  }
+  .ytp-boxes > li:nth-child(-n + 6) > .yt-box > svg {
+    font-size: 1.45rem;
+  }
+  .pk:has(.ytp-boxes) .tp-actions .btn {
+    min-height: 3.3rem;
+  }
+  .ytp-rolled {
+    gap: 0.1rem;
+  }
+  .ytp-rolled .ytp-thrown {
+    font-size: 1.05rem;
+  }
+  .ytp-rolled small {
+    font-size: 0.75rem;
+  }
+  .ytp-show .pk-sheet {
+    gap: 0.3rem;
+  }
+  .ytp-show .pk-sheet h1 {
+    font-size: 1.4rem;
+  }
+  .ytp-show .pk-scores {
+    font-size: 0.98rem;
+  }
+  .ytp-results,
+  .ytp-results:is([data-n="2"], [data-n="3"]) {
+    --die: 2.1rem;
+  }
+  .ytp-results[data-n="5"] {
+    --die: 1.75rem;
+  }
+  .ytp-results[data-n="2"] .ytp-stars {
+    font-size: 6rem;
+  }
+  .ytp-results[data-n="3"] .ytp-stars {
+    font-size: 4.6rem;
+  }
+  .ytp-results[data-n="4"] .ytp-stars {
+    display: none;
+  }
+  .ytp-throws > li {
+    padding-block: 0.22rem 0.28rem;
+    row-gap: 0.12rem;
+  }
+  .ytp-results[data-n="4"] {
+    --die: 2.3rem;
+  }
+  .ytp-throws p {
+    font-size: 1rem;
+  }
+  .ytp-sum {
+    font-size: 1.5rem;
+  }
+}

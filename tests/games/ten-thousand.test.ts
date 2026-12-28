@@ -23,7 +23,7 @@ const BANK: Move = { type: "bank" };
 const PLAY_ON: Move = { type: "leftovers" };
 const keep = (dice: number[], then?: "roll" | "bank"): Move => ({ type: "keep", dice, ...(then ? { then } : {}) });
 
-function sit(people = 3, opts: { seed?: number; options?: Options; gameNo?: number } = {}): TestTable {
+function sit(people = 3, opts: { seed?: number; options?: Options; gameNo?: number; pocket?: boolean } = {}): TestTable {
   return new TestTable(meta, rules as AnyRules, { people, bots: 0, ...opts });
 }
 
@@ -719,6 +719,104 @@ describe("the commentary", () => {
     // Nothing new about being in front.
     banks(t, "123344", [0]);
     expect(lines(t).at(-1)).toBe("{p1} keeps a one, banks 100 and has 700.");
+  });
+});
+
+/* ------------------------------------------------------------------ */
+
+describe("on phones alone", () => {
+  const shout = (say: "roll" | "bank"): Move => ({ type: "shout", say });
+  const bar = (people = 3, options: Options = {}) => sit(people, { pocket: true, options });
+  /** How long the picture that is up now stays, in ms. */
+  const up = (t: TestTable) => t.table.clock!.total;
+
+  it("doesn't keep people waiting for long, because a turn comes round slowly", () => {
+    const t = bar();
+    throws(t, "144264");
+    throws(t, "23", keep([0, 1, 2, 5], "roll"));
+    expect(see(t)).toMatchObject({ phase: "bust", stake: 500 });
+    expect(up(t)).toBe(2400);
+    t.pass();
+    // This one costs nothing.
+    throws(t, "223466");
+    expect(see(t)).toMatchObject({ phase: "bust", stake: 0 });
+    expect(up(t)).toBe(1800);
+    t.pass();
+    throws(t, "144264").move("p3", keep([0], "bank"));
+    expect(up(t)).toBe(1600);
+    t.pass();
+    stateOf(t).scores.p1 = 4900;
+    throws(t, "144264").move("p1", keep([0], "bank"));
+    expect(see(t)).toMatchObject({ phase: "banked", lastRound: { by: "p1" } });
+    expect(up(t)).toBe(3500);
+  });
+
+  it("shows everybody how it would stand with everything that scores", () => {
+    const t = throws(bar(), "144264");
+    expect(see(t, "p2").ahead).toEqual({ stake: 500, dice: 2, bust: percent(chanceOfBust(2)) });
+    throws(t, "23", keep([0, 1, 2, 5], "roll"));
+    expect(see(t).ahead).toBeNull();
+  });
+
+  it("lets everybody else shout what they would do, until the dice roll again", () => {
+    const t = throws(bar(), "144264");
+    const { step } = t;
+    t.move("p2", shout("bank"));
+    t.move("p3", shout("bank"));
+    t.move("p3", shout("roll"));
+    expect(see(t, "p1").shouts).toEqual({ p2: "bank", p3: "roll" });
+    // It changes nothing else, and no picked dice are lost.
+    expect(t.step).toBe(step);
+    expect(see(t)).toMatchObject({ phase: "pick", turn: "p1", stake: 0 });
+    throws(t, "23", keep([0, 1, 2, 5], "roll"));
+    // Whoever said so gets to say so.
+    expect(see(t)).toMatchObject({ phase: "bust", shouts: {}, told: ["p2"] });
+    t.pass();
+    expect(see(t)).toMatchObject({ turn: "p2", shouts: {}, told: [] });
+  });
+
+  it("knows when shouting makes no sense", () => {
+    const t = bar();
+    expect(refused(t, "p2", shout("bank"))).toBe("There is nothing to bank yet.");
+    t.move("p2", shout("roll"));
+    expect(refused(t, "p1", shout("roll"))).toBe("The dice are yours, so it's all up to you.");
+    throws(t, "144264").move("p1", keep([0], "bank"));
+    expect(refused(t, "p2", shout("bank"))).toBe("Too late, that turn is over.");
+    // With a TV there is no such thing.
+    const tv = throws(sit(), "144264");
+    expect(refused(tv, "p2", shout("bank"))).toBe("It's not your turn yet.");
+    expect(refused(tv, "p1", shout("bank"))).toBe("The dice are yours.");
+    expect(see(tv)).toMatchObject({ shouts: {}, told: [] });
+  });
+
+  it("leaves the totals out of the commentary, because they are always in sight", () => {
+    const t = banks(bar(), "144264", [0]);
+    expect(lines(t).at(-1)).toBe("{p1} keeps a one, banks 100 and takes the lead.");
+    banks(t, "144264", [0]);
+    expect(lines(t).at(-1)).toBe("{p2} keeps a one, banks 100 and draws level.");
+    banks(t, "533426", [0]);
+    expect(lines(t).at(-1)).toBe("{p3} keeps a five, banks 50.");
+  });
+
+  it("doesn't send anybody to a TV", () => {
+    const t = throws(bar(), "223466");
+    expect(refused(t, "p1", ROLL)).toBe("Your turn is over.");
+    expect(refused(throws(sit(), "223466"), "p1", ROLL)).toBe("Your turn is over. Look up at the TV.");
+  });
+
+  it("shows the last scores before the game is over, and names the winner once", () => {
+    const t = bar(2);
+    Object.assign(stateOf(t).scores, { p1: 4900, p2: 4000 });
+    banks(t, "123344", [0]);
+    throws(t, "223466").pass();
+    expect(t.over).toBe(false);
+    expect(see(t)).toMatchObject({ phase: "scores", next: null, chase: null, roll: null, summary: { line: "{p1} wins with 5,000." } });
+    expect(t.table.clock).toMatchObject({ total: 14_000, reading: true });
+    expect(refused(t, "p2", ROLL)).toBe("The game is over.");
+    t.pass();
+    expect(t.over).toBe(true);
+    expect(lines(t).filter((line) => line.includes("wins with"))).toHaveLength(1);
+    expect(t.table.results!.headline).toContain("wins with 5,000");
   });
 });
 

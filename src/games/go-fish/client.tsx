@@ -1,40 +1,22 @@
 "use client";
 
-/** Go Fish on the TV and on the phones. */
+/** Go Fish on the TV, on the phones, and on phones alone. */
 
-import { useState } from "react";
 import { Line, plain } from "@/games/_shared/news";
 import { PhoneScreen, Rest, Turn, useWhy } from "@/games/_shared/Phone";
 import { Fact, Stage } from "@/games/_shared/Tv";
-import { defineClient, type PlayerId, type SeatView, type TableView } from "@/hub/contract";
-import type { Rank } from "@/cards/cards";
+import { defineClient, type SeatView, type TableView } from "@/hub/contract";
 import { Ending } from "./Ending";
 import { Night } from "./Night";
 import { Faces, Laid, MyBooks, Ranks, Story } from "./PhoneParts";
-import type { MyView, Move, View } from "./rules";
+import { isDone, usePick } from "./pick";
+import { Pocket } from "./pocket";
+import type { Move, View } from "./rules";
 import { Scene } from "./Scene";
 import { manyOf } from "./words";
 import "./go-fish.css";
 
 const ALL = 13;
-
-/** What is picked: kept while others have their turn, for as long as it can still be asked. */
-function usePick(mine: MyView) {
-  const [pick, setPick] = useState<{ target: PlayerId | null; rank: Rank | null }>({ target: null, rank: null });
-  const open = mine.targets.filter((x) => x.ok);
-  // With one person to ask there is nothing to pick.
-  const only = open.length === 1 ? open[0].id : null;
-  const target = only ?? (open.some((x) => x.id === pick.target) ? pick.target : null);
-  const rank = mine.ranks.length === 1 ? mine.ranks[0].rank : mine.ranks.some((x) => x.rank === pick.rank) ? pick.rank : null;
-  return {
-    target,
-    rank,
-    pickTarget: (id: PlayerId) => setPick((p) => ({ ...p, target: id })),
-    pickRank: (r: Rank) => setPick((p) => ({ ...p, rank: r })),
-    /** Just asked: still after the same rank, but from somebody else. With nobody else to ask, after something else. */
-    asked: () => setPick({ target: null, rank: only ? null : rank }),
-  };
-}
 
 /** The first sentence is the headline, the rest goes below it. Split before the names are filled in: some have a full stop. */
 function Prompt({ view, table, mine, instead }: { view: View; table: TableView; mine: boolean; /** Only this, for a moment, or only the headline if it is null. */ instead?: string | null }) {
@@ -45,12 +27,6 @@ function Prompt({ view, table, mine, instead }: { view: View; table: TableView; 
       <Turn mine={mine} title={title} sub={rest && instead === undefined ? plain(rest, table) : undefined} />
     </div>
   );
-}
-
-/** No cards and an empty pond. Giving away or laying down the last ones comes first: that is still being shown. */
-function isDone(view: View, me: PlayerId): boolean {
-  const busy = view.phase === "answered" ? view.request?.target === me : view.laid.some((b) => b.who === me);
-  return view.players[me].out && !busy;
 }
 
 function Doing({ view, table, me }: { view: View; table: TableView; me: SeatView }) {
@@ -132,4 +108,6 @@ export default defineClient<View, Move>({
       </PhoneScreen>
     );
   },
+
+  Pocket,
 });

@@ -9,7 +9,7 @@ import type { Summary, View } from "./rules";
 import { cost, QUEEN } from "./words";
 
 /** Somebody who has every point so far, and a few of them, may well have wanted her. */
-function onPurpose(view: View, who: PlayerId): boolean {
+export function onPurpose(view: View, who: PlayerId): boolean {
   return view.seats.every((s) => (s.id === who ? s.points >= 3 : s.points <= 0));
 }
 
@@ -29,7 +29,7 @@ export function QueenLands({ view, table }: { view: View; table: TableView }) {
 }
 
 /** Where the hearts come down, in percent, and when. */
-const RAIN = [6, 15, 24, 33, 42, 51, 60, 69, 78, 87, 95, 38, 72];
+export const RAIN = [6, 15, 24, 33, 42, 51, 60, 69, 78, 87, 95, 38, 72];
 
 export function MoonShot({ summary, table }: { summary: Summary; table: TableView }) {
   const hero = table.who(summary.moon!);

@@ -572,3 +572,391 @@
 .hrt-last-cards:has(> :nth-child(5)) {
   font-size: 1.65rem;
 }
+
+/* ------------------------------------------------------------------ */
+/* Phones without a TV                                                 */
+/* ------------------------------------------------------------------ */
+
+/* Only there to hang these styles on: the frame is the shared one (_shared/pocket.css). */
+.hrt-pk {
+  display: contents;
+}
+/*
+ * Up to seventeen cards in two rows: a corner of each is all anyone needs. The
+ * second row lies on the first, and the button on the feet of the second.
+ */
+.hrt-pk .tb-hand {
+  --cw: clamp(4rem, 20vw, 5.4rem);
+  isolation: isolate;
+  padding-top: calc(var(--cw) * 0.25);
+  margin-bottom: calc(var(--cw) * -0.2);
+}
+.hrt-pk .tb-row + .tb-row {
+  margin-top: calc(var(--cw) * -0.8 - 0.5rem);
+  margin-bottom: calc(var(--cw) * -0.5);
+}
+/* A lifted card leaves the sentence above the hand alone. */
+.hrt-pk .tb-slot[aria-pressed="true"] {
+  top: 0.35rem;
+}
+/* Two lines and no more, or the hand would jump. The rest is a tap away. */
+.hrt-pk .pk-news > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* It says what the line of news says, and needs the room. */
+.hrt-pk .pk-moment {
+  top: -3.2rem;
+}
+
+/* Everybody. */
+.hrt-pk-ready {
+  display: flex;
+  margin-top: 0.2rem;
+  font-size: min(1.4rem, (100vw - 1.5rem) / 8 * 0.42);
+  animation: hrt-land 0.3s cubic-bezier(0.2, 1, 0.4, 1) both;
+}
+@keyframes hrt-land {
+  0% { transform: scale(1.5); }
+  100% { transform: none; }
+}
+.hrt-pk-ready > * + * {
+  margin-left: -0.62em;
+}
+.hrt-pk .pk-face em:has(> svg) {
+  padding: 0;
+}
+.hrt-pk-spade {
+  width: 0.95rem;
+  height: 1.05rem;
+  padding: 0.05rem;
+}
+.hrt-pk .hrt-pk-moon {
+  font-size: 1.15rem;
+}
+.hrt-pk .pk-face em:has(> .hrt-pk-moon) {
+  background: var(--color-ink);
+}
+
+/* The middle: may hearts be led, what does this trick cost, and who has the queen. */
+.hrt-pk-middle {
+  display: grid;
+  width: 100%;
+  max-width: 24rem;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.6rem;
+}
+/* Two cards to look out for: they need the room more than the middle does. */
+.hrt-pk-middle[data-jack] {
+  grid-template-columns: auto auto minmax(0, 1fr);
+}
+.hrt-pk-wanted {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 2.6rem;
+}
+.hrt-pk-wanted > svg {
+  flex: none;
+}
+.hrt-pk-wanted > p {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--color-mute);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hrt-pk-wanted[data-caught] > svg {
+  opacity: 0.5;
+}
+.hrt-pk-wanted[data-caught="bad"] > p {
+  color: #ff9aac;
+}
+.hrt-pk-wanted[data-caught="good"] > p {
+  color: var(--color-mint);
+}
+.hrt-pk-two {
+  display: flex;
+  min-width: 0;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.hrt-pk-stakes {
+  display: flex;
+  min-width: 6rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--color-mute);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.hrt-pk-stakes .hrt-cost {
+  min-width: 3.6rem;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 2.2rem;
+  line-height: 1.25;
+  text-align: center;
+}
+.hrt-pk-stakes .hrt-cost[data-none] {
+  background: #ffffff18;
+  color: var(--color-mute);
+  animation: none;
+}
+.hrt-pk-left .hrt-pips {
+  grid-template-columns: repeat(13, 1em);
+  justify-content: center;
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+/* Three cards for somebody else. */
+.hrt-pk-parcel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.hrt-pk-places {
+  display: flex;
+  gap: 0.35rem;
+  font-size: 3.4rem;
+}
+.hrt-pk-places button {
+  display: block;
+  line-height: 0;
+}
+.hrt-pk-person {
+  font-size: 4.6rem;
+}
+
+/* The queen lands on somebody. */
+@keyframes hrt-pk-slap {
+  0% { transform: translate(5rem, -4rem) rotate(50deg) scale(1.5); }
+  100% { transform: rotate(9deg); }
+}
+.hrt-pk-slap {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.6rem;
+  font-size: 3.2rem;
+  transform: rotate(9deg);
+  animation: hrt-pk-slap 0.4s 0.15s cubic-bezier(0.3, 0.9, 0.3, 1) backwards;
+}
+.hrt-pk .pk-moment-title {
+  max-width: 12.4rem;
+}
+
+/* The points. */
+.hrt-pk-caught {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  vertical-align: middle;
+}
+.hrt-pk-caught > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+.hrt-pk-caught > svg {
+  font-size: 1.2rem;
+}
+.hrt-pk-faces {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.6rem;
+  font-size: 4.4rem;
+  line-height: 0;
+}
+.hrt-pk-faces > :nth-child(2) {
+  font-size: 0.78em;
+}
+.hrt-pk .pk-sheet[data-crowd] .hrt-pk-faces {
+  font-size: 3.1rem;
+}
+.hrt-pk .pk-sheet[data-crowd] .pk-scores td {
+  height: 1.75rem;
+  padding-block: 0;
+}
+/* No line with a single word on it. */
+.hrt-pk .pk-missed li {
+  text-wrap: balance;
+}
+.hrt-pk-shot {
+  display: inline-block;
+  padding: 0.1em 0.45em 0.15em;
+  border-radius: 0.3em;
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+  font-size: 1.9rem;
+  line-height: 1.05;
+  transform: rotate(-3deg);
+  animation: ts-slam 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.hrt-pk-shot[data-tone="mint"] {
+  background: var(--color-mint);
+  color: var(--color-mint-ink);
+}
+.hrt-pk-shot[data-tone="coral"] {
+  background: var(--color-coral);
+  color: #fff;
+}
+/* With three or four rows there is room for a bigger character. */
+.hrt-pk-faces[data-few] {
+  font-size: 5.8rem;
+}
+/* The moon behind whoever shot it, and the hearts coming down. */
+.hrt-pk-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  line-height: 0;
+}
+.hrt-pk-head > .hrt-pk-lunar {
+  flex: none;
+  font-size: 3.6rem;
+}
+.hrt-pk-lunar {
+  border-radius: 50%;
+  background: radial-gradient(circle at 78% 26%, #e3bf55 0 6%, transparent 6.5%), radial-gradient(circle at 24% 70%, #e3bf55 0 9%, transparent 9.5%), radial-gradient(circle at 36% 30%, #fff6c4, #ffe07a 70%);
+  box-shadow: 0 0 2rem #ffe58a77;
+}
+.hrt-pk .pk-sheet {
+  position: relative;
+  z-index: 1;
+}
+.hrt-pk-sky {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hrt-pk-sky .hrt-rain {
+  font-size: 1.4rem;
+}
+
+/* Six letters of a name, with eight people side by side. */
+.hrt-pk .pk-rail[data-crowd] .pk-name {
+  font-size: 0.7rem;
+  letter-spacing: -0.05em;
+}
+.hrt-pk .pk[data-mine] .pk-ask {
+  font-size: 1.28rem;
+}
+@media (max-height: 42rem) {
+  .hrt-pk .pk-rail {
+    --card: min(3.3rem, var(--col) - 0.15rem);
+  }
+}
+/* The way back stays in sight when a sheet is taller than the phone. */
+.hrt-pk .sheet > .btn:last-child {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  flex: none;
+  box-shadow: 0 0.3rem 0 var(--btn-ledge), 0 0.9rem 0 0.4rem var(--color-card);
+}
+@media (max-height: 39rem) {
+  /* "What did I miss?" with its button in sight. */
+  .hrt-pk .pk-missed {
+    gap: 0.2rem;
+    font-size: 0.95rem;
+  }
+  .hrt-pk .pk-missed li + li {
+    padding-top: 0.2rem;
+  }
+  .hrt-pk .pk-ask {
+    font-size: 1.05rem;
+  }
+  .hrt-pk .pk {
+    gap: 0.2rem;
+  }
+  .hrt-pk .tb-hand {
+    --cw: clamp(4rem, 19vw, 4.7rem);
+  }
+  .hrt-pk .tb-row + .tb-row {
+    margin-bottom: calc(var(--cw) * -0.64);
+  }
+  .hrt-pk .pk-name {
+    letter-spacing: -0.035em;
+  }
+  .hrt-pk .pk-own {
+    gap: 0.2rem;
+  }
+  .hrt-pk .pk-moment-sub {
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+  .hrt-pk .pk[data-mine] .pk-ask {
+    font-size: 1.2rem;
+  }
+  .hrt-pk .pk-rail {
+    --card: min(2.65rem, var(--col) - 0.15rem);
+  }
+  .hrt-pk-wanted {
+    gap: 0.1rem;
+    font-size: 1.9rem;
+  }
+  /* The words beside the drawings, not under them. */
+  .hrt-pk-middle:not([data-jack]) .hrt-pk-wanted {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.35rem;
+  }
+  .hrt-pk-wanted > p,
+  .hrt-pk-stakes {
+    font-size: 0.8rem;
+  }
+  .hrt-pk-stakes .hrt-cost {
+    font-size: 1.7rem;
+  }
+  .hrt-pk-left .hrt-pips {
+    font-size: 0.95rem;
+  }
+  .hrt-pk-places {
+    font-size: 2.7rem;
+  }
+  .hrt-pk-person {
+    font-size: 3.4rem;
+  }
+  .hrt-pk-faces,
+  .hrt-pk-faces[data-few] {
+    font-size: 3.6rem;
+  }
+  .hrt-pk .pk-sheet[data-crowd] .hrt-pk-faces {
+    display: none;
+  }
+  .hrt-pk .pk-sheet[data-crowd] {
+    gap: 0.15rem;
+  }
+  .hrt-pk .pk-sheet[data-crowd] .pk-scores td {
+    height: 1.7rem;
+    padding-block: 0;
+  }
+  .hrt-pk .pk-sheet[data-crowd] .pk-who > :first-child > * {
+    font-size: 0.82rem;
+  }
+  .hrt-pk-head > .hrt-pk-lunar {
+    font-size: 2.9rem;
+  }
+  .hrt-pk-slap {
+    right: 0.1rem;
+    font-size: 2.8rem;
+  }
+  .hrt-pk-shot {
+    font-size: 1.5rem;
+  }
+}

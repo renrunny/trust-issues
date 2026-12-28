@@ -7,7 +7,7 @@ import { chooseMove } from "./bot";
 import * as game from "./engine";
 import type { Happened, HandRecord, How, State } from "./engine";
 import { endMatters, endsFor, openNumbers, type End, type Placed } from "./line";
-import { anyOf, tileName, type Tile } from "./tiles";
+import { anyOf, tileName, type Highest, type Tile } from "./tiles";
 import { viewFor } from "./view";
 
 export type { Happened, HandRecord, How, State } from "./engine";
@@ -26,7 +26,7 @@ export type Move =
 
 /** One of the two places where a tile can be put down. */
 export interface OpenEnd {
-  /** The number to match, 0 (blank) to 6. */
+  /** The number to match, from 0 (blank). */
   number: number;
   /** A double lies there. */
   double: boolean;
@@ -84,7 +84,7 @@ export interface MyTile {
 
 /** What only the owner of a hand is told. */
 export interface MyView {
-  /** My tiles, sorted for holding: the sixes first. */
+  /** My tiles, sorted for holding: the highest number first. */
   hand: MyTile[];
   /** The dots on them, which is what they cost if somebody else goes out. */
   pips: number;
@@ -129,6 +129,8 @@ export interface View {
   handNo: number;
   /** Points that end the match, or null if it is a single hand. */
   target: number | null;
+  /** The highest number in the set they play with: 6, or 9 with five players and more. */
+  highest: Highest;
   /** Whoever can't play draws until they can. If not, they just pass. */
   drawing: boolean;
   /** "All fives" is on. */
@@ -194,7 +196,7 @@ function tryPlay(s: State, me: PlayerId, tile: Tile, end: End | undefined, table
 
 function act(s: State, me: PlayerId, move: Move, table: Table): State | Refusal {
   if (s.phase === "deal") return refuse("The tiles are still going round. One moment.");
-  if (s.phase === "end" || s.phase === "score") return refuse("This hand is over. Look up, the dots are being counted.");
+  if (s.phase === "end" || s.phase === "score") return refuse(`This hand is over. ${table.pocket ? "The" : "Look up, the"} dots are being counted.`);
   if (s.turn !== me) return refuse("It isn't your turn yet.");
   if (s.phase === "drawn") return refuse("That one doesn't fit. You can draw again in a moment.");
   if (s.phase === "pass") return refuse("You can't play this time, so you pass.");

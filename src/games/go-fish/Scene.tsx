@@ -74,7 +74,7 @@ export function Scene({ view, table }: { view: View; table: TableView }) {
 /* The people                                                          */
 /* ------------------------------------------------------------------ */
 
-function moodOf(view: View, seat: SeatView): Mood {
+export function moodOf(view: View, seat: SeatView): Mood {
   if (seat.gone) return "asleep";
   const q = view.request;
   const [asker, target] = [q?.asker === seat.id, q?.target === seat.id];
@@ -198,7 +198,7 @@ function Fan({ cards }: { cards: readonly string[] }) {
   );
 }
 
-function Splash() {
+export function Splash() {
   return (
     <svg viewBox="-60 -60 120 80" aria-hidden className="gf-splash">
       <g fill="#dff6ff" stroke={INK} strokeWidth="3" strokeLinejoin="round">
@@ -270,7 +270,7 @@ function NewBooks({ view, spotOf, layout: { pond, jetty } }: { view: View; spotO
 }
 
 /** Light from behind, for good news. */
-function Rays() {
+export function Rays() {
   return (
     <svg viewBox="-100 -100 200 200" aria-hidden className="gf-rays">
       <g>

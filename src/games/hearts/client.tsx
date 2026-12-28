@@ -11,6 +11,7 @@ import { HeartSign } from "./art";
 import { Between, Trick } from "./Between";
 import { MoonShot, QueenLands } from "./Moments";
 import { Passing } from "./Passing";
+import { Pocket } from "./pocket";
 import { LookPhone, PassPhone, PlayPhone, ScorePhone } from "./PhoneParts";
 import { Caught, Total } from "./Plate";
 import type { Move, SeatInfo, View } from "./rules";
@@ -98,6 +99,8 @@ export default defineClient<View, Move>({
       </div>
     );
   },
+
+  Pocket,
 
   Phone(props) {
     if (props.view.summary) return <ScorePhone {...props} />;

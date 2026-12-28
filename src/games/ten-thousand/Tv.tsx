@@ -2,12 +2,12 @@
 
 /** Ten Thousand on the TV: the player on turn and their dice on the left, the race on the right. */
 
-import { useEffect, useRef, useState } from "react";
 import { Line } from "@/games/_shared/news";
 import { Fact, Moment, ScoreSheet, Stage } from "@/games/_shared/Tv";
 import { Character, cx, fmt, listNames, type Mood } from "@/hub/kit";
 import type { TableView, TvProps } from "@/hub/contract";
 import { Cup, Flame } from "./art";
+import { Climb } from "./Climb";
 import { lie, looseOf, Shelf, Tray, Tumbler } from "./DiceTray";
 import { Race } from "./Race";
 import type { View } from "./view";
@@ -57,7 +57,7 @@ function nowLine(view: View): string | null {
 /* Whose turn, and what is at stake                                    */
 /* ------------------------------------------------------------------ */
 
-const MOODS: Record<View["phase"], Mood> = { ready: "happy", rolling: "shock", pick: "think", decide: "think", bust: "sad", banked: "win", over: "win" };
+export const MOODS: Record<View["phase"], Mood> = { ready: "happy", rolling: "shock", pick: "think", decide: "think", bust: "sad", banked: "win", scores: "win", over: "win" };
 
 function TurnHead({ view, table }: { view: View; table: TableView }) {
   const who = table.who(view.turn);
@@ -108,24 +108,6 @@ function Pill({ tone, big, small }: { tone: "gold" | "coral"; big: string; small
       <b>{big}</b> {small}
     </p>
   );
-}
-
-/** A number that runs to its new value, in steps that a score can really have. */
-function Climb({ to, calm }: { to: number; calm: boolean }) {
-  const [shown, setShown] = useState(to);
-  const now = useRef(to);
-  useEffect(() => {
-    const from = calm ? to : now.current;
-    const start = performance.now();
-    let frame = requestAnimationFrame(function run(t) {
-      const f = from === to ? 1 : Math.min(1, Math.max(0, t - start) / 600);
-      now.current = f === 1 ? to : Math.round((from + (to - from) * (1 - (1 - f) ** 3)) / 50) * 50;
-      setShown(now.current);
-      if (f < 1) frame = requestAnimationFrame(run);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [to, calm]);
-  return <>{fmt(calm ? to : shown)}</>;
 }
 
 /* ------------------------------------------------------------------ */

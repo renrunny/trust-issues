@@ -7,7 +7,7 @@ import { bidOnTable, countsAs, diceInPlay, guessesNeeded, houseRules, playersIn,
 import type { Ghost, Mine, SeatInfo, View } from "./rules";
 import { bidWords, diceWords, hiddenWords, holdWords } from "./words";
 
-export function viewFor(s: State, me: PlayerId | null, table: Pick<TableInfo, "seats" | "options">): View {
+export function viewFor(s: State, me: PlayerId | null, table: Pick<TableInfo, "seats" | "options" | "pocket">): View {
   const house = houseRules(table);
   return {
     phase: s.phase,
@@ -26,7 +26,7 @@ export function viewFor(s: State, me: PlayerId | null, table: Pick<TableInfo, "s
     lift: s.lift,
     winner: winnerOf(s),
     news: s.news,
-    ...(me && me in s.left ? { mine: mineFor(s, me, house, idsOf(table)) } : {}),
+    ...(me && me in s.left ? { mine: mineFor(s, me, house, idsOf(table), !!table.pocket) } : {}),
   };
 }
 
@@ -41,7 +41,7 @@ function seatInfo(s: State, id: PlayerId, house: House): SeatInfo {
   };
 }
 
-function mineFor(s: State, me: PlayerId, house: House, order: PlayerId[]): Mine {
+function mineFor(s: State, me: PlayerId, house: House, order: PlayerId[], pocket: boolean): Mine {
   const status = statusOf(s, me, house);
   const dice = s.dice[me];
   const holds = Object.fromEntries([1, 2, 3, 4, 5, 6].map((face) => [face, dice.filter((die) => countsAs(die, face, house)).length]));
@@ -66,7 +66,7 @@ function mineFor(s: State, me: PlayerId, house: House, order: PlayerId[]): Mine 
         ? { right: s.right[me] ?? 0, needed: guessesNeeded(s), says: s.guesses[me] ?? null, canGuess: s.phase === "bid" && !!bid }
         : null,
   };
-  mine.note = noteFor(s, me, mine, house, order);
+  mine.note = noteFor(s, me, mine, house, order, pocket);
   return mine;
 }
 
@@ -81,11 +81,11 @@ function holdLine(dice: number[], face: number, house: House): string {
   return holdWords(dice.filter((die) => countsAs(die, face, house)).length, ones, face);
 }
 
-function noteFor(s: State, me: PlayerId, mine: Mine, house: House, order: PlayerId[]): string {
+function noteFor(s: State, me: PlayerId, mine: Mine, house: House, order: PlayerId[], pocket: boolean): string {
   const bid = bidOnTable(s);
   if (s.phase === "over") return winnerOf(s) === me ? "You win. Nobody lies like you." : `${by(winnerOf(s)!)} wins.`;
-  if (s.lift) return liftNote(s, s.lift, me, house);
-  if (s.call) return `${callNote(s.call, bid!, me)} Look up at the TV.`;
+  if (s.lift) return pocket ? shortNote(s, s.lift, me, house) : liftNote(s, s.lift, me, house);
+  if (s.call) return `${callNote(s.call, bid!, me)} ${pocket ? "Cups up!" : "Look up at the TV."}`;
   if (mine.ghost) return ghostNote(mine.ghost, bid);
   if (mine.status === "out") return outNote(s, me, house);
   if (!mine.myTurn) return `${by(s.turn)} is thinking.${isNext(s, me, order) ? " You are next." : ""}`;
@@ -129,6 +129,22 @@ function liftNote(s: State, lift: Lift, me: PlayerId, house: House): string {
   if (guess) return guessNote(s, guess.right, me, house);
   if (!lift.loses) return s.call!.who === me ? "Spot on, and you still have all your dice." : `${by(s.call!.who)} was spot on.`;
   return `${whyIAmSafe(s, me)}${by(lift.loses)} loses a die.`;
+}
+
+/**
+ * The same without a TV, next to a picture of who loses a die. Only what the picture doesn't say, and empty for whoever had
+ * nothing to do with it.
+ */
+function shortNote(s: State, lift: Lift, me: PlayerId, house: House): string {
+  if (lift.knockedOut === me) return "That was your last one.";
+  if (lift.loses === me) return `You have ${diceWords(s.left[me])} left.`;
+  if (lift.gains === me) return `You have ${diceWords(s.left[me])} now.`;
+  const guess = lift.guesses.find((g) => g.id === me);
+  if (guess && !lift.back.includes(me) && statusOf(s, me, house) !== "ghost") return `You guessed ${guess.right ? "right" : "wrong"}, but it's too late to come back.`;
+  if (guess) return `You guessed ${guess.right ? "right" : "wrong"}. That makes ${s.right[me] ?? 0} of ${guessesNeeded(s)}.`;
+  if (!lift.loses) return "";
+  if (s.call!.who === me) return "You were right.";
+  return s.call!.kind === "liar" && bidOnTable(s)!.who === me ? "You told the truth." : "";
 }
 
 /** Only for the two who had something to lose. */

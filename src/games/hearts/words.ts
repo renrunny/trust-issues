@@ -22,9 +22,9 @@ export const cost = (n: number): string => (n > 0 ? `+${n}` : number(n));
 /** Where the three cards go, after "three cards" or "pass three". */
 export const WAY: Record<Direction, string> = { left: "to the left", right: "to the right", across: "across", keep: "nowhere" };
 
-/** The card that starts the first trick. With five or six players the lowest clubs stay in the box. */
+/** The card that starts the first trick. With five players or more the lowest clubs stay in the box. */
 export function opening(view: View): string {
-  const name = { 5: "three", 6: "four" }[view.seats.length] ?? "two";
+  const name = { 5: "three", 6: "four", 7: "three", 8: "four" }[view.seats.length] ?? "two";
   return `the ${name} of clubs`;
 }
 

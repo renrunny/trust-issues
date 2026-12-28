@@ -121,8 +121,8 @@ export interface View {
 function notNow(s: State, me: PlayerId): string | null {
   if (s.phase === "deal") return "Have a look at your cards first. It starts in a moment.";
   if (s.phase === "lastcall") return "Only one player still has cards, so this call makes itself.";
-  if (s.phase === "over") return "That was the last round.";
-  if (s.phase !== "turn") return isLast(s) ? "Watch the TV. This is how it ends." : "Watch the TV. New cards are coming after this.";
+  if (s.phase === "over" || s.phase === "tally") return "That was the last round.";
+  if (s.phase !== "turn") return isLast(s) ? "Just watch. This is how it ends." : "Just watch. New cards are coming after this.";
   if (s.turn === me) return null;
   return s.hands[me]?.length ? "It's not your turn yet." : "You're out of cards. Sit back and watch the others.";
 }
@@ -186,7 +186,7 @@ function seatInfo(s: State, id: PlayerId): SeatInfo {
     score: s.scores[id],
     gained: s.gained[id],
     odds: s.boards[id],
-    tally: { right, steps, falls, called, caught, gotAway: s.phase === "over" ? lies - caught : null },
+    tally: { right, steps, falls, called, caught, gotAway: s.phase === "over" || s.phase === "tally" ? lies - caught : null },
   };
 }
 
@@ -278,7 +278,7 @@ export default defineRules<State, Move, View>({
 
   waiting: (s) => (s.phase === "turn" ? [s.turn!] : []),
 
-  // At the top of every phone, so not before the TV has turned the cards over.
+  // At the top of every phone, so not before the cards have been turned over.
   scores: (s) => (s.phase === "reveal" ? Object.fromEntries(s.order.map((id) => [id, s.scores[id] - s.gained[id]])) : s.scores),
 
   results: (s, seats) => results(s, seats),

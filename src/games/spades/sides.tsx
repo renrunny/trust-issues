@@ -78,3 +78,30 @@ export function Stamp({ good, children }: { good: boolean; children: ReactNode }
     </span>
   );
 }
+
+/** A spade, with a lock on it for as long as spades may not be led. */
+export function Emblem({ open }: { open: boolean }) {
+  return (
+    <svg viewBox="-60 -60 120 128" aria-hidden className="sp-emblem" data-open={open ? "" : undefined}>
+      <path d="M0-48C14-31 46-10 46 14 46 29 35 38 23 38 15 38 8 34 5 27 6 37 10 44 18 49H-18C-10 44-6 37-5 27-8 34-15 38-23 38-35 38-46 29-46 14-46-10-14-31 0-48Z" />
+      {!open && (
+        <g className="sp-lock">
+          <path d="M-12 6v-9a12 12 0 0 1 24 0v9" />
+          <rect x="-19" y="5" width="38" height="29" rx="6" />
+          <circle cx="0" cy="17" r="4" />
+          <path d="M0 18v8" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+const TRICKS = 13;
+
+/** What the four bids leave: read in three seconds, so no longer than this. */
+export function leftOver(wanted: number): string {
+  const spare = TRICKS - wanted;
+  if (spare === TRICKS) return `${TRICKS} tricks, and nobody wants one!`;
+  if (spare > 0) return `${spare} ${spare === 1 ? "trick" : "tricks"} nobody asked for`;
+  return spare ? `Only ${TRICKS} tricks. Somebody will be sorry!` : "Nothing to spare!";
+}

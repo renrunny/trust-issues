@@ -55,14 +55,16 @@ export interface PocketTableProps {
   sheet?: ReactNode;
   /** Extra for "What did I miss?": the last trick, say. */
   missed?: ReactNode;
+  /** On the outermost element, so that a game's css can say `.my-game .pk-rail`. */
+  className?: string;
   /** The middle of the table. */
   children?: ReactNode;
 }
 
-export function PocketTable({ table, mine, news, rail, ask, why, hand, actions, moment, sheet, missed, children }: PocketTableProps) {
-  if (sheet) return <div className="pk">{sheet}</div>;
+export function PocketTable({ table, mine, news, rail, ask, why, hand, actions, moment, sheet, missed, className, children }: PocketTableProps) {
+  if (sheet) return <div className={cx("pk", className)}>{sheet}</div>;
   return (
-    <div className="pk" data-mine={mine ? "" : undefined}>
+    <div className={cx("pk", className)} data-mine={mine ? "" : undefined}>
       {rail}
       <NewsLine table={table} news={news} missed={missed} />
       <div className="pk-middle">
@@ -137,7 +139,7 @@ export function LastTrick({ plays, winner, table, me }: { plays: readonly Play[]
         {plays.map((p) => (
           <span key={p.card + p.seat}>
             <CardFace card={p.card} ring={p.seat === winner ? "var(--color-gold)" : undefined} />
-            <small>{p.seat === me ? "You" : table.who(p.seat).name}</small>
+            <small>{p.seat === me ? "You" : plays.length > 6 ? table.who(p.seat).name.slice(0, 6).trim() : table.who(p.seat).name}</small>
           </span>
         ))}
       </div>
@@ -194,10 +196,12 @@ export interface RailProps {
 /** Everybody side by side, in the order they sit along the bar: the same picture on every phone. */
 export function Rail({ table, me, about, plays, winner, done, front, onPick, picked, pickable }: RailProps) {
   const n = table.seats.length;
+  // Letters of a name there is room for. Up to five people see all of them, or dots.
+  const room = n > 7 ? 6 : n > 6 ? 7 : n > 5 ? 8 : 12;
   // One person's turn is worth a light. While everybody is asked at once it would be light everywhere.
   const alone = table.seats.filter((s) => s.waiting).length === 1;
   return (
-    <ul className="pk-rail" data-front={front} data-crowd={n > 6 ? "" : undefined} style={{ "--n": n } as CSSProperties} aria-label="Everybody at the table">
+    <ul className="pk-rail" data-front={front} data-crowd={n > 6 ? "" : undefined} data-short={n > 5 ? "" : undefined} style={{ "--n": n } as CSSProperties} aria-label="Everybody at the table">
       {table.seats.map((s) => {
         const x = about?.(s) ?? {};
         const active = x.active ?? (alone && s.waiting && !table.over);
@@ -219,8 +223,8 @@ export function Rail({ table, me, about, plays, winner, done, front, onPick, pic
                 </b>
               )}
             </span>
-            <span className="pk-name" aria-label={s.name}>
-              {s.id === me ? "You" : n > 6 && s.name.length > 7 ? s.name.slice(0, 6).trim() : s.name}
+            <span className="pk-name" aria-label={s.name} style={{ "--len": s.id === me ? 3 : Math.min(s.name.length, room) } as CSSProperties}>
+              {s.id === me ? "You" : n > 5 ? s.name.slice(0, room).trim() : s.name}
             </span>
             {x.sub !== undefined && (
               <span className="pk-sub" data-mark={x.mark}>
@@ -350,13 +354,16 @@ function subscribe(f: () => void): () => void {
   listen();
   return () => {
     cover.heard.delete(f);
-    if (cover.heard.size) return;
-    // Nothing secret on the screen any more: a new hand starts face up.
-    clearTimeout(cover.timer);
-    if (cover.listening) window.removeEventListener("deviceorientation", onTilt);
-    cover.listening = false;
-    cover.flat = false;
-    cover.down = false;
+    // One screen may only be making way for the next, with the same cards on it. Those stay as they lie.
+    setTimeout(() => {
+      if (cover.heard.size) return;
+      // Nothing secret on the screen any more: a new hand starts face up.
+      clearTimeout(cover.timer);
+      if (cover.listening) window.removeEventListener("deviceorientation", onTilt);
+      cover.listening = false;
+      cover.flat = false;
+      cover.down = false;
+    }, 0);
   };
 }
 const isDown = () => cover.down;
@@ -432,7 +439,7 @@ export function PocketHand({ className, ...hand }: HandProps) {
  * Something worth a shout: "A lie!", "Bust!", "Shot the moon". Over the middle
  * of the table, so the hand stays where it is. Two or three a hand at most.
  */
-export function PocketMoment({ title, sub, tone = "gold", who, mood = "win", table, children, confetti }: {
+export function PocketMoment({ title, sub, tone = "gold", who, mood = "win", table, children, confetti, className }: {
   title: ReactNode;
   sub?: ReactNode;
   tone?: "gold" | "mint" | "coral";
@@ -443,9 +450,10 @@ export function PocketMoment({ title, sub, tone = "gold", who, mood = "win", tab
   /** Under the words: the cards that were turned over, the dice. */
   children?: ReactNode;
   confetti?: boolean;
+  className?: string;
 }) {
   return (
-    <div className="pk-moment" data-tone={tone} role="status">
+    <div className={cx("pk-moment", className)} data-tone={tone} role="status">
       {confetti && !table.calm && <Confetti />}
       <div className="flex items-center justify-center gap-3">
         {who && <Character index={table.who(who).avatar} mood={mood} className="shrink-0 text-[4.6rem]" />}
@@ -462,7 +470,7 @@ export function PocketMoment({ title, sub, tone = "gold", who, mood = "win", tab
  * as the TV's <ScoreSheet>. Three columns of your own at most, with short
  * heads: "Said", "Took". Whatever needs a sentence goes in `sub` or `foot`.
  */
-export function PocketScores({ table, me, title, sub, columns, rows, best = "high", foot, children }: {
+export function PocketScores({ table, me, title, sub, columns, rows, best = "high", totalLabel = "Total", foot, children }: {
   table: TableView;
   me: PlayerId;
   title: ReactNode;
@@ -470,6 +478,8 @@ export function PocketScores({ table, me, title, sub, columns, rows, best = "hig
   columns: readonly string[];
   rows: readonly SheetRow[];
   best?: "high" | "low";
+  /** Over the last column, when it isn't a total: "Chips", "Left". One short word. */
+  totalLabel?: string;
   foot?: ReactNode;
   /** Between the title and the scores: the cards that decided it. */
   children?: ReactNode;
@@ -489,7 +499,7 @@ export function PocketScores({ table, me, title, sub, columns, rows, best = "hig
               <th key={c}>{c}</th>
             ))}
             {change && <th aria-label="This hand">+/−</th>}
-            <th>Total</th>
+            <th>{totalLabel}</th>
           </tr>
         </thead>
         <tbody>
@@ -506,7 +516,7 @@ export function PocketScores({ table, me, title, sub, columns, rows, best = "hig
                         <Avatar key={p.id} index={p.avatar} mood={r.mark === "good" ? "win" : r.mark === "bad" ? "shock" : "idle"} className={cx("text-[1rem]", k > 0 && "-ml-[0.5rem]")} />
                       ))}
                     </span>
-                    <span className="truncate">{r.name ?? people.map((p) => (p.id === me ? "You" : p.name)).join(" & ")}</span>
+                    <span className={people.length > 1 ? "pk-pair" : "truncate"}>{r.name ?? people.map((p) => (p.id === me ? "You" : p.name)).join(" & ")}</span>
                   </span>
                 </td>
                 {r.cells.map((c, k) => (

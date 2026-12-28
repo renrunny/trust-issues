@@ -100,6 +100,8 @@ export interface Standing {
   caught: number;
   /** While phase is "window": has said whether they believe it. Not what they said, which nobody may know yet. */
   answered: boolean;
+  /** The rank they have to say: right now if it is their turn, otherwise when it is next. Null if the hand ends before that. */
+  says: Rank | null;
 }
 
 export interface Claim {
@@ -201,6 +203,7 @@ const standingOf = (s: State, id: PlayerId): Standing => ({
   doubted: s.deeds[id].doubted,
   caught: s.deeds[id].caught,
   answered: s.phase === "window" && !!s.answers[id],
+  says: handOver(s) ? null : id === s.current ? rankAt(s.turn) : (comingUp(s, id)[0] ?? null),
 });
 
 export const handOver = (s: State): boolean => s.phase === "summary" || s.phase === "over";

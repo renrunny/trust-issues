@@ -23,7 +23,14 @@
  *   --wait      ms for entrances to finish (default 650)
  *   --long      with the longest names people really have
  *   --calm      with reduced motion
- *   --tap       tap this first (a CSS selector), such as ".pk-news" or "[data-testid=cover]"
+ *   --tap       tap this first (a CSS selector), such as ".pk-news" or "[data-testid=cover]". Several with ";;" between
+ *   --when      JavaScript about the view `v` and the table `t`: only moments where it holds, "t.waiting.length > 1"
+ *   --whose     JavaScript that gives the ids of whose phones to photograph
+ *   --waits     several pictures of one moment, after so many ms: "700,3500"
+ *   --all       also let people move who may, without being waited for
+ *   --patch     JavaScript that changes the view a phone gets, for moments that hardly ever come up
+ *   --keep      leave the pictures of the last time where they are
+ *   --tile      the grid of the contact sheet (default "6x")
  *   --tv        with a TV in the room, so that the ordinary phone screens are shown
  *
  * Set CHROME_PATH to use an installed Chrome instead of Playwright's download.
@@ -94,8 +101,11 @@ async function main() {
   const only = a.only ? new RegExp(a.only) : null;
   const names = "long" in a ? LONG : NAMES;
   const wanted = (a.phones ?? "0,turn").split(",");
+  const waits = (a.waits ?? String(wait)).split(",").map(Number);
+  const when = a.when ? (new Function("v", "t", `return (${a.when})`) as (v: unknown, t: unknown) => unknown) : null;
+  const whose = a.whose ? (new Function("v", "t", `return (${a.whose})`) as (v: unknown, t: unknown) => string[]) : null;
   mkdirSync(out, { recursive: true });
-  for (const f of readdirSync(out)) if (/^\d{3}-.*\.png$/.test(f) || f === "sheet.png") unlinkSync(`${out}/${f}`);
+  if (!("keep" in a)) for (const f of readdirSync(out)) if (/^\d{3}-.*\.png$/.test(f) || f === "sheet.png") unlinkSync(`${out}/${f}`);
 
   const rules = await RULES[a.game]();
   const rng = seededRng(Number(a.seed ?? Date.now() % 1e9));
@@ -124,6 +134,23 @@ async function main() {
     [code, JSON.stringify(seats.map(({ id, token, name }) => ({ id, token, name })))],
   );
   await context.addInitScript("globalThis.__name = (f) => f");
+  // The round badge of `next dev` lies on the bottom left button.
+  await context.addInitScript("addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>nextjs-portal{display:none}</style>'))");
+  if (a.patch) {
+    const patch = new Function("v", "t", a.patch) as (v: unknown, t: unknown) => void;
+    await context.route(/\/api\/rooms\/[^/]+(\?.*)?$/, async (route) => {
+      const res = await route.fetch().catch(() => null);
+      if (!res) return route.abort();
+      const text = await res.text();
+      try {
+        const body = JSON.parse(text);
+        if (body?.room?.table?.view) patch(body.room.table.view, body.room.table);
+        await route.fulfill({ response: res, body: JSON.stringify(body) });
+      } catch {
+        await route.fulfill({ response: res, body: text });
+      }
+    });
+  }
   const phone = async (i: number): Promise<Page> => {
     const have = pages.get(i);
     if (have) return have;
@@ -154,21 +181,25 @@ async function main() {
       last = moment;
       const kind = table.step.replace(/\d+/g, "#");
       const turn = seats.findIndex((s) => waiting.includes(s.id));
-      if (fresh && (!only || only.test(table.step)) && (kinds.get(kind) ?? 0) < each) {
+      if (fresh && (!when || when(table.view, table)) && (!only || only.test(table.step)) && (kinds.get(kind) ?? 0) < each) {
         kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
         shots++;
-        const who = [...new Set(wanted.map((w) => (w === "turn" ? turn : Number(w))).filter((i) => i >= 0 && i < seats.length))];
+        const who = whose ? whose(table.view, table).map((id) => seats.findIndex((s) => s.id === id)).filter((i) => i >= 0) : [...new Set(wanted.map((w) => (w === "turn" ? turn : Number(w))).filter((i) => i >= 0 && i < seats.length))];
         for (const i of who) {
           const page = await phone(i);
           await page.waitForFunction((step) => document.querySelector('[data-testid="phone"]')?.getAttribute("data-step") === step, table.step, { timeout: 6000 }).catch(() => {});
         }
-        if (a.tap) for (const i of who) await (await phone(i)).locator(a.tap).first().click({ timeout: 1000 }).catch(() => console.log(`nothing to tap on ${names[i]}'s phone at ${table.step}`));
-        await sleep(wait);
-        for (const i of who) {
-          const page = await phone(i);
-          const label = `${String(shots).padStart(3, "0")}-${kind.replace(/[^a-z#-]+/gi, "_")}-${names[i].replace(/ /g, "_")}`;
-          for (const p of await page.evaluate(inspect, waiting.includes(seats[i].id)).catch((e: Error) => [`the checks failed: ${e.message.split("\n")[0]}`])) if (!trouble.has(p)) trouble.set(p, label);
-          await page.screenshot({ path: `${out}/${label}.png` });
+        if (a.tap) for (const i of who) for (const tap of a.tap.split(";;")) await (await phone(i)).locator(tap).first().click({ timeout: 1000 }).catch(() => console.log(`nothing to tap on ${names[i]}'s phone at ${table.step}`));
+        let slept = 0;
+        for (const w of waits) {
+          await sleep(Math.max(0, w - slept));
+          slept = w;
+          await Promise.all(who.map(async (i) => {
+            const page = await phone(i);
+            const label = `${String(shots).padStart(3, "0")}-${kind.replace(/[^a-z#-]+/gi, "_")}-${names[i].replace(/ /g, "_")}${waits.length > 1 ? `-${w}` : ""}`;
+            for (const p of await page.evaluate(inspect, waiting.includes(seats[i].id)).catch((e: Error) => [`the checks failed: ${e.message.split("\n")[0]}`])) if (!trouble.has(p)) trouble.set(p, label);
+            await page.screenshot({ path: `${out}/${label}.png` });
+          }));
         }
       }
       // Everybody who is asked something answers as the computer would.
@@ -176,7 +207,14 @@ async function main() {
       for (const s of seats) {
         if (!waiting.includes(s.id)) {
           // Still here, says their phone.
-          if (!pages.has(seats.indexOf(s))) await api.room(code, { who: s.id, token: s.token });
+          if (!pages.has(seats.indexOf(s)) || "all" in a) {
+            const mine = await api.room(code, { who: s.id, token: s.token });
+            const t = mine.table;
+            if ("all" in a && t && !t.results && t.step === table.step) {
+              const move = rules.bot(t.view, s.id, rng, { now: mine.now, seats: t.seats, options: t.options, gameNo: t.no, pocket: mine.pocket, clock: null });
+              if (move !== null) await api.req("POST", `/api/rooms/${code}/action`, { move, step: t.step, tag: Math.random().toString(36).slice(2, 10) }, { who: s.id, token: s.token });
+            }
+          }
           continue;
         }
         const mine = await api.room(code, { who: s.id, token: s.token });
@@ -207,7 +245,7 @@ async function main() {
   const pictures = readdirSync(out).filter((f) => /^\d{3}-.*\.png$/.test(f)).sort();
   if (pictures.length) {
     try {
-      execFileSync("montage", ["-label", "%t", ...pictures.map((f) => `${out}/${f}`), "-resize", "390x", "-tile", "6x", "-geometry", "+10+10", "-background", "#777", `${out}/sheet.png`]);
+      execFileSync("montage", ["-label", "%t", ...pictures.map((f) => `${out}/${f}`), "-resize", "390x", "-tile", a.tile ?? "6x", "-geometry", "+10+10", "-background", "#777", `${out}/sheet.png`]);
       console.log(`contact sheet: ${out}/sheet.png`);
     } catch {
       console.log("no contact sheet (ImageMagick is missing)");

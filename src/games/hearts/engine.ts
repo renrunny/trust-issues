@@ -22,6 +22,13 @@ export const QUEEN_SECONDS = 4.4;
 export const SCORE_SECONDS = 9;
 /** A moon goes up first, and only then come the points. */
 export const MOON_SECONDS = 5;
+/**
+ * Without a TV everybody has to look down at the right moment, so what there is
+ * to see stays a little longer. The points wait for people by themselves: the
+ * hub gives anything from seven seconds twice the time, and a button.
+ */
+const POCKET_SECONDS: Record<number, number> = { [PASSED_SECONDS]: 6.5, [FORCED_SECONDS]: 1.5, [TRICK_SECONDS]: 2.8, [QUEEN_SECONDS]: 5, [SCORE_SECONDS + MOON_SECONDS]: SCORE_SECONDS + 1 };
+const stay = (table: Table, seconds: number): void => table.timer(table.pocket ? (POCKET_SECONDS[seconds] ?? seconds) : seconds);
 /** Choosing three cards takes longer than choosing one, so the turn clock is stretched for it. */
 const PASS_CLOCK = 2;
 
@@ -89,7 +96,7 @@ export interface State {
 /* ------------------------------------------------------------------ */
 
 /** Cards that stay in the box so that everybody gets the same number. */
-const LEFT_OUT: Record<number, Card[]> = { 3: ["2D"], 5: ["2D", "2C"], 6: ["2D", "2C", "3D", "3C"] };
+const LEFT_OUT: Record<number, Card[]> = { 3: ["2D"], 5: ["2D", "2C"], 6: ["2D", "2C", "3D", "3C"], 7: ["2D", "2C", "3D"], 8: ["2D", "2C", "3D", "3C"] };
 
 export function packFor(players: number): Card[] {
   return without(pack(), LEFT_OUT[players] ?? []);
@@ -225,6 +232,8 @@ export function newMatch(table: Table): State {
 }
 
 export const PASS_WORDS: Record<Direction, string> = { left: "to the left", right: "to the right", across: "across the table", keep: "nowhere" };
+/** On phones alone people are drawn side by side, and there the next one along is on the right. So it goes by seats. */
+export const SEAT_WORDS: Record<Direction, string> = { left: "one seat along", right: "one seat back", across: "two seats along", keep: "nowhere" };
 
 function deal(s: State, table: Table): State {
   s.hand++;
@@ -240,13 +249,15 @@ function deal(s: State, table: Table): State {
   s.broken = false;
   s.last = null;
   s.turn = null;
+  // Nothing else on a phone says which hand this is.
+  const count = table.pocket && s.lastHand !== 1 ? cap(handWords(s)) : null;
   if (s.hand > 1 && s.hand === s.lastHand) tell(s, "This is the last hand. Fewest points at the end of it wins.");
   if (s.direction === "keep") {
-    tell(s, "No passing this hand. What you have is what you play.", { sound: "shuffle" });
+    tell(s, count ? `${count}. No passing this time.` : "No passing this hand. What you have is what you play.", { sound: "shuffle" });
     s.phase = "passed";
-    table.timer(PASSED_SECONDS);
+    stay(table, PASSED_SECONDS);
   } else {
-    tell(s, `New cards. Three of them go ${PASS_WORDS[s.direction]}.`, { sound: "shuffle" });
+    tell(s, table.pocket ? `${count ?? "New cards"}. Everybody passes three cards ${SEAT_WORDS[s.direction]}.` : `New cards. Three of them go ${PASS_WORDS[s.direction]}.`, { sound: "shuffle" });
     s.phase = "pass";
     turnClock(table, PASS_CLOCK);
   }
@@ -264,8 +275,8 @@ function exchange(s: State, table: Table): State {
   s.hands = perPlayer(s, (id) => bySuit([...without(s.hands[id], s.gave[id]), ...s.got[id]]));
   s.phase = "passed";
   s.moment++;
-  tell(s, `Everybody's three cards have gone ${PASS_WORDS[s.direction]}.`, { sound: "draw" });
-  table.timer(PASSED_SECONDS);
+  tell(s, `Everybody's three cards have gone ${(table.pocket ? SEAT_WORDS : PASS_WORDS)[s.direction]}.`, { sound: "draw" });
+  stay(table, PASSED_SECONDS);
   return s;
 }
 
@@ -280,7 +291,7 @@ function giveTurn(s: State, id: PlayerId, table: Table): State {
   s.moment++;
   if (plainlyForced(s)) {
     s.phase = "forced";
-    table.timer(FORCED_SECONDS);
+    stay(table, FORCED_SECONDS);
   } else {
     s.phase = "play";
     turnClock(table);
@@ -309,7 +320,7 @@ export function playCard(s: State, me: PlayerId, card: Card, table: Table): Stat
   s.moment++;
   const points = worth(cardsOf(s.trick), s.jack);
   tell(s, takes(s.trick, winner, s.jack), { who: winner, ...(points > 0 ? { sound: "bad" } : points < 0 ? { sound: "good" } : {}) });
-  table.timer(cardsOf(s.trick).includes(QUEEN) ? QUEEN_SECONDS : TRICK_SECONDS);
+  stay(table, cardsOf(s.trick).includes(QUEEN) ? QUEEN_SECONDS : TRICK_SECONDS);
   return s;
 }
 
@@ -360,7 +371,7 @@ function finishHand(s: State, skipped: number, table: Table): State {
   s.phase = "score";
   s.turn = null;
   s.moment++;
-  table.timer(SCORE_SECONDS + (moon ? MOON_SECONDS : 0));
+  stay(table, SCORE_SECONDS + (moon ? MOON_SECONDS : 0));
   return s;
 }
 

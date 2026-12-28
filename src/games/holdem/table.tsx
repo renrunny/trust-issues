@@ -19,7 +19,7 @@ const STREETS = ["Flop", "Flop", "Flop", "Turn", "River"];
 /* ------------------------------------------------------------------ */
 
 /** The five places in the middle, and the cards that have come out so far. */
-function Board({ view }: { view: View }) {
+export function Board({ view }: { view: View }) {
   const best = Object.values(view.shown).filter((hand) => hand.best);
   const compare = !!view.result && best.length > 0;
   const counts = (card: Card) => best.some((hand) => hand.five.includes(card));

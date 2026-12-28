@@ -1,6 +1,6 @@
 "use client";
 
-/** Trapdoor on the TV and on the phones. */
+/** Trapdoor on the TV, on the phones, and on phones alone. */
 
 import { Fact, ScoreSheet, Stage } from "@/games/_shared/Tv";
 import { Line } from "@/games/_shared/news";
@@ -9,6 +9,7 @@ import { defineClient, type PlayerId, type TableView } from "@/hub/contract";
 import { Character, listNames } from "@/hub/kit";
 import { Lineup } from "./lineup";
 import { PhoneGame } from "./phone";
+import { Pocket } from "./pocket";
 import type { Move, View } from "./rules";
 import { Walk } from "./walk";
 import { times, turning, useBeat } from "./words";
@@ -80,4 +81,5 @@ export default defineClient<View, Move>({
   },
 
   Phone: PhoneGame,
+  Pocket,
 });

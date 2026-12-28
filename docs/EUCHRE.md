@@ -36,8 +36,9 @@ When somebody goes alone, the player to the dealer's left leads as always, or th
 | `src/games/euchre/bot.ts`, `solver.ts` | Computer players and the Hint button |
 | `src/games/euchre/words.ts` | Every sentence that TV and phone share |
 | `src/games/euchre/Tv.tsx`, `Phone.tsx`, `Room.tsx`, `sounds.ts` | What you see and hear |
+| `src/games/euchre/pocket.tsx` | The whole table on every phone, for rooms without a TV |
 
-How long things stay on the TV is in `MOMENT` in `rules.ts`.
+How long things stay on the TV is in `MOMENT` in `rules.ts`, and on phones alone in `POCKET_MOMENT`. The rules are the same.
 
 ## Computer players
 

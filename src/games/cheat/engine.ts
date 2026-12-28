@@ -10,6 +10,8 @@ import type { PlayerId, Table } from "@/hub/contract";
 
 /** How long the others have to say whether they believe it. This clock always runs, whatever the host chose for turns. */
 export const WINDOW_SECONDS = 8;
+/** On phones alone, where people are talking and the phone may be lying between the glasses. It closes as soon as everybody has answered anyway. */
+export const POCKET_WINDOW_SECONDS = 12;
 /** Turning the cards over, and a moment to enjoy it. */
 export const REVEAL_SECONDS = 6;
 /** Who won the hand, who holds what, and who has been lying all along. */
@@ -255,7 +257,7 @@ export function putDown(s: State, cards: Card[], table: Table): State {
   tell(s, `${by(who)} puts down ${what} and says ${claim}.${warning}`, { sound: last ? "big" : "card", who });
 
   s.phase = "window";
-  table.timer(WINDOW_SECONDS);
+  table.timer(table.pocket ? POCKET_WINDOW_SECONDS : WINDOW_SECONDS);
   return s;
 }
 
