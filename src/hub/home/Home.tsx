@@ -251,7 +251,7 @@ export default function Home() {
               <h2 id="shows-title" className="font-display text-3xl font-extrabold">
                 {shows.length === 1 ? "The big show" : "The big shows"}
               </h2>
-              <p className="text-mute text-lg">A whole evening in one box, with a host who talks.</p>
+              <p className="text-mute text-lg">A whole evening in one box, with a host of its own.</p>
             </div>
             <ul className={cx("grid gap-4", shows.length > 1 && "md:grid-cols-2")}>
               {shows.map((g) => (
