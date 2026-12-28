@@ -12,7 +12,7 @@ import { Character } from "@/components/cast/Character";
 import type { PocketProps, SeatView } from "@/hub/contract";
 import { canSound, PocketPlace, PocketScene, usePhoneSound, usePlayhead } from "@/party";
 import { Counter, type Mode } from "./Counter";
-import { RUN_SECONDS } from "./engine";
+import { ROUNDS, RUN_SECONDS } from "./engine";
 import { Opening, Overhead } from "./Opening";
 import { usePokes } from "./pokes";
 import { Racks } from "./Racks";
@@ -84,7 +84,7 @@ export function Pocket({ view, table, me, send }: PocketProps<View, Move>) {
             {counter && <Counter key={`counter:${counter.round}`} view={counter} table={table} me={me} h={h} mode={mode} pokes={pokes} add={add} />}
             {first && down && <Overhead h={h} most={view.lonely ? SAY.lonely : SAY.practice} less={view.lonely ? undefined : waitingFor(table, view.ready)} />}
             {first && <Opening h={h} me={me} table={table} away={down} onDown={lieDown} />}
-            {out && <Asleep h={h} me={me} words={view.phase === "over" ? (table.results?.headline ?? "") : SAY.out} calm={table.calm} />}
+            {out && <Asleep h={h} me={me} words={view.phase === "over" ? (table.results?.headline ?? "") : view.round < ROUNDS ? SAY.out : SAY.outLast} calm={table.calm} />}
             {racks?.tally && <Racks key={`racks:${racks.tally.round}`} view={racks} table={table} me={me} h={h} away={kind !== "racks"} down={down} onDown={lieDown} />}
           </>
         )}

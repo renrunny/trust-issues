@@ -29,6 +29,8 @@ export const SAY = {
   paused: "Paused.",
   /** For somebody who wasn't ready in time. */
   out: "You're in from the next round.",
+  /** The same, when no other round is coming. */
+  outLast: "The last round started without you. Enjoy the show.",
 } as const;
 
 /** Who hasn't put their phone down yet. "Waiting for Bo", "Waiting for 3 people". */
