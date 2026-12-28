@@ -1,0 +1,810 @@
+/*
+ * Fingers Crossed.
+ *
+ * The look: a printed theatre poster from the seventies. Flat colour, sunburst
+ * backdrops, thick ink outlines, and one very round display face. Colours keep
+ * their meaning everywhere:
+ *   red    = a lie, a broken promise, danger
+ *   teal   = the truth, a promise kept, "you're in"
+ *   gold   = points, the main button, winners
+ *
+ * Everything on screen is inside .fc, which has its own set of colours under
+ * the hub's names, so that utilities like border-ink and text-mute follow.
+ */
+
+.fc {
+  --color-ink: #1d1530;
+  --color-night: #2b2140;
+  --color-paper: #fffaf0;
+  --color-cream: #fff1d0;
+  --color-sand: #ffe0a3;
+  --color-mute: #62567a;
+  --color-red: #e0263c;
+  --color-red-deep: #b3152a;
+  --color-teal: #0f8b8d;
+  --color-teal-deep: #0a6163;
+  --color-gold: #ffc531;
+  --color-violet: #7b4bd6;
+  color: var(--color-ink);
+}
+.fc[data-dark] { color: #fff; }
+
+.fc-text-red { color: var(--color-red); }
+.fc-text-red-deep { color: var(--color-red-deep); }
+.fc-text-teal { color: var(--color-teal); }
+.fc-text-teal-deep { color: var(--color-teal-deep); }
+.fc-bg-sand { background: var(--color-sand); }
+
+/* The stage on the TV: a line for the host, the scene, and everybody playing along the lip. */
+.fc-stage {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.fc-stage[data-bare] { padding-top: 1.4rem; }
+.fc-top {
+  display: flex;
+  height: 3rem;
+  flex: none;
+  align-items: center;
+  gap: 1rem;
+}
+/* Over the whole television, from inside the game's own box. */
+.fc-cover {
+  position: absolute;
+  top: -12rem;
+  right: -60vw;
+  bottom: -12rem;
+  left: -60vw;
+  pointer-events: none;
+}
+
+/* The phone takes on the colour of whatever set is on the TV, edge to edge and behind the home bar. */
+.fc-phone {
+  isolation: isolate;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1rem;
+}
+.fc-phone::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  background: var(--fc-set, #ffd98a);
+  transition: background-color 400ms ease-out;
+}
+/* The one button that has to stay in reach, however long the page is. */
+.fc-foot {
+  position: sticky;
+  bottom: 0.75rem;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: auto;
+}
+
+/* The display face has one weight, and it is all the weight anyone needs. */
+.fc-font-display {
+  font-family: var(--fc-face), var(--ff-body), ui-serif, serif;
+  font-weight: 400;
+  line-height: 1.08;
+}
+
+
+/* Hands breathe a little, and blink. */
+@keyframes fc-hand-bob {
+  0%, 100% { transform: rotate(-1.4deg); }
+  50% { transform: rotate(1.6deg) translateY(-1.2%); }
+}
+.fc-hand-idle { transform-origin: 50% 100%; animation: fc-hand-bob 3.4s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.7s); }
+@keyframes fc-hand-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.08); }
+}
+.fc-hand-eye { transform-box: fill-box; transform-origin: 50% 50%; animation: fc-hand-blink 5.3s linear infinite; }
+@keyframes fc-hand-talk {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(3deg) translateY(-2%); }
+}
+.fc-hand-talk { transform-origin: 50% 100%; animation: fc-hand-talk 0.28s ease-in-out infinite alternate; }
+@keyframes fc-hand-up {
+  from { transform: translateY(110%); }
+  to { transform: none; }
+}
+.fc-hand-up { animation: fc-hand-up 0.6s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+
+
+/* The backdrop: a sunburst in two shades of one colour. */
+.fc-rays {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ray-a, #ffd98a);
+  pointer-events: none;
+}
+.fc-rays svg {
+  position: absolute;
+  top: var(--ray-y, 58%);
+  left: 50%;
+  width: 240vmax;
+  height: 240vmax;
+  margin: -120vmax 0 0 -120vmax;
+  fill: var(--ray-b, #ffe7ae);
+}
+
+/* The wordmark, and any big line that has to stand off a busy background. */
+.fc-outlined {
+  color: #fff;
+  -webkit-text-stroke: 0.17em var(--color-ink);
+  paint-order: stroke fill;
+}
+
+/*
+ * Printed button: flat colour, ink outline, and a ledge it is pushed into.
+ * Minimum height is a comfortable thumb target.
+ */
+.fc-btn {
+  --btn-bg: var(--color-paper);
+  --btn-fg: var(--color-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 3.25rem;
+  padding: 0.6em 1.2em;
+  border: 0.18rem solid var(--color-ink);
+  border-radius: 1rem;
+  font-weight: 800;
+  font-size: 1.125rem;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--btn-fg);
+  background: var(--btn-bg);
+  box-shadow: 0 0.28rem 0 var(--color-ink);
+  cursor: pointer;
+  user-select: none;
+  touch-action: pan-x pan-y;
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out, filter 120ms ease-out;
+}
+.fc-btn:hover:not(:disabled) { filter: brightness(1.04); }
+.fc-btn:active:not(:disabled) { transform: translateY(0.22rem); box-shadow: 0 0.06rem 0 var(--color-ink); }
+.fc-btn:disabled { cursor: not-allowed; opacity: 0.5; }
+.fc-btn-gold { --btn-bg: var(--color-gold); }
+.fc-btn-teal { --btn-bg: var(--color-teal); --btn-fg: #fff; }
+.fc-btn-red { --btn-bg: var(--color-red); --btn-fg: #fff; }
+.fc-btn-ghost { --btn-bg: transparent; box-shadow: none; }
+.fc-btn-ghost:active:not(:disabled) { transform: none; box-shadow: none; }
+.fc-btn-sm { min-height: 2.5rem; font-size: 0.95rem; padding: 0.35em 0.9em; border-radius: 0.8rem; }
+.fc-btn-lg { min-height: 4rem; font-size: 1.35rem; border-radius: 1.2rem; }
+.fc-btn-block { display: flex; width: 100%; }
+
+/* A piece of printed card. */
+.fc-card {
+  border: 0.18rem solid var(--color-ink);
+  border-radius: 1.2rem;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+/* Small rounded label. */
+.fc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.2em 0.8em;
+  border: 0.13em solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+
+/* Rubber-stamp label ("KEPT", "BROKEN"). */
+.fc-stamp {
+  display: inline-block;
+  padding: 0.12em 0.5em 0.1em;
+  border: 0.17em solid currentColor;
+  border-radius: 0.3em;
+  background: var(--color-cream);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(var(--stamp-tilt, -7deg));
+}
+
+
+/* The spark on a fuse. */
+@keyframes fc-prop-spark {
+  0%, 100% { transform: scale(0.8) rotate(0deg); }
+  50% { transform: scale(1.2) rotate(35deg); }
+}
+.fc-prop-spark { transform-box: fill-box; transform-origin: 50% 50%; animation: fc-prop-spark 0.32s ease-in-out infinite; }
+
+/* ------------------------------------------------------------------ */
+/* TV                                                                  */
+/* ------------------------------------------------------------------ */
+
+/* The front of the stage: a red velvet lip with gold swags. The players' strip sits on it. */
+.fc-lip {
+  position: absolute;
+  inset: auto 0 0;
+  height: 6.9rem;
+  border-top: 0.28rem solid var(--color-ink);
+  background: var(--color-red);
+}
+.fc-pelmet {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4.2rem;
+  border-bottom: 0.28rem solid var(--color-ink);
+  background: var(--color-red-deep);
+}
+.fc-pelmet svg {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: 1.3rem;
+}
+.fc-lip svg {
+  position: absolute;
+  top: 0.2rem;
+  left: 0;
+  width: 100%;
+  height: 1.5rem;
+}
+
+/* Curtains at the wings. */
+.fc-wing {
+  position: absolute;
+  top: 4rem;
+  bottom: 6.7rem;
+  width: 5rem;
+}
+.fc-wing svg { display: block; width: 100%; height: 100%; }
+
+/* The line above a headline. */
+.fc-kicker {
+  font-size: 1.35rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--color-red-deep);
+}
+.fc[data-dark] .fc-kicker { color: var(--color-gold); }
+
+/* A name on a plate. */
+.fc-plate {
+  padding: 0.12em 0.7em;
+  border: 0.18rem solid var(--color-ink);
+  border-radius: 0.5em;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+/* "Do this on your phone" call to action. */
+.fc-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.3em 1em 0.3em 0.8em;
+  border: 0.18rem solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-gold);
+  color: var(--color-ink);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+/* A strip along the bottom of a reveal that says what it all came to. */
+.fc-ribbon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  padding: 0.4em 1.4em;
+  border: 0.22rem solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-gold);
+  color: var(--color-ink);
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Countdown ring. */
+.fc-clock circle { transition: stroke-dashoffset 200ms linear, stroke 200ms ease-out; }
+
+/* Player chip in the bottom strip. Sized in em so one font-size scales it. */
+.fc-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  min-width: 0;
+  padding: 0.18em 0.7em 0.18em 0.25em;
+  border: 0.16rem solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-cream);
+  color: var(--color-ink);
+  line-height: 1.1;
+}
+.fc-chip[data-slim] { padding-top: 0.08em; padding-bottom: 0.08em; }
+.fc-chip[data-done="true"] { background: #bfe8df; }
+.fc-tick {
+  position: absolute;
+  right: -0.35em;
+  bottom: -0.2em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6em;
+  height: 1.6em;
+  border: 0.16em solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-teal);
+  color: #fff;
+  font-size: 0.62em;
+  font-weight: 900;
+  line-height: 1;
+}
+.fc-tag {
+  padding: 0.1em 0.5em;
+  border-radius: 999px;
+  background: #1d15301f;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+
+/*
+ * The shared classes in globals.css are not in a cascade layer, so Tailwind
+ * utilities cannot override what they set. These variants do it instead.
+ */
+.fc-pill.fc-gold { background: var(--color-gold); }
+.fc-pill.fc-teal { background: var(--color-teal); color: #fff; }
+.fc-pill.fc-red { background: var(--color-red); color: #fff; }
+
+/* Score rows and other list rows. */
+.fc-line {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border: 0.18rem solid var(--color-ink);
+  border-radius: 1rem;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+.fc-line[data-top="true"] { background: #ffe9a8; }
+
+/* Scores: from the old place to the new one, once the points have landed. */
+@keyframes fc-overtake {
+  0% { opacity: 0; transform: translateY(calc(var(--climb) * (100% + var(--row-gap)))); }
+  12%, 62% { opacity: 1; transform: translateY(calc(var(--climb) * (100% + var(--row-gap)))); }
+  100% { opacity: 1; transform: none; }
+}
+.fc-overtake { animation: fc-overtake 2s cubic-bezier(0.5, 0, 0.2, 1) both; }
+
+/* Confetti for the winner. */
+.fc-confetti {
+  position: absolute;
+  top: 0;
+  width: 0.7rem;
+  height: 1.1rem;
+  border-radius: 0.15rem;
+  animation: confetti 3.4s linear both;
+  animation-iteration-count: 3;
+}
+
+/* ---- Price tags ---- */
+
+.fc-price-tag {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 5.4em;
+  padding: 0.75em 0.7em 0.35em;
+  border: 0.24rem solid var(--color-ink);
+  border-radius: 1.5em 1.5em 0.4em 0.4em;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-weight: 900;
+  line-height: 1;
+}
+.fc-price-tag::before {
+  content: "";
+  position: absolute;
+  top: 0.28em;
+  left: 50%;
+  width: 0.3em;
+  height: 0.3em;
+  margin-left: -0.15em;
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+.fc-price-tag::after {
+  content: "";
+  position: absolute;
+  bottom: calc(100% - 0.5em);
+  left: 50%;
+  width: 0.2rem;
+  height: 1.1em;
+  background: var(--color-ink);
+}
+.fc-price-tag[data-win] { background: var(--color-red); color: #fff; }
+@keyframes fc-tag-swing {
+  0%, 100% { transform: rotate(-3.5deg); }
+  50% { transform: rotate(3.5deg); }
+}
+.fc-tag-swing { display: inline-block; transform-origin: 50% -0.6em; animation: fc-tag-swing 2.6s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.55s); }
+
+/* ---- Big Red Regret ---- */
+
+.fc-fuse-cord { fill: none; stroke: #c9a46a; stroke-width: 9; stroke-linecap: round; }
+@keyframes fc-fuse-spark {
+  0%, 100% { transform: scale(0.8) rotate(0); }
+  50% { transform: scale(1.3) rotate(40deg); }
+}
+.fc-fuse-spark { transform-box: fill-box; transform-origin: 50% 50%; animation: fc-fuse-spark 0.24s ease-in-out infinite; }
+@keyframes fc-red-throb {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.035); }
+}
+.fc-red-throb { animation: fc-red-throb 1s ease-in-out infinite; }
+@keyframes fc-flash {
+  0% { background: #fff; opacity: 1; }
+  100% { background: #fff; opacity: 0; }
+}
+.fc-flash { z-index: 30; animation: fc-flash 0.7s ease-out both; }
+@keyframes fc-quake {
+  0%, 100% { transform: none; }
+  15% { transform: translate(-0.9rem, 0.4rem) rotate(-0.6deg); }
+  30% { transform: translate(0.8rem, -0.5rem) rotate(0.5deg); }
+  50% { transform: translate(-0.6rem, -0.3rem); }
+  70% { transform: translate(0.4rem, 0.3rem); }
+}
+.fc-quake { animation: fc-quake 0.7s ease-out both; }
+
+/* ---- Cut Me In ---- */
+
+.fc-stack-bar { transition: height 0.35s cubic-bezier(0.2, 0.9, 0.3, 1); }
+@keyframes fc-smoke {
+  0% { opacity: 0; transform: translateY(1rem) scale(0.7); }
+  30% { opacity: 0.8; }
+  100% { opacity: 0; transform: translateY(-9rem) scale(1.8); }
+}
+.fc-smoke { animation: fc-smoke 2.8s ease-out infinite; animation-delay: calc(var(--i, 0) * 0.45s); }
+
+/* ---- Miss Direction's captions ---- */
+
+.fc-bubble {
+  position: relative;
+  padding: 0.35em 0.9em;
+  border: 0.2rem solid var(--color-ink);
+  border-radius: 1em;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-weight: 800;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.fc-bubble::after {
+  content: "";
+  position: absolute;
+  width: 0.8em;
+  height: 0.8em;
+  background: inherit;
+  border: solid var(--color-ink);
+  border-width: 0.2rem 0.2rem 0 0;
+}
+.fc-bubble[data-tail="right"]::after {
+  top: 50%;
+  right: -0.5em;
+  transform: translateY(-50%) rotate(45deg);
+}
+.fc-bubble[data-tail="left"]::after {
+  top: 50%;
+  left: -0.5em;
+  transform: translateY(-50%) rotate(225deg);
+}
+.fc-bubble[data-tail="down"]::after {
+  bottom: -0.5em;
+  left: 50%;
+  transform: translateX(-50%) rotate(135deg);
+}
+
+
+/* ---- The curtain that brings on a new game ---- */
+
+.fc-curtain {
+  z-index: 25;
+  display: flex;
+  overflow: hidden;
+  pointer-events: none;
+}
+@keyframes fc-curtain-part {
+  0%, 38% { transform: none; }
+  100% { transform: translateX(var(--away)); }
+}
+.fc-drape { flex: 1; animation: fc-curtain-part 1.15s cubic-bezier(0.6, 0, 0.3, 1) both; }
+.fc-drape svg { display: block; width: 100%; height: 100%; }
+html[data-motion="reduced"] .fc-curtain { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .fc-curtain { display: none; }
+}
+
+/* ---- Palms ---- */
+
+@keyframes fc-palm-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.fc-palm-line { stroke-dasharray: 1; animation: fc-palm-draw 1s ease-out both; }
+
+
+/* ------------------------------------------------------------------ */
+/* Phone                                                               */
+/* ------------------------------------------------------------------ */
+
+/* A line set straight on the backdrop, legible on every set. */
+.fc-phone-shout {
+  color: #fff;
+  -webkit-text-stroke: 0.16em var(--color-ink);
+  paint-order: stroke fill;
+  text-wrap: balance;
+}
+
+/* The same for small print, which is too fine for an outline. */
+.fc-phone-line {
+  font-weight: 700;
+  text-align: center;
+  text-wrap: balance;
+}
+.fc[data-dark] .fc-phone-line { color: #fff; }
+
+.fc-error-note {
+  padding: 0.5rem 0.8rem;
+  border: 0.15rem solid var(--color-red-deep);
+  border-radius: 0.8rem;
+  background: var(--color-paper);
+  color: var(--color-red-deep);
+  font-weight: 700;
+}
+
+
+/* ---- choices ---- */
+
+.fc-btn.choice {
+  width: 100%;
+  min-height: 3.9rem;
+  justify-content: flex-start;
+  gap: 0.7rem;
+  padding: 0.55rem 0.9rem;
+  font-size: 1.2rem;
+  text-align: left;
+}
+.fc-choice-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fc-choice-sub {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.fc-btn.choice.is-on { --btn-bg: var(--color-gold); }
+.fc-btn.is-teal { --btn-bg: var(--color-teal-deep); --btn-fg: #fff; }
+.fc-btn.is-red { --btn-bg: var(--color-red-deep); --btn-fg: #fff; }
+
+/* One of two enormous answers. */
+.fc-btn.verdict {
+  flex-direction: column;
+  min-height: 9rem;
+  padding: 0.75rem;
+  border-radius: 1.4rem;
+  font-size: 1.7rem;
+  font-weight: 900;
+}
+.fc-btn.verdict[aria-pressed="false"] { opacity: 1; }
+.fc-btn.verdict[aria-pressed="true"] { transform: translateY(0.22rem); box-shadow: 0 0.06rem 0 var(--color-ink), 0 0 0 0.25rem var(--color-gold); }
+
+
+/* ---- for your eyes only ---- */
+
+.fc-peek {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 11rem;
+  padding: 1rem;
+  border: 0.18rem dashed var(--color-ink);
+  border-radius: 1.4rem;
+  background: var(--color-night);
+  color: #fff;
+  text-align: center;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.fc-peek[data-open="true"] {
+  border-style: solid;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+.fc-peek-cover,
+.fc-peek-secret {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+.fc-peek-cover strong { font-size: 1.35rem; font-weight: 900; }
+.fc-order {
+  font-family: var(--fc-face), ui-serif, serif;
+  font-size: 2.9rem;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+.fc-order.is-lie { color: var(--color-red-deep); }
+.fc-order.is-truth { color: var(--color-teal-deep); }
+
+/* ---- sliders ---- */
+
+.fc-slider {
+  --thumb: 2.4rem;
+  width: 100%;
+  min-width: 0;
+  height: 2.9rem;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.fc-slider::-webkit-slider-runnable-track {
+  height: 1rem;
+  border: 0.15rem solid var(--color-ink);
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--color-gold) var(--at), #fff var(--at));
+}
+.fc-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((0.7rem - var(--thumb)) / 2);
+  border: 0.18rem solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-red);
+}
+.fc-slider::-moz-range-track {
+  height: 0.7rem;
+  border: 0.15rem solid var(--color-ink);
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--color-gold) var(--at), #fff var(--at));
+}
+.fc-slider::-moz-range-thumb {
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 0.18rem solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-red);
+}
+.fc-btn.nudge {
+  flex: none;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border-radius: 0.8rem;
+  font-size: 1.5rem;
+  box-shadow: none;
+}
+
+/* ---- the button ---- */
+
+.fc-big-red {
+  width: min(78vw, 46dvh, 21rem);
+  aspect-ratio: 1;
+  padding: 1rem;
+  border: 0.3rem solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-red);
+  color: #fff;
+  font-size: 1.7rem;
+  font-weight: 900;
+  line-height: 1.1;
+  box-shadow: 0 1.1rem 0 #7c0f1e, 0 1.1rem 0 0.3rem var(--color-ink);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 70ms ease-out, box-shadow 70ms ease-out;
+}
+.fc-big-red[data-down="true"] {
+  background: #c81c31;
+  transform: translateY(0.9rem);
+  box-shadow: 0 0.2rem 0 #7c0f1e, 0 0.2rem 0 0.3rem var(--color-ink);
+}
+.fc-big-red:disabled { filter: grayscale(0.7); }
+
+/* ---- a tap for each one ---- */
+
+.fc-btn.tally {
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 15rem;
+  border-radius: 1.6rem;
+}
+
+/* ---- who were they being? ---- */
+
+.fc-suspects {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+.fc-suspect {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.45rem 0.1rem;
+  border: 0.15rem solid transparent;
+  border-radius: 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  text-align: center;
+  cursor: pointer;
+  touch-action: pan-x pan-y;
+}
+.fc-suspect.is-on {
+  border-color: var(--color-ink);
+  background: var(--color-gold);
+}
+
+/* ---- status ---- */
+
+.fc-lock-tick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 5rem;
+  height: 5rem;
+  border: 0.2rem solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-teal);
+  color: #fff;
+  font-size: 2.6rem;
+}
+

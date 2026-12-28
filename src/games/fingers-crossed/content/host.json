@@ -1,0 +1,216 @@
+{
+  "cast": {
+    "up": "{alias}, you're up. [mischievously] Can you do it? And more to the point, will you?",
+    "spotlight": "The spotlight is on {alias}. [whispers] Although not tonight, apparently.",
+    "hired": "{alias}! [delighted] Cheap, cheerful, and all ours.",
+    "drives": "{alias} has the money. [mischievously] Everybody be very, very nice.",
+    "palm": "{alias}. [curious] Give me your palm, darling. Oh. Oh dear.",
+    "wins": "{alias} takes the night! [excited] Applause, please, and nobody shake that hand without counting your fingers!"
+  },
+  "lines": {
+    "cast": [
+      "[grandly] Ladies, gentlemen, and people I've been asked not to name. Meet tonight's hands! Take a good look. By midnight, you won't trust a single one.",
+      "[grandly] Here they are. Tonight's company! Every one of them washed. None of them clean."
+    ],
+    "rule": [
+      "There's one rule. Tonight you will make promises, out loud, to somebody's face. Later, I'll say hands out. If your fingers are crossed, you lied. [mischievously] And whoever you lied to gets a Grudge. A Grudge takes half of what you win, in a game they pick. In secret."
+    ],
+    "intro.speed.first": [
+      "First up, Speed Lying! Face to face, one question, and a secret order. Tell the truth, or lie. [whispers] The other one decides which."
+    ],
+    "intro.speed": [
+      "Speed Lying! [mischievously] Find somebody you trust, and stop.",
+      "Speed Lying! Knees together, eyes locked, conscience off."
+    ],
+    "intro.price.first": [
+      "Everyone Has a Price! A dare goes up. Secretly name the points you'd do it for. [mischievously] The cheapest one does it."
+    ],
+    "intro.price": [
+      "Everyone Has a Price. [mischievously] And I've seen yours.",
+      "Everyone Has a Price. Dignity is non-refundable."
+    ],
+    "intro.button.first": [
+      "Big Red Regret! One button each. If nobody presses, you all get paid. [whispers] If only one of you presses, that one takes everything."
+    ],
+    "intro.button": [
+      "Big Red Regret. [deadpan] It's very simple. Don't.",
+      "Big Red Regret! Thumbs where I can see them, please."
+    ],
+    "intro.identity.first": [
+      "Identity Theft! Your phone will tell you who you are. Somebody else in this room. [mischievously] Be kind. Or be accurate."
+    ],
+    "intro.identity": [
+      "Identity Theft! [mischievously] Tonight, find out what they really think you sound like.",
+      "Identity Theft. If you're offended, it was a good impression."
+    ],
+    "intro.dive.first": [
+      "Taking a Dive! One of you does something silly. [whispers] But are they trying? They'll promise you they are."
+    ],
+    "intro.dive": [
+      "Taking a Dive! [mischievously] Nobody is really that bad at this. Are they?",
+      "Taking a Dive! Fail honestly, or fail beautifully."
+    ],
+    "intro.cut.first": [
+      "Last game. Cut Me In! One of you divides the money, live, and the rest of you shout. [mischievously] And every Grudge still out there goes off tonight."
+    ],
+    "intro.cut": [
+      "Last game. Cut Me In! [mischievously] Friendship is priceless. This isn't.",
+      "Cut Me In! One pot, one pair of hands, and no witnesses."
+    ],
+    "speed.meet": [
+      "Find your partner, and sit where you can see the whites of their eyes.",
+      "New partner! [excited] Move, move, move.",
+      "Last partners of the night. [mischievously] Make it count."
+    ],
+    "speed.first": [
+      "Tell them everything. [whispers] Or tell them something.",
+      "Off you go. [mischievously] Straight faces, please.",
+      "Talk! [excited] And you, look for the twitch."
+    ],
+    "speed.second": [
+      "Swap! Your turn to be believed.",
+      "Swap over. [mischievously] Revenge is allowed.",
+      "Other way round! And keep it plausible."
+    ],
+    "speed.bell": [
+      "Time! [mischievously] Look at your phone. Then look at them.",
+      "Stop talking! [excited] Let's see who was lying.",
+      "And that's the bell. Oh, somebody looks guilty."
+    ],
+    "book": [
+      "The little black book, darlings. [mischievously] Every lie, in ink.",
+      "Let's open the book. [suspicious] My, my, my."
+    ],
+    "price.tags": [
+      "Tags up, please. [mischievously] Dearest first.",
+      "Let's see what you're worth."
+    ],
+    "price.nobody": [
+      "Nobody? [sighs] Dignity. How disappointing."
+    ],
+    "price.perform": [
+      "In your own time. [mischievously] Which is about a minute.",
+      "The room is yours. Unfortunately."
+    ],
+    "price.next": [
+      "Backing out! [shocked] Then it falls to the next cheapest. [mischievously] At their own price."
+    ],
+    "price.done": [
+      "Paid in full! [delighted] And it only cost them everything.",
+      "Worth every point. [mischievously] To me."
+    ],
+    "price.undone": [
+      "No, I'm not paying for that. [deadpan] Nobody is paying for that."
+    ],
+    "button.vow": [
+      "Look somebody in the eye, and promise them you won't press it. [whispers] Out loud."
+    ],
+    "vows.button": [
+      "Say it out loud, darlings. All of you. [mischievously] I want to hear it.",
+      "Now say it to their face. [whispers] And hold still while you do."
+    ],
+    "vows.silent": [
+      "No promises at all? [suspicious] Well, that's honest. And terrifying."
+    ],
+    "button.hold": [
+      "The fuse is lit. [whispers] Nobody move a thumb."
+    ],
+    "report.none": [
+      "Not one thumb on a button. [suspicious] How sweet. How long can that last?",
+      "All clear. [whispers] For now."
+    ],
+    "report.thumb": [
+      "Somebody has a thumb on a button. [mischievously] I shan't say who.",
+      "Oh. [shocked] There is a thumb. On a button. Right now."
+    ],
+    "hands.clean": [
+      "Hands out! [warmly] Well, look at that. Clean. Every last one of you."
+    ],
+    "hands.broken": [
+      "Hands out from behind your backs, darlings! [mischievously] Oh, dear. Oh, dear, dear, dear.",
+      "Hands out! [shocked] And you looked them right in the eye."
+    ],
+    "hands.guilty": [
+      "Hands out! [mischievously] No promise broken. Just a thumb with ambition."
+    ],
+    "identity.study": [
+      "Look at your phone. That's you now. [whispers] Practice in your head."
+    ],
+    "identity.match": [
+      "So. [mischievously] Who was who? Look hard. One of those might have been you."
+    ],
+    "unmask": [
+      "And they were being...",
+      "Masks off. That was...",
+      "Drum roll, please. They were..."
+    ],
+    "vows.dive": [
+      "You heard them. [mischievously] They're really going to try.",
+      "Say it to their face. [whispers] I will do my very best."
+    ],
+    "vows.dive.silent": [
+      "No promise. [suspicious] Interesting. Bets are in, everybody. Watch closely."
+    ],
+    "accuse": [
+      "Well. That was dreadful. [suspicious] But was it honest?",
+      "Oh, that was bad. [mischievously] Was it too bad?"
+    ],
+    "dive.made": [
+      "They actually did it! [impressed] And meant to!"
+    ],
+    "dive.slipped": [
+      "They were trying to fail! [laughs] And they couldn't even manage that!"
+    ],
+    "dive.honest": [
+      "Honest. [deadpan] They were honestly, sincerely, that bad."
+    ],
+    "dive.framed": [
+      "They were really trying! [shocked] And you called them a cheat. Shame on you."
+    ],
+    "dive.gotAway": [
+      "A dive! [delighted] And you all felt sorry for them!"
+    ],
+    "dive.caught": [
+      "A dive! [mischievously] And you saw right through it."
+    ],
+    "cut.vote": [
+      "Hands on hearts, thumbs on phones. [mischievously] Do we have a deal?",
+      "It's a vote. [whispers] Remember who promised what."
+    ],
+    "cut.passed": [
+      "We have a deal! [excited] Quick, before anybody does the math."
+    ],
+    "cut.failed": [
+      "No deal! [mischievously] And there goes a quarter of the money. Next driver, please."
+    ],
+    "cut.over": [
+      "No deal. [sighs] And that was the last one."
+    ],
+    "payout": [
+      "Pay them out. [mischievously] And smile, darling, they're looking at your share."
+    ],
+    "ashes": [
+      "All of it. Gone. [sighs] You had a fortune, and one simple conversation to have."
+    ],
+    "scores": [
+      "The scores, darlings. [mischievously] Don't look at me. Look at them.",
+      "Let's see who that was good for.",
+      "Here's the damage."
+    ],
+    "scores.grudge": [
+      "Oh, wait. [mischievously] Somebody remembered something.",
+      "And here comes a Grudge. [whispers] Served cold."
+    ],
+    "winner.many": [
+      "It's a tie! [shocked] Hold hands, darlings. You'll have to share it."
+    ],
+    "done": [
+      "Good night from The Palm. [warmly] Wash your hands on the way out.",
+      "That's the show, darlings. [mischievously] Do go home with whoever you came with. If they'll still have you."
+    ],
+    "hurry": [
+      "Ten seconds, darlings.",
+      "Ten seconds. [whispers] Tick, tock."
+    ]
+  }
+}
