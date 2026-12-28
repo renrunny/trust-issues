@@ -31,7 +31,7 @@ const meta: GameMeta = {
     "When somebody has no lives left it is over, and whoever has the most wins.",
   ],
   pocket: { only: true },
-  status: "draft",
+  status: "ready",
   order: 45,
   color: "#f59e0b",
   seating: "own",

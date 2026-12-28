@@ -247,7 +247,7 @@ function deal(s: State, table: Table): State {
   s.turn = leaderOf(s);
   s.phase = "deal";
   s.beat++;
-  tell(s, `${by(s.dealer)} deals ${some(each, "card")} each, and the crib is theirs.`, { sound: "shuffle", who: s.dealer });
+  tell(s, `${by(s.dealer)} deals ${some(each, "card")} each.`, { sound: "shuffle", who: s.dealer });
   const start = s.handNo === 1 ? headStart(s.order.length) : 0;
   if (start) tell(s, `The first crib is worth a lot, so everybody but ${by(s.dealer)} starts with ${inWords(start)}.`, { sound: "chips" });
   table.timer(DEAL_SECONDS);
@@ -428,13 +428,13 @@ export function counted(s: State, table: Table): State {
 
 export const madeIn = (s: State, who: PlayerId): number => s.tally[who].play + s.tally[who].hand + s.tally[who].crib;
 
-/** "{p1} leads with 34, five ahead of {p2}." */
+/** "{p1} leads by 5." How many everybody has is written below it. */
 export function standingLine(s: State): string {
   const sorted = [...s.order].sort((a, b) => s.scores[b] - s.scores[a]);
   const best = s.scores[sorted[0]];
   const first = sorted.filter((id) => s.scores[id] === best);
   if (first.length > 1) return `${names(first)} are level at ${best}.`;
-  return `${by(sorted[0])} leads with ${best}, ${best - s.scores[sorted[1]]} ahead of ${by(sorted[1])}.`;
+  return `${by(sorted[0])} leads by ${best - s.scores[sorted[1]]}.`;
 }
 
 function score(s: State, said: string, table: Table): State {

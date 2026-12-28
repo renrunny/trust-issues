@@ -1,0 +1,567 @@
+/* Ship, Captain, Crew: a sea with a ship that is built by dice. */
+
+@layer tables {
+  /* ------------------------------------------------------------------ */
+  /* A ship: 10em by 7.4em, 1em is 30 units of its drawings              */
+  /* ------------------------------------------------------------------ */
+
+  .sc-ship {
+    position: relative;
+    display: block;
+    width: 10em;
+    height: 7.4em;
+    flex: none;
+    line-height: 0;
+  }
+  .sc-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .sc-part {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+  .sc-captain,
+  .sc-crew,
+  .sc-swimmer { inset: auto; }
+  .sc-captain {
+    bottom: 3.3em;
+    left: 0.02em;
+    font-size: 1em;
+  }
+  .sc-captain > svg { font-size: 2.25em; }
+  .sc-crew {
+    right: 0.75em;
+    bottom: 1.9em;
+    width: 3.6em;
+    height: 2.7em;
+  }
+  .sc-crew > svg {
+    position: absolute;
+    bottom: calc(var(--i) * 0.13em);
+    left: calc(var(--i) * 0.55em - 0.2em);
+    font-size: 1.9em;
+  }
+  .sc-hold {
+    position: absolute;
+    bottom: 2.72em;
+    left: 2.75em;
+    display: flex;
+    gap: 0.12em;
+  }
+  .sc-crate {
+    position: relative;
+    display: block;
+    width: 1.35em;
+    height: 1.35em;
+  }
+  .sc-crate > svg:first-child { width: 100%; height: 100%; }
+  .sc-crate > svg:last-child {
+    position: absolute;
+    top: 0.2em;
+    left: 0.2em;
+    font-size: 0.95em;
+  }
+  .sc-swimmer { bottom: 0.7em; left: 2.5em; }
+  .sc-swimmer > svg { font-size: 4em; }
+
+  /* What is missing, and the number that brings it. */
+  .sc-missing {
+    position: absolute;
+    display: grid;
+    width: 2em;
+    height: 2em;
+    place-items: center;
+    border: 0.1em dashed #ffffffb0;
+    border-radius: 999px;
+  }
+  .sc-missing > svg { font-size: 1.05em; opacity: 0.75; }
+  @keyframes sc-want {
+    0%, 100% { transform: none; }
+    50% { transform: scale(1.14); }
+  }
+  .sc-missing[data-on] {
+    border: 0.12em solid var(--color-gold);
+    background: #ffcc3d40;
+    animation: sc-want 1.1s ease-in-out infinite;
+  }
+  .sc-missing[data-on] > svg { opacity: 1; }
+  .sc-need-ship { bottom: 1.1em; left: 4em; }
+  .sc-need-captain { bottom: 4.2em; left: 0.5em; }
+  .sc-need-crew { right: 1.1em; bottom: 3.5em; }
+
+  /* It comes down as soon as the dice have stopped rolling. */
+  @keyframes sc-drop {
+    0% { transform: translateY(-9em); }
+    55% { transform: translateY(0.3em); }
+    75% { transform: translateY(-0.2em); }
+    100% { transform: none; }
+  }
+  .sc-part[data-drop],
+  .sc-hold[data-drop] { animation: sc-drop 0.5s ease-in both; }
+  .sc-crew[data-drop] { animation-delay: 0.24s; }
+  .sc-captain[data-drop] { animation-delay: 0.12s; }
+  .sc-hold[data-drop] { animation-delay: 0.36s; }
+  @keyframes sc-unfurl {
+    0% { transform: scaleY(0.15); }
+    70% { transform: scaleY(1.06); }
+    100% { transform: none; }
+  }
+  .sc-sail { transform-origin: 50% 16%; }
+  .sc-sail[data-drop] { animation: sc-unfurl 0.4s ease-out 0.45s both; }
+
+  /* ------------------------------------------------------------------ */
+  /* The sea                                                             */
+  /* ------------------------------------------------------------------ */
+
+  .sc .pk-face em { background: var(--color-mint); color: var(--color-mint-ink); }
+  .sc-coins { display: inline-flex; align-items: center; gap: 0.2rem; font-variant-numeric: tabular-nums; }
+  .sc-sea {
+    position: relative;
+    display: flex;
+    width: 100%;
+    min-height: 0;
+    flex: 1 1 auto;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: 1.2rem;
+    background: linear-gradient(180deg, #2a3f9d, #5b8df0 62%, #a9d4ff);
+    font-size: 1.95rem;
+  }
+  .sc-cloud {
+    position: absolute;
+    top: 12%;
+    left: 9%;
+    width: 2.6em;
+    height: 0.62em;
+    border-radius: 999px;
+    background: #ffffff40;
+    box-shadow: 0.7em -0.36em 0 0.05em #ffffff40;
+  }
+  .sc-raft {
+    position: absolute;
+    z-index: 1;
+    right: 0.35rem;
+    bottom: 0.35rem;
+    padding-bottom: 0.32rem;
+    border-bottom: 0.4rem solid #7c3f1c;
+    border-radius: 0.3rem;
+    font-size: 3.7rem;
+    line-height: 0;
+  }
+  @keyframes sc-bob {
+    0%, 100% { transform: rotate(-1.6deg); }
+    50% { transform: translateY(0.12em) rotate(1.6deg); }
+  }
+  .sc-bob {
+    position: relative;
+    display: block;
+    margin: 0 0.8em 0.15em 0;
+    transform-origin: 50% 85%;
+    animation: sc-bob 3.6s ease-in-out infinite;
+  }
+  .sc-waves {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: block;
+    height: 1.75em;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  @keyframes sc-roll {
+    0% { transform: none; }
+    100% { transform: translateX(-16.6667%); }
+  }
+  .sc-waves > svg {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 150%;
+    height: 100%;
+    animation: sc-roll 5s linear infinite;
+  }
+  .sc-waves > svg + svg { animation-duration: 3.4s; animation-direction: reverse; }
+  /* A roll-off, for those who can only watch it. */
+  .sc-race {
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-evenly;
+    background: linear-gradient(180deg, #2a3f9d, #8fb9ff 44%, #3f97f5 44.2%, #1a62c8);
+  }
+  .sc-lure {
+    position: relative;
+    padding-bottom: 0.1em;
+    border-bottom: 0.1em solid #7c3f1c;
+    border-radius: 0.08em;
+    font-size: 8rem;
+    line-height: 0;
+  }
+  .sc-swims { display: flex; flex-wrap: wrap; justify-content: center; padding-bottom: 1.2em; font-size: min(1.55rem, 6.4vw); }
+  .sc-swims .sc-ship { height: 6em; margin: 0 -1.7em; }
+  .sc-race:is([data-n="3"], [data-n="4"]) .sc-swims { font-size: 1.05rem; }
+  .sc-race:is([data-n="5"], [data-n="6"], [data-n="7"]) .sc-swims { font-size: 0.8rem; }
+  /* Somebody has put their phone down. */
+  .sc-fog {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background: radial-gradient(60% 50% at 30% 70%, #dfe6ff, transparent), radial-gradient(60% 55% at 75% 60%, #dfe6ff, transparent), #b9c4ee;
+    opacity: 0.9;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* The box                                                             */
+  /* ------------------------------------------------------------------ */
+
+  .sc-box {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(180deg, #ff9d4d, #ffd98a 70%);
+    container-type: size;
+  }
+  .sc-box-sun {
+    position: absolute;
+    top: 8cqh;
+    right: 9cqw;
+    width: 30cqh;
+    height: 30cqh;
+    border-radius: 999px;
+    background: #fff3c9;
+  }
+  .sc-box-ship {
+    position: absolute;
+    bottom: 9cqh;
+    left: 50%;
+    font-size: 11.4cqh;
+    transform: translateX(-50%) rotate(-3deg);
+  }
+  .sc-box .sc-waves { height: 22cqh; }
+  .sc-box .sc-waves > svg { animation: none; }
+  .sc-box-dice {
+    position: absolute;
+    bottom: 5cqh;
+    left: 50%;
+    display: flex;
+    gap: 4cqh;
+    font-size: 23cqh;
+    line-height: 0;
+    transform: translateX(-50%);
+  }
+  .sc-box-dice > * { transform: rotate(calc((var(--i) - 1) * 9deg)); }
+
+  /* ------------------------------------------------------------------ */
+  /* My dice                                                             */
+  /* ------------------------------------------------------------------ */
+
+  .sc-dice {
+    display: flex;
+    justify-content: center;
+    gap: 0.55rem;
+    padding: 0.35rem 0 0;
+    font-size: min(3.7rem, 15.5vw);
+  }
+  .sc-die {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    line-height: 0;
+    transition: transform 0.15s;
+  }
+  .sc-die small {
+    min-height: 1.05rem;
+    color: var(--color-mute);
+    font-size: 0.85rem;
+    font-weight: 800;
+    line-height: 1.05rem;
+  }
+  .sc-die small[data-role] { color: var(--color-gold); }
+  button.sc-die { cursor: pointer; }
+  .sc-die[data-up] { transform: translateY(-0.45rem) rotate(-4deg); }
+  .sc-die[data-up] small { color: #62d2ff; }
+  @keyframes sc-shake {
+    0%, 100% { transform: rotate(-9deg); }
+    50% { transform: translateY(-0.25rem) rotate(9deg); }
+  }
+  .sc-die[data-moving] { animation: sc-shake 0.18s ease-in-out infinite; }
+
+  /* ------------------------------------------------------------------ */
+  /* Everybody's ships                                                   */
+  /* ------------------------------------------------------------------ */
+
+  .sc-fleet {
+    --cols: 1;
+    --gap: 0.4rem;
+    --one: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+    /* How large a ship is, for so many of them. */
+    font-size: 1.3rem;
+    justify-content: center;
+    gap: 0.5rem var(--gap);
+  }
+  .sc-fleet:is([data-n="3"], [data-n="4"]) { --cols: 2; font-size: min(1.12rem, 4.55vw); }
+  .sc-fleet:is([data-n="5"], [data-n="6"]) { --cols: 2; font-size: 0.79rem; }
+  .sc-fleet:is([data-n="7"], [data-n="8"]) { --cols: 3; font-size: min(0.7rem, 2.95vw); }
+  .sc-berth {
+    display: flex;
+    width: var(--one);
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+  }
+  .sc-side {
+    display: flex;
+    max-width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+  }
+  /* Whoever wins takes the place that would be left over. */
+  .sc-fleet:is([data-n="3"], [data-n="5"], [data-n="7"]) .sc-berth[data-won] { width: 100%; order: -1; }
+  .sc-fleet[data-n="3"] .sc-berth[data-won] .sc-at { font-size: 1.42rem; }
+  .sc-fleet[data-n="8"] .sc-berth[data-won] { width: calc(2 * var(--one) + var(--gap)); order: -1; }
+  /* The ship on the left, and beside it who it is. */
+  .sc-fleet:is([data-n="5"], [data-n="7"]) .sc-berth[data-won] { flex-direction: row; gap: 0.6rem; }
+  .sc-fleet:is([data-n="5"], [data-n="7"]) .sc-berth[data-won] .sc-at { width: auto; min-width: 0; flex: 1 1 0; font-size: min(1.3rem, 5.6vw); }
+  .sc-fleet[data-n="5"] .sc-berth[data-won] .sc-at { font-size: 1.15rem; }
+  .sc-fleet:is([data-n="5"], [data-n="7"]) .sc-berth[data-won] .sc-side { gap: 0.5rem; }
+  .sc-fleet:is([data-n="5"], [data-n="7"]) .sc-berth[data-won] .sc-plate { flex-direction: column; gap: 0.2rem; font-size: 1.05rem; letter-spacing: 0; }
+  .sc-at {
+    position: relative;
+    display: flex;
+    width: 100%;
+    align-items: flex-end;
+    justify-content: center;
+    padding-top: 0.2em;
+    overflow: hidden;
+    border-radius: 0.9rem;
+    background: linear-gradient(180deg, #22347f, #4a78d8);
+  }
+  .sc-berth[data-won] .sc-at { background: linear-gradient(180deg, #ffab3d, #ffe08a); box-shadow: 0 0 0 3px var(--color-gold); }
+  .sc-berth[data-tied] .sc-at { box-shadow: 0 0 0 3px #62d2ff; }
+  .sc-berth:not([data-won], [data-tied]) .sc-ship { opacity: 0.8; }
+  @keyframes sc-arrive {
+    0% { transform: translateX(-60%); }
+    100% { transform: none; }
+  }
+  .sc-at .sc-ship { animation: sc-arrive 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both; animation-delay: calc(var(--i) * 0.06s); }
+  /* The best one has the pot, and the wind behind it. */
+  @keyframes sc-away {
+    0%, 100% { transform: translateX(-0.35em) rotate(1.5deg); }
+    50% { transform: translate(0.35em, -0.15em) rotate(-4deg); }
+  }
+  .sc-away {
+    position: relative;
+    display: block;
+    transform-origin: 30% 90%;
+    animation: sc-away 1.7s ease-in-out 1.4s infinite;
+  }
+  @keyframes sc-wind {
+    0% { transform: none; }
+    100% { transform: translateX(-24em); }
+  }
+  .sc-wind {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 48em;
+    height: 7.6em;
+    animation: sc-wind 7s linear infinite;
+  }
+  [data-won] .sc-waves > svg { animation-duration: 1.7s; animation-direction: normal; }
+  [data-won] .sc-waves > svg + svg { animation-duration: 1.1s; }
+  @keyframes sc-foam {
+    0%, 100% { transform: translate(-0.3em, 0.4em); }
+    50% { transform: none; }
+  }
+  .sc-foam {
+    position: absolute;
+    right: -0.9em;
+    bottom: 0.9em;
+    width: 2.6em;
+    animation: sc-foam 0.85s ease-in-out infinite;
+  }
+  .sc-prize {
+    position: absolute;
+    right: 0.05em;
+    bottom: 1.72em;
+    font-size: 2.5em;
+    line-height: 0;
+  }
+  @keyframes sc-prize {
+    0% { transform: translateY(-3em) rotate(-20deg); }
+    70% { transform: translateY(0.08em); }
+    100% { transform: none; }
+  }
+  .sc-prize > svg { animation: sc-prize 0.5s ease-in 0.8s both; }
+  .sc-at > em {
+    position: absolute;
+    bottom: 0.2rem;
+    left: 50%;
+    padding: 0.05rem 0.4rem 0.1rem;
+    border-radius: 0.5rem;
+    background: var(--color-coral);
+    font-size: 0.75rem;
+    font-style: normal;
+    font-weight: 800;
+    line-height: 1.3;
+    white-space: nowrap;
+    transform: translateX(-50%) rotate(-4deg);
+  }
+  .sc-at > em[data-pot] {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    background: var(--color-mint);
+    color: var(--color-mint-ink);
+    font-size: 0.95rem;
+  }
+  .sc-plate {
+    display: flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.9rem;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .sc-fleet:is([data-n="7"], [data-n="8"]) .sc-plate { gap: 0.25rem; font-size: 0.78rem; letter-spacing: -0.02em; }
+  .sc-plate b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sc-berth[data-me] .sc-plate b { color: var(--color-gold); }
+  .sc-berth[data-won] .sc-coins { color: var(--color-mint); }
+  .sc-rolled {
+    display: flex;
+    gap: 0.13rem;
+    font-size: min(1.35rem, 1.95em);
+    line-height: 0;
+  }
+  .sc-verdict {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .sc-verdict svg { font-size: 2.6rem; }
+  .sc-verdict {
+    padding-bottom: 0.35rem;
+    font-size: 1.1rem;
+    font-weight: 800;
+    line-height: 1.2;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /* The one who has the most, on the way home. */
+  .sc-home {
+    position: relative;
+    display: flex;
+    width: 100%;
+    flex: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding-top: 0.2em;
+    overflow: hidden;
+    border-radius: 1.1rem;
+    background: linear-gradient(180deg, #ffab3d, #ffe08a);
+    font-size: 1.3rem;
+  }
+  .sc-home:is([data-n="5"], [data-n="6"]) { font-size: 1rem; }
+  .sc-home:is([data-n="7"], [data-n="8"]) { font-size: 0.68rem; }
+  .sc-home:has(.sc-away + .sc-away) { font-size: 0.95rem; }
+  .sc-home:is([data-n="7"], [data-n="8"]):has(.sc-away + .sc-away) { font-size: 0.68rem; }
+
+  .sc-log {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .sc-log li { display: flex; align-items: center; gap: 0.55rem; }
+  .sc-log b { min-width: 0; flex: 1 1 0; overflow: hidden; font-size: 0.95rem; text-overflow: ellipsis; white-space: nowrap; }
+  .sc-log span { display: flex; gap: 1px; font-size: 1rem; line-height: 0; }
+
+  @media (max-height: 39rem) {
+    .sc-sea { font-size: 1.32rem; }
+    .sc-raft { font-size: 3rem; }
+    .sc-lure { font-size: 6rem; }
+    .sc-dice { font-size: min(3.4rem, 15vw); padding-top: 0.2rem; }
+    .sc-die { gap: 0.2rem; }
+    .sc-fleet { font-size: min(1.32rem, 5.6vw); }
+    .sc-fleet[data-n="2"] .sc-berth,
+    .sc-fleet[data-n="3"] .sc-berth[data-won] { flex-direction: row; gap: 0.6rem; }
+    .sc-fleet[data-n="2"] .sc-berth .sc-at,
+    .sc-fleet[data-n="3"] .sc-berth[data-won] .sc-at { width: auto; min-width: 0; flex: 1 1 0; }
+    .sc-fleet[data-n="3"] .sc-berth[data-won] .sc-at { font-size: min(1.32rem, 5.6vw); }
+    .sc-fleet[data-n="2"] .sc-berth .sc-side,
+    .sc-fleet[data-n="3"] .sc-berth[data-won] .sc-side { gap: 0.5rem; }
+    .sc-fleet[data-n="2"] .sc-berth .sc-plate,
+    .sc-fleet[data-n="3"] .sc-berth[data-won] .sc-plate { flex-direction: column; gap: 0.2rem; font-size: 1.05rem; }
+    .sc-fleet:is([data-n="3"], [data-n="4"]) { font-size: 0.96rem; }
+    .sc-fleet:is([data-n="5"], [data-n="6"]) { --cols: 3; font-size: min(0.7rem, 2.95vw); }
+    /* Five in three columns: two rows, if the winner has two places. */
+    .sc-fleet[data-n="5"] .sc-berth[data-won] { width: calc(2 * var(--one) + var(--gap)); flex-direction: column; gap: 0.2rem; }
+    .sc-fleet[data-n="5"] .sc-berth[data-won] .sc-at { width: 100%; flex: none; font-size: inherit; }
+    .sc-fleet[data-n="5"] .sc-berth[data-won] .sc-side { gap: 0.2rem; }
+    .sc-fleet[data-n="5"] .sc-berth[data-won] .sc-plate { flex-direction: row; }
+    .sc-fleet:is([data-n="7"], [data-n="8"]) { gap: 0.3rem 0.4rem; font-size: 0.57rem; }
+    .sc-fleet[data-n="7"] { font-size: 0.61rem; }
+    .sc-fleet[data-n="7"] .sc-berth[data-won] .sc-at { font-size: 0.78rem; }
+    .sc-fleet:is([data-n="7"], [data-n="8"]) .sc-berth { gap: 0.1rem; }
+    .sc-rolled { font-size: min(1.15rem, 1.95em); }
+    .sc-fleet:is([data-n="5"], [data-n="6"]) .sc-plate { gap: 0.25rem; font-size: 0.78rem; letter-spacing: -0.02em; }
+    .sc-home { font-size: 1.05rem; }
+    .sc-home:is([data-n="4"], [data-n="5"]) { font-size: 0.85rem; }
+    .sc-home[data-n="6"] { font-size: 0.68rem; }
+    .sc-home:is([data-n="7"], [data-n="8"]) { display: none; }
+    .sc-verdict { font-size: 1rem; }
+    .sc-verdict svg { font-size: 2rem; }
+  }
+}
+
+/* The hub's buttons are in no layer, so neither are these. */
+.sc-place { --late: 3.3rem; position: relative; }
+.sc-drum {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  color: var(--color-gold);
+  font-family: var(--ff-display), system-ui, sans-serif;
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1.1;
+  place-items: center;
+  text-align: center;
+}
+.sc-acts { display: grid; gap: 0.6rem; }
+.sc-acts[data-two] { grid-template-columns: 1fr 1fr; }
+.sc-acts .sc-big {
+  min-height: 4.7rem;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.3rem;
+  border-radius: 1.3rem;
+  font-size: 1.9rem;
+  line-height: 1;
+}
+.sc-acts[data-two] .sc-big { font-size: 1.45rem; }
+.sc-acts .sc-big small {
+  font-family: var(--ff-body), ui-sans-serif, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  opacity: 0.8;
+}
+@media (max-height: 39rem) {
+  .sc-place { --late: 2.7rem; }
+  .sc-acts .sc-big { min-height: 4rem; font-size: 1.7rem; }
+  .sc-acts[data-two] .sc-big { font-size: 1.3rem; }
+}

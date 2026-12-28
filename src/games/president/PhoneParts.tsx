@@ -26,7 +26,7 @@ export function PresidentPhone(props: Props) {
 }
 
 /** Cards pulled up for this one moment. The next moment starts with none. */
-function usePicks(step: string): [Card[], (cards: Card[]) => void] {
+export function usePicks(step: string): [Card[], (cards: Card[]) => void] {
   const [picks, setPicks] = useState<{ step: string; cards: Card[] }>({ step, cards: [] });
   return [picks.step === step ? picks.cards : [], (cards) => setPicks({ step, cards })];
 }
@@ -143,7 +143,7 @@ function Half({ label, cards, count, tone }: { label: string; cards: readonly Ca
   );
 }
 
-function Traded({ swap, picked, table }: { swap: MySwap; picked: readonly Card[]; table: TableView }) {
+export function Traded({ swap, picked, table }: { swap: MySwap; picked: readonly Card[]; table: TableView }) {
   const { count, choosing, gave, got } = swap;
   const other = table.who(swap.with);
   const up = choosing ? picked : gave;
@@ -160,7 +160,7 @@ function Traded({ swap, picked, table }: { swap: MySwap; picked: readonly Card[]
 }
 
 /** "Give a three and a four", "Give two fours" */
-function giveLabel(cards: readonly Card[]): string {
+export function giveLabel(cards: readonly Card[]): string {
   const [a, b] = cards.map(rankOf);
   if (!b) return `Give ${countName(a, 1)}`;
   return a === b ? `Give ${countName(a, 2)}` : `Give ${countName(a, 1)} and ${countName(b, 1)}`;
@@ -200,7 +200,7 @@ function SwapPhone({ view, table, me, send, busy }: Props) {
 /* Out, and between hands                                              */
 /* ------------------------------------------------------------------ */
 
-function Figure({ title, avatar }: { title: Title; avatar: number }) {
+export function Figure({ title, avatar }: { title: Title; avatar: number }) {
   if (title === "President") return <Enthroned index={avatar} className="text-[9.5rem]" />;
   if (title === "Sweeper") return <Sweeping index={avatar} mood="sad" className="text-[8rem]" />;
   return <Character index={avatar} mood={title === "Vice President" ? "win" : "happy"} className="text-[8.5rem]" />;

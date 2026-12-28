@@ -7,6 +7,7 @@ import meta from "@/games/rummy/meta";
 import rules, { type Meld, type Move, type State, type View } from "@/games/rummy/rules";
 import { view } from "@/games/rummy/view";
 import type { Options } from "@/hub/contract";
+import { metaFor } from "@/hub/facts";
 import { TestTable } from "../hub/harness";
 
 /** "7S 7H" to ["7S", "7H"] */
@@ -818,5 +819,29 @@ describe("whole games", { timeout: 60_000 }, () => {
     }
     times.sort((a, b) => a - b);
     expect(times[150]).toBeLessThan(20);
+  });
+});
+
+describe("on phones alone", () => {
+  const bar = metaFor(meta, true);
+
+  it("is a game for two, or for one and a computer player", () => {
+    expect(bar.players).toMatchObject({ max: 6, fillTo: 2 });
+    expect(meta.players.fillTo).toBe(3);
+    const t = new TestTable(bar, rules, { people: 1, pocket: true });
+    expect(stateOf(t).order).toHaveLength(2);
+    expect(Object.values(stateOf(t).hands).map((h) => h.length)).toEqual([10, 10]);
+  });
+
+  it("leaves the reckoning up until everybody has read it, after the last hand as well", () => {
+    const t = new TestTable(bar, rules, { people: 3, bots: 0, pocket: true, options: { target: 50 } });
+    const read = new Map<number, boolean>();
+    for (let i = 0; i < 6000 && !t.over; i++) {
+      if (stateOf(t).phase === "count") read.set(stateOf(t).hand, !!t.table.clock?.reading);
+      if (!t.answer()) t.pass();
+    }
+    expect(t.over).toBe(true);
+    expect(read.size).toBe(stateOf(t).hand);
+    expect([...read.values()].every(Boolean)).toBe(true);
   });
 });

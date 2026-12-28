@@ -11,6 +11,7 @@ import { nextSeat } from "@/cards/tricks";
 import { by, tell, turnClock, type Talk } from "@/games/_shared/play";
 import type { PlayerId, Table } from "@/hub/contract";
 import { answer, arrange, deadwoodOf, type Arranged, type LayOff } from "./melds";
+import { answerSeconds } from "./timing";
 
 /** The cards go round and one is turned up. */
 const DEAL_SECONDS = 2.2;
@@ -18,8 +19,6 @@ const DEAL_SECONDS = 2.2;
 const FORCED_SECONDS = 1.8;
 /** The hand of whoever knocked is on the table. */
 const KNOCK_SECONDS = 3;
-/** The other hand comes down, and loose cards are laid off. */
-const ANSWER_SECONDS = 3.6;
 /** Nobody knocked in time. */
 const VOID_SECONDS = 4;
 /** Both hands and the points. The hub gives people twice as long, and a button. */
@@ -194,7 +193,7 @@ export function pass(s: State, table: Table): State {
     tell(s, `${by(who)} doesn't want the ${card}.`, { sound: "knock", who });
     return ask(s, "offer", other, table);
   }
-  tell(s, `Nobody wants the ${card}, so ${by(other)} starts with a card from the stock.`, { sound: "knock", who });
+  tell(s, `Nobody wants the ${card}, so ${by(other)} gets a new card.`, { sound: "knock", who });
   return ask(s, "draw", other, table);
 }
 
@@ -229,7 +228,7 @@ export function throwCard(s: State, card: Card, table: Table): State {
   }
   s.phase = "void";
   s.beat++;
-  tell(s, "Only two cards are left and nobody has knocked, so nobody gets any points.", { sound: "bad" });
+  tell(s, "Only two cards are left, so this hand is over.", { sound: "bad" });
   table.timer(VOID_SECONDS);
   return s;
 }
@@ -268,7 +267,7 @@ export function showAnswer(s: State, table: Table): State {
   const n = others.offs.length;
   const off = n ? `lays off ${n === 1 ? `the ${cardName(others.offs[0].card)}` : `${n} cards`} and ` : "";
   tell(s, `${by(other)} ${off}is left with ${howMuch(others.deadwood)}${undercut ? ". That beats the knock!" : "."}`, { sound: undercut ? "big" : n ? "card" : "reveal", who: other });
-  table.timer(ANSWER_SECONDS);
+  table.timer(answerSeconds(n));
   return s;
 }
 

@@ -23,6 +23,12 @@ export interface Way {
  */
 export const isSaver = (card: Card): boolean => "49TK".includes(rankOf(card));
 
+/** The least it can make of a number card, an ace, a jack or a queen, whether that fits or not. */
+export function leastOf(card: Card, count: number): number {
+  const rank = rankOf(card);
+  return count + (rank === "A" ? 1 : rank === "J" || rank === "Q" ? 10 : Number(rank));
+}
+
 /** Every way to play this card on this count, the lowest first. Empty if it doesn't fit. */
 export function waysFor(card: Card, count: number): Way[] {
   const rank = rankOf(card);

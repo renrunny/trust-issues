@@ -9,6 +9,8 @@ import { by, some, tell, turnClock, type Talk } from "@/games/_shared/play";
 import type { PlayerId, Table } from "@/hub/contract";
 import { boarding, cargoOf, DICE, FULL_CARGO, ROLLS, type Throw } from "./dice";
 
+/** Everybody is done. A moment for the last roll of the last one, which nobody would see otherwise. */
+const DONE_SECONDS = 2.5;
 /** Everybody's rolls are on the table. It is a page to read: there are misses to be mourned. */
 const SHOW_SECONDS = 7;
 /** On top of that for every player after the fourth. */
@@ -50,8 +52,11 @@ export interface Round {
 }
 
 export interface State extends Talk {
-  /** "roll": everybody rolls, in secret. "show": everybody's rolls are open, and somebody takes the pot or not. "over": the match is finished. */
-  phase: "roll" | "show" | "over";
+  /**
+   * "roll": everybody rolls, in secret. "done": the last dice have fallen, and everybody still sees only their own. "show":
+   * everybody's rolls are open, and somebody takes the pot or not. "over": the match is finished.
+   */
+  phase: "roll" | "done" | "show" | "over";
   /** Everybody, in seat order. The database may shuffle the keys of the records below, so never go by those. */
   order: PlayerId[];
   /** From 1. In a roll-off still the last one. */
@@ -78,10 +83,9 @@ export interface State extends Talk {
 /* Questions about the table                                           */
 /* ------------------------------------------------------------------ */
 
-/** "{p1}, {p2} and {p3}", or "4 players" when they would no longer fit on a line. */
+/** "{p1} and {p2}", or "3 players": with three long names a sentence loses its end on a phone, and the ships show who it is. */
 export function names(ids: readonly PlayerId[]): string {
-  if (ids.length > 3) return `${ids.length} players`;
-  return ids.length <= 1 ? ids.map(by).join("") : `${ids.slice(0, -1).map(by).join(", ")} and ${by(ids.at(-1)!)}`;
+  return ids.length > 2 ? `${ids.length} players` : ids.map(by).join(" and ");
 }
 
 /** Who isn't done yet. */
@@ -152,14 +156,19 @@ export function roll(s: State, me: PlayerId, keep: readonly number[], table: Tab
 /** A player is happy with what they have. Nobody else hears more than that they are done. */
 export function stop(s: State, me: PlayerId, table: Table): State {
   s.turns[me].done = true;
-  return stillRolling(s).length ? s : show(s, table);
+  if (stillRolling(s).length) return s;
+  s.phase = "done";
+  s.beat++;
+  table.timer(DONE_SECONDS);
+  return s;
 }
 
 /* ------------------------------------------------------------------ */
 /* The pot                                                             */
 /* ------------------------------------------------------------------ */
 
-function show(s: State, table: Table): State {
+/** Now all the ships are side by side. */
+export function show(s: State, table: Table): State {
   const cargo = Object.fromEntries(s.playing.map((id) => [id, cargoOf(lastThrow(s, id))]));
   const most = Math.max(...s.playing.map((id) => cargo[id] ?? 0));
   const best = most ? s.playing.filter((id) => cargo[id] === most) : [];

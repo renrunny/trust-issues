@@ -68,6 +68,8 @@ Every one of them also plays without a TV: then the whole table is on every phon
 - Out first takes the points left in everyone else's hand: eights 50, court cards 10, aces 1, the rest face value.
   A match is 4 hands by default (or 1, 3 or 5). Most points wins. A hand that is still going after 40 rounds is stopped,
   and the lowest hand wins it.
+- On phones alone: 2 to 8. With 7 or 8 everybody gets 5 cards, from two packs. A new rule stays up until people have
+  tapped "Carry on".
 
 ### Rummy (2 to 6)
 - 10 cards each with 2 players, 7 with 3 or 4, 6 with 5 or 6.
@@ -79,6 +81,8 @@ Every one of them also plays without a TV: then the whole table is on every phon
 - The stock is made from the discards when it runs out. The second time that happens the hand ends, and the lowest hand
   wins the difference.
 - A match is to 100 points by default (or 50, or 200, or a single hand).
+- On phones alone: two people can play without a computer player. A card that fits on the table is pulled up for you, and
+  the button says where it goes.
 
 ### Cheat (3 to 8)
 - The whole pack is dealt. Aces first, then twos, and so on, one rank per turn, round and round. You must put down one to
@@ -119,6 +123,7 @@ Our own cousin of Cheat, with the nerves of One More Door.
   back (with 3 players only the first swap, of one card).
 - The holder of 3C leads the first hand; after that, the last does.
 - Points for each hand: one for each player you beat. 4 hands by default (or 2, or 7). Most points wins.
+- On phones alone: from 3 seats. Whoever comes last carries the broom.
 
 ### Thirty-One (2 to 8), the quick one
 - One pack, three cards each, one card turned up beside the stock. Only one suit in your hand counts, the best one: ace

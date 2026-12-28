@@ -252,7 +252,7 @@ function lookPrompt(s: State, me: PlayerId | null): string {
       return me === other ? `${by(who!)} has taken your card. This is what you got.` : `${by(who!)} and ${by(other!)} have swapped.`;
     case "cuckoo":
       if (me === who) return `${by(other!)} has a king. You keep what you have.`;
-      return me === other ? "Cuckoo! Your king stays where it is." : `${by(other!)} has a king.`;
+      return me === other ? "Your king stays where it is." : `${by(other!)} has a king.`;
     case "king":
       return me === who ? "A king from the pack doesn't count. You keep your card." : `${by(who!)} has to keep the old card.`;
     case "pack":

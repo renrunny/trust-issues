@@ -19,10 +19,15 @@ const DEAL_SECONDS = 2;
 const READY_SECONDS = 3;
 /** Somebody has nothing that fits: time to see why, before the pile goes into their hand. */
 const TAKE_SECONDS = 1.8;
+/** The same for a pile this big, which everybody wants to enjoy. */
+const HUGE_SECONDS = 3;
+export const HUGE = 8;
 /** A last blind card turns itself over, if its owner doesn't do it first. */
 const LAST_SECONDS = 3;
-/** A blind card has been turned over, and the table holds its breath. */
-const FLIP_SECONDS = 2.2;
+/** A blind card is turned over, and the table holds its breath. */
+const FLIP_SECONDS = 2.6;
+/** Somebody's very last one. It takes its time to turn, on every phone. */
+const LAST_FLIP_SECONDS = 4.4;
 /** The burning pile is looked at. */
 const BURN_SECONDS = 1.8;
 /** Somebody has won. */
@@ -262,7 +267,7 @@ function ask(s: State, who: PlayerId, table: Table): State {
   s.turn = who;
   s.beat++;
   const auto = autoMove(s);
-  if (auto) table.timer(auto === "take" ? TAKE_SECONDS : LAST_SECONDS);
+  if (auto) table.timer(auto === "flip" ? LAST_SECONDS : pileCards(s).length >= HUGE ? HUGE_SECONDS : TAKE_SECONDS);
   else turnClock(table);
   return s;
 }
@@ -363,7 +368,7 @@ export function flip(s: State, slot: number, table: Table): State {
   s.down[s.turn][slot] = null;
   s.flip = { card, slot };
   tell(s, `${by(s.turn)} turns over the ${cardName(card)}.`, { sound: "reveal", who: s.turn });
-  return enter(s, "flip", FLIP_SECONDS, table);
+  return enter(s, "flip", cardsLeft(s, s.turn) ? FLIP_SECONDS : LAST_FLIP_SECONDS, table);
 }
 
 /** Everybody has seen the blind card. It stays on the pile, or its owner takes both. */

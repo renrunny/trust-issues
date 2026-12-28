@@ -1,0 +1,722 @@
+/* Palace on phones (pocket.tsx). In the shared layer, like the other tables; outside it only what changes the hub's buttons. */
+
+@layer tables {
+  /* ------------------------------------------------------------------ */
+  /* Pieces (art.tsx)                                                    */
+  /* ------------------------------------------------------------------ */
+
+  .pal-worn {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .pal-fire {
+    position: relative;
+    display: block;
+    width: 1em;
+    height: 1em;
+  }
+  .pal-fire > span {
+    position: absolute;
+    bottom: 0;
+    display: block;
+  }
+  .pal-fire i {
+    display: block;
+    transform-origin: 50% 100%;
+    animation: pal-lick 0.62s var(--late, 0s) ease-in-out infinite alternate;
+  }
+  @keyframes pal-lick {
+    0% { transform: scale(1.04, 0.86) rotate(-3deg); }
+    50% { transform: scale(0.94, 1.08) rotate(2deg); }
+    100% { transform: scale(1, 0.94) rotate(4deg); }
+  }
+
+  .pal-ashes {
+    position: relative;
+    display: block;
+    width: 1em;
+  }
+  .pal-ashes i {
+    position: absolute;
+    bottom: 0.34em;
+    left: 0.3em;
+    width: 0.16em;
+    height: 0.16em;
+    border-radius: 999px;
+    background: #cfc8ee;
+    opacity: 0;
+    animation: pal-smoke 2.6s ease-out infinite;
+  }
+  .pal-ashes i + i { left: 0.54em; animation-delay: 1.2s; }
+  @keyframes pal-smoke {
+    0% { transform: none; opacity: 0; }
+    20% { opacity: 0.5; }
+    100% { transform: translate(0.08em, -0.6em) scale(2.4); opacity: 0; }
+  }
+
+  .pal-palace {
+    position: relative;
+    display: block;
+    width: 1em;
+    height: 0.62em;
+    flex: none;
+  }
+  .pal-palace > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .pal-lord {
+    position: absolute;
+    bottom: 0.13em;
+    left: 50%;
+    font-size: 0.34em;
+    transform: translateX(-50%);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Everybody                                                           */
+  /* ------------------------------------------------------------------ */
+
+  .pal .pk-rail { padding-top: 0.3rem; }
+  .pal .pk-face em {
+    inset: 0;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .pal-ready {
+    position: absolute;
+    top: -0.3rem;
+    right: -0.5rem;
+    min-width: 1.3rem;
+    border: 1.5px solid var(--color-ink);
+    border-radius: 999px;
+    background: var(--color-mint);
+    color: var(--color-mint-ink);
+    font-size: 0.85rem;
+    line-height: 1.3;
+    animation: pal-tick 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+  @keyframes pal-tick {
+    0% { transform: scale(1.8) rotate(-20deg); }
+    100% { transform: none; }
+  }
+  .pal .pk-count { z-index: 2; }
+
+  .pal .pk-rail[data-front="talk"] .pk-front { min-height: calc(min(var(--card), 3.7rem) * 0.42 + 0.35rem); }
+  .pal-gates {
+    display: flex;
+    gap: 0.035em;
+    font-size: min(1em, 3.7rem);
+  }
+  .pal-gates > span {
+    display: block;
+    font-size: 0.3em;
+    animation: pal-new 0.4s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+  }
+  @keyframes pal-new {
+    0% { transform: translateY(-0.5em) scaleX(0.2); }
+    100% { transform: none; }
+  }
+  /* One card between them and the end. */
+  .pal-gates[data-last] { animation: pal-shiver 0.16s linear infinite alternate; }
+  @keyframes pal-shiver {
+    0% { transform: translate(-0.6px, 0.4px) rotate(-1.6deg); }
+    100% { transform: translate(0.6px, -0.4px) rotate(1.6deg); }
+  }
+  .pal-place {
+    padding: 0.05rem 0.4rem 0.12rem;
+    border-radius: 0.5rem;
+    background: #ffffff1f;
+    font-size: min(1.05rem, 0.42em);
+    line-height: 1.3;
+  }
+  .pal-place[data-first] {
+    background: var(--color-gold);
+    color: var(--color-gold-ink);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* The middle                                                          */
+  /* ------------------------------------------------------------------ */
+
+  .pal { --pile: 5.3rem; }
+  .pal-full { --pile: 4.1rem; }
+  .pal-bare { --pile: 6.4rem; }
+  .pal .tp-actions { margin-top: -0.9rem; }
+  .pal .pal-upstairs + .tp-actions { margin-top: 0; }
+  .pal-middle {
+    position: relative;
+    display: grid;
+    width: 100%;
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+  .pal-left,
+  .pal-right {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .pal-star { max-width: 100%; font-size: 4.3rem; }
+
+  .pal-stock {
+    position: relative;
+    display: block;
+    width: 1em;
+    height: 1.4em;
+    font-size: 2.7rem;
+  }
+  .pal-stock > svg { position: absolute; top: 0; left: 0; }
+  .pal-stock > svg:nth-last-child(3) { transform: translate(-0.12em, 0.1em); }
+  .pal-stock > svg:nth-last-child(2) { transform: translate(-0.06em, 0.05em); }
+  .pal-stock b {
+    position: absolute;
+    right: -0.55rem;
+    bottom: -0.35rem;
+    min-width: 1.7rem;
+    padding: 0 0.3rem;
+    border: 1.5px solid var(--color-ink);
+    border-radius: 0.4rem;
+    background: var(--color-paper);
+    color: #22143f;
+    font-size: 1rem;
+    line-height: 1.35;
+    text-align: center;
+  }
+
+  .pal-pile,
+  .pal-turn {
+    position: relative;
+    display: block;
+    width: 1.66em;
+    height: 1.5em;
+    font-size: var(--pile);
+  }
+  .pal-lies {
+    position: absolute;
+    top: 0.05em;
+    left: calc(50% - 0.5em);
+    display: block;
+    transition: transform 0.35s ease-out;
+  }
+  .pal-lies > span {
+    display: block;
+    animation: pal-land 0.38s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
+  .pal-lies > span[data-old] { animation: none; }
+  @keyframes pal-land {
+    0% { transform: translate(var(--x), var(--y)) scale(0.7) rotate(14deg); }
+    75% { transform: scale(1.06); }
+    100% { transform: none; }
+  }
+  .pal-spot {
+    position: absolute;
+    top: 0.05em;
+    left: calc(50% - 0.5em);
+    width: 1em;
+    height: 1.4em;
+    border: 3px dashed #ffffff2e;
+    border-radius: 0.1em;
+  }
+  .pal-spot-ashes {
+    position: absolute;
+    bottom: 0.2em;
+    left: calc(50% - 0.6em);
+    font-size: 1.2em;
+  }
+  .pal-count {
+    position: absolute;
+    z-index: 2;
+    right: 0;
+    bottom: -0.1rem;
+    min-width: 2rem;
+    padding: 0 0.4rem 0.05rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 999px;
+    background: var(--game, #b79bff);
+    color: #1d1236;
+    font-size: 1.15rem;
+    line-height: 1.4;
+    text-align: center;
+  }
+  .pal-pile[data-stuck] { animation: pal-shake 0.45s ease-in-out 0.2s 2; }
+  @keyframes pal-shake {
+    0%, 100% { transform: none; }
+    25% { transform: translateX(-0.07em) rotate(-2deg); }
+    75% { transform: translateX(0.07em) rotate(2deg); }
+  }
+  .pal-pile[data-stuck] .pal-count { visibility: hidden; }
+  .pal-pile[data-burning] .pal-count { visibility: hidden; }
+  .pal-pile[data-burning] .pal-lies > span { animation: pal-char 1.5s ease-in both; }
+  @keyframes pal-char {
+    0% { filter: none; }
+    100% { filter: brightness(0.22) sepia(1); transform: translateY(0.12em) scale(0.92); }
+  }
+  .pal-blaze {
+    position: absolute !important;
+    z-index: 1;
+    bottom: -0.1em;
+    left: calc(50% - 0.8em);
+    font-size: 1.6em;
+    left: calc(50% - 0.5em);
+    transform-origin: 50% 100%;
+    animation: pal-up 0.5s cubic-bezier(0.2, 1.1, 0.4, 1) both;
+  }
+  @keyframes pal-up {
+    0% { transform: scale(0.5, 0.1); }
+    100% { transform: none; }
+  }
+
+  /* What it comes to, stamped across. */
+  .pal-tag {
+    position: absolute;
+    z-index: 3;
+    top: 50%;
+    left: 50%;
+    padding: 0.05em 0.4em 0.12em;
+    border-radius: 0.3em;
+    background: var(--color-coral);
+    color: #fff;
+    font-family: var(--ff-display), ui-sans-serif, sans-serif;
+    font-size: 1.5rem;
+    line-height: 1.15;
+    white-space: nowrap;
+    transform: translate(-50%, -50%) rotate(-5deg);
+    animation: pal-stamp 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
+  .pal-tag[data-huge] { font-size: 1.7rem; letter-spacing: -0.02em; }
+  .pal-tag[data-tone="mint"] { background: var(--color-mint); color: var(--color-mint-ink); }
+  .pal-tag[data-tone="fire"] { background: var(--color-gold); color: var(--color-gold-ink); font-size: 1.9rem; }
+  @keyframes pal-stamp {
+    0% { transform: translate(-50%, -50%) rotate(-5deg) scale(1.9); }
+    100% { transform: translate(-50%, -50%) rotate(-5deg); }
+  }
+
+  /* The pile leaves for somebody's hand. */
+  .pal-gone {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    font-size: calc(var(--pile) * 0.7);
+    pointer-events: none;
+  }
+  .pal-gone i {
+    position: absolute;
+    top: -0.7em;
+    left: -0.5em;
+    opacity: 0;
+    animation: pal-leave 0.65s cubic-bezier(0.5, 0, 0.8, 0.6) backwards;
+  }
+  @keyframes pal-leave {
+    0% { transform: none; opacity: 1; }
+    85% { opacity: 1; }
+    100% { transform: translate(var(--x), -10rem) scale(0.35) rotate(30deg); opacity: 0; }
+  }
+
+  .pal-sign {
+    display: flex;
+    max-width: 100%;
+    flex-direction: column;
+    align-items: center;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+  }
+  .pal-sign > b {
+    font-family: var(--ff-display), ui-sans-serif, sans-serif;
+    font-size: 2.6rem;
+    line-height: 0.95;
+  }
+  .pal-sign > b.pal-any { font-size: 2.1rem; }
+  .pal-or {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-top: 0.4rem;
+    color: var(--color-mute);
+  }
+  .pal-or svg { font-size: 1.2rem; }
+  .pal-more {
+    margin-top: 0.45rem;
+    color: #ffb35c;
+    font-size: 0.98rem;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .pal-more > span { margin: -0.6rem 0 -0.1rem 0.1rem; font-size: 1.2rem; vertical-align: -0.15rem; }
+
+  /* ------------------------------------------------------------------ */
+  /* Turning over a blind card                                           */
+  /* ------------------------------------------------------------------ */
+
+  .pal-middle[data-turning]::before {
+    position: absolute;
+    z-index: 0;
+    inset: -3.6rem -1rem -0.5rem;
+    background: radial-gradient(closest-side, #b79bff66, transparent);
+    content: "";
+  }
+  .pal-middle[data-turning] > :not(.pal-gone) { position: relative; }
+  .pal-turn { perspective: 40rem; }
+  .pal-turning {
+    position: absolute;
+    top: 0.05em;
+    left: calc(50% - 0.5em);
+    display: block;
+    width: 1em;
+    height: 1.4em;
+    transform-style: preserve-3d;
+    animation: pal-over 0.7s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  .pal-turning > span {
+    position: absolute;
+    inset: 0;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+  }
+  .pal-turning > span:last-child { transform: rotateY(180deg); }
+  @keyframes pal-over {
+    0% { transform: rotateY(180deg); }
+    50% { transform: rotateY(90deg) scale(1.15); }
+    100% { transform: none; }
+  }
+  .pal-turn[data-last] .pal-turning { animation: pal-tease 1.85s linear both; }
+  /* It looks round the corner, thinks again, and then it goes over. */
+  @keyframes pal-tease {
+    0% { transform: rotateY(180deg); }
+    18% { transform: rotateY(150deg) scale(1.06); }
+    34% { transform: rotateY(176deg) scale(1.06); }
+    52% { transform: rotateY(118deg) scale(1.12); }
+    66% { transform: rotateY(160deg) scale(1.12); animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1); }
+    100% { transform: none; }
+  }
+  .pal-turn[data-wait] > svg {
+    position: absolute;
+    top: 0.05em;
+    left: calc(50% - 0.5em);
+    animation: pal-shiver 0.13s linear infinite alternate;
+  }
+  .pal-hush .pk-news { visibility: hidden; }
+
+  /* ------------------------------------------------------------------ */
+  /* My wall                                                             */
+  /* ------------------------------------------------------------------ */
+
+  .pal-wall {
+    position: relative;
+    display: flex;
+    width: fit-content;
+    justify-content: center;
+    gap: 0.42em;
+    margin-inline: auto;
+    padding: 0.1em 0.6em 0.14em;
+    font-size: 2.8rem;
+  }
+  .pal-full .pal-wall { font-size: 2.4rem; }
+  .pal-wall::before,
+  .pal-wall::after {
+    position: absolute;
+    right: 0;
+    left: 0;
+    content: "";
+  }
+  .pal-wall::before {
+    top: 0.62em;
+    bottom: 0;
+    border-radius: 0.08em 0.08em 0 0;
+    background: #4a3a8c;
+  }
+  .pal-wall::after {
+    z-index: 0;
+    top: 0.42em;
+    height: 0.24em;
+    background: repeating-linear-gradient(90deg, #4a3a8c 0 7.7%, transparent 7.7% 15.38%);
+  }
+  .pal-gate {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 1.1em;
+    height: 1.52em;
+    padding: 0;
+    background: none;
+    font-size: 1em;
+  }
+  .pal-gate[data-open]::before {
+    position: absolute;
+    inset: 0.78em 0.08em -0.14em;
+    border-radius: 0.55em 0.55em 0 0;
+    background: #120b2a;
+    content: "";
+  }
+  .pal-gate > svg { position: absolute; top: 0; left: 0; }
+  .pal-on {
+    position: absolute;
+    top: 0.12em;
+    left: 0.1em;
+    display: block;
+    animation: pal-new 0.35s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+  }
+  button.pal-gate { cursor: pointer; touch-action: manipulation; }
+  .pal-wall[data-size="big"] { gap: 0.18em; padding-inline: 0.3em; font-size: 5.1rem; }
+  .pal-wall[data-last] .pal-gate[data-can] > svg { filter: drop-shadow(0 0 0.09em var(--color-gold)); animation: pal-shiver 0.13s linear infinite alternate; }
+
+  /* ------------------------------------------------------------------ */
+  /* My hand                                                             */
+  /* ------------------------------------------------------------------ */
+
+  .pal .pal-fan {
+    --cw: min(5.1rem, 21vw);
+    position: relative;
+    z-index: 2;
+    margin-top: -1.5rem;
+  }
+  .pal-full .pal-fan { --cw: min(4.7rem, 20vw); }
+  .pal .pk-peek { z-index: 4; }
+  .pal-fan .tb-row {
+    position: relative;
+    display: block;
+    height: 1.4em;
+    margin-inline: auto;
+  }
+  .pal-card {
+    position: absolute;
+    top: 0;
+    display: block;
+    width: 1em;
+    height: 1.4em;
+    max-width: none;
+  }
+  .pal-card[data-fresh] { animation: tb-fresh 0.5s cubic-bezier(0.2, 1.1, 0.4, 1) both; }
+  .pal-card[data-came] { animation: pal-came 0.55s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+  @keyframes pal-came {
+    0% { transform: translateY(-15rem) rotate(-20deg) scale(0.9); }
+    100% { transform: none; }
+  }
+  .pal-rank {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    bottom: 0;
+    padding: 0;
+    background: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .pal-rank[data-can] { cursor: pointer; }
+  /* Only the rank matters, so the second row may cover the suits. */
+  .pal .pal-fan .tb-row + .tb-row { margin-top: -0.7em; }
+
+  /* ------------------------------------------------------------------ */
+  /* Before it starts                                                    */
+  /* ------------------------------------------------------------------ */
+
+  .pal-hint {
+    max-width: 19rem;
+    color: var(--color-mute);
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .pal-hint b { color: var(--color-paper); }
+  .pal-hint svg { display: inline-block !important; font-size: 1.05rem; vertical-align: -0.28em; }
+  .pal-wall[data-size="swap"] { gap: 0.22em; font-size: 4.6rem; }
+  .pal-three {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    gap: 0.14em;
+    margin-top: 0.5rem;
+    font-size: 5.4rem;
+  }
+  .pal-held {
+    position: relative;
+    display: block;
+    width: 1em;
+    height: 1.4em;
+    padding: 0;
+    background: none;
+    font-size: 1em;
+    cursor: pointer;
+  }
+  .pal-held .pal-on { top: 0; left: 0; }
+  .pal-gate[aria-pressed="true"] .pal-on > svg,
+  .pal-held[aria-pressed="true"] .pal-on > svg { transform: translateY(-9%); }
+  /* These are the ones it can go to. */
+  [data-want] .pal-on { animation: pal-want 0.5s ease-in-out infinite alternate; }
+  @keyframes pal-want {
+    0% { transform: rotate(-1.6deg); }
+    100% { transform: rotate(1.6deg); }
+  }
+  .pal-dealing {
+    position: relative;
+    display: block;
+    width: 1em;
+    height: 1.4em;
+    font-size: 4.6rem;
+  }
+  .pal-dealing > * { position: absolute; top: 0; left: 0; }
+  .pal-dealing > svg:last-child { transform: translate(-0.05em, -0.05em); }
+  .pal-dealing i { animation: pal-dealt 0.6s ease-in 2 both; }
+  @keyframes pal-dealt {
+    0% { transform: none; }
+    100% { transform: translate(var(--x), -9rem) scale(0.35) rotate(80deg); }
+  }
+  .pal-starter {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    font-family: var(--ff-display), ui-sans-serif, sans-serif;
+    font-size: 1.9rem;
+    font-weight: 800;
+    line-height: 1.05;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Out                                                                 */
+  /* ------------------------------------------------------------------ */
+
+  .pal .pk-moment { top: -3.4rem; background: none; }
+  .pal-hall { font-size: 12.5rem; }
+  .pal-bare .pal-hall { font-size: 18rem; }
+  .pal-upstairs {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
+    padding: 0.4rem 0 0.6rem;
+  }
+  .pal-home { font-size: 12.5rem; }
+  .pal-upstairs > div { min-width: 0; flex: 0 1 9rem; }
+  .pal-won {
+    color: var(--color-gold);
+    font-family: var(--ff-display), ui-sans-serif, sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.05;
+  }
+  .pal-says {
+    margin-top: 0.4rem;
+    padding: 0.35rem 0.7rem 0.45rem;
+    border-radius: 0.9rem 0.9rem 0.9rem 0.2rem;
+    background: #fff;
+    color: #22143f;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.2;
+    animation: pal-new 0.35s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+  }
+  .pal-end {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-top: 0.2rem;
+    font-size: 11rem;
+  }
+  .pal-verdict {
+    display: inline-block;
+    padding: 0.06em 0.4em 0.12em;
+    border-radius: 0.3em;
+    background: var(--color-gold);
+    color: var(--color-gold-ink);
+    font-size: 1.9rem;
+    line-height: 1.05;
+    transform: rotate(-2deg);
+    animation: ts-slam 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
+  .pal-heap {
+    position: relative;
+    display: block;
+    width: 1em;
+    height: 1em;
+    flex: none;
+    font-size: 0.56em;
+  }
+  .pal-buried { position: absolute; bottom: 0; left: 0.05em; font-size: 0.9em; }
+  .pal-heap > span {
+    position: absolute;
+    bottom: 0.08em;
+    left: calc(50% - 0.15em);
+    display: block;
+  }
+  .pal-heap > span > svg { font-size: 0.3em; }
+
+  .pal-rules {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--color-line);
+    font-size: 0.98rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .pal-rules li { display: flex; align-items: center; gap: 0.6rem; }
+  .pal-rules svg { flex: none; font-size: 1.15rem; }
+
+  /* ------------------------------------------------------------------ */
+  /* Short phones                                                        */
+  /* ------------------------------------------------------------------ */
+
+  @media (max-height: 39rem) {
+    .pal { --pile: 3.8rem; }
+    .pal-full { --pile: 3rem; }
+    .pal-bare { --pile: 4.9rem; }
+    .pal .pal-fan { --cw: min(4.4rem, 19.5vw); }
+    /* The button lies on the lower edge of the cards, where there is nothing to read. */
+    .pal .tp-actions { margin-top: -1.6rem; }
+    .pal-full .pal-fan { --cw: 4rem; }
+    .pal .pal-fan .tb-row:last-child { margin-bottom: 0 !important; }
+    .pal-star { font-size: 3.6rem; }
+    .pal-stock { font-size: 2.2rem; }
+    .pal-sign { font-size: 0.92rem; line-height: 1.05; }
+    .pal-sign > b { font-size: 1.9rem; }
+    .pal-sign > b.pal-any { font-size: 1.8rem; }
+    .pal-or { margin-top: 0.2rem; }
+    .pal-more { margin-top: 0.25rem; font-size: 0.88rem; }
+    .pal-rules { font-size: 0.9rem; }
+    .pal-tag { font-size: 1.3rem; }
+    .pal-tag[data-huge] { font-size: 1.35rem; }
+    .pal-tag[data-tone="fire"] { font-size: 1.55rem; }
+    .pal-wall { font-size: 2.4rem; }
+    .pal-full .pal-wall { font-size: 1.75rem; }
+    .pal-wall[data-size="big"] { font-size: 4rem; }
+    .pal-wall[data-size="swap"] { font-size: 3.6rem; }
+    .pal-dealing { font-size: 4.3rem; }
+    .pal-three { margin-top: 0.3rem; font-size: 4.4rem; }
+    .pal-hint { font-size: 0.95rem; line-height: 1.2; }
+    .pal-hall { font-size: 9.5rem; }
+    .pal-bare .pal-hall { font-size: 14rem; }
+    .pal-home { font-size: 10.5rem; }
+    .pal-end { font-size: 8rem; }
+    .pal-verdict { font-size: 1.6rem; }
+    .pk-sheet[data-crowd] .pal-end { display: none; }
+  }
+}
+
+/* The button that sets fire to the pile. */
+.pal .pal-burn {
+  --btn-bg: #ff6a2b;
+  --btn-ledge: #a93610;
+  color: #fff;
+}
+.pal .pal-lit { margin: -0.4rem 0.35rem -0.2rem 0; font-size: 1.25rem; vertical-align: -0.2rem; }

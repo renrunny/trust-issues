@@ -227,19 +227,20 @@ function summaryOf(s: State): View["summary"] {
 /* One line about what is going on                                     */
 /* ------------------------------------------------------------------ */
 
-export const WHY_STUCK = "You just took that card, so it can't go straight back.";
+export const WHY_STUCK = "Not the card you just took.";
 
 function promptFor(s: State, me: PlayerId | null): string {
   const who = by(s.turn);
   const mine = s.turn === me;
   switch (s.phase) {
     case "deal":
-      return s.dealer === me ? "You are dealing." : `${by(s.dealer)} is dealing.`;
+      if (s.dealer === me) return `You deal, so ${by(game.otherOf(s, me))} starts.`;
+      return me ? `${by(s.dealer)} deals, so you start.` : `${by(s.dealer)} is dealing.`;
     case "offer":
       return mine ? `Do you want the ${cardName(s.pile[0])}?` : `${who} may have the ${cardName(s.pile[0])}.`;
     case "draw":
-      if (game.isForced(s)) return mine ? "You start with a card from the stock." : `${who} starts with a card from the stock.`;
-      return mine ? "Your turn. Take a card." : `It is ${who}'s turn.`;
+      if (game.isForced(s)) return mine ? "You get a new card." : `${who} gets a new card.`;
+      return mine ? "Your turn. Take a card." : `${who} takes a card.`;
     case "throw":
       if (!mine) return `${who} is choosing what to throw.`;
       return canKnock(s) ? "Throw a card, and knock if you like." : "Throw a card.";
@@ -247,7 +248,7 @@ function promptFor(s: State, me: PlayerId | null): string {
     case "answer":
       return endingPrompt(s, me);
     case "void":
-      return s.dealer === me ? "Nobody knocked in time, so nobody scores. You deal again." : `Nobody knocked in time, so nobody scores. ${by(s.dealer)} deals again.`;
+      return s.dealer === me ? "You deal again." : `${by(s.dealer)} deals again.`;
     default: {
       const { winner, points } = s.ending!;
       const won = game.isDecided(s) ? ` and ${winner === me ? "win" : "wins"} the match` : "";

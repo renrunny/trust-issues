@@ -15,9 +15,9 @@ import { groupsOf } from "./sets";
 const PER_ROW = 8;
 
 /** Rows as even as possible without cutting through cards of one rank. */
-function rowsOf(cards: readonly Card[]): Card[][] {
+export function rankRows(cards: readonly Card[], perRow = PER_ROW): Card[][] {
   const rows: Card[][] = [];
-  let left = Math.ceil(cards.length / PER_ROW);
+  let left = Math.ceil(cards.length / perRow);
   let rest = groupsOf(cards).map((g) => g.cards);
   while (rest.length) {
     const share = rest.flat().length / left--;
@@ -31,7 +31,7 @@ function rowsOf(cards: readonly Card[]): Card[][] {
   return rows;
 }
 
-export function RankHand({ cards, legal, picked = [], marked = [], fresh, onTap, onBlocked }: {
+export function RankHand({ cards, legal, picked = [], marked = [], fresh, perRow, onTap, onBlocked }: {
   /** From low to high. */
   cards: readonly Card[];
   /** The ones that can be used now. Null when there is only something to look at. */
@@ -41,12 +41,14 @@ export function RankHand({ cards, legal, picked = [], marked = [], fresh, onTap,
   marked?: readonly Card[];
   /** The hand has just been dealt. */
   fresh?: boolean;
+  /** Cards in one row before it splits. Default 8. */
+  perRow?: number;
   onTap?: (card: Card) => void;
   onBlocked?: (card: Card) => void;
 }) {
   return (
     <div role="group" aria-label="Your hand" className="tb-hand mt-auto">
-      {rowsOf(cards).map((row) => (
+      {rankRows(cards, perRow).map((row) => (
         <div key={rankOf(row[0])} className="tb-row" data-n={row.length}>
           {row.map((card, i) => {
             const can = !legal || legal.includes(card);

@@ -941,9 +941,6 @@
   .sp-pk .pk-rail {
     --card: 2.8rem;
   }
-  .sp-pk .pk-name {
-    letter-spacing: -0.035em;
-  }
   .sp-pk .pk-own {
     gap: 0.2rem;
   }

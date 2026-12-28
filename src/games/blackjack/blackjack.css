@@ -1,0 +1,563 @@
+/* Blackjack: a red table with the house behind it, and the biggest two buttons on the shelf. */
+
+@layer tables {
+  .bj {
+    --felt: #a42a35;
+    --felt-dark: #6a1420;
+    /* The dealer's cards, how tall the dealer stands, and the table in front of them. */
+    --dc: 3.3rem;
+    --who: 6rem;
+    --high: 4.4rem;
+    /* My cards. */
+    --mc: 4.5rem;
+    --spot: 3.6rem;
+  }
+  /* Betting: the chips lie on the table. */
+  .bj:has([data-flat]) {
+    --who: 7.6rem;
+    --high: 6.4rem;
+  }
+  /* The show. */
+  .bj:has([data-open]) {
+    --dc: 4.3rem;
+    --who: 9rem;
+    --high: 6.4rem;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Everybody                                                           */
+  /* ------------------------------------------------------------------ */
+
+  .bj .pk-face em {
+    background: var(--color-mint);
+    color: var(--color-mint-ink);
+  }
+  .bj .pk-front { font-size: 1rem; }
+  .bj-rail[data-open] .pk-rail .pk-front { min-height: 4.4rem; }
+  .bj-bet,
+  .bj-paid {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.05rem;
+    min-height: 2.1rem;
+    font-size: 1.05rem;
+    line-height: 1.05;
+  }
+  .bj-bet b { font-size: 0.95rem; font-weight: 800; }
+  .bj-hidden { font-size: 1.7rem; }
+
+  .bj-hands {
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    gap: 0.2rem;
+  }
+  .bj-shown {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+  }
+  /* The cards share what room there is, and only the last one shows its whole face. */
+  .bj-fan {
+    --fc: min(2rem, calc(var(--col, 4rem) * 0.52));
+    display: flex;
+    width: 100%;
+    /* As tall as anybody else's, so that all the numbers are in one line. */
+    height: calc(min(2rem, var(--col, 4rem) * 0.52) * 1.4);
+    align-items: flex-end;
+    justify-content: center;
+    font-size: var(--fc);
+  }
+  .bj-fan i {
+    min-width: 0;
+    max-width: 0.62em;
+    height: 1.4em;
+    flex: 1 1 0;
+  }
+  .bj-fan i:last-child {
+    max-width: none;
+    flex: 0 0 1em;
+  }
+  .bj-shown + .bj-shown .bj-fan,
+  .bj-shown:not(:last-child) .bj-fan { --fc: min(1.7rem, calc(var(--col, 4rem) * 0.36)); }
+  .bj-shown b {
+    min-width: 1.9rem;
+    padding: 0 0.3rem 0.05rem;
+    border-radius: 0.5rem;
+    background: #ffffff26;
+    font-size: 1.05rem;
+    font-weight: 800;
+    line-height: 1.3;
+    text-align: center;
+    transition: background-color 0.3s;
+  }
+  .bj-star { display: inline-block; width: 0.72em; height: 0.72em; margin-right: 0.08em; vertical-align: 0.02em; }
+  .bj-shown + .bj-shown b,
+  .bj-shown:not(:last-child) b { min-width: 0; font-size: 0.92rem; }
+  /* Eight people, and somebody has two hands: two numbers where there is hardly room for one. */
+  .bj [data-crowd] .bj-shown b { padding-inline: 0.2rem; font-size: 1rem; letter-spacing: -0.03em; }
+  .bj [data-crowd] .bj-hands:has(.bj-shown + .bj-shown) { gap: 0.1rem; }
+  .bj [data-crowd] .bj-shown + .bj-shown b,
+  .bj [data-crowd] .bj-shown:not(:last-child) b { padding-inline: 0.08rem; font-size: 0.82rem; letter-spacing: -0.05em; line-height: 1.6; }
+  .bj-shown:is([data-now="win"], [data-now="blackjack"]) b { background: var(--color-mint); color: var(--color-mint-ink); }
+  .bj-shown[data-now="blackjack"] b { background: var(--color-gold); color: var(--color-gold-ink); }
+  .bj-shown:is([data-now="lose"], [data-now="bust"]) b { background: var(--color-coral); color: #fff; }
+  .bj-shown[data-now="push"] b { background: var(--color-paper); color: #22143f; }
+  .bj-shown[data-now="bust"] b { text-decoration: line-through; }
+  .bj-shown[data-now="bust"] .bj-fan { opacity: 0.45; }
+  /* The dealer isn't finished, so nothing is certain. */
+  @keyframes bj-shake {
+    0%, 100% { transform: rotate(-3deg); }
+    50% { transform: rotate(3deg); }
+  }
+  .bj-shown[data-shaking] b { animation: bj-shake 0.32s ease-in-out infinite; }
+
+  @keyframes bj-paid {
+    0% { transform: translateY(2.6rem) scale(0.7); }
+    60% { transform: translateY(-0.2rem) scale(1.1); }
+    100% { transform: none; }
+  }
+  /* Everybody's cards are turned over, from one end of the bar to the other. */
+  @keyframes bj-hop {
+    0%, 100% { transform: none; }
+    40% { transform: translateY(-0.45rem) scale(1.14); }
+  }
+  .bj-rail[data-show] .bj-hands { animation: bj-hop 0.45s ease-out; }
+  .bj-rail[data-show] li:nth-child(1) .bj-hands { animation-delay: 0.1s; }
+  .bj-rail[data-show] li:nth-child(2) .bj-hands { animation-delay: 0.2s; }
+  .bj-rail[data-show] li:nth-child(3) .bj-hands { animation-delay: 0.3s; }
+  .bj-rail[data-show] li:nth-child(4) .bj-hands { animation-delay: 0.4s; }
+  .bj-rail[data-show] li:nth-child(5) .bj-hands { animation-delay: 0.5s; }
+  .bj-rail[data-show] li:nth-child(6) .bj-hands { animation-delay: 0.6s; }
+  .bj-rail[data-show] li:nth-child(7) .bj-hands { animation-delay: 0.7s; }
+  .bj-rail[data-show] li:nth-child(8) .bj-hands { animation-delay: 0.8s; }
+
+  .bj-paid { justify-content: flex-start; }
+  .bj-paid .bj-fan { display: none; }
+  .bj-paid > b { animation: bj-paid 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+  .bj-paid > b { font-size: 1.25rem; font-weight: 800; }
+  .bj [data-crowd] .bj-paid > b { font-size: 1.05rem; letter-spacing: -0.03em; }
+  .bj-paid[data-sign="1"] > b { color: var(--color-mint); }
+  .bj-paid[data-sign="-1"] > b { color: #ff9aac; }
+
+  /* ------------------------------------------------------------------ */
+  /* The house                                                           */
+  /* ------------------------------------------------------------------ */
+
+  .bj .pk-middle { justify-content: flex-end; }
+  .bj-scene {
+    position: relative;
+    width: 100%;
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+  .bj-dealer {
+    position: absolute;
+    bottom: calc(var(--high) - var(--who) * 0.5);
+    left: -0.2rem;
+    font-size: var(--who);
+    line-height: 0;
+  }
+  @keyframes bj-say {
+    0% { transform: translateX(-0.5rem) scale(0.8); }
+    100% { transform: none; }
+  }
+  .bj-says {
+    position: absolute;
+    /* Over the cards, beside the dealer's mouth. */
+    bottom: calc(var(--dc) * 1.4 + 2.5rem);
+    left: calc(var(--who) * 1.1);
+    max-width: calc(100% - var(--who) * 1.1 - 0.2rem);
+    padding: 0.4rem 0.8rem 0.5rem;
+    border-radius: 1rem;
+    background: #fff;
+    color: #22143f;
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.2;
+    text-wrap: balance;
+    transform-origin: 0 70%;
+    animation: bj-say 0.25s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+  [data-flat] .bj-says { bottom: calc(var(--high) + 1.1rem); }
+  .bj-says::before {
+    position: absolute;
+    bottom: 0.6rem;
+    left: -0.5rem;
+    border: 0.45rem solid transparent;
+    border-right-color: #fff;
+    border-left: 0;
+    content: "";
+  }
+
+  /* Straight on the dealer's side, round on ours. */
+  .bj-felt {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: var(--high);
+    border: 0.4rem solid #3a1420;
+    border-top-width: 0.5rem;
+    border-radius: 0.9rem 0.9rem 50% 50% / 0.9rem 0.9rem 2.6rem 2.6rem;
+    background: radial-gradient(90% 120% at 50% 10%, var(--felt), var(--felt-dark));
+    box-shadow: inset 0 0 0 1.5px #ffd9a84d, 0 0.3rem 0 #00000055;
+  }
+  .bj-print {
+    position: absolute;
+    bottom: -0.1rem;
+    left: 0;
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  /* Cards stand on it, so that they can be large and the dealer still looks over the table. */
+  .bj-on {
+    position: absolute;
+    right: 0.4rem;
+    bottom: 1.95rem;
+    left: calc(var(--who) * 1.05);
+    --beside: calc(var(--who) * 1.05 + 6.1rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
+  }
+  [data-flat] .bj-on { left: 0.4rem; }
+  /* A long row may cover the dealer's elbow. */
+  .bj-on:has([data-many]) {
+    --beside: calc(var(--who) * 0.86 + 4.6rem);
+    left: calc(var(--who) * 0.86);
+    gap: 0.6rem;
+  }
+  /* On the larger phones the dealer is so large that one shoulder has to leave the picture, or the numbers on the cards would lie under each other. */
+  @media (min-height: 39.01rem) {
+    .bj:has([data-open]) .bj-dealer { left: -0.9rem; }
+    .bj:has([data-open]) .bj-on { --beside: calc(var(--who) * 0.92 + 5.4rem); left: calc(var(--who) * 0.92); gap: 0.6rem; }
+    .bj:has([data-open]) .bj-on:has([data-many]) { --beside: calc(var(--who) * 0.76 + 4.6rem); left: calc(var(--who) * 0.76); right: 0.1rem; }
+    .bj:has([data-open]) .bj-says { left: calc(var(--who) * 1.02); max-width: calc(100% - var(--who) * 1.02); }
+  }
+  .bj-row {
+    display: inline-flex;
+    font-size: var(--dc);
+  }
+  .bj-row > span {
+    display: block;
+    width: 1em;
+    height: 1.4em;
+    flex: none;
+  }
+  /* Two lie side by side, and the more there are the closer they get. */
+  .bj-row > span + span { margin-left: calc(-1em + min(1.06em, (100vw - 2rem - var(--beside) - 1em) / (var(--n) - 1))); }
+  @keyframes bj-draw {
+    0% { transform: translate(3.4em, -1.6em) rotate(38deg); }
+    100% { transform: none; }
+  }
+  @keyframes bj-turn {
+    0% { transform: scaleX(0.1) translateY(-0.12em); }
+    60% { transform: scaleX(1) translateY(-0.12em); }
+    100% { transform: none; }
+  }
+  .bj-row > [data-new="draw"] { animation: bj-draw 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+  .bj-row > [data-new="turn"] { animation: bj-turn 0.45s ease-out both; }
+  .bj-row > [data-new="mine"] { animation: bj-draw 0.32s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+  /* Everybody has seen these before. Only the card that was too many lands once more. */
+  .bj-mine[data-shown] .bj-hand:not([data-now="bust"]) [data-new],
+  .bj-mine[data-shown] [data-new]:not(:last-child) { animation: none; }
+
+  @keyframes bj-count {
+    0% { transform: scale(1.5); }
+    100% { transform: none; }
+  }
+  .bj-count {
+    display: inline-block;
+    font-family: var(--ff-display), ui-sans-serif, sans-serif;
+    font-size: calc(var(--dc) * 0.78);
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+    animation: bj-count 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
+  .bj-count[data-long] { font-size: 1.5rem; }
+  /* On a plate of its own, because it stands half on the table and half behind it. */
+  .bj-on .bj-count {
+    padding: 0.12em 0.28em 0.16em;
+    border-radius: 0.3em;
+    background: #1c0a18;
+    box-shadow: 0 0 0 2px #ffd9a855;
+    font-size: calc(var(--dc) * 0.6);
+  }
+  .bj-on .bj-count[data-long] { font-size: calc(var(--dc) * 0.34); }
+  .bj-on .bj-count[data-tone="bust"] { color: #ffb3bf; text-decoration: line-through; }
+  .bj-on .bj-count[data-tone="blackjack"] { color: var(--color-gold); }
+
+  /* Where the bet goes, and what it could bring. */
+  .bj-spot {
+    display: grid;
+    width: var(--spot);
+    height: var(--spot);
+    flex: none;
+    place-items: center;
+    border: 2.5px dashed #ffd9a899;
+    border-radius: 999px;
+    font-size: calc(var(--spot) * 0.42);
+  }
+  @keyframes bj-put {
+    0% { transform: translateY(2.4rem); }
+    100% { transform: none; }
+  }
+  .bj-spot > svg { animation: bj-put 0.25s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+  .bj-wins {
+    display: flex;
+    gap: 1.3rem;
+    text-align: center;
+  }
+  .bj-wins dt { color: #ffd9c8; font-size: 0.9rem; font-weight: 700; line-height: 1.2; }
+  .bj-wins dd {
+    font-family: var(--ff-display), ui-sans-serif, sans-serif;
+    font-size: 1.7rem;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* My side                                                             */
+  /* ------------------------------------------------------------------ */
+
+  .bj-mine {
+    display: flex;
+    justify-content: center;
+    gap: 0.6rem;
+    padding-top: 0.2rem;
+  }
+  .bj-hand {
+    --dc: var(--mc);
+    --beside: 8.4rem;
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
+  }
+  .bj-tells {
+    display: flex;
+    min-width: 6.2rem;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    text-align: center;
+  }
+  .bj-hand .bj-count { font-size: 3.2rem; }
+  .bj-hand .bj-count[data-long] { font-size: 1.9rem; }
+  .bj-tells em { font-size: 1.05rem; font-style: normal; font-weight: 800; line-height: 1.1; }
+  .bj-tells em[data-paid] {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: var(--ff-display), ui-sans-serif, sans-serif;
+    font-size: 1.6rem;
+    animation: bj-count 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
+  .bj-tells em[data-paid] > svg { font-size: 1.25rem; }
+  .bj-stake {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--color-mute);
+    font-size: 0.95rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .bj-stake b { color: var(--color-paper); }
+  .bj-hand[data-now="bust"] .bj-row,
+  .bj-hand[data-now="lose"] .bj-row { opacity: 0.5; }
+  .bj-hand:is([data-now="bust"], [data-now="lose"]) .bj-tells > :is(b, em) { color: #ff9aac; }
+  .bj-hand[data-now="win"] .bj-tells > :is(b, em) { color: var(--color-mint); }
+  .bj-hand[data-now="blackjack"] .bj-tells > :is(b, em) { color: var(--color-gold); }
+
+  /* After a split: side by side, and the one that is being played is lit. */
+  .bj-hand[data-two] {
+    --dc: calc(var(--mc) * 0.74);
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.35rem 0.3rem 0.3rem;
+    border-radius: 1rem;
+  }
+  .bj-hand[data-two] .bj-row > span + span { margin-left: calc(-1em + min(1.04em, ((100vw - 1.5rem) / 2 - 1.6rem - 1em) / (var(--n) - 1))); }
+  .bj-hand[data-two] .bj-tells { flex-direction: row; gap: 0.5rem; }
+  .bj-hand[data-two] .bj-count { font-size: 1.7rem; }
+  .bj-hand[data-two] .bj-count[data-long] { font-size: 1.25rem; }
+  .bj-hand[data-two] .bj-stake > span { display: none; }
+  .bj-hand[data-two] .bj-tells em { font-size: 0.95rem; }
+  .bj-hand[data-two] .bj-tells em[data-paid] { font-size: 1.3rem; }
+  .bj-hand[data-two] .bj-tells em[data-paid] > svg { font-size: 1rem; }
+  /* No buttons any more, so there is room for both. */
+  .bj:has([data-open]) .bj-hand[data-two] { --dc: calc(var(--mc) * 0.86); }
+  .bj-hand[data-lit] { background: #ffcc3d2b; box-shadow: inset 0 0 0 2px var(--color-gold); }
+
+  .bj-chips {
+    display: flex;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0 0.2rem;
+  }
+  .bj-chip > svg { border-radius: 999px; }
+  .bj-chip {
+    display: grid;
+    min-width: 2.75rem;
+    max-width: 4.6rem;
+    flex: 1 1 0;
+    place-items: center;
+    padding: 0.2rem;
+    border-radius: 999px;
+    font-size: min(4.1rem, 17vw);
+    line-height: 0;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .bj-chip[aria-pressed="true"] { transform: translateY(-0.3rem); }
+  .bj-chip[aria-pressed="true"] > svg { background: var(--color-gold); box-shadow: 0 0 0 0.24rem var(--color-gold); }
+
+  /* The last round: the house one more time, and over it whoever beat everybody else. */
+  .bj-last {
+    --dc: 2.3rem;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0.6rem;
+    color: var(--color-mute);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .bj-last > svg { flex: none; font-size: 4.6rem; }
+  .bj-last > span { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; }
+  .bj-last[data-alone] { --dc: 3rem; }
+  .bj-last[data-alone] > svg { font-size: 8rem; }
+  /* Seven or eight rows under it. */
+  .bj [data-crowd] .bj-last { --dc: 1.7rem; align-items: center; }
+  .bj [data-crowd] .bj-last > svg { font-size: 3rem; }
+  .bj [data-crowd] .bj-last > span { flex-direction: row; gap: 0.6rem; }
+  .bj-best { display: flex; justify-content: center; font-size: 5.6rem; line-height: 0; }
+  .bj-best:is([data-n="7"], [data-n="8"]) { display: none; }
+  .bj .pk-scores .bj-shown { flex: none; }
+  .bj .pk-scores .bj-fan { display: none; }
+
+  @media (max-height: 39rem) {
+    .bj {
+      --dc: 2.6rem;
+      --who: 4.1rem;
+      --high: 2.7rem;
+      --mc: 3.75rem;
+      --spot: 3.1rem;
+    }
+    .bj:has([data-flat]) {
+      --who: 5.6rem;
+      --high: 5.6rem;
+    }
+    .bj:has([data-open]) {
+      --dc: 3.4rem;
+      --who: 6.4rem;
+      --high: 4.7rem;
+    }
+    /* A candle's flame doesn't lick at the news. */
+    .bj-scene { clip-path: inset(0 -1rem -1rem -1rem); }
+    .bj-says { font-size: 1.05rem; padding: 0.25rem 0.7rem 0.35rem; bottom: calc(var(--dc) * 1.4 + 2.2rem); }
+    .bj-hand[data-two] {
+      --dc: calc(var(--mc) * 0.62);
+      gap: 0.15rem;
+      padding: 0.25rem;
+    }
+    .bj:has([data-open]) .bj-hand[data-two] { --dc: calc(var(--mc) * 0.8); }
+    .bj-hand[data-two] .bj-count { font-size: 1.4rem; }
+    /* No room for print under the cards while there are buttons. */
+    .bj:not(:has([data-flat], [data-open])) .bj-print { display: none; }
+    .bj:not(:has([data-flat], [data-open])) .bj-on { bottom: 0.8rem; }
+    .bj-hand .bj-count { font-size: 2.6rem; }
+    .bj-chip { font-size: min(3.7rem, 17vw); }
+    .bj-last { --dc: 1.9rem; gap: 0.5rem; }
+    .bj-last > svg { font-size: 3.4rem; }
+    .bj [data-crowd] .pk-scores td { height: 1.93rem; }
+    .bj [data-crowd] .bj-last { --dc: 1.5rem; }
+    .bj [data-crowd] .bj-last > svg { font-size: 2.6rem; }
+    .bj-last[data-alone] > svg { font-size: 6.4rem; }
+    .bj-best { font-size: 4.4rem; }
+    .bj-best:is([data-n="5"], [data-n="6"]) { display: none; }
+    .bj-rail[data-open] .pk-rail .pk-front { min-height: 4.1rem; }
+  }
+}
+
+/* The hub's buttons are in no layer, so neither are these. */
+.bj .tp-actions .bj-acts,
+.bj-acts {
+  display: grid;
+  gap: 0.5rem;
+}
+.bj-acts > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.bj-acts .btn {
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.bj-acts .btn small {
+  font-family: var(--ff-body), ui-sans-serif, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.1;
+  opacity: 0.8;
+}
+.bj-acts .bj-big {
+  min-height: 4.7rem;
+  padding: 0.3rem;
+  border-radius: 1.3rem;
+  font-size: 1.9rem;
+  line-height: 1;
+}
+.bj-acts .bj-small {
+  min-height: 3.1rem;
+  gap: 0.05rem;
+  padding: 0.3rem 0.2rem 0.35rem;
+  border-radius: 1.1rem;
+  font-size: 1.1rem;
+  line-height: 1.05;
+}
+.bj-acts .bj-small small { font-size: 0.82rem; }
+/* The best there is, so it gets the room of all four. */
+.bj-acts .bj-huge {
+  min-height: 8.3rem;
+  gap: 0.4rem;
+  border-radius: 1.6rem;
+  font-size: 2.7rem;
+  line-height: 1;
+}
+.bj-acts .bj-huge small { font-size: 1rem; }
+/* The buttons, or what is there instead of them. */
+.bj-place { position: relative; }
+.bj-tip {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  padding: 0 1rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  place-items: center;
+  text-align: center;
+  text-wrap: balance;
+}
+@media (max-height: 39rem) {
+  .bj-acts { gap: 0.4rem; }
+  .bj-acts .bj-big { min-height: 3.9rem; font-size: 1.65rem; }
+  .bj-acts .bj-small { min-height: 2.85rem; font-size: 1.05rem; }
+  .bj-acts .bj-huge { min-height: 7.05rem; font-size: 2.3rem; }
+  .bj-tip { font-size: 1.1rem; }
+}

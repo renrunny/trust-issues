@@ -3,7 +3,7 @@
 import { rankOf, type Card } from "@/cards/cards";
 import { by, some, type News } from "@/games/_shared/play";
 import type { PlayerId } from "@/hub/contract";
-import { aCard, isSaver, LIMIT, waysFor, type Way } from "./count";
+import { aCard, isSaver, leastOf, LIMIT, waysFor, type Way } from "./count";
 import * as game from "./engine";
 import type { Bust, Played, State } from "./engine";
 
@@ -145,9 +145,7 @@ function doesOf(s: State, card: Card, ways: Way[]): string {
 
 /** Why a card can't be played on this count. Also what a refusal says. */
 export function whyNot(card: Card, count: number): string {
-  const rank = rankOf(card);
-  const total = count + (rank === "A" ? 1 : rank === "J" || rank === "Q" ? 10 : Number(rank));
-  return `That would make ${total}, and ${LIMIT} is the most.`;
+  return `That would make ${leastOf(card, count)}, and ${LIMIT} is the most.`;
 }
 
 function cardView(s: State, card: Card): CardView {

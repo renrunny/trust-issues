@@ -35,7 +35,7 @@ const meta: GameMeta = {
   ],
   scoring: "low",
   pocket: { only: true },
-  status: "draft",
+  status: "ready",
   order: 46,
   color: "#ff9f5a",
   seating: "own",

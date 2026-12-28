@@ -22,7 +22,7 @@ type Props = PhoneProps<View, Move>;
 /* ------------------------------------------------------------------ */
 
 /** "5 6 7 of hearts", "5 to 9 of hearts", "three sevens" */
-function called(group: { kind: "set" | "run"; cards: readonly Card[]; name: string }): string {
+export function called(group: { kind: "set" | "run"; cards: readonly Card[]; name: string }): string {
   if (group.kind === "set") return group.name;
   const ranks = group.cards.map((c) => rankLabel(rankOf(c)));
   // Held together, so that a line never breaks in the middle of a run.
@@ -30,7 +30,7 @@ function called(group: { kind: "set" | "run"; cards: readonly Card[]; name: stri
 }
 
 /** "Maya's sevens", "your own hearts" */
-function whose(meld: MeldInfo, table: TableView, me: string): string {
+export function whose(meld: MeldInfo, table: TableView, me: string): string {
   const things = meld.kind === "set" ? meld.name.split(" ").at(-1) : SUIT_NAMES[suitOf(meld.cards[0])];
   return `${meld.owner === me ? "your own" : `${table.who(meld.owner).name}'s`} ${things}`;
 }
@@ -43,7 +43,7 @@ function whose(meld: MeldInfo, table: TableView, me: string): string {
  * What a tap brings up often lies right where the finger still is, and the second tap of a double tap
  * would play it. So nothing can be sent in the first moments of a new step.
  */
-function useSteady(step: string): () => boolean {
+export function useSteady(step: string): () => boolean {
   const since = useRef(0);
   useEffect(() => {
     since.current = performance.now();
@@ -182,7 +182,7 @@ function offersFor({ view, table, me }: Props, mine: Mine, picked: readonly Card
 }
 
 /** Why these two cards can't be picked together, when somebody seems to be after a set or a run. */
-function whyNotTogether(a: Card, b: Card): string | null {
+export function whyNotTogether(a: Card, b: Card): string | null {
   if (rankOf(a) === rankOf(b)) return "A set needs three of a kind.";
   if (suitOf(a) === suitOf(b) && Math.abs(lowValue(a) - lowValue(b)) <= 2) return "A run needs three in a row.";
   return null;
@@ -207,10 +207,10 @@ function usePick(mine: Mine, tellWhy: (why: string | null) => void): [Card[], (c
 }
 
 /** The set or run that is picked, card for card. */
-const pickedGroup = (mine: Mine, picked: readonly Card[]) => mine.melds.find((g) => g.cards.length === picked.length && picked.every((c) => g.cards.includes(c)));
+export const pickedGroup = (mine: Mine, picked: readonly Card[]) => mine.melds.find((g) => g.cards.length === picked.length && picked.every((c) => g.cards.includes(c)));
 
 /** The big button at the bottom: what the picked cards are for. */
-function mainAction(mine: Mine, picked: readonly Card[]): { text: string; move?: Move; why?: string } {
+export function mainAction(mine: Mine, picked: readonly Card[]): { text: string; move?: Move; why?: string } {
   const group = pickedGroup(mine, picked);
   if (group) return { text: `Lay down ${called(group)}`, move: { type: "meld", cards: group.cards } };
   if (picked.length > 1) return { text: "Pick one more card" };

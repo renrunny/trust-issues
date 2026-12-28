@@ -31,7 +31,7 @@ const meta: GameMeta = {
     "Ten takes ten off. A king makes it 99 at once, and then good luck to the next one.",
   ],
   pocket: { only: true },
-  status: "draft",
+  status: "ready",
   order: 49,
   color: "#ff7452",
   seating: "own",

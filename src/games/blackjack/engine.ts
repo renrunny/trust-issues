@@ -20,6 +20,9 @@ import { countOf, countText, dealerDraws, isBust, isNatural, MOST, outcomeOf, pa
 const FORCED_SECONDS = 2.5;
 /** The bets are turned over and the cards go round. */
 const DEAL_SECONDS = 3;
+/** For the first few rounds every phone has a word of advice under the cards, which wants reading. */
+const ADVICE_ROUNDS = 5;
+const ADVICE_SECONDS = 1;
 /** All hands are open, before the dealer moves. Longer for every player after the second. */
 const SHOW_SECONDS = 3;
 const SHOW_SECONDS_EACH = 0.4;
@@ -119,8 +122,9 @@ export interface State extends Talk {
 
 const each = <T>(ids: readonly PlayerId[], value: (id: PlayerId) => T): Record<PlayerId, T> => Object.fromEntries(ids.map((id) => [id, value(id)]));
 
-/** "{p1}, {p2} and {p3}" */
+/** "{p1}, {p2} and {p3}", or "4 players" when they would no longer fit on a line. */
 export function names(ids: readonly PlayerId[]): string {
+  if (ids.length > 3) return `${ids.length} players`;
   return ids.length <= 1 ? ids.map(by).join("") : `${ids.slice(0, -1).map(by).join(", ")} and ${by(ids.at(-1)!)}`;
 }
 
@@ -261,7 +265,7 @@ export function deal(s: State, table: Table): State {
   const all = s.order.filter((id) => s.bets[id] >= 25 && s.bets[id] === s.chips[id]);
   const brave = all.length ? ` ${names(all)} ${all.length === 1 ? "bets" : "bet"} everything.` : s.order.length > 1 ? ` ${pot} chips are on the table.` : "";
   tell(s, `The dealer shows ${article(s.dealer.cards[0])}.${brave}`, { sound: "shuffle" });
-  table.timer(DEAL_SECONDS);
+  table.timer(DEAL_SECONDS + (s.round <= ADVICE_ROUNDS ? ADVICE_SECONDS : 0));
   return s;
 }
 
@@ -339,8 +343,10 @@ function showLine(s: State): string {
   const over = s.order.filter((id) => s.hands[id].every((hand) => isBust(hand.cards)));
   if (lucky.length) return `${names(lucky)} ${lucky.length === 1 ? "has" : "have"} a blackjack.`;
   if (over.length === s.order.length) return s.order.length === 1 ? `${by(s.order[0])} went over 21.` : "Everybody went over 21. The dealer hardly had to turn up.";
-  if (over.length) return `${names(over)} went over 21. The others wait for the dealer.`;
-  return s.order.length === 1 ? "Now it is up to the dealer." : "All hands are open, and nobody went over 21.";
+  if (over.length) return `${names(over)} went over 21.${over.length < 3 ? " The others wait for the dealer." : ""}`;
+  if (s.order.length === 1) return "Now it is up to the dealer.";
+  // One hand of a split may still be gone.
+  return s.order.some((id) => s.hands[id].some((hand) => isBust(hand.cards))) ? "All hands are open. Now it is up to the dealer." : "All hands are open, and nobody went over 21.";
 }
 
 /** The hidden card is turned over. */
@@ -415,13 +421,18 @@ function tellPay(s: State): void {
   const most = Math.max(...s.order.map(change));
   const best = s.order.filter((id) => change(id) === most);
   const won = s.order.filter((id) => change(id) > 0);
-  if (won.length === s.order.length && won.length > 1) return tell(s, "Everybody wins, and the dealer pays without a word.", { sound: "win" });
+  if (won.length === s.order.length && won.length > 1) return tell(s, "Everybody wins, and the dealer is not amused.", { sound: "win" });
   if (won.length) {
     const more = won.length > best.length ? ", the most this round" : "";
     return tell(s, `${names(best)} ${best.length === 1 ? "wins" : "win"} ${some(most, "chip")}${best.length > 1 ? " each" : ""}${more}.`, { sound: "chips", who: best[0] });
   }
-  const back = s.order.filter((id) => s.paid![id].hands.some((hand) => hand.outcome === "push"));
-  if (back.length) return tell(s, `Nobody wins. ${names(back)} ${back.length === 1 ? "gets" : "get"} the bet back.`, { sound: "knock" });
+  const outcomes = (id: PlayerId) => s.paid![id].hands.map((hand) => hand.outcome);
+  const back = s.order.filter((id) => outcomes(id).includes("push"));
+  // After a split only one of the two bets may come back.
+  const whole = back.every((id) => outcomes(id).every((outcome) => outcome === "push"));
+  if (back.length) return tell(s, `Nobody wins. ${names(back)} ${back.length === 1 ? "gets" : "get"} ${whole ? "the" : "one"} bet back.`, { sound: "knock" });
+  // One hand won and the other one lost.
+  if (s.order.some((id) => outcomes(id).includes("win"))) return tell(s, "Nobody comes out ahead this round.", { sound: "knock" });
   tell(s, s.order.length === 1 ? "The house takes the bet." : "The house takes every single bet.", { sound: "bad" });
 }
 

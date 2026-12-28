@@ -155,7 +155,7 @@ export interface View {
   show: ShowView | null;
   /** The scores after a hand. Only in the phase "score". */
   summary: {
-    /** "{p1} leads with 34, 5 ahead of {p2}." */
+    /** "{p1} leads by 5." */
     line: string;
     /** Best total first. */
     rows: SummaryRow[];
@@ -266,14 +266,14 @@ function promptFor(s: State, me: PlayerId | null): string {
     case "lay":
       return layPrompt(s, me);
     case "starter":
-      if (rankOf(s.starter!) === "J") return s.dealer === me ? "A jack! Two points for you." : `A jack! Two points for ${by(s.dealer)}.`;
-      return mine ? "You play the first card." : `${who} plays the first card.`;
+      if (rankOf(s.starter!) === "J") return `A jack! Two for ${s.dealer === me ? "you" : by(s.dealer)}.`;
+      return mine ? "You start." : `${who} starts.`;
     case "play":
       return playPrompt(s, me);
     case "sweep": {
       const count = game.countNow(s);
-      if (s.order.every((id) => !s.hands[id].length)) return "All cards are played. Now the hands are counted.";
-      return count === MOST ? "31. The count starts again." : `Nobody can go on from ${count}. The count starts again.`;
+      if (s.order.every((id) => !s.hands[id].length)) return "Now the hands are counted.";
+      return count === MOST ? "31. The count starts again." : `Nobody can go on from ${count}.`;
     }
     case "show": {
       const turn = game.counting(s)[s.shown];
@@ -288,19 +288,14 @@ function promptFor(s: State, me: PlayerId | null): string {
   }
 }
 
-function dealPrompt(s: State, me: PlayerId | null): string {
-  const mine = s.dealer === me;
-  const start = s.handNo === 1 ? game.headStart(s.order.length) : 0;
-  const crib = mine ? "You deal, so the crib is yours." : `${by(s.dealer)} deals, so the crib is theirs.`;
-  if (!start) return crib;
-  return `${crib} ${mine || !me ? "The others start" : "You start"} with ${start}.`;
-}
+/** Whose crib it is decides what to put in it. The three points to start with are in the news. */
+const dealPrompt = (s: State, me: PlayerId | null): string => (s.dealer === me ? "This crib is yours." : `This crib is ${by(s.dealer)}'s.`);
 
 function layPrompt(s: State, me: PlayerId | null): string {
   const late = game.undecided(s);
   const cards = some(game.toLay(s), "card");
-  if (me && late.includes(me)) return s.dealer === me ? `Put ${cards} in your own crib.` : `Put ${cards} in ${by(s.dealer)}'s crib.`;
-  if (me && s.hands[me]) return "In the crib. You can change it until everybody is ready.";
+  if (me && late.includes(me)) return `Lay ${game.toLay(s) === 1 ? "one" : "two"} away in ${s.dealer === me ? "your" : `${by(s.dealer)}'s`} crib.`;
+  if (me && s.hands[me]) return "In the crib. Tap to change it.";
   return late.length === 1 ? `Only ${by(late[0])} is still thinking.` : `Everybody puts ${cards} in ${by(s.dealer)}'s crib.`;
 }
 
@@ -308,20 +303,21 @@ function playPrompt(s: State, me: PlayerId | null): string {
   const who = by(s.turn);
   const mine = s.turn === me;
   const forced = game.forcedOf(s);
-  if (forced === "go") return mine ? "Nothing of yours fits, so you say go." : `${who} has nothing that fits.`;
+  if (forced === "go") return mine ? "Nothing fits, so you say go." : `${who} can't play.`;
   if (forced === "last") return mine ? "Your last card plays itself." : `${who} has one card left.`;
   if (!s.pile.length) {
-    if (mine) return s.before.length ? "You start a new count. Play any card." : "You play the first card. Any one will do.";
-    return s.before.length ? `${who} starts a new count.` : `${who} plays the first card.`;
+    if (mine) return s.before.length ? "You start a new count." : "You start. Any card fits.";
+    return s.before.length ? `${who} starts from 0.` : `${who} starts.`;
   }
   if (!mine) return `${who} is next.`;
   const room = MOST - game.countNow(s);
-  const fits = room === 1 ? ", so only an ace fits" : room < 10 ? `, so only cards up to ${room} fit` : "";
-  return `Your turn. The count is ${MOST - room}${fits}.`;
+  // The count itself stands large above this. In the first hand it is worth saying what it is for.
+  if (room >= 10) return s.handNo > 1 ? "Your turn." : `Make ${room > MOST - 15 ? "15, " : ""}31, a pair or a run.`;
+  return `Your turn. ${room === 1 ? "Only an ace" : `${room} or less`} fits.`;
 }
 
 /** What to tell somebody who taps a card that doesn't fit. */
-export const tooMuch = (s: State): string => `That would go past 31. The count is ${game.countNow(s)}.`;
+export const tooMuch = "That would go past 31.";
 
 /* ------------------------------------------------------------------ */
 /* What one player sees                                                */
@@ -350,7 +346,7 @@ function mineOf(s: State, me: PlayerId): MyView {
     away: lowFirst(s.away[me] ?? []),
     lay: layOf(s, me, hand),
     legal: playing ? open : null,
-    why: playing && open.length < hand.length ? tooMuch(s) : null,
+    why: playing && open.length < hand.length ? tooMuch : null,
     plays: open.map((card) => {
       const reasons = playReasons([...pile, card]);
       return { card, count: game.countNow(s) + countOf(card), points: pointsIn(reasons), text: reasons.length ? reasonsText(reasons) : null };

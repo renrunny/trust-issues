@@ -198,7 +198,7 @@ describe("a king", () => {
     expect(lastLine(t)).toBe("Cuckoo! {p3} has a king, so {p2} gets nothing.");
     expect(viewOf(t)).toMatchObject({ phase: "look", last: { kind: "cuckoo", who: "p2", with: "p3", card: "KH" }, prompt: "{p3} has a king.", players: { p2: { did: "cuckoo", card: null }, p3: { card: "KH", did: null } } });
     expect(viewOf(t, "p2").prompt).toBe("{p3} has a king. You keep what you have.");
-    expect(viewOf(t, "p3").prompt).toBe("Cuckoo! Your king stays where it is.");
+    expect(viewOf(t, "p3").prompt).toBe("Your king stays where it is.");
     // Nothing went round, so nobody knows any more about the three.
     expect(mineOf(t, "p3").knows).toEqual([]);
     on(t);

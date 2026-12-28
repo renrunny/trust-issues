@@ -23,6 +23,8 @@ export interface PlayerView {
   pairs: number[];
   /** How many of their cards still lie face down. */
   down: number;
+  /** Places that were turned up only because the hole is over. Empty before that. */
+  late: number[];
   /** They had all six open first. */
   closer: boolean;
   /** Once somebody has: their one last turn is "to come", going on "now", or "done". Null otherwise, and for the closer. */
@@ -178,6 +180,7 @@ function playersOf(s: State): View["players"] {
           open: totalOf(grid),
           pairs: pairsOf(grid),
           down: downIn(grid),
+          late: s.hidden[id] ?? [],
           closer: s.closer === id,
           lastTurn: lastTurnOf(s, id),
           total: score!,

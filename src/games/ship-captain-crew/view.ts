@@ -100,7 +100,7 @@ export interface MyView {
 }
 
 export interface View {
-  /** "roll": everybody rolls at the same time, in secret. "show": all rolls are open, see `shown`. "over": the same, with a winner. */
+  /** "roll": everybody rolls at the same time, in secret. "done": all are done, but `shown` only comes a moment later. "show": all rolls are open, see `shown`. "over": the same, with a winner. */
   phase: State["phase"];
   /** From 1. In a roll-off it stays at the last one. */
   round: number;
@@ -239,7 +239,8 @@ function mineOf(s: State, me: PlayerId): MyView {
 /* ------------------------------------------------------------------ */
 
 function promptFor(s: State, me: PlayerId | null): string {
-  if (s.phase !== "roll") return me && s.turns[me] ? verdictFor(s, me) : game.endingLine(s.ending!);
+  if (s.ending) return me && s.turns[me] ? verdictFor(s, me) : game.endingLine(s.ending);
+  if (s.phase === "done" && !(me && s.turns[me])) return "Everybody is done.";
   if (!me || !s.order.includes(me)) return s.extra ? `${game.names(s.playing)} ${s.playing.length === 1 ? "rolls" : "roll"} for the last pot.` : "Everybody is rolling.";
   if (!s.turns[me]) return `${game.names(s.playing)} ${s.playing.length === 1 ? "rolls" : "roll"} for the last pot. You watch.`;
   const last = game.lastThrow(s, me);
@@ -255,6 +256,7 @@ function promptFor(s: State, me: PlayerId | null): string {
 /** "Only {p2} is still rolling." */
 function lateLine(s: State): string {
   const late = game.stillRolling(s);
+  if (!late.length) return "Everybody is done.";
   return late.length === 1 ? `Only ${by(late[0])} is still rolling.` : `${late.length} people are still rolling.`;
 }
 
@@ -279,7 +281,8 @@ function verdictFor(s: State, me: PlayerId): string {
 /** `me` is null for what every phone is sent, and for everybody who only watches. */
 export function viewFor(s: State, me: PlayerId | null): View {
   const places = placesBy(s.coins);
-  const open = s.phase !== "roll";
+  // Not before the last dice have been looked at.
+  const open = s.ending !== null;
   return {
     phase: s.phase,
     round: s.round,

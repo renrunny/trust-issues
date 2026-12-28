@@ -210,7 +210,7 @@ describe("in or out", () => {
     expect(PEOPLE.map((id) => viewOf(t).players[id].in)).toEqual([true, true, true, false]);
     expect(viewOf(t).players.p4.cards).toBe(0);
     expect(lastLine(t)).toBe("{p1}, {p2} and {p3} are in.");
-    expect(t.table.clock!.total).toBe(3000);
+    expect(t.table.clock!.total).toBe(3600);
     expect(refusal(t, "p4", { type: "stay", in: true })).toBe("Everybody has decided for this hand.");
   });
 
@@ -294,7 +294,7 @@ describe("in or out", () => {
       const { upcard, trumps, dirty } = viewOf(t);
       expect(dirty).toBe(upcard[1] === "C");
       expect(trumps).toBe(upcard[1]);
-      if (dirty) expect([lastLine(t), t.table.clock!.total]).toEqual([expect.stringMatching(/Dirty clubs! Nobody may drop out\.$/), 3500]);
+      if (dirty) expect([lastLine(t), t.table.clock!.total]).toEqual([expect.stringMatching(/Dirty clubs! All are in\.$/), 3500]);
     }
   });
 });
@@ -448,6 +448,32 @@ describe("playing", () => {
     // p2 has only the ten of diamonds left, and the queen of p3 takes it.
     expect(viewOf(t).summary).toMatchObject({ line: "Everybody who stayed in took a trick. Nobody is bucked.", last: false });
     expect(stateOf(t).sheet.at(-1)!.change).toEqual({ p1: -2, p2: -1, p3: -2, p4: 0 });
+  });
+
+  it("counts down with every trick, and puts the five on when there are no more to be had", () => {
+    const t = settle(say(position(FOUR), true, true, false, true));
+    t.table.state = { ...stateOf(t), taken: { p1: 3, p2: 0, p3: 0, p4: 1 } } satisfies State;
+    const now = () => Object.values(viewOf(t).players).map((p) => p.now);
+    expect(now()).toEqual([7, 10, 10, 9]);
+    expect(rules.scores!(stateOf(t))).toEqual({ p1: 7, p2: 10, p3: 10, p4: 9 });
+    // The finished hands stay as they are until this one is written down.
+    expect(viewOf(t).players.p1.score).toBe(10);
+    t.table.state = { ...stateOf(t), taken: { p1: 4, p2: 0, p3: 0, p4: 1 } } satisfies State;
+    expect(now()).toEqual([6, 15, 10, 9]);
+  });
+
+  it("gives whoever is thrown off a moment of their own after the last trick", () => {
+    for (let seed = 1, seen = 0; seen < 4; seed++) {
+      const t = table({ seed });
+      while (viewOf(t).phase !== "trick" || viewOf(t).left) if (t.answer() === 0) t.pass();
+      const bucked = Object.values(viewOf(t).players).some((p) => p.mark === "bucked");
+      expect(t.table.clock!.total).toBe(bucked ? 4800 : 2800);
+      if (bucked) seen++;
+      const under = Object.fromEntries(Object.entries(viewOf(t).players).map(([id, p]) => [id, p.now]));
+      t.pass();
+      // What stood under the names is what goes on the score sheet.
+      expect(Object.fromEntries(viewOf(t).summary!.rows.map((r) => [r.id, r.total]))).toEqual(under);
+    }
   });
 
   it("leaves the last trick on the table, and then the scores for seven seconds or more", () => {

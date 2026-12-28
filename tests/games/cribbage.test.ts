@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { lowValue, pack, rankOf, shuffled, suitOf, without, type Card } from "@/cards/cards";
 import { pickOne, seededRng } from "@/game/rng";
 import { worthOfLaying } from "@/games/cribbage/bot";
+import { boardOf, holeAt, leans, run } from "@/games/cribbage/holes";
 import meta from "@/games/cribbage/meta";
 import rules, { type Move, type State, type View } from "@/games/cribbage/rules";
 import { countAloud, countOf, handPoints, handReasons, inWords, playReasons, pointsIn, reasonsText } from "@/games/cribbage/scoring";
@@ -239,8 +240,8 @@ describe("dealing and the crib", () => {
   it("asks everybody at once, and keeps every choice to its owner until the last one has chosen", () => {
     const t = until(table({ people: 4, seed: 4 }));
     expect(viewOf(t).prompt).toBe("Everybody puts one card in {p1}'s crib.");
-    expect(viewOf(t, "p1").prompt).toBe("Put one card in your own crib.");
-    expect(viewOf(t, "p3").prompt).toBe("Put one card in {p1}'s crib.");
+    expect(viewOf(t, "p1").prompt).toBe("Lay one away in your crib.");
+    expect(viewOf(t, "p3").prompt).toBe("Lay one away in {p1}'s crib.");
     const step = t.step;
     const news = lines(t);
     const { hands } = stateOf(t);
@@ -259,7 +260,7 @@ describe("dealing and the crib", () => {
     expect(mineOf(t, "p3").away).toEqual([hands.p3[1]]);
     t.move("p2", { type: "lay", cards: [hands.p2[0]] });
     expect(viewOf(t).prompt).toBe("Only {p4} is still thinking.");
-    expect(viewOf(t, "p1").prompt).toBe("In the crib. You can change it until everybody is ready.");
+    expect(viewOf(t, "p1").prompt).toBe("In the crib. Tap to change it.");
     t.move("p4", { type: "lay", cards: [hands.p4[0]] });
     expect(stateOf(t).phase).not.toBe("lay");
     expect(stateOf(t).hands.p3).toEqual(without(hands.p3, [hands.p3[1]]));
@@ -296,7 +297,7 @@ describe("dealing and the crib", () => {
       return t;
     };
     const t = jack(0);
-    expect(viewOf(t)).toMatchObject({ phase: "starter", gain: { who: "p1", points: 2, from: "play", text: "the jack, for two" }, prompt: "A jack! Two points for {p1}." });
+    expect(viewOf(t)).toMatchObject({ phase: "starter", gain: { who: "p1", points: 2, from: "play", text: "the jack, for two" }, prompt: "A jack! Two for {p1}." });
     expect(scoresOf(t)).toEqual([2, 0]);
     expect(lastLine(t)).toMatch(/^The jack of \w+ is turned up, and a jack gives \{p1\} two\.$/);
     const won = jack(59);
@@ -307,9 +308,9 @@ describe("dealing and the crib", () => {
     for (const people of [3, 4]) {
       const t = table({ people });
       expect(scoresOf(t)).toEqual([0, ...Array(people - 1).fill(3)]);
-      expect(lines(t)).toEqual(["{p1} deals 5 cards each, and the crib is theirs.", "The first crib is worth a lot, so everybody but {p1} starts with three."]);
-      expect(viewOf(t, "p1").prompt).toBe("You deal, so the crib is yours. The others start with 3.");
-      expect(viewOf(t, "p2").prompt).toBe("{p1} deals, so the crib is theirs. You start with 3.");
+      expect(lines(t)).toEqual(["{p1} deals 5 cards each.", "The first crib is worth a lot, so everybody but {p1} starts with three."]);
+      expect(viewOf(t, "p1").prompt).toBe("This crib is yours.");
+      expect(viewOf(t, "p2").prompt).toBe("This crib is {p1}'s.");
       expect(viewOf(t).players.p2).toMatchObject({ score: 3, back: 0, toGo: 58, made: 0 });
     }
     // The first deal goes round from match to match, and the three points with it.
@@ -317,7 +318,7 @@ describe("dealing and the crib", () => {
     // With two there are six cards each, and nobody ever did that.
     const two = table();
     expect(scoresOf(two)).toEqual([0, 0]);
-    expect(viewOf(two, "p2").prompt).toBe("{p1} deals, so the crib is theirs.");
+    expect(viewOf(two, "p2").prompt).toBe("This crib is {p1}'s.");
   });
 
   it("moves the deal round, within a match and from one game to the next", () => {
@@ -339,10 +340,10 @@ describe("playing the cards out", () => {
 
   it("counts up, and says what a card makes", () => {
     const t = position(TWO);
-    expect(viewOf(t, "p1")).toMatchObject({ turn: "p1", count: 0, prompt: "You play the first card. Any one will do.", mine: { legal: ["2H", "4C", "8D", "KS"], why: null } });
+    expect(viewOf(t, "p1")).toMatchObject({ turn: "p1", count: 0, prompt: "You start. Any card fits.", mine: { legal: ["2H", "4C", "8D", "KS"], why: null } });
     lay(t, "8D");
     expect(lastLine(t)).toBe("{p1} plays an eight. The count is 8.");
-    expect(viewOf(t, "p2").prompt).toBe("Your turn. The count is 8.");
+    expect(viewOf(t, "p2").prompt).toBe("Make 15, 31, a pair or a run.");
     expect(mineOf(t, "p2").plays).toEqual([
       { card: "7S", count: 15, points: 2, text: "fifteen, for two" },
       { card: "9D", count: 17, points: 0, text: null },
@@ -355,21 +356,25 @@ describe("playing the cards out", () => {
     expect(lastLine(t)).toBe("{p2} plays a seven: fifteen, for two.");
     expect(viewOf(t)).toMatchObject({ count: 15, turn: "p1", gain: { who: "p2", points: 2, from: "play", cards: ["8D", "7S"] }, pile: [{ seat: "p1", card: "8D" }, { seat: "p2", card: "7S" }] });
     expect(viewOf(t).players.p2).toMatchObject({ score: 2, back: 0, toGo: 59, place: 1, made: 2 });
+    // Fifteen has gone by, and after the first hand everybody knows.
+    expect(viewOf(t, "p1").prompt).toBe("Make 31, a pair or a run.");
+    stateOf(t).handNo = 2;
+    expect(viewOf(t, "p1").prompt).toBe("Your turn.");
   });
 
   it("doesn't let anybody go past 31, and says why", () => {
     const t = lay(position(TWO), "KS", "QH", "8D");
     // 28 on the table: only cards up to three fit, and p2 has none.
-    expect(viewOf(t)).toMatchObject({ count: 28, turn: "p2", forced: "go", prompt: "{p2} has nothing that fits." });
+    expect(viewOf(t)).toMatchObject({ count: 28, turn: "p2", forced: "go", prompt: "{p2} can't play." });
     expect(waitingFor(t)).toEqual([]);
     expect(seconds(t)).toBe(1.3);
-    expect(viewOf(t, "p2")).toMatchObject({ prompt: "Nothing of yours fits, so you say go.", mine: { legal: [], why: "That would go past 31. The count is 28." } });
+    expect(viewOf(t, "p2")).toMatchObject({ prompt: "Nothing fits, so you say go.", mine: { legal: [], why: "That would go past 31." } });
     t.pass();
     expect(lastLine(t)).toBe("{p2} says go, so {p1} plays on.");
     expect(viewOf(t)).toMatchObject({ turn: "p1", forced: null });
-    expect(viewOf(t, "p1").prompt).toBe("Your turn. The count is 28, so only cards up to 3 fit.");
+    expect(viewOf(t, "p1").prompt).toBe("Your turn. 3 or less fits.");
     expect(viewOf(t).players.p2.go).toBe(true);
-    expect(refusal(t, "p1", { type: "play", card: "4C" })).toBe("That would go past 31. The count is 28.");
+    expect(refusal(t, "p1", { type: "play", card: "4C" })).toBe("That would go past 31.");
     expect(waitingFor(t)).toEqual(["p1"]);
   });
 
@@ -377,11 +382,11 @@ describe("playing the cards out", () => {
     const t = lay(position(TWO), "KS", "QH", "8D", "2H");
     expect(lastLine(t)).toBe("{p1} plays a two: the go, for one.");
     expect(scoresOf(t)).toEqual([1, 0]);
-    expect(viewOf(t)).toMatchObject({ phase: "sweep", count: 30, prompt: "Nobody can go on from 30. The count starts again." });
+    expect(viewOf(t)).toMatchObject({ phase: "sweep", count: 30, prompt: "Nobody can go on from 30." });
     expect(refusal(t, "p2", { type: "play", card: "7S" })).toBe("One moment, the count starts again.");
     t.pass();
-    expect(viewOf(t)).toMatchObject({ phase: "play", turn: "p2", count: 0, pile: [], prompt: "{p2} starts a new count." });
-    expect(viewOf(t, "p2").prompt).toBe("You start a new count. Play any card.");
+    expect(viewOf(t)).toMatchObject({ phase: "play", turn: "p2", count: 0, pile: [], prompt: "{p2} starts from 0." });
+    expect(viewOf(t, "p2").prompt).toBe("You start a new count.");
     expect(viewOf(t).before.map((p) => p.card)).toEqual(["KS", "QH", "8D", "2H"]);
     expect(viewOf(t).players.p2.go).toBe(false);
   });
@@ -413,7 +418,7 @@ describe("playing the cards out", () => {
     expect(waitingFor(t)).toEqual([]);
     t.pass();
     expect(lastLine(t)).toBe("{p2} plays a seven: the last card, for one.");
-    expect(viewOf(t)).toMatchObject({ phase: "sweep", prompt: "All cards are played. Now the hands are counted." });
+    expect(viewOf(t)).toMatchObject({ phase: "sweep", prompt: "Now the hands are counted." });
     t.pass();
     expect(viewOf(t).phase).toBe("show");
   });
@@ -452,7 +457,7 @@ describe("playing the cards out", () => {
 
   it("says which card still fits when only an ace does", () => {
     const t = lay(position({ ...TWO, hands: [["KS", "TD", "4C", "2H"], ["TS", "9D", "AC", "QH"]] }), "KS", "QH", "TD");
-    expect(viewOf(t, "p2").prompt).toBe("Your turn. The count is 30, so only an ace fits.");
+    expect(viewOf(t, "p2").prompt).toBe("Your turn. Only an ace fits.");
   });
 
   it("pays two and not three when 31 is made with the very last card", () => {
@@ -720,5 +725,44 @@ describe("the computer", () => {
       if (t.table.results!.places.find((p) => p.id === "p1")!.place === 1) won++;
     }
     expect(won).toBeGreaterThanOrEqual(24);
+  });
+});
+
+describe("the board on the phones", () => {
+  for (const target of [61, 121])
+    for (const lanes of [2, 3, 4])
+      it(`has ${target} holes in ${lanes} lanes, all on the wood and none in the same place`, () => {
+        const board = boardOf(target, lanes);
+        const seen = new Set<string>();
+        for (let lane = 0; lane < lanes; lane++) {
+          let behind = -1;
+          for (let n = -1; n < target; n++) {
+            const p = holeAt(board, lane, n);
+            expect(p.x).toBeGreaterThan(4);
+            expect(p.x).toBeLessThan(board.w - 4);
+            expect(p.y).toBeGreaterThan(4);
+            expect(p.y).toBeLessThan(board.h - 4);
+            seen.add(`${p.x.toFixed(1)} ${p.y.toFixed(1)}`);
+            const { done, all } = run(board, lane, n);
+            expect(done).toBeGreaterThan(behind);
+            expect(done).toBeLessThan(all);
+            behind = done;
+          }
+          expect(holeAt(board, lane, target)).toEqual(board.finish);
+          // Whoever scores more than they need goes no further.
+          expect(holeAt(board, lane, target + 9)).toEqual(board.finish);
+        }
+        expect(seen.size).toBe(lanes * (target + 1));
+      });
+
+  it.each([2, 3, 4])("keeps the faces of %i pegs in sight, side by side in the same hole", (lanes) => {
+    const board = boardOf(61, lanes);
+    for (let n = 0; n <= 25; n++) {
+      const spots = Array.from({ length: lanes }, (_, lane) => holeAt(board, lane, n));
+      const lean = leans(spots);
+      for (let a = 0; a < lanes; a++) for (let b = 0; b < a; b++) expect(Math.hypot(spots[a].x + lean[a] - spots[b].x - lean[b], spots[a].y - spots[b].y)).toBeGreaterThan(18);
+    }
+    // Nobody leans for nothing.
+    expect(leans(Array.from({ length: lanes }, (_, lane) => holeAt(board, lane, lane * 5)))).toEqual(Array(lanes).fill(0));
   });
 });

@@ -1,0 +1,532 @@
+/* Cribbage on phones: the wooden board, the count, and a hand being counted. */
+
+@layer tables {
+  /* For stamps outside a <PocketMoment>, which would set these itself. */
+  .cb {
+    --tone: var(--color-gold);
+    --tone-ink: var(--color-gold-ink);
+  }
+  /* The light of a bar with a lot of wood in it. */
+  .cb::after {
+    position: fixed;
+    z-index: 0;
+    inset: 3rem 0 0;
+    background: radial-gradient(130% 62% at 50% 30%, #7a451c8f, #4425107a 48%, #1a0e0800 88%);
+    content: "";
+    pointer-events: none;
+  }
+  .cb > .pk-rail,
+  .cb > .pk-news,
+  .cb > .pk-middle,
+  .cb > .pk-own,
+  .cb > .pk-sheet { position: relative; z-index: 1; }
+  .cb > .pk-middle { z-index: 2; }
+  .cb .pk-news { background: #00000038; color: #e2cdb8; }
+  .cb .pk-ask { font-size: 1.12rem; }
+  .cb[data-mine] .pk-ask { font-size: 1.22rem; }
+  /* The board needs the room more than the cards do: they are known by their corners. */
+  .cb { --hand: clamp(4rem, 20vw, 5.2rem); }
+  .cb-3,
+  .cb-4 { --hand: clamp(3.8rem, 18.5vw, 5rem); }
+  .cb .tb-hand {
+    --cw: var(--hand);
+    padding-top: calc(var(--cw) * 0.22);
+  }
+  /* As high as a hand, for when mine is empty. */
+  .cb-none { height: calc(var(--hand) * 1.62); }
+  /* The board needs the height, and there are four people at most: names go beside the faces. */
+  .cb .pk-rail { grid-template-columns: repeat(var(--n), minmax(0, 11rem)); }
+  .cb .pk-seat {
+    display: grid;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    padding: 0.3rem 0.3rem 0.25rem;
+    grid-template: "face name" auto "face sub" auto / auto minmax(0, auto);
+    column-gap: 0.95rem;
+  }
+  .cb .pk-face { grid-area: face; }
+  .cb .pk-name {
+    align-self: end;
+    margin: 0;
+    font-size: 1rem;
+    grid-area: name;
+  }
+  .cb .pk-sub {
+    align-self: start;
+    font-size: 0.95rem;
+    grid-area: sub;
+  }
+  /* "Go", and who is ready. */
+  .cb .pk-front {
+    position: absolute;
+    right: 0.15rem;
+    bottom: 0.1rem;
+    width: auto;
+    padding: 0;
+  }
+  .cb .pk-says {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  .cb .pk-says::before { display: none; }
+  .cb-3 .pk-seat,
+  .cb-4 .pk-seat {
+    padding-inline: 0;
+    grid-template: "face sub" auto "name name" auto / auto auto;
+    justify-items: center;
+  }
+  .cb-3 .pk-sub,
+  .cb-4 .pk-sub { align-self: center; font-size: 1.25rem; }
+  .cb-3 .pk-name,
+  .cb-4 .pk-name { font-size: 0.78rem; letter-spacing: -0.01em; }
+  /* At the corner of the face, so that it is clear who says it. */
+  .cb-3 .pk-front,
+  .cb-4 .pk-front { top: -0.5rem; right: -1.1rem; bottom: auto; grid-area: face; }
+  .cb-4 .pk-says { min-width: 0; padding: 0.05rem 0.35rem 0.1rem; font-size: 0.9rem; }
+  .cb-3 .pk-name { font-size: 0.85rem; }
+  .cb-skunked { width: 2.3rem; margin-block: -0.2rem; }
+
+  /* The board stays where it is, whatever happens below it. */
+  .cb .pk-middle { justify-content: flex-start; }
+  .cb-board {
+    display: block;
+    width: 100%;
+    flex: none;
+    height: auto;
+    /* The faces of the outer lane look over the edge. */
+    margin-top: 0.4rem;
+    overflow: visible;
+  }
+  .cb .pk-sheet .cb-board { margin-top: 1rem; }
+  .cb-peg { transition: transform 0.1s linear; }
+  .cb-back { transition: transform 0.3s ease-out; }
+  .cb-run { transition: stroke-dashoffset 0.1s linear; }
+  @keyframes cb-hop {
+    0%, 100% { transform: none; }
+    50% { transform: translateY(-5px); }
+  }
+  @keyframes cb-hop-too {
+    0%, 100% { transform: none; }
+    50% { transform: translateY(-5px); }
+  }
+  .cb-face { transition: transform 0.15s ease-out; }
+  .cb-hop { animation: cb-hop 0.1s ease-out; }
+  .cb-hop[data-odd] { animation-name: cb-hop-too; }
+  @keyframes cb-plus {
+    0% { transform: scale(0.4); }
+    60% { transform: scale(1.18); }
+    100% { transform: none; }
+  }
+  .cb-plus { animation: cb-plus 0.3s ease-out; }
+
+  .cb-zone {
+    position: relative;
+    display: flex;
+    width: 100%;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* The crib                                                            */
+  /* ------------------------------------------------------------------ */
+
+  .cb-crib {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.5rem 0.7rem;
+    border: 2.5px solid #22143f;
+    border-radius: 0.9rem;
+    background: linear-gradient(180deg, #d99a50, #a5682c);
+    box-shadow: 0 0.3rem 0 #5d3412, inset 0 0.12rem 0 #ffffff40;
+    font-size: 2.8rem;
+  }
+  .cb-crib > :first-child {
+    margin-right: 0.35rem;
+    font-size: 1.7rem;
+  }
+  .cb-crib > span:not(:first-child) {
+    width: 1em;
+    height: 1.4em;
+    border-radius: 0.1em;
+    background: #3a200e;
+    box-shadow: inset 0 0.14rem 0.2rem #00000080;
+  }
+  @keyframes cb-drop {
+    0% { transform: translateY(-1.2em) rotate(-8deg); }
+    100% { transform: none; }
+  }
+  .cb-drop { animation: cb-drop 0.35s cubic-bezier(0.3, 0.9, 0.4, 1) backwards; }
+  .cb-hint {
+    color: #ffe3bd;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .cb-starter {
+    position: relative;
+    display: block;
+    flex: none;
+    margin-right: 0.3rem;
+    font-size: 3.1rem;
+  }
+  .cb-starter > svg:first-child {
+    position: absolute;
+    top: 0.09em;
+    left: 0.07em;
+    filter: drop-shadow(0.06em 0.05em 0 #5b45d6);
+  }
+  .cb-starter > :last-child { position: relative; }
+  .cb-starter[data-large] { font-size: 5rem; }
+  .cb-turned {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+  }
+  .cb-turned .cb-crib { font-size: 2.1rem; }
+  .cb-turned .cb-crib > :first-child { font-size: 1.3rem; }
+  /* Turned over: the back first, then the face. */
+  .cb-flip {
+    position: relative;
+    display: block;
+    width: 1em;
+    height: 1.4em;
+    transform-style: preserve-3d;
+    animation: cb-flip 0.7s cubic-bezier(0.4, 0.1, 0.3, 1) 0.25s backwards;
+  }
+  .cb-flip > svg {
+    position: absolute;
+    inset: 0;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+  }
+  .cb-flip > svg:last-child { transform: rotateY(180deg); }
+  @keyframes cb-flip {
+    0% { transform: perspective(30rem) rotateY(180deg); }
+    50% { transform: perspective(30rem) translateY(-0.25em) rotateY(90deg) scale(1.08); }
+    100% { transform: perspective(30rem) rotateY(0deg); }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* The count and its cards                                             */
+  /* ------------------------------------------------------------------ */
+
+  .cb-play {
+    --c: 4rem;
+    position: relative;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .cb-count {
+    width: 6.4rem;
+    height: auto;
+    flex: none;
+    overflow: visible;
+  }
+  .cb-3 .cb-count { width: 5.9rem; }
+  .cb-4 .cb-count { width: 5.4rem; }
+  .cb-4 .cb-play { --c: 3.5rem; }
+  .cb-arc { transition: stroke-dasharray 0.35s ease-out; }
+  @keyframes cb-number {
+    0% { transform: scale(1.35); }
+    100% { transform: none; }
+  }
+  .cb-number {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cb-number 0.25s ease-out;
+  }
+  .cb-pile {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 auto;
+    justify-content: center;
+    font-size: var(--c);
+  }
+  /* Six or more: smaller, so that all of their numbers can be read. */
+  .cb-pile[data-many] { font-size: calc(var(--c) * 0.8); }
+  .cb-pile > li {
+    position: relative;
+    height: 1.4em;
+    min-width: 0;
+    max-width: 0.62em;
+    flex: 1 1 0;
+  }
+  .cb-pile > li:last-child {
+    max-width: none;
+    flex: 0 0 1em;
+  }
+  .cb-pile > .cb-slot {
+    border: 2px dashed #ffffff3d;
+    border-radius: 0.1em;
+  }
+  @keyframes cb-in {
+    0% { transform: translateY(-1.1em) rotate(-5deg); }
+    100% { transform: none; }
+  }
+  @keyframes cb-out {
+    0% { transform: translateY(1.3em) rotate(4deg); }
+    100% { transform: none; }
+  }
+  .cb-pile > li[data-last] { animation: cb-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1); }
+  .cb-pile > li[data-last][data-mine] { animation-name: cb-out; }
+  .cb-by {
+    position: absolute;
+    bottom: -0.35rem;
+    left: -0.2rem;
+    font-size: 0.72rem;
+  }
+  /* Below the corners of the cards, because those are what it is about. */
+  .cb-shout {
+    position: absolute;
+    z-index: 4;
+    top: calc(50% + 0.6rem);
+    right: 0;
+    left: 0;
+    width: max-content;
+    max-width: 18rem;
+    margin-inline: auto;
+    box-shadow: 0 0.3rem 1rem #00000080;
+    font-size: 1.9rem;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Counting a hand                                                     */
+  /* ------------------------------------------------------------------ */
+
+  .cb-zone[data-phase="show"] { justify-content: flex-start; padding-top: 0.6rem; }
+  .cb-show {
+    display: flex;
+    width: 100%;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .cb-show h1 {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: var(--ff-display), ui-sans-serif, sans-serif;
+    font-size: 1.45rem;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .cb-show h1 > span:nth-child(2) { flex: 1 1 0; min-width: 0; }
+  .cb-show h1 > b {
+    min-width: 1.6em;
+    border-radius: 0.35em;
+    background: var(--color-gold);
+    color: var(--color-gold-ink);
+    font-size: 2.1rem;
+    line-height: 1.25;
+    text-align: center;
+    animation: cb-number 0.25s ease-out;
+  }
+  .cb-five {
+    --c: calc((var(--wide) - 2.4rem) / 5);
+    display: flex;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.9rem 0 0.2rem;
+    font-size: var(--c);
+  }
+  .cb-five > span {
+    transition: transform 0.18s ease-out, opacity 0.18s;
+  }
+  .cb-five > span[data-starter] { margin-left: 0.7rem; }
+  .cb-five > span[data-lit] { transform: translateY(-0.7rem); }
+  .cb-five > span[data-off] { opacity: 0.5; }
+  .cb-because {
+    min-height: 1.3em;
+    margin-top: 0.4rem;
+    color: #ffe3bd;
+    font-size: 1.3rem;
+    font-weight: 700;
+    text-align: center;
+  }
+  /* If there is more to say than there is room for, what was said first moves out at the top. */
+  .cb-aloud {
+    display: flex;
+    min-height: 4.4em;
+    flex: 1 1 0;
+    flex-direction: column-reverse;
+    overflow: hidden;
+    padding-top: 0.35em;
+    font-family: var(--ff-display), ui-sans-serif, sans-serif;
+    font-size: 1.8rem;
+    font-weight: 800;
+    line-height: 1.2;
+    text-align: center;
+    -webkit-mask-image: linear-gradient(transparent, #000 0.35em);
+    mask-image: linear-gradient(transparent, #000 0.35em);
+  }
+  .cb-4 .cb-aloud { font-size: 1.6rem; }
+  .cb .cb-aloud[data-many] { font-size: 1.3rem; }
+  .cb-aloud > span {
+    margin-bottom: auto;
+    text-wrap: balance;
+  }
+  .cb-best {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.8rem;
+    padding-top: 0.8rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+  .cb-best .pk-moment-title { font-size: 2.6rem; }
+  .cb-aloud span span { color: #d9b98f; }
+  .cb-aloud span span[data-now] { color: var(--color-gold); }
+
+  /* ------------------------------------------------------------------ */
+  /* The end                                                             */
+  /* ------------------------------------------------------------------ */
+
+  .cb-won {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.9rem;
+  }
+  .cb-winner {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    text-align: center;
+  }
+  .cb-winner .pk-moment-title { white-space: nowrap; }
+  .cb-winner .pk-moment-title[data-long] { font-size: 1.32rem; }
+  .cb-how {
+    margin: 0.6rem 0 0.45rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .cb-few {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem;
+    font-size: 2.3rem;
+  }
+  /* A run of six or seven stays on one line. */
+  .cb-won .cb-winner .cb-few:has(> :nth-child(6)) { flex-wrap: nowrap; font-size: 1.85rem; }
+  .cb-won .cb-winner .cb-few:has(> :nth-child(7)) { font-size: 1.55rem; }
+  .cb-groan {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.7rem;
+    border-radius: 1rem;
+    background: #00000040;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .cb-groan > p { min-width: 0; flex: 1 1 0; }
+  .cb-groan .cb-few { flex-wrap: nowrap; font-size: 1.95rem; }
+  .cb-stinks { overflow: hidden; }
+  .cb-smelly { display: flex; flex: none; }
+  .cb-smelly > * + * { margin-left: -1.5rem; }
+  .cb-stinks b { display: block; font-family: var(--ff-display), ui-sans-serif, sans-serif; font-size: 1.3rem; font-weight: 800; line-height: 1.15; }
+  /* It walks in when everybody has seen who won. */
+  .cb-skunk {
+    width: 5rem;
+    flex: none;
+    margin-block: -0.45rem;
+    animation: cb-skunk 0.9s steps(6, end) 0.6s backwards;
+  }
+  @keyframes cb-skunk {
+    0% { transform: translateX(7rem); }
+    100% { transform: none; }
+  }
+  .cb-earlier > p { margin-bottom: 0.4rem; font-weight: 700; }
+  .cb-earlier .cb-few { justify-content: flex-start; }
+
+  @media (max-height: 39rem) {
+    .cb-crib { padding: 0.3rem 0.6rem; font-size: 2.3rem; }
+    .cb-crib > :first-child { font-size: 1.4rem; }
+    .cb-hint { font-size: 0.92rem; }
+    .cb-play { --c: 3.2rem; }
+    .cb-pile[data-many] { font-size: calc(var(--c) * 0.92); }
+    .cb-count { width: 5.1rem; }
+    .cb .pk-middle { gap: 0.35rem; }
+    .cb-2 .pk-name { font-size: 0.92rem; }
+    .cb-2 .pk-sub { font-size: 0.88rem; }
+    .cb-starter { font-size: 2.6rem; }
+    .cb-starter[data-large] { font-size: 4rem; }
+    .cb .cb-aloud,
+    .cb .cb-aloud[data-many] { min-height: 3.8em; font-size: 1.2rem; line-height: 1.2; }
+    .cb-because { margin-top: 0; font-size: 1.05rem; }
+    .cb-board { margin-top: 0.25rem; }
+    .cb-shout { font-size: 1.6rem; }
+    .cb-skunk { width: 3.6rem; margin-block: -0.2rem; }
+    .cb-stinks b { font-size: 1rem; }
+    .cb-show { gap: 0.2rem; }
+    .cb-won { gap: 0.5rem; padding-top: 0.5rem; }
+    .cb-winner > svg { font-size: 5rem; }
+    /* With somebody to feel sorry for, all of it has to fit above the button. */
+    .cb-won:has(.cb-groan) { gap: 0.3rem; padding-top: 0.2rem; }
+    .cb-won:has(.cb-groan) .cb-winner > svg { font-size: 4.2rem; }
+    .cb-won:has(.cb-groan) .cb-how { margin: 0.25rem 0; font-size: 1rem; }
+    .cb-groan { padding: 0.25rem 0.6rem; font-size: 0.95rem; line-height: 1.15; }
+    .cb-groan .cb-few { font-size: 1.9rem; }
+    .cb-4 .cb-won { gap: 0.3rem; padding-top: 0.2rem; }
+    .cb-4 .cb-won .cb-winner > svg { font-size: 3.7rem; }
+    .cb-4 .cb-won .cb-how { margin: 0.2rem 0; font-size: 1rem; }
+    .cb-4 .cb-winner .cb-few { font-size: 2rem; }
+    .cb-4 .cb-groan { padding: 0.2rem 0.6rem; }
+    .cb-3 .cb-groan .cb-few,
+    .cb-4 .cb-groan .cb-few { display: none; }
+    .cb { --hand: clamp(3.8rem, 18.5vw, 4.8rem); }
+    .cb-3,
+    .cb-4 { --hand: clamp(3.4rem, 16vw, 4.6rem); }
+    .cb .tb-hand > .tb-row:last-child { margin-bottom: -0.3em; }
+    .cb-none { height: calc(var(--hand) * 1.32); }
+    .cb[data-mine] .pk-ask { font-size: 1.15rem; }
+    /* A board with more lanes takes its room from what is below it. */
+    .cb-3 .cb-hint,
+    .cb-4 .cb-hint { display: none; }
+    .cb-3 .cb-count { width: 4rem; }
+    .cb-3 .cb-play { --c: 2.8rem; }
+    .cb-4 .cb-count { width: 4rem; }
+    .cb-4 .cb-play { --c: 2.8rem; }
+    .cb-4 .cb-starter:not([data-large]) { font-size: 2.3rem; }
+    .cb-3 .cb-starter[data-large],
+    .cb-4 .cb-starter[data-large] { font-size: 3.4rem; }
+    .cb-3 .cb-five { --c: 3.6rem; padding: 0.7rem 0 0; }
+    .cb-4 .cb-five { --c: 3.4rem; padding: 0.7rem 0 0; }
+    .cb-4 .cb-show h1 { font-size: 1.25rem; }
+    .cb-4 .cb-show h1 > b { font-size: 1.7rem; }
+    .cb-4 .cb-zone[data-phase="show"] { padding-top: 0.3rem; }
+  }
+}
+
+/* The words, and below them what comes of it. */
+.cb .cb-go {
+  min-height: 3.75rem;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding-block: 0.35rem 0.45rem;
+  font-size: 1.3rem;
+  line-height: 1.1;
+}
+.cb-go small { font-family: var(--ff-body), ui-sans-serif, sans-serif; font-size: 0.95rem; font-weight: 700; opacity: 0.85; }
+@media (max-height: 39rem) {
+  .cb .cb-go { min-height: 3.4rem; font-size: 1.2rem; }
+  .cb-go small { font-size: 0.9rem; }
+}

@@ -32,7 +32,7 @@ const meta: GameMeta = {
     "Nothing loose at all is gin: 25 on top, and nobody lays anything off.",
   ],
   pocket: { only: true },
-  status: "draft",
+  status: "ready",
   order: 42,
   color: "#58c4a7",
   seating: "own",

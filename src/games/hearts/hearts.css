@@ -848,11 +848,6 @@
   font-size: 1.4rem;
 }
 
-/* Six letters of a name, with eight people side by side. */
-.hrt-pk .pk-rail[data-crowd] .pk-name {
-  font-size: 0.7rem;
-  letter-spacing: -0.05em;
-}
 .hrt-pk .pk[data-mine] .pk-ask {
   font-size: 1.28rem;
 }
@@ -889,9 +884,6 @@
   }
   .hrt-pk .tb-row + .tb-row {
     margin-bottom: calc(var(--cw) * -0.64);
-  }
-  .hrt-pk .pk-name {
-    letter-spacing: -0.035em;
   }
   .hrt-pk .pk-own {
     gap: 0.2rem;

@@ -51,7 +51,7 @@ function saying(p: Player, { last, shout }: View): string | undefined {
 /** Whose plate is lit. Also while a computer holds back because of a slip: then the table waits for nobody, but it is still their turn. */
 const isUp = (view: View, seat: SeatView): boolean => seat.waiting || (view.phase === "turn" && view.turn === seat.id);
 
-function moodOf(p: Player, view: View, up: boolean): Mood {
+export function moodOf(p: Player, view: View, up: boolean): Mood {
   const { last } = view;
   if (view.winner) return view.winner === p.id ? "win" : "sad";
   if (last.kind === "catch" && last.target === p.id) return "shock";
@@ -174,7 +174,7 @@ function Flights({ view, width }: { view: View; width: number }) {
 /* ------------------------------------------------------------------ */
 
 /** A number that belongs to a card, to lay it down untidily: it has to lie the same way as long as it is there. */
-const untidy = (card: Card): number => [...card].reduce((n, c) => n * 31 + c.charCodeAt(0), 7);
+export const untidy = (card: Card): number => [...card].reduce((n, c) => n * 31 + c.charCodeAt(0), 7);
 
 /** An untidy heap: every card keeps the tilt it landed with, also when the ones below it go back into the stock. */
 function Heap({ view, width }: { view: View; width: number }) {
