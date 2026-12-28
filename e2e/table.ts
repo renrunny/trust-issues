@@ -93,7 +93,7 @@ async function thumbs(page: Page, going: () => boolean, patience: number): Promi
         // A game that paints its own says which one it is with data-go.
         const gold = area.locator('.btn-gold[data-testid]:not([disabled]), [data-go]:not([disabled]):not([aria-disabled="true"])');
         const sure = Math.random() < 0.5 && (await gold.count()) > 0;
-        const buttons = sure ? gold : area.locator('[data-testid]:not([disabled]):not([aria-disabled="true"]):not([data-testid="cover"]), .tb-slot[data-can]');
+        const buttons = sure ? gold : area.locator('[data-testid]:not([disabled]):not([aria-disabled="true"]):not([data-testid="cover"]), button[data-can]');
         const n = await buttons.count();
         // Some buttons are meant to be held, so now and then a thumb stays down.
         if (n) {
