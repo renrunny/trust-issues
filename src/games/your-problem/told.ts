@@ -33,14 +33,22 @@ export function ask(view: View, me: PlayerId, held: Piece | null, name: Name): s
   const tower = view.towers[me];
   const from = tower.from && view.row.includes(tower.from) ? name(tower.from) : null;
   const lost = doomed(tower, mine.hand);
-  if (held) return falling(tower.lean) && !lost ? `Tap when it hangs over the ${tower.lean > 0 ? "left" : "right"} side.` : "Tap anywhere to let go.";
+  if (held) return falling(tower.lean) && !lost ? `Tap the window when it hangs over the ${tower.lean > 0 ? "left" : "right"} side.` : "Tap the window to let go.";
   if (lost) return `This is coming down, and neither of those will stop it.${from ? ` Thank ${from}.` : ""}`;
   // The one rule about points that has to be said, at the only moment it matters.
   if (falling(tower.lean)) return `This is coming down. Save it for ${points((tower.layers.length + 1) * times)}${from ? `, or ${from} gets paid` : ""}.`;
-  if (view.round === view.rounds) return "Last stop. Everything counts double.";
+  if (view.round === view.rounds) return lastStop(view, me, name);
   if (view.round === 1) return "Pick one. Heavy scores more and leans more.";
   if (view.round === 2 && from && tower.layers.length) return `${from}'s tower. Your problem now. Pick one.`;
   return "Pick one.";
+}
+
+/** Before the last drop everybody should know whom to stop. */
+function lastStop({ row, scores }: View, me: PlayerId, name: Name): string {
+  const best = Math.max(...row.map((id) => scores[id] ?? 0));
+  const top = row.filter((id) => scores[id] === best);
+  if (best === 0 || top.length > 1) return "Last stop. Everything counts double.";
+  return `${top[0] === me ? "You lead" : `${name(top[0])} leads`} with ${best}. Last stop, all double.`;
 }
 
 function waitingLine(view: View, me: PlayerId, name: Name): string {
@@ -57,7 +65,7 @@ export function nextUp(view: View, name: Name): string {
   if (view.away.includes(mine.right)) return `The waiter takes this one for ${who}.`;
   if (view.round === view.rounds) return `${who} gets it last, and can't save it.`;
   if (!mine.theirs) return `${who} gets it next.`;
-  return view.round === 2 ? `${who} gets it next, with these two. Only you know.` : `${who} gets it next, with these two:`;
+  return view.round === 2 ? `${who}'s next two. Only you know.` : `${who} gets it next, with these two:`;
 }
 
 /* ------------------------------------------------------------------ */

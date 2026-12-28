@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seededRng, type Rng } from "@/game/rng";
+import { reachOf } from "@/games/your-problem/cargo";
 import {
   deal,
   doomed,
@@ -40,8 +41,10 @@ import {
   type Tower,
 } from "@/games/your-problem/engine";
 import meta from "@/games/your-problem/meta";
+import { doingAt, leanAt, leanIn, sidesOf, type Turn } from "@/games/your-problem/play";
 import rules, { type Move, type State, type View } from "@/games/your-problem/rules";
-import { aThing, THINGS } from "@/games/your-problem/things";
+import { dropAt, fallOf, hitsOf, LAST, onStage, planOf, scaleOf, slideAt, thingFalls, WIDE } from "@/games/your-problem/stage";
+import { thing, THINGS } from "@/games/your-problem/things";
 import { ask, headline, nextUp, things, told, toldLast, worth } from "@/games/your-problem/told";
 import type { Seat } from "@/hub/contract";
 import { TestTable } from "../hub/harness";
@@ -238,9 +241,13 @@ describe("the show", () => {
   it("doesn't decide anything before the last thing has landed and the tower has settled", () => {
     expect(SHOW.tip).toBeGreaterThanOrEqual(FALL_SECONDS + LEAN_SECONDS);
     expect(LOCK_SECONDS + SHOW.tip).toBeGreaterThan(3);
-    // Words must not give away the picture, and the held beat is the joke.
-    expect(SHOW.tell - SHOW.tip).toBeGreaterThanOrEqual(1.5);
-    expect(FINALE.tellFall - FINALE.fall).toBeGreaterThanOrEqual(1.5);
+    // Words must not give away the picture. The held beat before the last thing is the joke, and then people need a moment to shout.
+    for (let n = 2; n <= ROUNDS; n++) {
+      const { hits, last } = hitsOf(pile(n));
+      expect(hits[last]).toBe(LAST);
+      expect(LAST - Math.max(...hits.filter((_, i) => i !== last)), `${n} things`).toBeGreaterThan(0.5);
+    }
+    for (const words of [SHOW.tell - SHOW.tip, FINALE.tellFall - FINALE.fall]) expect(words - LAST).toBeGreaterThan(0.35);
     for (const times of [Object.values(SHOW), Object.values(FINALE)]) expect(times).toEqual([...times].sort((a, b) => a - b));
   });
 
@@ -304,7 +311,7 @@ describe("a game", () => {
 
   it("never takes much longer than two minutes, even if everybody is always late", () => {
     const seconds = Array.from({ length: ROUNDS }, (_, i) => dropSeconds(i + 1) + LOCK_SECONDS + (i + 1 === ROUNDS ? FINALE.end : SHOW.end)).reduce((a, b) => a + b);
-    expect(seconds).toBeLessThan(150);
+    expect(seconds).toBeLessThan(155);
   });
 
   it("puts the thing down where the hook hung when the thumb came down, however late the news arrives", () => {
@@ -587,7 +594,7 @@ describe("somebody who isn't there", () => {
           for (const line of lines) expect(line).not.toMatch(/undefined|null|NaN/);
         }
       }
-      expect((t.now - start - paused) / 1000).toBeLessThan(150);
+      expect((t.now - start - paused) / 1000).toBeLessThan(155);
     }
   });
 
@@ -724,26 +731,26 @@ describe("what the phones say", () => {
     const who = (id: string) => t.info().seats.find((x) => x.id === id)!.name;
     const say = (me: string, held: Piece | null = null) => ask(seen(t, me), me, held, who);
     expect(say("p1")).toBe("Pick one. Heavy scores more and leans more.");
-    expect(say("p1", plain(1))).toBe("Tap anywhere to let go.");
+    expect(say("p1", plain(1))).toBe("Tap the window to let go.");
     expect(nextUp(seen(t, "p1"), who)).toBe("Bo gets it next.");
     expect(nextUp(seen(t, "p3"), who)).toBe("Ana gets it next.");
     drop(t, "p1");
     expect(say("p1")).toBe("Waiting for Bo and Cy.");
     toRound(t, 2);
     expect(say("p2")).toBe("Ana's tower. Your problem now. Pick one.");
-    expect(nextUp(seen(t, "p1"), who)).toBe("Bo gets it next, with these two. Only you know.");
+    expect(nextUp(seen(t, "p1"), who)).toBe("Bo's next two. Only you know.");
     state(t).deal.p2[1] = hand(1, 3);
     give(t, "p2", { layers: pile(3), lean: 22 });
     expect(say("p2")).toBe("This is coming down. Save it for 4 points, or Ana gets paid.");
-    expect(say("p2", plain(3))).toBe("Tap when it hangs over the left side.");
+    expect(say("p2", plain(3))).toBe("Tap the window when it hangs over the left side.");
     give(t, "p2", { lean: 30 });
     expect(say("p2")).toBe("This is coming down, and neither of those will stop it. Thank Ana.");
-    expect(say("p2", plain(3))).toBe("Tap anywhere to let go.");
+    expect(say("p2", plain(3))).toBe("Tap the window to let go.");
     give(t, "p2", { from: null });
     expect(say("p2")).toBe("This is coming down, and neither of those will stop it.");
     give(t, "p2", { lean: -22 });
     expect(say("p2")).toBe("This is coming down. Save it for 4 points.");
-    expect(say("p2", plain(3))).toBe("Tap when it hangs over the right side.");
+    expect(say("p2", plain(3))).toBe("Tap the window when it hangs over the right side.");
     give(t, "p2", { layers: [], lean: 0, from: "p1" });
     expect(say("p2")).toBe("Pick one.");
     state(t).away = ["p2"];
@@ -756,6 +763,11 @@ describe("what the phones say", () => {
     toRound(t, 3);
     expect(nextUp(seen(t, "p1"), who)).toBe("Bo gets it next, with these two:");
     toRound(t, ROUNDS);
+    expect(say("p1")).toBe("Last stop. Everything counts double.");
+    // Now everybody has to know whom to stop.
+    state(t).scores = { p1: 9, p2: 31, p3: 30 };
+    expect([say("p1"), say("p2")]).toEqual(["Bo leads with 31. Last stop, all double.", "You lead with 31. Last stop, all double."]);
+    state(t).scores = { p1: 9, p2: 31, p3: 31 };
     expect(say("p1")).toBe("Last stop. Everything counts double.");
     expect(nextUp(seen(t, "p1"), who)).toBe("Bo gets it last, and can't save it.");
     state(t).deal.p1[ROUNDS - 1] = hand(1, 4);
@@ -784,7 +796,6 @@ describe("the things", () => {
     expect(new Set(THINGS.map((x) => x.id)).size).toBe(THINGS.length);
     for (const x of THINGS) {
       expect(x.name.length, x.name).toBeLessThanOrEqual(15);
-      expect(/^[aeio]/i.test(x.name) ? "an" : "a", x.name).toBe(x.a === "one" ? "a" : x.a);
       expect(x.tall).toBeGreaterThan(0.3);
       expect(x.tall).toBeLessThan(0.9);
     }
@@ -792,8 +803,6 @@ describe("the things", () => {
     for (const w of [1, 2, 3, 4]) {
       expect(THINGS.filter((x) => x.w === w).length).toBeGreaterThanOrEqual(6);
     }
-    expect(aThing("accordion")).toBe("an accordion");
-    expect(aThing("fry")).toBe("one french fry");
   });
 });
 
@@ -866,6 +875,89 @@ function evening(who: readonly string[], seed: number) {
   }
   return { ids, hands, scores, before, shows };
 }
+
+describe("the pictures", () => {
+  /** The largest phone and the smallest. */
+  const plans = [planOf(616), planOf(525)];
+  const towers = { a: tower(2, 14, "c"), b: tower(3, -21, "a"), c: tower(1, 3, "b") };
+  const show = round({ towers, drops: { a: { i: 1, x: -0.2 }, b: { i: 0, x: 0.2 }, c: { i: 0, x: -0.6 } } });
+  /** What one of the phones is drawing in this show. */
+  const turn = (me: string, of = show, from: Record<string, Tower> = towers): Turn => ({ phase: "show", round: 3, window: 8, away: false, holding: false, tower: from[me], drop: null, act: { ...sidesOf(of, me)!, fall: null, lastFall: null } });
+
+  it("slide one and the same tower off my phone and onto my neighbor's: as far, as high and as crooked at every instant", () => {
+    // b's fell, so what goes on from there is an empty tray.
+    expect(Object.values(show.outcomes).map((o) => o.fell)).toEqual([false, true, false]);
+    for (const [me, right] of [["a", "b"], ["c", "a"]]) {
+      expect(show.next[right].layers).toEqual(show.outcomes[me].layers);
+      for (const plan of plans) expect(scaleOf(show.next[right].layers, plan)).toBe(scaleOf(show.outcomes[me].layers, plan));
+      for (let t = SHOW.slide; t < SHOW.dock; t += 0.01) expect(leanIn(turn(right).act!, t, 1000 + t)).toBeCloseTo(leanAt(turn(me), t, 9, 1000 + t), 9);
+    }
+    // On the way it is in the middle of one phone, and then in the middle of the next.
+    expect([slideAt(SHOW.slide), slideAt(SHOW.dock)]).toEqual([0, 1]);
+  });
+
+  it("leave a tower where the next round finds it", () => {
+    for (const me of ["a", "b", "c"]) {
+      const next: Turn = { phase: "drop", round: 4, window: 8, away: false, holding: false, tower: show.next[me], drop: null, act: null };
+      expect(leanAt(next, 0, -1, 1000)).toBeCloseTo(leanIn(turn(me).act!, SHOW.end, 1000), 6);
+    }
+  });
+
+  it("never let a tower jump", () => {
+    for (const me of ["a", "b", "c"]) {
+      let before = leanAt(turn(me), 0, 0, 1000);
+      for (let t = 0.01; t < SHOW.dock; t += 0.01) {
+        const lean = leanAt(turn(me), t, t, 1000 + t);
+        expect(Math.abs(lean - before), `${me} at ${t.toFixed(2)}`).toBeLessThan(1.6);
+        before = lean;
+      }
+    }
+  });
+
+  it("let a thing go exactly where it hung, and put it down exactly where it lies", () => {
+    const [plan] = plans;
+    const from = { x: 240, y: 190, turn: 5, k: 75 };
+    const to = onStage(poseOf(pile(3), 6).things[2], 75, plan);
+    expect(dropAt(from, to, 0)).toEqual(from);
+    const down = dropAt(from, to, FALL_SECONDS);
+    for (const key of ["x", "y", "turn", "k"] as const) expect(down[key]).toBeCloseTo(to[key], 6);
+  });
+
+  it("bury somebody without anything ending up off the phone, or on their eyes", () => {
+    // The highest eyes there are, some in the middle, and the lowest.
+    for (const body of [{ eyes: 96, head: 150, wide: 28, round: 15 }, { eyes: 62, head: 118, wide: 28, round: 15 }, { eyes: 44, head: 130, wide: 23, round: 13 }])
+      for (const plan of plans)
+        for (const lean of [-24, 24])
+          for (let n = 1; n <= ROUNDS; n++) {
+            const layers = Array.from({ length: n }, (_, i) => ({ id: THINGS[(i * 7 + n) % THINGS.length].id, x: 0.2 }));
+            const fall = fallOf(layers, lean, body, plan);
+            layers.forEach((l, i) => {
+              const what = `${l.id} of ${n}, ${JSON.stringify(body)}`;
+              const p = thingFalls(fall, i, 9, plan);
+              expect(p.x, what).toBeGreaterThan(8);
+              expect(p.x, what).toBeLessThan(WIDE - 8);
+              expect(p.y, what).toBeGreaterThan(plan.rail);
+              const { x, up } = fall.slots[i];
+              const [left, right] = reachOf(l.id).map((far) => (far * fall.near * 0.9) / 100);
+              const eyes = body.eyes * 0.86 - 6;
+              const beside = x - left >= body.wide - 0.1 || x + right <= 0.1 - body.wide;
+              expect(beside || up > eyes + body.round || up + thing(l.id).tall * fall.near < eyes - body.round + 0.1, what).toBe(true);
+            });
+          }
+  });
+
+  it("let nobody be proud of a thing that went past the tray, or stand under it", () => {
+    for (const x of [-1.2, 1.2]) {
+      const missed = round({ towers, drops: { a: { i: 1, x }, b: { i: 0, x: -0.4 }, c: { i: 0, x: -0.6 } } });
+      expect(missed.outcomes.a.how).toBe("miss");
+      for (let t = 0; t < SHOW.slide; t += 0.05) {
+        const { pose, side } = doingAt(turn("a", missed), t, 9);
+        expect(side, pose).toBe(-Math.sign(x));
+        if (t > SHOW.tell + 0.5 && !missed.outcomes.b.fell) expect(pose).toBe("palms");
+      }
+    }
+  });
+});
 
 describe("the numbers", () => {
   const names = Object.keys(HABITS);

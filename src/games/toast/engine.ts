@@ -35,7 +35,7 @@ export const NUMBER_SECONDS = 1;
  * hot to poke. Without this, poking everybody else's on sight would cost
  * nothing, and hardly any runaway would get beyond its first number.
  */
-export const HOT_SECONDS = 1;
+const HOT_SECONDS = 1;
 
 /**
  * How long runaways stay once they show a number, as shares of all of them.
@@ -46,7 +46,7 @@ export const HOT_SECONDS = 1;
  * average. With stays of nearly 5 seconds it was over 3, since every owner got
  * around to it in the end, and there was no reason to leave anything alone.
  */
-export const STAYS: readonly { share: number; from: number; to: number }[] = [
+const STAYS: readonly { share: number; from: number; to: number }[] = [
   { share: 0.2, from: 1.3, to: 2 },
   { share: 0.4, from: 2.2, to: 3 },
   { share: 0.4, from: 3.2, to: 4 },
@@ -55,7 +55,7 @@ export const STAYS: readonly { share: number; from: number; to: number }[] = [
 /** So many of yours are out at a time: one in round one, and from then on two, never both on one phone. You have one hand. */
 export const AT_ONCE: readonly number[] = [1, 2, 2];
 /** So often in a round, and then come the last ones. */
-export const WAVES = 6;
+export const WAVES = 5;
 /** Runaways per player in a round, the last ones included. */
 export const eachOf = (round: number): number => AT_ONCE[Math.min(round, ROUNDS) - 1] * (WAVES + 1);
 
@@ -66,21 +66,21 @@ export const eachOf = (round: number): number => AT_ONCE[Math.min(round, ROUNDS)
  * phone gets exactly one, so that everybody has a stranger in front of them and
  * their own next door.
  */
-export const FIRST_STAY = 4;
+const FIRST_STAY = 4;
 /** And then a moment to say "wait, what?" */
 export const FIRST_BREATH = 0.7;
 
 /** The last ones: every toaster goes quiet, and then everybody's pop up in the same instant. Seconds after the count-in. */
-export const LAST_AT = 28.6;
-/** Nothing is out for this long before them. */
-export const QUIET_SECONDS = 1.1;
+export const LAST_AT = 30;
+/** Nothing is out for this long before them: half a second of silence in the dark, and then the stampede. */
+export const QUIET_SECONDS = 1.6;
 /** They stay hot for longer: long enough for every hand along the bar to be in the air. */
 export const LAST_HOT_SECONDS = 2;
 /** Once they show a number. They all leave together, too: before the 4 one time in eight, before the 5 every other time. */
-export const LAST_STAY = { from: 1.7, to: 4.1 } as const;
+const LAST_STAY = { from: 1.7, to: 4.1 } as const;
 
-/** After the last thing has happened on a phone, the picture stays for this long before the phone says that it is done. The laugh needs it. */
-export const HOLD_SECONDS = 1;
+/** After the last thing has happened on a phone, the picture stays for this long before the phone says that it is done. With RACKS_UP that is the laugh. */
+export const HOLD_SECONDS = 0.7;
 /** The whole live stretch, in seconds of its clock. */
 export const RUN_SECONDS = COUNT_IN + LAST_AT + LAST_HOT_SECONDS + LAST_STAY.to + HOLD_SECONDS + 0.8;
 
@@ -93,6 +93,13 @@ const AT_HOME = 0.2;
 
 /** Before it pops up, a runaway dashes from its owner's phone to where it is going. This is how you know which way to reach. */
 export const DASH_SECONDS = 0.9;
+/** And before that it gets up on its owner's plate and crouches. */
+export const CROUCH_SECONDS = 0.2;
+/**
+ * Between two waves of one player. Yours never set off before the ones before
+ * them have left: an owner who saw them go would know that it is high time.
+ */
+const GAP_SECONDS = DASH_SECONDS + CROUCH_SECONDS + 0.2;
 
 /* ------------------------------------------------------------------ */
 /* One runaway                                                         */
@@ -209,12 +216,12 @@ export function plan(row: readonly PlayerId[], round: number, rng: Rng): Runaway
     out.push({ n: 0, owner, phone, spot, born: round2(born), open: round2(open), leaves: round2(leaves), times: timesOf(round), ...(last ? { last: true as const } : {}) });
   };
 
-  /** One player's waves: how long each of them stays, and when. The next one never comes before the last one is gone. */
+  /** One player's waves: how long each of them stays, and when. */
   const wavesOf = (): { born: number; stays: number[] }[] => {
     const stays = lesson ? [FIRST_STAY, ...dealStays((WAVES - 1) * twins, rng)] : dealStays(WAVES * twins, rng);
     const waves = Array.from({ length: WAVES }, (_, i) => stays.slice(i * twins, (i + 1) * twins));
     const breath = lesson ? FIRST_BREATH : 0;
-    const needs = waves.reduce((sum, w) => sum + HOT_SECONDS + Math.max(...w), breath);
+    const needs = waves.reduce((sum, w) => sum + HOT_SECONDS + Math.max(...w), breath + (WAVES - 1) * GAP_SECONDS);
     // Hardly ever: too many long ones to fit.
     if (needs > room) return wavesOf();
     // The seconds left over go between the waves, unevenly, so that nobody can count along.
@@ -223,7 +230,7 @@ export function plan(row: readonly PlayerId[], round: number, rng: Rng): Runaway
     let at = COUNT_IN;
     return waves.map((w, i) => {
       const born = at;
-      at += HOT_SECONDS + Math.max(...w) + shares[i] * second + (i ? 0 : breath);
+      at += HOT_SECONDS + Math.max(...w) + GAP_SECONDS + shares[i] * second + (i ? 0 : breath);
       return { born, stays: w };
     });
   };
@@ -242,11 +249,12 @@ export const WARM_UP_SECONDS = 7;
 /**
  * While the others are still putting their phones down: your own character, on
  * your own phone, to find out what it does. The k-th, in seconds since you put
- * yours down. It counts for nothing, and nobody is told about it.
+ * yours down. It counts for nothing, and nobody is told about it. It stays out
+ * of the top toaster, because the words hang there.
  */
 export function warmUp(me: PlayerId, k: number): Runaway {
   const born = 0.5 + k * WARM_UP_SECONDS;
-  return { n: -1 - k, owner: me, phone: me, spot: [2, 5, 0, 3, 4, 1][k % SPOTS], born, open: born + HOT_SECONDS, leaves: born + HOT_SECONDS + FIRST_STAY, times: 1 };
+  return { n: -1 - k, owner: me, phone: me, spot: [2, 5, 3, 4][k % 4], born, open: born + HOT_SECONDS, leaves: born + HOT_SECONDS + FIRST_STAY, times: 1 };
 }
 
 /* ------------------------------------------------------------------ */
@@ -357,6 +365,9 @@ export function leaders(scores: Readonly<Scores>, row: readonly PlayerId[]): Pla
 /* The show after a round                                              */
 /* ------------------------------------------------------------------ */
 
+/** The racks have slid in. By then nearly every phone has heard of them, so that it is the same second for all. */
+export const RACKS_UP = 1.1;
+
 /** Seconds since the tally came up. Everybody's racks fill at the same time, one slice each per beat, so it is a race. */
 export interface ShowTimes {
   /** When the slices land that came one by one. slices[k] is the k-th of everybody. */
@@ -380,7 +391,7 @@ export function showTimes(round: number): ShowTimes {
   const twins = AT_ONCE[Math.min(round, ROUNDS) - 1];
   const n = twins * WAVES;
   const beat = final ? 0.24 : 0.12;
-  const slices = Array.from({ length: n }, (_, i) => 0.7 + i * beat);
+  const slices = Array.from({ length: n }, (_, i) => RACKS_UP + 0.2 + i * beat);
   const hush = slices[n - 1] + 0.3;
   const last = Array.from({ length: twins }, (_, i) => hush + (final ? 1.2 + i * 1.1 : 0.4 + i * 0.3));
   const total = last[twins - 1] + (final ? 1.3 : 0.4);
@@ -401,3 +412,5 @@ export function showTimes(round: number): ShowTimes {
  * row, and keeps eight phones from talking at the same time.
  */
 export const reportTimes = (all: readonly Runaway[], at: number): number[] => [COUNT_IN + 10 + at * 0.9, COUNT_IN + 20 + at * 0.9, Math.max(...all.map((r) => r.leaves)) + HOLD_SECONDS + at * 0.1].map(round2);
+/** When the last ones leave, for a phone that has none of them and only knows when to report. */
+export const lastLeave = (reports: readonly number[], at: number): number => round2(reports[2] - HOLD_SECONDS - at * 0.1);

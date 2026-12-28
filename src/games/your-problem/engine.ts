@@ -63,13 +63,13 @@ export const LEAN_SECONDS = 0.9;
 export const SHOW = {
   /** Until here every tower creaks and nobody knows. Then they stand or fall. */
   tip: 1.4,
-  /** Words and points. Until then a fall has the stage to itself: 0.7 seconds of coming down, then a held beat, then the last thing. */
-  tell: 2.9,
+  /** Words and points. Until then a fall has the stage to itself: a second of coming down, a held beat, the last thing, and a moment to shout. */
+  tell: 3.3,
   /** The train takes the bend: every tower slides off to the right... */
-  slide: 4.7,
+  slide: 5.1,
   /** ...and has arrived on the next phone. */
-  dock: 6.4,
-  end: 6.9,
+  dock: 6.8,
+  end: 7.3,
 } as const;
 
 /** The same after the last drop. The train brakes: the towers slide once more, and there is nothing left to save them with. */
@@ -79,11 +79,11 @@ export const FINALE = {
   slide: SHOW.slide,
   dock: SHOW.dock,
   /** Everything that came in too far over goes at once. */
-  fall: 7.6,
-  tellFall: 9.1,
+  fall: 8,
+  tellFall: 9.9,
   /** The winner, and whoever fetches the peanuts. */
-  bow: 10.8,
-  end: 13.6,
+  bow: 12.3,
+  end: 14.9,
 } as const;
 
 /* ------------------------------------------------------------------ */

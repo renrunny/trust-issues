@@ -1,0 +1,111 @@
+/* Pineapple Stays. 16 units of the scene to the rem, 390 across. */
+
+.pineapple { display: flex; flex: 1; flex-direction: column; margin-block: -1rem -1.25rem; color: #fbf0d4; -webkit-user-select: none; user-select: none; }
+/* The bar goes on behind "Carry on". Not in <PocketPlace>: a browser without :has() still paints the page over that. */
+.pineapple-under { position: fixed; z-index: 0; right: max(0px, 50vw - 14rem); bottom: 0; left: max(0px, 50vw - 14rem); height: 9rem; background: #45261b; pointer-events: none; }
+.pineapple :is(b, h1, strong) { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; }
+
+@keyframes pineapple-fade { to { opacity: 0; } }
+.pineapple-place { position: absolute; inset: 0; overflow: hidden; overflow: clip; background: #7b2033; touch-action: manipulation; }
+.pineapple-place[data-leaving] { z-index: 90; pointer-events: none; animation: pineapple-fade 0.32s ease-in both; }
+
+/* Two rooms over each other are a dissolve. Two sentences, or two lamps, are a mess: whatever stood about is gone before the next ones walk in. The bar in front of me doesn't move. */
+.pineapple-place[data-leaving] :is(p, h1, small, .pineapple-name) { visibility: hidden; }
+.pineapple-place[data-leaving] > :is(.pineapple-spot:not([data-near]), .pineapple-page, [role="img"]) { animation: pineapple-fade 0.1s both; }
+
+.pineapple-paper { position: absolute; top: 0; left: 0; width: 24.375rem; overflow: visible; pointer-events: none; }
+.pineapple-prop { position: absolute; top: 0; left: 0; width: 1rem; height: 1rem; overflow: visible; pointer-events: none; }
+.pineapple-spot { position: absolute; top: 0; left: 0; }
+/* Whatever has gone over lies behind the step: nothing of it shows below the edge. */
+.pineapple-behind { position: absolute; overflow: hidden; }
+.pineapple-behind > svg { overflow: visible; }
+
+/* ---- The committee ---- */
+.pineapple-oval { position: absolute; overflow: hidden; border-radius: 50%; }
+.pineapple-oval > svg { display: block; width: 100%; height: 100%; }
+.pineapple-pop { position: absolute; overflow: hidden; }
+.pineapple-pop > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pineapple-name { position: absolute; font-weight: 700; line-height: 1; white-space: nowrap; transform: translateX(-50%); }
+
+/* ---- Words on the wall ---- */
+.pineapple-title { position: absolute; display: flex; align-items: center; letter-spacing: -0.02em; line-height: 1.06; text-wrap: balance; }
+.pineapple-words { position: absolute; z-index: 5; display: flex; flex-direction: column; justify-content: center; font-weight: 700; line-height: 1.1; }
+@keyframes pineapple-in { from { opacity: 0; } }
+.pineapple-words { animation: pineapple-in 0.16s ease-out; }
+.pineapple-words[data-tone="lamp"] { color: #ffd23f; }
+.pineapple-words[data-tone="ink"] { color: #22143f; }
+.pineapple-words > p { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.015em; text-wrap: balance; }
+.pineapple-words > small { margin-top: 0.12rem; color: #fbf0d4; font-weight: 600; line-height: 1.15; text-wrap: balance; }
+.pineapple-whole { white-space: nowrap; }
+.pineapple-sentence { display: inline-block; text-wrap: balance; }
+.pineapple-plate { position: absolute; left: -2.0625rem; display: flex; width: 4.125rem; height: 1.8125rem; align-items: center; justify-content: center; color: #22143f; font-size: 0.95rem; font-weight: 800; line-height: 0.92; letter-spacing: -0.02em; text-align: center; }
+.pineapple-plate[data-double] { font-size: 0.8125rem; }
+
+/* ---- What a thumb can hit ---- */
+.pineapple-hit { position: absolute; z-index: 35; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.pineapple-hit:disabled { cursor: default; }
+.pineapple-back { position: absolute; border: 0.2rem solid #22143f; border-radius: 0.3rem 0.45rem 0.35rem 0.5rem; background: #ffd23f; color: #22143f; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-size: 1.7rem; font-weight: 800; letter-spacing: -0.02em; cursor: pointer; touch-action: manipulation; }
+.pineapple-back:active { background: #cf951f; }
+
+/* ---- The strip ---- */
+.pineapple-slip-hole { position: absolute; left: 0; width: 24.375rem; overflow: hidden; pointer-events: none; }
+.pineapple-slip { position: absolute; inset: 0; transform: translateY(102%); transition: transform 0.13s ease-out; }
+/* It also stops a second finger: what lies behind it can't be seen now. */
+.pineapple-slip[data-up] { transform: none; pointer-events: auto; }
+.pineapple-slip[data-calm] { opacity: 0; transform: none; transition: opacity 0.13s; }
+.pineapple-slip[data-calm][data-up] { opacity: 1; }
+.pineapple-slip > p { position: absolute; inset: 0.6rem 1.5rem 0; display: flex; flex-wrap: wrap; align-content: center; column-gap: 0.28em; color: #22143f; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.015em; line-height: 1.1; }
+.pineapple-turn { position: relative; transform-style: preserve-3d; transition: transform 0.16s ease-out; }
+.pineapple-turn > span { position: absolute; top: 0; left: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.pineapple-turn > span:last-child { transform: rotateY(180deg); }
+.pineapple-turn[data-up] { transform: rotateY(180deg); }
+.pineapple-strip-words { position: absolute; top: 0; display: flex; align-items: center; color: #fbf0d4; font-weight: 700; line-height: 1.12; text-wrap: balance; pointer-events: none; }
+.pineapple-look, .pineapple-look[data-down] { position: absolute; top: -0.2rem; right: 0; left: 0; width: 24.375rem; min-height: 0; border-radius: 0; background: none; box-shadow: none; filter: none; transform: none; touch-action: none; }
+
+/* ---- The last two ---- */
+.pineapple-topic, .pineapple-rule { position: absolute; right: 0; left: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; line-height: 1; text-align: center; white-space: nowrap; }
+.pineapple-rule { font-size: 0.84rem; }
+.pineapple-rule[data-two] { flex-direction: column; font-size: 0.97rem; line-height: 1.16; }
+.pineapple-call, .pineapple-last-word { align-items: center; text-align: center; }
+.pineapple-call { line-height: 1.02; letter-spacing: -0.02em; }
+h1.pineapple-call { color: #ffd23f; line-height: 1; }
+.pineapple-call > span { display: block; margin-bottom: 0.1em; color: #fbf0d4; font-size: 0.72em; }
+.pineapple-last-word { z-index: 45; }
+.pineapple-verdict { position: absolute; display: flex; align-items: center; justify-content: center; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.02em; line-height: 1.08; text-align: center; }
+.pineapple-verdict > p { text-wrap: balance; }
+.pineapple-verdict b { display: block; color: #ffd23f; }
+.pineapple-under-face { color: #22143f; font-weight: 800; }
+.pineapple-paid { position: absolute; top: 0; left: 0; color: #22143f; letter-spacing: -0.05em; line-height: 1; white-space: nowrap; transform: translate(-54%, -50%); }
+
+/* ---- The minutes ---- */
+.pineapple-head { display: block; }
+.pineapple-page-head { position: absolute; color: #7b2033; font-size: 0.875rem; font-weight: 800; line-height: 1.3; }
+.pineapple-page { position: absolute; color: #22143f; list-style: none; }
+.pineapple-page > li { display: flex; align-items: center; }
+.pineapple-page > li[data-me] { background: linear-gradient(90deg, transparent 0.15rem, #ffd23f66 0.15rem, #ffd23f66 calc(100% - 0.15rem), transparent calc(100% - 0.15rem)); }
+.pineapple-row-face { display: flex; flex: none; align-items: center; justify-content: center; }
+.pineapple-row-face > span { position: relative; width: 0; height: 0; }
+.pineapple-page b { flex: none; padding-left: 0.6rem; letter-spacing: -0.01em; line-height: 1; white-space: nowrap; }
+.pineapple-way { display: flex; flex: none; align-items: center; gap: 0.2em; font-weight: 700; line-height: 1.12; text-wrap: balance; }
+.pineapple-way[data-two] { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
+.pineapple-way > span:has(> svg) { display: inline-flex; align-items: center; gap: 0.3em; }
+.pineapple-way i { font-style: normal; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.pineapple-way i[data-won] { background: linear-gradient(transparent 56%, #ffd23f 56%, #ffd23f 94%, transparent 94%); }
+.pineapple-mark { display: inline-block; flex: none; width: 1.7rem; height: 0.9rem; overflow: visible; }
+.pineapple-row-won { flex: none; color: #94293e; font-weight: 800; letter-spacing: -0.03em; text-align: right; }
+.pineapple-page strong { flex: 1; padding-right: 0.65rem; letter-spacing: -0.03em; line-height: 1; text-align: right; }
+
+/* ---- The certificate ---- */
+@keyframes pineapple-hang { 0% { transform: translateY(-105%) rotate(0deg); } 38% { transform: translateY(0) rotate(-2.4deg); } 58% { transform: rotate(1.7deg); } 76% { transform: rotate(-0.9deg); } 90% { transform: rotate(0.4deg); } 100% { transform: none; } }
+.pineapple-hung { position: absolute; top: 0; left: 0; z-index: 8; transform-origin: 50% 0; animation: pineapple-hang 1.5s ease-out both; }
+.pineapple-hung[data-calm] { animation: none; }
+.pineapple-ruled, .pineapple-of, .pineapple-against, .pineapple-nothing { position: absolute; right: 0; left: 0; display: flex; align-items: center; justify-content: center; line-height: 1.08; text-align: center; }
+.pineapple-ruled { color: #7b2033; font-weight: 800; letter-spacing: 0.01em; }
+.pineapple-of { color: #22143f; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; letter-spacing: -0.015em; text-wrap: balance; }
+.pineapple-against { color: #22143f; font-weight: 700; }
+.pineapple-nothing { right: 4rem; left: 4rem; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-size: 1.8rem; font-weight: 800; text-wrap: balance; }
+.pineapple-signed { position: absolute; }
+.pineapple-winner { position: absolute; top: 0; left: 0; color: #22143f; line-height: 1; white-space: nowrap; transform: translate(-50%, -50%); }
+@keyframes pineapple-foot { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(9deg); } }
+.pineapple-foot { transform-origin: 124px 0; animation: pineapple-foot 1.5s ease-in-out infinite; }
+.pineapple-foot[data-calm] { animation: none; }

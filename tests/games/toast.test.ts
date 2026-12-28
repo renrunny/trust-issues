@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { MEMBERS } from "@/components/cast/members";
 import { seededRng, type Rng } from "@/game/rng";
 import {
   AT_ONCE,
   COUNT_IN,
+  CROUCH_SECONDS,
   CROWD,
   dashesOn,
   dealStays,
@@ -11,6 +13,7 @@ import {
   HEARD_ALL,
   HOLD_SECONDS,
   LAST_AT,
+  lastLeave,
   lastNumber,
   leaders,
   numberAt,
@@ -33,7 +36,9 @@ import {
 } from "@/games/toast/engine";
 import meta from "@/games/toast/meta";
 import rules, { LOCK_SECONDS, WAITS, type Move, type State, type View } from "@/games/toast/rules";
+import { dashAt, fitOf, planOf, slotAt, touches, type Size } from "@/games/toast/stage";
 import { BEFORE, CUT_LINE, paidTo, roundLine, SAY, yourLine } from "@/games/toast/told";
+import { flagOf } from "@/games/toast/world";
 import { ems } from "@/hub/kit/text";
 import { TestTable } from "../hub/harness";
 
@@ -192,6 +197,10 @@ describe("the plan of a round", () => {
       expect(b.born).toBeCloseTo(a.born + WARM_UP_SECONDS);
       expect(b.born).toBeGreaterThan(a.leaves);
       expect(a.n).toBeLessThan(0);
+      // The words hang over the top toaster.
+      expect(a.spot).toBeGreaterThanOrEqual(2);
+      expect(a.spot).toBeLessThan(SPOTS);
+      expect(b.spot).not.toBe(a.spot);
     }
   });
 });
@@ -211,8 +220,91 @@ describe("a dash", () => {
     expect(legs(one("b", "b"))).toEqual(["", "home>slot@9.1-10", ""]);
   });
 
+  it("never tells its owner that the one before it is about to leave", () => {
+    for (let n = 2; n <= 8; n++)
+      for (let round = 1; round <= ROUNDS; round++)
+        for (let seed = 1; seed <= 20; seed++) {
+          const all = plan(ids(n), round, seededRng(seed));
+          for (const id of ids(n)) {
+            const mine = all.filter((r) => r.owner === id);
+            for (const d of dashesOn(mine, ids(n), id).filter((x) => x.from === "home")) {
+              const { born } = mine.find((r) => r.n === d.n)!;
+              const before = mine.filter((r) => r.born < born).map((r) => r.leaves);
+              if (before.length) expect(d.start - CROUCH_SECONDS).toBeGreaterThanOrEqual(Math.max(...before) + 0.18);
+            }
+          }
+        }
+  });
+
   it("is on the clock from the count-in on", () => {
     for (const p of ids(8)) for (const d of dashesOn(plan(ids(8), 3, seededRng(1)), ids(8), p)) expect(d.start).toBeGreaterThan(0);
+  });
+});
+
+describe("a jump", () => {
+  it("goes up between the two columns, past the numbers of the others", () => {
+    for (const h of [616, 525, 505]) {
+      const place = planOf(h);
+      for (const from of ["home", "left", "right"] as const)
+        for (let spot = 0; spot < SPOTS; spot++)
+          for (let k = 0; k <= 1; k += 0.01) {
+            const p = dashAt(place, { from, to: "slot", spot, side: 1 }, k);
+            // The middle of the body, and half of what trails behind it.
+            const y = p.y - 46;
+            for (let other = 0; other < SPOTS; other++) {
+              const slot = slotAt(place, other);
+              if (other === spot || y < slot.y - place.tall - place.flag || y > slot.y - place.tall) continue;
+              // The widest flag is 96.
+              expect(Math.abs(p.x - slot.x)).toBeGreaterThan(48 + 22);
+            }
+          }
+    }
+  });
+});
+
+describe("a runner", () => {
+  it("is behind the lowest toaster, except for the hop over it: nobody runs over somebody who sits there", () => {
+    for (const h of [616, 525, 505]) {
+      const place = planOf(h);
+      for (const to of ["left", "right", "slot"] as const)
+        for (const side of [-1, 0, 1] as const)
+          for (let k = 0; k <= 1; k += 0.01) {
+            const p = dashAt(place, { from: "home", to, spot: to === "slot" ? 5 : null, side }, k);
+            // In front only as long as the feet are below its edge.
+            if (p.front) expect(p.y).toBeGreaterThan(place.rows[2]);
+          }
+      for (let k = 0; k <= 1; k += 0.01) expect(dashAt(place, { from: "left", to: "right", spot: null, side: 0 }, k).front).toBe(false);
+    }
+  });
+});
+
+describe("a finger", () => {
+  it("counts on the number as well as on the face, for everybody in the cast, and for nobody one toaster up", () => {
+    for (const h of [616, 505]) {
+      const place = planOf(h);
+      const digit = flagOf("Christopher", place.flag).y;
+      for (let who = 0; who < MEMBERS.length; who++)
+        for (const size of [1, 2, 3, 4] as Size[]) {
+          const fit = fitOf(who, size, place.tall);
+          for (let spot = 0; spot < SPOTS; spot++) {
+            const slot = slotAt(place, spot);
+            const [x, y] = [slot.x + fit.crown.x, slot.y + fit.crown.y + 7 + digit];
+            const face = [slot.x + fit.face.x, slot.y + fit.face.y] as const;
+            for (let other = 0; other < SPOTS; other++) {
+              expect(touches(place, other, x, y, 1), `${who} at ${size}, digit`).toBe(other === spot);
+              expect(touches(place, other, ...face, 1), `${who} at ${size}, face`).toBe(other === spot);
+            }
+          }
+        }
+    }
+  });
+
+  it("reaches farther towards the edge of the phone, and with a palm", () => {
+    const place = planOf(616);
+    const { x, y } = slotAt(place, 2);
+    expect(touches(place, 2, 2, y - 60, 1)).toBe(true);
+    expect(touches(place, 2, x + 90, y - 60, 12)).toBe(false);
+    expect(touches(place, 2, x + 90, y - 60, 40)).toBe(true);
   });
 });
 
@@ -341,8 +433,19 @@ describe("a round", () => {
     expect(tally!.racks.p1.map((p) => p.paid)).toEqual(Array(eachOf(3)).fill(4));
     // The top of the screen keeps quiet until the racks are full.
     expect(scores).toEqual(before);
+    expect(rules.scores!(state(t))).toEqual(before);
     t.pass();
     expect(t.table.results!.places[0].score).toBe(before.p1 + worth);
+  });
+
+  it("doesn't say the new score at the top of the screen before the racks have said it", () => {
+    const t = start(2);
+    expect(rules.scores!(state(t))).toEqual({ p1: 0, p2: 0 });
+    finish(t);
+    expect(state(t).scores.p1).toBeGreaterThan(0);
+    expect(rules.scores!(state(t))).toEqual({});
+    ready(t, "p1", "p2");
+    expect(rules.scores!(state(t))).toEqual(state(t).scores);
   });
 
   it("ignores a poke that was too early, too late, in the future, or on somebody else's phone", () => {
@@ -461,6 +564,8 @@ describe("a round", () => {
         const [, , last] = reportTimes(all, i);
         expect(last).toBeGreaterThanOrEqual(gone + HOLD_SECONDS - 0.01);
         expect(last).toBeLessThan(RUN_SECONDS);
+        // The light comes on everywhere in the same frame, on a phone with none of the last ones too.
+        expect(lastLeave(reportTimes(all, i), i)).toBeCloseTo(all.find((r) => r.last)!.leaves, 5);
       }
     }
   });
@@ -721,7 +826,7 @@ describe("what the phones say", () => {
         for (const o of t.row) if (o !== who(loser)) expect(early(o), what).toBeLessThan(early(who(loser)));
       }
       if (kind === "rough") {
-        const [, phone, n] = /counter: (.+)'s phone\. (.+) visitors/.exec(text)!;
+        const [, phone, n] = /spot: (.+)'s phone\. (.+) visitors/.exec(text)!;
         const visits = t.row.filter((id) => id !== who(phone)).flatMap((id) => t.racks[id].filter((p) => p.phone === who(phone) && p.paid));
         const cheap = visits.filter((p) => p.paid === low).length;
         expect(n, what).toBe(cheap === visits.length ? `All ${cheap}` : `${cheap} of ${visits.length}`);

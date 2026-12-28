@@ -83,7 +83,7 @@ export interface Tip {
 }
 
 /** The end of a topic, and everything that was secret about the coasters. */
-export interface Ruling extends Decision {
+interface Ruling extends Decision {
   /** Everybody's coasters in the order in which they got there. `since` says how: 0 put there first, as many as there are cards went over at last call, anything else slid. */
   paths: Record<PlayerId, Coaster[]>;
   /** Under the winner when the last call began, and not when it ended. */

@@ -19,7 +19,7 @@ const meta: GameMeta = {
   pocket: { only: true, row: true },
   // When live pings are down: the creaking lasts a good second, and then all phones should know how it ends.
   pollMs: 500,
-  status: "draft",
+  status: "ready",
   color: "#7fb3ff",
 };
 

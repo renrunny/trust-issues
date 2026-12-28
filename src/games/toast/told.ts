@@ -5,7 +5,7 @@
  * Phones don't know whose finger it was, so no sentence may ever claim to.
  */
 
-import type { PlayerId } from "@/hub/contract";
+import type { PlayerId, TableView } from "@/hub/contract";
 import { BOTTOM, timesOf, TOP, type Paid, type Tally } from "./engine";
 
 /** Above the button, before each round: what is new, and nothing else. */
@@ -25,9 +25,19 @@ export const SAY = {
   /** While all toasters are quiet, until the flags go up. */
   last: "Last ones. Everybody's, all at once.",
   lock: "Counting crumbs.",
+  /** Somebody has stopped the round. */
+  paused: "Paused.",
   /** For somebody who wasn't ready in time. */
   out: "You're in from the next round.",
+  /** The same, when no other round is coming. */
+  outLast: "The last round started without you. Enjoy the show.",
 } as const;
+
+/** Who hasn't put their phone down yet. "Waiting for Bo", "Waiting for 3 people". */
+export function waitingFor({ seats }: Pick<TableView, "seats">, ready: readonly PlayerId[]): string {
+  const missing = seats.filter((s) => !s.gone && !ready.includes(s.id));
+  return !missing.length ? "" : missing.length === 1 ? `Waiting for ${missing[0].name}` : `Waiting for ${missing.length} people`;
+}
 
 /** What stays in the air where a runaway was: "4 for Bo", or "0 for Bo" if it walked. Never "you": everybody around it can read it. */
 export const paidTo = (n: number, name: string): string => `${n} for ${name}`;
@@ -41,7 +51,7 @@ export interface Line {
   text: string;
 }
 
-const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen"];
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 /** The lowest and the highest number of a round. */
 const lowOf = (t: Tally): number => BOTTOM * timesOf(t.round);
 const topOf = (t: Tally): number => TOP * timesOf(t.round);
@@ -80,7 +90,7 @@ export function yourLine(t: Tally, me: PlayerId, name: (id: PlayerId) => string,
       last.length === 2 && last.every((p) => !p.paid) && got.length > 0 && { kind: "last-gone", text: "Both of your last ones got away. One hand, two regrets." },
       slipped >= 2 && { kind: "slipped", text: `${cap(word(slipped))} of yours got to ${top} and then walked off. It doesn't get better than ${top}.` },
       cheap(me) >= 3 && { kind: "nose", text: `${cap(word(cheap(me)))} of yours went for ${low} on your own phone. Right under your nose.` },
-      !!rough && cheap(rough) >= 3 && cheap(rough) * 2 > roughAll && { kind: "rough", text: `On ${name(rough)}'s phone, ${word(cheap(rough))} of yours went for ${low}. Somebody there has quick fingers.` },
+      !!rough && cheap(rough) >= 3 && cheap(rough) * 2 > roughAll && { kind: "rough", text: `On ${name(rough)}'s phone, ${word(cheap(rough))} of yours went for ${low}. Quick fingers over there.` },
       last.length === 2 && last.every((p) => p.paid >= 4 * p.times) && { kind: "last-good", text: `Your last two paid ${last[0].paid} and ${last[1].paid}. With one hand, allegedly.` },
       best && { kind: "best", text: "You had the best round of all. Expect visitors." },
       !gone.length && { kind: "all", text: "Not one of yours got away. Not one." },
@@ -126,7 +136,7 @@ export function roundLine(t: Tally, name: (id: PlayerId) => string, final: boole
       final && got.length > 0 && winners.length === 1 && second >= 0 && margin <= 5 && { kind: "close", text: `All that poking, and it came down to ${margin === 1 ? "one point" : `${word(margin)} points`}.` },
       lost.length > 0 && { kind: "lost", text: `${lost.length === 1 ? `${name(lost[0])}'s phone went` : `${cap(word(lost.length))} phones went`} quiet. What was on ${lost.length === 1 ? "it" : "them"} after that paid nothing.` },
       !got.length && { kind: "none", text: `${all.length} popped up and nobody poked a thing. The toast won.` },
-      !!rough && t.row.length > 2 && { kind: "rough", text: `Roughest spot on the counter: ${name(rough.phone)}'s phone. ${rough.low === rough.n ? `All ${rough.n}` : `${rough.low} of ${rough.n}`} visitors went for ${low}.` },
+      !!rough && t.row.length > 2 && { kind: "rough", text: `Roughest spot: ${name(rough.phone)}'s phone. ${rough.low === rough.n ? `All ${rough.n}` : `${rough.low} of ${rough.n}`} visitors went for ${low}.` },
       got.length >= 8 && cheap >= got.length * 0.55 && { kind: "early", text: `Most pokes landed at ${low}. Nobody here trusts anybody.` },
       got.length >= 8 && !tops.length && { kind: "no-top", text: `Not one ${top} in the whole round. Somebody always blinked.` },
       tops.length === 1 && { kind: "one-top", text: `Only one ${tops[0].paid} in the whole round, and it was ${name(tops[0].owner)}'s.` },

@@ -19,7 +19,7 @@ export const LAST_TIMES = 2;
 /** So many are left when the voting stops and the last call begins. */
 export const LAST_CALL = 2;
 /** A tie takes this many, as long as that leaves enough for the last call. */
-export const TIE_TAKES = 2;
+const TIE_TAKES = 2;
 
 /** Things on the bar. With two of us nearly every round takes two of them, so there are more. */
 export const cardsFor = (people: number): number => (people <= 2 ? 8 : 6);
@@ -55,7 +55,7 @@ export const VOTE_SECONDS = 18;
 export const FIRST_VOTE_SECONDS = 24;
 export const CALL_SECONDS = 16;
 /** Everybody has answered: a last chance to change your mind. */
-export const SETTLE_SECONDS = 2;
+export const SETTLE_SECONDS = 1.5;
 /** Hands off, and whatever is still on its way counts. */
 export const LOCK_SECONDS = 1.5;
 /** The same when everybody had answered. */
@@ -234,7 +234,7 @@ export function decide(coasters: Readonly<Record<PlayerId, Coaster>>, last: read
 
 /** When things happen at the end of a topic, in seconds. */
 export interface RulingTimes {
-  /** Each coaster comes out from under its card and shows its face. */
+  /** A card lifts a shoe, and a coaster comes out from under it and shows its face. */
   lift: number[];
   hush: number;
   /** The coin goes up, or everybody looks at who was there first. Null when the coasters have settled it. */
@@ -247,15 +247,19 @@ export interface RulingTimes {
   end: number;
 }
 
+/** The laugh of the game: from one coaster to the next, so long that every face can be shouted at. */
+export const LIFT_GAP = 1.4;
+
 export function rulingTimes(d: Pick<Decision, "lift" | "why">): RulingTimes {
   const n = d.lift.length;
-  // The laugh of the game: long enough to see whose face it is, and under what.
-  const gap = n <= 1 ? 0 : Math.min(0.8, 3.5 / (n - 1));
-  const lift = Array.from({ length: n }, (_, i) => 0.9 + i * gap);
-  const hush = (lift.at(-1) ?? 0.4) + 0.9;
+  const gap = Math.min(LIFT_GAP, 5 / Math.max(1, n - 1));
+  // By the last one everybody knows whose it is. The news is which card lifts its shoe, so both take a moment longer.
+  const lift = Array.from({ length: n }, (_, i) => 1 + i * gap + (i > 0 && i === n - 1 ? 0.4 : 0));
+  const hush = (lift.at(-1) ?? 0) + LIFT_GAP + 0.1;
   const judge = d.why === "more" ? null : hush + 0.3;
-  const fall = judge === null ? hush + 0.5 : judge + (d.why === "first" ? 1.6 : 2.2);
-  const official = fall + 1;
-  const points = official + 1.9;
-  return { lift, hush, judge, fall, official, points, end: points + 2.4 };
+  const fall = judge === null ? hush + 0.9 : judge + (d.why === "first" ? 1.6 : 2);
+  // Long enough to stand there alone and not know what to do with one's feet.
+  const official = fall + 1.7;
+  const points = official + 1.7;
+  return { lift, hush, judge, fall, official, points, end: points + 1.8 };
 }
