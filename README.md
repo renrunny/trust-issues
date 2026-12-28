@@ -21,6 +21,7 @@ If a phone falls asleep in the middle of a game, the computer plays its seat unt
 | Game | Players | Where it lives |
 | --- | --- | --- |
 | **Trust Issues** | 3 to 10 | `src/game`, and the rest of this page |
+| **Fingers Crossed** | 3 to 10 | `src/games/fingers-crossed`. The second big show: promises made out loud, and who kept them. Its host speaks in captions only |
 | Everything else on the shelf | See its box | `src/games/<id>` |
 
 To add a game, read [`docs/HUB.md`](docs/HUB.md). It takes one folder and no changes anywhere else.
