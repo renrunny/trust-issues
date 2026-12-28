@@ -15,7 +15,7 @@ const see = (t: TestTable, me: PlayerId | null) => t.view(me).view as View;
 const play = (...cards: Card[]): Move => ({ type: "play", cards });
 const CALL: Move = { type: "call" };
 
-function sit(people: number, opts: { seed?: number; options?: Options; gameNo?: number } = {}): TestTable {
+function sit(people: number, opts: { seed?: number; options?: Options; gameNo?: number; pocket?: boolean } = {}): TestTable {
   return new TestTable(meta, rules as AnyRules, { people, bots: 0, ...opts });
 }
 
@@ -23,8 +23,8 @@ function sit(people: number, opts: { seed?: number; options?: Options; gameNo?: 
  * A table past the deal, with these cards in these hands and p1 to play. The
  * rest of the pack is out of play, so that the cards still add up.
  */
-function table(hands: Record<PlayerId, Card[]>, opts: { rank?: Rank; options?: Options; boards?: Record<PlayerId, number>; round?: number; scores?: Record<PlayerId, number> } = {}): TestTable {
-  const t = sit(Object.keys(hands).length, { options: opts.options });
+function table(hands: Record<PlayerId, Card[]>, opts: { rank?: Rank; options?: Options; boards?: Record<PlayerId, number>; round?: number; scores?: Record<PlayerId, number>; pocket?: boolean } = {}): TestTable {
+  const t = sit(Object.keys(hands).length, { options: opts.options, pocket: opts.pocket });
   t.pass();
   const s = stateOf(t);
   const used = Object.values(hands).flat();
@@ -45,8 +45,8 @@ function fate(t: TestTable, falls: boolean): void {
 const text = (t: TestTable) => stateOf(t).news.map((n) => n.text);
 
 describe("the pack and the deal", () => {
-  it("has six of each rank and two jokers, with jacks from five players on", () => {
-    for (const [players, ranks] of [[3, "QKA"], [4, "QKA"], [5, "JQKA"], [6, "JQKA"]] as const) {
+  it("has six of each rank and two jokers, with jacks from five players on and tens from seven", () => {
+    for (const [players, ranks] of [[3, "QKA"], [4, "QKA"], [5, "JQKA"], [6, "JQKA"], [7, "TJQKA"], [8, "TJQKA"]] as const) {
       const cards = smallPack(players);
       expect(new Set(cards).size).toBe(cards.length);
       expect(cards.length).toBe(ranks.length * 6 + 2);
@@ -55,8 +55,8 @@ describe("the pack and the deal", () => {
     }
   });
 
-  it("deals five each, four with six players, and puts the rest aside", () => {
-    for (const [players, each, aside] of [[3, 5, 5], [4, 5, 0], [5, 5, 1], [6, 4, 2]]) {
+  it("deals five each, four from six players on, and puts the rest aside", () => {
+    for (const [players, each, aside] of [[3, 5, 5], [4, 5, 0], [5, 5, 1], [6, 4, 2], [7, 4, 4], [8, 4, 0]]) {
       const s = stateOf(sit(players));
       for (const id of s.order) expect(s.hands[id]).toHaveLength(each);
       expect(s.aside).toHaveLength(aside);
@@ -409,6 +409,69 @@ describe("the trapdoor", () => {
   });
 });
 
+describe("without a TV", () => {
+  it("has room for eight, and nobody is told to look at a TV", () => {
+    expect(meta.players.max).toBe(6);
+    expect(meta.pocket).toMatchObject({ players: { max: 8, fillTo: 3 } });
+    const t = table({ p1: ["KS", "AS"], p2: ["QH", "KC"], p3: ["QD", "KD"] }, { pocket: true });
+    const refusal = () => {
+      const res = t.move("p1", play("AS"), { quiet: true });
+      return res.ok ? "" : res.message;
+    };
+    t.move("p1", play("KS"));
+    t.move("p2", CALL);
+    expect(refusal()).toBe("Just watch. New cards are coming after this.");
+    stateOf(t).round = stateOf(t).rounds;
+    expect(refusal()).toBe("Just watch. This is how it ends.");
+  });
+
+  it("collects tens as well once there are seven", () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) seen.add(see(sit(8, { seed, pocket: true }), "p8").ranks);
+    expect([...seen].sort()).toEqual(["aces", "jacks", "kings", "queens", "tens"]);
+    const t = table({ p1: ["TS", "AS"], p2: ["QH"], p3: ["QD"], p4: ["QS"], p5: ["KD"], p6: ["KH"], p7: ["AD"] }, { rank: "T", pocket: true });
+    t.move("p1", play("TS"));
+    expect(see(t, "p2")).toMatchObject({ top: { claim: "one ten" }, possible: 8, packSize: 32 });
+    t.move("p2", CALL);
+    expect(see(t, null).call).toMatchObject({ lie: false, winner: "p1", loser: "p2" });
+  });
+
+  it("gives people longer to look down at the cards and at the trapdoor", () => {
+    const clocks = (pocket: boolean) => {
+      const t = table({ p1: ["KS", "AS"], p2: ["QH", "KC"], p3: ["QD", "KD"] }, { pocket });
+      t.move("p1", play("KS"));
+      t.move("p2", CALL);
+      return ["reveal", "stepping", "landed"].map((phase) => {
+        expect(stateOf(t).phase).toBe(phase);
+        const { total } = t.view(null).clock!;
+        t.pass();
+        return total;
+      });
+    };
+    const [tv, alone] = [clocks(false), clocks(true)];
+    expect(tv).toEqual([4000, 3000, 3500]);
+    alone.forEach((ms, i) => expect(ms).toBeGreaterThan(tv[i]));
+  });
+
+  it("counts the lies nobody caught before the game is over, and then it is", () => {
+    const t = table({ p1: ["KS", "AS"], p2: ["QH", "KC", "AC"], p3: ["QD", "KD"] }, { round: 10, pocket: true });
+    t.move("p1", play("KS"));
+    t.move("p2", play("KC"));
+    t.move("p3", CALL);
+    for (let i = 0; i < 3; i++) t.pass();
+    expect(stateOf(t).phase).toBe("tally");
+    expect(t.over).toBe(false);
+    expect(rules.waiting(stateOf(t))).toEqual([]);
+    // Long enough for the hub to offer "Carry on".
+    expect(t.view("p1").clock!.total).toBeGreaterThanOrEqual(7000);
+    expect(see(t, "p1").seats.p1.tally.gotAway).toBe(1);
+    expect(text(t).at(-1)).toContain("That was the last round.");
+    expect(t.move("p1", play("AS"), { quiet: true })).toMatchObject({ ok: false, message: "That was the last round." });
+    t.pass();
+    expect(t.over).toBe(true);
+  });
+});
+
 describe("a whole game", () => {
   it("adds up to a score worked out by hand", () => {
     const t = sit(3, { options: { rounds: 5 } });
@@ -548,7 +611,7 @@ describe("hundreds of games", () => {
   it("accounts for every card, every point and every board after every move", () => {
     let calls = 0;
     let lies = 0;
-    for (const people of [3, 4, 5, 6]) {
+    for (const people of [3, 4, 5, 6, 7, 8]) {
       const whole = smallPack(people).sort().join(" ");
       for (let seed = 1; seed <= 75; seed++) {
         const t = sit(people, { seed, gameNo: seed });
@@ -570,11 +633,11 @@ describe("hundreds of games", () => {
     // The computers should be worth playing against: calls that are neither always right nor always wrong.
     expect(lies / calls).toBeGreaterThan(0.4);
     expect(lies / calls).toBeLessThan(0.75);
-  }, 30_000);
+  }, 60_000);
 
   it("also adds up when people hardly ever call and hands run empty", () => {
     let lastCalls = 0;
-    for (const people of [3, 4, 5, 6]) {
+    for (const people of [3, 4, 5, 6, 7, 8]) {
       const whole = smallPack(people).sort().join(" ");
       for (let seed = 1; seed <= 25; seed++) {
         const t = sit(people, { seed, gameNo: seed });
@@ -599,10 +662,10 @@ describe("hundreds of games", () => {
       }
     }
     expect(lastCalls).toBeGreaterThan(100);
-  }, 30_000);
+  }, 60_000);
 
   it("never shows anybody a card they shouldn't see, nor lets them work one out", () => {
-    for (const people of [3, 4, 5, 6]) {
+    for (const people of [3, 4, 5, 6, 7, 8]) {
       for (let seed = 1; seed <= 8; seed++) {
         const t = sit(people, { seed, options: { rounds: 5 } });
         while (!t.over) {
@@ -622,5 +685,5 @@ describe("hundreds of games", () => {
         }
       }
     }
-  }, 30_000);
+  }, 60_000);
 });

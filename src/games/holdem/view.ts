@@ -137,6 +137,7 @@ export interface View {
    * `turn`'s turn. "close": a round of betting is over and the bets still lie
    * there. "runout": no more betting, the open hands wait for the last cards.
    * "won": everybody else folded. "showdown": the hands were compared.
+   * "count": without a TV, everybody's chips before the hub says who won.
    * "over": the match is finished, and the last hand still lies there.
    */
   phase: State["phase"];
@@ -177,7 +178,7 @@ export interface View {
   shown: Record<PlayerId, ShownHand>;
   /** Who has just borrowed 500 and who gets no more and is out. Only in the phase "shark". */
   shark: { lent: PlayerId[]; out: PlayerId[] } | null;
-  /** How the hand ended: who won which pot, with what. Only in the phases "won", "showdown" and "over". */
+  /** How the hand ended: who won which pot, with what. Only in the phases "won", "showdown", "count" and "over". */
   result: HandResult | null;
   /** The scores after that hand, best first. Null whenever `result` is. */
   summary: SummaryRow[] | null;

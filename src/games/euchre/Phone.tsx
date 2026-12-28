@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { CardBack, CardFace, SuitSign } from "@/components/cards/CardFace";
 import type { PhoneProps, SeatView } from "@/hub/contract";
 import { Avatar, buzz, cx } from "@/hub/kit";
-import { cardName, isLeft, isTrump, printedSuit, SUITS, sortHand, suitIn, twin, type Card, type Suit } from "./cards";
+import { cardName, isLeft, isRight, isTrump, printedSuit, SUITS, sortHand, suitIn, twin, type Card, type Suit } from "./cards";
 import { leftOf, partnerOf, teamOf, type Call, type Seat } from "./engine";
 import type { Move, View } from "./rules";
 import { count, pointsWord, story, suitName, suitTitle, tricksWord, trumpOrder, verdict } from "./words";
@@ -20,7 +20,7 @@ import "./table.css";
 
 type Props = PhoneProps<View, Move>;
 /** The view of somebody who has a chair. */
-type Mine = View & { me: NonNullable<View["me"]> };
+export type Mine = View & { me: NonNullable<View["me"]> };
 
 const the = (card: Card) => `the ${cardName(card)}`;
 const list = (parts: string[]) => (parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`);
@@ -62,7 +62,7 @@ function Strip({ view, onHelp }: { view: Mine; onHelp: () => void }) {
 /* The table from your own chair                                       */
 /* ------------------------------------------------------------------ */
 
-const SIGN: Record<Suit, string> = { C: "♣", D: "♦", S: "♠", H: "♥" };
+export const SIGN: Record<Suit, string> = { C: "♣", D: "♦", S: "♠", H: "♥" };
 
 type Side = "me" | "left" | "top" | "right";
 const sideOf = (seat: Seat, me: Seat): Side => (["me", "left", "top", "right"] as const)[(seat - me + 4) % 4];
@@ -133,12 +133,13 @@ function MiniTable({ view, seats }: { view: Mine; seats: SeatView[] }) {
 /* Your cards                                                          */
 /* ------------------------------------------------------------------ */
 
-function Fan({
+export function Fan({
   hand,
   trump,
   picked,
   legal,
   fresh,
+  bowers,
   onTap,
 }: {
   hand: readonly Card[];
@@ -147,6 +148,8 @@ function Fan({
   /** Null when no card can be played now, which isn't a reason to grey them out. */
   legal: readonly Card[] | null;
   fresh?: Card | null;
+  /** Names the right bower too, not only the jack that isn't what it says. */
+  bowers?: boolean;
   onTap?: (card: Card) => void;
 }) {
   const n = hand.length;
@@ -175,6 +178,7 @@ function Fan({
               ring={picked === card ? "var(--color-gold)" : fresh === card ? "var(--color-mint)" : undefined}
             />
             {left && <span className="eu-fan-tag">counts as {SIGN[trump]}</span>}
+            {bowers && isRight(card, trump) && <span className="eu-fan-tag">right bower</span>}
           </button>
         );
       })}
@@ -195,13 +199,13 @@ export function holding(hand: readonly Card[], suit: Suit, extra?: Card): string
 /* Making a decision                                                   */
 /* ------------------------------------------------------------------ */
 
-interface Hinted {
+export interface Hinted {
   move: Move;
   why: string;
 }
 
 /** Asks the same brain that plays the computer players. It sees this phone's view and nothing else. */
-async function askCoach(view: View): Promise<Hinted | null> {
+export async function askCoach(view: View): Promise<Hinted | null> {
   const { hintFor } = await import("./bot");
   return hintFor(view, Math.random) as Hinted | null;
 }
@@ -374,7 +378,7 @@ function Panel({ title, note, hint, extra, children }: { title: string; note?: R
 /* ------------------------------------------------------------------ */
 
 /** Why a card can't go down now. */
-function refusal(card: Card, view: Mine): string {
+export function refusal(card: Card, view: Mine): string {
   if (!view.led) return "";
   const led = suitName(view.led);
   if (view.trump && isLeft(card, view.trump)) return `The ${cardName(card)} counts as ${article(view.trump)}, and ${led} were led.`;
@@ -561,7 +565,6 @@ function ResultPanel({ view, table, send, busy }: Props & { view: Mine }) {
 function HelpSheet({ view, idea, onClose }: { view: Mine; idea: Suit | null; onClose: () => void }) {
   const down = view.up && printedSuit(view.up);
   const suit = view.trump ?? idea ?? (view.phase === "name" ? SUITS.find((s) => s !== down)! : (down ?? "H"));
-  const other = SUITS.find((s) => s !== suit && s !== twin(suit))!;
   return (
     <div className="eu-sheet animate-rise" role="dialog" aria-modal="true" aria-label="Card order and scoring" onKeyDown={(e) => e.key === "Escape" && onClose()}>
       <div className="flex items-center justify-between">
@@ -571,6 +574,16 @@ function HelpSheet({ view, idea, onClose }: { view: Mine; idea: Suit | null; onC
         </button>
       </div>
       {view.me.can && <p className="text-gold mt-2 font-bold">It&apos;s your turn.</p>}
+      <CardOrder view={view} suit={suit} />
+    </div>
+  );
+}
+
+/** What beats what if `suit` is trump, and what a hand is worth. */
+export function CardOrder({ view, suit }: { view: Pick<View, "rules">; suit: Suit }) {
+  const other = SUITS.find((s) => s !== suit && s !== twin(suit))!;
+  return (
+    <>
       <p className="text-mute mt-2 text-base">Trumps from the top. The other jack of the same colour joins them as the left bower.</p>
       <Row cards={trumpOrder(suit)} />
       <p className="text-mute mt-3 text-base">Every other suit, from the top:</p>
@@ -602,7 +615,7 @@ function HelpSheet({ view, idea, onClose }: { view: Mine; idea: Suit | null; onC
         </tbody>
       </table>
       <p className="text-mute mt-2 text-base">First side to {view.rules.target} wins. You always have to follow the suit that was led.</p>
-    </div>
+    </>
   );
 }
 

@@ -329,6 +329,7 @@ export function addRule(s: State, me: PlayerId, id: RuleId, table: Table): State
   s.offer = [];
   const { name } = houseRule(id, s.order.length);
   report(s, { kind: "rule", who: me }, `${by(me)} adds a rule: ${name.charAt(0).toLowerCase()}${name.slice(1)}.`, "big");
-  table.timer(ADDED_SECONDS);
+  // Long enough on phones alone for the hub to ask whether everybody has read it.
+  table.timer(table.pocket ? ADDED_SECONDS + 1 : ADDED_SECONDS);
   return s;
 }

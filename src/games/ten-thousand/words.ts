@@ -61,6 +61,7 @@ export function watching(view: View, me: string, nameOf: (id: string) => string)
     decide: `${name}: roll again, or bank?`,
     bust: `${name} is bust`,
     banked: `${name} banks ${fmt(view.stake)}`,
+    scores: "",
     over: "",
   };
   if (view.chase) return [says[view.phase], `Last turn, needs ${fmt(view.chase.needs)} to go in front.`];

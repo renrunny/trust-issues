@@ -18,7 +18,7 @@ import { bidWords, faceName } from "./words";
 type Props = TvProps<View>;
 
 /** How many of these moments (in seconds) have passed since `key` last changed. */
-function useBeats(key: string, at: readonly number[]): number {
+export function useBeats(key: string, at: readonly number[]): number {
   const [now, setNow] = useState({ key, beat: 0 });
   const plan = at.join();
   useEffect(() => {

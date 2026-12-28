@@ -218,7 +218,8 @@ export interface Results {
   /**
    * For games that everybody plays on the same side: how it went for all of
    * them. "won" pays like a shared first place. "lost" is worth one crown each
-   * for having played and is nobody's win, whatever `places` says.
+   * for having played and is nobody's win, whatever `places` says. Somebody who
+   * plays all alone gets one crown for it as well, unless this says "won".
    */
   together?: "won" | "lost";
   /**

@@ -5,10 +5,12 @@ import { nextSeat } from "@/cards/tricks";
 import { pickOne, seededRng, shuffle, type Rng } from "@/game/rng";
 import type { Options, PlayerId } from "@/hub/contract";
 import { chooseMove } from "@/games/dominoes/bot";
+import { layOut } from "@/games/dominoes/layout";
 import { endCounts, endMatters, endsTotal, fivesFor, lay, openNumbers, type Placed } from "@/games/dominoes/line";
 import meta from "@/games/dominoes/meta";
 import rules, { type Move, type MyTile, type State, type View } from "@/games/dominoes/rules";
-import { ALL_TILES, forHolding, pipsIn, starter, tileName, type Tile } from "@/games/dominoes/tiles";
+import { ALL_TILES, anyOf, forHolding, noneOf, pipsIn, starter, tileName, TILES, type Tile } from "@/games/dominoes/tiles";
+import { pocketMeta } from "@/hub/facts";
 import { TestTable } from "../hub/harness";
 
 // Whole matches take their time on a busy machine.
@@ -18,6 +20,9 @@ vi.setConfig({ testTimeout: 60_000 });
 function table(opts: { people?: number; options?: Options; seed?: number; gameNo?: number } = {}): TestTable {
   return new TestTable(meta, rules, { people: 4, bots: 0, ...opts });
 }
+
+/** The same on phones alone, where up to eight can play. */
+const bar = (people: number, seed = 1, options: Options = {}) => new TestTable(pocketMeta(meta)!, rules, { people, bots: 0, seed, options, pocket: true });
 
 const stateOf = (t: TestTable) => t.table.state as State;
 const viewOf = (t: TestTable, me: PlayerId | null = null) => t.view(me).view as View;
@@ -119,6 +124,76 @@ describe("dealing", () => {
     t.pass();
     expect(viewOf(t).line).toMatchObject([{ tile: "54", left: 5, right: 4, who: "p2" }]);
     expect(newest(t)).toBe("Nobody has a double. {p2} has the five-four, the heaviest tile, and starts.");
+  });
+});
+
+describe("without a TV", () => {
+  it.each([[2, 7, 14, 6], [4, 5, 8, 6], [5, 5, 30, 9], [6, 5, 25, 9], [8, 5, 15, 9]])("gives %i players %i tiles each and leaves %i, up to double %i", (people, each, rest, highest) => {
+    const v = viewOf(bar(people));
+    expect(Object.values(v.players).map((p) => p.tiles)).toEqual(Array(people).fill(each));
+    expect(v).toMatchObject({ boneyard: rest, highest });
+  });
+
+  it("seats eight, and the TV still four", () => {
+    expect(pocketMeta(meta)!.players).toMatchObject({ min: 1, max: 8, fillTo: 2 });
+    expect(meta.players.max).toBe(4);
+  });
+
+  it("plays five and more with a set of 55 tiles, every pair of numbers up to nine once", () => {
+    expect(TILES[9]).toHaveLength(55);
+    expect(new Set(TILES[9]).size).toBe(55);
+    expect(TILES[9]).toEqual(expect.arrayContaining([...ALL_TILES]));
+    expect(["87", "99", "90"].map(tileName)).toEqual(["eight-seven", "double nine", "nine-blank"]);
+    expect(anyOf([8, 7])).toBe("an eight or a seven");
+    expect([noneOf([8, 9]), noneOf([8, 1])]).toEqual(["no eight and no nine", "no eights or ones"]);
+  });
+
+  it("lets the computer reckon with the tiles of that set", () => {
+    // Nobody can follow on eights but the player itself, and the next one is known to have no nines.
+    const t = bar(5);
+    const s = stateOf(t);
+    const hands = { p1: ["98", "80", "10"], p2: ["31", "42"], p3: ["65"], p4: ["77", "66"], p5: ["55", "54"] };
+    t.table.state = { ...s, phase: "drawn", turn: "p1", hands, line: lineOf("80 01 18"), boneyard: ["99"] } satisfies State;
+    t.skip();
+    expect(t.view("p1").view).toMatchObject({ phase: "play", wanted: "an eight" });
+    expect(chooseMove(viewOf(t, "p1"), "p1")).toMatchObject({ type: "play", tile: "98" });
+  });
+
+  it("sends nobody to a TV in a refusal", () => {
+    const said = new Set<string>();
+    for (let seed = 1; seed <= 3; seed++) {
+      const t = bar(6, seed);
+      while (!t.over) {
+        for (const p of t.people) if (stateOf(t).turn !== p.id || !rules.waiting(stateOf(t)).length) said.add(refusal(t, p.id, DRAW));
+        if (t.answer() === 0) t.pass();
+      }
+    }
+    expect(said).toContain("This hand is over. The dots are being counted.");
+    expect([...said].join()).not.toMatch(/\bTV\b|look up/i);
+  });
+
+  it("folds a line of any length into any room without one tile on another", () => {
+    const rng = seededRng(3);
+    for (let round = 0; round < 120; round++) {
+      // As long a line as can be made by putting down whatever fits.
+      let line: Placed[] = [];
+      for (const tile of shuffle(TILES[9], rng).flatMap((x, _, all) => [x, ...all.slice(0, 4)])) {
+        if (line.some((x) => x.tile === tile)) continue;
+        const open = openNumbers(line);
+        const end = !line.length || tile.includes(`${open[1]}`) ? "right" : tile.includes(`${open[0]}`) ? "left" : null;
+        if (end) line = lay(line, tile, end, "p1");
+      }
+      const reach = 2.4 + (round % 24) * 0.4;
+      const mark = 1.2 + (round % 7) * 0.4;
+      const flat = round % 2 === 1;
+      const { spots, marks, x, y, w, h } = layOut(line, line.findIndex((p) => p.n === 1), { reach, mark, flat });
+      const boxes = [...spots.map((s) => ({ x: s.x, y: s.y, w: s.lying ? 2 : 1, h: s.lying ? 1 : 2 })), ...Object.values(marks).map((m) => ({ ...m, w: mark, h: mark }))];
+      expect(boxes).toHaveLength(line.length + 2);
+      boxes.forEach((a, i) => {
+        for (const b of boxes.slice(i + 1)) if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 - 0.001 && Math.abs(a.y - b.y) < (a.h + b.h) / 2 - 0.001) throw new Error(`two things lie on each other, ${line.length} tiles, reach ${reach}, mark ${mark}, ${flat ? "flat" : "across"}`);
+        if (Math.abs(a.x - x) + a.w / 2 > w / 2 + 0.001 || Math.abs(a.y - y) + a.h / 2 > h / 2 + 0.001) throw new Error("something sticks out");
+      });
+    }
   });
 });
 
@@ -700,7 +775,8 @@ describe("whole matches", () => {
   /** Every tile is in exactly one place, the line joins up, and the scores are the sum of the hands. */
   function check(s: State): void {
     const tiles = everyTile(s);
-    if (tiles.length !== 28 || new Set(tiles).size !== 28) throw new Error(`the tiles don't add up at ${rules.step(s)}`);
+    const all = s.order.length > 4 ? 55 : 28;
+    if (tiles.length !== all || new Set(tiles).size !== all) throw new Error(`the tiles don't add up at ${rules.step(s)}`);
     s.line.forEach((x, i) => {
       if (forHolding([`${x.left}${x.right}`, `${x.right}${x.left}`])[0] !== x.tile) throw new Error(`${x.tile} is not lying as it should`);
       if (i && s.line[i - 1].right !== x.left) throw new Error(`the line is broken before ${x.tile}`);
@@ -734,6 +810,21 @@ describe("whole matches", () => {
       }
     }
     expect(games).toBe(240);
+  });
+
+  it("do so with the double-nine set as well", () => {
+    for (const people of [5, 6, 7, 8]) {
+      for (let seed = 1; seed <= 6; seed++) {
+        const t = bar(people, seed * 17 + people, { draw: seed % 3 ? "draw" : "block", fives: seed % 2 === 0, target: seed % 2 ? 100 : 200 });
+        while (!t.over) {
+          check(stateOf(t));
+          // The last hand is a picture of its own before the game is over, for as long as people like to look.
+          if (stateOf(t).phase === "score") expect(t.table.clock).toMatchObject({ reading: true });
+          if (t.answer() === 0) t.pass();
+        }
+        check(stateOf(t));
+      }
+    }
   });
 
   /** What `me` may not see: the boneyard always, and the other hands until they are turned over. */

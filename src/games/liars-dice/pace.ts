@@ -32,3 +32,11 @@ export function verdictAt(count: number): number {
 export function liftSeconds(count: number, lines: number): number {
   return Math.ceil(verdictAt(count) + VERDICT + lines * LINE);
 }
+
+/**
+ * The same on phones alone. From seven seconds up the hub doubles it and puts "Carry on" under the picture, so it is never
+ * less than that: a button that is sometimes missing would say how many there are before they are counted.
+ */
+export function pocketLiftSeconds(count: number, lines: number): number {
+  return Math.max(7, Math.ceil(liftSeconds(count, lines) * 0.65));
+}

@@ -834,3 +834,349 @@
   font-size: 2.1rem;
   font-weight: 800;
 }
+
+/* ------------------------------------------------------------------ */
+/* Without a TV                                                        */
+/* ------------------------------------------------------------------ */
+
+/* The rank somebody has to say next, as a very small card in front of them. */
+.cht-rung {
+  display: grid;
+  min-width: 1.6rem;
+  height: 1.95rem;
+  padding: 0 0.25rem;
+  place-items: center;
+  border-radius: 0.35rem;
+  background: #fffdf62e;
+  color: var(--color-paper);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.15rem;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+.cht-rung[data-now] {
+  background: #fffdf6;
+  color: #22143f;
+}
+.cht-tag {
+  display: block;
+  margin: 0.15rem -0.15rem 0;
+  padding: 0.25rem 0.3rem 0.3rem;
+  border-radius: 0.6rem;
+  background: var(--color-coral);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+  animation: cht-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.cht-tag[data-word] {
+  margin-inline: -0.2rem;
+  font-size: clamp(0.72rem, var(--col) * 0.27, 1.05rem);
+}
+/* Eight of them shouting side by side. */
+.pk-rail[data-crowd] .cht-tag[data-word] {
+  padding-inline: 0.12rem;
+  border-radius: 0.45rem;
+  letter-spacing: -0.045em;
+}
+
+/* The pile is drawn for the TV, so here it is looked at from further away. It always lies on the left, whatever goes on beside it. */
+.cht-row {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 0.75rem;
+}
+.cht-row > p:not(.cht-quoted) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+.cht-row small {
+  color: var(--color-mute);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.cht-heap {
+  --far: 0.42;
+  position: relative;
+  display: flex;
+  height: 4.3rem;
+  align-items: center;
+  justify-content: center;
+}
+/* Nobody has said anything yet, or there are few cards below: the pile is what there is to look at. */
+.cht-between {
+  grid-template-columns: 1.3fr 1fr;
+}
+.cht-between[data-bare] {
+  grid-template-columns: 1fr 1.3fr;
+}
+.cht-between > .cht-heap,
+.cht-row[data-room] > .cht-heap {
+  --far: 0.56;
+  height: 6.4rem;
+}
+.cht-between > .cht-heap > .cht-heap-none {
+  width: 3.2rem;
+  height: 4.5rem;
+}
+.cht-heap-cards {
+  width: 0;
+  height: 0;
+}
+.cht-heap-cards > .cht-pile {
+  position: relative;
+  transform: scale(var(--far)) perspective(60rem) rotateX(40deg);
+}
+.cht-heap > b {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% + var(--far) * 7.4rem);
+  min-width: 1.7rem;
+  padding: 0 0.45rem;
+  border: 2px solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-paper);
+  color: #22143f;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
+}
+.cht-heap-none {
+  width: 2.3rem;
+  height: 3.2rem;
+  border: 2px dashed #ffffff40;
+  border-radius: 0.35rem;
+}
+.cht-after {
+  display: flex;
+  gap: 0.35rem;
+}
+.cht-row > p.cht-last-rounds:not(.cht-quoted) {
+  color: var(--color-coral);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.cht-last-rounds small {
+  font-family: var(--ff-body), ui-sans-serif, sans-serif;
+}
+
+/* The claim. */
+.cht-said-it {
+  row-gap: 0.4rem;
+}
+.cht-said-it > .cht-quoted {
+  grid-column: 1 / -1;
+  justify-content: center;
+}
+.cht-quoted {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 1.7rem;
+}
+.cht-quoted > strong,
+.cht-liar > strong {
+  position: relative;
+  padding: 0.12em 0.5em 0.22em;
+  border-radius: 0.55em;
+  background: #fff;
+  color: #22143f;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.95rem;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.cht-quoted > strong::before,
+.cht-liar > strong::before {
+  position: absolute;
+  top: calc(50% - 0.45rem);
+  right: calc(100% - 1px);
+  border: 0.45rem solid transparent;
+  border-left: 0;
+  border-right-color: #fff;
+  content: "";
+}
+@keyframes cht-spoke {
+  0% { transform: scale(0.6) rotate(-4deg); }
+  100% { transform: none; }
+}
+.cht-quoted > strong {
+  transform-origin: 0 50%;
+  animation: cht-spoke 0.35s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.cht-answer[aria-pressed="true"] {
+  outline: 0.22rem solid var(--color-paper);
+  outline-offset: 0.12rem;
+}
+.cht-answer[data-other] {
+  opacity: 0.5;
+}
+
+/* Everything but the corners of the cards gives way to the table. */
+.cht-mine .tb-hand {
+  --cw: clamp(4rem, 18.2vw, 5rem);
+  padding-top: calc(var(--cw) * 0.2);
+}
+.cht-mine .tb-hand > .tb-row + .tb-row {
+  margin-top: calc(var(--cw) * -0.62);
+}
+.cht-mine .tb-hand > .tb-row:last-child {
+  margin-bottom: -0.56em;
+}
+/* A long hand: a small pile for each rank, and the second row over the bottoms of the first. */
+.cht-columns[data-tight] {
+  --cw: min(2.95rem, 13vw);
+  --tall: calc(var(--cw) * 1.05 + 1rem);
+  --slip: min(0.3rem, 1rem / (var(--deep, 4) - 1));
+  gap: 0;
+  padding-top: 0.3rem;
+}
+.cht-columns[data-tight] .cht-column > svg {
+  top: calc(var(--i) * var(--slip) + var(--out) * 0.45rem);
+}
+.cht-column > b {
+  position: absolute;
+  top: calc(var(--cw) * 0.68 + 0.5rem);
+  right: -0.1rem;
+  min-width: 1.3rem;
+  padding: 0 0.25rem;
+  border: 2px solid #22143f;
+  border-radius: 999px;
+  background: var(--color-paper);
+  color: #22143f;
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+}
+.cht-column > b[data-out] {
+  background: var(--color-gold);
+}
+.cht-columns > .cht-backs {
+  display: flex;
+  font-size: var(--cw);
+}
+.cht-backs > svg {
+  width: 1em;
+  height: 1.4em;
+  flex: none;
+}
+.cht-backs > svg + svg {
+  margin-left: calc((100% - 1em) / (var(--n) - 1) - 1em);
+}
+
+/* The show. */
+.cht-show {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  text-align: center;
+}
+.cht-show[data-tone="gold"] { --tone: var(--color-gold); --tone-ink: var(--color-gold-ink); }
+.cht-show[data-tone="mint"] { --tone: var(--color-mint); --tone-ink: var(--color-mint-ink); }
+.cht-show[data-tone="coral"] { --tone: var(--color-coral); --tone-ink: #fff; }
+.cht-show .pk-moment-title,
+.cht-wonder {
+  font-size: 2.6rem;
+  line-height: 1.05;
+}
+.cht-wonder {
+  padding: 0.1em 0 0.15em;
+  color: var(--color-mute);
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-weight: 800;
+}
+.cht-liar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.cht-liar > svg {
+  flex: none;
+  font-size: 8.4rem;
+}
+.cht-liar > strong {
+  margin-left: -0.6rem;
+  font-size: 1.7rem;
+}
+.cht-show-cards {
+  font-size: min(4.6rem, 20vw);
+}
+.cht-finale {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+}
+/* "Christopher wins!" in one line. */
+.cht-finale .pk-moment-title {
+  font-size: 2.2rem;
+}
+.cht-finale .cht-liar > svg {
+  font-size: 7.4rem;
+}
+/* One hand is about cards and not about points. */
+.cht-scores .pk-scores th {
+  line-height: 1.15;
+  vertical-align: bottom;
+  white-space: normal;
+}
+.cht-left .pk-scores th:last-child {
+  font-size: 0;
+}
+.cht-left .pk-scores th:last-child::after {
+  content: "Cards left";
+  font-size: 0.8rem;
+}
+
+@media (max-height: 39rem) {
+  .cht-heap { --far: 0.3; height: 3.05rem; }
+  .cht-heap > b { left: calc(50% + 2.4rem); }
+  .cht-between > .cht-heap { --far: 0.36; height: 3.3rem; }
+  .cht-heap-none,
+  .cht-between > .cht-heap > .cht-heap-none { width: 2.3rem; height: 2.8rem; }
+  .cht-row > p:not(.cht-quoted) { font-size: 0.95rem; gap: 0.2rem; }
+  /* The pile and the claim side by side. What it costs to be wrong is written on the pile. */
+  .cht-said-it:not([data-room]) { grid-template-columns: 6.2rem 1fr; }
+  .cht-said-it:not([data-room]) > .cht-quoted { grid-column: 2; grid-row: 1; justify-content: flex-start; }
+  .cht-said-it:not([data-room]) > .cht-heap { grid-column: 1; }
+  .cht-said-it:not([data-room]) > .cht-heap > b { right: 0.55rem; left: auto; }
+  .cht-said-it:not([data-room]) > p:last-child { display: none; }
+  .cht-row[data-room] > .cht-heap { --far: 0.42; height: 4.25rem; }
+  .cht-row[data-room] > .cht-heap > b { left: calc(50% + var(--far) * 7.4rem); }
+  .pk .btn.cht-button { padding-block: 0.4rem; }
+  .cht-scores .pk-sheet[data-crowd] .pk-scores td { height: 1.95rem; }
+  /* No room for how the points are counted: +7 for the winner says it. */
+  .cht-scores .pk-sheet[data-crowd] > h1 + p { display: none; }
+  .cht-quoted { gap: 0.6rem; font-size: 1.3rem; }
+  .cht-quoted > strong { font-size: 1.45rem; }
+  .cht-liar > svg,
+  .cht-finale .cht-liar > svg { font-size: 5.4rem; }
+  .cht-finale .pk-moment-title { font-size: 2rem; }
+  .cht-show { gap: 0.55rem; }
+  .cht-show-cards { font-size: min(4rem, 17vw); }
+  .cht-show .pk-moment-title,
+  .cht-wonder { font-size: 2.2rem; }
+}

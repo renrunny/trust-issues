@@ -1,0 +1,330 @@
+/* Buck Euchre on phones (pocket.tsx). In the shared layer, like the other tables; outside it only what changes the hub's buttons. */
+
+@layer tables {
+  /* ------------------------------------------------------------------ */
+  /* Everybody                                                           */
+  /* ------------------------------------------------------------------ */
+
+  /* The race: the number under each name, on its way to nothing. */
+  .bek .pk-sub { overflow: visible; }
+  .bek-left {
+    display: inline-block;
+    color: var(--color-paper);
+    font-family: var(--ff-display), ui-sans-serif, sans-serif;
+    font-size: 1.3rem;
+    font-weight: 800;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+    animation: bek-hop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+  .bek-left[data-now="less"] { color: var(--color-mint); }
+  .bek-left[data-now="late"] { color: #ff9aac; }
+  .bek-left[data-now="bucked"] { color: var(--color-coral); }
+  .bek-left[data-now="home"] { color: var(--color-gold); }
+  @keyframes bek-hop {
+    0% { transform: translateY(-0.35rem) scale(1.35); }
+    100% { transform: none; }
+  }
+
+  /* The badge is a place for two things: the hat of whoever is in, and the dealer's D. */
+  .bek .pk-rail { padding-top: 0.3rem; }
+  .bek .pk-face em { inset: 0; min-width: 0; padding: 0; border: 0; background: none; }
+  .bek .pk-face .bek-hat { position: absolute; top: -0.2em; left: calc(50% - 0.5em); font-size: 2rem; transform: rotate(-6deg); animation: bek-hat 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+  .bek .pk-rail[data-crowd] .bek-hat { font-size: 1.75rem; }
+  @keyframes bek-hat {
+    0% { transform: translateY(-0.7rem) rotate(14deg); }
+    100% { transform: rotate(-6deg); }
+  }
+  .bek-dealer {
+    position: absolute;
+    bottom: -0.15rem;
+    left: -0.45rem;
+    min-width: 1.2rem;
+    border: 1.5px solid var(--color-ink);
+    border-radius: 999px;
+    background: var(--color-gold);
+    color: var(--color-gold-ink);
+    font-size: 0.72rem;
+    line-height: 1.35;
+    text-align: center;
+  }
+
+  .bek .pk-front { align-items: center; }
+  .bek-egg { font-size: 1.6rem; }
+  .bek-in {
+    padding: 0.1rem 0.5rem 0.18rem;
+    border-radius: 0.6rem;
+    background: var(--color-mint);
+    color: var(--color-mint-ink);
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .bek .pk-front > .bek-egg,
+  .bek .pk-front > .bek-in,
+  .bek .pk-front > .bek-said { animation: bek-turn 0.4s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+  .bek-said { font-size: 1.4rem; }
+  @keyframes bek-turn {
+    0% { transform: scaleX(0.1) rotate(-8deg); }
+    100% { transform: none; }
+  }
+  .bek-played { position: relative; }
+  .bek-played i {
+    position: absolute;
+    right: -0.35rem;
+    bottom: -0.35rem;
+    display: grid;
+    width: 1.35rem;
+    height: 1.35rem;
+    place-items: center;
+    border: 1.5px solid var(--color-gold);
+    border-radius: 999px;
+    background: var(--color-ink);
+    font-size: 0.8rem;
+  }
+  .bek-played i svg { vertical-align: 0; }
+
+  /* ------------------------------------------------------------------ */
+  /* The middle                                                          */
+  /* ------------------------------------------------------------------ */
+
+  .bek-trumps {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--ff-display), ui-sans-serif, sans-serif;
+    font-size: 1.3rem;
+    font-weight: 800;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .bek-trumps svg { font-size: 1.5rem; }
+  .bek-bowers {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--color-mute);
+    font-size: 0.95rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .bek-bowers span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.08rem;
+    padding: 0.05rem 0.32rem 0.1rem;
+    border-radius: 0.35rem;
+    background: #fffdf6;
+    font-size: 1.05rem;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+  .bek-bowers span svg { font-size: 0.85em; vertical-align: 0; }
+  .bek-bowers span[data-gone] { opacity: 0.35; }
+  .bek-no { color: var(--color-mute); font-size: 0.95rem; font-weight: 700; line-height: 1.2; }
+  .bek-no[data-last] { color: var(--color-gold); }
+
+  .bek-turned { display: flex; align-items: center; justify-content: center; gap: 1.2rem; }
+  .bek-turned > div { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+  .bek-pack { position: relative; display: block; width: 1em; height: 1.4em; flex: none; font-size: 5rem; }
+  .bek-pack > svg { position: absolute; inset: 0; }
+  .bek-pack > svg:nth-child(1) { transform: rotate(-9deg) translate(-0.06em, 0.03em); }
+  .bek-pack > svg:nth-child(2) { transform: rotate(5deg) translate(0.05em, 0.02em); }
+  .bek-pack[data-fresh] > svg:nth-child(3) { animation: bek-up 0.55s cubic-bezier(0.2, 1.1, 0.4, 1) both; }
+  @keyframes bek-up {
+    0% { transform: translateY(-0.5em) rotate(-16deg) scale(1.2); }
+    100% { transform: none; }
+  }
+
+  .bek-tricks { display: flex; flex-direction: column; align-items: center; gap: 0.7rem; }
+  .bek-tricks > div:first-child { display: flex; align-items: center; justify-content: center; gap: 1.1rem; }
+  .bek-tricks .bek-trumps { font-size: 1.2rem; }
+
+  /* A board, and five nails. */
+  .bek-fence {
+    display: flex;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.8rem 0.35rem;
+    border: 0.18rem solid #22143f;
+    border-radius: 0.7rem;
+    background:
+      radial-gradient(circle at 0.55rem 50%, #22143f 0.13rem, transparent 0.16rem),
+      radial-gradient(circle at calc(100% - 0.55rem) 50%, #22143f 0.13rem, transparent 0.16rem),
+      linear-gradient(180deg, transparent 47%, #5a2a14 47% 53%, transparent 53%),
+      linear-gradient(180deg, #b0642f, #8f4b22);
+    box-shadow: 0 0.25rem 0 #00000055;
+  }
+  .bek-shoe { position: relative; display: grid; width: 1em; height: 1em; font-size: 3.3rem; place-items: center; }
+  .bek-shoe > svg { position: absolute; inset: 0; }
+  .bek-shoe .bek-iron { stroke: #6d3817; }
+  .bek-shoe[data-state="open"] { opacity: 0.55; }
+  .bek-shoe[data-state="now"] .bek-iron { stroke: #e8c9a8; }
+  .bek-shoe[data-state="won"] { animation: bek-hang 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+  .bek-shoe[data-state="won"] .bek-iron { stroke: var(--color-gold); }
+  .bek-shoe > span { position: relative; font-size: 0.36em; transform: translateY(-0.22em); }
+  @keyframes bek-hang {
+    0% { transform: translateY(-0.4em) rotate(-24deg) scale(1.15); }
+    60% { transform: rotate(9deg); }
+    100% { transform: none; }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Your own part                                                       */
+  /* ------------------------------------------------------------------ */
+
+  /* A card is known by its corner, so the button may lie on the hand. */
+  .bek .bek-hand .tb-hand { --cw: min(5.2rem, 20.5vw); margin-bottom: calc(var(--cw) * -0.22); }
+  .bek .pk-ask small { display: block; margin-top: 0.1rem; color: var(--color-paper); font-family: var(--ff-body), ui-sans-serif, sans-serif; font-size: 0.98rem; font-weight: 700; line-height: 1.2; }
+  .bek:not([data-mine]) .pk-ask small { color: inherit; }
+  .bek-hand { isolation: isolate; }
+  /* Under the corner: the next card covers the rest. */
+  .bek-hand[data-trumps="H"] [data-card="JH"]::after,
+  .bek-hand[data-trumps="D"] [data-card="JD"]::after,
+  .bek-hand[data-trumps="S"] [data-card="JS"]::after,
+  .bek-hand[data-trumps="C"] [data-card="JC"]::after { content: "right bower"; }
+  .bek-hand[data-trumps="H"] [data-card="JD"]::after { content: "left bower \2665\FE0E"; }
+  .bek-hand[data-trumps="D"] [data-card="JH"]::after { content: "left bower \2666\FE0E"; }
+  .bek-hand[data-trumps="S"] [data-card="JC"]::after { content: "left bower \2660\FE0E"; }
+  .bek-hand[data-trumps="C"] [data-card="JS"]::after { content: "left bower \2663\FE0E"; }
+  .bek-hand [data-card]::after {
+    position: absolute;
+    top: calc(var(--cw) * 0.6);
+    left: 0.15rem;
+    width: min-content;
+    padding: 0.1rem 0.3rem 0.15rem;
+    border-radius: 0.4rem;
+    background: var(--color-gold);
+    box-shadow: 0 1px 0 #0006;
+    color: #2e2000;
+    font-size: 0.74rem;
+    font-weight: 800;
+    line-height: 1.05;
+    transition: transform 140ms cubic-bezier(0.2, 1.2, 0.4, 1);
+  }
+  .bek-hand [data-card][aria-pressed="true"]::after { transform: translateY(calc(var(--cw) * -0.25)); }
+
+  .bek-sitting { display: flex; align-items: flex-end; justify-content: center; gap: 0.8rem; min-height: 8.6rem; padding-bottom: 0.4rem; }
+  .bek-sitting > svg { flex: none; font-size: 5.6rem; }
+  .bek-sitting .tb-hand { width: 11rem; padding-top: 0; }
+  .bek .bek-sitting .tb-hand > .tb-row:last-child { margin-bottom: 0; }
+
+  /* ------------------------------------------------------------------ */
+  /* Big moments                                                         */
+  /* ------------------------------------------------------------------ */
+
+  /* It says what the news says, only louder, and nothing is left on the table under it. */
+  .bek-big .pk-news { visibility: hidden; }
+  .bek-big .pk-moment { top: -3.4rem; background: none; }
+  /* The hats and the combs need the room above them. */
+  .bek-lineup { display: flex; padding-top: 0.9rem; align-items: flex-end; justify-content: center; max-width: 100%; }
+  .bek-lineup > svg { flex: none; margin-inline: -0.15em; font-size: min(5rem, calc((100vw - 2rem) / var(--n) / 0.95)); }
+  .bek-lineup .bek-gap { margin-left: 0.9rem; }
+  .bek .pk-moment .bek-coward { opacity: 0.85; }
+
+  .bek-scene { font-size: min(17rem, 72vw); }
+  .bek-mud { --tall: min(5rem, calc((100vw - 2rem) / var(--n) / 0.95)); position: relative; width: min(21rem, 88vw); }
+  .bek-mud > div { display: flex; justify-content: center; }
+  .bek-mud > div > svg { flex: none; margin-inline: -0.15em; font-size: var(--tall); }
+  .bek-mud > svg:last-child { position: absolute; right: -0.5rem; bottom: -0.4rem; left: -0.5rem; width: calc(100% + 1rem); height: calc(var(--tall) * 0.62); }
+  .bek-splash { position: absolute; width: 1em; height: 1em; }
+
+  @keyframes bek-buck {
+    0%, 100% { transform: translateY(0) rotate(-4deg); }
+    50% { transform: translateY(-7px) rotate(5deg); }
+  }
+  @keyframes bek-trot {
+    0%, 100% { transform: translateY(0) rotate(-2.5deg); }
+    50% { transform: translateY(-3px) rotate(2.5deg); }
+  }
+  .bek-buck { transform-origin: 150px 120px; animation: bek-buck 0.36s ease-in-out infinite; }
+  .bek-trot { transform-origin: 150px 120px; animation: bek-trot 1.5s ease-in-out infinite; }
+  @keyframes bek-thrown {
+    0% { transform: translate(var(--x), 70px) rotate(var(--turn)) scale(0.8); }
+    100% { transform: none; }
+  }
+  .bek-thrown { animation: bek-thrown 0.7s cubic-bezier(0.15, 0.8, 0.4, 1) both; animation-delay: calc(var(--i) * 0.12s); }
+  @keyframes bek-hatoff {
+    0% { transform: translate(20px, 60px) rotate(160deg); }
+    100% { transform: none; }
+  }
+  .bek-hatoff { animation: bek-hatoff 0.95s cubic-bezier(0.15, 0.8, 0.4, 1) both; animation-delay: calc(var(--i) * 0.12s); }
+
+  /* ------------------------------------------------------------------ */
+  /* After a hand                                                        */
+  /* ------------------------------------------------------------------ */
+
+  .bek-verdict { display: inline-block; font-size: 2rem; line-height: 1.05; }
+  .bek-verdict:not([data-tone="plain"]) { padding: 0.06em 0.4em 0.12em; border-radius: 0.3em; transform: rotate(-2deg); animation: ts-slam 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+  .bek-verdict[data-tone="mint"] { background: var(--color-mint); color: var(--color-mint-ink); }
+  .bek-verdict[data-tone="coral"] { background: var(--color-coral); color: #fff; }
+  .bek-verdict[data-tone="gold"] { background: var(--color-gold); color: var(--color-gold-ink); }
+  /* As big as the rows leave room for: nobody's score may end up under the button. */
+  .bek-after {
+    --row: 2.7rem;
+    --rest: 20.1rem;
+    --most: 9rem;
+    font-size: 6rem;
+    font-size: clamp(3rem, calc((100dvh - var(--rest) - var(--n) * var(--row)) / 0.89), var(--most));
+    line-height: 0;
+  }
+  .pk-sheet[data-crowd] .bek-after { --row: 2.3rem; }
+  .bek-after[data-big] { --most: 12rem; }
+  /* No line about who deals next. */
+  .bek-after[data-last] { --rest: 18.6rem; }
+  .bek-after[data-two] { --rest: 21.5rem; }
+  .bek-after > svg { display: inline-block; }
+  .bek .pk-scores .bek-egg { display: inline-block; font-size: 1.35rem; vertical-align: middle; }
+  .bek-sky { position: fixed; z-index: 1; inset: 0; pointer-events: none; }
+
+  @media (max-height: 39rem) {
+    .bek-left { font-size: 1.15rem; }
+    .bek .pk-rail { padding-top: 0.2rem; }
+    .bek-egg { font-size: 1.4rem; }
+    .bek-said { font-size: 1.25rem; }
+    .bek-in { font-size: 1.05rem; }
+    .bek-turned { gap: 1rem; }
+    .bek-turned > div { gap: 0.25rem; }
+    .bek-pack { font-size: 3.9rem; }
+    .bek-trumps { font-size: 1.15rem; }
+    .bek-tricks { gap: 0.4rem; }
+    .bek-tricks > div:first-child { gap: 0.8rem; }
+    .bek-tricks .bek-trumps { font-size: 1.1rem; }
+    .bek-shoe { font-size: 2.6rem; }
+    .bek-scene { font-size: 13.5rem; }
+    .bek-lineup > svg { font-size: min(3.9rem, calc((100vw - 2rem) / var(--n) / 0.95)); }
+    .bek-mud { --tall: min(3.9rem, calc((100vw - 2rem) / var(--n) / 0.95)); }
+    .bek-sitting { min-height: 6.4rem; }
+    .bek-sitting > svg { font-size: 4.4rem; }
+    .bek-verdict { font-size: 1.6rem; }
+    .bek .bek-after { --row: 2.05rem; --most: 7rem; }
+    .bek .bek-after[data-big] { --most: 8.5rem; }
+    .bek .pk-sheet[data-crowd] { gap: 0.25rem; }
+    .bek-after[data-crowd] { display: none; }
+    /* Face down it takes no more room than face up. */
+    .bek .pk-covered .tb-hand > .tb-row:last-child { margin-bottom: -0.36em; }
+  }
+}
+
+/* Eight rows, a line above and a line below fill an ordinary phone. */
+@media (max-height: 44rem) {
+  .bek-after[data-eight] { display: none; }
+}
+
+/* The two big ones. */
+.bek-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.bek-choice .btn { min-height: 4.4rem; padding: 0.4rem 0.5rem; font-size: 1.15rem; line-height: 1.05; }
+.bek-choice .btn > svg { flex: none; font-size: 2.1rem; }
+.bek-choice .btn[data-testid="in"] > svg { font-size: 3.1rem; }
+.bek-choice .btn > span { text-align: left; }
+.bek-choice .btn b { display: block; font-size: 1.7rem; line-height: 1; }
+.bek-choice .btn small { display: block; margin-top: 0.15rem; font-family: var(--ff-body), ui-sans-serif, sans-serif; font-size: 0.82rem; font-weight: 700; line-height: 1.15; }
+.bek-choice .btn[data-other] { filter: saturate(0.5) brightness(0.55); }
+.bek-choice .btn[aria-pressed="true"] { box-shadow: inset 0 0 0 3px #fff; transform: translateY(0.15rem); }
+.bek .bek-play { min-height: 4.4rem; }
+@media (max-height: 39rem) {
+  .bek-choice .btn, .bek .bek-play { min-height: 3.7rem; }
+  .bek-choice .btn > svg { font-size: 1.8rem; }
+  .bek-choice .btn[data-testid="in"] > svg { font-size: 2.6rem; }
+  .bek-choice .btn b { font-size: 1.45rem; }
+}

@@ -140,6 +140,15 @@ function lies(i: number): CSSProperties {
   return { left: `${50 + Math.cos(angle) * far * 50}%`, top: `${50 + Math.sin(angle) * far * 50}%`, rotate: `${(i * 67) % 180}deg`, "--i": i } as CSSProperties;
 }
 
+/** Goes in a .dm-heap. While they are mixed, those that have been dealt disappear from it. */
+export function Heap({ n, mixing }: { n: number; mixing: boolean }) {
+  return Array.from({ length: mixing ? HEAP : Math.min(n, HEAP) }, (_, i) => (
+    <span key={i} style={lies(i)} data-dealt={i >= n ? "" : undefined}>
+      <DominoBack />
+    </span>
+  ));
+}
+
 function Boneyard({ view, x, quiet }: { view: View; x: number; /** Somebody's bubble needs the room. */ quiet: boolean }) {
   const mixing = view.phase === "deal";
   const n = view.boneyard;
@@ -147,11 +156,7 @@ function Boneyard({ view, x, quiet }: { view: View; x: number; /** Somebody's bu
     <div className="dm-yard" data-mixing={mixing ? "" : undefined} data-out={view.drawing ? undefined : ""} data-wanted={view.phase === "draw" ? "" : undefined} style={{ "--x": `${x}%` } as CSSProperties}>
       {(mixing || n > 0) && (
         <span className="dm-heap" role="img" aria-label={`${some(n, "tile")} in the boneyard`}>
-          {Array.from({ length: mixing ? HEAP : Math.min(n, HEAP) }, (_, i) => (
-            <span key={i} style={lies(i)} data-dealt={i >= n ? "" : undefined}>
-              <DominoBack />
-            </span>
-          ))}
+          <Heap n={n} mixing={mixing} />
           {!mixing && view.drawing && <b className="dm-count">{n}</b>}
         </span>
       )}

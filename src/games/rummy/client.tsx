@@ -1,11 +1,12 @@
 "use client";
 
-/** Rummy on the TV and on the phones. */
+/** Rummy on the TV, on the phones, and on phones alone. */
 
 import { defineClient } from "@/hub/contract";
 import { Fact, Stage } from "@/games/_shared/Tv";
 import { Out, Reckoning } from "./ending";
 import { RummyPhone } from "./phone";
+import { Pocket } from "./pocket";
 import type { Move, View } from "./rules";
 import { Felt } from "./table";
 
@@ -25,4 +26,5 @@ export default defineClient<View, Move>({
     );
   },
   Phone: RummyPhone,
+  Pocket,
 });

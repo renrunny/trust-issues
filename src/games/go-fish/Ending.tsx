@@ -10,7 +10,7 @@ import { Lily, Reeds } from "./Pond";
 import "./go-fish.css";
 
 /** Something nice to say about whoever was best at something, alone. One each at most, the rarest first. */
-function praise(rows: readonly SummaryRow[]): Record<string, string> {
+export function praise(rows: readonly SummaryRow[]): Record<string, string> {
   const out: Record<string, string> = {};
   const give = (of: (r: SummaryRow) => number, least: number, text: string) => {
     const top = Math.max(...rows.map(of));

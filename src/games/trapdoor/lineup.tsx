@@ -121,7 +121,7 @@ function Turned({ view, told, calm }: { view: View; told: boolean; calm: boolean
 const climbs = (id: PlayerId, view: View): boolean => view.phase === "deal" && view.turn === id && view.seats[id].tally.falls > 0 && view.seats[id].odds === view.stakes.boards;
 
 /** How they are taking it. */
-function moodOf(id: PlayerId, seat: SeatView, view: View, told: boolean): Mood {
+export function moodOf(id: PlayerId, seat: SeatView, view: View, told: boolean): Mood {
   const { call } = view;
   if (seat.gone) return "asleep";
   if (climbs(id, view)) return "sad";

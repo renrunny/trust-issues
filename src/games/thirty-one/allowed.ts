@@ -18,7 +18,7 @@ export function lastTurnOf(s: State, id: PlayerId): "to come" | "now" | "done" |
 export function notNow(s: State, me: PlayerId): string | null {
   if (!s.hands[me]?.length) return "You have no lives left, so you are watching this one.";
   if (s.phase === "deal") return "The cards are still going round. One moment.";
-  if (isShown(s)) return "This hand is over. Look up at the TV.";
+  if (isShown(s)) return "This hand is over. All hands are up.";
   if (s.knock?.who === me) return "You have knocked. Now the others get their last turn.";
   if (lastTurnOf(s, me) === "done") return "You have had your last turn. All cards go up in a moment.";
   return isTurn(s) && s.turn === me ? null : "It isn't your turn yet.";

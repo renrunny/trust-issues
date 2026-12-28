@@ -44,7 +44,7 @@ export interface Deed {
 }
 
 export interface State extends Talk {
-  phase: "shark" | "deal" | "bet" | "close" | "runout" | "won" | "showdown" | "over";
+  phase: "shark" | "deal" | "bet" | "close" | "runout" | "won" | "showdown" | "count" | "over";
   /** Everybody, in seat order. */
   order: PlayerId[];
   /** Hands in the match. 0 means: until one player has everything. */

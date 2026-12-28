@@ -9,7 +9,7 @@ import type { Options, PlayerId } from "@/hub/contract";
 import { TestTable } from "../hub/harness";
 
 /** A table of people without computer players. p1 deals the first game, so p2 begins. */
-function table(opts: { people?: number; options?: Options; seed?: number; gameNo?: number } = {}): TestTable {
+function table(opts: { people?: number; options?: Options; seed?: number; gameNo?: number; pocket?: boolean } = {}): TestTable {
   return new TestTable(meta, rules, { people: 4, bots: 0, ...opts });
 }
 
@@ -23,8 +23,8 @@ const cards = (text: string): Card[] => text.split(" ").filter(Boolean);
  * is what will be fished, in that order. Whatever isn't mentioned lies at the
  * bottom of the pond, or, with `dry`, has gone into books that `dry` collected.
  */
-function position(o: { hands: string[]; next?: string; books?: Record<PlayerId, Rank[]>; dry?: PlayerId } & Partial<Pick<State, "phase" | "turn" | "questions">>): TestTable {
-  const t = table({ people: o.hands.length });
+function position(o: { hands: string[]; next?: string; books?: Record<PlayerId, Rank[]>; dry?: PlayerId; pocket?: boolean } & Partial<Pick<State, "phase" | "turn" | "questions">>): TestTable {
+  const t = table({ people: o.hands.length, pocket: o.pocket });
   const s = stateOf(t);
   const hands = Object.fromEntries(s.order.map((id, i) => [id, cards(o.hands[i])]));
   const next = cards(o.next ?? "");
@@ -398,6 +398,68 @@ describe("the end", () => {
       ],
     });
     expect(t.table.results!.headline).toBe("Ana wins with 6 books");
+  });
+});
+
+describe("without a TV", () => {
+  it("is for two to six, and two people don't need a computer player", () => {
+    expect(meta.pocket).toMatchObject({ players: { fillTo: 2 } });
+    expect(meta.players.max).toBe(6);
+  });
+
+  it("tells a question and what came of it in one line, because that is what there is to remember", () => {
+    const hands = ["7S KS QS 4S", "7D 7C 4H", "KD KH KC", "9S"];
+    const last = (target: PlayerId, rank: Rank, next = "2S", pocket = true) => {
+      const t = ask(position({ hands, next, pocket }), target, rank);
+      expect(lines(t).at(-1)).toBe(`{p1} asks {${target}} for ${manyOf(rank)}.`);
+      t.pass();
+      // The question itself is gone: it is in the line that took its place.
+      expect(lines(t).filter((x) => x.includes(" asks ")).length).toBe(pocket ? 0 : 1);
+      return lines(t).at(-1);
+    };
+    expect(last("p2", "4")).toBe("{p1} asked {p2} for fours and got one.");
+    expect(last("p2", "7")).toBe("{p1} asked {p2} for sevens and got two.");
+    expect(last("p3", "K")).toBe("{p1} asked {p3} for kings and got all three.");
+    expect(last("p2", "Q")).toBe("{p1} asked {p2} for queens. Go fish!");
+    expect(last("p2", "Q", "QH")).toBe("{p1} asked {p2} for queens, went fishing and caught one!");
+    // On the TV it stays the way it was.
+    expect(last("p2", "4", "2S", false)).toBe("{p2} hands over a four.");
+  });
+
+  it("keeps that line on top when the pond runs dry, and says so when there is nothing to fish", () => {
+    const last = hear(position({ hands: ["7S 9S 9H 9C", "7D 7H 7C", "9D KH KD KC"], next: "KS", dry: "p2", pocket: true }), "p3", "7");
+    expect(viewOf(last).pond).toBe(0);
+    expect(lines(last).at(-1)).toBe("{p1} asked {p3} for sevens. Go fish!");
+    const t = hear(position({ hands: ["7S 7H", "7D 7C 8S 9S", "8H 8C 8D 9H 9C 9D"], dry: "p3", pocket: true }), "p3", "7");
+    expect(lines(t).at(-1)).toBe("{p1} asked {p3} for sevens. None, and the pond is empty.");
+  });
+
+  it("gives every line a number of its own, so that the phones notice each of them", () => {
+    const t = table({ people: 3, pocket: true, seed: 5 });
+    let n = 0;
+    while (!t.over) {
+      if (t.answer() === 0) t.pass();
+      const news = stateOf(t).news;
+      expect(news.every((x, i) => !i || x.n > news[i - 1].n)).toBe(true);
+      expect(news.length).toBeLessThanOrEqual(6);
+      expect(news.at(-1)!.n).toBeGreaterThanOrEqual(n);
+      n = news.at(-1)!.n;
+    }
+  });
+
+  it("shows who collected what before the game is over", () => {
+    const t = position({ hands: ["7S 7H", "7D 7C", ""], books: { p1: ["2", "3", "4", "5"], p2: ["6", "8", "9"], p3: ["T", "J", "Q", "K", "A"] }, pocket: true });
+    hear(t, "p2", "7").pass();
+    t.pass();
+    expect(viewOf(t)).toMatchObject({ phase: "count", turn: null, booksLeft: 0, summary: { line: "{p1} and {p3} share the win with 5 books each." } });
+    expect(t.over).toBe(false);
+    expect(rules.waiting(stateOf(t))).toEqual([]);
+    // Long enough for the hub to offer "Carry on".
+    expect(t.view("p1").clock!.total).toBeGreaterThanOrEqual(7000);
+    expect(refusal(t, "p1", "p2", "7")).toBe("All the books are made. The game is over.");
+    t.pass();
+    expect(t.over).toBe(true);
+    expect(viewOf(t).phase).toBe("over");
   });
 });
 

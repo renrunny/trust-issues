@@ -3,7 +3,7 @@
 import { nextSeat } from "@/cards/tricks";
 import { by, some } from "@/games/_shared/play";
 import type { PlayerId } from "@/hub/contract";
-import { isForced, isLastHand, scoreLine, standings, type State } from "./engine";
+import { isForced, isLastHand, scoreLine, setFor, standings, type State } from "./engine";
 import { endCounts, endMatters, endsFor, endsTotal, fivesFor, lay, openEnds, openNumbers, type End } from "./line";
 import type { MyTile, MyView, OpenEnd, PlayerView, View } from "./rules";
 import { anyOf, forHolding, halves, isDouble, noneOf, pipsIn, tileName, type Tile } from "./tiles";
@@ -154,6 +154,7 @@ export function viewFor(s: State, me: PlayerId | null): View {
     phase: s.phase,
     handNo: s.handNo,
     target: s.target === 1 ? null : s.target,
+    highest: setFor(s.order.length),
     drawing: s.drawing,
     fives: s.fives,
     turn: inTurn(s) ? s.turn : null,

@@ -26,6 +26,8 @@ const ANSWERED_SECONDS = 2.8;
 const BOOK_SECONDS = 3;
 /** A question with nothing to choose about it, before it asks itself. */
 const FORCED_SECONDS = 1.6;
+/** Without a TV: who collected what, before the game is over. */
+const COUNT_SECONDS = 10;
 
 /** One question and what came of it. Everybody at the table saw all of this. */
 export interface Asked {
@@ -54,7 +56,8 @@ export interface Book {
 }
 
 export interface State extends Talk {
-  phase: "deal" | "turn" | "asked" | "answered" | "book" | "over";
+  /** "count" is only there without a TV, after the last book: the phones show who won before the hub does. */
+  phase: "deal" | "turn" | "asked" | "answered" | "book" | "count" | "over";
   /** Everybody, in seat order. */
   order: PlayerId[];
   /** Counts every new moment, so that no two of them share a step(). */
@@ -153,7 +156,7 @@ function turnTo(s: State, phase: State["phase"], seconds: number, table: Table):
 /** Everything that was asked has been dealt with: new cards for empty hands, and on to whoever asks next. */
 export function openTurn(s: State, table: Table): State {
   s.laid = [];
-  if (!booksLeft(s)) return finish(s);
+  if (!booksLeft(s)) return finish(s, table);
   refill(s);
   passTurn(s);
   s.phase = "turn";
@@ -209,9 +212,20 @@ export function answer(s: State, table: Table): State {
   const q = lastQuestion(s)!;
   const cards = cardsOf(s.hands[q.target], q.rank);
   q.got = cards.length;
+  const before = s.news;
   if (cards.length) handOver(s, q, cards);
   else goFish(s, q);
+  // Without a TV the line above the pond is the memory of the table, so the question and its answer become one. An empty pond speaks for itself.
+  if (table.pocket) s.news = [...before.slice(0, -1), { ...s.news.find((x) => x.n > before.at(-1)!.n)!, text: recap(q) }];
   return turnTo(s, "answered", ANSWERED_SECONDS, table);
+}
+
+/** Who asked whom for what, and what came of it: all there is to remember in this game. */
+function recap({ asker, target, rank, got, drew }: Asked): string {
+  const question = `${by(asker)} asked ${by(target)} for ${manyOf(rank)}`;
+  if (got) return `${question} and got ${["", "one", "two", "all three"][got]}.`;
+  if (drew === "match") return `${question}, went fishing and caught one!`;
+  return `${question}. ${drew === "none" ? "None, and the pond is empty." : "Go fish!"}`;
 }
 
 /** Three cards at once happen six times a game, often one after the other, so this wears thin as well. */
@@ -280,10 +294,14 @@ export function layBooks(s: State, table: Table): State {
   return turnTo(s, "book", BOOK_SECONDS, table);
 }
 
-function finish(s: State): State {
-  s.phase = "over";
-  s.beat++;
+function finish(s: State, table: Table): State {
   s.streak = 0;
   tell(s, "That was the last book. Time to count them.", { sound: "win" });
+  return table.pocket ? turnTo(s, "count", COUNT_SECONDS, table) : close(s);
+}
+
+export function close(s: State): State {
+  s.phase = "over";
+  s.beat++;
   return s;
 }

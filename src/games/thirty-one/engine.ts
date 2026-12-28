@@ -13,6 +13,8 @@ import { shortValue, theCard, THIRTY_ONE, valueOf } from "./worth";
 const DEAL_SECONDS = 2;
 /** Everybody gets to hear the knock. */
 const KNOCK_SECONDS = 1.6;
+/** Phones alone make no sound, so there it has to be seen. */
+const KNOCK_SEEN_SECONDS = 2.6;
 /** All hands are up, and the lives are taken. */
 const SHOW_SECONDS = 8;
 /** On top of that for every hand after the fourth, because there is more to read. */
@@ -275,8 +277,10 @@ export function knock(s: State, who: PlayerId, table: Table, forced = false): St
   const line = forced
     ? `${MOST_ROUNDS} times round and not one knock, so ${by(who)} has to.`
     : `${by(who)} knocks${s.turns === 0 ? " before anybody has taken a card" : ""}.`;
-  tell(s, `${line} ${lastTurns(s)}`, { sound: "knock", who });
-  table.timer(KNOCK_SECONDS);
+  // On a phone a third line would push the cards down, and there everybody reads above their own cards that they get a last turn.
+  const long = forced || s.turns === 0;
+  tell(s, table.pocket && long ? line : `${line} ${lastTurns(s)}`, { sound: "knock", who });
+  table.timer(table.pocket ? KNOCK_SEEN_SECONDS : KNOCK_SECONDS);
   return s;
 }
 

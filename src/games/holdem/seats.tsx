@@ -104,7 +104,7 @@ function Open({ hand, compare, won, i }: { hand: ShownHand; compare: boolean; wo
 /* ------------------------------------------------------------------ */
 
 /** What somebody has won in this hand, out of all pots together. */
-const wonBy = (view: View, id: string): number => view.result?.pots.reduce((sum, pot) => sum + (pot.won[id] ?? 0), 0) ?? 0;
+export const wonBy = (view: View, id: string): number => view.result?.pots.reduce((sum, pot) => sum + (pot.won[id] ?? 0), 0) ?? 0;
 
 function moodOf(view: View, id: string, p: PlayerView, won: number): Mood | undefined {
   if (won) return "win";

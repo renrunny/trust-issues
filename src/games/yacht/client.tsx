@@ -1,6 +1,6 @@
 "use client";
 
-/** Yacht on the TV and on the phones. */
+/** Yacht on the TV, on the phones beside it (phone.tsx), and on phones alone (pocket.tsx). */
 
 import type { ReactNode } from "react";
 import { some } from "@/games/_shared/play";
@@ -9,6 +9,7 @@ import { defineClient, type TableView } from "@/hub/contract";
 import { bannerFor, Briefly, useBeat, WinnerMoment, YACHT_SECONDS, YachtMoment } from "./calls";
 import { COUNTED_AT, ScoreCard, TOLD_AT } from "./card";
 import { YachtPhone } from "./phone";
+import { Pocket } from "./pocket";
 import type { Move, View } from "./rules";
 import "./yacht.css";
 
@@ -97,4 +98,5 @@ export default defineClient<View, Move>({
   },
 
   Phone: YachtPhone,
+  Pocket,
 });

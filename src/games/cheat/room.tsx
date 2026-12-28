@@ -109,7 +109,7 @@ export function Room({ view, table, told, going }: { view: View; table: TableVie
   );
 }
 
-function moodOf(id: PlayerId, view: View, told: boolean): Mood {
+export function moodOf(id: PlayerId, view: View, told: boolean): Mood {
   const { phase, reveal, current, summary } = view;
   if (summary) {
     if (summary.winners.includes(id)) return "win";

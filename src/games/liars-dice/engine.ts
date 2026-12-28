@@ -4,14 +4,16 @@
  * rules.ts.
  */
 
-import { by, firstDealer, idsOf, nextWho, tell, turnClock, type Talk } from "@/games/_shared/play";
+import { by, cap, firstDealer, idsOf, nextWho, some, tell, turnClock, type Talk } from "@/games/_shared/play";
 import { randInt } from "@/game/rng";
 import type { PlayerId, Table, TableInfo } from "@/hub/contract";
-import { liftSeconds } from "./pace";
+import { liftSeconds, pocketLiftSeconds } from "./pace";
 import { bidWords, faceName, listWords } from "./words";
 
 /** Somebody has called. Long enough to read who called whom, and to hold your breath. */
 const CALLED_SECONDS = 2;
+/** Without a TV that shouts it, people have to look down at their phones first. */
+const CALLED_SECONDS_POCKET = 3;
 /** Computer players bid within a second or so. A ghost needs longer than that to read a bid and tap. */
 const GHOST_SECONDS = 4;
 
@@ -247,13 +249,14 @@ export function makeCall(s: State, call: Call, table: Table): State {
   s.holdsBack = false;
   s.moment++;
   s.call = call;
-  tell(s, callLine(call, bid), { sound: "knock", who: call.who });
-  table.timer(CALLED_SECONDS);
+  tell(s, callLine(call, bid, !!table.pocket), { sound: "knock", who: call.who });
+  table.timer(table.pocket ? CALLED_SECONDS_POCKET : CALLED_SECONDS);
   return s;
 }
 
-function callLine(call: Call, bid: Bid): string {
+function callLine(call: Call, bid: Bid, pocket: boolean): string {
   if (call.kind === "spot") return `${by(call.who)} says ${bidWords(bid)} is spot on.`;
+  if (call.forced && pocket) return `Nobody can go higher, so ${by(call.who)} calls ${by(bid.who)} a liar.`;
   if (call.forced) return `Nobody can bid higher than that, so ${by(call.who)} has to call ${by(bid.who)} a liar.`;
   return `${by(call.who)} calls ${by(bid.who)} a liar.`;
 }
@@ -282,7 +285,7 @@ export function liftCups(s: State, table: Table): State {
     line: "",
   };
   settleDice(s, lift, bid, call, house);
-  lift.line = verdict(lift, bid, call, house);
+  lift.line = table.pocket ? shortVerdict(lift, bid, call) : verdict(lift, bid, call, house);
   s.lift = lift;
   s.phase = "lifted";
   s.moment++;
@@ -295,7 +298,7 @@ export function liftCups(s: State, table: Table): State {
   // The loser starts, or the next one round the table who has dice.
   const starter = lift.loses ?? call.who;
   if (playersIn(s).length > 1) lift.starts = s.left[starter] > 0 ? starter : nextWho(idsOf(table), starter, (id) => s.left[id] > 0);
-  table.timer(liftSeconds(count, s.news.at(-1)!.n - verdictNo));
+  table.timer((table.pocket ? pocketLiftSeconds : liftSeconds)(count, s.news.at(-1)!.n - verdictNo));
   return s;
 }
 
@@ -375,6 +378,22 @@ function verdict(lift: Lift, bid: Bid, call: Call, house: House): string {
   if (call.kind === "liar") return `${found} ${howClose(lift.count - bid.count)}, so ${by(lift.loses!)} loses a die.`;
   if (lift.loses) return `${found} ${by(lift.loses)} said ${bid.count} exactly, and loses a die.`;
   return `${found} ${by(call.who)} was spot on${lift.gains ? " and gets a die back" : ", and still has all their dice"}.`;
+}
+
+/** The same without a TV. It has to fit in two lines on the narrowest phone, and who loses a die may not be what falls off. */
+function shortVerdict(lift: Lift, bid: Bid, call: Call): string {
+  const { count } = lift;
+  const over = count - bid.count;
+  // Nobody should have to look for fours that are all ones.
+  const wild = count > 0 && lift.cups.every((cup) => cup.dice.every((die) => !die.counts || die.face !== bid.face));
+  const found = !count ? `Not a single ${faceName(bid.face)}` : wild ? some(count, "wild one", "wild ones") : bidWords({ count, face: bid.face });
+  if (!lift.loses) return `Exactly ${found}. ${by(call.who)} was spot on${lift.gains ? " and gets a die back" : ", with every die still there"}.`;
+  const loses = `${by(lift.loses)} loses a die.`;
+  if (call.kind === "spot") return `${cap(found)}, not ${bid.count}. ${loses}`;
+  if (over === 0) return `Exactly ${found}, so the bid was true. ${loses}`;
+  if (over > 0) return `${cap(found)}, so the bid was true. ${loses}`;
+  if (!count) return `${found}! ${loses}`;
+  return over === -1 ? `${cap(found)}, one short. ${loses}` : `Only ${found}${over <= -3 ? ", not even close" : ""}. ${loses}`;
 }
 
 /** The bid was true or it wasn't, and by how much. `over` is how many more dice there were than it said. */

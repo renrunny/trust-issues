@@ -10,19 +10,26 @@ import type { View } from "./rules";
 /** The Loan Shark's number in the cast. */
 export const SHARK = 20;
 
+/** The last time in this round of betting that somebody pushed everything in. `n` is the line that said so. */
+export function pushOf(view: View): { n: number; who: string; amount: number } | null {
+  const line = view.news.findLast((x) => x.sound === "big" && x.who);
+  const did = line?.who ? view.players[line.who].did : null;
+  if (!line?.who || did?.what !== "allin" || view.result) return null;
+  return { n: line.n, who: line.who, amount: view.players[line.who].bet };
+}
+
 /**
  * Somebody has just gone all in. The moment is over the table for a few
  * seconds and then fades by itself, because the next player may already be
  * thinking about it.
  */
 export function AllIn({ view, table }: { view: View; table: TableView }) {
-  const line = view.news.findLast((x) => x.sound === "big" && x.who);
-  const did = line?.who ? view.players[line.who].did : null;
-  if (!line?.who || did?.what !== "allin" || view.result) return null;
-  const amount = view.players[line.who].bet;
+  const push = pushOf(view);
+  if (!push) return null;
+  const { who, amount } = push;
   return (
-    <div key={line.n} className="he-flash">
-      <Moment table={table} tone="coral" who={line.who} mood="win" title="All in!" sub={`${fmt(amount)} chips on two secret cards`}>
+    <div key={push.n} className="he-flash">
+      <Moment table={table} tone="coral" who={who} mood="win" title="All in!" sub={`${fmt(amount)} chips on two secret cards`}>
         <Pile amount={amount} className="he-shove text-[4.4rem]" />
       </Moment>
     </div>
@@ -105,12 +112,18 @@ function Customer({ id, view, table, lent, of }: { id: string; view: View; table
   );
 }
 
+/** What the gentleman with the briefcase has to say. */
+export function sharkSays(view: View): string {
+  const { lent } = view.shark!;
+  if (!lent.length) return "No more credit, my friend.";
+  if (lent.every((id) => view.players[id].debt >= 1000)) return "Another 500. That\u2019s the last of it.";
+  return lent.length > 1 ? "500 each, my friends. Pay me back at the end." : "500 chips, for a friend. Pay me back at the end.";
+}
+
 /** Between two hands: whoever has nothing left meets a gentleman with a briefcase. */
 export function SharkVisit({ view, table }: { view: View; table: TableView }) {
   const { lent, out } = view.shark!;
-  const last = lent.every((id) => view.players[id].debt >= 1000);
   const customers = [...lent, ...out];
-  const says = !lent.length ? "No more credit, my friend." : last ? "Another 500. That\u2019s the last of it." : lent.length > 1 ? "500 each, my friends. Pay me back at the end." : "500 chips, for a friend. Pay me back at the end.";
   return (
     <div className="he-shark" role="status">
       <div className="he-customers" data-n={customers.length > CROWD ? "crowd" : customers.length}>
@@ -120,7 +133,7 @@ export function SharkVisit({ view, table }: { view: View; table: TableView }) {
       </div>
       <Briefcase shut={!lent.length} className="he-case" />
       <div className="he-lender">
-        <p className="he-lender-says">{says}</p>
+        <p className="he-lender-says">{sharkSays(view)}</p>
         <Character index={SHARK} mood={lent.length ? "sly" : "deadpan"} flip className="text-[18.5rem]" />
       </div>
     </div>

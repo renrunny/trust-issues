@@ -12,12 +12,12 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { CardBack, CardFace, SuitSign } from "@/components/cards/CardFace";
 import type { SeatView, TvProps } from "@/hub/contract";
 import { Character, Confetti, cx, type Mood } from "@/hub/kit";
-import { power, suitIn, type Card, type Suit } from "./cards";
+import { suitIn, type Card, type Suit } from "./cards";
 import { leftOf, SEATS, teamOf, type Seat, type Team } from "./engine";
 import { DealerButton, Fives, Lamp, Room, TableTop, TrumpPlaque } from "./Room";
 import type { View } from "./rules";
 import { play as sound } from "./sounds";
-import { inTheBarn, spoken, story, suitName, suitTitle, tricksWord, verdict } from "./words";
+import { ahead, inTheBarn, spoken, story, suitName, suitTitle, tricksWord, verdict } from "./words";
 import "./table.css";
 
 /* ------------------------------------------------------------------ */
@@ -202,18 +202,11 @@ function Kitty({ view }: { view: View }) {
   );
 }
 
-/** Whoever is ahead in a trick that is still being played. */
-function ahead(view: View): Seat | null {
-  if (!view.trick.length) return null;
-  const led = suitIn(view.trick[0].card, view.trump);
-  return view.trick.reduce((best, p) => (power(p.card, view.trump, led) > power(best.card, view.trump, led) ? p : best)).seat;
-}
-
 /** `rake`: when the winner pulls the trick in, in seconds after the last card. */
 function TrickCards({ view, rake }: { view: View; rake: number }) {
   if (view.phase !== "play" && view.phase !== "trick") return null;
   const done = view.phase === "trick";
-  const best = ahead(view);
+  const best = ahead(view.trick, view.trump)?.seat ?? null;
   // They land where the next card of the winner's pile is about to lie.
   const had = done ? view.tricks.slice(0, -1).filter((t) => t.winner === best).length : 0;
   return view.trick.map(({ seat, card }) => {

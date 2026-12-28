@@ -10,6 +10,7 @@ import { CLASSIC, drawOffer, HOUSE_RULES, houseRule, type RuleId } from "@/games
 import { pointsIn, pointsOf } from "@/games/crazy-eights/state";
 import { pickOne, seededRng, shuffle, type Rng } from "@/game/rng";
 import type { Options, PlayerId } from "@/hub/contract";
+import { metaFor } from "@/hub/facts";
 import { moveAt } from "@/hub/table";
 import { TestTable, type AnyRules } from "../hub/harness";
 
@@ -1534,6 +1535,51 @@ describe("secrets", () => {
     expect(cardsIn(viewOf(t, null)).sort()).toEqual(["4S", "4S", "4S", "9S"]);
     t.pass();
     expect(viewOf(t, null).summary!.hands.map((h) => h.id)).toEqual(["p2", "p3"]);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Phones alone                                                        */
+/* ------------------------------------------------------------------ */
+
+describe("on phones alone", () => {
+  const bar = metaFor(meta, true);
+  const barTable = (people: number, opts: { seed?: number; options?: Options } = {}): TestTable => new TestTable(bar, forgetful, { people, bots: 0, pocket: true, ...opts });
+
+  it("seats eight, and seven on a TV as before", () => {
+    expect(bar.players.max).toBe(8);
+    expect(meta.players.max).toBe(7);
+  });
+
+  it("deals five each to seven and eight people, from two packs", () => {
+    for (const people of [7, 8]) {
+      const s = stateOf(barTable(people));
+      expect(s.order).toHaveLength(people);
+      for (const id of s.order) expect(s.hands[id]).toHaveLength(5);
+      expect(s.pile).toHaveLength(1);
+      expect(s.stock).toHaveLength(104 - people * 5 - 1);
+    }
+  });
+
+  it("plays whole games with eight, and loses no card on the way", () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const t = barTable(8, { seed, options: { hands: 3 } });
+      follow(t, () => {
+        const s = stateOf(t);
+        expect([...s.stock, ...s.pile, ...s.under, ...Object.values(s.hands).flat()]).toHaveLength(104);
+      });
+      expect(t.over).toBe(true);
+    }
+  });
+
+  it("leaves a new rule and the last scores up until everybody has read them", () => {
+    const t = barTable(3, { options: { hands: 3 } });
+    const read = new Map<string, boolean>();
+    follow(t, () => {
+      const { phase } = stateOf(t);
+      if (phase === "added" || phase === "show") read.set(`${phase}${stateOf(t).history.length}`, !!t.table.clock?.reading);
+    });
+    expect([...read]).toEqual(["show1", "added1", "show2", "added2", "show3"].map((x) => [x, true]));
   });
 });
 

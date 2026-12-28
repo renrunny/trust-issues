@@ -64,6 +64,8 @@ export interface NightEntry {
   headline: string;
   /** Everybody was on the same side, and this is how it went. */
   together?: "won" | "lost";
+  /** One person, and no computer players either. Then a place says nothing. */
+  alone?: true;
   /** People only, best first. */
   places: { id: PlayerId; name: string; avatar: number; place: number; score?: number; crowns: number }[];
 }

@@ -1115,3 +1115,591 @@
 .ld-choices .btn[data-other] {
   opacity: 0.45;
 }
+
+/* ------------------------------------------------------------------ */
+/* On phones alone (pocket.tsx)                                        */
+/* ------------------------------------------------------------------ */
+
+.ldp {
+  display: contents;
+}
+
+/* ---- In front of everybody ---- */
+
+/* A die on its way off the edge may not be cut off. */
+.ldp .pk-sub {
+  overflow: visible;
+}
+.ldp .pk-sub .ld-left {
+  display: flex;
+  margin-top: 0.18rem;
+  font-size: min(0.78rem, (var(--col) - 0.2rem) / 3.6);
+}
+.ldp[data-each="5"] .pk-sub .ld-left {
+  font-size: min(0.78rem, (var(--col) - 0.2rem) / 5.9);
+}
+.ldp-number {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  color: var(--color-paper);
+  font-size: 0.85rem;
+}
+.ldp-cup {
+  font-size: min(1.9rem, var(--col) - 0.4rem);
+}
+.ldp-spook {
+  width: 1.9rem;
+  height: 1.9rem;
+  fill: #cfd8ff;
+  animation: ld-hover 3.4s ease-in-out infinite;
+}
+.ldp-spook circle {
+  fill: #22143f;
+}
+/* What they said last. The bid that counts is the white one. */
+.ldp-bid {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.12rem;
+  margin-top: 0.15rem;
+  padding: 0.2rem 0.3rem;
+  border-radius: 0.6rem;
+  background: var(--color-card-2);
+  color: var(--color-paper);
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.1;
+  opacity: 0.55;
+}
+.pk-rail[data-crowd] .ldp-bid {
+  padding-inline: 0.18rem;
+  font-size: 0.95rem;
+}
+.ldp-bid[data-top] {
+  background: #fff;
+  color: #22143f;
+  opacity: 1;
+}
+.ldp-says {
+  margin-top: 0.2rem;
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.6rem;
+  background: #cfd8ff;
+  color: #22143f;
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.ldp-says[data-tone="mint"] {
+  background: var(--color-mint);
+}
+.ldp-says[data-tone="coral"] {
+  background: var(--color-coral);
+  color: #fff;
+}
+/* The cups go up: everybody's dice in the open, one above the other. */
+.ldp-open {
+  --die: min(3.3rem, var(--col) - 0.35rem);
+  display: grid;
+  gap: 0.18em;
+  padding-top: 0.15rem;
+  font-size: var(--die);
+}
+.ldp[data-each="5"] .ldp-open {
+  --die: min(2.5rem, var(--col) - 0.35rem);
+}
+@keyframes ldp-out {
+  0% { transform: translateY(-1.1em) scale(0.6) rotate(-50deg); }
+  100% { transform: none; }
+}
+.ldp-open > span {
+  display: block;
+  height: 1em;
+  transition: opacity 0.25s;
+  animation: ldp-out 0.4s calc(var(--i) * 0.05s) cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+.ldp-open svg {
+  display: block !important;
+}
+.ldp-open > [data-dull] {
+  opacity: 0.32;
+}
+@keyframes ldp-lit {
+  0% { transform: scale(1.35); }
+  100% { transform: none; }
+}
+.ldp-open > [data-lit] {
+  z-index: 1;
+  animation: ldp-lit 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+/* ---- The middle ---- */
+
+@keyframes ldp-claim {
+  0% { transform: translate(calc(var(--at) * 0.5), -2.5rem) scale(0.5); }
+  100% { transform: none; }
+}
+.ldp-claim {
+  /* The middle of the speaker's place in the rail, seen from the middle of the phone. */
+  --at: calc((var(--i) - (var(--n) - 1) / 2) * (min(5.6rem, (var(--wide) - (var(--n) - 1) * 0.25rem) / var(--n)) + 0.25rem));
+  /* The tail may not leave the straight part of its edge. */
+  --reach: 4.2rem;
+  position: relative;
+  padding: 0.08em 0.4em 0.12em;
+  border: 4px solid #22143f;
+  border-radius: 0.42em;
+  background: #fff;
+  color: #22143f;
+  font-size: 6.2rem;
+  animation: ldp-claim 0.35s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+.ldp-claim > i {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: calc(50% + clamp(var(--reach) * -1, var(--at), var(--reach)) - 0.7rem);
+  border: solid transparent;
+  border-width: 0 0.7rem 1rem;
+  border-bottom-color: #fff;
+}
+.ldp-all {
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 4.6rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.ldp-pool {
+  color: var(--color-mute);
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-align: center;
+}
+.ldp-pool .ldp-all {
+  display: block;
+  color: var(--color-paper);
+  font-size: 7rem;
+}
+/* Your turn: what you have to beat, and beside it what to do about it. */
+.ldp-beat {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+}
+.ldp-beat .pk-ask {
+  max-width: 16rem;
+  padding: 0;
+  text-align: left;
+}
+/* Why a tap did nothing: longer than what it stands in for, and it may not push the dice down. */
+.ldp .ldp-beat .pk-ask[data-why] {
+  font-family: var(--ff-body), ui-sans-serif, sans-serif;
+  font-size: 1.05rem;
+}
+.ldp-beat .ldp-claim {
+  position: static;
+  flex: none;
+  border-width: 3px;
+  font-size: 3.6rem;
+}
+.ldp-beat .ldp-claim > i {
+  left: clamp(1.5rem, 50% + var(--at) - 0.7rem, 5rem);
+}
+
+/* ---- Your own ---- */
+
+/* At the end of the row, and not above it: on your turn there is no line of its own there. */
+.ldp-mine {
+  position: relative;
+}
+.ldp .pk-hide {
+  top: calc(50% - 1.375rem);
+  right: -0.55rem;
+}
+.ldp-row {
+  padding-right: 1.9rem;
+  --die: 3.3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+}
+.ldp-row[data-many] {
+  --die: 2.25rem;
+}
+.ldp-tray {
+  position: relative;
+  display: flex;
+  min-width: calc(var(--die) * 3.9);
+  min-height: calc(var(--die) * 1.4);
+  align-items: center;
+  justify-content: center;
+  gap: 0.22em;
+  padding: 0.18em 0.3em 0.22em;
+  border: 3px solid #22143f;
+  border-radius: 1.1rem;
+  background: linear-gradient(180deg, #a35a34, #c4743f);
+  box-shadow: inset 0 -4px 0 #6b3520;
+  font-size: var(--die);
+}
+.ldp-row[data-many] .ldp-tray {
+  min-width: calc(var(--die) * 6.4);
+}
+/* Covered: the cup stands over them, with the words beside it on the wood. */
+.pk-covered .ldp-row {
+  padding-right: 0;
+}
+.ldp-tray[data-shut],
+.ldp-row[data-many] .ldp-tray[data-shut] {
+  width: 13rem;
+  min-width: 0;
+}
+.ldp-lid {
+  position: absolute;
+  bottom: 0.13em;
+  left: calc(2.4rem - 0.5em);
+  font-size: calc(var(--die) * 1.12);
+}
+.ldp-mine .pk-peek {
+  top: 50%;
+  left: calc(50% + 1.9rem);
+  padding: 0;
+  background: none;
+  color: #fff;
+  font-size: 1.1rem;
+  text-shadow: 0 1px 0 #6b3520;
+}
+.ldp-hold {
+  display: flex;
+  flex-direction: column;
+  color: var(--color-mute);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.ldp-hold b {
+  color: var(--color-paper);
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.ldp-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+}
+.ldp-pick .tp-step {
+  width: 5rem;
+  height: 3rem;
+}
+.ldp-pick output .ld-bid {
+  font-size: 2.7rem;
+}
+.ldp-faces {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+.ldp-faces button {
+  display: grid;
+  height: 3rem;
+  place-items: center;
+  border: 3px solid transparent;
+  border-radius: 0.9rem;
+  background: var(--color-card-2);
+  font-size: 2.05rem;
+  touch-action: pan-x pan-y;
+}
+.ldp-faces button[aria-pressed="true"] {
+  border-color: var(--color-gold);
+  background: color-mix(in srgb, var(--color-gold) 30%, var(--color-card-2));
+}
+.ldp-faces button[aria-disabled] {
+  opacity: 0.38;
+}
+.ldp .tp-actions {
+  grid-auto-columns: auto;
+  grid-template-columns: 1.7fr 1fr;
+}
+.ldp .tp-actions:not(:has(.ldp-call)) {
+  grid-template-columns: 1fr;
+}
+.ldp .tp-actions:has([data-testid="spot"]) {
+  grid-template-columns: 1.5fr 1fr 1fr;
+}
+.ldp .tp-actions:not(:has(.ldp-say)) {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+}
+.ldp .tp-actions .btn {
+  font-size: 1.3rem;
+  line-height: 1.1;
+}
+.ldp .ldp-call {
+  animation: ld-hold-off 0.6s;
+}
+.ldp .ldp-guess[aria-pressed="true"] {
+  outline: 4px solid var(--color-gold);
+  outline-offset: 2px;
+}
+.ldp .ldp-guess[data-other] {
+  opacity: 0.45;
+}
+.ldp-haunt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  color: var(--color-mute);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.ldp-haunt .ld-pale {
+  flex: none;
+  font-size: 4.6rem;
+  line-height: 0;
+}
+.ldp-haunt p {
+  max-width: 13rem;
+}
+.ldp-haunt b {
+  color: var(--color-paper);
+}
+.ldp-haunt .ld-back {
+  display: flex;
+  margin-bottom: 0.25rem;
+  font-size: 1.6rem;
+}
+
+/* ---- Counting ---- */
+
+.ldp-accused {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 4.6rem;
+}
+.ldp-accused .ld-bid {
+  font-size: 3.6rem;
+}
+.ldp-tally {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.ldp-tally > b {
+  min-width: 1.1em;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 6.5rem;
+  font-weight: 800;
+  line-height: 1;
+  text-align: right;
+  animation: ldp-lit 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.ldp-tally > span:not(.ld-bid) {
+  color: var(--color-mute);
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+.ldp-tally .ld-bid {
+  font-size: 2.6rem;
+}
+.ldp-tally[data-enough] > b {
+  color: var(--color-mint);
+}
+
+.ldp .pk-moment > div {
+  max-width: 100%;
+  padding-inline: 0.5rem;
+}
+/* The one who calls and the one who is called, big enough to laugh at. */
+.ldp .pk-moment > div > svg {
+  font-size: 7rem;
+}
+/* How it turned out: in one strip between the dice and "Carry on". */
+.ldp-told {
+  flex-direction: row;
+  gap: 1rem;
+  padding: 0.25rem 0.75rem;
+}
+.ldp-told > svg {
+  flex: none;
+  font-size: 6.6rem;
+}
+.ldp .ldp-told > div:last-child {
+  display: flex;
+  min-width: 0;
+  padding: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+/* "Aunt Theresa is back!" is two lines and not three. */
+.ldp .ldp-told[data-long] .pk-moment-title {
+  font-size: 1.6rem;
+}
+.ldp-told .pk-moment-sub {
+  max-width: 13rem;
+  text-align: left;
+}
+/* All those dice leave less room: the price goes beside the verdict. */
+.ldp[data-each="5"] .ldp-told > svg {
+  font-size: 6rem;
+}
+.ldp[data-each="5"] .ldp-told > div:last-child {
+  flex-flow: row wrap;
+  align-items: center;
+  column-gap: 0.8rem;
+}
+.ldp[data-each="5"] .ldp-told .pk-moment-sub {
+  flex: 1 1 100%;
+  max-width: 15rem;
+}
+.ldp[data-each="5"] .ldp-told .pk-moment-title {
+  font-size: 1.6rem;
+}
+/* Two at once stand close together, and leave room for what is said about them. */
+.ldp[data-each] .ldp-told[data-pair] > svg {
+  font-size: 4rem;
+}
+.ldp-told[data-pair] > svg + svg {
+  margin-left: -2rem;
+}
+.ldp[data-each] .ldp-told[data-pair] .pk-moment-title {
+  font-size: 1.4rem;
+  white-space: nowrap;
+}
+/* One die less, and off it goes. */
+@keyframes ldp-toll {
+  0% { transform: scale(0.4); }
+  100% { transform: none; }
+}
+.ldp-toll {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18em;
+  color: #ff9aac;
+  font-family: var(--ff-display), ui-sans-serif, sans-serif;
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.1;
+  animation: ldp-toll 0.35s 0.25s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+.ldp-toll[data-kind="gains"] {
+  color: var(--color-mint);
+}
+@keyframes ldp-topple {
+  0%, 30% { transform: none; }
+  100% { transform: translate(0.12em, 0.08em) rotate(24deg); }
+}
+.ldp-toll[data-kind="loses"] > svg {
+  animation: ldp-topple 0.9s 0.4s cubic-bezier(0.4, 1.6, 0.5, 1) both;
+}
+.ldp:not([data-up]) .pk-moment-title {
+  font-size: 2.8rem;
+}
+
+@media (max-height: 39rem) {
+  .ldp-claim {
+    --reach: 3rem;
+    font-size: 4.4rem;
+  }
+  .ldp-haunt .ld-pale {
+    font-size: 3.6rem;
+  }
+  .ldp-beat .ldp-claim {
+    padding-block: 0 0.04em;
+    font-size: 2.7rem;
+  }
+  .ldp-beat .ldp-all {
+    font-size: 3.6rem;
+  }
+  .ldp-pool .ldp-all {
+    font-size: 5rem;
+  }
+  .ldp-cup,
+  .ldp-spook {
+    font-size: 1.7rem;
+  }
+  .ldp-bid {
+    margin-top: 0;
+  }
+  .ldp-row {
+    --die: 2.4rem;
+  }
+  .ldp-row[data-many] {
+    --die: 2.15rem;
+  }
+  .ldp-tray {
+    min-height: calc(var(--die) * 1.28);
+    padding-block: 0.1em 0.14em;
+  }
+  .ldp-pick {
+    gap: 0.35rem;
+    margin-top: 0.1rem;
+  }
+  .ldp-pick .tp-step,
+  .ldp-faces button {
+    height: 2.75rem;
+  }
+  .ldp-pick output .ld-bid {
+    font-size: 2.4rem;
+  }
+  .ldp-faces button {
+    font-size: 1.85rem;
+  }
+  .ldp-open {
+    --die: min(2.4rem, var(--col) - 0.35rem);
+  }
+  .ldp[data-each="5"] .ldp-open {
+    --die: min(1.85rem, var(--col) - 0.35rem);
+    gap: 0.13em;
+  }
+  .ldp-tally > b {
+    font-size: 4.4rem;
+  }
+  .ldp[data-each="5"] .ldp-tally > b {
+    font-size: 3.3rem;
+  }
+  .ldp .pk-moment {
+    gap: 0.3rem;
+  }
+  .ldp .pk-moment > div > svg {
+    font-size: 5rem;
+  }
+  .ldp[data-up] .pk-news {
+    padding-inline: 0.6rem 1.5rem;
+    font-size: 0.88rem;
+  }
+  .ldp .ldp-told {
+    gap: 0.8rem;
+  }
+  .ldp-told > svg {
+    font-size: 5.2rem;
+  }
+  .ldp .ldp-told > div:last-child {
+    gap: 0.3rem;
+  }
+  .ldp-told .pk-moment-title {
+    font-size: 1.6rem;
+  }
+  .ldp-toll {
+    font-size: 1.45rem;
+  }
+  .ldp-told .pk-moment-sub {
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+  .ldp[data-each="5"] .ldp-told > svg {
+    font-size: 4rem;
+  }
+  .ldp .ldp-told[data-long] .pk-moment-title {
+    font-size: 1.35rem;
+  }
+}

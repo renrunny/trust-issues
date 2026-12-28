@@ -14,10 +14,10 @@ import type { Shown } from "./rules";
 export const YACHT_SECONDS = 3;
 
 /** 6 is "sixes" */
-const many = (face: number) => BOX_NAMES[BOXES[face - 1]].toLowerCase();
+export const many = (face: number) => BOX_NAMES[BOXES[face - 1]].toLowerCase();
 
 /** What to call a throw that people will talk about, or null for an ordinary one. */
-function callFor({ box, dice, points }: Shown): string | null {
+export function callFor({ box, dice, points }: Shown): string | null {
   const counted = dice.filter((d) => d.counts).map((d) => d.face);
   if (dice.every((d) => d.face === dice[0].face) && points) return `Five ${many(dice[0].face)}!`;
   if (points < 15) return null;

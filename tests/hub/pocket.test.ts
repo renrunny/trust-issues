@@ -5,7 +5,8 @@ import { PRESENCE_MS } from "@/game/constants";
 import { seededRng } from "@/game/rng";
 import { gameMeta, shelfFor } from "@/games/registry";
 import lowball from "@/games/lowball/rules";
-import type { GameMeta } from "@/hub/contract";
+import yacht from "@/games/yacht/rules";
+import type { GameMeta, Results } from "@/hub/contract";
 import { asksRow, metaFor, playable, pocketMeta } from "@/hub/facts";
 import { buildRoomView, hubReduce, joinRoom, newRoom, playMove, type AnyRules, type HubActor, type HubCtx, type HubResult, type Room } from "@/hub/room";
 import type { HubAction, RoomView } from "@/hub/types";
@@ -288,5 +289,47 @@ describe("carry on", () => {
     expect(home.room.table!.clock!.total).toBe(8_000);
     expect(home.see("p1").table!.carryOn).toBeNull();
     expect(home.ask("p1", { do: "carryOn", step: "show:1" })).toMatchObject({ ok: true, changed: false });
+  });
+});
+
+describe("playing alone", () => {
+  /** Yacht on your own, stopped after the first move with whatever ending is asked for. */
+  const alone = (ending: Partial<Results>) => {
+    const bar = new Bar(1);
+    const over = { ...yacht, results: () => ({ places: [{ id: "p1", place: 1, score: 213 }], headline: "Ana finishes with 213 points", ...ending }) } as unknown as AnyRules;
+    const take = (res: HubResult) => {
+      if (!res.ok) throw new Error(res.message);
+      bar.room = res.room;
+    };
+    take(hubReduce(bar.room, { kind: "player", id: "p1" }, { do: "open", game: "yacht" }, yacht as AnyRules, bar.ctx()));
+    take(hubReduce(bar.room, { kind: "player", id: "p1" }, { do: "start" }, yacht as AnyRules, bar.ctx()));
+    const table = bar.room.table!;
+    expect(table.seats).toHaveLength(1);
+    const view = buildRoomView(bar.room, { kind: "player", id: "p1" }, yacht as AnyRules, { ...bar.ctx(), version: 1 }).table!;
+    const move = (yacht as AnyRules).bot(view.view, "p1", bar.rng, { ...view, pocket: true } as never);
+    take(playMove(bar.room, "p1", { step: (yacht as AnyRules).step(table.state), move, tag: "one" }, over, bar.ctx()));
+    return { entry: bar.room.night.at(-1)!, me: bar.room.players[0] };
+  };
+
+  it("is worth the crown for having played, and is nobody's win", () => {
+    const { entry, me } = alone({});
+    expect(entry).toMatchObject({ alone: true, places: [{ id: "p1", place: 2, score: 213, crowns: 1 }] });
+    expect(me).toMatchObject({ games: 1, crowns: 1, wins: 0 });
+  });
+
+  it("is a win when the game says it was beaten, and none when it wasn't", () => {
+    expect(alone({ together: "won" })).toMatchObject({ entry: { together: "won", alone: true, places: [{ place: 1, crowns: 3 }] }, me: { wins: 1 } });
+    expect(alone({ together: "lost" })).toMatchObject({ entry: { together: "lost", alone: true, places: [{ place: 2, crowns: 1 }] }, me: { wins: 0 } });
+  });
+
+  it("is something else than playing against the computer", () => {
+    const bar = new Bar(2).started();
+    expect(bar.room.table!.seats.length).toBeGreaterThan(2);
+    for (let i = 0; i < 200 && !bar.room.table!.results; i++) {
+      for (const id of ["p1", "p2"]) bar.pick(id, 1);
+      bar.now += 60_000;
+      bar.ask("p1", { do: "tick" });
+    }
+    expect(bar.room.night.at(-1)).not.toHaveProperty("alone");
   });
 });

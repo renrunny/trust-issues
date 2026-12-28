@@ -448,8 +448,10 @@ export function crownsFor(place: number, places: readonly number[]): number {
 /** `played`: somebody did something. A game that was only skipped through to its end is worth nothing. */
 function writeDown(room: Room, gameId: string, results: Results, now: number, played: boolean): void {
   const { together } = results;
-  // Lost together: nobody is first, not even in the house's records.
-  const all = results.places.map((p) => (together ? (together === "won" ? 1 : 2) : p.place));
+  // On your own there is nobody to come first of. It's worth the crown for having played, unless the game says you beat it.
+  const alone = results.places.length === 1;
+  // Lost together, or alone: nobody is first, not even in the house's records.
+  const all = results.places.map((p) => (together ? (together === "won" ? 1 : 2) : alone ? 2 : p.place));
   const places = results.places
     .map((p, i) => ({ ...p, place: all[i] }))
     .flatMap((p) => {
@@ -457,7 +459,7 @@ function writeDown(room: Room, gameId: string, results: Results, now: number, pl
       return m ? [{ id: m.id, name: m.name, avatar: m.avatar, place: p.place, ...(p.score !== undefined ? { score: p.score } : {}), crowns: played ? crownsFor(p.place, all) : 0 }] : [];
     })
     .sort((a, b) => a.place - b.place);
-  room.night.push({ no: (room.night.at(-1)?.no ?? 0) + 1, gameId, at: now, headline: results.headline, ...(together ? { together } : {}), places });
+  room.night.push({ no: (room.night.at(-1)?.no ?? 0) + 1, gameId, at: now, headline: results.headline, ...(together ? { together } : {}), ...(alone ? { alone: true as const } : {}), places });
   room.night = room.night.slice(-NIGHT_LIMIT);
   for (const p of places) {
     const m = room.players.find((x) => x.id === p.id)!;

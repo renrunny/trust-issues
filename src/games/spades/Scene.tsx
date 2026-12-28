@@ -10,7 +10,7 @@ import { Moment, RoundTable } from "@/games/_shared/Tv";
 import type { TableView } from "@/hub/contract";
 import { cx, listNames } from "@/hub/kit";
 import type { SeatLine, Side, SideLine, View } from "./rules";
-import { inSide, Mates, SIDE_COLOURS, stillOpen, Tally } from "./sides";
+import { Emblem, inSide, leftOver, Mates, SIDE_COLOURS, stillOpen, Tally } from "./sides";
 
 const TRICKS = 13;
 
@@ -76,14 +76,6 @@ export function Board({ view, side, table }: { view: View; side: Side; table: Ta
 /* The middle                                                          */
 /* ------------------------------------------------------------------ */
 
-/** What the four bids leave: read in three seconds, so no longer than this. */
-function leftOver(wanted: number): string {
-  const spare = TRICKS - wanted;
-  if (spare === TRICKS) return `${TRICKS} tricks, and nobody wants one!`;
-  if (spare > 0) return `${spare} ${spare === 1 ? "trick" : "tricks"} nobody asked for`;
-  return spare ? `Only ${TRICKS} tricks. Somebody will be sorry!` : "Nothing to spare!";
-}
-
 /** Thirteen tricks in a fan. Each side claims its bid from its own end, and what both want is torn. */
 function Share({ view, table }: { view: View; table: TableView }) {
   const [a, b] = view.sides.map((s) => s.bid ?? 0);
@@ -115,17 +107,7 @@ function Lead({ view, table }: { view: View; table: TableView }) {
   const last = view.phase === "last";
   return (
     <div className="sp-lead">
-      <svg viewBox="-60 -60 120 128" aria-hidden className="sp-emblem" data-open={view.broken || last ? "" : undefined}>
-        <path d="M0-48C14-31 46-10 46 14 46 29 35 38 23 38 15 38 8 34 5 27 6 37 10 44 18 49H-18C-10 44-6 37-5 27-8 34-15 38-23 38-35 38-46 29-46 14-46-10-14-31 0-48Z" />
-        {!view.broken && !last && (
-          <g className="sp-lock">
-            <path d="M-12 6v-9a12 12 0 0 1 24 0v9" />
-            <rect x="-19" y="5" width="38" height="29" rx="6" />
-            <circle cx="0" cy="17" r="4" />
-            <path d="M0 18v8" />
-          </g>
-        )}
-      </svg>
+      <Emblem open={view.broken || last} />
       <p className="font-display text-[2.4rem] leading-none font-extrabold">
         <Line text={view.say} table={table} />
       </p>

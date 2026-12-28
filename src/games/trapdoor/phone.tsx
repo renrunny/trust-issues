@@ -220,7 +220,7 @@ function TheirWalk(props: Props) {
 }
 
 /** Browsers refuse to shake a phone that nobody has touched yet, and complain about it. */
-function rattle(pattern: number[]): void {
+export function rattle(pattern: number[]): void {
   if ((navigator as { userActivation?: UserActivation }).userActivation?.hasBeenActive ?? true) buzz(pattern);
 }
 

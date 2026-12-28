@@ -8,11 +8,11 @@
 import { z } from "zod";
 import { defineRules, refuse, type PlayerId, type Refusal, type Table } from "@/hub/contract";
 import { play } from "./bot";
-import { bank, helpOut, keep, land, looseDice, newGame, nextTurn, results, rollFresh, rollLeftovers, rollOn, valuesOf, waitsFor, type State } from "./engine";
+import { bank, finish, helpOut, keep, land, looseDice, newGame, nextTurn, results, rollFresh, rollLeftovers, rollOn, shout, valuesOf, waitsFor, type State } from "./engine";
 import { DICE, groupsOf, pointsForSame, whyNothing, wholeOf } from "./scoring";
 import { viewOf, type View } from "./view";
 
-export type { Leftovers, Outcome, Phase, State } from "./engine";
+export type { Leftovers, Outcome, Phase, Shout, State } from "./engine";
 export type { Group } from "./scoring";
 export type { Choice, DieView, Meaning, Mine, PlayerInfo, View } from "./view";
 
@@ -27,17 +27,28 @@ export type Move =
    */
   | { type: "keep"; dice: number[]; then?: "roll" | "bank" }
   /** Stop, and add the points of this turn to the score. */
-  | { type: "bank" };
+  | { type: "bank" }
+  /** Without a TV: tell whoever has the dice what to do. It changes nothing. */
+  | { type: "shout"; say: "roll" | "bank" };
 
 /* ------------------------------------------------------------------ */
 /* May I?                                                              */
 /* ------------------------------------------------------------------ */
 
-function notNow(s: State, me: PlayerId): string | null {
-  if (s.phase === "over") return "The game is over.";
+function notNow(s: State, me: PlayerId, table: Table): string | null {
+  if (s.phase === "over" || s.phase === "scores") return "The game is over.";
   if (s.turn !== me) return "It's not your turn yet.";
   if (s.phase === "rolling") return "Wait until the dice have stopped.";
-  return waitsFor(s) ? null : "Your turn is over. Look up at the TV.";
+  return waitsFor(s) ? null : `Your turn is over.${table.pocket ? "" : " Look up at the TV."}`;
+}
+
+/** Why this can't be called out, or null if it can. */
+function whyNoShout(s: State, me: PlayerId, say: "roll" | "bank", table: Table): string | null {
+  if (!table.pocket) return notNow(s, me, table) ?? "The dice are yours.";
+  if (s.phase === "over" || s.phase === "scores") return "The game is over.";
+  if (s.turn === me) return "The dice are yours, so it's all up to you.";
+  if (s.outcome) return "Too late, that turn is over.";
+  return say === "bank" && !s.stake && s.phase !== "pick" ? "There is nothing to bank yet." : null;
 }
 
 /** Why these dice can't be set aside, or null if they can. */
@@ -53,7 +64,7 @@ function whyNot(s: State, dice: readonly number[]): string | null {
 }
 
 function act(s: State, me: PlayerId, move: Move, table: Table): State | Refusal {
-  const no = notNow(s, me);
+  const no = move.type === "shout" ? whyNoShout(s, me, move.say, table) : notNow(s, me, table);
   if (no) return refuse(no);
   switch (move.type) {
     case "roll":
@@ -72,6 +83,8 @@ function act(s: State, me: PlayerId, move: Move, table: Table): State | Refusal 
       const why = whyNot(s, move.dice);
       return why ? refuse(why) : keep(s, move.dice, move.then, table);
     }
+    case "shout":
+      return shout(s, me, move.say);
   }
 }
 
@@ -85,6 +98,7 @@ export default defineRules<State, Move, View>({
     z.object({ type: z.literal("leftovers") }),
     z.object({ type: z.literal("keep"), dice: z.array(z.number().int().min(0).max(DICE - 1)).max(DICE), then: z.enum(["roll", "bank"]).optional() }),
     z.object({ type: z.literal("bank") }),
+    z.object({ type: z.literal("shout"), say: z.enum(["roll", "bank"]) }),
   ]),
 
   start: (table) => newGame(table),
@@ -94,6 +108,7 @@ export default defineRules<State, Move, View>({
   timeout(s, table) {
     if (s.phase === "rolling") return land(s, table);
     if (s.phase === "bust" || s.phase === "banked") return nextTurn(s, table);
+    if (s.phase === "scores") return finish(s);
     if (s.phase === "over") return s;
     helpOut(s, table);
     return act(s, s.turn, viewOf(s, s.turn).mine!.tip!, table) as State;

@@ -101,7 +101,7 @@ type Answer = NonNullable<Mine["answer"]>;
  * My answer, shown at the first touch. Whoever thinks again while the first one
  * is still on its way gets the second one sent after it, so that the last tap counts.
  */
-function useAnswer(given: Answer | null, send: Props["send"]): [Answer | null, (answer: Answer) => void] {
+export function useAnswer(given: Answer | null, send: Props["send"]): [Answer | null, (answer: Answer) => void] {
   const [wish, setWish] = useState<Answer | null>(null);
   const [there, setThere] = useState(given);
   const onItsWay = useRef(false);
