@@ -12,6 +12,7 @@ import type { GameMeta, SeatView, SendResult, TableView } from "@/hub/contract";
 import { Guard } from "@/hub/client/Guard";
 import { useAsk } from "@/hub/client/useAsk";
 import type { Hub } from "@/hub/client/useHub";
+import { ems } from "@/hub/kit/text";
 import type { PersonView, RoomView } from "@/hub/types";
 import { Crowns } from "../art";
 import { vars } from "../tv/bits";
@@ -75,6 +76,16 @@ export function GamePhone({ hub, meta, table, view, tv, seat }: { hub: Hub; meta
   );
 }
 
+/** Wider than this, in ems, and the words would get too small to read on one line of a narrow phone. */
+const WAIT_EMS = 18;
+
+/** Who a page is waiting for. By name if there is room: then somebody can give them a nudge. */
+function waitingFor(late: string[], left: number): string {
+  if (late.length > left) return `Waiting for ${left} more`;
+  const names = `Waiting for ${listNames(late)}`;
+  return late.length > 2 || (late.length === 2 && ems(names) > WAIT_EMS) ? `Waiting for ${late.length} people` : names;
+}
+
 /** Without a TV: a picture to read stays up until everybody (nearly everybody, at a big table) has seen enough of it, or its time is up. */
 function CarryOn({ hub, table, me }: { hub: Hub; table: TableView; me: SeatView }) {
   const { run, busy } = useAsk();
@@ -82,10 +93,11 @@ function CarryOn({ hub, table, me }: { hub: Hub; table: TableView; me: SeatView 
   if (!on || table.paused) return null;
   const mine = on.ids.includes(me.id);
   const late = table.seats.filter((s) => !s.bot && !s.gone && s.connected && !on.ids.includes(s.id)).map((s) => s.name);
+  const words = mine ? waitingFor(late, on.left) : "Carry on";
   return (
     <div className="carry-on">
-      <button type="button" data-testid="carry-on" className={cx("btn btn-lg btn-block", mine ? "btn-ghost" : "btn-gold")} disabled={mine || busy.has("carryOn")} onClick={() => void run("carryOn", () => hub.ask({ do: "carryOn", step: table.step }))}>
-        {!mine ? "Carry on" : late.length > on.left ? `Waiting for ${on.left} more` : late.length > 2 ? `Waiting for ${late.length} people` : `Waiting for ${listNames(late)}`}
+      <button type="button" data-testid="carry-on" className={cx("btn btn-lg btn-block", mine ? "waiting" : "btn-gold")} style={vars({ "--wide": ems(words) })} disabled={mine || busy.has("carryOn")} onClick={() => void run("carryOn", () => hub.ask({ do: "carryOn", step: table.step }))}>
+        {words}
       </button>
     </div>
   );
