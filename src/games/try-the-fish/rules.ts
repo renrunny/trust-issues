@@ -17,7 +17,7 @@
 
 import { z } from "zod";
 import { pickOne, randInt, shuffle } from "@/game/rng";
-import { defineRules, refuse, type PlayerId, type Seat, type Table, type TableInfo } from "@/hub/contract";
+import { defineRules, refuse, type PlayerId, type Results, type Seat, type Table, type TableInfo } from "@/hub/contract";
 import { names, pay, standings, zeros, type Scores } from "@/party/rules";
 import {
   BILL_SECONDS,
@@ -171,7 +171,9 @@ const inRoom = (s: State, seats: readonly Seat[]) => seats.map((x) => x.id).filt
 /** Everybody who gets a table. */
 const here = (s: State, seats: readonly Seat[]) => inRoom(s, seats).filter((id) => !isAway(s, id));
 const guests = (s: State) => s.tables.flatMap((t) => t.guests);
-const reading = (s: State) => s.tables.map((t) => t.waiter).filter((id) => !s.gone.includes(id) && !s.read.includes(id));
+/** Somebody is left at this table to sell to. */
+const busy = (s: State, t: Setting) => t.guests.some((id) => !s.gone.includes(id) || s.orders[id]);
+const reading = (s: State) => s.tables.filter((t) => busy(s, t)).map((t) => t.waiter).filter((id) => !s.gone.includes(id) && !s.read.includes(id));
 const choosing = (s: State) => guests(s).filter((id) => !s.gone.includes(id) && !s.orders[id]);
 
 /** Takes the next one and puts it at the back of the pile. */
@@ -283,7 +285,7 @@ function lift(s: State, table: Table): State {
     else if (!s.cut) s.missed[id] = (s.missed[id] ?? 0) + 1;
   };
   for (const t of s.tables) {
-    missed(t.waiter, s.read.includes(t.waiter));
+    if (busy(s, t)) missed(t.waiter, s.read.includes(t.waiter));
     for (const g of t.guests) missed(g, !!s.orders[g]);
   }
   // No plate at all, no lid to lift.
@@ -326,9 +328,12 @@ function bill(s: State, table: Table): State {
   return s;
 }
 
+/** So long the winner holds up the fish before the phones list the places, in seconds: somebody always looks up late. */
+const BOW_SECONDS = 4.5;
+
 /** Equal points go to whoever sold more old fish. If that is equal as well, they share it. */
-function ending(s: State, seats: readonly Seat[]) {
-  const plain = standings(s.scores, seats);
+function ending(s: State, seats: readonly Seat[]): Results {
+  const plain = { ...standings(s.scores, seats), after: BOW_SECONDS };
   if (plain.together) return plain;
   const sold = (id: PlayerId) => s.tally[id]?.sold ?? 0;
   const places = plain.places

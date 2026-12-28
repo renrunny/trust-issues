@@ -7,9 +7,9 @@
  * stage as they do on the TV's.
  */
 
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import type { PlayerId, SeatView, TableView } from "@/hub/contract";
-import { Avatar, cq, cx, ems, fmt, type Mood } from "@/hub/kit";
+import { Avatar, cq, cx, ems, fmt, sentences, type Mood } from "@/hub/kit";
 import { shortName } from "./rules";
 import { CountUp, ranked, Stage } from "./tv";
 import "./party.css";
@@ -63,6 +63,56 @@ export function PocketScene({ h, paint, children, className, style }: { h?: numb
         <Stage value={about}>{draw(children)}</Stage>
       </div>
     </div>
+  );
+}
+
+/** So much smaller at most, to keep the sentences whole. */
+const WORTH = 0.84;
+const LINE = 1.12;
+
+/** The largest type, in units, in which these pieces fit into a box, or 0. A piece alone breaks wherever it has to, and several of them only in between. */
+function sizeOf(pieces: readonly string[], w: number, h: number, most: number, least: number): number {
+  const lines = (size: number): number => {
+    const wide = pieces.map((p) => ems(p) * size);
+    // Lines never fill up to the last letter.
+    if (wide.length < 2) return wide[0] <= w ? 1 : Math.ceil((wide[0] * LINE) / w);
+    let n = 1;
+    let x = 0;
+    for (const p of wide) {
+      if (p > w) return Infinity;
+      if (x + p > w) [n, x] = [n + 1, 0];
+      x += p + size / 3;
+    }
+    return n;
+  };
+  for (let size = most; size > least; size -= 0.5) if (lines(size) * size * LINE <= h) return size;
+  return lines(least) * least * LINE <= h ? least : 0;
+}
+
+/**
+ * A few words in a box of `w` by `h` units, as large as they can be. A line
+ * ends where a sentence does, unless that would make them a lot smaller, so
+ * that the second half of a joke has a line to itself. `ends`: the marks that
+ * end a sentence. The place and the colour are up to you.
+ */
+export function Words({ as: Tag = "p", children, w, h, most, least = 13, ends = ".?!", style, ...rest }: { as?: "h1" | "h2" | "p"; children: string; w: number; h: number; most: number; least?: number; ends?: string } & Omit<ComponentProps<"p">, "children">) {
+  const pieces = sentences(children, ends);
+  const flowing = sizeOf([children], w, h, most, least) || least;
+  const whole = pieces.length > 1 ? sizeOf(pieces, w, h, most, least) : 0;
+  const keep = whole >= flowing * WORTH;
+  return (
+    <Tag style={{ ...style, fontSize: `${((keep ? whole : flowing) / 16).toFixed(4)}rem` }} {...rest}>
+      <span>
+        {keep
+          ? pieces.map((p, i) => (
+              <span key={i}>
+                {i > 0 && " "}
+                <span className="inline-block">{p}</span>
+              </span>
+            ))
+          : children}
+      </span>
+    </Tag>
   );
 }
 

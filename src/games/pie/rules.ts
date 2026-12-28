@@ -18,7 +18,7 @@ import { z } from "zod";
 import { pickOne } from "@/game/rng";
 import { defineRules, refuse, type PlayerId, type Refusal, type Table } from "@/hub/contract";
 import { pay, present, standings, zeros, type Scores } from "@/party/rules";
-import { AWAY_AFTER, inHand, isLast, KINDS, over, ROUNDS, settle, showTimes, stillLands, timesOf, type Act, type Kind, type Outcome, type Pie } from "./engine";
+import { AWAY_AFTER, inHand, isLast, KINDS, over, settle, showTimes, stillLands, timesOf, type Act, type Kind, type Outcome, type Pie } from "./engine";
 import { HANDS_OFF, headline, whyNot } from "./told";
 
 /** The first round explains the buttons, the second is the first with something to look up at, and in the last one the lights go out. The rest is for whoever can't decide. */
@@ -58,6 +58,8 @@ export interface State {
   flinches: Record<PlayerId, number>;
   /** Every pie that has missed so far, and behind whom. */
   wall: Miss[];
+  /** What the last show left on whose face. Gone when the next one is over. */
+  worn: Record<PlayerId, Kind[]>;
   gone: PlayerId[];
   show: Show | null;
   scores: Scores;
@@ -95,7 +97,6 @@ export interface Seen {
 export interface View {
   phase: State["phase"];
   round: number;
-  rounds: number;
   /** Dark, and everything counts double. */
   last: boolean;
   times: number;
@@ -110,6 +111,8 @@ export interface View {
   flinches: Record<PlayerId, number>;
   /** What is on the wall behind everybody, oldest first. Like the scores, as of the end of the last show. */
   wall: Miss[];
+  /** What the last show left on whose face, for one round. Also as of the end of that show. */
+  worn: Record<PlayerId, Kind[]>;
   /** From the moment hands are off. Play it by showTimes(show, last). */
   show?: Show;
   /** Only on my own phone, while there is something to choose. */
@@ -164,12 +167,16 @@ function reveal(s: State, table: Table): State {
   return s;
 }
 
-/** The show is over: what it was worth goes on the board, and what missed stays on the wall. */
+/** The show is over: what it was worth goes on the board, what missed stays on the wall, and what hit stays on for a round. */
 function count(s: State): void {
   if (s.phase !== "show" || !s.show) return;
   pay(s.scores, s.show.won);
   for (const { id, times } of s.show.flinched) s.flinches[id] = times;
-  for (const l of s.show.landings) if (l.how === "ducked") s.wall.push(...l.pies.map((p) => ({ at: l.at, kind: p.kind })));
+  s.worn = {};
+  for (const { at, how, pies } of s.show.landings) {
+    if (how === "ducked") s.wall.push(...pies.map((p) => ({ at, kind: p.kind })));
+    if (how === "hit") s.worn[at] = pies.map((p) => p.kind);
+  }
 }
 
 export default defineRules<State, Move, View>({
@@ -194,6 +201,7 @@ export default defineRules<State, Move, View>({
         missed: { ...zero },
         flinches: { ...zero },
         wall: [],
+        worn: {},
         gone: table.seats.filter((x) => x.gone).map((x) => x.id),
         show: null,
         scores: zero,
@@ -263,7 +271,6 @@ export default defineRules<State, Move, View>({
     return {
       phase: s.phase,
       round: s.round,
-      rounds: ROUNDS,
       last: isLast(s.round),
       times: timesOf(s.round),
       closing: s.closing,
@@ -273,6 +280,7 @@ export default defineRules<State, Move, View>({
       scores: s.scores,
       flinches: s.flinches,
       wall: s.wall,
+      worn: s.worn,
       ...(!choosing && s.show ? { show: s.show } : {}),
       ...(me && choosing
         ? {

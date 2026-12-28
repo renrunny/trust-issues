@@ -81,13 +81,11 @@ export const LIFT = {
   lid: 1.5,
   /** The steam is gone, and it shows what it is: the fish opens an eye, the best one shines, or nothing at all happens. */
   fate: 2.5,
-  /** The kitchen's one line about it. */
-  reason: 3.3,
   /** The other two dishes say what they were, and where the finger had been. */
-  others: 4.7,
+  others: 5.45,
   /** The points go to their owners. */
-  points: 6,
-  end: 8.2,
+  points: 6.65,
+  end: 8.7,
 } as const;
 
 /** How many meals a game has. As many as it takes for everybody to have had the same chances. */
@@ -105,7 +103,7 @@ export const lastMeals = (people: number): number => (people === 3 ? 3 : 2);
  * four people have only two ways to make pairs, and for the second one the two
  * at the ends of a bar have to meet. That is one round, and the waiter walks.
  */
-export const PLANS: Readonly<Record<number, readonly string[]>> = {
+const PLANS: Readonly<Record<number, readonly string[]>> = {
   2: ["1>2", "2>1", "1>2", "2>1", "1>2", "2>1", "1>2", "2>1"],
   3: ["2>13", "3>12", "1>23", "2>13", "3>12", "1>23", "2>13", "3>12", "1>23"],
   4: ["1>2 4>3", "2>1 3>4", "1>2 4>3", "2>1 3>4", "2>3 4>1", "3>2 1>4", "1>2 4>3", "2>1 3>4"],
@@ -154,7 +152,7 @@ function cuts(n: number, from = 0): number[][][] {
 }
 
 /** Every way to seat these people: all cuts, with everybody at a table as its waiter once. */
-export function seatings(row: readonly PlayerId[]): Party[][] {
+function seatings(row: readonly PlayerId[]): Party[][] {
   const all = cuts(row.length);
   if (row.length === 4) all.push([[1, 2], [0, 3]]);
   return all.flatMap((tables) =>

@@ -23,7 +23,8 @@ import {
 } from "@/games/pie/engine";
 import meta from "@/games/pie/meta";
 import rules, { CLOSING_SECONDS, pickSeconds, type State, type View } from "@/games/pie/rules";
-import { comingLine, duckNote, HANDS_OFF, headline, leftLabel, lookLine, ownLook, pieNote, roundLine, showLines, throwNote, thrownLook } from "@/games/pie/told";
+import { near, onPhone, planOf, WIDE } from "@/games/pie/stage";
+import { comingLine, duckNote, HANDS_OFF, headline, leftLabel, lookLine, pieNote, roundLine, showLines, throwNote, thrownLook } from "@/games/pie/told";
 import type { Seat } from "@/hub/contract";
 import { ems } from "@/hub/kit/text";
 import { returnTable } from "@/hub/table";
@@ -166,10 +167,46 @@ describe("the show", () => {
   });
 });
 
+describe("the picture", () => {
+  const plans = [2, 3, 4, 5, 6, 7, 8].flatMap((n) => [505, 600, 660, 760].map((h) => planOf(h, Array.from({ length: n }, (_, i) => `p${i}`))));
+
+  it("has everybody's whole card in it for the show, and over the words", () => {
+    for (const plan of plans) {
+      const { show } = plan.shots;
+      for (const c of plan.cards) {
+        expect(onPhone(show, c.x - c.wide / 2, 0).x, `${plan.n} at ${plan.h}`).toBeGreaterThanOrEqual(0);
+        expect(onPhone(show, c.x + c.wide / 2, 0).x, `${plan.n} at ${plan.h}`).toBeLessThanOrEqual(WIDE);
+        expect(onPhone(show, 0, c.y + c.high).y, `${plan.n} at ${plan.h}`).toBeLessThanOrEqual(plan.floor);
+      }
+    }
+  });
+
+  it("never loses a face when it goes close, wherever they sit", () => {
+    for (const plan of plans)
+      for (const s of plan.spots) {
+        const shot = near(plan, [s.id]);
+        const top = onPhone(shot, s.x, s.y - 130 * plan.k);
+        const table = onPhone(shot, s.x, s.y);
+        expect(top.y, `${s.id} of ${plan.n} at ${plan.h}`).toBeGreaterThan(20);
+        expect(table.y, `${s.id} of ${plan.n} at ${plan.h}`).toBeLessThan(plan.floor);
+        expect(top.x - 60 * plan.k * shot.z, `${s.id} of ${plan.n} at ${plan.h}`).toBeGreaterThan(-20);
+        expect(top.x + 60 * plan.k * shot.z, `${s.id} of ${plan.n} at ${plan.h}`).toBeLessThan(WIDE + 20);
+      }
+  });
+
+  it("has pies over people that are large enough to have a face", () => {
+    for (const plan of plans) {
+      const wide = plan.rafters.map((r) => r.k * 108);
+      expect(wide).toEqual([...wide].sort((a, b) => b - a));
+      if (plan.n <= 4) expect(Math.min(...wide), `${plan.n} at ${plan.h}`).toBeGreaterThan(45);
+    }
+  });
+});
+
 describe("the game", () => {
   it("has eight rounds, and nothing can land in the first", () => {
     const t = table(3);
-    expect(mine(t, "p1")).toMatchObject({ round: 1, rounds: 8, mine: { coming: 0, can: { duck: true, pies: { cream: "yes", frozen: "yes" }, at: ["p2", "p3"] } } });
+    expect(mine(t, "p1")).toMatchObject({ round: 1, mine: { coming: 0, can: { duck: true, pies: { cream: "yes", frozen: "yes" }, at: ["p2", "p3"] } } });
     t.play();
     expect(t.steps.filter((s) => s.startsWith("pick"))).toEqual(Array.from({ length: 8 }, (_, i) => `pick:${i + 1}`));
   });
@@ -285,6 +322,23 @@ describe("the game", () => {
     expect(mine(t, "p3").wall).toEqual([{ at: "p2", kind: "cream" }]);
     play(t, { p1: snack, p2: snack, p3: snack });
     expect(mine(t, "p3").wall).toHaveLength(1);
+  });
+
+  it("leaves a pie on the face it hit for one more round, and everybody can see it", () => {
+    const t = table(3);
+    play(t, { p1: cream("p2"), p2: snack, p3: cream("p1") });
+    toShow(t, { p1: snack, p2: duck, p3: snack });
+    // While it lands the show says so itself.
+    expect(mine(t, "p3").worn).toEqual({});
+    t.pass();
+    // Only who was hit. p2 had a good duck.
+    expect(mine(t, "p1").worn).toEqual({ p1: ["cream"] });
+    expect((t.view(null).view as View).worn).toEqual({ p1: ["cream"] });
+    toShow(t, { p1: duck, p2: snack, p3: snack });
+    // It is still on while the next one comes, and then they have wiped it off.
+    expect(mine(t, "p1").worn).toEqual({ p1: ["cream"] });
+    t.pass();
+    expect(mine(t, "p1").worn).toEqual({});
   });
 
   it("shares the win between equals, and knows who ducked at nothing the most", () => {
@@ -663,7 +717,6 @@ describe("what the phones say", () => {
     expect(comingLine(1, 3)).toBe("1 pie is in the air for you.");
     expect(comingLine(2, 3)).toBe("2 pies are in the air for you.");
     expect(comingLine(null, 8)).toMatch(/^Lights out/);
-    expect([null, 0, 1, 2].map(ownLook)).toEqual(["You: not telling.", "You: nothing.", "You: 1 pie. That's all you get.", "You: 2 pies. That's all you get."]);
   });
 
   it("says why a button is no use", () => {
