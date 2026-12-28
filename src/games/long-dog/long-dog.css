@@ -1,0 +1,99 @@
+/* One Long Dog. Points, not rem: he is equally high on every phone. */
+
+.long-dog-p { display: flex; flex: 1; flex-direction: column; margin-block: -1rem calc(-1.25rem - env(safe-area-inset-bottom)); }
+.long-dog-glass { position: relative; flex: 1 1 0; min-height: 0; margin-inline: -1rem; }
+/* No zoom, no scrolling, no magnifying glass: a thumb here means his legs. */
+.long-dog-night { position: absolute; inset: 0; overflow: hidden; overflow: clip; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.long-dog-night[data-fresh] :is(.long-dog-place, .long-dog-dark, .long-dog-roof, .long-dog-roof > div, .long-dog-words) { transition: none; }
+.long-dog-all { position: absolute; inset: 0; }
+.long-dog-all > .long-dog-place, .long-dog-all > .long-dog-dark, .long-dog-all > .long-dog-floor { translate: 0 var(--long-dog-drop, 0); }
+.long-dog-all[data-mirrored] { transform: scaleX(-1); }
+.long-dog-all[data-mirrored] .long-dog-flat { display: inline-block; transform: scaleX(-1); }
+
+/* ---- The place ---- */
+.long-dog-place { position: absolute; inset: 0; }
+.long-dog-place[data-fades] { transition: opacity 0.7s ease-in-out; }
+.long-dog-strip { position: absolute; bottom: 0; left: 0; width: 300%; overflow: hidden; will-change: transform; }
+.long-dog-strip > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The dark is wider than the phone, and its edge is a beam of light. */
+.long-dog-dark { position: absolute; inset: 0; opacity: 0.86; will-change: transform; }
+.long-dog-dark[data-fades] { transition: opacity 0.7s ease-in-out; }
+.long-dog-dark > i { position: absolute; inset: 0 -40% 0 -32%; background: #06110e; clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%); }
+.long-dog-floor { position: absolute; bottom: 0; left: 0; width: 0; height: 0; }
+.long-dog-at { position: absolute; top: 0; left: 0; width: 0; height: 0; }
+.long-dog-in { display: contents; }
+.long-dog-floor > .long-dog-at, .long-dog-in > .long-dog-at { will-change: transform; }
+.long-dog-prop { position: absolute; top: 0; left: 0; width: 10px; height: 10px; overflow: visible; }
+.long-dog-shade { position: absolute; bottom: 0; left: 0; background: #0a1a3c; opacity: 0; pointer-events: none; }
+.long-dog-canvas { position: absolute; bottom: 0; left: 0; }
+.long-dog-figure { position: absolute; top: -136.8px; left: -72px; overflow: visible; }
+.long-dog-frame { position: absolute; inset: 0; width: 100%; height: 100%; }
+.long-dog-blink { position: absolute; inset: 0; background: #120a20; }
+
+.long-dog-rain { position: absolute; inset: -140px -60px 0; background-image: linear-gradient(104deg, transparent 49.2%, #b9d4ff55 49.2%, #b9d4ff55 50.8%, transparent 50.8%), linear-gradient(104deg, transparent 49.4%, #b9d4ff38 49.4%, #b9d4ff38 50.6%, transparent 50.6%); background-position: 0 0, 34px 60px; background-size: 74px 120px, 96px 150px; animation: long-dog-rain 0.42s linear infinite; pointer-events: none; }
+@keyframes long-dog-rain { from { transform: translate(0, 0); } to { transform: translate(-30px, 120px); } }
+
+/* ---- What hangs from above ---- */
+.long-dog-roof { position: absolute; top: -900px; right: 0; left: 0; height: 900px; pointer-events: none; transition: transform 0.5s cubic-bezier(0.3, 0, 0.2, 1), background-color 0.7s ease-in-out; }
+.long-dog-roof[data-still], .long-dog-roof[data-still] > div { transition: none; }
+.long-dog-roof > div { position: absolute; inset: 0; transition: opacity 0.7s ease-in-out; }
+.long-dog-edge { position: absolute; bottom: -60px; left: 0; width: 100%; height: 120px; }
+
+/* ---- All of him, small ---- */
+.long-dog-watch, .long-dog-watched { position: absolute; right: 0; left: 0; pointer-events: none; }
+.long-dog-small { position: relative; }
+.long-dog-small > canvas { position: absolute; top: 0; left: 0; }
+.long-dog-tiny { position: absolute; transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.long-dog-tiny > div { position: absolute; inset: 0; clip-path: inset(-40% -20% -20%); transition: clip-path 0.35s ease-in-out; }
+.long-dog-tiny[data-hides] { transform: translateY(52%); }
+.long-dog-tiny[data-hides] > div { clip-path: inset(-40% -20% 56%); }
+.long-dog-tiny[data-hides] > .long-dog-mark { clip-path: inset(0 0 50%); }
+.long-dog-tiny[data-hop] { animation: long-dog-tiny 0.5s ease-out; }
+@keyframes long-dog-tiny { 0%, 100% { transform: none; } 40% { transform: translateY(-9px) rotate(9deg); } }
+.long-dog-bust { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.long-dog-mark { position: absolute; bottom: 0; left: -3px; clip-path: inset(0); transition: clip-path 0.35s ease-in-out; }
+.long-dog-hand { position: absolute; z-index: 1; top: -8px; right: -7px; width: 17px; height: 24px; transform-origin: 50% 100%; animation: long-dog-hand 0.5s ease-in-out infinite alternate; }
+@keyframes long-dog-hand { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
+.long-dog-bag { position: absolute; width: 0; }
+.long-dog-bag > div { position: absolute; left: -24px; width: 48px; height: 58px; transform-origin: 50% 100%; animation: long-dog-bag 0.36s ease-out; }
+.long-dog-bag svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.long-dog-bag b { position: absolute; right: 0; bottom: 6px; left: 0; color: #22143f; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-size: 25px; font-weight: 800; line-height: 1.2; text-align: center; }
+@keyframes long-dog-bag { 0% { transform: scale(1); } 35% { transform: scale(1.18, 0.86); } 70% { transform: scale(0.94, 1.08); } 100% { transform: scale(1); } }
+
+.long-dog-bag .long-dog-kind { position: absolute; z-index: 1; top: -86px; left: -30px; width: 60px; height: 120px; overflow: visible; animation: long-dog-kind 1.6s ease-in-out both; }
+@keyframes long-dog-kind { 0% { transform: translateY(-90px); } 30%, 62% { transform: none; } 100% { transform: translateY(-90px); } }
+.long-dog-treats { animation: long-dog-treats 0.34s ease-in 0.5s 2 both; }
+@keyframes long-dog-treats { from { opacity: 1; transform: none; } to { opacity: 1; transform: translateY(26px); } }
+
+/* ---- On things ---- */
+.long-dog-label { position: absolute; display: block; width: max-content; padding: 1px 9px 3px; border: 3.5px solid #22143f; border-radius: 5px 6px 4px 7px; background: #fff6e4; color: #22143f; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-size: 20px; font-weight: 800; line-height: 1.12; transform: translate(-50%, -50%) rotate(-3deg); white-space: nowrap; }
+.long-dog-label[data-tone="gold"] { background: #ffcf4a; }
+.long-dog-label[data-tone="red"] { padding: 0 6px 2px; background: #ff5f73; font-size: 18px; }
+.long-dog-fly { position: absolute; z-index: 5; width: 0; height: 0; animation: long-dog-fly 0.85s cubic-bezier(0.5, 0, 0.7, 0.6) both; pointer-events: none; }
+.long-dog-fly > b { position: absolute; color: #ff6a7a; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-size: 34px; font-weight: 800; line-height: 1; transform: translate(-50%, -50%); -webkit-text-stroke: 7px #22143f; paint-order: stroke fill; white-space: nowrap; }
+.long-dog-fly > b[data-good] { color: #ffcf4a; }
+@keyframes long-dog-fly { 0% { opacity: 1; transform: translate(0, 0) scale(0.6); } 22% { transform: translate(0, -30px) scale(1.15); } 40% { transform: translate(0, -30px) scale(1); } 94% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--long-dog-dx), var(--long-dog-dy)) scale(0.7); } }
+@keyframes long-dog-blinks { 0%, 92%, 100% { transform: none; } 95% { transform: scaleY(0.08); } }
+.long-dog-blinks { transform-box: fill-box; transform-origin: 50% 50%; animation: long-dog-blinks 3.7s linear infinite; }
+@keyframes long-dog-pat { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
+.long-dog-pat { animation: long-dog-pat 0.5s ease-in-out infinite alternate; }
+.long-dog-all[data-mirrored] .cast-zzz text { transform: scaleX(-1); transform-box: fill-box; transform-origin: 50% 50%; }
+
+/* ---- Words ---- */
+.long-dog-words { position: absolute; right: 13px; left: 13px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #fff1d8; text-align: center; pointer-events: none; transition: height 0.5s cubic-bezier(0.3, 0, 0.2, 1); }
+.long-dog-words[data-still] { transition: none; }
+.long-dog-words > * { font-weight: 800; letter-spacing: -0.012em; line-height: 1.12; text-wrap: balance; }
+.long-dog-line { animation: long-dog-says 0.16s ease-out; }
+.long-dog-end > * { animation: long-dog-says 0.25s ease-out both; }
+.long-dog-title { color: #ffcf4a; font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; }
+.long-dog-sub { opacity: 0.85; }
+.long-dog-sub[data-calls] { color: #ffcf4a; opacity: 1; }
+.long-dog-rest > * { transition: font-size 0.3s ease-out; }
+.long-dog-rest > [data-old] { opacity: 0.62; animation: none; }
+@keyframes long-dog-says { from { opacity: 0; transform: translateY(5px); } }
+
+/* The whole phone. */
+.long-dog-pad { position: absolute; z-index: 10; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; outline: none; touch-action: none; cursor: pointer; }
+.long-dog-pad:focus-visible { box-shadow: inset 0 0 0 3px #ffcf4a; }
+
+.long-dog-night[data-paused] *, .long-dog-night[data-calm] .long-dog-pat, .long-dog-night[data-calm] .long-dog-hand, .long-dog-night[data-calm] .long-dog-blinks { animation-play-state: paused; }

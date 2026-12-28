@@ -12,7 +12,7 @@
 @keyframes nine-cats-fade { to { opacity: 0; } }
 @keyframes nine-cats-up { to { transform: translateY(-100%); } }
 @keyframes nine-cats-down { to { transform: translateY(100%); } }
-.nine-cats-place { position: absolute; inset: 0; overflow: hidden; background: #2b2364; }
+.nine-cats-place { position: absolute; inset: 0; overflow: hidden; overflow: clip; background: #2b2364; }
 .nine-cats-place[data-leaving] { z-index: 90; pointer-events: none; animation: nine-cats-fade 0.32s ease-in both; }
 .nine-cats-place[data-leaving="up"] { animation-name: nine-cats-up; }
 .nine-cats-place[data-leaving="down"] { animation-name: nine-cats-down; }

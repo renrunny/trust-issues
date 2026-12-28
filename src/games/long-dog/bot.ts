@@ -22,7 +22,7 @@ export interface Person {
 }
 
 /** Roughly a bell, from four dice. Two thirds are within 1. */
-export const bell = (rng: Rng): number => (rng() + rng() + rng() + rng() - 2) * 1.73;
+const bell = (rng: Rng): number => (rng() + rng() + rng() + rng() - 2) * 1.73;
 const between = (rng: Rng, a: number, b: number): number => a + (b - a) * rng();
 
 /** Somebody at a bar, on their second drink of whatever it is. */

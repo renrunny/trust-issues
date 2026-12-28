@@ -19,7 +19,7 @@ const meta: GameMeta = {
   ],
   // One phone each and no TV: it is played sitting side by side.
   pocket: { only: true, row: true },
-  status: "draft",
+  status: "ready",
   color: "#d98a4b",
   // News of a trip should cross the bar in under a second, also while live pings are down.
   pollMs: 600,

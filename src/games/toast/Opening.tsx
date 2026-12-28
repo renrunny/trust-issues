@@ -25,6 +25,7 @@ export function Press({ y, h, words, onPress }: { y: number; h: number; words: s
       }}
       type="button"
       className="toast-press"
+      data-go
       style={{ transform: at(16, y), width: u(w), height: u(h) }}
       onClick={() => performance.now() - up.current > SOON && onPress()}
     >

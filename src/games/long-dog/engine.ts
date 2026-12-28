@@ -116,8 +116,8 @@ export const FEET = 40;
 /** On the ground: tap. Overhead: hold. The cat is on the ground, comes last and comes alone. */
 export type Kind = "low" | "high" | "cat";
 
-export const LOWS = [["peanuts", "coasters", "elbow"], ["puddle", "newspaper", "hose"], ["raccoon", "frog", "possum"]] as const;
-export const HIGHS = [["tray", "lamp"], ["umbrella", "awning"], ["owl", "bat"]] as const;
+const LOWS = [["peanuts", "coasters", "elbow"], ["puddle", "newspaper", "hose"], ["raccoon", "frog", "possum"]] as const;
+const HIGHS = [["tray", "lamp"], ["umbrella", "awning"], ["owl", "bat"]] as const;
 export type What = (typeof LOWS)[number][number] | (typeof HIGHS)[number][number] | "cat";
 
 export interface Thing {
@@ -128,7 +128,7 @@ export interface Thing {
 }
 
 /** It lands on his rump and slides along his back to his mouth, against the traffic. */
-export interface Sausage {
+interface Sausage {
   /** When it lands: it comes onto the last phone at that moment. */
   at: number;
   /** The places at which something is on the ground at the same time, the one nearest the tail first. */
@@ -294,7 +294,7 @@ export interface Press {
 }
 
 /** What became of one thing under one pair of legs. "asleep": they sleepwalked over it. "free": the game was paused, and nobody could have done it. */
-export type Fate = "over" | "trip" | "asleep" | "free";
+type Fate = "over" | "trip" | "asleep" | "free";
 
 export interface Walked {
   /** One for each thing that these legs have had, in order: its place in plan.things, and what became of it. */
@@ -500,9 +500,6 @@ export const unheard = (plan: Plan, place: number, until: number): number => pla
 /** When these legs have nothing more to do in this stretch: the cat has gone by. */
 export const doneAt = (plan: Plan, place: number): number => settledAt(momentOf(plan, plan.things[plan.things.length - 1], place));
 
-/** Where the cat is, in places: 0 is under the head's legs, 2.5 halfway between the third and the fourth. Below -1 she isn't on anybody's phone yet. */
-export const catAt = (plan: Plan, t: number): number => -away(plan, plan.things[plan.things.length - 1], 0, t);
-
 /** Where a sausage is on his back, in phones from the head end of the row: `n` when it lands on his rump, 0 in his mouth. */
 export const slidTo = (plan: Pick<Plan, "step" | "n">, sausage: Pick<Sausage, "at">, t: number): number => plan.n - (t - sausage.at) / slideOf(plan.step);
 
@@ -558,14 +555,18 @@ export const PAUSE_GRACE = 1.5;
 /* The shows in between, in seconds of their own clock                 */
 /* ------------------------------------------------------------------ */
 
-/** While he rests: told.restLines() one after the other, the first at `first` and the next one `each` later. */
-export const REST_SHOW = { first: 0.3, each: 1.7 } as const;
+/** While he rests: told.restLines() one after the other, the first at `first` and the next one `each` later. If the last pair of legs has just woken the cat he stands there until `fright`, and only then lies down. */
+export const REST_SHOW = { first: 0.3, each: 1.7, fright: 2.2 } as const;
 /** Then the pads come. Nobody sets off before that. */
 export const restReady = (lines: number): number => REST_SHOW.first + REST_SHOW.each * lines;
-/** Home. The porch light, the whole dog going in at the door from `in` to `gone`, the windows with him asleep behind them, the words. */
-export const HOME_SHOW = { light: 0, in: 0.8, gone: 4, windows: 4.4, line: 5.2, end: 8 } as const;
-/** He sits down, from the tail to the head, between `sit` and `down`. Then he sighs, and then the words. */
+/** Home. Everybody breathes out and cheers, the whole dog goes in at the door from `in` to `gone`, the windows with him asleep behind them, the words. */
+export const HOME_SHOW = { cheer: 0.7, in: 1.3, gone: 4, windows: 4.4, line: 5.2, end: 8 } as const;
+/** The same if the last pair of legs has woken the cat. Nobody else has seen that yet, so it comes first. */
+export const HOME_LATE = { ...HOME_SHOW, in: 2.4, gone: 4.9, windows: 5.2, line: 5.8 } as const;
+/** His knees give, until `wobble` all of them. He sits down, from the tail to the head, between `sit` and `down`. Then he sighs, and then the words. */
 export const SAT_SHOW = { wobble: 0.3, sit: 1, down: 2.6, sigh: 3, line: 3.6, end: 6.5 } as const;
+/** And if it was the cat who has cost him the last treats. */
+export const SAT_LATE = { ...SAT_SHOW, wobble: 1.7, sit: 2, down: 3.5, sigh: 3.9, line: 4.4 } as const;
 /** Nobody has touched him. */
 export const ASLEEP_SHOW = { yawn: 0.3, down: 1.4, line: 2, end: 5 } as const;
 

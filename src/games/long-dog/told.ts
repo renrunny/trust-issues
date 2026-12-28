@@ -45,7 +45,7 @@ export interface Ending {
 type Name = (id: PlayerId) => string;
 
 /** As they stand in a sentence: "Ana tripped over the hose". */
-export const THE: Record<What, string> = {
+const THE: Record<What, string> = {
   peanuts: "the peanuts",
   coasters: "the coasters",
   elbow: "somebody's elbow",
@@ -66,8 +66,8 @@ export const THE: Record<What, string> = {
 const HIGH: readonly What[] = ["tray", "lamp", "umbrella", "awning", "owl", "bat"];
 /** While he walks, on everybody else's phone, when the news arrives. */
 export const tripNews = (who: string, what: What): string => `${who} ${HIGH.includes(what) ? "walked into" : what === "cat" ? "woke" : "tripped over"} ${THE[what]}.`;
-export const dropNews = (who: string): string => `${who} hopped. No sausage.`;
-export const EAT_NEWS = "He got the sausage.";
+const dropNews = (who: string): string => `${who} hopped. No sausage.`;
+const EAT_NEWS = "He got the sausage.";
 
 const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"];
 const unique = (ids: readonly PlayerId[]): PlayerId[] => [...new Set(ids)];
@@ -140,7 +140,7 @@ const asleep = (who: readonly PlayerId[], did: string, fee: number, name: Name):
 /** At the start of a stretch, for legs whose owner is somewhere else. */
 export const sleepLine = (sleepers: readonly PlayerId[], fee: number, name: Name): string | null => asleep(sleepers, "are sleepwalking", fee, name);
 /** Afterwards, for legs whose owner went away on the way. */
-export const dozedLine = (tale: Pick<Tale, "dozed" | "dozedFee">, name: Name): string | null => asleep(tale.dozed, "dozed off on the way", tale.dozedFee, name);
+const dozedLine = (tale: Pick<Tale, "dozed" | "dozedFee">, name: Name): string | null => asleep(tale.dozed, "dozed off on the way", tale.dozedFee, name);
 
 /** What is said while he rests, one line at a time: REST_SHOW says when. */
 export const restLines = (tale: Tale, name: Name): string[] => [catLine(tale, name), tripLine(tale, name), sausageLine(tale, name), dozedLine(tale, name), refillLine(tale)].filter((x) => x !== null);
@@ -184,7 +184,7 @@ export function sausageCall(price: readonly PlayerId[], me: PlayerId | null, nam
 }
 /** Nothing but the cat is left. */
 export const catCall = (stretch: number): string => [`A cat, asleep. Waking her costs ${CAT} treats.`, `Same cat. Still costs ${CAT}.`, `She's on his doormat. Still costs ${CAT}.`][stretch - 1];
-/** Whose legs she comes to next. Null: the last ones, mine, have just made it. Nobody else can know that yet. */
+/** Whose legs she comes to next. Null: nobody is left who could wake her. */
 export const lookLine = (next: PlayerId | null, name: Name): string => (next === null ? "She's still asleep." : `Look at ${name(next)}.`);
 
 /**
@@ -192,9 +192,10 @@ export const lookLine = (next: PlayerId | null, name: Name): string => (next ===
  * have to know now comes before what has happened to somebody else.
  *
  * `events`: View.events, and my own from judge() without waiting for the
- * server. `news`: what has just turned up about somebody else, for NEWS_SHOW.
+ * server. `gone`: whose legs are still there but not their phone. `news`: what
+ * has just turned up about somebody else, for NEWS_SHOW.
  */
-export function walkLine(v: { plan: Plan; legs: readonly PlayerId[]; sleepers: readonly PlayerId[]; fee: number; events: readonly Event[] }, me: PlayerId, t: number, news: Event | null, name: Name): string | null {
+export function walkLine(v: { plan: Plan; legs: readonly PlayerId[]; gone?: readonly PlayerId[]; sleepers: readonly PlayerId[]; fee: number; events: readonly Event[] }, me: PlayerId, t: number, news: Event | null, name: Name): string | null {
   const { plan, legs } = v;
   const place = legs.indexOf(me);
   if (place < 0) return plan.stretch < STRETCHES ? "Watch. You get your legs at the next stop." : "Watch. He's nearly home.";
@@ -209,8 +210,12 @@ export function walkLine(v: { plan: Plan; legs: readonly PlayerId[]; sleepers: r
 
   if (t >= lightAt(plan, place)) {
     if (t < doneAt(plan, place)) return catCall(plan.stretch);
-    const next = legs.findIndex((_, p) => p > place && t < doneAt(plan, p));
-    return lookLine(next >= 0 ? legs[next] : place === legs.length - 1 ? null : legs[legs.length - 1], name);
+    const here = legs.filter((id) => !v.gone?.includes(id));
+    const next = here.find((id) => legs.indexOf(id) > place && t < doneAt(plan, legs.indexOf(id)));
+    // The last of them knows at once how it went, and nobody else does until the walk is over. If his last legs are nobody's any more she passes them too, and by then we would have heard.
+    const last = here[here.length - 1];
+    const known = last === me || (last !== legs[legs.length - 1] && t > doneAt(plan, legs.indexOf(last)) + 1);
+    return lookLine(next ?? (known ? null : last), name);
   }
 
   const high = plan.stretch === 1 ? plan.things.find((x) => x.kind === "high" && meets(plan, x, place)) : undefined;
@@ -231,6 +236,9 @@ export function headline(e: Ending): string {
   if (eaten === 0) return `Home, with ${bag}. No sausage, and he knows it.`;
   return `Home, with ${bag} and ${eaten === 1 ? "a sausage" : `${eaten} sausages`} in him.`;
 }
+
+/** All the way in, and on the couch. catLine() comes right below it. */
+export const HOME_LINE = "He's home.";
 
 /** While he sits there. It is the thing's fault and nobody else's. */
 export function satLine(e: Ending): string {

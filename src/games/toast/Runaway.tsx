@@ -88,7 +88,7 @@ export const InSlot = memo(function InSlot({ r, who, stage, props }: { r: Plan; 
           </Art>
         </div>
       ))}
-      <div ref={on("flag")} className="toast-moves" style={{ zIndex: 5, visibility: "hidden" }} data-testid="runaway" data-spot={r.spot} data-owner={r.owner}>
+      <div ref={on("flag")} className="toast-moves" style={{ zIndex: 5, visibility: "hidden" }} data-testid="runaway" data-poke="" data-spot={r.spot} data-owner={r.owner}>
         <Art>
           <Flag name={who.name} colour={who.colour} h={stage.flag} />
           <text ref={on("number")} className="toast-type" y={flag.y + flag.number * 0.36} fontSize={flag.number} textAnchor="middle" fill={INK} letterSpacing="-1" />

@@ -6,7 +6,7 @@
 .pineapple :is(b, h1, strong) { font-family: var(--ff-display), var(--ff-body), ui-sans-serif, system-ui, sans-serif; font-weight: 800; }
 
 @keyframes pineapple-fade { to { opacity: 0; } }
-.pineapple-place { position: absolute; inset: 0; overflow: hidden; background: #7b2033; touch-action: manipulation; }
+.pineapple-place { position: absolute; inset: 0; overflow: hidden; overflow: clip; background: #7b2033; touch-action: manipulation; }
 .pineapple-place[data-leaving] { z-index: 90; pointer-events: none; animation: pineapple-fade 0.32s ease-in both; }
 
 /* Two rooms over each other are a dissolve. Two sentences, or two lamps, are a mess: whatever stood about is gone before the next ones walk in. The bar in front of me doesn't move. */

@@ -87,6 +87,11 @@ async function thumbs(page: Page, going: () => boolean, patience: number): Promi
         if (tapped) help.add(tapped);
         await back.click({ timeout: patience });
       }
+      // What only looks out for a moment is hit where it is right now, without waiting for it to hold still. A game marks it with data-poke.
+      else if (Math.random() < 0.6 && (await area.locator("[data-poke]:visible").count())) {
+        const box = await area.locator("[data-poke]:visible").first().boundingBox({ timeout: 300 });
+        if (box) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2).then(() => landed++);
+      }
       // Nothing happens for a while: now and then somebody tries again.
       else if (same < 4 || Math.random() < 0.3) {
         // Half the time the big gold button, if there is one to press: whoever has picked something means to play it.
