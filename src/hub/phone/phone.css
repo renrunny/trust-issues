@@ -51,6 +51,8 @@
 .pbox-art { display: block; aspect-ratio: 4 / 3; overflow: hidden; }
 .pbox-label {
   display: block;
+  /* A neighbour with a longer name makes the whole row taller. */
+  flex: 1;
   padding: 0.5rem 0.7rem 0.6rem;
   background: #0b081eb0;
 }
@@ -192,4 +194,16 @@ html:has(.phone) { overscroll-behavior-y: none; }
   bottom: 0;
   margin-top: auto;
   padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom));
+}
+/* After the tap it lies over whatever the game has painted, exactly as high as the button was: the picture above must not move. */
+.carry-on .waiting {
+  overflow: hidden;
+  height: 4rem;
+  padding: 0 0.8rem;
+  opacity: 1;
+  color: var(--color-paper);
+  background: #14102cf0;
+  /* --wide: how many ems the words take. */
+  font-size: min(1.2rem, calc((min(100vw, 28rem) - 4rem) / var(--wide)));
+  white-space: nowrap;
 }

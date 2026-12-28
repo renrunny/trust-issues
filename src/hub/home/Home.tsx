@@ -281,13 +281,13 @@ export default function Home() {
             </h2>
             <ul className="home-shelf">
               {row.games.map((g) => (
-                <li key={g.id} className="min-w-0">
+                <li key={g.id} className="flex min-w-0">
                   <button type="button" data-testid={`home-box-${g.id}`} className="pbox w-full" style={vars({ "--game": g.color })} onClick={() => setLook(g)}>
                     <span className="pbox-art">
                       <BoxArt game={g.id} />
                     </span>
                     <span className="pbox-label">
-                      <span className="font-display block truncate text-lg leading-tight font-extrabold">{g.title}</span>
+                      <span className="font-display line-clamp-2 text-lg leading-tight font-extrabold text-balance">{g.title}</span>
                       <span className="text-mute block truncate text-sm font-bold">
                         <PersonIcon /> {shortPlayers(g)} · {g.minutes} min
                       </span>
